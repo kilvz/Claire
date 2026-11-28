@@ -23,14 +23,14 @@ internal fun TaskService.noteTaskUnlock() = taskRelock.unlocked(
     com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility.mainInteractionCount())
 
 /**
- * Called at task teardown ([ignore] being the one finishing). If tasks are still running or queued, wait; only when all are done is a decision made:
+ * Called at task teardown ([ignore] being the one finishing). While another task holds or is waiting for a phone seat, wait (chat-only tasks don't need to); only when all are released is a decision made:
  * already locked → settle; can't lock (accessibility unavailable, or a page is still open) → warn; the user touched the main screen while waiting → wait for an idle stretch and decide again;
  * otherwise re-lock through the global action and poll for system confirmation, switching to the persistent warning if two attempts go unconfirmed.
  */
 internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = relockMutex.withLock {
     val keyguard = getSystemService(android.app.KeyguardManager::class.java)
     fun count() = com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility.mainInteractionCount()
-    fun runsRemain() = center.runs().any { it !== ignore }
+    fun runsRemain() = center.phoneUsers(ignore).isNotEmpty()
     fun accessibility() = com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility.instance.value
     fun decision() = taskRelock.decide(
         runsRemain = runsRemain(), locked = systemLockConfirmed(keyguard), interactions = count(),

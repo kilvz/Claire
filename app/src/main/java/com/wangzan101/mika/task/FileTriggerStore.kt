@@ -3,6 +3,7 @@ package com.wangzan101.mika.task
 import com.wangzan101.mika.core.trigger.ConditionNotify
 import com.wangzan101.mika.core.trigger.ExecutionWindow
 import com.wangzan101.mika.core.trigger.MemoryTriggerStore
+import com.wangzan101.mika.core.trigger.normalizedCallNumber
 import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.TriggerSnapshot
 import com.wangzan101.mika.core.trigger.TriggerSource
@@ -32,6 +33,7 @@ private data class ConditionPlanState(
     val source: TriggerSource = TriggerSource.Model,
     val executionWindowZone: String? = null,
     val executionWindows: List<ExecutionWindow> = emptyList(),
+    val preauthorizedCallNumber: String? = null,
 )
 
 @Serializable
@@ -57,7 +59,7 @@ private fun ByteArray.sha256(): String =
 
 private fun TriggerDefinition.conditionState() = ConditionPlanState(
     notifyWhen, cooldownMs, lastValue, baselineValue, baselineAtMs, lastFiredAtMs, calendarTimes, source,
-    executionWindowZone, executionWindows,
+    executionWindowZone, executionWindows, preauthorizedCallNumber,
 )
 
 private fun TriggerSnapshot.conditionStates(): Map<String, ConditionPlanState> =
@@ -75,6 +77,7 @@ private fun TriggerDefinition.legacy() = copy(
     source = TriggerSource.Model,
     executionWindowZone = null,
     executionWindows = emptyList(),
+    preauthorizedCallNumber = null,
 )
 
 private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): TriggerDefinition {
@@ -91,6 +94,8 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
         calendarTimes = times,
         executionWindowZone = executionZone,
         executionWindows = if (executionZone == null) emptyList() else state.executionWindows,
+        // Only the canonical form counts; anything else (hand-edited or corrupt) is treated as not preauthorized, so confirmation is still required.
+        preauthorizedCallNumber = state.preauthorizedCallNumber?.let(::normalizedCallNumber),
     )
     if (conditionGoal == null) return plan
     return plan.copy(

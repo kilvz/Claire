@@ -138,6 +138,8 @@ internal fun Composer(
     onStopTask: (String) -> Unit = {},
     /** The "View details" button for one item in the progress row. */
     onTaskDetail: (String) -> Unit = {},
+    /** The row in the progress bar that waits for a phone seat: jumps to the conversation using the phone. */
+    onTaskJump: (String) -> Unit = {},
 ) {
     val c = MikaTheme.colors
     var fieldFocused by remember { mutableStateOf(false) }
@@ -185,7 +187,7 @@ internal fun Composer(
             .padding(start = ComposerInset, end = ComposerInset, top = 10.dp, bottom = 6.dp),
     ) {
         Column(Modifier.fillMaxWidth()) {
-            DeskTray(deskTasks, reduceMotion, backdrop, onStopTask, onTaskDetail)
+            DeskTray(deskTasks, reduceMotion, backdrop, onStopTask, onTaskDetail, onTaskJump)
             FollowUpTray(
                 queued, active = mode != ComposerMode.Idle,
                 onEdit = onEditQueued, onCancel = onCancelQueued, onStartNow = onStartQueued, onActions = onQueueActions,

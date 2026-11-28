@@ -496,7 +496,7 @@ fun ChatScreen(
                             if (!adaptive.hasNavigation || screenDocked) {
                                 TopBarIcon(MikaIcons.Menu, stringResource(R.string.chat_menu), "chat-menu", badge = others.isNotEmpty(), onClick = onOpenDrawer)
                             }
-                            TopBarIcon(MikaIcons.New, stringResource(R.string.chat_new), "chat-new", enabled = vm.canSwitch()) { vm.newConversation() }
+                            TopBarIcon(MikaIcons.New, stringResource(R.string.chat_new), "chat-new") { vm.newConversation() }
                         }
                     }
                     GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.Center), shape = TopBarShape) {
@@ -513,7 +513,7 @@ fun ChatScreen(
                                 TopBarIcon(MikaIcons.Handset, stringResource(R.string.voicecall_menu), "chat-call", onClick = onVoiceCall)
                             }
                             ChatMoreMenu(
-                                backdrop, canSwitch = vm.canSwitch(),
+                                backdrop,
                                 onNew = { vm.newConversation() },
                                 onRecords = { showRecords = true },
                                 onTasks = { showTasks = true },
@@ -596,6 +596,7 @@ fun ChatScreen(
             deskTasks = ui.deskTasks,
             onStopTask = vm::cancelDeskTask,
             onTaskDetail = openDeskTask,
+            onTaskJump = vm::openConversation,
         )
 
         val pipOccupiesCorner = !screenDocked && pip.visible && pip.mode != PipMode.Done

@@ -282,7 +282,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
                 val target = w.track
                 val ended = target != null && (confirmedEnded(target) ||
                     waitFor(CallPolicy.CONTROL_TIMEOUT_MS) { confirmedEnded(target) } || confirmedEnded(target))
-                w.stopReason.refine(FAREWELL_ENDING, if (ended) "The call was wrapped up; Android hung up"
+                w.stopReason.refine(FAREWELL_ENDING, if (ended) CallEndText.FAREWELL_ENDED
                     else "The call was wrapped up; Android did not confirm the hang-up, so it was handed back to the system")
             }
             val reason = w.stopReason.value ?: "The AI exited; the system is handling the call"

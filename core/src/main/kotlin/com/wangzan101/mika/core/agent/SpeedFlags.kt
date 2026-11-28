@@ -7,7 +7,6 @@ data class SpeedFlags(
     val replay: Boolean = false,
     val deepLinks: Boolean = false,
     val lightSteps: Boolean = false,
-    val parallelTasks: Boolean = false,
     /** During compaction, write the summary as four structured sections and calibrate the estimate with real usage (changes what the model sees; decide after an evaluation comparison). */
     val structuredCompaction: Boolean = false,
     /** Elements first; give the primary model screen frames only when reading is unclear or the model explicitly asks. */
@@ -16,7 +15,7 @@ data class SpeedFlags(
 ) {
     private fun on(): Map<String, Boolean> = mapOf(
         "inlineScreen" to inlineScreen, "batchSteps" to batchSteps,
-        "replay" to replay, "deepLinks" to deepLinks, "lightSteps" to lightSteps, "parallelTasks" to parallelTasks,
+        "replay" to replay, "deepLinks" to deepLinks, "lightSteps" to lightSteps,
         "structuredCompaction" to structuredCompaction,
         "adaptiveVision" to adaptiveVision, "tablesAtBirth" to tablesAtBirth,
     )
@@ -29,7 +28,7 @@ data class SpeedFlags(
         val OFF = SpeedFlags()
         private val KEYS = OFF.on().keys
         /** Flags that were promoted or removed: stored settings and evaluation parameters may still contain them, so they are skipped when read. */
-        private val RETIRED = setOf("cacheFriendlyPrune")
+        private val RETIRED = setOf("cacheFriendlyPrune", "parallelTasks")
 
         /** "none" (or empty) = all off; otherwise comma-separated `key=on|off`, or just the key name (= on). An unknown key or value throws [IllegalArgumentException]. */
         fun parse(spec: String): SpeedFlags {
@@ -48,7 +47,7 @@ data class SpeedFlags(
                 }
             }
             fun f(k: String) = set[k] ?: false
-            return SpeedFlags(f("inlineScreen"), f("batchSteps"), f("replay"), f("deepLinks"), f("lightSteps"), f("parallelTasks"), f("structuredCompaction"), f("adaptiveVision"), f("tablesAtBirth"))
+            return SpeedFlags(f("inlineScreen"), f("batchSteps"), f("replay"), f("deepLinks"), f("lightSteps"), f("structuredCompaction"), f("adaptiveVision"), f("tablesAtBirth"))
         }
     }
 }

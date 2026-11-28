@@ -85,15 +85,22 @@ sealed interface TaskState {
  * [why] is the explanation shown to the user (may be empty), and when [resumable] is true the user can tap "continue"; otherwise it resumes automatically once the condition holds.
  * When [needsYou] is true, the user must do something on the phone before work can continue (the UI counts this as "needs you", not merely waiting on a condition).
  */
-data class GateReason(val code: String, val why: String = "", val resumable: Boolean = false, val needsYou: Boolean = false) {
-    /** Not started yet, queued to start (parallelism is full, or the same conversation already has a task): it starts automatically when its turn comes, and tapping "continue" cannot jump the queue. */
+data class GateReason(val code: String, val why: String = "", val resumable: Boolean = false, val needsYou: Boolean = false, val ref: String? = null) {
+    /** Not started yet, queued to start (the total task cap is full, or the same conversation already has a task): it starts automatically when its turn comes, and tapping "continue" cannot jump the queue. */
     val queued: Boolean get() = code == QUEUED
+
+    /** Already started and waiting for another task to finish with the phone (all phone seats taken): still counts as working, not queued and not "needs you"; it continues automatically when its turn comes. */
+    val waitingSeat: Boolean get() = code == WAITING_SEAT
 
     companion object {
         const val QUEUED = "queued"
+        const val WAITING_SEAT = "waiting_seat"
 
         /** Queued waiting to start; [why] is the sentence shown to the user (e.g. how many tasks are ahead). */
         fun queued(why: String) = GateReason(QUEUED, why)
+
+        /** Waiting for a phone seat; [why] names the holder and [ref] is that conversation. */
+        fun waitingSeat(why: String, ref: String?) = GateReason(WAITING_SEAT, why, ref = ref)
     }
 }
 

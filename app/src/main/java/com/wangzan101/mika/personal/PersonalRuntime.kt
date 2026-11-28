@@ -86,7 +86,7 @@ class PersonalRuntime(private val app: MikaApp) {
         }
         override fun remember(text: String, quote: String): String {
             require(app.memory.settings().switches.value.useMemory) { "Memory is off. Turn it on in Memory › Switches." }
-            require(Regex("记住|记一下|记下来|别忘|remember", RegexOption.IGNORE_CASE).containsMatchIn(quote)) { "Only what you explicitly ask to remember is stored in long-term memory." }
+            require(Regex("\u8BB0\u4F4F|\u8BB0\u4E00\u4E0B|\u8BB0\u4E0B\u6765|\u522B\u5FD8|remember", RegexOption.IGNORE_CASE).containsMatchIn(quote)) { "Only what you explicitly ask to remember is stored in long-term memory." }
             val source = MemorySource("user_said", quote.take(4000), "personal-main", System.currentTimeMillis())
             val result = app.memory.store().add(MemoryKind.preference, text, emptyList(), source).getOrThrow()
             return "Saved: " + result.item.content
@@ -183,7 +183,7 @@ class PersonalRuntime(private val app: MikaApp) {
                     is TaskState.WaitingInput -> "needs_you" to current.prompt
                     is TaskState.WaitingConfirmation -> "needs_you" to "Your confirmation is needed. Open the task to respond."
                     is TaskState.WaitingTakeover -> "needs_you" to current.message
-                    is TaskState.Held -> (if (current.reason.queued) "queued" else "paused") to current.reason.why
+                    is TaskState.Held -> (when { current.reason.queued -> "queued"; current.reason.waitingSeat -> "running"; else -> "paused" }) to current.reason.why
                     is TaskState.Terminal -> "finishing" to "Saving the result"
                     else -> "queued" to "Waiting to start"
                 }

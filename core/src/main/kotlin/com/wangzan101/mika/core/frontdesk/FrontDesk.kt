@@ -1,6 +1,5 @@
 package com.wangzan101.mika.core.frontdesk
 
-import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +49,8 @@ data class DeskTaskView(
     val steps: List<DeskStep> = emptyList(),
     val need: DeskNeed? = null,
     val updatedAt: Long = 0L,
+    /** The conversation holding the phone while this task waits for a seat: tapping the row jumps there; null when not waiting for a seat. */
+    val jumpTo: String? = null,
 )
 
 /**
@@ -176,6 +177,7 @@ class FrontDesk(
                 goal = old?.goal ?: ledger.get(taskId)?.words?.ifBlank { null },
                 startedAt = startedAt, steps = steps, need = needOf(state),
                 updatedAt = if (changed) now else old!!.updatedAt,
+                jumpTo = (state as? TaskState.Held)?.reason?.takeIf { it.waitingSeat }?.ref,
             )
             val replaced = if (old != null) list.map { if (it.taskId == taskId) view else it } else list + view
             // Starting a task moves the ones behind it up, so queue positions are all re-read every time
@@ -228,8 +230,13 @@ class FrontDesk(
         // Prefer what the model wrote alongside the call, then the call's reason (as the chat row and task chip already do), then task progress
         is TaskState.Running -> deskLine(state.narration)
             ?: deskLine(state.reason)
-            ?: deskLine((state.progress as? RunProgress.Task)?.display)
-        is TaskState.Held -> if (state.reason.queued) null else deskLine(state.reason.why)
+            ?: deskLine((state.progress as? com.wangzan101.mika.core.agent.RunProgress.Task)?.display)
+        // Keep the conversation title in the seat-wait line: it says which conversation to go to, and stripping it leaves only "waiting for the phone"
+        is TaskState.Held -> when {
+            state.reason.queued -> null
+            state.reason.waitingSeat -> state.reason.why.take(DESK_LINE_MAX_CHARS).ifBlank { null }
+            else -> deskLine(state.reason.why)
+        }
         is TaskState.WaitingInput -> deskLine(state.prompt)
         is TaskState.WaitingTakeover -> deskLine(state.message)
         is TaskState.Succeeded -> deskLine(state.answer)

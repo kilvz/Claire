@@ -228,12 +228,11 @@ internal fun NavEntry(
 
 /** New conversation button to the right of the drawer search box: neutral round background + dark plus, matching the top bar's ✚. */
 @Composable
-internal fun NewConversationButton(enabled: Boolean, onClick: () -> Unit) {
+internal fun NewConversationButton(onClick: () -> Unit) {
     val c = MikaTheme.colors
     Box(
         Modifier.size(38.dp).clip(CircleShape).background(c.fill)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = stringResource(R.string.chat_new), onClick = onClick)
-            .alpha(if (enabled) 1f else 0.4f),
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.chat_new), onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(MikaIcons.New, stringResource(R.string.chat_new), Modifier.size(18.dp), tint = c.ink)

@@ -110,7 +110,7 @@ private val deepSeekPrices by lazy { DeepSeekPriceCache(ProviderStore.modelHttp)
  * This task's own flows are mirrored to the service's outward flows only while it is the "shown" task ([service.taskState.shownRun]);
  * writes by other tasks (when parallel), or by an old task replaced by a new one, land only in its own copy and never overwrite the shown one.
  * [scope] is the service's scope: side coroutines hang off it, are not cancelled along with the task coroutine, and are cancelled by [execute] at teardown.
- * [slot] determines its notification IDs and button request codes; when [parallel] is true (the parallelTasks flag) it checks whether another task is using the app before opening it.
+ * [slot] determines its notification IDs and button request codes.
  */
 class TaskRun(
     val conversationId: String,
@@ -118,7 +118,6 @@ class TaskRun(
     internal val service: TaskService,
     private val scope: CoroutineScope,
     val slot: Int = 0,
-    val parallel: Boolean = false,
 ) : ScreenControl {
     override val manualControl = com.wangzan101.mika.core.run.ManualControl()
     internal data class ManualTarget(val port: com.wangzan101.mika.core.screen.uistate.ScreenPort, val identity: String, val width: Int, val height: Int, val inputWidth: Int, val inputHeight: Int)
@@ -209,6 +208,7 @@ class TaskRun(
     internal var triggerActionGoal: String? = null
     /** The user's own condition text when this runs as a condition check; the conversation and notifications show it instead of the generated check goal [goal]. */
     internal var triggerCondition: String? = null
+    internal var preauthorizedCallNumber: String? = null
     internal var triggerThreadId: String? = null
     internal var mcpExternalId: String? = null
     internal var workflowAttemptId: String? = null
@@ -689,6 +689,9 @@ class TaskRun(
         phone = null
         // Clear after the screen is released and before the end is reported outward: by the time the UI sees the task ended there is no screen
         runState._displayId.value = -1
+        // Release the seat along with the screen (onEnded releases it again, which is harmless): otherwise two tasks using the phone wrapping up at the same time
+        // would each see the other still holding a seat while they relock, both wait, and the phone would never be locked again
+        service.center.seats.release(key)
         runState._pipInput.value = null
         runState._pipSoundOn.value = false
         runState._appShown.value = false

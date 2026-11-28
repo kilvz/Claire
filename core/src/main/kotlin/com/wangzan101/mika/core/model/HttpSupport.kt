@@ -90,6 +90,7 @@ internal object HttpSupport {
      * some servers do not actively close the stream after sending the terminal state (through a tunnel they finish generating but hang silently until the read timeout),
      * so waiting for EOF forever is not an option. Callers still judge by their own protocol whether the stream ended properly; an incomplete stream counts as [ModelError.StreamCut].
      * A successful response with no events and no event-stream format (e.g. the URL points at a web page) counts as [ModelError.BadResponse].
+     * The read timeout here is counted in data: with only keep-alive lines (comments, blank lines, event / id / retry), it waits at most one more read timeout; see [SseStallWatch].
      */
     suspend fun stream(http: OkHttpClient, req: Request, onEvent: (String) -> Boolean): RawResponse =
         observe(req) { attempt -> streamRaw(http, req, attempt, onEvent) }.also(::requireProxyAccepted)
@@ -119,6 +120,8 @@ internal object HttpSupport {
                             }
                             val source = it.body?.source() ?: throw ModelError.BadResponse("The streaming response is empty")
                             val framer = SseFramer()
+                            // The socket read timeout only looks at bytes; a gateway waiting upstream sends SSE comment keep-alives, so it never fires
+                            val stall = SseStallWatch(http.readTimeoutMillis.toLong())
                             var events = 0
                             /** Dispatch one event; returning true means the protocol level has reached its terminal state (e.g. [DONE]), the read loop ends there and no longer waits for the connection to close. */
                             fun dispatch(event: String?): Boolean {
@@ -129,6 +132,7 @@ internal object HttpSupport {
                             }
                             while (cont.isActive) {
                                 val line = source.readUtf8Line() ?: break
+                                if (SseFramer.isData(line)) stall.onData() else stall.stalled()?.let { throw it }
                                 if (dispatch(framer.feed(line))) break
                             }
                             if (cont.isActive) {

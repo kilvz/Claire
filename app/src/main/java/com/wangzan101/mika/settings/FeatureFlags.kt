@@ -57,7 +57,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         edit.commit()
     }
 
-    /** How many parallel tasks may run at once (user setting, 1–3); the real ceiling also depends on the device, see ParallelCapability. */
+    /** How many tasks may operate the phone at once (phone seats, user setting, 1–3); the real seat count also depends on the device, see ParallelCapability. */
     fun parallelMax(): Int = prefs.getInt(PARALLEL_MAX, ParallelCapability.DEFAULT_MAX)
 
     fun setParallelMax(max: Int) {

@@ -75,13 +75,6 @@ class ChatViewModel(
     internal val takeoverStage: StateFlow<Takeover.Stage>,
     internal val actions: TaskActions,
     internal val store: ConversationStore,
-    /**
-     * The service still has a task (the previous task of this conversation is still wrapping up, or a task started
-     * elsewhere is running); with parallelism off, a new task waits for it to finish before being handed to the service,
-     * so a new sentence in this conversation is not taken as a steer for the previous task. While waiting, the message says
-     * "wait for the previous task to finish before starting" below it.
-     */
-    internal val serviceBusy: StateFlow<Boolean> = MutableStateFlow(false),
     /** Converts a package name to the app's display name (used by confirmation cards). */
     internal val appLabel: (String) -> String = { it },
     /**
@@ -104,9 +97,7 @@ class ChatViewModel(
     internal val liveRunId: (conversationId: String) -> String? = { null },
     /** Run record id of the most recently ended task per conversation; when provided it is looked up by the card's conversation instead of using the one above (which only follows the shown task). */
     internal val endedRunIds: StateFlow<Map<String, String?>>? = null,
-    /** The parallelTasks switch: when on, tasks in different conversations can run at the same time and the UI only follows the task of the conversation on screen. Re-read whenever the UI is not following a task. */
-    internal val parallelFlag: () -> Boolean = { false },
-    /** The service's shown task: (conversation, state), written together; in parallel mode it replaces [taskState], so other conversations' states do not come in. */
+    /** The service's shown task: (conversation, state), written together; the UI identifies the state by the conversation it carries, so other conversations' states do not come in. */
     internal val shownTask: StateFlow<Pair<String, TaskState>?> = MutableStateFlow(null),
     /** Conversations that have a running or queued task. */
     internal val activeConversations: StateFlow<List<String>> = MutableStateFlow(emptyList()),
@@ -114,7 +105,7 @@ class ChatViewModel(
     internal val runGoal: (String) -> String? = { null },
     /** The running task's own state for that conversation (regardless of who the service is showing right now); after switching away it keeps that question-answer's steps updated. */
     internal val runState: (String) -> StateFlow<TaskState>? = { null },
-    /** The takeover progress of the task running in this conversation; used by the main chat's question card when drawing takeover buttons for a running task. */
+    /** The takeover progress of the running task in this conversation; used by the main chat's question card when drawing takeover buttons for a running task. */
     internal val runStage: (String) -> StateFlow<Takeover.Stage>? = { null },
     /** Memory and skill notes added after a task ends, by run id. */
     internal val runNotes: StateFlow<Map<String, RunNotes>> = MutableStateFlow(emptyMap()),
@@ -356,9 +347,7 @@ class ChatViewModel(
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     init {
-        // Even with the switch off, go by the conversation carried in the state: tasks of other conversations (started from the floating pill or by schedules) are not attached to the conversation on screen
-        scope.launch { taskState.collect { s -> if (!session.parallel()) shownTask.value?.let { live.onShown(it.first, s) } ?: live.onState(s) } }
-        scope.launch { shownTask.collect { t -> if (t != null && session.parallel()) live.onShown(t.first, t.second) } }
+        scope.launch { shownTask.collect { t -> if (t != null) live.onShown(t.first, t.second) } }
         // Queue bar: show only items of the current conversation that are explicitly queued and not yet claimed by the service; the fallback is represented by the SteerState.Next line of an inserted message.
         // Combined with the whole ChatUi (not just conversationId): when switching conversations or rebuilding ChatUi the queue must be restored even if the id did not change.
         scope.launch {
@@ -404,7 +393,7 @@ class ChatViewModel(
         scope.launch { activeConversations.collect { live.fillGoal() } }
         scope.launch { summarizing.collect { set -> _ui.update { ui -> ui.copy(exchanges = ui.exchanges.map { session.withSummarizing(it, set) }) } } }
         mainModels?.let { catalog -> scope.launch { catalog.changes.collect { refreshMainModel() } } }
-        // Shared attachments have private copies and can be restored; only put this conversation's copy into the input field, the rest stay in their own drafts.
+        // Shared-draft attachments have a private copy and can be restored; only the current conversation's copy goes into the input field, the rest stay in their own drafts.
         sharedDrafts?.readAll()?.forEach { draft ->
             drafts.update { it + (draft.conversationId to ComposerDraft(input = draft.text,
                 attachments = session.sharedAttachments(draft), sharedDraft = draft)) }
@@ -427,9 +416,6 @@ class ChatViewModel(
 
     /** The original wording of that conversation's running task; used as the title for the "Running" entry in the drawer that is not yet saved into the conversation list. */
     fun runningGoal(conversationId: String): String? = runGoal(conversationId)
-
-    /** Whether other conversations can be switched to: at any time in parallel mode, otherwise only after this conversation's task ends. */
-    fun canSwitch() = session.parallel() || !session.busy()
 
     // ChatSession
     fun busy() = session.busy()

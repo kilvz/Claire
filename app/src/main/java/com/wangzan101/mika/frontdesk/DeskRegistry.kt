@@ -54,7 +54,7 @@ class DeskRegistry(
             app.taskState.runs.map { list -> list.map { TaskRunDesk(app, it) } },
             { app.taskState.runs.value.map { TaskRunDesk(app, it) } },
             { words, child, brief -> TaskService.start(app, words, child, brief = brief) },
-            // The limit the task service computes and publishes each time it decides to start or queue; both sides read the same number.
+            // The limit the task service computes and publishes each time it decides to start or queue; both sides read the same number (phone seats are counted separately).
             { app.taskState.parallelLimit.value.max },
             scope,
             { tr(R.string.desk_task_not_started) },

@@ -10,7 +10,7 @@ internal class SseFramer {
     /** Feeds one line; returns the event when this line finished one, otherwise null. */
     fun feed(line: String): String? = when {
         line.isEmpty() -> flush()
-        line.startsWith("data:") -> { data += line.removePrefix("data:").removePrefix(" "); null }
+        isData(line) -> { data += line.removePrefix("data:").removePrefix(" "); null }
         else -> null
     }
 
@@ -20,5 +20,10 @@ internal class SseFramer {
         val event = data.joinToString("\n")
         data.clear()
         return event
+    }
+
+    companion object {
+        /** This line delivers data (a `data:` field); comments, event / id / retry and blank lines are only stream framing and carry no content. */
+        fun isData(line: String): Boolean = line.startsWith("data:")
     }
 }

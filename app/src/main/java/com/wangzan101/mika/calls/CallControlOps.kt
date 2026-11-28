@@ -134,9 +134,9 @@ suspend fun CallRuntime.hangup(expectedCallId: String? = null): CallActionResult
     // Shared by local and validated remote hangup; stop keys before waiting for AI cleanup.
     dtmf.cancelPending()
     call.suppressed = true
-    val active = cancelWork("Hang-up by the user")
+    val active = cancelWork(CallEndText.USER_HANGUP)
     val cleaned = awaitCleanup(active)
-    val endedMessage = if (cleaned) "Android confirmed the call ended" else "Android confirmed the call ended; audio restoration is not yet confirmed"
+    val endedMessage = if (cleaned) CallEndText.ANDROID_CONFIRMED else CallEndText.ANDROID_CONFIRMED + "; audio restoration is not yet confirmed"
     if (confirmedEnded(call)) return@onMain ok(endedMessage)
     if (!isCurrentCall(call, expectedCallId) || call.phase == CallPhase.DISCONNECTING) return@onMain report(CALL_CHANGED)
     if (runCatching {

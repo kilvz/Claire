@@ -22,8 +22,8 @@ class DeveloperSwitchesTest {
             listOf("adaptive-vision", "inline-screen", "batch-steps", "deep-links", "light-steps"),
             speed.map { it.id },
         )
-        assertEquals(listOf("replay", "parallel-tasks", "structured-compaction", "tables-at-birth"), experimental.map { it.id })
-        assertEquals(9, (speed + experimental).map { it.id }.toSet().size)
+        assertEquals(listOf("replay", "structured-compaction", "tables-at-birth"), experimental.map { it.id })
+        assertEquals(8, (speed + experimental).map { it.id }.toSet().size)
     }
 
     /** Toggling one switch changes only its own entry; everything else keeps its original value. */
@@ -35,7 +35,7 @@ class DeveloperSwitchesTest {
             val changed = listOf(
                 base.adaptiveVision != after.adaptiveVision, base.inlineScreen != after.inlineScreen,
                 base.batchSteps != after.batchSteps, base.deepLinks != after.deepLinks, base.lightSteps != after.lightSteps,
-                base.replay != after.replay, base.parallelTasks != after.parallelTasks,
+                base.replay != after.replay,
                 base.structuredCompaction != after.structuredCompaction, base.tablesAtBirth != after.tablesAtBirth,
             )
             assertEquals("${sw.id} should change exactly one flag", 1, changed.count { it })

@@ -1,6 +1,4 @@
 package com.wangzan101.mika.chat.ui
-import com.wangzan101.mika.R
-import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.chat.RetryAttachmentStatus
 import com.wangzan101.mika.chat.CurrentChat
 import com.wangzan101.mika.cap.sandbox.ImportResult
@@ -13,7 +11,6 @@ import com.wangzan101.mika.task.SteerState
 import com.wangzan101.mika.task.unconsumed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -28,13 +25,11 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     private val _deleted = session._deleted
     private var liveIndex by session::liveIndex
     private var lingerJob by session::lingerJob
-    private var pendingStart by session::pendingStart
     private var screenSeen by session::screenSeen
     private var pipClosed by session::pipClosed
     private val scope = vm.scope
     private val actions = vm.actions
     private val store = vm.store
-    private val serviceBusy = vm.serviceBusy
     private val activeConversations = vm.activeConversations
     private val importAttachments = vm.importAttachments
     private val clock = vm.clock
@@ -72,7 +67,6 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             onTeachingBlocked()
             return false
         }
-        session.refreshParallel()
         val ui = _ui.value
         if (ui.importing) return false
         val routed = route(text.trim(), ui, check)
@@ -99,7 +93,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         if (words.isNotEmpty() && ui.conversationId?.let { vm.ownerAnswer(it, goal) } == true) return Routed.Sent
         // A task is waiting for an answer: these words are the answer
         if (words.isNotEmpty() && ui.composer == ComposerMode.Answer) {
-            act({ actions.answer(goal) }) { actions.answerIn(it, goal) }
+            act { actions.answerIn(it, goal) }
             return Routed.Sent
         }
         // Only "no main model" can be filled in by this conversation's effective choice; all other preconditions are kept as they are.
@@ -139,7 +133,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
      * Nothing is sent while the task is still waiting for the previous one to yield the service (it has not really started); the words stay in the input bar.
      */
     private fun steer(id: String, text: String): Boolean {
-        if (liveIndex !in _ui.value.exchanges.indices || pendingStart?.isActive == true) return false
+        if (liveIndex !in _ui.value.exchanges.indices) return false
         val note = SteerNote(java.util.UUID.randomUUID().toString(), text, SteerState.Pending)
         _ui.update { ui ->
             if (liveIndex !in ui.exchanges.indices) return@update ui
@@ -304,23 +298,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             )
         }
         // In parallel mode, hand it over directly even if the service is busy (another conversation's task is running)
-        if (serviceBusy.value && !session.parallel()) {
-            // During the wait, spell out what it is waiting for so it does not look stuck; once handed to the service, the task's own state continues the line
-            _ui.update { ui ->
-                val exchanges = ui.exchanges.toMutableList()
-                exchanges[liveIndex] = exchanges[liveIndex].copy(line = tr(R.string.chat_wait_previous_task))
-                ui.copy(exchanges = exchanges)
-            }
-            // By the time it is handed over, something elsewhere (a schedule, the computer) may have just started first: the service queues it behind that one, so it is not lost
-            pendingStart = scope.launch {
-                serviceBusy.first { !it }
-                pendingStart = null
-                actions.start(goal, id)
-                // Queued items were persisted long ago; the service takes the original-words task out in FIFO order when it wraps up, so do not rewrite or jump the queue here
-            }
-        } else {
-            actions.start(goal, id)
-        }
+        actions.start(goal, id)
     }
 
     /** When no task is running, start the first queued item ("start now" on the queue row). */
@@ -385,49 +363,28 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             }
             ui.copy(exchanges = exchanges)
         }
-        val pending = pendingStart
-        if (pending == null || !pending.isActive) {
-            // If this conversation has a task in the service (running or queued), stop only that one: a stop without an id
-            // applies to the service's shown task, and if this one is still queued behind a task started elsewhere, that task would be stopped instead
-            val id = _ui.value.conversationId
-            if (id != null && id in activeConversations.value) actions.cancelIn(id) else act({ actions.cancel() }) { actions.cancelIn(it) }
-            return
-        }
-        // The task has not been handed to the service yet: discard this start; what is wrapping up in the service is the previous task, so leave it alone
-        pending.cancel()
-        pendingStart = null
-        _ui.update { ui ->
-            val exchanges = ui.exchanges.toMutableList()
-            if (liveIndex in exchanges.indices) exchanges[liveIndex] = exchanges[liveIndex].copy(status = ExchangeStatus.Cancelled())
-            // The explicitly queued next item has its own persistent lifecycle; cancelling the start of the original wording does not delete it.
-            ui.copy(exchanges = exchanges, pip = PipUi(), composer = ComposerMode.Idle)
-        }
-        liveIndex = -1
+        // If this conversation has a task in the service (running or queued), stop only it; otherwise send nothing
+        act { actions.cancelIn(it) }
     }
 
-    fun resume() = act({ actions.resume() }) { actions.resumeIn(it) }
+    fun resume() = act { actions.resumeIn(it) }
 
-    fun takeOver() = act({ actions.takeOver() }) { actions.takeOverIn(it) }
+    fun takeOver() = act { actions.takeOverIn(it) }
 
-    fun handBack() = act({ actions.handBack() }) { actions.handBackIn(it) }
+    fun handBack() = act { actions.handBackIn(it) }
 
-    fun finishedMyself() = act({ actions.finishedMyself() }) { actions.finishedMyselfIn(it) }
+    fun finishedMyself() = act { actions.finishedMyselfIn(it) }
 
-    fun skip() = act({ actions.skip() }) { actions.skipIn(it) }
+    fun skip() = act { actions.skipIn(it) }
 
-    fun answer(text: String) = act({ actions.answer(text) }) { actions.answerIn(it, text) }
+    fun answer(text: String) = act { actions.answerIn(it, text) }
 
-    fun approve(key: Int) = act({ actions.approve(key) }) { actions.approveIn(it, key) }
+    fun approve(key: Int) = act { actions.approveIn(it, key) }
 
-    fun decline(key: Int) = act({ actions.decline(key) }) { actions.declineIn(it, key) }
+    fun decline(key: Int) = act { actions.declineIn(it, key) }
 
-    /**
-     * In-app buttons: with the switch off they act on the service's shown task (M1); in parallel mode they carry the
-     * conversation that was on screen at the moment of the press and act only on its task, and nothing is sent if that
-     * conversation has no task.
-     */
-    private inline fun act(serial: () -> Unit, scoped: (String) -> Unit) {
-        if (!session.parallel()) return serial()
+    /** In-app buttons: carry the conversation that was on screen at the moment of the press and act only on its task; nothing is sent if that conversation has no task. */
+    private inline fun act(scoped: (String) -> Unit) {
         val id = _ui.value.conversationId ?: return
         if (id in activeConversations.value) scoped(id)
     }
@@ -456,16 +413,5 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     fun togglePipSound() {
         val id = _ui.value.conversationId ?: return
         actions.togglePipSoundIn(id)
-    }
-
-    /** Before a share switches away, hand the original task that is still waiting for the serial service to become free over to the service's queue; only the waiting coroutine in the UI is cancelled, not the task. */
-    fun handOffPendingStart() {
-        val pending = pendingStart?.takeIf { it.isActive } ?: return
-        val id = _ui.value.conversationId
-        val live = _ui.value.exchanges.getOrNull(liveIndex)
-        pendingStart = null
-        pending.cancel()
-        if (id == null || live == null) return
-        actions.start(live.goal, id)
     }
 }

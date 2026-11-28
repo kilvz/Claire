@@ -116,15 +116,13 @@ data class CurrentConversation(val id: String?, val running: Boolean, val title:
  * rest, most recently modified first. Each conversation appears in only one section: a pinned conversation whose task is
  * running is listed under Running (with its pin) and returns to Pinned when it finishes. Archived conversations stay out
  * of Pinned and Recent but are still listed under Running while their task runs; the one currently being viewed is kept
- * even if archived, so you can tell where you are. When [canSwitch] is false (a task is running and parallelism is off),
- * only the current conversation is tappable.
+ * even if archived, so you can tell where you are.
  */
 fun drawerSections(
     all: List<ConversationSummary>,
     current: CurrentConversation,
     others: List<String>,
     otherTitle: (String) -> String?,
-    canSwitch: Boolean,
     now: Long,
     zone: ZoneId = ZoneId.systemDefault(),
     projects: List<Project> = emptyList(),
@@ -144,12 +142,12 @@ fun drawerSections(
         others.filter { it != current.id }.distinct().forEach { id ->
             val title = (byId[id]?.title ?: otherTitle(id))?.let(ChatCopy::plainTitle)?.ifBlank { null } ?: tr(R.string.drawer_running_task)
             val pid = projectOf(id)
-            add(DrawerConversation(id, title, tr(R.string.drawer_running), running = true, current = false, enabled = canSwitch, time = timeOf(id), pinned = pinned(id), site = byId[id]?.page?.host, branch = byId[id]?.branchOf != null, archived = archived(id), saved = saved(id), projectId = pid, projectName = pid?.let(projectNames::get)))
+            add(DrawerConversation(id, title, tr(R.string.drawer_running), running = true, current = false, enabled = true, time = timeOf(id), pinned = pinned(id), site = byId[id]?.page?.host, branch = byId[id]?.branchOf != null, archived = archived(id), saved = saved(id), projectId = pid, projectName = pid?.let(projectNames::get)))
         }
     }
     val runningIds = running.mapNotNull { it.id }.toSet()
     fun entry(s: ConversationSummary): DrawerConversation =
-        drawerEntry(s, current.id, canSwitch, running = s.id in runningIds, time = timeOf(s.id), projectName = s.projectId?.let(projectNames::get))
+        drawerEntry(s, current.id, running = s.id in runningIds, time = timeOf(s.id), projectName = s.projectId?.let(projectNames::get))
     // Archived conversations are not in the main list; the one currently being viewed is the exception, otherwise you would not know where you are after opening an archived conversation
     val rest = all.filter { it.id !in runningIds && (it.archivedAt == null || it.id == current.id) }
     val grouped = rest.filter { it.projectId != null && it.projectId in projectNames }.groupBy { it.projectId!! }
@@ -169,7 +167,6 @@ fun drawerSections(
 internal fun drawerEntry(
     s: ConversationSummary,
     currentId: String?,
-    canSwitch: Boolean,
     running: Boolean,
     time: String,
     subtitle: String = "",
@@ -178,7 +175,7 @@ internal fun drawerEntry(
 ): DrawerConversation {
     val isCurrent = s.id == currentId
     return DrawerConversation(
-        s.id, ChatCopy.plainTitle(s.title), subtitle, running, isCurrent, canSwitch || isCurrent, time,
+        s.id, ChatCopy.plainTitle(s.title), subtitle, running, isCurrent, true, time,
         pinned = s.pinnedAt != null, site = s.page?.host, branch = s.branchOf != null,
         archived = s.archivedAt != null, saved = s.updatedAt != 0L, archivedAt = s.archivedAt, target = target,
         projectId = s.projectId, projectName = projectName,
