@@ -81,6 +81,9 @@ import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.components.focusHighlightTarget
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
+import com.wangzan101.mika.ui.TelegramEntryStatus
+import com.wangzan101.mika.ui.TelegramSettingsScreen
+import com.wangzan101.mika.telegram.TelegramConnectionState
 import com.wangzan101.mika.wechat.WechatConnectionState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -200,6 +203,8 @@ fun SettingsScreen(
     LaunchedEffect(Unit) { root.refresh() }
     val wechat = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).wechat }
     val wechatState by wechat.state.collectAsState()
+    val telegram = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).telegram }
+    val telegramState by telegram.state.collectAsState()
     val mikaPaused by com.wangzan101.mika.settings.MikaPause.get(context).state.collectAsState()
     val flags = remember { FeatureFlags.get(context) }
     var personalStart by remember { mutableStateOf(flags.personalStart()) }
@@ -324,6 +329,8 @@ fun SettingsScreen(
             onOpenCalls = { page = SettingsPage.Calls },
             wechatState = wechatState, wechatBound = wechat.store.account() != null,
             onOpenWechat = { page = SettingsPage.Wechat },
+            telegramState = telegramState, telegramConfigured = telegram.store.configured(),
+            onOpenTelegram = { page = SettingsPage.Telegram },
             onOpenProactive = { page = SettingsPage.Proactive },
             onOpenAppAccess = { page = SettingsPage.AppAccess },
             onOpenSmsLogin = { page = SettingsPage.SmsLogin },
@@ -369,6 +376,7 @@ fun SettingsScreen(
         SettingsPage.AppAccess -> AppAccessScreen(onBack = back)
         SettingsPage.SmsLogin -> SmsLoginSettingsScreen(onBack = back)
         SettingsPage.Wechat -> WechatSettingsScreen(wechat, onBack = back)
+        SettingsPage.Telegram -> TelegramSettingsScreen(telegram, onBack = back)
         SettingsPage.PhoneOps -> PhoneOpsScreen(
             status, androidRelease, onProblem,
             onRepair = { onFix(Fix.RepairPhoneHelper) }, onUnpair = { onFix(Fix.UnpairPhoneHelper) }, onBack = back,
@@ -549,6 +557,9 @@ internal fun SettingsContent(
     wechatState: WechatConnectionState = WechatConnectionState.NeedsBinding,
     wechatBound: Boolean = false,
     onOpenWechat: () -> Unit = {},
+    telegramState: TelegramConnectionState = TelegramConnectionState.NeedsSetup,
+    telegramConfigured: Boolean = false,
+    onOpenTelegram: () -> Unit = {},
     /** Entry to "Proactive", between "WeChat" and "Task running". */
     onOpenProactive: () -> Unit = {},
     onOpenAppAccess: () -> Unit = {},
@@ -633,6 +644,10 @@ internal fun SettingsContent(
             ListRow(MikaIcons.Paperclip, stringResource(R.string.file_library_title), onClick = onOpenFiles) { RowChevron() }
             ListRow(MikaIcons.Chats, stringResource(R.string.wechat_title), onClick = onOpenWechat) {
                 WechatEntryStatus(wechatState, wechatBound)
+                RowChevron()
+            }
+            ListRow(MikaIcons.Telegram, stringResource(R.string.telegram_title), onClick = onOpenTelegram) {
+                TelegramEntryStatus(telegramState, telegramConfigured)
                 RowChevron()
             }
             ListRow(MikaIcons.Ripple, stringResource(R.string.proactive_title), onClick = onOpenProactive) { RowChevron() }

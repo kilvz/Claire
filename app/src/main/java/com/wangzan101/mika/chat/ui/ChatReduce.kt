@@ -158,7 +158,7 @@ internal object ChatReduce {
     /** Human-readable form of an activity target: package names become app names, and "site domain" keeps only the domain. */
     internal fun where(target: String, appLabel: (String) -> String): String? = when {
         target.isBlank() -> null
-        target.startsWith(SITE_PREFIX) -> target.removePrefix(SITE_PREFIX)
+        RunEvent.isSitePlace(target) -> RunEvent.siteName(target)
         com.wangzan101.mika.core.tool.PACKAGE_NAME_RE.matches(target) -> appLabel(target)
         else -> target
     }
