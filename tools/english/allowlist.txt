@@ -12,6 +12,9 @@
 #
 # Anything else must be translated.
 #
+# The base `res/values` folder is checked too; a base string may contain Chinese
+# only when it is a language's own native name in a language picker.
+app/src/main/res/values/strings_settings.xml
 app/src/main/java/com/wangzan101/mika/voice/LiveAsr.kt
 app/src/main/java/com/wangzan101/mika/voice/model/VolcVoices.kt
 app/src/main/java/com/wangzan101/mika/chat/ConversationTitler.kt
@@ -54,11 +57,9 @@ core/src/main/kotlin/com/wangzan101/mika/core/agent/Conversation.kt
 core/src/main/kotlin/com/wangzan101/mika/core/agent/StopSummary.kt
 core/src/main/kotlin/com/wangzan101/mika/core/agent/TaskStages.kt
 core/src/main/kotlin/com/wangzan101/mika/core/frontdesk/DeskPromise.kt
-core/src/main/kotlin/com/wangzan101/mika/core/cap/audio/AudioTools.kt
 core/src/main/kotlin/com/wangzan101/mika/core/cap/wechat/WechatOwnerCapability.kt
 core/src/main/kotlin/com/wangzan101/mika/core/cap/web/PageDigest.kt
 core/src/main/kotlin/com/wangzan101/mika/core/cap/web/WebBarrier.kt
-core/src/main/kotlin/com/wangzan101/mika/core/cap/image/ImageTools.kt
 core/src/main/kotlin/com/wangzan101/mika/core/cap/phone/sms/SmsLogin.kt
 core/src/main/kotlin/com/wangzan101/mika/core/cap/phone/sms/SmsLoginAutomation.kt
 core/src/main/kotlin/com/wangzan101/mika/core/general/MemoryRequests.kt

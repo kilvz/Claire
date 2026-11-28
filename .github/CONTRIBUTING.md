@@ -18,6 +18,8 @@ PRs welcome. Start with [`docs/dev/architecture.md`](../docs/dev/architecture.md
 
 The source is English-only: prompts, UI text, code comments, documentation and release notes are written in English, and translations live in `app/src/main/res/values-*`. Run `python3 tools/english/check.py` before pushing; see [`tools/english/README.md`](../tools/english/README.md) for the rule and the few places where Chinese is data (localization, legacy values, matching tables).
 
+When porting a change from upstream Mika, translate every new comment, prompt, user-visible constant and document in the same pass, add every new UI string to all 13 UI languages, and keep the fork's English copy and Claire branding. Do not copy upstream Chinese display text or upstream prompt goldens; see [`AGENTS.md`](../AGENTS.md) for the full porting checklist.
+
 When you open a PR, keep **"Allow edits by maintainers"** checked (on by default for PRs from a personal fork). If a PR is close but needs a few fixes (an edge case, a missing translation, a rebase onto the latest `main`), a maintainer can add commits on top of yours on your PR branch and merge it, instead of you having to iterate on every change. Your commits stay as they are (no force-push), and the merge keeps you as the author. If edits are not allowed, a maintainer has to open a separate PR to make the fixes; you'll still be credited with `Co-authored-by`, but your original PR will be closed in favour of the new one. The `PR policy` check fails while the option is off.
 
 ### Build and test
