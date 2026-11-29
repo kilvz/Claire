@@ -148,7 +148,11 @@ class VoiceModelRefresher(private val catalog: VoiceCatalogStore, private val re
             latest.models.filter { it.serviceId == serviceId }, serviceId, listing, selectedIds(latest, serviceId),
             vendor.models(serviceId), vendor.retarget,
         )
-        catalog.replaceModels(serviceId, merged)
+        if (!catalog.replaceModels(serviceId, merged)) {
+            return VoiceListRefresh.Failed(
+                VoiceModelError.Protocol(VoiceErrorCategory.SYSTEM_UNAVAILABLE, "Voice catalog could not be written"),
+            )
+        }
         val voices = merged.mapNotNull { it.tts }.flatMap { it.voices }.distinct().size
         return VoiceListRefresh.Done(merged.size, voices)
     }

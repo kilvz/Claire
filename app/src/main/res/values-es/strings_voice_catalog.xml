@@ -9,6 +9,7 @@
     <string name="voice_catalog_repair">Restablecer y volver a migrar</string>
     <string name="voice_catalog_repair_title">¿Restablecer el catálogo de modelos de voz?</string>
     <string name="voice_catalog_repair_body">No se puede leer el catálogo de modelos de voz guardado. Esto lo borra y lo reconstruye a partir de los ajustes de voz anteriores.</string>
+    <string name="voice_catalog_save_failed">No se pudo guardar la elección de voz. La selección anterior sigue activa.</string>
     <string name="voice_catalog_migration_failed">La migración de los ajustes de voz anteriores falló; se conserva el comportamiento anterior</string>
     <string name="voice_catalog_account">Origen de la cuenta</string>
     <string name="voice_catalog_account_existing">Cuenta de proveedor existente (reutilizar dirección y clave)</string>

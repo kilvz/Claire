@@ -247,31 +247,35 @@ suspend fun ModelSetupViewModel.ensureConfig(providerId: String, model: String):
     store.ensureConfig(providerId, model, caps)
 }
 
-/** Choose "built into the phone" or "off"; takes effect immediately. */
-fun ModelSetupViewModel.pickSpeech(choice: SpeechChoice) {
-    if (choice is SpeechChoice.Provider) return
+/** Choose "built into the phone" or "off"; takes effect immediately. Returns false when the catalog could not be written. */
+fun ModelSetupViewModel.pickSpeech(choice: SpeechChoice): Boolean {
+    if (choice is SpeechChoice.Provider) return false
     if (stt?.migrated == true) {
-        when (choice) {
+        val written = when (choice) {
             SpeechChoice.Auto, SpeechChoice.System, SpeechChoice.Off -> {
                 if (choice != SpeechChoice.Off) speech?.retrySystem()
                 stt.select(choice)
             }
-            else -> return
+            else -> return false
         }
-    } else {
-        speech?.set(choice)
+        _speechProbe.value = emptyMap()
+        sync()
+        return written
     }
+    speech?.set(choice)
     _speechProbe.value = emptyMap()
     sync()
+    return true
 }
 
 /** After migration, selecting from the catalog only writes a model reference: no test transcription and no protocol probing. */
-fun ModelSetupViewModel.pickSttModel(ref: VoiceModelRef, onPicked: () -> Unit = {}) {
-    val controller = stt?.takeIf { it.migrated } ?: return
-    controller.select(ref)
+fun ModelSetupViewModel.pickSttModel(ref: VoiceModelRef, onPicked: () -> Unit = {}): Boolean {
+    val controller = stt?.takeIf { it.migrated } ?: return false
+    val written = controller.select(ref)
     _speechProbe.value = emptyMap()
     sync()
-    onPicked()
+    if (written) onPicked()
+    return written
 }
 
 /**

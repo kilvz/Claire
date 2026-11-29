@@ -94,9 +94,11 @@ object VoicePresets {
         catalog.state.value.models.filter {
             it.serviceId == plan.service.id && it.id !in keep && it.origin == VoiceModelOrigin.Builtin
         }.forEach { stale ->
-            stale.capabilities.forEach { catalog.deleteModel(VoiceModelRef(stale.serviceId, stale.id, it)) }
+            stale.capabilities.forEach {
+                check(catalog.deleteModel(VoiceModelRef(stale.serviceId, stale.id, it))) { "Voice catalog write failed" }
+            }
         }
-        plan.models.forEach(catalog::upsertModel)
+        plan.models.forEach { check(catalog.upsertModel(it)) { "Voice catalog write failed" } }
         return plan.refs
     }
 

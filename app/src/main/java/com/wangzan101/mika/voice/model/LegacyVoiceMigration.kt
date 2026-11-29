@@ -30,7 +30,7 @@ class LegacyVoiceMigration(
             val builder = CatalogBuilder(legacy)
             val snapshot = builder.build()
             writeOwnedCredentials(legacy)
-            catalog.replaceAfterMigration(snapshot)
+            check(catalog.replaceAfterMigration(snapshot)) { "Voice catalog could not be written" }
             MigrationResult.Migrated
         } catch (error: Exception) {
             MigrationResult.Failed(VoiceModelError.from(error))

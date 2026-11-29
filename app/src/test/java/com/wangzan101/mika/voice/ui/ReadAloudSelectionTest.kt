@@ -75,9 +75,9 @@ class ReadAloudSelectionTest {
         settings.setVoice("alloy")
         backend.fail = true
 
-        val error = runCatching { selectReadAloud(env, settings, b) }.exceptionOrNull()
+        val saved = selectReadAloud(env, settings, b)
 
-        org.junit.Assert.assertTrue(error is IllegalStateException)
+        org.junit.Assert.assertFalse(saved)
         assertEquals(a, store.state.value.selections.tts)
         assertEquals("alloy", settings.state.value.voice)
     }

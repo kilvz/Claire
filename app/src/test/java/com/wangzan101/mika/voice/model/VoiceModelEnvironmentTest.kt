@@ -3,6 +3,10 @@ package com.wangzan101.mika.voice.model
 import com.wangzan101.mika.settings.KeyCipher
 import com.wangzan101.mika.voice.DoubaoProtocol
 import com.wangzan101.mika.voice.SpeechChoice
+import com.wangzan101.mika.voice.model.adapters.installTestPack
+import com.wangzan101.mika.voice.model.adapters.testPackEntry
+import com.wangzan101.mika.voice.ondevice.VoicePackCatalog
+import com.wangzan101.mika.voice.ondevice.VoicePackStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -10,6 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import java.nio.file.Files
 
 private class RecordingMigrationMarker : MigrationMarker {
     var marked = false
@@ -39,6 +44,8 @@ class VoiceModelEnvironmentTest {
         catalog: VoiceCatalogStore,
         marker: RecordingMigrationMarker,
         migrated: Boolean,
+        voicePacks: VoicePackStore? = null,
+        voicePackCatalog: (() -> VoicePackCatalog)? = null,
     ) = VoiceModelEnvironment(
         catalog = catalog,
         accountResolver = VoiceAccountResolver(FakeVoiceProviderAccountSource(), FakeVoiceOwnedAccountSource()),
@@ -46,6 +53,8 @@ class VoiceModelEnvironmentTest {
         credentials = FakeVoiceOwnedAccountSource(),
         credentialStore = envStore(),
         migrationMarker = marker,
+        voicePacks = voicePacks,
+        voicePackCatalog = voicePackCatalog,
     )
 
     @Test fun `corrupt migrated catalog shows ReadFailed and is never reset`() {
@@ -75,6 +84,32 @@ class VoiceModelEnvironmentTest {
         assertNotNull(env.migrationError)
         assertFalse(catalog.state.value.legacyMigrationComplete)
         assertFalse(marker.marked)
+    }
+
+    @Test fun `restoring installed packs registers them without touching the selection`() {
+        val root = Files.createTempDirectory("claire-voice-packs").toFile()
+        try {
+            val backend = MemoryVoiceCatalogBackend()
+            val catalog = VoiceCatalogStore(backend, migrated = true)
+            val entry = testPackEntry("sense")
+            installTestPack(root, entry)
+            val env = environment(
+                catalog, RecordingMigrationMarker(), migrated = true,
+                voicePacks = VoicePackStore(root),
+                voicePackCatalog = { VoicePackCatalog("https://example.invalid/release/", listOf(entry)) },
+            )
+
+            val before = catalog.state.value.selections
+            assertTrue(env.restoreInstalledVoicePacks())
+            assertTrue(catalog.state.value.models.any { it.id == "sense" })
+            assertEquals(before, catalog.state.value.selections)
+
+            val writes = backend.writes
+            assertTrue("nothing missing: no catalog write", env.restoreInstalledVoicePacks())
+            assertEquals(writes, backend.writes)
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test fun `repair clears a corrupt migrated snapshot and re-migrates from retained legacy data`() {

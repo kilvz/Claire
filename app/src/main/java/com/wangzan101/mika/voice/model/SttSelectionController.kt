@@ -20,19 +20,18 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
 
     fun current(): SttSelection = environment.catalog.state.value.selections.stt
 
-    fun select(choice: SpeechChoice) {
+    fun select(choice: SpeechChoice): Boolean {
         val selection = when (choice) {
             SpeechChoice.Auto -> SttSelection.Auto
             SpeechChoice.Off -> SttSelection.Off
             SpeechChoice.System -> SttSelection.Model(SYSTEM_STT_REF)
             else -> throw IllegalArgumentException("Select a catalog model ref for this STT choice")
         }
-        environment.catalog.setSttSelection(selection)
+        return environment.catalog.setSttSelection(selection)
     }
 
-    fun select(ref: VoiceModelRef) {
+    fun select(ref: VoiceModelRef): Boolean =
         environment.catalog.setSttSelection(SttSelection.Model(ref))
-    }
 
     fun requireModel(ref: VoiceModelRef): ResolvedVoiceModel {
         if (ref == SYSTEM_STT_REF) {

@@ -9,6 +9,7 @@
     <string name="voice_catalog_repair">重置并重新迁移</string>
     <string name="voice_catalog_repair_title">重置语音模型目录？</string>
     <string name="voice_catalog_repair_body">无法读取已保存的语音模型目录。此操作会清除它，并根据之前的语音设置重新建立。</string>
+    <string name="voice_catalog_save_failed">无法保存语音选择。之前的选项仍然有效。</string>
     <string name="voice_catalog_migration_failed">迁移旧版语音设置失败，仍保留旧版行为</string>
     <string name="voice_catalog_account">账号来源</string>
     <string name="voice_catalog_account_existing">已有服务商账号（复用地址与密钥）</string>

@@ -9,6 +9,7 @@
     <string name="voice_catalog_repair">بازنشانی و انتقال مجدد</string>
     <string name="voice_catalog_repair_title">فهرست مدل‌های گفتار بازنشانی شود؟</string>
     <string name="voice_catalog_repair_body">فهرست مدل‌های گفتار ذخیره‌شده خوانده نمی‌شود. این کار آن را پاک کرده و از تنظیمات گفتار قبلی بازسازی می‌کند.</string>
+    <string name="voice_catalog_save_failed">انتخاب صدا ذخیره نشد. انتخاب قبلی هنوز فعال است.</string>
     <string name="voice_catalog_migration_failed">انتقال تنظیمات گفتار قبلی ناموفق بود؛ رفتار قبلی حفظ می‌شود</string>
     <string name="voice_catalog_account">منبع حساب</string>
     <string name="voice_catalog_account_existing">حساب ارائه‌دهنده موجود (استفاده دوباره از نشانی و کلید)</string>

@@ -34,35 +34,38 @@ class VoiceCatalogStore(
     private val mutable = MutableStateFlow(readSnapshot(migrated))
     val state: StateFlow<VoiceCatalogSnapshot> = mutable.asStateFlow()
 
+    /**
+     * True when the last catalog change could not be saved (the snapshot is unreadable, the change does not validate, or the
+     * write failed). The change is then discarded and [state] stays as it was; pages show a note instead of the app dying.
+     */
+    private val mutableSaveFailed = MutableStateFlow(false)
+    val saveFailed: StateFlow<Boolean> = mutableSaveFailed.asStateFlow()
+
     @Synchronized
-    fun upsertService(service: VoiceService) {
-        commit { current ->
-            val existing = current.services.firstOrNull { it.id == service.id }
-            val services = if (existing == null) current.services + service
-            else current.services.map { if (it.id == service.id) service else it }
-            current.copy(
-                services = services,
-                verifications = if (existing == service) current.verifications
-                else current.verifications.filterNot { it.ref.serviceId == service.id },
-            )
-        }
+    fun upsertService(service: VoiceService): Boolean = commit { current ->
+        val existing = current.services.firstOrNull { it.id == service.id }
+        val services = if (existing == null) current.services + service
+        else current.services.map { if (it.id == service.id) service else it }
+        current.copy(
+            services = services,
+            verifications = if (existing == service) current.verifications
+            else current.verifications.filterNot { it.ref.serviceId == service.id },
+        )
     }
 
     @Synchronized
-    fun upsertModel(model: VoiceModel) {
-        commit { current ->
-            val existing = current.models.firstOrNull { it.sameIdentity(model.serviceId, model.id) }
-            val models = if (existing == null) current.models + model
-            else current.models.map { if (it.sameIdentity(model.serviceId, model.id)) model else it }
-            current.copy(
-                models = models,
-                selections = pruneSelections(current.selections, models),
-                verifications = current.verifications.filter { record ->
-                    if (record.ref.serviceId != model.serviceId || record.ref.modelId != model.id) true
-                    else verificationIdentity(existing?.binding(record.ref.capability)) == verificationIdentity(model.binding(record.ref.capability))
-                },
-            )
-        }
+    fun upsertModel(model: VoiceModel): Boolean = commit { current ->
+        val existing = current.models.firstOrNull { it.sameIdentity(model.serviceId, model.id) }
+        val models = if (existing == null) current.models + model
+        else current.models.map { if (it.sameIdentity(model.serviceId, model.id)) model else it }
+        current.copy(
+            models = models,
+            selections = pruneSelections(current.selections, models),
+            verifications = current.verifications.filter { record ->
+                if (record.ref.serviceId != model.serviceId || record.ref.modelId != model.id) true
+                else verificationIdentity(existing?.binding(record.ref.capability)) == verificationIdentity(model.binding(record.ref.capability))
+            },
+        )
     }
 
     /**
@@ -70,9 +73,9 @@ class VoiceCatalogStore(
      * models whose binding is unchanged; selections of models that are gone fall back as on delete.
      */
     @Synchronized
-    fun replaceModels(serviceId: String, models: List<VoiceModel>) {
+    fun replaceModels(serviceId: String, models: List<VoiceModel>): Boolean {
         require(models.all { it.serviceId == serviceId })
-        commit { current ->
+        return commit { current ->
             val before = current.models.filter { it.serviceId == serviceId }.associateBy { it.id }
             val all = current.models.filterNot { it.serviceId == serviceId } + models
             val after = models.associateBy { it.id }
@@ -90,24 +93,22 @@ class VoiceCatalogStore(
     }
 
     @Synchronized
-    fun deleteModel(ref: VoiceModelRef) {
-        commit { current ->
-            val models = current.models.filterNot { it.sameIdentity(ref.serviceId, ref.modelId) }
-            current.copy(
-                models = models,
-                selections = pruneSelections(current.selections, models),
-                verifications = current.verifications.filterNot {
-                    it.ref.serviceId == ref.serviceId && it.ref.modelId == ref.modelId
-                },
-            )
-        }
+    fun deleteModel(ref: VoiceModelRef): Boolean = commit { current ->
+        val models = current.models.filterNot { it.sameIdentity(ref.serviceId, ref.modelId) }
+        current.copy(
+            models = models,
+            selections = pruneSelections(current.selections, models),
+            verifications = current.verifications.filterNot {
+                it.ref.serviceId == ref.serviceId && it.ref.modelId == ref.modelId
+            },
+        )
     }
 
     /** Installs a voice pack: the on-device service (on first use) and this pack's model are written into the snapshot together. An existing model with the same name is replaced by the new version. */
     @Synchronized
-    fun installVoicePack(entry: VoicePackEntry) {
+    fun installVoicePack(entry: VoicePackEntry): Boolean {
         val model = OnDeviceCatalog.model(entry)
-        commit { current ->
+        return commit { current ->
             val services = if (current.services.any { it.id == OnDeviceCatalog.SERVICE_ID }) {
                 current.services.map { if (it.id == OnDeviceCatalog.SERVICE_ID) OnDeviceCatalog.SERVICE else it }
             } else {
@@ -125,12 +126,12 @@ class VoiceCatalogStore(
      * It only adds missing models (with the on-device service on first use) and never touches the selection or fallback chains; it writes nothing when nothing is missing or the snapshot cannot be read.
      */
     @Synchronized
-    fun restoreVoicePacks(entries: List<VoicePackEntry>) {
+    fun restoreVoicePacks(entries: List<VoicePackEntry>): Boolean {
         val current = mutable.value
-        if (current.error != null) return
+        if (current.error != null) return false
         val missing = entries.filter { e -> current.models.none { it.sameIdentity(OnDeviceCatalog.SERVICE_ID, e.id) } }
-        if (missing.isEmpty()) return
-        commit { snapshot ->
+        if (missing.isEmpty()) return true
+        return commit { snapshot ->
             val services = if (snapshot.services.any { it.id == OnDeviceCatalog.SERVICE_ID }) snapshot.services
             else snapshot.services + OnDeviceCatalog.SERVICE
             snapshot.copy(services = services, models = snapshot.models + missing.map(OnDeviceCatalog::model))
@@ -143,9 +144,9 @@ class VoiceCatalogStore(
      * Deleting a model sets the selection to Off so it never silently switches to a paid provider; "Auto" only uses built-in recognition or another on-device pack, which costs nothing and stays on the phone.
      */
     @Synchronized
-    fun removeVoicePack(packId: String) {
+    fun removeVoicePack(packId: String): Boolean {
         val ref = OnDeviceCatalog.ref(packId)
-        commit { current ->
+        return commit { current ->
             val models = current.models.filterNot { it.sameIdentity(ref.serviceId, ref.modelId) }
             val pruned = pruneSelections(current.selections, models)
             val selected = (current.selections.stt as? SttSelection.Model)?.ref == ref
@@ -161,15 +162,13 @@ class VoiceCatalogStore(
 
     /** Deletes one service with every dependent model, selection and verification in a single snapshot. */
     @Synchronized
-    fun deleteService(serviceId: String) {
-        deleteServices(setOf(serviceId))
-    }
+    fun deleteService(serviceId: String): Boolean = deleteServices(setOf(serviceId))
 
     /** Deletes several services atomically; each dependent model, selection and verification goes in the same snapshot. */
     @Synchronized
-    fun deleteServices(serviceIds: Set<String>) {
-        if (serviceIds.isEmpty()) return
-        commit { current ->
+    fun deleteServices(serviceIds: Set<String>): Boolean {
+        if (serviceIds.isEmpty()) return true
+        return commit { current ->
             val services = current.services.filterNot { it.id in serviceIds }
             val models = current.models.filterNot { it.serviceId in serviceIds }
             current.copy(
@@ -183,21 +182,17 @@ class VoiceCatalogStore(
 
     /** Drops every verification under a service without touching its models; used when account configuration changes. */
     @Synchronized
-    fun invalidateVerification(serviceId: String) {
-        commit { current ->
-            current.copy(verifications = current.verifications.filterNot { it.ref.serviceId == serviceId })
-        }
+    fun invalidateVerification(serviceId: String): Boolean = commit { current ->
+        current.copy(verifications = current.verifications.filterNot { it.ref.serviceId == serviceId })
     }
 
     @Synchronized
-    fun setSttSelection(selection: SttSelection) {
+    fun setSttSelection(selection: SttSelection): Boolean =
         commit { it.copy(selections = tidyFallbacks(it.selections.copy(stt = selection), it.models)) }
-    }
 
     @Synchronized
-    fun setTtsSelection(ref: VoiceModelRef?) {
+    fun setTtsSelection(ref: VoiceModelRef?): Boolean =
         commit { it.copy(selections = tidyFallbacks(it.selections.copy(tts = ref), it.models)) }
-    }
 
     /**
      * Change slot [slot] of the [capability] (STT / TTS) fallback chain; see [VoiceFallbacks.set]. A null [ref] removes
@@ -210,8 +205,7 @@ class VoiceCatalogStore(
         if (ref != null && !fallbackUsable(ref, capability, current.models)) return false
         if (ref != null && ref == primaryOf(current.selections, capability)) return false
         val next = VoiceFallbacks.set(fallbacksOf(current.selections, capability) ?: return false, slot, ref) ?: return false
-        commit { it.copy(selections = tidyFallbacks(withFallbacks(it.selections, capability, next), it.models)) }
-        return true
+        return commit { it.copy(selections = tidyFallbacks(withFallbacks(it.selections, capability, next), it.models)) }
     }
 
     /** Move position [from] to position [to] in a fallback chain; out of range changes nothing and returns false. */
@@ -219,22 +213,19 @@ class VoiceCatalogStore(
     fun moveFallback(capability: VoiceCapability, from: Int, to: Int): Boolean {
         val chain = fallbacksOf(mutable.value.selections, capability) ?: return false
         val next = VoiceFallbacks.moved(chain, from, to) ?: return false
-        commit { it.copy(selections = withFallbacks(it.selections, capability, next)) }
-        return true
+        return commit { it.copy(selections = withFallbacks(it.selections, capability, next)) }
     }
 
     @Synchronized
-    fun setRealtimeSelection(ref: VoiceModelRef?) {
+    fun setRealtimeSelection(ref: VoiceModelRef?): Boolean =
         commit { it.copy(selections = it.selections.copy(realtime = ref)) }
-    }
 
     /** Null makes calls follow the shared Realtime selection again and drops the call-only voice. */
     @Synchronized
-    fun setCallRealtimeSelection(ref: VoiceModelRef?, speaker: String = "") {
+    fun setCallRealtimeSelection(ref: VoiceModelRef?, speaker: String = ""): Boolean =
         commit {
             it.copy(selections = it.selections.copy(callRealtime = ref, callSpeaker = if (ref == null) "" else speaker.trim()))
         }
-    }
 
     /** Engine, think model, turn silence, barge-in and idle hang-up for voice calls. */
     @Synchronized
@@ -244,20 +235,18 @@ class VoiceCatalogStore(
         silenceMs: Int? = null,
         bargeIn: Boolean? = null,
         idleMinutes: Int? = null,
-    ) {
-        commit {
-            val s = it.selections
-            it.copy(selections = s.copy(
-                engine = engine ?: s.engine,
-                think = think ?: s.think,
-                silenceMs = (silenceMs ?: s.silenceMs).coerceIn(VoiceSelections.MIN_SILENCE_MS, VoiceSelections.MAX_SILENCE_MS),
-                bargeIn = bargeIn ?: s.bargeIn,
-                idleMinutes = (idleMinutes ?: s.idleMinutes).let {
-                    if (it <= VoiceSelections.NEVER_IDLE) VoiceSelections.NEVER_IDLE
-                    else it.coerceIn(VoiceSelections.MIN_IDLE_MINUTES, VoiceSelections.MAX_IDLE_MINUTES)
-                },
-            ))
-        }
+    ): Boolean = commit {
+        val s = it.selections
+        it.copy(selections = s.copy(
+            engine = engine ?: s.engine,
+            think = think ?: s.think,
+            silenceMs = (silenceMs ?: s.silenceMs).coerceIn(VoiceSelections.MIN_SILENCE_MS, VoiceSelections.MAX_SILENCE_MS),
+            bargeIn = bargeIn ?: s.bargeIn,
+            idleMinutes = (idleMinutes ?: s.idleMinutes).let {
+                if (it <= VoiceSelections.NEVER_IDLE) VoiceSelections.NEVER_IDLE
+                else it.coerceIn(VoiceSelections.MIN_IDLE_MINUTES, VoiceSelections.MAX_IDLE_MINUTES)
+            },
+        ))
     }
 
     /**
@@ -265,7 +254,7 @@ class VoiceCatalogStore(
      * voice-call choice. The call voice is dropped when calls follow the shared speak model.
      */
     @Synchronized
-    fun setPhoneVoice(engine: CallEngine?, stt: VoiceModelRef?, tts: VoiceModelRef?, ttsVoice: String) {
+    fun setPhoneVoice(engine: CallEngine?, stt: VoiceModelRef?, tts: VoiceModelRef?, ttsVoice: String): Boolean =
         commit {
             it.copy(selections = it.selections.copy(
                 callEngine = engine,
@@ -274,17 +263,14 @@ class VoiceCatalogStore(
                 callTtsVoice = if (tts == null) "" else ttsVoice.trim(),
             ))
         }
-    }
 
     @Synchronized
-    fun markVerification(ref: VoiceModelRef, status: VoiceVerification, scope: String = "") {
-        commit { current ->
-            val others = current.verifications.filterNot { it.ref == ref && it.scope == scope }
-            current.copy(
-                verifications = if (status == VoiceVerification.Unverified) others
-                else others + VoiceVerificationRecord(ref, status, scope),
-            )
-        }
+    fun markVerification(ref: VoiceModelRef, status: VoiceVerification, scope: String = ""): Boolean = commit { current ->
+        val others = current.verifications.filterNot { it.ref == ref && it.scope == scope }
+        current.copy(
+            verifications = if (status == VoiceVerification.Unverified) others
+            else others + VoiceVerificationRecord(ref, status, scope),
+        )
     }
 
     fun verification(ref: VoiceModelRef, scope: String = ""): VoiceVerification =
@@ -298,9 +284,8 @@ class VoiceCatalogStore(
     }
 
     @Synchronized
-    fun replaceAfterMigration(snapshot: VoiceCatalogSnapshot) {
+    fun replaceAfterMigration(snapshot: VoiceCatalogSnapshot): Boolean =
         commit(allowPreMigrationReplacement = true) { snapshot }
-    }
 
     /**
      * Clears a corrupt, unreadable snapshot and returns the catalog to a clean pre-migration state.
@@ -312,22 +297,47 @@ class VoiceCatalogStore(
         check(current.error != null) { "Voice catalog is readable; refusing to reset" }
         runCatching { backend.clear() }
         mutable.value = VoiceCatalogSnapshot(legacyMigrationComplete = false)
+        mutableSaveFailed.value = false
     }
 
+    /**
+     * Writes one snapshot. User-facing failures (an unreadable or invalid snapshot, or a failed write) publish nothing and
+     * return false with [saveFailed] set, so a tap never crashes the app; callers keep the previous state.
+     */
     private fun commit(
         allowPreMigrationReplacement: Boolean = false,
         transform: (VoiceCatalogSnapshot) -> VoiceCatalogSnapshot,
-    ) {
+    ): Boolean {
         val current = mutable.value
-        check(current.error == null || (allowPreMigrationReplacement && !current.legacyMigrationComplete)) {
-            "Voice catalog is not readable"
+        if (current.error != null && !(allowPreMigrationReplacement && !current.legacyMigrationComplete)) {
+            mutableSaveFailed.value = true
+            return false
         }
-        val next = transform(current).copy(error = null, rawSnapshot = null)
-        validate(next)
-        val encoded = json.encodeToString(next)
-        val written = runCatching { backend.write(encoded) }.getOrDefault(false)
-        check(written) { "Voice catalog write failed" }
+        val next = try {
+            transform(current).copy(error = null, rawSnapshot = null)
+        } catch (_: Exception) {
+            mutableSaveFailed.value = true
+            return false
+        }
+        val encoded = try {
+            validate(next)
+            json.encodeToString(next)
+        } catch (_: Exception) {
+            mutableSaveFailed.value = true
+            return false
+        }
+        val written = try {
+            backend.write(encoded)
+        } catch (_: Exception) {
+            false
+        }
+        if (!written) {
+            mutableSaveFailed.value = true
+            return false
+        }
         mutable.value = next
+        mutableSaveFailed.value = false
+        return true
     }
 
     private fun readSnapshot(migrated: Boolean): VoiceCatalogSnapshot {

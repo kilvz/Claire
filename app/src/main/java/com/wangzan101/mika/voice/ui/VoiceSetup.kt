@@ -1,5 +1,6 @@
 package com.wangzan101.mika.voice.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -113,12 +114,28 @@ internal fun rememberVoiceCatalogViewModel(voiceModels: VoiceModelEnvironment): 
  * The model is written first and the voice cleared only once that succeeds (the same order as switching the system TTS engine in [chooseSystemTtsEngine]).
  * Re-selecting the current model leaves the voice alone. When old settings have not been migrated into the catalog yet (migration failed) it is left alone too: read-aloud still uses the voice from the old choice then,
  * and this choice has no effect on it.
+ * Returns false when the catalog could not be written; the model and the voice then stay as they were.
  */
-internal fun selectReadAloud(voiceModels: VoiceModelEnvironment, settings: VoiceSettings, ref: VoiceModelRef) {
+internal fun selectReadAloud(voiceModels: VoiceModelEnvironment, settings: VoiceSettings, ref: VoiceModelRef): Boolean {
     val switching = voiceModels.tts.migrated && voiceModels.tts.current() != ref
-    // Switch the model first and clear the voice only once that succeeds: if writing the catalog fails (throws), both the model and the voice stay as they were
-    voiceModels.tts.select(ref)
+    // Switch the model first and clear the voice only once that succeeds: if writing the catalog fails, both the model and the voice stay as they were
+    if (!voiceModels.tts.select(ref)) return false
     if (switching) settings.setVoice("")
+    return true
+}
+
+/** [selectReadAloud] with a short message when the catalog write fails, so a tap never looks like it did nothing. */
+@Composable
+internal fun rememberReadAloudSelection(voiceModels: VoiceModelEnvironment, settings: VoiceSettings): (VoiceModelRef) -> Boolean {
+    val context = LocalContext.current
+    val failed = stringResource(R.string.voice_catalog_save_failed)
+    return remember(voiceModels, settings, context, failed) {
+        { ref ->
+            selectReadAloud(voiceModels, settings, ref).also { saved ->
+                if (!saved) Toast.makeText(context, failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 }
 
 /** Writes a chat-account offer into the catalog the first time it is picked or tested. */

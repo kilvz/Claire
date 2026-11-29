@@ -370,6 +370,7 @@ private fun VendorModelRow(
 ) {
     val ref = VoiceModelRef(model.serviceId, model.id, cap)
     val voiceSettings = VoiceSettings.get(LocalContext.current)
+    val pickReadAloud = rememberReadAloudSelection(voiceModels, voiceSettings)
     val inUse = when (cap) {
         VoiceCapability.STT -> snapshot.selections.stt == SttSelection.Model(ref)
         VoiceCapability.TTS -> snapshot.selections.tts == ref
@@ -388,7 +389,7 @@ private fun VendorModelRow(
             onClick = {
                 when (cap) {
                     VoiceCapability.STT -> voiceModels.stt.select(ref)
-                    VoiceCapability.TTS -> selectReadAloud(voiceModels, voiceSettings, ref)
+                    VoiceCapability.TTS -> pickReadAloud(ref)
                     VoiceCapability.REALTIME -> voiceModels.realtime.select(ref)
                 }
                 // A fetched or typed-in model borrows its protocol, so test it once as soon as it is selected
@@ -601,6 +602,7 @@ private fun PresetResult(
     val probes by viewModel.probes.collectAsState()
     val transcripts by viewModel.transcripts.collectAsState()
     val voiceSettings = VoiceSettings.get(LocalContext.current)
+    val pickReadAloud = rememberReadAloudSelection(voiceModels, voiceSettings)
     val sample = stringResource(R.string.voice_try_sample)
     Page(stringResource(R.string.voice_result_title), onDone) {
         Text(stringResource(R.string.voice_result_lead), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MikaType.Body, color = c.ink2)
@@ -681,7 +683,7 @@ private fun PresetResult(
                         onClick = {
                             when (ref.capability) {
                                 VoiceCapability.STT -> voiceModels.stt.select(ref)
-                                VoiceCapability.TTS -> selectReadAloud(voiceModels, voiceSettings, ref)
+                                VoiceCapability.TTS -> pickReadAloud(ref)
                                 VoiceCapability.REALTIME -> voiceModels.realtime.select(ref)
                             }
                         },

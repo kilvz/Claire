@@ -6,6 +6,7 @@ import com.wangzan101.mika.voice.model.adapters.OnDeviceSttAdapter
 import com.wangzan101.mika.voice.ondevice.OnDeviceBackends
 import com.wangzan101.mika.voice.ondevice.OnDeviceEngines
 import com.wangzan101.mika.voice.ondevice.VoicePackCatalog
+import com.wangzan101.mika.voice.ondevice.VoicePackEntry
 import com.wangzan101.mika.voice.ondevice.VoicePackStore
 import java.io.File
 
@@ -108,6 +109,8 @@ class VoiceModelEnvironment(
                 is MigrationResult.Migrated -> {
                     migrationError = null
                     migrationMarker.markComplete()
+                    // Files that survived the corrupt snapshot (downloads, restores) come back as selectable models
+                    runCatching { restoreInstalledVoicePacks() }
                 }
                 is MigrationResult.Failed -> migrationError = result.error
                 else -> Unit
@@ -116,6 +119,23 @@ class VoiceModelEnvironment(
         } catch (error: Exception) {
             MigrationResult.Failed(VoiceModelError.from(error))
         }
+    }
+
+    /**
+     * Re-registers voice packs whose files are installed but whose model is missing from the catalog (the process was
+     * killed between the download commit and the catalog write, or the catalog was restored from a backup). Files are
+     * only checked for presence; nothing is downloaded. Call off the main thread when possible: the pack manifest may be
+     * read on first use.
+     */
+    fun restoreInstalledVoicePacks(): Boolean {
+        val packs = voicePacks ?: return false
+        val manifest = runCatching { voicePackCatalog?.invoke() }.getOrNull() ?: return false
+        val runnable = { entry: VoicePackEntry ->
+            voicePackBackends?.find(entry.backend)?.let { it.supports(entry.family) && it.abiSupported() } == true
+        }
+        return catalog.restoreVoicePacks(
+            manifest.packs.filter { entry -> (!entry.bundled || runnable(entry)) && packs.installedAny(entry) != null },
+        )
     }
 
     val stt: SttSelectionController by lazy { SttSelectionController(this) }

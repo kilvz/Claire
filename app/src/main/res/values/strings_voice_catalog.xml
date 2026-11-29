@@ -9,6 +9,7 @@
     <string name="voice_catalog_repair">Reset and re-migrate</string>
     <string name="voice_catalog_repair_title">Reset the voice catalog?</string>
     <string name="voice_catalog_repair_body">The saved voice catalog cannot be read. This clears it and rebuilds it from your previous voice settings.</string>
+    <string name="voice_catalog_save_failed">Could not save the voice choice. The previous selection is still active.</string>
     <string name="voice_catalog_migration_failed">Migrating the previous voice settings failed; previous behavior is kept</string>
     <string name="voice_catalog_account">Account source</string>
     <string name="voice_catalog_account_existing">Existing provider account (reuse address and key)</string>

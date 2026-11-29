@@ -112,6 +112,7 @@ internal fun VoiceCatalogContent(viewModel: VoiceCatalogViewModel, onBack: () ->
     val snapshot by viewModel.snapshot.collectAsState()
     val probes by viewModel.probes.collectAsState()
     val transcripts by viewModel.transcripts.collectAsState()
+    val saveFailed by viewModel.catalog.saveFailed.collectAsState()
     val scope = rememberCoroutineScope()
     var sheetOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<VoiceModel?>(null) }
@@ -137,6 +138,11 @@ internal fun VoiceCatalogContent(viewModel: VoiceCatalogViewModel, onBack: () ->
                 modifier = Modifier.fillMaxWidth().testTag("voice-catalog-repair"),
             )
             return@SubPage
+        }
+
+        if (saveFailed) {
+            Spacer(Modifier.height(8.dp))
+            FooterNote(stringResource(R.string.voice_catalog_save_failed), color = MikaTheme.colors.bad)
         }
 
         Spacer(Modifier.height(8.dp))
@@ -476,6 +482,7 @@ private enum class AccountSource { Existing, Owned, None }
 
 private class CatalogForm {
     var error by mutableStateOf(false)
+    var saveFailed by mutableStateOf(false)
     var accountSource by mutableStateOf(AccountSource.None)
     var serviceName by mutableStateOf("")
     var providerId by mutableStateOf("")
@@ -647,6 +654,14 @@ private fun VoiceCatalogSheet(
                 )
                 Spacer(Modifier.height(8.dp))
             }
+            if (form.saveFailed) {
+                Text(
+                    stringResource(R.string.voice_catalog_save_failed),
+                    style = MikaType.Hint, color = c.bad,
+                    modifier = Modifier.testTag("voice-catalog-save-failed"),
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MikaButton(
                     stringResource(R.string.cancel), onDismiss, Modifier.weight(1f),
@@ -714,6 +729,7 @@ private fun save(
     sampleText: String,
 ): Boolean {
     form.error = false
+    form.saveFailed = false
     if (editing == null) {
         val accountBlank = when (form.accountSource) {
             AccountSource.Existing -> form.providerId.isBlank()
@@ -754,8 +770,14 @@ private fun save(
         form.error = true
         return false
     }
-    viewModel.saveService(service, credentials)
-    viewModel.saveUnverified(model)
+    val saved = runCatching {
+        viewModel.saveService(service, credentials)
+        check(viewModel.saveUnverified(model)) { "Voice catalog write failed" }
+    }.isSuccess
+    if (!saved) {
+        form.saveFailed = true
+        return false
+    }
     if (test) {
         model.capabilities.forEach { capability ->
             val ref = VoiceModelRef(service.id, model.id, capability)

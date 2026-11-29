@@ -160,10 +160,8 @@ class VoiceCatalogViewModel(
         catalog.upsertModel(model)
     }
 
-    /** Save without probing; the model stays unverified until a type-specific test succeeds. */
-    fun saveUnverified(model: VoiceModel) {
-        catalog.upsertModel(model)
-    }
+    /** Save without probing; the model stays unverified until a type-specific test succeeds. False when the catalog cannot be written. */
+    fun saveUnverified(model: VoiceModel): Boolean = catalog.upsertModel(model)
 
     fun deleteModel(ref: VoiceModelRef) {
         if (ref == SttSelectionController.SYSTEM_STT_REF) return

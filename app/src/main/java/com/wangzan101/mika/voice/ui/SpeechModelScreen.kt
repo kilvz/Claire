@@ -5,6 +5,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import com.wangzan101.mika.ui.components.RowChevron
@@ -18,6 +20,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,6 +47,7 @@ import com.wangzan101.mika.ui.components.RadioRow
 import com.wangzan101.mika.ui.components.StatusPill
 import com.wangzan101.mika.ui.components.InputRow
 import com.wangzan101.mika.ui.components.MikaButton
+import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.voice.SpeechChoice
 import com.wangzan101.mika.voice.SpeechOptions
@@ -159,7 +163,8 @@ fun SpeechModelScreen(
         vm.clearSpeechProbe()
     }
     val actions = SpeechPickActions(
-        pick = { vm.pickSpeech(it); onBack() },
+        // A failed write keeps the page open and shows the note from the catalog's saveFailed state instead of leaving with nothing saved
+        pick = { if (vm.pickSpeech(it)) onBack() },
         pickRef = { vm.pickSttModel(it) },
         pickModel = { pid, model -> vm.pickSpeechModel(pid, model, onPicked = onBack) },
         openDoubao = { doubaoOpen = true },
@@ -241,7 +246,35 @@ private fun MigratedSpeechModelContent(
     val systemSelected = system.usable &&
         (selection == SttSelection.Model(SttSelectionController.SYSTEM_STT_REF) || selection == SttSelection.Auto)
     val c = MikaTheme.colors
+    val scope = rememberCoroutineScope()
+    var confirmingRepair by remember { mutableStateOf(false) }
+    val saveFailed by environment.catalog.saveFailed.collectAsState()
+    // Register packs whose files are on disk but whose model is missing (for example after a catalog restore or a repair)
+    LaunchedEffect(resumed) {
+        withContext(Dispatchers.IO) { environment.restoreInstalledVoicePacks() }
+    }
     Page(tr(R.string.voice_hub_stt), onBack) {
+        if (catalog.error != null) {
+            StatusPill(
+                tr(R.string.voice_catalog_read_failed), PillTone.Warn,
+                Modifier.testTag("speech-catalog-read-failed"),
+            )
+            Spacer(Modifier.height(12.dp))
+            MikaButton(
+                tr(R.string.voice_catalog_repair),
+                onClick = { confirmingRepair = true },
+                modifier = Modifier.fillMaxWidth().testTag("speech-catalog-repair"),
+            )
+            Spacer(Modifier.height(12.dp))
+            FooterNote(tr(R.string.voice_catalog_repair_body))
+            return@Page
+        }
+        if (saveFailed) {
+            FooterNote(
+                tr(R.string.voice_catalog_save_failed), Modifier.padding(bottom = 8.dp),
+                color = c.bad,
+            )
+        }
         Text(
             tr(R.string.speech_hint), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MikaType.Body, color = c.ink2,
         )
@@ -291,6 +324,25 @@ private fun MigratedSpeechModelContent(
         VoiceFallbackSection(VoiceCapability.STT, catalog, ui.providers, voiceVm)
         onOpenServices?.let { VoiceMoreServices(it) }
         FooterNote(tr(R.string.voice_stt_footer), Modifier.padding(top = 8.dp))
+    }
+    if (confirmingRepair) {
+        MikaDialog(
+            onDismissRequest = { confirmingRepair = false },
+            title = { Text(tr(R.string.voice_catalog_repair_title)) },
+            text = { Text(tr(R.string.voice_catalog_repair_body)) },
+            dismissButton = {
+                TextButton(onClick = { confirmingRepair = false }) { Text(tr(R.string.cancel)) }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmingRepair = false
+                        scope.launch { voiceVm.repairCorruptCatalog() }
+                    },
+                    modifier = Modifier.testTag("speech-catalog-repair-confirm"),
+                ) { Text(tr(R.string.voice_catalog_repair)) }
+            },
+        )
     }
 }
 

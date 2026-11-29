@@ -36,7 +36,7 @@ internal fun chooseSystemTtsEngine(tts: TtsSelectionController, settings: VoiceS
     val changed = try {
         tts.setSystemEngine(engine)
     } catch (e: Exception) {
-        // Catalog unreadable, unwritable (the check in VoiceCatalogStore.commit) or system read-aloud not registered: change nothing
+        // System read-aloud is not registered, or the engine could not be read: change nothing
         return false
     }
     if (changed) settings.setVoice("")

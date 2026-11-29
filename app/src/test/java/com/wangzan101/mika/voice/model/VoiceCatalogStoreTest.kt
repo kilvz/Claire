@@ -100,7 +100,9 @@ class VoiceCatalogStoreTest {
         assertTrue(store.state.value.error is VoiceCatalogError.ReadFailed)
         assertFalse(store.state.value.legacyMigrationComplete)
         assertEquals("{broken", store.state.value.rawSnapshot)
-        assertThrows(IllegalStateException::class.java) { store.setSttSelection(SttSelection.Off) }
+        assertFalse(store.setSttSelection(SttSelection.Off))
+        assertTrue(store.saveFailed.value)
+        assertEquals(SttSelection.Auto, store.state.value.selections.stt)
         assertEquals("{broken", backend.value)
         assertEquals(0, backend.writeAttempts)
     }
@@ -124,7 +126,9 @@ class VoiceCatalogStoreTest {
         assertEquals(SttSelection.Model(sttRef), store.state.value.selections.stt)
         assertEquals(ttsRef, store.state.value.selections.tts)
         assertNotEquals(SttSelection.Auto, store.state.value.selections.stt)
-        assertThrows(IllegalStateException::class.java) { store.setTtsSelection(null) }
+        assertFalse(store.setTtsSelection(null))
+        assertTrue(store.saveFailed.value)
+        assertEquals(ttsRef, store.state.value.selections.tts)
         assertEquals(unknown, backend.value)
         assertEquals(0, backend.writeAttempts)
     }
@@ -137,11 +141,26 @@ class VoiceCatalogStoreTest {
         val attemptsBefore = backend.writeAttempts
         backend.failWrites = true
 
-        assertThrows(IllegalStateException::class.java) { store.setTtsSelection(ttsRef) }
+        assertFalse(store.setTtsSelection(ttsRef))
+        assertTrue(store.saveFailed.value)
 
         assertSame(before, store.state.value)
         assertEquals(rawBefore, backend.value)
         assertEquals(attemptsBefore + 1, backend.writeAttempts)
+    }
+
+    @Test
+    fun `a later successful write clears the failure note`() {
+        val (store, backend) = populatedStore()
+        backend.failWrites = true
+        assertFalse(store.setTtsSelection(ttsRef))
+        assertTrue(store.saveFailed.value)
+
+        backend.failWrites = false
+        assertTrue(store.setTtsSelection(null))
+
+        assertFalse(store.saveFailed.value)
+        assertNull(store.state.value.selections.tts)
     }
 
     @Test
@@ -193,7 +212,7 @@ class VoiceCatalogStoreTest {
         val before = store.state.value
         val attemptsBefore = backend.writeAttempts
 
-        assertThrows(IllegalArgumentException::class.java) { store.setTtsSelection(sttRef) }
+        assertFalse(store.setTtsSelection(sttRef))
 
         assertSame(before, store.state.value)
         assertEquals(attemptsBefore, backend.writeAttempts)
@@ -290,6 +309,18 @@ class VoiceCatalogStoreTest {
             tts = tts,
             realtime = realtime,
         )
+    }
+
+    @Test
+    fun restoreVoicePacksOnUnreadableCatalogReportsFailureWithoutWriting() {
+        val backend = FakeBackend("{broken")
+        val store = VoiceCatalogStore(backend, migrated = true)
+
+        assertFalse(store.restoreVoicePacks(listOf(testPackEntry("sense"))))
+
+        assertTrue(store.state.value.error is VoiceCatalogError.ReadFailed)
+        assertEquals("{broken", backend.value)
+        assertEquals(0, backend.writeAttempts)
     }
 
     @Test

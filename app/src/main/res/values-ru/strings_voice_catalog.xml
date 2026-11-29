@@ -9,6 +9,7 @@
     <string name="voice_catalog_repair">Сбросить и перенести заново</string>
     <string name="voice_catalog_repair_title">Сбросить каталог голосовых моделей?</string>
     <string name="voice_catalog_repair_body">Не удалось прочитать сохранённый каталог голосовых моделей. Это действие очистит его и пересоздаст из прежних голосовых настроек.</string>
+    <string name="voice_catalog_save_failed">Не удалось сохранить выбор голоса. Предыдущий выбор остаётся активным.</string>
     <string name="voice_catalog_migration_failed">Не удалось перенести прежние голосовые настройки; сохранено прежнее поведение</string>
     <string name="voice_catalog_account">Источник аккаунта</string>
     <string name="voice_catalog_account_existing">Существующий аккаунт провайдера (повторное использование адреса и ключа)</string>

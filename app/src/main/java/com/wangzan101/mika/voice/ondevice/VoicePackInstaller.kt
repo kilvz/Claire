@@ -36,8 +36,8 @@ import kotlin.coroutines.coroutineContext
  * - **One operation per pack at a time**: downloads and imports exclude each other; a second request does not queue, `download` returns false and `import` returns [ImportResult.Busy];
  *   [busy] lets the UI check. Deletion is not a second request: it cancels a running download first, waits for that task to end completely (or for a running import to finish), then deletes.
  * - Downloads and imports both create staging through [VoicePackStore] and call [VoicePackStore.commit] once everything passes, then write the model into the voice catalog
- *   ([VoiceCatalogStore.installVoicePack]). Failures and cancellations call [VoicePackStore.abandon] and leave no staging; if the commit fails, the old version stays usable and the catalog is unchanged.
- *   `commit` can also throw while deleting old versions after the new one is renamed into place; check [VoicePackStore.installed] again then: if it is installed, count it as success
+ *   ([VoiceCatalogStore.installVoicePack]). The catalog is written first, so a catalog that cannot be written fails the operation before any files move and the model stays listed as "Needs download" until a retry succeeds;
+ *   failures and cancellations call [VoicePackStore.abandon] and leave no staging. `commit` can also throw while deleting old versions after the new one is renamed into place; check [VoicePackStore.installed] again then: if it is installed, count it as success
  *   (leftover old versions are removed by the next launch's `cleanup`).
  * - Downloads start only when the user taps ([download] is never called automatically); they use the app proxy and do not bind to Wi-Fi. The UI calls [preflight] first.
  * - Hashing and file I/O run on [io].
@@ -266,18 +266,20 @@ class VoicePackInstaller(
     }
 
     /**
-     * Commits staging and writes it into the voice catalog, then releases the pack's loaded model (so an old model does not stay in memory after a version change; the next use loads the new one).
+     * Lists the model in the voice catalog first, then commits staging, then releases the pack's loaded model (so an old model does not stay in memory after a version change; the next use loads the new one).
+     * Listing first means a catalog that cannot be written fails the download before any files are renamed into place, instead of leaving a finished pack that never shows up in the voice lists;
+     * the model then stays visible as "Needs download" until a retry succeeds.
      * If the commit throws while staging is gone (the rename succeeded) and the new version is complete, deleting old versions failed afterwards and it counts as success;
-     * otherwise the error is rethrown and the old version and catalog stay. When re-downloading the same version the rename can fail and the old copy is moved back, so `installed` is not empty either;
+     * otherwise the error is rethrown and the old version stays. When re-downloading the same version the rename can fail and the old copy is moved back, so `installed` is not empty either;
      * checking `installed` alone is not enough; check whether staging still exists.
      */
     private fun install(entry: VoicePackEntry, staging: File) {
+        check(voiceCatalog.installVoicePack(entry)) { "voice catalog could not register ${entry.id}" }
         try {
             store.commit(entry, staging)
         } catch (e: IOException) {
             if (staging.exists() || store.installed(entry) == null) throw e
         }
-        voiceCatalog.installVoicePack(entry)
         engines.release(entry.id)
     }
 

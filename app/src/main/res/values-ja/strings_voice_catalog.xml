@@ -9,6 +9,7 @@
     <string name="voice_catalog_repair">リセットして再移行</string>
     <string name="voice_catalog_repair_title">音声モデルのカタログをリセットしますか？</string>
     <string name="voice_catalog_repair_body">保存された音声モデルのカタログを読み取れません。この操作でそれを消去し、以前の音声設定から再構築します。</string>
+    <string name="voice_catalog_save_failed">音声の選択を保存できませんでした。以前の選択はそのまま有効です。</string>
     <string name="voice_catalog_migration_failed">以前の音声設定の移行に失敗しました。以前の動作を維持します</string>
     <string name="voice_catalog_account">アカウントの出どころ</string>
     <string name="voice_catalog_account_existing">既存のプロバイダーアカウント（アドレスとキーを再利用）</string>

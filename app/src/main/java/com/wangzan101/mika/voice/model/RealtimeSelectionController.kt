@@ -14,9 +14,7 @@ class RealtimeSelectionController(private val environment: VoiceModelEnvironment
 
     fun current(): VoiceModelRef? = environment.catalog.state.value.selections.realtime
 
-    fun select(ref: VoiceModelRef?) {
-        environment.catalog.setRealtimeSelection(ref)
-    }
+    fun select(ref: VoiceModelRef?): Boolean = environment.catalog.setRealtimeSelection(ref)
 
     /** True while AI phone calls use the shared Realtime selection. */
     val callFollows: Boolean get() = environment.catalog.state.value.selections.callRealtime == null

@@ -21,9 +21,7 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
 
     fun current(): VoiceModelRef? = environment.catalog.state.value.selections.tts
 
-    fun select(ref: VoiceModelRef?) {
-        environment.catalog.setTtsSelection(ref)
-    }
+    fun select(ref: VoiceModelRef?): Boolean = environment.catalog.setTtsSelection(ref)
 
     /**
      * Default selection on a fresh install: when the catalog has not been migrated yet and there is no read-aloud choice, settle on the built-in system TTS.
@@ -41,7 +39,7 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
 
     /**
      * Points the built-in system TTS at another device engine (empty = device default). Returns whether the engine
-     * changed; a failed catalog write throws and leaves the old engine. Callers reset the picked voice only after this
+     * changed; a failed catalog write returns false and leaves the old engine. Callers reset the picked voice only after this
      * returns true, because voice names belong to one engine.
      */
     fun setSystemEngine(engine: String): Boolean {
@@ -49,8 +47,7 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
         val binding = model.tts ?: throw VoiceModelError.Unsupported(VoiceCapability.TTS)
         val next = engine.trim()
         if (binding.engine == next) return false
-        environment.catalog.upsertModel(model.copy(tts = binding.copy(engine = next)))
-        return true
+        return environment.catalog.upsertModel(model.copy(tts = binding.copy(engine = next)))
     }
 
     private fun systemModel(): VoiceModel? = environment.catalog.state.value.models.firstOrNull {

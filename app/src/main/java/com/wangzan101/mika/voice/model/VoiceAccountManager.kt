@@ -35,8 +35,8 @@ class VoiceAccountManager(
             if (owned.configurationToken(service.account.secretId) != before) identityChanged = true
         }
         if (identityChanged) catalog.invalidateVerification(service.id)
-        catalog.upsertService(service)
-        return catalog.state.value.services.first { it.id == service.id }
+        check(catalog.upsertService(service)) { "Voice catalog write failed" }
+        return service
     }
 
     /** Every capability reference held by voice models under a chat provider; used to preview a provider deletion. */

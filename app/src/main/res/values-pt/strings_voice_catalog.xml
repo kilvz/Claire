@@ -9,6 +9,7 @@
     <string name="voice_catalog_repair">Repor e migrar novamente</string>
     <string name="voice_catalog_repair_title">Repor o catálogo de modelos de voz?</string>
     <string name="voice_catalog_repair_body">Não foi possível ler o catálogo de modelos de voz guardado. Esta ação limpa-o e reconstrói-o a partir das definições de voz anteriores.</string>
+    <string name="voice_catalog_save_failed">Não foi possível guardar a escolha de voz. A seleção anterior continua ativa.</string>
     <string name="voice_catalog_migration_failed">A migração das configurações de voz anteriores falhou; o comportamento anterior é mantido</string>
     <string name="voice_catalog_account">Origem da conta</string>
     <string name="voice_catalog_account_existing">Conta de provedor existente (reutilizar endereço e chave)</string>

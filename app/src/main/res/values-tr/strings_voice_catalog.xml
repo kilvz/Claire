@@ -9,6 +9,7 @@
     <string name="voice_catalog_repair">Sıfırla ve yeniden taşı</string>
     <string name="voice_catalog_repair_title">Konuşma modeli kataloğu sıfırlansın mı?</string>
     <string name="voice_catalog_repair_body">Kayıtlı konuşma modeli kataloğu okunamıyor. Bu işlem onu temizler ve önceki ses ayarlarınızdan yeniden oluşturur.</string>
+    <string name="voice_catalog_save_failed">Ses seçimi kaydedilemedi. Önceki seçim etkin kalıyor.</string>
     <string name="voice_catalog_migration_failed">Önceki ses ayarları taşınamadı; önceki davranış korunuyor</string>
     <string name="voice_catalog_account">Hesap kaynağı</string>
     <string name="voice_catalog_account_existing">Mevcut sağlayıcı hesabı (adres ve anahtarı yeniden kullan)</string>

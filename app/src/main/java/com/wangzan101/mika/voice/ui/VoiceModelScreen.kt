@@ -236,6 +236,7 @@ private fun MigratedVoiceModelContent(
     val state by settings.state.collectAsState()
     val catalog by voiceModels.catalog.state.collectAsState()
     val tts = voiceModels.tts
+    val pickReadAloud = rememberReadAloudSelection(voiceModels, settings)
     val selection = catalog.selections.tts
     val ttsModels = catalog.models.filter { it.tts != null }
     val selectedModel = selection?.let { ref ->
@@ -325,7 +326,7 @@ private fun MigratedVoiceModelContent(
                 choices, selection, tr(R.string.voice_try_tts), voiceVm,
                 onPick = { choice ->
                     stopAudition()
-                    selectReadAloud(voiceModels, settings, voiceVm.ensureInCatalog(choice))
+                    pickReadAloud(voiceVm.ensureInCatalog(choice))
                     test = null
                 },
                 onTest = { choice ->
