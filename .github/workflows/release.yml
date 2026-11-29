@@ -70,7 +70,7 @@ jobs:
           # Update the "New in ..." line below for every release; never
           # re-add the intro / install / OrcaRouter boilerplate.
           body: |
-            New in 2.12.0: Chat stays usable while work runs. You can switch conversations, start a new one, or begin another task; only tasks that operate the phone wait for a free phone seat, so the old busy hint is gone. Scheduled tasks can carry a pre-authorized AI call number. Call History cards are rebuilt with a follow-up draft dialog and end reasons in the app language; the dial brief, questions pill and call settings are polished; and call prompts are provider-neutral with a default greeting that follows the app language. The image-model and read-aloud settings pages, chat audio cards and the Connect-to-computer instructions are translated in every supported language. Lock-screen unlock warns when no credential is saved, streaming replies recover when a gateway keeps sending keep-alive comments, and the MCP guide names its stdio exemption.
+            New in 2.12.1: Choosing a voice model no longer crashes the app when the saved voice settings cannot be read or written. Selecting the phone's built-in recognition or turning voice input off keeps the previous choice and says the change could not be saved; the speech-to-text page explains an unreadable voice catalog and offers a repair action, and a failed save shows a note instead of closing the page. Downloaded voice packs that are missing from the catalog are registered again when the page opens or after a repair, so they no longer need a restart to reappear.
           files: |
             dist/Claire-*.apk
             dist/SHA256SUMS.txt

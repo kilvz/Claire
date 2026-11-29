@@ -3,7 +3,7 @@
 Claire follows the same versioning scheme as Kai-custom: `a.b.c` with a
 recorded base version.
 
-- **Claire version:** 2.12.0 (versionCode 85)
+- **Claire version:** 2.12.1 (versionCode 86)
 - **Base version:** upstream Mika, merged through commit `6e8bbb76b`
 - **Package:** `com.kilv.claire` since 1.1.0 — installs alongside Mika
   (1.0.0 was still `com.wangzan101.mika` and could not install next
@@ -232,6 +232,15 @@ recorded base version.
   sending keep-alive comments, and the MCP guide names its stdio
   exemption. Existing English copy, Claire branding and the international
   default provider are kept.
+
+- 2.12.1: choosing a voice model no longer crashes when the saved voice
+  settings cannot be read or written. Selecting the phone's built-in
+  recognition or turning voice input off keeps the previous choice and
+  says the change could not be saved; the speech-to-text page explains
+  an unreadable voice catalog and offers a repair action, and a failed
+  save shows a note instead of closing the page. Downloaded voice packs
+  that are missing from the catalog are registered again when the page
+  opens or after a repair, so they no longer need a restart to reappear.
 
 - 2.10.3: the task tray says what a running task is doing even when
   Claire wrote no progress note (it falls back to the tool's reason and
