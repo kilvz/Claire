@@ -278,9 +278,9 @@
     <string name="task_field_insert">挿入</string>
     <string name="task_fields_too_many">入力項目は最大%1$d種類です。</string>
     <string name="task_fill_apply">入力欄に反映</string>
-    <string name="chat_audio">Audio</string>
-    <string name="chat_audio_play">Play</string>
-    <string name="chat_audio_stop">Stop</string>
+    <string name="chat_audio">音声</string>
+    <string name="chat_audio_play">再生</string>
+    <string name="chat_audio_stop">停止</string>
     <string name="plus_clipboard">クリップボード</string>
     <string name="plus_sub_teach">一度見せれば Claire が覚えます</string>
     <string name="plus_skills_empty">個人スキルはまだありません。やり遂げたタスクから Claire が覚えたスキルがここに表示されます。</string>

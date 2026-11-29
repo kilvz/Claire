@@ -279,8 +279,8 @@
     <string name="task_fields_too_many">Gunakan maksimal %1$d isian berbeda.</string>
     <string name="task_fill_apply">Isi kotak pesan</string>
     <string name="chat_audio">Audio</string>
-    <string name="chat_audio_play">Play</string>
-    <string name="chat_audio_stop">Stop</string>
+    <string name="chat_audio_play">Putar</string>
+    <string name="chat_audio_stop">Hentikan</string>
     <string name="plus_clipboard">Papan klip</string>
     <string name="plus_sub_teach">Tunjukkan sekali, Claire akan belajar</string>
     <string name="plus_skills_empty">Belum ada skill pribadi. Skill yang dipelajari Claire dari tugas yang selesai akan muncul di sini.</string>
