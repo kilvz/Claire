@@ -3,8 +3,8 @@
 Claire follows the same versioning scheme as Kai-custom: `a.b.c` with a
 recorded base version.
 
-- **Claire version:** 2.11.0 (versionCode 84)
-- **Base version:** upstream Mika, merged through commit `6fdd16bd5`
+- **Claire version:** 2.12.0 (versionCode 85)
+- **Base version:** upstream Mika, merged through commit `6e8bbb76b`
 - **Package:** `com.kilv.claire` since 1.1.0 — installs alongside Mika
   (1.0.0 was still `com.wangzan101.mika` and could not install next
   to it).
@@ -216,6 +216,22 @@ recorded base version.
   markers, and the front desk no longer announces a task as started
   twice. Shared plumbing behind file sharing, atomic writes, app
   launching and voice streaming was consolidated with no behavior change.
+
+- 2.12.0: ported upstream Mika through commit `6e8bbb76b` (28 Nov
+  2026). Chat stays usable while work runs: conversations can be switched
+  or created, and new tasks can start, with only tasks that operate the
+  phone waiting for a free phone seat; the old busy hint is gone.
+  Scheduled tasks can carry a pre-authorized AI call number. Call History
+  cards are rebuilt with a follow-up draft dialog and end reasons in the
+  app language, the dial brief, questions pill and call settings are
+  polished, and call prompts are provider-neutral with a default greeting
+  that follows the app language. The image-model and read-aloud settings
+  pages, chat audio cards and the Connect-to-computer instructions are
+  translated in every supported language. Lock-screen unlock warns when
+  no credential is saved, streaming replies recover when a gateway keeps
+  sending keep-alive comments, and the MCP guide names its stdio
+  exemption. Existing English copy, Claire branding and the international
+  default provider are kept.
 
 - 2.10.3: the task tray says what a running task is doing even when
   Claire wrote no progress note (it falls back to the tool's reason and
