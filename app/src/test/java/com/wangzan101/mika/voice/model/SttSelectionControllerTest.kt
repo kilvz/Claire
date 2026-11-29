@@ -10,8 +10,10 @@ import com.wangzan101.mika.voice.model.adapters.FunAsrSttAdapter
 import com.wangzan101.mika.voice.model.adapters.SttHooks
 import com.wangzan101.mika.voice.model.adapters.ProviderSttAdapter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 internal class MemoryVoiceCatalogBackend(initial: String? = null) : VoiceCatalogBackend {
@@ -102,6 +104,20 @@ class SttSelectionControllerTest {
         assertSame(ResolvedAccount.None, resolved.account)
         assertEquals(0, providers.resolveCount)
         assertEquals(selectionWrites + 3, backend.writes)
+    }
+
+    @Test fun `selection on an unreadable catalog reports failure instead of throwing`() {
+        val backend = MemoryVoiceCatalogBackend("{broken")
+        val catalog = VoiceCatalogStore(backend, migrated = true)
+        val controller = voiceTestEnvironment(catalog).stt
+
+        assertTrue(catalog.state.value.error is VoiceCatalogError.ReadFailed)
+        assertFalse(controller.select(SpeechChoice.Off))
+        assertFalse(controller.select(SpeechChoice.System))
+        assertTrue(catalog.saveFailed.value)
+        assertEquals(SttSelection.Auto, controller.current())
+        assertEquals("{broken", backend.value)
+        assertEquals(0, backend.writes)
     }
 
     @Test fun `selecting a model only persists its explicit ref`() {

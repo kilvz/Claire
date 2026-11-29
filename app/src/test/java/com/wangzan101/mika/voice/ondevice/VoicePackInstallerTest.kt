@@ -292,7 +292,7 @@ class VoicePackInstallerTest {
         assertEquals(DownloadPhase.Ready, i.progress(e).value.phase)
     }
 
-    /** 改名进安装目录失败(相当于提交时出错):旧版本照用,staging 清掉,目录不变。 */
+    /** 改名进安装目录失败(相当于提交时出错):旧版本照用,staging 清掉;目录里先登记的模型留着(卡上显示需要下载),不会消失。 */
     @Test fun killedDuringCommitKeepsOldVersion() = runTest {
         installManually(1)
         val e = entry(2)
@@ -308,7 +308,8 @@ class VoicePackInstallerTest {
         assertEquals(versionDir(1), store.installedAny(e)?.dir)
         assertNull(store.installed(e))
         assertFalse(stagingOf(e).exists())
-        assertFalse(hasModel())
+        // 目录先写:模型留着,下次还能重试或直接用旧版本
+        assertTrue(hasModel())
     }
 
     /** 新版本已经改名生效、删旧版本时出错:commit 抛错,但包已装好,算成功。 */
@@ -581,7 +582,7 @@ class VoicePackInstallerTest {
         }
     }
 
-    /** 同一版本重新下载、改名失败:旧的那份挪回原处照用,但这是失败,不能当成装好了。 */
+    /** 同一版本重新下载、改名失败:旧的那份挪回原处照用,但这是失败,不能当成装好了;目录里的模型先登记了,所以不会消失。 */
     @Test fun sameVersionRedownloadRenameFailureIsFailure() = runTest {
         installManually(2)
         val e = entry(2)
@@ -601,7 +602,7 @@ class VoicePackInstallerTest {
         assumeTrue("needs a non-root user", readOnly)
         assertEquals(DownloadPhase.Failed, i.progress(e).value.phase)
         assertEquals(versionDir(2), store.installed(e)?.dir)
-        assertFalse(hasModel())
+        assertTrue(hasModel())
         assertFalse(i.busy(e))
     }
 
