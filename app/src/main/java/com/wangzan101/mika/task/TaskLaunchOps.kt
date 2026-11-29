@@ -64,7 +64,7 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
     provenance: RunProvenance = RunProvenance(), triggerKey: String? = null,
     triggerActionGoal: String? = null, triggerThreadId: String? = null, mcpExternalId: String? = null, messageId: String? = null,
     channelPeer: ChannelPeer? = null, channelMessageId: String? = null, triggerCondition: String? = null, workflowAttemptId: String? = null,
-    brief: String? = null) {
+    brief: String? = null, preauthorizedCallNumber: String? = null) {
     if (pausedBlocks()) {
         finishPausedStart(provenance, triggerKey, mcpExternalId, workflowAttemptId, channelPeer, channelMessageId, followUp = null)
         return
@@ -76,7 +76,6 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
         }
         return
     }
-    parallel = FeatureFlags.get(this).speedFlags().parallelTasks
     // When a running or queued task in the same conversation receives new user text, hand it to that task's Inbox.
     requestedConversation?.let(center::byConversation)?.let { existing ->
         if (provenance.origin == RunOrigin.Ui) {
@@ -101,7 +100,7 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
     }
     startNew(newGoal, requestedConversation, provenance, triggerKey, triggerActionGoal, triggerThreadId, mcpExternalId,
         triggerCondition = triggerCondition, channelPeer = channelPeer, channelMessageId = channelMessageId, workflowAttemptId = workflowAttemptId,
-        brief = brief)
+        brief = brief, preauthorizedCallNumber = preauthorizedCallNumber)
 }
 
 /**
@@ -113,7 +112,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
     triggerActionGoal: String? = null, triggerThreadId: String? = null, mcpExternalId: String? = null,
     followUp: QueuedFollowUp? = null, triggerCondition: String? = null,
     channelPeer: ChannelPeer? = null, channelMessageId: String? = null, workflowAttemptId: String? = null,
-    brief: String? = null) {
+    brief: String? = null, preauthorizedCallNumber: String? = null) {
     if (pausedBlocks()) {
         finishPausedStart(provenance, triggerKey, mcpExternalId, workflowAttemptId, channelPeer, channelMessageId, followUp)
         return
@@ -126,9 +125,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
         }
         return
     }
-    parallel = FeatureFlags.get(this).speedFlags().parallelTasks
-    // When a task in another conversation is running and parallelism is off (or at its limit), nothing is dropped: the registry queues it behind, and it is released when that task finishes.
-    // The conversation page waits for the service to go idle before handing over, but between that check and the handover something else (a schedule, the computer) may have started one, so queue it here as well
+    // Nothing is dropped when the total-task limit is reached: the registry queues it behind, and it is released when a task wraps up.
     val store = ConversationStore.shared(this)
     val conversationId = requestedConversation ?: store.newConversation()
     // Scheduled and computer-handled tasks are never dropped: they queue behind if this conversation still has a task
@@ -145,6 +142,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             r.run.triggerActionGoal = triggerActionGoal
             r.run.triggerCondition = triggerCondition
             r.run.triggerThreadId = triggerThreadId
+            r.run.preauthorizedCallNumber = preauthorizedCallNumber
             if (triggerKey != null) center.store.get(com.wangzan101.mika.core.run.RunId(r.run.key))?.let {
                 center.store.save(it.copy(triggerWindowKey = triggerKey, userText = triggerCondition))
             }
@@ -175,6 +173,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             run.triggerActionGoal = triggerActionGoal
             run.triggerCondition = triggerCondition
             run.triggerThreadId = triggerThreadId
+            run.preauthorizedCallNumber = preauthorizedCallNumber
             if (triggerKey != null) center.store.get(com.wangzan101.mika.core.run.RunId(run.key))?.let {
                 center.store.save(it.copy(triggerWindowKey = triggerKey, userText = triggerCondition))
             }

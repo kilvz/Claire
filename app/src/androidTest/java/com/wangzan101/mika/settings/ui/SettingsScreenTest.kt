@@ -68,7 +68,7 @@ class SettingsScreenTest {
         }
     }
 
-    /** The page is one long scrolling column: scroll the row into the viewport before asserting or clicking. */
+    /** 页面是一整列滚动内容:先把这一行滚进视口再断言或点击。 */
     private fun scrollTo(text: String) {
         compose.awaitOne(text).performScrollTo()
         compose.waitForIdle()
@@ -79,7 +79,7 @@ class SettingsScreenTest {
         home()
         compose.onNodeWithText("一切就绪").assertIsDisplayed()
         compose.onNodeWithText("常用").assertIsDisplayed()
-        // The home page only shows commonly used status such as the model, phone operations, notifications and version.
+        // 首页只显示模型、手机操作、通知和版本等常用状态。
         for (v in listOf("DeepSeek", "可用", "正常", "0.1.0")) {
             scrollTo(v)
             compose.onNodeWithText(v).assertIsDisplayed()
@@ -101,13 +101,13 @@ class SettingsScreenTest {
             "模型已配置 · 手机操作可用",
             "模型、服务商与 Token 用量",
             "实时语音 · 运营商电话",
-            "在微信里给 Claire 安排任务",
+            "在微信里给 Mika 安排任务",
             "读取所选 App 的通知",
             "自主模式、操作节奏、步数上限与声音",
             "用别的 App 时，在屏幕上看任务进展",
-            "选择 Claire 和你说话的方式",
+            "选择 Mika 和你说话的方式",
             "什么时候弹出、去系统里改",
-            "把个人助手设为 Claire 首屏",
+            "把个人助手设为 Mika 首屏",
             "记忆、技能、操作路线与网站登录",
             "把全部数据导出成一个 ZIP 文件，或从 ZIP 恢复",
             "太久没有新消息的对话自动收进归档",
@@ -127,15 +127,15 @@ class SettingsScreenTest {
     fun homeRowsOpenTheirPages() {
         val opened = mutableListOf<String>()
         home(opened = opened)
-        // "Proactive capabilities" sits between "WeChat" and "Task runs"
-        for (t in listOf("模型", "手机操作", "微信", "主动能力", "任务运行", "悬浮胶囊", "语言与外观", "通知", "记忆与数据", "应用访问", "高级与其他", "关于 Claire")) {
+        // 「主动能力」在「微信」和「任务运行」之间
+        for (t in listOf("模型", "手机操作", "微信", "主动能力", "任务运行", "悬浮胶囊", "语言与外观", "通知", "记忆与数据", "应用访问", "高级与其他", "关于 Mika")) {
             scrollTo(t)
             compose.onNodeWithText(t).performClick()
         }
         assertEquals(listOf("models", "phone", "wechat", "proactive", "work", "capsule", "language", "notifications", "memory", "access", "advanced", "about"), opened)
     }
 
-    /** Advanced & other gathers the connectivity, maintenance and engineering entry points; each row still opens its original subpage. */
+    /** 高级与其他集中放连接、维护和工程入口,各行仍打开原来的子页。 */
     @Test
     fun advancedRowsOpenTheirPages() {
         val opened = mutableListOf<String>()
@@ -155,19 +155,19 @@ class SettingsScreenTest {
             compose.onNodeWithText(t).performClick()
         }
         compose.onNodeWithText("开发者选项").performScrollTo().performClick()
-        scrollTo("完全退出 Claire")
-        compose.onNodeWithText("完全退出 Claire").performClick()
+        scrollTo("完全退出 Mika")
+        compose.onNodeWithText("完全退出 Mika").performClick()
         assertEquals(listOf("proxy", "sandbox", "computer", "mcp", "recovery", "dev", "quit"), opened)
     }
 
-    /** The release build's advanced & other page has no developer options entry. */
+    /** 发布版的高级与其他里没有开发者选项。 */
     @Test
     fun developerRowHiddenInRelease() {
         compose.setContent { AdvancedSettingsContent(onBack = {}, showDeveloper = false) }
         compose.onAllNodesWithText("开发者选项").assertCountEquals(0)
     }
 
-    /** When something is wrong the status card turns into a prompt, and its button hands the problem to onProblem. */
+    /** 有问题时状态卡变成提示,按钮把问题交给 onProblem。 */
     @Test
     fun statusCardTurnsIntoFixPrompt() {
         val clicked = mutableListOf<Problem>()
@@ -208,7 +208,7 @@ class SettingsScreenTest {
         assertEquals(1, repaired)
     }
 
-    /** Notifications page: with the master switch allowing notifications, one channel lowered and progress turned off, each row shows its state and tapping a row hands it to onFix. */
+    /** 通知页:总开关允许、一个频道被调低、进度被关时,各行显示状态,点各行交给 onFix。 */
     @Test
     fun notificationsPageShowsChannelsAndOpensThem() {
         val fixes = mutableListOf<Fix>()
@@ -238,7 +238,7 @@ class SettingsScreenTest {
         assertEquals(listOf(Fix.OpenLiveTaskSettings), fixes)
     }
 
-    /** Master switch off: "turn on" is offered and all three channels show as off. */
+    /** 总开关关着:给「去打开」,三个频道都显示已关闭。 */
     @Test
     fun notificationsPageWhenAppOff() {
         val fixes = mutableListOf<Fix>()
@@ -258,18 +258,21 @@ class SettingsScreenTest {
         assertEquals(1, unpaired)
     }
 
-    /** Parallel tasks on but the device unsupported: the row is greyed out, states the reason, and offers no plus/minus. */
+    /** 任务运行页必有的「同时操作手机的任务」一行:不测它的用例给默认的 2 个座位。 */
+    private val seats get() = ParallelSetting(2, ParallelCapability.detect(34, lowRam = false, userMax = 2))
+
+    /** 设备不支持同时操作手机时:这一行灰掉,写明原因,不给加减。 */
     @Test
     fun parallelDisabledShowsReason() {
         compose.setContent {
             DuringWorkScreen(
                 keepScreenOn = true, onKeepScreenOn = {}, muteTarget = true, onMuteTarget = {},
-                parallel = ParallelSetting(2, ParallelCapability.detect(33, lowRam = false, userMax = 2, secondDisplayFailed = false)),
+                parallel = ParallelSetting(2, ParallelCapability.detect(33, lowRam = false, userMax = 2)),
                 onParallelMax = {}, onBack = {},
             )
         }
-        compose.onNodeWithText("同时进行的任务").assertIsDisplayed()
-        compose.onNodeWithText("安卓 14 以上才支持同时进行多个任务").assertIsDisplayed()
+        compose.onNodeWithText("同时操作手机的任务").assertIsDisplayed()
+        compose.onNodeWithText("同时操作手机需要安卓 14 或更新的系统").assertIsDisplayed()
         compose.onNodeWithText("1 个").assertIsDisplayed()
         compose.onNodeWithText("+").assertDoesNotExist()
     }
@@ -281,7 +284,7 @@ class SettingsScreenTest {
         compose.setContent {
             DuringWorkScreen(
                 keepScreenOn = true, onKeepScreenOn = {}, muteTarget = true, onMuteTarget = {},
-                parallel = ParallelSetting(max, ParallelCapability.detect(34, lowRam = false, userMax = max, secondDisplayFailed = false)),
+                parallel = ParallelSetting(max, ParallelCapability.detect(34, lowRam = false, userMax = max)),
                 onParallelMax = { max = it; picked += it }, onBack = {},
             )
         }
@@ -294,16 +297,7 @@ class SettingsScreenTest {
         assertEquals(listOf(3, 2), picked)
     }
 
-    @Test
-    fun duringWorkWithoutParallelHasNoParallelRow() {
-        compose.setContent {
-            DuringWorkScreen(true, {}, true, {}, parallel = null, onParallelMax = {}, onBack = {})
-        }
-        compose.onNodeWithText("被操作的 App 静音").assertIsDisplayed()
-        compose.onAllNodesWithText("同时进行的任务").assertCountEquals(0)
-    }
-
-    /** Both "while working" toggles are on by default and the user can turn them off: tapping reports the new value. */
+    /** 「干活时」两项默认开着,用户可以关:点了开关回调新值。 */
     @Test
     fun duringWorkTogglesCanBeTurnedOff() {
         val changes = mutableListOf<String>()
@@ -311,7 +305,7 @@ class SettingsScreenTest {
             DuringWorkScreen(
                 keepScreenOn = true, onKeepScreenOn = { changes += "screen:$it" },
                 muteTarget = true, onMuteTarget = { changes += "mute:$it" },
-                parallel = null, onParallelMax = {}, onBack = {},
+                parallel = seats, onParallelMax = {}, onBack = {},
             )
         }
         compose.onNodeWithTag("work-keep-screen-on").performClick()
@@ -319,12 +313,12 @@ class SettingsScreenTest {
         assertEquals(listOf("screen:false", "mute:false"), changes)
     }
 
-    /** While working › operating pace: one of fast, standard (default) or human-like; tapping reports the new value. */
+    /** 干活时 › 操作节奏:快、标准(默认)、像人三选一,点了回调新值。 */
     @Test
     fun operatingPaceIsOneChoiceOfThree() {
         val picked = mutableListOf<OperatingPace>()
         compose.setContent {
-            DuringWorkScreen(true, {}, true, {}, parallel = null, onParallelMax = {}, onBack = {}, onOperatingPace = { picked += it })
+            DuringWorkScreen(true, {}, true, {}, parallel = seats, onParallelMax = {}, onBack = {}, onOperatingPace = { picked += it })
         }
         compose.onNodeWithText("操作节奏").assertIsDisplayed()
         compose.onNodeWithText("快").assertIsDisplayed()
@@ -334,7 +328,7 @@ class SettingsScreenTest {
         assertEquals(listOf(OperatingPace.HUMAN, OperatingPace.FAST), picked)
     }
 
-    /** The "floating capsule" row on the home page shows the current choice. */
+    /** 首页「悬浮胶囊」一行写着当前的选择。 */
     @Test
     fun capsuleRowShowsCurrentChoice() {
         compose.setContent {
@@ -343,7 +337,7 @@ class SettingsScreenTest {
         compose.awaitOne("一直显示").assertIsDisplayed()
     }
 
-    /** The floating capsule subpage offers three choices and reports the new one on selection; the footer notes that it uses the accessibility service. */
+    /** 悬浮胶囊子页三选一,选了回调新值;页脚说明用的是无障碍服务。 */
     @Test
     fun capsulePageOffersThreeChoices() {
         var mode by mutableStateOf(CapsuleMode.DuringTasks)
@@ -356,14 +350,14 @@ class SettingsScreenTest {
         compose.onNodeWithText("允许添加到快捷设置").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("几秒没碰后的显示程度", substring = true).assertDoesNotExist()
         compose.onNodeWithText("前台应用铺满屏幕", substring = true).assertDoesNotExist()
-        // The footnote sits below the three options, so it needs a scroll to be visible on short screens or with large fonts
+        // 脚注在三个选项下面,矮屏或大字号时要滚一下才看得到
         compose.onNodeWithText("无障碍服务", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("一直显示").performScrollTo().performClick()
         compose.onNodeWithText("关闭").performScrollTo().performClick()
         assertEquals(listOf(CapsuleMode.Always, CapsuleMode.Off), picked)
     }
 
-    /** "Clear all" asks first; confirming empties the list so the count becomes 0 and the button disappears; cancelling changes nothing. */
+    /** 「全部清除」先问一句;确认后清空,条数变成 0、按钮消失;取消则不动。 */
     @Test
     fun clearRoutesAsksThenEmpties() {
         var routes by mutableStateOf(3)
@@ -382,7 +376,7 @@ class SettingsScreenTest {
         compose.onNodeWithText("全部清除").assertDoesNotExist()
     }
 
-    /** Developer options: eight switches split into the speed and experimental groups; tapping one turns on the corresponding item. */
+    /** 开发者选项:速度、实验两组开关,点一下打开对应那一项。 */
     @Test
     fun developerOptionsHasTwoGroupsAndToggles() {
         val changed = mutableListOf<SpeedFlags>()
@@ -398,9 +392,9 @@ class SettingsScreenTest {
         scrollTo("照着上次的做法做")
         compose.onNodeWithText("照着上次的做法做").performClick()
         assertEquals(listOf(SpeedFlags(replay = true)), changed)
-        scrollTo("不同对话同时进行")
         scrollTo("长任务的摘要分条写")
         compose.onNodeWithText("长任务的摘要分条写").assertIsDisplayed()
+        compose.onAllNodesWithText("不同对话同时进行").assertCountEquals(0)
     }
 
     @Test
@@ -419,7 +413,7 @@ class SettingsScreenTest {
         assertEquals(listOf(true, false), toggled)
     }
 
-    /** "Autonomous mode" comes first under task runs and is off by default; tapping the switch or the whole row toggles it. */
+    /** 「自主模式」在任务运行最前面,默认关;点开关或整行都切换。 */
     @Test
     fun autonomousSwitchComesFirstAndToggles() {
         val toggled = mutableListOf<Boolean>()
@@ -427,7 +421,7 @@ class SettingsScreenTest {
         compose.setContent {
             DuringWorkScreen(
                 keepScreenOn = true, onKeepScreenOn = {}, muteTarget = true, onMuteTarget = {},
-                parallel = null, onParallelMax = {}, onBack = {}, autonomous = on, onAutonomous = { toggled += it; on = it },
+                parallel = seats, onParallelMax = {}, onBack = {}, autonomous = on, onAutonomous = { toggled += it; on = it },
             )
         }
         compose.onNodeWithText(AutonomyCopy.GROUP).assertIsDisplayed()
@@ -439,7 +433,7 @@ class SettingsScreenTest {
         assertEquals(listOf(true, false), toggled)
     }
 
-    /** "Vision grounding verified" moved into developer options: it only appears when a vision model exists, and tapping it toggles. */
+    /** 「看图定位已验证」挪到开发者选项:有看图模型才出现,点了切换。 */
     @Test
     fun groundingSwitchShowsOnlyWithVisionModel() {
         val toggled = mutableListOf<Boolean>()
@@ -511,7 +505,7 @@ class SettingsScreenTest {
         assertTrue(c.network == listOf(true))
     }
 
-    /** Used space: one row per conversation workspace; a workspace with a running task says it cannot be cleared yet and is not clickable; clearing asks for confirmation first and only then reports the change. */
+    /** 已用空间:每个对话的工作区一行;有任务在跑的写明不能清、点不动;清理先确认,确认后才回调。 */
     @Test
     fun usageClearsAWorkspaceOnlyAfterConfirming() {
         val usage = com.wangzan101.mika.cap.sandbox.SandboxUsage(
@@ -605,7 +599,7 @@ class SettingsScreenTest {
         assertTrue(refreshes >= 1)
     }
 
-    /** Phone operations: the terminology subtitles and the table-of-contents copy for repairing the connection are gone, the system version shows the version number instead of "meets requirements", and the note on risky consequences stays. */
+    /** 手机操作:术语副标题、修复连接的目录说明删掉,系统版本用版本号替代「满足」,危险后果说明保留。 */
     @Test
     fun phoneOpsOmitsRedundantSubtitles() {
         compose.setContent { PhoneOpsScreen(ready, "14", onProblem = {}, onRepair = {}, onUnpair = {}, onBack = {}) }
@@ -615,7 +609,7 @@ class SettingsScreenTest {
         compose.onNodeWithText("安卓 14").assertIsDisplayed()
     }
 
-    /** When Shizuku is ready the diagnostic read-out is hidden, and it still appears when Shizuku is not ready. */
+    /** Shizuku 就绪时诊断读盘隐藏,未就绪时仍出现。 */
     @Test
     fun phoneOpsShizukuReadyHidesDiagnostic() {
         var status by mutableStateOf(ready.copy(shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = true)))
@@ -625,31 +619,31 @@ class SettingsScreenTest {
         compose.onAllNodesWithText("已安装", substring = true).assertCountEquals(1)
     }
 
-    /** Task runs: the plain-language toggle subtitles and the cost-note subtitle are removed; the 4 limit values still show (moved to the end of the row). */
+    /** 任务运行:直白开关与费用说明的副标题删掉;4 个上限值仍显示(移到行尾)。 */
     @Test
     fun duringWorkOmitsRedundantSubtitles() {
         compose.setContent {
-            DuringWorkScreen(true, {}, true, {}, parallel = null, onParallelMax = {}, onBack = {},
+            DuringWorkScreen(true, {}, true, {}, parallel = seats, onParallelMax = {}, onBack = {},
                 stepLimit = null, triggerRunMinutes = null, sandboxBudgetMinutes = 30, tokenBudget = null)
         }
         for (t in listOf("屏幕不熄灭", "不出声", "按人民币估算", "在小窗里点")) {
             compose.onAllNodesWithText(t, substring = true).assertCountEquals(0)
         }
-        // The 4 limit values still show: steps/schedule/Token are "unlimited", sandbox is "30 minutes"
+        // 4 个上限值仍显示:步数/定时/Token 是「不限制」,沙箱是「30 分钟」
         compose.onAllNodesWithText("不限制").assertCountEquals(3)
         compose.onNodeWithText("30 分钟").performScrollTo().assertIsDisplayed()
     }
 
-    /** Notifications: the restated explanations for the master switch and do-not-disturb are removed, while the channel trigger timing stays. */
+    /** 通知:总开关与免打扰的复述说明删掉,频道触发时机保留。 */
     @Test
     fun notificationsOmitsRedundantSubtitles() {
         compose.setContent { NotificationsScreen(ready, onFix = {}, onBack = {}) }
-        compose.onAllNodesWithText("允许 Claire 发通知").assertCountEquals(0)
+        compose.onAllNodesWithText("允许 Mika 发通知").assertCountEquals(0)
         compose.onAllNodesWithText("静默显示在通知栏", substring = true).assertCountEquals(0)
         compose.onNodeWithText("需要你接管、确认、回答时").assertIsDisplayed()
     }
 
-    /** Floating capsule: the descriptions of the two sliders are removed, while the note on how the three modes differ stays. */
+    /** 悬浮胶囊:两条滑杆说明删掉,三模式差异说明保留。 */
     @Test
     fun capsuleOmitsSliderDetails() {
         compose.setContent { CapsuleScreen(CapsuleMode.DuringTasks, onMode = {}, onBack = {}) }
@@ -658,7 +652,7 @@ class SettingsScreenTest {
         compose.onNodeWithText("有任务时显示").assertIsDisplayed()
     }
 
-    /** Advanced: the web-search table-of-contents copy is removed (the trailing value still shows). */
+    /** 高级:网页搜索的目录说明删掉(行尾值仍显示)。 */
     @Test
     fun advancedOmitsWebSearchSubtitle() {
         compose.setContent { AdvancedSettingsContent(onBack = {}, webSearch = WebSearchConfig(), onOpenWebSearch = {}) }

@@ -25,6 +25,7 @@ data class RunSpec(
     val tokenBudget: Long? = null,
     /** A child task dispatched in parallel by the same batch; the host allocates stateful resources for it separately. */
     val parallelChild: Boolean = false,
+    val preauthorizedCallNumber: String? = null,
 ) {
     init {
         require(goal.isNotBlank() && threadId.isNotBlank())

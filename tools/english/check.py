@@ -58,8 +58,13 @@ def is_comment(line: str) -> bool:
 
 def scan_mode(rel: str) -> str | None:
     """Return ``all`` (no Chinese at all), ``code`` (comment rule + allowlist) or None (skip)."""
-    if rel.startswith(("app/src/main/assets/", "app/src/main/res/values")):
+    if rel.startswith("app/src/main/assets/"):
+        # Localization data (empty-state ideas, MCP catalog descriptions) is keyed by language.
         return None
+    if rel.startswith("app/src/main/res/values-"):
+        return None
+    if rel.startswith("app/src/main/res/values/"):
+        return "code"
     if rel.startswith(("app/src/test/", "core/src/test/", "app/src/androidTest/",
                        "core/src/testFixtures/", "core/src/test/resources/")):
         return None

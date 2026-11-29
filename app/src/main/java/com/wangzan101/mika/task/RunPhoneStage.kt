@@ -22,6 +22,7 @@ import com.wangzan101.mika.cap.phone.a11y.PhoneUnavailable
 import com.wangzan101.mika.cap.phone.a11y.launchableApps
 import com.wangzan101.mika.task.ConfirmationNotifier
 import com.wangzan101.mika.MikaApp
+import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.core.agent.GateReason
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.device.access.AppAccessDenied
@@ -97,6 +98,25 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
     return RunPhone(appAccess, metrics, pace, shellUp, states, phoneScreen, accessedPhone, privatePhone)
 }
 
+/**
+ * Take a phone seat before touching the phone for the first time (the seat is kept until the task wraps up, and [TaskCenter] releases it at teardown).
+ * With no seat, stop at "waiting for “conversation” to finish with the phone", and tapping it jumps to the conversation holding the first seat; once a seat is obtained, restore the line from before the wait.
+ * The wait may be published only after the seat is obtained (first come, first served, racing with releases), so only restore it while the state is still the line this published.
+ */
+private suspend fun TaskRun.takePhoneSeat() {
+    val before = runState._state.value
+    var waiting: TaskState? = null
+    service.center.seats.take(key) { holders ->
+        val holderConv = holders.firstOrNull()?.let { service.center.byKey(it) }?.conversationId
+        val title = holderConv?.let { ConversationStore.shared(service).title(it) }
+        val held = TaskState.Held(GateReason.waitingSeat(seatWaitCopy(title), holderConv))
+        waiting = held
+        publish(held)
+    }
+    // Don't restore when cancelled or interrupted by pause: teardown or pause publishes its own state
+    if (waiting != null && runState._state.value == waiting) publish(before)
+}
+
 /** Attach the phone: connect the built-in helper, wait for accessibility, and prepare the virtual display (created only at the first launch_app); if anything is missing, report phone_unavailable. */
 internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan101.mika.settings.AppAccessStore, metrics: DisplayMetrics, pace: AppPacePlan, shellUp: MutableStateFlow<Boolean>, states: DeviceStateWatcher): AndroidScreen {
     var connection by a::connection
@@ -108,6 +128,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     val side = a.side
     // The version requirement applies only to phone operations; older systems can still chat, use the web and the sandbox, and should not be steered into pairing an unsupported helper.
     if (Build.VERSION.SDK_INT < Prerequisites.MIN_SDK) throw PhoneUnavailable(TaskService.TOO_OLD)
+    takePhoneSeat()
     val conn = connection ?: phoneServices.sharedShell.acquire().also { connection = it }
     val shell = withTimeoutOrNull(SHELL_WAIT_MS) { conn.shell.filterNotNull().first() }
         ?: run {
@@ -139,9 +160,8 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
             create()
         } catch (e: Exception) {
             if (e is CancellationException || e !is IllegalStateException && e !is RemoteException) throw e
-            if (!parallel || !service.otherRunHasDisplay(this@connectPhone)) throw e
-            // The framework can't create a second display: no more parallelism for the rest of this run; this task queues behind and rebuilds once other tasks have released their displays
-            service.taskState.markSecondDisplayFailed()
+            if (!service.otherRunHasDisplay(this@connectPhone)) throw e
+            // The shell can't create a second display: this task queues behind and rebuilds once other tasks have released their displays
             publish(TaskState.Held(GateReason.queued(WAITING_DISPLAY)))
             while (service.otherRunHasDisplay(this@connectPhone)) delay(DISPLAY_RETRY_MS)
             create()
@@ -179,7 +199,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     }
     val screen = AndroidScreen(
         a11y, shell, agentDisplay, { recovery.markClipHeld(it) },
-        clipLock = service.clipLock, checkOtherTasks = parallel,
+        clipLock = service.clipLock, checkOtherTasks = true,
         reserve = { pkg -> service.reservePackage(pkg, key, stillUsed(pkg, null)) },
         reserveCopy = { pkg, user -> service.reservePackage(claimKey(pkg, user), key, stillUsed(pkg, user)) },
         appFree = { pkg, user -> service.packageFree(claimKey(pkg, user), key, stillUsed(pkg, user)) },

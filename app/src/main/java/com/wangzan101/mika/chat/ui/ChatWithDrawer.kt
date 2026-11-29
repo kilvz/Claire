@@ -353,7 +353,6 @@ fun ChatWithDrawer(
                     stored ?: ChatCopy.title(ui.exchanges),
                     if (running) ChatCopy.subtitle(last, last?.let(vm::livePlace))?.first.orEmpty() else "",
                 )
-                val canSwitch = vm.canSwitch()
                 // Search candidates: titles converted to what the drawer displays (attachment lines and page notes stripped),
                 // matching what the row shows; then filtered by archive state.
                 // Whether there is anything searchable looks at everything, not the current filter — when the filter yields nothing the search box and filter row must stay, otherwise there is no way back
@@ -389,7 +388,7 @@ fun ChatWithDrawer(
                             val s = byId[hit.id] ?: return@mapNotNull null
                             val time = if (s.updatedAt != 0L) conversationTime(s.updatedAt, now) else ""
                             drawerEntry(
-                                s, ui.conversationId, canSwitch, running = hit.id in runningIds,
+                                s, ui.conversationId, running = hit.id in runningIds,
                                 time = time, subtitle = hit.snippet.orEmpty(), target = hit.target,
                                 projectName = s.projectId?.let(projectNames::get),
                             )
@@ -399,17 +398,17 @@ fun ChatWithDrawer(
                     )
                 }
                 // Deleted conversations are not listed right away; there is no waiting for the background delete to finish
-                val sections = remember(all, current, others, canSwitch, deleted, projects) {
-                    drawerSections(all.filter { it.id !in deleted }, current, others.filter { it !in deleted }, vm::runningGoal, canSwitch, System.currentTimeMillis(), projects = projects)
+                val sections = remember(all, current, others, deleted, projects) {
+                    drawerSections(all.filter { it.id !in deleted }, current, others.filter { it !in deleted }, vm::runningGoal, System.currentTimeMillis(), projects = projects)
                 }
                 // Rows in the archive view: newest archive time first, most recently put away at the top; the subtitle states the owning project and how long ago it was archived
-                val archivedRows = remember(all, current, canSwitch, deleted, runningIds, projectNames) {
+                val archivedRows = remember(all, current, deleted, runningIds, projectNames) {
                     val now = System.currentTimeMillis()
                     all.filter { it.id !in deleted && it.archivedAt != null }
                         .sortedByDescending { it.archivedAt }
                         .map { s ->
                             drawerEntry(
-                                s, current.id, canSwitch, running = s.id in runningIds,
+                                s, current.id, running = s.id in runningIds,
                                 time = if (s.updatedAt != 0L) conversationTime(s.updatedAt, now) else "",
                                 subtitle = s.archivedAt?.let { archivedAgo(it, now) }.orEmpty(),
                                 projectName = s.projectId?.let(projectNames::get),
@@ -427,7 +426,7 @@ fun ChatWithDrawer(
                     selected = emptySet()
                 }
                 ChatDrawer(
-                    check, sections, canSwitch,
+                    check, sections,
                     modifier = (if (permanent) Modifier else Modifier.width(drawerWidth)).onSizeChanged { drawerWidthPx = it.width }.offset {
                         val offset = drawer.currentOffset
                         val reveal = if (offset.isFinite()) (drawerWidthPx + offset).coerceIn(0f, drawerWidthPx.toFloat()) else 0f

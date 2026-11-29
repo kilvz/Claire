@@ -243,7 +243,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
         ended = runCatching { target.call.disconnect() }.isSuccess &&
             (waitFor(CallPolicy.CONTROL_TIMEOUT_MS) { confirmedEnded(target) } || confirmedEnded(target))
     }
-    w.stopReason.refine(ending, if (ended) "The time limit was reached; Android hung up"
+    w.stopReason.refine(ending, if (ended) CallEndText.MAX_DURATION_ENDED
         else "The time limit was reached; Android did not confirm the hang-up, so it was handed back to the system")
 }
 

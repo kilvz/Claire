@@ -58,7 +58,7 @@ interface DeskRun {
  * taking a parallel slot.
  *
  * [runs]/[current] are the tasks currently running and queued in the task service (queued in order), [start] hands a task
- * to the service, and [parallelLimit] is how many can run at once right now.
+ * to the service, and [parallelLimit] is how many can run at once right now (a total task limit, not the phone seat count).
  */
 class AppDeskTaskPort(
     private val conversations: ConversationStore,

@@ -60,11 +60,14 @@ internal object ChatReduce {
             ConfirmationCopy.title(s.request), ConfirmationCopy.detail(s.request, appLabel(s.request.app)),
             ConfirmationNotifier.requestKey(s),
         )
-        is TaskState.Held -> if (s.reason == TaskGate.LOCKED || s.reason.queued) null else ExchangeStatus.Paused(s.reason.why, s.reason.resumable)
+        is TaskState.Held -> if (s.reason == TaskGate.LOCKED || s.reason.queued || s.reason.waitingSeat) null else ExchangeStatus.Paused(s.reason.why, s.reason.resumable)
         else -> null
     }
 
-    internal fun state(ex: Exchange, s: TaskState, appLabel: (String) -> String): Exchange = when (s) {
+    internal fun state(ex: Exchange, s: TaskState, appLabel: (String) -> String): Exchange =
+        stateOf(ex, s, appLabel).let { if (s is TaskState.Held && s.reason.waitingSeat) it else it.copy(seatHolder = null) }
+
+    private fun stateOf(ex: Exchange, s: TaskState, appLabel: (String) -> String): Exchange = when (s) {
         TaskState.Idle -> ex
         is TaskState.Running -> {
             val goals = (s.progress as? RunProgress.Task)?.goals
@@ -79,8 +82,11 @@ internal object ChatReduce {
                 notes = if (s.step > 0 && said != null) ex.notes + (s.step to said) else ex.notes,
             )
         }
-        // Waiting on a capability precondition: resume automatically when the screen is locked; queue until start; otherwise offer resume only when it can be resumed
-        is TaskState.Held -> ex.copy(
+        // Waiting for the phone seat: still working, and that row says who it is waiting for
+        is TaskState.Held -> if (s.reason.waitingSeat) {
+            ex.copy(status = ExchangeStatus.Working, waitingForModel = false, draft = null, line = s.reason.why, seatHolder = s.reason.ref)
+        } else ex.copy(
+            // Waiting on a capability precondition: resume automatically when the screen is locked; queue until start; otherwise offer resume only when it can be resumed
             status = when {
                 s.reason == TaskGate.LOCKED -> ExchangeStatus.WaitingUnlock
                 s.reason.queued -> ExchangeStatus.Queued(s.reason.why)
@@ -152,7 +158,7 @@ internal object ChatReduce {
     /** Human-readable form of an activity target: package names become app names, and "site domain" keeps only the domain. */
     internal fun where(target: String, appLabel: (String) -> String): String? = when {
         target.isBlank() -> null
-        RunEvent.isSitePlace(target) -> RunEvent.siteName(target).ifEmpty { null }
+        RunEvent.isSitePlace(target) -> RunEvent.siteName(target)
         com.wangzan101.mika.core.tool.PACKAGE_NAME_RE.matches(target) -> appLabel(target)
         else -> target
     }

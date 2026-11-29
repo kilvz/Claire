@@ -19,9 +19,7 @@ import com.wangzan101.mika.files.ui.LibraryFileHandle
 /** Shared state: the UI state of the conversation on screen, per-conversation drafts, the task being followed, conversations being deleted, plus the draft and conversation helpers every part needs. */
 internal class ChatSession(private val vm: ChatViewModel) {
     private val store = vm.store
-    private val parallelFlag = vm.parallelFlag
     private val shownTask = vm.shownTask
-    private val activeConversations = vm.activeConversations
     private val runNotes = vm.runNotes
     private val summarizing = vm.summarizing
     private val sharedDrafts = vm.sharedDrafts
@@ -109,30 +107,9 @@ internal class ChatSession(private val vm: ChatViewModel) {
     val parked = mutableMapOf<String, Parked>()
     val parkedJobs = mutableMapOf<String, Job>()
 
-    /** The switch is re-read when there is no task, and also when a task starts or the conversation changes ([refreshParallel]): toggling it mid-task here does not change this turn's behavior. */
-    var parallelOn = parallelFlag()
-
-    fun parallel(): Boolean {
-        if (liveIndex < 0 && activeConversations.value.isEmpty()) parallelOn = parallelFlag()
-        return parallelOn
-    }
-
-    /**
-     * Re-reads the switch when a task starts or the conversation changes (as long as this screen is not following a
-     * task): a switch just changed in settings takes effect without recreating the screen, matching the service, which
-     * re-reads it every time a task starts. Tasks in other conversations keep running as before, following in the service
-     * the switch each of them had when it started.
-     */
-    fun refreshParallel() {
-        if (liveIndex < 0) parallelOn = parallelFlag()
-    }
-
     /** Position of the task being followed within exchanges; -1 means none. */
     var liveIndex = -1
     var lingerJob: Job? = null
-
-    /** A start queued behind the service's cleanup that has not been handed to the service yet; tapping stop during this window discards it outright. */
-    var pendingStart: Job? = null
 
     /** The task being followed opened the screen; once it has, picture-in-picture is shown until the task ends (including the few seconds it lingers after finishing). */
     var screenSeen = false
@@ -155,7 +132,7 @@ internal class ChatSession(private val vm: ChatViewModel) {
     }
 
     /** Whether the items the service exposes (takeover progress, whether there is a screen, exported files) currently belong to the task of the conversation on screen: in parallel mode this checks which one is being shown. */
-    fun ownTask() = !parallel() || shownTask.value?.first == _ui.value.conversationId
+    fun ownTask() = shownTask.value?.first == _ui.value.conversationId
 
     fun withNotes(ex: Exchange, notes: Map<String, RunNotes>): Exchange {
         val n = ex.runId?.let(notes::get) ?: return ex

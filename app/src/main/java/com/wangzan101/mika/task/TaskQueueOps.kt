@@ -2,7 +2,6 @@ package com.wangzan101.mika.task
 
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.i18n.tr
-import android.app.ActivityManager
 import android.os.Build
 import com.wangzan101.mika.R
 import com.wangzan101.mika.chat.ConversationStore
@@ -20,7 +19,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.wangzan101.mika.task.TaskService.Companion.nextResultId
 import com.wangzan101.mika.task.TaskService.Companion.notifyDelivery
-import com.wangzan101.mika.task.TaskService.Companion.ID_RESULT
 import com.wangzan101.mika.task.TaskService.Companion.start
 
 // Task service: concurrency slots, follow-up queueing and channel receipts
@@ -30,7 +28,7 @@ internal fun TaskService.localDeliveryChannel(scheduled: Boolean) = LocalChannel
         SendOutcome.Delivered
     } else {
         val run = center.byConversation(delivery.threadId)
-        val resultId = if (delivery is Delivery.Result && run?.parallel == false) ID_RESULT else nextResultId()
+        val resultId = nextResultId()
         val own = delivery !is Delivery.Result ||
             ownResultNotice(delivery, run?.key, run?.state?.value ?: TaskState.Idle, (application as MikaApp).deskReportsEnding)
         notifyDelivery(this, delivery, resultId, scheduled, ownResult = own)
@@ -49,12 +47,19 @@ internal fun ownResultNotice(
     deskReportsEnding: (runKey: String, end: TaskState) -> Boolean,
 ): Boolean = delivery.restored || runKey == null || !deskReportsEnding(runKey, end)
 
-internal fun TaskService.limit(): ParallelLimit {
-    if (!parallel) return ParallelLimit(1, null)
-    val lowRam = getSystemService(ActivityManager::class.java).isLowRamDevice
-    return ParallelCapability.detect(Build.VERSION.SDK_INT, lowRam, FeatureFlags.get(this).parallelMax(), taskState.secondDisplayFailed)
-        .also { taskState._parallelLimit.value = it }
-}
+/**
+ * Cap on total tasks: a wide constant (see [TaskCapacity]); the number of tasks using the phone at the same time is governed by [seatLimit].
+ * Published to [TaskCenterState.parallelLimit] each time a start-or-queue decision is made, so the foreground predicts from the same number.
+ */
+internal fun TaskService.limit(): ParallelLimit =
+    ParallelLimit(TaskCapacity.max(lowRam), null).also { taskState._parallelLimit.value = it }
+
+/**
+ * Phone seat count. Called under the seat and registry locks: only reads the in-memory settings and the [TaskService.lowRam] recorded when the service started;
+ * does no blocking I/O and takes no other locks.
+ */
+internal fun TaskService.seatLimit(): ParallelLimit =
+    ParallelCapability.detect(Build.VERSION.SDK_INT, lowRam, FeatureFlags.get(this).parallelMax())
 
 /** The lowest slot nobody uses in the registry; only called under the registry lock. */
 internal fun TaskService.freeSlot(): Int {

@@ -243,7 +243,7 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
         }
     }
     // When other tasks enter or leave the takeover queue, this task's takeover notification must be updated too (now first in line, or with one more behind it)
-    if (parallel) side.launch { service.takeoverQueue.changes.collect { service.refreshNotifications(this@assembleTakeover) } }
+    side.launch { service.takeoverQueue.changes.collect { service.refreshNotifications(this@assembleTakeover) } }
     side.launch {
         combine(handover.stage, handover.problem) { stage, _ -> stage }.collect {
             runState._takeoverStage.value = it

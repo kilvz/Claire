@@ -42,7 +42,8 @@ class KeepAwake(
         when (state) {
             is TaskState.Running -> hold()
             // Queued behind other tasks waiting for a virtual display: still working, nothing for you to handle, so keep holding;
-            // if it were released after the grace period, the moment that task ends and drops its share the screen could go dark right then, and creating a display to start work would have to wait for unlock
+            // if it were released after the grace period, the moment that task ends and drops its share the screen could go dark right then, and creating a display to start work would have to wait for unlock.
+            // Waiting for a phone seat doesn't count: the wait has no fixed length (the seat holder may be waiting for your reply), so do not keep the screen on for another task; once it gets a seat, the screen goes off and the normal unlock applies
             is TaskState.Held -> if (state.reason.queued) hold() else releaseLater()
             TaskState.Idle, is TaskState.Succeeded, is TaskState.Failed, TaskState.Cancelled -> if (keepThroughEnd) hold() else release()
             else -> releaseLater()
@@ -129,7 +130,7 @@ class SharedWakeLock(private val lock: WakeLockPort) {
  */
 class ScreenWakeLock(context: Context) : WakeLockPort {
     private val lock = context.getSystemService(PowerManager::class.java)
-        .newWakeLock(LEVEL, "Claire:task")
+        .newWakeLock(LEVEL, "Mika:task")
         .apply { setReferenceCounted(false) }
 
     override fun acquire() = lock.acquire(MAX_HOLD_MS)

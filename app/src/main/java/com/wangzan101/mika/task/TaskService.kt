@@ -1,6 +1,7 @@
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.i18n.tr
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -59,12 +60,12 @@ internal fun Notification.Builder.applyScheduledQuietHours(context: Context): No
 private const val QUIET_GROUP = "com.wangzan101.mika.quiet"
 
 /**
- * Foreground service: runs tasks on the Agent virtual screen; the state and execution of a single task are in [TaskRun], and running tasks are registered in [TaskRegistry].
- * While the parallelTasks flag is off only one runs at a time, and tasks submitted from other conversations queue behind it (wherever they come from, none is lost);
- * while it is on, tasks from different conversations can run at the same time, each taking a virtual screen, with the limit in [ParallelCapability], and the excess queueing.
- * Each task has its own set of notifications (IDs and button request codes are separated by [TaskRun.slot], and the buttons carry the conversation ID);
+ * Foreground service: runs tasks on the Agent virtual screen; a single task's state and execution are in [TaskRun], and running tasks are registered in [TaskRegistry].
+ * Tasks from different conversations can run at the same time; the total cap is in [TaskCapacity], and the excess queues (wherever they come from, none is lost);
+ * the number of tasks using the phone at the same time is limited by phone seats ([TaskCenter.seats], seat count in [ParallelCapability]), each taking a virtual screen.
+ * Each task has its own set of notifications (IDs and button request codes are separated by [TaskRun.slot], and the buttons carry the conversation ID),
  * the foreground permanent notification is the progress notification of one of the tasks, noting "n tasks running" when several run at once.
- * While a task runs the screen stays on ([KeepAwake], without changing system settings or brightness); during the task the target app is muted (the original mode is persisted and restored on the next start after an abnormal exit);
+ * While a task runs the screen stays on ([KeepAwake], without changing system settings or brightness); during the task the target app is muted (the original mode is persisted and restored on the next start after an abnormal exit),
  * the AgentLoop gate is implemented by [TaskGate]: wait for unlock on screen-off/lock, and pause until the user taps "Continue" when the app is moved to the main screen or the phone-operation assistant disconnects.
  * When the Agent requests a takeover or asks a question, an attention-grabbing notification is posted as well; the takeover flow is described in [Takeover].
  *
@@ -74,8 +75,8 @@ private const val QUIET_GROUP = "com.wangzan101.mika.quiet"
 class TaskService : Service() {
     internal val taskState: TaskCenterState get() = (application as com.wangzan101.mika.MikaApp).taskState
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    /** The flag read at the most recent start; while it is off the registry limit is always 1. */
-    @Volatile internal var parallel = false
+    /** Low-RAM device: both the total task count and phone seats are tighter; read once, so reading the seat count under the lock does not touch system services again. */
+    internal val lowRam by lazy { getSystemService(ActivityManager::class.java).isLowRamDevice }
     internal val center by lazy {
         val app = application as com.wangzan101.mika.MikaApp
         val wsOf: (String) -> String = { id -> com.wangzan101.mika.chat.WorkspaceResolver.resolveFor(app, id).wire }
@@ -84,8 +85,9 @@ class TaskService : Service() {
             app.resources, app.followUpQueue,
             workspaceOf = { wsOf(it.conversationId) },
             resolveWorkspace = wsOf,
+            seatCount = { seatLimit().max },
         ) { c, g ->
-            TaskRun(c, g, this, scope, freeSlot(), parallel)
+            TaskRun(c, g, this, scope, freeSlot())
         }
     }
     internal val outbox get() = (application as com.wangzan101.mika.MikaApp).outbox
@@ -192,7 +194,8 @@ class TaskService : Service() {
                     triggerKey = intent.getStringExtra(EXTRA_TRIGGER_KEY),
                     triggerActionGoal = intent.getStringExtra(EXTRA_TRIGGER_ACTION),
                     triggerThreadId = intent.getStringExtra(EXTRA_TRIGGER_THREAD),
-                    triggerCondition = intent.getStringExtra(EXTRA_TRIGGER_CONDITION))
+                    triggerCondition = intent.getStringExtra(EXTRA_TRIGGER_CONDITION),
+                    preauthorizedCallNumber = intent.getStringExtra(EXTRA_PREAUTHORIZED_CALL_NUMBER))
             } finally { TriggerHandoffWake.release() }
             ACTION_START_WORKFLOW -> {
                 workflowStarts.incrementAndGet()
@@ -350,7 +353,7 @@ class TaskService : Service() {
                     .apply { if (scheduled) applyScheduledQuietHours(context) }
                     .build())
                 is Delivery.Notice -> nm.notify(nextResultId(), Notification.Builder(context, CHANNEL_RESULT)
-                    .setSmallIcon(R.drawable.ic_notification).setContentTitle("Claire")
+                    .setSmallIcon(R.drawable.ic_notification).setContentTitle("Mika")
                     .setContentText(delivery.text).setContentIntent(openApp(context, delivery.threadId)).setAutoCancel(true)
                     .apply { if (scheduled) applyScheduledQuietHours(context) }
                     .build())
@@ -399,6 +402,7 @@ class TaskService : Service() {
         internal const val EXTRA_TRIGGER_ACTION = "trigger_action"
         internal const val EXTRA_TRIGGER_THREAD = "trigger_thread"
         internal const val EXTRA_TRIGGER_CONDITION = "trigger_condition"
+        internal const val EXTRA_PREAUTHORIZED_CALL_NUMBER = "preauthorized_call_number"
         internal const val EXTRA_MCP_ID = "mcp_id"
         internal const val EXTRA_ATTENDANCE = "attendance"
         internal const val EXTRA_CHANNEL_ID = "channel_id"
@@ -421,7 +425,6 @@ class TaskService : Service() {
             CHANNEL_ATTENTION to NotificationManager.IMPORTANCE_HIGH,
         )
         internal const val ID_PROGRESS = 1
-        internal const val ID_RESULT = 2
         internal const val ID_ATTENTION = 3
         /** The permanent notification for the page kept in the background (there is only one page globally, not per slot). */
         internal const val ID_KEPT = 4
@@ -508,7 +511,7 @@ class TaskService : Service() {
 
         /** [checkGoal] is the read-only check goal, and [condition] is the user's own condition text meant for people; the action still uses [goal]. */
         fun startTrigger(context: Context, goal: String, threadId: String, windowKey: String,
-            checkGoal: String? = null, condition: String? = null) {
+            checkGoal: String? = null, condition: String? = null, preauthorizedCallNumber: String? = null) {
             if (FeatureFlags.get(context).quitRequested()) return
             val checking = checkGoal != null
             // Once the alarm broadcast ends the system no longer holds the CPU: hold it until the service finishes handling this start (see [TriggerHandoffWake])
@@ -517,7 +520,12 @@ class TaskService : Service() {
                 context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_TRIGGER)
                     .putExtra(EXTRA_GOAL, checkGoal ?: goal).putExtra(EXTRA_CONVERSATION, threadId)
                     .putExtra(EXTRA_TRIGGER_KEY, windowKey).putExtra(EXTRA_TRIGGER_THREAD, threadId)
-                    .apply { if (checking) putExtra(EXTRA_TRIGGER_ACTION, goal).putExtra(EXTRA_TRIGGER_CONDITION, condition) })
+                    .apply {
+                        if (checking) putExtra(EXTRA_TRIGGER_ACTION, goal).putExtra(EXTRA_TRIGGER_CONDITION, condition)
+                        if (!preauthorizedCallNumber.isNullOrBlank()) {
+                            putExtra(EXTRA_PREAUTHORIZED_CALL_NUMBER, preauthorizedCallNumber)
+                        }
+                    })
             } catch (e: Exception) {
                 TriggerHandoffWake.release()
                 throw e
@@ -650,7 +658,7 @@ class TaskService : Service() {
 
         /** Title and body for notifications; [appLabel] turns a package name into an app name. */
         internal fun describe(state: TaskState, appLabel: (String) -> String = { it }): Pair<String, String> = when (state) {
-            TaskState.Idle -> "Claire" to ""
+            TaskState.Idle -> "Mika" to ""
             is TaskState.Running -> tr(R.string.task_running) to (state.progress?.let(StatusCopy::progress) ?: when {
                 state.step == 0 -> state.note
                 else -> tr(R.string.task_step_note, state.step, state.note).trimEnd(':', ' ')
@@ -658,6 +666,7 @@ class TaskService : Service() {
             is TaskState.Held -> when {
                 state.reason == TaskGate.LOCKED -> tr(R.string.task_wait_unlock) to tr(R.string.task_wait_unlock_body)
                 state.reason.queued -> tr(R.string.chat_queued) to state.reason.why
+                state.reason.waitingSeat -> tr(R.string.task_running) to state.reason.why
                 state.reason.resumable -> tr(R.string.chat_paused) to state.reason.why
                 else -> tr(R.string.chat_waiting_for_you) to state.reason.why
             }

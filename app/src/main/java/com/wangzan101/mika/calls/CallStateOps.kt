@@ -264,8 +264,8 @@ internal fun CallRuntime.subscription(handle: PhoneAccountHandle): Int? =
     }.getOrNull()
 
 internal fun CallRuntime.callEndMessage(call: Tracked): String = when (call.call.details?.disconnectCause?.code) {
-    android.telecom.DisconnectCause.BUSY -> "The other party is busy; the call ended"
-    android.telecom.DisconnectCause.ERROR, android.telecom.DisconnectCause.RESTRICTED -> "Android reported that the call failed"
-    android.telecom.DisconnectCause.MISSED -> "The incoming call was missed"
-    else -> "The call ended"
+    android.telecom.DisconnectCause.BUSY -> CallEndText.BUSY
+    android.telecom.DisconnectCause.ERROR, android.telecom.DisconnectCause.RESTRICTED -> CallEndText.FAILED
+    android.telecom.DisconnectCause.MISSED -> CallEndText.MISSED
+    else -> CallEndText.ENDED
 }

@@ -42,7 +42,7 @@ import com.wangzan101.mika.core.model.usage.TokenBudgetLimits
 import com.wangzan101.mika.device.ui.DeviceAccessSection
 
 /**
- * Settings › Task running: autonomous mode is off by default; keep screen awake and mute the operated app are on by default and can be turned off; when [parallel] is not null (the experiment switch is on) an extra row sets the number of concurrent tasks.
+ * Settings › Task running: autonomous mode is off by default; keep screen awake and mute the operated app are on by default and can be turned off; [parallel] sets how many tasks may operate the phone at once (phone seats).
  * The group below is operating pace: fast / standard (default) / human-like, taking effect from the next task.
  * When [deviceAccess] is not null, a "run on-device tasks while locked" group is added: it is independent of the remote "connect to computer" switch and shares the credential editor.
  * [scrollState] is supplied by the page switcher so returning from "operating pace" stops at the previous position.
@@ -51,7 +51,7 @@ import com.wangzan101.mika.device.ui.DeviceAccessSection
 fun DuringWorkScreen(
     keepScreenOn: Boolean, onKeepScreenOn: (Boolean) -> Unit,
     muteTarget: Boolean, onMuteTarget: (Boolean) -> Unit,
-    parallel: ParallelSetting?, onParallelMax: (Int) -> Unit, onBack: () -> Unit,
+    parallel: ParallelSetting, onParallelMax: (Int) -> Unit, onBack: () -> Unit,
     pocketGuard: Boolean = false, onPocketGuard: (Boolean) -> Unit = {},
     pocketCompletionLock: Boolean = false, onPocketCompletionLock: (Boolean) -> Unit = {},
     autonomous: Boolean = false, onAutonomous: (Boolean) -> Unit = {},
@@ -163,7 +163,7 @@ fun DuringWorkScreen(
             ) {
                 MikaSwitch(showTaskCost, onShowTaskCost, Modifier.testTag("work-show-task-cost"))
             }
-            parallel?.let { ParallelRow(it, onParallelMax, Modifier.focusHighlightTarget(SettingsFocusKey.PARALLEL_TASKS)) }
+            ParallelRow(parallel, onParallelMax, Modifier.focusHighlightTarget(SettingsFocusKey.PARALLEL_TASKS))
         }
         // Run local tasks while locked: a separate switch plus the shared lock-screen credential editor (the group name/footnote make clear it does not affect the remote switch)
         deviceAccess?.let { DeviceAccessSection(it, localTasks = true) }

@@ -534,8 +534,8 @@ internal fun FileLibraryScreen(
         }
     }
     actionsFor?.let { item ->
-        // Do not show this item when the source conversation cannot be opened (a task is running without parallelism and it is not the current conversation)
-        val canOpenInChat = item.source?.let { it.conversationId == currentConversation || vm.canSwitch() } == true
+        // Do not show this item when there is no source conversation
+        val canOpenInChat = item.source != null
         val openInChatAction = SheetAction(
             stringResource(R.string.file_library_open_in_chat), icon = MikaIcons.Message,
         ) { openInChat(item) }
@@ -553,11 +553,11 @@ internal fun FileLibraryScreen(
     choosing?.let { item ->
         AlertDialog(onDismissRequest = { choosing = null }, title = { Text(stringResource(R.string.file_library_choose)) }, text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-                if (vm.canSwitch()) Text(stringResource(R.string.file_library_new), Modifier.fillMaxWidth().clickable {
+                Text(stringResource(R.string.file_library_new), Modifier.fillMaxWidth().clickable {
                     choosing = null
                     add(item, store.newConversation())
                 }.padding(vertical = 12.dp))
-                titles.filter { (id, _) -> vm.canSwitch() || id == currentConversation }.forEach { (id, title) -> Text(displayTitle(id) ?: title, Modifier.fillMaxWidth().clickable {
+                titles.forEach { (id, title) -> Text(displayTitle(id) ?: title, Modifier.fillMaxWidth().clickable {
                     choosing = null
                     add(item, id)
                 }.padding(vertical = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -571,11 +571,11 @@ internal fun FileLibraryScreen(
     if (choosingBatch) {
         AlertDialog(onDismissRequest = { choosingBatch = false }, title = { Text(stringResource(R.string.file_library_choose)) }, text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-                if (vm.canSwitch()) Text(stringResource(R.string.file_library_new), Modifier.fillMaxWidth().clickable {
+                Text(stringResource(R.string.file_library_new), Modifier.fillMaxWidth().clickable {
                     choosingBatch = false
                     addSelected(store.newConversation())
                 }.padding(vertical = 12.dp))
-                titles.filter { (id, _) -> vm.canSwitch() || id == currentConversation }.forEach { (id, title) -> Text(displayTitle(id) ?: title, Modifier.fillMaxWidth().clickable {
+                titles.forEach { (id, title) -> Text(displayTitle(id) ?: title, Modifier.fillMaxWidth().clickable {
                     choosingBatch = false
                     addSelected(id)
                 }.padding(vertical = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) }

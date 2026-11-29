@@ -48,6 +48,12 @@ data class TriggerDefinition(
     val calendarTimes: List<String> = emptyList(),
     /** Who created the plan: the user manually / the model / an external script; affects display and traceability only. */
     val source: TriggerSource = TriggerSource.Model,
+    /**
+     * The single number the user pre-approved for this plan in the plan editor (canonical form, see [normalizedCallNumber]);
+     * when this plan runs, dialing it no longer asks each time, while other numbers still need confirmation. Only the user can
+     * set it in the editor; when the model changes the plan's goal or condition it is cleared (see ScheduleTask).
+     */
+    val preauthorizedCallNumber: String? = null,
     /** Local windows in which model tasks may run; empty means run at any time. Fixed reminders and manual immediate runs are not subject to this. */
     val executionWindowZone: String? = null,
     val executionWindows: List<ExecutionWindow> = emptyList(),

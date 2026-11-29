@@ -8,7 +8,7 @@ import com.wangzan101.mika.core.learn.memory.NumberText
  * All text is first normalized (NFKC; Chinese numerals and separated digits are joined into one Arabic numeral string), and comparison and replacement use the same form.
  */
 object SkillRedactor {
-    const val PLACEHOLDER = "<参数>"
+    const val PLACEHOLDER = "<parameter>"
 
     private val QUOTED = listOf("「", "」", "『", "』", "“", "”", "\"", "\"", "‘", "’", "《", "》")
         .chunked(2).map { (open, close) -> Regex(Regex.escape(open) + "([^" + Regex.escape(close) + "\\n]+)" + Regex.escape(close)) }

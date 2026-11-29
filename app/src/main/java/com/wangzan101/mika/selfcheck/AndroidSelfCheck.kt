@@ -837,7 +837,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         const val TITLE = "selfcheck_title"
         val EXPECTED = listOf(TITLE, COUNT, BUTTON, INPUT, TICK, LIST)
         const val ASCII = "Claire 123"
-        const val CHINESE = "你好米卡"
+        const val CHINESE = "你好克莱尔"
         const val SENTINEL = 987_654_321
         /** For the screen-reading check, how long at most to wait for the self-check page to appear. */
         const val PAGE_WAIT_MS = 5_000L

@@ -141,6 +141,8 @@ data class Exchange(
     val notes: Map<Int, String> = emptyMap(),
     /** What it is doing right now: this step's wording from the model, or the progress while running several steps without the model; empty when there is none. */
     val line: String = "",
+    /** The conversation using the phone while waiting for a phone seat ([line] says it is waiting for it); tapping that row opens it. Null when not waiting for a seat or when it is unknown who holds it. */
+    val seatHolder: String? = null,
     /** Things the user interjected here while the task was running, and where each of them went. */
     val steers: List<SteerNote> = emptyList(),
     /** Site of the page left running in the background after this turn (see [Turn.keptPage]); null when none was kept. */

@@ -41,8 +41,6 @@ internal enum class SettingsRequirement {
     Memory,
     /** Subpage routes under Models are wired in. */
     ModelSubPages,
-    /** The "concurrent tasks" experiment is on. */
-    ParallelTasks,
     /** Live task notifications on Android 16+. */
     LiveTaskUpdates,
 }

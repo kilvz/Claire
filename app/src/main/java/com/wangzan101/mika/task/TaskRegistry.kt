@@ -10,7 +10,7 @@ import com.wangzan101.mika.core.screen.uistate.AppWait
 
 sealed interface StartResult<out R> {
     data class Started<R>(val run: R) : StartResult<R>
-    /** Above the parallelism limit, queued at position [position]. */
+    /** Above the total-task limit; queued at position [position]. */
     data class Queued<R>(val run: R, val position: Int) : StartResult<R>
     /** An already registered channel message is never executed again, including ones the server redelivers after a process restart. */
     data object DuplicateChannelMessage : StartResult<Nothing>
@@ -21,7 +21,8 @@ sealed interface StartResult<out R> {
 }
 
 /**
- * Tasks indexed by conversation, the parallelism limit and the cross-task global locks. With a limit of 1 (the switch off) this is M1's one-at-a-time.
+ * Running tasks indexed by conversation, the cap on total tasks, phone seats ([seats]) and the cross-task global locks.
+ * [limit] is only the total-task cap (a wide constant, see [TaskCapacity]); the number of tasks using the phone at the same time is limited by seats, and chat is unaffected by it.
  * [create] builds the task object at registration; R is [TaskRun] in the product and a plain object in tests.
  */
 class TaskCenter<R : Any>(
@@ -36,10 +37,14 @@ class TaskCenter<R : Any>(
     /** The key used to serialize within a workspace; isolated per conversation by default, and once a workspace resolver is supplied, conversations in the same project queue up serially. */
     private val workspaceOf: (R) -> String = conversationOf,
     private val resolveWorkspace: (String) -> String = { it },
+    /** Phone seat count, read live every time; called under the [PhoneSeats] lock, so it must be cheap and take no other locks. */
+    seatCount: () -> Int = { 1 },
     private val create: (conversationId: String, goal: String) -> R,
 ) {
     private val running = mutableListOf<R>()
     private val queued = mutableListOf<R>()
+    /** Slots for using the phone at the same time, held by task key ([keyOf]); released in [onEnded] when the task wraps up. */
+    val seats = PhoneSeats(seatCount)
     /** Callers still being migrated keep taking resources from here; the actual ownership belongs to [resources]. */
     val clipLock get() = resources.clipboard
     val takeoverQueue get() = resources.takeoverQueue
@@ -86,6 +91,15 @@ class TaskCenter<R : Any>(
     @Synchronized fun byKey(key: String): R? = runs().firstOrNull { keyOf(it) == key }
 
     /**
+     * Tasks holding or waiting for a phone seat (excluding [ignore]); chat-only tasks that never touched the phone don't count.
+     * The lock order is TaskCenter → [PhoneSeats]; the seat side never calls back into here.
+     */
+    @Synchronized fun phoneUsers(ignore: R? = null): List<R> {
+        val keys = seats.holders().toSet() + seats.waiting()
+        return runs().filter { it !== ignore && keyOf(it) in keys }
+    }
+
+    /**
      * Task [owner] wants to open [pkg] on its own display: claim it and return true when nobody holds it, when the caller itself holds it, or when the holding task
      * no longer uses it ([stillUsed] is false, e.g. the app was closed by itself); otherwise another task is using it and false is returned. Checking and claiming happen under the same lock, so when two tasks open the same app at once only one can succeed.
      */
@@ -124,6 +138,7 @@ class TaskCenter<R : Any>(
         if (queued.removeAll { it === run }) return emptyList()
         running.removeAll { it === run }
         resources.releaseOwner(keyOf(run))
+        seats.release(keyOf(run))
         val started = mutableListOf<R>()
         while (queued.isNotEmpty() && running.size < limit().max) {
             val index = queued.indexOfFirst { candidate ->

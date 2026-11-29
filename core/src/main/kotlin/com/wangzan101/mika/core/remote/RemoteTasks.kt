@@ -82,6 +82,8 @@ object RemoteStatus {
         is TaskState.Held -> when {
             state.reason.needsYou -> WAITING_ON_PHONE
             state.reason.queued -> QUEUED
+            // Waiting for a phone seat: already started and still working
+            state.reason.waitingSeat -> RUNNING
             else -> PAUSED
         }
         is TaskState.WaitingInput -> WAITING_FOR_ANSWER

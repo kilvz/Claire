@@ -22,7 +22,6 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     private val deleting = session.deleting
     private var liveIndex by session::liveIndex
     private var lingerJob by session::lingerJob
-    private var pendingStart by session::pendingStart
     private var screenSeen by session::screenSeen
     private var pipClosed by session::pipClosed
     private val _deleteBatch = session._deleteBatch
@@ -40,12 +39,9 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     private val workspaceResolver = vm.workspaceResolver
 
     /**
-     * Switch to a conversation (possible even while a task runs when parallel mode is on): load its history; when it has a running task, make the service display that task and attach to its current state.
-     * When the setting is off, behaves like [openConversation].
+     * Switch to a conversation (possible even while a task runs): load its history; when it has a running task, make the service display that task and attach to its current state.
      */
     fun switchTo(conversationId: String) {
-        session.refreshParallel()
-        if (!session.parallel()) return openConversation(conversationId)
         if (conversationId == _ui.value.conversationId) return
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
         vm.drafting.cancelPendingSharedDraft()
@@ -66,7 +62,6 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     fun openWorkflowConversation(conversationId: String) {
         if (conversationId == _ui.value.conversationId) { vm.live.refresh(); return }
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
-        session.refreshParallel()
         vm.drafting.cancelPendingSharedDraft()
         session.keepDraft()
         lingerJob?.cancel()
@@ -86,7 +81,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
 
     /**
      * Open a conversation and jump to a given message. When already in this conversation, only the jump is set and nothing is reloaded;
-     * when a task is running and parallel mode is off it cannot be opened and the jump is not kept either, so callers can check [ChatUi.conversationId] to see whether it succeeded.
+     * when it cannot be opened (for example, the conversation is being deleted) the jump is not kept either, and callers can check [ChatUi.conversationId] to see whether it succeeded.
      */
     fun openConversationAt(id: String, target: ChatTarget) {
         if (_ui.value.conversationId != id) openConversation(id)
@@ -138,56 +133,29 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         }
     }
 
-    /** Switch to a conversation; do not switch while a task is running. */
+    /** Switch to a conversation; the child conversation Claire uses for a task becomes the chat it belongs to. */
     fun openConversation(requested: String) {
         // The child conversation Claire uses for a task is not shown to the user (notifications, the small window and old links may point to it): open the chat it belongs to instead
         val id = store.deskParent(requested) ?: requested
         if (_ui.value.conversationId == id) return
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
-        session.refreshParallel()
-        if (session.parallel()) return switchTo(id)
-        if (session.busy()) return
-        vm.drafting.cancelPendingSharedDraft()
-        session.keepDraft()
-        val past = session.saved(id)
-        liveIndex = -1
-        _ui.update {
-            session.restoreDraft(it.rebuildForConversation(conversationId = id, exchanges = past, takeoverStage = it.takeoverStage, projectId = session.projectFor(id)))
-        }
-        vm.refreshMainModel()
-        session.markCurrent(CurrentChat.Open(id))
-        // This conversation's task was started elsewhere (floating pill, scheduled job): attach to it on open
-        if (id in activeConversations.value) vm.live.follow(id) else {
-            vm.live.unpark(id)
-            actions.drainFollowUps(id)
-        }
+        switchTo(id)
     }
 
     fun newConversation(projectId: String? = null) {
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
         val validProject = projectId?.takeIf { projectStore == null || projectStore.get(it) != null }
-        session.refreshParallel()
-        if (session.parallel()) {
-            vm.drafting.cancelPendingSharedDraft()
-            session.keepDraft()
-            // Another task may still be running: give the new conversation an id first so its state is not taken for this conversation's
-            lingerJob?.cancel()
-            vm.live.parkLive()
-            liveIndex = -1
-            val fresh = store.newConversation()
-            workspaceResolver?.setDraftProject(fresh, validProject)
-            _ui.update { it.rebuildForConversation(conversationId = fresh, projectId = validProject) }
-            vm.refreshMainModel()
-            // Nothing said yet: the capsule shows a new-conversation card (the id is decided once something is said, see begin)
-            session.markCurrent(CurrentChat.Fresh)
-            return
-        }
-        if (session.busy()) return
         vm.drafting.cancelPendingSharedDraft()
         session.keepDraft()
+        // Another task may still be running: give the new conversation an id first so its state is not taken for this conversation's
+        lingerJob?.cancel()
+        vm.live.parkLive()
         liveIndex = -1
-        _ui.update { it.rebuildForConversation(conversationId = null, takeoverStage = it.takeoverStage, projectId = validProject) }
+        val fresh = store.newConversation()
+        workspaceResolver?.setDraftProject(fresh, validProject)
+        _ui.update { it.rebuildForConversation(conversationId = fresh, projectId = validProject) }
         vm.refreshMainModel()
+        // Nothing said yet: the capsule shows a new-conversation card (the id is decided once something is said, see begin)
         session.markCurrent(CurrentChat.Fresh)
     }
 
@@ -273,10 +241,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         if (id in _deleted.value || id in deleting) return false
         if (id in activeConversations.value) return false
         val current = _ui.value.conversationId == id
-        if (current) {
-            session.refreshParallel()
-            if (session.busy()) return false
-        }
+        if (current && session.busy()) return false
         val ok = runCatching { store.setArchived(id, true, clock()) }.getOrDefault(false)
         // Archive before switching: the drawer re-reads when switching to the new conversation, so the old one is already gone from the list
         if (ok && current) newConversation()
@@ -314,13 +279,11 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         vm.drafting.cancelPendingSharedDraft()
         vm.drafting.discardSharedDraft()
         lingerJob?.cancel()
-        pendingStart?.cancel()
-        pendingStart = null
         vm.live.unpark(id)
         liveIndex = -1
         screenSeen = false
         pipClosed = false
-        val fresh = if (session.parallel()) store.newConversation() else null
+        val fresh = store.newConversation()
         _ui.update { it.rebuildForConversation(conversationId = fresh) }
         vm.refreshMainModel()
         // The screen switched to a new empty conversation: the capsule no longer follows the deleted one

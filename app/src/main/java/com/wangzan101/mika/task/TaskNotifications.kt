@@ -84,7 +84,8 @@ internal fun TaskService.progressNotification(run: TaskRun, state: TaskState): N
         .setStyle(Notification.BigTextStyle().bigText(text + warning))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
-        .setContentIntent(openApp(run.conversationId))
+        // While waiting for a phone seat, tapping the notification opens the conversation using the phone; the notification is rebuilt when the state changes and returns to its own conversation once it gets a seat. Actions still apply to this task
+        .setContentIntent(openApp(state.jumpTarget(run.conversationId)))
     if (Build.VERSION.SDK_INT >= 36 && chip != null) {
         b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         b.setShortCriticalText(chip)

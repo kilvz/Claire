@@ -302,7 +302,10 @@ internal object ScheduleTask : AgentTool {
             val first = runCatching { Instant.parse(at).toEpochMilli() }.getOrElse { throw ArgError("at", "must be ISO 8601 with timezone") }
             maxOf(now, first - 1)
         } else now
-        val updated = editedTrigger(draft, original, original.id, original.threadId, floor).copy(goal = goal, reminderText = reminder)
+        // The pre-authorized number was approved by the user for this task and this timing: changing the goal or condition voids it, and the user must re-enable it in the editor
+        val keepsCallAuthorization = goal == original.goal && reminder == null && draft.condition.trim().ifEmpty { null } == original.conditionGoal
+        val updated = editedTrigger(draft, original, original.id, original.threadId, floor).copy(goal = goal, reminderText = reminder,
+            preauthorizedCallNumber = original.preauthorizedCallNumber.takeIf { keepsCallAuthorization })
         val timingChanged = listOf("at", "intervalMinutes", "repeatAt", "repeatTimes", "repeatZone", "weekdays")
             .any { a.o[it] != null && a.o[it] !is JsonNull }
         return if (timingChanged) updated else updated.copy(nextAtMs = original.nextAtMs)
