@@ -669,7 +669,7 @@ private fun localizedCallResult(stored: String): String = when (CallEndText.cano
     CallEndText.FAILED -> stringResource(R.string.calls_result_failed)
     CallEndText.HANDED_OFF_TO_DIALER -> stringResource(R.string.calls_result_handed_off_to_dialer)
     CallEndText.ANSWER_CANCELED -> stringResource(R.string.calls_result_answer_canceled)
-    else -> result
+    else -> stored
 }
 
 /** Time at the end of a history row: only the clock for today, otherwise only the date. */

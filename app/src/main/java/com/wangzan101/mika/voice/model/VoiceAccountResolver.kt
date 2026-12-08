@@ -2,7 +2,7 @@ package com.wangzan101.mika.voice.model
 
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderStore
-import com.wangzan101.mika.settings.plainApiKey
+import com.wangzan101.mika.settings.activeApiKey
 import com.wangzan101.mika.settings.clientHeaders
 import com.wangzan101.mika.settings.hasKey
 import com.wangzan101.mika.settings.providerKey
@@ -30,7 +30,7 @@ interface VoiceProviderAccountSource {
 class ProviderStoreVoiceAccountSource(private val store: ProviderStore) : VoiceProviderAccountSource {
     override fun provider(id: String): Provider? = store.provider(id)
 
-    override fun activeApiKey(id: String): String? = store.plainApiKey(id)
+    override fun activeApiKey(id: String): String? = store.activeApiKey(id)
 
     override fun hasKey(id: String): Boolean = store.hasKey(id)
     override fun keyRevision(id: String): Long = store.providerKeyRevisions.value[id] ?: 0L

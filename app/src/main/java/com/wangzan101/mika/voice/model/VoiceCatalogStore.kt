@@ -104,18 +104,16 @@ class VoiceCatalogStore(
     }
 
     @Synchronized
-    fun deleteModel(ref: VoiceModelRef) {
-        commit { current ->
-            //Only delete the model: Even if it is the last model of the service, the service and its key are retained. Deleting the service will explicitly "delete the service".
-            val models = current.models.filterNot { it.sameIdentity(ref.serviceId, ref.modelId) }
-            current.copy(
-                models = models,
-                selections = pruneSelections(current.selections, models),
-                verifications = current.verifications.filterNot {
-                    it.ref.serviceId == ref.serviceId && it.ref.modelId == ref.modelId
-                },
-            )
-        }
+    fun deleteModel(ref: VoiceModelRef): Boolean = commit { current ->
+        //Only delete the model: Even if it is the last model of the service, the service and its key are retained. Deleting the service will explicitly "delete the service".
+        val models = current.models.filterNot { it.sameIdentity(ref.serviceId, ref.modelId) }
+        current.copy(
+            models = models,
+            selections = pruneSelections(current.selections, models),
+            verifications = current.verifications.filterNot {
+                it.ref.serviceId == ref.serviceId && it.ref.modelId == ref.modelId
+            },
+        )
     }
 
     /** Installs a voice pack: the on-device service (on first use) and this pack's model are written into the snapshot together. An existing model with the same name is replaced by the new version. */

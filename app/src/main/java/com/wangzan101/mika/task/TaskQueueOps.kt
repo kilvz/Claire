@@ -147,10 +147,6 @@ internal fun TaskService.acceptChannel(run: TaskRun) {
     }
 }
 
-internal fun TaskService.stopChannelTyping(runKey: String) {
-    synchronized(typingLock) { typingJobs.remove(runKey) }?.cancel()
-}
-
 /** A queued task was cancelled (already removed from the queue): it never started, so record it as cancelled directly; the next item behind it is taken up. */
 internal fun TaskService.cancelQueued(run: TaskRun) {
     run.handoffUnconsumed(cancelled = true)

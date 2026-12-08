@@ -1,6 +1,6 @@
 ---
 name: app-functions
-display: App 自带函数
+display: App built-in functions
 description: 安卓 16 起有的 App 自带可直接调用的函数(AppFunctions),能用就不点界面
 aliases: ["AppFunctions", "app function", "应用函数"]
 terms: ["AppFunctions", "app_function", "应用函数", "不点界面", "后台执行", "设备状态"]

@@ -84,7 +84,6 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.telegram.TelegramConnectionState
 import com.wangzan101.mika.wechat.WechatConnectionState
-import com.wangzan101.mika.telegram.ui.TelegramEntryStatus
 import com.wangzan101.mika.telegram.ui.TelegramSettingsScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -681,10 +680,6 @@ internal fun SettingsContent(
             ListRow(MikaIcons.Paperclip, stringResource(R.string.file_library_title), onClick = onOpenFiles) { RowChevron() }
             ListRow(MikaIcons.Chats, stringResource(R.string.messaging_channels_title), onClick = onOpenMessagingChannels) {
                 MessagingChannelsSummary(wechatState, telegramState, discord, slack)
-                RowChevron()
-            }
-            ListRow(MikaIcons.Telegram, stringResource(R.string.telegram_title), onClick = onOpenTelegram) {
-                TelegramEntryStatus(telegramState, telegramConfigured)
                 RowChevron()
             }
             ListRow(MikaIcons.Ripple, stringResource(R.string.proactive_title), onClick = onOpenProactive) { RowChevron() }

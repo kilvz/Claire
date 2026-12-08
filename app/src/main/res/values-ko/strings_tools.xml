@@ -93,4 +93,5 @@
     <string name="tool_sms_send">문자 보내기</string>
     <string name="tool_take_user_app">내 화면의 앱 이어받기</string>
     <string name="tool_present_to_user">앱을 내 화면으로 돌려놓기</string>
+    <string name="tool_mcp">MCP 도구</string>
 </resources>

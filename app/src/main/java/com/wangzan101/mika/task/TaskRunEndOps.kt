@@ -68,7 +68,6 @@ internal fun TaskService.summarizeFailure(run: TaskRun, runId: String, reason: S
 
 /** After a task's teardown: leave the foreground when all are done; if other tasks remain, hand the foreground to them and release queued tasks. */
 internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
-    stopChannelTyping(run.key)
     val wasShown = taskState.shownRun === run
     val started = center.onEnded(run)
     // The screen lock held for the successor during teardown is handed to the first released task; if none was released (the queued one was cancelled, the same conversation still has a task running), release it

@@ -57,8 +57,12 @@ data class TimelineStep(
     val screenshotId: Int?,
     val activities: List<TimelineActivity> = emptyList(),
     val timing: StepTiming = StepTiming(),
-    /**The name of the control clicked in this step (from action_target.target.name); if not available, it will be null.*/
+    /** The name of the control clicked in this step (from action_target.target.name); null when unknown. */
     val targetName: String? = null,
+    /** The full command this step ran, when its arguments contain one (root and system commands); the title only has the same argument mixed in with the tool name. */
+    val command: String? = null,
+    /** The command's stdout/stderr (or the tool's plain output), with the untrusted markers removed; null when the result has no such text. */
+    val output: String? = null,
 )
 
 data class TimelineHeader(
@@ -269,8 +273,6 @@ class RunTimelineViewModel(
             ms < 60_000 -> tr(R.string.duration_seconds_decimal, "%.1f".format(java.util.Locale.ROOT, ms / 1_000.0))
             else -> duration(ms)
         }
-
-        private fun clipSaid(s: String) = if (s.length <= SAID_MAX) s else s.takeWhole(SAID_MAX) + "…"
 
         private val DETAIL_KEYS = listOf("text", "package", "query", "key", "direction", "ref", "answer", "reason")
 
