@@ -181,8 +181,7 @@ class VoiceCatalogStore(
     fun deleteServices(serviceIds: Set<String>): Boolean {
         val removable = serviceIds.filterTo(mutableSetOf()) { canDeleteVoiceService(mutable.value, it) }
         if (removable.isEmpty()) return false
-        commit { current -> current.withoutVoiceServices(removable) }
-        return true
+        return commit { current -> current.withoutVoiceServices(removable) }
     }
 
     /**Internal cleanup when the chat service provider is deleted: the qualification restriction of "user deletion of own services" is not followed, and no credentials are touched.*/

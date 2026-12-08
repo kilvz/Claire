@@ -54,6 +54,7 @@ class LicensesTest {
     /** 「开源许可」页逐个列出自带运行环境里的软件包,每个都有许可证。 */
     @Test
     fun runtimePackagesListed() {
+        UiText.source = ResFileTexts.english
         val manifest = File("src/main/assets/runtime/packages.json")
         val entries = Licenses.runtimePackages(manifest.readText())
         assertTrue(entries.size > 40)
