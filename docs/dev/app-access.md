@@ -1,4 +1,4 @@
-# App access (prototype)
+# 应用访问
 
 Settings → App access controls Claire's standard phone tools by package name. New apps and apps whose permissions have never been set default to allowed, including financial apps. AI classifies apps by their main purpose; the classification, and a failure to classify, do not change permissions. Recommended disabling takes effect only after the user's concrete app list, and does not automatically disable similar apps installed later. Clones with the same package name and work-profile copies share the rules.
 
@@ -20,7 +20,7 @@ When the list is empty, app access does nothing extra: it does not query windows
 
 When opening an App with `wait` while another task releases it, check the target first before waiting: a disabled app returns `app_blocked` on the spot instead of waiting for it. Waiting only looks at the occupancy registry, does not read the screen, and does not go through the window check.
 
-## Prototype boundaries
+## 限制边界
 
 This feature only constrains the standard phone tools; shell commands, the sandbox and computer access (MCP) are not subject to this gate. Arbitrary Android shell and Linux commands keep their existing capabilities and CommandSteer behavior. Scripts calling standard phone tools are still subject to the gate; arbitrary commands themselves and same-UID file access are not the isolation target of this version, so it cannot be claimed that app access rules resist these path bypasses. The prompt asks the AI to respect disable decisions, but it is not a hard block for the shell.
 

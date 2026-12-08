@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">Login SMS (eksperimental)</string>
+    <string name="sms_login_title">Login SMS</string>
     <string name="sms_login_enable">Izinkan login SMS</string>
     <string name="sms_login_default_off">Nonaktif bawaan · profil lokal tepercaya</string>
     <string name="sms_login_limits">Login otomatis untuk aplikasi asli yang dikonfigurasi dengan kecocokan tanda tangan, pengirim, layanan, dan akun. Tanpa konfirmasi tiap login. Jika izin atau bukti kurang, gunakan cara manual. Teks layar dilanjutkan setelah verifikasi; gambar tetap lokal.</string>

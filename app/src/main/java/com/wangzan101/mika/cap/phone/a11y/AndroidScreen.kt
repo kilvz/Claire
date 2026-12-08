@@ -1,10 +1,12 @@
 package com.wangzan101.mika.cap.phone.a11y
 
+import com.wangzan101.mika.core.tool.StepTimer
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.SystemClock
+import android.view.Display
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -40,6 +42,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,9 +83,9 @@ class AndroidScreen(
     internal val pacing: GesturePacing = GesturePacing.human(),
     /** Typing pace inside the app with this package name (see [TypingPacing]); by default the whole text is written at once. */
     internal val typing: (String?) -> TypingPacing = { TypingPacing.Instant },
-    /** Before a launch is issued: what is being opened is [packageName] (the copy installed for user [user]; null means the original). The task service mutes audio first based on this, so nothing plays at the start. */
-    internal val beforeOpen: (packageName: String, user: Int?) -> Unit = { _, _ -> },
-    /** The launch was rejected or nothing opened: undoes what [beforeOpen] did in advance. */
+    /** 发出启动之前:要开的是 [packageName](装在 [user] 那份用户里的;null 为本来那份)。任务服务据此先静上,开头就没声。 */
+    internal val onBeforeOpen: (packageName: String, user: Int?) -> Unit = { _, _ -> },
+    /** 启动被拒、没开出来:撤回 [beforeOpen] 提前做的。 */
     internal val notOpened: (packageName: String, user: Int?) -> Unit = { _, _ -> },
     override val appAccess: com.wangzan101.mika.core.device.access.AppAccessPolicy = com.wangzan101.mika.core.device.access.AppAccessPolicy.ALLOW,
     /** Turns audio in the workspace into a shareable content URI; when null, this screen does not support sharing audio. */
@@ -111,7 +114,35 @@ class AndroidScreen(
     /** The package the most recent successful launch_app opened, used to detect being switched away. */
     @Volatile internal var targetPackage: String? = null
 
-    /** The package of the window where the system asked 'which app to open' during the most recent app launch: while it is in the foreground, that does not count as being switched away. */
+    /** 任务最近一次发出启动的包(启动前就登记,不等开出来):它冒出来时是任务开的,不是用户点开的。 */
+    @Volatile internal var openingPackage: String? = null
+
+    /** 发出启动之前调用:先登记要开的包,再交给任务服务(静音等)。 */
+    internal fun beforeOpen(packageName: String, user: Int?) {
+        openingPackage = packageName
+        onBeforeOpen(packageName, user)
+    }
+
+    /** 任务最近一次开始改动屏幕的动作的时刻(uptime 毫秒);用来分清屏上新冒出来的 App 是任务打开的还是用户点开的。 */
+    @Volatile var agentActAt = 0L
+
+    /**
+     * Mika 屏上最上面换成了 [t],是不是用户在主屏上点开的(点了通知、桌面图标):用户这一下点在任务上一个动作之后、就在刚才,
+     * 冒出来的又不是任务正在用的 App、不是从它那里挪回来的、也不是 Mika 自己。这种 App 该开在用户的主屏上(见 [sendToMain])。
+     */
+    fun openedByUser(t: TargetApp): Boolean {
+        val tap = ScreenAccessibility.lastMainTapAt
+        if (tap == 0L || tap < agentActAt || SystemClock.uptimeMillis() - tap > USER_OPEN_WINDOW_MS) return false
+        val target = _target.value
+        return t.packageName != a11y.packageName && t.packageName != targetPackage && t.packageName != openingPackage &&
+            t.packageName != target?.packageName &&
+            t.taskId != target?.taskId && t.taskId !in spill.adopted
+    }
+
+    /** 把用户点开、却落在 Mika 屏上的 App 挪回用户主屏;挪成了返回 true。 */
+    fun sendToMain(t: TargetApp): Boolean = t.taskId >= 0 && runCatching { shell.moveTask(t.taskId, Display.DEFAULT_DISPLAY) }.getOrDefault(false)
+
+    /** 最近一次打开 App 时系统问「打开哪一个」的那个窗口所在的包:它在前台不算被切走。 */
     @Volatile internal var chooserPackage: String? = null
 
     /**
@@ -140,16 +171,26 @@ class AndroidScreen(
     suspend fun accessPackages(): List<String?> = capture.accessPackages()
     suspend fun ensureDisplay() { capture.ensureDisplay() }
 
-    override suspend fun snapshot(): ScreenSnapshot = capture.snapshot()
-    override suspend fun peek(): ScreenSnapshot = capture.peek()
+    // 读屏、截图、认字的耗时记进这一步的计时(见 StepTimer;等界面里的不另记)
+    override suspend fun snapshot(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.snapshot() }
+    override suspend fun peek(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.peek() }
     internal suspend fun smsSnapshot(register: Boolean): ScreenSnapshot = capture.smsSnapshot(register)
     internal fun foregroundTaskPackage(): String? = capture.foregroundTaskPackage()
     fun foregroundApps(): Flow<TargetApp> = capture.foregroundApps()
-    override suspend fun screenshotPng(): ByteArray? = capture.screenshotPng()
+    override suspend fun screenshotPng(): ByteArray? = StepTimer.measure(StepTimer.Part.Shot) { capture.screenshotPng() }
     internal fun frameServable(): Boolean = capture.frameServable()
     internal suspend fun awaitFrameAfter(startedAt: Long) = capture.awaitFrameAfter(startedAt)
-    override suspend fun readVisibleText(): List<VisibleTextLine>? = capture.readVisibleText()
+    override suspend fun readVisibleText(): List<VisibleTextLine>? = StepTimer.measure(StepTimer.Part.Ocr) { capture.readVisibleText() }
     override suspend fun frameGrid(): FrameGrid? = capture.frameGrid()
+    private val splash = SplashScan(this)
+    override suspend fun skipScan(thorough: Boolean, ids: List<String>): com.wangzan101.mika.core.screen.uistate.SkipScan? = splash.scan(thorough, ids)
+    override val splashMemory: com.wangzan101.mika.core.screen.uistate.SplashMemory get() = SplashButtons.of(a11y)
+    override suspend fun clickSkip(key: Int): Boolean = splash.click(key)
+    override suspend fun pageContent(cap: Int): Int? = splash.content(cap)
+    override suspend fun tapSkip(x: Int, y: Int): Boolean = withContext(Dispatchers.IO) { hasDisplay && tapAt(x, y) }
+    override fun uiChanges(): Flow<Unit> = kotlinx.coroutines.flow.flow {
+        if (hasDisplay) emitAll(a11y.eventsFor(displayId).filter { it.eventType and IGNORED_EVENTS == 0 }.map { })
+    }
     override suspend fun checkScreen(): ScreenCheck = capture.checkScreen()
     override suspend fun waitStable(timeoutMs: Long): Boolean = capture.waitStable(timeoutMs)
     override suspend fun awaitChange(timeoutMs: Long): Boolean = capture.awaitChange(timeoutMs)
@@ -173,6 +214,8 @@ class AndroidScreen(
     override suspend fun tapXY(x: Int, y: Int): ActionResult = actions.tapXY(x, y)
     override suspend fun doubleTapRef(ref: String, snapshotId: String): ActionResult = actions.doubleTapRef(ref, snapshotId)
     override suspend fun doubleTapXY(x: Int, y: Int): ActionResult = actions.doubleTapXY(x, y)
+    override suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long): ActionResult = actions.longPressRef(ref, snapshotId, holdMs)
+    override suspend fun longPressXY(x: Int, y: Int, holdMs: Long): ActionResult = actions.longPressXY(x, y, holdMs)
     override suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long): ActionResult = actions.swipe(x1, y1, x2, y2, durationMs)
     override suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = actions.gesture(paths, durationMs)
     override suspend fun scroll(ref: String?, snapshotId: String?, down: Boolean): ActionResult = actions.scroll(ref, snapshotId, down)
@@ -215,6 +258,9 @@ class AndroidScreen(
     internal val opening = AppOpening(this)
 
     override suspend fun openApp(packageName: String, cold: Boolean): ActionResult = opening.openApp(packageName, cold)
+    private val handoff = UserAppHandoff(this)
+    override suspend fun takeUserApp(): ActionResult = handoff.adopt()
+    override suspend fun presentToUser(): ActionResult = handoff.present()
     override suspend fun openAppCopy(packageName: String, userId: Int, cold: Boolean): ActionResult = opening.openAppCopy(packageName, userId, cold)
     override suspend fun awaitAppFree(packageName: String, userId: Int?, timeoutMs: Long): AppWait = opening.awaitAppFree(packageName, userId, timeoutMs)
     override suspend fun shareText(packageName: String, text: String): ActionResult = opening.shareText(packageName, text)
@@ -344,19 +390,22 @@ class AndroidScreen(
         relocatedTo: String? = null,
         fallback: (suspend (EventClock) -> Boolean)? = null,
         retryWhenUnchanged: Boolean = true,
+        /** 这一下落在屏幕上的位置(像素);给了就在粗格子判「没变」后再比一比它周围的一小块画面(见 [spotSettled])。 */
+        spot: Pair<Int, Int>? = null,
         action: suspend () -> Boolean,
     ): ActionResult {
         spill.lateSpill()?.let { return ActionResult.Failed("opened_elsewhere", spill.hintLateSpill(it.opened)) }
         val beforeTree = treeHash()
         val beforeFrame = frameSignature()
-        // Only actions that may need a fallback tap need the foreground package and IME bounds remembered beforehand; other actions do not read the windows twice for nothing
+        val beforeSpot = spot?.let { (x, y) -> spotSignature(x, y) }
+        // 只有可能补点的动作才需要在动作前记住前台包名和输入法边界,其余动作不白读两次窗口
         val backup = fallback?.takeIf { retryWhenUnchanged }
         val beforePkg = backup?.let { ScreenReader.topPackage(windows()) }
         val beforeIme = if (backup != null) textInput.imeBounds() else null
         val w = spill.armSpillWatch()
         val changed = withEventClock { clock ->
             clock.mark()
-            if (action()) {
+            if (StepTimer.measure(StepTimer.Part.Gesture) { action() }) {
                 val retry: (suspend () -> Boolean)? = if (backup != null) {
                     {
                         if (!handedOver() && ScreenReader.topPackage(windows()) == beforePkg && textInput.imeBounds() == beforeIme) {
@@ -371,10 +420,12 @@ class AndroidScreen(
                 null
             }
         } ?: return ActionResult.Failed("action_failed")
-        // Something opened from a task that was moved back counts as well
+        // 粗格子看不出的小变化(勾上一个复选框):点的那一处周围变了、过一会儿还是这样,也算变了
+        val settled = if (!changed && spot != null && beforeSpot != null) spotSettled(beforeSpot, spot) else false
+        // 从挪回来的任务里又打开了一个的,一并算进去
         val profile = spill.adoptFromAdopted(w)
         val spilled = spill.takeSpill(w)
-        return ok(changed = changed || spilled?.opened?.pulledBack == true, relocatedTo = relocatedTo, spill = spilled, inProfile = profile)
+        return ok(changed = changed || settled || spilled?.opened?.pulledBack == true, relocatedTo = relocatedTo, spill = spilled, inProfile = profile)
     }
 
     // ---------- Opened onto the user's main screen ----------
@@ -414,7 +465,7 @@ class AndroidScreen(
         beforeTree: Long,
         beforeFrame: IntArray?,
         fallback: (suspend () -> Boolean)? = null,
-    ): Boolean =
+    ): Boolean = StepTimer.settle {
         ChangeWait.awaitStableChange(
             now = SystemClock::uptimeMillis,
             sleep = { delay(it) },
@@ -424,6 +475,7 @@ class AndroidScreen(
             beforeFrame = beforeFrame,
             fallback = fallback,
         )
+    }
 
     /** When the foreground is not the target app, nor a system page or system chooser it launched, returns the current foreground package and whether the target app opened it. */
     internal fun switchedTo(): AppSwitch.Switch? {
@@ -532,7 +584,22 @@ class AndroidScreen(
         return runCatching { FrameMath.lumaGrid(bmp.width, bmp.height, bmp::getPixel) }.getOrNull()
     }
 
-    /** Whether the frame is entirely black; secure windows and virtual-display composition failures can both produce such frames, so this alone cannot determine the cause. */
+    /** 屏幕上 (x, y) 周围那一小块画面(预览帧比屏幕小,位置按比例换算);没有画面时为 null。 */
+    private fun spotSignature(x: Int, y: Int): IntArray? {
+        val bmp = display.current?.frames?.value ?: return null
+        return runCatching { FrameMath.spot(bmp.width, bmp.height, bmp::getPixel, x * bmp.width / screenWidth, y * bmp.height / screenHeight) }.getOrNull()
+    }
+
+    /** 动作后隔 [SPOT_SETTLE_MS] 的两次取样都和动作前不同、两次之间又一样:变化留下来了,光标闪烁那种一闪一闪的不算。 */
+    private suspend fun spotSettled(before: IntArray, at: Pair<Int, Int>): Boolean {
+        val first = spotSignature(at.first, at.second) ?: return false
+        if (!FrameMath.spotDiffers(before, first)) return false
+        delay(SPOT_SETTLE_MS)
+        val second = spotSignature(at.first, at.second) ?: return false
+        return FrameMath.spotSettled(before, first, second)
+    }
+
+    /** 画面是否全黑;安全窗口和虚拟屏合成失败都可能产生这种帧,不能单靠它判原因。 */
     internal fun frameBlack(): Boolean? {
         val bmp = display.current?.frames?.value ?: return null
         return runCatching { FrameMath.isBlack(bmp.width, bmp.height, bmp::getPixel) }.getOrNull()
@@ -546,8 +613,10 @@ class AndroidScreen(
         fun mark() = last.set(SystemClock.uptimeMillis())
         fun quietForMs() = SystemClock.uptimeMillis() - last.get()
 
-        /** Waits until there have been no UI events for [quietMs] in a row; returns true if that happens within [capMs]. */
-        suspend fun awaitQuiet(quietMs: Long, capMs: Long): Boolean {
+        /** 等到连续 [quietMs] 没有界面事件;[capMs] 内等到返回 true。 */
+        suspend fun awaitQuiet(quietMs: Long, capMs: Long): Boolean = StepTimer.settle { quiet(quietMs, capMs) }
+
+        private suspend fun quiet(quietMs: Long, capMs: Long): Boolean {
             val deadline = SystemClock.uptimeMillis() + capMs.coerceAtLeast(0)
             while (true) {
                 val now = SystemClock.uptimeMillis()
@@ -576,6 +645,8 @@ class AndroidScreen(
         const val TAG = "MikaScreen"
         /** How long after an action starts a task appearing on the main screen still counts as opened by that action. */
         const val SPILL_WINDOW_MS = 6_000L
+        /** 用户在主屏上点了之后多久内 Mika 屏上冒出来的 App 算用户点开的。 */
+        const val USER_OPEN_WINDOW_MS = 3_000L
         /**
          * A window counts as a full-screen page only when both its width and height are at least this fraction of the main screen; anything smaller is a dialog, bottom sheet, etc.
          * The threshold is kept loose: the status bar, navigation bar, and cutouts make even a full-screen app's window smaller than the screen, and in landscape the navigation bar is on the side.
@@ -607,7 +678,10 @@ class AndroidScreen(
 
         const val QUIET_MS = 500L
 
-        /** The scrollable content gently scrolled during idling must cover at least this fraction of the screen. */
+        /** 判点击处的小变化时两次取样隔这么久:光标闪烁的半周期约 500 毫秒,这样两次多半落在相反的相位上。 */
+        const val SPOT_SETTLE_MS = 450L
+
+        /** 停留里轻轻滚的那块可滚动内容至少占屏幕这么大。 */
         const val IDLE_MIN_AREA = 0.5
 
         /** A gentle idle scroll must move at least this many pixels (less is imperceptible). */

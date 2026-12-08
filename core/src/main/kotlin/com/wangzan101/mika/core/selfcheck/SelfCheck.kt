@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.selfcheck
 
+import com.wangzan101.mika.core.run.record.Redactor
+
 /**
  * One item of the compatibility self-check. The order of the entries is the order they run in; when any item in [needs] did not pass (failed or was skipped), this item is skipped and the missing item is named.
  * [key] is the English name in the report, [timeoutMs] is how long this item may run at most (the whole self-check has its own total limit, see [SelfCheckRunner.TOTAL_BUDGET_MS]).
@@ -81,7 +83,9 @@ enum class Advice {
     SetUpPhoneControl,
     /** The virtual display cannot be created. */
     DisplayFailed,
-    /** Below Android 14 a virtual display has no focus of its own, so the main screen's input focus may briefly be lost during background work. */
+    /** 助手以 root(uid 0)身份运行:安卓不让 root 建虚拟屏,要以 shell 身份起助手。 */
+    RootHelper,
+    /** 安卓 14 以下虚拟屏没有自己的焦点,后台操作时主屏的输入焦点可能短暂丢失。 */
     FocusShared,
     /** The page did not open on Claire's display. */
     LaunchFailed,
@@ -132,7 +136,26 @@ data class CheckOutcome(val status: CheckStatus, val detail: String, val advice:
     }
 }
 
-/** An item's state right now: not run yet, running, or a conclusion; [blockedBy] is the item that did not pass and caused this one to be skipped. */
+/**
+ * 命令失败时附带的输出:光有退出码看不出原因。只用于自检自己跑的固定命令的输出;
+ * 异常的 message 仍不进报告(可能带个人数据),只记类名。
+ * 先按运行记录的规则打码(API Key、Bearer 等),空白压成一行,只留末尾至多 [MAX_TAIL] 个字符(报错一般在最后)。
+ */
+object SelfCheckDiagnostics {
+    const val MAX_TAIL = 200
+    private val SPACES = Regex("\\s+")
+
+    fun tail(text: String?, max: Int = MAX_TAIL): String? {
+        val line = text?.let(Redactor::text)?.replace(SPACES, " ")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (line.length <= max) return line
+        var start = line.length - max
+        // 起点落在一对代理中间时往后让一格,不留半个字符
+        if (line[start].isLowSurrogate() && line[start - 1].isHighSurrogate()) start++
+        return "…" + line.substring(start)
+    }
+}
+
+/** 一项此刻的状态:还没跑、在跑、或者结论;[blockedBy] 是因为它没过才跳过的那一项。 */
 data class CheckResult(
     val check: SelfCheck,
     val status: CheckStatus = CheckStatus.Pending,
@@ -161,6 +184,8 @@ data class DeviceFacts(
     val appBuild: String,
     val developerOptionsPage: Boolean? = null,
     val phoneControlUnavailable: Boolean = false,
+    /** 系统皮肤与版本([com.wangzan101.mika.core.device.DeviceProfile.rom]);没给不写。 */
+    val rom: String? = null,
 ) {
     /** Model name: only the model when the model string already contains the manufacturer name. */
     val modelName: String get() = if (model.startsWith(manufacturer, ignoreCase = true)) model.trim() else "$manufacturer $model".trim()

@@ -94,7 +94,9 @@ internal class ShellCallAudio(private val context: Context) {
             try {
                 return start(backend, owner)
             } catch (e: Exception) {
-                errors.add("${if (backend == DIRECT) "Direct" else "Redirect"}: ${describe(e)}")
+                // 带上失败时实际走的收发设备,诊断能看出是哪条音频路由
+                val route = (e as? StartFailure)?.route?.let { " [$it]" }.orEmpty()
+                errors.add("${if (backend == DIRECT) "Direct" else "Redirect"}: ${describe(e)}$route")
             }
             if (!owner.isBinderAlive || !inPstnCall()) break
         }
@@ -177,6 +179,8 @@ internal class ShellCallAudio(private val context: Context) {
             }
         } catch (e: Exception) {
             if (active === session) active = null
+            // 在释放前记下实际路由;释放后 routedDevice 就读不到了
+            val route = session?.route() ?: routeSummary(record, track)
             if (session != null) {
                 session.release()
                 lastOwner = owner
@@ -187,9 +191,21 @@ internal class ShellCallAudio(private val context: Context) {
             }
             fromCall?.forEach { runCatching { it.close() } }
             toCall?.forEach { runCatching { it.close() } }
-            throw e
+            throw StartFailure(describe(e), route, e)
         }
     }
+
+    private class StartFailure(message: String, val route: String, cause: Throwable) : Exception(message, cause)
+
+    /** 收音(rx)/发音(tx)实际路由到的设备、流采样率;tx 没落到电话上行时附上系统里电话上行设备支持的采样率。 */
+    private fun routeSummary(record: AudioRecord?, track: AudioTrack?): String = runCatching {
+        val rx = record?.routedDevice
+        val tx = track?.routedDevice
+        val pstnTx = if (tx?.type == AudioDeviceInfo.TYPE_TELEPHONY) "" else
+            telephonyDevice(AudioManager.GET_DEVICES_OUTPUTS).let { ", telephony tx " + routeDevice(it?.type, it?.productName, it?.sampleRates) }
+        "rx " + routeDevice(rx?.type, rx?.productName, rx?.sampleRates) + " stream ${record?.sampleRate ?: -1}Hz, " +
+            "tx " + routeDevice(tx?.type, tx?.productName, tx?.sampleRates) + " stream ${track?.sampleRate ?: -1}Hz" + pstnTx
+    }.getOrElse { "route unreadable (${it.javaClass.simpleName})" }
 
     @Synchronized
     fun stop(owner: IBinder, reason: String = "Stopped.") {
@@ -431,6 +447,11 @@ internal class ShellCallAudio(private val context: Context) {
         private val checkDown = StructPollfd().apply { fd = down.fileDescriptor }
         private val descriptors = arrayOf(checkUp, checkDown)
         val death = IBinder.DeathRecipient { finish(this, "Call audio owner died.") }
+
+        /** 当前实际路由,另附系统报的采集设备格式(若已拿到)。 */
+        fun route(): String = routeSummary(record, track) + (recordingDiagnostics?.let {
+            ", capture device ${it.deviceRate}Hz/${it.deviceChannels}ch"
+        } ?: "")
 
         fun requireCallMicrophoneMute() {
             // Telecom owns this state. AudioManager writes race its authoritative state,
@@ -879,6 +900,14 @@ internal class ShellCallAudio(private val context: Context) {
                 check(remaining > 0L) { "Uplink telephony route was not confirmed." }
                 awaitRetry(minOf(20L, remaining))
             } while (true)
+        }
+
+        /** 诊断用的设备摘要:类型码、系统给的设备名(截短)、支持的采样率(空表示任意)。null 类型表示还没路由到设备。 */
+        internal fun routeDevice(type: Int?, name: CharSequence?, rates: IntArray?): String {
+            if (type == null) return "none"
+            val label = name?.toString()?.trim()?.take(32)?.takeIf { it.isNotEmpty() }?.let { " '$it'" }.orEmpty()
+            val supported = rates?.takeIf { it.isNotEmpty() }?.joinToString("/")?.let { " ${it}Hz" } ?: " any rate"
+            return "type $type$label$supported"
         }
 
         internal fun candidates(mode: Int, direct: Boolean, redirect: Boolean): List<Int> = when (mode) {

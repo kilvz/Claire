@@ -49,6 +49,7 @@ internal object WebSearchCopy {
         WebSearchProvider.Exa -> "Exa"
         WebSearchProvider.DeepSeek -> "DeepSeek"
         WebSearchProvider.SearXNG -> "SearXNG"
+        WebSearchProvider.Ollama -> "Ollama"
     }
 
     /** The line below the provider when this one is selected: how it is used and what has to be filled in. */
@@ -60,6 +61,7 @@ internal object WebSearchCopy {
             WebSearchProvider.Exa -> R.string.web_search_note_exa
             WebSearchProvider.DeepSeek -> R.string.web_search_note_deepseek
             WebSearchProvider.SearXNG -> R.string.web_search_note_searxng
+            WebSearchProvider.Ollama -> R.string.web_search_note_ollama
         },
     )
 
@@ -93,6 +95,7 @@ internal object WebSearchCopy {
         WebSearchProvider.Jina -> "https://jina.ai/?sui=apikey"
         WebSearchProvider.Exa -> "https://dashboard.exa.ai/api-keys"
         WebSearchProvider.DeepSeek -> "https://platform.deepseek.com/api_keys"
+        WebSearchProvider.Ollama -> "https://ollama.com/settings/keys"
         else -> null
     }
 

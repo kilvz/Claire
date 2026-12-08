@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -107,15 +108,17 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
         // When more than one persona is stored, make clear which one this page edits
         if (active != null && personas.size > 1) FooterNote(stringResource(R.string.persona_editing, active.name))
 
-        // Nickname: what Claire calls herself, blank means Claire; only characters a name should have are accepted, anything else is flagged right away instead of being silently removed
-        GroupCard {
+        // 称呼:Mika 的自称,空着就是 Mika;只接受名字里该有的字符,别的当场提示,不悄悄删
+        GroupCard(
+            note = if (nicknameOk) stringResource(R.string.persona_nickname_about)
+            else stringResource(R.string.persona_nickname_invalid, PersonaPrompt.MAX_NICKNAME),
+            noteColor = if (nicknameOk) Color.Unspecified else c.bad,
+        ) {
             InputRow(
                 stringResource(R.string.persona_nickname), nickname, { nickname = it.replace('\n', ' ') },
                 placeholder = PersonaPrompt.DEFAULT_NICKNAME, first = true, modifier = Modifier.testTag("persona-nickname"),
             )
         }
-        if (nicknameOk) FooterNote(stringResource(R.string.persona_nickname_about))
-        else FooterNote(stringResource(R.string.persona_nickname_invalid, PersonaPrompt.MAX_NICKNAME), color = c.bad)
 
         GroupLabel(stringResource(R.string.persona_style_base))
         GroupCard {
@@ -147,8 +150,14 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
         }
 
         GroupLabel(stringResource(R.string.persona_prompt))
-        // The card itself is shaped like an input field: inside is a borderless input area (like the input rows in a card), with no extra square-cornered frame around it
-        GroupCard {
+        // 卡片本身就是输入框的外形:里面是不带描边的输入区(同卡片里的输入行),不再套一层直角的框
+        val promptNote = listOf(
+            if (tooLong) stringResource(R.string.persona_prompt_too_long, PersonaPrompt.MAX_PROMPT_CHARS)
+            else stringResource(R.string.persona_counter, prompt.length, TokenEstimate.of(prompt)),
+            stringResource(R.string.persona_empty_sub),
+            stringResource(R.string.persona_applies_note),
+        ).joinToString("\n")
+        GroupCard(note = promptNote, noteColor = if (tooLong) c.bad else Color.Unspecified) {
             Box(Modifier.fillMaxWidth().heightIn(min = 132.dp).padding(horizontal = 16.dp, vertical = 14.dp)) {
                 if (prompt.isEmpty()) Text(stringResource(R.string.persona_prompt_hint), style = MikaType.Body, color = c.ink3)
                 BasicTextField(
@@ -159,11 +168,6 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
                 )
             }
         }
-        // The character count and limit hint go below the card, looking the same as the footer fine print elsewhere
-        if (tooLong) FooterNote(stringResource(R.string.persona_prompt_too_long, PersonaPrompt.MAX_PROMPT_CHARS), color = c.bad)
-        else FooterNote(stringResource(R.string.persona_counter, prompt.length, TokenEstimate.of(prompt)))
-        FooterNote(stringResource(R.string.persona_empty_sub))
-        FooterNote(stringResource(R.string.persona_applies_note))
 
         // Not tappable when nothing changed or the instructions are too long; on a successful save it goes back to the previous page
         MikaButton(
@@ -248,7 +252,11 @@ private fun ManagePersonas(store: PersonaStore, onBack: () -> Unit) {
     }
 
     PageScaffold(stringResource(R.string.persona_manage), onBack) {
-        GroupCard {
+        val listNote = listOfNotNull(
+            if (full) stringResource(R.string.persona_limit, PersonaStore.MAX_PERSONAS) else null,
+            stringResource(R.string.persona_manage_note),
+        ).joinToString("\n")
+        GroupCard(note = listNote) {
             if (personas.isEmpty()) {
                 ListRow(MikaIcons.Spark, stringResource(R.string.persona_empty), subtitle = stringResource(R.string.persona_empty_sub), first = true)
             }
@@ -265,8 +273,6 @@ private fun ManagePersonas(store: PersonaStore, onBack: () -> Unit) {
                 )
             }
         }
-        if (full) FooterNote(stringResource(R.string.persona_limit, PersonaStore.MAX_PERSONAS))
-        FooterNote(stringResource(R.string.persona_manage_note))
 
         // "Preview full prompt" only exists when the active persona actually produces a prompt; tap to expand, tap again to collapse
         val layer = active?.let { PersonaPrompt.layer(it.name, it.prompt, it.style, it.assistant) }

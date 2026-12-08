@@ -31,6 +31,14 @@
     <string name="env_vars_name">名稱</string>
     <string name="env_vars_value">值</string>
     <string name="env_vars_empty">還沒有環境變數</string>
+    <string name="env_vars_empty_sub">這裡新增的變數會在外掛腳本和提示詞鉤子執行時傳入。</string>
+    <string name="env_vars_edit">編輯變數</string>
+    <string name="env_vars_delete_title">刪除這個變數？</string>
+    <string name="env_vars_delete_body">要刪除「%1$s」嗎？外掛腳本和提示詞鉤子執行時將不再收到它。</string>
+    <string name="env_vars_value_hidden">已隱藏的值</string>
+    <string name="env_vars_name_placeholder">例如 MIKA_TRANSLATE_KEY</string>
+    <string name="env_vars_name_invalid">名稱不能包含「=」或換行。</string>
+    <string name="env_vars_overwrite_hint">已有同名變數，儲存後會取代它的值。</string>
     <string name="plugins_disclosure_title">這個外掛能做什麼</string>
     <string name="plugins_disclosure_prompt">改寫系統提示詞</string>
     <string name="plugins_disclosure_reads">能讀到對話、記憶和模型金鑰</string>

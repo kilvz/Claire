@@ -20,6 +20,7 @@
     <string name="gate_finish_app">«%1$s» به اقدام شما روی صفحه نیاز دارد. پس از پایان روی «ادامه» بزنید</string>
     <string name="gate_finish_unknown">برنامه‌ای که باز شد به اقدام شما روی صفحه نیاز دارد. پس از پایان روی «ادامه» بزنید</string>
     <string name="gate_moved_away">شما این برنامه را باز کردید. پس از پایان کار روی «ادامه» بزنید</string>
+    <string name="gate_moved_away_gave_up">شما این برنامه را باز کردید. هیچ‌کس به مدت %1$d دقیقه روی «ادامه» نزد، بنابراین کار متوقف شد.</string>
     <string name="gate_move_back_failed">بازگرداندن برنامه به صفحهٔ میکا ممکن نشد. برای تلاش دوباره روی «ادامه» بزنید</string>
     <string name="gate_shell_down">اتصال کنترل گوشی قطع شد. پس از اتصال دوباره روی «ادامه» بزنید یا مشکل را در تنظیمات رفع کنید</string>
     <plurals name="queue_ahead">
@@ -27,7 +28,7 @@
         <item quantity="other">در صف: %1$d کار پیش از این مورد است</item>
     </plurals>
     <string name="fail_no_main_model">هنوز مدل اصلی قابل استفاده‌ای وجود ندارد. مدلی با قابلیت فراخوانی ابزار در تنظیمات اضافه کنید.</string>
-    <string name="fail_model_untested">مدل اصلی هنوز آزمون %1$s را با موفقیت نگذرانده است. به تنظیمات › مدل‌ها › %1$s بروید و برای بررسی روی «آزمون دوباره» بزنید.</string>
+    <string name="fail_model_untested">مدل اصلی هنوز آزمون %1$s را با موفقیت نگذرانده است. به تنظیمات › مدل › %1$s بروید و برای بررسی روی «آزمون دوباره» بزنید.</string>
     <string name="fail_no_web">وب در این دستگاه در دسترس نیست، بنابراین بررسی شرط اجرا نمی‌شود</string>
     <string name="task_waiting_display">در صف: پس از پایان کار دیگر شروع می‌شود</string>
     <string name="task_waiting_seat">در انتظار اینکه «%1$s» کارش با تلفن تمام شود</string>
@@ -60,7 +61,7 @@
     <string name="task_running">در حال اجرا</string>
     <string name="chip_thinking">در حال فکر</string>
     <string name="chip_take_over">نوبت شماست</string>
-    <string name="channel_task_accepted">متوجه شدم؛ کار شما ثبت شد.</string>
+    <string name="channel_task_accepted">Mika در حال فکر کردن است…</string>
     <string name="task_step_note">مرحلهٔ %1$d: %2$s</string>
     <string name="task_wait_unlock">در انتظار باز شدن قفل</string>
     <string name="task_wait_unlock_body">پس از باز کردن قفل گوشی ادامه می‌یابد</string>

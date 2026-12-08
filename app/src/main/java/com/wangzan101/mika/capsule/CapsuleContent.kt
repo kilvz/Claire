@@ -118,18 +118,17 @@ object CapsuleCopy {
 }
 
 /**
- * The floating capsule, holding no state: normally it is a single Claire icon, with state drawn on the outer ring and the corner badge (while working a blue arc spins around it, holding shows a gray ring, needing you turns the whole thing orange,
- * the ring breathes in and out; with several items the count is written on the corner; done gets a green check, failed and stopped get gray badges; idle shows nothing);
- * with [CapsuleView.Shown.pill] it expands into a one-line capsule (needs you, just finished), whose width changes gradually, with the icon hugging the docked side ([side]) without moving;
- * when the app is handed over to you it is the bar at the top: "You handle it · Not doing it · Handled".
- * The capsule holds a single line of text, at most 60% of the screen width, truncated beyond that; within the same [CapsuleView.Shown.widthEpoch] it only grows, never shrinks.
- * Tapping the ball or the capsule goes to [onTap] (expand the card); for screen readers this tap is announced as [tapLabel]; the two buttons on that bar go to [onStop] and [onHandBack].
- * When [onSwapSide] is provided, screen readers get an extra "Move to the other side of the screen" in place of dragging. [alpha] fades only the background and the icon, while the ring and badge stay solid.
- * Double taps are recognized by the caller from two [onTap]s; a screen-reader double tap is just a tap, so when [onSendScreen] is provided there is an extra capture-screen action.
- * Both capture entries only put the screen into the card preview; it enters the conversation only after Send is explicitly pressed.
- * Each increment of [flash] makes the ball flash once (a screen was captured).
- * While [holding] it is hold-to-talk: the capsule scales up slightly, with a blue ring around it. When [onTalk] is provided, screen readers get an extra talk action ([talkLabel]) instead of a long press:
- * tap once to start, tap again to send.
+ * 悬浮胶囊,不带状态:平时是一颗 Mika 图标,状态画在外圈和角标上(干活中蓝弧绕着转、等条件灰圈、要你处理整颗变橙、
+ * 外圈一呼一吸;好几件时角上写件数;办好了绿勾,没办成、已停止灰色角标;空闲时什么都没有);
+ * [CapsuleView.Shown.pill] 时展开成一行字的胶囊(要你处理、刚办完),宽度慢慢变,图标贴着停靠的那一边([side])不动;
+ * App 交到你手上时是顶部那一条「你来处理 · 不做了 · 处理好了」。
+ * 胶囊只一行字,最宽到屏幕的 60%,超出截断;同一个 [CapsuleView.Shown.widthEpoch] 里只变宽不变窄。
+ * 点一颗或胶囊交给 [onTap](展开扇形或卡片),读屏时这一下的说法是 [tapLabel];那一条上的两个按钮交给 [onStop]、[onHandBack]。
+ * [onSwapSide] 给了时读屏软件多一个「移到屏幕另一边」,代替拖动。[alpha] 只淡底和图标,外圈和角标保持实色。
+ * [onSendScreen] 给了时读屏软件另有一个截屏操作;只把屏幕放进卡片预览,明确按发送后才进对话。
+ * [flash] 每加一,一颗上闪一下(截到了屏幕)。
+ * [holding] 时是长按说话中:胶囊稍微放大、外面一圈蓝边。[onTalk] 给了时读屏软件多一个说话的操作([talkLabel]),代替长按:
+ * 点一下开始、再点一下发出。
  */
 @Composable
 fun CapsuleContent(
@@ -139,7 +138,7 @@ fun CapsuleContent(
     onHandBack: () -> Unit,
     modifier: Modifier = Modifier,
     side: DockSide = DockSide.Right,
-    tapLabel: String = CapsuleCopy.EXPAND,
+    tapLabel: String = CapsuleLauncher.tapLabel(view.kind, noteOpensMika = false),
     onSwapSide: (() -> Unit)? = null,
     alpha: Float = 1f,
     onSendScreen: (() -> Unit)? = null,

@@ -17,8 +17,8 @@
     <string name="proactive_helper_grant_confirm">Ver</string>
     <string name="proactive_helper_unavailable">Telefon kontrolü henüz kurulmadı. Önce onu kurun ya da yukarıdaki \“Erişim ver\”i kullanın.</string>
     <string name="proactive_helper_failed">Bu yolla verilemedi. Yukarıdaki \“Erişim ver\”i deneyin.</string>
-    <string name="proactive_off_note">Anahtarı kapatınca: daha fazla bir şey okunmaz veya gönderilmez ve işlenmemiş bildirimler ile saklanan bildirim metinleri silinir. Önceden toplanan konular, kişiler ve özetler kalır; bunları \“Claire\'nın topladıkları\” altında silin. Bildirim erişiminin kendisi, sistem ayarlarından siz iptal edene kadar verili kalır.</string>
-    <string name="proactive_triage_no_model">Model kurulmadı. Önce Ayarlar › Modeller\'de bir tane seçin.</string>
+    <string name="proactive_off_note">Anahtarı kapatınca: daha fazla bir şey okunmaz veya gönderilmez ve işlenmemiş bildirimler ile saklanan bildirim metinleri silinir. Önceden toplanan konular, kişiler ve özetler kalır; bunları \“Mika\'nın topladıkları\” altında silin. Bildirim erişiminin kendisi, sistem ayarlarından siz iptal edene kadar verili kalır.</string>
+    <string name="proactive_triage_no_model">Model kurulmadı. Önce Ayarlar › Model\'de bir tane seçin.</string>
     <string name="proactive_triage_consent_title">Bildirimler bir modele gönderilsin mi?</string>
     <string name="proactive_triage_reconfirm">Sağlayıcı veya model değişti. Tekrar onaylayana kadar duraklatıldı.</string>
     <string name="proactive_triage_reconfirm_action">Onayla</string>

@@ -51,6 +51,15 @@ internal fun strArray(d: String, max: Int) = buildJsonObject {
     put("items", buildJsonObject { put("type", "string") })
 }
 
+/** 一个 JSON 对象参数(键由调用方定,比如动作的参数)。 */
+internal fun obj(d: String) = buildJsonObject { put("type", "object"); put("description", d) }
+
+/** 一组 JSON 对象(清单补丁、文件改动这类)。 */
+internal fun objArray(d: String, max: Int) = buildJsonObject {
+    put("type", "array"); put("description", d); put("maxItems", max)
+    put("items", buildJsonObject { put("type", "object") })
+}
+
 /**
  * The wording for the reason (intent note) attached to every tool. The full semantics (why, shown to the user, in the user's language) are written once in principles,
  * so only a short pointer linking the field to "the label of this step" is kept here, to avoid repeating the same paragraph in the schemas of dozens of tools.

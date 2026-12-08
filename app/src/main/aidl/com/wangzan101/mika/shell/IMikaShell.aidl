@@ -153,6 +153,16 @@ interface IMikaShell {
     // Find the task for the same app, preferring the specified display, then the main display, then others. Returns [taskId, displayId]; empty when there is no task and null when reading fails.
     @nullable int[] findTaskForPackage(String packageName, int userId, int displayId) = 63;
 
-    // Reuse the destroy transaction number fixed earlier; AIDL requires either all methods to be numbered or none of them to be
+    // 以 shell 身份读此刻剪贴板的文字(shell 有后台读剪贴板的权限);空的或读不到为 null
+    @nullable String readClipText() = 64;
+
+    // 录系统正在放的声音 seconds 秒,WAV 写进返回的管道;info 里放 source(playback_capture / submix)。开不起来为 null。
+    @nullable ParcelFileDescriptor recordSystemAudio(int seconds, out Bundle info) = 65;
+
+    // 本服务以 root(uid 0)跑着时(Shizuku 的 root 模式):起一个内置助手,它降成 shell 身份后照无线调试起的那样经 provider 交接;
+    // nonce 经新进程的标准输入交过去,不进命令行。不是 root 或起不来返回 false
+    boolean startShellHelper(String apkPath, String packageName, int appUid, String certPin, String nonce) = 66;
+
+    // 沿用早先定下的销毁事务号;AIDL 要求要么全部方法编号要么都不编号
     void destroy() = 16777114;
 }

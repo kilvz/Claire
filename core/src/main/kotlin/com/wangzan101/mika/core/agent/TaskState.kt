@@ -104,10 +104,7 @@ data class GateReason(val code: String, val why: String = "", val resumable: Boo
     }
 }
 
-/** A program-generated failure reason; the UI uses it to choose the matching localized text. */
-enum class FailureCode { ModelRateLimited }
-
-/** The origin of a task failure. */
+/** 任务失败的来源。 */
 enum class FailKind {
     /** The agent called end_not_done, honestly reporting it could not do it. */
     GaveUp,

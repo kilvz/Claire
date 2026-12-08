@@ -31,6 +31,14 @@
     <string name="env_vars_name">이름</string>
     <string name="env_vars_value">값</string>
     <string name="env_vars_empty">아직 환경 변수가 없습니다</string>
+    <string name="env_vars_empty_sub">여기에 추가한 변수는 플러그인 스크립트와 프롬프트 훅이 실행될 때 전달됩니다.</string>
+    <string name="env_vars_edit">변수 편집</string>
+    <string name="env_vars_delete_title">변수를 삭제할까요?</string>
+    <string name="env_vars_delete_body">“%1$s” 변수를 삭제할까요? 플러그인 스크립트와 프롬프트 훅에서 더 이상 이 변수를 받지 못합니다.</string>
+    <string name="env_vars_value_hidden">숨겨진 값</string>
+    <string name="env_vars_name_placeholder">예: MIKA_TRANSLATE_KEY</string>
+    <string name="env_vars_name_invalid">이름에는 “=” 또는 줄바꿈을 포함할 수 없습니다.</string>
+    <string name="env_vars_overwrite_hint">같은 이름의 변수가 이미 있어 저장하면 값이 대체됩니다.</string>
     <string name="plugins_disclosure_title">이 플러그인이 할 수 있는 일</string>
     <string name="plugins_disclosure_prompt">시스템 프롬프트를 다시 씀</string>
     <string name="plugins_disclosure_reads">대화·기억·모델 키를 읽을 수 있음</string>

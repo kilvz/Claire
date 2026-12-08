@@ -1,5 +1,8 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
+import com.wangzan101.mika.core.run.RunOrigin
+import com.wangzan101.mika.core.trigger.TriggerWindowState
 import android.app.Service.STOP_FOREGROUND_REMOVE
 
 import com.wangzan101.mika.i18n.tr
@@ -40,10 +43,10 @@ import com.wangzan101.mika.task.TaskService.Companion.answer
 internal fun TaskService.summarizeStop(run: TaskRun, runId: String, draft: String?, store: ConversationStore) {
     MemoryRuntime.of(this).scope.launch(store.meter(run.conversationId)) {
         try {
-            val text = runCatching { run.stopSummary(draft) }.onFailure { Log.w(TAG, "stop summary failed", it) }.getOrNull()
+            val text = runCatching { run.stopSummary(draft) }.onFailure { MikaLog.w(TAG, "stop summary failed", it) }.getOrNull()
             if (text != null) withContext(Dispatchers.IO) {
                 runCatching { store.updateTurn(run.conversationId, runId) { it.copy(outcome = text, outcomeSystemType = null) } }
-                    .onFailure { Log.w(TAG, "could not save stop summary", it) }
+                    .onFailure { MikaLog.w(TAG, "could not save stop summary", it) }
             }
         } finally {
             taskState._summarizing.update { it - runId }
@@ -55,10 +58,10 @@ internal fun TaskService.summarizeStop(run: TaskRun, runId: String, draft: Strin
 internal fun TaskService.summarizeFailure(run: TaskRun, runId: String, reason: String, store: ConversationStore) {
     MemoryRuntime.of(this).scope.launch {
         val text = runCatching { run.checkpointSummary() }
-            .onFailure { if (it is CancellationException) throw it; Log.w(TAG, "failure summary failed", it) }.getOrNull()
+            .onFailure { if (it is CancellationException) throw it; MikaLog.w(TAG, "failure summary failed", it) }.getOrNull()
         if (text != null) withContext(Dispatchers.IO) {
             runCatching { store.updateTurn(run.conversationId, runId) { it.copy(outcome = reason + "\n" + text) } }
-                .onFailure { Log.w(TAG, "could not save failure summary", it) }
+                .onFailure { MikaLog.w(TAG, "could not save failure summary", it) }
         }
     }
 }
@@ -104,6 +107,11 @@ internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
         val id = lastStartId
         taskState._busy.value = false
         stopSelf(id)
+        // 定时任务跑完、没别的任务、Mika 界面也不在前台:用户开了「跑完后退出」就退(闹钟照排,#962);条件检查派出了动作的等动作跑完
+        val app = application as com.wangzan101.mika.MikaApp
+        val flags = com.wangzan101.mika.settings.FeatureFlags.get(app)
+        if (exitsAfterScheduledRun(run.provenance.origin, run.conditionCheck, flags.exitAfterScheduled(), flags.quitRequested(),
+                app.foreground.visible.value) { windowState(app, run.triggerWindowKey) }) com.wangzan101.mika.MikaQuit.exitAfterSchedule(app)
         return
     }
     // Switch to "preparing" first: a released task may take over the foreground right away, and the notification must not still say queued
@@ -123,8 +131,21 @@ internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
 }
 
 /**
- * The kept page changed: if it is still kept, post (or replace) its persistent notification — the foreground notification when no task is running; when it is closed, remove the notification, and
- * if no task is running at that point, leave the foreground and stop the service.
+ * 定时任务跑完后是否自动退出(#962)。条件检查办完、刚派出动作时(它那一次记成 [TriggerWindowState.ActionDispatched])不退:
+ * 动作的启动请求可能还没到服务,这时退出会把动作拦掉;等动作那一轮跑完再按这里判断。条件不满足、检查出错的照常退。
+ * [windowState] 只在条件检查、且前面几项都允许退出时才读(要读定时账本)。
+ */
+internal fun exitsAfterScheduledRun(origin: RunOrigin, conditionCheck: Boolean, exitAfterScheduled: Boolean, quitRequested: Boolean,
+    visible: Boolean, windowState: () -> TriggerWindowState?): Boolean =
+    origin == RunOrigin.Trigger && exitAfterScheduled && !quitRequested && !visible &&
+        !(conditionCheck && windowState() == TriggerWindowState.ActionDispatched)
+
+private fun windowState(app: com.wangzan101.mika.MikaApp, key: String?): TriggerWindowState? =
+    key?.let { k -> TriggerRuntime.snapshot(app).windows.firstOrNull { it.key == k }?.state }
+
+/**
+ * 留着的那一页变了:还留着就发(或换)它的常驻通知——没有任务在跑时它就是前台通知;关掉了就撤掉通知,
+ * 这时没有任务就退出前台、停掉服务。
  */
 internal fun TaskService.onKeptPage(page: com.wangzan101.mika.cap.web.KeptPage?) {
     val nm = getSystemService(NotificationManager::class.java)
@@ -174,7 +195,7 @@ internal fun TaskService.recordTurn(store: ConversationStore, run: TaskRun, end:
     videos: List<com.wangzan101.mika.core.agent.GeneratedVideo> = emptyList(),
     steers: List<String> = emptyList(), groups: List<String> = emptyList(), interrupted: List<String> = emptyList(),
     finished: List<String> = emptyList()) {
-    val goal = run.triggerCondition ?: run.goal
+    val goal = run.shownGoal
     val turn = when (end) {
         // Unverified ones (chat, or answers with nothing to verify) are recorded as succeeded just like verified ones; only those reviewed but not verifiable are recorded as unverified
         is TaskState.Succeeded -> if (end.doubtful) Turn(goal, end.answer, "unverified", end.note, unconfirmed = end.unconfirmed, verified = false)
@@ -183,8 +204,10 @@ internal fun TaskService.recordTurn(store: ConversationStore, run: TaskRun, end:
         TaskState.Cancelled -> Turn(goal, Conversation.CANCELLED_OUTCOME, "cancelled", outcomeSystemType = "task_cancelled")
         else -> return
     }.copy(runId = runId, remoteTaskId = run.mcpExternalId, steers = steers, groups = groups, interruptedReplies = interrupted, finishedReplies = finished,
-        audios = audios, photos = photos, videos = videos)
-        // This turn left a page: record the site (with the reason for one already closed), so the conversation turn shows it below
+        audios = audios, photos = photos, videos = videos, miniapps = run.miniapps.value)
+        // 这一轮留下了一页:记下站点(已经关了的连同原因),对话页那一轮下面据此显示
         .let { t -> keeper.recordFor(runId)?.let { (host, closed) -> t.copy(keptPage = host, keptPageClosed = closed) } ?: t }
-    runCatching { store.append(run.conversationId, turn, files) }.onFailure { Log.w(TAG, "could not save conversation turn", it) }
+    // 带上创建时的对话代次:对话在收尾前被删了的话,这一轮写不回去(不会把已删的对话写回来)
+    runCatching { store.append(run.conversationId, turn, files, runEpoch = run.conversationEpoch) }
+        .onFailure { MikaLog.w(TAG, "could not save conversation turn", it) }
 }

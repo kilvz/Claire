@@ -6,7 +6,7 @@
     <string name="trigger_not_started">Zamanlanmış görev başlamadı</string>
     <string name="trigger_interrupted_body">Bir zamanlanmış görev kesildi ve sonucu doğrulanamıyor. Önce gerçekte ne olduğunu kontrol edin; Claire onu otomatik tekrarlamaz.</string>
     <string name="trigger_unconfirmed">Zamanlanmış görev sonucunun kontrol edilmesi gerekiyor</string>
-    <string name="trigger_unlock_failed">Zamanlanmış görev telefonu uyandıramadı veya kilidini açamadı. Bir sonraki çalıştırmadan önce kilidi açın ya da Ayarlar › Bilgisayara bağlan altında \“Uzaktan uyandırma ve kilit açmaya izin ver\”i ve kayıtlı ekran kilidi kimliğini kontrol edin.</string>
+    <string name="trigger_unlock_failed">Zamanlanmış görev telefonu uyandıramadı veya kilidini açamadı. Bir sonraki çalıştırmadan önce kilidi açın ya da Ayarlar › Gelişmiş › Bilgisayara bağlan altında \“Uzaktan uyandırma ve kilit açmaya izin ver\”i ve kayıtlı ekran kilidi kimliğini kontrol edin.</string>
     <string name="trigger_alarm_title">Zamanlanmış görevler \“Alarmlar ve hatırlatıcılar\” iznine ihtiyaç duyar</string>
     <string name="trigger_alarm_body">Bu izin olmadan zamanlanmış görevler geç ya da hiç çalışmayabilir. Açmak için buraya dokunun.</string>
     <string name="op_failed">Bir şeyler ters gitti</string>
@@ -74,6 +74,7 @@
     <string name="plans_next">%1$s · sonraki %2$s</string>
     <string name="plans_condition">Yalnızca şu durumda çalışır: %1$s · %2$s</string>
     <string name="plans_last">Son %1$s · %2$s</string>
+    <string name="plans_failed_reason">Başarısız: %1$s</string>
     <string name="plans_never_run">Henüz çalışmadı</string>
     <string name="plans_source_user">Manuel</string>
     <string name="plans_source_model">Model</string>
@@ -132,4 +133,10 @@
     <string name="plans_preauth_call_number_hint">örn. +1 202 555 0123</string>
     <string name="plans_preauth_call_foot">Zamanlama çalıştığında yalnızca bu tam numara otomatik aranabilir. Diğer tüm numaralar yine canlı onay gerektirir.</string>
     <string name="plans_preauth_call_invalid">Bir telefon numarası girin: 7–15 rakam, + ile başlayabilir</string>
+    <string name="plans_completed_n">Tamamlandı %1$d</string>
+    <string name="plans_none_completed">Henüz tamamlanmış tek seferlik görev yok</string>
+    <string name="plans_exit_after_title">Zamanlanmış görevler bitince Mika\'dan çık</string>
+    <string name="plans_exit_after_sub">Zamanlanmış bir görev bittiğinde ve başka görev çalışmıyorsa Mika kapanır ve bilgisayar bağlantısı ile WeChat dahil arka plan hizmetlerini durdurur. Sonraki zamanlanmış görev yine zamanında çalışır; her şeyi geri getirmek için Mika\'yı açın.</string>
+    <string name="plans_screen_off_unsupported">Bu telefon kilitliyken çalışamaz (Android 13\'ten eski). Telefon adımları kilidi açmanızı bekler</string>
+    <string name="plans_screen_off_unsupported_value">Desteklenmiyor</string>
 </resources>

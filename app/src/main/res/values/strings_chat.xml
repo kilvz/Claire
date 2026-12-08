@@ -93,6 +93,10 @@
         <item quantity="one">%1$d scheduled task in this chat will be kept.</item>
         <item quantity="other">%1$d scheduled tasks in this chat will be kept.</item>
     </plurals>
+    <plurals name="drawer_delete_children">
+        <item quantity="one">%1$d chat it opened to work on tasks will be kept and will show up in the sidebar.</item>
+        <item quantity="other">%1$d chats it opened to work on tasks will be kept and will show up in the sidebar.</item>
+    </plurals>
     <string name="drawer_select">Select</string>
     <string name="drawer_selected_count">%1$d selected</string>
     <string name="drawer_select_all">Select all</string>
@@ -109,6 +113,10 @@
     <plurals name="drawer_delete_many_schedules">
         <item quantity="one">%1$d scheduled task in them will be kept.</item>
         <item quantity="other">%1$d scheduled tasks in them will be kept.</item>
+    </plurals>
+    <plurals name="drawer_delete_many_children">
+        <item quantity="one">%1$d chat they opened to work on tasks will be kept and will show up in the sidebar.</item>
+        <item quantity="other">%1$d chats they opened to work on tasks will be kept and will show up in the sidebar.</item>
     </plurals>
     <plurals name="drawer_delete_progress">
         <item quantity="one">Deleting %1$d chat…</item>
@@ -283,7 +291,7 @@
     <string name="chat_example_schedule_title">Set a daily reminder</string>
     <string name="chat_example_pdf">Summarize the PDF you send into a short digest.</string>
     <string name="chat_example_schedule">Every morning at 8, remind me to check the weather.</string>
-    <string name="chat_empty_value">Say it once, and I\'ll handle it on your phone</string>
+    <string name="chat_empty_value">Just say it, and Mika gets it done</string>
     <string name="saved_task_save">Save as task</string>
     <string name="task_field_add">Add a fill-in field</string>
     <string name="task_field_name">Field name</string>
@@ -322,4 +330,15 @@
     <string name="chat_example_share">Share the Claire project link https://github.com/kilvz/Claire with a friend, and tell them it can operate the phone for them.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Play</string>
+    <string name="chat_editing_message">Editing message</string>
+    <string name="chat_edit_cancel">Cancel editing</string>
+    <string name="chat_edit_save_title">Save edited message</string>
+    <string name="chat_edit_resend_warning_later">Resending will remove this reply and all later messages in the conversation.</string>
+    <string name="chat_edit_resend_warning_reply">Resending will replace the current reply.</string>
+    <string name="chat_edit_save_and_resend">Save &amp; resend</string>
+    <string name="chat_edit_save_only">Save only</string>
+    <string name="chat_edited_badge">Edited</string>
+    <string name="chat_edited_resend">Resend</string>
+    <string name="chat_resend_edited_title">Resend edited message</string>
+    <string name="chat_hide_edits">Hide edits</string>
 </resources>

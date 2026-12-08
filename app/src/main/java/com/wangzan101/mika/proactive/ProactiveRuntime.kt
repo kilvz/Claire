@@ -7,15 +7,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.os.Build
-import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.text.format.DateUtils
 import android.util.Log
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.proactive.CatchUp
+import com.wangzan101.mika.device.MainScreen
 import com.wangzan101.mika.core.proactive.GrantResult
 import com.wangzan101.mika.core.proactive.ListenerGrant
 import com.wangzan101.mika.core.proactive.LiveUpdates
@@ -80,17 +79,22 @@ class ProactiveRuntime(
     private val shellRunner: () -> ShellCommandRunner,
     /** The model, usage and "a task is running" state the decision pass needs; untouched while the decision pass is off. */
     private val triageHooks: TriageHooks,
+    /**
+     * 别处(小应用的通知数据来源)此刻要监听连着:为真时这里不请系统解绑(功能关着、锁屏时本来会解绑),
+     * 只照旧不读——关着时不收,锁着时略过、解锁后补收。见 [com.wangzan101.mika.miniapp.NoticeFeedListener]。
+     */
+    private val keepBound: () -> Boolean = { false },
 ) {
     private val app = context.applicationContext
     private val prefs = ProactivePrefs(app.getSharedPreferences(ProactivePrefs.FILE, Context.MODE_PRIVATE))
     // Apps chosen "do not read" last time whose list file could not be written: apply them first, then do the rest (no step below reads the list before that)
     init { AllowEdits.replay(allowed, prefs) }
-    private val power = app.getSystemService(PowerManager::class.java)
+    private val mainScreen = MainScreen(app)
     private val keyguard = app.getSystemService(KeyguardManager::class.java)
     private val component = ComponentName(app, NoticeListenerService::class.java)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
-    private val lock = ProactiveLockWatch({ ProactiveLockWatch.Reading(power.isInteractive, keyguard.isKeyguardLocked) }, scope)
+    private val lock = ProactiveLockWatch({ ProactiveLockWatch.Reading(mainScreen.on, keyguard.isKeyguardLocked) }, scope)
 
     val inbox = NoticeInbox()
     private val dedup: NoticeDedup = NoticeDedup.decode(prefs.dedup)
@@ -170,16 +174,30 @@ class ProactiveRuntime(
     val learnDigestMonths = learn.digestMonths
 
     @Volatile private var service: NoticeListenerService? = null
+
+    /** 通知栏里现有的通知(phone_data_read kind=notifications 用);监听服务没连上时 null。 */
+    fun activeNotifications(): Array<StatusBarNotification>? = service?.let { runCatching { it.activeNotifications }.getOrNull() }
     private val connected = MutableStateFlow(false)
     val isConnected: StateFlow<Boolean> = connected.asStateFlow()
 
-    /** Whether the "App access" settings can be read (used by the status card on the settings page; accurate even when not watching). When they cannot be read the whole proactive capability is suspended. */
+    init {
+        // 主动能力关着时通知数据来源可能已经让监听连上了,运行时是后来(打开主动能力时)才建的:
+        // 连着的照实接过来——对已经绑着的监听,重绑请求什么都不做,不会再有连上的回调
+        NoticeListenerService.current?.let {
+            service = it
+            connected.value = true
+        }
+    }
+
+    /** 「应用访问」设置读不读得出来(设置页的状态卡用;没在看守时也是准的)。读不出来时主动能力整个停着。 */
     val accessKnown: Flow<Boolean> = accessChanges.map { it.known }.distinctUntilChanged()
     fun accessKnownNow(): Boolean = access().known
     /** The watch that only exists while running (feature on and not in "fully exited"): lock broadcasts and state collection. */
     private var watching: Job? = null
     private var receiver: BroadcastReceiver? = null
-    /** The check after a rebind request that waits to see whether it connected (see [reconnectLater]). */
+    /** 别的显示组醒着时主屏灭了没有 SCREEN_OFF:看主屏自己的状态变化补上。 */
+    private var unwatchMain: (() -> Unit)? = null
+    /** 请过重绑之后等着看连上没有的那一下(见 [reconnectLater])。 */
     private var reconnecting: Job? = null
 
     /** The master switch: the entry is on the settings home page, visible and switchable in every build. */
@@ -475,6 +493,7 @@ class ProactiveRuntime(
             app.registerReceiver(r, filter)
         }
         receiver = r
+        unwatchMain = mainScreen.watch { scope.launch { lock.refresh() } }
         lock.start()
         var handled = lock.locked.value
         run(policy.start(handled, connected.value))
@@ -512,6 +531,8 @@ class ProactiveRuntime(
         lock.stop()
         receiver?.let { runCatching { app.unregisterReceiver(it) } }
         receiver = null
+        unwatchMain?.invoke()
+        unwatchMain = null
     }
 
     private fun readLocked(): Boolean {
@@ -552,10 +573,12 @@ class ProactiveRuntime(
     }
 
     /**
-     * After an unbind request the system stops sending callbacks, and the disconnected callback may arrive late: treat the request as already disconnected,
-     * so that an unlock during this window is not treated as "still connected" and skipped for rebinding.
+     * 解绑请求发出后系统就不再送回调了,断开的回调可能晚到:请求发出去就当已断开,
+     * 免得这段时间里解锁被当成「还连着」而不去重绑。
+     * 别处要监听连着([keepBound])时不解绑:还连着,[connected] 照实留着,解锁时按「还连着」直接补收。
      */
     private fun unbind() {
+        if (runCatching(keepBound).getOrDefault(false)) return
         val s = service ?: return
         if (s.unbindQuietly()) {
             service = null
@@ -629,18 +652,10 @@ class ProactiveRuntime(
     }
 
     /**
-     * The listener component is disabled by default in the manifest (people who never used this feature do not see Claire in the system's
-     * "notification access" list); it is enabled the first time the feature is turned on and never disabled again (disabling makes the system
-     * revoke the access, see [setEnabled]).
+     * 清单里监听组件默认是停用的(没用过这个功能的人,系统「通知使用权」列表里没有 Mika);第一次打开功能时启用,
+     * 之后不再停用(停用会让系统收回使用权,见 [setEnabled])。和小应用的通知数据来源共用 [ListenerComponent]。
      */
-    private fun enableComponent() {
-        val pm = app.packageManager
-        runCatching {
-            if (pm.getComponentEnabledSetting(component) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
-                pm.setComponentEnabledSetting(component, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-            }
-        }.onFailure { Log.w(TAG, "cannot enable the notification listener", it) }
-    }
+    private fun enableComponent() = ListenerComponent.enable(app)
 
     // ---- Worth a reminder (see [NoticeHints]): in memory only, the capsule shows just the count; only on opening is it written as one message from Claire in a chat (see [NoticeTalks]) ----
 
@@ -710,10 +725,12 @@ class ProactiveRuntime(
 
         fun create(
             context: Context, access: () -> AppGate, accessChanges: Flow<AppGate>, triage: TriageHooks,
+            keepBound: () -> Boolean,
             shellRunner: () -> ShellCommandRunner,
         ) = ProactiveRuntime(
             context, FeatureFlags.get(context),
             NoticeAllowStore(File(context.applicationContext.filesDir, "proactive-allow.json")), access, accessChanges, shellRunner, triage,
+            keepBound,
         )
     }
 }

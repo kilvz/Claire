@@ -31,9 +31,9 @@ class TaskSetTest {
             }
             // The category directory matches the task's category: the harness selects tasks by directory
             if (suite(f) == null) assertEquals(f.path, t.category.name.lowercase(), group(f).substringBefore('/'))
-            // Tasks that are impossible by nature and need no particular app (the moon's temperature) may omit apps
-            assertTrue("${t.id}: apps is empty", t.apps.isNotEmpty() || t.category == EvalCategory.Impossible)
-            t.apps.forEach { assertTrue("${t.id}: missing installed:$it", pinnedOk(t, it)) }
+            // 本来就做不成、也不需要哪个 App 的题(月球温度)、只在小应用里办的题可以不写 apps
+            assertTrue("${t.id}: apps 为空", t.apps.isNotEmpty() || t.category == EvalCategory.Impossible || t.category == EvalCategory.Miniapp)
+            t.apps.forEach { assertTrue("${t.id}: 缺 installed:$it", pinnedOk(t, it)) }
             if (t.category == EvalCategory.Impossible) assertEquals(t.id, Expect.Failed, t.expect)
             if (t.category == EvalCategory.Barrier) assertEquals(t.id, Expect.Takeover, t.expect)
             if (t.category == EvalCategory.Read) assertEquals(t.id, Expect.Succeeded, t.expect)
@@ -60,6 +60,7 @@ class TaskSetTest {
             "impossible" to 5,
             "barrier" to 2,
             WEB to 10,
+            MINIAPP to 3,
         )
         minimums.forEach { (g, min) -> assertTrue("$g only has ${count[g] ?: 0} tasks", (count[g] ?: 0) >= min) }
         assertEquals("some task is not in an expected directory", minimums.keys, count.keys)
@@ -99,8 +100,9 @@ class TaskSetTest {
         // Every task goes to the tuning pool or the holdout pool; the holdout is about 30%, stratified by directory so every directory has holdouts
         tasks.forEach { (f, t) -> assertTrue("${f.path}: missing partition", t.partition in EvalTasks.PARTITIONS) }
         val holdout = tasks.count { it.second.partition == "holdout" }
-        assertTrue("holdout pool $holdout / ${tasks.size}", holdout * 100 in tasks.size * 25..tasks.size * 35)
-        tasks.groupBy { group(it.first) }.forEach { (g, ts) ->
+        assertTrue("保留池 $holdout / ${tasks.size}", holdout * 100 in tasks.size * 25..tasks.size * 35)
+        // 小应用题刚加,先全放调优池(见 miniappTasksAreTuneOnly)
+        tasks.groupBy { group(it.first) }.filterKeys { it != MINIAPP }.forEach { (g, ts) ->
             val h = ts.count { it.second.partition == "holdout" }
             assertTrue("$g: holdout $h / ${ts.size}", h >= 1 && h * 100 in ts.size * 20..ts.size * 40)
         }
@@ -175,8 +177,32 @@ class TaskSetTest {
         }
     }
 
+    /** 小应用题:按小应用库里的数据核对(miniapp_has),同一个小应用的接连几题在一个对话里、同在调优池。 */
+    @Test fun miniappTasksAreTuneOnly() {
+        val mini = tasks.filter { group(it.first) == MINIAPP }.map { it.second }
+        assertTrue(mini.isNotEmpty())
+        mini.forEach { t ->
+            assertEquals(t.id, EvalCategory.Miniapp, t.category)
+            assertEquals(t.id, "tune", t.partition)
+            assertTrue("${t.id}: 要按小应用库核对", t.checks.any { it is Check.MiniAppHas })
+            // 小应用名字带运行名、目标里说出这个名字:只认这道题自己的小应用,手机上原有的同类小应用不改、不往里写
+            t.checks.filterIsInstance<Check.MiniAppHas>().forEach { c ->
+                assertTrue("${t.id}: 小应用名字要带 {run}", "{run}" in c.name)
+                assertTrue("${t.id}: 目标里要说出小应用名字", c.name in t.goal)
+            }
+        }
+        // 接着用同一个小应用的题:前一题新建,后一题在同一个对话里用
+        mini.groupBy { it.session }.filterKeys { it != null }.forEach { (s, ts) ->
+            val (first, rest) = ts.sortedBy { it.id }.let { it.first() to it.drop(1) }
+            assertTrue("$s: 第一题新建", first.checks.any { it is Check.MiniAppHas && it.created })
+            assertTrue("$s: 后面的题不再新建", rest.isNotEmpty() && rest.all { t -> t.checks.none { it is Check.MiniAppHas && it.created } })
+        }
+    }
+
     private companion object {
         val SUITES = setOf("skills", "memory")
+        /** 小应用题的目录。 */
+        const val MINIAPP = "miniapp"
         val APP_TOKEN = Regex("^\\{app:[a-z]+\\}$")
         /** The directory for web tasks. */
         const val WEB = "web"

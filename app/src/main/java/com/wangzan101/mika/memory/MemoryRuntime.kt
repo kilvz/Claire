@@ -34,8 +34,11 @@ data class RunNotes(
     val skillNotes: List<SkillNote> = emptyList(),
 )
 
-/** Request to open "Memory & Skills" (clicking "Take a look" on the result card): [draftId] is the skill draft to view. */
-data class MemoryOpen(val draftId: String? = null)
+/**
+ * 打开「记忆与技能」的请求(结果卡片上点「看看」):[draftId] 是要看的技能草稿;
+ * [import] 是系统分享来的技能文件,进来就打开导入页预览它。
+ */
+data class MemoryOpen(val draftId: String? = null, val import: com.wangzan101.mika.skills.ui.SkillImportRequest? = null)
 
 /**
  * Memory storage, personal skills, switches and result card hints. The App creates one and exposes it via [Owner]:

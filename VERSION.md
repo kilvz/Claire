@@ -3,8 +3,8 @@
 Claire follows the same versioning scheme as Kai-custom: `a.b.c` with a
 recorded base version.
 
-- **Claire version:** 2.12.1 (versionCode 86)
-- **Base version:** upstream Mika, merged through commit `6e8bbb76b`
+- **Claire version:** 2.13.0 (versionCode 87)
+- **Base version:** upstream Mika, merged through commit `e45d4b0fb`
 - **Package:** `com.kilv.claire` since 1.1.0 — installs alongside Mika
   (1.0.0 was still `com.wangzan101.mika` and could not install next
   to it).

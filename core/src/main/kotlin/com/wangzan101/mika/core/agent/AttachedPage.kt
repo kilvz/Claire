@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.model.takeWhole
+
 /**
  * How the sentence is written when the user asks Claire in Claire's browser about the page they are currently
  * viewing: first a block explaining which page it is (fixed English, which the model understands at once; the
@@ -49,8 +51,8 @@ object AttachedPage {
     /** The block comes first and the words after; when the words are empty only the block remains. */
     fun compose(page: Page, words: String): String {
         val lines = mutableListOf(HEADER)
-        oneLine(page.title).take(MAX_TITLE).takeIf(String::isNotEmpty)?.let { lines += TITLE + it }
-        lines += URL + oneLine(page.url).take(MAX_URL)
+        oneLine(page.title).takeWhole(MAX_TITLE).takeIf(String::isNotEmpty)?.let { lines += TITLE + it }
+        lines += URL + oneLine(page.url).takeWhole(MAX_URL)
         clip(page.selection)?.let { sel ->
             lines += SELECTED
             sel.lines().forEach { lines += SELECTED_LINE + it }
@@ -91,7 +93,7 @@ object AttachedPage {
     /** The selected text: trimmed at both ends, trailing whitespace removed from each line, truncated with "…" appended if longer than [MAX_SELECTION]; null when empty. The block's end line never appears inside it. */
     fun clip(selection: String?): String? {
         val t = selection?.lines()?.joinToString("\n") { it.trimEnd() }?.trim()?.takeIf(String::isNotEmpty) ?: return null
-        val cut = if (t.length <= MAX_SELECTION) t else t.take(MAX_SELECTION).trimEnd() + "…"
+        val cut = if (t.length <= MAX_SELECTION) t else t.takeWhole(MAX_SELECTION).trimEnd() + "…"
         return cut.replace(END, "[End]")
     }
 

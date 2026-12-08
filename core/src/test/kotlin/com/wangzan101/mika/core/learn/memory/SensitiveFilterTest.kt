@@ -69,4 +69,25 @@ class SensitiveFilterTest {
         assertNotNull(SensitiveFilter.hit("the verification code was 552211"))
         assertNotNull(SensitiveFilter.hit("security code 998"+"7"))
     }
+
+    @Test fun passwordWithSymbolsHit() {
+        assertEquals("password", SensitiveFilter.hit("WiFi密码是 P@ssw0rd!"))
+        assertNotNull(SensitiveFilter.hit("密码是 Abc@1234"))
+        assertNotNull(SensitiveFilter.hit("密码是 my_pass123"))
+        assertNotNull(SensitiveFilter.hit("密码是 'qwe!123'"))
+        assertNotNull(SensitiveFilter.hit("P@ssw0rd!是我的密码"))
+        assertNotNull(SensitiveFilter.hit("my password is C0rr3ct!Horse"))
+    }
+
+    @Test fun quotedPasswordHit() {
+        assertNotNull(SensitiveFilter.hit("邮箱密码是 \"abc12345\""))
+    }
+
+    @Test fun symbolRulesDoNotFlagDescriptions() {
+        assertNull(SensitiveFilter.hit("密码为 12-32 位")) // 纯数字带分隔符:说的是长度
+        assertNull(SensitiveFilter.hit("password is n/a"))
+        assertNull(SensitiveFilter.hit("密码是 \$DB_PASSWORD")) // 变量,不是密码本身
+        assertNull(SensitiveFilter.hit("密码是 <your-password>"))
+        assertNull(SensitiveFilter.hit("My password can't be reset online")) // 缩写里的撇号不算密码里的符号
+    }
 }

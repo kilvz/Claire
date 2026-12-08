@@ -20,7 +20,8 @@
     <string name="gate_finish_app">「%1$s」要你在屏幕上处理，处理好了点继续</string>
     <string name="gate_finish_unknown">刚打开的 App 要你在屏幕上处理，处理好了点继续</string>
     <string name="gate_moved_away">你打开了这个 App,用完点继续</string>
-    <string name="gate_move_back_failed">没能把 App 挪回 Claire 的屏幕,点继续再试一次</string>
+    <string name="gate_moved_away_gave_up">你打开了这个 App,等了 %1$d 分钟没人点继续,任务已停下</string>
+    <string name="gate_move_back_failed">没能把 App 挪回 Mika 的屏幕,点继续再试一次</string>
     <string name="gate_shell_down">手机操作断开了,等它重新连上(或到设置里处理)后点继续</string>
     <plurals name="queue_ahead">
         <item quantity="other">排队中:前面还有 %1$d 个任务</item>
@@ -57,7 +58,7 @@
     <string name="task_running">正在执行</string>
     <string name="chip_thinking">正在思考</string>
     <string name="chip_take_over">等你接手</string>
-    <string name="channel_task_accepted">收到，任务已登记。</string>
+    <string name="channel_task_accepted">Mika 正在思考…</string>
     <string name="task_step_note">第 %1$d 步:%2$s</string>
     <string name="task_wait_unlock">等待解锁</string>
     <string name="task_wait_unlock_body">解锁手机后会自动继续</string>
@@ -84,7 +85,7 @@
     <string name="task_trigger_time_limit">定时任务运行超过 %1$d 分钟，已停下。</string>
     <string name="trigger_failed_streak">定时任务已连续失败 %1$d 次</string>
     <string name="trigger_failed_streak_hint">可以在定时任务页暂停或修改这个计划。</string>
-    <string name="task_no_phone_helper_shizuku">手机控制尚未就绪。请先启动 Shizuku 并给 Claire 授权（或到「设置 › 手机控制」里检查）。网页和文件任务不受影响。</string>
+    <string name="task_no_phone_helper_shizuku">手机控制尚未就绪。请先启动 Shizuku 并给 Mika 授权（或到「设置 › 手机操作」里检查）。网页和文件任务不受影响。</string>
     <string name="task_video_submitted">视频任务已提交</string>
     <string name="task_video_queued">视频任务排队中</string>
     <string name="task_video_running">正在生成视频…</string>

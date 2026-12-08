@@ -20,7 +20,8 @@
     <string name="gate_finish_app">“%1$s” cần bạn thao tác trên màn hình. Nhấn Tiếp tục khi xong</string>
     <string name="gate_finish_unknown">Ứng dụng vừa mở cần bạn thao tác trên màn hình. Nhấn Tiếp tục khi xong</string>
     <string name="gate_moved_away">Bạn đã mở ứng dụng này. Nhấn Tiếp tục khi bạn xong</string>
-    <string name="gate_move_back_failed">Không chuyển được ứng dụng trở lại màn hình của Claire. Nhấn Tiếp tục để thử lại</string>
+    <string name="gate_moved_away_gave_up">Bạn đã mở ứng dụng này. Không ai nhấn Tiếp tục trong %1$d phút, nên tác vụ đã dừng.</string>
+    <string name="gate_move_back_failed">Không chuyển được ứng dụng trở lại màn hình của Mika. Nhấn Tiếp tục để thử lại</string>
     <string name="gate_shell_down">Điều khiển điện thoại đã mất kết nối. Nhấn Tiếp tục khi nó kết nối lại (hoặc sửa trong Cài đặt)</string>
     <plurals name="queue_ahead">
         <item quantity="other">Đang xếp hàng: %1$d tác vụ ở phía trước</item>
@@ -57,7 +58,7 @@
     <string name="task_running">Đang chạy</string>
     <string name="chip_thinking">Đang suy nghĩ</string>
     <string name="chip_take_over">Tiếp quản</string>
-    <string name="channel_task_accepted">Đã rõ — tác vụ của bạn đã được ghi nhận.</string>
+    <string name="channel_task_accepted">Mika đang suy nghĩ…</string>
     <string name="task_step_note">Bước %1$d: %2$s</string>
     <string name="task_wait_unlock">Đang chờ mở khóa</string>
     <string name="task_wait_unlock_body">Sẽ tiếp tục khi bạn mở khóa điện thoại</string>

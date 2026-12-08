@@ -55,4 +55,19 @@ class ProviderVoiceOffersTest {
         assertTrue(pending.none { it.model.id == stt.id && it.model.stt != null })
         assertTrue(pending.any { it.model.tts != null && it.provider.id == "p1" })
     }
+
+    @Test fun `deleting owned service preserves adopted provider offers`() {
+        val store = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
+        val p = provider(ProviderConfig.Kind.OpenAiResponses, "https://api.openai.com/v1")
+        val offer = ProviderVoiceOffers.offers(p).single { it.tts != null }
+        ProviderVoiceOffers.adopt(store, p, offer, VoiceCapability.TTS)
+        val providerModels = store.state.value.models.filter { it.serviceId == "provider:p1" }
+        store.upsertService(VoiceService("owned", "Owned", VoiceAccount.VoiceOwned("owned-secret")))
+
+        assertTrue(VoiceAccountManager(store, testCredentialStore()).deleteVoiceService("owned"))
+        assertTrue(store.state.value.services.any { it.id == "provider:p1" })
+        assertEquals(providerModels, store.state.value.models.filter { it.serviceId == "provider:p1" })
+        val pending = ProviderVoiceOffers.pending(listOf(p), store.state.value)
+        assertTrue(pending.none { it.model.id == offer.id && it.model.tts != null })
+    }
 }

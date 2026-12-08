@@ -36,15 +36,25 @@ fun ProviderStore.activeApiKey(providerId: String): String? {
 }
 
 /**
- * The provider's key for features that take a plain API key (speech, images, trial calls): null for account sign-ins, whose stored value is a session
- * (ChatGPT, xAI, OpenCode Go) and must never be sent as an API key.
+ * 每次请求现取一把密钥交给池轮换:池里有可用密钥给池里那把,全在冷却/耗尽时落回第一把如实报错。
+ * 上游拒了这把(见 [com.wangzan101.mika.core.model.keyRejectionOf])时按状态记账(429 冷却、401/403 耗尽)。没存 Key 时为 null。
+ * 对话模型和不走对话的能力(图片、朗读、视频、决策、搜索接地)都经这里取密钥,免得把逗号/换行连起来的整串当成一把发出去。
  */
-fun ProviderStore.plainApiKey(providerId: String): String? = when (provider(providerId)?.kind) {
-    ProviderConfig.Kind.ChatGpt, ProviderConfig.Kind.Xai, ProviderConfig.Kind.OpenCodeGo -> null
-    else -> activeApiKey(providerId)
+fun ProviderStore.keyRotation(providerId: String): ProviderKeyRotation? {
+    if (providerKey(providerId) == null) return null
+    return ProviderKeyRotation(
+        nextKey = { activeApiKey(providerId) },
+        onKeyRejected = { key, retryAfterMs, status -> KeyPoolManager.shared.markRejected(providerId, key, status, retryAfterMs) },
+    )
 }
 
-/** The key of the provider this model config belongs to. Dynamically prefers returning a healthy active key from the KeyPool. */
+/** 一次请求按密钥池轮换用的两样:现取下一把密钥,和这把被拒时的记账。 */
+class ProviderKeyRotation(
+    val nextKey: () -> String?,
+    val onKeyRejected: (key: String, retryAfterMs: Long?, status: Int) -> Unit,
+)
+
+/** 这个模型配置所属服务商的 Key。动态优先从 KeyPool 中返回健康的活跃密钥。 */
 fun ProviderStore.apiKey(configId: String): String? =
     _configs.value.firstOrNull { it.id == configId }?.let { activeApiKey(it.providerId) }
 
@@ -54,9 +64,9 @@ fun ProviderStore.providerKey(providerId: String): String? {
     return runCatching { String(cipher.decrypt(decode(enc))) }.getOrNull()
 }
 
-/** Fetches a key only for a provider config that still matches this allowance query. */
+/** 只为仍匹配这次额度查询的服务商配置取 Key;存着多把时只取池里的一把,不能把整串当成一把发出去。 */
 internal fun ProviderStore.allowanceKey(provider: Provider, revision: Long): String? = synchronized(this) {
-    if (matchesAllowanceConnection(provider, revision)) providerKey(provider.id) else null }
+    if (matchesAllowanceConnection(provider, revision)) providerKeys(provider.id).firstOrNull() else null }
 
 internal fun ProviderStore.matchesAllowanceConnection(provider: Provider, revision: Long): Boolean {
     val current = provider(provider.id) ?: return false

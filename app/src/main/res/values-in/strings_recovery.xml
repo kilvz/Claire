@@ -25,4 +25,9 @@
     <string name="rec_exclude_recents">Sembunyikan dari Terbaru</string>
     <string name="rec_exclude_recents_sub">Jangan tampilkan Claire di daftar aplikasi terbaru sistem.</string>
     <string name="rec_exclude_recents_failed">Visibilitas di Terbaru tidak bisa diubah. Pilihan tersimpan tidak berubah; coba lagi.</string>
+    <string name="rec_failed_reason">Alasan: %1$s</string>
+    <string name="rec_restart_failed">Gagal memulai ulang layanan aksesibilitas secara otomatis.</string>
+    <string name="rec_hint_oplus">Di ponsel OPPO, OnePlus, dan realme: di Opsi pengembang, aktifkan “Nonaktifkan pemantauan izin”, lalu coba lagi.</string>
+    <string name="rec_hint_xiaomi">Di ponsel Xiaomi, Redmi, dan POCO: di Opsi pengembang, aktifkan “Debugging USB (Setelan keamanan)”, lalu coba lagi.</string>
+    <string name="rec_hint_generic">Di Opsi pengembang, cari sakelar keamanan yang terkait dengan debugging USB atau pemantauan izin (misalnya “Debugging USB (Setelan keamanan)” atau “Nonaktifkan pemantauan izin”), izinkan debugging memberi izin, lalu coba lagi.</string>
 </resources>

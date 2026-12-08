@@ -58,10 +58,12 @@
     <string name="settings_live_task_updates_detail">اختر ما إذا كنت تريد عرض المهام الجارية في شريط الحالة</string>
     <string name="settings_keep_on">إبقاء الشاشة قيد التشغيل</string>
     <string name="settings_mute">كتم التطبيق المستخدم</string>
+    <string name="settings_animations_off">إيقاف الرسوم المتحركة أثناء العمل</string>
+    <string name="settings_animations_off_summary">تتبدّل الشاشات أسرع، لكن الرسوم المتحركة تتوقف في الهاتف كله أثناء المهام، حتى في التطبيقات التي تستخدمها؛ وتُستعاد إعداداتك عند انتهاء المهام</string>
     <string name="settings_pace">سرعة التشغيل</string>
-    <string name="settings_pace_fast">سريع</string>
+    <string name="settings_pace_fast">سريع (افتراضي)</string>
     <string name="settings_pace_fast_detail">دون توقف بين الخطوات؛ يُملأ النص دفعة واحدة</string>
-    <string name="settings_pace_standard">عادي (افتراضي)</string>
+    <string name="settings_pace_standard">عادي</string>
     <string name="settings_pace_standard_detail">يكتب كالشخص ويتوقف قليلًا بين الخطوات؛ ويبطؤ في التطبيقات التي تمنع الاستخدام السريع</string>
     <string name="settings_pace_human">أقرب إلى تصرف البشر</string>
     <string name="settings_pace_human_detail">بطيء في كل التطبيقات، إذ يقرأ كل شاشة قبل المتابعة</string>
@@ -115,7 +117,11 @@
     </plurals>
     <string name="routes_clear_all">مسح الكل</string>
     <string name="routes_clear_title">هل تريد مسح كل المسارات المحفوظة؟</string>
-    <string name="routes_clear_body">بعد المسح، ستعود Claire في المرة القادمة إلى حل الأمور خطوة بخطوة. لن تتأثر الإعدادات الأخرى.</string>
+    <string name="routes_clear_body">بعد المسح، ستعود Mika في المرة القادمة إلى حل الأمور خطوة بخطوة. لن تتأثر الإعدادات الأخرى.</string>
+    <string name="routes_disabled_note">أُوقف تلقائيًا بعد تكرار عدم التطابق. لن يُنفَّذ من تلقاء نفسه حتى تعيد تفعيله.</string>
+    <string name="routes_enable">إعادة التفعيل</string>
+    <string name="routes_delete_title">حذف هذا المسار؟</string>
+    <string name="routes_delete_body">سيُحذف «%1$s». تبقى المسارات الأخرى، وستحل Mika هذا الأمر خطوة بخطوة في المرة القادمة.</string>
     <string name="clear">مسح</string>
     <string name="net_proxy">وكيل الشبكة</string>
     <string name="net_proxy_row_sub">لطلبات النماذج والتحديثات ومتصفح التطبيق والأوامر</string>
@@ -126,8 +132,8 @@
     <string name="net_proxy_container_only">لا تُستخدم وكلاء https إلا لأوامر «الملفات وبيئة الحوسبة»؛ أما اتصالات Claire نفسها فتبقى مباشرة. استخدم http:// أو socks5:// لتغطية كل شيء.</string>
     <string name="net_proxy_browser_unsupported">لا يستطيع WebView في هذا الهاتف استخدام وكيل منفصل، لذا يتصل متصفح التطبيق مباشرةً.</string>
     <string name="net_proxy_browser_socks_auth">لا يستطيع متصفح التطبيق استخدام وكيل SOCKS يتطلب اسم مستخدم وكلمة مرور، لذا يتصل مباشرةً.</string>
-    <string name="net_proxy_unreachable">تعذر الوصول إلى وكيل الشبكة أو لم يُمرّر الطلب. تحقق من أن الوكيل يعمل ومن صحة العنوان في «الإعدادات › وكيل الشبكة».</string>
-    <string name="net_proxy_auth_failed">رفض وكيل الشبكة اسم المستخدم أو كلمة المرور. تحقق منهما في «الإعدادات › وكيل الشبكة».</string>
+    <string name="net_proxy_unreachable">تعذر الوصول إلى وكيل الشبكة أو لم يُمرّر الطلب. تحقق من أن الوكيل يعمل ومن صحة العنوان في «الإعدادات › متقدم › وكيل الشبكة».</string>
+    <string name="net_proxy_auth_failed">رفض وكيل الشبكة اسم المستخدم أو كلمة المرور. تحقق منهما في «الإعدادات › متقدم › وكيل الشبكة».</string>
     <string name="sandbox_usage">المساحة المستخدمة</string>
     <string name="sandbox_usage_total">الإجمالي</string>
     <string name="sandbox_usage_runtime">بيئة التشغيل</string>
@@ -161,6 +167,9 @@
     <string name="skin_clear">استخدام الخلفية العادية</string>
     <string name="skin_failed">تعذّرت قراءة هذه الصورة</string>
     <string name="skin_change">اختيار صورة أخرى</string>
+    <string name="logo_group">الشعار</string>
+    <string name="logo_reset">استخدام الشعار الافتراضي</string>
+    <string name="logo_about">ستستخدم الكبسولة العائمة والشعار داخل التطبيق هذه الصورة. أيقونة الشاشة الرئيسية لا تتغير.</string>
     <string name="skin_scrim">تعتيم الصورة</string>
     <string name="skin_position">موضع الصورة</string>
     <string name="skin_blur">التمويه</string>
@@ -203,6 +212,8 @@
     <string name="mcp_servers_signing_in">بانتظار تسجيل الدخول من المتصفح…</string>
     <string name="mcp_servers_sign_in_ok">تم تسجيل الدخول. استخدم «حفظ واختبار» للتحقق من الأدوات.</string>
     <string name="mcp_servers_sign_in_failed">فشل تسجيل الدخول: %1$s</string>
+    <string name="mcp_oauth_page_ok">اكتمل تسجيل الدخول. يمكنك العودة إلى Mika.</string>
+    <string name="mcp_oauth_page_failed">فشل تسجيل الدخول. عُد إلى Mika وحاول مرة أخرى.</string>
     <string name="mcp_servers_run_failed">خوادم MCP غير متاحة: %1$s</string>
     <string name="mcp_servers_status_ok">متاح · %1$d أدوات</string>
     <string name="mcp_servers_status_fail">فشل الاتصال: %1$s</string>
@@ -250,6 +261,10 @@
     <string name="mcp_manage_reauthorize">تسجيل الدخول مجددًا</string>
     <string name="mcp_manage_replace">استبدال بيانات الاعتماد</string>
     <string name="mcp_manage_replace_hint">اترك الحقل فارغًا للاحتفاظ بالقيمة الحالية.</string>
+    <string name="mcp_manage_replace_single_hint">أدخل بيانات اعتماد جديدة لاستبدال القيمة الحالية.</string>
+    <string name="mcp_manage_clear_token">مسح الرمز المحفوظ</string>
+    <string name="mcp_clear_token_title">مسح رمز الوصول المحفوظ؟</string>
+    <string name="mcp_clear_token_body">يزيل رمز الوصول المحفوظ لهذا الخادم من هذا الهاتف. ستتصل الطلبات القادمة دون رمز.</string>
     <string name="mcp_manage_edit">تعديل التفاصيل</string>
     <string name="mcp_manage_delete_note">الحذف يزيل هذا الخادم وبيانات الاعتماد المحفوظة من Claire، لكنه لا يلغي الوصول الذي منحته في الموقع الرسمي للخدمة.</string>
     <string name="mcp_custom_headers">ترويسات الطلب</string>
@@ -288,6 +303,8 @@
     <string name="settings_capabilities">القدرات</string>
     <string name="settings_preferences">التفضيلات</string>
     <string name="settings_data">البيانات</string>
+    <string name="settings_keep_run_screens">الاحتفاظ بلقطات شاشة التشغيل</string>
+    <string name="settings_keep_run_screens_sub">تحتفظ سجلات التشغيل بالشاشات التي قرأها Mika لتتمكن من مراجعة المهمة لاحقًا. أوقفه لإيقاف حفظها وحذف ما حُفظ منها.</string>
     <string name="settings_extensions">الإضافات والاتصالات</string>
     <string name="settings_network">الشبكة</string>
     <string name="settings_runtime">بيئة التشغيل</string>
@@ -323,7 +340,7 @@
         <item quantity="other">%1$d MB</item>
     </plurals>
     <string name="settings_workspace_size_limit">حد مساحة العمل الواحدة</string>
-    <string name="settings_workspace_size_limit_sub">مساحة التخزين لمرفقات المحادثة والملفات المستوردة من الجهاز. الافتراضي 4 GB.</string>
+    <string name="settings_workspace_size_limit_sub">مساحة لكل مساحة عمل، ويُحتسب كل ما يُحفظ فيها: الملفات التي تُنشأ في وضع الحماية، ومرفقات المحادثة، والملفات المستوردة من الجهاز، والصور الواردة من تطبيقات الدردشة، والملفات المرسلة من الحاسوب. الافتراضي 4 GB.</string>
     <plurals name="settings_workspace_size_limit_gb_n">
         <item quantity="zero">%1$d GB</item>
         <item quantity="one">%1$d GB</item>
@@ -334,4 +351,6 @@
     </plurals>
     <string name="settings_search_hint">ابحث في الإعدادات</string>
     <string name="settings_search_empty">لا توجد إعدادات مطابقة</string>
+    <string name="settings_splash_skip">تخطي إعلانات البدء</string>
+    <string name="settings_splash_skip_sub">النقر على \"تخطي\" عندما يعرض تطبيق تفتحه إعلان بدء</string>
 </resources>

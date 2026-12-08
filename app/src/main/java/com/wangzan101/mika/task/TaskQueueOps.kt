@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import android.util.Log
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.i18n.tr
 import android.os.Build
@@ -10,6 +11,7 @@ import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Channel
 import com.wangzan101.mika.core.run.Delivery
+import com.wangzan101.mika.core.run.RunDeliveryIds
 import com.wangzan101.mika.core.run.SendOutcome
 import com.wangzan101.mika.settings.FeatureFlags
 import kotlinx.coroutines.CancellationException
@@ -17,6 +19,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.wangzan101.mika.task.TaskService.Companion.TAG
 import com.wangzan101.mika.task.TaskService.Companion.nextResultId
 import com.wangzan101.mika.task.TaskService.Companion.notifyDelivery
 import com.wangzan101.mika.task.TaskService.Companion.start
@@ -48,8 +51,8 @@ internal fun ownResultNotice(
 ): Boolean = delivery.restored || runKey == null || !deskReportsEnding(runKey, end)
 
 /**
- * Cap on total tasks: a wide constant (see [TaskCapacity]); the number of tasks using the phone at the same time is governed by [seatLimit].
- * Published to [TaskCenterState.parallelLimit] each time a start-or-queue decision is made, so the foreground predicts from the same number.
+ * 任务总数上限:宽的常量(见 [TaskCapacity]),同时操作手机的任务数由 [seatLimit] 管。
+ * 每次决定开始还是排队时发布到 [TaskCenterState.parallelLimit](它一建好就是同一个数),前台按同一个数预判。
  */
 internal fun TaskService.limit(): ParallelLimit =
     ParallelLimit(TaskCapacity.max(lowRam), null).also { taskState._parallelLimit.value = it }
@@ -120,11 +123,8 @@ internal fun channelForId(
 
 internal fun TaskService.channelFor(peer: ChannelPeer, scheduled: Boolean = false): Channel = when (peer.channelId) {
     LocalChannel.ID -> if (scheduled) scheduledLocalChannel else localChannel
-    else -> {
-        val app = application as MikaApp
-        checkNotNull(channelForId(peer.channelId, app.wechat::channelFor, app.telegram::channelFor)) {
-            "unknown channel ${peer.channelId}"
-        }
+    else -> checkNotNull((application as com.wangzan101.mika.MikaApp).channels.channelFor(peer.channelId)) {
+        "unknown channel ${peer.channelId}"
     }
 }
 
@@ -142,42 +142,8 @@ internal fun TaskService.acceptChannel(run: TaskRun) {
     val peer = run.channelPeer ?: return
     val channel = channelFor(peer)
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
-        if (channel.shouldAcknowledge(peer)) {
-            outbox.deliver(channel, peer,
-                Delivery.Notice("accepted:${run.key}", peer.threadId, tr(R.string.channel_task_accepted)))
-        }
-    }
-    startChannelTyping(run)
-}
-
-/** Telegram shows "typing..." for about 5 seconds; refresh this often while a channel task runs. */
-private const val TYPING_INTERVAL_MS = 4_000L
-
-/**
- * "typing..." while a channel task runs. One loop per run at most (a
- * second accept for the same run replaces the old loop); the loop ends
- * the moment the run leaves the center, and [onRunEnded] cancels it
- * outright. Typing is best-effort — a failure is swallowed inside
- * [Channel.typing] and can never fail, delay or duplicate the task.
- */
-private val typingJobs = mutableMapOf<String, Job>()
-private val typingLock = Any()
-
-internal fun TaskService.startChannelTyping(run: TaskRun) {
-    val peer = run.channelPeer ?: return
-    val job = scope.launch {
-        while (center.runs().any { it.key == run.key }) {
-            runCatching { channelFor(peer).typing(peer) }
-                .onFailure { if (it is CancellationException) throw it }
-            delay(TYPING_INTERVAL_MS)
-        }
-    }
-    synchronized(typingLock) {
-        typingJobs[run.key]?.cancel()
-        typingJobs[run.key] = job
-    }
-    job.invokeOnCompletion {
-        synchronized(typingLock) { if (typingJobs[run.key] === job) typingJobs.remove(run.key) }
+        outbox.deliver(channelFor(peer), peer,
+            Delivery.Notice(RunDeliveryIds.accepted(run.key), peer.threadId, tr(R.string.channel_task_accepted)))
     }
 }
 
@@ -199,6 +165,19 @@ internal fun TaskService.cancelQueued(run: TaskRun) {
     recordTurn(ConversationStore.shared(this), run, TaskState.Cancelled, null, audios = run.audios.value, videos = run.videos.value)
     run.mcpExternalId = null
     publishRuns()
+    tellChannelCancelledWhileQueued(run)
     center.queued().forEachIndexed { i, q -> q.queue(i + 1) }
     drainReady(run.conversationId)
+}
+
+/**
+ * 排队中被取消的渠道任务补一条「已停止」:登记时发过「正在思考」占位,占位按任务记、只在结果和提问送达时删,
+ * 排队中被取消的不走收尾那一段,不补就一直留着。同登记确认一样尽力发,发不出去就算了;渠道已经删掉也不挡取消。
+ */
+internal fun TaskService.tellChannelCancelledWhileQueued(run: TaskRun) {
+    val peer = run.channelPeer ?: return
+    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        runCatching { outbox.deliver(channelFor(peer), peer, queuedCancelDelivery(peer, run.key, run.conversationId)) }
+            .onFailure { Log.w(TAG, "queued cancel notice failed", it) }
+    }
 }

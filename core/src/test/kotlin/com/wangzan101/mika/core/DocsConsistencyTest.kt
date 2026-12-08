@@ -77,8 +77,8 @@ class DocsConsistencyTest {
     private val notIdentifier = Regex("""[\s<>*…{}()=:"'$,;|#]""")
     private val pathExtensions = setOf("kt", "kts", "java", "md", "json", "xml", "txt", "yml", "yaml", "gradle", "toml", "properties", "py", "sh", "js", "html", "pro", "aidl", "cpp", "h")
     private val tool = Regex("""[a-z][a-z0-9]*(_[a-z0-9]+)+""")
-    // Status codes are not model tool names even when their prefix matches a tool; field names in WeChat messages are the same (not tools exposed to the model).
-    private val nonToolNames = setOf("copy_not_found", "copy_not_opened", "task_progress", "image_item")
+    // 状态码不是模型工具名,即使其前缀与工具相同;微信消息里的字段名、评测题的核对项类型(eval/README.md)也一样(不是发给模型的工具)。
+    private val nonToolNames = setOf("copy_not_found", "copy_not_opened", "task_progress", "image_item", "miniapp_has")
 
     /**
      * Tools the front desk (chat, calls) registers for the model: defined in [DeskTools], not in the Agent's tool table; when the docs mention them, treat them as really existing.
@@ -95,12 +95,18 @@ class DocsConsistencyTest {
      * Names of the computer/remote API, not tool names exposed to the model. `mika_` is now the prefix of our own tools,
      * so these remote call names in the docs can no longer pass automatically by "unknown prefix"; list them one by one.
      */
-    private val remoteApiNames = setOf(
-        "mika_run_task", "mika_task_status", "mika_wait_task", "mika_answer", "mika_steer_task",
-        "mika_cancel_task", "mika_list_tasks", "mika_device_state", "mika_wake_device", "mika_unlock_device",
-        // Names of the computer-side control API (not tools exposed to the model); `task_` became a tool prefix because of task_memory_*, so it must be listed one by one too.
-        "task_steer", "task_id", "task_recovery", "task_files", "task_interrupted", "task_result_v2",
-    )
+    /** 电脑经 MCP 调的工具名:从 core/mcp 源码里的 `"mika_…"` 字面量取,新增工具不用再回来登记。 */
+    private val mcpToolNames: Set<String> by lazy {
+        File(root, "core/src/main/kotlin/com/wangzan101/mika/core/mcp").walkTopDown().filter { it.extension == "kt" }
+            .flatMap { Regex("\"(mika_[a-z_]+)\"").findAll(it.readText()).map { m -> m.groupValues[1] } }.toSet()
+    }
+
+    private val remoteApiNames: Set<String> by lazy {
+        mcpToolNames + setOf(
+            // 电脑侧控制 API 的名字(不是发给模型的工具);`task_` 因 task_memory_* 成了工具前缀后也要逐个列出。
+            "task_steer", "task_id", "task_recovery", "task_files", "task_interrupted", "task_result_v2",
+        )
+    }
 
     private fun isPath(s: String): Boolean =
         !s.startsWith("/") && !s.startsWith("~") && "://" !in s &&
@@ -120,6 +126,9 @@ class DocsConsistencyTest {
     private fun pathExists(rel: String): Boolean {
         val clean = rel.removePrefix("./").trimEnd('/')
         if (clean.isEmpty() || clean in runtimeOnly) return true
+        // 经过 build/、dist/ 这类目录的是构建产物,不在仓库里,不核对;
+        // 不能拿磁盘上有没有来判断,否则本机编译过就通过、CI 的干净检出就失败
+        if (clean.split('/').any { it in skipDirs }) return true
         val dir = rel.endsWith("/")
         // The "..." elision form: the head is a real directory prefix, the tail is the end of some file path (the extension may be left off)
         if ("..." in clean) {
@@ -215,6 +224,15 @@ class DocsConsistencyTest {
         // Front-desk tools (registered for both chat and calls) count as existing when mentioned in the docs
         assertTrue(sessionToolNames.containsAll(listOf("dispatch_task", "add_to_task", "answer_task", "cancel_task", "ask_owner")))
         assertTrue(spans(docs().joinToString("\n") { it.readText() }).size > 50)
+    }
+
+    @Test fun buildOutputsAreNotCheckedAgainstTheDisk() {
+        // 本机编译过和 CI 干净检出的结果要一样:构建产物的路径一律不核对,真的源码路径照样核对
+        listOf("app/build/outputs/apk/release/", "core/build/reports/tests/repoTest/index.html", "app/build/nope.apk").forEach {
+            assertTrue(it, pathExists(it))
+        }
+        assertTrue(pathExists("app/build.gradle.kts"))
+        assertTrue(!pathExists("app/src/main/java/NoSuchFile.kt"))
     }
 
     @Test fun docsMentionOnlyThingsThatExist() {

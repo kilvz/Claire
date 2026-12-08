@@ -4,10 +4,12 @@ import com.wangzan101.mika.core.screen.observation.Place
 import com.wangzan101.mika.core.screen.observation.PlaceKind
 import com.wangzan101.mika.core.prompt.Feedback
 import com.wangzan101.mika.core.model.Author
+import com.wangzan101.mika.core.learn.knowledge.AppCandidates
 import com.wangzan101.mika.core.learn.knowledge.ChannelAdvisor
 import com.wangzan101.mika.core.learn.knowledge.KnowledgeEntry
 import com.wangzan101.mika.core.learn.memory.MemoryContext
 import com.wangzan101.mika.core.learn.memory.ProfileContext
+import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.core.learn.knowledge.toolsNote
 import com.wangzan101.mika.core.model.Message
 import com.wangzan101.mika.core.model.Part
@@ -24,6 +26,7 @@ import com.wangzan101.mika.core.general.HISTORY_READ
 import com.wangzan101.mika.core.general.VIEW_USER_SCREEN
 import com.wangzan101.mika.core.agent.AgentLoop.LoopHistory
 import com.wangzan101.mika.core.agent.AgentLoop.LoopOpening
+import com.wangzan101.mika.core.agent.AgentLoop.Companion.APP_CANDIDATES_STATE
 import com.wangzan101.mika.core.agent.AgentLoop.Companion.STEER_MARKER
 
 // Agent loop: opening and history preparation, knowledge injection, runtime state and steer assembly
@@ -56,8 +59,8 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
     // If the memory file could not be read last time (the keystore was temporarily unavailable), read it again; if it still cannot be read, this run goes without memory
     // The product path uses Auto: if the total amount of memory fits, inject all of it (so retrieval misses nothing); only fall back to retrieval when it does not fit
     val block = memory?.takeIf { it.reloadIfNeeded() }?.let {
-        MemoryContext.build(it.items.value, task, priorTurns.lastOrNull()?.userText, tools.legacy::rewrite,
-            mode = MemoryContext.Mode.Auto)
+        MemoryContext.build(it.items.value, PageValues.plain(task), priorTurns.lastOrNull()?.userText?.let(PageValues::plain), tools.legacy::rewrite,
+            mode = MemoryContext.Mode.Auto, contextTokens = model.capabilities.contextTokens)
     }
     if (block?.message != null) {
         usedMemory = block.usedIds
@@ -70,9 +73,21 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
 internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory {
     val installed = try { installedApps() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
     val labels = installed.toMap()
-    val matched = knowledge?.matchTask(opening.task, Int.MAX_VALUE, installed).orEmpty()
+    openingMark("apps")
+    // 按字找 App、知识、技能用原字(小应用页面值的标记去掉,见 PageValues);交给模型的照旧是 opening.task
+    val words = PageValues.plain(opening.task)
+    val matched = knowledge?.matchTask(words, Int.MAX_VALUE, installed).orEmpty()
+    openingMark("knowledge")
     stages?.prepare(latestWords, installed, matched)
-    val index = if (skills != null && recommendSkills) GuideRecommender.index(skills, opening.task) else null
+    openingMark("stages")
+    // 话里可能指的已装 App:知识条目已给过包名的不重复给
+    val candidates = AppCandidates.resolve(words, installed, appKinds,
+        covered = matched.flatMap { it.packages }.toSet(),
+        otherNames = matched.flatMap { listOf(it.display, it.name) + it.aliases }).also { c ->
+        if (c.isNotEmpty()) emit(RunEvent.State(now(), APP_CANDIDATES_STATE, c.joinToString(",") { it.pkg }))
+    }
+    openingMark("candidates")
+    val index = if (skills != null && recommendSkills) GuideRecommender.index(skills, words, model.capabilities.contextTokens) else null
     val start = ctx.start(
         opening.task, priorTurns = opening.context?.let { (it.parts.single() as Part.Text).text }?.let { prior ->
             // Say a word when what earlier turns read can be looked up (only for turns that have a recorded run, and when history_read is provided)
@@ -81,24 +96,26 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
         memory = listOfNotNull(ProfileContext.render(profileSnapshot), opening.memoryMessage).takeIf { it.isNotEmpty() }?.joinToString("\n\n"),
         observed = observed,
         deskNote = deskNote,
-        channel = if (knowledge != null) channelLine(matched) else null,
+        channel = listOfNotNull(if (knowledge != null) channelLine(matched) else null, AppCandidates.line(candidates)).joinToString("\n").ifEmpty { null },
         knowledge = matched, knowledgeNote = toolsNote(tools.scriptsOffered()), withLinks = flags.deepLinks,
+        miniapps = miniapps,
         skillsIndex = index,
         taskImages = opening.screen?.images.orEmpty(), screens = opening.screen?.details.orEmpty(),
     )
     val history = start.messages.toMutableList()
-    // Carries the "obtained from notifications" block: record it (length only). It counts as given regardless of whether it ended up fitting
+    openingMark("context")
+    // 带了「从通知里得来的」那一段:记一笔(只记长度)。给了就算,不看最后放没放得下
     observed?.let { emit(RunEvent.State(now(), ObservedContext.RUN_STATE, it.length.toString())) }
     start.knowledge.filter { it.trial }.forEach { emit(RunEvent.State(now(), "knowledge_trial_used", it.name)) }
-    // Links are given only when open_link is available, and only the ones actually handed to the model are allowed
-    if (flags.deepLinks) start.knowledge.forEach { if (it.links.isNotEmpty()) tools.allowLinks(it.links) }
+    // 链接只在 open_link 可用时给,且只放行真的给了模型的那几份
+    if (flags.deepLinks) start.knowledge.forEach { tools.allowLinks(it) }
     return LoopHistory(history, labels)
 }
 
 /** Add the reference material for the foreground app/site to the history (deterministically, without guessing from keywords); skills are all listed at the opening, so nothing is added here. For apps with screen maps, a section of the page structure is appended along with APP.md. */
 internal suspend fun AgentLoop.injectKnowledge(history: MutableList<Message>, e: KnowledgeEntry?, pkg: String?) {
     ctx.knowledge(e, toolsNote(tools.scriptsOffered()), flags.deepLinks)?.let { m ->
-        if (flags.deepLinks && e!!.links.isNotEmpty()) tools.allowLinks(e.links)
+        if (flags.deepLinks) tools.allowLinks(e!!)
         history += m
         if (e?.trial == true) emit(RunEvent.State(now(), "knowledge_trial_used", e.name))
     }

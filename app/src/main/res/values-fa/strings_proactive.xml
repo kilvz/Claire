@@ -17,8 +17,8 @@
     <string name="proactive_helper_grant_confirm">اجازه</string>
     <string name="proactive_helper_unavailable">کنترل گوشی هنوز آماده نیست. اول آن را راه‌اندازی کنید یا از «دادن دسترسی» در بالا استفاده کنید.</string>
     <string name="proactive_helper_failed">از این راه اجازه داده نشد. «دادن دسترسی» در بالا را امتحان کنید.</string>
-    <string name="proactive_off_note">با خاموش‌کردن کلید، دیگر چیزی خوانده یا فرستاده نمی‌شود و اعلان‌های پردازش‌نشده و متن ذخیره‌شدهٔ اعلان‌ها پاک می‌شوند. موضوع‌ها، مخاطبان و خلاصه‌هایی که گردآوری شده‌اند می‌مانند؛ آن‌ها را در «آنچه Claire گردآورده» پاک کنید. دسترسی به اعلان‌ها تا وقتی در تنظیمات سیستم لغوش نکنید برقرار می‌ماند.</string>
-    <string name="proactive_triage_no_model">هیچ مدلی تنظیم نشده است. اول از تنظیمات › مدل‌ها یکی را انتخاب کنید.</string>
+    <string name="proactive_off_note">با خاموش‌کردن کلید، دیگر چیزی خوانده یا فرستاده نمی‌شود و اعلان‌های پردازش‌نشده و متن ذخیره‌شدهٔ اعلان‌ها پاک می‌شوند. موضوع‌ها، مخاطبان و خلاصه‌هایی که گردآوری شده‌اند می‌مانند؛ آن‌ها را در «آنچه Mika گردآورده» پاک کنید. دسترسی به اعلان‌ها تا وقتی در تنظیمات سیستم لغوش نکنید برقرار می‌ماند.</string>
+    <string name="proactive_triage_no_model">هیچ مدلی تنظیم نشده است. اول از تنظیمات › مدل یکی را انتخاب کنید.</string>
     <string name="proactive_triage_consent_title">اعلان‌ها به مدل فرستاده شوند؟</string>
     <string name="proactive_triage_reconfirm">ارائه‌دهنده یا مدل عوض شده است. تا تأیید دوبارهٔ شما متوقف است.</string>
     <string name="proactive_triage_reconfirm_action">تأیید</string>

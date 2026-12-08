@@ -19,17 +19,19 @@ import okhttp3.Request
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The Anthropic Messages API.
- * - System messages in the history are merged into the system text (Anthropic has no system-role messages).
- * - When a thinking effort is chosen, adaptive thinking is enabled (`thinking.type = adaptive`) and the level goes into `output_config.effort`; choosing `none` turns it off.
- *   When the listing states which thinking types the model accepts ([thinkingTypes]), the unsupported one is not sent (nothing is sent, leaving the server default).
- *   The thinking block's `signature` is stored in [Part.Thinking.opaque] together with the address it was received from ([SignedThinking]),
- *   and turns that contain tool calls pass it back unchanged to the same address (otherwise the server rejects it), with the blocks in the order they were received.
- *   The signature is also bound to the system prompt, the tools and the preceding messages at the time it was produced; once these change (expanding a group of tools, compacting history, etc.), models from Claude 5.1 on may
- *   reject the passed-back thinking blocks ([STALE_THINKING]); in that case, following the documented recovery, the thinking blocks are dropped and the request is sent once more (on these models Claire's thinking is only ever adaptive thinking, and the docs say
- *   adaptive thinking does not require assistant turns to start with a thinking block; here everything carried this time is dropped, see [dropStaleThinking]), and later requests no longer carry them
- *   ([staleThinking]).
- * - Adjacent messages with the same role are merged (Anthropic requires user/assistant alternation).
+ * Anthropic Messages API。
+ * - 历史里的 System 消息并入 system 文本(Anthropic 没有 system 角色消息)。
+ * - 选了思考强度时开自适应思考(`thinking.type = adaptive`)并把档位放进 `output_config.effort`;选 `none` 时关掉。
+ *   列表写明了模型接受哪几种思考方式([thinkingTypes])的,不接受的那种不发(什么都不发,按服务端默认)。
+ *   思考块的 `signature` 连同收到它的地址存在 [Part.Thinking.opaque] 里([SignedThinking]),
+ *   带工具调用的回合原样回传给同一个地址(不回传会被服务端拒绝),块的顺序照收到的不变。
+ *   签名还和产生它时的系统提示词、工具、前面的消息绑定;这些变了(展开一组工具、压缩历史等)以后,Claude 5.1 起的模型可能
+ *   拒绝回传的思考块([STALE_THINKING]),这时按文档的恢复办法去掉思考块再发一次(Mika 在这些模型上开思考只会是自适应思考,文档说
+ *   自适应思考不要求助手回合以思考块开头;这里把这次带的都去掉,见 [dropStaleThinking]),之后的请求也不再带它们
+ *   ([staleThinking])。
+ * - 相邻同角色消息合并(Anthropic 要求 user/assistant 交替)。
+ * - 调用方每轮只执行一个工具调用时([SingleToolCall]),带工具的请求发 `tool_choice: {type: auto, disable_parallel_tool_use: true}`;
+ *   兼容服务回 400 点了它的名时去掉再发一次,这个模型之后都不带([parallelRejected])。
  */
 class AnthropicModel(
     baseUrl: String = "https://api.anthropic.com",
@@ -37,7 +39,10 @@ class AnthropicModel(
     private val model: String,
     override val capabilities: Capabilities,
     private val http: OkHttpClient,
-    /** Reply limit (`max_tokens`, required); null uses the default: [THINKING_MAX_TOKENS] with thinking on, otherwise [DEFAULT_MAX_TOKENS]. */
+    /**
+     * 回复上限(`max_tokens`,必填);null 按 [OutputLimit.of]:模型资料写明的上限或默认值,和上下文预留同一个数。
+     * 开了思考时思考也占这份额度,所以不按开没开思考另给小数。
+     */
     maxTokens: Int? = null,
     /** Headers sent with every request (see [ClientHeaders]); the key header is added by the adapter itself. */
     private val headers: Map<String, String> = emptyMap(),
@@ -48,20 +53,20 @@ class AnthropicModel(
      * null means the listing does not say (the effort comes from another kind of listing), so it is sent as given.
      */
     private val thinkingTypes: List<String>? = null,
-    /** Supplies the key at request time instead of [apiKey] (subscription sign-in tokens can change between requests). */
-    private val keySupplier: (suspend () -> String?)? = null,
-    /** Called back with the HTTP status when a key is rejected upstream (429/401/403); the wiring decides by status how to react. */
+    private val keySupplier: (() -> String?)? = null,
+    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
-    private val endpoint = baseUrl.trimEnd('/') + "/v1/messages"
-    /** The `thinking.type` actually sent: `adaptive`, `disabled`, or null (not sent). */
+    // 地址末尾带了 /v1 的(不少兼容服务的文档这样写)去掉,免得拼成 /v1/v1/messages
+    private val endpoint = baseUrl.trim().trimEnd('/').removeSuffix("/v1") + "/v1/messages"
+    /** 实际发出的 `thinking.type`:`adaptive`、`disabled`,或 null(不发)。 */
     private val thinkingType: String? = when (reasoningEffort) {
         null -> null
         "none" -> "disabled"
         else -> "adaptive"
     }?.takeIf { thinkingTypes == null || it in thinkingTypes }
-    private val maxTokens = maxTokens ?: if (thinkingType == "adaptive") THINKING_MAX_TOKENS else DEFAULT_MAX_TOKENS
+    private val maxTokens = maxTokens ?: OutputLimit.of(capabilities)
     private val json = Json { ignoreUnknownKeys = true }
     private val ephemeral = buildJsonObject { put("type", "ephemeral") }
     /**
@@ -69,13 +74,16 @@ class AnthropicModel(
      * One model is created per task and shared with its subtasks, so several coroutines may use it at the same time.
      */
     private val staleThinking: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /** 服务端拒过 `tool_choice.disable_parallel_tool_use`(不认的兼容服务):之后不再发。 */
+    @Volatile private var parallelRejected = false
 
     private suspend fun resolveKey(): String = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-        val (status, retryAfter, text) = dropStaleThinking(messages) {
-            requestWithKeyRotation(::resolveKey, onKeyRejected) { key ->
-                HttpSupport.execute(http, request(system, messages, tools, stream = false, key = key.orEmpty()))
+        val single = SingleToolCall.active() && tools.isNotEmpty()
+        val (status, retryAfter, text) = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+            withoutRejectedParallel(single) { serial ->
+                dropStaleThinking(messages) { HttpSupport.execute(http, request(system, messages, tools, stream = false, serial = serial, key = key.orEmpty())) }
             }
         }
         if (status !in 200..299) throw mapError(status, retryAfter, text)
@@ -85,11 +93,15 @@ class AnthropicModel(
     override suspend fun completeStreaming(
         system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
     ): ModelReply {
-        val stream = AnthropicStream(endpoint, onText, ::parseUsage)
-        // The rejected attempt produces no events (HttpSupport.stream does not call accept for a non-2xx), so the resend keeps using this stream
-        val (status, retryAfter, text) = dropStaleThinking(messages) {
-            requestWithKeyRotation(::resolveKey, onKeyRejected) { key ->
-                HttpSupport.stream(http, request(system, messages, tools, stream = true, key = key.orEmpty()), stream::accept)
+        var stream = AnthropicStream(endpoint, onText, ::parseUsage)
+        val single = SingleToolCall.active() && tools.isNotEmpty()
+        // 被拒的那次没有事件(不是 2xx 时 HttpSupport.stream 不调 accept),重发接着用这个 stream
+        val (status, retryAfter, text) = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+            stream = AnthropicStream(endpoint, onText, ::parseUsage)
+            withoutRejectedParallel(single) { serial ->
+                dropStaleThinking(messages) {
+                    HttpSupport.stream(http, request(system, messages, tools, stream = true, serial = serial, key = key.orEmpty()), stream::accept)
+                }
             }
         }
         if (status !in 200..299) throw mapError(status, retryAfter, text)
@@ -98,6 +110,8 @@ class AnthropicModel(
         }
         return stream.finish()
     }
+
+    private fun resolveKey(): String = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
 
     /**
      * Send once; when the server says the prefix of the passed-back thinking blocks does not match ([STALE_THINKING]), record all thinking blocks carried this time in [staleThinking] and send once more (only once).
@@ -112,13 +126,27 @@ class AnthropicModel(
         return send()
     }
 
-    /** Whether this block is passed back: not when thinking is turned off; not when it was received from another address (a signature is only honored by the service that issued it); not when the rejected request carried it ([staleThinking]). */
+    /**
+     * 发一次;这次带了 `disable_parallel_tool_use` 而服务端回 400 点了它(或 `tool_choice`)的名时,去掉再发一次,之后都不带。
+     * [send] 收到的是这次发不发它。
+     */
+    private suspend fun withoutRejectedParallel(single: Boolean, send: suspend (serial: Boolean) -> RawResponse): RawResponse {
+        val serial = single && !parallelRejected
+        val first = send(serial)
+        if (!serial || first.status != 400 || !(first.body.contains(DISABLE_PARALLEL) || first.body.contains("tool_choice"))) return first
+        parallelRejected = true
+        return send(false)
+    }
+
+    /** 这一块回不回传:关掉思考时不带;别的地址收到的不带(签名只有发它的服务认);被拒的那次请求带过的不带([staleThinking])。 */
     private fun replays(p: Part.Thinking): Boolean {
         val opaque = p.opaque ?: return false
         return thinkingType != "disabled" && opaque !in staleThinking && SignedThinking.block(p, endpoint) != null
     }
 
-    private suspend fun request(system: String, messages: List<Message>, tools: List<ToolSpec>, stream: Boolean, key: String): Request {
+    private suspend fun request(
+        system: String, messages: List<Message>, tools: List<ToolSpec>, stream: Boolean, serial: Boolean = false, key: String = resolveKey(),
+    ): Request {
         val systemText = (listOf(system) + messages.filter { it.role == Role.System }
             .map { m -> m.parts.filterIsInstance<Part.Text>().joinToString("\n") { it.text } })
             .filter { it.isNotEmpty() }.joinToString("\n\n")
@@ -135,6 +163,8 @@ class AnthropicModel(
             if (tools.isNotEmpty()) put("tools", buildJsonArray {
                 tools.forEachIndexed { i, t -> add(toolJson(t, last = i == tools.lastIndex)) }
             })
+            // 只发 auto:开思考时 tool_choice 只能是 auto 或 none
+            if (serial && tools.isNotEmpty()) putJsonObject("tool_choice") { put("type", "auto"); put(DISABLE_PARALLEL, true) }
             put("messages", buildMessages(messages))
             when (thinkingType) {
                 "disabled" -> putJsonObject("thinking") { put("type", "disabled") }
@@ -234,7 +264,7 @@ class AnthropicModel(
             is Part.Text -> if (p.text.isEmpty()) null else buildJsonObject { put("type", "text"); put("text", p.text) }
             is Part.ToolCall -> buildJsonObject {
                 put("type", "tool_use"); put("id", p.id); put("name", p.name)
-                put("input", try { json.parseToJsonElement(p.argsJson).jsonObject } catch (e: Exception) { JsonObject(emptyMap()) })
+                put("input", ToolArgs.obj(p.argsJson))
             }
             else -> null
         }
@@ -263,7 +293,9 @@ class AnthropicModel(
                     )
                 }
             }
-            val stop = when ((root["stop_reason"] as? JsonPrimitive)?.contentOrNull) {
+            val reason = (root["stop_reason"] as? JsonPrimitive)?.contentOrNull
+            Refusal.check(reason == Refusal.ANTHROPIC_STOP)
+            val stop = when (reason) {
                 "end_turn", "stop_sequence" -> StopReason.EndTurn
                 "tool_use" -> StopReason.ToolUse
                 "max_tokens" -> StopReason.MaxTokens
@@ -307,7 +339,7 @@ private class AnthropicStream(
 
     fun accept(data: String): Boolean {
         val root = try { json.parseToJsonElement(data).jsonObject }
-        catch (e: Exception) { throw ModelError.BadResponse("The streaming response is not valid JSON", e) }
+        catch (e: Exception) { throw ModelError.BadResponse("流式响应不是合法 JSON", e, inStream = true) }
         when ((root["type"] as? JsonPrimitive)?.contentOrNull) {
             "message_start" -> usage = (root["message"] as? JsonObject)?.get("usage") as? JsonObject
             "content_block_start" -> {
@@ -355,6 +387,7 @@ private class AnthropicStream(
     fun finish(): ModelReply {
         // When message_delta brings stop_reason all content blocks are already complete, and missing only message_stop still counts as complete; having neither means the connection was cut midway
         if (!stopped && reason == null) throw ModelError.StreamCut()
+        Refusal.check(reason == Refusal.ANTHROPIC_STOP)
         val parts = blocks.values.mapNotNull { block ->
             when (block.type) {
                 "text" -> block.text.toString().takeIf(String::isNotEmpty)?.let(Part::Text)
@@ -365,7 +398,7 @@ private class AnthropicStream(
                 }
                 "redacted_thinking" -> block.data.takeIf(String::isNotEmpty)?.let { Part.Thinking("", SignedThinking.redacted(endpoint, it)) }
                 "tool_use" -> {
-                    if (block.id.isEmpty() || block.name.isEmpty()) throw ModelError.BadResponse("The tool-call stream is missing a name or ID")
+                    if (block.id.isEmpty() || block.name.isEmpty()) throw ModelError.BadResponse("工具调用流缺少名称或编号", inStream = true)
                     Part.ToolCall(block.id, block.name, block.input.toString().ifEmpty { block.initialInput })
                 }
                 else -> null
@@ -381,15 +414,13 @@ private class AnthropicStream(
     }
 }
 
-/** Default reply limit; when thinking is on, thinking also draws on this budget, and 4K is often used up before an answer appears, hence [THINKING_MAX_TOKENS]. */
-private const val DEFAULT_MAX_TOKENS = 4096
-private const val THINKING_MAX_TOKENS = 16_000
-
 /**
  * One phrase from the error reported when the prefix of passed-back thinking blocks does not match (verbatim from the Preserved thinking section of Anthropic's docs).
  * An error with only the first half, "Invalid `signature` in `thinking` block", and without this phrase means the signature itself is broken: no resend, the error is reported as usual.
  */
 private const val STALE_THINKING = "bound to a different conversation"
+
+private const val DISABLE_PARALLEL = "disable_parallel_tool_use"
 
 /**
  * An Anthropic thinking block stored in [Part.Thinking.opaque]: a signed thinking block is `{"endpoint":...,"signature":...}`,

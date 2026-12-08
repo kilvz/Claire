@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">Inicio por SMS (experimental)</string>
+    <string name="sms_login_title">Inicio por SMS</string>
     <string name="sms_login_enable">Permitir inicio por SMS</string>
     <string name="sms_login_default_off">Desactivado por defecto · perfiles locales</string>
     <string name="sms_login_limits">Login automático en apps nativas configuradas, con firma, remitente, servicio y cuenta exactos; sin confirmación cada vez. Si faltan permisos o pruebas, continúe manualmente. Tras verificar se reanuda la lectura de texto; las imágenes quedan locales.</string>

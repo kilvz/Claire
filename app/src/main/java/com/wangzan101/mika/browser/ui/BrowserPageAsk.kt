@@ -86,6 +86,7 @@ import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.task.ConfirmationNotifier
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.AttachedPage
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.tool.PACKAGE_NAME_RE
 import com.wangzan101.mika.takeover.Takeover
@@ -139,6 +140,9 @@ object PageAskCopy {
     val HANDLING: String get() = tr(R.string.browser_ask_handling)
     fun continuing(title: String): String = tr(R.string.browser_ask_continuing, title)
 }
+
+/** 继续聊时顶上那句里的对话名:去掉网页说明、引用这些,只取第一行,超长时截到 [TITLE_MAX] 个单元,不把一个字符切成两半。 */
+internal fun pageAskTitle(raw: String?): String = ChatCopy.plainTitle(AttachedPage.words(raw.orEmpty())).takeWhole(TITLE_MAX)
 
 /**
  * State for asking Claire about this page on the browser page: which conversation this page continues ([conversationId], the one most recently asked on the same page or site, see [PageConversations];
@@ -280,14 +284,14 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         app.taskState.runs.map { runs -> runs.firstOrNull { it.conversationId == id } }.flatMapLatest { r ->
             if (r == null) flowOf(null)
             else combine(r.state, r.takeoverStage, r.activities, r.steers) { s, st, acts, steers ->
-                r to CapsuleRun(r.key, r.conversationId, s, st, r.goal, exchangeOf(r, s, acts), runId = r.runId.value, onScreen = true, steers = steers)
+                r to CapsuleRun(r.key, r.conversationId, s, st, r.shownGoal, exchangeOf(r, s, acts), runId = r.runId.value, onScreen = true, steers = steers)
             }
         }.collect { pair ->
             val r = pair?.first
             if (r != null) run = r
             val c = pair?.second ?: card?.run?.takeIf { !it.state.isActive() } ?: run?.let { gone ->
-                // The task has been removed from the list: keep it in its final state until this turn is recorded into the conversation
-                CapsuleRun(gone.key, gone.conversationId, gone.state.value, Takeover.Stage.None, gone.goal, exchange, runId = gone.runId.value)
+                // 任务已从列表里拿掉:按它最后的状态留着,等这一轮记进对话
+                CapsuleRun(gone.key, gone.conversationId, gone.state.value, Takeover.Stage.None, gone.shownGoal, exchange, runId = gone.runId.value)
             }
             val next = c?.let(model::cardRunOf)
             val before = lastState
@@ -301,7 +305,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
     }
 
     private fun exchangeOf(r: TaskRun, s: TaskState, acts: List<RunEvent.Activity>): Exchange {
-        val before = exchange?.takeIf { it.goal == r.goal } ?: Exchange(r.goal, emptyList(), ExchangeStatus.Working, live = true)
+        val before = exchange?.takeIf { it.goal == r.shownGoal } ?: Exchange(r.shownGoal, emptyList(), ExchangeStatus.Working, live = true)
         return ChatViewModel.reduce(before.copy(activities = acts), s, ::appLabel, toolLabels::label).also { exchange = it }
     }
 
@@ -498,7 +502,7 @@ fun PageAskBar(chat: PageChat, modifier: Modifier = Modifier) {
         if (continuing != null && !chat.started) {
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (chat.fresh) CardCopyText.NEW_CHAT else PageAskCopy.continuing(ChatCopy.plainTitle(AttachedPage.words(chat.title.orEmpty())).take(TITLE_MAX)),
+                    if (chat.fresh) CardCopyText.NEW_CHAT else PageAskCopy.continuing(pageAskTitle(chat.title)),
                     Modifier.weight(1f, fill = false), style = MikaType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(" · ", style = MikaType.Hint, color = c.ink3)

@@ -48,10 +48,11 @@
     <string name="selfcheck_advice_notifications">Bildirimler engellendi, bu yüzden görev ilerlemesi veya \“size ihtiyaç duyuyor\” uyarılarını göremezsiniz.</string>
     <string name="selfcheck_advice_battery">Pil kullanımı kısıtlı, bu yüzden Claire arka planda durdurulabilir. Bunu Kurtarma ve onarım\'da kaldırabilirsiniz.</string>
     <string name="selfcheck_advice_setup">Yerleşik yardımcı çalışmıyor. Ayarlar › Telefon kontrolü\'nde kurulumu tamamlayın, sonra bunu tekrar çalıştırın.</string>
-    <string name="selfcheck_advice_display">Claire\'nın sanal ekranı oluşturulamadı. Yardımcıyı yeniden bağlayıp tekrar deneyin; yine olmazsa lütfen bildirin.</string>
-    <string name="selfcheck_advice_focus">Claire\'nın sanal ekranının kendi odağı yok, bu yüzden Claire çalışırken ekranınız odağı kısa süre kaybedebilir. Her şey yine de çalışır.</string>
-    <string name="selfcheck_advice_launch">Claire\'nın sanal ekranında bir sayfa açılmadı. Lütfen bildirin.</string>
-    <string name="selfcheck_advice_on_main">Sistem Ayarları, Claire\'nın sanal ekranı yerine sizin ekranınızda açıldı. Lütfen bildirin.</string>
+    <string name="selfcheck_advice_display">Mika\'nın sanal ekranı oluşturulamadı. Yardımcıyı yeniden bağlayıp tekrar deneyin; yine olmazsa lütfen bildirin.</string>
+    <string name="selfcheck_advice_root_helper">Mika\'nın yardımcısı root olarak çalışıyor ve Android root\'un sanal ekran oluşturmasına izin vermiyor. Shizuku\'yu root yerine kablosuz hata ayıklama ile başlatın ya da Mika\'da Shell taşıma ayarını Kablosuz hata ayıklama yapın.</string>
+    <string name="selfcheck_advice_focus">Mika\'nın sanal ekranının kendi odağı yok, bu yüzden Mika çalışırken ekranınız odağı kısa süre kaybedebilir. Her şey yine de çalışır.</string>
+    <string name="selfcheck_advice_launch">Mika\'nın sanal ekranında bir sayfa açılmadı. Lütfen bildirin.</string>
+    <string name="selfcheck_advice_on_main">Sistem Ayarları, Mika\'nın sanal ekranı yerine sizin ekranınızda açıldı. Lütfen bildirin.</string>
     <string name="selfcheck_advice_settings_in_use">Sistem Ayarları sizin ekranınızda açık, bu yüzden bu adım onu açmadı. Kapatıp bunu tekrar çalıştırın.</string>
     <string name="selfcheck_advice_read">Sayfanın kontrolleri okunamadı. Claire\'nın erişilebilirliğini kapatıp yeniden açın, sonra bunu tekrar çalıştırın.</string>
     <string name="selfcheck_advice_blank">Sanal ekranın görüntüsü tamamen siyah veya boş. Lütfen bildirin.</string>

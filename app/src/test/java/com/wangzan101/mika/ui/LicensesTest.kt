@@ -2,12 +2,19 @@ package com.wangzan101.mika.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import com.wangzan101.mika.i18n.UiText
+import com.wangzan101.mika.i18n.ResFileTexts
 import java.io.File
 import com.wangzan101.mika.about.ui.Licenses
 
 class LicensesTest {
-    /** The unit test working directory is app/; the repository root is one level up. */
+    @Before fun chinese() { UiText.source = ResFileTexts.chinese }
+    @After fun reset() { UiText.source = null }
+
+    /** 单元测试的工作目录是 app/;仓库根目录在上一级。 */
     private val notices = File("../licenses/THIRD_PARTY_NOTICES.md").takeIf { it.isFile } ?: File("licenses/THIRD_PARTY_NOTICES.md")
 
     @Test
@@ -34,7 +41,17 @@ class LicensesTest {
         assertEquals("0BSD", byName.getValue("XZ for Java").license)
     }
 
-    /** The "open-source licenses" page lists every package in the bundled runtime, and each has a license. */
+    /** 说明跟界面语言走,版本号、网址原样带上。 */
+    @Test
+    fun notesFollowUiLanguage() {
+        UiText.source = ResFileTexts.english
+        val byName = Licenses.ENTRIES.associateBy { it.name }
+        assertEquals("Version 1.9.0. https://github.com/Kotlin/kotlinx.coroutines", byName.getValue("kotlinx.coroutines").note)
+        assertTrue(byName.getValue("PRoot").note.contains("5.4.0") && byName.getValue("PRoot").note.contains("gpl-sources.tar.gz"))
+        assertTrue(Licenses.ENTRIES.none { e -> e.note.any { it in '\u4e00'..'\u9fff' } })
+    }
+
+    /** 「开源许可」页逐个列出自带运行环境里的软件包,每个都有许可证。 */
     @Test
     fun runtimePackagesListed() {
         val manifest = File("src/main/assets/runtime/packages.json")

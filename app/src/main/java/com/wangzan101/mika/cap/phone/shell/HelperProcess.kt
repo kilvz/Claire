@@ -60,8 +60,8 @@ object HelperProcess {
             Log.e(TAG, "no nonce on stdin")
             exitProcess(2)
         }
-        // ShellContext needs a main-thread Looper when it builds its own ActivityThread. This is a standalone
-        // app_process, so the Android environment did not create one; the deprecation only applies to apps.
+        if (HelperHandoff.mustDropRoot(Process.myUid())) relaunchAsShell(packageName, appUid, certPin, launchNonce)
+        // ShellContext 自建 ActivityThread 时要有主线程 Looper
         Looper.prepareMainLooper()
         val service = ShellService(allowedUid = appUid)
         // Restore sound first for apps that were killed while muted last time and never got restored
@@ -69,6 +69,26 @@ object HelperProcess {
         val helper = Helper(service, packageName, appUid, certPin)
         helper.start(launchNonce)
         Looper.loop()
+    }
+
+    /**
+     * 以 root(uid 0)起来的助手:adbd 本身是 root(adb root、ROM 开了 root 调试)时无线调试拉起来的,
+     * 以及 Shizuku 的 root 模式下由 UserService 转起的(见 [ShellService.startShellHelper])。Mika 只收 shell 交来的助手。
+     * Binder 认的是进程打开 /dev/binder 时的身份,本进程里改 uid 不算数:先降成 shell,再以 shell 身份另起一个助手,把口令交给它。
+     */
+    private fun relaunchAsShell(packageName: String, appUid: Int, certPin: String, nonce: String): Nothing {
+        try {
+            android.system.Os.setgid(HelperHandoff.SHELL_UID)
+            android.system.Os.setuid(HelperHandoff.SHELL_UID)
+            val child = ProcessBuilder(HelperHandoff.helperArgs(packageName, appUid, certPin))
+                .redirectOutput(File("/dev/null")).redirectError(File("/dev/null"))
+                .start()
+            child.outputStream.use { it.write(HelperHandoff.stdinLine(nonce)) }
+        } catch (t: Throwable) {
+            Log.e(TAG, "could not relaunch the helper as shell", t)
+            exitProcess(1)
+        }
+        exitProcess(0)
     }
 
     private class Helper(

@@ -5,7 +5,6 @@ import android.content.ContextWrapper
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.wangzan101.mika.i18n.tr
-import com.wangzan101.mika.i18n.trPlural
 import com.wangzan101.mika.R
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
@@ -19,17 +18,11 @@ import com.wangzan101.mika.ui.components.SegmentedControl
 import com.wangzan101.mika.settings.SkinBlur
 import com.wangzan101.mika.settings.SkinSpec
 import com.wangzan101.mika.ui.components.MikaSwitch
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
-import com.wangzan101.mika.ui.components.MikaDialog
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.ui.components.GroupCard
@@ -39,7 +32,6 @@ import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.RowValue
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
-import com.wangzan101.mika.ui.theme.MikaType
 import kotlin.math.roundToInt
 import com.wangzan101.mika.browser.ui.WebSitesSection
 import com.wangzan101.mika.browser.ui.WebSitesState
@@ -62,35 +54,7 @@ fun SandboxScreen(onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_sandbox), onBack) { AdvancedSettings() }
 }
 
-/** Settings › Remembered action routes: [count] entries, all of which can be cleared (with confirmation); an empty [count] means it has not been read yet. */
-@Composable
-fun RoutesScreen(count: Int?, onClear: () -> Unit, onBack: () -> Unit) {
-    var confirmClear by remember { mutableStateOf(false) }
-    PageScaffold(stringResource(R.string.settings_routes), onBack) {
-        GroupCard {
-            ListRow(
-                MikaIcons.Route, stringResource(R.string.routes_saved),
-                if (count == null) stringResource(R.string.loading) else trPlural(R.plurals.routes_count, count), first = true,
-            ) {
-                if (count != null && count > 0) Text(
-                    stringResource(R.string.routes_clear_all), Modifier.clickable { confirmClear = true }.padding(4.dp),
-                    style = MikaType.Value, color = MikaTheme.colors.bad,
-                )
-            }
-        }
-    }
-    if (confirmClear) {
-        MikaDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text(stringResource(R.string.routes_clear_title)) },
-            text = { Text(stringResource(R.string.routes_clear_body)) },
-            confirmButton = { TextButton({ confirmClear = false; onClear() }) { Text(stringResource(R.string.clear)) } },
-            dismissButton = { TextButton({ confirmClear = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
-}
-
-/** Settings › Recovery & repair: several permission switches for phone control, followed by the compatibility self-check entry; [scrollState] is supplied by the page switcher so returning from the self-check stops at the previous position. */
+/** 设置 › 恢复与修复:手机操作的几个授权开关,下面是兼容性自检的入口;[scrollState] 由切页的一方给进来,从自检回来才停在原来的位置。 */
 @Composable
 fun RecoveryScreen(onBack: () -> Unit, onOpenSelfCheck: () -> Unit = {}, scrollState: ScrollState = rememberScrollState()) {
     val activity = LocalContext.current.mainActivity()

@@ -68,6 +68,22 @@ object VoiceVendors {
     const val SILICONFLOW_BASE = "https://api.siliconflow.cn/v1"
     const val ZHIPU_BASE = "https://open.bigmodel.cn/api/paas/v4"
     const val GROQ_BASE = "https://api.groq.com/openai/v1"
+    const val MIMO_BASE = "https://api.xiaomimimo.com/v1"
+    const val MIMO_TTS = "mimo-v2.5-tts"
+
+    // 预设和聊天账号派生([ProviderVoiceOffers])共用的默认模型,只在这里定义
+    const val OPENAI_STT = "gpt-transcribe"
+    val OPENAI_TTS = listOf("gpt-4o-mini-tts", "tts-1")
+    const val OPENAI_REALTIME = "gpt-realtime-2.1"
+    const val GEMINI_STT = "gemini-2.5-flash"
+    val GEMINI_TTS = listOf("gemini-3.8-flash-tts" to "Gemini 3.8 Flash TTS", "gemini-3.8-flash-lite-tts" to "Gemini 3.8 Flash Lite TTS")
+
+    /** OpenAI 朗读里到今天还没停用的(见 [RetiredVoiceModels.shutdowns])。 */
+    fun openAiTts(): List<String> =
+        RetiredVoiceModels.available(RetiredVoiceModels.OPENAI_HOST, VoiceCapability.TTS, OPENAI_TTS)
+
+    /** MiMo TTS built-in voices; `mimo_default` is 冰糖 on the China cluster and Mia elsewhere. */
+    val MIMO_VOICES = listOf("mimo_default", "冰糖", "茉莉", "苏打", "白桦", "Mia", "Chloe", "Milo", "Dean")
     const val MINIMAX_CN = "https://api.minimaxi.com/v1/t2a_v2"
     const val MINIMAX_INTL = "https://api.minimax.io/v1/t2a_v2"
     const val QWEN_TTS_BEIJING = "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
@@ -144,7 +160,9 @@ object VoiceVendors {
     private fun bailianModels(service: String, region: BailianRegion, workspace: String) = BailianProtocol.MODELS.take(2).map { model ->
         stt(service, model, if (model == BailianProtocol.DEFAULT_MODEL) "Fun-ASR Realtime" else "Paraformer Realtime v2",
             SttBinding(SttProtocol.BailianStreaming, endpoint = region.endpoint(workspace), region = region.name, businessSpace = workspace))
-    } + tts(service, "qwen3-tts-flash", "Qwen TTS Flash",
+    } + stt(service, "qwen3-asr-flash", "Qwen3 ASR Flash",
+        SttBinding(SttProtocol.BailianQwenAsr, if (region == BailianRegion.Singapore) QWEN_TTS_SINGAPORE else QWEN_TTS_BEIJING),
+    ) + tts(service, "qwen3-tts-flash", "Qwen TTS Flash",
         TtsBinding(TtsProtocol.BailianQwenTts, if (region == BailianRegion.Singapore) QWEN_TTS_SINGAPORE else QWEN_TTS_BEIJING,
             voice = "Cherry"))
 
@@ -200,17 +218,17 @@ object VoiceVendors {
 
     private val openAi = keyOnly("openai", "OpenAI", VendorModelLists.openAi(OPENAI_BASE)) { s ->
         val voices = VoiceVoices.tts(TtsProtocol.OpenAiSpeech)
-        listOf("gpt-4o-transcribe", "gpt-4o-mini-transcribe", "whisper-1").map {
+        listOf(OPENAI_STT).map {
             stt(s, it, it, SttBinding(SttProtocol.AudioTranscriptions, endpoint = OPENAI_BASE))
-        } + listOf("gpt-4o-mini-tts", "tts-1").map {
+        } + openAiTts().map {
             tts(s, it, it, TtsBinding(TtsProtocol.OpenAiSpeech, OPENAI_BASE, voice = "alloy", voices = voices))
-        } + VoiceModel(s, "gpt-realtime", "gpt-realtime",
+        } + VoiceModel(s, OPENAI_REALTIME, OPENAI_REALTIME,
             realtime = RealtimeBinding(RealtimeProtocol.OpenAiRealtime, OpenAiCallProtocol.ENDPOINT, OpenAiCallProtocol.VOICE))
     }
 
     private val gemini = keyOnly("gemini", "Google Gemini", VendorModelLists.gemini(GEMINI_BASE)) { s ->
-        listOf(stt(s, "gemini-2.5-flash", "Gemini 2.5 Flash", SttBinding(SttProtocol.GeminiInline, endpoint = GEMINI_BASE))) +
-            listOf("gemini-3.8-flash-tts" to "Gemini 3.8 Flash TTS", "gemini-3.8-flash-lite-tts" to "Gemini 3.8 Flash Lite TTS").map { (id, name) ->
+        listOf(stt(s, GEMINI_STT, "Gemini 2.5 Flash", SttBinding(SttProtocol.GeminiInline, endpoint = GEMINI_BASE))) +
+            GEMINI_TTS.map { (id, name) ->
                 tts(s, id, name, TtsBinding(TtsProtocol.GeminiTts, GEMINI_BASE, voice = "Kore"))
             }
     }
@@ -245,6 +263,12 @@ object VoiceVendors {
             stt(s, it, it, SttBinding(SttProtocol.AudioTranscriptions, endpoint = GROQ_BASE))
         } + tts(s, "canopylabs/orpheus-v1-english", "Orpheus English",
             TtsBinding(TtsProtocol.OpenAiSpeech, GROQ_BASE, voice = voices.first(), voices = voices))
+    }
+
+    // 小米 MiMo 的合成走 chat/completions:要读的字放在 assistant 消息里,回复里带 base64 的 wav
+    private val mimo = keyOnly("mimo", "Xiaomi MiMo") { s ->
+        listOf(tts(s, MIMO_TTS, "MiMo V2.5 TTS",
+            TtsBinding(TtsProtocol.ChatCompletionsAudio, MIMO_BASE, voice = MIMO_VOICES.first(), voices = MIMO_VOICES)))
     }
 
     // ---- Vendors with their own protocols ----
@@ -329,7 +353,7 @@ object VoiceVendors {
 
     /** Display order: domestic first, then global. */
     val all: List<VoiceVendor> = listOf(
-        bailian, volc, miniMax, siliconFlow, zhipu, tencent, xfyun,
+        bailian, volc, miniMax, siliconFlow, zhipu, mimo, tencent, xfyun,
         openAi, gemini, azure, elevenLabs, deepgram, groq,
     )
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">Вход по SMS (экспериментально)</string>
+    <string name="sms_login_title">Вход по SMS</string>
     <string name="sms_login_enable">Разрешить вход по SMS</string>
     <string name="sms_login_default_off">По умолчанию выключено · локальные профили</string>
     <string name="sms_login_limits">Автовход в настроенные нативные приложения с проверкой подписи, отправителя, сервиса и аккаунта. Без подтверждения каждого входа. При нехватке разрешений или доказательств — вручную. После проверки чтение текста возобновляется, изображения остаются локальными.</string>

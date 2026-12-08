@@ -83,15 +83,20 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     /** Not counted as opened on the main screen: Claire itself, launcher apps. */
     internal val notSpills: Set<String> by lazy { homeApps + screen.a11y.packageName }
 
-    /**
-     * Before an action: ask the built-in assistant to watch the main screen and record the top task of both
-     * screens right now; null (do not watch) when there is no screen, a takeover is in progress, or the
-     * assistant does not support it.
-     */
+    /** 用户自己打开 App 的系统入口:桌面、系统界面(通知栏、最近任务)。 */
+    internal val launchSurfaces: Set<String> by lazy { homeApps + "com.android.systemui" }
+
+    /** 系统记的最后一次启动是不是用户从系统入口打开 [pkg]([MainScreenSpill.userLaunched]);读不到算不是。 */
+    internal fun userLaunched(pkg: String): Boolean {
+        val dump = runCatching { screen.shell.runCommand("dumpsys activity starter").getString("output") }.getOrNull() ?: return false
+        return MainScreenSpill.userLaunched(pkg, MainScreenSpill.lastStart(dump), launchSurfaces)
+    }
+
+    /** 动作之前:请内置助手盯着主屏,记下此刻两块屏最上面的任务;没有屏、接管中或助手不支持时为 null(不盯)。 */
     internal fun armSpillWatch(): Watch? {
         if (!screen.hasDisplay || screen.handedOver()) return null
         val count = ScreenAccessibility.mainInteractionCount()
-        val userActiveBefore = lastInteractions >= 0 && count != lastInteractions
+        val userActiveBefore = MainScreenSpill.userActive(false, lastInteractions, count)
         lastInteractions = count
         val since = SystemClock.uptimeMillis()
         watchUserTaps(since + AndroidScreen.SPILL_WINDOW_MS)
@@ -136,16 +141,21 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
      * started and judge them by [MainScreenSpill]; ones opened on the main screen are moved back to Claire's screen,
      * ones opened inside the app the user is using are only reported, not moved. null if none.
      */
-    internal suspend fun takeSpill(w: Watch?): Spill? {
+    internal suspend fun takeSpill(w: Watch?, userActiveBefore: Boolean = w?.userActiveBefore == true): Spill? {
         if (w == null || screen.handedOver()) return null
         val b = runCatching { screen.shell.mainArrivals(maxOf(w.since, consumed + 1)) }.getOrNull() ?: return null
         val arrivals = parseArrivals(b)
         arrivals.maxOfOrNull { it.at }?.let { consumed = maxOf(consumed, it) }
         var last: Spill? = null
-        for (v in MainScreenSpill.decide(arrivals, w.since, AndroidScreen.SPILL_WINDOW_MS, w.topBefore, notSpills, userTaps.toList(), homeApps, w.userActiveBefore)) {
+        for (v in MainScreenSpill.decide(arrivals, w.since, AndroidScreen.SPILL_WINDOW_MS, w.topBefore, notSpills, userTaps.toList(), homeApps, userActiveBefore)) {
             val a = v.arrival
             val pkg = a.packageName ?: continue
-            // Opened on the user's main screen, which is not the screen the app-access boundary watches: do not move or read it when it is denied
+            // 用户自己从桌面、通知栏打开的不是这次动作开的,不挪也不报
+            if (v is MainScreenSpill.PullBack && userLaunched(pkg)) {
+                Log.i(AndroidScreen.TAG, "task ${a.taskId} ($pkg) was opened by the user from a launch surface; leaving it on the main screen")
+                continue
+            }
+            // 开到用户主屏上的不在应用访问边界看的那块屏上:被禁用的不挪、不读
             screen.appAccess.current().denial(pkg)?.let { throw it }
             last = when (v) {
                 // When the system asks which one to open, handle it as a chooser first; popups that need the
@@ -167,7 +177,10 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     internal suspend fun lateSpill(): Spill? {
         pendingReport?.let { pendingReport = null; return it }
         val w = watch ?: return null
-        val spill = takeSpill(w)
+        // 动作结束到下一次读屏/动作之间用户又动了主屏时,不能沿用动作前冻结的 userActiveBefore=false 把用户刚开的 App 拉走;
+        // 这里不推进 lastInteractions,免得吃掉紧接着 armSpillWatch 对下一次动作的判断。
+        val userActive = MainScreenSpill.userActive(w.userActiveBefore, lastInteractions, ScreenAccessibility.mainInteractionCount())
+        val spill = takeSpill(w, userActive)
         if (SystemClock.uptimeMillis() > w.since + AndroidScreen.SPILL_WINDOW_MS) watch = null
         return spill
     }

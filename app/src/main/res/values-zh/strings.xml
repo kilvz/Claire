@@ -49,7 +49,7 @@
     <string name="speech_doubao_provider">火山引擎 · 语音识别</string>
     <string name="speech_doubao_model">豆包流式语音识别模型 2.0</string>
     <string name="speech_doubao_note">火山引擎 · 单独的语音凭据</string>
-    <string name="speech_doubao_missing">请在设置 › 模型 › 语音转文字配置豆包语音凭据。</string>
+    <string name="speech_doubao_missing">请在设置 › 模型 › 语音输入 里配置豆包语音凭据。</string>
     <string name="speech_doubao_new">新版控制台</string>
     <string name="speech_doubao_legacy">旧版控制台</string>
     <string name="speech_doubao_enter_app">语音应用 App ID</string>
@@ -85,7 +85,7 @@
     <string name="speech_bailian_model_label">模型</string>
     <string name="speech_bailian_other_model">其他</string>
     <string name="speech_bailian_privacy">保存时会用这个 Key 连一次检查，不发送声音。按住说话时声音发往阿里云，按时长计费。Key 加密存在这台手机上。</string>
-    <string name="speech_bailian_missing">请在设置 › 模型 › 语音转文字填写百炼的 API Key。</string>
+    <string name="speech_bailian_missing">请在设置 › 模型 › 语音输入 里填写百炼的 API Key。</string>
     <string name="speech_bailian_remove">删除已存的 API Key</string>
     <string name="speech_live_save">连接并使用</string>
     <string name="speech_live_testing">正在连接…</string>
@@ -150,6 +150,10 @@
     <string name="drawer_project_delete_title">删除这个项目？</string>
     <string name="drawer_project_delete_body">项目「%1$s」里的全部对话和共享工作区文件都会被删掉，没法找回。</string>
     <string name="drawer_project_actions">项目操作</string>
+    <string name="drawer_project_env">环境变量</string>
+    <string name="drawer_project_env_title">环境变量 · %1$s</string>
+    <string name="drawer_project_env_hint">每行一个 名字=值。项目里跑的命令都会带上，包括项目对话派出的任务和子任务。加密保存在这台手机上。</string>
+    <string name="drawer_project_env_invalid">第 %1$s 行写得不对：要写成 名字=值，名字只用字母、数字和下划线，不能是 PATH、HOME、代理等内置的名字。</string>
     <string name="chat_project_shared">项目</string>
     <string name="desk_report_line">%1$s：%2$s</string>
     <string name="desk_report_started">开始做了</string>

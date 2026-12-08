@@ -116,16 +116,28 @@ A skill describes how to do "this kind of task", regardless of industry or produ
 Drop: `risk`, `status`, `updated`, `verified_on` (metadata not used at runtime).
 `terms` is for skills only; apps and websites use `aliases`.
 
-## How the agent uses these files
+## 导入的技能
+
+从别处导入的技能按 Agent Skills 标准读(头部 `name`、`description`,可选 `license`、`compatibility`、`allowed-tools`、`metadata`;正文随意),
+不要求上面五个小节,原样保存;也认 Claude Code 的 `when_to_use`(接在索引描述后面)、`disable-model-invocation`(不进开局索引)等扩展字段。
+Mika 自己的技能分享成 zip 时,Mika 才有的头部字段挪进 `metadata`,别的工具能直接装。
+
+## Agent 怎么用这些文件
 
 Knowledge (apps and websites) and skills each have a pair of "search / read" tools:
 
 | Tool | Searches | Parameters |
 |---|---|---|
-| `knowledge_search` | App and website knowledge, up to 10 entries of `{name, display, kind, description}` | `query`; optional `kind` (`app` / `site`) |
-| `knowledge_read` | Reads one piece of app or website knowledge, or one of its attachments | `name` (can be written as `app:<id>` or `site:<domain>`); optional `file_path` (an attachment in `references/`) |
-| `skill_search` | Skills, built-in and the user's personal ones together, up to 10 entries | `query` |
-| `skill_read` | Reads a full skill, or one of its attachments | `name` (can be written as `skill:<id>`, or `personal:<id>` for a personal skill); optional `file_path` |
+| `knowledge_search` | App 与网站知识,最多 10 条 `{name, display, kind, description}` | `query`;可选 `kind`(`app` / `site`) |
+| `knowledge_read` | 读一份 App 或网站知识,或它的附件 | `name`(可写成 `app:<id>`、`site:<域名>`);可选 `file_path`(`references/` 里的附件) |
+| `skill_search` | 技能,内置的和用户的个人技能一起查,最多 10 条 | `query` |
+| `skill_read` | 读一份技能全文,或它的附件 | `name`(可写成 `skill:<id>`、个人技能 `personal:<id>`);可选 `file_path` |
+| `skill_import` | 从用户给的链接导入别处的技能,放进「待确认」 | `source`(用户原话里的链接或 `owner/repo`);可选 `skills` |
+
+- 进入某个 App 或网站时,它的知识正文已经自动给了模型,`knowledge_read` 主要用来读附件,或读还没进入的 App/网站。
+- `knowledge_read`、`skill_read` 的结果会列出可运行的脚本和它们的 `scriptSource`;用 `run_bundled_script`(`source`、`script`、`args`)在沙箱里运行,见 `docs/dev/skill-scripts.md`。
+- 网站的站点命令用 `web_run_site_command` 按名字运行,和 `web_evaluate_js` 一样只读。
+- 知识、技能、提示词里出现的工具名必须是现在登记的工具,由测试检查。
 
 - When Claire enters an app or website, the body of its knowledge has already been given to the model; `knowledge_read` is mainly for reading attachments, or for apps and websites it hasn't entered yet.
 - The results of `knowledge_read` and `skill_read` list runnable scripts and their `scriptSource`; run them in the sandbox with `run_bundled_script` (`source`, `script`, `args`), see `docs/dev/skill-scripts.md`.

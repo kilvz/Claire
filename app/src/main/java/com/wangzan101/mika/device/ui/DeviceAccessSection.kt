@@ -1,12 +1,16 @@
 package com.wangzan101.mika.device.ui
 
-import android.app.Activity
 import android.app.KeyguardManager
-import android.content.Context
-import android.content.ContextWrapper
-import android.view.WindowManager
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,25 +22,33 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.device.CredentialKind
 import com.wangzan101.mika.core.device.DeviceCredential
+import com.wangzan101.mika.device.CredentialUnlock
 import com.wangzan101.mika.settings.DeviceAccessSettings
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
-import com.wangzan101.mika.ui.components.InputRow
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.MikaButton
+import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.MikaSwitch
-import com.wangzan101.mika.ui.components.RadioRow
+import com.wangzan101.mika.ui.components.MikaTextField
 import com.wangzan101.mika.ui.components.RowActions
+import com.wangzan101.mika.ui.components.SegmentedControl
 import com.wangzan101.mika.settings.ui.SettingsFocusKey
 import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.components.focusHighlightTarget
 import com.wangzan101.mika.ui.theme.MikaIcons
+import com.wangzan101.mika.ui.theme.MikaTheme
+import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,12 +69,6 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val window = context.activity()?.window
-    DisposableEffect(editing, window) {
-        val alreadySecure = window?.attributes?.flags?.and(WindowManager.LayoutParams.FLAG_SECURE) != 0
-        if (editing) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { if (editing && !alreadySecure) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
-    }
     fun change(action: () -> Unit, done: () -> Unit = {}) {
         if (busy) return
         busy = true
@@ -77,7 +83,7 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
     fun closeEditor() { value = ""; repeat = ""; editing = false }
 
     GroupLabel(stringResource(if (localTasks) R.string.device_local_group else R.string.device_access_group))
-    GroupCard {
+    GroupCard(note = stringResource(if (localTasks) R.string.device_local_foot else R.string.device_access_foot)) {
         ListRow(
             if (localTasks) MikaIcons.Phone else MikaIcons.Desktop,
             stringResource(if (localTasks) R.string.device_local_title else R.string.device_access_title),
@@ -92,8 +98,11 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
         val unlockEnabled = if (localTasks) config.localEnabled else config.enabled
         // A phone with swipe-to-unlock or no lock screen needs no credential; only prompt when a secure lock screen (PIN, password, pattern) is set. Treat an unreadable value as set.
         val deviceSecure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
-        val missingRequiredCredential = unlockEnabled && deviceSecure && config.kind == null && !config.blocked
+        // 安卓 13 以下设了锁屏密码:锁屏时输不了凭据,如实说明,不让存用不上的凭据(已存的仍可清除)
+        val unsupported = deviceSecure && !CredentialUnlock.supported()
+        val missingRequiredCredential = unlockEnabled && deviceSecure && config.kind == null && !config.blocked && !unsupported
         val subtitle = when {
+            unsupported -> R.string.device_access_unlock_unsupported
             config.blocked -> R.string.device_access_blocked
             config.kind == CredentialKind.Pin -> R.string.device_access_pin_saved
             config.kind == CredentialKind.Password -> R.string.device_access_password_saved
@@ -103,47 +112,88 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
         ListRow(
             MikaIcons.Key, stringResource(R.string.device_access_credential), stringResource(subtitle),
             tone = when {
-                config.blocked -> TileTone.Bad
-                missingRequiredCredential -> TileTone.Warn
+                config.blocked && !unsupported -> TileTone.Bad
+                missingRequiredCredential || unsupported -> TileTone.Warn
                 else -> TileTone.Neutral
             },
-            onClick = { if (!busy) { kind = config.kind ?: CredentialKind.Pin; editing = true } },
+            onClick = if (unsupported) null else ({ if (!busy) { kind = config.kind ?: CredentialKind.Pin; editing = true } }),
             modifier = if (localTasks) Modifier.focusHighlightTarget(SettingsFocusKey.LOCK_SCREEN_CREDENTIAL) else Modifier,
         )
-        if (config.kind != null && !editing) RowActions {
+        if (config.kind != null) RowActions {
             MikaButton(stringResource(R.string.device_access_clear), { change({ settings.clearCredential() }) }, kind = ButtonKind.Tonal, size = ButtonSize.Small, enabled = !busy)
         }
     }
-    FooterNote(stringResource(if (localTasks) R.string.device_local_foot else R.string.device_access_foot))
+    if (failed && !editing) FooterNote(stringResource(R.string.device_access_save_failed))
     if (editing) {
-        GroupCard {
-            RadioRow(stringResource(R.string.device_access_pin), kind == CredentialKind.Pin, first = true,
-                onClick = { kind = CredentialKind.Pin; value = ""; repeat = "" }, enabled = !busy)
-            RadioRow(stringResource(R.string.device_access_password), kind == CredentialKind.Password,
-                onClick = { kind = CredentialKind.Password; value = ""; repeat = "" }, enabled = !busy)
-            InputRow(stringResource(R.string.device_access_value), value, { if (!busy) value = it.take(64) },
-                stringResource(R.string.device_access_value_hint), secret = true,
-                keyboard = if (kind == CredentialKind.Pin) KeyboardType.NumberPassword else KeyboardType.Password,
-                modifier = Modifier.testTag("device-access-credential"))
-            InputRow(stringResource(R.string.device_access_repeat), repeat, { if (!busy) repeat = it.take(64) },
-                stringResource(R.string.device_access_repeat_hint), secret = true,
-                keyboard = if (kind == CredentialKind.Pin) KeyboardType.NumberPassword else KeyboardType.Password,
-                modifier = Modifier.testTag("device-access-repeat"))
-            RowActions {
-                MikaButton(stringResource(R.string.device_access_save), {
-                    val k = kind; val v = value
-                    change({ settings.setCredential(k, v) }, ::closeEditor)
-                }, size = ButtonSize.Small, enabled = !busy && value == repeat && DeviceCredential.valid(kind, value.toCharArray()))
-                MikaButton(stringResource(R.string.cancel), ::closeEditor, kind = ButtonKind.Tonal, size = ButtonSize.Small, enabled = !busy)
-            }
-        }
-        FooterNote(stringResource(if (kind == CredentialKind.Pin) R.string.device_access_pin_hint else R.string.device_access_password_hint))
+        val keyboard = if (kind == CredentialKind.Pin) KeyboardType.NumberPassword else KeyboardType.Password
+        val mismatch = repeat.isNotEmpty() && value != repeat
+        MikaDialog(
+            onDismissRequest = { if (!busy) closeEditor() },
+            title = { Text(stringResource(R.string.device_access_credential)) },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    SegmentedControl(
+                        listOf(stringResource(R.string.device_access_pin), stringResource(R.string.device_access_password)),
+                        if (kind == CredentialKind.Pin) 0 else 1,
+                        onSelect = { idx ->
+                            val next = if (idx == 0) CredentialKind.Pin else CredentialKind.Password
+                            if (!busy && next != kind) { kind = next; value = ""; repeat = "" }
+                        },
+                        Modifier.fillMaxWidth(),
+                    )
+                    MikaTextField(
+                        value = value,
+                        onValueChange = { if (!busy) value = it.take(64) },
+                        modifier = Modifier.fillMaxWidth().testTag("device-access-credential"),
+                        enabled = !busy,
+                        label = { Text(stringResource(R.string.device_access_value)) },
+                        placeholder = { Text(stringResource(R.string.device_access_value_hint)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false),
+                        singleLine = true,
+                    )
+                    MikaTextField(
+                        value = repeat,
+                        onValueChange = { if (!busy) repeat = it.take(64) },
+                        modifier = Modifier.fillMaxWidth().testTag("device-access-repeat"),
+                        enabled = !busy,
+                        label = { Text(stringResource(R.string.device_access_repeat)) },
+                        placeholder = { Text(stringResource(R.string.device_access_repeat_hint)) },
+                        isError = mismatch,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false),
+                        singleLine = true,
+                    )
+                    Text(
+                        stringResource(if (kind == CredentialKind.Pin) R.string.device_access_pin_hint else R.string.device_access_password_hint),
+                        style = MikaType.Hint,
+                        color = MikaTheme.colors.ink3,
+                    )
+                    if (failed) {
+                        Text(
+                            stringResource(R.string.device_access_save_failed),
+                            style = MikaType.Hint,
+                            color = MikaTheme.colors.bad,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val k = kind; val v = value
+                        change({ settings.setCredential(k, v) }, ::closeEditor)
+                    },
+                    enabled = !busy && value == repeat && DeviceCredential.valid(kind, value.toCharArray()),
+                ) { Text(stringResource(R.string.save), maxLines = 1) }
+            },
+            dismissButton = {
+                TextButton(onClick = ::closeEditor, enabled = !busy) { Text(stringResource(R.string.cancel), maxLines = 1) }
+            },
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
+        )
     }
-    if (failed) FooterNote(stringResource(R.string.device_access_save_failed))
-}
-
-private fun Context.activity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.takeIf { it !== this }?.activity()
-    else -> null
 }

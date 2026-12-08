@@ -245,7 +245,10 @@ internal object CompletionPlanBlock {
 private const val MAX_NAME = 80
 private const val MAX_BOUNDARY = 200
 
-/** Collection stops after consecutive runs with no new data. Only real observations reset the counter; progress notes written by the model cannot. */
+/**
+ * 连续没有新数据的采集停止。读到没见过的新内容就重置计数:命令输出、子 Agent 回报、连接器的结果这些
+ * 同样算任务在推进,只有模型自己写的进度说明不算(它不进观察)。别的工具不增加计数。
+ */
 internal class NewDataTracker {
     private val seen = mutableSetOf<Long>()
     var stale = 0
@@ -253,10 +256,15 @@ internal class NewDataTracker {
 
     /** Returns true when the consecutive no-new-data limit is reached. Failed calls and calls without text neither interrupt nor increment the count. */
     fun after(verb: Verb?, exec: ToolExecution): Boolean {
-        if (verb !in COLLECTION_VERBS || exec.content["ok"] != JsonPrimitive(true)) return false
+        if (exec.content["ok"] != JsonPrimitive(true)) return false
         val reads = exec.observations.filter { it.kind != ObsKind.Fact && it.text.isNotBlank() }
         if (reads.isEmpty()) return false
         val fresh = reads.map { seen.add(fingerprint(it)) }.any { it }
+        // 采集以外的调用(命令、子 Agent、连接器……)不是反复看同一处:读到新内容说明任务在推进
+        if (verb !in COLLECTION_VERBS) {
+            if (fresh) stale = 0
+            return false
+        }
         if (fresh) {
             stale = 0
             return false

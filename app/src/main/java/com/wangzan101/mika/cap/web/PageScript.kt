@@ -4,6 +4,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.wangzan101.mika.core.cap.web.PageDigest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -49,16 +50,20 @@ sealed interface FieldValue {
  * The page carries only one bridge function with a random name, and the interface can be obtained only with the secret known solely here; the page gets no entry point to the App,
  * and all results are fetched back through evaluateJavascript from here. When the main document changes and the script is not there, the next call re-injects automatically.
  */
-/** When [useDocumentStart] is false, inject only after loading finishes (that is the case when the system does not support document-start injection; tests use it too). */
-class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean = true) {
-    /** Name of the bridge function on the page; when injecting after load, every document gets a new one (together with the secret), while document-start injection keeps the pair from registration. */
+/**
+ * [useDocumentStart] 为 false 时只在加载完成后注入(系统不支持文档开始注入时就是这样;测试也用它)。
+ * [downloadsOnly] 为真时页面里只装下载要用的部分(读 blob:、取下载名),不挂读屏用的 DOM 监听:用户自己的浏览器用它。
+ */
+class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean = true, private val downloadsOnly: Boolean = false) {
+    /** 页面上桥函数的名字;加载完成后注入时每个文档换一个(连同密钥),文档开始注入时固定用注册时的那一对。 */
     @Volatile internal var bridgeName = newBridgeName()
         private set
     @Volatile private var secret = UUID.randomUUID().toString()
     private val source: String by lazy {
         tab.view.context.assets.open(ASSET).bufferedReader().use { it.readText() }
     }
-    private val bootstrap: String get() = "(\n$source\n)(${quote(bridgeName)},${quote(secret)})"
+    private val bootstrap: String get() =
+        "(\n$source\n)(${quote(bridgeName)},${quote(secret)}${if (downloadsOnly) ",{downloadsOnly:true}" else ""})"
     private var documentStartRegistered = false
 
     /** Whether document-start injection is used; when false, the page script may have modified global objects before this script. */
@@ -67,16 +72,21 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
 
     /** Registers document-start injection (only once), and injects into the current document if it is not there yet. */
     suspend fun install() {
-        withContext(Dispatchers.Main) {
-            if (!documentStartRegistered) {
-                documentStartRegistered = true
-                if (useDocumentStart && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-                    WebViewCompat.addDocumentStartJavaScript(tab.view, bootstrap, setOf("*"))
-                    documentStart = true
-                }
-            }
-        }
+        withContext(Dispatchers.Main) { registerDocumentStart() }
         if (!present()) inject()
+    }
+
+    /**
+     * 只注册文档开始注入(只做一次;主线程),当前文档不管:标签刚建好、还没加载时调,第一页起就在。
+     * 系统不支持时什么也不做,脚本留到第一次调用时再补注入。
+     */
+    fun registerDocumentStart() {
+        if (documentStartRegistered) return
+        documentStartRegistered = true
+        if (useDocumentStart && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(tab.view, bootstrap, setOf("*"))
+            documentStart = true
+        }
     }
 
     private suspend fun present(): Boolean =
@@ -135,10 +145,13 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     }
 
     /**
-     * Has the page script read the blob: content as base64, then fetches it in chunks and decodes it. The length reported by the page and every chunk are checked against [BlobChunks]' limits;
-     * waiting for the result timing out, or any error, makes the page drop this content (the page side also expires it on its own).
+     * 让页面脚本把 blob: 内容读成 base64,分段取回再解码。页面报的长度与每段内容都按 [BlobChunks] 的上限核;
+     * 网页已经 revoke 掉的 blob: 网址,页面脚本用注入时记下的内容读(见 page.js「blob: 下载」)。
+     * 每段约 2MB 的回话解析、拼接与解码都在后台线程。等结果超时、出错、被取消都让页面丢掉这份内容(页面那边另有到期自清)。
      */
-    suspend fun readBlob(url: String, maxBytes: Long): Blob {
+    suspend fun readBlob(url: String, maxBytes: Long): Blob = withContext(Dispatchers.Default) { readBlobChunks(url, maxBytes) }
+
+    private suspend fun readBlobChunks(url: String, maxBytes: Long): Blob {
         val token = nextToken()
         try {
             if (call("startBlob(${quote(token)},${quote(url)},$maxBytes)") == null) return Blob.Failed(BlobChunks.UNREADABLE)
@@ -157,7 +170,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
                 is BlobChunks.Outcome.Failed -> Blob.Failed(o.error)
             }
         } finally {
-            call("blobDone(${quote(token)})")
+            if (!tab.destroyed) withContext(NonCancellable) { call("blobDone(${quote(token)})") }
         }
     }
 

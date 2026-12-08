@@ -44,10 +44,17 @@ class ChangeWaitTest {
     }
 
     @Test fun normalPageChangeReturnsSoonAfterEventsQuiet() = runTest {
-        // Ordinary page flip: events last until 100 ms; both the view tree and the frame change
+        // 普通翻页:事件持续到 100 ms,控件树和画面都变了、画面停稳:安静短门槛就返回
         val f = Fake(frameAt = { t -> if (t < 100) before else after }, lastEventAt = { t -> minOf(t, 100) }, treeChangedAt = 50)
         assertTrue(f.run(before))
-        assertTrue("returned at ${f.now}", f.now in 100 + ChangeWait.QUIET_MS..100 + ChangeWait.QUIET_MS + ChangeWait.POLL_MS)
+        assertTrue("returned at ${f.now}", f.now in 100 + ChangeWait.SETTLED_QUIET_MS..100 + ChangeWait.SETTLED_QUIET_MS + ChangeWait.POLL_MS)
+    }
+
+    @Test fun treeChangeWhileFrameStillMovingWaitsFullQuiet() = runTest {
+        // 树变了,画面还在过渡(到 800 ms 才停):不按短门槛,等画面停或安静满长门槛
+        val f = Fake(frameAt = { t -> if (t < 800) moving(t) else after }, lastEventAt = { t -> minOf(t, 100) }, treeChangedAt = 50)
+        assertTrue(f.run(before))
+        assertTrue("returned at ${f.now}", f.now >= 100 + ChangeWait.QUIET_MS)
     }
 
     @Test fun neverStillPageWithTreeChangeReturnsFast() = runTest {
@@ -68,7 +75,7 @@ class ChangeWaitTest {
         // The view tree changed right from the start, but events last until 1 s
         val f = Fake(frameAt = { after }, lastEventAt = { t -> minOf(t, 1_000) }, treeChangedAt = 0)
         assertTrue(f.run(before))
-        assertTrue("judged at ${f.now}", f.now >= 1_000 + ChangeWait.QUIET_MS)
+        assertTrue("judged at ${f.now}", f.now >= 1_000 + ChangeWait.SETTLED_QUIET_MS)
     }
 
     @Test fun treeChangeWithoutFrameCounts() = runTest {

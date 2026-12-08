@@ -1,6 +1,7 @@
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.core.agent.AttachmentLines
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
@@ -21,7 +22,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Maximum number of characters in the note the front desk hands to the backend; longer notes are truncated (the note is supplementary and should not be far longer than the user's own words). */
 const val DESK_NOTE_MAX_CHARS = 1_000
 
-/** If a dispatched task is still not registered with the task service after this long (service not running, blocked), it counts as not started. */
+/** 带进子会话的前台附件,在说明里列在这一行下面。 */
+internal const val CARRIED_FILES = "用户之前在对话里发过的文件,已放进工作区:"
+
+/** 派出去的任务这么久还没在任务服务里登记(服务没起来、被挡下),当成没开始。 */
 const val DESK_START_TIMEOUT_MS = 60_000L
 
 /** Take the first [max] chars without splitting a character in half (emoji and similar take two chars). */
@@ -70,6 +74,10 @@ class AppDeskTaskPort(
     private val notStarted: () -> String,
     private val interrupted: () -> String,
     private val startTimeoutMs: Long = DESK_START_TIMEOUT_MS,
+    /** 把前台会话工作区里用户发过的文件复制进子会话,返回放好的 (沙箱路径, 字节数)。 */
+    private val carryFiles: (parent: String, child: String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
+    /** 前台会话所属的项目(已绑定或草稿里选定的);子会话跟着它进同一个项目、用同一个共享工作区。 */
+    private val projectOf: (conversation: String) -> String? = conversations::projectId,
 ) : DeskTaskPort {
     /** [adopted]: not dispatched here but reattached when a conversation was reopened; whether it is in the service is judged only by the service's copy, and it is not treated as a fresh dispatch placeholder. */
     private class Followed(val state: MutableStateFlow<TaskState>, val queuedAt: Int?, val adopted: Boolean = false) {
@@ -81,8 +89,12 @@ class AppDeskTaskPort(
 
     private val followed = HashMap<String, Followed>()
 
-    override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome =
-        startIn(openChild(parentConversation), words, note)
+    /** 前台会话里用户早先发过的文件一并放进子会话,在说明后面列出来,后台任务能直接打开。 */
+    override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome {
+        val child = openChild(parentConversation)
+        val files = runCatching { carryFiles(parentConversation, child) }.getOrDefault(emptyList())
+        return startIn(child, words, note, files)
+    }
 
     /** While files are being placed into the child conversation's workspace this lock is not held (copying may take a while); only once they are in place does it start or queue based on the parallelism at that moment. */
     override suspend fun dispatchWithFiles(parentConversation: String, prepare: suspend (child: String) -> String?): DispatchOutcome {
@@ -103,18 +115,25 @@ class AppDeskTaskPort(
         return startIn(child, words, "")
     }
 
-    /** Open a new child conversation under the front desk conversation [parentConversation]. */
+    /**
+     * 开一个新的子会话,挂在前台会话 [parentConversation] 下。前台会话在项目里时子会话也绑进这个项目(和分支一样),
+     * 任务就在项目的共享工作区里跑,改的文件父会话直接看得到;这时复制附件的两条路源和目标是同一个工作区,只核对不复制。
+     */
     private fun openChild(parentConversation: String): String =
-        conversations.newConversation().also { conversations.setDeskParent(it, parentConversation) }
+        conversations.newConversation().also { child ->
+            conversations.setDeskParent(child, parentConversation)
+            runCatching { projectOf(parentConversation) }.getOrNull()?.let { conversations.setProject(child, it) }
+        }
 
     /** Start (or queue) this job in the child conversation [child]; delete the child conversation if it was not handed to the task service. */
     @Synchronized
-    private fun startIn(child: String, words: String, note: String): DispatchOutcome {
+    private fun startIn(child: String, words: String, note: String, files: List<Pair<String, Long>> = emptyList()): DispatchOutcome {
         val outcome = predict(child)
         val entry = Followed(MutableStateFlow(TaskState.Idle), (outcome as? DispatchOutcome.Queued)?.position)
         followed[child] = entry
         try {
-            start(words, child, note.trim().takeWhole(DESK_NOTE_MAX_CHARS).ifBlank { null })
+            val carried = if (files.isEmpty()) "" else AttachmentLines.composeBytes(CARRIED_FILES, files)
+            start(words, child, listOf(note.trim().takeWhole(DESK_NOTE_MAX_CHARS), carried).filter { it.isNotBlank() }.joinToString("\n\n").ifBlank { null })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

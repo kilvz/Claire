@@ -1,14 +1,14 @@
 # Read-only Web console: phone-side read-only endpoints (Claire Anywhere P0)
 
-This is the first phase of "Claire Anywhere". This document covers only the **phone side**: the three read-only interfaces used by the Web console. The browser page and the gateway session are in another change; see upstream issue #372 for the design and phasing discussion, and PR #374 for the gateway side (another change in `companions/relay`).
+这是「Mika Anywhere」的第一阶段。本文只讲**手机端**：给 Web 控制台用的三个只读接口。浏览器页面和网关会话在网关里（`companions/relay/console.go`），部署和会话细节见 [`companions/relay/CONSOLE.md`](../../companions/relay/CONSOLE.md)（英文）；设计与分期讨论见上游 issue #372。
 
 Read-only — no dispatching work, no answering, no cancelling, and no touching any settings on the phone.
 
 ## Scope
 
-- **Three new read-only endpoints on the phone**: conversation list, the turns of one conversation (paginated), and running tasks.
-- **No change to the execution path**: no new tools, no loosening of approvals, no touching payments or takeover; answering, dispatching work and cancelling still go through the existing task API.
-- **Gateway side**: the `/app` page, the login session and the `/web/api` read-only proxy are provided by another change in `companions/relay`; the phone is responsible only for the endpoints below.
+- **手机新增三个只读端点**：对话列表、一个对话的轮次（分页）、正在运行的任务。
+- **不改执行路径**：不新增工具、不放宽审批、不碰付款与接管；回答、派工、取消仍走现有任务 API。
+- **网关侧**：`/app` 页面、登录会话和 `/web/api` 只读代理在 `companions/relay/console.go`；手机只负责下面的端点。
 
 ## Trust boundary
 
@@ -75,7 +75,7 @@ Tasks that are running, queued, or waiting for the user right now, **including t
 
 ## Gateway side
 
-The browser page, login session and `/web/api` read-only proxy are in another change in `companions/relay` (PR #374). Key points: the browser logs in once with the same phone access token, and the token is stored only in gateway memory; only these read-only paths are allowed, and only GET; the console is enabled only when `conversations` and `running` appear in the phone's `/api/v1` `capabilities`, otherwise it prompts the user to upgrade the phone side.
+浏览器页面、登录会话和 `/web/api` 只读代理在 `companions/relay/console.go`，详见 [`CONSOLE.md`](../../companions/relay/CONSOLE.md)。要点：浏览器用同一手机访问令牌登录一次，令牌只存网关内存；只放行这几个只读路径且只允许 GET；手机 `/api/v1` 的 `capabilities` 里出现 `conversations`、`running` 时控制台才启用，否则提示手机端升级。
 
 ## Security red lines (this phase and beyond)
 

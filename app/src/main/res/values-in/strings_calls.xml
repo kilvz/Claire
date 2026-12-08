@@ -17,7 +17,7 @@
     <string name="calls_all_incoming">Sertakan semua nomor panggilan masuk</string>
     <string name="calls_all_note">Termasuk nomor di luar daftar dan penelepon tanpa nomor yang ditampilkan</string>
     <string name="calls_allowlist">Nomor masuk yang boleh dijawab otomatis</string>
-    <string name="calls_privacy_note">Audio panggilan hanya dikirim ke layanan suara yang dipilih selama AI menangani panggilan. Rekaman audio tidak disimpan. Transkrip disimpan secara terenkripsi di ponsel ini; Anda dapat mengambil alih kapan saja.</string>
+    <string name="calls_privacy_note">Audio panggilan hanya dikirim ke layanan suara yang dipilih selama AI menangani panggilan. Rekaman audio tidak disimpan kecuali Anda mengaktifkan perekaman di setelan panggilan. Transkrip disimpan secara terenkripsi di ponsel ini; Anda dapat mengambil alih kapan saja.</string>
     <string name="calls_history_empty">Belum ada riwayat panggilan AI</string>
     <string name="calls_collapse">Ciutkan</string>
     <string name="calls_transcript">Tampilkan transkrip</string>
@@ -149,5 +149,12 @@
     <string name="calls_result_busy">Saluran sibuk · panggilan berakhir</string>
     <string name="calls_result_missed">Panggilan tak terjawab</string>
     <string name="calls_result_failed">Android melaporkan panggilan gagal</string>
+    <string name="calls_result_handed_off_to_dialer">Dialihkan ke aplikasi telepon</string>
+    <string name="calls_result_answer_canceled">Penjawaban AI dibatalkan</string>
     <string name="calls_label_value">%1$s: %2$s</string>
+    <string name="calls_prepare_done">Mode pendamping panggilan sudah diatur; dukungan audio panggilan di model ini masih perlu diverifikasi terpisah</string>
+    <string name="calls_turned_off_dialer_works">Panggilan AI dimatikan; aplikasi telepon sistem tetap berfungsi seperti biasa</string>
+    <string name="calls_audio_conflict_hint">Jika saat panggilan hanya satu pihak yang terdengar, fitur lain di ponsel ini mungkin sedang memakai audio panggilan, seperti perekaman panggilan otomatis atau asisten panggilan AI. Matikan lalu coba lagi.</string>
+    <string name="calls_audio_conflict_hint_xiaomi">Di ponsel Xiaomi, Redmi, dan POCO: di setelan aplikasi Telepon, matikan perekaman panggilan otomatis dan asisten panggilan AI (panggilan Xiao Ai).</string>
+    <string name="calls_voice_openai_key">Kunci API OpenAI</string>
 </resources>

@@ -18,13 +18,16 @@ import android.os.IBinder
 import android.os.Parcel
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.os.SystemClock
 import android.os.UserHandle
 import android.util.Log
 import android.view.Display
 import android.view.KeyCharacterMap
 import android.view.Surface
 import com.wangzan101.mika.core.device.shell.DevtoolsSocket
+import com.wangzan101.mika.core.device.shell.HelperHandoff
 import com.wangzan101.mika.core.screen.uistate.AppCopies
+import com.wangzan101.mika.device.MainScreen
 import java.io.File
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
@@ -127,20 +130,43 @@ class ShellService(
     /** A virtual display in its own group never sleeps; see [DisplayAwake]. */
     internal val awake by lazy {
         val timer = Executors.newSingleThreadScheduledExecutor { Thread(it, "mika-display-awake").apply { isDaemon = true } }
-        DisplayAwake(::pokeDisplay) { r ->
+        DisplayAwake(::pokeDisplay, { r ->
             val f = timer.scheduleWithFixedDelay(r, 0, DisplayAwake.PERIOD_MS, TimeUnit.MILLISECONDS)
             return@DisplayAwake { f.cancel(false) }
-        }
+        }, wake = ::wakeOwnDisplay, mainOn = { mainScreen.on }, now = SystemClock::uptimeMillis, pause = SystemClock::sleep)
     }
 
-    /** IPowerManager and its per-display user-activity method; null when unavailable (logged once; the display still works, it just has nothing to keep it awake). */
+    /** 用户的主屏亮没亮(不看 Mika 虚拟屏那一组),见 [MainScreen]。 */
+    internal val mainScreen by lazy { MainScreen(context) }
+
+    /**
+     * 只唤醒 Mika 自己这块虚拟屏所在的组,主屏不动,见 [DisplayWake]。主屏和别人的屏不碰;
+     * 系统没有按屏号唤醒的接口时返回 false,不退回会点亮主屏的全局唤醒。
+     */
+    internal fun wakeOwnDisplay(displayId: Int): Boolean =
+        displayId > Display.DEFAULT_DISPLAY && ownDisplay(displayId) &&
+            DisplayWake.wake(powerService, wakeWithDisplay, context.opPackageName, SystemClock.uptimeMillis(), displayId)
+
+    /** 系统的 IPowerManager;拿不到为 null。 */
     @get:SuppressLint("PrivateApi")
-    internal val userActivity: Pair<Any, Method>? by lazy {
+    private val powerService: Any? by lazy {
         runCatching {
             val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, "power")
-            val power = Class.forName("android.os.IPowerManager\$Stub").getMethod("asInterface", android.os.IBinder::class.java).invoke(null, binder)!!
+            Class.forName("android.os.IPowerManager\$Stub").getMethod("asInterface", android.os.IBinder::class.java).invoke(null, binder)!!
+        }.onFailure { Log.w(TAG, "IPowerManager unavailable: ${it.message}") }.getOrNull()
+    }
+
+    /** IPowerManager 和它按屏报用户操作的方法;拿不到为 null(只记一次,屏照常用,只是没人替它续亮)。 */
+    internal val userActivity: Pair<Any, Method>? by lazy {
+        runCatching {
+            val power = powerService ?: error("no IPowerManager")
             power to (DisplayAwake.userActivityMethod(power.javaClass) ?: error("no per-display userActivity"))
         }.onFailure { Log.w(TAG, "display keep-awake unavailable: ${it.message}") }.getOrNull()
+    }
+
+    /** IPowerManager 上按屏号唤醒的方法,见 [DisplayWake];没有为 null。 */
+    private val wakeWithDisplay: Method? by lazy {
+        powerService?.let { DisplayWake.method(it.javaClass) }.also { if (it == null) Log.i(TAG, "no wakeUpWithDisplayId: legacy main-screen wake, no per-display wake") }
     }
 
     override fun releaseDisplay(displayId: Int) {
@@ -320,10 +346,11 @@ class ShellService(
     }
 
     /**
-     * Tasks left behind on the main screen when a task ends: task id → key ([AppsAfterTask.keyOf]). Moved back ([resumeKept]) the next time Mika opens the same app.
-     * In-memory only: after the helper restarts it no longer recognizes them, and opening goes through the launch entry point as usual (the system will most likely pull this background task over too).
+     * 任务结束时留在主屏后面的任务:任务编号 → 键([AppsAfterTask.keyOf])和记下的时刻。下次 Mika 打开同一份 App 时把它挪回来([resumeKept])。
+     * 之后用户自己把它拉到过前台的就是用户的了,不再挪、不再关([KeptTask.userTookOver])。
+     * 只在内存里:助手重启后不认得,打开时照常走启动入口(系统多半也会把这个后台任务拉过来)。
      */
-    internal val kept = HashMap<Int, String>()
+    internal val kept = HashMap<Int, KeptTask>()
 
     /**
      * End of task: decide each task's fate on this display via [AppsAfterTask], move the kept ones to the very back of the main screen, then release this display (it carries
@@ -470,7 +497,24 @@ class ShellService(
 
     override fun savedClipText(): String? = savedClipTextNow()
 
+    override fun readClipText(): String? = runCatching {
+        if (!canReadClipboard()) return@runCatching null
+        clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+    }.getOrNull()
+
     override fun restoreClipText(original: String, ours: String): Boolean = restoreClipTextTo(original, ours)
+
+    private val systemAudio by lazy { ShellSystemAudio(context) }
+
+    override fun recordSystemAudio(seconds: Int, info: Bundle): android.os.ParcelFileDescriptor? = try {
+        val (fd, meta) = systemAudio.open(seconds)
+        info.putAll(meta)
+        fd
+    } catch (t: Throwable) {
+        Log.w(TAG, "recordSystemAudio failed", t)
+        info.putString("error", t.message ?: t.javaClass.simpleName)
+        null
+    }
 
     public override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
         // The built-in helper process does not end with Mika, and the Binder may be obtained by others: only Mika may call interface methods
@@ -534,6 +578,26 @@ class ShellService(
 
     override fun identity(): IntArray = intArrayOf(Process.myUid(), Process.myPid())
 
+    /**
+     * 本服务是 root 时(Shizuku 的 root 模式下 UserService 跟着 Shizuku 是 uid 0)起一个内置助手:它也是 root,
+     * 入口里照 adbd 是 root 时的做法降成 shell 再起(见 HelperProcess.relaunchAsShell),交接和无线调试起的一样。
+     * 本进程不能自己降:Binder 认的是打开 /dev/binder 时的身份,而且降了这个服务就没法再用。
+     */
+    override fun startShellHelper(apkPath: String, packageName: String, appUid: Int, certPin: String, nonce: String): Boolean {
+        if (!HelperHandoff.mustDropRoot(Process.myUid())) return false
+        return try {
+            val p = ProcessBuilder(HelperHandoff.helperArgs(packageName, appUid, certPin))
+                .apply { environment()["CLASSPATH"] = apkPath }
+                .redirectOutput(File("/dev/null")).redirectError(File("/dev/null"))
+                .start()
+            p.outputStream.use { it.write(HelperHandoff.stdinLine(nonce)) }
+            true
+        } catch (t: Throwable) {
+            Log.w(TAG, "could not start a shell helper", t)
+            false
+        }
+    }
+
     override fun runSystemCommand(displayId: Int, command: String): Bundle {
         if (!ownDisplay(displayId)) return commandResult(-1, "No task display is active.")
         return exec(command, displayId)
@@ -551,7 +615,8 @@ class ShellService(
     internal val deviceUnlock by lazy { DeviceUnlockInput(context,
         inject = { inject(it, Display.DEFAULT_DISPLAY, waitForFinish = true) },
         injectTo = { event, uid -> injectTo(event, Display.DEFAULT_DISPLAY, uid) },
-        command = { exec(*it.toTypedArray()) == 0 }) }
+        command = { exec(*it.toTypedArray()) == 0 },
+        wakeMain = { DisplayWake.wake(powerService, wakeWithDisplay, context.opPackageName, SystemClock.uptimeMillis(), Display.DEFAULT_DISPLAY) }) }
 
     override fun wakeDevice(): Boolean = deviceUnlock.wake()
     override fun dismissDeviceKeyguard(): Boolean = deviceUnlock.dismiss()

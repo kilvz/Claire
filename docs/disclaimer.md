@@ -19,7 +19,10 @@
 - Update checks only contact GitHub.
 - The built-in browser visits only the sites you send it to; the sandbox is online by default, and you can turn it off in Settings.
 
-## License and third-party components
+- **没有 Mika 的服务器。** 你的话、屏幕内容、截图只发给你自己配置的模型服务商。
+- API Key、记忆和用户画像用安卓密钥库加密，保存在手机上。对话、运行记录、Token 用量都只存在本机。
+- 检查更新和下载更新默认访问 GitHub 和「关于」里列出的更新镜像（预设几个常用的 GitHub 下载镜像，可以增删，也可以关掉镜像只走 GitHub）。安装前照样校验包名、版本和签名。
+- 内置浏览器访问的是你让它去的网站；沙箱默认联网，不需要可在设置里关闭。
 
 Claire is released under the [Apache License 2.0](../LICENSE); see [NOTICE](../NOTICE) for the copyright notice.
 

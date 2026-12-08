@@ -62,11 +62,10 @@ class VoicePlayer(private val context: Context) {
 
     /** Plays a finished clip and waits until it finishes or fails; for audition tests that need to know whether sound really came out and support stopping at any time. */
     suspend fun playAndAwait(bytes: ByteArray, mime: String, onStarted: () -> Unit = {}) = loadAndPlay { ticket ->
-        val completion = CompletableDeferred<VoicePlayback>()
+        val completion = CompletableDeferred<VoicePlayback>(currentCoroutineContext().job)
         prepareFile(ticket, bytes, mime, onStarted, completion)
         val result = completion.await()
         if (result is VoicePlayback.Error) error(result.message)
-        if (tickets.owns(ticket)) _state.value = VoicePlayback.Idle
     }
 
     /** Streams while synthesizing when the service supports it; other services or speech rates keep using the full audio response. */
@@ -95,8 +94,9 @@ class VoicePlayer(private val context: Context) {
         for (index in (fallback?.index ?: 0)..requests.lastIndex) {
             val audio = if (fallback?.index == index) fallback.response else model.synthesize(requests[index])
             _state.value = VoicePlayback.Loading
-            val completion = if (index < requests.lastIndex) CompletableDeferred<VoicePlayback>() else null
-            prepareFile(ticket, audio.bytes, audio.mime, { if (index == 0) onStarted() }, completion)
+            val hasNext = index < requests.lastIndex
+            val completion = if (hasNext) CompletableDeferred<VoicePlayback>(currentCoroutineContext().job) else null
+            prepareFile(ticket, audio.bytes, audio.mime, { if (index == 0) onStarted() }, completion, hasNext)
             val result = completion?.await()
             if (result is VoicePlayback.Error) error(result.message)
         }
@@ -237,9 +237,15 @@ class VoicePlayer(private val context: Context) {
         mime: String,
         onStarted: () -> Unit = {},
         completion: CompletableDeferred<VoicePlayback>? = null,
+        hasNext: Boolean = false,
     ) {
         fun finishSegment(result: VoicePlayback) {
-            release(if (completion != null && result == VoicePlayback.Idle) VoicePlayback.Loading else result)
+            // 中间段播完只收媒体资源,同轮后续段落还要继续用这个代次
+            if (hasNext && result == VoicePlayback.Idle) {
+                releaseMedia(VoicePlayback.Loading)
+            } else {
+                release(result)
+            }
             completion?.complete(result)
         }
 
@@ -250,8 +256,9 @@ class VoicePlayer(private val context: Context) {
                 dir.mkdirs()
                 f.writeBytes(bytes)
             }
-            // A new request arrived while writing the file: this generation is invalidated, no player is created and the state is untouched (the file is cleaned up by finally)
-            if (!tickets.owns(ticket)) return
+            // 写文件期间来了新请求:本次代次作废,不建播放器、不碰状态(文件由 finally 清掉)。
+            // 必须抛出取消而不是静默返回,否则等这个 deferred 的协程会永远挂住
+            if (!tickets.owns(ticket)) throw CancellationException("playback was replaced")
             file = f
             val mp = MediaPlayer()
             // When setting the data source throws, mp has not been handed to the player yet; without releasing it here the native player leaks
@@ -285,8 +292,9 @@ class VoicePlayer(private val context: Context) {
             if (tickets.owns(ticket)) release(VoicePlayback.Idle)
             throw e
         } catch (e: Exception) {
-            // When an old request whose generation was invalidated fails, finish silently without overwriting the new request's state
-            if (tickets.owns(ticket)) finishSegment(VoicePlayback.Error(e.message ?: "cannot play audio"))
+            // 代次已作废的旧请求:本轮已被顶替,同样以取消退出,不留下等不到的 deferred
+            if (!tickets.owns(ticket)) throw CancellationException("playback was replaced")
+            finishSegment(VoicePlayback.Error(e.message ?: "cannot play audio"))
         } finally {
             // Temporary files that never landed (superseded by a new request, cancelled midway) are not left on disk
             if (file !== f) f.delete()
@@ -337,6 +345,11 @@ class VoicePlayer(private val context: Context) {
     private fun release(state: VoicePlayback) {
         // Invalidate the current generation: callbacks still in flight from prepare and callbacks on the old player are dropped from now on
         tickets.invalidate()
+        releaseMedia(state)
+    }
+
+    /** 只释放播放器、PCM、焦点和临时文件,不作废代次:同轮分段之间仍要继续用。 */
+    private fun releaseMedia(state: VoicePlayback) {
         val oldPlayer = player
         player = null
         runCatching { oldPlayer?.release() }

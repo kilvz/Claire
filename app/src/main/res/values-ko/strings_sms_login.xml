@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">SMS 로그인 (실험 기능)</string>
+    <string name="sms_login_title">SMS 로그인</string>
     <string name="sms_login_enable">SMS 로그인 허용</string>
     <string name="sms_login_default_off">기본 꺼짐 · 기기 내 신뢰 설정</string>
     <string name="sms_login_limits">설정된 기본 앱에서 서명·발신자·서비스·계정을 대조해 자동 로그인합니다. 매번 확인하지 않습니다. 권한이나 성공 증거가 부족하면 수동 처리합니다. 검증 후 문자 화면 읽기를 재개하며 이미지는 기기에만 둡니다.</string>

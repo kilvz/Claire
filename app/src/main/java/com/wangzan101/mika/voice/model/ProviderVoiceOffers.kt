@@ -19,14 +19,19 @@ object ProviderVoiceOffers {
         if (!url.isHttps) return emptyList()
         val service = serviceId(provider.id)
         return when {
-            url.host == OPENAI_HOST && provider.kind in OPENAI_KINDS -> listOf(
-                VoiceModel(service, OPENAI_STT, OPENAI_STT, stt = SttBinding(SttProtocol.AudioTranscriptions)),
-                VoiceModel(service, OPENAI_TTS, OPENAI_TTS, tts = TtsBinding(TtsProtocol.OpenAiSpeech)),
-                VoiceModel(service, OPENAI_REALTIME, OPENAI_REALTIME, realtime = RealtimeBinding(RealtimeProtocol.OpenAiRealtime)),
+            url.host == OPENAI_HOST && provider.kind in OPENAI_KINDS -> listOfNotNull(
+                VoiceModel(service, VoiceVendors.OPENAI_STT, VoiceVendors.OPENAI_STT, stt = SttBinding(SttProtocol.AudioTranscriptions)),
+                VoiceVendors.openAiTts().firstOrNull()?.let { VoiceModel(service, it, it, tts = TtsBinding(TtsProtocol.OpenAiSpeech)) },
+                VoiceModel(service, VoiceVendors.OPENAI_REALTIME, VoiceVendors.OPENAI_REALTIME,
+                    realtime = RealtimeBinding(RealtimeProtocol.OpenAiRealtime)),
             )
             url.host == GEMINI_HOST && provider.kind == ProviderConfig.Kind.Gemini -> listOf(
-                VoiceModel(service, GEMINI_STT, GEMINI_STT, stt = SttBinding(SttProtocol.GeminiInline)),
-                VoiceModel(service, GEMINI_TTS, GEMINI_TTS, tts = TtsBinding(TtsProtocol.GeminiTts)),
+                VoiceModel(service, VoiceVendors.GEMINI_STT, VoiceVendors.GEMINI_STT, stt = SttBinding(SttProtocol.GeminiInline)),
+                VoiceVendors.GEMINI_TTS.first().first.let { VoiceModel(service, it, it, tts = TtsBinding(TtsProtocol.GeminiTts)) },
+            )
+            url.host == MIMO_HOST && provider.kind == ProviderConfig.Kind.OpenAiCompat -> listOf(
+                VoiceModel(service, VoiceVendors.MIMO_TTS, VoiceVendors.MIMO_TTS, tts = TtsBinding(TtsProtocol.ChatCompletionsAudio,
+                    voice = VoiceVendors.MIMO_VOICES.first(), voices = VoiceVendors.MIMO_VOICES)),
             )
             else -> emptyList()
         }
@@ -62,12 +67,8 @@ object ProviderVoiceOffers {
         return VoiceModelRef(service, offer.id, capability)
     }
 
-    private const val OPENAI_HOST = "api.openai.com"
+    private const val OPENAI_HOST = RetiredVoiceModels.OPENAI_HOST
     private const val GEMINI_HOST = "generativelanguage.googleapis.com"
+    private const val MIMO_HOST = "api.xiaomimimo.com"
     private val OPENAI_KINDS = setOf(ProviderConfig.Kind.OpenAiCompat, ProviderConfig.Kind.OpenAiResponses)
-    private const val OPENAI_STT = "gpt-4o-transcribe"
-    private const val OPENAI_TTS = "gpt-4o-mini-tts"
-    private const val OPENAI_REALTIME = "gpt-realtime"
-    private const val GEMINI_STT = "gemini-2.5-flash"
-    private const val GEMINI_TTS = "gemini-2.5-flash-preview-tts"
 }

@@ -4,6 +4,11 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.trPlural
 import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.Intent
+import androidx.core.content.FileProvider
+import com.wangzan101.mika.diag.CrashGuard
+import com.wangzan101.mika.diag.MikaLog
 import android.graphics.BitmapFactory
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -116,6 +121,36 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
             Toast.makeText(context, if (saved) R.string.timeline_exported else R.string.timeline_export_failed, Toast.LENGTH_SHORT).show()
         }
     }
+    // 导出本次记录:打成 zip 放进缓存,以只读地址交给系统分享面板(和任务报告分享同一个出口)
+    var sharing by remember { mutableStateOf(false) }
+    val shareRecord: () -> Unit = {
+        if (!sharing) {
+            sharing = true
+            scope.launch {
+                val uri = withContext(Dispatchers.IO) {
+                    runCatching {
+                        MikaLog.flush()
+                        MikaLog.snapshotLogcat()
+                        val crashes = runCatching { CrashGuard.records(context.applicationContext as android.app.Application).list().map { it.file } }.getOrDefault(emptyList())
+                        val dir = java.io.File(context.cacheDir, "report-share").apply { mkdirs() }
+                        val file = java.io.File(dir, "Mika-run-${vm.runId}.zip")
+                        file.outputStream().use { vm.exportRecord(java.io.File(context.cacheDir, "run-export"), it, MikaLog.files(), crashes) }
+                        FileProvider.getUriForFile(context, "${context.packageName}.reportfiles", file)
+                    }.onFailure { MikaLog.w("MikaTimeline", "could not export run ${vm.runId}", it) }.getOrNull()
+                }
+                sharing = false
+                if (uri == null) {
+                    Toast.makeText(context, R.string.timeline_export_run_failed, Toast.LENGTH_LONG).show()
+                } else {
+                    val send = Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    send.clipData = ClipData.newUri(context.contentResolver, "", uri)
+                    runCatching { context.startActivity(Intent.createChooser(send, context.getString(R.string.timeline_export_run))) }
+                        .onFailure { Toast.makeText(context, R.string.timeline_export_run_failed, Toast.LENGTH_LONG).show() }
+                }
+            }
+        }
+    }
 
     PageBackground {
         Column(Modifier.fillMaxSize()) {
@@ -128,7 +163,7 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom + 16.dp),
                 ) {
                     item("header") {
-                        HeaderGroup(u.header, u.steps.size) {
+                        HeaderGroup(u.header, u.steps.size, onShareRecord = shareRecord) {
                             try {
                                 saveLog.launch("mika-usage-${vm.runId}.jsonl")
                             } catch (_: ActivityNotFoundException) {
@@ -156,7 +191,7 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onExport: () -> Unit) {
+private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onShareRecord: () -> Unit, onExport: () -> Unit) {
     val c = MikaTheme.colors
     var more by rememberSaveable { mutableStateOf(false) }
     // 1. Result overview: see at a glance whether it got done + the goal + duration/steps/Token
@@ -211,6 +246,7 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onExport: () -> Unit)
                     }
                 }
             }
+            ListRow(null, stringResource(R.string.timeline_export_run), note = stringResource(R.string.timeline_export_run_hint), onClick = onShareRecord) { RowChevron() }
             ListRow(null, stringResource(R.string.timeline_export), note = stringResource(R.string.timeline_export_hint), onClick = onExport) { RowChevron() }
             Text(
                 stringResource(R.string.timeline_timing_note),
@@ -278,9 +314,17 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
         s.command != null || s.output != null
     // A step via MCP: the title gives the connector name and does not expose the raw MCP tool name
     val mcpLabels = s.activities.filter { it.kind == "mcp" }.map { it.label }.distinct()
-    val title = if (mcpLabels.isNotEmpty()) mcpLabels.joinToString(" · ")
-        else listOfNotNull(s.tool, s.detail).joinToString(" · ")
+    val context = LocalContext.current
+    val target = s.targetName?.takeIf { it.isNotBlank() }
+    val detail = s.detail?.takeIf { it.isNotBlank() }
+    // 包名查询走 PackageManager,按参数记忆,别在每次重组里重查
+    val appName = remember(detail) { detail?.let { packageLabel(context, it) } }
+    val action = if (mcpLabels.isNotEmpty()) mcpLabels.joinToString(" · ")
+        else RunTimelineViewModel.actionLabel(s.tool, target, detail, appName)
             .ifEmpty { s.activities.firstOrNull()?.let { listOfNotNull(it.label, it.target).joinToString(" · ") }.orEmpty() }
+    // 标题说"做了什么"(带控件名/应用名);没有就用结果(完成/生效/出错)。模型的话仍在展开里按 Markdown 显示
+    val title = action.ifBlank { s.result.orEmpty() }
+    val showResult = s.result != null && s.result != title
     StepItem(
         if (failed) StepState.Failed else StepState.Done, first, last,
         Modifier.then(if (hasMore) Modifier.clickable { open = !open } else Modifier),
@@ -291,20 +335,17 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
                 Text(stringResource(R.string.step_number, s.step), style = MikaType.Label, color = c.ink3)
                 Text(
                     title, Modifier.weight(1f).padding(start = 8.dp),
-                    style = MikaType.Body, color = c.ink,
-                    // Collapsed, the row stays one line; expanded, the full title is shown instead of staying clipped
-                    maxLines = if (open) Int.MAX_VALUE else 1,
-                    overflow = if (open) TextOverflow.Visible else TextOverflow.Ellipsis,
+                    style = MikaType.Body, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                s.result?.let { result ->
+                if (showResult) s.result?.let { result ->
                     val (bg, fg) = when {
                         failed -> c.badSoft to c.bad
                         result == stringResource(R.string.result_effective) -> c.okSoft to c.ok
                         else -> c.neutralSoft to c.ink2
                     }
                     Text(
-                        result, Modifier.padding(start = 8.dp).background(bg, MikaShapes.Pill).padding(horizontal = 8.dp, vertical = 2.dp),
-                        style = MikaType.Hint, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1,
+                        result, Modifier.padding(start = 8.dp).widthIn(max = 120.dp).background(bg, MikaShapes.Pill).padding(horizontal = 8.dp, vertical = 2.dp),
+                        style = MikaType.Hint, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (hasMore) Icon(MikaIcons.Chevron, null, Modifier.size(16.dp).padding(start = 2.dp), tint = c.ink3)
@@ -333,6 +374,16 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
             }
         }
     }
+}
+
+/** 参数里是包名时换成应用名;不是包名或查不到就返回 null。 */
+private fun packageLabel(context: android.content.Context, detail: String): String? {
+    if (!detail.contains('.') || detail.contains(' ')) return null
+    return runCatching {
+        context.packageManager.getApplicationInfo(detail, 0).let { info ->
+            context.packageManager.getApplicationLabel(info).toString()
+        }
+    }.getOrNull()
 }
 
 @Composable

@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
+import com.wangzan101.mika.calls.CallAudioConflicts
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -69,6 +70,7 @@ internal fun CallHistorySection(
     focusRecordId: String? = null,
     onReuseTask: ((String, CallTaskBrief) -> Unit)? = null,
     onSaveDraft: (suspend (String, String) -> CallActionResult)? = null,
+    recordings: CallRecordingAccess? = null,
 ) {
     var filter by rememberSaveable { mutableStateOf(HistoryFilter.ALL) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -191,6 +193,7 @@ internal fun CallHistorySection(
                         },
                         onDelete = { pendingDelete = record.id },
                         onSaveDraft = onSaveDraft?.let { save -> { text -> save(record.id, text) } },
+                        recordings = recordings,
                         onRetrySummary = { change(summaryUpdated, summaryFailure) { onRetrySummary(record.id) } },
                         onReuse = if (record.number != null && record.task != null && onReuseTask != null) {
                             { onReuseTask(record.number, record.task) }
@@ -273,6 +276,7 @@ private fun CallHistoryItem(
     onExpand: () -> Unit, onMark: () -> Unit, onDelete: () -> Unit, onRetrySummary: () -> Unit,
     onReuse: (() -> Unit)?,
     onSaveDraft: (suspend (String) -> CallActionResult)?,
+    recordings: CallRecordingAccess? = null,
 ) {
     var showTask by rememberSaveable(record.id) { mutableStateOf(false) }
     var showTranscript by rememberSaveable(record.id) { mutableStateOf(false) }
@@ -412,6 +416,14 @@ private fun CallHistoryItem(
                             style = MaterialTheme.typography.bodySmall,
                             color = c.ink3,
                         )
+                        if (CallAudioConflicts.oneWay(record)) {
+                            Text(
+                                CallAudioConflicts.hint(LocalContext.current),
+                                Modifier.testTag("call-record-audio-conflict"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.ink2,
+                            )
+                        }
                     }
                 }
                 record.summary?.let { summary ->
@@ -520,6 +532,7 @@ private fun CallHistoryItem(
                         }
                     }
                 }
+                if (expanded) recordings?.let { CallRecordingPlayer(record.id, it) }
                 record.audioReport?.let { report ->
                     val label = stringResource(R.string.diagnostics_copy)
                     val copied = stringResource(R.string.diagnostics_copied)
@@ -654,7 +667,9 @@ private fun localizedCallResult(stored: String): String = when (CallEndText.cano
     CallEndText.BUSY -> stringResource(R.string.calls_result_busy)
     CallEndText.MISSED -> stringResource(R.string.calls_result_missed)
     CallEndText.FAILED -> stringResource(R.string.calls_result_failed)
-    else -> stored
+    CallEndText.HANDED_OFF_TO_DIALER -> stringResource(R.string.calls_result_handed_off_to_dialer)
+    CallEndText.ANSWER_CANCELED -> stringResource(R.string.calls_result_answer_canceled)
+    else -> result
 }
 
 /** Time at the end of a history row: only the clock for today, otherwise only the date. */

@@ -91,7 +91,7 @@ class MemoryViewModelTest {
     @Test fun editPersists() = runTest {
         val vm = vm()
         val id = vm.ui.value.rows.first { it.kind == MemoryKind.fact }.id
-        vm.edit(id, "用户住在张江高科", listOf("家", "住址")); runCurrent()
+        assertEquals(null, vm.save(id, MemoryKind.fact, "用户住在张江高科", listOf("家", "住址"))); runCurrent()
         val row = vm.ui.value.rows.first { it.id == id }
         assertEquals("用户住在张江高科", row.content)
         assertEquals(listOf("家", "住址"), row.keywords)
@@ -102,15 +102,27 @@ class MemoryViewModelTest {
         assertTrue(vm.ui.value.rows.none { it.id == id })
     }
 
-    @Test fun manualAddSensitiveShowsMessage() = runTest {
+    // 新增/改的输入框:存不进去就把原因拿回去显示在框里,页面上不另弹提示,框里打的字由调用方原样留着
+    @Test fun saveReturnsReasonInsteadOfPoppingMessage() = runTest {
         val vm = vm()
-        vm.add(MemoryKind.fact, "我的支付密码是123456", emptyList()); runCurrent()
-        assertEquals("这类信息我不会记", vm.ui.value.message)
+        assertEquals("一条记忆要写 1 到 200 个字", vm.save(null, MemoryKind.fact, "字".repeat(201), emptyList()))
+        assertEquals("一条记忆要写 1 到 200 个字", vm.save(null, MemoryKind.fact, "   ", emptyList()))
+        assertEquals("这类信息我不会记", vm.save(null, MemoryKind.fact, "我的支付密码是123456", emptyList()))
+        assertEquals(null, vm.ui.value.message)
         assertEquals(3, vm.ui.value.rows.size)
-        vm.dismissMessage()
-        vm.add(MemoryKind.fact, "用户的妈妈叫老妈", emptyList()); runCurrent()
+        // 改一条:同样把原因返回去,原内容不动
+        val id = vm.ui.value.rows.first { it.kind == MemoryKind.fact }.id
+        assertEquals("这类信息我不会记", vm.save(id, MemoryKind.fact, "我的支付密码是123456", emptyList()))
+        assertEquals("用户住在张江", store.items.value.first { it.id == id }.content)
+        assertEquals(null, vm.ui.value.message)
+        // 存得进去返回 null,内容落库
+        assertEquals(null, vm.save(null, MemoryKind.fact, "用户的妈妈叫老妈", listOf("妈妈")))
+        assertEquals(null, vm.save(id, MemoryKind.fact, "用户住在张江高科", listOf("家")))
+        runCurrent()
         assertEquals(4, vm.ui.value.rows.size)
         assertEquals("你手写的", vm.ui.value.rows.first { it.content == "用户的妈妈叫老妈" }.source)
+        assertEquals("用户住在张江高科", vm.ui.value.rows.first { it.id == id }.content)
+        assertEquals(null, vm.ui.value.message)
     }
 
     @Test fun clearAllNeedsTwoConfirms() = runTest {
@@ -198,7 +210,22 @@ class MemoryViewModelTest {
         assertTrue(vm.ui.value.skills.installed.isEmpty())
     }
 
-    // ---- Importing skills shared by other people (#165) ----
+    @Test fun editInstalledSkillKeepsSourceStatusAndOutcomes() = runTest {
+        val s = com.wangzan101.mika.core.learn.skills.PersonalSkill("meeting-notes", fullMd("meeting-notes", "1. 用 `phone_tap` 点搜索"),
+            com.wangzan101.mika.core.learn.skills.SkillStatus.active, null, null, 7, listOf("verified"), source = com.wangzan101.mika.core.learn.skills.PersonalSkill.SOURCE_USER)
+        val skills = com.wangzan101.mika.task.MapSkills(s)
+        val vm = skillsVm(skills)
+        // 不过校验:原因交给编辑框,原技能不动
+        assertTrue(vm.editSkill("meeting-notes", skillMd("meeting-notes", "## 步骤\n1. 点搜索框"))!!.contains("五个小节"))
+        assertEquals(s, skills.get("meeting-notes"))
+        assertEquals(null, vm.editSkill("meeting-notes", fullMd("renamed", "1. 用 `phone_tap` 点搜索框\n2. 先确认日期"))); runCurrent()
+        val got = skills.get("meeting-notes")!!
+        assertTrue(got.markdown.startsWith("---\nname: meeting-notes\n"))
+        assertTrue(got.markdown.contains("先确认日期"))
+        assertEquals(listOf(s.status, s.source, s.outcomes, s.createdAt), listOf(got.status, got.source, got.outcomes, got.createdAt))
+    }
+
+    // ---- 导入别人分享的技能(#165) ----
 
     @Test fun importedSkillWaitsInPendingThenTrial() = runTest {
         val skills = com.wangzan101.mika.task.MapSkills()

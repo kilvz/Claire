@@ -103,6 +103,8 @@ data class WechatUserContent(
     val text: String,
     val images: List<WechatImage>,
     val references: List<WechatReference>,
+    /** 带了文字、图片以外的条目(语音、文件、视频……):Mika 收不了,渠道回一句不支持。 */
+    val unsupported: Boolean = false,
 )
 
 @Serializable
@@ -137,7 +139,9 @@ data class WechatMessage(
             .joinToString("\n")
         val images = items.filter { it.type == 2 }.map { it.imageItem ?: WechatImage() }
         val references = if (items.all { it.type == 1 }) items.mapNotNull { it.reference } else emptyList()
-        return WechatUserContent(text, images, references).takeIf { text.isNotBlank() || images.isNotEmpty() || references.isNotEmpty() }
+        val unsupported = items.any { it.type > 2 }
+        return WechatUserContent(text, images, references, unsupported)
+            .takeIf { text.isNotBlank() || images.isNotEmpty() || references.isNotEmpty() || unsupported }
     }
 }
 
@@ -161,7 +165,7 @@ private data class SendRequest(
     @SerialName("base_info") val baseInfo: WechatBaseInfo,
 )
 
-class WechatApiException(val code: Int, message: String) : IOException(message)
+class WechatApiException(val code: Int, message: String) : IOException(message), com.wangzan101.mika.core.run.ChannelRejection
 class WechatHttpException(val httpCode: Int) : IOException("WeChat HTTP $httpCode")
 
 /** HTTPS JSON client for the WeChat Bot. Only handles the protocol; it holds no task or Android lifecycle. */

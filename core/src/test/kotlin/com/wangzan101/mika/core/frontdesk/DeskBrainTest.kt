@@ -160,7 +160,25 @@ class DeskBrainTest {
         val texts = model.seen.single().map { it.text() }
         assertTrue(texts.any { it.endsWith(latest) })
         assertTrue(texts.none { older in it })
-        assertTrue(texts.any { it.endsWith(older.take(DESK_RESULT_MAX_CHARS)) })
+        assertTrue(texts.any { older.take(DESK_RESULT_MAX_CHARS / 2) in it })
+    }
+
+    /** 截短的结果标出来:截到哪、全文多长;是一件任务的汇报时写明从哪儿接着读,连同标记不超过上限。 */
+    @Test
+    fun seedMarksAClippedResultWithWhereToReadOn() = runBlocking {
+        val model = FakeModel()
+        val brain = LlmBrain(model, "rules", emptyList())
+        val older = "旧".repeat(DESK_RESULT_MAX_CHARS + 500)
+        brain.seed(listOf(
+            Turn("查一下上周的", "", "desk", deskTasks = listOf("c1")),
+            Turn("", older, "desk_report", deskTasks = listOf("c1")),
+            Turn("再说一句", "好", "desk"),
+        ))
+        brain.reply("嗯", Recorder())
+        val clipped = model.seen.single().map { it.text() }.single { "旧" in it }
+        assertTrue(clipped.length <= DESK_RESULT_MAX_CHARS)
+        val shown = clipped.count { it == '旧' }
+        assertTrue(clipped.endsWith("[truncated: showing $shown of ${older.length} chars; call ${DeskTools.READ_RESULT} with task_id c1 and offset $shown to read the rest]"))
     }
 
     @Test
@@ -169,7 +187,10 @@ class DeskBrainTest {
         val brain = LlmBrain(model, "rules", emptyList())
         brain.seed(listOf(Turn("列一份很长的", "长".repeat(DESK_SEED_LATEST_MAX_CHARS + 100), "desk")))
         brain.reply("还有吗？", Recorder())
-        assertEquals("长".repeat(DESK_SEED_LATEST_MAX_CHARS), model.seen.single()[1].text())
+        val text = model.seen.single()[1].text()
+        assertTrue(text.length <= DESK_SEED_LATEST_MAX_CHARS)
+        // 不是一件任务的汇报:只标截断,不给读剩下的办法
+        assertTrue(text.endsWith("\n[truncated: showing ${text.count { it == '长' }} of ${DESK_SEED_LATEST_MAX_CHARS + 100} chars]"))
     }
 
     @Test

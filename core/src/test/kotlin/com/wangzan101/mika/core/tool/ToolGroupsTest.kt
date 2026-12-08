@@ -37,7 +37,7 @@ class ToolGroupsTest {
     /** Sent to the model for chat only: the general tools (excluding hand_to_user, handle_obstacle and view_past_screens) plus the entry point of each capability. */
     private val chatOnly = listOf(
         "wait", "ask_user", "request_confirmation", "end_not_done",
-        "phone_list_apps", "phone_launch_app", "phone_set_alarm", "phone_set_timer", "phone_add_calendar_event",
+        "phone_system_command", "phone_list_apps", "phone_launch_app", "phone_take_user_app", "phone_set_alarm", "phone_set_timer", "phone_add_calendar_event",
         "phone_calendar_bulk_insert", "web_navigate", "web_read_page", "run_command",
     )
 
@@ -55,6 +55,24 @@ class ToolGroupsTest {
         }
         // All tools (every group expanded), with none missing
         assertTrue(names(d.definitions()).containsAll(listOf("phone_tap", "web_tap", "read_file", "hand_to_user", "handle_obstacle", "view_past_screens")))
+    }
+
+    /**
+     * 不靠屏幕也能用的工具,收着时模型也得知道有它:要么自己是入口,要么在发给模型的入口说明或系统提示词里点了名。
+     * 漏了模型就会拿别的工具硬试(#1045:看不到 phone_system_command,拿沙箱的 run_command 跑 pm、settings,报没有通道)。
+     * 要读屏、要先打开 App 或网页才有用的工具不在此列,入口说明会说「带出操作屏幕的工具」。
+     */
+    @Test fun offScreenToolsAreNamedWhileTheirGroupIsFolded() {
+        val d = allCapabilitiesDispatcher()
+        val now = d.offeredNow()
+        val shown = names(now).toSet()
+        val folded = (now.map { it.description } + d.promptSections(now)).joinToString("\n")
+        val unnamed = d.definitions().map { it.name }
+            .filter { it !in shown && d.offScreen(it) && !Regex("\\b$it\\b").containsMatchIn(folded) }
+        assertEquals(emptyList<String>(), unnamed)
+        // 安卓 shell 和沙箱分得清:手机的 shell 收着时也在,沙箱的入口说明它不是手机的 shell
+        assertTrue("phone_system_command" in shown)
+        assertTrue(now.first { it.name == "run_command" }.description.contains("not the phone's own Android shell"))
     }
 
     @Test fun entryCallExpandsItsGroup() = runTest {
@@ -110,8 +128,8 @@ class ToolGroupsTest {
         val both = d.offeredNow()
         d.execute(call("run_command", """{"command":"ls"}"""))
         val everything = d.offeredNow()
-        // The always-present ones stay at the very front, unchanged word for word
-        val base = collapsed.takeWhile { it.name !in setOf("phone_list_apps", "phone_launch_app") }
+        // 一直都在的那几个始终在最前面、逐字不变
+        val base = collapsed.takeWhile { it.name !in setOf("phone_system_command", "phone_list_apps", "phone_launch_app") }
         for (l in listOf(web, both, everything)) assertEquals(base, l.take(base.size))
         // Opening web then phone gives the same result as the reverse: order depends only on the group, not on the expansion sequence
         assertEquals(both, toolDispatcher(FakeScreen(), web = FakeWebPort(), sandbox = FakeSandbox(), workspace = { "w" }).also {
@@ -138,7 +156,7 @@ class ToolGroupsTest {
         val now = names(d.offeredNow(listOf(batch)))
         // It is placed at the end of the screen-dependent general-tools group, immediately before the phone group (collapsed, entries only)
         assertEquals(now.indexOf("handle_obstacle") + 1, now.indexOf("do_steps"))
-        assertEquals("phone_list_apps", now[now.indexOf("do_steps") + 1])
+        assertEquals("phone_system_command", now[now.indexOf("do_steps") + 1])
     }
 
     @Test fun preloadRules() {

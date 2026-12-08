@@ -11,10 +11,10 @@ import com.wangzan101.mika.core.model.ModelNeed
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
+import com.wangzan101.mika.core.model.SingleToolCall
 import com.wangzan101.mika.core.model.StreamingChatModel
 import com.wangzan101.mika.core.model.ToolSpec
 import com.wangzan101.mika.core.model.Usage
-import com.wangzan101.mika.core.net.RateLimitGovernor
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.tool.ToolDispatcher
@@ -23,7 +23,6 @@ import kotlinx.coroutines.CancellationException
 import com.wangzan101.mika.core.model.usage.ConversationMeter
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.delay
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -61,7 +60,7 @@ internal class ModelCaller(
     private fun compressorFor(m: ChatModel) =
         compressors.getOrPut(m) { ContextCompressor(tools.index, structured = flags.structuredCompaction,
             diffScreens = tools.inlineScreen, triggerOverride = m.capabilities.compactionTriggerTokens,
-            foldEvery = m.capabilities.compactionEveryRounds) }
+            foldEvery = m.capabilities.compactionEveryRounds, maxOutput = m.capabilities.maxOutputTokens) }
     private val compactions = java.util.IdentityHashMap<ChatModel, CompactionState>()
     /** Time already spent waiting for retries in this task (against [RetryPolicy.taskWaitBudgetMs]). */
     private var taskRetryWaitMs = 0L
@@ -220,7 +219,10 @@ internal class ModelCaller(
         while (true) {
             val current = chain[chainIndex]
             try {
-                val result = complete(viewFor(history, current), specs, current.asPool(), retry, step, onText)
+                val result = complete(
+                    viewFor(history, current), specs, current.asPool(), retry, step, onText,
+                    hasFallback = chainIndex + 1 < chain.size,
+                )
                 lastMainUsed = result.second
                 return result
             } catch (e: ModelError) {
@@ -276,14 +278,13 @@ internal class ModelCaller(
     private class AttemptClock { var firstAttemptAt: Long? = null }
 
     /**
-     * One call: orders the members per policy and tries them one by one; on success returns the reply and the model
-     * actually used.
-     * When a group has several candidates, the same member is retried at most once, leaving the chance to the next
-     * one; a single model keeps the original retry count.
+     * 一次调用:按策略排好成员,逐个尝试;成功返回回复和实际用的模型。
+     * 组里有多个候选时,同一成员最多只重试一次,把机会留给下一个;单模型保持原来的重试次数。
+     * 限流要等得久时([ModelRetry]),后面还有成员就不等、直接换;最后一个成员看 [hasFallback](主模型链上还有没有备援,由 [askRouted] 给)。
      */
     private suspend fun complete(
         history: List<Message>, specs: List<ToolSpec>, pool: ModelPool, policy: RetryPolicy, step: Int,
-        onText: ((String) -> Unit)? = null,
+        onText: ((String) -> Unit)? = null, hasFallback: Boolean = false,
     ): Pair<ModelReply, ChatModel> {
         lastRetryWaitMs = 0
         // A single-member pool ignores the selection criteria: no need to estimate the whole history for it (expensive in long conversations)
@@ -298,6 +299,7 @@ internal class ModelCaller(
                 val reply = attemptMember(
                     viewFor(history, using), specs, using, policy, step, onText, clock,
                     maxRetries = if (candidates.size > 1) minOf(policy.maxRetries, 1) else policy.maxRetries,
+                    hasNext = index < candidates.lastIndex || hasFallback,
                 )
                 pool.noteResult(member, now() - memberBegan, null)
                 return reply to using
@@ -323,12 +325,12 @@ internal class ModelCaller(
         throw last ?: ModelError.GroupUnavailable(pool.groupName ?: "")
     }
 
-    /** One full attempt against [using]: compact, send the request, retry on the same member, compact harder when too long. */
+    /** 对 [using] 的一次完整尝试:压缩、发请求、同成员重试、超长再压。[hasNext]:它放弃之后还有组里下一个成员或链上的备援可换。 */
     private suspend fun attemptMember(
         history: List<Message>, specs: List<ToolSpec>, using: ChatModel, policy: RetryPolicy, step: Int,
-        onText: ((String) -> Unit)?, clock: AttemptClock, maxRetries: Int,
+        onText: ((String) -> Unit)?, clock: AttemptClock, maxRetries: Int, hasNext: Boolean,
     ): ModelReply {
-        var retries = 0
+        val retrier = ModelRetry(policy, maxRetries, hasNext)
         val overhead = TokenEstimate.of(systemPrompt) + specs.sumOf { TokenEstimate.of(it.name + it.description + it.parametersJsonSchema) }
         val contextTokens = using.capabilities.contextTokens
         val compressor = compressorFor(using)
@@ -349,15 +351,16 @@ internal class ModelCaller(
             try {
                 // When the diff base was trimmed or folded, the next write operation must send the full payload
                 if (tools.inlineScreen) tools.setVisibleObservations(visibleReads(sent.messages))
-                // If a 429 was hit, wait for the global cooldown window to pass before sending (returns immediately when not cooling down, zero cost)
-                RateLimitGovernor.awaitClear(using.name)
-                // Measured from the first request sent: failed requests, backoff, and member switches all count as retry wait; preparation before the first send does not
+                // 撞过 429 的话等全局冷却窗口过去再发(不在冷却立即返回,零开销)
+                ModelRetry.beforeSend(using.name)
+                // 从第一次发出请求起算:失败的请求、退避和换成员都算重试等待,第一次发出之前的准备不算
                 val sentAt = now()
                 lastRetryWaitMs = clock.firstAttemptAt?.let { sentAt - it } ?: 0L
                 if (clock.firstAttemptAt == null) clock.firstAttemptAt = sentAt
-                suspend fun invokeModel(): ModelReply {
+                // 主循环每轮只执行第一个工具调用(其余回 parallel_tool_call_skipped):请适配器在支持的协议上关掉并行调用
+                suspend fun invokeModel(): ModelReply = withContext(SingleToolCall()) {
                     val prompt = promptTransform?.invoke(systemPrompt) ?: systemPrompt
-                    return if (onText == null) using.complete(prompt, sent.messages, specs)
+                    if (onText == null) using.complete(prompt, sent.messages, specs)
                     else if (using is StreamingChatModel) using.completeStreaming(prompt, sent.messages, specs, onText)
                     else using.complete(prompt, sent.messages, specs).also { result ->
                         result.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
@@ -378,7 +381,7 @@ internal class ModelCaller(
                     trace.modelCall(step, using, tools::verb, change, sent.messages) { send() }
                 }
                 return reply.also { r ->
-                    RateLimitGovernor.reportSuccess(using.name)
+                    ModelRetry.succeeded(using.name)
                     lastOverhead[using] = overhead
                     r.usage?.let { compressor.calibrate(sent.estimate + overhead, it.inputTokens) }
                 }
@@ -394,25 +397,12 @@ internal class ModelCaller(
                 if (!again) throw e
             } catch (e: ModelError) {
                 onText?.invoke("")
-                if (e is ModelError.RateLimited) {
-                    // 429: record into the global cooldown window so other tasks/subagents wait too; with no retry allowance left, hand over to chain switching immediately.
-                    val wait = RateLimitGovernor.reportRateLimited(using.name, e.retryAfterMs)
-                    val hasFallback = chainIndex + 1 < chain.size && chain[chainIndex] === using
-                    val withinRetryLimit = retries < maxRetries &&
-                        (!hasFallback || retries < RATE_LIMIT_FAILOVER_RETRIES)
-                    val withinWaitLimit = !hasFallback || wait <= RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS
-                    if (!withinRetryLimit || !withinWaitLimit || taskRetryWaitMs + wait > policy.taskWaitBudgetMs) throw e
-                    retries += 1
-                    taskRetryWaitMs += wait
-                    emit(RunEvent.State(now(), "model_retry", "${roleOf(using)} rate_limited #$retries ${wait}ms"))
-                    continue
-                }
-                val wait = policy.delayFor(e, retries, taskRetryWaitMs, maxRetries) ?: throw e
-                retries += 1
+                // 限流记进全局冷却、其余按退避,规则和前台共用 [ModelRetry]
+                val wait = retrier.waitAfter(e, using.name, taskRetryWaitMs) ?: throw e
                 taskRetryWaitMs += wait
-                emit(RunEvent.State(now(), "model_retry", "${roleOf(using)} ${RetryPolicy.label(e)} #$retries ${wait}ms"))
-                // Cancelling the task during the wait ends it here
-                delay(wait)
+                emit(RunEvent.State(now(), "model_retry", "${roleOf(using)} ${RetryPolicy.label(e)} #${retrier.retries} ${wait}ms"))
+                // 等待中取消任务就此结束
+                retrier.pause(e, wait)
             }
         }
     }
@@ -433,10 +423,6 @@ internal class ModelCaller(
         const val ROLE_LIGHT = "light"
         /** The light model's reply was not executed and this step asked the primary model instead; still a model call, and usage is recorded as usual. */
         const val ROLE_LIGHT_REJECTED = "light_rejected"
-        /** With fallbacks available, give the current primary model only one 429 retry, so a single model's cooldown cannot drain the task budget. */
-        private const val RATE_LIMIT_FAILOVER_RETRIES = 1
-        /** With fallbacks available, switch to a fallback right away when Retry-After exceeds this. */
-        private const val RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS = 5_000L
     }
 }
 

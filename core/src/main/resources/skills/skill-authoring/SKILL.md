@@ -45,11 +45,11 @@ aliases: ["order coffee", "buy a cup of coffee"]
 9. Save with `skill_save`: markdown is the whole document, quote copies the user's own words from this task asking you to create or change the skill.
 10. Only an ok result counts as saved. Report back according to the result: what the skill is called, whether it is newly created or an existing one was changed, that it can be seen in "Settings › Memory & skills", and that it will be tried first the next time this class of things comes up.
 
-## Common pitfalls
+## 导入别处的技能
 
-- Things that change each run (names, amounts, addresses, text to send) must be written as `<parameter>` or "the contact the user specifies", never hard-coded.
-- Backticks are only for wrapping tool names; do not use backticks for app names or button text.
-- Never write passwords, verification codes, card numbers or other people's private information, and never carry accounts, passwords and the like over from pasted text.
+- 用户给了链接(GitHub 仓库或目录、SKILL.md、zip,或 `owner/repo`):用 `skill_import`,source 抄用户写的链接。它原样保存(连同脚本、参考文件),放进「设置 › 记忆与技能 › 待确认」,照结果告诉用户去那里看过再收下;不要自己改写。仓库里技能很多时结果会列出来,问用户要哪几个再带上 skills 调一次。
+- 用户也可以在「设置 › 记忆与技能 › 导入技能」里自己粘链接、选文件或文件夹,告诉他们这条路也行。
+- 用户贴来的是一段笔记、流程,或明确要你「改写成 Mika 的技能」:才按上面的格式改写,用 `skill_save` 存。保留做法本身,去掉和这里无关的东西(别的软件的命令、手机上用不了的工具),内容有缺的小节按原意补一两句。原文里的账号、密码这类东西不要带进来。
 
 ## How success is verified
 

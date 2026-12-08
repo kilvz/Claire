@@ -56,7 +56,8 @@ internal class OwnerAskNotifier(
         const val EXTRA_TOKEN = "owner_ask_token"
         const val EXTRA_CONVERSATION = "owner_ask_conversation"
         const val ACTION_REPLY = "com.wangzan101.mika.calls.OWNER_REPLY"
-        private const val NOTIFICATION_ID = 90_118
+        /** 通知编号,也是两个 PendingIntent 的请求码;通话期间后台待命的前台通知还在,不能和它([CallStandbyService])同号。 */
+        internal const val NOTIFICATION_ID = 90_121
 
         /** A reply came from the notification: hand it to the asker if the token matches; an empty reply does not count, so re-post the same notification so the owner can fill it in again (the system waits for this notification to update, otherwise the reply box spins forever). */
         fun deliver(context: Context, questions: OwnerQuestions, token: String?, reply: String?, conversationId: String?) {

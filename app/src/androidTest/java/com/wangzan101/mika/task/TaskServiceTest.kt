@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.cap.phone.shell.AudioMuteLedger
 import org.junit.Rule
 import com.wangzan101.mika.ChineseUi
 import com.wangzan101.mika.DeviceTaskState
@@ -29,7 +30,6 @@ import com.wangzan101.mika.core.model.ToolSpec
 import com.wangzan101.mika.core.personal.PersonalTask
 import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.TriggerWindowState
-import com.wangzan101.mika.core.safety.verify.Verifier
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.shell.IMikaShell
 import org.junit.After
@@ -118,8 +118,8 @@ class TaskServiceTest {
     private fun finishAndAwait(@Suppress("UNUSED_PARAMETER") appOpened: Boolean = true) {
         model.answer("done")
         val end = pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
-        assertTrue("$end", end is TaskState.Succeeded && end.answer == "done" && !end.doubtful)
-        // The state flips to finished first; restoring the sound happens during wrap-up, and only then does busy turn back to false
+        assertTrue("${end ?: "still ${DeviceTaskState.state.value}"}", end is TaskState.Succeeded && end.answer == "done" && !end.doubtful)
+        // 状态先一步变成结束,恢复声音等收尾做完后 busy 才变回 false
         pollUntil(10_000) { DeviceTaskState.busy.value.takeIf { !it } }
     }
 
@@ -140,10 +140,10 @@ class TaskServiceTest {
             object : ChatModel {
                 override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8_000, reasoning = false)
                 override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-                    // With a light model configured, intent classification and title generation ask it first; anything else can only be verification, so count it
-                    if (system == INTENT) return ModelReply(listOf(Part.Text("ACT")), StopReason.EndTurn, null)
-                    if (system == TITLE) return ModelReply(listOf(Part.Text("测试对话")), StopReason.EndTurn, null)
-                    if (system == Verifier.PROMPT) lightChecks.incrementAndGet()
+                    // 配了轻量模型时,判意图、起标题先问它;别的只可能是核查,数下来
+                    if (SideCalls.isRole(system, "intent_gate") || SideCalls.isRole(system, "conversation_title"))
+                        return ModelReply(listOf(Part.Text(SideCalls.reply(system))), StopReason.EndTurn, null)
+                    if (SideCalls.isRole(system, "verifier")) lightChecks.incrementAndGet()
                     return ModelReply(listOf(Part.Text(ScriptedModel.CANNOT_VERIFY)), StopReason.EndTurn, null)
                 }
             }
@@ -225,8 +225,8 @@ class TaskServiceTest {
     @Test
     fun openingSameAppPauses() {
         val displayId = startWithSettingsOpen()
-        // Muting happens in a side coroutine after the app opens, so give it a moment
-        assertEquals("ignore", pollUntil(5_000) { shell.getAudioMode(SETTINGS)?.takeIf { it == "ignore" } } ?: shell.getAudioMode(SETTINGS))
+        // 静音在旁路协程里跟着打开的 App 做,稍等
+        assertEquals(AudioMuteLedger.MUTED_MODE, pollUntil(5_000) { shell.getAudioMode(SETTINGS)?.takeIf { it == AudioMuteLedger.MUTED_MODE } } ?: shell.getAudioMode(SETTINGS))
 
         // Simulate the user opening the same app on the main display: the task is moved to the main display
         assertTrue(shell.moveTask(settingsTask, Display.DEFAULT_DISPLAY))
@@ -296,9 +296,9 @@ class TaskServiceTest {
             object : ChatModel {
                 override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8_000, reasoning = false)
                 override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-                    // The intent question at the start answers "act"; the only other light call is the one writing the wrap-up
-                    if (system == INTENT) return ModelReply(listOf(Part.Text("ACT")), StopReason.EndTurn, null)
-                    if (system != SUMMARY) throw IllegalStateException("not for this test")
+                    // 开局判意图的那一问答「要操作」,别的轻量调用只有写交代这一次
+                    if (SideCalls.isRole(system, "intent_gate")) return ModelReply(listOf(Part.Text("ACT")), StopReason.EndTurn, null)
+                    if (!SideCalls.isRole(system, "stop_summary")) throw IllegalStateException("not for this test")
                     assertTrue(tools.isEmpty())
                     asked.incrementAndGet()
                     // Do not finish the wrap-up yet: this makes the "organizing" state observable
@@ -330,7 +330,7 @@ class TaskServiceTest {
             object : ChatModel {
                 override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8_000, reasoning = false)
                 override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
-                    if (system == INTENT) ModelReply(listOf(Part.Text("ACT")), StopReason.EndTurn, null) else throw IllegalStateException("down")
+                    if (SideCalls.isRole(system, "intent_gate")) ModelReply(listOf(Part.Text("ACT")), StopReason.EndTurn, null) else throw IllegalStateException("down")
             }
         }
         startWithSettingsOpen()
@@ -349,7 +349,7 @@ class TaskServiceTest {
     @Test
     fun lockPausesAndUnlockResumes() {
         startWithSettingsOpen()
-        sh("input keyevent KEYCODE_SLEEP")
+        DeviceSupport.sleepScreen()
         model.feed("phone_back")
         assertEquals(TaskState.Held(TaskGate.LOCKED), awaitState { it == TaskState.Held(TaskGate.LOCKED) })
         // Unlocked by a person; after unlocking it should continue automatically without pressing continue
@@ -371,7 +371,7 @@ class TaskServiceTest {
         try {
             TaskService.startTrigger(context, "测试定时任务", conversation, conversation, null)
             assertEquals(1, model.awaitCall().number)
-            sh("input keyevent KEYCODE_SLEEP")
+            DeviceSupport.sleepScreen()
             assertNotNull("screen did not turn off", pollUntil(5_000) { true.takeIf { !power.isInteractive } })
 
             model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
@@ -435,7 +435,7 @@ class TaskServiceTest {
         try {
             start("测试普通任务")
             assertEquals(1, model.awaitCall().number)
-            sh("input keyevent KEYCODE_SLEEP")
+            DeviceSupport.sleepScreen()
             assertNotNull("screen did not turn off", pollUntil(5_000) { true.takeIf { !power.isInteractive } })
 
             model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
@@ -449,8 +449,5 @@ class TaskServiceTest {
 
     private companion object {
         const val MAX_TASKS = 4
-        val INTENT by lazy { com.wangzan101.mika.core.prompt.Prompts.role("intent_gate") }
-        val SUMMARY by lazy { com.wangzan101.mika.core.prompt.Prompts.role("stop_summary") }
-        val TITLE by lazy { com.wangzan101.mika.core.prompt.Prompts.role("conversation_title") }
     }
 }

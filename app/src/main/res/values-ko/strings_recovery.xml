@@ -25,4 +25,9 @@
     <string name="rec_exclude_recents">최근 앱에서 숨기기</string>
     <string name="rec_exclude_recents_sub">시스템 최근 앱 목록에 Claire를 표시하지 않아요.</string>
     <string name="rec_exclude_recents_failed">최근 앱 표시 설정을 변경하지 못했어요. 저장된 선택은 그대로예요. 다시 시도하세요.</string>
+    <string name="rec_failed_reason">이유: %1$s</string>
+    <string name="rec_restart_failed">접근성 서비스를 자동으로 다시 시작하지 못했어요.</string>
+    <string name="rec_hint_oplus">OPPO·OnePlus·realme 휴대전화: 개발자 옵션에서 ‘권한 모니터링 사용 중지’를 켠 뒤 다시 시도하세요.</string>
+    <string name="rec_hint_xiaomi">Xiaomi·Redmi·POCO 휴대전화: 개발자 옵션에서 ‘USB 디버깅(보안 설정)’을 켠 뒤 다시 시도하세요.</string>
+    <string name="rec_hint_generic">개발자 옵션에서 USB 디버깅이나 권한 모니터링과 관련된 보안 스위치(예: ‘USB 디버깅(보안 설정)’, ‘권한 모니터링 사용 중지’)가 있는지 확인하고, 디버깅으로 권한을 줄 수 있게 바꾼 뒤 다시 시도하세요.</string>
 </resources>

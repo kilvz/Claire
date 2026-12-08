@@ -13,7 +13,7 @@ pipx install ./companions/mika-feishu
 mika-feishu setup
 ```
 
-On the phone, enable Settings › Connect a computer › Network access and copy the network access token. Enter the phone's private address, e.g. `http://100.64.1.2:8765`, using the port shown on the phone. The USB token, model API key and Tailscale auth key are different credentials and cannot replace this token. This version connects directly over the private network; it does not bootstrap USB/ADB.
+手机打开「设置 › 高级 › 连接电脑」，选择「Wi-Fi / VPN」并点「开启网络访问」，再在「高级设置」里「复制令牌」。地址填手机私网地址，例如 `http://100.64.1.2:8765`，端口以手机显示为准。USB 专用令牌、模型 API Key、Tailscale Auth Key 都不能代替它。本版通过私网直连，不负责 USB/ADB 启动。
 
 ## Choose how to add a bot
 
@@ -77,17 +77,17 @@ SQLite state, grouped by app and phone address, stores the paired user, message 
 
 Updates to the connector do not replace configuration or require modifying/rebuilding Claire. After updating the checkout, run `pipx install --force ./companions/mika-feishu`, then `doctor` and a read-only task. Before every write, the adapter checks public API version 1 and capabilities. Additive response fields are tolerated; unknown API versions/statuses or missing capabilities stop the corresponding operation. Future incompatible API changes need an adapter update, not a silent fallback.
 
-Incoming message IDs are durably deduplicated. A write whose response is lost is **not automatically repeated**; a crash during processing blocks new writes until the owner checks the phone and sends `/reset checked`. The phone API currently has no idempotency key, so the connector does not promise exactly-once execution. Unknown outcomes must be inspected. If the phone restarts and loses an old task ID, it is reported, not resubmitted. Notifications use deterministic Feishu UUIDs to reduce duplicate replies.
+消息 ID 持久化去重，手机写操作响应丢失时**不自动重发**；处理中崩溃会阻止新写入，直到主人核对手机并发送 `/reset checked`。手机的任务接口已支持用 `"request_id"` 找回丢了回执的提交，已收尾的任务也会保留 30 天、手机重启后仍能查到；但本版连接器提交时还不带 `"request_id"`，因此不承诺整个链路恰好执行一次。旧任务查不到时（比如超出保留期、对话已删除或手机版本较旧）只提示，不重新创建任务。通知使用确定的飞书 UUID 减少重复回复。
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
-| `http_401` from the phone | Copy its **network** token again; stop, rerun setup and restart. |
-| Phone unreachable | Tailscale/LAN reachability, private address, Claire network-access switch and actual port. |
-| Bot authentication passes but no response | Event subscription, long-connection transport, published permissions, available-user scope and absence of another consumer. Authentication is not event-delivery verification. |
-| Pairing ignored | Private chat, fresh code from the current process, correct app and ten-minute expiry. |
-| App lacks registration support | Update the SDK/package, or choose manual setup. |
-| Old task missing after phone restart | Check the phone, then `/reset checked`; do not automatically resubmit. |
+| 手机返回 `http_401` | 重新复制网络访问令牌，停进程、重新 setup、再启动。 |
+| 手机连不上 | Tailscale/局域网互通、私网地址、网络访问开关和真实端口。 |
+| 应用认证通过却不回复 | 事件订阅、长连接方式、权限发布、可用范围、是否有其他消费者。认证通过不等于事件能送达。 |
+| 绑定码没反应 | 私聊正确机器人、当前进程的新码、十分钟有效期。 |
+| SDK 不支持扫码 | 升级工具/SDK，或选择手动配置。 |
+| 旧任务查不到 | 核对手机后 `/reset checked`，不要自动重发。 |
 
 To remove the local owner, stop the process and run `mika-feishu unpair`. Explicit `allowed_open_ids` configured manually are unaffected. Unpairing does not revoke the application itself or cancel phone tasks.

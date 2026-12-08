@@ -91,6 +91,9 @@
     <plurals name="drawer_delete_schedules">
         <item quantity="other">このチャットのスケジュールされたタスク %1$d 件は保持されます。</item>
     </plurals>
+    <plurals name="drawer_delete_children">
+        <item quantity="other">このチャットが作業のために開いた %1$d 件のチャットは残り、削除後はサイドバーに表示されます。</item>
+    </plurals>
     <string name="drawer_select">選択</string>
     <string name="drawer_selected_count">%1$d 件選択中</string>
     <string name="drawer_select_all">すべて選択</string>
@@ -104,6 +107,9 @@
     </plurals>
     <plurals name="drawer_delete_many_schedules">
         <item quantity="other">その中のスケジュールされたタスク %1$d 件は保持されます。</item>
+    </plurals>
+    <plurals name="drawer_delete_many_children">
+        <item quantity="other">これらのチャットが作業のために開いた %1$d 件のチャットは残り、削除後はサイドバーに表示されます。</item>
     </plurals>
     <plurals name="drawer_delete_progress">
         <item quantity="other">%1$d 件のチャットを削除しています…</item>
@@ -270,7 +276,7 @@
     <string name="chat_example_schedule_title">毎日のリマインダーを設定</string>
     <string name="chat_example_pdf">送った PDF を短い要約にまとめて</string>
     <string name="chat_example_schedule">毎朝 8 時に今日の天気を確認するようリマインドして</string>
-    <string name="chat_empty_value">ひとこと言えば、スマホの操作は任せて</string>
+    <string name="chat_empty_value">ひとこと言えば、Mika が片づけます</string>
     <string name="saved_task_save">タスクとして保存</string>
     <string name="task_field_add">入力項目を追加</string>
     <string name="task_field_name">項目名</string>
@@ -309,4 +315,15 @@
     <string name="chat_example_share">Claire のプロジェクトリンク https://github.com/kilvz/Claire を友だちにシェアして、スマホを代わりに操作してくれると伝えて</string>
     <string name="chat_video">動画</string>
     <string name="chat_video_play">再生</string>
+    <string name="chat_editing_message">メッセージを編集中</string>
+    <string name="chat_edit_cancel">編集をキャンセル</string>
+    <string name="chat_edit_save_title">編集したメッセージを保存</string>
+    <string name="chat_edit_resend_warning_later">再送信すると、この返信と以降のすべてのメッセージが削除されます。</string>
+    <string name="chat_edit_resend_warning_reply">再送信すると、現在の返信が置き換わります。</string>
+    <string name="chat_edit_save_and_resend">保存して再送信</string>
+    <string name="chat_edit_save_only">保存のみ</string>
+    <string name="chat_edited_badge">編集済み</string>
+    <string name="chat_edited_resend">再送信</string>
+    <string name="chat_resend_edited_title">編集したメッセージを再送信</string>
+    <string name="chat_hide_edits">編集を非表示</string>
 </resources>

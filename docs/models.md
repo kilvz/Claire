@@ -42,22 +42,21 @@ Missing candidates, ambiguous parameters, low probabilities, errors and timeouts
 
 ## Speech to text
 
-The fourth role, chosen under **Settings › Models › Voice input**. By default it uses the phone's built-in recognition, which shows words as you speak and costs nothing. When the phone has none, or recognizes poorly, you can pick a provider's speech model: it transcribes after you stop and uses your quota; the list shows only models whose names look like speech models, and you can type any other model name under its provider. Selecting one first transcribes a short silent clip, and only selects it when that succeeds; otherwise it says why on the spot. If the built-in recognizer never responds after you press and hold, Claire prompts you to choose one here and never switches to a paid model on its own.
+按住说话时用的第四个用途，在「设置 › 模型 › 语音 › 语音输入」里选。默认用手机自带的语音识别，边说边出字，不花钱。手机没有、或认不准时，可以选服务商的语音模型：说完再转成字，用你的额度；列表里只列名字像语音模型的，没列出来的可以在每家下面手动填模型名。选的时候会先试转一小段静音，通了才选上，不通当场说原因。手机自带的识别如果按住后一直没有反应，Mika 会提示你来这里选一个，不会自己换成要花钱的模型。
 
 ### Offline voice packs
 
 When the phone has no usable built-in recognition and you do not want a provider's speech model, download an offline voice pack: recognition runs on the phone, push-to-talk works without a network, the audio never leaves the phone, and it uses no quota.
 
-- **Where**: **Settings › Models › Voice input › Offline voice packs**. Each pack has a card showing the languages it recognizes, its size and its license; the pack recommended for your UI language is listed first and marked "Recommended". Only 64-bit ARM (arm64) phones are supported, and other phones say so.
-- **Download**: tap **Download**. Sources are tried in order: the GitHub mirror you set under **About** (when enabled), Claire's release page, then the model's original repository (HuggingFace, pinned version); downloads go through **Settings › Network proxy**. On mobile data or a hotspot Claire first asks and states the size. You can cancel at any time and download later.
-- **Import from file**: when the phone cannot download, or is fully offline, tap **Copy download address**, fetch the files on a computer (as a zip or as individual files), copy them to the phone, then tap **Import from file** and select them.
-- **Every file, whether downloaded or imported, must match the size and checksum bundled with the app** before it is installed; a mismatch names the file.
-- **Space**: Whisper Base takes about 161 MB and Zipformer Multilingual about 339 MB; leave roughly 50 MB free before downloading or importing. Voice packs are not included in backups, so after switching phones or restoring a backup they must be downloaded again; the previous selection is kept, marked "Needs download", and works as soon as the pack is installed.
-- **How it is used**: with speech-to-text set to "Auto", the built-in recognizer is still used when it works; only when it cannot be used does Claire fall back to an installed pack, preferring the one recommended for this recognition language and otherwise any installed pack. You can also select a pack directly in the list (marked "On-device · Offline"), or put it at the end of the fallback chain so it takes over when a cloud model cannot be reached. Whole-utterance packs such as Whisper produce text after you stop.
-- **Live packs**: Zipformer English 20M ships with the app and is already in the **Voice input** list, so words appear while you speak as soon as you select it — no network, no quota, nothing to download. Zipformer Multilingual does the same for Arabic, English, Indonesian, Japanese, Russian, Thai, Vietnamese and Chinese once downloaded from **Offline voice packs**. Live packs are always chosen explicitly: "Auto" and fallback chains keep using whole-utterance packs, so selecting one never changes what the voice button does on its own.
-- **Calls do not use voice packs**: in-app calls and AI phone calls keep their existing dictation, and the selection lists do not show voice packs.
-- **Traditional Chinese**: selecting Traditional Chinese currently produces Simplified Chinese text.
-- Deleting a voice pack while voice input has it selected returns the selection to "Auto".
+- **在哪里**：「设置 › 模型 › 语音 › 语音输入 › 离线语音包」。每个语音包一张卡片，写着能识别的语言、大小和许可；推荐给你界面语言的那个排在最前，标着「推荐」。只支持 64 位 ARM（arm64）手机，别的手机会写明不支持。
+- **下载**：点「下载」。来源依次是你在「关于」里设的 GitHub 镜像（开着时）、Mika 的发布页、模型的原始仓库（HuggingFace，固定版本）；走「设置 › 高级 › 网络代理」。用移动数据或热点时会先问一句、写明大小。可以随时取消，之后再下。
+- **从文件导入**：手机上下不动、或者完全离线时，点「复制下载地址」，在电脑上把这些文件下好（打成一个 zip，或者分别选几个文件都行），拷到手机上，再点「从文件导入」选它们。
+- **不管下载还是导入，每个文件都要和 App 里自带的大小、校验值对上**才会装上；对不上会说是哪个文件。
+- **占多少空间**：SenseVoice Small 约 240 MB，Dolphin Base 约 104 MB，Whisper Base 约 161 MB，Whisper Small 约 375 MB；下载、导入前要多留 50 MB 左右的空余。语音包不进备份，换手机或从备份恢复后要重新下载，之前的选择会留着、标「需要下载」，下好就能直接用。
+- **怎么用上**：语音转文字选「自动」时，手机自带识别能用就仍然用它；用不了才用装好的语音包，先用推荐给这次识别语言的，没有就用装好的任意一个。也可以在列表里直接选它（标「本机 · 离线」），或者把它放进备援链的最后，云端模型连不上时由它接手。离线识别是说完再出字，不会边说边出。
+- **通话不用语音包**：应用内通话和 AI 接打电话的听写仍用原来的识别方式，选择列表里也不显示语音包。
+- **繁体中文**：选繁体中文时，识别出来的字目前是简体。
+- 删除语音包时，如果语音输入正选着它，会回到「自动」。
 
 ## Sign in with an account (no key needed)
 
@@ -80,7 +79,9 @@ DeepSeek, Kimi, and SiliconFlow show the account balance. OpenRouter shows how m
 
 Models on ChatGPT sign-in, xAI sign-in, and the Responses API can adjust **Reasoning effort** below each role card; OpenAI-compatible, Anthropic Messages, and Gemini models can too when the provider's model list states the levels for that model. The default leaves the choice to the provider. "Use main model" inherits its effort; explicitly picking the same model lets each role use a different effort. Options come from the provider's model list when available (the Anthropic model list states each model's levels; models that only take a thinking budget get none). Without listed levels, only Responses models get generic manual options, subject to server support; OpenAI-compatible, Anthropic, and Gemini models are not guessed. Higher effort usually takes longer and uses more tokens.
 
-## Response speed
+只想给某个对话换强度时，在对话里点「＋」›「思考程度」（当前主模型有档位时才有）。它只影响这个对话的下一次任务；选「默认」就跟随设置里主模型的思考强度。同一面板的「换模型」可以给这个对话单独选主模型。
+
+## 响应速度
 
 In **Settings → Models → Providers**, open your OpenAI (API key) or ChatGPT provider and tap a model. Under **Use as**, select **Response speed**. Default uses the server setting. Choose Fast or Ultrafast to request that tier. The choice is saved per provider and model and applies to every role that uses that model. Availability depends on the model, project, or ChatGPT plan, and faster tiers may use more of your API or plan budget. If the server rejects a tier, select Default again.
 
@@ -96,7 +97,7 @@ When adding a provider choose "Custom"; the base URL may start with `http://`, e
 
 ## Network proxy
 
-If you need a proxy to reach a model service but don't want a system-wide VPN, enter an address in **Settings › Network proxy**: `http://host:port` or `socks5://host:port` (`socks5h` works too; host names are resolved by the proxy). For a proxy that needs a login, write `http://user:password@host:port`. The address is stored encrypted on the phone; the screen only shows the scheme, host and port.
+不想开全局 VPN、又需要代理才能连上模型服务时，在「设置 › 高级 › 网络代理」填一个地址：`http://主机:端口` 或 `socks5://主机:端口`（`socks5h` 也行，域名都交给代理解析），需要账号密码时写成 `http://用户:密码@主机:端口`。地址加密保存在手机上，界面上只显示协议、主机和端口。
 
 - Goes through the proxy: model requests (chat, speech to text, connection tests), model lists, provider allowance checks, token exchange when you sign in with an account, in-app update downloads, the in-app browser, and commands in Files & computing environment (while network access is on there).
 - Always direct: addresses on this phone or your LAN (localhost, 127.x, 10.x, 172.16–31.x, 192.168.x, 100.64–127.x, names ending in `.local` or `.lan`, and single-word machine names), so local models such as Ollama or LM Studio keep working.
@@ -104,7 +105,23 @@ If you need a proxy to reach a model service but don't want a system-wide VPN, e
 - `https://` proxies (an encrypted connection to the proxy itself) are only used by commands in Files & computing environment; Claire's own connections stay direct. Use `http://` or `socks5://` to cover everything.
 - The in-app browser uses the proxy only if the phone's WebView supports a per-app proxy, and it can't use a SOCKS proxy that needs a login. In those cases the settings row says the browser connects directly.
 
-## API key pool and auto-rotation
+## 多把 API Key 自动轮换
+
+同一家服务商可以填多把 Key：在 API Key 输入框里用逗号、分号或换行隔开，或在服务商详情里点「添加 API Key」。
+
+- 有多把能用的 Key 时，请求在它们之间轮流发。
+- 某把 Key 被拒时，这次请求换下一把重发，每把最多试一次。`429`（限流）的那把先冷却一段时间（照服务商给的 `Retry-After`，没给就是 60 秒），冷却完自动回到轮换里；`401`、`403`（Key 无效或被封）的那把标为不可用，不会自动恢复。
+- 所有 Key 都试过还是被拒时，按原来的错误处理（有备援模型时交给备援）。
+
+## 备援模型
+
+在「设置 › 模型」的用途卡片下可以给主模型等用途加备援模型，按顺序排好，主模型不能用时接手。
+
+- 限流、服务端 5xx、网络错误、Key 无效、额度用完、模型不存在或不可用、不支持工具、登录失效时，换到下一个备援；内容被拒、上下文超长、请求本身有错时不换，原样报错。
+- 一次任务里换到备援后，这次任务余下的步骤都用它；下一次任务重新从主模型开始。
+- 整条链都失败时，报错里写明主模型和每个备援各自错在哪。
+
+## ChatGPT 换账号后提示工作区无权访问
 
 You can add multiple API keys for any provider by separating them with newlines, commas, or semicolons in the API key field, or using the "Add API Key" button under the provider's details page.
 

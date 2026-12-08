@@ -66,8 +66,8 @@ class SteerJoin {
     }
 }
 
-/** Display state of the in-process TaskCenter, owned by the App container; the Service is only the host that writes to it. */
-class TaskCenterState {
+/** 进程内 TaskCenter 的展示状态，由 App 容器持有，Service 只是写入它的宿主。[lowRam] 是低内存设备，任务总数上限按它定。 */
+class TaskCenterState(lowRam: Boolean) {
     val shownLock = Any()
     @Volatile var shownRun: TaskRun? = null
 
@@ -80,8 +80,11 @@ class TaskCenterState {
     fun run(conversationId: String): TaskRun? = _runs.value.firstOrNull { it.conversationId == conversationId }
     fun show(conversationId: String) { run(conversationId)?.show() }
 
-/** Cap on total tasks (not phone seats). The task service writes it each time it decides whether to start or queue, and the foreground predicts from the same number whether a dispatched job starts or waits. */
-    val _parallelLimit = MutableStateFlow(ParallelLimit(1, null))
+    /**
+     * 任务总数上限(不是手机座位数):一建好就是这台设备的上限([TaskCapacity]),任务服务每次决定开始还是排队时照样写入;
+     * 前台据此预判派出的活开始还是排队,任务服务还没登记过任务时也是这个数。
+     */
+    val _parallelLimit = MutableStateFlow(ParallelLimit(TaskCapacity.max(lowRam), null))
     val parallelLimit: StateFlow<ParallelLimit> = _parallelLimit.asStateFlow()
 
     val _state = MutableStateFlow<TaskState>(TaskState.Idle)
@@ -104,6 +107,8 @@ class TaskCenterState {
     /** Video the displayed task has generated so far; stored with the turn when it ends. */
     val _videos = MutableStateFlow<List<com.wangzan101.mika.core.agent.GeneratedVideo>>(emptyList())
     val videos: StateFlow<List<com.wangzan101.mika.core.agent.GeneratedVideo>> = _videos.asStateFlow()
+    val _miniapps = MutableStateFlow<List<com.wangzan101.mika.core.miniapp.MiniAppMark>>(emptyList())
+    val miniapps: StateFlow<List<com.wangzan101.mika.core.miniapp.MiniAppMark>> = _miniapps.asStateFlow()
     val _endedRunId = MutableStateFlow<String?>(null)
     val endedRunId: StateFlow<String?> = _endedRunId.asStateFlow()
     val _endedRunIds = MutableStateFlow<Map<String, String?>>(emptyMap())

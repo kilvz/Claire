@@ -75,7 +75,15 @@ mika screen --device SERIAL --package com.wangzan101.mika.dev --json
 
 Read-only: no taps, no input, no settings changes, and no task service needed on the phone. Password fields (and their child controls) output no text or description, only `password: true`; a single read covers at most 2500 controls and 60 levels, each text at most 1000 characters, and the whole output is about 1 million characters; focused and active windows are read first. When exceeded, `truncated` is true and `truncated_by` names which limit (`nodes`, `depth`, `text`, `output`); check `node_count` and `truncated` before using the result. When another UI automation session is occupying it, returns `screen_unavailable` (`reason` is `connect_failed`); when the phone cannot finish reading within 15 seconds, returns `timeout`. Requires a Claire version that includes this entry point; older versions return `reason` `outdated_app` and prompt for an update, ADB errors are `adb_failed`, and output that is not screen-reading output is `unreadable`; none of these treat raw phone output as a result. This command is not available with a LAN-only connection (`--url`).
 
-## Task commands
+## 排查 App 通知收不到
+
+```bash
+mika notification-doctor --device SERIAL --package com.example.app --json
+```
+
+某个 App 的通知收不到时，用它经 ADB 读出这个 App 的通知相关配置，不需要手机上的任务服务。`--dependency 包名` 一并检查相关的包（可重复），`--listener 包名/类名` 检查某个通知监听服务的授权和绑定，`--user ID` 查看别的安卓用户或分身（默认 0）。它不打开 App、不改设置，也不返回通知内容。报告里没发现问题不代表通知一定能送达，之后再用一条真实通知试一下。只用局域网连接（`--url`）时没有这个命令。
+
+## 任务命令
 
 ```bash
 mika --device SERIAL task run --goal-file task.txt --json
@@ -157,7 +165,7 @@ All paths below are relative to `/api/v1` and use the same Bearer authentication
 
 Business validation errors return 400, missing tasks 404, answers incompatible with the current state 409, and refused starts 503. Authentication, origin and rate-limit policies are shared with `/mcp`. Both adapters control tasks in the same remote task index. When available, status also includes `"run_id"`, separate from the remote task ID.
 
-Phones with history support advertise the `history` capability and the `"history_enabled"` field. The owner must enable history viewing under **Connect a computer → Advanced** on the phone before these GET endpoints can read saved conversations and runs. Missing permission, including revocation during a read, returns `403 history_disabled`. Missing conversations, runs or requests return 404.
+支持历史查询的手机在发现响应中报告 `history` 能力及 `"history_enabled"` 字段。机主先在手机「设置 › 高级 › 连接电脑 › 高级设置」打开「允许电脑查看历史记录」，以下 GET 接口才可读取本机对话与运行记录。未授权或读取期间撤销授权返回 `403 history_disabled`，缺失的对话、运行或请求返回 404。
 
 | Path | Response |
 | --- | --- |

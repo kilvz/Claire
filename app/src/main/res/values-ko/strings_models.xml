@@ -286,6 +286,7 @@
     <string name="models_group_members">멤버</string>
     <string name="models_group_member_count">모델 %1$d개</string>
     <string name="models_group_no_members">멤버가 없습니다. 모델을 하나 이상 추가하세요.</string>
+    <string name="models_group_all_members_added">사용 가능한 모델이 모두 이 그룹에 추가되어 있습니다.</string>
     <string name="models_group_priority">우선순위 %1$d</string>
     <string name="models_group_up">위로</string>
     <string name="models_group_down">아래로</string>
@@ -330,13 +331,9 @@
     <string name="model_fallback_move_down">아래로 이동</string>
     <string name="model_fallback_move_up_desc">백업 #%1$d 위로 이동</string>
     <string name="model_fallback_move_down_desc">백업 #%1$d 아래로 이동</string>
-    <string name="account_manage_opencode">OpenCode Console 열기</string>
-    <string name="account_signed_in_note_opencode">OpenCode Go 구독을 사용 중입니다. 사용량은 이 계정의 다른 클라이언트와 공유됩니다. 로그인 정보는 이 기기에만 암호화되어 저장됩니다.</string>
-    <string name="account_signed_out_note_opencode">이 기기에서 로그아웃했습니다. OpenCode Console에서 이 기기를 제거할 수도 있습니다. 선택한 모델은 유지됩니다.</string>
-    <string name="signin_opencode_body">OpenCode Go 구독으로 Claire에서 OpenCode Go 모델을 사용하세요. 로그인은 OpenCode 페이지에서 진행되며, 요청은 OpenCode의 추론 게이트웨이로 직접 전송됩니다.</string>
-    <string name="signin_opencode_code_body">OpenCode 확인 페이지가 열렸습니다. 페이지의 코드가 아래와 같은지 확인한 뒤 승인하세요.</string>
-    <string name="signin_opencode_note">OpenCode 공식 명령줄 도구의 공개 로그인을 사용합니다. 로그인 정보는 이 기기에만 암호화되어 저장되며 로그에 기록되지 않습니다.</string>
-    <string name="signin_opencode_starting">OpenCode 확인 페이지를 여는 중…</string>
-    <string name="signin_opencode_title">OpenCode Go로 로그인</string>
-    <string name="signin_row_opencode">OpenCode Go 구독 사용</string>
+    <string name="provider_edit_url_title">기본 URL 편집</string>
+    <string name="provider_url_edit_hint">예: http://machine.local:11434/v1</string>
+    <string name="provider_url_invalid">유효한 http:// 또는 https:// URL을 입력하세요</string>
+    <string name="provider_url_duplicate">이 주소를 사용하는 공급자가 이미 있습니다</string>
+    <string name="provider_url_save_failed">URL을 저장하지 못했습니다. 다시 시도하세요</string>
 </resources>

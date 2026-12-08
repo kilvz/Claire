@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.action
 
+import com.wangzan101.mika.core.tool.StepTimer
+import com.wangzan101.mika.core.run.record.StepTiming
 import com.wangzan101.mika.core.tool.Risk
 import com.wangzan101.mika.core.safety.gate.ConfirmationGate
 import com.wangzan101.mika.core.safety.gate.Irreversible
@@ -257,7 +259,9 @@ class ActionExecutor(
         // State-changing action: record the ledger position before execution; whether it was re-read afterwards (including the screen this result carries) is checked before answering
         val changes = tools.declaredRisk(call.name) != Risk.Read && (s.offScreen || ClassifiedRisk.changesState(s.verb))
         val mark = tools.ledgerMark()
-        val raw = (s.preset ?: offScreen?.exhausted(call.name)?.let { ToolExecution(it) } ?: execute(s, sub))
+        // 这一步里等界面、打字、读屏、截图、认字、动作本身各花了多久(端口往里记;脚本的子步各装各的,不重复算)
+        val timer = StepTimer()
+        val raw = (s.preset ?: offScreen?.exhausted(call.name)?.let { ToolExecution(it) } ?: withContext(timer) { execute(s, sub) })
             .let { r -> s.note?.let { r.with(content = JsonObject(r.content + it)) } ?: r }
             .let { r -> if (s.pacedMs > 0) r.with(waitMs = r.waitMs + s.pacedMs) else r }
             .let { r -> if (s.idleScrolls > 0) r.with(record = JsonObject(r.record + ("idleScrolls" to JsonPrimitive(s.idleScrolls)))) else r }
@@ -302,7 +306,12 @@ class ActionExecutor(
             Frames.WhenChanged -> (exec.image ?: exec.frame)?.takeIf { exec.changed != false }?.let(recorder::saveFrame)
             Frames.None -> null
         }
-        recorder.result(n, call.name, s.verb, content, exec.record, exec.changed, shotId, durationMs, policy.source, call.id, exec.waitMs)
+        recorder.result(n, call.name, s.verb, content, exec.record, exec.changed, shotId, durationMs, policy.source, call.id, exec.waitMs,
+            timing = StepTiming(
+                settleMs = timer.settleMs, typeMs = timer.typeMs, paceMs = exec.waitMs,
+                readMs = timer.ms(StepTimer.Part.Read), shotMs = timer.ms(StepTimer.Part.Shot),
+                ocrMs = timer.ms(StepTimer.Part.Ocr), gestureMs = timer.ms(StepTimer.Part.Gesture),
+            ))
         if (recorder.savesScreens) exec.playback?.let { capture ->
             val beforeId = capture.before?.let(recorder::saveFrame)
             val afterId = capture.after?.let(recorder::saveFrame)

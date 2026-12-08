@@ -93,4 +93,9 @@
     <string name="voice_fallback_pick_title">%1$s のバックアップ</string>
     <string name="voice_fallback_none">バックアップにできるほかのモデルはまだありません</string>
     <string name="voice_fallback_pick_option">%1$s · %2$s</string>
+    <string name="voice_service_delete_title">この音声サービスを削除しますか？</string>
+    <string name="voice_service_delete_message">「%1$s」とその %2$d 個の音声モデルを削除します。この操作は元に戻せません。サービスの認証情報も消去されます。</string>
+    <string name="voice_service_delete_confirm">削除</string>
+    <string name="voice_service_delete_cancel">キャンセル</string>
+    <string name="voice_service_deleted">「%1$s」を削除しました</string>
 </resources>

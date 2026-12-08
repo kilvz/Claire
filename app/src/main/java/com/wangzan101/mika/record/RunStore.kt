@@ -1,22 +1,19 @@
 package com.wangzan101.mika.record
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
 import com.wangzan101.mika.core.run.record.Redactor
+import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunMetrics
 import com.wangzan101.mika.core.run.record.RunMetricsStore
-import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunRecords
 import com.wangzan101.mika.core.run.record.RunSink
 import com.wangzan101.mika.core.run.record.RunSummary
 import com.wangzan101.mika.core.workspace.AtomicFiles
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import com.wangzan101.mika.settings.FeatureFlags
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.File
@@ -26,6 +23,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 private const val TAG = "RunStore"
 private const val MAX_WIDTH = 720
@@ -48,7 +50,7 @@ class RunStore internal constructor(
         { context.applicationContext.getExternalFilesDir(null) },
         keep,
         System::currentTimeMillis,
-        ::toJpeg,
+        { png -> if (FeatureFlags.get(context).keepRunScreens()) toJpeg(png) else null },
     )
 
     init { require(keep > 0) { "keep must be positive" } }
@@ -132,7 +134,7 @@ class RunStore internal constructor(
             val text = RunEvent.json.encodeToString(RunSummary.serializer(), summary)
             if (!AtomicFiles.write(summaryFile, text, durable = false, move = AtomicFiles.Move.Rename)) error("rename failed")
             if (e is RunEvent.OutcomeJudged) metrics.update(runId) { it.copy(judged = e.outcome) }
-        }.onFailure { runCatching { Log.w(TAG, "could not append to run $runId", it) } }
+        }.onFailure { runCatching { MikaLog.w(TAG, "could not append to run $runId", it) } }
     }
 
     fun screen(runId: String, id: Int): File? = dirOf(runId)?.let { File(it, screenPath(id)) }?.takeIf { it.isFile }
@@ -147,13 +149,21 @@ class RunStore internal constructor(
     fun copyTo(runId: String, dest: File): Boolean {
         val src = dirOf(runId) ?: return false
         return runCatching { src.copyRecursively(dest, overwrite = true) }
-            .onFailure { runCatching { Log.w(TAG, "could not copy run $runId", it) } }
+            .onFailure { runCatching { MikaLog.w(TAG, "could not copy run $runId", it) } }
             .getOrDefault(false)
     }
 
     /** Accepts only runs that actually exist under this directory, to prevent other paths from being assembled. */
     private fun dirOf(runId: String): File? =
         File(root, runId).takeIf { ID_RE.matches(runId) && it.isDirectory }
+
+    /** 删掉所有运行记录里的读屏画面,事件和小结留着(关掉「保留运行截图」时用)。 */
+    fun clearScreens() {
+        runDirs().forEach { File(it, "screens").deleteRecursively() }
+        externalDir()?.let { external ->
+            dirsIn(File(external, "runs")).forEach { File(it, "screens").deleteRecursively() }
+        }
+    }
 
     private fun runDirs(): List<File> = dirsIn(root)
 
@@ -290,7 +300,7 @@ class RunHandle internal constructor(
     private inline fun <T> safely(what: String, block: () -> T): T? = try {
         block()
     } catch (e: Throwable) {
-        runCatching { Log.w(TAG, "could not write run $what", e) }
+        runCatching { MikaLog.w(TAG, "could not write run $what", e) }
         null
     }
 

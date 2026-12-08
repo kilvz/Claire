@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.model.TokenEstimate
 import com.wangzan101.mika.core.agent.StepSummary
 import com.wangzan101.mika.core.model.Author
@@ -47,6 +48,8 @@ class ContextCompressor(
     private val triggerOverride: Int? = null,
     /** Trigger by round count: when live tool round trips exceed [keepRecent] + [foldEvery], fold the earliest into the summary (null = not by round count, by size only, i.e. the current behavior). */
     private val foldEvery: Int? = null,
+    /** 模型资料写明的回复上限([Capabilities.maxOutputTokens]);上下文给输出的预留按它算,见 [ContextLimits.of]。 */
+    private val maxOutput: Int? = null,
 ) {
     /** The "actual / rough estimate" ratio: smoothly updated each time usage comes back ([TokenEstimate.calibrated]); it only decides when to compact and which level to compact to, never changes what has been sent. */
     private var observed: Double? = null
@@ -91,7 +94,7 @@ class ContextCompressor(
         fixedOverhead: Int = 0,
         maxImages: Int = Int.MAX_VALUE,
     ): Compressed {
-        val limits = ContextLimits.of(contextTokens, triggerOverride)
+        val limits = ContextLimits.of(contextTokens, triggerOverride, maxOutput)
         val last = views[contextTokens]
         val view = valid(last, history)
         val sent = sent(view, history)
@@ -116,7 +119,7 @@ class ContextCompressor(
      */
     fun overflow(history: List<Message>, contextTokens: Int, fixedOverhead: Int = 0): Boolean {
         val current = sent(valid(views[contextTokens], history), history)
-        val next = compact(history, ContextLimits.of(contextTokens, triggerOverride), fixedOverhead, aggressive = true)
+        val next = compact(history, ContextLimits.of(contextTokens, triggerOverride, maxOutput), fixedOverhead, aggressive = true)
         if (next.estimate >= TokenEstimate.of(current)) return false
         views[contextTokens] = next
         return true
@@ -266,7 +269,7 @@ class ContextCompressor(
 
     /** The user's own words in the head (the one not inside a context envelope). */
     private fun goal(head: List<Message>): String = head.firstOrNull { it.author == Author.User }
-        ?.parts?.filterIsInstance<Part.Text>()?.firstOrNull()?.text?.replace('\n', ' ')?.trim()?.let { if (it.length <= GOAL_LIMIT) it else it.take(GOAL_LIMIT) + "…" }
+        ?.parts?.filterIsInstance<Part.Text>()?.firstOrNull()?.text?.replace('\n', ' ')?.trim()?.let { if (it.length <= GOAL_LIMIT) it else it.takeWhole(GOAL_LIMIT) + "…" }
         .orEmpty()
 
     /** The successful tool results of this round. */
@@ -320,7 +323,7 @@ class ContextCompressor(
 
     private fun clip(s: String): String {
         val one = s.replace('\n', ' ').trim()
-        return if (one.length <= TARGET_LIMIT) one else one.take(TARGET_LIMIT) + "…"
+        return if (one.length <= TARGET_LIMIT) one else one.takeWhole(TARGET_LIMIT) + "…"
     }
 
     private fun parse(json: String): JsonObject? = try {

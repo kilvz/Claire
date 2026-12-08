@@ -5,9 +5,11 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
+import android.webkit.MimeTypeMap
 import com.wangzan101.mika.core.workspace.GatedFile
 import com.wangzan101.mika.core.workspace.SandboxPaths
 import com.wangzan101.mika.core.workspace.WorkspaceFileGate
+import com.wangzan101.mika.core.cap.sandbox.SANDBOX_WORKSPACE_MAX_BYTES
 import com.wangzan101.mika.core.cap.sandbox.ShareRules
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +34,7 @@ enum class AttachmentFailureReason { TOO_LARGE, LOW_DEVICE_SPACE, WORKSPACE_LIMI
 /** The per-file and workspace storage limits; the caller injects them after the setting changes, with defaults matching the previously hard-coded values. */
 data class AttachmentLimits(
     val maxFileBytes: Long = Attachments.MAX_BYTES,
-    val workspaceMaxBytes: Long = Attachments.WORKSPACE_MAX,
+    val workspaceMaxBytes: Long = SANDBOX_WORKSPACE_MAX_BYTES,
 ) {
     companion object { val DEFAULT = AttachmentLimits() }
 }
@@ -41,7 +43,6 @@ data class AttachmentLimits(
 object Attachments {
     const val MAX_BYTES = 200L shl 20
     const val MIN_FREE = 500L shl 20
-    const val WORKSPACE_MAX = 4L shl 30
     private const val CHECK_EVERY = 16L shl 20
     private const val MAX_NAME = 120
     private const val TAG = "MikaAttachments"
@@ -61,15 +62,27 @@ object Attachments {
         return ShareRules.fitName(name.ifEmpty { "attachment" }, maxChars = MAX_NAME)
     }
 
-    /** Appends " (2)", " (3)" and so on when a file of that name exists, keeping the extension last. */
+    /** 名字里没有「.」时接上按类型认出的扩展名 [ext];已有扩展名或 [ext] 为空时原样返回。 */
+    fun withExtension(name: String, ext: String?): String = if ('.' in name || ext.isNullOrBlank()) name else "$name.$ext"
+
+    /**
+     * 提供方给的类型里能说明文件是什么的那一个(去掉参数、转小写);不带「/」、带通配符、
+     * 或是 application/octet-stream 时为 null。和分享进来的附件(SharedDraftImporter)用同一条规则。
+     */
+    fun specificType(mime: String?): String? =
+        mime?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.contains('/') && '*' !in it && it != "application/octet-stream" }
+
+    /** 内容地址的类型对应的扩展名(image/jpeg 是 jpg);读不到类型或认不出时为 null。 */
+    fun typeExtension(context: Context, uri: Uri): String? =
+        specificType(runCatching { context.contentResolver.getType(uri) }.getOrNull())?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+
+    /** 已有同名文件时加「 (2)」「 (3)」……,扩展名留在最后。 */
     fun numbered(name: String, n: Int): String = WorkspaceFileGate.numbered(name, n)
 
     /**
-     * Copies into inbox/ under [workspace]; each file is ≤ [AttachmentLimits.maxFileBytes] (larger ones are deleted and
-     * recorded in rejected). Space is checked before each file starts (and every 16 MB during a copy): nothing is taken
-     * when the phone has less than 500 MB free or the workspace exceeds [AttachmentLimits.workspaceMaxBytes]. Files are
-     * created in inbox/ through [gate] (no overwrite, verified by handle), so even if inbox is swapped for a symlink by a
-     * sandbox command the write cannot escape; on failure only the file it created itself is deleted.
+     * 复制到 [workspace] 下的 inbox/,名字没有扩展名时按类型补上(见 [withExtension]);每个文件 ≤ [AttachmentLimits.maxFileBytes](超过的删掉、记进 rejected)。
+     * 每个文件开始前(复制中每 16 MB 也)看一次空间:手机可用空间低于 500 MB、或工作区超过 [AttachmentLimits.workspaceMaxBytes] 就不收。
+     * 经 [gate] 在 inbox/ 里新建(不覆盖、按句柄核实):inbox 被沙箱里的命令换成链接也写不出去;失败时只删自己建的那个文件。
      */
     suspend fun importInto(
         context: Context, uris: List<Uri>, workspace: File, gate: WorkspaceFileGate, tree: SandboxTree,
@@ -81,7 +94,7 @@ object Attachments {
         for (uri in uris) {
             currentCoroutineContext().ensureActive()
             val display = displayName(context, uri) ?: uri.lastPathSegment ?: "attachment"
-            val base = safeName(display)
+            val base = withExtension(safeName(display), typeExtension(context, uri))
             val result = importOne(workspace, gate, base, freeBytes, workspaceBytes, {
                 context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open attachment")
             }, logFailure = { e ->

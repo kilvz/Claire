@@ -50,7 +50,10 @@ internal object MainScreenCapture {
         return shot to read
     }
 
-    /** Turns the captured image and tree into one screen (on a background thread: encoding, text recognition); [topInset]/[bottomInset] are the pixels taken by the status bar and navigation bar. */
+    /** 只读树、不截图:画面由别处给(默认数字助理拿到的截图),再交给 [build]。 */
+    fun read(service: ScreenAccessibility): ScreenRead? = runCatching { readTree(service) }.getOrNull()
+
+    /** 截下的画面和树整理成一屏(在后台:编码、认字);[topInset]/[bottomInset] 是状态栏、导航条占掉的像素。 */
     suspend fun build(
         service: ScreenAccessibility, shot: ScreenAccessibility.MainShot, read: ScreenRead?,
         topInset: Int, bottomInset: Int, appLabel: (String) -> String,
@@ -101,6 +104,8 @@ internal object MainScreenCapture {
         snapshotId = "user-screen", packageName = r.topPackage, elements = r.entries.map { it.element },
         width = width, height = height, hasWindow = r.anyAppWindow, windows = r.windows,
     )
+
+    internal fun snapshot(read: ScreenRead, width: Int, height: Int) = snapshotOf(read, width, height)
 
     private suspend fun recognize(bmp: Bitmap) = try {
         withTimeoutOrNull(OCR_WAIT_MS) { PhoneOcr.read(bmp.copy(Bitmap.Config.ARGB_8888, false)) }

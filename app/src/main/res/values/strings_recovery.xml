@@ -25,4 +25,9 @@
     <string name="rec_exclude_recents">Hide from Recents</string>
     <string name="rec_exclude_recents_sub">Don’t show Claire in the system’s recent apps list.</string>
     <string name="rec_exclude_recents_failed">Couldn’t change Recents visibility. Your saved choice is unchanged; try again.</string>
+    <string name="rec_failed_reason">Reason: %1$s</string>
+    <string name="rec_restart_failed">Couldn’t restart the accessibility service automatically.</string>
+    <string name="rec_hint_oplus">On OPPO, OnePlus and realme phones: in Developer options, turn on “Disable permission monitoring”, then try again.</string>
+    <string name="rec_hint_xiaomi">On Xiaomi, Redmi and POCO phones: in Developer options, turn on “USB debugging (Security settings)”, then try again.</string>
+    <string name="rec_hint_generic">In Developer options, look for a security switch related to USB debugging or permission monitoring (such as “USB debugging (Security settings)” or “Disable permission monitoring”), set it to allow debugging to grant permissions, then try again.</string>
 </resources>

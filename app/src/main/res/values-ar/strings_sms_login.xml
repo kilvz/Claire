@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">تسجيل الدخول برسالة SMS (تجريبي)</string>
+    <string name="sms_login_title">تسجيل الدخول برسالة SMS</string>
     <string name="sms_login_enable">السماح بالدخول عبر SMS</string>
     <string name="sms_login_default_off">معطّل افتراضيًا · ملفات محلية موثوقة</string>
     <string name="sms_login_limits">دخول آلي للتطبيقات الأصلية المهيأة مع مطابقة التوقيع والمرسل والخدمة والحساب، بلا تأكيد كل مرة. عند نقص الإذن أو دليل النجاح يكون التدخل يدويًا. تُستأنف قراءة النص بعد التحقق وتبقى الصور محلية.</string>

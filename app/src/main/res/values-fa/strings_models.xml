@@ -290,6 +290,7 @@
     <string name="models_group_members">اعضا</string>
     <string name="models_group_member_count">%1$d مدل</string>
     <string name="models_group_no_members">هنوز عضوی نیست. دست‌کم یک مدل اضافه کنید.</string>
+    <string name="models_group_all_members_added">همه مدل‌های در دسترس از قبل در این گروه هستند.</string>
     <string name="models_group_priority">اولویت %1$d</string>
     <string name="models_group_up">بالا</string>
     <string name="models_group_down">پایین</string>
@@ -334,13 +335,9 @@
     <string name="model_fallback_move_down">انتقال به پایین</string>
     <string name="model_fallback_move_up_desc">انتقال پشتیبان شمارهٔ %1$d به بالا</string>
     <string name="model_fallback_move_down_desc">انتقال پشتیبان شمارهٔ %1$d به پایین</string>
-    <string name="account_manage_opencode">باز کردن OpenCode Console</string>
-    <string name="account_signed_in_note_opencode">از اشتراک OpenCode Go شما استفاده می‌شود. مصرف با سایر کلاینت‌های این حساب مشترک است. اطلاعات ورود فقط به‌صورت رمزنگاری‌شده در این گوشی ذخیره می‌شود.</string>
-    <string name="account_signed_out_note_opencode">از این گوشی خارج شدید. می‌توانید این دستگاه را در OpenCode Console هم حذف کنید. مدل‌های انتخاب‌شده باقی می‌مانند.</string>
-    <string name="signin_opencode_body">با اشتراک OpenCode Go خود از مدل‌های OpenCode Go در Claire استفاده کنید. ورود در صفحه OpenCode انجام می‌شود؛ درخواست‌ها مستقیم به درگاه استنتاج OpenCode می‌روند.</string>
-    <string name="signin_opencode_code_body">صفحه تأیید OpenCode باز است. بررسی کنید که کد آن با کد زیر یکی باشد، سپس تأیید کنید.</string>
-    <string name="signin_opencode_note">این ورود از ورود عمومی ابزار خط فرمان OpenCode استفاده می‌کند. اطلاعات ورود فقط به‌صورت رمزنگاری‌شده در این گوشی ذخیره می‌شود و هرگز در گزارش‌ها نوشته نمی‌شود.</string>
-    <string name="signin_opencode_starting">در حال باز کردن صفحه تأیید OpenCode…</string>
-    <string name="signin_opencode_title">ورود با OpenCode Go</string>
-    <string name="signin_row_opencode">از اشتراک OpenCode Go شما استفاده می‌کند</string>
+    <string name="provider_edit_url_title">ویرایش نشانی پایه</string>
+    <string name="provider_url_edit_hint">مثال: http://machine.local:11434/v1</string>
+    <string name="provider_url_invalid">یک نشانی معتبر http:// یا https:// وارد کنید</string>
+    <string name="provider_url_duplicate">ارائه‌دهنده‌ای با این نشانی از قبل وجود دارد</string>
+    <string name="provider_url_save_failed">نشانی ذخیره نشد؛ دوباره تلاش کنید</string>
 </resources>

@@ -8,8 +8,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 
-/** What deleting a conversation entails: whether it has running or queued tasks (they will be stopped), and how many schedules are bound to it (they are kept). */
-data class DeleteImpact(val runningTask: Boolean, val schedules: Int)
+/**
+ * 删掉一个对话会连带什么:有没有在跑或排队的任务(会被停掉),绑在它上面的定时任务有几条(会保留),
+ * 它是前台对话时派活开的子对话有几个(会保留,删完回到对话列表里)。
+ */
+data class DeleteImpact(val runningTask: Boolean, val schedules: Int, val keptChildren: Int = 0)
 
 /** Progress of one batch delete: [total] in all, [done] already processed, of which [failed] could not be deleted. */
 data class DeleteBatch(val total: Int, val done: Int, val failed: Int) {
@@ -42,7 +45,8 @@ class ConversationDeleter(
     private val onDeleted: suspend (String) -> Unit = {},
 ) {
     fun impact(conversationId: String): DeleteImpact =
-        DeleteImpact(conversationId in active.value, runCatching { schedulesOf(conversationId).size }.getOrDefault(0))
+        DeleteImpact(conversationId in active.value, runCatching { schedulesOf(conversationId).size }.getOrDefault(0),
+            runCatching { store.deskChildren(conversationId).size }.getOrDefault(0))
 
     suspend fun delete(conversationId: String) {
         if (conversationId in active.value) {

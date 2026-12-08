@@ -142,6 +142,14 @@ class MemoryToolsTest {
         assertTrue(store.items.value.isEmpty())
     }
 
+    @Test fun symbolPasswordRejected() {
+        val store = memStore()
+        val d = dispatcher(store, UserUtterances().apply { add("记住我家 WiFi 密码是 P@ssw0rd!") })
+        val r = d.run("memory_save", saveArgs("fact", "用户的 WiFi 密码是 P@ssw0rd!", "WiFi 密码是 P@ssw0rd!"))
+        assertTrue("password saved: ${store.items.value.map { it.content }}", store.items.value.isEmpty())
+        assertEquals("sensitive", r.s("error"))
+    }
+
     @Test fun memoryFullReported() {
         val store = MemoryStore(MemPersistence(), { 1L }, { "x" }, limit = 0)
         val d = dispatcher(store, UserUtterances().apply { add("以后外卖都不要香菜") })
@@ -587,6 +595,24 @@ class MemoryToolsTest {
         val result = dispatcher(store, said).run("memory_save", saveArgs("fact", "用户家住张江路100号", "记住这个"))
         assertEquals("content_not_from_user", result.s("error"))
         assertTrue(store.items.value.isEmpty())
+    }
+
+    // 上一轮的明确肯定在其余界面语言里同样登记(说法表在 MemoryConfirmations.kt):晚一轮保存、引上一轮的确认不再被拒
+    @Test fun previousConfirmationIsRecognisedInOtherLanguages() {
+        val cases = listOf(
+            // はい、住所は張江路100号です / 住所を覚えておきましょうか。(没有问号的提问)
+            Triple("はい、住所は張江路100号です", "住所を覚えておきましょうか。", "住所は張江路100号です" to "ユーザーの住所は張江路100号"),
+            // نعم، رقم المنزل 100 / هل أحفظ هذا العنوان؟(阿拉伯文问号)
+            Triple("نعم، رقم المنزل 100", "هل أحفظ هذا العنوان؟", "رقم المنزل 100" to "用户的门牌是100"),
+        )
+        for ((confirmation, proposal, saved) in cases) {
+            val (quote, content) = saved
+            val store = memStore()
+            val said = UserUtterances().apply { addPreviousConfirmation(confirmation, proposal, "succeeded"); add("记下来") }
+            val r = dispatcher(store, said).run("memory_save", saveArgs("fact", content, quote))
+            assertTrue("$confirmation -> $r", r["error"] == null)
+            assertEquals(confirmation, 1, store.items.value.size)
+        }
     }
 
     private fun saveWith(said: String, content: String, quote: String, keywords: List<String> = emptyList()): JsonObject {

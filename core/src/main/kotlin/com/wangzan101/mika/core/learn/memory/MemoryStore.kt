@@ -86,9 +86,8 @@ class MemoryStore(
     }
 
     /**
-     * When [keywords]/[source] are null the original values are kept. A procedure must be approved again after it is
-     * changed by a new non-manual source (model extraction, memory_save / memory_edit); edits made by the user in
-     * settings (manual) or changes without a source keep the original status.
+     * [keywords]/[source] 为 null 时沿用原值。做法的内容被新的非手写来源(模型提取、memory_save / memory_edit)改动后要重新批准;
+     * 只改关键词不算。用户在设置里改(manual)或不带来源的改动保持原状态。
      */
     fun update(id: String, content: String, keywords: List<String>?, source: MemorySource?): Result<Change.Updated> = synchronized(lock) {
         if (!reloadIfNeeded()) return Result.failure(MemoryRejected("unavailable"))
@@ -99,10 +98,15 @@ class MemoryStore(
         val kws = keywords?.let(::cleanKeywords) ?: before.keywords
         val src = source ?: before.source
         check(text, kws, src)?.let { return Result.failure(it) }
-        val reapprove = before.kind == MemoryKind.procedure && source != null && source.type != "manual"
+        val reapprove = before.kind == MemoryKind.procedure && source != null && source.type != "manual" && text != before.content
         val item = before.copy(
             content = text, keywords = kws, source = src, updatedAt = clock(),
-            replaces = if (text != before.content) before.content else before.replaces,
+            // 还在待批准时再改,replaces 仍是上一次批准过的那份(新条目没有,为 null):「不要」只回到批准过的内容
+            replaces = when {
+                before.status == MemoryStatus.pending -> before.replaces
+                text != before.content -> before.content
+                else -> before.replaces
+            },
             status = if (reapprove) MemoryStatus.pending else before.status,
         )
         commit(_items.value.map { if (it.id == id) item else it })
@@ -151,6 +155,22 @@ class MemoryStore(
         true
     }
 
+    /**
+     * 用户拒绝一条待批准的修改:把内容恢复成 [MemoryItem.replaces] 里那份并保持生效,而不是删掉整条。
+     * 只对待批准的已有条目(有 replaces)有效;新的待批准条目没有旧内容,返回 false。
+     */
+    fun revertPending(id: String): Boolean = synchronized(lock) {
+        if (!loaded) return false
+        val cur = _items.value
+        val item = cur.singleOrNull { it.id == id } ?: return false
+        if (item.status != MemoryStatus.pending) return false
+        val previous = item.replaces?.takeIf { it.isNotBlank() } ?: return false
+        commit(cur.map {
+            if (it.id == id) it.copy(content = previous, replaces = null, status = MemoryStatus.active, updatedAt = clock()) else it
+        })
+        true
+    }
+
     fun setPinned(id: String, pinned: Boolean): Unit = synchronized(lock) {
         if (!loaded) return
         val cur = _items.value
@@ -179,10 +199,6 @@ class MemoryStore(
         return null
     }
 
-    // newlines and runs of whitespace are collapsed into a single space: the memory block numbers lines, so the
-    // content must not contain newlines
-    private fun clean(content: String) = WHITESPACE.replace(content.trim(), " ")
-
     private fun cleanKeywords(keywords: List<String>) =
         keywords.map(::clean).filter { it.isNotEmpty() }.distinct().take(MAX_KEYWORDS)
 
@@ -205,5 +221,11 @@ class MemoryStore(
         const val MAX_KEYWORDS = 8
         const val UNDO_KEEP = 50
         private val WHITESPACE = Regex("\\s+")
+
+        // 换行、连续空白压成一个空格:记忆块按行编号,内容里不能有换行
+        private fun clean(content: String) = WHITESPACE.replace(content.trim(), " ")
+
+        /** 输入框里的字数按存进去的样子算([clean] 之后),免得和实际能不能存对不上。 */
+        fun storedLength(content: String): Int = clean(content).length
     }
 }

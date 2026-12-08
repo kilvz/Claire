@@ -33,6 +33,14 @@
     <string name="env_vars_name">Name</string>
     <string name="env_vars_value">Value</string>
     <string name="env_vars_empty">No environment variables yet</string>
+    <string name="env_vars_empty_sub">Variables added here are passed to plugin scripts and prompt hooks when they run.</string>
+    <string name="env_vars_edit">Edit variable</string>
+    <string name="env_vars_delete_title">Delete variable?</string>
+    <string name="env_vars_delete_body">Remove “%1$s”? Plugin scripts and prompt hooks will no longer receive it.</string>
+    <string name="env_vars_value_hidden">Hidden value</string>
+    <string name="env_vars_name_placeholder">e.g. MIKA_TRANSLATE_KEY</string>
+    <string name="env_vars_name_invalid">Name cannot contain “=” or line breaks.</string>
+    <string name="env_vars_overwrite_hint">A variable with this name already exists and will be replaced.</string>
     <string name="plugins_disclosure_title">What this plugin can do</string>
     <string name="plugins_disclosure_prompt">Rewrites the system prompt</string>
     <string name="plugins_disclosure_reads">Can read your conversations, memory, and model keys</string>

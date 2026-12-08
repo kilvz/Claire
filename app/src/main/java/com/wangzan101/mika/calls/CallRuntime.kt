@@ -119,6 +119,7 @@ class CallRuntime(internal val app: MikaApp) {
     internal val telephony get() = app.getSystemService(TelephonyManager::class.java)
     internal val notifications = CallNotifications(app)
     internal val records = CallHistory(app)
+    internal val recordings get() = records.recordings!!
     val history = records.state
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     internal val accessLock = Mutex()
@@ -345,7 +346,7 @@ class CallRuntime(internal val app: MikaApp) {
                 readSims()
                 if (error != null) return@withLock report(error)
                 probeAudio()
-                detail = "Phone companion configured; this device model's call audio capability still needs separate verification"
+                detail = app.getString(R.string.calls_prepare_done)
                 ok(detail.orEmpty())
             } finally {
                 configuring = false
@@ -386,7 +387,7 @@ class CallRuntime(internal val app: MikaApp) {
             if (!saved || !restored || !audioRestored) {
                 report("AI stopped, but the system configuration or audio restoration is not yet confirmed. Connect the built-in helper and try turning it off again")
             } else {
-                detail = "AI calling is off; the system dialer works as usual"
+                detail = app.getString(R.string.calls_turned_off_dialer_works)
                 publish()
                 ok(detail.orEmpty())
             }
@@ -493,6 +494,7 @@ class CallRuntime(internal val app: MikaApp) {
         val stopReason = CallStopReason()
         var mediaStage = MediaStage.PREFLIGHT
         var mediaDiagnosticCount = 0
+        var audioFailed = false
         val mediaCounters = CallMediaCounters()
         var session: CallRealtimeSession? = null
         val audioOwner = Binder()

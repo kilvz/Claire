@@ -313,6 +313,7 @@
     <string name="models_group_members">الأعضاء</string>
     <string name="models_group_member_count">%1$d نماذج</string>
     <string name="models_group_no_members">لا يوجد أعضاء بعد. أضف نموذجًا واحدًا على الأقل.</string>
+    <string name="models_group_all_members_added">جميع النماذج المتاحة موجودة بالفعل في هذه المجموعة.</string>
     <string name="models_group_priority">الأولوية %1$d</string>
     <string name="models_group_up">أعلى</string>
     <string name="models_group_down">أسفل</string>
@@ -357,13 +358,9 @@
     <string name="model_fallback_move_down">تحريك لأسفل</string>
     <string name="model_fallback_move_up_desc">نقل الاحتياطي رقم %1$d لأعلى</string>
     <string name="model_fallback_move_down_desc">نقل الاحتياطي رقم %1$d لأسفل</string>
-    <string name="account_manage_opencode">فتح OpenCode Console</string>
-    <string name="account_signed_in_note_opencode">تستخدم اشتراك OpenCode Go الخاص بك. تُشارَك حصة الاستخدام مع العملاء الآخرين على هذا الحساب. تُخزَّن تفاصيل تسجيل الدخول مشفَّرة على هذا الهاتف.</string>
-    <string name="account_signed_out_note_opencode">تم تسجيل الخروج على هذا الهاتف. يمكنك أيضًا إزالة هذا الجهاز في OpenCode Console. تبقى اختيارات الطرازات محفوظة.</string>
-    <string name="signin_opencode_body">استخدم طرازات OpenCode Go في Claire مع اشتراك OpenCode Go الخاص بك. يتم تسجيل الدخول على صفحة OpenCode؛ وتُرسَل الطلبات مباشرة إلى بوابة الاستدلال في OpenCode.</string>
-    <string name="signin_opencode_code_body">صفحة تأكيد OpenCode مفتوحة. تحقق من أن الرمز الموجود هناك يطابق الرمز أدناه، ثم وافق.</string>
-    <string name="signin_opencode_note">يستخدم هذا تسجيل الدخول العام لأداة سطر أوامر OpenCode. تُخزَّن تفاصيل تسجيل الدخول مشفَّرة على هذا الهاتف فقط ولا تُكتب في السجلات.</string>
-    <string name="signin_opencode_starting">جارٍ فتح صفحة تأكيد OpenCode…</string>
-    <string name="signin_opencode_title">تسجيل الدخول باستخدام OpenCode Go</string>
-    <string name="signin_row_opencode">يستخدم اشتراك OpenCode Go الخاص بك</string>
+    <string name="provider_edit_url_title">تعديل عنوان URL الأساسي</string>
+    <string name="provider_url_edit_hint">مثال: http://machine.local:11434/v1</string>
+    <string name="provider_url_invalid">أدخل عنوان http:// أو https:// صالحًا</string>
+    <string name="provider_url_duplicate">يوجد موفر بهذا العنوان بالفعل</string>
+    <string name="provider_url_save_failed">تعذّر حفظ عنوان URL، يرجى المحاولة مرة أخرى</string>
 </resources>

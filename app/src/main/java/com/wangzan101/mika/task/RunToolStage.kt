@@ -89,7 +89,15 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         { com.wangzan101.mika.settings.EnvVarStore.get(service).all() })
     // Cap on the cumulative sandbox command time within one task (Settings › While working, 30 minutes by default); the main task and the subtasks it spawns share the same tier but accumulate independently
     val sandboxBudgetMs = FeatureFlags.get(service).sandboxBudgetMinutes() * 60_000L
-    val childRunner = if (provenance.origin == RunOrigin.Ui && web != null) ChildAgentRunner(
+    // 小应用(设计稿 §10.1):不是条件检查就装上;存好、写进去之后对话里画卡片(run::addMiniApp)。
+    // 子任务也拿这一份:它的 RunSpec 只读,只剩 miniapp_open、miniapp_query,范围跟着父任务。取不到就当没有,不挡任务
+    val miniApps = runCatching {
+        val apps = com.wangzan101.mika.miniapp.MiniApps
+        if (apps.toolsWanted(conditionCheck)) apps.get(service).taskPort(this::addMiniApp) else null
+    }.onFailure { android.util.Log.w(TaskRun.TAG, "mini apps unavailable for this task", it) }.getOrNull()
+    val searchSettings = com.wangzan101.mika.settings.WebSearchSettings.get(service)
+    // 子代理(spawn_agent):手机上的对话和电脑交来的任务(MCP)都给;子任务和主任务同一套确认,MCP 里付款照样先问
+    val childRunner = if ((provenance.origin == RunOrigin.Ui || provenance.origin == RunOrigin.Mcp) && web != null) ChildAgentRunner(
         create = { childSpec, childResources ->
             val childWeb = if (childSpec.parallelChild) {
                 WebStack.childPort(service, childSpec.id.value, metrics.widthPixels, metrics.heightPixels,
@@ -102,7 +110,10 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
                 sandbox = sandbox, workspace = { workspaceKey.wire }, runSpec = childSpec,
                 conversationId = conversationId, inlineScreen = speed.inlineScreen,
                 sandboxBudgetMs = sandboxBudgetMs,
-                adaptiveVision = speed.adaptiveVision)
+                adaptiveVision = speed.adaptiveVision,
+                // 子代理也能搜、能不开浏览器读网页:并行查资料时不必都退回浏览器
+                webSearch = searchSettings.service(), webFetch = searchSettings.fetch(),
+                miniapps = miniApps)
             childTools.manualControl = manualControl
             AgentLoop(model, childTools, basePrompt, maxSteps = childSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
                 // Subtasks follow ask/autonomous; under ask they go through the gate too, and any step that spends money is never performed in a subtask
@@ -125,6 +136,12 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             limits = { FeatureFlags.get(service).attachmentLimits() }) // read the tier fresh on each import, the same set as chat attachments
     } else null
     val folders = sandbox.folderFiles as? GrantedFolderFiles
+    // 相册里找到的文件复制进工作区:读媒体同一项权限,定时、渠道任务也能用
+    val mediaImports = deviceImports ?: if (!runSpec.readOnly) {
+        DeviceWorkspaceImports(SandboxDirs(service), sandbox::freeBytes, DeviceImportStore.get(service),
+            resolveWorkspace = { workspaceKey }, conversationIdFor = { conversationId },
+            limits = { FeatureFlags.get(service).attachmentLimits() })
+    } else null
     val tools = toolDispatcher(privatePhone, model.capabilities.vision, catalog, recordFrames = true,
         vision = vision?.let {
             VisionService(it, BitmapImageOps, fallbacks = visionFallbacks, onModelSwitch = { from, to, _ ->
@@ -135,6 +152,16 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             com.wangzan101.mika.cap.phone.sms.AndroidSmsLogin(service, phoneServices.smsLogin, appAccess,
                 accessedPhone, privatePhone) { phone?.screen }.also { smsLogin = it }
         } else null,
+        phoneData = (service.application as MikaApp).phoneData.takeIf { !conditionCheck },
+        mediaImporter = mediaImports?.takeIf { !conditionCheck }?.let { imports ->
+            val phoneData = (service.application as MikaApp).phoneData
+            com.wangzan101.mika.core.cap.phonedata.MediaImporter { id, workspace ->
+                val (uri, name) = phoneData.mediaSource(id)
+                imports.fromMedia(uri.toString(), name, workspace) {
+                    service.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException(id)
+                }
+            }
+        },
         phoneCalls = (service.application as MikaApp).callPort.takeIf {
             !conditionCheck && (service.application as MikaApp).calls.settings.state.value.enabled
         },
@@ -195,7 +222,9 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
         childHost = childRunner,
         // Personal skills written down or rewritten at the user's request (stored in the same place as the self-learned ones, immediately visible in settings)
         personalSkills = memoryRuntime.skills(),
-        // Run records from earlier turns of this conversation (read-only; history_read only accepts turns of this conversation that are in runSpec)
+        // 用户在对话里给链接时导入别人的技能(进待确认)
+        skillFetch = com.wangzan101.mika.skills.SkillSources.fetch,
+        // 这个对话之前几轮的运行记录(只读;history_read 只认 runSpec 里这个对话的轮次)
         runRecords = RunStore(service).reader(),
         // Raw notices from the last two days plus the stored daily, weekly and monthly digests (accumulated by the proactive feature): only for tasks the user started on the phone; not touched when the proactive feature is off
         notices = if (provenance.origin == RunOrigin.Ui && !conditionCheck && FeatureFlags.get(service).proactive()) {
@@ -206,16 +235,19 @@ internal suspend fun TaskRun.assembleTools(a: RunAssembly, m: RunModels, ph: Run
             AndroidWechatOwnerPort(service.application as MikaApp, key)
         } else null,
         mcpServers = mcpEndpoints(),
-        // General search is only offered when the user has explicitly configured and enabled it; otherwise browser search keeps being used.
-        webSearch = com.wangzan101.mika.settings.WebSearchSettings.get(service).service(),
-        // Root tools are only registered when the user has enabled "allow Claire to run root commands" on a rooted phone (not given to subtasks or condition checks)
+        // 仅用户明确配置并启用时提供通用搜索;否则继续用浏览器搜索。
+        webSearch = searchSettings.service(),
+        // 不开浏览器读网页:一直给(直接取);网页搜索选了 Ollama 时先经 Ollama 取
+        webFetch = searchSettings.fetch(),
+        // 已 root 的手机上用户打开了「允许 Mika 执行 root 命令」才登记 root 工具(子任务、条件检查不给)
         root = phoneServices.shellManager.root.takeIf { !conditionCheck && it.commandsAllowed() }
             ?.let { r -> RootCommands(RootShell::su, r::commandsAllowed) { a -> if (a == null) r.suGone() else r.commandsDenied(a) } },
         // See/operate Claire itself; only read-only state is provided while the switch is off
         self = selfPort,
         selfOperate = selfPort?.takeIf { FeatureFlags.get(service).selfOperate() },
         pluginTools = pluginTools, pluginScriptRunner = pluginRunner,
-        pluginArgsDir = java.io.File(service.cacheDir, "plugin-args"))
+        pluginArgsDir = java.io.File(service.cacheDir, "plugin-args"),
+        miniapps = miniApps)
     dispatcher = tools
     tools.manualControl = manualControl
     manualTargetNow = target@{

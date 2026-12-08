@@ -2,7 +2,9 @@ package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.chat.AndroidBranchWorkspace
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.chat.RetryAttachmentStatus
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.frontdesk.DESK_LINE_MAX_CHARS
 import com.wangzan101.mika.core.frontdesk.DeskBackground
@@ -16,6 +18,7 @@ import com.wangzan101.mika.core.frontdesk.FrontDesk
 import com.wangzan101.mika.core.frontdesk.ReportPolicy
 import com.wangzan101.mika.core.frontdesk.deskBackground
 import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.miniapp.MiniApps
 import com.wangzan101.mika.task.SteerNote
 import com.wangzan101.mika.task.SteerState
 import com.wangzan101.mika.task.TaskRun
@@ -27,8 +30,16 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.util.UUID
 import kotlin.coroutines.CoroutineContext
+
+/** 把前台会话 [parent] 工作区 inbox/ 里的文件复制进子会话 [child],返回复制成的 (沙箱路径, 字节数)。 */
+internal suspend fun carryInboxFiles(workspace: AndroidBranchWorkspace, parent: String, child: String): List<Pair<String, Long>> =
+    workspace.copyWholeInbox(parent, child)
+        .filter { it.status == RetryAttachmentStatus.COPIED && it.sizeBytes != null }
+        .map { it.path to it.sizeBytes!! }
 
 /**
  * One resident front desk per conversation, lazily created by conversation id: on creation it reattaches tasks
@@ -42,6 +53,8 @@ class DeskRegistry(
     private val tasks: DeskTaskPort,
     private val sink: DeskSink,
     private val memory: suspend (String) -> String?,
+    /** 用户的小应用，每个一行名字和用处（按用户这句话排）；没有、总开关关着时为 null。 */
+    private val miniApps: suspend (String) -> String? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
     context: CoroutineContext = Dispatchers.Default,
 ) {
@@ -54,17 +67,20 @@ class DeskRegistry(
             app.taskState.runs.map { list -> list.map { TaskRunDesk(app, it) } },
             { app.taskState.runs.value.map { TaskRunDesk(app, it) } },
             { words, child, brief -> TaskService.start(app, words, child, brief = brief) },
-            // The limit the task service computes and publishes each time it decides to start or queue; both sides read the same number (phone seats are counted separately).
+            // 任务总数上限:开进程时按设备定好,任务服务每次决定开始还是排队时照样发布,两边看的是同一个数(手机座位另算)。
             { app.taskState.parallelLimit.value.max },
             scope,
             { tr(R.string.desk_task_not_started) },
             { tr(R.string.task_interrupted) },
+            carryFiles = { parent, child -> runBlocking { carryInboxFiles(AndroidBranchWorkspace(app), parent, child) } },
+            projectOf = app.workspaceResolver::projectIdOf,
         ),
         DeskNotifier(app.conversations) { DeskNotifier.post(app, it) },
         AppDeskMemory(
             { app.memory.settings().switches.value.useMemory },
             { app.memory.store().let { it.reloadIfNeeded(); it.items.value } },
         )::recall,
+        miniApps = { said -> withContext(Dispatchers.IO) { MiniApps.get(app).deskIndex(said) } },
     )
 
     private val root = SupervisorJob()
@@ -92,9 +108,9 @@ class DeskRegistry(
         return DeskToolExecutor(tasks, entry.ledger, words, clock, conversationId) { entry.desk.track(it.taskId, it.title) }
     }
 
-    /** Background prepared for the front desk before each model call: this conversation's task board and memories related to this utterance. */
+    /** 每次调模型前给前台备的背景:这条会话的任务板、这句话的相关记忆和用户的小应用。 */
     fun background(conversationId: String): DeskBackground =
-        deskBackground({ desk(conversationId).active.value }, memory)
+        deskBackground({ desk(conversationId).active.value }, memory, miniApps)
 
     /**
      * When run [runKey] ends with [end], is there a front desk currently following this run that will speak this

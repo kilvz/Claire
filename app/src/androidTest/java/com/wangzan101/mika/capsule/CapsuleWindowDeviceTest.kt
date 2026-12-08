@@ -41,9 +41,11 @@ class CapsuleWindowDeviceTest {
         val oldMode = flags.capsuleMode()
         val oldQuit = flags.quitRequested()
         val oldHideAtEdge = flags.capsuleHideAtEdge()
+        val oldSlots = flags.capsuleSlots()
         try {
             flags.setQuitRequested(false)
             flags.setCapsuleHideAtEdge(false)
+            flags.setCapsuleSlots(CapsuleLauncher.DEFAULT)
             flags.setCapsuleMode(CapsuleMode.Always)
             instrumentation.runOnMainSync { app.capsule.resume() } // The capsule controller only moves windows on the main thread
             DeviceSupport.startTestActivity(Display.DEFAULT_DISPLAY, GestureTapTestActivity::class.java)
@@ -53,8 +55,7 @@ class CapsuleWindowDeviceTest {
             Thread.sleep(3_500) // Wait for the capsule's entrance animation (about 272ms) to finish and for the idle fade to complete (CapsuleFade.IDLE_MS=3s, alpha 1→0.4); otherwise the baseline is fully opaque while the capsule has already faded by the time the card takes >3s to close, which would be mistaken for residual frames
             val baseline = screenshot()
 
-            assertTrue("idle capsule was not clickable", click(service, CapsuleCopy.IDLE))
-            assertNotNull("card did not open", pollUntil(5_000) { find(service, CardCopy.COLLAPSE) })
+            openCardFromArc(service, tr(R.string.recommendations_title))
             val opened = pollUntil(5_000) { changedFraction(baseline, screenshot()).takeIf { it > 0.002f } }
             assertNotNull("card did not visibly change the page", opened)
 
@@ -71,6 +72,7 @@ class CapsuleWindowDeviceTest {
             )
         } finally {
             find(service, CardCopy.COLLAPSE)?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            flags.setCapsuleSlots(oldSlots)
             flags.setCapsuleHideAtEdge(oldHideAtEdge)
             flags.setCapsuleMode(oldMode)
             flags.setQuitRequested(oldQuit)
@@ -85,16 +87,17 @@ class CapsuleWindowDeviceTest {
         val oldMode = flags.capsuleMode()
         val oldQuit = flags.quitRequested()
         val oldHideAtEdge = flags.capsuleHideAtEdge()
+        val oldSlots = flags.capsuleSlots()
         try {
             flags.setQuitRequested(false)
             flags.setCapsuleHideAtEdge(false)
+            flags.setCapsuleSlots(CapsuleLauncher.DEFAULT)
             flags.setCapsuleMode(CapsuleMode.Always)
             instrumentation.runOnMainSync { app.capsule.resume() } // The capsule controller only moves windows on the main thread
             DeviceSupport.startTestActivity(Display.DEFAULT_DISPLAY, GestureTapTestActivity::class.java)
             assertNotNull("test page did not open", pollUntil(5_000) { findText(service, "taps:0") })
             assertNotNull("idle capsule did not appear", pollUntil(15_000) { find(service, CapsuleCopy.IDLE) })
-            assertTrue("idle capsule was not clickable", click(service, CapsuleCopy.IDLE))
-            assertNotNull("card did not open", pollUntil(5_000) { find(service, CardCopy.COLLAPSE) })
+            openCardFromArc(service, tr(R.string.capsule_arc_ask_screen))
 
             // Reference = the test page window (filling the main screen's usable area); card window = the overlay window that contains the collapse button (×)
             val screen = windowBounds(service) { it.text?.toString() == "taps:0" } ?: error("test page window not found")
@@ -109,6 +112,7 @@ class CapsuleWindowDeviceTest {
             )
         } finally {
             find(service, CardCopy.COLLAPSE)?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            flags.setCapsuleSlots(oldSlots)
             flags.setCapsuleHideAtEdge(oldHideAtEdge)
             flags.setCapsuleMode(oldMode)
             flags.setQuitRequested(oldQuit)
@@ -191,6 +195,17 @@ class CapsuleWindowDeviceTest {
             instrumentation.runOnMainSync { app.capsule.resume() }
             instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         }
+    }
+
+    /**
+     * 点胶囊现在先展开扇形,再点扇形里的 [entry] 进卡片。两个用例都挑不弹键盘的入口(「打字」会弹,键盘会搅乱残帧比对和卡片高度):
+     * 残帧用「常用任务」(卡片按内容高,不截屏);几何用「问这一屏」(对话卡片,固定满高)。
+     */
+    private fun openCardFromArc(service: ScreenAccessibility, entry: String) {
+        assertTrue("idle capsule was not clickable", click(service, CapsuleCopy.IDLE))
+        assertNotNull("arc did not open", pollUntil(5_000) { find(service, entry) })
+        assertTrue("arc entry $entry was not clickable", click(service, entry))
+        assertNotNull("card did not open", pollUntil(5_000) { find(service, CardCopy.COLLAPSE) })
     }
 
     /** 第一个有节点满足 [match] 的窗口的屏幕边界;没有为 null。浮层窗口不经 uiautomator,只有自己服务看得见。 */

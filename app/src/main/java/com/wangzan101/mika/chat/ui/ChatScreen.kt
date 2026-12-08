@@ -1,9 +1,11 @@
 package com.wangzan101.mika.chat.ui
 
 import androidx.compose.foundation.gestures.scrollBy
+import com.wangzan101.mika.export.ExportConversationDialog
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.ui.components.DirectionalIcon
 import com.wangzan101.mika.ui.components.GlassSurface
+import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.voicecall.ui.CallRecordsSheet
 import android.graphics.Bitmap
 import android.widget.Toast
@@ -11,6 +13,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -228,6 +233,7 @@ fun ChatScreen(
     var showUsage by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showRecords by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showTasks by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
+    var showExport by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showChecklists by remember(ui.conversationId) { mutableStateOf(false) }
     var checklistIncoming by remember(ui.conversationId) { mutableStateOf<ChecklistSource?>(null) }
     var pendingChecklistDraft by remember(ui.conversationId) { mutableStateOf<String?>(null) }
@@ -235,6 +241,7 @@ fun ChatScreen(
     // While the panel is open, picking a photo promotes the home-screen draft into a conversation (the id goes from null to a new value), so this is not keyed on the conversation id; switching conversations closes it first anyway
     var showPlus by rememberSaveable { mutableStateOf(false) }
     var showMainModel by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
+    var showThinking by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     var saveTaskPrompt by remember(ui.conversationId) { mutableStateOf<String?>(null) }
@@ -249,16 +256,12 @@ fun ChatScreen(
             fillTaskPrompt = task.prompt
         } else fillDraft(task.prompt)
     }
-    // Tapping a promo card sends directly; when the composer already has a draft, attachment or quote, or sending is not possible right now (model not configured, learning in progress, …), fall back to filling the composer
-    val sendTask: (RecommendedTask) -> Unit = { task ->
-        val now = vm.ui.value
-        val clean = now.input.isEmpty() && now.attachments.isEmpty() && now.quote == null
-        if (!clean || !vm.send(task.prompt, check)) pickTask(task)
-    }
     var retryFailures by remember { mutableStateOf<Pair<String, String>?>(null) }
     var voiceHolding by remember { mutableStateOf(false) }
     var editRequest by remember { mutableIntStateOf(0) }
     var composerHeight by rememberSaveable { mutableIntStateOf(0) }
+    // 输入框有没有焦点:空对话的建议栏跟它同步进退(收键盘的动画不用等)
+    var composerFocused by remember { mutableStateOf(false) }
     var topHeight by rememberSaveable { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val listState = rememberLazyListState()
@@ -272,6 +275,9 @@ fun ChatScreen(
         if (jumpHighlight == active) jumpHighlight = null
     }
 
+    var confirmEditSave by remember(ui.conversationId) { mutableStateOf(false) }
+    var confirmResendTurn by remember(ui.conversationId) { mutableStateOf<Int?>(null) }
+    androidx.activity.compose.BackHandler(enabled = ui.editing != null && !confirmEditSave) { vm.cancelEditMessage() }
     var cardFlash by remember { mutableStateOf<CardFlash?>(null) }
     LaunchedEffect(cardFlash) {
         val active = cardFlash ?: return@LaunchedEffect
@@ -430,20 +436,23 @@ fun ChatScreen(
     /** Empty conversation: only the greeting and recommendation cards, without the message list's side padding, so the cards align with the input bar themselves. */
     val emptyConversation = ui.exchanges.isEmpty() && ui.blocked == null && calls.isEmpty()
     PageBackground {
-        CompositionLocalProvider(LocalMessageMenu provides menuHost) {
+        CompositionLocalProvider(
+            LocalMessageMenu provides menuHost,
+            LocalResendEditedTurn provides { idx -> if (vm.editableTurn("u$idx") != null) confirmResendTurn = idx },
+        ) {
             LazyColumn(
                 Modifier.fillMaxSize().testTag("chat-list").behindMenu(menuOpen) { lift.value }.voiceDim(voiceHolding, reduceMotion).glassSource(backdrop),
                 state = listState,
                 contentPadding = with(density) {
                     PaddingValues(
                         start = if (emptyConversation) 0.dp else 16.dp, end = if (emptyConversation) 0.dp else 16.dp,
-                        top = topHeight.toDp() + 4.dp, bottom = composerHeight.toDp() + 12.dp,
+                                        top = topHeight.toDp() + 4.dp, bottom = composerHeight.toDp() + if (emptyConversation) 0.dp else 12.dp,
                     )
                 },
             ) {
                 if (emptyConversation) {
                     item("empty") {
-                        EmptyState(ui.conversationId, Modifier.fillParentMaxHeight(), reduceMotion = reduceMotion, onPick = pickTask, onSend = sendTask)
+                        EmptyState(ui.conversationId, Modifier.fillParentMaxHeight(), reduceMotion = reduceMotion, inputEmpty = input.isEmpty(), fieldFocused = composerFocused, onPick = pickTask)
                     }
                 }
                 ui.exchanges.forEachIndexed { i, ex ->
@@ -518,6 +527,7 @@ fun ChatScreen(
                                 onRecords = { showRecords = true },
                                 onTasks = { showTasks = true },
                                 onCallSettings = openCallSettings,
+                                onExport = { showExport = true }.takeIf { ui.conversationId != null && ui.exchanges.isNotEmpty() },
                                 bare = true,
                             )
                         }
@@ -551,7 +561,7 @@ fun ChatScreen(
             onText = vm::input,
             mode = ui.composer,
             hasHistory = ui.exchanges.isNotEmpty(),
-            onSend = { vm.send(input, check) },
+            onSend = { vm.submitComposer(check) { confirmEditSave = true } },
             onStop = vm::stopAll,
             working = ui.deskTasks.any { it.inProgress } || ui.exchanges.any { it.deskReply != null && it.status == ExchangeStatus.Working },
             queued = ui.queued,
@@ -575,19 +585,18 @@ fun ChatScreen(
             reduceMotion = reduceMotion,
             onRemove = vm::removeAttachment,
             onDismissRejected = vm::dismissRejected,
+            onFieldFocusChanged = { composerFocused = it },
             quote = ui.quote,
             onRemoveQuote = vm::clearQuote,
+            editing = ui.editing,
+            onCancelEdit = { confirmEditSave = false; vm.cancelEditMessage() },
             mainModel = ui.mainModel,
             onMainModel = { showMainModel = true },
+            onResetMainModel = { vm.chooseMainModel(null) },
             voice = voice,
             // Spoken words are appended after the existing text; while a task is running they are first queued as a follow-up
             onVoiceText = { vm.input(HoldToTalk.join(vm.ui.value.input, it)) },
-            // Releasing on the "listening" card: append to the existing text and send straight away; if it cannot be sent (e.g. attachments are still importing), it stays in the input field
-            onVoiceSend = {
-                val text = HoldToTalk.join(vm.ui.value.input, it)
-                vm.input(text)
-                vm.send(text, check)
-            },
+            onVoiceSend = { spoken -> vm.submitComposer(check, spoken) { confirmEditSave = true } },
             onPickSpeech = openSpeechModel,
             onOpenVoicePacks = openVoicePacks,
             steerTarget = null,
@@ -637,9 +646,15 @@ fun ChatScreen(
                 onDismiss = { showMainModel = false },
             )
         }
+        if (showThinking) {
+            ThinkingLevelDialog(ui = ui.mainModel, onPick = vm::chooseReasoningEffort, onDismiss = { showThinking = false })
+        }
         if (showPlus) {
             ChatPlusSheet(
                 selected = ui.attachments,
+                mainModel = ui.mainModel,
+                onMainModel = { showPlus = false; showMainModel = true },
+                onThinking = { showPlus = false; showThinking = true },
                 onDismiss = { showPlus = false },
                 onPicked = { uris ->
                     vm.attach(uris, ui.conversationId)
@@ -682,6 +697,11 @@ fun ChatScreen(
         // The "Current model" in the panel follows the choice stored in the main-model entry for this conversation, and matches the model this conversation's next task uses
         if (showUsage) ConversationUsageSheet(ui.conversationId, onDismiss = { showUsage = false }, onOpenUsage = openUsage,
             mainOverride = ui.mainModel.override)
+    if (showExport) {
+        ui.conversationId?.let { id ->
+            ExportConversationDialog(id, ChatCopy.title(ui.exchanges), onDismiss = { showExport = false })
+        }
+    }
     if (showRecords) {
         CallRecordsSheet(
             callLog, current = callLog.lastOrNull { it.endMs == null }?.id.orEmpty(),
@@ -756,6 +776,7 @@ fun ChatScreen(
             val canEdit = input.isBlank() && ui.quote == null && ui.attachments.isEmpty() && !ui.importing
             val branchTurn = vm.branchTurn(m.key)
             val retryTurn = vm.retryTurn(m.key)
+            val editableUser = vm.editableTurn(m.key)
             MessageMenu(
                 m, progress = { lift.value },
                 onSaveTask = if (recommendationStore != null && m.from == QuoteMessage.From.You && m.text.isNotBlank()) ({
@@ -819,9 +840,15 @@ fun ChatScreen(
                         }
                     }
                 } },
-                onEdit = if (pending != null && canEdit && editableSteer(pending.text)) ({ closeMenu {
-                    vm.editSteer(pending.id)?.let { editRequest++ }
-                } }) else null,
+                onEdit = when {
+                    pending != null && canEdit && editableSteer(pending.text) -> ({ closeMenu {
+                        vm.editSteer(pending.id)?.let { editRequest++ }
+                    } })
+                    pending == null && editableUser != null -> ({ closeMenu {
+                        if (vm.startEditMessage(editableUser)) editRequest++
+                    } })
+                    else -> null
+                },
                 onWithdraw = pending?.let { n -> ({ closeMenu { vm.withdrawSteer(n.id) } }) },
             )
         }
@@ -833,6 +860,58 @@ fun ChatScreen(
             title = { Text(stringResource(R.string.chat_branch_attachments_skipped)) },
             text = { Text(details) },
             confirmButton = { TextButton({ retryFailures = null }) { Text(stringResource(R.string.ok_got_it)) } },
+        )
+    }
+
+    if (confirmEditSave) ui.editing?.let { editing ->
+        MikaDialog(
+            onDismissRequest = { confirmEditSave = false },
+            title = { Text(stringResource(R.string.chat_edit_save_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (editing.hasLaterTurns) R.string.chat_edit_resend_warning_later
+                        else R.string.chat_edit_resend_warning_reply,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton({
+                    confirmEditSave = false
+                    vm.saveEditAndResend(check)
+                }) { Text(stringResource(R.string.chat_edit_save_and_resend)) }
+            },
+            dismissButton = {
+                TextButton({
+                    confirmEditSave = false
+                    vm.saveEditOnly()
+                }) { Text(stringResource(R.string.chat_edit_save_only)) }
+            },
+        )
+    }
+
+    confirmResendTurn?.let { turnIndex ->
+        val hasLater = turnIndex < ui.exchanges.lastIndex
+        MikaDialog(
+            onDismissRequest = { confirmResendTurn = null },
+            title = { Text(stringResource(R.string.chat_resend_edited_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (hasLater) R.string.chat_edit_resend_warning_later
+                        else R.string.chat_edit_resend_warning_reply,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton({
+                    confirmResendTurn = null
+                    vm.resendEditedTurn(turnIndex, check)
+                }) { Text(stringResource(R.string.chat_edited_resend)) }
+            },
+            dismissButton = {
+                TextButton({ confirmResendTurn = null }) { Text(stringResource(R.string.cancel)) }
+            },
         )
     }
 
@@ -926,7 +1005,21 @@ fun ChatScreen(
     }
 }
 
-/** The last item may be a very long answer, and merely seeing its beginning does not mean the user is looking at the end. */
+/** 发送键与「松开 发送」共用入口。先填入转写，再按提交时的编辑状态处理。 */
+internal fun ChatViewModel.submitComposer(check: Prerequisites.Check, spoken: String? = null, confirmEdit: () -> Unit) {
+    if (spoken != null) input(HoldToTalk.join(ui.value.input, spoken))
+    val current = ui.value
+    val editing = current.editing
+    when {
+        editing == null -> send(current.input, check)
+        sending.editBlocked() -> return
+        !hasPendingEditChanges() -> saveEditOnly()
+        editing.hasReply || editing.hasLaterTurns -> confirmEdit()
+        else -> saveEditAndResend(check)
+    }
+}
+
+/** 最后一项可能是一段很长的答复，仅仅看到它的开头不代表用户正在看末尾。 */
 private fun LazyListState.nearTail(thresholdPx: Int): Boolean {
     val layout = layoutInfo
     val end = layout.totalItemsCount - 1

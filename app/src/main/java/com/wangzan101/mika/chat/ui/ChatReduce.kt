@@ -168,7 +168,7 @@ internal object ChatReduce {
         if (DeskTurn.isDesk(t)) {
             val status = DeskTurn.failure(t)?.let { ExchangeStatus.Failed(it) } ?: ExchangeStatus.Done(t.outcome, null)
             return Exchange(t.userText, emptyList(), status, live = false, runId = t.runId, deskReply = t.outcome, deskTasks = t.deskTasks,
-                callId = t.callId, atMs = t.atMs)
+                callId = t.callId, atMs = t.atMs, miniapps = t.miniapps, edited = t.edited, editHistory = t.editHistory)
         }
         val status = when (t.status) {
             "succeeded" -> answerParts(t.outcome).let { (a, e) -> ExchangeStatus.Done(a, e) }
@@ -187,7 +187,8 @@ internal object ChatReduce {
             audios = t.audios,
             photos = t.photos,
             videos = t.videos,
-            keptPage = t.keptPage, keptPageClosed = t.keptPageClosed, atMs = t.atMs,
+            miniapps = t.miniapps,
+            keptPage = t.keptPage, keptPageClosed = t.keptPageClosed, atMs = t.atMs, edited = t.edited, editHistory = t.editHistory,
             steers = t.steers.mapIndexed { i, text ->
                 SteerNote("turn-$i", text, SteerState.Joined, t.interruptedReplies.getOrNull(i)?.takeIf(String::isNotEmpty),
                     t.finishedReplies.getOrNull(i)?.takeIf(String::isNotEmpty))

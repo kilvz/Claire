@@ -125,7 +125,7 @@ class MainScreenSpillDeviceTest {
                 .filter { it.clickable && it.name == label }
             val option = nodes.getOrNull(pick.toInt())
             assertNotNull("no option $pick: ${nodes.map { it.name }}", option)
-            sh("input tap ${option!!.centerX} ${option.centerY}")
+            assertTrue("option is under Mika's own window", DeviceSupport.tapAsUser(Display.DEFAULT_DISPLAY, option!!.centerX, option.centerY))
         }
         val settled = screen.awaitUserPick()
         // What was picked needs the user to handle it by hand: here the test acts as the user and taps continue

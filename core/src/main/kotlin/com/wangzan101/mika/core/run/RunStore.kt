@@ -20,6 +20,12 @@ data class StoredRun(
     val followUpId: String? = null,
     /** The id of the detailed run record; after a process interruption it is only read to produce an account, never to replay tool calls. */
     val recordId: String? = null,
+    /**
+     * 运行创建(入队)时这个对话的持久代次(见 app 模块 ConversationStore 的 epoch)。
+     * 对话被删一次代次加一,收尾和恢复写回时核对:过期运行写的那一轮不再把已删的对话写回来。
+     * 旧记录没有这一项,当作 0(从没删过的对话也是 0)。
+     */
+    val epoch: Long = 0,
 )
 
 interface RunStore {

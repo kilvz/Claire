@@ -53,7 +53,12 @@ class TaskEnvironment {
      * The single model snapshot at task start. The default source resolves conversation overrides; tests/evals that replace the main model never touch the real ProviderStore,
      * using only the other explicitly injected factories, so the default factory cannot secretly call back into the providers in settings.
      */
-    fun modelSnapshot(context: Context, session: ModelSession, mainOverride: ModelChoice? = null): TaskModelSnapshot {
+    fun modelSnapshot(
+        context: Context,
+        session: ModelSession,
+        mainOverride: ModelChoice? = null,
+        mainEffort: String? = null,
+    ): TaskModelSnapshot {
         if (modelFactory !== defaultModelFactory) {
             return TaskModelSnapshot(
                 main = modelFactory(context, session),
@@ -65,7 +70,7 @@ class TaskEnvironment {
                 conversationChoice = mainOverride,
             )
         }
-        val captured = TaskModelSnapshot.capture(ProviderStore.get(context), session, mainOverride)
+        val captured = TaskModelSnapshot.capture(ProviderStore.get(context), session, mainOverride, mainEffort)
         return captured.copy(
             light = if (lightModelFactory !== defaultLightModelFactory) lightModelFactory(context, session) else captured.light,
             vision = if (visionModelFactory !== defaultVisionModelFactory) visionModelFactory(context, session) else captured.vision,

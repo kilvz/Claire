@@ -54,7 +54,9 @@ Group members reference configuration ids in `providers`. A configuration theref
 | Context too long | Handed to the compaction flow | No |
 | Bad request itself, parse failure, cancel | No | No |
 
-Switching members happens before a request starts. If the stream has already emitted text and a switch is needed, the preview on screen is cleared first; a half-finished answer does not enter history. Tools that have already run are not redone because the model changed.
+限流要等的时间（`Retry-After`，没有则按连续限流次数退避）超过 5 秒时：组里还有下一个候选，就不等、直接换；已经是最后一个候选时，这个组是主模型且配了备援就交给备援，否则照常等待后重试。限流冷却按模型名记，两个成员模型名相同时，换过去后仍要等完这段冷却才发请求。
+
+换成员发生在请求开始前。流式已经吐字后要换人，会先清掉界面上的预览；半截回答不会进历史。已经执行过的工具不会因为换模型重做。
 
 ## Per-member context and private data
 

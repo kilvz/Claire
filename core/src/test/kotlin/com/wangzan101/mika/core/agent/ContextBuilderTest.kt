@@ -68,6 +68,28 @@ class ContextBuilderTest {
         assertTrue(Trust.Reference.label in text(s.messages[4]) && Trust.UserMemory.label in text(s.messages[1]))
     }
 
+    @Test fun startCarriesMiniAppsIndex() {
+        val s = ContextBuilder().start("记一笔", memory = "记忆", knowledge = listOf(app("a")), miniapps = "x", skillsIndex = "索引")
+        // 小应用索引在任务原话之后、技能索引之前;任务层、参考资料、压缩时保留
+        assertEquals(listOf(ContextKind.Memory, null, ContextKind.AppKnowledge, ContextKind.MiniApps, ContextKind.SkillsIndex),
+            s.messages.map { ContextBuilder.kindOf(it) })
+        val t = text(s.messages[3])
+        assertTrue(t, t.startsWith("<context kind=\"miniapps\" source=\"mini apps\" trust=\"${Trust.Reference.label}\">\n"))
+        assertEquals("x", ContextBuilder.bodyOf(s.messages[3]))
+        assertTrue(ContextKind.MiniApps.pinned && ContextKind.MiniApps.layer == ContextLayer.Task)
+        // 任务层:总额用完也整段给,不截
+        val big = ContextBuilder(ContextBudget(total = 100)).start("t", memory = "忆".repeat(500), miniapps = "索".repeat(800))
+        assertEquals("索".repeat(800), ContextBuilder.bodyOf(big.messages.single { ContextBuilder.kindOf(it) == ContextKind.MiniApps }))
+        // 不给就没有这一段
+        assertTrue(ContextBuilder().start("t").messages.none { ContextBuilder.kindOf(it) == ContextKind.MiniApps })
+        // 主循环把构造时给的索引原样放进开局
+        val model = FakeModel(com.wangzan101.mika.core.testing.answerReply("ok"))
+        runBlocking { AgentLoop(model, toolDispatcher(FakeScreen()), "B", miniapps = "ledger-3f9a · 账本").run("记一笔") }
+        val first = model.requests.first().withoutRuntime()
+        assertEquals(listOf(null, ContextKind.MiniApps), first.map { ContextBuilder.kindOf(it) })
+        assertEquals("ledger-3f9a · 账本", ContextBuilder.bodyOf(first[1]))
+    }
+
     @Test fun knowledgeItemCappedWithHint() {
         // The limit is in tokens: a Chinese character is about 0.75 token, so twice the limit in characters always exceeds it
         val long = "字".repeat(KNOWLEDGE_BODY_LIMIT * 2)
@@ -126,6 +148,16 @@ class ContextBuilderTest {
         assertFalse("someapp://" in off)
     }
 
+    @Test fun webLinksLineNamesTheAppsOwnSiteOnlyWhenAsked() {
+        val e = app("yt", pkg = "com.yt").copy(webDomains = listOf("yt.com", "y.tu"))
+        val on = ContextBuilder.bodyOf(ContextBuilder().knowledge(e, "", withLinks = true)!!)!!
+        assertTrue(on, "an https link on yt.com, y.tu" in on && "package com.yt" in on && "link_unresolved" in on)
+        val off = ContextBuilder.bodyOf(ContextBuilder().knowledge(e, "", withLinks = false)!!)!!
+        assertFalse("Web links:" in off)
+        // 没有关联站点的 App 不写这一行
+        assertFalse("Web links:" in ContextBuilder.bodyOf(ContextBuilder().knowledge(app("b"), "", withLinks = true)!!)!!)
+    }
+
     @Test fun runtimeStateFormats() {
         val b = ContextBuilder(zone = utc)
         val t0 = 1_793_000_000_000L // 2026-10-26 07:33 UTC, Monday
@@ -152,7 +184,13 @@ class ContextBuilderTest {
         assertEquals("Local time: 1970-01-01 00:00 Thursday", last("   "))
     }
 
-    // The piece derived from notifications: it has its own kind and trust description, separate from "what the user told you"; it comes after memory and before the user's words; omitted when absent
+    // 摘录按单元截到 60 个:切点落在 emoji 中间时退一格,不以半个代理结尾;emoji 整个在上限之内的照旧
+    @Test fun anExcerptIsNotCutInsideAnEmoji() {
+        assertEquals("x".repeat(59) + "…", ContextBuilder.excerpt("x".repeat(59) + "🎉还有"))
+        assertEquals("x".repeat(58) + "🎉", ContextBuilder.excerpt("x".repeat(58) + "🎉"))
+    }
+
+    // 从通知里得来的那一段:自己的种类和可信度说明,和「用户告诉你的」分开;排在记忆之后、用户的话之前;没有就不带
     @Test fun observedPieceIsSeparateFromMemoryAndComesBeforeTheTask() {
         val s = ContextBuilder().start("帮我查天气", priorTurns = "之前", memory = "记忆", observed = "Today so far:\n- x", channel = "可用渠道:…")
         assertEquals(listOf(ContextKind.PriorTurns, ContextKind.Memory, ContextKind.Observed, null, ContextKind.Channel), s.messages.map { ContextBuilder.kindOf(it) })

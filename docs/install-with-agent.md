@@ -191,8 +191,10 @@ adb shell dumpsys package com.android.settings | grep -iE 'wireless.?debug|AdbWi
 
 If the user has not chosen a startup method, explain the difference:
 
-- **A. Pair wireless debugging (recommended, set up once)**: pair on the phone. With the required permissions retained and wireless debugging and network conditions met, it can recover after a reboot without a computer.
-- **B. Start over USB**: run once with the cable connected, without pairing. Run it again after each phone reboot unless A can already recover automatically.
+- **A. 配对无线调试（推荐，一次设置）**：在手机上配对；保留相关授权、无线调试和网络条件满足时，可以在重启后自动恢复，不需要电脑。
+- **B. 用 USB 启动**：插线运行一次，不用配对；到下次重启前，助手停了或 Mika 更新后，Mika 会自己把它重新启动；每次手机重启后需要再连电脑运行（除非 A 已能自动恢复）。
+
+手机上已经装好并运行着 Shizuku 时，还有一条路：请用户在 设置 › 手机操作 的「Shell 传输」里选「Shizuku」（或保持「自动」，Shizuku 就绪时优先用它），并在同一页的「Shizuku」里给 Mika 授权。这样不用配对、不用电脑，Wi-Fi 或移动数据下都能用；Mika 不会自己启动 Shizuku，手机重启后要用户再启动 Shizuku。用户没提 Shizuku 时不用主动推荐。
 
 You can use B first, then configure A for recovery. This pairing starts Claire's phone helper; it does not pair the computer for wireless ADB or enable computer access. Computer access is covered in step 10.
 
@@ -220,7 +222,7 @@ Success: the second command prints `granted=true`.
 
 2. Tell the user: in Claire, open Settings › Phone control to reach the "Set up phone control" wizard. (It also opens on first launch after the model setup. If it does not show up, tap the notice in the status card at the top of Settings, or tap Settings › Phone control › Pair again.) The wizard checks Developer options, USB debugging and Wireless debugging by itself and ticks the steps that are already done.
 
-3. The user has to pair on the phone themselves: in the system's "Wireless debugging" page, tap "Pair device with pairing code", and enter the 6-digit code in Claire's notification (or let Claire read it). You cannot pair for them. Wait until the user says pairing is done.
+3. 配对要用户在手机上完成，你没法替用户配对，等用户说配好了再继续。安卓 11 及以上、Mika 认得这台手机的设置页（包括原版安卓），并且第 5 步已经打开了无障碍时，向导里这一步的按钮是「打开配对窗口」：用户点了之后，Mika 自己打开无线调试和配对窗口，读出配对码完成配对，系统弹出的确认仍由用户点。其他情况下，用户在系统的「无线调试」页里点「使用配对码配对设备」，把屏幕上的 6 位配对码填进 Mika 的通知里。
 
 4. For where to tap at each step and what to do when stuck, point the user to the [phone control setup guide](setup-guide.md).
 
@@ -233,18 +235,20 @@ adb shell ls /sdcard/Android/data/com.kilv.claire/files/
 adb shell cat /sdcard/Android/data/com.kilv.claire/files/usb-start.sh
 ```
 
-The file list should contain `usb-start.sh`. With the cable plugged in, run:
+文件列表里应有 `usb-start.sh`。插着线时运行（和 Mika 向导里「复制」出来的是同一条）：
 
 ```
-adb shell sh /sdcard/Android/data/com.kilv.claire/files/usb-start.sh
+adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/usb-start.sh
 ```
 
-- If it says the file does not exist: open Claire with the command above, wait a few seconds and try again. If it is still missing, the Claire version on the phone may not have this feature yet; use A instead.
-- If it says `Claire was updated or reinstalled`, `Claire helper did not start` or `is not running`: open Claire once so it regenerates the script for the current APK, then run the same command again.
-- After unplugging, check the helper status on the phone. If phone control becomes unavailable, reconnect and run this command again, or recover through an already-paired option A.
-- After a phone reboot, run this command again from the computer unless option A successfully restores the helper. Open Claire once first after the reboot.
-- Do not run `connect-computer.sh` to pair or start the phone helper. It enables computer access in step 10, starts a local service and generates a token; run it only when the user explicitly requests computer access.
-- Do not use `adb tcpip 5555` and `adb connect <phone-IP>:5555` as the default alternative for this flow: that is network ADB from the computer to the phone and may be blocked by Wi-Fi AP isolation. Claire's own pairing and connection use `127.0.0.1` on the phone and are unaffected by AP isolation, so there is no need to change router settings for this.
+`adb tcpip 5555` 让手机在本机打开 adb 端口，到下次重启前一直开着；助手起来后，Mika 经手机自己的 `127.0.0.1:5555` 让这个端口记住它，手机会弹一次「允许 USB 调试吗？」，请用户勾上「始终允许」再点「允许」（由用户亲手点）。之后到下次重启前，助手停了或 Mika 更新了，Mika 都会自己把它重新启动，不用再接电脑。`adb tcpip` 没成功也不影响启动助手，只是没有这份自动恢复。
+
+- 提示文件不存在：先用上面的命令打开一次 Mika，等几秒再试。还是没有的话，手机上的 Mika 版本可能还不带这个功能，改用 A。
+- 提示 `Mika was updated or reinstalled`、`Mika helper did not start` 或 `is not running`：先打开一次 Mika，让它按当前 APK 重新生成脚本，再运行同一条命令。
+- 拔线后以手机里的助手状态为准；如果手机操作变为未就绪又没有自己恢复，重连电脑运行本命令，或用已配对的 A 恢复。
+- 重启手机后本机端口就关了：若 A 没有成功恢复助手，就需要再连电脑运行一次这条命令；重启后先打开一次 Mika。
+- 不要为了配对或启动手机助手运行 `connect-computer.sh`。它用于第 10 步的电脑访问，会开启本地服务并生成令牌，只有用户明确要求电脑访问时才运行。
+- 命令里的 `adb tcpip 5555` 是给 Mika 自己在手机本机（`127.0.0.1`）用的，不是让电脑走网络连手机。不要再运行 `adb connect <手机IP>:5555`，也不要把电脑到手机的网络 ADB 当成本流程的替代：它可能受 Wi-Fi AP 隔离影响。Mika 自己的配对和连接都走手机本机的 `127.0.0.1`，不受 AP 隔离影响，不需要为此改路由器设置。
 
 ### Check that it is running
 
@@ -254,7 +258,7 @@ You can use the process list as a supplementary check:
 adb shell ps -A -o USER,PID,NAME | grep -i claire
 ```
 
-You will normally see `shell ... com.kilv.claire:helper` and `u0_aXXX ... com.kilv.claire`. A running process alone does not prove that handoff has completed. Finally, ask the user to open Claire's Settings and look at the status card at the top: "Phone control" shows ready (with a model set up too, it says "Model set up · Phone control ready"). If it says "Phone control isn't ready", redo the steps above or see "Troubleshooting" below.
+通常会看到 `shell ... com.wangzan101.mika:helper`，以及 `u0_aXXX ... com.wangzan101.mika`。进程存在不等于交接已经完成；最后请用户打开 Mika 的设置，看「手机操作」那一行显示「可用」；模型也配好、没有别的问题时，顶上的状态卡片显示「一切就绪」。如果状态卡片提示手机操作的问题（比如「手机操作还没设置」「手机操作出了问题」），按卡片上的说明处理或按上面的步骤重做，或者看下面的「常见问题」。
 
 ## Step 8: Add a model
 
@@ -338,23 +342,23 @@ Keep the phone selected in step 1 for all ADB operations: pass the same `--devic
 
 Tell the user:
 
-- After unplugging and replugging the cable (or after adb restarts), `adb forward tcp:8765 tcp:8765` has to be run again. The token stays the same.
-- After a phone restart USB mode is off. Run the command in 1 again; the token changes then, so the MCP configuration needs the new one.
-- To turn it off: `adb shell sh /sdcard/Android/data/com.kilv.claire/files/connect-computer.sh off`, the switch in Claire's Settings › Connect a computer › Advanced settings, or "Turn off" on the notification. The old token stops working at once.
+- 拔插数据线之后（或者 adb 重启过），要再运行一次 `adb forward tcp:8765 tcp:8765`。令牌不变。
+- 重启手机后 USB 方式会关掉，要再运行一次第 1 条命令；这时令牌会换新的，MCP 配置里的令牌也要换上。
+- 关掉：`adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`，或者在 Mika 的 设置 › 高级 › 连接电脑 › 高级设置 里关，或者点通知上的「关闭」。关掉后旧令牌立即作废。
 
 ## Troubleshooting
 
 | Problem | What to do |
 |---|---|
-| The phone is not in `adb devices` | Use a cable that carries data; check that USB debugging is on; set the USB mode to "File transfer"; unplug and plug in again. |
-| State is `unauthorized` | Ask the user to tap "Allow" on the phone's "Allow USB debugging?" prompt. No prompt: unplug and replug, or tap "Revoke USB debugging authorizations" in Developer options and plug in again. |
-| The install is blocked | Ask the user to check the phone for a confirmation prompt, and to turn on a switch like "Install via USB" in Developer options if there is one. For the different-signature error see step 3; uninstalling is the user's call. |
-| Accessibility turns itself off again | Redo step 5. Once wireless debugging is paired, Claire turns it back on by itself (on by default in Settings › Recovery & repair). |
-| The phone helper is not running after a restart | With A: connect to Wi-Fi and wait a moment; Claire recovers by itself. If not, tap Pair again in Settings › Phone control. With only B: run the command from step 7 B again from the computer, or set up A. |
-| GitHub cannot be reached | Ask the user to open [Releases](https://github.com/kilvz/Claire/releases/latest) in a browser and download the APK by hand, then run `adb install -r <path to the APK>`. |
-| Wireless debugging won't turn on | The phone must be on Wi-Fi, and the user must allow wireless debugging on this network in the prompt. If it still won't, use B. |
-| The MCP client can't reach Claire over USB (step 10) | Run `adb forward tcp:8765 tcp:8765` again (needed after every replug). After a phone restart, run the step 10 command that turns it on again and update the token. |
-| The manual MCP forward fails with `cannot bind`, or the reply isn't from Claire (step 10) | Port 8765 is taken on the computer. Forward from another free port, e.g. `adb forward tcp:18765 tcp:8765`, and use `http://127.0.0.1:18765/mcp` in the config; nothing changes on the phone. |
+| `adb devices` 里没有手机 | 换一根能传数据的线；手机上确认开了「USB 调试」；把 USB 用途选成「文件传输」；拔插一次。 |
+| 状态是 `unauthorized` | 请用户在手机上的「允许 USB 调试吗？」弹框里点「允许」。没看到弹框：拔插一次，或者在开发者选项里点「撤销 USB 调试授权」后再插上。 |
+| 安装被拦下 | 请用户看手机上有没有确认框；在开发者选项里打开「通过 USB 安装」之类的开关（如果有）。签名不同的报错见第 3 步，卸载由用户决定。 |
+| 无障碍过一会儿又关了 | 再做一次第 5 步。配对过无线调试的话，Mika 会自己把它重新打开（设置 › 高级 › 恢复与修复 里默认开着）。 |
+| 重启后手机助手没在运行 | 做过 A：连上 Wi-Fi 等一会儿，Mika 会自己恢复；不行就在 设置 › 手机操作 里点「重新配对」。只做过 B：再连电脑运行一次第 7 步 B 的命令，或者改做 A。 |
+| 连不上 GitHub | 请用户在浏览器里打开 [Releases](https://github.com/wangzan101/Mika/releases/latest) 手动下载 APK，然后 `adb install -r <APK 文件路径>`。 |
+| 无线调试打不开 | 手机要连着 Wi-Fi；在弹框里允许在此网络上使用无线调试。实在不行就用 B。 |
+| MCP 客户端经 USB 连不上 Mika（第 10 步） | 再运行一次 `adb forward tcp:8765 tcp:8765`（每次拔插数据线后都要）。手机重启过的话，再运行一次第 10 步打开的那条命令，并换上新令牌。 |
+| MCP 手工转发报 `cannot bind`，或返回的不是 Mika 的内容（第 10 步） | 电脑上 8765 端口被别的程序占了。换一个空闲端口转发，比如 `adb forward tcp:18765 tcp:8765`，配置里的地址改成 `http://127.0.0.1:18765/mcp`；手机那边不用改。 |
 
 ## Finally: a short summary for the user
 

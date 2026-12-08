@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import com.wangzan101.mika.core.cap.web.FakeWebPort
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,6 +43,8 @@ class FakeScreen : ScreenPort {
     override suspend fun screenshotPng() = png
     override suspend fun tapRef(ref: String, snapshotId: String): ActionResult { calls += "tapRef $ref $snapshotId"; return result }
     override suspend fun tapXY(x: Int, y: Int): ActionResult { calls += "tapXY $x $y"; return result }
+    override suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long): ActionResult { calls += "longPressRef $ref $snapshotId $holdMs"; return result }
+    override suspend fun longPressXY(x: Int, y: Int, holdMs: Long): ActionResult { calls += "longPressXY $x $y $holdMs"; return result }
     override suspend fun typeText(ref: String?, snapshotId: String?, text: String): ActionResult { calls += "type $ref $snapshotId $text"; return result }
     override suspend fun clearText(ref: String?, snapshotId: String?): ActionResult { calls += "clear $ref"; return result }
     override suspend fun scroll(ref: String?, snapshotId: String?, down: Boolean): ActionResult { calls += "scroll"; return result }
@@ -84,6 +87,43 @@ class ToolDispatcherTest {
     @Test fun doubleTapOnAPortThatCannotIsRecoverableError() = runTest {
         val s = FakeScreen(); val r = toolDispatcher(s).execute(call("phone_tap", """{"x":1,"y":1,"clicks":2}"""))
         assertEquals("double_tap_unsupported", r.content.s("error")); assertTrue(s.calls.isEmpty())
+    }
+
+    @Test fun holdMsLongPressesAtTheTarget() = runTest {
+        val s = FakeScreen(); val d = toolDispatcher(s)
+        d.execute(call("phone_tap", """{"x":500,"y":500,"holdMs":800}"""))
+        d.execute(call("phone_tap", """{"ref":"@e3","snapshotId":"abc","holdMs":650}"""))
+        assertEquals(listOf("longPressXY 540 1201 800", "longPressRef @e3 abc 650"), s.calls)
+    }
+
+    // 低于系统长按阈值(默认 400 毫秒)的按住会被认成普通点击:参数层直接拒绝,不悄悄退化
+    @Test fun holdMsBelowTheLongPressFloorIsRejected() = runTest {
+        val s = FakeScreen()
+        val d = toolDispatcher(s)
+        val r = d.execute(call("phone_tap", """{"x":1,"y":1,"holdMs":300}"""))
+        assertEquals("invalid_arguments", r.content.s("error"))
+        assertTrue(s.calls.isEmpty())
+        val props = Json.parseToJsonElement(d.definitions().first { it.name == "phone_tap" }.parametersJsonSchema)
+            .jsonObject["properties"]!!.jsonObject
+        assertEquals(500, props.getValue("holdMs").jsonObject.getValue("minimum").jsonPrimitive.int)
+    }
+
+    @Test fun holdMsCannotBeCombinedWithDoubleTap() = runTest {
+        val s = FakeScreen()
+        val r = toolDispatcher(s).execute(call("phone_tap", """{"x":1,"y":1,"clicks":2,"holdMs":800}"""))
+        assertEquals("invalid_arguments", r.content.s("error"))
+        assertTrue(s.calls.isEmpty())
+    }
+
+    // 几块屏同名的动作参数一致:网页屏也提供 holdMs
+    @Test fun holdMsIsMirrored() = runTest {
+        val web = FakeWebPort()
+        val specs = toolDispatcher(FakeScreen(), web = web).definitions().associateBy { it.name }
+        fun props(name: String) = Json.parseToJsonElement(specs.getValue(name).parametersJsonSchema).jsonObject["properties"]!!.jsonObject
+        assertEquals(props("phone_tap").keys, props("web_tap").keys)
+        assertTrue(props("web_tap").containsKey("holdMs"))
+        toolDispatcher(FakeScreen(), web = web).execute(call("web_tap", """{"x":500,"y":500,"holdMs":700}"""))
+        assertEquals(listOf("longPressXY 540 1201 700"), web.calls.filter { it.startsWith("longPress") })
     }
 
     @Test fun badArgsReturnStructuredError() = runTest {

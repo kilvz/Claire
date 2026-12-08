@@ -4,14 +4,15 @@
     <string name="backup_warning_title">Este backup não é criptografado</string>
     <string name="backup_warning_body">O arquivo ZIP contém todos os seus segredos: chaves de API, tokens OAuth e credenciais de serviços. Mantenha-o privado, não o compartilhe e exclua-o após importar.</string>
     <string name="backup_included_label">O que está incluído</string>
-    <string name="backup_included_body">Provedores e chaves, conversas, personas, habilidades, memória, fluxos de trabalho, execuções de tarefas e configurações.</string>
-    <string name="backup_excluded_body">Não incluídos: pareamento da depuração sem fio (emparelhe novamente após importar), a configuração do serviço de acessibilidade (ative novamente nas Configurações do Android), o espaço de trabalho isolado e os anexos da biblioteca de arquivos. Os pacotes de voz offline são grandes e não entram no backup; baixe-os novamente após restaurar.</string>
+    <string name="backup_included_body">Provedores e chaves, conversas, personas, habilidades, memória, fluxos de trabalho, execuções de tarefas, miniapps e seus dados e configurações.</string>
+    <string name="backup_excluded_body">Não incluídos: pareamento da depuração sem fio (emparelhe novamente após importar), a configuração do serviço de acessibilidade (ative novamente nas Configurações do Android), o espaço de trabalho isolado e os anexos da biblioteca de arquivos. Os pacotes de voz offline são grandes e não entram no backup; baixe-os novamente após restaurar. As gravações de chamadas deste telefone não são incluídas.</string>
     <string name="backup_export">Exportar backup</string>
     <string name="backup_import">Importar backup</string>
     <string name="backup_exported">Backup salvo: %1$d arquivos.</string>
     <string name="backup_exported_skipped">Backup salvo: %1$d arquivos. %2$d chaves não puderam ser descriptografadas e foram deixadas de fora.</string>
     <string name="backup_export_failed">Não foi possível salvar o backup.</string>
     <string name="backup_import_failed">Não foi possível importar este backup.</string>
+    <string name="backup_from_newer_app">Este backup vem de uma versão mais recente do Mika. Atualize o Mika antes de importá-lo.</string>
     <string name="backup_import_confirm_title">Substituir os dados atuais?</string>
     <string name="backup_import_confirm_body">Este telefone já tem conversas e provedores. A importação os substituirá.</string>
     <string name="backup_replace">Substituir tudo</string>

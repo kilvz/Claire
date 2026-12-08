@@ -17,7 +17,7 @@
     <string name="calls_all_incoming">Include all incoming numbers</string>
     <string name="calls_all_note">Includes numbers outside the list and unknown callers</string>
     <string name="calls_allowlist">Allowed incoming numbers</string>
-    <string name="calls_privacy_note">Call audio is sent to the selected voice service only during AI handling. No audio recordings are saved. Transcripts stay encrypted on this phone; use Take over at any time.</string>
+    <string name="calls_privacy_note">Call audio is sent to the selected voice service only during AI handling. Audio is not recorded unless you turn on call recording in Call settings. Transcripts stay encrypted on this phone; use Take over at any time.</string>
     <string name="calls_history_empty">No AI call records yet</string>
     <string name="calls_collapse">Collapse</string>
     <string name="calls_transcript">Show transcript</string>
@@ -149,5 +149,12 @@
     <string name="calls_result_busy">Line busy · call ended</string>
     <string name="calls_result_missed">Missed call</string>
     <string name="calls_result_failed">Android reported the call failed</string>
+    <string name="calls_result_handed_off_to_dialer">Handed off to dialer</string>
+    <string name="calls_result_answer_canceled">AI answering canceled</string>
     <string name="calls_label_value">%1$s: %2$s</string>
+    <string name="calls_prepare_done">Call companion mode is set up; call audio on this phone model still needs to be verified separately</string>
+    <string name="calls_turned_off_dialer_works">AI phone calls are off; the system dialer works as usual</string>
+    <string name="calls_audio_conflict_hint">If only one side can be heard on calls, another feature on this phone may be using the call audio, such as automatic call recording or an AI call assistant. Turn it off and try again.</string>
+    <string name="calls_audio_conflict_hint_xiaomi">On Xiaomi, Redmi and POCO phones: in the Phone app settings, turn off automatic call recording and the AI call assistant (Xiao Ai calls).</string>
+    <string name="calls_voice_openai_key">OpenAI API Key</string>
 </resources>

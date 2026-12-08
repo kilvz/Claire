@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">Đăng nhập bằng SMS (thử nghiệm)</string>
+    <string name="sms_login_title">Đăng nhập bằng SMS</string>
     <string name="sms_login_enable">Cho phép đăng nhập bằng SMS</string>
     <string name="sms_login_default_off">Tắt theo mặc định · hồ sơ cục bộ tin cậy</string>
     <string name="sms_login_limits">Đăng nhập tự động cho ứng dụng gốc đã cấu hình: khớp chính xác chữ ký ứng dụng, người gửi, dịch vụ và tài khoản. Không xác nhận cho từng lần đăng nhập. Thiếu danh tính, quyền hoặc xác minh thành công thì vẫn thực hiện thủ công. Quan sát văn bản gốc tiếp tục sau khi xác minh; hình ảnh vẫn ở cục bộ trong lần chạy này.</string>

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.a11y
 
+import com.wangzan101.mika.core.tool.StepTimer
 import android.content.res.Resources
 import android.graphics.Rect
 import android.os.SystemClock
@@ -125,11 +126,9 @@ internal class TextInput(private val screen: AndroidScreen) {
             }
         }
         val textsBefore = screen.read().texts.toSet()
-        // Type it out segment by segment like a human (see TypingPacing); password fields and web fields that only
-        // receive input by pasting are still written in one go.
-        // Stop when writing fails or the field does not accept partial text; the whole-string write and read-back below
-        // still run as before
-        screen.typing(field.packageName?.toString()).forField(web, field.isPassword).leadIn(io, text)
+        // 像人一样一段一段打出来(见 TypingPacing);密码框、要粘贴才收得到的网页框照旧一次写入。
+        // 写不进、框不接受半截字时停下,下面照旧整段写入并读回核对
+        StepTimer.typing { screen.typing(field.packageName?.toString()).forField(web, field.isPassword).leadIn(io, text) }
         var frozen = false
         val verification = typeAndVerify(
             io, text, AndroidScreen.TYPE_ATTEMPTS,

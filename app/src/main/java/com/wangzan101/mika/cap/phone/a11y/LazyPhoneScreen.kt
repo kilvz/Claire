@@ -77,6 +77,8 @@ class LazyPhoneScreen(
     override suspend fun checkAppAccess() { port?.checkAppAccess() }
 
     override suspend fun openApp(packageName: String, cold: Boolean): ActionResult = built()?.openApp(packageName, cold) ?: unavailable()
+    override suspend fun takeUserApp(): ActionResult = built()?.takeUserApp() ?: unavailable()
+    override suspend fun presentToUser(): ActionResult = port?.presentToUser() ?: ActionResult.Failed("nothing_to_present")
     override suspend fun openAppCopy(packageName: String, userId: Int, cold: Boolean): ActionResult =
         built()?.openAppCopy(packageName, userId, cold) ?: unavailable()
     // Waits only when another task holds it, and by then the phone is long connected; nothing to wait for if not connected
@@ -109,6 +111,8 @@ class LazyPhoneScreen(
     override suspend fun tapXY(x: Int, y: Int) = port?.tapXY(x, y) ?: NO_APP_OPEN
     override suspend fun doubleTapRef(ref: String, snapshotId: String) = port?.doubleTapRef(ref, snapshotId) ?: NO_APP_OPEN
     override suspend fun doubleTapXY(x: Int, y: Int) = port?.doubleTapXY(x, y) ?: NO_APP_OPEN
+    override suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long) = port?.longPressRef(ref, snapshotId, holdMs) ?: NO_APP_OPEN
+    override suspend fun longPressXY(x: Int, y: Int, holdMs: Long) = port?.longPressXY(x, y, holdMs) ?: NO_APP_OPEN
     override suspend fun typeText(ref: String?, snapshotId: String?, text: String) = port?.typeText(ref, snapshotId, text) ?: NO_APP_OPEN
     override suspend fun clearText(ref: String?, snapshotId: String?) = port?.clearText(ref, snapshotId) ?: NO_APP_OPEN
     override suspend fun typeAt(x: Int, y: Int, text: String) = port?.typeAt(x, y, text) ?: NO_APP_OPEN
@@ -145,6 +149,12 @@ class LazyPhoneScreen(
     override suspend fun checkScreen(): ScreenCheck? = port?.checkScreen()
     override suspend fun isProtected() = port?.isProtected() ?: false
     override suspend fun frameGrid() = port?.frameGrid()
+    override suspend fun skipScan(thorough: Boolean, ids: List<String>) = port?.skipScan(thorough, ids)
+    override val splashMemory get() = port?.splashMemory ?: com.wangzan101.mika.core.screen.uistate.SplashMemory.None
+    override suspend fun pageContent(cap: Int) = port?.pageContent(cap)
+    override suspend fun clickSkip(key: Int) = port?.clickSkip(key) ?: false
+    override suspend fun tapSkip(x: Int, y: Int) = port?.tapSkip(x, y) ?: false
+    override fun uiChanges() = port?.uiChanges() ?: kotlinx.coroutines.flow.emptyFlow()
 
     private fun empty() = ScreenSnapshot(snapshotId(), null, emptyList(), width, height, hasWindow = false)
 

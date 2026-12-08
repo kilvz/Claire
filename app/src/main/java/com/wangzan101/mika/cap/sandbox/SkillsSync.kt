@@ -31,7 +31,13 @@ object SkillsSync {
     @VisibleForTesting
     @Volatile var extraForTests: Map<String, ByteArray> = emptyMap()
 
-    val bundled: Map<String, ByteArray> get() = if (extraForTests.isEmpty()) packaged else packaged + extraForTests
+    /** 用户导入的标准技能(在用、试用的)要放进 `imported/<name>/` 的文件;MikaApp 接上个人技能存储。 */
+    @Volatile var imported: () -> Map<String, ByteArray> = { emptyMap() }
+
+    val bundled: Map<String, ByteArray> get() {
+        val extra = runCatching(imported).getOrDefault(emptyMap())
+        return if (extraForTests.isEmpty() && extra.isEmpty()) packaged else packaged + extra + extraForTests
+    }
 
     /**
      * Mutually exclusive with install and reset via [SandboxTree] (during install, this step runs under the permit the install already holds); [proceed] is checked once more after acquiring the permit:
@@ -96,8 +102,8 @@ object SkillsSync {
         }
     }
 
-    /** The bundled skill scripts are far smaller than this; large files stuffed in from inside the sandbox are not read into memory and are simply treated as a mismatch that triggers a re-sync. */
-    private const val MAX_ON_DISK = 64L shl 20
+    /** 打包的技能脚本加上导入的技能(每份最多 10 MB)远小于此;沙箱里塞进来的大文件不读进内存,直接当不一致重新同步。 */
+    private const val MAX_ON_DISK = 256L shl 20
 
     internal fun hashOf(files: Map<String, ByteArray>): String {
         val md = MessageDigest.getInstance("SHA-256")

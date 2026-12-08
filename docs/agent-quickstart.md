@@ -35,18 +35,18 @@ python3 <skills-directory>/mika/scripts/mika_cli.py --version
 Windows PowerShell:
 
 ```powershell
-Invoke-WebRequest https://github.com/kilvz/Claire/archive/refs/tags/<tag>.zip -OutFile claire.zip
-Expand-Archive claire.zip -DestinationPath claire-src
-New-Item -ItemType Directory -Force "<skills-directory>" | Out-Null
-Copy-Item -Recurse claire-src\Claire-<ver>\companions\mika "<skills-directory>\mika"
-py -3 "<skills-directory>\mika\scripts\mika_cli.py" --version
+Invoke-WebRequest https://github.com/wangzan101/Mika/archive/refs/tags/<tag>.zip -OutFile mika.zip
+Expand-Archive mika.zip -DestinationPath mika-src
+New-Item -ItemType Directory -Force "<技能目录>" | Out-Null
+Copy-Item -Recurse mika-src\Mika-<ver>\companions\mika "<技能目录>\mika"
+py -3 "<技能目录>\mika\scripts\mika_cli.py" --version
 ```
 
 Interpreter: `py -3` on Windows, `python3` elsewhere. With only the Skill, `mika` below means `python3 <skills-directory>/mika/scripts/mika_cli.py` (`py -3 ...` on Windows).
 
 ## 4. Connect
 
-Use the connection method the user picked on the phone (Settings › Connect a computer). The agent cannot see the phone: if the user has not said which one, ask once; do not guess.
+按用户在手机上选的方式连接（设置 › 高级 › 连接电脑）。Agent 看不到手机：用户没说用哪种时，问一次，不要猜。
 
 1. USB: use authorized ADB.
    ```sh

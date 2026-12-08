@@ -195,7 +195,9 @@ class VoiceCatalogViewModelTest {
         viewModel.deleteModel(TtsSelectionController.SYSTEM_TTS_REF)
         assertTrue(env.catalog.state.value.models.any { it.id == "system-tts" })
 
-        viewModel.deleteService(SttSelectionController.SYSTEM_STT_SERVICE.id)
+        var deleteResult: Boolean? = null
+        viewModel.deleteService(SttSelectionController.SYSTEM_STT_SERVICE.id) { deleteResult = it }
+        assertEquals(false, deleteResult)
         assertTrue(env.catalog.state.value.services.any { it.id == "android-system" })
     }
 

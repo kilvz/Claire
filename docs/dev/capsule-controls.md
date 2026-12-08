@@ -1,20 +1,25 @@
-This capsule-controls and small-screen change is based on the user's fork of main (188ffe4), with the entry point still at "Settings › Floating capsule".
+# 悬浮胶囊控制与小画面缩放
+
+贴边半圆、快捷设置磁贴、全屏自动隐藏、扇形入口和对话页小画面缩放。设置都在「设置 › 悬浮胶囊」。
 
 ## How to use
 
-1. **Edge semicircle**: first turn on "Auto-hide at the edge" in the capsule settings (off by default). After an ordinary icon sits idle for 3 seconds it shrinks to an edge semicircle and uses the existing idle opacity (40% by default); tapping the semicircle first restores the full icon, and tapping again can expand the card. The semicircle and the full icon share the same window (the whole thing is just moved off screen with only the semicircle showing), and changing state only moves the window without changing its size; collapsing and opening animate as usual, and only dragging out of the semicircle goes straight there, following the finger from the first frame. After this setting is enabled, waking or unlocking the screen, switching away from Claire, or exiting fullscreen and reappearing keeps the edge semicircle and idle opacity by default (the full icon is expanded only when the user needs to handle something, or when during hiding the state or count changed or it switched to another item). A new item that needs the user to handle it, an expanded one-line hint, an open card, voice and dragging keep the full display. Turning the setting off immediately restores the full capsule.
-2. **system-toggle / Quick Settings**: turning on "Allow adding to Quick Settings" in the capsule settings makes Android list a tile named "Claire capsule" among the editable items in Control Center; turning it off removes the registration. The user still has to add the tile themselves under "Edit" in Android Control Center. Tapping the tile can turn the capsule off or restore it, restoring the previous "always show / show when there is a task" mode; long-pressing the tile opens Claire directly rather than the system app details page. When the screen is locked it hands over to the system to unlock first. When phone operation / accessibility is not set up or Claire is fully quit, guide the user to open Claire, without automatically granting authorization or starting tasks.
-3. **Auto-hide in fullscreen**: turning on "Hide the capsule in fullscreen" in the capsule settings, off by default. When a foreground main-screen app covers the screen and the status bar is not visible the capsule is hidden; leaving fullscreen restores it. Tasks and notifications keep running. When reading fails, in split screen, or on an ordinary edge-to-edge page the capsule is still shown. Leaving fullscreen or turning the option off restores it; the Quick Settings tile can also turn the capsule off directly. Fullscreen auto-hide takes priority over the semicircle display rule, and when there is something to handle it can still be reached through the notification into Claire.
-4. **Scaling the expanded small screen**: after the small screen on the conversation page is expanded it supports two-finger pinch; the "− / + / ↺" at the bottom right can also shrink, enlarge or restore the default size. The scale is limited to 65–180%, and the actual window is also limited by the available screen range, with the whole picture shown proportionally. After collapsing it still uses the original small-screen size, and when expanded again it keeps the current scale. Scaling only adjusts the preview window, does not change the background screen resolution, and does not inject gestures into the background app.
+1. **贴边半圆**：先在胶囊设置打开「贴边自动隐藏」（默认关闭）。普通图标静置 3 秒后缩为贴边半圆，并采用现有闲置透明度（默认 40%）；点按半圆先恢复完整图标，再点展开扇形入口。半圆和一颗共用同一块窗口（只是整块挪到屏幕外、只露半圆），换状态时只挪窗口不改尺寸；收起和点开照常放动效，只有从半圆拖出来这一下直接到位、从第一帧就跟手。开启该设置后，唤醒/解锁屏幕、切出 Mika 或退出全屏重新出现时默认直接保持贴边半圆与闲置透明度（仅在需要用户处理，或隐藏期间状态、件数变了、换成另一件事时展开完整图标）。新事项需要用户处理、展开的一行提示、打开的卡片、语音或拖动期间保持完整显示。关闭该设置会立即恢复完整胶囊。
+2. **system-toggle / 快捷设置**：在胶囊设置打开「允许添加到快捷设置」，Android 才会把名为「Mika 胶囊」的磁贴列入控制中心可编辑项；关闭后移除这项注册。用户仍需在 Android 控制中心的「编辑」里自行放入磁贴。点磁贴可关闭或恢复胶囊，恢复之前的「一直显示 / 有任务时显示」模式；长按磁贴直接打开 Mika，而不是系统应用详情页。从扇形点「隐藏」后的提示：这个选项开着时也说可以点「Mika 胶囊」磁贴重新打开，关着时只说去「设置 › 悬浮胶囊」。锁屏时先交给系统解锁。手机操作 / 无障碍未设置好或 Mika 处于完全退出状态时，引导用户打开 Mika，不自动授权或启动任务。
+3. **全屏自动隐藏**：在胶囊设置打开「全屏时隐藏胶囊」，默认关闭。前台主屏应用覆盖屏幕且状态栏不可见时隐藏胶囊；退出全屏恢复。任务和通知继续运行。读取失败、分屏、普通 edge-to-edge 页面仍显示胶囊。退出全屏或关闭该选项可以恢复；快捷设置磁贴也可直接关闭胶囊。全屏自动隐藏优先于半圆显示规则，需要处理事项时仍可通过通知进入 Mika。
+4. **展开小画面缩放**：对话页的小画面展开后支持双指捏合；右下角的「− / + / ↺」也可缩小、放大或恢复默认大小。倍率限制为 65–180%，实际窗口还受可用屏幕范围限制，整张画面按比例显示。收起后仍使用原小画面尺寸，再展开时保留当前倍率。缩放只调整预览窗口，不改变后台屏分辨率，也不向后台应用注入手势。
+5. **扇形入口**：单击胶囊马上沿停靠那一边展开扇形（停右边向左、停左边镜像），不再等双击时限；双击已去掉，问这一屏改在扇形里点。点「问这一屏」截整屏挂到卡片里待发送；长按同一入口则先框选一块区域，可再编辑后挂上，都不自动发出。从上到下是状态入口（看进度 / 看结果 / 看后台网页 / 看提醒，只在胶囊此刻有这件事时出现）、固定四格（默认问这一屏、说话、打字、常用任务；没开语音输入时不出「说话」）、隐藏。入口 ≤5 个时半径 124dp、跨 150°，6 个时半径 165dp、跨 160°；靠近屏幕顶或底时整弧往里挪，不压状态栏、手势条和输入法（下边按系统底部手势区和导航栏取更高的那个，最下面的「隐藏」不落在上滑回桌面那一带），挪不开时先缩半径（相邻按钮仍不重叠）。展开、收起各有短动效，系统「移除动画」打开时直接出现、直接消失。有任务在进行时，固定四格另开新对话，不插进那件事；状态入口打开那件事的卡片。有急事（要确认、要回答、要接管、要你动手）或 App 已交到你手上时，点胶囊照旧直接展开那张卡片，不出扇形；扇形开着时变成急事或转屏，扇形直接收起。长按照旧按住说话。
+6. **入口设置**：「设置 › 悬浮胶囊 › 点开胶囊后的入口」。固定四格可拖动把手排序，点一行换成新对话、语音通话、教 Mika、打开 Mika 或某一条常用任务（直接发出那一条，要先填空的先在卡片里填）；状态入口和隐藏标「自动出现」，不能换不能删。小应用不在这里换：在小应用页点「钉到胶囊」，挑一格换成它，那一格显示小应用的名字，点了打开它。换上的常用任务或小应用被删掉后，扇形里那一格先用第一个还不在四格里的默认入口代替（默认的都在了用其他入口，没开语音时不用说话），不和别格撞、不少一格，设置里那一行写明用的是哪个。同一页有「长按胶囊直接说话」（默认开），关掉后长按胶囊什么都不做，扇形里的「说话」照常可用。四格存在 FeatureFlags，存的总是四个不重复的；读不出时整份回默认四个。
 
 ## Wiring and permission boundaries
 
-- CapsuleTileService is bound only by Android Quick Settings, and the manifest requires BIND_QUICK_SETTINGS_TILE; an ordinary external app cannot toggle the capsule through it. The component is disabled by default in the manifest, and the user's setting switch only registers or unregisters this one component; the system binds it on demand and cancels the state subscription after listening stops, and no permanent foreground service is added.
-- The tile and the settings page share FeatureFlags' capsule mode. Turning the tile off only changes the capsule display; it does not stop tasks or change the system switch. Enabling it requires an existing accessibility connection; adding the tile and unlocking are confirmed by the Android system.
-- CapsuleEdge decides whether to show the semicircle, and CapsuleEdgeContent actually occupies only the semicircle's width, so the transparent other half does not block the app underneath; tapping the semicircle does not simultaneously trigger the full capsule's tap or screenshot.
-- The full-screen check runs only when the user has turned on the option and capsule mode is enabled, reading the main-screen app window bounds and system status bar visibility every 500 ms; it does not read window text, screenshots or app content. Vendors' window Insets behavior may differ, and it does not auto-hide when it cannot be confirmed.
-- Auto-hide collapses an expanded capsule card, releases input focus, and cancels capsule recording; unsent text is kept using the existing collapse logic. It can be tapped open again after restoring.
-- PipSizing keeps the image ratio and limits the window range. Once a two-finger gesture starts, the remaining single finger does not mistakenly become a drag or a "Needs you" tap; buttons are provided for users who have trouble using two fingers.
+- CapsuleTileService 只由 Android Quick Settings 绑定，清单要求 BIND_QUICK_SETTINGS_TILE；普通外部 App 无法通过它开关胶囊。组件在清单中默认禁用，用户设置开关只注册或注销这一个组件；系统按需绑定，停止监听后取消状态订阅，不新增常驻前台服务。
+- 磁贴和设置页共用 FeatureFlags 的胶囊模式。关掉磁贴只改变胶囊显示，不停止任务、不改系统开关。开启需要现有无障碍连接；添加磁贴及解锁由 Android 系统确认。
+- CapsuleEdge 决定是否显示半圆，CapsuleEdgeContent 实际只占半圆宽度，避免透明的另一半挡住下面的应用；点击半圆不会同时触发完整胶囊的点击或展开扇形。
+- 全屏检查仅在用户打开选项且胶囊模式启用时运行，每 500 ms 读主屏应用窗口边界与系统状态栏可见性；不读窗口文字、截图或应用内容。厂商的窗口 Insets 行为可能不同，无法确认时不自动隐藏。
+- 自动隐藏会收起已展开的胶囊卡片、放开输入焦点、取消胶囊录音；未发送文字沿用现有收起逻辑保留。恢复后可再次点开。
+- 扇形只用一块无障碍浮层窗口（OverlayHost），不是每个按钮一块，不需要「显示在其他应用上层」权限。窗口盖住扇形那片区域，连同胶囊让开前占的那块；点到按钮以外的地方或胶囊那儿只收起扇形，不传给下面的应用。扇形和卡片不同时开着。读屏下扇形是一组按钮，按从上到下读，状态入口读出任务名。
+- PipSizing 保持图像比例并限制窗口范围。双指手势开始后，剩余单指不会误变成拖动或「需要你」点击；提供按钮供不便使用双指的用户操作。
 
 ## Local verification
 
@@ -27,27 +32,11 @@ python3 -m unittest discover -s tools/i18n -v
 
 Regression coverage includes the semicircle switch and when it appears, staying visible when the user needs to handle something, safe edge positions, full-screen/split-screen/unknown states, restoring the original capsule mode, live settings changes, scaling bounds and ratios, the tile not being registered by default and the system binding permission.
 
-The device UI cases are CapsuleEdgeContentTest and AgentPipResizeTest, covering semicircle tap-to-restore, the zoom buttons, hiding controls after collapsing, and a pinch not mistakenly triggering takeover. A successful build does not mean these cases have been run on a device.
+设备 UI 用例为 CapsuleEdgeContentTest 和 AgentPipResizeTest，覆盖半圆点按恢复、缩放按钮、收起后的控制隐藏、捏合不误触接管。扇形和入口设置页另有 CapsuleArcTest、CapsuleEntriesScreenTest（按钮顺序和读屏标签、点空白处或胶囊那儿收起、常用任务列表和填写框；入口排序、替换和长按开关）；入口怎么拼、发给哪个对话、扇形几何的单测是 CapsuleLauncherTest、ArcLayoutTest。编译通过不等于这些用例已在设备上运行。
 
 ## On-device acceptance checklist
 
-- After enabling "Allow adding to Quick Settings", "Claire capsule" appears in the Control Center edit list; after turning it off it is removed from the selectable list. Verify the tile's short-press quick toggle, long-press to open Claire, lock-screen unlock, accessibility disconnect, guidance after a full exit, and display mode restoration.
-- Turn "Auto-hide at the edge" on and off, and verify the left and right edge semicircles and their opacity, that the first tap only restores, and that it collapses again after 3 seconds; the position after dragging the semicircle, rotating the screen and the keyboard popping up; the full capsule is shown when a new item needing handling arrives.
-- Full-screen entry and exit for video / games, landscape and portrait, temporary status bar pull-down, split screen, and turning auto-hide on and off; tasks and notifications keep running while the capsule is hidden.
-- After expanding the small screen on the conversation page, pinch, continuously zoom in and out, and restore the default size; both ends and the bottom of a tall phone screen and a landscape web page remain visible; scaling does not trigger tap takeover, closing or background screen actions.
-
-## Verification record (2026-11-07)
-
-Core 3,010 tests (2 skipped by default) and Android 1,603 unit tests all passed; 64 CLI Python tests and 1 cross-language contract test passed. The Debug APK and the Android device test APK built successfully. 10 translation tool tests and 2,016 resource checks across 10 UI languages passed.
-
-Used JDK 17, Gradle 8.11.1, Android SDK 36. Local commands added --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process; once dependencies are complete, --offline can be added to reproduce. Logs, XML results and generated summaries are kept in the task worktree's ignored build directory.
-
-No Android device was connected, and dp2 has no usable KVM or Android emulator either. Device interaction cases only finished compiling; the semicircle gesture, tile tapping, system unlock, vendor full-screen detection and the actual scaling effect still need acceptance per the checklist.
-
-## Downloading a test APK from your fork
-
-Each push to the feature branch feat/capsule-controls triggers the Claire Dev APK workflow. First enable the workflow on the fork's Actions page; after a successful build, go to the Artifacts area of that run and download the ZIP named Claire-Dev-<commit>, unzip it and install the APK. The archive also contains SHA256SUMS.txt and is kept for 14 days.
-
-The workflow runs Android unit tests and builds com.kilv.claire.dev with -PdevInstall; the app name is Claire Dev, and it can be installed alongside the original Claire. It does not inherit the original app's model configuration and authorizations; the first time the capsule is enabled in Claire Dev while phone control / accessibility is not yet connected, it opens the Android accessibility settings, and the user must explicitly enable Claire Dev. If the two capsules overlap during testing, you can first turn off the original Claire's capsule. If the build fails, a test report is uploaded separately.
-
-workflow_dispatch can be used to manually choose the build branch, but GitHub only shows the manual run entry for a workflow already registered on the default branch; the first build of this feature branch is triggered directly by push, with no need to merge into main just to run CI.
+- 开启「允许添加到快捷设置」后，控制中心编辑列表出现「Mika 胶囊」；关闭后从可选列表移除。验证磁贴短按快速开关、长按打开 Mika、锁屏解锁、无障碍断开、完全退出后的引导、显示模式恢复。
+- 打开和关闭「贴边自动隐藏」，验证左右贴边半圆与透明度，第一次点按只恢复，3 秒后再次收起；拖动半圆、转屏和键盘弹出后位置；收到需要处理的新事项时显示完整胶囊。
+- 视频 / 游戏的全屏进入与退出、横竖屏、状态栏临时拉出、分屏、打开与关闭自动隐藏；胶囊隐藏期间任务和通知继续运行。
+- 对话页小画面展开后捏合、连续放大缩小、默认大小恢复；手机长屏与横向网页的两端及底部仍可见；缩放不触发点击接管、关闭或后台屏动作。

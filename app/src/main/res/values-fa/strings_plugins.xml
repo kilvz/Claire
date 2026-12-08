@@ -33,6 +33,14 @@
     <string name="env_vars_name">نام</string>
     <string name="env_vars_value">مقدار</string>
     <string name="env_vars_empty">هنوز متغیر محیطی وجود ندارد</string>
+    <string name="env_vars_empty_sub">متغیرهایی که اینجا اضافه می‌شوند هنگام اجرای اسکریپت‌های افزونه و قلاب‌های پرامپت در اختیار آن‌ها قرار می‌گیرند.</string>
+    <string name="env_vars_edit">ویرایش متغیر</string>
+    <string name="env_vars_delete_title">حذف متغیر؟</string>
+    <string name="env_vars_delete_body">«%1$s» حذف شود؟ اسکریپت‌های افزونه و قلاب‌های پرامپت دیگر آن را دریافت نخواهند کرد.</string>
+    <string name="env_vars_value_hidden">مقدار پنهان</string>
+    <string name="env_vars_name_placeholder">مثلاً MIKA_TRANSLATE_KEY</string>
+    <string name="env_vars_name_invalid">نام نمی‌تواند شامل «=» یا شکست خط باشد.</string>
+    <string name="env_vars_overwrite_hint">متغیری با این نام از قبل وجود دارد و جایگزین خواهد شد.</string>
     <string name="plugins_disclosure_title">این افزونه چه می‌کند</string>
     <string name="plugins_disclosure_prompt">پرامپت سیستم را بازنویسی می‌کند</string>
     <string name="plugins_disclosure_reads">می‌تواند گفتگوها، حافظه و کلیدهای مدل را بخواند</string>

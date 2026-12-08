@@ -99,6 +99,12 @@ class AppAccessScreenPort(
     override suspend fun screenshotPng() = checked { inner.screenshotPng() }
     override suspend fun readVisibleText() = checked { inner.readVisibleText() }
     override suspend fun frameGrid() = checked { inner.frameGrid() }
+    override suspend fun skipScan(thorough: Boolean, ids: List<String>) = checked { inner.skipScan(thorough, ids) }
+    override val splashMemory get() = inner.splashMemory
+    override suspend fun pageContent(cap: Int) = checked { inner.pageContent(cap) }
+    override suspend fun clickSkip(key: Int) = checked { inner.clickSkip(key) }
+    override fun uiChanges() = inner.uiChanges()
+    override suspend fun tapSkip(x: Int, y: Int) = checked { inner.tapSkip(x, y) }
     override suspend fun isProtected() = checked { inner.isProtected() }
     override suspend fun checkScreen() = checked { inner.checkScreen() }
 
@@ -107,6 +113,8 @@ class AppAccessScreenPort(
     override suspend fun tapXY(x: Int, y: Int) = checked { inner.tapXY(x, y) }
     override suspend fun doubleTapRef(ref: String, snapshotId: String) = checked { inner.doubleTapRef(ref, snapshotId) }
     override suspend fun doubleTapXY(x: Int, y: Int) = checked { inner.doubleTapXY(x, y) }
+    override suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long) = checked { inner.longPressRef(ref, snapshotId, holdMs) }
+    override suspend fun longPressXY(x: Int, y: Int, holdMs: Long) = checked { inner.longPressXY(x, y, holdMs) }
     override suspend fun typeText(ref: String?, snapshotId: String?, text: String) = checked { inner.typeText(ref, snapshotId, text) }
     override suspend fun clearText(ref: String?, snapshotId: String?) = checked { inner.clearText(ref, snapshotId) }
     override suspend fun typeAt(x: Int, y: Int, text: String) = checked { inner.typeAt(x, y, text) }
@@ -189,6 +197,9 @@ class AppAccessScreenPort(
     override suspend fun otherProfiles() = inner.otherProfiles()
     override suspend fun appCopies() = inner.appCopies()
     override val afterTask: AfterTaskMarks? get() = inner.afterTask
+    /** 接手前后都看名单:接过来的是受限 App 时照样拒,模型可再 presentToUser 放回去。 */
+    override suspend fun takeUserApp() = checked { inner.takeUserApp() }
+    override suspend fun presentToUser() = inner.presentToUser()
 
     companion object {
         /** How long to wait before asking for the windows again when some ownership is unrecognized (a freshly opened window takes a moment to become readable). */

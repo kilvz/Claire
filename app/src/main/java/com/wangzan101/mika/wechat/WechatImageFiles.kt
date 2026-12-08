@@ -7,6 +7,7 @@ import com.wangzan101.mika.cap.sandbox.Attachments
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.cap.sandbox.SandboxState
 import com.wangzan101.mika.chat.WorkspaceResolver
+import com.wangzan101.mika.channel.PreparedInboundImage
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Delivery
 import com.wangzan101.mika.core.cap.wechat.WechatApi
@@ -37,7 +38,7 @@ interface WechatImageFiles {
     suspend fun read(image: Delivery.Image): ByteArray
 }
 
-internal data class PreparedWechatImage(val bytes: ByteArray, val extension: String)
+internal typealias PreparedWechatImage = PreparedInboundImage
 
 internal fun androidWechatImages(context: Context, api: WechatApi): WechatImageFiles {
     val dirs = SandboxDirs(context)
@@ -45,8 +46,8 @@ internal fun androidWechatImages(context: Context, api: WechatApi): WechatImageF
     return StoredWechatImages(
         File(context.cacheDir, "wechat-images"), api::downloadImage, ::prepareWechatImage,
         { thread -> dirs.workspace(WorkspaceResolver.resolveFor(context, thread)) }, dirs.gate, dirs.tree,
-        // The WeChat layer is outside the storage-tier scope: a single file is still bounded by the protocol-level WechatImages.MAX_BYTES (10 MB), and workspace headroom still uses the fixed WORKSPACE_MAX
-        { thread -> sandbox.freeBytes() >= Attachments.MIN_FREE && sandbox.workspaceBytes(WorkspaceResolver.resolveFor(context, thread)) <= Attachments.WORKSPACE_MAX },
+        // 单文件仍是协议层 WechatImages.MAX_BYTES(10 MB);工作区余量跟设置里的单个工作区上限
+        { thread -> sandbox.hasRoom(WorkspaceResolver.resolveFor(context, thread)) },
         { uri -> context.contentResolver.openInputStream(Uri.parse(uri)) },
     )
 }

@@ -2,6 +2,7 @@ package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.ListedModel
+import com.wangzan101.mika.core.model.ModelFacts
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
@@ -123,7 +124,8 @@ object ModelOptions {
         val saved = configs.filter { it.providerId == p.id }
         val byModel = saved.associateBy { it.model }
         val base = baseOf(p)
-        val listed = merge(p.models.orEmpty(), base, includeUnsupported = includeTts).map { o -> byModel[o.id]?.let { o.copy(capabilities = it.capabilities) } ?: o }
+        // 列表没给的能力先用内置模型资料补,再落到预设初值
+        val listed = merge(p.models.orEmpty().map { ModelFacts.fill(p.baseUrl, it) }, base, includeUnsupported = includeTts).map { o -> byModel[o.id]?.let { o.copy(capabilities = it.capabilities) } ?: o }
         val rest = saved.filter { c -> listed.none { it.id == c.model } }.map {
             // For a provider that cannot list models, all models are typed in; for one that has a listing, a model later dropped from it does not count as typed in
             val typed = it.model in p.typedModels || p.models?.isEmpty() == true
@@ -226,5 +228,8 @@ object ProviderConnection {
     fun nameForUrl(baseUrl: String): String =
         ProviderPresets.forBaseUrl(baseUrl)?.label ?: baseUrl.trim().toHttpUrlOrNull()?.host ?: baseUrl.trim()
 
-    fun normalizeUrl(url: String) = url.trim().trimEnd('/')
+    fun normalizeUrl(url: String): String {
+        val trimmed = url.trim()
+        return Provider.cleanBaseUrl(trimmed) ?: trimmed.toHttpUrlOrNull()?.toString()?.trimEnd('/') ?: trimmed.trimEnd('/')
+    }
 }

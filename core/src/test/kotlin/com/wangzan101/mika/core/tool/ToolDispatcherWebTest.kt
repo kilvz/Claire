@@ -276,6 +276,16 @@ class ToolDispatcherWebTest {
         assertEquals("invalid_arguments", t.execute(call("web_read_page", """{"offset":-1}""")).content.s("error"))
     }
 
+    /** 端口交回的正文比 maxChars 长时工具自己再截一次:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    @Test fun readPageTextIsNotCutInsideAnEmoji() = runTest {
+        // 19 个 x 之后是 🎉:第 20 个单元正是它的高代理
+        val web = FakeWebPort().apply { page = com.wangzan101.mika.core.cap.web.PageText(url, title, "x".repeat(19) + "🎉tail", emptyList(), emptyList(), false, null) }
+        val t = d(web = web); t.go()
+        val r = t.execute(call("web_read_page", """{"maxChars":20}""")).content
+        assertEquals("<untrusted>\n" + "x".repeat(19) + "\n</untrusted>", r.s("text"))
+        assertEquals("true", r.s("truncated"))
+    }
+
     @Test fun readPageReportsQualityAndReadsUrlsInTheBackground() = runTest {
         val web = FakeWebPort(); val t = d(web = web); t.go()
         web.quality = com.wangzan101.mika.core.cap.web.ReadQuality(
@@ -431,6 +441,22 @@ class ToolDispatcherWebTest {
         assertEquals("true", t.execute(upload(sid, "@e2", "/workspace/a.jpg")).content.s("ok"))
     }
 
+    @Test fun uploadTranslatesStableRefsToThePortPair() = runTest {
+        val web = FakeWebPort()
+        val t = toolDispatcher(FakeScreen(), web = web, workspacePath = { WorkspacePathCheck.Ok }, stableRefs = true)
+        t.go()
+        // 稳定编号:模型拿到的是 w1 和 @e2,端口那一屏是 wt1-1
+        val sid = t.execute(call("web_observe")).content.s("snapshotId")
+        assertEquals("w1", sid)
+        assertEquals("true", t.execute(upload(sid, "@e2", "/workspace/a.jpg")).content.s("ok"))
+        assertEquals("wt1-1", web.uploadSnapshotId)
+        // 退役的编号不交给端口,原因照样说清
+        val retired = t.execute(upload(sid, "@e9", "/workspace/a.jpg")).content
+        assertEquals("ref_expired", retired.s("error"))
+        assertEquals("ref_retired", retired.s("cause"))
+        assertEquals(1, web.calls.count { it.startsWith("upload") })
+    }
+
     @Test fun workspaceCheckFailsClosedAndRejectsDotSegments() = runTest {
         val web = FakeWebPort()
         val closed = d(web = web, ws = null); val sid = closed.webSid()
@@ -584,6 +610,17 @@ class ToolDispatcherWebTest {
         assertEquals("true", one.s("truncated"))
         assertEquals("not_finished", t.execute(call("web_capture", """{"id":"1"}""")).content.s("bodyNote"))
         assertEquals("capture_not_found", t.execute(call("web_capture", """{"id":"9"}""")).content.s("error"))
+    }
+
+    /** 正文按单元截到 maxChars:切点落在 emoji 中间时退一格,不以半个代理结尾,剩余字数按实际截点算。 */
+    @Test fun captureBodyIsNotCutInsideAnEmoji() = runTest {
+        // {"t":" 是 6 个单元,14 个 x 之后是 🎉:第 21 个单元正是它的高代理;整段 28 个单元
+        val body = "{\"t\":\"" + "x".repeat(14) + "🎉tail\"}"
+        val t = d(web = FakeWebPort().apply { devtools = true; captured = listOf(resp("1", body = body)) })
+        t.go()
+        val one = t.execute(call("web_capture", """{"id":"1","maxChars":21}""")).content
+        assertEquals("<untrusted>\n{\"t\":\"" + "x".repeat(14) + "\n…[truncated: 8 more characters]\n</untrusted>", one.s("body"))
+        assertEquals("true", one.s("truncated"))
     }
 
     @Test fun waitValidatesAndReportsOutcome() = runTest {

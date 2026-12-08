@@ -6,10 +6,9 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * The audio card a turn produces in chat (`chat_audio`, `chat_audio_play`, `chat_audio_stop`) and the stop button while a voice preview
- * or test is running (which reuses `chat_audio_stop`) must be translated in every non-English language. [StringResourcesTest] cannot catch
- * entries whose count and placeholders match but whose text is still the English original, so nine language folders once kept Audio / Play / Stop.
- * Entries that are spelled the same in English anyway are listed in [sameSpelling].
+ * 聊天里这一轮生成的音频卡片(`chat_audio`、`chat_audio_play`、`chat_audio_stop`)和语音页试听 / 测试进行中的停止按钮
+ * (复用 `chat_audio_stop`)的文案,在每种非英语语言里都要有译文:条目数和占位符都对得上、内容却是英文原文的时候,
+ * [StringResourcesTest] 查不出来,9 个语言目录曾留着 Audio / Play / Stop。本来就与英文拼写相同的条目列在 [sameSpelling]。
  */
 class ChatAudioCardTranslationTest {
     private val names = listOf("chat_audio", "chat_audio_play", "chat_audio_stop")
@@ -25,12 +24,12 @@ class ChatAudioCardTranslationTest {
         "values-tr" to Locale.forLanguageTag("tr"),
         "values-ar" to Locale.forLanguageTag("ar"),
         "values-fa" to Locale.forLanguageTag("fa"),
-        // The Indonesian resources keep Android's old language code, in.
+        // 印尼语的资源文件夹沿用安卓的旧语言代码 in
         "values-in" to Locale.forLanguageTag("id"),
         "values-vi" to Locale.forLanguageTag("vi"),
     )
 
-    /** Language folder / entry name pairs whose spelling is the same as English (Audio in Spanish and Indonesian). */
+    /** 语言文件夹/条目名:这种语言里的拼写本来就和英文相同(西班牙语、印尼语的 Audio)。 */
     private val sameSpelling = setOf(
         "values-es/chat_audio",
         "values-in/chat_audio",

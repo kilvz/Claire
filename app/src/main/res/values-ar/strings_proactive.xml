@@ -17,8 +17,8 @@
     <string name="proactive_helper_grant_confirm">منح</string>
     <string name="proactive_helper_unavailable">التحكم في الهاتف غير جاهز بعد. أكمل إعداده أولًا، أو استخدم «منح الإذن» في الأعلى.</string>
     <string name="proactive_helper_failed">تعذّر المنح بهذه الطريقة. جرّب «منح الإذن» في الأعلى.</string>
-    <string name="proactive_off_note">عند إيقاف المفتاح لا يُقرأ ولا يُرسَل أي شيء، وتُحذف الإشعارات غير المعالَجة ونص الإشعارات المحفوظ. المواضيع وجهات الاتصال والملخّصات التي جُمعت تبقى؛ احذفها من «ما جمعه Claire». صلاحية الوصول إلى الإشعارات تبقى ممنوحة إلى أن تلغيها من إعدادات النظام.</string>
-    <string name="proactive_triage_no_model">لم يُضبط أي نموذج. اختر واحدًا أولًا من الإعدادات › النماذج.</string>
+    <string name="proactive_off_note">عند إيقاف المفتاح لا يُقرأ ولا يُرسَل أي شيء، وتُحذف الإشعارات غير المعالَجة ونص الإشعارات المحفوظ. المواضيع وجهات الاتصال والملخّصات التي جُمعت تبقى؛ احذفها من «ما جمعه Mika». صلاحية الوصول إلى الإشعارات تبقى ممنوحة إلى أن تلغيها من إعدادات النظام.</string>
+    <string name="proactive_triage_no_model">لم يُضبط أي نموذج. اختر واحدًا أولًا من الإعدادات › النموذج.</string>
     <string name="proactive_triage_consent_title">إرسال الإشعارات إلى نموذج؟</string>
     <string name="proactive_triage_reconfirm">تغيّر المزوّد أو النموذج. متوقف مؤقتًا إلى أن تؤكّد من جديد.</string>
     <string name="proactive_triage_reconfirm_action">تأكيد</string>

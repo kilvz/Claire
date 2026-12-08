@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">SMSログイン（試験機能）</string>
+    <string name="sms_login_title">SMSログイン</string>
     <string name="sms_login_enable">SMSログインを許可</string>
     <string name="sms_login_default_off">初期設定はオフ · 端末内の信頼設定</string>
     <string name="sms_login_limits">設定済みのネイティブアプリで署名・送信元・サービス・アカウントを照合し自動ログイン。毎回の確認は不要です。権限や成功の証拠が不足すれば手動へ。確認後は文字の画面読み取りを再開し、画像は端末内に留めます。</string>

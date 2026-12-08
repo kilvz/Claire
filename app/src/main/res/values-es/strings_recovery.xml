@@ -25,4 +25,9 @@
     <string name="rec_exclude_recents">Ocultar de Recientes</string>
     <string name="rec_exclude_recents_sub">No mostrar Claire en la lista de apps recientes del sistema.</string>
     <string name="rec_exclude_recents_failed">No se pudo cambiar la visibilidad en Recientes. Tu selección guardada no cambió; inténtalo de nuevo.</string>
+    <string name="rec_failed_reason">Motivo: %1$s</string>
+    <string name="rec_restart_failed">No se pudo reiniciar automáticamente el servicio de accesibilidad.</string>
+    <string name="rec_hint_oplus">En teléfonos OPPO, OnePlus y realme: en Opciones para desarrolladores, activa «Desactivar supervisión de permisos» y vuelve a intentarlo.</string>
+    <string name="rec_hint_xiaomi">En teléfonos Xiaomi, Redmi y POCO: en Opciones para desarrolladores, activa «Depuración USB (ajustes de seguridad)» y vuelve a intentarlo.</string>
+    <string name="rec_hint_generic">En Opciones para desarrolladores, busca un interruptor de seguridad relacionado con la depuración USB o la supervisión de permisos (como «Depuración USB (ajustes de seguridad)» o «Desactivar supervisión de permisos»), permite que la depuración conceda permisos y vuelve a intentarlo.</string>
 </resources>

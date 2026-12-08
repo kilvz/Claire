@@ -55,11 +55,14 @@ internal object SettingsSearchIndex {
             SettingsRequirement.Recovery,
             aliases = listOf(R.string.phone_transport_wireless),
         ),
-        SettingsSearchEntry("pause", Page(SettingsPage.Pause), R.string.pause_title, listOf(CAPABILITIES)),
         SettingsSearchEntry("plans", SettingsDestination.Plans, R.string.drawer_plans, listOf(CAPABILITIES)),
         SettingsSearchEntry("files", SettingsDestination.Files, R.string.file_library_title, listOf(CAPABILITIES)),
-        SettingsSearchEntry("wechat", Page(SettingsPage.Wechat), R.string.wechat_title, listOf(CAPABILITIES)),
-        SettingsSearchEntry("telegram", Page(SettingsPage.Telegram), R.string.telegram_title, listOf(CAPABILITIES)),
+        SettingsSearchEntry("miniapps", SettingsDestination.MiniApps, R.string.miniapp_flag_title, listOf(CAPABILITIES)),
+        SettingsSearchEntry("messaging_channels", Page(SettingsPage.MessagingChannels), R.string.messaging_channels_title, listOf(CAPABILITIES)),
+        SettingsSearchEntry("wechat", Page(SettingsPage.Wechat), R.string.wechat_title, listOf(CAPABILITIES, R.string.messaging_channels_title)),
+        SettingsSearchEntry("telegram", Page(SettingsPage.Telegram), R.string.telegram_title, listOf(CAPABILITIES, R.string.messaging_channels_title)),
+        SettingsSearchEntry("discord", Page(SettingsPage.Discord), R.string.discord_title, listOf(CAPABILITIES, R.string.messaging_channels_title)),
+        SettingsSearchEntry("slack", Page(SettingsPage.Slack), R.string.slack_title, listOf(CAPABILITIES, R.string.messaging_channels_title)),
         SettingsSearchEntry("proactive", Page(SettingsPage.Proactive), R.string.proactive_title, listOf(CAPABILITIES)),
         SettingsSearchEntry("personal", SettingsDestination.Personal, R.string.drawer_personal, listOf(CAPABILITIES), SettingsRequirement.PersonalStart),
 
@@ -69,6 +72,7 @@ internal object SettingsSearchIndex {
         pageItem(SettingsPage.DuringWork, SettingsFocusKey.POCKET_GUARD, R.string.pocket_guard_title, listOf(PREFERENCES, R.string.settings_during_work)),
         pageItem(SettingsPage.DuringWork, SettingsFocusKey.POCKET_COMPLETION_LOCK, R.string.pocket_completion_lock_title, listOf(PREFERENCES, R.string.settings_during_work)),
         pageItem(SettingsPage.DuringWork, SettingsFocusKey.MUTE_TARGET, R.string.settings_mute, listOf(PREFERENCES, R.string.settings_during_work)),
+        pageItem(SettingsPage.DuringWork, SettingsFocusKey.ANIMATIONS_OFF, R.string.settings_animations_off, listOf(PREFERENCES, R.string.settings_during_work)),
         pageItem(SettingsPage.DuringWork, SettingsFocusKey.STEP_LIMIT, R.string.settings_step_limit, listOf(PREFERENCES, R.string.settings_during_work)),
         pageItem(SettingsPage.DuringWork, SettingsFocusKey.TRIGGER_RUN_LIMIT, R.string.settings_trigger_run_limit, listOf(PREFERENCES, R.string.settings_during_work)),
         pageItem(SettingsPage.DuringWork, SettingsFocusKey.SANDBOX_BUDGET, R.string.settings_sandbox_budget, listOf(PREFERENCES, R.string.settings_during_work)),
@@ -92,6 +96,8 @@ internal object SettingsSearchIndex {
         pageItem(SettingsPage.Capsule, SettingsFocusKey.CAPSULE_HIDE_AT_EDGE, R.string.capsule_hide_at_edge, listOf(PREFERENCES, R.string.capsule_settings_title)),
         pageItem(SettingsPage.Capsule, SettingsFocusKey.CAPSULE_HIDE_FULLSCREEN, R.string.capsule_hide_fullscreen, listOf(PREFERENCES, R.string.capsule_settings_title)),
         pageItem(SettingsPage.Capsule, SettingsFocusKey.CAPSULE_QUICK_SETTINGS, R.string.capsule_tile_enabled, listOf(PREFERENCES, R.string.capsule_settings_title)),
+        SettingsSearchEntry("capsule_entries", Page(SettingsPage.CapsuleEntries), R.string.capsule_entries_title, listOf(PREFERENCES, R.string.capsule_settings_title)),
+        pageItem(SettingsPage.CapsuleEntries, SettingsFocusKey.CAPSULE_HOLD_TO_TALK, R.string.capsule_entries_hold_to_talk, listOf(PREFERENCES, R.string.capsule_settings_title, R.string.capsule_entries_title)),
 
         SettingsSearchEntry("language", Page(SettingsPage.Language), R.string.settings_language_appearance, listOf(PREFERENCES)),
         pageItem(
@@ -103,6 +109,7 @@ internal object SettingsSearchIndex {
         ),
         pageItem(SettingsPage.Language, SettingsFocusKey.ACCENT_COLOR, R.string.accent_group, listOf(PREFERENCES, R.string.settings_language_appearance)),
         pageItem(SettingsPage.Language, SettingsFocusKey.BACKGROUND_SKIN, R.string.skin_group, listOf(PREFERENCES, R.string.settings_language_appearance)),
+        pageItem(SettingsPage.Language, SettingsFocusKey.CUSTOM_LOGO, R.string.logo_group, listOf(PREFERENCES, R.string.settings_language_appearance)),
         pageItem(SettingsPage.Language, SettingsFocusKey.APP_LANGUAGE, R.string.language_title, listOf(PREFERENCES, R.string.settings_language_appearance)),
 
         SettingsSearchEntry("personas", SettingsDestination.Personas, R.string.persona_title, listOf(PREFERENCES), SettingsRequirement.Personas),
@@ -121,6 +128,7 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry("sms_login", Page(SettingsPage.SmsLogin), R.string.sms_login_title, listOf(DATA)),
 
         SettingsSearchEntry("advanced", Page(SettingsPage.Advanced), ADVANCED),
+        SettingsSearchEntry("pause", Page(SettingsPage.Pause), R.string.pause_title),
         SettingsSearchEntry("computer_access", Page(SettingsPage.ComputerAccess), R.string.mcp_title, listOf(ADVANCED, R.string.settings_extensions)),
         pageItem(SettingsPage.ComputerAccess, SettingsFocusKey.MCP_HISTORY, R.string.mcp_history_title, listOf(ADVANCED, R.string.mcp_title)),
         pageItem(SettingsPage.ComputerAccess, SettingsFocusKey.REMOTE_DEVICE_ACCESS, R.string.device_access_title, listOf(ADVANCED, R.string.mcp_title)),

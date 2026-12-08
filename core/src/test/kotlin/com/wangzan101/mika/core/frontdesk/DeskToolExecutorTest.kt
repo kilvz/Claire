@@ -192,10 +192,75 @@ class DeskToolExecutorTest {
     @Test
     fun toolSetsCarryOnlyHandoffTools() {
         fun names(set: DeskToolSet) = DeskTools.specs(set).map { LlmBrain.toolSpec(it).name }.toSet()
-        assertEquals(setOf("dispatch_task", "add_to_task", "answer_task", "cancel_task"), names(DeskToolSet.User))
+        assertEquals(setOf("dispatch_task", "add_to_task", "answer_task", "cancel_task", "read_task_result"), names(DeskToolSet.User))
         assertEquals(setOf("ask_owner"), names(DeskToolSet.Phone))
         val dispatchSpec = LlmBrain.toolSpec(DeskTools.specs(DeskToolSet.User).first { LlmBrain.toolSpec(it).name == DeskTools.DISPATCH })
         assertFalse(dispatchSpec.description.startsWith("\""))
+    }
+
+    /** 派单说明写明派出去的工作能做什么:前台手上没有的工具(命令行、下载……)不等于做不了(#1131)。 */
+    @Test
+    fun dispatchDescriptionNamesWhatTheWorkCanDo() {
+        val description = LlmBrain.toolSpec(DeskTools.specs(DeskToolSet.User).first { LlmBrain.toolSpec(it).name == DeskTools.DISPATCH }).description
+        for (can in listOf("shell", "curl", "Python", "download", "files", "code", "apps", "web")) assertTrue("missing $can", can in description)
+        assertTrue("never means it cannot be done" in description)
+    }
+
+    /** 办完的长结果一段段读:每段连同包装不超过上限(换行多时也是),按 next_offset 接着读能拼回全文。 */
+    @Test
+    fun readTaskResultPagesTheFullResultWithinTheFrameLimit() {
+        run(DeskTools.DISPATCH, "words" to "列清单", "title" to "清单")
+        val full = (1..400).joinToString("\n") { "第${it}条 \"引号\" 😀" }
+        port.states.getValue("t1").value = TaskState.Succeeded("  $full\n")
+        val read = StringBuilder()
+        var offset: String? = "0"
+        while (offset != null) {
+            val part = run(DeskTools.READ_RESULT, "task_id" to "t1", "offset" to offset)
+            assertEquals("ok", part.str("status"))
+            assertEquals(full.length.toString(), part.str("total_chars"))
+            assertTrue(part.toString().length <= DESK_RESULT_MAX_CHARS)
+            read.append(part.str("text"))
+            offset = part.str("next_offset")
+        }
+        assertEquals(full, read.toString())
+    }
+
+    @Test
+    fun readTaskResultNeedsAKnownFinishedTask() {
+        assertEquals("unknown_task", run(DeskTools.READ_RESULT, "task_id" to "t9").str("status"))
+        run(DeskTools.DISPATCH, "words" to "列清单", "title" to "清单")
+        port.states.getValue("t1").value = TaskState.Running(step = 1, note = "x")
+        assertEquals("no_result", run(DeskTools.READ_RESULT, "task_id" to "t1").str("status"))
+    }
+
+    /** 新的活接着一件办完的做:那件的完整结果(不截)引在原话前面交过去,原话和账本里记的还是用户说的。 */
+    @Test
+    fun resultOfPassesTheFullResultOnWhenDispatchingAndAdding() {
+        run(DeskTools.DISPATCH, "words" to "查一下价格", "title" to "查价")
+        val full = "价".repeat(DESK_RESULT_MAX_CHARS * 4) + "结尾"
+        port.states.getValue("t1").value = TaskState.Succeeded(full)
+
+        val second = run(DeskTools.DISPATCH, "words" to "按这个做表", "title" to "做表", DeskTools.RESULT_OF to "t1")
+        assertEquals("attached", second.str(DeskTools.RESULT_OF))
+        val sent = port.dispatched.last().words
+        assertTrue(sent.startsWith(com.wangzan101.mika.core.agent.QuoteMessage.From.Mika.header))
+        assertTrue(sent.endsWith("\n\n按这个做表"))
+        assertEquals(full, com.wangzan101.mika.core.agent.QuoteMessage.parse(sent).quote!!.text)
+        assertEquals("按这个做表", ledger.get("t2")!!.words)
+
+        port.states.getValue("t2").value = TaskState.Running(step = 1, note = "x")
+        val added = run(DeskTools.ADD, "task_id" to "t2", "words" to "再加一列", DeskTools.RESULT_OF to "t1")
+        assertEquals("ok", added.str("status"))
+        assertEquals(full, com.wangzan101.mika.core.agent.QuoteMessage.parse(port.steered.last().second).quote!!.text)
+    }
+
+    /** 引的那件不认识、还没结果时照常只交原话,并说明没带上。 */
+    @Test
+    fun resultOfFallsBackToTheWordsAlone() {
+        val result = run(DeskTools.DISPATCH, "words" to "做表", "title" to "做表", DeskTools.RESULT_OF to "t9")
+        assertEquals("started", result.str("status"))
+        assertEquals("not_found", result.str(DeskTools.RESULT_OF))
+        assertEquals("做表", port.dispatched.last().words)
     }
 
     @Test

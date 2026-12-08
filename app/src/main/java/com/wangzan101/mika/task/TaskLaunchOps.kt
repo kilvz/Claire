@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.i18n.tr
 import android.app.NotificationManager
@@ -18,6 +19,7 @@ import com.wangzan101.mika.core.trigger.ConditionOutcome
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Channel
 import com.wangzan101.mika.core.run.DeliveryState
+import com.wangzan101.mika.core.run.RunDeliveryIds
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.RunProvenance
 import com.wangzan101.mika.core.run.RunOrigin
@@ -64,7 +66,7 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
     provenance: RunProvenance = RunProvenance(), triggerKey: String? = null,
     triggerActionGoal: String? = null, triggerThreadId: String? = null, mcpExternalId: String? = null, messageId: String? = null,
     channelPeer: ChannelPeer? = null, channelMessageId: String? = null, triggerCondition: String? = null, workflowAttemptId: String? = null,
-    brief: String? = null, preauthorizedCallNumber: String? = null) {
+    brief: String? = null, preauthorizedCallNumber: String? = null, miniappScope: String? = null, miniappFeed: String? = null) {
     if (pausedBlocks()) {
         finishPausedStart(provenance, triggerKey, mcpExternalId, workflowAttemptId, channelPeer, channelMessageId, followUp = null)
         return
@@ -100,7 +102,12 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
     }
     startNew(newGoal, requestedConversation, provenance, triggerKey, triggerActionGoal, triggerThreadId, mcpExternalId,
         triggerCondition = triggerCondition, channelPeer = channelPeer, channelMessageId = channelMessageId, workflowAttemptId = workflowAttemptId,
-        brief = brief, preauthorizedCallNumber = preauthorizedCallNumber)
+        brief = brief, preauthorizedCallNumber = preauthorizedCallNumber, miniappScope = miniappScope, miniappFeed = miniappFeed)
+}
+
+/** 数据来源的 Run（[scope] 不为 null）给人看的那句，见 [TaskRun.feedTitle]；别的 Run 不读清单，为 null。 */
+private fun TaskService.feedTitle(scope: String?, goal: String): String? = scope?.let {
+    runCatching { com.wangzan101.mika.miniapp.MiniApps.get(this).feedRunTitle(it, goal) }.getOrNull()
 }
 
 /**
@@ -112,7 +119,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
     triggerActionGoal: String? = null, triggerThreadId: String? = null, mcpExternalId: String? = null,
     followUp: QueuedFollowUp? = null, triggerCondition: String? = null,
     channelPeer: ChannelPeer? = null, channelMessageId: String? = null, workflowAttemptId: String? = null,
-    brief: String? = null, preauthorizedCallNumber: String? = null) {
+    brief: String? = null, preauthorizedCallNumber: String? = null, miniappScope: String? = null, miniappFeed: String? = null) {
     if (pausedBlocks()) {
         finishPausedStart(provenance, triggerKey, mcpExternalId, workflowAttemptId, channelPeer, channelMessageId, followUp)
         return
@@ -128,21 +135,28 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
     // Nothing is dropped when the total-task limit is reached: the registry queues it behind, and it is released when a task wraps up.
     val store = ConversationStore.shared(this)
     val conversationId = requestedConversation ?: store.newConversation()
-    // Scheduled and computer-handled tasks are never dropped: they queue behind if this conversation still has a task
+    // 运行创建/入队时记下对话此刻的持久代次:对话在它收尾前被删,代次会加一,这次的写回随之作废。
+    // 删掉之后新触发的计划取到的是加过的新代次,照旧能在原编号下写出结果。
+    val epoch = store.epoch(conversationId)
+    // 定时和电脑交来的任务不丢:这个对话还有任务时排在它后面
     val queueHere = provenance.origin == RunOrigin.Trigger || provenance.origin == RunOrigin.Mcp || provenance.origin == RunOrigin.Channel
     when (val r = center.tryStart(conversationId, newGoal, queueInConversation = queueHere,
-        channelPeer = channelPeer, channelMessageId = channelMessageId, followUp = followUp)) {
+        channelPeer = channelPeer, channelMessageId = channelMessageId, followUp = followUp, epoch = epoch)) {
         StartResult.DuplicateChannelMessage -> acknowledgeChannel(channelPeer, channelMessageId)
         StartResult.DuplicateFollowUp -> keepForeground()
         StartResult.AlreadyRunningInConversation -> keepForeground()
         is StartResult.Queued -> {
             nameConversation(store, conversationId, newGoal, provenance)
+            r.run.conversationEpoch = epoch
             r.run.provenance = provenance
             r.run.triggerWindowKey = triggerKey
             r.run.triggerActionGoal = triggerActionGoal
             r.run.triggerCondition = triggerCondition
             r.run.triggerThreadId = triggerThreadId
             r.run.preauthorizedCallNumber = preauthorizedCallNumber
+            r.run.miniappScope = miniappScope
+            r.run.miniappFeed = miniappFeed
+            r.run.feedTitle = feedTitle(miniappScope, newGoal)
             if (triggerKey != null) center.store.get(com.wangzan101.mika.core.run.RunId(r.run.key))?.let {
                 center.store.save(it.copy(triggerWindowKey = triggerKey, userText = triggerCondition))
             }
@@ -168,12 +182,16 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             taskState._conversationId.value = conversationId
             // Clear the success criteria and run ID, and set the state to "preparing"
             val run = r.run
+            run.conversationEpoch = epoch
             run.provenance = provenance
             run.triggerWindowKey = triggerKey
             run.triggerActionGoal = triggerActionGoal
             run.triggerCondition = triggerCondition
             run.triggerThreadId = triggerThreadId
             run.preauthorizedCallNumber = preauthorizedCallNumber
+            run.miniappScope = miniappScope
+            run.miniappFeed = miniappFeed
+            run.feedTitle = feedTitle(miniappScope, newGoal)
             if (triggerKey != null) center.store.get(com.wangzan101.mika.core.run.RunId(run.key))?.let {
                 center.store.save(it.copy(triggerWindowKey = triggerKey, userText = triggerCondition))
             }
@@ -256,6 +274,8 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
             TaskState.Failed(SHELL_DIED, FailKind.Environment)
         } catch (e: UnattendedLockException) {
             TaskState.Failed(e.message.orEmpty(), FailKind.Environment)
+        } catch (e: UnattendedPauseException) {
+            TaskState.Failed(e.message.orEmpty(), FailKind.Environment)
         } catch (e: com.wangzan101.mika.core.device.access.AppAccessDenied) {
             val reason = when (e.code) {
                 "app_blocked" -> tr(R.string.task_app_blocked, e.packageName ?: tr(R.string.task_app_this_app))
@@ -297,8 +317,8 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
             if (outcome is ConditionOutcome.Error) {
                 val failure = TaskState.Failed(tr(R.string.task_check_unfinished, outcome.reason), FailKind.Environment)
                 recordTurn(store, run, failure, run.runId.value, audios = run.audios.value, videos = run.videos.value)
-                runCatching { notifyResult(run, prepareResult(run, failure, "condition:${run.key}")) }
-                    .onFailure { Log.w(TAG, "condition failure notification failed", it) }
+                runCatching { notifyResult(run, prepareResult(run, failure, RunDeliveryIds.condition(run.key))) }
+                    .onFailure { MikaLog.w(TAG, "condition failure notification failed", it) }
             }
             center.markDelivered(run)
             if (outcome is ConditionOutcome.Error) withContext(NonCancellable) {
@@ -309,7 +329,7 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
             onRunEnded(run, store)
             return@launch
         }
-        val deliveryId = "result:${run.key}"
+        val deliveryId = RunDeliveryIds.result(run.key)
         run.clearTakeoverStage()
         synchronized(notifyLock) { getSystemService(NotificationManager::class.java).cancel(id(ID_ATTENTION, run)) }
         // Send the result notification first, then learn in the background (extract memories, record skill outcomes, draft skills); a process-level scope is used so it finishes even if the service exits
@@ -326,24 +346,24 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
                 if (delivered && end !is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
                     runCatching {
                         TriggerRuntime.actionFailed(app, key, describe(end).second)
-                    }.onFailure { Log.w(TAG, "could not record trigger result", it) }
+                    }.onFailure { MikaLog.w(TAG, "could not record trigger result", it) }
                 }
             }) {
-                // After handoff: judge the answer against the user's request (recorded in the run record and this turn of the conversation), and learn only from runs that succeeded
-                val judged = if (run.workflowAttemptId != null) workflowJudged else runCatching { run.settleOutcome(end, store) }.onFailure { Log.w(TAG, "outcome judging failed", it) }.getOrNull()
-                // If the answer honestly says it was not done or only partly done, record it as not done like an abandonment; an unjudged run counts as delivered
+                // 交出之后:回答按用户的要求判结局(记进运行记录和这一轮对话),只从办成的学
+                val judged = if (run.workflowAttemptId != null) workflowJudged else runCatching { run.settleOutcome(end, store) }.onFailure { MikaLog.w(TAG, "outcome judging failed", it) }.getOrNull()
+                // 回答如实说没办成、只办了一部分的,和放弃一样记成没办成;没判成的照交出算
                 val notDone = judged?.outcome == RunOutcome.Partial || judged?.outcome == RunOutcome.NotPossible
                 if (delivered && notDone && end is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
                     runCatching { TriggerRuntime.actionFailed(app, key, judged?.reason?.ifBlank { null } ?: describe(end).second) }
-                        .onFailure { Log.w(TAG, "could not downgrade trigger result", it) }
+                        .onFailure { MikaLog.w(TAG, "could not downgrade trigger result", it) }
                 } else if (delivered && end is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
                     runCatching { TriggerRuntime.delivered(app, key) }
-                        .onFailure { Log.w(TAG, "could not record trigger result", it) }
+                        .onFailure { MikaLog.w(TAG, "could not record trigger result", it) }
                 }
                 if (run.provenance.origin == RunOrigin.Ui && run.workflowAttemptId == null) runCatching { run.learnAfter(end, judged?.outcome, store) }
-                    .onFailure { Log.w(TAG, "learning after run failed", it) }
+                    .onFailure { MikaLog.w(TAG, "learning after run failed", it) }
             }
-        }.onFailure { Log.w(TAG, "result notification failed", it) }
+        }.onFailure { MikaLog.w(TAG, "result notification failed", it) }
         if (delivered) center.markDelivered(run)
         if (LockTriggerPolicy.shouldCheck(end)) {
             withContext(NonCancellable) {

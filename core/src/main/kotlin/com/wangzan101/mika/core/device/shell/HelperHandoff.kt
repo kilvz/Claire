@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.device.shell
 
+import com.wangzan101.mika.core.device.adb.AdbConnectPort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,6 +59,21 @@ object HelperHandoff {
 
     fun stdinLine(nonce: String): ByteArray = "$nonce\n".toByteArray(Charsets.UTF_8)
 
+    const val ROOT_UID = 0
+
+    /**
+     * 助手以 root(uid 0)跑着时要降成 shell 另起:安卓建虚拟屏等接口核对「包名属于调用方 uid」,root 名下没有包;
+     * Mika 的交接也只收 shell。adbd 是 root 时无线调试起的助手、Shizuku 的 root 模式起的 UserService 都按这一条走。
+     */
+    fun mustDropRoot(uid: Int): Boolean = uid == ROOT_UID
+
+    /**
+     * 不经 sh、直接起助手的参数(另起会话,口令照旧经标准输入一行交过去,CLASSPATH 由调用方放进环境)。
+     * 起出来的若还是 root,助手入口自己再降成 shell 起一次(见 [mustDropRoot])。
+     */
+    fun helperArgs(packageName: String, appUid: Int, certPin: String): List<String> =
+        listOf("setsid", "app_process", "/system/bin", "--nice-name=${processName(packageName)}", HELPER_CLASS, packageName, appUid.toString(), certPin)
+
     /**
      * Command passed to `su 2000 -c` when starting the helper via su: it first prints one line `id -u`, and only when the App reads 2000 (su agreed and also switched to the shell identity) is the nonce written;
      * after that it is the same as [command] (the nonce goes over stdin, and the App closes the stream after receiving the handoff). When su did not agree there is no line at all, so the nonce is never written out.
@@ -71,8 +87,18 @@ object HelperHandoff {
     /** The primary user's external storage is also called /sdcard for the shell; the command shown to the user uses this short form. For other users the real path is written out. */
     private const val PRIMARY_STORAGE = "/storage/emulated/0/"
 
-    /** The command to run on the computer. [scriptPath] is the script's actual path on the phone. */
+    /**
+     * 电脑上要跑的那条命令。[scriptPath] 是脚本在手机上的实际路径。
+     * 先 `adb tcpip` 打开本机 adb 端口(到下次重启前一直开着,adbd 重启时会带走正在跑的助手),等 adbd 回来再起助手;
+     * 助手起来后 Mika 让这个端口认下自己的钥匙,之后助手停了、Mika 更新了都能自己经它再起。
+     * `adb tcpip` 返回时 adbd 往往还没重启,`wait-for-device` 会马上放行、下一条撞上「closed」:先停 3 秒
+     * (bash、zsh、PowerShell 都认 `sleep 3`)。`adb tcpip` 不成也不拦着:用分号连,照旧起助手。
+     */
     fun usbCommand(scriptPath: String): String =
+        "adb tcpip ${AdbConnectPort.TCPIP_PORT}; sleep 3; adb wait-for-device; " + usbScriptCommand(scriptPath)
+
+    /** 只起助手、不动本机端口的那一段(脚本里提示「再运行一次」时也用它)。 */
+    fun usbScriptCommand(scriptPath: String): String =
         "adb shell sh " + (if (scriptPath.startsWith(PRIMARY_STORAGE)) "/sdcard/" + scriptPath.removePrefix(PRIMARY_STORAGE) else scriptPath)
 
     /**
@@ -156,7 +182,7 @@ object HelperHandoff {
     fun callerClass(uid: Int): CallerClass {
         val appId = uid % PER_USER_RANGE
         return when {
-            uid == 0 -> CallerClass.Root
+            uid == ROOT_UID -> CallerClass.Root
             uid == SHELL_UID -> CallerClass.Shell
             appId == SHELL_UID -> CallerClass.ShellOtherUser
             appId in FIRST_APP_UID..LAST_APP_UID -> CallerClass.OrdinaryApp

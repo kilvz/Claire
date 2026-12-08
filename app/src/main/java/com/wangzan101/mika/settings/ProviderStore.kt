@@ -141,6 +141,8 @@ class ProviderStore(
             val apiKey: String,
             val model: String,
             val sessionHeader: String?,
+            /** 这把密钥出自哪家服务商:搜索接地按它的密钥池轮换。 */
+            val providerId: String,
         ) : GroundingTarget
 
         class Unsupported(override val providerName: String) : GroundingTarget
@@ -190,8 +192,8 @@ class ProviderStore(
         internal const val USE_MAIN = "main"
         internal const val USE_NONE = "none"
 
-        // Every client that talks to a provider is built through NetProxy: it honors Settings › Network proxy, while localhost and LAN addresses (local models) connect directly
-        internal val http by lazy { NetProxy.shared.client(OkHttpClient.Builder().readTimeout(120, TimeUnit.SECONDS)) }
+        // 连服务商的客户端都经 NetProxy 建:走设置 › 网络代理,本机、局域网地址(本地模型)直连
+        internal val http by lazy { NetProxy.shared.client(OkHttpClient.Builder().readTimeout(DEFAULT_MODEL_READ_TIMEOUT_SECONDS.toLong(), TimeUnit.SECONDS)) }
 
         /** Connection pool shared with chat models; other requests to the same provider (such as speech transcription) use it too. */
         val modelHttp: OkHttpClient get() = http

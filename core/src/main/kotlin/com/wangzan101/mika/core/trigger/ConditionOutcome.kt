@@ -22,8 +22,8 @@ sealed interface ConditionOutcome {
             val body = runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()
                 ?: return Error("the condition check returned no readable result")
             val met = (body["met"] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
-                ?: return Error("the condition check result is missing the met status")
-            val evidence = text(body["evidence"])?.take(EVIDENCE_MAX)
+                ?: return Error("条件检查结果缺少 met 状态")
+            val evidence = text(body["evidence"])?.let { cut(it, EVIDENCE_MAX) }
             val value = text(body["value"])?.let(::normalize)?.ifEmpty { null }
             return Checked(met, evidence, value)
         }
@@ -38,8 +38,11 @@ sealed interface ConditionOutcome {
         /** Observed values enter the plan page and the next check instruction: drop format characters, merge whitespace and control characters into one space, and truncate to [VALUE_MAX] characters (code points). */
         private fun normalize(raw: String): String {
             val flat = raw.replace(FORMAT, "").replace(BLANK, " ").trim()
-            if (flat.codePointCount(0, flat.length) <= VALUE_MAX) return flat
-            return flat.substring(0, flat.offsetByCodePoints(0, VALUE_MAX)).trimEnd()
+            return cut(flat, VALUE_MAX).trimEnd()
         }
+
+        /** 按字符(码点)截到 [max],emoji 等代理对不会被切成半个。 */
+        private fun cut(s: String, max: Int): String =
+            if (s.codePointCount(0, s.length) <= max) s else s.substring(0, s.offsetByCodePoints(0, max))
     }
 }

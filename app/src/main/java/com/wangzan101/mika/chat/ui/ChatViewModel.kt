@@ -122,7 +122,9 @@ class ChatViewModel(
     internal val generatedPhotos: StateFlow<List<com.wangzan101.mika.core.agent.GeneratedPhoto>> = MutableStateFlow(emptyList()),
     /** Video the current task generated and left in the workspace; cleared by the service when the task starts. */
     internal val generatedVideos: StateFlow<List<com.wangzan101.mika.core.agent.GeneratedVideo>> = MutableStateFlow(emptyList()),
-    /** Copies the picked file (a content URI string) into the conversation workspace inbox/. */
+    /** 当前任务存的小应用、往小应用里写的几批;任务开始时由服务清空。 */
+    internal val generatedMiniApps: StateFlow<List<com.wangzan101.mika.core.miniapp.MiniAppMark>> = MutableStateFlow(emptyList()),
+    /** 把选中的文件(内容 URI 字符串)复制进对话工作区的 inbox/。 */
     internal val importAttachments: suspend (conversationId: String, uris: List<String>) -> ImportResult = { _, _ -> ImportResult(emptyList(), emptyList()) },
     /** Reads the name, size and whether it is a photo for the selected files (content URI strings); the caller moves disk work onto a background thread. */
     internal val describeAttachments: suspend (uris: List<String>) -> List<PendingAttachment> = { uris -> uris.map { PendingAttachment(it, it.substringAfterLast('/'), 0L) } },
@@ -278,6 +280,11 @@ class ChatViewModel(
             else -> null
         }
         val usable = catalog.usable(saved)
+        val effort = when {
+            store.hasPendingMainChoice(id) -> store.pendingSettings(id)?.effort
+            id != null && (id in materializedMainChoices || store.exists(id)) -> runCatching { store.settings(id).effort }.getOrNull()
+            else -> null
+        }
         val global = catalog.globalLabel()
         val options = catalog.options()
         val model = MainModelUi(
@@ -288,6 +295,9 @@ class ChatViewModel(
             fallback = saved != null && usable == null,
             globalLabel = global,
             options = options,
+            effort = effort,
+            globalEffort = catalog.globalReasoningEffort(),
+            efforts = catalog.reasoningLevels(usable),
         )
         _ui.update { it.copy(mainModel = model) }
     }
@@ -297,11 +307,22 @@ class ChatViewModel(
         val catalog = mainModels ?: return
         if (choice != null && catalog.usable(choice) == null) return
         val id = _ui.value.conversationId
+        updateSettings { it.copy(main = choice) }
+    }
+
+    /** 这个对话主模型的思考档位；null 跟随全局设置。同样只影响下一次任务。 */
+    fun chooseReasoningEffort(effort: String?) {
+        if (mainModels == null) return
+        updateSettings { it.copy(effort = effort) }
+    }
+
+    private fun updateSettings(change: (ConversationSettings) -> ConversationSettings) {
+        val id = _ui.value.conversationId
         if (id != null && (id in materializedMainChoices || store.exists(id))) {
-            if (!store.setSettings(id, ConversationSettings(choice))) return
+            if (!store.setSettings(id, change(store.settings(id)))) return
             store.clearPendingMainChoice(id)
         } else {
-            store.setPendingMainChoice(id, choice)
+            store.setPendingSettings(id, change(store.pendingSettings(id) ?: ConversationSettings()))
         }
         refreshMainModel()
     }
@@ -318,8 +339,8 @@ class ChatViewModel(
 
     internal fun flushPendingMainModel(id: String) {
         if (!store.hasPendingMainChoice(id)) return
-        val choice = store.pendingMainChoice(id)
-        if (store.setSettings(id, ConversationSettings(choice))) {
+        val pending = store.pendingSettings(id) ?: return
+        if (store.setSettings(id, pending)) {
             store.clearPendingMainChoice(id)
             materializedMainChoices += id
         }
@@ -386,6 +407,7 @@ class ChatViewModel(
         scope.launch { generatedAudios.collect { if (session.ownTask()) live.onAudios(it) } }
         scope.launch { generatedPhotos.collect { if (session.ownTask()) live.onPhotos(it) } }
         scope.launch { generatedVideos.collect { if (session.ownTask()) live.onVideos(it) } }
+        scope.launch { generatedMiniApps.collect { if (session.ownTask()) live.onMiniApps(it) } }
         scope.launch { runNotes.collect { notes -> _ui.update { ui -> ui.copy(exchanges = ui.exchanges.map { session.withNotes(it, notes) }) } } }
         scope.launch { activities.collect { if (session.ownTask()) live.onActivities(it) } }
         scope.launch { steers.collect { if (session.ownTask()) live.onSteers(it) } }
@@ -498,6 +520,13 @@ class ChatViewModel(
     fun editQueued(id: String): String? = sending.editQueued(id)
     fun withdrawSteer(messageId: String): Boolean = sending.withdrawSteer(messageId)
     fun editSteer(messageId: String): String? = sending.editSteer(messageId)
+    fun editableTurn(key: String): Int? = sending.editableTurn(key)
+    fun startEditMessage(turnIndex: Int): Boolean = sending.startEditMessage(turnIndex)
+    fun cancelEditMessage() = sending.cancelEditMessage()
+    fun hasPendingEditChanges(): Boolean = sending.hasPendingEditChanges()
+    fun saveEditOnly(): Boolean = sending.saveEditOnly()
+    fun saveEditAndResend(check: Prerequisites.Check): Boolean = sending.saveEditAndResend(check)
+    fun resendEditedTurn(turnIndex: Int, check: Prerequisites.Check): Boolean = sending.resendEditedTurn(turnIndex, check)
     fun dismissBlocked() = sending.dismissBlocked()
     fun cancel() = sending.cancel()
     fun resume() = sending.resume()

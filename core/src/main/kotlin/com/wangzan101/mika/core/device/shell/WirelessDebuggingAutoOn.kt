@@ -70,7 +70,11 @@ class WirelessDebuggingAutoOn(
     /** Why it stopped; null when it has not stopped. Provides a line for the settings page and the status. */
     val blocked: StateFlow<AutoOnBlock?> = _blocked.asStateFlow()
 
-    /** Currently writing and waiting for the system to settle: switch changes during this time are judged here, so others must not follow them. */
+    /** [AutoOnBlock.Refused] 时系统给的原因(写入抛出的异常);没有为 null。在 [blocked] 变化之前写好。 */
+    @Volatile var refusal: String? = null
+        private set
+
+    /** 正在写、等系统处理:这段时间里开关的变化由这里判断,别人不要跟着动。 */
     @Volatile var writing = false
         private set
 
@@ -91,7 +95,9 @@ class WirelessDebuggingAutoOn(
             lastWriteAt = now()
         }
         try {
-            val accepted = runCatching(write).getOrDefault(false)
+            val written = runCatching(write)
+            val accepted = written.getOrDefault(false)
+            if (!accepted) refusal = written.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }
             if (!accepted || read() == false) return false.also { block(if (accepted) AutoOnBlock.NotAllowedHere else AutoOnBlock.Refused) }
             var waited = 0L
             while (waited < settleMs) {
@@ -113,6 +119,7 @@ class WirelessDebuggingAutoOn(
     fun reset() {
         writes = 0
         lastWriteAt = 0L
+        refusal = null
         _blocked.value = null
     }
 

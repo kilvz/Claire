@@ -37,6 +37,14 @@
     <string name="env_vars_name">Имя</string>
     <string name="env_vars_value">Значение</string>
     <string name="env_vars_empty">Переменных окружения пока нет</string>
+    <string name="env_vars_empty_sub">Добавленные здесь переменные передаются скриптам плагинов и хукам подсказки при их запуске.</string>
+    <string name="env_vars_edit">Изменить переменную</string>
+    <string name="env_vars_delete_title">Удалить переменную?</string>
+    <string name="env_vars_delete_body">Удалить «%1$s»? Скрипты плагинов и хуки подсказки больше не будут её получать.</string>
+    <string name="env_vars_value_hidden">Скрытое значение</string>
+    <string name="env_vars_name_placeholder">например, MIKA_TRANSLATE_KEY</string>
+    <string name="env_vars_name_invalid">Имя не может содержать «=» или переносы строк.</string>
+    <string name="env_vars_overwrite_hint">Переменная с таким именем уже существует и будет заменена.</string>
     <string name="plugins_disclosure_title">Что умеет этот плагин</string>
     <string name="plugins_disclosure_prompt">Переписывает системную подсказку</string>
     <string name="plugins_disclosure_reads">Может читать диалоги, память и ключи моделей</string>

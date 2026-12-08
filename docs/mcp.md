@@ -51,10 +51,10 @@ adb shell cat /sdcard/Android/data/com.kilv.claire/files/mcp-usb.json
 
 Once it's on:
 
-- A "Computer access is on" notification stays in the shade, and it stays on while Claire is in the background. On the phone, Settings › Connect a computer initially shows "Waiting for a computer"; only after a request arrives does it show "Request received from a computer" and the request time.
-- **After you unplug and replug the cable** (or adb on the computer restarts), run `adb forward tcp:8765 tcp:8765` again. The token stays the same.
-- Running the command in step 1 again while it's on keeps the token, so clients you already set up keep working.
-- **It turns off when the phone restarts.** Run the command in step 1 again; the token is new then, so update it in your client config.
+- 通知栏里常驻一条「电脑连接已打开」；Mika 退到后台也一直开着。手机上的 设置 › 高级 › 连接电脑 顶部先显示「等待电脑连接」，收到请求后才显示「已收到电脑请求」及时间。
+- **拔插数据线**（或电脑上的 adb 重启过）之后，要再运行一次 `adb forward tcp:8765 tcp:8765`。令牌不变。
+- 已经开着时再运行第 1 步的命令，令牌不变，已经配好的客户端照常能用。
+- **重启手机后自动关掉**，要再运行一次第 1 步的命令；这时令牌会换新的，客户端配置里的令牌也要换上。
 
 To turn it off (any of these; the old token stops working at once and the connection info file is deleted; the next time you turn it on you get a new token):
 
@@ -62,7 +62,7 @@ To turn it off (any of these; the old token stops working at once and the connec
 adb shell sh /sdcard/Android/data/com.kilv.claire/files/connect-computer.sh off
 ```
 
-Or switch off "Connect through USB" in Settings › Connect a computer › Advanced settings on the phone, or tap "Turn off" on the notification (which also turns off the Wi-Fi mode if it's on).
+或者在手机的 设置 › 高级 › 连接电脑 › 高级设置 里关掉「经 USB 连接」，或者点通知上的「关闭」（Wi-Fi 那种开着的话也一起关）。
 
 What the script does can also be done with plain commands (after turning it on, the connection info file takes a second or two to appear):
 
@@ -76,10 +76,10 @@ adb shell am start-foreground-service -n com.kilv.claire/com.wangzan101.mika.mcp
 
 ### Turning it on
 
-1. In Claire, open Settings › Connect a computer, select "MCP" › "Wi-Fi / VPN", then tap "Enable network access". Network access is off by default; selecting a guide does not enable it.
-2. While it is on, a "Computer access is on" notification stays in the shade to show Claire is listening in the background; its "Turn off" button switches it off right there.
-3. Select an address reachable from the computer, then tap "Copy config" and add it to your MCP client. The copied config contains the address and token. "Preview" is collapsed by default and only displays a token placeholder when expanded.
-4. Connect or refresh tools in the client, then check that the page shows "Request received from a computer" and the request time.
+1. 打开 Mika 的 设置 › 高级 › 连接电脑，选择「MCP」›「Wi-Fi / VPN」，点「开启网络访问」。网络访问默认关闭，切换引导不会自动开启。
+2. 打开后通知栏里会常驻一条「电脑连接已打开」，表示 Mika 在后台监听；通知上的「关闭」可以直接关掉。
+3. 选择电脑能访问的地址，然后点「复制配置」添加到 MCP 客户端。配置包含地址和令牌；「查看配置」默认收起，展开也只显示令牌占位符。
+4. 客户端连接或刷新工具后，确认页面顶部出现「已收到电脑请求」及请求时间。
 
 Access switches, token copying and replacement, and remote wake/unlock are under "Advanced settings", collapsed by default. "CLI / Skill" and "MCP" share the USB / Wi-Fi / VPN connection selector. "CLI / Skill" has two steps: install and connect; connect verifies the connection. Network mode uses the HTTP origin and a token file, without MCP configuration.
 
@@ -151,7 +151,7 @@ After steering, use `mika_task_status` to find the `message_id` in `steers`: `re
 
 ## Remote wake and unlock
 
-On the phone, open Settings › Connect a computer › Advanced settings and turn on “Allow remote wake and unlock” (off by default). Clients connecting through a self-hosted gateway also need “Allow wake and unlock through the gateway” on the Remote page (off by default); otherwise these three tools are not offered to them. Swipe/no-credential locks need no saved credential. Configure the current PIN or password twice on that page; the computer cannot set or read it.
+在手机的 设置 › 高级 › 连接电脑 › 高级设置 中打开「允许远程亮屏与解锁」，默认关闭。经自托管网关连进来的客户端还要在远程页另开「允许经网关唤醒和解锁」（默认关），否则看不到这三个工具。没有密码的锁屏不需要填写凭据；PIN 或密码在这页的「锁屏凭据」中输入两次保存，电脑不能设置或读取它。
 
 | Tool | Arguments | Purpose |
 | --- | --- | --- |
@@ -163,9 +163,45 @@ Call `mika_unlock_device` before starting a task. Proceed when `status` is `unlo
 
 PINs must have 4–16 digits. Passwords support 4–64 printable ASCII characters. Pattern locks, SIM PINs and unrecognized vendor credential screens are not entered (`unsupported_keyguard`). Entering a PIN or password requires Android 13 or later: keys are delivered only to the system lock screen, and Android rejects them if another window (an app shown over the lock screen, an incoming call) has focus, so the credential cannot reach another app. On Android 12 only swipe/no-credential locks can be dismissed. Phone control and accessibility must be available; some phones also need a separate developer option that allows input injection over USB debugging.
 
-Credentials are encrypted locally and never sent to models, computers or logs. These tools reject all arguments. A credential attempt is persisted before input: failure, timeout, cancellation or process interruption blocks subsequent attempts (`attempt_blocked`) until the credential is checked and saved again on the phone. Toggling permission or restarting the app does not reset this protection.
+## 小应用
 
-Other statuses include `disabled`, `helper_unavailable`, `credential_required`, and `unlock_failed`. Success is based on Android state, not the input command exit code. Unlock the phone manually once after reboot; this feature does not enable remote access before the first unlock, change system lock credentials, or approve task payments/confirmations.
+手机上的小应用（带自己数据库的小程序，比如记账本、取件码板）也能从电脑读写和修改。
+
+| 工具 | 参数 | 做什么 |
+| --- | --- | --- |
+| `mika_miniapp_list` | 无 | 列出手机上的小应用：编号、名字、用途、各表行数、上次使用时间。`imported=true` 表示是别人写的。 |
+| `mika_miniapp_query` | `id`，`action` 或 `sql` 二选一，`params`（可选） | 读小应用的数据：执行它声明的查询动作，或在它的表上跑一条只读 SELECT。 |
+| `mika_miniapp_run` | `id`、`action`、`params`（可选） | 执行小应用声明的一个动作，比如记一笔账。写入记为来自电脑，返回撤销编号，可在手机上撤销。要交给 Mika 办的动作在这里会被拒绝，改用 `mika_run_task`。 |
+| `mika_miniapp_authoring` | 无 | 怎么写小应用：清单、表和动作、界面组件、增量修改和完整例子。新建或修改前先读。 |
+| `mika_miniapp_open` | `id`、`file`（可选） | 不带 `file` 时返回小应用的概况（当前版本、表、动作、文件）；带 `file` 时返回那个文件的全文。 |
+| `mika_miniapp_save` | `note`（必填）、`id`、`baseVersion`、`manifest` / `manifestPatch`、`files`、`confirmDestructive` | 新建小应用，或给已有的存一个新版本（可在手机上回退）。检查和手机上保存时一样，没通过就什么都不存，并列出要改的地方。整个请求不超过 256 KB。 |
+| `mika_miniapp_import` | `package` | 把电脑上的 `.mikaapp` 安装包（base64 编码）装成一个新的小应用，和手机上的导入走同一条路；数据来源装好后是关着的。整个请求不超过 256 KB。 |
+
+## 电话
+
+经 USB 或 Wi-Fi / 私有网络连接时会列出这几个工具；经自托管网关连接时，要另开远程页的「允许经网关唤醒和解锁」才会列出。拨打和接听都用手机上的「AI 接打电话」，能不能用以手机上的设置为准，电脑打不开这项功能，也设不了它的凭据。
+
+| 工具 | 参数 | 做什么 |
+| --- | --- | --- |
+| `mika_call_state` | 无 | 读取通话状态、当前通话的 `"call_id"`、可用的 SIM 卡和 AI 通话是否就绪。不返回 API Key。 |
+| `mika_call_dial` | `number`（必填）、`"sim_id"`、`task`（可选） | 用 AI 通话给一个号码打电话；`task` 写这通电话要办成什么。可能产生运营商和火山引擎的费用。不拨紧急号码和 USSD / MMI 代码。提交成功不代表已接通，用 `mika_call_state` 跟进。 |
+| `mika_call_answer` | `"call_id"` | 用手机上配好的 AI 助手接听正在响铃的这通电话。 |
+| `mika_call_hangup` | `"call_id"` | 挂断这通电话。 |
+| `mika_call_takeover` | 无 | 停掉 AI 的声音，把正在进行的通话交回手机本人，不挂断。 |
+
+## 安全
+
+- **默认关闭**，打开后才监听；关掉立即停止。
+- **USB 方式只在本机（127.0.0.1）上监听**，Wi-Fi 和别的网络上连不到，电脑经 adb 的端口转发进来。手机上别的 App 也能连本机端口，所以照样要令牌，而且 USB 的令牌只认本机来的连接。
+- **只有电脑能打开 USB 方式、拿到它的令牌**：Mika 的这个服务只接受持有 `INTERACT_ACROSS_USERS_FULL` 权限的调用方，adb shell 有，普通 App 拿不到（这个权限也没法用 adb 授给别的 App）。令牌写在 Mika 的外部文件目录里（`/sdcard/Android/data/com.wangzan101.mika/files/mcp-usb.json`），安卓 11 起别的 App 读不到这个目录，只有 Mika 和 adb shell 读得到。
+- **每个请求都要带令牌**。令牌是 32 字节的随机数，按常量时间比较；同一个地址一分钟内错 5 次，就先封一分钟。
+- **不接受浏览器的请求**：带 `Origin` 请求头的一律拒绝，网页没法借你的浏览器碰到这个端口。
+- **只接受私有网络**：两端都必须是局域网、私有 VPN 网络或本机的地址，公网地址来的连接当场断开。
+- **会真的打电话、装东西**：`mika_call_dial` 会真的拨出电话，可能产生费用；`mika_miniapp_import` 会把电脑传来的安装包装到手机上，`mika_miniapp_save` 和 `mika_miniapp_run` 会改小应用和它的数据。
+- **花钱和确认只能在手机上**：电脑交来的任务里，付款、需要你同意的操作永远不会执行，不管「自主模式」开没开；交给你亲手处理的那一步也只能在手机上处理。`mika_answer` 只能回答问题，回答不了这些。
+- **只碰电脑自己交来的任务**：电脑停不了你在手机上发起的任务；电脑开的对话编号带固定前缀，接不上你手机上的对话。默认电脑也看不到手机上的对话；在「高级设置」里打开「允许电脑查看历史记录」后，经 USB 或私有网络连接的[电脑任务台](computer.md#电脑任务台mika-ui)可以只读地查看手机保存的对话和运行记录（MCP 工具和自托管网关不提供）。
+- 每次运行的记录里写明是电脑（MCP）发起的。
+- 传输是明文 HTTP，只适合在自己信任的网络里用；令牌别发给别人，怀疑泄露就「换一个」。
 
 ## Security
 

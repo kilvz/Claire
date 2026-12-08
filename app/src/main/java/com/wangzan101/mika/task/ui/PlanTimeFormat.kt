@@ -1,13 +1,12 @@
 package com.wangzan101.mika.task.ui
 
+import com.wangzan101.mika.i18n.ClockFormat
 import java.text.DateFormatSymbols
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
@@ -34,8 +33,8 @@ data class ZoneEntry(
 }
 
 /**
- * Time display shared by the plan editor and the plans page. Display only; the storage format is unchanged (clock time is still `HH:mm`).
- * The 12/24-hour cycle is passed in by the caller from system settings; the clock pattern is the UI language's short time pattern converted to the requested hour cycle, and where AM/PM goes follows the language.
+ * 计划编辑器与计划页共用的时间显示。只管显示,存储格式不变(钟点仍是 `HH:mm`)。
+ * 12/24 小时制由调用方按系统设置传入;钟点本身的写法见 [ClockFormat]。
  */
 internal object PlanTimeFormat {
     fun to12Hour(time: LocalTime): Time12Hour {
@@ -49,55 +48,9 @@ internal object PlanTimeFormat {
         return LocalTime.of(hour12 % 12 + if (isPm) 12 else 0, minute)
     }
 
-    /** Clock pattern for [locale], converted to the hour cycle required by [use24Hour]; quoted literal text (such as 'h' in Canadian French) is kept as-is. */
-    fun timePattern(locale: Locale, use24Hour: Boolean): String {
-        val base = DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale)
-        val hasDayPeriod = unquoted(base).any { it in DAY_PERIOD }
-        val out = StringBuilder()
-        var quoted = false
-        var i = 0
-        while (i < base.length) {
-            val ch = base[i]
-            if (ch == '\'') {
-                quoted = !quoted
-                out.append(ch)
-                i++
-                continue
-            }
-            if (quoted) {
-                out.append(ch)
-                i++
-                continue
-            }
-            var j = i
-            while (j < base.length && base[j] == ch) j++
-            when (ch) {
-                in HOURS -> out.append(
-                    when {
-                        use24Hour -> "HH"
-                        (ch == 'h' || ch == 'K') && j - i >= 2 -> "hh"
-                        else -> "h"
-                    },
-                )
-                in DAY_PERIOD -> if (!use24Hour) out.append('a')
-                else -> out.append(base, i, j)
-            }
-            i = j
-        }
-        val pattern = out.toString().trim { it.isWhitespace() || Character.isSpaceChar(it) }
-        return when {
-            use24Hour || hasDayPeriod -> pattern
-            dayPeriodLeads(locale) -> "a$pattern"
-            else -> "$pattern a"
-        }
-    }
-
-    fun formatTime(time: LocalTime, use24Hour: Boolean, locale: Locale): String =
-        DateTimeFormatter.ofPattern(timePattern(locale, use24Hour), locale).format(time)
-
-    /** Under a 12-hour cycle, whether this language writes AM/PM before the hour (the picker orders its wheel accordingly). */
+    /** 12 小时制下,这种语言把上午/下午写在小时前面(选择器据此排滚轮)。 */
     fun dayPeriodFirst(locale: Locale): Boolean {
-        val p = unquoted(timePattern(locale, use24Hour = false))
+        val p = ClockFormat.unquoted(ClockFormat.timePattern(locale, use24Hour = false))
         val a = p.indexOf('a')
         return a >= 0 && a < p.indexOf('h')
     }
@@ -164,14 +117,9 @@ internal object PlanTimeFormat {
         return listOf(preferred) + matched.filter { it !== preferred }
     }
 
-    private val HOURS = setOf('h', 'H', 'k', 'K')
-    private val DAY_PERIOD = setOf('a', 'b', 'B')
     private val REGIONS = listOf(
         "Africa/", "America/", "Antarctica/", "Arctic/", "Asia/", "Atlantic/", "Australia/", "Europe/", "Indian/", "Pacific/",
     )
-
-    /** CJK 12-hour formats write AM/PM before the hour ("AM 9:05"). Only used when this language defaults to a 24-hour cycle and AM/PM must be added. */
-    private fun dayPeriodLeads(locale: Locale) = locale.language in setOf("zh", "ja", "ko")
 
     private val OFFSET_QUERY = Regex("""^(?:gmt|utc)?\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?$""")
 
@@ -184,7 +132,4 @@ internal object PlanTimeFormat {
         val total = hours * 3600 + minutes * 60
         return if (m.groupValues[1] == "-") -total else total
     }
-
-    private fun unquoted(pattern: String): String =
-        pattern.split('\'').filterIndexed { i, _ -> i % 2 == 0 }.joinToString("")
 }

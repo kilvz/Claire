@@ -50,10 +50,12 @@
     <string name="settings_live_task_updates_detail">Çalışan görevlerinizin durum çubuğunda gösterilip gösterilmeyeceğini seçin</string>
     <string name="settings_keep_on">Ekranı açık tut</string>
     <string name="settings_mute">Kullanılan uygulamayı sessize al</string>
+    <string name="settings_animations_off">Çalışırken sistem animasyonlarını kapat</string>
+    <string name="settings_animations_off_summary">Ekranlar daha hızlı geçer, ancak görevler sürerken kullandığınız uygulamalar dahil tüm telefonda animasyonlar kapanır; görevler bitince ayarlarınız geri yüklenir</string>
     <string name="settings_pace">Çalışma hızı</string>
-    <string name="settings_pace_fast">Hızlı</string>
+    <string name="settings_pace_fast">Hızlı (varsayılan)</string>
     <string name="settings_pace_fast_detail">Adımlar arasında bekleme yok; metin bir seferde doldurulur</string>
-    <string name="settings_pace_standard">Standart (varsayılan)</string>
+    <string name="settings_pace_standard">Standart</string>
     <string name="settings_pace_standard_detail">İnsan gibi yazar ve adımlar arasında kısaca bekler; hızlı kullanımı engelleyen uygulamalarda daha yavaş</string>
     <string name="settings_pace_human">İnsan gibi</string>
     <string name="settings_pace_human_detail">Her uygulamada yavaş; devam etmeden önce her ekranı okur</string>
@@ -99,7 +101,11 @@
     </plurals>
     <string name="routes_clear_all">Tümünü temizle</string>
     <string name="routes_clear_title">Tüm kayıtlı rotalar temizlensin mi?</string>
-    <string name="routes_clear_body">Temizledikten sonra Claire bir dahaki sefere işleri yeniden adım adım çözer. Diğer ayarlar etkilenmez.</string>
+    <string name="routes_clear_body">Temizledikten sonra Mika bir dahaki sefere işleri yeniden adım adım çözer. Diğer ayarlar etkilenmez.</string>
+    <string name="routes_disabled_note">Birkaç kez uyuşmadığı için duraklatıldı. Yeniden açana kadar kendi kendine çalışmaz.</string>
+    <string name="routes_enable">Yeniden aç</string>
+    <string name="routes_delete_title">Bu rota silinsin mi?</string>
+    <string name="routes_delete_body">“%1$s” silinir. Diğer rotalar kalır; Mika bir dahaki sefere bunu yeniden adım adım çözer.</string>
     <string name="clear">Temizle</string>
     <string name="net_proxy">Ağ proxy\'si</string>
     <string name="net_proxy_row_sub">Model istekleri, güncellemeler, uygulama içi tarayıcı ve komutlar için</string>
@@ -110,8 +116,8 @@
     <string name="net_proxy_container_only">https:// proxy\'leri yalnızca Dosyalar ve bilgi işlem ortamındaki komutlar tarafından kullanılır; Claire\'nın kendi bağlantıları doğrudan kalır. Her şeyi kapsamak için http:// veya socks5:// kullanın.</string>
     <string name="net_proxy_browser_unsupported">Bu telefonun WebView\'i ayrı bir proxy kullanamaz, bu yüzden uygulama içi tarayıcı doğrudan bağlanır.</string>
     <string name="net_proxy_browser_socks_auth">Uygulama içi tarayıcı, kullanıcı adı ve parola gerektiren bir SOCKS proxy\'sini kullanamaz, bu yüzden doğrudan bağlanır.</string>
-    <string name="net_proxy_unreachable">Ağ proxy\'sine ulaşılamadı veya isteği iletmedi. Proxy\'nin çalıştığını ve Ayarlar › Ağ proxy\'sindeki adresin doğru olduğunu kontrol edin.</string>
-    <string name="net_proxy_auth_failed">Ağ proxy\'si kullanıcı adını veya parolayı reddetti. Bunları Ayarlar › Ağ proxy\'sinde kontrol edin.</string>
+    <string name="net_proxy_unreachable">Ağ proxy\'sine ulaşılamadı veya isteği iletmedi. Proxy\'nin çalıştığını ve Ayarlar › Gelişmiş › Ağ proxy\'sindeki adresin doğru olduğunu kontrol edin.</string>
+    <string name="net_proxy_auth_failed">Ağ proxy\'si kullanıcı adını veya parolayı reddetti. Bunları Ayarlar › Gelişmiş › Ağ proxy\'sinde kontrol edin.</string>
     <string name="sandbox_usage">Kullanılan alan</string>
     <string name="sandbox_usage_total">Toplam</string>
     <string name="sandbox_usage_runtime">Çalışma zamanı</string>
@@ -145,6 +151,9 @@
     <string name="skin_clear">Düz arka planı kullan</string>
     <string name="skin_failed">Bu görüntü okunamadı</string>
     <string name="skin_change">Başka bir görüntü seç</string>
+    <string name="logo_group">Logo</string>
+    <string name="logo_reset">Varsayılan logoyu kullan</string>
+    <string name="logo_about">Kayan kapsül ve uygulama içindeki logo bu görüntüyü kullanır. Ana ekran simgesi değişmez.</string>
     <string name="skin_scrim">Görüntüyü karart</string>
     <string name="skin_position">Görüntü konumu</string>
     <string name="skin_blur">Bulanıklaştırma</string>
@@ -187,6 +196,8 @@
     <string name="mcp_servers_signing_in">Tarayıcı oturumu bekleniyor…</string>
     <string name="mcp_servers_sign_in_ok">Oturum açıldı. Araçları kontrol etmek için Kaydet ve test et\'i kullanın.</string>
     <string name="mcp_servers_sign_in_failed">Oturum açma başarısız: %1$s</string>
+    <string name="mcp_oauth_page_ok">Oturum açıldı. Mika\'ya dönebilirsiniz.</string>
+    <string name="mcp_oauth_page_failed">Oturum açma başarısız. Mika\'ya dönüp tekrar deneyin.</string>
     <string name="mcp_servers_run_failed">MCP sunucuları kullanılamıyor: %1$s</string>
     <string name="mcp_servers_status_ok">Kullanılabilir · %1$d araç</string>
     <string name="mcp_servers_status_fail">Bağlantı başarısız: %1$s</string>
@@ -234,6 +245,10 @@
     <string name="mcp_manage_reauthorize">Yeniden oturum aç</string>
     <string name="mcp_manage_replace">Kimlik bilgilerini değiştir</string>
     <string name="mcp_manage_replace_hint">Mevcut değeri korumak için alanı boş bırakın.</string>
+    <string name="mcp_manage_replace_single_hint">Mevcut değeri değiştirmek için yeni kimlik bilgisini girin.</string>
+    <string name="mcp_manage_clear_token">Kayıtlı belirteci temizle</string>
+    <string name="mcp_clear_token_title">Kayıtlı erişim belirteci temizlensin mi?</string>
+    <string name="mcp_clear_token_body">Bu sunucu için bu telefonda kayıtlı erişim belirtecini kaldırır. Sonraki istekler belirteç olmadan bağlanır.</string>
     <string name="mcp_manage_edit">Ayrıntıları düzenle</string>
     <string name="mcp_manage_delete_note">Silme, bu sunucuyu ve kayıtlı kimlik bilgilerini Claire\'dan kaldırır. Hizmetin resmî sitesinde verdiğiniz erişimi iptal etmez.</string>
     <string name="mcp_custom_headers">İstek başlıkları</string>
@@ -268,6 +283,8 @@
     <string name="settings_capabilities">Yetenekler</string>
     <string name="settings_preferences">Tercihler</string>
     <string name="settings_data">Veriler</string>
+    <string name="settings_keep_run_screens">Çalışma ekran görüntülerini sakla</string>
+    <string name="settings_keep_run_screens_sub">Çalışma kayıtları, görevi sonra inceleyebilmeniz için Mika\'nın okuduğu ekranları saklar. Kapatırsanız artık kaydedilmez ve kayıtlı olanlar silinir.</string>
     <string name="settings_extensions">Uzantılar ve bağlantılar</string>
     <string name="settings_network">Ağ</string>
     <string name="settings_runtime">Çalışma zamanı</string>
@@ -291,11 +308,13 @@
         <item quantity="other">%1$d MB</item>
     </plurals>
     <string name="settings_workspace_size_limit">Çalışma alanı başına sınır</string>
-    <string name="settings_workspace_size_limit_sub">Sohbet ekleri ve cihazdan dosya içe aktarma için çalışma alanı alanı. Varsayılan 4 GB.</string>
+    <string name="settings_workspace_size_limit_sub">Her çalışma alanı için alan; oraya kaydedilen her şey sayılır: korumalı alanda oluşturulan dosyalar, sohbet ekleri, cihazdan dosya içe aktarma, sohbet uygulamalarından gelen görseller ve bilgisayardan gönderilen dosyalar. Varsayılan 4 GB.</string>
     <plurals name="settings_workspace_size_limit_gb_n">
         <item quantity="one">%1$d GB</item>
         <item quantity="other">%1$d GB</item>
     </plurals>
     <string name="settings_search_hint">Ayarlarda ara</string>
     <string name="settings_search_empty">Eşleşen ayar yok</string>
+    <string name="settings_splash_skip">Açılış reklamlarını atla</string>
+    <string name="settings_splash_skip_sub">Açtığınız uygulama açılış reklamı gösterdiğinde \"Atla\"ya dokunur</string>
 </resources>

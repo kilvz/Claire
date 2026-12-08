@@ -1,12 +1,16 @@
 package com.wangzan101.mika.mcp.ui
 
+import com.wangzan101.mika.i18n.ClockFormat
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import com.wangzan101.mika.ui.components.MikaDialog
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -15,21 +19,28 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.mcp.McpUsb
-import com.wangzan101.mika.core.remote.RemoteActivity
 import com.wangzan101.mika.core.remote.RelayState
+import com.wangzan101.mika.core.remote.RemoteActivity
+import com.wangzan101.mika.device.ui.DeviceAccessSection
 import com.wangzan101.mika.mcp.McpRuntime
-import com.wangzan101.mika.settings.McpSettings
 import com.wangzan101.mika.mcp.McpServerState
+import com.wangzan101.mika.memory.ui.Link
+import com.wangzan101.mika.settings.McpSettings
+import com.wangzan101.mika.settings.ui.RelaySection
+import com.wangzan101.mika.settings.ui.SettingsFocusKey
+import com.wangzan101.mika.task.TaskService
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
 import com.wangzan101.mika.ui.components.FooterNote
@@ -38,35 +49,31 @@ import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.LocalFocusTarget
 import com.wangzan101.mika.ui.components.MikaButton
+import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.MikaSwitch
+import com.wangzan101.mika.ui.components.MikaTextField
 import com.wangzan101.mika.ui.components.PageScaffold
 import com.wangzan101.mika.ui.components.RadioRow
 import com.wangzan101.mika.ui.components.RowActions
 import com.wangzan101.mika.ui.components.SegmentedControl
-import com.wangzan101.mika.settings.ui.SettingsFocusKey
 import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.components.focusHighlightTarget
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import com.wangzan101.mika.ui.components.MikaTextField
-import androidx.compose.ui.text.input.KeyboardType
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import com.wangzan101.mika.device.ui.DeviceAccessSection
-import com.wangzan101.mika.memory.ui.Link
-import com.wangzan101.mika.settings.ui.RelaySection
 
 /** Shows the existing connection state, and does not treat the enabled switch or the listening port as the computer being connected. Refreshing stays on this page only, at the same two-second interval. */
 @Composable
-fun McpScreen(runtime: McpRuntime, onBack: () -> Unit) {
+fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenRun: ((String) -> Unit)? = null) {
     val context = LocalContext.current
+    var showLog by rememberSaveable { mutableStateOf(false) }
+    if (showLog) {
+        McpTaskLogScreen(runtime.taskLog, runtime::runIdFor, onOpenRun, onBack = { showLog = false })
+        return
+    }
     val enabled by runtime.settings.enabled.collectAsState()
     val usbOn by runtime.usb.enabled.collectAsState()
     val relayConfig by runtime.relaySettings.config.collectAsState()
@@ -103,10 +110,24 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit) {
                 ) {
                     MikaSwitch(historyEnabled, runtime.settings::setHistoryEnabled, Modifier.testTag("computer-history"))
                 }
+                // 常驻通知的显示交给系统的频道开关:关掉只是不显示,电脑连接照常可用(#957)
+                ListRow(
+                    MikaIcons.Bell, stringResource(R.string.mcp_notif_setting_title), note = stringResource(R.string.mcp_notif_setting_detail),
+                    onClick = {
+                        TaskService.ensureChannels(context)
+                        runCatching {
+                            context.startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                .putExtra(Settings.EXTRA_CHANNEL_ID, TaskService.CHANNEL_COMPUTER)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    },
+                )
             }
             DeviceAccessSection(runtime.device.settings)
         },
         relayGuide = { mcp -> RelaySection(runtime, mcp) { copy(context, it) } },
+        onOpenLog = { showLog = true },
     )
     if (confirmRegenerate) MikaDialog(
         onDismissRequest = { confirmRegenerate = false },
@@ -142,6 +163,7 @@ internal fun ComputerAccessPage(
     onRegenerate: () -> Unit,
     deviceSettings: @Composable () -> Unit,
     relayGuide: (@Composable (Boolean) -> Unit)? = null,
+    onOpenLog: (() -> Unit)? = null,
 ) {
     var client by remember { mutableStateOf(0) }
     var advanced by remember { mutableStateOf(false) }
@@ -155,6 +177,10 @@ internal fun ComputerAccessPage(
     var transport by remember { mutableStateOf(0) }
     PageScaffold(stringResource(R.string.mcp_title), onBack) {
         ConnectionStatus(ui)
+        if (onOpenLog != null) GroupCard {
+            ListRow(MikaIcons.Clock, stringResource(R.string.mcp_task_log_title), stringResource(R.string.mcp_task_log_sub),
+                first = true, onClick = onOpenLog, modifier = Modifier.testTag("remote-task-log-open"))
+        }
         GroupLabel(stringResource(R.string.mcp_choose_client))
         SegmentedControl(listOf("CLI / Skill", "MCP"), client, { client = it },
             Modifier.padding(bottom = 12.dp), tags = listOf("computer-cli", "computer-mcp"))
@@ -177,13 +203,13 @@ internal fun ComputerAccessPage(
             ListRow(MikaIcons.Gear, stringResource(if (advanced) R.string.mcp_advanced_hide else R.string.mcp_advanced), first = true, onClick = { advanced = !advanced })
         }
         if (advanced) {
-            GroupCard {
+            GroupCard(note = stringResource(R.string.mcp_port_detail, ui.port)) {
                 ListRow(MikaIcons.Link, stringResource(R.string.mcp_usb_title),
                     stringResource(if (ui.usbEnabled) R.string.mcp_usb_on else R.string.mcp_usb_off_sub), first = true,
                     onClick = { onUsbEnabled(!ui.usbEnabled) }) {
                     MikaSwitch(ui.usbEnabled, onUsbEnabled, Modifier.testTag("mcp-usb"))
                 }
-                ListRow(MikaIcons.Desktop, stringResource(R.string.mcp_network_title), stringResource(R.string.mcp_network_scope),
+                ListRow(MikaIcons.Desktop, stringResource(R.string.mcp_network_title), networkScope(),
                     onClick = { onNetworkEnabled(!ui.networkEnabled) }) {
                     MikaSwitch(ui.networkEnabled, onNetworkEnabled, Modifier.testTag("mcp-enabled"))
                 }
@@ -193,7 +219,6 @@ internal fun ComputerAccessPage(
                     onClick = { editingPort = true },
                 )
             }
-            FooterNote(stringResource(R.string.mcp_port_detail, ui.port))
             if (editingPort) PortDialog(current = ui.port, onPick = { onPortChange(it); editingPort = false }, onDismiss = { editingPort = false })
             if (ui.networkEnabled || ui.relayEnabled) {
                 GroupLabel(stringResource(R.string.mcp_token))
@@ -294,23 +319,22 @@ private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (
     var selectedAddress by remember { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf(false) }
     if (!ui.networkEnabled) {
-        GuideStep(stringResource(R.string.mcp_network_enable), stringResource(R.string.mcp_network_scope),
+        GuideStep(stringResource(R.string.mcp_network_enable), networkScope(),
             stringResource(R.string.mcp_network_enable_action), { onNetworkEnabled(true) })
         return
     }
     val address = selectedAddress?.takeIf { it in ui.addresses } ?: ui.addresses.firstOrNull()
     GroupLabel(stringResource(if (mcp) R.string.mcp_network_address_step else R.string.mcp_address))
-    GroupCard {
+    GroupCard(note = stringResource(R.string.mcp_address_foot)) {
         if (ui.addresses.isEmpty()) ListRow(MikaIcons.Link, stringResource(R.string.mcp_no_address), first = true)
         ui.addresses.forEachIndexed { i, a ->
             RadioRow(if (mcp) McpRuntime.url(a, ui.port) else "http://$a:${ui.port}",
                 a == address, { selectedAddress = a }, first = i == 0)
         }
     }
-    FooterNote(stringResource(R.string.mcp_address_foot))
     if (!mcp) {
         val command = address?.let { "mika connect --url http://$it:${ui.port} --token-file /path/to/token" }
-        GroupCard {
+        GroupCard(note = stringResource(R.string.mcp_cli_connection_check)) {
             ListRow(MikaIcons.Code, stringResource(R.string.mcp_cli_connect), note = stringResource(R.string.mcp_cli_network_sub), first = true)
             command?.let { CommandText(it) }
             RowActions {
@@ -321,10 +345,9 @@ private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (
                     size = ButtonSize.Small, enabled = ui.token != null)
             }
         }
-        FooterNote(stringResource(R.string.mcp_cli_connection_check))
         return
     }
-    GroupCard {
+    GroupCard(note = stringResource(R.string.mcp_network_verify)) {
         ListRow(MikaIcons.Code, stringResource(R.string.mcp_network_config_step), note = stringResource(R.string.mcp_network_config_sub), first = true)
         val canCopy = address != null && ui.token != null && ui.server is McpServerState.Listening
         RowActions {
@@ -340,8 +363,12 @@ private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (
             CommandText(config, Modifier.testTag("computer-config-preview"))
         }
     }
-    FooterNote(stringResource(R.string.mcp_network_verify))
 }
+
+/** 打开网络访问处的说明:谁能连,加上明文 HTTP 的提醒(这条连接不做 TLS)。 */
+@Composable
+private fun networkScope(): String =
+    stringResource(R.string.mcp_network_scope) + "\n" + stringResource(R.string.mcp_network_plaintext)
 
 @Composable
 private fun GuideStep(title: String, body: String, button: String, onClick: () -> Unit, command: String? = null) {
@@ -359,7 +386,7 @@ internal fun CommandText(text: String, modifier: Modifier = Modifier) {
 }
 
 private fun clock(ms: Long): String =
-    DateTimeFormatter.ofPattern("HH:mm:ss").format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
+    ClockFormat.clock(ms, withSeconds = true)
 
 private fun copy(context: Context, text: String) {
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Claire", text))

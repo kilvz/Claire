@@ -33,6 +33,7 @@ import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.OpenAiServiceTier
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.AesGcmKeyCipher
+import com.wangzan101.mika.settings.BaseUrlUpdate
 import com.wangzan101.mika.settings.ModelContextSettings
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
@@ -644,5 +645,51 @@ class ModelSetupScreenTest {
         compose.onNodeWithText(ModelsCopy.SET_MAIN).performScrollTo().performClick()
         compose.onNodeWithText(ModelsCopy.CHATGPT_SIGN_OUT).performScrollTo().performClick()
         assertEquals(listOf("main", "out"), got)
+    }
+
+    @Test fun providerDetailEditsBaseUrlInPlaceAndShowsErrors() {
+        var provider by mutableStateOf(
+            Provider("p-lan", "Ollama", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.10:11434/v1"),
+        )
+        var outcome = BaseUrlUpdate.Updated
+        val submitted = mutableListOf<String>()
+        val ui = ModelSetupUi(form, providers = listOf(provider))
+        compose.setContent {
+            MikaTheme {
+                ProviderDetailContent(
+                    ui.copy(providers = listOf(provider)),
+                    provider,
+                    ProviderDetailActions(
+                        updateBaseUrl = { raw ->
+                            submitted += raw
+                            if (outcome == BaseUrlUpdate.Updated) {
+                                provider = provider.copy(baseUrl = Provider.cleanBaseUrl(raw) ?: raw)
+                            }
+                            outcome
+                        },
+                    ),
+                    onBack = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("provider-base-url").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("provider-url-input").assertIsDisplayed()
+
+        compose.onNodeWithTag("provider-url-input").performTextReplacement("http://")
+        compose.onNodeWithTag("provider-url-save").assertIsNotEnabled()
+        compose.onNode(hasText(appString(R.string.provider_url_invalid)) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+
+        outcome = BaseUrlUpdate.Duplicate
+        compose.onNodeWithTag("provider-url-input").performTextReplacement("http://192.168.1.20:11434/v1")
+        compose.onNodeWithTag("provider-url-save").assertIsEnabled().performClick()
+        compose.onNode(hasText(appString(R.string.provider_url_duplicate)) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        compose.onNodeWithTag("provider-url-input").assertIsDisplayed()
+
+        outcome = BaseUrlUpdate.Updated
+        compose.onNodeWithTag("provider-url-input").performTextReplacement("http://machine.local:11434/v1")
+        compose.onNodeWithTag("provider-url-save").assertIsEnabled().performClick()
+        compose.onNodeWithTag("provider-url-input").assertDoesNotExist()
+        assertEquals(listOf("http://192.168.1.20:11434/v1", "http://machine.local:11434/v1"), submitted)
+        compose.onNodeWithText(ModelsCopy.shortUrl("http://machine.local:11434/v1")).assertIsDisplayed()
     }
 }

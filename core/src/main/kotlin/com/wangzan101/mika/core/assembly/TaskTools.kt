@@ -171,11 +171,17 @@ fun toolDispatcher(
     root: RootPort? = null,
     /** General web search configured and enabled by the user; when null, the original browser search path is kept. */
     webSearch: com.wangzan101.mika.core.search.WebSearch? = null,
-    /** Reads Claire's own state; supplied only for UI main tasks on the phone that have a user. */
+    /** 不开浏览器读网页(直接取,网页搜索选了 Ollama 时先经 Ollama);为空时不提供 web_fetch,只能用浏览器读页面。 */
+    webFetch: com.wangzan101.mika.core.search.WebFetch? = null,
+    /** 读 Mika 自己的状态;只对手机上、有用户的 UI 主任务给。 */
     self: com.wangzan101.mika.core.self.SelfPort? = null,
     /** Operate Claire's own UI/files/notifications/clipboard; supplied only when the user enables "allow Claire to operate its own UI". */
     selfOperate: com.wangzan101.mika.core.self.SelfPort? = null,
     phoneCalls: com.wangzan101.mika.core.calls.PhoneCallPort? = null,
+    /** 直接读写手机数据(短信、通话记录、联系人、日历、健康、设置……);为空时不登记。 */
+    phoneData: com.wangzan101.mika.core.cap.phonedata.PhoneDataPort? = null,
+    /** 把相册里找到的文件复制进工作区;为空时不提供 copy_media_to_workspace。 */
+    mediaImporter: com.wangzan101.mika.core.cap.phonedata.MediaImporter? = null,
     smsLogin: com.wangzan101.mika.core.cap.phone.sms.SmsLoginPort? = null,
     /** Cross-session task summaries; task_memory_search / task_memory_timeline / task_memory_step are offered only when supplied. */
     taskMemory: com.wangzan101.mika.core.learn.memory.TaskMemoryStore? = null,
@@ -193,6 +199,10 @@ fun toolDispatcher(
     pluginArgsDir: File = File(System.getProperty("java.io.tmpdir"), "mika-plugin-args"),
     /** Streams a document from a system-granted folder to this task's workspace. */
     folderFileImporter: FolderFileImporter? = null,
+    /** 小应用;为空(条件检查的 Run、取不到端口)时不装 miniapp 能力。 */
+    miniapps: com.wangzan101.mika.core.miniapp.MiniAppPort? = null,
+    /** 下载别人分享的技能;给了才提供 skill_import。 */
+    skillFetch: com.wangzan101.mika.core.learn.skills.SkillFetch? = null,
 ): ToolDispatcher {
     val attendedUi = runSpec.provenance.origin == RunOrigin.Ui && runSpec.provenance.attendance != Attendance.Unattended
     val helper = deviceFiles?.takeIf { attendedUi && (runSpec.capabilities == null || DEVICE_FILES in runSpec.capabilities) }
@@ -203,7 +213,7 @@ fun toolDispatcher(
     }?.let { com.wangzan101.mika.core.cap.sandbox.WorkspaceScreenshots(it, workspace) }
     val config = ToolConfig(visionEnabled, skills, recordFrames, vision, inlineScreen, adaptiveVision, memory, profile, utterances, conversationId,
         imageOps, scheduleTrigger, scheduleAdmin, runSpec, childHost, userScreens, personalSkills, selfConfig, runRecords, webSearch, self, selfOperate,
-        screenshotStore?.let { store -> { path, png -> store.save(path, png) } }, taskMemory = taskMemory, notices = notices)
+        screenshotStore?.let { store -> { path, png -> store.save(path, png) } }, taskMemory = taskMemory, notices = notices, skillFetch = skillFetch, webFetch = webFetch)
     val providers: List<CapabilityProvider> = listOf(
         object : CapabilityProvider {
             override val id = PHONE
@@ -261,10 +271,21 @@ fun toolDispatcher(
             override val id = "calls"
             override fun open(spec: RunSpec) = com.wangzan101.mika.core.calls.PhoneCallsCapability(port, spec.threadId, spec.preauthorizedCallNumber)
         }
+    }, phoneData?.let { port ->
+        object : CapabilityProvider {
+            override val id = com.wangzan101.mika.core.cap.phonedata.PHONE_DATA
+            override fun open(spec: RunSpec) = com.wangzan101.mika.core.cap.phonedata.PhoneDataCapability(port, mediaImporter,
+                if (mediaImporter != null) listOf(CopyMediaToWorkspace) else emptyList())
+        }
     }, helper?.let { port ->
         object : CapabilityProvider {
             override val id = DEVICE_FILES
             override fun open(spec: RunSpec) = DeviceFilesCapability(port, workspace, helperFileTools)
+        }
+    }, miniapps?.let { port ->
+        object : CapabilityProvider {
+            override val id = com.wangzan101.mika.core.miniapp.MINIAPP
+            override fun open(spec: RunSpec) = com.wangzan101.mika.core.miniapp.MiniAppCapability(port, spec) { name -> name in spec.goal }
         }
     }, pluginScriptRunner?.takeIf { pluginTools.isNotEmpty() }?.let { runner ->
         object : CapabilityProvider {
@@ -317,7 +338,7 @@ fun recordedTools(): ToolIndex = legacyNames().let { legacy -> ToolIndex(allTool
 
 /** All tools Claire may offer, in the order sent to the model. */
 internal fun allTools(): List<AgentTool> =
-    GeneralGroup.tools + PhoneCapability.tools() + WebGroup.tools + SandboxGroup.tools + com.wangzan101.mika.core.cap.audio.AudioGroup.tools + com.wangzan101.mika.core.cap.transcribe.TranscribeGroup.tools + com.wangzan101.mika.core.cap.image.ImageGroup.tools + com.wangzan101.mika.core.cap.video.VideoGroup.tools + RootGroup.tools + com.wangzan101.mika.core.calls.callAgentTools + helperFileTools + com.wangzan101.mika.core.cap.wechat.wechatOwnerAgentTools
+    GeneralGroup.tools + PhoneCapability.tools() + WebGroup.tools + SandboxGroup.tools + com.wangzan101.mika.core.cap.audio.AudioGroup.tools + com.wangzan101.mika.core.cap.transcribe.TranscribeGroup.tools + com.wangzan101.mika.core.cap.image.ImageGroup.tools + com.wangzan101.mika.core.cap.video.VideoGroup.tools + com.wangzan101.mika.core.miniapp.MiniAppGroup.tools + RootGroup.tools + com.wangzan101.mika.core.calls.callAgentTools + com.wangzan101.mika.core.cap.phonedata.PhoneDataGroup.tools + CopyMediaToWorkspace + helperFileTools + com.wangzan101.mika.core.cap.wechat.wechatOwnerAgentTools
 
 /** Declarations of all tools Claire may offer. */
 fun knownTools(): ToolIndex = ToolIndex(allTools())

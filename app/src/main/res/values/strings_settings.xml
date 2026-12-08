@@ -63,10 +63,12 @@
     <string name="settings_live_task_updates_detail">Choose whether to show your running tasks in the status bar</string>
     <string name="settings_keep_on">Keep screen on</string>
     <string name="settings_mute">Mute the app being used</string>
+    <string name="settings_animations_off">Turn off animations while working</string>
+    <string name="settings_animations_off_summary">Faster page switching, but animations stop on the whole phone while tasks run, including the apps you are using; restored when tasks end</string>
     <string name="settings_pace">Operating pace</string>
-    <string name="settings_pace_fast">Fast</string>
+    <string name="settings_pace_fast">Fast (default)</string>
     <string name="settings_pace_fast_detail">No pauses between steps; text is filled in at once</string>
-    <string name="settings_pace_standard">Standard (default)</string>
+    <string name="settings_pace_standard">Standard</string>
     <string name="settings_pace_standard_detail">Types like a person and pauses briefly between steps; slower in apps that block fast use</string>
     <string name="settings_pace_human">Human-like</string>
     <string name="settings_pace_human_detail">Slow in every app, reading each screen before going on</string>
@@ -112,7 +114,11 @@
     </plurals>
     <string name="routes_clear_all">Clear all</string>
     <string name="routes_clear_title">Clear all saved routes?</string>
-    <string name="routes_clear_body">After clearing, Claire works things out step by step again next time. Other settings aren’t affected.</string>
+    <string name="routes_clear_body">After clearing, Mika works things out step by step again next time. Other settings aren’t affected.</string>
+    <string name="routes_disabled_note">Paused after repeated misses. It won’t run on its own until you enable it again.</string>
+    <string name="routes_enable">Enable again</string>
+    <string name="routes_delete_title">Delete this route?</string>
+    <string name="routes_delete_body">“%1$s” will be removed. Other routes stay; Mika works this one out step by step next time.</string>
     <string name="clear">Clear</string>
     <string name="net_proxy">Network proxy</string>
     <string name="net_proxy_row_sub">For model requests, updates, the in-app browser and commands</string>
@@ -123,8 +129,8 @@
     <string name="net_proxy_container_only">https:// proxies are only used by commands in Files &amp; computing environment; Claire’s own connections stay direct. Use http:// or socks5:// to cover everything.</string>
     <string name="net_proxy_browser_unsupported">This phone’s WebView can’t use a separate proxy, so the in-app browser connects directly.</string>
     <string name="net_proxy_browser_socks_auth">The in-app browser can’t use a SOCKS proxy that needs a user name and password, so it connects directly.</string>
-    <string name="net_proxy_unreachable">Couldn’t reach the network proxy, or it didn’t pass the request on. Check that the proxy is running and that the address in Settings › Network proxy is right.</string>
-    <string name="net_proxy_auth_failed">The network proxy rejected the user name or password. Check them in Settings › Network proxy.</string>
+    <string name="net_proxy_unreachable">Couldn’t reach the network proxy, or it didn’t pass the request on. Check that the proxy is running and that the address in Settings › Advanced › Network proxy is right.</string>
+    <string name="net_proxy_auth_failed">The network proxy rejected the user name or password. Check them in Settings › Advanced › Network proxy.</string>
     <string name="sandbox_usage">Space used</string>
     <string name="sandbox_usage_total">Total</string>
     <string name="sandbox_usage_runtime">Runtime</string>
@@ -158,6 +164,9 @@
     <string name="skin_clear">Use the plain background</string>
     <string name="skin_failed">Couldn\'t read that image</string>
     <string name="skin_change">Choose another image</string>
+    <string name="logo_group">Logo</string>
+    <string name="logo_reset">Use the default logo</string>
+    <string name="logo_about">The floating capsule and the logo inside the app use this image. The home screen icon stays the same.</string>
     <string name="skin_scrim">Dim the image</string>
     <string name="skin_position">Image position</string>
     <string name="skin_blur">Blur</string>
@@ -200,6 +209,8 @@
     <string name="mcp_servers_signing_in">Waiting for browser sign-in…</string>
     <string name="mcp_servers_sign_in_ok">Signed in. Use Save &amp; test to check tools.</string>
     <string name="mcp_servers_sign_in_failed">Sign-in failed: %1$s</string>
+    <string name="mcp_oauth_page_ok">Sign-in complete. You can return to Mika.</string>
+    <string name="mcp_oauth_page_failed">Sign-in failed. Return to Mika and try again.</string>
     <string name="mcp_servers_run_failed">MCP servers unavailable: %1$s</string>
     <string name="mcp_servers_status_ok">Available · %1$d tools</string>
     <string name="mcp_servers_status_fail">Connection failed: %1$s</string>
@@ -247,6 +258,10 @@
     <string name="mcp_manage_reauthorize">Sign in again</string>
     <string name="mcp_manage_replace">Replace credentials</string>
     <string name="mcp_manage_replace_hint">Leave a field blank to keep the current value.</string>
+    <string name="mcp_manage_replace_single_hint">Enter a new credential to replace the current value.</string>
+    <string name="mcp_manage_clear_token">Clear saved token</string>
+    <string name="mcp_clear_token_title">Clear saved access token?</string>
+    <string name="mcp_clear_token_body">Removes the saved access token for this server from this phone. Future requests will connect without a token.</string>
     <string name="mcp_manage_edit">Edit details</string>
     <string name="mcp_manage_delete_note">Deleting removes this server and its saved credentials from Claire. It does not revoke access you granted on the service\'s own site.</string>
     <string name="mcp_custom_headers">Request headers</string>
@@ -281,6 +296,8 @@
     <string name="settings_capabilities">Capabilities</string>
     <string name="settings_preferences">Preferences</string>
     <string name="settings_data">Data</string>
+    <string name="settings_keep_run_screens">Keep run screenshots</string>
+    <string name="settings_keep_run_screens_sub">Run records keep the screens Mika read so you can review a task later. Turn off to stop saving them and delete the ones already saved.</string>
     <string name="settings_extensions">Extensions &amp; connections</string>
     <string name="settings_network">Network</string>
     <string name="settings_runtime">Runtime</string>
@@ -304,11 +321,13 @@
         <item quantity="other">%1$d MB</item>
     </plurals>
     <string name="settings_workspace_size_limit">Per-workspace storage limit</string>
-    <string name="settings_workspace_size_limit_sub">Storage room for chat attachments and device file imports. Default is 4 GB.</string>
+    <string name="settings_workspace_size_limit_sub">Room for each workspace, counting everything saved there: files made in the sandbox, chat attachments, device file imports, images from chat apps and files sent from a computer. Default is 4 GB.</string>
     <plurals name="settings_workspace_size_limit_gb_n">
         <item quantity="one">%1$d GB</item>
         <item quantity="other">%1$d GB</item>
     </plurals>
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_empty">No matching settings</string>
+    <string name="settings_splash_skip">Skip splash ads</string>
+    <string name="settings_splash_skip_sub">Tap \"Skip\" when an app you open shows a launch ad</string>
 </resources>

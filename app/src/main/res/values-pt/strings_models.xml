@@ -296,6 +296,7 @@
     <string name="models_group_members">Membros</string>
     <string name="models_group_member_count">%1$d modelos</string>
     <string name="models_group_no_members">Ainda não há membros. Adicione pelo menos um modelo.</string>
+    <string name="models_group_all_members_added">Todos os modelos disponíveis já estão neste grupo.</string>
     <string name="models_group_priority">Prioridade %1$d</string>
     <string name="models_group_up">Subir</string>
     <string name="models_group_down">Descer</string>
@@ -340,13 +341,9 @@
     <string name="model_fallback_move_down">Mover para baixo</string>
     <string name="model_fallback_move_up_desc">Mover reserva nº %1$d para cima</string>
     <string name="model_fallback_move_down_desc">Mover reserva nº %1$d para baixo</string>
-    <string name="account_manage_opencode">Abrir OpenCode Console</string>
-    <string name="account_signed_in_note_opencode">A usar a sua subscrição OpenCode Go. A utilização é partilhada com outros clientes desta conta. Os dados de início de sessão são guardados encriptados apenas neste telemóvel.</string>
-    <string name="account_signed_out_note_opencode">Sessão terminada neste telemóvel. Também pode remover este dispositivo no OpenCode Console. As escolhas de modelo mantêm-se.</string>
-    <string name="signin_opencode_body">Use os modelos do OpenCode Go no Claire com a sua subscrição OpenCode Go. O início de sessão acontece na página do OpenCode; os pedidos vão diretamente para a gateway de inferência do OpenCode.</string>
-    <string name="signin_opencode_code_body">A página de confirmação do OpenCode está aberta. Verifique se o código corresponde ao de baixo e aprove.</string>
-    <string name="signin_opencode_note">Isto usa o início de sessão público da ferramenta de linha de comandos do OpenCode. Os dados de início de sessão são guardados encriptados apenas neste telemóvel e nunca são escritos nos registos.</string>
-    <string name="signin_opencode_starting">A abrir a página de confirmação do OpenCode…</string>
-    <string name="signin_opencode_title">Iniciar sessão com OpenCode Go</string>
-    <string name="signin_row_opencode">Usa a sua subscrição OpenCode Go</string>
+    <string name="provider_edit_url_title">Editar URL base</string>
+    <string name="provider_url_edit_hint">ex.: http://machine.local:11434/v1</string>
+    <string name="provider_url_invalid">Digite uma URL http:// ou https:// válida</string>
+    <string name="provider_url_duplicate">Já existe um provedor com este endereço</string>
+    <string name="provider_url_save_failed">Não foi possível salvar a URL; tente novamente</string>
 </resources>

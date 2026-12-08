@@ -10,6 +10,7 @@ object ProviderKeySites {
     private val byHost: Map<String, String> = mapOf(
         "api.deepseek.com" to "https://platform.deepseek.com/api_keys",
         "dashscope.aliyuncs.com" to "https://bailian.console.aliyun.com/#/api-key",
+        "token-plan.cn-beijing.maas.aliyuncs.com" to "https://bailian.console.aliyun.com/cn-beijing/subscription/token-plan/personal",
         "api.moonshot.cn" to "https://platform.moonshot.cn/console/api-keys",
         "open.bigmodel.cn" to "https://bigmodel.cn/usercenter/proj-mgmt/apikeys",
         "api.siliconflow.cn" to "https://cloud.siliconflow.cn/account/ak",

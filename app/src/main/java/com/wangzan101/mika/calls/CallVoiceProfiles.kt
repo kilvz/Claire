@@ -16,7 +16,16 @@ import kotlinx.serialization.json.Json
 import java.util.UUID
 
 @Serializable
-enum class CallVoiceProtocol { VOLC_DUPLEX, OPENAI_REALTIME }
+enum class CallVoiceProtocol {
+    VOLC_DUPLEX,
+    OPENAI_REALTIME,
+    ;
+
+    /** The in-app call needs a bidirectional realtime dialogue with tool calls; both protocols carry one. */
+    val supportsInAppCall: Boolean get() = when (this) {
+        VOLC_DUPLEX, OPENAI_REALTIME -> true
+    }
+}
 
 @Serializable
 data class CallVoiceProfile(
@@ -236,10 +245,9 @@ class CallVoiceProfileStore internal constructor(
     }
 
     private fun validate(profile: CallVoiceProfile) {
-        require(Regex("[A-Za-z0-9_-]{1,100}").matches(profile.id)) { "Invalid profile ID" }
-        require(profile.name.isNotBlank() && profile.name.length <= CallVoiceProfile.MAX_NAME) { "The profile name must be 1–${CallVoiceProfile.MAX_NAME} characters" }
-        require(profile.endpoint.length <= CallVoiceProfile.MAX_ENDPOINT) { "The endpoint is too long" }
-        if (profile.protocol == CallVoiceProtocol.OPENAI_REALTIME) require(profile.endpoint == OpenAiCallProtocol.ENDPOINT) { "Invalid OpenAI endpoint" }
+        require(Regex("[A-Za-z0-9_-]{1,100}").matches(profile.id)) { "配置编号无效" }
+        require(profile.name.isNotBlank() && profile.name.length <= CallVoiceProfile.MAX_NAME) { "配置名称需为 1–${CallVoiceProfile.MAX_NAME} 字" }
+        require(profile.endpoint.length <= CallVoiceProfile.MAX_ENDPOINT) { "接口地址过长" }
         val uri = runCatching { java.net.URI(profile.endpoint) }.getOrNull()
         require(uri != null && uri.scheme == "wss" && !uri.host.isNullOrBlank() && uri.userInfo == null) { "The endpoint must be a valid wss address" }
         require(profile.model.isNotBlank() && profile.model.length <= CallVoiceProfile.MAX_MODEL && profile.model.all { it.code in 33..126 }) { "Invalid realtime model name" }

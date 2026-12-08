@@ -32,6 +32,7 @@ internal inline fun ShellService.injectPairTo(down: InputEvent, up: InputEvent, 
 
 @SuppressLint("PrivateApi")
 internal fun ShellService.inject(event: InputEvent, displayId: Int, waitForFinish: Boolean = false): Boolean = try {
+    awake.beforeUse(displayId)
     event.javaClass.getMethod("setDisplayId", Int::class.java).invoke(event, displayId)
     val manager = inputManager()
     manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java)
@@ -50,6 +51,7 @@ internal fun ShellService.inject(event: InputEvent, displayId: Int, waitForFinis
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid: Int): Boolean = try {
+    awake.beforeUse(displayId)
     event.javaClass.getMethod("setDisplayId", Int::class.java).invoke(event, displayId)
     val manager = inputManager()
     manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java, Int::class.java)

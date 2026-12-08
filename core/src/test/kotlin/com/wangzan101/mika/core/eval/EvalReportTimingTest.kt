@@ -27,12 +27,12 @@ class EvalReportTimingTest {
         assertTrue(md, "inlineScreen,replay" in md)
     }
 
-    // The shares add up to 100%: everything besides model and tools is "other/waiting for the user"; when waiting time was not measured, the no-data marker is shown instead
+    // 占比加起来是 100%:模型、工具之外的是「其他/等用户」;没量到节奏停留时写「(暂无数据)」
     @Test fun sharesSumToHundredWithOtherRow() {
         val scores = listOf(pair("a", 4, 400, 100, 5_000, 2_000), pair("b", 6, 300, 50, 5_000, 2_000), pair("c", 10, 300, 100, 5_000, 1_000))
         val md = EvalReport.markdown("r1", "m", scores, emptyList(), null)
-        assertTrue(md, "| Other/waiting for the user share | 33.3% |" in md)
-        assertTrue(md, "| Of which waiting for the UI | (no data yet) |" in md)
+        assertTrue(md, "| 其他/等用户占比 | 33.3% |" in md)
+        assertTrue(md, "| 其中节奏停留占比 | (暂无数据) |" in md)
     }
 
     // Replay eval: variants' replay hits, hand-backs and completions after a hand-back; the original tasks are listed separately and do not enter the metrics

@@ -47,7 +47,8 @@ class AgentLoopRecordTest {
             reply(call("phone_tap", """{"x":500,"y":500}""")),
             com.wangzan101.mika.core.testing.answerReply("好了"),
         )
-        val ev = run(m).events
+        // 开局各段耗时(opening_ms)另有测试,这里不看
+        val ev = run(m).events.filterNot { it is RunEvent.State && it.name == com.wangzan101.mika.core.agent.AgentLoop.OPENING_STATE }
         assertEquals(
             // No element at the coordinates: an irreversible decision cannot be judged, so it is allowed through and a gate_unresolved entry is recorded
             // The last reply without a tool call is the answer: checked literally first, then the sources the code found are recorded
@@ -282,8 +283,9 @@ class AgentLoopRecordTest {
             reply(call("handle_obstacle", """{"kind":"bogus"}""")),
             com.wangzan101.mika.core.testing.answerReply("x"),
         )
-        val ev = run(m).events
-        // Only a valid report records a barrier, and it follows right after its tool result
+        // 开局各段耗时(opening_ms)另有测试,这里不看
+        val ev = run(m).events.filterNot { it is RunEvent.State && it.name == com.wangzan101.mika.core.agent.AgentLoop.OPENING_STATE }
+        // 只有合法的上报记一条障碍,且紧跟它的工具结果
         val b = ev.filterIsInstance<RunEvent.Barrier>()
         assertEquals(listOf("access_blocked"), b.map { it.kind })
         val at = ev.indexOf(b.single())

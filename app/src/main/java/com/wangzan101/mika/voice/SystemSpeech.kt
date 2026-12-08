@@ -8,11 +8,14 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognitionListener
+import android.provider.Settings
 import android.speech.RecognitionService
 import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import com.wangzan101.mika.core.device.DeviceProfile
+import com.wangzan101.mika.core.device.VendorFamily
 import com.wangzan101.mika.i18n.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import java.util.Locale
@@ -55,16 +58,9 @@ object SystemSpeech {
     fun capability(context: Context, silent: Boolean = false): SystemCapability {
         val onDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
-        val online = runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false)
-        // Only ask the package manager when the system reports nothing: a registered service that is not the default
-        // is still usable by name, so an installed recognizer keeps built-in recognition available.
-        val installed = (online || onDevice) || services(context).any { it.open }
-        return SystemCapability(
-            available = installed,
-            onDevice = onDevice,
-            responsive = !silent,
-            defaultService = SpeechServiceMic.defaultService(context)?.flattenToShortString(),
-        )
+        // Mika 自己登记的识别服务只是给默认数字助理占位的(见 assist/MikaRecognitionService),不算
+        val online = runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false) && services(context).isNotEmpty()
+        return SystemCapability(available = online || onDevice, onDevice = onDevice, responsive = !silent)
     }
 
     /**
@@ -134,78 +130,44 @@ object SystemSpeech {
      * [RecognizerService.permission] is the permission required to bind it. Used for diagnostics and [attempts].
      * The query is cached briefly: capability checks happen several times per press, and installing an app in the meantime is rare.
      */
-    fun services(context: Context): List<RecognizerService> {
-        val now = System.currentTimeMillis()
-        servicesCache?.let { (at, list) ->
-            if (now - at in 0..SERVICES_TTL_MS) return list
-        }
-        val found = runCatching {
-            context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0).map { r ->
+    fun services(context: Context): List<RecognizerService> = runCatching {
+        context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
+            // Mika 自己的是给默认数字助理占位的,不能识别
+            .filter { it.serviceInfo.packageName != context.packageName }
+            .map { r ->
                 val s = r.serviceInfo
                 RecognizerService(ComponentName(s.packageName, s.name).flattenToShortString(), s.exported, s.permission)
             }
-        }.getOrDefault(emptyList())
-        // Package visibility can hide a service from queryIntentServices on some OEM builds even with the manifest
-        // query declared. Add Google's known components by package when they are installed, enabled and exported;
-        // they are the recognizers this app is meant to use.
-        val known = KNOWN_GOOGLE_SERVICES.mapNotNull { component -> installedService(context, component) }
-        val all = (found + known).distinctBy { ComponentName.unflattenFromString(it.component) ?: it.component }
-        servicesCache = now to all
-        return all
-    }
-
-    @Volatile
-    private var servicesCache: Pair<Long, List<RecognizerService>>? = null
-
-    private const val SERVICES_TTL_MS = 5_000L
-
-    /** Google's recognition components; the app names these directly when the system query comes back empty. */
-    private val KNOWN_GOOGLE_SERVICES = listOf(
-        "$GOOGLE_APP_PACKAGE/com.google.android.voicesearch.serviceapi.GoogleRecognitionService",
-        "$SPEECH_APP_PACKAGE/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService",
-        "$SYSTEM_INTELLIGENCE_PACKAGE/com.google.android.apps.miphone.aiai.app.AiAiSpeechRecognitionService",
-    )
-
-    /** A known Google service only when it is present, enabled and exported (otherwise another app cannot bind it). */
-    private fun installedService(context: Context, component: String): RecognizerService? = runCatching {
-        val name = ComponentName.unflattenFromString(component) ?: return null
-        val info = context.packageManager.getServiceInfo(name, 0)
-        if (!info.exported || !info.enabled) return null
-        if (!context.packageManager.getApplicationInfo(name.packageName, 0).enabled) return null
-        RecognizerService(ComponentName(info.packageName, info.name).flattenToShortString(), true, info.permission)
-    }.getOrNull()
+    }.getOrDefault(emptyList())
 
     /**
-     * The recognition services tried in order during one session; null is the system default one (not named explicitly, left to the system to pick).
-     * One previously tried by name that responded ([remembered], still on the phone) comes first; then the system entry, then the other registered services, Google's first.
-     * [hasSystemEntry] is false when the phone reports no default service (and no on-device entry): asking for "the default" would only wait for something that is not there,
-     * so the installed services are named directly instead.
-     * With a system entry and a single registered service, only the default is tried (that service is presumably it); in compatibility mode the named candidate is kept anyway.
-     * At most [MAX_ATTEMPTS] are tried, so the person holding the button does not wait for nothing.
+     * 系统默认的识别服务是不是 Mika 自己:用户把 Mika 设成默认数字助理时,安卓通常把默认识别服务一起换成助理登记的那个(占位的)。
+     * 这时不能交给系统默认的,见 [attempts] 的 skipDefault。
+     */
+    fun defaultIsSelf(context: Context): Boolean = runCatching {
+        Settings.Secure.getString(context.contentResolver, "voice_recognition_service")
+            ?.let(ComponentName::unflattenFromString)?.packageName == context.packageName
+    }.getOrDefault(false)
+
+    /** [attempts] 接上这台手机:登记的识别服务(不含 Mika 自己)、默认的是不是 Mika。 */
+    fun attempts(context: Context, remembered: String?, compatibility: Boolean = false): List<String?> =
+        attempts(services(context), remembered, compatibility, skipDefault = defaultIsSelf(context))
+
+    /**
+     * 一次会话依次去试的识别服务,null 是系统默认的那个(不点名,由系统挑)。
+     * 之前点名试过、回了话的([remembered],还在手机上)排最前;默认的一个回调都不给时,再点名试其余的,对别的 App 开放的先试。
+     * 兼容模式下即使只登记了一个服务,也保留点名的候选:登记了服务不代表系统已选好默认的。
+     * 其他设备保持原有的候选规则;最多试 [MAX_ATTEMPTS] 个,免得按着的人干等。
+     * [skipDefault]:系统默认的是 Mika 自己(见 [defaultIsSelf]),不试默认的,改为点名试其余登记的(只有一个也试)。
      */
     fun attempts(
-        services: List<RecognizerService>,
-        remembered: String?,
-        compatibility: Boolean = false,
-        hasSystemEntry: Boolean = true,
+        services: List<RecognizerService>, remembered: String?, compatibility: Boolean = false, skipDefault: Boolean = false,
     ): List<String?> {
         val known = remembered?.takeIf { r -> services.any { it.component == r } }
-        val named = services
-            .filter { it.component != known }
-            .sortedWith(compareBy({ googleRank(it) }, { !it.open }))
-            .map { it.component }
-        // With a single service and a system entry, that service is the default: try only the default instead of naming it and waiting again for nothing.
-        val others = if (hasSystemEntry && services.size < 2 && !compatibility) emptyList() else named
-        val systemEntry = if (hasSystemEntry) listOf<String?>(null) else emptyList()
-        return (listOfNotNull(known) + systemEntry + others).take(MAX_ATTEMPTS).ifEmpty { listOf(null) }
-    }
-
-    /** Google's recognizers are preferred among named candidates, whichever app currently hosts them. */
-    private fun googleRank(service: RecognizerService): Int = when {
-        service.component.startsWith("$GOOGLE_APP_PACKAGE/") -> 0
-        service.component.startsWith("$SPEECH_APP_PACKAGE/") -> 1
-        service.component.startsWith("$SYSTEM_INTELLIGENCE_PACKAGE/") -> 2
-        else -> 3
+        val others = if (services.size < 2 && !compatibility && !skipDefault) emptyList() else
+            services.filter { it.component != known }.sortedBy { !it.open }.map { it.component }
+        val default = if (skipDefault) emptyList() else listOf(null)
+        return (listOfNotNull(known) + default + others).take(MAX_ATTEMPTS)
     }
 
     /**
@@ -216,7 +178,7 @@ object SystemSpeech {
         manufacturer: String = Build.MANUFACTURER,
         incremental: String = Build.VERSION.INCREMENTAL,
         sdk: Int = Build.VERSION.SDK_INT,
-    ): Boolean = sdk >= 34 && manufacturer.trim().lowercase(Locale.ROOT) in setOf("xiaomi", "redmi", "poco") &&
+    ): Boolean = sdk >= 34 && DeviceProfile.family(manufacturer, null) == VendorFamily.Xiaomi &&
         Regex("""^OS[0-9]+\..*""").matches(incremental.trim())
 
     /** How many recognition services one session may try (including the default). */
@@ -704,7 +666,8 @@ class SystemSpeechSession(
 
     // Placed after all properties: onMain runs immediately on the main thread, so the timers and other properties used by open are already initialized at this point
     init {
-        onMain { open(onDevice && attempts.firstOrNull() == null) }
+        // 默认的排第一(没记住点名试通的那个),或默认的是 Mika 自己、不在候选里时,先用本机识别
+        onMain { open(onDevice && (attempts.firstOrNull() == null || null !in attempts)) }
     }
 
     companion object {

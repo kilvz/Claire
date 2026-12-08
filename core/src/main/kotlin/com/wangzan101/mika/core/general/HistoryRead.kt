@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.general
 
 import com.wangzan101.mika.core.agent.NoticeTurn
 import com.wangzan101.mika.core.agent.Turn
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.screen.observation.ObsKind
 import com.wangzan101.mika.core.screen.observation.Observation
 import com.wangzan101.mika.core.screen.observation.Trust
@@ -180,7 +181,7 @@ internal object HistoryRead : AgentTool {
 
     private fun time(ms: Long, zone: ZoneId) = TIME.format(Instant.ofEpochMilli(ms).atZone(zone))
 
-    private fun clip(s: String, max: Int) = if (s.length <= max) s else s.take(max - 1) + "…"
+    private fun clip(s: String, max: Int) = if (s.length <= max) s else s.takeWhole(max - 1) + "…"
 
     /**
      * The result of a turn. For a notification-reminder turn ([NoticeTurn]) the listed text was written by another app and another person: it is wrapped in the untrusted marker before being returned and marked with [NOTICE] —

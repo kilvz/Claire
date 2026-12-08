@@ -73,7 +73,9 @@ class WebTab(
         fun onDownload(tab: WebTab, url: String, userAgent: String, contentDisposition: String?, mime: String?) {}
         /** The page URL, title or load progress changed (refresh the address bar and progress bar of visible tabs). */
         fun onPageChanged(tab: WebTab) {}
-        /** The page raised a dialog, recorded in [dialogs] awaiting a reply. */
+        /** 主文档开始换到新的一页(不只是地址变化、页内跳转)。 */
+        fun onNavigationStarted(tab: WebTab) {}
+        /** 页面弹了框,记在 [dialogs] 里等回话。 */
         fun onDialog(tab: WebTab) {}
         /** The current page's favicon was received. */
         fun onIcon(tab: WebTab, icon: Bitmap) {}
@@ -225,6 +227,7 @@ class WebTab(
                 httpErrorStatus = null
                 mainUrl = url
                 devtools.onPageStarted(this@WebTab, url)
+                listener?.onNavigationStarted(this@WebTab)
                 listener?.onPageChanged(this@WebTab)
             }
 
@@ -444,7 +447,9 @@ class WebTab(
         val done = CompletableDeferred<Boolean>()
         pending = done
         loading = true
-        view.loadUrl(url)
+        // Mika 去打开一个网址,要的是这一刻的页面:主文档像浏览器「刷新」一样先问服务器(没改过回 304,照用缓存),
+        // 不把没写明有效期的旧副本直接当新的;页面里的图片、脚本照常走缓存
+        view.loadUrl(url, REVALIDATE)
         val ok = withTimeoutOrNull(timeoutMs) { done.await() }
         lastLoadFinished = ok != null
         if (ok == null) {
@@ -470,6 +475,7 @@ class WebTab(
     companion object {
         private const val TAG = "MikaWebTab"
         private const val PROFILE = "mika"
+        private val REVALIDATE = mapOf("Cache-Control" to "max-age=0")
 
         /**
          * The cookie store holding web login data: the mika profile's when multiple profiles are supported, otherwise the default one. Call on the main thread.

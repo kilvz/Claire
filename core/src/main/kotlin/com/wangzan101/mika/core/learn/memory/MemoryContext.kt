@@ -27,6 +27,12 @@ object MemoryContext {
     const val MAX_TOKENS = 800
     /** Overall cap for full injection; exceeding it means it is time to fall back to retrieval (see [Mode.Auto]). */
     const val FULL_MAX_TOKENS = 4_000
+    /** 上下文窗口大时全量注入能放得更多;最少仍是 [FULL_MAX_TOKENS],最多 [FULL_CAP_TOKENS]。 */
+    const val FULL_CAP_TOKENS = 32_000
+
+    /** 全量注入的上限跟着主模型窗口走:窗口的 1/16,夹在 [FULL_MAX_TOKENS] 与 [FULL_CAP_TOKENS] 之间;窗口未知(≤0)按最小值。 */
+    fun fullBudget(contextTokens: Int?): Int =
+        ((contextTokens ?: 0) / 16).coerceIn(FULL_MAX_TOKENS, FULL_CAP_TOKENS)
     const val MAX_PINNED = 5
     const val MAX_RELEVANT = 8
     const val MAX_PROCEDURES = 3
@@ -52,13 +58,15 @@ object MemoryContext {
         lastUserTurn: String?,
         rewrite: (String) -> String = { it },
         mode: Mode = Mode.Relevant,
+        /** 主模型上下文窗口(token);决定全量注入的上限,见 [fullBudget]。 */
+        contextTokens: Int? = null,
     ): MemoryBlock {
+        val fullMax = fullBudget(contextTokens)
         val active = items.filter { it.status == MemoryStatus.active }
         if (active.isEmpty()) return MemoryBlock(null, emptyList())
-        if (mode == Mode.Full) full(active, rewrite)?.let { return it }
-        // Auto: if it fits, give everything without dropping any; if not (memory has grown large), fall back to
-        // retrieval instead of cramming tens of thousands of characters into the context
-        if (mode == Mode.Auto) fullIfFits(active, rewrite)?.let { return it }
+        if (mode == Mode.Full) full(active, rewrite, fullMax)?.let { return it }
+        // Auto:装得下就一条不落全给;装不下(记忆已经很多)退回检索,不硬塞几万字进上下文
+        if (mode == Mode.Auto) fullIfFits(active, rewrite, fullMax)?.let { return it }
 
         val query = listOfNotNull(goal, lastUserTurn).joinToString("\n")
         val ranked = MemoryIndex(active).search(query, limit = active.size)
@@ -100,13 +108,13 @@ object MemoryContext {
      * When over [FULL_MAX_TOKENS], drop the oldest ordinary entries first, then procedures; if it is still over after
      * dropping everything, return null (hand over to retrieval).
      */
-    private fun full(active: List<MemoryItem>, rewrite: (String) -> String): MemoryBlock? {
+    private fun full(active: List<MemoryItem>, rewrite: (String) -> String, max: Int): MemoryBlock? {
         val (allFacts, allProcedures) = ordered(active)
         val facts = allFacts.toMutableList()
         val procedures = allProcedures.toMutableList()
         while (facts.isNotEmpty() || procedures.isNotEmpty()) {
             val (message, ids) = render(facts + procedures, rewrite)
-            if (TokenEstimate.of(message) <= FULL_MAX_TOKENS) return MemoryBlock(message, ids)
+            if (TokenEstimate.of(message) <= max) return MemoryBlock(message, ids)
             if (facts.isNotEmpty()) facts.removeAt(facts.lastIndex) else procedures.removeAt(procedures.lastIndex)
         }
         return null
@@ -117,10 +125,10 @@ object MemoryContext {
      * Procedures are not cut either: truncating to the first few by update time would drop the one relevant to this
      * task (truncation by relevance happens only in retrieval).
      */
-    private fun fullIfFits(active: List<MemoryItem>, rewrite: (String) -> String): MemoryBlock? {
+    private fun fullIfFits(active: List<MemoryItem>, rewrite: (String) -> String, max: Int): MemoryBlock? {
         val (facts, procedures) = ordered(active, maxProcedures = Int.MAX_VALUE)
         val (message, ids) = render(facts + procedures, rewrite)
-        return if (TokenEstimate.of(message) <= FULL_MAX_TOKENS) MemoryBlock(message, ids) else null
+        return if (TokenEstimate.of(message) <= max) MemoryBlock(message, ids) else null
     }
 
     private fun ordered(active: List<MemoryItem>, maxProcedures: Int = MAX_PROCEDURES): Pair<List<MemoryItem>, List<MemoryItem>> {

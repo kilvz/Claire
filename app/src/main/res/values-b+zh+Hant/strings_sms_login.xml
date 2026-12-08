@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">簡訊驗證碼登入（實驗性）</string>
+    <string name="sms_login_title">簡訊驗證碼登入</string>
     <string name="sms_login_enable">允許簡訊驗證碼登入</string>
     <string name="sms_login_default_off">預設關閉 · 本機可信設定</string>
     <string name="sms_login_limits">已設定的原生 App 可自動登入，嚴格比對簽章、發送方、服務及帳戶，無須每次確認。證據或權限不足時手動接管。驗證後恢復原生文字讀屏；本次圖像留在本機。</string>

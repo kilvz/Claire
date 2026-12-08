@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.model.takeWhole
+
 /**
  * How a user message that quotes an earlier message is written: the first line states whose words are quoted (fixed
  * English the model understands at a glance; the conversation page recognizes this line), then every line starting
@@ -31,15 +33,18 @@ object QuoteMessage {
     /** A message split apart: [quote] is the quoted message (null when nothing is quoted), [words] are the user's words this time (the original text when nothing is quoted). */
     data class Parsed(val quote: Quote?, val words: String)
 
-    /** Quoted content: trimmed, and truncated with "…" appended when it exceeds [MAX_CHARS]. */
-    fun clip(text: String): String {
+    /** 引的内容:去掉首尾空白,超过 [max] 截断加「…」。 */
+    fun clip(text: String, max: Int = MAX_CHARS): String {
         val t = text.trim()
-        return if (t.length <= MAX_CHARS) t else t.take(MAX_CHARS).trimEnd() + "…"
+        return if (t.length <= max) t else t.takeWhole(max).trimEnd() + "…"
     }
 
-    /** The quote comes first and the words after it; with no quote, or empty quoted content, it is just the original text. */
-    fun compose(quote: Quote?, words: String): String {
-        val body = quote?.let { clip(it.text) }?.takeIf { it.isNotEmpty() } ?: return words
+    /**
+     * 引用在前,话在后;没有引用或引的内容是空的时就是原话。引的内容按 [max] 截(用户在输入框引一条是 [MAX_CHARS];
+     * 前台把一件任务的完整结果交给另一件时不截)。
+     */
+    fun compose(quote: Quote?, words: String, max: Int = MAX_CHARS): String {
+        val body = quote?.let { clip(it.text, max) }?.takeIf { it.isNotEmpty() } ?: return words
         val block = (listOf(quote.from.header) + body.lines().map { if (it.isBlank()) ">" else "> $it" }).joinToString("\n")
         return if (words.isEmpty()) block else "$block\n\n$words"
     }

@@ -9,6 +9,8 @@ object SandboxPaths {
     const val SKILLS = "/opt/mika/skills"
     /** MCP package cache shared by all workspaces and writable inside the sandbox (written only by commands through a bind mount; not shared through the normalize/isWritable bridge). */
     const val MCP_CACHE = "/opt/mika/mcp-cache"
+    /** 用户家目录:宿主上放在根文件系统之外,换运行环境时保留(见 app 的 SandboxDirs.home)。 */
+    const val HOME = "/root"
 
     /** A single file name: no path separators, control characters, format characters (bidi overrides, zero width and the like, which can make the displayed name differ from the actual one) or line/paragraph separators. */
     fun plainName(n: String): Boolean =

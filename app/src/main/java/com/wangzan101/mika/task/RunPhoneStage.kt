@@ -136,7 +136,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
             // A helper that was only started by a USB command has stopped: say plainly that the command must be run again instead of sending people to look for wireless debugging
             throw PhoneUnavailable(
                 when (phoneServices.shellControl.restart) {
-                    HelperRestart.UsbCommand -> NO_PHONE_HELPER_USB
+                    HelperRestart.UsbCommand, HelperRestart.LocalPort -> NO_PHONE_HELPER_USB
                     HelperRestart.Shizuku -> NO_PHONE_HELPER_SHIZUKU
                     HelperRestart.Wireless, HelperRestart.None -> NO_PHONE_HELPER
                 },
@@ -146,7 +146,8 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     val a11y = AccessibilityRepair.awaitService(ScreenAccessibility.instance, phoneServices.recovery.accessibilityRepair.phase, A11Y_WAIT_MS)
         ?: throw PhoneUnavailable(StatusCopy.accessibilityUnavailable(phoneServices.recovery.accessibility.value.enabled))
     recovery.beginRun(shell, key)
-    // Only tasks that have used the phone follow the shell's fate: when the shell dies, the virtual display and the apps on it die with it
+    if (FeatureFlags.get(service).animationsOffInTasks()) recovery.holdAnimations(shell)
+    // 只有用过手机的任务才跟着 shell 的死活:shell 没了,虚拟屏和上面的 App 一起没了
     shellDeath = IBinder.DeathRecipient {
         shellDied = true
         val running = loop
@@ -211,8 +212,8 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
         handedOver = { handoverRef?.handedOver == true },
         // Typing comes out in bursts; apps that limit browsing speed (human-like/override in settings) type more slowly
         typing = { pkg -> pace.of(pkg).typing() },
-        // Mute before launch so the first seconds are silent too; restore if the launch is rejected
-        beforeOpen = muter::beforeOpen,
+        // 启动前就静上,开头几秒也没声;启动被拒就还原
+        onBeforeOpen = muter::beforeOpen,
         notOpened = muter::notOpened,
         appAccess = appAccess,
         shareAudioFile = { path -> phoneRuntime.shareWorkspaceAudio(path) },
@@ -264,18 +265,19 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     val shellUp = ph.shellUp
     val states = ph.states
     val app = service.application as MikaApp
-    // WeChat uses only the independent authorization of the currently bound session; the Channel origin and the existing confirmation/handover rules are still kept.
-    // UI tasks follow the on-device switch (rechecked on every decision); scheduled tasks need either the remote or the local switch.
+    // 远程渠道各自声明能否解锁、各用当前绑定会话的独立授权；仍保留 Channel 来源及原有确认/接管规则。
+    // 界面任务跟着本机开关走、电脑任务跟着远程开关走(判定每次重查);定时任务远程/本机两个开关任一即可。
     val unlockAuthorized = taskUnlockAuthorization(provenance.origin, channelPeer,
-        localUnlockEnabled = { app.deviceAccess.settings.localEnabled }) { peer ->
-        app.wechat.store.canUnlock(peer)
-    }
-    // On-device tasks (UI/scheduled) use the local path when the local switch is on; remote origins always take the remote path
+        localUnlockEnabled = { app.deviceAccess.settings.localEnabled },
+        remoteUnlockEnabled = { app.deviceAccess.settings.enabled }, channelUnlock = app.channels::unlockCheck)
+    // 本机任务(界面/定时)在本机开关开着时走本机分流;远程来源永远走远程分流
     fun useLocalUnlock() = (provenance.origin == RunOrigin.Ui || provenance.origin == RunOrigin.Trigger) &&
         app.deviceAccess.settings.localEnabled
     var unlockWasLocal = false
     val taskGate = TaskGate(states.locked, shellUp,
         refreshLocked = states::refresh,
+        // 没人在等它点「继续」的运行,这条暂停最多等到上限(见 TaskGate.resumeTimeoutFor)
+        resumeTimeoutMs = TaskGate.resumeTimeoutFor(provenance.attendance),
         unattendedUnlock = unlockAuthorized?.let { authorized ->
             {
                 // Relocking uses the accessibility global action and the guard uses a notification; without both the obligation to "lock back" cannot stand, so do not unlock.
@@ -312,12 +314,15 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
         recoverUnlockFailure = { unlockAuthorized != null },
         onRecoveryFailure = { status -> service.notifyUnlockRecoveryNeeded(conversationId, status) },
         unlockFailureMessage = {
-            tr(when {
-                provenance.origin == RunOrigin.Channel -> R.string.wechat_unlock_failed
-                // UI tasks only ever take the local path; scheduled tasks get guidance for the path actually taken this time
-                provenance.origin == RunOrigin.Ui || unlockWasLocal -> R.string.device_local_unlock_failed
-                else -> R.string.trigger_unlock_failed
-            })
+            // 渠道任务按发起它的渠道指路(每个渠道设置里都有自己的解锁授权)
+            val channelTitle = channelPeer?.takeIf { provenance.origin == RunOrigin.Channel }
+                ?.let { app.channels.titleRes(it.channelId) }
+            when {
+                channelTitle != null -> tr(R.string.channel_unlock_failed, tr(channelTitle))
+                // 界面任务只有本机分流;定时任务按这次实际走的分流给指引
+                provenance.origin == RunOrigin.Ui || unlockWasLocal -> tr(R.string.device_local_unlock_failed)
+                else -> tr(R.string.trigger_unlock_failed)
+            }
         },
     ) {
         moveBackTarget(ph)

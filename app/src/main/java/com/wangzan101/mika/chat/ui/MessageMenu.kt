@@ -79,6 +79,9 @@ internal class MessageMenuHost(val selecting: String?, val open: (MessageTarget)
 /** When absent (testing a single component in isolation), long-pressing a message still selects text. */
 internal val LocalMessageMenu = compositionLocalOf<MessageMenuHost?> { null }
 
+/** Callback when the user taps the Resend action under an edited user message bubble. */
+internal val LocalResendEditedTurn = compositionLocalOf<((Int) -> Unit)?> { null }
+
 /**
  * The text part of a message: a long press (with one haptic tick) pops up the copy / quote / select-text menu; the one that chose "select text" goes back to the system's long-press selection ([selectTag] tags the selection).
  * Links in the text still open as before (the tap is handled by the text inside first). File cards and "view process" are not wrapped in here. When [text] is blank no menu is shown.
@@ -222,6 +225,35 @@ internal fun SentQuote(quote: QuoteMessage.Quote, maxWidth: Dp) {
     ) {
         Box(Modifier.width(2.dp).height(16.dp).background(c.ink3, CircleShape))
         Text(quote.text, Modifier.padding(start = 8.dp), style = MikaType.Caption, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+internal fun EditMessageBanner(editing: EditingMessage, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+    val c = MikaTheme.colors
+    val cancelLabel = stringResource(R.string.chat_edit_cancel)
+    val title = stringResource(R.string.chat_editing_message)
+    Row(
+        modifier.fillMaxWidth().testTag("composer-edit-banner").cardSurface(c, QuoteShape).padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(3.dp).height(30.dp).background(c.accent, CircleShape))
+        Icon(MikaIcons.Edit, null, Modifier.padding(start = 10.dp).size(15.dp), tint = c.accent)
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(start = 8.dp)) {
+            Text(title, style = MikaType.Caption, color = c.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (editing.previewText.isNotEmpty()) {
+                Text(editing.previewText, style = MikaType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Box(
+            Modifier.size(40.dp).clip(CircleShape)
+                .clickable(role = Role.Button, onClickLabel = cancelLabel, onClick = onCancel)
+                .semantics { contentDescription = cancelLabel }
+                .testTag("composer-edit-cancel"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(MikaIcons.Close, null, Modifier.size(14.dp), tint = c.ink3)
+        }
     }
 }
 

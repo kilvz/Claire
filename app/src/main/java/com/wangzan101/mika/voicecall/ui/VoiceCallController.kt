@@ -30,6 +30,7 @@ import com.wangzan101.mika.calls.VolcRealtimeConfig
 import com.wangzan101.mika.calls.VolcRealtimeCredentials
 import com.wangzan101.mika.calls.VolcRealtimeException
 import com.wangzan101.mika.core.agent.Turn as ChatTurn
+import com.wangzan101.mika.core.assembly.DeskToolIndex
 import com.wangzan101.mika.core.frontdesk.DeskPersona
 import com.wangzan101.mika.core.frontdesk.DeskPrompt
 import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
@@ -159,9 +160,13 @@ class VoiceCallController(
     /** Entry points (earpiece button / capsule menu / direct-open extra): a live call is just brought back into view, a terminal one gets a new call. */
     fun start() {
         val current = stage
-        if (current is VoiceCallStage.InCall && current.call.session.state.value !is VoiceCallState.Ended) {
-            showPage()
-            return
+        if (current is VoiceCallStage.InCall) {
+            if (current.call.session.state.value !is VoiceCallState.Ended) {
+                showPage()
+                return
+            }
+            // 终态的通话即将被新一通或门禁替换:先幂等释放它的音频路由
+            runCatching { current.call.audioRoute.end() }
         }
         if (standard()) {
             if (cascade.blocker(CallUse.InApp) != null) {
@@ -180,8 +185,8 @@ class VoiceCallController(
             stage = VoiceCallStage.Gate(VoiceCallGateStage.NeedCredentials)
             return
         }
-        // In-app calls only use the bidirectional real-time voice protocol: other protocols cannot get in, and it does not fail silently — the gate page explains and points to the configuration
-        if (profile.protocol != CallVoiceProtocol.VOLC_DUPLEX) {
+        // 协议不支持应用内通话时不静默失败,门禁页说明并引到配置
+        if (!profile.protocol.supportsInAppCall) {
             stage = VoiceCallStage.Gate(VoiceCallGateStage.UnsupportedProtocol)
             return
         }
@@ -222,12 +227,15 @@ class VoiceCallController(
                 hidePage()
                 when (current.call.session.state.value) {
                     is VoiceCallState.Ended -> {
+                        // 终态通话被丢弃:释放音频路由(状态监听里可能已释放,end 幂等)
+                        runCatching { current.call.audioRoute.end() }
                         stage = null
                         cancelCallScope()
                     }
                     is VoiceCallState.Failed -> {
                         // Failure without retry and collapsed straight away: settle into a terminal state and tear down the page as well (end alone without removing the page would make the user tap again)
                         current.call.session.end(EndReason.Hangup)
+                        runCatching { current.call.audioRoute.end() }
                         stage = null
                         cancelCallScope()
                     }
@@ -247,10 +255,18 @@ class VoiceCallController(
         if (run == null) deps.openConversation(taskId) else deps.openRun(run)
     }
 
-    /** The host is going away: hang up a call that has not reached a terminal state, and the transcript is written in close under NonCancellable. */
+    /**
+     * 宿主要离开了:没终的通话挂断并释放音频路由,转写在 close 里 NonCancellable 写完。
+     * 宿主销毁时 [VoiceCallHost] 里监听会话状态的 LaunchedEffect 已被取消,收不到 Ended,
+     * 音频路由只能在这里释放,否则热插拔回调与通信设备覆盖会一直留到进程结束。
+     */
     fun teardown() {
         val current = stage as? VoiceCallStage.InCall ?: return
-        if (current.call.session.state.value !is VoiceCallState.Ended) current.call.session.end(EndReason.Hangup)
+        // 每一步独立兜底:session.end 抛异常也不跳过路由释放与作用域/转写收尾
+        runCatching {
+            if (current.call.session.state.value !is VoiceCallState.Ended) current.call.session.end(EndReason.Hangup)
+        }
+        runCatching { current.call.audioRoute.end() }
         stage = null
         cancelCallScope()
         // Once the page is destroyed state collection is gone too: do the write-back here as a fallback. Wait for the session's wind-down first (so the last transcript segment lands in the aggregation first),
@@ -266,10 +282,12 @@ class VoiceCallController(
     }
 
     private fun openCall() {
+        // 旧的一通要被新一通替换:先幂等释放它的音频路由(正常终态时状态监听已经释放过)
+        (stage as? VoiceCallStage.InCall)?.let { runCatching { it.call.audioRoute.end() } }
         cancelCallScope()
         val standard = standard()
         val profile = if (standard) null else activeProfile()
-        if (!standard && (profile == null || profile.protocol != CallVoiceProtocol.VOLC_DUPLEX)) {
+        if (!standard && (profile == null || !profile.protocol.supportsInAppCall)) {
             stage = VoiceCallStage.Gate(VoiceCallGateStage.UnsupportedProtocol)
             return
         }
@@ -303,7 +321,7 @@ class VoiceCallController(
                     return@connect try {
                         cascade.open(
                             CallUse.InApp,
-                            DeskPrompt.user(spoken = true, persona = deps.persona()),
+                            DeskPrompt.user(spoken = true, persona = deps.persona(), toolIndex = DeskToolIndex.text),
                             DeskTools.specs(DeskToolSet.User).map(LlmBrain::toolSpec),
                             language = null,
                             prior = deps.turns(conversation),

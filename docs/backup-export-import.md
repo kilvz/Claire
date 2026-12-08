@@ -20,12 +20,20 @@ ZIP first (manifest, version, entry list, paths), then re-encrypts every secret
 under the fresh install's KeyStore keys.
 
 Included: providers and keys, chats, personas, skills, memory, workflows, saved
-checklists, task runs, proactive data, and settings (including web search/fetch,
-voice/speech, calls, SMS login consent, and device directory settings).
+checklists, task runs, proactive data, mini apps and their data (each mini app's
+database is written back to disk just before export), the linked WeChat account,
+and settings (including web search/fetch, voice/speech, call history and settings,
+SMS login consent, and device directory settings).
 Not included: wireless-debugging pairing (re-pair after import), the accessibility
-service setting (turn it back on in Android Settings), the sandbox workspace, and
-file library attachments. The sandbox workspace and library attachments are
-deliberately left out because they can be very large.
+service setting (turn it back on in Android Settings), the sandbox workspace,
+file library attachments, offline voice packs, and call recordings. These
+directories are deliberately left out because they can be very large; voice packs
+are downloaded again after restore.
+
+A provider key or an encrypted preference value that can no longer be decrypted is
+left out (listed in the manifest as `skippedProviderKeys` / `skippedPrefs`) and the
+export still completes; the screen says how many were skipped. Any other encrypted
+file that cannot be decrypted fails the whole export.
 
 The ZIP contains all secrets in plaintext. The screen warns the user to keep it
 private, not share it, and delete it after importing. Nothing is uploaded anywhere.

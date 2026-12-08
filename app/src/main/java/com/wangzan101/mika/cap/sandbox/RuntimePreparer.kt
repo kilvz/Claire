@@ -14,8 +14,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Prepare the runtime in the background: at App startup, after a Claire upgrade, after a reset, and when a task needs it but it is not ready yet.
- * Invisible to the user; only a low-priority neutral notification ([SandboxForeground]) is shown while preparing. No network access.
+ * 在后台准备运行环境:App 启动时、Mika 升级后、重置后、任务要用而还没准备好时,也补装升级时没装完的包。
+ * 对用户不可见,只在准备期间有一条低优先级的中性通知([SandboxForeground])。
  */
 object RuntimePreparer {
     private const val TAG = "RuntimePreparer"
@@ -34,7 +34,11 @@ object RuntimePreparer {
         current?.let { return it }
         val app = context.applicationContext
         val state = SandboxState.get(app)
-        if (!needsWork(state.status.value, state.installedVersion, BundledRuntime.VERSION, skipBroken = failed && !retryFailed)) return null
+        if (!needsWork(
+                state.status.value, state.installedVersion, BundledRuntime.VERSION,
+                skipBroken = failed && !retryFailed, pendingPackages = state.pendingPackageRestore.isFile,
+            )
+        ) return null
         val j = scope.launch {
             try {
                 RootfsInstaller.create(app).install { _, _ -> }
@@ -64,10 +68,12 @@ object RuntimePreparer {
         context.applicationContext.stopService(Intent(context.applicationContext, SandboxService::class.java))
     }
 
-    /** Whether preparation is needed: not installed, an old version installed (Claire was upgraded), or an error occurred (unless [skipBroken]). Unsupported or in-progress states are left alone. */
-    internal fun needsWork(status: SandboxStatus, installed: String?, bundled: String, skipBroken: Boolean): Boolean = when (status) {
+    /** 要不要准备:没装、版本过期、出过错,或者联网后需要重装软件包。 */
+    internal fun needsWork(
+        status: SandboxStatus, installed: String?, bundled: String, skipBroken: Boolean, pendingPackages: Boolean = false,
+    ): Boolean = when (status) {
         is SandboxStatus.Unsupported, is SandboxStatus.Installing -> false
-        is SandboxStatus.Ready -> installed != bundled
+        is SandboxStatus.Ready -> installed != bundled || (status.network && pendingPackages)
         SandboxStatus.NotInstalled -> true
         is SandboxStatus.Broken -> !skipBroken
     }

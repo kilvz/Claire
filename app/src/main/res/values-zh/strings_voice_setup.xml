@@ -93,4 +93,9 @@
     <string name="voice_fallback_pick_title">%1$s的备援</string>
     <string name="voice_fallback_none">还没有别的模型能当备援</string>
     <string name="voice_fallback_pick_option">%1$s · %2$s</string>
+    <string name="voice_service_delete_title">删除此语音服务？</string>
+    <string name="voice_service_delete_message">此操作会删除「%1$s」及其 %2$d 个语音模型，无法撤销。服务凭据也会一并清除。</string>
+    <string name="voice_service_delete_confirm">删除</string>
+    <string name="voice_service_delete_cancel">取消</string>
+    <string name="voice_service_deleted">已删除「%1$s」</string>
 </resources>

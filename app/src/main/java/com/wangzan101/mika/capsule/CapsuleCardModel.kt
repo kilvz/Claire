@@ -100,15 +100,16 @@ object CapsuleCards {
      * and finally the ones that just finished and have not disappeared yet; if there is none, the page left behind after the task ended is still running in the background ([kept]) and is its card,
      * and if there is none of those either, [idle] (null means collapse). Whether the selected item becomes a task card or a conversation card is decided by [taskCard].
      *
-     * When [idle] is the conversation the user is in right now ([CardView.Chat.current]), a result from another conversation that has finished but is still lingering does not take the card over:
-     * otherwise, after starting a new conversation on the chat page, opening the capsule would still show the previous conversation's result card.
+     * [idle] 是用户此刻在的那个对话([CardView.Chat.current])时,别的对话里已结束、还挂着的结果不把卡片抢过去:
+     * 否则在对话页新开一个对话,点开胶囊看到的还是上一个对话的结果卡片。跟着的对话([follow])里已结束的那件不在此列,照旧显示它的结果。
      */
     fun of(runs: List<CardRun>, follow: String? = null, idle: CardView.Chat? = null, kept: KeptPage? = null): CardView? {
         val pick = follow?.let { f ->
             runs.firstOrNull { it.run.conversationId == f && it.kind.active } ?: runs.firstOrNull { it.run.conversationId == f }
         } ?: runs.firstOrNull()
-        // Only override the "finished in another conversation but still lingering" item; when there is no item at all, the left-behind page is still its card (see the kept path)
-        val elsewhere = idle?.current == true && pick != null && !pick.kind.active && pick.run.conversationId != idle.conversationId
+        // 只顶掉「别的对话里已结束、还挂着」的那件(跟着的对话除外);一件都没有时留下来那页照旧是它的卡片(见 kept 一路)
+        val elsewhere = idle?.current == true && pick != null && !pick.kind.active && pick.run.conversationId != idle.conversationId &&
+            pick.run.conversationId != follow
         if (elsewhere) return idle
         pick ?: return kept?.let(CardView::Kept) ?: idle
         return if (taskCard(pick)) CardView.Detail(pick, content(pick))

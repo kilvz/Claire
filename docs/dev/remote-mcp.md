@@ -20,7 +20,7 @@ chmod 600 owner-key
 
 View the owner-key file privately on this machine. It is an admin key, not an MCP token, and is not entered into client configuration. Initialization does not overwrite an old key. Caddy obtains certificates automatically and proxies WebSockets; only Caddy publishes host ports. The domain and ports must be reachable; keep the data and certificate volumes.
 
-Open the gateway's HTTPS address in a browser, enter the admin key, and tap Create pairing code. A pairing code is valid for five minutes and can be used only once. On the phone, "Settings → Connect computer → Remote", enter the address and pairing code; after pairing you still need to explicitly turn on "Allow remote access". Before switching phones, the old pairing must be revoked.
+浏览器打开网关 HTTPS 地址，输入管理密钥，点 Create pairing code。配对码五分钟有效、仅用一次。手机「设置 → 高级 → 连接电脑 → 远程」填写地址和配对码；配对后仍需显式打开「允许远程访问」。换手机前须撤销旧配对。
 
 ### The server already has Nginx
 

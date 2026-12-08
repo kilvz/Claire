@@ -15,7 +15,10 @@ import kotlinx.coroutines.delay
 internal fun AndroidScreen.isClickableTarget(node: AccessibilityNodeInfo): Boolean =
     node.isEnabled && (node.isClickable || node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
 
-/** When a coordinate tap has no effect, find the smallest clickable control at that point and click it via accessibility instead; if it hits an outward/irreversible button or a large container, do not tap again. */
+internal fun AndroidScreen.isLongClickableTarget(node: AccessibilityNodeInfo): Boolean =
+    node.isEnabled && (node.isLongClickable || node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_LONG_CLICK })
+
+/** 坐标点击无反应时,反查该点处最小的可点控件改走无障碍点击;命中对外/不可逆按钮或大容器时不补点。 */
 internal fun AndroidScreen.clickNodeAt(x: Int, y: Int, clock: EventClock): Boolean {
     if (!hasDisplay || handedOver() || textInput.imeBounds()?.contains(x, y) == true) return false
     val window = ScreenReader.contentWindows(windows()).firstOrNull {
@@ -60,7 +63,14 @@ internal suspend fun AndroidScreen.click(node: AccessibilityNodeInfo): Boolean {
 
 internal suspend fun AndroidScreen.tapAt(x: Int, y: Int): Boolean = touch(pacing.near(x, y))
 
-/** Tap at this point: pause first, then land the finger and hold for a short random time. When the accessibility gesture fails, the built-in helper injects a touch. */
+/**
+ * 在这一点上原地按住 [holdMs] 毫秒再抬手(长按):一笔起点、终点相同的按住,按节奏走时只加长不缩短。
+ * 有节奏的一笔由助手按时刻注入,注不了时退回无障碍手势,按住时长不变。
+ */
+internal suspend fun AndroidScreen.holdAt(at: Pair<Int, Int>, holdMs: Long): Boolean =
+    drag(listOf(at, at), holdMs.coerceAtLeast(1), bow = false)
+
+/** 在这一点上点一下:先停一会儿再落指,按住随机的一小会儿。无障碍手势不行时由内置助手注入触摸。 */
 internal suspend fun AndroidScreen.touch(at: Pair<Int, Int>): Boolean {
     val (x, y) = at
     delay(pacing.approach())

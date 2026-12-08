@@ -20,7 +20,8 @@
     <string name="gate_finish_app">“%1$s”에서 직접 처리해야 해요. 끝나면 계속을 누르세요</string>
     <string name="gate_finish_unknown">방금 연 앱에서 직접 처리해야 해요. 끝나면 계속을 누르세요</string>
     <string name="gate_moved_away">이 앱을 직접 열었어요. 끝나면 계속을 누르세요</string>
-    <string name="gate_move_back_failed">앱을 Claire 화면으로 되돌리지 못했어요. 계속을 눌러 다시 시도하세요</string>
+    <string name="gate_moved_away_gave_up">이 앱을 직접 열었어요. %1$d분 동안 계속을 누르는 사람이 없어서 작업을 멈췄어요.</string>
+    <string name="gate_move_back_failed">앱을 Mika 화면으로 되돌리지 못했어요. 계속을 눌러 다시 시도하세요</string>
     <string name="gate_shell_down">휴대전화 제어 연결이 끊겼어요. 다시 연결되면 계속을 누르세요 (또는 설정에서 해결하세요)</string>
     <plurals name="queue_ahead">
         <item quantity="other">대기 중: 앞에 작업 %1$d개</item>
@@ -57,7 +58,7 @@
     <string name="task_running">실행 중</string>
     <string name="chip_thinking">생각 중</string>
     <string name="chip_take_over">직접 조작 필요</string>
-    <string name="channel_task_accepted">확인했어요. 작업이 등록됐어요.</string>
+    <string name="channel_task_accepted">Mika가 생각 중이에요…</string>
     <string name="task_step_note">%1$d단계: %2$s</string>
     <string name="task_wait_unlock">잠금 해제 대기 중</string>
     <string name="task_wait_unlock_body">휴대전화 잠금을 해제하면 이어서 진행해요</string>

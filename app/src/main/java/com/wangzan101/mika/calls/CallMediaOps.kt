@@ -2,6 +2,7 @@ package com.wangzan101.mika.calls
 
 import android.media.AudioManager
 import android.os.Binder
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
@@ -82,7 +83,8 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
             val result = helper.openCallAudio(w.config.audioMode.wire, w.audioOwner)
             if (result?.getBoolean("ready") != true) {
                 if (result?.getString("errorCode") == "cellular_audio_not_ready") return@withContext null
-                throw CallProblem(result?.getString("reason")?.take(160)?.takeIf { it.isNotBlank() } ?: "Two-way call audio was not established on this device")
+                // 原因里带着每条后端失败时的收发设备与采样率,留够长度别把路由截掉
+                throw CallProblem(result?.getString("reason")?.take(OPEN_FAILURE_MAX_CHARS)?.takeIf { it.isNotBlank() } ?: "此设备未建立双向电话音频")
             }
             val down = result.fd("downlink")
             val up = result.fd("uplink")
@@ -121,6 +123,12 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
         canCue = canCue,
         languageTag = languageTag,
     )
+    // 通话录音(#820):设置里开了才录;挂断后在旁边合成加密,不拖住挂断
+    val recorder = if (settings.state.value.recordAudio) {
+        CallRecorder(recordings, w.id, session.inputSampleRate, session.outputSampleRate).also { recorder ->
+            scope.launch { recorder.record() }.invokeOnCompletion { recorder.releaseRecording() }
+        }
+    } else null
     try {
         withTimeoutOrNull(remaining ?: Long.MAX_VALUE) {
             coroutineScope {
@@ -146,12 +154,12 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
                             runCatching { helper.callAudioStats(w.audioOwner) }.getOrNull()
                         }
                         if (stats?.getBoolean("active") != true) {
-                            throw CallMediaFailure(shellAudioStopDiagnostic(stats?.getString("reason"))
-                                ?: "The device stopped two-way audio; the call is handled by the system")
+                            throw CallMediaFailure(shellAudioStopMessage(stats, "设备已停止双向音频，电话由系统处理")
+                                ?: "设备已停止双向音频，电话由系统处理")
                         }
                         val bytes = stats.getLong("downBytes")
                         if (!w.aiActive) {
-                            if (callAudioHasStarted(greeting, bytes, stats.getLong("upBytes"))) {
+                            if (callAudioHasStarted(greeting, bytes, stats.getLong("upBytes"), w.mediaCounters.heardOther())) {
                                 if (!notifications.show(w.id, notification, ringing = false)) {
                                     throw CallProblem("The call notification is unavailable; control returned to the system")
                                 }
@@ -184,6 +192,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
                         },
                         sendDtmf = { digits -> onMain { sendCallDtmf(target, digits, owner = w) } },
                         desk = desk::execute,
+                        recorder = recorder,
                         onFinalTranscript = { role, text ->
                             if (work === w && w.stopReason.value == null && target.phase == CallPhase.ACTIVE &&
                                 liveCalls().singleOrNull() === target && liveTranscriptCallId == target.id &&
@@ -221,7 +230,8 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
             }
         }
     } finally {
-        // Call ended: withdraw pending questions and notifications; late replies are no longer relayed
+        recorder?.finish()
+        // 通话结束:撤掉待回的问题和通知,迟到的回复不再转进来
         desk.close()
     }
     // A natural ending already issued the owner-bound disconnect with media still running.
@@ -325,7 +335,17 @@ internal suspend fun CallRuntime.awaitMute(ready: () -> Boolean): Boolean = with
 internal suspend fun CallRuntime.shellAudioFailure(w: Work): String? = withContext(Dispatchers.IO) {
     val helper = w.audioHelper ?: return@withContext null
     val stats = runCatching { helper.callAudioStats(w.audioOwner) }.getOrNull() ?: return@withContext null
-    if (stats.getBoolean("active")) null else shellAudioStopDiagnostic(stats.getString("reason"))
+    if (stats.getBoolean("active")) null else shellAudioStopMessage(stats, null)
+}
+
+private const val OPEN_FAILURE_MAX_CHARS = 600
+
+/** 停止原因按白名单翻译,再附上助手最后看到的收发设备类型和采集格式(只取数值字段),看得出走了哪条路由。 */
+internal fun shellAudioStopMessage(stats: Bundle?, fallback: String?): String? {
+    val text = shellAudioStopDiagnostic(stats?.getString("reason")) ?: fallback ?: return null
+    if (stats == null) return text
+    return "$text " + shellAudioRoute(stats.getInt("mode", -1), stats.getInt("rxDevice", -1), stats.getInt("txDevice", -1),
+        stats.getInt("deviceRate", -1), stats.getInt("deviceChannels", -1))
 }
 
 internal suspend fun CallRuntime.restoreAudio(w: Work): Boolean {
@@ -383,7 +403,7 @@ internal fun CallRuntime.debugMediaException(w: Work, error: Throwable) {
     if (!BuildConfig.DEBUG || w.mediaDiagnosticCount >= MAX_MEDIA_DIAGNOSTICS) return
     w.mediaDiagnosticCount++
     val type = error.javaClass.simpleName.take(64).ifBlank { "Exception" }
-    Log.d("MikaCallMedia", "stage=${w.mediaStage.name} exception=$type")
+    if (BuildConfig.DEBUG) Log.d("MikaCallMedia", "stage=${w.mediaStage.name} exception=$type")
 }
 
 /** Never spend the outgoing ringing interval with an unattended cloud session. */

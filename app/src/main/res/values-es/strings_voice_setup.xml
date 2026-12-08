@@ -93,4 +93,9 @@
     <string name="voice_fallback_pick_title">Respaldo de %1$s</string>
     <string name="voice_fallback_none">Todavía no hay otro modelo que pueda ser de respaldo</string>
     <string name="voice_fallback_pick_option">%1$s · %2$s</string>
+    <string name="voice_service_delete_title">¿Eliminar este servicio de voz?</string>
+    <string name="voice_service_delete_message">Se eliminarán «%1$s» y todos sus modelos de voz (%2$d). Esta acción no se puede deshacer. Las credenciales del servicio también se borrarán.</string>
+    <string name="voice_service_delete_confirm">Eliminar</string>
+    <string name="voice_service_delete_cancel">Cancelar</string>
+    <string name="voice_service_deleted">«%1$s» eliminado</string>
 </resources>

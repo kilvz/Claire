@@ -7,23 +7,26 @@ import kotlinx.serialization.Serializable
  * Summary of one run, computed entirely from the events in the run record (a pure function, see [of]); once persisted it is not lost when events are pruned (see [RunMetricsStore]).
  * All times are measured from [RunEvent.TaskStarted]: earlier preparation (loading knowledge, connecting the phone) is not counted.
  *
- * - [totalMs]: from start to [RunEvent.TaskEnded]; for an unfinished run ([ended] false) up to the last event.
- * - [firstFeedbackMs]: from start until the user first saw real progress of this run — the earliest model reply that was actually executed arriving ([RunEvent.ModelReply.repliedAtMs],
- *   or its [RunEvent.atMs] in old records): from then on the UI shows its progress description, the action to take or the answer; or the earliest activity (when replaying without the model, the first step is done).
- *   Dispatched-away light model replies do not count (users cannot see them); when the answer is shown paragraph by paragraph the first characters appear earlier, but that is not recorded and does not count. Null when neither exists.
- * - [modelCalls]: the number of model reply events, i.e. the main loop's request count (including dispatched-away light model replies; [lightCalls] is how many of them were light-model ones);
- *   [callsWithoutUsage] is how many of them had no usage reported by the provider. The tokens are the sum of these replies' usage ([inputTokens] includes [cachedTokens]).
- * - [allCalls] etc.: all metered outer logical calls during the run ([RunEvent.ModelCalls], including side calls and outer retries);
- *   [allHttpCalls] is the number of actual HTTP requests (plus resends inside the adapter), null in old records that lack this field.
- * - [modelMs]: the sum of request time over the replies (from the last request being sent until the reply was fully received); earlier failed requests and backoff are recorded separately in [retryWaitMs].
- * - [observeMs] / [actMs]: execution time of top-level tool calls (those the model calls directly and those from replay), split by the activity kind assigned at the execution entry point: read-only risk counts as observe
- *   (reading the screen, reading web pages, listing elements, screenshots, looking things up, …), everything else counts as act (tap, type, swipe, opening apps, …). For the outer call of a batch of actions or a page script,
- *   reads in the sub-steps count as observe and the rest as act, with no double counting; control calls that have no activity (waiting, asking the user, requesting confirmation, handing to the user, saying it cannot be done) count as neither observe nor act.
- *   [uiWaitMs] is time spent waiting on the UI: the part of a single tool's time spent inside the port waiting for the UI to settle (only when the port can report it; it still counts inside that observe or act),
- *   plus time spent in a batch waiting on the UI conditionally after each step is done — the latter, like calling the wait tool on its own, does not count as act and lands in [otherMs].
- * - [otherMs]: total duration minus model, observe and act; the remainder is waiting for the user, retry backoff, control calls, verification and other overhead.
- * - [steps]: how many rounds the main loop reached (the largest step number among replies that were actually executed); [observeCalls] / [actCalls] are how many observe and act calls were made (including sub-steps).
- * - [outcome]: [RunEvent.TaskEnded.outcome], unfinished when the run did not end; [failKind] is the failure category; [judged] is the outcome judged separately after the answer was handed over.
+ * - [totalMs]:开始到 [RunEvent.TaskEnded];没结束的([ended] 为 false)到最后一个事件。
+ * - [firstFeedbackMs]:开始到用户第一次看到这次运行的实际进展——最早一条真执行了的模型回复到手([RunEvent.ModelReply.repliedAtMs],
+ *   旧记录用它的 [RunEvent.atMs]):这时界面显示它的进度说明、要做的事或回答;或最早一条活动(回放不经模型时,第一步做完)。
+ *   改派掉的轻量模型回复不算(用户看不到);回答逐段显示时第一段字会更早,没记录,不算。两样都没有为 null。
+ * - [modelCalls]:模型回复事件数,即主循环的请求次数(含改派掉的轻量模型回复,[lightCalls] 是其中轻量模型的);
+ *   [callsWithoutUsage] 是其中服务商没报用量的。token 是这些回复的用量之和([inputTokens] 含 [cachedTokens])。
+ * - [allCalls] 等:运行期间经计量的全部外层逻辑调用([RunEvent.ModelCalls],含旁路调用和外层重试);
+ *   [allHttpCalls] 是实际 HTTP 请求数(另含适配器内部重发),旧记录没有这项时为 null。
+ * - [modelMs]:各次回复的请求耗时之和(最后一次请求发出到收完);之前失败的请求和退避另记在 [retryWaitMs]。
+ * - [observeMs] / [actMs]:顶层工具调用(模型直接调的、回放的)的执行耗时,按执行入口给活动定的种类分:风险为只读的是读
+ *   (读屏、读网页、列元素、截图、查资料……),其余是操作(点、输入、滑、打开 App……)。一批动作、页面脚本的外层调用里,
+ *   子步中的读计入读、其余计入操作,不重复计;没有活动的控制类调用(等待、问用户、请确认、交给用户、说做不成)不算读也不算操作。
+ *   [uiWaitMs] 是各次调用为节奏有意停的时间(ToolResult.waitMs,一批动作记在外层;名字沿用旧的),不算操作;
+ *   等界面稳定的时间看 [settleMs]。
+ * - [settleMs] / [typeMs] / [paceMs] / [readMs] / [shotMs] / [ocrMs] / [gestureMs]:各步(含子步,各记各的不重复)里等界面稳定或变化、
+ *   一段一段打字、为节奏有意停、读控件树、截图给模型、认屏上文字、动作本身的时间之和(见 [StepTiming]);都含在读、操作的耗时里,
+ *   互不重叠,用来看慢在哪。旧记录没有这几项为 0。
+ * - [otherMs]:总时长减模型、读、操作,剩下的是等用户、重试退避、控制类调用、核查与其他开销。
+ * - [steps]:主循环走到第几轮(真执行了的回复里最大的步号);[observeCalls] / [actCalls] 是读、操作各做了几次(含子步)。
+ * - [outcome]:[RunEvent.TaskEnded.outcome],没结束为 unfinished;[failKind] 是失败的类别;[judged] 是交出回答后另判的结局。
  */
 @Serializable
 data class RunMetrics(
@@ -48,6 +51,13 @@ data class RunMetrics(
     val observeMs: Long = 0,
     val actMs: Long = 0,
     val uiWaitMs: Long = 0,
+    val settleMs: Long = 0,
+    val typeMs: Long = 0,
+    val paceMs: Long = 0,
+    val readMs: Long = 0,
+    val shotMs: Long = 0,
+    val ocrMs: Long = 0,
+    val gestureMs: Long = 0,
     val observeCalls: Int = 0,
     val actCalls: Int = 0,
     val steps: Int = 0,
@@ -88,7 +98,8 @@ data class RunMetrics(
         private var steps = 0
         private var judged: String? = null
         private val tools = mutableListOf<Tool>()
-        /** (source, step, call id) → activity kind (observe / act). */
+        private var parts = StepTiming()
+        /** (来源, 步, 调用 id) → 活动种类(observe / act)。 */
         private val kinds = HashMap<Triple<String, Int, String?>, String>()
 
         fun add(e: RunEvent) {
@@ -109,7 +120,10 @@ data class RunMetrics(
                         feedback(e.repliedAtMs ?: e.atMs)
                     }
                 }
-                is RunEvent.ToolResult -> tools += Tool(e.step, e.source, e.callId, e.durationMs.coerceAtLeast(0), e.waitMs.coerceAtLeast(0))
+                is RunEvent.ToolResult -> {
+                    tools += Tool(e.step, e.source, e.callId, e.durationMs.coerceAtLeast(0), e.waitMs.coerceAtLeast(0))
+                    e.timing?.let { parts = parts.plus(it) }
+                }
                 is RunEvent.Activity -> {
                     kinds[Triple(e.source, e.step, e.callId)] = e.kind
                     feedback(e.atMs)
@@ -170,6 +184,13 @@ data class RunMetrics(
                 observeMs = observe,
                 actMs = act,
                 uiWaitMs = top.sumOf { it.waitMs },
+                settleMs = parts.settleMs,
+                typeMs = parts.typeMs,
+                paceMs = parts.paceMs,
+                readMs = parts.readMs,
+                shotMs = parts.shotMs,
+                ocrMs = parts.ocrMs,
+                gestureMs = parts.gestureMs,
                 observeCalls = counted.count { it == OBSERVE },
                 actCalls = counted.count { it == ACT },
                 steps = steps,

@@ -1,19 +1,15 @@
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.ModelError
+import com.wangzan101.mika.core.model.ModelErrors
 
 /**
- * Switching decisions for the main model chain (item 3): after the main model fails at this step, whether to switch to
- * the next model on the chain, and which one. Pure functions, for easy unit testing.
- * Principle: errors that belong to this model or account (key, quota, model name, not provisioned, tools unsupported,
- * plan eligibility) are useless to retry, so switch immediately; transient failures (rate limiting, 5xx, network,
- * stream cut, proxy unreachable) are first retried on the same model by [RetryPolicy], and once
- * [ModelCaller.complete] gives up they arrive here and likewise switch to the next one. If this task's budget is used
- * up, switching to anyone is useless, so do not switch; the provider's daily budget only blocks that one provider:
- * switching to a different provider helps, the same provider is skipped. Content rejected, reply unparsable, and
- * thinking effort rejected are not switched (another model would most likely behave the same; context overflow is
- * handled separately by compaction) — they are handed over as-is, and the failure message is the same as with no
- * fallback.
+ * 主模型链的切换决策(项目 3):主模型这一步失败后,要不要换链上的下一个、换哪一个。纯函数,便于单测。
+ * 原则:错误出在这个模型或账号身上(Key、额度、模型名、没开通、不支持工具、套餐资格)重试也没用,立刻换;
+ * 一时的故障(限流、5xx、网络、流断或流里收到坏内容、代理连不上)先由 [RetryPolicy] 在同一个模型上重试,
+ * [ModelCaller.complete] 放弃之后到这里,同样换下一个。本任务预算用完换谁都没用,不换;
+ * 服务商的每日预算只挡那一家:换不同家的才有用,同家的跳过。内容被拒、整份回复解析不了、思考强度被拒不换
+ * (换个模型多半一样;上下文超长另有压缩处理),原样交出,失败说法和没有备援时一致。
  */
 internal object Failover {
     /**
@@ -36,6 +32,8 @@ internal object Failover {
         is ModelError.GroupUnavailable, is ModelError.GroupExhausted,
         is ModelError.Server, is ModelError.Proxy ->
             (fromIndex + 1).takeIf { it < chainSize }
+        // 流式途中读不懂的内容和流断开同一类(见 ModelErrors.streamFault);整份回复格式不符的不换
+        is ModelError.BadResponse -> if (ModelErrors.streamFault(e)) (fromIndex + 1).takeIf { it < chainSize } else null
         else -> null
     }
 }

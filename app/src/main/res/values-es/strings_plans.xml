@@ -6,7 +6,7 @@
     <string name="trigger_not_started">La tarea programada no se inició</string>
     <string name="trigger_interrupted_body">Una tarea programada se interrumpió y no se puede confirmar su resultado. Comprueba primero qué pasó en realidad; Claire no la repetirá automáticamente.</string>
     <string name="trigger_unconfirmed">Hay que revisar el resultado de una tarea programada</string>
-    <string name="trigger_unlock_failed">La tarea programada no pudo activar ni desbloquear el teléfono. Desbloquéalo antes de la próxima ejecución o revisa «Permitir activación y desbloqueo remotos» y la credencial del bloqueo de pantalla guardada en Ajustes › Conectar un ordenador.</string>
+    <string name="trigger_unlock_failed">La tarea programada no pudo activar ni desbloquear el teléfono. Desbloquéalo antes de la próxima ejecución o revisa «Permitir activación y desbloqueo remotos» y la credencial del bloqueo de pantalla guardada en Ajustes › Avanzado › Conectar un ordenador.</string>
     <string name="trigger_alarm_title">Las tareas programadas necesitan el permiso “Alarmas y recordatorios”</string>
     <string name="trigger_alarm_body">Sin él, las tareas programadas pueden ejecutarse tarde o no ejecutarse. Toca aquí para activarlo.</string>
     <string name="op_failed">Algo salió mal</string>
@@ -75,6 +75,7 @@
     <string name="plans_next">%1$s · próxima %2$s</string>
     <string name="plans_condition">Se ejecuta solo si: %1$s · %2$s</string>
     <string name="plans_last">Última %1$s · %2$s</string>
+    <string name="plans_failed_reason">No se pudo: %1$s</string>
     <string name="plans_never_run">Aún no se ha ejecutado</string>
     <string name="plans_source_user">Manual</string>
     <string name="plans_source_model">Modelo</string>
@@ -133,4 +134,10 @@
     <string name="plans_preauth_call_number_hint">ej. +1 202 555 0123</string>
     <string name="plans_preauth_call_foot">Solo este número exacto podrá marcarse automáticamente al ejecutarse el plan. Cualquier otro número seguirá requiriendo confirmación.</string>
     <string name="plans_preauth_call_invalid">Introduce un número de teléfono: de 7 a 15 dígitos, puede empezar con +</string>
+    <string name="plans_completed_n">Listo %1$d</string>
+    <string name="plans_none_completed">No hay tareas puntuales completadas aún</string>
+    <string name="plans_exit_after_title">Salir de Mika al terminar las tareas programadas</string>
+    <string name="plans_exit_after_sub">Cuando termina una tarea programada y no hay otra en curso, Mika se cierra y detiene sus servicios en segundo plano, incluida la conexión con el ordenador y WeChat. La siguiente tarea programada se ejecuta a su hora; abre Mika para restaurarlo todo.</string>
+    <string name="plans_screen_off_unsupported">Este teléfono no puede ejecutarse bloqueado (anterior a Android 13). Los pasos del teléfono esperan a que lo desbloquees</string>
+    <string name="plans_screen_off_unsupported_value">No compatible</string>
 </resources>

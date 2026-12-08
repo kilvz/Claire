@@ -75,10 +75,11 @@ internal fun findInChunks(chunks: List<String>, query: String): TextFinds {
 }
 
 /**
- * One hit in Markdown: [block] is the top-level block index, [text] is the matched piece of text itself,
- * and [occurrence] is which occurrence it is within that piece — these two identify "the current hit" when displaying.
+ * Markdown 里的一处命中:[block] 是顶层第几块,[text] 是命中的那段文字本身,
+ * [occurrence] 是它在这一段里第几次出现 —— 显示时靠这两个认出「当前这一处」。
+ * [piece] 是这段文字在这一块里排第几段:同一块里文字相同的两段(表格里两格都是「是」)也是两处不同的命中。
  */
-internal data class BlockHit(val block: Int, val text: CharSequence, val occurrence: Int)
+internal data class BlockHit(val block: Int, val text: CharSequence, val occurrence: Int, val piece: Int)
 
 /** All hits in Markdown; also records whether they were truncated for being too many. */
 internal class BlockFinds(val hits: List<BlockHit>, val more: Boolean)
@@ -91,9 +92,9 @@ internal fun findInBlocks(blocks: List<MdBlock>, query: String): BlockFinds {
     blocks.forEachIndexed { index, block ->
         pieces.clear()
         block.textPieces(pieces)
-        for (piece in pieces) {
+        pieces.forEachIndexed { at, piece ->
             findRanges(piece, query, FIND_LIMIT + 1 - hits.size).forEachIndexed { occurrence, _ ->
-                hits += BlockHit(index, piece, occurrence)
+                hits += BlockHit(index, piece, occurrence, at)
             }
             if (hits.size > FIND_LIMIT) return BlockFinds(hits.take(FIND_LIMIT), more = true)
         }

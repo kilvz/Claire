@@ -108,7 +108,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             wants = { consent().wants(RecoveryCapability.AutoWirelessDebugging) },
             canWrite = { app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED },
             read = platform::wirelessDebugging,
-            write = { DeveloperSettings.turnOnWirelessDebugging(app.contentResolver) },
+            write = { DeveloperSettings.writeWirelessDebuggingOn(app.contentResolver) },
             writeOff = { DeveloperSettings.turnOffWirelessDebugging(app.contentResolver) },
         )
     }
@@ -245,7 +245,35 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
 
         override fun shizukuState(): ShizukuPlatformState = shizuku.state.value
 
-        override suspend fun launchHelperViaShizuku(): BuiltinShellFailure? = shizuku.launchHelper()
+        override suspend fun launchHelperViaShizuku(): BuiltinShellFailure? {
+            shizuku.launchHelper()?.let { return it }
+            dropRootShizukuHelper()
+            return null
+        }
+
+        /**
+         * Shizuku 的 root 模式下 UserService 是 uid 0,建不了虚拟屏(见 [HelperHandoff.mustDropRoot])。
+         * 请它起一个内置助手:那个助手和 adbd 是 root 时一样先降成 shell 再起,经 provider 交接(口令、APK、签名照旧核对)。
+         * 交接到了就放掉 Shizuku 的这一个;没起成、没交接到就照旧用 root 的这一个。
+         */
+        private suspend fun dropRootShizukuHelper() {
+            val bound = withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null } } ?: return
+            val uid = runCatching { bound.identity()[0] }.getOrNull() ?: return
+            if (!HelperHandoff.mustDropRoot(uid)) return
+            val started = runCatching {
+                bound.startShellHelper(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app), hub.issueLaunchNonce())
+            }.getOrDefault(false)
+            if (!started) {
+                Log.w(TAG, "shizuku runs as root and could not start a shell helper; keeping the root one")
+                return
+            }
+            if (withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null && it !== bound } } == null) {
+                Log.w(TAG, "shell helper from shizuku root did not hand off; keeping the root one")
+                return
+            }
+            Log.i(TAG, "shizuku runs as root: switched to a shell helper")
+            shizuku.stopHelper()
+        }
 
         /**
          * Start the same helper through su under the shell identity: `su 2000 -c '<id -u; the same command as over wireless debugging>'`. Only after reading 2000 (su agreed and switched to shell)
@@ -282,6 +310,27 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             }
         }
 
+        override fun localPortAuthorized() = prefs.getBoolean(KEY_LOCAL_PORT, false)
+
+        override fun setLocalPortAuthorized(on: Boolean) {
+            prefs.edit().putBoolean(KEY_LOCAL_PORT, on).apply()
+        }
+
+        override suspend fun launchHelperViaLocalPort() {
+            val tls = AndroidAdb.tls(AndroidAdb.identity(app))
+            launchOver { AdbConnection.open(LOCALHOST, AdbConnectPort.TCPIP_PORT, tls, timeoutMs = LOCAL_PORT_TIMEOUT_MS) }
+        }
+
+        override suspend fun authorizeLocalPort(): Boolean = runCatching {
+            val tls = AndroidAdb.tls(AndroidAdb.pairingIdentity(app))
+            AdbConnection.open(LOCALHOST, AdbConnectPort.TCPIP_PORT, tls, timeoutMs = LOCAL_PORT_TIMEOUT_MS, offerKey = true).close()
+            Log.i(PAIRING_TAG, "local adb port accepted our key")
+            true
+        }.getOrElse {
+            Log.i(PAIRING_TAG, "local adb port not authorized: ${it.message}")
+            false
+        }
+
         override fun usbStarted() = prefs.getBoolean("usbStarted", false)
 
         override fun setUsbStarted(on: Boolean) {
@@ -309,10 +358,15 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         override suspend fun launchHelper() {
             launchStage("preparing")
             val tls = AndroidAdb.tls(AndroidAdb.identity(app))
-            // The helper verifies Claire's signature before every handoff
+            launchOver { connect(tls) }
+        }
+
+        /** 拿到一条到 adbd 的连接后起助手:无线调试和本机 adb tcpip 端口共用。 */
+        private suspend fun launchOver(open: suspend () -> AdbConnection) {
+            // 助手每次交接前都核对 Mika 的签名
             val command = HelperHandoff.command(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app))
             launchStage("adb_connecting")
-            val connection = connect(tls)
+            val connection = open()
             launchStage("adb_connected")
             // While the stream is open sh keeps waiting; it is closed when the handoff arrives (or on timeout), and the engine still judges the handoff result from HelperHub
             val before = hub.shell.value
@@ -360,7 +414,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             root.turnOffStart()
             hub.forget()
             AndroidAdb.forget(app)
-            prefs.edit().remove("port").apply()
+            prefs.edit().remove("port").remove(KEY_LOCAL_PORT).apply()
         }
 
         @SuppressLint("PrivateApi")
@@ -378,9 +432,12 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         private const val SHIZUKU_COMMAND_WAIT_MS = 5_000L
         /** The same tag as the other pairing sites (PairingCoordinator, PairingCodeReader), so one command shows the whole pairing history. */
         private const val PAIRING_TAG = "MikaPairing"
-        /** Stock Android adbd writes the wireless debugging connection port into this system property; when it cannot be read, the cache, mDNS, local port scanning and the user-entered port are used instead. */
+        private const val TAG = "MikaBuiltinShell"
+        /** 安卓原版 adbd 把无线调试的连接端口写在这个系统属性里;读不到时靠缓存、mDNS、扫本机端口和用户填的端口。 */
         private const val TLS_PORT_PROPERTY = "service.adb.tls.port"
         private const val LOCALHOST = AdbConnectPort.LOCALHOST
+        private const val KEY_LOCAL_PORT = "localPortAuthorized"
+        private const val LOCAL_PORT_TIMEOUT_MS = 3_000
         private const val PORT_RANGE_FILE = "/proc/sys/net/ipv4/ip_local_port_range"
         private const val HANDOFF_WAIT_MS = 15_000L
         /** How long the watchdog waits for su to answer when starting the helper through it (already-authorized su answers at once; when a permission dialog must appear, give the user a moment). */

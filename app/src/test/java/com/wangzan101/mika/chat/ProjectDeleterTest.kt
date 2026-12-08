@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -20,6 +21,31 @@ import kotlin.coroutines.EmptyCoroutineContext
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProjectDeleterTest {
     @get:Rule val tmp = TemporaryFolder()
+
+    /** 删项目不连带删项目里前台对话派活开的子对话(它们留着、回到列表里):影响里照实数出来,同一个子对话不重复数。 */
+    @Test fun impactCountsDeskChildrenThatAreKept() = runTest {
+        val projects = ProjectStore(tmp.newFolder("projects"))
+        val conversations = ConversationStore(tmp.newFolder("chats"))
+        val p1 = projects.create("科研").getOrThrow()
+        conversations.append("d1", Turn("q1", "a1", "desk"))
+        conversations.setProject("d1", p1.id)
+        conversations.append("d2", Turn("q2", "a2", "desk"))
+        conversations.setProject("d2", p1.id)
+        conversations.append("k1", Turn("q3", "a3", "succeeded"))
+        conversations.append("k2", Turn("q4", "a4", "succeeded"))
+        conversations.setProject("k2", p1.id)
+        conversations.setDeskParent("k1", "d1")
+        conversations.setDeskParent("k2", "d2")
+        val active = MutableStateFlow<List<String>>(emptyList())
+        val deleter = ProjectDeleter(
+            projects, conversations, active,
+            cancelTasks = {}, schedulesOf = { emptyList() }, deleteProjectWorkspace = {},
+            stopWaitMs = 5_000, io = EmptyCoroutineContext, onDeleted = { _, _ -> },
+        )
+        assertEquals(ProjectDeleteImpact(conversations = 2, runningTasks = 0, schedules = 0, keptChildren = 2), deleter.impact(p1.id))
+        deleter.delete(p1.id)
+        assertEquals(setOf("k1", "k2"), conversations.list(includeArchived = true).map { it.id }.toSet())
+    }
 
     @Test fun impactAndDeleteStopActiveMembersDeleteHistoryAndRemoveProjectWorkspace() = runTest {
         val projects = ProjectStore(tmp.newFolder("projects"))
@@ -76,7 +102,49 @@ class ProjectDeleterTest {
         assertFalse(projects.get(p2.id) == null)
     }
 
-    /** A new conversation whose first message was sent while the task is still running: it has a `.project` sidecar and its first turn is written to the conversation file only after the task wraps up, so it still counts as a conversation in the project. */
+    /**
+     * 项目里的任务超过等待上限(15 秒)还没收尾:成员对话照样删掉。之后旧任务才写回它的取消回合
+     * (运行创建时记下的是删前的代次),不会复活成没有项目归属的孤儿对话;项目外的对话不受影响。
+     */
+    @Test fun memberTaskThatOutlivesTheWaitCannotWriteBackAnOrphanConversation() = runTest {
+        val projects = ProjectStore(tmp.newFolder("projects"))
+        val conversations = ConversationStore(tmp.newFolder("chats"))
+        val p = projects.create("科研").getOrThrow()
+        conversations.append("m1", Turn("q1", "a1", "succeeded"))
+        conversations.setProject("m1", p.id)
+        conversations.append("m2", Turn("q2", "a2", "succeeded"))
+        conversations.setProject("m2", p.id)
+        conversations.append("other", Turn("q3", "a3", "succeeded"))
+        val staleEpoch = conversations.epoch("m1")
+        val otherEpoch = conversations.epoch("other")
+
+        val active = MutableStateFlow(listOf("m1"))
+        val job = launch {
+            ProjectDeleter(
+                projects, conversations, active,
+                cancelTasks = {}, schedulesOf = { emptyList() }, deleteProjectWorkspace = {},
+                io = EmptyCoroutineContext,
+            ).delete(p.id)
+        }
+        runCurrent()
+        // 等待上限到了(生产默认 15 秒,这里用虚拟时间),任务还没收尾,照样删
+        advanceTimeBy(15_001)
+        job.join()
+        assertNull(projects.get(p.id))
+        assertEquals(listOf("other"), conversations.list(includeArchived = true).map { it.id })
+
+        // 旧成员任务这时才收尾:这一轮被代次拒收,不会变成没有项目的孤儿对话
+        conversations.append("m1", Turn("q1", "", "cancelled", runId = "r-old"), runEpoch = staleEpoch)
+        conversations.append("m2", Turn("q2", "", "cancelled", runId = "r-old-2"), runEpoch = staleEpoch)
+        assertEquals(listOf("other"), conversations.list(includeArchived = true).map { it.id })
+        assertNull(conversations.projectId("m1"))
+
+        // 项目外、没删过的对话照常写
+        conversations.append("other", Turn("q4", "a4", "succeeded"), runEpoch = otherEpoch)
+        assertEquals(listOf("q3", "q4"), conversations.turns("other").map { it.userText })
+    }
+
+    /** 新对话发出首句、任务还在跑:有 `.project` 旁文件,首轮等任务收尾才写进对话文件,它也是项目里的对话。 */
     @Test fun deleteAlsoStopsAndRemovesAMemberWhoseFirstTurnIsNotSavedYet() = runTest {
         val projects = ProjectStore(tmp.newFolder("projects"))
         val conversations = ConversationStore(tmp.newFolder("chats"))

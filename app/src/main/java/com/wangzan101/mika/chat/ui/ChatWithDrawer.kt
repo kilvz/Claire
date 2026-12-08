@@ -261,6 +261,7 @@ fun ChatWithDrawer(
     var actingProject by remember { mutableStateOf<Pair<Project, Rect>?>(null) }
     var creatingProject by remember { mutableStateOf(false) }
     var renamingProject by remember { mutableStateOf<Project?>(null) }
+    var envProject by remember { mutableStateOf<Project?>(null) }
     var confirmingProject by remember { mutableStateOf<Pair<Project, ProjectDeleteImpact>?>(null) }
     /** Progress of the menu appearing: 0 means absent, 1 fully out; with animations off it snaps straight into place. */
     val lift = remember { Animatable(0f) }
@@ -622,6 +623,7 @@ fun ChatWithDrawer(
                 project, bounds, progress = { lift.value },
                 onNewChat = { closeMenu { close { vm.newConversation(project.id); onRegularChat() } } },
                 onRename = { closeMenu { renamingProject = project } },
+                onEnv = { closeMenu { envProject = project } },
                 onTerminal = {
                     closeMenu {
                         activity?.let { a ->
@@ -659,6 +661,11 @@ fun ChatWithDrawer(
             },
             onDismiss = { renamingProject = null },
         )
+    }
+    envProject?.let { project ->
+        (context.applicationContext as? com.wangzan101.mika.MikaApp)?.projectEnv?.let { store ->
+            ProjectEnvDialog(project, store, onDismiss = { envProject = null })
+        }
     }
     confirmingProject?.let { (project, impact) ->
         DeleteProjectDialog(
@@ -698,6 +705,7 @@ fun ChatWithDrawer(
             count = ids.size,
             runningTasks = impacts.count { it.runningTask },
             schedules = impacts.sumOf { it.schedules },
+            keptChildren = impacts.sumOf { it.keptChildren },
             onConfirm = {
                 confirmingMany = null
                 selecting = false

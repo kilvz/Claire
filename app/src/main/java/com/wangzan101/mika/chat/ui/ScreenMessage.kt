@@ -1,6 +1,8 @@
 package com.wangzan101.mika.chat.ui
 
+import com.wangzan101.mika.i18n.ClockFormat
 import com.wangzan101.mika.R
+import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.i18n.tr
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -49,9 +51,7 @@ import com.wangzan101.mika.ui.theme.MikaRadius
 import com.wangzan101.mika.ui.theme.MikaShapes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /** The UI wording for a screen the user sent (shared by the conversation page, cards and the screenshot button). */
 object ScreenCopy {
@@ -61,9 +61,7 @@ object ScreenCopy {
     val REMOVE: String get() = tr(R.string.screen_remove)
     val SEND_SCREEN: String get() = tr(R.string.screen_send)
 
-    private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
-
-    fun clock(at: Long, zone: ZoneId = ZoneId.systemDefault()): String = CLOCK.format(Instant.ofEpochMilli(at).atZone(zone))
+    fun clock(at: Long, zone: ZoneId = ZoneId.systemDefault()): String = ClockFormat.clock(at, zone)
 
     /** The line under the screenshot: "your screen right now · Settings · 19:42". */
     fun tag(screen: UserScreen): String = "$TAG · ${screen.app} · ${clock(screen.takenAt)}"
@@ -76,7 +74,7 @@ object ScreenCopy {
      * Without a screen, it is returned unchanged.
      */
     fun plain(raw: String): String {
-        val text = QuoteMessage.words(AttachedPage.words(raw))
+        val text = QuoteMessage.words(AttachedPage.words(PageValues.plain(raw)))
         val p = UserScreenMessage.parse(text)
         return if (!p.hasScreen) text else p.words.ifEmpty { TAG }
     }
@@ -138,8 +136,9 @@ fun rememberShownScreen(conversationId: String?, id: String): ShownScreen? {
  */
 @Composable
 fun UserMessage(conversationId: String?, raw: String, thumbWidth: Dp, modifier: Modifier = Modifier, bubble: @Composable (String) -> Unit) {
-    // Asked about a page while on the browser page: the page-description lines are not shown (the conversation page draws "web page · site" separately above); when only selected text comes along, that text is shown
-    val text = AttachedPage.parse(raw).let { pg -> pg.words.ifEmpty { pg.page?.selection?.let { "“$it”" }.orEmpty() } }
+    // 在浏览器页上对着一页问的:页面说明那几行不显示(对话页在上面另画「网页 · 网站」);只带着选中的字时显示那段字
+    // 小应用页面派的活：页面填进来的值前后那对看不见的标记去掉，复制出去也是原字（见 [PageValues]）
+    val text = AttachedPage.parse(PageValues.plain(raw)).let { pg -> pg.words.ifEmpty { pg.page?.selection?.let { "“$it”" }.orEmpty() } }
     val p = UserScreenMessage.parse(text)
     if (!p.hasScreen) {
         bubble(text)

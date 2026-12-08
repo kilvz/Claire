@@ -93,4 +93,9 @@
     <string name="voice_fallback_pick_title">Резерв для: %1$s</string>
     <string name="voice_fallback_none">Пока нет другой модели, которая может быть резервной</string>
     <string name="voice_fallback_pick_option">%1$s · %2$s</string>
+    <string name="voice_service_delete_title">Удалить эту голосовую службу?</string>
+    <string name="voice_service_delete_message">Будут удалены служба «%1$s» и связанные с ней голосовые модели (%2$d). Это действие нельзя отменить. Учётные данные службы также будут стёрты.</string>
+    <string name="voice_service_delete_confirm">Удалить</string>
+    <string name="voice_service_delete_cancel">Отмена</string>
+    <string name="voice_service_deleted">«%1$s» удалена</string>
 </resources>

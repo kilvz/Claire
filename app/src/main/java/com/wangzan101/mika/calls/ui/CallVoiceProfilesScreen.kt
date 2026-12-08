@@ -54,7 +54,7 @@ internal fun CallVoiceProfilesScreen(runtime: CallRuntime, onBack: () -> Unit) {
     }
 
     PageScaffold(stringResource(R.string.calls_voice_service), onBack, Modifier.testTag("call-voice-profiles")) {
-        FooterNote(stringResource(R.string.calls_voice_profiles_intro))
+        PageIntro(stringResource(R.string.calls_voice_profiles_intro))
         feedback?.let { CallFeedback(it) }
         profiles.forEach { profile ->
             val selected = profile.id == config.activeVoiceProfileId
@@ -200,12 +200,12 @@ private fun CallVoiceProfileDialog(
                     if (legacy) accessKey else apiKey,
                     { if (legacy) accessKey = it else apiKey = it },
                     Modifier.fillMaxWidth().testTag("call-voice-credential"),
-                    label = { Text(if (legacy) "Access Key" else "API Key") },
+                    label = { Text(if (legacy) "Access Key" else stringResource(R.string.voice_field_api_key)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                     enabled = !externalBusy,
-                    supportingText = { if (!configured && openAi) Text("OpenAI API Key") else Text(stringResource(if (configured) R.string.calls_voice_credentials_keep else R.string.calls_credentials_note)) },
+                    supportingText = { if (!configured && openAi) Text(stringResource(R.string.calls_voice_openai_key)) else Text(stringResource(if (configured) R.string.calls_voice_credentials_keep else R.string.calls_credentials_note)) },
                 )
             }
         },

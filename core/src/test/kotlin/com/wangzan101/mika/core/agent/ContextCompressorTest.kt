@@ -335,6 +335,17 @@ class ContextCompressorTest {
         )
     }
 
+    /** 摘要里每一步的目标(20 个单元)、用户自己发的原话(120 个单元)按单元截短:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    @Test fun summaryGoalAndTargetsAreNotCutInsideAnEmoji() {
+        val h = listOf(Message(Role.User, listOf(Part.Text("字".repeat(119) + "🎉还有话")), Author.User)) +
+            round("phone_tap", """{"ref":"@e3","snapshotId":"s1","target":"${"x".repeat(19)}🎉还有"}""", """{"ok":true,"changed":true}""") + taps(12)
+        val step = "Step 1 phone_tap(${"x".repeat(19)}…) → applied"
+        assertTrue(summary(ContextCompressor(TOOLS).compress(h, contextTokens = 100).messages)!!.lines().any { it == step })
+        val structured = ContextCompressor(TOOLS, structured = true).compress(h, contextTokens = 100).messages.first { it.plainText().contains("Goal: ") }.plainText()
+        assertEquals("Goal: " + "字".repeat(119) + "…", structured.lines().single { it.startsWith("Goal: ") })
+        assertTrue(structured, structured.lines().any { it == "- $step" })
+    }
+
     @Test fun oneSummaryPerContiguousRun() {
         val takeover = round("hand_to_user", """{"reason":"login"}""", """{"outcome":"complete","ok":true}""")
         val h = head + taps(3) + takeover + taps(2) + taps(12)

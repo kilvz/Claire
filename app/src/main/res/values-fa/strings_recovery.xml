@@ -25,4 +25,9 @@
     <string name="rec_exclude_recents">پنهان کردن از برنامه‌های اخیر</string>
     <string name="rec_exclude_recents_sub">Claire در فهرست برنامه‌های اخیر سیستم نشان داده نمی‌شود.</string>
     <string name="rec_exclude_recents_failed">تغییر نمایش در برنامه‌های اخیر انجام نشد. انتخاب ذخیره‌شده تغییری نکرده است؛ دوباره تلاش کنید.</string>
+    <string name="rec_failed_reason">دلیل: %1$s</string>
+    <string name="rec_restart_failed">سرویس دسترس‌پذیری به‌طور خودکار دوباره راه‌اندازی نشد.</string>
+    <string name="rec_hint_oplus">در گوشی‌های OPPO، OnePlus و realme: در گزینه‌های توسعه‌دهنده «غیرفعال کردن نظارت بر مجوزها» را روشن کنید و دوباره تلاش کنید.</string>
+    <string name="rec_hint_xiaomi">در گوشی‌های Xiaomi، Redmi و POCO: در گزینه‌های توسعه‌دهنده «اشکال‌زدایی USB (تنظیمات امنیتی)» را روشن کنید و دوباره تلاش کنید.</string>
+    <string name="rec_hint_generic">در گزینه‌های توسعه‌دهنده دنبال کلید امنیتی مربوط به اشکال‌زدایی USB یا نظارت بر مجوزها بگردید (مثل «اشکال‌زدایی USB (تنظیمات امنیتی)» یا «غیرفعال کردن نظارت بر مجوزها»)، اجازه دهید اشکال‌زدایی مجوز بدهد و دوباره تلاش کنید.</string>
 </resources>

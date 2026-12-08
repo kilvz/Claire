@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.chat.ConversationStore
@@ -108,10 +109,12 @@ class RunRecovery(
             if (conversations.turns(run.threadId).none { it.runId == turnId }) {
                 val reason = tr(R.string.recover_interrupted_turn)
                 val summary = interruptedSummary(run, said)
-                conversations.append(run.threadId, Turn(said, listOfNotNull(reason, summary).joinToString("\n"), "failed", runId = turnId))
+                // 带上运行创建时的对话代次:对话删过(代次已加一)的,这次补写不把它写回来
+                conversations.append(run.threadId, Turn(said, listOfNotNull(reason, summary).joinToString("\n"), "failed", runId = turnId),
+                    runEpoch = run.epoch)
             }
             outbox.deliver(channel, peer, Delivery.Notice(turnId, run.threadId,
-                tr(R.string.recover_interrupted, said.take(40))))
+                tr(R.string.recover_interrupted, said.takeWhole(40))))
         }
     }
 
@@ -127,7 +130,7 @@ class RunRecovery(
         }
         if (!StopSummary.worthSaying(events, null)) return null
         val text = StopSummary.plain(said, events, null, label, appLabel, language = languageTag())
-        return text.take(RECOVERY_SUMMARY_CHARS) + if (text.length > RECOVERY_SUMMARY_CHARS) "…" else ""
+        return text.takeWhole(RECOVERY_SUMMARY_CHARS) + if (text.length > RECOVERY_SUMMARY_CHARS) "…" else ""
     }
 
     private fun finish(run: StoredRun, reply: String) {

@@ -94,6 +94,9 @@ class VoiceAccountResolver(
     constructor(store: ProviderStore, owned: VoiceOwnedAccountSource) :
         this(ProviderStoreVoiceAccountSource(store), owned)
 
+    /** 聊天账号的接口地址;账号不在了返回 null。 */
+    fun providerBaseUrl(providerId: String): String? = providers.provider(providerId)?.baseUrl
+
     fun resolve(service: VoiceService): ResolvedAccount = when (val source = service.account) {
         is VoiceAccount.ExistingProvider -> {
             val provider = providers.provider(source.providerId) ?: throw VoiceModelError.MissingAccount(source.providerId)

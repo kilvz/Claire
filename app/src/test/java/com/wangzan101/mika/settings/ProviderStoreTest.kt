@@ -1,14 +1,19 @@
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.proactive.ProactiveCall
+import com.wangzan101.mika.core.miniapp.PageValues
+import com.wangzan101.mika.core.screen.observation.Untrusted
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.ChatModel
+import com.wangzan101.mika.core.model.GroupMember
 import com.wangzan101.mika.core.model.KeyPoolManager
 import com.wangzan101.mika.core.model.ListedModel
+import com.wangzan101.mika.core.model.MemberKey
 import com.wangzan101.mika.core.model.Message
-import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelEndpoint
+import com.wangzan101.mika.core.model.ModelError
+import com.wangzan101.mika.core.model.ModelGroup
 import com.wangzan101.mika.core.model.ModelProtocol
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.ModelRole
@@ -124,6 +129,285 @@ class ProviderStoreTest {
         val emoji = "😀".repeat(Provider.MAX_NICKNAME + 1)
         val cut = Provider.cleanNickname(emoji)!!
         assertEquals(Provider.MAX_NICKNAME, cut.codePointCount(0, cut.length))
+    }
+
+    @Test fun cleanBaseUrlAcceptsIpsAndLanHostnamesAndRejectsMalformed() {
+        assertEquals("http://192.168.1.10:11434/v1", Provider.cleanBaseUrl("  http://192.168.1.10:11434/v1/  "))
+        assertEquals("http://machine.local:11434/v1", Provider.cleanBaseUrl("HTTP://Machine.Local:11434/v1/"))
+        assertEquals("http://nas:8000/v1", Provider.cleanBaseUrl("http://nas:8000/v1"))
+        assertEquals("http://[::1]:11434/v1", Provider.cleanBaseUrl("http://[::1]:11434/v1"))
+        for (bad in listOf(
+            "", " \t ", "machine.local:11434", "ftp://192.168.1.10/v1",
+            "http://", "http:///v1", "https:///v1", "http://\\v1", "http://bad host/v1", "http://192.168.1.10\n/v1",
+            "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1",
+            "http://nas.local:11434/v1?profile=lan", "http://nas.local:11434/v1?",
+            "http://nas.local:11434/v1#api", "http://nas.local:11434/v1#",
+            "https://api.example.com/v1?profile=lan#api",
+        )) {
+            assertNull(bad, Provider.cleanBaseUrl(bad))
+        }
+    }
+
+    @Test fun updateProviderBaseUrlUpdatesInPlaceAndPreservesIdentityKeysRolesAndSettings() {
+        val s = store()
+        val p = s.connect(
+            "Ollama", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.10:11434/v1", "k1",
+            listOf(ListedModel("llama3")), verified = setOf("llama3"),
+        )
+        s.addProviderKey(p.id, "k2")
+        s.setProviderNickname(p.id, "Work")
+        assertTrue(s.setDailyTokenBudget(p.id, 50_000))
+        assertTrue(s.use(ModelRole.Main, p.id, "llama3", none))
+        val other = s.connect(
+            "DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "dk",
+            listOf(ListedModel("deepseek-chat")),
+        )
+        s.health.noteFailure(MemberKey(p.id, "llama3"), ModelError.Network())
+        s.health.noteFailure(MemberKey(other.id, "deepseek-chat"), ModelError.Network())
+        assertFalse(s.health.available(MemberKey(p.id, "llama3")))
+
+        assertEquals(BaseUrlUpdate.Updated, s.updateProviderBaseUrl(p.id, "  http://machine.local:11434/v1/ "))
+
+        val updated = s.provider(p.id)!!
+        assertEquals(p.id, updated.id)
+        assertEquals("Ollama", updated.name)
+        assertEquals("Work", updated.nickname)
+        assertEquals("http://machine.local:11434/v1", updated.baseUrl)
+        assertEquals(50_000L, updated.dailyTokenBudget)
+        assertEquals(setOf("llama3"), updated.verifiedModels)
+        assertEquals(listOf("k1", "k2"), s.providerKeys(p.id))
+        val mainCfg = s.configFor(ModelRole.Main)!!
+        assertEquals(p.id, mainCfg.providerId)
+        assertEquals("http://machine.local:11434/v1", mainCfg.baseUrl)
+        assertTrue(s.health.available(MemberKey(p.id, "llama3")))
+        assertFalse(s.health.available(MemberKey(other.id, "deepseek-chat")))
+
+        val reloaded = store()
+        val persisted = reloaded.provider(p.id)!!
+        assertEquals("http://machine.local:11434/v1", persisted.baseUrl)
+        assertEquals("Ollama", persisted.name)
+        assertEquals("Work", persisted.nickname)
+        assertEquals(50_000L, persisted.dailyTokenBudget)
+        assertEquals(listOf("k1", "k2"), reloaded.providerKeys(p.id))
+        assertEquals("http://machine.local:11434/v1", reloaded.configFor(ModelRole.Main)!!.baseUrl)
+    }
+
+    @Test fun updateProviderBaseUrlUpdatesDefaultHostNameForCustomProviderOnly() {
+        val s = store()
+        val autoNamed = s.connect(
+            "192.168.1.10", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.10:8000/v1", "k1", emptyList(),
+        )
+        assertTrue(s.use(ModelRole.Main, autoNamed.id, "qwen", none))
+        assertEquals(BaseUrlUpdate.Updated, s.updateProviderBaseUrl(autoNamed.id, "http://gpu-box.lan:8000/v1"))
+        assertEquals("gpu-box.lan", s.provider(autoNamed.id)!!.name)
+        assertEquals("gpu-box.lan", s.configFor(ModelRole.Main)!!.name)
+
+        val customNamed = s.connect(
+            "Lab GPU", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.20:8000/v1", "k2", emptyList(),
+        )
+        assertEquals(BaseUrlUpdate.Updated, s.updateProviderBaseUrl(customNamed.id, "http://nas:8000/v1"))
+        assertEquals("Lab GPU", s.provider(customNamed.id)!!.name)
+    }
+
+    @Test fun updateProviderBaseUrlRejectsDuplicateInvalidUnsupportedAndUnchanged() {
+        val s = store()
+        val a = s.connect("Ollama", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.10:11434/v1", "k1", emptyList())
+        val b = s.connect("Ollama", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.20:11434/v1", "k2", emptyList())
+        assertEquals(BaseUrlUpdate.Unchanged, s.updateProviderBaseUrl(a.id, "http://192.168.1.10:11434/v1/"))
+        assertEquals(BaseUrlUpdate.Invalid, s.updateProviderBaseUrl(a.id, "not-a-url"))
+        assertEquals(BaseUrlUpdate.Invalid, s.updateProviderBaseUrl(a.id, "http://nas.local:11434/v1?profile=lan"))
+        assertEquals(BaseUrlUpdate.Invalid, s.updateProviderBaseUrl(a.id, "http://nas.local:11434/v1#api"))
+        assertEquals(BaseUrlUpdate.Duplicate, s.updateProviderBaseUrl(b.id, "http://192.168.1.10:11434/v1"))
+        assertEquals(BaseUrlUpdate.Unsupported, s.updateProviderBaseUrl("missing", "http://192.168.1.30:11434/v1"))
+
+        val autoA = s.connect("192.168.1.30", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.30:8000/v1", "k3", emptyList())
+        val autoB = s.connect("192.168.1.40", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.40:8000/v1", "k4", emptyList())
+        assertEquals(BaseUrlUpdate.Duplicate, s.updateProviderBaseUrl(autoB.id, autoA.baseUrl))
+
+        val oauth = s.connect(
+            "OpenRouter", ProviderConfig.Kind.OpenAiCompat, "https://openrouter.ai/api/v1", "k5",
+            emptyList(), signIn = ProviderStore.OPENROUTER_SIGN_IN,
+        )
+        val chatgpt = s.connect("ChatGPT", ProviderConfig.Kind.ChatGpt, "https://chatgpt.com/backend-api/codex", null, listOf(ListedModel("gpt-5")))
+        val xai = s.connect("xAI / Grok", ProviderConfig.Kind.Xai, "https://api.x.ai/v1", null, listOf(ListedModel("grok-4")))
+        assertEquals(BaseUrlUpdate.Unsupported, s.updateProviderBaseUrl(oauth.id, "http://127.0.0.1:4000/v1"))
+        assertEquals(BaseUrlUpdate.Unsupported, s.updateProviderBaseUrl(chatgpt.id, "http://127.0.0.1:4000/v1"))
+        assertEquals(BaseUrlUpdate.Unsupported, s.updateProviderBaseUrl(xai.id, "http://127.0.0.1:4000/v1"))
+    }
+
+    @Test fun canEditBaseUrlMatchesWhatUpdateProviderBaseUrlAccepts() {
+        val s = store()
+        val providers = listOf(
+            s.connect("Ollama", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.10:11434/v1", "k1", emptyList()),
+            s.connect("Claude", ProviderConfig.Kind.Anthropic, "https://api.anthropic.com", "k2", emptyList()),
+            s.connect(
+                "OpenRouter", ProviderConfig.Kind.OpenAiCompat, "https://openrouter.ai/api/v1", "k3",
+                emptyList(), signIn = ProviderStore.OPENROUTER_SIGN_IN,
+            ),
+            s.connect("ChatGPT", ProviderConfig.Kind.ChatGpt, "https://chatgpt.com/backend-api/codex", null, listOf(ListedModel("gpt-5"))),
+            s.connect("xAI / Grok", ProviderConfig.Kind.Xai, "https://api.x.ai/v1", null, listOf(ListedModel("grok-4"))),
+        )
+        assertEquals(listOf(true, true, false, false, false), providers.map { it.canEditBaseUrl })
+        providers.forEachIndexed { i, p ->
+            val result = s.updateProviderBaseUrl(p.id, "http://10.0.0.$i:4000/v1")
+            assertEquals(p.canEditBaseUrl, result != BaseUrlUpdate.Unsupported)
+        }
+    }
+
+    @Test fun updateProviderBaseUrlReturnsSaveFailedWithoutMutatingStateOnWriteError() {
+        val s = store()
+        val p = s.connect("Ollama", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.10:11434/v1", "k1", emptyList())
+        val blocked = File(tmp.root, "providers.json.tmp")
+        assertTrue(blocked.mkdir())
+        assertEquals(BaseUrlUpdate.SaveFailed, s.updateProviderBaseUrl(p.id, "http://machine.local:11434/v1"))
+        assertEquals("http://192.168.1.10:11434/v1", s.provider(p.id)!!.baseUrl)
+        assertTrue(blocked.delete())
+        assertEquals("http://192.168.1.10:11434/v1", store().provider(p.id)!!.baseUrl)
+    }
+
+    @Test fun updateProviderBaseUrlClearsCachedModelEndpointsAndNeverCallsOldHost() = runTest {
+        MockWebServer().use { oldServer ->
+            MockWebServer().use { newServer ->
+                oldServer.start()
+                newServer.start()
+                val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/1.2.3")
+                val oldBase = oldServer.url("/v1").toString().trimEnd('/')
+                val oldEndpointUrl = oldServer.url("/inference/openai/v1").toString().trimEnd('/')
+                val oldAnthropicUrl = oldServer.url("/inference/anthropic/v1").toString().trimEnd('/')
+                val newBase = newServer.url("/v1").toString().trimEnd('/')
+                val p = s.connect(
+                    "Gateway",
+                    ProviderConfig.Kind.OpenAiCompat,
+                    oldBase,
+                    "sk-secret",
+                    listOf(
+                        ListedModel(
+                            "routed-chat",
+                            displayName = "Routed Chat",
+                            toolCalls = true,
+                            contextTokens = 128_000,
+                            endpoint = ModelEndpoint(ModelProtocol.ChatCompletions, oldEndpointUrl, reasoningField = "reasoning_content"),
+                        ),
+                        ListedModel(
+                            "routed-claude",
+                            endpoint = ModelEndpoint(ModelProtocol.Messages, oldAnthropicUrl),
+                        ),
+                    ),
+                )
+                val mainCaps = Capabilities(toolCalls = true, vision = false, contextTokens = 128_000, reasoning = false)
+                assertTrue(s.use(ModelRole.Main, p.id, "routed-chat", mainCaps))
+                val mainCfg = s.configFor(ModelRole.Main)!!
+                assertTrue(s.saveGroup(ModelGroup("g1", "Pool", members = listOf(GroupMember(mainCfg.id)))))
+                assertTrue(s.setModelContext(mainCfg.id, ModelContextSettings(windowTokens = 200_000, readTimeoutSeconds = 90)))
+                assertTrue(s.setModelVision(p.id, "routed-chat", true))
+                assertTrue(s.setDailyTokenBudget(p.id, 100_000))
+
+                assertEquals(BaseUrlUpdate.Updated, s.updateProviderBaseUrl(p.id, newBase))
+
+                val updated = s.provider(p.id)!!
+                assertEquals(listOf("routed-chat", "routed-claude"), updated.models?.map { it.id })
+                assertEquals("Routed Chat", updated.models?.first()?.displayName)
+                assertEquals(128_000, updated.models?.first()?.contextTokens)
+                assertTrue(updated.models!!.all { it.endpoint == null })
+                assertEquals(listOf("sk-secret"), s.providerKeys(p.id))
+                assertEquals(mainCfg.id, s.configFor(ModelRole.Main)?.id)
+                assertEquals(listOf(mainCfg.id), s.group("g1")?.members?.map { it.configId })
+                assertEquals(ModelContextSettings(windowTokens = 200_000, readTimeoutSeconds = 90), updated.contextSettings["routed-chat"])
+                assertEquals(mapOf("routed-chat" to true), updated.visionOverrides)
+                assertEquals(100_000L, updated.dailyTokenBudget)
+
+                newServer.enqueue(
+                    MockResponse()
+                        .setHeader("Content-Type", "application/json")
+                        .setBody("""{"choices":[{"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}"""),
+                )
+                val userMsg = listOf(Message(Role.User, listOf(Part.Text("hi")), Author.Mika))
+                val reply = s.modelFor(ModelRole.Main)!!.complete("sys", userMsg, emptyList())
+                assertEquals("ok", reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text })
+                assertEquals(0, oldServer.requestCount)
+                assertEquals(1, newServer.requestCount)
+                val req1 = newServer.takeRequest()
+                assertEquals("/v1/chat/completions", req1.path)
+                assertEquals("Bearer sk-secret", req1.getHeader("Authorization"))
+
+                val rawJson = File(tmp.root, "providers.json").readText()
+                assertFalse(rawJson.contains(oldEndpointUrl))
+                assertFalse(rawJson.contains(oldAnthropicUrl))
+                assertFalse(rawJson.contains(oldBase))
+
+                val reloaded = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/1.2.3")
+                val persisted = reloaded.provider(p.id)!!
+                assertTrue(persisted.models!!.all { it.endpoint == null })
+                assertEquals(listOf(mainCfg.id), reloaded.group("g1")?.members?.map { it.configId })
+                assertEquals(ModelContextSettings(windowTokens = 200_000, readTimeoutSeconds = 90), persisted.contextSettings["routed-chat"])
+
+                newServer.enqueue(
+                    MockResponse()
+                        .setHeader("Content-Type", "application/json")
+                        .setBody("""{"choices":[{"message":{"role":"assistant","content":"ok2"},"finish_reason":"stop"}]}"""),
+                )
+                val reply2 = reloaded.modelFor(ModelRole.Main)!!.complete("sys", userMsg, emptyList())
+                assertEquals("ok2", reply2.parts.filterIsInstance<Part.Text>().joinToString("") { it.text })
+                assertEquals(0, oldServer.requestCount)
+                assertEquals(2, newServer.requestCount)
+                val req2 = newServer.takeRequest()
+                assertEquals("/v1/chat/completions", req2.path)
+                assertEquals("Bearer sk-secret", req2.getHeader("Authorization"))
+            }
+        }
+    }
+
+    @Test fun duplicateDetectionNormalizesLegacyHostCaseAndDefaultPortAcrossEditAndConnect() {
+        val s = store()
+        val legacyHttp = s.connect("Ollama", ProviderConfig.Kind.OpenAiCompat, "http://NAS.local:80/v1", "k1", emptyList())
+        val otherHttp = s.connect("Ollama", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.20:11434/v1", "k2", emptyList())
+        val legacyHttps = s.connect("Custom", ProviderConfig.Kind.OpenAiCompat, "https://API.Example.com:443/v1", "k3", emptyList())
+        val otherHttps = s.connect("Custom", ProviderConfig.Kind.OpenAiCompat, "https://other.example.com/v1", "k4", emptyList())
+
+        val reloaded = store()
+        assertEquals(BaseUrlUpdate.Duplicate, reloaded.updateProviderBaseUrl(otherHttp.id, "http://nas.local/v1"))
+        assertEquals(BaseUrlUpdate.Duplicate, reloaded.updateProviderBaseUrl(otherHttps.id, "https://api.example.com/v1"))
+
+        assertEquals(legacyHttp.id, reloaded.connect("Ollama", ProviderConfig.Kind.OpenAiCompat, "http://nas.local/v1", "k1-new", emptyList()).id)
+        assertEquals(legacyHttps.id, reloaded.connect("Custom", ProviderConfig.Kind.OpenAiCompat, "https://api.example.com/v1", "k3-new", emptyList()).id)
+        assertEquals(4, reloaded.providers.value.size)
+        assertEquals("k1-new", reloaded.providerKey(legacyHttp.id))
+        assertEquals("k3-new", reloaded.providerKey(legacyHttps.id))
+    }
+
+    @Test fun updateProviderBaseUrlRecomputesPresetSessionHeaderConsistentlyBeforeAndAfterReload() {
+        val go = ProviderPresets.all.first { it.sessionHeader != null }
+        val goHeader = go.sessionHeader!!
+        val s = store()
+        val p = s.connect("Gateway", ProviderConfig.Kind.OpenAiCompat, "http://192.168.1.10:8080/v1", "k1", listOf(ListedModel("m1")))
+        assertNull(p.sessionHeader)
+        assertTrue(s.use(ModelRole.Main, p.id, "m1", none))
+
+        val sessionA = ModelSession.of("conv-a")
+        s.modelFor(ModelRole.Main, sessionA)
+        assertNull(setups.last().headers[goHeader])
+
+        assertEquals(BaseUrlUpdate.Updated, s.updateProviderBaseUrl(p.id, go.baseUrl))
+        assertEquals(goHeader, s.provider(p.id)!!.sessionHeader)
+        s.modelFor(ModelRole.Main, sessionA)
+        assertEquals(sessionA.id, setups.last().headers[goHeader])
+
+        val reloaded = store()
+        assertEquals(goHeader, reloaded.provider(p.id)!!.sessionHeader)
+        reloaded.modelFor(ModelRole.Main, sessionA)
+        assertEquals(sessionA.id, setups.last().headers[goHeader])
+
+        val sessionB = ModelSession.of("conv-b")
+        assertEquals(BaseUrlUpdate.Updated, reloaded.updateProviderBaseUrl(p.id, "http://192.168.1.20:8080/v1"))
+        assertNull(reloaded.provider(p.id)!!.sessionHeader)
+        reloaded.modelFor(ModelRole.Main, sessionB)
+        assertNull(setups.last().headers[goHeader])
+
+        val afterLeave = store()
+        assertNull(afterLeave.provider(p.id)!!.sessionHeader)
+        assertFalse(File(tmp.root, "providers.json").readText().contains("sessionHeader"))
+        afterLeave.modelFor(ModelRole.Main, sessionB)
+        assertNull(setups.last().headers[goHeader])
     }
 
     @Test fun openAiServiceTiersSurviveReloadAndApplyPerProviderAndModel() {
@@ -284,6 +568,29 @@ class ProviderStoreTest {
             } finally {
                 KeyPoolManager.shared.reset(pid)
             }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /**
+     * 真接线:小应用页面填进目标的值存的是原字加看不见的标记,只在发给服务商的这一处包成不可信数据;
+     * 用 store 建的哪个模型都一样,发出去的请求里没有标记字符。
+     */
+    @Test fun pageValuesAreWrappedOnlyOnTheWayToTheProvider() = runTest {
+        val server = MockWebServer().also { it.start() }
+        try {
+            server.enqueue(MockResponse().setHeader("Content-Type", "application/json")
+                .setBody("""{"choices":[{"message":{"content":"ok"}}]}"""))
+            val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/1.2.3")
+            val c = cfg("page-x").copy(baseUrl = server.url("/v1").toString().trimEnd('/'))
+            s.saveAsMain(c, "sk-a")
+            val asked = "查 " + PageValues.mark("牛奶") + " 的价格"
+            s.modelForConfig(c.id)!!.complete("s", listOf(Message(Role.User, listOf(Part.Text(asked)), Author.User)), emptyList())
+            val body = server.takeRequest().body.readUtf8()
+            val wrapped = kotlinx.serialization.json.JsonPrimitive("查 " + Untrusted.wrap("牛奶", PageValues.SOURCE) + " 的价格").toString()
+            assertTrue(body, wrapped in body)
+            assertFalse(body, PageValues.OPEN in body || PageValues.CLOSE in body)
         } finally {
             server.shutdown()
         }
@@ -513,6 +820,19 @@ class ProviderStoreTest {
         assertEquals(600, setups.last().readTimeoutSeconds)
     }
 
+    /** 小应用 ai 的静默上限按实际用的模型来：没配读超时是默认的 120 秒，配了就是配的那个；没模型就没有。 */
+    @Test fun readTimeoutForARoleFollowsTheModelItResolvesTo() {
+        val s = store()
+        assertNull(s.readTimeoutMsFor(ModelRole.Main))
+        val first = connected(s)
+        s.use(ModelRole.Main, first.id, "m1", none)
+        assertEquals(120_000L, s.readTimeoutMsFor(ModelRole.Main))
+        assertTrue(s.setModelContext(s.configFor(ModelRole.Main)!!.id, ModelContextSettings(readTimeoutSeconds = 600)))
+        assertEquals(600_000L, s.readTimeoutMsFor(ModelRole.Main))
+        // 轻量没单独配时跟着主模型
+        assertEquals(600_000L, s.readTimeoutMsFor(ModelRole.Light))
+    }
+
     @Test fun configuredReadTimeoutAppliesToTheRealHttpClient() = runTest {
         MockWebServer().use { server ->
             server.start()
@@ -578,10 +898,10 @@ class ProviderStoreTest {
         val p = connected(s)
         s.use(ModelRole.Main, p.id, "m1", none.copy(contextTokens = 1_000_000))
         val id = s.configFor(ModelRole.Main)!!.id
-        for (value in listOf(500_000, 980_000, 950_000)) {
+        for (value in listOf(500_000, 968_000, 950_000)) {
             assertTrue(s.setModelContext(id, ModelContextSettings(triggerTokens = value)))
         }
-        for (value in listOf(0, 499_999, 980_001)) {
+        for (value in listOf(0, 499_999, 968_001)) {
             assertFalse(s.setModelContext(id, ModelContextSettings(triggerTokens = value)))
         }
         assertFalse(s.setModelContext(id, ModelContextSettings(windowTokens = -1)))
@@ -1696,10 +2016,6 @@ class ProviderStoreTest {
         assertNull(s.geminiDeveloperApiKey())
 
         s.connect(
-            "Gemini Invalid", ProviderConfig.Kind.Gemini, "https://generativelanguage.googleapis.com",
-            "bad\nkey", listOf(ListedModel("gemini-2.5-flash")),
-        )
-        s.connect(
             "Gemini Whitespace", ProviderConfig.Kind.Gemini, "https://generativelanguage.googleapis.com",
             "AIza bad key", listOf(ListedModel("gemini-2.5-flash")),
         )
@@ -1728,6 +2044,25 @@ class ProviderStoreTest {
         s.removeProvider(gemFirst.id)
         s.removeProvider(gemMain.id)
         assertNull(s.geminiDeveloperApiKey())
+    }
+
+    /** 设置页存的是「第一把, 第二把」这种逗号加空格的写法,粘贴进来的也可能是换行:借出来的都只是一把。 */
+    @Test fun geminiDeveloperApiKeyTakesOneKeyFromAMultiKeyProvider() {
+        val s = store()
+        val gem = s.connect(
+            "Gemini", ProviderConfig.Kind.Gemini, "https://generativelanguage.googleapis.com",
+            "AIza-1, AIza-2, AIza-3", listOf(ListedModel("gemini-2.5-flash")),
+        )
+        assertTrue(s.use(ModelRole.Main, gem.id, "gemini-2.5-flash", none))
+        assertEquals("AIza-1", s.geminiDeveloperApiKey())
+        assertEquals(listOf("AIza-1", "AIza-2", "AIza-3"), s.providerKeys(gem.id))
+
+        val multiline = s.connect(
+            "Gemini Multiline", ProviderConfig.Kind.Gemini, "https://generativelanguage.googleapis.com",
+            "AIza-a\nAIza-b", listOf(ListedModel("gemini-2.5-pro")),
+        )
+        assertTrue(s.use(ModelRole.Main, multiline.id, "gemini-2.5-pro", none))
+        assertEquals("AIza-a", s.geminiDeveloperApiKey())
     }
 
     @Test fun googleGroundingAvailabilityFollowsMainModelProviderKind() {

@@ -93,4 +93,9 @@
     <string name="voice_fallback_pick_title">Backup for %1$s</string>
     <string name="voice_fallback_none">No other model can be a backup yet</string>
     <string name="voice_fallback_pick_option">%1$s · %2$s</string>
+    <string name="voice_service_delete_title">Delete this voice service?</string>
+    <string name="voice_service_delete_message">This will delete “%1$s” and all of its voice models (%2$d). This action cannot be undone. The service credentials will also be cleared.</string>
+    <string name="voice_service_delete_confirm">Delete</string>
+    <string name="voice_service_delete_cancel">Cancel</string>
+    <string name="voice_service_deleted">Deleted “%1$s”</string>
 </resources>

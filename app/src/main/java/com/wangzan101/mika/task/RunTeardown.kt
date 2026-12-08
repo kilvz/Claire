@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import android.util.Log
 import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.chat.ConversationStore
@@ -120,7 +121,7 @@ internal class RunTeardown(
             k.runStore?.append(runId, judged.event(System.currentTimeMillis()))
             if (BuildConfig.DEBUG) k.runStore?.mirrorToExternal(runId)
             runCatching { conversations.updateTurn(conversationId, runId) { it.copy(result = judged.outcome.wire) } }
-                .onFailure { Log.w(TAG, "could not save run outcome", it) }
+                .onFailure { MikaLog.w(TAG, "could not save run outcome", it) }
         }
         k.agent.noteOutcome(judged.outcome)
         // Only runs that succeeded are recorded as routes; taken from the persisted run events
@@ -163,7 +164,7 @@ internal class RunTeardown(
         withContext(Dispatchers.IO) {
             runCatching {
                 conversations.updateTurn(conversationId, runId) { it.copy(memoryNotes = notes.memoryNotes, usedMemory = notes.usedMemory, skillNotes = notes.skillNotes) }
-            }.onFailure { Log.w(TAG, "could not save memory notes", it) }
+            }.onFailure { MikaLog.w(TAG, "could not save memory notes", it) }
         }
     }
 
@@ -183,7 +184,7 @@ internal class RunTeardown(
         withContext(Dispatchers.IO) {
             if (!settings.switches.value.taskMemoryEnabled) return@withContext
             runCatching { memoryRuntime.taskMemory().add(task) }
-                .onFailure { Log.w(TAG, "task memory not saved", it) }
+                .onFailure { MikaLog.w(TAG, "task memory not saved", it) }
         }
     }
 
@@ -195,7 +196,7 @@ internal class RunTeardown(
                 runCatching { service.packageManager.getPackageInfo(p, 0).versionName }.getOrNull()?.let { p to it }
             }.toMap()
             routeStore.putReplacing(route.copy(appVersions = versions))
-        }.onFailure { Log.w(TAG, "route not saved", it) }
+        }.onFailure { MikaLog.w(TAG, "route not saved", it) }
     }
 
     private companion object {

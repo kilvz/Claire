@@ -63,6 +63,7 @@ sealed interface PermissionResult {
     data object Done : PermissionResult
     /** Phone control is not set up yet, so there is no usable connection. */
     data object NoRunner : PermissionResult
+    /** [detail] 是系统给的原因(哪条命令、系统怎么说),一路带到设置页和诊断信息里。 */
     data class Failed(val detail: String) : PermissionResult
 }
 
@@ -94,6 +95,16 @@ object PermissionCommands {
 
     fun exitCode(output: String): Int? =
         output.lineSequence().map { it.trim() }.lastOrNull { it.startsWith(EXIT_MARK) }?.removePrefix(EXIT_MARK)?.toIntOrNull()
+
+    /**
+     * 命令失败时给人看的原因:去掉退出码标记和 Java 调用栈(pm 失败时会把整段栈打出来),剩下的几行连成一行;
+     * 什么都没说时报退出码。
+     */
+    fun reason(output: String): String =
+        output.lineSequence().map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith(EXIT_MARK) && !it.startsWith("at ") && !it.startsWith("... ") }
+            .joinToString(" ")
+            .ifEmpty { "exit ${exitCode(output)}" }
 }
 
 /** `enabled_accessibility_services` is a colon-separated list of component names; a component name can be written as "package/.Class" or "package/full.Class". */
@@ -137,10 +148,10 @@ class RecoveryPermissions(
     private val paused: () -> Boolean = { false },
 ) {
     private val lock = Mutex()
-    private val _autoFailed = MutableStateFlow<Set<RecoveryCapability>>(emptySet())
+    private val _autoFailed = MutableStateFlow<Map<RecoveryCapability, String>>(emptyMap())
 
-    /** Capabilities that failed during automatic filling in (without bothering the user, only a line under that item on the settings page); removed once they succeed later. */
-    val autoFailed: StateFlow<Set<RecoveryCapability>> = _autoFailed.asStateFlow()
+    /** 自动补上时没成功的几项和系统给的原因(不打扰用户,只在设置页那一项下面说一句);之后成功了就去掉。 */
+    val autoFailed: StateFlow<Map<RecoveryCapability, String>> = _autoFailed.asStateFlow()
 
     /** The user flips a switch: turning on executes directly with no further confirmation; turning off revokes immediately and records "turned off by hand". */
     suspend fun set(capability: RecoveryCapability, on: Boolean): PermissionResult = lock.withLock {
@@ -175,7 +186,7 @@ class RecoveryPermissions(
             val r = run(shell, listOf(c), on = true)
             if (r == PermissionResult.Done) store.save(store.consent.value.withApplied(c, true))
             else if (failure == null) failure = r
-            _autoFailed.update { if (r == PermissionResult.Done) it - c else it + c }
+            _autoFailed.update { if (r is PermissionResult.Failed) it + (c to r.detail) else it - c }
         }
         failure ?: PermissionResult.Done
     }
@@ -197,7 +208,7 @@ class RecoveryPermissions(
         // The permission to modify system settings is shared by two capabilities, so revoking it once is enough: only the RestoreAfterReboot entry is kept
         val granted = now.applied.filterNot { it.writesSecureSettings }.toSet() + RecoveryCapability.RestoreAfterReboot
         store.save(now.copy(applied = emptySet()))
-        _autoFailed.value = emptySet()
+        _autoFailed.value = emptyMap()
         val shell = runner() ?: return@withLock PermissionResult.NoRunner
         run(shell, granted.toList(), on = false)
     }
@@ -275,7 +286,7 @@ class RecoveryPermissions(
     private suspend fun runAll(shell: ShellCommandRunner, commands: List<String>): PermissionResult {
         for (cmd in commands) {
             val out = shell.exec(PermissionCommands.checked(cmd))
-            if (PermissionCommands.exitCode(out) != 0) return PermissionResult.Failed("$cmd: ${out.trim()}")
+            if (PermissionCommands.exitCode(out) != 0) return PermissionResult.Failed("$cmd: ${PermissionCommands.reason(out)}")
         }
         return PermissionResult.Done
     }

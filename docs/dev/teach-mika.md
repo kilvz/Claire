@@ -8,8 +8,10 @@ Kept separate from "learning from completed tasks". `RunLearning` / `LearnGate` 
 
 The name is "Teach Claire".
 
-- In the panel opened by "+" in the chat input bar.
-- On the idle card after the floating capsule is expanded. The entry is tucked into the arrow above the input bar and collapsed by default; only tapping the arrow makes "Teach Claire" appear, and tapping again collapses it. The "Learning" overlay during learning is not here, and pausing or ending does not collapse it.
+- 侧栏顶部「浏览器、教 Mika、AI 电话」一排三块里的「教 Mika」。
+- 对话输入栏「＋」打开的面板里。
+- 悬浮胶囊展开后的空闲卡片上。入口收在输入栏上方的箭头里,默认收起;点箭头才出现「教 Mika」,再点收起。学习中的「正在学习」浮层不在这里,暂停和结束也不会被收起。
+- 悬浮胶囊的扇形入口：在「设置 › 悬浮胶囊 › 点开胶囊后的入口」把固定四格中的一格换成「教 Mika」。
 
 The entry for when a task is stuck is not in this version. A demonstration cannot be started while a task is running; while a demonstration is in progress (capturing or paused), no new task is started, and the next queued item stays in the queue and is not taken out to run.
 

@@ -124,9 +124,9 @@ private suspend fun read(a: Args, ctx: ToolContext, among: Set<String>): ToolExe
     return when (val v = catalog.view(name, file, toolsNote(runner?.offered() == true), among)) {
         is GuideView.Failed -> fail(v.error, v.message)
         is GuideView.Found -> {
-            // When scripts can be run, list the scripts this entry ships and whether each can be run right now; scriptSource is the value to put in source when running a script
-            // Personal skills are text only; plugin skills go through the plugin's own tools, not run_bundled_script
-            val dir = if (v.info.kind == PERSONAL_KIND || v.info.kind == PLUGIN_KIND) "" else catalog.scriptSource(v.info)
+            // 能跑脚本时列出这一条带的脚本和此刻能不能跑;scriptSource 是跑脚本时 source 要填的值
+            // Mika 自己的个人技能只有文字(导入的别家技能带脚本,source 是 imported/<名字>);插件技能走插件自己的工具
+            val dir = catalog.scriptSource(v.info)
             val scripts = if (ready && dir.isNotEmpty()) runner!!.scripts(dir) else emptyList()
             ok {
                 put("name", v.info.name); put("kind", v.info.kind); put("file", v.file)

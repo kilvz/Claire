@@ -98,6 +98,13 @@ internal fun shellAudioStopDiagnostic(reason: String?): String? = when (val code
     }
 }
 
+/** 电话音频路由的数值摘要:后端、收音(rx)/发音(tx)设备类型码(AudioDeviceInfo.TYPE_*,-1 未知)、系统采集格式。 */
+internal fun shellAudioRoute(mode: Int, rxDevice: Int, txDevice: Int, deviceRate: Int, deviceChannels: Int): String {
+    val backend = when (mode) { 1 -> "direct"; 2 -> "redirect"; else -> "mode $mode" }
+    val capture = if (deviceRate > 0) ", capture ${deviceRate}Hz/${deviceChannels}ch" else ""
+    return "($backend, rx type $rxDevice, tx type $txDevice$capture)"
+}
+
 internal data class TelecomMuteBaseline(
     val cellularModeReady: Boolean,
     val telecomMuted: Boolean?,

@@ -81,15 +81,21 @@ internal fun CapsuleController.cardFull(base: DockArea): Int =
     CardDocking.maxHeight(windowOn?.overlays()?.area()?.height ?: 0, base, room()) + 2 * room()
 
 /**
- * What can be dragged where: the dot and that bar are entirely draggable; the card can only be dragged by its title bar (vertical swipes in the middle scroll), and cannot be dragged while the image is zoomed.
- * The dot and capsule also support hold-to-talk (the bar cannot; nor can it when voice input is set to off, where holding still counts as a tap).
+ * 能拖哪里:胶囊和那一条整个能拖;卡片只有按着标题栏能拖(中间上下滑是滚动),放大画面时不能拖。
+ * 一颗和胶囊还能长按说话(那一条不能;语音输入设成不用时也不能,长按照旧是点按)。
+ * 关了「长按胶囊直接说话」时长按什么都不做:长按照样截下来(不当成点了一下展开扇形),交给 [ignoreHold] 吞掉。
  */
 internal fun CapsuleController.applyDrag() {
     window?.draggable(drag)
     val talkable = canTalk()
     // Talking is no longer allowed (for example the app was handed to you and the capsule turned into that bar): drop this segment and do not send, since the user never got a chance to release over a target
     if (!talkable && talk.active) talk.abort()
-    window?.holdable(talkHold.takeIf { talkable }, CapsuleTalk.HOLD_MS)
+    val hold = when (CapsuleLauncher.longPress(talkable, flags.capsuleHoldToTalk())) {
+        CapsuleLongPress.Talk -> talkHold
+        CapsuleLongPress.Ignore -> ignoreHold
+        CapsuleLongPress.Tap -> null
+    }
+    window?.holdable(hold, CapsuleTalk.HOLD_MS)
     cardWindow?.draggable(cardDrag, cardHandle.takeIf { !zoomed } ?: Rect())
 }
 
@@ -122,7 +128,6 @@ internal fun CapsuleController.snapTo(fromX: Int, y: Int, toX: Int) {
 
 /** Stand-in for dragging when using a screen reader: swap to the other side. */
 internal fun CapsuleController.swapSide() {
-    resetTaps()
     dock = dock.copy(side = if (dock.side == DockSide.Left) DockSide.Right else DockSide.Left)
     flags.setCapsuleDock(dock)
     place()

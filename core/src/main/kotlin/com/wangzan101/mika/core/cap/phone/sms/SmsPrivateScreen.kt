@@ -72,6 +72,8 @@ class SmsPrivateScreen(private val inner: ScreenPort) : ScreenPort by inner, Aut
     override suspend fun tapXY(x: Int, y: Int) = if (privateLogin) blocked else cleaned(inner.tapXY(x, y))
     override suspend fun doubleTapRef(ref: String, snapshotId: String) = if (privateLogin) blocked else cleaned(inner.doubleTapRef(ref, snapshotId))
     override suspend fun doubleTapXY(x: Int, y: Int) = if (privateLogin) blocked else cleaned(inner.doubleTapXY(x, y))
+    override suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long) = if (privateLogin) blocked else cleaned(inner.longPressRef(ref, snapshotId, holdMs))
+    override suspend fun longPressXY(x: Int, y: Int, holdMs: Long) = if (privateLogin) blocked else cleaned(inner.longPressXY(x, y, holdMs))
     override suspend fun typeText(ref: String?, snapshotId: String?, text: String) = if (privateLogin) blocked else cleaned(inner.typeText(ref, snapshotId, text))
     override suspend fun clearText(ref: String?, snapshotId: String?) = if (privateLogin) blocked else cleaned(inner.clearText(ref, snapshotId))
     override suspend fun typeAt(x: Int, y: Int, text: String) = if (privateLogin) blocked else cleaned(inner.typeAt(x, y, text))

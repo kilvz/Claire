@@ -23,10 +23,11 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
+import com.wangzan101.mika.ui.theme.MikaMotion
 import com.wangzan101.mika.ui.theme.MikaTheme
 
-/** Pages in the app. The conversation is the root page; all others are entered from it (or from settings) and return to the page they came from. */
-enum class Route { Chat, Personal, Settings, Memory, Plans, Browser, Files, Run, Source, PhoneSetup, Models, Usage, SpeechModel, VoiceModel, ImageModel, Welcome, ModelSetup, About, License, UpdateMirrors, Screens, Teach, Calls, Report, Playback, Persona, VoiceCatalog, RealtimeVoice, VoiceServices, CallMode, VoiceCall, VideoModel, VoicePacks }
+/** App 里的页面。对话是根页面,其余都从它(或从设置)进去,返回时回到进来的那一页。 */
+enum class Route { Chat, Personal, Settings, Memory, Plans, Browser, Files, Run, Source, PhoneSetup, Models, Usage, SpeechModel, VoiceModel, ImageModel, Welcome, ModelSetup, About, License, UpdateMirrors, Screens, Teach, Calls, Report, Playback, Persona, VoiceCatalog, RealtimeVoice, VoiceServices, CallMode, CallThink, VoiceCall, VideoModel, VoicePacks, MiniApps }
 
 /**
  * Page stack: the bottom is always the Chat page. [push] goes to a page, [back] returns to the previous page (returns false when already on the Chat page, leaving exit to the system).
@@ -123,13 +124,6 @@ class NavStack(initial: List<Route> = listOf(Route.Chat), fromDrawer: Boolean = 
 fun rememberNavStack(first: Route = Route.Chat): NavStack =
     rememberSaveable(saver = NavStack.Saver) { NavStack(listOf(first)) }
 
-/** Animation parameters for page switches: duration, parallax ratio (the old page moves a quarter), and easing curve. */
-private object NavAnim {
-    const val MS = 280
-    const val PARALLAX = 4
-    val EASE = FastOutSlowInEasing
-}
-
 /**
  * UI state of each page across page switches (scroll position, input field, expanded sub-pages…). The rules follow the back stack:
  * a page still on the stack (shallower than the current page) is kept and restored as it was when going back; once it leaves the stack (going back to a shallower page, or replacing it with another page at the same level) it is dropped,
@@ -201,12 +195,16 @@ fun <T> NavSlide(
             if (reduce) {
                 fadeIn(snap()) togetherWith fadeOut(snap())
             } else {
-                val slide = tween<IntOffset>(NavAnim.MS, easing = NavAnim.EASE)
-                if (depth(targetState) >= depth(initialState)) {
-                    slideInHorizontally(slide) { it } togetherWith slideOutHorizontally(slide) { -it / NavAnim.PARALLAX }
+                val slide = tween<IntOffset>(MikaMotion.PAGE_MS, easing = MikaMotion.Decelerate)
+                val forward = depth(targetState) >= depth(initialState)
+                val spec = if (forward) {
+                    (slideInHorizontally(slide) { it } + fadeIn(tween(140, easing = MikaMotion.Decelerate))) togetherWith
+                        (slideOutHorizontally(slide) { -it / MikaMotion.NAV_PARALLAX } + fadeOut(tween(200, easing = MikaMotion.Decelerate)))
                 } else {
-                    slideInHorizontally(slide) { -it / NavAnim.PARALLAX } togetherWith slideOutHorizontally(slide) { it }
+                    (slideInHorizontally(slide) { -it / MikaMotion.NAV_PARALLAX } + fadeIn(tween(180, easing = MikaMotion.Decelerate))) togetherWith
+                        (slideOutHorizontally(slide) { it } + fadeOut(tween(MikaMotion.PAGE_MS, easing = MikaMotion.Decelerate)))
                 }
+                spec.apply { targetContentZIndex = if (forward) 1f else -1f }
             }
         },
         label = "nav-slide",

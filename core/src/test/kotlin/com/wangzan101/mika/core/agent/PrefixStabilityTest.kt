@@ -151,8 +151,8 @@ class PrefixStabilityTest {
     /** The name of a tool definition on the wire. */
     private fun nameOf(tool: String) = Json.parseToJsonElement(tool).jsonObject["function"]!!.jsonObject.str("name")
 
-    /** Entry tools that are provided even while collapsed: when expanding, the first changed tool can only be one of them (or a new tool appended at the end). */
-    private val entries = setOf("phone_launch_app", "phone_list_apps", "phone_set_alarm", "phone_set_timer", "phone_add_calendar_event", "phone_calendar_bulk_insert", "web_navigate", "web_read_page", "run_command")
+    /** 收着时也给的入口工具:展开时第一个变的工具只能是它们之一(或排在最后的新工具)。 */
+    private val entries = setOf("phone_system_command", "phone_launch_app", "phone_list_apps", "phone_set_alarm", "phone_set_timer", "phone_add_calendar_event", "phone_calendar_bulk_insert", "web_navigate", "web_read_page", "run_command")
 
     private val markers = listOf(HistoryPruner.OMITTED, HistoryPruner.OMITTED_READ, HistoryPruner.olderImage(0).substringBefore(";"), HistoryPruner.OMITTED_IMAGE, ContextCompressor.HEADER)
 
@@ -238,9 +238,9 @@ class PrefixStabilityTest {
         val bodies = run(Setup(contextTokens = 80_000)).single()
         val r = check(bodies, "compaction", appendOnly = false)
         assertTrue(bodies.any { ContextCompressor.HEADER in it.toString() })
-        // Each crossing of the trigger point compacts once (one rewrite); afterwards it only appends, and it compacts again only after growing by another margin: two rewrites in 30 steps
-        // (80K window: the prompt and expanded tools are about 20K, the trigger point is 47K, and it compacts below 30K; added tool descriptions make later trigger crossings happen sooner)
-        assertEquals(listOf(12, 21, 30), r.changed)
+        // 越过触发点的那一次压缩一次(改写一次),之后只追加,再长一个余量越过时才再压:30 步里改写两次
+        // (80K 窗口:提示词和展开的工具约 20K,触发点 47K,压到 30K 以下;新增工具说明会让后续越过触发点提前)
+        assertEquals(listOf(10, 19, 28), r.changed)
         assertTrue("${r.share}", r.share > 0.85)
     }
 

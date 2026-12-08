@@ -80,7 +80,7 @@ internal fun VoiceModel.traits(capability: VoiceCapability): List<VoiceTrait> = 
         SttProtocol.DoubaoStreaming, SttProtocol.FunAsrStreaming, SttProtocol.BailianStreaming -> listOf(VoiceTrait.Live)
         SttProtocol.AudioTranscriptions, SttProtocol.ChatInputAudio, SttProtocol.GeminiInline,
         SttProtocol.ElevenLabsUpload, SttProtocol.DeepgramUpload, SttProtocol.AzureShortAudio,
-        SttProtocol.TencentSentence, SttProtocol.XfyunDictation,
+        SttProtocol.TencentSentence, SttProtocol.XfyunDictation, SttProtocol.BailianQwenAsr,
         -> listOf(VoiceTrait.AfterSpeech)
         // On-device pack: live packs write while speaking; whole-clip packs transcribe after release at no cost (shown as "On-device · Offline", see [VoiceSource.OnDevice])
         SttProtocol.OnDevice -> if (stt?.live == true) listOf(VoiceTrait.Live, VoiceTrait.Free) else listOf(VoiceTrait.AfterSpeech, VoiceTrait.Free)
@@ -94,9 +94,7 @@ internal fun VoiceModel.traits(capability: VoiceCapability): List<VoiceTrait> = 
         else -> listOf(VoiceTrait.WholeRead)
     }
     VoiceCapability.REALTIME -> when (realtime?.protocol) {
-        // In-app voice calls currently only support bidirectional realtime protocols; the rest can only be used for AI phone calls
-        RealtimeProtocol.VolcDuplex -> listOf(VoiceTrait.Interruptible)
-        RealtimeProtocol.OpenAiRealtime -> listOf(VoiceTrait.Interruptible, VoiceTrait.PhoneOnly)
+        RealtimeProtocol.VolcDuplex, RealtimeProtocol.OpenAiRealtime -> listOf(VoiceTrait.Interruptible)
         null -> emptyList()
     }
 }

@@ -93,4 +93,9 @@
     <string name="voice_fallback_pick_title">Dự phòng cho %1$s</string>
     <string name="voice_fallback_none">Chưa có mô hình nào khác làm dự phòng được</string>
     <string name="voice_fallback_pick_option">%1$s · %2$s</string>
+    <string name="voice_service_delete_title">Xóa dịch vụ giọng nói này?</string>
+    <string name="voice_service_delete_message">Thao tác này sẽ xóa “%1$s” và %2$d mô hình giọng nói của dịch vụ và không thể hoàn tác. Thông tin xác thực của dịch vụ cũng sẽ bị xóa.</string>
+    <string name="voice_service_delete_confirm">Xóa</string>
+    <string name="voice_service_delete_cancel">Hủy</string>
+    <string name="voice_service_deleted">Đã xóa “%1$s”</string>
 </resources>

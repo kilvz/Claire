@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">SMS oturumu (deneysel)</string>
+    <string name="sms_login_title">SMS oturumu</string>
     <string name="sms_login_enable">SMS oturumuna izin ver</string>
     <string name="sms_login_default_off">Varsayılan olarak kapalı · güvenilir yerel profiller</string>
     <string name="sms_login_limits">Yapılandırılmış yerel uygulamalar için otomatik oturum: tam uygulama imzası, gönderici, hizmet ve hesap eşleşmesi. Oturum başına onay yok. Eksik kimlik, izin veya doğrulanmış başarı manuel kalır. Doğrulamadan sonra yerel metin gözlemi devam eder; bu çalıştırma sırasında görüntüler yerel kalır.</string>

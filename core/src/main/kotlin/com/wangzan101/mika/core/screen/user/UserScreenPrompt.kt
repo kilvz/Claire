@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.screen.user
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.screen.observation.Untrusted
 import com.wangzan101.mika.core.prompt.Feedback
 import java.time.Instant
@@ -62,7 +63,7 @@ object UserScreenPrompt {
     /** The first few characters on screen (skipping very short fragments), used for the earlier-turn line; null when there is no text. */
     fun gist(screen: UserScreen): String? {
         val text = screen.lines.map { it.text }.filter { it.length >= 2 }.joinToString(" ").ifEmpty { return null }
-        return if (text.length <= GIST_CHARS) text else text.take(GIST_CHARS) + "…"
+        return if (text.length <= GIST_CHARS) text else text.takeWhole(GIST_CHARS) + "…"
     }
 
     /** A user message from an earlier turn: the screen line is replaced with [earlier] and the accompanying words are appended after it (on one line). Messages without a screen are returned unchanged. */

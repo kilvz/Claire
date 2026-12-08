@@ -20,7 +20,8 @@
     <string name="gate_finish_app">“%1$s” te necesita en la pantalla. Toca Continuar cuando termines</string>
     <string name="gate_finish_unknown">La app que se acaba de abrir te necesita en la pantalla. Toca Continuar cuando termines</string>
     <string name="gate_moved_away">Abriste esta app. Toca Continuar cuando termines</string>
-    <string name="gate_move_back_failed">No se pudo devolver la app a la pantalla de Claire. Toca Continuar para reintentar</string>
+    <string name="gate_moved_away_gave_up">Abriste esta app. Nadie tocó Continuar durante %1$d minutos, así que la tarea se detuvo.</string>
+    <string name="gate_move_back_failed">No se pudo devolver la app a la pantalla de Mika. Toca Continuar para reintentar</string>
     <string name="gate_shell_down">El control del teléfono se desconectó. Toca Continuar cuando se reconecte (o arréglalo en Ajustes)</string>
     <plurals name="queue_ahead">
         <item quantity="one">En cola: %1$d tarea por delante</item>
@@ -28,7 +29,7 @@
         <item quantity="other">En cola: %1$d tareas por delante</item>
     </plurals>
     <string name="fail_no_main_model">Aún no hay un modelo principal utilizable. Añade un modelo con llamada a herramientas en Ajustes.</string>
-    <string name="fail_model_untested">El modelo principal aún no ha pasado una prueba en %1$s. Ve a Ajustes › Modelos › %1$s y toca “Probar de nuevo” para comprobarlo.</string>
+    <string name="fail_model_untested">El modelo principal aún no ha pasado una prueba en %1$s. Ve a Ajustes › Modelo › %1$s y toca “Probar de nuevo” para comprobarlo.</string>
     <string name="fail_no_web">La web no está disponible en este dispositivo, así que no se puede comprobar la condición</string>
     <string name="task_waiting_display">En cola: empieza cuando termine la otra tarea</string>
     <string name="task_waiting_seat">Esperando a que “%1$s” termine de usar el teléfono</string>
@@ -63,7 +64,7 @@
     <string name="task_running">En ejecución</string>
     <string name="chip_thinking">Pensando</string>
     <string name="chip_take_over">Toma el control</string>
-    <string name="channel_task_accepted">Recibido: la tarea está registrada.</string>
+    <string name="channel_task_accepted">Mika está pensando…</string>
     <string name="task_step_note">Paso %1$d: %2$s</string>
     <string name="task_wait_unlock">Esperando el desbloqueo</string>
     <string name="task_wait_unlock_body">Continuará cuando desbloquees el teléfono</string>

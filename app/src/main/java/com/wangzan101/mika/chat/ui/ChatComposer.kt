@@ -105,17 +105,24 @@ internal fun Composer(
     overLimit: Int = 0,
     onRemove: (String) -> Unit = {},
     onDismissRejected: () -> Unit = {},
-    /** This conversation's main-model entry above the input field. */
-    mainModel: MainModelUi = MainModelUi(),
-    onMainModel: () -> Unit = {},
-    /** A quote to send along with the next message; when present, a small bar above the input field, × removes it. */
+    /** 输入框上方的本对话主模型入口。 */
+    /** 要随下一句话发出去的引用;有时输入框上方一张小条,× 去掉。 */
     quote: QuoteMessage.Quote? = null,
     onRemoveQuote: () -> Unit = {},
+    /** Active in-place message edit session, if any. */
+    editing: EditingMessage? = null,
+    onCancelEdit: () -> Unit = {},
+    /** 这个对话单独选了模型时「＋」旁的小标签;用默认模型时不显示。 */
+    mainModel: MainModelUi = MainModelUi(),
+    onMainModel: () -> Unit = {},
+    onResetMainModel: () -> Unit = {},
     editRequest: Int = 0,
     /** A snapshot of the content behind the composer; when null the composer is not blurred and uses an opaque background. */
     backdrop: GlassBackdrop? = null,
     reduceMotion: Boolean = false,
-    /** Hold-to-talk opens its session from here; when null the field can only be typed in. */
+    /** 输入框聚焦状态变化:空对话的建议栏跟它同步进退,不等收键盘的动画放完。 */
+    onFieldFocusChanged: (Boolean) -> Unit = {},
+    /** 按住说话从这里开会话;null 时输入框只能打字。 */
     voice: VoiceSource? = null,
     /** Text produced by speaking; the caller appends it to the existing text and does not send automatically. */
     onVoiceText: (String) -> Unit = {},
@@ -147,8 +154,8 @@ internal fun Composer(
     val fade = remember(c) { Brush.verticalGradient(0f to c.bg.copy(alpha = 0f), 0.25f to c.bg, 1f to c.bg) }
     val busy = mode == ComposerMode.Busy
     val context = LocalContext.current
-    // Keep "+" while attachments are enabled; when they cannot be added right now it only shows a hint and does not open the panel
-    val showAttach = onPlus != null || attachBlocked
+    // 附件功能开着就保留「＋」;此刻不能加时只提示,不展开面板
+    val showAttach = (onPlus != null || attachBlocked) && editing == null
     val density = LocalDensity.current
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -192,8 +199,8 @@ internal fun Composer(
                 queued, active = mode != ComposerMode.Idle,
                 onEdit = onEditQueued, onCancel = onCancelQueued, onStartNow = onStartQueued, onActions = onQueueActions,
             )
+            editing?.let { EditMessageBanner(it, onCancelEdit, Modifier.padding(bottom = 6.dp)) }
             quote?.let { QuoteChip(it, onRemoveQuote, Modifier.padding(bottom = 6.dp)) }
-            MainModelChip(mainModel, busy = busy || working, onClick = onMainModel, modifier = Modifier.padding(bottom = 6.dp))
             if (attachments.isNotEmpty()) PendingTray(attachments, onRemove, Modifier.padding(bottom = 2.dp))
             if (importing || rejected.isNotEmpty() || overLimit > 0) {
                 Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -230,8 +237,9 @@ internal fun Composer(
             Box(Modifier.fillMaxWidth()) {
             // Solid card: translucent glass over two rows would be backed by different colors and show two tones, so the composer does not use a Gaussian blur
             GlassBar(Modifier.fillMaxWidth().keepsKeyboard()) {
-                val canSend = AttachTray.canSend(text, attachments, importing)
-                // Two rows: the first is pure input, the second holds the buttons; the button layout does not move no matter how much text there is
+                val canSend = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
+                else AttachTray.canSend(text, attachments, importing)
+                // 两行:第一行纯输入,第二行按钮;字再多按钮排布也不动
                 Column(Modifier.weight(1f)) {
                     // start 14dp: the text's left edge aligns with the visible left edge of the + icon (a 20dp icon centered in a 40dp button, with the glyph itself inset about 4dp more)
                     Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 4.dp)) {
@@ -245,13 +253,15 @@ internal fun Composer(
                             { v -> fieldValue = v; if (v.text != text) onText(v.text) },
                             Modifier.fillMaxWidth().testTag("composer-field").focusRequester(field)
                                 .alpha(if (converting) 0f else 1f)
-                                .onFocusChanged { fieldFocused = it.isFocused },
+                                .onFocusChanged { fieldFocused = it.isFocused; onFieldFocusChanged(it.isFocused) },
                             textStyle = MikaType.Body.copy(color = c.ink, textDirection = TextDirection.Content),
                             cursorBrush = SolidColor(c.accent),
                             maxLines = 5,
                             keyboardOptions = if (sendFromIme) KeyboardOptions(imeAction = ImeAction.Send) else KeyboardOptions.Default,
                             keyboardActions = if (sendFromIme) KeyboardActions(onSend = {
-                                if (AttachTray.canSend(text, attachments, importing)) onSend()
+                                val ready = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
+                                else AttachTray.canSend(text, attachments, importing)
+                                if (ready) onSend()
                             }) else KeyboardActions.Default,
                         )
                         // The provider is transcribing after release: a spinner inside the field, and the transcribed text is filled in
@@ -276,6 +286,7 @@ internal fun Composer(
                                 Icon(MikaIcons.Plus, label, Modifier.size(20.dp), tint = c.ink)
                             }
                         }
+                        MainModelChip(mainModel, onClick = onMainModel, onReset = onResetMainModel, Modifier.padding(start = 2.dp))
                         Spacer(Modifier.weight(1f))
                         // The microphone is always present: listening only while held, and a tap explains holding (or opens the explanation page when the engine is unavailable); after the keyboard appears, long-pressing the input is left to the system for text selection
                         if (vh != null) {

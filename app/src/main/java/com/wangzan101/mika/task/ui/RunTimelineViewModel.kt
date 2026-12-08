@@ -4,6 +4,7 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunMetrics
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.record.RunStore
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -56,10 +57,8 @@ data class TimelineStep(
     val screenshotId: Int?,
     val activities: List<TimelineActivity> = emptyList(),
     val timing: StepTiming = StepTiming(),
-    /** The full command this step ran, when its arguments contain one (root and system commands); the title only has the same argument mixed in with the tool name. */
-    val command: String? = null,
-    /** The command's stdout/stderr (or the tool's plain output), with the untrusted markers removed; null when the result has no such text. */
-    val output: String? = null,
+    /** 这一步点到的控件名(来自 action_target.target.name);取不到为 null。 */
+    val targetName: String? = null,
 )
 
 data class TimelineHeader(
@@ -153,6 +152,10 @@ class RunTimelineViewModel(
 
     fun usageLog(): String = store.usageLog(runId)
 
+    /** 本次记录(脱敏)连同日志和崩溃记录打成 zip 写进 [out];见 [com.wangzan101.mika.task.RunRecordZip]。 */
+    fun exportRecord(staging: File, out: java.io.OutputStream, logs: List<File>, crashes: List<File>) =
+        com.wangzan101.mika.task.RunRecordZip.write(store, runId, staging, out, logs, crashes)
+
     companion object {
         /** How much command output a row keeps for display; native results can be 100k characters, far more than a phone screen can render at once. */
         const val OUTPUT_MAX = 20_000
@@ -194,6 +197,11 @@ class RunTimelineViewModel(
                     )
                 }
                 is RunEvent.Media -> at(e.step).let { rows[e.step] = it.copy(screenshotId = it.screenshotId ?: e.mediaId) }
+                is RunEvent.ActionTarget -> {
+                    val row = at(e.step)
+                    val name = e.target?.name?.trim()?.takeIf { it.isNotEmpty() }
+                    if (name != null && row.targetName == null) rows[e.step] = row.copy(targetName = name)
+                }
                 is RunEvent.Activity -> {
                     val row = at(e.step)
                     // Calls via MCP form their own kind of row: they name the connector and do not expose the MCP tool name to the user
@@ -232,6 +240,20 @@ class RunTimelineViewModel(
             }
         }
 
+        /**
+         * 一步「做了什么」的直白说法：有控件名就用「工具 · 名字」(界面有多种语言,不用中文引号)，参数是包名时用应用名兜底，
+         * 只剩内部编号(@e40)时只说工具，不把编号露给用户。文案决策放在这里，界面只负责显示。
+         */
+        internal fun actionLabel(tool: String?, target: String?, detail: String?, appName: String? = null): String {
+            val name = target?.takeIf { it.isNotBlank() } ?: appName?.takeIf { it.isNotBlank() }
+            return when {
+                tool != null && name != null -> "$tool · $name"
+                tool != null && detail != null && !detail.startsWith("@") -> "$tool · $detail"
+                tool != null -> tool
+                else -> detail.orEmpty()
+            }
+        }
+
         internal fun timingLabel(t: StepTiming): String {
             if (t.modelMs == null && t.toolMs == null) return tr(R.string.timing_unrecorded)
             return buildList {
@@ -248,7 +270,9 @@ class RunTimelineViewModel(
             else -> duration(ms)
         }
 
-        private val DETAIL_KEYS = listOf("command", "text", "package", "query", "key", "direction", "ref", "answer", "reason")
+        private fun clipSaid(s: String) = if (s.length <= SAID_MAX) s else s.takeWhole(SAID_MAX) + "…"
+
+        private val DETAIL_KEYS = listOf("text", "package", "query", "key", "direction", "ref", "answer", "reason")
 
         private fun detailOf(argsJson: String): String? {
             val o = parse(argsJson) ?: return null
@@ -295,7 +319,7 @@ class RunTimelineViewModel(
             val code = (parsed?.get("error") as? JsonPrimitive)?.contentOrNull
                 ?: ERROR.find(json)?.groupValues?.get(1)
             val message = (parsed?.get("message") as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
-            val reason = ERROR_LABELS[code] ?: message?.let { com.wangzan101.mika.core.run.record.Redactor.text(it).take(240) }
+            val reason = ERROR_LABELS[code] ?: message?.let { com.wangzan101.mika.core.run.record.Redactor.text(it).takeWhole(240) }
                 ?: code?.takeIf { it.isNotBlank() }?.take(100)
             return reason?.let { tr(R.string.result_error_detail, it) }
         }

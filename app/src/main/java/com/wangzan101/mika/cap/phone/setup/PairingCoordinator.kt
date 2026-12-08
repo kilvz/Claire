@@ -12,6 +12,7 @@ import com.wangzan101.mika.core.device.shell.BuiltinShellControl
 import com.wangzan101.mika.core.device.shell.PairingCode
 import com.wangzan101.mika.settings.MikaPause
 import com.wangzan101.mika.settings.ui.PhoneSetupCopy
+import com.wangzan101.mika.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineStart
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -51,6 +53,8 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
      * ("pairing expired" when pairing has expired, or an input field that rings again when re-entering after a wrong code). Notifications that follow status updates do not end at this point either, see [PairingNotice.follow].
      */
     @Volatile private var submitted = false
+    /** 区分这次向导实际配过对和已配对的助手自行重连。 */
+    @Volatile private var pairingAttempted = false
 
     fun startRepair() { _repairing.value = true }
 
@@ -59,6 +63,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
     /** Start one pairing: as soon as the status becomes "pairing", end the wait for a re-pair (so a stale running status cannot decide first that it is already done) and the post-submit wait ([submitted]). */
     suspend fun pair(code: String, port: Int?) = coroutineScope {
         Log.i(TAG, "pairing with ${if (port != null) "port $port" else "the found port"}")
+        pairingAttempted = true
         val job = launch(start = CoroutineStart.UNDISPATCHED) { control.startPairing(code, port) }
         _repairing.value = false
         submitted = false
@@ -79,6 +84,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
             return
         }
         Log.i(TAG, "watching for pairing (status ${control.status.value}, accessibility ${ScreenAccessibility.instance.value != null})")
+        pairingAttempted = false
         watch = scope.launch {
             val reader = launch { PairingCodeReader.run(app, control, this@PairingCoordinator) }
             val notices = launch {
@@ -94,8 +100,12 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
                     .distinctUntilChanged()
                     .onEach { (notice, done) -> Log.i(TAG, "notice ${notice?.let { it::class.simpleName } ?: "none"} (discovery ${control.pairingDiscovery.value}, status ${control.status.value})${if (done) "; done" else ""}") }
                     .transformWhile { emit(it.first); !it.second }
-                    // Drop pending pops and re-alerts as soon as the state changes
-                    .collectLatest { notice -> notice?.let { post(it) } }
+                    // 状态一变就丢掉还没到点的弹出和再次提醒
+                    .collectLatest { notice ->
+                        if (notice == null) return@collectLatest
+                        post(notice)
+                        if (notice == PairingNotice.Done && pairingAttempted) returnFromSettings()
+                    }
             }
             if (!deadline.await(notices)) {
                 Log.i(TAG, "stopped watching: no pairing within ${WINDOW_MS / 60_000} min")
@@ -107,7 +117,15 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
         }
     }
 
-    /** Post [notice]; if nobody reacts, pop it again after a while, up to a limit. */
+    private suspend fun returnFromSettings(): Unit = withContext(Dispatchers.Main.immediate) {
+        val service = ScreenAccessibility.instance.value ?: return@withContext
+        if (!DeveloperOptionsNavigator.awaitSettingsAfterPairing(service)) return@withContext
+        runCatching {
+            service.startActivity(Intent(service, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { Log.w(TAG, "could not return to Mika after pairing", it) }
+    }
+
+    /** 发出 [notice];没人理就隔一阵再弹,次数有上限。 */
     private suspend fun post(notice: PairingNotice) {
         delay(PairingNotice.delayBefore(notice, autoRead = ScreenAccessibility.instance.value != null))
         show(notice)
@@ -132,11 +150,11 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
     }
 
     @Synchronized
-    fun end() {
+    fun end(keepRepairing: Boolean = false) {
         if (watch?.isActive == true) Log.i(TAG, "stopped watching")
         watch?.cancel()
         watch = null
-        _repairing.value = false
+        if (!keepRepairing) _repairing.value = false
         control.stopDiscovery()
         cancelNotice()
     }

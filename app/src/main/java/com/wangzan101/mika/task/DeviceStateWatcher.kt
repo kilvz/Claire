@@ -6,8 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
-import android.os.PowerManager
 import android.view.Display
+import com.wangzan101.mika.device.MainScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,11 +32,11 @@ class DeviceStateWatcher(
     private val topTaskId: (displayId: Int) -> Int,
 ) {
     private val appContext = context.applicationContext
-    private val power = appContext.getSystemService(PowerManager::class.java)
+    private val mainScreen = MainScreen(appContext)
     private val keyguard = appContext.getSystemService(KeyguardManager::class.java)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val lock = LockState({ LockState.Reading(power.isInteractive, keyguard.isKeyguardLocked, keyguard.isDeviceLocked) }, scope)
+    private val lock = LockState({ LockState.Reading(mainScreen.on, keyguard.isKeyguardLocked, keyguard.isDeviceLocked) }, scope)
     val locked: StateFlow<Boolean> = lock.locked
 
     // Broadcasts are used only as a "time to look again" signal; the state itself is read from the system every time, never inferred from broadcast order
@@ -59,6 +59,9 @@ class DeviceStateWatcher(
         }
         lock.refresh() // changes between before and after registration
     }
+
+    /** 别的显示组(Mika 的虚拟屏、副屏)醒着时主屏灭了没有 SCREEN_OFF,看主屏自己的状态变化补上。 */
+    private val unwatchMain = mainScreen.watch { lock.refresh() }
 
     /**
      * Polls the topmost task on both displays: if [taskId] is not topmost on the virtual display but is topmost on the main screen, the user moved it away.
@@ -83,6 +86,7 @@ class DeviceStateWatcher(
 
     fun close() {
         runCatching { appContext.unregisterReceiver(receiver) }
+        unwatchMain()
         scope.cancel()
     }
 

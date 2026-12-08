@@ -16,7 +16,9 @@ internal enum class PlanUnlockReadiness {
     NeedsCredential,
     /** Disabled after the last unlock failure; the user must re-verify credentials. */
     Blocked,
-    /** Neither switch is on: phone steps wait for the user to unlock; reminders, web and sandbox steps are unaffected. */
+    /** 系统不支持在锁屏上输凭据(安卓 13 以下)而手机设了锁屏密码:锁屏时不能自动运行,手机步骤等用户解锁。 */
+    Unsupported,
+    /** 两个开关都没开:手机步骤等用户解锁,提醒、网页、沙箱步骤不受影响。 */
     Off,
 }
 
@@ -27,8 +29,12 @@ internal data class ScreenOffReadiness(
     val unlock: PlanUnlockReadiness,
 )
 
-/** Mirrors the routing decision actually taken at task run time: the local switch takes the local path, otherwise check the remote switch (see RunPhoneStage.assembleGate). */
-internal fun unlockReadiness(config: DeviceAccessConfig, deviceSecure: Boolean): PlanUnlockReadiness {
+/**
+ * 按任务运行时实际走的分流判断:本机开关开着走本机,否则看远程开关(见 RunPhoneStage.assembleGate)。
+ * [credentialUnlock] 是系统支不支持在锁屏上输凭据(见 CredentialUnlock);不支持且设了锁屏密码时开关怎么开都解不了。
+ */
+internal fun unlockReadiness(config: DeviceAccessConfig, deviceSecure: Boolean, credentialUnlock: Boolean = true): PlanUnlockReadiness {
+    if (deviceSecure && !credentialUnlock) return PlanUnlockReadiness.Unsupported
     if (!config.localEnabled && !config.enabled) return PlanUnlockReadiness.Off
     val blocked = if (config.localEnabled) config.localBlocked else config.blocked
     return when {

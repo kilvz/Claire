@@ -1,12 +1,19 @@
 package com.wangzan101.mika.telegram
 
 import android.util.Log
+import com.wangzan101.mika.channel.ChannelInbox
+import com.wangzan101.mika.channel.ChannelPlaceholders
+import com.wangzan101.mika.core.agent.AttachmentLines
+import com.wangzan101.mika.core.cap.telegram.TelegramAccount
+import com.wangzan101.mika.core.cap.telegram.TelegramApi
+import com.wangzan101.mika.core.cap.telegram.TelegramMessage
+import com.wangzan101.mika.core.cap.telegram.TelegramUpdate
 import com.wangzan101.mika.core.run.Channel
-import com.wangzan101.mika.core.run.ChannelInput
 import com.wangzan101.mika.core.run.ChannelInputSink
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Delivery
 import com.wangzan101.mika.core.run.SendOutcome
+import com.wangzan101.mika.core.run.sendOutcomeOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -14,23 +21,31 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** Telegram only adapts sending and receiving; owner checks, question routing and task execution live in the shared channel layer. */
+/**
+ * Telegram Bot API channel adapter implementing [Channel]. Enforces strict private-chat
+ * owner-only access, supports image send/receive + quoted replies, and delegates routing
+ * and task execution to the shared [com.wangzan101.mika.core.run.ChannelGateway].
+ */
 class TelegramChannel(
     private val store: TelegramStore,
     private val api: TelegramApi,
     private val activeAsk: (String) -> Delivery.Ask? = { null },
     private val log: (String) -> Unit = { Log.i(TAG, it) },
-    private val imageReader: TelegramImageReader? = null,
+    private val imageFiles: TelegramImageFiles? = null,
+    private val imageFailureText: () -> String = { "The images could not be received. No task was started. Please resend fewer or smaller images." },
+    private val reportImageFailure: (suspend (ChannelPeer, Delivery.Notice) -> Unit)? = null,
 ) : Channel {
     override val id = ID
     override val confirms = false
-    override val supportsImages get() = imageReader != null
+    override val supportsImages = true
     @Volatile private var sink: ChannelInputSink? = null
     private val pollLock = Mutex()
-
-    override fun isAlive(peer: ChannelPeer): Boolean {
-        return store.accepts(peer)
+    private val placeholders = ChannelPlaceholders<Long>()
+    private val inbox = ChannelInbox(ID, activeAsk) { peer, notice ->
+        reportImageFailure?.invoke(peer, notice) ?: send(peer, notice)
     }
+
+    override fun isAlive(peer: ChannelPeer): Boolean = store.accepts(peer)
 
     override fun start(sink: ChannelInputSink): AutoCloseable {
         this.sink = sink
@@ -39,43 +54,10 @@ class TelegramChannel(
 
     override fun acknowledge(messageId: String) = store.acknowledge(messageId)
 
-    /**
-     * Best-effort "typing...": same guards as [send] (owner peer only,
-     * re-checked right before the API call), and a failure here must never
-     * fail the task — it is swallowed.
-     */
-    override suspend fun typing(peer: ChannelPeer) {
-        if (peer.channelId != id || !isAlive(peer)) return
-        val token = store.token() ?: return
-        withContext(Dispatchers.IO) {
-            try {
-                // Re-check between queueing and the real API call: a pause or
-                // reconfiguration in between must not show typing for the old setup.
-                if (!store.accepts(peer)) return@withContext
-                api.sendChatAction(token, peer.peerId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Best-effort only.
-            }
-        }
-    }
-
-    /**
-     * The "task registered" notice is sent only for the very first task
-     * after setup; later tasks get no notice (the typing indicator shows
-     * instead). A peer that is no longer accepted does not consume the
-     * one-time notice.
-     */
-    override fun shouldAcknowledge(peer: ChannelPeer): Boolean {
-        if (peer.channelId != id || !isAlive(peer)) return false
-        return store.consumeFirstTaskAck()
-    }
-
     override suspend fun send(peer: ChannelPeer, delivery: Delivery): SendOutcome {
         if (peer.channelId != id || !isAlive(peer)) return SendOutcome.Failed
-        val token = store.token() ?: return SendOutcome.Failed
-        if (delivery is Delivery.Image) return sendImage(token, peer, delivery)
+        val account = store.account() ?: return SendOutcome.Failed
+        if (delivery is Delivery.Image) return sendImage(account, peer, delivery)
         val text = when (delivery) {
             is Delivery.Ask -> delivery.text
             is Delivery.Result -> delivery.text
@@ -86,118 +68,151 @@ class TelegramChannel(
         return withContext(Dispatchers.IO) {
             val started = System.nanoTime()
             val outcome = try {
-                // Re-check between queueing and the real API call: a pause or
-                // reconfiguration in between must not send the old message.
-                if (!store.accepts(peer)) return@withContext SendOutcome.Failed
-                api.sendMessage(token, peer.peerId, text)
+                if (!store.accepts(peer, account)) return@withContext SendOutcome.Failed
+                if (delivery is Delivery.Progress) {
+                    runCatching { api.sendChatAction(account.botToken, account.ownerChatId, "typing") }
+                }
+                val sentId = api.sendMessage(account.botToken, account.ownerChatId, text)
+                placeholders.sent(delivery, sentId)
+                placeholders.retire(delivery) { api.deleteMessage(account.botToken, account.ownerChatId, it) }
                 SendOutcome.Delivered
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: TelegramApiException) {
-                SendOutcome.Failed
-            } catch (_: IOException) {
-                SendOutcome.Uncertain
+            } catch (e: Exception) {
+                sendOutcomeOf(e)
             }
             log("${delivery::class.simpleName} send $outcome in ${(System.nanoTime() - started) / 1_000_000} ms")
             outcome
         }
     }
 
-    /**
-     * Uploads an exported image. The bytes are read before the request, so an
-     * unreadable export is a definite failure; a network failure after the
-     * request started is uncertain and is never re-sent automatically.
-     * Telegram may reject a photo on its own limits (HTTP 400); the original
-     * bytes then go as a document so the user still receives the picture.
-     */
-    private suspend fun sendImage(token: String, peer: ChannelPeer, delivery: Delivery.Image): SendOutcome {
-        val reader = imageReader ?: return SendOutcome.Failed
-        return withContext(Dispatchers.IO) {
-            val started = System.nanoTime()
+    private suspend fun sendImage(account: TelegramAccount, peer: ChannelPeer, delivery: Delivery.Image): SendOutcome =
+        withContext(Dispatchers.IO) {
+            val files = imageFiles ?: return@withContext SendOutcome.Failed
             val bytes = try {
-                reader.read(delivery)
+                if (!store.accepts(peer, account)) return@withContext SendOutcome.Failed
+                files.read(delivery)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                log("Image export read failed for ${delivery.name}")
                 return@withContext SendOutcome.Failed
             }
-            val outcome = try {
-                // A pause or reconfiguration after the read must not upload the old image.
-                if (!store.accepts(peer)) return@withContext SendOutcome.Failed
-                try {
-                    api.sendPhoto(token, peer.peerId, delivery.name, bytes)
-                } catch (e: TelegramApiException) {
-                    if (e.httpCode != 400) throw e
-                    if (!store.accepts(peer)) return@withContext SendOutcome.Failed
-                    api.sendDocument(token, peer.peerId, delivery.name, bytes)
-                }
+            if (!store.accepts(peer, account)) return@withContext SendOutcome.Failed
+            try {
+                api.sendPhoto(account.botToken, account.ownerChatId, bytes, "mika-image.png")
                 SendOutcome.Delivered
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: TelegramApiException) {
-                log("Image send rejected: ${e.httpCode} ${e.message}")
-                SendOutcome.Failed
-            } catch (_: IOException) {
-                SendOutcome.Uncertain
+            } catch (e: Exception) {
+                sendOutcomeOf(e)
             }
-            log("${delivery::class.simpleName} send $outcome in ${(System.nanoTime() - started) / 1_000_000} ms")
-            outcome
         }
-    }
 
-    /** First re-offer unacknowledged messages from last time, then fetch new updates. */
-    suspend fun pollOnce() = pollLock.withLock {
-        val input = sink ?: return
-        val token = store.token()?.takeIf { store.enabled() } ?: return
-        val chatId = store.chatId().takeIf { it.isNotBlank() } ?: return
+    suspend fun pollOnce(): List<TelegramUpdate>? = pollLock.withLock {
+        val input = sink ?: return@withLock null
+        val account = store.account()?.takeIf { store.enabled() } ?: return@withLock null
         store.pending().forEach { pending ->
-            if (!current(token, input) || !store.accepts(pending.peer)) return
-            dispatchPending(pending, input)
+            if (!current(account, input) || !store.accepts(pending.peer, account)) return@withLock null
+            dispatchPending(pending, account, input)
         }
-        val updates = api.getUpdates(token, store.offset())
-        // A reconfiguration or stop while polling must not journal or advance the new setup's offset.
-        if (store.token() != token || sink !== input || !store.enabled()) return
+        val updates = api.getUpdatesCancellable(account.botToken, store.offset())
+        if (store.account() != account || sink !== input || !store.enabled()) return@withLock null
+
         var nextOffset = store.offset()
         for (update in updates) {
-            nextOffset = maxOf(nextOffset, update.updateId + 1)
-            val message = update.message
-            if (!acceptsMessage(message, chatId)) continue
-            val text = message?.text.orEmpty()
-            if (text.isBlank()) continue
-            val messageId = update.updateId.toString()
+            if (update.updateId + 1 > nextOffset) nextOffset = update.updateId + 1
+            val message = update.message ?: continue
+            if (message.chat.type != "private") continue
+            val sender = message.from ?: continue
+            if (sender.isBot || sender.id != account.ownerUserId) continue
+
+            val messageId = "tg-${message.chat.id}-${message.messageId}"
+            val peer = store.messagePeer(account) ?: return@withLock null
             if (store.hasMessage(messageId)) continue
-            if (store.token() != token || sink !== input || !store.enabled()) return
-            val peer = store.ownerPeer(token) ?: return
-            val askId = activeInputAskId(peer.threadId)
-            store.journal(messageId, peer, text, askId, expectedToken = token)
-            if (!current(token, input)) return
-            store.pending().firstOrNull { it.messageId == messageId }?.let { dispatchPending(it, input) }
+            if (store.account() != account || sink !== input || !store.enabled()) return@withLock null
+
+            val rawText = composePromptText(message)
+            val askId = inbox.inputAskId(peer.threadId)
+            val unsupported = inbox.isUnsupported(rawText,
+                hasImages = directImageOf(message) != null, otherAttachments = message.hasNonImageAttachment())
+            val images = if (unsupported) emptyList() else resolveImages(message, peer, account)
+
+            if (unsupported) {
+                store.journal(messageId, peer, inbox.unsupportedText(), noticeOnly = true, expectedAccount = account)
+            } else if (images.isEmpty()) {
+                if (rawText.isBlank()) continue
+                // Skip bare `/start` pairing echoes once already paired.
+                if (TelegramApi.extractStartPayload(rawText) != null || rawText == "/start") continue
+                val replyTo = inbox.textReplyTo(askId, rawText, quotesMessage = message.replyToMessage != null)
+                store.journal(
+                    messageId, peer, rawText, replyTo,
+                    expectedAccount = account,
+                    requireMatchingAsk = false,
+                    sourceImages = emptyList(),
+                )
+            } else {
+                try {
+                    val files = imageFiles ?: throw IOException("Image storage unavailable")
+                    files.receive(account.botToken, peer, images) { stored ->
+                        if (!current(account, input)) return@receive false
+                        if (askId != null && inbox.inputAskId(peer.threadId) != askId) {
+                            store.acknowledge(messageId, account)
+                            return@receive false
+                        }
+                        val composed = AttachmentLines.composeBytes(rawText, stored.map { it.path to it.bytes })
+                        store.journal(
+                            messageId, peer, composed, askId,
+                            expectedAccount = account,
+                            requireMatchingAsk = askId != null,
+                            sourceImages = if (directImageOf(message) == null) emptyList() else stored,
+                        )
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    if (!current(account, input)) return@withLock null
+                    store.journal(messageId, peer, imageFailureText(), noticeOnly = true, expectedAccount = account)
+                }
+            }
+            if (!current(account, input)) return@withLock null
+            store.pending().firstOrNull { it.messageId == messageId }?.let { dispatchPending(it, account, input) }
         }
-        if (nextOffset > store.offset() && current(token, input)) store.saveOffset(nextOffset, token)
+        if (nextOffset > store.offset() && current(account, input)) {
+            store.saveOffset(nextOffset, account)
+        }
+        updates
     }
 
-    /**
-     * Only the configured private chat is accepted: the update must come from
-     * the configured chat, and in a private chat the sender id equals the chat
-     * id. Group and channel messages are never tasks.
-     */
-    private fun acceptsMessage(message: TelegramMessage?, chatId: String): Boolean {
-        if (message == null) return false
-        val chat = message.chat ?: return false
-        if (chat.id.toString() != chatId) return false
-        return message.from?.id == chat.id
+    private fun composePromptText(message: TelegramMessage): String {
+        val body = message.userText()
+        val quoted = message.replyToMessage?.userText()?.takeIf { it.isNotBlank() } ?: return body
+        return if (body.isBlank()) quoted else "$body\n\n[Quoted: $quoted]"
     }
 
-    private fun current(token: String, input: ChannelInputSink) =
-        store.token() == token && sink === input && store.enabled()
+    private fun resolveImages(
+        message: TelegramMessage,
+        peer: ChannelPeer,
+        account: TelegramAccount,
+    ): List<TelegramImageSource> {
+        directImageOf(message)?.let { return listOf(it) }
+        val replied = message.replyToMessage ?: return emptyList()
+        directImageOf(replied)?.let { return listOf(it) }
+        val repliedId = "tg-${replied.chat.id}-${replied.messageId}"
+        return store.sourceImages(peer, account, repliedId).orEmpty()
+    }
 
-    private fun activeInputAskId(threadId: String): String? =
-        activeAsk(threadId)?.takeIf { it.kind == Delivery.Ask.Kind.Input }?.askId
+    private fun directImageOf(message: TelegramMessage): DownloadTelegramImage? {
+        val largest = message.photo?.maxByOrNull { it.width * it.height }
+        if (largest != null) return DownloadTelegramImage(largest.fileId, "jpg")
+        val doc = message.document ?: return null
+        val mime = doc.mimeType.orEmpty().lowercase()
+        if (!mime.startsWith("image/")) return null
+        val ext = mime.substringAfter("image/").substringBefore(';').ifBlank { "jpg" }
+        return DownloadTelegramImage(doc.fileId, if (ext == "jpeg") "jpg" else ext)
+    }
 
-    private suspend fun dispatchPending(pending: PendingTelegramMessage, input: ChannelInputSink) {
-        if (!store.accepts(pending.peer)) return
-        input.receive(ChannelInput.Text(pending.peer, pending.messageId, pending.text, pending.replyToAskId))
+    private fun current(account: TelegramAccount, input: ChannelInputSink) =
+        store.account() == account && sink === input && store.enabled()
+
+    private suspend fun dispatchPending(pending: PendingTelegramMessage, account: TelegramAccount, input: ChannelInputSink) {
+        if (!current(account, input) || !store.accepts(pending.peer, account)) return
+        inbox.dispatch(pending, input, acknowledge = { if (current(account, input)) store.acknowledge(pending.messageId, account) })
     }
 
     companion object {

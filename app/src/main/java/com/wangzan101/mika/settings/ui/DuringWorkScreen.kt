@@ -42,10 +42,10 @@ import com.wangzan101.mika.core.model.usage.TokenBudgetLimits
 import com.wangzan101.mika.device.ui.DeviceAccessSection
 
 /**
- * Settings › Task running: autonomous mode is off by default; keep screen awake and mute the operated app are on by default and can be turned off; [parallel] sets how many tasks may operate the phone at once (phone seats).
- * The group below is operating pace: fast / standard (default) / human-like, taking effect from the next task.
- * When [deviceAccess] is not null, a "run on-device tasks while locked" group is added: it is independent of the remote "connect to computer" switch and shares the credential editor.
- * [scrollState] is supplied by the page switcher so returning from "operating pace" stops at the previous position.
+ * 设置 › 任务运行:自主模式默认关;屏幕常亮、被操作的 App 静音默认开,可以关;[parallel] 是同时操作手机的任务数(手机座位)。
+ * 下面一组是操作节奏:快(默认) / 标准 / 像人,选了下一个任务起生效。
+ * [deviceAccess] 非空时挂「锁屏时运行本机任务」一组:与「连接电脑」的远程开关互不影响,凭据编辑区共用。
+ * [scrollState] 由切页的一方给进来,从「操作节奏」回来才停在原来的位置。
  */
 @Composable
 fun DuringWorkScreen(
@@ -55,6 +55,7 @@ fun DuringWorkScreen(
     pocketGuard: Boolean = false, onPocketGuard: (Boolean) -> Unit = {},
     pocketCompletionLock: Boolean = false, onPocketCompletionLock: (Boolean) -> Unit = {},
     autonomous: Boolean = false, onAutonomous: (Boolean) -> Unit = {},
+    animationsOff: Boolean = false, onAnimationsOff: (Boolean) -> Unit = {},
     operatingPace: OperatingPace = OperatingPace.DEFAULT, onOperatingPace: (OperatingPace) -> Unit = {},
     onOpenAppPace: () -> Unit = {},
     selfConfig: Boolean = false, onSelfConfig: (Boolean) -> Unit = {},
@@ -79,9 +80,9 @@ fun DuringWorkScreen(
     var customTokenBudget by remember { mutableStateOf("") }
     PageScaffold(stringResource(R.string.settings_during_work), onBack, scrollState = scrollState) {
         GroupLabel(AutonomyCopy.GROUP)
-        GroupCard {
+        GroupCard(note = AutonomyCopy.SUBTITLE) {
             ListRow(
-                null, AutonomyCopy.TITLE, note = AutonomyCopy.SUBTITLE, first = true,
+                null, AutonomyCopy.TITLE, first = true,
                 onClick = { onAutonomous(!autonomous) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.AUTONOMOUS),
             ) {
@@ -119,6 +120,14 @@ fun DuringWorkScreen(
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.MUTE_TARGET),
             ) {
                 MikaSwitch(muteTarget, onMuteTarget, Modifier.testTag("work-mute-target"))
+            }
+            ListRow(
+                MikaIcons.Spark, stringResource(R.string.settings_animations_off),
+                note = stringResource(R.string.settings_animations_off_summary),
+                onClick = { onAnimationsOff(!animationsOff) },
+                modifier = Modifier.focusHighlightTarget(SettingsFocusKey.ANIMATIONS_OFF),
+            ) {
+                MikaSwitch(animationsOff, onAnimationsOff, Modifier.testTag("work-animations-off"))
             }
             ListRow(
                 MikaIcons.Clock, stringResource(R.string.settings_step_limit),
@@ -188,11 +197,10 @@ fun DuringWorkScreen(
             onPick = { onTokenBudget(it); editingTokenBudget = false },
             onDismiss = { editingTokenBudget = false },
         )
-        // Allow Claire to change her own settings: off by default; only when on do tasks have settings_list and settings_set
-        GroupCard {
+        // 允许 Mika 改自己的设置:默认关,打开后任务里才有 settings_list、settings_set
+        GroupCard(note = stringResource(R.string.settings_self_config_sub)) {
             ListRow(
                 MikaIcons.Spark, stringResource(R.string.settings_self_config),
-                note = stringResource(R.string.settings_self_config_sub),
                 first = true,
                 onClick = { onSelfConfig(!selfConfig) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SELF_CONFIG),
@@ -200,11 +208,10 @@ fun DuringWorkScreen(
                 MikaSwitch(selfConfig, onSelfConfig, Modifier.testTag("work-self-config"))
             }
         }
-        // Allow Claire to operate her own UI: off by default; only when on do tasks have mika_open_screen/open_file/notify/copy
-        GroupCard {
+        // 允许 Mika 操作自己的界面:默认关;打开后任务里才有 mika_open_screen/open_file/notify/copy
+        GroupCard(note = stringResource(R.string.settings_self_operate_sub)) {
             ListRow(
                 MikaIcons.Screens, stringResource(R.string.settings_self_operate),
-                note = stringResource(R.string.settings_self_operate_sub),
                 first = true,
                 onClick = { onSelfOperate(!selfOperate) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.SELF_OPERATE),
@@ -223,11 +230,10 @@ fun DuringWorkScreen(
                 MikaSwitch(pipOperate, onPipOperate, Modifier.testTag("work-pip-operate"))
             }
         }
-        // Allow external scripts to create scheduled tasks via broadcast; off by default, and even when on they stay rate-limited per minute and marked with their source
-        GroupCard {
+        // 允许外部脚本经广播建定时任务;默认关,开着时仍受每分钟限流并标记来源
+        GroupCard(note = stringResource(R.string.settings_external_schedule_sub)) {
             ListRow(
                 MikaIcons.Code, stringResource(R.string.settings_external_schedule),
-                note = stringResource(R.string.settings_external_schedule_sub),
                 first = true,
                 onClick = { onExternalSchedule(!externalSchedule) },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.EXTERNAL_SCHEDULE),
@@ -236,7 +242,7 @@ fun DuringWorkScreen(
             }
         }
         GroupLabel(stringResource(R.string.settings_pace))
-        GroupCard {
+        GroupCard(note = stringResource(R.string.settings_pace_foot)) {
             Column(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.OPERATING_PACE)) {
                 OperatingPace.entries.forEachIndexed { i, p ->
                     RadioRow(paceLabel(p), selected = p == operatingPace, onClick = { onOperatingPace(p) }, note = paceDetail(p), first = i == 0)
@@ -248,7 +254,6 @@ fun DuringWorkScreen(
                 onClick = onOpenAppPace,
             )
         }
-        FooterNote(stringResource(R.string.settings_pace_foot))
     }
 }
 

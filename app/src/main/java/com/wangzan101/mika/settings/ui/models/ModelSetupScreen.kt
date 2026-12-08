@@ -53,6 +53,7 @@ import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.MikaButton
 import com.wangzan101.mika.ui.components.PageBackground
+import com.wangzan101.mika.ui.components.PageIntro
 import com.wangzan101.mika.ui.components.ProgressDots
 import com.wangzan101.mika.ui.components.TopBar
 import com.wangzan101.mika.ui.theme.MikaIcons
@@ -238,6 +239,7 @@ fun ModelSetupScreen(
                     useAsMain = { vm.useAsMain(p.id) },
                     setDailyBudget = { vm.setDailyTokenBudget(p.id, it) },
                     rename = { vm.renameProvider(p.id, it) },
+                    updateBaseUrl = { vm.updateBaseUrl(p.id, it) },
                 )
                 if (page is ModelSubPage.AllModels) {
                     BackHandler { allModels = false }
@@ -451,10 +453,7 @@ fun ModelSetupContent(
             TopBar(if (onboarding) ModelSetupCopy.TITLE else ModelsCopy.TITLE, MikaIcons.Back, onBack, stringResource(R.string.back))
             Column(Modifier.weight(1f).verticalScroll(scrollState).padding(horizontal = 16.dp)) {
                 if (onboarding) {
-                    Text(
-                        ModelSetupCopy.LEAD, Modifier.padding(top = 4.dp, bottom = 12.dp),
-                        style = MikaType.Body, color = c.ink2,
-                    )
+                    PageIntro(ModelSetupCopy.LEAD)
                 }
                 // Onboarding connects providers before choosing models; settings shows roles first
                 if (onboarding) {

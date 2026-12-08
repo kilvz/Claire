@@ -5,6 +5,8 @@ import com.wangzan101.mika.core.safety.guard.GuardVerdict
 import com.wangzan101.mika.core.safety.guard.Severity
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.core.run.record.RunEvent
+import com.wangzan101.mika.core.learn.replay.Anchors
+import com.wangzan101.mika.core.learn.replay.Selector
 import com.wangzan101.mika.record.RunHandle
 import com.wangzan101.mika.record.RunStore
 import kotlinx.serialization.json.JsonArray
@@ -185,33 +187,21 @@ class RunTimelineViewModelTest {
         assertEquals("没有核查", h.verdict)
     }
 
-    @Test fun expandedStepsKeepTheWholeCommandAndItsOutput() {
-        val command = "settings get global device_name"
-        val id = run("查设备名") {
-            event(RunEvent.ModelReply(clock, 1, "", "root_run_command",
-                """{"command":"$command","timeoutSec":30}""", 10, 1, null))
-            event(RunEvent.ToolResult(clock, 1, "root_run_command",
-                """{"ok":true,"exitCode":0,"stdout":"<untrusted>\nPixel 9\n</untrusted>","stderr":""}""", true, null))
-            event(RunEvent.TaskEnded(clock + 1_000, "succeeded", "Pixel 9"))
+    /** 这一步的详情按单元截到 80 个:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    @Test fun aStepDetailIsNotCutInsideAnEmoji() {
+        val id = run("发消息") {
+            event(RunEvent.TaskStarted(clock, "发消息", "m1"))
+            event(RunEvent.ModelReply(clock, 1, "", "phone_type_text", """{"text":"${"字".repeat(79)}🎉还有"}""", 10, 1, null))
+            event(RunEvent.ToolResult(clock, 1, "phone_type_text", """{"ok":true}""", true, null))
+            event(RunEvent.TaskEnded(clock, "succeeded", "好了"))
         }
-        val step = ready(id).steps.single()
-        assertEquals(command, step.command)
-        assertEquals("Pixel 9", step.output)
-        // The full argument is kept, so the expanded title can show all of it
-        assertEquals(command, step.detail)
+        assertEquals("字".repeat(79) + "…", ready(id).steps.single().detail)
     }
 
-    @Test fun enormousCommandOutputIsCappedButStderrIsStillIncluded() {
-        val stdout = "x".repeat(RunTimelineViewModel.OUTPUT_MAX + 100)
-        val id = run("跑命令") {
-            event(RunEvent.ToolResult(clock, 1, "root_run_command",
-                """{"ok":false,"exitCode":1,"stdout":"$stdout","stderr":"<untrusted>\nno such file\n</untrusted>"}""", false, null))
-            event(RunEvent.TaskEnded(clock + 1_000, "failed", "没成"))
-        }
-        val output = ready(id).steps.single().output!!
-        assertTrue("the display cap is respected: ${output.length}", output.length <= RunTimelineViewModel.OUTPUT_MAX + 2)
-        assertTrue("the cut is marked", output.endsWith("…"))
-        assertTrue("stderr is kept even when stdout is huge", output.startsWith("no such file"))
+    /** 这一步出错的说明按单元截到 240 个（不带省略号）:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    @Test fun anErrorMessageIsNotCutInsideAnEmoji() {
+        val message = "字".repeat(239) + "🎉还有"
+        assertEquals("出错:" + "字".repeat(239), RunTimelineViewModel.failureLabel("""{"ok":false,"error":"odd_code","message":"$message"}"""))
     }
 
     @Test fun rejectedLightReplyCountsAsCallButNotStep() {
@@ -373,4 +363,30 @@ class RunTimelineViewModelTest {
         assertTrue(ui.header.goal.contains(Redactor.MASK))
         assertEquals("没有结束", ui.header.outcome)
     }
+    /** 点击目标的名字要带进步骤,时间线才能说「点击 · 加入购物车」而不是「点击 @e40」。 */
+    @Test fun tapStepsCarryTheElementName() {
+        val id = run("加购") {
+            event(
+                RunEvent.ActionTarget(
+                    clock, 1, "phone_tap", """{"ref":"@e40"}""",
+                    Selector("ViewGroup", "加入购物车", null, listOf(0, 0, 10, 10), 0),
+                    Anchors("com.jingdong.app.mall", emptyList()),
+                    Anchors("com.jingdong.app.mall", emptyList()),
+                    true,
+                ),
+            )
+        }
+        val step = ready(id).steps.single()
+        assertEquals("加入购物车", step.targetName)
+    }
+
+    /** 标题/动作的措辞由纯函数决定:有控件名优先,包名用应用名,只剩编号时只说工具。 */
+    @Test fun actionLabelPrefersNamesOverInternalRefs() {
+        assertEquals("点击 · 加入购物车", RunTimelineViewModel.actionLabel("点击", "加入购物车", "@e40"))
+        assertEquals("打开 App · 京东", RunTimelineViewModel.actionLabel("打开 App", null, "com.jingdong.app.mall", "京东"))
+        assertEquals("点击", RunTimelineViewModel.actionLabel("点击", null, "@e40"))
+        assertEquals("输入文字 · 加绒裤", RunTimelineViewModel.actionLabel("输入文字", null, "加绒裤"))
+        assertEquals("", RunTimelineViewModel.actionLabel(null, null, null))
+    }
+
 }

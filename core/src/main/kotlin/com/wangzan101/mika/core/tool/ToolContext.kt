@@ -56,6 +56,10 @@ internal class ToolConfig(
     val taskMemory: com.wangzan101.mika.core.learn.memory.TaskMemoryStore? = null,
     /** Raw notifications from the last two days plus the stored daily, weekly and monthly summaries (accumulated by the proactive capability); notices_read is offered only when this is given. */
     val notices: com.wangzan101.mika.core.proactive.NoticeSource? = null,
+    /** 下载别人分享的技能(带 Mika 的网络代理);给了才提供 skill_import。 */
+    val skillFetch: com.wangzan101.mika.core.learn.skills.SkillFetch? = null,
+    /** 不开浏览器把一页取成文字;为空时不提供 web_fetch,只能用浏览器读页面。 */
+    val webFetch: com.wangzan101.mika.core.search.WebFetch? = null,
 )
 
 /** In one task, up to this many memory writes refused by the rules do not count toward consecutive failures; beyond that they count as usual (see [ToolContext.noteMemoryRefusal]). */
@@ -107,6 +111,13 @@ internal class ToolContext(
 
     /** Links given to the model in reference material; open_link without an action may open only these (both uri and package name must match). */
     val allowedLinks = mutableSetOf<Pair<String, String?>>()
+
+    /** 参考资料里给过模型的(包名, 域名):这些域名上的 https 链接可以指定由那个 App 打开(见 [LinkPolicy.onSite])。 */
+    val linkSites = mutableSetOf<Pair<String, String>>()
+
+    /** 不带 action 的链接是否在参考资料给的范围里:逐字列出的,或给过的 App 自家站点上的网页链接。 */
+    fun linkListed(uri: String?, pkg: String?): Boolean =
+        (uri to pkg) in allowedLinks || LinkPolicy.onSite(uri, pkg, linkSites)
 
     private val saved = mutableListOf<Change>()
     val savedChanges: List<Change> get() = synchronized(saved) { saved.toList() }

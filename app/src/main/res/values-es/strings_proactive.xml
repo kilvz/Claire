@@ -17,8 +17,8 @@
     <string name="proactive_helper_grant_confirm">Conceder</string>
     <string name="proactive_helper_unavailable">El control del teléfono aún no está listo. Configúralo primero o usa \"Conceder acceso\" arriba.</string>
     <string name="proactive_helper_failed">No se pudo conceder así. Prueba con \"Conceder acceso\" arriba.</string>
-    <string name="proactive_off_note">Al desactivar el interruptor no se lee ni se envía nada más, y se eliminan las notificaciones sin procesar y el texto guardado. Los temas, contactos y resúmenes ya recogidos se quedan; bórralos en «Lo que Claire ha reunido». El acceso a las notificaciones sigue concedido hasta que lo revoques en los ajustes del sistema.</string>
-    <string name="proactive_triage_no_model">No hay ningún modelo configurado. Elige uno primero en Ajustes › Modelos.</string>
+    <string name="proactive_off_note">Al desactivar el interruptor no se lee ni se envía nada más, y se eliminan las notificaciones sin procesar y el texto guardado. Los temas, contactos y resúmenes ya recogidos se quedan; bórralos en «Lo que Mika ha reunido». El acceso a las notificaciones sigue concedido hasta que lo revoques en los ajustes del sistema.</string>
+    <string name="proactive_triage_no_model">No hay ningún modelo configurado. Elige uno primero en Ajustes › Modelo.</string>
     <string name="proactive_triage_consent_title">¿Enviar notificaciones a un modelo?</string>
     <string name="proactive_triage_reconfirm">Cambió el proveedor o el modelo. En pausa hasta que vuelvas a confirmar.</string>
     <string name="proactive_triage_reconfirm_action">Confirmar</string>

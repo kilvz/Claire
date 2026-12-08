@@ -7,13 +7,10 @@ import kotlin.random.Random
  * The "operating pace" in settings: whether to operate fast or human-like inside Apps. The gestures themselves (pause
  * before landing, hold duration, landing jitter, arcs) are human-like in all three tiers, see [GesturePacing].
  *
- * - [FAST]: no extra dwell between actions, typing writes the whole text at once, no screen cap (the previous
- *   behavior);
- * - [STANDARD] (default): typing is emitted in chunks, and actions dwell briefly between each other (about
- *   0.5–1.2 seconds on the same screen, about 1–2 seconds on a new screen), while browsing-speed-limited Apps follow
- *   the slower set (dwell longer, read by character count, screen caps apply, type slower);
- * - [HUMAN]: every App uses the slower set for dwelling and typing; the screen cap still applies only to
- *   browsing-speed-limited Apps.
+ * - [FAST](默认):动作之间不另停、打字一次写入全文、不设屏数上限;限制浏览快慢的 App 在按应用覆盖里预置为「像人」,照旧放慢;
+ * - [STANDARD]:打字一段一段打出来,动作之间停一小会儿(同一屏约 0.5–1.2 秒、新的一屏约 1–2 秒),
+ *   限制浏览快慢的 App 按慢的那一套(停得更久、按字数读、屏数有上限、打字更慢);
+ * - [HUMAN]:所有 App 都按慢的那一套停留和打字;屏数上限仍只给限制浏览快慢的 App。
  *
  * The global tier and the per-app overrides ([AppPacePlan]) together decide each App's effective pacing.
  */
@@ -53,7 +50,7 @@ enum class OperatingPace {
     fun typing(random: Random = Random.Default): TypingPacing = typing(tempo, random)
 
     companion object {
-        val DEFAULT = STANDARD
+        val DEFAULT = FAST
 
         /** The stored name (case-insensitive); null when unrecognized. */
         fun parse(value: String?): OperatingPace? = entries.firstOrNull { it.name.equals(value?.trim(), ignoreCase = true) }

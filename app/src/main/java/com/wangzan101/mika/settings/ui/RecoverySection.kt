@@ -1,7 +1,9 @@
 package com.wangzan101.mika.settings.ui
 
+import com.wangzan101.mika.i18n.ClockFormat
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -26,10 +28,9 @@ import com.wangzan101.mika.core.device.shell.RecoveryConsent
 import com.wangzan101.mika.core.device.shell.RepairOutcome
 import com.wangzan101.mika.core.device.shell.RestoreOutcome
 import com.wangzan101.mika.cap.phone.PhoneServices
+import com.wangzan101.mika.cap.phone.setup.ShellGrantHints
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.RowChevron
@@ -74,53 +75,65 @@ object RecoveryCopy {
     val WORKING: String get() = tr(R.string.rec_working)
     val LEARN: String get() = tr(R.string.rec_learn_what)
 
-    /** One line of feedback after a switch is toggled; says nothing extra on success. */
-    fun result(r: PermissionResult): String? = when (r) {
+    /**
+     * 系统没让 Mika 授权、改设置时的说明:先说没能完成,再写系统给的原因(有就写),
+     * 最后按厂商附一句去「开发者选项」里改哪个开关([ShellGrantHints])。
+     */
+    fun failed(detail: String?, @StringRes hint: Int = ShellGrantHints.hintFor()): String = lines(FAILED, detail, hint)
+
+    private fun lines(head: String, detail: String?, @StringRes hint: Int): String =
+        listOfNotNull(head, detail?.takeIf { it.isNotBlank() }?.let { tr(R.string.rec_failed_reason, it) }, tr(hint)).joinToString("\n")
+
+    /** 开关拨动后的反馈;成功时不多说。 */
+    fun result(r: PermissionResult, @StringRes hint: Int = ShellGrantHints.hintFor()): String? = when (r) {
         PermissionResult.Done -> null
         PermissionResult.NoRunner -> NEED_SETUP
-        is PermissionResult.Failed -> FAILED
+        is PermissionResult.Failed -> failed(r.detail, hint)
     }
 
     /** The items that require paired wireless debugging: useless when the helper was started only via the USB start command. */
     private val NEEDS_PAIRING = setOf(RecoveryCapability.RestoreAfterReboot, RecoveryCapability.AutoWirelessDebugging)
 
     /**
-     * Says one line below an item that is on by default but not yet in effect: if phone actions are not set up, prompts to finish setup first (it turns on automatically afterwards),
-     * if turning it on automatically failed, says so plainly; if it is in effect or the user turned it off, says nothing extra.
-     * When the helper was started only via the USB start command ([HelperRestart.UsbCommand]), the two items that restart the helper over wireless debugging explain that they do not apply and that the command must be run again after a reboot.
+     * 默认打开、还没生效的那一项下面说一句:没配好手机操作就提示先完成设置(配好后自动打开),
+     * 自动打开没成功就照实说(带上系统给的原因和去哪里改);生效了或用户关掉了不多说。
+     * 助手只用 USB 启动命令起过([HelperRestart.UsbCommand])时,靠无线调试重起助手的两项说清用不上、重启后要再运行命令。
      */
     fun pending(
-        c: RecoveryCapability, consent: RecoveryConsent, paired: Boolean, autoFailed: Set<RecoveryCapability>,
+        c: RecoveryCapability, consent: RecoveryConsent, paired: Boolean, autoFailed: Map<RecoveryCapability, String>,
         restart: HelperRestart = HelperRestart.None,
+        @StringRes hint: Int = ShellGrantHints.hintFor(),
     ): String? = when {
         !consent.wants(c) -> null
-        restart == HelperRestart.UsbCommand && c in NEEDS_PAIRING -> tr(R.string.rec_needs_pairing)
+        (restart == HelperRestart.UsbCommand || restart == HelperRestart.LocalPort) && c in NEEDS_PAIRING -> tr(R.string.rec_needs_pairing)
         restart == HelperRestart.Shizuku && c in NEEDS_PAIRING -> tr(R.string.rec_shizuku_no_wireless)
         consent.isApplied(c) -> null
         !paired -> NEED_SETUP
-        c in autoFailed -> FAILED
+        c in autoFailed -> failed(autoFailed[c], hint)
         else -> null
     }
 
     /** Below "Turn on accessibility for me": the time the accessibility service was last restarted automatically and successfully; silent when it did not succeed, since the banner at the top of the screen still offers the manual fix. */
     fun restarted(o: RepairOutcome?, zone: ZoneId = ZoneId.systemDefault()): String? =
-        o?.takeIf { it.restarted }?.let { tr(R.string.rec_restarted_at, HH_MM.format(Instant.ofEpochMilli(it.atMillis).atZone(zone))) }
+        o?.takeIf { it.restarted }?.let { tr(R.string.rec_restarted_at, ClockFormat.clock(it.atMillis, zone)) }
 
-    private val HH_MM = DateTimeFormatter.ofPattern("HH:mm")
+    /** 「替我打开无障碍」下面,上次自动重启无障碍服务时写系统设置失败的原因和去哪里改;成功了或只是没连上时不说。 */
+    fun restartFailed(o: RepairOutcome?, @StringRes hint: Int = ShellGrantHints.hintFor()): String? =
+        o?.takeIf { !it.restarted }?.error?.let { lines(tr(R.string.rec_restart_failed), it, hint) }
 
-    /** Below "Turn on wireless debugging automatically": why turning it on for you did not succeed and it stopped early; says nothing extra when it did not stop. */
-    fun autoOnBlocked(b: AutoOnBlock?): String? = when (b) {
+    /** 「自动打开无线调试」下面,替你打开没成功、先停下的原因;系统拒绝写入时带上系统给的原因和去哪里改。没停下不多说。 */
+    fun autoOnBlocked(b: AutoOnBlock?, refusal: String? = null, @StringRes hint: Int = ShellGrantHints.hintFor()): String? = when (b) {
         null -> null
         AutoOnBlock.NotAllowedHere -> tr(R.string.rec_not_allowed_here)
-        AutoOnBlock.Refused -> tr(R.string.rec_refused)
+        AutoOnBlock.Refused -> lines(tr(R.string.rec_refused), refusal, hint)
         AutoOnBlock.GaveUp -> tr(R.string.rec_gave_up)
     }
 
-    /** Below "Restore automatically after reboot": the result of the last boot; says nothing extra when it restored normally. */
-    fun lastRestore(o: RestoreOutcome?): String? = when (o) {
+    /** 「重启后自动恢复」下面,上次开机的结果;授权被收回、写入被拒时附上去哪里改。正常恢复了不多说。 */
+    fun lastRestore(o: RestoreOutcome?, @StringRes hint: Int = ShellGrantHints.hintFor()): String? = when (o) {
         null, RestoreOutcome.Restored -> null
-        RestoreOutcome.PermissionMissing -> tr(R.string.rec_permission_missing)
-        RestoreOutcome.SettingUnavailable -> tr(R.string.rec_setting_unavailable)
+        RestoreOutcome.PermissionMissing -> lines(tr(R.string.rec_permission_missing), null, hint)
+        RestoreOutcome.SettingUnavailable -> lines(tr(R.string.rec_setting_unavailable), null, hint)
         RestoreOutcome.NotRecovered -> tr(R.string.rec_not_recovered)
     }
 }
@@ -143,12 +156,12 @@ fun RecoverySwitches() {
         val m = message
         (if (m?.first == cap) m.second else RecoveryCopy.pending(
             cap, consent, shell == BuiltinShellStatus.Running || phone.shellControl.paired, autoFailed, phone.shellControl.restart,
-        ))
+        ) ?: RecoveryCopy.restartFailed(repaired).takeIf { cap == RecoveryCapability.Accessibility && consent.wants(cap) })
             ?.let { cap to it }
     }.toMap()
     RecoverySection(
         consent = consent, busy = busy, notes = notes, lastRestore = lastRestore, restartNote = RecoveryCopy.restarted(repaired),
-        autoOnNote = RecoveryCopy.autoOnBlocked(autoOnBlocked),
+        autoOnNote = RecoveryCopy.autoOnBlocked(autoOnBlocked, phone.shellManager.wirelessAutoOn.refusal),
         onToggle = { cap, on ->
             busy = cap
             message = null

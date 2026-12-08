@@ -14,7 +14,6 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import com.wangzan101.mika.calls.onCallerLabelEvent
 import com.wangzan101.mika.core.screen.uistate.ScreenEvent
-import kotlin.coroutines.resume
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,7 +22,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
  * Claire's accessibility service: actions and events are forwarded to the currently connected instance, so a
@@ -46,8 +44,12 @@ open class ScreenAccessibility : AccessibilityService() {
             }
         }
         _instance.value = this
-        // Pairing code reading and onboarding check-offs both rely on it; log one line on connect and one on
-        // disconnect, to diagnose "clearly on but treated as off"
+        splash = MainSplashSkip(this) { pkg ->
+            val app = application as? com.wangzan101.mika.MikaApp
+            app != null && com.wangzan101.mika.settings.FeatureFlags.get(this).splashSkip() &&
+                app.appAccess.current().denial(pkg) == null && !app.phone.smsLogin.privateLoginActive
+        }
+        // 配对时读码、引导页打勾都看它;连上和断开各记一句,排查「明明开着却当没开」
         Log.i(TAG, "accessibility service connected")
     }
 
@@ -66,25 +68,41 @@ open class ScreenAccessibility : AccessibilityService() {
         _instance.compareAndSet(this, null)
         overlayHost?.closeAll()
         overlayHost = null
+        splash?.close()
+        splash = null
     }
+
+    /** 用户自己打开 App 时跳开屏广告。 */
+    private var splash: MainSplashSkip? = null
 
     private var overlayHost: OverlayHost? = null
 
-    /**
-     * Host used to draw overlays on the user's screen (main thread only); when the service disconnects, the
-     * windows it added are torn down with it.
-     */
+    /** 主屏上点了会开出 App 的地方所在的包:系统界面(通知栏)和桌面(含最近任务)。 */
+    private val launchSurfaces: Set<String> by lazy {
+        val home = runCatching {
+            packageManager.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)
+                .mapNotNull { it.activityInfo?.packageName }
+        }.getOrDefault(emptyList())
+        (home + SYSTEM_UI).filter { it != packageName }.toSet()
+    }
+
+    /** 在用户屏幕上画浮层用的宿主(只在主线程用);服务断开时它加的窗口一起拆掉。 */
     fun overlays(): OverlayHost = overlayHost ?: OverlayHost(this).also { overlayHost = it }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (instance.value !== this) return
-        // Count only user interactions on the main screen, keeping no text or other content; the re-lock obligation
-        // uses this to judge whether the user is still using the phone
-        if (event.eventType in MAIN_INTERACTIONS && displayOf(event) == Display.DEFAULT_DISPLAY) mainInteractions.incrementAndGet()
+        // 只数主屏上的用户交互,不留文字等内容;回锁义务据此判断用户有没有接着用手机
+        if (event.eventType in MAIN_INTERACTIONS && displayOf(event) == Display.DEFAULT_DISPLAY) {
+            mainInteractions.incrementAndGet()
+            // 用户在主屏上点了能开出 App 的地方(通知栏、桌面、最近任务):只有这几处开的 App 会落到焦点所在的 Mika 屏上。
+            // 用户在自己的 App 里点来点去不算,不然任务这时开的 App 会被当成用户开的(挪到主屏、不静音)
+            if (event.eventType in MAIN_TAPS && event.packageName?.toString() in launchSurfaces) lastMainTapAt = android.os.SystemClock.uptimeMillis()
+        }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) windowChanges.tryEmit(Unit)
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED || event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             windowGeneration.incrementAndGet()
         }
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && splash != null && displayOf(event) == Display.DEFAULT_DISPLAY) splash?.onWindowState()
         val app = application as? com.wangzan101.mika.MikaApp
         // Do not copy local consent fields or privately filled code events into teaching/observers.
         if (app != null && (app.appAccess.sensitiveUi && event.packageName?.toString() == app.packageName ||
@@ -128,10 +146,7 @@ open class ScreenAccessibility : AccessibilityService() {
         return main.orEmpty()
     }
 
-    /**
-     * Performs one single-finger gesture along [path] on the given display; returns true when completed, false
-     * when cancelled or when it cannot be dispatched.
-     */
+    /** 在指定屏上沿 [path] 做一次单指手势;完成返回 true,被取消或无法下发返回 false(系统迟迟不回音时也按 true,见 [dispatch])。 */
     suspend fun gesture(displayId: Int, path: Path, durationMs: Long): Boolean {
         return gesture(displayId, listOf(path), durationMs)
     }
@@ -154,17 +169,21 @@ open class ScreenAccessibility : AccessibilityService() {
         val gesture = builder
             .apply { strokes.forEach(::addStroke) }
             .build()
-        suspend fun send(): Boolean = suspendCancellableCoroutine { cont ->
-            val callback = object : GestureResultCallback() {
-                override fun onCompleted(gestureDescription: GestureDescription) {
-                    if (cont.isActive) cont.resume(true)
-                }
+        suspend fun send(): Boolean {
+            // 系统不保证一定回音(手势下发后服务被重新绑定、目标那块虚拟屏没了):等过整段手势加一段余量就按已下发处理,
+            // 成没成由动作后核对看画面;不按失败,失败会让调用方换通道再注入一次
+            val waitMs = gestureResultWaitMs(strokes.map { it.startTime to it.duration })
+            val result = awaitSystemCallback(waitMs) { done ->
+                val callback = object : GestureResultCallback() {
+                    override fun onCompleted(gestureDescription: GestureDescription) { done(true) }
 
-                override fun onCancelled(gestureDescription: GestureDescription) {
-                    if (cont.isActive) cont.resume(false)
+                    override fun onCancelled(gestureDescription: GestureDescription) { done(false) }
                 }
+                if (!service.dispatchGesture(gesture, callback, null)) done(false)
             }
-            if (!service.dispatchGesture(gesture, callback, null) && cont.isActive) cont.resume(false)
+            if (result != null) return result
+            Log.w(TAG, "gesture result not reported within $waitMs ms; continuing as delivered")
+            return true
         }
         // Injecting operates other apps on the user's screen, not Claire's own overlays; all taps, double taps and drags are isolated uniformly
         return service.overlayHost?.passInjectedGesturesThrough { send() } ?: send()
@@ -190,35 +209,35 @@ open class ScreenAccessibility : AccessibilityService() {
         return screenshotOnce()
     }
 
-    private suspend fun screenshotOnce(): MainShot = suspendCancellableCoroutine { cont ->
-        val service = instance.value
-        if (service == null) {
-            cont.resume(MainShot.Failed(ERROR_TAKE_SCREENSHOT_NO_ACCESSIBILITY_ACCESS))
-            return@suspendCancellableCoroutine
-        }
-        // takeScreenshot exists only from Android 11; older systems treat it as unattainable, so the capsule's screenshot path does not crash.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            cont.resume(MainShot.Failed(ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR))
-            return@suspendCancellableCoroutine
-        }
-        service.takeScreenshot(Display.DEFAULT_DISPLAY, service.mainExecutor, object : TakeScreenshotCallback {
-            override fun onSuccess(result: ScreenshotResult) {
-                val shot = runCatching {
-                    result.hardwareBuffer.use { buffer ->
-                        val hw = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace) ?: return@runCatching null
-                        hw.copy(Bitmap.Config.ARGB_8888, false).also { hw.recycle() }
-                    }
-                }.getOrNull()
-                if (cont.isActive) cont.resume(shot?.let(MainShot::Ok) ?: MainShot.Failed(ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR))
-            }
+    private suspend fun screenshotOnce(): MainShot {
+        val service = instance.value ?: return MainShot.Failed(ERROR_TAKE_SCREENSHOT_NO_ACCESSIBILITY_ACCESS)
+        // takeScreenshot 是安卓 11 起才有的;更早的系统当作截不到,不让胶囊的截屏路径崩掉。
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return MainShot.Failed(ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR)
+        // 系统不保证一定回音:过了余量就按截不到处理
+        val shot = awaitSystemCallback(SYSTEM_CALLBACK_GRACE_MS) { done ->
+            service.takeScreenshot(Display.DEFAULT_DISPLAY, service.mainExecutor, object : TakeScreenshotCallback {
+                override fun onSuccess(result: ScreenshotResult) {
+                    val bitmap = runCatching {
+                        result.hardwareBuffer.use { buffer ->
+                            val hw = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace) ?: return@runCatching null
+                            hw.copy(Bitmap.Config.ARGB_8888, false).also { hw.recycle() }
+                        }
+                    }.getOrNull()
+                    val shot: MainShot = bitmap?.let(MainShot::Ok) ?: MainShot.Failed(ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR)
+                    // 已经不等了(过了时限)才到的画面没人用,马上还回去
+                    if (!done(shot)) (shot as? MainShot.Ok)?.bitmap?.recycle()
+                }
 
-            override fun onFailure(errorCode: Int) {
-                // A secure window is on screen: from Android 14 there is a dedicated error code; older systems
-                // return a black picture and the caller judges by the image
-                val secure = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && errorCode == ERROR_TAKE_SCREENSHOT_SECURE_WINDOW
-                if (cont.isActive) cont.resume(if (secure) MainShot.Secure else MainShot.Failed(errorCode))
-            }
-        })
+                override fun onFailure(errorCode: Int) {
+                    // 屏上有防截屏窗口:安卓 14 起有专门的错误码;更早的系统截出来是黑的,由调用方看画面判断
+                    val secure = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && errorCode == ERROR_TAKE_SCREENSHOT_SECURE_WINDOW
+                    done(if (secure) MainShot.Secure else MainShot.Failed(errorCode))
+                }
+            })
+        }
+        if (shot != null) return shot
+        Log.w(TAG, "screenshot result not reported within $SYSTEM_CALLBACK_GRACE_MS ms")
+        return MainShot.Failed(SHOT_TIMED_OUT)
     }
 
     /**
@@ -259,6 +278,8 @@ open class ScreenAccessibility : AccessibilityService() {
         private const val EVENT_BUFFER = 64
         /** Minimum interval the system requires between two screenshots (one second on stock Android). */
         private const val SCREENSHOT_INTERVAL_MS = 1_000L
+        /** 等不到截图结果时用的码:系统没有超时错误码,和它自己的错误码分开,日志里看得出是没回音。 */
+        private const val SHOT_TIMED_OUT = -1
 
         // Keep the flow hot: callers subscribe with UNDISPATCHED before acting, so a service switch must not
         // introduce an asynchronous subscription window.
@@ -296,6 +317,16 @@ open class ScreenAccessibility : AccessibilityService() {
          * since last time", the value itself has no meaning.
          */
         fun mainInteractionCount(): Long = mainInteractions.get()
+
+        private val MAIN_TAPS = setOf(
+            AccessibilityEvent.TYPE_VIEW_CLICKED, AccessibilityEvent.TYPE_VIEW_LONG_CLICKED, AccessibilityEvent.TYPE_TOUCH_INTERACTION_START,
+        )
+
+        private const val SYSTEM_UI = "com.android.systemui"
+
+        /** 用户最近一次在主屏上点通知栏、桌面或最近任务的时刻(uptime 毫秒);没点过为 0。 */
+        @Volatile var lastMainTapAt = 0L
+            private set
         private val notifications = MutableSharedFlow<ScreenEvent>(
             extraBufferCapacity = EVENT_BUFFER,
             onBufferOverflow = BufferOverflow.DROP_OLDEST,

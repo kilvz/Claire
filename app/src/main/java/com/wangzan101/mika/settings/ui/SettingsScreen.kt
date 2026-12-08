@@ -58,6 +58,7 @@ import com.wangzan101.mika.settings.WebSearchSettings
 import com.wangzan101.mika.settings.configFor
 import com.wangzan101.mika.settings.notificationOverview
 import com.wangzan101.mika.settings.setVisionGroundingVerified
+import com.wangzan101.mika.ui.NavSlide
 import com.wangzan101.mika.task.ParallelCapability
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
@@ -81,10 +82,10 @@ import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.components.focusHighlightTarget
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
-import com.wangzan101.mika.ui.TelegramEntryStatus
-import com.wangzan101.mika.ui.TelegramSettingsScreen
 import com.wangzan101.mika.telegram.TelegramConnectionState
 import com.wangzan101.mika.wechat.WechatConnectionState
+import com.wangzan101.mika.telegram.ui.TelegramEntryStatus
+import com.wangzan101.mika.telegram.ui.TelegramSettingsScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -92,6 +93,7 @@ import com.wangzan101.mika.about.ui.AboutCopy
 import com.wangzan101.mika.about.ui.TrailingValue
 import com.wangzan101.mika.backup.ui.BackupScreen
 import com.wangzan101.mika.calls.ui.CallSettingsScreen
+import com.wangzan101.mika.capsule.ui.CapsuleEntriesScreen
 import com.wangzan101.mika.capsule.ui.CapsuleScreen
 import com.wangzan101.mika.capsule.ui.CapsuleSettingsCopy
 import com.wangzan101.mika.chat.ui.AutoArchiveDialog
@@ -131,7 +133,9 @@ fun SettingsScreen(
     onOpenFiles: () -> Unit = {},
     onOpenPersonal: () -> Unit = {},
     onOpenPlans: () -> Unit = {},
-    /** "Autonomous mode" under Task running: its current value and how to change it. */
+    /** 小应用列表页(设置「能力」里「小应用」一行)。 */
+    onOpenMiniApps: () -> Unit = {},
+    /** 任务运行里的「自主模式」:当前值和换它的办法。 */
     autonomous: Boolean = false,
     onAutonomous: (Boolean) -> Unit = {},
     /** The newer version number that was found; when present the "About Claire" row says "x available" with a red dot. */
@@ -139,7 +143,9 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit = {},
     /** Open the unified voice model catalog after call settings were migrated. */
     onOpenVoiceCatalog: () -> Unit = {},
-    /** External MCP server settings (outbound); the entry is hidden when null. */
+    /** 打开某次运行的过程(远程任务记录里点进去用)。 */
+    onOpenRun: ((String) -> Unit)? = null,
+    /** 外部 MCP server 设置(outbound);为空时不显示入口。 */
     mcpServers: com.wangzan101.mika.settings.McpServerStore? = null,
     /** Persona settings; the entry is hidden when null. */
     onOpenPersonas: (() -> Unit)? = null,
@@ -205,9 +211,12 @@ fun SettingsScreen(
     val wechatState by wechat.state.collectAsState()
     val telegram = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).telegram }
     val telegramState by telegram.state.collectAsState()
+    val discord = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).discord }
+    val slack = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).slack }
     val mikaPaused by com.wangzan101.mika.settings.MikaPause.get(context).state.collectAsState()
     val flags = remember { FeatureFlags.get(context) }
     var personalStart by remember { mutableStateOf(flags.personalStart()) }
+    var splashSkip by remember { mutableStateOf(flags.splashSkip()) }
     var parallelMax by remember { mutableIntStateOf(flags.parallelMax()) }
     var keepScreenOn by remember { mutableStateOf(flags.keepScreenOn()) }
     val pocketPrefs = remember { context.getSharedPreferences(com.wangzan101.mika.pocket.PocketGuardManager.PREFS, 0) }
@@ -215,6 +224,7 @@ fun SettingsScreen(
     var pocketCompletionLock by remember { mutableStateOf(pocketPrefs.getBoolean(com.wangzan101.mika.pocket.PocketGuardManager.LOCK_ON_COMPLETION, false)) }
     var showTaskCost by remember { mutableStateOf(flags.showTaskCost()) }
     var muteTarget by remember { mutableStateOf(flags.muteTarget()) }
+    var animationsOff by remember { mutableStateOf(flags.animationsOffInTasks()) }
     var operatingPace by remember { mutableStateOf(flags.operatingPace()) }
     var stepLimit by remember { mutableStateOf(flags.taskStepLimit()) }
     var triggerRunMinutes by remember { mutableStateOf(flags.triggerRunMinutes()) }
@@ -302,6 +312,7 @@ fun SettingsScreen(
             is SettingsDestination.ModelRoute -> onOpenModelRoute?.invoke(d.route)
             SettingsDestination.Plans -> onOpenPlans()
             SettingsDestination.Files -> onOpenFiles()
+            SettingsDestination.MiniApps -> onOpenMiniApps()
             SettingsDestination.Personal -> onOpenPersonal()
             SettingsDestination.Personas -> onOpenPersonas?.invoke()
             SettingsDestination.Memory -> onOpenMemory?.invoke()
@@ -319,7 +330,8 @@ fun SettingsScreen(
         else -> page
     }
     CompositionLocalProvider(LocalFocusTarget provides focusHost) {
-    when (visiblePage) {
+    NavSlide(visiblePage, depth = { it.depth() }) { currentPage ->
+    when (currentPage) {
         SettingsPage.Home -> SettingsContent(
             status = status, androidRelease = androidRelease,
             mainModel = roles.main?.let { id -> configs.firstOrNull { it.id == id } }?.let(ProviderConnection::displayName)
@@ -327,10 +339,11 @@ fun SettingsScreen(
             onBack = onBack, onProblem = onProblem, onOpenModels = onOpenModels,
             onOpenPhoneOps = { page = SettingsPage.PhoneOps },
             onOpenCalls = { page = SettingsPage.Calls },
-            wechatState = wechatState, wechatBound = wechat.store.account() != null,
-            onOpenWechat = { page = SettingsPage.Wechat },
-            telegramState = telegramState, telegramConfigured = telegram.store.configured(),
-            onOpenTelegram = { page = SettingsPage.Telegram },
+            onOpenMessagingChannels = { page = SettingsPage.MessagingChannels },
+            wechatState = wechatState,
+            telegramState = telegramState,
+            discord = discord,
+            slack = slack,
             onOpenProactive = { page = SettingsPage.Proactive },
             onOpenAppAccess = { page = SettingsPage.AppAccess },
             onOpenSmsLogin = { page = SettingsPage.SmsLogin },
@@ -340,6 +353,8 @@ fun SettingsScreen(
             language = language, onOpenLanguage = { page = SettingsPage.Language },
             personalStart = personalStart,
             onPersonalStart = { flags.setPersonalStart(it); personalStart = it },
+            splashSkip = splashSkip,
+            onSplashSkip = { flags.setSplashSkip(it); splashSkip = it },
             autoArchiveDays = autoArchiveDays,
             onOpenAutoArchive = { editingAutoArchive = true },
             onOpenMemory = onOpenMemory,
@@ -353,6 +368,7 @@ fun SettingsScreen(
             onOpenFiles = onOpenFiles,
             onOpenPersonal = onOpenPersonal,
             onOpenPlans = onOpenPlans,
+            onOpenMiniApps = onOpenMiniApps,
             versionName = BuildConfig.VERSION_NAME, updateVersion = updateVersion, onOpenAbout = onOpenAbout,
             searchQuery = searchQuery, onSearchQuery = { searchQuery = it },
             searchAvailable = searchAvailable, onOpenSearchResult = openSearchResult,
@@ -375,8 +391,24 @@ fun SettingsScreen(
         )
         SettingsPage.AppAccess -> AppAccessScreen(onBack = back)
         SettingsPage.SmsLogin -> SmsLoginSettingsScreen(onBack = back)
+        SettingsPage.MessagingChannels -> MessagingChannelsScreen(
+            wechatState = wechatState,
+            wechatBound = wechat.store.account() != null,
+            onOpenWechat = { page = SettingsPage.Wechat },
+            telegramState = telegramState,
+            telegramBound = telegram.store.account() != null,
+            onOpenTelegram = { page = SettingsPage.Telegram },
+            discord = discord,
+            onOpenDiscord = { page = SettingsPage.Discord },
+            slack = slack,
+            onOpenSlack = { page = SettingsPage.Slack },
+            onBack = back,
+            scrollState = pageScrolls.of(SettingsPage.MessagingChannels),
+        )
         SettingsPage.Wechat -> WechatSettingsScreen(wechat, onBack = back)
         SettingsPage.Telegram -> TelegramSettingsScreen(telegram, onBack = back)
+        SettingsPage.Discord -> com.wangzan101.mika.discord.ui.DiscordSettingsScreen(discord, onBack = back)
+        SettingsPage.Slack -> com.wangzan101.mika.slack.ui.SlackSettingsScreen(slack, onBack = back)
         SettingsPage.PhoneOps -> PhoneOpsScreen(
             status, androidRelease, onProblem,
             onRepair = { onFix(Fix.RepairPhoneHelper) }, onUnpair = { onFix(Fix.UnpairPhoneHelper) }, onBack = back,
@@ -396,6 +428,7 @@ fun SettingsScreen(
             muteTarget, onMuteTarget = { flags.setMuteTarget(it); muteTarget = it },
             parallel, onParallelMax = { flags.setParallelMax(it); parallelMax = it }, onBack = back,
             autonomous = autonomous, onAutonomous = onAutonomous,
+            animationsOff = animationsOff, onAnimationsOff = { flags.setAnimationsOffInTasks(it); animationsOff = it },
             operatingPace = operatingPace, onOperatingPace = { flags.setOperatingPace(it); operatingPace = it },
             stepLimit = stepLimit, onStepLimit = { flags.setTaskStepLimit(it); stepLimit = it },
             triggerRunMinutes = triggerRunMinutes, onTriggerRunMinutes = { flags.setTriggerRunMinutes(it); triggerRunMinutes = it },
@@ -430,7 +463,9 @@ fun SettingsScreen(
             onIdleOpacity = { flags.setCapsuleIdleOpacity(it); capsuleIdleOpacity = it },
             cardScale = capsuleCardScale,
             onCardScale = { flags.setCapsuleCardScale(it); capsuleCardScale = it },
+            onOpenEntries = { page = SettingsPage.CapsuleEntries },
         )
+        SettingsPage.CapsuleEntries -> CapsuleEntriesScreen(onBack = back)
         SettingsPage.Plugins -> PluginsScreen(pluginRegistry, onBack = back)
         SettingsPage.EnvVars -> EnvVarSettingsScreen(remember { com.wangzan101.mika.settings.EnvVarStore.get(context) }, onBack = back)
         SettingsPage.Sandbox -> SandboxScreen(onBack = back)
@@ -438,7 +473,7 @@ fun SettingsScreen(
             onBack = back, onOpenSelfCheck = { page = SettingsPage.SelfCheck }, scrollState = pageScrolls.of(SettingsPage.Recovery),
         )
         SettingsPage.SelfCheck -> SelfCheckScreen(status, onBack = back)
-        SettingsPage.ComputerAccess -> McpScreen(mcp, onBack = back)
+        SettingsPage.ComputerAccess -> McpScreen(mcp, onBack = back, onOpenRun = onOpenRun)
         SettingsPage.McpServers -> mcpServers?.let { McpServersScreen(it, onBack = back) }
         SettingsPage.Root -> RootScreen(helperRow = status.sdkInt >= Prerequisites.MIN_SDK, onBack = back)
         SettingsPage.Developer -> DeveloperOptionsScreen(
@@ -448,6 +483,17 @@ fun SettingsScreen(
             onGrounding = { verified -> scope.launch { withContext(Dispatchers.IO) { store.setVisionGroundingVerified(verified) } } },
             onOpenRunStats = { page = SettingsPage.RunStats },
             onDeviceDirectories = { page = SettingsPage.DeviceDirectories },
+            onMiniAppSelfTest = {
+                val miniApps = com.wangzan101.mika.miniapp.MiniApps.get(context)
+                val fails = withContext(Dispatchers.IO) { miniApps.selfTest() } + miniApps.probeSelfTest()
+                android.util.Log.i("MiniApps", "self-test: ${if (fails.isEmpty()) "passed" else fails.joinToString(" | ")}")
+                fails
+            },
+            onInstallMiniAppSamples = {
+                val miniApps = com.wangzan101.mika.miniapp.MiniApps.get(context)
+                val ledger = withContext(Dispatchers.IO) { miniApps.installSamples() }
+                context.startActivity(com.wangzan101.mika.miniapp.MiniAppActivity.intent(context, ledger))
+            },
             scrollState = pageScrolls.of(SettingsPage.Developer),
         )
         SettingsPage.DeviceDirectories -> DeviceDirectoriesScreen(
@@ -459,6 +505,7 @@ fun SettingsScreen(
         SettingsPage.Proactive -> com.wangzan101.mika.proactive.ProactiveScreen(onBack = back)
         SettingsPage.Backup -> BackupScreen(onBack = back)
         SettingsPage.Pause -> PauseScreen(onBack = back, onFix = ::fix)
+    }
     }
     }
 
@@ -554,13 +601,12 @@ internal fun SettingsContent(
     onOpenModels: () -> Unit,
     onOpenPhoneOps: () -> Unit = {},
     onOpenCalls: () -> Unit = {},
+    onOpenMessagingChannels: () -> Unit = {},
     wechatState: WechatConnectionState = WechatConnectionState.NeedsBinding,
-    wechatBound: Boolean = false,
-    onOpenWechat: () -> Unit = {},
-    telegramState: TelegramConnectionState = TelegramConnectionState.NeedsSetup,
-    telegramConfigured: Boolean = false,
-    onOpenTelegram: () -> Unit = {},
-    /** Entry to "Proactive", between "WeChat" and "Task running". */
+    telegramState: TelegramConnectionState = TelegramConnectionState.NeedsBinding,
+    discord: com.wangzan101.mika.discord.DiscordRuntime? = null,
+    slack: com.wangzan101.mika.slack.SlackRuntime? = null,
+    /** 「主动能力」的入口,在「微信」和「任务运行」之间。 */
     onOpenProactive: () -> Unit = {},
     onOpenAppAccess: () -> Unit = {},
     onOpenSmsLogin: () -> Unit = {},
@@ -584,12 +630,16 @@ internal fun SettingsContent(
     onOpenFiles: () -> Unit = {},
     onOpenPersonal: () -> Unit = {},
     onOpenPlans: () -> Unit = {},
+    /** 小应用列表页(设置「能力」里「小应用」一行)。 */
+    onOpenMiniApps: () -> Unit = {},
     versionName: String = "",
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
     personalStart: Boolean = false,
     onPersonalStart: ((Boolean) -> Unit)? = null,
-    /** Auto-archive: how long a conversation without new messages goes before it is archived automatically; 0 means off. */
+    splashSkip: Boolean = true,
+    onSplashSkip: ((Boolean) -> Unit)? = null,
+    /** 自动归档:多久没有新消息的对话自动归档;0 表示关闭。 */
     autoArchiveDays: Int = 0,
     onOpenAutoArchive: () -> Unit = {},
     /** Text in the search box at the top; when non-empty this page switches to search results, and back first clears it. State is held by the page switcher, so it survives going into a subpage from a result and coming back. */
@@ -627,23 +677,10 @@ internal fun SettingsContent(
                 PhoneOpsPill(status)
                 RowChevron()
             }
-            onOpenPause?.let {
-                ListRow(
-                    MikaIcons.Power, stringResource(R.string.pause_title),
-                    stringResource(if (mikaPaused) R.string.pause_row_sub_paused else R.string.pause_row_sub_active),
-                    onClick = it,
-                ) {
-                    RowValue(
-                        stringResource(if (mikaPaused) R.string.pause_helper_paused else R.string.pause_state_active),
-                        if (mikaPaused) ValueTone.Plain else ValueTone.Ok,
-                    )
-                    RowChevron()
-                }
-            }
             ListRow(MikaIcons.Clock, stringResource(R.string.drawer_plans), onClick = onOpenPlans) { RowChevron() }
             ListRow(MikaIcons.Paperclip, stringResource(R.string.file_library_title), onClick = onOpenFiles) { RowChevron() }
-            ListRow(MikaIcons.Chats, stringResource(R.string.wechat_title), onClick = onOpenWechat) {
-                WechatEntryStatus(wechatState, wechatBound)
+            ListRow(MikaIcons.Chats, stringResource(R.string.messaging_channels_title), onClick = onOpenMessagingChannels) {
+                MessagingChannelsSummary(wechatState, telegramState, discord, slack)
                 RowChevron()
             }
             ListRow(MikaIcons.Telegram, stringResource(R.string.telegram_title), onClick = onOpenTelegram) {
@@ -651,6 +688,10 @@ internal fun SettingsContent(
                 RowChevron()
             }
             ListRow(MikaIcons.Ripple, stringResource(R.string.proactive_title), onClick = onOpenProactive) { RowChevron() }
+            // 小应用的入口在这里（列表页能新建、导入、管理）
+            ListRow(MikaIcons.Apps, stringResource(R.string.miniapp_flag_title), onClick = onOpenMiniApps) { RowChevron() }
+            // 小应用目录的仓库（设计稿 §12.3），默认空
+            com.wangzan101.mika.miniapp.ui.MiniAppRepoRow()
             if (personalStart) {
                 ListRow(MikaIcons.Message, stringResource(R.string.drawer_personal), onClick = onOpenPersonal) { RowChevron() }
             }
@@ -686,6 +727,12 @@ internal fun SettingsContent(
                     MikaSwitch(personalStart, change, Modifier.semantics { contentDescription = label })
                 }
             }
+            onSplashSkip?.let { change ->
+                val label = stringResource(R.string.settings_splash_skip)
+                ListRow(MikaIcons.Phone, label, stringResource(R.string.settings_splash_skip_sub)) {
+                    MikaSwitch(splashSkip, change, Modifier.semantics { contentDescription = label })
+                }
+            }
         }
 
         GroupLabel(stringResource(R.string.settings_data))
@@ -715,11 +762,39 @@ internal fun SettingsContent(
             ) { RowChevron() }
             ListRow(MikaIcons.Shield, stringResource(R.string.appaccess_title), onClick = onOpenAppAccess) { RowChevron() }
             ListRow(MikaIcons.Shield, stringResource(R.string.sms_login_title), onClick = onOpenSmsLogin) { RowChevron() }
+            val runContext = LocalContext.current
+            var keepScreens by remember { mutableStateOf(FeatureFlags.get(runContext).keepRunScreens()) }
+            val setKeepScreens: (Boolean) -> Unit = { on ->
+                keepScreens = on
+                FeatureFlags.get(runContext).setKeepRunScreens(on)
+                if (!on) Thread { RunStore(runContext).clearScreens() }.start()
+            }
+            ListRow(
+                MikaIcons.EyeOff, stringResource(R.string.settings_keep_run_screens), note = stringResource(R.string.settings_keep_run_screens_sub),
+                onClick = { setKeepScreens(!keepScreens) },
+            ) { MikaSwitch(keepScreens, setKeepScreens, Modifier.testTag("keep-run-screens")) }
         }
 
         GroupLabel(stringResource(R.string.settings_advanced))
         GroupCard {
             ListRow(MikaIcons.Wrench, stringResource(R.string.settings_advanced), first = true, onClick = onOpenAdvanced) { RowChevron() }
+        }
+        // 暂停是少用的总闸:像「退出 Mika」一样单独一块,放在首页下面
+        onOpenPause?.let {
+            GroupCard {
+                ListRow(
+                    MikaIcons.Power, stringResource(R.string.pause_title),
+                    stringResource(if (mikaPaused) R.string.pause_row_sub_paused else R.string.pause_row_sub_active),
+                    first = true,
+                    onClick = it,
+                ) {
+                    RowValue(
+                        stringResource(if (mikaPaused) R.string.pause_helper_paused else R.string.pause_state_active),
+                        if (mikaPaused) ValueTone.Plain else ValueTone.Ok,
+                    )
+                    RowChevron()
+                }
+            }
         }
         GroupCard {
             ListRow(MikaIcons.Info, stringResource(R.string.settings_about), first = true, onClick = onOpenAbout) {

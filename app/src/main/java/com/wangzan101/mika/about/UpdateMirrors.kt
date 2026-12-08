@@ -36,9 +36,10 @@ data class MirrorSettings(val enabled: Boolean = false, val mirrors: List<Update
 enum class UpdateMirrorError { InvalidName, InvalidPrefix, Duplicate, TooMany, SaveFailed, Unreadable }
 
 /**
- * User-managed list of update mirrors. When the file does not exist yet, [UpdateMirrors.PRESETS] is written once;
- * after that the user's additions, edits and ordering are this list itself, so upgrading the app will not overwrite an order the user has changed.
- * When the file cannot be read, the original file is left untouched and nothing happens until the user explicitly restores the defaults.
+ * 用户可管理的更新镜像列表。镜像下载默认打开。文件还不存在时写入 [UpdateMirrors.PRESETS] 一次;
+ * 旧版本存下的文件(没有 [DEFAULT_ON_KEY])读到时把开关打开一次并记下,之后用户再关就一直关着。
+ * 之后用户的增删改、排序就是这份列表本身,升级 App 不会把用户改过的顺序盖掉。
+ * 读不出来时不覆盖原文件,要等用户明确恢复默认。
  */
 class UpdateMirrorStore(
     private val file: File,
@@ -63,11 +64,15 @@ class UpdateMirrorStore(
         when (val read = read()) {
             Read.Missing -> {
                 val seeded = presets()
-                // Even if the write fails, put the presets in memory first: downloads and update checks still work, and the next change writes again.
-                write(false, seeded)
-                publish(false, seeded)
+                // 写不进去也先把预设放进内存:下载和检查更新照样能用,下次改动再写。
+                write(true, seeded)
+                publish(true, seeded)
             }
-            is Read.Ok -> publish(read.enabled, read.mirrors)
+            is Read.Ok -> if (read.defaultOnApplied) publish(read.enabled, read.mirrors) else {
+                // 默认打开之前的旧文件:打开一次。写不进去也先在内存里打开,下次改动再写。
+                write(true, read.mirrors)
+                publish(true, read.mirrors)
+            }
             Read.Failed -> {
                 _mirrors.value = emptyList()
                 _enabled.value = false
@@ -173,7 +178,7 @@ class UpdateMirrorStore(
                 val prefix = text(m, "prefix")?.let(UpdateMirrors::normalizePrefix) ?: return@mapNotNull null
                 UpdateMirror(id, name, prefix)
             }.distinctBy { it.id }
-            Read.Ok(enabled, mirrors)
+            Read.Ok(enabled, mirrors, o.containsKey(DEFAULT_ON_KEY))
         } catch (_: SerializationException) {
             Read.Failed
         } catch (_: IOException) {
@@ -185,8 +190,8 @@ class UpdateMirrorStore(
         val parent = file.parentFile ?: return false
         if (!parent.isDirectory && !parent.mkdirs()) return false
         return try {
-            val json = storageJson.encodeToString(MirrorSettings(enabled, mirrors))
-            // Write a temp file first, then rename it, so a kill halfway through does not leave half a file. Rename fails when the target already exists, so fall back to overwriting.
+            val json = storageJson.encodeToString(Stored(enabled, mirrors))
+            // 先写临时文件再改名,写到一半被杀不会留下半个文件。目标已存在时改名会失败,这时再覆盖写。
             AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
             file.isFile
         } catch (_: IOException) {
@@ -196,7 +201,7 @@ class UpdateMirrorStore(
 
     private sealed interface Read {
         data object Missing : Read
-        data class Ok(val enabled: Boolean, val mirrors: List<UpdateMirror>) : Read
+        data class Ok(val enabled: Boolean, val mirrors: List<UpdateMirror>, val defaultOnApplied: Boolean) : Read
         data object Failed : Read
     }
 
@@ -207,8 +212,13 @@ class UpdateMirrorStore(
         return trimmed.ifEmpty { UpdateMirrors.host(prefix) }
     }
 
+    /** 存盘格式:[defaultOnApplied] 表示「默认打开」已经对这份文件生效过。 */
+    @Serializable
+    private data class Stored(val enabled: Boolean, val mirrors: List<UpdateMirror>, val defaultOnApplied: Boolean = true)
+
     companion object {
         const val FILE = "update-mirrors.json"
+        private const val DEFAULT_ON_KEY = "defaultOnApplied"
         private val storageJson = Json { encodeDefaults = true }
 
         private fun text(o: JsonObject, key: String) = (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

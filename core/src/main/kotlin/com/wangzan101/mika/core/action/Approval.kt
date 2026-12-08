@@ -16,9 +16,9 @@ enum class ActionRisk { Read, Change, External, Irreversible, Unknown;
 }
 
 /**
- * When [payment] is true this step costs money (payment, order, or an outward action while an amount due is on screen): the user is asked first.
- * When [ask] is not null it is an off-screen step that cannot be undone if changed (declared by the tool for these arguments, such as a root command that changes things); the user is asked first here too,
- * and what the user sees is it; an approval lets through only this exact step.
+ * [payment] 为 true 时这一步要花钱(付款、下单,或屏上有应付金额时的对外动作):询问时先问用户。
+ * [ask] 不为空时是不在屏上、改了收不回的一步(工具按这次的参数声明),询问时也先问用户,
+ * 给用户看的就是它;同意只放行一字不差的这一步。
  */
 data class Risk(val level: ActionRisk, val payment: Boolean = false, val ask: ConfirmationRequest? = null)
 

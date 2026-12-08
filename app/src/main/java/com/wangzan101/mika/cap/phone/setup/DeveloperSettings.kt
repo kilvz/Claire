@@ -49,8 +49,10 @@ object DeveloperSettings {
      * Write the wireless debugging switch to on (requires the permission to modify system settings). A rejected write (throwing or returning false) yields false;
      * after the write the system may still flip it back right away (see [com.wangzan101.mika.core.device.shell.WirelessDebuggingAutoOn]), so the caller reads it again.
      */
-    fun turnOnWirelessDebugging(cr: ContentResolver): Boolean =
-        runCatching { Settings.Global.putInt(cr, ADB_WIFI_ENABLED, 1) }.getOrDefault(false)
+    fun turnOnWirelessDebugging(cr: ContentResolver): Boolean = runCatching { writeWirelessDebuggingOn(cr) }.getOrDefault(false)
+
+    /** 同 [turnOnWirelessDebugging],只是写入被拒时把异常抛出来,好把系统给的原因带到界面上。 */
+    fun writeWirelessDebuggingOn(cr: ContentResolver): Boolean = Settings.Global.putInt(cr, ADB_WIFI_ENABLED, 1)
 
     /**
      * Writes the wireless debugging switch to off (requires the grant to modify system settings, the same path as turning it on).

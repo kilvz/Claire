@@ -109,14 +109,18 @@ class ProviderPresetsTest {
         assertNotEquals(standard.baseUrl, coding.baseUrl)
     }
 
-    /** The form starts on an English-first international provider, never on a China-only vendor, so the assistant is not biased toward Chinese models. */
-    @Test fun defaultPresetIsInternational() {
-        assertEquals("OpenAI", ProviderPresets.default.label)
-        assertTrue(ProviderPresets.default.baseUrl.startsWith("https://api.openai.com"))
-        assertNotEquals(ProviderPresets.default, ProviderPresets.custom)
+    /** 百炼 Token Plan 的 sk-sp- Key 只认它自己的地址:填进按量计费的地址会走错通道,预设要落在 Token Plan 的兼容端点上。 */
+    @Test fun bailianTokenPlanUsesItsOwnDocumentedEndpoint() {
+        val payg = preset("通义千问")
+        val plan = preset("阿里云百炼 Token Plan")
+        assertEquals("https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1", plan.baseUrl)
+        assertEquals(ProviderConfig.Kind.OpenAiCompat, plan.kind)
+        assertNotEquals(payg.baseUrl, plan.baseUrl)
+        assertEquals(plan, ProviderPresets.forHost("https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/models"))
+        assertEquals(payg, ProviderPresets.forHost("https://dashscope.aliyuncs.com/compatible-mode/v1"))
     }
 
-    /** The Cloudflare Workers AI preset requires the user to replace {account_id}; the address is editable and the template matches the actual endpoint. */
+    /** Cloudflare Workers AI 预设要求用户替换 {account_id}，地址可编辑，且能按模板匹配实际端点。 */
     @Test fun cloudflarePresetRequiresAccountIdAndHasEditableUrl() {
         val cf = preset("Cloudflare Workers AI")
         assertEquals(ProviderConfig.Kind.OpenAiCompat, cf.kind)
@@ -141,5 +145,12 @@ class ProviderPresetsTest {
 
         assertEquals(cf, ProviderPresets.forBaseUrl("https://api.cloudflare.com/client/v4/accounts/test_account_id_123/ai/v1"))
         assertEquals(cf, ProviderPresets.forHost("https://api.cloudflare.com/client/v4/accounts/test_account_id_123/ai/v1"))
+    }
+
+    @Test fun forBaseUrlNormalizesHostCaseAndDefaultPortAndRejectsQueryOrFragment() {
+        val go = preset("OpenCode Go")
+        assertEquals(go, ProviderPresets.forBaseUrl("HTTPS://OPENCODE.AI:443/zen/go/v1/"))
+        assertNull(ProviderPresets.forBaseUrl("https://api.deepseek.com?x=1"))
+        assertNull(ProviderPresets.forBaseUrl("https://api.deepseek.com#x"))
     }
 }

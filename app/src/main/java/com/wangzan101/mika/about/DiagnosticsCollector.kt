@@ -63,6 +63,8 @@ fun SystemStatus.setupInputs(
  */
 object DiagnosticsCollector {
     private const val RECENT_RUNS = 3
+    private const val RECENT_CRASHES = 5
+    private const val RECENT_LOG = 20
 
     fun collect(context: Context, status: SystemStatus, setup: SetupInputs? = null): DiagnosticsSnapshot {
         val app = context.applicationContext as MikaApp
@@ -74,6 +76,7 @@ object DiagnosticsCollector {
             device = DiagnosticsSnapshot.Device(
                 Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.toList(),
                 sandbox(SandboxState.get(app).status.value),
+                rom = com.wangzan101.mika.device.DeviceProfiles.current.rom,
             ),
             setup = inputs,
             phone = DiagnosticsSnapshot.Phone(
@@ -101,6 +104,11 @@ object DiagnosticsCollector {
                 lastRestore = phone.recoverySettings.lastRestore.value?.name,
                 helperRestores = phone.hub.restores.value,
                 lastA11yLoss = phone.recoverySettings.lastA11yLoss.value,
+                autoFailures = phone.recovery.permissions.autoFailed.value,
+                lastRepair = phone.recovery.accessibilityRepair.last.value,
+                autoOnBlocked = phone.shellManager.wirelessAutoOn.let { a ->
+                    a.blocked.value?.let { b -> b.name + a.refusal?.let { " ($it)" }.orEmpty() }
+                },
             ),
             models = models(app),
             runs = runs(app),
@@ -108,6 +116,10 @@ object DiagnosticsCollector {
                 DiagnosticsSnapshot.Update(u.status.name, u.latest?.version, u.update?.version)
             },
             speech = speech(app),
+            crashes = crashes(app),
+            crashLoop = com.wangzan101.mika.diag.CrashGuard.crashLoop,
+            // 收诊断的同时落一次盘,导出记录时带得上同一份
+            recentLog = com.wangzan101.mika.diag.MikaLog.recent().takeLast(RECENT_LOG).also { com.wangzan101.mika.diag.MikaLog.flush() },
         )
     }
 
@@ -204,7 +216,14 @@ object DiagnosticsCollector {
         )
     }.getOrNull()
 
-    /** Recent runs: outcome and step count come from the summary, the model from the overview; goal, answer and the failure's exact wording are never taken. */
+    /** 最近几次崩溃(只取标题,堆栈不进诊断信息)。 */
+    private fun crashes(app: MikaApp): List<DiagnosticsSnapshot.Crash> = runCatching {
+        com.wangzan101.mika.diag.CrashGuard.records(app).list().take(RECENT_CRASHES).map {
+            DiagnosticsSnapshot.Crash(it.atMs, it.kind.id, it.process, it.headline)
+        }
+    }.getOrDefault(emptyList())
+
+    /** 最近几次运行:结局和步数取小结,模型取概要;目标、回答、失败原话都不取。 */
     private fun runs(app: MikaApp): List<DiagnosticsSnapshot.Run> = runCatching {
         val store = RunStore(app)
         val models = store.list().take(RECENT_RUNS * 2).associate { it.id to it.model }

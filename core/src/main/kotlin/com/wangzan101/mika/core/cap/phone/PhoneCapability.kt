@@ -113,7 +113,10 @@ internal class PhoneCapability(
     /** Look again: the UI state of the app currently on the phone. */
     override suspend fun freshLook(ctx: ToolContext, withImage: Boolean): Look? = ctx.sessions[id]?.freshLook(withImage)
 
-    /** How many times system commands have failed in a row; reset to zero by one success. */
+    /** 打开 App 之后在后台盯晚来的开屏广告(见 [SplashAdSkipper.watch]);再打开 App 时换掉。 */
+    var splashWatch: kotlinx.coroutines.Job? = null
+
+    /** 系统命令连着失败了几次;成功一次清零。 */
     var commandFailures = 0
 
     /** This task has already been reminded to switch system commands back to the dedicated tools: commands that do those kinds of things afterwards are not executed. */

@@ -6,8 +6,10 @@ import com.wangzan101.mika.capsule.CapsuleCardScale
 import com.wangzan101.mika.capsule.CapsuleDock
 import com.wangzan101.mika.capsule.CardDocking
 import com.wangzan101.mika.capsule.CapsuleIdleOpacity
+import com.wangzan101.mika.capsule.CapsuleLauncher
 import com.wangzan101.mika.capsule.CapsuleMode
 import com.wangzan101.mika.capsule.DockSide
+import com.wangzan101.mika.capsule.LaunchSlot
 import com.wangzan101.mika.core.agent.SpeedFlags
 import com.wangzan101.mika.core.cap.phone.OperatingPace
 import com.wangzan101.mika.core.learn.knowledge.GuideCatalog
@@ -36,6 +38,13 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     fun personalStart(): Boolean = prefs.getBoolean(PERSONAL_START, false)
+
+    /** 用户自己打开 App 时自动点掉开屏广告(Mika 任务里打开的 App 一直会点)。默认开。 */
+    fun splashSkip(): Boolean = prefs.getBoolean(SPLASH_SKIP, true)
+
+    fun setSplashSkip(on: Boolean) {
+        prefs.edit().putBoolean(SPLASH_SKIP, on).apply()
+    }
 
     fun setPersonalStart(on: Boolean) {
         prefs.edit().putBoolean(PERSONAL_START, on).apply()
@@ -106,8 +115,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * Maximum size in GB one workspace (the conversation sandbox directory) may occupy; only the tiers in [WORKSPACE_LIMIT_GB] are accepted,
-     * when unset or another value is stored the default is used (matching Attachments.WORKSPACE_MAX).
+     * 一个工作区(对话沙箱目录)最多占多少 GB;只认 [WORKSPACE_LIMIT_GB] 里的几档,
+     * 没设或存了别的值按默认([DEFAULT_WORKSPACE_LIMIT_GB])算。沙箱命令、文件工具、聊天附件、渠道图片、电脑传来的文件都按它判断工作区余量。
      */
     fun workspaceMaxGb(): Int =
         prefs.getInt(WORKSPACE_LIMIT, 0).takeIf { it in WORKSPACE_LIMIT_GB } ?: DEFAULT_WORKSPACE_LIMIT_GB
@@ -149,6 +158,13 @@ class FeatureFlags(private val prefs: SharedPreferences) {
 
     fun setExcludeFromRecents(on: Boolean): Boolean = prefs.edit().putBoolean(EXCLUDE_FROM_RECENTS, on).commit()
 
+    /** 运行记录里是否保留读屏画面(screens 目录里的 JPG,明文存在 App 私有目录);关掉后新运行不再存,已有的删掉(#241)。 */
+    fun keepRunScreens(): Boolean = prefs.getBoolean(KEEP_RUN_SCREENS, true)
+
+    fun setKeepRunScreens(on: Boolean) {
+        prefs.edit().putBoolean(KEEP_RUN_SCREENS, on).apply()
+    }
+
     fun showTaskCost(): Boolean = prefs.getBoolean(SHOW_TASK_COST, false)
 
     fun setShowTaskCost(on: Boolean) {
@@ -162,7 +178,17 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(MUTE_TARGET, on).commit()
     }
 
-    /** Pace of operating inside apps: fast, standard (default), human-like (see [OperatingPace]). */
+    /**
+     * 干活时关掉系统动画、结束后还原(见 [com.wangzan101.mika.task.AnimationHold]);默认关,用户可以开。
+     * 系统动画是整台手机共用的:任务在后台屏上跑时用户还在用手机,开着会让用户自己切页面也没有动画。
+     */
+    fun animationsOffInTasks(): Boolean = prefs.getBoolean(ANIMATIONS_OFF, false)
+
+    fun setAnimationsOffInTasks(on: Boolean) {
+        prefs.edit().putBoolean(ANIMATIONS_OFF, on).commit()
+    }
+
+    /** 在 App 里操作的节奏:快(默认)、标准、像人(见 [OperatingPace])。 */
     fun operatingPace(): OperatingPace = OperatingPace.parse(prefs.getString(OPERATING_PACE, null)) ?: OperatingPace.DEFAULT
 
     fun setOperatingPace(pace: OperatingPace) {
@@ -264,6 +290,22 @@ class FeatureFlags(private val prefs: SharedPreferences) {
             .putBoolean(SKIN_ACCENT_FOLLOW, spec.accentFromImage)
             .also { e -> if (spec.hue == null) e.remove(SKIN_HUE) else e.putFloat(SKIN_HUE, spec.hue) }
             .commit()
+    }
+
+    /** 自定义 logo 的版本号(图在 `files/logo/`,见 `ui/theme/LogoImage.kt`);0 是默认 logo。 */
+    fun logoVersion(): Long = prefs.getLong(LOGO_VERSION, 0L)
+
+    fun logoVersionChanges(): Flow<Long> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == LOGO_VERSION) trySend(logoVersion())
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        send(logoVersion())
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.distinctUntilChanged()
+
+    fun setLogoVersion(version: Long) {
+        prefs.edit().putLong(LOGO_VERSION, version).commit()
     }
 
     /**
@@ -420,17 +462,49 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
+    /** 点开胶囊后扇形里能换的那四格,按从上到下的顺序;没存过或存坏了就是默认四个。 */
+    fun capsuleSlots(): List<LaunchSlot> = CapsuleLauncher.parse(prefs.getString(CAPSULE_SLOTS, null))
+
+    fun setCapsuleSlots(slots: List<LaunchSlot>) {
+        prefs.edit().putString(CAPSULE_SLOTS, CapsuleLauncher.format(slots)).commit()
+    }
+
+    fun capsuleSlotsChanges(): Flow<List<LaunchSlot>> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == CAPSULE_SLOTS) trySend(capsuleSlots())
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        send(capsuleSlots())
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.distinctUntilChanged()
+
+    /** 长按胶囊直接说话;默认开。 */
+    fun capsuleHoldToTalk(): Boolean = prefs.getBoolean(CAPSULE_HOLD_TO_TALK, true)
+    fun setCapsuleHoldToTalk(on: Boolean) { prefs.edit().putBoolean(CAPSULE_HOLD_TO_TALK, on).commit() }
+    fun capsuleHoldToTalkChanges(): Flow<Boolean> = booleanChanges(CAPSULE_HOLD_TO_TALK, ::capsuleHoldToTalk)
+
     /**
      * The user tapped "quit completely"; this lasts until Claire's UI is opened next time ([com.wangzan101.mika.MikaQuit]).
      * In the meantime the process may be restarted by the accessibility service: the capsule is not drawn, background services are not restarted, and no auto-recovery is attempted, until the user opens the app themselves.
      */
     fun quitRequested(): Boolean = prefs.getBoolean(QUIT_REQUESTED, false)
 
-    fun setQuitRequested(on: Boolean) {
-        prefs.edit().putBoolean(QUIT_REQUESTED, on).commit()
+    /** [keepSchedules]:定时任务跑完后的自动退出,定时任务的闹钟照排,到点自己恢复([com.wangzan101.mika.MikaQuit.exitAfterSchedule])。 */
+    fun setQuitRequested(on: Boolean, keepSchedules: Boolean = false) {
+        prefs.edit().putBoolean(QUIT_REQUESTED, on).putBoolean(QUIT_KEEPS_SCHEDULES, on && keepSchedules).commit()
     }
 
-    /** Current value of the quit flag, re-emitted on every subsequent change. */
+    /** 这次退出保留了定时任务的闹钟(定时任务跑完后自动退的)。 */
+    fun quitKeepsSchedules(): Boolean = prefs.getBoolean(QUIT_KEEPS_SCHEDULES, false)
+
+    /** 定时任务的闹钟此刻该不该撤掉:用户点了「完全退出」才撤,定时任务跑完后的自动退出不撤。 */
+    fun schedulesSuspended(): Boolean = quitRequested() && !quitKeepsSchedules()
+
+    /** 定时任务跑完、手上没别的事时自动退出 Mika;默认关(#962)。 */
+    fun exitAfterScheduled(): Boolean = prefs.getBoolean(EXIT_AFTER_SCHEDULED, false)
+    fun setExitAfterScheduled(on: Boolean) { prefs.edit().putBoolean(EXIT_AFTER_SCHEDULED, on).commit() }
+
+    /** 退出标记的当前值,之后每次改动再发一次。 */
     fun quitChanges(): Flow<Boolean> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == QUIT_REQUESTED) trySend(quitRequested())
@@ -477,8 +551,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         val DEFAULT_ATTACHMENT_FILE_LIMIT_MB = (com.wangzan101.mika.cap.sandbox.Attachments.MAX_BYTES shr 20).toInt()
         /** Selectable tiers (in GB) for the space of a single workspace. */
         val WORKSPACE_LIMIT_GB = listOf(4, 8, 16, 32)
-        /** Used when the workspace limit is unset (or an out-of-tier value was stored); matches Attachments.WORKSPACE_MAX. */
-        val DEFAULT_WORKSPACE_LIMIT_GB = (com.wangzan101.mika.cap.sandbox.Attachments.WORKSPACE_MAX shr 30).toInt()
+        /** 工作区上限没设(或存了档位外的值)时按这个算,取自 core 的 [SANDBOX_WORKSPACE_MAX_BYTES]。 */
+        val DEFAULT_WORKSPACE_LIMIT_GB = (com.wangzan101.mika.core.cap.sandbox.SANDBOX_WORKSPACE_MAX_BYTES shr 30).toInt()
         private const val SPEED_FLAGS = "speed_flags"
         /**
          * Upgrades to the speed-flag defaults, each applied once in order (the key records whether it has been done): v2 turns on tiered screen reading, continuous operations and on-demand image viewing;
@@ -501,8 +575,10 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val PROACTIVE_DAILY_TOKEN_BUDGET = "proactive_daily_token_budget"
         private const val KEEP_SCREEN_ON = "keep_screen_on"
         private const val EXCLUDE_FROM_RECENTS = "exclude_from_recents"
+        private const val KEEP_RUN_SCREENS = "keep_run_screens"
         private const val SHOW_TASK_COST = "show_task_cost"
         private const val MUTE_TARGET = "mute_target"
+        private const val ANIMATIONS_OFF = "animations_off_in_tasks"
         private const val OPERATING_PACE = "operating_pace"
         private const val APP_PACE_OVERRIDES = "app_pace_overrides"
         private const val AUTO_ARCHIVE_DAYS = "auto_archive_days"
@@ -515,6 +591,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val PERSONA = "persona"
         private const val THEME_MODE = "theme_mode"
         private const val PERSONAL_START = "personal_start"
+        private const val SPLASH_SKIP = "splash_skip"
         private const val THEME_ACCENT = "theme_accent"
         private const val SKIN_VERSION = "skin_version"
         private const val SKIN_SCRIM = "skin_scrim"
@@ -522,6 +599,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val SKIN_FOCUS = "skin_focus"
         private const val SKIN_ACCENT_FOLLOW = "skin_accent_follow"
         private const val SKIN_HUE = "skin_hue"
+        private const val LOGO_VERSION = "logo_version"
         private val SKIN_KEYS = setOf(SKIN_VERSION, SKIN_SCRIM, SKIN_BLUR, SKIN_FOCUS, SKIN_ACCENT_FOLLOW, SKIN_HUE)
         private const val CAPSULE_MODE = "capsule_mode"
         private const val CAPSULE_RESUME_MODE = "capsule_resume_mode"
@@ -529,7 +607,11 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val CAPSULE_HIDE_FULLSCREEN = "capsule_hide_fullscreen"
         private const val CAPSULE_IDLE_OPACITY = "capsule_idle_opacity"
         private const val CAPSULE_CARD_SCALE = "capsule_card_scale"
+        private const val CAPSULE_SLOTS = "capsule_slots"
+        private const val CAPSULE_HOLD_TO_TALK = "capsule_hold_to_talk"
         private const val QUIT_REQUESTED = "quit_requested"
+        private const val QUIT_KEEPS_SCHEDULES = "quit_keeps_schedules"
+        private const val EXIT_AFTER_SCHEDULED = "exit_after_scheduled"
         private const val CAPSULE_SIDE = "capsule_side"
         private const val CAPSULE_HEIGHT = "capsule_height"
         private const val CAPSULE_CARD_HEIGHT = "capsule_card_height"

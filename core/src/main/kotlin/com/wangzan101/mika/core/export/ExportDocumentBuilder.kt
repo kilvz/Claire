@@ -5,6 +5,7 @@ import com.wangzan101.mika.core.agent.Conversation
 import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.AttachedPage
 import com.wangzan101.mika.core.agent.QuoteMessage
+import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.core.screen.user.UserScreenMessage
 import java.util.Locale
@@ -192,7 +193,7 @@ class ExportDocumentBuilder(
 
     /** A composite message is split in the order page source → quote → screens → attachments → body; later parses only look at the remaining text. */
     private fun parseMessage(raw: String): ParsedMessage {
-        var text = raw
+        var text = PageValues.plain(raw)
         val page = AttachedPage.parse(text).let { p -> p.page?.also { text = p.words } }
         val quote = QuoteMessage.parse(text).let { p ->
             p.quote?.also { text = p.words }?.let { q -> (if (q.from == QuoteMessage.From.Mika) QuoteSource.Mika else QuoteSource.User) to q.text }

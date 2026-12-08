@@ -13,6 +13,7 @@ internal sealed interface SettingsDestination {
     data class ModelRoute(val route: SettingsModelRoute) : SettingsDestination
     data object Plans : SettingsDestination
     data object Files : SettingsDestination
+    data object MiniApps : SettingsDestination
     data object Personal : SettingsDestination
     data object Personas : SettingsDestination
     data object Memory : SettingsDestination

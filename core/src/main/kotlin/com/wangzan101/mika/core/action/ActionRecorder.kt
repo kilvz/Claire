@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.action
 
+import com.wangzan101.mika.core.run.record.StepTiming
 import com.wangzan101.mika.core.safety.gate.Irreversible
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.core.run.record.RunEvent
@@ -61,13 +62,13 @@ class ActionRecorder(
     /** The result of one call; [content] is the copy handed to the model (or the caller), [extra] holds fields that go into the run record only. */
     fun result(
         step: Int, tool: String, verb: Verb?, content: JsonObject, extra: JsonObject, changed: Boolean?, shotId: Int?, durationMs: Long,
-        source: String, callId: String, waitMs: Long = 0,
+        source: String, callId: String, waitMs: Long = 0, timing: StepTiming? = null,
     ) {
         // The user's answer may be a verification code and the like, so it does not go into the run record
         val shown = if (verb == Verb.AskUser && content.containsKey("answer")) JsonObject(content + ("answer" to JsonPrimitive(HIDDEN_ANSWER))) else content
         val recorded = Redactor.result(verb, shown).let { if (extra.isEmpty()) it else JsonObject(it + extra) }
         event(RunEvent.ToolResult(clock(), step, tool, RunEvent.clipResult(Redactor.text(recorded.toString())), changed, shotId, durationMs,
-            waitMs = waitMs, source = source, callId = callId))
+            waitMs = waitMs, source = source, callId = callId, timing = timing?.takeIf { it.any }))
     }
 
     /** Save a substep frame on the spot and return the screenshot id; null when frames are not saved. */

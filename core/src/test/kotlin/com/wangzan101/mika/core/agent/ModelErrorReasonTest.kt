@@ -11,7 +11,7 @@ class ModelErrorReasonTest {
         val failure = StopRules.modelFailed(ModelError.RateLimited(null))
         assertEquals(FailKind.Model, failure.kind)
         assertEquals(FailureCode.ModelRateLimited, failure.code)
-        assertEquals(null, StopRules.modelFailed(ModelError.Network()).code)
+        assertEquals(FailureCode.Network, StopRules.modelFailed(ModelError.Network()).code)
     }
 
     /** Model not found: when the model name is known, say which one it is, where to change it, and what the model name roughly looks like; otherwise fall back to the general wording. */
@@ -108,5 +108,18 @@ class ModelErrorReasonTest {
         assertFalse(cut.contains("Base URL"))
         assertFalse(cut.contains("API type"))
         assertTrue(StopRules.modelFailed(ModelError.BadResponse("流式响应不是合法 JSON")).reason.contains("Check that the Base URL matches the API type"))
+    }
+
+    /** 界面装了翻译后,core 产出的失败说明按失败码取界面文案;码和参数原样带着。 */
+    @Test fun installedTranslationRendersEveryStopRule() {
+        try {
+            FailureTexts.localized = { "L:$it" }
+            assertEquals("L:${FailureCode.StepLimit(5)}", StopRules.stepLimit(5).reason)
+            assertEquals(FailureCode.NoAnswer, StopRules.noAnswer().code)
+            assertTrue(StopRules.modelFailed(ModelError.Server(502)).reason.startsWith("L:Server"))
+            assertTrue(StopRules.modelFailed(IllegalStateException("x")).code is FailureCode.ModelException)
+        } finally {
+            FailureTexts.localized = null
+        }
     }
 }

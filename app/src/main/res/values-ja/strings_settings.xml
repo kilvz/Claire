@@ -48,10 +48,12 @@
     <string name="settings_live_task_updates_detail">実行中のタスクをステータスバーに表示するか選べます</string>
     <string name="settings_keep_on">画面をオンのままにする</string>
     <string name="settings_mute">使用中のアプリをミュート</string>
+    <string name="settings_animations_off">作業中はシステムのアニメーションをオフにする</string>
+    <string name="settings_animations_off_summary">画面切り替えが速くなりますが、タスク中はスマホ全体（使用中のアプリも含む）でアニメーションが止まります。タスク終了後に元の設定へ戻します</string>
     <string name="settings_pace">操作のペース</string>
-    <string name="settings_pace_fast">速い</string>
+    <string name="settings_pace_fast">速い(デフォルト)</string>
     <string name="settings_pace_fast_detail">ステップの間に間を置かず、テキストは一度に入力します</string>
-    <string name="settings_pace_standard">標準(デフォルト)</string>
+    <string name="settings_pace_standard">標準</string>
     <string name="settings_pace_standard_detail">人のように入力し、ステップの間に少し間を置きます。速い操作を受け付けないアプリでは、さらにゆっくりになります</string>
     <string name="settings_pace_human">人に近いペース</string>
     <string name="settings_pace_human_detail">どのアプリでもゆっくり進み、各画面を読み取ってから次に進みます</string>
@@ -95,7 +97,11 @@
     </plurals>
     <string name="routes_clear_all">すべて消去</string>
     <string name="routes_clear_title">保存した手順をすべて消去しますか？</string>
-    <string name="routes_clear_body">消去すると、次回から Claire は一歩ずつ考え直して進めます。ほかの設定には影響しません。</string>
+    <string name="routes_clear_body">消去すると、次回から Mika は一歩ずつ考え直して進めます。ほかの設定には影響しません。</string>
+    <string name="routes_disabled_note">何度も合わなかったため自動で一時停止しました。再開するまで自分では実行しません。</string>
+    <string name="routes_enable">再開する</string>
+    <string name="routes_delete_title">この手順を削除しますか？</string>
+    <string name="routes_delete_body">「%1$s」を削除します。ほかの手順は残り、次回はこの作業を一歩ずつ考え直します。</string>
     <string name="clear">消去</string>
     <string name="net_proxy">ネットワークプロキシ</string>
     <string name="net_proxy_row_sub">モデル呼び出し、アップデート、内蔵ブラウザ、コマンドに使われます</string>
@@ -106,8 +112,8 @@
     <string name="net_proxy_container_only">https:// のプロキシは「ファイルと計算環境」のコマンドだけに使われ、Claire 自身の接続は直接接続のままです。すべてに使うには http:// か socks5:// を指定してください。</string>
     <string name="net_proxy_browser_unsupported">このスマホの WebView はアプリ単位のプロキシに対応していないため、内蔵ブラウザは直接接続します。</string>
     <string name="net_proxy_browser_socks_auth">内蔵ブラウザはユーザー名とパスワードが必要な SOCKS プロキシを使えないため、直接接続します。</string>
-    <string name="net_proxy_unreachable">ネットワークプロキシに接続できないか、プロキシがリクエストを転送しませんでした。プロキシが動いているか、設定 › ネットワークプロキシ のアドレスが正しいか確認してください。</string>
-    <string name="net_proxy_auth_failed">ネットワークプロキシにユーザー名またはパスワードを拒否されました。設定 › ネットワークプロキシ で確認してください。</string>
+    <string name="net_proxy_unreachable">ネットワークプロキシに接続できないか、プロキシがリクエストを転送しませんでした。プロキシが動いているか、設定 › 詳細設定 › ネットワークプロキシ のアドレスが正しいか確認してください。</string>
+    <string name="net_proxy_auth_failed">ネットワークプロキシにユーザー名またはパスワードを拒否されました。設定 › 詳細設定 › ネットワークプロキシ で確認してください。</string>
     <string name="sandbox_usage">使用中の容量</string>
     <string name="sandbox_usage_total">合計</string>
     <string name="sandbox_usage_runtime">ランタイム</string>
@@ -141,6 +147,9 @@
     <string name="skin_clear">無地の背景に戻す</string>
     <string name="skin_failed">この画像を読み込めませんでした</string>
     <string name="skin_change">別の画像を選ぶ</string>
+    <string name="logo_group">ロゴ</string>
+    <string name="logo_reset">標準のロゴに戻す</string>
+    <string name="logo_about">フローティングカプセルとアプリ内のロゴがこの画像になります。ホーム画面のアイコンは変わりません。</string>
     <string name="skin_scrim">画像の暗さ</string>
     <string name="skin_position">画像の位置</string>
     <string name="skin_blur">ぼかし</string>
@@ -183,6 +192,8 @@
     <string name="mcp_servers_signing_in">ブラウザでのサインインを待っています…</string>
     <string name="mcp_servers_sign_in_ok">サインインしました。「保存してテスト」でツールを確認してください。</string>
     <string name="mcp_servers_sign_in_failed">サインインに失敗:%1$s</string>
+    <string name="mcp_oauth_page_ok">サインインが完了しました。Mika に戻れます。</string>
+    <string name="mcp_oauth_page_failed">サインインに失敗しました。Mika に戻ってもう一度お試しください。</string>
     <string name="mcp_servers_run_failed">MCP サーバーに接続できません:%1$s</string>
     <string name="mcp_servers_status_ok">利用可能 · %1$d 個のツール</string>
     <string name="mcp_servers_status_fail">接続に失敗:%1$s</string>
@@ -230,6 +241,10 @@
     <string name="mcp_manage_reauthorize">再ログイン</string>
     <string name="mcp_manage_replace">認証情報を変更</string>
     <string name="mcp_manage_replace_hint">空欄のままにすると現在の値を保持します。</string>
+    <string name="mcp_manage_replace_single_hint">現在の値を置き換える新しい認証情報を入力してください。</string>
+    <string name="mcp_manage_clear_token">保存済みトークンを消去</string>
+    <string name="mcp_clear_token_title">保存済みのアクセストークンを消去しますか？</string>
+    <string name="mcp_clear_token_body">このサーバー用にこの端末へ保存されているアクセストークンを削除します。今後のリクエストはトークンなしで接続します。</string>
     <string name="mcp_manage_edit">詳細を編集</string>
     <string name="mcp_manage_delete_note">削除すると Claire からこのサーバーと保存された認証情報が削除されます。サービス公式サイトで許可したアクセスは取り消されません。</string>
     <string name="mcp_custom_headers">リクエストヘッダー</string>
@@ -263,6 +278,8 @@
     <string name="settings_capabilities">機能</string>
     <string name="settings_preferences">設定</string>
     <string name="settings_data">データ</string>
+    <string name="settings_keep_run_screens">実行時のスクリーンショットを残す</string>
+    <string name="settings_keep_run_screens_sub">実行記録には Mika が読み取った画面が残り、あとから確認できます。オフにすると保存をやめ、保存済みのものも削除します。</string>
     <string name="settings_extensions">拡張と接続</string>
     <string name="settings_network">ネットワーク</string>
     <string name="settings_runtime">ランタイム</string>
@@ -283,10 +300,12 @@
         <item quantity="other">%1$d MB</item>
     </plurals>
     <string name="settings_workspace_size_limit">ワークスペース1つあたりの上限</string>
-    <string name="settings_workspace_size_limit_sub">チャット添付とデバイスのファイル取り込みに使えるワークスペース容量。デフォルトは 4 GB。</string>
+    <string name="settings_workspace_size_limit_sub">各ワークスペースで使える容量。保存されるものすべてが対象です:サンドボックスで作ったファイル、チャット添付、デバイスのファイル取り込み、チャットアプリから届いた画像、パソコンから送られたファイル。デフォルトは 4 GB。</string>
     <plurals name="settings_workspace_size_limit_gb_n">
         <item quantity="other">%1$d GB</item>
     </plurals>
     <string name="settings_search_hint">設定を検索</string>
     <string name="settings_search_empty">一致する設定はありません</string>
+    <string name="settings_splash_skip">起動広告を自動スキップ</string>
+    <string name="settings_splash_skip_sub">アプリを開いたときの起動広告で「スキップ」を自動でタップします</string>
 </resources>

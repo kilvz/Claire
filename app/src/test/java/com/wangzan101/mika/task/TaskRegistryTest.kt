@@ -46,6 +46,20 @@ class TaskRegistryTest {
         assertEquals(listOf(scheduled.run), registry.onEnded(first))
     }
 
+    /** 运行创建/排队时记下的对话代次随账本存下,转阶段时也不丢,进程重启后仍能按它核对写回。 */
+    @Test fun storedRunKeepsTheConversationEpochCapturedAtEnqueue() {
+        limit = ParallelLimit(1, null)
+        val a = (registry.tryStart("a", "一", epoch = 3) as StartResult.Started).run
+        val b = (registry.tryStart("b", "二", epoch = 4) as StartResult.Queued).run
+        assertEquals(3L, registry.store.get(RunId(a.key))?.epoch)
+        assertEquals(4L, registry.store.get(RunId(b.key))?.epoch)
+        registry.markRunning(a)
+        assertEquals(3L, registry.store.get(RunId(a.key))?.epoch)
+        registry.markResult(a, "结果", "result:${a.key}", successful = true)
+        assertEquals(3L, registry.store.get(RunId(a.key))?.epoch)
+        assertEquals(4L, registry.onEnded(a).single().let { registry.store.get(RunId(it.key))?.epoch })
+    }
+
     @Test fun overLimitQueues() {
         limit = ParallelLimit(1, null)
         registry.tryStart("a", "一")

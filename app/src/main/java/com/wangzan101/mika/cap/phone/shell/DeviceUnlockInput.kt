@@ -15,6 +15,7 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import com.wangzan101.mika.core.device.CredentialKind
 import com.wangzan101.mika.core.device.DeviceCredential
+import com.wangzan101.mika.device.MainScreen
 
 /**
  * Called only by the authenticated Claire Binder. For the main screen only; the credential never goes into a
@@ -25,16 +26,22 @@ import com.wangzan101.mika.core.device.DeviceCredential
  * the keystrokes cannot land anywhere else. [inject] is used only for the wake key, which carries no secret.
  */
 internal class DeviceUnlockInput(private val context: Context, private val inject: (InputEvent) -> Boolean,
-    private val injectTo: (InputEvent, Int) -> Boolean, private val command: (List<String>) -> Boolean) {
+    private val injectTo: (InputEvent, Int) -> Boolean, private val command: (List<String>) -> Boolean,
+    /** 只点亮主屏所在的显示组,见 [DisplayWake];系统没有这条路时返回 false。 */
+    private val wakeMain: () -> Boolean) {
     private val keyguard = context.getSystemService(KeyguardManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
-    /** The keyguard UI belongs to SystemUI; when its uid cannot be resolved, no credential is entered. */
+    /** 锁屏在主屏上:「亮着」看主屏自己,不看任意显示组(见 [MainScreen])。 */
+    private val mainScreen = MainScreen(context)
+    /** 锁屏界面属于 SystemUI;查不到它的 uid 时不输入凭据。 */
     private val systemUiUid: Int? by lazy { runCatching { context.packageManager.getPackageUid(SYSTEM_UI, 0) }.getOrNull() }
 
     @Suppress("DEPRECATION")
     fun wake(): Boolean {
-        // WakeLock + ACQUIRE_CAUSES_WAKEUP is the old but compatible way to wake the screen; injecting KEYCODE_WAKEUP / input keyevent 224 fails on some ROMs (#618).
-        // This only does a best-effort wake; whether the screen is really on is judged by DeviceAccess reading system state.
+        // 先按屏号只唤醒主屏(安卓 16 起的 wakeUpWithDisplayId);没有这条路再走下面的旧路。
+        if (wakeMain()) return true
+        // WakeLock + ACQUIRE_CAUSES_WAKEUP 是旧式但兼容的亮屏路;注入 KEYCODE_WAKEUP / input keyevent 224 在部分 ROM 上失效(#618)。
+        // 这里只负责「尽力唤醒」，是否真亮屏由 DeviceAccess 读系统状态判断。
         val woken = runCatching {
             power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "mika:wake").acquire(1_000)
         }.isSuccess
@@ -54,7 +61,7 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
     /** Performs a generic swipe up while a secure lock screen is still on the notification/fingerprint page. Events target SystemUI, so finishing the unlock midway does not leak into the foreground app. */
     fun reveal(): Boolean {
         val target = systemUiUid ?: return false
-        if (!power.isInteractive || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
+        if (!mainScreen.on || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
         val bounds = runCatching { screenBounds() }.getOrNull() ?: return false
         val x = bounds.exactCenterX()
         val startY = bounds.bottom - bounds.height() * 0.15f
@@ -73,12 +80,12 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
         var completed = false
         try {
             repeat(6) { step ->
-                if (!power.isInteractive || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
+                if (!mainScreen.on || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
                 SystemClock.sleep(24)
                 val progress = (step + 1) / 6f
                 if (!send(MotionEvent.ACTION_MOVE, SystemClock.uptimeMillis(), startY + (endY - startY) * progress)) return false
             }
-            if (!power.isInteractive || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
+            if (!mainScreen.on || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
             completed = send(MotionEvent.ACTION_UP, SystemClock.uptimeMillis(), endY)
             return completed
         } finally {
@@ -89,7 +96,7 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
     /** A directed tap on SystemUI, used for fallback buttons such as "unlock with password"; carries no credential. */
     fun tap(x: Int, y: Int): Boolean {
         val target = systemUiUid ?: return false
-        if (!power.isInteractive || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
+        if (!mainScreen.on || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
         val downAt = SystemClock.uptimeMillis()
         fun send(action: Int, eventTime: Long): Boolean {
             val event = MotionEvent.obtain(downAt, eventTime, action, x.toFloat(), y.toFloat(), 0)
@@ -111,7 +118,7 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
         val deadline = SystemClock.uptimeMillis() + 8_000
         fun toKeyguard(event: InputEvent): Boolean { sent = true; return injectTo(event, target!!) }
         try {
-            if (target == null || !power.isInteractive || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
+            if (target == null || !mainScreen.on || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
             val type = CredentialKind.entries.getOrNull(kind) ?: return false
             if (bytes.any { it.toInt() !in 32..126 }) return false
             chars = CharArray(bytes.size) { bytes[it].toInt().toChar() }
@@ -128,13 +135,13 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
                 !key(KeyEvent.KEYCODE_DEL, send = ::toKeyguard)) return false
             if (type == CredentialKind.Pin) {
                 for (c in chars) {
-                    if (SystemClock.uptimeMillis() > deadline || !keyguard.isKeyguardLocked || !power.isInteractive) return false
+                    if (SystemClock.uptimeMillis() > deadline || !keyguard.isKeyguardLocked || !mainScreen.on) return false
                     if (!key(KeyEvent.KEYCODE_0 + (c - '0'), send = ::toKeyguard)) return false
                 }
             } else {
                 for (event in events!!) {
                     event.source = InputDevice.SOURCE_KEYBOARD
-                    if (SystemClock.uptimeMillis() > deadline || !keyguard.isKeyguardLocked || !power.isInteractive || !toKeyguard(event)) return false
+                    if (SystemClock.uptimeMillis() > deadline || !keyguard.isKeyguardLocked || !mainScreen.on || !toKeyguard(event)) return false
                 }
             }
             // Some systems auto-submit on the last digit. Enter is likewise sent only to SystemUI: if the device has

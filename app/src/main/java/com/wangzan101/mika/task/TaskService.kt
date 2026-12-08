@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.i18n.tr
 import android.app.ActivityManager
 import android.app.Notification
@@ -113,9 +114,9 @@ class TaskService : Service() {
     internal suspend fun awaitPackage(pkg: String, runKey: String, timeoutMs: Long, free: suspend () -> Boolean) =
         center.awaitApp(pkg, runKey, timeoutMs, free)
 
-    internal fun interaction(threadId: String, source: ChannelPeer? = null): ChannelInteraction {
+    internal fun interaction(threadId: String, source: ChannelPeer? = null, runKey: String? = null): ChannelInteraction {
         val peer = source ?: ChannelPeer(LocalChannel.ID, "phone-owner", threadId)
-        return ChannelInteraction(outbox, channelFor(peer), peer)
+        return ChannelInteraction(outbox, channelFor(peer), peer, runKey)
     }
 
     /** The page left in the background after the task ends (see [com.wangzan101.mika.cap.web.PageKeeper]): while it is kept the service does not stop, and the foreground notification is switched to it. */
@@ -195,7 +196,9 @@ class TaskService : Service() {
                     triggerActionGoal = intent.getStringExtra(EXTRA_TRIGGER_ACTION),
                     triggerThreadId = intent.getStringExtra(EXTRA_TRIGGER_THREAD),
                     triggerCondition = intent.getStringExtra(EXTRA_TRIGGER_CONDITION),
-                    preauthorizedCallNumber = intent.getStringExtra(EXTRA_PREAUTHORIZED_CALL_NUMBER))
+                    preauthorizedCallNumber = intent.getStringExtra(EXTRA_PREAUTHORIZED_CALL_NUMBER),
+                    miniappScope = intent.getStringExtra(EXTRA_MINIAPP),
+                    miniappFeed = intent.getStringExtra(EXTRA_MINIAPP_FEED))
             } finally { TriggerHandoffWake.release() }
             ACTION_START_WORKFLOW -> {
                 workflowStarts.incrementAndGet()
@@ -316,8 +319,8 @@ class TaskService : Service() {
         /** Creates notification channels; creating them repeatedly has no side effects. Also used by recovery at app start, so it does not depend on a service instance. */
         internal fun ensureChannels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
-            val names = mapOf(CHANNEL_PROGRESS to tr(R.string.channel_progress), CHANNEL_RESULT to tr(R.string.channel_result), CHANNEL_ATTENTION to tr(R.string.channel_attention))
-            // The old result channel was created at a lower importance and an app cannot raise it; switch to a new ID and delete the old one so settings does not show an extra entry
+            val names = mapOf(CHANNEL_PROGRESS to tr(R.string.channel_progress), CHANNEL_RESULT to tr(R.string.channel_result), CHANNEL_ATTENTION to tr(R.string.channel_attention), CHANNEL_COMPUTER to tr(R.string.channel_computer))
+            // 旧的结果频道建成了较低级别,App 调不高;换新 id,旧的删掉免得设置里多一项
             nm.deleteNotificationChannel(OLD_CHANNEL_RESULT)
             CHANNEL_IMPORTANCE.forEach { (id, importance) -> nm.createNotificationChannel(NotificationChannel(id, names.getValue(id), importance)) }
         }
@@ -403,6 +406,9 @@ class TaskService : Service() {
         internal const val EXTRA_TRIGGER_THREAD = "trigger_thread"
         internal const val EXTRA_TRIGGER_CONDITION = "trigger_condition"
         internal const val EXTRA_PREAUTHORIZED_CALL_NUMBER = "preauthorized_call_number"
+        /** 小应用数据来源的计划:所属小应用的 id,这次 Run 只许写它(设计稿 §9.1)。 */
+        internal const val EXTRA_MINIAPP = "miniapp"
+        internal const val EXTRA_MINIAPP_FEED = "miniapp_feed"
         internal const val EXTRA_MCP_ID = "mcp_id"
         internal const val EXTRA_ATTENDANCE = "attendance"
         internal const val EXTRA_CHANNEL_ID = "channel_id"
@@ -416,6 +422,8 @@ class TaskService : Service() {
         internal const val KEY_REPLY = "reply"
         const val CHANNEL_ATTENTION = "task_attention"
         const val CHANNEL_PROGRESS = "task_progress"
+        /** 「已连接到电脑」的常驻通知单独一个频道:用户可以在系统里单独关掉或折叠它,不连带任务进度(#957)。 */
+        const val CHANNEL_COMPUTER = "computer_link"
         const val CHANNEL_RESULT = "task_result_v2"
         internal const val OLD_CHANNEL_RESULT = "task_result"
         /** Importance of each notification channel at creation; "needs you" (takeover, question, confirmation) and results must pop up, progress stays quiet. If the user lowers them afterwards, the app cannot raise them back. */
@@ -423,6 +431,7 @@ class TaskService : Service() {
             CHANNEL_PROGRESS to NotificationManager.IMPORTANCE_LOW,
             CHANNEL_RESULT to NotificationManager.IMPORTANCE_HIGH,
             CHANNEL_ATTENTION to NotificationManager.IMPORTANCE_HIGH,
+            CHANNEL_COMPUTER to NotificationManager.IMPORTANCE_MIN,
         )
         internal const val ID_PROGRESS = 1
         internal const val ID_ATTENTION = 3
@@ -459,29 +468,41 @@ class TaskService : Service() {
         }
 
         /**
-         * Start a task; queue it when another conversation is busy. A non-empty messageId is handled as an interjection.
-         * [goal] is the user's own words; [brief] is the supplementary note attached when the front desk dispatches work, which enters the task context as Claire's note rather than the user's words.
+         * 开始任务;其他对话忙时排队。messageId 非空时按插话处理。
+         * [goal] 是用户的原话;[brief] 是前台派活时附的补充说明,以 Mika 的说明进任务上下文,不当用户原话。
+         * 进来的字去掉小应用页面值的标记(粘贴、分享、语音、前台转来的字碰巧带着这两个看不见的字符,不能被当成页面填进来的值);
+         * 只有小应用页面派的活([startFromPage])带着标记进来。
          */
-        fun start(context: Context, goal: String, conversationId: String? = null, messageId: String? = null, brief: String? = null) {
+        fun start(context: Context, goal: String, conversationId: String? = null, messageId: String? = null, brief: String? = null) =
+            send(context, startExtras(goal, conversationId, messageId, brief))
+
+        /** 小应用页面派的活(ask_mika):目标里页面填进来的值带着 [PageValues.mark] 的标记,原样交给任务,交给模型时包成数据。 */
+        fun startFromPage(context: Context, goal: String, conversationId: String) =
+            send(context, startExtras(goal, conversationId, null, null, fromPage = true))
+
+        private fun send(context: Context, extras: List<Pair<String, String>>) {
             if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(
                 Intent(context, TaskService::class.java).setAction(ACTION_START)
-                    .apply { startExtras(goal, conversationId, messageId, brief).forEach { (k, v) -> putExtra(k, v) } },
+                    .apply { extras.forEach { (k, v) -> putExtra(k, v) } },
             )
         }
 
-        /** The fields carried by the request [start] sends; absent ones are omitted. */
-        internal fun startExtras(goal: String, conversationId: String?, messageId: String?, brief: String?): List<Pair<String, String>> =
-            listOfNotNull(EXTRA_GOAL to goal, conversationId?.let { EXTRA_CONVERSATION to it },
-                messageId?.let { EXTRA_MESSAGE_ID to it }, brief?.let { EXTRA_BRIEF to it })
+        /** [start] 发出的请求带的几项;没有的不带。 */
+        internal fun startExtras(goal: String, conversationId: String?, messageId: String?, brief: String?,
+            fromPage: Boolean = false): List<Pair<String, String>> =
+            listOfNotNull(EXTRA_GOAL to (if (fromPage) goal else PageValues.plain(goal)), conversationId?.let { EXTRA_CONVERSATION to it },
+                messageId?.let { EXTRA_MESSAGE_ID to it }, brief?.let { EXTRA_BRIEF to PageValues.plain(it) })
 
         /**
          * The user explicitly chose "queue": first write the user's words into the persistent ledger on the caller side, then let the service claim it.
          * If the system blocks the background service start, the queued item is already safely stored and runs the next time the conversation is opened.
          * With [startIfIdle] false it only persists: the original task is still waiting for a previous unrelated task to tear down, so it must not start ahead of it.
          */
-        fun enqueueFollowUp(context: Context, conversationId: String, messageId: String, text: String,
+        fun enqueueFollowUp(context: Context, conversationId: String, messageId: String, said: String,
             source: QueuedSource = QueuedSource.Explicit, startIfIdle: Boolean = true): Boolean {
+            // 用户排进来的话:去掉小应用页面值的标记(见 [start])
+            val text = PageValues.plain(said)
             if (text.isBlank() || FeatureFlags.get(context).quitRequested() || MikaPause.get(context).paused()) return false
             val app = context.applicationContext as? com.wangzan101.mika.MikaApp ?: return false
             val item = QueuedFollowUp(messageId, conversationId, text, System.currentTimeMillis(), source)
@@ -509,22 +530,28 @@ class TaskService : Service() {
             }
         }
 
-        /** [checkGoal] is the read-only check goal, and [condition] is the user's own condition text meant for people; the action still uses [goal]. */
+        /**
+         * [checkGoal] 是只读检查目标,[condition] 是给人看的用户条件原文;动作仍使用 [goal]。
+         * [miniappId] 不为 null 时这是小应用数据来源的计划,Run 只许写这个小应用;[miniappFeed] 是哪条数据来源,写进去的行记在它名下。
+         */
         fun startTrigger(context: Context, goal: String, threadId: String, windowKey: String,
-            checkGoal: String? = null, condition: String? = null, preauthorizedCallNumber: String? = null) {
+            checkGoal: String? = null, condition: String? = null, preauthorizedCallNumber: String? = null,
+            miniappId: String? = null, miniappFeed: String? = null) {
             if (FeatureFlags.get(context).quitRequested()) return
             val checking = checkGoal != null
             // Once the alarm broadcast ends the system no longer holds the CPU: hold it until the service finishes handling this start (see [TriggerHandoffWake])
             TriggerHandoffWake.hold(context)
             try {
                 context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_TRIGGER)
-                    .putExtra(EXTRA_GOAL, checkGoal ?: goal).putExtra(EXTRA_CONVERSATION, threadId)
+                    .putExtra(EXTRA_GOAL, PageValues.plain(checkGoal ?: goal)).putExtra(EXTRA_CONVERSATION, threadId)
                     .putExtra(EXTRA_TRIGGER_KEY, windowKey).putExtra(EXTRA_TRIGGER_THREAD, threadId)
                     .apply {
-                        if (checking) putExtra(EXTRA_TRIGGER_ACTION, goal).putExtra(EXTRA_TRIGGER_CONDITION, condition)
+                        if (checking) putExtra(EXTRA_TRIGGER_ACTION, PageValues.plain(goal)).putExtra(EXTRA_TRIGGER_CONDITION, condition?.let(PageValues::plain))
                         if (!preauthorizedCallNumber.isNullOrBlank()) {
                             putExtra(EXTRA_PREAUTHORIZED_CALL_NUMBER, preauthorizedCallNumber)
                         }
+                        if (miniappId != null) putExtra(EXTRA_MINIAPP, miniappId)
+                        if (miniappId != null && miniappFeed != null) putExtra(EXTRA_MINIAPP_FEED, miniappFeed)
                     })
             } catch (e: Exception) {
                 TriggerHandoffWake.release()
@@ -536,7 +563,7 @@ class TaskService : Service() {
         fun startChannel(context: Context, peer: ChannelPeer, messageId: String, goal: String) {
             if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_CHANNEL)
-                .putExtra(EXTRA_GOAL, goal).putExtra(EXTRA_CONVERSATION, peer.threadId)
+                .putExtra(EXTRA_GOAL, PageValues.plain(goal)).putExtra(EXTRA_CONVERSATION, peer.threadId)
                 .putExtra(EXTRA_CHANNEL_ID, peer.channelId).putExtra(EXTRA_PEER_ID, peer.peerId)
                 .putExtra(EXTRA_CHANNEL_MESSAGE_ID, messageId))
         }
@@ -545,7 +572,7 @@ class TaskService : Service() {
         fun startMcp(context: Context, goal: String, conversation: String, externalId: String, attendance: Attendance) {
             if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_MCP)
-                .putExtra(EXTRA_GOAL, goal).putExtra(EXTRA_CONVERSATION, conversation)
+                .putExtra(EXTRA_GOAL, PageValues.plain(goal)).putExtra(EXTRA_CONVERSATION, conversation)
                 .putExtra(EXTRA_MCP_ID, externalId).putExtra(EXTRA_ATTENDANCE, attendance.name))
         }
 

@@ -8,6 +8,8 @@ interface CallRealtimeSession : AutoCloseable {
     val playbackTruncation: CallPlaybackTruncation? get() = null
     val inputSampleRate: Int get() = VolcRealtimeClient.INPUT_SAMPLE_RATE
     val outputSampleRate: Int get() = VolcRealtimeClient.OUTPUT_SAMPLE_RATE
+    /** 待播音频上限;按实时生成的协议 20 秒够用,比实时快的(OpenAI)要放宽。 */
+    val playbackBufferBytes: Int get() = CallPlaybackQueue.MAX_PENDING_BYTES
     val inputChunkBytes: Int get() = VolcRealtimeClient.INPUT_CHUNK_BYTES
     fun sendPcm16(bytes: ByteArray, byteCount: Int = bytes.size): Boolean
     fun sendGreeting(text: String): Boolean
@@ -51,7 +53,6 @@ interface CallRealtimeProvider {
 
 class ProfileRealtimeProvider : CallRealtimeProvider {
     private fun config(profile: CallVoiceProfile, systemPrompt: String, enablePhoneDtmf: Boolean, languageTag: String? = null): VolcRealtimeConfig {
-        if (profile.protocol == CallVoiceProtocol.OPENAI_REALTIME) require(profile.endpoint == OpenAiCallProtocol.ENDPOINT)
         return VolcRealtimeConfig(systemPrompt = systemPrompt, speaker = profile.speaker, model = profile.model, enablePhoneDtmf = enablePhoneDtmf, protocol = profile.protocol, languageTag = languageTag)
     }
 

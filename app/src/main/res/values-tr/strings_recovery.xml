@@ -25,4 +25,9 @@
     <string name="rec_exclude_recents">Son kullanılanlardan gizle</string>
     <string name="rec_exclude_recents_sub">Claire’yı sistemin son kullanılan uygulamalar listesinde gösterme.</string>
     <string name="rec_exclude_recents_failed">Son kullanılanlar görünürlüğü değiştirilemedi. Kaydedilen seçiminiz değişmedi; tekrar deneyin.</string>
+    <string name="rec_failed_reason">Neden: %1$s</string>
+    <string name="rec_restart_failed">Erişilebilirlik hizmeti otomatik olarak yeniden başlatılamadı.</string>
+    <string name="rec_hint_oplus">OPPO, OnePlus ve realme telefonlarda: Geliştirici seçeneklerinde “İzin izlemeyi devre dışı bırak” seçeneğini açın, sonra tekrar deneyin.</string>
+    <string name="rec_hint_xiaomi">Xiaomi, Redmi ve POCO telefonlarda: Geliştirici seçeneklerinde “USB hata ayıklama (Güvenlik ayarları)” seçeneğini açın, sonra tekrar deneyin.</string>
+    <string name="rec_hint_generic">Geliştirici seçeneklerinde USB hata ayıklama veya izin izlemeyle ilgili bir güvenlik anahtarı arayın (örneğin “USB hata ayıklama (Güvenlik ayarları)” veya “İzin izlemeyi devre dışı bırak”), hata ayıklamanın izin vermesine izin verin, sonra tekrar deneyin.</string>
 </resources>

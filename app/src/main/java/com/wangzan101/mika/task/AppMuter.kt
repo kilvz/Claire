@@ -8,12 +8,14 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Keeps the apps on Claire's display silent during a task. PLAY_AUDIO is set per "package + user" ([AppAudioKey]), so the original instance and the other one (clone, work profile) are muted separately.
  *
- * - [beforeOpen]: when Claire is about to launch an app, mute it before the launch is issued so the first few seconds are silent; if this step fails, don't report it yet and retry once the app actually opens.
- * - [opened]: an app appears on Claire's display (the launch target, or one opened from another app, or the other instance coming to the front): mute it if not already muted; if it cannot be muted, record it as "may produce sound".
- * - [notOpened]: the launch was rejected (not installed, the user is using it…): immediately restore the one muted in advance that never opened, so it is not needlessly silent during the task.
- * - [release]: when the user takes over, give the app's sound back; a later [opened] mutes it again.
- * - [unmute]: the user explicitly restores sound; it is then never auto-muted again in this task, and stays audible even after a takeover hand-back.
- * - [muteAgain]: the user explicitly mutes again (the reverse of [unmute]); the auto-mute decision is bypassed, and after muting it returns to automatic management.
+ * - [beforeOpen]:Mika 要启动某个 App 时,发出启动之前先静上,开头几秒就没声;这一步失败先不报,等它真开出来再试。
+ * - [opened]:Mika 屏上冒出一个 App(启动的目标,或从别的 App 里点开、另一份顶上来的):没静过就静,静不了记成「可能出声」。
+ * - [notOpened]:启动被拒(没装、用户正用着…),提前静上又没开出来的那个马上还原,不让它在任务期间白白没声。
+ * - [release]:用户接管时把这个 App 的声音还回去;之后再 [opened] 又会静上。
+ * - [unmute]:用户明确恢复声音;这次任务里之后不再自动静它,即使接管交回也保持有声。
+ * - [muteAgain]:用户明确再静上([unmute] 的反向);不走自动静音的判定,主屏上看得见也静着。
+ * - [releaseShownOnMain]:已静的 App 跑到了用户主屏上看得见(用户自己打开、挪过去、通知点开):把声音还回去,
+ *   不管任务此刻在干活、暂停还是等用户;它再回到 Mika 屏上时 [opened] 照常静上。
  *
  * Never touched: Claire itself; system packages with no launcher entry (system UI, chooser, permission dialogs and the like, where muting also silences system sounds);
  * and whatever the user can see on the main screen right now (muting works per package, so muting would silence what is in the user's hands too). When muting is turned off in settings, nothing is muted.
@@ -39,7 +41,10 @@ class AppMuter(
     /** Keys whose sound the user explicitly restored; they are no longer auto-muted in this task. */
     private val unmuted = HashSet<String>()
 
-    /** Keys whose sound the user explicitly restored and that have not been muted again; the mini-window's sound button uses them to show its direction, reflecting only real audio state. */
+    /** 用户明确再静上的键([muteAgain]):主屏上看得见也不还原。 */
+    private val forced = HashSet<String>()
+
+    /** 用户明确恢复过声音、还没再静上的键;小窗的声音按钮据此显示方向,只反映真实音频记录。 */
     private val _userUnmuted = MutableStateFlow<Set<String>>(emptySet())
     val userUnmuted: StateFlow<Set<String>> = _userUnmuted.asStateFlow()
 
@@ -78,9 +83,22 @@ class AppMuter(
     fun release(packageName: String, user: Int?): Boolean {
         val key = AppAudioKey.of(packageName, user)
         early -= key
-        if (!audio.restore(key)) return false
+        if (!audio.restore(key, force = true)) return false
         muted -= key
+        forced -= key
         return true
+    }
+
+    /** 已静的 App 里此刻在主屏上看得见的(用户明确再静上的除外),把声音还回去;还原不了的留着下次再试。 */
+    @Synchronized
+    fun releaseShownOnMain() {
+        (muted - forced).forEach { key ->
+            val (pkg, user) = AppAudioKey.parse(key) ?: return@forEach
+            if (onMainScreen(pkg, user) && audio.restore(key, force = true)) {
+                muted -= key
+                early -= key
+            }
+        }
     }
 
     /**
@@ -90,9 +108,10 @@ class AppMuter(
     @Synchronized
     fun unmute(packageName: String, user: Int?): Boolean {
         val key = AppAudioKey.of(packageName, user)
-        if (!audio.restore(key)) return false
+        if (!audio.restore(key, force = true)) return false
         early -= key
         muted -= key
+        forced -= key
         unmuted += key
         _userUnmuted.value = unmuted.toSet()
         return true
@@ -109,6 +128,7 @@ class AppMuter(
         early -= key
         unmuted -= key
         muted += key
+        forced += key
         _userUnmuted.value = unmuted.toSet()
         return true
     }

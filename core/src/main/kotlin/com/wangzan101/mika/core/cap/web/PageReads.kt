@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.cap.web
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.tool.Entry
 import com.wangzan101.mika.core.screen.observation.ObsKind
 import com.wangzan101.mika.core.screen.observation.Observation
@@ -71,11 +72,11 @@ internal object ReadPage : WebTool {
             return fail("background_read_unavailable", Feedback["background_read_unavailable"])
         }
         p.netError?.let { return fail("page_not_loaded", Feedback.format("read_url_not_loaded", "url" to url.orEmpty(), "error" to it)) }
-        // The links and image descriptions the model sees are quotable facts too, recorded together with the body text
-        val links = p.links.take(50).joinToString("\n") { (t, u) -> "Link \"$t\" $u" }
-        val images = p.images.take(20).filter { it.first.isNotBlank() }.joinToString("\n") { (alt, u) -> "Image \"$alt\" $u" }
-        val read = listOf(p.text.take(max), links, images).filter { it.isNotBlank() }.joinToString("\n")
-        val seen = if (read.isNotBlank()) webRead("Page text (${p.url}, from character $offset):\n$read", p.url, p.title) else null
+        // 模型看到的链接和图片说明也是可引用的事实,和正文一起记
+        val links = p.links.take(50).joinToString("\n") { (t, u) -> "链接「$t」$u" }
+        val images = p.images.take(20).filter { it.first.isNotBlank() }.joinToString("\n") { (alt, u) -> "图片「$alt」$u" }
+        val read = listOf(p.text.takeWhole(max), links, images).filter { it.isNotBlank() }.joinToString("\n")
+        val seen = if (read.isNotBlank()) webRead("网页正文(${p.url},从第 $offset 字起)\n$read", p.url, p.title) else null
         val q = p.quality
         return ok {
             put("url", p.url); put("title", p.title)
@@ -92,7 +93,7 @@ internal object ReadPage : WebTool {
                 // A background tab is not attached to a window and some pages never finish rendering there: when little was read, have it opened in the current tab instead
                 if (url != null && (it.verdict == ReadVerdict.THIN || it.verdict == ReadVerdict.IMAGE_TEXT)) put("hint", Feedback["read_url_thin"])
             }
-            put("text", Untrusted.wrap(p.text.take(max)))
+            put("text", Untrusted.wrap(p.text.takeWhole(max)))
             put("links", JsonArray(p.links.take(50).map { (t, u) -> buildJsonObject { put("text", t); put("url", u) } }))
             put("images", JsonArray(p.images.take(20).map { (alt, u) -> buildJsonObject { put("alt", alt); put("url", u) } }))
             put("truncated", p.truncated || p.text.length > max)
@@ -173,12 +174,13 @@ internal object Capture : WebTool {
                 // Redacted once: the model, the evidence for checks and the run record all get this same copy
                 val red = Redactor.network(url = c.url, body = c.body)
                 val body = red.body
-                val seen = body?.let { webRead("Network response (${red.url}, HTTP ${c.status}):\n${it.take(max)}", red.url) }
+                val seen = body?.let { webRead("网络响应(${red.url},HTTP ${c.status})\n${it.takeWhole(max)}", red.url) }
                 return ok {
                     fields(c)
                     if (body != null) {
+                        val shown = body.takeWhole(max)
                         val cut = body.length > max
-                        put("body", Untrusted.wrap(if (cut) body.take(max) + "\n…[truncated: ${body.length - max} more characters]" else body))
+                        put("body", Untrusted.wrap(if (cut) "$shown\n…[truncated: ${body.length - shown.length} more characters]" else body))
                         put("truncated", cut || c.bodyTruncated)
                         // The site's own API says this visit was stopped by risk control: tell the model truthfully so it does not keep paging
                         WebBarrier.apiRisk(body)?.let { put("riskControl", it); put("hint", Feedback["capture.risk_control"]) }

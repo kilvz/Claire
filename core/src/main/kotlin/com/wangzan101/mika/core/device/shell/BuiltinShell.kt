@@ -99,7 +99,12 @@ enum class HelperRestart {
      * Some phones have no usable wireless debugging and this is the only path, so in this case it does not prompt to turn wireless debugging on.
      */
     UsbCommand,
-    /** Starting the helper via Shizuku: no wireless debugging or computer command needed. */
+    /**
+     * 用 USB 启动命令起过,命令顺带打开了本机 `adb tcpip` 端口,Mika 的钥匙也被认了:到下次重启前,
+     * 助手停了、Mika 更新了,Mika 都自己经这个端口起助手;重启后端口关了,再运行一次命令。
+     */
+    LocalPort,
+    /** 经 Shizuku 起助手:不需要无线调试或电脑命令。 */
     Shizuku,
 }
 

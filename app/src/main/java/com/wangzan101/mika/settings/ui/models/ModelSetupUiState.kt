@@ -75,6 +75,19 @@ interface SignInBrowser {
     fun page(failure: String?): String
 }
 
+/** 校验服务商接口地址：空、协议非 http/https、未填 Cloudflare 账号、或格式非法时返回提示。 */
+internal fun baseUrlProblem(raw: String): String? {
+    val trimmed = raw.trim()
+    return when {
+        trimmed.isEmpty() -> tr(R.string.model_need_url)
+        !trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true) ->
+            tr(R.string.model_url_scheme)
+        trimmed.contains("{account_id}") -> tr(R.string.model_url_account_id)
+        Provider.cleanBaseUrl(trimmed) == null -> tr(R.string.provider_url_invalid)
+        else -> null
+    }
+}
+
 /**
  * The "add provider" form. When [noList] is true the last test listed no models, and [model] can be entered to continue configuring.
  * When [manual] is true the manual model name field is shown as well. [name] is the name of a custom provider (only filled in for custom ones, optional, see [providerName]).
@@ -118,12 +131,7 @@ data class AddForm(
     val urlEditable: Boolean get() = (isCustom || isSelfHosted || presetFor(preset).urlEditable) && !isCloudflare
 
     val urlProblem: String?
-        get() = when {
-            baseUrl.isBlank() -> tr(R.string.model_need_url)
-            !baseUrl.trim().startsWith("http://") && !baseUrl.trim().startsWith("https://") -> tr(R.string.model_url_scheme)
-            baseUrl.contains("{account_id}") -> tr(R.string.model_url_account_id)
-            else -> null
-        }
+        get() = baseUrlProblem(baseUrl)
 
     /** A plain http URL that is not local or on the LAN: give a warning without blocking (see [LocalHosts]). */
     val unencryptedWarning: String?

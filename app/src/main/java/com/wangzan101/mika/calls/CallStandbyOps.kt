@@ -1,10 +1,10 @@
 package com.wangzan101.mika.calls
 
 import android.app.KeyguardManager
-import android.os.PowerManager
 import android.os.UserManager
 import androidx.annotation.MainThread
 import com.wangzan101.mika.settings.FeatureFlags
+import com.wangzan101.mika.device.MainScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -176,7 +176,7 @@ internal fun CallRuntime.userUnlocked(): Boolean =
 internal fun CallRuntime.interactiveForeground(): Boolean = runCatching {
     CallStandbyPolicy.interactiveForeground(
         visible = app.foreground.visible.value,
-        interactive = app.getSystemService(PowerManager::class.java)?.isInteractive == true,
+        interactive = MainScreen(app).on,
         keyguardShowing = app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != false,
     )
 }.getOrDefault(false)

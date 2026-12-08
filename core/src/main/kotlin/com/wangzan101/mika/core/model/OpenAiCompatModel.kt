@@ -24,16 +24,17 @@ import okhttp3.Request
  * An OpenAI Chat Completions compatible endpoint (DeepSeek/Qwen/Kimi/GLM/OpenRouter/local services, etc.). Differences are
  * expressed only through [capabilities].
  *
- * Providers put thinking content in different places: `reasoning_content`, `reasoning`, or `content` as a chunk array with the
- * thinking inside `thinking` chunks.
- * Received thinking records which endpoint and position it came from ([ReasoningVia], stored in [Part.Thinking.opaque]); requests
- * that carry tools put it back exactly where it was: some providers require the thinking around tool calls to be sent back, and
- * reject the request otherwise. Only thinking received from this endpoint is replayed; thinking from other providers is not sent
- * (providers that do not know this field never receive it). [reasoningField] is the thinking field declared in the model list
- * (`reasoning_content` or `reasoning`): when it is declared, thinking of unknown origin (history saved by older versions) is
- * replayed using it as well.
- * When a thinking effort is selected, `reasoning_effort` is sent separately; providers that do not declare levels in the list
- * never receive a value here.
+ * 思考内容各家放的地方不同:`reasoning_content`、`reasoning`,或者 `content` 是分块数组、思考在 `thinking` 块里。
+ * 收到的思考记下从哪个地址、哪个位置来的([ReasoningVia],存在 [Part.Thinking.opaque]),带工具的请求原样放回原处:
+ * 有的服务商要求工具调用前后的思考接着回传,不回传就拒绝。只回传从这个地址收到的,别家给的思考不发
+ * (不认这个字段的服务商不会收到它)。[reasoningField] 是模型列表里写明的思考字段(`reasoning_content` 或
+ * `reasoning`):写明了的,来历不明的思考(旧版本存下的历史)也按它回传。
+ * 选了思考强度时另发 `reasoning_effort`;服务商没在列表里写档位的,这里不会收到值。
+ *
+ * 回复上限只在模型资料写明了上限时发 `max_tokens`([OutputLimit.known]),没写明的按服务端默认。各家对它认法不一
+ * (o 系列只认 `max_completion_tokens`,有的服务商有自己的上限)。调用方每轮只执行一个工具调用时([SingleToolCall])
+ * 带工具的请求发 `parallel_tool_calls: false`,不少非官方服务商不认。这类可有可无的字段([OPTIONAL_FIELDS])服务端回 400
+ * 点了名时去掉再发一次,这个模型之后都不带(见 [withoutRejectedFields]),不会因为它们让请求失败。
  */
 class OpenAiCompatModel(
     baseUrl: String,
@@ -54,6 +55,9 @@ class OpenAiCompatModel(
     private val endpoint = baseUrl.trimEnd('/') + "/chat/completions"
     private val declaredVia = ReasoningVia.ofField(reasoningField)
     private val json = Json { ignoreUnknownKeys = true }
+    private val maxTokens = OutputLimit.known(capabilities)
+    /** 服务端拒过的可选字段([OPTIONAL_FIELDS]),之后不再发。每个任务建一个模型,可能几个协程同时用。 */
+    private val rejectedFields: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     private suspend fun resolveKey(): String? = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
 
@@ -62,11 +66,16 @@ class OpenAiCompatModel(
         val EPHEMERAL = buildJsonObject { put("type", "ephemeral") }
         /** The last item of an SSE stream: the reply counts as complete only once it arrives. */
         const val STREAM_DONE = "[DONE]"
+        const val MAX_TOKENS = "max_tokens"
+        const val PARALLEL_TOOL_CALLS = "parallel_tool_calls"
+        /** 不发也能用、服务端不认时可以去掉的字段。 */
+        val OPTIONAL_FIELDS = listOf(MAX_TOKENS, PARALLEL_TOOL_CALLS)
     }
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-        val response = requestWithKeyRotation(::resolveKey, onKeyRejected) { key ->
-            HttpSupport.execute(http, request(system, messages, tools, stream = false, key = key))
+        val single = SingleToolCall.active()
+        val response = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+            withoutRejectedFields(tools, single) { omit -> HttpSupport.execute(http, request(system, messages, tools, stream = false, omit = omit, single = single, key = key)) }
         }
         val (status, retryAfter, text) = response
         if (status !in 200..299) throw mapError(status, retryAfter, text)
@@ -83,15 +92,18 @@ class OpenAiCompatModel(
         system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
     ): ModelReply {
         var stream = OpenAiStream(onText, ::parseUsage, ::thinking)
-        val response = requestWithKeyRotation(::resolveKey, onKeyRejected) { key ->
-            stream = OpenAiStream(onText, ::parseUsage, ::thinking)
-            var raw = HttpSupport.stream(http, request(system, messages, tools, stream = true, key = key), stream::accept)
-            if (raw.status == 400 && raw.body.contains("stream_options")) {
-                // Some compatible endpoints can stream but have no usage option.
+        val single = SingleToolCall.active()
+        val response = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+            withoutRejectedFields(tools, single) { omit ->
                 stream = OpenAiStream(onText, ::parseUsage, ::thinking)
-                raw = HttpSupport.stream(http, request(system, messages, tools, stream = true, includeUsage = false, key = key), stream::accept)
+                var raw = HttpSupport.stream(http, request(system, messages, tools, stream = true, omit = omit, single = single, key = key), stream::accept)
+                if (raw.status == 400 && raw.body.contains("stream_options")) {
+                    // 一些兼容端点能流式生成，却没有用量选项。
+                    stream = OpenAiStream(onText, ::parseUsage, ::thinking)
+                    raw = HttpSupport.stream(http, request(system, messages, tools, stream = true, includeUsage = false, omit = omit, single = single, key = key), stream::accept)
+                }
+                raw
             }
-            raw
         }
         val (status, retryAfter, text) = response
         if (status !in 200..299) {
@@ -107,9 +119,36 @@ class OpenAiCompatModel(
         return stream.finish()
     }
 
-    private suspend fun request(system: String, messages: List<Message>, tools: List<ToolSpec>, stream: Boolean, includeUsage: Boolean = true, key: String?): Request {
+    /**
+     * 发一次;这次带了的可选字段([OPTIONAL_FIELDS])被服务端回 400 点了名(不认这个字段,或数超过这个模型的上限)时,
+     * 去掉它再发,之后的请求都不带,按服务端默认。每个字段最多去一次。[send] 收到的是这次不发的字段。
+     */
+    private suspend fun withoutRejectedFields(
+        tools: List<ToolSpec>, single: Boolean, send: suspend (omit: Set<String>) -> RawResponse,
+    ): RawResponse {
+        val sent = OPTIONAL_FIELDS.filter { field ->
+            when (field) {
+                MAX_TOKENS -> maxTokens != null
+                PARALLEL_TOOL_CALLS -> single && tools.isNotEmpty()
+                else -> false
+            }
+        }
+        while (true) {
+            val omit = rejectedFields.toSet()
+            val response = send(omit)
+            if (response.status != 400) return response
+            val named = sent.firstOrNull { it !in omit && response.body.contains(it) } ?: return response
+            rejectedFields += named
+        }
+    }
+
+    private suspend fun request(
+        system: String, messages: List<Message>, tools: List<ToolSpec>, stream: Boolean, includeUsage: Boolean = true,
+        omit: Set<String>, single: Boolean, key: String? = resolveKey(),
+    ): Request {
         val payload = buildJsonObject {
             put("model", model)
+            if (MAX_TOKENS !in omit) maxTokens?.let { put(MAX_TOKENS, it) }
             reasoningEffort?.let { put("reasoning_effort", it) }
             // Thinking is replayed only in requests that carry tools (it must follow along step by step across tool calls); side calls without tools do not need it
             val replayReasoning = tools.isNotEmpty()
@@ -120,6 +159,7 @@ class OpenAiCompatModel(
             val tail = messages.drop(stable).flatMap { serialize(it, replayReasoning) }
             put("messages", JsonArray((if (capabilities.promptCaching == PromptCaching.Explicit) withCacheMarks(wire) else wire) + tail))
             if (tools.isNotEmpty()) putJsonArray("tools") { tools.forEach { add(toolJson(it)) } }
+            if (single && tools.isNotEmpty() && PARALLEL_TOOL_CALLS !in omit) put(PARALLEL_TOOL_CALLS, false)
             if (stream) {
                 put("stream", true)
                 if (includeUsage) putJsonObject("stream_options") { put("include_usage", true) }
@@ -250,7 +290,7 @@ class OpenAiCompatModel(
                 calls.forEach { c ->
                     add(buildJsonObject {
                         put("id", c.id); put("type", "function")
-                        putJsonObject("function") { put("name", c.name); put("arguments", c.argsJson) }
+                        putJsonObject("function") { put("name", c.name); put("arguments", ToolArgs.wire(c.argsJson)) }
                     })
                 }
             }
@@ -302,7 +342,9 @@ class OpenAiCompatModel(
                     fn["arguments"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: "{}",
                 )
             }
-            val stop = when ((choice["finish_reason"] as? JsonPrimitive)?.contentOrNull) {
+            val finish = (choice["finish_reason"] as? JsonPrimitive)?.contentOrNull
+            Refusal.check(finish == Refusal.CHAT_FINISH || !(msg["refusal"] as? JsonPrimitive)?.contentOrNull.isNullOrEmpty())
+            val stop = when (finish) {
                 "stop" -> StopReason.EndTurn
                 "tool_calls", "function_call" -> StopReason.ToolUse
                 "length" -> StopReason.MaxTokens
@@ -352,18 +394,20 @@ private class OpenAiStream(
     private var reason: String? = null
     private var done = false
     private var chunks = 0
+    private var refused = false
 
     fun accept(data: String): Boolean {
         if (data == "[DONE]") { done = true; return true }
         val root = try { json.parseToJsonElement(data).jsonObject }
-        catch (e: Exception) { throw ModelError.BadResponse("The streaming response is not valid JSON", e) }
-        // Some services return 200 when a streaming request fails right at the start; route those into retry and fallback by error type as well
+        catch (e: Exception) { throw ModelError.BadResponse("流式响应不是合法 JSON", e, inStream = true) }
+        // 有的服务流式请求一开头就出错时回 200,也要按错误类型接入重试与备援
         ModelHttp.streamError(root)?.let { throw it }
         chunks++
         usageOf(root["usage"])?.let { usage = it }
         val choice = (root["choices"] as? JsonArray)?.firstOrNull() as? JsonObject ?: return false
         (choice["finish_reason"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotEmpty)?.let { reason = it }
         val delta = choice["delta"] as? JsonObject ?: return false
+        if (!(delta["refusal"] as? JsonPrimitive)?.contentOrNull.isNullOrEmpty()) refused = true
         ReasoningVia.fields.forEach { via ->
             (delta[via.field!!] as? JsonPrimitive)?.contentOrNull?.let { appendThinking(it, via) }
         }
@@ -405,12 +449,13 @@ private class OpenAiStream(
     fun finish(): ModelReply {
         // Receiving finish_reason counts as a complete reply: some compatible endpoints do not send [DONE]. Neither means the connection dropped mid-way
         if (!done && reason == null) throw ModelError.StreamCut()
-        if (chunks == 0) throw ModelError.BadResponse("The streaming response is empty")
+        if (chunks == 0) throw ModelError.BadResponse("流式响应没有内容", inStream = true)
+        Refusal.check(refused || reason == Refusal.CHAT_FINISH)
         val parts = buildList<Part> {
             thinkingVia?.takeIf { thinking.isNotEmpty() }?.let { add(thinkingOf(thinking.toString(), it)) }
             if (visible.isNotEmpty()) add(Part.Text(visible.toString()))
             calls.values.forEach { c ->
-                if (c.name.isEmpty() || c.id.isEmpty()) throw ModelError.BadResponse("The tool-call stream is missing a name or ID")
+                if (c.name.isEmpty() || c.id.isEmpty()) throw ModelError.BadResponse("工具调用流缺少名称或编号", inStream = true)
                 add(Part.ToolCall(c.id.toString(), c.name.toString(), c.args.toString().ifEmpty { "{}" }))
             }
         }

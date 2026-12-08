@@ -25,4 +25,9 @@
     <string name="rec_exclude_recents">从最近任务中隐藏</string>
     <string name="rec_exclude_recents_sub">不在系统的最近任务列表中显示 Claire。</string>
     <string name="rec_exclude_recents_failed">没能更改最近任务可见性，保存的选择未变，请重试。</string>
+    <string name="rec_failed_reason">原因：%1$s</string>
+    <string name="rec_restart_failed">没能自动重启无障碍服务。</string>
+    <string name="rec_hint_oplus">OPPO、一加、realme 手机：请到开发者选项里打开「禁止权限监控」，再回来重试。</string>
+    <string name="rec_hint_xiaomi">小米、Redmi、POCO 手机：请到开发者选项里打开「USB 调试（安全设置）」，再回来重试。</string>
+    <string name="rec_hint_generic">请到开发者选项里找找和 USB 调试、权限监控相关的安全开关（例如「USB 调试（安全设置）」「禁止权限监控」），改成允许调试授权后再试。</string>
 </resources>

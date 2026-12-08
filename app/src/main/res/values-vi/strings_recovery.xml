@@ -25,4 +25,9 @@
     <string name="rec_exclude_recents">Ẩn khỏi Ứng dụng gần đây</string>
     <string name="rec_exclude_recents_sub">Không hiển thị Claire trong danh sách ứng dụng gần đây của hệ thống.</string>
     <string name="rec_exclude_recents_failed">Không thể thay đổi chế độ hiển thị trong Ứng dụng gần đây. Lựa chọn đã lưu không thay đổi; hãy thử lại.</string>
+    <string name="rec_failed_reason">Lý do: %1$s</string>
+    <string name="rec_restart_failed">Không thể tự động khởi động lại dịch vụ hỗ trợ tiếp cận.</string>
+    <string name="rec_hint_oplus">Với điện thoại OPPO, OnePlus và realme: trong Tùy chọn cho nhà phát triển, bật “Tắt giám sát quyền” rồi thử lại.</string>
+    <string name="rec_hint_xiaomi">Với điện thoại Xiaomi, Redmi và POCO: trong Tùy chọn cho nhà phát triển, bật “Gỡ lỗi USB (Cài đặt bảo mật)” rồi thử lại.</string>
+    <string name="rec_hint_generic">Trong Tùy chọn cho nhà phát triển, hãy tìm công tắc bảo mật liên quan đến gỡ lỗi USB hoặc giám sát quyền (ví dụ “Gỡ lỗi USB (Cài đặt bảo mật)” hoặc “Tắt giám sát quyền”), cho phép gỡ lỗi cấp quyền rồi thử lại.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.web
 
+import com.wangzan101.mika.core.tool.StepTimer
 import android.os.Build
 import android.util.Log
 import android.view.KeyEvent
@@ -251,9 +252,9 @@ class WebScreen(
         )
     }
 
-    override suspend fun waitStable(timeoutMs: Long): Boolean {
-        val tab = currentTab()?.takeIf { !it.crashed } ?: return true
-        return awaitQuiet(tab, QUIET_MS, timeoutMs)
+    override suspend fun waitStable(timeoutMs: Long): Boolean = StepTimer.settle {
+        val tab = currentTab()?.takeIf { !it.crashed } ?: return@settle true
+        awaitQuiet(tab, QUIET_MS, timeoutMs)
     }
 
     /** The page's next change (document mutation count, URL, loading, dialog), using the same signals as waiting for quiet; with no tab, waits out the full timeout. */
@@ -319,6 +320,27 @@ class WebScreen(
                 mouseDoubleClick(CdpGeometry.toCss(x, k), CdpGeometry.toCss(y, k))
             }
             if (!clicked) nativeDoubleTap(tab, x, y)
+            true
+        }
+    }
+
+    override suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long): ActionResult {
+        val tab = when (val r = ready()) { is Ready.Fail -> return r.result; is Ready.Tab -> r.tab }
+        val t = resolve(tab, ref, snapshotId) ?: return STALE
+        val p = when (val hit = reachable(tab, t)) {
+            is Reach.Point -> hit
+            is Reach.Blocked -> return hit.result
+        }
+        return verified(tab, t.relocatedTo) {
+            input(tab).hold(p.x, p.y, holdMs)
+            true
+        }
+    }
+
+    override suspend fun longPressXY(x: Int, y: Int, holdMs: Long): ActionResult {
+        val tab = when (val r = ready()) { is Ready.Fail -> return r.result; is Ready.Tab -> r.tab }
+        return verified(tab) {
+            input(tab).hold(x, y, holdMs)
             true
         }
     }

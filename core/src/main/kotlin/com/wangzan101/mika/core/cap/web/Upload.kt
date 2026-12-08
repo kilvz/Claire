@@ -21,6 +21,7 @@ import kotlinx.serialization.json.put
 import com.wangzan101.mika.core.workspace.WorkspacePathCheck
 import com.wangzan101.mika.core.screen.uistate.action
 import com.wangzan101.mika.core.screen.uistate.session
+import com.wangzan101.mika.core.screen.uistate.withPortRef
 
 /** The role the page script gives to a file picker control (input type=file). */
 private const val FILE_ROLE = "file"
@@ -62,7 +63,8 @@ internal object Upload : WebTool {
                 WorkspacePathCheck.Ok -> Unit
             }
         }
-        return ctx.action(ctx.web!!.upload(ref.first, ref.second, paths))
+        // 稳定编号开着时,模型手里的编号要先换回端口编号与端口那一屏;过期原因原样交给统一的 ref_expired
+        return ctx.withPortRef(ref) { r -> ctx.action(ctx.web!!.upload(r!!.first, r.second, paths)) }
     }
 
     /** A path under /workspace/ with no . or .. segments and no consecutive slashes; anything else is left to the app side to normalize and judge. */

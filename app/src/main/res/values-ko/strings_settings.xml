@@ -48,10 +48,12 @@
     <string name="settings_live_task_updates_detail">진행 중인 작업을 상태 표시줄에 표시할지 선택하세요</string>
     <string name="settings_keep_on">화면 켜 두기</string>
     <string name="settings_mute">사용 중인 앱 음소거</string>
+    <string name="settings_animations_off">작업 중 시스템 애니메이션 끄기</string>
+    <string name="settings_animations_off_summary">화면 전환이 빨라지지만, 작업 중에는 사용 중인 앱을 포함해 휴대폰 전체의 애니메이션이 꺼집니다. 작업이 끝나면 원래 설정으로 되돌립니다</string>
     <string name="settings_pace">조작 속도</string>
-    <string name="settings_pace_fast">빠르게</string>
+    <string name="settings_pace_fast">빠르게 (기본값)</string>
     <string name="settings_pace_fast_detail">단계 사이에 쉬지 않고 텍스트를 한 번에 입력해요</string>
-    <string name="settings_pace_standard">보통 (기본값)</string>
+    <string name="settings_pace_standard">보통</string>
     <string name="settings_pace_standard_detail">사람처럼 입력하고 단계 사이에 잠깐 쉬어요. 빠른 사용을 막는 앱에서는 더 느려요</string>
     <string name="settings_pace_human">사람처럼</string>
     <string name="settings_pace_human_detail">모든 앱에서 느리게, 화면을 읽고 나서 다음으로 넘어가요</string>
@@ -95,7 +97,11 @@
     </plurals>
     <string name="routes_clear_all">모두 지우기</string>
     <string name="routes_clear_title">저장된 경로를 모두 지울까요?</string>
-    <string name="routes_clear_body">지우면 Claire가 다음부터 다시 한 단계씩 풀어 가요. 다른 설정은 그대로예요.</string>
+    <string name="routes_clear_body">지우면 Mika가 다음부터 다시 한 단계씩 풀어 가요. 다른 설정은 그대로예요.</string>
+    <string name="routes_disabled_note">여러 번 맞지 않아 자동으로 일시 중지했어요. 다시 켜기 전에는 스스로 실행하지 않아요.</string>
+    <string name="routes_enable">다시 켜기</string>
+    <string name="routes_delete_title">이 경로를 지울까요?</string>
+    <string name="routes_delete_body">‘%1$s’이(가) 지워져요. 다른 경로는 그대로이고, 다음에는 이 일을 다시 한 단계씩 풀어 가요.</string>
     <string name="clear">지우기</string>
     <string name="net_proxy">네트워크 프록시</string>
     <string name="net_proxy_row_sub">모델 호출, 업데이트, 내장 브라우저, 명령에 사용돼요</string>
@@ -106,8 +112,8 @@
     <string name="net_proxy_container_only">https:// 프록시는 ‘파일 및 컴퓨팅 환경’의 명령에만 쓰이고, Claire 자체 연결은 계속 직접 연결해요. 모두 프록시를 거치게 하려면 http:// 또는 socks5://를 쓰세요.</string>
     <string name="net_proxy_browser_unsupported">이 휴대전화의 WebView는 앱별 프록시를 지원하지 않아 내장 브라우저는 직접 연결해요.</string>
     <string name="net_proxy_browser_socks_auth">내장 브라우저는 사용자 이름과 비밀번호가 필요한 SOCKS 프록시를 쓸 수 없어 직접 연결해요.</string>
-    <string name="net_proxy_unreachable">네트워크 프록시에 연결할 수 없거나 프록시가 요청을 전달하지 않았어요. 프록시가 켜져 있는지, 설정 › 네트워크 프록시의 주소가 맞는지 확인하세요.</string>
-    <string name="net_proxy_auth_failed">네트워크 프록시가 사용자 이름이나 비밀번호를 거부했어요. 설정 › 네트워크 프록시에서 확인하세요.</string>
+    <string name="net_proxy_unreachable">네트워크 프록시에 연결할 수 없거나 프록시가 요청을 전달하지 않았어요. 프록시가 켜져 있는지, 설정 › 고급 › 네트워크 프록시의 주소가 맞는지 확인하세요.</string>
+    <string name="net_proxy_auth_failed">네트워크 프록시가 사용자 이름이나 비밀번호를 거부했어요. 설정 › 고급 › 네트워크 프록시에서 확인하세요.</string>
     <string name="sandbox_usage">사용 중인 공간</string>
     <string name="sandbox_usage_total">합계</string>
     <string name="sandbox_usage_runtime">런타임</string>
@@ -141,6 +147,9 @@
     <string name="skin_clear">단색 배경으로 되돌리기</string>
     <string name="skin_failed">이 이미지를 읽을 수 없어요</string>
     <string name="skin_change">다른 이미지 고르기</string>
+    <string name="logo_group">로고</string>
+    <string name="logo_reset">기본 로고로 되돌리기</string>
+    <string name="logo_about">떠 있는 캡슐과 앱 안의 로고가 이 이미지로 바뀌어요. 홈 화면 아이콘은 그대로예요.</string>
     <string name="skin_scrim">이미지 흐리게 덮기</string>
     <string name="skin_position">이미지 위치</string>
     <string name="skin_blur">블러</string>
@@ -183,6 +192,8 @@
     <string name="mcp_servers_signing_in">브라우저 로그인을 기다리는 중…</string>
     <string name="mcp_servers_sign_in_ok">로그인했습니다. 저장 및 테스트로 도구를 확인하세요.</string>
     <string name="mcp_servers_sign_in_failed">로그인 실패: %1$s</string>
+    <string name="mcp_oauth_page_ok">로그인했습니다. Mika로 돌아가도 됩니다.</string>
+    <string name="mcp_oauth_page_failed">로그인에 실패했습니다. Mika로 돌아가 다시 시도하세요.</string>
     <string name="mcp_servers_run_failed">MCP 서버에 연결하지 못했습니다: %1$s</string>
     <string name="mcp_servers_status_ok">사용 가능 · 도구 %1$d개</string>
     <string name="mcp_servers_status_fail">연결 실패: %1$s</string>
@@ -230,6 +241,10 @@
     <string name="mcp_manage_reauthorize">다시 로그인</string>
     <string name="mcp_manage_replace">자격 증명 교체</string>
     <string name="mcp_manage_replace_hint">비워 두면 현재 값이 유지됩니다.</string>
+    <string name="mcp_manage_replace_single_hint">현재 값을 교체할 새 자격 증명을 입력하세요.</string>
+    <string name="mcp_manage_clear_token">저장된 토큰 지우기</string>
+    <string name="mcp_clear_token_title">저장된 액세스 토큰을 지울까요?</string>
+    <string name="mcp_clear_token_body">이 서버용으로 이 기기에 저장된 액세스 토큰을 제거합니다. 이후 요청은 토큰 없이 연결됩니다.</string>
     <string name="mcp_manage_edit">세부 정보 편집</string>
     <string name="mcp_manage_delete_note">삭제하면 Claire에서 이 서버와 저장된 자격 증명이 제거됩니다. 서비스 공식 사이트에서 부여한 액세스는 취소되지 않습니다.</string>
     <string name="mcp_custom_headers">요청 헤더</string>
@@ -263,6 +278,8 @@
     <string name="settings_capabilities">기능</string>
     <string name="settings_preferences">환경설정</string>
     <string name="settings_data">데이터</string>
+    <string name="settings_keep_run_screens">실행 스크린샷 보관</string>
+    <string name="settings_keep_run_screens_sub">실행 기록에는 Mika가 읽은 화면이 남아 나중에 확인할 수 있어요. 끄면 더 이상 저장하지 않고 이미 저장된 것도 삭제해요.</string>
     <string name="settings_extensions">확장 및 연결</string>
     <string name="settings_network">네트워크</string>
     <string name="settings_runtime">런타임</string>
@@ -283,10 +300,12 @@
         <item quantity="other">%1$d MB</item>
     </plurals>
     <string name="settings_workspace_size_limit">워크스페이스별 제한</string>
-    <string name="settings_workspace_size_limit_sub">채팅 첨부와 기기 파일 가져오기가 쓸 수 있는 워크스페이스 용량이에요. 기본값은 4 GB.</string>
+    <string name="settings_workspace_size_limit_sub">워크스페이스마다 쓸 수 있는 용량이에요. 저장되는 모든 것이 포함돼요: 샌드박스에서 만든 파일, 채팅 첨부, 기기 파일 가져오기, 채팅 앱에서 받은 이미지, 컴퓨터에서 보낸 파일. 기본값은 4 GB.</string>
     <plurals name="settings_workspace_size_limit_gb_n">
         <item quantity="other">%1$d GB</item>
     </plurals>
     <string name="settings_search_hint">설정 검색</string>
     <string name="settings_search_empty">일치하는 설정이 없습니다</string>
+    <string name="settings_splash_skip">시작 광고 자동 건너뛰기</string>
+    <string name="settings_splash_skip_sub">앱을 열 때 나오는 시작 광고에서 \'건너뛰기\'를 자동으로 누릅니다</string>
 </resources>

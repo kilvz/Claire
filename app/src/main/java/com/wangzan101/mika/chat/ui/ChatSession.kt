@@ -44,6 +44,7 @@ internal class ChatSession(private val vm: ChatViewModel) {
     /** Reclaims only copies registered by this process; URIs that are importing or referenced by any draft are kept. */
     fun releaseUnusedLibraryCopies() {
         val referenced = _ui.value.attachments.map { it.uri }.toSet() +
+            _ui.value.editing?.stashedDraft?.attachments?.map { it.uri }.orEmpty() +
             drafts.value.values.flatMap { it.attachments.map(PendingAttachment::uri) } + libraryImports.keys
         val unused = libraryCopies.keys.filter { it !in referenced }
         unused.forEach { uri ->
@@ -71,12 +72,14 @@ internal class ChatSession(private val vm: ChatViewModel) {
         draftStateChanged = true
         val ui = _ui.value
         val id = ui.conversationId ?: return
-        val shared = ui.sharedDraft?.copy(text = ui.input)?.takeIf { it.text.isNotBlank() || it.attachments.isNotEmpty() }
-        if (ui.sharedDraft != null) {
-            if (shared == null) sharedDrafts?.clear(id)
-            else sharedDrafts?.save(shared)
+        val draft = ui.editing?.stashedDraft ?: run {
+            val shared = ui.sharedDraft?.copy(text = ui.input)?.takeIf { it.text.isNotBlank() || it.attachments.isNotEmpty() }
+            if (ui.sharedDraft != null) {
+                if (shared == null) sharedDrafts?.clear(id)
+                else sharedDrafts?.save(shared)
+            }
+            ui.draft().copy(sharedDraft = shared)
         }
-        val draft = ui.draft().copy(sharedDraft = shared)
         drafts.update { if (draft.hasContent) it + (id to draft) else it - id }
     }
 

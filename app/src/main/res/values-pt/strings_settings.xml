@@ -52,10 +52,12 @@
     <string name="settings_live_task_updates_detail">Escolha se as tarefas em andamento aparecem na barra de status</string>
     <string name="settings_keep_on">Manter a tela ligada</string>
     <string name="settings_mute">Silenciar o app em uso</string>
+    <string name="settings_animations_off">Desativar animações durante o trabalho</string>
+    <string name="settings_animations_off_summary">As telas mudam mais rápido, mas as animações param no celular inteiro durante as tarefas, inclusive nos apps que você usa; suas configurações voltam ao terminar</string>
     <string name="settings_pace">Ritmo de operação</string>
-    <string name="settings_pace_fast">Rápido</string>
+    <string name="settings_pace_fast">Rápido (recomendado)</string>
     <string name="settings_pace_fast_detail">Sem pausas entre os passos; o texto é preenchido de uma vez</string>
-    <string name="settings_pace_standard">Padrão (recomendado)</string>
+    <string name="settings_pace_standard">Padrão</string>
     <string name="settings_pace_standard_detail">Digita como uma pessoa e faz pausas curtas entre os passos; mais lento em apps que bloqueiam o uso rápido</string>
     <string name="settings_pace_human">Como uma pessoa</string>
     <string name="settings_pace_human_detail">Lento em todos os apps, lendo cada tela antes de seguir</string>
@@ -103,7 +105,11 @@
     </plurals>
     <string name="routes_clear_all">Limpar tudo</string>
     <string name="routes_clear_title">Limpar todos os roteiros salvos?</string>
-    <string name="routes_clear_body">Depois de limpar, o Claire voltará a resolver tudo passo a passo da próxima vez. As outras configurações não são afetadas.</string>
+    <string name="routes_clear_body">Depois de limpar, o Mika voltará a resolver tudo passo a passo da próxima vez. As outras configurações não são afetadas.</string>
+    <string name="routes_disabled_note">Pausado após várias falhas. Não será usado sozinho até você reativar.</string>
+    <string name="routes_enable">Reativar</string>
+    <string name="routes_delete_title">Excluir este roteiro?</string>
+    <string name="routes_delete_body">“%1$s” será excluído. Os outros roteiros permanecem; na próxima vez o Mika resolve isto passo a passo.</string>
     <string name="clear">Limpar</string>
     <string name="net_proxy">Proxy de rede</string>
     <string name="net_proxy_row_sub">Para chamadas de modelo, atualizações, navegador integrado e comandos</string>
@@ -114,8 +120,8 @@
     <string name="net_proxy_container_only">Proxies https:// só são usados pelos comandos de Arquivos e ambiente de computação; as conexões do próprio Claire continuam diretas. Use http:// ou socks5:// para cobrir tudo.</string>
     <string name="net_proxy_browser_unsupported">O WebView deste celular não aceita um proxy próprio do app, então o navegador integrado se conecta direto.</string>
     <string name="net_proxy_browser_socks_auth">O navegador integrado não consegue usar um proxy SOCKS que exige usuário e senha, então se conecta direto.</string>
-    <string name="net_proxy_unreachable">Não foi possível conectar ao proxy de rede, ou ele não repassou a solicitação. Verifique se o proxy está ativo e se o endereço em Configurações › Proxy de rede está certo.</string>
-    <string name="net_proxy_auth_failed">O proxy de rede recusou o usuário ou a senha. Confira em Configurações › Proxy de rede.</string>
+    <string name="net_proxy_unreachable">Não foi possível conectar ao proxy de rede, ou ele não repassou a solicitação. Verifique se o proxy está ativo e se o endereço em Configurações › Avançado › Proxy de rede está certo.</string>
+    <string name="net_proxy_auth_failed">O proxy de rede recusou o usuário ou a senha. Confira em Configurações › Avançado › Proxy de rede.</string>
     <string name="sandbox_usage">Espaço usado</string>
     <string name="sandbox_usage_total">Total</string>
     <string name="sandbox_usage_runtime">Ambiente de execução</string>
@@ -149,6 +155,9 @@
     <string name="skin_clear">Usar o fundo liso</string>
     <string name="skin_failed">Não foi possível ler essa imagem</string>
     <string name="skin_change">Escolher outra imagem</string>
+    <string name="logo_group">Logotipo</string>
+    <string name="logo_reset">Usar o logotipo padrão</string>
+    <string name="logo_about">A cápsula flutuante e o logotipo dentro do app usarão esta imagem. O ícone da tela inicial não muda.</string>
     <string name="skin_scrim">Escurecer a imagem</string>
     <string name="skin_position">Posição da imagem</string>
     <string name="skin_blur">Desfoque</string>
@@ -191,6 +200,8 @@
     <string name="mcp_servers_signing_in">Aguardando login no navegador…</string>
     <string name="mcp_servers_sign_in_ok">Login concluído. Use Salvar e testar para verificar as ferramentas.</string>
     <string name="mcp_servers_sign_in_failed">Falha no login: %1$s</string>
+    <string name="mcp_oauth_page_ok">Login concluído. Você já pode voltar ao Mika.</string>
+    <string name="mcp_oauth_page_failed">Falha no login. Volte ao Mika e tente novamente.</string>
     <string name="mcp_servers_run_failed">Servidores MCP indisponíveis: %1$s</string>
     <string name="mcp_servers_status_ok">Disponível · %1$d ferramentas</string>
     <string name="mcp_servers_status_fail">Falha na conexão: %1$s</string>
@@ -238,6 +249,10 @@
     <string name="mcp_manage_reauthorize">Entrar novamente</string>
     <string name="mcp_manage_replace">Substituir credenciais</string>
     <string name="mcp_manage_replace_hint">Deixe um campo em branco para manter o valor atual.</string>
+    <string name="mcp_manage_replace_single_hint">Digite uma nova credencial para substituir o valor atual.</string>
+    <string name="mcp_manage_clear_token">Limpar token salvo</string>
+    <string name="mcp_clear_token_title">Limpar o token de acesso salvo?</string>
+    <string name="mcp_clear_token_body">Remove deste telefone o token de acesso salvo para este servidor. As próximas solicitações serão conectadas sem token.</string>
     <string name="mcp_manage_edit">Editar detalhes</string>
     <string name="mcp_manage_delete_note">Excluir remove este servidor e suas credenciais salvas do Claire. Não revoga o acesso concedido no site oficial do serviço.</string>
     <string name="mcp_custom_headers">Cabeçalhos de solicitação</string>
@@ -273,6 +288,8 @@
     <string name="settings_capabilities">Recursos</string>
     <string name="settings_preferences">Preferências</string>
     <string name="settings_data">Dados</string>
+    <string name="settings_keep_run_screens">Manter capturas das execuções</string>
+    <string name="settings_keep_run_screens_sub">Os registros de execução guardam as telas que o Mika leu para você revisar a tarefa depois. Desative para parar de salvá-las e apagar as já salvas.</string>
     <string name="settings_extensions">Extensões e conexões</string>
     <string name="settings_network">Rede</string>
     <string name="settings_runtime">Ambiente de execução</string>
@@ -299,7 +316,7 @@
         <item quantity="other">%1$d MB</item>
     </plurals>
     <string name="settings_workspace_size_limit">Limite por espaço de trabalho</string>
-    <string name="settings_workspace_size_limit_sub">Espaço do workspace para anexos do chat e importações de arquivos do dispositivo. Padrão: 4 GB.</string>
+    <string name="settings_workspace_size_limit_sub">Espaço de cada workspace; conta tudo o que é salvo nele: arquivos criados no sandbox, anexos do chat, importações de arquivos do dispositivo, imagens de apps de chat e arquivos enviados de um computador. Padrão: 4 GB.</string>
     <plurals name="settings_workspace_size_limit_gb_n">
         <item quantity="one">%1$d GB</item>
         <item quantity="many">%1$d GB</item>
@@ -307,4 +324,6 @@
     </plurals>
     <string name="settings_search_hint">Pesquisar configurações</string>
     <string name="settings_search_empty">Nenhuma configuração encontrada</string>
+    <string name="settings_splash_skip">Pular anúncios de abertura</string>
+    <string name="settings_splash_skip_sub">Toca em \"Pular\" quando um app que você abre mostra um anúncio de abertura</string>
 </resources>

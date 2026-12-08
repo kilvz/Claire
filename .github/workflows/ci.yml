@@ -73,6 +73,12 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_pull_logs.py' -v
       - name: Voice pack tool tests
         run: python3 -m unittest discover -s tools/voice-models -v
+      - name: Plugin, MCP catalog, sandbox runtime and release tool tests
+        run: |
+          python3 -m unittest discover -s plugins -p 'test_*.py' -v
+          python3 -m unittest discover -s tools/mcp/tests -p 'test_*.py' -v
+          python3 -m unittest discover -s tools/sandbox -p 'test_*.py' -v
+          python3 -m unittest discover -s tools/release -p 'test_*.py' -v
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -87,7 +93,7 @@ jobs:
   app:
     name: app (Android)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -101,10 +107,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # assembleDebug verifies packaging paths that unit tests cannot reach: the 31MB rootfs, legacy jniLibs extraction, AIDL, and Compose.
-      # Compiles the device tests to catch regressions such as settings interactions; no device is attached here, so instrumentation does not run.
+      # assembleDebug 验证单测碰不到的打包路径：约 60MB 的 rootfs、jniLibs 旧式解压、AIDL、Compose。
+      # 编译设备测试以检查设置交互等回归用例；这里没有连接设备，不执行 instrumentation。
       - name: Unit tests, debug build, and device test compilation
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace
+      # 存量问题冻结在 app/lint-baseline.xml,这里只拦新增的错误级问题。
+      - name: Lint
+        run: ./gradlew :app:lintDebug --stacktrace
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -113,6 +122,7 @@ jobs:
           path: |
             app/build/test-results/testDebugUnitTest
             app/build/reports/tests/testDebugUnitTest
+            app/build/reports/lint-results-debug.html
           retention-days: 7
           if-no-files-found: ignore
 

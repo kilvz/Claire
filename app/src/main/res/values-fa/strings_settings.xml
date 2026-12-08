@@ -61,10 +61,12 @@
     <string name="settings_live_task_updates_detail">انتخاب کنید که کارهای در حال اجرا در نوار وضعیت نمایش داده شوند یا نه</string>
     <string name="settings_keep_on">روشن نگه داشتن صفحه</string>
     <string name="settings_mute">بی‌صدا کردن برنامهٔ در حال استفاده</string>
+    <string name="settings_animations_off">خاموش کردن پویانمایی‌ها هنگام کار</string>
+    <string name="settings_animations_off_summary">صفحه‌ها سریع‌تر عوض می‌شوند، اما در حین کار پویانمایی در کل گوشی خاموش است، حتی در برنامه‌هایی که خودتان استفاده می‌کنید؛ تنظیمات شما پس از پایان کار برمی‌گردد</string>
     <string name="settings_pace">سرعت انجام کار</string>
-    <string name="settings_pace_fast">سریع</string>
+    <string name="settings_pace_fast">سریع (پیش‌فرض)</string>
     <string name="settings_pace_fast_detail">بدون مکث بین مراحل؛ متن یک‌جا وارد می‌شود</string>
-    <string name="settings_pace_standard">معمولی (پیش‌فرض)</string>
+    <string name="settings_pace_standard">معمولی</string>
     <string name="settings_pace_standard_detail">مانند انسان تایپ می‌کند و بین مراحل کمی مکث دارد؛ در برنامه‌هایی که استفادهٔ سریع را محدود می‌کنند کندتر است</string>
     <string name="settings_pace_human">شبیه انسان</string>
     <string name="settings_pace_human_detail">در همهٔ برنامه‌ها آهسته عمل می‌کند و پیش از ادامه هر صفحه را می‌خواند</string>
@@ -110,7 +112,11 @@
     </plurals>
     <string name="routes_clear_all">پاک کردن همه</string>
     <string name="routes_clear_title">همهٔ مسیرهای ذخیره‌شده پاک شوند؟</string>
-    <string name="routes_clear_body">پس از پاک کردن، Claire دفعهٔ بعد مراحل را دوباره قدم‌به‌قدم پیدا می‌کند. سایر تنظیمات تغییری نمی‌کنند.</string>
+    <string name="routes_clear_body">پس از پاک کردن، میکا دفعهٔ بعد مراحل را دوباره قدم‌به‌قدم پیدا می‌کند. سایر تنظیمات تغییری نمی‌کنند.</string>
+    <string name="routes_disabled_note">پس از چند بار ناهمخوانی خودکار متوقف شد. تا دوباره فعالش نکنید خودش اجرا نمی‌شود.</string>
+    <string name="routes_enable">فعال‌سازی دوباره</string>
+    <string name="routes_delete_title">این مسیر حذف شود؟</string>
+    <string name="routes_delete_body">«%1$s» حذف می‌شود. مسیرهای دیگر می‌مانند؛ دفعهٔ بعد میکا این کار را دوباره قدم‌به‌قدم حل می‌کند.</string>
     <string name="clear">پاک کردن</string>
     <string name="net_proxy">پروکسی شبکه</string>
     <string name="net_proxy_row_sub">برای درخواست‌های مدل، به‌روزرسانی‌ها، مرورگر داخلی و دستورها</string>
@@ -121,8 +127,8 @@
     <string name="net_proxy_container_only">پروکسی‌های https:// فقط برای دستورهای محیط فایل‌ها و پردازش استفاده می‌شوند و اتصال‌های خود Claire مستقیم می‌مانند. برای پوشش همهٔ اتصال‌ها از http:// یا socks5:// استفاده کنید.</string>
     <string name="net_proxy_browser_unsupported">WebView این گوشی نمی‌تواند از پروکسی جداگانه استفاده کند، بنابراین مرورگر داخلی مستقیم متصل می‌شود.</string>
     <string name="net_proxy_browser_socks_auth">مرورگر داخلی نمی‌تواند از پروکسی SOCKS نیازمند نام کاربری و گذرواژه استفاده کند، بنابراین مستقیم متصل می‌شود.</string>
-    <string name="net_proxy_unreachable">اتصال به پروکسی شبکه ممکن نشد یا پروکسی درخواست را منتقل نکرد. بررسی کنید پروکسی فعال باشد و نشانی آن در تنظیمات › پروکسی شبکه درست باشد.</string>
-    <string name="net_proxy_auth_failed">پروکسی شبکه نام کاربری یا گذرواژه را رد کرد. آن‌ها را در تنظیمات › پروکسی شبکه بررسی کنید.</string>
+    <string name="net_proxy_unreachable">اتصال به پروکسی شبکه ممکن نشد یا پروکسی درخواست را منتقل نکرد. بررسی کنید پروکسی فعال باشد و نشانی آن در تنظیمات › پیشرفته › پروکسی شبکه درست باشد.</string>
+    <string name="net_proxy_auth_failed">پروکسی شبکه نام کاربری یا گذرواژه را رد کرد. آن‌ها را در تنظیمات › پیشرفته › پروکسی شبکه بررسی کنید.</string>
     <string name="sandbox_usage">فضای مصرف‌شده</string>
     <string name="sandbox_usage_total">مجموع</string>
     <string name="sandbox_usage_runtime">محیط اجرا</string>
@@ -156,6 +162,9 @@
     <string name="skin_clear">استفاده از پس‌زمینهٔ ساده</string>
     <string name="skin_failed">این تصویر خوانده نشد</string>
     <string name="skin_change">انتخاب تصویر دیگر</string>
+    <string name="logo_group">لوگو</string>
+    <string name="logo_reset">استفاده از لوگوی پیش‌فرض</string>
+    <string name="logo_about">کپسول شناور و لوگوی داخل برنامه از این تصویر استفاده می‌کنند. نماد صفحهٔ اصلی تغییر نمی‌کند.</string>
     <string name="skin_scrim">کم‌رنگ کردن تصویر</string>
     <string name="skin_position">جای تصویر</string>
     <string name="skin_blur">تاری</string>
@@ -198,6 +207,8 @@
     <string name="mcp_servers_signing_in">در انتظار ورود در مرورگر…</string>
     <string name="mcp_servers_sign_in_ok">ورود انجام شد. برای بررسی ابزارها از «ذخیره و آزمون» استفاده کنید.</string>
     <string name="mcp_servers_sign_in_failed">ورود ناموفق بود: %1$s</string>
+    <string name="mcp_oauth_page_ok">ورود انجام شد. می‌توانید به میکا برگردید.</string>
+    <string name="mcp_oauth_page_failed">ورود ناموفق بود. به میکا برگردید و دوباره تلاش کنید.</string>
     <string name="mcp_servers_run_failed">سرورهای MCP در دسترس نیستند: %1$s</string>
     <string name="mcp_servers_status_ok">در دسترس · %1$d ابزار</string>
     <string name="mcp_servers_status_fail">اتصال ناموفق بود: %1$s</string>
@@ -245,6 +256,10 @@
     <string name="mcp_manage_reauthorize">ورود دوباره</string>
     <string name="mcp_manage_replace">جایگزینی اعتبارنامه</string>
     <string name="mcp_manage_replace_hint">برای نگه‌داشتن مقدار فعلی، فیلد را خالی بگذارید.</string>
+    <string name="mcp_manage_replace_single_hint">برای جایگزینی مقدار فعلی، اعتبارنامه جدید وارد کنید.</string>
+    <string name="mcp_manage_clear_token">پاک کردن توکن ذخیره‌شده</string>
+    <string name="mcp_clear_token_title">توکن دسترسی ذخیره‌شده پاک شود؟</string>
+    <string name="mcp_clear_token_body">توکن دسترسی ذخیره‌شده برای این سرور را از این گوشی حذف می‌کند. درخواست‌های بعدی بدون توکن متصل می‌شوند.</string>
     <string name="mcp_manage_edit">ویرایش جزئیات</string>
     <string name="mcp_manage_delete_note">حذف، این سرور و اعتبارنامه‌های ذخیره‌شده را از Claire حذف می‌کند، اما دسترسی‌ای را که در سایت رسمی سرویس داده‌اید لغو نمی‌کند.</string>
     <string name="mcp_custom_headers">سرآیندهای درخواست</string>
@@ -279,6 +294,8 @@
     <string name="settings_capabilities">قابلیت‌ها</string>
     <string name="settings_preferences">ترجیحات</string>
     <string name="settings_data">داده‌ها</string>
+    <string name="settings_keep_run_screens">نگه‌داشتن نماگرفت‌های اجرا</string>
+    <string name="settings_keep_run_screens_sub">سوابق اجرا صفحه‌هایی را که میکا خوانده نگه می‌دارند تا بعداً بتوانید کار را مرور کنید. با خاموش کردن، دیگر ذخیره نمی‌شوند و موارد ذخیره‌شده هم حذف می‌شوند.</string>
     <string name="settings_extensions">افزونه‌ها و اتصالات</string>
     <string name="settings_network">شبکه</string>
     <string name="settings_runtime">محیط اجرا</string>
@@ -302,11 +319,13 @@
         <item quantity="other">%1$d مگابایت</item>
     </plurals>
     <string name="settings_workspace_size_limit">محدودیت هر فضای کاری</string>
-    <string name="settings_workspace_size_limit_sub">فضای ذخیره‌سازی برای پیوست‌های گفتگو و درون‌ریزی فایل‌های دستگاه. پیش‌فرض 4 گیگابایت.</string>
+    <string name="settings_workspace_size_limit_sub">فضای هر محیط کار؛ هر چه در آن ذخیره شود حساب می‌شود: فایل‌های ساخته‌شده در جعبه شنی، پیوست‌های گفتگو، فایل‌های درون‌ریزی‌شده از دستگاه، تصاویر رسیده از برنامه‌های گفتگو و فایل‌های ارسال‌شده از رایانه. پیش‌فرض ۴ گیگابایت.</string>
     <plurals name="settings_workspace_size_limit_gb_n">
         <item quantity="one">%1$d گیگابایت</item>
         <item quantity="other">%1$d گیگابایت</item>
     </plurals>
     <string name="settings_search_hint">جستجو در تنظیمات</string>
     <string name="settings_search_empty">تنظیمات مطابقی یافت نشد</string>
+    <string name="settings_splash_skip">رد کردن تبلیغ شروع</string>
+    <string name="settings_splash_skip_sub">وقتی برنامه‌ای که باز می‌کنید تبلیغ شروع نشان می‌دهد، «رد کردن» را می‌زند</string>
 </resources>

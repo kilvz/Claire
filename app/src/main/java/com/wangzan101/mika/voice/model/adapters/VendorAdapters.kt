@@ -13,6 +13,7 @@ import com.wangzan101.mika.voice.model.TtsProtocol
 import com.wangzan101.mika.voice.model.VoiceCapability
 import com.wangzan101.mika.voice.model.VoiceCredentials
 import com.wangzan101.mika.voice.model.VoiceModelError
+import com.wangzan101.mika.voice.model.VoiceVendors
 import com.wangzan101.mika.voice.vendors.PieceSynthesizer
 import com.wangzan101.mika.voice.vendors.UtteranceRecognizer
 import com.wangzan101.mika.voice.vendors.VendorStt
@@ -60,6 +61,8 @@ class VendorSttAdapter(
             SttProtocol.AzureShortAudio -> VendorStt.azure(c.need { apiKey }, binding.region.needRegion())
             SttProtocol.TencentSentence -> VendorStt.tencent(c.need { appId }, c.need { apiKey }, model.model.id)
             SttProtocol.XfyunDictation -> VendorStt.xfyun(c.need { appId }, c.need { apiKey }, c.need { accessKey })
+            SttProtocol.BailianQwenAsr ->
+                VendorStt.qwenAsr(binding.endpoint.ifBlank { VoiceVendors.QWEN_TTS_BEIJING }, model.model.id, c.need { apiKey })
             else -> throw VoiceModelError.Unsupported(VoiceCapability.STT, protocol.name)
         }
     }
@@ -71,6 +74,7 @@ class VendorSttAdapter(
             SttProtocol.AzureShortAudio,
             SttProtocol.TencentSentence,
             SttProtocol.XfyunDictation,
+            SttProtocol.BailianQwenAsr,
         )
     }
 }
@@ -97,6 +101,9 @@ class VendorTtsAdapter(override val protocol: TtsProtocol) : TtsAdapter {
             TtsProtocol.AzureSpeech -> 1000 to VendorTts.azure(binding.region.needRegion(), c.need { apiKey })
             TtsProtocol.TencentVoice -> 140 to VendorTts.tencent(c.need { appId }, c.need { apiKey })
             TtsProtocol.XfyunSynthesis -> 600 to VendorTts.xfyun(c.need { appId }, c.need { apiKey }, c.need { accessKey })
+            // 借用对话账号时地址取账号自己的,语音账号取模型记着的
+            TtsProtocol.ChatCompletionsAudio ->
+                1000 to VendorTts.chatCompletionsAudio(model.legacyProvider(binding.endpoint).baseUrl, id, c.need { apiKey })
             else -> throw VoiceModelError.Unsupported(VoiceCapability.TTS, protocol.name)
         }
         val caps = capabilities.copy(voices = binding.voices.toSet().ifEmpty { null }, formats = setOf("wav"))
@@ -113,6 +120,7 @@ class VendorTtsAdapter(override val protocol: TtsProtocol) : TtsAdapter {
             TtsProtocol.AzureSpeech,
             TtsProtocol.TencentVoice,
             TtsProtocol.XfyunSynthesis,
+            TtsProtocol.ChatCompletionsAudio,
         )
     }
 }

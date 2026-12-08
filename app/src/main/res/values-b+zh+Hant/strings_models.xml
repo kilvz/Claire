@@ -288,6 +288,7 @@
     <string name="models_group_members">成員</string>
     <string name="models_group_member_count">%1$d 個模型</string>
     <string name="models_group_no_members">還沒有成員。至少加入一個模型。</string>
+    <string name="models_group_all_members_added">可選的模型都已加入這個群組。</string>
     <string name="models_group_priority">優先順序 %1$d</string>
     <string name="models_group_up">上移</string>
     <string name="models_group_down">下移</string>
@@ -332,13 +333,9 @@
     <string name="model_fallback_move_down">下移</string>
     <string name="model_fallback_move_up_desc">上移備用 #%1$d</string>
     <string name="model_fallback_move_down_desc">下移備用 #%1$d</string>
-    <string name="account_manage_opencode">開啟 OpenCode Console</string>
-    <string name="account_signed_in_note_opencode">正在使用你的 OpenCode Go 訂閱。額度會與此帳號的其他用戶端共用。登入資訊只加密存在這台手機上。</string>
-    <string name="account_signed_out_note_opencode">這台手機上已登出。你也可以在 OpenCode Console 移除這台裝置。選好的模型都還在。</string>
-    <string name="signin_opencode_body">用你的 OpenCode Go 訂閱在 Claire 裡使用 OpenCode Go 的模型。登入會在 OpenCode 的頁面完成；請求直接送到 OpenCode 的推論閘道。</string>
-    <string name="signin_opencode_code_body">已開啟 OpenCode 的確認頁。核對頁面上的碼和下面一樣，然後點同意。</string>
-    <string name="signin_opencode_note">這項登入使用 OpenCode 官方命令列工具的公開登入入口。登入資訊只加密存在這台手機上，不會寫進日誌。</string>
-    <string name="signin_opencode_starting">正在開啟 OpenCode 的確認頁…</string>
-    <string name="signin_opencode_title">用 OpenCode Go 帳號登入</string>
-    <string name="signin_row_opencode">使用你的 OpenCode Go 訂閱</string>
+    <string name="provider_edit_url_title">修改介面網址</string>
+    <string name="provider_url_edit_hint">例如：http://machine.local:11434/v1</string>
+    <string name="provider_url_invalid">請填寫有效的 http:// 或 https:// 網址</string>
+    <string name="provider_url_duplicate">已存在使用這個網址的服務商</string>
+    <string name="provider_url_save_failed">介面網址未儲存，請重試</string>
 </resources>

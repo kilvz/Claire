@@ -48,10 +48,12 @@
     <string name="settings_live_task_updates_detail">Chọn có hiện các tác vụ đang chạy của bạn trên thanh trạng thái hay không</string>
     <string name="settings_keep_on">Giữ màn hình bật</string>
     <string name="settings_mute">Tắt tiếng ứng dụng đang dùng</string>
+    <string name="settings_animations_off">Tắt hiệu ứng hệ thống khi làm việc</string>
+    <string name="settings_animations_off_summary">Chuyển màn hình nhanh hơn, nhưng khi đang làm việc thì toàn bộ điện thoại tắt hiệu ứng, kể cả ứng dụng bạn đang dùng; cài đặt được khôi phục khi xong việc</string>
     <string name="settings_pace">Nhịp độ thao tác</string>
-    <string name="settings_pace_fast">Nhanh</string>
+    <string name="settings_pace_fast">Nhanh (mặc định)</string>
     <string name="settings_pace_fast_detail">Không tạm dừng giữa các bước; văn bản được điền cùng lúc</string>
-    <string name="settings_pace_standard">Tiêu chuẩn (mặc định)</string>
+    <string name="settings_pace_standard">Tiêu chuẩn</string>
     <string name="settings_pace_standard_detail">Gõ như người và tạm dừng ngắn giữa các bước; chậm hơn trong các ứng dụng chặn dùng nhanh</string>
     <string name="settings_pace_human">Giống người</string>
     <string name="settings_pace_human_detail">Chậm trong mọi ứng dụng, đọc từng màn hình trước khi tiếp tục</string>
@@ -95,7 +97,11 @@
     </plurals>
     <string name="routes_clear_all">Xóa tất cả</string>
     <string name="routes_clear_title">Xóa mọi tuyến đường đã lưu?</string>
-    <string name="routes_clear_body">Sau khi xóa, Claire sẽ lại tự tìm cách từng bước vào lần sau. Các cài đặt khác không bị ảnh hưởng.</string>
+    <string name="routes_clear_body">Sau khi xóa, Mika sẽ lại tự tìm cách từng bước vào lần sau. Các cài đặt khác không bị ảnh hưởng.</string>
+    <string name="routes_disabled_note">Đã tạm dừng sau nhiều lần không khớp. Sẽ không tự chạy cho đến khi bạn bật lại.</string>
+    <string name="routes_enable">Bật lại</string>
+    <string name="routes_delete_title">Xóa tuyến đường này?</string>
+    <string name="routes_delete_body">“%1$s” sẽ bị xóa. Các tuyến đường khác vẫn còn; lần sau Mika sẽ lại tự tìm cách từng bước.</string>
     <string name="clear">Xóa</string>
     <string name="net_proxy">Proxy mạng</string>
     <string name="net_proxy_row_sub">Cho yêu cầu mô hình, cập nhật, trình duyệt trong ứng dụng và lệnh</string>
@@ -106,8 +112,8 @@
     <string name="net_proxy_container_only">Proxy https:// chỉ được các lệnh trong Tệp &amp; môi trường tính toán dùng; kết nối riêng của Claire vẫn trực tiếp. Dùng http:// hoặc socks5:// để bao phủ mọi thứ.</string>
     <string name="net_proxy_browser_unsupported">WebView của điện thoại này không thể dùng proxy riêng, nên trình duyệt trong ứng dụng kết nối trực tiếp.</string>
     <string name="net_proxy_browser_socks_auth">Trình duyệt trong ứng dụng không thể dùng proxy SOCKS cần tên người dùng và mật khẩu, nên nó kết nối trực tiếp.</string>
-    <string name="net_proxy_unreachable">Không thể tới proxy mạng, hoặc nó không chuyển tiếp yêu cầu. Kiểm tra proxy đang chạy và địa chỉ trong Cài đặt › Proxy mạng là đúng.</string>
-    <string name="net_proxy_auth_failed">Proxy mạng đã từ chối tên người dùng hoặc mật khẩu. Kiểm tra chúng trong Cài đặt › Proxy mạng.</string>
+    <string name="net_proxy_unreachable">Không thể tới proxy mạng, hoặc nó không chuyển tiếp yêu cầu. Kiểm tra proxy đang chạy và địa chỉ trong Cài đặt › Nâng cao › Proxy mạng là đúng.</string>
+    <string name="net_proxy_auth_failed">Proxy mạng đã từ chối tên người dùng hoặc mật khẩu. Kiểm tra chúng trong Cài đặt › Nâng cao › Proxy mạng.</string>
     <string name="sandbox_usage">Dung lượng đã dùng</string>
     <string name="sandbox_usage_total">Tổng</string>
     <string name="sandbox_usage_runtime">Môi trường chạy</string>
@@ -141,6 +147,9 @@
     <string name="skin_clear">Dùng nền trơn</string>
     <string name="skin_failed">Không thể đọc hình ảnh đó</string>
     <string name="skin_change">Chọn hình ảnh khác</string>
+    <string name="logo_group">Logo</string>
+    <string name="logo_reset">Dùng logo mặc định</string>
+    <string name="logo_about">Viên nang nổi và logo trong ứng dụng sẽ dùng hình này. Biểu tượng trên màn hình chính không đổi.</string>
     <string name="skin_scrim">Làm tối hình ảnh</string>
     <string name="skin_position">Vị trí hình ảnh</string>
     <string name="skin_blur">Làm mờ</string>
@@ -183,6 +192,8 @@
     <string name="mcp_servers_signing_in">Đang chờ đăng nhập bằng trình duyệt…</string>
     <string name="mcp_servers_sign_in_ok">Đã đăng nhập. Dùng Lưu &amp; kiểm tra để kiểm tra công cụ.</string>
     <string name="mcp_servers_sign_in_failed">Đăng nhập thất bại: %1$s</string>
+    <string name="mcp_oauth_page_ok">Đã đăng nhập xong. Bạn có thể quay lại Mika.</string>
+    <string name="mcp_oauth_page_failed">Đăng nhập thất bại. Hãy quay lại Mika và thử lại.</string>
     <string name="mcp_servers_run_failed">Máy chủ MCP không khả dụng: %1$s</string>
     <string name="mcp_servers_status_ok">Khả dụng · %1$d công cụ</string>
     <string name="mcp_servers_status_fail">Kết nối thất bại: %1$s</string>
@@ -230,6 +241,10 @@
     <string name="mcp_manage_reauthorize">Đăng nhập lại</string>
     <string name="mcp_manage_replace">Thay thế thông tin xác thực</string>
     <string name="mcp_manage_replace_hint">Để trống một trường để giữ giá trị hiện tại.</string>
+    <string name="mcp_manage_replace_single_hint">Nhập thông tin xác thực mới để thay thế giá trị hiện tại.</string>
+    <string name="mcp_manage_clear_token">Xóa token đã lưu</string>
+    <string name="mcp_clear_token_title">Xóa token truy cập đã lưu?</string>
+    <string name="mcp_clear_token_body">Xóa token truy cập đã lưu cho máy chủ này khỏi điện thoại này. Các yêu cầu tiếp theo sẽ kết nối không có token.</string>
     <string name="mcp_manage_edit">Sửa chi tiết</string>
     <string name="mcp_manage_delete_note">Xóa sẽ loại bỏ máy chủ này và thông tin xác thực đã lưu của nó khỏi Claire. Nó không thu hồi quyền truy cập bạn đã cấp trên trang web riêng của dịch vụ.</string>
     <string name="mcp_custom_headers">Tiêu đề yêu cầu</string>
@@ -263,6 +278,8 @@
     <string name="settings_capabilities">Khả năng</string>
     <string name="settings_preferences">Tùy chọn</string>
     <string name="settings_data">Dữ liệu</string>
+    <string name="settings_keep_run_screens">Giữ ảnh chụp màn hình khi chạy</string>
+    <string name="settings_keep_run_screens_sub">Bản ghi lượt chạy giữ lại các màn hình Mika đã đọc để bạn xem lại sau. Tắt để ngừng lưu và xóa những ảnh đã lưu.</string>
     <string name="settings_extensions">Tiện ích mở rộng &amp; kết nối</string>
     <string name="settings_network">Mạng</string>
     <string name="settings_runtime">Môi trường chạy</string>
@@ -282,10 +299,12 @@
         <item quantity="other">%1$d MB</item>
     </plurals>
     <string name="settings_workspace_size_limit">Giới hạn lưu trữ mỗi không gian làm việc</string>
-    <string name="settings_workspace_size_limit_sub">Dung lượng lưu trữ cho tệp đính kèm trò chuyện và nhập tệp từ thiết bị. Mặc định là 4 GB.</string>
+    <string name="settings_workspace_size_limit_sub">Dung lượng cho mỗi không gian làm việc, tính mọi thứ được lưu vào đó: tệp tạo trong hộp cát, tệp đính kèm trò chuyện, tệp nhập từ thiết bị, ảnh từ ứng dụng trò chuyện và tệp gửi từ máy tính. Mặc định là 4 GB.</string>
     <plurals name="settings_workspace_size_limit_gb_n">
         <item quantity="other">%1$d GB</item>
     </plurals>
     <string name="settings_search_hint">Tìm trong cài đặt</string>
     <string name="settings_search_empty">Không có cài đặt nào khớp</string>
+    <string name="settings_splash_skip">Bỏ qua quảng cáo khởi động</string>
+    <string name="settings_splash_skip_sub">Tự nhấn \"Bỏ qua\" khi ứng dụng bạn mở hiện quảng cáo khởi động</string>
 </resources>

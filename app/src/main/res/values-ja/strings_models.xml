@@ -288,6 +288,7 @@
     <string name="models_group_members">メンバー</string>
     <string name="models_group_member_count">%1$d 個のモデル</string>
     <string name="models_group_no_members">メンバーがまだありません。少なくとも1つ追加してください。</string>
+    <string name="models_group_all_members_added">利用可能なモデルはすべてこのグループに追加済みです。</string>
     <string name="models_group_priority">優先度 %1$d</string>
     <string name="models_group_up">上へ</string>
     <string name="models_group_down">下へ</string>
@@ -332,13 +333,9 @@
     <string name="model_fallback_move_down">下へ移動</string>
     <string name="model_fallback_move_up_desc">予備 #%1$d を上へ移動</string>
     <string name="model_fallback_move_down_desc">予備 #%1$d を下へ移動</string>
-    <string name="account_manage_opencode">OpenCode Console を開く</string>
-    <string name="account_signed_in_note_opencode">OpenCode Go のサブスクリプションを使用中です。使用量はこのアカウントの他のクライアントと共有されます。サインイン情報はこの端末にのみ暗号化して保存されます。</string>
-    <string name="account_signed_out_note_opencode">この端末ではサインアウトしました。OpenCode Console でこのデバイスを削除することもできます。選択したモデルは残ります。</string>
-    <string name="signin_opencode_body">OpenCode Go のサブスクリプションで、Claire から OpenCode Go のモデルを使えます。サインインは OpenCode のページで行い、リクエストは OpenCode の推論ゲートウェイに直接送られます。</string>
-    <string name="signin_opencode_code_body">OpenCode の確認ページを開きました。ページのコードが下と同じか確認してから承認してください。</string>
-    <string name="signin_opencode_note">OpenCode 公式コマンドラインツールの公開サインインを使用します。サインイン情報はこの端末にのみ暗号化して保存され、ログには書き込まれません。</string>
-    <string name="signin_opencode_starting">OpenCode の確認ページを開いています…</string>
-    <string name="signin_opencode_title">OpenCode Go でサインイン</string>
-    <string name="signin_row_opencode">OpenCode Go のサブスクリプションを使用</string>
+    <string name="provider_edit_url_title">ベース URL を編集</string>
+    <string name="provider_url_edit_hint">例: http://machine.local:11434/v1</string>
+    <string name="provider_url_invalid">有効な http:// または https:// URL を入力してください</string>
+    <string name="provider_url_duplicate">このアドレスのプロバイダーはすでに存在します</string>
+    <string name="provider_url_save_failed">URL を保存できませんでした。もう一度お試しください</string>
 </resources>

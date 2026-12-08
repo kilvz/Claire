@@ -76,8 +76,12 @@ class VoiceModelEnvironment(
                 if (existingTts.tts != repaired) catalog.upsertModel(existingTts.copy(tts = repaired))
             }
             TtsSelectionController(this).ensureDefault()
+            retireModels()
         }
     }
+
+    /** 目录里服务商已下线的模型换成替代 id,见 [VoiceCatalogStore.retireModels]。 */
+    private fun retireModels() = catalog.retireModels(accountResolver::providerBaseUrl)
 
     /** Runs the one-time legacy migration; a failed read is recorded and legacy behavior is retained. */
     fun migrateLegacy(source: LegacyVoiceSnapshotSource) {
@@ -85,7 +89,10 @@ class VoiceModelEnvironment(
         val store = credentialStore ?: return
         val result = LegacyVoiceMigration(source, catalog, store).migrateIfNeeded()
         when (result) {
-            is MigrationResult.Migrated -> migrationMarker.markComplete()
+            is MigrationResult.Migrated -> {
+                migrationMarker.markComplete()
+                retireModels()
+            }
             is MigrationResult.Failed -> migrationError = result.error
             else -> Unit
         }
@@ -109,8 +116,7 @@ class VoiceModelEnvironment(
                 is MigrationResult.Migrated -> {
                     migrationError = null
                     migrationMarker.markComplete()
-                    // Files that survived the corrupt snapshot (downloads, restores) come back as selectable models
-                    runCatching { restoreInstalledVoicePacks() }
+                    retireModels()
                 }
                 is MigrationResult.Failed -> migrationError = result.error
                 else -> Unit
@@ -153,6 +159,22 @@ class VoiceModelEnvironment(
 
         fun get(context: Context): VoiceModelEnvironment = shared ?: synchronized(this) {
             shared ?: create(context.applicationContext).also { shared = it }
+        }
+
+        /**
+         * Reads Think's referenced ProviderStore config IDs without initializing [VoiceModelEnvironment]
+         * (which itself depends on [ProviderStore.get], avoiding a circular `by lazy` deadlock at startup).
+         */
+        fun referencedThinkConfigIds(context: Context): Set<String> {
+            shared?.let { return it.catalog.state.value.selections.referencedProviderConfigIds() }
+            val prefs = context.applicationContext.getSharedPreferences("mika_voice_model_catalog", Context.MODE_PRIVATE)
+            val raw = prefs.getString("snapshot", null) ?: return emptySet()
+            return runCatching {
+                kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+                    .decodeFromString<VoiceCatalogSnapshot>(raw)
+                    .selections
+                    .referencedProviderConfigIds()
+            }.getOrDefault(emptySet())
         }
 
         private fun create(context: Context): VoiceModelEnvironment {

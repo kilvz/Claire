@@ -169,9 +169,8 @@ class VoiceCatalogViewModel(
         catalog.deleteModel(ref)
     }
 
-    fun deleteService(serviceId: String) {
-        if (serviceId == SttSelectionController.SYSTEM_STT_SERVICE.id) return
-        catalog.deleteService(serviceId)
+    fun deleteService(serviceId: String, onResult: (Boolean) -> Unit) {
+        onResult(manager.deleteVoiceService(serviceId))
     }
 
     fun providerVoiceUsage(providerId: String): List<VoiceModelRef> = manager.providerVoiceUsage(providerId)

@@ -35,6 +35,14 @@
     <string name="env_vars_name">Nombre</string>
     <string name="env_vars_value">Valor</string>
     <string name="env_vars_empty">Aún no hay variables de entorno</string>
+    <string name="env_vars_empty_sub">Las variables añadidas aquí se pasan a los scripts de plugins y a los ganchos de indicación cuando se ejecutan.</string>
+    <string name="env_vars_edit">Editar variable</string>
+    <string name="env_vars_delete_title">¿Eliminar variable?</string>
+    <string name="env_vars_delete_body">¿Quitar «%1$s»? Los scripts de plugins y los ganchos de indicación dejarán de recibirla.</string>
+    <string name="env_vars_value_hidden">Valor oculto</string>
+    <string name="env_vars_name_placeholder">p. ej., MIKA_TRANSLATE_KEY</string>
+    <string name="env_vars_name_invalid">El nombre no puede contener «=» ni saltos de línea.</string>
+    <string name="env_vars_overwrite_hint">Ya existe una variable con este nombre y se reemplazará.</string>
     <string name="plugins_disclosure_title">Qué puede hacer este complemento</string>
     <string name="plugins_disclosure_prompt">Reescribe la indicación del sistema</string>
     <string name="plugins_disclosure_reads">Puede leer tus conversaciones, memoria y claves de modelo</string>

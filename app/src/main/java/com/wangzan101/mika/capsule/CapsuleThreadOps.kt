@@ -14,18 +14,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.wangzan101.mika.capsule.CapsuleController.Companion.IME_SHRINK_JUMP_DP
 
-// Capsule: loading the idle conversation, paging through history, and timed fading
-/** Tap the idle icon: first read which conversation the user is in ([loadIdle]), then expand (the exchange is read by [updateThread]). */
-internal fun CapsuleController.openIdle() {
+// 胶囊:空闲对话的加载、翻历史与定时淡出
+/** 点开空闲图标:先读用户此刻在哪个对话([loadIdle]),再展开(来回由 [updateThread] 读)。 */
+internal fun CapsuleController.openIdle(): Job =
     scope.launch {
         idle = loadIdle()
         open()
         refresh()
     }
-}
 
 /**
  * The conversation the idle card continues: the one the user is in inside the app, or the most recent one when nothing is recorded (see [CapsuleIdle]); when there is none at all, start a new conversation.
@@ -148,9 +148,9 @@ internal fun CapsuleController.fade() {
     val v = view ?: return
     val idleFor = if (lastActive == 0L) CapsuleFade.IDLE_MS else (System.currentTimeMillis() - lastActive).coerceAtLeast(0L)
     val wantHidden = CapsuleEdge.hidden(last?.hideAtEdge == true, v.kind, v.pill, v.needCount,
-        expanded || capturing, dragging, talk.active, note != null, idleFor)
-    // Collapse: first play the collapse animation on the ball ([OverlayMotion] with open=false); afterwards [finishTuck] moves the window and the next frame switches to the half-circle;
-    // If it wakes during the collapse (tap, drag, new item), put the animation back
+        expanded || arcOpen || capturing, dragging, talk.active, note != null, idleFor)
+    // 收起:先让一颗放一遍收起动效([OverlayMotion] 的 open=false),播完由 [finishTuck] 挪窗口、下一帧换半圆;
+    // 收起过程中又醒了(点它、拖它、来了新事项)就把动效放回去
     if (tucking && !wantHidden) tucking = false
     if (tuckPending && !wantHidden) {
         // Woke on the frame just before the half-circle switch: move the window back to the docked position and skip the switch

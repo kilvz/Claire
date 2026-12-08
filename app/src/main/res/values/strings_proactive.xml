@@ -17,8 +17,8 @@
     <string name="proactive_helper_grant_confirm">Grant</string>
     <string name="proactive_helper_unavailable">Phone control isn\'t set up yet. Set it up first, or use \"Grant access\" above.</string>
     <string name="proactive_helper_failed">Couldn\'t grant it this way. Try \"Grant access\" above.</string>
-    <string name="proactive_off_note">Turning the switch off: nothing more is read or sent, and unhandled notifications and stored notification text are deleted. Topics, contacts and digests already gathered stay; delete them under “What Claire has gathered”. Notification access itself stays granted until you revoke it in system settings.</string>
-    <string name="proactive_triage_no_model">No model is set up. Choose one in Settings › Models first.</string>
+    <string name="proactive_off_note">Turning the switch off: nothing more is read or sent, and unhandled notifications and stored notification text are deleted. Topics, contacts and digests already gathered stay; delete them under “What Mika has gathered”. Notification access itself stays granted until you revoke it in system settings.</string>
+    <string name="proactive_triage_no_model">No model is set up. Choose one in Settings › Model first.</string>
     <string name="proactive_triage_consent_title">Send notifications to a model?</string>
     <string name="proactive_triage_reconfirm">The provider or model changed. Paused until you confirm again.</string>
     <string name="proactive_triage_reconfirm_action">Confirm</string>

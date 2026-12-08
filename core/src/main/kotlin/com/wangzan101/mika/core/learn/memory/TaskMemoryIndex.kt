@@ -1,6 +1,8 @@
 package com.wangzan101.mika.core.learn.memory
 
-/** Retrieval over cross-session task summaries: filtered by keyword, app package name and time range, returning the most relevant few (newest first). */
+import com.wangzan101.mika.core.miniapp.PageValues
+
+/** 跨会话任务摘要的检索:按关键词、App 包名、时间范围筛,给回最相关的几条(最新的在前)。 */
 class TaskMemoryIndex(private val items: List<TaskMemory>) {
 
     /** One entry in the lightweight index: title, time, apps/sites used, a one-line conclusion and the step count; the step texts themselves are not included. */
@@ -16,13 +18,13 @@ class TaskMemoryIndex(private val items: List<TaskMemory>) {
 
     /** [query] is looked for in the goal, the conclusion and the step labels (empty = no filtering); [app] filters by package name; [since] keeps only those at or after that time. */
     fun search(query: String, app: String?, since: Long?, limit: Int): List<TaskMemory> {
-        val q = query.trim()
+        val q = PageValues.plain(query).trim()
         val appKey = app?.trim()?.takeIf { it.isNotEmpty() }
         return items.asSequence()
             .filter { since == null || it.createdAt >= since }
             .filter { appKey == null || it.apps.contains(appKey) }
             .filter {
-                q.isEmpty() || it.goal.contains(q, ignoreCase = true) ||
+                q.isEmpty() || PageValues.plain(it.goal).contains(q, ignoreCase = true) ||
                     it.conclusion.contains(q, ignoreCase = true) ||
                     it.steps.any { s -> s.label.contains(q, ignoreCase = true) }
             }

@@ -286,6 +286,7 @@
     <string name="models_group_members">Anggota</string>
     <string name="models_group_member_count">%1$d model</string>
     <string name="models_group_no_members">Belum ada anggota. Tambahkan setidaknya satu model.</string>
+    <string name="models_group_all_members_added">Semua model yang tersedia sudah ada di grup ini.</string>
     <string name="models_group_priority">Prioritas %1$d</string>
     <string name="models_group_up">Naik</string>
     <string name="models_group_down">Turun</string>
@@ -330,13 +331,9 @@
     <string name="model_fallback_move_down">Turunkan</string>
     <string name="model_fallback_move_up_desc">Naikkan cadangan #%1$d</string>
     <string name="model_fallback_move_down_desc">Turunkan cadangan #%1$d</string>
-    <string name="account_manage_opencode">Buka OpenCode Console</string>
-    <string name="account_signed_in_note_opencode">Memakai langganan OpenCode Go Anda. Kuota dipakai bersama dengan klien lain di akun ini. Detail masuk disimpan terenkripsi hanya di ponsel ini.</string>
-    <string name="account_signed_out_note_opencode">Sudah keluar di ponsel ini. Anda juga dapat menghapus perangkat ini di OpenCode Console. Pilihan model tetap tersimpan.</string>
-    <string name="signin_opencode_body">Pakai model OpenCode Go di Claire dengan langganan OpenCode Go Anda. Proses masuk dilakukan di halaman OpenCode; permintaan langsung menuju gateway inferensinya.</string>
-    <string name="signin_opencode_code_body">Halaman konfirmasi OpenCode sudah terbuka. Pastikan kode di sana sama dengan kode di bawah, lalu setujui.</string>
-    <string name="signin_opencode_note">Ini memakai proses masuk publik dari alat baris perintah OpenCode. Detail masuk disimpan terenkripsi hanya di ponsel ini dan tidak pernah ditulis ke log.</string>
-    <string name="signin_opencode_starting">Membuka halaman konfirmasi OpenCode…</string>
-    <string name="signin_opencode_title">Masuk dengan OpenCode Go</string>
-    <string name="signin_row_opencode">Memakai langganan OpenCode Go Anda</string>
+    <string name="provider_edit_url_title">Edit URL dasar</string>
+    <string name="provider_url_edit_hint">mis. http://machine.local:11434/v1</string>
+    <string name="provider_url_invalid">Masukkan URL http:// atau https:// yang valid</string>
+    <string name="provider_url_duplicate">Penyedia dengan alamat ini sudah ada</string>
+    <string name="provider_url_save_failed">Tidak dapat menyimpan URL; coba lagi</string>
 </resources>

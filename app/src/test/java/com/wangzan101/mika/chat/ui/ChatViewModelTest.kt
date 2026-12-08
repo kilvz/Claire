@@ -252,6 +252,142 @@ class ChatViewModelTest {
         assertEquals("draft B", vm.ui.value.input)
     }
 
+    /** 在 A 编辑一条已发送的消息时切到 B:结束 A 的编辑、保留两边草稿,取消或仅保存都不会拿 A 的编辑状态动 B。 */
+    @Test fun switchingConversationsEndsThePreviousEditAndKeepsBothDrafts() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val a = store.newConversation()
+        val b = store.newConversation()
+        store.append(a, Turn("问题 A", "回答 A", "succeeded"))
+        store.append(b, Turn("问题 B", "回答 B", "succeeded"))
+        val vm = vm(store)
+        vm.openConversation(a)
+        vm.input("草稿 A")
+        vm.openConversation(b)
+        vm.input("草稿 B")
+        vm.openConversation(a)
+        runCurrent()
+        assertEquals("草稿 A", vm.ui.value.input)
+
+        // 在 A 进入编辑,再改一点编辑框里的字
+        assertTrue(vm.startEditMessage(0))
+        assertEquals(0, vm.ui.value.editing?.turnIndex)
+        vm.input("改了一半")
+
+        vm.openConversation(b)
+        runCurrent()
+
+        // 切到 B:A 的编辑结束,B 自己的草稿还在,旧编辑横条不再挂在 B 上
+        assertEquals(b, vm.ui.value.conversationId)
+        assertNull(vm.ui.value.editing)
+        assertEquals("草稿 B", vm.ui.value.input)
+        // 仅保存不会因 A 的旧编辑状态写 B 的历史
+        assertFalse(vm.saveEditOnly())
+        assertEquals(listOf("问题 B"), store.turns(b).map { it.userText })
+        // 取消也不会把 A 编辑前的草稿套进 B
+        vm.cancelEditMessage()
+        assertNull(vm.ui.value.editing)
+        assertEquals("草稿 B", vm.ui.value.input)
+
+        // 切回 A:仍取回编辑前的草稿,而不是编辑时输入的文字
+        vm.openConversation(a)
+        runCurrent()
+        assertEquals(a, vm.ui.value.conversationId)
+        assertNull(vm.ui.value.editing)
+        assertEquals("草稿 A", vm.ui.value.input)
+        assertEquals(listOf("问题 A"), store.turns(a).map { it.userText })
+    }
+
+    private fun TestScope.editingVm(vararg turns: Turn, store: ConversationStore = ConversationStore(tmp.newFolder())): ChatViewModel {
+        val id = store.newConversation()
+        turns.forEach { store.append(id, it) }
+        val vm = vm(store)
+        vm.openConversation(id)
+        runCurrent()
+        vm.input("stashed draft")
+        assertTrue(vm.startEditMessage(0))
+        return vm
+    }
+
+    @Test fun sendingDirectlyWhileEditingPreservesTheEditAndDraft() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val vm = editingVm(Turn("original", "reply", "succeeded"), store = store)
+        vm.input("edited text")
+        val before = vm.ui.value
+        val id = requireNotNull(before.conversationId)
+        val turns = store.turns(id)
+        assertEquals("stashed draft", before.editing?.stashedDraft?.input)
+
+        assertFalse(vm.send(before.input, ok))
+
+        assertEquals(before, vm.ui.value)
+        assertEquals(turns, store.turns(id))
+        assertTrue(calls.none { it.startsWith("start:") })
+        vm.cancelEditMessage()
+        assertEquals("stashed draft", vm.ui.value.input)
+    }
+
+    @Test fun submittingUnchangedTextClosesTheEditWithoutResending() = runTest {
+        for (spoken in listOf(null, "text")) {
+            val vm = editingVm(Turn("original text", "reply", "succeeded"))
+            if (spoken != null) vm.input("original")
+            vm.submitComposer(ok, spoken) { error("Unexpected edit confirmation") }
+
+            assertNull(vm.ui.value.editing)
+            assertEquals("stashed draft", vm.ui.value.input)
+            assertEquals("original text", vm.ui.value.exchanges.single().goal)
+            assertTrue(calls.none { it.startsWith("start:") })
+        }
+    }
+
+    @Test fun submittingChangedTextWithAReplyOrLaterTurnRequiresConfirmation() = runTest {
+        val histories = listOf(
+            listOf(Turn("original", "reply", "succeeded")),
+            listOf(Turn("original", "", "succeeded"), Turn("later", "reply", "succeeded")),
+        )
+        for (turns in histories) for (spoken in listOf(null, "change")) {
+            val vm = editingVm(*turns.toTypedArray())
+            val before = vm.ui.value
+            if (spoken == null) vm.input("original change")
+            var confirmations = 0
+            vm.submitComposer(ok, spoken) { confirmations++ }
+
+            assertEquals(1, confirmations)
+            assertEquals(before.editing, vm.ui.value.editing)
+            assertEquals(before.exchanges, vm.ui.value.exchanges)
+            assertEquals("original change", vm.ui.value.input)
+            assertTrue(calls.none { it.startsWith("start:") })
+        }
+    }
+
+    @Test fun submittingChangedTextToTheLastUnansweredTurnReplacesIt() = runTest {
+        for (spoken in listOf(null, "change")) {
+            val vm = editingVm(Turn("original", "", "succeeded"))
+            if (spoken == null) vm.input("original change")
+            vm.submitComposer(ok, spoken) { error("Unexpected edit confirmation") }
+
+            val replacement = vm.ui.value.exchanges.single()
+            assertEquals("original change", replacement.goal)
+            assertEquals(listOf("original"), replacement.editHistory)
+            assertNull(vm.ui.value.editing)
+            assertEquals("stashed draft", vm.ui.value.input)
+        }
+    }
+
+    @Test fun blockedEditKeepsSubmittedTextWithoutRequestingConfirmation() = runTest {
+        for (spoken in listOf(null, "change")) {
+            val vm = editingVm(Turn("original", "reply", "succeeded"))
+            val before = vm.ui.value
+            active.value = listOf(requireNotNull(before.conversationId))
+            if (spoken == null) vm.input("original change")
+            vm.submitComposer(ok, spoken) { error("Unexpected edit confirmation") }
+
+            assertEquals(before.editing, vm.ui.value.editing)
+            assertEquals(before.exchanges, vm.ui.value.exchanges)
+            assertEquals("original change", vm.ui.value.input)
+            assertTrue(calls.none { it.startsWith("start:") })
+        }
+    }
+
     @Test fun unsentNewConversationCanBeReopenedAndDeleted() = runTest {
         val vm = vm()
         vm.input("\nnot sent yet")
@@ -3458,6 +3594,40 @@ class ChatViewModelTest {
         assertEquals(1, vm.ui.value.attachments.size)
     }
 
+    // 编辑后重发:原话带的附件已经不在工作区 → 不发,这一轮和之后的轮次都还在(和带附件的普通发送一样),停在编辑状态、点名文件
+    @Test fun resendingAnEditedTurnWhoseAttachmentIsGoneKeepsTheLaterTurns() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val source = store.newConversation()
+        val path = "/workspace/inbox/a.pdf"
+        val original = "看看\n附件:$path(2 B)"
+        store.append(source, Turn(original, "好", "succeeded"))
+        store.append(source, Turn("后来的一句", "也好", "succeeded"))
+        val workspace = object : BranchWorkspace {
+            override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(0)
+            override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long) =
+                paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.COPIED, 2) }
+            override suspend fun checkInboxAttachments(targetId: String, paths: List<String>) =
+                paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.MISSING) }
+        }
+        val vm = ChatViewModel(backgroundScope, state, stage, actions, store, branchWorkspace = workspace, shownTask = shown, activeConversations = active).also { runCurrent() }
+        vm.openConversation(source)
+        runCurrent()
+
+        assertTrue(vm.startEditMessage(0))
+        vm.input("再看看")
+        assertTrue(vm.saveEditAndResend(ok))
+        runCurrent()
+
+        // 存档和界面都还是原来的两轮,没有开始任务
+        assertEquals(listOf(original, "后来的一句"), store.turns(source).map { it.userText })
+        assertEquals(listOf(original, "后来的一句"), vm.ui.value.exchanges.map { it.goal })
+        assertTrue(calls.none { it.startsWith("start:") })
+        // 还停在编辑状态,输入框上方点名没能添加的文件
+        assertEquals(0, vm.ui.value.editing?.turnIndex)
+        assertEquals("再看看", vm.ui.value.input)
+        assertEquals(listOf("a.pdf"), vm.ui.value.rejectedAttachments.map { it.name })
+    }
+
     /** 第一轮之前没有轮次:新对话是空的;原消息带附件时提示重新添加。 */
     @Test fun branchBeforeTheFirstTurnIsEmptyAndFlagsAttachments() = runTest {
         val store = ConversationStore(tmp.newFolder())
@@ -3706,6 +3876,25 @@ class ChatViewModelTest {
         assertNull(store.settings(id).main)
         assertNull(vm.ui.value.mainModel.override)
         assertEquals("m1", vm.ui.value.mainModel.label)
+    }
+
+    @Test fun thinkingEffortIsKeptWithTheModelChoiceAndFollowGlobalClearsIt() = runTest {
+        val store = ConversationStore(tmp.newFolder())
+        val choice = ModelChoice.Model("cfg-2")
+        val catalog = FakeMainModelCatalog(global = "m1", options = listOf(MainModelOption(choice, "m2")),
+            labels = mapOf(choice to "m2"), allowed = setOf(choice))
+        val vm = ChatViewModel(backgroundScope, state, stage, actions, store, mainModels = catalog, shownTask = shown, activeConversations = active).also { runCurrent() }
+
+        vm.chooseReasoningEffort("high")
+        vm.chooseMainModel(choice)
+        assertEquals("high", vm.ui.value.mainModel.effort)
+        assertTrue(vm.send("想深一点", ok))
+        val id = vm.ui.value.conversationId!!
+        assertEquals(com.wangzan101.mika.chat.ConversationSettings(choice, "high"), store.settings(id))
+        assertEquals("high", store.runReasoningEffort(id))
+        vm.chooseReasoningEffort(null)
+        assertEquals(com.wangzan101.mika.chat.ConversationSettings(choice), store.settings(id))
+        assertNull(vm.ui.value.mainModel.effort)
     }
 
     @Test fun assignedButUnmaterializedConversationDoesNotGetEarlySidecar() = runTest {

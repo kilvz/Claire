@@ -26,6 +26,8 @@ const val CONDITION_NOT_MET = "condition_not_met"
 const val CONDITION_UNCHANGED = "condition_unchanged"
 const val CONDITION_COOLDOWN = "cooldown"
 const val CONDITION_PLAN_EDITED = "plan_edited"
+/** 用户暂停了条件计划:正在跑的那次检查办完也不再派发动作。 */
+const val CONDITION_PLAN_DISABLED = "plan_disabled"
 
 /** The edit screen may have been open for a long time; keep the latest check state from storage unless the user changed the check rules. */
 internal fun TriggerDefinition.withConditionHistoryFrom(previous: TriggerDefinition): TriggerDefinition {

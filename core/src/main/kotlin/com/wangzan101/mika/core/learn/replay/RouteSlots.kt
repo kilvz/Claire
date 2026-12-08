@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.learn.replay
 
+import com.wangzan101.mika.core.miniapp.PageValues
+
 /**
  * Takes the parameters from between the template's fixed literal fragments, preserving the exact original text
  * (including whitespace at either end of a parameter). Only a unique split is accepted.
@@ -12,14 +14,17 @@ internal object RouteSlots {
     private const val MAX_SLOTS = 8
     private const val MAX_SEARCH = 128
 
-    fun extract(route: Route, goal: String): List<String>? {
-        if (goal.length > MAX_CHARS || route.template.length > MAX_CHARS || route.slots !in 0..MAX_SLOTS) return null
-        val holes = SLOT.findAll(route.template).toList()
+    fun extract(route: Route, said: String): List<String>? {
+        // 原话和模板都按原字比(去掉小应用页面值的标记,见 PageValues)
+        val goal = PageValues.plain(said)
+        val template = PageValues.plain(route.template)
+        if (goal.length > MAX_CHARS || template.length > MAX_CHARS || route.slots !in 0..MAX_SLOTS) return null
+        val holes = SLOT.findAll(template).toList()
         val ids = holes.map { it.groupValues[1].toIntOrNull() ?: return null }
         // the recorder numbers slots in the order of operations, not necessarily in utterance order; templates with
         // duplicate or missing numbers are not guessed at.
         if (ids.sorted() != (1..route.slots).toList()) return null
-        val parts = SLOT.split(route.template)
+        val parts = SLOT.split(template)
         if (holes.isEmpty()) return emptyList<String>().takeIf {
             goal.filterNot(Char::isWhitespace) == parts.single().filterNot(Char::isWhitespace)
         }

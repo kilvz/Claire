@@ -6,7 +6,7 @@
     <string name="trigger_not_started">Задача по расписанию не запустилась</string>
     <string name="trigger_interrupted_body">Задача по расписанию была прервана, и её результат подтвердить нельзя. Сначала проверьте, что произошло на самом деле; Claire не будет повторять её автоматически.</string>
     <string name="trigger_unconfirmed">Нужно проверить результат задачи по расписанию</string>
-    <string name="trigger_unlock_failed">Задаче по расписанию не удалось пробудить или разблокировать телефон. Разблокируйте его перед следующим запуском или проверьте «Разрешить удалённое пробуждение и разблокировку» и сохранённые данные блокировки экрана в разделе «Настройки › Подключить компьютер».</string>
+    <string name="trigger_unlock_failed">Задаче по расписанию не удалось пробудить или разблокировать телефон. Разблокируйте его перед следующим запуском или проверьте «Разрешить удалённое пробуждение и разблокировку» и сохранённые данные блокировки экрана в разделе «Настройки › Дополнительно › Подключить компьютер».</string>
     <string name="trigger_alarm_title">Для задач по расписанию нужно разрешение «Будильники и напоминания»</string>
     <string name="trigger_alarm_body">Без него задачи по расписанию могут запускаться с опозданием или не запускаться вовсе. Нажмите здесь, чтобы включить его.</string>
     <string name="op_failed">Что-то пошло не так</string>
@@ -76,6 +76,7 @@
     <string name="plans_next">%1$s · следующий запуск: %2$s</string>
     <string name="plans_condition">Запускается, только если: %1$s · %2$s</string>
     <string name="plans_last">Последний раз: %1$s · %2$s</string>
+    <string name="plans_failed_reason">Не удалось: %1$s</string>
     <string name="plans_never_run">Ещё не запускалась</string>
     <string name="plans_source_user">Вручную</string>
     <string name="plans_source_model">Модель</string>
@@ -134,4 +135,10 @@
     <string name="plans_preauth_call_number_hint">напр. +1 202 555 0123</string>
     <string name="plans_preauth_call_foot">При срабатывании расписания автоматический звонок разрешён только на этот точный номер. Любой другой номер по-прежнему требует подтверждения.</string>
     <string name="plans_preauth_call_invalid">Введите номер телефона: от 7 до 15 цифр, можно начать с +</string>
+    <string name="plans_completed_n">Выполнено %1$d</string>
+    <string name="plans_none_completed">Завершённых разовых заданий пока нет</string>
+    <string name="plans_exit_after_title">Выходить из Mika после запланированных задач</string>
+    <string name="plans_exit_after_sub">Когда запланированная задача завершена и других задач нет, Mika закрывается и останавливает фоновые службы, включая подключение к компьютеру и WeChat. Следующая запланированная задача выполнится вовремя; откройте Mika, чтобы всё вернуть.</string>
+    <string name="plans_screen_off_unsupported">Этот телефон не может работать на заблокированном экране (ниже Android 13). Шаги на телефоне подождут, пока вы его разблокируете</string>
+    <string name="plans_screen_off_unsupported_value">Не поддерживается</string>
 </resources>

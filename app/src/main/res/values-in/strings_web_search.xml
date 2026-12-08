@@ -8,6 +8,7 @@
     <string name="web_search_note_exa">Perlu kunci API. Memakai pencarian Exa (api.exa.ai).</string>
     <string name="web_search_note_deepseek">Perlu kunci API (kunci obrolan bisa dipakai). Hasil berasal dari pencarian DeepSeek (api.deepseek.com).</string>
     <string name="web_search_note_searxng">Instans SearXNG milik Anda sendiri, tanpa kunci. Instans harus mengizinkan keluaran JSON (tambahkan json ke search.formats di settings.yml).</string>
+    <string name="web_search_note_ollama">Perlu kunci API dari akun Ollama gratis. Memakai pencarian web Ollama (ollama.com); halaman web juga dibaca lewat Ollama lebih dulu.</string>
     <string name="web_search_api_key_required">Kunci API (wajib)</string>
     <string name="web_search_missing_key">%1$s memerlukan kunci API agar bisa digunakan.</string>
     <string name="web_search_get_key">Dapatkan kunci API</string>

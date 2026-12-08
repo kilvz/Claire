@@ -93,4 +93,9 @@
     <string name="voice_fallback_pick_title">پشتیبان برای %1$s</string>
     <string name="voice_fallback_none">هنوز مدل دیگری نمی‌تواند پشتیبان باشد</string>
     <string name="voice_fallback_pick_option">%1$s · %2$s</string>
+    <string name="voice_service_delete_title">این سرویس گفتار حذف شود؟</string>
+    <string name="voice_service_delete_message">«%1$s» و %2$d مدل گفتار آن حذف می‌شوند و این عمل قابل بازگشت نیست. اطلاعات احراز هویت سرویس نیز پاک می‌شود.</string>
+    <string name="voice_service_delete_confirm">حذف</string>
+    <string name="voice_service_delete_cancel">انصراف</string>
+    <string name="voice_service_deleted">«%1$s» حذف شد</string>
 </resources>

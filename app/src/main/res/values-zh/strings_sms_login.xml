@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">短信验证码登录（实验性）</string>
+    <string name="sms_login_title">短信验证码登录</string>
     <string name="sms_login_enable">允许短信验证码登录</string>
     <string name="sms_login_default_off">默认关闭 · 本机可信配置</string>
     <string name="sms_login_limits">对已配置原生 App 自动登录：严格匹配 App 签名、发送方、服务和账户，无需逐次确认。身份、权限或成功证据不足时手工接管。验证后恢复原生文字读屏；本次任务图像留在本机。</string>

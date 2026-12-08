@@ -56,6 +56,14 @@ class StepSummaryTest {
         assertEquals(s.intent, kept.intent)
     }
 
+    /** 事实和用意按单元截到 100 个:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    @Test fun clipsWholeCharacters() {
+        val long = "x".repeat(99) + "🎉还有"
+        val s = StepSummary("g").next("step → done", listOf(buildJsonObject { put("currentApp", long) }), long)
+        assertEquals("x".repeat(99) + "…", s.facts["apps visited"]!!.single())
+        assertEquals("x".repeat(99) + "…", s.intent)
+    }
+
     @Test fun renderListsGoalFactsProgressAndIntent() {
         val text = StepSummary("goal").next("step 1 → done", listOf(result), "plan").render("HEADER")
         assertTrue(text.startsWith("HEADER\n"))

@@ -8,6 +8,7 @@ import com.wangzan101.mika.core.model.Message
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.prompt.Prompts
+import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.core.model.decision.DecisionModel
 import com.wangzan101.mika.core.model.decision.DecisionPolicy
 import kotlinx.coroutines.CancellationException
@@ -26,10 +27,8 @@ import kotlinx.serialization.json.put
 data class RouteChoice(val route: Route, val slots: List<String>)
 
 /**
- * Finds a previously successful route at the start of a task: first take candidates by app and literal similarity,
- * then use a single model call (skipped when there are no candidates) to pick one and extract the slot values.
- * Code then verifies once more: the number of slot values must be right, and each of them must be a verbatim segment of
- * the current utterance. [store] is also used by the loop to update route counters.
+ * 任务开始时找一条以往成功的路线:先按 App 与字面相似度取候选,再用一次模型调用(没有候选、或只有一条不带参数且逐字就是原话的就不调)选定并抽出槽值。
+ * 代码再核一遍:槽值个数要对,且每个都是本次原话里逐字出现的一段。[store] 也供循环更新路线计数。
  */
 class RouteMatcher(
     private val model: ChatModel,
@@ -40,10 +39,11 @@ class RouteMatcher(
 ) {
 
     fun candidates(goal: String, limit: Int = 5): List<Route> {
-        val apps = knowledge?.matchTask(goal, Int.MAX_VALUE)?.flatMap { it.packages }?.toSet().orEmpty()
-        val g = bigrams(goal)
+        val words = PageValues.plain(goal)
+        val apps = knowledge?.matchTask(words, Int.MAX_VALUE)?.flatMap { it.packages }?.toSet().orEmpty()
+        val g = bigrams(words)
         return store.all().filter { !it.disabled }
-            .map { it to jaccard(g, bigrams(SLOT.replace(it.template, "\u0000"))) }
+            .map { it to jaccard(g, bigrams(SLOT.replace(PageValues.plain(it.template), "\u0000"))) }
             .filter { (r, sim) -> sim >= MIN_SIMILARITY || r.packages.any(apps::contains) }
             .sortedByDescending { it.second }
             .take(limit)
@@ -53,12 +53,19 @@ class RouteMatcher(
     suspend fun choose(goal: String): RouteChoice? {
         val list = candidates(goal)
         if (list.isEmpty()) return null
+        // 抽槽、核对按原字(小应用页面填进来的值带着标记,见 PageValues);交给模型的照旧是带标记的原话,出口处包成数据
+        val words = PageValues.plain(goal)
+        // 参数可由原话唯一确定、填回模板正好是原话的路线
+        val choices = list.mapNotNull { route -> RouteSlots.extract(route, words)?.let { validated(route, it, words) } }
+        // 只有一条、而且没有参数、模板逐字就是原话:不用再问模型选哪条(回放每一步照样核对,对不上交还模型)。
+        // 有参数的照旧问:槽值可能把多出来的要求整个吞进去(「写{1}」对上「写买牛奶然后分享给张三」)
+        choices.singleOrNull()?.takeIf { it.route.slots == 0 }?.let {
+            onDecision("single")
+            return it
+        }
         if (decision != null) {
-            // only routes whose parameters can be uniquely determined from the utterance are handed to the decision
-            // model; it is not used to generate text.
-            // Ambiguous templates, no match, service failure or low confidence all keep the original model extraction
-            // and the original strict validation.
-            val choices = list.mapNotNull { route -> RouteSlots.extract(route, goal)?.let { validated(route, it, goal) } }
+            // 只把参数可由原话唯一确定的路线交给决策模型,不用它生成文字。
+            // 歧义模板、无匹配、服务失败或不确定均保留原模型抽取和原来的严格校验。
             if (choices.isNotEmpty()) {
                 val routesById = choices.mapIndexed { i, c -> "route_$i" to c }.toMap()
                 val options = routesById.mapValues { it.value.route.template } +
@@ -70,7 +77,8 @@ class RouteMatcher(
                             put("routes", buildJsonObject {
                                 routesById.forEach { (id, c) -> put(id, buildJsonObject {
                                     put("template", c.route.template)
-                                    put("boundParameters", JsonArray(c.slots.map(::JsonPrimitive)))
+                                    // 槽值按原字抽出来(回放时照它输入);给模型看的那份从原话里照原样带上标记,页面值出口处照样包成数据
+                                    put("boundParameters", JsonArray(c.slots.map { JsonPrimitive(PageValues.excerpt(goal, it)) }))
                                     put("tools", JsonArray(c.route.steps.map { JsonPrimitive(it.tool) }))
                                 }) }
                             })
@@ -104,7 +112,7 @@ class RouteMatcher(
         } catch (e: Exception) {
             return null
         }
-        return parse(reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }, list, goal)
+        return parse(reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }, list, words)
     }
 
     companion object {
@@ -135,14 +143,14 @@ class RouteMatcher(
             return validated(route, slots, goal)
         }
 
-        internal fun validated(route: Route, slots: List<String>, goal: String): RouteChoice? {
+        internal fun validated(route: Route, slots: List<String>, said: String): RouteChoice? {
             if (slots.size != route.slots) return null
-            // each slot value occurs in the utterance exactly once, and filling the slot values back into the template
-            // must reproduce the utterance exactly: the slot boundaries line up with the template's fixed text
-            // (e.g. "Ann" cannot be carved out of "Anna")
+            val goal = PageValues.plain(said)
+            // 每个槽值在原话里恰好出现一次,且把槽值填回模板要正好得到原话:槽的边界和模板的固定文字对齐
+            // (「张三」不能从「张三丰」里抠出来)
             if (slots.any { it.isBlank() || occurrences(goal, it) != 1 }) return null
             var unknown = false
-            val filled = SLOT_N.replace(route.template) { m -> slots.getOrNull(m.groupValues[1].toInt() - 1) ?: run { unknown = true; "" } }
+            val filled = SLOT_N.replace(PageValues.plain(route.template)) { m -> slots.getOrNull(m.groupValues[1].toInt() - 1) ?: run { unknown = true; "" } }
             if (unknown || squash(filled) != squash(goal)) return null
             return RouteChoice(route, slots)
         }

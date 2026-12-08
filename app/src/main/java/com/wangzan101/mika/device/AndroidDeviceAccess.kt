@@ -4,7 +4,7 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.graphics.Rect
 import android.os.Build
-import android.os.PowerManager
+import android.os.SystemClock
 import android.os.UserManager
 import android.text.InputType
 import android.util.Log
@@ -13,6 +13,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.core.device.CredentialKind
+import com.wangzan101.mika.core.device.CredentialProbe
 import com.wangzan101.mika.core.device.DeviceAccess
 import com.wangzan101.mika.core.device.DeviceAccessPort
 import com.wangzan101.mika.core.device.DeviceCredential
@@ -21,6 +22,7 @@ import com.wangzan101.mika.settings.DeviceAccessSettings
 import com.wangzan101.mika.settings.KeystoreKeyCipher
 import com.wangzan101.mika.shell.IMikaShell
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -30,18 +32,62 @@ class AndroidDeviceAccess(context: Context, helper: () -> IMikaShell?) {
     val access = DeviceAccess(AndroidDeviceAccessPort(context, helper), settings)
 }
 
+/**
+ * 锁屏上输凭据(读凭据页、往 SystemUI 定向注入)要安卓 13 起才有的可信虚拟屏和逐屏无障碍窗口。
+ * 更早的系统设了 PIN、密码锁屏时锁屏不能自动运行;滑动解锁或没设锁屏的照常 dismiss。设置页按这里如实显示。
+ */
+object CredentialUnlock {
+    fun supported(sdk: Int = Build.VERSION.SDK_INT): Boolean = sdk >= Build.VERSION_CODES.TIRAMISU
+}
+
 internal class AndroidDeviceAccessPort(context: Context, private val helper: () -> IMikaShell?) : DeviceAccessPort {
-    private val power = context.getSystemService(PowerManager::class.java)
+    /** 锁屏和凭据页都在主屏上:「亮着」看主屏,不看任意显示组。 */
+    private val mainScreen = MainScreen(context)
     private val keyguard = context.getSystemService(KeyguardManager::class.java)
     private val user = context.getSystemService(UserManager::class.java)
 
     override suspend fun state() = withContext(Dispatchers.IO) {
-        DeviceState(power.isInteractive, keyguard.isKeyguardLocked, keyguard.isDeviceLocked,
+        DeviceState(mainScreen.on, keyguard.isKeyguardLocked, keyguard.isDeviceLocked,
             keyguard.isDeviceSecure, helper() != null, user.isUserUnlocked)
     }
 
     override suspend fun wake(): Boolean = withContext(Dispatchers.IO) { runCatching { helper()?.wakeDevice() == true }.getOrDefault(false) }
     override suspend fun dismiss(): Boolean = withContext(Dispatchers.IO) { runCatching { helper()?.dismissDeviceKeyguard() == true }.getOrDefault(false) }
+
+    /**
+     * 锁屏面板可通过无障碍动作直接显示凭据页。动态壁纸也接收触摸的系统会拒绝定向触摸,
+     * 所以在 dismiss 切走该面板前优先试它的显式动作。凭据按键仍由助手只投给 SystemUI。
+     */
+    override suspend fun revealCredentialFromLockscreen(afterWake: Boolean, authorized: () -> Boolean): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!CredentialUnlock.supported()) return@withContext false
+            val service = ScreenAccessibility.instance.value ?: return@withContext false
+            val deadline = SystemClock.elapsedRealtime() + if (afterWake) PANEL_WAIT_MS else 0
+            fun active() = mainScreen.on && keyguard.isKeyguardLocked && keyguard.isDeviceLocked && keyguard.isDeviceSecure
+            val action = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id
+            do {
+                if (!authorized() || !active()) return@withContext false
+                val panel = runCatching {
+                    val window = service.windowsOn(Display.DEFAULT_DISPLAY).singleOrNull { it.isFocused }
+                        ?: return@runCatching null
+                    val root = window.root?.takeIf { it.packageName?.toString() == SYSTEM_UI }
+                    root?.findAccessibilityNodeInfosByViewId(NOTIFICATION_PANEL)?.singleOrNull { node ->
+                        node.packageName?.toString() == SYSTEM_UI && node.viewIdResourceName == NOTIFICATION_PANEL &&
+                            node.windowId == window.id && node.isVisibleToUser && node.isEnabled &&
+                            node.actionList.any { it.id == action }
+                    }
+                }.getOrNull()
+                if (panel != null) {
+                    return@withContext authorized() && active() &&
+                        runCatching { panel.performAction(action) }.getOrDefault(false)
+                }
+                val remaining = deadline - SystemClock.elapsedRealtime()
+                if (remaining <= 0) return@withContext false
+                delay(minOf(PANEL_POLL_MS, remaining))
+            } while (SystemClock.elapsedRealtime() < deadline)
+            false
+        }
+
     override suspend fun revealCredential(): Boolean = withContext(Dispatchers.IO) {
         runCatching { helper()?.revealDeviceCredential() == true }.getOrDefault(false)
     }
@@ -51,8 +97,8 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
      * Only large-area targets are accepted; small text links such as "cancel" and "emergency call" are excluded; if nothing qualifies, nothing is tapped.
      */
     override suspend fun revealCredentialFallback(): Boolean = withContext(Dispatchers.IO) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@withContext false
-        if (!power.isInteractive || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return@withContext false
+        if (!CredentialUnlock.supported()) return@withContext false
+        if (!mainScreen.on || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return@withContext false
         val service = ScreenAccessibility.instance.value ?: return@withContext false
         for (keyguardRoot in keyguardRoots(service).roots) {
             val root = keyguardRoot.root
@@ -76,7 +122,6 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
             if (target != null) {
                 val (cx, cy) = KeyguardReveal.center(target)
                 val ok = runCatching { helper()?.revealDeviceCredentialTap(cx, cy) == true }.getOrDefault(false)
-                Log.i(TAG, "keyguard: credential fallback tap at ($cx,$cy) sent=$ok")
                 return@withContext ok
             }
         }
@@ -84,33 +129,22 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     }
 
     /**
-     * Only accepts the single, type-matching password field in the main display's SystemUI. SIM PIN / unrecognizable pages are not attempted.
-     * When there is no password node, a complete and consistently laid-out numeric keypad can serve as the PIN input target; ordinary password and pattern pages are not downgraded.
-     * Credential key events must be injected only into the SystemUI window, relying on the targeted injection available from Android 13; older systems report unsupported before anything is held down, leaving no pause behind.
-     * When the input field does not have focus, ask it to focus first, and click it once if that fails; for a pure numeric keypad the container is not clicked, and only an already-focused SystemUI window is accepted.
-     * When it cannot be recognized, one line recording the reason is logged, containing no on-screen text.
+     * 只认主屏 SystemUI 中唯一、类型匹配的密码框。SIM PIN/无法识别的页面不尝试。
+     * 没有密码节点时,完整且布局一致的数字键盘可作为 PIN 输入目标;普通密码和图案页不降级。
+     * 凭据按键要只投给 SystemUI 的窗口,靠安卓 13 起的定向注入;更早的系统在占位之前就报不支持,不留下暂停。
+     * 输入框没拿到焦点时先请它聚焦,不行再点它一下;纯数字键盘不点击容器,只接受已聚焦的 SystemUI 窗口。
+     * 同一次扫描保留诊断,不含屏上文字。
      */
-    override suspend fun credentialReady(kind: CredentialKind): Boolean = withContext(Dispatchers.IO) {
-        val fields = credentialFields().filter { it.kind == kind }
-        val target = fields.singleOrNull() ?: return@withContext false.also {
-            Log.i(TAG, "keyguard: ${fields.size} matching field(s) for $kind")
-        }
-        val (field, window) = target
-        val ready = if (field == null) window.focused else field.isFocused ||
-            field.performAction(AccessibilityNodeInfo.ACTION_FOCUS) ||
-            field.performAction(AccessibilityNodeInfo.ACTION_CLICK) || window.focused
-        if (!ready) Log.i(TAG, "keyguard: target found but its SystemUI window is not focused")
-        ready
-    }
-
-    /** Read-only identification of the single current system credential input target: no focusing, no input, and no guessing the lock screen type from the container's name. */
-    override suspend fun detectedCredentialKind(): CredentialKind? = withContext(Dispatchers.IO) {
-        scanCredentialFields().targets.singleOrNull()?.kind
-    }
-
-    /** The restricted diagnostics MCP can return directly: only technical attributes of SystemUI windows, password nodes and the numeric keypad, with no node text. */
-    override suspend fun credentialDiagnostics(): List<String> = withContext(Dispatchers.IO) {
-        scanCredentialFields().diagnostics.also { Log.i(TAG, "keyguard diagnostics: ${it.joinToString()}") }
+    override suspend fun probeCredential(kind: CredentialKind): CredentialProbe? = withContext(Dispatchers.IO) {
+        val scan = scanCredentialFields() ?: return@withContext null
+        val matching = scan.targets.filter { it.kind == kind }
+        val ready = matching.singleOrNull()?.let { (field, window) ->
+            if (field == null) window.focused else field.isFocused ||
+                field.performAction(AccessibilityNodeInfo.ACTION_FOCUS) ||
+                field.performAction(AccessibilityNodeInfo.ACTION_CLICK) || window.focused
+        } ?: false
+        val detected = scan.targets.singleOrNull()?.kind
+        CredentialProbe(ready, detected, scan.diagnostics + KeyguardDiagnostics.probe(matching.size, detected, ready))
     }
 
     private data class CredentialTarget(val node: AccessibilityNodeInfo?, val window: KeyguardRoot, val kind: CredentialKind)
@@ -155,14 +189,10 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     }
     private data class CredentialScan(val targets: List<CredentialTarget>, val diagnostics: List<String>)
 
-    private fun credentialFields(): List<CredentialTarget> = scanCredentialFields().targets
-
-    private fun scanCredentialFields(): CredentialScan {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+    private fun scanCredentialFields(): CredentialScan? {
+        if (!mainScreen.on || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return null
+        if (!CredentialUnlock.supported()) {
             return CredentialScan(emptyList(), listOf("api_below_33"))
-        }
-        if (!power.isInteractive || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) {
-            return CredentialScan(emptyList(), listOf("keyguard_not_active"))
         }
         val service = ScreenAccessibility.instance.value
             ?: return CredentialScan(emptyList(), listOf("accessibility_unavailable")).also {
@@ -234,7 +264,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     }
 
     override suspend fun enter(credential: DeviceCredential): Boolean {
-        if (!credentialReady(credential.kind)) return false
+        if (probeCredential(credential.kind)?.ready != true) return false
         return withContext(Dispatchers.IO) {
             val clear = residualClear(credential.kind)
             val bytes = ByteArray(credential.value.size) { credential.value[it].code.toByte() }
@@ -245,7 +275,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
 
     /** When the credential field already has input, backspace as many times as its current length; an empty field (the most common case, and also the biometric-first page) is not cleared, so a DEL on an empty field cannot dismiss the password page. */
     private fun residualClear(kind: CredentialKind): Int {
-        val target = credentialFields().singleOrNull { it.kind == kind } ?: return 0
+        val target = scanCredentialFields()?.targets?.singleOrNull { it.kind == kind } ?: return 0
         val node = target.node ?: return 0
         val length = runCatching { node.text?.length ?: 0 }.getOrDefault(0)
         return length.coerceIn(0, MAX_CLEAR)
@@ -254,6 +284,9 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     private companion object {
         const val TAG = "MikaDeviceAccess"
         const val SYSTEM_UI = "com.android.systemui"
+        const val NOTIFICATION_PANEL = "$SYSTEM_UI:id/notification_panel"
+        const val PANEL_WAIT_MS = 750L
+        const val PANEL_POLL_MS = 100L
         const val MAX_WINDOW_DIAGNOSTICS = 6
         const val MAX_FIELD_DIAGNOSTICS = 8
         const val MAX_DIAGNOSTICS = 20

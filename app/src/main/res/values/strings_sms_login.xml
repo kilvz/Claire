@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">SMS login (experimental)</string>
+    <string name="sms_login_title">SMS login</string>
     <string name="sms_login_enable">Allow SMS login</string>
     <string name="sms_login_default_off">Off by default · trusted local profiles</string>
     <string name="sms_login_limits">Automatic login for configured native apps: exact app signature, sender, service and account matching. No per-login confirmation. Missing identity, permission or verified success stays manual. Native text observation resumes after verification; images remain local during this run.</string>

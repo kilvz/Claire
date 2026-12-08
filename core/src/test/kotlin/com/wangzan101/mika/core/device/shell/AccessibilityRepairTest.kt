@@ -148,6 +148,16 @@ class AccessibilityRepairTest {
         assertEquals(1, rig.restarts.size)
     }
 
+    /** 写系统设置被拒:放弃时记下系统给的原因,给设置页、自检和诊断信息。 */
+    @Test
+    fun givingUpKeepsTheSystemReason() = runTest {
+        val rig = Rig(result = PermissionResult.Failed("settings put: SecurityException")).also { it.start(this) }
+        advanceTimeBy(120_000)
+        val last = rig.repair.last.value!!
+        assertFalse(last.restarted)
+        assertEquals("settings put: SecurityException", last.error)
+    }
+
     @Test
     fun givesUpAfterLimitWithBackoff() = runTest {
         val rig = Rig(comesBack = false).also { it.start(this) }
@@ -157,7 +167,9 @@ class AccessibilityRepairTest {
         val gap = rig.restarts[1] - rig.restarts[0]
         assertTrue("gap $gap", gap >= AccessibilityRepair.CONNECT_TIMEOUT_MS + AccessibilityRepair.BACKOFF_MS)
         assertFalse(rig.repair.last.value!!.restarted)
-        // Once the attempts are exhausted, later state changes (the helper dropping and coming back) trigger no more tries
+        // 命令都成功、只是没连上:没有系统给的原因
+        assertNull(rig.repair.last.value!!.error)
+        // 用尽之后状态再变(助手掉线又回来)也不再试
         rig.helper.value = BuiltinShellStatus.Connecting
         runCurrent()
         rig.helper.value = BuiltinShellStatus.Running

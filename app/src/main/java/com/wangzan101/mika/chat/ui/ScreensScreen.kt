@@ -107,7 +107,7 @@ fun ScreensScreen(taskState: TaskCenterState, onBack: () -> Unit, onOpenConversa
         // Each task's state, screen, browser and things done each have their own stream: combined, a change in any one of them re-sorts along with it
         combine(list.map { run ->
             combine(run.state, run.displayId, run.webOpen, run.activities) { s, id, web, acts ->
-                ScreenRow(run.key, run.conversationId, run.goal, id, s, web = web, acted = acts.size)
+                ScreenRow(run.key, run.conversationId, run.shownGoal, id, s, web = web, acted = acts.size)
             }
         }) { it.toList() }.collect { rows = it }
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sms_login_title">ورود با پیامک (آزمایشی)</string>
+    <string name="sms_login_title">ورود با پیامک</string>
     <string name="sms_login_enable">اجازهٔ ورود با پیامک</string>
     <string name="sms_login_default_off">پیش‌فرض خاموش · تنظیمات محلی مورد اعتماد</string>
     <string name="sms_login_limits">ورود خودکار در برنامه‌های بومی تنظیم‌شده با تطبیق امضا، فرستنده، سرویس و حساب؛ بدون تأیید هر بار. بدون مجوز یا مدرک موفقیت، دستی اقدام کنید. پس از تأیید، خواندن متن ادامه می‌یابد؛ تصاویر محلی می‌مانند.</string>

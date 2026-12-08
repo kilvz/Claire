@@ -33,12 +33,14 @@ sealed class ModelError(message: String, cause: Throwable? = null) : Exception(m
     class ModelNotFound(val model: String = "", val detail: String = "") :
         ModelError(if (model.isEmpty()) "Model not found" else "Model \"$model\" not found")
     /**
-     * The provider has this model, but this account cannot use it (not activated, no permission, not purchased); [detail] is the provider's wording (clipped), empty when absent.
-     * Switching to another model or enabling it in the provider's dashboard is required; retrying does not help. See [ModelAccessErrors].
+     * 服务商有这个模型,这个账号却用不了(没开通、没权限、没买);[detail] 是服务端的原话(截短),没有为空。
+     * 换一个模型或到服务商后台开通才行,重试没用。见 [ModelAccessErrors]。
+     * [status] 是上游回的 HTTP 状态(不知道为 0):429 是这个账号在该模型上额度为零,403 是这个账号没开通或没权限。
+     * 这两种都按账号算,换同一服务商的另一把 Key(可能是另一个账号)也许就行,见 [keyRejectionOf]。
      */
-    class ModelNotAvailable(val model: String = "", val detail: String = "") :
-        ModelError(if (model.isEmpty()) "This account cannot use this model (not activated or no permission)" else "This account cannot use model \"$model\" (not activated or no permission)")
-    /** The server explicitly says this model does not support tool calling (a request with tools was rejected). Claire gets work done with tools, so it cannot be the main model. */
+    class ModelNotAvailable(val model: String = "", val detail: String = "", val status: Int = 0) :
+        ModelError(if (model.isEmpty()) "这个账号用不了该模型(没开通或没权限)" else "这个账号用不了模型「$model」(没开通或没权限)")
+    /** 服务端明说这个模型不支持调用工具(带工具的请求被拒)。Mika 干活靠工具,它当不了主模型。 */
     class ToolsUnsupported(val model: String = "") :
         ModelError(if (model.isEmpty()) "This model does not support tool calling" else "Model \"$model\" does not support tool calling")
     class Network(cause: Throwable? = null) : ModelError("Network connection failed", cause)
@@ -77,9 +79,17 @@ sealed class ModelError(message: String, cause: Throwable? = null) : Exception(m
      * this provider's API Key must be used instead. [account] is which provider, [detail] is the provider's wording (clipped), empty when absent.
      */
     class AccountPlanNotAllowed(val account: String, val detail: String = "") :
-        ModelError("Your ${account} subscription tier cannot use this API")
-    class BadResponse(detail: String = "", cause: Throwable? = null) :
-        ModelError(if (detail.isEmpty()) "The model returned content that could not be parsed" else "The model returned content that could not be parsed: $detail", cause)
+        ModelError("你的${account}订阅档位不能用这个接口")
+    /**
+     * 回复读不懂。[inStream] 为真的是流式回复途中坏了(帧不是合法 JSON、成功响应却没有内容、工具调用流缺名称或编号):
+     * 中转或服务商偶发的坏帧、空流,和 [StreamCut] 一样是一时的,重发同一个请求通常就好,同一条路重试、重试耗尽再换备援
+     * (见 [ModelErrors.streamFault])。整份回复的格式不符(非流式、或根本不是事件流)是确定性的,不重试。
+     */
+    class BadResponse(val detail: String = "", cause: Throwable? = null, val inStream: Boolean = false) :
+        ModelError(if (detail.isEmpty()) "模型返回了无法解析的内容" else "模型返回了无法解析的内容: $detail", cause) {
+        /** 同一个错误,记为流式途中出的。 */
+        fun inStream(): BadResponse = if (inStream) this else BadResponse(detail, cause, inStream = true)
+    }
     /**
      * The whole main-model chain was tried and all failed (MK-1 batch 2): [primary] is the main model's original error, and the failure message is based on it;
      * [entries] records each model in attempt order (name, the error it produced), with the main model itself first. Task/daily budget errors are not wrapped in this layer, they are passed through as-is.
@@ -99,9 +109,16 @@ sealed class ModelError(message: String, cause: Throwable? = null) : Exception(m
 /** Shared error classification: which errors are transient, where sending the same request again later may succeed. */
 object ModelErrors {
     fun transient(e: Throwable): Boolean = when (e) {
-        is ModelError.RateLimited, is ModelError.Network, is ModelError.StreamCut -> true
+        is ModelError.RateLimited, is ModelError.Network -> true
+        is ModelError.StreamCut, is ModelError.BadResponse -> streamFault(e)
         is ModelError.Server -> e.status in 500..599
         is ModelError.Proxy -> e.failure == ProxyFailure.Unreachable
         else -> false
     }
+
+    /**
+     * 这一次流式回复本身坏了:途中断开([ModelError.StreamCut]),或途中收到读不懂的内容([ModelError.BadResponse.inStream])。
+     * 重试、换备援、熔断都把这两种当同一类。
+     */
+    fun streamFault(e: Throwable): Boolean = e is ModelError.StreamCut || (e is ModelError.BadResponse && e.inStream)
 }

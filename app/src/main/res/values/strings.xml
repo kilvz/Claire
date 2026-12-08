@@ -67,7 +67,7 @@
     <string name="speech_doubao_provider">Volcengine · speech recognition</string>
     <string name="speech_doubao_model">Doubao streaming ASR 2.0</string>
     <string name="speech_doubao_note">Volcengine · separate speech credentials</string>
-    <string name="speech_doubao_missing">Configure the Doubao speech credentials in Settings › Model › Speech to text.</string>
+    <string name="speech_doubao_missing">Configure the Doubao speech credentials in Settings › Model › Voice input.</string>
     <string name="speech_doubao_new">New console</string>
     <string name="speech_doubao_legacy">Legacy console</string>
     <string name="speech_doubao_enter_app">Speech application ID</string>
@@ -103,7 +103,7 @@
     <string name="speech_bailian_model_label">Model</string>
     <string name="speech_bailian_other_model">Other</string>
     <string name="speech_bailian_privacy">Saving connects once to check the key, without sending audio. While you hold to talk, audio goes to Alibaba Cloud and is billed by duration. The key is encrypted on this phone.</string>
-    <string name="speech_bailian_missing">Set the Bailian API key in Settings › Model › Speech to text.</string>
+    <string name="speech_bailian_missing">Set the Bailian API key in Settings › Model › Voice input.</string>
     <string name="speech_bailian_remove">Remove saved API key</string>
     <string name="speech_live_save">Connect and use</string>
     <string name="speech_live_testing">Connecting…</string>
@@ -168,6 +168,10 @@
     <string name="drawer_project_delete_title">Delete this project?</string>
     <string name="drawer_project_delete_body">All chats and shared workspace files in "%1$s" will be deleted and cannot be recovered.</string>
     <string name="drawer_project_actions">Project actions</string>
+    <string name="drawer_project_env">Environment variables</string>
+    <string name="drawer_project_env_title">Environment variables · %1$s</string>
+    <string name="drawer_project_env_hint">One NAME=value per line. Every command run in this project, including tasks and subtasks started from its chats, gets them. Stored encrypted on this phone.</string>
+    <string name="drawer_project_env_invalid">Line %1$s is not valid: use NAME=value; names use letters, digits and _ and cannot be PATH, HOME, proxy or other built-in names.</string>
     <string name="chat_project_shared">Project</string>
     <string name="desk_report_line">%1$s: %2$s</string>
     <string name="desk_report_started">Started</string>

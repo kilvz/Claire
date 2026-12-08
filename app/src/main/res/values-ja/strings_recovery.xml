@@ -25,4 +25,9 @@
     <string name="rec_exclude_recents">最近のアプリから隠す</string>
     <string name="rec_exclude_recents_sub">システムの最近のアプリ一覧に Claire を表示しません。</string>
     <string name="rec_exclude_recents_failed">最近のアプリの表示設定を変更できませんでした。保存された選択は変更されていません。もう一度お試しください。</string>
+    <string name="rec_failed_reason">理由：%1$s</string>
+    <string name="rec_restart_failed">ユーザー補助サービスを自動で再起動できませんでした。</string>
+    <string name="rec_hint_oplus">OPPO・OnePlus・realme のスマホ：開発者向けオプションで「権限監視を無効にする」をオンにしてから、もう一度お試しください。</string>
+    <string name="rec_hint_xiaomi">Xiaomi・Redmi・POCO のスマホ：開発者向けオプションで「USB デバッグ（セキュリティ設定）」をオンにしてから、もう一度お試しください。</string>
+    <string name="rec_hint_generic">開発者向けオプションに、USB デバッグや権限監視に関するセキュリティのスイッチ（「USB デバッグ（セキュリティ設定）」「権限監視を無効にする」など）がないか確認し、デバッグからの権限付与を許可してからもう一度お試しください。</string>
 </resources>

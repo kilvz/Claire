@@ -21,7 +21,7 @@ import com.wangzan101.mika.settings.listModels
 import com.wangzan101.mika.settings.markTyped
 import com.wangzan101.mika.settings.markVerified
 import com.wangzan101.mika.settings.probe
-import com.wangzan101.mika.settings.plainApiKey
+import com.wangzan101.mika.settings.providerKeys
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.update
@@ -111,7 +111,7 @@ fun ModelSetupViewModel.testAndSave() {
     testJob?.cancel()
     _state.update { it.copy(form = it.form.copy(test = ListState.Running), probeNote = null, pickToProbe = null) }
     testJob = scope.launch {
-        val baseUrl = f.baseUrl.trim()
+        val baseUrl = Provider.cleanBaseUrl(f.baseUrl) ?: f.baseUrl.trim()
         val typed = f.typedModel
         val models = when (val r = listSafely { store.listModels(f.kind, baseUrl, key.ifEmpty { null }, f.sessionHeader) }) {
             is ModelListResult.Ok -> r.models
@@ -181,7 +181,7 @@ fun ModelSetupViewModel.saveWithoutTest() {
     testJob?.cancel()
     _state.update { it.copy(form = it.form.copy(test = ListState.Running), probeNote = null, pickToProbe = null) }
     testJob = scope.launch {
-        val baseUrl = f.baseUrl.trim()
+        val baseUrl = Provider.cleanBaseUrl(f.baseUrl) ?: f.baseUrl.trim()
         val typed = f.typedModel
         try {
             withContext(io) {
@@ -295,7 +295,7 @@ internal suspend fun ModelSetupViewModel.probeSaved(p: Provider, model: String):
     val listed = stored.models?.firstOrNull { it.id == model }
     val example = ProviderPresets.forHost(stored.baseUrl)?.kind ?: stored.kind
     return probeModel(
-        stored.kind, stored.baseUrl, store.plainApiKey(p.id), stored.sessionHeader, model, listed?.endpoint, caps, example,
+        stored.kind, stored.baseUrl, store.providerKeys(p.id).firstOrNull(), stored.sessionHeader, model, listed?.endpoint, caps, example,
         providerId = stored.id,
     )
 }

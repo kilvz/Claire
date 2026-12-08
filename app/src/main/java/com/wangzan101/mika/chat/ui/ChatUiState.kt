@@ -131,7 +131,9 @@ data class Exchange(
     val photos: List<com.wangzan101.mika.core.agent.GeneratedPhoto> = emptyList(),
     /** Video this turn generated and left in the workspace, shown as a video card. */
     val videos: List<com.wangzan101.mika.core.agent.GeneratedVideo> = emptyList(),
-    /** When following started after this app launch (milliseconds); 0 when unknown. */
+    /** 这一轮 Mika 存的小应用、往小应用里写的几批,显示成小应用卡片和「已记进…」那一行。 */
+    val miniapps: List<com.wangzan101.mika.core.miniapp.MiniAppMark> = emptyList(),
+    /** 这次打开 App 后开始跟的时刻(毫秒);不知道时为 0。 */
     val startedAt: Long = 0L,
     /** Elapsed time computed at the end; null when not finished or when the start time is unknown. */
     val elapsedMs: Long? = null,
@@ -149,7 +151,9 @@ data class Exchange(
     val keptPage: String? = null,
     /** Reason that page was closed later ([Turn.keptPageClosed]); null when it is still open or unknown. */
     val keptPageClosed: String? = null,
-    /** The actions actually performed in each step (by step number): the title is a summary, and expanding a step shows these details. */
+    val edited: Boolean = false,
+    val editHistory: List<String> = emptyList(),
+    /** 每一步实际做的动作(按步号):标题是汇总,点开一步时看这里的明细。 */
     val stepActions: Map<Int, List<StepAction>> = emptyMap(),
     val goals: GoalChecklist? = null,
     /**
@@ -291,13 +295,15 @@ data class ChatUi(
     val pendingSharedDraft: SharedDraft? = null,
     /** The quote above the input field to be sent with the next message (long-press a message and choose "Quote"); null when there is none. Kept with the conversation draft. */
     val quote: QuoteMessage.Quote? = null,
+    /** Active in-place edit session for a previously sent user message (`u<turn>`). */
+    val editing: EditingMessage? = null,
 ) {
     /** The task is currently operating on the background virtual screen (the hint above the input field): the screen was opened, it is working, and it is not waiting for you or for an unlock. */
     val operatingPhone: Boolean
         get() = pip.visible && pip.mode == PipMode.Running && exchanges.lastOrNull()?.status == ExchangeStatus.Working
 }
 
-internal data class ComposerDraft(
+data class ComposerDraft(
     val input: String = "",
     val attachments: List<PendingAttachment> = emptyList(),
     val quote: QuoteMessage.Quote? = null,
@@ -316,10 +322,20 @@ internal data class ComposerDraft(
 internal fun ChatUi.draft() = ComposerDraft(input, attachments, quote, sharedDraft,
     importing, rejectedAttachments, overLimit, projectId)
 
+data class EditingMessage(
+    val turnIndex: Int,
+    val originalGoal: String,
+    val previewText: String,
+    val hasLaterTurns: Boolean,
+    val hasReply: Boolean,
+    val hasNonTextPayload: Boolean,
+    val stashedDraft: ComposerDraft,
+)
+
 /**
- * Rebuilds the UI uniformly when switching conversations: tasks and input content belong to their own conversation, while
- * attachment capability belongs to the device and is not dropped by rebuilding for a conversation.
- * Every switch path goes through here, then restores the target conversation's own draft. A system share may explicitly fill in its own text and attachments.
+ * 换对话时统一重建界面:任务和输入内容属于各自对话,附件按钮能力属于设备,不随对话重建丢掉。
+ * 每条切换路径都从这里走,再恢复目标对话自己的草稿。系统分享可以显式填入它自己的文字和附件。
+ * 原地编辑也属于原对话:切换时结束编辑,编辑前的草稿已由 [ChatSession.keepDraft] 留在原对话。
  */
 internal fun ChatUi.rebuildForConversation(
     conversationId: String?,
@@ -347,4 +363,5 @@ internal fun ChatUi.rebuildForConversation(
     sharedDraft = sharedDraft,
     pendingSharedDraft = null,
     quote = null,
+    editing = null,
 )

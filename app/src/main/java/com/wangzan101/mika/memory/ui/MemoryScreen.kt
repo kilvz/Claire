@@ -1,9 +1,9 @@
 package com.wangzan101.mika.memory.ui
 
+import com.wangzan101.mika.i18n.ClockFormat
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.trPlural
-import com.wangzan101.mika.i18n.uiLocale
 import androidx.compose.ui.res.stringResource
 import com.wangzan101.mika.ui.components.keepsKeyboard
 import com.wangzan101.mika.ui.components.KeyboardDismissArea
@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.core.learn.knowledge.GuideCatalog
 import com.wangzan101.mika.core.learn.memory.MemoryKind
+import com.wangzan101.mika.core.learn.memory.MemoryStore
 import com.wangzan101.mika.core.learn.memory.TaskMemory
 import com.wangzan101.mika.memory.MemoryRuntime
 import com.wangzan101.mika.ui.components.ActionSheet
@@ -60,15 +61,16 @@ import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
 import com.wangzan101.mika.browser.ui.WebSitesState
 import com.wangzan101.mika.settings.ui.RoutesScreen
 import com.wangzan101.mika.settings.ui.WebSitesScreen
 import com.wangzan101.mika.settings.ui.models.edit
+import com.wangzan101.mika.skills.ui.SkillImportRequest
+import com.wangzan101.mika.skills.ui.SkillImportScreen
 import com.wangzan101.mika.skills.ui.SkillMarketScreen
 import com.wangzan101.mika.skills.ui.SkillsSection
 import com.wangzan101.mika.ui.Route
+import com.wangzan101.mika.core.learn.replay.Route as LearnedRoute
 
 private val SEGMENT_TAGS = Segment.entries.map { "segment-${it.name}" }
 
@@ -103,9 +105,14 @@ internal fun rememberMemoryViewModel(runtime: MemoryRuntime): State<MemoryViewMo
 fun MemoryDataScreen(
     vm: MemoryViewModel,
     webSites: WebSitesState,
-    routes: Int?,
+    routes: List<LearnedRoute>?,
     onClearRoutes: () -> Unit,
     onBack: () -> Unit,
+    importRequest: SkillImportRequest? = null,
+    /** 收下导入的路线;第二个参数为真表示覆盖本机同一路线。 */
+    onImportRoute: (LearnedRoute, Boolean) -> Unit = { _, _ -> },
+    onDeleteRoute: (LearnedRoute) -> Unit = {},
+    onRestoreRoute: (LearnedRoute) -> Unit = {},
 ) {
     var page by rememberSaveable { mutableStateOf(MemoryDataPage.Home) }
     val toHome = { page = MemoryDataPage.Home }
@@ -114,10 +121,14 @@ fun MemoryDataScreen(
         MemoryDataPage.Home -> MemoryScreen(
             vm, onBack,
             webSitesCount = webSites.sites.size, onOpenWebSites = { page = MemoryDataPage.WebSites },
-            routes = routes, onOpenRoutes = { page = MemoryDataPage.Routes },
+            routes = routes?.size, onOpenRoutes = { page = MemoryDataPage.Routes },
+            importRequest = importRequest,
         )
         MemoryDataPage.WebSites -> WebSitesScreen(webSites, onBack = toHome)
-        MemoryDataPage.Routes -> RoutesScreen(routes, onClear = onClearRoutes, onBack = toHome)
+        MemoryDataPage.Routes -> RoutesScreen(
+            routes, onClear = onClearRoutes, onBack = toHome, onImport = onImportRoute,
+            onDelete = onDeleteRoute, onRestore = onRestoreRoute,
+        )
     }
 }
 
@@ -130,11 +141,18 @@ fun MemoryScreen(
     onOpenWebSites: () -> Unit = {},
     routes: Int? = null,
     onOpenRoutes: () -> Unit = {},
+    /** 系统分享来的技能文件:进来就打开导入页预览它。 */
+    importRequest: SkillImportRequest? = null,
 ) {
     BackHandler(onBack = onBack)
     var market by rememberSaveable { mutableStateOf(false) }
+    var importing by rememberSaveable(importRequest) { mutableStateOf(importRequest != null) }
     if (market) {
-        SkillMarketScreen(onBack = { market = false }, onImport = vm::importSkill)
+        SkillMarketScreen(vm, onBack = { market = false })
+        return
+    }
+    if (importing) {
+        SkillImportScreen(vm, onBack = { importing = false }, request = importRequest)
         return
     }
     val ui by vm.ui.collectAsState()
@@ -162,7 +180,7 @@ fun MemoryScreen(
 
         when (ui.segment) {
             Segment.Memories -> MemoryEntries(vm, ui)
-            Segment.Skills -> SkillsSection(vm, ui.skills, pending = false, onMarket = { market = true })
+            Segment.Skills -> SkillsSection(vm, ui.skills, pending = false, onMarket = { market = true }, onImport = { importing = true })
             Segment.Pending -> {
                 if (ui.pendingCount == 0) {
                     GroupLabel("")
@@ -241,7 +259,7 @@ private fun TaskMemoriesSection(vm: MemoryViewModel) {
     GroupCard {
         tasks.forEachIndexed { i, t ->
             val subtitle = listOfNotNull(
-                SimpleDateFormat("yyyy-MM-dd HH:mm", uiLocale()).format(Date(t.createdAt)),
+                ClockFormat.dateTime(t.createdAt),
                 t.conclusion.takeIf { it.isNotBlank() },
             ).joinToString(" · ")
             ListRow(null, t.goal, subtitle, first = i == 0, onClick = { acting = t })
@@ -296,10 +314,10 @@ internal fun MemoryEntries(vm: MemoryViewModel, ui: MemoryUi, allowAdd: Boolean 
         )
     }
     editing?.let { r ->
-        EditDialog(stringResource(R.string.edit_it), r.content, r.keywords, onDismiss = { editing = null }) { content, keywords, _ -> vm.edit(r.id, content, keywords); editing = null }
+        EditDialog(stringResource(R.string.edit_it), r.content, r.keywords, onDismiss = { editing = null }) { content, keywords, kind -> vm.save(r.id, kind, content, keywords) }
     }
     if (adding) {
-        EditDialog(stringResource(R.string.memory_add), "", emptyList(), onDismiss = { adding = false }, withKind = true) { content, keywords, kind -> vm.add(kind, content, keywords); adding = false }
+        EditDialog(stringResource(R.string.memory_add), "", emptyList(), onDismiss = { adding = false }, withKind = true) { content, keywords, kind -> vm.save(null, kind, content, keywords) }
     }
 }
 
@@ -331,25 +349,47 @@ internal fun Link(text: String, onClick: () -> Unit) {
     Text(text, Modifier.clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 2.dp), style = MikaType.Hint, fontWeight = FontWeight.Medium, color = MikaTheme.colors.accent)
 }
 
+/**
+ * 新增/改一条记忆。[onSave] 存得进去返回 null(框关掉),存不进去返回原因:原因显示在框里,打的字和检索词都留着,改完再存。
+ * 内容一超长就在输入框下面报字数,不用等到点保存才知道要删多少。
+ */
 @Composable
 private fun EditDialog(
     title: String, content: String, keywords: List<String>, onDismiss: () -> Unit,
-    withKind: Boolean = false, onSave: (String, List<String>, MemoryKind) -> Unit,
+    withKind: Boolean = false, onSave: (String, List<String>, MemoryKind) -> String?,
 ) {
     var kind by remember { mutableIntStateOf(0) }
     var text by remember { mutableStateOf(content) }
     var words by remember { mutableStateOf(keywords.joinToString(" ")) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val length = MemoryStore.storedLength(text)
+    val overLength = length > MemoryStore.MAX_CONTENT
     MikaDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             KeyboardDismissArea { Column {
                 if (withKind) SegmentedControl(KIND_NAMES, kind, { kind = it }, Modifier.padding(bottom = 8.dp), tags = listOf("memory-kind-fact", "memory-kind-preference", "memory-kind-procedure"))
-                MikaTextField(text, { text = it }, Modifier.fillMaxWidth().keepsKeyboard().testTag("memory-content"), label = { Text(stringResource(R.string.memory_content)) })
-                MikaTextField(words, { words = it }, Modifier.fillMaxWidth().padding(top = 8.dp).keepsKeyboard().testTag("memory-keywords"), label = { Text(stringResource(R.string.memory_keywords)) })
+                MikaTextField(
+                    text, { text = it; problem = null }, Modifier.fillMaxWidth().keepsKeyboard().testTag("memory-content"),
+                    label = { Text(stringResource(R.string.memory_content)) },
+                    isError = overLength,
+                    supportingText = {
+                        Text(stringResource(R.string.memory_length, length, MemoryStore.MAX_CONTENT), Modifier.testTag("memory-length"))
+                    },
+                )
+                MikaTextField(words, { words = it; problem = null }, Modifier.fillMaxWidth().padding(top = 8.dp).keepsKeyboard().testTag("memory-keywords"), label = { Text(stringResource(R.string.memory_keywords)) })
+                problem?.let { Text(it, Modifier.padding(top = 6.dp).testTag("memory-problem"), style = MikaType.Hint, color = MikaTheme.colors.bad) }
             } }
         },
-        confirmButton = { TextButton({ onSave(text, words.split(Regex("\\s+")).filter { it.isNotBlank() }, KIND_GROUPS[kind].first) }, Modifier.testTag("memory-save")) { Text(stringResource(R.string.save)) } },
+        confirmButton = {
+            TextButton({
+                val reason = onSave(text, words.split(Regex("\\s+")).filter { it.isNotBlank() }, KIND_GROUPS[kind].first)
+                problem = reason
+                // 存进去了才关框;存不进去框留着,原因写在框里,打的字和检索词都不动
+                if (reason == null) onDismiss()
+            }, Modifier.testTag("memory-save")) { Text(stringResource(R.string.save)) }
+        },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

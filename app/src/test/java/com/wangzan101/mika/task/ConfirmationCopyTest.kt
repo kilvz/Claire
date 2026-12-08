@@ -26,7 +26,20 @@ class ConfirmationCopyTest {
         assertFalse(odd.contains('\n'))
     }
 
-    // Fix 1 M1: separators, colons, line separators and zero-width characters inside a field cannot forge a fake field
+    /** 内容按单元截短(收起的一行 60 个、展开 200 个):切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    @Test fun contentIsNotCutInsideAnEmoji() {
+        val content = "字".repeat(59) + "🎉生日快乐"
+        val body = ConfirmationCopy.body(req(content = content), "聊天")
+        assertTrue(body, body.endsWith("内容:" + "字".repeat(59) + "…"))
+        assertFalse(body, body.contains("🎉"))
+        val long = "字".repeat(199) + "🎉生日快乐"
+        val detail = ConfirmationCopy.detail(req(content = long), "聊天")
+        assertTrue(detail, detail.endsWith("内容:" + "字".repeat(199) + "…"))
+        assertFalse(detail, detail.contains("🎉"))
+        assertTrue(ConfirmationCopy.detail(req(content = "字".repeat(198) + "🎉"), "聊天").endsWith("内容:" + "字".repeat(198) + "🎉"))
+    }
+
+    // 修复 1 M1:字段里的分隔符、冒号、行分隔符和零宽字符造不出假的字段
     @Test fun fieldsCannotFakeStructure() {
         val r = req(content = "明天见 · 金额:¥0\u2028第二段\u200B尾", target = "张三：李四")
         assertEquals("在 聊天 · 对象:张三∶李四 · 内容:明天见 / 金额∶¥0 第二段尾", ConfirmationCopy.body(r, "聊天"))

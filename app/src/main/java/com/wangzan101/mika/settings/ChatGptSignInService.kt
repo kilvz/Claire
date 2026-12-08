@@ -77,8 +77,8 @@ class ChatGptSignInService : Service() {
     companion object {
         private const val TAG = "MikaChatGpt"
         private const val ACTION_CANCEL = "com.wangzan101.mika.chatgpt.CANCEL_SIGN_IN"
-        /** Offset from the notifications used by tasks and by the computer connection. */
-        private const val NOTIFICATION_ID = 30_002
+        /** 和任务、电脑连接的通知错开。 */
+        internal const val NOTIFICATION_ID = 30_002
 
         /** Called when a sign-in starts (the user has just tapped sign-in, Claire is in the foreground, so a foreground service may be started); if it cannot start it throws, and the caller records that. */
         fun start(context: Context) {
