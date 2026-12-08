@@ -39,6 +39,8 @@ USER_AGENT = "claire-voice-models-publish"
 CHUNK = 1 << 20
 
 PACK_FIELDS = ["id", "version", "backend", "family", "displayName", "languages", "recommendedFor"]
+# Only present when true; keeps the common catalog entry unchanged.
+PACK_FLAGS = ["streaming", "bundled"]
 # Every key the commands read, so a hand-edited packs.json that leaves one out is named
 # up front instead of surfacing later as a bare KeyError.
 PACK_KEYS = PACK_FIELDS + ["hfRepo", "commit", "files", "license"]
