@@ -76,7 +76,7 @@ object ProviderPresets {
         ProviderPreset("DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", caps(context = 1_000_000),
             familyTokens = listOf("deepseek"), reasoningLevels = listOf("none", "low", "high", "max")),
         //On this company's OpenAI compatible interface, many models (such as the qwen3.5 series) only have explicit caching: if they are not marked, they will never be reused.
-        ProviderPreset("Tongyi Qianwen", ProviderConfig.Kind.OpenAiCompat, "https://dashscope.aliyuncs.com/compatible-mode/v1", caps(caching = PromptCaching.Explicit), familyTokens = listOf("qwen")),
+        ProviderPreset("Qwen", ProviderConfig.Kind.OpenAiCompat, "https://dashscope.aliyuncs.com/compatible-mode/v1", caps(caching = PromptCaching.Explicit), familyTokens = listOf("qwen")),
         //Bailian Token Plan (subscription package): Key starts with sk-sp-, which is not compatible with the pay-as-you-go Key and address, and must be used in pairs;
         //For OpenAI compatible addresses, see Bailian Token Plan Quick Start. A Key can use Qianwen, DeepSeek, Kimi, GLM, etc. If the model cannot be listed, fill it in manually (such as qwen3.7-plus)
         ProviderPreset("Alibaba Cloud Bailian Token Plan", ProviderConfig.Kind.OpenAiCompat, "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1", caps(), familyTokens = listOf("qwen")),

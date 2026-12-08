@@ -49,7 +49,7 @@ object Licenses {
     private const val ASF_2002 = "Copyright 2002-2025 The Apache Software Foundation."
 
     val ENTRIES: List<Entry> get() = listOf(
-        Entry("Mika", "Apache-2.0", tr(R.string.licenses_note_mika)),
+        Entry("Claire", "Apache-2.0", tr(R.string.licenses_note_mika)),
         Entry("PRoot", "GPL-2.0-or-later", tr(R.string.licenses_note_proot, "5.4.0", GPL_SOURCE_OFFER)),
         Entry("talloc", "LGPL-3.0-or-later", tr(R.string.licenses_note_talloc, "2.4.3")),
         Entry("Apache Commons Compress", "Apache-2.0", tr(R.string.licenses_note_commons_compress, ASF_2002)),
@@ -66,9 +66,9 @@ object Licenses {
         Entry("Okio", "Apache-2.0", tr(R.string.licenses_note_okio, "3.6.0", "https://github.com/square/okio/")),
         Entry("AndroidX (including Jetpack Compose)", "Apache-2.0", tr(R.string.licenses_note_androidx,
             "Compose 1.7.6, Material3 1.3.1, Activity 1.9.3, Lifecycle 2.8.3, Core 1.13.1, WebKit 1.12.1", "https://developer.android.com/jetpack/androidx")),
-        Entry("Guava ListenableFuture (introduced by AndroidX library)", "Apache-2.0", "listenablefuture 1.0. https://github.com/google/guava"),
+        Entry("Guava ListenableFuture (pulled in by AndroidX libraries)", "Apache-2.0", "listenablefuture 1.0. https://github.com/google/guava"),
         Entry("scrcpy", "Apache-2.0", tr(R.string.licenses_note_scrcpy)),
-        Entry("Call function (calls/) implementation", "Apache-2.0", tr(R.string.licenses_note_calls)),
+        Entry("Call feature (calls/) implementation", "Apache-2.0", tr(R.string.licenses_note_calls)),
         Entry("Alpine Linux", tr(R.string.licenses_alpine_license), RUNTIME_NOTE),
         Entry("XZ for Java", "0BSD", tr(R.string.licenses_note_xz, "1.10", "https://tukaani.org/xz/java.html")),
         Entry("ZXing", "Apache-2.0", tr(R.string.licenses_note_zxing, "3.5.3", "https://github.com/zxing/zxing")),
@@ -77,15 +77,15 @@ object Licenses {
         Entry("jsoup", "MIT", tr(R.string.licenses_note_jsoup, "1.18.3", "Copyright (c) 2009-2025 Jonathan Hedley. https://jsoup.org/")),
         Entry("xterm.js", "MIT", tr(R.string.licenses_note_xterm, "5.5.0", "@xterm/addon-fit 0.10.0", "https://github.com/xtermjs/xterm.js")),
         Entry("Shizuku API", "Apache-2.0", tr(R.string.licenses_note_shizuku, "13.1.5", "https://github.com/RikkaApps/Shizuku-API")),
-        Entry("MCP service brand logo (mcp/mcp-logos.json)", "CC0 1.0", tr(R.string.licenses_note_mcp_logos)),
-        Entry("MCP service brand logo supplementary set (mcp/mcp-logos.json)", "MIT", tr(R.string.licenses_note_lobe, "1.106.0",
+        Entry("MCP service brand logos (mcp/mcp-logos.json)", "CC0 1.0", tr(R.string.licenses_note_mcp_logos)),
+        Entry("MCP service brand logo supplement (mcp/mcp-logos.json)", "MIT", tr(R.string.licenses_note_lobe, "1.106.0",
             "Copyright (c) 2023 LobeHub. https://github.com/lobehub/lobe-icons")),
         Entry("sherpa-onnx", "Apache-2.0", tr(R.string.licenses_note_sherpa, "2.0.3", "https://github.com/k2-fsa/sherpa-onnx")),
         Entry("ONNX Runtime", "MIT", tr(R.string.licenses_note_onnx, "Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime")),
         Entry("SenseVoice Small (offline recognition voice package)", "FunASR Model License 1.1", tr(R.string.licenses_note_voice_pack,
             "FunAudioLLM (Alibaba Group Tongyi Lab). https://github.com/FunAudioLLM/SenseVoice")),
         Entry("Dolphin Base (offline recognition voice package)", "Apache-2.0", tr(R.string.licenses_note_voice_pack, "Copyright 2025 DataoceanAI. https://github.com/DataoceanAI/Dolphin")),
-        Entry("Whisper (offline recognition voice package)", "MIT", tr(R.string.licenses_note_voice_pack, "Copyright (c) 2022 OpenAI. https://github.com/openai/whisper")),
+        Entry("Whisper (offline recognition voice pack)", "MIT", tr(R.string.licenses_note_voice_pack, "Copyright (c) 2022 OpenAI. https://github.com/openai/whisper")),
         Entry("models.dev", "MIT", tr(R.string.licenses_note_models_dev, "Copyright (c) 2025 models.dev. https://models.dev")),
     )
 }

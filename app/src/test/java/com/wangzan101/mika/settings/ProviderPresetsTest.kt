@@ -111,8 +111,8 @@ class ProviderPresetsTest {
 
     /** 百炼 Token Plan 的 sk-sp- Key 只认它自己的地址:填进按量计费的地址会走错通道,预设要落在 Token Plan 的兼容端点上。 */
     @Test fun bailianTokenPlanUsesItsOwnDocumentedEndpoint() {
-        val payg = preset("通义千问")
-        val plan = preset("阿里云百炼 Token Plan")
+        val payg = preset("Qwen")
+        val plan = preset("Alibaba Cloud Bailian Token Plan")
         assertEquals("https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1", plan.baseUrl)
         assertEquals(ProviderConfig.Kind.OpenAiCompat, plan.kind)
         assertNotEquals(payg.baseUrl, plan.baseUrl)

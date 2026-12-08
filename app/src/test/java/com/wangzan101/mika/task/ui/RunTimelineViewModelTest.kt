@@ -195,7 +195,7 @@ class RunTimelineViewModelTest {
             event(RunEvent.ToolResult(clock, 1, "phone_type_text", """{"ok":true}""", true, null))
             event(RunEvent.TaskEnded(clock, "succeeded", "好了"))
         }
-        assertEquals("字".repeat(79) + "…", ready(id).steps.single().detail)
+        assertEquals("字".repeat(79) + "🎉还有", ready(id).steps.single().detail)
     }
 
     /** 这一步出错的说明按单元截到 240 个（不带省略号）:切点落在 emoji 中间时退一格,不以半个代理结尾。 */

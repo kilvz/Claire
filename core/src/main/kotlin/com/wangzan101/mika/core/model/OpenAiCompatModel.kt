@@ -47,7 +47,7 @@ class OpenAiCompatModel(
     private val headers: Map<String, String> = emptyMap(),
     /** The thinking effort selected by the user (`reasoning_effort`); null means it is not sent. */
     private val reasoningEffort: String? = null,
-    private val keySupplier: (suspend () -> String?)? = null,
+    private val keySupplier: (() -> String?)? = null,
     /** Called back with the HTTP status when the key is rejected upstream (429/401/403); the wiring decides by status whether to cool down (429) or mark it exhausted (401/403). */
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : StreamingChatModel {
@@ -59,7 +59,7 @@ class OpenAiCompatModel(
     /**The optional fields ([OPTIONAL_FIELDS]) rejected by the server will not be sent again. Build a model for each task, and several coroutines may be used at the same time.*/
     private val rejectedFields: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-    private suspend fun resolveKey(): String? = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
+    private fun resolveKey(): String? = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
 
     private companion object {
         val MARKABLE_ROLES = setOf("system", "user", "tool")
@@ -74,7 +74,7 @@ class OpenAiCompatModel(
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
         val single = SingleToolCall.active()
-        val response = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+        val response = requestWithKeyRotation({ resolveKey() }, onKeyRejected, ::mapError) { key ->
             withoutRejectedFields(tools, single) { omit -> HttpSupport.execute(http, request(system, messages, tools, stream = false, omit = omit, single = single, key = key)) }
         }
         val (status, retryAfter, text) = response
@@ -93,7 +93,7 @@ class OpenAiCompatModel(
     ): ModelReply {
         var stream = OpenAiStream(onText, ::parseUsage, ::thinking)
         val single = SingleToolCall.active()
-        val response = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+        val response = requestWithKeyRotation({ resolveKey() }, onKeyRejected, ::mapError) { key ->
             withoutRejectedFields(tools, single) { omit ->
                 stream = OpenAiStream(onText, ::parseUsage, ::thinking)
                 var raw = HttpSupport.stream(http, request(system, messages, tools, stream = true, omit = omit, single = single, key = key), stream::accept)

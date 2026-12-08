@@ -241,10 +241,10 @@ class CapsuleCardModelTest {
     @Test fun hideHintMentionsTheTileOnlyWhenItCanBeAdded() {
         // 没打开「允许添加到快捷设置」时只说去设置里打开;打开了也提快捷设置磁贴
         val plain = CardCopy.hiddenHint()
-        assertTrue(plain, "设置 › 悬浮胶囊" in plain)
-        assertFalse(plain, "磁贴" in plain)
+        assertTrue(plain, "Settings › Floating capsule" in plain)
+        assertFalse(plain, "tile" in plain)
         val tile = CardCopy.hiddenHint(tile = true)
-        assertTrue(tile, "设置 › 悬浮胶囊" in tile)
-        assertTrue(tile, "「Mika 胶囊」磁贴" in tile)
+        assertTrue(tile, "Settings › Floating capsule" in tile)
+        assertTrue(tile, "“Claire capsule” tile" in tile)
     }
 }

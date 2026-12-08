@@ -31,7 +31,7 @@ object MiniAppShortcuts {
     /** The character drawn in the circle when there is no icon.png: the first character after removing the blanks from the name (expressions, etc. are not separated), use "small" for empty names. English to uppercase.*/
     fun letter(name: String): String {
         val t = name.trim()
-        if (t.isEmpty()) return "Small"
+        if (t.isEmpty()) return "S"
         val end = t.offsetByCodePoints(0, 1)
         return t.substring(0, end).uppercase()
     }

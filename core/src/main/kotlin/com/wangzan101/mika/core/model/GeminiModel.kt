@@ -43,7 +43,7 @@ class GeminiModel(
     maxOutputTokens: Int? = null,
     /**The thinking gear selected by the user; null is not sent, `none` turns off thinking as much as possible, and the rest is sent as `thinkingConfig.thinkingLevel`.*/
     private val reasoningEffort: String? = null,
-    private val keySupplier: (suspend () -> String?)? = null,
+    private val keySupplier: (() -> String?)? = null,
     /** Called back with the HTTP status code when a key is rejected upstream (429/401/403); the wiring uses the status to decide between cooldown (429) and marking exhausted (401/403). */
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : StreamingChatModel {
@@ -55,10 +55,10 @@ class GeminiModel(
     private val json = Json { ignoreUnknownKeys = true }
     private val maxOutputTokens = maxOutputTokens ?: OutputLimit.known(capabilities)
 
-    private suspend fun resolveKey(): String = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
+    private fun resolveKey(): String = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-        val (status, retryAfter, text) = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+        val (status, retryAfter, text) = requestWithKeyRotation({ resolveKey() }, onKeyRejected, ::mapError) { key ->
             HttpSupport.execute(http, request(system, messages, tools, stream = false, key = key.orEmpty()))
         }
         if (status !in 200..299) throw mapError(status, retryAfter, text)
@@ -69,7 +69,7 @@ class GeminiModel(
         system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
     ): ModelReply {
         var stream = GeminiStream(onText, ::parse, ::parseUsage)
-        val (status, retryAfter, text) = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+        val (status, retryAfter, text) = requestWithKeyRotation({ resolveKey() }, onKeyRejected, ::mapError) { key ->
             stream = GeminiStream(onText, ::parse, ::parseUsage)
             HttpSupport.stream(http, request(system, messages, tools, stream = true, key = key.orEmpty()), stream::accept)
         }

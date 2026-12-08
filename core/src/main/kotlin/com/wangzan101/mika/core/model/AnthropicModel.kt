@@ -77,11 +77,11 @@ class AnthropicModel(
     /**The server rejected `tool_choice.disable_parallel_tool_use` (unrecognized compatible service): it will not be sent again.*/
     @Volatile private var parallelRejected = false
 
-    private suspend fun resolveKey(): String = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
+    private fun resolveKey(): String = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
         val single = SingleToolCall.active() && tools.isNotEmpty()
-        val (status, retryAfter, text) = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+        val (status, retryAfter, text) = requestWithKeyRotation({ resolveKey() }, onKeyRejected, ::mapError) { key ->
             withoutRejectedParallel(single) { serial ->
                 dropStaleThinking(messages) { HttpSupport.execute(http, request(system, messages, tools, stream = false, serial = serial, key = key.orEmpty())) }
             }
@@ -96,7 +96,7 @@ class AnthropicModel(
         var stream = AnthropicStream(endpoint, onText, ::parseUsage)
         val single = SingleToolCall.active() && tools.isNotEmpty()
         //There was no event when it was rejected (HttpSupport.stream does not adjust accept when it is not 2xx), resend and use this stream
-        val (status, retryAfter, text) = requestWithKeyRotation(::resolveKey, onKeyRejected, ::mapError) { key ->
+        val (status, retryAfter, text) = requestWithKeyRotation({ resolveKey() }, onKeyRejected, ::mapError) { key ->
             stream = AnthropicStream(endpoint, onText, ::parseUsage)
             withoutRejectedParallel(single) { serial ->
                 dropStaleThinking(messages) {

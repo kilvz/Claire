@@ -132,9 +132,7 @@ class VoiceAccountManagerTest {
         catalog.upsertService(VoiceService("owned", "Owned", VoiceAccount.VoiceOwned("secret-1")))
         catalogBackend.failWrites = true
 
-        assertThrows(IllegalStateException::class.java) {
-            VoiceAccountManager(catalog, credentials).deleteVoiceService("owned")
-        }
+        assertFalse(VoiceAccountManager(catalog, credentials).deleteVoiceService("owned"))
         assertTrue(catalog.state.value.services.any { it.id == "owned" })
         assertTrue(credentialBackend.values.containsKey("secret-1"))
         assertTrue(credentialBackend.deletedSecretIds.isEmpty())

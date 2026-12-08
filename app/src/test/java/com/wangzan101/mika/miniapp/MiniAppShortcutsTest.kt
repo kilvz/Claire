@@ -26,7 +26,7 @@ class MiniAppShortcutsTest {
         // 没有 icon.png 时画名字的第一个字;空名字用「小」
         assertEquals("记", MiniAppShortcuts.letter("记账本"))
         assertEquals("L", MiniAppShortcuts.letter(" ledger"))
-        assertEquals("小", MiniAppShortcuts.letter("  "))
+        assertEquals("S", MiniAppShortcuts.letter("  "))
         // 表情等两个 char 的字不拆开
         assertEquals("📒", MiniAppShortcuts.letter("📒 账本"))
     }
