@@ -33,7 +33,7 @@ internal data class SlackIncoming(val message: SlackMessage, val askId: String?)
 
 @Serializable
 private data class SlackState(
-    /** 每个对话最近一条用户消息所在的消息列(thread_ts):回复挂在同一列下面;不在列里就为空。 */
+    /**The message column (thread_ts) where the latest user message of each conversation is located: replies are hung under the same column; if they are not in the column, they are empty.*/
     val recentThreads: Map<String, String> = emptyMap(),
     val pending: List<PendingChannelMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
@@ -47,7 +47,7 @@ private data class SlackUnlockGrant(
     val dmChannelId: String = "",
 )
 
-/** Slack 账号(加密)、收件箱记录(待处理 + 已确认的事件 id)和远程解锁授权。 */
+/**Slack account (encrypted), inbox history (pending + confirmed event id) and remote unlock authorization.*/
 class SlackStore internal constructor(
     private val dir: File,
     private val cipher: KeyCipher,
@@ -69,7 +69,7 @@ class SlackStore internal constructor(
 
     @Synchronized fun current(): SlackAccount? = _account.value
 
-    /** 换了主人或应用就从空收件箱重新开始;同一账号重新绑定保留未处理的消息。 */
+    /**If you change the owner or application, start over from an empty inbox; rebind the same account to retain unprocessed messages.*/
     @Synchronized fun saveAccount(account: SlackAccount) {
         val previous = _account.value
         if (previous == null || previous.ownerUserId != account.ownerUserId || previous.botUserId != account.botUserId) {
@@ -92,7 +92,7 @@ class SlackStore internal constructor(
         return acc.ownerUserId == userId && acc.dmChannelId == channelId
     }
 
-    /** 已绑定、打开着,且是主人的私信对话。 */
+    /**It is bound, open, and is the owner's private message conversation.*/
     @Synchronized fun accepts(peer: ChannelPeer): Boolean {
         val acc = _account.value ?: return false
         return acc.enabled && peer.channelId == SlackChannel.ID && isOwner(peer.peerId, peer.threadId)
@@ -120,7 +120,7 @@ class SlackStore internal constructor(
         messageId in state.acknowledgedMessages || state.pending.any { it.messageId == messageId } ||
             state.incoming.any { it.message.eventId == messageId }
 
-    /** 接到事件时先写快照。Socket 确认后重启也能从这里继续下载和投递。 */
+    /**Write a snapshot first when receiving an event. After the Socket is confirmed and restarted, downloading and delivery can continue from here.*/
     @Synchronized internal fun stage(incoming: SlackIncoming, peer: ChannelPeer, account: SlackAccount): Boolean {
         if (current() != account || !accepts(peer) || hasMessage(incoming.message.eventId)) return false
         writeState(state.copy(incoming = state.incoming + incoming))
@@ -129,7 +129,7 @@ class SlackStore internal constructor(
 
     @Synchronized internal fun incoming(): List<SlackIncoming> = state.incoming
 
-    /** 同一次写盘把原始事件换成已准备好的消息，重启时可以继续投递。 */
+    /**At the same time, the original event is replaced by a prepared message, and delivery can be continued when restarting.*/
     @Synchronized internal fun prepare(incoming: SlackIncoming, pending: PendingChannelMessage, account: SlackAccount): Boolean {
         if (current() != account || !accepts(pending.peer) || incoming !in state.incoming) return false
         val key = peerKey(pending.peer)

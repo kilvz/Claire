@@ -101,21 +101,21 @@ internal class Args(val tool: ToolDef, val o: JsonObject) {
         }
     }
 
-    /** JSON 对象参数;没给为 null。 */
+    /**JSON object parameter; if not given, it will be null.*/
     fun obj(k: String): JsonObject? = when (val v = o[k]) {
         null, is JsonNull -> null
         is JsonObject -> v
         else -> throw ArgError(k, "must be a JSON object")
     }
 
-    /** JSON 数组参数;没给为 null。 */
+    /**JSON array parameter; null if not given.*/
     fun arr(k: String): JsonArray? = when (val v = o[k]) {
         null, is JsonNull -> null
         is JsonArray -> v
         else -> throw ArgError(k, "must be a JSON array")
     }
 
-    /** [located]:也接受 find_visually 给的 @vN(点击和往一点上打字、清空能用)。 */
+    /**[located]: Also accept @vN given by find_visually (can be used by clicking, typing on a point, and clearing).*/
     fun ref(located: Boolean = false): Pair<String, String>? {
         val r = str("ref"); val s = str("snapshotId")
         if (r == null && s == null) return null

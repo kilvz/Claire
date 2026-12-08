@@ -147,7 +147,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
         ?: throw PhoneUnavailable(StatusCopy.accessibilityUnavailable(phoneServices.recovery.accessibility.value.enabled))
     recovery.beginRun(shell, key)
     if (FeatureFlags.get(service).animationsOffInTasks()) recovery.holdAnimations(shell)
-    // 只有用过手机的任务才跟着 shell 的死活:shell 没了,虚拟屏和上面的 App 一起没了
+    //Only the tasks of using the mobile phone will depend on the life and death of the shell: the shell is gone, and the virtual screen is gone together with the App on it.
     shellDeath = IBinder.DeathRecipient {
         shellDied = true
         val running = loop
@@ -212,7 +212,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
         handedOver = { handoverRef?.handedOver == true },
         // Typing comes out in bursts; apps that limit browsing speed (human-like/override in settings) type more slowly
         typing = { pkg -> pace.of(pkg).typing() },
-        // 启动前就静上,开头几秒也没声;启动被拒就还原
+        //Quiet before starting, and there will be no sound for the first few seconds; restore if startup is refused.
         onBeforeOpen = muter::beforeOpen,
         notOpened = muter::notOpened,
         appAccess = appAccess,
@@ -265,18 +265,18 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     val shellUp = ph.shellUp
     val states = ph.states
     val app = service.application as MikaApp
-    // 远程渠道各自声明能否解锁、各用当前绑定会话的独立授权；仍保留 Channel 来源及原有确认/接管规则。
-    // 界面任务跟着本机开关走、电脑任务跟着远程开关走(判定每次重查);定时任务远程/本机两个开关任一即可。
+    //The remote channels each declare whether they can be unlocked and use independent authorization of the current bound session; the Channel source and original confirmation/takeover rules are still retained.
+    //The interface tasks follow the local switch, and the computer tasks follow the remote switch (the judgment is rechecked each time); any one of the two remote/local switches for scheduled tasks can be used.
     val unlockAuthorized = taskUnlockAuthorization(provenance.origin, channelPeer,
         localUnlockEnabled = { app.deviceAccess.settings.localEnabled },
         remoteUnlockEnabled = { app.deviceAccess.settings.enabled }, channelUnlock = app.channels::unlockCheck)
-    // 本机任务(界面/定时)在本机开关开着时走本机分流;远程来源永远走远程分流
+    //Local tasks (interface/timing) will be distributed locally when the local switch is on; remote sources will always be distributed remotely.
     fun useLocalUnlock() = (provenance.origin == RunOrigin.Ui || provenance.origin == RunOrigin.Trigger) &&
         app.deviceAccess.settings.localEnabled
     var unlockWasLocal = false
     val taskGate = TaskGate(states.locked, shellUp,
         refreshLocked = states::refresh,
-        // 没人在等它点「继续」的运行,这条暂停最多等到上限(见 TaskGate.resumeTimeoutFor)
+        //No one is waiting for it to click "Continue" to run. This pause can wait until the upper limit (see TaskGate.resumeTimeoutFor)
         resumeTimeoutMs = TaskGate.resumeTimeoutFor(provenance.attendance),
         unattendedUnlock = unlockAuthorized?.let { authorized ->
             {
@@ -314,12 +314,12 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
         recoverUnlockFailure = { unlockAuthorized != null },
         onRecoveryFailure = { status -> service.notifyUnlockRecoveryNeeded(conversationId, status) },
         unlockFailureMessage = {
-            // 渠道任务按发起它的渠道指路(每个渠道设置里都有自己的解锁授权)
+            //Channel tasks are routed according to the channel that initiated it (each channel has its own unlock authorization in the settings)
             val channelTitle = channelPeer?.takeIf { provenance.origin == RunOrigin.Channel }
                 ?.let { app.channels.titleRes(it.channelId) }
             when {
                 channelTitle != null -> tr(R.string.channel_unlock_failed, tr(channelTitle))
-                // 界面任务只有本机分流;定时任务按这次实际走的分流给指引
+                //Interface tasks are only diverted to the local machine; scheduled tasks are guided according to the actual division this time.
                 provenance.origin == RunOrigin.Ui || unlockWasLocal -> tr(R.string.device_local_unlock_failed)
                 else -> tr(R.string.trigger_unlock_failed)
             }

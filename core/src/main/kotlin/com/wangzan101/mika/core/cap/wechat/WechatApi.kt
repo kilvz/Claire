@@ -103,7 +103,7 @@ data class WechatUserContent(
     val text: String,
     val images: List<WechatImage>,
     val references: List<WechatReference>,
-    /** 带了文字、图片以外的条目(语音、文件、视频……):Mika 收不了,渠道回一句不支持。 */
+    /**If you bring items other than text and pictures (voice, files, videos...): Mika cannot accept it, and the channel will reply that it does not support it.*/
     val unsupported: Boolean = false,
 )
 

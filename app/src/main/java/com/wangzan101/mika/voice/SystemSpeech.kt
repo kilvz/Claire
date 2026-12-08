@@ -58,7 +58,7 @@ object SystemSpeech {
     fun capability(context: Context, silent: Boolean = false): SystemCapability {
         val onDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
-        // Mika 自己登记的识别服务只是给默认数字助理占位的(见 assist/MikaRecognitionService),不算
+        //The recognition service registered by Mika is only a placeholder for the default digital assistant (see assist/MikaRecognitionService) and does not count.
         val online = runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false) && services(context).isNotEmpty()
         return SystemCapability(available = online || onDevice, onDevice = onDevice, responsive = !silent)
     }
@@ -132,7 +132,7 @@ object SystemSpeech {
      */
     fun services(context: Context): List<RecognizerService> = runCatching {
         context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
-            // Mika 自己的是给默认数字助理占位的,不能识别
+            //Mika's own is a placeholder for the default digital assistant and cannot be recognized.
             .filter { it.serviceInfo.packageName != context.packageName }
             .map { r ->
                 val s = r.serviceInfo
@@ -141,24 +141,24 @@ object SystemSpeech {
     }.getOrDefault(emptyList())
 
     /**
-     * 系统默认的识别服务是不是 Mika 自己:用户把 Mika 设成默认数字助理时,安卓通常把默认识别服务一起换成助理登记的那个(占位的)。
-     * 这时不能交给系统默认的,见 [attempts] 的 skipDefault。
+     *Is the system's default recognition service Mika itself: When the user sets Mika as the default digital assistant, Android usually replaces the default recognition service with the one registered by the assistant (a placeholder)。
+     *At this time, it cannot be left to the system default. See skipDefault of [attempts].。
      */
     fun defaultIsSelf(context: Context): Boolean = runCatching {
         Settings.Secure.getString(context.contentResolver, "voice_recognition_service")
             ?.let(ComponentName::unflattenFromString)?.packageName == context.packageName
     }.getOrDefault(false)
 
-    /** [attempts] 接上这台手机:登记的识别服务(不含 Mika 自己)、默认的是不是 Mika。 */
+    /**[attempts] Connect this phone: the registered identification service (excluding Mika itself), whether the default is Mika.*/
     fun attempts(context: Context, remembered: String?, compatibility: Boolean = false): List<String?> =
         attempts(services(context), remembered, compatibility, skipDefault = defaultIsSelf(context))
 
     /**
-     * 一次会话依次去试的识别服务,null 是系统默认的那个(不点名,由系统挑)。
-     * 之前点名试过、回了话的([remembered],还在手机上)排最前;默认的一个回调都不给时,再点名试其余的,对别的 App 开放的先试。
-     * 兼容模式下即使只登记了一个服务,也保留点名的候选:登记了服务不代表系统已选好默认的。
-     * 其他设备保持原有的候选规则;最多试 [MAX_ATTEMPTS] 个,免得按着的人干等。
-     * [skipDefault]:系统默认的是 Mika 自己(见 [defaultIsSelf]),不试默认的,改为点名试其余登记的(只有一个也试)。
+     *Identification services to be tried sequentially in one session, null is the system default one (not named, selected by the system)。
+     *Those who have tried calling by name before and responded ([remembered], still on the phone) will be ranked first; when the default callback is not provided, then call by name and try the rest, and those open to other apps will be tried first.。
+     *In compatibility mode, even if only one service is registered, the named candidates are still reserved: registering a service does not mean that the system has selected the default one.。
+     *Other devices maintain the original candidate rules; try at most [MAX_ATTEMPTS] to avoid waiting for the person pressing the button.。
+     *[skipDefault]: The system default is Mika himself (see [defaultIsSelf]). Instead of trying the default one, try the other registered ones by name (try only one)。
      */
     fun attempts(
         services: List<RecognizerService>, remembered: String?, compatibility: Boolean = false, skipDefault: Boolean = false,
@@ -666,7 +666,7 @@ class SystemSpeechSession(
 
     // Placed after all properties: onMain runs immediately on the main thread, so the timers and other properties used by open are already initialized at this point
     init {
-        // 默认的排第一(没记住点名试通的那个),或默认的是 Mika 自己、不在候选里时,先用本机识别
+        //The default is ranked first (I don’t remember the one who passed the test by name), or the default is Mika herself. When she is not among the candidates, the local recognition is used first.
         onMain { open(onDevice && (attempts.firstOrNull() == null || null !in attempts)) }
     }
 

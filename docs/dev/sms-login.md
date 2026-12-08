@@ -1,4 +1,4 @@
-# 用户可控短信自动登录
+# User controllable SMS automatic login
 
 Related to #606. Settings → SMS verification code login is off by default. After the user enables the Android RECEIVE_SMS permission once and configures a trusted service/account, a subsequent local main task that explicitly asks to log in to that app can automatically request the SMS, fill in the account/verification code, tap final login and verify the login result, without confirming each step or re-entering matching parameters. #609's old version only authorized filling the code each time; permission from the old version is not migrated to auto-submit permission, and you must re-read the explanation in Settings and turn it on.
 

@@ -48,7 +48,7 @@ class ContextCompressor(
     private val triggerOverride: Int? = null,
     /** Trigger by round count: when live tool round trips exceed [keepRecent] + [foldEvery], fold the earliest into the summary (null = not by round count, by size only, i.e. the current behavior). */
     private val foldEvery: Int? = null,
-    /** 模型资料写明的回复上限([Capabilities.maxOutputTokens]);上下文给输出的预留按它算,见 [ContextLimits.of]。 */
+    /**The upper limit of the response specified in the model data ([Capabilities.maxOutputTokens]); the context's reservation for output is calculated based on this, see [ContextLimits.of].*/
     private val maxOutput: Int? = null,
 ) {
     /** The "actual / rough estimate" ratio: smoothly updated each time usage comes back ([TokenEstimate.calibrated]); it only decides when to compact and which level to compact to, never changes what has been sent. */

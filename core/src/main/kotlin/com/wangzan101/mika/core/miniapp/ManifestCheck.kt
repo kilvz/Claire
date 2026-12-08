@@ -4,27 +4,27 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.util.regex.PatternSyntaxException
 
 /**
- * 逐条检查清单：返回的每条是一句英文，以出错处的路径开头（如 `actions.add.table: no table "entry"`），
- * 给造小应用的模型和导入界面直接看。空列表即通过。
+ *Check list item by item: Each item returned is an English sentence, starting with the path to the error (such as `actions.add.table: no table "entry"`)，
+ *Directly view the model and import interface for creating small applications. An empty list is passed。
  */
 object ManifestCheck {
-    /** 表名、列名、动作名、数据来源 id 共用的名字规则。 */
+    /**Name rules common to table names, column names, action names, and data source ids.*/
     private val NAME = Regex("^[a-z][a-z0-9_]{0,39}$")
     private val HH_MM = Regex("^([01][0-9]|2[0-3]):[0-5][0-9]$")
     private val FILTER_OPS = setOf("=", "!=", "<", "<=", ">", ">=", "like")
     private const val FILTER_FORM = "expected \"<column> <op>\" with op one of = != < <= > >= like"
 
-    /** 运行时给每张表自动加的列，动作里可以引用。 */
+    /**Columns automatically added to each table at runtime can be referenced in actions.*/
     private val INTERNAL_COLUMNS = setOf("_id", "_created", "_updated", "_source")
     private val WRITE_KINDS = setOf(ActionKind.insert, ActionKind.update, ActionKind.delete)
     private val TABLE_KINDS = WRITE_KINDS + setOf(ActionKind.query, ActionKind.aggregate)
 
-    /** 这些动作种类要先在 uses 里声明对应能力。 */
+    /**These action types must first declare the corresponding capabilities in uses.*/
     internal val KIND_USES = mapOf(ActionKind.ai to "ai", ActionKind.ask_mika to "task", ActionKind.script to "script")
     private const val MIN_EVERY_MINUTES = 15
     private const val MAX_LIMIT = 1000
 
-    /** [files] 是这一版包里的文件路径（相对版本目录），用来核对 ui 和脚本在不在。 */
+    /**[files] is the file path in this version of the package (relative to the version directory), used to check whether the ui and scripts are present.*/
     fun issues(m: MiniAppManifest, files: Set<String>): List<String> = buildList {
         if (m.schema != 1) add("schema: unsupported ${m.schema}")
         if (m.name.isBlank()) add("name: empty")
@@ -75,7 +75,7 @@ object ManifestCheck {
         if (a.limit != null && a.limit !in 1..MAX_LIMIT) add("$at.limit: must be 1..$MAX_LIMIT")
         if (a.kind == ActionKind.ask_mika && a.goal.isNullOrBlank()) add("$at.goal: required for ask_mika")
         if (a.kind == ActionKind.ai && a.prompt.isNullOrBlank()) add("$at.prompt: required for ai")
-        // 模板只能引用这次调用的参数（设计稿 §7.1）：引用到的都得写进 params
+        //The template can only reference the parameters of this call (design draft §7.1): all references must be written into params
         listOfNotNull(a.goal?.takeIf { a.kind == ActionKind.ask_mika }?.let { "goal" to it }, a.prompt?.takeIf { a.kind == ActionKind.ai }?.let { "prompt" to it })
             .forEach { (field, template) ->
                 templateParams(template).filter { it !in a.params.orEmpty() }
@@ -89,7 +89,7 @@ object ManifestCheck {
         a.writes.filter { writeActionIssue(m, it) != null }.forEach { add("$at.writes: \"$it\" is not a write action") }
     }
 
-    /** 动作里引用到的列都要在表里（含内部列）；filters 的值是「列 比较符」。 */
+    /**The columns referenced in the action must be in the table (including internal columns); the value of filters is the "column comparison operator".*/
     private fun MutableList<String>.checkColumns(at: String, a: ActionDecl, known: Set<String>) {
         fun refs(field: String, cols: List<String>) = cols.filter { it !in known }.forEach { add("$at.$field: no column \"$it\"") }
         refs("params", a.params.orEmpty())
@@ -114,7 +114,7 @@ object ManifestCheck {
         refs("max", a.max)
     }
 
-    /** [name] 不是一个写动作时说明原因，是则为 null。 */
+    /**Specify the reason if [name] is not a write action, or null if it is.*/
     private fun writeActionIssue(m: MiniAppManifest, name: String): String? {
         val target = m.actions[name] ?: return "no action \"$name\""
         return if (target.kind in WRITE_KINDS) null else "not a write action"
@@ -139,7 +139,7 @@ object ManifestCheck {
         on.notification?.let { n ->
             try { Regex(n.match) } catch (_: PatternSyntaxException) { add("$at.on.notification.match: bad regex") }
         }
-        // 定时、网页条件由无人在场的 Run 去取，得告诉它去办什么
+        //Timing and web page conditions are obtained by Run without anyone present. You have to tell it what to do.
         kinds.filter { it != "notification" }.forEach { if (f.goal.isNullOrBlank()) add("$at.goal: required for $it") }
         val issue = writeActionIssue(m, f.then)
         if (issue != null) add("$at.then: $issue")

@@ -4,20 +4,20 @@ import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.net.ProxyFailure
 
 /**
- * 程序生成的任务失败、停止原因:结构化的码加参数,界面按码取本地化文案(app 的 `localizeTaskFailure`)。
- * core 不替界面选语言;[FailureTexts] 是界面装进来的翻译,没装(命令行评测、单测)时用 [fallback] 的中文。
- * 参数里的服务端原话、模型名、服务商名原样带着,不翻译。
+ *The reason why the program-generated task failed and stopped: structured code plus parameters, the interface gets the localized copy (`localizeTaskFailure` of the app) according to the code。
+ *core does not select the language for the interface; [FailureTexts] is the translation installed in the interface. When it is not installed (command line evaluation, single test), use the Chinese of [fallback]。
+ *The original words of the server, model name, and service provider name in the parameters are left as they are without translation.。
  */
 sealed interface FailureCode {
     data class StepLimit(val maxSteps: Int) : FailureCode
-    /** 收尾时进度已完成,模型却没给出结果。 */
+    /**At the end of the day, the progress was completed, but the model did not give results.*/
     data object CloseoutNoResult : FailureCode
     data class NoNewData(val limit: Int) : FailureCode
     data object NoAnswer : FailureCode
     data object ToolCallAsText : FailureCode
-    /** 不是 [ModelError] 的模型调用异常;[detail] 是异常原话。 */
+    /**The model call exception is not [ModelError]; [detail] is the original text of the exception.*/
     data class ModelException(val detail: String) : FailureCode
-    /** 守卫叫停;[code] 是守卫的码(原样显示),[why] 是说明。 */
+    /**The guard calls to stop; [code] is the guard's code (displayed as it is), and [why] is the explanation.*/
     data class GuardStop(val code: String, val why: GuardWhy) : FailureCode
 
     data object ModelAuth : FailureCode
@@ -26,7 +26,7 @@ sealed interface FailureCode {
     data class TaskBudget(val limit: Long) : FailureCode
     data class DailyBudget(val provider: String, val limit: Long) : FailureCode
     data object ProactiveBudget : FailureCode
-    /** [detail] 是服务端原话(已去掉末尾句号),没有为空;[model] 不知道为空。 */
+    /**[detail] is the original words of the server (the period at the end has been removed), if not empty; [model] is not known to be empty.*/
     data class ModelNotFound(val model: String, val detail: String) : FailureCode
     data class ModelNotAvailable(val model: String) : FailureCode
     data class ToolsUnsupported(val model: String) : FailureCode
@@ -38,26 +38,26 @@ sealed interface FailureCode {
     data object Network : FailureCode
     data object ProxyUnreachable : FailureCode
     data object ProxyAuthFailed : FailureCode
-    /** [detail] 已脱敏、去掉网页;没有可显示的原话为 null。 */
+    /**[detail] has been desensitized and the web page has been removed; if there is no original text to display, it is null.*/
     data class Server(val status: Int, val detail: String?) : FailureCode
     data object StreamCut : FailureCode
-    /** [detail] 是解析失败的说明原话,没有为空。 */
+    /**[detail] is the original description of the parsing failure, and is not empty.*/
     data class BadResponse(val detail: String, val inStream: Boolean) : FailureCode
     data object ChatGptLimitReached : FailureCode
     data class ChatGptNotEligible(val detail: String) : FailureCode
     data class SignInExpired(val account: String) : FailureCode
     data class AccountPlanNotAllowed(val account: String, val detail: String) : FailureCode
-    /** 整条备援链都失败:[primary] 是主模型的失败,[trail] 按尝试顺序记每个模型。 */
+    /**The entire backup chain fails: [primary] is the failure of the main model, [trail] records each model in the order of attempts.*/
     data class ChainFailed(val primary: FailureCode, val trail: List<ChainLink>) : FailureCode
     data class GroupUnavailable(val group: String, val detail: String) : FailureCode
     data class GroupExhausted(val group: String, val detail: String) : FailureCode
 
-    /** 运行记录里取消、异常中断的结束说明。 */
+    /**End instructions for cancellation and abnormal interruption in the running record.*/
     data object Cancelled : FailureCode
     data object Aborted : FailureCode
 
     companion object {
-        /** 模型错误对应的失败码。 */
+        /**Failure code corresponding to model error.*/
         fun of(e: ModelError): FailureCode = when (e) {
             is ModelError.Auth -> ModelAuth
             is ModelError.IllegalHeader -> IllegalHeader
@@ -94,108 +94,108 @@ sealed interface FailureCode {
     }
 }
 
-/** 备援链里的一环:[tag] 是状态码或故障名(如「HTTP 429」「network」),[summary] 是这个错误的一行原话(诊断用)。 */
+/**A link in the backup chain: [tag] is the status code or fault name (such as "HTTP 429" "network"), [summary] is the original line of the error (for diagnosis).*/
 data class ChainLink(val name: String, val tag: String, val summary: String)
 
-/** 守卫叫停的说明。 */
+/**Instructions for the guard to stop.*/
 enum class GuardWhy { RepeatingAction, NoProgressUnresponsive, NoProgress, ReadLoop, TooManyFailures, SandboxLoop, Other }
 
-/** 失败码 → 文字。界面启动时装上 [localized](按界面语言取资源);没装时用中文 [fallback]。 */
+/** Failure code → text. [localized] (get resources according to interface language) is installed when the interface is started; Chinese [fallback] is used when it is not installed. */
 object FailureTexts {
     @Volatile var localized: ((FailureCode) -> String)? = null
 
     fun text(code: FailureCode): String = localized?.invoke(code) ?: fallback(code)
 
-    /** 带码的失败结局,说明按当前语言给出。 */
+    /**Coded failure ending, instructions are given in the current language.*/
     fun failed(code: FailureCode, kind: FailKind): TaskState.Failed = TaskState.Failed(text(code), kind, code)
 
-    /** 没装界面翻译时的中文说法(命令行评测、单测按它认)。 */
+    /**The Chinese version of the interface translation is not installed (press it for command line evaluation and single test).*/
     fun fallback(code: FailureCode): String = when (code) {
-        is FailureCode.StepLimit -> "已达到 ${code.maxSteps} 步上限,任务没有完成。"
-        FailureCode.CloseoutNoResult -> "任务进度已经完成,但模型没有给出结果。"
-        is FailureCode.NoNewData -> "连续 ${code.limit} 次没有读到新数据,任务已停止。"
-        FailureCode.NoAnswer -> "模型停止了操作,没有给出回答。"
-        FailureCode.ToolCallAsText -> "模型的工具调用没有被服务端识别,原样作为文字返回了,没能执行。"
-        is FailureCode.ModelException -> "模型调用异常:${code.detail}"
-        is FailureCode.GuardStop -> "已安全停止(${code.code}):${guardWhy(code.why)}。"
-        FailureCode.ModelAuth -> "模型服务拒绝了请求:API Key 无效或没有权限。请在设置里检查 API Key 是否填写正确、是否有权使用该模型。"
-        FailureCode.IllegalHeader -> "API Key 含有无法使用的字符。请在设置 › 模型里只粘贴密钥本身，不要带说明文字、换行或表情。"
-        FailureCode.QuotaExceeded -> "模型账户额度已用完,请检查服务商账户的余额或套餐。"
-        is FailureCode.TaskBudget -> "已达到本任务 ${code.limit} Token 的预算上限,任务没有完成。"
+        is FailureCode.StepLimit -> "The upper limit of ${code.maxSteps} steps has been reached and the task has not been completed."
+        FailureCode.CloseoutNoResult -> "The task progress has been completed, but the model does not give results."
+        is FailureCode.NoNewData -> "No new data has been read for ${code.limit} times in a row, and the task has been stopped."
+        FailureCode.NoAnswer -> "The model stopped operating and gave no answer."
+        FailureCode.ToolCallAsText -> "The tool call of the model was not recognized by the server and was returned as text, failing to execute."
+        is FailureCode.ModelException -> "Model call exception: ${code.detail}"
+        is FailureCode.GuardStop -> "Safely stopped (${code.code}): ${guardWhy(code.why)}."
+        FailureCode.ModelAuth -> "The request was rejected by the model service: The API Key is invalid or does not have permission. Please check in the settings whether the API Key is filled in correctly and whether you have the right to use the model."
+        FailureCode.IllegalHeader -> "API Key contains unusable characters. Please paste only the key itself in Settings › Model without any description text, line breaks or emoticons."
+        FailureCode.QuotaExceeded -> "The model account quota has been used up. Please check the balance or package of the service provider account."
+        is FailureCode.TaskBudget -> "The budget limit of ${code.limit} Token for this task has been reached, and the task has not been completed."
         is FailureCode.DailyBudget ->
-            "服务商「${code.provider}」已达到今天 ${code.limit} Token 的预算上限,任务没有完成。本地日期变更后会自动恢复。"
-        FailureCode.ProactiveBudget -> "主动能力已达到今天的预算上限。本地日期变更后会自动恢复。"
+            "The service provider \"${code.provider}\" has reached the budget limit of today's ${code.limit} Token, and the task has not been completed. It will be automatically restored after the local date is changed."
+        FailureCode.ProactiveBudget -> "Active capabilities have reached today's budget limits. It will be automatically restored after the local date is changed."
         is FailureCode.ModelNotFound -> {
-            // 404 不一定是模型名不对(地址不对,或网关、中转服务说的别的情况):有原话时照原话说,不断定模型不存在
-            val check = if (code.model.isEmpty()) "请到设置 › 模型检查模型名和 Base URL 是否正确。"
-                else "去设置 › 模型,检查模型名(要填完整的模型 ID,比如 Gemini 的模型名类似 gemini-flash-latest)或改用对应的预设。"
+            //404 does not necessarily mean that the model name is wrong (the address is wrong, or the gateway or transfer service says otherwise): if there are original words, follow the original words, and it is not determined that the model does not exist.
+            val check = if (code.model.isEmpty()) "Please go to Settings › Models to check if the model name and Base URL are correct."
+                else "Go to Settings › Models, check the model name (please fill in the complete model ID, for example, Gemini's model name is similar to gemini-flash-latest) or use the corresponding preset instead."
             when {
                 code.detail.isNotEmpty() ->
-                    (if (code.model.isEmpty()) "" else "调用模型「${code.model}」时") +
-                        "服务端回复：${code.detail}。可能是模型名不对，或者服务那边暂时不可用。$check"
-                code.model.isEmpty() -> "找不到该模型,$check"
-                else -> "模型「${code.model}」在这个服务商那里不存在。$check"
+                    (if (code.model.isEmpty()) "" else "When calling model \"${code.model}\"") +
+                        "Server reply: ${code.detail}. Maybe the model name is wrong, or the service is temporarily unavailable. $check"
+                code.model.isEmpty() -> "The model cannot be found,$check"
+                else -> "The model \"${code.model}\" does not exist in this service provider. $check"
             }
         }
         is FailureCode.ModelNotAvailable ->
-            "模型「${code.model.ifEmpty { "当前模型" }}」这个账号没开通或没权限用。去设置 › 模型换一个模型，或到服务商后台开通。"
+            "Model \"${code.model.ifEmpty {"current model"}}\" This account has not been opened or has no permission to use it. Go to Settings › Model to change a model, or go to the service provider's backend to activate it."
         is FailureCode.ToolsUnsupported ->
-            "模型「${code.model.ifEmpty { "当前模型" }}」不支持调用工具,Mika 干活要靠工具。去设置 › 模型换一个会调用工具的模型。"
-        FailureCode.ContextTooLong -> "对话内容超出了模型的上下文长度,请换用上下文更长的模型,或把任务拆小一些。"
-        FailureCode.ContentRefused -> "模型拒绝处理该内容,请调整任务描述或换一个模型。"
+            "Model \"${code.model.ifEmpty {"current model"}}\" does not support calling tools. Mika relies on tools to work. Go to Settings › Model and change to a model that will call the tool."
+        FailureCode.ContextTooLong -> "The conversation content exceeds the context length of the model. Please switch to a model with a longer context, or split the task into smaller ones."
+        FailureCode.ContentRefused -> "The model refuses to process this content. Please adjust the task description or change a model."
         is FailureCode.ReasoningEffortRejected ->
-            "模型不接受所选的思考强度。服务端回复：${code.detail}。请到设置 › 模型,把思考强度改为默认或服务端支持的档位。"
+            "The model does not accept the selected reflection intensity. Server reply: ${code.detail}. Please go to Settings › Model and change the thinking intensity to the default or the level supported by the server."
         is FailureCode.ServiceTierRejected ->
-            "OpenAI 不接受所选的响应速度。" +
-                (if (code.detail.isEmpty()) "" else "服务端回复：${code.detail}。") +
-                "请到设置 › 模型 › 服务商，打开该模型，将响应速度改为默认或其他可用档位。"
-        FailureCode.ModelRateLimited -> "模型服务限流,重试后仍然请求太频繁。请稍后再试,或检查账户的调用频率限制。"
-        FailureCode.Network -> "连接模型服务失败,重试后仍然不通。请检查网络和 Base URL。"
+            "OpenAI does not accept the selected response speed." +
+                (if (code.detail.isEmpty()) "" else "Server reply: ${code.detail}.") +
+                "Please go to Settings › Model › Service Provider, open the model, and change the response speed to the default or other available levels."
+        FailureCode.ModelRateLimited -> "The model service is currently limited, and requests are still too frequent after retrying. Please try again later, or check the account's call frequency limit."
+        FailureCode.Network -> "Failed to connect to the model service and still failed after trying again. Please check the network and Base URL."
         FailureCode.ProxyUnreachable ->
-            "连不上网络代理,或代理没有转发这个请求,重试后仍然不通。请检查代理是否开着、设置 › 网络代理 里的地址和端口是否正确;不需要代理时把它清空。"
-        FailureCode.ProxyAuthFailed -> "网络代理拒绝了账号或密码(HTTP 407)。请在设置 › 网络代理 里检查代理地址中的用户名和密码。"
+            "The network proxy could not be connected, or the proxy did not forward the request, and the request still failed after retrying. Please check whether the proxy is turned on and whether the address and port in Settings › Network Proxy are correct; clear it when the proxy is not needed."
+        FailureCode.ProxyAuthFailed -> "The network proxy rejected the account or password (HTTP 407). Please check the username and password in the proxy address in Settings › Network Proxy."
         is FailureCode.Server ->
-            if (code.detail != null) "模型服务出错(HTTP ${code.status}: ${code.detail}),请稍后再试。"
-            else "模型服务出错(HTTP ${code.status}),请稍后再试。"
+            if (code.detail != null) "An error occurred in the model service (HTTP ${code.status}: ${code.detail}), please try again later."
+            else "Model service error (HTTP ${code.status}), please try again later."
         FailureCode.StreamCut ->
-            "模型的回复还没传完,连接就在上游被断开了,重试后仍然如此。常见原因是网络不稳,或中转服务、网关的空闲超时太短(模型长时间思考时容易碰上)。请稍后再试。"
+            "Before the model's reply was completely transmitted, the connection was disconnected from the upstream, and this was still the case after retrying. Common reasons are that the network is unstable, or the idle timeout of the transit service or gateway is too short (it is easy to encounter this when the model is thinking for a long time). Please try again later."
         is FailureCode.BadResponse -> {
-            val head = if (code.detail.isEmpty()) "模型返回了无法解析的内容" else "模型返回了无法解析的内容: ${code.detail}"
-            if (code.inStream) "$head。这是模型的流式回复途中出的错,重试后仍然如此,多半是中转服务或服务商暂时出错。请稍后再试,或换一个模型。"
-            else "$head。请检查 Base URL 和接口类型是否匹配。"
+            val head = if (code.detail.isEmpty()) "The model returned unresolved content" else "The model returned unresolved content: ${code.detail}"
+            if (code.inStream) "$head. This is an error during the model's streaming reply. It still remains the same after retrying. It is probably a temporary error in the transfer service or service provider. Please try again later or change the model."
+            else "$head. Please check if the Base URL and interface type match."
         }
         FailureCode.ChatGptLimitReached ->
-            "ChatGPT 额度用完了,稍后再试。用量可以在 ChatGPT 设置 › 用量(chatgpt.com/settings/usage)查看;Plus 每 5 小时的额度和其他用 ChatGPT 登录的 App 共用。也可以先换一个模型。"
+            "The ChatGPT quota has been used up, please try again later. Usage can be viewed in ChatGPT Settings › Usage (chatgpt.com/settings/usage); the Plus quota per 5 hours is shared with other apps logged in with ChatGPT. You can also change the model first."
         is FailureCode.ChatGptNotEligible ->
-            "这个账号不能在其他 App 里用 ChatGPT 额度(需要 Plus 或 Pro,并且所在地区和账号设置允许)。${if (code.detail.isEmpty()) "" else "服务端说明:${code.detail}。"}可以换一个模型。"
-        is FailureCode.SignInExpired -> "${code.account} 登录已失效,请在设置 › 模型里重新用 ${code.account} 登录。"
+            "This account cannot use ChatGPT quota in other apps (requires Plus or Pro, and the region and account settings allow it). ${if (code.detail.isEmpty())"" else "Server description:${code.detail}。"}You can change a model."
+        is FailureCode.SignInExpired -> "${code.account} login has expired, please log in again with ${code.account} in Settings › Model."
         is FailureCode.AccountPlanNotAllowed ->
-            "你的 ${code.account} 订阅档位不能用这个接口(HTTP 403)。${if (code.detail.isEmpty()) "" else "服务端说明:${code.detail}。"}可以改用 ${code.account} 的 API Key,或在设置 › 模型里换一个模型。"
+            "Your ${code.account} subscription level cannot use this interface (HTTP 403). ${if (code.detail.isEmpty())"" else "Server description:${code.detail}。"}You can use the API Key of ${code.account} instead, or change a model in Settings › Model."
         is FailureCode.ChainFailed -> {
-            // 主消息是主模型最初的错误,后面附整条链每个模型的状态码与一行摘要(MK-1 第 2 批)
+            //The main message is the initial error of the main model, followed by the status code and one-line summary of each model in the entire chain (MK-1 Batch 2)
             val trail = code.trail.joinToString("；") { "「${it.name}」${it.tag}：${it.summary}" }
-            fallback(code.primary) + "本任务把整条备援链都试过了，全部失败：$trail。"
+            fallback(code.primary) + "In this task, the entire backup chain was tried, and all failed: $trail."
         }
         is FailureCode.GroupUnavailable ->
-            "模型组「${code.group}」没有可用的模型${if (code.detail.isEmpty()) "" else "(${code.detail})"}。请到设置 › 模型检查组成员是否启用、能力是否符合,或稍后再试。"
+            "Model group \"${code.group}\" has no available model ${if (code.detail.isEmpty())"" else "(${code.detail})"}. Please go to Settings › Check whether model checking team members are enabled and capabilities are met, or try again later."
         is FailureCode.GroupExhausted ->
-            "模型组「${code.group}」的模型都达到限额了${if (code.detail.isEmpty()) "" else "(${code.detail})"}。请稍后再试或调整组设置。"
-        FailureCode.Cancelled -> "已取消"
-        FailureCode.Aborted -> "任务异常中断"
+            "The models of model group \"${code.group}\" have reached the limit ${if (code.detail.isEmpty())"" else "(${code.detail})"}. Please try again later or adjust group settings."
+        FailureCode.Cancelled -> "Canceled"
+        FailureCode.Aborted -> "Task abnormally interrupted"
     }
 
     private fun guardWhy(why: GuardWhy): String = when (why) {
-        GuardWhy.RepeatingAction -> "同一个操作反复执行仍没有效果"
-        GuardWhy.NoProgressUnresponsive -> "读不到这个界面的控件,点击和滑动画面也没有反应,该应用可能不响应 Mika 的自动化操作"
-        GuardWhy.NoProgress -> "操作多次后画面一直没有变化"
-        GuardWhy.ReadLoop -> "页面没有变化,反复读也读不出要找的内容"
-        GuardWhy.TooManyFailures -> "操作连续失败"
-        GuardWhy.SandboxLoop -> "同一条命令原样重复仍然失败"
-        GuardWhy.Other -> "触发了操作保护"
+        GuardWhy.RepeatingAction -> "Repeated execution of the same operation still has no effect"
+        GuardWhy.NoProgressUnresponsive -> "The controls on this interface cannot be read, and there is no response when clicking and sliding the screen. The application may not respond to Mika's automated operations."
+        GuardWhy.NoProgress -> "The screen remains unchanged after multiple operations."
+        GuardWhy.ReadLoop -> "The page has not changed, and I cannot read the content I am looking for even if I read it over and over again."
+        GuardWhy.TooManyFailures -> "Operations failed continuously"
+        GuardWhy.SandboxLoop -> "Repeating the same command still fails"
+        GuardWhy.Other -> "Action protection triggered"
     }
 }
 
-/** 链失败记录里每个错误的短标签:认得出的写 HTTP 状态码,其余写故障名。 */
+/**A short label for each error in the chain failure record: write the HTTP status code if you recognize it, and write the fault name for the rest.*/
 private fun chainErrorTag(e: ModelError): String = when (e) {
     is ModelError.Server -> " HTTP ${e.status}"
     is ModelError.RateLimited -> " HTTP 429"
@@ -214,7 +214,7 @@ private fun safeServerDetail(raw: String?): String? {
     return masked.takeIf { it.isNotEmpty() }?.let(::quoted)
 }
 
-/** 引在句中的服务端原话:去掉末尾一个句号(原话自带的),由引它的句子补上自己的句号;省略号(截短的「…」、「...」)不动。 */
+/**When quoting the original words of the server in a sentence: remove the period at the end (which comes with the original words), and add its own period from the sentence that quoted it; the ellipses (truncated "...", "...") remain unchanged.*/
 private fun quoted(detail: String): String =
     when {
         detail.endsWith("..") -> detail

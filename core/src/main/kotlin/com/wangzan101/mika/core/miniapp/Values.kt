@@ -15,14 +15,14 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeParseException
 
 /**
- * 列值转换：动作参数（JSON）→ 库里存的值，库里的值 → 给界面和模型的 JSON（设计稿 §6.3）。
- * 存法：money 整数分、time 毫秒、date yyyy-MM-dd、bool 0/1、json 紧凑文本、file data/files/ 下的相对路径。
- * JSON null 一律存 NULL；必填由动作检查，这里不管。
+ *Column value conversion: action parameter (JSON) → value stored in the library, value in the library → JSON for the interface and model (design draft §6.3)。
+ *Storage method: money integer minutes, time milliseconds, date yyyy-MM-dd, bool 0/1, json compact text, relative path under file data/files/。
+ *JSON null will always store NULL; required fields are checked by actions and are not ignored here.。
  */
 object Values {
     /**
-     * 把 [v] 转成 [col] 列要存的值。失败时消息是一句英文、以列名 [name] 开头，如 `amount: expected a number`。
-     * time 的 ISO 本地时间按 [zone] 解释，"now" 取 [nowMs]；date 的 "today" 是 [zone] 里 [nowMs] 那天。
+     *Convert [v] to the value to be stored in the [col] column. When failed, the message is an English sentence, starting with the column name [name], such as `amount: expected a number`。
+     *The ISO local time of time is interpreted according to [zone], "now" is [nowMs]; "today" of date is the day of [nowMs] in [zone]。
      */
     fun toDb(name: String, col: ColumnDecl, v: JsonElement, nowMs: Long, zone: ZoneId): Result<Any?> {
         if (v is JsonNull) return Result.success(null)
@@ -32,8 +32,8 @@ object Values {
         val value: Any? = when (col.type) {
             ColType.text -> p?.content
             ColType.number -> text?.let(::decimal)?.toDouble()?.takeIf { it.isFinite() }
-            // 按十进制原文换算到分，避免 1.005 这类二进制误差；用 scaleByPowerOfTen 只改小数位，
-            // movePointRight 会把负的小数位补成整数（1e100000000 时就是上亿位）
+            //Convert to minutes according to the original decimal text to avoid binary errors such as 1.005; use scaleByPowerOfTen to only change the decimal places.
+            //movePointRight will fill negative decimal places into integers (1e100000000 is hundreds of millions of digits)
             ColType.money -> text?.let(::decimal)?.let { roundToLong(it.scaleByPowerOfTen(2)) }
             ColType.bool -> when (text) {
                 "true", "1" -> 1L
@@ -50,7 +50,7 @@ object Values {
         return if (value != null) Result.success(value) else Result.failure(IllegalArgumentException("$name: ${expected(col)}"))
     }
 
-    /** 库里的值转回 JSON；money 输出元，bool 输出 true/false，json 解析回原结构。类型对不上（旧数据）时按原值给出。 */
+    /**The values in the library are converted back to JSON; money outputs elements, bool outputs true/false, and json is parsed back to the original structure. If the type does not match (old data), the original value is given.*/
     fun fromDb(col: ColumnDecl, v: Any?): JsonElement = when {
         v == null -> JsonNull
         col.type == ColType.money && v is Number -> JsonPrimitive(v.toLong() / 100.0)
@@ -65,30 +65,30 @@ object Values {
     }
 
     /**
-     * 别人库里已经存着的值（导入的 data.db）按写入时的同一套 [toDb] 再过一遍：先按存法还原成动作参数会给的样子，
-     * 再转成要存的值。存储类型不对、枚举不在选项里、bool 不是 0/1、日期或 JSON 写坏了、文件路径越界都失败；
-     * 日期还得已经是规范写法（库里的 "today" 不是日期）。消息和 [toDb] 一样以列名 [name] 开头。
+     *The values already stored in other people's libraries (imported data.db) are stored in the same set [toDb] as when written. Go through it again: first restore it to the way the action parameters will look like according to the saving method.，
+     *Then convert it into the value to be saved. The storage type is wrong, the enumeration is not in the options, the bool is not 0/1, the date or JSON is written bad, and the file path is out of bounds. It all fails.；
+     *The date must already be written in the standard way ("today" in the library is not a date). Messages start with column name [name] like [toDb]。
      */
     fun fromStored(name: String, col: ColumnDecl, v: Any?): Result<Any?> {
         if (v == null) return Result.success(null)
         val input: JsonElement? = when (col.type) {
             ColType.text, ColType.date, ColType.enum, ColType.file -> (v as? String)?.let(::JsonPrimitive)
             ColType.json -> (v as? String)?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
-            // 存的是分，还原成元的十进制原文，免得经过 Double 丢精度
+            //What is saved is points, which are restored to the original decimal text of yuan, so as not to lose precision through Double
             ColType.money -> (v as? Long)?.let { JsonPrimitive(BigDecimal.valueOf(it, 2).toPlainString()) }
             ColType.number -> (v as? Number)?.let(::JsonPrimitive)
             ColType.bool, ColType.time, ColType.ref -> (v as? Long)?.let(::JsonPrimitive)
         }
         val fail = { Result.failure<Any?>(IllegalArgumentException("$name: ${expected(col)}")) }
         if (input == null) return fail()
-        // 时刻和日期都已是存法，用不到"现在"和时区；固定成 0 和 UTC，结果不随设备变
+        //The time and date are already stored, and "now" and time zone are not needed; they are fixed to 0 and UTC, and the result does not change with the device.
         val out = toDb(name, col, input, 0L, ZoneOffset.UTC)
         return if (col.type == ColType.date && out.getOrNull() != v) fail() else out
     }
 
     /**
-     * 列声明的缺省值换成库里存的值；没写缺省值为 null。缺省值本身不合法（如 enum 改了 values）
-     * 时抛 IllegalArgumentException，迁移靠这个整体回滚。"today" 按 [zone] 算。
+     *The default value of the column declaration is replaced by the value stored in the library; if not written, the default value is null. The default value itself is illegal (such as enum changed values）
+     *If an IllegalArgumentException is thrown, the migration will be rolled back as a whole. "today" is calculated by [zone]。
      */
     fun defaultOf(col: ColumnDecl, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): Any? =
         col.default?.let { toDb("default", col, it, nowMs, zone).getOrThrow() }
@@ -105,26 +105,26 @@ object Values {
         ColType.json -> "expected JSON"
     }
 
-    /** 数字或数字字符串；NaN、Infinity 这类 BigDecimal 不认，正好拒掉。 */
+    /**Numbers or numeric strings; BigDecimals such as NaN and Infinity are not recognized and will be rejected.*/
     private fun decimal(s: String): BigDecimal? = s.toBigDecimalOrNull()
 
     /**
-     * 四舍五入成 Long，放不下时为 null。先按数量级挡掉：1e100000000 这种短字符串直接 setScale
-     * 会造出上亿位的整数（卡几十秒再内存溢出），1e-100000000 则要除以 10 的上亿次方。
+     *Rounded to Long, or null if it cannot fit. First block by order of magnitude: short strings like 1e100000000 can be directly setScale
+     *It will create an integer with hundreds of millions of digits (it will be stuck for tens of seconds before the memory overflows), and 1e-100000000 will need to be divided by 10 raised to the power of 100 million.。
      */
     private fun roundToLong(d: BigDecimal): Long? {
         val intDigits = d.precision() - d.scale()
         return when {
             intDigits > 19 -> null
-            // 绝对值小于 0.1，四舍五入必是 0
+            //If the absolute value is less than 0.1, it must be rounded to 0
             intDigits < 0 -> 0L
             else -> runCatching { d.setScale(0, RoundingMode.HALF_UP).longValueExact() }.getOrNull()
         }
     }
 
     /**
-     * 只有日期（2026-12-01、"today"）的值：给时间列时它说的是那一整天。调用方据此把上界放到那天结束（[ActionEngine] 的过滤）；
-     * 不是字符串或带了时刻时为 null。
+     *Only values ​​for date (2026-12-01, "today"): when given a time column it says that whole day. The caller accordingly sets the upper bound to the end of that day ([ActionEngine] filtering)；
+     *It is null if it is not a string or has a time.。
      */
     fun dayOnly(v: JsonElement, nowMs: Long, zone: ZoneId): LocalDate? {
         val s = (v as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim() ?: return null
@@ -133,40 +133,40 @@ object Values {
     }
 
     /**
-     * 时刻：毫秒、"now"、ISO 本地时间（按 [zone]）或带时区的时间；日期和时刻中间写空格也收，只给日期（或 "today"）时是那天 0 点。
-     * 时间参数、日期参数都经这里，模型和界面常见的几种写法一处收齐。
+     *Time: milliseconds, "now", ISO local time (press [zone]) or time with time zone; spaces are also accepted between the date and time. When only the date (or "today") is given, it is 0 o'clock that day。
+     *Time parameters and date parameters are all passed here, and several common writing methods for models and interfaces are collected in one place.。
      */
     private fun time(s: String, nowMs: Long, zone: ZoneId): Long? {
         if (s == "now") return nowMs
-        // 日期列认 "today"，时间列也认：和只给日期一样，是今天 0 点
+        //The date column accepts "today", and the time column also accepts: it is the same as giving only the date, it is 0 o'clock today
         if (s == "today") return Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
         decimal(s)?.let { return roundToLong(it) }
         instant(s, zone)?.let { return it }
         return runCatching { LocalDate.parse(s).atStartOfDay(zone).toInstant().toEpochMilli() }.getOrNull()
     }
 
-    /** ISO 写法的时刻（本地按 [zone]，或带时区）；「2026-11-30 12:00」这样中间是空格的、「9:00」这样一位数的小时也认。不是时刻为 null。 */
+    /**Time written in ISO (locally press [zone], or with time zone); "2026-11-30 12:00" with a space in the middle, and single-digit hours such as "9:00" are also recognized. Not moment is null.*/
     private fun instant(s: String, zone: ZoneId): Long? {
         val iso = DATE_TIME.matchEntire(s)?.let { "${it.groupValues[1]}T${it.groupValues[2].padStart(2, '0')}${it.groupValues[3]}" } ?: s
         return try {
             LocalDateTime.parse(iso).atZone(zone).toInstant().toEpochMilli()
         } catch (_: DateTimeParseException) {
-            // 带时区的写法（2026-11-30T04:00:00Z、+08:00）也收
+            //The writing method with time zone (2026-11-30T04:00:00Z, +08:00) is also included
             runCatching { OffsetDateTime.parse(iso).toInstant().toEpochMilli() }.getOrNull()
         }
     }
 
-    /** 日期：yyyy-MM-dd、"today"，或一个时刻（取它在 [zone] 里是哪天）。 */
+    /**Date: yyyy-MM-dd, "today", or a time (whichever day it is in [zone]).*/
     private fun date(s: String, nowMs: Long, zone: ZoneId): String? {
         if (s == "today") return Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate().toString()
         runCatching { LocalDate.parse(s).toString() }.getOrNull()?.let { return it }
         return instant(s, zone)?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate().toString() }
     }
 
-    /** 日期、分隔（T 或空格）、小时、其余；一位数的小时补成两位，LocalDateTime 只认两位。 */
+    /**Date, separator (T or space), hour, and the rest; the one-digit hour is supplemented with two digits, and LocalDateTime only recognizes two digits.*/
     private val DATE_TIME = Regex("""(\d{4}-\d{2}-\d{2})(?:T| +)(\d{1,2})(:\d{2}.*)""")
 
-    /** 只收 data/files/ 下的相对路径：不能以 / 开头，不能有 .. 段或空段。 */
+    /**Only relative paths under data/files/ are collected: they cannot start with / and cannot have .. segments or empty segments.*/
     private fun isRelativePath(s: String): Boolean =
         s.isNotEmpty() && !s.startsWith("/") && '\\' !in s && s.split('/').none { it.isEmpty() || it == "." || it == ".." }
 }

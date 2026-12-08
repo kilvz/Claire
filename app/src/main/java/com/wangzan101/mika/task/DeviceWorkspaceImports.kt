@@ -40,7 +40,7 @@ internal class DeviceWorkspaceImports(
         }
     }
 
-    /** 相册里的一项(MediaStore uri):[name] 是它的显示名。 */
+    /**An item in the album (MediaStore uri): [name] is its display name.*/
     suspend fun fromMedia(uri: String, name: String, workspace: String, open: () -> InputStream) = locked {
         copy(uri, workspace, open, name = name)
     }

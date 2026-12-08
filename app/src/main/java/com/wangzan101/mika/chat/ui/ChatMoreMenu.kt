@@ -42,7 +42,7 @@ import com.wangzan101.mika.ui.theme.MikaSize
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 聊天页右上角 ⋯:新对话、通话记录、这个对话里的事、通话设置、导出对话(对话里有消息时才有)。 */
+/** In the upper right corner of the chat page ⋯: New conversation, call history, events in this conversation, call settings, export conversation (only available if there are messages in the conversation).*/
 @Composable
 internal fun ChatMoreMenu(
     backdrop: GlassBackdrop?,
@@ -51,7 +51,7 @@ internal fun ChatMoreMenu(
     onTasks: () -> Unit,
     onCallSettings: () -> Unit,
     onExport: (() -> Unit)? = null,
-    /** 放在顶栏共用的玻璃块里:只画图标,不自带底。 */
+    /** Put it in the shared glass block on the top bar: only draw the icon, without its own bottom.*/
     bare: Boolean = false,
 ) {
     val c = MikaTheme.colors
@@ -68,7 +68,7 @@ internal fun ChatMoreMenu(
                 Icon(MikaIcons.More, label, Modifier.size(MikaSize.Icon), tint = c.ink)
             }
         }
-        // 圆角跟着顶栏那几块按钮走(TopBarShape,14dp),不再用卡片那档 16dp
+        // The rounded corners follow the buttons on the top bar (TopBarShape, 14dp), and no longer use the 16dp of the card.
         DropdownMenu(open, { open = false }, shape = TopBarShape) {
             MenuRow(R.string.chat_new, MikaIcons.New, "chat-menu-new") { open = false; onNew() }
             MenuRow(R.string.voicecall_records, MikaIcons.Clock, "chat-menu-records") { open = false; onRecords() }

@@ -354,7 +354,7 @@ internal fun SentAttachments(parsed: AttachmentMessage.Parsed, conversationId: S
     }
 }
 
-/** 发出的 `.mikaapp` 附件下面的「导入为小应用」：读出附件（在后台）交给导入页，先给人看再装。 */
+/** "Import as small application" under the sent `.mikaapp` attachment: read the attachment (in the background) and hand it to the import page, and let people see it first and then install it.*/
 @Composable
 private fun ImportMiniApp(conversationId: String, f: AttachmentMessage.Item) {
     val context = LocalContext.current
@@ -381,7 +381,7 @@ private fun ImportMiniApp(conversationId: String, f: AttachmentMessage.Item) {
     )
 }
 
-/** 回答里模型产出的 `/workspace/...` 引用:照片排格子、文件画卡片,和回答一起左对齐。 */
+/** The `/workspace/...` reference produced by the model in the answer: the photos are arranged in a grid, the document is drawn on a card, and the answer is left aligned.*/
 @Composable
 internal fun OutputRefs(answer: String, conversationId: String?, onOpen: (AttachmentMessage.Item) -> Unit) {
     val parsed = remember(answer) { outputRefsParsed(answer) }

@@ -2,86 +2,86 @@ package com.wangzan101.mika.core.miniapp
 
 import java.io.File
 
-/** 导入的 data.db 为什么不能用：界面按它给出当地语言的说法，英文细节只进日志。 */
+/**Why the imported data.db cannot be used: The interface gives the local language explanation according to it, and the English details are only entered in the log.*/
 enum class DataProblem {
-    /** 不是能打开的 SQLite 库。 */
+    /**It is not a SQLite library that can be opened.*/
     Unreadable,
 
-    /** 库坏了（quick_check 不过）。 */
+    /**The library is broken (quick_check doesn't work).*/
     Damaged,
 
-    /** 清单里的表库里没有。 */
+    /**There is no table in the list.*/
     MissingTable,
 
-    /** 同名的是视图或虚表。 */
+    /**The one with the same name is a view or virtual table.*/
     NotPlainTable,
 
-    /** 缺列或列的类型不对。 */
+    /**Column is missing or of wrong type.*/
     ColumnMismatch,
 
-    /** 有行的 `_id` 不是 1..[ImportedData.MAX_ID] 里的整数（别的列对不上只是置空或跳过那一行，见 [DataCheck.Usable]）。 */
+    /**There is a row of `_id` that is not an integer in 1..[ImportedData.MAX_ID] (if other columns do not match, just leave them blank or skip that row, see [DataCheck.Usable]).*/
     WrongValue,
 
-    /** _id 有重复。 */
+    /**_id is duplicated.*/
     RepeatedId,
 
-    /** 查过能用，拷的时候出错了（只在装的时候出现）。 */
+    /**I checked that it works, but an error occurred when copying (only occurs during installation).*/
     CopyFailed,
 }
 
-/** 导入包里 data.db 能不能用。 */
+/**Can data.db in the import package be used?*/
 sealed interface DataCheck {
     /**
-     * 能用；[rows] 是清单里每张表要拷进去的行数。[nulled] 是对不上列的值（置空不拷）的个数，
-     * [skipped] 是必填列的值对不上、整行不拷的行数——Mika 自己改结构（枚举删选项、文字改日期等）会留下这样的旧值。
+     *It works; [rows] is the number of rows to be copied into each table in the list. [nulled] is the number of values in the column that do not match (leave blank and do not copy)，
+     *[skipped] is the number of rows where the values of the required columns do not match and the entire row is not copied - Mika will leave such old values when changing the structure (enumeration deletion options, text change date, etc.)。
      */
     data class Usable(val rows: Map<String, Int>, val nulled: Int = 0, val skipped: Int = 0) : DataCheck {
         val total: Int get() = rows.values.sum()
     }
 
-    /** 不能用；[problem] 给界面，[detail] 是只进日志的英文细节。 */
+    /**Unavailable; [problem] is for the interface, and [detail] is for only the English details of the log.*/
     data class Unusable(val problem: DataProblem, val detail: String) : DataCheck
 }
 
-/** [ImportedData.copy] 拒绝时抛的，带上原因。 */
+/**[ImportedData.copy] is thrown when rejected, with the reason.*/
 class ImportedDataException(val problem: DataProblem, detail: String) : IllegalArgumentException(detail)
 
 /**
- * 导入包里带的 data.db（设计稿 §12.2 第 3 步）。这是别人给的文件，导出时虽然已经把来源改成 import、删了变化记录，
- * 导入这边一概不信：先 [check] 它是不是完好的 SQLite、清单里的每张表、每一列在不在，再把每个值按写入时的同一套转换
- * （[Values.fromStored]）过一遍。`_id` 不是 1..[MAX_ID] 的整数、有重复就整份不用（ref 列和之后的编号都靠它）；
- * 别的值对不上（枚举不在选项里、bool 不是 0/1、日期或 JSON 写坏了、文件路径越界、存储类型不对）就置空，
- * 必填列的值对不上则跳过那一行，两者都计数给人看——Mika 自己改结构后会在库里留下这样的旧值，不能因此丢掉整份数据。
- * 越界的文件路径也是置空：值不进新库，就没有东西会去解析它，和整份拒收一样安全。
- * 能用时 [copy] 只按清单把转换过的行拷进新建的库，来源一律写 import。来源库的表结构、触发器、视图、
- * 多出来的表和列、内部表都不带过来，新库的结构始终只由清单建出。
+ *Import the data.db included in the package (Design Draft §12.2 Step 3). This is a file given by someone else. When exporting, the source has been changed to import and the change record has been deleted.，
+ * I don’t believe it at all when importing: first [check] whether it is a complete SQLite, whether every table and column in the list is present, and then convert each value according to the same set of conversions when writing
+ *([Values.fromStored]) Go through it. `_id` is not an integer of 1..[MAX_ID]. If there are duplicates, the whole number will not be used (the ref column and subsequent numbers all rely on it)；
+ *If other values do not match (the enumeration is not in the options, bool is not 0/1, the date or JSON is written incorrectly, the file path is out of bounds, and the storage type is incorrect), leave it blank.，
+ *If the values of the required columns do not match, skip that row, and both counts will be displayed to others - Mika will leave such old values in the library after changing the structure, and the entire data cannot be lost because of this.。
+ *Out-of-bounds file paths are also left blank: if the value is not entered into the new library, nothing will parse it, which is as safe as rejecting the entire file.。
+ *When [copy] is available, just copy the converted lines into the newly created library according to the list, and always write import as the source. Table structure, triggers and views of the source library、
+ *The extra tables, columns, and internal tables are not brought over. The structure of the new library is always built only from the list.。
  */
 object ImportedData {
-    /** 每条检查查询的时限：5 MB 的库远用不了这么久，超了多半是做了手脚的库。 */
+    /**The time limit for each check query: a 5 MB library will not last this long. If it exceeds the limit, it is probably a tampered library.*/
     private const val TIMEOUT_MS = 2_000L
 
     /**
-     * `_id` 的上限：页面拿到的是 JS 数字，超过 2^53 - 1 就不准了；而且离 Long 上限还远，
-     * 拷进来之后 AUTOINCREMENT 还能接着往下排（顶到上限会 SQLITE_FULL，之后一行都记不了）。
+     *The upper limit of `_id`: The page gets the JS number, which is not allowed if it exceeds 2^53 - 1; and it is far from the upper limit of Long，
+     *After copying in, AUTOINCREMENT can continue to be arranged downwards (it will be SQLITE_FULL when it reaches the upper limit, and I can't remember a single row after that)。
      */
     const val MAX_ID = (1L shl 53) - 1
 
-    /** 每张用户表都有的内部列及其存储类型（见 [SchemaSql]）。 */
+    /**Each user table has internal columns and their storage types (see [SchemaSql]).*/
     private val INTERNAL = linkedMapOf("_id" to "INTEGER", "_created" to "INTEGER", "_updated" to "INTEGER", "_source" to "TEXT")
 
-    /** 查过的结果，能用时带上转换过的行（按 [select] 的列）。 */
+    /**The checked results can be used with converted rows (column by [select]).*/
     private class Read(val check: DataCheck, val rows: Map<String, SqlRows> = emptyMap())
 
     /**
-     * 查 [file] 能不能按清单 [m] 导入。[file] 要是一份可以随便动的临时副本：打开时会按读写方式打开（WAL 的库只读打不开）。
-     * 打不开、坏了、缺表缺列、`_id` 不对都是 [DataCheck.Unusable]；别的值对不上只计进 [DataCheck.Usable] 的置空和跳过数。
+     *Check whether [file] can be imported according to list [m]. [file] If it is a temporary copy that can be moved at will: it will be opened in read-write mode when opened (WAL's library can only be opened for read-only)。
+     *If it cannot be opened, is broken, has missing tables or columns, or `_id` is incorrect, it will all be [DataCheck.Unusable]; other values that do not match will only be counted in the blanking and skipping numbers of [DataCheck.Usable].。
      */
     fun check(file: File, m: MiniAppManifest, opener: SqlOpener): DataCheck = read(file, m, opener).check
 
     /**
-     * 把 [source]（先过 [check]，这里再查一遍）里清单 [m] 每张表的行拷进 [target]：[target] 是按同一份清单刚建好的库，
-     * 表都是空的。保留 `_id`（ref 列靠它）和建立、修改时间，来源一律 import；只拷清单里声明的列，值是转换过的（对不上的置空，必填列对不上的行不拷）。
-     * 在一个事务里拷完，任何一行出错都整体回滚。返回拷进去的行数；不能用时抛 [ImportedDataException]。
+     *Copy the rows of each table in list [m] in [source] (go through [check] first, check again here) into [target]: [target] is a newly built library based on the same list，
+     *The tables are all empty. Keep `_id` (the ref column depends on it) and the creation and modification time. The sources are all imported; only the columns declared in the list are copied, and the values ​​are converted (the mismatched ones are blanked, and the rows that do not match the required columns are not copied)。
+     *After copying is completed in one transaction, any error in any row will be rolled back as a whole. Returns the number of copied rows; throws [ImportedDataException] when it cannot be used。
      */
     fun copy(source: File, target: SqlDb, m: MiniAppManifest, opener: SqlOpener): Int {
         val read = read(source, m, opener)
@@ -107,7 +107,7 @@ object ImportedData {
         Read(DataCheck.Unusable(DataProblem.Unreadable, "not a readable SQLite database: ${e.message ?: e.javaClass.simpleName}"))
     }
 
-    /** 清单里这张表要拷的列：内部列里除了来源，再加声明的列。 */
+    /**The columns of this table in the list to be copied: In addition to the source column, add the declared column in the internal column.*/
     private fun select(table: String, decl: TableDecl): String {
         val cols = INTERNAL.keys.filter { it != "_source" } + decl.columns.keys
         return "SELECT ${cols.joinToString(", ") { SchemaSql.quote(it) }} FROM ${SchemaSql.quote(table)} ORDER BY _id"
@@ -124,7 +124,7 @@ object ImportedData {
         val tally = Tally()
         for ((table, decl) in m.tables) {
             val (type, sql) = master[table] ?: return bad(DataProblem.MissingTable, "table $table is missing")
-            // 视图、虚表读起来会跑别人写的东西（递归查询、扩展模块），只认普通表
+            //Views and virtual tables will read things written by others (recursive queries, expansion modules), and only recognize ordinary tables.
             if (type != "table" || sql.orEmpty().trimStart().startsWith("CREATE VIRTUAL", ignoreCase = true)) {
                 return bad(DataProblem.NotPlainTable, "$table is not a plain table")
             }
@@ -148,16 +148,16 @@ object ImportedData {
         return Read(DataCheck.Usable(counts, tally.nulled, tally.skipped), rows)
     }
 
-    /** 置空的值和跳过的行的计数。 */
+    /**Count of blanked values ​​and skipped rows.*/
     private class Tally {
         var nulled = 0
         var skipped = 0
     }
 
     /**
-     * 一行里的每个值按写入时的同一套转换（[Values.fromStored]）再过一遍，返回要写进新库的值，整行跳过时返回 null。
-     * `_id` 不是 1..[MAX_ID] 的整数就整份不用（抛出）；内部时间戳不是整数就置空；声明的列对不上时置空，
-     * 必填列对不上则跳过这一行（这一行别的列置空的不再计数）。
+     *Each value in a row is passed through the same set of conversions ([Values.fromStored]) when written, and the value to be written into the new library is returned. If the entire row is skipped, null is returned.。
+     *If `_id` is not an integer of 1..[MAX_ID], it will be ignored (thrown); if the internal timestamp is not an integer, it will be blanked; if the declared columns do not match, it will be blanked，
+     *If the required columns do not match, skip this row (other columns in this row that are left blank will not be counted)。
      */
     private fun clean(table: String, decl: TableDecl, columns: List<String>, row: List<Any?>, tally: Tally): List<Any?>? {
         var nulled = 0

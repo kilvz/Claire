@@ -199,9 +199,9 @@ class AdbConnection private constructor(
         private val HOST_BANNER = "host::\u0000".toByteArray(Charsets.US_ASCII)
 
         /**
-         * 连上本机 [host]:[port] 的 adbd。校验结果同时就是实际连接地址,不再解析原 host。
-         * 无线调试端口走 TLS;`adb tcpip` 打开的端口走老式 RSA 认证(见 [legacyAuth]),钥匙用 [tls] 里同一把。
-         * [offerKey] 为真时,钥匙还没被信任就把公钥交给设备,手机弹「允许 USB 调试吗」,最多等 [authWaitMs]。
+         *Connect to the adbd of [host]:[port] on this machine. The verification result is also the actual connection address, and the original host is no longer parsed.。
+         *The wireless debugging port uses TLS; the port opened by `adb tcpip` uses old-style RSA authentication (see [legacyAuth]), and the key is the same as in [tls]。
+         *When [offerKey] is true, the public key is handed over to the device before the key is trusted, and the phone prompts "Do you allow USB debugging?", and the maximum wait is [authWaitMs]。
          */
         fun open(
             host: String,
@@ -270,8 +270,8 @@ class AdbConnection private constructor(
         }
 
         /**
-         * 老式认证(`adb tcpip` 的端口):设备发 TOKEN,我们回签名;不认就再发一次 TOKEN,这时 [offerKey] 才交公钥、等用户点允许。
-         * 用户点了「始终允许」后这把钥匙记进系统,以后签名直接通过。
+         *Old-fashioned authentication (`adb tcpip` port): The device sends TOKEN, and we return a signature; if you don’t recognize it, send TOKEN again, then [offerKey] will hand over the public key and wait for the user to click permission.。
+         *After the user clicks "Always Allow", the key is recorded in the system, and future signatures can be passed directly.。
          */
         private fun legacyAuth(
             plain: Socket, out: OutputStream, first: AdbMessage, identity: AdbIdentity, timeoutMs: Int, offerKey: Boolean, authWaitMs: Int,

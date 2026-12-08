@@ -3,9 +3,9 @@ package com.wangzan101.mika.core.device.adb
 import javax.crypto.Cipher
 
 /**
- * adb 老式认证的签名:设备用 `RSA_verify(NID_sha1, token, …)` 核对,也就是把 token 当成 SHA-1 摘要,
- * 按 PKCS#1 v1.5 签名格式(00 01 FF… 00 + SHA-1 的 DigestInfo 前缀 + token)补齐后用私钥做一次 RSA。
- * 手工补齐再用 NoPadding,JVM 和安卓上结果一致。
+ *Adb old-fashioned authentication signature: The device uses `RSA_verify(NID_sha1, token, …)` to check, that is, the token is treated as a SHA-1 digest,
+ *Complete it according to the PKCS#1 v1.5 signature format (00 01 FF... 00 + DigestInfo prefix of SHA-1 + token) and then use the private key to do an RSA。
+ *After manual padding and then using NoPadding, the results on JVM and Android are consistent.。
  */
 object LegacyAuth {
     private val SHA1_PREFIX = byteArrayOf(

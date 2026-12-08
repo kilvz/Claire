@@ -5,12 +5,12 @@ import kotlin.math.ln
 import kotlin.math.max
 
 /**
- * 本机词法切词:汉字取相邻两字(单个汉字成词时保留单字),其他文字(拉丁、西里尔、阿拉伯、韩文、
- * 带组合附加符号的文字等)和数字按词、小写。汉字不走词分支,混排时也不会被并进相邻的单词。
- * [withUnigrams] 另外给出每个汉字的单字(查询用,让「辣」这类单字检索词能对上)。
+ *Native lexical word segmentation: Chinese characters are taken from two adjacent characters (single characters are retained when a single Chinese character is formed into a word), other characters (Latin, Cyrillic, Arabic, Korean、
+ *Text with combined additional symbols, etc.) and numbers by word, lowercase. Chinese characters do not branch into words, and they will not be merged into adjacent words when mixed.。
+ *[withUnigrams] In addition, the single word of each Chinese character is given (for query, so that single-word search terms such as "spicy" can be matched)。
  */
 object Tokenize {
-    // 汉字由上面的 han 分支处理;这里排除 Han,免得「用DiDi打车」这种混排被整段当成一个词
+    //Chinese characters are processed by the han branch above; Han is excluded here to prevent the mixed arrangement of "use DiDi to take a taxi" from being regarded as one word in the entire paragraph
     private val WORD = Regex("[\\p{L}\\p{M}\\p{N}&&[^\\p{IsHan}]]+")
 
     fun terms(text: String, withUnigrams: Boolean = false): List<String> {

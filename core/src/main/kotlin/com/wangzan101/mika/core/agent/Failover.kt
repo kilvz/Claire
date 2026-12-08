@@ -4,12 +4,12 @@ import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelErrors
 
 /**
- * 主模型链的切换决策(项目 3):主模型这一步失败后,要不要换链上的下一个、换哪一个。纯函数,便于单测。
- * 原则:错误出在这个模型或账号身上(Key、额度、模型名、没开通、不支持工具、套餐资格)重试也没用,立刻换;
- * 一时的故障(限流、5xx、网络、流断或流里收到坏内容、代理连不上)先由 [RetryPolicy] 在同一个模型上重试,
- * [ModelCaller.complete] 放弃之后到这里,同样换下一个。本任务预算用完换谁都没用,不换;
- * 服务商的每日预算只挡那一家:换不同家的才有用,同家的跳过。内容被拒、整份回复解析不了、思考强度被拒不换
- * (换个模型多半一样;上下文超长另有压缩处理),原样交出,失败说法和没有备援时一致。
+ *Main model chain switching decision (project 3): After the main model step fails, whether to change to the next one on the chain and which one to change. Pure function, convenient for single testing。
+ *Principle: The error is with this model or account (Key, quota, model name, not activated, unsupported tools, package qualifications). There is no use in trying again. Change immediately.;
+ *Temporary failures (current limiting, 5xx, network, stream interruption or bad content received in the stream, proxy failure) are first retried on the same model by [RetryPolicy],
+ *[ModelCaller.complete] After giving up, go here and change to the next one. If the budget for this task is used up, it will be useless to anyone else, so I won’t replace it.;
+ * The daily budget of the service provider only blocks that one: it is only useful to switch to a different service provider, and skip the service provider. The content is rejected, the entire reply cannot be parsed, and the intensity of thinking is rejected and cannot be changed.
+ *(It’s mostly the same if you change the model; the context is too long and needs to be compressed), hand it over as it is, the failure statement is the same as when there is no backup.。
  */
 internal object Failover {
     /**
@@ -32,7 +32,7 @@ internal object Failover {
         is ModelError.GroupUnavailable, is ModelError.GroupExhausted,
         is ModelError.Server, is ModelError.Proxy ->
             (fromIndex + 1).takeIf { it < chainSize }
-        // 流式途中读不懂的内容和流断开同一类(见 ModelErrors.streamFault);整份回复格式不符的不换
+        //Unreadable content during streaming is of the same category as the stream disconnection (see ModelErrors.streamFault); the entire reply format does not match and will not be replaced.
         is ModelError.BadResponse -> if (ModelErrors.streamFault(e)) (fromIndex + 1).takeIf { it < chainSize } else null
         else -> null
     }

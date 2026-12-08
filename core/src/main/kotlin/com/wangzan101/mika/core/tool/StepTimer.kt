@@ -7,14 +7,14 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 
 /**
- * 一次工具调用里时间花在哪:等界面稳定([settleMs])、一段一段打字([typeMs])、读控件树、
- * 截图给模型、认屏上文字、动作本身(注入手势、按键,[Part.Gesture])。执行入口每次调用装一个(协程上下文),
- * core 和端口在这些地方各自往里记;没装(别处调用)时什么也不记。只进运行记录,用来看一步慢在哪。
+ *Where time is spent in a tool call: waiting for the interface to stabilize ([settleMs]), typing paragraph by paragraph ([typeMs]), and reading the control tree、
+ *Take a screenshot of the model, recognize the text on the screen, and the action itself (inject gestures, buttons, [Part.Gesture]). The execution entry is installed one (coroutine context) for each call,
+ *The core and port are recorded in these places respectively; nothing is recorded when they are not installed (called elsewhere). Only enter the running record to see where the slowness is.。
  *
- * 各项互不重叠:套在另一项里的(等界面里的读屏、认字前等画面停稳)只算最外层那一项,
- * 所以各项加起来不超过这次调用的耗时,剩下的是找控件、核对、拼结果这些。
+ *The items do not overlap with each other: only the outermost item is counted if it is nested within another item (waiting for the screen to stop in the interface before reading the screen or recognizing characters),
+ *Therefore, the sum of the items does not exceed the time of this call. The rest is to find the control, check, and spell out the results.。
  *
- * [nanoTime] 是计时用的时钟,测试换成可控的。
+ *[nanoTime] is the clock used for timing. Change it to a controllable one for testing.。
  */
 class StepTimer(private val nanoTime: () -> Long = System::nanoTime) : AbstractCoroutineContextElement(StepTimer) {
     enum class Part { Settle, Type, Read, Shot, Ocr, Gesture }
@@ -27,7 +27,7 @@ class StepTimer(private val nanoTime: () -> Long = System::nanoTime) : AbstractC
     val typeMs: Long get() = ms(Part.Type)
 
     companion object Key : CoroutineContext.Key<StepTimer> {
-        /** [block] 的耗时记进 [part];套在另一项里的不记。 */
+        /**The time consumption of [block] is recorded in [part]; the time spent in another item is not recorded.*/
         suspend fun <T> measure(part: Part, block: suspend () -> T): T {
             val t = coroutineContext[StepTimer] ?: return block()
             if (t.depth.getAndIncrement() > 0) return try { block() } finally { t.depth.decrementAndGet() }
@@ -40,10 +40,10 @@ class StepTimer(private val nanoTime: () -> Long = System::nanoTime) : AbstractC
             }
         }
 
-        /** 等界面稳定、等界面变化。 */
+        /**Wait for the interface to be stable and wait for the interface to change.*/
         suspend fun <T> settle(block: suspend () -> T): T = measure(Part.Settle, block)
 
-        /** 像人一样一段一段打字。 */
+        /**Type paragraph by paragraph like a human.*/
         suspend fun <T> typing(block: suspend () -> T): T = measure(Part.Type, block)
     }
 }

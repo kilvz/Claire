@@ -118,7 +118,7 @@ object DiagnosticsCollector {
             speech = speech(app),
             crashes = crashes(app),
             crashLoop = com.wangzan101.mika.diag.CrashGuard.crashLoop,
-            // 收诊断的同时落一次盘,导出记录时带得上同一份
+            // Download the disk once when collecting the diagnosis, and take the same copy with you when exporting the records.
             recentLog = com.wangzan101.mika.diag.MikaLog.recent().takeLast(RECENT_LOG).also { com.wangzan101.mika.diag.MikaLog.flush() },
         )
     }
@@ -216,14 +216,14 @@ object DiagnosticsCollector {
         )
     }.getOrNull()
 
-    /** 最近几次崩溃(只取标题,堆栈不进诊断信息)。 */
+    /** There have been several recent crashes (only the title is retrieved, and no diagnostic information is entered into the stack).*/
     private fun crashes(app: MikaApp): List<DiagnosticsSnapshot.Crash> = runCatching {
         com.wangzan101.mika.diag.CrashGuard.records(app).list().take(RECENT_CRASHES).map {
             DiagnosticsSnapshot.Crash(it.atMs, it.kind.id, it.process, it.headline)
         }
     }.getOrDefault(emptyList())
 
-    /** 最近几次运行:结局和步数取小结,模型取概要;目标、回答、失败原话都不取。 */
+    /** The last few runs: the ending and number of steps are summarized, and the model is summarized; the goals, answers, and original words of failure are not taken.*/
     private fun runs(app: MikaApp): List<DiagnosticsSnapshot.Run> = runCatching {
         val store = RunStore(app)
         val models = store.list().take(RECENT_RUNS * 2).associate { it.id to it.model }

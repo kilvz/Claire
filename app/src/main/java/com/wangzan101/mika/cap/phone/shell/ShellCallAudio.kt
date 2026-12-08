@@ -94,7 +94,7 @@ internal class ShellCallAudio(private val context: Context) {
             try {
                 return start(backend, owner)
             } catch (e: Exception) {
-                // 带上失败时实际走的收发设备,诊断能看出是哪条音频路由
+                // Bring the actual transceiver device used when the failure occurred, and the diagnosis can reveal which audio route it is.
                 val route = (e as? StartFailure)?.route?.let { " [$it]" }.orEmpty()
                 errors.add("${if (backend == DIRECT) "Direct" else "Redirect"}: ${describe(e)}$route")
             }
@@ -179,7 +179,7 @@ internal class ShellCallAudio(private val context: Context) {
             }
         } catch (e: Exception) {
             if (active === session) active = null
-            // 在释放前记下实际路由;释放后 routedDevice 就读不到了
+            // Note down the actual route before release; routedDevice cannot be read after release.
             val route = session?.route() ?: routeSummary(record, track)
             if (session != null) {
                 session.release()
@@ -197,7 +197,7 @@ internal class ShellCallAudio(private val context: Context) {
 
     private class StartFailure(message: String, val route: String, cause: Throwable) : Exception(message, cause)
 
-    /** 收音(rx)/发音(tx)实际路由到的设备、流采样率;tx 没落到电话上行时附上系统里电话上行设备支持的采样率。 */
+    /** The device and stream sampling rate that the radio (rx)/sounding (tx) is actually routed to; when tx does not reach the phone uplink, the sampling rate supported by the phone uplink device in the system is attached.*/
     private fun routeSummary(record: AudioRecord?, track: AudioTrack?): String = runCatching {
         val rx = record?.routedDevice
         val tx = track?.routedDevice
@@ -448,7 +448,7 @@ internal class ShellCallAudio(private val context: Context) {
         private val descriptors = arrayOf(checkUp, checkDown)
         val death = IBinder.DeathRecipient { finish(this, "Call audio owner died.") }
 
-        /** 当前实际路由,另附系统报的采集设备格式(若已拿到)。 */
+        /** The current actual route, plus the collection device format reported by the system (if it has been obtained).*/
         fun route(): String = routeSummary(record, track) + (recordingDiagnostics?.let {
             ", capture device ${it.deviceRate}Hz/${it.deviceChannels}ch"
         } ?: "")
@@ -902,7 +902,7 @@ internal class ShellCallAudio(private val context: Context) {
             } while (true)
         }
 
-        /** 诊断用的设备摘要:类型码、系统给的设备名(截短)、支持的采样率(空表示任意)。null 类型表示还没路由到设备。 */
+        /** Device summary for diagnosis: type code, device name given by the system (truncated), supported sampling rate (empty means any). The null type indicates that it has not been routed to the device.*/
         internal fun routeDevice(type: Int?, name: CharSequence?, rates: IntArray?): String {
             if (type == null) return "none"
             val label = name?.toString()?.trim()?.take(32)?.takeIf { it.isNotEmpty() }?.let { " '$it'" }.orEmpty()

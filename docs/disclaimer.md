@@ -19,10 +19,10 @@
 - Update checks only contact GitHub.
 - The built-in browser visits only the sites you send it to; the sandbox is online by default, and you can turn it off in Settings.
 
-- **没有 Mika 的服务器。** 你的话、屏幕内容、截图只发给你自己配置的模型服务商。
-- API Key、记忆和用户画像用安卓密钥库加密，保存在手机上。对话、运行记录、Token 用量都只存在本机。
-- 检查更新和下载更新默认访问 GitHub 和「关于」里列出的更新镜像（预设几个常用的 GitHub 下载镜像，可以增删，也可以关掉镜像只走 GitHub）。安装前照样校验包名、版本和签名。
-- 内置浏览器访问的是你让它去的网站；沙箱默认联网，不需要可在设置里关闭。
+- **There is no server for Mika. ** Your words, screen content, and screenshots will only be sent to the model service provider you configured yourself.
+- API Key, memory and user portrait are encrypted with Android keystore and saved on the phone. Conversations, running records, and token usage only exist on this machine.
+- Checking for updates and downloading updates access GitHub and the update mirrors listed in "About" by default (several commonly used GitHub download mirrors are preset, which can be added or deleted, or you can turn off the mirror and only use GitHub). Before installation, still verify the package name, version and signature.
+- The built-in browser accesses the website you let it go to; the sandbox is connected to the Internet by default and can be turned off in the settings if it is not needed.
 
 Claire is released under the [Apache License 2.0](../LICENSE); see [NOTICE](../NOTICE) for the copyright notice.
 

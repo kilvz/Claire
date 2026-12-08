@@ -252,9 +252,9 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         }
 
         /**
-         * Shizuku 的 root 模式下 UserService 是 uid 0,建不了虚拟屏(见 [HelperHandoff.mustDropRoot])。
-         * 请它起一个内置助手:那个助手和 adbd 是 root 时一样先降成 shell 再起,经 provider 交接(口令、APK、签名照旧核对)。
-         * 交接到了就放掉 Shizuku 的这一个;没起成、没交接到就照旧用 root 的这一个。
+   * In Shizuku's root mode, the UserService is uid 0, and a virtual screen cannot be built (see [HelperHandoff.mustDropRoot])。
+   * Ask it to create a built-in assistant: the assistant is the same as when adbd is root and is first dropped to shell and then started again. It is handed over by the provider (password, APK, and signature are checked as usual))。
+   * If itis transferred, let go of the Shizuku one; if it is not completed or transferred, just use the root one.。
          */
         private suspend fun dropRootShizukuHelper() {
             val bound = withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null } } ?: return
@@ -361,9 +361,9 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             launchOver { connect(tls) }
         }
 
-        /** 拿到一条到 adbd 的连接后起助手:无线调试和本机 adb tcpip 端口共用。 */
+        /** After getting a connection to adbd, start the assistant: wireless debugging is shared with the local adb tcpip port.*/
         private suspend fun launchOver(open: suspend () -> AdbConnection) {
-            // 助手每次交接前都核对 Mika 的签名
+            // The assistant checks Mika's signature before each handover.
             val command = HelperHandoff.command(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app))
             launchStage("adb_connecting")
             val connection = open()
@@ -433,7 +433,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         /** The same tag as the other pairing sites (PairingCoordinator, PairingCodeReader), so one command shows the whole pairing history. */
         private const val PAIRING_TAG = "MikaPairing"
         private const val TAG = "MikaBuiltinShell"
-        /** 安卓原版 adbd 把无线调试的连接端口写在这个系统属性里;读不到时靠缓存、mDNS、扫本机端口和用户填的端口。 */
+        /** The original Android adbd writes the wireless debugging connection port in this system property; if it cannot be read, it relies on cache, mDNS, scanning the local port and the port filled in by the user.*/
         private const val TLS_PORT_PROPERTY = "service.adb.tls.port"
         private const val LOCALHOST = AdbConnectPort.LOCALHOST
         private const val KEY_LOCAL_PORT = "localPortAuthorized"

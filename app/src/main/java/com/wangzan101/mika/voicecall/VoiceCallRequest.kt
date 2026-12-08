@@ -6,18 +6,18 @@ import com.wangzan101.mika.core.frontdesk.DeskWords
 const val ECHO_WINDOW_CAPACITY_CHARS = 500
 
 /**
- * 语音请求执行安全闸:通话里模型调前台工具时带的用户原话(words),必须先过这几条规则才允许执行。
+ *Voice request execution security gate: The user's original words (words) brought when the model is adjusted to the front-end tool during the call must pass these rules before execution is allowed.。
  *
- * ① 无当轮转写 → Reject(例外:这通会话里服务端从没回过任何转写结果——比如兼容服务没开转写——用户又开过口,
- * 没有转写可核对,就认模型给的原话,不让工具永远过不了闸);② callId 已见过(含跨轮重放)→ Reject;
- * ③ utterance 不是在复述当轮转写([DeskWords.matches]:容忍改写——实时模型听的是声音,不是那份转写,数字写法、
- * 省略的词、标点、语言变体都会不同;添了大段用户没说的话、或说的是另一件事则拒)→ Reject;
- * ④ 当轮整句转写大半是回声窗里助手刚说过的话(播音回流成了用户转写)→ Reject。按整句判,不按模型摘的片段判:
- * 用户从刚念的问题里挑一个选项回答(「七点还是八点?」→「七点吧」)不算回声;太短的一句(不到
- * [ECHO_MIN_CHARS] 个字)分不清是回声还是简短回答,也不算;
- * ⑤ 通过 → Accept(用户整句原文)。交给后台的永远是整句——模型摘片段只用来核对,摘掉否定词、条件改不了用户的意思。
- * 一句话可以办几件事:放行不消费转写,同一轮里各次调用都带整句,各件办哪部分由前台的标题、备注说明;
- * 用户下一轮开口([onUserTurnStart])或新转写登记时,上一轮转写作废。
+ *① No rotation → Reject (Exception: The server never responded to any transcription results in this session - for example, the compatible service did not turn on transcoding - and the user spoke again,
+ *If there is no transcription to check, just accept the original words given by the model, so that the tool will never pass the gate); ② callId has been seen (including cross-wheel replay) → Reject;
+ *③ utterance is not retelling and rewriting ([DeskWords.matches]: tolerate rewriting - the real-time model listens to the voice, not the rewriting, digital writing、
+ *Omitted words, punctuation, and language variations will be different; if you add a large paragraph that the user did not say, or if you say another thing, it will be rejected) → Reject;
+ *④ When the entire sentence is transcribed, most of it is what the assistant just said in the echo window (the broadcast echoes into user transcribing) → Reject. Judgment is based on the entire sentence, not fragments extracted from the model.:
+ * The user chooses an answer from the question just read ("Seven o'clock or eight o'clock?" → "Seven o'clock") does not count as an echo; a sentence that is too short (less than
+ *[ECHO_MIN_CHARS] characters) cannot tell whether it is an echo or a short answer, and it does not count;
+ *⑤ Pass → Accept (the user’s entire sentence). What is handed over to the backend is always the entire sentence - the snippets extracted by the model are only used for verification. Removing negative words and conditions cannot change the user's meaning.。
+ *One sentence can do several things: release without consumption, transliteration, each call in the same round contains the entire sentence, and which part of each item is handled is explained by the title and remarks at the front desk;
+ *When the user opens the next round of speech ([onUserTurnStart]) or registers a new transcription, the previous round of transcription will be discarded.。
  *
  * It is also this call's word check for the front desk executor ([DeskWords]): on passing, words is already swapped for the whole utterance, and execution checks again that it was one that passed.
  *
@@ -32,13 +32,13 @@ class VoiceCallRequest(
     /** The current-turn user transcript, only the latest one; void when the user starts a new turn. */
     private var currentTranscript: String? = null
 
-    /** 这通会话里服务端回过转写结果(有字、空的、失败的都算):回过就说明它在转写,当轮没转写就拒。 */
+    /**In this session, the server returns the transcription result (with words, empty words, and failed ones): if it returns, it means it is translating, and if it does not transcribe in the current round, it will reject it.*/
     private var transcribing = false
 
-    /** 用户开过口(服务端报过开始说话)。 */
+    /**The user has spoken (the server has reported and started speaking).*/
     private var userSpoke = false
 
-    /** 最近放行过的原话(过闸的转写、用户打的字),前台执行工具时据此核对;只留最近 [ACCEPTED_KEPT] 条。 */
+    /**The original words that have been released recently (the transcription of the gate, the words typed by the user) will be checked accordingly when the front desk executes the tool; only the most recent [ACCEPTED_KEPT] entries will be retained.*/
     private val accepted = ArrayDeque<String>()
 
     /** Returns the fragment unchanged when it is a recently passed user utterance (already whole when it passed the gate). */
@@ -68,13 +68,13 @@ class VoiceCallRequest(
         userSpoke = true
     }
 
-    /** 服务端回了一次转写结果(final、空、失败都算)。 */
+    /**The server sends back a transcription result (final, empty, and failure are all counted).*/
     @Synchronized
     fun onTranscriptionObserved() {
         transcribing = true
     }
 
-    /** 登记当轮 final+complete 的用户转写;新一轮覆盖旧转写。[fromProvider] 为 false 是用户打的字,不说明服务端在转写。 */
+    /**Register the user's transcription of the current round's final+complete; the new round overwrites the old transcription. [fromProvider] is false, which means the words are typed by the user, which does not mean that the server is translating.*/
     @Synchronized
     fun onUserTranscript(text: String, fromProvider: Boolean = true) {
         currentTranscript = text
@@ -84,7 +84,7 @@ class VoiceCallRequest(
     @Synchronized
     fun offer(callId: String, utterance: String): VoiceCallDecision {
         if (!seenCallIds.add(callId)) return VoiceCallDecision.Reject
-        // 服务端从没回过转写时没有可核对的,模型给的原话就是这一轮唯一的记录
+        //The server never responded and there was nothing to check when translating. The original words given by the model were the only records in this round.
         val transcript = currentTranscript
             ?: utterance.takeIf { !transcribing && userSpoke && it.isNotBlank() }
             ?: return VoiceCallDecision.Reject
@@ -108,7 +108,7 @@ sealed interface VoiceCallDecision {
     data object Reject : VoiceCallDecision
 }
 
-/** 归一化,和原话核对同一套([DeskWords.normalize])。 */
+/**Normalize, check the same set as the original words ([DeskWords.normalize]).*/
 private fun normalizeForMatch(text: String): String = DeskWords.normalize(text)
 
 /** An utterance must be at least this many characters (after normalization) to possibly count as echo. */

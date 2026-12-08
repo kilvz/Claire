@@ -11,7 +11,7 @@ Agents wanting a fixed shortest path: see the [agent quick path](agent-quickstar
 - To let a computer agent that can run commands and supports Skills use Claire, install the [Skill](#skill-install). It includes its own CLI script, so no separate CLI install is needed.
 - To submit tasks from a terminal or script, install the [CLI](#cli-install), which gives you the `mika` command.
 
-手机端的前提：装好 APK（[Releases](https://github.com/wangzan101/Mika/releases/latest)）、打开过一次 Mika、配好模型。**只让 Mika 聊天、上网和处理文件时，可以不开无障碍、不启动手机助手，安卓 10、11 也能用**；要操作手机 App，才需要按[设置指南](setup-guide.md)完成手机操作设置（安卓 12+）。电脑端工具的安装和升级不会安装或更新手机上的 APK。
+Prerequisites for the mobile version: install the APK ([Releases](https://github.com/wangzan101/Mika/releases/latest)), open Mika once, and configure the model. **When only letting Mika chat, surf the Internet and process files, you don't need to turn on accessibility and start the mobile assistant. It can also be used on Android 10 and 11**; to operate the mobile app, you need to press [SETUP-GUIDE](setup-guide.md) to complete the mobile operation settings (Android 12+). Installing and upgrading the PC tool will not install or update the APK on your phone.
 
 Below, `<tag>` means the version tag of the [latest release](https://github.com/kilvz/Claire/releases/latest) (the `v2.2.x` in its title). Keep the computer tools and the phone APK on the same version where you can.
 
@@ -75,7 +75,7 @@ mika connect --device SERIAL --json
 mika doctor --device SERIAL --json
 ```
 
-直接经 Wi-Fi／私有网络（先在手机的 设置 › 高级 › 连接电脑 里开启网络访问）：
+Directly via Wi-Fi/private network (first enable network access in your phone's Settings › Advanced › Connect to computer):
 
 ```bash
 mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --json
@@ -92,4 +92,4 @@ mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --j
 | `adb` / `adb_unavailable` | Make sure adb is on PATH and the phone shows as `device` in `adb devices`, open Claire once on the phone, then run `connect` again. |
 | The agent does not see the Skill | Check for an extra nested folder and that `scripts/` was copied too, then start a new session. |
 
-卸载电脑端工具不会删除手机数据，也不会关闭手机上的电脑连接。要停止远程访问，在手机的 设置 › 高级 › 连接电脑 里关闭对应开关。
+Uninstalling the PC tool will not delete the phone data, nor will it close the computer connection on the phone. To stop remote access, turn off the corresponding switch in Settings › Advanced › Connect to Computer on your phone.

@@ -4,36 +4,36 @@ import java.io.Closeable
 import java.io.File
 
 /**
- * 一个小应用的 SQLite 库。核心只认这个接口：App 里由安卓系统的 SQLite 实现，
- * JVM 测试里用 testFixtures 的 JdbcSqlDb。打开时都是 WAL、外键关闭。
+ *A SQLite library for small applications. The core only recognizes this interface: the App is implemented by SQLite of Android system，
+ *JdbcSqlDb of testFixtures is used in JVM testing. When opened, it is always WAL and foreign keys are closed.。
  */
 interface SqlDb : Closeable {
-    /** 执行一条不取行的语句（建表、写入、PRAGMA 设置），返回改动的行数；不改行的语句返回 0。 */
+    /**Execute a statement that does not fetch rows (create table, write, PRAGMA settings) and return the number of changed rows; a statement that does not change rows returns 0.*/
     fun exec(sql: String, args: List<Any?> = emptyList()): Int
 
     /**
-     * 取行。最多留 [maxRows] 行，[SqlRows.total] 仍是不截断时的总行数。
-     * 给了 [timeoutMs] 时到点中断并抛 [SqlTimeout]。
+     *Take the line. Keep at most [maxRows] rows, [SqlRows.total] is still the total number of rows without truncation。
+     *When [timeoutMs] is given, it will interrupt and throw [SqlTimeout]。
      */
     fun query(sql: String, args: List<Any?> = emptyList(), maxRows: Int = Int.MAX_VALUE, timeoutMs: Long? = null): SqlRows
 
-    /** 在一个事务里跑 [block]，抛出就整体回滚。可嵌套：内层直接并进外层执行。 */
+    /**If you run [block] in a transaction, the entire transaction will be rolled back if it is thrown. Nestable: The inner layer is directly executed into the outer layer.*/
     fun <T> tx(block: () -> T): T
 
-    /** 把整个库拷成一个独立的库文件（快照、导出用）；[target] 不能已存在且非空，也不能在 [tx] 里调用。 */
+    /**Copy the entire library into an independent library file (for snapshots and exports); [target] cannot already exist and be non-empty, nor can it be called in [tx].*/
     fun vacuumInto(target: File)
 
-    /** 把 WAL 里的内容写回主库文件。 */
+    /**Write the contents of WAL back to the main library file.*/
     fun checkpoint()
 }
 
-/** 查询结果。值只有 Long、Double、String、ByteArray、null 这几种；[total] 是不截断时的行数。 */
+/**Query results. The only values ​​available are Long, Double, String, ByteArray, and null; [total] is the number of rows without truncation.*/
 data class SqlRows(val columns: List<String>, val rows: List<List<Any?>>, val total: Int)
 
-/** 查询超过时限被中断。 */
+/**The query exceeded the time limit and was interrupted.*/
 class SqlTimeout : Exception()
 
-/** 按文件打开一个库；[readOnly] 的连接写不进去（由连接本身保证）。 */
+/**Open a library by file; [readOnly] connections cannot write in (guaranteed by the connection itself).*/
 fun interface SqlOpener {
     fun open(file: File, readOnly: Boolean): SqlDb
 }

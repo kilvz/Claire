@@ -44,22 +44,22 @@ object MikaQuit {
     fun quit(context: Context) {
         val app = context.applicationContext as MikaApp
         FeatureFlags.get(app).setQuitRequested(true)
-        // 先撤掉系统闹钟和进程内的长任务,再停前台服务;服务被系统重交启动请求时也会按退出标记拒绝工作
+        // First remove the system alarm clock and long tasks in the process, and then stop the foreground service; when the service is resubmitted by the system to start the request, it will also reject the work according to the exit mark.
         runCatching { TriggerRuntime.suspendAlarms(app) }
         stopAll(app)
         (context as? Activity)?.finishAndRemoveTask()
-        // 小应用各占一格任务:留在最近任务里的话,进程结束后它顶到最前,系统会为它把 Mika 又拉起来
+        // Each small application occupies its own task: if it stays in the recent task, it will be pushed to the front after the process ends, and the system will pull Mika up again for it.
         runCatching { closeAllTasks(app.getSystemService(ActivityManager::class.java).appTasks) { it.finishAndRemoveTask() } }
         runCatching { app.getSystemService(NotificationManager::class.java)?.cancelAll() }
         scheduleExit(app, EXIT_DELAY_MS, clearNotifications = true)
     }
 
     /**
-     * 定时任务跑完、手上没别的事时自动退出(设置在定时任务页,默认关,#962)。和 [quit] 一样停掉服务、结束进程,
-     * 但定时任务的闹钟照排,下一个到点时由 [resumeForSchedule] 自己恢复;任务结果的通知也留着。
+   * Automatically exit when the scheduled task is finished and there is nothing else at hand (set on the scheduled task page, off by default, #962). Like [quit], it stops the service and ends the process. Cheng,
+   * However, the alarm clock of the scheduled task is still scheduled and will be restored by [resumeForSchedule] itself when the next time comes; the notification of the task result is also left。
      */
     fun exitAfterSchedule(app: MikaApp) {
-        // 任务收尾在后台线程，电话的 work 和锁屏拨号状态由主线程管理。
+        // The task ends in the background thread, and the phone's work and lock screen dialing status are managed by the main thread.
         handler.post {
             val flags = FeatureFlags.get(app)
             if (!flags.exitAfterScheduled() || flags.quitRequested() || hasWorkAfterSchedule(app)) return@post
@@ -78,7 +78,7 @@ object MikaQuit {
         app.foreground.visible.value || app.taskState.busy.value || app.taskState.runs.value.isNotEmpty() ||
             app.runningCalls?.let { it.work != null || it.lockedDial != null } == true
 
-    /** 自动退出后定时任务到点:清掉退出标记,补上退出时略过的事,接着开跑。 */
+    /** After the automatic exit, the timed task reaches the point: clear the exit mark, make up for what was skipped when exiting, and then start running.*/
     fun resumeForSchedule(context: Context) {
         val app = context.applicationContext as MikaApp
         val flags = FeatureFlags.get(app)
@@ -93,16 +93,16 @@ object MikaQuit {
     }
 
     private fun stopAll(app: MikaApp) {
-        // 浮层挂在无障碍服务上,进程结束前也可能还活着:先当场拆掉,别等进程
+        // The floating layer is hung on the accessibility service and may still be alive before the end of the process: remove it on the spot first, don't wait for the process
         runCatching { app.capsule.stopNow() }
-        // 来电待命的周期检查一并撤掉;重新打开 Mika 时按原授权再排上
+        // The cycle check of incoming call standby is also removed; when reopening Mika, it will be scheduled again according to the original authorization.
         CallStandbyRecoveryJob.reconcile(app, authorized = false)
         runCatching { RuntimePreparer.stop(app) }
-        // 每个远程渠道停下监听、停掉保活服务
+        // Stop monitoring on each remote channel and stop the keep-alive service
         runCatching { app.channels.stopAll { app.stopService(Intent(app, it)) } }
-        // 主动能力开着时不再读通知:请系统解绑监听,免得系统为了它把进程又拉起来
+        // No more notifications will be read when the active capability is on: Please unbind the monitor from the system to prevent the system from pulling up the process again for it.
         runCatching { if (FeatureFlags.get(app).proactive()) app.proactive.pause() }
-        // 主动能力关着、监听只为小应用的通知数据来源连着时,也一样请系统解绑
+        // When the active capability is turned off and the monitoring data source is connected only to the notification data of the small application, please unbind it from the system as well.
         runCatching { NoticeFeedListener.release(app) }
         runCatching { app.mcp.stopServer() }
         runCatching { app.chatGptSignIn.cancel() }
@@ -133,7 +133,7 @@ object MikaQuit {
         val r = Runnable {
             exit = null
             if (!shouldExit()) return@Runnable
-            // 服务停下来时可能又发了一条「任务已中断」;收干净再走
+            // When the service stops, another message "Task has been interrupted" may be sent; clean it up before leaving.
             if (clearNotifications) app.getSystemService(NotificationManager::class.java)?.cancelAll()
             Process.killProcess(Process.myPid())
         }
@@ -144,11 +144,11 @@ object MikaQuit {
     /** Leaves a little time for stopping services and writing conversations; to the user it looks like quitting on tap, with no noticeable pause. */
     private const val EXIT_DELAY_MS = 800L
 
-    /** 自动退出没人等着:多留几秒让任务的善后(对话、结果、定时账本)写完。 */
+    /** Automatically exit and no one is waiting: Leave a few more seconds to finish writing the aftermath of the task (dialogue, results, scheduled ledger).*/
     private const val SCHEDULE_EXIT_DELAY_MS = 5_000L
 }
 
-/** 退出时把 Mika 的每一格任务([tasks])都用 [close] 收掉;某一格收不掉(已经没了)也接着收后面的。 */
+/** When exiting, use [close] to close each of Mika's tasks ([tasks]); if a certain grid cannot be closed (it is gone), continue to close the following ones.*/
 internal fun <T> closeAllTasks(tasks: List<T>, close: (T) -> Unit) {
     tasks.forEach { runCatching { close(it) } }
 }

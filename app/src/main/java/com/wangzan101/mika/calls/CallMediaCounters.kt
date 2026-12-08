@@ -113,7 +113,7 @@ internal class CallMediaCounters(private val measureInputSignal: Boolean = true)
             "shell_playback_head_frames=$shellPlaybackHeadFrames shell_flush_max_ms=$shellFlushMaxMs " +
             "shell_playback_rebuilds=$shellPlaybackRebuilds shell_rebuild_dropped_bytes=$shellRebuildDroppedBytes"
 
-    /** 已经听出对方说的话(至少一句识别出了最终文字)。 */
+    /** Have heard what the other party said (at least one sentence has recognized the final text).*/
     @Synchronized fun heardOther(): Boolean = userTranscriptFinalEvents > 0
 
     @Synchronized

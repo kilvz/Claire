@@ -29,7 +29,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 解析 MCP 服务器行的左侧图标与品牌底色。 */
+/** Parse the left icon and brand background of the MCP server row.*/
 internal fun mcpServerIcon(server: McpServerConfig, logos: McpLogos): Pair<ImageVector, Color?> {
     val icon = server.presetId?.let { logos.logo(it) }
         ?: if (server.transport == "stdio") MikaIcons.Terminal else MikaIcons.Link
@@ -37,8 +37,8 @@ internal fun mcpServerIcon(server: McpServerConfig, logos: McpLogos): Pair<Image
 }
 
 /**
- * 统一的 MCP 表单输入项：外层包裹 [Box] 承接容器边距与权重，避免直接把外边距传给
- * [MikaTextField] 导致内部 [BasicTextField] 与标签错位。
+ * Unified MCP form input items: The outer package [Box] takes over the container margins and weights to avoid directly passing the margins to
+ *[MikaTextField] causes internal [BasicTextField] to be mislabeled。
  */
 @Composable
 internal fun McpFieldBox(
@@ -69,7 +69,7 @@ internal fun McpFieldBox(
     }
 }
 
-/** 可展开的工具列表卡片：在加载、失败、空工具与正常列表四种状态下都给出清晰反馈。 */
+/** Expandable tool list card: Gives clear feedback in four states: loading, failure, empty tool, and normal list.*/
 @Composable
 internal fun McpToolsFoldCard(
     expanded: Boolean,
@@ -142,7 +142,7 @@ internal fun McpToolsFoldCard(
     }
 }
 
-/** 删除 MCP 服务器前的统一确认弹窗。 */
+/** Remove the unified confirmation pop-up window in front of the MCP server.*/
 @Composable
 internal fun McpDeleteDialog(
     serverName: String,

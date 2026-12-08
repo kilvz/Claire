@@ -89,10 +89,10 @@ internal interface Capability : PromptSections {
     /** Task start: puts the ports and state the tools need into the tool context. */
     fun onTaskStart(ctx: ToolContext) {}
 
-    /** 本任务结束(办完、失败、取消都算):放掉任务期间起的东西(后台命令等)。 */
+    /**The end of this task (completed, failed, canceled): Let go of things started during the task (background commands, etc.).*/
     fun onTaskEnd(ctx: ToolContext) {}
 
-    /** 任务里用户答过话(回答了追问、交回了接管)。 */
+    /**The user answered the question in the task (answered the follow-up question and handed over the acceptance).*/
     fun onUserAnswered(ctx: ToolContext) {}
 
     /**

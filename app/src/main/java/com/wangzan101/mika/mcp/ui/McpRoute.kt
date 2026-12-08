@@ -15,7 +15,7 @@ internal fun McpRoute.up(customFrom: McpRoute): McpRoute? = when (this) {
     McpRoute.Custom -> customFrom
 }
 
-/** 供 [com.wangzan101.mika.ui.NavSlide] 判断进栈还是退栈的层级深度。 */
+/** Provides [com.wangzan101.mika.ui.NavSlide] to determine the depth of the stack or to push it back.*/
 internal fun McpRoute.depth(customFrom: McpRoute): Int = when (this) {
     McpRoute.List -> 0
     McpRoute.Catalog, McpRoute.Manage -> 1

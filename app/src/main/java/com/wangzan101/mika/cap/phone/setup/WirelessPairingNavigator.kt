@@ -22,7 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 用户从 Mika 发起配对后，打开无线调试和配对窗口。系统 WLAN 提示由用户确认。 */
+/** After the user initiates pairing from Mika, the wireless debugging and pairing window opens. The system WLAN prompt is confirmed by the user.*/
 internal object WirelessPairingNavigator {
     private const val TIMEOUT_MS = 60_000L
     private const val CHECK_INTERVAL_MS = 400L
@@ -78,7 +78,7 @@ internal object WirelessPairingNavigator {
                 } else {
                     emptyList()
                 }
-                // 部分厂商把确认框和设置页放进同一窗口。等用户点完再继续找配对入口。
+                // Some manufacturers put the confirmation box and the settings page into the same window. Wait for the user to finish clicking before continuing to find the matching entrance.
                 val hasDialog = nodes.any { it.isDialogControl() }
                 onConfirmation(hasDialog || foregroundPackage in consentPackages || settingsSeen && wirelessSwitchTapped && nodes.isEmpty())
                 if (nodes.isEmpty() || hasDialog) {
@@ -121,7 +121,7 @@ internal object WirelessPairingNavigator {
                 } else {
                     null
                 }
-                // 开关变化期间设置页可能先刷新再弹出 WLAN 确认框。等配对入口稳定后再点。
+                // During the switch change, the settings page may be refreshed before the WLAN confirmation box pops up. Wait until the pairing entrance is stable before clicking again.
                 if (pairingRow != null && pairingRowVisible) {
                     if (pairingRow.runAction(AccessibilityNodeInfo.ACTION_CLICK) || tapVisibleNode(service, pairingRow)) return@withTimeoutOrNull true
                     if (++pairingAttempts == MAX_CLICK_ATTEMPTS) return@withTimeoutOrNull false
@@ -162,7 +162,7 @@ internal object WirelessPairingNavigator {
             .getOrNull()?.activityInfo?.packageName
     }
 
-    /** 使用当前系统语言的设置原文，厂商删改资源名时继续用内置常见译名。 */
+    /** Use the original setting of the current system language. When the manufacturer deletes the resource name, it will continue to use the built-in common translation.*/
     @SuppressLint("DiscouragedApi")
     private fun Resources?.strings(settings: String, vararg names: String): List<String> {
         val resources = this ?: return emptyList()

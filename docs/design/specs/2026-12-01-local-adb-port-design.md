@@ -1,84 +1,84 @@
-# 本机 adb 端口：没有无线调试也能自己拉起手机助手
+# Native adb port: you can launch the mobile assistant without wireless debugging
 
-## 意图
+## Intention
 
-手机操作靠内置助手（`com.wangzan101.mika:helper`）。助手没了要重新拉起，现在 Mika 自己拉起它只有一条路：无线调试 + 配对。没有无线调试入口的手机（实测努比亚，安卓 10 及以下的手机也没有这项）只能走 USB 启动命令，于是助手停了、Mika 更新了、手机重启了，每次都要用户插线、在电脑上跑一遍 `usb-start.sh`。这对普通用户门槛太高。
+Mobile phone operation relies on the built-in assistant (`com.wangzan101.mika:helper`). The assistant is gone and has to be pulled up again. Now Mika has only one way to pull it up by himself: wireless debugging + pairing. Mobile phones without wireless debugging entrance (actually tested Nubia, mobile phones with Android 10 and below do not have this) can only use USB startup commands, so the assistant is stopped, Mika is updated, and the phone is restarted. Each time, the user has to plug in the cable and run `usb-start.sh` on the computer. This is too high a threshold for ordinary users.
 
-目标是在这些手机上把插线的次数降到「每次开机最多一次」：助手停了、Mika 更新了，Mika 自己在后台拉起来，用户感觉不到。
+The goal is to reduce the number of plug-ins on these mobile phones to "at most once per boot": the assistant stops, Mika updates, Mika pulls it up in the background, and the user cannot feel it.
 
-## 目标 / 不做的
+## Goals / What not to do
 
-- 目标：用户插线一次（开机后），之后到下次重启前，助手停了或 Mika 更新了，Mika 都能不靠电脑自己重新拉起助手。
-- 目标：这是安卓原版（AOSP）就有的机制，作为所有安卓手机都能用的通用做法；有无线调试的手机仍然优先走现有的配对路线。
-- 不做：开机后免插线。adbd 重启后回到只认 USB，要保持监听端口需要 root（`persist.adb.tcp.port`），已有的「用 root 启动」覆盖这种情况。
-- 不做：改动现有的无线调试配对、Shizuku、root 路线。
+- Goal: The user plugs in once (after powering on), and then before the next restart, if the assistant is stopped or Mika is updated, Mika can restart the assistant without relying on the computer.
+- Target: This is a mechanism that exists in the original version of Android (AOSP) and is a common approach that can be used by all Android phones; phones with wireless debugging will still give priority to the existing pairing route.
+- Do not do: No need to plug in the cable after powering on. After adbd restarts, it returns to only recognizing USB. To keep the listening port, root (`persist.adb.tcp.port`) is required. The existing "start with root" covers this situation.
+- DON'T DO: Change existing wireless debugging pairing, Shizuku, root routes.
 
-## 原理
+## Principle
 
-安卓原版的 adbd 除了 USB，还能在 TCP 端口上监听：电脑经 USB 跑一次 `adb tcpip 5555`，adbd 就重启成「USB + TCP 5555」，一直到下次开机。这个端口走的是老式 adb 认证（RSA 钥匙），不是无线调试的 TLS 配对：
+In addition to USB, the original adbd for Android can also monitor on the TCP port: once the computer runs `adb tcpip 5555` via USB, adbd will restart to "USB + TCP 5555" until the next time it is turned on. This port uses old adb authentication (RSA key), not TLS pairing for wireless debugging:
 
-1. 连上后 adbd 发 AUTH TOKEN（一段随机数）。
-2. 客户端用自己的 RSA 私钥签名回 AUTH SIGNATURE；钥匙已被信任就直接连上。
-3. 不被信任时客户端发 AUTH RSAPUBLICKEY（公钥 + 名字），手机弹「允许 USB 调试吗？」，用户勾「始终允许」并点允许后，这把钥匙记进系统的信任列表，以后直接连。
+1. After connecting, adbd sends AUTH TOKEN (a random number).
+2. The client uses its own RSA private key to sign back AUTH SIGNATURE; if the key is trusted, connect directly.
+3. When the client is not trusted, the client sends AUTH RAPUBLICKEY (public key + name), and the phone pops up "Allow USB debugging?". After the user checks "Always allow" and clicks "Allow", the key is recorded in the system's trust list and can be connected directly in the future.
 
-Mika 现成的 adb 身份（`AdbIdentity`）就是 RSA-2048，公钥格式（`adbPublicKey`）配对时已在用，这里直接复用。Mika 连的是本机 `127.0.0.1:5555`，不经过 Wi-Fi，不受 AP 隔离影响，没连 Wi-Fi 也能用。
+Mika's ready-made adb identity (`AdbIdentity`) is RSA-2048, and the public key format (`adbPublicKey`) has been used during pairing and can be reused directly here. Mika is connected to the local `127.0.0.1:5555`, which does not go through Wi-Fi and is not affected by AP isolation. It can be used even without Wi-Fi.
 
-## 做法
+## Practice
 
-### 1. 连接：支持老式 RSA 认证
+### 1. Connection: Support old RSA authentication
 
-`AdbConnection` 握手时现在收到 AUTH 就报 UNAUTHORIZED（「不是无线调试端口」）。改成：
+`AdbConnection` now reports UNAUTHORIZED ("not a wireless debugging port") when receiving AUTH during the handshake. Change to:
 
-- 收到 AUTH TOKEN：用身份私钥签名回 SIGNATURE（adb 的签法：对 20 字节 token 按 SHA-1 的 PKCS#1 v1.5 格式签名）。
-- 再收到 TOKEN（签名不被认）：发 RSAPUBLICKEY，然后等 CNXN。这一步要等用户在手机上点允许，超时放宽到 60 秒左右，期间界面提示「在手机弹框里勾上始终允许，点允许」。
-- 收到 CNXN：连上，和 TLS 路线一样多路复用。
+- Received AUTH TOKEN: Sign back SIGNATURE with the identity private key (adb's signing method: Sign the 20-byte token in the PKCS#1 v1.5 format of SHA-1).
+- When TOKEN is received again (the signature is not recognized): send RSAPUBLICKEY, and then wait for CNXN. This step requires waiting for the user to click Allow on the mobile phone. The timeout is relaxed to about 60 seconds. During this period, the interface prompts "Check Always Allow in the mobile phone pop-up box and click Allow."
+- CNXN received: Connected, multiplexed like TLS route.
 
-握手本身就能区分两类端口：回 STLS 的是无线调试端口，回 AUTH 的是 tcpip 端口，不用另外判断。
+The handshake itself can distinguish between two types of ports: the one that returns STLS is the wireless debugging port, and the one that returns AUTH is the tcpip port. No additional judgment is needed.
 
-### 2. 一条命令：开端口 + 起助手
+### 2. One command: open port + start assistant
 
-不另开引导分支，沿用现有的 USB 启动命令，在前面加上开端口：
+Without opening a new boot branch, use the existing USB boot command and add the port opening in front:
 
 ```
 adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/usb-start.sh
 ```
 
-- `adb tcpip` 返回时 adbd 往往还没重启，直接 `wait-for-device` 会马上放行，下一条撞上 `error: closed`（真机确认过），所以先停 3 秒。`sleep 3` 在 bash、zsh、PowerShell 里都能用。
-- 用分号连：`adb tcpip` 不成（比如系统不允许），照旧起助手，退回现在的 USB 路线。
-- 端口固定 5555（`AdbConnectPort.TCPIP_PORT`），不扫描、不缓存。
+- When `adb tcpip` returns, adbd often has not restarted, so `wait-for-device` will be released immediately. The next one will hit `error: closed` (confirmed by the real machine), so it will stop for 3 seconds first. `sleep 3` can be used in bash, zsh, and PowerShell.
+- Use a semicolon to connect: `adb tcpip` does not work (for example, the system does not allow it), still start the assistant and return to the current USB route.
+- The port is fixed at 5555 (`AdbConnectPort.TCPIP_PORT`), no scanning or caching.
 
-### 3. 授权：助手交接时顺带问一次
+### 3. Authorization: Ask the assistant once when handing over
 
-电脑起的助手交接过来时（没配对、没用 root、没用 Shizuku），引擎在这个进程里只问一次：用配对钥匙连 `127.0.0.1:5555`，签名不被认就交公钥，手机弹「允许 USB 调试」，用户点允许后记下「本机端口已授权」。端口没开就连不上，什么都不发生，和现在一样。
+When the assistant from the computer is handed over (no pairing, no root, no Shizuku), the engine only asks once in this process: Use the pairing key to connect to `127.0.0.1:5555`. If the signature is not recognized, hand over the public key. The mobile phone will pop up "Allow USB debugging". After the user clicks permission, he will write down "The local port is authorized." If the port is not open, it cannot be connected, and nothing happens, just like now.
 
-### 4. 再起助手：引擎里排在无线调试前面
+### 4. Resurrection Assistant: The engine is ranked first in wireless debugging
 
-- `HelperRestart` 新增 `HelperRestart.LocalPort`：本机端口已授权时，助手停了以后靠它再起。顺序是：配对过无线调试走 `HelperRestart.Wireless`，其次 `HelperRestart.LocalPort`，再次 `HelperRestart.UsbCommand`。
-- 看门狗起助手时，本机端口已授权就先经 5555 起（不需要 Wi-Fi，也不需要无线调试）。`BuiltinShellManager.launchHelper` 和本机端口共用同一段 exec/交接代码，只是拿连接的方式不同。
-- 连不上（端口关了，多半是重启过）：没配对就报 `BuiltinShellFailure.UsbHelperStopped`，界面照旧给出 USB 命令；钥匙不被认了（UNAUTHORIZED）就清掉授权标记。配对过的继续走无线调试。
-- `RecoveryPolicy` 只管开机恢复，没改。Mika 更新后由现有的重启逻辑带起引擎，自然走上面这条路。
+- `HelperRestart` Added `HelperRestart.LocalPort`: when the local port is authorized, the assistant can be restarted by it after it is stopped. The order is: after pairing and wireless debugging, go to `HelperRestart.Wireless`, then `HelperRestart.LocalPort`, and again `HelperRestart.UsbCommand`.
+- When the watchdog starts the assistant, the local port has been authorized and starts from 5555 (no Wi-Fi or wireless debugging required). `BuiltinShellManager.launchHelper` and the local port share the same exec/handover code, but the connection methods are different.
+- Unable to connect (the port is closed, most likely after a restart): If it is not paired, it will report `BuiltinShellFailure.UsbHelperStopped`, and the interface will still give the USB command; if the key is not recognized (UNAUTHORIZED), the authorization mark will be cleared. Once paired, continue wireless debugging.
+- `RecoveryPolicy` just booted and restored, no changes were made. After Mika was updated, the existing restart logic started the engine and naturally followed the above path.
 
-### 5. 界面
+### 5. Interface
 
-不加新页面。成功页和设置页按 `HelperRestart.LocalPort` 给出新的说明（13 种语言）：重启前助手停了、Mika 更新了都会自己恢复，不用插线；重启后插线再跑一次命令。其余地方把 `HelperRestart.LocalPort` 当成 `HelperRestart.UsbCommand` 处理（显示 USB 命令卡片、跳过无线调试步骤）。
+No new pages will be added. The success page and setting page give new instructions according to `HelperRestart.LocalPort` (13 languages): If the assistant is stopped before restarting, Mika will be restored automatically without plugging in the cable; after restarting, plug in the cable and run the command again. In other places, `HelperRestart.LocalPort` is treated as `HelperRestart.UsbCommand` (USB command card is displayed, wireless debugging step is skipped).
 
-### 6. 以后可以做的
+### 6. What can be done in the future
 
-- 识别不到无线调试的手机（安卓 10 及以下、设置页打不开、已知去掉了这一项的厂商），在引导里把 USB 命令放到前面。
-- 后台管理激进的系统，在完成页提示把 Mika 加进自启动和省电白名单。
+- For mobile phones that cannot recognize wireless debugging (Android 10 and below, the settings page cannot be opened, and manufacturers are known to have removed this item), put the USB command in front of the boot.
+- For aggressive system management in the background, the completion page prompts you to add Mika to the auto-start and power-saving whitelists.
 
-## 风险（只提，不加限制）
+## Risk (only mentioned, without limitation)
 
-- `adb tcpip` 打开后，adbd 在所有网卡上监听 5555，同一局域网里的设备能连这个端口。对方连进来仍要在手机上点允许，但在公共 Wi-Fi 下会暴露一个可尝试的端口。重启后自动关闭。
-- 跑 `adb tcpip` 会重启 adbd，正在跑的、经 adb 起的进程会被带走（包括之前的助手），命令随后会重新起助手。
+- After `adb tcpip` is opened, adbd monitors 5555 on all network cards, and devices in the same LAN can connect to this port. The other party still needs to click Allow on the phone to connect, but a port that can be tried will be exposed under public Wi-Fi. Automatically closes after restarting.
+- Running `adb tcpip` will restart adbd. The running processes started by adb will be taken away (including the previous assistant), and the command will then restart the assistant.
 
-## 测试
+## test
 
-- 单测：老式认证用认得的钥匙签名能连上；不认的钥匙在 `offerKey` 时交公钥、被允许后连上，否则报 UNAUTHORIZED；引擎在电脑起的助手交接时只问一次授权；已授权未配对时经本机端口起助手，端口没开时报 `BuiltinShellFailure.UsbHelperStopped`。
-- 真机（努比亚，没有无线调试），已验证：
-  1. 跑起助手后，Mika 经 127.0.0.1:5555 交公钥，手机弹「允许 USB 调试」，允许后记下授权。
-  2. 杀掉助手进程，Mika 经本机端口在几秒内把它起回来。
-  3. 覆盖安装新版 Mika，没打开 Mika，助手 5 秒内自己起来。
-  4. 拔线、熄屏 3 分钟后，端口和助手都还在。
-- 真机（荣耀，USB）：确认 `adb tcpip` 后不停顿就 `wait-for-device` 会撞上 `closed`，加 `sleep 3` 后正常。
-- 还没验证：重启手机后的提示与恢复。
+- Single test: Old-fashioned authentication can be connected with a recognized key signature; for unrecognized keys, hand in the public key at `offerKey` and be allowed to connect, otherwise it will report UNAUTHORIZED; the engine will only ask for authorization once when handing over the assistant from the computer; when the assistant is started through the local port when authorized but not paired, `BuiltinShellFailure.UsbHelperStopped` will be reported when the port is not open.
+- Real device (Nubian, no wireless debugging), verified:
+1. After running the assistant, Mika hands over the public key via 127.0.0.1:5555, and the phone pops up "Allow USB debugging". After allowing, write down the authorization.
+2. Kill the helper process and Mika will bring it back up in a few seconds via the local port.
+3. Overwrite and install the new version of Mika. If Mika is not opened, the assistant will get up within 5 seconds.
+4. Three minutes after unplugging and turning off the screen, the port and assistant are still there.
+- Real machine (Honor, USB): After confirming `adb tcpip`, `wait-for-device` will hit `closed` without pausing. After adding `sleep 3`, it will be normal.
+- Not verified yet: prompts and recovery after restarting the phone.

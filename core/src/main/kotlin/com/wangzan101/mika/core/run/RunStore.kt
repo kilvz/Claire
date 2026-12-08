@@ -21,9 +21,9 @@ data class StoredRun(
     /** The id of the detailed run record; after a process interruption it is only read to produce an account, never to replay tool calls. */
     val recordId: String? = null,
     /**
-     * 运行创建(入队)时这个对话的持久代次(见 app 模块 ConversationStore 的 epoch)。
-     * 对话被删一次代次加一,收尾和恢复写回时核对:过期运行写的那一轮不再把已删的对话写回来。
-     * 旧记录没有这一项,当作 0(从没删过的对话也是 0)。
+     *The persistence generation of this conversation when the run was created (enqueued) (see the epoch of the app module ConversationStore)。
+     *Once the conversation is deleted, the generation number is increased by one. Check it when finishing and restoring the write-back: the deleted conversation will no longer be written back in the round of writing after the expiration date.。
+     *Old records do not have this item and are treated as 0 (conversations that have never been deleted are also 0)。
      */
     val epoch: Long = 0,
 )

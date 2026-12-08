@@ -9,9 +9,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
 /**
- * 手机数据工具的 App 侧实现。每类数据先经 [ShellBroker.ensure] 补上缺的权限(内置助手在时一次授好,之后不再经它),
- * 再走安卓的标准接口;标准接口写不进去的(非默认短信 App、系统设置、开关、App 管理)改由助手以 shell 身份做。
- * 授不上权限时照样调用,拿不到的抛 SecurityException,工具报 permission_missing:原来经界面的路不受影响。
+ * App-side implementation of mobile data tool. Each type of data first goes through [ShellBroker.ensure] to fill in the missing permissions (the built-in assistant will grant it once and then no longer go through it.),
+ *Then use Android’s standard interface; if the standard interface cannot be written (non-default SMS App, system settings, switches, App management), the assistant will use the shell identity instead.。
+ *It is still called when the permission cannot be granted. If it cannot be obtained, a SecurityException will be thrown and the tool will report permission_missing: the original path through the interface is not affected.。
  */
 class AndroidPhoneData(
     context: Context,
@@ -50,7 +50,7 @@ class AndroidPhoneData(
         } catch (e: CancellationException) {
             throw e
         } catch (e: SecurityException) {
-            // 授权可能刚被系统收回:再补一次、再试一次;仍不行就如实报
+            // The authorization may have just been withdrawn by the system: refill it again and try again; if it still doesn’t work, report it truthfully.
             if (access == Access.None || !shell.ensure(access)) throw e
             ensureActive()
             block()
@@ -101,15 +101,15 @@ class AndroidPhoneData(
 
     override suspend fun sendSms(to: String, text: String, sim: String?): JsonObject = run("sms_send") { comms.send(to, text, sim) }
 
-    /** 相册里一项的 uri 和显示名,与读媒体同一项权限;找不到抛异常。 */
+    /** The uri and display name of an item in the photo album have the same permission as reading media; an exception will be thrown if it cannot be found.*/
     suspend fun mediaSource(id: String): Pair<android.net.Uri, String> = withContext(Dispatchers.IO) {
         shell.ensure(Access.Media)
         device.mediaSource(id) ?: throw IllegalArgumentException("No media item $id; use an id from phone_data_read kind=media.")
     }
 
-    /** 设置页「一键全部授权」:返回没授上的权限。 */
+    /** "One-click authorization for all" on the settings page: Returns the permissions that have not been granted.*/
     suspend fun grantAll(): List<String> = withContext(Dispatchers.IO) { shell.ensureAll() }
 
-    /** 设置页显示:每组是否已有全部权限。 */
+    /** The settings page shows: whether each group has full permissions.*/
     fun status(): Map<String, Boolean> = Access.entries.filter { it != Access.None }.associate { a -> a.name to a.permissions.all(shell::has) }
 }

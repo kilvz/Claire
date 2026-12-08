@@ -53,7 +53,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
      * ("pairing expired" when pairing has expired, or an input field that rings again when re-entering after a wrong code). Notifications that follow status updates do not end at this point either, see [PairingNotice.follow].
      */
     @Volatile private var submitted = false
-    /** 区分这次向导实际配过对和已配对的助手自行重连。 */
+    /** Distinguish between the actual pairing by the wizard and the paired assistant reconnecting on its own.*/
     @Volatile private var pairingAttempted = false
 
     fun startRepair() { _repairing.value = true }
@@ -100,7 +100,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
                     .distinctUntilChanged()
                     .onEach { (notice, done) -> Log.i(TAG, "notice ${notice?.let { it::class.simpleName } ?: "none"} (discovery ${control.pairingDiscovery.value}, status ${control.status.value})${if (done) "; done" else ""}") }
                     .transformWhile { emit(it.first); !it.second }
-                    // 状态一变就丢掉还没到点的弹出和再次提醒
+                    // As soon as the status changes, the pop-ups and reminders that have not reached the point will be discarded.
                     .collectLatest { notice ->
                         if (notice == null) return@collectLatest
                         post(notice)
@@ -125,7 +125,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
         }.onFailure { Log.w(TAG, "could not return to Mika after pairing", it) }
     }
 
-    /** 发出 [notice];没人理就隔一阵再弹,次数有上限。 */
+    /** Send [notice]; if no one responds, it will play again after a while. There is an upper limit on the number of times.*/
     private suspend fun post(notice: PairingNotice) {
         delay(PairingNotice.delayBefore(notice, autoRead = ScreenAccessibility.instance.value != null))
         show(notice)

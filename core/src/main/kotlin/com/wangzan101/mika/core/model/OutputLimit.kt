@@ -1,27 +1,27 @@
 package com.wangzan101.mika.core.model
 
 /**
- * 一次回复最多给多少 token:四个对话适配器的回复上限、上下文给输出的预留([com.wangzan101.mika.core.agent.ContextLimits])
- * 都从这里取同一个数,主任务和旁路调用(判意图、判结局、摘要…)走的是同一批适配器,也就同一个数。
+ *How many tokens can be given at most for one reply: the upper limit of reply of four dialogue adapters, and the reservation of context for output ([com.wangzan101.mika.core.agent.ContextLimits])
+ *The same number is taken from here. The main task and bypass calls (determination of intent, determination of ending, summary...) use the same batch of adapters, which means the same number.。
  *
- * - 模型资料写明了上限([Capabilities.maxOutputTokens])的用它;不知道的用 [DEFAULT]。
- * - 都不超过 [CAP],也不超过上下文窗口的四分之一:回复上限越大,能给输入的窗口越小(多数服务端要求输入 + 回复上限不超过窗口),
- *   [CAP] 已经足够一次写下整个文件、存一个小应用,思考开着时思考也占这份额度。
+ *- If the model information states the upper limit ([Capabilities.maxOutputTokens]), use it; if you don’t know, use [DEFAULT]。
+ *- Neither exceeds [CAP], nor exceeds a quarter of the context window: the larger the reply upper limit, the smaller the window that can provide input (most servers require input + the reply upper limit does not exceed the window),
+ *[CAP] is enough to write down the entire file and save a small application at once. Thinking also accounts for this share when thinking is turned on.。
  *
- * 协议上必须给数的(Anthropic 的 `max_tokens` 必填)用 [of];可以不给的(Chat Completions、generateContent、Responses)
- * 只在资料写明了上限时用 [known] 发出,没写明的按服务端默认,免得超过某个模型的上限被拒。
+ *If the number must be given in the agreement (Anthropic's `max_tokens` is required), use [of]; if it is not required (Chat Completions, generateContent, Responses)
+ *Only use [known] when the upper limit is stated in the data. If it is not specified, the server defaults to avoid being rejected if the upper limit of a certain model is exceeded.。
  */
 object OutputLimit {
-    /** 不知道模型上限时的回复上限:主流模型的上限都不低于它(此前 4096 会把写文件一类的大参数工具调用截断)。 */
+    /**The upper limit of the reply when the upper limit of the model is not known: the upper limit of the mainstream model is not lower than it (previously 4096 would truncate large parameter tool calls such as writing files).*/
     const val DEFAULT = 32_000
 
-    /** 回复上限的封顶:资料写的上限再大也不超过它,免得为输出预留太多窗口。 */
+    /**The upper limit of the reply limit: no matter how large the upper limit of data writing is, it should not exceed it, so as not to reserve too many windows for output.*/
     const val CAP = 64_000
 
-    /** 资料写明了上限时的回复上限(限在 [CAP] 和窗口四分之一以内);不知道为 null。 */
+    /**The data states the upper limit of the response time (limited to [CAP] and within a quarter of the window); if not known, null.*/
     fun known(caps: Capabilities): Int? = known(caps.contextTokens, caps.maxOutputTokens)
 
-    /** 一定要给一个数时的回复上限:[known],不知道用 [DEFAULT](同样限在窗口四分之一以内)。 */
+    /** Be sure to give a maximum number of hours to reply: [known], if you don’t know, use [DEFAULT] (also limited to within a quarter of the window). */
     fun of(caps: Capabilities): Int = of(caps.contextTokens, caps.maxOutputTokens)
 
     fun known(window: Int, maxOutput: Int?): Int? = maxOutput?.takeIf { it > 0 }?.let { clamp(it, window) }

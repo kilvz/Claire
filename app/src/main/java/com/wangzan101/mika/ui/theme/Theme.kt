@@ -37,14 +37,14 @@ object MikaMotion {
     const val PAGE_MS = 220
     const val SWITCH_MS = 200
     const val NAV_PARALLAX = 4
-    /** 减速曲线:起步快、落地慢。 */
+    /**Deceleration curve: fast start, slow landing.*/
     val Decelerate: Easing = CubicBezierEasing(0f, 0f, 0.2f, 1f)
 
     fun <T> page(reduceMotion: Boolean): AnimationSpec<T> = if (reduceMotion) snap() else tween(PAGE_MS, easing = Decelerate)
     fun <T> switch(reduceMotion: Boolean): AnimationSpec<T> = if (reduceMotion) snap() else tween(SWITCH_MS, easing = Decelerate)
 }
 
-/** 系统「移除动画」(动画时长缩放为 0)时为真;Mika 为干活临时关掉的不算,按用户原来的设置。 */
+/**It is true when the system "remove animation" (the animation duration is scaled to 0); it does not count when Mika is temporarily turned off for work, and the user's original settings are used.*/
 fun animationsOff(context: Context): Boolean =
     (com.wangzan101.mika.task.TaskRecovery.userAnimatorScale(context)
         ?: Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)) == 0f

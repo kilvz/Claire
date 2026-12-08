@@ -36,7 +36,7 @@ import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 这个对话单独选了模型(或选的已失效、回退了)时,输入框里「＋」旁边的小标签:点了重选,× 回到默认。用默认模型时不出现。 */
+/** When the model is selected alone in this dialog (or the selection has expired or been rolled back), the small label next to the "+" in the input box: click to reselect, × to return to the default. Does not appear when using the default model.*/
 @Composable
 fun MainModelChip(ui: MainModelUi, onClick: () -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier) {
     if (!ui.available || (ui.override == null && !ui.fallback)) return

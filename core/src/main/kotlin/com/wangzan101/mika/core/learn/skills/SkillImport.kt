@@ -22,10 +22,10 @@ object SkillImport {
     fun shareable(markdown: String): String =
         LOCAL_FIELDS.fold(markdown.replace("\r\n", "\n")) { m, k -> PersonalSkills.withoutField(m, k) }
 
-    /** 标准 SKILL.md 头部认的字段;Mika 多出来的(display、aliases……)导出时挪进 `metadata`。 */
+    /**Fields recognized in the standard SKILL.md header; Mika's extra fields (display, aliases...) are moved to `metadata` when exporting.*/
     private val STANDARD_FIELDS = setOf("name", "description", "license", "compatibility", "allowed-tools", "metadata")
 
-    /** 导出给别家用的全文:Mika 自己的头部字段挪进 `metadata`,正文原样。 */
+    /**Export the full text to others: Mika's own header fields are moved to `metadata`, and the text remains unchanged.*/
     fun standardMarkdown(markdown: String): String {
         val p = SkillYaml.parse(markdown)
         if (!p.hadHeader) return markdown
@@ -59,16 +59,16 @@ object SkillImport {
 }
 
 /**
- * 导入找到的技能([SkillDiscovery])变成要存的个人技能:别家标准格式的原样存整个目录(SKILL.md 一个字不改),
- * 来源和导入时的修正写进 [SkillOrigin];本来就是 Mika 格式的(过得了 [SkillDrafter.validate]、没有附件)照旧按 Mika 的技能存。
+ *Import the found skills ([SkillDiscovery]) into personal skills to be saved: save the entire directory as is in other companies' standard format (SKILL.md without changing a word),
+ *The source and modifications during import are written into [SkillOrigin]; it is originally in Mika format (passes [SkillDrafter.validate], no attachments) and is still saved according to Mika's skills.。
  */
 object SkillImporter {
-    /** 加入时用的名字和它和已有技能的关系。 */
+    /**The name used when joining and its relationship to existing skills.*/
     data class Placement(val name: String, val replaces: Boolean, val renamed: Boolean)
 
     /**
-     * 名字:和内置技能重名的加 `-imported`;和已有个人技能重名时,同一来源同一路径的算更新(整份换掉,旧版归档),
-     * 否则加序号。[reserved] 是同一批里已经占用的名字。
+     *Name: If it has the same name as a built-in skill, add `-imported`; if it has the same name as an existing personal skill, the one with the same source and path will be updated (the entire copy will be replaced, and the old version will be archived),
+     *Otherwise add the serial number. [reserved] is a name already occupied in the same batch。
      */
     fun place(c: ImportCandidate, origin: SkillOrigin, store: PersonalSkills, builtinNames: Set<String>, reserved: Set<String> = emptySet()): Placement {
         var base = c.name
@@ -86,11 +86,11 @@ object SkillImporter {
         }
     }
 
-    /** 本来就是 Mika 格式:没有附件,过得了 Mika 自己的校验。 */
+    /**It is originally in Mika format: no attachments, and passed Mika's own verification.*/
     fun isMikaFormat(c: ImportCandidate, toolNames: Set<String>, scriptTool: String?, runnableScripts: Set<String>): Boolean =
         c.files.isEmpty() && SkillDrafter.validate(c.markdown, toolNames, scriptTool, runnableScripts) == null
 
-    /** 要存的技能和附件。[status] 一般是试用(预览页点了加入);对话里导入的进待确认。 */
+    /**Skills and attachments to save. [status] Generally, it is a trial (click on the preview page to join); the imported one in the dialogue needs to be confirmed.*/
     fun build(c: ImportCandidate, origin: SkillOrigin, name: String, status: SkillStatus, now: Long, mikaFormat: Boolean): Pair<PersonalSkill, Map<String, ByteArray>> {
         val o = origin.copy(
             path = c.path, treeHash = c.treeHash, license = c.meta.license, adapters = c.fixes,

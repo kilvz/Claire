@@ -61,8 +61,8 @@ class HttpMcpEndpoint private constructor(
     override val instructions: String?,
 ) : McpEndpoint, Closeable {
     private val json = Json { ignoreUnknownKeys = true }
-    // MCP 端点不应该靠重定向跳转;禁止重定向,避免把请求(含认证头)带去别的主机。
-    // 读超时跟随 server 的 timeoutSec,不沿用共享客户端的读超时,否则慢工具会提前失败
+    //MCP endpoints should not rely on redirects; redirects are prohibited to avoid taking requests (including authentication headers) to other hosts.
+    //The read timeout follows the server's timeoutSec and does not follow the read timeout of the shared client, otherwise the slow tool will fail early.
     private val client = http.newBuilder().readTimeout(timeoutSec.toLong(), TimeUnit.SECONDS)
         .followRedirects(false).followSslRedirects(false).build()
 
@@ -184,7 +184,7 @@ class HttpMcpEndpoint private constructor(
         return sseMessages(body)
     }
 
-    // 带 method 的是服务端发来的请求,它的 id 和我们的请求编号各自独立;既没有 result 也没有 error 的也不是回复
+    //The one with method is a request sent by the server, and its id is independent of our request number; the one with neither result nor error is not a reply.
     private fun JsonObject.matchesId(id: Long): Boolean =
         "method" !in this && ("result" in this || "error" in this) &&
             (this["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() == id

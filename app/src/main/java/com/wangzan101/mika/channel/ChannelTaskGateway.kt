@@ -14,8 +14,8 @@ import com.wangzan101.mika.task.replyPaused
 import com.wangzan101.mika.task.replyStopped
 
 /**
- * 远程渠道进任务系统的统一入口:新消息起任务、回答提问、停止、暂停时的回复都走 [TaskService]
- * 和应用的任务状态。各渠道只交出自己的 [Channel] 和主人身份,不再各写一份同样的路由。
+ * A unified entrance for remote channels to enter the task system: start tasks with new messages, answer questions, stop, and reply when paused [TaskService]
+ *and application task status. Each channel only hands over its own [Channel] and owner identity, instead of each writing the same channel. By。
  */
 fun channelTaskGateway(context: Context, owners: OwnerIdentity, channel: () -> Channel): ChannelGateway {
     val app = context.applicationContext as MikaApp

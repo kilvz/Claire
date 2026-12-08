@@ -300,7 +300,7 @@ internal fun ShellService.wctCall(wct: Any, method: String, token: Any, flag: Bo
     WCT.getMethod(method, Class.forName("android.window.WindowContainerToken"), Boolean::class.javaPrimitiveType).invoke(wct, token, flag)
 }
 
-/** 主屏上(没在用户眼前)的、上次任务留下的这份 App 的任务。用户之后自己用过的不算,也不再记着。 */
+/** The tasks of this App that are left from the last task on the home screen (not in front of the user). What the user has used later does not count and will no longer be remembered.*/
 internal fun ShellService.keptOnMain(packageName: String, userId: Int): List<Any> {
     if (synchronized(kept) { kept.isEmpty() }) return emptyList()
     val idField = TASK_INFO.getField("taskId")
@@ -309,7 +309,7 @@ internal fun ShellService.keptOnMain(packageName: String, userId: Int): List<Any
     val activeField = runCatching { TASK_INFO.getField("lastActiveTime") }.getOrNull()
     val all = allTasks()
     val ids = synchronized(kept) {
-        // 已经不在的任务、用户自己拉到过前台的任务不再记着
+        // Tasks that no longer exist and tasks that the user has brought to the foreground will no longer be remembered.
         val alive = all.associateBy { idField.getInt(it) }
         kept.entries.removeAll { (id, k) ->
             val t = alive[id] ?: return@removeAll true

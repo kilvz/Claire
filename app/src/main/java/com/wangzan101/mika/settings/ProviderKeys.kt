@@ -36,9 +36,9 @@ fun ProviderStore.activeApiKey(providerId: String): String? {
 }
 
 /**
- * 每次请求现取一把密钥交给池轮换:池里有可用密钥给池里那把,全在冷却/耗尽时落回第一把如实报错。
- * 上游拒了这把(见 [com.wangzan101.mika.core.model.keyRejectionOf])时按状态记账(429 冷却、401/403 耗尽)。没存 Key 时为 null。
- * 对话模型和不走对话的能力(图片、朗读、视频、决策、搜索接地)都经这里取密钥,免得把逗号/换行连起来的整串当成一把发出去。
+ *Each time a request is made, a key is taken and given to the pool for rotation: if there are available keys in the pool, give them to the one in the pool. When they are cooled down/exhausted, they will fall back to the first key and report the error truthfully.。
+ *When the upstream rejects this key (see [com.wangzan101.mika.core.model.keyRejectionOf]), it will be recorded according to the status (429 cooling, 401/403 exhaustion). It is null when there is no Key saved.。
+ *The dialogue model and non-dialogue capabilities (pictures, reading aloud, video, decision-making, search and grounding) all get the key here, so as not to send out the entire string connected by commas/line breaks as one。
  */
 fun ProviderStore.keyRotation(providerId: String): ProviderKeyRotation? {
     if (providerKey(providerId) == null) return null
@@ -48,13 +48,13 @@ fun ProviderStore.keyRotation(providerId: String): ProviderKeyRotation? {
     )
 }
 
-/** 一次请求按密钥池轮换用的两样:现取下一把密钥,和这把被拒时的记账。 */
+/**A request is rotated by the key pool in two ways: a key is now taken, and an accounting is made when this key is rejected.*/
 class ProviderKeyRotation(
     val nextKey: () -> String?,
     val onKeyRejected: (key: String, retryAfterMs: Long?, status: Int) -> Unit,
 )
 
-/** 这个模型配置所属服务商的 Key。动态优先从 KeyPool 中返回健康的活跃密钥。 */
+/**This model configures the Key of the service provider it belongs to. Dynamically prioritize returning healthy active keys from the KeyPool.*/
 fun ProviderStore.apiKey(configId: String): String? =
     _configs.value.firstOrNull { it.id == configId }?.let { activeApiKey(it.providerId) }
 
@@ -64,7 +64,7 @@ fun ProviderStore.providerKey(providerId: String): String? {
     return runCatching { String(cipher.decrypt(decode(enc))) }.getOrNull()
 }
 
-/** 只为仍匹配这次额度查询的服务商配置取 Key;存着多把时只取池里的一把,不能把整串当成一把发出去。 */
+/**Only configure the key for the service provider that still matches the quota query; when there are multiple keys, only one key from the pool will be taken, and the entire string cannot be sent out as one key.*/
 internal fun ProviderStore.allowanceKey(provider: Provider, revision: Long): String? = synchronized(this) {
     if (matchesAllowanceConnection(provider, revision)) providerKeys(provider.id).firstOrNull() else null }
 

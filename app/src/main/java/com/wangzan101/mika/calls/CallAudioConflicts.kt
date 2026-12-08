@@ -7,9 +7,9 @@ import com.wangzan101.mika.core.device.DeviceProfile
 import com.wangzan101.mika.core.device.VendorFamily
 
 /**
- * 手机自带的通话录音、AI 通话助手这类功能会先占住通话音频(安卓同一时刻一般只让一方录通话),
- * Mika 就只通一个方向:听不到对方,或对方听不到 Mika。Mika 读不到别人占着通话音频,
- * 所以在设置页、疑似单向的通话记录和电话状态里提示用户关掉;认得出品牌时直接点名那几项设置。
+ * Functions such as call recording and AI call assistant that come with the phone will first occupy the call audio (Android generally only allows one party to record a call at the same time)),
+ *Mika can only communicate in one direction: the other party cannot be heard, or the other party cannot hear Mika. Mika can't read that someone else is occupying the call tone,
+ *Therefore, users are prompted to turn it off on the settings page, suspected one-way call records and phone status; when they recognize the brand, they directly name those settings.。
  */
 internal object CallAudioConflicts {
     enum class Vendor { GENERIC, XIAOMI }
@@ -17,7 +17,7 @@ internal object CallAudioConflicts {
     fun vendor(manufacturer: String? = Build.MANUFACTURER, brand: String? = Build.BRAND): Vendor =
         if (DeviceProfile.family(manufacturer, brand) == VendorFamily.Xiaomi) Vendor.XIAOMI else Vendor.GENERIC
 
-    /** 这通电话像是只通了一个方向:通话音频中途断了、Mika 说了话却一次没听到对方说话,或 Mika 的声音没被电话收下。 */
+    /** The call seemed to only go in one direction: the audio was cut off midway, Mika spoke but not once heard from the other party, or Mika's voice was not picked up by the phone.*/
     fun oneWay(record: CallRecord): Boolean {
         if (record.audioFailed) return true
         val r = record.audioReport ?: return false

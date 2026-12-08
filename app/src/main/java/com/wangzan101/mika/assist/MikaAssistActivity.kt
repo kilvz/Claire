@@ -6,9 +6,9 @@ import android.os.Bundle
 import com.wangzan101.mika.ui.MainActivity
 
 /**
- * 系统按 `ACTION_ASSIST` / `VOICE_COMMAND` 找助手界面时落到这里(电源键、助手键、蓝牙耳机按键,以及不把语音交互服务交给 Mika、
- * 只按 Activity 启动助手的系统)。Mika 正被系统绑着当语音交互服务时开和长按电源键同一个助手面板,否则打开 Mika。
- * 清单里登记的全名不能改。
+ * When the system presses `ACTION_ASSIST` / `VOICE_COMMAND` to find the assistant interface, it falls here (power button, assistant button, Bluetooth headset button, and does not hand over the voice interaction service to Mika、
+ * Systems that only launch the Assistant by pressing Activity). Mika is being tied to the system. When using the voice interaction service, open the same assistant panel as long-pressing the power button. Otherwise, open Mika.a。
+ *The full name registered in the list cannot be changed。
  */
 class MikaAssistActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {

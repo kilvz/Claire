@@ -22,8 +22,8 @@ class UserUtterances {
     val all: List<String> @Synchronized get() = texts.toList()
 
     /**
-     * 登记仅有的跨轮例外。[confirmation] 是上一轮用户自己的话,[proposal] 是紧挨着它之前那轮助手的回答。
-     * 建议/提问与明确肯定都要由原文看出来(各界面语言的说法见 [MemoryConfirmations]);否定、纠错、普通陈述和更早轮次一律不登记。
+     *Register the only cross-wheel exception. [confirmation] is the user's own words in the previous round, and [proposal] is the answer of the assistant in the round immediately before it.。
+     *Suggestions/questions and clear affirmations must be read from the original text (see [MemoryConfirmations] for each interface language); negations, error corrections, ordinary statements and earlier rounds will not be registered.。
      */
     @Synchronized fun addPreviousConfirmation(confirmation: String, proposal: String, proposalStatus: String) {
         previousConfirmation = null

@@ -83,3 +83,12 @@ core/src/main/kotlin/com/wangzan101/mika/core/screen/uistate/Hant.kt
 core/src/main/kotlin/com/wangzan101/mika/core/screen/uistate/LimitNotice.kt
 core/src/main/kotlin/com/wangzan101/mika/core/screen/uistate/ScreenDiagnosis.kt
 app/src/main/java/com/wangzan101/mika/calls/CallEndText.kt
+app/src/main/java/com/wangzan101/mika/cap/phone/setup/DeveloperOptionsProfiles.kt
+app/src/main/java/com/wangzan101/mika/cap/phone/setup/DeveloperOptionsNavigator.kt
+app/src/main/java/com/wangzan101/mika/cap/phone/setup/WirelessPairingNavigator.kt
+app/src/main/java/com/wangzan101/mika/cap/phone/a11y/SplashScan.kt
+app/src/main/java/com/wangzan101/mika/voice/model/VoiceVendors.kt
+core/src/main/kotlin/com/wangzan101/mika/core/learn/knowledge/AppCandidates.kt
+core/src/main/kotlin/com/wangzan101/mika/core/frontdesk/DeskWords.kt
+core/src/main/kotlin/com/wangzan101/mika/core/learn/memory/MemoryConfirmations.kt
+core/src/main/kotlin/com/wangzan101/mika/core/cap/phone/SplashAd.kt

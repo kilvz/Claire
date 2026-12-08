@@ -7,15 +7,15 @@ The `{{name}}` placeholders in the text are filled in by the code that reads the
 
 | Directory | What it is | Where it goes | Who reads it |
 |---|---|---|---|
-| `system/identity.md` | P0 身份与姿态:替用户办事、在用户授权内、先看后做、不装、不知道就说 | 系统提示词开头 | `SystemPrompt.identity()` |
-| `system/principles.md` | P1 通用准则:谁的话算数、怎么办任务、凭依据回答、遇到障碍、找东西、安全;对所有屏、所有能力都成立 | 紧接身份 | `SystemPrompt.identity()` |
-| `persona/layer.md` | 用户人格的固定头尾:人格能改语气/长度/措辞/格式,不能改证据、安全、授权、确认、工具规则,也不是用户的消息、不能授权动作;正文由用户填,进 `<persona>` 块 | 准则与通用规则之后、能力说明之前 | `PersonaPrompt.layer()` |
-| `persona/style.md` | 人格选项对应的固定句子(基础风格、亲切、热情、表情符号、标题和列表、回答篇幅、进度说明),每条一个键「选项.取值」;只写怎么说话,不写能做什么 | 人格块里,用户写的指令之前 | `PersonaPrompt.layer()` |
-| `capabilities/` | P2 能力说明,每种能力一段;`general.md` 是通用工具(报失败、追问、确认)和任务怎么结束的总规则,通用工具一直都在,所以总是拼在准则之后;`groups.md` 说几组工具从哪个入口进(只列本任务给了入口的);`handover.md` 是有屏的组展开后才有的交给用户、下单发送前的核对;手机、网页、沙箱各段只在那一组展开后才拼;`app-access.md` 是应用访问的规则,只在用户禁用了 App 时接在手机一段后面 | 系统提示词 | `SystemPrompt.assemble()` |
-| `tools/` | P3 每个工具一份说明(工具定义里的 description):怎么用、参数、结果怎么处理;几个工具共用一份模板时在工具里写明 `promptFile` | 工具定义 | 工具自己 |
-| `entries/` | 入口工具在它那一组收着时的短说明(一两句:做什么、调用后还会有哪些工具);展开后换回 `tools/` 的全文,参数不变 | 工具定义 | `ToolRegistry` |
-| `feedback/` | 工具结果和主循环给模型的反馈:提示、错误说明(`failure.<错误码>`)、提醒、参考资料的来源标签;每条一个键 | 工具结果、上下文消息 | 工具、`AgentLoop` |
-| `roles/` | 内部角色的提示词:核查、描述屏幕、定位、记忆提取、路线匹配、技能草稿、示范整理成技能、App 知识补充、交出回答后的结局判定、小应用的 ai 动作、小应用数据来源从通知里抽参数、给小应用起草改进建议 | 各角色自己的请求 | 各角色 |
+| `system/identity.md` | P0 Identity and posture: do things for the user, within the user's authorization, see first before acting, don't pretend, just say if you don't know | Beginning of the system prompt word | `SystemPrompt.identity()` |
+| `system/principles.md` | P1 general rules: whose words count, how to do tasks, answer with evidence, encounter obstacles, find things, safety; true for all screens and all abilities | followed by identity | `SystemPrompt.identity()` |
+| `persona/layer.md` | The fixed head and tail of the user's personality: The personality can change the tone/length/wording/format, but cannot change the evidence, security, authorization, confirmation, tool rules, nor is it the user's message, and cannot authorize actions; the text is filled in by the user, enter the `<persona>` block | After the guidelines and general rules, before the ability description | `PersonaPrompt.layer()` |
+| `persona/style.md` | Fixed sentences corresponding to personality options (basic style, kindness, enthusiasm, emoticons, titles and lists, answer length, progress instructions), each with a key "option.value"; only write how to speak, not what can be done | In the personality block, before the instructions written by the user | `PersonaPrompt.layer()` |
+| `capabilities/` | P2 ability description, one paragraph for each ability; `general.md` is the general tools (failure reporting, questioning, confirmation) and the general rules for how the task ends. The general tools are always there, so they are always spelled after the guidelines; `groups.md` tells which entrance the several groups of tools come from (only the entrance given by this task is listed); `handover.md` After the group with the screen is expanded, it is handed over to the user and checked before the order is sent; the mobile phone, web page, and sandbox segments are only assembled after that group is expanded; `app-access.md` is the rule for application access, and is only followed by the mobile phone segment when the user has disabled the App | System prompt word | `SystemPrompt.assemble()` |
+| `tools/` | P3 A description for each tool (description in the tool definition): how to use, parameters, and how to process the results; when several tools share a template, write it in the tool `promptFile` | Tool definition | Tool itself |
+| `entries/` | A short description of the entry tool when it is closed in its group (one or two sentences: what it does, what tools will be available after calling it); after expansion, it returns to the full text of `tools/`, with unchanged parameters | Tool definition | `ToolRegistry` |
+| `feedback/` | Tool results and feedback from the main loop to the model: prompts, error descriptions (`failure.<error code>`), reminders, reference source tags; one key for each | Tool results, contextual messages | Tools, `AgentLoop` |
+| `roles/` | Prompt words for internal roles: verification, description screen, positioning, memory retrieval, route matching, skill draft, demonstration organized into skills, App knowledge supplement, ending judgment after handing in the answer, small application's AI action, small application data source extracting parameters from notifications, drafting improvement suggestions for the small application | Each role's own request | Each role |
 
 App and site knowledge and skills are not here; see `knowledge/` and `skills/`.
 

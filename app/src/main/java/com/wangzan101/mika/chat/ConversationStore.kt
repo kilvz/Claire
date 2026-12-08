@@ -221,9 +221,9 @@ class ConversationStore(
         runCatching { titleFile(conversationId).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()?.takeIf(String::isNotEmpty)
 
     /**
-     * 删掉过的对话。删之后才到的「补写」(后台起好的标题、任务收尾后补的结局和交代)不再把它写回来;
-     * 再往里存进一轮([append])就是重新开始用这个编号,从这里拿掉。只记在进程里;
-     * 任务运行带代次的写回还要过 [append] 的 runEpoch 一关,过期的不算重新开始。
+   * Deleted dialogue. The "rewrite" that arrived after deletion (the title created in the background, the ending and explanation after the completion of the task) will no longer be written back.;
+   * Add another round ([append]) to start using this number again and remove it from here. Only recorded in the process;
+   * The writeback of task running with generations must pass the runEpoch level of [append], and the expired ones will not be counted as restarted.。
      */
     private val deleted = mutableSetOf<String>()
     // Used only in this process and under this lock, so a conversation written after filtering is not archived from a stale snapshot.
@@ -236,9 +236,9 @@ class ConversationStore(
     }
 
     /**
-     * 这个对话的持久代次:每删一次加一,进程重启后照样读得到。
-     * 任务创建/入队时记下当时的代次并随运行账本存下,收尾和恢复写回时带上(见 [append] 的 runEpoch);
-     * 对不上就是那之后对话被删过,这次写回作废。从没删过(没有代次文件)为 0。
+   * The persistent generation of this conversation: increments by one every time it is deleted. It can still be read after the process is restarted. to。
+   * When the task is created/joined, the current generation is recorded and saved with the running ledger. It is brought with it when finishing and restoring the write-back (see runEpoch in [append]);
+   * What's wrong is that the dialogue was deleted after that, and this time it was written back as invalid. Never deleted (no generation files) as0。
      */
     @Synchronized
     fun epoch(conversationId: String): Long = readEpoch(conversationId)
@@ -248,7 +248,7 @@ class ConversationStore(
     private fun readEpoch(conversationId: String): Long =
         runCatching { epochFile(conversationId).takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() }.getOrNull() ?: 0L
 
-    /** 把代次落盘(改名前落盘,断电也不会留下半个);落不了盘返回 false,调用方就不能接着删历史。 */
+    /** Place the generation on the disk (place it before changing the name, and half of it will not be left even if the power is off); if it cannot be placed, it returns false, and the caller cannot continue to delete the history.*/
     private fun writeEpoch(conversationId: String, value: Long): Boolean {
         dir.mkdirs()
         return runCatching {
@@ -257,16 +257,16 @@ class ConversationStore(
     }
 
     /**
-     * 删掉一个对话存下的一切:对话文件、标题、置顶、网页来源、分支来源,以及写到一半的临时文件和挪到一边的损坏文件。
-     * 删之前先把代次持久加一(和写入同一把锁):旧任务随后收尾或恢复补写的那一轮,因代次过期被丢弃,不会把对话写回来。
-     * 代次写不进去就不删,不会出现「历史删了、代次还是旧的」;代次文件本身不在删除范围里,删完仍然留着。
-     * 删了什么都发一次 [changes] 和 [deletions]。
-     * 对话的工作区、定时任务、在跑的任务不归这里管,见 [ConversationDeleter]。
+   * Delete everything saved in a conversation: conversation files, titles, pins, page sources, branch sources, as well as half-written temporary files and damaged files moved aside。
+   * Permanently increase the generation by one before deleting (same lock as writing): the old task will then end or resume the round of rewriting, which will be discarded due to expiration of the generation, and the conversation will not be written back。
+   * If the generation cannot be written in, it will not be deleted. There will be no "History was deleted, but the generation is still old"; the generation file itself is not in the deletion range and will still remain after deletion.。
+   * Post everything you delete [changes] and [deletions]]。
+   * The conversation workspace, scheduled tasks, and running tasks are not managed here. See [ConversationDeleter]。
      */
     @Synchronized
     fun delete(conversationId: String) {
-        // 先推进代次再删文件(同一把锁内):文件删到一半失败时主文件还在(它最后删);
-        // 反过来的顺序则可能出现历史已经没了、代次还是旧的,旧任务的补写就能把对话写回来
+        // Advance the generation first and then delete the file (in the same lock): when the file is deleted halfway and fails, the main file is still there (it was deleted last);
+        // In the reverse order, the history may be gone, the generation is still the same, and the dialogue can be written back by rewriting the old tasks.
         if (!writeEpoch(conversationId, readEpoch(conversationId) + 1)) {
             throw IOException("Cannot persist conversation epoch")
         }
@@ -505,8 +505,8 @@ class ConversationStore(
         runCatching { deskParentFile(id).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()?.let(::safe)?.takeIf(String::isNotEmpty)
 
     /**
-     * 前台对话 [parent] 派活开的子对话(存下来了、没删掉的)。删前台对话不连带删它们,它们回到对话列表里(见 [hiddenDeskChild]);
-     * 删除确认要照实写明会留下几个。
+   * Foreground dialogue [parent] dispatches active sub-dialogues (saved and not deleted). Deleting foreground conversations does not delete them, they return to the conversation list (see [hiddenDeskChild]);
+   * When confirming deletion, please state the number of pages that will be left.。
      */
     @Synchronized
     fun deskChildren(parent: String): List<String> {
@@ -517,7 +517,7 @@ class ConversationStore(
             .filter { it !in deleted && file(it).isFile }
     }
 
-    /** 这个进程里派过活的前台对话:它的第一轮可能还没存下来,子对话照样藏在它下面。 */
+    /** A live foreground dialogue is dispatched in this process: its first round may not have been saved, and the sub-dialogue is still hidden under it.*/
     private val liveDeskParents = mutableSetOf<String>()
 
     /** Record that child conversation [child] was dispatched by front desk conversation [parent]; afterwards [child] stays out of the conversation list while the front desk conversation still exists. Deleted conversations are left alone. */
@@ -578,7 +578,7 @@ class ConversationStore(
 
     @Synchronized internal fun pendingMainChoice(id: String?): ModelChoice? = pendingSettings[id]?.main
 
-    /** 未物化对话暂存的整份设置（主模型、思考档位）；没有为 null。 */
+    /** The entire setting of the unmaterialized conversation cache (main model, thinking gear); null if not.*/
     @Synchronized internal fun pendingSettings(id: String?): ConversationSettings? = pendingSettings[id]
 
     @Synchronized internal fun setPendingSettings(id: String?, settings: ConversationSettings) {
@@ -620,14 +620,14 @@ class ConversationStore(
         return if (hasPendingMainChoice(parent)) pendingMainChoice(parent) else settings(parent).main
     }
 
-    /** 这个对话下一次任务主模型的思考档位，规则同 [runMainChoice]；还没写进旁文件的选择也算。null 跟随全局。 */
+    /** The thinking gear of the main model of the next task in this dialogue has the same rules as [runMainChoice]; choices that have not been written into the side file are also counted. null follows the global.*/
     fun runReasoningEffort(conversationId: String): String? {
         (pendingSettings(conversationId) ?: settings(conversationId)).effort?.let { return it }
         val parent = deskParent(conversationId)?.takeIf { it != safe(conversationId) } ?: return null
         return (pendingSettings(parent) ?: settings(parent)).effort
     }
 
-    /** 这个对话自己的运行设置；没有旁文件或读不懂时全部跟随全局。 */
+    /** This dialog's own running settings; if there are no side files or cannot be read, all will be followed.*/
     @Synchronized
     fun settings(conversationId: String): ConversationSettings = runCatching {
         val f = settingsFile(conversationId).takeIf { it.isFile } ?: return@runCatching ConversationSettings()
@@ -719,7 +719,7 @@ class ConversationStore(
         // The persona and project membership follow the conversation; the switch history is not copied and the new conversation starts from the current one
         persona(sourceId)?.let { setPersona(targetId, it.personaId) }
         projectId(sourceId)?.let { setProject(targetId, it) }
-        // 分支只复制创建时的选择；之后源对话和分支各自独立修改。
+        // Branches only copy the selections made when they were created; the source conversation and the branch are subsequently modified independently.
         settings(sourceId).takeIf { it != ConversationSettings() }?.let { setSettings(targetId, it) }
         origin?.let { writeBranchOrigin(targetId, it) }
         return true
@@ -892,9 +892,9 @@ class ConversationStore(
     }
 
     /**
-     * [runEpoch] 非空时是任务运行的写回:带着运行创建/入队时记下的对话代次,在这里(同一把锁内)和当前代次核对。
-     * 对不上说明对话在运行中途被删过,静默丢弃这一轮,不解除墓碑,也不把对话文件重新写出来。
-     * 删掉之后新触发的计划取到的是新代次,照旧写入;[runEpoch] 为空的是对话页、提醒等写入,不受影响。
+   * [runEpoch] When non-empty, it is the writeback of task running: with the conversation generation recorded when running the creation/enqueue, here (within the same lock) and the current generation core pair。
+   * If it does not match, it means that the dialogue was deleted during the run. This round will be silently discarded without removing the tombstone or rewriting the dialogue file.。
+   * After deletion, the newly triggered plan will get the new generation and will still be written; [runEpoch] will be empty for the writing of dialogue pages, reminders, etc., and will not be affected.。
      */
     @Synchronized
     fun append(conversationId: String, turn: Turn, files: List<SharedFile> = emptyList(), runEpoch: Long? = null) {
@@ -909,7 +909,7 @@ class ConversationStore(
             // Move a corrupted file aside and keep it; never overwrite it with new content
             AtomicFiles.quarantine(f, AtomicFiles.Quarantine.RenameCorrupt, dedupe = false)
         }
-        // 新的一轮记下存进来的时刻;自带时间戳的照原样保留
+        // The new round records the time it was saved; the timestamps that come with them are kept as they are.
         val pendingEdit = pendingEditMetadata.remove(conversationId)
         val withEdit = if (pendingEdit != null && pendingEdit.first == turn.userText && pendingEdit.second.isNotEmpty()) {
             turn.copy(editHistory = pendingEdit.second.takeLast(MAX_EDIT_HISTORY))
@@ -921,8 +921,8 @@ class ConversationStore(
     private val pendingEditMetadata = java.util.concurrent.ConcurrentHashMap<String, Pair<String, List<String>>>()
 
     /**
-     * 编辑后重发:这条会话接下来存进来的那一轮(用户的话是 [expectedUserText])带上改前的版本 [history]。
-     * 重发了就不再是「编辑过还没重发」,所以只留历史,不标 [Turn.edited]。
+   * Resend after editing: The next round of saving this conversation (in the case of users, it is [expectedUserText]) will bring the previous version [history]]。
+   * After reposting, it is no longer "edited but not reposted", so only the history is left without marking [Turn.edited]]。
      */
     fun carryEditHistory(conversationId: String, expectedUserText: String, history: List<String>) {
         if (history.isEmpty()) pendingEditMetadata.remove(conversationId)
@@ -982,7 +982,7 @@ class ConversationStore(
         return true
     }
 
-    /** 记忆删了或全部清除时:去掉指向这些条目的提示和「用到」记录;[ids] 为 null 时去掉全部。 */
+    /** When the memory is deleted or cleared entirely: Remove hints and "used" records pointing to these entries; remove all when [ids] is null.*/
     @Synchronized
     fun stripMemory(ids: Set<String>?) {
         dir.listFiles { f -> f.isFile && f.name.endsWith(".json") && !f.name.endsWith(SETTINGS_SUFFIX) }.orEmpty().forEach { f ->
@@ -1068,9 +1068,9 @@ class ConversationStore(
     private fun str(o: JsonObject, k: String) = (o[k] as? JsonPrimitive)?.contentOrNull
 
     companion object {
-        /** 每条消息最多留下的改前版本数。 */
+        /** The maximum number of previous versions of each message left.*/
         const val MAX_EDIT_HISTORY = 10
-        /** App 进程里共用的那一份(读写都在它的锁里串行)。 */
+        /** The share shared by the App process (reading and writing are serialized in its lock).*/
         fun shared(context: Context): ConversationStore = (context.applicationContext as com.wangzan101.mika.MikaApp).conversations
 
         /** The value in the `current` file meaning "a newly opened conversation nothing has been said in yet" (conversation ids contain only letters, digits, `-` and `_`, so it cannot collide). */
@@ -1127,8 +1127,8 @@ data class PersonaSwitch(val at: Long, val from: String?, val to: String)
 data class BranchOrigin(val parentId: String, val parentTurn: Int, val afterTurn: Boolean, val at: Long)
 
 /**
- * 用户此刻在哪个对话:App 里新开、还没说过话的是 [Fresh],正在看的(或在悬浮胶囊里刚开始、接着说的)是 [Open];没有记录(没进过 Mika、旧版本)为 null。
- * 悬浮胶囊据此接着该接的那个,而不是按「哪个对话文件最后被写过」去猜——新开的对话还没有文件,猜出来的会是上一个。
+ * Which conversation the user is in at the moment: The one that is newly opened in the App and has not spoken yet is [Fresh], the one that is being read (or just started or continued in the floating capsule) is [Open]; there is no record (never entered Mika, old version) is null。
+ *The suspension capsule will pick up the one it should pick up based on this, instead of guessing based on "which conversation file was last written" - the newly opened conversation does not have a file yet, and the guessed one will be the previous one.。
  */
 sealed interface CurrentChat {
     data object Fresh : CurrentChat

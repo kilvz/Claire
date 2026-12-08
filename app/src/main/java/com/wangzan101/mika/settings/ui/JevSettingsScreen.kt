@@ -70,8 +70,8 @@ internal suspend fun testDecisionConnection(model: DecisionModel): Boolean {
 fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var config by remember(settings) { mutableStateOf(settings.state.value) }
-    // 输入框里显示的是「从 Gemini 服务商借用的 Key」还是「用户手填的显式 Key」(见 [JevKeyInput])。
-    // 借用态下点保存/测试传空串,真正走「持久化空显式 Key + 运行时按 Gemini 密钥池轮换」。
+    //What is displayed in the input box is "Key borrowed from Gemini service provider" or "Explicit Key manually filled in by the user" (see [JevKeyInput]).
+    //In the borrowed state, click Save/Test and pass an empty string to truly implement "persistent empty explicit Key + rotation by Gemini key pool during runtime".
     // Secrets deliberately stay out of rememberSaveable and the saved-state bundle.
     var keyInput by remember(settings) { mutableStateOf(JevKeyInput.atStart(settings)) }
     val key = keyInput.text
@@ -105,7 +105,7 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
         onKey = { if (!busy) { keyInput = keyInput.typed(it); notice = null } },
         onPreset = { p ->
             if (!busy) {
-                // 切到 Google 预设且当前没有手填 Key 时,自动展示服务商的 Key 并回到借用态
+                //When switching to Google default and there is currently no manually filled Key, the service provider's Key will be automatically displayed and returned to the borrowed state.
                 keyInput = if (p == JevPreset.Google) {
                     JevKeyInput.onGooglePreset(keyInput, settings.storedGeminiApiKey(),
                         endpointChanged = p.endpoint != null && p.endpoint != config.endpoint)
@@ -133,7 +133,7 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
                     try {
                         withContext(Dispatchers.IO) { settings.save(next, apiKey) }
                         config = settings.state.value
-                        // 存的就是空显式 Key 的 Google 预设:仍处于借用态,继续展示服务商的 Key
+                        //What is saved is the Google default of empty explicit Key: it is still in the borrowed state and continues to display the service provider’s Key.
                         keyInput = JevKeyInput.afterSave(
                             savedExplicit = apiKey,
                             savedIsGoogle = JevPreset.of(config) == JevPreset.Google,

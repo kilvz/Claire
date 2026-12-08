@@ -105,14 +105,14 @@ internal fun Composer(
     overLimit: Int = 0,
     onRemove: (String) -> Unit = {},
     onDismissRejected: () -> Unit = {},
-    /** 输入框上方的本对话主模型入口。 */
-    /** 要随下一句话发出去的引用;有时输入框上方一张小条,× 去掉。 */
+    /** The main model entrance of this dialog above the input box.*/
+    /** A quote to be sent with the next sentence; sometimes a small bar, ×, is removed above the input box.*/
     quote: QuoteMessage.Quote? = null,
     onRemoveQuote: () -> Unit = {},
     /** Active in-place message edit session, if any. */
     editing: EditingMessage? = null,
     onCancelEdit: () -> Unit = {},
-    /** 这个对话单独选了模型时「＋」旁的小标签;用默认模型时不显示。 */
+    /** The small label next to the "+" when the model is selected in this dialog is not displayed when the default model is used.*/
     mainModel: MainModelUi = MainModelUi(),
     onMainModel: () -> Unit = {},
     onResetMainModel: () -> Unit = {},
@@ -120,9 +120,9 @@ internal fun Composer(
     /** A snapshot of the content behind the composer; when null the composer is not blurred and uses an opaque background. */
     backdrop: GlassBackdrop? = null,
     reduceMotion: Boolean = false,
-    /** 输入框聚焦状态变化:空对话的建议栏跟它同步进退,不等收键盘的动画放完。 */
+    /** The focus state of the input box changes: the suggestion bar of the empty dialogue advances and retreats synchronously with it, without waiting for the animation of closing the keyboard to finish.*/
     onFieldFocusChanged: (Boolean) -> Unit = {},
-    /** 按住说话从这里开会话;null 时输入框只能打字。 */
+    /** Press and hold to speak to open a session from here; when null, the input box can only be typed.*/
     voice: VoiceSource? = null,
     /** Text produced by speaking; the caller appends it to the existing text and does not send automatically. */
     onVoiceText: (String) -> Unit = {},
@@ -154,7 +154,7 @@ internal fun Composer(
     val fade = remember(c) { Brush.verticalGradient(0f to c.bg.copy(alpha = 0f), 0.25f to c.bg, 1f to c.bg) }
     val busy = mode == ComposerMode.Busy
     val context = LocalContext.current
-    // 附件功能开着就保留「＋」;此刻不能加时只提示,不展开面板
+    // Leave "+" as long as the attachment function is on; you cannot add time at this moment, only prompts, and does not expand the panel.
     val showAttach = (onPlus != null || attachBlocked) && editing == null
     val density = LocalDensity.current
     val focus = LocalFocusManager.current
@@ -239,7 +239,7 @@ internal fun Composer(
             GlassBar(Modifier.fillMaxWidth().keepsKeyboard()) {
                 val canSend = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
                 else AttachTray.canSend(text, attachments, importing)
-                // 两行:第一行纯输入,第二行按钮;字再多按钮排布也不动
+                // Two lines: the first line is pure input, and the second line is buttons; no matter how many words there are, the button arrangement will not change.
                 Column(Modifier.weight(1f)) {
                     // start 14dp: the text's left edge aligns with the visible left edge of the + icon (a 20dp icon centered in a 40dp button, with the glyph itself inset about 4dp more)
                     Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 4.dp)) {

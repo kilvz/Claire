@@ -4,31 +4,31 @@ import android.util.Log
 import java.lang.reflect.Method
 
 /**
- * 按屏号唤醒一块屏所在的显示组(power group),别的组不动。两种用法:
- * - 主屏(DEFAULT_DISPLAY):解锁前点亮用户的屏,见 [DeviceUnlockInput.wake]。
- * - Mika 自己的虚拟屏(自成一组):锁屏、主屏灭时系统把这组一起放睡,InputDispatcher 把它当 non-interactive,
- *   注入的触摸被静默丢掉;按屏报用户操作([DisplayAwake])唤不醒已经睡下的组,不带屏号的唤醒只点亮主屏。
- *   只唤醒虚拟屏这一组,主屏保持黑着。见 [DisplayAwake.beforeUse]。
+ *Press the screen number to wake up the display group (power group) where a screen is located, and other groups will not move. Two uses method:
+ * - Home screen (DEFAULT_DISPLAY): Light up the user's screen before unlocking, see [DeviceUnlockInput.wake]。
+ * - Mika's own virtual screen (a group of its own): when the screen is locked or the main screen is turned off, the system puts this group to sleep together, and the InputDispatcher treats it as non-interactive,
+ *Injected touches are silently discarded; pressing the screen to report user operations ([DisplayAwake]) cannot wake up the group that has fallen asleep, and waking up without a screen number only lights up the main screen.。
+ * Only the virtual screen group is awakened, and the main screen remains dark. See [DisplayAwake.beforeUse]。
  *
- * AOSP 从安卓 16 起在 IPowerManager 上有
+ * AOSP is available on IPowerManager starting from Android 16
  * `wakeUpWithDisplayId(long time, int reason, String details, String opPackageName, int displayId)`
- * (安卓 13–15 只有不带屏号的 4 参 `wakeUp`,它只唤醒默认组),要 DEVICE_POWER,shell 有。组已经醒着时系统那边什么都不做。
- * 不按系统版本判断,只按方法签名找:厂商移植了就用;找不到、调用失败返回 false。
+ *(Android 13–15 only has the 4-parameter `wakeUp` without screen number, which only wakes up the default group). DEVICE_POWER is required, and the shell has it. There is nothing on the system side when the group is awake. Do。
+ * Do not judge by system version, only search by method signature: use it if it is transplanted by the manufacturer; if it is not found or the call fails, it returns falsee。
  */
 internal object DisplayWake {
-    /** PowerManager.WAKE_REASON_APPLICATION(隐藏常量) */
+    /** PowerManager.WAKE_REASON_APPLICATION (hidden constant)*/
     const val WAKE_REASON_APPLICATION = 2
     private const val TAG = "MikaShell"
 
     private val SIGNATURE = arrayOf<Class<*>>(Long::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
         String::class.java, String::class.java, Int::class.javaPrimitiveType!!)
 
-    /** IPowerManager 上带屏号的唤醒方法;没有(旧版本、厂商改过签名)为 null。 */
+    /** The wake-up method with screen number on IPowerManager; if not (old version, signature changed by the manufacturer), it is null.*/
     fun method(cls: Class<*>): Method? = cls.methods.firstOrNull {
         it.name == "wakeUpWithDisplayId" && it.parameterTypes.contentEquals(SIGNATURE)
     }
 
-    /** 用 [method] 唤醒 [displayId] 所在的组;成功 true,没有这个方法或调用失败 false(不退回别的唤醒)。 */
+    /** Use [method] to wake up the group where [displayId] is located; true if successful, false if there is no such method or if the call fails (no other wake-up will be returned).*/
     fun wake(power: Any?, method: Method?, opPackageName: String, now: Long, displayId: Int): Boolean {
         if (power == null || method == null) return false
         return try {

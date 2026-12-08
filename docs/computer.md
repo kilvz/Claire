@@ -6,7 +6,7 @@ AI agents: go straight to the [agent quick path](agent-quickstart.md).
 
 On the phone: install the APK ([Releases](https://github.com/kilvz/Claire/releases/latest)), open Claire once and add a model. If Claire only needs to chat, browse the web and work with files, Android 11 is enough; to let it operate phone apps, also finish the phone-control setup in the [setup guide](setup-guide.md) (Android 12+).
 
-手机端的前提：装好 APK（[Releases](https://github.com/wangzan101/Mika/releases/latest)）、打开过一次 Mika、配好模型。只让 Mika 聊天、上网、处理文件时，安卓 10 就行；要它操作手机 App，还要按[设置指南](setup-guide.md)完成手机操作设置（安卓 12+）。
+Prerequisites for the mobile version: install the APK ([Releases](https://github.com/wangzan101/Mika/releases/latest)), open Mika once, and configure the model. When Mika is only allowed to chat, surf the Internet, and process files, Android 10 is enough; if you want it to operate the mobile app, you must also press [SETUP-GUIDE](setup-guide.md) to complete the mobile operation settings (Android 12+).
 
 Both entry points reach the same task service on the phone. **Normally one is enough**; you can use both if you need to connect different clients.
 
@@ -20,31 +20,31 @@ Not sure? If your agent supports Skills, use the Skill; otherwise use MCP.
 
 ## Step 2: pick a connection (USB or Wi-Fi / VPN)
 
-两种入口都能用这两种连法。在手机的 设置 › 高级 › 连接电脑 里，「CLI / Skill」和「MCP」共用同一个连接方式选择。
+These two connection methods can be used for both entrances. In the phone's Settings › Advanced › Connect to Computer, "CLI/Skill" and "MCP" share the same connection method selection.
 
 | | USB (recommended) | Wi-Fi / private VPN |
 | --- | --- | --- |
-| 什么时候用 | 手机用数据线连着电脑 | 不想插线，或者人不在手机旁边（远程用） |
-| 怎么打开 | 电脑上一条命令，不用碰手机；CLI 的 `connect` 会替你打开 | 在手机的 设置 › 高级 › 连接电脑 里打开「网络访问」，默认关着 |
-| 电脑上要有 | adb（Android platform-tools），手机在 `adb devices` 里显示为 `device` | 和手机在同一个 Wi-Fi，或同一个私有 VPN 网络里 |
-| 监听在哪 | 只在手机本机上，Wi-Fi 上连不到 | 只接受局域网、私有 VPN 网络的地址，公网和移动数据不接受 |
+| When to use | The mobile phone is connected to the computer with a data cable | Don’t want to plug in the wire, or no one is near the mobile phone (remote use) |
+| How to open | A command on the computer without touching the phone; CLI `connect` will open it for you | Turn on "Network Access" in the phone's Settings › Advanced › Connect to Computer, it is off by default |
+| The computer must have | adb (Android platform-tools), the mobile phone will be displayed as `device` in `adb devices` | Be in the same Wi-Fi or the same private VPN network as the mobile phone |
+| Where to monitor | Only on the mobile phone, not connected to Wi-Fi | Only accept addresses of LAN and private VPN networks, public network and mobile data are not accepted |
 
 Each connection has its own switch and token, and both can be on at once. The connection is plain HTTP, so use it only on networks you trust, and don't share the token. Payments and anything that needs your consent can only be handled on the phone; tasks from the computer never approve them for you.
 
 ## Step 3: follow the guide
 
-- **CLI 或 Skill**：先按[安装、升级和卸载](computer-install.md)装好，再看[连接与任务命令](cli.md)。
-- **MCP**：按[电脑连接（MCP）](mcp.md)，USB 和 Wi-Fi / VPN 两种连法都有一步步的说明。
-- **飞书**：可选的[飞书连接器](feishu.md)扫码创建或关联机器人后，在飞书私聊里派任务、收结果；电脑上的连接器进程要一直在线。
-- **让电脑上的 AI 助手替你装**：手机经 USB 连着电脑时，把[用电脑上的 AI 助手安装](install-with-agent.md)这份说明交给它：它先把 Mika 装到手机上；你也要电脑访问的话，它会按你选的入口接着配好。
+- **CLI or Skill**: Press [Install, Upgrade and Uninstall](computer-install.md) to install it first, and then look at [Connect and Task Command](cli.md).
+- **MCP**: Press [Computer Connection (MCP)](mcp.md), there are step-by-step instructions for both USB and Wi-Fi/VPN connection methods.
+- **Feishu**: After scanning the optional [Feishu Connector](feishu.md) code to create or associate the robot, assign tasks and receive results in Feishu private chat; the connector process on the computer must always be online.
+- **Let the AI ​​​​assistant on the computer install it for you**: When your phone is connected to the computer via USB, give it the instructions [install-with-agent.md]: it will first install Mika on the phone; if you also want to access it from the computer, it will configure it according to the entrance you selected.
 
 ## Task desk (`mika ui`)
 
-不想敲命令时，连好手机后运行 `mika ui`，电脑浏览器会打开一个任务台：派任务、看步骤进度、回答追问、追加要求、取消任务，其他入口派的近期任务也会列出来。页面在后台时默认暂停读取，切回来再更新；需要接管的步骤要在手机上处理。界面按浏览器语言显示简体中文或英文。
+When you don’t want to type commands, connect your phone and run `mika ui`, and a computer browser will open a task console: assign tasks, check step progress, answer follow-up questions, add requirements, cancel tasks, and recent tasks assigned by other portals will also be listed. When the page is in the background, reading is paused by default, and it is switched back and updated again; the steps that need to be taken over must be processed on the mobile phone. The interface displays Simplified Chinese or English according to the browser language.
 
 To get alerts while working in another window, open the phone connection details at the bottom left, turn on **Desktop notifications** and allow notifications in your browser. The desk alerts you when a task needs an answer or a phone takeover, finishes or fails. Click a notification to open the exact turn. Existing states and ordinary progress updates stay quiet.
 
-在手机「设置 → 高级 → 连接电脑 → 高级设置」打开「允许电脑查看历史记录」后，左侧还会列出手机保存的对话，包括直接在手机上发起的对话。用「加载更多对话」和「加载更早的轮次」继续翻阅。手机发起的任务可在这里查看，在手机上继续或处理追问。此开关默认关闭，授权范围包含所有对话、运行记录和已录制的 Trace 正文，USB 与私有网络连接共用。
+After turning on "Allow computer to view history" in "Settings → Advanced → Connect to Computer → Advanced Settings" on your phone, conversations saved on your phone will also be listed on the left, including conversations initiated directly on your phone. Use "Load more conversations" and "Load earlier rounds" to continue scrolling. Tasks initiated by the mobile phone can be viewed here, and continued or handled on the mobile phone. This switch is turned off by default. The authorization scope includes all conversations, running records, and recorded Trace text. The USB and private network connections are shared.
 
 The sidebar groups the latest 50 remote tasks by conversation. Read each turn in the center and use the composer to continue after a turn ends. Select **View process** to expand the phone’s report and the updates observed in this tab above that turn’s reply. Select **Hide process** to collapse it. The composer keeps your current draft. Select **New chat** to start a separate conversation.
 
@@ -54,12 +54,12 @@ Each turn’s **View process** can show saved run events and detailed Trace entr
 
 On a phone with task recovery, the desk matches a missing submission receipt by ID when the connection returns. Choose **Find task** if the task is outside the recent list. If the phone has no record yet, choose **Retry with the same ID**. The tab keeps the pending request across a reload until you recover it, retry successfully or dismiss it.
 
-- 多台 ADB 设备时，在页面里选一台，或启动时用 `mika ui --device SERIAL` 指定；Wi-Fi / 私有 VPN 连接沿用 `--url` 和 `--token-file`。
-- 只装了 Skill 时用 `python3 <技能目录>/mika/scripts/mika_cli.py ui`（Windows 用 `py -3`）。
-- 新任务或追问都可以点「附加文件」附上文件，也可以把剪贴板里的图片直接粘贴到输入框。最多 9 个文件、合计不超过 200 MiB；发送前可以移除，也可以只发文件不写文字。手机会把它们导入这段对话的工作区，重名文件自动编号。
-- 任务在手机上导出了结果文件时，那一轮会显示带文件名和大小的下载按钮，点它保存一份。结果文件不见了或被改过会报错。附件和下载需要手机和任务台都是支持它的版本。
-- 浏览器没自动打开时加 `--no-open`，把终端打出的链接复制到本机浏览器。
-- 任务台只监听本机 `127.0.0.1` 的随机端口，每次启动生成新的链接；链接里的密钥就是使用权，不要发给别人。终端按 Ctrl+C 关掉任务台，已经交给手机的任务照常运行。
+- When there are multiple ADB devices, select one on the page, or specify it with `mika ui --device SERIAL` when starting; Wi-Fi/private VPN connections continue to use `--url` and `--token-file`.
+- Use `python3 <skill directory>/mika/scripts/mika_cli.py ui` when only Skill is installed (`py -3` for Windows).
+- For new tasks or questions, you can click "Attach File" to attach a file, or you can paste the image in the clipboard directly into the input box. Up to 9 files, totaling no more than 200 MiB; you can remove them before sending, or just send the files without writing text. The phone will import them into the workspace of this conversation, and files with the same name will be automatically numbered.
+- When the task exports the result file on the mobile phone, a download button with the file name and size will be displayed in that round. Click it to save a copy. As a result, the file is missing or has been modified, and an error will be reported. Attachments and downloads require that both the mobile phone and the task platform support it.
+- If the browser does not open automatically, add `--no-open` and copy the link typed from the terminal to the local browser.
+- The taskbench only listens to the random port of the local `127.0.0.1`, and generates a new link every time it is started; the key in the link is the right to use, do not send it to others. Press Ctrl+C in the terminal to close the task console, and the tasks that have been assigned to the mobile phone will continue to run as usual.
 
 ## Export a run record
 

@@ -240,7 +240,7 @@ class VoicePlayer(private val context: Context) {
         hasNext: Boolean = false,
     ) {
         fun finishSegment(result: VoicePlayback) {
-            // 中间段播完只收媒体资源,同轮后续段落还要继续用这个代次
+            //After the middle segment is played, only media resources will be collected. Subsequent segments in the same round will continue to use this generation.
             if (hasNext && result == VoicePlayback.Idle) {
                 releaseMedia(VoicePlayback.Loading)
             } else {
@@ -256,8 +256,8 @@ class VoicePlayer(private val context: Context) {
                 dir.mkdirs()
                 f.writeBytes(bytes)
             }
-            // 写文件期间来了新请求:本次代次作废,不建播放器、不碰状态(文件由 finally 清掉)。
-            // 必须抛出取消而不是静默返回,否则等这个 deferred 的协程会永远挂住
+            //A new request came during the writing of the file: this generation is invalid, the player is not built, and the state is not touched (the file is cleared by finally).
+            //Cancellation must be thrown instead of returning silently, otherwise the coroutine waiting for this deferred will hang forever.
             if (!tickets.owns(ticket)) throw CancellationException("playback was replaced")
             file = f
             val mp = MediaPlayer()
@@ -292,7 +292,7 @@ class VoicePlayer(private val context: Context) {
             if (tickets.owns(ticket)) release(VoicePlayback.Idle)
             throw e
         } catch (e: Exception) {
-            // 代次已作废的旧请求:本轮已被顶替,同样以取消退出,不留下等不到的 deferred
+            //Old requests whose generation has been invalidated: this round has been replaced, and it is also exited with cancellation, leaving no deferred that cannot be waited for.
             if (!tickets.owns(ticket)) throw CancellationException("playback was replaced")
             finishSegment(VoicePlayback.Error(e.message ?: "cannot play audio"))
         } finally {
@@ -348,7 +348,7 @@ class VoicePlayer(private val context: Context) {
         releaseMedia(state)
     }
 
-    /** 只释放播放器、PCM、焦点和临时文件,不作废代次:同轮分段之间仍要继续用。 */
+    /**Only the player, PCM, focus and temporary files are released, and the generation is not invalidated: they must continue to be used between segments in the same round.*/
     private fun releaseMedia(state: VoicePlayback) {
         val oldPlayer = player
         player = null

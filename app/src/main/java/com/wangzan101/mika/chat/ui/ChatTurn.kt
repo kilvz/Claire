@@ -212,7 +212,7 @@ internal fun UserBubble(
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), contentAlignment = Alignment.CenterEnd) {
         val max = maxWidth * 0.8f
         Column(horizontalAlignment = Alignment.End) {
-            // 改过(还没重发,或重发后留着改前版本)就标「已编辑」,有改前版本时点开看
+            // If it has been modified (it has not been reposted yet, or the modified version will remain after reposting), mark it as "Edited", and click to view it when there is a modified version.
             val hasHistory = editHistory.isNotEmpty()
             if (edited || hasHistory) {
                 Text(

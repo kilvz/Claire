@@ -4,8 +4,8 @@ import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.chat.CurrentChat
 
 /**
- * 点开空闲图标时卡片接着哪个对话(纯逻辑):用户此刻在的那个([current],见 [CurrentChat];在胶囊里说过的也算,见 [started]);没有记录时接着
- * 调用方读出来的最近那个([recent],进程刚起来、旧版本没有记录时才有);两个都没有就是一张新对话卡片。
+ * Which conversation the card will continue when the idle icon is clicked (pure logic): the one the user is in at the moment ([current], see [CurrentChat]; what was said in the capsule counts, see [started]); continue when there is no record
+ *The most recent one read by the caller ([recent], only available when the process has just started and the old version has no records); if there is neither, it is a new dialogue card。
  *
  * [title] returns the title (user-given or the first sentence) of the conversation [CurrentChat.Open.id], or null when there is none yet.
  */
@@ -18,8 +18,8 @@ object CapsuleIdle {
     }
 
     /**
-     * 在胶囊里开始或接着说对话 [conversationId] 时,把它记为用户此刻在的对话:下次点开空闲图标接着它,
-     * 不回到 App 里上次打开的那个。写不进去不影响发送。
+   * When starting or continuing the conversation [conversationId] in the capsule, record it as the user's current conversation: click the idle icon next time to continue it,
+   * Does not go back to the last opened app. If you can't write it, it won't affect your hair. Send。
      */
     fun started(store: ConversationStore, conversationId: String) {
         runCatching { store.setCurrent(CurrentChat.Open(conversationId)) }

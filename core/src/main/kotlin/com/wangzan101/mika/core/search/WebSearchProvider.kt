@@ -16,9 +16,9 @@ enum class WebSearchProvider(val wire: String) {
     Exa("exa"),
     /** DeepSeek search (api.deepseek.com/v1/tools/search): a key is required, and it is the same DeepSeek API Key used for chat. */
     DeepSeek("deepseek"),
-    /** 自建的 SearXNG 实例:填实例地址,不要密钥;实例要打开 JSON 输出。 */
+    /**Self-built SearXNG instance: fill in the instance address without a key; the instance must turn on JSON output.*/
     SearXNG("searxng"),
-    /** Ollama 网页搜索(ollama.com/api/web_search):必须有密钥;选了它时 web_fetch 也先经 Ollama 读页面。 */
+    /**Ollama web search (ollama.com/api/web_search): A key is required; when it is selected, web_fetch also reads the page through Ollama first.*/
     Ollama("ollama");
 
     /** Requires the user to enter an address: the instance address of SearXNG. */
@@ -27,7 +27,7 @@ enum class WebSearchProvider(val wire: String) {
     /** Has a key field. */
     val takesKey: Boolean get() = this != SearXNG && this != Google
 
-    /** 不填密钥不能用,也不让保存。 */
+    /**If you don’t fill in the key, you can’t use it, and you won’t be allowed to save it.*/
     val keyRequired: Boolean get() = this == Jina || this == Exa || this == DeepSeek || this == Ollama
 
     /** Whether this provider can be used given [endpoint], [apiKey] and [groundingAvailable]; null when it can. */

@@ -3,8 +3,8 @@ package com.wangzan101.mika.core.device
 import java.util.Locale
 
 /**
- * 厂商族:同一家公司、同一套系统皮肤的几个品牌算一族。按 Build.MANUFACTURER 认,认不出再看 Build.BRAND;
- * 都认不出是 [Generic],走通用(AOSP)做法。续加品牌:往对应一族的 [names] 里加。
+ *Manufacturer family: Several brands from the same company and the same system skin are considered a family. Press Build.MANUFACTURER to recognize it. If you don’t recognize it, look at Build.BRAND again.;
+ *I don’t even recognize it as [Generic], so I use the generic (AOSP) approach. Add brand: Add [names] corresponding to the family。
  */
 enum class VendorFamily(vararg val names: String) {
     Google("google"),
@@ -17,7 +17,7 @@ enum class VendorFamily(vararg val names: String) {
     Generic,
 }
 
-/** 系统皮肤(厂商在安卓上改的那一层),[label] 是写进报告的名字。 */
+/**System skin (the layer modified by the manufacturer on Android), [label] is the name written into the report.*/
 enum class SystemSkin(val label: String) {
     HyperOS("HyperOS"),
     MIUI("MIUI"),
@@ -32,9 +32,9 @@ enum class SystemSkin(val label: String) {
 }
 
 /**
- * 设备档案:厂商族、系统皮肤名、皮肤版本(原文)和大版本。输入只用公开信息:Build 字段和系统属性,
- * 由 App 读好传进来(这里不碰安卓接口)。认不出皮肤时 [skin] 为 null,按 [family] 走;族也认不出是 [VendorFamily.Generic]。
- * 各处按品牌分别适配(开发者选项引导、调试安全开关提示、通话音频提示……)都查这里,不再各自维护品牌名单。
+ *Device file: manufacturer family, system skin name, skin version (original text) and major version. Enter only public information:Build fields and system properties,
+ *It is read and passed in by the App (the Android interface is not touched here). When the skin cannot be recognized, [skin] is null, press [family] to go; the family cannot recognize [VendorFamily.Generic]。
+ *Each place is adapted according to the brand (developer option guidance, debugging safety switch prompts, call audio prompts...). Check here, and no longer maintain separate brand lists.。
  */
 data class DeviceProfile(
     val family: VendorFamily,
@@ -42,7 +42,7 @@ data class DeviceProfile(
     val skinVersion: String? = null,
     val skinMajor: Int? = null,
 ) {
-    /** 报告里的一行 ROM:`Xiaomi, HyperOS OS2.0.5 (major 2)`;认不出皮肤写 `skin unknown`。 */
+    /**A line in the report is ROM: `Xiaomi, HyperOS OS2.0.5 (major 2)`; the skin cannot be recognized as `skin unknown`.*/
     val rom: String
         get() {
             val s = skin ?: return "${family.name}, skin unknown"
@@ -78,7 +78,7 @@ data class DeviceProfile(
         private val versionPrefix = Regex("""^(?:V|OS)?\s*([0-9]{1,2})(?:$|[.\s_-])""", RegexOption.IGNORE_CASE)
         private val originOcean = Regex("""^OriginOS[\s_-]+Ocean(?:$|[.\s_-])""", RegexOption.IGNORE_CASE)
 
-        /** 只认厂商族,不读系统属性,随处可调。官方模拟器(product 是 sdk_gphone…/sdk_phone…)算 Google。 */
+        /**Only recognizes the manufacturer family, does not read system properties, and can be adjusted anywhere. The official emulator (product is sdk_gphone…/sdk_phone…) counts as Google.*/
         fun family(manufacturer: String?, brand: String?, product: String? = null): VendorFamily {
             val p = product?.trim().orEmpty()
             if (p.startsWith("sdk_gphone") || p.startsWith("sdk_phone")) return VendorFamily.Google
@@ -90,8 +90,8 @@ data class DeviceProfile(
         }
 
         /**
-         * 认厂商族,再按这一族的系统属性和 Build.DISPLAY 认皮肤与版本。[property] 只对认出的那一族读,读不到返回 null。
-         * 读系统属性要起进程,在后台线程调。
+         *Identify the manufacturer family, then click the system properties of this family and Build.DISPLAY to identify the skin and version. [property] Only read the recognized family, if not read, return null。
+         *Reading system properties requires starting a process and calling it in the background thread.。
          */
         fun resolve(
             manufacturer: String?,
@@ -130,7 +130,7 @@ data class DeviceProfile(
                     skin(SystemSkin.OriginOS, origin, if (originOcean.containsMatchIn(origin)) 2 else major(origin, "OriginOS"))
                 }
                 VendorFamily.Samsung -> {
-                    // ro.build.version.oneui 是 60101 这种:大版本 × 10000 + 小版本 × 100 + 补丁
+                    //ro.build.version.oneui is 60101 this kind: large version × 10000 + small version × 100 + patch
                     val code = value(ONE_UI)?.toIntOrNull() ?: return none
                     skin(SystemSkin.OneUI, "${code / 10000}.${code / 100 % 100}", code / 10000)
                 }

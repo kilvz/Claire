@@ -98,7 +98,7 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
         val unlockEnabled = if (localTasks) config.localEnabled else config.enabled
         // A phone with swipe-to-unlock or no lock screen needs no credential; only prompt when a secure lock screen (PIN, password, pattern) is set. Treat an unreadable value as set.
         val deviceSecure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
-        // 安卓 13 以下设了锁屏密码:锁屏时输不了凭据,如实说明,不让存用不上的凭据(已存的仍可清除)
+        // A lock screen password is set for Android 13 and below: you cannot enter credentials when locking the screen, explain it truthfully, and do not allow you to save unused credentials (saved ones can still be cleared)
         val unsupported = deviceSecure && !CredentialUnlock.supported()
         val missingRequiredCredential = unlockEnabled && deviceSecure && config.kind == null && !config.blocked && !unsupported
         val subtitle = when {

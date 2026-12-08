@@ -25,10 +25,10 @@ sealed interface SandboxStatus {
     data class Broken(val reason: String) : SandboxStatus
 }
 
-/** 单个工作区上限的默认档(4 GiB);设置里的默认档位、附件导入的默认上限都取这一个值。 */
+/**The default file limit for a single workspace (4 GiB); the default file size in the settings and the default upper limit for attachment import all take this value.*/
 const val SANDBOX_WORKSPACE_MAX_BYTES = 4L shl 30
 
-/** Agent 接触 Linux 沙箱的唯一入口;路径都是沙箱里的路径([SandboxPaths])。 */
+/**The Agent is the only entrance to the Linux sandbox; the paths are all paths in the sandbox ([SandboxPaths]).*/
 interface SandboxPort {
     val folderFiles: FolderFiles? get() = null
 
@@ -79,13 +79,13 @@ interface SandboxPort {
     fun workspaceBytes(workspace: String): Long
 
     /**
-     * 一个工作区最多占多少(设置 › 任务运行 › 单个工作区上限)。沙箱命令能写的单个文件也按它算,
-     * 所以在工作区里产出一个和上限一样大的文件是允许的。默认 [SANDBOX_WORKSPACE_MAX_BYTES]。
+     *The maximum size of a workspace (Settings › Task Run › Maximum limit for a single workspace). A single file that can be written by the sandbox command is also counted.,
+     *Therefore, it is allowed to produce a file as large as the upper limit in the workspace. Default [SANDBOX_WORKSPACE_MAX_BYTES]。
      */
     fun workspaceMaxBytes(): Long = SANDBOX_WORKSPACE_MAX_BYTES
 
     /**
-     * 存完整输出到 /workspace/.mika/out-<n>.txt,返回沙箱路径。经 [files] 新建(.mika 被换成链接等时抛异常,不写任何东西)。
+     *Save the complete output to /workspace/.mika/out-<n>.txt and return the sandbox path. Create new via [files] (an exception will be thrown when .mika is replaced by a link, etc., and nothing will be written)。
      */
     fun saveOutput(workspace: String, text: String): String
 
@@ -111,7 +111,7 @@ interface SandboxProcess : Closeable {
     val stdout: InputStream
     val stderr: InputStream
 
-    /** 等进程退出至多 [timeoutMs](0 为不等),返回退出码;还在跑或实现不知道为 null。 */
+    /** Wait for the process to exit at most [timeoutMs] (0 means not equal), and return the exit code; it is still running or the implementation is not known to be null. */
     fun awaitExit(timeoutMs: Long): Int? = null
 }
 

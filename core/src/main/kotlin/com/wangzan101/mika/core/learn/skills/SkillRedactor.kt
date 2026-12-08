@@ -21,8 +21,8 @@ object SkillRedactor {
     private val KEEP_LINES = Regex("^(?:name|apps|packages|domains|learned_from|source):")
 
     /**
-     * 比对用的键:按原字(去掉小应用页面值的标记,见 [PageValues]),引号里的值、模型抄去的那份才认得是同一个。
-     * 只用来算键;[redact]、[scrubNumbers] 交回的字(起草请求要交给模型)保留标记,页面值出口处照样包成数据。
+     *Key used for comparison: press the original word (remove the mark of the page value of the mini application, see [PageValues]), the value in the quotation marks and the copy copied by the model will be recognized as the same。
+     *Only used to count keys; [redact], [scrubNumbers] returned words (the drafting request must be handed over to the model) remain marked, and the page value export is still packaged as data。
      */
     fun norm(s: String): String = PageValues.plain(NumberText.collapse(s))
 
@@ -44,8 +44,8 @@ object SkillRedactor {
         keep(texts.map(::norm).flatMap { t -> listOf(t.trim()) + numbers(t) + t.split(PIECE_SPLIT) })
 
     /**
-     * 长的先换,免得短值把长值拆开;纯数字只换整段数字(「12」不动「12306」)。
-     * 按原字找、在带标记的字里换([PageValues.replace]):占位符是 Mika 自己的字,别的页面值照样标着。
+     *The longer ones are replaced first, so that short values will not separate the long values; pure numbers only replace the entire number ("12" does not move "12306")。
+     *Search by original word and replace in marked word ([PageValues.replace]): The placeholder is Mika’s own word, and other page values are still marked.。
      */
     fun redact(md: String, literals: Set<String>): String {
         var out = NumberText.collapse(md)
@@ -61,7 +61,7 @@ object SkillRedactor {
      * [keepDigits] are digits that belong to app names (appearing in built-in skill names and aliases) and are kept.
      */
     fun scrubNumbers(md: String, keepDigits: Set<String>): String {
-        // 按原字认行、找数字,在带标记的字里换(见 [redact])
+        //Recognize lines according to original words, find numbers, and change in marked words (see [redact])
         val lines = NumberText.collapse(md).lines()
         val words = lines.map(PageValues::plain)
         val frontEnd = if (words.firstOrNull()?.trimEnd() == "---") (1 until words.size).firstOrNull { words[it].trimEnd() == "---" } ?: -1 else -1

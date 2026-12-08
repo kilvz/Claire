@@ -33,15 +33,15 @@ class AndroidDeviceAccess(context: Context, helper: () -> IMikaShell?) {
 }
 
 /**
- * 锁屏上输凭据(读凭据页、往 SystemUI 定向注入)要安卓 13 起才有的可信虚拟屏和逐屏无障碍窗口。
- * 更早的系统设了 PIN、密码锁屏时锁屏不能自动运行;滑动解锁或没设锁屏的照常 dismiss。设置页按这里如实显示。
+ *Entering credentials on the lock screen (reading the credentials page, directional injection into SystemUI) requires the trusted virtual screen and screen-by-screen barrier-free windows that are only available since Android 13。
+ *In earlier systems, when a PIN or password is set to lock the screen, the screen lock cannot run automatically; when sliding to unlock or no lock screen is set, it will be dismissed as usual. Click here to see the settings page.。
  */
 object CredentialUnlock {
     fun supported(sdk: Int = Build.VERSION.SDK_INT): Boolean = sdk >= Build.VERSION_CODES.TIRAMISU
 }
 
 internal class AndroidDeviceAccessPort(context: Context, private val helper: () -> IMikaShell?) : DeviceAccessPort {
-    /** 锁屏和凭据页都在主屏上:「亮着」看主屏,不看任意显示组。 */
+    /** The lock screen and credentials page are both on the home screen: "On" to see the home screen, not any display group.*/
     private val mainScreen = MainScreen(context)
     private val keyguard = context.getSystemService(KeyguardManager::class.java)
     private val user = context.getSystemService(UserManager::class.java)
@@ -55,8 +55,8 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     override suspend fun dismiss(): Boolean = withContext(Dispatchers.IO) { runCatching { helper()?.dismissDeviceKeyguard() == true }.getOrDefault(false) }
 
     /**
-     * 锁屏面板可通过无障碍动作直接显示凭据页。动态壁纸也接收触摸的系统会拒绝定向触摸,
-     * 所以在 dismiss 切走该面板前优先试它的显式动作。凭据按键仍由助手只投给 SystemUI。
+   * The lock screen panel can directly display the credentials page through accessible actions. Systems with live wallpapers that also receive touches will reject directional touches.,
+   * Therefore, try its explicit action first before dismissing the panel. Credential keys are still thrown by the assistant only to SystemUI。
      */
     override suspend fun revealCredentialFromLockscreen(afterWake: Boolean, authorized: () -> Boolean): Boolean =
         withContext(Dispatchers.IO) {
@@ -129,11 +129,11 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     }
 
     /**
-     * 只认主屏 SystemUI 中唯一、类型匹配的密码框。SIM PIN/无法识别的页面不尝试。
-     * 没有密码节点时,完整且布局一致的数字键盘可作为 PIN 输入目标;普通密码和图案页不降级。
-     * 凭据按键要只投给 SystemUI 的窗口,靠安卓 13 起的定向注入;更早的系统在占位之前就报不支持,不留下暂停。
-     * 输入框没拿到焦点时先请它聚焦,不行再点它一下;纯数字键盘不点击容器,只接受已聚焦的 SystemUI 窗口。
-     * 同一次扫描保留诊断,不含屏上文字。
+   * Only recognize the unique password box with matching type in the main screen SystemUI. SIM PIN/unrecognized page does not try。
+   * When there is no password node, a complete and consistent layout of the numeric keyboard can be used as the PIN input target; ordinary password and pattern pages are not reduced。
+   * The credential buttons should only be cast to the SystemUI window, relying on the directional injection starting from Android 13; earlier systems reported that they are not supported before occupying the space, leaving no temporary stop。
+   * When the input box does not have focus, ask it to focus first. If it fails, click it again; the pure numeric keyboard does not click on the container and only accepts the focused SystemUI window.。
+   * The same scan retains the diagnosis, excluding on-screen text。
      */
     override suspend fun probeCredential(kind: CredentialKind): CredentialProbe? = withContext(Dispatchers.IO) {
         val scan = scanCredentialFields() ?: return@withContext null

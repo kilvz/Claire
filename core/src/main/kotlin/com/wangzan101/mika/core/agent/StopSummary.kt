@@ -280,7 +280,7 @@ internal data class StopPhrase(
     val externalSent: String,
     val stepsFailed: String,
     val drafting: String,
-    // 下面三个只有中文的正文用(简体、繁体各一份)
+    //The following three are only for the main text in Chinese (one copy each for Simplified Chinese and Traditional Chinese)
     val acceptance: String = "",
     val places: String = "",
     val goal: String = "",

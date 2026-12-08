@@ -60,7 +60,7 @@ class DeviceStateWatcher(
         lock.refresh() // changes between before and after registration
     }
 
-    /** 别的显示组(Mika 的虚拟屏、副屏)醒着时主屏灭了没有 SCREEN_OFF,看主屏自己的状态变化补上。 */
+    /**If the main screen of other display groups (Mika's virtual screen and secondary screen) is turned off when awake and there is no SCREEN_OFF, it depends on the status change of the main screen to make up for it.*/
     private val unwatchMain = mainScreen.watch { lock.refresh() }
 
     /**

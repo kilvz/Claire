@@ -9,8 +9,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 
 /**
- * 删掉一个对话会连带什么:有没有在跑或排队的任务(会被停掉),绑在它上面的定时任务有几条(会保留),
- * 它是前台对话时派活开的子对话有几个(会保留,删完回到对话列表里)。
+ * What will happen if you delete a conversation: are there any running or queued tasks (which will be stopped), how many scheduled tasks are tied to it (will be retained)),
+ * It is a foreground dialogue. There are several active sub-dialogues (which will be retained and returned to the dialogue list after deletion).)。
  */
 data class DeleteImpact(val runningTask: Boolean, val schedules: Int, val keptChildren: Int = 0)
 

@@ -146,7 +146,7 @@ fun AppAccessScreen(
     var editing by remember { mutableStateOf<String?>(null) }
     DisposableEffect(accessStore) { val protection = accessStore.protectUi(); onDispose { protection.close() } }
 
-    // 推荐只含还在允许范围内的金融应用:已经禁用的不再重复出现。
+    //It is recommended to only include financial applications that are still within the allowed range: those that have been disabled will not reappear.
     val recommended = remember(apps, state.classifications, state.blocked) {
         apps.filter { (pkg, _) ->
             state.classifications[pkg]?.category == AppCategory.Finance && pkg !in state.blocked

@@ -110,7 +110,7 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenRun: ((String) -> U
                 ) {
                     MikaSwitch(historyEnabled, runtime.settings::setHistoryEnabled, Modifier.testTag("computer-history"))
                 }
-                // 常驻通知的显示交给系统的频道开关:关掉只是不显示,电脑连接照常可用(#957)
+                // The display of resident notifications is left to the system's channel switch: it just won't be displayed if turned off, and the computer connection can still be used (#957)
                 ListRow(
                     MikaIcons.Bell, stringResource(R.string.mcp_notif_setting_title), note = stringResource(R.string.mcp_notif_setting_detail),
                     onClick = {
@@ -365,7 +365,7 @@ private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (
     }
 }
 
-/** 打开网络访问处的说明:谁能连,加上明文 HTTP 的提醒(这条连接不做 TLS)。 */
+/** Open the description of the network access point: who can connect, and add a clear text HTTP reminder (this connection does not use TLS).*/
 @Composable
 private fun networkScope(): String =
     stringResource(R.string.mcp_network_scope) + "\n" + stringResource(R.string.mcp_network_plaintext)

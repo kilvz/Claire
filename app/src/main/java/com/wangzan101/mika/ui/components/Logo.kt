@@ -22,7 +22,7 @@ import com.wangzan101.mika.ui.theme.LogoImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Mika 的标志:圆角方块里的图标画。圆角默认按边长的 0.28(36dp 约 10,76dp 约 22)。用户换过 logo 就画用户的图。 */
+/**Mika's logo: icon drawing in a rounded square. By default, the rounded corners are 0.28 of the side length (36dp is about 10, 76dp is about 22). After the user changes the logo, a picture of the user is drawn.*/
 @Composable
 fun MikaLogo(size: Dp, modifier: Modifier = Modifier, corner: Dp = size * 0.28f) {
     Image(
@@ -32,7 +32,7 @@ fun MikaLogo(size: Dp, modifier: Modifier = Modifier, corner: Dp = size * 0.28f)
     )
 }
 
-/** 此刻的 logo:用户在设置里换过就是那张图,否则是原 logo。换图或恢复默认时当场跟着变。关于页不用它,始终原 logo。 */
+/**The logo at the moment: This is the picture that the user changed in the settings, otherwise it is the original logo. Change the image on the spot when you change the picture or restore the default. Do not use it on the About page, always keep the original logo.*/
 @Composable
 fun rememberMikaLogoPainter(): Painter {
     val context = LocalContext.current

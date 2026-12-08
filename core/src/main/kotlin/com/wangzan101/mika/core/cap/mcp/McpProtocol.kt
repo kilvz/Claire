@@ -107,7 +107,7 @@ internal fun mcpToolResult(result: JsonObject): McpResult {
         }
     }?.joinToString("\n").orEmpty()
     val structured = result["structuredContent"]
-    // 只有占位说明(图片、音频、资源链接)时,structuredContent 也一并给模型
+    //When there are only placeholder instructions (pictures, audios, resource links), structuredContent is also given to the model.
     val full = when {
         text.isEmpty() -> structured?.toString().orEmpty()
         hasText || structured == null -> text

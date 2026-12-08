@@ -18,7 +18,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import java.time.LocalDate
 
-/** 系统/本机服务与聊天服务商账号不属于可删除的自有语音服务。账号类型绝不参与前两项判断。 */
+/**System/local service and chat service provider accounts are not self-owned voice services that can be deleted. The account type will never be involved in the first two judgments.*/
 internal fun canDeleteVoiceService(snapshot: VoiceCatalogSnapshot, serviceId: String): Boolean {
     if (serviceId == SttSelectionController.SYSTEM_STT_SERVICE.id || serviceId == OnDeviceCatalog.SERVICE_ID) {
         return false
@@ -106,7 +106,7 @@ class VoiceCatalogStore(
     @Synchronized
     fun deleteModel(ref: VoiceModelRef) {
         commit { current ->
-            // 只删模型：即使是服务的最后一个模型，服务和它的密钥也保留，删服务走显式的「删除服务」。
+            //Only delete the model: Even if it is the last model of the service, the service and its key are retained. Deleting the service will explicitly "delete the service".
             val models = current.models.filterNot { it.sameIdentity(ref.serviceId, ref.modelId) }
             current.copy(
                 models = models,
@@ -187,14 +187,14 @@ class VoiceCatalogStore(
         return true
     }
 
-    /** 聊天服务商删除时的内部清理：不走“用户删自有服务”的资格限制，也不触碰任何凭据。 */
+    /**Internal cleanup when the chat service provider is deleted: the qualification restriction of "user deletion of own services" is not followed, and no credentials are touched.*/
     @Synchronized
     internal fun deleteProviderVoiceServices(serviceIds: Set<String>) {
         if (serviceIds.isEmpty()) return
         commit { current -> current.withoutVoiceServices(serviceIds) }
     }
 
-    /** 显式删除服务（用户删除、服务商联动删除）共用的清壳逻辑；凭据不进入目录快照。 */
+    /**Clear shell logic common to explicit deletion services (user deletion, service provider-linked deletion); credentials do not enter the directory snapshot.*/
     private fun VoiceCatalogSnapshot.withoutVoiceServices(serviceIds: Set<String>): VoiceCatalogSnapshot {
         val models = models.filterNot { it.serviceId in serviceIds }
         return copy(
@@ -366,11 +366,11 @@ class VoiceCatalogStore(
     }
 
     /**
-     * 把目录里服务商已下线的模型处理掉(表见 [RetiredVoiceModels]):有替代的换成替代 id,选择、备援链、验证记录跟着换;
-     * 到期停用、没有替代的去掉这项能力,选着它的由 [pruneSelections] 清掉,朗读退回系统朗读,名字记进
-     * [VoiceCatalogSnapshot.shutDownNotice] 提示一次。
-     * 请求发往哪台主机:绑定里填的接口地址;没填时借用聊天账号的([providerBaseUrl] 按账号 id 查),
-     * 实时模型退回协议默认地址。同一服务里已有替代 id 时并进那一条。没有要换的不写。
+     *Dispose of the models in the catalog that have been offline by the service provider (see [RetiredVoiceModels]): replace those with replacement ids, and replace the selection, backup chain, and verification records accordingly.;
+     * This ability will be removed if it expires and is not replaced. Select it and clear it by [pruneSelections]. The reading will return to the system reading and the name will be recorded.
+     *[VoiceCatalogSnapshot.shutDownNotice] Prompt once。
+     *Which host the request is sent to: the interface address filled in the binding; if not filled in, the chat account will be used ([providerBaseUrl] check by account id),
+     *The real-time model returns the default address of the protocol. If there is already an alternative id in the same service, add that one. If you don’t have anything to change, don’t write it down.。
      */
     @Synchronized
     fun retireModels(providerBaseUrl: (String) -> String?, today: LocalDate = LocalDate.now()) {
@@ -403,7 +403,7 @@ class VoiceCatalogStore(
                 )
                 if (kept.capabilities.isEmpty()) return@mapNotNull null
                 val next = renames[model.serviceId to model.id] ?: return@mapNotNull kept
-                // 同一服务里几个旧模型换成同一个替代时只留一条
+                //When several old models in the same service are replaced with the same replacement, only one will be left.
                 if (!taken.add(model.serviceId to next)) null
                 else kept.copy(id = next, displayName = if (kept.displayName == kept.id) next else kept.displayName)
             }
@@ -419,7 +419,7 @@ class VoiceCatalogStore(
                 ttsFallbacks = s.ttsFallbacks.map { it.renamed() },
             )
             val pruned = pruneSelections(selections, models)
-            // 朗读选的那个停了:退回系统朗读,不让朗读整个没了
+            //The one selected for reading stopped: return to the system to read aloud, and the whole reading is gone.
             val ttsStopped = s.tts?.stopped() == true
             val stoppedNames = snapshot.models.filter { stops.containsKey(it.serviceId to it.id) }.map { it.displayName }
             snapshot.copy(
@@ -435,7 +435,7 @@ class VoiceCatalogStore(
         }
     }
 
-    /** 用户看过停用提示后清掉。 */
+    /**The user clears it after seeing the deactivation prompt.*/
     @Synchronized
     fun clearShutDownNotice() {
         if (mutable.value.shutDownNotice.isEmpty()) return

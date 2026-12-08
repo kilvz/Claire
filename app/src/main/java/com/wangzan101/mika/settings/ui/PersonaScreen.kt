@@ -108,7 +108,7 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
         // When more than one persona is stored, make clear which one this page edits
         if (active != null && personas.size > 1) FooterNote(stringResource(R.string.persona_editing, active.name))
 
-        // 称呼:Mika 的自称,空着就是 Mika;只接受名字里该有的字符,别的当场提示,不悄悄删
+        //Title: Mika’s self-proclaimed name. If left blank, it will be Mika; only the characters that should be in the name will be accepted. Others will be prompted on the spot and will not be deleted quietly.
         GroupCard(
             note = if (nicknameOk) stringResource(R.string.persona_nickname_about)
             else stringResource(R.string.persona_nickname_invalid, PersonaPrompt.MAX_NICKNAME),
@@ -150,7 +150,7 @@ private fun PersonaPage(store: PersonaStore, onBack: () -> Unit, onManage: () ->
         }
 
         GroupLabel(stringResource(R.string.persona_prompt))
-        // 卡片本身就是输入框的外形:里面是不带描边的输入区(同卡片里的输入行),不再套一层直角的框
+        //The card itself is the shape of the input box: inside is the input area without strokes (the same as the input row in the card), and there is no longer a layer of right-angled boxes.
         val promptNote = listOf(
             if (tooLong) stringResource(R.string.persona_prompt_too_long, PersonaPrompt.MAX_PROMPT_CHARS)
             else stringResource(R.string.persona_counter, prompt.length, TokenEstimate.of(prompt)),

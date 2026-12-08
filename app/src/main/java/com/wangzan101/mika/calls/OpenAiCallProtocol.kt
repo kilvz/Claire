@@ -14,7 +14,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 internal object OpenAiCallProtocol {
     const val ENDPOINT = "wss://api.openai.com/v1/realtime"
     const val MODEL = "gpt-realtime-2.1"
-    /** 把对方说的话转成文字用的模型(会话里的输入转写)。 */
+    /** A model used to convert what the other party said into text (input transliteration during conversation).*/
     const val TRANSCRIBE_MODEL = "gpt-transcribe"
     const val VOICE = "marin"
 
@@ -22,13 +22,13 @@ internal object OpenAiCallProtocol {
     fun transcriptionModel(url: okhttp3.HttpUrl): String? = TRANSCRIBE_MODEL.takeIf { url.host == "api.openai.com" }
 
     /**
-     * 连接地址:用配置里填的 wss 地址(兼容 OpenAI Realtime 事件协议的服务也能接,如阿里云百炼),
-     * 地址里没带 `model` 参数时补上配置的模型;服务商已下线的模型换成替代(见 [RetiredVoiceModels])。
+   * Connection address: Use the wss address filled in the configuration (services compatible with the OpenAI Realtime event protocol can also be connected, such as Alibaba Cloud Bailian),
+   * When the `model` parameter is not included in the address, the configured model is added; the model that has been offline by the service provider is replaced (see [RetiredVoiceModels])。
      */
     fun url(endpoint: String, model: String): okhttp3.HttpUrl {
         val base = endpoint.trim().ifEmpty { ENDPOINT }
-        require(base.startsWith("wss://")) { "接口地址必须是有效的 wss 地址" }
-        val parsed = requireNotNull(("https://" + base.removePrefix("wss://")).toHttpUrlOrNull()) { "接口地址必须是有效的 wss 地址" }
+        require(base.startsWith("wss://")) { "The interface address must be a valid wss address" }
+        val parsed = requireNotNull(("https://" + base.removePrefix("wss://")).toHttpUrlOrNull()) { "The interface address must be a valid wss address" }
         return if (parsed.queryParameter("model") != null) parsed
         else parsed.newBuilder()
             .addQueryParameter("model", RetiredVoiceModels.current(parsed.host, VoiceCapability.REALTIME, model)).build()

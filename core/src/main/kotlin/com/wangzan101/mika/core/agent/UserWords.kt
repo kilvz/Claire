@@ -5,9 +5,9 @@ import com.wangzan101.mika.core.screen.user.UserScreenMessage
 import com.wangzan101.mika.core.tool.ToolDispatcher
 
 /**
- * 用户一句话里他自己的话(开局、插话、回答追问、前台核对派单的话一个口径)。语言提示和回答的语言检查只看他这次打的字([typed]);
- * 记忆、技能的引文、前台派单时核对的原话还认他引的自己说过的话([said]),引的 Mika 的回答不算。
- * 小应用页面填进派活目标的值([PageValues])在这里一律去掉,哪个调用方都一样(任务里、前台、引的自己那段里)。
+ *The user's own words in one sentence (the same caliber for opening, interjecting, answering follow-up questions, and checking orders at the front desk). The language prompt and answer language check only looks at the words he typed this time ([typed]);
+ *Quotations of memory, skills, and the original words checked when the front desk dispatched orders also recognized what he quoted himself as saying ([said]), and quoted Mika's answer does not count.。
+ *The values ​​([PageValues]) filled in the dispatch target on the small application page are all removed here, and it is the same for any caller (in the task, in the front desk, in the self-introduction section)。
  */
 object UserWords {
     /**
@@ -25,7 +25,7 @@ object UserWords {
      */
     fun saidToDesk(text: String): String = said(AttachedPage.words(UserScreenMessage.parse(text).words))
 
-    /** [text] 已去掉各能力的说明。 */
+    /**[text] The description of each ability has been removed.*/
     private fun typed(text: String): String = AttachmentLines.words(QuoteMessage.words(PageValues.ownWords(text)))
 
     private fun said(text: String): String {

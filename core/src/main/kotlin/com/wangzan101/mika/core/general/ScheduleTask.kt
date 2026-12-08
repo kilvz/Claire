@@ -135,7 +135,7 @@ internal object ScheduleTask : AgentTool {
                 }
                 else -> return ToolExecution(okObj { put("changed", false); put("reason", "invalid_op") })
             }
-            // 立即跑一次(run_now)只是让计划现在开跑,不是改了计划本身
+            //Run once immediately (run_now) just makes the plan start running now, not changing the plan itself
             return ToolExecution(committed = changed && op != "run_now", content = okObj {
                 put("changed", changed)
                 // The plan exists but was not changed: this only happens for a one-time plan that resume already claimed (it has run or is running)
@@ -168,8 +168,8 @@ internal object ScheduleTask : AgentTool {
                 nextCalendarAt(clocks, zone, days, maxOf(System.currentTimeMillis(), (firstMs ?: 0) - 1))
             }
         }.getOrElse { return ToolExecution(okObj { put("scheduled", false); put("reason", "invalid_time") }) }
-        // 一次性计划的时间已过就拒绝,和 reschedule、手动编辑、外部广播一致;否则存下后马上执行。
-        // 固定间隔的照收:模型常把 `at` 填成现在表示「从现在开始每 N 分钟」,马上跑第一次正是用户要的
+        //The one-time plan will be rejected after the time has passed, which is consistent with reschedule, manual editing, and external broadcast; otherwise, it will be executed immediately after saving.
+        //Fixed interval callback: The model often fills in `at` as now to mean "every N minutes from now on", and running it for the first time immediately is exactly what the user wants.
         if (clocks == null && interval == null && at <= System.currentTimeMillis()) return ToolExecution(okObj {
             put("scheduled", false); put("reason", "time_not_future")
         })

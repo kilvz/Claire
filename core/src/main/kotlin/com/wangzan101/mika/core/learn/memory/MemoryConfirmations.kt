@@ -1,11 +1,11 @@
 package com.wangzan101.mika.core.learn.memory
 
 /**
- * 一种语言里「明确肯定」「否定或纠错」「助手在建议或提问」的三组说法。[prepare] 先把要判的话归一(转小写、去阿拉伯语发音符号之类),再匹配。
- * 肯定看整句的开头,否定看整句,建议看助手上一轮的回答。
+ *Three groups of expressions in a language: "clear affirmation", "negation or correction", and "assistant making suggestions or questions". [prepare] First normalize the words to be judged (convert to lower case, remove Arabic pronunciation symbols, etc.), and then match。
+ *If you are sure, look at the beginning of the entire sentence. If you are negative, look at the entire sentence. It is recommended to look at the assistant’s previous round of answers.。
  */
 private class Confirmations(
-    /** 这一块的名字(语言代码,印尼语写 id);测试里钉住清单用。 */
+    /**The name of this piece (language code, write id in Indonesian); used to pin the list in the test.*/
     val name: String,
     val prepare: (String) -> String = { it },
     val yes: Regex,
@@ -14,15 +14,15 @@ private class Confirmations(
 )
 
 /**
- * 记忆跨轮引用里「上一轮用户明确肯定了再上一轮助手的建议或提问」在各语言里的说法,给 [UserUtterances.addPreviousConfirmation] 判。
- * 一种语言一块([Confirmations]),只收没歧义的说法;中英文那一块的正则原来就在 [UserUtterances] 里,原样搬来。
- * 不做语言检测:哪种语言的说法命中就算哪种;任一种语言的否定都否决。
- * 新加一种语言就是再加一块,不放心哪块整块删掉即可——删掉只是那种语言又回到「不认」,别的不受影响。
+ *Remember the saying in each language that "the user in the previous round clearly confirmed the suggestions or questions of the assistant in the previous round" in the cross-round reference, and give [UserUtterances.addPreviousConfirmation] judgment。
+ *One language ([Confirmations]) only contains ambiguous expressions; the regular rules for Chinese and English are originally in [UserUtterances] and are transferred as they are.。
+ *No language detection is performed: whichever language statement is hit will count; any language statement will be rejected.。
+ *To add a new language, just add another piece. If you don't care, just delete the entire piece - deleting will only return that language to "disrecognized", and nothing else will be affected.。
  */
 internal object MemoryConfirmations {
     private val AR_DIACRITICS = Regex("[\\u064B-\\u0652\\u0670\\u0640\\u0653-\\u0655]")
 
-    // 中文、英文:好的、行、可以、对、yes、sure、ok … / 不、别、算了、no、not、but … / 建议、要不要、我可以、shall I …
+    //Chinese, English: okay, OK, can, right, yes, sure, ok... / no, don't, forget it, no, not, but... / suggestion, should I, I can, shall I...
     private val zhEn = Confirmations(
         name = "zh-en",
         yes = Regex("""^(?:(?:嗯+|恩+|呃|哦|噢|啊)[\s,，。.!！~～]*)?(?:好的?|好呀|好嘞|行|可以|对的?|是的?|没错|同意|就这样|就这么|ok(?:ay)?|yes|yeah|yep|sure|correct|exactly|agreed|sounds\s+good|go\s+ahead)(?=$|[\s,，。.!！:：;；~～])""", RegexOption.IGNORE_CASE),
@@ -30,7 +30,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""建议|推荐|可以叫|叫我|命名为|起名|名字|要不要|不如|我可以|你觉得|怎么样|suggest|recommend|how\s+about|would\s+you\s+like|shall\s+(?:i|we)|you\s+can\s+call|i\s+(?:can|could)|let['’]s""", RegexOption.IGNORE_CASE),
     )
 
-    // 繁體中文:好的、可以、對、沒錯、沒問題 / 別記、不過、還是不要 / 建議、要不要、需不需要、我可以、你覺得
+    //Traditional Chinese: OK, OK, right, yes, no problem / don’t remember, but, still don’t / suggestion, do you want, do you need, I can, what do you think
     private val zhHant = Confirmations(
         name = "zh-Hant",
         yes = Regex("""^(?:(?:嗯+|恩+|呃|哦|噢|啊)[\s,，。.!！~～]*)?(?:好(?:的|呀|嘞|哦|喔|啊|啦)?|行|可以(?:呀|喔|啊|的)?|對(?:的|啦|啊)?|是(?:的|啊)?|沒錯|沒問題|同意|就這樣|就這麼|ok(?:ay)?)(?=$|[\s,，。.!！:：;；~～])""", RegexOption.IGNORE_CASE),
@@ -38,7 +38,7 @@ internal object MemoryConfirmations {
         proposal = Regex("""建議|推薦|要不要|不如|需不需要|我可以|你覺得|怎麼樣|命名為|起名|可以叫|叫我"""),
     )
 
-    // 日本語:はい、ええ、うん、ぜひ、お願いします、いいですよ / いいえ、違います、ないで、要らない、でも / ですか、ますか、しましょうか、できます
+    // Japanese yes, no and proposal forms are listed in the regexes below.
     private val ja = Confirmations(
         name = "ja",
         yes = Regex("""^(?:あ[、\s]*)?(?:はい(?:[、\s]*(?:ぜひ)?(?:お願い|おねがい)(?:します|ね|しますね)?)?|ええ|うん|ぜひ(?:お願い|おねがい)(?:します|ね|しますね)?|ぜひ(?=$|[\s、。，．!！?？])|お願い(?:します|ね)?|おねがい(?:します|ね)?|わかりました|分かりました|了解です|了解しました|かしこまりました|いいですよ|いいですね|いいよ|オーケー|おっけー|オッケー|そうしてください|そうしましょう)(?=$|[\s、。，．!！?？])"""),
@@ -128,19 +128,19 @@ internal object MemoryConfirmations {
 
     private val blocks = listOf(zhEn, zhHant, ja, ko, ru, es, pt, tr, ar, fa, vi, id)
 
-    /** 各文字的问号:助手的回答里带一个就算提问。 */
+    /**Question marks in each text: If one is included in the assistant's answer, it counts as a question.*/
     private const val QUESTIONS = "?？؟"
 
-    /** 这句话是不是以明确肯定开头。 */
+    /**Does this sentence begin with a clear affirmation.*/
     fun confirms(text: String): Boolean = blocks.any { it.yes.containsMatchIn(it.prepare(text)) }
 
-    /** 这句话里有没有否定、纠错或「先别」。 */
+    /**Is there any negation, correction, or "let's say goodbye" in this sentence?*/
     fun negates(text: String): Boolean = blocks.any { it.no.containsMatchIn(it.prepare(text)) }
 
-    /** 助手上一轮的回答是不是建议或提问:带问号,或有某种语言里建议、提问的说法。 */
+    /**Whether the assistant's answer in the previous round was a suggestion or a question: with a question mark, or a certain language that means suggestion or question.*/
     fun isProposal(text: String): Boolean =
         text.any { it in QUESTIONS } || blocks.any { it.proposal.containsMatchIn(it.prepare(text)) }
 
-    /** 有哪几块(语言代码),测试里钉住清单用。 */
+    /**Which pieces (language code) are there, pinned to the list for testing.*/
     internal val languages: List<String> get() = blocks.map { it.name }
 }

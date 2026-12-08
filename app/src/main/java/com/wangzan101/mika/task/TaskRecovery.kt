@@ -82,21 +82,21 @@ class ShellAudio(private val shell: IMikaShell) : AudioPort {
 }
 
 /**
- * 任务期间关掉目标 App 的声音。静音前把原模式写进持久化记录:shell 服务随 Mika 进程一起结束,
- * 它内存里的原值会丢,只有这份记录能让下次启动时恢复。
+ *Turn off the target app's sound during the task. Write the original mode into the persistent record before muting: the shell service ends together with the Mika process,
+ *The original value in its memory will be lost, and only this record can be restored at the next startup.。
  *
- * 几个任务先后静同一个 App(同一个键)时共用一个原值:后来的任务不读此刻的模式(那时已是 Mika 写的静音值),
- * 而是抄已有记录里的原值([priorElsewhere]);收尾时别的在跑的任务还静着它([heldElsewhere])就只删自己的记录、不写回,
- * 最后一个放手的任务才写回原值。用户要它出声(接管、主屏上看得见、明确恢复)时用 [restore] 的 force,照样写回。
+ *When several tasks mute the same App (same key) one after another, they share the same original value: subsequent tasks do not read the current mode (it was already the mute value written by Mika),
+ *Instead, it copies the original value in the existing record ([priorElsewhere]); at the end, when other running tasks are still waiting for it ([heldElsewhere]), it only deletes its own record and does not write it back.,
+ *The last task to let go is written back to its original value. When the user wants it to make a sound (take over, be visible on the home screen, restore explicitly), use the force of [restore], or write it back。
  */
 class AudioMute(
     private val port: AudioPort,
     private val store: MarkerStore,
-    /** 别的任务(在跑的或没恢复成的)记录里这个键的原值;没有为 null。 */
+    /**The original value of this key in the records of other tasks (running or not restored); if not, it is null.*/
     private val priorElsewhere: (key: String) -> String? = { null },
-    /** 别的在跑的任务还静着这个键。 */
+    /**Other running tasks still use this key.*/
     private val heldElsewhere: (key: String) -> Boolean = { false },
-    /** 各任务的实例共用一把锁,读写记录不交错。 */
+    /**Instances of each task share a lock, and read and write records are not interleaved.*/
     private val lock: Any = Any(),
 ) {
     fun mute(packageName: String): Boolean = synchronized(lock) {
@@ -109,8 +109,8 @@ class AudioMute(
     }
 
     /**
-     * 只恢复一个 App;恢复不了就留在记录里。没静音过的视为已恢复。
-     * 不带 [force] 时别的在跑的任务还静着它就只删自己的记录;带 [force](用户要它出声)照样写回原值。
+     *Only restore one app; if it cannot be restored, leave it in the record. Those that have not been muted are deemed to have been restored.。
+     * Without [force], it will only delete its own records while other running tasks are still running; with [force], it will still write back the original value.
      */
     fun restore(packageName: String, force: Boolean = false): Boolean = synchronized(lock) {
         val saved = store.load().orEmpty()
@@ -121,7 +121,7 @@ class AudioMute(
         true
     }
 
-    /** 恢复记录里的全部 App(别的在跑的任务还静着的只删记录);恢复不了的留在记录里下次再试。 */
+    /**Restore all apps in the record (only delete the records if other running tasks are still running); leave those that cannot be restored in the records and try again next time.*/
     fun restoreAll(setMode: (String, String) -> Boolean = port::setMode): Boolean = synchronized(lock) {
         val saved = store.load() ?: return true
         val left = saved.filterNot { (pkg, mode) -> heldElsewhere(pkg) || setMode(pkg, mode ?: "default") }
@@ -151,11 +151,11 @@ class ClipBackup(private val read: () -> String?, private val write: (String?) -
 }
 
 /**
- * Mika 异常退出后留下的系统改动(App 静音、粘贴期间暂时换掉的剪贴板、关掉的系统动画),在下次启动时恢复。
- * 静音记录每个任务一份(按 [TaskRun.key]),几个任务同时跑时各记各的包。
- * 任务期间的改动由任务自己收尾,恢复只处理没人收尾的那些:还在跑的任务([live])的记录不动,
- * 有任务在跑时也不还原剪贴板(那时它可能正借着剪贴板粘贴)。
- * 由 App 建一份、经 [Owner] 给出([live] 要在各任务间共用);等助手时用进程里共用的那条 [sharedShell]。
+ *System changes left after Mika exits abnormally (App mute, clipboard temporarily replaced during pasting, system animation turned off) will be restored the next time it is started.。
+ *Silently record one copy of each task (press [TaskRun.key]). When several tasks are run at the same time, each package will be recorded.。
+ *Changes during the task are completed by the task itself, and restoration only processes those that no one has completed: the records of tasks that are still running ([live]) are not moved,
+ *The clipboard is not restored when a task is running (it may be pasting through the clipboard at that time)。
+ *Create a copy from the App and give it through [Owner] ([live] should be shared between tasks); when waiting for the assistant, use the one shared in the process [sharedShell]。
  */
 class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
     private val app = context.applicationContext
@@ -167,7 +167,7 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
     /** Tasks still running; empty after the process is killed, so every record falls to recovery. */
     private val live = ConcurrentHashMap.newKeySet<String>()
 
-    /** 各任务的 [AudioMute] 共用的锁:先后静同一个 App 时原值、放手顺序都按全部记录算。 */
+    /**[AudioMute] lock shared by each task: When the same App is muted one after another, the original value and release order are calculated based on all records.*/
     private val audioLock = Any()
 
     fun audioMute(shell: IMikaShell, runKey: String): AudioMute {
@@ -193,15 +193,15 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
         markerNames().any { it !in liveNames() } ||
             (live.isEmpty() && (prefs().getBoolean(CLIP_HELD, false) || animations(null).holding))
 
-    /** 系统动画的开关;[shell] 只在本进程没有 WRITE_SECURE_SETTINGS 时用。 */
+    /**System animation switch; [shell] is only used when this process does not have WRITE_SECURE_SETTINGS.*/
     private fun animations(shell: IMikaShell?) = AnimationHold(GlobalSettings(app) { shell }, PrefsMarker(prefs(), ANIMATIONS))
 
-    /** 任务干活前关掉系统动画(几个任务同时跑时共用一份原值);关不成也照常干活。 */
+    /**Turn off the system animation before starting the task (several tasks share the same original value when running at the same time); if not, work as usual.*/
     suspend fun holdAnimations(shell: IMikaShell) = lock.withLock {
         withContext(Dispatchers.IO) { runCatching { animations(shell).hold() }.onFailure { MikaLog.w(TAG, "animations not turned off", it) } }
     }
 
-    /** 任务收尾([endRun] 之后):没有别的任务在跑了就还原系统动画;还原不了的留给下次恢复。 */
+    /**Task ending (after [endRun]): Restore the system animation if there are no other tasks running; leave those that cannot be restored to the next restoration.*/
     suspend fun releaseAnimations(shell: IMikaShell?) = lock.withLock {
         if (live.isEmpty()) withContext(Dispatchers.IO) {
             if (runCatching { animations(shell).restore() }.getOrDefault(false) != true) MikaLog.w(TAG, "animations not restored yet")
@@ -242,20 +242,20 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
         if (!restored) MikaLog.w(TAG, "muted apps not restored yet")
         if (live.isNotEmpty()) return
         if (!runCatching { animations(shell).restore() }.getOrDefault(false)) MikaLog.w(TAG, "animations not restored yet")
-        // shell 进程还在就还原它记着的原剪贴板(剪贴板已被用户换掉时它不会动);
-        // shell 也被杀过就按加密留底还原,两步都只在剪贴板仍是 Mika 的时才换
+        //The shell process will restore the original clipboard it remembers while the shell process is still there (it will not move when the clipboard has been replaced by the user);
+        //If the shell has also been killed, press Encrypt and leave the bottom to restore. In both steps, only change the clipboard when it is still Mika's.
         val inShell = runCatching { shell.restoreClip() }.getOrDefault(false)
         val fromBackup = restoreClip(clipBackup()) { o, u -> shell.restoreClipText(o, u) }
         if (inShell && fromBackup) markClipHeld(false)
     }
 
     /**
-     * 启动时调用:有遗留改动就等内置助手连上后恢复;等不到就留到下次(系统动画本进程能写时不等助手)。
-     * 等助手时不占锁,免得新任务跟着等;拿到锁后再确认一次还有没有遗留。
+     *Called at startup: If there are any remaining changes, wait for the built-in assistant to connect and restore them; if not, leave them until next time (the system animation process will not wait for the assistant when it can be written)。
+     *Do not occupy the lock while waiting for the assistant to avoid new tasks waiting; after obtaining the lock, confirm again whether there is anything left.。
      */
     suspend fun recover() {
         if (!pending()) return
-        // 系统动画不靠助手:本进程有 WRITE_SECURE_SETTINGS 就先还原(手机重启后助手往往不在)
+        //System animation does not rely on the assistant: if this process has WRITE_SECURE_SETTINGS, restore it first (the assistant is often not available after the phone is restarted)
         lock.withLock {
             if (live.isEmpty()) withContext(Dispatchers.IO) { runCatching { animations(null).restore() } }
         }
@@ -283,19 +283,19 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
         private const val CLIP_HELD = "clip_held"
         private const val CLIP_BACKUP = "clip_backup"
         private const val CLIP_KEY_ALIAS = "mika-clip-backup"
-        /** 关动画前记下的原值(见 [AnimationHold])。 */
+        /**The original value noted before turning off the animation (see [AnimationHold]).*/
         private const val ANIMATIONS = "animations"
-        /** 每个任务的静音记录名是 muted_<任务 key>;旧版只有一份,名为 muted,照样恢复。 */
+        /**The mute record name of each task is muted_<task key>; the old version only has one copy, named muted, and it can still be restored.*/
         private const val MUTED = "muted"
 
         /**
-         * Mika 为干活关着系统动画时,用户原来的动画时长缩放(没设过为 1);没关着时为 null。
-         * Mika 自己的界面按它决定要不要动效,不跟着 Mika 临时设的 0 走。
+         *When Mika turns off the system animation for work, the user's original animation duration is scaled (if not set to 1); when it is not turned off, it is null。
+         *Mika's own interface decides whether to animate based on it, and does not follow Mika's temporary setting of 0.。
          */
         fun userAnimatorScale(context: Context): Float? {
             val saved = PrefsMarker(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE), ANIMATIONS).load() ?: return null
             val key = android.provider.Settings.Global.ANIMATOR_DURATION_SCALE
-            // 这一项已经还原(只剩别的项没还原)时按系统当前值
+            //When this item has been restored (only other items have not been restored), press the current system value
             if (key !in saved) return null
             return saved[key]?.toFloatOrNull() ?: 1f
         }
@@ -304,12 +304,12 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
             ?: error("the Application (${context.applicationContext.javaClass.name}) must implement TaskRecovery.Owner to give the task recovery")
 
         /**
-         * 恢复 [records](记录名 → 记录)里不属于 [live] 的全部静音;都恢复了返回 true。
-         * 在跑的任务还静着的键只删遗留记录、不写回:那个任务记着同一个原值,收尾时它来写。
+         * Restore all mutes in [records](record name → record) that do not belong to [live]; return true when restored.
+         *The key of the running task will only delete the remaining records and not write them back: that task remembers the same original value, and it will write it when it is finished.。
          */
         fun restoreRuns(records: Map<String, MarkerStore>, port: AudioPort, live: Set<String>): Boolean {
             val held = records.filterKeys { it in live }.values.flatMapTo(HashSet()) { it.load()?.keys.orEmpty() }
-            // 同一包和用户的相同原值只试一次。若遇到不同的原值，仍按记录顺序恢复。
+            //The same original value for the same package and user is only tried once. If different original values ​​are encountered, the records will still be restored in the order they were recorded.
             val attempts = HashMap<String, Pair<String, Boolean>>()
             return records.filterKeys { it !in live }.values.map { store ->
                 AudioMute(port, store, heldElsewhere = { it in held }).restoreAll { pkg, mode ->

@@ -42,21 +42,21 @@ Missing candidates, ambiguous parameters, low probabilities, errors and timeouts
 
 ## Speech to text
 
-按住说话时用的第四个用途，在「设置 › 模型 › 语音 › 语音输入」里选。默认用手机自带的语音识别，边说边出字，不花钱。手机没有、或认不准时，可以选服务商的语音模型：说完再转成字，用你的额度；列表里只列名字像语音模型的，没列出来的可以在每家下面手动填模型名。选的时候会先试转一小段静音，通了才选上，不通当场说原因。手机自带的识别如果按住后一直没有反应，Mika 会提示你来这里选一个，不会自己换成要花钱的模型。
+For the fourth purpose of pressing and holding to speak, select it in "Settings › Model › Voice › Voice Input". By default, the phone's built-in speech recognition is used to produce words while speaking, free of charge. If you don’t have a mobile phone, or you can’t recognize it accurately, you can choose the voice model of the service provider: after you finish speaking, convert it into words, and use your credit. Only the names of the voice models are listed in the list. For those that are not listed, you can manually fill in the model name under each company. When choosing, I will first try to mute a short period of time, and then select it if it works. If it doesn't work, I will tell you the reason on the spot. If the built-in recognition on the phone does not respond after pressing and holding it, Mika will prompt you to come here to choose one, and will not change it to a model that costs money.
 
 ### Offline voice packs
 
 When the phone has no usable built-in recognition and you do not want a provider's speech model, download an offline voice pack: recognition runs on the phone, push-to-talk works without a network, the audio never leaves the phone, and it uses no quota.
 
-- **在哪里**：「设置 › 模型 › 语音 › 语音输入 › 离线语音包」。每个语音包一张卡片，写着能识别的语言、大小和许可；推荐给你界面语言的那个排在最前，标着「推荐」。只支持 64 位 ARM（arm64）手机，别的手机会写明不支持。
-- **下载**：点「下载」。来源依次是你在「关于」里设的 GitHub 镜像（开着时）、Mika 的发布页、模型的原始仓库（HuggingFace，固定版本）；走「设置 › 高级 › 网络代理」。用移动数据或热点时会先问一句、写明大小。可以随时取消，之后再下。
-- **从文件导入**：手机上下不动、或者完全离线时，点「复制下载地址」，在电脑上把这些文件下好（打成一个 zip，或者分别选几个文件都行），拷到手机上，再点「从文件导入」选它们。
-- **不管下载还是导入，每个文件都要和 App 里自带的大小、校验值对上**才会装上；对不上会说是哪个文件。
-- **占多少空间**：SenseVoice Small 约 240 MB，Dolphin Base 约 104 MB，Whisper Base 约 161 MB，Whisper Small 约 375 MB；下载、导入前要多留 50 MB 左右的空余。语音包不进备份，换手机或从备份恢复后要重新下载，之前的选择会留着、标「需要下载」，下好就能直接用。
-- **怎么用上**：语音转文字选「自动」时，手机自带识别能用就仍然用它；用不了才用装好的语音包，先用推荐给这次识别语言的，没有就用装好的任意一个。也可以在列表里直接选它（标「本机 · 离线」），或者把它放进备援链的最后，云端模型连不上时由它接手。离线识别是说完再出字，不会边说边出。
-- **通话不用语音包**：应用内通话和 AI 接打电话的听写仍用原来的识别方式，选择列表里也不显示语音包。
-- **繁体中文**：选繁体中文时，识别出来的字目前是简体。
-- 删除语音包时，如果语音输入正选着它，会回到「自动」。
+- **Where**: "Settings › Models › Voice › Voice Input › Offline Voice Pack". Each voice pack has a card with the recognized language, size and permission written on it; the one that recommends the interface language to you is listed first and is marked "Recommended". Only supports 64-bit ARM (arm64) mobile phones, other mobile phones will indicate that they do not support it.
+- **Download**: Click "Download". The sources are the GitHub mirror you set up in "About" (when it is open), Mika's release page, and the model's original repository (HuggingFace, fixed version); go to "Settings › Advanced › Network Proxy". When using mobile data or hotspot, you will be asked first and indicate the size. You can cancel at any time and try again later.
+- **Import from file**: When the phone is stationary or completely offline, click "Copy Download Address", download these files on the computer (make a zip, or select several files separately), copy them to the phone, and then click "Import from file" to select them.
+- **Whether downloading or importing, each file must match the size and check value that comes with the App** before it can be installed; if it doesn't match, it will tell you which file it is.
+- **How ​​much space does it take up**: SenseVoice Small is about 240 MB, Dolphin Base is about 104 MB, Whisper Base is about 161 MB, Whisper Small is about 375 MB; please leave about 50 MB of space before downloading and importing. The voice package is not saved in the backup. You need to download it again after changing the phone or restoring from the backup. The previous selection will be retained and marked "requires download", and you can use it directly after downloading it.
+- **How ​​to use**: When "Auto" is selected for speech-to-text, if the built-in recognition of the phone is available, use it; use the installed voice pack only if it is not available. Use the one recommended for this recognition language first. If not, use any of the installed ones. You can also select it directly in the list (marked "Local·Offline"), or put it at the end of the backup chain so that it can take over when the cloud model cannot be connected. Offline recognition is done after speaking, not while speaking.
+- **No voice pack for calls**: In-app calls and dictation for AI incoming and outgoing calls still use the original recognition method, and voice packs are not displayed in the selection list.
+- **Traditional Chinese**: When selecting Traditional Chinese, the characters recognized are currently Simplified Chinese.
+- When deleting a voice pack, it will return to "Auto" if it is currently selected for voice input.
 
 ## Sign in with an account (no key needed)
 
@@ -79,9 +79,9 @@ DeepSeek, Kimi, and SiliconFlow show the account balance. OpenRouter shows how m
 
 Models on ChatGPT sign-in, xAI sign-in, and the Responses API can adjust **Reasoning effort** below each role card; OpenAI-compatible, Anthropic Messages, and Gemini models can too when the provider's model list states the levels for that model. The default leaves the choice to the provider. "Use main model" inherits its effort; explicitly picking the same model lets each role use a different effort. Options come from the provider's model list when available (the Anthropic model list states each model's levels; models that only take a thinking budget get none). Without listed levels, only Responses models get generic manual options, subject to server support; OpenAI-compatible, Anthropic, and Gemini models are not guessed. Higher effort usually takes longer and uses more tokens.
 
-只想给某个对话换强度时，在对话里点「＋」›「思考程度」（当前主模型有档位时才有）。它只影响这个对话的下一次任务；选「默认」就跟随设置里主模型的思考强度。同一面板的「换模型」可以给这个对话单独选主模型。
+If you just want to change the intensity of a certain conversation, click "+" > "Thinking Level" in the conversation (only available if the current main model has a gear). It only affects the next mission of this conversation; selecting "Default" will follow the thinking intensity of the main model in the settings. "Change Model" on the same panel allows you to select the main model separately for this dialogue.
 
-## 响应速度
+## Response speed
 
 In **Settings → Models → Providers**, open your OpenAI (API key) or ChatGPT provider and tap a model. Under **Use as**, select **Response speed**. Default uses the server setting. Choose Fast or Ultrafast to request that tier. The choice is saved per provider and model and applies to every role that uses that model. Availability depends on the model, project, or ChatGPT plan, and faster tiers may use more of your API or plan budget. If the server rejects a tier, select Default again.
 
@@ -97,7 +97,7 @@ When adding a provider choose "Custom"; the base URL may start with `http://`, e
 
 ## Network proxy
 
-不想开全局 VPN、又需要代理才能连上模型服务时，在「设置 › 高级 › 网络代理」填一个地址：`http://主机:端口` 或 `socks5://主机:端口`（`socks5h` 也行，域名都交给代理解析），需要账号密码时写成 `http://用户:密码@主机:端口`。地址加密保存在手机上，界面上只显示协议、主机和端口。
+If you do not want to use a global VPN and need a proxy to reach the model service, enter an address under "Settings › Advanced › Network Proxy": `http://host:port` or `socks5://host:port` (`socks5h` is also accepted, with the domain resolved by the proxy). When the proxy needs an account, write `http://user:password@host:port`. The address is stored encrypted on the phone; the settings page shows only the protocol, host and port.
 
 - Goes through the proxy: model requests (chat, speech to text, connection tests), model lists, provider allowance checks, token exchange when you sign in with an account, in-app update downloads, the in-app browser, and commands in Files & computing environment (while network access is on there).
 - Always direct: addresses on this phone or your LAN (localhost, 127.x, 10.x, 172.16–31.x, 192.168.x, 100.64–127.x, names ending in `.local` or `.lan`, and single-word machine names), so local models such as Ollama or LM Studio keep working.
@@ -105,23 +105,23 @@ When adding a provider choose "Custom"; the base URL may start with `http://`, e
 - `https://` proxies (an encrypted connection to the proxy itself) are only used by commands in Files & computing environment; Claire's own connections stay direct. Use `http://` or `socks5://` to cover everything.
 - The in-app browser uses the proxy only if the phone's WebView supports a per-app proxy, and it can't use a SOCKS proxy that needs a login. In those cases the settings row says the browser connects directly.
 
-## 多把 API Key 自动轮换
+## Automatic rotation of multiple API Keys
 
-同一家服务商可以填多把 Key：在 API Key 输入框里用逗号、分号或换行隔开，或在服务商详情里点「添加 API Key」。
+The same service provider can fill in multiple Keys: separate them with commas, semicolons or newlines in the API Key input box, or click "Add API Key" in the service provider details.
 
-- 有多把能用的 Key 时，请求在它们之间轮流发。
-- 某把 Key 被拒时，这次请求换下一把重发，每把最多试一次。`429`（限流）的那把先冷却一段时间（照服务商给的 `Retry-After`，没给就是 60 秒），冷却完自动回到轮换里；`401`、`403`（Key 无效或被封）的那把标为不可用，不会自动恢复。
-- 所有 Key 都试过还是被拒时，按原来的错误处理（有备援模型时交给备援）。
+- When there are multiple available keys, requests are sent among them in turn.
+- When a certain Key is rejected, the request will be replaced with another Key and reissued. Each Key will be tried once at most. The one with `429` (current limit) will be cooled down for a period of time (according to the `Retry-After` given by the service provider, it will be 60 seconds if not given), and will automatically return to the rotation after cooling down; the ones with `401` and `403` (Key invalid or blocked) will be marked as unavailable and will not automatically recover.
+- When all Keys are tried but still rejected, the original error will be handled (hand it to backup if there is a backup model).
 
-## 备援模型
+## Backup model
 
-在「设置 › 模型」的用途卡片下可以给主模型等用途加备援模型，按顺序排好，主模型不能用时接手。
+Under the usage card of "Settings › Model", you can add backup models for the main model and other purposes, arrange them in order, and take over when the main model cannot be used.
 
-- 限流、服务端 5xx、网络错误、Key 无效、额度用完、模型不存在或不可用、不支持工具、登录失效时，换到下一个备援；内容被拒、上下文超长、请求本身有错时不换，原样报错。
-- 一次任务里换到备援后，这次任务余下的步骤都用它；下一次任务重新从主模型开始。
-- 整条链都失败时，报错里写明主模型和每个备援各自错在哪。
+- When current limit, server 5xx, network error, Key is invalid, quota is used up, model does not exist or is unavailable, tool is not supported, login fails, switch to the next backup; when content is rejected, context is too long, request itself is wrong, it will not switch, and the error will be reported as it is.
+- After switching to the backup model in a mission, use it for the remaining steps of the mission; start again from the main model in the next mission.
+- When the entire chain fails, the error message states where the main model and each backup are wrong.
 
-## ChatGPT 换账号后提示工作区无权访问
+## ChatGPT prompts that the workspace does not have permission to access after changing accounts
 
 You can add multiple API keys for any provider by separating them with newlines, commas, or semicolons in the API key field, or using the "Add API Key" button under the provider's details page.
 

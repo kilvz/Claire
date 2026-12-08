@@ -4,10 +4,10 @@ import java.io.File
 import java.time.Instant
 
 /**
- * `files/crash/` 下的崩溃记录:一次崩溃一个文件 `<毫秒时间>-<类别>.txt`,最多留 [MAX_FILES] 个。
- * 来源有两处:进程里没接住的异常(全局 handler 当场写),和系统记下的上次进程怎么退出的(ANR、native 崩溃、低内存被杀,
- * 启动时补记;[importExits] 按时间记到哪了,同一次退出只记一次)。
- * 同一份记录也用来数「短时间里连着崩」([inCrashLoop]):连着崩时启动不自动拉起渠道、主动能力这些后台活。
+ *Crash record under `files/crash/`: One file crashes `<time in milliseconds>-<category>.txt` at a time, leaving at most [MAX_FILES]。
+ *There are two sources: exceptions not caught in the process (the global handler is written on the spot), and the last time the process exited recorded by the system (ANR, native crash, low memory). Kill,
+ * Supplementary recording at startup; [importExits] is recorded according to time. The same exit is only recorded once.)。
+ *The same record is also used to count "continuous crashes in a short period of time" ([inCrashLoop]): when a continuous crash occurs, the background does not automatically pull up channels and active abilities.。
  */
 class CrashRecords(private val dir: File, private val clock: () -> Long = System::currentTimeMillis) {
 
@@ -15,13 +15,13 @@ class CrashRecords(private val dir: File, private val clock: () -> Long = System
         Crash("crash", true),
         Anr("anr", true),
         Native("native", true),
-        /** 系统内存紧被杀:不是 Mika 自己出错,只记下来,不算连着崩。 */
+        /** The system memory was tight and was killed: it was not Mika's own fault, it was just recorded, not a continuous crash.*/
         LowMemory("lowmemory", false),
     }
 
     data class Entry(val atMs: Long, val kind: Kind, val process: String, val headline: String, val file: File)
 
-    /** 系统记下的一次进程退出(只收要记的几类);[trace] 读得到时是 ANR 当时的线程堆栈。 */
+    /** A process exit recorded by the system (only the categories that need to be recorded); [trace] reads the thread stack of the ANR at that time.*/
     data class Exit(val atMs: Long, val kind: Kind, val process: String, val description: String, val details: String, val trace: () -> String? = { null })
 
     fun record(kind: Kind, atMs: Long, process: String, headline: String, body: String): File? = runCatching {
@@ -35,20 +35,20 @@ class CrashRecords(private val dir: File, private val clock: () -> Long = System
         f
     }.getOrNull()
 
-    /** 没接住的异常:类名和消息(加上最里层的原因)作一行标题,整段堆栈作正文。 */
+    /** Uncaught exception: The class name and message (plus the innermost reason) are used as a line title, and the entire stack is used as the body.*/
     fun recordUncaught(thread: Thread, error: Throwable, process: String): File? =
         record(Kind.Crash, clock(), process, headline(error), "thread: ${thread.name}\n\n${error.stackTraceToString()}")
 
-    /** 新的在前。 */
+    /** New first.*/
     fun list(): List<Entry> = files().mapNotNull(::parse).sortedByDescending { it.atMs }
 
-    /** 最近 [LOOP_WINDOW_MS] 里算作出错的崩溃到了 [LOOP_THRESHOLD] 次。 */
+    /** There have been [LOOP_THRESHOLD] crashes with errors recently in [LOOP_WINDOW_MS].*/
     fun inCrashLoop(): Boolean {
         val now = clock()
         return list().count { it.kind.countsAsLoop && now - it.atMs in 0..LOOP_WINDOW_MS } >= LOOP_THRESHOLD
     }
 
-    /** 把系统记下的退出补进记录:只记上次补到的时间之后的,补完把时间往前推。返回新记了几条。 */
+    /** Exit and fill up the record recorded by the system: only the time after the last fill-in is recorded, and the time is pushed forward after the fill-in. Returned and made a few new notes.*/
     fun importExits(exits: List<Exit>): Int {
         if (exits.isEmpty()) return 0
         val mark = File(dir, SEEN_FILE)

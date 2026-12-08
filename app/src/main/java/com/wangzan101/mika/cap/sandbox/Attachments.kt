@@ -62,27 +62,27 @@ object Attachments {
         return ShareRules.fitName(name.ifEmpty { "attachment" }, maxChars = MAX_NAME)
     }
 
-    /** 名字里没有「.」时接上按类型认出的扩展名 [ext];已有扩展名或 [ext] 为空时原样返回。 */
+    /** If there is no "." in the name, the extension [ext] recognized by the type will be appended; if there is an extension or [ext] is empty, it will be returned as it is.*/
     fun withExtension(name: String, ext: String?): String = if ('.' in name || ext.isNullOrBlank()) name else "$name.$ext"
 
     /**
-     * 提供方给的类型里能说明文件是什么的那一个(去掉参数、转小写);不带「/」、带通配符、
-     * 或是 application/octet-stream 时为 null。和分享进来的附件(SharedDraftImporter)用同一条规则。
+   * The type given by the provider that can describe what the file is (remove parameters, convert to lowercase); without "/", with wildcards、
+   * or null if application/octet-stream. Use the same rules as shared attachments (SharedDraftImporter) then。
      */
     fun specificType(mime: String?): String? =
         mime?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.contains('/') && '*' !in it && it != "application/octet-stream" }
 
-    /** 内容地址的类型对应的扩展名(image/jpeg 是 jpg);读不到类型或认不出时为 null。 */
+    /** The extension corresponding to the type of the content address (image/jpeg is jpg); it is null when the type cannot be read or recognized.*/
     fun typeExtension(context: Context, uri: Uri): String? =
         specificType(runCatching { context.contentResolver.getType(uri) }.getOrNull())?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
 
-    /** 已有同名文件时加「 (2)」「 (3)」……,扩展名留在最后。 */
+    /** If there is already a file with the same name, add "(2)" "(3)"... and leave the extension at the end.*/
     fun numbered(name: String, n: Int): String = WorkspaceFileGate.numbered(name, n)
 
     /**
-     * 复制到 [workspace] 下的 inbox/,名字没有扩展名时按类型补上(见 [withExtension]);每个文件 ≤ [AttachmentLimits.maxFileBytes](超过的删掉、记进 rejected)。
-     * 每个文件开始前(复制中每 16 MB 也)看一次空间:手机可用空间低于 500 MB、或工作区超过 [AttachmentLimits.workspaceMaxBytes] 就不收。
-     * 经 [gate] 在 inbox/ 里新建(不覆盖、按句柄核实):inbox 被沙箱里的命令换成链接也写不出去;失败时只删自己建的那个文件。
+   * Copy to inbox/ under [workspace]. If the name does not have an extension, add it according to the type (see [withExtension]); each file ≤ [AttachmentLimits.maxFileBytes] (exceeding ones will be deleted and recorded as rejected)。
+   * Check the space before starting each file (also every 16 MB during copying): if the available space on the mobile phone is less than 500 MB, or the workspace exceeds [AttachmentLimits.workspaceMaxBytes], it will not accept。
+   * Create a new one in inbox/ via [gate] (not overwritten, verified by handle): inbox cannot be written even if it is replaced by a link by the command in the sandbox; if it fails, only the file you created will be deleted.。
      */
     suspend fun importInto(
         context: Context, uris: List<Uri>, workspace: File, gate: WorkspaceFileGate, tree: SandboxTree,

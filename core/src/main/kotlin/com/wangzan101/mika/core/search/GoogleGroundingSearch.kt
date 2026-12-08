@@ -49,7 +49,7 @@ class GoogleGroundingSearch private constructor(
 
     private sealed interface ExecuteResult {
         class Ok(val text: String) : ExecuteResult
-        /** [rejection] 不为空时这次失败是这把密钥被拒,池里记账后换下一把重发。 */
+        /**[rejection] If it is not empty, this failure means that the key is rejected. After accounting in the pool, it will be replaced with another key and reissued.*/
         class Failure(val failure: WebSearchResult.Failure, val rejection: KeyRejection? = null) : ExecuteResult
     }
 
@@ -98,7 +98,7 @@ class GoogleGroundingSearch private constructor(
         }
         val url = (baseUrl.trim().trimEnd('/').removeSuffix("/v1beta") + "/v1beta/models/$cleanModel:generateContent").toHttpUrlOrNull()
             ?: return ExecuteResult.Failure(WebSearchResult.Failure("invalid_config", "The Gemini search endpoint URL is invalid."))
-        // 密钥池里的一把被拒时记账换下一把重发,和对话模型同一套判定与轮换(见 [withKeyRotation]、[keyRejectionOf])
+        //When a key in the key pool is rejected, it will be recorded and replaced with the next key and reissued. The same set of judgments and rotations as the dialogue model (see [withKeyRotation], [keyRejectionOf])
         return withKeyRotation(::resolveKey, onKeyRejected, { (it as? ExecuteResult.Failure)?.rejection }) { key ->
             execute(url, payload, cleanModel, key.orEmpty())
         }

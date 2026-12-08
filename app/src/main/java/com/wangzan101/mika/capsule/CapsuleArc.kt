@@ -69,9 +69,9 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.animationsOff
 import kotlin.math.ceil
 
-// 胶囊:扇形入口的界面
+// Capsule: the interface of the fan-shaped entrance
 /**
- * 扇形那一块窗口里:扇形开着时是一圈入口,正在收起时按钮缩回胶囊,收起后什么都没有(窗口同时显式藏起来,见 [syncWindowVisibility])。
+ * In the fan-shaped window: when the fan-shaped window is open, it is a circle of entrances. When it is folded, the button retracts the capsule. After folding, there is nothing (the window is explicitly hidden at the same time, see [syncWindowVisibility])。
  */
 @Composable
 internal fun CapsuleController.ArcOverlay() {
@@ -87,14 +87,14 @@ internal fun CapsuleController.ArcOverlay() {
 }
 
 /**
- * 扇形的样子(不碰控制器):[items] 从上到下,第 i 个的按钮中心在 [frame] 的第 i 个位置,标签在按钮靠屏幕里的那一侧、隔 8dp,
- * 放不下时截断。状态入口用主题色底(办好了用绿色底),「问这一屏」实心主题色,隐藏最淡;按钮有自己的底色,深浅色下都看得清。
- * 点一个入口(按钮或它的标签)交给 [onItem];点在这块里别的地方(包括胶囊让开后留下的那块,见 [ArcFrame.cover])交给 [onClose],
- * 这一下由窗口接住,不传给下面的 App。
- * 读屏下每个入口是一个按钮,读标签全文(含状态入口的任务名),按从上到下的顺序;每个上面另有一个「收起」操作。
- * 展开时按钮从胶囊中心依次长出来([ArcFrame.from]),都到位后调 [onShown](读屏焦点放到第一个入口上,见 [focusFirstArcEntry]);
- * [closing] 时倒着缩回去,缩完交给 [onClosed],这时点按钮不算。
- * 减少动态效果时直接出现、直接收起。
+ * Sector-shaped appearance (without touching the controller): [items] From top to bottom, the center of the i-th button is at the i-th position of [frame], and the label is on the side of the button close to the screen, separated by 8dp,
+ *Cut off when it cannot fit. The status entrance uses the theme color background (green background is used when it is done), and the "ask this screen" solid theme color is the lightest hidden; the buttons have their own background color, which can be seen in both dark and light colors.Clear。
+ * Click on an entry (button or its label) and hand it to [onItem]; click on other places in this block (including the block left after the capsule is moved away, see [ArcFrame.cover]) and hand it to [onClose],
+ * This time it is caught by the window and is not passed to the following App。
+ *Each entry under the reading screen is a button. Read the full text of the label (including the task name of the status entry) in order from top to bottom; there is a "Collapse" operation above each operation。
+ * When expanded, the buttons grow out from the center of the capsule ([ArcFrame.from]). After they are in place, adjust [onShown] (the screen reading focus is placed on the first entry, see [focusFirstArcEntry]);
+ *When [closing], retract it backwards, and then hand it over to [onClosed]. Click the button at this time.。
+ *When reducing dynamic effects, appear directly and close directly.。
  */
 @Composable
 internal fun ArcContent(
@@ -114,33 +114,33 @@ internal fun ArcContent(
     val ready by rememberUpdatedState(onShown)
     LaunchedEffect(closing) {
         if (!closing) {
-            // 收到一半又展开:从此刻的大小接着长,剩下的路按比例走
+            // Receive half of it and unfold it: From the current size, it will continue to grow, and the rest of the way will be proportional.
             runOverlayOpen(still) { shown.animateTo(1f, tween((total * (1f - shown.value)).toInt(), easing = LinearEasing)) }
-            // 帧停了(浮层收不到下一帧)时上面走不完:直接到位,不留一圈看不见却点得到的按钮
+            // When the frame stops (the floating layer cannot receive the next frame), the walk above cannot be completed: it goes directly to the position without leaving a circle of buttons that cannot be seen but can be clicked.
             shown.snapTo(1f)
-            // 到位的这一帧画出来、读屏那边的树跟上了,再把读屏焦点挪过来(看不见的按钮读屏摸不到)
+            // Draw this frame in place, and the tree on the other side of the screen has caught up, and then move the focus of the screen reading (the invisible button cannot be touched when reading the screen)
             withFrameNanos { }
             ready()
         } else {
             runOverlayClose(still) {
                 shown.animateTo(0f, tween((ARC_OUT_MS * shown.value).toInt(), easing = LinearEasing))
-                // 完全看不见的那一帧先画出来,再藏窗口,不留一帧半透明的按钮
+                // Draw the completely invisible frame first, then hide the window, leaving no translucent button frame
                 withFrameNanos { }
             }
-            // 帧停了也不把中间帧留在屏上
+            // Even if the frame stops, the intermediate frame will not be left on the screen.
             shown.snapTo(0f)
             done()
         }
     }
     val tap = { item: ArcItem -> if (!shut) pick(item) }
     val density = LocalDensity.current.density
-    // 和 [ArcLayout.spots] 同一个按钮半径
+    // Same button radius as [ArcLayout.spots]
     val half = ceil(ArcLayout.BUTTON_DP * density / 2).toInt()
     val pad = with(LocalDensity.current) { CapsuleShadowRoom.roundToPx() }
     val right = frame.side == DockSide.Right
     val close = CustomAccessibilityAction(CardCopy.COLLAPSE) { dismiss(); true }
-    // 位置都是按屏幕算好的([ArcFrame.spots]、哪边是屏幕里):从右往左的语言下也不镜像,不然按钮和标签在一行里对调,
-    // 按钮离开算好的位置、标签跑到屏幕边那一侧。字本身照常按内容从右往左排
+    // The positions are calculated according to the screen ([ArcFrame.spots], which side is on the screen): it will not be mirrored in languages ​​from right to left, otherwise the buttons and labels will be swapped in one line.
+    // The button leaves the calculated position and the label moves to the side of the screen. The words themselves are arranged from right to left according to the content as usual.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Layout(
             content = {
@@ -153,7 +153,7 @@ internal fun ArcContent(
                         },
                         modifier = Modifier.graphicsLayer {
                             val p = MikaMotion.Decelerate.transform(((shown.value * total - i * ARC_STAGGER_MS) / ARC_IN_MS).coerceIn(0f, 1f))
-                            // 从胶囊中心挪到自己的位置,同时放大、淡入;缩放以按钮为中心
+                            // Move from the center of the capsule to your own position, while zooming in and fading in; zooming is centered on the button
                             translationX = (if (right) spot.x - frame.from.x else frame.from.x - spot.x) * (1f - p)
                             translationY = (frame.from.y - spot.y) * (1f - p)
                             val scale = ARC_FROM_SCALE + (1f - ARC_FROM_SCALE) * p
@@ -170,12 +170,12 @@ internal fun ArcContent(
                 .semantics { isTraversalGroup = true }
                 .pointerInput(Unit) { detectTapGestures { dismiss() } },
         ) { measurables, _ ->
-            // 每个入口(按钮连标签)从按钮靠屏幕边的那一侧朝里排,最宽到 [ArcFrame.reach]
+            // Each entrance (button with label) is arranged from the side of the button close to the screen inward, and the widest is [ArcFrame.reach]
             val rows = measurables.mapIndexed { i, m ->
                 val edge = frame.spots[i].x - half
                 m.measure(Constraints(maxWidth = (frame.reach - edge).coerceAtLeast(2 * half)))
             }
-            // 胶囊让开后留下的那块也在窗口里([ArcFrame.cover])
+            // The piece left behind after the capsule got out of the way is also in the window ([ArcFrame.cover])
             val width = maxOf(rows.indices.maxOf { frame.spots[it].x - half + rows[it].width } + pad, frame.cover.x)
             val height = maxOf(rows.indices.maxOf { frame.spots[it].y + rows[it].height / 2 } + pad, frame.cover.y)
             layout(width, height) {
@@ -189,8 +189,8 @@ internal fun ArcContent(
     }
 }
 
-/** 一个入口:按钮和它的标签一起是一个按钮(点哪儿都算),读屏读标签全文。
- * 「问这一屏」另有长按:整行都能长按,到点立刻开框选(和相机按钮一样),之后松手不再算短按,也不把这一下交给外面收起扇形。 */
+/**An entrance: the button and its label together are a button (anywhere you click counts), and the screen reader reads all labels。
+ * "Ask this screen" also has a long press: you can press and hold the entire row, and when the point is reached, the frame selection will be opened immediately (same as the camera button). After that, letting go will no longer count as a short press, nor will it be handed over to the outside to close the fan shape.*/
 @Composable
 private fun ArcEntry(
     item: ArcItem, labelFirst: Boolean, order: Int, close: CustomAccessibilityAction,
@@ -250,7 +250,7 @@ private fun ArcLabel(text: String, tone: ArcTone, modifier: Modifier) {
     )
 }
 
-/** 按钮的底色:「问这一屏」最突出,状态入口带主题色(办好了带绿),隐藏最淡,其余是普通的玻璃底。 */
+/** The background color of the button: "Ask this screen" is the most prominent, the status entrance has the theme color (green when done), the hidden color is the lightest, and the rest is an ordinary glass bottom.*/
 private enum class ArcTone {
     Primary, Status, Done, Plain, Quiet;
 
@@ -264,7 +264,7 @@ private enum class ArcTone {
     }
 }
 
-/** 入口旁的字(读屏也读它)。 */
+/** The words next to the entrance (screen readers also read it).*/
 internal fun arcLabel(item: ArcItem): String = when (item) {
     is ArcItem.Status -> CapsuleLauncher.statusLabel(item)
     is ArcItem.Result -> CapsuleLauncher.statusLabel(item.status)
@@ -286,7 +286,7 @@ private fun arcIcon(item: ArcItem): ImageVector = when (item) {
     ArcItem.Hide -> MikaIcons.EyeOff
 }
 
-/** 固定四格里一个入口的图标(扇形、设置页共用)。 */
+/** Fixed the icon of an entrance in four grids (common to sectors and settings pages).*/
 internal fun launchIcon(entry: LaunchEntry): ImageVector = when (entry) {
     LaunchEntry.AskScreen -> MikaIcons.Camera
     LaunchEntry.Talk -> MikaIcons.Mic
@@ -302,26 +302,26 @@ internal fun launchIcon(entry: LaunchEntry): ImageVector = when (entry) {
 
 private val ArcText = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
 private val LABEL_GAP = 8.dp
-/** 每个按钮长出来要多久,一个接一个隔多久,从多小长起;整圈缩回去要多久(比展开快)。 */
+/** How long does it take for each button to grow out, how long does it take to grow one after another, and how long does it start from? How long does it take for the whole circle to shrink back (faster than unfolding).*/
 private const val ARC_IN_MS = 260
 private const val ARC_OUT_MS = 180
 private const val ARC_STAGGER_MS = 26
 private const val ARC_FROM_SCALE = 0.3f
 
 /**
- * 读屏开着时扇形一展开,读屏焦点放到最上面那个入口(读屏顺序第一个),不留在胶囊或下面的 App 上,
- * 用户不用满屏去摸刚冒出来的一圈按钮;接着左右滑就是从上到下一个个入口。读屏没开、找不到那个入口时什么都不做,返回 false。
- * [view] 是扇形窗口里的 Compose 视图(LocalView)。
+ *When the screen reading is on, the fan shape is expanded, and the screen reading focus is placed on the top entry (the first one in the screen reading order), and does not stay in the capsule or the app below.,
+ * The user does not need to touch the whole screen to touch the circle of buttons that just appeared; then swipe left and right to enter each entry from top to bottom. If the screen reader is not opened and the entrance cannot be found, do nothing and return false.e。
+ * [view] is the Compose view (LocalView) in the sector window)。
  */
 internal fun focusFirstArcEntry(view: View): Boolean {
     val a11y = view.context.getSystemService(AccessibilityManager::class.java) ?: return false
     if (!a11y.isEnabled || !a11y.isTouchExplorationEnabled) return false
     val first = firstArcEntry(view) ?: return false
-    // Compose 给读屏的虚拟节点编号就是语义节点的编号
+    // Compose gives the virtual node number for screen reading the number of the semantic node.
     return view.accessibilityNodeProvider?.performAction(first.id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null) == true
 }
 
-/** 扇形里读屏顺序第一个入口(按钮、[traversalIndex] 是 0 的那个);不是 Compose 视图、还没排好时为 null。 */
+/** The first entry in the screen reading sequence in the sector (the button, the one with [traversalIndex] is 0); it is null when it is not the Compose view and has not been arranged yet.*/
 internal fun firstArcEntry(view: View): SemanticsNode? {
     fun find(node: SemanticsNode): SemanticsNode? {
         val c = node.config

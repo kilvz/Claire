@@ -7,9 +7,9 @@ import android.os.Build
 import java.io.File
 
 /**
- * 进程一起来就装上:全局没接住的异常写进 [CrashRecords](再交给原来的 handler,系统照常弹窗、结束进程);
- * Android 11+ 读系统记下的上次退出原因,把 ANR、native 崩溃、低内存被杀补进同一份记录;
- * 崩溃时顺带把环形日志([MikaLog])落盘。然后数一下最近是不是连着崩([crashLoop]),启动时据此跳过自动拉起的后台活。
+ * Install the process as soon as it comes up: write the exceptions that are not caught globally into [CrashRecords] (then hand it to the original handler, the system will pop up the window as usual and end the process);
+ *Android 11+ reads the last exit reason recorded by the system, and adds ANR, native crash, and low memory kill to the same record.recorded;
+ *When it crashes, the ring log ([MikaLog]) will be dropped to the disk. Then count whether there have been consecutive crashes ([crashLoop]) recently, and skip the automatically pulled up background accordingly when starting.。
  */
 object CrashGuard {
     private const val TAG = "MikaCrash"
@@ -18,7 +18,7 @@ object CrashGuard {
 
     @Volatile private var records: CrashRecords? = null
 
-    /** 这次进程起来时最近 10 分钟里已经连着崩了好几次。 */
+    /** When the process started this time, it had crashed several times in the past 10 minutes.*/
     @Volatile var crashLoop: Boolean = false
         private set
 
@@ -55,7 +55,7 @@ object CrashGuard {
                 ApplicationExitInfo.REASON_ANR -> CrashRecords.Kind.Anr
                 ApplicationExitInfo.REASON_CRASH_NATIVE -> CrashRecords.Kind.Native
                 ApplicationExitInfo.REASON_LOW_MEMORY -> CrashRecords.Kind.LowMemory
-                // Java 崩溃已由 handler 当场写过,不再记一遍
+                // Java crash has been written by the handler on the spot, so I won’t remember it again.
                 else -> return@mapNotNull null
             }
             CrashRecords.Exit(
@@ -64,7 +64,7 @@ object CrashGuard {
                 process = info.processName ?: app.packageName,
                 description = info.description.orEmpty(),
                 details = "importance: ${info.importance}\npss: ${info.pss} KB\nrss: ${info.rss} KB\nstatus: ${info.status}",
-                // ANR 的线程堆栈是文本;native 崩溃给的是二进制的 tombstone,不读
+                // The thread stack of ANR is text; the native crash gives a binary tombstone, which cannot be read.
                 trace = { if (kind == CrashRecords.Kind.Anr) readTrace(info) else null },
             )
         }

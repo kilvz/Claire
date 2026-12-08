@@ -29,7 +29,7 @@ class DecisionSettings(
     private val dir: File,
     private val cipher: KeyCipher,
     private val usage: UsageSink = UsageSink { _, _ -> },
-    /** 借用 Gemini 服务商密钥池时:现取一把、被拒记账换下一把;没接池的(自己填的 Key)为 null。 */
+    /**When borrowing the Gemini service provider's key pool: take one now, and replace it with the next one if it is rejected; the key that is not connected to the pool (the key you filled in by yourself) is null.*/
     private val geminiKeyRotation: () -> ProviderKeyRotation? = { null },
     private val geminiKeyProvider: () -> String? = { null },
 ) {
@@ -85,7 +85,7 @@ class DecisionSettings(
 
     /**
      * Unsaved synthetic probes use the same client and accounting, without enabling the service.
-     * 两种决策模型都在这里建,外面套 [PageValues.rendering]:小应用页面填进目标的值发出去前包成不可信数据,和 [buildModel] 一样。
+     *Both decision-making models are built here, covered by [PageValues.rendering]: the small application page fills in the target value and wraps it into untrusted data before sending it out, the same as [buildModel]。
      */
     internal fun testModel(config: DecisionConfig, apiKey: String): DecisionModel = PageValues.rendering(adapter(config, apiKey))
 
@@ -100,7 +100,7 @@ class DecisionSettings(
         require(valid(normalized, resolvedKey)) { "Invalid decision model configuration" }
         val endpoint = normalized.endpoint.trim()
         val model = normalized.model.trim()
-        // 自己填的 Key 也可能是逗号/分号连起来的几把:只发其中一把,几把时按池轮换;没自己填就借 Gemini 服务商的密钥池
+        //The Key you fill in yourself may also be several keys connected by commas/semicolons: only one of them is issued, and the keys are rotated according to the pool; if you don’t fill it in yourself, you can borrow the key pool of the Gemini service provider
         val explicitKeys = KeyPoolManager.shared.parseKeys(apiKey)
         val key = explicitKeys.firstOrNull() ?: resolvedKey
         val pool = when {
@@ -124,7 +124,7 @@ class DecisionSettings(
         }
     }
 
-    /** 自己填的几把 Key 单独成一个池:现取一把,被拒记账(429 冷却、401/403 耗尽)换下一把。 */
+    /**The Keys you filled in are in a separate pool: take one now, and replace it with the next one if it is rejected (429 cooldown, 401/403 exhaustion).*/
     private fun explicitKeyRotation(keys: List<String>): ProviderKeyRotation {
         KeyPoolManager.shared.register(EXPLICIT_KEY_POOL, keys)
         return ProviderKeyRotation(

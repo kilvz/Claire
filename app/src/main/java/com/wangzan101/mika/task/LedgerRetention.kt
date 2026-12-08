@@ -1,11 +1,11 @@
 package com.wangzan101.mika.task
 
-/** 文件账本里已结束记录默认保留的条数（运行、送达、子任务账本共用）。 */
+/**The number of completed records retained by default in the file ledger (shared by running, delivery, and subtask ledgers).*/
 internal const val LEDGER_MAX_ENDED = 500
 
 /**
- * 保留所有未结束的记录和最近 [maxEnded] 条已结束的记录。账本只增不减会让每次状态变化都重写越来越大的文件；
- * 已结束的按 [records] 的插入顺序留新删旧，刚保存的 [justSaved] 无论在哪个位置都保留，写盘和内存才不会分叉。
+ *Keeps all open records and the most recent [maxEnded] ended records. The ledger only increases but does not decrease, causing each state change to rewrite larger and larger files.；
+ *The completed ones will be retained according to the insertion order of [records] and the old will be deleted. The newly saved [justSaved] will be retained no matter where it is, so that the writing disk and memory will not be bifurcated.。
  */
 internal fun <K, V> retainRecent(
     records: Map<K, V>,

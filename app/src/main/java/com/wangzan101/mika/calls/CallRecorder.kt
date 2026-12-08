@@ -22,10 +22,10 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * AI 电话的本地双向录音(#820,设置里默认关)。录两路:对方的声音(送给语音服务的那份)和 AI 真正写进电话上行的声音
- * (打断时作废、没写进去的不录)。两路按通话开始后的时间对齐,没声音的地方补静音;挂断后合成一份双声道 WAV
- * (左声道对方、右声道 AI,16 kHz),分块加密存在本机([CallRecordings])。
- * 录音只在旁边排队写盘:队列满了就丢这一块,不挡通话。
+ * Local two-way recording of AI calls (#820, disabled by default in settings). Record two channels: the other party's voice (the one sent to the voice service) and the voice that AI actually writes into the uplink of the phone
+ * (If interrupted, it will be invalidated, and anything not written in will not be recorded). The two channels are aligned according to the time after the call started, and silence is added where there is no sound; after hanging up, a two-channel sound is synthesized WAV
+ * (Left channel partner, right channel AI, 16 kHz), block encryption is stored locally ([CallRecordings])。
+ *Recording is only queued next to the disk: when the queue is full, this block will be discarded and will not be blocked.。
  */
 internal class CallRecorder(private val recordings: CallRecordings, private val id: String,
                             private val callerRate: Int, private val assistantRate: Int) {
@@ -37,17 +37,17 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
     private val callerRaw = File(recordings.dir, "$id.caller.tmp")
     private val assistantRaw = File(recordings.dir, "$id.ai.tmp")
 
-    /** 对方的一帧,读完那一刻调:这帧的结尾就是现在。 */
+    /** The other party's frame, the moment you finish reading it: the end of this frame is now.*/
     fun caller(pcm: ByteArray, count: Int = pcm.size) {
         queue.trySend(Chunk(false, SystemClock.elapsedRealtimeNanos() - durationNs(count, callerRate), pcm.copyOf(count)))
     }
 
-    /** AI 的一块,开始写进上行那一刻调:这块从现在开始播。 */
+    /** The piece of AI begins to write the upward tune at the moment: This piece starts to play from now on.*/
     fun assistant(pcm: ByteArray, count: Int, atNs: Long) {
         queue.trySend(Chunk(true, atNs, pcm.copyOf(count)))
     }
 
-    /** 通话期间一直写盘,直到 [finish] 关掉队列;然后合成、加密、删掉临时文件。 */
+    /** Keep writing to disk during the call until [finish] closes the queue; then synthesize, encrypt, and delete temporary files.*/
     suspend fun record() = withContext(Dispatchers.IO) {
         try {
             recordings.dir.mkdirs()
@@ -72,7 +72,7 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
 
     fun releaseRecording() = pending.close()
 
-    /** 一路的原始 PCM16:按时间补静音再接上,不回头改。 */
+    /** The original PCM16 all the way: add the mute according to the time and then connect it, don’t go back and change it.*/
     private class Track(file: File, private val rate: Int) : Closeable {
         private val out = BufferedOutputStream(FileOutputStream(file), 64 * 1024)
         private var samples = 0L
@@ -93,16 +93,16 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
 
     private companion object {
         const val TAG = "MikaCallRecorder"
-        /** 约 20 秒的 20 ms 帧:写盘慢一阵也不丢,真卡住就丢,不挡通话。 */
+        /** 20 ms frame for about 20 seconds: it will not be lost even if the disk writing is slow for a while, if it is really stuck, it will be lost, and it will not block calls.*/
         const val QUEUE_CHUNKS = 2_000
-        /** 补静音一次最多补 10 分钟,时钟异常时不至于写出巨大的文件。 */
+        /** The silence can be supplemented for up to 10 minutes at a time. Huge files will not be written when the clock is abnormal.*/
         const val MAX_GAP_SAMPLES = 24_000L * 600
 
         fun durationNs(bytes: Int, rate: Int) = bytes / 2 * 1_000_000_000L / rate
     }
 }
 
-/** 录音文件:`call-recordings/<通话记录 id>.rec`,内容是 WAV,按块用密钥库的密钥加密;跟通话记录一起删。 */
+/**Recording file: `call-recordings/<call record id>.rec`, the content is WAV, encrypted by blocks with the key of the keystore; deleted together with the call record.*/
 internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
     constructor(context: Context) : this(File(context.filesDir, "call-recordings"), KeystoreKeyCipher("mika-call-recordings"))
 
@@ -110,7 +110,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
     private val pending = mutableMapOf<String, Pending>()
 
     inner class Pending internal constructor(internal val id: String) : AutoCloseable {
-        // 只在持有 lock 时读写。删除后仍需等后台释放临时文件。
+        // Read and write only while holding lock. After deletion, you still need to wait for the temporary file to be released in the background.
         internal var deleted = false
 
         fun save(callerRaw: File, callerRate: Int, assistantRaw: File, assistantRate: Int) =
@@ -145,7 +145,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         }
     }
 
-    /** 通话记录被挤掉(超过条数上限)时,对应的录音一起删。 */
+    /** When call records are squeezed out (exceeding the upper limit of number), the corresponding recordings will be deleted together.*/
     fun prune(keep: Set<String>, evicted: Set<String> = emptySet()) {
         synchronized(lock) {
             evicted.forEach { pending[it]?.deleted = true }
@@ -153,7 +153,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         }
     }
 
-    /** 两路合成双声道 WAV(左对方、右 AI,[OUT_RATE]),边合成边分块加密写盘。 */
+    /** Two-channel synthesis of two-channel WAV (left AI, right AI, [OUT_RATE]), and block encryption and writing to disk while synthesis.*/
     private fun save(recording: Pending, callerRaw: File, callerRate: Int, assistantRaw: File, assistantRate: Int) {
         val id = recording.id
         val callerSamples = callerRaw.length() / 2
@@ -162,7 +162,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         val tmp = File(dir, "$id.rec.tmp")
         try {
             writeEncrypted(tmp, frames, callerRaw, callerRate, assistantRaw, assistantRate)
-            // 写的过程中这条记录被删了(或换了一份):不落盘,finally 里删掉临时文件
+            // This record was deleted (or replaced) during the writing process: do not save it to disk, delete the temporary file in finally
             synchronized(lock) {
                 if (!recording.deleted && pending[id] === recording) check(tmp.renameTo(file(id))) { "could not store recording" }
             }
@@ -190,7 +190,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         }
     }
 
-    /** 解密成一个临时 WAV(放缓存目录,播完删)。没有录音时返回 null。 */
+    /** Decrypt it into a temporary WAV (put it in the cache directory and delete it after playing). Returns null if there is no recording.*/
     fun decryptTo(id: String, target: File): File? {
         val source = file(id).takeIf { it.isFile } ?: return null
         DataInputStream(BufferedInputStream(FileInputStream(source))).use { input ->
@@ -205,7 +205,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         return target
     }
 
-    /** 读原始 PCM16,按输出时间线性插值取样;只往前读。 */
+    /** Read raw PCM16, linearly interpolated samples according to output time; read forward only.*/
     private class Resampler(file: File, private val rate: Int) : Closeable {
         private val input: InputStream = BufferedInputStream(FileInputStream(file), 64 * 1024)
         private var index = -1L
@@ -225,7 +225,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
             val pos = frame * rate
             val whole = pos / OUT_RATE
             while (index < whole + 1) next()
-            // index == whole + 1:prev 是 whole 处,cur 是下一个
+            // index == whole + 1:prev is at whole, cur is next
             val frac = (pos % OUT_RATE).toInt()
             return prev + (cur - prev) * frac / OUT_RATE
         }
@@ -233,7 +233,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         override fun close() = input.close()
     }
 
-    /** 每 [BLOCK] 字节加密一次,写成「长度 + 密文」;密钥库一次加密不了整段长录音。 */
+    /** Each [BLOCK] byte is encrypted once, written as "length + ciphertext"; the keystore cannot encrypt the entire long recording at one time.*/
     private class ChunkedOutput(stream: OutputStream, private val cipher: KeyCipher) : AutoCloseable {
         private val out = DataOutputStream(BufferedOutputStream(stream))
         private val pending = java.io.ByteArrayOutputStream(BLOCK)
@@ -265,7 +265,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
         const val OUT_RATE = 16_000
         private const val BLOCK = 256 * 1024
 
-        /** 进程在通话或合成录音途中被杀留下的临时文件;启动时清掉,不留未加密的通话音频。 */
+        /** Temporary files left behind when the process is killed during a call or synthetic recording; it is cleared when it is started, leaving no unencrypted call audio.*/
         fun cleanupTemp(dir: File) {
             dir.listFiles { f -> f.name.endsWith(".tmp") }?.forEach { it.delete() }
         }

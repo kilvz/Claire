@@ -62,7 +62,7 @@ internal class StoredTelegramImages(
     private val tree: SandboxTree,
     private val room: (String) -> Boolean,
     private val openExport: (String) -> InputStream?,
-    /** 入库前缩到 read_file 的图片预算内(5 MiB),GIF 取首帧。 */
+    /**Shrink it to the image budget of read_file (5 MiB) before storing it in the database, and take the first frame of GIF.*/
     private val prepare: (ByteArray, String) -> PreparedInboundImage = ::prepareInboundImage,
 ) : TelegramImageFiles {
 

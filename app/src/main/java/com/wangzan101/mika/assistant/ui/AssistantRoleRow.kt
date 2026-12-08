@@ -26,8 +26,8 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import kotlinx.coroutines.launch
 
 /**
- * 设置里「设为默认数字助理」那一组:Mika 此刻是不是默认数字助理(回到页面时重新看),点了去系统里选;
- * 内置助手连着、还没设时多一行「用内置助手一键设置」。
+ *In the "Set as Default Digital Assistant" group in the settings: Mika is the default digital assistant at this moment (recheck when you return to the page), click to go to the system;
+ * When the built-in assistant is connected and has not been set up yet, there is an extra line "Use the built-in assistant to set up with one click.」。
  */
 @Composable
 fun AssistantRoleRow() {

@@ -27,16 +27,16 @@ data class PageRead(
     val lazy: Boolean = true,
 )
 
-/** 分段读出的正文:[text] 是这一段,[nextOffset] 是下一段的起点,读完为 null。 */
+/**The text read in segments: [text] is this paragraph, [nextOffset] is the starting point of the next paragraph, and it is null after reading.*/
 data class PageSegment(val text: String, val nextOffset: Int?) {
-    /** 这一段后面还有字。 */
+    /**There are words after this paragraph.*/
     val truncated: Boolean get() = nextOffset != null
 }
 
 /**
- * 整页正文里这一次要的那一段:从 [PageRead.offset] 起、至多 [PageRead.maxChars] 个 UTF-16 单元。
- * 切点落在一对代理中间时退一格,整个 emoji 留给下一段——不然这一段以半个字符结尾、下一段从另外半个开始,两段里它都是乱码,
- * 而 nextOffset 正指在它中间,哪一段都读不到完整的它。
+ *The paragraph that is needed this time in the entire page of text: starting from [PageRead.offset] and at most [PageRead.maxChars] UTF-16 units。
+ *When the cut point falls in the middle of a pair of agents, back off one space and leave the entire emoji to the next paragraph - otherwise this paragraph ends with half a character and the next paragraph starts with the other half, and it will be garbled in both paragraphs.,
+ *And nextOffset points to the middle of it, and no paragraph can read it completely.。
  */
 fun PageRead.segment(text: String): PageSegment {
     val start = offset.coerceIn(0, text.length)
@@ -44,7 +44,7 @@ fun PageRead.segment(text: String): PageSegment {
     return PageSegment(text.substring(start, end), end.takeIf { it < text.length })
 }
 
-/** 这页读出来怎么样:正文够不够、要不要先登录、被不被拒、内容是不是主要在图里。[wire] 是给模型的写法。 */
+/**How does this page read: Is the main text sufficient? Do I need to log in first? Is it rejected? Is the content mainly in the pictures? [wire] is the way to write the model.*/
 enum class ReadVerdict(val wire: String) {
     OK("ok"), THIN("thin"), NEEDS_SIGN_IN("needs_sign_in"), REFUSED("refused"), IMAGE_TEXT("image_text"),
 }

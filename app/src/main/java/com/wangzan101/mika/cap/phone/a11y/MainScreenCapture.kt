@@ -50,10 +50,10 @@ internal object MainScreenCapture {
         return shot to read
     }
 
-    /** 只读树、不截图:画面由别处给(默认数字助理拿到的截图),再交给 [build]。 */
+    /** Read-only tree, no screenshots: The screen is given elsewhere (default is the screenshot taken by the digital assistant), and then handed over to [build].*/
     fun read(service: ScreenAccessibility): ScreenRead? = runCatching { readTree(service) }.getOrNull()
 
-    /** 截下的画面和树整理成一屏(在后台:编码、认字);[topInset]/[bottomInset] 是状态栏、导航条占掉的像素。 */
+    /** The screenshots and trees are organized into one screen (in the background: coding, character recognition); [topInset]/[bottomInset] are the pixels occupied by the status bar and navigation bar.*/
     suspend fun build(
         service: ScreenAccessibility, shot: ScreenAccessibility.MainShot, read: ScreenRead?,
         topInset: Int, bottomInset: Int, appLabel: (String) -> String,

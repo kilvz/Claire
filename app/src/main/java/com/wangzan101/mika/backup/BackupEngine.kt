@@ -37,7 +37,7 @@ import java.util.zip.ZipOutputStream
  */
 open class BackupException(message: String) : Exception(message)
 
-/** 备份由比当前安装更新的 Mika 导出：旧版本不认识新版本的数据格式，界面提示先升级。 */
+/** The backup is exported by a newer version of Mika than the current installation: the old version does not recognize the data format of the new version, and the interface prompts to upgrade first.*/
 class BackupFromNewerAppException(val backupVersionCode: Long, val currentVersionCode: Long) :
     BackupException("This backup comes from a newer Mika (version $backupVersionCode, this install is $currentVersionCode); update Mika before importing")
 
@@ -83,15 +83,15 @@ class BackupEngine(
     private val appVersionCode: Long = 0,
     private val readAppLanguage: () -> String? = { null },
     private val applyAppLanguage: (String?) -> Unit = {},
-    /** 导出读任何文件之前跑（小应用库把 WAL 写回主库）。出错不挡备份：交给 [onHookError] 记下，照盘上的文件导出。 */
+    /** Run before exporting and reading any files (the mini-application library writes WAL back to the main library). If an error occurs, the backup will not be blocked: Leave it to [onHookError] to write it down, and export it according to the file on the disk.*/
     private val beforeExport: () -> Unit = {},
-    /** 导入时全部条目暂存好、马上要换文件之前跑（关掉小应用库的连接，换完之前不让再开）。 */
+    /** When importing, all entries should be temporarily saved and run immediately before changing files (turn off the connection to the mini application library and do not allow it to be opened again until the change is completed).*/
     private val beforeReplace: () -> Unit = {},
-    /** [beforeReplace] 跑过之后一定跑，换成功或换到一半失败都跑（小应用重开；通知监听和闹钟按盘上的数据对齐）。出错忽略。 */
+    /** [beforeReplace] will be run after it has been run, and will be run if the change is successful or if the change fails halfway (the mini application is restarted; notification monitoring and alarm clocks are aligned according to the data on the disk). Errors are ignored.*/
     private val afterImport: () -> Unit = {},
-    /** 换完文件、导入成功之后跑（记下这个进程已经恢复过备份，见 [BackupRestoreGate]）。 */
+    /** Run after changing the file and importing successfully (note that this process has already restored a backup, see [BackupRestoreGate]).*/
     private val onRestored: (BackupManifest) -> Unit = {},
-    /** [beforeExport] 出的错（记日志用）。 */
+    /** [beforeExport] Error (used for logging).*/
     private val onHookError: (Throwable) -> Unit = {},
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -147,8 +147,8 @@ class BackupEngine(
         )
 
         /**
-         * 每一个会进备份的 Keystore 别名：上面整份加密的文件、provider-keys.json、项目环境变量。
-         * 加密的 shared_prefs 值登记在 [BackupPrefs.encryptedKeys]。新增加密存储漏登记时 BackupAliasRegistryTest 会失败。
+   * Each Keystore alias that will be backed up: the entire encrypted file above, provider-keys.json, and project environment changes。
+   * Encrypted shared_prefs values ​​are registered in [BackupPrefs.encryptedKeys]. BackupAliasRegistryTest will fail when new encrypted storage is missed to be registered.fail。
          */
         internal val FILE_ALIASES: Set<String>
             get() = ENCRYPTED_FILES.values.toSet() + PROVIDER_KEYS_ALIAS + ProjectEnvStore.KEY_ALIAS
@@ -167,7 +167,7 @@ class BackupEngine(
                 beforeReplace = { com.wangzan101.mika.miniapp.MiniApps.get(app).releaseForRestore() },
                 afterImport = {
                     com.wangzan101.mika.miniapp.MiniApps.get(app).restored()
-                    // 计划文件和数据一起恢复回来了：闹钟按恢复的计划排，不按这台机器原来的
+                    // The planned files and data were restored together: the alarm clock was scheduled according to the restored plan, not according to the original schedule of this machine.
                     com.wangzan101.mika.task.TriggerRuntime.rearm(app)
                 },
                 onRestored = { manifest -> BackupRestoreGate.markRestored(manifest) },
@@ -189,7 +189,7 @@ class BackupEngine(
      * decrypted fails the whole export, except provider keys (see [BackupManifest.skippedProviderKeys]).
      */
     fun export(output: OutputStream): BackupManifest {
-        // 小应用库写回出了岔子不该让整个 App 的备份做不成，照盘上的文件导出
+        // Something went wrong when writing back the small application library, which should not make the backup of the entire app impossible. Export according to the file on the disk.
         runCatching(beforeExport).onFailure(onHookError)
         val entries = mutableListOf<BackupEntryInfo>()
         val decryptedPrefs = mutableMapOf<String, Map<String, String>>()
@@ -318,7 +318,7 @@ class BackupEngine(
         // Stage every entry before replacing anything: a corrupt payload or a full
         // disk then fails with the install's existing data untouched.
         val staged = mutableListOf<Pair<File, File>>()
-        // 放开过连接（开始换文件）就一定要通知重开，换到一半失败也一样：小应用按盘上现有的文件对齐
+        // Once the connection has been released (started to change files), you must be notified to reopen. The same is true if the change fails in the middle: the small application is aligned according to the existing files on the disk.
         var released = false
         try {
             try {
@@ -374,10 +374,10 @@ class BackupEngine(
             }
             if (manifest.appLanguageTag != null) applyAppLanguage(manifest.appLanguageTag)
         } finally {
-            // 文件已经换了（或换了一部分）：重开出错不算导入失败，也不盖掉换文件时的错
+            // The file has been changed (or part of it has been changed): errors when reopening are not considered import failures, nor will errors made when the file is changed be overwritten.
             if (released) runCatching(afterImport)
         }
-        // 盘上已是恢复回来的数据、进程里还是导入前那份：记下之后，界面只留「关闭 Mika」一个出口
+        // The recovered data is already on the disk, and the process is still the same as before the import: After writing it down, the interface only leaves an exit of "Close Mika"
         onRestored(manifest)
         return manifest
     }
@@ -494,7 +494,7 @@ class BackupEngine(
                 "This backup is format version ${manifest.formatVersion}, this build only understands version ${BackupManifest.CURRENT_FORMAT_VERSION}",
             )
         }
-        // appVersionCode 为 0 表示调用方没给当前版本（测试里的引擎），不比
+        // appVersionCode is 0, which means that the caller did not provide the current version (the engine in the test), which is no better than
         if (appVersionCode > 0 && manifest.appVersionCode > appVersionCode) {
             throw BackupFromNewerAppException(manifest.appVersionCode, appVersionCode)
         }

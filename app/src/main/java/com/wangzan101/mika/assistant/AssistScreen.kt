@@ -24,9 +24,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 
 /**
- * 默认数字助理被叫出来时,系统交来的前台界面结构([AssistState],一个 Activity 一份)和截图,整理成和胶囊截屏同一种 [CapturedScreen]:
- * 画面编成 JPEG,屏上的字从界面结构里读(密码框不收,位置换成 0–999 的中心点);结构里没字时退回无障碍读树、认字。
- * 截图为 null(页面防截屏、用户在系统里关了「使用屏幕截图」)时只记下是哪个 App、截不到。认不出前台 App、前台是 Mika 自己时为 null。
+ * By default, when the digital assistant is called out, the front-end interface structure ([AssistState], one for each Activity) and screenshots handed over by the system are organized into the same type as the capsule screenshots [CapturedScreen]:
+ *The screen is compiled into JPEG, and the words on the screen are read from the interface structure (the password box is not closed, and the position is changed to the center point of 0-999); when there are no words in the structure, it returns to the barrier-free reading tree and word recognition。
+ * When the screenshot is null (the page is protected from screenshots, the user has turned off "Use Screenshot" in the system), only the app is recorded and the screenshot cannot be taken. If the front-end App cannot be recognized and the front-end is Mika herself, it will be nul.l。
  */
 internal object AssistScreen {
     private const val TAG = "MikaAssistScreen"
@@ -45,7 +45,7 @@ internal object AssistScreen {
         fun blocked() = CapturedScreen(null, UserScreen("", now, pkg, label, blocked = true), sources)
         bitmap ?: return@withContext blocked()
         val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }.toByteArray()
-        // 安卓 12 以前防截屏的窗口截出来是黑的
+        // Before Android 12, the window that prevented screenshots was black when captured.
         if (BitmapImageOps.isMostlyBlack(jpeg)) return@withContext blocked()
         val texts = states.flatMap { s -> s.assistStructure?.let(::texts).orEmpty() }
         var (lines, fromOcr) = AssistScreenText.lines(texts, bitmap.width, bitmap.height)
@@ -64,11 +64,11 @@ internal object AssistScreen {
         CapturedScreen(jpeg, UserScreen("", now, pkg, label, lines = lines, fromOcr = fromOcr), sources)
     }
 
-    /** 这一份属于哪个 App:界面结构里的 Activity,没有结构时看系统附上的包名。 */
+    /** Which App does this share belong to: Activity in the interface structure. If there is no structure, look at the package name attached by the system.*/
     private fun packageOf(s: AssistState): String? =
         s.assistStructure?.activityComponent?.packageName ?: s.assistData?.getString(Intent.EXTRA_ASSIST_PACKAGE)
 
-    /** 界面结构里看得见的字,位置换成屏幕像素:窗口在屏上的位置,加上一层层父视图的位置、减去它们滚过的距离。 */
+    /** The positions of the visible words in the interface structure are replaced by screen pixels: the position of the window on the screen, plus the positions of the parent views one layer at a time, minus the distance they have scrolled.*/
     fun texts(structure: AssistStructure): List<AssistText> {
         val out = ArrayList<AssistText>()
         for (i in 0 until structure.windowNodeCount) {

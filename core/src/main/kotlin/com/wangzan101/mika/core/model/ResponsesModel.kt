@@ -43,17 +43,17 @@ enum class OpenAiServiceTier(val requestValue: String) {
 }
 
 /**
- * OpenAI Responses 接口(`POST {base}/responses`),一律流式、不在服务端存对话(`store:false`):每次把要用的上下文都放在
- * `input` 数组里发,系统提示词放 `instructions`,对话里的系统消息改成 developer 消息(system 消息条目有的服务端不收)。
- * 工具是 function 工具(`strict:false`,Mika 的参数 schema 不按严格模式写);结果按 `function_call_output` 回给模型。
- * 思考强度和速度仅在用户选择时分别发 `reasoning.effort`、`service_tier`。温度不发;回复上限(`max_output_tokens`)
- * 只在模型资料写明了上限时发([OutputLimit.known]),ChatGPT 套餐那条路不收,不发。
+ * OpenAI Responses interface (`POST {base}/responses`), always streaming, does not store conversations on the server (`store:false`): put the context to be used every time
+ *Send it in the `input` array, put the system prompt word in `instructions`, and change the system message in the conversation to developer message (some servers do not accept system message entries)。
+ *The tool is a function tool (`strict:false`, Mika's parameter schema is not written in strict mode); the result is returned to the model in `function_call_output`。
+ *Thinking intensity and speed are only sent `reasoning.effort` and `service_tier` respectively when the user selects them. Temperature is not sent; upper limit of recovery (`max_output_tokens`)
+ *It will only be sent when the upper limit is specified in the model data ([OutputLimit.known]). The ChatGPT package will not be accepted or sent.。
  *
- * 推理模型的思考:请求加密后的思考内容(`include: reasoning.encrypted_content`),原样存在这一回合第一个工具调用的
- * [Part.ToolCall.opaque] 里,回放时放回工具调用前面,模型接着上一步的思路做;只给文字回答的回合不需要接着想,不存。
- * 服务端说不收 `include` 时去掉再发一次。
- * 调用方每轮只执行一个工具调用时([SingleToolCall]),带工具的请求发 `parallel_tool_calls: false`;服务端回 400 点了它的名时
- * 去掉再发,这个模型之后都不带([parallelRejected])。
+ * Thinking about the inference model: request the encrypted thinking content (`include: reasoning.encrypted_content`), which exists as is in the first tool call of this round
+ *In [Part.ToolCall.opaque], when playing back, put it back to the front of the tool call, and the model will continue the idea of the previous step; for the round that only gives text answers, there is no need to continue thinking, and there is no need to continue thinking.。
+ *When the server says it will not receive `include`, remove it and send it again.。
+ * When the caller only executes one tool call ([SingleToolCall]) in each round, the request with the tool is sent `parallel_tool_calls: false`; the server returns 400 when its name is clicked.
+ *Remove it and send it again. This model will not be included in the future ([parallelRejected])。
  *
  * Success counts only on `response.completed` (or `response.incomplete`); a stream that disconnects before that is treated as a
  * network failure (and retried).
@@ -69,22 +69,22 @@ class ResponsesModel(
     override val capabilities: Capabilities,
     private val http: OkHttpClient,
     private val chatGptPlan: Boolean = false,
-    /** 每个请求都带的头(见 [ClientHeaders]);令牌的头由适配器自己加。 */
+    /**Each request carries headers (see [ClientHeaders]); the token header is added by the adapter itself.*/
     private val headers: Map<String, String> = emptyMap(),
     /** null uses the server default; when the server rejects the selected tier the error is reported as usual, without silently switching tiers and retrying. */
     private val reasoningEffort: String? = null,
     private val accountLogin: String? = null,
     private val serviceTier: OpenAiServiceTier? = null,
-    /** 固定 API Key 那条路:每次请求现取密钥池里的一把;null 表示用 [token](订阅登录、账号登录)。 */
+    /** Fixed API Key path: take one from the key pool for each request; null means use [token] (subscription login, account login). */
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
+    /**When the key is rejected by the upstream (429/401/403), an HTTP status code callback is provided; the wiring department determines cooling (429) or exhaustion (401/403) based on the status.*/
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
     private val endpoint = baseUrl.trim().trimEnd('/') + "/responses"
     private val json = Json { ignoreUnknownKeys = true }
     private val maxOutputTokens = if (chatGptPlan) null else OutputLimit.known(capabilities)
-    /** 服务端拒过 `parallel_tool_calls`:之后不再发。 */
+    /**The server rejected `parallel_tool_calls`: and will not send it again.*/
     @Volatile private var parallelRejected = false
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
@@ -104,8 +104,8 @@ class ResponsesModel(
             val (status, retryAfter, text) = if (supplier == null) {
                 HttpSupport.stream(http, request(bearer, system, messages, tools, includeReasoning, serial), stream::accept)
             } else {
-                // 固定 Key:先按适配器自己的说法分类(401 是这把密钥被拒,余额不足、模型无权等不算),
-                // 只有真鉴权/真限流才照池里的记账换下一把重发,和别的对话适配器同一套
+                //Fixed Key: First classify according to the adapter's own statement (401 means that the key is rejected, insufficient balance, model has no rights, etc. are not counted),
+                //Only with true authentication/true current limiting can the account be replaced and reissued according to the accounting in the pool. It is the same set as other conversation adapters.
                 requestWithKeyRotation({ supplier.invoke()?.takeIf { it.isNotBlank() } ?: bearer }, onKeyRejected,
                     { status, retryAfter, text -> httpError(status, retryAfter, text, errorBody(text)) }) { key ->
                     stream = ResponsesStream(onText, ::errorOf)
@@ -120,7 +120,7 @@ class ResponsesModel(
             }
             val err = errorBody(text)
             when {
-                // 固定 Key 的 401 是这把密钥被拒,已经在上面换过池里的下一把;没有别的可用密钥才走到这里,照常报错
+                //The 401 of the fixed Key means that this key was rejected, and it has been replaced with the next one in the pool; there is no other available key to get here, and the error is reported as usual
                 status == 401 && token.refreshable && !fresh -> fresh = true
                 status == 400 && includeReasoning && (err?.param == "include" || text.contains("reasoning.encrypted_content")) ->
                     includeReasoning = false
@@ -288,7 +288,7 @@ private class ResponsesStream(
     fun accept(data: String): Boolean {
         if (data == "[DONE]") return false
         val root = json.jsonObjectOrNull(data)
-            ?: throw ModelError.BadResponse("流式响应不是合法 JSON", inStream = true)
+            ?: throw ModelError.BadResponse("Streaming response is not valid JSON", inStream = true)
         when (root.str("type")) {
             "response.output_text.delta" -> root.str("delta")?.takeIf { it.isNotEmpty() }?.let {
                 visible.append(it)
@@ -322,9 +322,9 @@ private class ResponsesStream(
         return finish(streamed = false)
     }
 
-    /** [streamed]:内容是从事件流里攒的(读不懂算流里的问题,见 [ModelError.BadResponse.inStream]),不是整份给的。 */
+    /**[streamed]: The content is saved from the event stream (if you can’t read the problem in the stream, see [ModelError.BadResponse.inStream]), it is not given in full.*/
     fun finish(streamed: Boolean = true): ModelReply {
-        // 没等到 response.completed / response.incomplete 是连接中途被断开
+        //The connection was disconnected before response.completed/response.incomplete.
         val response = final ?: throw ModelError.StreamCut()
         val output = items.ifEmpty { (response["output"] as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty() }
         val reasoning = mutableListOf<JsonObject>()
@@ -347,8 +347,8 @@ private class ResponsesStream(
                     }
                 }
                 "function_call" -> {
-                    val id = item.str("call_id") ?: throw ModelError.BadResponse("工具调用缺少编号", inStream = streamed)
-                    val name = item.str("name") ?: throw ModelError.BadResponse("工具调用缺少名称", inStream = streamed)
+                    val id = item.str("call_id") ?: throw ModelError.BadResponse("Tool call missing number", inStream = streamed)
+                    val name = item.str("name") ?: throw ModelError.BadResponse("Tool call is missing name", inStream = streamed)
                     calls += Part.ToolCall(id, name, item.str("arguments")?.ifEmpty { null } ?: "{}")
                 }
             }

@@ -33,15 +33,15 @@ object QuoteMessage {
     /** A message split apart: [quote] is the quoted message (null when nothing is quoted), [words] are the user's words this time (the original text when nothing is quoted). */
     data class Parsed(val quote: Quote?, val words: String)
 
-    /** 引的内容:去掉首尾空白,超过 [max] 截断加「…」。 */
+    /**Quoted content: remove leading and trailing blanks, truncate and add "..." if it exceeds [max].*/
     fun clip(text: String, max: Int = MAX_CHARS): String {
         val t = text.trim()
         return if (t.length <= max) t else t.takeWhole(max).trimEnd() + "…"
     }
 
     /**
-     * 引用在前,话在后;没有引用或引的内容是空的时就是原话。引的内容按 [max] 截(用户在输入框引一条是 [MAX_CHARS];
-     * 前台把一件任务的完整结果交给另一件时不截)。
+     *The quotation comes first and the words follow; when there is no quotation or the quoted content is empty, it is the original words. The quoted content is cut off by [max] (the user quotes in the input box is [MAX_CHARS];
+     *The front desk does not cut off when handing over the complete results of one task to another)。
      */
     fun compose(quote: Quote?, words: String, max: Int = MAX_CHARS): String {
         val body = quote?.let { clip(it.text, max) }?.takeIf { it.isNotEmpty() } ?: return words

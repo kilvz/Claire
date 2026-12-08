@@ -23,21 +23,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-/** 后台任务最近一轮留给汇报那一行的东西,见 [DeskNotifier.taskOutput]。 */
+/** The line left to report in the latest round of the background task, see [DeskNotifier.taskOutput].*/
 data class TaskOutput(val files: List<SharedFile> = emptyList(), val miniapps: List<MiniAppMark> = emptyList())
 
-/** 一条要发出去的前台通知:点开进 [conversationId];[needsYou] 为 true 时走「需要你处理」频道。 */
+/** A front-end notification to be sent: Click to enter [conversationId]; when [needsYou] is true, go to the "Needs You to Handle" channel.*/
 data class DeskNotice(val conversationId: String, val title: String, val text: String, val needsYou: Boolean)
 
 /**
- * 没有入口在线时前台的兜底:收尾了的汇报作为一行前台回话(`status = desk_report`)写回会话;哪些再发一条通知由
- * [ReportPolicy.notifies] 定(收尾了的、前置条件不满足的发;开始、排队、进度不发;要回答、确认、接管的由任务自己那条
- * 带按钮的通知提醒,这里不再发)。
- * 写哪些行:只写收尾的——办好了写后台给的完整结果原文,没办成写「这件:没办成…」一句。开始、排队、进度、要你处理不写
- * (聊天页的进度条和问题卡看的是任务的实时状态,不靠会话里的行)。写下的行带上那件任务最近一轮导出的文件、存和写过的小应用([taskOutput]),
- * 打开会话时下面出文件卡片、小应用卡片,和页面开着时写的一样。前台正跟着的那次运行收尾时任务不再自己发「任务完成」
- * ([DeskRegistry.reportsEnding]),所以一件任务办完只有这一条。
- * 只有这条会话没有入口接着时才会走到这里(用户没在看它),所以不管 Mika 在不在前台都发。
+ * When there is no entrance online, the front desk's backend: the completed report is written back to the session as a line of front desk replies (`status = desk_report`); which further notification is sent by
+ * [ReportPolicy.notifies] Defined (ending, the preconditions are not met; the start, queue, and progress are not posted; the task itself needs to answer, confirm, and take over
+ * Notification reminder with button, will not be posted here anymore)。
+ * Which lines to write: Only write the ending - if it is done, write the complete text of the result given by the backend, if it is not done, write "This: It was not done...". Start, queue, progress, if you want to handle it, don’t write it down
+ * (The progress bar and question card on the chat page show the real-time status of the task, not the lines in the session). The written line brings the files, saves and written small applications ([taskOutput] in the latest round of export of that task)),
+ *When a session is opened, file cards and small application cards appear below, the same as when the page is open. At the end of the run that the front desk is following, the task no longer issues "Task Completed" by itself.」
+ *([DeskRegistry.reportsEnding]), so there is only this one after completing a task。
+ * It will only come here if there is no entrance to this conversation (the user is not looking at it), so it will be posted regardless of whether Mika is in the foreground or not.
  */
 class DeskNotifier(
     private val conversations: ConversationStore,
@@ -78,14 +78,14 @@ class DeskNotifier(
         }
 
         /**
-         * 后台任务 [taskId](它的子会话)最近一轮留下的、汇报那一行跟着画出来的东西:导出的文件(文件卡片),
-         * 存的小应用和写进小应用的几批(小应用卡片、「已记进…」那一行)。没有、读不到时为空。要读盘,别在主线程调。
+         * Background task [taskId] (its child session) left behind in the latest round, what is drawn following the report line: the exported file (file card),
+   * The saved mini-applications and the batches written into the mini-applications (mini-application card, the line "Already recorded..."). If there is none or cannot be read, it will be empty. To read the disk, do not do it in the main thread。
          */
         fun taskOutput(conversations: ConversationStore, taskId: String): TaskOutput =
             runCatching { conversations.records(taskId).lastOrNull() }.getOrNull()
                 ?.let { (turn, files) -> TaskOutput(files, turn.miniapps) } ?: TaskOutput()
 
-        /** 一件任务这次变化的一句话(不带任务名),按界面语言。 */
+        /** A sentence that changes a task this time (without the task name), according to the interface language.*/
         fun line(event: DeskEvent): String = when (event) {
             is DeskEvent.Started -> tr(R.string.desk_report_started)
             is DeskEvent.Queued -> trPlural(R.plurals.queue_ahead, event.position)

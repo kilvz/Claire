@@ -1,413 +1,413 @@
-# Mika 项目分析:优化方向与完善方案(2026-12-07)
+# Mika Project Analysis: Optimization Direction and Improvement Plan (2026-12-07)
 
-范围:只看项目本身做得不完整、不到位、适配不够的地方,不含新功能和新方向。基于提交 `b5139e0e3`(0.1.56)。
+Scope: Only look at the incomplete, inadequate, and inadequate aspects of the project itself, excluding new functions and directions. Based on commit `b5139e0e3`(0.1.56).
 
-方法:分六个方向读代码和 open issue(工程基建与测试、核心运行时、机型适配、界面与多语言、外围能力、存储与后台)。关键条目抽查过,与代码一致。没有上真机,没有跑构建;标「推测」的需要真机或数据确认。
+Method: Read the code and open issue in six directions (engineering infrastructure and testing, core runtime, model adaptation, interface and multi-language, peripheral capabilities, storage and backend). The key items have been randomly checked and are consistent with the code. There is no real machine, no running and building; those marked "speculative" need real machine or data confirmation.
 
-路径缩写:`A/` = `app/src/main/java/com/wangzan101/mika/`,`C/` = `core/src/main/kotlin/com/wangzan101/mika/core/`。
+Path abbreviation: `A/` = `app/src/main/java/com/wangzan101/mika/`, `C/` = `core/src/main/kotlin/com/wangzan101/mika/core/`.
 
-工作量:小 = 半天内,中 = 一到三天,大 = 一周左右。
+Workload: small = within half a day, medium = one to three days, large = about a week.
 
-## 总体判断
+## Overall judgment
 
-底子扎实的部分,不用再投入:
+There is no need to invest in the parts with a solid foundation:
 
-- 单测量与主代码量接近 1:1(core 654 个源文件对 561 个测试文件,app 1040 对 627);CI 四路并行约 10 分钟。
-- 13 种语言翻译全齐(5077 条,缺失 0),复数形态和 RTL 都对。
-- 写入基本都走原子写(`C/workspace/AtomicFiles.kt`),读坏的文件会隔离。
-- 平板、折叠屏、边到边、预测返回、深色模式都已处理;前台服务类型齐全;原生库按 16KB 对齐。
-- 对话模型的四个适配器里基本没有按模型名的特判,能力走统一的 `Capabilities`。
-- 主代码里没有 TODO、FIXME,界面里没有占位项。
+- The ratio between single measurement and main code is close to 1:1 (core 654 source files vs. 561 test files, app 1040 vs. 627); CI four-way parallelization takes about 10 minutes.
+- Complete translations in 13 languages ​​(5077 items, 0 missing), both plural forms and RTL are correct.
+- Basically, all writes are performed atomically (`C/workspace/AtomicFiles.kt`), and files with bad reads will be isolated.
+- Tablets, folding screens, edge-to-edge, predictive return, and dark modes have all been processed; front-end service types are complete; native libraries are aligned to 16KB.
+- Among the four adapters of the dialogue model, there is basically no special judgment according to the model name, and the capabilities are unified `Capabilities`.
+- There are no TODO and FIXME in the main code, and there are no placeholder items in the interface.
 
-短板集中在四处:对外发布的包和流程、模型调用的失败路径、锁屏与注入这两类机型适配、渠道和语音这些外围能力的不一致。
+The shortcomings are concentrated in four places: externally released packages and processes, failure paths for model calls, inconsistencies in peripheral capabilities such as lock screen and injection model adaptation, channels and voice.
 
-## 第一批:急、改动小
+## First batch: Urgent, small changes
 
-| # | 问题 | 位置 | 做法 | 工作量 |
+| # | Problem | Location | Practice | Workload |
 |---|---|---|---|---|
-| 1 | 实时语音通话里工具调用全被拒(#1192) | `A/calls/VolcRealtimeClient.kt:479,733,537` | 见 6.1 | 中 |
-| 2 | OpenAI 朗读模型 2027-01-06 下线(#1097) | `A/voice/model/ProviderVoiceOffers.kt:74`、`VoiceVendors.kt:212` | 见 6.2 | 小到中 |
-| 3 | 发版文档过期,照做会发出调试签名的包 | `.github/CONTRIBUTING.md:79`、`CONTRIBUTING.zh-CN.md:79` | 见 1.3 | 小 |
-| 4 | Anthropic 协议不开思考时输出上限写死 4096 | `C/model/AnthropicModel.kt:64,384` | 见 2.1 | 中 |
-| 5 | 流里一帧坏数据就结束整个任务 | `C/model/ModelError.kt:103` | 见 2.2 | 小 |
-| 6 | 非微信渠道解锁失败提示「检查微信设置」 | `A/task/RunPhoneStage.kt:318` | 文案带渠道名参数 | 小 |
-| 7 | 备份超 128MB 整份导不出 | `A/backup/BackupEngine.kt:122,126` | 先排除 `runs/*/screens` 和 `personal/replays` | 小 |
-| 8 | 两个 APK workflow 指向已删除的分支;5 个 Python 测试没进 CI | `.github/workflows/test-apk.yml`、`mika-test-apk.yml`、`ci.yml:63-73` | 删一个、另一个只留手动触发;测试接进 cli job | 小 |
+| 1 | All tool calls in real-time voice calls are rejected (#1192) | `A/calls/VolcRealtimeClient.kt:479,733,537` | See 6.1 | Medium |
+| 2 | OpenAI reading model 2027-01-06 offline (#1097) | `A/voice/model/ProviderVoiceOffers.kt:74`, `VoiceVendors.kt:212` | See 6.2 | Small to medium |
+| 3 | The release document has expired. If you follow the instructions, the package with debugging signature will be issued | `.github/CONTRIBUTING.md:79`, `CONTRIBUTING.zh-CN.md:79` | See 1.3 | Small |
+| 4 | The output upper limit of the Anthropic protocol is hard-coded when the protocol is not open to thinking 4096 | `C/model/AnthropicModel.kt:64,384` | See 2.1 | Medium |
+| 5 | One frame of bad data in the stream ends the entire task | `C/model/ModelError.kt:103` | See 2.2 | Small |
+| 6 | Failure to unlock non-WeChat channels prompts "Check WeChat settings" | `A/task/RunPhoneStage.kt:318` | Copywriting with channel name parameters | Small |
+| 7 | The backup exceeds 128MB and the entire copy cannot be exported | `A/backup/BackupEngine.kt:122,126` | Exclude `runs/*/screens` and `personal/replays` first | Small |
+| 8 | Two APK workflows point to deleted branches; 5 Python tests are not included in CI | `.github/workflows/test-apk.yml`, `mika-test-apk.yml`, `ci.yml:63-73` | Delete one and the other only leaves manual triggering; the test is connected to cli job | small |
 
-## 1. 发布包与工程基建
+## 1. Release package and project infrastructure
 
-### 1.1 发布包没开 R8
+### 1.1 Release package is not open R8
 
-- 证据:`app/build.gradle.kts` 里没有 `minify`、`shrink`、`proguard`。arm64 发布包 144,424,394 字节,其中 dex 58.7MB(未压缩存储),rootfs 60.7MB,sherpa 9.3MB,resources.arsc 7.3MB。dex 里 46,228 个类,Mika 自己 23,563 个。
-- 影响:下载和应用内更新都是 144MB;Compose 也没有 R8 优化。
-- 做法:`release` 开 `isMinifyEnabled` 和 `isShrinkResources`,新增 `app/proguard-rules.pro`(kotlinx.serialization、protobuf-lite、Shizuku、AIDL、sherpa JNI、ML Kit)。先在 `perf` 包上真机回归。CI 的 app job 加一次 `assemblePerf`,现在 CI 完全不编 release 变体。
-- 工作量:中。能省多少是推测,dex 估计减半以上。
+- Evidence: There is no `minify`, `shrink`, or `proguard` in `app/build.gradle.kts`. The arm64 release package is 144,424,394 bytes, including dex 58.7MB (uncompressed storage), rootfs 60.7MB, sherpa 9.3MB, and resources.arsc 7.3MB. There are 46,228 classes in dex, and Mika has 23,563 classes.
+- Impact: Download and in-app updates are both 144MB; Compose is not optimized for R8.
+- Method: `release` opens `isMinifyEnabled` and `isShrinkResources`, and adds `app/proguard-rules.pro` (kotlinx.serialization, protobuf-lite, Shizuku, AIDL, sherpa JNI, ML Kit). First, the real phone returns on the `perf` package. `assemblePerf` was added to CI's app job, and now CI does not compile release variants at all.
+- Workload: Medium. How much can be saved is speculation, dex is estimated to be reduced by more than half.
 
-### 1.2 大文件直接进 git
+### 1.2 Directly enter large files into git
 
-- 证据:`app/src/main/assets/runtime/rootfs.tar.xz` 有 6 个历史版本(31MB 涨到 60.7MB);`.git` 470MB;`app/libs/sherpa-onnx-2.0.3-static.aar` 40MB;没有 LFS。`ci.yml:101` 的注释还写「31MB 的 rootfs」。
-- 影响:每次重建运行环境再涨 60MB;`pipx install git+…#subdirectory=companions/mika` 装纯 Python CLI 也要拉这些。
-- 做法:构建时按 `tools/sandbox/sources.lock` 或校验值从 GitHub Release 下载并缓存。离线语音包已有同样做法(`tools/voice-models/publish.py`)。
-- 工作量:中。
+- Evidence: `app/src/main/assets/runtime/rootfs.tar.xz` has 6 historical versions (31MB increased to 60.7MB); `.git` 470MB; `app/libs/sherpa-onnx-2.0.3-static.aar` 40MB; no LFS. `ci.yml:101`'s comment also says "31MB rootfs".
+- Impact: Each time the running environment is rebuilt, another 60MB will be added; `pipx install git+…#subdirectory=companions/mika` will also need to pull these when installing pure Python CLI.
+- Method: Download and cache from GitHub Release by `tools/sandbox/sources.lock` or check value when building. The same approach has been adopted for offline voice packages (`tools/voice-models/publish.py`).
+- Workload: Medium.
 
-### 1.3 发版流程
+### 1.3 Release process
 
-- `.github/CONTRIBUTING.md:79` 和中文版仍写「发布包用 `perf` 构建类型打」;实际已改为 `assembleRelease` 加发布密钥(`docs/dev/release.md`)。照旧文档做会发出调试签名的包,老用户无法覆盖升级。
-- 发版用的 `release.py`、`test_release.py` 在 `.claude/skills/mika-release/`,而 `.gitignore` 忽略了 `.claude/`,只存在于一台机器,测试不进 CI。
-- 做法:脚本和测试移到 `tools/release/`,skill 只留判断并调用它;`release.md` 的步骤指向脚本;CONTRIBUTING 那段删掉,改成一句指向 `release.md`。
-- 工作量:小。
+- `.github/CONTRIBUTING.md:79` and the Chinese version still say "the release package is built with the `perf` build type"; it has actually been changed to `assembleRelease` plus the release key (`docs/dev/release.md`). If you follow the same documentation as before, a debug-signed package will be issued, and old users will not be able to overwrite and upgrade it.
+- `release.py` and `test_release.py` used for release are in `.claude/skills/mika-release/`, while `.gitignore` ignores `.claude/`. It only exists on one machine and does not enter CI for testing.
+- Method: Move the script and test to `tools/release/`, leaving only the judgment and calling the skill; the steps of `release.md` point to the script; delete the CONTRIBUTING paragraph and change it to a sentence pointing to `release.md`.
+- Workload: small.
 
-### 1.4 安装被拦(#1085、#1051)
+### 1.4 Installation blocked (#1085, #1051)
 
-- 证据:两个 issue 报告版本是 0.1.52、0.1.53,无标签无回复。0.1.54 及以前用调试证书签名,0.1.55 才换发布密钥。清单同时声明短信权限、无障碍、通知监听。FAQ 和 README 没有相关说明。
-- 做法:请报告者用 0.1.55 以上重试,确认调试证书是不是主因;FAQ 中英文和 release notes 模板加「被拦时用电脑 `adb install`」;用发布密钥签名的包向 Play Protect 申诉(对外提交,由维护者本人做)。
-- 工作量:小。拦截的具体原因是推测。
+- Evidence: The two issue report versions are 0.1.52 and 0.1.53, and there is no label or reply. 0.1.54 and earlier were signed with the debug certificate, and the release key was changed in 0.1.55. The list also declares SMS permissions, accessibility, and notification monitoring. The FAQ and README have no instructions.
+- Method: Ask the reporter to try again with 0.1.55 or above to confirm whether the debugging certificate is the main cause; add "Use computer `adb install` when stopped" to the Chinese and English FAQ and release notes templates; appeal to Play Protect with a package signed by the release key (submitted externally, done by the maintainer himself).
+- Workload: small. The specific reason for the interception is speculative.
 
-### 1.5 依赖偏旧,没有自动更新
+### 1.5 The dependency is old and there is no automatic update.
 
-- 证据(`gradle/libs.versions.toml`):AGP 8.7.3(官方支持的最高 compileSdk 是 35,项目用 36)、Compose BOM 2024.12.01、activity-compose 1.9.3、serialization-json 1.7.3、okhttp 4.12.0、Gradle 8.11.1。`app/build.gradle.kts` 里已有一处为旧 BOM 打的补丁。没有 dependabot 或 renovate。
-- 做法:手工升一轮 AGP、Gradle、Compose BOM;加 `dependabot.yml`(gradle 和 github-actions,每周、按组合并)。okhttp 5 放后。
-- 工作量:中。
+- Evidence (`gradle/libs.versions.toml`): AGP 8.7.3 (the highest officially supported compileSdk is 35, the project uses 36), Compose BOM 2024.12.01, activity-compose 1.9.3, serialization-json 1.7.3, okhttp 4.12.0, Gradle 8.11.1. There is already a patch for the old BOM in `app/build.gradle.kts`. No dependabot or renovate.
+- Method: Manually upgrade AGP, Gradle, and Compose BOM; add `dependabot.yml` (gradle and github-actions, merged weekly, by group). okhttp 5 is released.
+- Workload: Medium.
 
-### 1.6 设备测试只编译不执行
+### 1.6 Device test only compiles but does not execute
 
-- 证据:`ci.yml:101-103` 只跑 `compileDebugAndroidTestKotlin`。androidTest 共 208 个文件、31,204 行,其中约 101 个是 `createComposeRule` 类的纯界面测试。近 30 天有 199 次提交动过 androidTest。
-- 做法:加模拟器 job(API 34 或 35),只跑 `*/ui/*` 下的 Compose 测试,真机用例用注解排除。先放 nightly 或只在 main 上跑。
-- 工作量:中。首次跑可能暴露一批已失效的用例(推测)。
+- Evidence: `ci.yml:101-103` only runs `compileDebugAndroidTestKotlin`. androidTest has a total of 208 files and 31,204 lines, of which about 101 are pure interface tests of the `createComposeRule` class. 199 submissions have been made to androidTest in the last 30 days.
+- Method: Add a simulator job (API 34 or 35), only run the Compose test under `*/ui/*`, and use annotations to exclude real machine use cases. Put nightly first or just run it on main.
+- Workload: Medium. The first run may expose a batch of invalid use cases (speculation).
 
-### 1.7 CI 不跑 Lint
+### 1.7 CI does not run Lint
 
-- 证据:四个 workflow 里没有 `lint`;`app/lint.xml` 只关了一条规则。
-- 做法:app job 加 `:app:lintDebug`,先生成 `lint-baseline.xml` 冻结存量。detekt、ktlint 现在不加。
-- 工作量:小。
+- Evidence: There is no `lint` in the four workflows; `app/lint.xml` only has one rule turned off.
+- Method: add `:app:lintDebug` to app job, first generate `lint-baseline.xml` frozen stock. detekt and ktlint are not added now.
+- Workload: small.
 
-### 1.8 其他
+### 1.8 Others
 
-- **真实时间的测试**:`StepTimerTest.kt:16-34`、`LegacySseMcpClientTest.kt:219,251`(sleep 10 秒)、`NoticeFeedDispatcherTest.kt:300`、`RemoteConversationReaderTest.kt:28`。只改这四处,注入时钟。小。
-- **测试偏少的包**:app 的 `teach`(8 个文件对 1 个测试)、`skills`、`telegram`、`slack`、`discord`、`assistant`(0 个);core 的 `general`、`export`、`assembly`。三个渠道包结构相同,写一套共用的渠道契约测试。中。
-- **评测没有结果留痕**:`eval/README.md` 规定结果不进仓库,docs 里搜不到任何一次运行的汇总。在 `eval/` 下加一个只含数字的台账(日期、提交、模型、通过数、耗时、花费)。小。
-- **配套程序版本**:`companions/mika` 版本固定 0.1.0,写在两处;CLI 只在 ubuntu 加 Python 3.12 上测,却声明支持 3.10 和 Windows;relay 没有版本和预构建镜像。版本改单一来源,CLI 测试并进 feishu 的矩阵。中。
-- **Issue 模板**:只有 `device-report.yml`,没有 bug 模板和 `config.yml`。#1180、#293 这类空报告拦不住。小。
-- **仓库卫生**:`docs/design/prototypes` 98MB;`openspec/` 109 个文件、6.7MB,11-25 后没动;`docs/dev/` 里有带日期的一次性文档(两份 triage、`flashphone-*`、`miniapps-acceptance-*`);`docs/backup-export-import.md`、`docs/granted-folders.md` 中英不成对。小。
+- **Real time test**: `StepTimerTest.kt:16-34`, `LegacySseMcpClientTest.kt:219,251` (sleep 10 seconds), `NoticeFeedDispatcherTest.kt:300`, `RemoteConversationReaderTest.kt:28`. Only change these four places and inject the clock. Small.
+- **Packages with fewer tests**: app's `teach` (8 files to 1 test), `skills`, `telegram`, `slack`, `discord`, `assistant` (0); core's `general`, `export`, `assembly`. The three channel packages have the same structure, so write a common set of channel contract tests. middle.
+- **No results left in the evaluation**: `eval/README.md` stipulates that the results will not be entered into the warehouse, and no summary of any run can be found in the docs. Add a ledger containing only numbers (date, submission, model, number of passes, time taken, cost) under `eval/`. Small.
+- **Supporting program version**: `companions/mika` version is fixed at 0.1.0, written in two places; CLI is only tested on ubuntu plus Python 3.12, but states that it supports 3.10 and Windows; relay has no version and pre-built image. Version changed to single source, CLI testing and feishu's matrix. middle.
+- **Issue Template**: Only `device-report.yml`, no bug template and `config.yml`. #1180, #293 Such empty reports cannot be stopped. Small.
+- **Warehouse hygiene**: `docs/design/prototypes` 98MB; `openspec/` 109 files, 6.7MB, untouched after 11-25; `docs/dev/` contains one-time documents with dates (two triage, `flashphone-*`, `miniapps-acceptance-*`); `docs/backup-export-import.md`, `docs/granted-folders.md` are not paired in Chinese and English. Small.
 
-## 2. 核心运行时
+## 2. Core runtime
 
-### 2.1 模型「最大输出」没有建模
+### 2.1 The model "maximum output" is not modeled
 
-- 证据:`C/model/AnthropicModel.kt:64,383-385`,不开思考时 `DEFAULT_MAX_TOKENS = 4096`。任务里 `maxOutputTokens` 是 null,只有连接测试传值。`OpenAiCompatModel` 和 Gemini 不发上限。`models/catalog.json` 每个模型只有 c、r、t、v 四个字段。`C/agent/AgentLoop.kt:622-628`:截断的工具调用连着 3 次就结束任务。
-- 影响:走 Anthropic 协议且不开思考时,长回答和大参数工具调用(写文件、存小应用)被截断后任务失败。其他协议靠服务端默认值,行为因服务商而异。
-- 做法:目录加「最大输出」字段,四个适配器从同一处取;`ContextLimits` 的输出预留用同一个数;旁路调用(判意图、判结局、摘要)一并覆盖。
-- 工作量:中。
+- Evidence: `C/model/AnthropicModel.kt:64,383-385`, `DEFAULT_MAX_TOKENS = 4096` when not thinking. `maxOutputTokens` in the task is null, and only the connection test passes the value. `OpenAiCompatModel` and Gemini do not issue caps. Each `models/catalog.json` model has only four fields: c, r, t, and v. `C/agent/AgentLoop.kt:622-628`: The truncated tool call ends the task after 3 consecutive calls.
+- Impact: When using the Anthropic protocol and not thinking, long answers and large parameter tool calls (writing files, saving small applications) are truncated and the task fails. Other protocols rely on server defaults, and behavior varies by service provider.
+- Method: Add the "Maximum Output" field to the directory, and the four adapters are taken from the same place; the output of `ContextLimits` is reserved with the same number; bypass calls (judgment intention, judgment outcome, summary) are covered together.
+- Workload: Medium.
 
-### 2.2 响应解析失败不重试、不换备援
+### 2.2 If response parsing fails, no retry or backup will be performed.
 
-- 证据:`C/model/ModelError.kt:103-108` 的 `transient` 只含限流、网络、断流、5xx、代理不可达。`BadResponse`(「流式响应不是合法 JSON」「流式响应没有内容」)不在其中。`AgentLoop.kt:559-565` 模型异常一律结束。
-- 做法:流里的格式错和空流归进可重试,重试耗尽再换备援。非流式的确定性格式不符仍不重试。四个适配器一起改。
-- 工作量:小。
+- Evidence: `C/model/ModelError.kt:103-108`’s `transient` only includes current limiting, network, disconnection, 5xx, and agent unreachability. `BadResponse` ("The streaming response is not valid JSON" "The streaming response has no content") is not among them. `AgentLoop.kt:559-565` model exceptions will be terminated.
+- Method: If the format in the stream is wrong or the empty stream is returned, you can try again. If the retries are exhausted, switch to backup. Non-streaming deterministic format does not match and still does not retry. Change the four adapters together.
+- Workload: small.
 
-### 2.3 压缩后读到的内容丢了
+### 2.3 The content read after compression is lost
 
-- 证据:`C/agent/ContextCompressor.kt:285-295` 每步只留一行动作和结局;`:212` 模型的文字不保留。`C/agent/HistoryPruner.kt:38,157` 写了 `obsIds`,但没有任何地方消费。`SpeedFlags.kt:11` 的 `structuredCompaction = false`,它的 `FACT_KEYS` 也只有 currentApp、url、path。
-- 影响:逐页收集、比价、整理列表这类长任务,压缩后要么重读,要么凭印象编。
-- 做法:折叠时按预算留下每步读到的要点,或给一个按 `obsIds` 取回原文的只读工具。`structuredCompaction` 补齐后默认开,或删掉。
-- 工作量:中。
+- Evidence: `C/agent/ContextCompressor.kt:285-295` only retains one line of action and ending for each step; the text of the `:212` model is not retained. `C/agent/HistoryPruner.kt:38,157` wrote `obsIds`, but it was not consumed anywhere. `SpeedFlags.kt:11`'s `structuredCompaction = false`, and its `FACT_KEYS` also only have currentApp, url, and path.
+- Impact: Long tasks such as page-by-page collection, price comparison, and list sorting require either re-reading after compression or compilation based on impressions.
+- Method: When folding, leave the key points of each step according to the budget, or provide a read-only tool to retrieve the original text by pressing `obsIds`. `structuredCompaction` is enabled by default after completion, or deleted.
+- Workload: Medium.
 
-### 2.4 并行工具调用只执行第一个
+### 2.4 Parallel tool calls only execute the first one
 
-- 证据:`C/agent/AgentLoop.kt:119-120`;`C/agent/ReplyCalls.kt:32-40` 其余回 `parallel_tool_call_skipped`。core 里搜不到 `parallel_tool_calls` 或 `disable_parallel_tool_use`。
-- 影响:模型默认并行发只读调用时,每次白花一轮输出再重发。
-- 做法:先在支持的协议上发关闭并行的参数(小);更好的是同一轮里只读、不占屏幕的调用并排执行(中)。
+- Evidence: `C/agent/AgentLoop.kt:119-120`; `C/agent/ReplyCalls.kt:32-40` and the rest return to `parallel_tool_call_skipped`. `parallel_tool_calls` or `disable_parallel_tool_use` cannot be found in core.
+- Impact: When the model issues read-only calls in parallel by default, each round of output is wasted and then reissued.
+- Method: First send the parameter to turn off parallelism on the supported protocol (small); better yet, read-only calls that do not occupy the screen are executed side by side in the same round (medium).
 
-### 2.5 「内容被拒」处理不一致
+### 2.5 Inconsistent handling of "Content Rejected"
 
-- 证据:`GeminiModel.kt:338-343` 非流式抛 `ContentRefused`,`:412-416` 流式落到 `Other`。`OpenAiCompatModel` 的 `content_filter`、`AnthropicModel` 的 `refusal` 都落到 `Other`,变成空回复再重试一次。
-- 做法:四个适配器的流式和非流式路径统一映射成 `ContentRefused`。
-- 工作量:小。
+- Evidence: `GeminiModel.kt:338-343` non-streaming throws `ContentRefused`, `:412-416` falls to `Other` streaming. `OpenAiCompatModel`'s `content_filter` and `AnthropicModel`'s `refusal` all fall to `Other`, and they become empty replies and try again.
+- Method: The streaming and non-streaming paths of the four adapters are uniformly mapped to `ContentRefused`.
+- Workload: small.
 
-### 2.6 备援有两套实现
+### 2.6 There are two sets of backup implementations
 
-- 证据:`C/agent/FallbackChatModel.kt:20-74` 给前台用,只换下一个,没有重试和限流等待;`A/frontdesk/DeskModel.kt:40-44` 只有一个模型时连这层也没有。
-- 影响:前台对话遇到一次 429 就报错,任务里同样的错误会重试。
-- 做法:把 `ModelCaller` 里「暂时性错误重试加换备援」抽成共用包装。
-- 工作量:中。
+- Evidence: `C/agent/FallbackChatModel.kt:20-74` is used by the front desk, only the next one is replaced, and there is no retry and current limit waiting; `A/frontdesk/DeskModel.kt:40-44` does not even have this layer when there is only one model.
+- Impact: The front-end dialogue will report an error once it encounters 429, and the same error in the task will be retried.
+- Method: Draw the "temporary error retry and backup" in `ModelCaller` into a shared package.
+- Workload: Medium.
 
-### 2.7 主循环之外的模型调用偏多
+### 2.7 There are too many model calls outside the main loop
 
-- 证据:`AgentLoop.kt:577-592` 首次非查阅工具调用前多一次判意图,判为讨论时把主模型不带工具重问一遍;`A/task/RunTeardown.kt:114-117` 每个成功结局都判,纯问答也判。
-- 做法:判结局只在任务动过手时做;讨论改判时沿用第一次回复里的文字。
-- 工作量:小到中。费用占比未量化。
+- Evidence: `AgentLoop.kt:577-592` is judged one more time before calling the non-reference tool, and the main model is asked again without tools during discussion; `A/task/RunTeardown.kt:114-117` is judged for every successful outcome, and pure question and answer is also judged.
+- Method: Only decide the ending when the task is done; use the text in the first reply when discussing the change of judgment.
+- Effort: light to medium. The proportion of costs has not been quantified.
 
-### 2.8 死代码和半接线
+### 2.8 Dead code and half-wiring
 
-- `C/model/CircuitBreaker.kt`(约 141 行)在主代码里没有任何引用。
-- `reviewFinalAnswer = false` 之后,`C/safety/verify/Verifier.kt`(317 行)、`C/agent/AnswerReview.kt` 以及 `AgentLoopFinish.conclude` 的后半段在产品里走不到,`Verifier(` 只在测试里构造。`Grounding`、`EvidenceLedger` 仍在用。
-- 做法:删掉,或写进 roadmap 作为待恢复项并写明恢复条件。小。
+- `C/model/CircuitBreaker.kt` (about line 141) has no reference in the main code.
+- After `reviewFinalAnswer = false`, the second half of `C/safety/verify/Verifier.kt` (line 317), `C/agent/AnswerReview.kt` and `AgentLoopFinish.conclude` cannot be found in the product, and `Verifier(` is only constructed in the test. `Grounding` and `EvidenceLedger` are still in use.
+- Method: Delete it, or write it into roadmap as an item to be restored and specify the restoration conditions. Small.
 
-### 2.9 其他
+### 2.9 Others
 
-- **历史里非法的工具参数 JSON**:Anthropic、Gemini 换成 `{}`,OpenAI 兼容和 Responses 原样回传,在严格校验的服务商上可能让之后每次请求都 400(推测)。进适配器之前统一修一次。小。
-- **任务费用只为 DeepSeek 实现**:`C/model/usage/DeepSeekPricing.kt`,`RunEvent.kt:271`、`RunMetrics.kt:67` 里的字段叫 `deepSeekCost`。改成通用的「价目表加用量」。中。
-- **模型单步动作没有总时限**:`C/action/Origin.kt:75,80` 的 `actionCapMs = null`。给一个宽松的值,超时文案已有。小。
-- **每次尝试重算整段上下文估算**:`ModelCaller.attemptMember`。系统提示和工具表按内容缓存。小,耗时未测。
-- **轻量模型回复被拒时整次作废**:按运行内的拒绝率自适应。小,先从运行记录统计拒绝率。
-- **结构**:`AgentLoop` 构造参数 40 多个;`A/task/TaskRun.kt:649` 已被 ART 校验器逼着拆函数。按职责把参数收成几组。中。
+- **Illegal tool parameter JSON in history**: Anthropic and Gemini are replaced by `{}`, OpenAI compatible and Responses are returned as they are. On a service provider with strict verification, every subsequent request may get 400 (speculation). Repair it before putting in the adapter. Small.
+- **Task cost is only implemented for DeepSeek**: The fields in `C/model/usage/DeepSeekPricing.kt`, `RunEvent.kt:271`, and `RunMetrics.kt:67` are called `deepSeekCost`. Change it to the general "Price List plus Usage". middle.
+- **The single-step action of the model has no total time limit**: `actionCapMs = null` of `C/action/Origin.kt:75,80`. Give a loose value and the timeout copy is already there. Small.
+- **Recalculate the entire context estimate on each attempt**:`ModelCaller.attemptMember`. System prompts and tool tables are cached by content. Small, time-consuming and unmeasured.
+- **If the lightweight model reply is rejected, the entire response will be invalidated**: Adapt according to the rejection rate within the run. Small, first count the rejection rate from the running records.
+- **Structure**: `AgentLoop` has more than 40 construction parameters; `A/task/TaskRun.kt:649` has been forced to disassemble the function by the ART validator. Collect parameters into several groups according to responsibilities. middle.
 
-## 3. 机型与系统版本适配
+## 3. Adaptation of model and system version
 
-open issue 按根因归类:
+Open issues are classified by root cause:
 
-| 根因 | issue | 说明 |
+| root cause | issue | description |
 |---|---|---|
-| shell 身份被调试安全开关降权 | #1107,历史 #622、#789、#278、#430 | 返回键失败、恢复权限授不上、写安全设置失败是同一类 |
-| 锁屏凭据页识别 | #1083,历史 #307、#453、#570、#337、#834、#881、#1055 | 每次按一个系统补一条规则 |
-| 通话音频被系统占住 | #870 | 目前只有事后提示 |
-| 报告信息不足 | #283、#291、#293、#80、#1180 | #1180、#293 实际不是兼容性问题 |
+| The shell identity was debugged and downgraded by the security switch | #1107, history #622, #789, #278, #430 | Return key failure, recovery permission failure, and write security setting failure are all in the same category |
+| Lock screen credential page identification | #1083, history #307, #453, #570, #337, #834, #881, #1055 | Each time you press a system to add a rule |
+| The call audio is occupied by the system | #870 | Currently there are only post-event prompts |
+| Report insufficient information | #283, #291, #293, #80, #1180 | #1180, #293 are not actually compatibility issues |
 
-### 3.1 按键注入被系统拒绝时没有识别
+### 3.1 Keystroke injection is not recognized when rejected by the system
 
-- 证据:`A/cap/phone/shell/ShellInputOps.kt:36-45` 捕获所有异常只记日志,不区分「被拒」和「没窗口接」。#789 里有 `SecurityException … requires INJECT_EVENTS` 原文。`A/cap/phone/a11y/ScreenActions.kt:155-162` 返回键只有两级退路。`A/cap/phone/setup/ShellGrantHints.kt:17-22` 已知小米系和 OPPO 系的开关,但只用在恢复权限失败上。`docs/setup-guide.md` 没提这两个开关。
-- 影响:返回键、`phone_press_key`、按节奏的滑动、自绘输入框的粘贴都走注入。点按和普通滑动有无障碍手势兜着,所以自检只看到 back 失败。
-- 做法:助手把注入被拒归为单独一种结果带回;自检和 `phone_diagnose` 明说;助手起来后探一次,被拒就在设置页给一步「打开调试安全开关」。品牌适配复用 `ShellGrantHints` 的表并补上 vivo 系等,认不出的给通用提示。
-- 工作量:中。根因是推测(证据较强),先在一台小米机上开关该选项对照。此前两轮按「按键路由」假设的修复都没解决。
+- Evidence: `A/cap/phone/shell/ShellInputOps.kt:36-45` captures all exceptions and only logs them, without distinguishing between "rejected" and "no window to accept". #789 contains the original text of `SecurityException … requires INJECT_EVENTS`. The `A/cap/phone/a11y/ScreenActions.kt:155-162` return key has only two levels of retreat. `A/cap/phone/setup/ShellGrantHints.kt:17-22` knows the switches of Xiaomi series and OPPO series, but they are only used when restoring permissions fails. `docs/setup-guide.md` does not mention these two switches.
+- Impact: Return key, `phone_press_key`, rhythmic sliding, and pasting of self-drawn input boxes are all injected. There are accessibility gestures for tapping and normal swiping, so the self-check only sees back failure.
+- Method: The assistant classifies the injection rejection as a single result and brings it back; the self-test and `phone_diagnose` explain it clearly; the assistant checks it once after getting up. If it is rejected, go to the settings page to "turn on the debugging security switch". For brand adaptation, reuse the `ShellGrantHints` watch and add vivo series, etc. If it is not recognized, a general prompt will be given.
+- Workload: Medium. The root cause is speculation (the evidence is strong). First turn on and off this option on a Xiaomi machine for comparison. The previous two rounds of fixes based on the "button routing" hypothesis were not resolved.
 
-### 3.2 锁屏不支持图案,识别写死资源名
+### 3.2 The lock screen does not support patterns and recognize hard-coded resource names.
 
-- 证据:`A/device/KeyguardFields.kt:14` 只认 `com.android.systemui:id/` 前缀;`C/device/DeviceAccess.kt:13` 的 `CredentialKind` 只有 Pin、Password。
-- 影响:用图案锁屏的手机,定时任务和远程任务在锁屏时一律 `unsupported_keyguard`。
-- 做法:补图案(在 SystemUI 的图案区定向注入一笔)。识别从资源名前缀改成「锁屏焦点窗口的包、密码标志、数字键盘几何」这组通用特征,资源名只当加分项。生物识别优先页的切换按钮可按系统给已知入口。
-- 工作量:中到大。#1083 用户还提到「更新后锁屏都不解锁了」,可能是近期回归,单独跟一下。
+- Evidence: `A/device/KeyguardFields.kt:14` only recognizes the `com.android.systemui:id/` prefix; `C/device/DeviceAccess.kt:13`’s `CredentialKind` only recognizes Pin and Password.
+- Impact: For mobile phones with pattern lock screen, scheduled tasks and remote tasks will be `unsupported_keyguard` when the screen is locked.
+- Method: Fill in the pattern (directly inject a stroke into the pattern area of ​​SystemUI). The recognition is changed from the resource name prefix to a set of common features such as "package, password logo, and numeric keyboard geometry of the lock screen focus window". The resource name is only a bonus. The toggle button on the biometric priority page can be used to give known entrances to the system.
+- Workload: Medium to heavy. User #1083 also mentioned that "after the update, the lock screen is no longer unlocked." It may be that he has returned in the near future, so I will follow up separately.
 
-### 3.3 安卓 12 上锁屏运行不可用,界面没有说明
+### 3.3 Lock screen operation is not available on Android 12, and there is no explanation on the interface
 
-- 证据:`A/cap/phone/shell/ShellService.kt:740-752` 安卓 13 以下不带可信屏标志;`A/device/AndroidDeviceAccess.kt:55,92,186` 解锁返回 `api_below_33`;`A/device/ui/DeviceAccessSection.kt`、`A/task/ui/ScreenOffSetup.kt` 没有版本判断。
-- 做法:按系统版本如实显示「这台手机锁屏时不能自动运行」,不让用户存用不上的凭据;FAQ 补上差异。
-- 工作量:小。
+- Evidence: `A/cap/phone/shell/ShellService.kt:740-752` does not have a trusted screen mark for Android 13 or below; `A/device/AndroidDeviceAccess.kt:55,92,186` returns `api_below_33` after unlocking; `A/device/ui/DeviceAccessSection.kt` and `A/task/ui/ScreenOffSetup.kt` have no version judgment.
+- Method: According to the system version, "This phone cannot run automatically when the screen is locked" will be displayed truthfully, and users will not be allowed to save unused credentials; the FAQ will make up for the differences.
+- Workload: small.
 
-### 3.4 厂商识别散落,没有设备档案层
+### 3.4 Vendor identification is scattered and there is no device file layer
 
-- 证据:`DeveloperOptionsProfiles.kt`、`ShellGrantHints.kt:25`、`A/calls/CallAudioConflicts.kt:15,35`、`A/voice/SystemSpeech.kt:152` 各自维护一套 `xiaomi/redmi/poco` 之类的名单;core 里没有设备档案层。自检报告抬头只有厂商、型号、安卓版本,没有系统皮肤名称和版本,而 `DeveloperOptionsProfiles.kt:97-140` 已经能读出来。
-- 做法:在 `C/device/` 下放一个纯逻辑的 `DeviceProfile`(厂商族、系统皮肤名、大版本),识别不到是 `Generic`。上面几处都改成查它,自检和诊断信息各加一行 ROM。
-- 工作量:中。
+- Evidence: `DeveloperOptionsProfiles.kt`, `ShellGrantHints.kt:25`, `A/calls/CallAudioConflicts.kt:15,35`, and `A/voice/SystemSpeech.kt:152` each maintain a list such as `xiaomi/redmi/poco`; there is no device file layer in the core. The header of the self-test report only has the manufacturer, model, and Android version, but does not have the system skin name and version, but `DeveloperOptionsProfiles.kt:97-140` can already read it.
+- Method: Put a purely logical `DeviceProfile` (manufacturer family, system skin name, major version) under `C/device/`, and it will not be recognized as `Generic`. The above points have been changed to check it, and a line of ROM is added for self-test and diagnostic information.
+- Workload: Medium.
 
-### 3.5 厂商后台管控
+### 3.5 Manufacturer backend control
 
-- 证据:全仓库只有一句通用提示(`capsule_settings_background`);电池只查原版白名单。带自家后台管理的系统上自检「权限」项通过,进程、开机广播、闹钟仍可能被拦。
-- 做法:用结果反推。开机后首次启动发现开机广播没跑过、闹钟触发比预定晚很多,就判「后台被系统限制」并给指引。按厂商给「自启动、后台运行」设置页的跳转,打不开退回应用信息页。
-- 工作量:中。
+- Evidence: There is only one general prompt (`capsule_settings_background`) in the entire warehouse; the battery only checks the original whitelist. On a system with its own backend management, if the self-check "Permissions" item passes, processes, startup broadcasts, and alarm clocks may still be blocked.
+- How to do it: use the results to infer. When it was started for the first time after booting, it was found that the boot broadcast did not run and the alarm was triggered much later than scheduled. It was judged that "the background is restricted by the system" and gave guidance. According to the manufacturer's jump to the "Auto-start, background running" setting page, the return application information page cannot be opened.
+- Workload: Medium.
 
-### 3.6 自检
+### 3.6 Self-test
 
-- 缺三项:注入通道、恢复能力(`WRITE_SECURE_SETTINGS` 是否生效)、锁屏方式是否在支持范围。
-- 失败细节不够:actions 只报「back failed」,实际通道只在助手 logcat 里;虚拟屏失败只报异常类名;返回测试紧跟在中文输入之后,受输入法状态干扰。
-- 没有可信屏时(退回普通虚拟屏)不告知:自检「虚拟屏」项直接写 `trusted yes/no`。
-- 助手里约 130 处隐藏接口反射各自退路,没有汇总:维护一张能力表(可用、走备用、不可用),自检和诊断输出。
-- 工作量:各项小到中。
+- Three items are missing: injection channel, recovery ability (whether `WRITE_SECURE_SETTINGS` is in effect), and whether the lock screen method is within the supported range.
+- Failure details are not enough: actions only report "back failed", and the actual channel is only in the assistant logcat; virtual screen failure only reports the exception class name; the return test follows the Chinese input and is interfered by the input method status.
+- When there is no trusted screen (return to ordinary virtual screen), no notification is given: directly write `trusted yes/no` in the self-test "virtual screen" item.
+- There are about 130 hidden interfaces in the assistant that reflect their own retreats, and there is no summary: maintain a capability table (available, standby, unavailable), self-test and diagnostic output.
+- Workload: small to medium.
 
-### 3.7 其他
+### 3.7 Others
 
-- **虚拟屏尺寸取开屏那一刻的主屏**:`A/task/PhoneRuntime.kt:278-281`。任务开始时手机横着,安卓 12、13 上竖屏 App 被拉成横屏;折叠屏展开时走大屏布局,和已学路径不一致。建屏尺寸规范成竖向,大屏设备默认用手机比例。中,对成功率的影响是推测。
-- **华为、鸿蒙 4 没有无线调试入口**:`DeveloperOptionsProfiles.kt:139` 落到 aosp 档案,要等 45 秒才给电脑启动卡片。找不到开关就立刻给电脑启动和 Shizuku 两条路。小到中。
-- **开发者选项辅助的版本范围写死**:`DeveloperOptionsProfiles.kt:108-134`,新大版本自动失去辅助,OxygenOS 直接没有。超出范围先按最近一版的档案试。小。
-- **通话音频冲突只认小米**:`A/calls/CallAudioConflicts.kt:13-16`。失败时把「上行设备为空」和「被占住」分成两种结论,前者自动换重定向模式;「单向」判断前移到双向音频确认那一步。中。
-- **非 arm64 设备下错包**:README 和发布说明把通用包放第一位。小。
+- **Virtual screen size is taken as the main screen at the moment of opening the screen**: `A/task/PhoneRuntime.kt:278-281`. When the task starts, the phone is held horizontally, and the vertical screen app on Android 12 and 13 is pulled into a horizontal screen; when the folding screen is unfolded, the large screen layout is used, which is inconsistent with the learned path. The built-in screen size is standardized to be vertical, and large-screen devices use mobile phone proportions by default. , the impact on success rate is speculative.
+- **Huawei and Hongmeng 4 do not have wireless debugging entrance**: `DeveloperOptionsProfiles.kt:139` falls into the aosp file, and it takes 45 seconds to activate the card on the computer. If you can't find the switch, immediately start the computer and use Shizuku. Small to medium.
+- **The version range of developer option assistance is hard-coded**: `DeveloperOptionsProfiles.kt:108-134`, new major versions automatically lose assistance, and OxygenOS does not have it directly. If it is out of range, first click on the latest version of the file to try. Small.
+- **Call audio conflict only recognizes Xiaomi**: `A/calls/CallAudioConflicts.kt:13-16`. When it fails, "uplink device is empty" and "occupied" are divided into two conclusions. The former automatically changes to the redirection mode; the "one-way" judgment is moved forward to the two-way audio confirmation step. middle.
+- **Wrong package for non-arm64 devices**: README and release notes put general packages first. Small.
 
-各品牌专门适配现状:
+Each brand specifically adapts to the current situation:
 
-| 品牌 / 系统 | 开发者选项引导 | 调试安全开关提示 | 通话音频提示 | 后台指引 |
+| Brand/System | Developer Options Guide | Debugging Security Switch Prompts | Call Audio Prompts | Backstage Guidelines |
 |---|---|---|---|---|
-| 原版安卓、Pixel | 有 | 通用 | 通用 | 无 |
-| 小米、Redmi、POCO | 有 | 有 | 有 | 无 |
-| OPPO、一加、realme | 有(OxygenOS 无) | 有 | 通用 | 无 |
-| vivo、iQOO | 有 | 无 | 通用 | 无 |
-| 荣耀 | 有 | 无 | 通用 | 无 |
-| 三星 | 有 | 无 | 通用 | 无 |
-| 华为、鸿蒙 4 | 无 | 无 | 通用 | 无 |
-| 中兴、努比亚、魅族、摩托、传音等 | 无 | 无 | 通用 | 无 |
+| Original Android, Pixel | Yes | Universal | Universal | None |
+| Xiaomi, Redmi, POCO | Yes | Yes | Yes | No |
+| OPPO, OnePlus, realme | Yes (OxygenOS no) | Yes | Universal | No |
+| vivo, iQOO | Yes | No | Universal | No |
+| Glory | Yes | None | Universal | None |
+| Samsung | Yes | No | Universal | No |
+| Huawei, Hongmeng 4 | None | None | Universal | None |
+| ZTE, Nubia, Meizu, Motorcycle, Transsion, etc. | None | None | Universal | None |
 
-## 4. 可诊断性、存储与后台
+## 4. Diagnosability, storage and backend
 
-### 4.1 没有崩溃记录
+### 4.1 No crash records
 
-- 证据:全仓搜不到 `UncaughtExceptionHandler`、`ApplicationExitInfo`。自动拉起的入口有渠道保活、MCP、来电待机(都是 `START_STICKY`)、无障碍重绑、助手拉起,只有助手侧有限流。
-- 做法:装全局 handler 把堆栈写到 `files/crash/`;启动时读 `getHistoricalProcessExitReasons` 补上 ANR、native、低内存;用同一份记录计数,短时间内连续崩就跳过 `channels.ensureRunning`、`proactive.start`、`mcp.ensureRunning`;并进 `DiagnosticsCollector`。这也补上了 roadmap 已知问题第 2 条的缺口。
-- 工作量:小到中。
+- Evidence: `UncaughtExceptionHandler` and `ApplicationExitInfo` cannot be found in the entire warehouse. The automatic pull-up entrances include channel keep-alive, MCP, incoming call standby (all `START_STICKY`), barrier-free rebinding, and assistant pull-up. Only the assistant side has limited flow.
+- Method: Install the global handler and write the stack to `files/crash/`; read `getHistoricalProcessExitReasons` at startup and add ANR, native, and low memory; use the same record to count, skip `channels.ensureRunning`, `proactive.start`, and `mcp.ensureRunning` if they crash continuously in a short period of time; and proceed to `DiagnosticsCollector`. This also fills the gap in roadmap known issue number 2.
+- Effort: light to medium.
 
-### 4.2 正式版用户导不出失败任务的记录
+### 4.2 Official version users cannot export failed task records
 
-- 证据:`A/task/ui/RunTimelineScreen.kt:213` 只有「导出用量记录」;`mirrorToExternal` 只在 DEBUG 下;`tools/pull-logs.py` 只能读另装的 logs 包;诊断信息只带最近 3 次运行的概要。
-- 做法:「查看过程」加「导出本次记录」,复用 `RunStore.copyTo` 和 `C/remote/RunRecordExport.kt` 的脱敏,打成 zip 走系统分享。
-- 工作量:中。
+- Evidence: `A/task/ui/RunTimelineScreen.kt:213` only has "Export usage records"; `mirrorToExternal` is only under DEBUG; `tools/pull-logs.py` can only read the separately installed logs package; diagnostic information only contains summaries of the last three runs.
+- Method: "View process" and "Export this record", reuse the desensitization of `RunStore.copyTo` and `C/remote/RunRecordExport.kt`, make a zip and share it with the system.
+- Workload: Medium.
 
-### 4.3 失败被静默吞掉,日志只进 logcat
+### 4.3 Failure is swallowed silently, and the log is only entered into logcat
 
-- 证据:`runCatching` 1548 处,其中 321 处不看结果;`Log.*` 399 处全部只进 logcat;没有文件日志。
-- 做法:不逐个改。加进程内环形日志,最近几百条警告和错误定期落 `files/logs/`,随导出和诊断带出。
-- 工作量:小。
+- Evidence: `runCatching` 1548 places, of which 321 do not see the results; `Log.*` 399 places only enter logcat; there is no file log.
+- Method: Do not change one by one. With the addition of in-process ring logs, hundreds of recent warnings and errors regularly fall into `files/logs/` and are brought out with export and diagnosis.
+- Workload: small.
 
-### 4.4 备份
+### 4.4 Backup
 
-- **128MB 上限且全量进内存**:`A/backup/BackupEngine.kt:126,173,196,448`;导入也是整个 ZIP 读成字节数组。先排除可再生的大目录(第一批第 7 条),再改成逐文件流式。中。
-- **导入不看 App 版本**:清单记了 `appVersionCode`,导入时没用。高于当前版本就拒绝并提示先升级。小。
-- **范围缺口**:`app_webview`(内置浏览器登录态)、`databases/` 不进备份,文档没写。补一句说明。小。
-- **加密文件靠两张手工表登记**(`BackupEngine.kt:96-119`、`BackupPrefs.kt:41-68`),新增加密存储漏登记会以密文进包。加一条单测核对 Keystore 别名集合。小。
-- **恢复后后台写入方没停**,可能把旧数据写回(推测)。导入成功后直接结束进程。小。
+- **128MB upper limit and the entire amount is entered into the memory**: `A/backup/BackupEngine.kt:126,173,196,448`; the import also reads the entire ZIP into a byte array. First exclude large reproducible directories (Item 7 of the first batch), and then change to file-by-file streaming. middle.
+- **Import without checking the App version**: `appVersionCode` is recorded in the list, but it is useless when importing. If the version is higher than the current version, it will be rejected and prompted to upgrade first. Small.
+- **Scope Gap**: `app_webview` (built-in browser login state), `databases/` are not backed up, and the document is not written. Add an explanation. Small.
+- **Encrypted files are registered by two manual tables** (`BackupEngine.kt:96-119`, `BackupPrefs.kt:41-68`). Newly added encrypted storage missing registration will be included in the package in ciphertext. Add a single test to check the Keystore alias collection. Small.
+- **Background writing did not stop after recovery**, and old data may be written back (speculation). End the process directly after the import is successful. Small.
 
-### 4.5 数据量变大必然变慢
+### 4.5 As the amount of data increases, it will inevitably become slower.
 
-- **对话列表全量重扫**:`A/chat/ConversationStore.kt:174-198` 每次列目录,每个对话读约 8 个旁挂文件,全程持锁;`A/chat/ui/ChatWithDrawer.kt:255` 任何对话写入都触发。同一原因还有 `CapsuleThreadOps.kt:37`、`ChatConversationOps.kt:106,269`、`ProjectDeleter.kt:70`、`ConversationStore.kt:512,603,384,987`。做法:store 里维护一份进程内摘要表,写操作就地更新。中。
-- **送达和子任务账本只增不减**:`A/task/FileOutboxStore.kt:86`、`FileChildRunStore.kt:23` 每次状态变化整份重写并 fsync;运行账本已用 `retainRecent`(`FileRunStateStore.kt:128`)修过同类问题。套用同一个函数。小。
-- **单个对话每次改动整份读写**:`ConversationStore.kt:900-918,946`;读写两份手写字段表(约 30 个字段),无版本号。先用一个 `@Serializable` 的单一 codec 替掉两份手写表。中。
-- **运行记录只按「最近 30 次」保留**:`A/record/RunStore.kt:51`。渠道消息多的用户一天内滚掉,手机任务多的用户又可能上百 MB。改成按天数与次数取宽加字节上限,和 Trace 用同一套配额。小。
+- **Full rescan of conversation list**: `A/chat/ConversationStore.kt:174-198` reads about 8 side files each time the directory is listed, and each conversation is locked throughout the process; `A/chat/ui/ChatWithDrawer.kt:255` triggers any writing of the conversation. There are `CapsuleThreadOps.kt:37`, `ChatConversationOps.kt:106,269`, `ProjectDeleter.kt:70`, and `ConversationStore.kt:512,603,384,987` for the same reason. Method: Maintain an in-process summary table in the store, and write operations update it in place. middle.
+- **The delivery and sub-task ledgers only increase but not decrease**: `A/task/FileOutboxStore.kt:86` and `FileChildRunStore.kt:23` are completely rewritten and fsynced every time the status changes; similar problems have been fixed with `retainRecent` (`FileRunStateStore.kt:128`) when running the ledger. Apply the same function. Small.
+- **Single conversation changes the entire read and write each time**: `ConversationStore.kt:900-918,946`; Read and write two handwritten field tables (about 30 fields), no version number. First replace the two handwriting tables with a single codec of `@Serializable`. middle.
+- **The running records are only kept according to the "last 30 times"**: `A/record/RunStore.kt:51`. Users who have a lot of messages on the channel will log out within a day, and users who have many mobile tasks may have hundreds of MB. Change to the width plus the upper limit of bytes based on the number of days and times, and use the same set of quotas as Trace. Small.
 
-### 4.6 其他
+### 4.6 Others
 
-- **没有存储占用总览和统一清理入口**:沙箱每个工作区上限 4GiB,WebView 数据只能在内置浏览器里清。「备份与数据」页加按目录求和的列表,每项配现成的清理动作。中。
-- **App 更新后附属服务不自动恢复**:清单里没有 `MY_PACKAGE_REPLACED`。同一个 receiver 加上,走和开机一样的路。小,实际影响需真机验证。
-- **冷启动没有度量**:`A/MikaApp.kt:760-813` 主线程上有一串同步读盘和解密。先加度量,有数据再决定挪哪几项;`sharedDrafts.cleanup()` 可直接挪进已有的 IO 块。小。
-- **息屏下渠道监听没有 CPU 锁**(推测):先加进真机验证清单。
+- **No storage usage overview and unified cleanup entrance**: The upper limit of each workspace in the sandbox is 4GiB, and WebView data can only be cleared in the built-in browser. The "Backup and Data" page adds a list summarized by directory, each with ready-made cleanup actions. middle.
+- **Affiliated services will not be automatically restored after the App is updated**: `MY_PACKAGE_REPLACED` is not in the list. Add the same receiver and follow the same path as booting. Small, the actual impact needs to be verified on a real machine.
+- **No metrics for cold start**: `A/MikaApp.kt:760-813` There is a series of simultaneous disk reads and decryptions on the main thread. Add the measurement first, and then decide which items to move when the data is available; `sharedDrafts.cleanup()` can directly move into existing IO blocks. Small.
+- **There is no CPU lock for off-screen channel monitoring** (speculation): Add it to the real machine verification list first.
 
-数据存放简表:
+Data storage summary table:
 
-| 数据 | 位置 | 格式 | 进备份 | 清理 |
+| Data | Location | Format | Backup | Cleanup |
 |---|---|---|---|---|
-| 对话 | `files/conversations/` | 明文 JSON 加约 12 种旁挂文件 | 是 | 用户删除 |
-| 服务商与密钥 | `files/settings/` | JSON,密钥 AES-GCM | 是 | 无 |
-| 其它设置 | `shared_prefs/` 约 40 个 | XML | 是 | 无 |
-| 记忆、画像 | `files/memory/` | 整文件 AES-GCM | 是 | 设置里清除 |
-| 运行记录 | `files/runs/<id>/` | JSON、JSONL、JPEG | 是 | 最近 30 次 |
-| 运行、送达、子任务账本 | `files/*-v3.json` | JSON 整份重写 | 是 | runs 留 500 条;另两个无 |
-| 详细 Trace | `no_backup/harness-traces` | protobuf | 否 | 100MiB 配额 |
-| 小应用 | `files/miniapps/` | 文件加 SQLite | 是 | 用户删除 |
-| 电脑任务收件 | `databases/` | SQLite | 否 | 按时间和条数 |
-| 沙箱 | `files/sandbox/` | 文件 | 否 | 每工作区 4GiB 上限 |
-| 离线语音包 | `files/voice-models/` | 模型文件 | 否 | 设置里管理 |
-| WebView 数据 | `app_webview/` | Chromium | 否 | 内置浏览器里清 |
+| Dialogue | `files/conversations/` | Plain text JSON plus about 12 kinds of side files | Yes | User deleted |
+| Service provider and key | `files/settings/` | JSON, key AES-GCM | Yes | None |
+| Other Settings | `shared_prefs/` About 40 | XML | Yes | None |
+| Memory, image | `files/memory/` | Whole file AES-GCM | Yes | Clear in settings |
+| Running records | `files/runs/<id>/` | JSON, JSONL, JPEG | Yes | Last 30 times |
+| Running, delivery, subtask ledger | `files/*-v3.json` | JSON entire rewrite | Yes | Leave 500 entries for runs; the other two are none |
+| Detailed Trace | `no_backup/harness-traces` | protobuf | No | 100MiB Quota |
+| Mini application | `files/miniapps/` | File plus SQLite | Yes | User deletion |
+| Computer task receipt | `databases/` | SQLite | No | By time and number of items |
+| Sandbox | `files/sandbox/` | Files | No | 4GiB limit per workspace |
+| Offline voice package | `files/voice-models/` | Model file | No | Manage in settings |
+| WebView data | `app_webview/` | Chromium | No | Built-in browser clearing |
 
-## 5. 界面与多语言
+## 5. Interface and multi-language
 
-### 5.1 任务失败原因是 core 里写死的中文
+### 5.1 The reason for task failure is the hard-coded Chinese in the core
 
-- 证据:`C/agent/StopRules.kt` 多处 `TaskState.Failed("中文…")`;`C/model/ModelError.kt` 16 个中文 message。`A/chat/ui/ChatReduce.kt:111` 原样放进失败状态,`ChatCards.kt:178` 直接显示。`A/task/TaskFailureCopy.kt` 只认 `FailureCode.ModelRateLimited` 一个,其余 `null -> return state`。
-- 影响:12 种非中文界面下,失败卡、悬浮胶囊、前台结果都是中文。
-- 做法:把 StopRules、ModelError 的每种情况补成 `FailureCode` 枚举(带参数),`localizeTaskFailure` 里统一换。
-- 工作量:中。
+- Evidence: `C/agent/StopRules.kt` has multiple `TaskState.Failed("Chinese...")`; `C/model/ModelError.kt` 16 Chinese messages. `A/chat/ui/ChatReduce.kt:111` is put into the failed state as it is, and `ChatCards.kt:178` is displayed directly. `A/task/TaskFailureCopy.kt` only recognizes one `FailureCode.ModelRateLimited`, and the rest `null -> return state`.
+- Impact: Under 12 non-Chinese interfaces, failure cards, suspended capsules, and front-end results are all in Chinese.
+- Method: Complement each situation of StopRules and ModelError with `FailureCode` enumeration (with parameters), and replace them uniformly in `localizeTaskFailure`.
+- Workload: Medium.
 
-### 5.2 AI 电话的操作反馈和结束原因
+### 5.2 AI phone operation feedback and ending reasons
 
-- 证据:`A/calls/` 下约 208 行中文在 `ok()`、`fail()`、`report()`、`CallProblem()` 里;`A/calls/ui/CallSettingsScreen.kt:468,339` 直接显示。通话记录只有 10 个常量会换语言。`A/personal/PersonalRuntime.kt:44-83` 同类。
-- 做法:结果带资源 id 或枚举码加参数;记录里存码不存文案,旧记录按现有常量兜底。
-- 工作量:中到大,机械。
+- Evidence: About 208 lines of Chinese under `A/calls/` are in `ok()`, `fail()`, `report()`, `CallProblem()`; `A/calls/ui/CallSettingsScreen.kt:468,339` is displayed directly. Call logs only have 10 constants that change languages. `A/personal/PersonalRuntime.kt:44-83` similar.
+- Method: The result contains resource id or enumeration code plus parameters; the code is stored in the record without copywriting, and the old records are saved according to the existing constants.
+- Workload: Medium to heavy, mechanical.
 
-### 5.3 界面文字四套取法并存
+### 5.3 Four sets of interface text extraction methods coexist
 
-- 证据:正路是 `stringResource`、`tr()`;另有 `A/ui/ToolLabels.kt:21`(约 120 条「中文 label 对应资源」)、`localizedCallResult`、`PersonalSystemText`。三套靠「中文原文当键」,core 改一个标点界面就退回中文。
-- 做法:core 侧给稳定的键(工具名、枚举码),app 按键查资源,中文原文只作兜底。和 5.1、5.2 一起做。
-- 工作量:中。
+- Evidence: The right path is `stringResource`, `tr()`; there are also `A/ui/ToolLabels.kt:21` (about 120 "Chinese label corresponding resources"), `localizedCallResult`, and `PersonalSystemText`. The three sets rely on "Chinese original text as key", and core will return to Chinese when changing a punctuation interface.
+- Method: Provide stable keys (tool name, enumeration code) on the core side, and search resources by pressing the app key. The original Chinese text is only for the bottom line. Do it with 5.1, 5.2.
+- Workload: Medium.
 
-### 5.4 其他
+### 5.4 Others
 
-- **开源许可页说明写死中文**:`A/about/ui/LicensesScreen.kt:36-42`。搬进 `strings_about.xml`。小。
-- **技能阅读页按中文小标题配图标**:`A/skills/ui/SkillReadingView.kt:54-60`。技能草稿用固定结构键分段。小到中。
-- **通话摘要的中文提示词把跟进草稿写死成「微信」**:`A/calls/CallSummaryGenerator.kt:97`,英文版是通用说法。小。
-- **通话等页面没用全局组件**:全 app `MaterialTheme.` 67 处,60 处在 `calls/ui/`;原生 `AlertDialog` 25 处(文件库、插件、通话),`MikaDialog` 138 处;原生 `OutlinedTextField` 11 处。按类统一换。中。
-- **页面不在 `ui/` 子包**:`proactive/` 三个页面、`export/` 两个、`teach/TeachChip.kt`、`capsule/` 根下 11 个;`ui/` 根下的 `DiagnosticsSheet.kt`、`ToolLabels.kt`、`ui/terminal/` 和 `ui/viewer/` 里的 Screen 文件。清单登记的 Activity 不动。纯移动,一个 PR。小。
-- **`MikaRoot` 单函数 620 行**(`A/ui/MainActivity.kt:533-1155`):每个 Route 的装配搬到所属功能包。中。
-- **设置首页直接读写存储,59 个回调参数**(`A/settings/ui/SettingsScreen.kt`):按分组抽状态持有类。中。
-- **「Mika 知道了什么」页自带一套卡片和子页导航**(`A/proactive/ProactiveLearnScreen.kt`):把懒加载分组卡片提到 `ui/components/`。小到中。
-- **导出弹窗单函数 445 行**(`A/export/ExportConversationDialog.kt:129-574`):流程抽成状态持有类。小到中。
-- **编辑中的表单文字用 `remember`**:进程回收后丢(推测)。这一类统一成 `rememberSaveable`。小。
-- **8 处时间显示写死 24 小时制**:把 `A/task/ui/PlanTimeFormat.kt` 的格式函数提成全局共用。小。
-- **16 处可点击图标触摸区域小于 40dp**:统一用 `BarIconButton`、`FieldClearButton`。小。
-- **扇形入口固定四格**(#1084 剩余部分):`A/capsule/CapsuleLauncher.kt:73,78`。放宽成 1 到 4 个。小到中。
+- **Open source license page description written in Chinese**: `A/about/ui/LicensesScreen.kt:36-42`. Move in `strings_about.xml`. Small.
+- **The skill reading page has Chinese subtitles and icons**: `A/skills/ui/SkillReadingView.kt:54-60`. Skill drafts are segmented with fixed structure keys. Small to medium.
+- **The Chinese prompt word of the call summary is to write the follow-up draft as "WeChat"**: `A/calls/CallSummaryGenerator.kt:97`, the English version is the common saying. Small.
+- **Global components are not used in calls and other pages**: 67 places in `MaterialTheme.` for the whole app, 60 places in `calls/ui/`; 25 places in native `AlertDialog` (file library, plug-ins, calls), 138 places in `MikaDialog`; 11 places in native `OutlinedTextField`. Replace uniformly by category. middle.
+- **The page is not in the `ui/` subpackage**: three pages in `proactive/`, two in `export/`, 11 under the `teach/TeachChip.kt`, `capsule/` root; Screen files in `DiagnosticsSheet.kt`, `ToolLabels.kt`, `ui/terminal/` and `ui/viewer/` under the `ui/` root. The activity registered in the manifest does not move. Pure move, a PR. Small.
+- **`MikaRoot` single function 620 lines** (`A/ui/MainActivity.kt:533-1155`): The assembly of each Route is moved to its corresponding function package. middle.
+- **Set the home page to directly read and write storage, 59 callback parameters** (`A/settings/ui/SettingsScreen.kt`): extract status holding classes by group. middle.
+- **The "What Mika Knows" page comes with a set of cards and sub-page navigation** (`A/proactive/ProactiveLearnScreen.kt`): The lazy loading grouped cards are mentioned in `ui/components/`. Small to medium.
+- **Export pop-up window single function line 445** (`A/export/ExportConversationDialog.kt:129-574`): Process extraction status holding class. Small to medium.
+- **Form text in editing is `remember`**: lost after process recycling (speculation). This category is unified into `rememberSaveable`. Small.
+- **8 time display hard-coded 24-hour format**: Make the format function of `A/task/ui/PlanTimeFormat.kt` globally shared. Small.
+- **16 clickable icon touch areas are less than 40dp**: use `BarIconButton` and `FieldClearButton` uniformly. Small.
+- **Four-shaped fixed entrance to the sector** (remainder of #1084): `A/capsule/CapsuleLauncher.kt:73,78`. Relax to 1 to 4. Small to medium.
 
-## 6. 模型、语音、渠道等外围能力
+## 6. Peripheral capabilities such as models, voice, and channels
 
-### 6.1 实时语音工具调用总被拒(#1192)
+### 6.1 Real-time voice tool calls are always rejected (#1192)
 
-- 根因 A:`unresolvedAnonymousTurn` 只在 `A/calls/VolcRealtimeClient.kt:479,733` 置 true,没有清零处;`:537` 并进 `hasUnresolvedPriorTurn`。触发一次后整通会话每一轮都不登记转写,`A/voicecall/VoiceCallRequest.kt:72` 直接拒。
-- 根因 B:`VoiceCallRequest.kt:80` 要求模型给的 `words` 是服务商转写的子串。实时模型听的是音频,数字写法、省略词不同就拒。
-- 同类路径:运营商电话的告别判定(`A/calls/CallPcmBridge.kt:152`);前台执行器同一闸(`C/frontdesk/DeskToolExecutor.kt:162,171,177`);非官方 OpenAI 兼容地址不下发转写模型(`A/calls/OpenAiCallProtocol.kt:22,46`)。
-- 做法:标志按轮结算;`words` 核对改成容忍改写,或直接把当轮转写整句交给工具;三处闸用同一个实现。
-- 工作量:中。
+- Root cause A: `unresolvedAnonymousTurn` is only set to true in `A/calls/VolcRealtimeClient.kt:479,733` and is not cleared; `:537` goes into `hasUnresolvedPriorTurn`. After triggering once, the entire session will not be registered for transcription in every round, and `A/voicecall/VoiceCallRequest.kt:72` will directly reject it.
+- Root cause B:`VoiceCallRequest.kt:80` requires that the `words` given by the model is a substring transcribed by the service provider. The real-time model listens to audio. If the number writing and omitted words are different, it will be rejected.
+- Similar paths: farewell judgment for operator calls (`A/calls/CallPcmBridge.kt:152`); same gate for front-end actuator (`C/frontdesk/DeskToolExecutor.kt:162,171,177`); unofficial OpenAI compatible address does not deliver the transliteration model (`A/calls/OpenAiCallProtocol.kt:22,46`).
+- Method: mark settlement by turns; change `words` check to tolerate rewriting, or directly hand over the entire sentence to the tool for the current turn; use the same implementation for the three gates.
+- Workload: Medium.
 
-### 6.2 语音模型下线与清单分叉(#1097)
+### 6.2 Voice model offline and manifest bifurcation (#1097)
 
-- 证据:`A/voice/model/RetiredVoiceModels.kt:9-11` 处理了转写和实时,朗读没进表。默认朗读仍是 `gpt-4o-mini-tts`(`ProviderVoiceOffers.kt:74`、`VoiceVendors.kt:212`、`A/voice/ui/VoiceServicesScreen.kt:583`)。Gemini 朗读在 `ProviderVoiceOffers.kt:77` 是 `gemini-2.5-flash-preview-tts`,在 `VoiceVendors.kt:220` 是 `gemini-3.8-flash-tts`。
-- 做法:默认模型只留一处定义;下线表支持「无同接口替代,换到系统朗读并提示」。
-- 工作量:小到中。
+- Evidence: `A/voice/model/RetiredVoiceModels.kt:9-11` handles the transcription and real-time, and the reading is not included in the table. The default reading is still `gpt-4o-mini-tts` (`ProviderVoiceOffers.kt:74`, `VoiceVendors.kt:212`, `A/voice/ui/VoiceServicesScreen.kt:583`). Gemini reads `gemini-2.5-flash-preview-tts` on `ProviderVoiceOffers.kt:77` and `gemini-3.8-flash-tts` on `VoiceVendors.kt:220`.
+- Method: The default model only leaves one definition; the offline table supports "replacement without the same interface, switch to the system to read and prompt".
+- Effort: light to medium.
 
-### 6.3 渠道
+### 6.3 Channels
 
-- **非图片消息静默丢弃**:入站四个渠道都丢(`C/cap/wechat/WechatApi.kt:134-141` 等);出站 `A/task/ResultDelivery.kt:14` 只认图片扩展名。先在 `ChannelInbox` 加统一的「不支持的消息类型,回一句」(小);收发文件是中到大。
-- **只能「主人发起、回结果」**:定时任务不带 channelPeer(`A/task/TaskService.kt:192-200`);唯一的主动出口 `wechat_send_owner` 只有微信有;渠道任务不能建定时任务(`A/task/RunToolStage.kt:220-221`)。做法:泛化成「发给已绑定渠道的主人」,定时任务记下创建它的渠道,通话摘要、主动提醒走同一出口。中。
-- **发送语义不一致**:Discord、Slack 所有异常算失败,微信、Telegram 把 IO 异常算不确定;微信不切长文本,另三家各写一个切分器;四家都不转 Markdown。共享层提供异常映射、带上限参数的切分器、格式转换。前两项小。
-- **Discord、Slack 离线期间的消息会丢**:没有拉历史的接口。重连后按上次确认的消息 id 补拉。中。
-- **四个渠道是两组复制**:微信没用共享层(私有网络监听、退避上限 30 秒,另三家 60 秒);Discord 和 Slack 逐行相同 80% 以上;共享层 `A/channel/` 只有约 400 行。图片上限、坏图处理、引用消息里的图各不相同。合并长连接基类,图片策略提到一处。中。
-- **来源决定能力散成十几处判断**:`A/task/RunToolStage.kt` 里 8 处 `origin == RunOrigin.Ui`。收成一张「来源到能力」的表,哪些放开由维护者定。中。
+- **Non-image messages are silently discarded**: All four inbound channels are discarded (`C/cap/wechat/WechatApi.kt:134-141`, etc.); outbound `A/task/ResultDelivery.kt:14` only recognizes image extensions. First, add a unified "Message type not supported, please reply" (small) in `ChannelInbox`; the size of the sent and received files is medium to large.
+- **Only "Master initiates, returns result"**: Scheduled tasks do not have channelPeer (`A/task/TaskService.kt:192-200`); the only active exit `wechat_send_owner` is only available on WeChat; channel tasks cannot create scheduled tasks (`A/task/RunToolStage.kt:220-221`). Method: Generalize it to "send to the owner of the bound channel", use scheduled tasks to record the channel that created it, call summary, and proactively remind you to take the same exit. middle.
+- **Inconsistent sending semantics**: Discord and Slack count all exceptions as failures, WeChat and Telegram count IO exceptions as uncertain; WeChat does not cut long text, and the other three companies each write a splitter; none of the four companies convert Markdown. The shared layer provides exception mapping, slicers with upper bound parameters, and format conversion. The first two items are small.
+- **Messages in Discord and Slack during offline periods will be lost**: There is no interface to pull history. After reconnecting, press the last confirmed message ID to make up for it. middle.
+- **The four channels are two sets of copies**: WeChat does not use the shared layer (private network monitoring and backoff limit is 30 seconds, and the other three channels are 60 seconds); Discord and Slack are more than 80% identical line by line; the shared layer `A/channel/` only has about 400 lines. The upper limit of images, handling of bad images, and images in reference messages are different. Merge the long connection base class, and the picture strategy is mentioned once. middle.
+- **The source determines the ability into more than a dozen judgments**: 8 of `A/task/RunToolStage.kt` are `origin == RunOrigin.Ui`. A list of "sources to capabilities" is obtained, and which ones are released are determined by the maintainers. middle.
 
-渠道功能矩阵:
+Channel function matrix:
 
-| 功能 | 微信 | Telegram | Discord | Slack | 飞书(电脑连接器) |
+| Function | WeChat | Telegram | Discord | Slack | Feishu (Computer Connector) |
 |---|---|---|---|---|---|
-| 收发文字、图片 | 有 | 有 | 有 | 有 | 只有文字 |
-| 收发文件、语音 | 无 | 无 | 无 | 无 | 无 |
-| 离线消息补收 | 有 | 有 | 无 | 无 | 未核实 |
-| 长消息分片 | 无 | 有 | 有 | 有 | 有 |
-| 任务进度 | 无 | 无 | 无 | 无 | 部分 |
-| 指令 | 只有停止 | 只有停止 | 只有停止 | 只有停止 | 5 个 |
+| Send and receive text and pictures | Yes | Yes | Yes | Yes | Only text |
+| Send and receive files and voice | None | None | None | None | None |
+| Offline message collection | Yes | Yes | No | No | Unverified |
+| Long message fragmentation | None | Yes | Yes | Yes | Yes |
+| Task Progress | None | None | None | None | Partial |
+| Commands | Stop only | Stop only | Stop only | Stop only | 5 |
 
-### 6.4 外部 MCP 连接
+### 6.4 External MCP connection
 
-- **中途失效没有恢复**:SSE、stdio 读循环结束后不记「已断」,之后每次调用等满超时(上限 600 秒、3600 秒);Streamable HTTP 回 404 后不重新握手;OAuth 令牌只在任务开头刷新一次。三种传输统一「连接状态加每次请求现取请求头」。中。
-- **工具结果里的图片、音频、二进制只变成占位文字**:`C/cap/mcp/McpProtocol.kt:51-64`。统一写进工作区并返回路径。中。
+- **No recovery from failure in the middle**: SSE and stdio do not record "broken" after the read cycle ends, and each subsequent call waits for a full timeout (upper limit 600 seconds, 3600 seconds); Streamable HTTP does not re-handshake after returning 404; OAuth token is only refreshed once at the beginning of the task. The three types of transmissions use the same "connection status plus request headers for each request." middle.
+- **The images, audio, and binaries in the tool results are only changed to placeholder text**: `C/cap/mcp/McpProtocol.kt:51-64`. Write to the workspace uniformly and return the path. middle.
 
-### 6.5 电脑连接
+### 6.5 Computer connection
 
-- MCP 与 CLI 能力不对等:CLI 有附件上传、结果文件下载、记录导出,MCP 没有;MCP 有唤醒解锁、通话、小应用工具,CLI 没有。
-- 取消的返回字段含义相反:MCP 返回 `cancelled`,HTTP 返回 `accepted`。
-- 任务归属绑在令牌上:局域网换令牌后旧任务全部 404,USB 有迁移。
-- 网关路径导出超过 1MiB 会 502。
-- 做法:两个适配器对着 `RemoteTaskService` 逐项补齐,归属规则统一,导出分块。中。
+- The capabilities of MCP and CLI are not equivalent: CLI has attachment uploading, result file downloading, and record exporting, but MCP does not; MCP has wake-up unlocking, calling, and small application tools, but CLI does not.
+- The meaning of the return field of cancellation is opposite: MCP returns `cancelled`, HTTP returns `accepted`.
+- Task ownership is tied to the token: after the token is changed on the LAN, all the old tasks will get 404, and the USB will be migrated.
+- Exporting a gateway path exceeding 1MiB will result in 502.
+- Method: Two adapters are completed item by item facing `RemoteTaskService`, the attribution rules are unified, and the blocks are exported. middle.
 
-### 6.6 模型与语音的登记
+### 6.6 Registration of model and voice
 
-- **文本和语音两套登记**:同一把 Key 要配两次。唯一的桥 `ProviderVoiceOffers.kt:21-36` 按主机写死认三家。改成数据驱动:语音厂商声明对应哪个文本预设的主机。这是 #1118 的真实根因。中。
-- **失败转移覆盖不一致**:备援链只在任务和前台接了;通话摘要、小应用、教 Mika、应用分类这些一次性调用点没有。让 `modelFor` 的返回值自带备援链。中。
-- **实时语音抽象半成品**:火山和 OpenAI 两种方言共用 `VolcRealtimeClient`,靠 34 处 `openAi` 分支区分;协议枚举有两份。把 OpenAI 方言的事件解析拆成独立适配。中到大。
-- **语音备援**:整段识别和朗读有备援链,流式识别和实时通话没有。
-- **按模型名前缀的特判**(都在语音):`Transcriber.kt:159`(`gpt-transcribe`)、`BailianProtocol.kt:40`(`qwen-audio`)、`VendorStt.kt:141`(`qwen3-asr`)、`VoiceVoices.kt:35`(`seed-tts-1`)。
-- **厂商属性分散四处**:预设、`AllowanceRoute`、`ProviderKeySites`、`tools/models/refresh-catalog.py`。
+- **Two sets of text and voice registration**: The same Key needs to be matched twice. The only bridge, `ProviderVoiceOffers.kt:21-36`, is hardcoded into three different hosts. Changed to data-driven: The voice manufacturer declares which text default host it corresponds to. This is the true root cause of #1118. middle.
+- **Inconsistent coverage of failed transfer**: The backup chain is only connected in the task and front desk; there are no one-time call points such as call summary, mini application, teaching Mika, and application classification. Let the return value of `modelFor` have its own backup chain. middle.
+- **Real-time speech abstract semi-finished product**: The two dialects of Huoshan and OpenAI share `VolcRealtimeClient` and are distinguished by 34 `openAi` branches; there are two protocol enumerations. Split the event parsing of the OpenAI dialect into independent adaptation. Medium to large.
+- **Voice backup**: There is a backup chain for whole segment recognition and reading aloud, but not for streaming recognition and real-time calls.
+- **Special judgment based on model name prefix** (all in voice): `Transcriber.kt:159` (`gpt-transcribe`), `BailianProtocol.kt:40` (`qwen-audio`), `VendorStt.kt:141` (`qwen3-asr`), `VoiceVoices.kt:35` (`seed-tts-1`).
+- **Manufacturer attributes are scattered everywhere**: Default, `AllowanceRoute`, `ProviderKeySites`, `tools/models/refresh-catalog.py`.
 
-### 6.7 其他
+### 6.7 Others
 
-- **流程只能从界面手动开始**:`TriggerDefinition` 有小应用字段、没有流程字段。复用小应用那条路。中。
-- **插件**:manifest 的 `permissions` 只校验不联动,`annotations`、`maxCostUnits`、`author` 没有读取处;示例 `com.example.feishu/manifest.full.json` 按现行校验装不上;详情页写死文件名 `persona.conf`;升级整目录替换会丢用户改过的配置。小到中。
-- **接口有了没接线**:`Delivery.Progress` 从未被构造;`ChannelInput.Confirm`、`Stop` 没有渠道产生;MCP 连接器的预算只扣非标准字段;`C/mcp/McpServer.kt` 只有测试在用;模型组的 `GroupLimits`、`raceReadOnly` 只存不执行。逐项接上或删掉。
+- **The process can only be started manually from the interface**: `TriggerDefinition` has a small application field and no process field. Reuse small applications. middle.
+- **Plug-in**: Manifest's `permissions` only verifies but does not link, `annotations`, `maxCostUnits`, and `author` have no reading point; the example `com.example.feishu/manifest.full.json` cannot be installed according to the current verification; the file name `persona.conf` is hard-coded on the details page; upgrading the entire directory replacement will lose the configuration changed by the user. Small to medium.
+- **The interface is available but not wired**: `Delivery.Progress` has never been constructed; `ChannelInput.Confirm` and `Stop` have no channels generated; the budget of the MCP connector only deducts non-standard fields; `C/mcp/McpServer.kt` is only used for testing; `GroupLimits` and `raceReadOnly` of the model group are only saved and not executed. Add or delete items one by one.
 
-## 7. 文档
+## 7. Documentation
 
-- **`docs/dev/architecture.md`**:680 行、36 万字节,32 行超过 2000 字符,最长一行 13,142 字符;近 30 天 111 次提交改它。PR diff 看不出改了什么,并行改同一行必然冲突。超长条目拆成一条一行,第 6、15、16、19 节拆到专题文档。`DocsConsistencyTest` 读这个文件,拆的时候跟着调。中。
-- **architecture 与代码不符**:`:363` 写两种连法(实际三种);`:374` 缺 `mika_steer_task`;`:77` 导出只写 Markdown、JSON;`:171` 写四个渠道共用网络层(微信没用);没有插件、个人助手、备份章节。
-- **`docs/features.md`**:主动能力、个人助手、插件、Telegram、Discord、Slack、技能、模型组、环境变量、对话导出都没写。
-- **`docs/dev/roadmap.md:47`** 还把「微信之外的聊天渠道」列为未来计划。四个内置渠道没有用户文档。
-- **`docs/models.md`** 没有模型组的用户说明和语音厂商清单;`docs/cli.md` 缺 export 和翻页参数。
+- **`docs/dev/architecture.md`**: 680 lines, 360,000 bytes, 32 lines exceeding 2000 characters, and the longest line is 13,142 characters; it has been submitted 111 times in the past 30 days. PR diff can't tell what has been changed, and changing the same line in parallel will inevitably conflict. Extra long entries are split into one line, and sections 6, 15, 16, and 19 are split into special documents. `DocsConsistencyTest` reads this file and adjusts it when disassembling. middle.
+- **architecture does not match the code**: `:363` writes two connection methods (actually three); `:374` lacks `mika_steer_task`; `:77` exports only Markdown, JSON; `:171` writes four channels sharing the network layer (WeChat is useless); there are no plug-ins, personal assistants, and backup chapters.
+- **`docs/features.md`**: Active abilities, personal assistants, plug-ins, Telegram, Discord, Slack, skills, model groups, environment variables, and dialogue exports are not written.
+- **`docs/dev/roadmap.md:47`** also lists “chat channels other than WeChat” as future plans. There is no user documentation for the four built-in channels.
+- **`docs/models.md`** does not have the user description and voice manufacturer list of the model group; `docs/cli.md` lacks export and page turning parameters.
 
-## 需要维护者定的事
+## Things that need to be determined by the maintainer
 
-- 预设里的 OpenDesign Go、OpenCode Go 是聚合或订阅平台,和「不接中转平台」的规则是否相符。
-- 安卓 11 是否放行:门槛只来自无线配对,电脑、root、Shizuku 启动不需要安卓 12。
-- 渠道、定时这些来源各能用哪些能力。
-- 核查相关代码(`Verifier`、`AnswerReview`)删掉还是留着待恢复。
-- `openspec/` 的去留。
-- 主动能力是否走模型组的失败转移(现在只取排最前的成员)。
+- By default, OpenDesign Go and OpenCode Go are aggregation or subscription platforms, and are they consistent with the rule of "do not connect to transit platforms".
+- Whether Android 11 is released: The threshold only comes from wireless pairing, and Android 12 is not required for computer, root, and Shizuku startup.
+- What capabilities can be used by channels and timing sources?
+- Check whether the relevant codes (`Verifier`, `AnswerReview`) have been deleted or left to be restored.
+- `openspec/`’s fate.
+- Whether the active ability takes the fail transfer of the model group (now only the top member is taken).
 
-## 建议的顺序
+## Suggested order
 
-1. 第一批 8 条。
-2. 可诊断性三件(4.1、4.2、4.3):做完后其他问题才有现场可查。
-3. 模型失败路径(2.1、2.2、2.5、2.4 的发开关):长任务的无谓失败会少一截。
-4. 机型适配的两个根(3.1 注入、3.2 锁屏)加设备档案层(3.4)。
-5. 发布包(1.1 R8、1.2 大文件出仓库、1.5 依赖)。
-6. 多语言按码本地化(5.1 到 5.3)。
-7. 渠道(6.3)和压缩保留内容(2.3)。
-8. 其余结构性整理,随相关改动顺手做。
+1. First batch of 8 articles.
+2. Three things about diagnosability (4.1, 4.2, 4.3): Only after these are completed can other problems be investigated on site.
+3. Model failure path (switches of 2.1, 2.2, 2.5, 2.4): There will be less unnecessary failures in long tasks.
+4. Two roots for model adaptation (3.1 injection, 3.2 lock screen) plus device file layer (3.4).
+5. Release packages (1.1 R8, 1.2 large files out of the warehouse, 1.5 dependencies).
+6. Multi-language code-by-code localization (5.1 to 5.3).
+7. Channels (6.3) and compression retained content (2.3).
+8. Other structural adjustments will be made as the relevant changes occur.

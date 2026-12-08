@@ -75,7 +75,7 @@ interface SignInBrowser {
     fun page(failure: String?): String
 }
 
-/** 校验服务商接口地址：空、协议非 http/https、未填 Cloudflare 账号、或格式非法时返回提示。 */
+/**Verify the service provider interface address: a prompt will be returned if it is empty, the protocol is not http/https, the Cloudflare account is not filled in, or the format is illegal.*/
 internal fun baseUrlProblem(raw: String): String? {
     val trimmed = raw.trim()
     return when {

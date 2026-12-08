@@ -51,11 +51,11 @@ sealed interface FieldValue {
  * and all results are fetched back through evaluateJavascript from here. When the main document changes and the script is not there, the next call re-injects automatically.
  */
 /**
- * [useDocumentStart] 为 false 时只在加载完成后注入(系统不支持文档开始注入时就是这样;测试也用它)。
- * [downloadsOnly] 为真时页面里只装下载要用的部分(读 blob:、取下载名),不挂读屏用的 DOM 监听:用户自己的浏览器用它。
+ * When [useDocumentStart] is false, it will only be injected after loading is completed (this is the case when the system does not support document injection at the beginning; it is also used for testing))。
+ *[downloadsOnly] When true, the page only contains the part needed for downloading (read blob:, get the download name), and does not attach DOM monitoring for screen reading: the user's own browser。
  */
 class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean = true, private val downloadsOnly: Boolean = false) {
-    /** 页面上桥函数的名字;加载完成后注入时每个文档换一个(连同密钥),文档开始注入时固定用注册时的那一对。 */
+    /** The name of the bridge function on the page; change one for each document (together with the key) when injecting after loading is completed, and when the document starts to be injected, the pair at the time of registration is fixed.*/
     @Volatile internal var bridgeName = newBridgeName()
         private set
     @Volatile private var secret = UUID.randomUUID().toString()
@@ -77,8 +77,8 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     }
 
     /**
-     * 只注册文档开始注入(只做一次;主线程),当前文档不管:标签刚建好、还没加载时调,第一页起就在。
-     * 系统不支持时什么也不做,脚本留到第一次调用时再补注入。
+   * Only register the document to start injecting (only do it once; main thread). The current document is ignored: the label is just created and has not been loaded yet. It will be called from the first page.。
+   * If the system does not support it, do nothing. The script will be replenished when it is called for the first time.。
      */
     fun registerDocumentStart() {
         if (documentStartRegistered) return
@@ -145,9 +145,9 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     }
 
     /**
-     * 让页面脚本把 blob: 内容读成 base64,分段取回再解码。页面报的长度与每段内容都按 [BlobChunks] 的上限核;
-     * 网页已经 revoke 掉的 blob: 网址,页面脚本用注入时记下的内容读(见 page.js「blob: 下载」)。
-     * 每段约 2MB 的回话解析、拼接与解码都在后台线程。等结果超时、出错、被取消都让页面丢掉这份内容(页面那边另有到期自清)。
+   * Let the page script read the blob: content into base64, retrieve it in segments and then decode it. The length of the page and each piece of content are subject to the upper limit of [BlobChunks] core;
+   * The blob: URL of the web page that has been revoked. The page script reads the content noted during injection (see page.js "blob: download")。
+   * Each session of about 2MB is parsed, spliced ​​and decoded in a background thread. When the result times out, makes an error, or is canceled, the page will lose this content (there is also an expiration self-clearing function on the page.)。
      */
     suspend fun readBlob(url: String, maxBytes: Long): Blob = withContext(Dispatchers.Default) { readBlobChunks(url, maxBytes) }
 

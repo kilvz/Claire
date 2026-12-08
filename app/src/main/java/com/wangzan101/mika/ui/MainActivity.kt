@@ -272,7 +272,7 @@ class MainActivity : ComponentActivity() {
         takeDraftText(intent)
     }
 
-    /** 别处（小应用的「问 Mika」）要开一个新对话并预填输入框：和分享来的文字走同一条路，处理完同样换掉 intent。 */
+    /**Elsewhere ("Ask Mika" in the mini application), you need to open a new conversation and prefill the input box: follow the same path as the shared text, and replace the intent after processing.*/
     private fun takeDraftText(intent: Intent) {
         val text = intent.getStringExtra(EXTRA_DRAFT_TEXT)?.takeIf { it.isNotBlank() } ?: return
         requestedSharedDraft = SharedDraftRequest(SharedDraft("", text), ++shareSerial, inCurrentConversation = false)
@@ -306,7 +306,7 @@ class MainActivity : ComponentActivity() {
                 }
                 verifiedShareUris = uriStrings
                 shareJob = lifecycleScope.launch {
-                    // 分享来的是一份技能(SKILL.md、.skill,或带 SKILL.md 的 zip):直接打开「导入技能」预览,不进对话
+                    //What is shared is a skill (SKILL.md, .skill, or zip with SKILL.md): directly open the "Import Skills" preview without entering the dialogue
                     if (content.uris.size == 1) {
                         val skill = withContext(Dispatchers.IO) {
                             runCatching { com.wangzan101.mika.skills.SkillImportFlow.readUri(this@MainActivity, content.uris[0]) }.getOrNull()
@@ -350,9 +350,9 @@ class MainActivity : ComponentActivity() {
         }
         // The desktop connection is on but the service is gone (stopped by the system, or failed to come back from the background): bring it back while the UI is in the foreground
         (application as MikaApp).mcp.ensureRunning()
-        // 远程渠道的保活服务同理:Android 12+ 后台拉不起来,回到前台一并补上
+        //The same is true for the keep-alive service of remote channels: Android 12+ cannot pull up the backend, so go back to the frontend and make up for it.
         (application as MikaApp).channels.ensureRunning()
-        // 启动时因为连着崩跳过的主动能力,用户亲手打开后补上
+        //Due to the active ability of jumping over the crash at startup, the user manually opened it and added it.
         (application as MikaApp).resumeSkippedAutoStart()
     }
 
@@ -474,7 +474,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_CONVERSATION = "open_conversation"
-        /** 开一个新对话，输入框里预填这段文字（不发出）。 */
+        /**Open a new conversation and prefill this text in the input box (do not send it).*/
         const val EXTRA_DRAFT_TEXT = "draft_text"
         const val EXTRA_OPEN_CALLS = "open_calls"
         const val EXTRA_CALL_HISTORY_ID = "call_history_id"
@@ -767,12 +767,12 @@ private fun MikaRoot(
     callBar?.let { VoiceCallBar(it) { nav.bringToTop(Route.VoiceCall) } }
     Box(Modifier.weight(1f).fillMaxWidth().then(if (callBar != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
     AdaptiveWindow(navigation = sidebarPage) {
-        // 只在点击时读,放普通容器里:组合中改它不触发重组
+        //Only read when clicked, put in a normal container: changing it in the combination will not trigger reorganization
         val openDrawerAction = remember { arrayOf<() -> Unit>({}) }
         val movablePage = remember { movableContentOf<@Composable () -> Unit> { body -> body() } }
         val page: @Composable () -> Unit = {
             val openDrawer: () -> Unit = { openDrawerAction[0]() }
-    // 全局换页套滑动推入过渡;页内一律用 route 不用 nav.current:过渡动画期间旧页还在渲染,读实时状态会瞬间变脸
+    //Global page change sets sliding push transition; all pages use route instead of nav.current: the old page is still rendering during the transition animation, and the face will change instantly when reading the real-time status
     NavSlide(nav.stack, depth = { it.size }, states = screenStates, pageKey = { it.last().name }) { stack ->
     val route = stack.last()
     when (route) {
@@ -923,8 +923,8 @@ private fun MikaRoot(
         Route.VoicePacks -> com.wangzan101.mika.ui.components.PlainListTheme { com.wangzan101.mika.voice.ui.VoicePacksScreen(onBack = back) }
         Route.MiniApps -> {
             val draft = androidx.compose.ui.res.stringResource(R.string.miniapp_new_draft)
-            // 「新建」:开一个新对话,输入框预填「帮我做一个小应用：」,和别处预填文字走同一条路
-            // 列表页加上「导入」「目录」（Task 25）
+            //"New": Open a new dialog, prefill the input box with "Help me make a small application:", and follow the same path as prefilling text elsewhere.
+            //Add "Import" and "Directory" to the list page (Task 25)
             com.wangzan101.mika.miniapp.ui.MiniAppsPage(onBack = back, onNew = {
                 if (app.chat.openSharedDraft(SharedDraft("", draft), inCurrentConversation = false)) nav.reset()
             })
@@ -985,7 +985,7 @@ private fun MikaRoot(
             )
             val routeStore = remember { FileRouteStore.shared(context) }
             var routeList by remember { mutableStateOf<List<com.wangzan101.mika.core.learn.replay.Route>?>(null) }
-            // 第一次取记忆要读盘解密,放到后台线程;页面的协程跟着这一屏走
+            //The first time you retrieve the memory, you need to read the disk and decrypt it, and put it in the background thread; the coroutine of the page follows this screen.
             val vmScope = rememberCoroutineScope()
             LaunchedEffect(Unit) { routeList = withContext(Dispatchers.IO) { runCatching { routeStore.all() }.getOrNull() } }
             val vm by produceState<MemoryViewModel?>(null) {
@@ -1146,8 +1146,8 @@ private fun MikaRoot(
         )
     }
 
-    // 备份恢复好了:进程里还是导入前那份服务商、对话和项目,盘上已经是恢复回来的数据。
-    // 盖在最上面、只留「关闭 Mika」:不点它就够不着任何页面,再写的东西也就不会落在刚恢复的文件上。
+    //The backup and restoration are complete: the service provider, conversations and projects before importing are still in the process, and the restored data is already on the disk.
+    //Cover it at the top and leave only "Close Mika": no page can be reached without clicking it, and any further writing will not fall on the newly recovered file.
     val restored by BackupRestoreGate.restored.collectAsState()
     restored?.let { manifest ->
         BackupRestoredDialog(manifest, onCloseApp = { com.wangzan101.mika.MikaQuit.quit(context) })

@@ -17,7 +17,7 @@ object LinkPolicy {
         "android.settings.INTERNAL_STORAGE_SETTINGS", "android.settings.ACCESSIBILITY_SETTINGS",
     )
 
-    /** 拒绝的协议;真机测试按这张表逐个验外壳侧也拦得住。 */
+    /**Rejection of the agreement; the real machine test can be stopped by checking the shell side one by one according to this table.*/
     val BLOCKED_SCHEMES: Set<String> = setOf("intent", "file", "content", "javascript", "data", "about", "blob")
     private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
     /** The shape of an Android package name; the dispatcher also uses it to check the package / app arguments. */
@@ -25,9 +25,9 @@ object LinkPolicy {
     private const val MAX_URI = 2000
 
     /**
-     * [uri] 是不是 [sites] 里某个(包名, 域名)上的网页链接,并且指定由那个包打开:http(s)、主机就是那个域名或它的子域名,
-     * 不带用户名、端口。只看「是不是这个服务自家的网址」;那个 App 接不接这个网址,打开时由系统按它声明的链接范围判断
-     * (外壳带着包名查,没人接就返回 link_unresolved,不会落到浏览器)。
+     *[uri] Is it a web link on a certain (package name, domain name) in [sites], and specifies which package to open: http(s), the host is that domain name or its subdomain name,
+     * Without username and port. Only look at "whether it is the service's own URL"; whether the App can access this URL will be judged by the system according to the link range declared by it when it is opened.
+     *(The shell is checked with the package name. If no one picks up, it will return link_unresolved, which will not fall into the browser)。
      */
     fun onSite(uri: String?, pkg: String?, sites: Set<Pair<String, String>>): Boolean {
         if (uri == null || pkg == null || sites.isEmpty()) return false
@@ -40,7 +40,7 @@ object LinkPolicy {
         }
     }
 
-    /** null = 允许;否则是给模型看的错误说明。 */
+    /**null = allowed; otherwise an error message to the model.*/
     fun check(action: String?, uri: String?, pkg: String?): String? {
         if (action == null && uri == null) return "Give uri, or action for an Android settings page."
         if (pkg != null && !PACKAGE.matches(pkg)) return "package must be an Android package name."

@@ -40,12 +40,12 @@ fun chooseRoute(available: List<RouteDevice>, sdkInt: Int, speakerRequested: Boo
 /**
  * Call speakerphone routing: applies the decision of [chooseRoute] to the system audio.
  *
- * - API 31+:只从系统通信设备([AudioManager.availableCommunicationDevices])里选目标,setCommunicationDevice 精确选中;
- *   媒体输出里的 USB 附件等不是合法通信设备,拿去选会被系统拒。挂断 clearCommunicationDevice 恢复默认。
- * - API 29–30:speakerphone 开关(私密设备的选择由系统按连接状态自动完成);挂断恢复通话前的开关状态。
- * - 选中态始终读系统实际通信设备([route] 只反映系统读数,不记账自己的意图)。
- * - AudioDeviceCallback 热插拔:设备增减时重新决策并应用;API 31+ 另有通信设备变更监听同步系统改选。
- *   监听带会话代次,重开后旧会话遗留的回调直接忽略。
+ *- API 31+: Only select targets from system communication devices ([AudioManager.availableCommunicationDevices]), setCommunicationDevice accurately selects;
+ *USB accessories in the media output are not legal communication devices and will be rejected by the system if selected. Hang up clearCommunicationDevice and restore default。
+ *- API 29–30: speakerphone switch (selection of private device is automatically completed by the system according to the connection status); hang up and restore the switch state before the call。
+ *- The selected state always reads the actual communication device of the system ([route] only reflects the system reading and does not record its own intention)。
+ *- AudioDeviceCallback hot swap: re-decided and applied when devices are added or removed; API 31+ also has communication device change monitoring and synchronization system selection.。
+ *Monitoring has session generation, and callbacks left over from old sessions after reopening are ignored.。
  *
  * Assembly order: first have the call audio implementation enter MODE_IN_COMMUNICATION ([VoiceCallAudio.requestCallAudio]), then [begin];
  * on hang-up call [end] first to restore the route, then abandonCallAudio to leave the mode. This class does not touch audio mode or focus (that is VoiceCallAudio's domain).
@@ -65,16 +65,16 @@ class VoiceCallAudioRoute(context: Context) {
     private var speakerRequested: Boolean? = null // no opinion: automatic — plugged-in headphones take over, otherwise loudspeaker (see chooseRoute)
     private var legacySpeakerBefore = false
 
-    /** API 31+:本次通话是否成功设过显式通信设备覆盖;拒选失败时据此清掉旧覆盖。 */
+    /**API 31+: Whether explicit communication device coverage has been successfully set for this call; if the rejection fails, the old coverage will be cleared accordingly.*/
     private var explicitOverride = false
 
-    /** 每次 begin 激活递增;重开后旧会话遗留的回调凭旧代次被忽略。 */
+    /**Each begin activation is incremented; callbacks left over from the old session after reopening are ignored based on the old generation.*/
     private var sessionGen = 0L
 
-    /** 热插拔回调是否注册成功;失败时 end 不去摘一个没挂上的监听。 */
+    /**Whether the hot-swap callback is successfully registered; if it fails, end will not pick up an unmounted listener.*/
     private var hotPlugRegistered = false
 
-    /** API 31+ 的通信设备变更监听;注册成功才记句柄。 */
+    /**API 31+ communication device change monitoring; the handle is recorded only after successful registration.*/
     private var commListener: AudioManager.OnCommunicationDeviceChangedListener? = null
 
     private val hotPlug = object : AudioDeviceCallback() {
@@ -82,7 +82,7 @@ class VoiceCallAudioRoute(context: Context) {
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = refresh()
     }
 
-    /** 通话开始:接管路由并注册热插拔与通信设备变更监听。可重复调用(幂等);[speaker] 只由界面上的免提开关给。 */
+    /**Call start: Take over routing and register hot plug and communication device change monitoring. Can be called repeatedly (idempotent); [speaker] is only given by the hands-free switch on the interface.*/
     fun begin(speaker: Boolean? = null) {
         synchronized(lock) {
             if (!active) {
@@ -90,12 +90,12 @@ class VoiceCallAudioRoute(context: Context) {
                 val gen = ++sessionGen
                 explicitOverride = false
                 legacySpeakerBefore = manager.isSpeakerphoneOn
-                // 系统监听注册可能抛异常,别冲破主线程的状态收集器;注册失败只是少了回调,路由照常落地
+                //The system monitoring registration may throw an exception, so do not break through the status collector of the main thread; registration failure only means that there is no callback, and the routing is implemented as usual
                 hotPlugRegistered = runCatching {
                     manager.registerAudioDeviceCallback(hotPlug, null)
                 }.isSuccess
                 if (Build.VERSION.SDK_INT >= 31) {
-                    // 系统改选通信设备时只回读发布,不重新决策,免得和用户/系统的选择打架;旧代次的回调直接忽略
+                    //When the system changes the selection of communication equipment, it only reads back the release and does not make new decisions to avoid fighting with the user/system's choice; the callbacks of the old generation are directly ignored.
                     val listener = AudioManager.OnCommunicationDeviceChangedListener { device ->
                         synchronized(lock) {
                             if (!active || gen != sessionGen) return@synchronized
@@ -119,11 +119,11 @@ class VoiceCallAudioRoute(context: Context) {
         refresh()
     }
 
-    /** 挂断:恢复通话前的路由并摘掉监听。可重复调用(幂等);每一步独立兜底,一步失败不跳过其余清理。 */
+    /**Hang up: Restore the route before the call and remove the monitoring. Can be called repeatedly (idempotent); each step is done independently, and if one step fails, the rest of the cleanup will not be skipped.*/
     fun end() {
         synchronized(lock) {
             if (!active) return
-            // 先置 false:end 之后迟到的热插拔/通信设备回调会立即返回,绝不再选设备
+            //After setting false:end first, the late hot-plug/communication device callback will return immediately and the device will never be selected again.
             active = false
             sessionGen++
             explicitOverride = false
@@ -160,15 +160,15 @@ class VoiceCallAudioRoute(context: Context) {
     private fun applyLocked(desired: RouteDevice, available: List<RouteDevice>) {
         if (Build.VERSION.SDK_INT >= 31) {
             if (routeOf(manager.communicationDevice) != desired) {
-                // 只从系统通信设备里找目标:媒体输出里的 USB 附件等不是合法通信设备,交给 setCommunicationDevice 会被拒
+                //Only find targets from system communication devices: USB accessories in the media output are not legal communication devices and will be rejected if they are handed over to setCommunicationDevice.
                 val target = manager.availableCommunicationDevices.firstOrNull { routeOf(it) == desired }
-                // 枚举与设置之间设备可能被拔掉,或系统拒选:抛 IllegalArgumentException 也不崩
+                //The device may be unplugged between enumeration and setting, or the system may reject the selection: even if an IllegalArgumentException is thrown, it will not crash.
                 val selected = target != null && runCatching { manager.setCommunicationDevice(target) }.getOrDefault(false)
                 synchronized(lock) {
                     if (selected) {
                         explicitOverride = true
                     } else if (explicitOverride) {
-                        // 之前设过显式覆盖,这次拒选:清掉旧覆盖交给系统默认,别留在错误设备上
+                        //I have set explicit override before, but refused this time: clear the old overlay and leave it to the system default, don't leave it on the wrong device
                         if (runCatching { manager.clearCommunicationDevice() }.isSuccess) explicitOverride = false
                     }
                 }
@@ -184,7 +184,7 @@ class VoiceCallAudioRoute(context: Context) {
         }
     }
 
-    /** 系统当前实际通信设备;读不到通信设备时保留上一次的值,不拿可用集合猜听筒/扬声器。 */
+    /**The current actual communication device of the system; when the communication device cannot be read, the last value is retained, and the available set is not used to guess the receiver/speaker.*/
     private fun readSystemRoute(available: List<RouteDevice>): RouteDevice {
         if (Build.VERSION.SDK_INT >= 31) {
             return routeOf(manager.communicationDevice) ?: _route.value
@@ -198,7 +198,7 @@ class VoiceCallAudioRoute(context: Context) {
         }
     }
 
-    /** 可参与决策的设备:API 31+ 只认系统通信设备;API 29–30 用全部媒体输出(行为不变)。 */
+    /**Devices that can participate in decision-making: API 31+ only recognizes system communication devices; API 29–30 uses all media output (behavior unchanged).*/
     private fun availableDevices(): List<RouteDevice> =
         if (Build.VERSION.SDK_INT >= 31) {
             manager.availableCommunicationDevices.mapNotNull { routeOf(it) }.distinct()

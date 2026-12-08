@@ -51,7 +51,7 @@ internal fun ExpiryPreset.expiresAt(nowMs: Long, zone: ZoneId = ZoneId.systemDef
     ExpiryPreset.TwoHours -> nowMs + 2 * 60 * 60 * 1_000L
 }
 
-/** 已存的有效期对应哪个预设;自定义时间(含早先选的「两小时」)不对应任何一个,保存时原样保留。 */
+/** The saved validity period corresponds to which default; the custom time (including the "two hours" selected earlier) does not correspond to any one and will be retained as it is when saving.*/
 internal fun expiryPresetOf(expiresAtMs: Long?, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): ExpiryPreset? =
     listOf(ExpiryPreset.Forever, ExpiryPreset.Tonight).firstOrNull { it.expiresAt(nowMs, zone) == expiresAtMs }
 
@@ -185,7 +185,7 @@ private fun RuleCard(rule: CallInstruction, onToggle: (Boolean) -> Unit, onEdit:
     }
 }
 
-/** 到期时间一行:没到期是时钟图标,到期了换成「已过期」胶囊。规则卡片和编辑弹窗共用。 */
+/** Expiration time line: if it is not expired, it will be a clock icon, if it is expired, it will be replaced by an "expired" capsule. Rule cards and editing pop-ups are shared.*/
 @Composable
 private fun ExpiryLine(expiresAtMs: Long, modifier: Modifier = Modifier) {
     val c = MikaTheme.colors

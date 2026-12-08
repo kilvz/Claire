@@ -51,7 +51,7 @@ internal object MainScreenSpill {
     /** Opened into the app the user is using on the main screen: do not touch it, tell the model. */
     data class InUse(override val arrival: Arrival) : Verdict
 
-    /** 主屏上的这次事件能证明用户在亲手操作;系统触摸与文字输入事件不要求 App 另发控件点击事件。 */
+    /** This event on the home screen can prove that the user is operating by hand; system touch and text input events do not require the App to send separate control click events.*/
     fun isUserTap(eventType: Int): Boolean = when (eventType) {
         AccessibilityEvent.TYPE_VIEW_CLICKED,
         AccessibilityEvent.TYPE_VIEW_LONG_CLICKED,
@@ -61,7 +61,7 @@ internal object MainScreenSpill {
         else -> false
     }
 
-    /** 动作开始前或晚到外溢检查(lateSpill)期间主屏交互计数变过:归属说不清,保守不拉回。 */
+    /** The main screen interaction count has changed before the action starts or during the late spill check (lateSpill): the ownership is unclear, and it is conservative and will not be pulled back.*/
     fun userActive(userActiveBefore: Boolean, baselineInteractions: Long, currentInteractions: Long): Boolean =
         userActiveBefore || (baselineInteractions >= 0 && currentInteractions != baselineInteractions)
 
@@ -148,10 +148,10 @@ internal object MainScreenSpill {
     fun authenticatorUi(pkg: String, authenticators: Set<String>, hasLauncher: Boolean): Boolean =
         pkg in authenticators && !hasLauncher
 
-    /** 系统记的最后一次启动(`dumpsys activity starter` 的 mLastStarter):启动的包、由哪个包启动。 */
+    /** The last startup recorded by the system (mLastStarter of `dumpsys activity starter`): the startup package and which package was started.*/
     data class LastStart(val packageName: String, val launchedFrom: String?)
 
-    /** 从 `dumpsys activity starter` 的输出里读最后一次启动;读不出为 null。纯逻辑。 */
+    /** Read the last boot from the output of `dumpsys activity starter`; null if not read. Pure logic.*/
     fun lastStart(dump: String): LastStart? {
         val block = dump.substringAfter("mLastStarter:", "").substringAfter("mStartActivity:", "")
         if (block.isEmpty()) return null
@@ -161,8 +161,8 @@ internal object MainScreenSpill {
     }
 
     /**
-     * 要往回拉的 App 是不是用户自己从桌面、通知栏、最近任务一类系统入口([launchSurfaces])打开的:系统记的最后一次启动
-     * 正是它、由入口启动。是就不拉。这是正面证据,不靠入口有没有发点击事件(有的桌面点图标不发,#1049)。纯逻辑。
+     * Whether the app to be pulled back was opened by the user from the desktop, notification bar, recent tasks and other system entrances ([launchSurfaces]): the last launch recorded by the system
+   * It is it that is activated by the entrance. If so, don’t pull. This is positive evidence, regardless of whether the click event is sent at the entrance (some desktop icons are not sent, #1049). pure logic。
      */
     fun userLaunched(pkg: String, last: LastStart?, launchSurfaces: Set<String>): Boolean =
         last != null && last.packageName == pkg && last.launchedFrom in launchSurfaces
@@ -182,7 +182,7 @@ internal object MainScreenSpill {
         if (!a.standard || pkg in excluded) return null
         if (a.from != NEW && a.from != MAIN) return null
         if (a.now != MAIN) return null
-        // 用户先回主屏桌面或经最近任务等非标准系统导航面打开 App：这条导航链不依赖控件是否另发点击事件
+        // The user first returns to the home screen desktop or opens the App via non-standard system navigation such as recent tasks: this navigation chain does not depend on whether the control sends another click event.
         if (homeReturns.any { it in since..a.at }) return null
         if (userTaps.any { it.at in since..a.at }) return null
         // The user had just operated the main screen before the action started (between two actions there is only a

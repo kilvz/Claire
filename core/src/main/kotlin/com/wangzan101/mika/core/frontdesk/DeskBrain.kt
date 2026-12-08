@@ -116,8 +116,8 @@ class LlmBrain(
             val latest = prior.indexOfLast { it.outcome.isNotBlank() }
             for ((i, turn) in prior.withIndex()) {
                 if (turn.userText.isNotBlank()) seeded.addText(Role.User, turn.userText, Author.User)
-                // 写回会话的结果是完整原文:最近一条带全文(用户正看着它追问),更早的截短,只要知道办成了什么;
-                // 截了就标出来,是一件任务的汇报时写明怎么读剩下的
+                //The result of writing back the session is the complete original text: the most recent one has the full text (the user is looking at it and asking questions), and it was truncated earlier, as long as you know what was done;
+                //Mark it when you cut it off. When reporting on a task, write down how to read the rest.
                 val cap = if (i == latest) DESK_SEED_LATEST_MAX_CHARS else DESK_RESULT_MAX_CHARS
                 val resultOf = turn.deskTasks.singleOrNull()?.takeIf { turn.status == DeskTurn.REPORT_STATUS }
                 if (turn.outcome.isNotBlank() && seeded.isNotEmpty()) seeded.addText(Role.Assistant, clipForDesk(turn.outcome, cap, resultOf), Author.Mika)

@@ -104,7 +104,7 @@ data class GateReason(val code: String, val why: String = "", val resumable: Boo
     }
 }
 
-/** 任务失败的来源。 */
+/**The source of task failure.*/
 enum class FailKind {
     /** The agent called end_not_done, honestly reporting it could not do it. */
     GaveUp,

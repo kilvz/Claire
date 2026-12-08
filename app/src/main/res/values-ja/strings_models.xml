@@ -338,4 +338,13 @@
     <string name="provider_url_invalid">有効な http:// または https:// URL を入力してください</string>
     <string name="provider_url_duplicate">このアドレスのプロバイダーはすでに存在します</string>
     <string name="provider_url_save_failed">URL を保存できませんでした。もう一度お試しください</string>
+    <string name="account_manage_opencode">OpenCodeコンソールを開く</string>
+    <string name="account_signed_in_note_opencode">OpenCode Go サブスクリプションを使用します。使用量はこのアカウントの他のクライアントと共有されます。サインインの詳細はこの電話機に暗号化されて保存されます。</string>
+    <string name="account_signed_out_note_opencode">この電話ではサインアウトしました。 OpenCode コンソールでこのデバイスを削除することもできます。モデルの選択は保持されます。</string>
+    <string name="signin_opencode_body">OpenCode Go サブスクリプションを使用して、Claire で OpenCode Go のモデルを使用します。サインインは OpenCode のページで行われます。リクエストは OpenCode の推論ゲートウェイに直接送信されます。</string>
+    <string name="signin_opencode_code_body">OpenCode の確認ページが開きます。そこのコードが以下のコードと一致していることを確認して、承認してください。</string>
+    <string name="signin_opencode_note">これには、OpenCode のパブリック コマンドライン サインインが使用されます。サインインの詳細はこの電話機にのみ暗号化されて保存され、ログに書き込まれることはありません。</string>
+    <string name="signin_opencode_starting">OpenCode 確認ページを開くと…</string>
+    <string name="signin_opencode_title">OpenCode Go でサインインする</string>
+    <string name="signin_row_opencode">OpenCode Go サブスクリプションを使用します</string>
 </resources>

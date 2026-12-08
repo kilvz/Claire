@@ -40,7 +40,7 @@ internal class CallPcmBridge(
         onStage: (CallVoiceStage) -> Unit = {},
         /** Tools other than keypad dialing go to the phone front desk ([PhoneDesk.execute]); without a front desk everything is unsupported. */
         desk: (suspend (String, JsonObject) -> JsonObject)? = null,
-        /** 用户开了通话录音时:对方送出去的帧、AI 真正写进上行的块各抄一份(#820)。 */
+        /** When the user turns on call recording: a copy of the frame sent by the other party and a copy of the block actually written by the AI ​​to the uplink are copied (#820).*/
         recorder: CallRecorder? = null,
     ): Unit = coroutineScope {
         var stage = CallVoiceStage.Listening
@@ -337,8 +337,8 @@ internal class CallPlaybackQueue(capacityBytes: Int = MAX_PENDING_BYTES) {
 }
 
 /**
- * 双向音频算建好了:收到了对方的声音,并且开场白已经送出去声音,或者已经听出对方说的话。
- * 对方一接起来就说话时开场白会晚出声,等一轮「听、想、说」常超过门狗的 7 秒;听得出对方的话就说明电话是通的。
+ *Two-way audio is considered complete: the other party's voice has been received, and the opening remarks have been sent out, or what the other party said has been heard.。
+ *When the other party speaks as soon as he picks up, the opening remarks will be delayed. Waiting for a round of "listening, thinking, speaking" often exceeds the 7 seconds of the watchdog; if you can hear the other party's words, it means the call is open.。
  */
 internal fun callAudioHasStarted(greeting: String, downBytes: Long, upBytes: Long, heardOther: Boolean = false): Boolean =
     downBytes > 0 && (greeting.isBlank() || upBytes > 0 || heardOther)

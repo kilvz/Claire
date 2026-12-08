@@ -31,8 +31,8 @@ sealed interface Delivery {
 }
 
 /**
- * 属于某个任务的送达编号:登记确认 `accepted:<任务>`、结果 `result:<任务>`(条件没满足时 `condition:<任务>`)、
- * 渠道里的提问 `ask:<任务>:<编号>`。渠道据此把同一任务的几条消息对上,不按对话猜。
+ *Delivery number belonging to a certain task: registration confirmation `accepted:<task>`, result `result:<task>` (`condition:<task>` when the conditions are not met)、
+ *Question in the channel `ask:<task>:<number>`. Based on this, the channel matches several messages about the same task, and guesses are not based on the dialogue.。
  */
 object RunDeliveryIds {
     fun accepted(runKey: String) = "accepted:$runKey"
@@ -40,7 +40,7 @@ object RunDeliveryIds {
     fun condition(runKey: String) = "condition:$runKey"
     fun ask(runKey: String, id: String) = "ask:$runKey:$id"
 
-    /** 这条送达所属任务的编号;不属于某个任务(或编号不是上面的样子)时为 null。 */
+    /**The number of the task to which this delivery belongs; it is null when it does not belong to a task (or the number is not as shown above).*/
     fun runKey(delivery: Delivery): String? {
         val prefixes = when (delivery) {
             is Delivery.Notice -> listOf("accepted:")
@@ -52,7 +52,7 @@ object RunDeliveryIds {
         return delivery.id.removePrefix(prefix).substringBefore(':').ifEmpty { null }
     }
 
-    /** 登记确认(任务的「正在思考」占位)。 */
+    /**Registration confirmation ("Thinking" placeholder for task).*/
     fun isAccepted(delivery: Delivery) = delivery is Delivery.Notice && runKey(delivery) != null
 }
 
@@ -70,13 +70,13 @@ fun interface ChannelInputSink { suspend fun receive(input: ChannelInput) }
 
 enum class SendOutcome { Delivered, Failed, Uncertain }
 
-/** 渠道的服务端明确回了「不收」(接口报错、鉴权失败):消息肯定没发出去。各渠道的接口异常实现它。 */
+/**The server of the channel clearly responded "not received" (interface error, authentication failure): the message must not have been sent. Each channel's interface exception implements it.*/
 interface ChannelRejection
 
 /**
- * 发送时抛出的异常算哪种结局,所有渠道共用:服务端明确拒了([ChannelRejection])算失败;
- * 别的 IO 异常(断网、超时、读响应出错、HTTP 状态不对)不知道对方收没收到,算不确定;其余(本地出错)算失败。
- * 取消照常抛出。
+ *What kind of outcome is the exception thrown when sending, shared by all channels: a clear rejection by the server ([ChannelRejection]) is considered a failure;
+ *Other IO exceptions (network disconnection, timeout, read response error, incorrect HTTP status) are considered uncertain if the other party does not know whether they received it or not; the rest (local errors) are considered failures.。
+ *Cancel throws as usual。
  */
 fun sendOutcomeOf(e: Throwable): SendOutcome = when (e) {
     is kotlinx.coroutines.CancellationException -> throw e
@@ -85,7 +85,7 @@ fun sendOutcomeOf(e: Throwable): SendOutcome = when (e) {
     else -> SendOutcome.Failed
 }
 
-/** 渠道负责收发，不决定谁是主人、谁能批准。 */
+/**The channel is responsible for sending and receiving, and does not decide who is the owner or who can approve.*/
 interface Channel {
     val id: String
     val supportsImages: Boolean get() = false

@@ -9,12 +9,12 @@ import com.wangzan101.mika.core.tool.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
 
-/** 相册里的照片、视频、文件直接复制进本对话的工作区,不用开图库、文件管理器。 */
+/**Photos, videos, and files in the album can be copied directly into the workspace of this conversation without opening the gallery or file manager.*/
 internal object CopyMediaToWorkspace : AgentTool {
     override val capability get() = PHONE_DATA
     override val offScreen get() = true
     override val verb = Verb.CopyMediaToWorkspace
-    override val label = "复制相册文件"
+    override val label = "Copy album files"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true

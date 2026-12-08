@@ -47,9 +47,9 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.commons.compress)
-    // 导入别家技能时解析 SKILL.md 头部的 YAML(块文本、嵌套 metadata、多行列表)
+    //Parse the YAML (block text, nested metadata, multi-line list) in the SKILL.md header when importing other skills
     implementation(libs.snakeyaml.engine)
-    // web_fetch 直接取页面时把 HTML 转成可读文字(标题、正文、链接)
+    //web_fetch converts HTML into readable text (title, text, link) when fetching the page directly.
     implementation(libs.jsoup)
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
@@ -57,10 +57,10 @@ dependencies {
     // TLS 1.3 and exported keys in tests: use the same TLS implementation the Android platform is based on, test classpath only
     testImplementation(libs.conscrypt.openjdk.uber)
     testFixturesImplementation(libs.junit)
-    // 小应用的库在 JVM 上用 sqlite-jdbc 代替安卓的 SQLite;JdbcSqlDb 在 testFixtures 里,app 的测试也能用
+    //The library of the small application uses sqlite-jdbc on the JVM instead of Android's SQLite; JdbcSqlDb is in testFixtures, and can also be used for app testing.
     testImplementation(libs.sqlite.jdbc)
     testFixturesImplementation(libs.sqlite.jdbc)
-    // 样板小应用（MiniAppSamples）从内置技能的例子 JSON 里取清单和界面；和 core 用的是同一个库
+    //MiniAppSamples takes the list and interface from the built-in skill example JSON; it uses the same library as core
     testFixturesImplementation(libs.kotlinx.serialization.json)
 }
 

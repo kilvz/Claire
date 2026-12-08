@@ -47,16 +47,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 列表页顶上的一个动作。这里只放「新建」;「导入」「目录」由 [MiniAppsPage] 加进 [MiniAppsScreen] 的 extraActions。
+ *An action at the top of the list page. Only "New" is placed here; "Import" and "Directory" are added from [MiniAppsPage] to the extraActions of [MiniAppsScreen]。
  */
 class MiniAppsAction(val label: String, val icon: ImageVector, val tag: String, val onClick: () -> Unit)
 
-/** 列表页一行几个图标。 */
+/**There are several icons in a row on the list page.*/
 private const val COLUMNS = 4
 
 /**
- * 全部小应用(设计稿 §8.4):顶上是动作(「新建」= 开一个新对话、输入框预填「帮我做一个小应用：」,再加 [extraActions]),
- * 下面是图标网格,最近用过的在前,点一个打开它的界面。登记在后台读:进来时、回到前台时、小应用的数据变了时重读。
+ *All small applications (Design Draft §8.4): At the top are actions ("New" = open a new dialog, prefill the input box with "Help me make a small application:", and add [extraActions]),
+ *Below is the icon grid, with the most recently used one at the front. Click on one to open its interface. Register to read in the background: re-read when you come in, when you return to the foreground, or when the data of the mini application changes.。
  */
 @Composable
 fun MiniAppsScreen(onBack: () -> Unit, onNew: () -> Unit, extraActions: List<MiniAppsAction> = emptyList()) {
@@ -70,7 +70,7 @@ fun MiniAppsScreen(onBack: () -> Unit, onNew: () -> Unit, extraActions: List<Min
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    // null:还没读到
+    //null: haven’t read yet
     val apps by produceState<List<MiniAppEntry>?>(null, changes, resumes) {
         value = withContext(Dispatchers.IO) { runCatching { recent(mini.store.list()) }.getOrDefault(emptyList()) }
     }
@@ -96,7 +96,7 @@ fun MiniAppsScreen(onBack: () -> Unit, onNew: () -> Unit, extraActions: List<Min
     }
 }
 
-/** 网格里的一个:图标在上、名字在下(最多两行)。 */
+/**One in the grid: icon at the top, name at the bottom (maximum two lines).*/
 @Composable
 private fun AppTile(e: MiniAppEntry, modifier: Modifier, onClick: () -> Unit) {
     Column(
@@ -111,6 +111,6 @@ private fun AppTile(e: MiniAppEntry, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-/** 最近用过的在前(没用过的按建立时间),列表页的顺序。 */
+/**The most recently used ones first (unused ones according to creation time), in the order of the list page.*/
 internal fun recent(apps: List<MiniAppEntry>): List<MiniAppEntry> =
     apps.sortedWith(compareByDescending<MiniAppEntry> { it.usedMs }.thenByDescending { it.createdMs })

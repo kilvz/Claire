@@ -33,10 +33,10 @@ internal object StopRules {
         Closeout.NoNewData -> FailureTexts.failed(FailureCode.NoNewData(NewDataTracker.LIMIT), FailKind.Guard)
     }
 
-    /** 提醒过一次,模型仍然回了空话(或又被输出上限截断)。 */
+    /**After being reminded once, the model still responded with empty words (or was truncated by the output upper limit).*/
     fun noAnswer() = FailureTexts.failed(FailureCode.NoAnswer, FailKind.Model)
 
-    /** 退回过一次,模型的工具调用又以文字形式回来了(见 [LeakedToolCall]):不把原样的标记当回答交出。 */
+    /**After being returned once, the model's tool call comes back in text form (see [LeakedToolCall]): the original markup is not handed over as an answer.*/
     fun toolCallAsText() = FailureTexts.failed(FailureCode.ToolCallAsText, FailKind.Model)
 
     /** A model call failed (still failing after retries, or retrying is useless). */
@@ -61,5 +61,5 @@ internal object StopRules {
     }
 }
 
-/** 模型错误给用户看的说明(按界面语言,见 [FailureTexts])。 */
+/**Description of model errors for users (by interface language, see [FailureTexts]).*/
 internal fun userReason(e: ModelError): String = FailureTexts.text(FailureCode.of(e))

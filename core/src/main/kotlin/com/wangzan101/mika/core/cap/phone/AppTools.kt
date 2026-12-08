@@ -239,14 +239,14 @@ private fun withHint(r: ToolExecution, hint: String): ToolExecution {
 }
 
 /**
- * 打开之后先把开屏广告点掉(见 [SplashAdSkipper]),结果里写点了几个,模型拿到的就是广告之后的页面。
- * 系统在问打开哪一个、开到了用户主屏上、被别的窗口盖着时不动。
+ *After opening, click on the opening screen advertisement first (see [SplashAdSkipper]). A few points are written in the results. What the model gets is the page after the advertisement.。
+ *The system does not move when asking which one to open, when it is opened on the user's home screen, or when it is covered by other windows.。
  */
 private suspend fun skipSplashAd(ctx: ToolContext, p: String, opened: ActionResult, r: ToolExecution): ToolExecution {
     val ok = opened as? ActionResult.Ok ?: return r
     if (ok.chooser != null || ok.opened != null || ok.coveredBy != null) return r
     val tapped = SplashAdSkipper.run(ctx.phone.screen, p).tapped
-    // 晚来的广告(首页出来之后才弹)交给后台接着盯;点了就把模型手里那屏标成过时
+    //The ads that come late (will not be played until after the homepage comes out) are handed over to the backend to keep an eye on; when they are clicked, the screen in the model’s hand is marked as outdated.
     ctx.phone.splashWatch?.cancel()
     val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.currentCoroutineContext().minusKey(kotlinx.coroutines.Job) + kotlinx.coroutines.SupervisorJob())
     ctx.phone.splashWatch = SplashAdSkipper.watch(scope, ctx.phone.screen, p) { ctx.sessions[ctx.phone.id]?.movedByMika() }
@@ -254,7 +254,7 @@ private suspend fun skipSplashAd(ctx: ToolContext, p: String, opened: ActionResu
     return ToolExecution(JsonObject(r.content + ("splashAdSkipped" to JsonPrimitive(tapped.size))), changed = r.changed)
 }
 
-/** 到了前台却读不到窗口(安全窗口、启动画面……):照实说,免得模型以为没打开又去启动。 */
+/**When you get to the front desk, you can't see the window (security window, startup screen...): tell the truth, lest the model thinks it is not open and starts it again.*/
 private suspend fun unreadable(ctx: ToolContext, p: String, r: ToolExecution): ToolExecution {
     val s = ctx.session.peek()
     if (s?.unreadableApp != p || s.elements.any { it.meaningful }) return r

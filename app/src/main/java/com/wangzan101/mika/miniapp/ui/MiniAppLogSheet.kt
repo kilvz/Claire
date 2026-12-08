@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
-/** 撤销的结果：撤掉了、撤掉了但后来改过的跟着没了、撤了一部分（跳过了之后又改过的）、之前已经撤过、没东西可撤、没能撤。 */
+/**Result of revocation: withdrawn, withdrawn but later modified, partially withdrawn (skipped and then revised), already withdrawn before, nothing left to withdraw, failed to withdraw.*/
 enum class UndoOutcome(@StringRes val message: Int) {
     Done(R.string.miniapp_ui_undone),
     EditsRemoved(R.string.miniapp_log_undo_removed_edits),
@@ -42,8 +42,8 @@ enum class UndoOutcome(@StringRes val message: Int) {
 }
 
 /**
- * 照实说撤销的结果：引擎在 note 里写了跳过什么时就是只撤了一部分，不说成「已撤销」；
- * note 里只有「撤销插入时那一行后来改过」（[UNDO_REMOVED_EDITS]）时是撤掉了、但改动跟着没了。
+ *Tell the truth about the result of the revocation: when the engine writes in the note what to skip, it only withdraws part of it and does not say "revoked"；
+ *When there is only "the line that was modified when the insertion was undoed" ([UNDO_REMOVED_EDITS]) in the note, it is removed, but the changes are gone.。
  */
 internal fun undoOutcome(r: ActionResult?): UndoOutcome = when {
     r is ActionResult.Wrote -> when {
@@ -56,7 +56,7 @@ internal fun undoOutcome(r: ActionResult?): UndoOutcome = when {
     else -> UndoOutcome.Failed
 }
 
-/** 写入来源的种类（`user`、`mika:…`、`mcp`、`feed:…`、`script:…`、`import`），面板里写成给人看的名字。 */
+/**The type of writing source (`user`, `mika:…`, `mcp`, `feed:…`, `script:…`, `import`) is written as a name visible to others in the panel.*/
 enum class LogSource(@StringRes val label: Int?) {
     You(R.string.miniapp_log_by_you),
     Mika(R.string.miniapp_log_by_mika),
@@ -77,7 +77,7 @@ internal fun logSource(source: String): LogSource = when {
     else -> LogSource.Other
 }
 
-/** 面板里的一行：一批写入，[actions] 和 [summaries] 是这一批里的各个动作和「表 +行数」；[undoable] 时给「撤销」。 */
+/**A row in the panel: a batch of writing, [actions] and [summaries] are each action in this batch and "table + number of rows"; [undoable] means "undo".*/
 internal data class LogBatch(
     val batch: Long,
     val atMs: Long,
@@ -87,7 +87,7 @@ internal data class LogBatch(
     val undoable: Boolean,
 )
 
-/** 同一批的几行合成一行，先后不变；不是用户自己写的、也还没撤销过的才能撤销（设计稿 §7.3）。 */
+/**Several lines in the same batch are combined into one line, and the order remains unchanged; only those lines that were not written by the user themselves and have not been canceled can be undone (Design Draft §7.3).*/
 internal fun logBatches(lines: List<LogLine>, undone: Set<Long>): List<LogBatch> =
     lines.groupBy { it.batch }.map { (batch, ls) ->
         val first = ls.first()
@@ -97,13 +97,13 @@ internal fun logBatches(lines: List<LogLine>, undone: Set<Long>): List<LogBatch>
         )
     }
 
-/** 面板里最多列这么多条变化。 */
+/**There can be at most this many changes listed in the panel.*/
 private const val LOG_LINES = 100
 
 /**
- * 「变化记录」面板（设计稿 §7.3）：最近 100 条变化，一批一行：动作和摘要，时间和来源。
- * Mika、数据来源、脚本、电脑、导入写的那一批给「撤销」：在后台以用户的名义撤一次，撤的时候按钮点不了；
- * 结果照实说（撤了一部分、已经撤过、没东西可撤都不说成「已撤销」）。数据变了（别处写入、刚撤销）自动重读。
+ *"Change Record" panel (Design Draft §7.3): The last 100 changes, one batch per row: action and summary, time and source。
+ *Mika, data source, script, computer, import the written batch to "undo": withdraw once in the name of the user in the background, but the button cannot be clicked when withdrawing；
+ *The results are told truthfully (partial withdrawals, already withdrawn, and nothing left to withdraw are not regarded as "withdrawn"). Automatically reread when data changes (written elsewhere, just revoked)。
  */
 @Composable
 fun MiniAppLogSheet(appId: String, onDismiss: () -> Unit) {

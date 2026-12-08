@@ -340,4 +340,13 @@
     <string name="provider_url_invalid">Geçerli bir http:// veya https:// URL\'si girin</string>
     <string name="provider_url_duplicate">Bu adrese sahip bir sağlayıcı zaten var</string>
     <string name="provider_url_save_failed">URL kaydedilemedi; tekrar deneyin</string>
+    <string name="account_manage_opencode">OpenCode Konsolunu Aç</string>
+    <string name="account_signed_in_note_opencode">OpenCode Go aboneliğinizi kullanma. Kullanım bu hesaptaki diğer müşterilerle paylaşılır. Oturum açma ayrıntıları bu telefonda şifrelenmiş olarak saklanır.</string>
+    <string name="account_signed_out_note_opencode">Bu telefonda oturum kapatıldı. Bu cihazı OpenCode Konsolu\'ndan da kaldırabilirsiniz. Model seçimleri saklıdır.</string>
+    <string name="signin_opencode_body">OpenCode Go aboneliğinizle Claire\'de OpenCode Go modellerini kullanın. Oturum açma OpenCode\'un sayfasında gerçekleşir; istekler doğrudan OpenCode\'un çıkarım ağ geçidine gider.</string>
+    <string name="signin_opencode_code_body">OpenCode onay sayfası açık. Oradaki kodun aşağıdaki kodla eşleşip eşleşmediğini kontrol edin ve onaylayın.</string>
+    <string name="signin_opencode_note">Bu, OpenCode\'un genel komut satırında oturum açma özelliğini kullanır. Oturum açma ayrıntıları yalnızca bu telefonda şifrelenmiş olarak saklanır ve hiçbir zaman günlüklere yazılmaz.</string>
+    <string name="signin_opencode_starting">OpenCode onay sayfası açılıyor…</string>
+    <string name="signin_opencode_title">OpenCode Go ile oturum açın</string>
+    <string name="signin_row_opencode">OpenCode Go aboneliğinizi kullanır</string>
 </resources>

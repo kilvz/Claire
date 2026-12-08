@@ -20,7 +20,7 @@ object AttachmentLines {
 
     fun sizeLabel(bytes: Long): String = when {
         bytes < 1024 -> "$bytes B"
-        // 四舍五入后会到 1024 KB 的,改按 MB 写
+        //After rounding, it will be 1024 KB, so write it in MB instead.
         bytes < 1024 * 1024 - 512 -> "${(bytes + 512) / 1024} KB"
         else -> String.format(java.util.Locale.ROOT, "%.1f MB", bytes / (1024.0 * 1024.0))
     }

@@ -4,11 +4,11 @@ import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.RunOrigin
 
 /**
- * 开跑时为定时任务、已授权的远程渠道任务、本机开关开着的界面任务、或「允许远程亮屏与解锁」开着的电脑任务(MCP)提供解锁；
- * 实际解锁时仍重新读取对应授权。子任务永远拿不到解锁授权。
+ *When running, unlocking is provided for scheduled tasks, authorized remote channel tasks, interface tasks with the local switch turned on, or computer tasks (MCP) with "Allow remote screen brightening and unlocking" turned on.；
+ *The corresponding authorization will still be re-read when actually unlocking. Subtasks can never be unlocked.。
  *
- * 渠道任务问的是「这个渠道能不能解锁」:[channelUnlock] 按渠道 id 返回该渠道复核 peer 授权的判定,
- * 渠道不支持解锁(或不认识)时返回 null。不按渠道 id 逐个写死。
+ *The channel task asks "Can this channel be unlocked?": [channelUnlock] Return to the channel according to the channel id to review the determination of peer authorization.,
+ *Returns null if the channel does not support unlocking (or is not recognized). Do not write down each channel ID one by one.。
  */
 internal fun taskUnlockAuthorization(
     origin: RunOrigin,
@@ -22,7 +22,7 @@ internal fun taskUnlockAuthorization(
         channelUnlock(p.channelId)?.takeIf { it(p) }?.let { canUnlock -> { canUnlock(p) } }
     }
     origin == RunOrigin.Ui && localUnlockEnabled() -> ({ localUnlockEnabled() })
-    // 电脑本来就能用 mika_unlock_device 按同一个开关解锁;交来的任务锁屏时照此自己解锁,不再停在「等待解锁」
+    //The computer can originally be unlocked using mika_unlock_device by pressing the same switch; when the handed-in task is locked, it will be unlocked by itself, and will no longer stop at "waiting to be unlocked"
     origin == RunOrigin.Mcp && remoteUnlockEnabled() -> ({ remoteUnlockEnabled() })
     else -> null
 }

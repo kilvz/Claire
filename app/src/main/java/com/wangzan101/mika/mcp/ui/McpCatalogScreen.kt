@@ -255,7 +255,7 @@ private fun CategoryChips(categories: List<String>, selected: String, onSelect: 
     }
 }
 
-/** 一张卡拆成懒加载的行时,每行的圆角:首行上圆、末行下圆。 */
+/** When a card is split into lazy-loaded rows, the corners of each row will be rounded: the first row will be rounded at the top, and the last row will be rounded at the bottom.*/
 @Composable
 private fun rowShape(i: Int, n: Int): RoundedCornerShape {
     val r = if (LocalPlainList.current) 22.dp else MikaRadius.Card

@@ -14,7 +14,7 @@ import com.wangzan101.mika.chat.ui.Exchange
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** 设置里「悬浮胶囊」的三选一;存成名字,认不出(没设过、旧版本)时是默认的「一直显示」(随时能点开扇形问这一屏)。 */
+/** Choose one of the three options for "Suspended Capsule" in the settings; save it as a name, and when you don't recognize it (never set it up, old version), the default is "Always show" (you can click on the fan-shaped screen to ask this screen at any time).*/
 enum class CapsuleMode {
     Off, DuringTasks, Always;
 
@@ -97,7 +97,7 @@ data class CapsuleInputs(
     val fullscreen: Boolean = false,
     /** How many notices the proactive feature judged worth reminding and the user has not seen in the reminder list yet (only the count, none of the notification text). */
     val notices: Int = 0,
-    /** 用户在 Mika 里此刻开着的对话(见 [com.wangzan101.mika.chat.CurrentChat]);只在 [mikaInForeground] 时算看过它。 */
+    /** The user's current open conversation in Mika (see [com.wangzan101.mika.chat.CurrentChat]); it is only viewed when [mikaInForeground] is used.*/
     val viewing: String? = null,
 )
 
@@ -144,22 +144,22 @@ sealed interface CapsuleView {
 }
 
 /**
- * 胶囊的纯逻辑:每次输入变了(或到了 [nextChangeAt])调 [update],得到此刻该显示什么。规则:
- * - 不显示:开关关着、无障碍服务不可用、Mika 自己的界面在前台、屏幕关着或锁着;
- * - 一次只显示最要紧的那件事,优先级见 [CapsuleKind];好几件事时拼上「共 N 件」,有要你处理的变橙:「1 件要你处理 · 共 2 件」;
- * - 平时是一颗图标:在跑、等条件时只在圈和角标上变,换了一步不展开;
- * - 有要你处理的、而用户还没在卡片里看过它时展开成胶囊,一直停着,直到打开卡片或那件事不再要你;
- *   打开卡片时看到的那几件(同一件事、同一个等待)记为看过,收起后回到一颗(橙色),来了新的才再展开;
- * - 办好了 / 没办成 / 已停止先展开 [PILL_MS],再缩回一颗带着结果角标,共停 [LINGER_MS] 后消失(「一直显示」时回到图标);
- *   消失后扇形里的「看结果」入口还留着,直到用户看过那件事(见 [unseen]);
- *   在卡片里看过的直接是一颗;卡片展开着时这段时间停表:用户正看着的结果不会被收走,收起卡片后接着走剩下的时间;
- *   停完消失的不再回来(调用方之后还列着它也不算);对话删掉了([forget])时它已结束的任务马上消失;
- * - 没有任务、结果也停完了,而任务结束后留下的那一页还在后台运行时,展开成「后台网页运行中」一直停着(开关是「从不显示」时照样不显示,
- *   只靠通知);
- * - 再没有别的事、开关是「一直显示」时,有判为值得提醒、还没看过的通知就在图标角上写个数([CapsuleKind.Notice]),不展开、不计时;
- * - 同一件事、同一个状态里换句时每句至少停 [MIN_SENTENCE_MS],这期间来的只留最后一句;换了状态或换了一件事马上换。
- * 卡片按什么先后挑那一件见 [cardRuns]。
- * [reasonLabel] 把接管原因(login 等)换成给人看的名字,认不出为 null。时间由调用方给,测试里用假时钟。
+ *The pure logic of the capsule: every time the input changes (or reaches [nextChangeAt]), call [update] to get what should be displayed at the moment. regulation:
+ *- Not shown: the switch is off, accessibility services are not available, Mika's own interface is in the foreground, the screen is off or locked;
+ * - Only the most important thing is displayed at a time, see [CapsuleKind] for priority; when there are multiple things, spell "N items in total", and those that need you to deal with will turn orange: "1 item needs to be dealt with by you · 2 items in total"」;
+ *- Normally it is an icon: when running, etc., it only changes on the circle and corner mark, and it does not move after changing a step.;
+ *- When there is something for you to deal with and the user has not seen it in the card, expand it into a capsule and stay there until the card is opened or the thing is no longer needed. You;
+ * The few things you see when you open the card (the same thing, the same waiting) are recorded as seen. After you put them away, they return to one (orange), and they are expanded when new ones come;
+ * - Completed / Not completed / Stopped. Expand [PILL_MS] first, then retract one with the result icon, stop [LINGER_MS] together and then disappear (return to the icon when "always displayed"));
+ * After disappearing, the "View Results" entry in the sector remains until the user has viewed the event (see [unseen]);
+ *What is seen in the card is directly one; when the card is unfolded, the clock is stopped during this period: the result the user is looking at will not be taken away, and the remaining time will be continued after the card is put away.;
+ *If it disappears after it is stopped, it will not come back (it does not count if it is still listed after the caller); when the dialogue is deleted ([forget]), its completed task will disappear immediately.;
+ *- There is no task and the results are stopped. However, when the page left after the task is still running in the background, it expands to "Background webpage running" and remains stopped (it still does not appear when the switch is "Never show").,
+ * Just rely on notifications);
+ *- When there is nothing else and the switch is "Always display", if there are notifications that are deemed worthy of reminder and have not been seen yet, write a number ([CapsuleKind.Notice]) in the corner of the icon, do not expand or count them.;
+ *- When changing sentences within the same thing and the same state, pause at least [MIN_SENTENCE_MS] for each sentence. During this period, only the last sentence is left; when changing states or changing one thing, immediately change。
+ * See which card to choose in which order [cardRuns]。
+ *[reasonLabel] Replace the reason for takeover (login, etc.) with a human-readable name. If not recognized, it will be null. The time is given by the caller, and false time is used in the test.clock。
  */
 class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
     private class Ended(val run: CapsuleRun, val at: Long)
@@ -177,11 +177,11 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
     /** Items that need you and results the user has seen in the card: they no longer expand into a pill. */
     private val seen = HashSet<Mark>()
     /**
-     * 办完了、用户还没看过的结果,最近结束的在前,最多 [UNSEEN_KEEP] 件:胶囊停完回到别的样子后,扇形里照样有它的「看结果」入口。
-     * 在卡片里看了那个对话、在 Mika 里开着那个对话([viewed])、对话删掉([forget])、关掉胶囊时拿掉。
+     * The results that have been completed and have not been viewed by the user, the most recently completed ones are listed first, with a maximum of [UNSEEN_KEEP] results: After the capsule stops and returns to another state, there will still be its "View Results" entrance in the sector.
+   * Tmake it when you have viewed the conversation in the card, opened the conversation in Mika ([viewed]), deleted the conversation ([forget]), or closed the capsule.。
      */
     private val unseenRuns = ArrayList<CapsuleRun>()
-    /** 卡片展开起的时刻;展开着时结束的任务不往下计时。 */
+    /** The moment when the card is expanded; tasks that end while the card is expanded will not count down.*/
     private var frozenSince: Long? = null
     private var lastRuns: List<CapsuleRun> = emptyList()
 
@@ -210,12 +210,12 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         dropped.retainAll(keys)
         inputs.runs.filter { it.state.ended() && it.key !in dropped && it.key !in ended }.forEach {
             ended[it.key] = Ended(it, frozenSince ?: now)
-            // 新办完的排在最前,挤掉放不下的旧的
+            // The newly completed ones are at the front of the queue, and the old ones that cannot be accommodated are squeezed out.
             unseenRuns.removeAll { u -> u.key == it.key }
             unseenRuns.add(0, it)
             while (unseenRuns.size > UNSEEN_KEEP) unseenRuns.removeAt(unseenRuns.lastIndex)
         }
-        // 关掉了胶囊:留着的结果入口一起清掉;在 Mika 里开着那个对话就算看过了
+        // After closing the capsule: the remaining result entries will be cleared together; if you keep that dialogue open in Mika, you have seen it.
         if (inputs.mode == CapsuleMode.Off) unseenRuns.clear()
         if (inputs.mikaInForeground) inputs.viewing?.let(::viewed)
         if (frozenSince == null) drop(ended.filterValues { now - it.at >= LINGER_MS }.keys)
@@ -242,18 +242,18 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         return throttle(candidate, now)
     }
 
-    /** 对话 [conversationId] 删掉了:它已结束的任务马上从胶囊和卡片上拿掉(留着的结果入口也是),进行中的照旧。 */
+    /** Conversation [conversationId] is deleted: its completed tasks are immediately removed from the capsule and card (as are the remaining result entries), and the ongoing tasks remain as before.*/
     fun forget(conversationId: String) {
         drop(ended.filterValues { it.run.conversationId == conversationId }.keys)
         viewed(conversationId)
     }
 
-    /** 用户看过了对话 [conversationId](卡片里展开着它、在 Mika 里开着它):它办完的结果不再留入口。 */
+    /** The user has watched the conversation [conversationId] (it is unfolded in the card and opened in Mika): The result will no longer be entered. */
     fun viewed(conversationId: String) {
         unseenRuns.removeAll { it.conversationId == conversationId }
     }
 
-    /** 办完了还没看过的结果(最近结束的在前,见 [unseenRuns]):扇形里每件一个「看结果」入口,胶囊回到空闲后也还在。 */
+    /** The results that have been completed but have not been seen yet (the most recently completed ones are first, see [unseenRuns]): Each item in the fan has a "see results" entrance, and the capsule will still be there after it returns to idle.*/
     fun unseen(): List<CardRun> = unseenRuns.map { r ->
         val (kind, text) = endedLine(r.state)
         CardRun(r, kind, text)
@@ -423,7 +423,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         const val PILL_MS = 4_000L
         /** How long it stays in total after finishing (the expanded stretch plus the stretch as a single icon with a badge). */
         const val LINGER_MS = 10_000L
-        /** 办完没看的结果在扇形里最多留几件入口。 */
+        /** If you finish the work but haven’t read the results, leave at most a few entries in the fan shape.*/
         const val UNSEEN_KEEP = 1
         val HANDED_OVER: String get() = tr(R.string.capsule_you_handle)
         val THINKING: String get() = tr(R.string.capsule_thinking)

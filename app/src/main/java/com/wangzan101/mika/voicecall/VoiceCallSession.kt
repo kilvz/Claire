@@ -379,7 +379,7 @@ class VoiceCallSession(
     }
 
     private suspend fun readEvents(realtime: CallRealtimeSession, queue: CallPlaybackQueue): Unit = coroutineScope {
-        // OpenAI 的当轮转写和回复并行生成,function_call 可能先到:先扣住,等转写登记(最多 HELD_CALL_MS)再过闸
+        //OpenAI's current round of writing and reply are generated in parallel, function_call may arrive first: hold it first, wait for the writing to be registered (up to HELD_CALL_MS) and then pass the gate
         val held = mutableListOf<VolcRealtimeEvent.FunctionCall>()
         var awaitingTranscript = false
         var holdTimer: Job? = null
@@ -418,7 +418,7 @@ class VoiceCallSession(
                 }
                 VolcRealtimeEvent.UserSpeaking, VolcRealtimeEvent.AssistantInterrupted -> {
                     if (event == VolcRealtimeEvent.UserSpeaking) markActivity(fromMika = false)
-                    // 用户又开口:上一句话授权的调用到此为止
+                    //The user spoke again: The call authorized by the previous sentence ends here.
                     if (event == VolcRealtimeEvent.UserSpeaking) {
                         releaseHeld()
                         requestGate.onUserTurnStart()
@@ -435,7 +435,7 @@ class VoiceCallSession(
                     onUserTranscript(event.text, event.isFinal)
                     if (event.isFinal && event.isCurrentTurn) _turn.value = VoiceCallTurn.Thinking
                     if (event.isFinal) requestGate.onTranscriptionObserved()
-                    // 先登记当轮 final+complete 转写,之后的 function_call 才有资格过闸
+                    //First register the current round of final+complete transcription, and then the subsequent function_call will be eligible to pass the gate.
                     if (event.isFinal && event.isCompleteFinal && event.isCurrentTurn && !event.hasUnresolvedPriorTurn) {
                         requestGate.onUserTranscript(event.text)
                     }
@@ -465,8 +465,8 @@ class VoiceCallSession(
     }
 
     /**
-     * 带原话(words)的前台工具先过安全闸,放行的原话核对过是在复述当轮转写,换成整句交出去;
-     * 不带原话的照样交出去,由前台执行器拒掉(四个工具都要原话)。
+     *The front-end tools with the original words (words) go through the security gate first. The original words that are released are verified to be rewritten during the retelling turn, and then handed over in full sentences.;
+     *Those without original words will still be handed over and will be rejected by the front-end executor (all four tools must have original words)。
      */
     private fun handleFunctionCall(realtime: CallRealtimeSession, event: VolcRealtimeEvent.FunctionCall) {
         if (event.name !in VolcRealtimeProtocol.deskToolNames) return
@@ -586,7 +586,7 @@ class VoiceCallSession(
         /** How long playback has been stopped before the turn is considered finished. */
         const val SPEAKING_IDLE_MS = 700L
         const val TURN_POLL_MS = 100L
-        /** 当轮转写还没到时,工具调用最多扣这么久再过闸。 */
+        /**When the rotation write has not yet arrived, the tool call will be delayed for this long at most before passing the gate.*/
         const val HELD_CALL_MS = 3_000L
         private const val MAX_ASSISTANT_TURN_CHARS = 1_024
         private const val LEVEL_FULL_SCALE = 8_000.0

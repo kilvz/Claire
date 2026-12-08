@@ -11,7 +11,7 @@ import com.wangzan101.mika.core.cap.mcp.McpCatalogParser
 object McpCatalogAssets {
     const val ASSET_PATH = "mcp/catalog.json"
 
-    /** 目录文案必须覆盖的 UI 语言;服务专有名称不翻译。 */
+    /**Catalog copy must cover the UI language; service distinguished names are not translated.*/
     val REQUIRED_LOCALES: List<String> = listOf("en", "zh", "zh-Hant", "ar", "fa", "ja", "ko", "es", "pt", "ru", "id", "tr", "vi")
 
     fun load(context: Context): McpCatalog = parse(

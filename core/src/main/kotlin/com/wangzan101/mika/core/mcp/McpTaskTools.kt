@@ -26,7 +26,7 @@ class McpTaskTools(
     device: DeviceAccess? = null,
     calls: com.wangzan101.mika.core.calls.PhoneCallPort? = null,
     miniapps: com.wangzan101.mika.core.miniapp.MiniAppPort? = null,
-    /** 装一个 .mikaapp（和导入页同一条路）；为 null 时没有 mika_miniapp_import。 */
+    /**Install a .mikaapp (same path as the import page); when null, there is no mika_miniapp_import.*/
     miniappInstall: (suspend (com.wangzan101.mika.core.miniapp.PackageContent) -> com.wangzan101.mika.core.miniapp.InstallResult)? = null,
 ) {
     constructor(tasks: RemoteTasks, pollMs: Long = 250, device: DeviceAccess? = null) :
@@ -140,7 +140,7 @@ class McpTaskTools(
                 }
             }
             else -> {
-                // 会动手机的设备、通话工具和小应用写入:暂停时和任务工具同样拒;读状态、挂断、交还听筒、列出和查询小应用照常
+                //Writing devices, call tools and small applications that use mobile phones: the same as the task tool when paused; reading status, hanging up, returning the handset, listing and querying small applications are as usual
                 if (name in PAUSE_REFUSED) service.paused.refuseRemote()
                 if (deviceTools?.tools?.any { it.name == name } == true) deviceTools.call(name, args)
                 else if (callTools?.tools?.any { it.name == name } == true) callTools.call(name, args)
@@ -187,7 +187,7 @@ class McpTaskTools(
     }
 
     companion object {
-        /** 暂停时拒绝的设备、通话与小应用写入工具(任务工具的拒绝在 [RemoteTaskService] 与任务入口里)。 */
+        /**Devices, calls and small application writing tools that are rejected when suspended (the rejection of task tools is in [RemoteTaskService] and task entry).*/
         private val PAUSE_REFUSED = setOf(McpDeviceTools.WAKE, McpDeviceTools.UNLOCK, McpCallTools.DIAL, McpCallTools.ANSWER,
             McpMiniAppTools.RUN, McpMiniAppTools.SAVE, McpMiniAppTools.IMPORT)
         const val RUN = "mika_run_task"

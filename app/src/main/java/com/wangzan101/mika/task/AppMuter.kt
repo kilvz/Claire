@@ -8,14 +8,14 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Keeps the apps on Claire's display silent during a task. PLAY_AUDIO is set per "package + user" ([AppAudioKey]), so the original instance and the other one (clone, work profile) are muted separately.
  *
- * - [beforeOpen]:Mika 要启动某个 App 时,发出启动之前先静上,开头几秒就没声;这一步失败先不报,等它真开出来再试。
- * - [opened]:Mika 屏上冒出一个 App(启动的目标,或从别的 App 里点开、另一份顶上来的):没静过就静,静不了记成「可能出声」。
- * - [notOpened]:启动被拒(没装、用户正用着…),提前静上又没开出来的那个马上还原,不让它在任务期间白白没声。
- * - [release]:用户接管时把这个 App 的声音还回去;之后再 [opened] 又会静上。
- * - [unmute]:用户明确恢复声音;这次任务里之后不再自动静它,即使接管交回也保持有声。
- * - [muteAgain]:用户明确再静上([unmute] 的反向);不走自动静音的判定,主屏上看得见也静着。
- * - [releaseShownOnMain]:已静的 App 跑到了用户主屏上看得见(用户自己打开、挪过去、通知点开):把声音还回去,
- *   不管任务此刻在干活、暂停还是等用户;它再回到 Mika 屏上时 [opened] 照常静上。
+ *- [beforeOpen]: When Mika wants to start an App, it will be silent before launching it. There will be no sound for the first few seconds. If this step fails, it will not report until it is actually opened and try again.。
+ *- [opened]: An App pops up on Mika's screen (the target of activation, or clicked from another App, or another copy on top): If it is not silent, it will be silent. If it is not silent, it will be recorded as "may make noise"。
+ *- [notOpened]: The startup is refused (not installed, the user is using...), the one that has been silenced in advance but not started will be restored immediately to prevent it from being silent during the task.。
+ *- [release]: Return the sound of this App when the user takes over; then [opened] will silence it again。
+ *- [unmute]: The user explicitly restores the sound; it will no longer automatically mute it after this task, and the sound will remain even if it is taken over and handed back.。
+ *- [muteAgain]: The user explicitly mutes again (the reverse of [unmute]); without automatic mute judgment, the home screen can be seen and still mute。
+ *- [releaseShownOnMain]: The muted app is visible on the user's home screen (the user opens it, moves it, clicks on the notification): return the sound,
+ *Regardless of whether the task is working, paused, or waiting for the user at the moment; when it comes back to Mika's screen [opened] it will still be open as usual。
  *
  * Never touched: Claire itself; system packages with no launcher entry (system UI, chooser, permission dialogs and the like, where muting also silences system sounds);
  * and whatever the user can see on the main screen right now (muting works per package, so muting would silence what is in the user's hands too). When muting is turned off in settings, nothing is muted.
@@ -41,10 +41,10 @@ class AppMuter(
     /** Keys whose sound the user explicitly restored; they are no longer auto-muted in this task. */
     private val unmuted = HashSet<String>()
 
-    /** 用户明确再静上的键([muteAgain]):主屏上看得见也不还原。 */
+    /**The user explicitly mutes the key ([muteAgain]): the home screen is visible and will not be restored.*/
     private val forced = HashSet<String>()
 
-    /** 用户明确恢复过声音、还没再静上的键;小窗的声音按钮据此显示方向,只反映真实音频记录。 */
+    /**The user has clearly restored the sound and has not yet pressed the key; the sound button in the small window displays the direction accordingly, and only reflects the real audio record.*/
     private val _userUnmuted = MutableStateFlow<Set<String>>(emptySet())
     val userUnmuted: StateFlow<Set<String>> = _userUnmuted.asStateFlow()
 
@@ -89,7 +89,7 @@ class AppMuter(
         return true
     }
 
-    /** 已静的 App 里此刻在主屏上看得见的(用户明确再静上的除外),把声音还回去;还原不了的留着下次再试。 */
+    /**For apps that have been silenced and are currently visible on the home screen (except those that have been explicitly silenced by the user), return the sounds; if they cannot be restored, keep them and try again next time.*/
     @Synchronized
     fun releaseShownOnMain() {
         (muted - forced).forEach { key ->

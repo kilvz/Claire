@@ -6,9 +6,9 @@ import java.util.Locale
 import kotlin.random.Random
 
 /**
- * 空对话的案例库(`assets/chat/empty_ideas.json`)。按界面语言各一套:
- * 中文界面用国内 App 的那套(简体、繁体两种写法),其他语言用海外 App 的那套,文字是该语言的。
- * 每条绑定具体 App 的包名,手机上装了才显示,图标用那个 App 自己的。
+ *Empty dialogue case library (`assets/chat/empty_ideas.json`). One for each interface language set:
+ *The Chinese interface uses the set of the domestic App (simplified and traditional writing), and other languages use the set of the overseas App, and the text is in that language。
+ *Each package name bound to a specific app will only be displayed after it is installed on the phone. The icon uses the app itself.。
  */
 internal object IdeaLibrary {
     private const val ASSET_PATH = "chat/empty_ideas.json"
@@ -21,12 +21,12 @@ internal object IdeaLibrary {
     private fun root(context: Context): JSONObject =
         cached ?: JSONObject(context.assets.open(ASSET_PATH).use { it.readBytes().toString(Charsets.UTF_8) }).also { cached = it }
 
-    /** 门面示例:能放在问候下面那条的。领金币、签到这类(perk)不上门面,只在点输入框后那一排里出现。 */
+    /** Example of facade: It can be placed under the greeting. Collecting gold coins and signing in (perk) are not displayed on the front, they only appear in the row after clicking on the input box.*/
     fun isHero(entry: Entry): Boolean = entry.scene != "perk"
 
     /**
-     * 星云里只做背景的 App:两套案例库里出现过的,加上 `background` 名单里的常见大众 App。
-     * 只从这份名单里挑,不把手机上装的随便什么 App 都摆出来(银行、医疗这类不该出现在首页)。
+   * Background-only apps in Nebula: Apps that appear in two sets of case libraries, plus common public apps in the `background` listp。
+   * Only choose from this list, do not list any apps installed on your phone (banking, medical, etc. should not appear on the homepage)。
      */
     fun knownPackages(context: Context): List<String> = runCatching {
         val root = root(context)

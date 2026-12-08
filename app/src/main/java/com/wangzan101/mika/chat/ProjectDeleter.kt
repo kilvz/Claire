@@ -9,8 +9,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 
 /**
- * 删掉一个项目会连带什么:有多少条对话、多少个运行中或排队中的任务、绑在这些对话上的定时任务数(定时计划保留),
- * 以及项目外、由这些对话派活开的子对话数(保留,删完回到对话列表里)。
+ * What will be associated with deleting a project: how many conversations there are, how many running or queued tasks, and the number of scheduled tasks bound to these conversations (scheduled plans remain),
+ * And the number of sub-dialogues activated by these dialogue groups outside the project (keep it, delete it and return it to the dialogue list)。
  */
 data class ProjectDeleteImpact(val conversations: Int, val runningTasks: Int, val schedules: Int, val keptChildren: Int = 0)
 

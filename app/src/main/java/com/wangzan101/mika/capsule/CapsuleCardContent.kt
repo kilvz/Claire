@@ -80,8 +80,8 @@ object CardCopy {
     val ZOOM_HINT: String get() = tr(R.string.card_zoom_hint)
     val HIDE_CAPSULE: String get() = tr(R.string.capsule_hide)
 
-    /** 关掉胶囊后的提示:到哪里重新打开(「设置 › 悬浮胶囊」,名字和设置里的一致)。 */
-    /** 关掉胶囊后的提示:在哪里重新打开;[tile] 时(打开了「允许添加到快捷设置」)也说可以点快捷设置磁贴。 */
+    /** Tips after turning off the capsule: Where to turn it back on ("Settings › Suspension Capsule", the name is the same as in the settings).*/
+    /** Tips after closing the capsule: Where to reopen it; [tile] (when "Allow adding to quick settings" is turned on), it also says that you can click the quick settings tile.*/
     fun hiddenHint(tile: Boolean = false): String =
         if (tile) tr(R.string.capsule_hidden_hint_tile, tr(R.string.settings_title), tr(R.string.capsule_settings_title), tr(R.string.capsule_tile_label))
         else tr(R.string.capsule_hidden_hint, tr(R.string.settings_title), tr(R.string.capsule_settings_title))
@@ -109,9 +109,9 @@ interface CardActions {
     fun loadEarlier()
     /** The screenshot button to the left of the input field: hide the card first, capture the user's current screen, and attach it above the input field. */
     fun captureScreen()
-    /** 长按截屏按钮:冻结当前画面后框选。点按仍走 [captureScreen],长按不会再点按一次。 */
+    /** Long press the screenshot button: Freeze the current screen and then select the frame. [captureScreen] will still be clicked, and long press will not click again.*/
     fun captureRegion() {}
-    /** 附件条上的 ×:不要这张截图。 */
+    /** × on the attachment bar: Don’t want this screenshot.*/
     fun dropScreen()
     /** The "Close page" button on the card of the page left running in the background. */
     fun closeKeptPage() {}

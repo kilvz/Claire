@@ -115,7 +115,7 @@ internal fun ConversationMenu(
     ) { LiftedRow(item) }
 }
 
-/** 长按侧栏项目分组头后的菜单:在项目里新对话、重命名、环境变量、打开终端、删除项目。 */
+/** Long press the menu behind the sidebar project group header: new dialogue in the project, rename, environment variables, open terminal, delete project.*/
 @Composable
 internal fun ProjectMenu(
     project: Project,

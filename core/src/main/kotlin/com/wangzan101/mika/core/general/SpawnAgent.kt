@@ -98,7 +98,7 @@ internal object SpawnAgent : AgentTool {
                                format: String?, steps: Int, limit: Int, parallelChild: Boolean = false): ToolExecution {
         val child = RunSpec(RunId(UUID.randomUUID().toString()), goal, parent.threadId,
             provenance = RunProvenance(RunOrigin.Child, Attendance.Unattended),
-            // 小应用只读(只剩 miniapp_open、miniapp_query);数据来源的 Run 派出的子任务也只能看它那一个小应用(设计稿 §10.1)
+            //Mini applications are read-only (only miniapp_open and miniapp_query are left); the subtasks dispatched by Run from the data source can only read that mini application (design draft §10.1)
             capabilities = setOf("web", "sandbox", MINIAPP), readOnly = true, parent = parent.id, stepBudget = steps,
             parallelChild = parallelChild, miniappScope = parent.miniappScope)
         val result = host.spawn(child, format)

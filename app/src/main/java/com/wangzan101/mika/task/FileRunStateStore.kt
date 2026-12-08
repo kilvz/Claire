@@ -18,10 +18,10 @@ import kotlinx.serialization.json.put
 import java.io.File
 import android.util.Log
 
-/** App 私有目录里的运行账本；每次转阶段后原子替换，异常重启不会把半份 JSON 当成记录。 */
+/**The running ledger in the App's private directory; atomic replacement after each stage transition, and abnormal restarts will not treat half of the JSON as a record.*/
 class FileRunStateStore(
     private val file: File,
-    /** 终态记录最多保留的条数；未结束的记录一律保留。 */
+    /**The maximum number of final records to be retained; all unfinished records are retained.*/
     private val maxEnded: Int = LEDGER_MAX_ENDED,
 ) : RunStore {
     private val records = linkedMapOf<RunId, StoredRun>()
@@ -44,7 +44,7 @@ class FileRunStateStore(
                     o["userText"]?.jsonPrimitive?.contentOrNull,
                     o["followUpId"]?.jsonPrimitive?.contentOrNull,
                     o["recordId"]?.jsonPrimitive?.contentOrNull,
-                    // 旧格式没有代次:按 0 读,和从没删过的对话一致
+                    //The old format has no generation: press 0 to read, which is consistent with the dialogue that has never been deleted.
                     o["epoch"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L,
                 )
             }
@@ -58,7 +58,7 @@ class FileRunStateStore(
     @Synchronized override fun save(record: StoredRun) {
         // Write to disk before updating memory (same as the delivery ledger): a failed write leaves memory consistent with disk
         val next = LinkedHashMap(records).apply { put(record.id, record) }
-        // 未结束的记录不能丢；终态只留最近的，账本才不会随使用无限增长
+        //Unfinished records cannot be lost; only the most recent ones are retained in the final state, so that the ledger will not grow infinitely with use.
         val retained = retainRecent(next, maxEnded, listOf(record.id)) { it.phase.isTerminal() }
         file.parentFile?.mkdirs()
         val json = JsonArray(retained.values.map { r -> buildJsonObject {
@@ -78,7 +78,7 @@ class FileRunStateStore(
             put("epoch", r.epoch)
         } }).toString()
         check(AtomicFiles.write(file, json, durable = true, move = AtomicFiles.Move.Rename)) { "run store rename failed" }
-        // 盘上已经是裁剪后的账本，内存跟着换，get/all 才不会拿到盘上没有的记录
+        //There is already a trimmed ledger on the disk, and the memory will be changed accordingly, so get/all will not get records that are not on the disk.
         records.clear()
         records.putAll(retained)
     }

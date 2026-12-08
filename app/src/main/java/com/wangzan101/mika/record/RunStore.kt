@@ -157,7 +157,7 @@ class RunStore internal constructor(
     private fun dirOf(runId: String): File? =
         File(root, runId).takeIf { ID_RE.matches(runId) && it.isDirectory }
 
-    /** 删掉所有运行记录里的读屏画面,事件和小结留着(关掉「保留运行截图」时用)。 */
+    /**Delete all screen reading screens in the running record, and keep the events and summary (used when "Keep running screenshots" is turned off).*/
     fun clearScreens() {
         runDirs().forEach { File(it, "screens").deleteRecursively() }
         externalDir()?.let { external ->

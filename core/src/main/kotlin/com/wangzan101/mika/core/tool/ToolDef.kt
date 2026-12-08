@@ -51,10 +51,10 @@ internal fun strArray(d: String, max: Int) = buildJsonObject {
     put("items", buildJsonObject { put("type", "string") })
 }
 
-/** 一个 JSON 对象参数(键由调用方定,比如动作的参数)。 */
+/**A JSON object parameter (keyed by the caller, such as action parameters).*/
 internal fun obj(d: String) = buildJsonObject { put("type", "object"); put("description", d) }
 
-/** 一组 JSON 对象(清单补丁、文件改动这类)。 */
+/**A set of JSON objects (manifest patches, file changes, etc.).*/
 internal fun objArray(d: String, max: Int) = buildJsonObject {
     put("type", "array"); put("description", d); put("maxItems", max)
     put("items", buildJsonObject { put("type", "object") })

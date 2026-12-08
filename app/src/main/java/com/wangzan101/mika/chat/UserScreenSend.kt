@@ -12,9 +12,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * 用户截下的屏幕连同附言发出,悬浮胶囊和默认数字助理共用:先看这一屏的 App 还让不让分享,存进这句话要去的那个对话
- * ([conversationId] 这时才取,新对话这时就定下编号),存完再看一次,写成带屏幕的一句话([UserScreenMessage])交给 [submit]。
- * 不让分享了就提示、调 [onExpired];存不下就不发。在主线程调,[scope] 也在主线程。
+ * The screen captured by the user is sent together with the postscript. The floating capsule is shared with the default digital assistant: first look at the app of this screen and whether it is allowed to be shared, save the conversation to which this sentence is intended.
+ * ([conversationId] is retrieved at this time, and the number of the new conversation is determined at this time). After saving, read it again, write a sentence with a screen ([UserScreenMessage]) and give it to [submit]。
+ *If it is not allowed to be shared, it will prompt and adjust [onExpired]; if it cannot be saved, it will not be sent. Called in the main thread, [scope] is also called in the main thread。
  */
 object UserScreenSend {
     private const val TAG = "MikaUserScreenSend"

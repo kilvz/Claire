@@ -38,9 +38,9 @@ import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.launch
 
 /**
- * 前台的一轮在对话里的几行(按原型):用户的话(汇报那一轮没有)、前台回的话(和别的回答一样的浅灰块,顶上可带一个工具小标签)。
- * 前台派出去的任务不在对话里画卡片,看输入框上方的进度条;要你处理时对话末尾一张问题卡;汇报带着任务导出的文件时下面一行文件卡片。
- * 行 key 与 [chatItemKeys] 一致。
+ * Several lines in the conversation at the front desk (according to the prototype): the user's words (not reported in that round), the front desk's reply (the same light gray block as other answers, with a small tool label on the top)。
+ *For tasks sent by the front desk, do not draw a card in the dialogue, look at the progress bar above the input box; when you are asked to handle it, there is a question card at the end of the dialogue; when reporting a file exported with a task, there is a file card in the line below。
+ *row key with [chatItemKeys] one consistent。
  */
 internal fun LazyListScope.deskExchange(
     index: Int, ex: Exchange, conversationId: String?, reduceMotion: Boolean, highlightKey: String?,
@@ -54,8 +54,8 @@ internal fun LazyListScope.deskExchange(
     item("r$index") {
         JumpHighlight(highlightKey == "r$index", reduceMotion) { DeskReply(ex, "r$index", conversationId, reduceMotion, joinedAbove, joinedBelow) }
     }
-    // 汇报那一行带着后台任务导出的文件(存到「下载/Mika」的),和任务卡片下面一样出文件卡片
-    // 汇报那一行带着后台任务建的、写进的小应用：和任务卡片下面一样出小应用卡片和「已记进… · 撤销」
+    // Report the line with the file exported by the background task (saved to "Download/Mika"), and a file card will appear under the task card.
+    // Report the row of small applications created and written with background tasks: The small application card and "Already recorded... · Undo" appear under the task card.
     if (ex.miniapps.isNotEmpty()) item("ma$index") { com.wangzan101.mika.miniapp.ui.MiniAppCards(ex.miniapps) }
     if (ex.files.isNotEmpty()) item("f$index") {
         JumpHighlight(highlightKey == "f$index", reduceMotion) { FileCards(ex.files) }
@@ -63,10 +63,10 @@ internal fun LazyListScope.deskExchange(
 }
 
 /**
- * 前台回的话:浅灰块,短的贴字宽、长的铺满;在想时块里三个点加「在想」,边说边长(末尾带光标);
- * 说完后回话里引用的 `/workspace/...` 图和文件(画的图、做的表)排在块下面,和任务卡片的回答一样;
- * 汇报那一轮(没有用户的话)是后台任务的结果原文,文件在那个任务子会话的工作区里,按它去读。
- * 没说出话就收尾的那一轮(只派了单)整行不画。
+ * If you reply from the front desk: light gray blocks, short ones with wide and long ones, add "I'm thinking" in three dots in the blocks when thinking, and say it while talking (with a cursor at the end));
+ *After finishing speaking, the `/workspace/...` pictures and files (drawn pictures, made tables) cited in the reply are arranged under the block, and are the same as the answers to the task card.;
+ *The report of that round (if there is no user) is the original result of the background task. The file is in the workspace of the sub-session of that task. Click it to go read。
+ *The round that ended without saying a word (only orders were placed) made the whole business unfavorable.draw。
  */
 @Composable
 private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, joinedAbove: Boolean, joinedBelow: Boolean) {

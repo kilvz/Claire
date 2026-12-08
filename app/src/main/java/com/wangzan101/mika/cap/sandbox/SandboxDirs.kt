@@ -34,7 +34,7 @@ class SandboxDirs internal constructor(
     val procStandIns: File get() = File(root, "proc")
     /** MCP package cache shared by all workspaces and writable by the sandbox (installed npm/pypi packages, not user data). */
     val mcpCache: File get() = File(root, "mcp-cache")
-    /** 用户家目录(沙箱里的 /root):放在根文件系统之外,换运行环境时不动;重置时随 `files/sandbox/` 一起删。 */
+    /** User home directory (/root in the sandbox): placed outside the root file system, does not change when changing the operating environment; deleted together with `files/sandbox/` during reset.*/
     val home: File get() = File(root, "home")
 
     /** One workspace maps to one directory: projects are `p-<ID>`, conversations are `c-<ID>` or `h-<hash>` (never colliding with `p-`). */
@@ -74,8 +74,8 @@ class SandboxDirs internal constructor(
     }
 
     /**
-     * 还没有 [home] 时建出来:根文件系统里原有的 /root 整个搬过去(同一分区改名,只搬这一次),原处留一个空目录作挂载点。
-     * 搬不动就保留原状、不挡命令:[home] 不存在时 [ProcRunner.argv] 不绑,命令照旧用根文件系统里的 /root。
+   * Built when there is no [home] yet: move the entire /root in the root file system (rename the same partition, only move it this time), leaving an empty directory in the original place for mounting point。
+   * If it cannot be moved, leave it as is and do not block the command: When [home] does not exist, [ProcRunner.argv] is not bound, and the command will still use /roo in the root file system.t。
      */
     internal fun ensureHome() {
         if (Files.isDirectory(home.toPath(), LinkOption.NOFOLLOW_LINKS) || !rootfs.isDirectory) return
@@ -88,7 +88,7 @@ class SandboxDirs internal constructor(
                 Files.createDirectory(home.toPath())
             }
         } catch (_: IOException) {
-            // 并发的另一条命令先搬了,或者搬不动:都按当时盘上的样子走
+            // Another concurrent command is moved first, or it cannot be moved: it will be moved according to the current situation on the disk.
         }
     }
 

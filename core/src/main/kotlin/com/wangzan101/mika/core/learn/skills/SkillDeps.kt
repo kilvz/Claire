@@ -3,19 +3,19 @@ package com.wangzan101.mika.core.learn.skills
 import com.wangzan101.mika.core.learn.knowledge.ScriptEntry
 
 /**
- * 导入的技能要什么才跑得起来:导入时扫一遍脚本(shebang、Python import、requirements.txt、package.json、JS 的 require/import)
- * 和正文里提到的命令,生成这份技能自己的脚本清单(写在沙箱同步的那份里,原文不动)。
- * 依赖写成 `apk:<包>`、`py:<pip 名>=<import 名>`、`npm:<包>`;头一次跑脚本时由 [installScript] 补装。
+ *What are the requirements for imported skills to work well: Scan the script when importing (shebang, Python import, requirements.txt, package.json, JS require/import)
+ *With the commands mentioned in the text, generate this skill's own script list (written in the sandbox synchronization copy, the original text remains unchanged)。
+ *The dependencies are written as `apk:<package>`, `py:<pip name>=<import name>`, `npm:<package>`; they are reinstalled by [installScript] when running the script for the first time.。
  */
 object SkillDeps {
     private const val PYTHON = "/usr/bin/python3"
     private const val NODE = "/usr/bin/node"
     private const val BASH = "/bin/bash"
     private const val SH = "/bin/sh"
-    /** npm 包装在这里:技能目录往上找 node_modules 时会找到(CommonJS 和 ESM 都认)。 */
+    /**The npm package is here: You will find it when you look up node_modules in the skill directory (both CommonJS and ESM recognize it).*/
     const val NODE_PREFIX = "/opt/mika"
 
-    /** 技能目录里的脚本 → 解释器;不是脚本为 null。 */
+    /**Scripts in the skills directory → Interpreter; not Script is null.*/
     fun interpreter(rel: String, bytes: ByteArray): String? {
         val ext = rel.substringAfterLast('/').substringAfterLast('.', "").lowercase()
         val shebang = bytes.take(200).toByteArray().decodeToString().lineSequence().firstOrNull()?.takeIf { it.startsWith("#!") }.orEmpty()
@@ -33,7 +33,7 @@ object SkillDeps {
         }
     }
 
-    /** 导入技能的脚本清单:每个脚本一项,依赖是整份技能的(头一次跑哪个都先补齐)。 */
+    /**List of scripts to import skills: one for each script, and dependencies on the entire skill (whichever one is run for the first time must be completed first).*/
     fun manifest(markdown: String, files: Map<String, ByteArray>): List<ScriptEntry> {
         val scripts = files.filter { (rel, _) -> rel.split('/').none { it == "node_modules" || it == "__pycache__" } }
             .mapNotNull { (rel, bytes) -> interpreter(rel, bytes)?.let { rel to it } }
@@ -67,13 +67,13 @@ object SkillDeps {
             if (interpreter(rel, bytes) != null) commands(text, out) else if (rel.endsWith(".md")) commands(code(text), out)
         }
         commands(code(markdown), out)
-        // 同一个 Python 库从 import 和 pip install 两处都会进来(`py:x=x` 与 `py:x`):留带 import 名的那条
+        //The same Python library will come in from both import and pip install (`py:x=x` and `py:x`): leave the one with the import name
         val py = out.filter { it.startsWith("py:") }.groupBy { pipBase(it.removePrefix("py:")).lowercase() }
         val drop = py.values.flatMap { same -> (same.firstOrNull { '=' in it.removePrefix("py:").replace("==", "") } ?: same.first()).let { keep -> same - keep } }.toSet()
         return out.filter { it !in drop }
     }
 
-    /** Markdown 里的代码:围栏代码块和行内反引号(正文里顺口提到的程序名不算要装)。 */
+    /**Code in Markdown: fenced code blocks and inline backticks (the program name mentioned casually in the text does not need to be installed).*/
     private fun code(md: String): String = buildString {
         var fence = false
         for (line in md.lines()) {
@@ -92,7 +92,7 @@ object SkillDeps {
             .filter { it.isNotEmpty() && !it.startsWith("-") && (it.first().isLetter() || it.startsWith("@")) && PKG_TOKEN.matches(it) }.forEach { out += "npm:$it" }
     }
 
-    /** 装包命令的参数:到 `#` 注释为止;[valueOptions] 里的选项连同后面的参数(文件名、地址)一起跳过。 */
+    /**Parameters of packaging command: up to `#` comment; options in [valueOptions] are skipped together with subsequent parameters (file name, address).*/
     private fun args(text: String, valueOptions: Set<String>): List<String> {
         val out = mutableListOf<String>()
         var skip = false
@@ -104,8 +104,8 @@ object SkillDeps {
     }
 
     /**
-     * 补装依赖的 shell 脚本:已经有的跳过;包索引只下一次,系统程序和 Alpine 预编译的 `py3-*`(musl 上不用现场编译)一次 `apk add` 装齐,
-     * 仓库里没有的 Python 库再 pip,pip 要编译时先装编译工具再试一次;npm 包装到 [NODE_PREFIX]。缺的最后列在 `MISSING:` 一行,退出码 3。
+     *Reinstall dependent shell scripts: skip existing ones; package index is only downloaded once, system programs and Alpine precompiled `py3-*` (no on-site compilation is required on musl) `apk add` are installed at one time,
+     *For Python libraries that are not in the warehouse, use pip. When pip is required to compile, install the compilation tool first and try again; npm packages it in [NODE_PREFIX]. The missing ones are finally listed in the `MISSING:` line, exit code 3。
      */
     fun installScript(needs: List<String>): String {
         fun q(s: String) = "'" + s.replace("'", "'\\''") + "'"
@@ -115,7 +115,7 @@ object SkillDeps {
         return buildString {
             appendLine("fail=''; want=''; pyrest=''")
             appendLine("export PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_BREAK_SYSTEM_PACKAGES=1")
-            // 包索引只下一次(之后 apk 都用本地缓存的索引);缺的系统包和找得到的 py3-* 一次 apk add 装齐
+            //The package index is only downloaded once (after that, apk uses the local cached index); the missing system packages and the found py3-* are installed with one apk add.
             if (apk.isNotEmpty() || py.isNotEmpty()) appendLine("apk update -q >/dev/null 2>&1")
             if (apk.isNotEmpty()) appendLine("for p in ${apk.joinToString(" ", transform = ::q)}; do apk info -e \"\$p\" >/dev/null 2>&1 || want=\"\$want \$p\"; done")
             if (py.isNotEmpty()) {
@@ -155,7 +155,7 @@ object SkillDeps {
         }
     }
 
-    /** 给人看的依赖名(预览页):`apk:libreoffice` → `libreoffice`,`py:python-docx=docx` → `python-docx`。 */
+    /**The dependency names shown to people (preview page): `apk:libreoffice` → `libreoffice`, `py:python-docx=docx` → `python-docx`.*/
     fun display(need: String): String = need.substringAfter(':').let { if (need.startsWith("py:")) pipBase(it) else it }
 
     private val PY_IMPORT = Regex("(?m)^[ \\t]*(?:from[ \\t]+|import[ \\t]+)([A-Za-z_]\\w*)")
@@ -163,14 +163,14 @@ object SkillDeps {
     private val JS_IMPORT = Regex("(?:require\\(\\s*['\"]([^'\"]+)['\"]\\s*\\)|(?:^|\\s)(?:import|export)\\s[^'\"]*?from\\s*['\"]([^'\"]+)['\"])")
     private val PKG_DEPS = Regex("\"(@?[a-z0-9][\\w./-]*)\"\\s*:")
     private val PIP_INSTALL = Regex("pip3?[ \\t]+install[ \\t]+([^\\n`&|;]+)")
-    /** pip install 里后面跟一个参数的选项。 */
+    /**pip install is an option followed by a parameter.*/
     private val PIP_VALUE_OPTIONS = setOf(
         "-r", "--requirement", "-c", "--constraint", "-e", "--editable", "-i", "--index-url", "--extra-index-url",
         "-f", "--find-links", "-t", "--target", "--prefix", "--root", "--trusted-host",
         "--root-user-action", "--upgrade-strategy", "--progress-bar", "--only-binary", "--no-binary", "--platform", "--implementation",
         "--abi", "--src", "--cache-dir", "--log", "--report", "--exists-action", "-C", "--config-settings", "--global-option",
     )
-    /** npm install 里后面跟一个参数的选项。 */
+    /**npm install is an option followed by a parameter.*/
     private val NPM_VALUE_OPTIONS = setOf("--prefix", "-w", "--workspace", "--omit", "--loglevel", "--tag", "--registry")
     private val NPM_INSTALL = Regex("npm[ \\t]+(?:install|i)[ \\t]+(?:-g[ \\t]+)?([^\\n`&|;]+)")
 
@@ -195,7 +195,7 @@ object SkillDeps {
         "readline", "assert", "net", "tls", "dns", "querystring", "string_decoder", "timers", "worker_threads", "process", "module", "vm",
     )
 
-    /** 装包命令里的一个包名(可带版本、extras);带括号、引号的是代码,不是包名。 */
+    /**A package name in the packaging command (can include version, extras); the brackets and quotes are the code, not the package name.*/
     private val PKG_TOKEN = Regex("[@A-Za-z0-9][\\w.@/\\[\\],=<>~!-]*")
     private val PY_STDLIB = setOf(
         "posixpath", "ntpath", "genericpath", "sre_compile", "sre_parse", "sre_constants", "_thread", "__main__",

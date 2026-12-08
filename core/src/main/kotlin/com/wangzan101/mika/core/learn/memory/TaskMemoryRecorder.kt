@@ -44,7 +44,7 @@ object TaskMemoryRecorder {
 
         return TaskMemory(
             id = id,
-            // 照原样存(小应用页面值的标记留着,见 PageValues):按字搜时 TaskMemoryIndex 自己按原字比
+            //Save it as it is (the mark of the page value of the small application is retained, see PageValues): When searching by word, TaskMemoryIndex compares it with the original word
             goal = goal.clip(GOAL_MAX),
             conclusion = conclusion(events).clip(CONCLUSION_MAX),
             apps = apps(events, acts),

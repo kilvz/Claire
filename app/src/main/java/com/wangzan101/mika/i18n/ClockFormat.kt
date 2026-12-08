@@ -10,15 +10,15 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /**
- * 界面上显示钟点的统一做法:取界面语言的短时间格式,再换成系统设置的 12/24 小时制,上午/下午放哪边跟语言走。
- * 只管给人看的文字;日志、文件名、给模型看的时间不走这里。
+ *The unified method for displaying the clock on the interface: take the short time format of the interface language, then change it to the 12/24 hour format set by the system, and put AM/PM in whichever side to follow the language. go。
+ *Just focus on the text for people to see; logs, file names, and time for models to see will not go into this.。
  */
 object ClockFormat {
-    /** 系统此刻是不是 24 小时制。App 启动时装上读系统设置的实现;单测里默认 24 小时制。 */
+    /** Is the system in 24-hour mode at the moment? Implementation of reading system settings when the app is started; the default is 24-hour time in a single test.*/
     @Volatile
     var uses24Hour: () -> Boolean = { true }
 
-    /** [locale] 的钟点格式,换成 [use24Hour] 要的小时制;[withSeconds] 时带秒。引号里的字面文字(如加拿大法语的 'h')原样保留。 */
+    /** The hour format of [locale] is changed to the hour format required by [use24Hour]; [withSeconds] is used with seconds. Literal text within quotation marks (such as 'h' in Canadian French) is left intact.*/
     fun timePattern(locale: Locale, use24Hour: Boolean, withSeconds: Boolean = false): String {
         val base = DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale)
         val hasDayPeriod = unquoted(base).any { it in DAY_PERIOD }
@@ -65,11 +65,11 @@ object ClockFormat {
     fun formatTime(time: LocalTime, use24Hour: Boolean, locale: Locale, withSeconds: Boolean = false): String =
         DateTimeFormatter.ofPattern(timePattern(locale, use24Hour, withSeconds), locale).format(time)
 
-    /** 某一刻在 [zone] 的钟点,按界面语言和系统小时制写。 */
+    /** The hour of a certain moment in [zone], written in the interface language and system hour format.*/
     fun clock(atMs: Long, zone: ZoneId = ZoneId.systemDefault(), withSeconds: Boolean = false): String =
         formatTime(Instant.ofEpochMilli(atMs).atZone(zone).toLocalTime(), uses24Hour(), uiLocale(), withSeconds)
 
-    /** 「2026-03-05 下午3:20」:日期用数字,钟点按 [clock]。 */
+    /** "2026-03-05 3:20 PM": Use numbers for the date and press [clock] for the hour.*/
     fun dateTime(atMs: Long, zone: ZoneId = ZoneId.systemDefault()): String =
         "${DATE.format(Instant.ofEpochMilli(atMs).atZone(zone))} ${clock(atMs, zone)}"
 
@@ -77,7 +77,7 @@ object ClockFormat {
     private val HOURS = setOf('h', 'H', 'k', 'K')
     private val DAY_PERIOD = setOf('a', 'b', 'B')
 
-    /** 中日韩的 12 小时制把上午/下午写在前面(「上午9:05」)。只在这种语言默认 24 小时制、要补上午/下午时用。 */
+    /** The 12-hour clock in China, Japan, and Korea puts AM/PM first ("9:05 AM"). Only used when this language defaults to 24-hour clock and wants to add AM/PM.*/
     private fun dayPeriodLeads(locale: Locale) = locale.language in setOf("zh", "ja", "ko")
 
     internal fun unquoted(pattern: String): String =

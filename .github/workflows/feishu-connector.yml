@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 jobs:
-  # 纯 Python 包:Linux 覆盖最低和较新的 Python,Windows 覆盖路径和换行差异。
+  # Pure Python package: Linux covers the lowest and newer Python, Windows covers path and newline differences。
   test:
     strategy:
       fail-fast: false
@@ -34,7 +34,7 @@ jobs:
       - run: python -m pip install ./companions/mika-feishu
       - run: python -m unittest discover -s companions/mika-feishu/tests -v
 
-  # macOS 托管机器常排不上队(排队超时会让 main 上的运行变红):只在 PR 上跑一份。
+  # macOS hosting machines often cannot be queued (queuing timeout will cause the run on main to turn red): only run one on PR copies。
   test-macos:
     if: github.event_name == 'pull_request'
     runs-on: macos-latest

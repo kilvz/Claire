@@ -209,7 +209,7 @@ private fun LocalFunAsr(savedUrl: String?, savedLanguage: AsrLanguage, probe: Li
     var language by remember { mutableStateOf(savedLanguage) }
     val url = FunAsrProtocol.normalize(address)
     PageIntro(tr(R.string.speech_funasr_setup_hint))
-    // 两种模型各怎么部署写在仓库文档里;没有能打开网页的应用时 openUri 会抛错,这时什么都不做
+    //How to deploy the two models is written in the warehouse document; if there is no application that can open the web page, openUri will throw an error and nothing will be done.
     val context = androidx.compose.ui.platform.LocalContext.current
     Text(
         tr(R.string.speech_funasr_deploy_guide),

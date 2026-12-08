@@ -83,8 +83,8 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
             val result = helper.openCallAudio(w.config.audioMode.wire, w.audioOwner)
             if (result?.getBoolean("ready") != true) {
                 if (result?.getString("errorCode") == "cellular_audio_not_ready") return@withContext null
-                // 原因里带着每条后端失败时的收发设备与采样率,留够长度别把路由截掉
-                throw CallProblem(result?.getString("reason")?.take(OPEN_FAILURE_MAX_CHARS)?.takeIf { it.isNotBlank() } ?: "此设备未建立双向电话音频")
+                // The reason includes the transceiver device and sampling rate of each backend failure. Leave enough length so as not to cut off the route.
+                throw CallProblem(result?.getString("reason")?.take(OPEN_FAILURE_MAX_CHARS)?.takeIf { it.isNotBlank() } ?: "Two-way phone audio is not established with this device")
             }
             val down = result.fd("downlink")
             val up = result.fd("uplink")
@@ -123,7 +123,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
         canCue = canCue,
         languageTag = languageTag,
     )
-    // 通话录音(#820):设置里开了才录;挂断后在旁边合成加密,不拖住挂断
+    // Call recording (#820): Recording is enabled in the settings; after hanging up, it will be synthesized and encrypted next to it, without delaying the hang-up.
     val recorder = if (settings.state.value.recordAudio) {
         CallRecorder(recordings, w.id, session.inputSampleRate, session.outputSampleRate).also { recorder ->
             scope.launch { recorder.record() }.invokeOnCompletion { recorder.releaseRecording() }
@@ -154,8 +154,8 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
                             runCatching { helper.callAudioStats(w.audioOwner) }.getOrNull()
                         }
                         if (stats?.getBoolean("active") != true) {
-                            throw CallMediaFailure(shellAudioStopMessage(stats, "设备已停止双向音频，电话由系统处理")
-                                ?: "设备已停止双向音频，电话由系统处理")
+                            throw CallMediaFailure(shellAudioStopMessage(stats, "The device has stopped two-way audio and calls are being handled by the system")
+                                ?: "The device has stopped two-way audio and calls are being handled by the system")
                         }
                         val bytes = stats.getLong("downBytes")
                         if (!w.aiActive) {
@@ -231,7 +231,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
         }
     } finally {
         recorder?.finish()
-        // 通话结束:撤掉待回的问题和通知,迟到的回复不再转进来
+        // End of call: Cancel pending questions and notifications, and late replies will no longer be forwarded.
         desk.close()
     }
     // A natural ending already issued the owner-bound disconnect with media still running.
@@ -340,7 +340,7 @@ internal suspend fun CallRuntime.shellAudioFailure(w: Work): String? = withConte
 
 private const val OPEN_FAILURE_MAX_CHARS = 600
 
-/** 停止原因按白名单翻译,再附上助手最后看到的收发设备类型和采集格式(只取数值字段),看得出走了哪条路由。 */
+/** Translate the stop reason according to the white list, and then attach the transceiver device type and collection format last seen by the assistant (only the numerical field is taken), so that you can see which route was taken.*/
 internal fun shellAudioStopMessage(stats: Bundle?, fallback: String?): String? {
     val text = shellAudioStopDiagnostic(stats?.getString("reason")) ?: fallback ?: return null
     if (stats == null) return text

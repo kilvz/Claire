@@ -15,9 +15,9 @@ import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import com.wangzan101.mika.voice.model.VoiceSelections
 
 /**
- * 前台(聊天和通话)用的思考模型:按「通话方式」里选的自定/轻/主模型及其备援链构建。
- * 选了轻模型但没配时退回主模型(并按开关带上主模型备援链)。主模型都没配或自定模型未配时返回 null。
- * 一律包一层 [RetryingChatModel]:一时的故障先在同一个模型上重试,再换备援,和任务主循环同一套规则;只有一个模型也重试。
+ *Thinking model used in front-end (chat and call): Press the custom/light/main model selected in "Call mode" and its backup chain structure。
+ * If the light model is selected but not matched, return to the main model (and press the switch to bring up the main model backup chain). Returns nul when the main model is not configured or the custom model is not configured.l。
+ *Always include one layer [RetryingChatModel]: If a temporary failure occurs, try again on the same model first, and then switch to backup. The same set of rules as the main task cycle; only one model will be retried.。
  */
 fun deskModel(
     context: Context,

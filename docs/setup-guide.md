@@ -10,11 +10,11 @@ This guide walks you through "Set up phone control" in Claire. No technical know
 - **You do it once**: after pairing once, Claire connects by itself. Even if the system later turns wireless debugging off, Claire turns it back on, with your permission.
 - **Optional**: web, files and chat work without it. You only need it for tasks that use apps on your phone.
 
-- **要什么**：一台安卓 12 及以上的手机（安卓 10、11 能装 Mika，但不能操作 App；推荐安卓 14 及以上），连着任意一个 Wi-Fi（不用能上网，连上就行）。
-- **为什么要这一步**：Mika 在一块看不见的「后台屏」上替你点 App，你照常用自己的屏幕。要做到这一点，Mika 需要借用安卓自带的「无线调试」启动一个内置的小助手。
-- **全在手机上完成**：不需要电脑，也不需要数据线。
-- **只做一次**：配对一次之后，Mika 会自己连接；以后就算系统把无线调试关了，Mika 也会在你允许的前提下把它重新打开。
-- **不设置也能用**：上网查资料、处理文件、聊天都不受影响；只有要操作手机 App 时才需要它。
+- **What you need**: A mobile phone running Android 12 or above (Android 10 and 11 can install Mika, but cannot operate the app; Android 14 and above are recommended), connected to any Wi-Fi (it doesn’t need to be able to access the Internet, just be connected).
+- **Why this step**: Mika clicks the app for you on an invisible "background screen", and you still use your own screen. To do this, Mika needs to use Android's own "wireless debugging" to activate a built-in assistant.
+- **All done on your mobile phone**: No computer or data cable required.
+- **Only do it once**: After pairing once, Mika will connect by itself; even if the system turns off wireless debugging in the future, Mika will turn it back on with your permission.
+- **Can be used without setting up**: Searching information on the Internet, processing files, and chatting will not be affected; you only need it when you want to operate the mobile app.
 
 ## Where to find the wizard
 
@@ -24,27 +24,27 @@ This guide walks you through "Set up phone control" in Claire. No technical know
 
 The wizard is a numbered checklist of six steps. **Each step ticks itself off when it's done**: Claire checks the system switches by itself, so you usually don't need to press "Next". The current step is highlighted and has a button that takes you straight to the right system settings page; when you're done there, press Back to return to Claire.
 
-向导是一张有编号的清单，一共六步。Mika 认得这台手机的系统设置时，大部分步骤由 Mika 替你点，见下面的「[先开无障碍，后面 Mika 帮你点](#先开无障碍后面-mika-帮你点)」；认不出时，按第 1 到第 6 步自己做。**做完一步会自动打勾**，Mika 会自己检查系统开关，一般不需要点「下一步」。当前这一步会亮起并带一个按钮，点它会直接跳到系统里对应的设置页；做完后按返回键回到 Mika 就行。
+The guide is a numbered list of six steps. When Mika recognizes the system settings of this phone, Mika will click most of the steps for you, see "[Turn on accessibility first, then Mika can click for you](#turn-on-accessibility-first)" below; if not, follow steps 1 to 6 to do it yourself. **It will automatically check after completing one step**. Mika will check the system switch by itself. Generally, there is no need to click "Next". The current step will light up with a button. Clicking it will jump directly to the corresponding settings page in the system; when finished, just press the return key to return to Mika.
 
-有的手机读不到、或读不准这些开关：明明打开了，Mika 还停在这一步。这时点这一步下面的「已打开，下一步」继续就行，向导不会把你卡住。最后以配对、连接成功为准：连上了就算设置好了。已经打勾的步骤可以点一下，回去重做。
+Some mobile phones cannot read these switches, or cannot read them accurately: Mika is still stuck at this step even though it is turned on. At this time, just click "Open, Next" below this step to continue. The wizard will not get you stuck. In the end, the pairing and connection are successful: if it is connected, it is set up. You can click on the steps that have been checked to go back and redo them.
 
-<!-- 截图：「设置手机操作」向导的六步清单 -->
+<!-- Screenshot: Six-step checklist for the "Set up phone operations" wizard -->
 
-## 先开无障碍，后面 Mika 帮你点
+## Open barrier-free first, and Mika will help you later.
 
-Mika 认得这台手机的系统设置时（安卓原版，以及已经单独适配过的厂商系统），清单的顺序会变：**「打开无障碍」排到第一步**，打开后，后面几步由 Mika 替你点。
+When Mika recognizes the system settings of this phone (original Android, and the manufacturer's system that has been separately adapted), the order of the list will change: **"Turn on accessibility" is ranked as the first step**. After opening, Mika will click on the next few steps for you.
 
-1. 在「打开无障碍」这一步点「去打开」，在系统的无障碍设置里找到 Mika，打开开关并确认。开关是灰的、或提示「受限制的设置」时，按第 3 步里「如果你一定要现在手动打开」的办法处理。
-2. 回到 Mika，看到「Mika 的无障碍已打开。」，点「已打开，下一步」。
-3. Mika 接着自己打开开发者选项、USB 调试和无线调试，再打开「使用配对码配对设备」的配对窗口，读出配对码完成配对。屏幕下方会显示「Mika 正在操作…」，这时不要去点屏幕。
-4. 系统弹出的确认要你亲手点，比如验证锁屏密码、「允许 USB 调试吗？」、是否允许在此网络上使用无线调试（记得勾上「始终允许使用此网络」）。屏幕下方显示「请确认系统提示」时，就是在等你点。
-5. 配对好后 Mika 会自己连上，看到「手机操作已就绪」就完成了。
+1. Click "Turn on" in the "Turn on accessibility" step, find Mika in the system's accessibility settings, turn on the switch and confirm. When the switch is grayed out or it prompts "Restricted Settings", follow the method of "If you must turn it on manually now" in step 3.
+2. Return to Mika, see "Mika's accessibility has been turned on.", click "Turn on, next step".
+3. Mika then opens the developer options, USB debugging and wireless debugging, then opens the pairing window of "Pair device with pairing code", reads out the pairing code to complete the pairing. "Mika is operating..." will be displayed at the bottom of the screen. Do not touch the screen at this time.
+4. The confirmation that pops up from the system requires you to click on it yourself, such as verifying the lock screen password, "Allow USB debugging?", and whether to allow wireless debugging on this network (remember to check "Always allow use of this network"). When "Please confirm the system prompt" is displayed at the bottom of the screen, it is waiting for you to click.
+5. After pairing, Mika will connect by itself. When you see "Mobile phone operation is ready", it is complete.
 
-这时清单里几步的按钮也会变：开发者选项一步是「自动打开」（旁边有「我自己来」），无线调试和配对两步是「打开配对窗口」，点了都由 Mika 去做。
+At this time, the buttons for several steps in the list will also change: the developer option step is "Automatically open" (next to "I will do it myself"), the wireless debugging and pairing steps are "Open pairing window", and Mika will do it.
 
-Mika 中途点不下去时（比如设置页和它认得的不一样），会回到 Mika，显示「没能自动完成，请手动操作。」，清单停在没做完的那一步，按下面对应那一步的说明自己做就行。
+When Mika fails to click on it halfway (for example, the settings page is different from what it recognizes), it will return to Mika and display "Failed to complete automatically, please operate manually." The list stops at the unfinished step. Just press the instructions corresponding to that step and do it yourself.
 
-不想让 Mika 代点：在「打开无障碍」这一步点「跳过，自己设置」，再按下面第 1 到第 6 步自己做。
+If you don’t want Mika to do it for you: Click “Skip and set up your own settings” in the “Turn on accessibility” step, and then follow steps 1 to 6 below to do it yourself.
 
 ---
 
@@ -65,10 +65,10 @@ Mika 中途点不下去时（比如设置页和它认得的不一样），会回
 
 **Common snags**:
 
-- 找不到「版本号」：有的手机放在「关于手机」里面的「软件信息」或「版本信息」里。也可以在设置里搜「版本号」。
-- 点了没反应：要连续点，中间不要停太久。
-- 提示「已处于开发者模式」：说明之前开过了，直接回 Mika。
-- 明明开了，Mika 还停在这一步：点「已打开，下一步」继续。
+- The "version number" cannot be found: Some mobile phones put it in "Software Information" or "Version Information" in "About Phone". You can also search for "version number" in settings.
+- No response after clicking: Click continuously and don’t pause for too long.
+- Prompt "already in developer mode": it means it has been opened before, go back to Mika directly.
+- It is clearly open, but Mika is still stuck at this step: click "Opened, Next" to continue.
 
 ## Step 2: Turn on USB debugging
 
@@ -90,28 +90,28 @@ Mika 中途点不下去时（比如设置页和它认得的不一样），会回
 
 **Common snags**:
 
-- 找不到「开发者选项」：安卓原版在 设置 › 系统 里面；有的手机放在「更多设置」「其他设置」里。在设置里搜「开发者选项」最快。
-- 以后请**一直开着** USB 调试，关掉后手机操作会停下。
-- 明明开了，Mika 还停在这一步：点「已打开，下一步」继续。
+- "Developer Options" cannot be found: the original version of Android is in Settings › System; some phones are in "More Settings" and "Other Settings". Searching for "Developer Options" in settings is the fastest.
+- Please **always turn on** USB debugging in the future. After turning it off, the phone operation will stop.
+- It is clearly open, but Mika is still stuck at this step: click "Opened, Next" to continue.
 
 ## Step 3: Turn on Claire's accessibility (we suggest skipping this)
 
-> 这一步说的是 Mika 认不出这台手机的系统设置、无障碍排在第 3 步的时候。无障碍排在第一步时，见上面的「先开无障碍，后面 Mika 帮你点」。
+> This step refers to when Mika cannot recognize the system settings of this phone and the accessibility is in step 3. When accessibility is in the first step, see "Enable accessibility first, then Mika will help you".
 
-**建议：直接点「跳过」**，它就是这一步最上面那个按钮。
+**Suggestion: Just click "Skip"**, it is the button at the top of this step.
 
 Why we suggest skipping:
 
-- 配对完成后，Mika 会**自己**把它的无障碍服务打开（设置 › 高级 › 恢复与修复 里的「替我打开无障碍」默认就是开着的），你不用去系统里找。
-- 自己打开反而容易卡住：如果 Mika 不是从应用商店装的（比如从网页下载的安装包），安卓会把无障碍标成「受限制的设置」，不让直接打开。由 Mika 配对后自己打开，就不会遇到这个限制。
+- After pairing is completed, Mika will turn on its accessibility service by itself ("Turn on accessibility for me" in Settings › Advanced › Recovery and Repair is turned on by default), and you don't have to look for it in the system.
+- It is easy to get stuck if you open it by yourself: If Mika is not installed from the app store (such as the installation package downloaded from the web), Android will mark accessibility as "restricted settings" and will not allow you to open it directly. If you open it yourself after pairing with Mika, you will not encounter this limitation.
 
 The only cost of skipping: in the next steps you type the 6-digit pairing code yourself once (it's easy, see step 5).
 
-<!-- 截图：无障碍一步的「跳过」按钮 -->
+<!-- Screenshot: Accessible one-step "skip" button -->
 
 **If accessibility is already on**: this step ticks itself off and Claire reads the pairing code by itself, which is even easier.
 
-**如果你一定要现在手动打开**：点「去打开」，在列表里找到 Mika，打开开关并确认。如果开关是灰的、或提示「受限制的设置」：
+**If you must open it manually now**: Click "Open", find Mika in the list, turn on the switch and confirm. If the switch is grayed out or prompts "Restricted Settings":
 
 1. Go back to Claire and tap "Can't turn it on? Allow restricted settings in App info first" (or go to Settings › Apps › Claire yourself).
 2. On the "App info" page, tap ⋮ (three dots) at the top right and choose "Allow restricted settings", then confirm.
@@ -141,9 +141,9 @@ If the system says "An app is obscuring a permission request" when you turn it o
 
 **Common snags**:
 
-- 开关打开后自己又关了：多半是没连 Wi-Fi，或者在弹框里没点「允许」。连上 Wi-Fi 再开一次。
-- 开关明明开着，Mika 还停在这一步：有的手机读不到这个开关，点「已打开，下一步」继续。
-- 开发者选项里根本没有「无线调试」：点这一步里的「找不到无线调试？」，改用电脑启动（见下文[另一种办法](#另一种办法用电脑启动usb-数据线)）。
+- The switch turns off after being turned on: It is probably not connected to Wi-Fi, or you did not click "Allow" in the pop-up box. Connect to Wi-Fi and turn it on again.
+- The switch is clearly on, but Mika is still stuck at this step: some mobile phones cannot read the switch, so click "Turn on, next step" to continue.
+- There is no "Wireless Debugging" in the developer options at all: click "Can't find wireless debugging?" in this step, and start using the computer instead (see [Another way](# Another way to start usb-data cable with computer) below).
 
 ## Step 5: Pair with a code
 
@@ -170,7 +170,7 @@ Then one of two things happens:
 
 ### Case A: accessibility is already on — nothing to do
 
-Mika 的向导会显示提示「看到配对码后稍等几秒，Mika 会自己读出来。」停在配对窗口上**等几秒**，Mika 会自己读出配对码并完成配对，窗口会自己关掉。
+Mika's wizard will display a prompt "Wait a few seconds after seeing the pairing code, Mika will read it out by itself." Stop on the pairing window **wait a few seconds**, Mika will read out the pairing code by itself and complete the pairing, and the window will close by itself.
 
 Some phones pause Claire's accessibility as soon as you open system Settings, and then Claire can't read the code. If nothing happens after a few seconds, **swipe down from the top of the screen** and type the 6 digits into Claire's "Enter pairing code" notification in the shade (same as in case B below). The pairing dialog stays open.
 
@@ -189,21 +189,21 @@ The wizard shows this as three small steps: ① Tap “Pair device with pairing 
 
 **Tips**:
 
-- 先允许 Mika 发通知。没允许的话，向导里会有提示和「允许通知」按钮。
-- 向导里如果出现一条橙色提示，说「需要你处理」和「任务结果」的通知不会弹出：这说的是以后任务里的通知，和配对无关。可以点「去打开」，也可以先不管。
-- 填的不是 6 位数字：通知马上提示「要填 6 位数字，再填一次」，输入框还在，不会拿去试。
-- 码不对或过期了：通知提示「配对码不对或已失效：在配对窗口重新点「使用配对码配对设备」拿新的码，再填一次」，输入框还在，拿到新码直接填。配对窗口已经关了也一样：回到「无线调试」再点一次「使用配对码配对设备」，会出现**新的**配对码，填新的。
-- 实在找不到通知：Mika 向导里有「手动输入配对码」。不过回 Mika 会让配对窗口关掉，所以要用**分屏**：一边显示配对窗口，一边在 Mika 里填。万一 Mika 还没找到配对窗口，它会多要一个数字——配对窗口里「IP 地址和端口」冒号后面的那串数字。
+- Allow Mika to send notifications first. If not allowed, there will be a prompt and a "Allow Notification" button in the wizard.
+- If an orange prompt appears in the wizard, the notifications saying "You need to handle" and "Task Result" will not pop up: this refers to notifications in future tasks and has nothing to do with pairing. You can click "Open", or you can leave it alone.
+- The number you filled in is not a 6-digit number: the notification immediately prompts "You need to fill in a 6-digit number, fill it in again." The input box is still there and will not be used for testing.
+- The code is incorrect or expired: The notification prompts "The pairing code is incorrect or expired: Click "Pair device with pairing code" again in the pairing window to get a new code and fill it in again." The input box is still there, fill it in directly after getting the new code. The same applies if the pairing window has been closed: Go back to "Wireless Debugging" and click "Pair Device Using Pairing Code" again, a **new** pairing code will appear, fill in the new one.
+- I really can't find the notification: There is "Manually enter the pairing code" in the Mika wizard. However, returning to Mika will close the pairing window, so you need to use **split screen**: display the pairing window while filling in Mika. In case Mika hasn't found the pairing window yet, it will ask for one more number - the string of numbers after the colon in the "IP address and port" in the pairing window.
 
 **How to tell it worked**: back in Claire, step 5 shows "Paired".
 
-这一步没有「下一步」：配对要真的做成。通知和自动读码都不行时，用上面说的「手动输入配对码」。
+There is no "next step" to this step: the match must actually be made. When neither notification nor automatic code reading works, use the "manually enter the pairing code" mentioned above.
 
 ## Step 6: Connect automatically
 
-这一步不用你做任何事。配对好之后，Mika 会自己连上并准备好，一般几秒钟。看到「手机操作已就绪」就完成了。
+This step doesn't require you to do anything. Once paired, Mika will connect and be ready on its own, usually within seconds. When you see "Mobile phone operation is ready", you are done.
 
-<!-- 截图：向导显示「手机操作已就绪」 -->
+<!-- Screenshot: The wizard displays "Mobile phone operation is ready" -->
 
 If you skipped step 3, Claire now turns on its own accessibility service. You can see Claire switched on in the system's Accessibility settings.
 
@@ -219,97 +219,97 @@ If pairing or connecting fails, Claire uses what it could read to say which earl
 
 If wireless pairing doesn't work (some vendor ROMs have no working "Wireless debugging" at all), or you'd like an AI agent on your computer to set things up, you can start the same built-in helper from a computer with adb over a USB cable. Both wireless pairing and USB startup provide the adb shell identity that the helper needs. USB debugging already provides that identity, so if the system has removed the "Wireless debugging" entry, there is no need to keep looking for a pairing page or code.
 
-1. 在手机上打开 Mika 一次（Mika 会准备好启动用的文件）。
-2. 做完第 1、2 步（开发者选项、USB 调试），用数据线连上电脑；手机上问要不要允许 USB 调试时点「允许」。系统安全确认要由你亲手点，不要让工具模拟点击。
-3. 在电脑上运行（连了多台设备时，在每个 `adb` 后面加上 `-s <序列号>`）：
+1. Open Mika once on your phone (Mika will prepare the startup files).
+2. After completing steps 1 and 2 (developer options, USB debugging), connect to the computer with a data cable; click "Allow" when asked on the phone whether to allow USB debugging. System security confirmation needs to be clicked by yourself, not by tools simulating clicks.
+3. Run on the computer (when connecting multiple devices, add `-s <serial number>` after each `adb`):
 
 ```
 adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/usb-start.sh
 ```
 
-4. 看到 `Mika helper starting...` 后，手机上会再弹一次「允许 USB 调试吗？」：**勾上「始终允许」再点「允许」**。这是 Mika 在手机本机请求以后自己启动助手的许可。
-5. 回到 Mika，「手机操作」显示已就绪即可。
+4. After seeing `Mika helper starting...`, the phone will ask "Allow USB debugging?" again: **Check "Always Allow" and click "Allow"**. This is Mika's permission to launch the assistant herself after being requested natively on the phone.
+5. Return to Mika, and "Mobile Operation" shows that it is ready.
 
-命令前半段的 `adb tcpip 5555` 让手机在本机打开一个 adb 端口，到下次重启前一直开着；第 4 步允许之后，**到手机重启前，助手停了或 Mika 更新后，Mika 都会经这个端口自己把它重新启动，不用再插线**。这个端口只给 Mika 在手机本机用，不需要电脑经网络连手机。真正要紧的是这条命令以 adb 的 shell 身份运行，不一定非得是电脑：手机上已经有别的能以 shell 身份跑 adb 命令的通道时，用它运行同一个脚本也行。
+The `adb tcpip 5555` in the first half of the command allows the phone to open an adb port on the local machine and keep it open until the next restart; after step 4 is allowed, ** until the phone restarts, if the assistant stops or Mika is updated, Mika will restart it by itself through this port, without plugging in any more**. This port is only for Mika to use on the mobile phone itself, and does not require a computer to connect to the mobile phone through the network. What really matters is that this command is run as an adb shell, not necessarily a computer: if there is already another channel on the phone that can run adb commands as a shell, you can use it to run the same script.
 
-向导不会一直显示这条路：需要时，当前这一步里会出现「这台手机打不开无线调试？改用电脑启动」，里面有同一条命令和「复制」按钮。需要的情况是：手机没有无线调试、你在第 4 步点了「找不到无线调试？」、配对或连接没成功，或者在第 4 步、第 5 步（还没找到配对窗口时）、「自动连接」停了 45 秒左右没有进展。
+The wizard will not always show this path: when needed, "Wireless debugging cannot be turned on on this phone? Use a computer to start it instead" will appear in the current step, with the same command and "Copy" button. The necessary situation is: the phone does not have wireless debugging, you clicked "Can't find wireless debugging?" in step 4, pairing or connection failed, or in steps 4 and 5 (when the pairing window has not been found), "automatic connection" stopped for about 45 seconds and there was no progress.
 
 Good to know:
 
-- **手机重启后要再运行一次。** 重启后本机端口关了，助手也没了；没配对过无线调试时 Mika 自己起不来，会显示「手机助手已停止」，并在「设置手机操作」里直接给出这条命令和「复制」按钮，不会再让你去找无线调试。重启后先打开一次 Mika（它会重新准备启动用的文件），再插线运行同一条命令。
-- 手机有能用的「无线调试」时，配对一次（第 4、5 步）之后，重启后 Mika 就能自己连回去，不用再接电脑。没有的手机只能每次重启后再运行命令。
-- 用这条路启动后，向导里第 4、5 步会标成「已跳过」；助手连着时不会提示去打开无线调试。
-- 提示 `Mika helper did not start` 或 `is not running` 时，先打开一次 Mika，再运行同一条命令。
-- 第 4 步没点「允许」、或命令里的 `adb tcpip` 没成功时，助手照样能启动，只是没有上面说的自己重启：它停了就插线再运行一次命令。
-- 启动用的文件只在助手没连着时带一次性的口令，用过一次就作废；助手连着时文件里只有一句「已经在运行」。
+- **Run it again after restarting the phone. ** After restarting, the local port is closed and the assistant is gone. When wireless debugging is not paired, Mika cannot get up by itself. It will display "Mobile Assistant has stopped", and directly give this command and "Copy" button in "Set Mobile Operation", and will not let you go to wireless debugging again. After restarting, open Mika first (it will prepare the startup files again), then plug in the cable and run the same command.
+- When the mobile phone has "wireless debugging" available, after pairing once (steps 4 and 5), Mika can connect back by itself after restarting, without having to connect to the computer. If the phone does not have it, you can only run the command after restarting each time.
+- After starting with this path, steps 4 and 5 in the wizard will be marked as "skipped"; when the assistant is connected, it will not prompt you to turn on wireless debugging.
+- When prompted with `Mika helper did not start` or `is not running`, open Mika once and then run the same command.
+- When "Allow" is not clicked in step 4, or the `adb tcpip` in the command fails, the assistant can still be started, but there is no self-restart as mentioned above: when it stops, just plug in and run the command again.
+- The file used for startup only contains a one-time password when the assistant is not connected, and it is invalid after being used once; when the assistant is connected, the file only has the sentence "already running".
 
 ## Rooted phone: start it with root
 
-手机已经 root（能找到 `su`）时，可以不配对、不用电脑，直接用 root 启动同一个内置助手。Mika 检测到 `su` 才会在 设置 › 高级 中显示 Root 入口：
+When the phone has been rooted (`su` can be found), you can directly use root to start the same built-in assistant without pairing or using a computer. The Root entry will be displayed in Settings › Advanced only after Mika detects `su`:
 
-1. 到 设置 › 高级 › Root，点「用 root 启动手机助手」那一行，明确允许 Mika 使用 root。
-2. 系统弹出 root 授权请求时，允许 Mika。
-3. 「手机操作」显示已就绪即可。授权后 Root 启动没有开关，会自动优先使用。
+1. Go to Settings › Advanced › Root, click on the line "Start Phone Assistant with root" to explicitly allow Mika to use root.
+2. When the system pops up a root authorization request, allow Mika.
+3. "Mobile operation" shows that it is ready. After authorization, there is no switch for root startup, and it will automatically be used first.
 
 Good to know:
 
-- **重启后会自己恢复。** 手机重启、助手停了，Mika 会自己再用 root 把它启动，不用配对、不用电脑。
-- **助手的权限不变。** 用 root 启动的助手仍以和无线调试、电脑启动时相同的受限身份运行，Mika 能做的事和其他两种办法一样。
-- **不会在打开 App 时突然请求授权。** 首次需要你亲手确认；拒绝或没人回应时，Mika 不会反复弹框，Root 设置里会说明，点那一行再问一次。
-- **授权被撤销或 root 不可用时回退。** 已配对无线调试或曾用 USB 启动时，仍按原来的方式启动和恢复；否则 Root 设置会说明需要重新授权或换一种启动方式。
-- 有的 root 管理器默认不让普通 App 看到 `su`：看不到这个入口时，先在 root 管理器里允许 Mika。
-- **Root 命令（可选，默认关闭）**：同一页面里还有「允许 Mika 执行 root 命令」。打开并确认风险后，你要它做的事确实需要 root 时（比如读其他 App 的数据、整理系统文件），Mika 可以用 root 跑命令。Root 命令能修改或删除手机上的任何东西。打开这一项就算你授权了：Mika 跑 root 命令时不再逐条问你；只有定时任务这类你不在场的任务，不会跑会修改或删除东西的 root 命令，只读的命令（列目录、看文件、查数据库）照常跑。不需要就别打开。
+- **It will recover by itself after restarting. ** After the phone is restarted and the assistant is stopped, Mika will start it by itself using root without pairing or computer.
+- **The assistant's permissions remain unchanged. ** The assistant launched as root still runs in the same restricted identity as wireless debugging and computer startup, and Mika can do the same things as the other two methods.
+- **No sudden request for authorization when opening the app. ** You need to confirm personally for the first time; when you refuse or no one responds, Mika will not pop up the box repeatedly. The Root settings will explain, click on that line and ask again.
+- ** Fallback when authorization is revoked or root is unavailable. ** When paired for wireless debugging or USB booting, still start and restore in the original way; otherwise the Root settings will indicate that re-authorization or a different boot method is required.
+- Some root managers do not allow ordinary apps to see `su` by default: If you cannot see this entry, first allow Mika in the root manager.
+- **Root command (optional, turned off by default)**: There is also "Allow Mika to execute root commands" on the same page. After opening and confirming the risk, if what you want it to do really requires root (such as reading data from other apps, organizing system files), Mika can use root to run commands. Root commands can modify or delete anything on your phone. Turning on this item will count as your authorization: Mika will no longer ask you one by one when running root commands; only scheduled tasks such as tasks where you are not present will not run root commands that modify or delete things, and read-only commands (listing directories, viewing files, and checking databases) will run as usual. Don't open it if you don't need it.
 
-## 已装 Shizuku 的手机：用 Shizuku 启动
+## Phones with Shizuku installed: Launch with Shizuku
 
-手机上已经装好并运行着 Shizuku 时，可以用它启动同一个内置助手，不用配对、不用电脑。在 设置 › 手机操作 里：
+When Shizuku is already installed and running on your phone, you can use it to launch the same built-in assistant without pairing or a computer. In Settings › Phone Operations:
 
-1. 「Shell 传输」选「Shizuku」或「自动」。「自动」在 Shizuku 就绪时优先用它，否则回退到无线调试；选「Shizuku」时不会用无线调试。
-2. 在「Shizuku」一组里点「给 Shizuku 授权」，在 Shizuku 的弹框里允许 Mika。状态显示「运行中 · 已授权」就好了。还没装或没运行时，点「打开 Shizuku」或「如何启动 Shizuku」。
+1. Select "Shizuku" or "Auto" for "Shell Transfer". "Auto" will give priority to using Shizuku when it is ready, otherwise it will fall back to wireless debugging; wireless debugging will not be used when "Shizuku" is selected.
+2. Click "Authorize Shizuku" in the "Shizuku" group, and allow Mika in the Shizuku pop-up box. It will be fine if the status shows "Running·Authorized". When it is not installed or running, click "Open Shizuku" or "How to start Shizuku".
 
-要知道的几点：
+Things to know:
 
-- 用 Shizuku 启动后，Wi-Fi 或移动数据下都能用，不需要无线调试。
-- **Mika 不会自己启动 Shizuku。** 手机重启后请先打开 Shizuku 把它启动，Mika 会自己重新连上。如果你的手机启动 Shizuku 只能用无线调试，只在启动 Shizuku 时开一下无线调试就行。
-- 提示「未安装 Shizuku」「Shizuku 未运行」「需要 Shizuku 授权」时，按提示处理，或者把「Shell 传输」改回「无线调试」。
+- After starting with Shizuku, it can be used under Wi-Fi or mobile data, and no wireless debugging is required.
+- **Mika won't activate Shizuku on her own. ** After restarting the phone, please open Shizuku to start it, and Mika will reconnect by itself. If your mobile phone can only use wireless debugging when starting Shizuku, just turn on wireless debugging when starting Shizuku.
+- When the prompts "Shizuku is not installed", "Shizuku is not running" or "Shizuku authorization required" are prompted, follow the prompts, or change "Shell transmission" back to "Wireless debugging".
 
 ---
 
 ## After setup
 
-- **USB 调试请一直开着**。关掉后手机操作会停下。
-- **无线调试可能会被系统关掉**：安卓在断开 Wi-Fi、换 Wi-Fi、重启手机后会把它关掉。这很正常，Mika 平时用不着它，只有重新启动内置助手（比如重启手机、Mika 更新之后）时才要它开着。设置 › 高级 › 恢复与修复 里的「自动打开无线调试」「重启后自动恢复」默认开着，Mika 会在连着 Wi-Fi 时替你重新打开，不用再输配对码。
-- **第一次到一个新的 Wi-Fi**：系统还没允许在这个网络上无线调试，Mika 打不开它。这时请亲手打开一次「无线调试」，在弹框里**勾选「始终允许使用此网络」**再点「允许」。以后在这个 Wi-Fi 上就不用管了。
-- **想重来一遍**：设置 › 手机操作 › 重新配对。
-- **不想用了**：设置 › 手机操作 › 解除配对。也可以到系统的 无线调试 › 已配对的设备 里把 Mika 删掉。
+- **Please keep USB debugging on**. Mobile phone operation will stop after turning it off.
+- **Wireless debugging may be turned off by the system**: Android will turn it off after disconnecting Wi-Fi, changing Wi-Fi, and restarting the phone. This is normal. Mika doesn't need it at ordinary times. It only needs to be turned on when restarting the built-in assistant (such as restarting the phone or after updating Mika). "Automatically turn on wireless debugging" and "Automatically restore after restart" in Settings › Advanced › Recovery and Repair are turned on by default. Mika will turn it back on for you when connected to Wi-Fi without having to enter the pairing code.
+- **First time on a new Wi-Fi**: The system has not yet allowed wireless debugging on this network and Mika cannot open it. At this time, please open "Wireless Debugging" by yourself, check "Always allow use of this network" in the pop-up box, and click "Allow". Don’t worry about it on this Wi-Fi in the future.
+- **Want to do it all over again**: Settings › Phone operations › Re-pairing.
+- **No longer want to use**: Settings › Phone operations › Unpairing. You can also delete Mika in the system's Wireless Debugging › Paired Devices.
 
 ## Troubleshooting
 
 | Symptom | What to do |
 |---|---|
-| 找不到「开发者选项」 | 先做第 1 步（在「关于手机」里连点「版本号」7 次）。打开后，安卓原版在 设置 › 系统 › 开发者选项；别的手机可能在「更多设置」等地方，在设置里搜「开发者选项」。 |
-| 找不到「版本号」 | 在「关于手机」里往下滑；有的手机在「软件信息」「版本信息」里面。或者在设置里搜「版本号」。 |
-| 无线调试的开关打开后自己关掉 | 确认连着 Wi-Fi；打开时弹出的询问框要点「允许」，并勾选「始终允许使用此网络」。换了 Wi-Fi 后要在新网络上再允许一次。 |
-| 没看到 Mika 的配对通知 | 先确认允许了 Mika 发通知、「配对」通知没被关掉（向导会提示并给按钮）；从屏幕顶部往下拉通知栏找；还是没有，用向导里的「手动输入配对码」配合分屏。 |
-| 配对通知只在通知栏里、不在屏幕顶部弹出 | 「配对」通知被调成了不弹出。点向导里的「去打开」，在系统设置里打开「在屏幕上弹出」；不打开也能下拉通知栏去填。 |
-| 提示「配对码不对或已过期」 | 每次打开配对窗口码都会换。回到「无线调试」，重新点「使用配对码配对设备」，填新的 6 位数字。 |
-| 提示「配对窗口关掉了」 | 填码时配对窗口要一直开着：不要切 App、不要按返回、不要锁屏。重新打开配对窗口再填。 |
-| 配对成功了，但「自动连接」失败 | 确认「无线调试」还开着、手机连着 Wi-Fi，然后点「重试」。还不行就点「重新配对」。向导指出了可能有问题的一步时，点「回到「…」」回去重做。 |
-| 一直停在「自动连接」/ 找不到无线调试的端口 | 关掉再打开「无线调试」后点「重试」；换用手机热点或家里的 Wi-Fi（有的路由器拦着设备互相发现）；或者在「填无线调试的端口」里填「无线调试」页面上「IP 地址和端口」冒号后面的数字，点「连接」。 |
-| 开关明明打开了，向导还停在那一步 | 有的手机读不准开关，点「已打开，下一步」继续；最后以配对、连接成功为准。 |
-| 提示「这个 Wi-Fi 还没允许无线调试」 | 亲手打开一次「无线调试」，弹框里勾选「始终允许使用此网络」再点「允许」。 |
-| 提示「没有连上 Wi-Fi」 | 连上任意一个 Wi-Fi（不用能上网），Mika 会自己恢复。 |
-| 提示「配对失效了」 | 重新配对一次。在开发者选项里打开「停用 adb 授权超时功能」，以后就不会再失效。 |
-| 提示「手机助手已停止」 | 助手是用 USB 启动命令启动的，手机重启后不会自己回来。先打开一次 Mika，再插线运行一次[启动命令](#另一种办法用电脑启动usb-数据线)（「设置手机操作」里可以复制），手机弹「允许 USB 调试吗？」时勾上「始终允许」再点「允许」。手机有能用的「无线调试」时，也可以配对一次，以后重启会自动恢复。 |
-| 提示「root 授权被拒绝了」或「root 没有回应」 | 到 设置 › 高级 › Root，点「用 root 启动手机助手」那一行再请求一次，在系统弹出的授权请求里允许 Mika。Root 启动不可用时，已配对的无线调试仍会继续使用。 |
-| 提示「root 不可用了」 | 手机上找不到 `su` 了。改用无线调试配对或电脑启动；已经配对时 Mika 会自己回退到无线调试。 |
-| 无障碍里 Mika 的开关是灰的 / 提示「受限制的设置」 | 推荐的做法：跳过这一步，配对后 Mika 会自己打开。要手动打开的话：先试着打开一次被拦下，再去 设置 › 应用 › Mika，右上角 ⋮ › 允许受限制的设置，然后回无障碍设置打开 Mika。 |
-| 配对后无障碍还是没打开 | 确认 设置 › 高级 › 恢复与修复 里「替我打开无障碍」是开着的，等几秒；还不行就按上一行手动打开。 |
-| 打开无障碍时提示「应用遮挡了权限请求」 | 先关掉其他 App 的悬浮窗或气泡（聊天气泡、悬浮球等），再回无障碍设置打开 Mika。 |
-| 卡住了，上面都对不上 | 点向导底部的「复制诊断信息」（失败时出错的那一步里也有；也可以在 关于 Mika › 反馈问题 里找到），看一眼内容再点「复制」或「分享」，发给作者（微信或 GitHub 问题）。里面有版本、机型、每一步的状态和最近一次出错的原因，不包含 API Key、聊天内容和屏幕内容。 |
+| Cannot find "Developer Options" | Do step 1 first (click "Build Number" 7 times in "About Phone"). After opening, the original version of Android is in Settings › System › Developer Options; other phones may be in "More Settings" and other places, search for "Developer Options" in the settings. |
+| Cannot find "Version Number" | Scroll down in "About Phone"; some phones are in "Software Information" and "Version Information". Or search for "version number" in settings. |
+| Turn the wireless debugging switch on and then turn it off | Confirm that you are connected to Wi-Fi; click "Allow" in the inquiry box that pops up when you turn it on, and check "Always allow this network to be used." After changing Wi-Fi, allow it again on the new network. |
+| I don’t see Mika’s pairing notification | First make sure that Mika is allowed to send notifications and that the “pairing” notification is not turned off (the wizard will prompt and give a button); pull down the notification bar from the top of the screen to find it; if it still doesn’t exist, use “Manually enter the pairing code” in the wizard to coordinate with split screen. |
+| The pairing notification only appears in the notification bar and does not pop up at the top of the screen | The "pairing" notification has been adjusted not to pop up. Click "Open" in the wizard and turn on "Pop up on screen" in the system settings; you can also pull down the notification bar to fill it in without turning it on. |
+| Prompt "The pairing code is incorrect or expired" | The code will be changed every time the pairing window is opened. Return to "Wireless Debugging", click "Pair Device Using Pairing Code" again, and fill in the new 6-digit number. |
+| Prompt "The pairing window is closed" | The pairing window should always be open when filling in the code: do not switch to the app, do not press return, and do not lock the screen. Reopen the pairing window and fill it out again. |
+| Pairing was successful, but "Automatic Connection" failed | Make sure "Wireless Debugging" is still on, the phone is connected to Wi-Fi, and then click "Retry". If it still doesn't work, click "Repair". When the wizard points out a potentially problematic step, click "Back to "..." to go back and redo it. |
+| Always stuck at "Automatic Connection"/Cannot find the port for wireless debugging | Turn off and on "Wireless Debugging" and click "Retry"; switch to a mobile hotspot or home Wi-Fi (some routers prevent devices from discovering each other); or fill in the number after the colon of "IP address and port" on the "Wireless Debugging" page in "Fill in the port for wireless debugging" and click "Connect". |
+| The switch is clearly turned on, but the wizard still stops at that step | Some mobile phones cannot read the switch accurately, so click "Turn on, next step" to continue; in the end, the pairing and connection will be successful. |
+| Prompt "This Wi-Fi does not allow wireless debugging yet" | Open "Wireless Debugging" personally, check "Always allow use of this network" in the pop-up box and click "Allow". |
+| Prompt "Not connected to Wi-Fi" | Connect to any Wi-Fi (does not need to be able to access the Internet), Mika will restore itself. |
+| Prompt "Pairing failed" | Pair again. Turn on "Disable adb authorization timeout function" in the developer options, and it will no longer fail in the future. |
+| Prompt "Mobile Assistant has stopped" | The assistant is started using the USB boot command and will not come back after the phone is restarted. First open Mika, then plug it in and run [start command](# Another way to start usb-data cable with computer) (you can copy it in "Set Phone Operation"). When the phone pops up "Allow USB debugging?", check "Always Allow" and click "Allow". When the mobile phone has "wireless debugging" available, it can also be paired once, and it will automatically resume after restarting. |
+| Prompt "Root authorization denied" or "Root did not respond" | Go to Settings › Advanced › Root, click the line "Start Mobile Assistant with root" and request again, and allow Mika in the authorization request that pops up in the system. When root boot is unavailable, paired wireless debugging continues to be used. |
+| Prompt "root is no longer available" | `su` cannot be found on the phone. Use wireless debugging pairing or computer startup instead; Mika will fall back to wireless debugging on its own when paired. |
+| Mika's switch in Accessibility is grayed out / prompts "restricted settings" | Recommended approach: Skip this step, Mika will turn on by itself after pairing. If you want to open it manually: first try to open it once but it is blocked, then go to Settings › Applications › Mika, upper right corner ⋮ › Allow restricted settings, then go back to accessibility settings to open Mika. |
+| Accessibility is still not turned on after pairing | Confirm that "Turn on accessibility for me" in Settings › Advanced › Recovery and Repair is on, wait a few seconds; if it still doesn't work, press the previous line to turn it on manually. |
+| When turning on accessibility, it prompts "The application blocks the permission request" | First close the floating windows or bubbles (chat bubbles, floating balls, etc.) of other apps, and then return to the accessibility settings to open Mika. |
+| Stuck, none of the above can match | Click "Copy Diagnostic Information" at the bottom of the wizard (it's also in the step where the error occurred when it failed; it can also be found in About Mika › Feedback), take a look at the content and click "Copy" or "Share" to send it to the author (WeChat or GitHub issue). It contains the version, model, status of each step and the cause of the latest error. It does not include API Key, chat content and screen content. |
 
 ## Set up but not working well: run the compatibility self-check
 
-配对、连接都成功了，任务却打不开 App、点不动、过一会儿就卡住？打开 设置 › 高级 › 恢复与修复 › **兼容性自检**，点「开始自检」。大约 1 分钟，Mika 在自己的虚拟屏上打开它自己的测试页和系统设置（只看不点），试一遍读屏、点按、打字、滚动和返回，再查内置浏览器和沙箱；不会操作你的其他 App，不改设置，不联网。检查时请停留在这一页。
+Pairing and connection are successful, but the task cannot open the app, cannot click, or gets stuck after a while? Open Settings › Advanced › Recovery and Repair › **Compatibility Self-Test**, click "Start Self-Test". For about 1 minute, Mika opens its own test page and system settings on its own virtual screen (only viewing), tries reading the screen, tapping, typing, scrolling and returning, and then checks the built-in browser and sandbox; it will not operate your other apps, does not change settings, and is not connected to the Internet. Please stay on this page while checking.
 
 Each check shows pass, partial, failed or skipped, and the ones that didn't pass say why and what to do next. When it finishes, tap "Report on GitHub": the report is copied and the "Device compatibility report" issue page opens; paste the report into "Self-check report" and submit. The report only has the phone model, system version and the result of each check, with no accounts, app lists or your content. You can read it before posting.

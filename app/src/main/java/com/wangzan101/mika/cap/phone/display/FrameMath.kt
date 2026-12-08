@@ -16,11 +16,11 @@ object FrameMath {
     private const val BLACK_SAMPLES = 24
     private const val BLACK_LEVEL = 8
 
-    /** 点击处那一小块取 5×5 个点,至少 2 个点明显变了才算变了。 */
+    /** Take 5×5 points from the small area where you clicked. At least 2 points will be considered changed if they have obviously changed.*/
     const val SPOT_SAMPLES = 5
     const val SPOT_MIN_POINTS = 2
 
-    /** 把画面切成 [GRID_W]×[GRID_H] 格,每格取 4×4 个点的平均亮度。 */
+    /** Cut the picture into [GRID_W]×[GRID_H] grids, and take the average brightness of 4×4 points in each grid.*/
     fun lumaGrid(width: Int, height: Int, pixel: (Int, Int) -> Int): IntArray {
         val out = IntArray(GRID_W * GRID_H)
         val cw = width / GRID_W
@@ -60,7 +60,7 @@ object FrameMath {
         return dark * 1000 >= total * 995
     }
 
-    /** 以 (x, y) 为中心、边长为画面短边 1/20 的一小块里取 5×5 个点的亮度。 */
+    /** Take the brightness of 5×5 points in a small area with (x, y) as the center and a side length of 1/20 of the short side of the picture.*/
     fun spot(width: Int, height: Int, pixel: (Int, Int) -> Int, x: Int, y: Int): IntArray {
         val half = maxOf(2, minOf(width, height) / 20 / 2)
         val out = IntArray(SPOT_SAMPLES * SPOT_SAMPLES)
@@ -72,13 +72,13 @@ object FrameMath {
         return out
     }
 
-    /** 这一小块里至少 [SPOT_MIN_POINTS] 个点的亮度明显变了才算变了。 */
+    /** The brightness of at least [SPOT_MIN_POINTS] points in this small area has changed significantly.*/
     fun spotDiffers(a: IntArray?, b: IntArray?): Boolean {
         if (a == null || b == null || a.size != b.size) return false
         return a.indices.count { abs(a[it] - b[it]) > CELL_DELTA } >= SPOT_MIN_POINTS
     }
 
-    /** 动作后两次取样都和动作前不同、两次之间又一样:变化留下来了,不是光标在闪。 */
+    /** The two samples taken after the action are different from those before the action, but they are the same between the two times: the change is retained, but the cursor is not flashing.*/
     fun spotSettled(before: IntArray?, first: IntArray?, second: IntArray?): Boolean =
         spotDiffers(before, first) && spotDiffers(before, second) && !spotDiffers(first, second)
 

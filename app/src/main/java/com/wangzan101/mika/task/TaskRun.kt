@@ -206,8 +206,8 @@ class TaskRun(
     }
     internal var provenance = RunProvenance()
     /**
-     * 创建(入队)时这个对话的持久代次,和运行账本里存的是同一份;收尾写回带上它,
-     * 对话在收尾前被删了(代次已加一)的那一轮就写不回来。
+     *The persistent generation of this conversation when it is created (enqueued) is the same as the one stored in the running ledger; write it back with it at the end,
+     *If the dialogue was deleted before the end (the generation number has been increased by one), you cannot write it back.。
      */
     @Volatile internal var conversationEpoch: Long = 0L
     internal var triggerWindowKey: String? = null
@@ -215,18 +215,18 @@ class TaskRun(
     /** The user's own condition text when this runs as a condition check; the conversation and notifications show it instead of the generated check goal [goal]. */
     internal var triggerCondition: String? = null
     internal var preauthorizedCallNumber: String? = null
-    /** 小应用数据来源的 Run:只许写这个小应用(见 [com.wangzan101.mika.core.run.RunSpec.miniappScope]);别的为 null。 */
+    /**Run of the mini application data source: only this mini application is allowed to be written (see [com.wangzan101.mika.core.run.RunSpec.miniappScope]); others are null.*/
     internal var miniappScope: String? = null
-    /** 为哪条数据来源跑(见 [com.wangzan101.mika.core.run.RunSpec.miniappFeed]);别的为 null。 */
+    /**Which data source to run for (see [com.wangzan101.mika.core.run.RunSpec.miniappFeed]); otherwise it is null.*/
     internal var miniappFeed: String? = null
     /**
-     * 小应用数据来源的 Run 给人看的那句(数据来源的名字,见 [com.wangzan101.mika.core.miniapp.Feeds.runTitle]);
-     * [goal] 是给无人在场的 Run 的,带着固定的英文收尾和小应用 id。别的为 null。
+     *The Run sentence of the mini application data source is shown to others (for the name of the data source, see [com.wangzan101.mika.core.miniapp.Feeds.runTitle]);
+     *[goal] is for unattended Run, with a fixed English ending and small application id. Others are null。
      */
     internal var feedTitle: String? = null
     /**
-     * 给人看的用户那句:条件检查显示条件原文,数据来源的 Run 显示它的名字,别的显示 [goal](小应用页面填进来的值前后那对看不见的标记去掉,见 [PageValues])。
-     * 对话、通知、胶囊卡片、浏览器页内卡片、屏幕列表、远程查看都显示这一句,不显示 [goal]。
+   *The user's sentence for people to see: condition check displays the original text of the condition, Run of the data source displays its name, and others display [goal] (remove the pair of invisible tags before and after the value filled in on the small application page, see [PageValues])。
+     *Conversations, notifications, capsule cards, browser in-page cards, screen lists, and remote viewing all display this sentence, but do not display [goal]。
      */
     internal val shownGoal: String get() = triggerCondition ?: feedTitle ?: PageValues.plain(goal)
     internal var triggerThreadId: String? = null
@@ -692,7 +692,7 @@ class TaskRun(
                     val cost = c.tally.deepSeekCost?.let { usage ->
                         val table = if (usage.hasUsage()) {
                             withTimeoutOrNull(2_000L) { deepSeekPrices.prices() }.also {
-                                if (it == null && BuildConfig.DEBUG) Log.d(TAG, "DeepSeek 价目表暂不可用")
+                                if (it == null && BuildConfig.DEBUG) Log.d(TAG, "DeepSeek price list is not available yet")
                             }
                         } else null
                         usage.estimate(table)
@@ -703,7 +703,7 @@ class TaskRun(
                 }
                 // Even if restoring throws, the "running" registration is removed, otherwise this record would never be handled by recovery again
                 try { c.mute?.restoreAll() } finally { recovery.endRun(key) }
-                // 没有别的任务在跑了就还原系统动画(本进程能直接写,助手断了也还原得了)
+                //Restore the system animation when there are no other tasks running (this process can be written directly, and it can be restored even if the assistant is interrupted)
                 if (c.connection != null) runCatching { recovery.releaseAnimations(phone?.shell?.takeIf { !shellDied }) }
                 c.watcher?.close()
             } finally {
@@ -741,14 +741,14 @@ class TaskRun(
         )
         sideScope = a.side
         try {
-            // 用户在「干活时」关掉了常亮就不拿唤醒锁;开跑就按此刻的状态(准备中)拿上,而且是 execute 的第一件事:
-            // 读对话设置、开模型、读知识、选路线、判断意图这些第一步之前的准备和推理期间屏幕也不熄。
-            // 准备工作一律放在这之后,别再挪到锁前面
+            //When the user turns off the always-on light "while working", the wake lock will not be taken; when starting to run, it will be taken according to the current state (preparing), and it is the first thing to execute:
+            //The screen does not turn off during preparation and reasoning before the first steps of reading dialogue settings, opening models, reading knowledge, choosing routes, and judging intentions.
+            //All preparations should be done after this. Don't move in front of the lock again.
             awake = if (FeatureFlags.get(service).keepScreenOn()) KeepAwake(service.wakeLock.lease(), a.side).also { it.onState(runState._state.value) } else null
             // The lease the previous task held on this one's behalf is released as soon as its own is taken
             wakeHandoff?.release()
             wakeHandoff = null
-            // 每次启动（UI、定时、渠道都一样）重读所属对话（前台派出的子对话跟着前台对话）；此后整次运行只用这一份不可变路由。
+            //Each time it is started (the UI, timing, and channels are the same), the corresponding conversation is reread (the sub-conversation sent by the front desk follows the front desk conversation); after that, only this immutable route is used for the entire run.
             val (choice, effort) = withContext(Dispatchers.IO) {
                 runCatching {
                     val conversations = ConversationStore.shared(service)

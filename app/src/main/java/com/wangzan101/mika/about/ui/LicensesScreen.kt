@@ -33,7 +33,7 @@ import com.wangzan101.mika.settings.ui.models.use
 object Licenses {
     data class Entry(val name: String, val license: String, val note: String)
 
-    /** 说明按界面语言写;版本号、网址、版权行原样作参数填进去。名称与 THIRD_PARTY_NOTICES.md 的标题一致,不翻译。 */
+    /** The description is written in the interface language; the version number, website address, and copyright line are filled in as parameters. The name is consistent with the title of THIRD_PARTY_NOTICES.md and is not translated.*/
     val GPL_SOURCE_OFFER: String get() = tr(R.string.licenses_gpl_source_offer)
 
     val RUNTIME_NOTE: String get() = tr(R.string.licenses_runtime_note, "3.22")
@@ -57,18 +57,18 @@ object Licenses {
         Entry("Apache Commons IO", "Apache-2.0", tr(R.string.licenses_note_compress_dep, ASF_2002)),
         Entry("Apache Commons Lang", "Apache-2.0", tr(R.string.licenses_note_compress_dep, "Copyright 2001-2025 The Apache Software Foundation.")),
         Entry("SnakeYAML Engine", "Apache-2.0", tr(R.string.licenses_note_snakeyaml, "2.10", "https://bitbucket.org/snakeyaml/snakeyaml-engine")),
-        Entry("Kotlin 标准库", "Apache-2.0", tr(R.string.licenses_note_kotlin, "kotlin-stdlib 2.1.20", "JetBrains annotations 23.0.0", "https://kotlinlang.org/")),
+        Entry("Kotlin standard library", "Apache-2.0", tr(R.string.licenses_note_kotlin, "kotlin-stdlib 2.1.20", "JetBrains annotations 23.0.0", "https://kotlinlang.org/")),
         Entry("kotlinx.coroutines", "Apache-2.0", tr(R.string.licenses_note_version, "1.9.0", "https://github.com/Kotlin/kotlinx.coroutines")),
         Entry("kotlinx.serialization", "Apache-2.0", tr(R.string.licenses_note_version, "1.7.3", "https://github.com/Kotlin/kotlinx.serialization")),
         Entry("OpenTelemetry", "Apache-2.0", tr(R.string.licenses_note_otel, "https://opentelemetry.io/")),
         Entry("Protocol Buffers", "BSD-3-Clause", tr(R.string.licenses_note_protobuf, "https://protobuf.dev/")),
         Entry("OkHttp", "Apache-2.0", tr(R.string.licenses_note_okhttp, "4.12.0", "https://square.github.io/okhttp/")),
         Entry("Okio", "Apache-2.0", tr(R.string.licenses_note_okio, "3.6.0", "https://github.com/square/okio/")),
-        Entry("AndroidX(含 Jetpack Compose)", "Apache-2.0", tr(R.string.licenses_note_androidx,
+        Entry("AndroidX (including Jetpack Compose)", "Apache-2.0", tr(R.string.licenses_note_androidx,
             "Compose 1.7.6, Material3 1.3.1, Activity 1.9.3, Lifecycle 2.8.3, Core 1.13.1, WebKit 1.12.1", "https://developer.android.com/jetpack/androidx")),
-        Entry("Guava ListenableFuture(由 AndroidX 库引入)", "Apache-2.0", "listenablefuture 1.0. https://github.com/google/guava"),
+        Entry("Guava ListenableFuture (introduced by AndroidX library)", "Apache-2.0", "listenablefuture 1.0. https://github.com/google/guava"),
         Entry("scrcpy", "Apache-2.0", tr(R.string.licenses_note_scrcpy)),
-        Entry("通话功能（calls/）实现", "Apache-2.0", tr(R.string.licenses_note_calls)),
+        Entry("Call function (calls/) implementation", "Apache-2.0", tr(R.string.licenses_note_calls)),
         Entry("Alpine Linux", tr(R.string.licenses_alpine_license), RUNTIME_NOTE),
         Entry("XZ for Java", "0BSD", tr(R.string.licenses_note_xz, "1.10", "https://tukaani.org/xz/java.html")),
         Entry("ZXing", "Apache-2.0", tr(R.string.licenses_note_zxing, "3.5.3", "https://github.com/zxing/zxing")),
@@ -77,15 +77,15 @@ object Licenses {
         Entry("jsoup", "MIT", tr(R.string.licenses_note_jsoup, "1.18.3", "Copyright (c) 2009-2025 Jonathan Hedley. https://jsoup.org/")),
         Entry("xterm.js", "MIT", tr(R.string.licenses_note_xterm, "5.5.0", "@xterm/addon-fit 0.10.0", "https://github.com/xtermjs/xterm.js")),
         Entry("Shizuku API", "Apache-2.0", tr(R.string.licenses_note_shizuku, "13.1.5", "https://github.com/RikkaApps/Shizuku-API")),
-        Entry("MCP 服务品牌 logo（mcp/mcp-logos.json）", "CC0 1.0", tr(R.string.licenses_note_mcp_logos)),
-        Entry("MCP 服务品牌 logo 补充集（mcp/mcp-logos.json）", "MIT", tr(R.string.licenses_note_lobe, "1.106.0",
+        Entry("MCP service brand logo (mcp/mcp-logos.json)", "CC0 1.0", tr(R.string.licenses_note_mcp_logos)),
+        Entry("MCP service brand logo supplementary set (mcp/mcp-logos.json)", "MIT", tr(R.string.licenses_note_lobe, "1.106.0",
             "Copyright (c) 2023 LobeHub. https://github.com/lobehub/lobe-icons")),
         Entry("sherpa-onnx", "Apache-2.0", tr(R.string.licenses_note_sherpa, "2.0.3", "https://github.com/k2-fsa/sherpa-onnx")),
         Entry("ONNX Runtime", "MIT", tr(R.string.licenses_note_onnx, "Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime")),
-        Entry("SenseVoice Small(离线识别语音包)", "FunASR Model License 1.1", tr(R.string.licenses_note_voice_pack,
+        Entry("SenseVoice Small (offline recognition voice package)", "FunASR Model License 1.1", tr(R.string.licenses_note_voice_pack,
             "FunAudioLLM (Alibaba Group Tongyi Lab). https://github.com/FunAudioLLM/SenseVoice")),
-        Entry("Dolphin Base(离线识别语音包)", "Apache-2.0", tr(R.string.licenses_note_voice_pack, "Copyright 2025 DataoceanAI. https://github.com/DataoceanAI/Dolphin")),
-        Entry("Whisper(离线识别语音包)", "MIT", tr(R.string.licenses_note_voice_pack, "Copyright (c) 2022 OpenAI. https://github.com/openai/whisper")),
+        Entry("Dolphin Base (offline recognition voice package)", "Apache-2.0", tr(R.string.licenses_note_voice_pack, "Copyright 2025 DataoceanAI. https://github.com/DataoceanAI/Dolphin")),
+        Entry("Whisper (offline recognition voice package)", "MIT", tr(R.string.licenses_note_voice_pack, "Copyright (c) 2022 OpenAI. https://github.com/openai/whisper")),
         Entry("models.dev", "MIT", tr(R.string.licenses_note_models_dev, "Copyright (c) 2025 models.dev. https://models.dev")),
     )
 }

@@ -6,8 +6,8 @@ import kotlinx.serialization.json.Json
 import com.wangzan101.mika.core.workspace.SandboxPaths
 
 /**
- * 技能脚本清单(`scripts/manifest.json`)里的一项;[file] 是技能目录下的相对路径。
- * [interpreter] 只有导入的技能有(按扩展名和 shebang 定,见 SkillDeps);[needs] 里 `apk:`、`py:`、`npm:` 开头的,导入的技能头一次跑时补装。
+ *An item in the skill script list (`scripts/manifest.json`); [file] is the relative path in the skill directory。
+ *[interpreter] Only imported skills are available (according to extension and shebang, see SkillDeps); in [needs], those starting with `apk:`, `py:`, `npm:`, imported skills will be reinstalled when running for the first time.。
  */
 @Serializable
 data class ScriptEntry(
@@ -20,7 +20,7 @@ data class ScriptEntry(
  * run_bundled_script, knowledge_read and skill_read all treat it as the source of truth.
  */
 object ScriptManifest {
-    const val NEEDS_NETWORK = "needs network access: the user can turn on \"Allow scripts to go online\" (允许脚本联网) in Mika's settings"
+    const val NEEDS_NETWORK = "needs network access: the user can turn on \\\"Allow scripts to go online\\\" in Mika's settings"
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
     fun encode(entries: List<ScriptEntry>): String = json.encodeToString(kotlinx.serialization.builtins.ListSerializer(ScriptEntry.serializer()), entries)

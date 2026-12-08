@@ -62,8 +62,8 @@ class AndroidTranscribePort(
         val headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers
             ?: ClientHeaders.of("Claire", spec.provider.sessionHeader, ModelSession.fresh())
         val transcriber = Transcriber(ProviderStore.modelHttp, headers)
-        // 借用服务商密钥池的:池里这把被拒(429/401/403)就记账换下一把,每把最多一次;
-        // 只发池里的一把,不把逗号/换行连起来的整串当成一把发出去
+        // For those who borrow the service provider's key pool: if the key in the pool is rejected (429/401/403), it will be recorded and replaced with the next key, each key can be used once at most;
+        // Only send a handful from the pool, do not send the entire string connected by commas/line breaks as a handful.
         val text = stt.accounts.withPooledKey(model) { keyed ->
             transcriber.transcribe(
                 spec.provider,
@@ -89,8 +89,8 @@ class AndroidTranscribePort(
         val provider = store.provider(choice.providerId) ?: throw TranscribeError.Unsupported("the configured speech provider was removed")
         if (!Transcriber.supports(provider)) throw TranscribeError.Unsupported("this provider cannot transcribe files; choose a provider speech model in Settings › Speech to text")
         val transcriber = Transcriber(ProviderStore.modelHttp, ClientHeaders.of("Mika", provider.sessionHeader, ModelSession.fresh()))
-        // 服务商存着多把 Key 时只发池里的一把,被拒(429/401/403)记账换下一把;
-        // 不能把逗号/换行连起来的整串当成一把发出去
+        // When the service provider has multiple keys in storage, it will only issue one in the pool. If it is rejected (429/401/403), it will be recorded and replaced with the next one;
+        // The entire string of commas/line breaks cannot be sent out as a handful.
         val pool = store.keyRotation(provider.id)
         val text = withKeyRotationOnFailure(pool?.nextKey ?: { store.providerKeys(provider.id).firstOrNull() }, pool?.onKeyRejected) { key ->
             transcriber.transcribe(

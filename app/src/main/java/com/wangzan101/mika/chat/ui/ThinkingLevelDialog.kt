@@ -22,14 +22,14 @@ import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 「＋」面板里「思考程度」这一行右边写的当前档位：跟随设置时写「默认 · 设置里的档位」。 */
+/** The current gear written on the right side of the "Thinking Level" line in the "+" panel: When following settings, write "Default · Gear in Settings".*/
 @Composable
 internal fun thinkingLevelText(ui: MainModelUi): String = when (val effort = ui.effort) {
     null -> stringResource(R.string.chat_model_chip_follow) + (ui.globalEffort?.let { " · " + reasoningLabel(it) } ?: "")
     else -> reasoningLabel(effort)
 }
 
-/** 这个对话的思考档位：「默认」跟随设置里主模型的档位，其余是当前主模型能选的档位。 */
+/** The thinking gear of this dialogue: "Default" follows the gear of the main model in the settings, and the rest are the gears that can be selected by the current main model.*/
 @Composable
 internal fun ThinkingLevelDialog(ui: MainModelUi, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
     MikaDialog(

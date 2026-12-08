@@ -38,9 +38,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * 导入页（设计稿 §12.2）：别人给的小应用先在这里给人看全——名字、说明、记哪些数据、能做什么（联网、AI、交给 Mika、
- * 脚本、读通知）、数据来源（一律先关着）、交给 Mika 的目标原文、带不带数据和条数、包多大——用户点「添加」才装。
- * 读包、核对数据都在后台；清单检查不过时列出问题、不能添加。
+ *Import page (design draft §12.2): The small application given by others is shown here first - name, description, what data is recorded, what it can do (networking, AI, leave it to Mika、
+ *Script, read notification), data source (always turn it off first), the original target text handed to Mika, with or without data and the number of items, and the size of the package - the user can only install it after clicking "Add"。
+ *Reading packages and checking data are all in the background; the list check does not list problems out of date and cannot be added.。
  */
 @Composable
 internal fun MiniAppImportScreen(
@@ -59,7 +59,7 @@ internal fun MiniAppImportScreen(
         } catch (e: Exception) {
             Result.failure(e)
         }
-        // 界面只说原因的大类，英文细节留在日志里
+        //The interface only shows the broad categories of reasons, and the English details are left in the log.
         value?.exceptionOrNull()?.let { Log.w(TAG, "package not readable", it) }
     }
     var busy by remember { mutableStateOf(false) }
@@ -153,7 +153,7 @@ private fun Details(p: MiniAppTransfer.Preview, origin: AppOrigin) {
         GroupLabel(stringResource(R.string.miniapp_import_section_feeds))
         GroupCard {
             m.feeds.forEachIndexed { i, f ->
-                // 目标原文照登，不改写：用户看到的就是会交给 Mika 的
+                //The original text of the target is as published without any modification: what the user sees is what will be given to Mika
                 ListRow(null, f.title, describe(f, emptyList()), first = i == 0, detail = f.goal ?: f.on.notification?.match)
             }
         }
@@ -176,7 +176,7 @@ private fun Details(p: MiniAppTransfer.Preview, origin: AppOrigin) {
             is DataCheck.Unusable -> stringResource(R.string.miniapp_import_data_unusable, stringResource(dataReason(d.problem)))
         }
         ListRow(null, data, titleColor = if (p.data is DataCheck.Unusable) c.bad else Color.Unspecified)
-        // 对不上的旧值（多半是改过结构留下的）先说清楚：置空几个、跳过几条
+        //Let’s first explain the old values that don’t match (mostly left behind by changing the structure): leave a few blank and skip a few.
         (p.data as? DataCheck.Usable)?.let { d ->
             if (d.nulled > 0) ListRow(null, stringResource(R.string.miniapp_import_data_nulled, d.nulled), titleColor = c.warn)
             if (d.skipped > 0) ListRow(null, stringResource(R.string.miniapp_import_data_skipped, d.skipped), titleColor = c.warn)
@@ -186,7 +186,7 @@ private fun Details(p: MiniAppTransfer.Preview, origin: AppOrigin) {
 
 private const val TAG = "MiniAppImport"
 
-/** 包读不了时给人看的一句话：按原因的大类说，读文件本身出错（不是包的问题）时说读不了。 */
+/**A sentence that people will read when the package cannot be read: According to the broad categories of reasons, it means that the file cannot be read when there is an error in reading the file itself (not a problem with the package).*/
 @Composable
 private fun unreadable(e: Throwable?): String {
     val p = (e as? PackageException)?.problem
@@ -201,7 +201,7 @@ private fun unreadable(e: Throwable?): String {
     return stringResource(R.string.miniapp_import_unreadable, stringResource(why))
 }
 
-/** 数据用不了的原因在当地语言里的说法。 */
+/**The reason why the data is unavailable is expressed in the local language.*/
 private fun dataReason(p: DataProblem): Int = when (p) {
     DataProblem.Unreadable -> R.string.miniapp_import_data_why_unreadable
     DataProblem.Damaged -> R.string.miniapp_import_data_why_damaged

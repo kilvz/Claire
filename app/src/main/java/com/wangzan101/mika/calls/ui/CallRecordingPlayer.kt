@@ -26,15 +26,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** 通话记录里的录音操作(#820);由设置页从 [com.wangzan101.mika.calls.CallRecordings] 接上。 */
+/** Recording operation in call records (#820); is connected from [com.wangzan101.mika.calls.CallRecordings] on the settings page.*/
 internal class CallRecordingAccess(
     val exists: (String) -> Boolean,
-    /** 解密成缓存目录里的临时 WAV;播完删。 */
+    /** Decrypt it into a temporary WAV in the cache directory; delete it after playing.*/
     val open: (String, File) -> File?,
     val delete: suspend (String) -> Unit,
 )
 
-/** 播放 / 停止、删除录音。播放时先解密到缓存目录,停下或离开页面就删掉临时文件。 */
+/** Play/stop, delete recording. When playing, decrypt to the cache directory first, and delete the temporary files when you stop or leave the page.*/
 @Composable
 internal fun CallRecordingPlayer(id: String, access: CallRecordingAccess) {
     val context = LocalContext.current

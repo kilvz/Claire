@@ -80,7 +80,7 @@ class VoiceModelEnvironment(
         }
     }
 
-    /** 目录里服务商已下线的模型换成替代 id,见 [VoiceCatalogStore.retireModels]。 */
+    /**Models in the catalog that have been offline by the service provider are replaced with replacement ids, see [VoiceCatalogStore.retireModels].*/
     private fun retireModels() = catalog.retireModels(accountResolver::providerBaseUrl)
 
     /** Runs the one-time legacy migration; a failed read is recorded and legacy behavior is retained. */

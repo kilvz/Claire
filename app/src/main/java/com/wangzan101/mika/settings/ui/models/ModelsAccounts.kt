@@ -80,7 +80,7 @@ internal fun AccountConnection(ui: ModelSetupUi, p: Provider, state: ListState?,
         }
     }
     GroupCard(note = ModelsCopy.accountNote(kind, signedIn)) {
-        // 主模型已经在这家就不放这一行
+        //Since the main model is already here, this line will not be included.
         val isMain = ui.configFor(ModelRole.Main)?.providerId == p.id
         if (signedIn && !isMain && ui.options(p).isNotEmpty()) {
             // Setting the main model first runs one test call (see ModelSetupViewModel.useAsMain)

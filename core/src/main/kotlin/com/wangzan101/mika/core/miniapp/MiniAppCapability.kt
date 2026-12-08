@@ -10,90 +10,90 @@ import com.wangzan101.mika.core.run.RunSpec
 import com.wangzan101.mika.core.tool.AgentTool
 import com.wangzan101.mika.core.tool.ToolContext
 
-/** 小应用能力（设计稿 §10.1）：一组固定的工具，不随小应用的数量变；没有端口时不装。 */
+/**Small application capabilities (Design Draft §10.1): A fixed set of tools that does not change with the number of small applications; it will not be installed if there are no ports.*/
 const val MINIAPP = "miniapp"
 
 /**
- * 一个任务的小应用能力。工具只经 [port]；[spec] 给出运行编号、对话、只读与 [RunSpec.miniappScope]。
- * [mentioned] 判断这次的话里有没有提到某个小应用的名字（开局是否展开这一组）。
+ *A small application capability for a task. Tools only give run numbers, session, read-only and [RunSpec.miniappScope] via [port];[spec]。
+ *[mentioned] Determine whether the name of a small application is mentioned in this sentence (whether to expand this group at the beginning)。
  */
 internal class MiniAppCapability(
     val port: MiniAppPort,
     val spec: RunSpec,
     private val mentioned: (String) -> Boolean,
 ) : Capability {
-    // 小应用 id → 这次任务里出现的改进信号（设计稿 §11.5），任务结束时交给端口
+    //Small application id → the improvement signal that appeared in this task (design draft §11.5), handed over to the port at the end of the task
     private val signals = LinkedHashMap<String, MutableSet<String>>()
 
-    /** 工具记下一个改进信号：`rejected_params`（参数被拒）、`raw_sql`（用了只读 SQL）。 */
+    /**The tool records an improvement signal: `rejected_params` (parameter rejected), `raw_sql` (read-only SQL used).*/
     @Synchronized fun note(id: String, signal: String) {
         signals.getOrPut(id) { linkedSetOf() } += signal
     }
 
     @Synchronized private fun drain(): Map<String, Set<String>> = signals.mapValues { it.value.toSet() }.also { signals.clear() }
 
-    // 要删数据的保存被拒（miniapp_needs_confirm）之后用户答过话没有（设计稿 §11.3：模型用 ask_user 问过用户，才带
-    // confirmDestructive 重存）。拒过、之后用户答过，这一次 confirmDestructive 才算数；算过一次就清掉，下一次删数据再问
+    //After the save of the data to be deleted was rejected (miniapp_needs_confirm), did the user answer the question? (Design draft §11.3: The model uses ask_user to ask the user before bringing it up.
+    //confirmDestructive (restore). If the user rejects and then answers, the confirmDestructive will count this time; if it is counted once, it will be cleared, and the next time the data will be deleted, the question will be asked again.
     private var lossRefused = false
     private var answeredSinceRefusal = false
 
-    /** 一次要删数据的保存被拒了：之后用户答过话，confirmDestructive 才算数。 */
+    /**A save of the data to be deleted is rejected: confirmDestructive only counts after the user has answered.*/
     @Synchronized fun lossRefused() {
         lossRefused = true
         answeredSinceRefusal = false
     }
 
-    /** confirmDestructive 这次算不算数：上一次要删数据的保存被拒之后，用户答过话。 */
+    /**confirmDestructive does not count this time: the user answered after the last save of the data to be deleted was rejected.*/
     @Synchronized fun lossAgreed(): Boolean = lossRefused && answeredSinceRefusal
 
-    /** 用户同意的那次删数据存成了：同意只用一次，下一次删数据再问。 */
+    /**The deletion of data that the user agreed to is saved: the consent is only used once and will be asked again the next time the data is deleted.*/
     @Synchronized fun lossSaved() {
         lossRefused = false
         answeredSinceRefusal = false
     }
 
     /**
-     * 这次任务写进小应用的行记在谁名下（`_source`）：为数据来源跑的记 `feed:<数据来源 id>`，和通知类数据来源直接写的一样，
-     * 列表里显示「自动记的」；别的记 `mika:<运行编号>`。
+   *Whose name is the row record written into the small application for this task (`_source`): The record `feed:<data source id>` is written for the data source, which is the same as the one written directly for the notification data source.，
+   *The list shows "automatically recorded"; other records are `mika:<run number>`。
      */
     val writer: String get() = spec.miniappFeed?.takeIf { spec.miniappScope != null }?.let { "feed:$it" } ?: "mika:${spec.id.value}"
 
     /**
-     * 数据来源的 Run：目标里的固定收尾（英文、带小应用 id）不是用户的话，回复语言只按数据来源自己写的 goal 定。
-     * 页面派的活（ask_mika）填进目标的值由 [com.wangzan101.mika.core.agent.UserWords] 统一去掉，这里不用管。
+     *Run of the data source: If the fixed ending (English, with small application ID) in the target is not the user, the reply language will only be determined by the goal written by the data source itself.。
+     *The value filled in the target in the page task (ask_mika) is uniformly removed by [com.wangzan101.mika.core.agent.UserWords], so you don’t need to worry about it here.。
      */
     override fun userWords(text: String): String = if (spec.miniappScope != null) Feeds.ownGoal(text) else text
 
-    /** 用户答过话（回答了 ask_user 一类的追问）。 */
+    /**The user has answered (answered a follow-up question like ask_user).*/
     override fun onUserAnswered(ctx: ToolContext) {
         synchronized(this) { if (lossRefused) answeredSinceRefusal = true }
     }
 
-    // 小应用 id → 名字、是不是别人写的：写入结果要说写进了哪个小应用，别人写的要套不可信标记；
-    // 不必每次都列一遍（列表会数各表行数）
+    //Mini-application id → name, whether it was written by someone else: the writing result should indicate which mini-application it was written into, and if it was written by someone else, it should be marked as untrustworthy;
+    //You don’t have to list it every time (the list will count the number of rows in each table)
     private val known = HashMap<String, IndexApp>()
 
-    /** 列过一遍时顺手记下。 */
+    /**Jot it down as you go through the list.*/
     @Synchronized fun remember(apps: List<IndexApp>) {
         apps.forEach { known[it.id] = it }
     }
 
-    /** 本任务里没见过时重新列一遍。 */
+    /**List it again if you haven’t seen it in this task.*/
     @Synchronized private fun known(id: String): IndexApp? = known[id] ?: run {
         remember(port.list())
         known[id]
     }
 
-    /** 小应用的名字；还没有就用 id。 */
+    /**The name of the mini-application; use id if not available.*/
     fun nameOf(id: String): String = known(id)?.name ?: id
 
     /**
-     * 导入、目录来的小应用：它的说明、forMika、文件都是别人写的（设计稿 §4）。
-     * 重新列过还查不到出处的，当别人写的：宁可多套一层标记，不把别人的话当自己的给。
+     *A small application imported from a directory: its description, forMika, and files are all written by others (Design Draft §4)。
+     *If you have relisted and still can’t find the source, treat it as written by someone else: I would rather add an extra layer of marks than treat other people’s words as your own.。
      */
     fun foreign(id: String): Boolean = known(id)?.foreign ?: true
 
-    /** 存过之后名字可能变了：记下新的；出处照存下来的那一条（[foreign]），不猜。 */
+    /**The name may have changed after it was saved: write down the new one; the source is the one that was saved ([foreign]), no guessing.*/
     @Synchronized fun named(id: String, name: String, foreign: Boolean) {
         known[id] = known[id]?.copy(name = name, foreign = foreign) ?: IndexApp(id, name, "", emptyMap(), 0, 0, foreign)
     }
@@ -108,7 +108,7 @@ internal class MiniAppCapability(
     override fun sections(env: PromptEnv): List<String> =
         if (env.isOpen(id) && tools().any { it.name in env.offered }) listOf(env.gate(Prompts.capability(MINIAPP))) else emptyList()
 
-    /** 开局就展开：数据来源的 Run、绑定了小应用的对话、这次的话提到了某个小应用的名字（设计稿 §10.1）。 */
+    /**It starts right from the start: Run of the data source, dialogue bound to the mini-application, and this time the name of a certain mini-application is mentioned (Design Draft §10.1).*/
     override fun preload(task: String): Boolean =
         spec.miniappScope != null || runCatching { port.boundTo(spec.threadId) != null || port.list().also(::remember).any { mentioned(it.name) } }.getOrDefault(false)
 
@@ -116,7 +116,7 @@ internal class MiniAppCapability(
         ctx[KEY] = this
     }
 
-    /** 只有用户在场的任务（界面、渠道、MCP）才起草改进建议（设计稿 §11.5、§10.2）。 */
+    /**Improvement proposals are drafted only for tasks where users are present (interface, channel, MCP) (Design Draft §11.5, §10.2).*/
     override fun onTaskEnd(ctx: ToolContext) {
         val found = drain()
         if (spec.provenance.origin !in USER_PRESENT) return
@@ -126,7 +126,7 @@ internal class MiniAppCapability(
     companion object {
         val KEY = CapabilityKey<MiniAppCapability>(MINIAPP)
 
-        /** 用户在场的来源（设计稿 §10.2）：触发器（数据来源、定时）和子任务不算。 */
+        /**Sources of user presence (Design Draft §10.2): Triggers (data sources, timing) and subtasks do not count.*/
         val USER_PRESENT = setOf(RunOrigin.Ui, RunOrigin.Channel, RunOrigin.Mcp)
     }
 }

@@ -54,9 +54,9 @@ Group members reference configuration ids in `providers`. A configuration theref
 | Context too long | Handed to the compaction flow | No |
 | Bad request itself, parse failure, cancel | No | No |
 
-限流要等的时间（`Retry-After`，没有则按连续限流次数退避）超过 5 秒时：组里还有下一个候选，就不等、直接换；已经是最后一个候选时，这个组是主模型且配了备援就交给备援，否则照常等待后重试。限流冷却按模型名记，两个成员模型名相同时，换过去后仍要等完这段冷却才发请求。
+When the time to wait for current limiting (`Retry-After`, if not, back off according to the number of consecutive current limiting times) exceeds 5 seconds: there is still a next candidate in the group, don’t wait and change directly; when it is the last candidate, this group is the main model and is equipped with backup, so hand it over to the backup, otherwise wait as usual and try again. Current-limiting cooling is marked by model name. When two members have the same model name, they still have to wait for the cooling period to be completed before sending a request.
 
-换成员发生在请求开始前。流式已经吐字后要换人，会先清掉界面上的预览；半截回答不会进历史。已经执行过的工具不会因为换模型重做。
+Changing members occurs before the request is started. If you want to change people after the streamer has spoken, the preview on the interface will be cleared first; half-answers will not be entered into the history. Tools that have already been executed will not be redone due to model changes.
 
 ## Per-member context and private data
 

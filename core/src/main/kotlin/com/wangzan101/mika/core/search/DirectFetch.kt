@@ -9,9 +9,9 @@ import org.jsoup.Jsoup
 import java.io.IOException
 
 /**
- * 不经任何服务、直接用 HTTP 取一页,HTML 经 [HtmlReader] 读成文字;纯文本、JSON、XML 原样给。
- * 不跑脚本:非 2xx、不是网页的内容、要跑脚本才出内容(或被拦了)都算没取到,由 web_fetch 让模型改用浏览器。
- * 正文短本身不算:本来就短的静态页照常给,见 [needsScripts]。
+ *Use HTTP to fetch a page directly without any service. HTML is read into text by [HtmlReader]; plain text, JSON, and XML are given as they are.。
+ *Not running scripts: non-2xx, content that is not a web page, and content that requires running a script (or is blocked) are not retrieved. Web_fetch allows the model to use the browser instead.。
+ *The short text itself does not count: static pages that are already short will be given as usual, see [needsScripts]。
  */
 class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) : WebFetch {
     override suspend fun fetch(url: String): WebFetchResult {
@@ -42,7 +42,7 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
         return when {
             mime == null || mime == "text/html" || mime == "application/xhtml+xml" -> {
                 val doc = Jsoup.parse(bytes.inputStream(), type?.charset()?.name(), final)
-                // 脚本的迹象要在读正文之前看:读的时候 script、noscript 会被拿掉
+                //You should look for signs of script before reading the text: script and noscript will be removed when reading.
                 val signs = ScriptSigns(doc.select("noscript").isNotEmpty(), doc.select("script").sumOf { it.data().length })
                 val page = HtmlReader.read(doc)
                 if (needsScripts(page.text, signs)) {
@@ -68,18 +68,18 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
 
     companion object {
         /**
-         * 不跑脚本读出来的正文是不是没取到内容:一个字没有;或者字少、页面又显出要靠脚本出内容的样子
-         * (有 `<noscript>` 提示,或内联脚本比正文还长,如单页应用的壳、人机验证页)。字少但没有这些迹象的是本来就短的页。
+         * Is the content read out of the text without running the script? There is not a word; or there are too few words, and the page looks like it relies on the script to produce the content.
+   * (There is a `<noscript>` prompt, or the inline script is longer than the text,such as the shell of a single-page application or the human-machine verification page). Words with few words but without these signs are inherently short.。
          */
         internal fun needsScripts(text: String, signs: ScriptSigns): Boolean =
             text.isEmpty() || (text.length < MIN_HTML_CHARS && (signs.noscript || signs.inlineScriptChars > text.length))
 
-        /** 只读这么多字节:够一篇长文的 HTML,不把超大文件整个拉下来。 */
+        /**Only read so many bytes: enough HTML for a long article without pulling down the entire huge file.*/
         private const val MAX_BYTES = 3L * 1024 * 1024
-        /** HTML 读出来少于这么多字时,再看有没有要靠脚本的迹象(见 [needsScripts])。 */
+        /**When the HTML is read less than this number of words, look for signs of scripting (see [needsScripts]).*/
         const val MIN_HTML_CHARS = 200
         private const val TIMEOUT_SEC = 30
-        /** 不少网站拒绝认不出的客户端:按安卓上的 Chrome 报。 */
+        /**Many websites reject unrecognized clients: press Chrome on Android to report.*/
         private const val USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
     }

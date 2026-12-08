@@ -136,11 +136,11 @@ class UserBrowser private constructor(private val app: Context) {
     private val loginFor = HashMap<WebTab, String?>()
     /** Each tab's own login probe task. */
     private val probes = HashMap<WebTab, Runnable>()
-    /** 每个标签此刻还没做完的本地(blob:、data:)下载;标签关掉、换掉、交给任务时一起取消。 */
+    /** The local (blob:, data:) downloads of each tag that have not been completed at the moment are canceled together when the tag is turned off, replaced, or handed over to the task.*/
     private val localDownloads = IdentityHashMap<WebTab, MutableSet<Job>>()
-    /** 每个标签读 blob:、取下载名用的页面脚本(只装下载要用的部分);标签建好时就注册,第一页起在。 */
+    /** Each tag reads blob: and gets the page script used to download the name (only the part needed for downloading is installed); the tag is registered when it is created, starting from the first page.*/
     private val scripts = IdentityHashMap<WebTab, PageScript>()
-    /** 同时在读的本地下载至多这么多个:每个最多在内存里过一遍 [PageDownloads.MAX_BYTES],不一起拉满。 */
+    /** There are at most this many local downloads being read at the same time: each one can be passed through the memory once at most [PageDownloads.MAX_BYTES], and they will not be filled together.*/
     private val localSlots = Semaphore(LOCAL_DOWNLOAD_SLOTS)
 
     private val _page = MutableStateFlow<BrowserPage?>(null)
@@ -402,7 +402,7 @@ class UserBrowser private constructor(private val app: Context) {
         loginFor.remove(t)
         probes.remove(t)?.let(main::removeCallbacks)
         release(t)
-        // 只借出/看着的标签才走借出逻辑;关后台标签不该把当前页答应借出的那份作废
+        // Only the lending/viewing tags are subject to the lending logic; closing the background tag should not invalidate the portion of the current page that is allowed to be lent.
         val handed = if (t === tab || loans.current?.tab === t) loans.closing(t) else false
         if (!handed) t.destroy() else handedOff(t)
         if (t === tab) {
@@ -670,7 +670,7 @@ class UserBrowser private constructor(private val app: Context) {
             if (tab === this@UserBrowser.tab) refresh()
         }
 
-        /** 主文档开始换页:这一页上还没读完的 blob:/data: 下载不必再接着读。 */
+        /** The main document starts to change pages: the unfinished blob:/data: download on this page does not need to be read anymore.*/
         override fun onNavigationStarted(tab: WebTab) {
             cancelLocalDownloads(tab)
         }
@@ -759,15 +759,15 @@ class UserBrowser private constructor(private val app: Context) {
             if (tab === this@UserBrowser.tab) _notice.value = tr(R.string.browser_blocked_app_link)
         }
 
-        /** 页面自己触发的下载:http(s) 交给系统下载(或带 Cookie 由应用下载);blob: 让页面读出;data: 直接解。 */
+        /** Download triggered by the page itself: http(s) is handed over to the system for download (or downloaded by the application with cookies); blob: let the page be read; data: directly interpreted.*/
         override fun onDownload(tab: WebTab, url: String, userAgent: String, contentDisposition: String?, mime: String?) {
-            // 协议名大小写统一后再分流:判类型、判 Cookie、交给系统下载用同一个地址
+            // After the protocol name is capitalized and capitalized, the traffic will be split: determine the type, determine the cookie, and hand it over to the system for download using the same address.
             val target = PageDownloads.normalized(url)
             val kind = PageDownloads.kind(target) ?: run {
                 if (tab === this@UserBrowser.tab) _notice.value = tr(R.string.browser_download_failed_start)
                 return
             }
-            // 本地读取先挂上再放协程跑,挂完才可能被取消:免得刚记上就已经结束、留下一条没用的记录
+            // The local read is suspended first and then the coroutine is run. It may be canceled only after the suspension is completed: to prevent it from ending as soon as it is recorded and leaving a useless record.
             val job = if (kind == PageDownloads.Kind.WEB) null else {
                 scope.launch(start = CoroutineStart.LAZY) {
                     localSlots.withPermit {
@@ -842,14 +842,14 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 读一个本地(blob:、data:)下载并保存;标签在这期间关掉、换了主文档或交给任务时,
-     * 等到读的这一步回来发现标签已作废,就不保存(取消已由 [cancelLocalDownloads] 发出)。
+   * Read a local (blob:, data:) download and save; during this period, the label is closed, the main document is changed, or the task is handed over,
+   * When you come back from the reading step and find that the tag has been invalidated, you will not save it (cancellation has been issued by [cancelLocalDownloads])。
      */
     private suspend fun localSave(
         tab: WebTab, kind: PageDownloads.Kind, url: String, contentDisposition: String?, mime: String?,
     ): PageDownloads.LocalSave = coroutineScope {
         val script = scripts[tab] ?: return@coroutineScope PageDownloads.LocalSave(null)
-        // blob: 先开始读、同时取名:不为取名耽搁读取
+        // blob: Start reading first and name at the same time: do not delay reading for naming
         val read = if (kind == PageDownloads.Kind.BLOB) async { script.readBlob(url, PageDownloads.MAX_BYTES) } else null
         val pageName = script.downloadName(url)
         if (tab.destroyed || tab.crashed) return@coroutineScope PageDownloads.LocalSave(null).also { read?.cancel() }
@@ -863,7 +863,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 提示只落在发起下载的那个标签还看着的时候,免得串到别的标签上。 */
+    /** The prompt will only appear when the tag that initiated the download is still being viewed, so as not to be linked to other tags.*/
     private fun noticeFor(tab: WebTab, saved: PageDownloads.LocalSave) {
         if (tab !== this.tab) return
         _notice.value = when {
@@ -873,25 +873,25 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 本地下载结束(完成、失败或被取消)后去掉它在 [tab] 名下的记录。 */
+    /** After the local download is completed (completed, failed or canceled), remove its record under the [tab] name.*/
     private fun settled(tab: WebTab, job: Job) {
         val jobs = localDownloads[tab] ?: return
         jobs -= job
         if (jobs.isEmpty()) localDownloads.remove(tab)
     }
 
-    /** 标签关掉、换了主文档或交给任务时:取消它还没做完的本地读取,别在后台白读、也别再保存。 */
+    /** When the label is closed, the main document is changed, or a task is handed over: cancel the unfinished local reading, do not read it in the background, and do not save it again.*/
     private fun cancelLocalDownloads(t: WebTab) {
         localDownloads.remove(t)?.forEach { it.cancel() }
     }
 
-    /** 标签不再归这里(关掉、交给任务):取消本地下载,丢掉它的页面脚本。 */
+    /** The tag no longer belongs here (closed, handed over to task): cancel the local download and discard its page script.*/
     private fun release(t: WebTab) {
         cancelLocalDownloads(t)
         scripts.remove(t)
     }
 
-    /** 关掉弹出的窗口,回到打开它的那一页;没有弹窗时返回 false。 */
+    /** Close the pop-up window and return to the page where it was opened; return false if there is no pop-up window.*/
     private fun closePopup(): Boolean {
         val o = opener ?: return false
         denyPendingPermissions()
@@ -966,9 +966,9 @@ class UserBrowser private constructor(private val app: Context) {
         private const val PROBE_DELAY_MS = 1_500L
         private const val PROBE_RETRIES = 3
         private const val CONFIRM_WAIT_MS = 2_500L
-        /** 同时读几个本地下载(见 [localSlots])。 */
+        /** Read several local downloads simultaneously (see [localSlots]).*/
         private const val LOCAL_DOWNLOAD_SLOTS = 2
-        /** 收下的网站图标至少这么大,存的时候至多这么大(像素)。 */
+        /** The accepted website icon must be at least this big, and the saved website icon must be at most this big (in pixels).*/
         private const val MIN_ICON_PX = 16
         private const val MAX_ICON_PX = 128
         val LOGGED_IN_NOTICE: String get() = tr(R.string.browser_logged_in)

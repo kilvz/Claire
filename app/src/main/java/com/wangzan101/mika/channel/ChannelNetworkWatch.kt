@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 
-/** 默认网络换了(断网后恢复、Wi-Fi 和流量切换)时通知渠道重连;第一次注册时的回调不算。 */
+/** The default network is changed (recovery after disconnection, Wi-Fi and traffic switching) and the notification channel is reconnected; the callback when registering for the first time does not count.*/
 class ChannelNetworkWatch(context: Context, private val onChanged: () -> Unit) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
     private var active = false

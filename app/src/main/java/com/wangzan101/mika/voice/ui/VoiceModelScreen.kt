@@ -317,7 +317,7 @@ private fun MigratedVoiceModelContent(
             )
         }
 
-        // 服务商到期停用的朗读模型已从目录去掉、朗读退回系统语音:提示一次,点掉清空
+        //The reading model that has been deactivated by the service provider has been removed from the directory, and the reading model returns to the system voice: prompt once, click to clear
         if (catalog.shutDownNotice.isNotEmpty()) {
             FooterNote(
                 tr(R.string.voice_tts_shut_down, catalog.shutDownNotice.joinToString(", ")),

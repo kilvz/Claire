@@ -79,8 +79,8 @@ internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): Pag
     return backgroundReads.withPermit {
         val tab = withContext(Dispatchers.Main) {
             pool.openBackground(task, host.width, host.height).also {
-                // 按网址读要的是这一刻的数据:主文档每次加载都先问服务器(WebTab.load),页面脚本另外拉的价格、库存
-                // 也可能拿到没写明有效期的旧副本,数据来源就把旧价当现价写进库。临时标签读完就关,整页不走缓存只多下载一遍
+                // What you want to read by URL is the data at this moment: every time the main document is loaded, it first asks the server (WebTab.load), and the page script also pulls the price and inventory.
+                // It is also possible to get an old copy that does not indicate the expiration date, and the data source writes the old price into the database as the current price. Close the temporary tag after reading it, and the entire page will not be cached and will only be downloaded once.
                 it.view.settings.cacheMode = WebSettings.LOAD_NO_CACHE
             }
         }

@@ -7,26 +7,26 @@ import kotlinx.serialization.Serializable
  * Summary of one run, computed entirely from the events in the run record (a pure function, see [of]); once persisted it is not lost when events are pruned (see [RunMetricsStore]).
  * All times are measured from [RunEvent.TaskStarted]: earlier preparation (loading knowledge, connecting the phone) is not counted.
  *
- * - [totalMs]:开始到 [RunEvent.TaskEnded];没结束的([ended] 为 false)到最后一个事件。
- * - [firstFeedbackMs]:开始到用户第一次看到这次运行的实际进展——最早一条真执行了的模型回复到手([RunEvent.ModelReply.repliedAtMs],
- *   旧记录用它的 [RunEvent.atMs]):这时界面显示它的进度说明、要做的事或回答;或最早一条活动(回放不经模型时,第一步做完)。
- *   改派掉的轻量模型回复不算(用户看不到);回答逐段显示时第一段字会更早,没记录,不算。两样都没有为 null。
- * - [modelCalls]:模型回复事件数,即主循环的请求次数(含改派掉的轻量模型回复,[lightCalls] 是其中轻量模型的);
- *   [callsWithoutUsage] 是其中服务商没报用量的。token 是这些回复的用量之和([inputTokens] 含 [cachedTokens])。
- * - [allCalls] 等:运行期间经计量的全部外层逻辑调用([RunEvent.ModelCalls],含旁路调用和外层重试);
- *   [allHttpCalls] 是实际 HTTP 请求数(另含适配器内部重发),旧记录没有这项时为 null。
- * - [modelMs]:各次回复的请求耗时之和(最后一次请求发出到收完);之前失败的请求和退避另记在 [retryWaitMs]。
- * - [observeMs] / [actMs]:顶层工具调用(模型直接调的、回放的)的执行耗时,按执行入口给活动定的种类分:风险为只读的是读
- *   (读屏、读网页、列元素、截图、查资料……),其余是操作(点、输入、滑、打开 App……)。一批动作、页面脚本的外层调用里,
- *   子步中的读计入读、其余计入操作,不重复计;没有活动的控制类调用(等待、问用户、请确认、交给用户、说做不成)不算读也不算操作。
- *   [uiWaitMs] 是各次调用为节奏有意停的时间(ToolResult.waitMs,一批动作记在外层;名字沿用旧的),不算操作;
- *   等界面稳定的时间看 [settleMs]。
- * - [settleMs] / [typeMs] / [paceMs] / [readMs] / [shotMs] / [ocrMs] / [gestureMs]:各步(含子步,各记各的不重复)里等界面稳定或变化、
- *   一段一段打字、为节奏有意停、读控件树、截图给模型、认屏上文字、动作本身的时间之和(见 [StepTiming]);都含在读、操作的耗时里,
- *   互不重叠,用来看慢在哪。旧记录没有这几项为 0。
- * - [otherMs]:总时长减模型、读、操作,剩下的是等用户、重试退避、控制类调用、核查与其他开销。
- * - [steps]:主循环走到第几轮(真执行了的回复里最大的步号);[observeCalls] / [actCalls] 是读、操作各做了几次(含子步)。
- * - [outcome]:[RunEvent.TaskEnded.outcome],没结束为 unfinished;[failKind] 是失败的类别;[judged] 是交出回答后另判的结局。
+ *- [totalMs]: start to [RunEvent.TaskEnded]; not ended ([ended] is false) to the last event。
+ *- [firstFeedbackMs]: From the first time the user sees the actual progress of this run - the earliest model reply that is actually executed is received ([RunEvent.ModelReply.repliedAtMs],
+ *The old record uses its [RunEvent.atMs]): At this time, the interface displays its progress description, things to do or answers; or the earliest activity (when playing back without going through the model, the first step is completed)。
+ *Replies from the reassigned lightweight model are not counted (cannot be seen by the user); when the reply is displayed paragraph by paragraph, the first paragraph will appear earlier and is not recorded, so it is not counted. Neither is null。
+ *- [modelCalls]: The number of model response events, that is, the number of requests in the main loop (including the dispatched lightweight model responses, [lightCalls] is the lightweight model among them);
+ *[callsWithoutUsage] is one in which the service provider did not report the usage. token is the sum of the usage of these replies ([inputTokens] includes [cachedTokens])。
+ *- [allCalls], etc.: All outer logic calls measured during runtime ([RunEvent.ModelCalls], including bypass calls and outer retries);
+ *[allHttpCalls] is the actual number of HTTP requests (including adapter internal resends), it is null if the old record does not have this item。
+ *- [modelMs]: The sum of the request time of each reply (from the last request sent to the completion); previous failed requests and backoffs are recorded separately in [retryWaitMs]。
+ * - [observeMs] / [actMs]: The execution time of top-level tool calls (direct model adjustment, playback), divided according to the type of activity given by the execution entry: the risk is read-only
+ *(Read the screen, read the web page, list elements, take screenshots, look up information...), and the rest are operations (click, input, slide, open the app...). In the outer calls of a batch of actions and page scripts,
+ *Reads in sub-steps are counted as reads, and the rest are counted as operations, and are not counted repeatedly; control class calls with no activity (waiting, asking the user, please confirm, handing it to the user, saying it cannot be done) are not counted as reads or operations.。
+ *[uiWaitMs] is the time when the rhythm is intentionally stopped for each call (ToolResult.waitMs, a batch of actions are recorded in the outer layer; the name remains the old one), not counting operations;
+ *Wait for the interface to stabilize [settleMs]。
+ *- [settleMs] / [typeMs] / [paceMs] / [readMs] / [shotMs] / [ocrMs] / [gestureMs]: Wait for the interface to stabilize or change in each step (including sub-steps, remember each without repetition)、
+ *The sum of the time of typing paragraph by paragraph, deliberately stopping for rhythm, reading the control tree, taking screenshots to the model, recognizing text on the screen, and the action itself (see [StepTiming]); are all included in the time spent reading and operating.,
+ *They do not overlap each other and are used to see where the slowness is. The old record does not have these items and is 0。
+ *- [otherMs]: The total time is minus the model, reading, and operations, and the rest is waiting for the user, retry backoff, control class calling, verification, and other overhead。
+ *- [steps]: Which round does the main loop go to (the largest step number in the response that is actually executed); [observeCalls] / [actCalls] is how many times the reading and operation have been performed (including sub-steps)。
+ *- [outcome]:[RunEvent.TaskEnded.outcome], unfinished if not ended; [failKind] is the category of failure; [judged] is the outcome of another judgment after handing in the answer。
  */
 @Serializable
 data class RunMetrics(
@@ -99,7 +99,7 @@ data class RunMetrics(
         private var judged: String? = null
         private val tools = mutableListOf<Tool>()
         private var parts = StepTiming()
-        /** (来源, 步, 调用 id) → 活动种类(observe / act)。 */
+        /**(source, step, call id) → activity type (observe / act).*/
         private val kinds = HashMap<Triple<String, Int, String?>, String>()
 
         fun add(e: RunEvent) {

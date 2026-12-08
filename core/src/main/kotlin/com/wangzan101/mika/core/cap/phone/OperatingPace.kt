@@ -7,10 +7,10 @@ import kotlin.random.Random
  * The "operating pace" in settings: whether to operate fast or human-like inside Apps. The gestures themselves (pause
  * before landing, hold duration, landing jitter, arcs) are human-like in all three tiers, see [GesturePacing].
  *
- * - [FAST](默认):动作之间不另停、打字一次写入全文、不设屏数上限;限制浏览快慢的 App 在按应用覆盖里预置为「像人」,照旧放慢;
- * - [STANDARD]:打字一段一段打出来,动作之间停一小会儿(同一屏约 0.5–1.2 秒、新的一屏约 1–2 秒),
- *   限制浏览快慢的 App 按慢的那一套(停得更久、按字数读、屏数有上限、打字更慢);
- * - [HUMAN]:所有 App 都按慢的那一套停留和打字;屏数上限仍只给限制浏览快慢的 App。
+ * - [FAST] (default): No pauses between actions, typing once to write the full text, no upper limit on the number of screens; apps that limit browsing speed are preset to "like a person" in the per-app overlay and are still slowed down;
+ *- [STANDARD]: Type one paragraph at a time, pausing for a short time between actions (about 0.5–1.2 seconds for the same screen, about 1–2 seconds for a new screen),
+ *Apps that limit browsing speed (pause longer, read by the number of words, have an upper limit on the number of screens, and type more slowly);
+ *- [HUMAN]: All apps use the slower one to pause and type; the upper limit on the number of screens is still only for apps that limit browsing speed.。
  *
  * The global tier and the per-app overrides ([AppPacePlan]) together decide each App's effective pacing.
  */

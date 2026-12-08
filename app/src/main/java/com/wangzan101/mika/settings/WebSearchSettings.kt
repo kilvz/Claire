@@ -117,8 +117,8 @@ class WebSearchSettings(
     }
 
     /**
-     * web_fetch 用的读网页:一直能直接取;网页搜索开着且选的是 Ollama 时,先经 Ollama(同一个密钥)取,没取到再直接取。
-     * 每次任务重读设置。
+     *Web_fetch is used to read web pages: it can always be fetched directly; when the web search is turned on and Ollama is selected, it will be fetched through Ollama (same key) first, and if it is not fetched, it will be fetched directly.。
+     *Reread settings for each task。
      */
     fun fetch(): WebFetch {
         val config = get()
@@ -127,7 +127,7 @@ class WebSearchSettings(
         return FallbackFetch(OllamaFetch(config.current.apiKey), direct)
     }
 
-    /** 升级前填的网址是不是 Exa、Jina 的官方接口。 */
+    /**Is the URL filled in before upgrading the official interface of Exa and Jina?*/
     private fun legacyOfficial(endpoint: String): WebSearchProvider? = when (WebSearch.parseEndpoint(endpoint)?.host) {
         "api.exa.ai" -> WebSearchProvider.Exa
         "s.jina.ai" -> WebSearchProvider.Jina

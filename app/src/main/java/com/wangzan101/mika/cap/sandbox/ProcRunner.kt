@@ -32,15 +32,15 @@ object ProcRunner {
         "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
     )
 
-    /** 用户、配置能加进沙箱环境的名字:格式合法,且不是 Mika 自己填的那些。 */
+    /** Names of users and configurations that can be added to the sandbox environment: the format is legal and not those filled in by Mika himself.*/
     fun isAllowedEnvName(name: String): Boolean = ENV_NAME.matches(name) && name !in RESERVED_ENV
 
     /**
-     * [cwd]:`/workspace` 下的相对路径,空串为 `/workspace`;[standIns]:`files/sandbox/proc/` 里的替身文件名,
-     * 各自绑到 /proc/<名字>。/dev 只绑 [ProotDevices] 列出的设备(不绑整个 /dev,见那里的说明)。
-     * [timeoutSec] 为 0 时不限时;[pty] 为 true 时给命令一块伪终端(用户终端用);
-     * [ptySizePath] 是运行中可改窗口大小的小文件(内容“列 行”,mikarun 每 200ms 读一次)。
-     * [maxFileMb] 是命令能写的单个文件上限(RLIMIT_FSIZE),跟设置里的工作区上限一致。
+   * [cwd]: relative path under `/workspace`, empty string is `/workspace`; [standIns]: stand-in file in `files/sandbox/proc/` name,
+   * Each is bound to /proc/<name>. /dev only binds the devices listed in [ProotDevices] (does not bind the entire /dev, see the instructions there))。
+   * When [timeoutSec] is 0, there is no time limit; when [pty] is true, a pseudo terminal is given to the command (for user terminals));
+   * [ptySizePath] is a small file that can change the window size during operation (the content is "column row", mikarun reads it every 200ms)。
+   * [maxFileMb] is the upper limit of a single file that the command can write (RLIMIT_FSIZE), which is the same as the upper limit of the workspace in the settings.。
      */
     fun argv(
         dirs: SandboxDirs, workspace: File, cwd: String, timeoutSec: Int, network: Boolean, standIns: List<String>, command: List<String>,
@@ -60,7 +60,7 @@ object ProcRunner {
         addAll(devices)
         addAll(listOf("-b", "/proc", "-b", "/sys"))
         for (s in standIns) addAll(listOf("-b", "${File(dirs.procStandIns, s).path}:/proc/$s"))
-        // 家目录在根文件系统之外([SandboxDirs.ensureHome]);还没搬成时不绑,照旧用根文件系统里的 /root
+        // The home directory is outside the root file system ([SandboxDirs.ensureHome]); do not bind it before it is moved, and still use /root in the root file system.
         if (Files.isDirectory(dirs.home.toPath(), LinkOption.NOFOLLOW_LINKS)) addAll(listOf("-b", "${dirs.home.path}:${SandboxPaths.HOME}"))
         addAll(
             listOf(

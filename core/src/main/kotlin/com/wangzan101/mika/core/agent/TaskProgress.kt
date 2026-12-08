@@ -246,8 +246,8 @@ private const val MAX_NAME = 80
 private const val MAX_BOUNDARY = 200
 
 /**
- * 连续没有新数据的采集停止。读到没见过的新内容就重置计数:命令输出、子 Agent 回报、连接器的结果这些
- * 同样算任务在推进,只有模型自己写的进度说明不算(它不进观察)。别的工具不增加计数。
+ * Continuous collection of no new data stops. Reset the count when reading new content you haven't seen before: command output, sub-agent reports, connector results, etc.
+ *It also counts as the task is progressing, only the progress description written by the model itself does not count (it does not enter observation). Other tools do not increase the count。
  */
 internal class NewDataTracker {
     private val seen = mutableSetOf<Long>()
@@ -260,7 +260,7 @@ internal class NewDataTracker {
         val reads = exec.observations.filter { it.kind != ObsKind.Fact && it.text.isNotBlank() }
         if (reads.isEmpty()) return false
         val fresh = reads.map { seen.add(fingerprint(it)) }.any { it }
-        // 采集以外的调用(命令、子 Agent、连接器……)不是反复看同一处:读到新内容说明任务在推进
+        //Calls other than collection (commands, sub-agents, connectors...) are not looking at the same place over and over: reading new content indicates that the task is progressing
         if (verb !in COLLECTION_VERBS) {
             if (fresh) stale = 0
             return false

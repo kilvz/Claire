@@ -92,14 +92,14 @@ object TriggerRuntime {
     @Synchronized fun suspendAlarms(context: Context) = arm(context, null)
 
     @Synchronized fun fire(context: Context) {
-        // 已发出的广播可能晚于退出到达:不要认领时段,也不要发提醒,重新打开后仍可按原账本恢复
+        //The broadcast that has been sent may arrive later than the exit: do not claim the time period, and do not send reminders. You can still restore it according to the original ledger after reopening.
         val flags = FeatureFlags.get(context)
         if (flags.quitRequested()) {
             if (!flags.quitKeepsSchedules()) {
                 arm(context, null)
                 return
             }
-            // 定时任务跑完后自动退出的:下一个定时任务到点,Mika 自己恢复再开跑
+            //Automatically exiting after the scheduled task is finished: When the next scheduled task arrives, Mika will resume and start running again.
             com.wangzan101.mika.MikaQuit.resumeForSchedule(context)
         }
         engine(context, store(context)).fire(System.currentTimeMillis())
@@ -340,9 +340,9 @@ object TriggerRuntime {
 }
 
 /**
- * 把定时运行「结果不明」写进对话,带上这次运行创建时的对话代次(见 [StoredRun.epoch]):
- * 对话在运行期间被删过时代次已经加一,这次补写会被 [ConversationStore.append] 丢弃,不把已删的对话写回来。
- * 账本里没有这次运行(旧版本留下的记录)时为 null,和以前一样照写;已经有这条提示的不重复写。
+ *Write the scheduled run "unknown result" into the dialogue, and bring the dialogue generation when this run was created (see [StoredRun.epoch]):
+ *The dialogue was deleted during operation and the epoch has been incremented by one. This supplement will be discarded by [ConversationStore.append] and the deleted dialogue will not be written back.。
+ *If there is no record of this run (record left by the old version) in the ledger, it will be null, and it will be written as before; if there is already this prompt, it will not be written again.。
  */
 internal fun writeUncertainTurn(
     runs: List<StoredRun>,
@@ -358,7 +358,7 @@ internal fun writeUncertainTurn(
     conversations.append(threadId, Turn(goal, message, "unverified", runId = runId), runEpoch = epoch)
 }
 
-/** 准时闹钟权限的引导:没开时只主动提醒一次,之后在定时任务页一直写明。 */
+/**Guidance on punctual alarm clock permissions: it will only remind you once when it is not turned on, and then it will always be written on the scheduled task page.*/
 object ExactAlarmGuide {
     val TITLE: String get() = tr(R.string.trigger_alarm_title)
     val BODY: String get() = tr(R.string.trigger_alarm_body)

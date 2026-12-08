@@ -85,8 +85,8 @@ class ConversationSearch(
             if (inTitle.indices.any { !inTitle[it] && !inBody[it] }) continue
             val titleAll = inTitle.all { it }
             val best = bestSegment(body.segments, terms)
-            // 标题就是第一句话(或只发了一个文件时就是文件名)、而且标题已经命中时,不再把同一句话当片段重复一遍;
-            // 标题是起好的或改过的、和第一句话不同时照样给片段
+            // The title is the first sentence (or the file name when only one file is sent), and when the title has been hit, the same sentence is no longer repeated as a fragment;
+            // Even if the title is a good one or a modified one, and it is different from the first sentence, it will still be given to the clip.
             val sameAsTitle = { text: String -> text == c.title || (text == body.firstUser && ChatCopy.plainTitle(text) == c.title) }
             val snippet = best?.takeIf { !(titleAll && sameAsTitle(it.text)) }?.let(::window)
             hits += ConversationHit(

@@ -143,7 +143,7 @@ internal object WriteFile : SandboxTool {
 
 internal object EditFile : SandboxTool {
     override val verb = Verb.EditFile
-    override val label = "改文件"
+    override val label = "Change file"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -162,13 +162,13 @@ internal object EditFile : SandboxTool {
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (!ok(r)) return emptyList()
         res(r, "path")?.let { log.writtenPaths += it }
-        return listOf(output("edit_file 改了 ${res(r, "path")}(${res(r, "replacements")} 处,文件现为 ${res(r, "size")} 字节)"))
+        return listOf(output("edit_file changed ${res(r,"path")}(${res(r, "replacements")}, the file is now ${res(r,"size")} byte)"))
     }
 }
 
 internal object ListFiles : SandboxTool {
     override val verb = Verb.ListFiles
-    override val label = "列出文件"
+    override val label = "List files"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("list_files",
@@ -187,7 +187,7 @@ private const val JOB_ID = "jobId returned by run_command with background true."
 
 internal object JobStatus : SandboxTool {
     override val verb = Verb.JobStatus
-    override val label = "查看后台命令"
+    override val label = "View background commands"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("job_status", Prompts.tool("job_status"), mapOf(
@@ -199,7 +199,7 @@ internal object JobStatus : SandboxTool {
 
 internal object JobOutput : SandboxTool {
     override val verb = Verb.JobOutput
-    override val label = "读后台命令输出"
+    override val label = "Read background command output"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("job_output", Prompts.tool("job_output"), mapOf(
@@ -216,7 +216,7 @@ internal object JobOutput : SandboxTool {
 
 internal object JobStop : SandboxTool {
     override val verb = Verb.JobStop
-    override val label = "停止后台命令"
+    override val label = "Stop background command"
     override val risk = Risk.Write
     override val def = ToolDef("job_stop", Prompts.tool("job_stop"), mapOf(
         "jobId" to str(JOB_ID),

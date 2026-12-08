@@ -16,7 +16,7 @@ class ChannelInteraction(
     private val outbox: Outbox,
     private val channel: Channel,
     private val peer: ChannelPeer,
-    /** 发问的任务([RunDeliveryIds]);带上后渠道能把提问和这件任务的其他消息对上。 */
+    /**The task of asking the question ([RunDeliveryIds]); bringing the back channel can match the question with other information about this task.*/
     private val runKey: String? = null,
 ) : Interaction {
     override suspend fun publish(ask: Delivery.Ask): DeliveryState =

@@ -80,16 +80,16 @@ fun ProviderStore.setProviderNickname(providerId: String, nickname: String?) {
 }
 
 /**
- * 这家能否就地改接口地址:账号授权登录的服务商(ChatGPT、xAI、OAuth 登录的如 OpenRouter)由登录流程托管地址,不能改。
- * [updateProviderBaseUrl] 和详情页地址行是否可点都只看这一处。
+ *Can this company change the interface address on the spot: The service provider (ChatGPT, xAI, OAuth login such as OpenRouter) whose account is authorized to log in is managed by the login process and cannot be changed.。
+ *[updateProviderBaseUrl] and whether the address line of the details page is clickable depends only on this point.。
  */
 val Provider.canEditBaseUrl: Boolean
     get() = kind != ProviderConfig.Kind.ChatGpt && kind != ProviderConfig.Kind.Xai && signIn == null
 
 /**
- * 就地修改已保存服务商的接口地址;保留服务商 id、Key 池、模型选择、备援链、模型组与模型级设置,
- * 同步清理旧缓存模型条目上绑定的单模型端点,并按新地址重算预设会话头。
- * 不能改地址的服务商见 [canEditBaseUrl]。
+ *Modify the interface address of the saved service provider in place; retain the service provider id, key pool, model selection, backup chain, model group and model-level settings,
+ *Synchronously clear the single-model endpoint bound to the old cache model entry and recalculate the default session header according to the new address.。
+ *For service providers who cannot change their address, see [canEditBaseUrl]。
  */
 fun ProviderStore.updateProviderBaseUrl(providerId: String, rawBaseUrl: String): BaseUrlUpdate {
     val clean = Provider.cleanBaseUrl(rawBaseUrl) ?: return BaseUrlUpdate.Invalid
@@ -130,7 +130,7 @@ fun ProviderStore.updateProviderBaseUrl(providerId: String, rawBaseUrl: String):
     }
 }
 
-/** 记下服务商最近一次列出的模型。列出来了,就说明「没测过」不再成立(跳过测试存下的那家在这里清掉标记)。 */
+/**Note the last model listed by the service provider. If it is listed, it means that "not tested" is no longer true (the company that skipped the test and saved it clears the mark here).*/
 fun ProviderStore.rememberModels(providerId: String, models: List<ListedModel>) {
     synchronized(this) {
         if (provider(providerId) == null) return

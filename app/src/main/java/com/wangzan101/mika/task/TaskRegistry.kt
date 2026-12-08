@@ -50,8 +50,8 @@ class TaskCenter<R : Any>(
     val takeoverQueue get() = resources.takeoverQueue
 
     /**
-     * [epoch] 是创建/入队这一刻对话的持久代次(由调用方从 ConversationStore 取),随运行账本一起存下;
-     * 对话随后被删时它的代次加一,这次运行的收尾写回就成了过期的,不会再写回来。
+     *[epoch] is the persistent generation of the conversation at the moment of creation/enqueue (retrieved from ConversationStore by the caller), and is saved with the running ledger.;
+     *When a conversation is subsequently deleted, its generation is incremented by one, and the final writeback of this run becomes expired and will not be written back again.。
      */
     @Synchronized
     fun tryStart(conversationId: String, goal: String, queueInConversation: Boolean = false,

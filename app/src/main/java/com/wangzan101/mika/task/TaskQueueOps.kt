@@ -51,8 +51,8 @@ internal fun ownResultNotice(
 ): Boolean = delivery.restored || runKey == null || !deskReportsEnding(runKey, end)
 
 /**
- * 任务总数上限:宽的常量(见 [TaskCapacity]),同时操作手机的任务数由 [seatLimit] 管。
- * 每次决定开始还是排队时发布到 [TaskCenterState.parallelLimit](它一建好就是同一个数),前台按同一个数预判。
+ *The upper limit of the total number of tasks: a wide constant (see [TaskCapacity]), the number of tasks operating the phone at the same time is managed by [seatLimit]。
+ * Every time it is decided to start or queue, it is published to [TaskCenterState.parallelLimit], and the front desk predicts based on the same number.
  */
 internal fun TaskService.limit(): ParallelLimit =
     ParallelLimit(TaskCapacity.max(lowRam), null).also { taskState._parallelLimit.value = it }
@@ -171,8 +171,8 @@ internal fun TaskService.cancelQueued(run: TaskRun) {
 }
 
 /**
- * 排队中被取消的渠道任务补一条「已停止」:登记时发过「正在思考」占位,占位按任务记、只在结果和提问送达时删,
- * 排队中被取消的不走收尾那一段,不补就一直留着。同登记确认一样尽力发,发不出去就算了;渠道已经删掉也不挡取消。
+ *Add "Stopped" to the canceled channel tasks in the queue: "Thinking" was sent as a placeholder during registration. The placeholder is recorded as a task and is only deleted when the results and questions are delivered.,
+ *Those who are canceled in the queue will not go to the end of the queue, and will be kept until they are filled. Just like the registration confirmation, try your best to send it. If you can’t send it, forget about it. If the channel has been deleted, you will not be blocked from canceling it.。
  */
 internal fun TaskService.tellChannelCancelledWhileQueued(run: TaskRun) {
     val peer = run.channelPeer ?: return

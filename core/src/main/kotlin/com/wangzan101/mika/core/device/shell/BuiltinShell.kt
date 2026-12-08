@@ -100,11 +100,11 @@ enum class HelperRestart {
      */
     UsbCommand,
     /**
-     * 用 USB 启动命令起过,命令顺带打开了本机 `adb tcpip` 端口,Mika 的钥匙也被认了:到下次重启前,
-     * 助手停了、Mika 更新了,Mika 都自己经这个端口起助手;重启后端口关了,再运行一次命令。
+     *Used the USB boot command, and the command incidentally opened the `adb tcpip` port of the machine, and Mika's key was also recognized: until the next restart,
+     *The assistant is stopped and Mika is updated. Mika starts the assistant through this port by itself; after restarting, the port is closed and the command is run again.。
      */
     LocalPort,
-    /** 经 Shizuku 起助手:不需要无线调试或电脑命令。 */
+    /**Powered by Shizuku Assistant: No wireless debugging or computer commands required.*/
     Shizuku,
 }
 

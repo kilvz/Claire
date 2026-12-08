@@ -71,7 +71,7 @@ object CapsuleSettingsCopy {
     }
 }
 
-/** 设置 › 悬浮胶囊:关闭 / 有任务时显示(默认) / 一直显示,选了当场生效;静置不透明度与展开卡片的大小;点开胶囊后的入口([onOpenEntries] 进那一页)。 */
+/** Settings › Suspension Capsule: Off / Show when there is a task (default) / Always show, selected to take effect on the spot; static opacity and size of expanded card; click the entrance after opening the capsule ([onOpenEntries] to enter that page).*/
 @Composable
 fun CapsuleScreen(
     mode: CapsuleMode,

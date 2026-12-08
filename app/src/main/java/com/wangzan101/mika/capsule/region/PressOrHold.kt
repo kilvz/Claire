@@ -12,9 +12,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 点按和长按分开(相机按钮、扇形「问这一屏」):长按到点立刻震一下并调用 [onLongPress],之后松手不再算点按;
- * 到点前滑出触摸阈值两个都不算(见 [CameraPress])。这一串触摸都在这里吃掉,不会点穿到下面的 App。
- * [onClick]、[onLongPress] 只在第一次组合时捕获,调用方传读 rememberUpdatedState 的 lambda。
+ *Separate click and long press (camera button, fan-shaped "ask this screen"): press and hold to the point and it will vibrate immediately and call [onLongPress], and then let go and the point will no longer be counted. Press;
+ * Sliding out the touch threshold before reaching the point does not count either (see [CameraPress]). This series of touches are all eaten here, and they will not be penetrated to the Ap below.p。
+ * [onClick], [onLongPress] are only captured when combined for the first time. The caller passes the lambd of rememberUpdatedState.a。
  */
 internal fun Modifier.pressOrHold(view: View, onClick: () -> Unit, onLongPress: () -> Unit): Modifier = pointerInput(Unit) {
     val slop = viewConfiguration.touchSlop

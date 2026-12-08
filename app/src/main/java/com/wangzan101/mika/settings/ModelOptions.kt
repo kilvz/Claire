@@ -124,7 +124,7 @@ object ModelOptions {
         val saved = configs.filter { it.providerId == p.id }
         val byModel = saved.associateBy { it.model }
         val base = baseOf(p)
-        // 列表没给的能力先用内置模型资料补,再落到预设初值
+        //Abilities not provided in the list are first supplemented with built-in model data, and then dropped to the default initial value.
         val listed = merge(p.models.orEmpty().map { ModelFacts.fill(p.baseUrl, it) }, base, includeUnsupported = includeTts).map { o -> byModel[o.id]?.let { o.copy(capabilities = it.capabilities) } ?: o }
         val rest = saved.filter { c -> listed.none { it.id == c.model } }.map {
             // For a provider that cannot list models, all models are typed in; for one that has a listing, a model later dropped from it does not count as typed in

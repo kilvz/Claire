@@ -57,8 +57,8 @@ fun ProviderStore.usableMainChoice(choice: ModelChoice?): ModelChoice? = when (c
 }
 
 /**
- * 主模型、SameAsMain、备援和提示元数据共用的唯一覆盖解析入口。
- * [mainEffort] 是对话自己选的主模型思考档位，替换全局的主模型档位（「用主模型」的用途跟着它）；null 跟随全局。
+ *The only coverage parsing entry shared by main model, SameAsMain, fallback and prompt metadata。
+ *[mainEffort] is the main model thinking gear selected by the dialogue, replacing the global main model gear (the purpose of "use main model" follows it); null follows the global。
  */
 internal fun ProviderStore.effectiveRoles(mainOverride: ModelChoice? = null, mainEffort: String? = null): RoleChoices {
     val current = _roles.value.let { r ->
@@ -93,7 +93,7 @@ fun ProviderStore.modelFor(
     mainEffort: String? = null,
 ): ChatModel? {
     val choices = effectiveRoles(mainOverride, mainEffort)
-    // 无论组来自对话覆盖还是全局设置，都必须满足这个用途（例如 Vision 至少一个成员能看图）。
+    //Whether the group comes from a conversation overlay or a global setting, it must serve this purpose (e.g. Vision at least one member can see the picture).
     choices.resolveGroup(role)?.let(::group)?.let { group ->
         if (!groupUsable(group, role)) return null
         return groupModelFor(role, group, session, choices)
@@ -105,8 +105,8 @@ fun ProviderStore.modelFor(
 }
 
 /**
- * [modelFor] 这个用途建出来的模型,一次请求最多等多久(毫秒):配置单独设了读超时的按它(慢速本地推理可调大,#295),
- * 没设的是全局默认;选了模型组时取启用成员里最长的(转移到哪个成员都等得起)。解析和 [modelFor] 一样,建不出模型时为 null。
+ *[modelFor] For the model built for this purpose, the maximum waiting time for a request (milliseconds): configure a separate read timeout and click it (slow local inference can be adjusted larger, #295),
+ *If it is not set, it is the global default; when a model group is selected, the longest among the enabled members will be used (no matter which member it is transferred to, it can wait). The analysis is the same as [modelFor], and it is null when the model cannot be built.。
  */
 fun ProviderStore.readTimeoutMsFor(role: ModelRole): Long? {
     val choices = effectiveRoles()
@@ -120,7 +120,7 @@ fun ProviderStore.readTimeoutMsFor(role: ModelRole): Long? {
     }
 }
 
-/** 按组的成员顺序建出每个成员;成员的上下文设置、思考档位、请求头都按各自的配置来。 */
+/**Each member is created in the order of group members; the member's context settings, thinking gears, and request headers are all configured according to their respective configurations.*/
 internal fun ProviderStore.groupModelFor(
     role: ModelRole,
     group: ModelGroup,
@@ -267,12 +267,12 @@ fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(p.se
 
 /** When the model specifies an endpoint of its own, pick the adapter by its protocol and use its address; otherwise use the config's API kind and address. In both cases the key is the provider's. */
 /**
- * 请求头四种协议一样带。回复上限([ClientSetup.maxOutputTokens],连接测试、主动能力的短回复用)只给 Messages(本来就必填)
- * 和 generateContent;没给的按适配器自己的取法([OutputLimit]):模型的回复上限从内置模型资料([ModelFacts.outputTokens],
- * 按服务商地址查)补进能力里,四个适配器和上下文预留都用它。
- * 读超时([ClientSetup.readTimeoutSeconds])配置了的按它派生 client(共享连接池与代理),慢速本地推理可调大(#295);
- * 没配置用全局默认(120 秒)。派生只在建模型时发生一次,不影响别的模型。
- * 每个适配器外面套 [PageValues.rendering]:小应用页面填进目标的值存的是带不可见标记的原字,发给服务商前才在这一处包成不可信数据。
+ *The first four protocols are requested to be the same. The upper limit of replies ([ClientSetup.maxOutputTokens], used for short replies for connection tests and active capabilities) is only for Messages (which is required in the first place))
+ *and generateContent; are not given according to the adapter's own method ([OutputLimit]): the upper limit of the model's response is determined from the built-in model data ([ModelFacts.outputTokens],
+ *(Check by service provider address) In the supplementary capabilities, four adapters and context reservations use it.。
+ *The read timeout ([ClientSetup.readTimeoutSeconds]) is configured to derive the client (shared connection pool and proxy) according to it, and the slow local inference can be adjusted (#295);
+ *If not configured, use the global default (120 seconds). Derivation only occurs once when building a model and does not affect other models.。
+ *Each adapter is covered with [PageValues.rendering]: the value filled in the target on the applet page is stored as the original word with an invisible mark, and is packaged into untrusted data here before being sent to the service provider.。
  */
 internal fun ProviderStore.buildModel(cfg: ProviderConfig, apiKey: String?, endpoint: ModelEndpoint?, setup: ClientSetup): ChatModel =
     PageValues.rendering(adapter(cfg, apiKey, endpoint, setup))

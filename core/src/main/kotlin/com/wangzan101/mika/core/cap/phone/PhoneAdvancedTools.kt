@@ -315,9 +315,9 @@ internal object PhoneCommand : PhoneTool {
     override val verb = Verb.PhoneCommand
     override val risk = Risk.Write
     override val offScreen = true
-    /** 不靠屏幕也有用(查包、读设置):手机那一组收着时也要看得到,不然模型会拿沙箱的 run_command 去试 */
+    /**It is also useful without relying on the screen (checking packages, reading settings): the group of mobile phones must also be visible when it is stored, otherwise the model will use the run_command of the sandbox to try*/
     override val entry = Entry.Opens
-    override val label = "系统命令"
+    override val label = "System command"
     override val def = ToolDef("phone_system_command", Prompts.tool("phone_system_command"), mapOf(
         "command" to str("Android shell command. MIKA_DISPLAY_ID is the current task's virtual display ID."),
     ), listOf("command"))

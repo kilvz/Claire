@@ -129,7 +129,7 @@ class TerminalHub internal constructor(
 
     fun close(conversationId: String) = closeWorkspace(resolveWorkspace(conversationId))
 
-    /** 先关会话再从列表里拿掉:看到它不在列表里的人,看到的一定是已经关掉的会话。 */
+    /**Close the session first and then remove it from the list: If you see that it is not in the list, you must see the session that has been closed.*/
     fun closeWorkspace(key: WorkspaceKey) {
         val sessionKey = key.wire
         val session = _sessions.value[sessionKey] ?: return

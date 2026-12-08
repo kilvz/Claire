@@ -14,8 +14,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * 在后台准备运行环境:App 启动时、Mika 升级后、重置后、任务要用而还没准备好时,也补装升级时没装完的包。
- * 对用户不可见,只在准备期间有一条低优先级的中性通知([SandboxForeground])。
+ *Prepare the running environment in the background: when the App starts, after Mika is upgraded, after resetting, when the task is to be used but is not ready, and also to reinstall the unfinished installation during the upgrade. Package。
+ * Invisible to the user, only a low priority neutral notification during preparation ([SandboxForeground])。
  */
 object RuntimePreparer {
     private const val TAG = "RuntimePreparer"
@@ -68,7 +68,7 @@ object RuntimePreparer {
         context.applicationContext.stopService(Intent(context.applicationContext, SandboxService::class.java))
     }
 
-    /** 要不要准备:没装、版本过期、出过错,或者联网后需要重装软件包。 */
+    /** Do you need to prepare: it is not installed, the version is out of date, there is an error, or you need to reinstall the software package after connecting to the Internet.*/
     internal fun needsWork(
         status: SandboxStatus, installed: String?, bundled: String, skipBroken: Boolean, pendingPackages: Boolean = false,
     ): Boolean = when (status) {

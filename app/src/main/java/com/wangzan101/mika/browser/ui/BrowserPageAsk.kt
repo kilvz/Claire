@@ -141,7 +141,7 @@ object PageAskCopy {
     fun continuing(title: String): String = tr(R.string.browser_ask_continuing, title)
 }
 
-/** 继续聊时顶上那句里的对话名:去掉网页说明、引用这些,只取第一行,超长时截到 [TITLE_MAX] 个单元,不把一个字符切成两半。 */
+/** When continuing to chat, the conversation name in the top sentence: remove the web page description and quotation, only take the first line, cut it to [TITLE_MAX] units if it is too long, and do not cut a character in half.*/
 internal fun pageAskTitle(raw: String?): String = ChatCopy.plainTitle(AttachedPage.words(raw.orEmpty())).takeWhole(TITLE_MAX)
 
 /**
@@ -290,7 +290,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
             val r = pair?.first
             if (r != null) run = r
             val c = pair?.second ?: card?.run?.takeIf { !it.state.isActive() } ?: run?.let { gone ->
-                // 任务已从列表里拿掉:按它最后的状态留着,等这一轮记进对话
+                // The task has been removed from the list: leave it in its last state and wait for this round to be recorded in the dialogue
                 CapsuleRun(gone.key, gone.conversationId, gone.state.value, Takeover.Stage.None, gone.shownGoal, exchange, runId = gone.runId.value)
             }
             val next = c?.let(model::cardRunOf)

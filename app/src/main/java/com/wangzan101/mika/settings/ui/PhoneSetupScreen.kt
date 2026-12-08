@@ -119,10 +119,10 @@ private val StepSetSaver = Saver<Set<SetupStep>, String>(
 )
 
 /**
- * 「设置手机操作」引导页:接上实时状态。每一步按系统开关自动打勾,读不到或读不准时用户点「我已经打开了,下一步」;
- * 点清单里前面的某一步可以回去重做。停在配对一步时开始找配对窗口:无障碍开着就由 Mika 自己读配对码,否则发带输入框的通知。
- * 安卓 11 以上、Mika 认得这台手机的设置页时,多一层自动协助:无障碍挪到第一步,开了以后由 Mika 替用户点开开发者选项、
- * USB 调试和配对窗口。手动的按钮一直都在;自动操作中途没成,就退回原来的手动步骤并说一句。[repair] 是从设置页「重新配对」进来的。
+ *"Set up mobile phone operations" guide page: Connect to real-time status. Pressing the system switch at each step will automatically check the box. If it cannot be read or cannot be read on time, the user clicks "I have already opened it, next step";
+ *Click on a previous step in the list to go back and redo it. Start looking for the pairing window when you stop at the pairing step: if accessibility is turned on, Mika will read the pairing code by herself, otherwise a notification with an input box will be sent.。
+ *For Android 11 or above, when Mika recognizes the settings page of this phone, there is an additional layer of automatic assistance: move to the first step without any obstacles. After opening, Mika will click on the developer options for the user.、
+ *USB debugging and pairing window. The manual button is always there; if the automatic operation fails halfway, just return to the original manual step and say something. [repair] comes in from the "repairing" of the settings page。
  */
 @Composable
 fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit, onboarding: Boolean = false, onClose: () -> Unit) {
@@ -142,9 +142,9 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
     var accessibilityConfirmationPending by rememberSaveable {
         mutableStateOf(status.accessibility != AccessibilityState.On)
     }
-    // 能自动协助时无障碍排第一步;定下来就不再改回去,免得清单中途换顺序
+    //When automatic assistance is available, go to the first step without any hassle; once you have decided, you will not change it back to avoid changing the order of the list midway.
     var accessibilityFirst by rememberSaveable { mutableStateOf(false) }
-    // 自动操作没成:这次引导剩下的都走手动
+    //The automatic operation failed: this time the rest of the boot is done manually.
     var assistFailed by rememberSaveable { mutableStateOf(false) }
 
     var diagnosticsOpen by rememberSaveable { mutableStateOf(false) }
@@ -221,7 +221,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         pairing.begin()
         onFix(Fix.OpenWirelessDebugging)
     }
-    // 停在同一处没有进展时计时,换了地方从头算;到了时限就不用再数
+    //If you stop at the same place and there is no progress, count the time. If you change the place, count from the beginning; when the time limit is reached, there is no need to count again.
     val stallPoint = PhoneSetupFlow.stallPoint(view)
     LaunchedEffect(stallPoint) {
         stalledMs = 0L
@@ -234,7 +234,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
     }
     // Once "Start from a computer instead" has appeared it stays, and is not withdrawn just because connecting has started again
     LaunchedEffect(view.usbFallback) { if (view.usbFallback) usbAsked = true }
-    // 其他开关检测到开启后可以回到原步骤；无障碍会等用户确认。
+    //You can return to the original step after other switches are detected to be turned on; accessibility will wait for user confirmation.
     val revisitDetected = revisit?.let { PhoneSetupFlow.detected(it, inputs) }
     var revisitSawOff by rememberSaveable(revisit) { mutableStateOf(false) }
     LaunchedEffect(revisit, revisitDetected) {
@@ -343,17 +343,17 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
 }
 
 /**
- * 不带状态的引导页,便于测试。和设置页一样是简约列表:一张步骤清单,做完的打勾写「已打开」,当前一步展开,后面的变灰。
- * 当前一步只有一句说明、一个主按钮和几条文字链接;少见的情况收进「遇到问题?」。
- * 读开关的几步都有 [onConfirmStep](「已打开,下一步」);做完的步骤带箭头可以点,[onRevisit] 回去重做,传 null 是回到原来的步骤。
- * [onboarding] 为真时是首次上手的最后一步,底部多一排分页点。[onSubmit] 收到的码已经校验过是 6 位数字。
- * 配对一步通知发不出来时([SetupView.needsNotifications]),先修通知是主按钮:[onAllowNotifications] 或 [onOpenPairingChannel]。
- * [onDiagnostics] 不为空时顶栏右边有「…」,里面是「复制诊断信息」;失败时出错的那一步里也有一条链接。
- * 除了成功,哪个阶段底部都有「稍后再说」,返回也总能离开:不把用户困在这一页。
- * [scanning] 为真时连接一步说明正在本机找端口;连不上时 [onConnectPort] 收用户填的无线调试端口(已校验 1–65535)。
- * [usbCommand] 不为空时才有「改用电脑启动」:平时不出现,只在无线调试一步有一条「找不到无线调试?」([onAskUsb]);
- * [SetupView.usbFallback] 为真时,在当前这一步里给一张卡片,是一句说明、命令和复制按钮([onCopyUsbCommand])。
- * [SetupPhase.Unavailable] 时这个环境设置不了手机操作:只有一张说明卡片和「知道了」,不列步骤。
+ *A stateless boot page for easy testing. Like the settings page, it is a simple list: a list of steps, the completed steps are checked and "Opened", the current step is expanded, and the following steps are grayed out.。
+ *The current step only has a description, a main button and a few text links; in rare cases, it is included in "Encountering a problem?"。
+ * Several steps of reading the switch are all [onConfirmStep]; the completed steps have arrows that can be clicked, [onRevisit] to go back and redo, and passing null means returning to the original step.
+ *When [onboarding] is true, it is the last step of getting started for the first time, and there will be an extra row of pagination points at the bottom. [onSubmit] The received code has been verified to be a 6-digit number。
+ *When the pairing step notification cannot be sent ([SetupView.needsNotifications]), the first notification is the main button: [onAllowNotifications] or [onOpenPairingChannel]。
+ *When [onDiagnostics] is not empty, there is "..." on the right side of the top bar, which contains "Copy Diagnostic Information"; when it fails, there is also a link in the error step.。
+ *Except for success, there is "I'll talk about it later" at the bottom of every stage, and you can always leave when you return: don't trap the user on this page.。
+ *When [scanning] is true, the connection step indicates that the machine is looking for a port; when it cannot be connected, [onConnectPort] receives the wireless debugging port filled in by the user (verified 1–65535)。
+ *[usbCommand] only has "Start using computer instead" when it is not empty: it does not usually appear, only in the wireless debugging step there is a message "Cannot find wireless debugging?" ([onAskUsb]);
+ *When [SetupView.usbFallback] is true, a card is given in the current step, which is a description, command and copy button ([onCopyUsbCommand])。
+ *[SetupPhase.Unavailable] When this environment is set up, the mobile phone operation cannot be set up: there is only an instruction card and "Got it", and no steps are listed.。
  */
 @Composable
 fun PhoneSetupContent(
@@ -400,7 +400,7 @@ fun PhoneSetupContent(
                 )
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
                     if (view.phase == SetupPhase.Unavailable) {
-                        // 这个环境没有能起助手的路:只说明,不列走不通的步骤
+                        //There is no way to become an assistant in this environment: only explanations, not steps that lead to failure.
                         GroupCard {
                             Column(Modifier.padding(16.dp).testTag("setup-unavailable")) {
                                 Text(PhoneSetupCopy.UNAVAILABLE, style = MikaType.BodyStrong, color = c.ink)
@@ -455,7 +455,7 @@ fun PhoneSetupContent(
                             Modifier.fillMaxWidth().testTag("setup-done"),
                         )
                         SetupPhase.Unavailable -> MikaButton(stringResource(R.string.ok_got_it), onClose, Modifier.fillMaxWidth().testTag("setup-got-it"))
-                        // 正在连接、连不上时也能先离开,之后在设置里接着弄
+                        //When connecting or unable to connect, you can leave first and then continue in the settings.
                         SetupPhase.Guide, SetupPhase.Working, SetupPhase.Failed -> MikaButton(
                             PhoneSetupCopy.LATER, onClose, Modifier.fillMaxWidth().testTag("setup-later"),
                             kind = ButtonKind.Text, size = ButtonSize.Medium,
@@ -471,8 +471,8 @@ fun PhoneSetupContent(
 }
 
 /**
- * 另一条路:用电脑经 USB 数据线起助手。放在当前这一步里:标题、一句说明、命令和复制按钮。
- * 助手本来就是这样起的([HelperRestart.UsbCommand])时,标题说「再运行一次」。
+ *Another way: Use a computer to start the assistant via a USB data cable. Place it in the current step: title, description, command and copy button。
+ *When the assistant is started like this ([HelperRestart.UsbCommand]), the title says "Run again"。
  */
 @Composable
 private fun UsbStartCard(restart: HelperRestart, command: String, onCopy: () -> Unit) {
@@ -489,7 +489,7 @@ private fun UsbStartCard(restart: HelperRestart, command: String, onCopy: () -> 
     }
 }
 
-/** 清单里的一行:左边是记号(做完打勾、当前一步实心编号、没轮到的空心编号),右边标题和灰字状态;[expanded] 时下面放这一步的内容。 */
+/**A line in the list: on the left are marks (tick after completion, solid number for the current step, empty number for the unturned turn), title and gray text status on the right; [expanded] means the content of this step is placed below.*/
 @Composable
 private fun StepRow(
     step: SetupStep,
@@ -545,7 +545,7 @@ private fun StepMarker(n: Int, mark: StepMark, expanded: Boolean) {
     }
 }
 
-/** 当前一步里的一个按钮:第一个 [primary] 的画成主按钮,其余都是文字链接。 */
+/**A button in the current step: the first [primary] is drawn as the main button, and the rest are text links.*/
 private class StepAction(val text: String, val tag: String, val primary: Boolean, val onClick: () -> Unit)
 
 @Composable
@@ -581,7 +581,7 @@ private fun CurrentStepBody(
     }
     val actions = mutableListOf<StepAction>()
     var manualOpen by rememberSaveable(step) { mutableStateOf(false) }
-    // 少见的情况:自动没成、出错、要回前面哪一步、通知有问题。只在发生时出现,各是一块浅色底
+    //Rare situations: automatic failure, error, need to go back to the previous step, notification of problem. It only appears when it happens. Each one is a light-colored background.
     if (assistFailed && step != SetupStep.Accessibility && step != SetupStep.Connect) {
         Notice(stringResource(R.string.phone_assist_failed), "setup-assist-failed")
     }
@@ -627,7 +627,7 @@ private fun CurrentStepBody(
         }
     }
 
-    // 一句说明。配对一步:无障碍开着就说 Mika 自己读码;没开就是三行「在通知里填码」
+    //One sentence. One step of pairing: if barrier-free is turned on, ask Mika to read the code by itself; if it is not turned on, just three lines of "fill in the code in the notification"
     val assistedDeveloper = assistDeveloperOptions && step == SetupStep.DeveloperOptions
     val a11y = step == SetupStep.Accessibility
     when {
@@ -638,7 +638,7 @@ private fun CurrentStepBody(
         a11y && assistAccessibility -> BodyText(stringResource(R.string.phone_step_a11y_assisted_body))
         assistedDeveloper -> BodyText(stringResource(R.string.phone_step_dev_assisted_body))
         assistPairing && step == SetupStep.WirelessDebugging -> BodyText(stringResource(R.string.phone_step_wireless_assisted_body))
-        // 连接失败时上面的出错说明已经说了怎么办,不再说「几秒钟就好」
+        //The above error description has already explained what to do when the connection fails, and no longer says "it will take a few seconds".
         step == SetupStep.Connect && view.failure != null -> Unit
         else -> BodyText(copy.body)
     }
@@ -646,8 +646,8 @@ private fun CurrentStepBody(
         Text(PhoneSetupCopy.PORT_FOUND, Modifier.padding(top = 4.dp), style = MikaType.Caption, color = c.ok)
     }
 
-    // 一个主按钮,其余是文字链接
-    // 不能自动协助时和原来一样:无障碍一步推荐跳过,配对后 Mika 自己打开,也不会被「受限制的设置」拦住
+    //One main button, the rest are text links
+    //When automatic assistance is not available, it is the same as before: it is recommended to skip the barrier-free step. After pairing, Mika will open it by itself and will not be blocked by "restricted settings"
     val skipFirst = a11y && !assistAccessibility
     if (skipFirst) actions += StepAction(PhoneSetupCopy.ACCESSIBILITY_SKIP, "setup-skip-a11y", true, onSkipAccessibility)
     if (view.failure == null && copy.action != null) {
@@ -661,7 +661,7 @@ private fun CurrentStepBody(
     }
     if (a11y && view.showAppInfo) actions += StepAction(PhoneSetupCopy.APP_INFO, "setup-app-info", false, onAppInfo)
     if (a11y && !skipFirst) actions += StepAction(PhoneSetupCopy.ACCESSIBILITY_SKIP_MANUAL, "setup-skip-a11y", false, onSkipAccessibility)
-    // 读到的开关只是参考:用户说打开了就往下走,哪一步都不会卡死
+    //The switch I read is just for reference: the user said that once it is turned on, it will go down and it will not get stuck at any step.
     if (step in PhoneSetupFlow.CONFIRMABLE) actions += StepAction(PhoneSetupCopy.TURNED_ON_NEXT, "setup-confirm", false) { onConfirmStep(step) }
     if (step == SetupStep.PairingCode) actions += StepAction(PhoneSetupCopy.MANUAL_TOGGLE, "setup-manual", false) { manualOpen = !manualOpen }
     if (step == SetupStep.WirelessDebugging) onAskUsb?.let { actions += StepAction(PhoneSetupCopy.USB_ASK, "setup-usb-ask", false, it) }
@@ -669,7 +669,7 @@ private fun CurrentStepBody(
     StepActions(actions)
 
     if (step == SetupStep.PairingCode && manualOpen) ManualCode(askPort = !view.portFound, onSubmit = onSubmit)
-    // 自动找不到端口:让用户照着「无线调试」页面填
+    //Port not found automatically: Ask the user to fill in the information according to the "Wireless Debugging" page
     if (step == SetupStep.Connect && view.failure?.reason == BuiltinShellFailure.ConnectFailed) onConnectPort?.let { ConnectPort(it) }
     Trouble(PhoneSetupCopy.trouble(step, assistedDeveloper, view.autoRead))
 }
@@ -679,7 +679,7 @@ private fun BodyText(text: String, tag: String? = null) {
     Text(text, Modifier.padding(top = 6.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier), style = MikaType.Caption, color = MikaTheme.colors.ink2)
 }
 
-/** 只在发生时出现的提醒:一块浅黄底,一两句话。 */
+/**A reminder that only appears when it happens: a piece of light yellow background and a sentence or two.*/
 @Composable
 private fun Notice(text: String, tag: String?) {
     Text(
@@ -714,7 +714,7 @@ private fun StepActions(actions: List<StepAction>) {
     }
 }
 
-/** 「遇到问题?」:平时收着,点开是几行少见情况的处理办法。 */
+/**"Encountering a problem?": Normally keeping it closed, clicking on it is a few lines of solutions for rare situations.*/
 @Composable
 private fun Trouble(lines: List<String>) {
     if (lines.isEmpty()) return
@@ -728,7 +728,7 @@ private fun Trouble(lines: List<String>) {
     lines.forEach { Text("· $it", Modifier.padding(top = 2.dp), style = MikaType.Hint, color = c.ink2) }
 }
 
-/** 无障碍没开:三行说清楚配对码怎么填进通知,不用离开配对窗口。 */
+/**Accessibility is not turned on: Three lines clearly explain how to fill in the pairing code into the notification without leaving the pairing window.*/
 @Composable
 private fun NotifyGuide() {
     val c = MikaTheme.colors

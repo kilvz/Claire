@@ -3,30 +3,30 @@ package com.wangzan101.mika.cap.phone.shell
 import java.lang.reflect.Method
 
 /**
- * 让 Mika 的虚拟屏一直亮着。带 OWN_DISPLAY_GROUP 建的屏(安卓 13 起的可信屏)自成一个显示组,有自己的息屏计时;
- * 注入的输入不算用户操作,放着不管,到了息屏时间这组屏就睡了:画面不再合成、截图不变、点按没反应。
- * 屏在的时候每 [PERIOD_MS] 替它报一次用户操作(比系统允许的最短息屏时间短得多),屏放掉就停。
- * [poke] 报不了(系统没有按屏报的接口)时不再试,屏照常用。
+ *Keep Mika's virtual screen on. Screens created with OWN_DISPLAY_GROUP (trusted screens starting from Android 13) form a display group of their own and have their own screen settings.;
+ *The injected input does not count as a user operation, and if left alone, the screen will go to sleep when the screen time is up: the screen will no longer be combined, the screenshot will not change, and there will be no reflection on clicks. Should。
+ *When the screen is on, it reports a user operation every [PERIOD_MS] (much shorter than the shortest screen-off time allowed by the system). When the screen is released,stop。
+ *[poke] If the report cannot be reported (the system does not have an interface for reporting on the screen), do not try again, the screen will remain as usual. Use。
  *
- * 锁屏、主屏灭时系统会把这组也放睡,报用户操作叫不醒它,注入的触摸被丢掉(#1058)。主屏灭着时:
- * 每轮先按屏号只唤醒这一组([wake],见 [DisplayWake];组醒着时系统什么都不做),往这块屏注入、启动之前也先
- * [beforeUse]:主屏灭了以后第一次用时唤醒并等它缓过来 [SETTLE_MS]。主屏一直黑着。
- * 系统没有按屏号唤醒的接口时 [wake] 返回 false,维持原样,不改用会点亮主屏的全局唤醒。
+ *When the screen is locked or the home screen is turned off, the system will put this group to sleep and report that the user cannot wake it up due to user operations, and the injected touches will be discarded (#1058).:
+ * In each round, press the screen number first to wake up only this group ([wake], see [DisplayWake]; the system does nothing when the group is awake). Before injecting or starting up this screen,
+ *[beforeUse]: Wake up the first time you use the home screen after it goes off and wait for it to recover [SETTLE_MS]. Home screen stays black。
+ *When the system does not have an interface to wake up according to the screen number, [wake] returns false and remains as is. If not used, the global wake-up call that will light up the main screen will be used. wake。
  */
 internal class DisplayAwake(
     /** Reports one user activity on behalf of this display; returns false when it cannot be reported. */
     private val poke: (Int) -> Boolean,
     /** Runs it once immediately and then every [PERIOD_MS]; returns a way to stop it. */
     private val repeat: (Runnable) -> () -> Unit,
-    /** 只唤醒这块屏所在的组;没有这条路返回 false。 */
+    /** Only wake up the group where this screen is located; if there is no such way, return false.*/
     private val wake: (Int) -> Boolean = { false },
-    /** 主屏(DEFAULT_DISPLAY)是否亮着,见 [com.wangzan101.mika.device.MainScreen]。 */
+    /** Whether the main screen (DEFAULT_DISPLAY) is on, see [com.wangzan101.mika.device.MainScreen].*/
     private val mainOn: () -> Boolean = { true },
     private val now: () -> Long = { 0L },
     private val pause: (Long) -> Unit = {},
 ) {
     private val running = HashMap<Int, () -> Unit>()
-    /** 主屏灭了以后各屏头一次被唤醒的时刻;主屏亮了就清掉。和 [running] 同一把锁。 */
+    /** The time when each screen is first awakened after the main screen goes off; it is cleared when the main screen lights up. Same lock as [running].*/
     private val woken = HashMap<Int, Long>()
     @Volatile private var unavailable = false
 
@@ -41,7 +41,7 @@ internal class DisplayAwake(
         if (unavailable) stopAll()
     }
 
-    /** 往 [displayId] 注入输入、启动 App 之前调。不是这里在保活的屏(主屏、别人的屏、没自成一组的屏)什么都不做。 */
+    /** Inject input into [displayId] and call it before starting the App. It’s not that the screens that are being kept alive (the main screen, other people’s screens, and screens that are not in a group) do nothing.*/
     fun beforeUse(displayId: Int) {
         if (displayId <= DEFAULT_DISPLAY || synchronized(running) { displayId !in running }) return
         if (mainOn()) { synchronized(running) { woken.clear() }; return }
@@ -72,7 +72,7 @@ internal class DisplayAwake(
 
     companion object {
         const val PERIOD_MS = 4_000L
-        /** 唤醒后等这组屏恢复接收输入的时间(issue 实测 300–450 ms)。 */
+        /** The time it takes for this set of screens to resume receiving input after waking up (issue measured 300–450 ms).*/
         const val SETTLE_MS = 500L
         private const val DEFAULT_DISPLAY = 0
         // PowerManager.USER_ACTIVITY_EVENT_TOUCH

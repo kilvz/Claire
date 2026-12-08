@@ -8,13 +8,13 @@ import android.os.PowerManager
 import android.view.Display
 
 /**
- * 主屏(DEFAULT_DISPLAY,用户手里看着的那块屏)是否亮着。
+ *Is the main screen (DEFAULT_DISPLAY, the screen the user is looking at) on?。
  *
- * [PowerManager.isInteractive] 是「任意一个显示组醒着」:Mika 自己保活的虚拟屏(自成一组,见
- * [com.wangzan101.mika.cap.phone.shell.DisplayAwake])、带副屏机型的副屏、外接显示醒着时它也是 true,
- * 主屏其实是黑的;这时也不会有 SCREEN_OFF 广播。所以「主屏亮没亮」按主屏自己的 [Display.getState] 判断,
- * 读不到(拿不到主屏、状态未知)时退回 [PowerManager.isInteractive]。
- * 折叠屏内外屏切换时 DEFAULT_DISPLAY 跟着换到正在用的那块,判断照样成立。
+ * [PowerManager.isInteractive] is "Any display group is awake": Mika keeps the virtual screen alive by itself (a group of its own, see
+ * [com.wangzan101.mika.cap.phone.shell.DisplayAwake]), the secondary screen of models with secondary screens, and external displays are also tru when they are awakee,
+ *The main screen is actually black; there is no SCREEN_OFF broadcast at this time. So "whether the main screen is on or not" is judged by the [Display.getState] of the main screen itself.,
+ * Return to [PowerManager.isInteractive when it cannot be read (cannot get the main screen, the status is unknown)]。
+ *When switching between the inner and outer screens of the folding screen, DEFAULT_DISPLAY is switched to the one currently being used, and the judgment is still successful.。
  */
 class MainScreen(context: Context) {
     private val displays = context.getSystemService(DisplayManager::class.java)
@@ -25,8 +25,8 @@ class MainScreen(context: Context) {
     val on: Boolean get() = isOn(state()) { power?.isInteractive == true }
 
     /**
-     * 主屏状态一变就调 [onChange](主线程);返回注销的办法。补广播的缺:别的显示组醒着时主屏灭了没有 SCREEN_OFF。
-     * 只在 state 真变了才调,刷新率之类的变化不算。
+     * As soon as the home screen status changes, adjust [onChange](main thread); return to the logout method. To make up for the lack of broadcasting: when other display groups are awake, the main screen is off and there is no SCREEN_OFF.
+   * Only when the state really changes, changes such as the refresh rate do not count。
      */
     fun watch(onChange: () -> Unit): () -> Unit {
         val dm = displays ?: return {}
@@ -45,7 +45,7 @@ class MainScreen(context: Context) {
     }
 
     companion object {
-        /** 按 AOSP Display.isOnState:ON / VR / ON_SUSPEND 算亮;OFF / DOZE(息屏显示)/ DOZE_SUSPEND 算灭;其余(UNKNOWN、读不到)退回 [interactive]。 */
+        /** Press AOSP Display.isOnState:ON / VR / ON_SUSPEND to turn on; OFF / DOZE (screen display) / DOZE_SUSPEND to turn off; the rest (UNKNOWN, cannot be read) return to [interactive].*/
         internal fun isOn(state: Int?, interactive: () -> Boolean): Boolean = when (state) {
             Display.STATE_ON, Display.STATE_VR, Display.STATE_ON_SUSPEND -> true
             Display.STATE_OFF, Display.STATE_DOZE, Display.STATE_DOZE_SUSPEND -> false

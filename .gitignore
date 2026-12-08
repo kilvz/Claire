@@ -25,7 +25,7 @@ __pycache__/
 # plugin build output
 plugins/dist/
 
-# README 拍摄草稿：占位图、预览页和原始素材留在本地，正式素材在 docs/media/readme/
+#README shooting draft: placeholder images, preview pages and original materials are kept locally, and the official materials are in docs/media/readme/
 docs/design/prototypes/readme-draft/*.svg
 docs/design/prototypes/readme-draft/preview.html
 docs/design/prototypes/readme-draft/takes/

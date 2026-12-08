@@ -282,7 +282,7 @@ private fun FoldExpandPill(expanded: Boolean, reduceMotion: Boolean) {
     }
 }
 
-/** 图标块的底色和图形色。默认中性;只有状态才上色。 */
+/**The background color and graphic color of the icon block. Default is neutral; only status is colored.*/
 enum class TileTone {
     Neutral, Accent, Ok, Warn, Bad;
 

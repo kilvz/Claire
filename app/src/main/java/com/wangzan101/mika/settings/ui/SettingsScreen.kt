@@ -133,9 +133,9 @@ fun SettingsScreen(
     onOpenFiles: () -> Unit = {},
     onOpenPersonal: () -> Unit = {},
     onOpenPlans: () -> Unit = {},
-    /** 小应用列表页(设置「能力」里「小应用」一行)。 */
+    /**Mini application list page (set the "mini application" row in "Capabilities").*/
     onOpenMiniApps: () -> Unit = {},
-    /** 任务运行里的「自主模式」:当前值和换它的办法。 */
+    /**"Autonomous mode" in task running: current value and how to change it.*/
     autonomous: Boolean = false,
     onAutonomous: (Boolean) -> Unit = {},
     /** The newer version number that was found; when present the "About Claire" row says "x available" with a red dot. */
@@ -143,9 +143,9 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit = {},
     /** Open the unified voice model catalog after call settings were migrated. */
     onOpenVoiceCatalog: () -> Unit = {},
-    /** 打开某次运行的过程(远程任务记录里点进去用)。 */
+    /**Open a running process (click on it in the remote task record).*/
     onOpenRun: ((String) -> Unit)? = null,
-    /** 外部 MCP server 设置(outbound);为空时不显示入口。 */
+    /**External MCP server settings (outbound); when empty, the entry will not be displayed.*/
     mcpServers: com.wangzan101.mika.settings.McpServerStore? = null,
     /** Persona settings; the entry is hidden when null. */
     onOpenPersonas: (() -> Unit)? = null,
@@ -606,7 +606,7 @@ internal fun SettingsContent(
     telegramState: TelegramConnectionState = TelegramConnectionState.NeedsBinding,
     discord: com.wangzan101.mika.discord.DiscordRuntime? = null,
     slack: com.wangzan101.mika.slack.SlackRuntime? = null,
-    /** 「主动能力」的入口,在「微信」和「任务运行」之间。 */
+    /**The entrance to "active ability" is between "WeChat" and "Task Running".*/
     onOpenProactive: () -> Unit = {},
     onOpenAppAccess: () -> Unit = {},
     onOpenSmsLogin: () -> Unit = {},
@@ -630,7 +630,7 @@ internal fun SettingsContent(
     onOpenFiles: () -> Unit = {},
     onOpenPersonal: () -> Unit = {},
     onOpenPlans: () -> Unit = {},
-    /** 小应用列表页(设置「能力」里「小应用」一行)。 */
+    /**Mini application list page (set the "mini application" row in "Capabilities").*/
     onOpenMiniApps: () -> Unit = {},
     versionName: String = "",
     updateVersion: String? = null,
@@ -639,7 +639,7 @@ internal fun SettingsContent(
     onPersonalStart: ((Boolean) -> Unit)? = null,
     splashSkip: Boolean = true,
     onSplashSkip: ((Boolean) -> Unit)? = null,
-    /** 自动归档:多久没有新消息的对话自动归档;0 表示关闭。 */
+    /**Auto-archiving: How long it takes for conversations without new messages to be automatically archived; 0 means off.*/
     autoArchiveDays: Int = 0,
     onOpenAutoArchive: () -> Unit = {},
     /** Text in the search box at the top; when non-empty this page switches to search results, and back first clears it. State is held by the page switcher, so it survives going into a subpage from a result and coming back. */
@@ -688,9 +688,9 @@ internal fun SettingsContent(
                 RowChevron()
             }
             ListRow(MikaIcons.Ripple, stringResource(R.string.proactive_title), onClick = onOpenProactive) { RowChevron() }
-            // 小应用的入口在这里（列表页能新建、导入、管理）
+            //The entrance to the mini application is here (the list page can be created, imported, and managed)
             ListRow(MikaIcons.Apps, stringResource(R.string.miniapp_flag_title), onClick = onOpenMiniApps) { RowChevron() }
-            // 小应用目录的仓库（设计稿 §12.3），默认空
+            //The warehouse of the small application directory (design draft §12.3), empty by default
             com.wangzan101.mika.miniapp.ui.MiniAppRepoRow()
             if (personalStart) {
                 ListRow(MikaIcons.Message, stringResource(R.string.drawer_personal), onClick = onOpenPersonal) { RowChevron() }
@@ -779,7 +779,7 @@ internal fun SettingsContent(
         GroupCard {
             ListRow(MikaIcons.Wrench, stringResource(R.string.settings_advanced), first = true, onClick = onOpenAdvanced) { RowChevron() }
         }
-        // 暂停是少用的总闸:像「退出 Mika」一样单独一块,放在首页下面
+        //Pause is a rarely used gate: it should be placed in a separate area like "Exit Mika" under the home page.
         onOpenPause?.let {
             GroupCard {
                 ListRow(

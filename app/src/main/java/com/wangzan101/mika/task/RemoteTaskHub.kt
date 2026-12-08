@@ -79,7 +79,7 @@ class RemoteTaskHub(
         startOwned(null, goal, conversation, requestId, attachments)
 
     private fun startOwned(owner: String?, said: String, conversation: String?, requestId: String?, attachments: List<String>): StartOutcome = try {
-        // 电脑交来的字:去掉小应用页面值的标记(从 Mika 拷出去的字可能带着,见 PageValues),不能被当成页面填进来的值
+        //Words handed over from the computer: remove the mark of the mini-application page value (words copied from Mika may have them, see PageValues) and cannot be regarded as values filled in on the page.
         val goal = PageValues.plain(said)
         val id = requestId ?: UUID.randomUUID().toString()
         // Tasks with attachments must consume the uploaded files first: refuse before that when paused so the files stay and the same request can be resent after resume

@@ -15,8 +15,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Ollama 网页抓取:`POST https://ollama.com/api/web_fetch`,`Authorization: Bearer`,请求体 `{"url"}`,
- * 返回 title、content(正文,Markdown)和 links。和 [OllamaSearch] 用同一个密钥。
+ *Ollama web crawling: `POST https://ollama.com/api/web_fetch`, `Authorization: Bearer`, request body `{"url"}`,
+ *Return title, content (text, Markdown) and links. Use the same key as [OllamaSearch]。
  */
 class OllamaFetch(
     apiKey: String,

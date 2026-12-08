@@ -12,11 +12,11 @@ data class DeviceState(val interactive: Boolean, val keyguardShowing: Boolean, v
 
 enum class CredentialKind { Pin, Password }
 
-/** 一次亮屏扫描的结果。诊断只含受限的技术属性,不含屏上文字或凭据。 */
+/**The result of a screen-on scan. Diagnostics contain only limited technical attributes and no on-screen text or credentials.*/
 data class CredentialProbe(val ready: Boolean, val detectedKind: CredentialKind? = null,
     val diagnostics: List<String> = emptyList())
 
-/** 凭据只在本机确定性流程内短暂存在;不提供带原文的 toString。用完擦除。 */
+/**Credentials only exist briefly within the native deterministic process; no toString with text is provided. Erase when finished.*/
 class DeviceCredential(val kind: CredentialKind, val value: CharArray, val revision: String = "") : AutoCloseable {
     override fun close() { value.fill('\u0000') }
     override fun toString() = "DeviceCredential($kind, redacted)"
@@ -32,16 +32,16 @@ class DeviceCredential(val kind: CredentialKind, val value: CharArray, val revis
 /** Platform adapter: wake, show the system credential page, confirm the input target, type. Never changes the system lock screen credential. */
 interface DeviceAccessPort {
     suspend fun state(): DeviceState
-    /** 尽力发出亮屏请求。返回值只反映请求是否发出,屏幕是否亮起由调用方读 [state] 判断。 */
+    /**Try your best to issue a bright screen request. The return value only reflects whether the request is issued, and whether the screen is lit is determined by the caller reading [state].*/
     suspend fun wake(): Boolean
     suspend fun dismiss(): Boolean
-    /** 系统锁屏面板暴露显式的凭据导航动作时,可在 dismiss 改变面板之前先尝试一次。 */
+    /**When the system lock screen panel exposes explicit credential navigation actions, you can try it once before dismissing the panel.*/
     suspend fun revealCredentialFromLockscreen(afterWake: Boolean, authorized: () -> Boolean): Boolean = false
-    /** 安全锁屏还停在通知/指纹页时,尝试一次通用的系统导航来露出凭据页;不识别文字,不输入凭据。 */
+    /**When the security lock screen is still stuck on the notification/fingerprint page, try a general system navigation to expose the credentials page; the text is not recognized and the credentials are not entered.*/
     suspend fun revealCredential(): Boolean = false
     /** When the biometric-first page remains after swiping up and there is no credential field, does one generic fallback tap (tapping the largest tappable target); if no target is found it does nothing. */
     suspend fun revealCredentialFallback(): Boolean = false
-    /** 使用同一次扫描确认目标,并保留识别结果与诊断;屏幕或锁屏不再活动时返回 null。 */
+    /**Use the same scan to confirm the target and retain the identification results and diagnosis; return null when the screen or lock screen is no longer active.*/
     suspend fun probeCredential(kind: CredentialKind): CredentialProbe?
     suspend fun enter(credential: DeviceCredential): Boolean
 }
@@ -82,7 +82,7 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
         prepare(local = false) { true }?.let { return@withLock it }
         val before = read() ?: return@withLock result("device_unavailable")
         if (before.interactive) return@withLock result("awake", before)
-        // wake() 的返回只说明亮屏请求有没有发出去,不代表屏幕亮没亮:无论返回什么都按系统状态等它亮起再判。
+        //The return of wake() only indicates whether the bright screen request has been sent, not whether the screen is on or not: no matter what is returned, wait for it to light up according to the system status before judging.
         port.wake()
         val after = await { it.interactive }
         result(if (after?.interactive == true) "awake" else "wake_failed", after)
@@ -103,7 +103,7 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
         var woke = false
         if (!now.interactive) {
             if (!allowed()) return@withLock result("disabled", now)
-            port.wake() // 同上:返回值不当作屏幕状态,下面按 interactive 等
+            port.wake() //Same as above: the return value is not regarded as the screen status, press interactive below, etc.
             woke = true
             now = await { !allowed() || it.interactive } ?: return@withLock result("device_unavailable")
             if (!allowed()) return@withLock result("disabled", now)
@@ -111,7 +111,7 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
         }
         if (!allowed()) return@withLock result("disabled", now)
         val wasSecure = now.secure
-        // 从 dismiss 起共用一份预算。已经发出的同步系统调用可能晚返回,但到期后不再发起新的扫描或导航。
+        //Share a budget from dismiss. Synchronization system calls that have been issued may return late, but no new scans or navigations will be initiated after expiration.
         val budget = WaitBudget()
         val steps = linkedMapOf<String, NavigationStep>()
         suspend fun navigate(name: String, action: suspend () -> Boolean): Boolean {
@@ -157,7 +157,7 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
                 if (probe != null) lastProbe = probe
                 if (!budget.hasTime()) break
                 targetReady = probe?.ready == true
-                // dismiss 后先给系统凭据页一个轮询周期;仍认不出时才做一次导航,避免在已经可用的 PIN 页上多余滑动。
+                //After dismissing, give the system credentials page a polling cycle; do a navigation only when it is still unrecognizable to avoid unnecessary sliding on the already available PIN page.
                 if (!targetReady) {
                     if (!allowed()) return@withLock result("disabled", current)
                     if (probe != null && budget.elapsedMillis() >= nextNavigationAt) {
@@ -174,7 +174,7 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
                 }
             }
             if (!targetReady) {
-                // 最后一轮扫描期间用户可能自己解了锁:按收尾时的状态报
+                //Users may have unlocked the lock themselves during the last round of scanning: report according to the status at the end
                 read()?.let { now = it }
                 if (now.ready) return@withLock result("unlocked", now)
                 if (!allowed()) return@withLock result("disabled", now)

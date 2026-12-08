@@ -56,9 +56,9 @@ internal class ToolConfig(
     val taskMemory: com.wangzan101.mika.core.learn.memory.TaskMemoryStore? = null,
     /** Raw notifications from the last two days plus the stored daily, weekly and monthly summaries (accumulated by the proactive capability); notices_read is offered only when this is given. */
     val notices: com.wangzan101.mika.core.proactive.NoticeSource? = null,
-    /** 下载别人分享的技能(带 Mika 的网络代理);给了才提供 skill_import。 */
+    /**Download skills shared by others (with Mika's network agent); skill_import is provided only after giving.*/
     val skillFetch: com.wangzan101.mika.core.learn.skills.SkillFetch? = null,
-    /** 不开浏览器把一页取成文字;为空时不提供 web_fetch,只能用浏览器读页面。 */
+    /**Fetch a page into text without opening the browser; when it is empty, web_fetch is not provided and the page can only be read with the browser.*/
     val webFetch: com.wangzan101.mika.core.search.WebFetch? = null,
 )
 
@@ -112,10 +112,10 @@ internal class ToolContext(
     /** Links given to the model in reference material; open_link without an action may open only these (both uri and package name must match). */
     val allowedLinks = mutableSetOf<Pair<String, String?>>()
 
-    /** 参考资料里给过模型的(包名, 域名):这些域名上的 https 链接可以指定由那个 App 打开(见 [LinkPolicy.onSite])。 */
+    /**The model (package name, domain name) given in the reference material: https links on these domain names can be specified to be opened by which App (see [LinkPolicy.onSite]).*/
     val linkSites = mutableSetOf<Pair<String, String>>()
 
-    /** 不带 action 的链接是否在参考资料给的范围里:逐字列出的,或给过的 App 自家站点上的网页链接。 */
+    /**Whether the link without action is within the range given by the reference: listed verbatim, or the given web link on the App's own site.*/
     fun linkListed(uri: String?, pkg: String?): Boolean =
         (uri to pkg) in allowedLinks || LinkPolicy.onSite(uri, pkg, linkSites)
 

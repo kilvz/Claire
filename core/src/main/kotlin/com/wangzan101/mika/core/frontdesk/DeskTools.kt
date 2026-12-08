@@ -9,8 +9,8 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * 前台用哪一套工具:和用户本人说话时派单、补充、转达回答、取消、读一件任务的完整结果;在电话里替用户说话时只能请示主人。
- * 前台没有查询类工具:任务状态和相关记忆由代码每轮放进上下文(见 [DeskBackground]),要查资料、上网的派给后台。
+ *Which set of tools should be used at the front desk: when talking to the user himself, dispatching orders, supplementing, relaying answers, canceling, and reading the complete results of a task; when talking to the user on the phone, you can only ask the owner for instructions.。
+ *There are no query tools in the front desk: task status and related memories are put into the context each round by the code (see [DeskBackground]), and those who need to check information or surf the Internet are assigned to the background。
  */
 enum class DeskToolSet { User, Phone }
 
@@ -26,14 +26,14 @@ object DeskTools {
     /** The user's words, used verbatim. */
     private const val WORDS_DESCRIPTION = "What the user actually said, copied word for word; do not rephrase"
 
-    /** 把一件已办完的任务的完整结果一并交过去的参数(见 [DeskToolExecutor])。 */
+    /**Parameters that pass the complete results of a completed task together (see [DeskToolExecutor]).*/
     const val RESULT_OF = "result_of"
     private const val RESULT_OF_DESCRIPTION = "Optional. The task id of a finished task whose full result this work needs " +
         "(to continue from it or act on it). Its complete result is attached as is; never paste it into words or note."
 
     /**
-     * 派出去的任务实际能做的事。前台手上只有这几个工具,不写明的话模型会以为整个环境没有执行能力(#1131)。
-     * 后台任务的工具随设置变,这里写的是每件任务都有的那些;提示词 `roles/front_desk.md` 里有同样的一段。
+     *What the mission sent out can actually do. The front desk only has these tools. If it is not specified, the model will think that the entire environment has no execution capabilities (#1131)。
+     *The tools for background tasks change depending on the settings. The ones listed here are those for each task; the prompt word `roles/front_desk.md` has the same paragraph.。
      */
     private const val WORK_CAN = "The work you start runs with far more tools than you have here: it operates apps " +
         "and the user's accounts on the phone, browses the web (search, read pages, download files), runs commands in " +

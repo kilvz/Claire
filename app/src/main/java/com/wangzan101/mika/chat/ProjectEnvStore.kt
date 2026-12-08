@@ -11,9 +11,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
 /**
- * 项目级环境变量:项目里每个对话、它派出的任务和子任务在沙箱里跑的命令(一次性命令、后台命令、MCP 进程、终端)都带上。
- * 值多半是密钥,整份加密存在 `files/projects/env/<项目>.bin`;只经进程环境进沙箱,不进命令行、不写日志。
- * 名字按 [ProcRunner.isAllowedEnvName] 校验,Mika 自己填的那些(PATH、HOME、代理……)不能改。
+ *Project-level environment variables: Each dialogue in the project, the tasks it dispatches, and the commands run by subtasks in the sandbox (one-time commands, background commands, MCP processes, terminals) have。
+ * The value is mostly a key, and the entire copy is encrypted and stored in `files/projects/env/<project>.bin`; it only enters the sandbox through the process environment, without entering the command line or writing logs.
+ *The name is verified according to [ProcRunner.isAllowedEnvName]. Those filled in by Mika (PATH, HOME, proxy...) cannot be changed。
  */
 class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
     private val cache = HashMap<String, Map<String, String>>()
@@ -31,7 +31,7 @@ class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
         return read
     }
 
-    /** 整份换成 [vars];空表删掉文件。名字或值不合法时整份不存,返回失败(消息里是第一个不合法的名字)。 */
+    /** Replace the entire copy with [vars]; delete files from empty tables. If the name or value is illegal, the entire copy will not be saved and failure will be returned (the first illegal name is in the message).*/
     @Synchronized
     fun set(projectId: String, vars: Map<String, String>): Result<Unit> = runCatching {
         require(ProjectStore.isValidId(projectId)) { "invalid project id" }
@@ -68,8 +68,8 @@ class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
                 ProjectStore.isValidId(relativePath.removePrefix("$DIRECTORY/").removeSuffix(".bin"))
 
         /**
-         * 编辑框里的文字解析成变量:每行 `名字=值`,空行和 `#` 开头的行跳过,名字两边的空白去掉、值原样保留。
-         * 有一行不合法就返回失败,消息是那一行的行号(从 1 起)。
+   * The text in the edit box is parsed into variables: each line is `name=value`, blank lines and lines starting with `#` are skipped, the blanks on both sides of the name are removed, and the values ​​are retained as they are. remain。
+   * If a line is illegal, a failure will be returned. The message is the line number of that line (starting from 1)。
          */
         fun parse(text: String): Result<Map<String, String>> = runCatching {
             val out = LinkedHashMap<String, String>()

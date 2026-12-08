@@ -121,13 +121,13 @@ class TelegramRuntime(
         monitor = null
         registration?.close()
         registration = null
-        // token 失效时已改成「需要重新绑定」;服务随后销毁再调到这里,别把它盖回「已关闭」
+        //When the token expires, it has been changed to "requires rebinding"; the service is then destroyed and transferred here, do not cover it back to "closed"
         _state.value = if (store.account() == null || _state.value == TelegramConnectionState.NeedsBinding)
             TelegramConnectionState.NeedsBinding else TelegramConnectionState.Off
     }
 
     @Synchronized override fun ensureRunning() {
-        // 没开时状态由 stop()/sync() 定,这里不改:token 失效后的「需要重新绑定」不被启动恢复盖掉
+        //The status when it is not opened is determined by stop()/sync(). It will not be changed here: the "requires rebinding" after the token expires will not be overwritten by startup recovery.
         if (FeatureFlags.get(context).quitRequested() || store.account() == null || !store.enabled()) return
         if (monitor?.isActive == true && registration != null) return
         context.startChannelService(service) {
@@ -234,7 +234,7 @@ class TelegramRuntime(
                 throw e
             } catch (e: Exception) {
                 if (e.isRevokedToken()) {
-                    // token 被撤销或作废:重试不会好。和微信一样关掉接收、改成「需要重新绑定」、停掉保活服务
+                    //The token was revoked or invalidated: retrying will not help. Just like WeChat, turn off reception, change it to "requires rebinding", and stop the keep-alive service.
                     Log.w(TAG, "Telegram bot token rejected: ${e.message}")
                     store.setEnabled(false)
                     _state.value = TelegramConnectionState.NeedsBinding

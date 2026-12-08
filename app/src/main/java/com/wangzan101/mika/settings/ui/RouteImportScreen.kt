@@ -53,8 +53,8 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /**
- * 「导入路线」页:粘贴分享来的文字或选文件 → 预览(名字、什么时候用、涉及的 App、每一步)→ 收下。
- * 本机已有同一路线(同一模板)时问一次:覆盖它,还是另存为副本。[onSave] 的第二个参数为真表示覆盖。
+ *"Import Route" page: Paste the shared text or select the file → Preview (name, when to use, involved apps, each step) → Accept。
+ *When the same route (same template) already exists on this machine, it is asked once: overwrite it, or save it as a copy. The second parameter of [onSave] is true to indicate overwriting。
  */
 @Composable
 internal fun RouteImportScreen(existing: List<Route>, onSave: (Route, Boolean) -> Unit, onBack: () -> Unit) {
@@ -149,7 +149,7 @@ internal fun RouteImportScreen(existing: List<Route>, onSave: (Route, Boolean) -
     }
 }
 
-/** 预览:名字、什么时候用、涉及的 App、每一步做什么。 */
+/** Preview: name, when to use it, apps involved, and what each step does.*/
 @Composable
 private fun RoutePreview(context: Context, s: RouteShare, labels: ToolLabels) {
     val r = s.route
@@ -165,7 +165,7 @@ private fun RoutePreview(context: Context, s: RouteShare, labels: ToolLabels) {
         style = MikaType.Hint, color = MikaTheme.colors.ink3)
 }
 
-/** 一步的说法:工具在界面上的名字,点的是哪个控件(记下了名字的话)。 */
+/**A one-step explanation: the name of the tool on the interface, and which control was clicked (if the name is written down).*/
 private fun stepText(st: RouteStep, labels: ToolLabels): String {
     val label = labels.label(st.tool)
     val target = st.target?.name?.takeIf { it.isNotBlank() } ?: return label

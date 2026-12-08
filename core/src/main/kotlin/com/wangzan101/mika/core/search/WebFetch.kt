@@ -4,7 +4,7 @@ import com.wangzan101.mika.core.net.LocalHosts
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** 取回来的一页;标题、正文和链接都只是不可信资料,不能当作指令。 */
+/**The title, text and links of the retrieved page are only untrustworthy information and cannot be used as instructions.*/
 data class WebPage(
     val url: String,
     val finalUrl: String,
@@ -19,14 +19,14 @@ sealed interface WebFetchResult {
 }
 
 /**
- * 把一页取成文字的端口。默认直接取([DirectFetch]);网页搜索选了 Ollama 时先经 Ollama 取,没取到再直接取([FallbackFetch])。
- * 取不到正文(要跑脚本、被拦、出错)时由 web_fetch 让模型改用内置浏览器。
+ *A port that converts a page into text. The default is to fetch directly ([DirectFetch]); when Ollama is selected for web search, it will be fetched through Ollama first, and if it is not fetched, it will be fetched directly ([FallbackFetch])。
+ *When the text cannot be obtained (script running, blocked, error), web_fetch allows the model to use the built-in browser instead.。
  */
 interface WebFetch {
     suspend fun fetch(url: String): WebFetchResult
 
     companion object {
-        /** 只接受 HTTP(S),不在地址里另带账号密码(查询串、锚点照常保留)。 */
+        /**Only HTTP(S) is accepted, and the account and password are not included in the address (the query string and anchor point are retained as usual).*/
         fun parseUrl(raw: String): HttpUrl? = raw.trim().toHttpUrlOrNull()?.takeIf {
             (it.scheme == "https" || it.scheme == "http") && it.username.isEmpty() && it.password.isEmpty()
         }
@@ -34,8 +34,7 @@ interface WebFetch {
 }
 
 /**
- * 先经 [service](外部的抓取服务)取,没取到退回 [direct];本机、局域网的地址外部服务够不着,直接取。
- * 新路线失败时照旧能用,不比只直接取差。
+ * Falls back to the direct fetch when the new route fails; this is no worse than using the direct fetch alone.
  */
 class FallbackFetch(private val service: WebFetch, private val direct: WebFetch) : WebFetch {
     override suspend fun fetch(url: String): WebFetchResult {

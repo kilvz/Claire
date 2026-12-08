@@ -35,14 +35,14 @@ data class DiagnosticsSnapshot(
     val update: Update,
     /** Speech-to-text: what was chosen and the state of the phone's built-in recognition; older call sites that omit it leave out this section. */
     val speech: Speech? = null,
-    /** 最近的崩溃记录(Mika 自己记的和系统记下的退出),新的在前。 */
+    /** The latest crash record (Mika's own record and the exit recorded by the system), the new one first.*/
     val crashes: List<Crash> = emptyList(),
-    /** 这次进程起来时是不是因为连着崩跳过了自动拉起。 */
+    /** When the process started up this time, was it because it skipped the automatic pull-up due to continuous crashes?*/
     val crashLoop: Boolean = false,
-    /** 环形日志里最近的警告和错误(旧的在前)。 */
+    /** The most recent warnings and errors in the ring log (oldest first).*/
     val recentLog: List<String> = emptyList(),
 ) {
-    /** 一次崩溃:时间、类别(crash、anr、native、lowmemory)、哪个进程、一行标题(异常类名和消息)。 */
+    /** A crash: time, category (crash, anr, native, lowmemory), which process, one-line title (exception class name and message).*/
     data class Crash(val atMs: Long, val kind: String, val process: String, val headline: String)
 
     data class App(val versionName: String, val build: String, val installer: String?, val language: String)
@@ -55,7 +55,7 @@ data class DiagnosticsSnapshot(
         val abis: List<String>,
         /** Sandbox (runtime environment) status: the reason is recorded when unsupported. */
         val sandbox: String,
-        /** 系统皮肤与版本,见 [com.wangzan101.mika.core.device.DeviceProfile.rom]。 */
+        /** For system skin and version, see [com.wangzan101.mika.core.device.DeviceProfile.rom].*/
         val rom: String? = null,
     )
 
@@ -96,11 +96,11 @@ data class DiagnosticsSnapshot(
         val helperRestores: HelperRestoreReport? = null,
         /** On Claire's previous start the accessibility service was found removed or unbound; null when none. */
         val lastA11yLoss: A11yLossRecord? = null,
-        /** 自动打开没成功的几项和系统给的原因。 */
+        /** Several items that were not successfully opened automatically and the reasons given by the system.*/
         val autoFailures: Map<RecoveryCapability, String> = emptyMap(),
-        /** 上一次自动重启无障碍服务的结果;没试过为 null。 */
+        /** The result of the last automatic restart of the accessibility service; null if not tried.*/
         val lastRepair: RepairOutcome? = null,
-        /** 替用户打开无线调试停下的原因和系统给的说明;没停下为 null。 */
+        /** The reason why wireless debugging was stopped for the user and the instructions given by the system; if not stopped, it is null.*/
         val autoOnBlocked: String? = null,
     )
 

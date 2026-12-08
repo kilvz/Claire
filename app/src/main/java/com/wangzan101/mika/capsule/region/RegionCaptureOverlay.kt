@@ -110,8 +110,8 @@ internal object RegionCopy {
 }
 
 /**
- * 1:1 铺满屏幕的冻结帧。先播一遍框选示例,手指按下就停。
- * 松手以后才出现重画、编辑、完成。编辑里再换马赛克、标记、文字。
+ *1:1 Freeze frame that fills the screen. Play the frame selection example first, and press it with your finger。
+ *Redraw, edit, and finish appear only after letting go. In the editor, change the mosaics, tags, and text。
  */
 @Composable
 internal fun RegionCaptureOverlay(
@@ -167,7 +167,7 @@ internal fun RegionCaptureOverlay(
             if (next.stage != RegionStage.Hint) publish(next)
         }
     }
-    // 窗口被系统拆掉时也要结束这次框选,否则 capturing 会一直为真,胶囊再点不开。
+    // This frame selection must also be ended when the window is removed by the system, otherwise capturing will always be true and the capsule cannot be opened again.
     DisposableEffect(Unit) {
         onDispose {
             finish(onCancel)
@@ -243,19 +243,19 @@ internal fun RegionCaptureOverlay(
     }
 }
 
-/** 绘制阶段直接读这份状态，手指移动就会重画，不用等下一次手势。 */
+/** In the drawing phase, this status is read directly, and the drawing will be redrawn when the finger moves without waiting for the next gesture.*/
 private class DrawnFlow(initial: RegionFlow) {
     var flow by mutableStateOf(initial)
 }
 
 private class SizeHolder(var width: Int = 0, var height: Int = 0)
 
-/** 示例时钟。只有读到 [elapsed] 的蒙层会跟着刷新，冻结帧不订阅它。 */
+/** Sample clock. Only the mask that reads [elapsed] will be refreshed, and the freeze frame will not subscribe to it.*/
 private class HintClock {
     var elapsed by mutableLongStateOf(0L)
 }
 
-/** 稳定引用：拖动时父组合会重组，但这张图的参数没变，绘制会被跳过。 */
+/** Stable reference: The parent combination will be reorganized when dragging, but the parameters of this picture will not change, and the drawing will be skipped.*/
 @Stable
 private class FrozenPhoto(val bitmap: Bitmap)
 
@@ -887,7 +887,7 @@ private fun InPlaceLabel(
     }
 }
 
-/** 马赛克按块平均画在原图上。已完成的笔只在落笔时重算，拖动中只更新新的一块。 */
+/** The mosaic is drawn evenly across the original image in blocks. The completed pen is only recalculated when the pen is dropped, and only the new piece is updated during dragging.*/
 private class MosaicPlate {
     private var base: IntArray? = null
     private var baked: IntArray? = null

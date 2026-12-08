@@ -15,8 +15,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 录手机正在放的声音:内置助手以 shell 身份录(见 ShellSystemAudio),这里把 WAV 存进「音乐/Mika」,
- * 模型再用 copy_device_file 拷进工作区去转写。助手不在时如实报不可用,不影响别的。
+ * Record the sound being played by the mobile phone: the built-in assistant records as shell (see ShellSystemAudio), here save the WAV into "Music/Mika"」,
+ *The model is then copied into the workspace using copy_device_file for transcoding. When the assistant is unavailable, truthfully report that he is unavailable without affecting others.。
  */
 internal class SystemAudioData(private val context: Context, private val broker: ShellBroker) {
     suspend fun record(args: JsonObject): JsonObject = withContext(Dispatchers.IO) {

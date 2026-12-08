@@ -6,27 +6,27 @@ import com.wangzan101.mika.core.screen.observation.Untrusted
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 开局上下文里的小应用索引（设计稿 §10.2）：每个小应用一行 `id · 名字 · forMika（截 60 字）· 表 行数, 表 行数`，
- * 让模型不调工具就知道有哪些小应用；动作和参数不列，要用时 miniapp_open。
+ *Mini-application index in the deployment context (Design Draft §10.2): One row for each mini-application `id · Name · forMika (60 characters cut off) · Table row number, table row number`，
+ *Let the model know what mini-applications are available without adjusting the tool; actions and parameters are not listed, so use miniapp_open。
  *
- * 排序：这次的话里提到了名字的 → 最近 7 天用过的（用得越近越前）→ 其余（更新得越近越前），同一档里按 id。
- * 别人写的（导入的）另起一段，段首标明只当参考，整段套不可信标记。整份不超过 [BUDGET_TOKENS]：
- * 按上面的次序一行行放，放不下就停，末尾写还有几个没列。预算按发出去的样子算（套上调用方给的外壳），
- * 所以有了这段，请求最多多出预算这么多。
+ *Sorting: Names mentioned in this sentence → those used in the last 7 days (the more recently used, the earlier) → the rest (the more recently updated, the earlier), in the same file, press id。
+ *If it is written by someone else (imported), start a new paragraph. The beginning of the paragraph should be marked as reference only, and the entire paragraph should be marked as untrustworthy. No more than [BUDGET_TOKENS] in entirety：
+ *Place them line by line in the order above, stop if they cannot be placed, and write at the end how many are left. The budget is calculated as it is sent out (put on the shell given by the caller)，
+ *So with this paragraph in mind, I would like to ask for a maximum budget of this much.。
  */
 object MiniAppIndex {
     const val BUDGET_TOKENS = 600
 
-    /** 前台那一份的预算：它每句回复前都重画，只要认得出名字和用处。 */
+    /**The front desk's budget: it is redrawn before each reply, as long as the name and purpose are recognized.*/
     const val DESK_BUDGET_TOKENS = 300
     const val FOR_MIKA_CHARS = 60
     private const val RECENT_MS = 7L * 24 * 3600 * 1000
     private val SPACES = Regex("\\s+")
 
     /**
-     * 没有小应用为 null。[bound] 是这次对话绑定的小应用：它的名片由 App 侧接在索引后面，这里不管
-     * （参数留着，和设计稿 §10.2 的接口一致）。[wrap] 是这段发给模型时套的外壳（开局上下文的那层标签），
-     * 预算连外壳一起算；开局用的是 `ContextBuilder.miniAppIndex`，已经套好。
+     * No applet is null. [bound] is the small application bound to this conversation: its business card is connected behind the index by the App, and it is not ignored here.
+     *(The parameters are retained and are consistent with the interface in §10.2 of the design draft). [wrap] is the shell that is used when sending this paragraph to the model (the label of the opening context)，
+     *The budget is calculated together with the casing; I used `ContextBuilder.miniAppIndex` at the beginning, which has been set up.。
      */
     fun render(
         apps: List<IndexApp>,
@@ -40,8 +40,8 @@ object MiniAppIndex {
     }
 
     /**
-     * 给前台的那一份（前台只说话、不调小应用工具）：每行 `名字 · forMika`，不给 id 和行数；排序、别人写的另起一段、
-     * 放不下写还有几个，都和 [render] 一样，只是不提 miniapp_open。没有小应用为 null。
+   *The one given to the front desk (the front desk only talks and does not adjust the small application tools): `name · forMika` for each line, no id and number of lines are given; sort and write a new paragraph for others、
+     *I can't bear to write down a few more, all the same as [render], but miniapp_open is not mentioned. No applet is null。
      */
     fun desk(apps: List<IndexApp>, said: String, nowMs: Long, budgetTokens: Int = DESK_BUDGET_TOKENS): String? =
         fit(apps, said, nowMs, budgetTokens, { it }) { kept, dropped -> text(kept, dropped, ::deskLine, "miniapp.desk_index_more") }
@@ -51,7 +51,7 @@ object MiniAppIndex {
         if (apps.isEmpty()) return null
         val ordered = apps.sortedWith(order(task, nowMs))
         val kept = mutableListOf<IndexApp>()
-        // 超预算就不再加行（不跳过去找更短的）：放进去的始终是排在最前的那几个
+        //If it exceeds the budget, it will not be added (do not jump to find a shorter one): the ones that are put in are always the first ones.
         for (app in ordered) {
             val trial = kept + app
             if (TokenEstimate.of(wrap(text(trial, ordered.size - trial.size))) > budgetTokens) break
@@ -67,7 +67,7 @@ object MiniAppIndex {
             a.usedMs > 0 && nowMs - a.usedMs <= RECENT_MS -> 1
             else -> 2
         }
-        // 同一档里的先后：用过的按用的时间、其余按更新时间，越新越前；话里提到的之间不比时间
+        //The order in the same file: the used ones are according to the time used, the others are according to the update time, the newer is the earlier; the time mentioned in the words is not the same as the time
         fun recency(a: IndexApp) = when (rank(a)) {
             1 -> -a.usedMs
             2 -> -a.updatedMs
@@ -76,7 +76,7 @@ object MiniAppIndex {
         return compareBy<IndexApp>({ rank(it) }, { recency(it) }, { it.id })
     }
 
-    /** 自己的在前；别人写的另起一段；[dropped] 是两段里一共没放下的个数。 */
+    /**One's own comes first; another paragraph is written by someone else; [dropped] is the total number of items that have not been dropped in the two paragraphs.*/
     private fun text(kept: List<IndexApp>, dropped: Int, line: (IndexApp) -> String, moreKey: String): String {
         val foreign = kept.filter { it.foreign }.map(line)
         return buildList {
@@ -89,19 +89,19 @@ object MiniAppIndex {
         }.joinToString("\n")
     }
 
-    /** 一个小应用一行：名字和 forMika 里的换行并成空格；空的段不写。 */
+    /**A small application is one line: the name and line breaks in forMika are separated into spaces; empty paragraphs are not written.*/
     private fun line(app: IndexApp): String {
         val tables = app.tables.entries.joinToString(", ") { (t, n) -> "$t $n" }
         return listOf(app.id, flat(app.name), clip(flat(app.forMika)), tables).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
-    /** 前台那一份的一行：名字和截过的 forMika。 */
+    /**One line from the front desk copy: name and truncated forMika.*/
     private fun deskLine(app: IndexApp): String =
         listOf(flat(app.name), clip(flat(app.forMika))).filter { it.isNotEmpty() }.joinToString(" · ")
 
     private fun flat(s: String) = s.replace(SPACES, " ").trim()
 
-    /** 按字（码点）数截到 [FOR_MIKA_CHARS]，截了接省略号；不劈开代理对。 */
+    /**Truncated to [FOR_MIKA_CHARS] by word (code point) number, truncated and followed by ellipses; surrogate pairs are not split.*/
     private fun clip(s: String): String {
         if (s.codePointCount(0, s.length) <= FOR_MIKA_CHARS) return s
         return s.substring(0, s.offsetByCodePoints(0, FOR_MIKA_CHARS)) + "…"
@@ -109,9 +109,9 @@ object MiniAppIndex {
 }
 
 /**
- * 前台每次调模型前要的小应用清单（[MiniAppIndex.desk]）从这里取：登记每次都读，新建、改名、删掉、换版本下一次就看得到；
- * 每个小应用的 forMika 按「id + 当前版本」记住——存好的版本目录不再改，同一版不用每次重读清单。
- * 读不出的不记，下次再读；登记里没有了的一并忘掉。
+ *The list of mini-applications ([MiniAppIndex.desk]) required by the front desk before adjusting the model every time is taken from here: Register and read every time, and create, rename, delete, and change versions can be seen next time；
+ *ForMika of each small application is remembered by "id + current version" - the saved version directory will not be changed, and the same version does not need to be reread every time.。
+ *If you can't read it, don't remember it. You can read it next time; if you don't register it, forget it.。
  */
 class DeskApps(private val store: MiniAppStore) {
     private val forMika = ConcurrentHashMap<Pair<String, Int>, String>()

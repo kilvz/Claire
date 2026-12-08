@@ -60,16 +60,16 @@ class McpRuntime(
     @Volatile private var host: RemoteHost? = null
     private var hostListen = McpModes.Listen.Off
     private val records: RunExportSource? = (tasks as? RemoteTaskHub)?.let { hub -> RemoteRunExport(hub) { RunStore(context) } }
-    /** 远程任务记录:电脑开的每个任务一条,「电脑连接」页里看。 */
+    /** Remote task record: one for each task opened on the computer, view it on the "Computer Connection" page.*/
     val taskLog = RemoteTaskLog(File(context.filesDir, RemoteTaskLog.FILE))
     private val endpoints = RemoteEndpoints(tasks, BuildConfig.VERSION_NAME, device = device.access, history = history, records = records, calls = calls, companion = companion,
         paused = com.wangzan101.mika.settings.MikaPause.get(context), log = taskLog,
-        // 小应用的工具:每次请求现取端口,取不到也只是没有这些工具
+        // Tools for small applications: Get the port every time you request it. If you can’t get it, you just don’t have these tools.
         miniapps = {
             runCatching { com.wangzan101.mika.miniapp.MiniApps.get(context).port }
                 .onFailure { MikaLog.w("McpRuntime", "mini apps unavailable over MCP", it) }.getOrNull()
         },
-        // 电脑交来的 .mikaapp 和导入页走同一条路（清绑定、保存器的检查和试跑、带的数据照样核对后拷进去），来源记导入
+        // The .mikaapp handed over from the computer goes the same way as the import page (clear the binding, check the saver and test run, and check the imported data before copying it in), and the source record is imported.
         miniappInstall = { content ->
             com.wangzan101.mika.miniapp.MiniAppTransfer.install(context, content, com.wangzan101.mika.core.miniapp.AppOrigin.Imported)
         })
@@ -82,10 +82,10 @@ class McpRuntime(
     val relayState get() = relay.state
     private val active get() = listen() != McpModes.Listen.Off || relaySettings.config.value.enabled
 
-    /** 记录里那条任务对应的运行编号(有运行记录才有),用来打开运行过程。 */
+    /** The running number corresponding to the task in the record (only available if there is a running record) is used to open the running process.*/
     fun runIdFor(taskId: String): String? = runCatching { (tasks as? RemoteTaskHub)?.rememberedRunId(taskId) }.getOrNull()
 
-    /** 最近连过的客户端和最后一次请求;没在监听时为空。 */
+    /** The most recently connected client and the last request; empty when not listening.*/
     val activity: RemoteActivity get() = if (active) endpoints.activity.value else RemoteActivity()
 
     /** Pairing only stores credentials; the user must enable remote access separately. */
@@ -237,7 +237,7 @@ class McpRuntime(
     companion object {
         private const val TAG = "MikaMcp"
 
-        /** 主用户的外部存储在 shell 里也叫 /sdcard;给人看的命令用短写法(和「用电脑启动」的脚本一样)。 */
+        /** The master user's external storage is also called /sdcard in the shell; the commands shown to humans are shorthand (the same as the "launch from computer" script).*/
         private fun shortPath(path: String) = HelperHandoff.usbScriptCommand(path).removePrefix("adb shell sh ")
 
         /** Addresses the computer can connect to: LAN and private-network IPv4 addresses on interfaces that are up. */

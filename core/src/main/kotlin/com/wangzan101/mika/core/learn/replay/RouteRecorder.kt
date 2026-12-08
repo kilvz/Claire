@@ -46,7 +46,7 @@ object RouteRecorder {
         val acts = events.filterIsInstance<RunEvent.ActionTarget>().filter { it.effective && tools[it.tool]?.routable == true }
         if (acts.isEmpty() || acts.size > MAX_ROUTE_STEPS || acts.any { it.protected }) return null
         val results = events.filterIsInstance<RunEvent.ToolResult>()
-        // 按原字找槽、比对:小应用页面填进来的值带着一对看不见的标记(见 PageValues),不然打字说的同一句对不上
+        //Find slots and compare according to the original words: The value filled in on the mini application page has a pair of invisible marks (see PageValues), otherwise the same sentence will not match when typing it.
         val words = PageValues.plain(goal)
 
         // slot values are numbered in the order they are first used
@@ -77,16 +77,16 @@ object RouteRecorder {
                 when {
                     n.isEmpty() -> t
                     n in words -> if (bind(n)) t.copy(name = "{${slots.indexOf(n) + 1}}") else return null
-                    // 名字里夹着本次的参数(如「发给张三」):不按名字认
+                    //The name contains this time's parameters (such as "Send to Zhang San"): do not identify by name
                     slots.any { it in n } -> t.copy(name = "", uniqueAtRecord = false)
                     else -> t
                 }
             }
         }
-        // 槽在原话里的位置不能互相重叠(短的被长的吞掉就没法单独换)
+        //The positions of the slots in the original story cannot overlap each other (if the short one is swallowed by the long one, it cannot be changed separately)
         val ranges = slots.map { v -> words.indexOf(v).let { it until it + v.length } }
         if (ranges.indices.any { i -> ranges.indices.any { j -> i < j && ranges[i].first <= ranges[j].last && ranges[j].first <= ranges[i].last } }) return null
-        // 槽按原字的位置换成 {n};模板里没成槽的页面值照样标着(模板要交给选路线的模型),比对时都按原字
+        //The slot is replaced by {n} according to the position of the original word; the page values ​​that are not slotted in the template are still marked (the template must be handed over to the model that selects the route), and the original word is used during comparison.
         val template = PageValues.replaceSpans(goal, ranges.mapIndexed { i, r -> r to "{${i + 1}}" }, ours = true)
 
         fun anchors(a: Anchors, target: Selector?) = Anchors(a.packageName, a.texts.map(String::trim).filter { s ->

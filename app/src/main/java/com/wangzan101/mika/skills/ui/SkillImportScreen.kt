@@ -53,12 +53,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** 打开导入页时带的东西:输入框预填的文字,或系统分享来的一个文件。 */
+/**What is brought when opening the import page: pre-filled text in the input box, or a file shared by the system.*/
 data class SkillImportRequest(val text: String? = null, val fileName: String? = null, val bytes: ByteArray? = null)
 
 /**
- * 「导入技能」页:粘链接或全文、选文件、选文件夹 → 找到的技能(多选、搜索)→ 单份预览(来源、许可、文件、要装什么、
- * 修正和提示、渲染后的正文)→「加入试用」直接进试用。[autoSource] 给了就不显示输入框、直接读它(技能市场)。
+ *"Import skills" page: Paste link or full text, select file, select folder → found skills (multiple selection, search) → single preview (source, license, file, what to install、
+ *Corrections and tips, rendered text) → "Join Trial" to enter the trial directly. [autoSource] Don’t display the input box and read it directly (Skills Market)。
  */
 @Composable
 internal fun SkillImportScreen(
@@ -186,7 +186,7 @@ internal fun SkillImportScreen(
     }
 }
 
-/** 单份技能的预览:来源、许可、要求、文件、要装的、MCP、修正、提示,再加渲染后的正文。 */
+/** Preview of a single skill: source, license, requirements, files, to be installed, MCP, modifications, tips, plus the rendered text.*/
 @Composable
 private fun Preview(flow: SkillImportFlow, origin: SkillOrigin, c: ImportCandidate, onAdd: () -> Unit, onRewrite: () -> Unit, onCancel: () -> Unit) {
     val installs = remember(c) { flow.installs(c) }
@@ -204,7 +204,7 @@ private fun Preview(flow: SkillImportFlow, origin: SkillOrigin, c: ImportCandida
             detailColor = MikaTheme.colors.warn)
         c.blocked?.let { ListRow(null, stringResource(R.string.skill_import_blocked), blockedLabel(it), titleColor = MikaTheme.colors.bad) }
     }
-    // 按钮放在正文前:长技能不用翻到底才能加入
+    //The button is placed in front of the text: long skills can be added without scrolling to the end.
     RowActions(Modifier.padding(top = 12.dp)) {
         MikaButton(stringResource(R.string.skill_import_add), onAdd, enabled = c.blocked == null, size = ButtonSize.Small)
         MikaButton(stringResource(R.string.skill_import_rewrite), onRewrite, kind = ButtonKind.Tonal, size = ButtonSize.Small)
@@ -215,7 +215,7 @@ private fun Preview(flow: SkillImportFlow, origin: SkillOrigin, c: ImportCandida
     }
 }
 
-/** 规则处理不了时的兜底:把原文交给对话,让 Mika 改写成自己的格式另存一份(原样那份不动)。 */
+/**What to do when the rules can't handle it: Give the original text to Dialogue and let Mika rewrite it in his own format and save another copy (the original copy won't be left alone).*/
 private fun rewrite(context: Context, c: ImportCandidate) {
     val text = tr(R.string.skill_rewrite_prompt, c.markdown.take(90_000))
     context.startActivity(Intent(Intent.ACTION_SEND).setClass(context, MainActivity::class.java)

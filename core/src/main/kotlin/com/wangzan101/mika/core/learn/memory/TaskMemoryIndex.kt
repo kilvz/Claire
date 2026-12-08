@@ -2,7 +2,7 @@ package com.wangzan101.mika.core.learn.memory
 
 import com.wangzan101.mika.core.miniapp.PageValues
 
-/** 跨会话任务摘要的检索:按关键词、App 包名、时间范围筛,给回最相关的几条(最新的在前)。 */
+/**Retrieval of cross-session task summaries: filter by keywords, App package name, and time range, and return the most relevant items (the latest first).*/
 class TaskMemoryIndex(private val items: List<TaskMemory>) {
 
     /** One entry in the lightweight index: title, time, apps/sites used, a one-line conclusion and the step count; the step texts themselves are not included. */

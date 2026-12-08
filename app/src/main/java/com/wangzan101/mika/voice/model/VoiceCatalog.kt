@@ -60,7 +60,7 @@ enum class SttProtocol {
      * the whole clip as a base64 data URI to `multimodal-generation/generation`. `endpoint` is that URL (or its host).
      */
     BailianQwenAsr,
-    /** 本机离线识别(已安装的语音包,`endpoint` 是包 id);整段录音转写,不联网。 */
+    /**This machine recognizes offline (the installed voice package, `endpoint` is the package id); the entire recording is transcribed without being connected to the Internet.*/
     OnDevice,
 }
 
@@ -289,7 +289,7 @@ data class VoiceCatalogSnapshot(
     val selections: VoiceSelections = VoiceSelections(),
     val verifications: List<VoiceVerificationRecord> = emptyList(),
     val legacyMigrationComplete: Boolean = false,
-    /** 到期停用、已从目录去掉的模型名(见 [RetiredVoiceModels.shutdowns]);语音模型页提示一次,用户点掉后清空。 */
+    /**Model names that have expired and been removed from the directory (see [RetiredVoiceModels.shutdowns]); the voice model page prompts once and is cleared after the user clicks it.*/
     val shutDownNotice: List<String> = emptyList(),
     @Transient val error: VoiceCatalogError? = null,
     @Transient val rawSnapshot: String? = null,

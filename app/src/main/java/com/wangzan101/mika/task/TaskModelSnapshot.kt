@@ -29,7 +29,7 @@ data class TaskModelSnapshot(
     val conversationChoice: ModelChoice? = null,
 ) {
     companion object {
-        /** 在同一个 ProviderStore 锁内解析一次完整路由，避免设置写入拼出半新半旧的快照。 */
+        /**Resolve the complete route once within the same ProviderStore lock to avoid setting writes spelling out half-new and half-old snapshots.*/
         fun capture(
             store: ProviderStore,
             session: ModelSession,

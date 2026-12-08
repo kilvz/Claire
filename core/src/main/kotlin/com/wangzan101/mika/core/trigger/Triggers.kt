@@ -57,9 +57,9 @@ data class TriggerDefinition(
     /** Local windows in which model tasks may run; empty means run at any time. Fixed reminders and manual immediate runs are not subject to this. */
     val executionWindowZone: String? = null,
     val executionWindows: List<ExecutionWindow> = emptyList(),
-    /** 小应用数据来源排上的计划(设计稿 §9.1):所属小应用的 id;普通计划为 null。 */
+    /**The plan listed on the data source of the mini application (design draft §9.1): the id of the mini application to which it belongs; the normal plan is null.*/
     val miniappId: String? = null,
-    /** 同上:那条数据来源的 id。 */
+    /**Same as above: the id of the data source.*/
     val miniappFeed: String? = null,
 ) {
     init {
@@ -272,15 +272,15 @@ fun normalizedCalendarTimes(times: List<String>): List<String> {
 }
 
 /**
- * 修改下次时间时,日历计划把被挪的那个钟点(当前下次时间对应的钟点)换成新钟点,其他钟点保留;
- * 对不上任何钟点时,只有一个钟点就换掉它,有多个就都保留、加上新钟点。保存与预览必须共用这份转换。
+ *When modifying the next time, the calendar plan will replace the moved hour (the hour corresponding to the current next time) with the new hour, and keep the other hours.;
+ *If it doesn't match any of the hours, replace it if there is only one hour. If there are more than one, keep them all and add new ones. Saving and previewing must share this transformation。
  */
 fun TriggerDefinition.rescheduledTo(nextAtMs: Long): TriggerDefinition {
     val local = calendarZone?.let { zone ->
         CALENDAR_CLOCK.format(Instant.ofEpochMilli(nextAtMs).atZone(ZoneId.of(zone)))
     }
     val clocks = calendarClocks()
-    // 按下次时间那天的当地日期比瞬间,夏令时跳时被顺延的钟点也认得出;钟点只到分钟,下次时间先截到分钟再比
+    //Press the local date of the next time to compare instantly, and you can also recognize the hour that was delayed by the daylight saving time jump; the hour only goes to minutes, and the next time will be cut to minutes before comparing.
     val minute = this.nextAtMs - Math.floorMod(this.nextAtMs, 60_000L)
     val moved = calendarZone?.let { zone ->
         val zoneId = ZoneId.of(zone)
@@ -356,7 +356,7 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
     fun setEnabled(id: String, enabled: Boolean, nowMs: Long): Boolean {
         val trigger = store.get(id) ?: return false
         if (enabled && trigger.slotTaken(store.windows())) return false
-        // 暂停条件计划时,还在检查或等结果的那一次不再派发动作(和编辑一样);已经在跑的动作照常收尾
+        //When the conditional plan is paused, the action that is still being checked or waiting for the result will no longer be dispatched (the same as editing); the action that is already running will be terminated as usual.
         if (!enabled && trigger.conditionGoal != null) {
             store.windows().filter { it.triggerId == id &&
                 (it.state == TriggerWindowState.Claimed || it.state == TriggerWindowState.Dispatched) }

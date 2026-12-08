@@ -96,7 +96,7 @@ internal class Tap(f: ScreenFamily) : ScreenTool(f, "tap") {
         else -> ctx.screen.tapXY(x, y)
     }
 
-    /** 点 find_visually 找到的点:先重新截图,和找到时的画面差太多(或截不到)就不点。 */
+    /**Click find_visually to find the point: first take a screenshot again. If the picture is too different from the one found (or cannot be taken), then click it.*/
     private suspend fun tapLocated(ref: String, snapshotId: String, twice: Boolean, holdMs: Long?, ctx: ToolContext): ToolExecution {
         val (x, y) = locatedPixel(ctx, ref, snapshotId) ?: return refExpired(Feedback["located_stale"], "located_stale")
         val info = ctx.locatedInfo[ref]
@@ -137,13 +137,13 @@ internal fun refTarget(o: JsonObject, r: ToolExecution, last: ScreenSnapshot?): 
 internal const val DESCRIBE_TAP = "Instead of ref+snapshotId: the element's visible text or accessible name, as shown on the screen. It must match exactly one element on the screen right now."
 internal const val DESCRIBE_ROLE = "Optional with element: the element's role as shown in the element list (e.g. button, link, textbox), to tell same-named elements apart."
 
-/** 长按时长下限:安卓默认的长按识别阈值是 400 毫秒(部分机型 500),更短的按住会退化成普通点击。 */
+/**Lower limit of long press duration: Android's default long press recognition threshold is 400 milliseconds (500 for some models). A shorter press will degrade into a normal click.*/
 internal const val HOLD_MIN_MS = 500
 internal const val HOLD_MAX_MS = 5000
 
 /**
- * 说明里补的一句长按;各块屏都有 holdMs,参数表完全一致。
- * 手机上有原生长按动作的控件直接发该动作、不看时长,其余与网页才真的按 holdMs 按住,这里如实说明。
+ *There is a sentence added in the description: press and hold; each screen has holdMs, and the parameter list is exactly the same.。
+ *There is a native long press action control on the mobile phone. The action is directly sent without looking at the duration. The rest is actually held by holdMs on the web page. Here is the truthful explanation.。
  */
 internal const val HOLD_DOC = " holdMs=500-5000 long-presses the target instead of tapping, for menus that open only on a long press (not with clicks=2): on the phone a control that declares its own long-press action gets that action, otherwise it is held in place for holdMs; on a web page it is held for holdMs."
 

@@ -8,9 +8,9 @@ import org.snakeyaml.engine.v2.api.LoadSettings
 import org.snakeyaml.engine.v2.common.FlowStyle
 
 /**
- * 别家技能 SKILL.md 的头部:先按真正的 YAML 解析(块文本 `>` `|`、嵌套的 metadata、多行列表),
- * 解析失败退回 [FrontMatter] 的逐行解析(「描述里带冒号」这种常见写法它反而认得),再不行当作没有头部(Claude Code 也这样)。
- * 值统一成 String / List / Map,方便后面按字段取。
+ *The head of other skills SKILL.md: first parse according to the real YAML (block text `>` `|`, nested metadata, multi-line list),
+ *If the parsing fails, it will return to the line-by-line parsing of [FrontMatter] (it recognizes the common writing method "with a colon in the description"), and if it fails, it will be treated as if there is no header (the same is true for Claude Code)。
+ *The values are unified into String / List / Map, which is convenient for fetching by field later.。
  */
 object SkillYaml {
     data class Parsed(val fields: Map<String, Any?>, val body: String, val hadHeader: Boolean, val lenient: Boolean)
@@ -32,7 +32,7 @@ object SkillYaml {
         return if (loose.isNotEmpty()) Parsed(loose, body, true, true) else Parsed(emptyMap(), text.trim(), false, true)
     }
 
-    /** 字段写回成头部(块样式,保持顺序)+ 正文。 */
+    /**Fields are written back as header (block style, keeping order) + body.*/
     fun render(fields: Map<String, Any?>, body: String): String {
         val yaml = Dump(DumpSettings.builder().setDefaultFlowStyle(FlowStyle.BLOCK).setWidth(4096).build()).dumpToString(fields).trimEnd()
         return "---\n$yaml\n---\n\n$body\n"
@@ -46,7 +46,7 @@ object SkillYaml {
         else -> v.toString()
     }
 
-    /** 字段取成一段文字:列表用逗号连起来,Map 不算。 */
+    /**The field is taken as a piece of text: the list is connected with commas, Map is not counted.*/
     fun text(fields: Map<String, Any?>, vararg keys: String): String? = keys.firstNotNullOfOrNull { k ->
         when (val v = fields[k]) {
             is String -> v.trim().takeIf { it.isNotEmpty() }
@@ -55,7 +55,7 @@ object SkillYaml {
         }
     }
 
-    /** 字段取成一串:列表照取,逗号或空格分隔的一段文字拆开。 */
+    /**The fields are taken as a string: the list is taken as it is, and a piece of text separated by commas or spaces is separated.*/
     fun list(fields: Map<String, Any?>, vararg keys: String): List<String> = keys.flatMap { k ->
         when (val v = fields[k]) {
             is List<*> -> v.filterNotNull().map { it.toString().trim() }

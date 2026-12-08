@@ -128,18 +128,18 @@ internal fun ProviderStore.checkProactiveRetry(source: UsageSource, started: Int
 fun ProviderStore.geminiDeveloperApiKey(): String? = synchronized(this) { geminiDeveloperKey()?.second }
 
 /**
- * 决策模型没单独填 Key 时借用 Gemini 服务商的密钥池:现取一把、被拒记账换下一把。
- * 借哪一家和 [geminiDeveloperApiKey] 同一处决定;没有可用的 Gemini 服务商为 null。
+ *When the decision model does not fill in a separate Key, it borrows the key pool of the Gemini service provider: take one now, and replace it with the next one if it is rejected.。
+ *Which one to borrow is determined by the same place as [geminiDeveloperApiKey]; if there is no available Gemini service provider, it is null。
  */
 fun ProviderStore.geminiDeveloperKeyRotation(): ProviderKeyRotation? =
     synchronized(this) { geminiDeveloperKey()?.first }?.let(::keyRotation)
 
 /**
- * 借哪一家 Gemini 服务商的哪把密钥:主模型那家是 Gemini 就用它,否则按顺序找第一家。
- * 存着多把 Key(逗号、分号、换行连起来,设置页和粘贴都可能是这些写法)时只取池里的一把,
- * 不把整串当成一把发出去;没有可用的为 null。
- * 取出来的那一把还要像是真的 Key(没有空格、制表符之类):那是粘贴时没分开的整串,
- * 不能把其中半截当成一把发出去,这一家就不用。
+ *Borrow which key from which Gemini service provider: If the main model is Gemini, use it, otherwise go to the first one in order.。
+ *When there are multiple Keys (comma, semicolon, line break connected, settings page and pasting may all be written in these ways), only take one from the pool.,
+ *Do not send the entire string as a handful; if none are available, null。
+ *The one taken out should also look like a real Key (no spaces, tabs, etc.): it is the entire string that was not separated when pasted.,
+ *Don't give out half of it as a handful. This family won't use it.。
  */
 private fun ProviderStore.geminiDeveloperKey(): Pair<String, String>? {
     fun stored(providerId: String): String? =
@@ -212,7 +212,7 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
     if (p.baseUrl.trim().toHttpUrlOrNull() == null) return null
     val client = modelHttp.newBuilder().readTimeout(120, TimeUnit.SECONDS).build()
     val header = headers(p.sessionHeader, ModelSession.fresh())
-    // 服务商存着多把 Key 时每次合成现取池里的一把,被拒(429/401/403)记账换下一把
+    //When the service provider stores multiple keys, one will be synthesized into the cash withdrawal pool each time. If rejected (429/401/403), the account will be replaced with the next one.
     val pool = keyRotation(p.id)
     val key = pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
     return when (choice.protocol) {
@@ -233,7 +233,7 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
     if (choice.model.isBlank()) return null
     val client = modelHttp.newBuilder().readTimeout(180, TimeUnit.SECONDS).build()
     val header = headers(p.sessionHeader, ModelSession.fresh())
-    // 服务商存着多把 Key 时每次生成现取池里的一把,被拒(429/401/403)记账换下一把;整串连起来的 Key 绝不当成一把发出去
+    //When the service provider stores multiple keys, each time one key is generated in the withdrawal pool, and if it is rejected (429/401/403), it will be accounted for and replaced with the next one; the entire series of connected keys will never be sent out as one key.
     val pool = keyRotation(p.id)
     val key = pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
     return when (choice.protocol) {

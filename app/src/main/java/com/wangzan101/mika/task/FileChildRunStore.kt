@@ -9,10 +9,10 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
-/** 子 Run 的独立账本；重启时进行中的子 Run 变成未知，绝不自动重跑或给用户单独投递。 */
+/**An independent account book for sub-runs; when restarting, the sub-run in progress becomes unknown and will never be automatically re-run or delivered to the user individually.*/
 class FileChildRunStore(
     private val file: File,
-    /** 已结束的子 Run 最多保留的条数；进行中的一律保留。 */
+    /**The maximum number of sub-runs that have ended; all those in progress are retained.*/
     private val maxEnded: Int = LEDGER_MAX_ENDED,
 ) : ChildRunStore {
     private val records = linkedMapOf<String, ChildRecord>()
@@ -26,7 +26,7 @@ class FileChildRunStore(
 
     @Synchronized override fun save(record: ChildRecord) {
         records[record.id] = record
-        // 进行中的不能丢；已结束的只留最近的，账本才不会随使用无限增长
+        //Don’t throw away what’s in progress; keep only the most recent ones that have ended, so that the ledger won’t grow infinitely with use.
         val retained = retainRecent(records, maxEnded, listOf(record.id)) { it.phase != ChildPhase.Running }
         records.clear()
         records.putAll(retained)

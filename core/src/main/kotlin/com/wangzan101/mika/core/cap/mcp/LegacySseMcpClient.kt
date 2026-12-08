@@ -151,8 +151,8 @@ class LegacySseMcpEndpoint private constructor(
                 .header("Accept", "text/event-stream")
                 .apply { headers.forEach { (k, v) -> if (!k.equals("Accept", true)) header(k, v) } }
                 .get().build()
-            // SSE 流一直开到 close();空闲多久都不算读超时,请求的超时由 timeoutSec 控制。
-            // 去掉读超时后,等响应头改由 timeoutSec 限时,服务端不回头时不会一直等
+            //The SSE stream is open until close(); no matter how long it is idle, it does not count as a read timeout, and the request timeout is controlled by timeoutSec.
+            //After removing the read timeout and changing the response header to timeoutSec, the server will not wait forever if it does not look back.
             val sseCall = client.newBuilder().readTimeout(0, TimeUnit.SECONDS).build().newCall(request)
             val response = withTimeoutOrNull(timeoutSec * 1000L) { sseCall.awaitStream() }
                 ?: throw McpClientException("legacy MCP SSE did not respond in time")
@@ -261,7 +261,7 @@ class LegacySseMcpEndpoint private constructor(
                     "endpoint" -> resolveEndpoint(base, payload)?.let { endpointUrl.complete(it) }
                     "message" -> {
                         val message = runCatching { json.parseToJsonElement(payload) as? JsonObject }.getOrNull() ?: return
-                        // 带 method 的是服务端发来的请求,id 可能和我们待回复的请求相同;既没有 result 也没有 error 的也不是回复
+                        //The one with method is the request sent by the server, and the id may be the same as the request we want to reply; the one with neither result nor error is not a reply.
                         if ("method" in message || ("result" !in message && "error" !in message)) return
                         val id = (message["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: return
                         pending.remove(id)?.complete(message)

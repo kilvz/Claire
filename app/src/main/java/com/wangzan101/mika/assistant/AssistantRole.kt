@@ -8,8 +8,8 @@ import com.wangzan101.mika.cap.phone.PhoneServices
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 
 /**
- * Mika 是不是安卓的默认数字助理(系统里的「助理」角色),和去哪里设。这个角色普通 App 不能自己申请,
- * 只能由用户在系统设置里选;内置助手(shell 身份)连着时可以替用户一步设好,和用户在设置里选是同一个系统命令。
+ *Is Mika the default digital assistant on Android (the "assistant" role in the system), and where to set it up. This role cannot be applied by yourself through ordinary apps. Please,
+ *It can only be selected by the user in the system settings; when the built-in assistant (shell identity) is connected, it can be set for the user in one step, and it is the same system command as the user's selection in the settings. Let。
  */
 object AssistantRole {
     fun held(context: Context): Boolean = runCatching {
@@ -17,19 +17,19 @@ object AssistantRole {
     }.getOrDefault(false)
 
     /**
-     * 系统里选默认数字助理的那一页:先「辅助与语音输入」,没有就「默认应用」,都没有打开设置首页。
-     * 各家把这一项放的位置不同,能打开哪一页就打开哪一页。
+   * The page to select the default digital assistant in the system: first "Assist and Voice Input", then "Default Applications" without opening the settings first.。
+   * Each company places this item in a different position. Just open whichever page you can.。
      */
     fun settingsIntent(context: Context): Intent = listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)
         .map { Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         .first { it.resolveActivity(context.packageManager) != null || it.action == Settings.ACTION_SETTINGS }
 
-    /** 内置助手此刻连着,可以替用户设。 */
+    /** The built-in assistant is now connected and can be configured for the user.*/
     fun shellReady(context: Context): Boolean = PhoneServices.of(context).shellControl.status.value == BuiltinShellStatus.Running
 
     fun command(packageName: String) = "cmd role add-role-holder ${RoleManager.ROLE_ASSISTANT} $packageName"
 
-    /** 经内置助手设成默认数字助理;返回设好了没有。 */
+    /** Set as the default digital assistant through the built-in assistant; return whether it is set or not.*/
     suspend fun setByShell(context: Context): Boolean {
         runCatching { PhoneServices.of(context).shellManager.commandRunner.exec(command(context.packageName)) }
         return held(context)

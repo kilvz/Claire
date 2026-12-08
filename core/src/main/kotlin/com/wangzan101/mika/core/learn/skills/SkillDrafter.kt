@@ -213,9 +213,9 @@ class SkillDrafter(private val model: ChatModel) {
         // The model points at a draft awaiting confirmation: replace that one (if it was an update to an existing skill, the new draft keeps updating that one);
         // if it points at an accepted one (in use, trial or suspended): treat it as an update to it. A name that does not match (no such skill, or it is a built-in) does not count and is treated as a new skill
         val pending = updates?.let { u -> existing.drafts().entries.firstOrNull { it.value.name == u } }
-        // 导入的别家技能原样保存,不起它的更新草稿(学到的另起一份)
+        //Imported skills from other companies are saved as they are, and there is no update draft for them (a new copy is created for what you have learned).
         val updateOf = if (pending != null) pending.value.replacesDraftOf else updates?.takeIf { existing.get(it)?.let { s -> !s.standardImport } == true }
-        // 新起草的不能顶掉内置技能、已有个人技能或草稿;更新草稿一律用被更新那份的名字(收下时覆盖它,头部名字要对得上)
+        //New drafts cannot overwrite built-in skills, existing personal skills or drafts; any updated draft will use the name of the one being updated (overwrite it when accepting it, and the header name must match)
         if (pending == null && updateOf == null &&
             (existing.get(name) != null || existing.pending().any { it.name == name } || catalog.items.any { it.name == name }))
             return DraftResult.Dropped("name_taken")

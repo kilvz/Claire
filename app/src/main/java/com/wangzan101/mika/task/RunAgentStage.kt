@@ -80,8 +80,8 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         }
     } else null
 
-    // 开局的小应用索引(设计稿 §10.2):用户在场的来源列全部、数据来源的 Run 只列它自己那个;绑定了小应用的对话后面接它的名片。
-    // 定时、条件检查不给(子任务的循环在 RunToolStage 里另建,也不给);读不出来就当没有,不挡任务
+    //The index of the small application at the beginning (design draft §10.2): All the sources where the user is present are listed, and the Run data source only lists its own one; the conversation to which the small application is bound is followed by its business card.
+    //Timing and condition checks are not provided (the loop of the subtask is created separately in RunToolStage, and it is not provided); if it cannot be read out, it is treated as if there is none, and the task is not blocked.
     val miniAppIndex = if (com.wangzan101.mika.miniapp.MiniApps.indexWanted(provenance.origin, runSpec.miniappScope, conditionCheck)) {
         withContext(Dispatchers.IO) {
             runCatching { com.wangzan101.mika.miniapp.MiniApps.get(service).index(goal, conversationId, runSpec.miniappScope) }
@@ -89,7 +89,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         }
     } else null
 
-    // 主模型及备援服务商都来自开局那一份快照；运行中改设置只影响下一次任务。
+    //The main model and backup service provider are all from the snapshot taken at the start of the process; changing the settings during operation will only affect the next task.
     val chainModels = m.mainFallbacks
     val chainProviderIds = m.mainProviderIds
     val agent = AgentLoop(
@@ -98,7 +98,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         promptTransform = { promptHook.transform(it) },
         // Helper disconnection or being moved away is only checked when this step uses the phone
         gate = { w ->
-            // 记下任务要动屏幕了:之后 Mika 屏上冒出来的 App 才算任务打开的(见 AndroidScreen.openedByUser)
+            //Note that the task needs to move the screen: only the App that pops up on Mika's screen will be considered as the task is open (see AndroidScreen.openedByUser)
             phone?.screen?.agentActAt = android.os.SystemClock.uptimeMillis()
             if (phoneScreen.acquired && dispatcher?.surface != WEB) phone?.screen?.let { phoneRuntime.awaitUserPick(it, taskGate, w) }
             // A lock-screen cycle happened while waiting at the gate: actions prepared for the old screen are void, and the execution entry is replaced by feeding the outcome back to the model
@@ -106,7 +106,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
                 throw com.wangzan101.mika.core.safety.gate.ScreenRecoveryRequired()
         }, knowledge = knowledge, screenMaps = memoryRuntime.screenMaps(), sink = sink, trace = trace, installedApps = { apps },
         appKinds = com.wangzan101.mika.cap.phone.SystemAppKinds(service),
-        // 选渠道用的事实:装了哪些 App、在 Mika 里登录过哪些网站、有没有内置浏览器
+        //Facts to use when choosing channels: Which apps are installed, which websites have been logged into Mika, and whether there is a built-in browser
         channelFacts = {
             val registry = WebSites.registry(service)
             ChannelFacts(

@@ -118,17 +118,17 @@ object CapsuleCopy {
 }
 
 /**
- * 悬浮胶囊,不带状态:平时是一颗 Mika 图标,状态画在外圈和角标上(干活中蓝弧绕着转、等条件灰圈、要你处理整颗变橙、
- * 外圈一呼一吸;好几件时角上写件数;办好了绿勾,没办成、已停止灰色角标;空闲时什么都没有);
- * [CapsuleView.Shown.pill] 时展开成一行字的胶囊(要你处理、刚办完),宽度慢慢变,图标贴着停靠的那一边([side])不动;
- * App 交到你手上时是顶部那一条「你来处理 · 不做了 · 处理好了」。
- * 胶囊只一行字,最宽到屏幕的 60%,超出截断;同一个 [CapsuleView.Shown.widthEpoch] 里只变宽不变窄。
- * 点一颗或胶囊交给 [onTap](展开扇形或卡片),读屏时这一下的说法是 [tapLabel];那一条上的两个按钮交给 [onStop]、[onHandBack]。
- * [onSwapSide] 给了时读屏软件多一个「移到屏幕另一边」,代替拖动。[alpha] 只淡底和图标,外圈和角标保持实色。
- * [onSendScreen] 给了时读屏软件另有一个截屏操作;只把屏幕放进卡片预览,明确按发送后才进对话。
- * [flash] 每加一,一颗上闪一下(截到了屏幕)。
- * [holding] 时是长按说话中:胶囊稍微放大、外面一圈蓝边。[onTalk] 给了时读屏软件多一个说话的操作([talkLabel]),代替长按:
- * 点一下开始、再点一下发出。
+ *Suspension capsule, without status: It is usually a Mika icon, and the status is drawn on the outer circle and corner mark (the blue arc rotates around during work, and the gray circle waits for conditions, requiring you to process the entire capsule. Orange、
+ * The outer ring exhales and inhales; when there are several pieces, the number of pieces is written on the corner; if it is completed, there is a green check mark; if it is not completed, it is stopped; there is nothing.);
+ *[CapsuleView.Shown.pill] expands into a line of capsules (you need to handle it, just finished it), the width slowly changes, and the icon sticks to the docked side ([side]).;
+ * When the app is handed over to you, there is a line at the top that says "You handle it. Don't do it. It's done."」。
+ *The capsule has only one line of text, and the maximum width is 60% of the screen, beyond truncation; in the same [CapsuleView.Shown.widthEpoch], only the width remains unchanged narrow。
+ * Click one or a capsule and give it to [onTap]. When reading the screen, this is called [tapLabel]; the two buttons on that bar are given to [onStop] and [onHandBack].
+ *[onSwapSide] gives the screen reading software an additional "move to the other side of the screen" instead of dragging. [alpha] Only dim the bottom and icon, keep the outer ring and subtitles solid。
+ *[onSendScreen] There is also a screenshot operation for the screen reading software; just put the screen into the card preview, and click Send after confirming.。
+ * [flash] Every time one is added, one flashes up (screen shot))。
+ *When [holding] is long pressed and talking: the capsule is slightly enlarged and has a blue border around the outside. [onTalk] gives the screen reading software one more speaking operation ([talkLabel]), instead of long pressed:
+ *Click to start, click again to send out。
  */
 @Composable
 fun CapsuleContent(

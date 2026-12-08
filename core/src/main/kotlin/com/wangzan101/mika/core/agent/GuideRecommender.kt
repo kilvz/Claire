@@ -17,25 +17,25 @@ import com.wangzan101.mika.core.tool.Verb
 internal const val SKILL_INDEX_HEADER = "All skills you have, one line each (when one fits this task, read its full text with skill_read before acting on it):"
 internal const val KNOWLEDGE_INDEX_HEADER = "App and website knowledge you can refer to (read the full text with knowledge_read when needed):"
 private const val RECOMMEND_COUNT = 3
-/** 索引里每份技能的描述先截到这么长;完整描述 skill_search、skill_read 照样用。 */
+/**The description of each skill in the index is cut to this length; the full description skill_search and skill_read are still used.*/
 internal const val INDEX_DESCRIPTION_CHARS = 200
-/** 不知道上下文多大时技能索引的预算(字)。 */
+/**The budget (words) of the skill index when the context size is unknown.*/
 internal const val INDEX_DEFAULT_BUDGET = 8000
 private const val INDEX_MIN_DESCRIPTION = 60
 
 /**
- * 任务开始时的索引(开局上下文里写一次,中途不改):
- * App/站点知识按任务文字检索,沿用原来的取法(与技能一起取前 3 条,只留知识);
- * 技能不挑,按预算列出——内置在前、Mika 自己的个人技能其次、插件技能、导入的技能最后,各按名字排,每份一行(id、显示名、描述),
- * 用不用、用哪份由模型按描述判断,要用时自己用 skill_read 读全文。
- * 预算([budget])只管这第一层:描述先截到 [INDEX_DESCRIPTION_CHARS] 字;超了再按比例截短;还超就按上面的次序留,
- * 末尾写一句还有几份没列、用 skill_search 找。原文标了只能手动调用的导入技能不进索引。
+ *The index at the beginning of the task (write it once in the start context and do not change it in the middle):
+ *App/site knowledge is searched according to the task text, and the original method is used (take the first 3 items together with the skills, leaving only the knowledge);
+ *Skills are not selected, listed according to budget - built-in first, Mika's own personal skills second, plug-in skills, imported skills last, each by name, one line per copy (id, display name, description),
+ *Whether to use it and which copy to use depends on the model description. If you want to use it, use skill_read to read the full text.。
+ *Budget ([budget]) only takes care of this first layer: the description is first truncated to [INDEX_DESCRIPTION_CHARS]; if it exceeds, it will be truncated proportionally; if it exceeds, it will be left in the above order.,
+ *Write a sentence at the end. There are still a few that are not listed. Use skill_search to find them. The original text marked that imported skills that can only be called manually are not indexed.。
  */
 internal object GuideRecommender {
     fun id(info: GuideInfo) = "${info.kind}:${info.name}"
     fun line(info: GuideInfo) = "- ${id(info)}(${info.display}):${info.description}"
 
-    /** 知识与技能各列在自己的标题下;两样都没有为 null。个人技能只有在用和试用的(见 [GuideCatalog.items])。 */
+    /**Knowledge and skills are each listed under their own headings; neither is null. Personal skills are only in use and trial (see [GuideCatalog.items]).*/
     fun index(catalog: GuideCatalog, task: String, contextTokens: Int? = null): String? {
         val knowledge = catalog.find(task, limit = RECOMMEND_COUNT, minScore = RECOMMEND_MIN_SCORE).filter { it.kind in KNOWLEDGE_KINDS }
         val skills = catalog.items.filter { it.kind in SKILL_KINDS && it.indexed }.sortedWith(compareBy({ rank(it) }, { it.name }))
@@ -46,11 +46,11 @@ internal object GuideRecommender {
         return parts.takeIf { it.isNotEmpty() }?.joinToString("\n")
     }
 
-    /** 技能索引的预算(字):上下文的约 2%(按一个 token 约 3 个字算),不知道上下文时 [INDEX_DEFAULT_BUDGET]。 */
+    /**Budget of skill index (words): about 2% of the context (about 3 words per token), when the context is not known [INDEX_DEFAULT_BUDGET].*/
     fun budget(contextTokens: Int?): Int =
         contextTokens?.takeIf { it > 0 }?.let { (it * 0.02 * 3).toInt().coerceAtLeast(4000) } ?: INDEX_DEFAULT_BUDGET
 
-    /** 内置 > Mika 自己的个人技能 > 插件技能 > 导入的技能。 */
+    /**Built-in > Mika's own personal skills > Plug-in skills > Imported skills.*/
     private fun rank(info: GuideInfo): Int = when {
         info.kind == KnowledgeIndex.SKILL -> 0
         info.kind == PERSONAL_KIND && !info.imported -> 1

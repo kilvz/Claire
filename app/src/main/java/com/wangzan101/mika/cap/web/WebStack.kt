@@ -42,8 +42,8 @@ class WebStack private constructor(
 
     /** Downloads and uploads; null when there is no workspace (both then report unavailable). */
     val files: WebFiles? = workspace?.let { w ->
-        // 取 Cookie 要走主线程:支持多配置时 WebTab.cookieManager() 会经 ProfileStore(标了只在主线程调用),
-        // 而下载在 IO 线程的拦截器里问;网络传输与落盘仍在 IO,只有这一次查询切到主线程。
+        // To get Cookie, you need to go through the main thread: when supporting multiple configurations, WebTab.cookieManager() will go through ProfileStore (marked to be called only in the main thread).
+        // The download is asked in the interceptor of the IO thread; the network transmission and disk placement are still in IO, only this time the query is cut to the main thread.
         val cookies: (String) -> String? = { url -> runBlocking(Dispatchers.Main.immediate) { WebTab.cookieManager().getCookie(url) } }
         val downloads = WebDownloads(w.dir, w.gate, w.tree, NetProxy.shared.client(), cookies = cookies, scope = transfers)
         WebFiles(context, w.dir, downloads, w.gate, transfers)

@@ -26,9 +26,9 @@ data class RunSpec(
     /** A child task dispatched in parallel by the same batch; the host allocates stateful resources for it separately. */
     val parallelChild: Boolean = false,
     val preauthorizedCallNumber: String? = null,
-    /** 数据来源的 Run 只管这一个小应用：miniapp 工具只认这个 id，不给 miniapp_save；null 不限。 */
+    /**The data source Run only cares about this small application: the miniapp tool only recognizes this id and does not give miniapp_save; null is not limited.*/
     val miniappScope: String? = null,
-    /** 数据来源的 Run 是为 [miniappScope] 里哪条数据来源跑的：写进去的行来源记成 `feed:<id>`（设计稿 §6），和通知类数据来源直接写的一样。 */
+    /**The data source Run is for which data source in [miniappScope] is run: the written row source is recorded as `feed:<id>` (Design Draft §6), which is the same as the notification data source written directly.*/
     val miniappFeed: String? = null,
 ) {
     init {

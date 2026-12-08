@@ -104,7 +104,7 @@ sealed interface RunEvent {
         val source: String = "model",
         /** The id of this model call; routes use it to pair an action with its result. */
         val callId: String? = null,
-        /** 这一步的耗时拆开看(经执行入口的调用才有;全是 0 不记)。 */
+        /**Take a look at the time consuming of this step (only after the execution entry call; all 0s are ignored).*/
         val timing: StepTiming? = null,
     ) : RunEvent
 
@@ -361,10 +361,10 @@ data class RunSummary(
 }
 
 /**
- * 一步工具调用的耗时里各段:[settleMs] 等界面稳定、等界面变化;[typeMs] 一段一段打字;[paceMs] 为节奏有意停的
- * (App 里动作前的停留、对外动作的间隔、网页补的停留,同 [RunEvent.ToolResult.waitMs]);[readMs] 读控件树;
- * [shotMs] 截图给模型;[ocrMs] 认屏上文字;[gestureMs] 动作本身(注入手势、按键)。都含在 durationMs 里、互不重叠
- * (等界面里的读屏只算等界面);剩下的是找控件、核对、拼结果。子步各记各的,外层不含子步的。
+ * Each segment in the time it takes to call a tool: [settleMs] wait for the interface to stabilize and wait for the interface to change; [typeMs] type one segment at a time; [paceMs] intentionally pause the rhythm
+ *(The pause before the action in the App, the interval between external actions, and the pause on the web page are the same as [RunEvent.ToolResult.waitMs]); [readMs] read the control tree;
+ * [shotMs] Take a screenshot of the model; [ocrMs] Recognize the text on the screen; [gestureMs] Take the action itself (inject gestures and buttons). They are all included in durationMs and do not overlap with each other.
+ *(Reading the screen in the waiting interface only counts as the waiting interface); the rest is to find the controls, check, and spell out the results. Each sub-step is recorded separately, and the outer layer does not contain sub-steps.。
  */
 @Serializable
 data class StepTiming(
@@ -378,7 +378,7 @@ data class StepTiming(
 ) {
     val any: Boolean get() = settleMs > 0 || typeMs > 0 || paceMs > 0 || readMs > 0 || shotMs > 0 || ocrMs > 0 || gestureMs > 0
 
-    /** 逐段相加(负数当 0),小结用。 */
+    /**Add section by section (negative numbers are treated as 0), for summary purposes.*/
     fun plus(o: StepTiming) = StepTiming(
         settleMs + o.settleMs.coerceAtLeast(0), typeMs + o.typeMs.coerceAtLeast(0), paceMs + o.paceMs.coerceAtLeast(0),
         readMs + o.readMs.coerceAtLeast(0), shotMs + o.shotMs.coerceAtLeast(0), ocrMs + o.ocrMs.coerceAtLeast(0),

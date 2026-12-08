@@ -33,8 +33,8 @@ data class ZoneEntry(
 }
 
 /**
- * 计划编辑器与计划页共用的时间显示。只管显示,存储格式不变(钟点仍是 `HH:mm`)。
- * 12/24 小时制由调用方按系统设置传入;钟点本身的写法见 [ClockFormat]。
+ *The time display shared by the schedule editor and the schedule page. Although it is displayed, the storage format remains unchanged (the clock is still `HH:mm`)。
+ *The 12/24 hour format is passed in by the caller according to the system settings; for the writing method of the hour itself, see [ClockFormat]。
  */
 internal object PlanTimeFormat {
     fun to12Hour(time: LocalTime): Time12Hour {
@@ -48,7 +48,7 @@ internal object PlanTimeFormat {
         return LocalTime.of(hour12 % 12 + if (isPm) 12 else 0, minute)
     }
 
-    /** 12 小时制下,这种语言把上午/下午写在小时前面(选择器据此排滚轮)。 */
+    /**In a 12-hour clock, this language writes AM/PM in front of the hour (the selector arranges the scroll wheel accordingly).*/
     fun dayPeriodFirst(locale: Locale): Boolean {
         val p = ClockFormat.unquoted(ClockFormat.timePattern(locale, use24Hour = false))
         val a = p.indexOf('a')

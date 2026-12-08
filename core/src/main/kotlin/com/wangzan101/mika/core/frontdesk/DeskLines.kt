@@ -2,15 +2,15 @@ package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.model.takeWhole
 
-/** 前台一条进度行最长这么多字,超出截断;一瞥/一听就懂,细节本来就不该上来。 */
+/**The longest progress line in the front desk has so many words, which exceeds truncation; you can understand it at a glance/listen, and the details should not be included in the first place.*/
 const val DESK_LINE_MAX_CHARS = 40
 
 /** Limit on task result text handed to the front desk: protocol frames cap tool results sent back to the realtime model, leaving room for the outer wrapper. */
 const val DESK_RESULT_MAX_CHARS = 1_800
 
 /**
- * 交给前台模型的一段任务结果:不超过 [max] 原样给;超了截短,末尾标出已截断、全文多长,[taskId] 不为 null 时再写明
- * 用 [DeskTools.READ_RESULT] 从哪里接着读(偏移就是截到的位置)。截好的连同标记不超过 [max]。
+ * The result of a task handed to the front-end model: if it does not exceed [max], it will be given as is; if it exceeds, it will be truncated, and the length of the truncated and full text will be marked at the end. If [taskId] is not null, please indicate it.
+ *Use [DeskTools.READ_RESULT] to continue reading from where (the offset is the intercepted position). The cropped form together with the mark does not exceed [max]。
  */
 fun clipForDesk(text: String, max: Int, taskId: String?): String {
     if (text.length <= max) return text
@@ -23,8 +23,8 @@ private fun truncatedMark(shown: Int, total: Int, taskId: String?): String =
     else "\n[truncated: showing $shown of $total chars; call ${DeskTools.READ_RESULT} with task_id $taskId and offset $shown to read the rest]"
 
 /**
- * 垫历史时最近一条 Mika 的话(多半是刚写进对话的完整结果)最多带这么多字:用户看着全文追问「第 8 条是什么」时,
- * 回话的模型也得看得到,不然就像 Mika 忘了自己刚说的话。更早的照 [DESK_RESULT_MAX_CHARS] 截。
+ *When padding the history, the most recent Mika's words (mostly the complete result of the conversation that was just written) can contain at most this many words: when the user reads the full text and asks "What is Article 8?",
+ *The model that replies must also be visible, otherwise it will be like Mika forgetting what she just said. Older photo [DESK_RESULT_MAX_CHARS] screenshot。
  */
 const val DESK_SEED_LATEST_MAX_CHARS = 12_000
 

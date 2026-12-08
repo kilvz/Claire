@@ -63,7 +63,7 @@ sealed interface PermissionResult {
     data object Done : PermissionResult
     /** Phone control is not set up yet, so there is no usable connection. */
     data object NoRunner : PermissionResult
-    /** [detail] 是系统给的原因(哪条命令、系统怎么说),一路带到设置页和诊断信息里。 */
+    /**[detail] is the reason given by the system (which command, what the system said), and is brought all the way to the settings page and diagnostic information.*/
     data class Failed(val detail: String) : PermissionResult
 }
 
@@ -97,8 +97,8 @@ object PermissionCommands {
         output.lineSequence().map { it.trim() }.lastOrNull { it.startsWith(EXIT_MARK) }?.removePrefix(EXIT_MARK)?.toIntOrNull()
 
     /**
-     * 命令失败时给人看的原因:去掉退出码标记和 Java 调用栈(pm 失败时会把整段栈打出来),剩下的几行连成一行;
-     * 什么都没说时报退出码。
+     *The reason why people see it when the command fails: remove the exit code mark and Java call stack (when pm fails, the entire stack will be printed out), and the remaining lines are connected into one line;
+     *Nothing was said and the exit code was reported.。
      */
     fun reason(output: String): String =
         output.lineSequence().map { it.trim() }
@@ -150,7 +150,7 @@ class RecoveryPermissions(
     private val lock = Mutex()
     private val _autoFailed = MutableStateFlow<Map<RecoveryCapability, String>>(emptyMap())
 
-    /** 自动补上时没成功的几项和系统给的原因(不打扰用户,只在设置页那一项下面说一句);之后成功了就去掉。 */
+    /**Several items that failed to be automatically added and the reasons given by the system (don’t bother the user, just say one sentence under the item on the settings page); remove them if successful.*/
     val autoFailed: StateFlow<Map<RecoveryCapability, String>> = _autoFailed.asStateFlow()
 
     /** The user flips a switch: turning on executes directly with no further confirmation; turning off revokes immediately and records "turned off by hand". */

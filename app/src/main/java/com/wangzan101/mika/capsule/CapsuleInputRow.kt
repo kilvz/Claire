@@ -83,8 +83,8 @@ internal fun InputRow(field: CardInput, ui: CardInputUi, actions: CardActions, s
 }
 
 /**
- * 输入框左边的截屏按钮:点一下截整屏,按住走区域截图。
- * 长按到点之后松手不再算点按。读屏的点按是整屏,长按操作是区域截图。
+ *Screenshot button on the left side of the input box: click to capture the entire screen, press and hold to capture a region。
+ *Long pressing to the point and then letting go will no longer count as a click. To read the screen, click to read the entire screen, and long press to take a screenshot of the area.Fig.。
  */
 @Composable
 private fun CameraKey(onClick: () -> Unit, onRegion: () -> Unit) {

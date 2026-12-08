@@ -75,10 +75,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 悬浮胶囊长按说话:松开时手指落在哪([CapsuleVoice.drop])、发出后胶囊上闪的那句([CapsuleVoice.sent]),
- * 一次说话的会话和界面状态([CapsuleTalk],状态机用和输入栏同一个 [HoldToTalk]),
- * 和按住时浮在胶囊旁边的面板([CapsuleVoicePanel]:说给谁、实时的字、波形,「取消」「改一改」两个落点)。
- * 说完交给谁、怎么发由 [CapsuleController] 定(和发送屏幕同一套找目标)。
+ * Press and hold the suspended capsule to speak: where your finger falls when you release it ([CapsuleVoice.drop]), and the sentence that flashes on the capsule after speaking ([CapsuleVoice.sent]),
+ * A speaking session and interface state ([CapsuleTalk], the state machine uses the same one as the input field [HoldToTalk]),
+ * And the panel that floats next to the capsule when pressed ([CapsuleVoicePanel]: Who to speak to, real-time words, waveforms, "Cancel" and "Change" two drop points)。
+ * Who to send it to and how to send it are determined by [CapsuleController] (the same as the sending screen to find the target))。
  */
 object CapsuleVoice {
     /** On release: send directly, open the card to keep editing, or discard. */
@@ -160,7 +160,7 @@ internal class CapsuleTalk(
     private val voice: () -> VoiceSource,
     private val scope: CoroutineScope,
     private val onResult: (CapsuleVoice.Drop, HoldToTalk.State) -> Unit,
-    /** 有没有录音权限(测试里换掉,不用真的去授权)。 */
+    /** Do you have recording permission? (Replace it in the test, no need to actually authorize it).*/
     private val micGranted: () -> Boolean = { context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
 ) {
     /** The result of [begin]: started, or why it did not start. */
@@ -212,7 +212,7 @@ internal class CapsuleTalk(
         val spec = source.spec()
         if (spec is SpeechEngineSpec.Unavailable) return Begin.Unavailable(spec.why)
         if (!micGranted()) return Begin.NoPermission
-        // 上一段松开后还在转(服务商卡住、或自带识别在收尾):用户重新按,上一段不要了;会话由 press 取消
+        // The previous paragraph is still being transferred after being released (the service provider is stuck, or the built-in recognition is at the end): the user presses again, and the previous paragraph is no longer needed; the session is canceled by press
         if (active) stop()
         hold.reset()
         val session = source.start()
@@ -232,7 +232,7 @@ internal class CapsuleTalk(
         startedAt = SystemClock.elapsedRealtime()
         hold.press(session)
         active = true
-        // 没有手指按着、引擎又不会自己断句(除手机自带识别以外的都不会):按音量判断说完了,和会话自己结束一样当「发出」
+        // There is no finger pressing, and the engine will not segment the sentence by itself (except for the built-in recognition of the mobile phone): judge the completion of the sentence by the volume, and it will be regarded as "sent" just like the conversation ends by itself.
         val endOf = if (!byTouch && spec !is SpeechEngineSpec.System) SpeechEndDetector() else null
         collector = scope.launch {
             session.events.collect {
@@ -346,10 +346,10 @@ private val TargetText = TextStyle(
 private const val DIM = 0.28f
 
 /**
- * 按住胶囊说话时整屏的那一层(不接触摸):背后稍微压暗,面板贴着胶囊([anchorTop]..[anchorBottom],屏幕纵坐标)那一边,
- * 放得下就在胶囊上面,否则在下面;两个落点在面板外侧(离胶囊更远),手指拖过去。
- * [insetTop]/[insetBottom] 是状态栏、底部手势条占的高度。两个圆排好版后把屏幕上的位置报给 [talk]。
- * [tapSends]:这一段是从扇形「说话」开始的(没有手指按着),底下那句说「说完自动发出,点胶囊马上发出」。
+ *The layer that covers the whole screen when you press and hold the capsule to speak (without touching): the back is slightly darkened, and the panel is close to the capsule ([anchorTop]..[anchorBottom], the ordinate of the screen),
+ *If you can place it, it will be above the capsule, otherwise it will be below; the two drop points are on the outside of the panel (further away from the capsule), drag your finger across。
+ * [insetTop]/[insetBottom] is the height of the status bar and bottom gesture bar. After the two circles are arranged, report the position on the screen to [talk]。
+ * [tapSends]: This paragraph starts with the fan-shaped "speaking" (no finger pressing), and the sentence at the bottom says "It will be sent automatically after speaking. Click the capsule and it will be sent immediately."」。
  */
 @Composable
 internal fun CapsuleVoicePanel(
@@ -369,7 +369,7 @@ internal fun CapsuleVoicePanel(
     }
     Layout(
         content = {
-            // 扇形「说话」没有手指可拖:只留一个能点的「取消」([onCancel]),没有「改一改」
+            // There is no finger to drag the fan-shaped "speak": there is only one "Cancel" ([onCancel]) that can be clicked, and there is no "Change"
             val tapCancel = if (!talk.byTouch) onCancel else null
             Targets(talk, show = (talk.byTouch || tapCancel != null) && !talk.released, onCancel = tapCancel) { cancel, edit ->
                 talk.cancelAt = cancel.onScreen()
@@ -405,12 +405,12 @@ internal fun CapsuleVoicePanel(
 }
 
 /**
- * 「取消」「改一改」两个圆;手指移上去的那个放大、变色。松开后在转时藏起来(位置照样留着,面板不跳)。
- * 给了 [onCancel](扇形「说话」,没有手指拖):「取消」点一下就取消,「改一改」藏起来。
+ * "Cancel" and "Change" two circles; the one you move your finger up enlarges and changes color. After releasing it, hide it while turning (the position will remain the same and the panel will not jump.)。
+ * To [onCancel] (fan-shaped "talk", no finger dragging): Click "Cancel" to cancel, "Change" to hide it.
  */
 @Composable
 private fun Targets(talk: CapsuleTalk, show: Boolean, onCancel: (() -> Unit)?, onPlaced: (Rect, Rect) -> Unit) {
-    // 两个圆各自排好版的位置(窗口内坐标);两个都有了才报
+    // The two circles have their respective positions (coordinates in the window) arranged; only report when both are present.
     val at = remember { arrayOf(Rect.Zero, Rect.Zero) }
     Row(
         Modifier.alpha(if (show) 1f else 0f),
@@ -446,7 +446,7 @@ private fun Target(
         else -> c.accent
     }
     Column(
-        // 能点时圆连字一起是一个按钮
+        // Can click circle ligatures together to be a button
         modifier.then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

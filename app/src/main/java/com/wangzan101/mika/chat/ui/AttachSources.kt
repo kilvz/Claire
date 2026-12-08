@@ -43,7 +43,7 @@ import com.wangzan101.mika.settings.ui.models.use
 
 /** What the conversation page's attachments need to read: name and size of picked files, the camera target, and opening already-sent attachments. All disk reads happen on a background thread. */
 object AttachFiles {
-    /** 选中文件(内容 URI 字符串)的名字和大小;读不到名字时用地址最后一段,名字没有扩展名时按类型补上,读不到大小为 0。 */
+    /** The name and size of the selected file (content URI string); if the name cannot be read, use the last segment of the address; if the name does not have an extension, fill it in by type; if the name cannot be read, the size is 0.*/
     suspend fun describe(context: Context, uris: List<String>): List<PendingAttachment> = withContext(Dispatchers.IO) {
         uris.map { s ->
             val uri = Uri.parse(s)
@@ -107,8 +107,8 @@ object AttachFiles {
      * then hand it to the in-app viewer; types the viewer cannot show go to a system app that can open them. Returns false when it cannot be read.
      */
     /**
-     * 读已发出的附件的全部字节（经文件闸门），最多 [limit] 个；读不到或超了返回 null。
-     * 对话里的 .mikaapp「导入为小应用」用它。
+   * Read all bytes of the sent attachment (via the file gate), up to [limit]; if it cannot be read or exceeds the limit, return null。
+   * Use "Import as small application" for .mikaapp in the conversation。
      */
     suspend fun readSent(context: Context, conversationId: String, path: String, limit: Long): ByteArray? {
         val rel = relative(path) ?: return null

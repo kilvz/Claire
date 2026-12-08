@@ -34,7 +34,7 @@ private data class ConditionPlanState(
     val executionWindowZone: String? = null,
     val executionWindows: List<ExecutionWindow> = emptyList(),
     val preauthorizedCallNumber: String? = null,
-    /** 小应用数据来源排的计划(设计稿 §9.1):所属小应用和数据来源;旧版不认识这两个键,只能放在这里。 */
+    /**Plan for arranging data sources of mini-applications (Design Draft §9.1): Mini-applications and data sources; the old version does not recognize these two keys and can only be placed here.*/
     val miniappId: String? = null,
     val miniappFeed: String? = null,
 )
@@ -101,7 +101,7 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
         executionWindows = if (executionZone == null) emptyList() else state.executionWindows,
         // Only the canonical form counts; anything else (hand-edited or corrupt) is treated as not preauthorized, so confirmation is still required.
         preauthorizedCallNumber = state.preauthorizedCallNumber?.let(::normalizedCallNumber),
-        // 两个一起才算:只剩一半(手改、损坏)就当普通计划,不让它半截地限定到某个小应用
+        //It counts both together: if only half of it (hand-modified, damaged) is left, treat it as a normal plan, and don’t let it be restricted to a certain small application.
         miniappId = state.miniappId?.takeIf { state.miniappFeed != null },
         miniappFeed = state.miniappFeed?.takeIf { state.miniappId != null },
     )

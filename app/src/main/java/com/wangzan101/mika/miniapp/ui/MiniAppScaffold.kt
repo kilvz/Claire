@@ -46,9 +46,9 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 /**
- * 小应用页菜单里的一项。版本、数据来源、变化记录、导出、放到桌面、钉到胶囊、删除（设计稿 §8.1）
- * 由后面的任务各自加进 [com.wangzan101.mika.miniapp.MiniAppActivity] 的菜单列表；一项都没有时不显示 ⋯。
- * [destructive] 为真时（删除）文字和图标用出错红。
+ *An item in the menu of the mini-application page. Version, data source, change record, export, put on desktop, pin to capsule, delete (Design Draft §8.1）
+ *Subsequent tasks are added to the menu list of [com.wangzan101.mika.miniapp.MiniAppActivity] respectively; if there is no item, it will not be displayed ⋯。
+ *[destructive] When true (delete) text and icons are in error red。
  */
 data class MiniAppMenuItem(
     val label: String,
@@ -59,8 +59,8 @@ data class MiniAppMenuItem(
 )
 
 /**
- * 小应用页的外框（设计稿 §8.1、§11.5、§13）：顶栏是名字、「问 Mika」「改一改」和菜单；暂停时一行提示；
- * 有待看的改进建议时一条「Mika 建议：…」带「好的」「不用」（暂停时「好的」点不了：发出去也不会跑）；下面是页面。
+ *The outer frame of the small application page (design draft §8.1, §11.5, §13): the top bar is the name, "Ask Mika", "Change it" and menu; a line of prompts when paused；
+ *There are suggestions for improvement that need to be looked at: "Mika's suggestion:..." with "OK" and "No need" ("OK" cannot be clicked when paused: it will not run if sent); the following is the page。
  */
 @Composable
 fun MiniAppScaffold(
@@ -134,8 +134,8 @@ private fun MoreMenu(items: List<MiniAppMenuItem>) {
 }
 
 /**
- * 管理页（数据来源、版本、变化记录）共用的底部面板：顶上一行标题，下面的内容在面板里上下滑，标题不动。
- * [tag] 是面板内容的测试标签。
+ *The bottom panel shared by management pages (data source, version, change record): a row of titles at the top, the content below slides up and down in the panel, and the title does not move。
+ *[tag] is the test tag for the panel content。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

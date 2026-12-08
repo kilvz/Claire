@@ -329,14 +329,14 @@ fun McpServerManageScreen(
 }
 
 /**
- * 更换凭据弹窗的提示文案资源：
- * - 多密钥字段预设（> 1 项）允许只填其中一项、其余留空保留当前值；
- * - 单字段场景（自定义令牌或单密钥预设）需输入新值后才启用保存，避免与禁用态矛盾。
+ *Change the prompt copy of the credential pop-up window source：
+ *- Multi-key field preset (> 1 item) allows filling in only one of them and leaving the rest blank to retain the current value；
+ *- Single-field scenarios (custom tokens or single-key presets) require a new value to be entered before saving is enabled to avoid conflicts with the disabled state.Shield。
  */
 internal fun mcpReplaceCredentialHintRes(secretFieldCount: Int): Int =
     if (secretFieldCount > 1) R.string.mcp_manage_replace_hint else R.string.mcp_manage_replace_single_hint
 
-/** 更换凭据弹窗的保存按钮启用条件：至少一项输入非空。 */
+/** Conditions for enabling the save button in the change credentials pop-up window: at least one input must be non-empty.*/
 internal fun mcpReplaceCredentialCanSave(
     secretFieldCount: Int,
     secretValues: Map<String, String>,

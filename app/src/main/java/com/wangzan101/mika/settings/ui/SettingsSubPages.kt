@@ -54,7 +54,7 @@ fun SandboxScreen(onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_sandbox), onBack) { AdvancedSettings() }
 }
 
-/** 设置 › 恢复与修复:手机操作的几个授权开关,下面是兼容性自检的入口;[scrollState] 由切页的一方给进来,从自检回来才停在原来的位置。 */
+/**Settings › Recovery and Repair: There are several authorization switches for mobile phone operation. Below is the entrance to the compatibility self-check; [scrollState] is entered from the side of the page cutter, and stops at the original position after returning from the self-check.*/
 @Composable
 fun RecoveryScreen(onBack: () -> Unit, onOpenSelfCheck: () -> Unit = {}, scrollState: ScrollState = rememberScrollState()) {
     val activity = LocalContext.current.mainActivity()

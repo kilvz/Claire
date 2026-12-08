@@ -86,8 +86,8 @@ class MemoryStore(
     }
 
     /**
-     * [keywords]/[source] 为 null 时沿用原值。做法的内容被新的非手写来源(模型提取、memory_save / memory_edit)改动后要重新批准;
-     * 只改关键词不算。用户在设置里改(manual)或不带来源的改动保持原状态。
+     *When [keywords]/[source] is null, the original value is used. The content of the practice must be re-approved after it is changed by new non-handwritten sources (model extraction, memory_save / memory_edit);
+     *Just changing keywords does not count. Changes made by the user in the settings (manual) or without source will remain in their original state.。
      */
     fun update(id: String, content: String, keywords: List<String>?, source: MemorySource?): Result<Change.Updated> = synchronized(lock) {
         if (!reloadIfNeeded()) return Result.failure(MemoryRejected("unavailable"))
@@ -101,7 +101,7 @@ class MemoryStore(
         val reapprove = before.kind == MemoryKind.procedure && source != null && source.type != "manual" && text != before.content
         val item = before.copy(
             content = text, keywords = kws, source = src, updatedAt = clock(),
-            // 还在待批准时再改,replaces 仍是上一次批准过的那份(新条目没有,为 null):「不要」只回到批准过的内容
+            //If you modify it while it is still pending approval, the replacements will still be the last approved content (there is no new entry, it is null): "Don't" only return to the approved content.
             replaces = when {
                 before.status == MemoryStatus.pending -> before.replaces
                 text != before.content -> before.content
@@ -156,8 +156,8 @@ class MemoryStore(
     }
 
     /**
-     * 用户拒绝一条待批准的修改:把内容恢复成 [MemoryItem.replaces] 里那份并保持生效,而不是删掉整条。
-     * 只对待批准的已有条目(有 replaces)有效;新的待批准条目没有旧内容,返回 false。
+     *The user rejects a pending modification: restore the content to the one in [MemoryItem.replaces] and keep it in effect instead of deleting the entire item。
+     *It is only valid for existing entries to be approved (with replaces); new entries to be approved have no old content and return false。
      */
     fun revertPending(id: String): Boolean = synchronized(lock) {
         if (!loaded) return false
@@ -222,10 +222,10 @@ class MemoryStore(
         const val UNDO_KEEP = 50
         private val WHITESPACE = Regex("\\s+")
 
-        // 换行、连续空白压成一个空格:记忆块按行编号,内容里不能有换行
+        //Line breaks, continuous blanks are pressed into one space: memory blocks are numbered according to lines, and there cannot be line breaks in the content.
         private fun clean(content: String) = WHITESPACE.replace(content.trim(), " ")
 
-        /** 输入框里的字数按存进去的样子算([clean] 之后),免得和实际能不能存对不上。 */
+        /**The number of words in the input box is calculated as it is saved (after [clean]), so as not to conflict with whether it can actually be saved.*/
         fun storedLength(content: String): Int = clean(content).length
     }
 }

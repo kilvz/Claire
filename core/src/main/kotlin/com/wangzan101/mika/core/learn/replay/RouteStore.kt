@@ -2,7 +2,7 @@ package com.wangzan101.mika.core.learn.replay
 
 import com.wangzan101.mika.core.miniapp.PageValues
 
-/** 已学会的做法。 */
+/**Learned practices.*/
 interface RouteStore {
     fun all(): List<Route>
     fun put(r: Route)
@@ -15,7 +15,7 @@ interface RouteStore {
         all().firstOrNull { it.id == id }?.let(change)?.let(::put)
     }
 
-    /** 同一模板(按原字比,页面值的标记不算不同,见 [sameTemplate])已有路线时用新路线替换旧的(见 [replacing])。并发使用的实现要整体加锁。 */
+    /**When the same template (according to the original word ratio, the tag of the page value is not different, see [sameTemplate]) already has a route, the new route is used to replace the old one (see [replacing]). The implementation of concurrent use requires overall locking.*/
     fun putReplacing(r: Route) {
         val old = all().filter { sameTemplate(it, r) }
         put(replacing(r, old))
@@ -23,23 +23,23 @@ interface RouteStore {
     }
 }
 
-/** 恢复一条停用的路线:清掉失误计数,下次又能照着做。 */
+/**Restore a deactivated route: Clear the error count so you can follow it again next time.*/
 fun Route.restored(): Route = copy(disabled = false, consecutiveMisses = 0, missStep = null)
 
-/** 同一个模板:按原字比(小应用页面值带着一对看不见的标记,见 [PageValues])。 */
+/**Same template: by original word ratio (small application page values ​​with a pair of invisible tags, see [PageValues]).*/
 fun sameTemplate(a: Route, b: Route): Boolean = PageValues.plain(a.template) == PageValues.plain(b.template)
 
-/** 同一条路:每步的工具、参数、目标都一样(锚点每次读屏略有出入,不算)。 */
+/**The same path: the tools, parameters, and goals of each step are the same (the anchor point is slightly different each time the screen is read, so it does not count).*/
 fun samePath(a: Route, b: Route): Boolean =
     a.steps.size == b.steps.size && a.steps.zip(b.steps).all { (x, y) -> x.tool == y.tool && x.argsJson == y.argsJson && x.target == y.target }
 
 /**
- * 替换同模板旧路线时新路线带上什么:成功计数取最大;路径没变就沿用失误计数和停用状态
- * (同一条路之前在哪一步对不上,换个新记录不该抹掉);路径变了是新做法,失误计数从零开始。名字新路线没有就沿用旧的。
+ * What does the new route bring when replacing an old route with the same template: take the maximum success count; if the path does not change, the error count and deactivated status will be used.
+ *(Which step on the same path did not match before, and a new record should not be erased); changing the path is a new approach, and the error count starts from zero. If there is no new route with a name, the old one will be used.。
  */
 fun replacing(r: Route, old: List<Route>): Route {
     val successes = maxOf(r.successes, old.maxOfOrNull { it.successes } ?: 0)
-    // 名字(导入时取的标题)新路线没有就沿用旧的
+    //Name (the title taken when importing) If the new route is not available, the old one will be used.
     val title = r.title ?: old.firstNotNullOfOrNull { it.title }
     val same = old.firstOrNull { samePath(it, r) } ?: return r.copy(successes = successes, title = title)
     return r.copy(successes = successes, consecutiveMisses = same.consecutiveMisses, missStep = same.missStep, disabled = same.disabled, title = title)

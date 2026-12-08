@@ -7,37 +7,37 @@ import com.wangzan101.mika.core.run.Channel
 import com.wangzan101.mika.core.run.ChannelPeer
 
 /**
- * 一个远程渠道(微信、Telegram……)在 app 里的运行时:收发接口、保活用的前台服务、能否远程解锁、启停。
- * 各渠道自己管绑定、长轮询和连接状态;任务服务、解锁判定、启动恢复和完全退出只经 [RemoteChannels] 找它们。
+ *The running time of a remote channel (WeChat, Telegram...) in the app: the sending and receiving interface, the front-end service used to keep alive, whether it can be remotely unlocked, and started。
+ *Each channel manages binding, long polling and connection status by itself; task services, unlocking determination, startup recovery and complete exit can only be found through [RemoteChannels]。
  */
 interface ChannelRuntime {
     val channel: Channel
-    /** 渠道名(字符串资源),给提示文案用。 */
+    /** Channel name (string resource), used for prompt copywriting.*/
     val titleRes: Int
-    /** 保活长连接的前台服务;完全退出时按它停掉。 */
+    /** Keeps the front-end service alive for long connections; press it to stop when exiting completely.*/
     val service: Class<out Service>
-    /** 这个渠道是否支持远程任务自动亮屏解锁(还要再按 [canUnlock] 核对当前授权)。 */
+    /** Whether this channel supports automatic screen unlocking for remote tasks (you also need to press [canUnlock] again to check the current authorization).*/
     val remoteUnlock: Boolean get() = false
-    /** 实际解锁时每次复核:当前绑定、开关、主人与线程都对得上才行。 */
+    /** When actually unlocking, check every time: the current binding, switch, owner and thread must all match.*/
     fun canUnlock(peer: ChannelPeer): Boolean = false
-    /** 已绑定并打开时拉起保活服务;完全退出期间什么也不做。 */
+    /** Pulls up the keepalive service when bound and open; does nothing during full exit.*/
     fun ensureRunning()
-    /** 保活服务每次启动时调:已绑定、打开且没在退出就开始(或继续)监听并返回 true,否则返回 false 让服务停下。 */
+    /** The keep-alive service is called every time it is started: if it is bound, opened and has not exited, it will start (or continue) monitoring and return true, otherwise it will return false to stop the service.*/
     fun sync(): Boolean
-    /** 用户的接收开关(设置页、通知上的「关闭」)。关掉时停监听、停服务。 */
+    /** The user's receiving switch ("off" on the settings page, notifications). Stop monitoring and stop services when turned off.*/
     fun setEnabled(enabled: Boolean)
-    /** 停下监听、拆掉网关登记;不改用户的绑定与开关。 */
+    /** Stop monitoring and remove gateway registration; do not change user bindings and switches.*/
     fun stop()
 }
 
-/** 登记表里的一项。运行时按需创建:只查 id 不会把别的渠道的运行时也建起来。 */
+/** An item in the registration form. Runtime creation on demand: Only checking the ID will not create runtimes for other channels.*/
 class RemoteChannel(val id: String, runtime: () -> ChannelRuntime) {
     val runtime: ChannelRuntime by lazy(runtime)
 }
 
 /**
- * app 里全部远程渠道的登记表(`MikaApp.channels`)。新增渠道只在登记处加一行,
- * 按渠道 id 找收发接口、问能否解锁、启动时拉起、完全退出时停下都遍历这里,不再逐个写死。
+ *Registration form (`MikaApp.channels`) for all remote channels in the app. New channels only add one to the registration office,
+ *Find the transceiver interface by channel ID, ask if it can be unlocked, pull up when starting, stop when completely exiting, all are traversed here, no longer write one by one die。
  */
 class RemoteChannels(val all: List<RemoteChannel>) {
     private fun find(id: String) = all.firstOrNull { it.id == id }
@@ -46,20 +46,20 @@ class RemoteChannels(val all: List<RemoteChannel>) {
 
     fun runtimeFor(id: String): ChannelRuntime? = find(id)?.runtime
 
-    /** 渠道名的字符串资源;不认识的渠道返回 null。 */
+    /** String resource for channel name; returns null for unknown channels.*/
     fun titleRes(id: String): Int? = find(id)?.runtime?.titleRes
 
     /**
-     * 这个渠道能远程解锁时,返回按它复核某个 peer 授权的判定;不支持解锁或不认识的渠道返回 null,
-     * 也不会去读任何渠道的授权。
+   * When this channel can be remotely unlocked, press it to review a peer's authorization determination; return nul for channels that do not support unlocking or do not recognize it.l,
+   * Iwill not read any teaching channels。
      */
     fun unlockCheck(channelId: String): ((ChannelPeer) -> Boolean)? =
         find(channelId)?.runtime?.takeIf { it.remoteUnlock }?.let { runtime -> runtime::canUnlock }
 
-    /** 每个渠道各自拉起;一个出错不挡后面的。 */
+    /** Each channel pulls up independently; one error does not block the others behind it.*/
     fun ensureRunning() = all.forEach { runCatching { it.runtime.ensureRunning() } }
 
-    /** 完全退出:每个渠道停下监听,再停掉它的前台服务。 */
+    /** Complete exit: Stop monitoring each channel, and then stop its front-end service.*/
     fun stopAll(stopService: (Class<out Service>) -> Unit) = all.forEach {
         runCatching { it.runtime.stop() }
         runCatching { stopService(it.runtime.service) }
@@ -67,8 +67,8 @@ class RemoteChannels(val all: List<RemoteChannel>) {
 }
 
 /**
- * 渠道保活服务统一从这里拉起。Android 12+ 不允许后台拉起前台服务,会抛异常:
- * 这里接住交给 [onFailure](渠道据此把状态改成失败),不让异常冒到启动或设置页。
+ *Channel keep-alive services are unified from here. Android 12+ does not allow the background to start the foreground service, and an exception will be thrown:
+ * The catch here is handed over to [onFailure] (the channel changes the status to failure accordingly) to prevent exceptions from popping up on the startup or settings page.
  */
 fun Context.startChannelService(service: Class<out Service>, onFailure: (Throwable) -> Unit) {
     runCatching { startForegroundService(Intent(this, service)) }

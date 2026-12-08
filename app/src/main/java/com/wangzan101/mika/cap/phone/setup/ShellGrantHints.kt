@@ -7,18 +7,18 @@ import com.wangzan101.mika.core.device.DeviceProfile
 import com.wangzan101.mika.core.device.VendorFamily
 
 /**
- * 经调试连接授权限、改系统设置失败时附的一句「去哪里改」。不少系统在「开发者选项」里另有一个安全开关,
- * 关着(或开着)时 shell 身份授不了权限、写不了设置,或者重启后把授过的权限收回。
- * 按厂商族([DeviceProfile.family])点名那个开关;认不出的给通用提示。
- * 续加品牌:在 [hintFor] 里给那一族加一行,文案加到各语言的 strings_recovery.xml。
+ *After debugging the connection authorization and failing to change the system settings, there is a message "Where to go to change it". Many systems have another security option in the "Developer Options". Off,
+ *When it is closed (or opened), the shell identity cannot grant permissions or write settings, or the granted permissions will be lost after restarting.Back。
+ *Name the switch according to the manufacturer family ([DeviceProfile.family]); if it is not recognized, report it to General。
+ * Add a brand: Add a line for that family in [hintFor], and add the copy to strings_recovery.xm in each languagel。
  */
 object ShellGrantHints {
     @StringRes
     fun hintFor(manufacturer: String? = Build.MANUFACTURER, brand: String? = Build.BRAND): Int =
         when (DeviceProfile.family(manufacturer, brand)) {
-            // ColorOS / OxygenOS / realme UI:开发者选项里的「禁止权限监控」
+            // ColorOS / OxygenOS / realme UI: "Disable permission monitoring" in developer options
             VendorFamily.Oplus -> R.string.rec_hint_oplus
-            // MIUI / HyperOS:开发者选项里的「USB 调试(安全设置)」
+            // MIUI / HyperOS: "USB Debugging (Security Settings)" in Developer Options
             VendorFamily.Xiaomi -> R.string.rec_hint_xiaomi
             else -> R.string.rec_hint_generic
         }

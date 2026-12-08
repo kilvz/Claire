@@ -118,7 +118,7 @@ class MemoryViewModel(
     fun search(q: String) = local.update { it.copy(query = q) }
     fun dismissMessage() = local.update { it.copy(message = null) }
 
-    /** 手写新增([id] 为 null)或改一条([id] 给出):过了返回 null,没过返回原因给输入框自己显示(框还开着,打的字不丢)。 */
+    /** Add a new one by handwriting ([id] is null) or change one ([id] is given): if it is passed, null will be returned, if it is not passed, the reason for the return will be displayed in the input box itself (the box is still open, and the typed words will not be lost).*/
     fun save(id: String?, kind: MemoryKind, content: String, keywords: List<String>): String? {
         val source = MemorySource("manual", atMs = clock())
         val result = if (id == null) store.add(kind, content, keywords, source) else store.update(id, content, keywords, source)
@@ -138,7 +138,7 @@ class MemoryViewModel(
     }
     fun approve(id: String) { store.approve(id) }
     /**
-     * 待批准的做法点「不要」:改已有条目的,恢复原来那份并保持生效;新条目没有旧内容,才删除。
+   * Click "Don't" for methods to be approved: if you modify an existing entry, restore the original one and keep it in effect; delete the new entry if it does not contain the old content.。
      */
     fun reject(id: String) {
         val item = store.items.value.firstOrNull { it.id == id } ?: return
@@ -178,7 +178,7 @@ class MemoryViewModel(
      */
     fun approveSkill(draftId: String, edited: String? = null) {
         val p = skills ?: return
-        // 别家标准格式的导入技能原样保存,不按 Mika 的五小节校验(敏感内容导入时只提示)
+        // Import skills in other standard formats are saved as they are without Mika's five-section verification (only prompted when importing sensitive content)
         val checked = if (p.drafts()[draftId]?.standardImport == true) null
             else edited ?: p.drafts()[draftId]?.takeIf { it.imported }?.markdown
         val problem = checked?.let { SkillDrafter.validate(it, toolNames, scriptTool, runnableScripts) }
@@ -218,12 +218,12 @@ class MemoryViewModel(
         }
     }
 
-    /** 「导入技能」页、技能市场用的流程(找技能、加入试用、查更新、导出 zip)。 */
+    /** "Import skills" page, process used in skills market (find skills, join trial, check for updates, export zip).*/
     val importFlow: SkillImportFlow? by lazy {
         skills?.let { SkillImportFlow(it, builtinSkillNames, toolNames, scriptTool, runnableScripts, clock = clock) }
     }
 
-    /** 导入页加入了 [count] 份:刷新列表、切到「技能」段并说一声。 */
+    /** [count] copies added to the import page: Refresh the list, switch to the "Skills" section and say something.*/
     fun importedSkills(count: Int) {
         skillsChanged()
         if (count > 0) local.update { it.copy(segment = Segment.Skills, message = tr(R.string.skill_import_added, count)) }
@@ -251,12 +251,12 @@ class MemoryViewModel(
     }
 
     /**
-     * 直接改一份已收下技能的全文(#956):过和收下、导入同一道校验,不过返回原因(编辑框里显示,字不丢);
-     * 头部名字对齐目录名,来源、结果、状态都不动;旧版由 update 先归档,「恢复上一版」照常可用。
+   * Directly change the full text of the accepted skill (#956): pass and accept, import the same verification, but the reason for return (displayed in the edit box, no words are lost));
+   * This header name is aligned with the directory name, and the source, result, and status remain unchanged; the old version is archived first by update, and "restore the previous version" can be used as usual。
      */
     fun editSkill(name: String, text: String): String? {
         val p = skills ?: return tr(R.string.skill_bad_format)
-        // 导入的标准技能:原文怎么改都照存,标「本机改过」(查上游更新时提醒会被换掉)
+        // Imported standard skills: No matter how modified the original text is, it will be saved and marked as "modified on this machine" (the reminder will be replaced when checking for upstream updates)
         if (p.get(name)?.standardImport == true) {
             p.update(name) { it.copy(markdown = text, origin = it.origin?.copy(edited = true)) } ?: return tr(R.string.skill_changed)
             skillsChanged()
@@ -387,16 +387,16 @@ data class SkillRow(
     val userCreated: Boolean = false,
     /** Imported from the full text shared by someone else. */
     val imported: Boolean = false,
-    /** 别家标准格式、原样保存的导入技能。 */
+    /** Import skills of other companies’ standard format and preservation as it is.*/
     val standard: Boolean = false,
-    /** 来源(如 `github.com/anthropics/skills · skills/pdf`)。 */
+    /** Source (such as `github.com/anthropics/skills · skills/pdf`).*/
     val origin: String? = null,
-    /** 导入时做过的修正码。 */
+    /** Correction code made during import.*/
     val fixes: List<String> = emptyList(),
-    /** 导入后在本机改过。 */
+    /** After importing, modify it locally.*/
     val edited: Boolean = false,
-    /** SKILL.md 之外的附件。 */
+    /** Attachments other than SKILL.md.*/
     val files: List<String> = emptyList(),
-    /** 从链接导入,能查上游更新。 */
+    /** Import from a link and check upstream updates.*/
     val canUpdate: Boolean = false,
 )

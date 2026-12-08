@@ -55,7 +55,7 @@ enum class ContextKind(val wire: String, val layer: ContextLayer, val trust: Tru
     SiteKnowledge("site_knowledge", ContextLayer.Knowledge, Trust.Reference, pinned = true),
     /** The screen map of an app (page structure, see [com.wangzan101.mika.core.screenmap]); reference material like APP.md, kept when folding. */
     ScreenMap("screen_map", ContextLayer.Knowledge, Trust.Reference, pinned = true),
-    /** 小应用索引(见 [com.wangzan101.mika.core.miniapp.MiniAppIndex]):每个小应用一行,任务内不改;任务层,压缩时保留。 */
+    /**Mini application index (see [com.wangzan101.mika.core.miniapp.MiniAppIndex]): one row for each mini application, unchanged within the task; task layer, retained during compression.*/
     MiniApps("miniapps", ContextLayer.Task, Trust.Reference, pinned = true),
     SkillsIndex("skills_index", ContextLayer.Skills, Trust.Reference, pinned = true),
     Channel("channel", ContextLayer.Runtime, Trust.Runtime, pinned = true),
@@ -85,7 +85,7 @@ data class ContextBudget(
     val minKeep: Int = 150,
 ) {
     companion object {
-        /** 窗口大时记忆全量注入放得更多([MemoryContext.fullBudget]);多出来的那部分加到任务层和总额上,别挤掉 App 知识。不会小于默认值。 */
+        /**When the window is large, more memory is injected ([MemoryContext.fullBudget]); the extra part is added to the task layer and total amount, so as not to crowd out App knowledge. Will not be less than the default value.*/
         fun forWindow(contextTokens: Int?): ContextBudget {
             val extra = MemoryContext.fullBudget(contextTokens) - MemoryContext.FULL_MAX_TOKENS
             val base = ContextBudget()
@@ -118,9 +118,9 @@ class ContextBuilder(
     private val screenMapped = mutableSetOf<String>()
 
     /**
-     * 开局:之前几轮、记忆、任务原话、可用渠道、参考资料、小应用索引、知识与技能索引,按这个顺序。
-     * 超预算时先裁 L2,L5 不丢;索引([skillsIndex])是模型知道有哪些技能的唯一入口,也整份给、不截不丢。
-     * 原话带着用户此刻的屏幕时,截图([taskImages],主模型看得到图时才有)接在原话里,屏幕的详情([screens]:来源 → 正文)紧跟在原话后面。
+     *Start: previous rounds, memory, mission text, available channels, reference materials, small application index, knowledge and skills index, in this order。
+     *When the budget exceeds the budget, L2 and L5 are cut first and are not lost; the index ([skillsIndex]) is the only entrance for the model to know what skills it has, and it is also given in full without cutting or losing.。
+     *When the original sentence brings the user's current screen, the screenshot ([taskImages], only available when the main model can see the picture) is connected to the original sentence, and the details of the screen ([screens]: source → text) follow the original sentence。
      */
     fun start(
         task: String,
@@ -134,7 +134,7 @@ class ContextBuilder(
         knowledge: List<KnowledgeEntry> = emptyList(),
         knowledgeNote: String = "",
         withLinks: Boolean = false,
-        /** 小应用索引(已经限过长,见 MiniAppIndex);没有小应用就不带。 */
+        /**Mini application index (limited to too long, see MiniAppIndex); if there is no mini application, it will not be included.*/
         miniapps: String? = null,
         skillsIndex: String? = null,
         taskImages: List<Part> = emptyList(),
@@ -151,7 +151,7 @@ class ContextBuilder(
         channel?.let { pieces += Piece(ContextKind.Channel, "installed apps and websites", body = it) }
         val fresh = knowledge.filter { it.body != null && injected.size < budget.maxKnowledge && injected.add(it.name to it.surface) }
         fresh.forEach { pieces += knowledgePiece(it, knowledgeNote, withLinks) }
-        // 不给 clip:索引自己已经限过长(600 token),而且别人写的那段套着不可信标记,从中间截会丢掉结束标记
+        //No clip: The index itself is already too long (600 tokens), and the section written by others is marked with an untrustworthy mark. If you cut it from the middle, the end mark will be lost.
         miniapps?.let { pieces += Piece(ContextKind.MiniApps, MINIAPPS_SOURCE, body = it) }
         skillsIndex?.let { pieces += Piece(ContextKind.SkillsIndex, "knowledge and skills index", body = it) }
 
@@ -280,7 +280,7 @@ class ContextBuilder(
 
     companion object {
         const val COMMANDS_HEADER = "Site commands for this site (they run read-only on the current page; call one by name with web_run_site_command; if the page is not the right one, open that page first):"
-        /** App 自家站点的网页链接可以直接交给它打开;接不接由系统判断。 */
+        /**Web links from the App's own site can be directly opened by it; whether to accept or not is determined by the system.*/
         const val WEB_LINKS = "Web links: an https link on {{domains}} (the service's own website) can open straight in this app with " +
             "phone_open_link and package {{package}}, written the way the website itself shows it, e.g. its search, item, profile or channel page. " +
             "This is often faster than tapping through the app. If it returns link_unresolved, the app does not take that link: navigate in the app instead."
@@ -302,17 +302,17 @@ class ContextBuilder(
         }
         private val WEEKDAYS = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
-        /** 开局上下文里小应用索引那段的来源名。 */
+        /**The source name of the small application index segment in the deployment context.*/
         const val MINIAPPS_SOURCE = "mini apps"
 
         /**
-         * 开局的小应用索引([MiniAppIndex.render]),预算连这段在请求里的外壳一起算:有了这段,请求最多多出
-         * [MiniAppIndex.BUDGET_TOKENS]。App 侧和测试都从这里拿,和真发出去的是同一个样子。
+         * The initial mini application index ([MiniAppIndex.render]), the budget is calculated together with the shell in the request: with this paragraph, the request will have more
+         *[MiniAppIndex.BUDGET_TOKENS]. The App side and test are all taken from here, it looks the same as the real one.。
          */
         fun miniAppIndex(apps: List<IndexApp>, task: String, nowMs: Long, bound: String? = null): String? =
             MiniAppIndex.render(apps, task, nowMs, bound = bound, wrap = { envelope(ContextKind.MiniApps, MINIAPPS_SOURCE, it) })
 
-        /** 统一外壳。正文里的结束标签转义掉,外壳不会被正文提前合上。 */
+        /**Unified shell. The closing tag in the text is escaped, and the shell will not be closed in advance by the text.*/
         fun envelope(kind: ContextKind, source: String, body: String): String =
             "$OPEN${kind.wire}\" source=\"${attr(source)}\" trust=\"${kind.trust.label}\">\n" +
                 body.replace(CLOSE, "<\\/context>") + "\n$CLOSE"

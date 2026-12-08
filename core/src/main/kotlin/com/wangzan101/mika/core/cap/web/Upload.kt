@@ -63,7 +63,7 @@ internal object Upload : WebTool {
                 WorkspacePathCheck.Ok -> Unit
             }
         }
-        // 稳定编号开着时,模型手里的编号要先换回端口编号与端口那一屏;过期原因原样交给统一的 ref_expired
+        //When stable numbering is on, the number in the model's hand must first be changed back to the port number and port screen; the reason for expiration is handed over to the unified ref_expired as it is.
         return ctx.withPortRef(ref) { r -> ctx.action(ctx.web!!.upload(r!!.first, r.second, paths)) }
     }
 

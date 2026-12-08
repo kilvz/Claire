@@ -81,9 +81,9 @@ internal fun CapsuleController.cardFull(base: DockArea): Int =
     CardDocking.maxHeight(windowOn?.overlays()?.area()?.height ?: 0, base, room()) + 2 * room()
 
 /**
- * 能拖哪里:胶囊和那一条整个能拖;卡片只有按着标题栏能拖(中间上下滑是滚动),放大画面时不能拖。
- * 一颗和胶囊还能长按说话(那一条不能;语音输入设成不用时也不能,长按照旧是点按)。
- * 关了「长按胶囊直接说话」时长按什么都不做:长按照样截下来(不当成点了一下展开扇形),交给 [ignoreHold] 吞掉。
+ *Where can I drag: Capsules and the whole one can be dragged; cards can only be dragged by pressing the title bar (swiping up and down in the middle is scrolling), but not when zooming in.。
+ * You can also press and hold a capsule to speak (that one cannot; even when the voice input is set to not be used), long press is still a click.)。
+ *When "long press and hold the capsule to speak directly" is turned off, long pressing does nothing: long press and cut out the sample (not regarded as clicking to expand the fan shape), and give it to [ignoreHold] to swallow。
  */
 internal fun CapsuleController.applyDrag() {
     window?.draggable(drag)

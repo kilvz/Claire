@@ -12,7 +12,7 @@ import com.wangzan101.mika.core.screen.user.UserScreenMessage
 internal fun canBranchAt(exchanges: List<Exchange>, turn: Int, blocked: Boolean): Boolean =
     !blocked && turn in exchanges.indices && exchanges[turn].status.branchable
 
-/** 第 [turn] 轮此刻能不能「从这里重新问」,也能不能原地编辑、编辑后重发:能分支([canBranchAt]),而且这一轮用户说的话不是空的。菜单和动作都只看它。 */
+/** In the [turn] round, can we "ask again from here", can we edit in place, and resend after editing: can we branch ([canBranchAt]), and what the user said in this round is not empty. Just look at it for menus and actions.*/
 internal fun canRetryAt(exchanges: List<Exchange>, turn: Int, blocked: Boolean): Boolean =
     canBranchAt(exchanges, turn, blocked) && exchanges[turn].goal.isNotBlank()
 
@@ -76,7 +76,7 @@ internal data class EditableMessageParts(
 
     fun canSave(newWords: String): Boolean = newWords.trim().isNotEmpty() || hasNonTextPayload
 
-    /** 改好的话按原样拼回网页、引用、附件、屏幕;改的字和输入框发送一样去掉小应用页面值的标记(见 [PageValues])。 */
+    /** After modification, the web page, quotation, attachment, and screen will be spelled back as they are; the modified words will be the same as the input box and the mark of the page value of the mini-application will be removed (see [PageValues]).*/
     fun compose(newWords: String, newQuote: QuoteMessage.Quote?): String {
         var body = screens.foldRight(PageValues.plain(newWords).trim()) { id, acc -> UserScreenMessage.compose(id, acc) }
         if (files.isNotEmpty()) body = com.wangzan101.mika.core.agent.AttachmentLines.compose(body, files)
@@ -85,7 +85,7 @@ internal data class EditableMessageParts(
         return body
     }
 
-    /** 不带附件行的这句话(重发时附件另走带附件发送,由它把文件行接回去)。 */
+    /** This sentence does not include the attachment line (when resending, the attachment will be sent separately with the attachment, which will pick up the file line).*/
     fun withoutFiles(): String = copy(files = emptyList()).compose(words, quote)
 
     companion object {

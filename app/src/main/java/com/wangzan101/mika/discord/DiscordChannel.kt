@@ -19,8 +19,8 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
- * Discord 机器人私信渠道:只收主人在私信里发的消息。收件规则(提问编号、停止、图片收不下来)
- * 走共用的 [ChannelInbox],和微信、Telegram 一致。
+ *Discord robot private message channel: only accept messages sent by the owner in private messages. Receipt rules (question number, stop, pictures cannot be accepted))
+ *Use the shared [ChannelInbox], which is the same as WeChat and Telegram。
  */
 class DiscordChannel(
     private val api: DiscordApi,
@@ -63,7 +63,7 @@ class DiscordChannel(
                             Log.w(TAG, "Skipping unverified outbound Discord image: ${delivery.uri}")
                             return@withContext SendOutcome.Failed
                         }
-                        // 本地读图出错:肯定没发出去
+                        // Error in local image reading: it must not have been sent.
                         val bytes = try { images.read(peer, delivery) } catch (e: CancellationException) { throw e }
                         catch (e: Exception) {
                             Log.w(TAG, "Failed to read outbound Discord image", e)
@@ -96,7 +96,7 @@ class DiscordChannel(
         return api.sendMessage(account.botToken, peer.threadId, body, replyTo)
     }
 
-    /** 网关收到的一条私信。没开始接收(还没登记到网关)时不处理,也不标记,留给重连后的补发。 */
+    /** A private message received by the gateway. When reception has not started (not yet registered to the gateway), it will not be processed or marked, leaving it for reissue after reconnection.*/
     suspend fun handleIncoming(message: DiscordMessage) {
         val input = sink ?: return
         if (message.author.bot || message.guildId != null) return
@@ -127,7 +127,7 @@ class DiscordChannel(
                 val saved = images.saveIncoming(message, peer, imageDownloadLimit())
                 if (saved.isEmpty()) throw IOException("No Discord image could be saved")
                 if (askId != null && inbox.inputAskId(peer.threadId) != askId) {
-                    // 收图期间提问换了:这条不再是那个提问的回答,只确认收下
+                    // The question was changed during the photo collection process: this is no longer the answer to that question, only a confirmation of acceptance.
                     store.acknowledge(message.id)
                     return
                 }
@@ -145,7 +145,7 @@ class DiscordChannel(
         dispatch(pending, input)
     }
 
-    /** 连上(或续上)网关后,把上次没确认的消息再交一遍。 */
+    /** After connecting (or continuing to connect) to the gateway, submit the unconfirmed messages again.*/
     suspend fun replayPending() {
         val input = sink ?: return
         for (pending in store.pending()) {

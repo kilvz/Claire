@@ -1,14 +1,14 @@
 # Read-only Web console: phone-side read-only endpoints (Claire Anywhere P0)
 
-这是「Mika Anywhere」的第一阶段。本文只讲**手机端**：给 Web 控制台用的三个只读接口。浏览器页面和网关会话在网关里（`companions/relay/console.go`），部署和会话细节见 [`companions/relay/CONSOLE.md`](../../companions/relay/CONSOLE.md)（英文）；设计与分期讨论见上游 issue #372。
+This is the first stage of "Mika Anywhere". This article only talks about **mobile terminal**: three read-only interfaces for the web console. The browser page and gateway session are in the gateway (`companions/relay/console.go`), deployment and session details are in [QX1ZQ](../../companions/relay/CONSOLE.md) (English); design and staging discussions are in upstream issue #372.
 
 Read-only — no dispatching work, no answering, no cancelling, and no touching any settings on the phone.
 
 ## Scope
 
-- **手机新增三个只读端点**：对话列表、一个对话的轮次（分页）、正在运行的任务。
-- **不改执行路径**：不新增工具、不放宽审批、不碰付款与接管；回答、派工、取消仍走现有任务 API。
-- **网关侧**：`/app` 页面、登录会话和 `/web/api` 只读代理在 `companions/relay/console.go`；手机只负责下面的端点。
+- **Three new read-only endpoints are added to mobile phones**: conversation list, turns of a conversation (pagination), and running tasks.
+- **No change to the execution path**: No new tools, no relaxation of approval, no payment and takeover; the existing task API is still used for answering, dispatching, and canceling tasks.
+- **Gateway side**: `/app` page, login session and `/web/api` read-only proxy are in `companions/relay/console.go`; the phone is only responsible for the following endpoints.
 
 ## Trust boundary
 
@@ -75,7 +75,7 @@ Tasks that are running, queued, or waiting for the user right now, **including t
 
 ## Gateway side
 
-浏览器页面、登录会话和 `/web/api` 只读代理在 `companions/relay/console.go`，详见 [`CONSOLE.md`](../../companions/relay/CONSOLE.md)。要点：浏览器用同一手机访问令牌登录一次，令牌只存网关内存；只放行这几个只读路径且只允许 GET；手机 `/api/v1` 的 `capabilities` 里出现 `conversations`、`running` 时控制台才启用，否则提示手机端升级。
+The browser page, login session, and `/web/api` read-only proxy are in `companions/relay/console.go`, see [QX2ZQ](../../companions/relay/CONSOLE.md) for details. Key points: The browser uses the same mobile phone access token to log in once, and the token is only stored in the gateway memory; only these read-only paths are allowed and only GET is allowed; the console is only enabled when `conversations` and `running` appear in `capabilities` of mobile phone `/api/v1`, otherwise it will prompt the mobile phone to upgrade.
 
 ## Security red lines (this phase and beyond)
 

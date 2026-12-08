@@ -41,7 +41,7 @@ internal fun CapsuleController.closeInput() {
     cardWindow?.setFocusable(false)
 }
 
-/** 返回键:先收起输入框,再关放大的画面,最后收起卡片。在填常用任务的空([FillCard])时直接收起卡片,和点外面一样。 */
+/** Return key: first close the input box, then close the enlarged screen, and finally close the card. When filling in the space for frequently used tasks ([FillCard]), directly close the card, just like clicking outside.*/
 internal fun CapsuleController.back() {
     when {
         savedFill != null && expanded -> collapse()
@@ -63,7 +63,7 @@ internal fun CapsuleController.zoom(on: Boolean) {
  * when idle, continue the most recent conversation or start a new one; after the latter two, the card follows that conversation's task to show the answer.
  */
 internal fun CapsuleController.send() {
-    // 暂停了 Mika:输入框里的话原样留着,不清掉、不发,恢复后还能接着发
+    // Paused Mika: The words in the input box will remain as they are without being deleted or sent. You can continue to send them after resuming.
     if (sendBlocked()) return
     val text = inputUi.draft.trim()
     val shot = inputUi.screen?.shot
@@ -77,7 +77,7 @@ internal fun CapsuleController.send() {
     refresh()
 }
 
-/** 暂停了 Mika、或在教 Mika 时不发:提示一句,返回 true。 */
+/** Mika is paused or not sent when teaching Mika: prompt and return true.*/
 internal fun CapsuleController.sendBlocked(): Boolean {
     val app = context.applicationContext as? com.wangzan101.mika.MikaApp
     if (com.wangzan101.mika.settings.MikaPause.get(context).paused()) {
@@ -91,7 +91,7 @@ internal fun CapsuleController.sendBlocked(): Boolean {
     return false
 }
 
-/** 按输入框此刻交给谁([kind])发出 [text];开始说时进 [conversationId](为 null 时新开一个)。 */
+/** Press the input box to whomever you want ([kind]) to send out [text]; start to say [conversationId] (open a new one if it is null). */
 internal fun CapsuleController.submit(c: CardView, kind: CardInputKind, text: String, conversationId: String?, mode: FollowUpMode = FollowUpMode.Steer) {
     val run = when (c) {
         is CardView.Detail -> c.run.run
@@ -110,7 +110,7 @@ internal fun CapsuleController.submit(c: CardView, kind: CardInputKind, text: St
         CardInputKind.Continue -> run?.let { startIn(it.conversationId, text) }
         CardInputKind.Start -> {
             startIn(conversationId ?: ConversationStore.shared(context).newConversation(), text)
-            // 扇形入口指定的那张用完了:卡片接着 [follow] 看回答
+            // The designated card at the fan-shaped entrance has been used up: the card is followed [follow] to see the answer
             pinned = null
         }
     }
@@ -131,10 +131,10 @@ internal fun CapsuleController.deliver(c: CardView, kind: CardInputKind, shot: C
     }
 
 /**
- * 读屏的「发送屏幕」操作:展开 [expand] 会打开的那张卡片,把此刻的屏幕挂到现有输入框的预览上。
- * 这里只截屏和填 [PendingScreen],不保存进对话、不提交;用户检查预览后按现有发送键,才由 [send] 调 [deliver]。
- * 那张卡片没有输入框(要你接管、同意)时没有地方预览,就和 [expand] 一样只展开。
- * 扇形的「问这一屏」给了 [into]:就是那张聊天卡片(有任务在进行时是新对话,见 [launchTarget]),不再按 [CapsuleCards.of] 挑。
+ *The "Send Screen" operation of screen reading: Expand the card that will be opened by [expand], and hang the current screen into the preview of the existing input box。
+ * Here we only take a screenshot and fill in [PendingScreen], but do not save it into the conversation or submit it. After the user checks the preview and presses the existing send key, [send] calls [deliver]]。
+ *When the card does not have an input box (requiring you to take over and agree), there is no place to preview it, just like [expand], it only displays。
+ *The fan-shaped "Ask this screen" is given to [into]: it is the chat card (it is a new conversation when there is a task in progress, see [launchTarget]), no longer press [CapsuleCards.of]。
  */
 internal fun CapsuleController.previewScreen(into: CardView.Chat? = null) {
     val v = view ?: return
@@ -167,9 +167,9 @@ internal fun CapsuleController.captureForCard() {
 }
 
 /**
- * 藏起 Mika 自己的全部浮层后截下主屏。普通截屏截完就把浮层放回来;
- * 区域截图要拿着这一帧去框选,[keepHidden] 时由返回的 [FreshShot.conceal] 负责恢复。
- * 前台是 Mika 自己、没授权、截不到时为 null,浮层已经恢复。
+ *Hide all of Mika's own overlays and take a screenshot of the home screen. After taking a normal screenshot, put the floating layer back;
+ *For area screenshots, you need to use this frame to select the frame. When [keepHidden] is used, the returned [FreshShot.conceal] is responsible for restoring.。
+ *The front desk is Mika himself, there is no authorization, and it is null when the deadline is not reached. The floating layer has been restored.。
  */
 internal suspend fun CapsuleController.takeFreshShot(keepHidden: Boolean): FreshShot? {
     val service = windowOn ?: return null
@@ -187,7 +187,7 @@ internal suspend fun CapsuleController.takeFreshShot(keepHidden: Boolean): Fresh
     val conceal = service.overlays().conceal()
     var keep = false
     try {
-        // 扇形刚收起时可能还在屏幕上;conceal 把还显示的窗口藏起来后,等它们真的下去再截
+        // The fan shape may still be on the screen when it is first closed; concceal hides the windows that are still displayed and waits for them to go down before taking screenshots.
         awaitOverlaysGone(listOf(arcWindow, window, cardWindow, panelWindow))
         service.overlays().awaitFrames()
         if (MainScreenCapture.sourcePackages(service) != sources || sources.any { !store.current().canShare(it) }) return null
@@ -205,8 +205,8 @@ internal suspend fun CapsuleController.takeFreshShot(keepHidden: Boolean): Fresh
 }
 
 /**
- * 截下用户此刻的屏幕:输入框开着先收起(等输入法下去),浮层藏起来、真的从屏幕上下去了再截,截完马上出来、一颗上闪一下;
- * 再在后台整理屏上的字。前台是 Mika 自己、截不到时为 null。
+ *Take a screenshot of the user's current screen: the input box is open and closed first (waiting for the input method to be removed), the floating layer is hidden, and it is really removed from the screen before taking a screenshot. It will come out immediately after the cut-off, and the icon will flash up. Next;
+ * Then organize the words on the screen in the background. The front desk is Mika herself, nul when the deadline cannot be reachedl。
  */
 internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
     val service = windowOn ?: return null
@@ -228,7 +228,7 @@ internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
     }
 }
 
-/** 一次静默截屏。[conceal] 非空时浮层还藏着,用完要恢复。 */
+/** A silent screenshot. [conceal] The floating layer is still hidden when it is not empty, and must be restored after use.*/
 internal class FreshShot(
     val sources: Set<String>,
     val area: com.wangzan101.mika.cap.phone.a11y.OverlayArea,
@@ -238,8 +238,8 @@ internal class FreshShot(
 )
 
 /**
- * 在对话 [conversationId] 里开始说 [text];别的任务在跑时排上,不丢。卡片接着跟这个对话;
- * 空闲卡片也改成接着这个对话(新开的对话标题就是这句话),并把它记为当前对话,下次展开重读空闲卡片时还是它。
+ *Start saying [text] in the conversation [conversationId]; other tasks will be queued during the run and will not be lost. The card then matches this words;
+ *The idle card is also changed to continue this conversation (the title of the newly opened conversation is this sentence), and it is recorded as the current conversation. The next time you expand and reread the idle card, it will still be it。
  */
 internal fun CapsuleController.startIn(conversationId: String, text: String) {
     TaskService.start(context, text, conversationId)

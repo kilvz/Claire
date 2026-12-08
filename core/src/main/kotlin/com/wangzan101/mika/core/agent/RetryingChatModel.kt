@@ -11,13 +11,13 @@ import com.wangzan101.mika.core.model.ToolSpec
 import kotlinx.coroutines.CancellationException
 
 /**
- * 按顺序排好的一串模型(主的在前,后面是备援;只有一个也行),给前台(聊天和通话)用:它们不经过 [ModelCaller],
- * 也不像 [GroupPool] 那样有模型组和健康记录。和任务主循环一样处理失败:一时的故障(限流、5xx、网络、流断、流里坏帧)
- * 先在同一个模型上按 [retry] 重试(等多久、限流冷却都走 [ModelRetry],和 [ModelCaller] 同一份),
- * 放弃之后错误可转移的换下一个([FailoverPolicy.canFailover],组里没人可用也换)。
- * [RetryPolicy.taskWaitBudgetMs] 管的是一次调用里花在等重试上的总时间。
+ *A series of models arranged in order (the main one is in front, followed by backup; only one is fine), for the front desk (chat and call): they do not go through [ModelCaller],
+ *It also doesn’t have model groups and health records like [GroupPool] does. Failures are handled in the same way as the task main loop: temporary failures (current limiting, 5xx, network, flow interruption, bad frames in the flow)
+ *First press [retry] on the same model and try again (wait for as long as you want, and use [ModelRetry] for current limiting and cooling, which is the same as [ModelCaller]),
+ *After giving up, the error can be transferred to the next one ([FailoverPolicy.canFailover], even if no one in the group is available)。
+ *[RetryPolicy.taskWaitBudgetMs] manages the total time spent waiting for retries in a call。
  *
- * 换模型时去掉别家模型的思考内容和工具调用私有字段([stripForeignPrivate]);流式里已经吐过字,重试或换模型前先用 onText("") 清空。
+ *When changing models, remove the thinking content and tool call private fields of other models ([stripForeignPrivate]); words have been spoken in the stream, use onText("") to clear them before retrying or changing models.。
  */
 class RetryingChatModel(
     private val models: List<ChatModel>,
@@ -47,7 +47,7 @@ class RetryingChatModel(
         var last: Throwable? = null
         var waited = 0L
         for ((index, model) in models.withIndex()) {
-            // 主模型看原样的上文;换到备援时它读不懂别家的私有字段,原样发过去常被直接拒绝
+            //The main model looks as it is above; when it is switched to the backup model, it cannot read other people’s private fields, and it is often directly rejected when sent as it is.
             val view = if (index == 0) messages else stripForeignPrivate(messages)
             val again = ModelRetry(retry, hasNext = index < models.lastIndex)
             while (true) {

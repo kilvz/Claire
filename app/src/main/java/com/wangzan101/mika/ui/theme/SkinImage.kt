@@ -199,7 +199,7 @@ fun rememberSkinBackdrop(): SkinBackdrop? {
     return backdrop
 }
 
-// WEBP_LOSSY 从 Android 11 起才有;更早的系统里旧的 WEBP 在质量低于 100 时就是有损压缩
+//WEBP_LOSSY is only available since Android 11; the old WEBP in earlier systems is lossy compression when the quality is lower than 100
 internal fun lossyWebp(): Bitmap.CompressFormat =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Bitmap.CompressFormat.WEBP_LOSSY
     else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP

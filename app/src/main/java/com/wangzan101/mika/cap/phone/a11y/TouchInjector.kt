@@ -18,7 +18,7 @@ internal fun AndroidScreen.isClickableTarget(node: AccessibilityNodeInfo): Boole
 internal fun AndroidScreen.isLongClickableTarget(node: AccessibilityNodeInfo): Boolean =
     node.isEnabled && (node.isLongClickable || node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_LONG_CLICK })
 
-/** 坐标点击无反应时,反查该点处最小的可点控件改走无障碍点击;命中对外/不可逆按钮或大容器时不补点。 */
+/** When there is no response when clicking on the coordinates, the smallest clickable control at the point is checked and the click is redirected; when the external/irreversible button or large container is hit, the point is not filled.*/
 internal fun AndroidScreen.clickNodeAt(x: Int, y: Int, clock: EventClock): Boolean {
     if (!hasDisplay || handedOver() || textInput.imeBounds()?.contains(x, y) == true) return false
     val window = ScreenReader.contentWindows(windows()).firstOrNull {
@@ -64,13 +64,13 @@ internal suspend fun AndroidScreen.click(node: AccessibilityNodeInfo): Boolean {
 internal suspend fun AndroidScreen.tapAt(x: Int, y: Int): Boolean = touch(pacing.near(x, y))
 
 /**
- * 在这一点上原地按住 [holdMs] 毫秒再抬手(长按):一笔起点、终点相同的按住,按节奏走时只加长不缩短。
- * 有节奏的一笔由助手按时刻注入,注不了时退回无障碍手势,按住时长不变。
+ *At this point, hold [holdMs] in place for milliseconds and then raise your hand (long press): hold the stroke with the same starting point and end point. When walking according to the rhythm, it will only lengthen but not shrink. short。
+ *A rhythmic stroke is injected by the assistant at a time. When the injection cannot be completed, the accessibility gesture is returned. Press and hold for any length of time.。
  */
 internal suspend fun AndroidScreen.holdAt(at: Pair<Int, Int>, holdMs: Long): Boolean =
     drag(listOf(at, at), holdMs.coerceAtLeast(1), bow = false)
 
-/** 在这一点上点一下:先停一会儿再落指,按住随机的一小会儿。无障碍手势不行时由内置助手注入触摸。 */
+/** Click at this point: pause for a moment, then lower your finger and hold for a random moment. Built-in assistant injects touch when accessibility gestures fail.*/
 internal suspend fun AndroidScreen.touch(at: Pair<Int, Int>): Boolean {
     val (x, y) = at
     delay(pacing.approach())

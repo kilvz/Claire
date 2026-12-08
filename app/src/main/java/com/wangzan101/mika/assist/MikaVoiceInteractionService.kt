@@ -5,10 +5,10 @@ import android.service.voice.VoiceInteractionService
 import android.service.voice.VoiceInteractionSession
 
 /**
- * 让 Mika 能被选成安卓的默认数字助理(系统设置 › 默认应用 › 数字助理)。选上以后系统一直绑着它;用户长按电源键 / 主屏幕键、
- * 从底角上滑时,系统按 `res/xml/voice_interaction.xml` 开一次会话([MikaVoiceSessionService])。
- * 系统改走 `ACTION_ASSIST` 启动界面时([MikaAssistActivity]),借这里还绑着的实例照样开会话。
- * 清单里登记的全名不能改(系统设置里存着它)。
+ *Enable Mika to be selected as Android's default digital assistant (System Settings › Default Apps › Digital Assistants). After selecting, the system will always bind it; the user long presses the power button/home screen key、
+ * When swiping up from the bottom corner, the system presses `res/xml/voice_interaction.xml` to open a session ([MikaVoiceSessionService])。
+ *When the system changes to `ACTION_ASSIST` startup interface ([MikaAssistActivity]), the instance still tied here can still hold a meeting.。
+ * The full name registered in the list cannot be changed (it is stored in the system settings))。
  */
 class MikaVoiceInteractionService : VoiceInteractionService() {
     override fun onReady() {
@@ -24,7 +24,7 @@ class MikaVoiceInteractionService : VoiceInteractionService() {
     companion object {
         @Volatile private var active: MikaVoiceInteractionService? = null
 
-        /** 系统正绑着 Mika 当语音交互服务时开一次助手会话,和长按电源键同一个面板;没绑着返回 false。 */
+        /** The system is binding Mika to open an assistant session when using the voice interaction service, which is the same panel as long-pressing the power button; if not, it returns false.*/
         fun showSession(): Boolean {
             val service = active ?: return false
             return runCatching {

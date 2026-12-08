@@ -8,7 +8,7 @@ object BundledRuntime {
     const val VERSION = "3.22.7-7b1a5d5e3361"
     const val SHA256 = "7b1a5d5e336142c87098e4664a2f4a5babb2a860e5299ed0025581d2c7dbd866"
     const val BYTES = 60659132L
-    /** 解出的普通文件总字节数与条目数:解包时的上限按它们定,多一点余量。 */
+    /** The total number of bytes and entries of the unpacked ordinary files: the upper limit when unpacking is set according to them, with a little more margin.*/
     const val FILE_BYTES = 245156147L
     const val ENTRIES = 9346
 }

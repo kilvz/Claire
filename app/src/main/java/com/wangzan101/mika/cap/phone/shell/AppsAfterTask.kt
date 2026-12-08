@@ -129,12 +129,12 @@ object AppsAfterTask {
 }
 
 /**
- * 任务结束时留在主屏后面的一个任务([ShellService.kept]):键和留下时刻([android.os.SystemClock.elapsedRealtime])。
+ * A task left behind the home screen when the task ends ([ShellService.kept]): key and left time ([android.os.SystemClock.elapsedRealtime])。
  */
 internal data class KeptTask(val key: String, val keptAt: Long) {
     /**
-     * 留下之后用户自己把它拉到过前台(系统记的最后活跃时刻 [lastActiveTime] 晚于留下时刻)就是用户的了:
-     * Mika 再开这个 App 不挪它、重开不关它。读不到最后活跃时刻(null)照旧算 Mika 留下的。
+   * After leaving it, the user pulls it to the foreground (the last active time [lastActiveTime] recorded by the system is later than the leaving time) is the user's:
+   * When Mika opens this app again, she does not move it or close it again. If the last active time (null) cannot be read, it will still be counted. Mika stays。
      */
     fun userTookOver(lastActiveTime: Long?): Boolean = lastActiveTime != null && lastActiveTime > keptAt
 }

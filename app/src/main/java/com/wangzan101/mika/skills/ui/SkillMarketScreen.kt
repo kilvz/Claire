@@ -18,8 +18,8 @@ import com.wangzan101.mika.ui.components.MikaTextField
 import com.wangzan101.mika.settings.ui.models.edit
 
 /**
- * 技能市场:一个用户自己填的来源(GitHub 仓库 `owner/repo[@tag]`、仓库里的目录链接,或任意 zip 链接),
- * 读取、挑选、预览、加入都走「导入技能」同一条流程;仓库默认分支按 GitHub 给的来,不写死 main。
+ *Skills Market: A source filled in by the user (GitHub repository `owner/repo[@tag]`, directory link in the repository, or any zip link),
+ *Reading, selecting, previewing, and adding all follow the same process of "importing skills"; the default branch of the warehouse is as given by GitHub, and main is not hard-coded。
  */
 @Composable
 internal fun SkillMarketScreen(vm: MemoryViewModel, onBack: () -> Unit) {

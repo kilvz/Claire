@@ -115,8 +115,8 @@ fun SearchField(
 }
 
 /**
- * 空状态:一两句居中的说明。
- * [loading] 为真时是加载态:说明上面多一个转圈(例如「正在加载…」),位置和空状态一致,加载完换成空状态不跳动。
+ *Empty state: one or two sentences of centered instructions。
+ *When [loading] is true, it is a loading state: it means that there is an extra circle (such as "Loading..."), the position is consistent with the empty state, and the empty state does not jump after loading is completed.。
  */
 @Composable
 fun EmptyNote(text: String, modifier: Modifier = Modifier, loading: Boolean = false) {
@@ -126,7 +126,7 @@ fun EmptyNote(text: String, modifier: Modifier = Modifier, loading: Boolean = fa
         Text(text, padded, style = MikaType.Body, color = c.ink3, textAlign = TextAlign.Center)
         return
     }
-    // 合并语义:读屏和测试把转圈和说明当成一个节点
+    //Merge semantics: Screen reading and testing treat circles and explanations as one node
     Column(
         padded.semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,

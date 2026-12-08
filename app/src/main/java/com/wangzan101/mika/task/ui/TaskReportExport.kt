@@ -65,7 +65,7 @@ object TaskReportExport {
         }
     }
 
-    /** 复制、分享、存文件都从这里出:目标去掉小应用页面值的标记(见 [PageValues]),拿出 App 的是原字。 */
+    /**Copying, sharing, and saving files all come from here: the target removes the mark of the page value of the small application (see [PageValues]), and the original word of the App is taken out.*/
     fun markdown(report: TaskReport): String = buildString {
         val goal = PageValues.plain(report.header.goal)
         append("# ").append(goal.replace('\n', ' ')).append("\n\n")

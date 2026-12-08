@@ -48,7 +48,7 @@ class StoredDiscordImages(
     private val maxDownloadBytes: () -> Long,
     private val room: (String) -> Boolean,
     private val openExport: (String) -> InputStream?,
-    /** 入库前缩到 read_file 的图片预算内(5 MiB),GIF 取首帧。 */
+    /** Shrink it to the image budget of read_file (5 MiB) before storing it in the database, and take the first frame of GIF.*/
     private val prepare: (ByteArray, String) -> PreparedInboundImage = ::prepareInboundImage,
 ) : DiscordImages {
 
@@ -74,8 +74,8 @@ class StoredDiscordImages(
                 val prepared = prepare(bytes, inboundImageExtension(att.contentType, att.filename))
                 currentCoroutineContext().ensureActive()
                 val safeName = "discord_${sanitizeMessageId(message.id)}_${withInboundExtension(sanitizeFilename(att.filename, index), prepared.extension)}"
-                // 暂存文件只用批内序号命名,与原始 ID / 文件名的字符和长度彻底隔离,避免同名覆盖或超长写不进去。
-                // 工作区命名仍用 safeName 交给 withTaskFiles 编号。
+                // The temporary file is named only with the serial number in the batch, and is completely isolated from the characters and length of the original ID/file name to avoid overwriting the same name or being too long to write.
+                // The workspace naming is still given by safeName to withTaskFiles numbering.
                 val staged = File(batch, "img_$index").apply { writeBytes(prepared.bytes) }
                 sources += safeName to staged
             }
@@ -122,7 +122,7 @@ class StoredDiscordImages(
         return if (clean.isBlank()) "img_$index.jpg" else clean.takeLast(64)
     }
 
-    /** 消息 ID 只用来区分不同消息:去掉路径分隔符等字符并限长,避免拼进文件名后带路径或超长。 */
+    /** The message ID is only used to distinguish different messages: remove characters such as path separators and limit the length to avoid spelling in the file name with a path or being too long.*/
     private fun sanitizeMessageId(raw: String): String {
         val clean = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.')
         return clean.ifBlank { "unknown" }.take(32)

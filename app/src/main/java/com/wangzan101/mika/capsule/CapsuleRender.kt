@@ -42,16 +42,16 @@ internal fun CapsuleController.render(s: Snapshot) {
     // The app has been handed to you: the bar at the top replaces the card
     if (shown.kind == CapsuleKind.HandedOver) resetCard()
     view = shown
-    // 扇形开着时变成急事(或 App 交到你手上):扇形直接收起(不放动效),胶囊马上照现在的样子出来
+    // When the fan is open, it becomes an emergency (or the app is handed over to you): the fan is retracted directly (no animation effect is applied), and the capsule comes out as it is now.
     if (CapsuleLauncher.closesOnChange(arcOpen, shown.kind)) closeArc(instant = true)
-    // 变成急事:入口指定的那张让开,卡片照常挑出那件事(急事排在最前)
+    // If it becomes an urgent matter: the one designated by the entrance is moved out of the way, and the card picks out that matter as usual (urgent matters come first)
     if (shown.kind.needsYou) {
         pinned = null
         savedList = false
         savedFill = null
     }
     card = if (expanded) pinned ?: CapsuleCards.of(model.cardRuns(), follow, idle, s.kept) else null
-    // 卡片里展开着哪个对话(不是被常用任务列表、填写框盖着),它办完的结果就算看过了,扇形里不再留「看结果」
+    // Which conversation is open in the card (not covered by a frequently used task list or a fill-in box), the result of it is considered to have been viewed, and there is no longer a "see result" left in the fan.
     if (!savedList && savedFill == null) (card as? CardView.Chat)?.let(CapsuleCards::conversationOf)?.let(model::viewed)
     if (expanded && card == null) resetCard()
     updateThread(card as? CardView.Chat, s.runs)
@@ -85,20 +85,20 @@ internal fun CapsuleController.render(s: Snapshot) {
     lastLook = nowLook
     applyDrag()
     place()
-    // 扇形开着:按新的样子重拼(进度变了、办完了),按钮数变了位置跟着重摆;正在收起时不动,让它缩完
+    // The fan shape is open: the work is reworked in a new way (the progress has changed, the task is completed), the number of buttons has changed and the position has been reset; it does not move when it is being folded, and it is allowed to shrink to completion.
     if (arcOpen && !arcClosing) layoutArc()
     _showing.value = true
 }
 
-/** 加上几个窗口(先一颗的,再卡片的,扇形在最上面);有一个加不上就都不要,退回通知。 */
+/** Add a few windows (first one, then card, and fan-shaped at the top); if you can’t add one, don’t leave them, and you’ll be notified.*/
 internal fun CapsuleController.openWindows(service: ScreenAccessibility): OverlayWindow? {
     val overlays = service.overlays()
     // Open the panel first so it sits under the dot: the dimmed layer during hold-to-talk does not cover the capsule
     val panel = overlays.open(OverlayPlacement(Gravity.TOP or Gravity.LEFT), touchable = false) { VoicePanelOverlay() }
-    // 正常显示的一颗:点在它外面收起贴边(半圆状态、卡片/扇形开着时由 [CapsuleEdge.shouldTuckOnOutside] 挡掉)
+    // A normally displayed one: click outside it to close the welt (blocked by [CapsuleEdge.shouldTuckOnOutside] when in semicircle state or when the card/sector is open)
     val ball = overlays.open(OverlayPlacement(Gravity.TOP or Gravity.RIGHT), onOutside = ::outside, allowOffscreen = true) { CapsuleOverlay() }
     val cardW = ball?.let { overlays.open(OverlayPlacement(Gravity.TOP or Gravity.CENTER_HORIZONTAL), ::outside) { CardOverlay() } }
-    // 扇形一块窗口:点在它外面收起扇形(没开时什么都不做)
+    // A fan-shaped window: click outside it to close the fan-shaped window (do nothing when it is not open)
     val arcW = cardW?.let { overlays.open(OverlayPlacement(Gravity.TOP or Gravity.LEFT), ::closeArc) { ArcOverlay() } }
     if (ball == null || cardW == null || arcW == null) {
         ball?.close()
@@ -146,7 +146,7 @@ internal fun CapsuleController.forget(id: String) {
 }
 
 internal fun CapsuleController.hide(clearLastLook: Boolean = false) {
-    // 框选的冻结帧不归胶囊的窗口管,胶囊下去时一起关掉,否则会盖在锁屏、来电上,capturing 也复不了位
+    // The selected freeze frame does not belong to the window management of the capsule. When the capsule goes down, it will be closed together. Otherwise, it will be covered on the lock screen and incoming calls, and the capturing will not be restored.
     regionSession.end()
     snap?.cancel()
     fadeJob?.cancel()
@@ -207,7 +207,7 @@ internal fun CapsuleController.resetCard() {
     updateThread(null, emptyList())
 }
 
-/** 几个窗口交替时显式显隐;空内容只负责排版,不承担把系统窗口旧帧撤下屏幕的职责。扇形窗口在扇形开着、收起动效放完前显示。 */
+/** Several windows are explicitly shown and hidden when they alternate; the empty content is only responsible for typesetting and does not bear the responsibility of removing the old frames of the system window from the screen. The fan window is displayed when the fan is opened and closed before the animation effect is played.*/
 internal fun CapsuleController.syncWindowVisibility() {
     val visible = capsuleWindowVisibility(expanded, cardOut, closing, arcOpen, arcClosing, launching)
     window?.setVisible(visible.capsule)
@@ -222,8 +222,8 @@ internal fun CapsuleController.syncWindowVisibility() {
  */
 internal fun CapsuleController.syncPanelWindow() {
     val w = panelWindow ?: return
-    // 扇形「说话」没有手指按着,面板上的「取消」要点得到:这时面板接触摸(压暗的那层也接住,不传给下面的 App);
-    // 长按说话时手指那一串在一颗上,面板仍不接
+    // When the fan-shaped "talk" is pressed without a finger, the key point of "cancel" on the panel is obtained: at this time, the panel receives the touch (the darkened layer also receives it and does not pass it to the app below);
+    // When I press and hold to speak, my fingers are connected to each other, but the panel still does not connect.
     w.setTouchable(talkCancellable())
     if (talk.active) {
         w.setFullScreen(true)

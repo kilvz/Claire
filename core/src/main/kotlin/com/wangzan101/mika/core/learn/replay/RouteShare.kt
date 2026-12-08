@@ -39,7 +39,7 @@ data class RouteShare(
         const val SCHEMA = 1
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-        /** 分享出 App 的是原字:模板里页面值的标记(见 [PageValues])去掉。 */
+        /**What is shared out of the App is the original word: the page value tags in the template (see [PageValues]) are removed.*/
         fun of(route: Route, title: String, summary: String = ""): RouteShare {
             val shared = route.copy(template = PageValues.plain(route.template))
             return RouteShare(route = shared, title = title, summary = summary, fingerprint = RouteFingerprint.of(shared))
@@ -65,7 +65,7 @@ object RouteFingerprint {
             d.update(LINE)
         }
         line(*r.packages.sorted().toTypedArray())
-        // 模板按原字算(页面值的标记不算不同,见 PageValues)
+        //Templates are counted according to the original words (the tags of the page values ​​are not different, see PageValues)
         line(PageValues.plain(r.template), r.slots.toString())
         r.steps.forEach { s -> line(s.tool, s.argsJson, s.target?.encoded().orEmpty()) }
         return d.digest().joinToString("") { "%02x".format(it) }

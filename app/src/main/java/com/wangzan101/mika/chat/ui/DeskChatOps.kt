@@ -195,7 +195,7 @@ internal class DeskChatOps(
     /** Whether title generation has already run through this entry point. */
     @Volatile private var named = false
 
-    /** 聊天页给执行器的原话核对:落在用户说过的哪一句里(先看正在回的这一句,再从近往远,按 [DeskWords.matches]),交出那一整句。 */
+    /** The chat page checks the original words of the executor: which sentence the user said falls within it (first look at the sentence being replied, then press [DeskWords.matches] from near to far), and hand over the entire sentence.*/
     private val words = object : DeskWords {
         override fun said(fragment: String): String? {
             current?.takeIf { DeskWords.matches(it, fragment) }?.let { return it }
@@ -206,9 +206,9 @@ internal class DeskChatOps(
     }
 
     /**
-     * 把 [text](已带上引用)交给前台:马上加一行用户气泡和「在想」,回话在后台流进来。
-     * 没配模型时不发,界面上拦下并引导去模型设置,返回 false。
-     * 编辑重发的 [beforeSend] 在找到这次用的模型后执行,截断旧轮次失败时也不发。
+     * Hand [text](with quote) to the front desk: immediately add a line of user bubbles and "thinking", and the replies will flow in in the background.
+   * If there is no model configured, it will not be sent. It will be blocked on the interface and guided to the model settings, and return false.e。
+   * Edit resend [beforeSend] to be executed after finding the model used this time, and will not truncate the old round if it fails.。
      */
     fun send(
         text: String,
@@ -416,7 +416,7 @@ internal class DeskChatOps(
         }
         autoRead(runId)
         withContext(NonCancellable) {
-            // 文件卡片、小应用卡片后补:读子会话要走 IO,不能挡在结果原文前面,也不随停止丢掉
+            // File cards and small application cards are supplemented: IO is used to read sub-sessions, and cannot be blocked in front of the original text of the results, nor are they discarded when stopped.
             val output = taskOutput(taskId)
             if (output.files.isNotEmpty() || output.miniapps.isNotEmpty()) update(runId) { it.copy(files = output.files, miniapps = output.miniapps) }
             persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = at, deskTasks = listOf(taskId), miniapps = output.miniapps), output.files)
@@ -549,9 +549,9 @@ internal class DeskChatOps(
     }
 
     /**
-     * 正常说完的这一轮按设置自动朗读;停下的不读(任务路径停下的一轮为 Cancelled,也不读)。
-     * 只派了任务、没说话的一轮不读:迁移后的朗读入口对空文本也会先解析朗读模型,解析失败会报错。
-     * 汇报在后台线程上收尾;去重键和任务路径一样在 [ChatViewModel.scope] 里读写,所以切回那里再做。
+   * Press the setting to automatically read the round after normal speaking; the stopped round will not be read (the round stopped in the task path is Canceled, and it will not be read either)。
+   * Around that only assigns tasks and does not speak will not be read: the migrated reading entrance will also parse the reading model first for empty text, and a report will be reported if the parsing fails. False。
+   * The report ends on the background thread; the deduplication key and the task path are read and written in [ChatViewModel.scope], so switch back there. do。
      */
     private fun autoRead(runId: String) {
         vm.scope.launch {
@@ -587,7 +587,7 @@ internal class DeskChatOps(
         withContext(vm.io) { runCatching { vm.store.append(conversationId, turn, files) } }
     }
 
-    /** 后台任务 [taskId](它的子会话)最近一轮的文件和小应用:汇报那一行跟着出文件卡片、小应用卡片,和在子会话里看到的一样。 */
+    /** Background tasks [taskId] (its sub-session)’s latest round of files and small applications: The line reporting is followed by file cards and small application cards, which are the same as those seen in the sub-session. */
     private suspend fun taskOutput(taskId: String): TaskOutput =
         withContext(vm.io) { DeskNotifier.taskOutput(vm.store, taskId) }
 

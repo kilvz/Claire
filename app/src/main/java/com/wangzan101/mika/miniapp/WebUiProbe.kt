@@ -24,11 +24,11 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 试跑新版界面（设计稿 §11.3 第 4 步）：主线程上建一个不加进窗口的 WebView（按 360×640 dp 排版），
- * 把这次的文件写进 `cacheDir/miniapp-probe/<随机>/`，用假的 `window.mika` 加载入口（不碰任何小应用的库），
- * 看 [WAIT_MS] 毫秒。收集：控制台的 ERROR（含未捕获的脚本错误、被 CSP 挡下的联网和 WebSocket）、小应用自己两个地址上 4xx/5xx 的请求、
- * 假桥记下的失败（调了清单里没有的动作），以及组件画出来的错误框（`.mk-error`：表、列不存在等）。
- * 结束后 destroy WebView、删临时目录。返回的每条是给模型看的英文原话，空列表即没问题。
+ *Test run the new version of the interface (Design Draft §11.3 Step 4): Build a WebView on the main thread without adding a window (typesetting at 360×640 dp)，
+ *Write this file into `cacheDir/miniapp-probe/<random>/` and use the fake `window.mika` to load the entry (without touching any small application libraries)，
+ *Look at [WAIT_MS] milliseconds. Collection: console ERROR (including uncaught script errors, networking and WebSocket blocked by CSP), 4xx/5xx requests on the two addresses of the applet itself、
+ *The failure recorded by the fake bridge (an action not in the list was adjusted), and the error box drawn by the component (`.mk-error`: table, column does not exist, etc.)。
+ *After completion, destroy WebView and delete the temporary directory. Each item returned is the original English sentence for the model to read. An empty list is fine.。
  */
 class WebUiProbe(context: Context) : UiProbe {
     private val app = context.applicationContext
@@ -55,7 +55,7 @@ class WebUiProbe(context: Context) : UiProbe {
             web.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
             web.layout(0, 0, w, h)
             MiniAppWebSetup.install(web, PROBE_ID, dir, manifest, bridge = null, probeMode = true)
-            // 包一层：拦截和跳转照 install 的规矩，另外记下自己地址上失败的请求
+            //Package level: intercept and jump according to the rules of install, and also note down the failed requests on your own address.
             val inner = web.webViewClient
             web.webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
@@ -69,7 +69,7 @@ class WebUiProbe(context: Context) : UiProbe {
 
                 override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
                     val host = request.url.host
-                    // WebView 自己会去取 /favicon.ico，页面没写它，不算页面的错
+                    //WebView will fetch /favicon.ico by itself. If the page does not write it, it is not the fault of the page.
                     if (request.url.path == FAVICON) return
                     if (host == MiniAppWebSetup.APP_HOST || host == MiniAppWebSetup.LIB_HOST) {
                         errors += "HTTP ${response.statusCode} ${short(request.url.toString())}"
@@ -81,7 +81,7 @@ class WebUiProbe(context: Context) : UiProbe {
             web.webChromeClient = object : WebChromeClient() {
                 override fun onConsoleMessage(m: ConsoleMessage): Boolean {
                     if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                        // 被 CSP 挡下的联网（含 WebSocket）也在这里报出来；没声明 net 时告诉模型为什么
+                        //Network connections blocked by CSP (including WebSocket) are also reported here; when net is not declared, tell the model why
                         val hint = if (CSP_MARK in m.message() && "net" !in manifest.uses) NET_HINT else ""
                         errors += "console error: ${m.message()} (${short(m.sourceId())}:${m.lineNumber()})$hint"
                     }
@@ -98,13 +98,13 @@ class WebUiProbe(context: Context) : UiProbe {
         return errors.distinct()
     }
 
-    /** 假桥记下的失败和组件里的错误框；页面不响应时为 null。 */
+    /**Fake bridge logged failures and error boxes in components; null if the page is unresponsive.*/
     private suspend fun collected(web: WebView): List<String>? {
         val reply = CompletableDeferred<String?>()
         web.evaluateJavascript(COLLECT) { reply.complete(it) }
         val raw = withTimeoutOrNull(COLLECT_WAIT_MS) { reply.await() } ?: return null
         return runCatching {
-            // evaluateJavascript 回的是 JSON：JS 里 JSON.stringify 出的字符串再被编码成一个 JSON 字符串
+            //evaluateJavascript returns JSON: the string from JSON.stringify in JS is then encoded into a JSON string
             val inner = (Json.parseToJsonElement(raw) as JsonPrimitive).content
             (Json.parseToJsonElement(inner) as JsonArray).map { (it as JsonPrimitive).content }
         }.getOrElse {

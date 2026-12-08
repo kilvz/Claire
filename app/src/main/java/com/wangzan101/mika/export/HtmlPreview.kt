@@ -19,11 +19,11 @@ import java.io.File
 
 internal const val HTML_PREVIEW_ORIGIN = "https://appassets.androidplatform.net"
 
-/** 一次 HTML 预览的 WebView 与暂存目录由同一个会话持有，释放顺序固定且可重复调用。 */
+/** The WebView and temporary directory of an HTML preview are held by the same session, the release order is fixed and can be called repeatedly.*/
 internal class HtmlPreviewSession(
     context: Context,
     val preview: ExportPreview.Html,
-    /** 页面加载完时调一次(导出 PDF 要等排版好了再交给系统打印)。 */
+    /** Adjust it once when the page is loaded (when exporting a PDF, you have to wait until it is typeset and then hand it over to the system for printing).*/
     private val onLoaded: ((WebView) -> Unit)? = null,
 ) {
     private var loaded = false

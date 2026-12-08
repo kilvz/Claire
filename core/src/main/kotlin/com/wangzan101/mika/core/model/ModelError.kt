@@ -33,14 +33,14 @@ sealed class ModelError(message: String, cause: Throwable? = null) : Exception(m
     class ModelNotFound(val model: String = "", val detail: String = "") :
         ModelError(if (model.isEmpty()) "Model not found" else "Model \"$model\" not found")
     /**
-     * 服务商有这个模型,这个账号却用不了(没开通、没权限、没买);[detail] 是服务端的原话(截短),没有为空。
-     * 换一个模型或到服务商后台开通才行,重试没用。见 [ModelAccessErrors]。
-     * [status] 是上游回的 HTTP 状态(不知道为 0):429 是这个账号在该模型上额度为零,403 是这个账号没开通或没权限。
-     * 这两种都按账号算,换同一服务商的另一把 Key(可能是另一个账号)也许就行,见 [keyRejectionOf]。
+     *The service provider has this model, but this account cannot be used (not activated, not authorized, not purchased); [detail] is the original words of the server (truncated), if not, it is empty。
+     *Just change a model or go to the service provider's backend to activate it. Trying again is useless. See [ModelAccessErrors]。
+     *[status] is the HTTP status returned by the upstream (I don’t know if it is 0): 429 means that the account has a limit of zero on this model, 403 means that the account has not been opened or has no permissions。
+     *Both of these are calculated based on the account. It may be enough to change to another Key from the same service provider (maybe another account). See [keyRejectionOf]。
      */
     class ModelNotAvailable(val model: String = "", val detail: String = "", val status: Int = 0) :
-        ModelError(if (model.isEmpty()) "这个账号用不了该模型(没开通或没权限)" else "这个账号用不了模型「$model」(没开通或没权限)")
-    /** 服务端明说这个模型不支持调用工具(带工具的请求被拒)。Mika 干活靠工具,它当不了主模型。 */
+        ModelError(if (model.isEmpty()) "This account cannot use this model (it is not activated or has no permission)" else "This account cannot use the model \"$model\" (it is not activated or has no permission)")
+    /**The server clearly stated that this model does not support calling tools (requests with tools were rejected). Mika relies on tools to work, it cannot be used as a master model.*/
     class ToolsUnsupported(val model: String = "") :
         ModelError(if (model.isEmpty()) "This model does not support tool calling" else "Model \"$model\" does not support tool calling")
     class Network(cause: Throwable? = null) : ModelError("Network connection failed", cause)
@@ -79,15 +79,15 @@ sealed class ModelError(message: String, cause: Throwable? = null) : Exception(m
      * this provider's API Key must be used instead. [account] is which provider, [detail] is the provider's wording (clipped), empty when absent.
      */
     class AccountPlanNotAllowed(val account: String, val detail: String = "") :
-        ModelError("你的${account}订阅档位不能用这个接口")
+        ModelError("Your ${account} subscription level cannot use this interface.")
     /**
-     * 回复读不懂。[inStream] 为真的是流式回复途中坏了(帧不是合法 JSON、成功响应却没有内容、工具调用流缺名称或编号):
-     * 中转或服务商偶发的坏帧、空流,和 [StreamCut] 一样是一时的,重发同一个请求通常就好,同一条路重试、重试耗尽再换备援
-     * (见 [ModelErrors.streamFault])。整份回复的格式不符(非流式、或根本不是事件流)是确定性的,不重试。
+     *I can't read the reply. [inStream] is true because the streaming reply is broken (the frame is not legal JSON, the response is successful but there is no content, the tool call stream lacks a name or number):
+     * Occasional bad frames and empty streams from the relay or service provider are temporary like [StreamCut]. It is usually fine to resend the same request. Retry on the same path and switch to backup when the retries are exhausted.
+     *(See [ModelErrors.streamFault]). The entire reply does not conform to the format (not streaming, or is not an event stream at all). It is deterministic and does not retry.。
      */
     class BadResponse(val detail: String = "", cause: Throwable? = null, val inStream: Boolean = false) :
-        ModelError(if (detail.isEmpty()) "模型返回了无法解析的内容" else "模型返回了无法解析的内容: $detail", cause) {
-        /** 同一个错误,记为流式途中出的。 */
+        ModelError(if (detail.isEmpty()) "The model returned unresolved content" else "The model returned unresolved content: $detail", cause) {
+        /**The same error is recorded as occurring during streaming.*/
         fun inStream(): BadResponse = if (inStream) this else BadResponse(detail, cause, inStream = true)
     }
     /**
@@ -117,8 +117,8 @@ object ModelErrors {
     }
 
     /**
-     * 这一次流式回复本身坏了:途中断开([ModelError.StreamCut]),或途中收到读不懂的内容([ModelError.BadResponse.inStream])。
-     * 重试、换备援、熔断都把这两种当同一类。
+     *This time the streaming reply itself is broken: it is disconnected on the way ([ModelError.StreamCut]), or unreadable content is received on the way ([ModelError.BadResponse.inStream])。
+     *Retry, backup, and circuit breaker are considered to be of the same category.。
      */
     fun streamFault(e: Throwable): Boolean = e is ModelError.StreamCut || (e is ModelError.BadResponse && e.inStream)
 }

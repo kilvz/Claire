@@ -47,7 +47,7 @@ class Transcriber(
         val format = formatOf(mime)
         val request = when (method) {
             TranscribeMethod.AudioTranscriptions -> {
-                // 服务商已下线的模型换成替代(见 RetiredVoiceModels),兜住还没迁进语音目录的旧配置
+                //Replace the models that have been offline by the service provider (see RetiredVoiceModels), and retain the old configurations that have not been moved to the voice directory.
                 val sent = RetiredVoiceModels.current(RetiredVoiceModels.hostOf(base), VoiceCapability.STT, model)
                 val body = MultipartBody.Builder().setType(MultipartBody.FORM)
                     .addFormDataPart("file", filename, wav.toRequestBody(mime.toMediaType()))
@@ -92,7 +92,7 @@ class Transcriber(
                         })
                     })
                 }
-                // 和对话适配器一样:/v1beta 在这里补上;地址末尾已带的(语音服务自带的地址)先去掉,免得重复
+                //The same as the conversation adapter: /v1beta is added here; the address that is already at the end of the address (the address that comes with the voice service) is removed first to avoid duplication.
                 builder("${base.removeSuffix("/v1beta")}/v1beta/models/$model:generateContent", key, gemini).post(payload.toString().toRequestBody(JSON)).build()
             }
         }
@@ -152,13 +152,13 @@ class Transcriber(
         private val JSON = "application/json".toMediaType()
 
         /**
-         * 整段转写里指定语言的字段名:gpt-transcribe 一族(含带日期的版本)用数组 `languages[]` 代替单个 `language`,
-         * 两个不能同时发(OpenAI speech-to-text 文档);其它模型照旧 `language`。
+         *The field name of the specified language in the entire transcription: the gpt-transcribe family (including the dated version) uses the array `languages[]` instead of a single `language`,
+         *Both cannot be sent at the same time (OpenAI speech-to-text document); other models remain `language`。
          */
         internal fun languageField(model: String): String =
             if (model.startsWith("gpt-transcribe")) "languages[]" else "language"
 
-        /** 发给模型的指令:只要原话,不要解释(模型面向英文)。 */
+        /**Instructions given to the model: Just the exact words, no explanation required (the model is in English).*/
         private const val INSTRUCTION = "Transcribe this recording word for word. Output only the transcript text."
 
         /** Whether this provider can do speech-to-text: OpenAI-compatible with a key, Responses and Gemini can; Anthropic and account sign-in cannot. */

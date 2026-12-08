@@ -71,7 +71,7 @@ object FileViewer {
         start(context, Intent.createChooser(intent, name), tr(R.string.viewer_no_open_app))
     }
 
-    /** 分享:把文件发给别的 App(带读取授权)。[exclude] 是分享面板里不列的目标(比如 Mika 自己收不了的入口)。 */
+    /**Share: Send files to other apps (with read authorization). [exclude] refers to targets that are not listed in the sharing panel (such as entries that Mika cannot close by herself).*/
     fun share(context: Context, uri: Uri, name: String, exclude: List<ComponentName> = emptyList()) {
         val intent = Intent(Intent.ACTION_SEND).setType(mimeOf(context, uri)).putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

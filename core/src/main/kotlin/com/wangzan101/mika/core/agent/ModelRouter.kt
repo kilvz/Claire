@@ -104,10 +104,10 @@ class ModelRouter(
             Verb.PhoneRun, Verb.Collect, Verb.PhoneFind, Verb.PhoneDialog, Verb.PhoneGesture, Verb.PhoneCommand,
             // What runs as root is a command written by the model: like phone_system_command, only the primary model may write it
             Verb.RootCommand) +
-            // 沙箱里跑的是模型写的命令:只让主模型写
+            //The commands written by the model are run in the sandbox: only the main model is allowed to write
             setOf(Verb.RunCommand, Verb.RunBundledScript, Verb.ReadFile, Verb.WriteFile, Verb.SearchFiles, Verb.ShareFile, Verb.ViewImage, Verb.ListFolderFiles,
                 Verb.EditFile, Verb.ListFiles, Verb.JobStatus, Verb.JobOutput, Verb.JobStop)
-        /** 只能由主模型给出的调用([name] 是工具名,[verb] 是它做的动作)。 */
+        /**Calls that can only be given by the main model ([name] is the tool name, [verb] is the action it does).*/
         fun mainOnly(name: String, verb: Verb?): Boolean = name == DO_STEPS_TOOL || verb in MAIN_ONLY_VERBS
 
         /** The step after these actions counts as recovery (the user was waited for). */

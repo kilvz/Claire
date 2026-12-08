@@ -81,9 +81,9 @@ fun DeveloperOptionsScreen(
     deviceFiles: Boolean = false,
     onDeviceFiles: (Boolean) -> Unit = {},
     onDeviceDirectories: (() -> Unit)? = null,
-    /** 「小应用库自检」：返回失败项，空即全过；为 null 时不显示这一行。 */
+    /**"Mini Application Library Self-Test": Returns failed items. If empty, it means all passed; if it is null, this line will not be displayed.*/
     onMiniAppSelfTest: (suspend () -> List<String>)? = null,
-    /** 「装入样板小应用」：装好后由它打开账本；抛错时这一行显示原因。为 null 时不显示。 */
+    /**"Load the sample applet": After it is installed, it will open the ledger; when an error occurs, this line displays the reason. Not displayed when null.*/
     onInstallMiniAppSamples: (suspend () -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {

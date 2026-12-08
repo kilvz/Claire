@@ -6,8 +6,8 @@ import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 
 /**
- * 把一页 HTML 读成给模型看的文字:标题、正文(标题行前加 #、列表项前加 -)和页里的链接。
- * 去掉脚本、样式、导航、页脚、侧栏和表单;页里只有一篇 article 时只读它,否则有 main 读 main,都没有读整个 body。
+ *Read a page of HTML into text for the model: title, body text (add # before the title line, add - before the list item) and links in the page。
+ *Remove scripts, styles, navigation, footers, sidebars and forms; when there is only one article in the page, only read it; otherwise, if there is main, the entire body will not be read.。
  */
 internal object HtmlReader {
     data class Read(val title: String, val text: String, val links: List<String>)
@@ -46,7 +46,7 @@ internal object HtmlReader {
                         node.childNodes().forEach { render(it, out, blocks) }
                         out.append("\n\n")
                     }
-                    // 列表项之间不空行:每项只在前面换行,列表本身是块,结束时换行
+                    //There are no blank lines between list items: each item only breaks at the beginning, the list itself is a block, and breaks at the end
                     tag == "li" -> {
                         out.append("\n- ")
                         node.childNodes().forEach { render(it, out, blocks) }
@@ -73,14 +73,14 @@ internal object HtmlReader {
         }
     }
 
-    /** 正文照常整理空行和空格,预格式化块单独保留。 */
+    /**The main text is sorted with blank lines and spaces as usual, and the preformatted blocks are kept separately.*/
     private fun flushProse(prose: StringBuilder, blocks: MutableList<String>) {
         val text = tidy(prose)
         if (text.isNotEmpty()) blocks += text
         prose.clear()
     }
 
-    /** 每行去掉首尾空白,连着的空行并成一个。 */
+    /**Remove leading and trailing blanks from each line, and merge consecutive blank lines into one.*/
     private fun tidy(raw: CharSequence): String {
         val lines = raw.lines().map { it.replace(SPACES, " ").trim().removeSuffix(" |").trim() }
         val out = StringBuilder()

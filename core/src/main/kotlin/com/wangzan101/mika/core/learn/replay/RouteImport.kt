@@ -7,36 +7,36 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
-/** 导入失败:[kind] 给界面选说法,[problems] 是 [RouteShareLint] 查出的逐条问题。 */
+/**Import failed: [kind] Select a statement for the interface, [problems] are the problems detected by [RouteShareLint].*/
 class RouteImportException(val kind: Kind, val problems: List<String> = emptyList()) :
     IllegalArgumentException("${kind.name}${if (problems.isEmpty()) "" else ": " + problems.joinToString("; ")}") {
     enum class Kind {
-        /** 不是一条分享的路线(不是 JSON、缺字段、字段类型不对)。 */
+        /**Not a shared route (not JSON, missing fields, incorrect field types).*/
         NotRoute,
-        /** 分享格式的版本这一版认不出。 */
+        /**The version in shared format is not recognized by this version.*/
         Unsupported,
-        /** 认得出,但过不了 [RouteShareLint]。 */
+        /**Recognized, but unable to pass [RouteShareLint].*/
         Invalid,
     }
 }
 
 /**
- * 路线的导出与导入(设置 › 记住的操作路线):导出成 [RouteShare] 的 JSON 文字;导入先解析、校验,
- * 预览确认后换成本机的一条路线。只是文件/文字互传,不经任何注册表。
+ *Export and import of routes (Settings › Remembered operation routes): Export to JSON text of [RouteShare]; parse and verify before importing,
+ *After preview confirmation, switch to a route of the local machine. Just file/text transfer, without any registration form。
  */
 object RouteImport {
-    /** 列表和分享里给人看的名字:导入时取的标题,没有就是模板原字。 */
+    /**The name shown in the list and sharing: the title taken when importing, otherwise it is the original word of the template.*/
     fun displayName(r: Route): String = r.title?.takeIf { it.isNotBlank() } ?: PageValues.plain(r.template)
 
-    /** 导出:自己的使用记录(成功/失误计数、停用、最近使用时间)不带出去。 */
+    /**Export: Your own usage records (success/error count, deactivation, recent usage time) will not be exported.*/
     fun export(route: Route): RouteShare = RouteShare.of(
         route.copy(successes = 0, consecutiveMisses = 0, missStep = null, disabled = false, lastUsedMs = 0L),
         displayName(route),
     )
 
     /**
-     * 解析别人分享来的文字:取第一个 `{` 到最后一个 `}`(聊天软件里转来的常带前后的话),
-     * 再过 [RouteShareLint]。不成时抛 [RouteImportException]。
+     *Parse the text shared by others: take the first `{` to the last `}` (words transferred from chat software are often preceded and followed),
+     *Go through [RouteShareLint]. Throw [RouteImportException] when failed。
      */
     fun parse(text: String, tools: ToolIndex): RouteShare {
         val start = text.indexOf('{')
@@ -57,23 +57,23 @@ object RouteImport {
         return share
     }
 
-    /** 收下时存成本机的一条:新编号、名字取分享标题、使用记录从零开始。 */
+    /**When you accept it, a record of the local machine will be saved: new number, name and share title, and usage records starting from scratch.*/
     fun toLocal(share: RouteShare, id: String, nowMs: Long, title: String = share.title): Route = share.route.copy(
         id = id, title = title, successes = 0, consecutiveMisses = 0, missStep = null, disabled = false, lastUsedMs = nowMs,
     )
 
-    /** 覆盖时 [route] 使用确认框里那条路线的编号,沿用那条路线的使用记录。 */
+    /**When overwriting [route], use the number of the route in the confirmation box and follow the usage record of that route.*/
     fun save(store: RouteStore, route: Route, overwrite: Boolean) {
         if (overwrite) store.update(route.id) { replacing(route, listOf(it)) }
         else store.put(route)
     }
 
-    /** 按模板查找可能被覆盖的路线。 */
+    /**Find potentially covered routes by template.*/
     fun duplicates(route: Route, existing: List<Route>): List<Route> = existing.filter { sameTemplate(it, route) }
 
     /**
-     * 另存副本的名字:[base] 没被占用就用它,否则 `base (2)`、`base (3)`……取第一个空着的;
-     * [base] 自己已带 ` (n)` 时从原名接着编,不叠成 `X (2) (2)`。
+     *The name of the saved copy: [base] If it is not occupied, use it, otherwise `base (2)`, `base (3)`...take the first empty one;
+     *[base] When you already have ` (n)`, continue from the original name and do not fold it into `X (2) (2)`.。
      */
     fun copyName(base: String, taken: Collection<String>): String {
         if (base !in taken) return base

@@ -75,9 +75,9 @@ internal fun findInChunks(chunks: List<String>, query: String): TextFinds {
 }
 
 /**
- * Markdown 里的一处命中:[block] 是顶层第几块,[text] 是命中的那段文字本身,
- * [occurrence] 是它在这一段里第几次出现 —— 显示时靠这两个认出「当前这一处」。
- * [piece] 是这段文字在这一块里排第几段:同一块里文字相同的两段(表格里两格都是「是」)也是两处不同的命中。
+ *A hit in Markdown: [block] is the top-level block, [text] is the hit text itself,
+ *[occurrence] is the number of times it appears in this paragraph - rely on these two to identify "the current place" when it is displayed。
+ *[piece] is the paragraph in which this text is ranked in this block: two paragraphs with the same text in the same block (both boxes in the table are "yes") are also two different hits.。
  */
 internal data class BlockHit(val block: Int, val text: CharSequence, val occurrence: Int, val piece: Int)
 

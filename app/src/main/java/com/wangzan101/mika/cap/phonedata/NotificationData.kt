@@ -9,8 +9,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 通知栏里现有的通知。通知访问权限连着时从监听服务直接拿(和主动能力开没开无关);没连上时由内置助手跑
- * `dumpsys notification --noredact` 拿原文。都拿不到才报错。notices_read(主动能力攒的这两天记录与归纳)照旧在。
+ * Existing notifications in the notification bar. When the notification access permission is connected, it is obtained directly from the listening service (it has nothing to do with whether the active ability is turned on or not); when it is not connected, it is run by the built-in assistant.
+ *`dumpsys notification --noredact` Get the original text. I reported an error when I couldn't get it. notices_read (the record and summary of the past two days accumulated by active ability) is still the same in。
  */
 internal class NotificationData(private val context: Context, private val shell: ShellBroker) {
     suspend fun read(args: JsonObject): JsonObject {
@@ -39,7 +39,7 @@ internal class NotificationData(private val context: Context, private val shell:
         val out = shell.run("dumpsys notification --noredact")?.takeIf { it.first == 0 }?.second
             ?: return failResult("notifications_unavailable",
                 "Mika has no notification access and the built-in helper is not running. Pull down the notification shade on screen instead.")
-        // dumpsys 的格式各家不一:按 NotificationRecord 切段,只挑包名、标题、正文几行
+        // The format of dumpsys varies from company to company: cut into segments according to NotificationRecord, and only select the package name, title, and text lines.
         val items = out.split("NotificationRecord(").drop(1).mapNotNull { block ->
             val p = Regex("pkg=(\\S+)").find(block)?.groupValues?.get(1) ?: return@mapNotNull null
             val title = Regex("android\\.title=\\S+ \\((.*)\\)").find(block)?.groupValues?.get(1)

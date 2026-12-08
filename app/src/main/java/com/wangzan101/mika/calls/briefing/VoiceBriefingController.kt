@@ -194,7 +194,7 @@ class VoiceBriefingController internal constructor(
                                         }
                                     }
                                     VolcRealtimeEvent.UserTranscriptionFailed, VolcRealtimeEvent.PriorUserTranscriptionFailed ->
-                                        throw VoiceBriefingFailure("本句未能完整识别，未拨号；请重新交代")
+                                        throw VoiceBriefingFailure("This sentence could not be fully recognized and the number was not dialed; please explain again.")
                                     else -> Unit
                                 }
                                 authorized != null

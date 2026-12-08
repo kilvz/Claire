@@ -48,7 +48,7 @@ class StoredSlackImages(
     private val maxDownloadBytes: () -> Long,
     private val room: (String) -> Boolean,
     private val openExport: (String) -> InputStream?,
-    /** 入库前缩到 read_file 的图片预算内(5 MiB),GIF 取首帧。 */
+    /**Shrink it to the image budget of read_file (5 MiB) before storing it in the database, and take the first frame of GIF.*/
     private val prepare: (ByteArray, String) -> PreparedInboundImage = ::prepareInboundImage,
 ) : SlackImages {
 
@@ -75,8 +75,8 @@ class StoredSlackImages(
                 val prepared = prepare(bytes, inboundImageExtension(f.mimetype, f.name))
                 currentCoroutineContext().ensureActive()
                 val safeName = "slack_${withInboundExtension(sanitizeFilename(f.id.ifBlank { index.toString() }, f.name), prepared.extension)}"
-                // 暂存文件只用批内序号命名,与 file.id / 文件名的字符和长度彻底隔离,避免同名覆盖或超长写不进去。
-                // 工作区命名仍用 safeName 交给 withTaskFiles 编号。
+                //The temporary file is only named with the serial number in the batch, and is completely isolated from the characters and length of file.id / file name to avoid overwriting the same name or being unable to write if it is too long.
+                //The workspace naming is still given by safeName to withTaskFiles numbering.
                 val staged = File(batch, "img_$index").apply { writeBytes(prepared.bytes) }
                 sources += safeName to staged
             }
@@ -118,11 +118,11 @@ class StoredSlackImages(
     }
 
     private fun sanitizeFilename(prefix: String, raw: String): String {
-        // 前缀同样清洗并限长:正常的 Slack file.id 很短,截到 32 字符既保留区分度,又保证整串不超长、不带路径分隔符。
+        //The prefix is ​​also cleaned and length-limited: the normal Slack file.id is very short, and truncated to 32 characters not only retains the distinction, but also ensures that the entire string is not too long and does not include path separators.
         val safePrefix = prefix.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.')
             .ifBlank { "file" }.take(32)
         val clean = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.').ifBlank { "img.jpg" }
-        // 只截清洗后的文件名本身,并给唯一前缀留出位置;截断整串会把 file.id 前缀丢掉,导致同名文件相互覆盖。
+        //Only the cleaned file name itself is truncated, leaving space for a unique prefix; truncating the entire string will lose the file.id prefix, causing files with the same name to overwrite each other.
         val room = (64 - safePrefix.length - 1).coerceAtLeast(1)
         return "${safePrefix}_${clean.takeLast(room)}"
     }

@@ -10,12 +10,12 @@ import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
 import com.wangzan101.mika.settings.MikaPause
 import com.wangzan101.mika.ui.MainActivity
 
-/** 自动协助的结果:[Done] 做完或不用做;[Stopped] 用户暂停、离开了设置或无障碍断了,没去点;[Failed] 点到一半没找到要点的地方。 */
+/** The results of automatic assistance: [Done] Finished or no need to do it; [Stopped] The user paused, left the settings or the accessibility was interrupted, and did not click; [Failed] The key point was not found in the middle of the click.*/
 internal enum class AssistOutcome { Done, Stopped, Failed }
 
 /**
- * 用户点了一次自动协助:替用户点开开发者选项、USB 调试和配对窗口,系统弹出的确认仍由用户自己点。
- * 中途没成([AssistOutcome.Failed])时,如果还停在系统设置里,就把 Mika 叫回前台,引导页退回手动步骤。
+ *The user clicks on automatic assistance once: the developer options, USB debugging and pairing windows are opened for the user, and the confirmation that the system pops up is still by the user.。
+ *When it fails ([AssistOutcome.Failed]), if it is still stuck in the system settings, Mika will be called back to the front desk, and the boot page will return to the manual step.。
  */
 internal suspend fun runAssistedDeveloperSetup(
     phone: PhoneServices,

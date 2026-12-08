@@ -18,8 +18,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.wangzan101.mika.capsule.CapsuleController.Companion.IME_SHRINK_JUMP_DP
 
-// 胶囊:空闲对话的加载、翻历史与定时淡出
-/** 点开空闲图标:先读用户此刻在哪个对话([loadIdle]),再展开(来回由 [updateThread] 读)。 */
+// Capsule: loading, browsing history and timed fade-out of idle conversations
+/** Click on the idle icon: first read which conversation the user is in at the moment ([loadIdle]), and then expand it (return to read through [updateThread]).*/
 internal fun CapsuleController.openIdle(): Job =
     scope.launch {
         idle = loadIdle()
@@ -149,8 +149,8 @@ internal fun CapsuleController.fade() {
     val idleFor = if (lastActive == 0L) CapsuleFade.IDLE_MS else (System.currentTimeMillis() - lastActive).coerceAtLeast(0L)
     val wantHidden = CapsuleEdge.hidden(last?.hideAtEdge == true, v.kind, v.pill, v.needCount,
         expanded || arcOpen || capturing, dragging, talk.active, note != null, idleFor)
-    // 收起:先让一颗放一遍收起动效([OverlayMotion] 的 open=false),播完由 [finishTuck] 挪窗口、下一帧换半圆;
-    // 收起过程中又醒了(点它、拖它、来了新事项)就把动效放回去
+    // Collapse: First let one play once and close the animation ([OverlayMotion]'s open=false). After playing, use [finishTuck] to move the window and change the semicircle in the next frame;
+    // If you wake up again during the process of folding it (click it, drag it, or a new item comes), put the animation back.
     if (tucking && !wantHidden) tucking = false
     if (tuckPending && !wantHidden) {
         // Woke on the frame just before the half-circle switch: move the window back to the docked position and skip the switch

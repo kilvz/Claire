@@ -47,8 +47,8 @@ data class DiscordPairingSession(
 )
 
 /**
- * 单账号、只收主人私信的 Discord 机器人运行时。网关长连接由 [DiscordService] 保活,
- * 任务进 TaskService;路由、收件规则、保活服务、网络切换都用 `channel/` 里和微信、Telegram 共用的那一套。
+ *Runtime for a single-account Discord bot that only accepts private messages from the owner. The gateway long connection is maintained by [DiscordService],
+ *Tasks enter TaskService; routing, receiving rules, keep-alive services, and network switching all use the same one in `channel/` that is shared with WeChat and Telegram.SET。
  */
 class DiscordRuntime(
     private val context: Context,
@@ -62,7 +62,7 @@ class DiscordRuntime(
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS),
     )
-    /** 同一份代理设置和连接池;长连接不设读超时,靠 ping 保活。 */
+    /** The same proxy settings and connection pool; long connections have no read timeout and rely on ping to keep them alive.*/
     private val socketHttp = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(30, TimeUnit.SECONDS).build()
     private val api = DiscordApi(http)
     private val gateway = DiscordGateway(socketHttp)
@@ -124,7 +124,7 @@ class DiscordRuntime(
         monitor = null
         registration?.close()
         registration = null
-        // token 失效时已改成「需要重新绑定」;服务随后销毁再调到这里,别把它盖回「已关闭」
+        // When the token expires, it has been changed to "requires rebinding"; the service is then destroyed and transferred here, do not cover it back to "closed"
         _state.value = if (store.current() == null || _state.value == ChannelConnectionState.NeedsBinding)
             ChannelConnectionState.NeedsBinding else ChannelConnectionState.Off
     }
@@ -174,8 +174,8 @@ class DiscordRuntime(
     }
 
     /**
-     * 等用户在私信里发配对码。网关随时可能让会话正常结束(要求重连、会话失效),那就接着连,
-     * 直到收到配对码;连接出错(token 被拒等)直接抛给调用方,不会一直卡在等待里。
+   * Wait for the user to send the pairing code in a private message. The gateway may allow the session to end normally at any time (requiring reconnection, session invalidation), then continue connection,
+   * Until the pairing code is received; connection errors (token rejected, etc.) are directly thrown to the caller, and will not be stuck waiting.。
      */
     suspend fun awaitPairing(
         rawToken: String,
@@ -249,13 +249,13 @@ class DiscordRuntime(
                         is DiscordGateway.Event.Message -> channel.handleIncoming(event.message)
                     }
                 }
-                // 服务端要求重连、会话结束:带着续接信息马上重连
+                // The server requests reconnection and the session ends: reconnect immediately with the connection information.
                 _state.value = ChannelConnectionState.Connecting
                 delay(SESSION_RESTART_MS)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: DiscordAuthException) {
-                // token 被重置或机器人被删:重试不会好。关掉接收、改成「需要重新绑定」、停掉保活服务
+                // The token was reset or the bot was deleted: retrying will not work. Turn off reception, change to "requires rebinding", and stop the keep-alive service
                 Log.w(TAG, "Discord bot token rejected: ${e.message}")
                 store.setEnabled(false)
                 _state.value = ChannelConnectionState.NeedsBinding

@@ -31,7 +31,7 @@ class WebInput(private val tab: WebTab) {
         touch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, xPx.toFloat(), yPx.toFloat())
     }
 
-    /** 在这一点上按住 [holdMs] 毫秒再抬手(长按):手指按下不动,到点抬起。 */
+    /** Press and hold [holdMs] at this point for milliseconds and then raise your hand (long press): the finger will not move when pressed, and then lift up when the point is reached.*/
     suspend fun hold(xPx: Int, yPx: Int, holdMs: Long) {
         val x = xPx.toFloat()
         val y = yPx.toFloat()
@@ -43,7 +43,7 @@ class WebInput(private val tab: WebTab) {
             touch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y)
             lifted = true
         } finally {
-            // 等待期间被取消(停止任务、换了动作)时抬起不会发出:补一笔取消,别让页面停在按下态
+            // When it is canceled during the waiting period (the task is stopped, the action is changed), the lift will not be issued: add one stroke to cancel, and do not let the page stop in the pressed state.
             if (!lifted) withContext(NonCancellable + Dispatchers.Main) {
                 dispatchTouch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, x, y)
             }
@@ -95,7 +95,7 @@ class WebInput(private val tab: WebTab) {
         dispatchTouch(down, at, action, x, y)
     }
 
-    // 必须在主线程调用。标明是手指:不设工具类型时页面看到的 pointerType 是空串,真手指是 touch
+    // Must be called on the main thread. Indicate it is a finger: when the tool type is not set, the pointerType seen on the page is an empty string, and the real finger is touch.
     private fun dispatchTouch(down: Long, at: Long, action: Int, x: Float, y: Float) {
         val props = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
         val coords = MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = 1f; size = 1f }

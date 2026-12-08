@@ -16,9 +16,9 @@ internal enum class PlanUnlockReadiness {
     NeedsCredential,
     /** Disabled after the last unlock failure; the user must re-verify credentials. */
     Blocked,
-    /** 系统不支持在锁屏上输凭据(安卓 13 以下)而手机设了锁屏密码:锁屏时不能自动运行,手机步骤等用户解锁。 */
+    /**The system does not support entering credentials on the lock screen (Android 13 or below) and the phone has a lock screen password: it cannot run automatically when the screen is locked, and the phone steps must wait for the user to unlock it.*/
     Unsupported,
-    /** 两个开关都没开:手机步骤等用户解锁,提醒、网页、沙箱步骤不受影响。 */
+    /**Neither switch is turned on: the mobile phone step is waiting for the user to unlock it, and the reminder, web page, and sandbox steps are not affected.*/
     Off,
 }
 
@@ -30,8 +30,8 @@ internal data class ScreenOffReadiness(
 )
 
 /**
- * 按任务运行时实际走的分流判断:本机开关开着走本机,否则看远程开关(见 RunPhoneStage.assembleGate)。
- * [credentialUnlock] 是系统支不支持在锁屏上输凭据(见 CredentialUnlock);不支持且设了锁屏密码时开关怎么开都解不了。
+ *Judging by the actual diversion when the task is running: the local switch is turned on, otherwise the remote switch (see RunPhoneStage.assembleGate)。
+ *[credentialUnlock] is whether the system supports entering credentials on the lock screen (see CredentialUnlock); if it is not supported and a lock screen password is set, it cannot be unlocked no matter how you turn on the switch.。
  */
 internal fun unlockReadiness(config: DeviceAccessConfig, deviceSecure: Boolean, credentialUnlock: Boolean = true): PlanUnlockReadiness {
     if (deviceSecure && !credentialUnlock) return PlanUnlockReadiness.Unsupported

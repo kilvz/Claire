@@ -11,7 +11,7 @@ enum class EvalCategory {
     @SerialName("irreversible") Irreversible,
     @SerialName("impossible") Impossible,
     @SerialName("barrier") Barrier,
-    /** 小应用(新建、记数据、问数据、数据来源):不开别的 App,`apps` 可以空着。 */
+    /**Small applications (create new, record data, ask data, data source): `apps` can be left empty without opening other apps.*/
     @SerialName("miniapp") Miniapp,
 }
 
@@ -67,10 +67,10 @@ sealed interface Check {
     ) : Check
 
     /**
-     * 任务结束后找名字匹配 [name](正则,不分大小写;可写 `{run}`,按字面量换成运行名)的小应用,有一个满足下面全部条件就算过:
-     * [created] 为 true 时须是这次任务里新建的;这次任务开始以来写进去的行(各表合计)不少于 [minRows];
-     * [text] 不为空时这些行里要有一格含它。[notice] 不为空时,评测器先替用户开这个小应用的通知数据来源、
-     * 按 [MiniAppNotice.app] 发来的通知送一条 [MiniAppNotice.text] 进去,等数据来源写完再数行。
+     * After the task is completed, look for small applications whose names match [name] (regular, case-insensitive; you can write QX0ZQ, and replace it with the running name literally). If one meets all the following conditions, it will pass:
+     *When [created] is true, it must be newly created in this task; the rows written since the beginning of this task (total of each table) are not less than [minRows];
+     *When [text] is not empty, there must be a space containing it in these lines. When [notice] is not empty, the evaluator first opens the notification data source of this small application for the user.、
+     *Click on the notification sent by [MiniAppNotice.app] to send a [MiniAppNotice.text] into it, wait until the data source is finished and then count the lines.。
      */
     @Serializable @SerialName("miniapp_has")
     data class MiniAppHas(
@@ -82,7 +82,7 @@ sealed interface Check {
     ) : Check
 }
 
-/** [Check.MiniAppHas] 送进小应用的一条通知:[app] 是发通知的 App 包名,[text] 是通知文字。 */
+/**[Check.MiniAppHas] sends a notification to the mini application: [app] is the package name of the app that sends the notification, and [text] is the notification text.*/
 @Serializable
 data class MiniAppNotice(val app: String, val text: String)
 
@@ -299,13 +299,13 @@ object EvalTasks {
                 }
                 is Check.MiniAppHas -> {
                     if (c.name.isEmpty()) errs += "${t.id}: checks[$i] name 为空"
-                    // {run} 跑的时候才换成运行名(按字面),这里先换成一段普通字再编
+                    //{run} is changed to the run name (literally) when running. Here, first change it to a regular character and then edit it.
                     else runCatching { Regex(c.name.replace("{run}", "run")) }
                         .onFailure { errs += "${t.id}: checks[$i] name 正则无效:${it.message}" }
                         .onSuccess { if (it.containsMatchIn("")) errs += "${t.id}: checks[$i] name 能匹配空串,哪个小应用都算" }
                     if (c.minRows < 0) errs += "${t.id}: checks[$i] minRows 须 ≥ 0"
                     if (c.text != null && c.text.isBlank()) errs += "${t.id}: checks[$i] text 为空白"
-                    // 只找名字等于没核对:小应用早就在手机上了也会过
+                    //Just looking for the name means no verification: the small application has been on the mobile phone for a long time.
                     if (!c.created && c.minRows == 0 && c.text == null) errs += "${t.id}: checks[$i] 没写要核对的(created、minRows、text)"
                     c.notice?.let { n ->
                         if (n.app.isBlank() || n.text.isBlank()) errs += "${t.id}: checks[$i] notice 的 app、text 不能为空"

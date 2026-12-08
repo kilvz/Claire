@@ -1,10 +1,10 @@
 package com.wangzan101.mika.core.frontdesk
 
 /**
- * 前台工具里用户原话(words)的核对,由入口(聊天页、通话)给。前台给的那段只用来核对:落在用户亲口说过的哪一句里,
- * 交给后台的就是那一整句——摘片段改不了用户的意思(「不要删除那些照片」摘成「删除那些照片」也还是交整句)。
- * 一句话可以办几件事:各件都带整句,各办哪部分由前台的标题、备注说明。
- * 「落在哪一句里」统一用 [matches] 判:前台复述时改了写法(数字写法、省略几个词、标点、语言变体)也认。
+ *The verification of the user's original words (words) in the front-end tool is provided by the entrance (chat page, call). The paragraph given by the front desk is only used to check: which sentence it falls in the user's own words,
+ *What is given to the backend is the entire sentence - excerpting the fragment cannot change the user's meaning ("Don't delete those photos" is still the entire sentence if it is excerpted into "Delete those photos")。
+ *How many things can be done in one sentence: each item has a complete sentence, and which part to do is explained by the title and remarks at the front desk.。
+ *"Which sentence does it fall in" is uniformly used [matches]. Judgment: The front desk changed the writing method (number writing, omitting a few words, punctuation, language variation) when retelling. It will also be recognized.。
  */
 interface DeskWords {
     /** Returns the whole sentence the user said that contains [fragment] (this turn or earlier); null when none matches. Used for dispatch, adding and answering. */
@@ -20,14 +20,14 @@ interface DeskWords {
             override fun saidNow(fragment: String): String? = null
         }
 
-        /** 复述里至少这么大比例的相邻两字要在用户那句里出现过,才算说的是这句。 */
+        /**In the retelling, at least such a large proportion of two adjacent words must appear in the user's sentence to be considered this sentence.*/
         const val MIN_SHARED = 0.6
 
         /**
-         * 前台给的 [fragment] 是不是在复述用户这句 [sentence]:两边先 [normalize],是子串直接算;否则看复述里相邻两字
-         * (字符二元组)有多大比例在原句里出现过,不低于 [MIN_SHARED] 就算。
-         * 前台(尤其实时语音模型)听的是声音、不是那份转写,复述时数字写法、省略的词、语序小调整都常见;
-         * 往原句里添了大段原句没有的话、或说的完全是另一件事,比例就上不去。
+         * Is the [fragment] given by the front desk repeating the user's sentence [sentence]: [normalize] both sides first, and the substrings are calculated directly; otherwise, look at the two adjacent words in the retelling.
+         *What proportion of (character tuples) appears in the original sentence, even if it is not less than [MIN_SHARED]。
+         *The front desk (especially the real-time speech model) listens to the voice, not the transcription. Number writing, omitted words, and small adjustments to word order are all common during retelling.;
+         *If you add a lot of words to the original sentence that are not in the original sentence, or say something completely different, the proportion will not be improved.。
          */
         fun matches(sentence: String, fragment: String): Boolean {
             val f = normalize(fragment)
@@ -41,8 +41,8 @@ interface DeskWords {
         }
 
         /**
-         * 核对用的归一化:统一小写,只留字母与数字(含 CJK 表意字符),各种写法的数字统一成阿拉伯数字
-         * (全角数字、中文数字「七」「十二」「两」「一百零五」)。
+         * Normalization for verification: unify lower case, leaving only letters and numbers (including CJK ideographic characters), and unify numbers written in various ways into Arabic numerals
+         *(Full-width numerals, Chinese numerals "seven", "twelve", "two", "one hundred and five")。
          */
         fun normalize(text: String): String {
             val out = StringBuilder(text.length)
@@ -72,10 +72,10 @@ interface DeskWords {
             else -> "一二三四五六七八九".indexOf(c) + 1
         }
 
-        /** 一段连着的中文数字字:不带单位的逐位换(「二零二六」→2026),带单位的按位值算(「一百零五」→105)。 */
+        /**A contiguous Chinese numeric character: digit-by-digit substitution without units ("two thousand two six" → 2026), and digit-by-digit substitution with units ("one hundred and five" → 105).*/
         private fun chineseNumber(run: CharSequence): String {
             if (run.none { it in CN_UNITS }) return run.map { cnDigit(it) }.joinToString("")
-            // 单独一个大单位(「万一」的「万」)不是数,原样留
+            //A single large unit (the "ten thousand" of "in case") is not a number, so leave it as it is
             if (run.length == 1 && run[0] != '十') return run.toString()
             var total = 0L
             var section = 0L

@@ -60,7 +60,7 @@ data class CallRecord(
     val audioReport: CallAudioReport? = null,
     val summary: CallSummary? = null,
     val summaryStatus: SummaryStatus = SummaryStatus.NOT_REQUESTED,
-    /** 通话音频中途断了(桥接失败),见 [CallAudioConflicts.oneWay]。 */
+    /** The call audio was cut off midway (bridging failed), see [CallAudioConflicts.oneWay].*/
     val audioFailed: Boolean = false,
 ) {
     override fun toString(): String = "CallRecord(direction=$direction, result=$result)"
@@ -182,7 +182,7 @@ internal class CallHistory(private val storage: Storage, internal val recordings
     suspend fun delete(id: String): Result =
         edit(id, onSaved = { recordings?.delete(id) }) { records -> records.filterNot { it.id == id } }
 
-    /** 只删这通电话的录音,通话记录留着。 */
+    /** Only the recording of this call will be deleted and the call history will remain.*/
     suspend fun deleteRecording(id: String) = withContext(Dispatchers.IO) { recordings?.delete(id) }
 
     // Explicit clearing can also remove an unreadable encrypted history.

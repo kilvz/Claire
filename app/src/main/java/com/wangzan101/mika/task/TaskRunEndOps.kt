@@ -107,7 +107,7 @@ internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
         val id = lastStartId
         taskState._busy.value = false
         stopSelf(id)
-        // 定时任务跑完、没别的任务、Mika 界面也不在前台:用户开了「跑完后退出」就退(闹钟照排,#962);条件检查派出了动作的等动作跑完
+        //The scheduled task has finished running, there are no other tasks, and the Mika interface is not in the foreground: the user will exit after turning on "Exit after finishing" (the alarm clock is scheduled, #962); if the condition check dispatches the action, wait for the action to finish running.
         val app = application as com.wangzan101.mika.MikaApp
         val flags = com.wangzan101.mika.settings.FeatureFlags.get(app)
         if (exitsAfterScheduledRun(run.provenance.origin, run.conditionCheck, flags.exitAfterScheduled(), flags.quitRequested(),
@@ -131,9 +131,9 @@ internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
 }
 
 /**
- * 定时任务跑完后是否自动退出(#962)。条件检查办完、刚派出动作时(它那一次记成 [TriggerWindowState.ActionDispatched])不退:
- * 动作的启动请求可能还没到服务,这时退出会把动作拦掉;等动作那一轮跑完再按这里判断。条件不满足、检查出错的照常退。
- * [windowState] 只在条件检查、且前面几项都允许退出时才读(要读定时账本)。
+ *Whether to automatically exit the scheduled task after running (#962). When the condition check is completed and the action is just dispatched (it is recorded as [TriggerWindowState.ActionDispatched]), it will not return.:
+ *The action's startup request may not have been served yet, and exiting will block the action; wait until the action's round is completed before pressing here to make a judgment. If the conditions are not met or the check fails, you will be refunded as usual.。
+ *[windowState] is only read when the condition is checked and the previous items are allowed to exit (the scheduled ledger needs to be read)。
  */
 internal fun exitsAfterScheduledRun(origin: RunOrigin, conditionCheck: Boolean, exitAfterScheduled: Boolean, quitRequested: Boolean,
     visible: Boolean, windowState: () -> TriggerWindowState?): Boolean =
@@ -144,8 +144,8 @@ private fun windowState(app: com.wangzan101.mika.MikaApp, key: String?): Trigger
     key?.let { k -> TriggerRuntime.snapshot(app).windows.firstOrNull { it.key == k }?.state }
 
 /**
- * 留着的那一页变了:还留着就发(或换)它的常驻通知——没有任务在跑时它就是前台通知;关掉了就撤掉通知,
- * 这时没有任务就退出前台、停掉服务。
+ *The remaining page has changed: if it is still there, send (or change) its permanent notification - when there is no task running, it will be the foreground notification; if it is turned off, remove the notification,
+ *If there is no task at this time, exit the front desk and stop the service.。
  */
 internal fun TaskService.onKeptPage(page: com.wangzan101.mika.cap.web.KeptPage?) {
     val nm = getSystemService(NotificationManager::class.java)
@@ -205,9 +205,9 @@ internal fun TaskService.recordTurn(store: ConversationStore, run: TaskRun, end:
         else -> return
     }.copy(runId = runId, remoteTaskId = run.mcpExternalId, steers = steers, groups = groups, interruptedReplies = interrupted, finishedReplies = finished,
         audios = audios, photos = photos, videos = videos, miniapps = run.miniapps.value)
-        // 这一轮留下了一页:记下站点(已经关了的连同原因),对话页那一轮下面据此显示
+        //This round left a page: write down the sites (already closed along with the reasons), and the dialogue page will be displayed accordingly in that round.
         .let { t -> keeper.recordFor(runId)?.let { (host, closed) -> t.copy(keptPage = host, keptPageClosed = closed) } ?: t }
-    // 带上创建时的对话代次:对话在收尾前被删了的话,这一轮写不回去(不会把已删的对话写回来)
+    //Bring the conversation generation when it was created: If the conversation is deleted before the end, it cannot be written back this round (deleted conversations will not be written back)
     runCatching { store.append(run.conversationId, turn, files, runEpoch = run.conversationEpoch) }
         .onFailure { MikaLog.w(TAG, "could not save conversation turn", it) }
 }

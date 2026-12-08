@@ -40,7 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 对话里一轮下面画的一项：存好的小应用一张卡片，写进去的一批一行。 */
+/**Draw the following item in the conversation: save a small application on a card, and write in batches one by one.*/
 internal sealed interface MiniAppChatItem {
     val id: String
     val name: String
@@ -50,8 +50,8 @@ internal sealed interface MiniAppChatItem {
 }
 
 /**
- * 一轮里记下的几件事([MiniAppMark])拼成要画的几项,按第一次出现的先后:同一个小应用存了几次只画一张卡片
- * (名字用最后一次存的),写进去的每一批一行,同一批不重复。
+ * Several things written down in one round ([MiniAppMark]) are combined into several items to be drawn, in order of first appearance: the same mini application has been saved several times and only one card has been drawn.
+ *(The name is the last one saved). Each batch is written in one line. The same batch is not repeated.。
  */
 internal fun miniAppChatItems(marks: List<MiniAppMark>): List<MiniAppChatItem> {
     val lastName = marks.filter { it.batch == null }.associate { it.id to it.name }
@@ -65,8 +65,8 @@ internal fun miniAppChatItems(marks: List<MiniAppMark>): List<MiniAppChatItem> {
 }
 
 /**
- * 回答下面的小应用卡片(设计稿 §8.4):`miniapp_save` 存好的画成一张卡片(图标、名字,点了打开);`miniapp_run` 写进去的
- * 画成「已记进<名字> · 撤销」一行,点名字打开,点撤销在后台撤掉那一批,撤掉后换成「已撤销」,不能再点。
+ * Answer the following small application card (design draft §8.4): `miniapp_save` saved the drawing into a card (icon, name, click to open); `miniapp_run` wrote it in
+ *Draw the line "Already recorded in <name> · Undo", click on the name to open it, and click Undo to remove the batch in the background. After removing it, it will be changed to "Undo", and you cannot click it again.。
  */
 @Composable
 fun MiniAppCards(marks: List<MiniAppMark>) {
@@ -108,7 +108,7 @@ private fun WroteLine(item: MiniAppChatItem.Wrote) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val text = stringResource(R.string.miniapp_chat_wrote, item.name)
-    // 撤掉了(这次打开对话里点的)就不再给撤销;重开对话后再点,端口回「已经撤销过」时同样换成「已撤销」
+    //Once you cancel it (you clicked it when opening the conversation this time), it will no longer be cancelled; click it again after reopening the conversation, and when the port returns "Already Revoked", it will also be replaced by "Revoked"
     var undone by rememberSaveable(item.id, item.batch) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     Row(
@@ -145,6 +145,6 @@ private fun WroteLine(item: MiniAppChatItem.Wrote) {
     }
 }
 
-/** 撤销的结果算不算「已撤销」:撤掉了,或者之前已经撤过(别处撤的、重开对话后再点的)。 */
+/**The result of the revocation is not counted as "revoked": it has been withdrawn, or it has been withdrawn before (withdrawn elsewhere, or clicked again after reopening the conversation).*/
 internal fun undoneBy(r: ActionResult?): Boolean =
     r is ActionResult.Wrote || (r is ActionResult.Rejected && r.code == "already_undone")

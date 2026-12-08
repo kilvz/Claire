@@ -18,8 +18,8 @@ data class Capabilities(
     /** Triggers compaction by round-trip count: once live tool round trips exceed keepRecent + this value, compact (null = do not trigger by round count, size only). */
     val compactionEveryRounds: Int? = null,
     /**
-     * 这个模型一次回复最多多少 token(内置模型资料的 `limit.output`,见 [ModelFacts]);null 是不知道。
-     * 适配器和上下文预留都经 [OutputLimit] 取用,不直接读它。
+     *The maximum number of tokens this model can reply at one time (`limit.output` for built-in model information, see [ModelFacts]); null means we don’t know。
+     *Adapter and context reservations are accessed via [OutputLimit], do not read it directly。
      */
     val maxOutputTokens: Int? = null,
 )

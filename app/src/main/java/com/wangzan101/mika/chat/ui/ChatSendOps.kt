@@ -72,7 +72,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             return false
         }
         if (ui.importing) return false
-        // 输入框里的字(打的、说的、粘贴的):去掉小应用页面值的标记,见 PageValues
+        // Words in the input box (typed, spoken, pasted): remove the mark of the page value of the mini application, see PageValues
         val routed = route(PageValues.plain(text).trim(), ui, check)
         if (routed == Routed.Sent) {
             _ui.value.conversationId?.let(vm::flushPendingMainModel)
@@ -125,9 +125,9 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     }
 
     /**
-     * 不带新附件的一句 [goal] 交出去(输入框发送和编辑后重发共用):接了前台交给前台;
-     * 不走前台时任务在跑就插给它(不另开),空着时开新任务。[editHistory] 是编辑重发时这句改前的版本。
-     * 重发的 [beforeSend] 在入口确认接得下这句后才截断旧轮次。
+   * Asentence without a new attachment [goal] Hand it over (shared between sending in the input box and re-sending after editing): Accept it and hand it over to the front desk;
+   * When you are not in the foreground, if the task is running, insert it (do not open another one), and start a new task when it is empty. [editHistory] is the revised version of this sentence when the editor reposted it。
+   * The re-sent [beforeSend] truncates the old round after confirming that the sentence can be received at the entrance. times。
      */
     private fun deliver(
         id: String,
@@ -192,13 +192,13 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     }
 
     /**
-     * 带着附件发出去:先把附件复制进对话工作区的 inbox/(期间输入框上方显示正在添加),
-     * 全部复制成功后,把每个附件写成一行「附件:<路径>(<大小>)」接在话后面,交给前台派成一件新任务
-     * (见 [DeskChatOps.sendFiles]);没接前台时照旧在这条会话里开始任务。
-     * 有附件没收下时保留草稿并列出失败项,由用户重试或移除后再发送。
-     * 复制期间换了对话或开始了别的任务就不发了(复制进去的文件留在原对话的工作区里)。
-     * 编辑后重发([fromDraft] 为 false)走同一条路:附件是这条会话工作区里已有的文件,不动输入框里的草稿;
-     * 它把截掉旧轮次的 [commit] 留给这里:确定要发了(附件都收下了、还在这个对话里)才做,返回 false 就不发。
+   * Send the attachment with the attachment: first copy the attachment into inbox/ in the conversation workspace (during this time, the top of the input box displays Adding),
+     * After all are copied successfully, write each attachment as one line "Attachment: <path> (<size>)" followed by the words, and give it to the front desk to assign it as a new task
+   * (See [DeskChatOps.sendFiles]); still start any task in this session when not connected to the front desk task。
+   * When an attachment is confiscated, the draft will be retained and the failed items will be listed. The user will retry or remove them before sending them again.send。
+   * If the conversation is changed or another task is started during copying, it will not be sent (the copied file will remain in the workspace of the original conversation))。
+   * After editing and resending ([fromDraft] is false), take the same path: the attachment is an existing file in the session workspace, and the grass in the input box is not moved.draft;
+     * It leaves the [commit] that truncates the old round here: do it only after you are sure to send it (the attachments have been accepted and are still in this conversation), and do not send it if it returns false.
      */
     private fun sendWithAttachments(
         text: String,
@@ -267,9 +267,9 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             val goal = withAttachments(text, r.added)
             val now = _ui.value
             if (goal.isEmpty() || now.conversationId != id || id in _deleted.value) return@launch
-            // 交给前台时不看有没有任务在跑;不走前台时照旧:复制期间开始了别的任务就不发了,草稿和附件留着
+            // When handing it over to the front desk, it does not check whether there are any tasks running; when not leaving the front desk, it is the same: if other tasks start during the copying period, it will not be sent, and the draft and attachments will be kept.
             val accepted = desk != null || now.composer == ComposerMode.Idle
-            // 编辑后重发到这里才截掉旧轮次,编辑前输入框里的草稿也在那一步放回来:当前的附件等它做完再读
+            // After editing, the old rounds are cut off after resending here. The draft in the input box before editing is also put back at that step: the current attachment cannot be read until it is finished.
             if (accepted && !commit()) return@launch
             val currentAttachments = _ui.value.attachments
             val draftReplaced = !fromDraft || sharedDraftSerial != serialBefore
@@ -302,7 +302,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     private fun deskTitle(text: String, items: List<PendingAttachment>): String =
         QuoteMessage.words(text).trim().ifBlank { items.joinToString("、") { it.name } }
 
-    /** 在对话 [id] 里开始新任务 [goal]:界面上加一问一答,交给服务。 */
+    /** Start a new task [goal] in the conversation [id]: Add a question and answer to the interface and hand it over to the service.*/
     private fun begin(
         goal: String,
         id: String,
@@ -493,13 +493,13 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         return true
     }
 
-    /** 气泡下的「重发」:把编辑过、还没重发的第 [turnIndex] 轮按现在的样子重新发出去。 */
+    /** "Resend" under the bubble: Resend the edited [turnIndex] round as it is now.*/
     fun resendEditedTurn(turnIndex: Int, check: Prerequisites.Check): Boolean {
         val ex = _ui.value.exchanges.getOrNull(turnIndex) ?: return false
         return resend(turnIndex, ex.goal, ex.editHistory, check) { it }
     }
 
-    /** 编辑框里点「保存并重发」:改好的话替换这一轮,丢掉它的回复和之后的轮次,重新发出去。 */
+    /** Click "Save and Resend" in the edit box: If you make changes, replace this round, discard its reply and subsequent rounds, and resend.*/
     fun saveEditAndResend(check: Prerequisites.Check): Boolean {
         val ui = _ui.value
         val editing = ui.editing ?: return false
@@ -513,9 +513,9 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     }
 
     /**
-     * 两个重发入口共用:截掉第 [turnIndex] 轮及以后,再把 [goal] 交给和输入框发送同一套分发([dispatchResend])。
-     * 截断跟着分发走:带附件时要等文件核对过、确定要发了才截,不然附件已经不在工作区时这一轮和后面的轮次就白删了。
-     * 重发后这一轮不再是「编辑过还没重发」,改前的版本 [history] 跟着新的一轮留下。[restore] 放回编辑前的输入框草稿。
+   * Shared by two resend entrances: cut off the [turnIndex] round and later, and then give [goal] to the same set of distribution as the input box to send ([dispatchResend])。
+   * Truncate and distribute: When bringing attachments, you must wait until the file has been checked and confirmed to be sent before cutting, otherwise this round and subsequent rounds will be deleted in vain when the attachment is no longer in the workspace.。
+   * After re-issuing, this round is no longer “edited but not re-posted”, and the [history] of the previous version will remain with the new round. [restore] Put back the input box grass before editing manuscript。
      */
     private fun resend(turnIndex: Int, goal: String, history: List<String>, check: Prerequisites.Check, restore: (ChatUi) -> ChatUi): Boolean {
         if (paused()) {
@@ -548,10 +548,10 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     }
 
     /**
-     * 重发和输入框发送走同一条分发:原话带着这条会话工作区里的附件时照带附件发送([sendWithAttachments]:
-     * 接了前台时派成带文件的后台任务,文件复制进子会话),否则照普通一句([deliver])。
-     * 带附件时文件要先核对,截掉旧轮次的 [commit] 跟着交给 [sendWithAttachments]:附件已经不在工作区时
-     * 这一轮和后面的轮次都留着,不发,停在编辑状态并列出没收下的文件。
+   * The same distribution is used for resending and input box sending: the original message is sent with the attachment in the session workspace ([sendWithAttachments]:
+   * When the front desk is connected, it will be dispatched as a background task with files, and the files will be copied into the sub-session), otherwise the same sentence will be used ([deliver])。
+     * When adding attachments, the file must be checked first, and the old round of [commit] should be cut off and then handed over to [sendWithAttachments]: when the attachment is no longer in the workspace
+   * This round and subsequent rounds will be kept and will not be published. They will stay in the editing state and list the confiscated documents.。
      */
     private fun dispatchResend(id: String, goal: String, history: List<String>, check: Prerequisites.Check, commit: () -> Boolean): Boolean {
         val parts = EditableMessageParts.parse(goal)

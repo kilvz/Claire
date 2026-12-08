@@ -24,7 +24,7 @@ import com.wangzan101.mika.ui.components.ValueTone
 import com.wangzan101.mika.ui.theme.MikaIcons
 import kotlinx.coroutines.launch
 
-/** 手机数据(短信、通话记录、联系人…)的权限:一键经内置助手全部授好;授不上的组照旧走 App 界面。 */
+/**Permissions for mobile phone data (text messages, call logs, contacts...): All are granted via the built-in assistant with one click; groups that cannot be granted will still use the App interface.*/
 @Composable
 fun PhoneDataSection() {
     val phoneData = (LocalContext.current.applicationContext as MikaApp).phoneData

@@ -37,18 +37,18 @@ class GeminiModel(
     /** Headers sent with every request (see [ClientHeaders]); key headers are added by the adapter itself. */
     private val headers: Map<String, String> = emptyMap(),
     /**
-     * 回复最多多少 token(`generationConfig.maxOutputTokens`);null 按 [OutputLimit.known]:模型资料写明了上限才发,
-     * 没写明的按服务端默认。
+     *The maximum number of tokens to reply to (`generationConfig.maxOutputTokens`); null Press [OutputLimit.known]: The model data will only be sent after the upper limit is specified.,
+     *If it is not specified, it will be defaulted by the server.。
      */
     maxOutputTokens: Int? = null,
-    /** 用户选的思考档位;null 不发,`none` 尽量关掉思考,其余作为 `thinkingConfig.thinkingLevel` 发出。 */
+    /**The thinking gear selected by the user; null is not sent, `none` turns off thinking as much as possible, and the rest is sent as `thinkingConfig.thinkingLevel`.*/
     private val reasoningEffort: String? = null,
     private val keySupplier: (suspend () -> String?)? = null,
     /** Called back with the HTTP status code when a key is rejected upstream (429/401/403); the wiring uses the status to decide between cooldown (429) and marking exhausted (401/403). */
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
-    // 地址末尾带了 /v1beta 的去掉,免得拼成 /v1beta/v1beta/models/…
+    //Remove the /v1beta at the end of the address to avoid spelling it as /v1beta/v1beta/models/…
     private val base = baseUrl.trim().trimEnd('/').removeSuffix("/v1beta")
     private val endpoint = "$base/v1beta/models/$model:generateContent"
     private val streamEndpoint = "$base/v1beta/models/$model:streamGenerateContent?alt=sse"
@@ -377,8 +377,8 @@ private class GeminiStream(
 
     fun accept(data: String): Boolean {
         val root = try { json.parseToJsonElement(data).jsonObject }
-        catch (e: Exception) { throw ModelError.BadResponse("流式响应不是合法 JSON", e, inStream = true) }
-        // 提示词被拦的那一帧只有 promptFeedback、没有候选:不能当成没收尾的流去重试
+        catch (e: Exception) { throw ModelError.BadResponse("Streaming response is not valid JSON", e, inStream = true) }
+        //The frame where the prompt word is blocked only has promptFeedback and no candidates: it cannot be treated as a stream that has not ended and is retried.
         Refusal.check(Refusal.geminiBlocked(root))
         var usageInEvent = false
         usageOf(root["usageMetadata"])?.let { usage = it; usageInEvent = true }
@@ -388,7 +388,7 @@ private class GeminiStream(
             return finishReason != null && usageInEvent
         }
         (candidate["finishReason"] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotEmpty)?.let { finishReason = it }
-        // 一帧里的内容缺东少西(如函数调用没有名称)和坏帧一样,是这一次流的问题
+        //The content in a frame is missing something (such as a function call without a name), which is the same as a bad frame. It is a problem with this stream.
         val reply = try { parseChunk(data) } catch (e: ModelError.BadResponse) { throw e.inStream() }
         var chunkCalls = 0
         reply.parts.forEach { part ->

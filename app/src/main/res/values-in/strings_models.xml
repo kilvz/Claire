@@ -336,4 +336,13 @@
     <string name="provider_url_invalid">Masukkan URL http:// atau https:// yang valid</string>
     <string name="provider_url_duplicate">Penyedia dengan alamat ini sudah ada</string>
     <string name="provider_url_save_failed">Tidak dapat menyimpan URL; coba lagi</string>
+    <string name="account_manage_opencode">Buka Konsol OpenCode</string>
+    <string name="account_signed_in_note_opencode">Menggunakan langganan OpenCode Go Anda. Penggunaan dibagikan dengan klien lain di akun ini. Detail masuk disimpan terenkripsi di ponsel ini.</string>
+    <string name="account_signed_out_note_opencode">Keluar dari ponsel ini. Anda juga dapat menghapus perangkat ini di OpenCode Console. Pilihan model disimpan.</string>
+    <string name="signin_opencode_body">Gunakan model OpenCode Go di Claire dengan langganan OpenCode Go Anda. Proses masuk terjadi di halaman OpenCode; permintaan langsung menuju gerbang inferensi OpenCode.</string>
+    <string name="signin_opencode_code_body">Halaman konfirmasi OpenCode terbuka. Periksa apakah kode di sana cocok dengan yang di bawah, lalu setujui.</string>
+    <string name="signin_opencode_note">Ini menggunakan proses masuk baris perintah publik OpenCode. Detail proses masuk disimpan terenkripsi di ponsel ini saja dan tidak pernah ditulis ke log.</string>
+    <string name="signin_opencode_starting">Membuka halaman konfirmasi OpenCode…</string>
+    <string name="signin_opencode_title">Masuk dengan OpenCode Go</string>
+    <string name="signin_row_opencode">Menggunakan langganan OpenCode Go Anda</string>
 </resources>

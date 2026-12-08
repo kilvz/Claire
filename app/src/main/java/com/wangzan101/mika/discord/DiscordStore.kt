@@ -29,7 +29,7 @@ data class DiscordAccount(
 
 @Serializable
 private data class DiscordState(
-    /** 每个对话最近一条用户消息:回复时引用它,让回复挂在那条消息下面。 */
+    /** The most recent user message for each conversation: quote it when replying and let the reply hang below that message.*/
     val recentSources: Map<String, String> = emptyMap(),
     val pending: List<PendingChannelMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
@@ -42,7 +42,7 @@ private data class DiscordUnlockGrant(
     val dmChannelId: String = "",
 )
 
-/** Discord 账号(加密)、收件箱记录(待处理 + 已确认的消息 id)和远程解锁授权。 */
+/** Discord account (encrypted), inbox history (pending + confirmed message id) and remote unlock authorization.*/
 class DiscordStore internal constructor(
     private val dir: File,
     private val cipher: KeyCipher,
@@ -64,7 +64,7 @@ class DiscordStore internal constructor(
 
     @Synchronized fun current(): DiscordAccount? = _account.value
 
-    /** 换了主人或机器人就从空收件箱重新开始;同一账号重新绑定保留未处理的消息。 */
+    /** If you change the owner or robot, start over from an empty inbox; rebind the same account to retain unprocessed messages.*/
     @Synchronized fun saveAccount(account: DiscordAccount) {
         val previous = _account.value
         if (previous == null || previous.ownerUserId != account.ownerUserId || previous.botUserId != account.botUserId) {
@@ -87,7 +87,7 @@ class DiscordStore internal constructor(
         return acc.ownerUserId == userId && acc.dmChannelId == channelId
     }
 
-    /** 已绑定、打开着,且是主人的私信对话。 */
+    /** It is bound, open, and is the owner's private message conversation.*/
     @Synchronized fun accepts(peer: ChannelPeer): Boolean {
         val acc = _account.value ?: return false
         return acc.enabled && peer.channelId == DiscordChannel.ID && isOwner(peer.peerId, peer.threadId)

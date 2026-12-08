@@ -28,8 +28,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 一个小应用的图标(侧栏、列表页、对话里的卡片共用):当前版本有 icon.png 就用它,没有时是强调色底上名字的第一个字。
- * 图标在后台读;[version] 变了(存了新版本)重读。
+ *The icon of a small application (shared by cards in sidebars, list pages, and conversations): If the current version has icon.png, use it. If not, it will be the first character of the name on an accent color background.。
+ *The icon is read in the background; [version] has changed (a new version is saved) and reread。
  */
 @Composable
 fun MiniAppIcon(id: String, name: String, version: Int, size: Dp, modifier: Modifier = Modifier) {
@@ -46,5 +46,5 @@ fun MiniAppIcon(id: String, name: String, version: Int, size: Dp, modifier: Modi
     }
 }
 
-/** 列表页、侧栏里图标默认的大小。 */
+/**The default size of icons in list pages and sidebars.*/
 val MiniAppIconSize = 44.dp

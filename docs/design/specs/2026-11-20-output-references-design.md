@@ -1,8 +1,8 @@
 # Output references
 
-> 已实现：2026-11-20，提交 843f76869、7edc0747f（下文「现状」是当时的情况）。
+> Implemented: 2026-11-20, submitted 843f76869, 7edc0747f (the "current situation" below is the situation at that time).
 
-## 意图
+## Intention
 
 The model produces files in the sandbox `/workspace` (charts, reports, audio, screenshots, etc.), but right now:
 

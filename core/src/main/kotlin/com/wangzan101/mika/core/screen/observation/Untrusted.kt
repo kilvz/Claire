@@ -17,11 +17,11 @@ object Untrusted {
     /** Wraps the text in the markers; an empty string is returned as is. */
     fun wrap(text: String): String = if (text.isEmpty()) text else "$OPEN\n" + text.replace(CLOSE, "<\\/untrusted>") + "\n$CLOSE"
 
-    /** 套上带出处的标记 `<untrusted source="…">`(小应用的查询结果这类);空的原样返回。 */
+    /**Put the source tag `<untrusted source="…">` (such as the query results of small applications); return the empty one as it is.*/
     fun wrap(text: String, source: String): String =
         if (text.isEmpty()) text else "<untrusted source=\"${source.replace("\"", "&quot;")}\">\n" + text.replace(CLOSE, "<\\/untrusted>") + "\n$CLOSE"
 
-    /** 包裹后的整个字段仍须满足工具声明的长度上限;切点落在 emoji 中间时退一格。 */
+    /**The entire field after wrapping must still meet the maximum length declared by the tool; when the cut point falls in the middle of the emoji, one space is returned.*/
     fun wrapWithin(text: String, maxChars: Int): String {
         require(maxChars >= OVERHEAD)
         val escaped = text.replace(CLOSE, "<\\/untrusted>")

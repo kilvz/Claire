@@ -41,12 +41,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.resume
 
-/** 媒体与文件索引、设备状态、位置、使用时长、App、系统设置与开关、屏幕、剪贴板。 */
+/** Media and file index, device status, location, usage time, apps, system settings and switches, screen, clipboard.*/
 internal class DeviceData(private val context: Context, private val shell: ShellBroker) {
     private val resolver = context.contentResolver
     private val pm = context.packageManager
 
-    // ---- 媒体 ----
+    // ----Media ----
 
     fun media(args: JsonObject): JsonObject {
         val uri = MediaStore.Files.getContentUri("external")
@@ -76,7 +76,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return okResult { put("count", items.size); put("files", JsonArray(items)) }
     }
 
-    /** copy_media_to_workspace:id(或 media 结果里的 content:// uri)对应的 uri 和显示名;找不到为 null。 */
+    /** The uri and display name corresponding to copy_media_to_workspace:id (or content:// uri in media results); if not found, it is null.*/
     fun mediaSource(id: String): Pair<android.net.Uri, String>? {
         val uri = if (id.startsWith("content://")) android.net.Uri.parse(id)
             else ContentUris.withAppendedId(MediaStore.Files.getContentUri("external"), id.toLongOrNull() ?: return null)
@@ -86,7 +86,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return uri to name
     }
 
-    // ---- 设备状态 ----
+    // ----Device status----
 
     @SuppressLint("MissingPermission")
     fun status(): JsonObject = okResult {
@@ -131,7 +131,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         put("model", "${Build.MANUFACTURER} ${Build.MODEL}"); put("android", Build.VERSION.RELEASE)
     }
 
-    // ---- 位置 ----
+    // ---- Location ----
 
     @SuppressLint("MissingPermission")
     suspend fun location(): JsonObject {
@@ -157,7 +157,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         }
     }
 
-    // ---- 使用时长、App ----
+    // ---- Duration of use, App ----
 
     fun usage(args: JsonObject): JsonObject {
         val usm = context.getSystemService(UsageStatsManager::class.java)
@@ -202,7 +202,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return okResult { put("count", items.size); put("apps", JsonArray(items)) }
     }
 
-    // ---- 系统设置 ----
+    // ---- System Settings ----
 
     private fun namespace(args: JsonObject) = (args.s("type") ?: "system").also {
         if (it !in setOf("system", "secure", "global")) throw IllegalArgumentException("type must be system, secure or global")
@@ -241,7 +241,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return readback(prim(before), prim(setting(ns, key)), prim(value)) { put("type", ns); put("key", key) }
     }
 
-    // ---- 开关 ----
+    // ---- switch ----
 
     @SuppressLint("MissingPermission")
     private fun toggleState(t: String): Boolean? = runCatching {
@@ -286,7 +286,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return check()
     }
 
-    // ---- App 管理 ----
+    // ---- App Management ----
 
     private fun appState(pkg: String): JsonElement {
         val ai = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull() ?: return JsonPrimitive("not_installed")
@@ -322,14 +322,14 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return readback(before, appState(pkg), JsonPrimitive(expect)) { put("package", pkg); put("output", r.second.take(200)) }
     }
 
-    // ---- 屏幕 ----
+    // ---- Screen ----
 
     suspend fun screen(args: JsonObject): JsonObject {
         val mainScreen = MainScreen(context)
         return when (val op = args.s("op") ?: return failResult("missing_op", "op is on, off, lock or brightness.")) {
             "on", "off", "lock" -> {
                 val before = mainScreen.on
-                // 亮屏先走助手的唤醒(按屏号只点亮主屏,见 DisplayWake),不行再发唤醒键
+                // When the screen is turned on, the assistant wakes up first (pressing the screen number only lights up the main screen, see DisplayWake). If it does not work, then send the wake button.
                 val woke = op == "on" && withContext(Dispatchers.IO) { runCatching { shell.helper()?.wakeDevice() == true }.getOrDefault(false) }
                 if (!woke) shell.run("input keyevent ${if (op == "on") "KEYCODE_WAKEUP" else "KEYCODE_SLEEP"}") ?: return failResult("shell_unavailable", "This needs the built-in helper.")
                 waitFor { mainScreen.on == (op == "on") }
@@ -346,7 +346,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         }
     }
 
-    // ---- 剪贴板 ----
+    // ---- Clipboard ----
 
     private suspend fun clipNow(): String? {
         shell.helper()?.let { sh -> runCatching { sh.readClipText() }.getOrNull()?.let { return it } }

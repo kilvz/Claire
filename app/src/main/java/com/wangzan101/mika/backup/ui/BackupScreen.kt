@@ -69,7 +69,7 @@ fun BackupScreen(onBack: () -> Unit) {
             withContext(Dispatchers.IO) {
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw IOException("Could not open the backup file")
-                // 导入成功后引擎记下这个进程已恢复过备份:根界面据此只留「关闭 Mika」一个出口(见 [BackupRestoreGate])
+                // After the import is successful, the engine records that this process has restored the backup: according to the interface, only one exit is left for "Close Mika" (see [BackupRestoreGate])
                 engine.import(ByteArrayInputStream(bytes), replace)
             }
         } catch (e: BackupException) {
@@ -234,7 +234,7 @@ fun BackupRestoredDialog(manifest: BackupManifest, onCloseApp: () -> Unit) {
     )
 }
 
-/** 导入出错时给用户看的一句话：备份来自更新的 Mika 时给本地化提示，其余沿用引擎的说明。 */
+/** A message for the user when an import error occurs: Give a localization prompt when backing up Mika from an update, and follow the engine's instructions for the rest.*/
 private fun backupErrorText(context: android.content.Context, e: BackupException): String = when (e) {
     is BackupFromNewerAppException -> context.getString(R.string.backup_from_newer_app)
     else -> e.message ?: context.getString(R.string.backup_import_failed)

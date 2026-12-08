@@ -51,10 +51,10 @@ adb shell cat /sdcard/Android/data/com.kilv.claire/files/mcp-usb.json
 
 Once it's on:
 
-- 通知栏里常驻一条「电脑连接已打开」；Mika 退到后台也一直开着。手机上的 设置 › 高级 › 连接电脑 顶部先显示「等待电脑连接」，收到请求后才显示「已收到电脑请求」及时间。
-- **拔插数据线**（或电脑上的 adb 重启过）之后，要再运行一次 `adb forward tcp:8765 tcp:8765`。令牌不变。
-- 已经开着时再运行第 1 步的命令，令牌不变，已经配好的客户端照常能用。
-- **重启手机后自动关掉**，要再运行一次第 1 步的命令；这时令牌会换新的，客户端配置里的令牌也要换上。
+- There is a permanent message "Computer connection is open" in the notification bar; Mika remains open even after retreating to the background. On the mobile phone, Settings › Advanced › Connect to Computer will first display "Waiting for computer connection" at the top, and only after receiving the request will display "Computer request received" and the time.
+- After **unplugging and unplugging the data cable** (or restarting adb on the computer), run `adb forward tcp:8765 tcp:8765` again. The token remains unchanged.
+- If you run the command in step 1 when it is already enabled, the token will remain unchanged and the configured client can still be used.
+- **Automatically shut down after restarting the phone**, you need to run the command in step 1 again; at this time, the token will be replaced with a new one, and the token in the client configuration must also be replaced.
 
 To turn it off (any of these; the old token stops working at once and the connection info file is deleted; the next time you turn it on you get a new token):
 
@@ -62,7 +62,7 @@ To turn it off (any of these; the old token stops working at once and the connec
 adb shell sh /sdcard/Android/data/com.kilv.claire/files/connect-computer.sh off
 ```
 
-或者在手机的 设置 › 高级 › 连接电脑 › 高级设置 里关掉「经 USB 连接」，或者点通知上的「关闭」（Wi-Fi 那种开着的话也一起关）。
+Or turn off "Connect via USB" in your phone's Settings › Advanced › Connect to computer › Advanced settings, or click "Turn off" on the notification (if Wi-Fi is on, turn it off as well).
 
 What the script does can also be done with plain commands (after turning it on, the connection info file takes a second or two to appear):
 
@@ -76,10 +76,10 @@ adb shell am start-foreground-service -n com.kilv.claire/com.wangzan101.mika.mcp
 
 ### Turning it on
 
-1. 打开 Mika 的 设置 › 高级 › 连接电脑，选择「MCP」›「Wi-Fi / VPN」，点「开启网络访问」。网络访问默认关闭，切换引导不会自动开启。
-2. 打开后通知栏里会常驻一条「电脑连接已打开」，表示 Mika 在后台监听；通知上的「关闭」可以直接关掉。
-3. 选择电脑能访问的地址，然后点「复制配置」添加到 MCP 客户端。配置包含地址和令牌；「查看配置」默认收起，展开也只显示令牌占位符。
-4. 客户端连接或刷新工具后，确认页面顶部出现「已收到电脑请求」及请求时间。
+1. Open Mika's Settings › Advanced › Connect to the computer, select "MCP" › "Wi-Fi/VPN", and click "Turn on network access". Network access is turned off by default, and switching boot will not be turned on automatically.
+2. After opening, a message "Computer connection is open" will appear in the notification bar, indicating that Mika is monitoring in the background; "Close" on the notification can be turned off directly.
+3. Select an address that the computer can access, and then click "Copy Configuration" to add it to the MCP client. The configuration includes the address and token; "View Configuration" is collapsed by default, and when expanded, only the token placeholder is displayed.
+4. After the client connects or refreshes the tool, confirm that "Computer request received" and the request time appear at the top of the confirmation page.
 
 Access switches, token copying and replacement, and remote wake/unlock are under "Advanced settings", collapsed by default. "CLI / Skill" and "MCP" share the USB / Wi-Fi / VPN connection selector. "CLI / Skill" has two steps: install and connect; connect verifies the connection. Network mode uses the HTTP origin and a token file, without MCP configuration.
 
@@ -151,7 +151,7 @@ After steering, use `mika_task_status` to find the `message_id` in `steers`: `re
 
 ## Remote wake and unlock
 
-在手机的 设置 › 高级 › 连接电脑 › 高级设置 中打开「允许远程亮屏与解锁」，默认关闭。经自托管网关连进来的客户端还要在远程页另开「允许经网关唤醒和解锁」（默认关），否则看不到这三个工具。没有密码的锁屏不需要填写凭据；PIN 或密码在这页的「锁屏凭据」中输入两次保存，电脑不能设置或读取它。
+Turn on "Allow remote screen lighting and unlocking" in the phone's Settings › Advanced › Connect to Computer › Advanced Settings. It is turned off by default. Clients connected through the self-hosted gateway must also turn on "Allow wake-up and unlocking via gateway" on the remote page (off by default), otherwise these three tools will not be visible. A lock screen without a password does not require filling in credentials; the PIN or password must be entered twice and saved in the "Lock Screen Credentials" on this page, and the computer cannot set or read it.
 
 | Tool | Arguments | Purpose |
 | --- | --- | --- |
@@ -163,45 +163,45 @@ Call `mika_unlock_device` before starting a task. Proceed when `status` is `unlo
 
 PINs must have 4–16 digits. Passwords support 4–64 printable ASCII characters. Pattern locks, SIM PINs and unrecognized vendor credential screens are not entered (`unsupported_keyguard`). Entering a PIN or password requires Android 13 or later: keys are delivered only to the system lock screen, and Android rejects them if another window (an app shown over the lock screen, an incoming call) has focus, so the credential cannot reach another app. On Android 12 only swipe/no-credential locks can be dismissed. Phone control and accessibility must be available; some phones also need a separate developer option that allows input injection over USB debugging.
 
-## 小应用
+## Mini application
 
-手机上的小应用（带自己数据库的小程序，比如记账本、取件码板）也能从电脑读写和修改。
+Small applications on mobile phones (small programs with their own databases, such as accounting books and pick-up code pads) can also read, write and modify from the computer.
 
-| 工具 | 参数 | 做什么 |
+| Tools | Parameters | What to do |
 | --- | --- | --- |
-| `mika_miniapp_list` | 无 | 列出手机上的小应用：编号、名字、用途、各表行数、上次使用时间。`imported=true` 表示是别人写的。 |
-| `mika_miniapp_query` | `id`，`action` 或 `sql` 二选一，`params`（可选） | 读小应用的数据：执行它声明的查询动作，或在它的表上跑一条只读 SELECT。 |
-| `mika_miniapp_run` | `id`、`action`、`params`（可选） | 执行小应用声明的一个动作，比如记一笔账。写入记为来自电脑，返回撤销编号，可在手机上撤销。要交给 Mika 办的动作在这里会被拒绝，改用 `mika_run_task`。 |
-| `mika_miniapp_authoring` | 无 | 怎么写小应用：清单、表和动作、界面组件、增量修改和完整例子。新建或修改前先读。 |
-| `mika_miniapp_open` | `id`、`file`（可选） | 不带 `file` 时返回小应用的概况（当前版本、表、动作、文件）；带 `file` 时返回那个文件的全文。 |
-| `mika_miniapp_save` | `note`（必填）、`id`、`baseVersion`、`manifest` / `manifestPatch`、`files`、`confirmDestructive` | 新建小应用，或给已有的存一个新版本（可在手机上回退）。检查和手机上保存时一样，没通过就什么都不存，并列出要改的地方。整个请求不超过 256 KB。 |
-| `mika_miniapp_import` | `package` | 把电脑上的 `.mikaapp` 安装包（base64 编码）装成一个新的小应用，和手机上的导入走同一条路；数据来源装好后是关着的。整个请求不超过 256 KB。 |
+| `mika_miniapp_list` | None | List the small applications on the mobile phone: number, name, purpose, number of rows in each table, and last use time. `imported=true` means it was written by someone else. |
+| `mika_miniapp_query` | Choose one of `id`, `action` or `sql`, `params` (optional) | Read the data of the small application: execute the query action it declares, or run a read-only SELECT on its table. |
+| `mika_miniapp_run` | `id`, `action`, `params` (optional) | Execute an action declared by the mini application, such as keeping an account. The write is recorded as coming from a computer, returns a revocation number, and can be undone on a mobile phone. Actions intended for Mika will be rejected here and `mika_run_task` will be used instead. |
+| `mika_miniapp_authoring` | None | How to write small applications: lists, tables and actions, interface components, incremental modifications and complete examples. Read before creating or modifying. |
+| `mika_miniapp_open` | `id`, `file` (optional) | Without `file`, return the overview of the applet (current version, table, action, file); with `file`, return the full text of that file. |
+| `mika_miniapp_save` | `note` (required), `id`, `baseVersion`, `manifest` / `manifestPatch`, `files`, `confirmDestructive` | Create a new small application, or save a new version of the existing one (can be rolled back on the phone). The check is the same as when saving on the mobile phone. If it fails, nothing will be saved, and the areas to be changed will be listed. The entire request does not exceed 256 KB. |
+| `mika_miniapp_import` | `package` | Install the `.mikaapp` installation package (base64 encoding) on the computer into a new small application, and follow the same path as the import on the mobile phone; the data source is closed after installation. The entire request does not exceed 256 KB. |
 
-## 电话
+## Phone
 
-经 USB 或 Wi-Fi / 私有网络连接时会列出这几个工具；经自托管网关连接时，要另开远程页的「允许经网关唤醒和解锁」才会列出。拨打和接听都用手机上的「AI 接打电话」，能不能用以手机上的设置为准，电脑打不开这项功能，也设不了它的凭据。
+These tools will be listed when connected via USB or Wi-Fi/private network; when connected via a self-hosted gateway, you need to open the "Allow wake and unlock via gateway" on the remote page to be listed. Both making and receiving calls use the "AI call answering" on the mobile phone. Whether it can be used depends on the settings on the mobile phone. The computer cannot turn on this function and cannot set its credentials.
 
-| 工具 | 参数 | 做什么 |
+| Tools | Parameters | What to do |
 | --- | --- | --- |
-| `mika_call_state` | 无 | 读取通话状态、当前通话的 `"call_id"`、可用的 SIM 卡和 AI 通话是否就绪。不返回 API Key。 |
-| `mika_call_dial` | `number`（必填）、`"sim_id"`、`task`（可选） | 用 AI 通话给一个号码打电话；`task` 写这通电话要办成什么。可能产生运营商和火山引擎的费用。不拨紧急号码和 USSD / MMI 代码。提交成功不代表已接通，用 `mika_call_state` 跟进。 |
-| `mika_call_answer` | `"call_id"` | 用手机上配好的 AI 助手接听正在响铃的这通电话。 |
-| `mika_call_hangup` | `"call_id"` | 挂断这通电话。 |
-| `mika_call_takeover` | 无 | 停掉 AI 的声音，把正在进行的通话交回手机本人，不挂断。 |
+| `mika_call_state` | None | Read call status, `"call_id"` currently calling, available SIM cards, and AI call readiness. API Key is not returned. |
+| `mika_call_dial` | `number` (required), `"sim_id"`, `task` (optional) | Use AI call to call a number; `task` Write what to accomplish with this call. Carrier and Volcano Engine charges may apply. Emergency numbers and USSD/MMI codes are not dialed. Successful submission does not mean that the call has been connected. Use `mika_call_state` to follow up. |
+| `mika_call_answer` | `"call_id"` | Use the AI assistant on your phone to answer the ringing call. |
+| `mika_call_hangup` | `"call_id"` | Hang up this call. |
+| `mika_call_takeover` | None | Stop the AI sound and return the ongoing call to the person on the phone without hanging up. |
 
-## 安全
+## Security
 
-- **默认关闭**，打开后才监听；关掉立即停止。
-- **USB 方式只在本机（127.0.0.1）上监听**，Wi-Fi 和别的网络上连不到，电脑经 adb 的端口转发进来。手机上别的 App 也能连本机端口，所以照样要令牌，而且 USB 的令牌只认本机来的连接。
-- **只有电脑能打开 USB 方式、拿到它的令牌**：Mika 的这个服务只接受持有 `INTERACT_ACROSS_USERS_FULL` 权限的调用方，adb shell 有，普通 App 拿不到（这个权限也没法用 adb 授给别的 App）。令牌写在 Mika 的外部文件目录里（`/sdcard/Android/data/com.wangzan101.mika/files/mcp-usb.json`），安卓 11 起别的 App 读不到这个目录，只有 Mika 和 adb shell 读得到。
-- **每个请求都要带令牌**。令牌是 32 字节的随机数，按常量时间比较；同一个地址一分钟内错 5 次，就先封一分钟。
-- **不接受浏览器的请求**：带 `Origin` 请求头的一律拒绝，网页没法借你的浏览器碰到这个端口。
-- **只接受私有网络**：两端都必须是局域网、私有 VPN 网络或本机的地址，公网地址来的连接当场断开。
-- **会真的打电话、装东西**：`mika_call_dial` 会真的拨出电话，可能产生费用；`mika_miniapp_import` 会把电脑传来的安装包装到手机上，`mika_miniapp_save` 和 `mika_miniapp_run` 会改小应用和它的数据。
-- **花钱和确认只能在手机上**：电脑交来的任务里，付款、需要你同意的操作永远不会执行，不管「自主模式」开没开；交给你亲手处理的那一步也只能在手机上处理。`mika_answer` 只能回答问题，回答不了这些。
-- **只碰电脑自己交来的任务**：电脑停不了你在手机上发起的任务；电脑开的对话编号带固定前缀，接不上你手机上的对话。默认电脑也看不到手机上的对话；在「高级设置」里打开「允许电脑查看历史记录」后，经 USB 或私有网络连接的[电脑任务台](computer.md#电脑任务台mika-ui)可以只读地查看手机保存的对话和运行记录（MCP 工具和自托管网关不提供）。
-- 每次运行的记录里写明是电脑（MCP）发起的。
-- 传输是明文 HTTP，只适合在自己信任的网络里用；令牌别发给别人，怀疑泄露就「换一个」。
+- **Close by default**, monitor only after turning it on; stop immediately after turning it off.
+- **USB mode only monitors on this machine (127.0.0.1)**. Wi-Fi and other networks cannot be connected. The computer forwards it through the adb port. Other apps on the phone can also connect to the local port, so a token is still required, and the USB token only recognizes connections from the local computer.
+- **Only the computer can open the USB mode and get its token**: Mika's service only accepts callers with `INTERACT_ACROSS_USERS_FULL` permissions, which are available in adb shell and cannot be obtained by ordinary apps (this permission cannot be granted to other apps using adb). The token is written in Mika's external file directory (`/sdcard/Android/data/com.wangzan101.mika/files/mcp-usb.json`). Since Android 11, other apps cannot read this directory, only Mika and adb shell can read it.
+- **Every request comes with a token**. The token is a 32-byte random number that is compared in constant time; if the same address is incorrect five times within a minute, it will be blocked for one minute.
+- **Do not accept requests from browsers**: Request headers with `Origin` will be rejected. Web pages cannot access this port through your browser.
+- **Only accept private networks**: Both ends must be LAN, private VPN network or the address of this machine. The connection from the public network address will be disconnected on the spot.
+- **Can actually make phone calls and install things**: `mika_call_dial` will actually make calls, which may incur charges; `mika_miniapp_import` will package the installation from the computer to the mobile phone, `mika_miniapp_save` and `mika_miniapp_run` will modify the small application and its data.
+- **Spending money and confirmation can only be done on the mobile phone**: Among the tasks assigned by the computer, payment and operations that require your consent will never be executed, regardless of whether the "autonomous mode" is turned on or not; the step that is left to you to handle can only be processed on the mobile phone. `mika_answer` can only answer questions, not these.
+- **Only touch tasks passed over by the computer**: The computer cannot stop the tasks you initiated on your mobile phone; the conversation numbers opened by the computer have a fixed prefix and cannot connect to the conversations on your mobile phone. running records saved on the phone (not provided by MCP tools and self-hosted gateways).
+- The record of each run indicates that it was initiated by the computer (MCP).
+- The transmission is plain text HTTP, which is only suitable for use in networks you trust. Do not send the token to others. If you suspect it is leaked, just "change it".
 
 ## Security
 

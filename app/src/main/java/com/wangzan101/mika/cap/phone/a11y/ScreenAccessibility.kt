@@ -49,7 +49,7 @@ open class ScreenAccessibility : AccessibilityService() {
             app != null && com.wangzan101.mika.settings.FeatureFlags.get(this).splashSkip() &&
                 app.appAccess.current().denial(pkg) == null && !app.phone.smsLogin.privateLoginActive
         }
-        // 配对时读码、引导页打勾都看它;连上和断开各记一句,排查「明明开着却当没开」
+        // Look at it when reading codes and checking on the boot page during pairing; write down one sentence each for connection and disconnection to troubleshoot "it is clearly on but pretending it is not on"
         Log.i(TAG, "accessibility service connected")
     }
 
@@ -72,12 +72,12 @@ open class ScreenAccessibility : AccessibilityService() {
         splash = null
     }
 
-    /** 用户自己打开 App 时跳开屏广告。 */
+    /** Display ads when users open the app themselves.*/
     private var splash: MainSplashSkip? = null
 
     private var overlayHost: OverlayHost? = null
 
-    /** 主屏上点了会开出 App 的地方所在的包:系统界面(通知栏)和桌面(含最近任务)。 */
+    /** Clicking on the home screen will open the package where the App is located: system interface (notification bar) and desktop (including recent tasks).*/
     private val launchSurfaces: Set<String> by lazy {
         val home = runCatching {
             packageManager.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)
@@ -86,16 +86,16 @@ open class ScreenAccessibility : AccessibilityService() {
         (home + SYSTEM_UI).filter { it != packageName }.toSet()
     }
 
-    /** 在用户屏幕上画浮层用的宿主(只在主线程用);服务断开时它加的窗口一起拆掉。 */
+    /** A host used to draw floating layers on the user screen (only used in the main thread); when the service is disconnected, the windows it adds will be removed together.*/
     fun overlays(): OverlayHost = overlayHost ?: OverlayHost(this).also { overlayHost = it }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (instance.value !== this) return
-        // 只数主屏上的用户交互,不留文字等内容;回锁义务据此判断用户有没有接着用手机
+        // Only counts user interactions on the home screen, leaving no text or other content; the lockback task will use this to determine whether the user continues to use the phone.
         if (event.eventType in MAIN_INTERACTIONS && displayOf(event) == Display.DEFAULT_DISPLAY) {
             mainInteractions.incrementAndGet()
-            // 用户在主屏上点了能开出 App 的地方(通知栏、桌面、最近任务):只有这几处开的 App 会落到焦点所在的 Mika 屏上。
-            // 用户在自己的 App 里点来点去不算,不然任务这时开的 App 会被当成用户开的(挪到主屏、不静音)
+            // The user clicks on the home screen where apps can be opened (notification bar, desktop, recent tasks): only the apps opened in these places will fall on the Mika screen where the focus is.
+            // The user's clicking in his own App does not count, otherwise the App opened by the task will be regarded as opened by the user (moved to the home screen, unmuted)
             if (event.eventType in MAIN_TAPS && event.packageName?.toString() in launchSurfaces) lastMainTapAt = android.os.SystemClock.uptimeMillis()
         }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) windowChanges.tryEmit(Unit)
@@ -146,7 +146,7 @@ open class ScreenAccessibility : AccessibilityService() {
         return main.orEmpty()
     }
 
-    /** 在指定屏上沿 [path] 做一次单指手势;完成返回 true,被取消或无法下发返回 false(系统迟迟不回音时也按 true,见 [dispatch])。 */
+    /** Make a single-finger gesture along [path] on the specified screen; returns true when completed, false when canceled or unable to be sent (also press true when the system does not respond, see [dispatch]).*/
     suspend fun gesture(displayId: Int, path: Path, durationMs: Long): Boolean {
         return gesture(displayId, listOf(path), durationMs)
     }
@@ -170,8 +170,8 @@ open class ScreenAccessibility : AccessibilityService() {
             .apply { strokes.forEach(::addStroke) }
             .build()
         suspend fun send(): Boolean {
-            // 系统不保证一定回音(手势下发后服务被重新绑定、目标那块虚拟屏没了):等过整段手势加一段余量就按已下发处理,
-            // 成没成由动作后核对看画面;不按失败,失败会让调用方换通道再注入一次
+            // The system does not guarantee a certain response (the service is re-bound after the gesture is sent, and the target virtual screen is gone): after the entire gesture plus a margin, it will be processed as sent.
+            // Check the screen after the action to determine whether it is successful or not; if you do not press the button to fail, failure will cause the caller to change channels and inject again.
             val waitMs = gestureResultWaitMs(strokes.map { it.startTime to it.duration })
             val result = awaitSystemCallback(waitMs) { done ->
                 val callback = object : GestureResultCallback() {
@@ -211,9 +211,9 @@ open class ScreenAccessibility : AccessibilityService() {
 
     private suspend fun screenshotOnce(): MainShot {
         val service = instance.value ?: return MainShot.Failed(ERROR_TAKE_SCREENSHOT_NO_ACCESSIBILITY_ACCESS)
-        // takeScreenshot 是安卓 11 起才有的;更早的系统当作截不到,不让胶囊的截屏路径崩掉。
+        // takeScreenshot is only available since Android 11; earlier systems treat it as unable to capture and prevent the capsule's screenshot path from collapsing.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return MainShot.Failed(ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR)
-        // 系统不保证一定回音:过了余量就按截不到处理
+        // The system does not guarantee a certain response: if the margin is exceeded, the response will not be processed.
         val shot = awaitSystemCallback(SYSTEM_CALLBACK_GRACE_MS) { done ->
             service.takeScreenshot(Display.DEFAULT_DISPLAY, service.mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
@@ -224,12 +224,12 @@ open class ScreenAccessibility : AccessibilityService() {
                         }
                     }.getOrNull()
                     val shot: MainShot = bitmap?.let(MainShot::Ok) ?: MainShot.Failed(ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR)
-                    // 已经不等了(过了时限)才到的画面没人用,马上还回去
+                    // No one is using the screen that arrived after waiting (after the time limit). Please return it immediately.
                     if (!done(shot)) (shot as? MainShot.Ok)?.bitmap?.recycle()
                 }
 
                 override fun onFailure(errorCode: Int) {
-                    // 屏上有防截屏窗口:安卓 14 起有专门的错误码;更早的系统截出来是黑的,由调用方看画面判断
+                    // There is an anti-screenshot window on the screen: Android 14 and above has a special error code; earlier systems will show black screenshots, and the caller can judge by looking at the screen.
                     val secure = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && errorCode == ERROR_TAKE_SCREENSHOT_SECURE_WINDOW
                     done(if (secure) MainShot.Secure else MainShot.Failed(errorCode))
                 }
@@ -278,7 +278,7 @@ open class ScreenAccessibility : AccessibilityService() {
         private const val EVENT_BUFFER = 64
         /** Minimum interval the system requires between two screenshots (one second on stock Android). */
         private const val SCREENSHOT_INTERVAL_MS = 1_000L
-        /** 等不到截图结果时用的码:系统没有超时错误码,和它自己的错误码分开,日志里看得出是没回音。 */
+        /** The code used when the screenshot result cannot be waited for: the system does not have a timeout error code, which is separate from its own error code. It can be seen in the log that there is no response.*/
         private const val SHOT_TIMED_OUT = -1
 
         // Keep the flow hot: callers subscribe with UNDISPATCHED before acting, so a service switch must not
@@ -324,7 +324,7 @@ open class ScreenAccessibility : AccessibilityService() {
 
         private const val SYSTEM_UI = "com.android.systemui"
 
-        /** 用户最近一次在主屏上点通知栏、桌面或最近任务的时刻(uptime 毫秒);没点过为 0。 */
+        /** The last time the user clicked on the notification bar, desktop or recent tasks on the home screen (uptime milliseconds); if not clicked, it is 0.*/
         @Volatile var lastMainTapAt = 0L
             private set
         private val notifications = MutableSharedFlow<ScreenEvent>(

@@ -13,7 +13,7 @@ pipx install ./companions/mika-feishu
 mika-feishu setup
 ```
 
-手机打开「设置 › 高级 › 连接电脑」，选择「Wi-Fi / VPN」并点「开启网络访问」，再在「高级设置」里「复制令牌」。地址填手机私网地址，例如 `http://100.64.1.2:8765`，端口以手机显示为准。USB 专用令牌、模型 API Key、Tailscale Auth Key 都不能代替它。本版通过私网直连，不负责 USB/ADB 启动。
+Open "Settings › Advanced › Connect to Computer" on your phone, select "Wi-Fi/VPN" and click "Turn on network access", then "Copy Token" in "Advanced Settings". Enter the mobile phone's private network address, such as `http://100.64.1.2:8765`, and the port will be displayed on the mobile phone. USB-specific tokens, model API keys, and Tailscale Auth Keys cannot replace it. This version is directly connected through a private network and is not responsible for USB/ADB booting.
 
 ## Choose how to add a bot
 
@@ -77,17 +77,17 @@ SQLite state, grouped by app and phone address, stores the paired user, message 
 
 Updates to the connector do not replace configuration or require modifying/rebuilding Claire. After updating the checkout, run `pipx install --force ./companions/mika-feishu`, then `doctor` and a read-only task. Before every write, the adapter checks public API version 1 and capabilities. Additive response fields are tolerated; unknown API versions/statuses or missing capabilities stop the corresponding operation. Future incompatible API changes need an adapter update, not a silent fallback.
 
-消息 ID 持久化去重，手机写操作响应丢失时**不自动重发**；处理中崩溃会阻止新写入，直到主人核对手机并发送 `/reset checked`。手机的任务接口已支持用 `"request_id"` 找回丢了回执的提交，已收尾的任务也会保留 30 天、手机重启后仍能查到；但本版连接器提交时还不带 `"request_id"`，因此不承诺整个链路恰好执行一次。旧任务查不到时（比如超出保留期、对话已删除或手机版本较旧）只提示，不重新创建任务。通知使用确定的飞书 UUID 减少重复回复。
+Message ID persistence is deduplicated. When the mobile phone write operation response is lost, it will not be automatically resent. A crash during processing will prevent new writes until the owner checks the mobile phone and sends `/reset checked`. The task interface of the mobile phone already supports using `"request_id"` to retrieve submissions with lost receipts. The completed tasks will also be retained for 30 days and can still be found after the mobile phone is restarted. However, this version of the connector does not include `"request_id"` when submitting, so it does not promise that the entire link will be executed exactly once. When the old task cannot be found (for example, the retention period has expired, the conversation has been deleted, or the mobile phone version is older), it will only prompt you and the task will not be re-created. Notifications use the determined Feishu UUID to reduce duplicate replies.
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
-| 手机返回 `http_401` | 重新复制网络访问令牌，停进程、重新 setup、再启动。 |
-| 手机连不上 | Tailscale/局域网互通、私网地址、网络访问开关和真实端口。 |
-| 应用认证通过却不回复 | 事件订阅、长连接方式、权限发布、可用范围、是否有其他消费者。认证通过不等于事件能送达。 |
-| 绑定码没反应 | 私聊正确机器人、当前进程的新码、十分钟有效期。 |
-| SDK 不支持扫码 | 升级工具/SDK，或选择手动配置。 |
-| 旧任务查不到 | 核对手机后 `/reset checked`，不要自动重发。 |
+| Mobile phone returns to `http_401` | Re-copy the network access token, stop the process, re-setup, and restart. |
+| Mobile phone cannot connect | Tailscale/LAN interoperability, private network address, network access switch and real port. |
+| The application passed the authentication but did not reply | Event subscription, long connection method, permission release, available scope, and whether there are other consumers. Passing the authentication does not mean that the event can be delivered. |
+| Binding code does not respond | Private chat with the correct robot, new code for the current process, and validity period of ten minutes. |
+| SDK does not support QR code scanning | Upgrade tools/SDK, or choose manual configuration. |
+| Old tasks cannot be found | After checking the mobile phone, `/reset checked`, do not automatically resend. |
 
 To remove the local owner, stop the process and run `mika-feishu unpair`. Explicit `allowed_open_ids` configured manually are unaffected. Unpairing does not revoke the application itself or cancel phone tasks.

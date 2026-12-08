@@ -83,9 +83,9 @@ enum class Advice {
     SetUpPhoneControl,
     /** The virtual display cannot be created. */
     DisplayFailed,
-    /** 助手以 root(uid 0)身份运行:安卓不让 root 建虚拟屏,要以 shell 身份起助手。 */
+    /**The assistant runs as root (uid 0): Android does not allow root to create a virtual screen, so the assistant must be started as a shell.*/
     RootHelper,
-    /** 安卓 14 以下虚拟屏没有自己的焦点,后台操作时主屏的输入焦点可能短暂丢失。 */
+    /**The virtual screen below Android 14 does not have its own focus, and the input focus of the main screen may be temporarily lost during background operations.*/
     FocusShared,
     /** The page did not open on Claire's display. */
     LaunchFailed,
@@ -137,9 +137,9 @@ data class CheckOutcome(val status: CheckStatus, val detail: String, val advice:
 }
 
 /**
- * 命令失败时附带的输出:光有退出码看不出原因。只用于自检自己跑的固定命令的输出;
- * 异常的 message 仍不进报告(可能带个人数据),只记类名。
- * 先按运行记录的规则打码(API Key、Bearer 等),空白压成一行,只留末尾至多 [MAX_TAIL] 个字符(报错一般在最后)。
+ *The output when the command fails: the reason cannot be seen just by the exit code. The output of fixed commands that are only used for self-testing.;
+ *Abnormal messages are still not reported (may contain personal data), only the class name is recorded。
+ *First code according to the rules of running records (API Key, Bearer, etc.), press the blanks into one line, leaving only at most [MAX_TAIL] characters at the end (error reporting is usually at the end)。
  */
 object SelfCheckDiagnostics {
     const val MAX_TAIL = 200
@@ -149,13 +149,13 @@ object SelfCheckDiagnostics {
         val line = text?.let(Redactor::text)?.replace(SPACES, " ")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         if (line.length <= max) return line
         var start = line.length - max
-        // 起点落在一对代理中间时往后让一格,不留半个字符
+        //When the starting point falls in the middle of a pair of agents, move back one space without leaving half a character.
         if (line[start].isLowSurrogate() && line[start - 1].isHighSurrogate()) start++
         return "…" + line.substring(start)
     }
 }
 
-/** 一项此刻的状态:还没跑、在跑、或者结论;[blockedBy] 是因为它没过才跳过的那一项。 */
+/**The status of an item at the moment: not yet running, running, or conclusion; [blockedBy] is the item that was skipped because it has not been passed.*/
 data class CheckResult(
     val check: SelfCheck,
     val status: CheckStatus = CheckStatus.Pending,
@@ -184,7 +184,7 @@ data class DeviceFacts(
     val appBuild: String,
     val developerOptionsPage: Boolean? = null,
     val phoneControlUnavailable: Boolean = false,
-    /** 系统皮肤与版本([com.wangzan101.mika.core.device.DeviceProfile.rom]);没给不写。 */
+    /**System skin and version ([com.wangzan101.mika.core.device.DeviceProfile.rom]); I won’t write it if I don’t give it.*/
     val rom: String? = null,
 ) {
     /** Model name: only the model when the model string already contains the manufacturer name. */

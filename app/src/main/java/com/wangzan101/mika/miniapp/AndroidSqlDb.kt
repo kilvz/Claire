@@ -18,11 +18,11 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * 系统 SQLite 上的 [SqlDb]。和 JVM 测试用的 JdbcSqlDb 一样：同一时刻只有一个线程用这个库，
- * 事务期间别的线程等着（锁可重入，tx 嵌套和事务里的 exec/query 不会卡住自己），内层 tx 直接并进外层。
+ *[SqlDb] on system SQLite. Same as JdbcSqlDb for JVM testing: only one thread uses this at the same time library，
+ *During the transaction, other threads are waiting (the lock is reentrant, tx nesting and exec/query in the transaction will not get stuck), and the inner tx is directly merged into the outer layer.。
  *
- * 读写库打开时带 WAL；只读库用 OPEN_READONLY（写不进去由连接保证）。都不建 android_metadata
- * （NO_LOCALIZED_COLLATORS），库里只有小应用自己的表；外键是系统 SQLite 的默认值：关。
+ * The read-write library is opened with WAL; the read-only library is opened with OPEN_READONLY (no writing is guaranteed by the connection). Neither build android_metadata
+ *(NO_LOCALIZED_COLLATORS), there are only the small application’s own tables in the library; the foreign key is the default value of system SQLite:off。
  */
 class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
     private val lock = ReentrantLock()
@@ -34,8 +34,8 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
     )
 
     /**
-     * INSERT/UPDATE/DELETE/REPLACE 返回改动的行数；其余返回 0。可能带结果行的（PRAGMA、SELECT、VACUUM、WITH…）
-     * 经游标跑完——系统的 execSQL 碰到结果行会报错。
+   * INSERT/UPDATE/DELETE/REPLACE returns the number of changed rows; otherwise returns 0. Possible with result rows (PRAGMA, SELECT, VACUUM, WITH…）
+   * After running through the cursor - the system's execSQL will report when it encounters the result line error。
      */
     override fun exec(sql: String, args: List<Any?>): Int = lock.withLock {
         when (DatabaseUtils.getSqlStatementType(sql)) {
@@ -62,7 +62,7 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
         try {
             cursor(sql, args, signal).use { c ->
                 val columns = c.columnNames.toList()
-                // getCount 走完整个结果：总行数照算，只留前 maxRows 行
+                // getCount walks through the entire result: the total number of rows is calculated, leaving only the first maxRows rows
                 val total = c.count
                 val rows = ArrayList<List<Any?>>(minOf(total, maxRows))
                 while (rows.size < maxRows && c.moveToNext()) rows += columns.indices.map { value(c, it) }
@@ -95,8 +95,8 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
             exec("VACUUM INTO ?", listOf(target.absolutePath))
             return@withLock
         }
-        // 安卓 10 的 SQLite 是 3.22，没有 VACUUM INTO（3.27 起）：写回主库后拷文件。拿着锁，这个连接不会写；
-        // 有读者挡着没能全部写回时不拷（拷出来会缺最近的写入）
+        // SQLite in Android 10 is 3.22, and there is no VACUUM INTO (from 3.27): copy the file after writing it back to the main library. Holding the lock, this connection will not be written;
+        // Do not copy when there is a reader in the way and cannot write everything back (copying will miss the most recent writes)
         val busy = db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { c -> c.moveToFirst() && c.getInt(0) != 0 }
         check(!busy) { "the database is busy; try the snapshot again" }
         require(!target.exists() || target.length() == 0L) { "$target already exists" }
@@ -109,7 +109,7 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
 
     override fun close() = lock.withLock { db.close() }
 
-    /** 带类型绑定参数的游标：系统的 rawQuery 只收字符串参数，这里在游标工厂里逐个按类型绑。 */
+    /** Cursor with type binding parameters: The system's rawQuery only accepts string parameters, which are bound by type one by one in the cursor factory.*/
     private fun cursor(sql: String, args: List<Any?>, signal: CancellationSignal?): Cursor =
         db.rawQueryWithFactory({ _, driver, table, query ->
             bind(query, args)
@@ -132,7 +132,7 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
         }
     }
 
-    /** 值只有 Long、Double、String、ByteArray、null，和 JdbcSqlDb 一致。 */
+    /** The values ​​are only Long, Double, String, ByteArray, and null, which are consistent with JdbcSqlDb.*/
     private fun value(c: Cursor, i: Int): Any? = when (c.getType(i)) {
         Cursor.FIELD_TYPE_NULL -> null
         Cursor.FIELD_TYPE_INTEGER -> c.getLong(i)
@@ -142,10 +142,10 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
     }
 
     private companion object {
-        /** 所有库共用的超时线程：到点 cancel() 查询的 CancellationSignal。 */
+        /** Timeout thread common to all libraries: CancellationSignal to point cancel() query.*/
         val TIMER: Handler by lazy { Handler(HandlerThread("miniapp-sql-timeout").apply { start() }.looper) }
 
-        /** 系统 SQLite 有没有 VACUUM INTO（3.27 起）。 */
+        /** System SQLite does not have VACUUM INTO (since 3.27).*/
         val VACUUM_INTO: Boolean by lazy {
             val v = SQLiteDatabase.create(null).use { db ->
                 db.rawQuery("SELECT sqlite_version()", null).use { c -> c.moveToFirst(); c.getString(0) }
@@ -156,7 +156,7 @@ class AndroidSqlDb(file: File, private val readOnly: Boolean) : SqlDb {
     }
 }
 
-/** App 里打开小应用库的入口（[com.wangzan101.mika.core.miniapp.MiniAppStore] 用它）。 */
+/** Open the entrance to the mini application library in the App (use [com.wangzan101.mika.core.miniapp.MiniAppStore]).*/
 object AndroidSqlOpener : SqlOpener {
     override fun open(file: File, readOnly: Boolean): SqlDb = AndroidSqlDb(file, readOnly)
 }

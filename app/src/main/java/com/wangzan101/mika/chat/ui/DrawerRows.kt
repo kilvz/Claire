@@ -228,8 +228,8 @@ internal fun RenameConversationDialog(title: String, onSave: (String) -> Unit, o
 }
 
 /**
- * 删对话前的确认:写明删的是哪个对话;有任务在跑会停掉,绑着定时任务则写明计划会保留,派活开过子对话则写明它们会留着。
- * 和别处删东西的确认一样:右边红字「删除」,左边「取消」。
+ *Confirmation before deleting a conversation: indicate which dialogue is to be deleted; if there are tasks running, it will be stopped; if it is tied to a scheduled task, it will indicate that the plan will be retained; if it is a sub-dialogue that is dispatched, it will indicate that they will remain.。
+ * The confirmation for deleting something is the same as elsewhere: the red word "Delete" on the right, "Cancel" on the left」。
  */
 @Composable
 internal fun DeleteConversationDialog(title: String, impact: DeleteImpact, onConfirm: () -> Unit, onDismiss: () -> Unit) {

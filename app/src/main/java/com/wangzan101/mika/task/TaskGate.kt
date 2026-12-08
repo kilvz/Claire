@@ -14,16 +14,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * AgentLoop 在每个会改动屏幕的工具之前调用 [pass]。按先后检查:
- * 1. 手机操作助手不可用 → 暂停,等它恢复且用户点「继续」;
- * 2. 任务被挪到主屏(用户在主屏打开了这个 App)→ 暂停,用户点「继续」后才把它挪回虚拟屏;
- *    Mika 不自己判断用户是否用完,避免在用户眼前把 App 抽走。定时任务这类无人在场的运行没有人在等「继续」:
- *    最多等 [resumeTimeoutMs](见 [resumeTimeoutFor]),到点以 [UnattendedPauseException] 收尾;
- * 3. 屏幕熄灭或锁屏 → 定时任务及另行授权的微信任务尝试唤醒/解锁，其他任务等待解锁；亮屏并解锁后自动继续。
- * 这三条只在这一步用的是手机(phone 为 true)时才查:网页、沙箱上的步骤不需要助手,不会被挪到主屏,
- * 也不碰主屏(网页在 App 自己的私有虚拟屏上),熄屏、锁屏时照常开始和继续。
- * 另外,用户在浏览器页上亲手摸了借给任务的页面([onUserOnPage])→ 不论哪种屏都先停下,用户点「继续」再接着做。
- * 不碰界面的步骤(模型推理、读屏)不经过这里,照常进行。
+ *AgentLoop calls [pass] before every tool that changes the screen. Check in order:
+ *1. The mobile operation assistant is unavailable → pause, wait for it to resume and the user clicks "Continue";
+ *2. The task is moved to the home screen (the user opened the App on the home screen) → paused, and the user clicks "Continue" before moving it back to the virtual screen;
+ *Mika does not judge whether the user has finished using it, so as to avoid removing the app in front of the user's eyes. No one is waiting for "continue" when running unattended tasks such as scheduled tasks.:
+ * The maximum waiting time is [resumeTimeoutMs] (see [resumeTimeoutFor]), which ends with [UnattendedPauseException];
+ *3. The screen turns off or locks → Scheduled tasks and separately authorized WeChat tasks try to wake up/unlock, and other tasks are waiting to be unlocked; the screen will automatically continue after turning on and unlocking.。
+ *These three items are only checked when a mobile phone is used in this step (phone is true): steps on the web page and sandbox do not require an assistant and will not be moved to the home screen.,
+ *Do not touch the home screen (the web page is on the App’s own private virtual screen). Start and continue as usual when the screen is turned off or locked.。
+ *In addition, the user touches the page lent to the task on the browser page ([onUserOnPage]) → No matter which screen is used, it stops first, and the user clicks "Continue" to continue.。
+ *The steps that do not touch the interface (model reasoning, screen reading) do not pass through here and proceed as usual.。
  */
 class TaskGate(
     private val locked: StateFlow<Boolean>,
@@ -37,7 +37,7 @@ class TaskGate(
     private val recoverUnlockFailure: () -> Boolean = { false },
     /** A line to report when switching to waiting for a manual unlock (with a credential-free status code), so a reminder can be sent. */
     private val onRecoveryFailure: (String) -> Unit = {},
-    /** 等「继续」最多等多久(见 [resumeTimeoutFor]);null 不限。 */
+    /**How long to wait for "continue" at most (see [resumeTimeoutFor]); null No limit.*/
     private val resumeTimeoutMs: Long? = null,
     private val moveBack: suspend () -> Boolean,
 ) {
@@ -137,8 +137,8 @@ class TaskGate(
     }
 
     /**
-     * [seen]:从这个点击计数之后的「继续」才算;默认取当前值(先记下再显示暂停,显示后立刻点的也算)。
-     * 返回 false 表示等到上限也没人点「继续」(只有设了上限的运行会这样,见 [resumeTimeoutFor])。
+     *[seen]: The "continue" after this click count is counted; the default value is the current value (write it down first and then display the pause, and click immediately after the display is also counted)。
+     *Returning false means that no one clicks "Continue" until the upper limit is reached (this will only happen if the upper limit is set, see [resumeTimeoutFor])。
      */
     private suspend fun pauseUntilResume(why: String, setWaiting: (TaskState?) -> Unit, seen: Int = resumes.value): Boolean {
         setWaiting(TaskState.Held(paused(why)))
@@ -147,7 +147,7 @@ class TaskGate(
         return withTimeoutOrNull(limit) { continued() } != null
     }
 
-    /** 等到上限的原因,分钟数按这次的上限算(不足一分钟按一分钟)。 */
+    /**The reason for waiting for the upper limit is that the number of minutes is calculated according to the upper limit (less than one minute is counted as one minute).*/
     private fun gaveUp() = tr(R.string.gate_moved_away_gave_up, ((resumeTimeoutMs ?: 0L) + 59_999) / 60_000)
 
     companion object {
@@ -172,17 +172,17 @@ class TaskGate(
         /** The reason for pausing when the user personally operates the page lent to the task on the browser page (the UI recognizes this pause by it). */
         val USER_ON_PAGE: String get() = tr(R.string.gate_user_on_page)
 
-        /** 无人在场的运行等用户点「继续」最多这么久。 */
+        /**The maximum time it can take for an unattended run to wait for the user to click "Continue" is this long.*/
         const val UNATTENDED_RESUME_TIMEOUT_MS = 10 * 60_000L
 
-        /** 只有无人在场的运行(定时任务、子任务)等「继续」有上限;用户在场、只联系得上的不限。 */
+        /**There is an upper limit for "continuation" only when no one is present (scheduled tasks, subtasks), etc.; there is no limit for users who are present and can only be contacted.*/
         fun resumeTimeoutFor(attendance: Attendance): Long? =
             if (attendance == Attendance.Unattended) UNATTENDED_RESUME_TIMEOUT_MS else null
     }
 }
 
-/** 无人在场的运行停下来等用户,等到上限也没人来;由任务服务转成有结果的失败终态。 */
+/**When no one is present, the operation stops and waits for the user, and no one comes when the upper limit is reached; the task service is transformed into a failed final state with results.*/
 internal class UnattendedPauseException(message: String) : Exception(message)
 
-/** 无人值守任务无法通过系统锁屏；保留不含凭据的状态码,由任务服务转成有结果通知的失败终态。 */
+/**Unattended tasks cannot pass the system lock screen; the status code without credentials is retained, and the task service converts it to a failed final state with result notification.*/
 internal class UnattendedLockException(message: String, val status: String) : Exception("$message [$status]")

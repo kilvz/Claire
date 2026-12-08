@@ -110,8 +110,8 @@ class AndroidBranchWorkspace(
         dirs.tree.shared { withContext(Dispatchers.IO) { checkRetryAttachments(dirs.workspace(resolveWorkspace(targetId)), paths, dirs.gate) } }
 
     /**
-     * 复制源工作区 inbox/ 里的全部文件,规则和上限同 [copyInboxForRetry];返回每个文件的结果(同一目录里按名字排序)。
-     * 源和目标是同一个工作区时不复制,只检查这些文件现在读不读得到。
+   * Copy all files in the source workspace inbox/, the rules and upper limit are the same as [copyInboxForRetry]; return the results of each file (sorted by name in the same directory)。
+   * Do not copy when the source and target are in the same workspace, only check whether these files can be read or not。
      */
     suspend fun copyWholeInbox(
         sourceId: String,
@@ -154,7 +154,7 @@ internal fun checkRetryAttachments(workspace: File, paths: List<String>, gate: W
         }
     }
 
-/** [workspace]/inbox 下全部普通文件的沙箱路径,同一目录里按名字排序;不跟随符号链接。 */
+/** The sandbox path of all ordinary files under [workspace]/inbox, sorted by name in the same directory; symbolic links are not followed.*/
 private fun inboxPaths(workspace: File, ensureActive: () -> Unit): List<String> {
     val all = mutableListOf<String>()
     fun collect(dir: File, prefix: String) {
@@ -171,7 +171,7 @@ private fun inboxPaths(workspace: File, ensureActive: () -> Unit): List<String> 
     return all
 }
 
-/** 优先复制请求项，再复制其余历史附件；每个目标文件独立提交，失败仅删除本次创建的文件。 */
+/** The requested items are copied first, and then the remaining historical attachments are copied; each target file is submitted independently, and if it fails, only the file created this time is deleted.*/
 internal fun copyRetryAttachments(
     source: File, target: File, paths: List<String>, maxBytes: Long, gate: WorkspaceFileGate,
     ensureActive: () -> Unit = {},
@@ -250,7 +250,7 @@ private fun copyTree(source: File, target: File, sub: String, maxBytes: Long, tm
     if (!target.isDirectory && !target.mkdirs()) return null
     val dest = File(target, sub)
     if (dest.exists() || Files.isSymbolicLink(dest.toPath())) return BranchCopyResult(copied = 0, skipped = 1)
-    // 新分支的工作区还没有 out/,不先建的话最后改名会失败
+    // The workspace of the new branch has not been out/ yet. If it is not created first, the final name change will fail.
     dest.parentFile?.let { mkdirs(it.toPath()) }
     val tmp = File(target, "$tmpPrefix${UUID.randomUUID()}")
     if (!tmp.mkdirs()) return null

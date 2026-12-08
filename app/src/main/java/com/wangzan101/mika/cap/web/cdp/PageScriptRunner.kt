@@ -78,7 +78,7 @@ class PageScriptRunner(
                     "Page.frameRequestedNavigation" -> {
                         val frame = mainFrame.get() ?: return@collect
                         if (context.get() >= 0 && !outcome.isCompleted && PageScriptProtocol.navigationOutsideAction(p, frame, busy.isLocked)) {
-                            stopNavigation.set(true) // 在收尾里发:另起的协程会被收尾的 cancelChildren 取消,可能根本没发出去
+                            stopNavigation.set(true) // Sent in the closing: The newly started coroutine will be canceled by the closing cancelChildren, and may not be sent at all.
                             outcome.complete(ScriptRun.Failed(BLOCKED_NAVIGATION, "the page tried to navigate to ${p.str("url").orEmpty()} while no mika action was running; it was stopped. Use mika.navigate or mika.tap to move between pages"))
                         }
                     }

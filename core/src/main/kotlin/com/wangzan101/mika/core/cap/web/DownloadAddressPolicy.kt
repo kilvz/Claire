@@ -8,13 +8,13 @@ import java.net.InetAddress
 import java.net.UnknownHostException
 
 /**
- * 下载能取哪些地址:先过 [WebUrlPolicy.checkNavigable](与 web_navigate 同一条规则),再不许本机、局域网与保留地址。
- * 下载是 App 自己在后台发请求,页面借它就能摸到手机所在局域网里的设备,所以比打开网页更严。
- * 每一次跳转、每一次域名解析都按这条规则查([guardedDns] 挡住解析到内网的域名)。
+ * Which addresses can be downloaded: [WebUrlPolicy.checkNavigable] (same rule as web_navigate) first, then local, LAN and reserved addresses are not allowed.
+ *The download is made by the App itself in the background, and the page can use it to access the device on the local area network where the phone is located, so it is more stringent than opening a web page.。
+ *Every jump and every domain name resolution is checked according to this rule ([guardedDns] blocks domain names resolved to the intranet)。
  *
- * 代理软件(Clash/mihomo、sing-box、Surge 等)的 Fake-IP 模式把每个域名先解析成一个假地址,连接时再换回域名走代理。
- * 这些假地址落在 198.18.0.0/15(RFC 2544 基准测试段)、fc00::/8、fdfe:dcba:9876::/64 这类不属于任何真实局域网的段里,
- * 照常放行;真正的本机、局域网段照旧拦。
+ *The Fake-IP mode of proxy software (Clash/mihomo, sing-box, Surge, etc.) first resolves each domain name into a fake address, and then changes the domain name back to the proxy when connecting.。
+ *These fake addresses fall into segments such as 198.18.0.0/15 (RFC 2544 benchmark segment), fc00::/8, fdfe:dcba:9876::/64, which do not belong to any real LAN,
+ *It is allowed as usual; the real local machine and LAN segment are still blocked.。
  */
 object DownloadAddressPolicy {
     /** The reason it cannot be fetched; null when it can. */
@@ -41,8 +41,8 @@ object DownloadAddressPolicy {
             is Inet4Address -> blockedV4(b)
             is Inet6Address -> {
                 val u0 = b[0].toInt() and 0xff
-                // fc00::/7 唯一本地里只有 fd00::/8 是局域网自己分配的(RFC 4193);fc00::/8 和 Fake-IP 常用的 fdfe:dcba:9876::/64 不算。
-                // ::ffff:a.b.c.d 与 64:ff9b::/96 内嵌的 IPv4 按 IPv4 判
+                //fc00::/7 is the only local fd00::/8 allocated by the LAN itself (RFC 4193); fc00::/8 and fdfe:dcba:9876::/64 commonly used by Fake-IP do not count.
+                //::ffff:a.b.c.d and 64:ff9b::/96 embedded IPv4 are judged as IPv4
                 (u0 == 0xfd && !b.copyOfRange(0, 8).contentEquals(FAKE_IP6)) ||
                     (b.copyOfRange(0, 10).all { it == 0.toByte() } && b[10] == 0xff.toByte() && b[11] == 0xff.toByte() && blockedV4(b.copyOfRange(12, 16))) ||
                     (b.copyOfRange(0, 12).contentEquals(NAT64) && blockedV4(b.copyOfRange(12, 16)))
@@ -69,7 +69,7 @@ object DownloadAddressPolicy {
         }
     }
 
-    /** [address] 是解析出来、被拦下的那个地址;主机名本身就被拦时为 null。 */
+    /**[address] is the parsed and blocked address; it is null when the host name itself is blocked.*/
     class BlockedAddress(val host: String, val address: String?) : UnknownHostException(
         if (address == null) "$host is a local or private network address" else "$host resolves to $address, a local or private network address",
     )

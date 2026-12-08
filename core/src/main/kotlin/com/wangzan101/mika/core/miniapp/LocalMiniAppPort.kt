@@ -17,9 +17,9 @@ import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 端口的本机实现：数据都在 [store] 里，保存只经给定的 [saver]（一个进程一个），要宿主办的事交 [host]。
- * 连接、引擎在每次调用里现取，不留着：回退换回快照时旧连接会被关掉换新的。
- * [onSignals] 收改进信号（设计稿 §11.5）。
+ *The native implementation of the port: the data is all in [store], and is saved only through the given [saver] (one for each process), and the things that need to be done by the host are handed over to [host]。
+ *The connection and engine are fetched in each call and are not retained: when rolling back to the snapshot, the old connection will be closed and replaced with a new one.。
+ *[onSignals] Receive improved signals (Design Draft §11.5)。
  */
 class LocalMiniAppPort(
     val store: MiniAppStore,
@@ -28,11 +28,11 @@ class LocalMiniAppPort(
     private val zone: ZoneId,
     private val onSignals: (String, Set<String>) -> Unit = { _, _ -> },
 ) : MiniAppPort {
-    /** 正有页面发起的 ai 在跑的小应用（一个进程一个端口，开着几个页面也只算一份）。 */
+    /**There is a small application running with ai initiated by the page (one process has one port, even if several pages are open, it only counts as one).*/
     private val pageAi: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     override fun list(): List<IndexApp> = store.list().map { e ->
-        // 一个小应用读不出来（清单坏了、库打不开）不拖累整张列表：照样列出名字
+        //If a small application cannot be read (the list is broken, the library cannot be opened), it does not drag down the entire list: the names are still listed.
         val (forMika, tables) = runCatching { store.manifest(e.id).forMika to store.engine(e.id, zone).counts() }
             .getOrElse { "" to emptyMap() }
         IndexApp(e.id, e.name, forMika, tables, e.usedMs, e.updatedMs, foreign = e.origin != AppOrigin.Own)
@@ -79,7 +79,7 @@ class LocalMiniAppPort(
         touch(id)
         val r = store.engine(id, zone).run(action, params, source)
         if (r !is ActionResult.Deferred) return r
-        // 保存时清单检查已经要求声明；导入的、直接写进存储的也在这里再挡一次（设计稿 §8.3：按 uses 放行）
+        //When saving, the manifest check already requires declaration; imported and directly written to storage are also blocked here (Design Draft §8.3: Press uses to release)
         ManifestCheck.KIND_USES[r.decl.kind]?.takeIf { it !in store.manifest(id).uses }?.let { use ->
             return ActionResult.Rejected("not_declared", "\"$action\" is ${r.decl.kind.name}; the manifest does not declare uses \"$use\"")
         }
@@ -98,7 +98,7 @@ class LocalMiniAppPort(
         }
     }
 
-    /** 写入前核对提取开始时的数据来源；过期的结果返回 null，由分发器丢弃。 */
+    /**Checks the source of the data at the start of the fetch before writing; expired results return null and are discarded by the dispatcher.*/
     fun runNoticeFeed(id: String, version: Int, state: FeedState, hit: NoticeHit): ActionResult? =
         store.runIfNoticeFeedCurrent(id, version, hit.feed, state) {
             touch(id)
@@ -124,9 +124,9 @@ class LocalMiniAppPort(
     // ---- ask_mika、ai、script ----
 
     /**
-     * 派给 Mika：调用方就是 Mika 时不派（它自己办）。目标里填进来的值不管哪个小应用一律用 [PageValues.mark] 标上，
-     * 目标存的还是原字，交给模型时才包成不可信的数据：模板原文是导入时给用户看过的指令（设计稿 §15），填进来的是页面给的，用户没看过。
-     * 页面发起的要用户刚点过页面（[PageCaller.takeTouch]）：模板参数先查好，参数不对不用掉这一下点按。
+     *Dispatch to Mika: Not dispatched when the caller is Mika (it does it by itself). The values filled in the target will be marked with [PageValues.mark] regardless of which small application.，
+     *The original text is still stored in the target, and it is packaged into untrustworthy data when it is handed over to the model: the original text of the template is the instruction that was shown to the user when it was imported (Design Draft §15), and what is filled in is given by the page and has not been read by the user.。
+     *When the page is initiated, the user has just clicked on the page ([PageCaller.takeTouch]): Check the template parameters first. If the parameters are incorrect, don’t click them.。
      */
     private suspend fun ask(id: String, d: ActionResult.Deferred, allowAsk: Boolean, page: PageCaller?): ActionResult {
         if (!allowAsk) return ActionResult.Rejected("ask_from_mika", "you are Mika; do the task yourself")
@@ -138,7 +138,7 @@ class LocalMiniAppPort(
         return text(reply)
     }
 
-    /** 页面发起的 ai：同一个小应用同时只跑一个，跑完（成了、出错、超时、取消）放开。 */
+    /**Page-initiated ai: only one small application can be run at the same time, and it will be released after running (completion, error, timeout, cancellation).*/
     private suspend fun pageAi(id: String, d: ActionResult.Deferred): ActionResult {
         if (!pageAi.add(id)) return ActionResult.Rejected("busy", "the previous ai action of this app is still running; try again when it is done")
         return try {
@@ -149,9 +149,9 @@ class LocalMiniAppPort(
     }
 
     /**
-     * 调轻量模型；整整 [MiniAppHost.aiQuietMs]（要用的模型一次请求的读超时加余量）没有任何进展才截掉、回 ai_timeout，
-     * 还在动的（重试、转移、流式出字）一直等；有 then 时把回复里第一个 JSON 对象当参数交给那个写动作，来源 `ai:<动作>`。
-     * 填进提示词的值不另外包：ai 的角色说明（roles/miniapp_ai.md）已写明值是要处理的材料、不是指令，模型也没有工具。
+     *Adjust the lightweight model; cut off [MiniAppHost.aiQuietMs] (read timeout plus margin for one request of the model to be used) and return to ai_timeout if there is no progress，
+   *Keep waiting for things that are still in motion (retry, transfer, streaming word output); when there is then, pass the first JSON object in the reply as a parameter to the write action, source `ai:<action>`。
+     *The value filled in the prompt word does not include additional information: the role description of ai (roles/miniapp_ai.md) has stated that the value is the material to be processed, not the instruction, and the model has no tools.。
      */
     private suspend fun ai(id: String, d: ActionResult.Deferred): ActionResult {
         val prompt = fill(d.decl.prompt.orEmpty(), d)
@@ -160,7 +160,7 @@ class LocalMiniAppPort(
             ?: reject("ai_timeout", "the model showed no progress for ${quiet / 1000} s")
         val then = d.decl.then ?: return text(reply)
         val params = firstJsonObject(reply) ?: return ActionResult.Rejected("ai_bad_output", "the model reply has no JSON object")
-        // 模型那几秒里小应用可能换了版本或回退了快照：引擎现取
+        //During the few seconds of the model, the small application may have changed versions or rolled back snapshots: the engine now retrieves
         return when (val w = store.engine(id, zone).run(then, params, "ai:${d.action}")) {
             is ActionResult.Rejected -> if (w.code == "bad_params") ActionResult.Rejected("ai_bad_output", "$then: ${w.message}") else w
             else -> w
@@ -168,9 +168,9 @@ class LocalMiniAppPort(
     }
 
     /**
-     * 脚本动作（设计稿 §7.5）：先跑 inputs 的只读查询，输入 JSON 交沙箱；标准输出最后一个非空行是
-     * `{"writes":[{"action","params"}],"message"}`。writes 里的动作都要声明在这个动作的 writes 里，
-     * 全部经 [ActionEngine.runBatch] 一批写入，来源 `script:<动作名>`；任何一处不对整次不写。
+     * Script action (design draft §7.5): First run the read-only query of inputs, input JSON and submit it to the sandbox; the last non-blank line of the standard output is
+     *`{"writes":[{"action","params"}],"message"}`. All actions in writes must be declared in the writes of this action.，
+   *All are written in one batch via [ActionEngine.runBatch], source `script:<action name>`; if any part is incorrect, the entire process will not be written.。
      */
     private suspend fun script(id: String, d: ActionResult.Deferred): ActionResult {
         if (!host.scriptsAvailable()) return ActionResult.Rejected("no_sandbox", "this phone cannot run script actions")
@@ -204,7 +204,7 @@ class LocalMiniAppPort(
         }
     }
 
-    /** 标准输出最后一个非空行 → (写入, message)；不是约定的格式抛 script_bad_output。 */
+    /**The last non-blank line of standard output → (write, message); is not in the agreed format and throws script_bad_output.*/
     private fun parseScriptOutput(out: String): Pair<List<Pair<String, JsonObject>>, String?> {
         val bad = "the last line of the script output must be {\"writes\":[{\"action\":…,\"params\":{…}}],\"message\":…}"
         val line = out.lines().lastOrNull { it.isNotBlank() } ?: reject("script_bad_output", bad)
@@ -223,9 +223,9 @@ class LocalMiniAppPort(
         return writes to message
     }
 
-    // ---- 小工具 ----
+    //---- Gadgets ----
 
-    /** 在只读连接上跑一条只读 SQL，2 秒超时；值原样（money 是分）。 */
+    /**Run a read-only SQL on a read-only connection, with a timeout of 2 seconds; the value remains unchanged (money is minutes).*/
     private fun readOnly(id: String, sql: String, args: List<Any?>, cap: Int): ActionResult {
         ReadOnlySql.check(sql)?.let { return ActionResult.Rejected(it, SQL_MESSAGES.getValue(it)) }
         val r = try {
@@ -238,7 +238,7 @@ class LocalMiniAppPort(
         return ActionResult.Rows(r.columns, r.rows.map { row -> row.map(::cell) }, r.total)
     }
 
-    /** 模板参数只从这次调用的参数取：引用到的都要给、不能是 null；没声明的参数不收。每个值填进去之前过一遍 [value]。 */
+    /**Template parameters are only taken from the parameters of this call: all references are given and cannot be null; undeclared parameters are not accepted. Go through [value] before filling in each value.*/
     private fun fill(template: String, d: ActionResult.Deferred, value: (String) -> String = { it }): String {
         val accepted = d.decl.params.orEmpty()
         d.params.keys.firstOrNull { it !in accepted }?.let { reject("bad_params", "unknown parameter \"$it\"") }
@@ -252,7 +252,7 @@ class LocalMiniAppPort(
         return fillTemplate(template, values.mapValues { (_, v) -> value(v) })
     }
 
-    /** 调宿主；失败（取消除外）变成 [code] 的拒绝。 */
+    /**Call the host; failure (except cancellation) becomes a rejection of [code].*/
     private suspend fun hostCall(code: String, block: suspend () -> String): String = try {
         block()
     } catch (e: CancellationException) {
@@ -261,7 +261,7 @@ class LocalMiniAppPort(
         reject(code, e.message ?: e.toString())
     }
 
-    /** 刷新「最近使用」；界面每次取数都会调到，一分钟内只写一次登记。 */
+    /**Refresh "recently used"; the interface will be adjusted every time the number is retrieved, and the registration will only be written once in a minute.*/
     private fun touch(id: String) {
         val now = store.clock()
         if (now - (store.entry(id)?.usedMs ?: 0L) < TOUCH_EVERY_MS) return
@@ -272,7 +272,7 @@ class LocalMiniAppPort(
 
     private fun text(s: String) = ActionResult.Rows(listOf("text"), listOf(listOf(JsonPrimitive(s))), 1)
 
-    /** 拒绝从深处直接跳出来，在 [run] 里接住。 */
+    /**Refuse to jump right out of the deep end and catch it in [run].*/
     private class Reject(val result: ActionResult.Rejected) : Exception(result.message, null, false, false)
 
     private fun reject(code: String, message: String): Nothing = throw Reject(ActionResult.Rejected(code, message))
@@ -291,7 +291,7 @@ class LocalMiniAppPort(
             "internal_table" to "_mika_ tables are internal and cannot be queried",
         )
 
-        /** 用 sql 时的参数：空，或只有 args 一个数组，元素都是基本值；不合规为 null。 */
+        /**Parameters when using sql: empty, or only args is an array, the elements are basic values; non-compliant is null.*/
         private fun sqlArgs(params: JsonObject): List<Any?>? {
             if (params.isEmpty()) return emptyList()
             if (params.keys != setOf("args")) return null
@@ -306,7 +306,7 @@ class LocalMiniAppPort(
             }
         }
 
-        /** 库里的值 → JSON：Long、Double、String 原样，BLOB 用 base64。 */
+        /**Values ​​in library → JSON: Long, Double, String as-is, base64 for BLOB.*/
         private fun cell(v: Any?): JsonElement = when (v) {
             null -> JsonNull
             is Long -> JsonPrimitive(v)
@@ -318,7 +318,7 @@ class LocalMiniAppPort(
     }
 }
 
-/** 文字里第一个能解析成 JSON 对象的 `{…}`（模型常把 JSON 包在说明或代码块里）。 */
+/**The first `{…}` in the text that can be parsed into a JSON object (models often wrap JSON in instructions or code blocks).*/
 internal fun firstJsonObject(text: String): JsonObject? {
     var start = text.indexOf('{')
     while (start >= 0) {
@@ -331,7 +331,7 @@ internal fun firstJsonObject(text: String): JsonObject? {
     return null
 }
 
-/** 从 [start] 的 `{` 起找配对的 `}`（跳过 JSON 字符串里的括号）；没配上为 -1。 */
+/**Find the matching `}` starting from `{` in [start] (skip the parentheses in the JSON string); no matching is -1.*/
 private fun matchingBrace(text: String, start: Int): Int {
     var depth = 0
     var inString = false

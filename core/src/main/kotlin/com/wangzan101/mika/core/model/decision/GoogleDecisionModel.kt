@@ -77,7 +77,7 @@ class GoogleDecisionModel(
     http: OkHttpClient = NetProxy.shared.client(),
     private val onUsage: (Usage?, Int) -> Unit = { _, _ -> },
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
+    /**When the key is rejected by the upstream (429/401/403), an HTTP status code callback is provided; the wiring department determines cooling (429) or exhaustion (401/403) based on the status.*/
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : DecisionModel {
     private val url = DecisionConfig.endpointUrl(endpoint)
@@ -169,13 +169,13 @@ class GoogleDecisionModel(
         }
     }
 
-    /** 每次请求现取密钥池里的一把;没有接池的用构造时给的这一把。 */
+    /**Each time a request is made, a key from the key pool is taken; if there is no access to the key pool, the key given by the organization is used.*/
     private fun resolveKey(): String = keySupplier?.invoke()?.trim()?.takeIf { it.isNotEmpty() } ?: key
 
     /**
-     * HTTP 失败按 Gemini 的说法分类:失效的 Key(Gemini 对它的答复是 400 + API_KEY_INVALID)和
-     * 401/403 一样是鉴权失败;402 是额度;429 是限流。这三类用通用的 [ModelError],密钥池据此冷却或耗尽这把、换下一把;
-     * 其余的 5xx 等照旧记成 HTTP 失败。
+     * HTTP failures are classified according to Gemini: Invalid Key (Gemini's reply to it is 400 + API_KEY_INVALID) and
+     *401/403 also means authentication failure; 402 means quota; 429 means current limit. These three categories use a common [ModelError], and the key pool will cool down or exhaust this one and replace it with the next one accordingly.;
+     *The remaining 5xx etc. are still recorded as HTTP failures.。
      */
     private fun httpFailure(reply: ModelHttp.Reply): Exception = when {
         reply.status == 401 || reply.status == 403 -> ModelError.Auth()

@@ -11,11 +11,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 
 /**
- * 给一次任务用的小应用端口：和 [base] 完全一样，另外在存好一个小应用（[SaveOutcome.Saved]）、往小应用里写了一批
- * （[ActionResult.Wrote]）之后回调 [onMark]，对话页在那一轮的回答下面画小应用卡片、「已记进<名字> · 撤销」那一行。
- * 工具结果里 run 不带小应用编号，名字由 [nameOf] 按编号现查（读登记，调用方已在后台线程）；查不到用编号。
- * 回调出错只记日志，不影响工具的结果。
- * 对话绑定的小应用按 [bound] 认（前台对话和它的子对话算同一个对话，见 [MiniApps.boundInDesk]），开局是否展开这一组看它。
+ * The small application port used for a task: exactly the same as [base]. In addition, after saving a small application ([SaveOutcome.Saved]), I wrote a batch of small applications.
+ *([ActionResult.Wrote]) and then call back [onMark]. On the dialogue page, draw a small application card under the answer of that round, the "Already recorded in <name>·Cancel" line。
+ *In the tool results, run does not contain the mini-application number, and the name is checked by [nameOf] by number (read registration, the caller is already in the background thread); the user number cannot be found.。
+ *Callback errors are only logged and do not affect the results of the tool.。
+ *Press [bound] to identify the mini application bound to the dialogue (the foreground dialogue and its sub-dialogue are considered the same dialogue, see [MiniApps.boundInDesk]). Check whether this group is expanded at the beginning.。
  */
 class MiniAppTaskPort(
     private val base: MiniAppPort,

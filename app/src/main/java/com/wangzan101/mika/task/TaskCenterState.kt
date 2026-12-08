@@ -66,7 +66,7 @@ class SteerJoin {
     }
 }
 
-/** 进程内 TaskCenter 的展示状态，由 App 容器持有，Service 只是写入它的宿主。[lowRam] 是低内存设备，任务总数上限按它定。 */
+/**The display status of TaskCenter in the process is held by the App container, and the Service only writes to its host. [lowRam] is a low-memory device, and the upper limit of the total number of tasks is determined by it.*/
 class TaskCenterState(lowRam: Boolean) {
     val shownLock = Any()
     @Volatile var shownRun: TaskRun? = null
@@ -81,8 +81,8 @@ class TaskCenterState(lowRam: Boolean) {
     fun show(conversationId: String) { run(conversationId)?.show() }
 
     /**
-     * 任务总数上限(不是手机座位数):一建好就是这台设备的上限([TaskCapacity]),任务服务每次决定开始还是排队时照样写入;
-     * 前台据此预判派出的活开始还是排队,任务服务还没登记过任务时也是这个数。
+     *The upper limit of the total number of tasks (not the number of mobile phone seats): Once it is built, it is the upper limit of this device ([TaskCapacity]). The task service will still write it every time it decides to start or queue.;
+     *Based on this, the front desk predicts whether the dispatched jobs will be queued at the beginning. This number is also used when the task service has not registered the task.。
      */
     val _parallelLimit = MutableStateFlow(ParallelLimit(TaskCapacity.max(lowRam), null))
     val parallelLimit: StateFlow<ParallelLimit> = _parallelLimit.asStateFlow()

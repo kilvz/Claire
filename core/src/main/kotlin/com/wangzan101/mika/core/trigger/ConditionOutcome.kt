@@ -22,7 +22,7 @@ sealed interface ConditionOutcome {
             val body = runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()
                 ?: return Error("the condition check returned no readable result")
             val met = (body["met"] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
-                ?: return Error("条件检查结果缺少 met 状态")
+                ?: return Error("Condition check result is missing met status")
             val evidence = text(body["evidence"])?.let { cut(it, EVIDENCE_MAX) }
             val value = text(body["value"])?.let(::normalize)?.ifEmpty { null }
             return Checked(met, evidence, value)
@@ -41,7 +41,7 @@ sealed interface ConditionOutcome {
             return cut(flat, VALUE_MAX).trimEnd()
         }
 
-        /** 按字符(码点)截到 [max],emoji 等代理对不会被切成半个。 */
+        /**Truncated by characters (code points) to [max], emoji and other surrogate pairs will not be cut in half.*/
         private fun cut(s: String, max: Int): String =
             if (s.codePointCount(0, s.length) <= max) s else s.substring(0, s.offsetByCodePoints(0, max))
     }

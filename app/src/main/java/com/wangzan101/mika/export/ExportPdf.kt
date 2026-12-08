@@ -10,9 +10,9 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintManager
 
 /**
- * 导出 PDF:把这次的 HTML 导出(附件和截图都在暂存目录里)放进一个不显示的 WebView,排版好后交给系统打印,
- * 用户在系统打印界面选「另存为 PDF」。系统打印和「另存为 PDF」是安卓自带的,所有手机都有,不用另带 PDF 库。
- * 打印界面关掉(存了或取消)后释放 WebView 和暂存目录。
+ *Export PDF: Put this HTML export (the attachments and screenshots are in the temporary directory) into a non-displayed WebView, and then hand it to the system for printing after formatting,
+ *The user selects "Save as PDF" in the system printing interface. System printing and "Save as PDF" are built-in with Android and are available on all mobile phones. There is no need to bring a separate PDF library。
+ *After the printing interface is closed (saved or canceled), the WebView and the temporary object are released.。
  */
 internal object ExportPdf {
     fun print(activity: Activity, preview: ExportPreview.Html, jobName: String) {

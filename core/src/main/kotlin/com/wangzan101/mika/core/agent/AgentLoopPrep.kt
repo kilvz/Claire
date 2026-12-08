@@ -74,13 +74,13 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
     val installed = try { installedApps() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
     val labels = installed.toMap()
     openingMark("apps")
-    // 按字找 App、知识、技能用原字(小应用页面值的标记去掉,见 PageValues);交给模型的照旧是 opening.task
+    //Use the original words to search for apps, knowledge, and skills by word (the mark of the page value of the small application is removed, see PageValues); the opening.task is still handed over to the model.
     val words = PageValues.plain(opening.task)
     val matched = knowledge?.matchTask(words, Int.MAX_VALUE, installed).orEmpty()
     openingMark("knowledge")
     stages?.prepare(latestWords, installed, matched)
     openingMark("stages")
-    // 话里可能指的已装 App:知识条目已给过包名的不重复给
+    //The words may refer to the installed App: If the knowledge entry has already given the package name, do not give it again.
     val candidates = AppCandidates.resolve(words, installed, appKinds,
         covered = matched.flatMap { it.packages }.toSet(),
         otherNames = matched.flatMap { listOf(it.display, it.name) + it.aliases }).also { c ->
@@ -104,10 +104,10 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
     )
     val history = start.messages.toMutableList()
     openingMark("context")
-    // 带了「从通知里得来的」那一段:记一笔(只记长度)。给了就算,不看最后放没放得下
+    //For the paragraph "obtained from the notice": write down one stroke (only the length). Even if you give it, don’t see if you can let it go in the end.
     observed?.let { emit(RunEvent.State(now(), ObservedContext.RUN_STATE, it.length.toString())) }
     start.knowledge.filter { it.trial }.forEach { emit(RunEvent.State(now(), "knowledge_trial_used", it.name)) }
-    // 链接只在 open_link 可用时给,且只放行真的给了模型的那几份
+    //Links are only given when open_link is available, and only those copies that are really given to the model are released.
     if (flags.deepLinks) start.knowledge.forEach { tools.allowLinks(it) }
     return LoopHistory(history, labels)
 }

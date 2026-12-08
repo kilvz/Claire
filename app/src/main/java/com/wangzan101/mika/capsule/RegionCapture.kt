@@ -42,7 +42,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
-/** 长按卡片里的相机:藏起自己的浮层后马上截整屏,铺成 1:1 冻结帧让用户框选。取消不改已有输入和待发图。 */
+/** Long press the camera in the card: hide your floating layer and immediately capture the entire screen, laying out a 1:1 freeze frame for the user to select. Canceling does not change the existing input and pending drawings.*/
 internal fun CapsuleController.startRegionCapture() {
     if (capturing) return
     capturing = true
@@ -51,9 +51,9 @@ internal fun CapsuleController.startRegionCapture() {
 }
 
 /**
- * 藏起浮层后截整屏并框选。[into] 为空时挂回当前已开的卡片(相机长按);
- * 为扇形「问这一屏」挑好的那张聊天卡片时,完成才打开它并挂上选区,取消不打开、不改输入。
- * 调用前须已把 [capturing] 立为 true,框选期间胶囊和扇形都保持藏着。
+ * After hiding the floating layer, capture the entire screen and frame it. When [into] is empty, hang up the currently opened card (long press on the camera);
+ *When you select the chat card for the fan-shaped "Ask This Screen", open it and attach it to the selection when it is completed. Cancel will not open or change the input.Enter。
+ *[capturing] must be set to true before calling. The capsule and sector will remain hidden during the frame selection.。
  */
 internal suspend fun CapsuleController.runRegionCapture(snapshot: CardInputUi, into: CardView.Chat?) {
     val job = currentCoroutineContext().job
@@ -87,14 +87,14 @@ internal suspend fun CapsuleController.runRegionCapture(snapshot: CardInputUi, i
                         val edit = editRegion(bmp, fresh.area.insetTop, fresh.area.insetBottom)
                         val crop = edit?.crop
                         val delivery = regionDelivery(edit)
-                        // 完成只挂上待发图,不调用发送,也不写入系统相册。
+                        // After completion, only the picture to be sent is hung, and the sending is not called, nor is it written to the system album.
                         if (delivery == RegionDelivery.Restore || edit == null || crop == null) {
                             confirmed = false
                         } else if (fresh.sources.any { !(context.applicationContext as MikaApp).appAccess.current().canShare(it) }) {
                             Toast.makeText(context, tr(R.string.appaccess_share_expired), Toast.LENGTH_SHORT).show()
                             confirmed = false
                         } else {
-                            // 识别放到完成之后。框选过程中不拷整图、不做 OCR。
+                            // Identification is left until completion. During the frame selection process, the entire image will not be copied or OCR performed.
                             val recognized = if (snap != null && UserScreenText.needsOcr(snap)) recognizeRegion(bmp) else null
                             val spans = spansOf(
                                 fresh.read?.entries?.map { it.element }.orEmpty(),
@@ -148,13 +148,13 @@ internal suspend fun CapsuleController.runRegionCapture(snapshot: CardInputUi, i
     refresh()
 }
 
-/** 取消留下原来的待发图;确认只把待发图换成选区,输入框里的字不动。 */
+/** Cancel and leave the original picture to be sent; confirm that only the picture to be sent is replaced by a selection, and the words in the input box do not change.*/
 internal fun CapsuleController.restoreRegionInput(snapshot: CardInputUi, pending: PendingScreen?) {
     val previous = if (snapshot.screen != null) PREVIOUS_SCREEN else null
     val replacement = if (pending != null) REGION_SCREEN else null
     val after = regionInputAfter(RegionInputState(snapshot.draft, snapshot.open, previous), replacement)
     val screen = if (after.screenToken == REGION_SCREEN) pending else snapshot.screen
-    // open 先写成 false,好让 openInput 真正把焦点和输入法要回来
+    // Open is first written as false, so that openInput can really get the focus and input method back.
     inputUi = snapshot.copy(draft = after.draft, open = false, screen = screen)
 }
 
@@ -170,7 +170,7 @@ private suspend fun recognizeRegion(bmp: Bitmap): List<VisibleTextLine>? = withC
 }
 
 private suspend fun readOcr(copy: Bitmap): List<VisibleTextLine>? = try {
-    // PhoneOcr 会回收这份副本。原图留给冻结帧,确认前不做第二次识别。
+    // PhoneOcr will recycle this copy. The original image is left in the frozen frame, and no second recognition is performed before confirmation.
     PhoneOcr.read(copy)
 } catch (e: CancellationException) {
     throw e

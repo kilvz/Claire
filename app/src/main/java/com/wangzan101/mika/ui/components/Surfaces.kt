@@ -128,9 +128,9 @@ fun MikaCard(modifier: Modifier = Modifier, shape: Shape = if (LocalPlainList.cu
 }
 
 /**
- * 分组卡片:一组 [ListRow]。下面自带 12dp 间距,和下一组的 [GroupLabel](上 8)合起来是分组之间的 20。
- * 行与行的分隔线由行自己画,从文字处开始。
- * [note] 非空时在卡片底部内嵌一条说明带,和卡片圆角、描边融为一体。
+ * Group cards: a group of [ListRow]. The following comes with a 12dp spacing, which together with the next group of [GroupLabel](8) is 20 between groups.
+ *The dividing line between lines is drawn by the line itself, starting from the text。
+ *[note] When it is not empty, a description tape is embedded at the bottom of the card, which is integrated with the rounded corners and strokes of the card.。
  */
 @Composable
 fun GroupCard(
@@ -254,8 +254,8 @@ fun StateCard(
 }
 
 /**
- * 页面顶部说明横幅:替代浮在页面顶上的大段纯文字。
- * 用柔和的填充底、细描边和左侧主题色图标/竖条收住视觉重心,在深浅色下都干净耐看。
+ *Description banner at the top of the page: replaces a large block of plain text floating at the top of the page。
+ *Use soft filled bottoms, thin strokes and theme color icons/vertical bars on the left to focus on the visual focus, which is clean and durable in dark and light colors.。
  */
 @Composable
 fun PageIntro(
@@ -295,9 +295,9 @@ fun PageIntro(
 }
 
 /**
- * 状态横幅:浅色底 + 图标 + 一段文字,默认是红底的出错提示(保存失败、加载失败)。
- * [tone] 换成 [TileTone.Warn] / [TileTone.Ok] 就是提醒和完成。文字可以多行,图标对齐第一行。
- * 出现时读屏会念出来。不自带外边距,放在页面里时由调用方加(通常是 `padding(bottom = 12.dp)`)。
+ *Status banner: light background + icon + a paragraph of text, the default is an error message with a red background (failed to save, failed to load)。
+ *Replace [tone] with [TileTone.Warn] / [TileTone.Ok] to remind and complete. Text can be in multiple lines, and icons are aligned to the first line。
+ *Screen Reader will read it when it appears. It does not come with its own margins, and is added by the caller when placed on the page (usually `padding(bottom = 12.dp)`)。
  */
 @Composable
 fun NoticeBanner(
@@ -323,7 +323,7 @@ fun NoticeBanner(
     }
 }
 
-// ---------- 悬浮玻璃 ----------
+//---------- Suspended glass ----------
 
 /** Background blur is available (RenderEffect since Android 12); when it isn't, glass falls back to the opaque card background. */
 val GlassBlurSupported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

@@ -37,16 +37,16 @@ Windows PowerShell:
 ```powershell
 Invoke-WebRequest https://github.com/wangzan101/Mika/archive/refs/tags/<tag>.zip -OutFile mika.zip
 Expand-Archive mika.zip -DestinationPath mika-src
-New-Item -ItemType Directory -Force "<技能目录>" | Out-Null
-Copy-Item -Recurse mika-src\Mika-<ver>\companions\mika "<技能目录>\mika"
-py -3 "<技能目录>\mika\scripts\mika_cli.py" --version
+New-Item -ItemType Directory -Force "<Skill Directory>" | Out-Null
+Copy-Item -Recurse mika-src\Mika-<ver>\companions\mika "<skill directory>\mika"
+py -3 "<skill directory>\mika\scripts\mika_cli.py" --version
 ```
 
 Interpreter: `py -3` on Windows, `python3` elsewhere. With only the Skill, `mika` below means `python3 <skills-directory>/mika/scripts/mika_cli.py` (`py -3 ...` on Windows).
 
 ## 4. Connect
 
-按用户在手机上选的方式连接（设置 › 高级 › 连接电脑）。Agent 看不到手机：用户没说用哪种时，问一次，不要猜。
+Connect the way the user chooses on their phone (Settings › Advanced › Connect to PC). The Agent cannot see the phone: when the user does not say which one to use, ask once and don’t guess.
 
 1. USB: use authorized ADB.
    ```sh

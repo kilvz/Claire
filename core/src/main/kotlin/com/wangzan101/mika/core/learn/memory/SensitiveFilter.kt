@@ -19,15 +19,15 @@ object SensitiveFilter {
     private const val DIGIT_KEYWORDS = "(?<![A-Za-z])(?:pin|otp)(?![A-Za-z])"
     private const val GAP = "[\\s:：=,，是为叫]{0,4}(?:(?:is|was|are)\\s+)?"
     private const val OWNER = "\\s*(?:就是|是|为)(?:我的|我|用户的)?\\s*"
-    // 关键词和密码之间包着一层的引号
+    //There is a layer of quotation marks between the keyword and the password.
     private const val OPEN_QUOTE = "[\"'“‘「『]"
     private const val CLOSE_QUOTE = "[\"'”’」』]"
-    // 密码里的符号:ASCII 可见字符,除字母、数字和引号(撇号是英文缩写 don't / can't 的一部分,不算)
+    //Symbols in the password: ASCII visible characters, except letters, numbers and quotation marks (the apostrophe is part of the English abbreviation don't / can't and does not count)
     private const val SYMBOL = "[!#-&(-/:-@\\[-`{-~]"
     /**
-     * 带符号的一段密码:字母或数字开头,夹着符号,字母数字合计至少 4 个、至少 1 个字母(P@ssw0rd、Abc@1234、my_pass123)。
-     * 不以字母数字开头的不算（`$DB_PASSWORD`、`<your-password>` 是变量和占位符）;没有字母的不算(「密码为 12-32 位」)。
-     * 各项都用前瞻看,本体只认开头那一个字母数字。
+     *A password with symbols: starting with letters or numbers, sandwiched by symbols, the total number of letters and numbers must be at least 4 and at least 1 letter (P@ssw0rd, Abc@1234, my_pass123)。
+     *Those that do not start with letters and numbers are not counted (`$DB_PASSWORD`, `<your-password>` are variables and placeholders); those without letters are not counted ("Password is 12-32 characters")。
+     *All items are looked forward to, and the ontology only recognizes the first letter and number.。
      */
     private const val SYMBOL_SECRET =
         "(?=(?:$SYMBOL*[A-Za-z0-9]){4})(?=[A-Za-z0-9$SYMBOL]*[A-Za-z])[A-Za-z0-9](?=[A-Za-z0-9]*$SYMBOL)"
@@ -39,7 +39,7 @@ object SensitiveFilter {
         Regex("(?<![A-Za-z0-9])[A-Za-z0-9]{4,}$OWNER(?:$KEYWORDS)", RegexOption.IGNORE_CASE),
         Regex("$DIGIT_KEYWORDS$GAP[0-9]{4,}", RegexOption.IGNORE_CASE),
         Regex("(?<![A-Za-z0-9])[0-9]{4,}$OWNER$DIGIT_KEYWORDS", RegexOption.IGNORE_CASE),
-        // 包在引号里的、带符号的密码:上面前两条只认紧跟关键词的连续字母数字,这两种写法漏过去
+        //A signed password enclosed in quotation marks: the first two above only recognize the consecutive letters and numbers immediately following the keyword, and these two writing methods will be missed.
         Regex("(?:$KEYWORDS)$GAP$OPEN_QUOTE[A-Za-z0-9]{4,}", RegexOption.IGNORE_CASE),
         Regex("(?<![A-Za-z0-9])[A-Za-z0-9]{4,}$CLOSE_QUOTE$OWNER(?:$KEYWORDS)", RegexOption.IGNORE_CASE),
         Regex("(?:$KEYWORDS)$GAP$OPEN_QUOTE?$SYMBOL_SECRET", RegexOption.IGNORE_CASE),

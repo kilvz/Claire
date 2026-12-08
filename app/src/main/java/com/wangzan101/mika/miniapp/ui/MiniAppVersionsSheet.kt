@@ -37,16 +37,16 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** 面板里要的：全部版本（新的在前）和当前是第几版。 */
+/**What you need in the panel: all versions (newest first) and the current version.*/
 private class VersionsView(val versions: List<VersionInfo>, val current: Int)
 
-/** 「用这一版」要先问一句：恢复 [atMs] 时的快照，之后记的 [newerRows] 条会丢。 */
+/**One thing to ask before using this version: when restoring the snapshot of [atMs], the [newerRows] entries recorded afterwards will be lost.*/
 private class SnapshotAsk(val version: Int, val atMs: Long, val newerRows: Int)
 
 /**
- * 「版本」面板（设计稿 §11.4）：每一版一行，时间和变更说明；当前那一版标「当前」，别的给「用这一版」。
- * 那一版的表结构是现在的子集就直接回；不是子集要恢复快照，先弹确认写明会丢多少条，用户同意了才用快照。
- * 回退和保存排队，回到别的版本后数据来源按那一版重排（[MiniApps.rollback]）。都在后台办，办的时候按钮点不了。
+ *"Version" panel (Design Draft §11.4): One line for each version, time and change description; the current version is marked "Current", others are labeled "Use this version"。
+ *If the table structure of that version is the current subset, you can directly restore it; if it is not a subset, you need to restore the snapshot. First confirm and specify how many records will be lost. The user agrees before using the snapshot.。
+ *Rollback and save are queued. After returning to another version, the data sources are rearranged according to that version ([MiniApps.rollback]). Everything is done in the background, and the button cannot be clicked when doing it.。
  */
 @Composable
 fun MiniAppVersionsSheet(appId: String, onDismiss: () -> Unit) {
@@ -69,7 +69,7 @@ fun MiniAppVersionsSheet(appId: String, onDismiss: () -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
-            // 数据来源的重排在 MiniApps.rollback 里、失败单独记日志：回退成了就报成了
+            //The data source is rearranged in MiniApps.rollback, and failures are logged separately: if the rollback is successful, it will be reported successfully.
             val result = withContext(Dispatchers.IO) {
                 runCatching { mini.rollback(appId, version, useSnapshot) }
                     .onFailure { if (it is CancellationException) throw it; Log.w(TAG, "rollback $appId to $version", it) }.getOrNull()
@@ -120,6 +120,6 @@ fun MiniAppVersionsSheet(appId: String, onDismiss: () -> Unit) {
 
 private const val TAG = "MiniAppVersions"
 
-/** 时间按界面语言的短格式（日期和钟点）。 */
+/**Time in short format (date and hour) in the interface language.*/
 internal fun shortTime(ms: Long): String = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(uiLocale())
     .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(ms))

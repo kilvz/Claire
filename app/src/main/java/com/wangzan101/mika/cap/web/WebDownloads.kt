@@ -211,7 +211,7 @@ class WebDownloads(
         }
     }
 
-    /** data: 网址:按 base64 或百分号编码解出来存下;解不出来记失败(见 [DataUrl])。 */
+    /** data: URL: decode it using base64 or percent encoding and save it; fail if it cannot be decoded (see [DataUrl]).*/
     fun dataUrl(url: String, contentDisposition: String?, suggested: String? = null): String =
         when (val content = DataUrl.decode(url, maxBlobBytes)) {
             is DataUrl.Content.Ok -> save(url, contentDisposition, content.mime, content.bytes, suggested)
@@ -281,7 +281,7 @@ class WebDownloads(
         }
     }
 
-    /** 被地址规则拦下时带上是哪个地址,例如 blocked_address (example.com resolves to 10.0.0.2, a local or private network address)。 */
+    /** Which address was used when blocked by the address rule, such as blocked_address (example.com resolves to 10.0.0.2, a local or private network address).*/
     private fun failureOf(e: IOException, hops: Int, deadline: Long): String {
         val blocked = generateSequence<Throwable>(e) { it.cause }.filterIsInstance<DownloadAddressPolicy.BlockedAddress>().firstOrNull()
         return when {
@@ -403,7 +403,7 @@ class WebDownloads(
             "application/vnd.ms-excel" to "xls", "application/msword" to "doc", "text/html" to "html",
         )
 
-        /** 下载的文件名:见类说明。[suggested] 是页面给的名字(`<a download>`),排在响应头之后、网址之前。 */
+        /** Downloaded file name: See class description. [suggested] is the name given by the page (`<a download>`), ranked after the response header and before the URL.*/
         fun fileName(contentDisposition: String?, url: String, mime: String?, suggested: String? = null): String {
             val fromHeader = contentDisposition?.let { cd ->
                 FILENAME_STAR.find(cd)?.let { m ->

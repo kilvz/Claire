@@ -84,7 +84,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
         voiceProfilesOpen = false
         instructionsOpen = false
     }
-    // 电话几页用简约列表:浅灰页面、纯白分组、图标不垫底块
+    // Simple list for phone pages: light gray pages, pure white groups, icons without bottom blocks
     val subPage = when {
         voiceProfilesOpen && runtime.realtimeMigrated -> 1
         voiceProfilesOpen -> 2
@@ -94,7 +94,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
     PlainListTheme {
         NavSlide(subPage, depth = { if (it == 0) 0 else 1 }) { page ->
             when (page) {
-                // 迁移后旧的配置页不再用:在这里从语音目录里选通话用的实时模型,新增/编辑去目录
+                // The old configuration page is no longer used after migration: select the real-time model for calls from the voice directory, add/edit and go to the directory
                 1 -> CallVoiceScreen(
                     runtime, onBack = { voiceProfilesOpen = false }, onOpenServices = onOpenVoiceCatalog,
                 )

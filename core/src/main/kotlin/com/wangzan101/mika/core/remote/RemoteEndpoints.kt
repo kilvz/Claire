@@ -21,11 +21,11 @@ class RemoteEndpoints(
     private val companion: RemoteCompanion? = null,
     /** The user paused Claire: the MCP and CLI APIs share this one flag ([refuseRemote]). */
     private val paused: com.wangzan101.mika.core.run.PauseFlag = com.wangzan101.mika.core.run.PauseFlag.Never,
-    /** 远程任务记录:电脑开的每个任务记一条(经哪条路、从哪来、要做什么)。 */
+    /**Remote task record: record one task for each task opened by the computer (which road it took, where it came from, what to do).*/
     private val log: RemoteTaskLog? = null,
-    /** 小应用（设计稿 §13）：每次请求现取，总开关关着时给 null，mika_miniapp_* 工具就都不出现。 */
+    /**Mini application (Design Draft §13): Each time a request is made for instant access, null is given when the main switch is turned off, and the mika_miniapp_* tools will not appear.*/
     private val miniapps: () -> com.wangzan101.mika.core.miniapp.MiniAppPort? = { null },
-    /** 装一个 .mikaapp（和导入页同一条路）；为 null 时没有 mika_miniapp_import。 */
+    /**Install a .mikaapp (same path as the import page); when null, there is no mika_miniapp_import.*/
     private val miniappInstall: (suspend (com.wangzan101.mika.core.miniapp.PackageContent) -> com.wangzan101.mika.core.miniapp.InstallResult)? = null,
 ) {
     private val companionApi = companion?.let(::CompanionApi)
@@ -53,8 +53,8 @@ class RemoteEndpoints(
     }
 
     /**
-     * 近期连接按「从哪来」记:本地监听就是对方地址;经网关转发的是网关看到的调用方([HttpRequest.source],`relay|…`),
-     * 和远程任务记录认来源的方式一致,所以不同的调用方各算一个客户端,不会都挤在同一个假地址上。
+     *Recent connections are recorded according to "Where they come from": the local monitoring is the other party's address; what is forwarded by the gateway is the caller seen by the gateway ([HttpRequest.source], `relay|…`),
+     *It is the same as the method of identifying the source of remote task records, so different callers are each counted as a client, and they will not all be crowded on the same fake address.。
      */
     private fun seen(req: HttpRequest, name: String?) {
         val now = clock()

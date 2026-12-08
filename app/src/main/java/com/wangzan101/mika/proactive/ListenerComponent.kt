@@ -6,17 +6,17 @@ import android.content.pm.PackageManager
 import android.util.Log
 
 /**
- * 通知监听组件 [NoticeListenerService] 的启用。主动能力和小应用的通知数据来源共用这一个监听（同一个通知使用权），
- * 两边都只经这里启用、谁都不停用：清单里它默认是停用的（没用过这两样的人，系统「通知使用权」列表里没有 Mika），
- * 第一次要用时启用；之后不再停用——真机上（Android 16）组件一停用，系统就把通知使用权收回，
- * 一边关掉就会把另一边的使用权一起带走，再打开还得让用户重新授权。
+ *Notification listening component [NoticeListenerService] is enabled. The notification data sources of active capabilities and small applications share this listener (same notification usage rights)，
+ *Both parties can only enable it here, and no one can disable it: it is disabled by default in the list (for those who have not used these two, there is no Mika in the system's "Notification Rights" list)，
+ *Enable it when you use it for the first time; do not deactivate it after that - as soon as the component is deactivated on the real machine (Android 16), the system will take back the right to use notifications，
+ *Turning one side off will take away the right to use the other side, and turning it on again requires the user to reauthorize.。
  */
 object ListenerComponent {
     private const val TAG = "MikaProactive"
 
     fun of(context: Context): ComponentName = ComponentName(context.applicationContext, NoticeListenerService::class.java)
 
-    /** 还没启用就启用；失败只记日志。 */
+    /**Enable it before it is enabled; only log if it fails.*/
     fun enable(context: Context) {
         val component = of(context)
         val pm = context.applicationContext.packageManager

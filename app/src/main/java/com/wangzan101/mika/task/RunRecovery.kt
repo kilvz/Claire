@@ -109,7 +109,7 @@ class RunRecovery(
             if (conversations.turns(run.threadId).none { it.runId == turnId }) {
                 val reason = tr(R.string.recover_interrupted_turn)
                 val summary = interruptedSummary(run, said)
-                // 带上运行创建时的对话代次:对话删过(代次已加一)的,这次补写不把它写回来
+                //Bring the dialogue generation when running the creation: if the dialogue has been deleted (the generation has been increased by one), it will not be written back this time.
                 conversations.append(run.threadId, Turn(said, listOfNotNull(reason, summary).joinToString("\n"), "failed", runId = turnId),
                     runEpoch = run.epoch)
             }

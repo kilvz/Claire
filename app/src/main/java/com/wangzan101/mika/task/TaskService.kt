@@ -320,7 +320,7 @@ class TaskService : Service() {
         internal fun ensureChannels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
             val names = mapOf(CHANNEL_PROGRESS to tr(R.string.channel_progress), CHANNEL_RESULT to tr(R.string.channel_result), CHANNEL_ATTENTION to tr(R.string.channel_attention), CHANNEL_COMPUTER to tr(R.string.channel_computer))
-            // 旧的结果频道建成了较低级别,App 调不高;换新 id,旧的删掉免得设置里多一项
+            //The old result channel has been built at a lower level, and the App cannot be adjusted to a higher level; change the ID to a new one, and delete the old one to avoid adding another item in the settings.
             nm.deleteNotificationChannel(OLD_CHANNEL_RESULT)
             CHANNEL_IMPORTANCE.forEach { (id, importance) -> nm.createNotificationChannel(NotificationChannel(id, names.getValue(id), importance)) }
         }
@@ -406,7 +406,7 @@ class TaskService : Service() {
         internal const val EXTRA_TRIGGER_THREAD = "trigger_thread"
         internal const val EXTRA_TRIGGER_CONDITION = "trigger_condition"
         internal const val EXTRA_PREAUTHORIZED_CALL_NUMBER = "preauthorized_call_number"
-        /** 小应用数据来源的计划:所属小应用的 id,这次 Run 只许写它(设计稿 §9.1)。 */
+        /**The plan for the data source of the mini application: the id of the mini application, this run can only write it (design draft §9.1).*/
         internal const val EXTRA_MINIAPP = "miniapp"
         internal const val EXTRA_MINIAPP_FEED = "miniapp_feed"
         internal const val EXTRA_MCP_ID = "mcp_id"
@@ -422,7 +422,7 @@ class TaskService : Service() {
         internal const val KEY_REPLY = "reply"
         const val CHANNEL_ATTENTION = "task_attention"
         const val CHANNEL_PROGRESS = "task_progress"
-        /** 「已连接到电脑」的常驻通知单独一个频道:用户可以在系统里单独关掉或折叠它,不连带任务进度(#957)。 */
+        /**The persistent notification of "Connected to Computer" has a separate channel: users can turn it off or collapse it separately in the system, without linking the task progress (#957).*/
         const val CHANNEL_COMPUTER = "computer_link"
         const val CHANNEL_RESULT = "task_result_v2"
         internal const val OLD_CHANNEL_RESULT = "task_result"
@@ -468,15 +468,15 @@ class TaskService : Service() {
         }
 
         /**
-         * 开始任务;其他对话忙时排队。messageId 非空时按插话处理。
-         * [goal] 是用户的原话;[brief] 是前台派活时附的补充说明,以 Mika 的说明进任务上下文,不当用户原话。
-         * 进来的字去掉小应用页面值的标记(粘贴、分享、语音、前台转来的字碰巧带着这两个看不见的字符,不能被当成页面填进来的值);
-         * 只有小应用页面派的活([startFromPage])带着标记进来。
+         *Start a task; queue when other conversations are busy. If messageId is not empty, it will be processed as an interrupt.。
+         *[goal] is the user's original words; [brief] is the supplementary explanation attached when the front desk dispatches tasks. Mika's explanation is used in the task context and should not be used as the user's original words.。
+         *The incoming words are not marked with the value of the mini-application page (the words pasted, shared, voice, and transferred from the front desk happen to have these two invisible characters and cannot be regarded as values filled in on the page);
+         *Only the activity of the small application page ([startFromPage]) comes in with the tag。
          */
         fun start(context: Context, goal: String, conversationId: String? = null, messageId: String? = null, brief: String? = null) =
             send(context, startExtras(goal, conversationId, messageId, brief))
 
-        /** 小应用页面派的活(ask_mika):目标里页面填进来的值带着 [PageValues.mark] 的标记,原样交给任务,交给模型时包成数据。 */
+        /**Mini application page job (ask_mika): The values filled in in the target page are marked with [PageValues.mark], handed over to the task as they are, and packaged into data when handed over to the model.*/
         fun startFromPage(context: Context, goal: String, conversationId: String) =
             send(context, startExtras(goal, conversationId, null, null, fromPage = true))
 
@@ -488,7 +488,7 @@ class TaskService : Service() {
             )
         }
 
-        /** [start] 发出的请求带的几项;没有的不带。 */
+        /**[start] Several items are included in the request sent; none are included.*/
         internal fun startExtras(goal: String, conversationId: String?, messageId: String?, brief: String?,
             fromPage: Boolean = false): List<Pair<String, String>> =
             listOfNotNull(EXTRA_GOAL to (if (fromPage) goal else PageValues.plain(goal)), conversationId?.let { EXTRA_CONVERSATION to it },
@@ -501,7 +501,7 @@ class TaskService : Service() {
          */
         fun enqueueFollowUp(context: Context, conversationId: String, messageId: String, said: String,
             source: QueuedSource = QueuedSource.Explicit, startIfIdle: Boolean = true): Boolean {
-            // 用户排进来的话:去掉小应用页面值的标记(见 [start])
+            //If the user is queued in: remove the mark of the mini-application page value (see [start])
             val text = PageValues.plain(said)
             if (text.isBlank() || FeatureFlags.get(context).quitRequested() || MikaPause.get(context).paused()) return false
             val app = context.applicationContext as? com.wangzan101.mika.MikaApp ?: return false
@@ -531,8 +531,8 @@ class TaskService : Service() {
         }
 
         /**
-         * [checkGoal] 是只读检查目标,[condition] 是给人看的用户条件原文;动作仍使用 [goal]。
-         * [miniappId] 不为 null 时这是小应用数据来源的计划,Run 只许写这个小应用;[miniappFeed] 是哪条数据来源,写进去的行记在它名下。
+         *[checkGoal] is a read-only check goal, [condition] is the original user condition text for human viewing; the action still uses [goal]。
+         *When [miniappId] is not null, this is the plan of the mini-application data source. Run can only write this mini-application; [miniappFeed] is the data source, and the lines written in are recorded under its name.。
          */
         fun startTrigger(context: Context, goal: String, threadId: String, windowKey: String,
             checkGoal: String? = null, condition: String? = null, preauthorizedCallNumber: String? = null,

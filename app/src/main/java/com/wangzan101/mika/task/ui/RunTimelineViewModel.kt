@@ -57,7 +57,7 @@ data class TimelineStep(
     val screenshotId: Int?,
     val activities: List<TimelineActivity> = emptyList(),
     val timing: StepTiming = StepTiming(),
-    /** 这一步点到的控件名(来自 action_target.target.name);取不到为 null。 */
+    /**The name of the control clicked in this step (from action_target.target.name); if not available, it will be null.*/
     val targetName: String? = null,
 )
 
@@ -152,7 +152,7 @@ class RunTimelineViewModel(
 
     fun usageLog(): String = store.usageLog(runId)
 
-    /** 本次记录(脱敏)连同日志和崩溃记录打成 zip 写进 [out];见 [com.wangzan101.mika.task.RunRecordZip]。 */
+    /**This record (desensitized) together with logs and crash records are zipped and written into [out]; see [com.wangzan101.mika.task.RunRecordZip].*/
     fun exportRecord(staging: File, out: java.io.OutputStream, logs: List<File>, crashes: List<File>) =
         com.wangzan101.mika.task.RunRecordZip.write(store, runId, staging, out, logs, crashes)
 
@@ -241,8 +241,8 @@ class RunTimelineViewModel(
         }
 
         /**
-         * 一步「做了什么」的直白说法：有控件名就用「工具 · 名字」(界面有多种语言,不用中文引号)，参数是包名时用应用名兜底，
-         * 只剩内部编号(@e40)时只说工具，不把编号露给用户。文案决策放在这里，界面只负责显示。
+         *A straightforward explanation of "what was done" in one step: If there is a control name, use "Tool·Name" (the interface is available in multiple languages, so no Chinese quotation marks are needed). When the parameter is a package name, use the application name.，
+         *When only the internal number (@e40) is left, it only talks about the tool and does not reveal the number to the user. Copywriting decisions are placed here, and the interface is only responsible for display。
          */
         internal fun actionLabel(tool: String?, target: String?, detail: String?, appName: String? = null): String {
             val name = target?.takeIf { it.isNotBlank() } ?: appName?.takeIf { it.isNotBlank() }

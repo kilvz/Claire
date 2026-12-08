@@ -14,17 +14,17 @@ import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.task.TaskService
 
 /**
- * 远程渠道的保活前台服务:只把渠道的长连接留在前台,任务照旧在 [TaskService] 里跑。
- * 每个渠道只给出登记 id、通知编号、关闭动作和三句通知文字;启停规则全在这里:
- * - 完全退出期间(quitRequested)既不响应通知上的「关闭」,也不留在前台,返回 START_NOT_STICKY,
- *   系统不会再把它拉起、通知不会挂着;
- * - 进不了前台、渠道没绑定或没打开([ChannelRuntime.sync] 为 false)时同样停下;
- * - 通知用应用统一的小图标和任务进度通知频道,点通知回到应用。
+ *Keep-alive front-end service of remote channel: only keep the long connection of the channel in the foreground, and the task is still running in [TaskService]。
+ *Each channel only gives the registration ID, notification number, closing action and three sentences of notification text; the start and stop rules are all here:
+ * - During complete exit (quitRequested), it neither responds to "Close" on the notification nor remains in the foreground, returning START_NOT_STICKY,
+ *The system will no longer pull it up and the notification will not hang up.;
+ *- It will also stop when you cannot enter the front desk, the channel is not bound or not opened ([ChannelRuntime.sync] is false);
+ *- Notifications use the application’s unified small icon and task progress notification channel. Click the notification to return to the application.。
  */
 abstract class ChannelKeepAliveService : Service() {
-    /** [RemoteChannels] 里的渠道 id。 */
+    /** Channel id in [RemoteChannels].*/
     protected abstract val channelId: String
-    /** 和其它可能同时开着的前台服务错开的通知编号。 */
+    /** A notification number that is staggered from other front-end services that may be open at the same time.*/
     protected abstract val notificationId: Int
     protected abstract val turnOffAction: String
     protected abstract val titleRes: Int

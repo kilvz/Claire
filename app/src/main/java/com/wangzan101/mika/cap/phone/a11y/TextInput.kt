@@ -126,8 +126,8 @@ internal class TextInput(private val screen: AndroidScreen) {
             }
         }
         val textsBefore = screen.read().texts.toSet()
-        // 像人一样一段一段打出来(见 TypingPacing);密码框、要粘贴才收得到的网页框照旧一次写入。
-        // 写不进、框不接受半截字时停下,下面照旧整段写入并读回核对
+        // Type it out paragraph by paragraph like a human being (see TypingPacing); the password box and the web page box that need to be pasted to be received are still written at once.
+        // Stop when writing fails and the box does not accept half a word. Next, write the entire paragraph and read it back for verification.
         StepTimer.typing { screen.typing(field.packageName?.toString()).forField(web, field.isPassword).leadIn(io, text) }
         var frozen = false
         val verification = typeAndVerify(

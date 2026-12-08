@@ -37,8 +37,8 @@ import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.sameCopy
  * True when the system accepted it (result >= 0); when refused, logs the result code ([what] says which launch) and returns false. Throws when the interface is unavailable, and the caller falls back to another route.
  */
 /**
- * 往 [displayId] 启动用的 ActivityOptions。主屏灭着时先唤醒 Mika 这块屏所在的组(见 [DisplayAwake.beforeUse]),
- * 不然 App 落在睡着的屏上,启动后点不动。
+ * Go to [displayId] to launch the ActivityOptions used. When the main screen is off, wake up Mika first in the group where this screen is located (see [DisplayAwake.beforeUse]),
+ *Otherwise, the app will fall on the sleeping screen and cannot be clicked after launching it.。
  */
 internal fun ShellService.launchOptions(displayId: Int): ActivityOptions {
     awake.beforeUse(displayId)
@@ -89,7 +89,7 @@ internal fun ShellService.start(displayId: Int, packageName: String, userId: Int
     val intent = launchIntent(packageName, userId) ?: return START_NOT_FOUND
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val options = launchOptions(displayId).toBundle()
-    // 另一份用户里的先走桌面打开图标的那条路:有的系统对程序启动的另一份先弹「用哪一个打开」,桌面这条路不弹
+    // In another user's copy, the desktop path is used to open the icon first: some systems prompt "Which one to open with" when the program is started in another copy, but the desktop path is not displayed?
     val component = intent.component
     if (userId != myUser && component != null && startAsLauncher(component, userId, options)) return START_OK
     val ok = try {
@@ -254,7 +254,7 @@ internal fun ShellService.startOwnPage(displayId: Int, intent: Intent): Int {
  * [type] is the intent's data type (given separately on the command line).
  */
 internal fun ShellService.activitiesFor(intent: Intent, type: String?): List<Pair<String, String>>? = try {
-    // 没导出的页面查得到却启动不了(带包名查时会混进来,如淘宝的搜索结果页):当作没人接
+    // Pages that have not been exported can be found but cannot be started (they will be mixed in when searching with package names, such as Taobao's search results page): It is treated as if no one is answering.
     context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
         .filter { it.activityInfo.exported }
         .map { it.activityInfo.packageName to it.activityInfo.name }

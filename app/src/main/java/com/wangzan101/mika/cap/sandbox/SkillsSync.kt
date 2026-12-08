@@ -31,7 +31,7 @@ object SkillsSync {
     @VisibleForTesting
     @Volatile var extraForTests: Map<String, ByteArray> = emptyMap()
 
-    /** 用户导入的标准技能(在用、试用的)要放进 `imported/<name>/` 的文件;MikaApp 接上个人技能存储。 */
+    /** The standard skills imported by users (in use and on trial) must be put into the `imported/<name>/` file; MikaApp is connected to the personal skill storage.*/
     @Volatile var imported: () -> Map<String, ByteArray> = { emptyMap() }
 
     val bundled: Map<String, ByteArray> get() {
@@ -102,7 +102,7 @@ object SkillsSync {
         }
     }
 
-    /** 打包的技能脚本加上导入的技能(每份最多 10 MB)远小于此;沙箱里塞进来的大文件不读进内存,直接当不一致重新同步。 */
+    /** The packaged skill scripts plus imported skills (each copy is up to 10 MB) are much smaller than this; large files stuffed into the sandbox are not read into the memory and are directly resynchronized as inconsistent.*/
     private const val MAX_ON_DISK = 256L shl 20
 
     internal fun hashOf(files: Map<String, ByteArray>): String {

@@ -5,14 +5,14 @@ import com.wangzan101.mika.core.device.DeviceProfile
 import com.wangzan101.mika.core.device.VendorFamily
 import java.util.concurrent.TimeUnit
 
-/** 本机的 [DeviceProfile]:读 Build 字段和系统属性交给 core 判断,进程内只读一次。 */
+/** Native [DeviceProfile]: Reading the Build field and system properties are left to the core for judgment, and are only read once in the process.*/
 object DeviceProfiles {
     private const val PROPERTY_TIMEOUT_MS = 500L
 
-    /** 只看厂商、品牌,不读系统属性,主线程也能用。 */
+    /** It only looks at the manufacturer and brand, and does not read the system properties. It can also be used on the main thread.*/
     val family: VendorFamily by lazy { DeviceProfile.family(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT) }
 
-    /** 带系统皮肤和版本的完整档案;首次要起 getprop 进程,在后台线程取。 */
+    /** A complete file with system skin and version; for the first time, you need to start the getprop process and retrieve it in the background thread.*/
     val current: DeviceProfile by lazy {
         DeviceProfile.resolve(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT, Build.DISPLAY, Build.VERSION.INCREMENTAL, ::readProperty)
     }

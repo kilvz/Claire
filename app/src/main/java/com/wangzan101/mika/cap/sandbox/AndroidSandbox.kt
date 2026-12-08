@@ -126,9 +126,9 @@ class AndroidSandbox internal constructor(
     /** The bridge client inside the APK; an existing runtime must be updated along with the APK as well. */
     private val clientScript: () -> ByteArray? = { null },
     override val folderFiles: com.wangzan101.mika.core.cap.sandbox.FolderFiles? = null,
-    /** 每个工作区最多占多少(设置 › 任务运行 › 单个工作区上限);命令能写的单个文件也按它算。每次运行现取。 */
+    /** The maximum size of each workspace (Settings › Task Run › Maximum limit for a single workspace); the single file that can be written by the command is also calculated based on this. Get cash every time you run.*/
     private val workspaceMax: () -> Long = { SANDBOX_WORKSPACE_MAX_BYTES },
-    /** 这个工作区里的命令都带上的环境变量(项目级,见 [com.wangzan101.mika.chat.ProjectEnvStore]);只经进程环境进沙箱。 */
+    /** The commands in this workspace all carry environment variables (project level, see [com.wangzan101.mika.chat.ProjectEnvStore]); they only enter the sandbox through the environment.*/
     private val workspaceEnv: (workspace: String) -> Map<String, String> = { emptyMap() },
 ) : SandboxPort {
     override val tree get() = dirs.tree
@@ -149,7 +149,7 @@ class AndroidSandbox internal constructor(
     override fun workspaceMaxBytes(): Long =
         runCatching { workspaceMax() }.getOrDefault(SANDBOX_WORKSPACE_MAX_BYTES).coerceAtLeast(1L)
 
-    /** 启动器的 RLIMIT_FSIZE(单个文件上限,MB);和工作区上限一致,一个文件最大能占满整个工作区。 */
+    /** The RLIMIT_FSIZE of the launcher (the upper limit of a single file, MB); is consistent with the upper limit of the workspace. One file can occupy the entire workspace at most.*/
     private fun maxFileMb(): Long = (workspaceMaxBytes() shr 20).coerceIn(1L, 1_048_576L)
 
     private val quota = ShareQuota()
@@ -159,7 +159,7 @@ class AndroidSandbox internal constructor(
 
     private fun dir(workspace: String): File = dirs.workspace(WorkspaceKey.parse(workspace))
 
-    /** 工作区自带的环境变量;读不出来时不带,不挡命令。 */
+    /** The environment variable that comes with the workspace; if it cannot be read, it will not be included and the command will not be blocked.*/
     private fun envOf(workspace: String): Map<String, String> = runCatching { workspaceEnv(workspace) }.getOrDefault(emptyMap())
 
     override fun status(): SandboxStatus = currentStatus()
@@ -201,7 +201,7 @@ class AndroidSandbox internal constructor(
                 }
             }
             val cmd = ProcRunner.argv(dirs, ws, rel, timeoutSec, network, standIns(), argv, maxFileMb = maxFileMb())
-            // 命令结束(含超时、被杀、取消)就关掉桥:旧的名字和令牌不再能用
+            // When the command ends (including timeout, kill, cancellation), the bridge is closed: the old name and token can no longer be used.
             val session = if (bridges) bridgeFor(workspace, network, onProgress, phone).open() else null
             try {
                 launch(cmd, ProcRunner.env(dirs, session?.name, session?.token, workspace, if (network) proxy() else "", extra = envOf(workspace)), timeoutSec * 1000L + FALLBACK_GRACE_MS)
@@ -426,13 +426,13 @@ class AndroidSandbox internal constructor(
     fun workspaceBytes(key: WorkspaceKey): Long = workspaceBytes(key.wire)
 
     /**
-     * 这个工作区还放不放得下 [incoming] 字节:手机至少留 [Attachments.MIN_FREE],工作区不超过当前档位([workspaceMaxBytes])。
-     * 渠道图片、电脑传来的文件都按它判断余量;单个文件多大由各自的定额管。
+   * Can this workspace still accommodate [incoming] bytes: The mobile phone should leave at least [Attachments.MIN_FREE], and the workspace should not exceed the current level ([workspaceMaxBytes])。
+   * Cchannel pictures and files sent from the computer are judged according to the margin; the size of a single file is determined by their respective quotas。
      */
     fun hasRoom(key: WorkspaceKey, incoming: Long = 0): Boolean =
         freeBytes() - incoming >= Attachments.MIN_FREE && workspaceBytes(key) + incoming <= workspaceMaxBytes()
 
-    /** 不跟随链接地累加;缓存一分钟,本工作区跑过命令后作废。 */
+    /** Accumulate without following the link; cache for one minute, and become invalid after running commands in this workspace.*/
     override fun workspaceBytes(workspace: String): Long {
         val ws = dir(workspace)
         val cacheKey = ws.name

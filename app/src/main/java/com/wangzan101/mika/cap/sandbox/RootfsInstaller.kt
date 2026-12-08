@@ -53,10 +53,10 @@ internal val InstallStep.label: String get() = when (this) {
 }
 
 /**
- * 准备运行环境:检查 → 解出自带的根文件系统 → 配置 → 同步技能 → 完成。不联网。
- * 每步完成记进 [SandboxState],下次从记录那一步的下一步开始;失败时状态为 Broken(原因)并抛出。
- * 自带的版本变了(Mika 升级)就重新解包:解到新目录,校验通过后换上,工作区和家目录([SandboxDirs.home])不动;
- * 用户自己 `apk add` 过的包在允许联网时重装;下不到索引(网络不通)就留着清单下次再试,下到了就每个包都有定论。
+ *Prepare the running environment: Check → Extract the built-in root file system → Configuration → Synchronization skills → Complete. Not connected。
+ *The completion of each step is recorded in [SandboxState], and next time it starts from the next step of recording that step; when it fails, the status is Broken (reason) and throws。
+ *If the version that comes with it has changed (Mika upgrade), re-unpack: unpack to the new directory, replace it after passing the verification, the workspace and home directory ([SandboxDirs.home]) are not the same;
+ *The packages that the user `apk add` has downloaded will be reinstalled when the Internet is allowed. If the index cannot be downloaded (the network is unavailable), keep the list and try again next time. Once downloaded, each package will have a certain number.。
  *
  * Apart from [dirs], [state] and [bundle], the parameters are seams for tests; the defaults are the on-device behavior.
  */
@@ -75,13 +75,13 @@ class RootfsInstaller(
     private val clientScript: () -> ByteArray? = { null },
     private val dnsServers: () -> List<String> = { emptyList() },
     private val syncSkills: suspend () -> Unit = {},
-    /** 换运行环境后重装用户装过的包:在沙箱里跑 `apk <参数>`,返回(退出码, 输出);不给时不重装。 */
+    /**Reinstall the package installed by the user after changing the operating environment: run `apk <parameter>` in the sandbox, return (exit code, output); do not reinstall if not given.*/
     private val runApk: (suspend (List<String>) -> Pair<Int, String>)? = null,
 ) {
     private val fresh get() = File(dirs.root, "rootfs.new")
     private val old get() = File(dirs.root, "rootfs.old")
     private val pendingPackages get() = state.pendingPackageRestore
-    /** 有待重装的包、而且现在能联网去装。 */
+    /** The package needs to be reinstalled, and it can now be installed online.*/
     private val restoreDue get() = runApk != null && pendingPackages.isFile && state.networkAllowed
 
     /** Mutually exclusive, via [SandboxTree], with reset, skills sync, running commands, and every other operation that writes to `files/sandbox/`. */
@@ -89,7 +89,7 @@ class RootfsInstaller(
         withContext(Dispatchers.IO) {
             val upToDate = state.installedVersion == bundle.version
             if (state.completedStep() == InstallStep.Done && state.status.value is SandboxStatus.Ready && upToDate) {
-                // 补装期间独占着沙箱目录:显示成「准备中」,要用沙箱的先等它,而不是就绪了却卡在锁上
+                // During the reinstallation period, the sandbox directory is exclusively occupied: it is displayed as "preparing". Those who want to use the sandbox should wait for it first, instead of being stuck in the lock when it is ready.
                 if (restoreDue) {
                     state.installing(InstallStep.Configure.label, PERCENT.getValue(InstallStep.Configure))
                     try {
@@ -176,10 +176,10 @@ class RootfsInstaller(
             throw IOException(tr(R.string.install_unpack_failed, e.message), e)
         }
         if (Files.exists(dirs.rootfs.toPath(), LinkOption.NOFOLLOW_LINKS)) {
-            // 还没搬过家目录的(这版之前装的)先搬出来,再记下用户自己装过的包,然后才换
+            // If you haven't moved the home directory (it was installed before this version), move it out first, then note down the packages that the user has installed, and then change it.
             dirs.ensureHome()
             val extra = userPackages(readWorld(dirs.rootfs), readWorld(fresh))
-            // 和上次没重装完的合在一起(中途被杀、换上后又从解包重来时,旧的那份已经是新的了)
+            // Combined with the ones that were not reinstalled last time (when they were killed in the middle, replaced and unpacked again, the old ones were already new)
             val pending = (readPending() + extra).distinct()
             if (pending.isNotEmpty()) pendingPackages.writeText(pending.joinToString("\n", postfix = "\n"))
             Files.move(dirs.rootfs.toPath(), old.toPath(), StandardCopyOption.ATOMIC_MOVE)
@@ -213,7 +213,7 @@ class RootfsInstaller(
         reinstallUserPackages()
     }
 
-    /** 重装待重装清单里的包;网络不通(或中途出错)时清单留着下次再试,否则这次之后删掉清单。 */
+    /** Reinstall the packages in the list to be reinstalled; when the network is unavailable (or an error occurs during the process), the list will be kept and you can try again next time, otherwise the list will be deleted after this time.*/
     private suspend fun reinstallUserPackages() {
         val apk = runApk?.takeIf { restoreDue } ?: return
         try {
@@ -228,8 +228,8 @@ class RootfsInstaller(
     }
 
     /**
-     * 先下索引:下不到算网络不通,返回 false(整份留着)。下到了,每个包这次都有定论:先一起装(`apk add` 全有或全无),
-     * 不行再逐个装,逐个也装不上的(新版 Alpine 里没有了、改名了、冲突等)记日志放弃,不让一个坏包拖住其他包、也不无限重试。
+   * Download the index first: if the download is not successful, the network is blocked, and return false (keep the entire copy). The download has arrived, and each package has a conclusion this time: install them together first (`apk add` all or nothing),
+   * If it cannot be installed one by one, if it cannot be installed one by one (it is no longer in the new version of Alpine, has been renamed, conflicts, etc.), record the log and give up. Don't let a bad package hold up other packages, and it won't be infinitely repeated. Try。
      */
     private suspend fun restore(apk: suspend (List<String>) -> Pair<Int, String>, packages: List<String>): Boolean {
         val (updated, updateOut) = apk(listOf("update", "-q"))
@@ -252,12 +252,12 @@ class RootfsInstaller(
 
     private fun readPending(): List<String> = if (pendingPackages.isFile) worldEntries(pendingPackages.readText()) else emptyList()
 
-    /** 根文件系统里的 /etc/apk/world(经关口读,不跟进链接);没有或读不了为空。 */
+    /** /etc/apk/world in the root file system (read through the gateway, do not follow the link); if there is no or cannot be read, it is empty.*/
     private fun readWorld(rootfs: File): List<String> =
         runCatching { dirs.gate.openRead(rootfs, "etc/apk/world").use { String(it.input().readBytes(), Charsets.UTF_8) } }
             .map(::worldEntries).getOrDefault(emptyList())
 
-    /** 根文件系统里的文件:经关口在同一目录写好新的再整份换上;原来那一项是链接(哪怕悬空)、硬链接都只是被换掉。 */
+    /** Files in the root file system: write new ones in the same directory through the gateway and replace them entirely; the original items that are links (even if they are left empty) and hard links are simply replaced.*/
     private fun writeInRootfs(rel: String, text: String) = writeInRootfs(rel, text.toByteArray(), executable = false)
 
     private fun writeInRootfs(rel: String, bytes: ByteArray, executable: Boolean) {
@@ -285,13 +285,13 @@ class RootfsInstaller(
 
     companion object {
         private const val TAG = "RootfsInstaller"
-        /** 每次 `apk` 的时限:下索引、下包。 */
+        /** The time limit for each `apk`: downloading the index and downloading the package.*/
         private const val RESTORE_TIMEOUT_SEC = 600
 
-        /** world 文件里的条目(空白分隔,可带版本约束,如 `foo>=1.2`)。 */
+        /** Entries in the world file (blank separated, can have version constraints, such as `foo>=1.2`).*/
         internal fun worldEntries(text: String): List<String> = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
 
-        /** 用户自己装过、新运行环境没自带的包:旧 world 比新 world 多出来的条目,按旧的顺序。 */
+        /** Packages that have been installed by the user and are not included in the new operating environment: the old world has more entries than the new world, in the old order.*/
         internal fun userPackages(oldWorld: List<String>, newWorld: List<String>): List<String> {
             val bundled = newWorld.toSet()
             return oldWorld.filter { it !in bundled }.distinct()
@@ -318,7 +318,7 @@ class RootfsInstaller(
             )
         }
 
-        /** 在(已换上、已配置好的)沙箱里跑 `apk <args>`;参数直接作为 argv 传,不拼进命令。 */
+        /** Run `apk <args>` in the (already installed and configured) sandbox; the parameters are passed directly as argv without spelling into the command.*/
         private suspend fun launchApk(dirs: SandboxDirs, network: Boolean, proxy: String, args: List<String>): Pair<Int, String> {
             val ws = File(dirs.tmp, "apk-restore")
             dirs.ensureBindSources(ws)

@@ -116,7 +116,7 @@ fun MikaSwitch(
         animationSpec = if (reduce) snap() else spring(dampingRatio = 0.8f, stiffness = 600f),
         label = "switch-stretch",
     )
-    // 简约列表里打开是黑色(深色下反过来:浅色底、深色圆钮),不用强调色
+    //In the simple list, it opens in black (the reverse is true in dark colors: light base, dark round buttons), no accent color required
     val plain = LocalPlainList.current
     val on = if (plain) c.ink else c.accent
     val track by animateColorAsState(if (checked) on else c.greySoft, MikaMotion.switch(reduce), label = "switch-track")
@@ -295,10 +295,10 @@ fun DirectionalIcon(icon: ImageVector, contentDescription: String?, modifier: Mo
 // ---------- Top bar ----------
 
 /**
- * 圆形图标按钮,40dp,顶栏和列表行末尾的操作都用它。[glass] 为真时是浮在内容上的白色玻璃圆。
- * [badge] 为真时右上角一个强调色小圆点(有别的事在进行);[enabled] 为假时变淡、不可点。
- * 行内小操作(编辑、删除、上移)把 [iconSize] 设成 [MikaSize.TileIcon] 或 [MikaSize.SmallIcon];
- * [tint] 默认正文色,危险操作传 `c.bad`、次要操作传 `c.ink3`。
+ *Round icon button, 40dp, used for operations in the top bar and at the end of the list row. When [glass] is true, it is a white glass circle floating on the content.。
+ *[badge] When true, a small dot with an accent color in the upper right corner (something else is going on); [enabled] When false, it fades and cannot be clicked。
+ *For small in-line operations (edit, delete, move up), set [iconSize] to [MikaSize.TileIcon] or [MikaSize.SmallIcon];
+ *[tint] The default text color is `c.bad` for dangerous operations and `c.ink3` for minor operations.。
  */
 @Composable
 fun BarIconButton(

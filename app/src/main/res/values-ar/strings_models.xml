@@ -363,4 +363,13 @@
     <string name="provider_url_invalid">أدخل عنوان http:// أو https:// صالحًا</string>
     <string name="provider_url_duplicate">يوجد موفر بهذا العنوان بالفعل</string>
     <string name="provider_url_save_failed">تعذّر حفظ عنوان URL، يرجى المحاولة مرة أخرى</string>
+    <string name="account_manage_opencode">افتح وحدة تحكم OpenCode</string>
+    <string name="account_signed_in_note_opencode">استخدام اشتراك OpenCode Go الخاص بك. تتم مشاركة الاستخدام مع عملاء آخرين على هذا الحساب. يتم تخزين تفاصيل تسجيل الدخول بشكل مشفر على هذا الهاتف.</string>
+    <string name="account_signed_out_note_opencode">تم تسجيل الخروج على هذا الهاتف. يمكنك أيضًا إزالة هذا الجهاز في OpenCode Console. يتم الاحتفاظ باختيارات النموذج.</string>
+    <string name="signin_opencode_body">استخدم نماذج OpenCode Go في Claire مع اشتراك OpenCode Go الخاص بك. يتم تسجيل الدخول على صفحة OpenCode؛ تذهب الطلبات مباشرة إلى بوابة الاستدلال الخاصة بـ OpenCode.</string>
+    <string name="signin_opencode_code_body">صفحة تأكيد OpenCode مفتوحة. تأكد من تطابق الرمز الموجود أدناه، ثم قم بالموافقة.</string>
+    <string name="signin_opencode_note">يستخدم هذا تسجيل الدخول العام عبر سطر الأوامر الخاص بـ OpenCode. يتم تخزين تفاصيل تسجيل الدخول مشفرة على هذا الهاتف فقط ولا يتم كتابتها في السجلات مطلقًا.</string>
+    <string name="signin_opencode_starting">فتح صفحة تأكيد OpenCode...</string>
+    <string name="signin_opencode_title">قم بتسجيل الدخول باستخدام OpenCode Go</string>
+    <string name="signin_row_opencode">يستخدم اشتراك OpenCode Go الخاص بك</string>
 </resources>

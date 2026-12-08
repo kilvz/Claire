@@ -24,9 +24,9 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.animationsOff
 import kotlinx.coroutines.delay
 
-// 胶囊:卡片、语音面板与胶囊本体的界面
-/** 卡片窗口里:展开时是卡片,收起时窗口先显式隐藏、内容随后清空。标题栏的电源按钮点过时换成退出的确认,扇形里点了「常用任务」时是那个小列表,点了要先填的那条时是填写框。
- * 非标准档时整张卡换 [Density.zoomed] 的密度渲染:宽、字、间距等比缩放;高度上限仍按真实屏幕高换算(在 Provider 里 toDp)。 */
+// Capsule: the interface between card, voice panel and capsule body
+/**In the card window: when it is expanded, it is a card. When it is collapsed, the window is first explicitly hidden and the content is then cleared. When the power button in the title bar is clicked, it is replaced by a confirmation of exit. When "Common Tasks" is clicked in the sector, it is the small list. When the item to be filled in first is clicked, it is filled in. box。
+ * In non-standard files, the entire card is replaced by [Density.zoomed] density rendering: width, font, and spacing are scaled proportionally; the upper limit of height is still converted according to the real screen height (toDp in Provider).*/
 @Composable
 internal fun CapsuleController.CardOverlay() {
     val c = card ?: return
@@ -39,7 +39,7 @@ internal fun CapsuleController.CardOverlay() {
             val height = if (cardHeight > 0) with(LocalDensity.current) { cardHeight.toDp() } else Dp.Unspecified
             OverlayMotion(open = !closing, origin = ::cardOrigin, onClosed = ::closed, onOpened = {
                 cardOut = true
-                // 从扇形入口来的:卡片出来了,胶囊不用再特意让开(卡片开着时本来就让开)
+                // Coming from the fan-shaped entrance: the card comes out, and the capsule no longer needs to get out of the way (it already gets out of the way when the card is open)
                 launching = false
                 syncWindowVisibility()
             }) {
@@ -87,14 +87,14 @@ internal fun CapsuleController.VoicePanelOverlay() {
     }
 }
 
-/** 边上那个窗口里:一颗、胶囊或那一条;卡片出来后、扇形开着(还没开始收起)时是空的,卡片往回缩时一颗同时从边上冒出来。胶囊上闪着一句时显示那句。 */
+/** In the window on the side: a pill, a capsule, or that strip; after the card comes out, it is empty when the fan is open (before it starts to be folded), and when the card is retracted, a pill pops out from the side at the same time. Display that sentence when the sentence is flashing on the capsule.*/
 @Composable
 internal fun CapsuleController.CapsuleOverlay() {
     val shown = view ?: return
     if (card != null && cardOut && !closing) return
-    // 扇形开着:一颗让开(窗口同时显式隐藏),扇形一开始收起就从边上冒出来,按钮缩回它那里
+    // The fan shape is open: one button is moved out of the way (the window is explicitly hidden at the same time), the fan shape pops out from the edge as soon as it starts to close, and the button retracts to it
     if (arcOpen && !arcClosing) return
-    // 点了扇形里去卡片的入口、卡片还没出来:接着让开(窗口同时显式隐藏),不先回来再被卡片顶走
+    // Click on the fan to go to the entrance of the card. The card has not come out yet: then get out of the way (the window is explicitly hidden at the same time). If you don't come back first, you will be pushed away by the card.
     if (launching) return
     val n = note
     val v = if (n == null || shown.kind == CapsuleKind.HandedOver) shown

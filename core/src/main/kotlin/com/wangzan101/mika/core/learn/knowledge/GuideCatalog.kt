@@ -20,9 +20,9 @@ data class GuideInfo(
     /** Names of the associated apps / sites. */
     val apps: List<String> = emptyList(),
     val sites: List<String> = emptyList(),
-    /** 进不进开局索引:原文标了只能手动调用的导入技能不进(还能 skill_search 找到、点名读)。 */
+    /**Whether to enter the opening index: The original text marked that imported skills that can only be called manually will not be entered (it can also be found by skill_search and read by name).*/
     val indexed: Boolean = true,
-    /** 从别处导入的(开局索引超预算时排在最后)。 */
+    /**Imported from elsewhere (ranked last when the opening index exceeds the budget).*/
     val imported: Boolean = false,
 )
 
@@ -156,7 +156,7 @@ class GuideCatalog private constructor(
         return GuideView.Found(info, path, note + "\n" + (if (cut) text.take(VIEW_LIMIT) + "\n…(truncated; use file_path to view the other files)" else text), cut, text.length)
     }
 
-    // 坏掉的个人技能明确报错,不回退到同名内置技能
+    //Broken personal skills will clearly report an error and will not fall back to the built-in skill with the same name.
     private fun viewPersonal(info: GuideInfo, path: String, note: String): GuideView {
         if (path !in info.files) return GuideView.Failed("file_not_found",
             if (info.files.size == 1) "Personal skill ${info.name} has only $SKILL_FILE." else "No file '$path' in personal:${info.name}. Available: ${info.files.joinToString()}.")
@@ -203,7 +203,7 @@ class GuideCatalog private constructor(
     private fun read(info: GuideInfo, file: String): String? =
         resource("${KnowledgeIndex.dirOf(info.kind)}/${info.name}/$file")?.let { FrontMatter.parse(it.toString(Charsets.UTF_8)).second }
 
-    /** 在沙箱里的目录(`/opt/mika/skills` 之下),也是 run_bundled_script 的 source 参数,如 `skills/documents`、`skills/research`。插件技能不走这个入口。 */
+    /**The directory in the sandbox (under `/opt/mika/skills`) is also the source parameter of run_bundled_script, such as `skills/documents`, `skills/research`. Plug-in skills do not use this entrance.*/
     fun scriptSource(info: GuideInfo): String = when {
         info.kind == PLUGIN_KIND -> ""
         info.kind == PERSONAL_KIND -> if (info.imported && personal?.get(info.name)?.standardImport == true) ImportedSkillNote.scriptSource(info.name) else ""
@@ -304,7 +304,7 @@ class GuideCatalog private constructor(
             val trialNote = if (s.status == SkillStatus.trial) "[Unverified personal skill draft: use it only as a trial; the result must be checked.]\n" else ""
             val trialTag = if (s.status == SkillStatus.trial) "[unverified: check the result when trying it] " else ""
             if (s.standardImport) {
-                // 别家标准格式:原文不改,名字以存放的为准,缺的描述按同一套规则补(见 SkillMeta)
+                //Other standard formats: The original text will not be changed, the name will be based on the stored one, and the missing description will be filled in according to the same set of rules (see SkillMeta)
                 val meta = SkillMeta.of(s.markdown)
                 val text = rewrite(meta.body)
                 return@map PersonalEntry(
@@ -318,7 +318,7 @@ class GuideCatalog private constructor(
                     text.takeIf { it.isNotBlank() || meta.description.isNotBlank() }?.let { trialNote + it },
                 )
             }
-            // 改名前写下的工具名换成现在的,模型读到的都是能用的名字
+            //Change the tool name written before the name change to the current one, and the model will read all the usable names.
             val (meta, body) = FrontMatter.parse(s.markdown).let { (m, b) -> m to rewrite(b) }
             fun one(k: String) = meta[k] as? String
             fun many(k: String) = (meta[k] as? List<*>)?.filterIsInstance<String>() ?: listOfNotNull(one(k)?.takeIf { it.isNotEmpty() })

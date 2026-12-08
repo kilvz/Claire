@@ -30,10 +30,10 @@ data class MainModelUi(
     val fallback: Boolean = false,
     val globalLabel: String? = null,
     val options: List<MainModelOption> = emptyList(),
-    /** 这个对话自己选的思考档位；null 跟随全局的 [globalEffort]（也是 null 时不指定）。 */
+    /** The thinking gear selected by yourself for this conversation; null follows the global [globalEffort] (also not specified when null).*/
     val effort: String? = null,
     val globalEffort: String? = null,
-    /** 当前主模型能选的档位；空表示这个模型没有思考档位，「＋」面板不出这一行。 */
+    /** The gears that can be selected by the current main model; empty means that this model does not consider gears, and this line will not appear in the "+" panel.*/
     val efforts: List<String> = emptyList(),
 )
 
@@ -44,9 +44,9 @@ interface MainModelCatalog {
     fun label(choice: ModelChoice): String?
     fun globalLabel(): String?
     fun isGroup(choice: ModelChoice): Boolean
-    /** 对话用 [choice]（null 为全局主模型）时能选的思考档位，和设置页主模型那一项给的一样。 */
+    /** The thinking gear that can be selected when using [choice] in the dialogue (null is the global main model) is the same as the one given when setting the page main model.*/
     fun reasoningLevels(choice: ModelChoice?): List<String> = emptyList()
-    /** 全局设置里主模型的思考档位；没指定为 null。 */
+    /** The thinking gear of the main model in global settings; null if not specified.*/
     fun globalReasoningEffort(): String? = null
 }
 

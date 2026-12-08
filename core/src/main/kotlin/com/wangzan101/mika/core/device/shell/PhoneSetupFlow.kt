@@ -1,6 +1,6 @@
 package com.wangzan101.mika.core.device.shell
 
-/** 引导的六步,按通常的顺序;Mika 能替用户点设置时无障碍挪到最前面,见 [SetupInputs.accessibilityFirst]。 */
+/**The six steps of the guide are in the usual order; Mika can move accessibility to the front when the user clicks settings, see [SetupInputs.accessibilityFirst].*/
 enum class SetupStep { DeveloperOptions, UsbDebugging, Accessibility, WirelessDebugging, PairingCode, Connect }
 
 /** [Skipped]: the user skipped this step (only accessibility can be skipped). */
@@ -32,26 +32,26 @@ enum class PairingNotifyIssue {
 }
 
 /**
- * 引导页的输入:系统设置里读到的开关、用户自己的确认和助手的状态。
- * 读到的开关只用来自动打勾和给提示,不拦死:有的手机读不到或读不准,用户点了「我已经打开了,下一步」([confirmed])就往下走。
- * [wirelessDebugging] 为 null 表示这台手机读不到这个开关(不按原版写设置项):不拦着,当作开着往下走。
- * [confirmed] 是用户说已经做好的几步;[revisit] 是用户在清单里点了前面的某一步,要回去重做。
- * [repair] 是用户在设置页点了「重新配对」:即便已在运行,也回到配对那一步,直到新的配对开始。
- * [usbDebugging] 开着时,Wi-Fi 断开、无线调试被系统关掉后助手也不会停。
- * [accessibility] 是 Mika 的无障碍服务在运行:配对时由它读出配对码;用户可以跳过([accessibilitySkipped]),退回在通知里填。
- * [accessibilityFirst]:这台手机 Mika 能替用户点系统设置(开开发者选项、打开配对窗口),无障碍挪到第一步;
- * 否则和原来一样按开发者选项、USB 调试、无障碍的顺序,无障碍推荐跳过。
- * [accessibilityConfirmationPending] 只在 [accessibilityFirst] 时有用:无障碍开了还要用户回到 Mika 确认,确认后由 Mika 接着点。
- * [restrictedSettings] 是系统可能拦着不让打开无障碍(没从应用商店装的 App 要先在应用信息里允许受限制的设置)。
- * [notificationsAllowed]、[pairingChannel] 决定配对码能不能填在通知里。
- * 下面三项决定要不要给「改用电脑启动」(见 [SetupView.usbFallback]):
- * [wirelessMissing] 是系统里根本没有无线调试这一项(原版开机时总会写好这项设置,读不到就是系统没带这个功能);
- * [stalledMs] 是停在无线调试、配对(还没找到配对窗口)、自动连接这几处多久没有进展(见 [PhoneSetupFlow.stallPoint]);
- * [usbAsked] 是用户点了「找不到无线调试?」,或卡片已经出现过(出现后不再收回,免得一会儿有一会儿没)。
- * [restart] 是助手停了以后靠什么再起来(见 [HelperRestart]):只用 USB 启动命令起过时,无线调试和配对两步记作跳过,
- * 助手停了就停在连接一步说它停了、给命令,不退回无线调试一步。
- * [developerSettingsMissing] 是系统里打不开「开发者选项」页(跳过去的 Intent 没有页面接):和 [wirelessMissing] 一起成立时,
- * 用户既开不了 USB 调试也开不了无线调试,见 [PhoneSetupFlow.unavailable]。
+ *Input on the boot page: the switches read in the system settings, the user's own confirmation and the status of the assistant。
+ *The read switch is only used to automatically tick and give prompts, and does not block it: some mobile phones cannot read it or cannot read it accurately. The user clicks "I have opened it, next step" ([confirmed]) and goes down.。
+ *[wirelessDebugging] is null, which means that this phone cannot read this switch (do not write the setting item according to the original version): do not block it, treat it as open and go down。
+ *[confirmed] refers to the steps that the user said have been completed; [revisit] refers to the user who clicked on a previous step in the list and wants to go back and redo it.。
+ *[repair] The user clicked "Repair" on the settings page: even if it is already running, it will return to the pairing step until the new pairing starts.。
+ *When [usbDebugging] is on, the assistant will not stop even after Wi-Fi is disconnected and wireless debugging is turned off by the system.。
+ *[Accessibility] is Mika's accessibility service running: it reads the pairing code when pairing; the user can skip ([accessibilitySkipped]) and return to fill in the notification。
+ *[AccessibilityFirst]: This mobile phone Mika can click the system settings for the user (open developer options, open the pairing window), and move to the first step without any obstacles;
+ *Otherwise, follow the order of developer options, USB debugging, and accessibility as before. It is recommended to skip accessibility.。
+ *[accessibilityConfirmationPending] is only useful when [accessibilityFirst]: accessibility is turned on and the user needs to return to Mika to confirm. After confirmation, Mika will click。
+ *[restrictedSettings] The system may prevent accessibility from being opened (apps that are not installed from the app store must first allow restricted settings in the app information)。
+ *[notificationsAllowed], [pairingChannel] determine whether the pairing code can be filled in the notification。
+ *The following three decisions determine whether to "use computer to boot" (see [SetupView.usbFallback]):
+ *[wirelessMissing] means that there is no wireless debugging item in the system at all (this setting is always written when the original version is turned on. If it cannot be read, it means the system does not have this function);
+ *[stalledMs] It has been stuck on wireless debugging, pairing (the pairing window has not been found yet), and automatic connection. There has been no progress for a long time (see [PhoneSetupFlow.stallPoint]);
+ *[usbAsked] The user clicked "Cannot find wireless debugging?", or the card has already appeared (it will not be taken back after it appears, so as not to disappear for a while)。
+ *[restart] is what the assistant relies on to get up again after it stops (see [HelperRestart]): when only using the USB startup command, the two steps of wireless debugging and pairing are recorded as skipped,
+ *When the assistant stops, it stops at the connection step and says it has stopped, giving commands and does not go back to the wireless debugging step.。
+ *[developerSettingsMissing] is that the "Developer Options" page cannot be opened in the system (the skipped Intent has no page connection): When it is established together with [wirelessMissing],
+ *Users cannot enable either USB debugging or wireless debugging, see [PhoneSetupFlow.unavailable]。
  */
 data class SetupInputs(
     val developerOptions: Boolean,
@@ -102,7 +102,7 @@ data class SetupView(
     /** What brings the helper back after it stops (copied from [SetupInputs.restart]): it decides what the success page reminder and the "start with a computer instead" card say. */
     val restart: HelperRestart = HelperRestart.None,
     val canConfirmAccessibility: Boolean = false,
-    /** 清单里各步的先后,见 [PhoneSetupFlow.order]。 */
+    /**For the order of each step in the list, see [PhoneSetupFlow.order].*/
     val order: List<SetupStep> = SetupStep.entries,
 ) {
     /** Notifications cannot be posted (not allowed, or the "pairing" notification is off): the pairing code has to be filled in the notification, so fix this first. */
@@ -137,7 +137,7 @@ object PhoneSetupFlow {
         return steps(i).let { it.copy(usbFallback = usbFallback(it, i), restart = i.restart, order = order(i)) }
     }
 
-    /** 清单的先后:[SetupInputs.accessibilityFirst] 时无障碍在最前面,其余照旧。 */
+    /**The order of the list: [SetupInputs.accessibilityFirst] When accessibility is at the front, the rest are as usual.*/
     fun order(i: SetupInputs): List<SetupStep> =
         if (i.accessibilityFirst) listOf(SetupStep.Accessibility) + (SetupStep.entries - SetupStep.Accessibility) else SetupStep.entries
 

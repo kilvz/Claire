@@ -20,11 +20,11 @@ data class KnowledgeEntry(
     /** The name of the same service's entry on its other surface: an app entry names its site, a site entry names its app. */
     val related: List<String> = emptyList(),
     /**
-     * App 条目:它关联站点的域名(取自那些 SITE.md 的 domains)。这些域名上的 https 链接可以指定由本 App 打开,
-     * 接不接由系统按 App 自己声明的链接范围当场判断(见 LinkPolicy.onSite);站点条目为空。
+     *App entry: The domain name of the site it is associated with (taken from those SITE.md domains). https links on these domain names can be specified to be opened by this App,
+     *Whether to accept or not will be judged on the spot by the system according to the link range declared by the App (see LinkPolicy.onSite); the site entry is empty。
      */
     val webDomains: List<String> = emptyList(),
-    /** 站点命令的声明(只有站点有);脚本正文由 [GuideCatalog.siteCommands] 取。 */
+    /**Declaration of site commands (only available for sites); the script text is taken from [GuideCatalog.siteCommands].*/
     val commands: List<SiteCommandDecl> = emptyList(),
     /** The body carries a trial draft of app knowledge self-learned by Claire that has not been verified yet. */
     val trial: Boolean = false,

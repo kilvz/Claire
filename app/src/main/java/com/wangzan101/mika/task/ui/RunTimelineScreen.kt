@@ -121,7 +121,7 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
             Toast.makeText(context, if (saved) R.string.timeline_exported else R.string.timeline_export_failed, Toast.LENGTH_SHORT).show()
         }
     }
-    // 导出本次记录:打成 zip 放进缓存,以只读地址交给系统分享面板(和任务报告分享同一个出口)
+    //Export this record: zip it into cache, and send it to the system sharing panel with a read-only address (share the same export as the task report)
     var sharing by remember { mutableStateOf(false) }
     val shareRecord: () -> Unit = {
         if (!sharing) {
@@ -317,12 +317,12 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
     val context = LocalContext.current
     val target = s.targetName?.takeIf { it.isNotBlank() }
     val detail = s.detail?.takeIf { it.isNotBlank() }
-    // 包名查询走 PackageManager,按参数记忆,别在每次重组里重查
+    //To query the package name, go to PackageManager and remember it according to the parameters. Don’t check it again every time you reorganize it.
     val appName = remember(detail) { detail?.let { packageLabel(context, it) } }
     val action = if (mcpLabels.isNotEmpty()) mcpLabels.joinToString(" · ")
         else RunTimelineViewModel.actionLabel(s.tool, target, detail, appName)
             .ifEmpty { s.activities.firstOrNull()?.let { listOfNotNull(it.label, it.target).joinToString(" · ") }.orEmpty() }
-    // 标题说"做了什么"(带控件名/应用名);没有就用结果(完成/生效/出错)。模型的话仍在展开里按 Markdown 显示
+    //The title says "What was done" (with control name/application name); if not, use the result (completed/effective/error). If the model is still expanded, display it in Markdown.
     val title = action.ifBlank { s.result.orEmpty() }
     val showResult = s.result != null && s.result != title
     StepItem(
@@ -376,7 +376,7 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
     }
 }
 
-/** 参数里是包名时换成应用名;不是包名或查不到就返回 null。 */
+/**If the parameter is a package name, replace it with the application name; if it is not a package name or cannot be found, null will be returned.*/
 private fun packageLabel(context: android.content.Context, detail: String): String? {
     if (!detail.contains('.') || detail.contains(' ')) return null
     return runCatching {

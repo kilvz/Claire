@@ -89,7 +89,7 @@ internal object CallFarewellPolicy {
     private val zhBefore = Regex("(?:$ZH_COURTESY)|(?:$ZH_CLOSING_CONTEXT)")
     private val zhAfter = Regex(ZH_THANKS)
     private val zhQuoteOrQuestion = "?？\"'“”‘’「」『』《》〈〉＂＇"
-    // 「就说到这里」是收尾(见 zhSettledEnding),不算教对方怎么说
+    // "That's it" is the ending (see zhSettledEnding), not teaching the other party how to say it.
     private val zhReportedSpeech = Regex(
         "例如|比如|[举舉]例|示例|假如|假[设設]|假[设設][说說]|引用|原[话話]|(?:的|[这這])句(?:[话話])?|" +
             "(?:可以|可|建[议議]|不妨|就|[应應][该該]|[请請]|要|[试試][着著]|用[来來])(?:先|直接|跟\\S{1,8}|[对對]\\S{1,8}|[这這][么麼]|[这這][样樣])?(?:[说說](?!到[这這][里裡])|回答|回[复覆復]|念)|" +
@@ -173,7 +173,7 @@ internal object CallFarewellPolicy {
     private fun hasDisqualifyingQuoteOrQuestion(text: String): Boolean =
         text.any { it in alwaysQuoteOrQuestion } || boundaryQuote.containsMatchIn(text)
 
-    // 「¡」只标出感叹句的开头,先去掉;不当分句符,前面还有话的「se dice ¡adiós!」就不会只剩道别
+    // "¡" only marks the beginning of the exclamation, so remove it first; if it is not used as a sentence break, if there are words before it, "se dice ¡adiós!" will not just say goodbye.
     private fun multiClauses(text: String): List<String> =
         text.replace("¡", "").split(multiSplitClause).map { it.replace(spaces, " ").trim().lowercase() }.filter(String::isNotEmpty)
 

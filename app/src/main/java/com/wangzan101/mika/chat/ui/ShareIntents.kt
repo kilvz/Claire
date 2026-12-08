@@ -49,7 +49,7 @@ internal fun <U> parseShareInput(
     malformedStream: Boolean,
     maxAttachments: Int = AttachTray.LIMIT,
 ): ParsedShare<U> {
-    // 分享进来的字:去掉小应用页面值的标记(从 Mika 拷出去的字可能带着,见 PageValues),不能被当成页面填进来的值
+    // Shared words: remove the mark of the mini-application page value (words copied from Mika may be included, see PageValues) and cannot be regarded as values ​​filled in on the page.
     val words = PageValues.plain(text)
     val normalizedType = type?.substringBefore(';')?.trim()?.lowercase()
     if (words.length > SharedDraftStore.MAX_TEXT_CHARS) return ParsedShare.Rejected

@@ -100,10 +100,10 @@ internal fun Header(title: String, sub: String, actions: CardActions, handle: Mo
     }
 }
 
-/** 标题栏里当标题用的那几个字:去掉引用、网页说明这些,超长时截到 [TITLE_MAX] 个单元,不把一个字符切成两半。 */
+/** The words used as the title in the title bar: remove quotes, web page descriptions, etc., and cut off [TITLE_MAX] units if it is too long, without cutting a character in half.*/
 internal fun cardTitle(raw: String?): String = ScreenCopy.plain(raw.orEmpty()).let { if (it.length > TITLE_MAX) it.takeWhole(TITLE_MAX) + "…" else it }
 
-/** 空闲卡片的标题栏:「接着「…」聊 · 新对话」或「新对话 · 接着上次聊」;没有任何对话时只有「新对话」。 */
+/** The title bar of the idle card: "Chat with "..." · New conversation" or "New conversation · Continue with the last chat"; when there is no conversation, there is only "New conversation".*/
 @Composable
 internal fun IdleHeader(card: CardView.Chat, actions: CardActions, handle: Modifier) {
     val c = MikaTheme.colors
@@ -169,9 +169,9 @@ internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
 }
 
 /**
- * 常用任务的小列表(扇形里点了「常用任务」):和 [QuitCard] 一样替掉卡片内容,按内容高、最高 [height],放不下时列表自己滚。
- * 每行是任务标题,右边写点了会怎样(「直接发」或「先填再发」,见 [CapsuleLauncher.savedAction]),点一行交给 [onPick];
- * 一条都没有时说一句,给一个去 Mika 里添加的入口([onManage])。读屏下每行是一个按钮,读标题和右边那句。
+ *A small list of frequently used tasks (click "Common Tasks" in the fan): replace the card content like [QuitCard], according to the content height and highest [height], if it cannot be placed, the list will be itself scroll。
+ * Each line is the task title. What will happen if you write a dot on the right ("Send directly" or "Fill in first and then send", see [CapsuleLauncher.savedAction]), click on a line and give it to [onPick];
+ *If there is no one, say something and provide an entry ([onManage]) to add in Mika. Each line under the reading screen is a button, read the title and the one on the right sentence。
  */
 @Composable
 internal fun SavedCard(
@@ -192,7 +192,7 @@ internal fun SavedCard(
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.hair))
                 val fill = CapsuleLauncher.savedAction(task) == SavedAction.Fill
                 Row(
-                    // clickable 把一行的字合成一个按钮
+                    // clickable combines a line of words into a button
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MikaShapes.Chip).clickable(role = Role.Button) { onPick(task) }
                         .padding(horizontal = 4.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -209,10 +209,10 @@ internal fun SavedCard(
 }
 
 /**
- * 填一条常用任务的空(列表里点了「先填再发」那行,或换进固定四格的那条):和 [SavedCard] 一样替掉卡片内容。
- * 每个待填项一个带名字的输入框,规则和对话页的填写框一样([SavedFill]):每项都填了发送键才能点,发出的是填好的提示词。
- * [focusable] 是卡片窗口此刻能拿焦点(见 [CapsuleController.openInput]):能拿时第一个框拿到焦点、键盘弹出;
- * 某个框拿到焦点时 [onFocus] 让窗口能拿焦点。
+ *Fill in the blank of a common task (click the "Fill first and then send" row in the list, or change to the fixed four-slot one): replace the card with [SavedCard].。
+ *Each item to be filled in has an input box with a name. The rules are the same as the filling box on the dialog page ([SavedFill]): each item must be filled in before the send button can be clicked, and a completed prompt will be sent.Words。
+ *[focusable] means that the card window can take focus at the moment (see [CapsuleController.openInput]): when it can take it, the first frame takes the focus and the keyboard plays;
+ *When a certain frame gets focus [onFocus] allows the window to get focus。
  */
 @Composable
 internal fun FillCard(
@@ -258,7 +258,7 @@ internal fun FillCard(
     }
 }
 
-/** 任务卡片:此刻在操作 App 或网页的那件事;按内容高,中间那段取左边小画面和右边文字里高的那个(步骤最多和小画面一样高)。 */
+/** Task card: What you are currently operating on the app or web page; according to the height of the content, the middle section takes the one with the height of the small screen on the left and the text on the right (the step is at most as high as the small screen).*/
 @Composable
 internal fun Detail(
     card: CardView.Detail, preview: Bitmap?, actions: CardActions, elapsed: @Composable (Long?) -> String?,

@@ -122,7 +122,7 @@ class WechatChannel(
                 store.journal(messageId, peer, inbox.unsupportedText(), noticeOnly = true, expectedAccount = account)
             } else if (images != null && images.isEmpty()) {
                 if (content.text.isBlank()) return@forEach
-                // 提问开着时,没引用消息的整句停止指令不当作回答,交给通用渠道层停下这个对话的任务
+                //When the question is open, the entire stop command without quoting the message is not regarded as an answer, and the task of stopping the conversation is left to the general channel layer.
                 val replyTo = inbox.textReplyTo(askId, content.text, quotesMessage = content.references.isNotEmpty())
                 store.journal(messageId, peer, content.text, replyTo, expectedAccount = account,
                     requireMatchingAsk = false, sourceImages = emptyList())

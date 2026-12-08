@@ -103,7 +103,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** "pdf" 不是单独的渲染格式:按 HTML 导出,再交给系统打印另存为 PDF([ExportPdf])。 */
+/** "pdf" is not a separate rendering format: export it as HTML, then print it to the system and save it as PDF ([ExportPdf]).*/
 private val EXPORT_FORMATS = listOf("markdown", "json", "html", "pdf")
 private val MonoPreviewStyle = MikaType.Hint.copy(fontFamily = FontFamily.Monospace)
 
@@ -181,7 +181,7 @@ internal fun ExportConversationDialog(
 
     val all = exportPreview?.candidates.orEmpty()
     val pdf = format == "pdf"
-    // PDF 把附件和截图直接排进页面,不打 zip
+    // PDF Arrange attachments and screenshots directly into the page without zipping
     val bundle = !pdf && exportPreview?.let { (attachments && it.fileAssets) || (screens && it.screenAssets) } == true
 
     fun request(): ExportRequest? {
@@ -282,7 +282,7 @@ internal fun ExportConversationDialog(
     val canExport = selected.isNotEmpty() && all.isNotEmpty() && pending == null
     val finished = outcome != null || failure != null
 
-    // 先按 HTML 暂存(附件、截图一起),排好版交给系统打印;打印界面接手后关掉这个对话框
+    // First press HTML to temporarily save (with attachments and screenshots), then arrange the version and send it to the system for printing; after the printing interface takes over, close this dialog box
     fun printPdf() {
         val request = request() ?: return
         val activity = context.findActivity() ?: return
@@ -308,7 +308,7 @@ internal fun ExportConversationDialog(
                     return@launch
                 }
             } catch (e: CancellationException) {
-                // 用户取消
+                // User cancels
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             }
@@ -584,7 +584,7 @@ private fun exportFormatLabel(id: String): String = stringResource(
 @Composable
 internal fun ExportPreviewDialog(
     preview: ExportPreview,
-    // 标签跟用户选的格式走，不按预览的内容类型猜：PDF 也用 HTML 预览。
+    // The tags follow the format selected by the user, not the content type of the preview: PDF also uses HTML preview.
     formatId: String = when (preview) {
         is ExportPreview.Html -> "html"
         is ExportPreview.Text -> preview.formatId

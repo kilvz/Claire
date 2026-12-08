@@ -31,8 +31,8 @@ sealed interface Outcome {
  * [place]: where the task is after this call (given by the capability side from the result); null if not stated (the previous one carries over).
  * [waitMs]: time the capability deliberately paused within this call for pacing (the extra dwell added when a page is turned before it has been viewed long enough); the run log counts it as waiting.
  * [followUpTools]: actions made useful by this result; expose their tools for the next model turn.
- * [committed]:这次调用本身把改动落定在用户的数据里了(存好小应用、记进或撤销一批、存或改了记忆、建或改了定时任务、改了 Mika 自己的设置);由工具在成功的结果上自己声明。
- *   跑成了不等于改成了:命令退出码 0、点按成功、派出子任务都不算。Agent 循环据此判断「刚改成了又说没办成」(见 AgentLoop 里的 end_not_done)。
+ *[committed]: This call itself finalizes the changes in the user's data (save the mini-application, record or cancel a batch, save or change the memory, create or change the scheduled task, change Mika's own settings); the tool will declare the successful result.。
+ *Running successfully does not mean changing to: command exit code 0, click success, and dispatching subtasks are not counted. The Agent loop determines based on this "it has just been changed and it is said that it is not done" (see end_not_done in AgentLoop)。
  */
 class ToolExecution(
     val content: JsonObject,
@@ -65,7 +65,7 @@ class ToolExecution(
         screenElements = screenElements, imageIds = imageIds, observations = observations, place = place, waitMs = waitMs, followUpTools = followUpTools,
         playback = playback, committed = committed)
 
-    /** 这次调用把改动落定了(见 [committed])。 */
+    /**This call commits the changes (see [committed]).*/
     fun committing(): ToolExecution = with(committed = true)
 
     /** Additionally observed [more]. */

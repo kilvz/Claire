@@ -7,25 +7,25 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.nio.ByteBuffer
 
-/** 对一个文件的一处查找替换：[find] 在当前文字里须恰好出现 [expect] 次（互不重叠），全部换成 [replace]。 */
+/**To search and replace a file: [find] must appear exactly [expect] times in the current text (non-overlapping), and replace them all with [replace].*/
 @Serializable
 data class FileEdit(val find: String, val replace: String, val expect: Int = 1)
 
-/** 对一个文件的改动，三选一：[content] 整个换掉（没有就新建）、[edits] 按顺序查找替换、[delete] 删掉。 */
+/**To make changes to a file, choose one of three options: [content] to replace the entire file (if there is no file, create a new one), [edits] to search and replace in order, [delete] to delete.*/
 @Serializable
 data class FileChange(val path: String, val content: String? = null, val edits: List<FileEdit> = emptyList(), val delete: Boolean = false)
 
 /**
- * Mika 迭代小应用时的增量补丁：清单用 JSON Patch（RFC 6902）的 add / replace / remove / move 子集，
- * 文件用查找替换。都按顺序作用在逐步改过的内容上，任何一处失败整次失败、不给半截结果；
- * 失败消息是英文，指明第几个 op 或哪个文件的第几处 edit。路径是否安全不在这里查，交给 [MiniAppStore.commit]。
+ *Incremental patches when Mika iterates small applications: manifest add / replace / remove / move subset of JSON Patch (RFC 6902)，
+ *File search and replace. They are all applied in order on the gradually modified content. If any part fails, the entire process will fail, and no partial results will be given.；
+ *The failure message is in English and indicates the op number or the edit number of which file. Whether the path is safe is not checked here, leave it to [MiniAppStore.commit]。
  */
 object PackagePatch {
     private val INDEX = Regex("0|[1-9][0-9]*")
 
     /**
-     * 把 [ops] 依次作用到 [base] 上。同一张表里 `/tables/<t>/columns/<c>` 之间的 move 记成 [Rename]，
-     * 迁移靠它改列名而不是删了再加；同一列连着改几次名合成一个，改回原名等于没改。
+     *Apply [ops] to [base] in turn. The move between `/tables/<t>/columns/<c>` in the same table is recorded as [Rename]，
+     *Migration relies on it to change column names instead of deleting and adding them; the same column has been renamed several times to form one, and changing it back to its original name means that it has not been changed.。
      */
     fun manifest(base: JsonObject, ops: JsonArray): Result<Pair<JsonObject, List<Rename>>> {
         var doc: JsonElement = base
@@ -37,14 +37,14 @@ object PackagePatch {
                 return Result.failure(IllegalArgumentException("ops[$i]: ${e.message}"))
             }
         }
-        // 路径不许是根，所以结果一定还是对象
+        //The path is not allowed to be a root, so the result must still be an object
         val out = doc as JsonObject
-        // 只留旧清单里有、新清单里还在的列：本次新加的列改名不算改名
+        //Only keep the columns that were in the old list and are still in the new list: the name change of the newly added column this time does not count as a name change.
         val kept = renames.filter { it.from in columnsOf(base, it.table) && it.to in columnsOf(out, it.table) }
         return Result.success(out to kept)
     }
 
-    /** 把 [changes] 依次作用到 [base]（路径 → 文件内容）上，返回改完的整套文件。 */
+    /**Apply [changes] to [base] (path → file content) in sequence to return the entire set of changed files.*/
     fun files(base: Map<String, ByteArray>, changes: List<FileChange>): Result<Map<String, ByteArray>> {
         val out = LinkedHashMap(base)
         for (c in changes) {
@@ -84,7 +84,7 @@ object PackagePatch {
                 at("path") { edit(doc, path, 0) { node, key -> put(node, key, value, append = false) } }
             }
             "remove" -> {
-                // 删掉的列（或它所在的表）不再算改名的去处
+                //The deleted column (or the table in which it is located) is no longer included in the rename.
                 renames.removeAll { under(columnPath(it.table, it.to), path) }
                 at("path") { edit(doc, path, 0, ::drop) }
             }
@@ -105,7 +105,7 @@ object PackagePatch {
         }
     }
 
-    /** 记一次改名；[from] 若是本次已改过名的列，接到原来那条上。 */
+    /**Remember a name change; [from] if it is a column that has been renamed this time, connect it to the original column.*/
     private fun rename(renames: MutableList<Rename>, table: String, from: String, to: String) {
         val prior = renames.indexOfFirst { it.table == table && it.to == from }
         if (prior < 0) {
@@ -116,7 +116,7 @@ object PackagePatch {
         if (origin != to) renames.add(prior, Rename(table, origin, to))
     }
 
-    /** 沿 [tokens] 走到第 [depth] 层，把最后一级交给 [leaf] 改；哪一级不存在就抛出到那一级为止的路径。 */
+    /**Go along [tokens] to the [depth] layer, and give the last level to [leaf] for modification; if a level does not exist, throw out the path up to that level.*/
     private fun edit(node: JsonElement, tokens: List<String>, depth: Int, leaf: (JsonElement, String) -> JsonElement?): JsonElement {
         val key = tokens[depth]
         if (depth == tokens.lastIndex) return leaf(node, key) ?: throw Missing(tokens)
@@ -137,7 +137,7 @@ object PackagePatch {
         else -> null
     }
 
-    /** add（[append]）在对象上已有的键直接覆盖，数组里插在该位置、`-` 接在末尾；replace 要求那一项已存在。 */
+    /**add([append]) directly overwrites the existing key on the object, inserts it at that position in the array, and connects `-` to the end; replace requires that item already exists.*/
     private fun put(node: JsonElement, key: String, value: JsonElement, append: Boolean): JsonElement? = when (node) {
         is JsonObject -> if (append || key in node) JsonObject(node + (key to value)) else null
         is JsonArray -> {
@@ -153,10 +153,10 @@ object PackagePatch {
         else -> null
     }
 
-    /** 数组下标：不带前导零的十进制，且不超过 [max]。 */
+    /**Array subscript: decimal without leading zeros, and does not exceed [max].*/
     private fun index(token: String, max: Int): Int? = token.takeIf { INDEX.matches(it) }?.toIntOrNull()?.takeIf { it <= max }
 
-    /** JSON Pointer（RFC 6901）：必须以 / 开头（不许改整个文档），`~1` → `/`、`~0` → `~`。 */
+    /**JSON Pointer (RFC 6901): Must start with / (the entire document is not allowed to be modified), `~1` → `/`, `~0` → `~`.*/
     private fun pointer(text: String): List<String> {
         if (!text.startsWith("/")) fail("bad path ${JsonPrimitive(text)}")
         return text.substring(1).split("/").map { it.replace("~1", "/").replace("~0", "~") }
@@ -164,13 +164,13 @@ object PackagePatch {
 
     private fun encode(tokens: List<String>) = tokens.joinToString("") { "/" + it.replace("~", "~0").replace("/", "~1") }
 
-    /** `/tables/<t>/columns/<c>` → (t, c)；别的路径为 null。 */
+    /**`/tables/<t>/columns/<c>` → (t, c); other paths are null.*/
     private fun columnOf(tokens: List<String>): Pair<String, String>? =
         if (tokens.size == 4 && tokens[0] == "tables" && tokens[2] == "columns") tokens[1] to tokens[3] else null
 
     private fun columnPath(table: String, column: String) = listOf("tables", table, "columns", column)
 
-    /** [tokens] 是 [prefix] 本身或在它下面。 */
+    /**[tokens] is [prefix] itself or underneath it.*/
     private fun under(tokens: List<String>, prefix: List<String>) = tokens.size >= prefix.size && tokens.subList(0, prefix.size) == prefix
 
     private fun columnsOf(doc: JsonObject, table: String): Set<String> =
@@ -181,7 +181,7 @@ object PackagePatch {
     private inline fun <T> at(label: String, block: () -> T): T =
         try { block() } catch (e: Missing) { fail("$label ${encode(e.at)} not found") }
 
-    /** 严格按 UTF-8 解码，坏字节返回 null（不拿二进制文件做查找替换）。 */
+    /**Strictly decode according to UTF-8, and return null for bad bytes (no binary file search and replacement).*/
     private fun utf8(bytes: ByteArray): String? = runCatching { Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString() }.getOrNull()
 
     private fun occurrences(text: String, find: String): Int {
@@ -200,6 +200,6 @@ object PackagePatch {
 
     private class Failure(message: String) : Exception(message, null, false, false)
 
-    /** 路径 [at] 这一级不存在。 */
+    /**Path [at] does not exist at this level.*/
     private class Missing(val at: List<String>) : Exception(null, null, false, false)
 }

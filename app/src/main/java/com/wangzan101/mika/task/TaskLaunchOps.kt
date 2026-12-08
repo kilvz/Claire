@@ -105,7 +105,7 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
         brief = brief, preauthorizedCallNumber = preauthorizedCallNumber, miniappScope = miniappScope, miniappFeed = miniappFeed)
 }
 
-/** 数据来源的 Run（[scope] 不为 null）给人看的那句，见 [TaskRun.feedTitle]；别的 Run 不读清单，为 null。 */
+/**For the Run that the data comes from ([scope] is not null), see [TaskRun.feedTitle]; for other Runs that do not read the list, it is null.*/
 private fun TaskService.feedTitle(scope: String?, goal: String): String? = scope?.let {
     runCatching { com.wangzan101.mika.miniapp.MiniApps.get(this).feedRunTitle(it, goal) }.getOrNull()
 }
@@ -135,10 +135,10 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
     // Nothing is dropped when the total-task limit is reached: the registry queues it behind, and it is released when a task wraps up.
     val store = ConversationStore.shared(this)
     val conversationId = requestedConversation ?: store.newConversation()
-    // 运行创建/入队时记下对话此刻的持久代次:对话在它收尾前被删,代次会加一,这次的写回随之作废。
-    // 删掉之后新触发的计划取到的是加过的新代次,照旧能在原编号下写出结果。
+    //When running create/enqueue, record the persistence generation of the conversation at the moment: if the conversation is deleted before it ends, the generation will be increased by one, and this write-back will be invalidated.
+    //After deletion, the newly triggered plan will get the new generation that has been added, and the results can still be written under the original number.
     val epoch = store.epoch(conversationId)
-    // 定时和电脑交来的任务不丢:这个对话还有任务时排在它后面
+    //Tasks given to the computer on a regular basis will not be lost: when there are tasks in this dialogue, they will be queued behind it.
     val queueHere = provenance.origin == RunOrigin.Trigger || provenance.origin == RunOrigin.Mcp || provenance.origin == RunOrigin.Channel
     when (val r = center.tryStart(conversationId, newGoal, queueInConversation = queueHere,
         channelPeer = channelPeer, channelMessageId = channelMessageId, followUp = followUp, epoch = epoch)) {
@@ -349,9 +349,9 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
                     }.onFailure { MikaLog.w(TAG, "could not record trigger result", it) }
                 }
             }) {
-                // 交出之后:回答按用户的要求判结局(记进运行记录和这一轮对话),只从办成的学
+                //After handing over: the answer will be determined according to the user's requirements (recorded in the running record and this round of dialogue), and only completed studies will be taken.
                 val judged = if (run.workflowAttemptId != null) workflowJudged else runCatching { run.settleOutcome(end, store) }.onFailure { MikaLog.w(TAG, "outcome judging failed", it) }.getOrNull()
-                // 回答如实说没办成、只办了一部分的,和放弃一样记成没办成;没判成的照交出算
+                //Those who answer truthfully that it was not completed or only partially completed will be counted as failed as if they gave up; those who failed to complete will be counted as handed over.
                 val notDone = judged?.outcome == RunOutcome.Partial || judged?.outcome == RunOutcome.NotPossible
                 if (delivered && notDone && end is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
                     runCatching { TriggerRuntime.actionFailed(app, key, judged?.reason?.ifBlank { null } ?: describe(end).second) }

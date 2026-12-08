@@ -109,7 +109,7 @@ fun MemoryDataScreen(
     onClearRoutes: () -> Unit,
     onBack: () -> Unit,
     importRequest: SkillImportRequest? = null,
-    /** 收下导入的路线;第二个参数为真表示覆盖本机同一路线。 */
+    /** Accept the imported route; the second parameter is true to overwrite the same route on the local machine.*/
     onImportRoute: (LearnedRoute, Boolean) -> Unit = { _, _ -> },
     onDeleteRoute: (LearnedRoute) -> Unit = {},
     onRestoreRoute: (LearnedRoute) -> Unit = {},
@@ -141,7 +141,7 @@ fun MemoryScreen(
     onOpenWebSites: () -> Unit = {},
     routes: Int? = null,
     onOpenRoutes: () -> Unit = {},
-    /** 系统分享来的技能文件:进来就打开导入页预览它。 */
+    /** Skill files shared by the system: Open the import page to preview it when you come in.*/
     importRequest: SkillImportRequest? = null,
 ) {
     BackHandler(onBack = onBack)
@@ -350,8 +350,8 @@ internal fun Link(text: String, onClick: () -> Unit) {
 }
 
 /**
- * 新增/改一条记忆。[onSave] 存得进去返回 null(框关掉),存不进去返回原因:原因显示在框里,打的字和检索词都留着,改完再存。
- * 内容一超长就在输入框下面报字数,不用等到点保存才知道要删多少。
+ *Add/modify a memory. [onSave] If it can be saved, it returns null (the box is turned off). If it cannot be saved, it returns the reason: the reason is displayed in the box, and the typed words and search terms are retained. After modification, save。
+ *When the content is too long, just report the number of words below the input box. You don’t have to wait until you click Save to know how many words you need to delete. Less。
  */
 @Composable
 private fun EditDialog(
@@ -386,7 +386,7 @@ private fun EditDialog(
             TextButton({
                 val reason = onSave(text, words.split(Regex("\\s+")).filter { it.isNotBlank() }, KIND_GROUPS[kind].first)
                 problem = reason
-                // 存进去了才关框;存不进去框留着,原因写在框里,打的字和检索词都不动
+                // The box will be closed only after it has been saved; if it cannot be saved, the box will remain, and the reason will be written in the box, and the typed words and search terms will not move.
                 if (reason == null) onDismiss()
             }, Modifier.testTag("memory-save")) { Text(stringResource(R.string.save)) }
         },

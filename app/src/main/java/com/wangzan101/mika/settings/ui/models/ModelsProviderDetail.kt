@@ -96,7 +96,7 @@ class ProviderDetailActions(
     val useAsMain: () -> Unit = {},
     /** Change this provider's nickname; null removes the nickname. */
     val rename: (String?) -> Unit = {},
-    /** 就地改这家的接口地址。 */
+    /**Change the interface address of this company on the spot.*/
     val updateBaseUrl: (String) -> BaseUrlUpdate = { BaseUrlUpdate.Unchanged },
 )
 
@@ -268,7 +268,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
             }
             ManualModel(p, state = null, first = list.isEmpty()) { using = it }
         }
-        // 跳过测试直接存下的:说清它还没测过,别说成「这家不提供模型列表」——那个说法对它不成立
+        //Skip the test and save it directly: Make it clear that it has not been tested yet, don't say "this company does not provide a model list" - that statement is not true for it
         val untested = ui.untested(p)
         val unverified = ui.unverified(p)
         if (untested) {
@@ -527,7 +527,7 @@ internal fun ProviderRenameDialog(current: String?, onDismiss: () -> Unit, onCon
     )
 }
 
-/** 就地改已保存服务商的接口地址；先做本地校验，保存成功才关掉弹窗。 */
+/**Change the saved service provider's interface address locally; first perform local verification and close the pop-up window after successful saving.*/
 @Composable
 internal fun ProviderBaseUrlDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> BaseUrlUpdate) {
     val c = MikaTheme.colors

@@ -11,8 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 问系统这台手机上负责某一类的 App:标准的 App 类别、能接这类动作的。
- * 不写任何厂商的包名,手机自己说了算。能看到的包由清单里列可启动 App 的 `<queries>` 决定。
+ *Ask the system which app is responsible for a certain type of app on this phone: standard app category, can accept this type of action。
+ *Don’t write any manufacturer’s package name, the phone has the final say. The packages that can be seen are determined by the `<queries>` that lists the apps that can be launched.。
  */
 class SystemAppKinds(private val context: Context) : AppKindLookup {
     override suspend fun holders(kind: AppKind): List<String> = withContext(Dispatchers.IO) {
@@ -34,7 +34,7 @@ class SystemAppKinds(private val context: Context) : AppKindLookup {
             AppKind.FILES -> if (Build.VERSION.SDK_INT >= 29) listOf(main(Intent.CATEGORY_APP_FILES)) else emptyList()
             AppKind.WEATHER -> if (Build.VERSION.SDK_INT >= 31) listOf(main(Intent.CATEGORY_APP_WEATHER)) else emptyList()
             AppKind.RECORDER -> listOf(Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION))
-            // 笔记只有角色(ROLE_NOTES),普通 App 查不到别人是不是持有者:交给显示名那一层
+            // Notes only have roles (ROLE_NOTES). Ordinary apps cannot find out whether others are the holders: leave it to the display name layer.
             AppKind.NOTES -> emptyList()
         }
         val byIntent = intents.flatMap { i -> runCatching { pm.queryIntentActivities(i, 0).map { it.activityInfo.packageName } }.getOrDefault(emptyList()) }

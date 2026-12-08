@@ -33,7 +33,7 @@ object ProviderPresets {
     private fun caps(vision: Boolean = false, context: Int = 64_000, caching: PromptCaching = PromptCaching.Implicit) =
         Capabilities(toolCalls = true, vision = vision, contextTokens = context, reasoning = false, promptCaching = caching)
 
-    /** Base URL 对得上的模板(添加时选了别的模板、或测试里直接给地址时,按地址补上能力的初始值);没有为 null。 */
+    /**A template that matches the Base URL (if another template is selected when adding, or when the address is given directly in the test, the initial value of the capability is filled in based on the address); if not, it is null.*/
     fun forBaseUrl(url: String): ProviderPreset? {
         val raw = url.trim().trimEnd('/')
         val normalized = Provider.cleanBaseUrl(url) ?: raw
@@ -75,11 +75,11 @@ object ProviderPresets {
         // none turns thinking off and the rest turn it on; when omitted the server defaults to thinking on. minimal/medium/xhigh are not filled in: the docs say they are only aliases
         ProviderPreset("DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", caps(context = 1_000_000),
             familyTokens = listOf("deepseek"), reasoningLevels = listOf("none", "low", "high", "max")),
-        // 这家的 OpenAI 兼容接口上,不少模型(如 qwen3.5 系列)只有显式缓存:不标就从不复用
-        ProviderPreset("通义千问", ProviderConfig.Kind.OpenAiCompat, "https://dashscope.aliyuncs.com/compatible-mode/v1", caps(caching = PromptCaching.Explicit), familyTokens = listOf("qwen")),
-        // 百炼 Token Plan(订阅套餐):Key 是 sk-sp- 开头,和按量计费的 Key、地址互不通用,必须配对使用;
-        // OpenAI 兼容地址见百炼 Token Plan 快速入门。一个 Key 能用千问、DeepSeek、Kimi、GLM 等,模型列不出时手填(如 qwen3.7-plus)
-        ProviderPreset("阿里云百炼 Token Plan", ProviderConfig.Kind.OpenAiCompat, "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1", caps(), familyTokens = listOf("qwen")),
+        //On this company's OpenAI compatible interface, many models (such as the qwen3.5 series) only have explicit caching: if they are not marked, they will never be reused.
+        ProviderPreset("Tongyi Qianwen", ProviderConfig.Kind.OpenAiCompat, "https://dashscope.aliyuncs.com/compatible-mode/v1", caps(caching = PromptCaching.Explicit), familyTokens = listOf("qwen")),
+        //Bailian Token Plan (subscription package): Key starts with sk-sp-, which is not compatible with the pay-as-you-go Key and address, and must be used in pairs;
+        //For OpenAI compatible addresses, see Bailian Token Plan Quick Start. A Key can use Qianwen, DeepSeek, Kimi, GLM, etc. If the model cannot be listed, fill it in manually (such as qwen3.7-plus)
+        ProviderPreset("Alibaba Cloud Bailian Token Plan", ProviderConfig.Kind.OpenAiCompat, "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1", caps(), familyTokens = listOf("qwen")),
         ProviderPreset("Kimi", ProviderConfig.Kind.OpenAiCompat, "https://api.moonshot.cn/v1", caps(), familyTokens = listOf("kimi", "moonshot")),
         ProviderPreset("Zhipu", ProviderConfig.Kind.OpenAiCompat, "https://open.bigmodel.cn/api/paas/v4", caps(), familyTokens = listOf("glm")),
         // The Coding Plan Key is separate from the standard API; the dedicated OpenAI Chat Completion address is given in Zhipu's Coding Plan integration guide.

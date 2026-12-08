@@ -131,9 +131,9 @@ data class Exchange(
     val photos: List<com.wangzan101.mika.core.agent.GeneratedPhoto> = emptyList(),
     /** Video this turn generated and left in the workspace, shown as a video card. */
     val videos: List<com.wangzan101.mika.core.agent.GeneratedVideo> = emptyList(),
-    /** 这一轮 Mika 存的小应用、往小应用里写的几批,显示成小应用卡片和「已记进…」那一行。 */
+    /** In this round, the mini-applications saved by Mika and the batches written into the mini-applications are displayed as mini-application cards and the line "Already recorded...".*/
     val miniapps: List<com.wangzan101.mika.core.miniapp.MiniAppMark> = emptyList(),
-    /** 这次打开 App 后开始跟的时刻(毫秒);不知道时为 0。 */
+    /** The time (in milliseconds) when the app started to follow after opening it this time; it is 0 if it is not known.*/
     val startedAt: Long = 0L,
     /** Elapsed time computed at the end; null when not finished or when the start time is unknown. */
     val elapsedMs: Long? = null,
@@ -153,7 +153,7 @@ data class Exchange(
     val keptPageClosed: String? = null,
     val edited: Boolean = false,
     val editHistory: List<String> = emptyList(),
-    /** 每一步实际做的动作(按步号):标题是汇总,点开一步时看这里的明细。 */
+    /** The actual actions performed at each step (by step number): The title is a summary, click on a step to see the details here.*/
     val stepActions: Map<Int, List<StepAction>> = emptyMap(),
     val goals: GoalChecklist? = null,
     /**
@@ -333,9 +333,9 @@ data class EditingMessage(
 )
 
 /**
- * 换对话时统一重建界面:任务和输入内容属于各自对话,附件按钮能力属于设备,不随对话重建丢掉。
- * 每条切换路径都从这里走,再恢复目标对话自己的草稿。系统分享可以显式填入它自己的文字和附件。
- * 原地编辑也属于原对话:切换时结束编辑,编辑前的草稿已由 [ChatSession.keepDraft] 留在原对话。
+ *The interface is rebuilt uniformly when changing conversations: tasks and input content belong to their respective conversations, and attachment button capabilities belong to the device and will not be lost with conversation reconstruction.。
+ *Each switching path starts here, and then resumes its own draft of the target conversation. The system share can explicitly fill in its own text and attachments.。
+ *Editing in place also belongs to the original conversation: editing ends when switching, and the draft before editing has been left in the original conversation by [ChatSession.keepDraft]。
  */
 internal fun ChatUi.rebuildForConversation(
     conversationId: String?,

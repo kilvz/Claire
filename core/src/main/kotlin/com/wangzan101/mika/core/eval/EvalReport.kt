@@ -28,7 +28,7 @@ object EvalReport {
         parallel: Int = 1,
         /** In replay evaluation (evalVariants), the original tasks run first to record the routes; listed in a separate section and not counted in the metrics. */
         originals: List<Pair<TaskScore, Observed>> = emptyList(),
-        /** 跑完没清掉的测试数据(题 id 到说明,例如没删掉的小应用);和数据标记列在同一节。 */
+        /**Test data that has not been cleared after running (question id to description, such as small applications that have not been deleted); are listed in the same section as data markers.*/
         leftovers: List<Pair<String, String>> = emptyList(),
     ): String {
         val n = scores.size
@@ -72,22 +72,22 @@ object EvalReport {
         sb.appendLine("| Model wait share | ${percent(scores.sumOf { it.second.modelMs }, wallT)} |")
         sb.appendLine("| Tool execution share | ${percent(scores.sumOf { it.second.toolMs }, wallT)} |")
         val waitT = scores.sumOf { it.second.waitMs }
-        // 为节奏有意停的时间(各调用的 waitMs:动作前的停留、对外动作的间隔);一条都没有就是没量到,不写 0%
-        sb.appendLine("| 其中节奏停留占比 | ${if (waitT == 0L) "(暂无数据)" else percent(waitT, wallT)} |")
-        // 各步耗时拆开(见 StepTiming):等界面稳定、一段一段打字、读控件树、截图、认字、动作本身;旧记录没有就不写
-        // (为节奏停的就是上一行)
+        //It is the time when the rhythm is intentionally stopped (the waitMs of each call: the pause before the action, the interval between external actions); if there is no one, it means it is not measured, do not write 0%
+        sb.appendLine("| The proportion of rhythm stays | ${if (waitT == 0L)"(No data yet)" else percent(waitT, wallT)} |")
+        //Each step is time-consuming to disassemble (see StepTiming): waiting for the interface to stabilize, typing section by section, reading the control tree, taking screenshots, recognizing words, and the action itself; if there is no old record, then write it down
+        //(The stop for rhythm is the previous line)
         val stepT = scores.mapNotNull { it.second.metrics }
         if (stepT.any { it.settleMs + it.typeMs > 0 }) {
-            sb.appendLine("| 其中等界面稳定占比 | ${percent(stepT.sumOf { it.settleMs }, wallT)} |")
-            sb.appendLine("| 其中打字占比 | ${percent(stepT.sumOf { it.typeMs }, wallT)} |")
+            sb.appendLine("| The proportion of medium interface stability | ${percent(stepT.sumOf { it.settleMs }, wallT)} |")
+            sb.appendLine("| The proportion of typing | ${percent(stepT.sumOf { it.typeMs }, wallT)} |")
         }
         if (stepT.any { it.readMs + it.shotMs + it.ocrMs + it.gestureMs > 0 }) {
-            sb.appendLine("| 其中读控件树占比 | ${percent(stepT.sumOf { it.readMs }, wallT)} |")
-            sb.appendLine("| 其中截图占比 | ${percent(stepT.sumOf { it.shotMs }, wallT)} |")
-            sb.appendLine("| 其中认屏上文字占比 | ${percent(stepT.sumOf { it.ocrMs }, wallT)} |")
-            sb.appendLine("| 其中动作本身占比 | ${percent(stepT.sumOf { it.gestureMs }, wallT)} |")
+            sb.appendLine("| Among them, the proportion of read control trees | ${percent(stepT.sumOf { it.readMs }, wallT)} |")
+            sb.appendLine("| Proportion of screenshots | ${percent(stepT.sumOf { it.shotMs }, wallT)} |")
+            sb.appendLine("| Among them, the proportion of text on the recognition screen | ${percent(stepT.sumOf { it.ocrMs }, wallT)} |")
+            sb.appendLine("| The proportion of the action itself | ${percent(stepT.sumOf { it.gestureMs }, wallT)} |")
         }
-        // 模型、工具之外:等用户回答或同意、重试退避、界面开销;三项加起来是 100%
+        //In addition to models and tools: waiting for user response or consent, retry backoff, interface overhead; the three items add up to 100%
         val otherT = (wallT - scores.sumOf { it.second.modelMs } - scores.sumOf { it.second.toolMs }).coerceAtLeast(0)
         sb.appendLine("| Other/waiting for the user share | ${percent(otherT, wallT)} |")
         sb.appendLine("| Replay hits | ${scores.sumOf { it.second.replayHits }} |")
@@ -161,7 +161,7 @@ object EvalReport {
         sb.appendLine("## Test data markers left behind (need manual cleanup)")
         sb.appendLine()
         val markers = (originals + scores).mapNotNull { (s, _) -> s.marker?.let { s.id to it } } + leftovers
-        if (markers.isEmpty()) sb.appendLine("无。") else markers.forEach { (id, m) -> sb.appendLine("- $id:$m") }
+        if (markers.isEmpty()) sb.appendLine("none.") else markers.forEach { (id, m) -> sb.appendLine("- $id:$m") }
         return sb.toString()
     }
 

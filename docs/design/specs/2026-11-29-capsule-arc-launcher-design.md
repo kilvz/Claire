@@ -1,115 +1,115 @@
-# 悬浮胶囊：点开是一圈扇形入口，有急事变提醒
+# Suspension Capsule: Click to open a circle of fan-shaped entrances, which will remind you of emergencies.
 
-日期：2026-11-29 · 原型：`docs/design/prototypes/2026-11-29-capsule-launcher.html`（看 A 扇形）
+Date: 2026-11-29 · Prototype: `docs/design/prototypes/2026-11-29-capsule-launcher.html` (see A sector)
 
-## 为什么
+## Why
 
-现在点胶囊是展开一张聊天卡片：顶上一句、下面输入框，想做别的事要先认出卡片里的小字链接。用户觉得这个样式过时了。胶囊应该是 Mika 在别的 App 里的**快捷入口**：点一下，常用的几件事就摆在手边，一下就能点到；有急事时它不再是入口，而是一条提醒，点它直接去处理。
+Now when you click on the capsule, you need to expand a chat card: a sentence at the top and an input box at the bottom. If you want to do other things, you must first recognize the small link in the card. Users feel this style is outdated. The capsule should be Mika's **quick entry** in other apps: click on it, and several frequently used things will be at hand, and you can click on them at once; when there is an emergency, it is no longer an entrance, but a reminder, click on it to deal with it directly.
 
-参考过 fork（yangzhanyu1994/Mika）的四分之一圆弧菜单：方向对，但那边出过按钮重叠、崩溃后回滚，而且每个按钮一个浮层窗口，在无障碍浮层上风险大。我们只借「扇形」这个形状，入口和实现自己定。
+I have referred to the quarter-arc menu of fork (yangzhanyu1994/Mika): the direction is right, but there are overlapping buttons, rollback after crash, and each button has a floating layer window, which is risky in the barrier-free floating layer. We only use the shape of "fan shape" to determine the entrance and realization.
 
-## 现在的样子（读代码确认过）
+## What it looks like now (confirmed by reading the code)
 
-- 胶囊和卡片都是经无障碍服务加的浮层窗口（`cap/phone/a11y/OverlayHost`），不需要「显示在其他应用上层」权限；`CapsuleController` 管两块窗口：胶囊本身、`panelWindow`（卡片）。
-- 手势（`CapsuleGestures.kt`、DoubleTap.kt，后者已随本设计删掉）：
-  - 单击：等双击时限过去才算单击，然后 `expand()` 展开卡片。空闲时是空闲卡片，有提醒角标时先把提醒写进今天的提醒对话再展开。
-  - 双击：`previewScreen()` 截当前屏放进卡片预览，问这一屏。
-  - 长按：按住说话（`CapsuleTalkOps.beginTalk`），松手发出。
-- 急事：`CapsuleKind.needsYou`（要接管、要确认、要回答、要你动一下手）时胶囊变橙、展开成一行字（pill），点它展开卡片，卡片里是那件事。
-- 卡片里已有的动作：语音通话（`voiceChat`）、隐藏胶囊（`hideCapsule`，等于把胶囊模式设成关，弹一句怎么找回来）。
-- 「常用任务」在 `settings/RecommendedTasks.kt`（`RecommendedTaskStore`）：一条有标题、提示词，可带待填字段（`fillIn`）。
+- Capsules and cards are both floating windows (`cap/phone/a11y/OverlayHost`) added by accessibility services and do not require the "Show on top of other applications" permission; `CapsuleController` manages two windows: the capsule itself and `panelWindow` (card).
+- Gestures (`CapsuleGestures.kt`, DoubleTap.kt, the latter has been deleted with this design):
+- Click: Wait until the double-click time limit elapses before clicking, and then `expand()` expand the card. When you are free, it is an idle card. When there is a reminder icon, first write the reminder into today's reminder conversation and then expand it.
+- Double-click: `previewScreen()` to take a screenshot of the current screen and put it into the card preview to ask this screen.
+- Long press: press and hold to speak (`CapsuleTalkOps.beginTalk`), release to speak.
+- Urgent matter: When `CapsuleKind.needsYou` (to take over, to confirm, to answer, to move your hand), the capsule turns orange and expands into a line of words (pill), click it to expand the card, and the card contains that thing.
+- Actions already in the card: voice call (`voiceChat`), hidden capsule (`hideCapsule`, which is equivalent to setting the capsule mode to off, how to retrieve it by playing a sentence).
+- "Common tasks" in `settings/RecommendedTasks.kt` (`RecommendedTaskStore`): one has a title, prompt words, and can have fields to be filled in (`fillIn`).
 
-## 目标 / 不做 / 反目标
+## Goal/Do Not Do/Anti-Goal
 
-目标
-- 点一下胶囊，扇形展开一圈入口，再点一下就到想做的事。
-- 有急事时，胶囊直接是提醒；点它去处理那件事，不经过扇形。
-- 有任务在跑或刚办完时，扇形里多一个「看进度 / 看结果」，不用另找。
-- 入口可以在设置里换、排序。
+target
+- Click the capsule to fan out a circle of entrances, and click again to get what you want to do.
+- When something urgent happens, the capsule is a direct reminder; click it to deal with the matter without going through the fan.
+- When there is a task running or has just been completed, there is an additional "View Progress/View Result" in the sector, so there is no need to look for it elsewhere.
+- Entrances can be changed and sorted in settings.
 
-不做
-- B 贴边竖排、C 小面板：用户已选 A，不做也不留开关。
-- 卡片本身（聊天卡片、进度卡片、结果卡片、接管条）的样子和逻辑不动；扇形只是换了进去的路。
-- fork 的动画球体（CapsuleOrb）、任务边缘光（TaskEdgeLight）不搬。
-- 不新增权限，不用「显示在其他应用上层」。
+Don't do it
+- B welt vertical arrangement, C small panel: the user has selected A, no switch is left without doing it.
+- The appearance and logic of the cards themselves (chat cards, progress cards, result cards, takeover bars) remain unchanged; the fan shape just changes its way in.
+- The forked animated sphere (CapsuleOrb) and task edge light (TaskEdgeLight) are not moved.
+- No new permissions, no need to "display on top of other applications".
 
-反目标（技术上能跑也算失败）
-- 扇形按钮互相压住、点到下面的 App，或在屏幕边缘被切掉。
-- 有急事时，急事被扇形盖住或要多点一下才看到。
-- 点一下胶囊明显比现在慢。
-- 胶囊隐藏后用户找不回来。
-- 现有能力消失：问这一屏、按住说话、语音通话、隐藏，原来能做的升级后都还能做。
+Anti-target (technically, being able to run is considered a failure)
+- Sector buttons are pressed against each other, tap into the app below, or cut off at the edge of the screen.
+- When there is an urgent matter, it will be covered by a fan shape or you have to click more to see it.
+- Clicking on capsules is noticeably slower than now.
+- Users cannot find the capsule after it is hidden.
+- Existing abilities disappear: ask this screen, press and hold to talk, voice call, hide, everything you could do before can still be done after upgrading.
 
-## 方案比较
+## Plan comparison
 
-A. **扇形（采用，用户已选）**：入口沿胶囊所在那一边，按圆弧排开，图标在弧上、文字标签在图标靠屏幕内侧。最像「从胶囊里长出来」，单手拇指好够；代价是入口多时弧要拉长，会暂时盖住屏幕中间一块内容。
+A. **Sector shape (adopted, selected by the user)**: The entrance is along the side of the capsule, arranged in an arc, with the icon on the arc and the text label on the inside of the screen. It's most like "growing out of a capsule". The thumb of one hand is enough; the trade-off is that the arc will be stretched when there are many entries, which will temporarily cover a piece of content in the middle of the screen.
 
-B. 贴边竖排：入口在胶囊旁边排成一竖列。更紧凑整齐，但看着像普通菜单，用户觉得不对味。不采用。
+B. Vertical arrangement on the edge: The entrance is arranged in a vertical row next to the capsule. It’s more compact and neat, but it looks like a normal menu, which users don’t feel comfortable with. Not adopted.
 
-C. 小面板：点开是一个带格子的小卡片。和现在的卡片差不多，就是用户说的「过时」。不采用。
+C. Small panel: Click to open a small card with a grid. It is similar to the current cards, which is what users call "outdated". Not adopted.
 
-实现上另比较过：每个按钮一个浮层窗口（fork 的做法）——窗口多、层级和触摸难管，fork 在这上面出过问题。不采用；见下「窗口」。
+Another implementation comparison: each button has a floating window (fork's approach) - there are many windows, levels and touches are difficult to manage, fork has had problems with this. Not used; see "Window" below.
 
-## 设计（已定的部分）
+## Design (determined part)
 
-**入口（点开胶囊后，从上到下）**
+**Entrance (after clicking on the capsule, from top to bottom)**
 
-| 位置 | 入口 | 什么时候有 | 点了去哪 |
+| Location | Entrance | When available | Where to go |
 |---|---|---|---|
-| 1 | 状态：看进度 · 〈任务名〉 · 3/7 / 看结果 · 〈任务名〉 · 办好了 | 有任务在跑，或刚办完、结果还在停留期内 | 现在点胶囊会展开的那张卡片（进度 / 结果） |
-| 2 | 问这一屏（最突出） | 一直有 | 现在双击做的事：截屏放进卡片预览，等你说要问什么 |
-| 3 | 说话 | 一直有（语音输入设成不用时不显示） | 点一下开始听，说完自动发出（同现在读屏的 `toggleTalk`） |
-| 4 | 打字 | 一直有 | 现在单击展开的那张卡片，输入框直接拿到焦点 |
-| 5 | 常用任务 | 一直有 | 一个小列表，列出常用任务；没待填的点了直接发出，有待填的先在卡片里填 |
-| 6 | 隐藏（颜色最淡） | 一直有 | 现在的 `hideCapsule`：胶囊模式设成关，提示从快捷设置磁贴或设置里找回 |
+| 1 | Status: View progress · 〈task name〉 · 3/7 / View results · 〈task name〉 · Completed | There is a task running, or it has just been completed, and the result is still within the stay period | Click on the card that the capsule will expand now (progress/result) |
+| 2 | Ask this screen (the most prominent) | Always there | What to do now by double-clicking: take a screenshot and put it into the card preview, waiting for you to say what you want to ask |
+| 3 | Speak | Always available (voice input is set to not be displayed when not in use) | Click to start listening, and it will automatically sound after speaking (same as `toggleTalk` currently reading the screen) |
+| 4 | Typing | Always there | Now click on the expanded card, and the input box will get focus directly |
+| 5 | Frequently used tasks | Always there | A small list of commonly used tasks; click on the ones that are not yet to be filled in and send them out directly, and fill in the cards first if there are those that are to be filled in |
+| 6 | Hidden (lightest color) | Always there | Current `hideCapsule`: Capsule mode is set to off, prompting to retrieve it from the quick settings tile or settings |
 
-- 2–5 是「固定四个」，可以在设置里换（见下）；1 和 6 不能换。
-- **固定四个发给谁（用户已定）**：没有任务在进行时照现在，发进空闲卡片跟着的那段对话。有任务在进行时（在跑、等条件、等你），**另开一个新对话**，和那个任务同时进行，不插进、不打断它；那个任务只从状态入口进。新对话能不能马上动手机，按手机座位的规则（`docs/design/specs/2026-11-28-phone-seats-design.md`）走。设置里换上的「某一条常用任务」也一样。
-- 「打字」打开的是聊天卡片，从不打开后台网页那张卡片（那张没有输入框）。
-- 状态入口同时有好几件事时，只显示胶囊此刻说的那一件（`CapsuleModel` 挑出来的那件），和现在点胶囊看到的一致。
-- 状态入口按胶囊此刻的样子换说法（我的判断：审阅时提出，现有每种状态都要有路可走，又不让扇形超过 6 个）：
-  - 在跑、等条件（`Running`、`Held`）：看进度 · 〈任务名〉。
-  - 办好了、没办成、已停止（`Done`、`Failed`、`Cancelled`）：看结果 · 〈任务名〉 · 〈办好了 / 没办成 / 已停止〉。
-  - 后台网页在跑（`KeptPage`）：看后台网页。
-  - 有值得提醒的通知（`Notice`）：看提醒 · N 条。点了走现在的路：写进今天的提醒对话，再打开。
-  - 都没有：不显示。
-- 文字跟随 App 语言，走现有翻译流程。
+- 2–5 are the "fixed four" and can be changed in the settings (see below); 1 and 6 cannot be changed.
+- **Fixed four persons to whom the card should be sent (determined by the user)**: If there is no task in progress, according to the current situation, the idle card will be sent to follow the conversation. When there is a task in progress (running, waiting for conditions, waiting for you), **open a new dialogue** and proceed at the same time as that task, without interrupting or interrupting it; that task can only be entered from the status entrance. Whether you can use your mobile phone immediately for a new conversation, follow the rules of the mobile phone seat (`docs/design/specs/2026-11-28-phone-seats-design.md`). The same goes for "a common task" in the settings.
+- "Typing" opens the chat card and never opens the card on the background webpage (that one has no input box).
+- When there are several things in the status entry at the same time, only the one mentioned in the capsule at the moment (the one picked out by `CapsuleModel`) is displayed, which is consistent with what you see when you click on the capsule now.
+- The state entrance is expressed as the capsule looks like at the moment (my judgment: during the review, it was pointed out that each existing state must have a way out, and the number of sectors should not exceed 6):
+- Running and other conditions (`Running`, `Held`): check the progress · 〈task name〉.
+- Completed, Not Completed, Stopped (`Done`, `Failed`, `Cancelled`): View the results · 〈Task Name〉 · 〈Completed / Not Completed / Stopped〉.
+- The background web page is running (`KeptPage`): View the background web page.
+- There are notifications worth reminding (`Notice`): View reminders · N items. Click on the current path: write it into today's reminder conversation, and then open it.
+- Neither: Not displayed.
+- The text follows the App language and follows the existing translation process.
 
-**急事**
-- `needsYou` 时胶囊照现在的样子变成提醒（橙色、一行字）。这时点它**直接**展开那件事的卡片，不出扇形。
-- 扇形开着时来了急事：扇形收起，胶囊变成提醒。
+**Urgent**
+- `needsYou` The time capsule changes into a reminder (orange, one line of text) as it looks now. At this time, click it to directly expand the card of that matter without making a fan shape.
+- An emergency occurs when the fan is open: when the fan is closed, the capsule becomes a reminder.
 
-**手势**
-- 单击：马上展开扇形，不再等双击时限；扇形开着时再点胶囊或点外面，收起。
-- **双击去掉（用户已定）**：问这一屏改成单击后在扇形里点。DoubleTap 和它的等待一起拿掉。
-- 长按：按住说话，和现在一样（设置里可关，关了长按什么都不做）。
-- 拖动、贴边半圆、全屏隐藏、快捷设置磁贴：行为不变。贴边半圆时第一下照旧只恢复成完整胶囊。
+**gesture**
+- Single click: Expand the fan immediately without waiting for the double-click time limit; when the fan is open, click on the capsule or outside to close it.
+- **Double-click to remove (user determined)**: Ask this screen to be changed to click in the sector after clicking. Remove DoubleTap along with its wait.
+- Long press: Press and hold to speak, the same as now (it can be turned off in the settings, and long press will do nothing).
+- Dragging, edge semicircle, full screen hiding, quick settings tile: the behavior remains unchanged. When welding the edge into a semicircle, the first click will still only restore the complete capsule.
 
-**扇形的样子**
-- 跟胶囊停在哪边走：停右边向左展开，停左边镜像。
-- 胶囊靠近屏幕顶部或底部时，弧整体往屏幕里挪，保证每个按钮都在屏幕内、不压状态栏和导航栏。
-- 入口 5 个和 6 个时弧长不同（原型里 5 个半径 124、跨 150°，6 个半径 165、跨 160°，按 dp 换算）；按钮之间、标签和相邻按钮之间不重叠。
-- 扇形展开时胶囊本身让开（淡出），点入口打开卡片时同理，卡片收起后胶囊回来。
-- 背后不加遮罩，下面的 App 照常可见；展开 / 收起有短动效，减少动态效果打开时直接出现。
-- 深色、浅色都要看得清（按钮有自己的底色，不靠下面的内容）。
+**Fan-shaped appearance**
+- Follow which way the capsule stops: Expand it to the left when it stops on the right side, and mirror when it stops on the left side.
+- When the capsule is close to the top or bottom of the screen, the entire arc moves into the screen to ensure that every button is within the screen and does not press the status bar and navigation bar.
+- The arc lengths are different when there are 5 and 6 entrances (5 in the prototype have a radius of 124 and a span of 150°, and 6 have a radius of 165 and a span of 160°, converted by dp); there is no overlap between buttons, labels and adjacent buttons.
+- When the fan is expanded, the capsule itself moves out of the way (fade out). The same is true when clicking on the entrance to open the card. The capsule comes back after the card is folded.
+- There is no mask on the back, and the App below is still visible; there is a short animation effect when expanding/folding, reducing the dynamic effect that appears directly when it is opened.
+- Both dark and light colors must be visible (buttons have their own background color, regardless of the content below).
 
-**窗口**
-- 扇形画在**一块**浮层窗口里，不是每个按钮一块。窗口只盖扇形所在的那片区域；点到这片区域里按钮以外的地方，和点外面一样收起扇形，不把这一下传给下面的 App。
-- 读屏（TalkBack）下扇形是一组按钮，按从上到下的顺序读，每个按钮读出标签全文（含状态入口的任务名和进度）。
+**Window**
+- The fan shape is drawn in one floating layer window, not one for each button. The window only covers the area where the fan is located; clicking outside the button in this area will collapse the fan in the same way as clicking outside, and this click will not be passed to the following App.
+- The lower sector of screen reading (TalkBack) is a set of buttons, which are read in order from top to bottom. Each button reads the full text of the label (including the task name and progress of the status entry).
 
-**设置 › 悬浮胶囊 › 点开胶囊后的入口**（新增一页）
-- 固定四个可以拖动排序，每个都可以换成候选里的一个：新对话、语音通话、教 Mika、打开 Mika、某一条常用任务（直接发出那一条）。
-- 状态入口和隐藏标为「自动出现」，不能换也不能删。
-- 开关「长按胶囊直接说话」，默认开。
+**Settings › Suspension Capsule › Entrance after clicking on the capsule** (Add a new page)
+- There are four fixed tasks that can be dragged and sorted, and each one can be replaced by one of the candidates: new conversation, voice call, teaching Mika, opening Mika, a certain common task (send that one directly).
+- Status entry and hiding are marked as "auto-appear" and cannot be changed or deleted.
+- Switch "Long press the capsule to speak directly", which is enabled by default.
 
-## 留给实现者
+## Leave it to implementers
 
-- 扇形的动效曲线、时长，按钮和标签的具体尺寸，按 Mika 现有设计取。
-- 扇形窗口用现有 `panelWindow` 还是另开一块，读代码后定，只要满足上面「窗口」两条。
-- 常用任务小列表用卡片还是扇形旁的小弹层，按实现成本定，样子参考原型。
-- 状态入口的进度数字（3/7）从现有 `CapsuleRun` 能拿到什么就显示什么，拿不到就只写「看进度 · 〈任务名〉」。
+- The fan-shaped motion curve, duration, and specific sizes of buttons and labels are based on Mika’s existing design.
+- Whether to use the existing `panelWindow` for the sector window or open a new one, you can decide after reading the code, as long as the above "window" two conditions are met.
+- Whether the small list of common tasks uses cards or small pop-up layers next to the fan shape is determined according to the implementation cost, and the appearance refers to the prototype.
+- The progress number (3/7) of the status entry will be displayed as long as it can be obtained from the existing `CapsuleRun`. If it cannot be obtained, just write "See progress · <task name>".
 
-## 验收
+## Acceptance
 
-- 单元测试：入口列表怎么拼（有无任务、跑着 / 办完、语音关、换过入口）、急事时不出扇形、扇形开着来急事收起。
-- 真机：左右两边、屏幕顶 / 中 / 底、5 个和 6 个入口、深浅色、TalkBack、减少动态效果；每个入口点进去对；点扇形空白处收起且不点到下面的 App；隐藏后能从磁贴和设置找回。
+- Unit test: How to spell the entrance list (with or without tasks, running/finishing, voice off, changing entrances), not opening the fan when there is an emergency, and closing the fan when there is an emergency.
+- Real phone: left and right sides, top/middle/bottom of the screen, 5 and 6 entrances, dark and light colors, TalkBack, reduce dynamic effects; click on each entry to enter the right one; click on the fan-shaped blank space to close it and do not click on the app below; after hiding, it can be retrieved from the tiles and settings.

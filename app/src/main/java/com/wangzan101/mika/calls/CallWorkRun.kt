@@ -274,7 +274,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
     } catch (e: Exception) {
         debugMediaException(w, e)
         if (w.mediaStage == MediaStage.SHELL_OPEN || w.mediaStage == MediaStage.PCM_BRIDGE) w.audioFailed = true
-        w.stopReason.record("AI 音频连接失败，电话由系统处理")
+        w.stopReason.record("AI audio connection failed, call is handled by the system")
     } finally {
         withContext(NonCancellable) {
             w.mediaStage = MediaStage.RELEASE

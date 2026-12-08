@@ -3,25 +3,25 @@ package com.wangzan101.mika.settings.ui
 import com.wangzan101.mika.settings.DecisionSettings
 
 /**
- * 决策设置页 API Key 输入框的状态:框里显示的是「从 Gemini 服务商借用的 Key」还是「用户手填的显式 Key」。
+ *The status of the API Key input box on the decision setting page: whether the box displays "Key borrowed from Gemini service provider" or "Explicit Key manually filled in by the user"。
  *
- * 借用态下输入框里展示的是服务商的 Key(方便用户看见用的是哪把),但交给
- * [DecisionSettings.save] / [DecisionSettings.testModel] 的显式 Key 是空串:
- * 只有存空的显式 Key,运行时才会走「按 Gemini 服务商密钥池轮换」那条路。
- * 用户一旦手动改输入框,就转成显式 Key,借用态结束。
+ * In the borrowing state, the input box displays the service provider's Key (so that users can see which one is used), but when it is handed over to
+ *The explicit Key of [DecisionSettings.save] / [DecisionSettings.testModel] is an empty string:
+ *Only if the explicit key is empty, the path of "rotating according to the Gemini service provider key pool" will be taken at runtime.。
+ *Once the user manually changes the input box, it will be converted into an explicit Key, and the borrowed state will end.。
  */
 internal data class JevKeyInput(val text: String, val borrowed: Boolean) {
-    /** 交给 [DecisionSettings] 的显式 Key:借用态为空串,其余就是框里的内容。 */
+    /**The explicit Key: borrowed state passed to [DecisionSettings] is an empty string, and the rest is the content of the box.*/
     val explicit: String get() = if (borrowed) "" else text
 
-    /** 用户手动改了输入框:从此是显式 Key。 */
+    /**The user manually changed the input box: it is an explicit Key from now on.*/
     fun typed(value: String): JevKeyInput = JevKeyInput(value, borrowed = false)
 
-    /** 改了接口地址:旧的 Key 不能带过去,清空并退出借用态。 */
+    /**The interface address has been changed: the old Key cannot be brought over, clear it and exit the borrowed state.*/
     fun endpointChanged(): JevKeyInput = JevKeyInput("", borrowed = false)
 
     companion object {
-        /** 打开页面时:存的是空显式 Key 且当前是 Google 预设,就从 Gemini 服务商那里借用;否则照存着的显式 Key 展示。 */
+        /**When the page is opened: the empty explicit key is saved and it is currently the Google default, so it is borrowed from the Gemini service provider; otherwise, the saved explicit key is displayed.*/
         fun atStart(settings: DecisionSettings): JevKeyInput =
             if (JevPreset.of(settings.state.value) == JevPreset.Google && settings.apiKey().isBlank()) {
                 JevKeyInput(settings.storedGeminiApiKey(), borrowed = true)
@@ -29,15 +29,15 @@ internal data class JevKeyInput(val text: String, val borrowed: Boolean) {
                 JevKeyInput(settings.apiKey(), borrowed = false)
             }
 
-        /** 切到 Google 预设:带着别的地址过来、或框里还没填 Key 时,展示服务商的 Key 并回到借用态。 */
+        /**Switch to Google default: when you come with another address or the Key has not been filled in the box, the service provider's Key will be displayed and return to the borrowed state.*/
         fun onGooglePreset(current: JevKeyInput, storedGemini: String, endpointChanged: Boolean): JevKeyInput =
             if (endpointChanged || current.text.isBlank()) JevKeyInput(storedGemini, borrowed = true) else current
 
-        /** 切到别的预设(地址变了):清空输入框。 */
+        /**Switch to another preset (address changed): Clear the input box.*/
         fun onOtherPreset(current: JevKeyInput, endpointChanged: Boolean): JevKeyInput =
             if (endpointChanged) JevKeyInput("", borrowed = false) else current
 
-        /** 保存成功后:存的是空显式 Key 的 Google 预设就继续借用,否则按存下的显式 Key 展示。 */
+        /**After successful saving: if the saved explicit key is empty, Google will continue to borrow it by default, otherwise it will be displayed according to the saved explicit key.*/
         fun afterSave(savedExplicit: String, savedIsGoogle: Boolean, storedGemini: String): JevKeyInput =
             if (savedExplicit.isBlank() && savedIsGoogle) JevKeyInput(storedGemini, borrowed = true)
             else JevKeyInput(savedExplicit.trim(), borrowed = false)

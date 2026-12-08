@@ -86,7 +86,7 @@ internal class SandboxCapability(
         ctx[KEY] = this
     }
 
-    /** 任务结束:本任务的后台命令都停掉。 */
+    /**Task ends: All background commands for this task are stopped.*/
     override fun onTaskEnd(ctx: ToolContext) {
         runner?.jobs?.stopAll()
     }

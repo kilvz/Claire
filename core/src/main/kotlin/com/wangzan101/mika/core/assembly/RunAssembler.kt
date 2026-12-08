@@ -26,7 +26,7 @@ internal class RunAssembler(private val providers: List<CapabilityProvider>) {
         val child = spec.provenance.origin == RunOrigin.Child
         val readOnly = spec.readOnly || child
         val capabilities = providers.filter { (spec.capabilities == null || it.id in spec.capabilities) &&
-            // 子任务只读:小应用也只剩 miniapp_open、miniapp_query(设计稿 §10.1);要 SpawnAgent 把它放进 capabilities 才有
+            //Subtasks are read-only: only miniapp_open and miniapp_query are left for small applications (design draft §10.1); only SpawnAgent needs to put it into capabilities
             (!child || it.id in setOf("web", "sandbox", com.wangzan101.mika.core.miniapp.MINIAPP)) }
             .mapNotNull { it.open(spec) }
         val general = GeneralGroup.tools.filterNot { (spec.readOnly || child) && it.verb == Verb.MemoryEdit }

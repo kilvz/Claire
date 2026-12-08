@@ -1,6 +1,6 @@
 # Output references Implementation Plan
 
-> 已实现：2026-11-20，提交 843f76869、7edc0747f。
+> Implemented: 2026-11-20, commits 843f76869, 7edc0747f.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

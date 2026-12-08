@@ -35,7 +35,7 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import kotlin.coroutines.CoroutineContext
 
-/** 把前台会话 [parent] 工作区 inbox/ 里的文件复制进子会话 [child],返回复制成的 (沙箱路径, 字节数)。 */
+/** Copy the files in the workspace inbox/ of the foreground session [parent] into the child session [child], and return the copied (sandbox path, number of bytes).*/
 internal suspend fun carryInboxFiles(workspace: AndroidBranchWorkspace, parent: String, child: String): List<Pair<String, Long>> =
     workspace.copyWholeInbox(parent, child)
         .filter { it.status == RetryAttachmentStatus.COPIED && it.sizeBytes != null }
@@ -53,7 +53,7 @@ class DeskRegistry(
     private val tasks: DeskTaskPort,
     private val sink: DeskSink,
     private val memory: suspend (String) -> String?,
-    /** 用户的小应用，每个一行名字和用处（按用户这句话排）；没有、总开关关着时为 null。 */
+    /** The user's small applications, each with a line name and purpose (arranged according to the user's words); if there is no such application, it will be null when the main switch is turned off.*/
     private val miniApps: suspend (String) -> String? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
     context: CoroutineContext = Dispatchers.Default,
@@ -67,7 +67,7 @@ class DeskRegistry(
             app.taskState.runs.map { list -> list.map { TaskRunDesk(app, it) } },
             { app.taskState.runs.value.map { TaskRunDesk(app, it) } },
             { words, child, brief -> TaskService.start(app, words, child, brief = brief) },
-            // 任务总数上限:开进程时按设备定好,任务服务每次决定开始还是排队时照样发布,两边看的是同一个数(手机座位另算)。
+            // The upper limit of the total number of tasks: It is set according to the device when starting the process. The task service will still publish it every time it decides to start or queue. Both sides see the same number (mobile phone seats are not included).
             { app.taskState.parallelLimit.value.max },
             scope,
             { tr(R.string.desk_task_not_started) },
@@ -108,7 +108,7 @@ class DeskRegistry(
         return DeskToolExecutor(tasks, entry.ledger, words, clock, conversationId) { entry.desk.track(it.taskId, it.title) }
     }
 
-    /** 每次调模型前给前台备的背景:这条会话的任务板、这句话的相关记忆和用户的小应用。 */
+    /** The background prepared for the front desk before each adjustment of the model: the task board of this conversation, the relevant memory of this sentence and the user's small application.*/
     fun background(conversationId: String): DeskBackground =
         deskBackground({ desk(conversationId).active.value }, memory, miniApps)
 

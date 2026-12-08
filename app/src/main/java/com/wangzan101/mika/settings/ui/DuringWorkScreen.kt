@@ -42,10 +42,10 @@ import com.wangzan101.mika.core.model.usage.TokenBudgetLimits
 import com.wangzan101.mika.device.ui.DeviceAccessSection
 
 /**
- * 设置 › 任务运行:自主模式默认关;屏幕常亮、被操作的 App 静音默认开,可以关;[parallel] 是同时操作手机的任务数(手机座位)。
- * 下面一组是操作节奏:快(默认) / 标准 / 像人,选了下一个任务起生效。
- * [deviceAccess] 非空时挂「锁屏时运行本机任务」一组:与「连接电脑」的远程开关互不影响,凭据编辑区共用。
- * [scrollState] 由切页的一方给进来,从「操作节奏」回来才停在原来的位置。
+ *Settings › Task running: Autonomous mode is off by default; the screen is always on and the operated app is silent by default, and can be turned off; [parallel] is the number of tasks operating the phone at the same time (phone seat)。
+ *The following group is the operating rhythm: fast (default) / standard / human-like, it will take effect after selecting the next task。
+ *[deviceAccess] When it is not empty, hang up the "Run local tasks when the screen is locked" group: it has no influence on the remote switch of "Connect to computer" and is shared with the credential editing area.。
+ *[scrollState] comes in from the page cutting side, and stops at the original position after returning from the "operation rhythm"。
  */
 @Composable
 fun DuringWorkScreen(
@@ -197,7 +197,7 @@ fun DuringWorkScreen(
             onPick = { onTokenBudget(it); editingTokenBudget = false },
             onDismiss = { editingTokenBudget = false },
         )
-        // 允许 Mika 改自己的设置:默认关,打开后任务里才有 settings_list、settings_set
+        //Allow Mika to change its own settings: off by default, only settings_list and settings_set will be available in the task after turning it on.
         GroupCard(note = stringResource(R.string.settings_self_config_sub)) {
             ListRow(
                 MikaIcons.Spark, stringResource(R.string.settings_self_config),
@@ -208,7 +208,7 @@ fun DuringWorkScreen(
                 MikaSwitch(selfConfig, onSelfConfig, Modifier.testTag("work-self-config"))
             }
         }
-        // 允许 Mika 操作自己的界面:默认关;打开后任务里才有 mika_open_screen/open_file/notify/copy
+        //Allow Mika to operate its own interface: off by default; mika_open_screen/open_file/notify/copy is only available in the task after it is turned on.
         GroupCard(note = stringResource(R.string.settings_self_operate_sub)) {
             ListRow(
                 MikaIcons.Screens, stringResource(R.string.settings_self_operate),
@@ -230,7 +230,7 @@ fun DuringWorkScreen(
                 MikaSwitch(pipOperate, onPipOperate, Modifier.testTag("work-pip-operate"))
             }
         }
-        // 允许外部脚本经广播建定时任务;默认关,开着时仍受每分钟限流并标记来源
+        //Allows external scripts to create scheduled tasks through broadcasting; it is off by default. When it is on, it is still subject to per-minute traffic limits and the source is marked.
         GroupCard(note = stringResource(R.string.settings_external_schedule_sub)) {
             ListRow(
                 MikaIcons.Code, stringResource(R.string.settings_external_schedule),

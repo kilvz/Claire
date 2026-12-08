@@ -118,7 +118,7 @@ class McpServerStore(
     private val _servers = MutableStateFlow(loadServers())
     val servers: StateFlow<List<McpServerConfig>> = _servers.asStateFlow()
     private val _savedTokenIds = MutableStateFlow(tokenIdsFrom(loadSecrets()))
-    /** 当前在本机加密存储里保存了自定义访问令牌的 server id 集合（不含 OAuth 与预设字段秘密）。 */
+    /**The set of server ids for custom access tokens (excluding OAuth and default field secrets) are currently stored in local encrypted storage.*/
     val savedTokenIds: StateFlow<Set<String>> = _savedTokenIds.asStateFlow()
     private val oauth = McpOAuth(http)
     private val tokenJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -194,7 +194,7 @@ class McpServerStore(
         }
     }
 
-    /** 清空指定外部 MCP server 已保存的访问令牌，并清除过期的连接健康缓存。 */
+    /**Clear the saved access tokens of the specified external MCP server and clear the expired connection health cache.*/
     @Synchronized fun clearToken(id: String) = setToken(id, null)
 
     @Synchronized fun secret(configId: String, fieldId: String): String? = fieldSecrets.get(configId, fieldId)
@@ -299,7 +299,7 @@ class McpServerStore(
 
     fun validate(config: McpServerConfig): String? {
         if (config.name.isBlank()) return "name is required"
-        // 和各传输的客户端一致:stdio 最长 3600 s,HTTP/SSE 最长 600 s
+        //Consistent with the client of each transmission: stdio has a maximum of 3600 s, HTTP/SSE has a maximum of 600 s
         val maxTimeoutSec = if (config.transport == "stdio") 3600 else 600
         if (config.timeoutSec !in 1..maxTimeoutSec) return "timeout must be 1..$maxTimeoutSec seconds"
         config.presetSnapshot?.let { snapshot ->
@@ -585,7 +585,7 @@ class McpServerStore(
     private fun healthFailure(e: Throwable): McpHealth =
         McpHealth(false, e.message ?: e.javaClass.simpleName, emptyList(), System.currentTimeMillis())
 
-    /** 回调后浏览器里显示的那一页,按界面语言写。 */
+    /**The page displayed in the browser after the callback is written in the interface language.*/
     internal fun oauthPage(ok: Boolean): String {
         val text = tr(if (ok) R.string.mcp_oauth_page_ok else R.string.mcp_oauth_page_failed)
         return "<html><body><h3>Mika</h3><p>$text</p></body></html>"

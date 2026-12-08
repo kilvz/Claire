@@ -12,10 +12,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.wangzan101.mika.capsule.CapsuleController.Companion.TAG
 
-// 胶囊:点按、展开收起与卡片动作
+// Capsule: click, expand, collapse and card actions
 /**
- * 点一颗或胶囊(真实触摸和读屏的点按一样,不等双击):闪着一句时只处理那句(说要打开 Mika 就打开,否则收掉);
- * 从扇形「说话」开始、还在听时马上发出;扇形开着时收起;能出扇形时马上展开扇形,有急事、App 已交到你手上时照旧直接展开卡片。
+ * Click on a pill or capsule (real touch is the same as screen reading, not double-click): when a sentence is flashing, only process that sentence (it says you want to open Mika, open it, otherwise close it));
+ *Start "speaking" from the fan shape and speak immediately while still listening; close the fan shape when it is open; expand the fan shape immediately when you can make a fan shape; if there is an emergency and the app has been handed over to you, just expand the card as usual。
  */
 internal fun CapsuleController.tapCapsule() {
     val n = note
@@ -24,17 +24,17 @@ internal fun CapsuleController.tapCapsule() {
         if (n.opensMika) open(null)
         return
     }
-    // 正在截屏;点了扇形里去卡片的入口、卡片还没出来(胶囊让开着,读屏之类的途径才点得到):这一下不算
+    // Taking a screenshot; I clicked on the fan to go to the entrance of the card, but the card has not come out yet (the capsule is left open, and I can only click on it to read the screen): this does not count.
     if (capturing || launching) return
     val v = view ?: return
-    // 没有手指按着的那种说话(扇形「说话」、读屏的「说话」):点胶囊就是「发出」,不等它自己听完
+    // There is no kind of talking without finger pressing (fan-shaped "talking", screen-reading "talking"): clicking the capsule means "sending", and does not wait for it to finish listening.
     if (talk.active && !talk.byTouch && !talk.released) {
         toggleTalk()
         return
     }
     when {
-        // 防御性的:扇形开着时一颗的窗口藏着、扇形窗口盖住它那块(见 [ArcFrame.cover]),真实触摸点不到这里;
-        // 别的途径(读屏)走到这里时照样收起。正在收起时一颗已经回来、点它就是重新展开
+        // Defensive: When the fan-shaped window is open, the window of the frame is hidden, and the fan-shaped window covers its area (see [ArcFrame.cover]), and the real touch point cannot be here;
+        // The other way (reading the screen) will still close it when you reach this point. When it is being folded, one has returned. Click it to re-expand it.
         arcOpen && !arcClosing -> closeArc()
         CapsuleLauncher.opensArc(v.kind) -> openArc()
         else -> expand()
@@ -42,17 +42,17 @@ internal fun CapsuleController.tapCapsule() {
 }
 
 /**
- * 展开卡片(空闲图标是空闲卡片)。每次展开都按用户此刻在哪个对话重读一次空闲卡片,不拿上次那份。
- * 要先读盘才展开的(提醒、空闲)返回那一下的 [Job],做完时卡片已经展开;马上展开的返回 null。
+ *Expand the card (the idle icon is an idle card). Each time it is expanded, the idle card is reread according to which conversation the user is in at the moment, without taking the last one.。
+ * If the disk needs to be read first before being expanded (reminder, idle), the [Job] will be returned. When the job is completed, the card will have been expanded; if it is expanded immediately, nul will be returned.l。
  */
 internal fun CapsuleController.expand(): Job? {
     val v = view ?: return null
-    // 展开的是此刻该看的那件(进度、结果、急事),不是扇形入口上次指定的那张
+    // What is expanded is the one that should be seen at the moment (progress, results, urgent matters), not the one designated last time at the fan-shaped entrance.
     pinned = null
     savedList = false
     savedFill = null
-    // 值得提醒:点开时把挑出来的几条通知写进今天的提醒对话(Mika 的一条消息,不调模型),那个对话成为当前对话;
-    // 再和空闲时一样展开卡片,卡片接着的就是它。没写成(出了错)也照常展开。发送屏幕、长按说话和空闲时一样
+    // It is worth reminding: when you click on it, write the selected notifications into today's reminder conversation (a message from Mika, do not adjust the model), and that conversation becomes the current conversation;
+    // Expand the card again just like when you are free, and the next card will be it. Even if it is not written (an error occurred), it will be unfolded as usual. Send screen, press and hold to talk the same as when idle
     if (v.kind == CapsuleKind.Notice) {
         return scope.launch {
             com.wangzan101.mika.proactive.NoticeHintList.openTalk(context)
@@ -75,8 +75,8 @@ internal fun CapsuleController.expand(): Job? {
 }
 
 /**
- * 展开卡片:先记下此刻那一颗的方位,卡片从那边长出来。扇形和卡片不同时开着:扇形还在(包括正在收起)时直接收起,
- * 不留收起动效那 180ms 的扇形窗口压在卡片上、吞掉点在重叠处的那一下。
+ *Expand the card: first note the position of the one at the moment, and the card will grow from there. The fan shape and the card are not open at the same time: close the fan shape directly when it is still there (including being folded).,
+ *Without closing the activation effect, the 180ms fan-shaped window presses on the card and swallows the point at the overlap.。
  */
 internal fun CapsuleController.open() {
     if (arcOpen) closeArc(instant = true)
@@ -92,14 +92,14 @@ internal fun CapsuleController.open(conversationId: String?) {
         .onFailure { Log.w(TAG, "could not open Claire from capsule", it) }
 }
 
-/** 打开 Mika 的「教 Mika」;[hint] 是带过去的目标(卡片输入框里没发出的字),没有时不带。 */
+/** Open Mika's "Teach Mika"; [hint] is to bring the past target (the word that is not issued in the card input box), and it will not be brought when there is no.*/
 internal fun CapsuleController.openTeach(hint: String? = null) {
     val intent = TaskService.openAppIntent(context).putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_OPEN_TEACH, true)
     if (hint != null) intent.putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_TEACH_GOAL, hint)
     runCatching { context.startActivity(intent) }.onFailure { Log.w(TAG, "could not open teaching from capsule", it) }
 }
 
-/** 点在窗口外面:先关掉放大的画面,再收起卡片;正常显示的一颗收起贴边(和空闲到时同一条路)。 */
+/** Click outside the window: first close the enlarged screen, and then close the card; the normally displayed one closes the border (the same path as when it is idle).*/
 internal fun CapsuleController.outside() {
     val v = view
     when {
@@ -121,8 +121,8 @@ internal fun CapsuleController.outside() {
 }
 
 /**
- * 把正常显示的一颗贴边收起:和空闲到时走同一条路,先把上次活动的时刻清零再 [fade] 起收起动效,
- * 播完由 [finishTuck] 挪窗口、[commitTuck] 换半圆;不另造动画。
+ *Fold the normally displayed welt: take the same path as when idle, first clear the last active time and then [fade] start.,
+ *After playing, use [finishTuck] to move the window and [commitTuck] to change the semicircle; no other changes will be made.draw。
  */
 internal fun CapsuleController.tuckAtEdge() {
     lastActive = 0L
@@ -131,7 +131,7 @@ internal fun CapsuleController.tuckAtEdge() {
 
 internal fun CapsuleController.freshChat(fresh: Boolean) {
     idle = idle?.copy(fresh = fresh)
-    // 扇形入口指定的那张(接着用户此刻的对话)也能换成新对话、再换回来
+    // The one designated by the fan-shaped entrance (which continues the user's conversation at the moment) can also be changed to a new conversation and then back again.
     pinned = pinned?.copy(fresh = fresh)
     refresh()
 }

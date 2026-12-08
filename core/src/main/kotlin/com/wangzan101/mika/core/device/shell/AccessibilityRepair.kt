@@ -32,8 +32,8 @@ enum class RepairPhase {
 }
 
 /**
- * 上一次自动重启无障碍服务的结果(只记在内存里,给设置页、自检和诊断信息说一句)。
- * [error] 是没成功时最后一次写系统设置失败的原因;命令都成功、只是服务没连上时为 null。
+ *The result of the last automatic restart of accessibility services (only recorded in memory, say something about the settings page, self-test and diagnostic information)。
+ *[error] is the reason why the last time writing system settings failed when it failed; it is null when the commands are successful but the service is not connected.。
  */
 data class RepairOutcome(val restarted: Boolean, val atMillis: Long, val attempts: Int, val error: String? = null)
 

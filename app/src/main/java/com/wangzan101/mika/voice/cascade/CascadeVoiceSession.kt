@@ -91,9 +91,9 @@ class CascadeVoiceSession internal constructor(
     // Speaking state.
     @Volatile private var reply: Job? = null
     /**
-     * 开场白(和道别)这段回复:对方一接起来常先说一句「喂」,开场白还没出声时不被它打断;
-     * Mika 想好的回复也不打断它,排在它后面说:声音已经全部送出、还没播完时也一样。
-     * 只有开场白已经在播、对方插话时才停。guarded by lock
+     *This reply to the opening statement (and farewell): always say "hello" when the other party picks up the conversation, so as not to be interrupted by it before the opening statement is made.;
+     *Mika didn't interrupt the reply she thought of, but queued up behind it and said: All the sounds have been sent, and it's the same when it hasn't finished playing.。
+     *It only stops when the opening remarks are already in progress and the other party interrupts. guarded by lock
      */
     private var greeting: Job? = null
     // Keep cancelled replies until they finish, even if a replacement is itself interrupted while waiting.
@@ -327,21 +327,21 @@ class CascadeVoiceSession internal constructor(
 
     /**
      * Stops the current reply; the bridge is told so it drops audio already queued.
-     * 开场白例外(见 [greeting]):[byUser] 为对方开口,开场白已经在播才停;Mika 自己的新回复不停开场白,
-     * 开场白没播完之前都不停。Called under [lock].
+     *Exception for opening remarks (see [greeting]): [byUser] speaks for the other party, and the opening remarks are not stopped until the opening remarks are played; Mika's own new reply does not stop opening remarks,
+     *It doesn't stop until the opening credits are finished. Called under [lock].
      */
     private fun interrupt(byUser: Boolean) {
         val opening = greeting?.takeIf { it.isActive }
         if (opening != null && (!byUser || !isAudible())) {
-            // 留着开场白,只撤掉排在它后面、还没出声的回复
+            //Keep the opening line and remove only the replies that are queued behind it and have not yet been spoken.
             reply?.takeIf { it !== opening }?.cancel()
             reply = opening
             return
         }
-        // 开场白这段回复已经结束,送出去的声音还没播完:新回复接在后面说,不清掉还没播的开场白
+        //The reply to the opening statement has ended, and the sent voice has not yet been played: a new reply will follow, and the opening statement that has not yet been played cannot be cleared.
         if (!byUser && reply != null && reply === greeting && isAudible()) return
         greeting = null
-        // 开场白后面排着回复时 reply 指向那条回复,开场白得一起停
+        //When there is a reply lined up after the opening statement, reply points to that reply, and the opening statement must be stopped together.
         opening?.cancel()
         val job = reply ?: return
         reply = null

@@ -24,8 +24,8 @@ internal data class DeveloperOptionsProfile(
 )
 
 /**
- * 系统提供的开发者选项入口按 ROM 和大版本选择。认得的 ROM 只在核对过的大版本上协助,其他版本返回 null,由用户手动操作;
- * 认不出的品牌按原生安卓(AOSP)的设置页试,点不到时引导页退回手动步骤。
+ *The developer options portal provided by the system is selected by ROM and major version. The recognized ROM will only assist the verified major version. Other versions will return null and be manually operated by the user.;
+ *If you don’t recognize the brand, try the settings page of native Android (AOSP). If you can’t click on it, the guide page will return to manual steps.。
  */
 internal object DeveloperOptionsProfiles {
     private val buildNumberLabels = setOf("Build number", "版本号", "版本號", "版本號碼", "版本編號")
@@ -37,7 +37,7 @@ internal object DeveloperOptionsProfiles {
         maxVersionTaps = 7,
         wirelessLayout = WirelessSetupLayout.Standard,
     )
-    // 三星 One UI:「版本号」在「关于手机」下的「软件信息」里
+    // Samsung One UI: "Version Number" is in "Software Information" under "About Phone"
     private val oneUi = aosp.copy(intermediateLabels = setOf("Software information", "软件信息", "軟體資訊", "軟件資訊"))
     private val hyperOs = DeveloperOptionsProfile(
         start = DeveloperOptionsStart.AboutPhone,
@@ -103,7 +103,7 @@ internal object DeveloperOptionsProfiles {
                     16, 17 -> colorOs.copy(wirelessLayout = WirelessSetupLayout.DeveloperOptionsSwitch)
                     else -> null
                 }
-                // OxygenOS 还没核对过,认不出版本也一样:用户手动操作
+                // OxygenOS has not been checked yet, and the same is true if the version cannot be recognized: manual operation by the user
                 else -> null
             }
             VendorFamily.Honor -> magicOs.takeIf { device.skin == SystemSkin.MagicOS && major.isIn(7..11) }

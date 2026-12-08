@@ -39,7 +39,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
 
     fun personalStart(): Boolean = prefs.getBoolean(PERSONAL_START, false)
 
-    /** 用户自己打开 App 时自动点掉开屏广告(Mika 任务里打开的 App 一直会点)。默认开。 */
+    /**When the user opens the app, the opening screen advertisement will be automatically clicked (the app opened in the Mika task will always be clicked). On by default.*/
     fun splashSkip(): Boolean = prefs.getBoolean(SPLASH_SKIP, true)
 
     fun setSplashSkip(on: Boolean) {
@@ -115,8 +115,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 一个工作区(对话沙箱目录)最多占多少 GB;只认 [WORKSPACE_LIMIT_GB] 里的几档,
-     * 没设或存了别的值按默认([DEFAULT_WORKSPACE_LIMIT_GB])算。沙箱命令、文件工具、聊天附件、渠道图片、电脑传来的文件都按它判断工作区余量。
+     *The maximum number of GB that a workspace (session sandbox directory) occupies; only the files in [WORKSPACE_LIMIT_GB] are recognized,
+     *If no other value is set or saved, the default value ([DEFAULT_WORKSPACE_LIMIT_GB]) will be used. Sandbox commands, file tools, chat attachments, channel pictures, and files from the computer are all used to determine the workspace margin.。
      */
     fun workspaceMaxGb(): Int =
         prefs.getInt(WORKSPACE_LIMIT, 0).takeIf { it in WORKSPACE_LIMIT_GB } ?: DEFAULT_WORKSPACE_LIMIT_GB
@@ -158,7 +158,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
 
     fun setExcludeFromRecents(on: Boolean): Boolean = prefs.edit().putBoolean(EXCLUDE_FROM_RECENTS, on).commit()
 
-    /** 运行记录里是否保留读屏画面(screens 目录里的 JPG,明文存在 App 私有目录);关掉后新运行不再存,已有的删掉(#241)。 */
+    /**Whether to keep the screen reading screen in the running record (JPG in the screens directory, the clear text is stored in the App private directory); after turning it off, new runs will no longer be saved, and existing ones will be deleted (#241).*/
     fun keepRunScreens(): Boolean = prefs.getBoolean(KEEP_RUN_SCREENS, true)
 
     fun setKeepRunScreens(on: Boolean) {
@@ -179,8 +179,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 干活时关掉系统动画、结束后还原(见 [com.wangzan101.mika.task.AnimationHold]);默认关,用户可以开。
-     * 系统动画是整台手机共用的:任务在后台屏上跑时用户还在用手机,开着会让用户自己切页面也没有动画。
+     *Turn off system animation when working and restore it after completion (see [com.wangzan101.mika.task.AnimationHold]); it is turned off by default, and the user can turn it on。
+     *System animations are shared by the entire phone: when the task is running on the background screen, the user is still using the phone. If it is turned on, the user will switch pages by himself and there will be no animation.。
      */
     fun animationsOffInTasks(): Boolean = prefs.getBoolean(ANIMATIONS_OFF, false)
 
@@ -188,7 +188,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(ANIMATIONS_OFF, on).commit()
     }
 
-    /** 在 App 里操作的节奏:快(默认)、标准、像人(见 [OperatingPace])。 */
+    /**The pace of operating in the App: fast (default), standard, human-like (see [OperatingPace]).*/
     fun operatingPace(): OperatingPace = OperatingPace.parse(prefs.getString(OPERATING_PACE, null)) ?: OperatingPace.DEFAULT
 
     fun setOperatingPace(pace: OperatingPace) {
@@ -292,7 +292,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
             .commit()
     }
 
-    /** 自定义 logo 的版本号(图在 `files/logo/`,见 `ui/theme/LogoImage.kt`);0 是默认 logo。 */
+    /**The version number of the customized logo (pictured in `files/logo/`, see `ui/theme/LogoImage.kt`); 0 is the default logo.*/
     fun logoVersion(): Long = prefs.getLong(LOGO_VERSION, 0L)
 
     fun logoVersionChanges(): Flow<Long> = callbackFlow {
@@ -462,7 +462,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
-    /** 点开胶囊后扇形里能换的那四格,按从上到下的顺序;没存过或存坏了就是默认四个。 */
+    /**The four spaces that can be changed in the sector after clicking on the capsule are in order from top to bottom; if they have not been saved or have been saved incorrectly, the default four will be used.*/
     fun capsuleSlots(): List<LaunchSlot> = CapsuleLauncher.parse(prefs.getString(CAPSULE_SLOTS, null))
 
     fun setCapsuleSlots(slots: List<LaunchSlot>) {
@@ -478,7 +478,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
-    /** 长按胶囊直接说话;默认开。 */
+    /**Press and hold the capsule to speak directly; it is enabled by default.*/
     fun capsuleHoldToTalk(): Boolean = prefs.getBoolean(CAPSULE_HOLD_TO_TALK, true)
     fun setCapsuleHoldToTalk(on: Boolean) { prefs.edit().putBoolean(CAPSULE_HOLD_TO_TALK, on).commit() }
     fun capsuleHoldToTalkChanges(): Flow<Boolean> = booleanChanges(CAPSULE_HOLD_TO_TALK, ::capsuleHoldToTalk)
@@ -489,22 +489,22 @@ class FeatureFlags(private val prefs: SharedPreferences) {
      */
     fun quitRequested(): Boolean = prefs.getBoolean(QUIT_REQUESTED, false)
 
-    /** [keepSchedules]:定时任务跑完后的自动退出,定时任务的闹钟照排,到点自己恢复([com.wangzan101.mika.MikaQuit.exitAfterSchedule])。 */
+    /**[keepSchedules]: Automatically exit after the scheduled task is completed. The alarm clock for the scheduled task is scheduled and resumes at the specified time ([com.wangzan101.mika.MikaQuit.exitAfterSchedule]).*/
     fun setQuitRequested(on: Boolean, keepSchedules: Boolean = false) {
         prefs.edit().putBoolean(QUIT_REQUESTED, on).putBoolean(QUIT_KEEPS_SCHEDULES, on && keepSchedules).commit()
     }
 
-    /** 这次退出保留了定时任务的闹钟(定时任务跑完后自动退的)。 */
+    /**Exiting this time retains the alarm clock of the scheduled task (it will automatically exit after the scheduled task is completed).*/
     fun quitKeepsSchedules(): Boolean = prefs.getBoolean(QUIT_KEEPS_SCHEDULES, false)
 
-    /** 定时任务的闹钟此刻该不该撤掉:用户点了「完全退出」才撤,定时任务跑完后的自动退出不撤。 */
+    /**Should the alarm clock for a scheduled task be canceled at this moment? It will not be canceled until the user clicks "Complete Exit", but it will not be canceled automatically after the scheduled task is finished.*/
     fun schedulesSuspended(): Boolean = quitRequested() && !quitKeepsSchedules()
 
-    /** 定时任务跑完、手上没别的事时自动退出 Mika;默认关(#962)。 */
+    /**Automatically exit Mika when the scheduled task is finished and there is nothing else on hand; off by default (#962).*/
     fun exitAfterScheduled(): Boolean = prefs.getBoolean(EXIT_AFTER_SCHEDULED, false)
     fun setExitAfterScheduled(on: Boolean) { prefs.edit().putBoolean(EXIT_AFTER_SCHEDULED, on).commit() }
 
-    /** 退出标记的当前值,之后每次改动再发一次。 */
+    /**The current value of the exit flag, and will be sent again every time it is changed.*/
     fun quitChanges(): Flow<Boolean> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == QUIT_REQUESTED) trySend(quitRequested())
@@ -551,7 +551,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         val DEFAULT_ATTACHMENT_FILE_LIMIT_MB = (com.wangzan101.mika.cap.sandbox.Attachments.MAX_BYTES shr 20).toInt()
         /** Selectable tiers (in GB) for the space of a single workspace. */
         val WORKSPACE_LIMIT_GB = listOf(4, 8, 16, 32)
-        /** 工作区上限没设(或存了档位外的值)时按这个算,取自 core 的 [SANDBOX_WORKSPACE_MAX_BYTES]。 */
+        /**When the upper limit of the workspace is not set (or a value outside the range is saved), this calculation is used, which is taken from core's [SANDBOX_WORKSPACE_MAX_BYTES].*/
         val DEFAULT_WORKSPACE_LIMIT_GB = (com.wangzan101.mika.core.cap.sandbox.SANDBOX_WORKSPACE_MAX_BYTES shr 30).toInt()
         private const val SPEED_FLAGS = "speed_flags"
         /**

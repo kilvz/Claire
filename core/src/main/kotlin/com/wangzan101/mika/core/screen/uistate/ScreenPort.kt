@@ -13,7 +13,7 @@ const val DOUBLE_TAP_UNSUPPORTED = "double_tap_unsupported"
 
 const val LONG_PRESS_UNSUPPORTED = "long_press_unsupported"
 
-/** 两次点击之间的间隔:够短才会被认成双击(安卓的双击时限是 300 毫秒)。 */
+/**The interval between two clicks: short enough to be recognized as a double click (Android's double-click time limit is 300 milliseconds).*/
 const val DOUBLE_TAP_GAP_MS = 120L
 
 /** Default duration of a swipe gesture. */
@@ -137,15 +137,15 @@ data class OpenedElsewhere(
 /** Interface events received from the current task's virtual display; notification events may come from the whole device. */
 data class ScreenEvent(val type: String, val packageName: String?, val text: String?)
 
-/** 开屏「跳过」的定向查找结果(见 [ScreenPort.skipScan]):最上面 App 窗口的包、按文字 / 控件 id 命中的少数控件;[width]/[height] 是屏幕像素。 */
+/**Directional search results of "skip" screen opening (see [ScreenPort.skipScan]): the package of the top App window, a few controls hit by text/control id; [width]/[height] are screen pixels.*/
 data class SkipScan(val packageName: String?, val nodes: List<SkipNode>, val width: Int, val height: Int)
 
-/** 一个命中的控件:[bounds] 0–999,[centerX]/[centerY] 像素;[key] 交回 [ScreenPort.clickSkip]。 */
+/**A hit control: [bounds] 0–999, [centerX]/[centerY] pixels; [key] returns [ScreenPort.clickSkip].*/
 data class SkipNode(val key: Int, val text: String, val id: String?, val bounds: List<Int>, val centerX: Int, val centerY: Int)
 
 /**
- * 记住每个 App 点掉过的开屏「跳过」按钮的控件 id(完整的 `包名:id/名字`),下次打开先按它查,一次就命中。
- * 只是程序用的小表,不进 App 知识和提示词;最近点中的排前面。
+ *Remember the control id (complete `package name:id/name`) of the "skip" button that has been clicked in each app. Click it to check it next time you open it. It will hit it once.。
+ *It’s just a small table used by the program, and does not include App knowledge and prompt words; the most recent point is ranked first.。
  */
 interface SplashMemory {
     fun ids(pkg: String): List<String>
@@ -157,7 +157,7 @@ interface SplashMemory {
     }
 }
 
-/** 本机 OCR 从当前屏幕图像读出的文字行，边界采用与无障碍元素相同的 0–999 坐标；[confidence] 是识别给的 0–1 置信度，没有为 null。 */
+/**Lines of text read by native OCR from the current screen image, bounded by the same 0–999 coordinates as accessible elements; [confidence] is the 0–1 confidence given by the recognition, or null if not.*/
 data class VisibleTextLine(val text: String, val bounds: List<Int>, val confidence: Float? = null)
 
 /** Result of the built-in assistant executing a command as the Android shell. */
@@ -239,8 +239,8 @@ interface ScreenPort {
     suspend fun doubleTapRef(ref: String, snapshotId: String): ActionResult = ActionResult.Failed(DOUBLE_TAP_UNSUPPORTED)
     suspend fun doubleTapXY(x: Int, y: Int): ActionResult = ActionResult.Failed(DOUBLE_TAP_UNSUPPORTED)
     /**
-     * 长按:在目标上按住 [holdMs] 毫秒再抬手,用于只在长按时才打开菜单的控件。
-     * 有控件自己的长按动作就发它,没有就在控件中心原地按住;不支持的端口报 long_press_unsupported。
+     *Long press: Press and hold [holdMs] on the target for milliseconds and then raise your hand, used to open the menu control only when long press。
+     *If the control has its own long press action, it will be sent. If not, just press and hold in the center of the control; unsupported ports report long_press_unsupported。
      */
     suspend fun longPressRef(ref: String, snapshotId: String, holdMs: Long): ActionResult = ActionResult.Failed(LONG_PRESS_UNSUPPORTED)
     suspend fun longPressXY(x: Int, y: Int, holdMs: Long): ActionResult = ActionResult.Failed(LONG_PRESS_UNSUPPORTED)
@@ -371,40 +371,40 @@ interface ScreenPort {
      */
     val afterTask: AfterTaskMarks? get() = null
 
-    /** 把用户主屏上正开着的 App 接到 Agent 的屏上接着做;不支持的端口报 unsupported。 */
+    /**Connect the open App on the user's home screen to the Agent's screen and continue; unsupported ports are reported as unsupported.*/
     suspend fun takeUserApp(): ActionResult = ActionResult.Failed("unsupported")
 
-    /** 把 Agent 屏上正在用的 App 挪到用户主屏的最上面(交还给用户)。 */
+    /**Move the App currently being used on the Agent screen to the top of the user's home screen (and return it to the user).*/
     suspend fun presentToUser(): ActionResult = ActionResult.Failed("unsupported")
 
-    /** 屏幕诊断;端口不支持时为 null,由调用方按元素列表粗判。 */
+    /**Screen diagnosis; if the port is not supported, it will be null, and it will be roughly judged by the caller based on the element list.*/
     suspend fun checkScreen(): ScreenCheck? = null
 
     /** Whether the current page is protected by the system against screen capture. */
     suspend fun isProtected(): Boolean = false
 
     /**
-     * 开屏广告的定向查找:让系统在 App 进程里按「跳过 / skip」等字和常见广告控件 id 找,只传回命中的几个,不读整棵树(大页面也快)。
-     * [thorough] 为 false 时只查最常见的字(每查一样都要 App 答一次,刚启动时它正忙)。
-     * [ids] 是记住的按钮 id(见 [SplashMemory]),每轮最先查,命中了这轮就不再查字。不支持的端口为 null。
+     *Targeted search for open-screen ads: Let the system search by words such as "skip/skip" and common ad control IDs in the App process, and only return a few hits without reading the entire tree (large pages are also faster)。
+     *When [thorough] is false, only the most common words are searched (the App needs to answer every search, and it is busy when it is first started)。
+     *[ids] is the remembered button id (see [SplashMemory]). It is checked first in each round. If it is hit in this round, it will no longer be looked up. Unsupported ports are null。
      */
     suspend fun skipScan(thorough: Boolean = true, ids: List<String> = emptyList()): SkipScan? = null
 
-    /** 这台手机上记住的各 App 跳过按钮;不支持的端口什么都不记。 */
+    /**Skip buttons for each app remembered on this phone; nothing is remembered for unsupported ports.*/
     val splashMemory: SplashMemory get() = SplashMemory.None
 
-    /** 最上面 App 窗口里有字或可点的控件数,数到 [cap] 就停:分「开屏页 / 正常页」用。大页面要逐个取节点,慢(秒级),别放在要快的路径上。 */
+    /**There are words or clickable controls in the top App window. Stop when you count to [cap]: divided into "open screen page / normal page". For large pages, you need to fetch nodes one by one, which is slow (on the order of seconds). Don't put them on the path that needs to be fast.*/
     suspend fun pageContent(cap: Int): Int? = null
 
-    /** 点 [skipScan] 最近一次给出的 [key]:对控件(或可点的上层)发无障碍点击,不行再在中心做手势。 */
+    /**Click [skipScan] The last [key] given: Make a barrier-free click on the control (or the upper layer that can be clicked), and you can no longer make gestures in the center.*/
     suspend fun clickSkip(key: Int): Boolean = false
 
-    /** 在 ([x],[y]) 快点一下,不等效果核对(跳过按钮第二次点用,要快);默认走 [tapXY]。 */
+    /**Click quickly on ([x], [y]) without waiting for the effect to be checked (click the skip button a second time, be quick); the default is [tapXY].*/
     suspend fun tapSkip(x: Int, y: Int): Boolean = tapXY(x, y) is ActionResult.Ok
 
-    /** 这块屏上界面变了(内容、页面、窗口)的信号,只是个提醒,不带内容;不支持的端口没有信号。 */
+    /**This signal that the on-screen interface has changed (content, page, window) is just a reminder, without content; there is no signal for unsupported ports.*/
     fun uiChanges(): kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.emptyFlow()
 
-    /** 此刻画面缩成的亮度格子(判动作效果用,见 [FrameGrid.sample]);没有画面、端口不支持时为 null。要便宜:不编码图片。 */
+    /**The brightness grid that the screen is reduced to at this moment (used to determine the action effect, see [FrameGrid.sample]); it is null when there is no screen or the port does not support it. Be cheaper: don't encode images.*/
     suspend fun frameGrid(): FrameGrid? = null
 }

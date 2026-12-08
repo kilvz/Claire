@@ -5,10 +5,10 @@ import com.wangzan101.mika.core.screen.user.CapturedScreen
 import kotlinx.coroutines.launch
 
 /**
- * 别处(默认数字助理)交来的一句话 [words] 和此刻的屏幕 [shot](没有时只发字):和胶囊上的「发送屏幕」一样,发给 [expand] 会展开的那张卡片里的对话,
- * 空闲时接着用户此刻在的那个对话(见 [loadIdle]);之后卡片跟着那个对话看回答。那张卡片没有输入框(要你接管、同意)时,
- * 发进空闲卡片接着的那个对话。胶囊关着时也照样发(卡片挑哪件只看任务状态,不看胶囊显不显示)。
- * 暂停 Mika、教学中不发,提示一句、返回 false;发出后用这句话交给了谁调 [sent]。在主线程调,跑在胶囊的协程里(助手面板收起也不打断)。
+ * A word [words] handed in from elsewhere (default digital assistant) and the current screen [shot]: Same as the "send screen" on the capsule, send to [expand] and the conversation in the card will expand.
+ *When free, continue the conversation the user is currently in (see [loadIdle]); then the card follows that conversation to see the answer. That card has no input box (you need to accept and agree),
+ * Send the idle card to the next conversation. It will still be issued when the capsule is closed (which card to choose only depends on the task status, not whether the capsule is displayed or not))。
+ * Pause Mika, do not send during teaching, prompt a sentence, return false; after sending, use this sentence to give it to whoever adjusts [sent]. Called in the main thread and run in the coroutine of the capsule (it will not be interrupted when the assistant panel is closed))。
  */
 internal fun CapsuleController.handIn(shot: CapturedScreen?, words: String, sent: (CardInputKind) -> Unit): Boolean {
     if (sendBlocked()) return false

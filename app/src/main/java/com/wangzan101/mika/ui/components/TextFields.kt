@@ -54,10 +54,10 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 /**
- * App 内统一的输入框:浅灰底、圆角、不描边;标签在框上方,说明和出错提示在框下方。
- * 参数和顺序照 Material 的 OutlinedTextField,调用方直接换名字即可。
- * [secret] 为真时是密钥/口令框:默认显示成圆点,末尾一个小眼睛([SecretToggle])切换明文,
- * 没指定键盘类型时用密码键盘(输入法不记词)。
+ *Unified input box in the app: light gray background, rounded corners, no stroke; label is above the box, description and error message are below the box。
+ *The parameters and order are as follows: Material's OutlinedTextField, the caller can just change the name。
+ *When [secret] is true, it is the key/password box: it is displayed as a dot by default, and a small eye ([SecretToggle]) at the end switches to plain text,
+ *Use the password keyboard when the keyboard type is not specified (the input method does not remember words)。
  */
 @Composable
 fun MikaTextField(
@@ -181,8 +181,8 @@ fun MikaTextField(
 }
 
 /**
- * 密钥/口令输入框末尾的小眼睛:点一下在圆点和明文之间切换。[MikaTextField] 的 `secret` 自带它,
- * 自己排版的输入框(下划线样式、卡片里的输入行)直接放这个按钮,状态由调用方记。
+ *The little eye at the end of the key/password input box: click to switch between dots and plain text. [MikaTextField] `secret` comes with it,
+ *Put this button directly in the input box of your own typesetting (underline style, input line in the card), and the status is recorded by the caller。
  */
 @Composable
 fun SecretToggle(revealed: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {

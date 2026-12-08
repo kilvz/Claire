@@ -80,8 +80,8 @@ class ProactiveRuntime(
     /** The model, usage and "a task is running" state the decision pass needs; untouched while the decision pass is off. */
     private val triageHooks: TriageHooks,
     /**
-     * 别处(小应用的通知数据来源)此刻要监听连着:为真时这里不请系统解绑(功能关着、锁屏时本来会解绑),
-     * 只照旧不读——关着时不收,锁着时略过、解锁后补收。见 [com.wangzan101.mika.miniapp.NoticeFeedListener]。
+     *Elsewhere (the notification data source of the small application) should be monitored and connected at this moment: when true, the system is not required to unbind here (the function is turned off and the screen is locked).,
+     *Just continue not to read - do not collect when closed, skip when locked, and collect after unlocking. See [com.wangzan101.mika.miniapp.NoticeFeedListener]。
      */
     private val keepBound: () -> Boolean = { false },
 ) {
@@ -175,29 +175,29 @@ class ProactiveRuntime(
 
     @Volatile private var service: NoticeListenerService? = null
 
-    /** 通知栏里现有的通知(phone_data_read kind=notifications 用);监听服务没连上时 null。 */
+    /**Existing notifications in the notification bar (used by phone_data_read kind=notifications); null when the listening service is not connected.*/
     fun activeNotifications(): Array<StatusBarNotification>? = service?.let { runCatching { it.activeNotifications }.getOrNull() }
     private val connected = MutableStateFlow(false)
     val isConnected: StateFlow<Boolean> = connected.asStateFlow()
 
     init {
-        // 主动能力关着时通知数据来源可能已经让监听连上了,运行时是后来(打开主动能力时)才建的:
-        // 连着的照实接过来——对已经绑着的监听,重绑请求什么都不做,不会再有连上的回调
+        //When the active capability is turned off, the notification data source may already have the listener connected. The runtime was built later (when the active capability is turned on):
+        //Accept the connected ones as they are - nothing will be done for the already connected monitors and rebind requests, and there will be no more connected callbacks.
         NoticeListenerService.current?.let {
             service = it
             connected.value = true
         }
     }
 
-    /** 「应用访问」设置读不读得出来(设置页的状态卡用;没在看守时也是准的)。读不出来时主动能力整个停着。 */
+    /**The "Application Access" setting can be read or not (the status card of the settings page is used; it is also accurate when not being watched). When it cannot be read out, the active ability is completely stopped.*/
     val accessKnown: Flow<Boolean> = accessChanges.map { it.known }.distinctUntilChanged()
     fun accessKnownNow(): Boolean = access().known
     /** The watch that only exists while running (feature on and not in "fully exited"): lock broadcasts and state collection. */
     private var watching: Job? = null
     private var receiver: BroadcastReceiver? = null
-    /** 别的显示组醒着时主屏灭了没有 SCREEN_OFF:看主屏自己的状态变化补上。 */
+    /**If the main screen of other display groups is turned off when they are awake, there is no SCREEN_OFF: See the status changes of the main screen to make up for it.*/
     private var unwatchMain: (() -> Unit)? = null
-    /** 请过重绑之后等着看连上没有的那一下(见 [reconnectLater])。 */
+    /**Please wait for the unconnected one after rebinding (see [reconnectLater]).*/
     private var reconnecting: Job? = null
 
     /** The master switch: the entry is on the settings home page, visible and switchable in every build. */
@@ -573,9 +573,9 @@ class ProactiveRuntime(
     }
 
     /**
-     * 解绑请求发出后系统就不再送回调了,断开的回调可能晚到:请求发出去就当已断开,
-     * 免得这段时间里解锁被当成「还连着」而不去重绑。
-     * 别处要监听连着([keepBound])时不解绑:还连着,[connected] 照实留着,解锁时按「还连着」直接补收。
+     *After the unbinding request is sent, the system will no longer send callbacks, and the disconnection callback may arrive late: the request is sent as if it has been disconnected.,
+     *In order to prevent the unlocking during this period from being regarded as "still connected" and not rebinding.。
+     *If you want to monitor the connection ([keepBound]) elsewhere, do not unbind: If it is still connected, keep [connected] as it is. When unlocked, press "Still Connected" to directly collect it.。
      */
     private fun unbind() {
         if (runCatching(keepBound).getOrDefault(false)) return
@@ -652,8 +652,8 @@ class ProactiveRuntime(
     }
 
     /**
-     * 清单里监听组件默认是停用的(没用过这个功能的人,系统「通知使用权」列表里没有 Mika);第一次打开功能时启用,
-     * 之后不再停用(停用会让系统收回使用权,见 [setEnabled])。和小应用的通知数据来源共用 [ListenerComponent]。
+     *The listening component in the list is disabled by default (for those who have not used this function, Mika is not in the system "Notification Rights" list); it is enabled when the function is turned on for the first time.,
+     *It will not be deactivated afterwards (deactivation will allow the system to take back usage rights, see [setEnabled]). Shared with the notification data source of the applet [ListenerComponent]。
      */
     private fun enableComponent() = ListenerComponent.enable(app)
 

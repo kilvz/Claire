@@ -5,16 +5,16 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
 /**
- * 历史里工具调用的参数回传给模型时统一走这里。模型给出的参数可能不是合法 JSON 对象(截断、多余文字、数组……),
- * 原样回传会让下一轮请求被服务端 400 拒掉,任务卡死;四家适配器一律换成空对象 `{}` 再发。
- * 参数不对这件事已经在这一步的工具结果里告诉过模型了。
+ *Parameters called by tools in history are passed here when passed back to the model. The parameters given by the model may not be legal JSON objects (truncation, extra text, arrays...),
+ *Returning the request as it is will cause the next round of requests to be rejected by the server with a 400 error and the task will be stuck; all four adapters will replace it with an empty object `{}` and then send it again.。
+ *The fact that the parameters are incorrect has been told to the model in the tool results of this step.。
  */
 internal object ToolArgs {
-    /** 参数作为 JSON 对象(Anthropic `input`、Gemini `args`)。 */
+    /**Parameters as JSON objects (Anthropic `input`, Gemini `args`).*/
     fun obj(argsJson: String): JsonObject =
         runCatching { Json.parseToJsonElement(argsJson).jsonObject }.getOrDefault(JsonObject(emptyMap()))
 
-    /** 参数作为 JSON 字符串(OpenAI 兼容、Responses 的 `arguments`):合法对象原样发,否则 `{}`。 */
+    /**Parameters as JSON strings (OpenAI compatible, `arguments` for Responses): legal objects are sent as is, otherwise `{}`.*/
     fun wire(argsJson: String): String =
         if (runCatching { Json.parseToJsonElement(argsJson).jsonObject }.isSuccess) argsJson else "{}"
 }

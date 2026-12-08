@@ -1,12 +1,12 @@
 package com.wangzan101.mika.voice
 
 /**
- * 不用手指按着的说话(点一下开始,如胶囊扇形的「说话」、读屏的「说话」、助手面板点麦克风)按音量判断说完了没有。
- * 手机自带识别自己会断句,说完就给结果;本机语音包、服务商整段转写、流式识别都不会自己停,没有这一层就会一直录到封顶。
+ *Speak without pressing your finger (click to start, such as "Speak" in the capsule sector, "Speak" in screen reading, or click the microphone on the assistant panel) to judge whether you have finished speaking by pressing the volume。
+ *The mobile phone's built-in recognition will segment sentences by itself and give you the result after you finish speaking; the native voice package, the service provider's entire paragraph transcription, and the streaming recognition will not stop by themselves. Without this layer, the recording will continue until the limit.。
  *
- * 喂 [SpeechEvent.Level] 的音量(0..1,和波形同一个刻度)。听到过说话(音量到 [speechLevel])之后,
- * 连续 [silenceMs] 都低于 [quietLevel] 就算说完;一直没听到说话,[noSpeechMs] 后也停(交出去的是空的,界面说没听清)。
- * 只在主线程用。
+ *Feed the volume of [SpeechEvent.Level] (0..1, the same scale as the waveform). After hearing speech (volume to [speechLevel]),
+ *Even if [silenceMs] is lower than [quietLevel] continuously, even if you finish speaking; you have not heard the speech, and it will stop after [noSpeechMs] (the handover is empty, the interface says that you can't hear clearly)。
+ *Only used in main thread。
  */
 class SpeechEndDetector(
     private val speechLevel: Float = SPEECH_LEVEL,
@@ -18,7 +18,7 @@ class SpeechEndDetector(
     private var heard = false
     private var quietSince = -1L
 
-    /** 收到一个音量;返回 true 表示这段话说完了,该收尾。 */
+    /**A volume is received; returning true indicates that the sentence is finished and it is time to wrap up.*/
     fun onLevel(level: Float, now: Long): Boolean {
         if (startedAt < 0) startedAt = now
         if (level >= speechLevel) {

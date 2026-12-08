@@ -92,7 +92,7 @@ data class TelegramMessage(
     val photo: List<TelegramPhotoSize>? = null,
     val document: TelegramDocument? = null,
     @SerialName("reply_to_message") val replyToMessage: TelegramMessage? = null,
-    // 下面几种 Mika 收不了,只看有没有,内容不解析
+    //Mika cannot accept the following types. It only checks whether they are available, but does not analyze the content.
     val voice: JsonElement? = null,
     val audio: JsonElement? = null,
     val video: JsonElement? = null,
@@ -102,7 +102,7 @@ data class TelegramMessage(
 ) {
     fun userText(): String = (text ?: caption).orEmpty().trim()
 
-    /** 带了图片以外的附件(语音、音频、视频、动图、贴纸、不是图片的文件)。 */
+    /**Attachments other than pictures were brought (voice, audio, video, animation, stickers, files other than pictures).*/
     fun hasNonImageAttachment(): Boolean =
         voice != null || audio != null || video != null || videoNote != null || animation != null || sticker != null ||
             (document != null && !document.mimeType.orEmpty().lowercase().startsWith("image/"))
@@ -163,8 +163,8 @@ class TelegramApiException(val code: Int, message: String) : IOException(message
 class TelegramHttpException(val httpCode: Int) : IOException("Telegram HTTP $httpCode")
 
 /**
- * Bot API 拒绝了这个 token(401 撤销、404 作废):重试不会好,要用户重新绑定。
- * 错误体能解析时是 [TelegramApiException],解析不了时是 [TelegramHttpException],两种都算。
+ *Bot API rejected this token (401 Revoked, 404 Invalid): Retrying will not work and the user will be required to rebind.。
+ *When the error body can be parsed, it is [TelegramApiException]. When it cannot be parsed, it is [TelegramHttpException]. Both are considered.。
  */
 fun Throwable.isRevokedToken(): Boolean = when (this) {
     is TelegramApiException -> code == 401 || code == 404

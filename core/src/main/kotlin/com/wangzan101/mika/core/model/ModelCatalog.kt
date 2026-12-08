@@ -177,7 +177,7 @@ class ModelCatalog(private val http: OkHttpClient) {
         val base = endpoint(baseUrl.trim().trimEnd('/').removeSuffix("/v1"), "/v1/models") ?: return@run badUrl()
         val all = mutableListOf<ListedModel>()
         var after: String? = null
-        // 有的中转网关不认 `limit` 或干脆没有列模型接口,回一个笼统的 400:先去掉参数再要一次,还是 400 就当不支持列模型,让用户手填
+        //Some transit gateways do not recognize `limit` or simply do not have a column model interface, and return a general 400: Remove the parameters first and ask again. If it is still 400, it is assumed that the column model is not supported and the user is asked to fill it in manually.
         var limit = true
         repeat(MAX_PAGES) {
             val url = base.newBuilder().apply { if (limit) addQueryParameter("limit", "1000") }
@@ -380,7 +380,7 @@ class ModelCatalog(private val http: OkHttpClient) {
 
     private class Failure(val result: ModelListResult.Failed) : Exception(result.message)
 
-    /** 归不进已知原因的 400(见 [failureFor] 的最后一档)。 */
+    /**400 that does not fall into the known cause (see the last file of [failureFor]).*/
     private fun Result<JsonObject>.isBadRequest(): Boolean = (exceptionOrNull() as? Failure)?.result?.let {
         it.reason == ListFailure.BadResponse && (it.detail == "HTTP 400" || it.detail.startsWith("HTTP 400:"))
     } == true
@@ -406,13 +406,13 @@ class ModelCatalog(private val http: OkHttpClient) {
         status == 401 -> ModelListResult.Failed(ListFailure.Auth)
         // A 403 with insufficient_quota means the quota is used up, not an invalid key; keep the same order as [ModelHttp.openAiError] (quota before 403).
         status == 402 || body.contains("insufficient_quota") -> ModelListResult.Failed(ListFailure.Quota)
-        // Gemini 对无效 Key 回 400 INVALID_ARGUMENT,原因写在内容里
+        //Gemini returns 400 INVALID_ARGUMENT for invalid Key, the reason is written in the content
         ModelHttp.isGeminiInvalidKey(status, body) -> ModelListResult.Failed(ListFailure.Auth)
         status == 429 -> ModelListResult.Failed(ListFailure.RateLimited)
         status == 404 || status == 405 || status == 501 -> ModelListResult.Failed(ListFailure.NotSupported)
         status in 500..599 -> ModelListResult.Failed(ListFailure.Server, "HTTP $status")
         status == 403 -> ModelListResult.Failed(ListFailure.Auth)
-        // 归不进上面任何一种:带上服务端 JSON 里的原话;不是 JSON 的(反向代理的 HTML 页)只留状态码
+        //Does not fall into any of the above: bring the original words in the server-side JSON; if it is not JSON (reverse proxy HTML page), only leave the status code
         else -> ModelListResult.Failed(
             ListFailure.BadResponse,
             "HTTP $status" + ModelAccessErrors.jsonDetail(body).let { if (it.isEmpty()) "" else ": $it" },

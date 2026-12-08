@@ -39,8 +39,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 /**
- * 设置 › 记住的操作路线:[routes] 为空表示还没读出来。可以全部清除(先确认)、逐条分享、删除(先确认)、
- * 把自动停用的路线重新启用、导入别人分享的路线(预览确认后经 [onImport] 收下;第二个参数为真表示覆盖本机同一路线)。
+ *Settings › Remembered operation routes: [routes] is empty to indicate that it has not been read yet. You can clear them all (confirm first), share them one by one, or delete them (confirm first).、
+ *Reactivate automatically deactivated routes and import routes shared by others (accept via [onImport] after preview confirmation; the second parameter is true to overwrite the same route on this machine)。
  */
 @Composable
 fun RoutesScreen(
@@ -128,14 +128,14 @@ fun RoutesScreen(
     }
 }
 
-/** 列表里一条路线的说明:涉及的 App 和步数。 */
+/**A description of a route in the list: Apps involved and number of steps.*/
 internal fun routeSubtitle(context: Context, r: Route): String =
     (r.packages.map { appName(context, it) } + tr(R.string.routes_step_count, r.steps.size)).joinToString(" · ")
 
-/** App 的显示名;没装时就是包名。 */
+/**The display name of the App; when not installed, it is the package name.*/
 internal fun appName(context: Context, pkg: String): String = ConfirmationNotifier.appLabel(context, pkg)
 
-/** 走系统分享发出去:内容是 [RouteImport.export] 的 JSON 文字,对方粘贴或存成文件都能导入。 */
+/**Share it through the system: the content is the JSON text of [RouteImport.export], which can be imported by the other party by pasting it or saving it as a file.*/
 private fun shareRoute(context: Context, r: Route) {
     val name = RouteImport.displayName(r)
     runCatching {

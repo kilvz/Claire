@@ -46,7 +46,7 @@ class ArkSeedanceModel(
     private val pollMs: Long = 5_000,
     private val timeoutMs: Long = 30 * 60_000,
     private val keySupplier: (() -> String?)? = null,
-    /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
+    /**When the key is rejected by the upstream (429/401/403), an HTTP status code callback is provided; the wiring department determines cooling (429) or exhaustion (401/403) based on the status.*/
     private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
 ) : VideoModel {
     override val name: String get() = model
@@ -56,12 +56,12 @@ class ArkSeedanceModel(
 
     private fun resolveKey(): String = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
 
-    /** 提交用的客户端:连接失败不由 OkHttp 悄悄重发,免得一次生成建出两个付费任务。 */
+    /**Client used for submission: OkHttp will not quietly resend the connection failure to avoid creating two paid tasks at once.*/
     private val submitHttp = http.newBuilder().retryOnConnectionFailure(false).build()
 
     override suspend fun generate(request: VideoRequest, onProgress: suspend (VideoJobStage) -> Unit): VideoOutput {
         check(request)
-        // 任务建好之后查询、取消都用提交时那把密钥:换一把去查,服务商认的不是同一个任务
+        //After the task is created, the same key used when you submitted it will be used for querying and canceling. If you check it with another one, the service provider will not recognize it as the same task.
         val submitted = submit(request)
         val jobId = submitted.jobId
         val outcome = try {
@@ -108,8 +108,8 @@ class ArkSeedanceModel(
     }
 
     /**
-     * 提交:密钥池里的一把被拒(429/401/403)时记账并换下一把重发;网络断开、提交结果不确定([VideoModelError.Unconfirmed])
-     * 不是密钥的事,照旧抛,不让上层当作没提交而重发。
+     *Submit: When one key in the key pool is rejected (429/401/403), it will be recorded and replaced with the next one and resent; the network is disconnected and the submission result is uncertain ([VideoModelError.Unconfirmed])
+     *It is not a matter of the key, so throw it away as usual, so that the upper layer will not treat it as not submitted and resend it.。
      */
     private suspend fun submit(request: VideoRequest): Submitted = withKeyRotationOnFailure(::resolveKey, onKeyRejected) { key ->
         val req = Request.Builder().url("$root/contents/generations/tasks")
@@ -128,7 +128,7 @@ class ArkSeedanceModel(
         Submitted(parseJobId(submitted.body), key.orEmpty())
     }
 
-    /** 建好的任务和建它用的那把密钥。 */
+    /**The created task and the key used to create it.*/
     private class Submitted(val jobId: String, val key: String)
 
     private class Done(val url: String, val durationSec: Int?)
@@ -171,7 +171,7 @@ class ArkSeedanceModel(
         }
     }
 
-    /** 尽力取消:不等太久、不被取消打断、失败也不抛。 */
+    /**Try your best to cancel: don’t wait too long, don’t be interrupted by cancellation, and don’t throw away if you fail.*/
     private suspend fun abandon(jobId: String, key: String) {
         withContext(NonCancellable) {
             withTimeoutOrNull(CANCEL_TIMEOUT_MS) { runCatching { HttpSupport.execute(http, task(jobId, key).delete().build()) } }

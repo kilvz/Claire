@@ -136,13 +136,13 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     internal val runningCalls get() = if (callRuntime.isInitialized()) calls else null
     val callPort by lazy { com.wangzan101.mika.calls.AndroidPhoneCallPort(calls) }
 
-    /** 手机数据工具(短信、通话记录、联系人、日历、健康、设置……)的 App 侧实现。 */
+    /** App-side implementation of mobile phone data tools (text messages, call logs, contacts, calendar, health, settings...).*/
     val phoneData by lazy {
         val phone = com.wangzan101.mika.cap.phone.PhoneServices.of(this)
         com.wangzan101.mika.cap.phonedata.AndroidPhoneData(this, { phone.shellManager.commandRunner }, { phone.hub.shell.value })
     }
 
-    /** Web 控制台读的对话与运行中任务;只读,不参与任务执行。 */
+    /** Web console reads conversations and running tasks; it is read-only and does not participate in task execution.*/
     val remoteCompanion by lazy {
         com.wangzan101.mika.chat.RemoteConversationReader(conversations) { taskState.runs.value }
     }
@@ -161,15 +161,15 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 com.wangzan101.mika.settings.KeystoreKeyCipher("mika-telegram-account")))
     }
 
-    /** Discord 渠道：Bot Token、Gateway 监听与渠道适配器；任务仍由 TaskService 执行。 */
+    /** Discord channel: Bot Token, Gateway listener and channel adapter; tasks are still performed by TaskService.*/
     val discord by lazy { com.wangzan101.mika.discord.DiscordRuntime(this) }
 
-    /** Slack 渠道：Bot/App Token、Socket Mode 监听与渠道适配器；任务仍由 TaskService 执行。 */
+    /** Slack channel: Bot/App Token, Socket Mode listening and channel adapter; tasks are still executed by TaskService.*/
     val slack by lazy { com.wangzan101.mika.slack.SlackRuntime(this) }
 
     /**
-     * 远程渠道登记表:按 id 找渠道、问能否解锁、启动时拉起、完全退出时停下都走这里。
-     * 新增渠道在这里加一行(再加设置页入口、清单里的服务、备份列表里的加密文件各一行)。
+   * Remote channel registration form: Use this to find a channel by ID, ask if it can be unlocked, pull up when starting, and stop when completely exiting.。
+   * Add a line here for the new channel (plus one line each for the settings page entry, the service in the list, and the encrypted file in the backup list))。
      */
     val channels by lazy {
         com.wangzan101.mika.channel.RemoteChannels(listOf(
@@ -180,7 +180,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         ))
     }
 
-    /** 本机授权的主屏唤醒/解锁；电脑连接和无人值守定时任务共用同一条确定性流程。 */
+    /** Locally authorized home screen wake/unlock; computer connection and unattended scheduled tasks share the same deterministic process.*/
     val deviceAccess by lazy { com.wangzan101.mika.device.AndroidDeviceAccess(this) { phone.hub.shell.value } }
 
     /**
@@ -354,7 +354,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     /** Project definitions: one per process. */
     val projects: ProjectStore by lazy { ProjectStore(this) }
 
-    /** 项目级环境变量(加密):项目工作区里跑的命令都带上。 */
+    /** Project-level environment variables (encrypted): All commands run in the project workspace are included.*/
     val projectEnv: ProjectEnvStore by lazy {
         ProjectEnvStore(
             java.io.File(filesDir, ProjectEnvStore.DIRECTORY),
@@ -362,11 +362,11 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         )
     }
 
-    /** 沙箱工作区 [wire] 自带的环境变量:项目工作区给项目的,对话自己的工作区没有。 */
+    /** Sandbox workspace [wire] comes with environment variables: the project workspace is for the project, but the dialogue's own workspace does not.*/
     fun workspaceEnv(wire: String): Map<String, String> =
         (WorkspaceKey.parse(wire) as? WorkspaceKey.Project)?.let { projectEnv.get(it.id) }.orEmpty()
 
-    /** 对话编号到工作区的解析器(不依赖 [chat] 避免循环 lazy)。 */
+    /** Parser of conversation numbers into workspaces (does not rely on [chat] to avoid lazy loops).*/
     val workspaceResolver: WorkspaceResolver by lazy { WorkspaceResolver(conversations, projects) }
 
     /** Drafts from system share that have not been sent yet, and their private attachment copies. */
@@ -440,7 +440,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         com.wangzan101.mika.settings.AppAccessStore(java.io.File(filesDir, "app-access.json"))
     }
 
-    // 要写在 [proactive] 前面:委托在构造时按声明顺序取
+    // To be written in front of [proactive]: the delegate is taken in the order of declaration during construction
     private val proactiveLazy = lazy {
         com.wangzan101.mika.proactive.ProactiveRuntime.create(this,
             { com.wangzan101.mika.proactive.AppGate.of(appAccess.current()) },
@@ -450,18 +450,18 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             tokensToday = { usage.proactiveTokensToday() }, callsToday = { usage.proactiveCallsToday() },
             usageVersion = { usage.version }, busy = taskState.busy,
         ),
-            // 小应用的通知数据来源开着时监听要一直连着(主动能力关着、锁屏时也是)
+            // When the notification data source of the small application is turned on, the monitoring should always be connected (the active function is turned off and the screen is locked as well).
             keepBound = { com.wangzan101.mika.miniapp.NoticeFeedListener.keepBound(this) },
         ) { phone.shellManager.commandRunner }
     }
 
-    /** 主动能力:通知白名单、监听与本机收件箱。 */
+    /** Active capabilities: notification whitelisting, listening and native inbox.*/
     val proactive by proactiveLazy
 
-    /** [proactive] 建过没有。通知监听在主动能力关着、又还没建过时不为通知数据来源把它建起来。 */
+    /** [proactive] Has it been built? The notification listener does not build the notification data source when the active capability is turned off and has not yet been built.*/
     val proactiveCreated: Boolean get() = proactiveLazy.isInitialized()
 
-    /** 首页推荐任务。文件还不存在时,由界面用当前语言的内置示例初始化一次。 */
+    /** Recommended tasks on the home page. When the file does not exist yet, the interface will initialize it once with the built-in example of the current language.*/
     val recommendedTasks: com.wangzan101.mika.settings.RecommendedTaskStore by lazy {
         com.wangzan101.mika.settings.RecommendedTaskStore(java.io.File(filesDir, com.wangzan101.mika.settings.RecommendedTaskStore.FILE))
     }
@@ -476,7 +476,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     /** The global ask / autonomous setting and each task's own copy; the "autonomous mode" in developer options is changed through this. */
     val approvalControl: ApprovalControl by lazy { ApprovalControl(approvals) }
 
-    /** 各 Run 的队列与展示状态跟 App 进程走，Service 重建时继续使用同一份。 */
+    /** The queue and display status of each Run follow the App process, and the same copy will continue to be used when the Service is rebuilt.*/
     val taskState: TaskCenterState by lazy {
         TaskCenterState(getSystemService(android.app.ActivityManager::class.java).isLowRamDevice)
     }
@@ -653,7 +653,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             endedRunIds = taskState.endedRunIds,
             shownTask = taskState.shownTask,
             activeConversations = taskState.activeConversations,
-            // 给人看的那句(见 TaskRun.shownGoal):数据来源的 Run 显示它的名字,条件检查显示条件原文,别的显示 goal
+            // The sentence for people to see (see TaskRun.shownGoal): the Run of the data source displays its name, the condition check displays the original text of the condition, and the other displays the goal
             runGoal = { taskState.run(it)?.shownGoal },
             runState = { taskState.run(it)?.state },
             runStage = { taskState.run(it)?.takeoverStage },
@@ -773,10 +773,10 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
 
     override fun onCreate() {
         super.onCreate()
-        // 最先装上:之后的启动工作出错也有记录;顺带补记系统记下的上次退出(ANR、native 崩溃、低内存),数一下是不是连着崩
+        // Install it first: subsequent startup errors are also recorded; by the way, make a note of the last exit (ANR, native crash, low memory) recorded by the system, and count whether there are consecutive crashes.
         MikaLog.init(filesDir)
         com.wangzan101.mika.diag.CrashGuard.install(this)
-        // 环形日志定期落盘(没有新的就不写)
+        // The ring log is posted regularly (if there is no new one, it will not be written)
         scope.launch(Dispatchers.IO) {
             while (true) {
                 kotlinx.coroutines.delay(LOG_FLUSH_MS)
@@ -791,7 +791,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             runCatching { updateMirrors.ensureLoaded() }
             runCatching { com.wangzan101.mika.task.AndroidDeviceFiles.cleanupStaging(SandboxDirs(this@MikaApp)) }
                 .onFailure { MikaLog.w("MikaImport", "Could not clean device import staging", it) }
-            // 离线语音包:上次没下完的 staging、旧版本、清单里已没有的包
+            // Offline voice packages: staging that was not downloaded last time, old versions, packages that are no longer in the list
             runCatching {
                 // Same store and manifest as the voice catalog (see VoiceModelEnvironment)
                 val voice = com.wangzan101.mika.voice.model.VoiceModelEnvironment.get(this@MikaApp)
@@ -811,7 +811,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         AppLanguage.applyDefaultLocale(this)
         // Prompts sent to the model are always English, whatever the UI language.
         UiText.source = ResourceTexts { AppLanguage.resources(this) }
-        // core 的任务失败、停止原因按失败码取当前语言的文案
+        // The task failure and stop reasons of core are obtained according to the failure code and the copywriting in the current language is obtained.
         com.wangzan101.mika.core.agent.FailureTexts.localized = { com.wangzan101.mika.task.failureText(it) }
         com.wangzan101.mika.i18n.ClockFormat.uses24Hour = { android.text.format.DateFormat.is24HourFormat(this) }
         teach = TeachRuntime(this, taskState)
@@ -846,24 +846,24 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         ).start()
         // Changes left behind by the previous abnormal exit (App muted) are restored here
         scope.launch { taskRecovery.recover() }
-        // 上次进程被杀时没结束的运行:现在就标为中断并告知,不等任务服务起来
+        // The operation that was not completed when the last process was killed: mark it as interrupted now and notify it, and wait until the task is served.
         if (!quit) runRecovery.recover().let { if (it.isNotEmpty()) MikaLog.w("MikaTask", "${it.size} runs interrupted by process restart") }
-        // 用户已绑定并打开微信渠道时恢复监听；完全退出期间由各运行入口统一拒绝补起
-        // 短时间里连着崩:先不自动拉起渠道和主动能力(它们常是被拉起后又崩的那一环);用户亲手打开 Mika 时再补上(见 [resumeSkippedAutoStart])
+        // Monitoring is resumed when the user has bound and opened the WeChat channel; during the complete exit period, all operating entrances will uniformly refuse to re-start.
+        // Continuous crashes in a short period of time: do not automatically pull up channels and active abilities first (they are often the link that is pulled up and then crash); make up for it when the user opens Mika by hand (see [resumeSkippedAutoStart])
         if (com.wangzan101.mika.diag.CrashGuard.crashLoop) skippedAutoStart = true
         else {
             channels.ensureRunning()
             if (flags.proactive()) proactive.start(paused = quit)
         }
-        // 小应用的通知数据来源开着时启用监听、请系统绑上(不看主动能力);退出期间不绑,重新打开时再对一遍
+        // Enable monitoring when the notification data source of the mini application is open, please bind it to the system (regardless of the active ability); do not bind it during exit, and check again when reopening
         if (!quit) scope.launch(Dispatchers.IO) { com.wangzan101.mika.miniapp.NoticeFeedListener.sync(this@MikaApp) }
-        // 先对一下设备时区;退出期间不排闹钟,重新打开时再补排
+        // Check the device time zone first; the alarm will not be scheduled during exit and will be rescheduled when reopening.
         if (!quit) scope.launch(Dispatchers.IO) { runCatching { TriggerRuntime.syncTimeZone(this@MikaApp); TriggerRuntime.rearm(this@MikaApp) } }
         // Auto archive: move conversations with no new messages for too long into the archive (runs only when enabled in settings); during a quit, catch up next time Claire is opened
         if (!quit) autoArchiveNow()
-        // 给电脑跑的「经 USB 连接」脚本;顺带清掉上次开机留下的 USB 连接信息
+        // A "Connect via USB" script that runs on the computer; by the way, it clears the USB connection information left behind by the last boot.
         scope.launch(Dispatchers.IO) { runCatching { mcp.writeUsbScript() }.onFailure { MikaLog.w("MikaMcp", "cannot write USB script", it) } }
-        // 上次导出写到一半被杀留下的空壳条目
+        // Empty shell entries left behind by being killed halfway through the last export.
         scope.launch { runCatching { ShareExporter(this@MikaApp).cleanPending() } }
         // Empty shell entries left by the previous music library save that was killed halfway
         scope.launch { runCatching { com.wangzan101.mika.cap.audio.AudioExporter(this@MikaApp).cleanPending() } }
@@ -880,15 +880,15 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         scope.launch(Dispatchers.IO) { runCatching { java.io.File(cacheDir, VIDEO_PLAY_DIR).deleteRecursively() } }
         // Generated videos left half-downloaded by a previous process
         scope.launch(Dispatchers.IO) { runCatching { java.io.File(cacheDir, com.wangzan101.mika.media.AndroidVideoGenerationPort.CACHE_DIR).deleteRecursively() } }
-        // 上次通话中进程被杀留下的录音临时文件(两路原始音频未加密)
+        // Temporary recording files left by the process being killed during the last call (the two original audio channels are not encrypted)
         scope.launch(Dispatchers.IO) { runCatching { com.wangzan101.mika.calls.CallRecordings.cleanupTemp(java.io.File(filesDir, "call-recordings")) } }
-        // 更新已经装上后,关于页下好的安装包
+        // After the update has been installed, click the installation package under the About page.
         scope.launch(Dispatchers.IO) { runCatching { apkUpdater.dropInstalled() } }
         // If the runtime environment is not ready (first launch, after a Claire upgrade), prepare it in the background: no network access, invisible to the user
         if (!quit) RuntimePreparer.ensure(this)
-        // 导入的技能的文件跟打包的脚本一起同步进沙箱
+        // The imported skill files are synchronized into the sandbox together with the packaged scripts.
         SkillsSync.imported = { memory.skills().importedFiles() }
-        // 沙箱就绪(启动时已就绪,或刚装好)就把技能目录核对一次:App 更新带来的脚本马上能用
+        // When the sandbox is ready (ready at startup, or just installed), check the skill directory: the scripts brought by the App update will be available immediately.
         scope.launch {
             SandboxState.get(this@MikaApp).status.first { it is SandboxStatus.Ready }
             val state = SandboxState.get(this@MikaApp)
@@ -932,10 +932,10 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         environment.migrateLegacy(source)
     }
 
-    /** 这次进程起来时因为连着崩跳过了自动拉起;用户亲手打开 Mika 后由 [resumeSkippedAutoStart] 补上。 */
+    /** This time when the process was started, it was automatically pulled up due to continuous crashes; the user opened Mika manually and used [resumeSkippedAutoStart] to make up for it.*/
     @Volatile private var skippedAutoStart = false
 
-    /** 用户亲手打开了 Mika:启动时因为连着崩跳过的自动拉起现在补上(渠道和电脑连接由界面自己补)。 */
+    /** The user opened Mika himself: the automatic pull-up due to continuous crashes during startup is now fixed (the channel and computer connection are fixed by the interface itself).*/
     fun resumeSkippedAutoStart() {
         if (!skippedAutoStart) return
         skippedAutoStart = false
@@ -943,7 +943,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         if (flags.proactive()) proactive.start(paused = flags.quitRequested())
     }
 
-    /** 用户重新打开 Mika:补上退出时略过的启动工作(见 [com.wangzan101.mika.MikaQuit])。 */
+    /** The user reopens Mika: make up for the startup work that was skipped when exiting (see [com.wangzan101.mika.MikaQuit]).*/
     fun resumeAfterQuit() {
         runRecovery.recover()
         RuntimePreparer.ensure(this)
@@ -964,5 +964,5 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
 /** Playback copy directory for an opened chat video card (under cacheDir); matches res/xml/video_playback_files.xml. */
 private const val VIDEO_PLAY_DIR = "videoplay"
 
-/** 环形日志多久落一次盘。 */
+/** How often the circular log is dropped.*/
 private const val LOG_FLUSH_MS = 5 * 60_000L

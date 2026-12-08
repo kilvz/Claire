@@ -122,9 +122,9 @@ class ChatViewModel(
     internal val generatedPhotos: StateFlow<List<com.wangzan101.mika.core.agent.GeneratedPhoto>> = MutableStateFlow(emptyList()),
     /** Video the current task generated and left in the workspace; cleared by the service when the task starts. */
     internal val generatedVideos: StateFlow<List<com.wangzan101.mika.core.agent.GeneratedVideo>> = MutableStateFlow(emptyList()),
-    /** 当前任务存的小应用、往小应用里写的几批;任务开始时由服务清空。 */
+    /** The mini-applications stored in the current task and the batches written to the mini-applications are cleared by the service when the task starts.*/
     internal val generatedMiniApps: StateFlow<List<com.wangzan101.mika.core.miniapp.MiniAppMark>> = MutableStateFlow(emptyList()),
-    /** 把选中的文件(内容 URI 字符串)复制进对话工作区的 inbox/。 */
+    /** Copies the selected file (content URI string) into inbox/ in the conversation workspace.*/
     internal val importAttachments: suspend (conversationId: String, uris: List<String>) -> ImportResult = { _, _ -> ImportResult(emptyList(), emptyList()) },
     /** Reads the name, size and whether it is a photo for the selected files (content URI strings); the caller moves disk work onto a background thread. */
     internal val describeAttachments: suspend (uris: List<String>) -> List<PendingAttachment> = { uris -> uris.map { PendingAttachment(it, it.substringAfterLast('/'), 0L) } },
@@ -310,7 +310,7 @@ class ChatViewModel(
         updateSettings { it.copy(main = choice) }
     }
 
-    /** 这个对话主模型的思考档位；null 跟随全局设置。同样只影响下一次任务。 */
+    /** The thinking gear of this conversation's main model; null follows the global setting. It also only affects the next mission.*/
     fun chooseReasoningEffort(effort: String?) {
         if (mainModels == null) return
         updateSettings { it.copy(effort = effort) }

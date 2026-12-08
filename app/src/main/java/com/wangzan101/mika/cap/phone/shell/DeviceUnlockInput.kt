@@ -27,21 +27,21 @@ import com.wangzan101.mika.device.MainScreen
  */
 internal class DeviceUnlockInput(private val context: Context, private val inject: (InputEvent) -> Boolean,
     private val injectTo: (InputEvent, Int) -> Boolean, private val command: (List<String>) -> Boolean,
-    /** 只点亮主屏所在的显示组,见 [DisplayWake];系统没有这条路时返回 false。 */
+    /** Only light up the display group where the main screen is located, see [DisplayWake]; return false if the system does not have this path.*/
     private val wakeMain: () -> Boolean) {
     private val keyguard = context.getSystemService(KeyguardManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
-    /** 锁屏在主屏上:「亮着」看主屏自己,不看任意显示组(见 [MainScreen])。 */
+    /** Lock screen on the main screen: "On" to look at the main screen itself, not any display group (see [MainScreen]).*/
     private val mainScreen = MainScreen(context)
-    /** 锁屏界面属于 SystemUI;查不到它的 uid 时不输入凭据。 */
+    /** The lock screen interface belongs to SystemUI; no credentials are entered when its uid cannot be found.*/
     private val systemUiUid: Int? by lazy { runCatching { context.packageManager.getPackageUid(SYSTEM_UI, 0) }.getOrNull() }
 
     @Suppress("DEPRECATION")
     fun wake(): Boolean {
-        // 先按屏号只唤醒主屏(安卓 16 起的 wakeUpWithDisplayId);没有这条路再走下面的旧路。
+        // First press the screen number to wake up only the main screen (wakeUpWithDisplayId starting from Android 16); if there is no such way, then follow the old way below.
         if (wakeMain()) return true
-        // WakeLock + ACQUIRE_CAUSES_WAKEUP 是旧式但兼容的亮屏路;注入 KEYCODE_WAKEUP / input keyevent 224 在部分 ROM 上失效(#618)。
-        // 这里只负责「尽力唤醒」，是否真亮屏由 DeviceAccess 读系统状态判断。
+        // WakeLock + ACQUIRE_CAUSES_WAKEUP is the old but compatible way to brighten the screen; injecting KEYCODE_WAKEUP / input keyevent 224 breaks on some ROMs (#618).
+        // This is only responsible for "best effort to wake up". Whether the screen is really bright is determined by DeviceAccess reading the system status.
         val woken = runCatching {
             power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "mika:wake").acquire(1_000)
         }.isSuccess

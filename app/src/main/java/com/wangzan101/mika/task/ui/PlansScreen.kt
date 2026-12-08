@@ -97,7 +97,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
         onPauseOrDispose {}
     }
     fun refresh() { snapshot = TriggerRuntime.snapshot(context) }
-    // 任务服务在后台写回执行状态。计划到点时重读，之后跟进「执行中」和「结果待确认」的窗口。
+    //The task service writes back execution status in the background. Reread it when the plan is up, and then follow up with the "Executing" and "Results to be confirmed" windows.
     LaunchedEffect(Unit) {
         val runs = PlanRunsInFlight()
         while (true) {
@@ -110,7 +110,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
             .onFailure { error = it.message ?: tr(R.string.op_failed) }
             .isSuccess
 
-    // 分三段见 [planSection]:有在途窗口的计划即便 enabled 已置 false（一次性计划被认领时）也算运行中。
+    //See [planSection] in three sections: A plan with an in-transit window is considered running even if enabled is set to false (when the one-time plan is claimed).
     val nowMs = System.currentTimeMillis()
     val bySection = snapshot.triggers.sortedBy { it.nextAtMs }.groupBy { planSection(it, snapshot.windows, nowMs) }
     val running = bySection[PlanSection.Running].orEmpty()
@@ -121,7 +121,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
         2 -> completed
         else -> stopped
     }
-    // 小应用数据来源的计划标「属于 <名字>」:名字按 miniappId 现查(改名后也对),查不到用 id
+    //The project target of the mini application data source "belongs to <name>": the name is checked by miniappId (it is correct even after the name is changed), but the id cannot be found
     val miniAppNames = remember(snapshot) { miniAppNames(context, snapshot.triggers) }
     val feedTitles = remember(snapshot) { feedPlanTitles(context, snapshot.triggers) }
 
@@ -164,7 +164,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
             GroupCard(note = tr(R.string.plans_footer)) {
                 shown.forEachIndexed { i, plan ->
                     val last = latestPlanWindow(snapshot.windows, plan.id)
-                    // 过期的一次性计划不能拨开(见 [canTogglePlan]):用户应改用「复制为新计划」重排时间。
+                    //Expired one-time plans cannot be toggled (see [canTogglePlan]): users should use "Copy as new plan" to reschedule instead.
                     val canToggleHere = canTogglePlan(plan, snapshot.windows, nowMs)
                     PlanRow(plan, feedTitles[plan.id] ?: plan.reminderText ?: plan.goal, last, first = i == 0, canToggle = canToggleHere,
                         miniApp = plan.miniappId?.let { miniAppNames[it] ?: it },
@@ -172,7 +172,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
                 }
             }
         }
-        // 定时任务跑完后退出 Mika(#962):默认关,闹钟照排
+        //Exit Mika after the scheduled task is finished (#962): Off by default, alarm clock is scheduled as usual
         var exitAfter by remember { mutableStateOf(com.wangzan101.mika.settings.FeatureFlags.get(context).exitAfterScheduled()) }
         GroupLabel("")
         GroupCard {
@@ -183,7 +183,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
                 })
             }
         }
-        // 精确闹钟没开时顶上已有提示卡,这里只列电池和解锁
+        //When the accurate alarm clock is not turned on, there is a reminder card on the top. Only battery and unlock are listed here.
         if (deviceAccess != null) ScreenOffSetupCard(deviceAccess, showAlarm = false)
     }
 
@@ -333,19 +333,19 @@ private fun PlanRow(plan: TriggerDefinition, title: String, last: TriggerWindow?
     ) { MikaSwitch(plan.enabled, onToggle, enabled = canToggle) }
 }
 
-/** 计划页的三段:运行中、已停止、已完成。 */
+/**There are three sections on the planning page: running, stopped, and completed.*/
 internal enum class PlanSection { Running, Stopped, Completed }
 
-/** 副标题里的状态:运行中、执行中、已完成、已检查、失败、结果待确认、已暂停。 */
+/**Status in the subtitle: Running, Executing, Completed, Checked, Failed, Result Pending Confirmation, Paused.*/
 internal enum class PlanRowStatus { Running, RunningNow, Done, Checked, Failed, ResultPending, Paused }
 
-/** 这一次已经派出、还没定下来:一次性计划被认领时 enabled 会被置 false,但这不算跑完。 */
+/**This time it has been dispatched but has not yet been decided: enabled will be set to false when the one-time plan is claimed, but this does not count as running.*/
 private val RUN_IN_FLIGHT = setOf(TriggerWindowState.Claimed, TriggerWindowState.Dispatched, TriggerWindowState.ActionDispatched)
 
 /**
- * 计划归哪一段。最近一次仍在途就算运行中，哪怕 enabled 已是 false（一次性计划到点被认领时就是这样）。
- * 已完成:单次计划(没有间隔、没有日历时间)关着、这次没在跑且时刻已过——跑完送达后调度器会把它删掉;
- * 已停止:其余关着的,包括用户手动暂停、还没到点的单次计划(它还能再打开)。
+ *Which section does the plan belong to. The latest one is still in transit even if it is running, even if enabled is false (this is the case when the one-time plan is claimed at the end of the time)。
+ *Completed: The single plan (no interval, no calendar time) is turned off, it is not running this time and the time has passed - the scheduler will delete it after the run is completed and delivered.;
+ *Stopped: The rest are closed, including the user's manual pause and single-time plans that have not yet reached the end (it can be opened again)。
  */
 internal fun planSection(plan: TriggerDefinition, windows: List<TriggerWindow>, nowMs: Long): PlanSection = when {
     plan.enabled || latestPlanWindow(windows, plan.id)?.state in RUN_IN_FLIGHT -> PlanSection.Running
@@ -353,7 +353,7 @@ internal fun planSection(plan: TriggerDefinition, windows: List<TriggerWindow>, 
     else -> PlanSection.Stopped
 }
 
-/** 行状态:开着的写运行中;关着但[last]这一次还在跑写执行中,不能写成已暂停;其余看上次结果。 */
+/**Row status: Open and writing is running; closed but [last] is still running and writing this time and cannot be written as paused; the rest depends on the last result.*/
 internal fun planRowStatus(plan: TriggerDefinition, last: TriggerWindow?): PlanRowStatus = when {
     plan.enabled -> PlanRowStatus.Running
     last != null && last.state in RUN_IN_FLIGHT -> PlanRowStatus.RunningNow
@@ -364,15 +364,15 @@ internal fun planRowStatus(plan: TriggerDefinition, last: TriggerWindow?): PlanR
     else -> PlanRowStatus.Paused
 }
 
-/** 最近窗口的比较:先按认领时间,再按到期时间,和 [TriggerSnapshot.recentWindows] 的排序一致。 */
+/**Comparison of recent windows: first by claim time, then by expiration time, consistent with the sorting of [TriggerSnapshot.recentWindows].*/
 private val LATEST_WINDOW_ORDER: Comparator<TriggerWindow> =
     compareBy<TriggerWindow> { it.claimedAtMs }.thenBy { it.dueAtMs }
 
 /**
- * 计划最近的一次窗口:优先在途窗口,其余按认领时间、再按到期时间取最新(和 [TriggerSnapshot.recentWindows] 一致)。
- * 在途窗口正常就是最近认领的一次(一次没收尾不会认领新的一次),手动执行结束得早、原时段之后才被认领时也会选它;
- * 但一条比最近记录还早的未收尾记录不能盖住之后才结束的窗口,否则分段、行状态和轮询会互相矛盾。
- * 不能按到期时间选:原时段的到期时间更早,会选到已结束的手动执行窗口。
+ *The most recent window of the plan: priority is the in-transit window, and the rest are based on the claim time and then the expiration time to get the latest (consistent with [TriggerSnapshot.recentWindows])。
+ *The in-transit window is normally the most recently claimed one (a new one will not be claimed if the end is confiscated). It will also be selected if the manual execution ends early and is claimed after the original period.;
+ *However, an unfinished record that is earlier than the most recent record cannot cover a window that ends later, otherwise segmentation, row status, and polling will conflict with each other.。
+ *You cannot select by expiration time: the expiration time of the original period is earlier, and the ended manual execution window will be selected.。
  */
 internal fun latestPlanWindow(windows: List<TriggerWindow>, planId: String): TriggerWindow? {
     val mine = windows.filter { it.triggerId == planId }
@@ -382,22 +382,22 @@ internal fun latestPlanWindow(windows: List<TriggerWindow>, planId: String): Tri
 }
 
 /**
- * 开关能不能拨。已停用、一次性(没有间隔和日历时间)且 nextAt 已过的计划一律不能重新打开:
- * 它可能因为手动执行还在「运行中」,或上次失败/跳过留在「已完成」;打开会按过期的 nextAt 重排闹钟而误触发。
- * 其余交给 [canToggle],循环计划和未到点计划保持原行为。
+ *Can the switch be flipped? Schedules that are deactivated, one-time (without interval and calendar time) and have passed nextAt cannot be reopened.:
+ *It may be triggered accidentally because the manual execution is still "running", or the last failure/skip is left in "completed"; opening it will reset the alarm clock according to the expired nextAt。
+ *The rest is left to [canToggle], the loop plan and the unreached plan maintain the original behavior。
  */
 internal fun canTogglePlan(plan: TriggerDefinition, windows: List<TriggerWindow>, nowMs: Long): Boolean =
     if (!plan.enabled && plan.intervalMs == null && plan.calendarTime == null && plan.nextAtMs <= nowMs) false
     else plan.canToggle(windows)
 
-/** 列表里的时间:日期用界面语言的中等格式,钟点跟系统的 12/24 小时制。 */
+/**Time in the list: date in medium format of the interface language, hour and system 12/24 hour format.*/
 internal fun formatPlanTime(ms: Long, use24Hour: Boolean): String {
     val zdt = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
     val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(uiLocale()).format(zdt)
     return "$date ${ClockFormat.formatTime(zdt.toLocalTime(), use24Hour, uiLocale())}"
 }
 
-/** 列表里用到的小应用 id → 名字;没有小应用的计划时不去读登记,读不出来就都用 id。 */
+/**The id of the small application used in the list → name; if there is no plan for the small application, the registration will not be read, and the id will be used if it cannot be read out.*/
 private fun miniAppNames(context: Context, plans: List<TriggerDefinition>): Map<String, String> {
     if (plans.none { it.miniappId != null }) return emptyMap()
     return runCatching { com.wangzan101.mika.miniapp.MiniApps.get(context).store.list().associate { it.id to it.name } }
@@ -405,8 +405,8 @@ private fun miniAppNames(context: Context, plans: List<TriggerDefinition>): Map<
 }
 
 /**
- * 数据来源排的计划 id → 给人看的标题（数据来源自己的名字，见 [com.wangzan101.mika.core.miniapp.Feeds.planTitle]）；
- * 计划的 goal 是给无人在场的 Run 的，带着固定收尾和小应用 id。没有这类计划时不读清单，读不出来的就不在表里、照旧显示 goal。
+ *The plan id of the data source row → the title for people to see (the name of the data source, see [com.wangzan101.mika.core.miniapp.Feeds.planTitle])；
+ *The planned goal is for unattended Run, with a fixed ending and a small application id. If there is no such plan, the list will not be read. If it cannot be read, it will not be in the list and the goal will still be displayed.。
  */
 private fun feedPlanTitles(context: Context, plans: List<TriggerDefinition>): Map<String, String> {
     val feedPlans = plans.filter { it.miniappId != null && it.miniappFeed != null }
@@ -446,15 +446,15 @@ private fun windowLabel(w: TriggerWindow): String = when (w.state) {
     TriggerWindowState.Claimed, TriggerWindowState.Dispatched, TriggerWindowState.ActionDispatched -> tr(R.string.plans_running_now)
 }
 
-/** 没成功的那一次记下的原因（设计稿 §17：计划页显示失败原因），压成一行；没记、只有空白或不是失败时为 null，照旧只写「没成功」。 */
+/**Write down the reason for the failed attempt (Design Draft §17: The plan page displays the reason for failure), and press it into one line; if it is not recorded, only blank, or it is not a failure, it will be null, and just write "unsuccessful" as usual.*/
 internal fun failedReason(w: TriggerWindow): String? =
     w.reason?.takeIf { w.state == TriggerWindowState.Failed }?.trim()?.replace(Regex("\\s*\\n\\s*"), " ")?.ifBlank { null }
 
 /**
- * 已启用计划到点且进入可执行窗口时重读。计划的最近一次（和列表的「上次」同一次）还没有定下来时也接着重读。
- * 只有送达、跳过、失败不会再变（和 `TriggerStore.mark` 一样）。
- * 「结果待确认」有两种：任务服务在结果存下后先停了，判完结局几秒内就改成送达或失败，要接着重读；
- * 派发前进程重启、派发出错记的那种永远定不下来。分不出是哪种，就从页面头一次看到它待确认算起，最多再重读 [pendingMaxMs]，过了当它定下了。
+ *Enabled reread when schedule reaches point and enters executable window. Continue to read again even if the latest plan (the same as the "last time" in the list) has not yet been finalized.。
+ *Only delivery, skip, and failure will not change (same as `TriggerStore.mark`)。
+ *There are two types of "result pending confirmation": the task service is stopped first after the result is saved, and the result is changed to delivered or failed within a few seconds after the result is judged, and it needs to be reread.；
+ *The kind where the process is restarted before dispatching and the error message is dispatched can never be fixed. I can't tell which one it is, so I count it from the first time I see it on the page until it is confirmed, and then re-read [pendingMaxMs] at most, and after that it is determined.。
  */
 internal class PlanRunsInFlight(private val pendingMaxMs: Long = PENDING_POLL_MAX_MS) {
     private val pendingSince = mutableMapOf<String, Long>()
@@ -475,8 +475,8 @@ internal class PlanRunsInFlight(private val pendingMaxMs: Long = PENDING_POLL_MA
 
 private val SETTLED = setOf(TriggerWindowState.Delivered, TriggerWindowState.Skipped, TriggerWindowState.Failed)
 
-/** 「结果待确认」最多跟着重读这么久：判结局（可能要再问一次模型）一般远用不了这么久。 */
+/**"Results to be confirmed" can only be reread for this long at most: judging the outcome (you may have to ask the model again) usually doesn't take that long.*/
 private const val PENDING_POLL_MAX_MS = 3 * 60_000L
 
-/** 有计划在跑时重读的间隔。 */
+/**There are scheduled reread intervals at runtime.*/
 private const val PLAN_POLL_MS = 2_000L

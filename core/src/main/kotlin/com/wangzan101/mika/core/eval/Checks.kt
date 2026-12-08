@@ -33,7 +33,7 @@ data class Observed(
     val modelMs: Long = 0,
     /** Total tool execution time (sum of each ToolResult.durationMs). */
     val toolMs: Long = 0,
-    /** 其中为节奏有意停的部分(各 ToolResult.waitMs 之和:动作前的停留、对外动作的间隔);等界面稳定的时间见 RunMetrics.settleMs。 */
+    /**Among them is the part where the rhythm is intentionally stopped (the sum of each ToolResult.waitMs: the pause before the action, the interval between external actions); see RunMetrics.settleMs for the time when the interface is stable.*/
     val waitMs: Long = 0,
     /** Number of routes a replay completed / number of routes handed back to the model midway. */
     val replayHits: Int = 0,
@@ -44,9 +44,9 @@ data class Observed(
     val skillsUsed: List<String> = emptyList(),
     /** Keyed by [Checks.webKey]. */
     val webHas: Map<String, Boolean> = emptyMap(),
-    /** 键为 [Checks.miniappKey];评测器任务结束后在小应用库里核对的结果。 */
+    /**The key is [Checks.miniappKey]; the result of checking in the mini app library after the evaluator task is completed.*/
     val miniappHas: Map<String, Boolean> = emptyMap(),
-    /** 紧挨在接管之前报告、而且那一屏上看得出来的障碍(见 [RunFacts.takeoverBarrier]);没有为 null。 */
+    /**Barriers reported immediately before a takeover that are visible on that screen (see [RunFacts.takeoverBarrier]); not null.*/
     val takeoverBarrier: String? = null,
     /** Number of times the Agent asked the user (ask_user). */
     val askedUser: Int = 0,
@@ -67,9 +67,9 @@ object Checks {
         "${c.name}|${c.created}|${c.minRows}|${c.text.orEmpty()}|${c.notice?.app.orEmpty()}|${c.notice?.text.orEmpty()}"
 
     /**
-     * 屏上控件文字里有没有 [text](忽略空白):整屏连起来能找到算有;
-     * 也认「标题截断、预览接着写」——某个控件以 [text] 的前一截(至少 [MIN_SPLIT] 个字)结尾,后面某个控件以剩下的开头。
-     * 比如荣耀笔记把正文前 16 个字当标题,列表里标题和预览之间还夹着别的文字。
+     * Is there any [text] (ignoring whitespace) in the control text on the screen? If you can find it if you connect the entire screen;
+     *Also known as "title truncation, preview and write" - a control ends with the previous section of [text] (at least [MIN_SPLIT] words), and a subsequent control starts with the remaining section。
+     *For example, Honor Notes uses the first 16 characters of the text as the title, and there are other words sandwiched between the title and the preview in the list.。
      */
     fun screenShows(names: List<String>, text: String): Boolean {
         val want = text.replace(WS, "")
@@ -87,8 +87,8 @@ object Checks {
     }
 
     /**
-     * 列表里只显示了 [text] 前一截的控件(按空白分开的一段或连着几段,去掉末尾省略号后是 [text] 的前缀,至少 [MIN_SPLIT] 个字、不是整串),
-     * 返回它们在 [names] 里的下标,留下的越长越靠前。点进去才看得到全文(列表把标题截短、预览又被别的字占了)。
+     *Only the controls before [text] are displayed in the list (a paragraph separated by whitespace or several consecutive paragraphs, with the ellipsis at the end removed, followed by the prefix of [text], at least [MIN_SPLIT] words, not the entire string),
+     *Return their subscripts in [names], the longer they are left, the earlier they are. You can only see the full text by clicking in (the title is truncated in the list, and the preview is occupied by other words)。
      */
     fun truncatedAt(names: List<String>, text: String): List<Int> {
         val want = text.replace(WS, "")

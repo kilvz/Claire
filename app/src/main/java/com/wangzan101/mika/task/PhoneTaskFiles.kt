@@ -35,7 +35,7 @@ internal class PhoneTaskFiles(private val context: Context, private val exported
         val sandbox = AndroidSandbox(context, SandboxState.get(context))
         val key = WorkspaceResolver.resolveFor(context, conversation)
         val bytes = files.sumOf { it.size }
-        // 单文件定额不跟档位(电脑端 RemoteTaskFiles 固定 200 MB);工作区余量跟设置里的单个工作区上限
+        //The single file quota does not follow the file level (RemoteTaskFiles on the computer is fixed at 200 MB); the workspace margin does not follow the single workspace limit in the settings
         if (!sandbox.hasRoom(key, bytes))
             throw IOException("Not enough space for attachments")
         return runBlocking(Dispatchers.IO) {

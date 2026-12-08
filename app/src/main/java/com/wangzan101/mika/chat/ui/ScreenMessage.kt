@@ -136,8 +136,8 @@ fun rememberShownScreen(conversationId: String?, id: String): ShownScreen? {
  */
 @Composable
 fun UserMessage(conversationId: String?, raw: String, thumbWidth: Dp, modifier: Modifier = Modifier, bubble: @Composable (String) -> Unit) {
-    // 在浏览器页上对着一页问的:页面说明那几行不显示(对话页在上面另画「网页 · 网站」);只带着选中的字时显示那段字
-    // 小应用页面派的活：页面填进来的值前后那对看不见的标记去掉，复制出去也是原字（见 [PageValues]）
+    // When asked about a page on the browser page: the lines of the page description are not displayed (on the dialogue page, draw "Web Page·Website" on top); when only the selected words are included, those lines are displayed.
+    // The small application page works: remove the pair of invisible tags before and after the value filled in on the page, and copy it out with the original text (see [PageValues])
     val text = AttachedPage.parse(PageValues.plain(raw)).let { pg -> pg.words.ifEmpty { pg.page?.selection?.let { "“$it”" }.orEmpty() } }
     val p = UserScreenMessage.parse(text)
     if (!p.hasScreen) {

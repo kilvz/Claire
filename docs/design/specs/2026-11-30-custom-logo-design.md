@@ -1,29 +1,29 @@
-# 自定义 logo（第一步：App 内与悬浮窗）
+# Customize the logo (Step 1: App and floating window)
 
-## 意图
+## Intention
 
-现在 Mika 的 logo 是写死的。让用户换成自己喜欢的图，从简单到复杂：这一步只做 App 内和悬浮胶囊；桌面图标、App 名称以后再说。
+Now Mika’s logo is hard-coded. Let users change to their favorite pictures, from simple to complex: this step only involves in-app and floating capsules; desktop icons and app names will be discussed later.
 
-## 目标 / 不做的
+## Goals / What not to do
 
-- 目标：用户在设置里从相册选一张图，App 内用到 Mika 标志的地方和悬浮胶囊当场换成这张图；可以恢复默认。
-- 不做：桌面图标（安卓不允许运行时换成任意图，以后在「预置几款」和「固定快捷方式」两条路里选）、通知栏小图标（系统要求单色剪影）、App 名称。称呼已有，在「人格 › 称呼」，界面文字跟随称呼是后续工作。
-- 不做：手动拖动裁剪的界面。
+- Target: The user selects a picture from the photo album in the settings, and the places where the Mika logo and floating capsules are used in the App are replaced with this picture on the spot; the default can be restored.
+- Not to do: Desktop icons (Android does not allow changing to any image during runtime. In the future, you can choose between "preset styles" and "fixed shortcuts"), notification bar small icons (the system requires a monochrome silhouette), and App names. The title already exists. In "Personality › Title", the interface text following the title is a follow-up work.
+- DON'T DO: Manually drag the cropped interface.
 
-## 做法
+## Practice
 
-照搬「背景图片」（`ui/theme/SkinImage.kt`）的路子，没有别的合适做法：
+There is no other suitable way to copy the "background image" (`ui/theme/SkinImage.kt`):
 
-- **入口**：设置 ›「语言与外观」，背景图片下面加一组「Logo」。没换过时一行「选一张图」；换过后「换一张」「恢复默认」，带小预览。
-- **选图与存储**：系统相册选图（`PickVisualMedia.ImageOnly`），居中裁成正方形，缩到 512px，重新编码存 `files/logo/logo.webp`（不带 EXIF）。读不出图就提示失败，原来的不动。
-- **版本与刷新**：`FeatureFlags` 存一个 logo 版本号（0 = 默认），并提供变化流；导入成功换新版本，恢复默认置 0 并删文件。界面跟着版本号重新读图，悬浮胶囊同进程，当场刷新。
-- **跟着换的地方**：`ui/components/Logo.kt` 里的 logo 组件（胶囊、胶囊卡片、侧栏、个人助理页都走它）、空对话星云中心（`chat/ui/AppNebula.kt`）、欢迎页（`setup/ui/WelcomeScreen.kt`）。有自定义图用它，没有用原图 `app/src/main/res/drawable-nodpi/mika_launcher_art.png`。
-- **保持原 logo**：关于页（`about/ui/AboutScreen.kt`），按用户要求始终用原 logo。
+- **Entrance**: Settings › "Language and Appearance", add a set of "Logo" under the background image. Before changing, there is one line to "select a picture"; after changing, "change to another picture" and "restore default" with a small preview.
+- **Picture Selection and Storage**: Select a picture (`PickVisualMedia.ImageOnly`) from the system album, cut it into a square in the center, reduce it to 512px, re-encode it and save it as `files/logo/logo.webp` (without EXIF). If the picture cannot be read, it will prompt failure, and the original one will not move.
+- **Version and refresh**: `FeatureFlags` saves a logo version number (0 = default) and provides a change stream; if the import is successful, the new version will be restored to the default setting of 0 and the file will be deleted. The interface re-reads the picture according to the version number, and the suspended capsule is refreshed on the spot in the same process.
+- **Follow the changes**: logo components in `ui/components/Logo.kt` (capsules, capsule cards, sidebars, and personal assistant pages all use it), empty dialogue nebula center (`chat/ui/AppNebula.kt`), and welcome page (`setup/ui/WelcomeScreen.kt`). Use it if you have a custom picture, but not the original picture `app/src/main/res/drawable-nodpi/mika_launcher_art.png`.
+- **Keep original logo**: About page (`about/ui/AboutScreen.kt`), always use the original logo according to user requirements.
 
-## 测试
+## test
 
-只写证明可用的几条：导入后读到新图、恢复默认后回到原图。真机看一眼悬浮胶囊换了没有。
+Just write down a few things that prove it is available: read new pictures after importing, and return to the original pictures after restoring to default. Take a look at the real machine to see if the suspension capsule has been replaced.
 
-## 留给实现的
+## Left to implementation
 
-预览的具体样式、字符串措辞（各语言）、缓存解码图的方式（参照 `SkinImage` 的进程内单份缓存）。
+The specific preview style, string wording (in each language), and the method of caching decoded images (refer to `SkinImage`'s in-process single cache).

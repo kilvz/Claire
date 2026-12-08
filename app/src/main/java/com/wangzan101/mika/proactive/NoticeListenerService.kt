@@ -10,15 +10,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * 主动能力和小应用通知数据来源共用的通知监听。组件默认是停用的,主动能力打开、或开了通知类数据来源时才启用
- * (见 [ListenerComponent];系统「通知使用权」列表里才有 Mika)。
- * 这里只把系统回调转给 [ProactiveRuntime];新到的通知先交一份给小应用的数据来源分发(不看主动能力开没开)。
- * 主动能力关着、它的运行时又还没建过时不为这些回调把它建起来(见 [runtimeOrNull])。
+ * Notification listening shared by active capabilities and small application notification data sources. The component is disabled by default and is enabled when the active capability is turned on or the notification data source is enabled.
+ *(See [ListenerComponent]; Mika is only available in the system "Notification Rights" list)。
+ *Here only the system callback is transferred to [ProactiveRuntime]; the new notification is first handed over to the data source distribution of the small application (it does not depend on whether the active capability is turned on or not)。
+ *Do not build it for these callbacks when the active capability is turned off and its runtime has not yet been built (see [runtimeOrNull])。
  */
 class NoticeListenerService : NotificationListenerService() {
     private val app get() = application as MikaApp
 
-    /** 主动能力开着,或运行时已经建过(开过又关了)时给它;否则 null——这时它本来也什么都不读。 */
+    /**Give it when the active capability is on, or the runtime has been built (turned on and off); otherwise null - it will not read anything at this time.*/
     private fun runtimeOrNull(): ProactiveRuntime? =
         if (app.proactiveCreated || FeatureFlags.get(app).proactive()) app.proactive else null
 
@@ -29,7 +29,7 @@ class NoticeListenerService : NotificationListenerService() {
             runtime.onConnected(this)
             return
         }
-        // 没有运行时:原来是它看到没在看守就请系统解绑;现在只剩通知数据来源要不要连着这一条(要读登记,放到后台)
+        //There is no runtime: It turns out that it asks the system to unbind when it sees that it is not guarding; now it only needs to notify the data source whether it should be connected (to read the registration, put it in the background)
         app.appScope.launch(Dispatchers.IO) {
             if (current === this@NoticeListenerService && !NoticeFeedListener.keepBound(app)) unbindQuietly()
         }
@@ -37,18 +37,18 @@ class NoticeListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         if (current === this) current = null
-        // 断开之后不能再调这个监听的任何方法;之后只能由 [ProactiveRuntime] 经静态的 requestRebind 请系统重绑
+        //After disconnection, any method of this monitoring cannot be adjusted; after that, the system can only be rebind by [ProactiveRuntime] through static requestRebind.
         runtimeOrNull()?.onDisconnected(this)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?, rankingMap: RankingMap?) {
-        // 小应用的数据来源:只入队、在后台办,出什么错都吞掉,不耽误、不挡下面主动能力那一份
+        //The data source of the small application: only join the team and do it in the background. Any errors will be swallowed without delay or blocking the active ability below.
         if (sbn != null) runCatching { NoticeFeedDispatcher.post(this, sbn) }
         if (sbn != null) runtimeOrNull()?.onPosted(sbn)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?, reason: Int) {
-        // 用户点开、划掉、清空:已经看过了,从收件箱里去掉;App 自己撤回、超时等不算
+        //The user clicks on, crosses out, and clears: it has been viewed and removed from the inbox; the App's own withdrawal, timeout, etc. do not count
         if (sbn != null && reason in SEEN_REASONS) runtimeOrNull()?.onSeen(sbn.key, reason)
     }
 
@@ -71,8 +71,8 @@ class NoticeListenerService : NotificationListenerService() {
         val SEEN_REASONS = setOf(REASON_CLICK, REASON_CANCEL, REASON_CANCEL_ALL)
 
         /**
-         * 此刻连着的那一个(连上时记、断开时清)。主动能力的运行时晚于连上才建时从这里接过来;
-         * 「完全退出」时没有运行时也能经它请系统解绑。
+         *The one that is connected at the moment (when connected, it is recorded, when it is disconnected, it is clear). The running time of the active ability is later than the time it was built when it was connected and taken over from here.;
+         *When "Complete Exit" is not running, you can also ask the system to unbind it through it.。
          */
         @Volatile var current: NoticeListenerService? = null
             private set

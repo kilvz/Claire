@@ -159,8 +159,8 @@ internal fun ProjectNameDialog(
 }
 
 /**
- * 项目环境变量:每行一个 `名字=值`,项目里的对话和它们派出的任务、子任务在沙箱里跑命令时都带上。
- * 有一行写得不对就不存,指出是第几行。
+ *Project environment variables: one `name=value` per line. The conversations in the project and the tasks and subtasks they dispatch are all included when running commands in the sandbox.。
+ *If there is a line that is written incorrectly, it will not be saved. Please indicate which line it is.。
  */
 @Composable
 internal fun ProjectEnvDialog(project: Project, store: ProjectEnvStore, onDismiss: () -> Unit) {
@@ -197,7 +197,7 @@ internal fun ProjectEnvDialog(project: Project, store: ProjectEnvStore, onDismis
     )
 }
 
-/** 删除项目的确认弹窗:写明会删除项目内全部对话与共享工作区文件。 */
+/** Confirmation pop-up window for deleting a project: It states that all conversations and shared workspace files in the project will be deleted.*/
 @Composable
 internal fun DeleteProjectDialog(
     project: Project,

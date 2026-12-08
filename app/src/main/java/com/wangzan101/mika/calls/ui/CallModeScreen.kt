@@ -89,7 +89,7 @@ internal fun callModeLine(snapshot: VoiceCatalogSnapshot, engine: CallEngine): S
     )
 }
 
-/** 「想」那一行的提示:选了轻模型时说明没配轻模型会用主模型([deskModel] 就是这样退的);选主模型或自定模型不用提示。 */
+/** Tips for the "Think" line: When you select a light model, it means that if there is no light model, the main model will be used ([deskModel] is exited in this way); there is no prompt when you select the main model or a custom model.*/
 internal fun thinkFallbackHint(think: ThinkModel): Int? = when (think) {
     ThinkModel.Light -> R.string.call_mode_think_light_note
     ThinkModel.Main, ThinkModel.Own -> null

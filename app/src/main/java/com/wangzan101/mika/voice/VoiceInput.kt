@@ -186,8 +186,8 @@ class VoiceInput(
                 ProviderSpeech(PcmRecorder(), { wav ->
                     val provider = providers.provider(spec.provider.id)
                         ?: throw ModelError.BadResponse(tr(R.string.voice_unavailable_provider_gone))
-                    // 服务商存着多把 Key 时只发池里的一把,被拒(429/401/403)记账换下一把;
-                    // 不能把逗号/换行连起来的整串当成一把发出去
+                    //When the service provider has multiple keys in storage, it will only issue one in the pool. If it is rejected (429/401/403), it will be recorded and replaced with the next one;
+                    //The entire string of commas/line breaks cannot be sent out as a handful.
                     val pool = providers.keyRotation(provider.id)
                     withKeyRotationOnFailure(
                         pool?.nextKey ?: { providers.providerKeys(provider.id).firstOrNull() },

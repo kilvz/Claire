@@ -51,7 +51,7 @@ object DeveloperSettings {
      */
     fun turnOnWirelessDebugging(cr: ContentResolver): Boolean = runCatching { writeWirelessDebuggingOn(cr) }.getOrDefault(false)
 
-    /** 同 [turnOnWirelessDebugging],只是写入被拒时把异常抛出来,好把系统给的原因带到界面上。 */
+    /** Same as [turnOnWirelessDebugging], except that an exception is thrown when writing is rejected, so that the reasons given by the system can be brought to the interface.*/
     fun writeWirelessDebuggingOn(cr: ContentResolver): Boolean = Settings.Global.putInt(cr, ADB_WIFI_ENABLED, 1)
 
     /**

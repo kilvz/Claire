@@ -118,7 +118,7 @@ internal object RecordedEvidence {
             }
             Verb.EditFile -> if (ok) {
                 r.s("path")?.let { written += it }
-                add(ObsKind.Output, "edit_file 改了 ${r.s("path")}(${r.s("replacements")} 处,文件现为 ${r.s("size")} 字节)")
+                add(ObsKind.Output, "edit_file changed ${r.s("path")}(${r.s("replacements")}, the file is now ${r.s("size")} byte)")
             }
             Verb.JobOutput -> if (ok) r.s("output")?.takeIf { it.isNotEmpty() }?.let { add(ObsKind.Output, it, Place.command("job_output ${a.s("jobId")}")) }
             Verb.SearchFiles -> if (ok) r.list("matches").let { m ->

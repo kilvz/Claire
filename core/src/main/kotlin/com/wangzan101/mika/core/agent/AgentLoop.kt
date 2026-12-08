@@ -108,9 +108,9 @@ private val MEMORY_VERBS = setOf(Verb.MemorySearch, Verb.MemorySave, Verb.Memory
 /** Local memory, skill material and earlier turns' records can still be consulted when discussing history; these calls never open an app or a website. */
 private val DISCUSSION_LOOKUP_VERBS = setOf(Verb.MemorySearch, Verb.KnowledgeSearch, Verb.KnowledgeRead, Verb.SkillSearch, Verb.SkillRead, Verb.HistoryRead, Verb.NoticesRead)
 /**
- * 查、记进、撤销用户自己的小应用也不经过意图判断：只动本机里用户的那份数据，不打开 App 或网站，写进去的结果卡上能撤销。
- * 交给它判的话，「午饭花了 32 块」在真机上被判成了讨论，模型只回「我来记」、一行没写，任务照样算办成了。
- * 新建、改小应用（miniapp_save）照旧经过判断：那是在改工具本身，不是记一笔。
+ *Checking, entering, and canceling the user's own mini-applications are not judged by intention: only the user's data in the local machine is touched, without opening the app or website, and the written result card can be revoked.。
+ *If left to it to judge, "Lunch cost 32 yuan" was judged as a discussion on the real machine. The model only replied "I will note it" without writing a single line. The task was still completed.。
+ *Creating and modifying mini-applications (miniapp_save) are still judged: that is modifying the tool itself, not making a note of it.。
  */
 private val MINIAPP_DATA_VERBS = setOf(Verb.MiniAppOpen, Verb.MiniAppQuery, Verb.MiniAppRun, Verb.MiniAppUndo)
 
@@ -142,9 +142,9 @@ class AgentLoop(
     sink: RunSink = RunSink.NONE,
     /** Installed apps (package name, display name), used only to pick reference material by the task text; treated as an empty list when unavailable. */
     internal val installedApps: suspend () -> List<Pair<String, String>> = { emptyList() },
-    /** 问系统这台手机上负责某一类(计算器、日历……)的是哪个 App,开局给 App 候选用(见 [AppCandidates]);为 null 时只按显示名找。 */
+    /**Ask the system which app is responsible for a certain category (calculator, calendar...) on this phone, and start selecting apps (see [AppCandidates]); if it is null, only search by display name.*/
     internal val appKinds: AppKindLookup? = null,
-    /** 最终回答交出前、按风险才请的独立核查(见 [AnswerReview]);为 null 时只做字面核对(产品路径必须给)。 */
+    /**Before the final answer is handed over, independent verification is requested based on risk (see [AnswerReview]); when it is null, only literal verification will be done (the product path must be given).*/
     internal val verifier: Verifier? = null,
     /** The confirmation gate for payments; autonomous paths pass null and do not offer request_confirmation to the model either. */
     internal val confirmations: ConfirmationGate? = ConfirmationGate(),
@@ -188,9 +188,9 @@ class AgentLoop(
     internal val observed: String? = null,
     /** Extra context the front desk attaches when dispatching (background and tidying); it enters the context as a note from Claire, not as the user's words ([utterances]). Null when absent. */
     internal val deskNote: String? = null,
-    /** 开局的小应用索引(见 [com.wangzan101.mika.core.miniapp.MiniAppIndex]),由调用方按来源取好;没有为 null。 */
+    /**The initial mini application index (see [com.wangzan101.mika.core.miniapp.MiniAppIndex]) is retrieved by the caller according to the source; if not, it is null.*/
     internal val miniapps: String? = null,
-    /** 交互界面开启可见文字流；评测和后台调用保持原请求格式。 */
+    /**The interactive interface enables visible text flow; evaluation and background calls maintain the original request format.*/
     internal val streamReplies: Boolean = false,
     /** Screens the user sent in this conversation (see [UserScreenTurns]); when absent, the line carrying the screen is given to the model as-is. */
     internal val userScreens: UserScreenSource? = null,
@@ -460,7 +460,7 @@ class AgentLoop(
         media.clear()
         gapsNudged = false
         interruptedStep = 0
-        // 除用户原话以外的上下文都经它生成:统一外壳、统一预算
+        //All contexts other than the user’s original words are generated through it: unified shell, unified budget
         ctx = ContextBuilder(ContextBudget.forWindow(model.capabilities.contextTokens), zone = zone)
         val (history, labels) = prepareHistory(opening)
         return LoopSession(opening, offer, allToolNames, guards, recorder, executor, history, labels, inbox).run()
@@ -483,7 +483,7 @@ class AgentLoop(
         private var emptyNudged = false
         private var progressOnlyTurns = 0
         private var truncatedCallTurns = 0
-        // 调过工具才有可核对的材料;交给用户付款和放行过对外动作一样,回答要另请核查
+        //Only after adjusting the tool can you have materials that can be verified; giving the user payment is the same as releasing the external action, and the answer needs to be verified separately.
         private var acted = false
         private var paymentHandedOver = false
         // The user answered a follow-up and nothing else has been done yet: now the answer is due, so remind once to do as told (see [owedFollowUp])
@@ -493,8 +493,8 @@ class AgentLoop(
         private var languageNudged = false
         // A reply whose tool call leaked as plain text has just been sent back once (see [LeakedToolCall]); normally calling a tool resets it
         private var leakNudged = false
-        // 上一次结果自己说明改动成了的调用(工具在结果上声明 committed,见 [ToolExecution.committed]:存小应用、记一笔或撤销一批、写记忆、改定时任务和 Mika 自己的设置)之后还没有调用失败过。
-        // 这时调 end_not_done 多半是拿它当「收尾」:「任务已完成，无需结束失败。」,任务却记成没办成。先提醒一次,再调才算数
+        //The last result itself indicates that the change has been made (the tool declares committed on the result, see [ToolExecution.committed]: saving small applications, remembering a transaction or undoing a batch, writing memory, changing scheduled tasks and Mika's own settings), and there has been no call failure since then.
+        //At this time, end_not_done is mostly used as the "end": "The task has been completed, there is no need to end the failure.", but the task is recorded as not completed. Just remind me once before adjusting again.
         private var changeWentThrough = false
         private var endQuestioned = false
         private fun facts() = ReviewFacts(acted, paymentHandedOver || recorder.outwardActs > 0, recorder.lastChangeMark?.let { !tools.readSince(it) } == true)
@@ -560,7 +560,7 @@ class AgentLoop(
             _state.value = TaskState.Running(step, note, progress = progress.state(step))
             offer.refresh()
             var asked = now()
-            // 开局耗时在等用户交还控制之前记:手动接管的时间不算进开局
+            //The start-up time is recorded before the user returns control: the time taken over manually is not counted in the start-up
             reportOpening()
             tools.manualControl?.awaitAutomatic()
             val controlVersion = tools.manualControl?.version
@@ -586,10 +586,10 @@ class AgentLoop(
                 tools.verb(proposed.name).let { it !in DISCUSSION_LOOKUP_VERBS && it !in MEMORY_WRITE_VERBS && it !in MINIAPP_DATA_VERBS }) {
                 if (!intentAssessed) intent = assessIntent()
                 if (intent == IntentGate.Intent.Discuss) {
-                    // 提议的调用尚未写进历史、也没有执行；重问一次，只给直接回答的机会。
-                    // 回答里也不能说成已经做了、正在做:用户以为记下了、发出了,其实什么都没发生
+                    //The proposed call has not yet been written into the history and has not been executed; ask again, only giving a chance for a direct answer.
+                    //The answer cannot be said to have been done or is being done: the user thought it was recorded and sent, but in fact nothing happened.
                     val discussion = history + ctx.notice("conversation_intent", Feedback["conversation_intent"])
-                    // 直接回答单独计 latency；首次请求和意图判断仍算在 repliedAtMs 里。
+                    //Direct answers are counted separately for latency; the first request and intent determination are still counted in repliedAtMs.
                     asked = now()
                     val direct = try { caller.askRouted(discussion, emptyList(), step, onText = previewFor(step)) }
                     catch (e: CancellationException) { throw e }
@@ -626,7 +626,7 @@ class AgentLoop(
             ))
 
             val first = calls.action
-            // 被输出上限截断的回复里带的调用,参数可能只写了一半:不执行,回截断错误让模型重来;连着三次就结束
+            //The call contained in the reply that was truncated by the output upper limit may have only half of the parameters written: it will not be executed, a truncation error will be returned and the model will be restarted; it will end after three consecutive times.
             if (first != null && reply.stopReason == StopReason.MaxTokens) {
                 recordReply(null)
                 emit(RunEvent.State(now(), ReplyCalls.TRUNCATED_CALL, first.name))
@@ -862,7 +862,7 @@ class AgentLoop(
                     history += ctx.notice(END_QUESTION_SOURCE, Feedback["loop.end_not_done_after_change"])
                     return null
                 }
-                // 模型自己说做不成(end_not_done)时用户刚补了话:不收尾,带着这句话接着做;守卫叫停照样结束
+                //When the model itself said it couldn't be done (end_not_done), the user just added: Don't finish, just keep doing it with this sentence in mind; the guard will stop it and it will still end.
                 if (stopNow == null && exec.outcome is Outcome.Failure && inbox?.closeUnlessSteered() == false) {
                     appendSteers(history, inbox)
                     return null
@@ -888,14 +888,14 @@ class AgentLoop(
 
     companion object {
         const val STEER_MARKER = "<user_interjection>"
-        /** 改动成了之后又调 end_not_done 时那次提醒的来源名(见 handleTool)。 */
+        /**Changed to the source name of the reminder when end_not_done is adjusted later (see handleTool).*/
         const val END_QUESTION_SOURCE = "end_not_done"
         const val DEFAULT_MAX_STEPS = 60
-        /** 开局各段耗时(毫秒)的运行事件名,见 [reportOpening]。 */
+        /**For the name of the running event that takes (milliseconds) for each stage of the opening, see [reportOpening].*/
         const val OPENING_STATE = "opening_ms"
-        /** 开局给了模型的 App 候选(包名,逗号分隔),见 [AppCandidates]。 */
+        /**Start gives the model's App candidates (package names, separated by commas), see [AppCandidates].*/
         const val APP_CANDIDATES_STATE = "app_candidates"
-        /** 正常任务没有固定步数截止；显式步数预算只用于评测和指定上限的子任务。 */
+        /**Normal tasks do not have a fixed step cutoff; explicit step budgets are only used for evaluation and for subtasks with specified upper bounds.*/
         const val UNLIMITED_STEPS = Int.MAX_VALUE
         /** The description of this step shown in the UI while verification is in progress. */
         const val VERIFYING_NOTE = "Verifying the result"
@@ -916,7 +916,7 @@ class AgentLoop(
 
     internal fun now() = clock()
 
-    // 开局各段的时刻:第一次问模型之前一次性记成 opening_ms(每段毫秒数),之后清空
+    //The time of each opening segment: before asking the model for the first time, record it as opening_ms (the number of milliseconds in each segment) once, and then clear it.
     internal var openingMarks = mutableListOf<Pair<String, Long>>()
     internal fun openingMark(name: String) { if (openingMarks.isNotEmpty()) openingMarks += name to now() }
     internal fun reportOpening() {

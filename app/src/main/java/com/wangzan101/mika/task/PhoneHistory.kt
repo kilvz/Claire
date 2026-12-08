@@ -79,11 +79,11 @@ class PhoneHistory(
         // A notice turn lists other apps' notifications (third-party text Claire showed the user). It is not an answer to a task,
         // and the remote client would read it as Claire's own words, so the text stays on the phone.
         val answer = if (NoticeTurn.isNotice(turn)) "" else turn.outcome
-        // 拿出 App 的字:去掉小应用页面值的标记(见 PageValues)
+        //Take out the word App: remove the mark of the page value of the small application (see PageValues)
         val goal = PageValues.plain(turn.userText)
         put("goal", goal.take(TEXT_LIMIT)); put("answer", answer.take(TEXT_LIMIT))
         put("text_truncated", goal.length > TEXT_LIMIT || answer.length > TEXT_LIMIT)
-        // 前台回的话、前台的汇报都算办完了的回话;前台那句没回出来时,原因记在 note 里
+        //The response from the front desk and the report from the front desk are considered completed responses; when the front desk does not reply, the reason is recorded in the note.
         put("status", when {
             Conversation.replied(turn) -> "done"
             turn.status == "cancelled" -> "cancelled"

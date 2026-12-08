@@ -5,9 +5,9 @@ import android.speech.RecognitionService
 import android.speech.SpeechRecognizer
 
 /**
- * 占位的识别服务:安卓要求默认数字助理同时登记一个识别服务,才把它列进可选的助理。Mika 不替别的 App 做识别,
- * 来了请求马上报错;Mika 自己的语音输入不用它(见 `voice/SystemSpeech.kt`:挑识别服务时跳过 Mika 自己)。
- * 清单里的全名不能改。
+ *Placeholder recognition service: Android requires the default digital assistant to also register a recognition service before it can be listed as an optional assistant. Mika does not do recognition for other apps,
+ * An error will be reported immediately when the request comes; Mika's own voice input does not use it (see `voice/SystemSpeech.kt`: Skip Mika's own when selecting the recognition service)。
+ *The full name in the list cannot be changed。
  */
 class MikaRecognitionService : RecognitionService() {
     override fun onStartListening(recognizerIntent: Intent?, listener: Callback) {

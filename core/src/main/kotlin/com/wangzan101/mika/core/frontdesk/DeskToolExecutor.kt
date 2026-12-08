@@ -17,13 +17,13 @@ import kotlinx.serialization.json.put
 const val DISPATCH_DEDUPE_MS = 30_000L
 
 /**
- * 执行前台的工具调用。四个工具都带用户原话(words),先过 [words](代码核对这段确实是用户说过的),对不上就拒绝;
- * 交给后台、记进账本的是这段所在的整句,不是前台摘的片段。取消只认用户这一轮的原话。
- * 任务编号只认 [ledger] 里这次对话派过的。派出的任务挂在 [conversationId] 下,开始或排上队后交给 [onDispatched]。[DeskTools.ASK_OWNER] 由电话适配层自己处理,这里不接;
- * 其他不认识的工具名(包括已去掉的查询类工具)一律回 unsupported。
+ * Execute front-end tool calls. All four tools carry the user’s original words (words), go through [words] (the code checks that this is indeed what the user said) first, and reject if they don’t match;
+ *What is handed over to the backend and recorded in the ledger is the entire sentence in which this paragraph is located, not the fragments picked up by the frontend. Cancel to only recognize the user’s original words for this round。
+ *The task number only recognizes those sent in this conversation in [ledger]. The dispatched task is hung under [conversationId] and handed over to [onDispatched] after being started or queued. [DeskTools.ASK_OWNER] is handled by the phone adaptation layer itself and is not accepted here.;
+ *All other unknown tool names (including removed query tools) will be returned as unsupported。
  *
- * 前台看到的任务结果是截过的([clipForDesk]):[DeskTools.READ_RESULT] 按偏移一段段读全文;派单、补话带上
- * [DeskTools.RESULT_OF] 时,那件任务的完整结果作为引用的「你之前的回答」放在原话前面交过去,不经前台转抄。
+ * The task results seen at the front desk are truncated ([clipForDesk]): [DeskTools.READ_RESULT] Read the full text section by section according to the offset; bring orders and supplementary messages with you
+ *[DeskTools.RESULT_OF], the complete result of that task is submitted as the quoted "your previous answer" in front of the original sentence without being copied by the front desk.。
  */
 class DeskToolExecutor(
     private val tasks: DeskTaskPort,
@@ -49,8 +49,8 @@ class DeskToolExecutor(
     }
 
     /**
-     * 一件已办完的任务的结果,从 offset 起的一段:连同 JSON 包装不超过 [DESK_RESULT_MAX_CHARS](实时通话对工具结果有总长度限制),
-     * 没读完时给 next_offset。偏移和截断标记里写的一致(都按去掉首尾空白的全文算)。
+   *The result of a completed task, a period starting from offset: together with JSON packaging, no more than [DESK_RESULT_MAX_CHARS](real-time call has total length limit on tool results),
+     *Give next_offset when reading is not finished. The offset and truncation marks are the same as what is written (both are calculated as the full text with the leading and trailing blanks removed)。
      */
     private fun readResult(args: JsonObject): JsonObject {
         val id = knownTask(args) ?: return status("unknown_task")
@@ -71,13 +71,13 @@ class DeskToolExecutor(
         }
     }
 
-    /** 这次对话派过的任务 [id] 办完后的完整结果(去掉首尾空白,和写回会话的那一行一样);没办完、没有结果时为 null。 */
+    /**The complete result after the task [id] assigned by this conversation is completed (remove the leading and trailing blanks, the same as the line written back to the session); it is null when it is not completed and there is no result.*/
     private fun result(id: String): String? =
         (tasks.state(id)?.value as? TaskState.Succeeded)?.answer?.trim()?.ifEmpty { null }
 
     /**
-     * 带了 [DeskTools.RESULT_OF] 时把那件任务的完整结果引在原话前面;第二项是这一项的处理结果(没带时为 null,
-     * 带了但不认识、没有结果时为 not_found,这时照常只交原话)。
+     *When [DeskTools.RESULT_OF] is provided, the complete result of the task is quoted in front of the original sentence; the second item is the processing result of this item (when not provided, it is null,
+     *If you bring it but don’t know it and there is no result, it is called not_found. In this case, just submit the original words as usual)。
      */
     private fun withResult(words: String, args: JsonObject): Pair<String, String?> {
         val ref = args.scalar(DeskTools.RESULT_OF)?.trim()?.ifEmpty { null } ?: return words to null

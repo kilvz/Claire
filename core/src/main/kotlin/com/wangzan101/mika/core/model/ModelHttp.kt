@@ -47,13 +47,13 @@ object ModelHttp {
         else -> ModelError.BadResponse("HTTP $status ${body.take(200)}")
     }
 
-    /** 报错内容里的 `error.code`(没有时取 `error.type`);读不出为 null。 */
+    /**`error.code` (`error.type` if not available) in the error content; if not read, it is null.*/
     private fun errorCode(body: String): String? {
         val error = json.jsonObjectOrNull(body)?.get("error") as? JsonObject ?: return null
         return ((error["code"] ?: error["type"]) as? JsonPrimitive)?.contentOrNull
     }
 
-    /** HTTP 200 SSE 中的错误帧也按 HTTP 错误的分类交给重试和备援。 */
+    /**Error frames in HTTP 200 SSE are also handed over to retry and backup according to HTTP error classification.*/
     fun streamError(root: JsonObject): ModelError? {
         val error = root["error"] ?: return null
         val errorObject = error as? JsonObject
@@ -65,7 +65,7 @@ object ModelHttp {
         return when (type) {
             "rate_limit_error", "rate_limit_exceeded" -> ModelError.RateLimited(null)
             "overloaded_error" -> ModelError.Server(529, detail)
-            // OpenAI 兼容的 server_error、Anthropic 的 api_error 都是偶发的上游故障,和 HTTP 5xx 一样可重试。
+            //OpenAI compatible server_error and Anthropic's api_error are sporadic upstream failures and can be retried like HTTP 5xx.
             "server_error", "api_error" -> ModelError.Server(500, detail)
             else -> if (saysContextTooLong(error.toString())) ModelError.ContextTooLong()
             else ModelError.BadResponse(error.toString().take(200))
@@ -106,9 +106,9 @@ object ModelHttp {
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
-     * Gemini 对失效的 Key 回 HTTP 400(INVALID_ARGUMENT),原因写在内容里:`error.details[*].reason` 是
-     * `API_KEY_INVALID`,或 `error.message` 明说「API key not valid」。只有这两种才算 Key 失效;
-     * 别的 400(参数非法、模型名写错、内容被拒等)不能被误判成鉴权问题。
+     * Gemini responds to HTTP 400 (INVALID_ARGUMENT) for invalid Keys, and the reason is written in the content: `error.details[*].reason` Yes
+     *`API_KEY_INVALID`, or `error.message` clearly says "API key not valid". Only these two types are considered Key invalid.;
+     *Other 400s (illegal parameters, incorrectly written model names, rejected content, etc.) cannot be misjudged as authentication issues.。
      */
     fun isGeminiInvalidKey(status: Int, body: String): Boolean {
         if (status != 400) return false
@@ -121,7 +121,7 @@ object ModelHttp {
         return "API_KEY_INVALID" in message || "API key not valid" in message
     }
 
-    /** Gemini 原生接口的错误映射。 */
+    /**Wrong mapping of Gemini native interfaces.*/
     fun geminiError(status: Int, retryAfter: String?, body: String, model: String): ModelError {
         val err = json.jsonObjectOrNull(body)?.get("error") as? JsonObject
         val st = (err?.get("status") as? JsonPrimitive)?.contentOrNull.orEmpty()
@@ -130,9 +130,9 @@ object ModelHttp {
         ModelAccessErrors.of(status, body, model)?.let { return it }
         return when {
             status == 401 || status == 403 -> ModelError.Auth()
-            // 失效的 Key 回的是 400 + API_KEY_INVALID,不是请求本身有问题:按鉴权失败处理,坏 Key 才会被耗尽并换下一把
+            //The invalid Key returns 400 + API_KEY_INVALID. It is not a problem with the request itself: it will be processed according to the authentication failure, and the bad Key will be exhausted and replaced with another one.
             isGeminiInvalidKey(status, body) -> ModelError.Auth()
-            // 这个模型额度为零的 429 上面已认成用不了;其余 429 按可重试限流处理(其限流与额度文案混用,无法可靠区分)
+            //The 429 of this model with zero quota have been deemed unusable; the remaining 429 are treated as retryable current limits (its current limit and quota copy are mixed and cannot be reliably distinguished)
             status == 429 || st == "RESOURCE_EXHAUSTED" -> ModelError.RateLimited(HttpSupport.retryAfterMs(retryAfter, msg))
             status == 404 -> ModelError.ModelNotFound(model, ModelAccessErrors.jsonDetail(body))
             status == 413 || (status == 400 && lower.contains("token") &&

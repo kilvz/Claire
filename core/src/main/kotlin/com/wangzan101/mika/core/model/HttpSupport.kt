@@ -59,7 +59,7 @@ internal object HttpSupport {
         return response
     }
 
-    /** 记一次请求(推理请求计进 [ModelHttpAttempts]);有人在等进展([ModelProgress])时交回它,收到回复、正文每来一块字节也记。 */
+    /**A request is recorded (inference requests are counted in [ModelHttpAttempts]); someone returns it when waiting for progress ([ModelProgress]), and every byte received in the reply and text is also recorded.*/
     private suspend fun countAttempt(req: Request): ModelProgress? {
         if (req.tag(InferenceRequest::class.java) != null) {
             currentCoroutineContext()[ModelHttpAttempts]?.start()
@@ -68,8 +68,8 @@ internal object HttpSupport {
     }
 
     /**
-     * 回复正文每读到一块字节记一次进展([ModelProgress]):不分流的正文、流里的一行慢慢来时也算在动
-     * (OkHttp 的读超时是按每次读算的,字节一直在来就一直等,这边也得一样)。进展计数各次调用各有一份、可以跨线程记;没人等进展原样返回。
+     * Each time a byte is read in the reply text, progress is recorded ([ModelProgress]): the text without splitting the stream, and a line in the stream are also considered to be moving when they are read slowly.
+     *(OkHttp's read timeout is calculated for each read, and the bytes keep waiting as long as they come. The same applies here). The progress count has one copy for each call and can be recorded across threads; no one is waiting for the progress to be returned as it is.。
      */
     private fun ResponseBody.counted(progress: ModelProgress?): ResponseBody {
         if (progress == null) return this
@@ -111,13 +111,13 @@ internal object HttpSupport {
     }
 
     /**
-     * SSE 按事件交付；取消协程会同时取消 HTTP 请求。[onEvent] 返回 true 表示协议层已到
-     * 终态(如 OpenAI 的 [DONE]、Anthropic 的 message_stop),读循环就此收尾并关闭连接——
-     * 有的服务器发完终态后并不主动关流(经隧道时生成完却静默挂到读超时),
-     * 此时不能干等 EOF。调用者仍按各自协议判断有没有正常收尾,没收尾算 [ModelError.StreamCut]。
-     * 一个事件都没有、又不是事件流格式的成功响应(比如地址指到了网页)算 [ModelError.BadResponse](配置问题,不重试);
-     * 成功响应却没有正文算流里的问题([ModelError.BadResponse.inStream],和 [ModelError.StreamCut] 一样重试)。
-     * 读超时在这里按数据计:只有保活行(注释、空行、event / id / retry)时最多再等一个读超时,见 [SseStallWatch]。
+     * SSE is delivered on an event basis; canceling a coroutine also cancels the HTTP request. [onEvent] returns true to indicate that the protocol layer has arrived
+     *In the final state (such as OpenAI's [DONE], Anthropic's message_stop), the read loop ends and the connection is closed -—
+     *Some servers do not actively shut down the stream after sending the final state (when passing through the tunnel, they silently hang until the read times out),
+     *You cannot wait for EOF at this time. The caller still determines whether there is a normal ending according to the respective protocol, and the ending calculation is confiscated [ModelError.StreamCut]。
+   *There is no event and it is not a successful response in the event stream format (for example, the address points to a web page). [ModelError.BadResponse](configuration problem, no retry);
+     *Successful response but no problem in the text stream ([ModelError.BadResponse.inStream], retry the same as [ModelError.StreamCut])。
+     *The read timeout is calculated based on data here: when there are only keep-alive lines (comments, blank lines, event/id/retry), you will wait for at most one more read timeout, see [SseStallWatch]。
      */
     suspend fun stream(http: OkHttpClient, req: Request, onEvent: (String) -> Boolean): RawResponse =
         observe(req) { attempt -> streamRaw(http, req, attempt, onEvent) }.also(::requireProxyAccepted)
@@ -146,7 +146,7 @@ internal object HttpSupport {
                                 if (cont.isActive) cont.resume(RawResponse(it.code, it.header("retry-after"), it.body?.counted(progress)?.string().orEmpty()))
                                 return
                             }
-                            val source = it.body?.counted(progress)?.source() ?: throw ModelError.BadResponse("流式响应没有内容", inStream = true)
+                            val source = it.body?.counted(progress)?.source() ?: throw ModelError.BadResponse("Streaming response has no content", inStream = true)
                             val framer = SseFramer()
                             // The socket read timeout only looks at bytes; a gateway waiting upstream sends SSE comment keep-alives, so it never fires
                             val stall = SseStallWatch(http.readTimeoutMillis.toLong())

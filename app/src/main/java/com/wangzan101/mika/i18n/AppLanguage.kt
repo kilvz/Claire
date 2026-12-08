@@ -124,7 +124,7 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             // Prompts sent to the model stay English, whatever the UI language is.
         }
 
-        /** 恢复备份时把备份里的语言标签写回系统(安卓 13+)或清掉内存缓存让下次启动重读旧配置。 */
+        /** When restoring the backup, write the language tags in the backup back to the system (Android 13+) or clear the memory cache so that the old configuration can be reread at next startup.*/
         fun restoreTag(context: Context, tag: String?) {
             if (systemManaged) {
                 context.getSystemService(LocaleManager::class.java).applicationLocales =
@@ -135,7 +135,7 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             cached = null
         }
 
-        /** App 启动时调:安卓 12 及以前选了语言时,把进程的默认 Locale(日期、数字的格式)也换成它。 */
+        /** Adjust when app starts: When selecting a language in Android 12 and before, change the default Locale of the process (date and number format) to it.*/
         fun applyDefaultLocale(context: Context) {
             if (systemManaged) return
             val locales = legacyLocales(context) ?: Resources.getSystem().configuration.locales

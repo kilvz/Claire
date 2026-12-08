@@ -7,8 +7,8 @@ import android.content.Intent
 import android.app.AlarmManager
 
 /**
- * 开机广播的入口:清单里登记的是这个全名;实现在手机能力里。
- * App 更新后([Intent.ACTION_MY_PACKAGE_REPLACED])和开机一样恢复附属服务,见 [BootRestoreHandler.isRestart]。
+ *The entrance to the boot broadcast: the full name is registered in the list; it is implemented in the mobile phone capabilities。
+ *After the App is updated ([Intent.ACTION_MY_PACKAGE_REPLACED]), the ancillary services will be restored just like booting up, see [BootRestoreHandler.isRestart]。
  */
 class BootRestoreReceiver : BootRestoreHandler() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -19,11 +19,11 @@ class BootRestoreReceiver : BootRestoreHandler() {
             intent.action == Intent.ACTION_TIMEZONE_CHANGED) TriggerRuntime.rearm(context)
         // Timezone changed: local-time schedules that follow the device timezone are immediately recomputed for the new timezone (the alarms are re-armed internally); those explicitly pinned to another timezone are left alone
         if (intent.action == Intent.ACTION_TIMEZONE_CHANGED) TriggerRuntime.syncTimeZone(context)
-        // 开机或更新后局域网那种电脑连接开着就重新监听(USB 那种不跨重启:换了开机编号,这里已按关着算,上次的连接信息也清掉)
-        // 连着崩时不自动拉起(用户打开 Mika 时界面会补上)
+        //After booting or updating, re-monitor if the LAN type computer connection is open (USB type does not restart: after changing the boot number, it has been turned off here, and the last connection information is also cleared)
+        //Does not automatically pull up when the connection crashes (the interface will be replenished when the user opens Mika)
         if (restart && !com.wangzan101.mika.diag.CrashGuard.crashLoop) (context.applicationContext as com.wangzan101.mika.MikaApp).mcp.ensureRunning()
-        // AI 电话之前设置过:把通话运行时拉起来,内置助手恢复连接后它会自动重做开机后丢掉的那一步。
-        // 更新不换开机编号:本次开机已设置好的也要拉起来
+        //The AI phone has been set up before: pull up the call while it is running, and after the built-in assistant restores the connection, it will automatically redo the step that was lost after powering on.
+        //The boot number will not be changed when updating: the settings already set for this boot must also be pulled up.
         if (restart) {
             val access = com.wangzan101.mika.calls.CallTelecomAccess(context.applicationContext)
             if (access.preparedOnEarlierBoot() || access.ready()) (context.applicationContext as com.wangzan101.mika.MikaApp).calls

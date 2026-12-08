@@ -401,7 +401,7 @@ class ToolDispatcher internal constructor(
             trust = com.wangzan101.mika.core.screen.observation.Trust.Untrusted))
     }
 
-    /** 任务结束:各能力放掉任务期间起的东西。 */
+    /**Mission ends: Each ability will let go of things started during the mission.*/
     fun taskEnded() = capabilities.forEach { it.onTaskEnd(ctx) }
 
     fun noteUserAnswer(prompt: String, answer: String) {
@@ -498,13 +498,13 @@ class ToolDispatcher internal constructor(
         links.forEach { ctx.allowedLinks += it.uri to it.packageName }
     }
 
-    /** 同上,一整份参考资料:逐字列出的链接,加上这个 App 自家站点上的网页链接(由它的包打开)。 */
+    /**Ditto for a full list of references: links listed verbatim, plus links to web pages on the app's own site (opened by its package).*/
     fun allowLinks(e: KnowledgeEntry) {
         allowLinks(e.links)
         e.packages.forEach { p -> e.webDomains.forEach { d -> ctx.linkSites += p to d } }
     }
 
-    /** 本次任务里 memory_save / memory_edit 写下的(结果卡片显示变更并可撤销)。 */
+    /**Written by memory_save / memory_edit in this task (the result card shows the changes and can be undone).*/
     val savedChanges: List<Change> get() = ctx.savedChanges
 
     private companion object {

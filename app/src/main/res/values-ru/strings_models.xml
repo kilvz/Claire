@@ -353,4 +353,13 @@
     <string name="provider_url_invalid">Введите корректный URL http:// или https://</string>
     <string name="provider_url_duplicate">Провайдер с этим адресом уже существует</string>
     <string name="provider_url_save_failed">Не удалось сохранить URL; попробуйте снова</string>
+    <string name="account_manage_opencode">Открыть консоль OpenCode</string>
+    <string name="account_signed_in_note_opencode">Используя подписку OpenCode Go. Использование доступно другим клиентам в этом аккаунте. Данные для входа хранятся на этом телефоне в зашифрованном виде.</string>
+    <string name="account_signed_out_note_opencode">Вышел из аккаунта на этом телефоне. Вы также можете удалить это устройство в консоли OpenCode. Выбор моделей сохраняется.</string>
+    <string name="signin_opencode_body">Используйте модели OpenCode Go в Claire с подпиской OpenCode Go. Вход в систему происходит на странице OpenCode; запросы идут прямо к шлюзу вывода OpenCode.</string>
+    <string name="signin_opencode_code_body">Страница подтверждения OpenCode открыта. Убедитесь, что код соответствует приведенному ниже, затем подтвердите.</string>
+    <string name="signin_opencode_note">При этом используется общедоступный вход в командную строку OpenCode. Данные для входа хранятся только на этом телефоне в зашифрованном виде и никогда не записываются в журналы.</string>
+    <string name="signin_opencode_starting">Открытие страницы подтверждения OpenCode…</string>
+    <string name="signin_opencode_title">Войдите с помощью OpenCode Go</string>
+    <string name="signin_row_opencode">Использует вашу подписку OpenCode Go.</string>
 </resources>

@@ -76,15 +76,15 @@ object RecoveryCopy {
     val LEARN: String get() = tr(R.string.rec_learn_what)
 
     /**
-     * 系统没让 Mika 授权、改设置时的说明:先说没能完成,再写系统给的原因(有就写),
-     * 最后按厂商附一句去「开发者选项」里改哪个开关([ShellGrantHints])。
+     *Instructions when the system does not allow Mika to authorize or change settings: first state that it cannot be completed, and then write down the reasons given by the system (write down if available),
+     *Finally, according to the manufacturer's instructions, go to "Developer Options" to change which switch ([ShellGrantHints])。
      */
     fun failed(detail: String?, @StringRes hint: Int = ShellGrantHints.hintFor()): String = lines(FAILED, detail, hint)
 
     private fun lines(head: String, detail: String?, @StringRes hint: Int): String =
         listOfNotNull(head, detail?.takeIf { it.isNotBlank() }?.let { tr(R.string.rec_failed_reason, it) }, tr(hint)).joinToString("\n")
 
-    /** 开关拨动后的反馈;成功时不多说。 */
+    /**Feedback after flipping the switch; not much to say when successful.*/
     fun result(r: PermissionResult, @StringRes hint: Int = ShellGrantHints.hintFor()): String? = when (r) {
         PermissionResult.Done -> null
         PermissionResult.NoRunner -> NEED_SETUP
@@ -95,9 +95,9 @@ object RecoveryCopy {
     private val NEEDS_PAIRING = setOf(RecoveryCapability.RestoreAfterReboot, RecoveryCapability.AutoWirelessDebugging)
 
     /**
-     * 默认打开、还没生效的那一项下面说一句:没配好手机操作就提示先完成设置(配好后自动打开),
-     * 自动打开没成功就照实说(带上系统给的原因和去哪里改);生效了或用户关掉了不多说。
-     * 助手只用 USB 启动命令起过([HelperRestart.UsbCommand])时,靠无线调试重起助手的两项说清用不上、重启后要再运行命令。
+     *The one that is turned on by default and has not yet taken effect is as follows: If the phone is not configured properly, it will prompt you to complete the settings first (it will automatically open after configuration).,
+     *If the automatic opening is not successful, just tell the truth (bring the reason given by the system and where to change it); if it takes effect or the user has turned it off, don't say more.。
+     *When the assistant is started using only the USB startup command ([HelperRestart.UsbCommand]), the two instructions for restarting the assistant through wireless debugging are clearly unavailable and the command must be run again after restarting.。
      */
     fun pending(
         c: RecoveryCapability, consent: RecoveryConsent, paired: Boolean, autoFailed: Map<RecoveryCapability, String>,
@@ -117,11 +117,11 @@ object RecoveryCopy {
     fun restarted(o: RepairOutcome?, zone: ZoneId = ZoneId.systemDefault()): String? =
         o?.takeIf { it.restarted }?.let { tr(R.string.rec_restarted_at, ClockFormat.clock(it.atMillis, zone)) }
 
-    /** 「替我打开无障碍」下面,上次自动重启无障碍服务时写系统设置失败的原因和去哪里改;成功了或只是没连上时不说。 */
+    /**Under "Turn on accessibility for me", write down the reason why the system settings failed to automatically restart the accessibility service last time and where to change them; it will not say when it succeeded or just failed to connect.*/
     fun restartFailed(o: RepairOutcome?, @StringRes hint: Int = ShellGrantHints.hintFor()): String? =
         o?.takeIf { !it.restarted }?.error?.let { lines(tr(R.string.rec_restart_failed), it, hint) }
 
-    /** 「自动打开无线调试」下面,替你打开没成功、先停下的原因;系统拒绝写入时带上系统给的原因和去哪里改。没停下不多说。 */
+    /**Under "Automatically turn on wireless debugging", we will tell you the reason why it failed to open and stopped first; when the system refuses to write, please bring the reason given by the system and where to change it. Didn't stop and said no more.*/
     fun autoOnBlocked(b: AutoOnBlock?, refusal: String? = null, @StringRes hint: Int = ShellGrantHints.hintFor()): String? = when (b) {
         null -> null
         AutoOnBlock.NotAllowedHere -> tr(R.string.rec_not_allowed_here)
@@ -129,7 +129,7 @@ object RecoveryCopy {
         AutoOnBlock.GaveUp -> tr(R.string.rec_gave_up)
     }
 
-    /** 「重启后自动恢复」下面,上次开机的结果;授权被收回、写入被拒时附上去哪里改。正常恢复了不多说。 */
+    /**Under "Automatic recovery after restart", the results of the last boot are listed; if the authorization is revoked or the write is rejected, attach where to change it. Not much to say since normalcy has returned.*/
     fun lastRestore(o: RestoreOutcome?, @StringRes hint: Int = ShellGrantHints.hintFor()): String? = when (o) {
         null, RestoreOutcome.Restored -> null
         RestoreOutcome.PermissionMissing -> lines(tr(R.string.rec_permission_missing), null, hint)

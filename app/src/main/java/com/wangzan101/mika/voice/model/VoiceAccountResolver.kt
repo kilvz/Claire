@@ -94,7 +94,7 @@ class VoiceAccountResolver(
     constructor(store: ProviderStore, owned: VoiceOwnedAccountSource) :
         this(ProviderStoreVoiceAccountSource(store), owned)
 
-    /** 聊天账号的接口地址;账号不在了返回 null。 */
+    /**The interface address of the chat account; null is returned when the account is no longer available.*/
     fun providerBaseUrl(providerId: String): String? = providers.provider(providerId)?.baseUrl
 
     fun resolve(service: VoiceService): ResolvedAccount = when (val source = service.account) {

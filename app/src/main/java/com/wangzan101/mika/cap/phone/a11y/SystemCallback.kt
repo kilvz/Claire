@@ -5,10 +5,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /**
- * 等系统的一次回调,最多等 [timeoutMs]:回调到了交出它给的值;过了时限还没到就不再等,返回 null。
- * 系统的通知不保证一定到(手势下发后服务被重新绑定、目标那块虚拟屏没了),没有这道上限调用方会一直挂在这一步。
- * [start] 负责发起;它拿到的 [complete] 返回 false 表示已经不等了(过了时限,或协程被取消),调用方据此收拾迟到的结果。
- * 协程被取消时照常以取消结束,不等到时限。纯逻辑,不碰安卓类,测试里用虚拟时钟。
+ * Wait for a callback from the system, wait at most [timeoutMs]: when the callback arrives, hand over the value it gives; if the time limit has passed, it will not wait until the time limit is reached, and return null。
+ *The system's notification is not guaranteed to arrive (the service is re-bound after the gesture is issued, and the target virtual screen is gone). Without this upper limit, the caller will always hang at this point.。
+ *[start] is responsible for initiating; the [complete] it gets returns false to indicate that it is no longer waiting (the time limit has passed, or the coroutine has been canceled), and the caller will clean up the late results accordingly.。
+ *When the coroutine is canceled, it ends with cancellation as usual, without waiting for the time limit. Pure logic, does not touch Android classes, uses virtual time in testing clock。
  */
 internal suspend fun <T> awaitSystemCallback(timeoutMs: Long, start: (complete: (T) -> Boolean) -> Unit): T? =
     withTimeoutOrNull(timeoutMs) {
@@ -24,9 +24,9 @@ internal suspend fun <T> awaitSystemCallback(timeoutMs: Long, start: (complete: 
         }
     }
 
-/** 系统本来就该回话的时刻之外多留的余量:通知跑在服务的主线程上,界面卡顿时会拖后。 */
+/** The extra margin left by the system beyond the time when it should respond: the notification runs on the main thread of the service, and it will be delayed when the interface is stuck.*/
 internal const val SYSTEM_CALLBACK_GRACE_MS = 5_000L
 
-/** 等手势结果要等过整段手势:各笔里(起始偏移 + 时长)最晚结束的那一笔,再加 [SYSTEM_CALLBACK_GRACE_MS]。 */
+/** To wait for the gesture result, you have to wait for the entire gesture: the latest one to end in each stroke (starting offset + duration), plus [SYSTEM_CALLBACK_GRACE_MS].*/
 internal fun gestureResultWaitMs(strokes: List<Pair<Long, Long>>): Long =
     (strokes.maxOfOrNull { (startAt, duration) -> startAt + duration } ?: 0L) + SYSTEM_CALLBACK_GRACE_MS

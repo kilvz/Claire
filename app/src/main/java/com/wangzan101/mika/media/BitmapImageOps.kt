@@ -104,7 +104,7 @@ object BitmapImageOps : ImageOps {
 
     override fun isMostlyBlack(img: ByteArray): Boolean = use(img) { isMostlyBlack(it) }
 
-    /** 和字节版同一套抽样:防截屏页面在安卓 14 以前截出来几乎全黑。 */
+    /** The same set of samples as the Byte version: the anti-screenshot page is almost completely black when captured before Android 14.*/
     fun isMostlyBlack(bmp: Bitmap): Boolean {
         val sx = max(1, bmp.width / SAMPLE_SIDE); val sy = max(1, bmp.height / SAMPLE_SIDE)
         var total = 0; var black = 0

@@ -23,29 +23,29 @@ import java.io.ByteArrayInputStream
 import java.io.File
 
 /**
- * 小应用页面的 WebView 设置（设计稿 §8.1、§8.3）：界面目录映射到 `https://app.mika.local/`，
- * 随 APK 带的组件库（assets `miniapp-lib/`）映射到 `https://lib.mika.local/`；别的地址只有清单声明了
- * `uses: net` 且是 https 才放行，否则回 403。拦截只看得到普通请求，WebSocket 看不到：小应用地址上回的每个文件都带
- * [contentSecurityPolicy]，没声明 net 时页面只能连自己和组件库。WebRTC 不归 CSP 管，也不是 net 该放开的东西：
- * 不论声明没声明 net，文档开始就拿掉它的构造器，页面自己加的 iframe 一插进文档也拿掉；同样不归 CSP 管的预连接
- * （`<link rel=preconnect|dns-prefetch>`）进文档之前去掉（[GUARD]）。
- * 不许文件地址、不开新窗口；离开 app.mika.local 的跳转拦下，真界面里交给系统浏览器（[handOffExternal]）。
+ * WebView settings of the small application page (design draft §8.1, §8.3): The interface directory is mapped to `https://app.mika.local/`，
+ * The component library (assets `miniapp-lib/`) that comes with the APK is mapped to `https://lib.mika.local/`; other addresses only have list sounds.Clear
+ * Only `uses: net` and https are allowed, otherwise 403 will be returned. Interception can only see ordinary requests, WebSocket cannot see: every file returned by the small application address has
+ * [contentSecurityPolicy], when net is not declared, the page can only connect itself and the component library. WebRTC is not under the control of CSP, nor is it something that net should let go of:
+ * Regardless of whether the statement declares net, its constructor is removed at the beginning of the document, and the iframe added by the page itself is also removed as soon as it is inserted into the document; the same is true for pre-connections that are not managed by CSP
+ * (`<link rel=preconnect|dns-prefetch>`) Remove it before entering the document ([GUARD]）。
+ * File addresses and new windows are not allowed; the jump away from app.mika.local is blocked and the real interface is handed over to the system browser ([handOffExternal]）。
  *
- * [install] 只设好 WebView，不加载；加载 [entryUrl]。试跑（`bridge == null`）时在页面脚本之前放一个假的 `window.mika`：
- * 查询给空表、写入回成功但不碰任何库、schema 是清单里的 tables 与 actions；页面调了清单里没有的动作记进
- * `window.__mikaProbeErrors`。真界面给 [Look]：页面脚本之前把主题变量放到 :root 上、放好 `window.mikaStrings`。
+ * [install] Only set up WebView without loading; load [entryUrl]. When trying to run (`bridge == null`), put a fake `window.mika before the page script`：
+ * The query is given to an empty table, and the write is successful but does not touch any library. The schema is the tables and actions in the list; the page adjusts the actions that are not in the list and records them.
+ * `window.__mikaProbeErrors`. Real interface for [Look]: Before the page script, put the theme variables on :root and put `window.mikaStrings`。
  */
 object MiniAppWebSetup {
     const val APP_HOST = "app.mika.local"
     const val LIB_HOST = "lib.mika.local"
 
-    /** 小应用界面入口的地址。 */
+    /** The address of the entrance to the mini application interface.*/
     fun entryUrl(manifest: MiniAppManifest): String = "https://$APP_HOST/" + manifest.ui.trimStart('/')
 
-    /** 真界面给页面的外观与固定文字：[vars] 是 `--mika-*` 变量名到 CSS 值，[strings] 是组件库 FALLBACK 的那些键。 */
+    /** The real interface gives the page a look and feel with fixed text: [vars] are `--mika-*` variable names to CSS values, and [strings] are those keys from the component library FALLBACK.*/
     data class Look(val vars: Map<String, String>, val strings: Map<String, String>)
 
-    /** [appId] 只用来记日志：桥自己认小应用。[look] 只给真界面（试跑不放主题与文字）。 */
+    /** [appId] is only used for logging: the bridge recognizes the small application by itself. [look] Only gives the real interface (the theme and text are not included in the trial run).*/
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     fun install(
         web: WebView,
@@ -55,7 +55,7 @@ object MiniAppWebSetup {
         bridge: MiniAppBridge?,
         probeMode: Boolean,
         look: Look? = null,
-        /** 页面的渲染进程没了（崩溃或被系统收回）：这个 WebView 不能再用，调用方拆掉换新的。 */
+        /** The rendering process of the page is gone (crash or recovered by the system): This WebView can no longer be used, and the caller must tear it down and replace it with a new one.*/
         onRenderGone: () -> Unit = {},
     ) {
         val context = web.context.applicationContext
@@ -93,7 +93,7 @@ object MiniAppWebSetup {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url
                 return when (url.host) {
-                    // 自己的两个地址找不到文件时回 404，不让 WebView 真的去网上取
+                    // When the file cannot be found at its two addresses, it returns 404, preventing WebView from actually fetching it online.
                     APP_HOST -> if (url.scheme == "https") withCsp(appLoader.shouldInterceptRequest(url) ?: notFound(), csp) else forbidden()
                     LIB_HOST -> if (url.scheme == "https") libLoader.shouldInterceptRequest(url) ?: notFound() else forbidden()
                     else -> if (net && url.scheme == "https") null else forbidden()
@@ -102,21 +102,21 @@ object MiniAppWebSetup {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (navigationAllowed(request.url)) return false
-                // 试跑只拦不开；真界面里用户点了的外部链接交给系统浏览器。脚本自己跳（没有用户手势）不交：
-                // 不然页面可以把数据编进地址、不经用户就开出浏览器去
+                // The trial run cannot be blocked; the external links clicked by the user in the real interface are handed over to the system browser. The script jumps by itself (without user gestures) and does not deliver:
+                // Otherwise, the page can encode data into the address and open the browser without the user.
                 if (!probeMode && request.hasGesture()) handOffExternal(view, request.url)
                 return true
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                // 不处理的话整个 App 跟着退出
+                // If not processed, the entire App will exit.
                 Log.w(TAG, "render process of $appId gone (crashed=${detail.didCrash()})")
                 onRenderGone()
                 return true
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-                // 老 WebView 没有文档开始脚本：页面一开始就补上（可能晚于页面最前面的脚本）
+                // The old WebView does not have a document start script: it is added as soon as the page starts (maybe later than the script at the front of the page)
                 if (!documentStart && url != null && Uri.parse(url).host == APP_HOST) {
                     scripts.forEach { view.evaluateJavascript(it, null) }
                 }
@@ -124,12 +124,12 @@ object MiniAppWebSetup {
         }
     }
 
-    /** 只在小应用自己的地址里跳转。 */
+    /** Only jump to the small application's own address.*/
     private fun navigationAllowed(url: Uri): Boolean = url.scheme == "https" && url.host == APP_HOST
 
     /**
-     * 真界面（非试跑）里点了外部链接：只把 http、https 交给系统浏览器（用户自己看得到去哪），别的协议（intent:、
-     * javascript:、自定义 scheme）一律只拦不开。试跑永远不会调到这里。
+   * External links are clicked in the real interface (not trial run): only http and https are handed over to the system browser (the user can see where they go), other protocols (intent:、
+   * javascript:, custom scheme) can only be blocked. Test runs will never be tuned to this.。
      */
     private fun handOffExternal(web: WebView, url: Uri) {
         if (url.scheme != "https" && url.scheme != "http") return
@@ -142,11 +142,11 @@ object MiniAppWebSetup {
     }
 
     /**
-     * 小应用页面的 CSP。没声明 net：脚本、样式、图片、连接（含 WebSocket）都只能是自己和组件库；
-     * 声明了 net：图片、媒体、字体、连接再放开 https（CSP3 里 https: 也放行 wss:，ws:、http: 仍然不行）。
-     * 自己写成 `https://app.mika.local` 而不是 'self'：about:blank、srcdoc 的 iframe 的来源跟着父页面，写死不靠继承。
-     * 框架只许 app.mika.local 自己的页面（那里文档开始脚本照样跑）。
-     * 页面和组件都有内联脚本、样式，所以留 'unsafe-inline'；不许 eval、插件、Worker、表单提交。
+   * CSP for mini-app pages. No declaration of net: scripts, styles, pictures, connections (including WebSocket) can only be yourself and components library；
+   * Declare net: pictures, media, fonts, connections and then release https (in CSP3, https: is also allowed, wss:, ws:, http: are still not allowed)）。
+   * Write self as `https://app.mika.local` instead of 'self': the source of the iframe of about:blank and srcdoc follows the parent page, and does not depend on the inheritance. inherit.
+   * The framework only allows app.mika.local's own page (the document start script there will still run）。
+   * Pages and components have inline scripts and styles, so leave 'unsafe-inline'; eval, plug-ins, workers, and form submissions are not allowed.。
      */
     internal fun contentSecurityPolicy(net: Boolean): String {
         val own = "https://$APP_HOST https://$LIB_HOST"
@@ -172,13 +172,13 @@ object MiniAppWebSetup {
         responseHeaders = responseHeaders.orEmpty() + (CSP_HEADER to csp) + (DNS_PREFETCH_HEADER to "off")
     }
 
-    /** 页面脚本之前要跑的：拿掉 WebRTC 与预连接；真界面放主题与文字，试跑放假的 `window.mika`。 */
+    /** Things to run before the page script: remove WebRTC and pre-connection; put the theme and text in the real interface, and test run the holiday `window.mika`.*/
     private fun documentStartScripts(manifest: MiniAppManifest, fakeBridge: Boolean, look: Look?): List<String> =
         listOfNotNull(GUARD, look?.let(::lookScript), fakeMika(manifest).takeIf { fakeBridge })
 
     /**
-     * 主题变量放到 :root 的行内样式上（页面样式表里 :root 上的同名变量盖不过它；页面要改得写在 body 上），
-     * `window.mikaStrings` 冻住。文档开始时 documentElement 可能还没有：有了再放。
+   * Put the theme variables on the inline style of :root (the variable with the same name on :root in the page style sheet cannot cover it; the page must be changed to be written on the body），
+   * `window.mikaStrings` frozen. documentElement may not exist when the document starts: if it does put。
      */
     internal fun lookScript(look: Look): String {
         val vars = JsonObject(look.vars.mapValues { JsonPrimitive(it.value) })
@@ -201,7 +201,7 @@ object MiniAppWebSetup {
         """.trimIndent()
     }
 
-    /** 假的 `window.mika`：和组件库的桥同一套接口，全部返回 Promise，不碰任何库。 */
+    /** Fake `window.mika`: The same set of interfaces as the bridge of the component library, all returns Promise, and does not touch any library.*/
     internal fun fakeMika(manifest: MiniAppManifest): String {
         val schema = MiniAppBridge.schema(manifest)
         val kinds = buildJsonObject { manifest.actions.forEach { (name, a) -> put(name, JsonPrimitive(a.kind.name)) } }
@@ -249,36 +249,36 @@ object MiniAppWebSetup {
     private const val DNS_PREFETCH_HEADER = "X-DNS-Prefetch-Control"
 
     /**
-     * 文档开始时装好的两道防线，CSP 管不到的出口（不论声明没声明 net）：
-     * - WebRTC：向随便哪个 STUN/TURN 服务器发请求也能把数据带出去；声明了 net 也不给。拿掉后页面再赋值也改不回来。
-     *   页面自己加的 about:blank、srcdoc iframe 里文档开始脚本不跑，那里的窗口要在页面代码再次拿到它之前拿掉：
-     *   插入、搬动的方法（appendChild、append、replaceWith、moveBefore、insertNode……）调用之前记下作为参数插进去的节点里
-     *   （含文档片段、记下的影子根）的 iframe/frame，原生调用返回后逐个拿掉（搬过去的是同一批元素对象）；
-     *   Range.surroundContents 搬的是 range 里已有的内容，返回后在 newParent 里找；execCommand（formatBlock、indent……
-     *   也会搬动已有的 iframe）做完在整篇文档里找；innerHTML 一类的写法、document.write 写完在所在子树里找；
-     *   contentWindow、contentDocument 的取值也先拿掉。页面代码也可能在原生调用里面、返回之前就跑起来，分别堵上：
-     *   和框架一起插入的脚本先换成占位注释，框架拿掉后再换回去才运行；自定义元素的生命周期回调在 define 时包一层，
-     *   先把顶层文档和所在文档里的框架都拿掉（包不上就不让 define）；input、focus、blur、focusin、focusout 这几个可能
-     *   同步派发的事件在窗口的捕获阶段最先做同样的事，load 也是。框架换文档（srcdoc、跳转）后在 load 上再拿一次：
-     *   document 上捕获阶段的监听在文档开始时最先挂上，另外每个框架自己也挂一个（影子根里的框架 load 到不了 document）。
-     *   最后有 MutationObserver 兜底。拿掉的窗口里同样装好这些，从 iframe 里借来的原始方法也绕不过去。
-     *   找框架、挂监听、MutationObserver 的回调都只用文档开始时取好的原生方法（localName、querySelectorAll、
-     *   addEventListener、MutationRecord 的取值、Array.prototype.slice），写描述符用无原型的对象：页面改 tagName、
-     *   querySelectorAll、数组方法、addEventListener、Function.prototype.call/apply、Object.defineProperty，
-     *   或往 Object.prototype 上加 get/set，都不影响（`window[n]`、`frames[n]` 取到的窗口也已拿掉）。
-     *   没防住的：srcdoc 文档自己的脚本在 load 之前就运行，此时那个新窗口还没拿掉（WebView 的文档开始脚本是否进 srcdoc
-     *   框架未在真机确认）；从 load 之前到 load 之间，父页面也可能取到那个新窗口；`javascript:` 地址的 iframe 未核对；
-     *   document.write 和框架写在一起的脚本在写的时候就运行；WebView 127 以前还有同步的变动事件（DOMNodeInserted 等）；
-     *   构造函数的 prototype 是 Proxy 的自定义元素，define 读到的回调可能和包过的不是同一个。
-     *   页面在 Array.prototype 上定义下标 setter 只会让 relList.add 少加（偏保守），不会多放过。
-     * - 预连接：`<link rel=preconnect|dns-prefetch|prerender>` 不归 CSP 管，WebView 照样去解析域名、建 TLS 连接（真机核对过），
-     *   把数据编进域名就带出去了。一个 link 进文档之前、rel 被改之前把这几个词去掉：插入方法先过一遍要插的节点
-     *   （含模板内容、记下的影子根、iframe 的 srcdoc），写 HTML 字符串的地方先在惰性的 template 里解析、去掉再交出去，
-     *   setAttribute、rel、relList、Attr、attributes 这几条改属性的路也先过滤。页面 HTML 里写死的 link 由 MutationObserver
-     *   在页面下一段脚本之前去掉：写死的那一次连接仍会发生，但它的地址是固定的，带不出数据。
-     * 用到的原生方法在文档开始时取好，页面改内建原型（Array、RegExp、WeakMap 的方法等）影响不到过滤本身。
-     * 尽力而为：只有 MutationObserver 兜得住的写法（异步）在兜底之前的同一段脚本里仍可能拿到；页面 HTML 里写死的、
-     * closed 的声明式影子根里的 link 与 iframe 不在这些路上。
+   * There are two lines of defense installed at the beginning of the document, and there are exits that CSP cannot control (whether it is declared net or not)）：
+   * -WebRTC: sending a request to any STUN/TURN server can also bring out the data; it will not be given even if net is declared. After removing it, the page cannot be changed again if it is assigned a value.。
+   * The document start script in the about:blank and srcdoc iframes added by the page itself does not run. The window there must be retrieved before the page code gets it again.：
+     * Before calling the methods of inserting and moving (appendChild, append, replaceWith, moveBefore, insertNode...), write down the node inserted as a parameter.
+   * iframes/frames (including document fragments and noted shadow roots) will be removed one by one after the native call returns (the same batch of element objects will be moved there)）；
+   * Range.surroundContents moves the existing content in the range, and finds it in newParent after returning; execCommand (formatBlock, indent……
+   * Existing iframes will also be moved) and searched in the entire document after completion; writing methods such as innerHTML and document.write will be found in the subtree after completion.；
+   * The values ​​of contentWindow and contentDocument are also removed first. The page code may also run in the native call and before returning, blocking respectively.：
+   * The script inserted with the frame is first replaced with placeholder comments, and the frame is removed and then replaced before running; the life cycle callback of the custom element is included when defining layer，
+     * First remove the top-level document and the frames in the document (if it cannot be included, define will not be allowed); input, focus, blur, focusin, focusout are the possibilities.
+   * Events dispatched synchronously do the same thing first in the capture phase of the window, as does load. After the framework changes the document (srcdoc, jump), get another one on load times：
+   * The capture phase monitor on the document is first hung up at the beginning of the document, and each frame also hangs one (the frame in the shadow root cannot load the document）。
+   * Finally, MutationObserver comes to the rescue. These are also installed in the removed window, and the original method borrowed from iframe cannot be bypassed.Go。
+   * Only the native methods (localName, querySelectorAl) selected at the beginning of the document are used to find the framework, mount the listener, and callback the MutationObserver.l、
+   * addEventListener, value of MutationRecord, Array.prototype.slice), use a prototype-less object to write the descriptor: change tagNam on the pagee、
+   * querySelectorAll, array method, addEventListener, Function.prototype.call/apply, Object.defineProperty，
+   * Or add get/set to Object.prototype, it will not affect (the windows obtained by `window[n]` and `frames[n]` have also been removed）。
+   * Unpreventable: The srcdoc document's own script is run before load, and the new window has not been removed at this time (whether the document start script of WebView enters srcdoc
+   * The frame has not been confirmed on the real machine); from before load to load, the parent page may also get the new window; the iframe at the `javascript:` address has not been verified；
+   * document.write scripts written with the framework are run when they are written; before WebView 127, there were also synchronous change events (DOMNodeInserted, etc.）；
+   * The prototype of the constructor is a custom element of Proxy. The callback read by define may not be the same as the one wrapped.。
+   * If the page defines the subscript setter on Array.prototype, it will only make relList.add add less (more conservative) and not add more.。
+   * - Pre-connection: `<link rel=preconnect|dns-prefetch|prerender>` is not under the control of CSP, WebView will still resolve domain names and establish TLS connections (checked on real machine)），
+     * The data is compiled into the domain name and taken out. Remove these words before a link is entered into the document and before the rel is changed: the insertion method first goes through the node to be inserted.
+   * (including template content, noted shadow root, and iframe's srcdoc), where the HTML string is written, it is first parsed in the lazy template, removed, and then handed over.，
+   * The ways to change attributes such as setAttribute, rel, relList, Attr, and attributes are also filtered first. Hard-coded links in page HTML by MutationObserver
+   * Remove before the next script on the page: the hard-coded connection will still occur, but its address is fixed and cannot bring out the number. According to。
+   * The native methods used are selected at the beginning of the document. Page changes to the built-in prototypes (Array, RegExp, WeakMap methods, etc.) will not affect the filtered version.。
+   * Try your best: Only the writing method (asynchronous) that MutationObserver can handle can still be obtained in the same script before the cover; it is hard-coded in the page HTML、
+   * This links and iframes in closed's declarative shadow root are not in these paths。
      */
     private val GUARD = """
         (function () {
@@ -302,7 +302,7 @@ object MiniAppWebSetup {
           var MO = MutationObserver, observe = MutationObserver.prototype.observe;
           var mrType = d(MutationRecord.prototype, 'type').get, mrTarget = d(MutationRecord.prototype, 'target').get;
           var mrAdded = d(MutationRecord.prototype, 'addedNodes').get;
-          // 原始的 contentWindow 取值（跨 realm 的 iframe 也能用）；下面 hook 把页面看到的那个包起来
+          // The original contentWindow value (can also be used for cross-realm iframes); the following hook wraps the one seen on the page
           var cwGets = [d(HTMLIFrameElement.prototype, 'contentWindow').get];
           if (window.HTMLFrameElement) cwGets[1] = d(HTMLFrameElement.prototype, 'contentWindow').get;
           var getAttr = Element.prototype.getAttribute, setAttr = Element.prototype.setAttribute;
@@ -314,17 +314,17 @@ object MiniAppWebSetup {
           var tplContent = d(HTMLTemplateElement.prototype, 'content').get;
           var inner = d(Element.prototype, 'innerHTML');
           var top = document;
-          var lists = new WeakMap();   // 链接的 relList → 链接
-          var maps = new WeakMap();    // 元素的 attributes → 元素
-          var shadows = new WeakMap(); // 宿主 → 影子根（含 closed）
+          var lists = new WeakMap();   // relList of links → links
+          var maps = new WeakMap();    // attributes of element → element
+          var shadows = new WeakMap(); // Host → shadow root (including closed)
           var shadowCount = 0;
           var watched = new WeakSet();
-          var sweptFns = new WeakSet(); // 包过的自定义元素回调
+          var sweptFns = new WeakSet(); // Wrapped custom element callback
           var SKIP = {};
           var CE_CALLBACKS = ['connectedCallback', 'disconnectedCallback', 'adoptedCallback', 'attributeChangedCallback',
                               'connectedMoveCallback', 'formAssociatedCallback', 'formResetCallback', 'formDisabledCallback',
                               'formStateRestoreCallback'];
-          // 原生 DOM 调用里面可能同步派发、让页面代码在插入方法返回之前就跑起来的事件
+          // Events that may be dispatched synchronously in native DOM calls allow the page code to run before the insertion method returns.
           var SYNC_EVENTS = ['input', 'focus', 'blur', 'focusin', 'focusout'];
 
           function loop(a, f) { for (var i = 0; i < a.length; i++) f(a[i]); }
@@ -363,14 +363,14 @@ object MiniAppWebSetup {
           }
           function cleanHtml(v) {
             var s = '' + v;
-            // 标签名、属性名都不能写成字符实体：没有字面的 <link 和 srcdoc 就不会解析出预连接
+            // Neither tag names nor attribute names can be written as character entities: without literal <link and srcdoc, pre-connections will not be parsed.
             if (!hit(LINK_TAG, s) && !hit(SRCDOC, s)) return s;
             var t = R(createEl, top, ['template']);
             R(inner.set, t, [s]);
             strip(R(tplContent, t, []));
             return R(inner.get, t, []);
           }
-          // 改属性：rel 去掉预连接，iframe 的 srcdoc 先过滤
+          // Change attributes: rel removes pre-connection, iframe's srcdoc is filtered first
           function attrValueFor(el, name, value) {
             var n = lower(name);
             if (n === 'rel' && named(el, 'link')) return cleanRel(value);
@@ -401,13 +401,13 @@ object MiniAppWebSetup {
             return null;
           }
           function guardFrame(f) { try { var w = rawWindow(f); if (w) guard(w); } catch (e) {} }
-          /** 框架换了文档（srcdoc、跳转）是一个新窗口：加载完再拿一次（影子根里的框架，load 事件到不了 document）。 */
+          /** The frame has changed the document (srcdoc, jump) and it is a new window: take it again after loading (the frame in the shadow root, the load event cannot reach the document).*/
           function watchFrame(f) {
             if (R(wsHas, watched, [f])) return;
             R(wsAdd, watched, [f]);
             try { R(addEL, f, ['load', function () { guardFrame(f); }]); } catch (e) {}
           }
-          /** [node] 自己、子树里、记下的影子根里的 iframe/frame，记进 [L]（无原型的表，页面改不到它的写入）。 */
+          /** [node] itself, the iframe/frame in the subtree, and the noted shadow root are recorded in [L] (a table without a prototype, and the page cannot be changed to write it).*/
           function collect(node, L) {
             var t = type(node);
             if (t !== 1 && t !== 9 && t !== 11) return L;
@@ -427,16 +427,16 @@ object MiniAppWebSetup {
           function guardAll(L) { for (var i = 0; i < L.n; i++) { guardFrame(L[i]); watchFrame(L[i]); } }
           function frames(node) { guardAll(collect(node, list())); }
           /**
-           * 页面代码可能在原生调用里面就跑起来（自定义元素回调、同步派发的事件），此时刚插进或搬动的框架还没轮到插完再拿：
-           * 先把顶层文档和 [node] 所在文档里的框架都拿掉。
+   * The page code may start running in native calls (custom element callbacks, synchronously dispatched events), and the frame that has just been inserted or moved has not yet had its turn to be inserted. Take：
+   * First get the top-level document and the framework in the document where [node] is located。
            */
           function sweep(node) {
             frames(top);
             try { var doc = type(node) === 9 ? node : R(ownerDocGet, node, []); if (doc && doc !== top) frames(doc); } catch (e) {}
           }
           /**
-           * 和框架一起插进来的脚本（含 SVG 的）在原生插入里面就会运行，那时框架还没拿掉：先换成占位注释，框架拿掉之后再换回去，
-           * 这时才运行。[from]..[to) 是真正被插进去的参数；参数本身是脚本时换掉参数，[added] 把返回值换回原来的脚本。
+   * Scripts(including SVG) inserted with the frame will run in the native insertion, before the frame is removed: first replace it with placeholder comments, and then change it back after the frame is removed，
+   * Only runs at this time. [from]..[to) is the parameter that is actually inserted; replace the parameter when the parameter itself is a script, and [added] replaces the return value back to the original script.this。
            */
           function holdScripts(a, from, to) {
             var H = list();
@@ -462,7 +462,7 @@ object MiniAppWebSetup {
               try { var p = R(parentGet, H[i + 1], []); if (p) R(rawReplace, p, [H[i], H[i + 1]]); } catch (e) {}
             }
           }
-          /** 自定义元素的生命周期回调先 [sweep] 再跑；包不上（不可配置的自有属性）就不让 define。 */
+          /** The life cycle callback of the custom element [sweep] first and then run; if it is not packaged (non-configurable own attributes), define will not be allowed.*/
           function sweepFirst(f) {
             var g = function () { sweep(this); return R(f, this, R(slice, arguments, [])); };
             R(wsAdd, sweptFns, [g]);
@@ -481,7 +481,7 @@ object MiniAppWebSetup {
               if (proto[k] !== g) return SKIP;
             }
           }
-          /** 包一个方法：[pre] 先过一遍参数（可改；返回 SKIP 就不调原方法、回 false），[post] 调完再看（第四个参数是 [pre] 的返回值，返回非 undefined 时换掉返回值）。 */
+          /** Wrap a method: [pre] first pass the parameters (can be changed; return SKIP without adjusting the original method and return false), [post] and then read after adjusting (the fourth parameter is the return value of [pre], replace the return value when it returns non-undefined).*/
           function wrap(proto, name, pre, post) {
             var orig = proto && proto[name];
             if (typeof orig !== 'function') return;
@@ -496,7 +496,7 @@ object MiniAppWebSetup {
               } });
             } catch (e) {}
           }
-          /** 包一个属性的 setter（[pre] 返回要真正写进去的值），[post] 写完再看。 */
+          /** Include the setter of an attribute ([pre] returns the value to be actually written), and [post] will read after writing.*/
           function wrapSet(proto, name, pre, post) {
             var p = proto && d(proto, name);
             if (!p || !p.set) return;
@@ -510,8 +510,8 @@ object MiniAppWebSetup {
             } catch (e) {}
           }
           /**
-           * 插入之前：过滤 [from]..[to) 这几个要插的节点，并记下其中的框架（文档片段插完就空了，插完再找就找不到）；
-           * 有框架就先扣下一起插的脚本。参考节点、被换掉的旧节点不算。
+   * Before inserting: filter [from]..[to) these nodes to be inserted, and note the frames among them (the document fragment will be empty after inserting it, and you will not be able to find it if you look for it after inserting it.）；
+   * If you have a framework, first download the script that is inserted together. The reference node and the replaced old node are not counted。
            */
           function ins(from, to) {
             return function (self, a) {
@@ -521,7 +521,7 @@ object MiniAppWebSetup {
             };
           }
           var ALL = 1e9;
-          /** 插完：逐个拿掉记下的框架，再放回扣下的脚本；参数本身是脚本时把返回值换回它。 */
+          /** After inserting: remove the noted frames one by one, and then put back the script below; when the parameter itself is a script, replace the return value with it.*/
           function added(self, a, r, p) {
             if (!p) return;
             guardAll(p.L);
@@ -535,7 +535,7 @@ object MiniAppWebSetup {
           function hook(w) {
             try {
               var E = w.Element.prototype;
-              // 参数就是被插、被搬的节点：插之前记下其中的框架，插完拿掉（同一批元素对象，搬过去后是新窗口）
+              // The parameter is the node being inserted or moved: write down the frame before inserting, and remove it after inserting (the same batch of element objects will be a new window after being moved)
               loop(['appendChild', 'insertBefore', 'replaceChild'], function (n) { wrap(w.Node.prototype, n, ins(0, 1), added); });
               loop(['append', 'prepend', 'after', 'before', 'replaceWith', 'replaceChildren'], function (n) { wrap(E, n, ins(0, ALL), added); });
               wrap(E, 'moveBefore', ins(0, 1), added);
@@ -547,27 +547,27 @@ object MiniAppWebSetup {
               wrap(w.Document.prototype, 'moveBefore', ins(0, 1), added);
               wrap(w.DocumentFragment.prototype, 'moveBefore', ins(0, 1), added);
               wrap(w.Range.prototype, 'insertNode', ins(0, 1), added);
-              // surroundContents 把 range 里已有的内容搬进 newParent（不是参数）：插完在 newParent 里找
+              // surroundContents moves the existing content in the range into newParent (not a parameter): search it in newParent after inserting it.
               wrap(w.Range.prototype, 'surroundContents', ins(0, 1), function (self, a, r, p) { added(self, a, r, p); frames(a[0]); });
-              // 写 HTML 字符串：写完在所在子树里找
+              // Write HTML string: search in the subtree after writing
               wrap(E, 'insertAdjacentHTML', htmlAt(1), around);
               wrap(E, 'setHTMLUnsafe', htmlAt(0), around);
               if (w.ShadowRoot) wrap(w.ShadowRoot.prototype, 'setHTMLUnsafe', htmlAt(0), function (self) { frames(self); });
               loop(['write', 'writeln'], function (n) { wrap(w.Document.prototype, n, htmlAll, function (doc) { frames(doc); }); });
-              // execCommand（formatBlock、indent、列表……）会把已有的 iframe 搬进新块：做完在整篇文档里找
+              // execCommand (formatBlock, indent, list...) will move the existing iframe into a new block: find it in the entire document when done
               wrap(w.Document.prototype, 'execCommand', function (self, a) { if (lower(a[0]) === 'inserthtml' && a.length > 2) a[2] = cleanHtml(a[2]); },
                    function (self) { sweep(self); });
               loop(['innerHTML', 'outerHTML'], function (n) {
                 wrapSet(E, n, function (self, v) { return cleanHtml(v); }, function (self, parent) { frames(self); frames(parent); });
               });
               if (w.ShadowRoot) wrapSet(w.ShadowRoot.prototype, 'innerHTML', function (self, v) { return cleanHtml(v); }, function (self) { frames(self); });
-              // 原生调用里面跑起来的页面代码：自定义元素回调先 sweep；同步事件在窗口的捕获阶段、文档开始时最先 sweep
+              // The page code that runs in the native call: the custom element callback is swept first; the synchronization event is swept first in the capture phase of the window and at the beginning of the document.
               if (w.CustomElementRegistry) wrap(w.CustomElementRegistry.prototype, 'define', wrapCallbacks, null);
               var wd = w.document;
               loop(SYNC_EVENTS, function (n) {
                 R(addEL, w, [n, function (e) { var t = null; try { t = R(targetGet, e, []); } catch (x) {} sweep(type(t) ? t : wd); }, true]);
               });
-              // 改属性的几条路
+              // Several ways to change attributes
               wrap(E, 'setAttribute', function (self, a) { if (a.length > 1) { a[0] = '' + a[0]; a[1] = attrValueFor(self, a[0], a[1]); } }, null);
               wrap(E, 'setAttributeNS', function (self, a) { if (a.length > 2) { a[1] = '' + a[1]; a[2] = attrValueFor(self, a[1], a[2]); } }, null);
               loop(['setAttributeNode', 'setAttributeNodeNS'], function (n) { wrap(E, n, function (self, a) { fixAttrNode(self, a[0]); }, null); });
@@ -617,12 +617,12 @@ object MiniAppWebSetup {
                   var win = R(cw.get, this, []); if (win) guard(win); return R(cd.get, this, []);
                 } });
               });
-              // load：框架换文档后再拿一次；别的元素的 load（可能在原生调用里面同步派发）先 sweep。
-              // 捕获阶段、文档开始时最先挂上，页面在 document 上 stopImmediatePropagation 也拦不住它（load 不经过 window）
+              // Load: Get it again after the framework changes the document; the load of other elements (which may be dispatched synchronously in the native call) is swept first.
+              // In the capture phase, the document is hung up first, and even stopImmediatePropagation on the document cannot stop it (load does not go through the window)
               R(addEL, wd, ['load', function (e) {
                 try { var t = R(targetGet, e, []); if (named(t, 'iframe') || named(t, 'frame')) guardFrame(t); else sweep(t); } catch (x) {}
               }, true]);
-              // 兜底：页面 HTML 里写死的 link、上面没包到的写法。过滤列表用那个窗口自己的 Array（此时页面还没碰过它）
+              // The bottom line: Links written hard in the HTML of the page, and writing methods not covered above. Filter the list using that window's own Array (the page has not touched it yet)
               var mo = new MO(function (records) {
                 for (var i = 0; i < records.length; i++) {
                   try {

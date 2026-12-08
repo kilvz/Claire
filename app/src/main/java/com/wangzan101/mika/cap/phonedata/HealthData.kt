@@ -36,8 +36,8 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * 健康数据经系统的 Health Connect(安卓 14 起是系统自带的)读写。更早的系统、或厂商把数据只放在自己 App 里时,
- * 如实报不可用 / 没有数据,模型可以改去操作那个健康 App 的界面。
+ *Health data is read and written through the system's Health Connect (which comes with the system starting from Android 14). Earlier systems or manufacturers only put data in their own apps.,
+ *If the report is unavailable/no data, the model can be changed to operate the interface of the health app.。
  */
 internal class HealthData(private val context: Context) {
     companion object {

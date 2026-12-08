@@ -338,4 +338,13 @@
     <string name="provider_url_invalid">請填寫有效的 http:// 或 https:// 網址</string>
     <string name="provider_url_duplicate">已存在使用這個網址的服務商</string>
     <string name="provider_url_save_failed">介面網址未儲存，請重試</string>
+    <string name="account_manage_opencode">開啟 OpenCode 控制台</string>
+    <string name="account_signed_in_note_opencode">使用您的 OpenCode Go 訂閱。與此帳戶上的其他客戶共用使用情況。登入詳細資料已加密儲存在此手機上。</string>
+    <string name="account_signed_out_note_opencode">在此手機上註銷。您也可以在 OpenCode Console 中刪除此裝置。模型選擇被保留。</string>
+    <string name="signin_opencode_body">透過 OpenCode Go 訂閱，使用 Claire 中的 OpenCode Go 模型。登入發生在 OpenCode 的頁面上；請求直接進入 OpenCode 的推理網關。</string>
+    <string name="signin_opencode_code_body">OpenCode 確認頁面已開啟。檢查那裡的程式碼是否與下面的程式碼匹配，然後批准。</string>
+    <string name="signin_opencode_note">這使用 OpenCode 的公共命令列登入。登入詳細資訊僅加密儲存在此手機上，並且絕不會寫入日誌。</string>
+    <string name="signin_opencode_starting">開啟 OpenCode 確認頁面...</string>
+    <string name="signin_opencode_title">使用 OpenCode Go 登入</string>
+    <string name="signin_row_opencode">使用您的 OpenCode Go 訂閱</string>
 </resources>

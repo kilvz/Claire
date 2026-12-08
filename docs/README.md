@@ -14,12 +14,12 @@ All of Claire's documentation lives here. If you're new, reading the "Getting st
 
 | Doc | What it covers |
 | --- | --- |
-| [功能详细说明](features.md) | README 里「能做什么」每一项的细节：后台屏、浏览器、此刻的屏幕、定时、插话、记忆、沙箱等 |
-| [常见问题](faq.md) | 安装、手机操作、模型、电脑、语言、隐私方面的问答 |
-| [给 AI 助手：帮用户写人格](persona-writing.md) | 写给 AI 助手看的人格编写要求：人格能改什么、选项怎么选、指令怎么写、怎么交付 |
-| [免责声明与数据隐私](disclaimer.md) | Beta 说明、使用风险、数据存在哪、发给谁 |
-| [使用系统授权的手机文件夹](granted-folders.md) | 授权手机上的文件夹后，让 Mika 在里面查找、导入和读写文件 |
-| [备份与数据（英文）](backup-export-import.md) | 导出全部数据到 ZIP、在新安装上导入：包含什么、不包含什么 |
+| [Feature details](features.md) | Details of each item of "what can be done" in the README: background screen, browser, current screen, timing, interruption, memory, sandbox, etc. |
+| [FAQ](faq.md) | Questions and answers about installation, mobile phone operation, models, computers, languages, and privacy |
+| [For AI assistants: Help users write personality](persona-writing.md) | Personality writing requirements for AI assistants: what can be changed in personality, how to choose options, how to write instructions, and how to deliver them |
+| [Disclaimer and Data Privacy](disclaimer.md) | Beta description, use risks, where the data is stored, and who to send it to |
+| [Use system-authorized phone folders](granted-folders.md) | After authorizing the folder on the phone, let Mika find, import, read and write files in it |
+| [Backup and Data (English)](backup-export-import.md) | Export all data to ZIP, import on new installation: what is included and what is not included |
 
 ## Using it from a computer
 
@@ -27,12 +27,12 @@ Start with [Use Claire from a computer](computer.md): pick CLI + Skill or MCP, a
 
 | Doc | What it covers |
 | --- | --- |
-| [Agent 快速路径](agent-quickstart.md) | 写给电脑上的 AI Agent：按固定步骤安装 Mika 并连接手机 |
-| [CLI / Skill：安装、升级和卸载](computer-install.md) | 在电脑上装 `mika` 命令或 Agent 用的 Skill |
-| [CLI 与 Skill：连接与任务命令](cli.md) | 连接手机、派任务、查进度、追问和插话的命令 |
-| [飞书机器人](feishu.md) | 扫码新建、关联已有应用、私聊派任务与收取结果 |
-| [电脑连接（MCP）](mcp.md) | 让 MCP 客户端把任务交给 Mika：USB、Wi-Fi / VPN、工具、安全 |
-| [用电脑上的 AI 助手安装](install-with-agent.md) | 写给电脑上的 AI 助手看的安装步骤：手机经 USB 连着电脑时，把这份交给它，它替你装好 |
+| [Agent quick path](agent-quickstart.md) | Written to the AI ​​​​Agent on the computer: Install Mika according to fixed steps and connect to the mobile phone |
+| [CLI/Skill: Install, Upgrade and Uninstall](computer-install.md) | Skill for installing `mika` command or Agent on the computer |
+| [CLI and Skill: Connection and Task Commands](cli.md) | Commands for connecting mobile phones, assigning tasks, checking progress, asking questions and interrupting |
+| [Feishu Robot](feishu.md) | Scan the QR code to create a new application, associate existing applications, send tasks and receive results via private chat |
+| [Computer Connection (MCP)](mcp.md) | Let MCP Clients Offload the Tasks to Mika: USB, Wi-Fi/VPN, Tools, Security |
+| [Install with the AI ​​assistant on the computer](install-with-agent.md) | Installation steps for the AI ​​assistant on the computer: When your phone is connected to the computer via USB, give this copy to it and it will install it for you |
 
 ## Developing Claire
 

@@ -27,10 +27,10 @@ object MemoryContext {
     const val MAX_TOKENS = 800
     /** Overall cap for full injection; exceeding it means it is time to fall back to retrieval (see [Mode.Auto]). */
     const val FULL_MAX_TOKENS = 4_000
-    /** 上下文窗口大时全量注入能放得更多;最少仍是 [FULL_MAX_TOKENS],最多 [FULL_CAP_TOKENS]。 */
+    /**When the context window is large, full injection can put more; at least [FULL_MAX_TOKENS], at most [FULL_CAP_TOKENS].*/
     const val FULL_CAP_TOKENS = 32_000
 
-    /** 全量注入的上限跟着主模型窗口走:窗口的 1/16,夹在 [FULL_MAX_TOKENS] 与 [FULL_CAP_TOKENS] 之间;窗口未知(≤0)按最小值。 */
+    /**The upper limit of full injection follows the main model window: 1/16 of the window, sandwiched between [FULL_MAX_TOKENS] and [FULL_CAP_TOKENS]; if the window is unknown (≤0), the minimum value is used.*/
     fun fullBudget(contextTokens: Int?): Int =
         ((contextTokens ?: 0) / 16).coerceIn(FULL_MAX_TOKENS, FULL_CAP_TOKENS)
     const val MAX_PINNED = 5
@@ -58,14 +58,14 @@ object MemoryContext {
         lastUserTurn: String?,
         rewrite: (String) -> String = { it },
         mode: Mode = Mode.Relevant,
-        /** 主模型上下文窗口(token);决定全量注入的上限,见 [fullBudget]。 */
+        /**Main model context window (token); determines the upper limit of full injection, see [fullBudget].*/
         contextTokens: Int? = null,
     ): MemoryBlock {
         val fullMax = fullBudget(contextTokens)
         val active = items.filter { it.status == MemoryStatus.active }
         if (active.isEmpty()) return MemoryBlock(null, emptyList())
         if (mode == Mode.Full) full(active, rewrite, fullMax)?.let { return it }
-        // Auto:装得下就一条不落全给;装不下(记忆已经很多)退回检索,不硬塞几万字进上下文
+        //Auto: If you can fit it in, just give it all; if you can’t fit it in (you already have a lot of memories), return to search, and don’t cram tens of thousands of words into the context.
         if (mode == Mode.Auto) fullIfFits(active, rewrite, fullMax)?.let { return it }
 
         val query = listOfNotNull(goal, lastUserTurn).joinToString("\n")

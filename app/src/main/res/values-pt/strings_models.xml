@@ -346,4 +346,13 @@
     <string name="provider_url_invalid">Digite uma URL http:// ou https:// válida</string>
     <string name="provider_url_duplicate">Já existe um provedor com este endereço</string>
     <string name="provider_url_save_failed">Não foi possível salvar a URL; tente novamente</string>
+    <string name="account_manage_opencode">Abra o console OpenCode</string>
+    <string name="account_signed_in_note_opencode">Usando sua assinatura do OpenCode Go. O uso é compartilhado com outros clientes nesta conta. Os detalhes de login são armazenados criptografados neste telefone.</string>
+    <string name="account_signed_out_note_opencode">Desconectado deste telefone. Você também pode remover este dispositivo no OpenCode Console. As opções de modelo são mantidas.</string>
+    <string name="signin_opencode_body">Use os modelos do OpenCode Go no Claire com sua assinatura do OpenCode Go. O login acontece na página do OpenCode; as solicitações vão direto para o gateway de inferência do OpenCode.</string>
+    <string name="signin_opencode_code_body">A página de confirmação do OpenCode está aberta. Verifique se o código corresponde ao abaixo e aprove.</string>
+    <string name="signin_opencode_note">Isso usa o login de linha de comando público do OpenCode. Os detalhes de login são armazenados criptografados apenas neste telefone e nunca são gravados nos registros.</string>
+    <string name="signin_opencode_starting">Abrindo a página de confirmação do OpenCode…</string>
+    <string name="signin_opencode_title">Faça login com OpenCode Go</string>
+    <string name="signin_row_opencode">Usa sua assinatura do OpenCode Go</string>
 </resources>

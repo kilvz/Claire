@@ -40,9 +40,9 @@ data class Turn(
     val photos: List<GeneratedPhoto> = emptyList(),
     /** Video that Claire generated during this turn and left in the workspace; the conversation page draws it as a video card below the answer. */
     val videos: List<GeneratedVideo> = emptyList(),
-    /** 这一轮 Mika 存的小应用、往小应用里写的几批；对话页在回答下面画成小应用卡片和「已记进…」那一行。 */
+    /**In this round, Mika saved several batches of small applications and wrote them into small applications; on the conversation page, small application cards and the line "Already recorded..." were drawn under the answers.*/
     val miniapps: List<com.wangzan101.mika.core.miniapp.MiniAppMark> = emptyList(),
-    /** 这一轮存进对话的毫秒时刻;旧记录没有时为 null,不由文件时间猜测。 */
+    /**The millisecond time of this round of saving sessions; null if there is no old record, not predicted by the file time.*/
     val atMs: Long? = null,
     /** The actual verification result. Both unverified turns and old records without this field are null. */
     val verified: Boolean? = null,
@@ -54,9 +54,9 @@ data class Turn(
     val deskTasks: List<String> = emptyList(),
     /** Which voice call this turn belongs to (the call record id); null for typed chat. Used only by the UI to draw the call's start and end lines, never in the context sent to the model. */
     val callId: String? = null,
-    /** 用户原地改过这句话、还没重发;重发后的新一轮为 false(改前的版本留在 [editHistory])。界面据此显示「重发」。 */
+    /**The user has changed this sentence in place and has not reposted it; the new round after reposting is false (the version before the change is left in [editHistory]). The interface will display "Resend" accordingly.*/
     val edited: Boolean = false,
-    /** 这句话改前的各个版本(从旧到新,有上限);原地编辑和编辑后重发都留着。 */
+    /**All versions of this sentence before the change (from old to new, with upper limit); both original editing and re-editing are retained.*/
     val editHistory: List<String> = emptyList(),
 )
 

@@ -8,9 +8,9 @@ import java.io.IOException
 data class PreparedInboundImage(val bytes: ByteArray, val extension: String)
 
 /**
- * 聊天通道收到的图片进任务工作区前缩一缩,落在 read_file 的图片预算内(5 MiB,见 SandboxTools 的 MAX_IMAGE),
- * 格式只留 read_file 认的 png / jpg / webp。本来就在预算里的 png、jpg、webp 原样返回;其余(gif、超预算的、别的格式)
- * 按边界采样解码后重编码,最长边 4096、像素不超过 8M,不整张解原尺寸。解不开抛 [IOException],调用方按图片收不下来处理。
+ * The images received by the chat channel are shrunk before entering the task workspace, and fall within the image budget of read_file (5 MiB, see MAX_IMAGE of SandboxTools),
+ *The format is only png/jpg/webp recognized by read_file. png, jpg, and webp that were originally in the budget are returned as they are; the rest (gif, over-budget, and other formats))
+ *Decode and re-encode according to boundary sampling, the longest side is 4096, the pixels do not exceed 8M, and the entire image is not reduced to its original size. [IOException] cannot be solved and the caller cannot close the image. Reasoning。
  */
 fun prepareInboundImage(bytes: ByteArray, extension: String): PreparedInboundImage {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -45,8 +45,8 @@ fun prepareInboundImage(bytes: ByteArray, extension: String): PreparedInboundIma
     } finally { bitmap.recycle() }
 }
 
-/** 图片的扩展名(小写):文件名里是认识的图片扩展名就沿用(IMG.jpg 不会因为 Content-Type 是 image/jpeg 变成 .jpeg),
- *  否则看 Content-Type(image/heic → heic),都给不出按 [fallback]。 */
+/** Image extension (lowercase): Use the familiar image extension in the file name (IMG.jpg will not become .jpeg because the Content-Type is image/jpeg),
+ * Otherwise, if you look at Content-Type(image/heic → heic), you won’t be able to press [fallback].*/
 fun inboundImageExtension(contentType: String?, filename: String, fallback: String = "jpg"): String {
     val fromName = filename.lowercase().substringAfterLast('.', "").takeIf { it in IMAGE_EXTENSIONS }
     val type = contentType?.lowercase().orEmpty()
@@ -54,7 +54,7 @@ fun inboundImageExtension(contentType: String?, filename: String, fallback: Stri
         ?.removePrefix("image/")?.substringBefore(';') ?: fallback
 }
 
-/** 把文件名的扩展名换成 [extension];原名没有扩展名就接在后面。 */
+/** Replace the extension of the file name with [extension]; if the original name does not have an extension, just follow it.*/
 fun withInboundExtension(name: String, extension: String): String = name.substringBeforeLast('.', name) + "." + extension
 
 private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "gif")

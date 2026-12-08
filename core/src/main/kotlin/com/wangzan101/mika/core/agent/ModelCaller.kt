@@ -278,9 +278,9 @@ internal class ModelCaller(
     private class AttemptClock { var firstAttemptAt: Long? = null }
 
     /**
-     * 一次调用:按策略排好成员,逐个尝试;成功返回回复和实际用的模型。
-     * 组里有多个候选时,同一成员最多只重试一次,把机会留给下一个;单模型保持原来的重试次数。
-     * 限流要等得久时([ModelRetry]),后面还有成员就不等、直接换;最后一个成员看 [hasFallback](主模型链上还有没有备援,由 [askRouted] 给)。
+     *One call: Arrange the members according to the strategy and try them one by one; successfully return the reply and the actual model used。
+     *When there are multiple candidates in the group, the same member can only retry once at most, leaving the opportunity to the next one; a single model maintains the original number of retries.。
+   *If you have to wait a long time to limit the current ([ModelRetry]), if there are still members later, just change it directly; for the last member, see [hasFallback] (whether there is backup on the main model chain, given by [askRouted])。
      */
     private suspend fun complete(
         history: List<Message>, specs: List<ToolSpec>, pool: ModelPool, policy: RetryPolicy, step: Int,
@@ -325,7 +325,7 @@ internal class ModelCaller(
         throw last ?: ModelError.GroupUnavailable(pool.groupName ?: "")
     }
 
-    /** 对 [using] 的一次完整尝试:压缩、发请求、同成员重试、超长再压。[hasNext]:它放弃之后还有组里下一个成员或链上的备援可换。 */
+    /**A complete attempt to [using]: compression, sending request, retrying with the same member, and re-pressing if it is too long. [hasNext]: After it gives up, the next member in the group or the backup in the chain can be replaced.*/
     private suspend fun attemptMember(
         history: List<Message>, specs: List<ToolSpec>, using: ChatModel, policy: RetryPolicy, step: Int,
         onText: ((String) -> Unit)?, clock: AttemptClock, maxRetries: Int, hasNext: Boolean,
@@ -351,13 +351,13 @@ internal class ModelCaller(
             try {
                 // When the diff base was trimmed or folded, the next write operation must send the full payload
                 if (tools.inlineScreen) tools.setVisibleObservations(visibleReads(sent.messages))
-                // 撞过 429 的话等全局冷却窗口过去再发(不在冷却立即返回,零开销)
+                //If you hit 429, wait until the global cooling window has passed before sending again (return immediately if not in cooling, zero overhead)
                 ModelRetry.beforeSend(using.name)
-                // 从第一次发出请求起算:失败的请求、退避和换成员都算重试等待,第一次发出之前的准备不算
+                //Counting from the first time a request is issued: failed requests, backoffs, and member changes are all counted as retry waiting, and preparations before the first time are not counted.
                 val sentAt = now()
                 lastRetryWaitMs = clock.firstAttemptAt?.let { sentAt - it } ?: 0L
                 if (clock.firstAttemptAt == null) clock.firstAttemptAt = sentAt
-                // 主循环每轮只执行第一个工具调用(其余回 parallel_tool_call_skipped):请适配器在支持的协议上关掉并行调用
+                //The main loop only executes the first tool call in each round (the rest are returned to parallel_tool_call_skipped): please ask the adapter to turn off parallel calls on supported protocols
                 suspend fun invokeModel(): ModelReply = withContext(SingleToolCall()) {
                     val prompt = promptTransform?.invoke(systemPrompt) ?: systemPrompt
                     if (onText == null) using.complete(prompt, sent.messages, specs)
@@ -397,11 +397,11 @@ internal class ModelCaller(
                 if (!again) throw e
             } catch (e: ModelError) {
                 onText?.invoke("")
-                // 限流记进全局冷却、其余按退避,规则和前台共用 [ModelRetry]
+                //The current limit is recorded in the global cooldown, and the rest are pushed back. The rules are shared with the front desk [ModelRetry]
                 val wait = retrier.waitAfter(e, using.name, taskRetryWaitMs) ?: throw e
                 taskRetryWaitMs += wait
                 emit(RunEvent.State(now(), "model_retry", "${roleOf(using)} ${RetryPolicy.label(e)} #${retrier.retries} ${wait}ms"))
-                // 等待中取消任务就此结束
+                //The task of canceling while waiting is over.
                 retrier.pause(e, wait)
             }
         }

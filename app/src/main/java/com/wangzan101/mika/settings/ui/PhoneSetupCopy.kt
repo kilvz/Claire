@@ -19,9 +19,9 @@ import com.wangzan101.mika.ui.components.ValueTone
 object PhoneSetupCopy {
     val TITLE: String get() = tr(R.string.phone_title)
     val INTRO: String get() = tr(R.string.phone_intro)
-    /** 引导页清单下面的一句脚注。 */
+    /**A footnote below the listing on the introductory page.*/
     val INTRO_SHORT: String get() = tr(R.string.phone_intro_short)
-    /** 清单上方的「第 N 步，共 M 步」。 */
+    /**"Step N of M" above the list.*/
     fun progress(n: Int, total: Int): String = tr(R.string.phone_progress, n, total)
     val DIAGNOSTICS: String get() = tr(R.string.diagnostics_copy)
     val LATER: String get() = tr(R.string.phone_later)
@@ -70,13 +70,13 @@ object PhoneSetupCopy {
 
     val ACCESSIBILITY_SKIP: String get() = tr(R.string.phone_a11y_skip)
     val ACCESSIBILITY_SKIPPED: String get() = tr(R.string.phone_a11y_skipped)
-    /** 能自动协助时无障碍一步的「跳过」链接:跳过就是自己一步步设置。 */
+    /**A step-by-step "skip" link that can automatically assist you: Skip means setting it up step by step.*/
     val ACCESSIBILITY_SKIP_MANUAL: String get() = tr(R.string.phone_a11y_skip_manual)
-    /** 开发者选项能自动打开时,自己去「关于手机」的那条链接。 */
+    /**When the developer options can be turned on automatically, go to the "About Phone" link yourself.*/
     val DEV_MANUAL: String get() = tr(R.string.phone_dev_manual)
     val TROUBLE: String get() = tr(R.string.phone_trouble)
 
-    /** 当前一步「遇到问题?」里收着的几行:少见的情况怎么办。 */
+    /**A few lines contained in the current step "Encountering a problem?": What to do in rare situations.*/
     fun trouble(s: SetupStep, assistedDeveloper: Boolean, autoRead: Boolean): List<String> = when (s) {
         SetupStep.DeveloperOptions ->
             if (assistedDeveloper) listOf(tr(R.string.phone_trouble_lock))
@@ -87,7 +87,7 @@ object PhoneSetupCopy {
         SetupStep.PairingCode -> if (autoRead) listOf(AUTO_READ_FALLBACK) else emptyList()
         SetupStep.Connect -> emptyList()
     }
-    /** 系统拦着不让打开无障碍时(没从应用商店装的 App 常见)的去处。 */
+    /**The system blocks the place to go when opening accessibility (common for apps that have not been installed from the app store).*/
     val APP_INFO: String get() = tr(R.string.phone_app_info)
 
     /** The pairing step: with accessibility on, Claire reads the code herself. */
@@ -142,7 +142,7 @@ object PhoneSetupCopy {
     val CONNECT_PORT_SUBMIT: String get() = tr(R.string.phone_connect_port_submit)
     val SUCCESS_LINE: String get() = tr(R.string.phone_success)
     val SUCCESS_SUB: String get() = tr(R.string.phone_success_sub)
-    /** 成功页底部的提醒:手机重启后怎么让助手回来,看它上次是怎么起的。 */
+    /**Reminder at the bottom of the success page: How to get the assistant back after restarting the phone? See how it started last time.*/
     fun successNote(restart: HelperRestart): String = when (restart) {
         HelperRestart.UsbCommand -> tr(R.string.phone_success_note_usb)
         HelperRestart.LocalPort -> tr(R.string.phone_success_note_local)

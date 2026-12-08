@@ -136,18 +136,18 @@ class ShellService(
         }, wake = ::wakeOwnDisplay, mainOn = { mainScreen.on }, now = SystemClock::uptimeMillis, pause = SystemClock::sleep)
     }
 
-    /** 用户的主屏亮没亮(不看 Mika 虚拟屏那一组),见 [MainScreen]。 */
+    /** Whether the user's main screen is on or not (not looking at the Mika virtual screen group), see [MainScreen].*/
     internal val mainScreen by lazy { MainScreen(context) }
 
     /**
-     * 只唤醒 Mika 自己这块虚拟屏所在的组,主屏不动,见 [DisplayWake]。主屏和别人的屏不碰;
-     * 系统没有按屏号唤醒的接口时返回 false,不退回会点亮主屏的全局唤醒。
+   * Only wake up the group where Mika’s own virtual screen is located, the main screen will not move, see [DisplayWake]. The home screen is different from other people’s screens;
+   * Rreturns false when the system does not have an interface to wake up by screen number. If it does not return, it will light up the global wake-up call on the main screen. wake up。
      */
     internal fun wakeOwnDisplay(displayId: Int): Boolean =
         displayId > Display.DEFAULT_DISPLAY && ownDisplay(displayId) &&
             DisplayWake.wake(powerService, wakeWithDisplay, context.opPackageName, SystemClock.uptimeMillis(), displayId)
 
-    /** 系统的 IPowerManager;拿不到为 null。 */
+    /** The system's IPowerManager; is null if not available.*/
     @get:SuppressLint("PrivateApi")
     private val powerService: Any? by lazy {
         runCatching {
@@ -156,7 +156,7 @@ class ShellService(
         }.onFailure { Log.w(TAG, "IPowerManager unavailable: ${it.message}") }.getOrNull()
     }
 
-    /** IPowerManager 和它按屏报用户操作的方法;拿不到为 null(只记一次,屏照常用,只是没人替它续亮)。 */
+    /** IPowerManager and its method of reporting user operations on the screen; if not available, it is null (only remembered once, the screen is commonly used, but no one renews it).*/
     internal val userActivity: Pair<Any, Method>? by lazy {
         runCatching {
             val power = powerService ?: error("no IPowerManager")
@@ -164,7 +164,7 @@ class ShellService(
         }.onFailure { Log.w(TAG, "display keep-awake unavailable: ${it.message}") }.getOrNull()
     }
 
-    /** IPowerManager 上按屏号唤醒的方法,见 [DisplayWake];没有为 null。 */
+    /** For the method of waking up by screen number on IPowerManager, see [DisplayWake]; if not, it is null.*/
     private val wakeWithDisplay: Method? by lazy {
         powerService?.let { DisplayWake.method(it.javaClass) }.also { if (it == null) Log.i(TAG, "no wakeUpWithDisplayId: legacy main-screen wake, no per-display wake") }
     }
@@ -346,9 +346,9 @@ class ShellService(
     }
 
     /**
-     * 任务结束时留在主屏后面的任务:任务编号 → 键([AppsAfterTask.keyOf])和记下的时刻。下次 Mika 打开同一份 App 时把它挪回来([resumeKept])。
-     * 之后用户自己把它拉到过前台的就是用户的了,不再挪、不再关([KeptTask.userTookOver])。
-     * 只在内存里:助手重启后不认得,打开时照常走启动入口(系统多半也会把这个后台任务拉过来)。
+   * Tasks left behind the home screen when the task ends: task number → key ([AppsAfterTask.keyOf]) and the noted moment. Move it back the next time Mika opens the same app ([resumeKept])。
+   * After the user has pulled it to the foreground, it belongs to the user and will no longer be moved or closed ([KeptTask.userTookOver])。
+   * Only in memory: The assistant does not recognize it after restarting. When opening it, go to the startup entrance as usual (the system will probably pull this background task over as well))。
      */
     internal val kept = HashMap<Int, KeptTask>()
 
@@ -579,9 +579,9 @@ class ShellService(
     override fun identity(): IntArray = intArrayOf(Process.myUid(), Process.myPid())
 
     /**
-     * 本服务是 root 时(Shizuku 的 root 模式下 UserService 跟着 Shizuku 是 uid 0)起一个内置助手:它也是 root,
-     * 入口里照 adbd 是 root 时的做法降成 shell 再起(见 HelperProcess.relaunchAsShell),交接和无线调试起的一样。
-     * 本进程不能自己降:Binder 认的是打开 /dev/binder 时的身份,而且降了这个服务就没法再用。
+   * When this service is root (UserService following Shizuku is uid 0 in Shizuku's root mode), a built-in helper is created: it is also roott,
+   * In the entrance, the method used when adbd is root is reduced to shell (see HelperProcess.relaunchAsShell), handover and wireless debugging.。
+   * This process cannot downgrade itself: Binder recognizes the identity when opening /dev/binder, and if this service is downgraded, it cannot be used again. Use。
      */
     override fun startShellHelper(apkPath: String, packageName: String, appUid: Int, certPin: String, nonce: String): Boolean {
         if (!HelperHandoff.mustDropRoot(Process.myUid())) return false

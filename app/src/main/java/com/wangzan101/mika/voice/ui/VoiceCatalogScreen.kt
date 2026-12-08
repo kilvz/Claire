@@ -502,8 +502,8 @@ internal data class CatalogFormErrors(
 }
 
 /**
- * 只标出真正缺的那一项:账号来源对应的标识,或新建时的模型 ID。
- * 显示名称沿用原来的回退(留空时用模型 ID),不算必填。
+ *Only mark the item that is really missing: the ID corresponding to the account source, or the model ID when creating a new one.。
+ *The display name follows the original fallback (use the model ID when left blank), which is not required.。
  */
 internal fun validateCatalogForm(
     editing: VoiceModel?,
@@ -851,8 +851,8 @@ private fun save(
 }
 
 /**
- * SheetField 保持上游的轻量排版:小标签、一行输入、底下一道细线。
- * 出错时只把这一项的标签、细线和提示变红,不在表单底部重复。
+ *SheetField maintains the lightweight layout of the upstream: small label, one line of input, and a thin line at the bottom。
+ *When an error occurs, only the label, thin line and prompt of this item will turn red, and will not be repeated at the bottom of the form.。
  */
 @Composable
 private fun SheetField(
@@ -899,7 +899,7 @@ private fun SheetField(
                 },
             )
             if (secret) {
-                // 保持一行的高度:按钮压到 24dp,和输入文字齐平
+                //Keep the height of one line: press the button to 24dp, flush with the input text
                 SecretToggle(revealed, { revealed = !revealed }, Modifier.testTag("$tag-reveal").size(24.dp))
             }
         }
@@ -919,7 +919,7 @@ private fun SheetField(
     }
 }
 
-/** 能力开关:左边文字占满一行,右边开关;整行可点,高度不低于是好点按的 44.dp。 */
+/**Ability switch: The text on the left fills a line, and the switch on the right; the entire line can be clicked, and the height is no less than 44.dp, which is good for clicking.*/
 @Composable
 private fun CapabilityToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, tag: String) {
     Row(

@@ -1,65 +1,65 @@
-# 发版
+# Release
 
-## 步骤
+## Steps
 
-机械步骤由 `tools/release/release.py` 完成，每一步都检查，出错就停（只用标准库，需要 git、gh 和 Android SDK）：
+The mechanical steps are completed by `tools/release/release.py`. Every step is checked and stopped if an error occurs (only the standard library is used, git, gh and Android SDK are required):
 
-1. `python3 tools/release/release.py prepare [X]`：确认 main 干净且和远端一致，`versionCode` 加 1、`versionName` 改成新版本（默认补丁号加 1），提交 `release: bump version to X (versionCode N)`（只在本地），跑 `./gradlew :app:assembleRelease`（出包后自动接着跑 `signReleaseApks`），再核对两个包的包名、版本号和发布密钥证书。`app/build/outputs/apk/release/` 下得到：
-   - `Mika-vX.apk`：全架构包；
-   - `Mika-vX-arm64.apk`：只带 arm64-v8a 原生库的小包。
-   编译失败时修好后跑 `./gradlew :app:assembleRelease` 和 `release.py verify`，不要重跑 `prepare`（版本号会再加一次）。
-2. `python3 tools/release/release.py changes` 列出上个标签之后的提交，照之前版本的写法写更新说明：新功能、优化、修复三类，写用户能感到的变化。
-3. `python3 tools/release/release.py publish X <更新说明>`：推送 main，打标签 `vX`，创建 `Mika vX` 发布并标为最新，先传全架构包再传 arm64 包，最后核对远端附件。
+1. `python3 tools/release/release.py prepare [X]`: Confirm that main is clean and consistent with the remote end, add 1 to `versionCode`, change `versionName` to a new version (default patch number plus 1), submit `release: bump version to X (versionCode N)` (only locally), run `./gradlew :app:assembleRelease` (automatically run `signReleaseApks` after the package is released), and then check the package names, version numbers and release key certificates of the two packages. Under `app/build/outputs/apk/release/`, you get:
+- `Mika-vX.apk`: full architecture package;
+- `Mika-vX-arm64.apk`: A small package with only the arm64-v8a native library.
+When compilation fails, fix it and run `./gradlew :app:assembleRelease` and `release.py verify`. Do not rerun `prepare` (the version number will be added once).
+2. `python3 tools/release/release.py changes` lists the submissions after the last tag, and writes the update description in the same way as the previous version: new features, optimization, and repairs, and writes the changes that users can feel.
+3. `python3 tools/release/release.py publish
 
-脚本自带测试：`python3 -m unittest discover -s tools/release`。
+The script comes with a test: `python3 -m unittest discover -s tools/release`.
 
-应用内的更新检查读的是 GitHub 最新发布，只接受同一包名、版本更高、签名对得上的附件，详见 `about/ApkUpdater.kt`。
+The update check in the application reads the latest GitHub release, and only accepts attachments with the same package name, higher version, and matching signatures. For details, see `about/ApkUpdater.kt`.
 
-## 签名
+## sign
 
-### 两把钥匙
+### Two keys
 
-- **旧证书**：0.1.54 及以前的版本都是用一台开发机的调试证书签的（`CN=Android Debug`，SHA-256 `11d82266…3fa8`）。
-- **发布密钥**：从 0.1.55 起，新包都用发布密钥签（`CN=Mika, O=wangzan101`，SHA-256 `83a8dbc6…27d2`）。
+- **Old certificate**: Versions 0.1.54 and earlier were signed with the debugging certificate of a development machine (`CN=Android Debug`, SHA-256 `11d82266…3fa8`).
+- **Release Key**: Starting from 0.1.55, new packages are signed with the release key (`CN=Mika, O=wangzan101`, SHA-256 `83a8dbc6…27d2`).
 
-签名用的是 APK 签名 v3 的密钥轮换。仓库里的 `app/signing/mika.lineage` 是换钥证明：用旧证书签名，声明它的继任者是发布密钥。这个文件只包含证书和签名，没有私钥，可以公开。
+Signing uses APK Signing v3 key rotation. The `app/signing/mika.lineage` in the repository is a rekey proof: signed with the old certificate, declaring that its successor is the publishing key. This file only contains the certificate and signature, no private key, and can be made public.
 
-`signReleaseApks` 签包时，把两个签名者和这份换钥证明一起交给 `apksigner sign`，并设 `--rotation-min-sdk-version 28`。这样装着旧版的手机（minSdk 29，都认 v3）能直接覆盖升级，系统记下的签名历史是「旧证书 → 发布密钥」。
+When `signReleaseApks` signs the package, he hands the two signers and the key exchange certificate to `apksigner sign`, and sets `--rotation-min-sdk-version 28`. In this way, mobile phones with the old version (minSdk 29, all recognized as v3) can be directly overwritten and upgraded. The signature history recorded by the system is "Old Certificate → Release Key".
 
-以后的每个版本都要这样签：带着换钥证明，两把钥匙都要用到。
+Every future version must be signed like this: with proof of key replacement, both keys must be used.
 
-### 本机配置
+### Native configuration
 
-两把钥匙和密码都不进仓库，只放在发版那台电脑上：
+The two keys and passwords are not stored in the warehouse, but are only placed on the computer where the version is released:
 
 ```properties
 # ~/.gradle/gradle.properties
 mikaReleaseStoreFile=/Users/<you>/.mika-signing/mika-release.p12
-mikaReleaseStorePassword=<发布密钥库密码>
+mikaReleaseStorePassword=<Release keystore password>
 mikaReleaseKeyAlias=mika-release
 mikaOldStoreFile=/Users/<you>/.mika-signing/mika-old-debug.keystore
 ```
 
-旧证书的密钥库就是 Android 调试密钥库（密码 `android`，别名 `androiddebugkey`）。这里拷了一份到 `~/.mika-signing/`，不依赖 `~/.android/debug.keystore` 还在。
+The keystore for the old certificate is the Android debug keystore (password `android`, alias `androiddebugkey`). I copied a copy here to `~/.mika-signing/`, which does not depend on `~/.android/debug.keystore` still being there.
 
-缺任何一项，`signReleaseApks` 都会跳过，只留下 `*-unsigned.apk`。贡献者和 CI 构建不受影响。
+If any item is missing, `signReleaseApks` will be skipped, leaving only `*-unsigned.apk`. Contributors and CI builds are not affected.
 
-### 备份
+### Backup
 
-`~/.mika-signing/` 下的两个密钥库，加上发布密钥库的密码，必须在别处另存至少两份，比如密码管理器、加密网盘、离线存储。只要丢了其中任何一个，以后的新版本就不能覆盖安装了，用户只能卸载重装，数据也会丢。
+The two keystores under `~/.mika-signing/`, plus the password for publishing the keystore, must be saved at least two copies elsewhere, such as a password manager, encrypted network disk, or offline storage. As long as any one of them is lost, future new versions cannot be overwritten and installed. Users can only uninstall and reinstall, and the data will be lost.
 
-### 换到另一台电脑
+### Change to another computer
 
-1. 把两个密钥库拷到新电脑。
-2. 按上面的格式写好 `~/.gradle/gradle.properties`。
-3. 跑一次 `./gradlew :app:assembleRelease`。
-4. 用 `apksigner verify --print-certs` 检查：输出的证书应是发布密钥（`83a8dbc6…`）。
+1. Copy the two keystores to the new computer.
+2. Write `~/.gradle/gradle.properties` according to the above format.
+3. Run `./gradlew :app:assembleRelease` once.
+4. Check with `apksigner verify --print-certs`: the output certificate should be the publishing key (`83a8dbc6…`).
 
-### 验证
+### Verify
 
-- **签名**：`apksigner verify -v --print-certs <包>`，应看到用 v3 校验通过、证书是发布密钥。
-- **覆盖升级**：在装着旧版的模拟器上 `adb install -r <包>`，应安装成功，`firstInstallTime` 不变。`dumpsys package com.wangzan101.mika` 的 `past signatures` 里应同时有新旧两个证书。
+- **Signature**: `apksigner verify -v --print-certs <package>`, you should see that the v3 verification is passed and the certificate is the publishing key.
+- **Override Upgrade**: On an emulator with an older version of `adb install -r <package>`, the installation should be successful, but `firstInstallTime` remains unchanged. There should be both old and new certificates in `dumpsys package com.wangzan101.mika` and `past signatures`.
 
-### 换钥后的一次性影响
+### One-time impact after key change
 
-手机助手（`HelperProcess`）启动时记下 Mika 的证书指纹。换钥后第一次升级时，还在运行的旧助手会发现指纹对不上，自行退出。这和平常 Mika 更新后的情况一样：Mika 会用新的指纹重新拉起助手；拉不起时，按引导重新启动一次即可。
+Note Mika's certificate fingerprint when the mobile assistant (`HelperProcess`) starts. When upgrading for the first time after changing the key, the old assistant that is still running will find that the fingerprints do not match and exit on its own. This is the same as usual after Mika is updated: Mika will restart the assistant with the new fingerprint; if it cannot be launched, just press the boot button to restart it.

@@ -100,10 +100,10 @@ internal fun readClipboardText(context: Context): String? {
 @Composable
 internal fun ChatPlusSheet(
     selected: List<PendingAttachment>,
-    /** 第二块第一行「换模型」:右边写当前用的模型;没配模型时这一行不出现。 */
+    /** The first line of the second block is "Change model": the current model is written on the right side; this line does not appear when there is no model configured.*/
     mainModel: MainModelUi = MainModelUi(),
     onMainModel: () -> Unit = {},
-    /** 「换模型」下面一行「思考程度」:当前主模型有思考档位时才出现。 */
+    /** "Thinking Level" in the line below "Change Model": Appears only when the current main model has a thinking gear.*/
     onThinking: () -> Unit = {},
     onDismiss: () -> Unit,
     onPicked: (List<String>) -> Unit,
@@ -129,7 +129,7 @@ internal fun ChatPlusSheet(
         }
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    // 和设置页一样的简约列表配色:浅灰底上放白块,不描边
+    // The same simple list color scheme as the settings page: white blocks on a light gray background, no strokes
     PlainListTheme {
     val c = MikaTheme.colors
     ModalBottomSheet(
@@ -141,7 +141,7 @@ internal fun ChatPlusSheet(
         scrimColor = Color.Black.copy(alpha = 0.28f),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // 首页多高面板就多高,拉不出空白;照片、技能、常用这些子页内容多,长到整屏的 82%(把手加内容正好这么高)
+            // The panel is as high as the homepage, and there is no space; sub-pages such as photos, skills, and common use have a lot of content, reaching 82% of the entire screen (the handle plus the content is exactly this high)
             val body = (maxHeight * 0.82f - PlusHandleHeight).coerceAtLeast(0.dp)
             val main = view == PlusView.Main
             Column(

@@ -75,7 +75,7 @@ class SlackAuthException(
 
 class SlackSocketDisabledException(message: String) : IOException(message)
 
-/** Slack Web API。[http] 由调用方按代理设置构造(见 SlackRuntime),这里不自己建客户端。 */
+/**Slack Web API. [http] is constructed by the caller according to the proxy settings (see SlackRuntime), and the client is not built here.*/
 class SlackApi(
     private val http: OkHttpClient,
     private val baseUrl: String = DEFAULT_BASE_URL,
@@ -256,7 +256,7 @@ class SlackApi(
         const val APPS_PORTAL_URL = "https://api.slack.com/apps"
         const val MAX_MESSAGE_CHARS = 3900
         const val MAX_DOWNLOAD_BYTES = 20L * 1024L * 1024L
-        /** token 被拒、被撤销、过期,或账号/工作区被停用:重试不会好,要重新绑定。 */
+        /**The token is rejected, revoked, expired, or the account/workspace is deactivated: Trying again will not help, and you need to rebind it.*/
         val AUTH_ERRORS = setOf(
             "invalid_auth", "not_authed", "token_revoked", "token_expired", "account_inactive",
             "team_disabled",

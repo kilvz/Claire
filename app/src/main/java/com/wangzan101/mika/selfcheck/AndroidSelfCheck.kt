@@ -344,7 +344,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             AccessibilityState.Off -> "off"
         } + ", notifications " + (if (s.notificationsAllowed) "allowed" else "blocked") +
             ", battery " + when (battery) { true -> "unrestricted"; false -> "restricted"; null -> "unreadable" } +
-            // 无障碍没在运行、上次自动重启又是写系统设置失败的:带上系统给的原因
+            //Accessibility is not running, and the last automatic restart failed to write system settings: bring the reasons given by the system
             (phone.recovery.accessibilityRepair.last.value?.takeIf { s.accessibility != AccessibilityState.On && !it.restarted }?.error
                 ?.let { ", auto restart failed: $it" }.orEmpty())
         return when {
@@ -397,7 +397,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             runCatching { AgentDisplay(sh, m.widthPixels, m.heightPixels, m.densityDpi, app.getSystemService(DisplayManager::class.java)) }.onSuccess { display = it }
         }
         val d = made.getOrElse {
-            // 助手还是 uid 0(root 起的助手降成 shell 没成,见 HelperHandoff.mustDropRoot):安卓建虚拟屏要核对「包名属于调用方 uid」,root 名下没有包,一定建不成
+            //The assistant is still uid 0 (the root assistant cannot be downgraded to shell, see HelperHandoff.mustDropRoot): When building a virtual screen on Android, you need to check "the package name belongs to the caller uid". If there is no package under the root name, it will definitely not be built.
             if (helperUid == ROOT_UID) return CheckOutcome.fail("could not be created: Android does not allow a root (uid 0) helper to create virtual displays", Advice.RootHelper)
             return CheckOutcome.fail("could not be created (${it.javaClass.simpleName})", Advice.DisplayFailed)
         }
@@ -647,7 +647,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         when (val st = state.status.value) {
             is SandboxStatus.Unsupported -> return CheckOutcome.skipped("not supported on ${Build.SUPPORTED_ABIS.firstOrNull() ?: "this device"}", Advice.SandboxUnsupported)
             is SandboxStatus.Ready -> Unit
-            // 不为自检现装运行环境(要好几分钟);坏了的把记下的原因带出来
+            //Do not install the running environment for self-test (it will take several minutes); if something is broken, bring out the reasons noted down.
             is SandboxStatus.Broken -> return CheckOutcome.partial("runtime broken: ${st.reason}", Advice.SandboxNotPrepared)
             is SandboxStatus.Installing -> return CheckOutcome.partial("runtime preparing (${st.percent}%, ${st.step})", Advice.SandboxNotPrepared)
             SandboxStatus.NotInstalled -> return CheckOutcome.partial("runtime not prepared (NotInstalled)", Advice.SandboxNotPrepared)
@@ -665,7 +665,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val echoOk = echo.getOrNull()?.let { it.exitCode == 0 && it.output.trim() == "ok" } == true
         val py = run(listOf("python3", "-c", "print(1+1)"))
         val pyOk = py.getOrNull()?.let { it.exitCode == 0 && it.output.trim() == "2" } == true
-        // 失败时带上输出末尾(打码、限长):退出码 0 却没输出预期内容时,只看退出码看不出原因
+        //Bring the end of the output when it fails (coding, length limit): When the exit code is 0 but the expected content is not output, you can’t tell the reason just by looking at the exit code.
         fun what(r: Result<CommandResult>, ok: Boolean) = r.fold(
             {
                 val head = if (it.timedOut) "timed out" else "exit ${it.exitCode}, ${it.durationMs} ms"

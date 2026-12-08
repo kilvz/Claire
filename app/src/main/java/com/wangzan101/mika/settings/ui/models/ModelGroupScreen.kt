@@ -101,7 +101,7 @@ private val GroupMembersSaver = listSaver<List<GroupMember>, String>(
     },
 )
 
-/** 模型组列表:名称、成员数、用于哪些用途。点一行编辑。 */
+/**List of model groups: name, number of members, and what they are used for. Click a line to edit.*/
 @Composable
 fun ModelGroupsScreen(
     ui: ModelSetupUi, onBack: () -> Unit, onNew: () -> Unit, onEdit: (String) -> Unit,
@@ -184,7 +184,7 @@ fun ModelGroupEditorScreen(
     )
     val validMain = group.usableFor(ModelRole.Main) { id -> ui.configOf(id)?.capabilities }
     val validVision = group.usableFor(ModelRole.Vision) { id -> ui.configOf(id)?.capabilities }
-    // 已经用做主模型的组不能失去工具支持;看图/轻量组不受这条限制
+    //The group that has been used as the main model cannot lose tool support; the picture viewing/lightweight group is not subject to this restriction
     val usedForMain = existing != null && ui.roles.resolveGroup(ModelRole.Main) == existing.id
     val canSave = name.isNotBlank() && members.isNotEmpty() && !saving && (!usedForMain || validMain)
 
@@ -441,7 +441,7 @@ internal fun availableGroupMemberOptions(
 
 private const val ADD_MEMBER_FILTER_FROM = 8
 
-/** 添加成员:列出还没进组的可用模型,按服务商分块展示;超过一定数量时可搜索。 */
+/**Add members: List available models that have not yet been added to the group, displayed in blocks by service provider; searchable when the number exceeds a certain number.*/
 @Composable
 private fun AddMemberDialog(
     ui: ModelSetupUi, existing: List<GroupMember>, onDismiss: () -> Unit, onAdd: (String, String) -> Unit,
@@ -462,7 +462,7 @@ private fun AddMemberDialog(
         text = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (showFilter) {
-                    // 列表在 MikaDialog 的 surface 上,需要回退到 fill 才看得出搜索框轮廓
+                    //The list is on the surface of MikaDialog, and you need to return to fill to see the outline of the search box.
                     CompositionLocalProvider(LocalPlainList provides false) {
                         SearchField(
                             filter, { filter = it }, ModelsCopy.FILTER_HINT,

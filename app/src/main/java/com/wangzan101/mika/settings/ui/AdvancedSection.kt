@@ -86,11 +86,11 @@ object SandboxCopy {
         tr(R.string.sandbox_usage_workspaces) to u.workspacesTotal,
     )
 
-    /** 字节数按人看得懂的单位写;四舍五入后会到 1024 的,改按上一档写(和附件大小的写法一致)。 */
+    /**The number of bytes is written in human-readable units; if it is rounded to 1024, it is written in the previous format (the same as the attachment size).*/
     fun size(bytes: Long): String = when {
-        // MB 留一位小数,1023.95 MiB 起会写成 1024.0
+        //MB leaves one decimal place, starting from 1023.95 MiB will be written as 1024.0
         bytes >= (1L shl 30) - (1L shl 20) / 20 -> "%.1f GB".format(Locale.ROOT, bytes.toDouble() / (1L shl 30))
-        // KB 不留小数,1023.5 KiB 起会写成 1024
+        //KB does not leave decimals, 1023.5 KiB and above will be written as 1024
         bytes >= (1L shl 20) - 512 -> "%.1f MB".format(Locale.ROOT, bytes.toDouble() / (1L shl 20))
         bytes >= 1L shl 10 -> "%.0f KB".format(Locale.ROOT, bytes.toDouble() / (1L shl 10))
         else -> "$bytes B"

@@ -6,14 +6,14 @@ import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
 import com.wangzan101.mika.core.screen.uistate.normalize
 
 /**
- * 默认数字助理拿到的界面里的一段字(安卓把前台 App 的界面结构交给助手,展平成一段段字):
- * [left]..[bottom] 是它在屏幕上的像素位置;[secret] 是密码框之类,不收。
+ *A paragraph of text in the interface obtained by the default digital assistant (Android hands over the interface structure of the front-end App to the assistant and flattens it into a paragraph of text):
+ *[left]..[bottom] is its pixel position on the screen; [secret] is a password box or the like, not included。
  */
 data class AssistText(val text: String, val left: Int, val top: Int, val right: Int, val bottom: Int, val secret: Boolean = false)
 
 /**
- * 助手拿到的界面结构换成屏上的字:和胶囊截屏同一套([UserScreenText.lines]),只是字的来源从无障碍树换成系统交给助手的界面结构。
- * 中心点落在屏外的(滚出去的列表项、别的页)不算;[ocr] 是结构里没字时认出来的字(0–999),和截屏时一样只补结构里没有的。
+ *The interface structure obtained by the assistant is replaced by the words on the screen: the same set as the capsule screenshot ([UserScreenText.lines]), except that the source of the words is changed from the accessibility tree to the interface structure handed over to the assistant by the system。
+ *Those whose center point falls outside the screen (rolled-out list items, other pages) are not counted; [ocr] is the word recognized when there is no word in the structure (0-999), just like the screenshot, only the words that are not in the structure are added.。
  */
 object AssistScreenText {
     fun lines(texts: List<AssistText>, width: Int, height: Int, ocr: List<VisibleTextLine>? = null): Pair<List<ScreenLine>, Boolean> {

@@ -22,10 +22,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Maximum number of characters in the note the front desk hands to the backend; longer notes are truncated (the note is supplementary and should not be far longer than the user's own words). */
 const val DESK_NOTE_MAX_CHARS = 1_000
 
-/** 带进子会话的前台附件,在说明里列在这一行下面。 */
-internal const val CARRIED_FILES = "用户之前在对话里发过的文件,已放进工作区:"
+/** Foreground attachments brought into the subsession are listed below this line in the description.*/
+internal const val CARRIED_FILES = "The files previously sent by the user in the conversation have been placed in the workspace:"
 
-/** 派出去的任务这么久还没在任务服务里登记(服务没起来、被挡下),当成没开始。 */
+/** The task sent out has not been registered in the task service for so long (the service has not been started or has been blocked), so it is regarded as not starting.*/
 const val DESK_START_TIMEOUT_MS = 60_000L
 
 /** Take the first [max] chars without splitting a character in half (emoji and similar take two chars). */
@@ -74,9 +74,9 @@ class AppDeskTaskPort(
     private val notStarted: () -> String,
     private val interrupted: () -> String,
     private val startTimeoutMs: Long = DESK_START_TIMEOUT_MS,
-    /** 把前台会话工作区里用户发过的文件复制进子会话,返回放好的 (沙箱路径, 字节数)。 */
+    /** Copy the files sent by the user in the front-end session workspace into the sub-session and return the placed (sandbox path, number of bytes).*/
     private val carryFiles: (parent: String, child: String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
-    /** 前台会话所属的项目(已绑定或草稿里选定的);子会话跟着它进同一个项目、用同一个共享工作区。 */
+    /** The project to which the foreground session belongs (bound or selected in the draft); child sessions follow it into the same project and use the same shared workspace.*/
     private val projectOf: (conversation: String) -> String? = conversations::projectId,
 ) : DeskTaskPort {
     /** [adopted]: not dispatched here but reattached when a conversation was reopened; whether it is in the service is judged only by the service's copy, and it is not treated as a fresh dispatch placeholder. */
@@ -89,7 +89,7 @@ class AppDeskTaskPort(
 
     private val followed = HashMap<String, Followed>()
 
-    /** 前台会话里用户早先发过的文件一并放进子会话,在说明后面列出来,后台任务能直接打开。 */
+    /** Files previously sent by the user in the foreground session are put into the sub-session and listed after the description, and the background task can be opened directly.*/
     override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome {
         val child = openChild(parentConversation)
         val files = runCatching { carryFiles(parentConversation, child) }.getOrDefault(emptyList())
@@ -116,8 +116,8 @@ class AppDeskTaskPort(
     }
 
     /**
-     * 开一个新的子会话,挂在前台会话 [parentConversation] 下。前台会话在项目里时子会话也绑进这个项目(和分支一样),
-     * 任务就在项目的共享工作区里跑,改的文件父会话直接看得到;这时复制附件的两条路源和目标是同一个工作区,只核对不复制。
+   * Open a new child session and hang it under the foreground session [parentConversation]. When the front-end session is in the project, the sub-session is also bound to the project (same as the branch),
+   * The task is run in the shared workspace of the project, and the parent session of the modified file can be directly seen; at this time, the source and target of the two paths for copying attachments are in the same workspace, and only verification will not be done.。
      */
     private fun openChild(parentConversation: String): String =
         conversations.newConversation().also { child ->

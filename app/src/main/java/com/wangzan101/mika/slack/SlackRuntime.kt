@@ -49,8 +49,8 @@ data class SlackPairingSession(
 )
 
 /**
- * 单账号、只收主人私信的 Slack 应用运行时(Socket Mode)。长连接由 [SlackService] 保活,
- * 任务进 TaskService;路由、收件规则、保活服务、网络切换都用 `channel/` 里各渠道共用的那一套。
+ *A single-account Slack application runtime that only accepts private messages from the owner (Socket Mode). Long connections are kept alive by [SlackService],
+ *Tasks enter TaskService; routing, receipt rules, keep-alive services, and network switching all use the same set shared by all channels in `channel/`.。
  */
 class SlackRuntime(
     private val context: Context,
@@ -64,7 +64,7 @@ class SlackRuntime(
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS),
     )
-    /** 同一份代理设置和连接池;长连接不设读超时,靠 ping 保活。 */
+    /**The same proxy settings and connection pool; long connections have no read timeout and rely on ping to keep them alive.*/
     private val socketHttp = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(30, TimeUnit.SECONDS).build()
     private val api = SlackApi(http)
     private val socket = SlackSocket(socketHttp)
@@ -126,7 +126,7 @@ class SlackRuntime(
         monitor = null
         registration?.close()
         registration = null
-        // token 失效时已改成「需要重新绑定」;服务随后销毁再调到这里,别把它盖回「已关闭」
+        //When the token expires, it has been changed to "requires rebinding"; the service is then destroyed and transferred here, do not cover it back to "closed"
         _state.value = if (store.current() == null || _state.value == ChannelConnectionState.NeedsBinding)
             ChannelConnectionState.NeedsBinding else ChannelConnectionState.Off
     }
@@ -177,8 +177,8 @@ class SlackRuntime(
     }
 
     /**
-     * 等用户在私信里发配对码。Slack 随时可能下发 disconnect 让会话正常结束(刷新连接),那就接着连,
-     * 直到收到配对码;连接出错(token 被拒、Socket Mode 没开等)直接抛给调用方,不会一直卡在等待里。
+     *Wait for the user to send the pairing code in a private message. Slack may issue disconnect at any time to allow the session to end normally (refresh the connection), then continue to connect.,
+     *Until the pairing code is received; connection errors (token rejected, Socket Mode not opened, etc.) are directly thrown to the caller and will not be stuck in waiting.。
      */
     suspend fun awaitPairing(
         rawBotToken: String,
@@ -266,13 +266,13 @@ class SlackRuntime(
                         inbox.cancel()
                     }
                 }
-                // Slack 下发 disconnect(刷新连接)或正常关闭:马上重连
+                //Slack issues disconnect (refresh connection) or closes normally: reconnect immediately
                 _state.value = ChannelConnectionState.Connecting
                 delay(SESSION_RESTART_MS)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SlackAuthException) {
-                // token 被撤销、作废或应用被卸载:重试不会好。关掉接收、改成「需要重新绑定」、停掉保活服务
+                //The token was revoked, invalidated, or the app was uninstalled: retrying will not work. Turn off reception, change to "requires rebinding", and stop the keep-alive service
                 Log.w(TAG, "Slack token rejected: ${e.errorCode}")
                 store.setEnabled(false)
                 _state.value = ChannelConnectionState.NeedsBinding
@@ -292,7 +292,7 @@ class SlackRuntime(
     companion object {
         private const val TAG = "MikaSlack"
         private const val SESSION_RESTART_MS = 1_000L
-        /** [ChannelConnectionState.Failed] 的说明:应用里 Socket Mode 被关了,设置页提示用户去打开;打开后退避重试会自己连上。 */
+        /**[ChannelConnectionState.Failed] Explanation: Socket Mode is turned off in the application, and the settings page prompts the user to turn it on; after turning it on, retreat and try again, and the connection will occur on its own.*/
         const val SOCKET_DISABLED = "socket_mode_disabled"
     }
 }

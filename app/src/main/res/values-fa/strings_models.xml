@@ -340,4 +340,13 @@
     <string name="provider_url_invalid">یک نشانی معتبر http:// یا https:// وارد کنید</string>
     <string name="provider_url_duplicate">ارائه‌دهنده‌ای با این نشانی از قبل وجود دارد</string>
     <string name="provider_url_save_failed">نشانی ذخیره نشد؛ دوباره تلاش کنید</string>
+    <string name="account_manage_opencode">OpenCode Console را باز کنید</string>
+    <string name="account_signed_in_note_opencode">با استفاده از اشتراک OpenCode Go. استفاده از این حساب با سایر مشتریان به اشتراک گذاشته شده است. جزئیات ورود به سیستم به صورت رمزگذاری شده در این تلفن ذخیره می شود.</string>
+    <string name="account_signed_out_note_opencode">در این تلفن از سیستم خارج شده‌اید. همچنین می توانید این دستگاه را در OpenCode Console حذف کنید. انتخاب مدل حفظ می شود.</string>
+    <string name="signin_opencode_body">از مدل های OpenCode Go در Claire با اشتراک OpenCode Go خود استفاده کنید. ورود به سیستم در صفحه OpenCode انجام می شود. درخواست ها مستقیماً به دروازه استنتاج OpenCode می روند.</string>
+    <string name="signin_opencode_code_body">صفحه تایید OpenCode باز است. بررسی کنید که کد آنجا با کد زیر مطابقت داشته باشد، سپس تأیید کنید.</string>
+    <string name="signin_opencode_note">این از ورود به سیستم خط فرمان عمومی OpenCode استفاده می کند. جزئیات ورود به سیستم فقط به صورت رمزگذاری شده در این تلفن ذخیره می شود و هرگز در گزارش ها نوشته نمی شود.</string>
+    <string name="signin_opencode_starting">باز کردن صفحه تایید OpenCode…</string>
+    <string name="signin_opencode_title">با OpenCode Go وارد شوید</string>
+    <string name="signin_row_opencode">از اشتراک OpenCode Go شما استفاده می کند</string>
 </resources>

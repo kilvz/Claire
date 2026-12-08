@@ -107,11 +107,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # assembleDebug 验证单测碰不到的打包路径：约 60MB 的 rootfs、jniLibs 旧式解压、AIDL、Compose。
-      # 编译设备测试以检查设置交互等回归用例；这里没有连接设备，不执行 instrumentation。
+      #assembleDebug verifies the packaging paths that the single test cannot touch: rootfs of about 60MB, jniLibs old-style decompression, AIDL, and Compose.
+      #Compile device tests to check for regression cases such as setup interactions; here no device is connected and no instrumentation is performed.
       - name: Unit tests, debug build, and device test compilation
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace
-      # 存量问题冻结在 app/lint-baseline.xml,这里只拦新增的错误级问题。
+      #The existing problems are frozen in app/lint-baseline.xml, and only new error-level problems are blocked here.
       - name: Lint
         run: ./gradlew :app:lintDebug --stacktrace
       - name: Upload test reports

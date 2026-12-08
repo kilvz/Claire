@@ -15,7 +15,7 @@ internal object RouteSlots {
     private const val MAX_SEARCH = 128
 
     fun extract(route: Route, said: String): List<String>? {
-        // 原话和模板都按原字比(去掉小应用页面值的标记,见 PageValues)
+        //The original words and templates are compared according to the original words (remove the mark of the small application page value, see PageValues)
         val goal = PageValues.plain(said)
         val template = PageValues.plain(route.template)
         if (goal.length > MAX_CHARS || template.length > MAX_CHARS || route.slots !in 0..MAX_SLOTS) return null

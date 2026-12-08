@@ -21,10 +21,10 @@ import com.wangzan101.mika.capsule.CapsuleController.Companion.NOTE_LONG_MS
 internal fun CapsuleController.canTalk(): Boolean = panelWindow != null && !isBar() && !edgeHidden &&
     (context.applicationContext as MikaApp).speech.choice.value != SpeechChoice.Off
 
-/** 扇形「说话」在听:没有手指按着,面板上有能点的「取消」([cancelTalk])。 */
+/** The fan-shaped "talk" is listening: there is no finger pressing, and there is a "cancel" ([cancelTalk]) that can be clicked on the panel.*/
 internal fun CapsuleController.talkCancellable(): Boolean = talk.active && !talk.byTouch && !talk.released && talkInto != null
 
-/** 扇形「说话」面板上点了「取消」:这一段丢掉,不发,也不展开卡片(和长按说话拖到取消松开一样)。 */
+/** Click "Cancel" on the fan-shaped "Speak" panel: this paragraph is discarded, not sent, and the card is not expanded (same as long-pressing to speak and dragging until Cancel is released).*/
 internal fun CapsuleController.cancelTalk() {
     if (!talkCancellable()) return
     talk.finish(CapsuleVoice.Drop.Cancel)
@@ -33,16 +33,16 @@ internal fun CapsuleController.cancelTalk() {
     talkInto = null
 }
 
-/** 读屏的「说话」:没在说就开始(没有手指,只能发出),在说就发出。 */
+/** "Speaking" in screen reading: start when you are not speaking (no fingers, you can only speak), and speak when you are speaking.*/
 internal fun CapsuleController.toggleTalk() {
     if (talk.active && !talk.byTouch && !talk.released) talk.finish(CapsuleVoice.Drop.Send)
     else beginTalk(byTouch = false)
 }
 
 /**
- * 开始说。说给谁按 [expand] 会展开的那张卡片(空闲图标上先去读最近那段对话,读到后面板顶上那句跟着换);
- * 扇形「说话」给了 [into] 时就是那张聊天卡片(有任务在进行时是新对话),记在 [talkInto],说完发给它。
- * 没有录音权限(胶囊弹不了权限框)、语音输入用不了时不录,胶囊上说一句,点一下打开 Mika。
+ * Start talking. Talk about the card that will be expanded by pressing [expand] (on the idle icon, first read the most recent conversation, then read the sentence at the top of the panel and then change);
+ *When the fan "talks" to [into], it is the chat card (it is a new conversation when there is a task in progress), record it in [talkInto], and send it to it。
+ * There is no recording permission (the capsule cannot pop up the permission box), and voice input will not be recorded when it is not available. Say something on the capsule and click to open Mik.a。
  */
 internal fun CapsuleController.beginTalk(byTouch: Boolean, into: CardView.Chat? = null) {
     val v = view ?: return
@@ -53,7 +53,7 @@ internal fun CapsuleController.beginTalk(byTouch: Boolean, into: CardView.Chat? 
     val loading = if (into == null && (v.kind == CapsuleKind.Idle || v.kind == CapsuleKind.Notice)) scope.async { loadIdle() } else null
     when (val b = talk.begin(CapsuleVoice.title(into ?: CapsuleCards.of(model.cardRuns(), follow, idle)), byTouch)) {
         CapsuleTalk.Begin.Started -> {
-            // 每一段都重记:长按说话、读屏的「说话」不带 [into],不会接着上一段扇形「说话」的目标
+            // Remember each paragraph again: press and hold to speak, and the "speaking" of screen reading does not contain [into], and will not continue the fan-shaped "speaking" goal of the previous paragraph.
             talkInto = into
             talkIdle?.cancel()
             talkIdle = loading
@@ -103,8 +103,8 @@ internal fun CapsuleController.spoken(drop: CapsuleVoice.Drop, state: HoldToTalk
 }
 
 /**
- * 松开直接发出:发给 [expand] 会展开的那张卡片里的对话(和发送屏幕同一套),胶囊上闪「已插话 / 已回答 / 已发出:…」。
- * 那张卡片没有输入框(要你接管、同意)时不发,展开卡片,字先放进输入框。给了 [into](扇形「说话」)时发给它,不再挑。
+ * Release and send directly: send [expand] to the dialogue in the card that will be expanded (the same set as the send screen), and the capsule will flash "Interrupted/Answered/Sent:...」。
+ * If the card does not have an input box (requiring your acceptance and approval), do not send it. Expand the card and put the words into the input box first. Send it to [into] (fan-shaped "speaking") when given, no more picking.
  */
 internal fun CapsuleController.sendSpoken(text: String, into: CardView.Chat? = null) {
     val target = into ?: CapsuleCards.of(model.cardRuns(), follow, idle)
@@ -120,7 +120,7 @@ internal fun CapsuleController.sendSpoken(text: String, into: CardView.Chat? = n
     refresh()
 }
 
-/** 拖到「改一改」松开:展开卡片([into] 给了时是那张),字在输入框里、键盘弹出,改完自己发。 */
+/** Drag to "Change" and release: Expand the card (the card [into] was given when given), the words will appear in the input box, the keyboard will pop up, and you will send it after you have made the changes.*/
 internal fun CapsuleController.editSpoken(text: String, into: CardView.Chat? = null) {
     if (into != null) pinned = into
     open()

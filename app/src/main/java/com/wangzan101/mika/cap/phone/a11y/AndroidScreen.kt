@@ -83,9 +83,9 @@ class AndroidScreen(
     internal val pacing: GesturePacing = GesturePacing.human(),
     /** Typing pace inside the app with this package name (see [TypingPacing]); by default the whole text is written at once. */
     internal val typing: (String?) -> TypingPacing = { TypingPacing.Instant },
-    /** 发出启动之前:要开的是 [packageName](装在 [user] 那份用户里的;null 为本来那份)。任务服务据此先静上,开头就没声。 */
+    /** Before issuing startup: [packageName] (installed in the user's share of [user]; null is the original share) is to be opened. Accordingly, the task service starts quietly and is silent at the beginning. */
     internal val onBeforeOpen: (packageName: String, user: Int?) -> Unit = { _, _ -> },
-    /** 启动被拒、没开出来:撤回 [beforeOpen] 提前做的。 */
+    /** Startup rejected, not opened: withdraw [beforeOpen] done in advance.*/
     internal val notOpened: (packageName: String, user: Int?) -> Unit = { _, _ -> },
     override val appAccess: com.wangzan101.mika.core.device.access.AppAccessPolicy = com.wangzan101.mika.core.device.access.AppAccessPolicy.ALLOW,
     /** Turns audio in the workspace into a shareable content URI; when null, this screen does not support sharing audio. */
@@ -114,21 +114,21 @@ class AndroidScreen(
     /** The package the most recent successful launch_app opened, used to detect being switched away. */
     @Volatile internal var targetPackage: String? = null
 
-    /** 任务最近一次发出启动的包(启动前就登记,不等开出来):它冒出来时是任务开的,不是用户点开的。 */
+    /** The latest startup package issued by the task (registered before startup, not waiting for it to be opened): when it appeared, it was opened by the task, not by the user.*/
     @Volatile internal var openingPackage: String? = null
 
-    /** 发出启动之前调用:先登记要开的包,再交给任务服务(静音等)。 */
+    /** Called before starting: first register the package to be opened, and then hand it over to the task service (mute, etc.).*/
     internal fun beforeOpen(packageName: String, user: Int?) {
         openingPackage = packageName
         onBeforeOpen(packageName, user)
     }
 
-    /** 任务最近一次开始改动屏幕的动作的时刻(uptime 毫秒);用来分清屏上新冒出来的 App 是任务打开的还是用户点开的。 */
+    /** The time when the task last started changing the screen (uptime milliseconds); used to distinguish whether the newly popped up App on the screen was opened by the task or clicked by the user.*/
     @Volatile var agentActAt = 0L
 
     /**
-     * Mika 屏上最上面换成了 [t],是不是用户在主屏上点开的(点了通知、桌面图标):用户这一下点在任务上一个动作之后、就在刚才,
-     * 冒出来的又不是任务正在用的 App、不是从它那里挪回来的、也不是 Mika 自己。这种 App 该开在用户的主屏上(见 [sendToMain])。
+   * The top of Mika's screen has been replaced with [t]. Did the user click on it on the home screen (clicked on notifications, desktop icons): The user's click is just after the previous action on the task.,
+   * What popped up was not the app being used for the task, nor was it moved back from it, nor was it Mika herself. This kind of app should be opened on the user's home screen (see [sendToMain])。
      */
     fun openedByUser(t: TargetApp): Boolean {
         val tap = ScreenAccessibility.lastMainTapAt
@@ -139,10 +139,10 @@ class AndroidScreen(
             t.taskId != target?.taskId && t.taskId !in spill.adopted
     }
 
-    /** 把用户点开、却落在 Mika 屏上的 App 挪回用户主屏;挪成了返回 true。 */
+    /** Move the App that the user clicked on but landed on the Mika screen back to the user's home screen; if moved, it returns true.*/
     fun sendToMain(t: TargetApp): Boolean = t.taskId >= 0 && runCatching { shell.moveTask(t.taskId, Display.DEFAULT_DISPLAY) }.getOrDefault(false)
 
-    /** 最近一次打开 App 时系统问「打开哪一个」的那个窗口所在的包:它在前台不算被切走。 */
+    /** The last time you opened the app, the system asked "Which one to open?"*/
     @Volatile internal var chooserPackage: String? = null
 
     /**
@@ -171,7 +171,7 @@ class AndroidScreen(
     suspend fun accessPackages(): List<String?> = capture.accessPackages()
     suspend fun ensureDisplay() { capture.ensureDisplay() }
 
-    // 读屏、截图、认字的耗时记进这一步的计时(见 StepTimer;等界面里的不另记)
+    // The time taken to read the screen, take screenshots, and recognize words is recorded in the timing of this step (see StepTimer; do not record separately in other interfaces)
     override suspend fun snapshot(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.snapshot() }
     override suspend fun peek(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.peek() }
     internal suspend fun smsSnapshot(register: Boolean): ScreenSnapshot = capture.smsSnapshot(register)
@@ -390,7 +390,7 @@ class AndroidScreen(
         relocatedTo: String? = null,
         fallback: (suspend (EventClock) -> Boolean)? = null,
         retryWhenUnchanged: Boolean = true,
-        /** 这一下落在屏幕上的位置(像素);给了就在粗格子判「没变」后再比一比它周围的一小块画面(见 [spotSettled])。 */
+        /** The position (in pixels) where this drop falls on the screen; after the rough grid is judged to be "unchanged", compare it with a small area of ​​the screen around it (see [spotSettled]).*/
         spot: Pair<Int, Int>? = null,
         action: suspend () -> Boolean,
     ): ActionResult {
@@ -398,7 +398,7 @@ class AndroidScreen(
         val beforeTree = treeHash()
         val beforeFrame = frameSignature()
         val beforeSpot = spot?.let { (x, y) -> spotSignature(x, y) }
-        // 只有可能补点的动作才需要在动作前记住前台包名和输入法边界,其余动作不白读两次窗口
+        // Only actions that are possible to add points need to remember the foreground package name and input method boundary before the action. Other actions do not need to read the window twice in vain.
         val backup = fallback?.takeIf { retryWhenUnchanged }
         val beforePkg = backup?.let { ScreenReader.topPackage(windows()) }
         val beforeIme = if (backup != null) textInput.imeBounds() else null
@@ -420,9 +420,9 @@ class AndroidScreen(
                 null
             }
         } ?: return ActionResult.Failed("action_failed")
-        // 粗格子看不出的小变化(勾上一个复选框):点的那一处周围变了、过一会儿还是这样,也算变了
+        // Small changes that cannot be seen in the thick grid (check a checkbox): The area around the point you clicked has changed, and it remains the same after a while, which is considered a change.
         val settled = if (!changed && spot != null && beforeSpot != null) spotSettled(beforeSpot, spot) else false
-        // 从挪回来的任务里又打开了一个的,一并算进去
+        // Another one was opened from the task that was moved back, and it is included in the calculation.
         val profile = spill.adoptFromAdopted(w)
         val spilled = spill.takeSpill(w)
         return ok(changed = changed || settled || spilled?.opened?.pulledBack == true, relocatedTo = relocatedTo, spill = spilled, inProfile = profile)
@@ -584,13 +584,13 @@ class AndroidScreen(
         return runCatching { FrameMath.lumaGrid(bmp.width, bmp.height, bmp::getPixel) }.getOrNull()
     }
 
-    /** 屏幕上 (x, y) 周围那一小块画面(预览帧比屏幕小,位置按比例换算);没有画面时为 null。 */
+    /** The small piece of picture around (x, y) on the screen (the preview frame is smaller than the screen, and the position is converted proportionally); it is null when there is no picture.*/
     private fun spotSignature(x: Int, y: Int): IntArray? {
         val bmp = display.current?.frames?.value ?: return null
         return runCatching { FrameMath.spot(bmp.width, bmp.height, bmp::getPixel, x * bmp.width / screenWidth, y * bmp.height / screenHeight) }.getOrNull()
     }
 
-    /** 动作后隔 [SPOT_SETTLE_MS] 的两次取样都和动作前不同、两次之间又一样:变化留下来了,光标闪烁那种一闪一闪的不算。 */
+    /** The two samples of [SPOT_SETTLE_MS] after the action are different from those before the action, and they are the same between the two times: the changes are retained, and the flashing of the cursor does not count.*/
     private suspend fun spotSettled(before: IntArray, at: Pair<Int, Int>): Boolean {
         val first = spotSignature(at.first, at.second) ?: return false
         if (!FrameMath.spotDiffers(before, first)) return false
@@ -599,7 +599,7 @@ class AndroidScreen(
         return FrameMath.spotSettled(before, first, second)
     }
 
-    /** 画面是否全黑;安全窗口和虚拟屏合成失败都可能产生这种帧,不能单靠它判原因。 */
+    /** Whether the screen is completely black; whether the security window and the virtual screen synthesis fail may produce this kind of frame, and you cannot rely on it alone to determine the cause.*/
     internal fun frameBlack(): Boolean? {
         val bmp = display.current?.frames?.value ?: return null
         return runCatching { FrameMath.isBlack(bmp.width, bmp.height, bmp::getPixel) }.getOrNull()
@@ -613,7 +613,7 @@ class AndroidScreen(
         fun mark() = last.set(SystemClock.uptimeMillis())
         fun quietForMs() = SystemClock.uptimeMillis() - last.get()
 
-        /** 等到连续 [quietMs] 没有界面事件;[capMs] 内等到返回 true。 */
+        /** Wait until there is no interface event in consecutive [quietMs]; wait until [capMs] returns true.*/
         suspend fun awaitQuiet(quietMs: Long, capMs: Long): Boolean = StepTimer.settle { quiet(quietMs, capMs) }
 
         private suspend fun quiet(quietMs: Long, capMs: Long): Boolean {
@@ -645,7 +645,7 @@ class AndroidScreen(
         const val TAG = "MikaScreen"
         /** How long after an action starts a task appearing on the main screen still counts as opened by that action. */
         const val SPILL_WINDOW_MS = 6_000L
-        /** 用户在主屏上点了之后多久内 Mika 屏上冒出来的 App 算用户点开的。 */
+        /** How long after the user clicks on the home screen, the apps that pop up on the Mika screen are counted as clicked by the user.*/
         const val USER_OPEN_WINDOW_MS = 3_000L
         /**
          * A window counts as a full-screen page only when both its width and height are at least this fraction of the main screen; anything smaller is a dialog, bottom sheet, etc.
@@ -678,10 +678,10 @@ class AndroidScreen(
 
         const val QUIET_MS = 500L
 
-        /** 判点击处的小变化时两次取样隔这么久:光标闪烁的半周期约 500 毫秒,这样两次多半落在相反的相位上。 */
+        /** When judging small changes at the click point, the interval between two samples is so long: the half period of the cursor flashing is about 500 milliseconds, so the two times are likely to fall on opposite phases.*/
         const val SPOT_SETTLE_MS = 450L
 
-        /** 停留里轻轻滚的那块可滚动内容至少占屏幕这么大。 */
+        /** The piece of scrollable content gently scrolling in Stay takes up at least this much of the screen.*/
         const val IDLE_MIN_AREA = 0.5
 
         /** A gentle idle scroll must move at least this many pixels (less is imperceptible). */

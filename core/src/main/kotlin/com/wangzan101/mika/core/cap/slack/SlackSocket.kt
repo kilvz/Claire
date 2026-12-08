@@ -21,8 +21,8 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Slack Socket Mode WebSocket client: offers DM messages to the inbox before acknowledging their envelopes.
- * Slack 下发 `disconnect`(刷新、警告)或服务端正常关掉连接时 [runSession] 正常返回,调用方接着重连;
- * 连接出错才抛异常。[http] 由调用方构造:长连接不设读超时、开 ping。
+ *When Slack issues `disconnect` (refresh, warning) or the server closes the connection normally, [runSession] returns normally, and the caller then reconnects.;
+ *An exception is thrown when there is a connection error. [http] Constructed by the caller: no read timeout for long connections, ping enabled。
  */
 class SlackSocket(
     private val http: OkHttpClient,
@@ -34,7 +34,7 @@ class SlackSocket(
         data class Message(val message: SlackMessage) : Event
     }
 
-    /** [onEvent] 先记下收到的消息再返回;耗时处理由调用方另行调度,避免延误确认。抛错时不确认,由 Slack 重试。 */
+    /**[onEvent] first records the received message and then returns; time-consuming processing is scheduled separately by the caller to avoid delay in confirmation. No confirmation is given when an error is thrown, and Slack will try again.*/
     suspend fun runSession(
         socketUrl: String,
         onEvent: suspend (Event) -> Unit,

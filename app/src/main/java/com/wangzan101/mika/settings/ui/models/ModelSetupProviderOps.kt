@@ -33,7 +33,7 @@ fun ModelSetupViewModel.renameProvider(providerId: String, nickname: String?) {
     sync()
 }
 
-/** 就地修改这家的接口地址；改好后取消旧的列表请求并按新地址重新拉取。 */
+/**Modify the interface address of this company on the spot; after the modification, cancel the old list request and pull it again according to the new address.*/
 fun ModelSetupViewModel.updateBaseUrl(providerId: String, baseUrl: String): BaseUrlUpdate {
     val result = store.updateProviderBaseUrl(providerId, baseUrl)
     if (result == BaseUrlUpdate.Updated) {
@@ -44,7 +44,7 @@ fun ModelSetupViewModel.updateBaseUrl(providerId: String, baseUrl: String): Base
     return result
 }
 
-/** 重新列一次这个服务商的模型并记下;失败时记下原因。 */
+/**Relist the provider's model and note it down; note the reason if it fails.*/
 fun ModelSetupViewModel.refresh(providerId: String) {
     val p = store.provider(providerId) ?: return
     if (refreshJobs[providerId]?.isActive == true) return

@@ -165,7 +165,7 @@ class VoiceCallController(
                 showPage()
                 return
             }
-            // 终态的通话即将被新一通或门禁替换:先幂等释放它的音频路由
+            //The final call will be replaced by a new call or access control: first release its audio routing idempotently.
             runCatching { current.call.audioRoute.end() }
         }
         if (standard()) {
@@ -185,7 +185,7 @@ class VoiceCallController(
             stage = VoiceCallStage.Gate(VoiceCallGateStage.NeedCredentials)
             return
         }
-        // 协议不支持应用内通话时不静默失败,门禁页说明并引到配置
+        //The protocol does not support silent failure when calling within the application. The access control page explains and leads to configuration.
         if (!profile.protocol.supportsInAppCall) {
             stage = VoiceCallStage.Gate(VoiceCallGateStage.UnsupportedProtocol)
             return
@@ -227,7 +227,7 @@ class VoiceCallController(
                 hidePage()
                 when (current.call.session.state.value) {
                     is VoiceCallState.Ended -> {
-                        // 终态通话被丢弃:释放音频路由(状态监听里可能已释放,end 幂等)
+                        //The final call is discarded: release the audio route (it may have been released in the state monitoring, end is idempotent)
                         runCatching { current.call.audioRoute.end() }
                         stage = null
                         cancelCallScope()
@@ -256,13 +256,13 @@ class VoiceCallController(
     }
 
     /**
-     * 宿主要离开了:没终的通话挂断并释放音频路由,转写在 close 里 NonCancellable 写完。
-     * 宿主销毁时 [VoiceCallHost] 里监听会话状态的 LaunchedEffect 已被取消,收不到 Ended,
-     * 音频路由只能在这里释放,否则热插拔回调与通信设备覆盖会一直留到进程结束。
+     *The host is about to leave: hang up the unfinished call and release the audio route, transcribe it in close and write NonCancellable.。
+     *When the host is destroyed, the LaunchedEffect monitoring session status in [VoiceCallHost] has been canceled and Ended cannot be received.,
+     *Audio routing can only be released here, otherwise the hot-plug callback and communication device coverage will remain until the end of the process.。
      */
     fun teardown() {
         val current = stage as? VoiceCallStage.InCall ?: return
-        // 每一步独立兜底:session.end 抛异常也不跳过路由释放与作用域/转写收尾
+        //Each step is independent: session.end throws an exception and does not skip route release and scope/translation ending.
         runCatching {
             if (current.call.session.state.value !is VoiceCallState.Ended) current.call.session.end(EndReason.Hangup)
         }
@@ -282,7 +282,7 @@ class VoiceCallController(
     }
 
     private fun openCall() {
-        // 旧的一通要被新一通替换:先幂等释放它的音频路由(正常终态时状态监听已经释放过)
+        //The old one needs to be replaced by the new one: first release its audio routing idempotently (the status monitor has already been released in the normal final state)
         (stage as? VoiceCallStage.InCall)?.let { runCatching { it.call.audioRoute.end() } }
         cancelCallScope()
         val standard = standard()

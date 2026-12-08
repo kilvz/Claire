@@ -30,8 +30,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 「远程任务记录」:电脑在这台手机上开过的任务,新的在前。点一条看详情;有运行记录的可以打开运行过程。
- * [runIdFor] 按任务编号找运行编号(在 IO 上调)。
+ *"Remote task record": tasks that the computer has opened on this mobile phone, the new ones first. Click one to view details; if there is a running record, you can open it and run it. Cheng。
+ * [runIdFor] Find the run number according to the task number (raised in IO)。
  */
 @Composable
 internal fun McpTaskLogScreen(log: RemoteTaskLog, runIdFor: (String) -> String?, onOpenRun: ((String) -> Unit)?, onBack: () -> Unit) {

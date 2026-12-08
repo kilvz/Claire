@@ -5,8 +5,8 @@ import com.wangzan101.mika.core.screen.uistate.SplashMemory
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 这台手机上记住的各 App 开屏「跳过」按钮 id(见 [SplashMemory]),存在本机的一个小 SharedPreferences 里,
- * 键是包名,值是换行分隔的 id。Mika 的屏和用户自己的屏共用一份;读过的留在内存里,打开 App 时不碰磁盘。
+ *The "skip" button id of each App that is remembered on this phone (see [SplashMemory]) is stored in a small SharedPreferences of this machine.,
+ *The key is the package name and the value is the newline separated id. Mika's screen shares a copy with the user's own screen; what has been read is retained in the memory and does not touch the disk when opening the app.disk。
  */
 internal class SplashButtons private constructor(context: Context) : SplashMemory {
     private val prefs = context.getSharedPreferences("splash_buttons", Context.MODE_PRIVATE)
@@ -24,7 +24,7 @@ internal class SplashButtons private constructor(context: Context) : SplashMemor
     }
 
     companion object {
-        /** 每个 App 最多记几个:同一个 App 轮着用几家广告 SDK,按钮 id 各不相同;记多了每轮要多查几次。 */
+        /** The maximum number of records for each App: the same App uses several advertising SDKs in rotation, and the button IDs are different; if you remember too many, you need to check several times in each round.*/
         const val MAX_IDS = 3
 
         @Volatile private var instance: SplashButtons? = null

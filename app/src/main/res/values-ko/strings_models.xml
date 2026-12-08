@@ -336,4 +336,13 @@
     <string name="provider_url_invalid">유효한 http:// 또는 https:// URL을 입력하세요</string>
     <string name="provider_url_duplicate">이 주소를 사용하는 공급자가 이미 있습니다</string>
     <string name="provider_url_save_failed">URL을 저장하지 못했습니다. 다시 시도하세요</string>
+    <string name="account_manage_opencode">OpenCode 콘솔 열기</string>
+    <string name="account_signed_in_note_opencode">OpenCode Go 구독을 사용합니다. 이 계정의 다른 고객과 사용량이 공유됩니다. 로그인 세부정보는 이 휴대전화에 암호화되어 저장됩니다.</string>
+    <string name="account_signed_out_note_opencode">이 휴대전화에서 로그아웃되었습니다. OpenCode Console에서 이 장치를 제거할 수도 있습니다. 모델 선택이 유지됩니다.</string>
+    <string name="signin_opencode_body">OpenCode Go 구독을 통해 Claire에서 OpenCode Go 모델을 사용하세요. 로그인은 OpenCode 페이지에서 이루어집니다. 요청은 OpenCode의 추론 게이트웨이로 바로 전달됩니다.</string>
+    <string name="signin_opencode_code_body">OpenCode 확인 페이지가 열려 있습니다. 거기에 있는 코드가 아래 코드와 일치하는지 확인한 후 승인하세요.</string>
+    <string name="signin_opencode_note">이는 OpenCode의 공개 명령줄 로그인을 사용합니다. 로그인 세부정보는 이 전화기에만 암호화되어 저장되며 로그에는 기록되지 않습니다.</string>
+    <string name="signin_opencode_starting">OpenCode 확인 페이지를 여는 중…</string>
+    <string name="signin_opencode_title">OpenCode Go로 로그인</string>
+    <string name="signin_row_opencode">OpenCode Go 구독을 사용합니다.</string>
 </resources>

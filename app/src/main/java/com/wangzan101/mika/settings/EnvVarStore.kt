@@ -33,7 +33,7 @@ class EnvVarStore(private val dir: File) {
         return m
     }
 
-    /** 存下 [k]=[v];[v] 为空等于删掉这一条。从 [previousKey] 改名时在同一次写入里去掉旧名。 */
+    /**Save [k]=[v];[v] as empty means deleting this entry. When renaming from [previousKey] remove the old name in the same write.*/
     fun set(k: String, v: String, previousKey: String? = null) {
         synchronized(this) {
             val next = all().toMutableMap()

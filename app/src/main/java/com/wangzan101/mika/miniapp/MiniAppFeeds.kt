@@ -10,27 +10,27 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * 开关小应用的数据来源（设计稿 §9.1）。定时、网页条件的开启 = 排一条普通计划（[Feeds.trigger]），计划编号记进 [FeedState]；
- * 关掉、删掉小应用时撤掉对应计划。通知类只改 [FeedState]，分发在通知那边（[NoticeFeedDispatcher]），这里不排任何东西；
- * 每次开关之后经 [NoticeFeedListener.sync] 对齐通知监听（有开着的通知类时启用组件、请系统绑上）。
- * 一次开关是先后几步（排计划、改登记、撤旧计划），整个对象串行。
+ * Switch the data source of the small application (Design Draft §9.1). Turning on timing and web page conditions = arrange a common plan ([Feeds.trigger]), and record the plan number in [FeedState]；
+ * Cancel the corresponding plan when closing or deleting the mini application. The notification class only changes [FeedState] and distributes it on the notification side ([NoticeFeedDispatcher]). Nothing is arranged here;
+ * Align the notification listener through [NoticeFeedListener.sync] after each switch (enable the component when there is an open notification class, please bind it to the system)）。
+ *A switch consists of several steps (arrangement of plans, change of registration, withdrawal of old plans), and the entire object sequence。
  */
 object MiniAppFeeds {
-    /** 开启 [appId] 的数据来源 [feedId]；[apps] 是通知类绑定的应用包名（别的种类照存，不用）。 */
+    /** Turn on the data source [feedId] of [appId]; [apps] is the application package name bound to the notification class (other types are saved and not used).*/
     @Synchronized fun enable(context: Context, appId: String, feedId: String, apps: List<String>): Result<Unit> =
         try { switch(context).enable(appId, feedId, apps) } finally { NoticeFeedListener.sync(context) }
 
-    /** 关掉一条数据来源：撤掉它的计划，绑定的应用留着，下次开还在。 */
+    /** Turn off a data source: Cancel its plan, and the bound application will remain until the next time it is opened.*/
     @Synchronized fun disable(context: Context, appId: String, feedId: String) =
         try { switch(context).disable(appId, feedId) } finally { NoticeFeedListener.sync(context) }
 
-    /** 删除小应用时（Task 23）：撤掉它全部的计划，包括登记里已经找不到的。 */
+    /** When deleting a small application (Task 23): Remove all its plans, including those that can no longer be found in the registration.*/
     @Synchronized fun removeAll(context: Context, appId: String) =
         try { switch(context).removeAll(appId) } finally { NoticeFeedListener.sync(context) }
 
     /**
-     * 当前版本换了之后（存了新版本，设计稿 §11.3；回退成功，§11.4；都经 [MiniApps] 的保存回调）：
-     * 开着的数据来源按当前版本重排，当前版本没有的关掉；返回没能重开的数据来源 id。
+   * After the current version is changed (new version saved, design draft §11.3; rollback successful, §11.4; all passed the save callback of [MiniApps]）：
+   * Open data sources are rearranged according to the current version, and those that do not have the current version are closed; return data sources that cannot be reopened id。
      */
     @Synchronized fun resync(context: Context, appId: String): List<String> =
         try { switch(context).resync(appId) } finally { NoticeFeedListener.sync(context) }
@@ -51,8 +51,8 @@ object MiniAppFeeds {
 }
 
 /**
- * [MiniAppFeeds] 的规则本身，不碰安卓：排计划、撤计划、列计划、找绑定对话都由调用方给。
- * [conversationFor] 给出小应用绑定的对话（没有就新建并绑上），数据来源的 Run 写在那里。
+ *The rules of [MiniAppFeeds] do not touch Android: scheduling, canceling plans, making plans, and finding binding conversations are all handled by the caller。
+ *[conversationFor] gives the conversation bound to the small application (if not, create a new one and bind it), and the Run of the data source is written there.。
  */
 internal class FeedSwitch(
     private val store: MiniAppStore,
@@ -74,7 +74,7 @@ internal class FeedSwitch(
         }
         val thread = conversationFor(appId) ?: throw NoSuchElementException("no mini app $appId")
         val plan = Feeds.trigger(appId, feed, thread, newId(), store.clock(), zone)
-        // 先排上新的再改登记：中途失败时最多多一条计划（删除小应用时按 miniappId 也会扫掉），不会登记了却没排上
+        // Schedule new ones first and then change the registration: if it fails in the middle, there will be at most one more plan (pressing the miniappId when deleting the mini app will also delete it), and it will not be registered but not scheduled.
         schedule(plan)
         try {
             store.update(appId) { e -> e.copy(feeds = e.feeds + (feedId to old.copy(enabled = true, apps = apps, triggerId = plan.id))) }
@@ -82,7 +82,7 @@ internal class FeedSwitch(
             runCatching { unschedule(plan.id) }
             throw e
         }
-        // 再开一次（改了时间、换了版本）：旧的那条撤掉
+        // Open it again (change time, change version): remove the old one
         old.triggerId?.takeIf { it != plan.id }?.let(unschedule)
     }
 
@@ -107,8 +107,8 @@ internal class FeedSwitch(
     }
 
     /**
-     * 当前版本和计划对齐（存新版本后，设计稿 §11.3；回退后，§11.4「数据来源回到那一版」）：计划里写死了那一版的目标和时间，换了版本要重排。
-     * 开着的先关再按当前清单开（种类变了也不留旧计划）；当前清单里没有的只关掉，绑定的应用留着。返回没能重开的 id。
+   * Aalign the current version and the plan (after saving the new version, design draft §11.3; after rolling back, §11.4 "Return the data source to that version"): The goals and time of that version are written down in the plan. If you change the version, you must re-write it.。
+   * If it is open, close it first and then open it according to the current list (the old plan will not be retained if the type changes); if it is not in the current list, it will only be closed, and the bound applications will be retained. Return i that failed to reopend。
      */
     fun resync(appId: String): List<String> {
         val entry = store.entry(appId) ?: return emptyList()
@@ -120,7 +120,7 @@ internal class FeedSwitch(
         }
     }
 
-    /** 小应用在这期间被删了就算了：计划已经撤掉。 */
+    /** Forget it if the small application was deleted during this period: the plan has been withdrawn.*/
     private fun updateIfPresent(appId: String, f: (com.wangzan101.mika.core.miniapp.MiniAppEntry) -> com.wangzan101.mika.core.miniapp.MiniAppEntry) {
         try {
             store.update(appId, f)

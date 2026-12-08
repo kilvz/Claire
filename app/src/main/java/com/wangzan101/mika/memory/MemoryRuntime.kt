@@ -35,8 +35,8 @@ data class RunNotes(
 )
 
 /**
- * 打开「记忆与技能」的请求(结果卡片上点「看看」):[draftId] 是要看的技能草稿;
- * [import] 是系统分享来的技能文件,进来就打开导入页预览它。
+ *Open the request for "Memory and Skills" (click "Look" on the result card): [draftId] is the skill draft you want to see the draft;
+ *[import] is a skill file shared by the system. When you enter it, open the import page preview.。
  */
 data class MemoryOpen(val draftId: String? = null, val import: com.wangzan101.mika.skills.ui.SkillImportRequest? = null)
 

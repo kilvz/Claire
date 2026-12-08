@@ -171,16 +171,16 @@ fun toolDispatcher(
     root: RootPort? = null,
     /** General web search configured and enabled by the user; when null, the original browser search path is kept. */
     webSearch: com.wangzan101.mika.core.search.WebSearch? = null,
-    /** 不开浏览器读网页(直接取,网页搜索选了 Ollama 时先经 Ollama);为空时不提供 web_fetch,只能用浏览器读页面。 */
+    /**Do not open the browser to read the web page (directly fetch, go through Ollama first when Ollama is selected for web search); when it is empty, web_fetch is not provided, and the page can only be read with the browser.*/
     webFetch: com.wangzan101.mika.core.search.WebFetch? = null,
-    /** 读 Mika 自己的状态;只对手机上、有用户的 UI 主任务给。 */
+    /**Read Mika's own status; only given to the UI main task of the user on the phone.*/
     self: com.wangzan101.mika.core.self.SelfPort? = null,
     /** Operate Claire's own UI/files/notifications/clipboard; supplied only when the user enables "allow Claire to operate its own UI". */
     selfOperate: com.wangzan101.mika.core.self.SelfPort? = null,
     phoneCalls: com.wangzan101.mika.core.calls.PhoneCallPort? = null,
-    /** 直接读写手机数据(短信、通话记录、联系人、日历、健康、设置……);为空时不登记。 */
+    /**Directly read and write mobile phone data (text messages, call history, contacts, calendar, health, settings...); no registration will be performed when empty.*/
     phoneData: com.wangzan101.mika.core.cap.phonedata.PhoneDataPort? = null,
-    /** 把相册里找到的文件复制进工作区;为空时不提供 copy_media_to_workspace。 */
+    /**Copy files found in the album into the workspace; copy_media_to_workspace is not provided when empty.*/
     mediaImporter: com.wangzan101.mika.core.cap.phonedata.MediaImporter? = null,
     smsLogin: com.wangzan101.mika.core.cap.phone.sms.SmsLoginPort? = null,
     /** Cross-session task summaries; task_memory_search / task_memory_timeline / task_memory_step are offered only when supplied. */
@@ -199,9 +199,9 @@ fun toolDispatcher(
     pluginArgsDir: File = File(System.getProperty("java.io.tmpdir"), "mika-plugin-args"),
     /** Streams a document from a system-granted folder to this task's workspace. */
     folderFileImporter: FolderFileImporter? = null,
-    /** 小应用;为空(条件检查的 Run、取不到端口)时不装 miniapp 能力。 */
+    /**Mini app; when it is empty (conditional check of Run, port cannot be obtained), the miniapp capability is not installed.*/
     miniapps: com.wangzan101.mika.core.miniapp.MiniAppPort? = null,
-    /** 下载别人分享的技能;给了才提供 skill_import。 */
+    /**Download skills shared by others; provide skill_import only after giving.*/
     skillFetch: com.wangzan101.mika.core.learn.skills.SkillFetch? = null,
 ): ToolDispatcher {
     val attendedUi = runSpec.provenance.origin == RunOrigin.Ui && runSpec.provenance.attendance != Attendance.Unattended

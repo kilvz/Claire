@@ -57,7 +57,7 @@ class RunInbox {
         is RunInput.Redirect -> steer(input.messageId, input.text)
         RunInput.Cancel -> cancel()
         is RunInput.Answer -> if (closed) InputReceipt.Closed else
-            // 回答都是用户自己的话(页面派的活不会是回答):去掉小应用页面值的标记,见 PageValues
+            //The answers are all in the user's own words (the page will not be responsible for answering): Remove the mark of the page value of the mini application, see PageValues
             if (handler?.answer(PageValues.plain(input.text), input.askId) == true) InputReceipt.Accepted else InputReceipt.NoPendingInteraction
         is RunInput.Confirm -> if (closed) InputReceipt.Closed else
             if (handler?.confirm(input.choice, input.askId) == true) InputReceipt.Accepted else InputReceipt.NoPendingInteraction

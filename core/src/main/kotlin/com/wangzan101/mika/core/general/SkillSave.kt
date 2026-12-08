@@ -67,7 +67,7 @@ internal object SkillSave : AgentTool {
         if (store.pending().any { it.name == name }) return fail("draft_pending", Feedback.format("skill.draft_pending", "name" to name))
 
         val existing = store.get(name)
-        // 导入的别家技能原样保存:不在它上面改写,学到的另起一份
+        //Imported skills from other families are saved as they are: do not overwrite them, and make a new copy of what you have learned.
         if (existing?.standardImport == true) return fail("imported_skill",
             "'$name' is a skill the user imported from elsewhere and is kept as published; save what you learned as a new skill with another name.")
         if (existing != null) {

@@ -70,11 +70,11 @@ class WirelessDebuggingAutoOn(
     /** Why it stopped; null when it has not stopped. Provides a line for the settings page and the status. */
     val blocked: StateFlow<AutoOnBlock?> = _blocked.asStateFlow()
 
-    /** [AutoOnBlock.Refused] 时系统给的原因(写入抛出的异常);没有为 null。在 [blocked] 变化之前写好。 */
+    /**[AutoOnBlock.Refused] is the reason given by the system (writes the thrown exception); if not, it is null. Written before [blocked] changes.*/
     @Volatile var refusal: String? = null
         private set
 
-    /** 正在写、等系统处理:这段时间里开关的变化由这里判断,别人不要跟着动。 */
+    /**Writing, waiting for system processing: Switch changes during this period are judged here, others should not follow suit.*/
     @Volatile var writing = false
         private set
 

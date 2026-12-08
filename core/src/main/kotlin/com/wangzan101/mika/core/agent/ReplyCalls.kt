@@ -41,7 +41,7 @@ internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extrac
         return Message(Role.Tool, results, Author.Mika)
     }
 
-    /** 回复被输出上限截断:参数可能只写了一半,一个调用也不执行,每个动作调用回一条截断错误让模型重来。 */
+    /**The reply is truncated by the output upper limit: the parameters may be only half written, not a single call is executed, and each action call returns a truncation error to make the model restart.*/
     fun truncated(): Message = Message(Role.Tool, calls.map { call ->
         reports[call.id] ?: Part.ToolResult(call.id, buildJsonObject {
             put("ok", false)

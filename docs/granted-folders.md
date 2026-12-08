@@ -1,6 +1,6 @@
 # Using phone folders granted by the system
 
-在「设置 › 高级 › 开发者选项 › 实验 › 手机目录线索」打开「手机目录」页（开发者选项只在调试版和性能测试版里有），选择「选择仅供读取的文件夹」或「选择可读写的文件夹」，再用 Android 系统选择器授权。两种授权都可以让 Mika 在该目录及其子目录中查找文件，把 PDF、图片、表格等普通文件导入当前工作区。比如授权「工作资料」后，可以直接让 Mika 找出其中的报销单。选择读写模式且文档提供方允许写入时，Mika 还可以新建、替换或追加 UTF-8 文本。点击「取消授权」会撤回目录访问权，已导入的工作区副本仍然可用。
+Open the "Mobile Directory" page in "Settings › Advanced › Developer Options › Experiments › Mobile Directory Clues" (developer options are only available in the debug version and performance test version), select "Select a read-only folder" or "Select a read-write folder", and then use the Android system selector to authorize. Both authorizations allow Mika to search for files in this directory and its subdirectories, and import common files such as PDFs, pictures, tables, etc. into the current workspace. For example, after authorizing "work data", you can directly ask Mika to find the reimbursement forms in it. Mika can also create, replace, or append UTF-8 text when read-write mode is selected and the document provider allows writing. Clicking "Revoke Authorization" will revoke directory access and the imported copy of the workspace will still be available.
 
 System-granted folders are independent of the phone-control experimental switch. The tools require a device that supports the files and computing environment, and the user must start an attended task from the UI.
 

@@ -3,7 +3,7 @@ package com.wangzan101.mika.discord
 import com.wangzan101.mika.R
 import com.wangzan101.mika.channel.ChannelKeepAliveService
 
-/** 只保活 Discord 网关长连接;任务仍在 TaskService 里跑。启停规则见 [ChannelKeepAliveService]。 */
+/** Only the Discord gateway long connection is kept alive; the task is still running in TaskService. For start and stop rules, see [ChannelKeepAliveService].*/
 class DiscordService : ChannelKeepAliveService() {
     override val channelId = DiscordChannel.ID
     override val notificationId = NOTIFICATION_ID
@@ -14,7 +14,7 @@ class DiscordService : ChannelKeepAliveService() {
 
     companion object {
         const val ACTION_TURN_OFF = "com.wangzan101.mika.discord.TURN_OFF"
-        /** 和 McpService(30_001)、ChatGptSignInService(30_002)、WechatService(30_003)、TelegramService(30_004)错开。 */
+        /** Staggered with McpService(30_001), ChatGptSignInService(30_002), WechatService(30_003), TelegramService(30_004).*/
         internal const val NOTIFICATION_ID = 30_005
     }
 }

@@ -35,12 +35,12 @@ internal data class AllowanceRoute(
                 "OpenRouter" -> AllowanceRoute(AllowanceSource.OpenRouter, "https://openrouter.ai/settings/credits")
                 "OrcaRouter" -> AllowanceRoute(dashboard = "https://www.orcarouter.ai/console")
                 "OpenDesign Go" -> AllowanceRoute(dashboard = "https://open-design.ai/cloud/dashboard")
-                "通义千问" -> AllowanceRoute(dashboard = "https://bailian.console.aliyun.com/")
-                // 个人版用量页;没有查剩余额度的接口
-                "阿里云百炼 Token Plan" -> AllowanceRoute(dashboard = "https://bailian.console.aliyun.com/cn-beijing/subscription/token-plan/personal/usage-detail")
-                "智谱" -> AllowanceRoute(dashboard = "https://bigmodel.cn/finance/overview")
-                "智谱 Coding Plan" -> AllowanceRoute(dashboard = "https://www.bigmodel.cn/usercenter/glm-coding/usage")
-                "火山方舟" -> AllowanceRoute(dashboard = "https://console.volcengine.com/finance/overview")
+                "Tongyi Qianwen" -> AllowanceRoute(dashboard = "https://bailian.console.aliyun.com/")
+                //Personal version usage page; there is no interface to check the remaining balance
+                "Alibaba Cloud Bailian Token Plan" -> AllowanceRoute(dashboard = "https://bailian.console.aliyun.com/cn-beijing/subscription/token-plan/personal/usage-detail")
+                "Wisdom spectrum" -> AllowanceRoute(dashboard = "https://bigmodel.cn/finance/overview")
+                "Coding Plan" -> AllowanceRoute(dashboard = "https://www.bigmodel.cn/usercenter/glm-coding/usage")
+                "Volcano Ark" -> AllowanceRoute(dashboard = "https://console.volcengine.com/finance/overview")
                 "MiniMax" -> AllowanceRoute(dashboard = "https://platform.minimax.cn/user-center/payment/balance")
                 "StepFun" -> AllowanceRoute(dashboard = "https://platform.stepfun.com/")
                 "Tencent Hunyuan" -> AllowanceRoute(dashboard = "https://console.cloud.tencent.com/tokenhub")

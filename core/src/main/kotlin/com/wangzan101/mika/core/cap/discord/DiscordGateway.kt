@@ -37,7 +37,7 @@ import java.util.concurrent.atomic.AtomicReference
  * Discord Gateway v10 WebSocket session with Heartbeat, Identify, Resume, and DM MESSAGE_CREATE dispatch.
  */
 class DiscordGateway(
-    /** 调用方给:走 NetProxy 的代理设置,readTimeout 设 0、带 ping(长连接)。 */
+    /**The caller provides: NetProxy proxy settings, readTimeout set to 0, with ping (long connection).*/
     private val http: OkHttpClient,
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
@@ -246,8 +246,8 @@ class DiscordGateway(
         private const val OP_HEARTBEAT_ACK = 11
 
         /**
-         * 只要 DIRECT_MESSAGES(1 shl 12)。私信里的消息正文不受 MESSAGE_CONTENT 特权 intent 限制,
-         * 不必让用户去开发者后台打开它;申请没开的特权 intent 反而会被网关以 4014 断开。
+         *Just DIRECT_MESSAGES(1 shl 12). The message body in private messages is not restricted by the MESSAGE_CONTENT privileged intent,
+         *There is no need for users to go to the developer backend to open it; applying for unopened privileged intents will instead be disconnected by the gateway with 4014。
          */
         const val GATEWAY_INTENTS = 1 shl 12
     }

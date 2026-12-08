@@ -260,7 +260,7 @@ fun ChatScreen(
     var voiceHolding by remember { mutableStateOf(false) }
     var editRequest by remember { mutableIntStateOf(0) }
     var composerHeight by rememberSaveable { mutableIntStateOf(0) }
-    // 输入框有没有焦点:空对话的建议栏跟它同步进退(收键盘的动画不用等)
+    // Does the input box have focus? The suggestion bar of the empty dialogue advances and retreats synchronously with it (you don’t have to wait for the animation of closing the keyboard).
     var composerFocused by remember { mutableStateOf(false) }
     var topHeight by rememberSaveable { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -1005,7 +1005,7 @@ fun ChatScreen(
     }
 }
 
-/** 发送键与「松开 发送」共用入口。先填入转写，再按提交时的编辑状态处理。 */
+/** The send key shares the same entrance as "Release to Send". Fill in the transcription first, and then process it according to the editing status when submitting.*/
 internal fun ChatViewModel.submitComposer(check: Prerequisites.Check, spoken: String? = null, confirmEdit: () -> Unit) {
     if (spoken != null) input(HoldToTalk.join(ui.value.input, spoken))
     val current = ui.value
@@ -1019,7 +1019,7 @@ internal fun ChatViewModel.submitComposer(check: Prerequisites.Check, spoken: St
     }
 }
 
-/** 最后一项可能是一段很长的答复，仅仅看到它的开头不代表用户正在看末尾。 */
+/** The last item may be a long reply, and just seeing the beginning of it doesn't mean the user is reading the end.*/
 private fun LazyListState.nearTail(thresholdPx: Int): Boolean {
     val layout = layoutInfo
     val end = layout.totalItemsCount - 1

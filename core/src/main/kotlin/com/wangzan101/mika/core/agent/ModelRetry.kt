@@ -5,24 +5,24 @@ import com.wangzan101.mika.core.net.RateLimitGovernor
 import kotlinx.coroutines.delay
 
 /**
- * 一次调用里同一个模型上一时的故障要不要再试、等多久。任务主循环([ModelCaller])和前台([RetryingChatModel])共用这一份,
- * 不各写一套。
+ *When a temporary failure occurs on the same model in a call, should we try again and how long should we wait? The main task loop ([ModelCaller]) and the front desk ([RetryingChatModel]) share this,
+ *Don't write each one。
  *
- * - 限流(429)记进进程级冷却([RateLimitGovernor]),别的任务、前台、子代理一起等;下次发之前 [beforeSend] 等够,不另外睡。
- *   后面还有成员或备援可换([hasNext])时只给一次机会,Retry-After 超过 [RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS] 就直接交出去换。
- * - 其余一时的故障(5xx、网络、流断、流里坏帧、代理连不上)按 [RetryPolicy.delayFor] 退避,由 [pause] 等。
- * - 都受 [RetryPolicy.taskWaitBudgetMs] 管:调用方传进这一轮已经等过多久。
+ *- The current limit (429) is recorded in the process-level cooling ([RateLimitGovernor]), and other tasks, front desks, and subagents wait together; [beforeSend] waits until the next time it is sent, and does not sleep at the same time.。
+ *Only one chance will be given when there are members or backups that can be exchanged later ([hasNext]). If the Retry-After exceeds [RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS], it will be exchanged directly.。
+ *- For other temporary failures (5xx, network, stream interruption, bad frames in the stream, proxy failure), press [RetryPolicy.delayFor] to retreat, followed by [pause], etc.。
+ *- All controlled by [RetryPolicy.taskWaitBudgetMs]: the caller passes in how long it has waited for this round。
  */
 internal class ModelRetry(
     private val policy: RetryPolicy,
     private val maxRetries: Int = policy.maxRetries,
     private val hasNext: Boolean = false,
 ) {
-    /** 这次调用在这个模型上已重试几次。 */
+    /**This call has been retried several times on this model.*/
     var retries = 0
         private set
 
-    /** 出了 [e] 之后再试前要等的毫秒;不再试(不是一时的故障、次数或等待到了上限)为 null。[waited] 是这一轮已为重试等过的时间。 */
+    /**The milliseconds to wait before trying again after [e] is issued; no more attempts (not a temporary failure, the number of times or the waiting limit has been reached) is null. [waited] is the time this round has waited for retries.*/
     fun waitAfter(e: ModelError, model: String, waited: Long): Long? {
         val wait = if (e is ModelError.RateLimited) {
             val wait = RateLimitGovernor.reportRateLimited(model, e.retryAfterMs)
@@ -37,21 +37,21 @@ internal class ModelRetry(
         return wait
     }
 
-    /** 等 [waitAfter] 给的时间:限流的冷却由下次发之前的 [beforeSend] 等,这里只等其余的退避。取消协程就此结束。 */
+    /**Wait for the time given by [waitAfter]: the cooling of the current limit is done by [beforeSend] before the next send. Here we only wait for the rest to back off. The cancellation coroutine ends here.*/
     suspend fun pause(e: ModelError, wait: Long) {
         if (e !is ModelError.RateLimited) delay(wait)
     }
 
     companion object {
-        /** 后面还有组内成员或备援可换时，只给当前模型一次 429 重试机会，避免在单模型冷却里耗尽等待预算。 */
+        /**When there are group members or backups that can be replaced later, only one 429 retry opportunity is given to the current model to avoid exhausting the waiting budget during single-model cooldown.*/
         private const val RATE_LIMIT_FAILOVER_RETRIES = 1
-        /** 后面还有组内成员或备援可换时，超过这段 Retry-After 就直接切换。 */
+        /**When there are group members or backups that can be replaced later, the Retry-After section will be switched directly.*/
         private const val RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS = 5_000L
 
-        /** 发请求之前:这个模型撞过 429 的话等全局冷却窗口过去(不在冷却立即返回)。 */
+        /**Before sending a request: If this model hits 429, wait for the global cooling window to pass (return immediately if not cooled down).*/
         suspend fun beforeSend(model: String) = RateLimitGovernor.awaitClear(model)
 
-        /** 请求成功:清掉这个模型的冷却。 */
+        /**Request successful: Clear the cooldown of this model.*/
         fun succeeded(model: String) = RateLimitGovernor.reportSuccess(model)
     }
 }

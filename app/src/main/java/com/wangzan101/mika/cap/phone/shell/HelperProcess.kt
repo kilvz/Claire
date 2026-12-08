@@ -61,7 +61,7 @@ object HelperProcess {
             exitProcess(2)
         }
         if (HelperHandoff.mustDropRoot(Process.myUid())) relaunchAsShell(packageName, appUid, certPin, launchNonce)
-        // ShellContext 自建 ActivityThread 时要有主线程 Looper
+        // When ShellContext builds its own ActivityThread, it must have a main thread Looper.
         Looper.prepareMainLooper()
         val service = ShellService(allowedUid = appUid)
         // Restore sound first for apps that were killed while muted last time and never got restored
@@ -72,9 +72,9 @@ object HelperProcess {
     }
 
     /**
-     * 以 root(uid 0)起来的助手:adbd 本身是 root(adb root、ROM 开了 root 调试)时无线调试拉起来的,
-     * 以及 Shizuku 的 root 模式下由 UserService 转起的(见 [ShellService.startShellHelper])。Mika 只收 shell 交来的助手。
-     * Binder 认的是进程打开 /dev/binder 时的身份,本进程里改 uid 不算数:先降成 shell,再以 shell 身份另起一个助手,把口令交给它。
+   * Assistant started as root (uid 0): wireless debugging is started when adbd itself is root (adb root, root debugging is enabled in ROM),
+   * and started by UserService in Shizuku's root mode (see [ShellService.startShellHelper]). Mika only accepts help from shell。
+   * Binder recognizes the identity of the process when it opens /dev/binder. Changing the uid in this process does not count: first drop to shell, then start another assistant as shell, and give the password to it。
      */
     private fun relaunchAsShell(packageName: String, appUid: Int, certPin: String, nonce: String): Nothing {
         try {

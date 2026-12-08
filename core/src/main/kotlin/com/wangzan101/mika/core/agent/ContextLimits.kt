@@ -8,19 +8,19 @@ import com.wangzan101.mika.core.model.OutputLimit
  * here, it is accounted for exactly once on the measuring side ([UsageMeter]). Trigger points are computed in one
  * place only: [of].
  *
- * - [usable]:窗口扣掉给输出的预留。预留就是请求里的回复上限([OutputLimit.of]:模型资料写明的上限或默认值,
- *   封顶 [OutputLimit.CAP],小窗口按窗口的四分之一),输入压到 [usable] 以内,加上回复上限也不超过窗口。
- * - [margin]:触发点离 [usable] 的余量(最多 [MARGIN_TOKENS],小窗口按 [usable] 的四分之一);也是压缩后的回差,
- *   压完至少再长这么多才会再压,不会每步都压。
- * - [trigger]:当前请求超过它就压缩一次。不低于窗口的 [MIN_TRIGGER_SHARE],不高于 [usable]。
- * - [target]:一次压缩要把整份请求压到它以下([usable] 的 [AFTER_COMPACTION],且至少比触发点低一个 [margin])。
+ *- [usable]: The window deducts the reservation for output. The reservation is the upper limit of the response in the request ([OutputLimit.of]: the upper limit or default value specified in the model data,
+ *Cap [OutputLimit.CAP], the small window is a quarter of the window), the input is pressed within [usable], and the upper limit of the reply does not exceed the window。
+ *- [margin]: The margin between the trigger point and [usable] (up to [MARGIN_TOKENS], the small window is a quarter of [usable]); it is also the hysteresis after compression,
+ *After pressing, it will be at least this long before pressing again, and you won’t press every step.。
+ *- [trigger]: The current request will be compressed once if it exceeds the limit. No lower than [MIN_TRIGGER_SHARE] of the window, no higher than [usable]。
+ *- [target]: One compression should compress the entire request below it ([AFTER_COMPACTION] of [usable], and at least one [margin] lower than the trigger point)。
  */
 class ContextLimits private constructor(
     val window: Int, val usable: Int, val trigger: Int, val margin: Int, val target: Int,
     val minTrigger: Int,
 ) {
     companion object {
-        /** 触发点离可用窗口留的余量上限。 */
+        /**The upper limit of the margin left between the trigger point and the available window.*/
         const val MARGIN_TOKENS = 13_000
         /** A single compaction must bring the request below this fraction of the usable window. */
         const val AFTER_COMPACTION = 0.5
@@ -28,8 +28,8 @@ class ContextLimits private constructor(
         const val MIN_TRIGGER_SHARE = 0.5
 
         /**
-         * [window]:模型上下文长度。[triggerOverride]:按模型单独给的触发点(整份请求的 token);限在下限和 [usable] 之间。
-         * [maxOutput]:模型资料写明的回复上限([com.wangzan101.mika.core.model.Capabilities.maxOutputTokens]),不知道为 null。
+         *[window]: Model context length. [triggerOverride]: The trigger point given separately by the model (the token of the entire request); limited to the lower limit and [usable]。
+         *[maxOutput]: The upper limit of response specified in the model data ([com.wangzan101.mika.core.model.Capabilities.maxOutputTokens]), null if not known。
          */
         fun of(window: Int, triggerOverride: Int? = null, maxOutput: Int? = null): ContextLimits {
             val w = window.coerceAtLeast(0)

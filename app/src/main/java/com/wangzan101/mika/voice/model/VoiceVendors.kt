@@ -71,18 +71,18 @@ object VoiceVendors {
     const val MIMO_BASE = "https://api.xiaomimimo.com/v1"
     const val MIMO_TTS = "mimo-v2.5-tts"
 
-    // 预设和聊天账号派生([ProviderVoiceOffers])共用的默认模型,只在这里定义
+    //Default model shared by default and chat account derivation ([ProviderVoiceOffers]), only defined here
     const val OPENAI_STT = "gpt-transcribe"
     val OPENAI_TTS = listOf("gpt-4o-mini-tts", "tts-1")
     const val OPENAI_REALTIME = "gpt-realtime-2.1"
     const val GEMINI_STT = "gemini-2.5-flash"
     val GEMINI_TTS = listOf("gemini-3.8-flash-tts" to "Gemini 3.8 Flash TTS", "gemini-3.8-flash-lite-tts" to "Gemini 3.8 Flash Lite TTS")
 
-    /** OpenAI 朗读里到今天还没停用的(见 [RetiredVoiceModels.shutdowns])。 */
+    /**OpenAI Recital has not been disabled until today (see [RetiredVoiceModels.shutdowns]).*/
     fun openAiTts(): List<String> =
         RetiredVoiceModels.available(RetiredVoiceModels.OPENAI_HOST, VoiceCapability.TTS, OPENAI_TTS)
 
-    /** MiMo TTS built-in voices; `mimo_default` is 冰糖 on the China cluster and Mia elsewhere. */
+    /**MiMo TTS built-in voices; `mimo_default` is Bingtang on the China cluster and Mia elsewhere.*/
     val MIMO_VOICES = listOf("mimo_default", "冰糖", "茉莉", "苏打", "白桦", "Mia", "Chloe", "Milo", "Dean")
     const val MINIMAX_CN = "https://api.minimaxi.com/v1/t2a_v2"
     const val MINIMAX_INTL = "https://api.minimax.io/v1/t2a_v2"
@@ -265,7 +265,7 @@ object VoiceVendors {
             TtsBinding(TtsProtocol.OpenAiSpeech, GROQ_BASE, voice = voices.first(), voices = voices))
     }
 
-    // 小米 MiMo 的合成走 chat/completions:要读的字放在 assistant 消息里,回复里带 base64 的 wav
+    //Xiaomi MiMo's synthesis chat/completions: the words to be read are placed in the assistant message, and the base64 wav is included in the reply.
     private val mimo = keyOnly("mimo", "Xiaomi MiMo") { s ->
         listOf(tts(s, MIMO_TTS, "MiMo V2.5 TTS",
             TtsBinding(TtsProtocol.ChatCompletionsAudio, MIMO_BASE, voice = MIMO_VOICES.first(), voices = MIMO_VOICES)))

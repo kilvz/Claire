@@ -3,40 +3,40 @@ package com.wangzan101.mika.core.miniapp
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.ZoneId
 
-/** 清单补丁里的 move：[table] 表的列 [from] 改名为 [to]。迁移按这个改列名，不靠猜。 */
+/**Move in manifest patch: [table] table column [from] renamed to [to]. Migration changes column names according to this, no guesswork is required.*/
 data class Rename(val table: String, val from: String, val to: String)
 
-/** 迁移的一步。 */
+/**Migration step.*/
 sealed interface SchemaStep {
     data class AddTable(val name: String, val decl: TableDecl) : SchemaStep
 
-    /** ALTER TABLE … ADD COLUMN；旧行补上常量缺省值。 */
+    /**ALTER TABLE … ADD COLUMN; fill old rows with constant default values.*/
     data class AddColumn(val table: String, val column: String, val decl: ColumnDecl) : SchemaStep
 
-    /** 建新表 → 拷数据 → 删旧表 → 改名。[renames] 是旧列名 → 新列名，[dropped] 是不再保留的旧列。 */
+    /**Create a new table → copy data → delete the old table → rename. [renames] is the old column name → new column name, [dropped] is the old column that is no longer retained.*/
     data class Rebuild(val table: String, val decl: TableDecl, val renames: Map<String, String>, val dropped: List<String>) : SchemaStep
 
     data class DropTable(val name: String) : SchemaStep
 }
 
 /**
- * 一处会丢数据的变化，要先问过用户。[what] 形如 `entries.note`、`entries`、`entries.amount type money→text`、
- * `entries.category values -零食`；[rowsWithValue] 是受影响的行数。
+ *If there is a change that will lose data, the user must be asked first. [what] Shape like `entries.note`, `entries`, `entries.amount type money→text`、
+ *`entries.category values -snacks`; [rowsWithValue] is the number of rows affected。
  */
 data class Destructive(val what: String, val rowsWithValue: Int)
 
 data class SchemaPlan(val steps: List<SchemaStep>, val destructive: List<Destructive>)
 
 /**
- * 新旧清单的表结构差异（设计稿 §11.3）。加表、加列自动迁移；删列、删表、改类型、枚举删值记成 [Destructive]；
- * 必填改选填、枚举加值、改缺省值库里不用动。系统 SQLite 没有 DROP COLUMN、RENAME COLUMN，改名、删列、改类型一律重建表。
+ *Differences in table structure between the old and new lists (Design Draft §11.3). Automatic migration of adding tables and columns; deleting columns, deleting tables, changing types, and deleting enumeration values are recorded as [Destructive]；
+ *There is no need to change the required fields, change the optional fields, enumeration bonuses, and change the default values in the library. System SQLite does not have DROP COLUMN and RENAME COLUMN. If the table is renamed, deleted, or typed, the table will be rebuilt.。
  */
 object SchemaDiff {
     private val INTERNAL_COLUMNS = listOf("_id", "_created", "_updated", "_source")
 
     /**
-     * 算出从 [old] 到 [new] 要做的步骤和会丢的数据（行数从 [db] 现查）。[renames] 指向不存在的表或列时抛 IllegalArgumentException。
-     * 库里还留着清单里没有的表或列时（回退到子集结构后会这样），要加回同名的表或列改为重建，旧数据跟着回来。
+     *Calculate the steps to be taken from [old] to [new] and the data that will be lost (check the number of rows from [db]). [renames] throws IllegalArgumentException when pointing to a non-existent table or column。
+     *When there are still tables or columns in the library that are not in the list (this will happen after falling back to the subset structure), you need to add back the table or column with the same name and rebuild it, and the old data will be returned.。
      */
     fun plan(old: MiniAppManifest, new: MiniAppManifest, renames: List<Rename>, db: SqlDb): SchemaPlan {
         val byTable = renames.filter { it.from != it.to }.groupBy { it.table }
@@ -76,8 +76,8 @@ object SchemaDiff {
                     }
                 }
             }
-            // 旧列没被新表的任何一列接过去就算删掉：包括别的列改名改到它的名字上、把它原来的值盖掉的情况。
-            // 回退后库里留着的隐藏列被改名占了名字，同样会丢
+            //If the old column is not connected by any column in the new table, it will be deleted: including the situation where other columns are renamed to its name and its original value is overwritten.
+            //After the rollback, the hidden columns left in the library are renamed and the names are occupied, which will also be lost.
             val dropped = oldDecl.columns.keys.filter { it !in sources } +
                 physical.keys.filter { it !in oldDecl.columns && it in renamedFrom }
             dropped.forEach { destructive += Destructive("$name.$it", countNotNull(db, name, it)) }
@@ -96,8 +96,8 @@ object SchemaDiff {
     }
 
     /**
-     * 在一个事务里做完 [plan] 的全部步骤并把 _mika_meta 的 schema_version 加 1；任何一步抛出就整体回滚，
-     * 不留半截的 `<表>__new`。[db] 要已经 [SchemaSql.init] 过。缺省值里的本地时间按 [zone] 解释。
+     *Complete all the steps of [plan] in one transaction and add 1 to the schema_version of _mika_meta; if any step is thrown, the entire process will be rolled back，
+   *`<Table>__new` without leaving half of it. [db] must have been [SchemaSql.init] passed. The local time in the default value is explained by [zone]。
      */
     fun apply(db: SqlDb, plan: SchemaPlan, zone: ZoneId = ZoneId.systemDefault()) {
         if (plan.steps.isEmpty()) return
@@ -123,8 +123,8 @@ object SchemaDiff {
     }
 
     /**
-     * 建 `<表>__new` → 按新类型拷过去（内部列原样）→ 删旧表 → 改名；AUTOINCREMENT 的序号也接上，删过的 _id 不会被再用。
-     * 库里有、新清单里没有、也没被删或改名用掉的列（回退到子集结构后留下的，设计稿 §11.4）按原存储类型接在声明的列后面一起带过去。
+   *Create `<table>__new` → Copy it according to the new type (the internal columns remain intact) → Delete the old table → Change the name; the serial number of AUTOINCREMENT is also connected, and the deleted _id will not be reused.。
+     *Columns that exist in the library, are not in the new list, and have not been deleted or renamed (remaining after falling back to the subset structure, design draft §11.4) are brought together after the declared columns according to the original storage type.。
      */
     private fun rebuild(db: SqlDb, step: SchemaStep.Rebuild, zone: ZoneId) {
         val table = step.table
@@ -140,7 +140,7 @@ object SchemaDiff {
             val type = SchemaSql.sqlType(d.type)
             exprs += when {
                 source == null -> "?".also { args += backfill(d, zone) }
-                // 存储类型没变就原样拷，免得 CAST 把旧数据（如整数列里的小数）截掉
+                //If the storage type has not changed, copy it as it is to avoid CAST truncating the old data (such as decimals in the integer column).
                 physical[source].equals(type, ignoreCase = true) -> SchemaSql.quote(source)
                 else -> "CAST(${SchemaSql.quote(source)} AS $type)"
             }
@@ -167,14 +167,14 @@ object SchemaDiff {
     }
 
     /**
-     * 新加的列给旧行补的值：常量缺省值照 [Values.defaultOf] 换算（不合法就抛，迁移整体回滚）；
-     * time 的 "now"、date 的 "today" 指写入那一刻，旧行不知道，留空不编造。
+     *The value added by the newly added column to the old row: the constant default value is converted according to [Values.defaultOf] (throw it if it is illegal, and the entire migration will be rolled back)；
+     *The "now" of time and "today" of date refer to the moment when it is written. The old row is not known, so leave it blank and do not make it up.。
      */
     private fun backfill(d: ColumnDecl, zone: ZoneId): Any? {
         val dflt = d.default ?: return null
         val text = (dflt as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
         if ((d.type == ColType.time && text == "now") || (d.type == ColType.date && text == "today")) return null
-        // 走到这里的缺省值和「现在」无关，nowMs 用不上
+        //The default value reached here has nothing to do with "now", nowMs is not used
         return Values.defaultOf(d, nowMs = 0L, zone = zone)
     }
 
@@ -189,7 +189,7 @@ object SchemaDiff {
         require(list.map { it.to }.toSet().size == list.size) { "rename $table: two columns renamed to the same name" }
     }
 
-    /** 库里这张表现有的列名 → 声明的 SQL 类型；表不存在时为空。 */
+    /**The column name of this table in the library → the declared SQL type; it is empty when the table does not exist.*/
     private fun columnTypes(db: SqlDb, table: String): Map<String, String> =
         db.query("PRAGMA table_info(${SchemaSql.quote(table)})").let { r ->
             val name = r.columns.indexOf("name")

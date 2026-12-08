@@ -22,12 +22,12 @@ import kotlin.random.Random
 /** Whether a failed call should switch members, and how long that member should cool down. */
 object FailoverPolicy {
     /**
-     * 换成员能不能解决问题。限流、5xx、网络、鉴权、额度、模型不存在/不可用、不支持工具、登录失效都换;
-     * 内容拒绝、上下文超长、请求本身不对、整份回复解析失败不换(流式途中的坏内容换,同流断开)(见 [ModelErrors.transient] 的重试分类)。
+     *Can changing members solve the problem? Current limiting, 5xx, network, authentication, quota, model does not exist/unavailable, tools are not supported, and login failure will be replaced.;
+     *Content is rejected, the context is too long, the request itself is incorrect, the entire reply fails to be parsed and is not replaced (bad content during streaming is replaced, and the same stream is disconnected) (see the retry classification of [ModelErrors.transient])。
      */
     fun canFailover(e: Throwable): Boolean = when (e) {
         is ModelError.RateLimited, is ModelError.Network, is ModelError.StreamCut -> true
-        // 流式途中读不懂的内容和流断开同一类;整份回复格式不符的换了也一样
+        //The content that cannot be read during the streaming process is of the same category as the stream disconnection; the entire reply format does not match the format, and the same thing happens if the format is changed.
         is ModelError.BadResponse -> ModelErrors.streamFault(e)
         is ModelError.Proxy -> e.failure == ProxyFailure.Unreachable
         is ModelError.Server -> e.status >= 500 || e.status == 429
@@ -101,7 +101,7 @@ class ModelHealthRegistry(private val now: () -> Long = System::currentTimeMilli
         )
     }
 
-    /** 服务商改了地址后清掉它的冷却和延迟记忆，留着别家的。 */
+    /**After the service provider changed the address, it cleared its cooling and delay memory and kept the others'.*/
     @Synchronized
     fun clearProvider(providerId: String) {
         states.keys.removeAll { it.providerId == providerId }
@@ -226,7 +226,7 @@ class GroupPool(
         promptCaching = members.firstOrNull()?.model?.capabilities?.promptCaching ?: com.wangzan101.mika.core.model.PromptCaching.Implicit,
         maxImages = members.maxOfOrNull { it.model.capabilities.maxImages } ?: 0,
         compactionTriggerTokens = null,
-        // 回复上限按最小的那个成员算:给组预留的输出对谁都够
+        //The upper limit of reply is calculated based on the smallest member: the output reserved for the group is enough for everyone.
         maxOutputTokens = members.mapNotNull { it.model.capabilities.maxOutputTokens }.minOrNull(),
     )
 

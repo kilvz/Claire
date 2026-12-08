@@ -59,16 +59,16 @@ interface BuiltinShellPlatform {
     fun shizukuState(): ShizukuPlatformState = ShizukuPlatformState.Unavailable
     /** Launches the helper via Shizuku (does not wait for handoff); returns null on success and the specific cause on failure. */
     suspend fun launchHelperViaShizuku(): BuiltinShellFailure? = BuiltinShellFailure.ShizukuNotRunning
-    /** 本机 `adb tcpip` 端口上 Mika 的钥匙被信任过(用户点过「允许 USB 调试」):端口开着时 Mika 能自己起助手。持久化。 */
+    /**Mika's key on the `adb tcpip` port of this machine has been trusted (the user clicked "Allow USB debugging"): Mika can start the assistant by itself when the port is open. Persistence.*/
     fun localPortAuthorized(): Boolean = false
     fun setLocalPortAuthorized(on: Boolean) {}
-    /** 经本机 `adb tcpip` 端口起助手(不等交接);失败抛 [AdbConnectionException]。 */
+    /**Start the assistant through the local `adb tcpip` port (not waiting for handover); if it fails, [AdbConnectionException] will be thrown.*/
     suspend fun launchHelperViaLocalPort() {
         throw AdbConnectionException(AdbConnectionException.Reason.CONNECT_FAILED, "no local adb port")
     }
     /**
-     * 本机 `adb tcpip` 端口开着时,让它记住 Mika 的钥匙:手机会弹「允许 USB 调试吗」。
-     * 认了返回 true;端口没开或没人允许返回 false。
+     *When the `adb tcpip` port of this machine is open, let it remember Mika's key: the phone will pop up "Do you allow USB debugging?"。
+     *Returns true if confirmed; returns false if the port is not open or no one allows it。
      */
     suspend fun authorizeLocalPort(): Boolean = false
 }
@@ -203,22 +203,22 @@ class BuiltinShellEngine(
 
     override val rootStart: Boolean get() = platform.rootStart() == RootStart.Ready
 
-    /** Mika 自己起得来助手:按当前通道看 Shizuku、su、已配对的无线调试或授权过的本机端口。 */
+    /**Mika's own assistant: View Shizuku, su, paired wireless debugging or authorized local ports according to the current channel.*/
     private fun selfStart(): Boolean = when (platform.transport()) {
         ShellTransport.Shizuku -> platform.shizukuState().ready
         ShellTransport.WirelessDebugging -> rootStart || adbStart()
         ShellTransport.Auto -> platform.shizukuState().ready || rootStart || adbStart()
     }
 
-    /** 经 adbd 起得来:配过无线调试,或本机 `adb tcpip` 端口认过 Mika 的钥匙。 */
+    /**It can be found through adbd: it has been equipped with wireless debugging, or the `adb tcpip` port of this machine has recognized Mika's key.*/
     private fun adbStart(): Boolean = platform.paired() || platform.localPortAuthorized()
 
-    /** 只由助手交接的收集协程访问，防止两次交接同时请求授权。 */
+    /**It is only accessed by the collection coroutine handed over by the assistant to prevent two handovers from requesting authorization at the same time.*/
     private var localPortAuthorization: Job? = null
 
     /**
-     * 助手是电脑经 USB 起的(没配对、没授权过本机端口):命令里顺带打开了本机端口时,趁用户就在手机旁边让它认下 Mika 的钥匙,
-     * 以后助手停了、Mika 更新了,Mika 就能自己经这个端口起助手。端口没开就什么都不做。
+     *The assistant is started from the computer via USB (not paired, and the local port has not been authorized): when the local port is opened in the command, it can recognize Mika's key while the user is next to the phone.,
+     *In the future, if the assistant is stopped and Mika is updated, Mika can start the assistant by itself through this port. Do nothing if the port is not open。
      */
     private fun askLocalPort() {
         if (localPortAuthorization?.isCompleted == false || platform.paired() || platform.localPortAuthorized()) return
@@ -537,7 +537,7 @@ class BuiltinShellEngine(
                 return
             }
         }
-        // 本机 adb tcpip 端口:不用配对、不用 Wi-Fi;端口没开(多半是重启过)且没配对时,让用户插线再运行一次命令
+        //Native adb tcpip port: No need for pairing or Wi-Fi; when the port is not open (mostly restarted) and not paired, let the user plug in the cable and run the command again
         if (platform.localPortAuthorized()) {
             if (stoppedByPause()) return
             _status.value = BuiltinShellStatus.Connecting
@@ -631,7 +631,7 @@ class BuiltinShellEngine(
         }
     }
 
-    /** 经本机 adb tcpip 端口起一次助手并等交接。钥匙不被认了(用户撤销了 USB 调试授权)就忘掉这条路。 */
+    /**Start the assistant via the local adb tcpip port and wait for the handover. If the key is no longer recognized (the user has revoked the USB debugging authorization), forget this path.*/
     private suspend fun attemptLocalPort(): BuiltinShellFailure? = try {
         withContext(io) { platform.launchHelperViaLocalPort() }
         if (withTimeoutOrNull(handoffTimeoutMs) { helper.first { it != null } } != null) null

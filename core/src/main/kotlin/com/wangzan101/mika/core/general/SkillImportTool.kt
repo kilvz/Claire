@@ -29,13 +29,13 @@ import java.io.IOException
 import java.util.UUID
 
 /**
- * 对话里一句话导入别人的技能:用户给的链接(GitHub 仓库或目录、SKILL.md、zip)下载下来,按 [SkillDiscovery] 找出技能,
- * 原样放进「记忆与技能 › 待确认」,用户在那里看过、点收下才用。链接必须出自用户本次说的话(和 skill_save 引用户原话同一个规则),
- * 页面、文件里写的链接不算。
+ *Import other people's skills in one sentence in the conversation: Download the link (GitHub warehouse or directory, SKILL.md, zip) given by the user, and press [SkillDiscovery] to find the skill,
+ *Put it into "Memory and Skills › Pending Confirmation" as it is, and the user will see it there and click to accept it before using it. The link must come from what the user said this time (the same rule as skill_save quoting the user's original words),
+ *Links written in pages and files do not count。
  */
 internal object SkillImportTool : AgentTool {
     override val verb = Verb.SkillImport
-    override val label = "导入技能"
+    override val label = "Import skills"
     override val risk = Risk.Read
     private const val MAX_AT_ONCE = 30
 

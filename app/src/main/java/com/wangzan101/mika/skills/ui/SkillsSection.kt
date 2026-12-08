@@ -142,7 +142,7 @@ internal fun SkillsSection(vm: MemoryViewModel, ui: SkillsUi, pending: Boolean, 
             listOfNotNull(
                 SheetAction(if (viewing == s.id) stringResource(R.string.skills_hide_full) else stringResource(R.string.skills_view_full)) { toggle(s.id) },
                 SheetAction(stringResource(R.string.skills_edit_full)) { editingSkill = s },
-                // 原样导入的技能带着附件,只分享成 zip;Mika 自己的技能两种都行
+                //The skills imported as they are with attachments can only be shared as zip; Mika’s own skills can be used in both ways.
                 if (!s.standard) SheetAction(stringResource(R.string.skills_share)) {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                         .putExtra(Intent.EXTRA_SUBJECT, s.display).putExtra(Intent.EXTRA_TEXT, SkillImport.shareable(s.markdown))
@@ -253,7 +253,7 @@ private fun AppKnowledgeItem(vm: MemoryViewModel, row: AppKnowledgeRow, first: B
     }
 }
 
-/** 技能行下面:更新草稿改了哪几行,展开时再加全文(导入的另列来源、附件和导入时的修正)。 */
+/**Below the skill row: update the lines that have been changed in the draft, and add the full text when expanded (another column of imported sources, attachments, and modifications during import).*/
 @Composable
 private fun SkillBody(r: SkillRow, expanded: Boolean) = ChangesAndText(r.changedLines, expanded) {
     val body = remember(r.markdown) { if (r.standard) SkillMeta.of(r.markdown).body.ifBlank { r.markdown } else skillPreviewBody(r.markdown) }
@@ -266,7 +266,7 @@ private fun SkillBody(r: SkillRow, expanded: Boolean) = ChangesAndText(r.changed
     SkillReadingView(body)
 }
 
-/** 查上游更新:没变说一声;变了列出改了的行和文件,用户点「更新」才整份换掉(旧版归档,可恢复)。 */
+/**Check the upstream update: If there is no change, let me know; if it has changed, the changed lines and files will be listed, and the user will click "Update" to replace the entire file (the old version is archived and can be restored).*/
 @Composable
 private fun UpdateDialog(vm: MemoryViewModel, row: SkillRow, onDone: () -> Unit) {
     val flow = vm.importFlow ?: return onDone()

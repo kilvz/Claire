@@ -20,8 +20,8 @@ internal object NumberText {
     private const val MIN_SEPARATED = 3
 
     /**
-     * 小应用页面值的标记（见 [PageValues]）不挡数字：按原字找、在带标记的字里换，换完的字还要交给模型时页面值照样标着
-     * （NFKC 不动这两个格式字符）。
+     * The mark of the page value of the small application (see [PageValues]) does not block the number: search according to the original word, change it in the marked word, and the page value will still be marked when the changed word is handed over to the model.
+     *(NFKC does not move these two format characters)。
      */
     fun collapse(s: String): String {
         val t = PageValues.replace(asciiDigits(Normalizer.normalize(s, Normalizer.Form.NFKC)), CN_RUN) { m ->
