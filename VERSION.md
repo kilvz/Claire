@@ -233,6 +233,20 @@ recorded base version.
   exemption. Existing English copy, Claire branding and the international
   default provider are kept.
 
+- 2.13.0: ported the latest upstream work (through 7 Dec 2026).
+  Mini apps can be created, imported and shared, each with its own
+  database and screens; the floating capsule opens an arc of shortcuts
+  and keeps finished results until viewed. Private Telegram, Discord
+  and Slack DM channels join WeChat. Chat messages can be edited in
+  place with an edit history, conversations export to PDF, AI calls can
+  be recorded, and in-app calls work on OpenAI realtime, including
+  self-hosted servers. On-device dictation sends automatically when you
+  stop speaking, read-aloud gains MiMo voices, and calls warn when the
+  phone's own recorder or call assistant is holding the audio. Settings
+  gain project environment variables, a messaging-channels hub, model
+  group and app-access polish, and many reliability fixes. Existing
+  English copy, Claire branding and OrcaRouter are kept.
+
 - 2.12.1: choosing a voice model no longer crashes when the saved voice
   settings cannot be read or written. Selecting the phone's built-in
   recognition or turning voice input off keeps the previous choice and

@@ -70,7 +70,7 @@ jobs:
           # Update the "New in ..." line below for every release; never
           # re-add the intro / install / OrcaRouter boilerplate.
           body: |
-            New in 2.12.1: Choosing a voice model no longer crashes the app when the saved voice settings cannot be read or written. Selecting the phone's built-in recognition or turning voice input off keeps the previous choice and says the change could not be saved; the speech-to-text page explains an unreadable voice catalog and offers a repair action, and a failed save shows a note instead of closing the page. Downloaded voice packs that are missing from the catalog are registered again when the page opens or after a repair, so they no longer need a restart to reappear.
+            New in 2.13.0: Ported the latest upstream work. Mini apps can be created, imported and shared, each with its own database and screens; the floating capsule opens an arc of shortcuts and keeps finished results until viewed. Private Telegram, Discord and Slack DM channels join WeChat. Chat messages can be edited in place with an edit history, conversations export to PDF, AI calls can be recorded, and in-app calls work on OpenAI realtime, including self-hosted servers. On-device dictation sends automatically when you stop speaking, read-aloud gains MiMo voices, and calls warn when the phone's own recorder or call assistant is holding the audio. Settings gain project environment variables, a messaging-channels hub, model group and app-access polish, and many reliability fixes.
           files: |
             dist/Claire-*.apk
             dist/SHA256SUMS.txt
