@@ -76,7 +76,7 @@ class SelfCheckReportTest {
     @Test
     fun onlyKnownLinesAppear() {
         val text = SelfCheckReport.render(done())
-        val allowed = listOf("Mika self-check ", "Device: ", "ROM: ", "Wireless debugging: ", "Developer options page: ", "Phone control: ", "Result: ") +
+        val allowed = listOf("Claire self-check ", "Device: ", "ROM: ", "Wireless debugging: ", "Developer options page: ", "Phone control: ", "Result: ") +
             SelfCheck.entries.map { "${it.number} ${it.key}: " }
         for (l in text.lines().filter { it.isNotEmpty() }) assertTrue(l, allowed.any { l.startsWith(it) })
     }

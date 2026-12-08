@@ -73,10 +73,10 @@ internal object ReadPage : WebTool {
         }
         p.netError?.let { return fail("page_not_loaded", Feedback.format("read_url_not_loaded", "url" to url.orEmpty(), "error" to it)) }
         //The links and picture descriptions seen by the model are also quotable facts and should be recorded together with the text.
-        val links = p.links.take(50).joinToString("\\n") { (t, u) -> "Link \"$t\" $u" }
-        val images = p.images.take(20).filter { it.first.isNotBlank() }.joinToString("\\n") { (alt, u) -> "Image \"$alt\" $u" }
+        val links = p.links.take(50).joinToString("\n") { (t, u) -> "Link \"$t\" $u" }
+        val images = p.images.take(20).filter { it.first.isNotBlank() }.joinToString("\n") { (alt, u) -> "Image \"$alt\" $u" }
         val read = listOf(p.text.takeWhole(max), links, images).filter { it.isNotBlank() }.joinToString("\n")
-        val seen = if (read.isNotBlank()) webRead("Web page text (${p.url}, starting from word $offset)\\n$read", p.url, p.title) else null
+        val seen = if (read.isNotBlank()) webRead("Web page text (${p.url}, from character $offset)\n$read", p.url, p.title) else null
         val q = p.quality
         return ok {
             put("url", p.url); put("title", p.title)
@@ -174,7 +174,7 @@ internal object Capture : WebTool {
                 // Redacted once: the model, the evidence for checks and the run record all get this same copy
                 val red = Redactor.network(url = c.url, body = c.body)
                 val body = red.body
-                val seen = body?.let { webRead("Network response (${red.url}, HTTP ${c.status})\\n${it.takeWhole(max)}", red.url) }
+                val seen = body?.let { webRead("Network response (${red.url}, HTTP ${c.status})\n${it.takeWhole(max)}", red.url) }
                 return ok {
                     fields(c)
                     if (body != null) {

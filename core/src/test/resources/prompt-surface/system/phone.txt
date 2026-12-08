@@ -427,7 +427,7 @@ handle_obstacle #ce49c4765f00
 phone_observe #7f08ffaddb70
 phone_list_elements #882ee52750e8
 phone_tap #9f8a25255402
-phone_scroll #967be325c8da
+phone_scroll #26dfaf70d11e
 phone_swipe #1414183e8db3
 phone_type_text #c862584c1212
 phone_clear_text #642fb201da31

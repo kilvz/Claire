@@ -111,87 +111,85 @@ object FailureTexts {
 
     /**The Chinese version of the interface translation is not installed (press it for command line evaluation and single test).*/
     fun fallback(code: FailureCode): String = when (code) {
-        is FailureCode.StepLimit -> "The upper limit of ${code.maxSteps} steps has been reached and the task has not been completed."
-        FailureCode.CloseoutNoResult -> "The task progress has been completed, but the model does not give results."
-        is FailureCode.NoNewData -> "No new data has been read for ${code.limit} times in a row, and the task has been stopped."
-        FailureCode.NoAnswer -> "The model stopped operating and gave no answer."
-        FailureCode.ToolCallAsText -> "The tool call of the model was not recognized by the server and was returned as text, failing to execute."
-        is FailureCode.ModelException -> "Model call exception: ${code.detail}"
-        is FailureCode.GuardStop -> "Safely stopped (${code.code}): ${guardWhy(code.why)}."
-        FailureCode.ModelAuth -> "The request was rejected by the model service: The API Key is invalid or does not have permission. Please check in the settings whether the API Key is filled in correctly and whether you have the right to use the model."
-        FailureCode.IllegalHeader -> "API Key contains unusable characters. Please paste only the key itself in Settings › Model without any description text, line breaks or emoticons."
-        FailureCode.QuotaExceeded -> "The model account quota has been used up. Please check the balance or package of the service provider account."
-        is FailureCode.TaskBudget -> "The budget limit of ${code.limit} Token for this task has been reached, and the task has not been completed."
+        is FailureCode.StepLimit -> "Reached the step limit of ${code.maxSteps}; the task was not completed."
+        FailureCode.CloseoutNoResult -> "The task progress was already complete, but the model gave no result."
+        is FailureCode.NoNewData -> "No new data was read ${code.limit} times in a row; the task was stopped."
+        FailureCode.NoAnswer -> "The model stopped acting without giving an answer."
+        FailureCode.ToolCallAsText -> "The model's tool call was not recognized by the server and came back as plain text, so it could not be executed."
+        is FailureCode.ModelException -> "Model call failed: ${code.detail}"
+        is FailureCode.GuardStop -> "Stopped safely (${code.code}): ${guardWhy(code.why)}."
+        FailureCode.ModelAuth -> "The model service rejected the request: the API Key is invalid or unauthorized. Check in Settings that the API Key is entered correctly and is allowed to use this model."
+        FailureCode.IllegalHeader -> "The API Key contains characters that cannot be used. Go to Settings › Models and paste only the key itself, without explanatory text, line breaks or emoji."
+        FailureCode.QuotaExceeded -> "The model account quota is used up. Check the provider account's balance or plan."
+        is FailureCode.TaskBudget -> "This task reached its budget limit of ${code.limit} tokens; the task was not completed."
         is FailureCode.DailyBudget ->
-            "The service provider \"${code.provider}\" has reached the budget limit of today's ${code.limit} Token, and the task has not been completed. It will be automatically restored after the local date is changed."
-        FailureCode.ProactiveBudget -> "Active capabilities have reached today's budget limits. It will be automatically restored after the local date is changed."
+            "Provider \"${code.provider}\" has reached its budget limit of ${code.limit} tokens for today; the task was not completed. It recovers automatically when the local date changes."
+        FailureCode.ProactiveBudget -> "Proactive capabilities have reached today's budget limit. It recovers automatically when the local date changes."
         is FailureCode.ModelNotFound -> {
-            //404 does not necessarily mean that the model name is wrong (the address is wrong, or the gateway or transfer service says otherwise): if there are original words, follow the original words, and it is not determined that the model does not exist.
-            val check = if (code.model.isEmpty()) "Please go to Settings › Models to check if the model name and Base URL are correct."
-                else "Go to Settings › Models, check the model name (please fill in the complete model ID, for example, Gemini's model name is similar to gemini-flash-latest) or use the corresponding preset instead."
+            val check = if (code.model.isEmpty()) "Go to Settings › Models and check that the model name and Base URL are correct."
+                else "Go to Settings › Models, check the model name (enter the full model ID; Gemini model names look like gemini-flash-latest), or switch to the matching preset."
             when {
                 code.detail.isNotEmpty() ->
-                    (if (code.model.isEmpty()) "" else "When calling model \"${code.model}\"") +
-                        "Server reply: ${code.detail}. Maybe the model name is wrong, or the service is temporarily unavailable. $check"
-                code.model.isEmpty() -> "The model cannot be found,$check"
-                else -> "The model \"${code.model}\" does not exist in this service provider. $check"
+                    (if (code.model.isEmpty()) "The server replied: " else "When calling model \"${code.model}\", the server replied: ") +
+                        "${code.detail}. The model name may be wrong, or the service may be temporarily unavailable. $check"
+                code.model.isEmpty() -> "The model was not found. $check"
+                else -> "Model \"${code.model}\" does not exist at this provider. $check"
             }
         }
         is FailureCode.ModelNotAvailable ->
-            "Model \"${code.model.ifEmpty {"current model"}}\" This account has not been opened or has no permission to use it. Go to Settings › Model to change a model, or go to the service provider's backend to activate it."
+            "Model \"${code.model.ifEmpty { "current model" }}\" is not activated or not allowed for this account. Go to Settings › Models to switch models, or enable it in the provider console."
         is FailureCode.ToolsUnsupported ->
-            "Model \"${code.model.ifEmpty {"current model"}}\" does not support calling tools. Mika relies on tools to work. Go to Settings › Model and change to a model that will call the tool."
-        FailureCode.ContextTooLong -> "The conversation content exceeds the context length of the model. Please switch to a model with a longer context, or split the task into smaller ones."
-        FailureCode.ContentRefused -> "The model refuses to process this content. Please adjust the task description or change a model."
+            "Model \"${code.model.ifEmpty { "current model" }}\" does not support tool calls, and Claire needs tools to get things done. Go to Settings › Models and switch to a model that supports tool calls."
+        FailureCode.ContextTooLong -> "The conversation exceeds the model's context length. Switch to a model with a larger context, or split the task into smaller parts."
+        FailureCode.ContentRefused -> "The model refused to handle this content. Adjust the task description or switch to another model."
         is FailureCode.ReasoningEffortRejected ->
-            "The model does not accept the selected reflection intensity. Server reply: ${code.detail}. Please go to Settings › Model and change the thinking intensity to the default or the level supported by the server."
+            "The model does not accept the selected reasoning effort. The server replied: ${code.detail}. Go to Settings › Models and change the reasoning effort to the default or a level the server supports."
         is FailureCode.ServiceTierRejected ->
-            "OpenAI does not accept the selected response speed." +
-                (if (code.detail.isEmpty()) "" else "Server reply: ${code.detail}.") +
-                "Please go to Settings › Model › Service Provider, open the model, and change the response speed to the default or other available levels."
-        FailureCode.ModelRateLimited -> "The model service is currently limited, and requests are still too frequent after retrying. Please try again later, or check the account's call frequency limit."
-        FailureCode.Network -> "Failed to connect to the model service and still failed after trying again. Please check the network and Base URL."
+            "OpenAI does not accept the selected response speed. " +
+                (if (code.detail.isBlank()) "" else "The server replied: ${code.detail}. ") +
+                "Go to Settings › Models › Providers, open this model, and change the response speed to the default or another available level."
+        FailureCode.ModelRateLimited -> "The model service is rate limiting requests; it was still too frequent after retrying. Try again later, or check the account's rate limit."
+        FailureCode.Network -> "Could not connect to the model service; it was still unreachable after retrying. Check the network and the Base URL."
         FailureCode.ProxyUnreachable ->
-            "The network proxy could not be connected, or the proxy did not forward the request, and the request still failed after retrying. Please check whether the proxy is turned on and whether the address and port in Settings › Network Proxy are correct; clear it when the proxy is not needed."
-        FailureCode.ProxyAuthFailed -> "The network proxy rejected the account or password (HTTP 407). Please check the username and password in the proxy address in Settings › Network Proxy."
+            "Cannot reach the network proxy, or the proxy did not forward this request; it was still unreachable after retrying. Check that the proxy is on and that the address and port in Settings › Network proxy are correct; clear it when you do not need a proxy."
+        FailureCode.ProxyAuthFailed -> "The network proxy rejected the username or password (HTTP 407). Check the username and password in the proxy address under Settings › Network proxy."
         is FailureCode.Server ->
-            if (code.detail != null) "An error occurred in the model service (HTTP ${code.status}: ${code.detail}), please try again later."
-            else "Model service error (HTTP ${code.status}), please try again later."
+            if (code.detail != null) "The model service returned an error (HTTP ${code.status}: ${code.detail}). Try again later."
+            else "The model service returned an error (HTTP ${code.status}). Try again later."
         FailureCode.StreamCut ->
-            "Before the model's reply was completely transmitted, the connection was disconnected from the upstream, and this was still the case after retrying. Common reasons are that the network is unstable, or the idle timeout of the transit service or gateway is too short (it is easy to encounter this when the model is thinking for a long time). Please try again later."
+            "The model's reply was cut off upstream before it finished, and it was still cut off after retrying. The usual causes are an unstable network, or an idle timeout that is too short in a relay service or gateway (common when the model thinks for a long time). Try again later."
         is FailureCode.BadResponse -> {
-            val head = if (code.detail.isEmpty()) "The model returned unresolved content" else "The model returned unresolved content: ${code.detail}"
-            if (code.inStream) "$head. This is an error during the model's streaming reply. It still remains the same after retrying. It is probably a temporary error in the transfer service or service provider. Please try again later or change the model."
-            else "$head. Please check if the Base URL and interface type match."
+            val head = if (code.detail.isEmpty()) "The model returned content that could not be parsed" else "The model returned content that could not be parsed: ${code.detail}"
+            if (code.inStream) "$head. This is an error in the model's streaming reply; it still happens after retrying. It is probably a temporary problem in the relay service or provider. Try again later or switch models."
+            else "$head. Check that the Base URL matches the API type."
         }
         FailureCode.ChatGptLimitReached ->
-            "The ChatGPT quota has been used up, please try again later. Usage can be viewed in ChatGPT Settings › Usage (chatgpt.com/settings/usage); the Plus quota per 5 hours is shared with other apps logged in with ChatGPT. You can also change the model first."
+            "The ChatGPT quota is used up. Try again later. Usage can be seen in ChatGPT settings › Usage (chatgpt.com/settings/usage); the Plus quota per 5 hours is shared with other apps that sign in with ChatGPT. You can also switch to another model for now."
         is FailureCode.ChatGptNotEligible ->
-            "This account cannot use ChatGPT quota in other apps (requires Plus or Pro, and the region and account settings allow it). ${if (code.detail.isEmpty())"" else "Server description:${code.detail}。"}You can change a model."
-        is FailureCode.SignInExpired -> "${code.account} login has expired, please log in again with ${code.account} in Settings › Model."
+            "This account cannot use ChatGPT quota in other apps (it needs Plus or Pro, and a region and account settings that allow it). ${if (code.detail.isEmpty()) "" else "The server said: ${code.detail}. "}You can switch to another model."
+        is FailureCode.SignInExpired -> "${code.account} sign-in has expired. Sign in again with ${code.account} in Settings › Models."
         is FailureCode.AccountPlanNotAllowed ->
-            "Your ${code.account} subscription level cannot use this interface (HTTP 403). ${if (code.detail.isEmpty())"" else "Server description:${code.detail}。"}You can use the API Key of ${code.account} instead, or change a model in Settings › Model."
+            "Your ${code.account} subscription plan cannot use this API (HTTP 403). ${if (code.detail.isEmpty()) "" else "The server said: ${code.detail}. "}You can use an ${code.account} API Key instead, or switch to another model in Settings › Models."
         is FailureCode.ChainFailed -> {
-            //The main message is the initial error of the main model, followed by the status code and one-line summary of each model in the entire chain (MK-1 Batch 2)
-            val trail = code.trail.joinToString("；") { "「${it.name}」${it.tag}：${it.summary}" }
-            fallback(code.primary) + "In this task, the entire backup chain was tried, and all failed: $trail."
+            val trail = code.trail.joinToString("; ") { "\"${it.name}\"${it.tag}: ${it.summary}" }
+            fallback(code.primary) + " This task tried the whole fallback chain and every model failed: $trail."
         }
         is FailureCode.GroupUnavailable ->
-            "Model group \"${code.group}\" has no available model ${if (code.detail.isEmpty())"" else "(${code.detail})"}. Please go to Settings › Check whether model checking team members are enabled and capabilities are met, or try again later."
+            "Model group \"${code.group}\" has no available models${if (code.detail.isEmpty()) "" else " (${code.detail})"}. Go to Settings › Models and check that the group members are enabled and have the capabilities needed, or try again later."
         is FailureCode.GroupExhausted ->
-            "The models of model group \"${code.group}\" have reached the limit ${if (code.detail.isEmpty())"" else "(${code.detail})"}. Please try again later or adjust group settings."
-        FailureCode.Cancelled -> "Canceled"
-        FailureCode.Aborted -> "Task abnormally interrupted"
+            "All models in group \"${code.group}\" have reached their limits${if (code.detail.isEmpty()) "" else " (${code.detail})"}. Try again later or adjust the group settings."
+        FailureCode.Cancelled -> "Cancelled"
+        FailureCode.Aborted -> "Task aborted unexpectedly"
     }
 
     private fun guardWhy(why: GuardWhy): String = when (why) {
-        GuardWhy.RepeatingAction -> "Repeated execution of the same operation still has no effect"
-        GuardWhy.NoProgressUnresponsive -> "The controls on this interface cannot be read, and there is no response when clicking and sliding the screen. The application may not respond to Mika's automated operations."
-        GuardWhy.NoProgress -> "The screen remains unchanged after multiple operations."
-        GuardWhy.ReadLoop -> "The page has not changed, and I cannot read the content I am looking for even if I read it over and over again."
-        GuardWhy.TooManyFailures -> "Operations failed continuously"
-        GuardWhy.SandboxLoop -> "Repeating the same command still fails"
-        GuardWhy.Other -> "Action protection triggered"
+        GuardWhy.RepeatingAction -> "the same action was repeated with no effect"
+        GuardWhy.NoProgressUnresponsive -> "the controls on this screen cannot be read, and taps and swipes have no effect; this app may not respond to Claire's automation"
+        GuardWhy.NoProgress -> "the screen did not change after several actions"
+        GuardWhy.ReadLoop -> "the page did not change, and repeated reads did not find what was needed"
+        GuardWhy.TooManyFailures -> "actions failed repeatedly"
+        GuardWhy.SandboxLoop -> "the same command was repeated verbatim and still failed"
+        GuardWhy.Other -> "an operation guard was triggered"
     }
 }
 

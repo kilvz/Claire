@@ -161,7 +161,7 @@ object EvalReport {
         sb.appendLine("## Test data markers left behind (need manual cleanup)")
         sb.appendLine()
         val markers = (originals + scores).mapNotNull { (s, _) -> s.marker?.let { s.id to it } } + leftovers
-        if (markers.isEmpty()) sb.appendLine("none.") else markers.forEach { (id, m) -> sb.appendLine("- $id:$m") }
+        if (markers.isEmpty()) sb.appendLine("None.") else markers.forEach { (id, m) -> sb.appendLine("- $id: $m") }
         return sb.toString()
     }
 

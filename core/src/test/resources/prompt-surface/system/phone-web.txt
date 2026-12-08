@@ -496,7 +496,7 @@ handle_obstacle #4fb0d5e0baa9
 phone_observe #7f08ffaddb70
 phone_list_elements #882ee52750e8
 phone_tap #9f8a25255402
-phone_scroll #967be325c8da
+phone_scroll #26dfaf70d11e
 phone_swipe #1414183e8db3
 phone_type_text #c862584c1212
 phone_clear_text #642fb201da31
@@ -536,7 +536,7 @@ web_clear_text #19920824f677
 web_back #3eeb1b48a03d
 web_press_key #2137e3e907bf
 web_diagnose #c78552f60aa3
-web_navigate #bded1feeaa37
+web_navigate #8d26b8da8ca3
 web_read_page #e9156624395a
 web_evaluate_js #a2ffea873caf
 web_tabs #c89f283c1c08

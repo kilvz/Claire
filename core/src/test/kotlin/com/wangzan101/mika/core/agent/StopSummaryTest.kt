@@ -110,11 +110,11 @@ class StopSummaryTest {
     /** 目标(40 个单元)、停下时写了一半的字(200 个)、读到的内容(800 个)按单元截短:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
     @Test fun summariesDoNotCutTheGoalTheDraftOrTheLastReadInsideAnEmoji() {
         val goal = "把" + "字".repeat(38) + "🎉后面的目标"
-        val plain = StopSummary.plain(goal, emptyList(), "x".repeat(199) + "🎉还没写完", ::label, ::app)
+        val plain = StopSummary.plain(goal, emptyList(), "x".repeat(199) + "🎉还没写完", ::label, ::app, language = "zh")
         assertTrue(plain, plain.contains("把" + "字".repeat(38) + "…"))
         assertFalse(plain, plain.contains("🎉"))
         assertTrue(plain, plain.contains("- 停下时正在写:" + "x".repeat(199) + "…\n"))
-        val facts = StopSummary.facts("g", listOf(RunEvent.Observed(1, 1, "y".repeat(799) + "🎉后面还有")), "z".repeat(1199) + "🎉还没写完")
+        val facts = StopSummary.facts("g", listOf(RunEvent.Observed(1, 1, "y".repeat(799) + "🎉后面还有")), "z".repeat(1199) + "🎉还没写完", language = "zh")
         assertTrue(facts, facts.contains("<last_read>\n" + "y".repeat(799) + "…\n</last_read>"))
         assertTrue(facts, facts.contains("<draft>\n" + "z".repeat(1199) + "…\n</draft>"))
     }
@@ -152,7 +152,7 @@ class StopSummaryTest {
         val many = (1..100).flatMap { listOf(said(it, "phone_tap"), act(it, "phone_tap", "com.a.b")) }
         val facts = StopSummary.facts("Tap through the list", many, null, language = "en")
         assertFalse(facts, facts.contains("中间省略"))
-        assertTrue(facts, facts.contains("…(40 omitted)…"))
+        assertTrue(facts, facts.contains("…(40 more actions omitted)…"))
         assertTrue(StopSummary.facts("g", many, null, language = "zh-Hans").contains("…(中间省略 40 件)…"))
     }
 
@@ -215,7 +215,7 @@ class StopSummaryTest {
             text,
         )
         // 简体的结果不变
-        val simplified = StopSummary.plain("把推荐里的岗位都打个招呼", greeting, null, ::label, ::app)
+        val simplified = StopSummary.plain("把推荐里的岗位都打个招呼", greeting, null, ::label, ::app, language = "zh")
         for (language in listOf("zh", "zh-Hans", "zh-CN")) {
             assertEquals(language, simplified, StopSummary.plain("把推荐里的岗位都打个招呼", greeting, null, ::label, ::app, language = language))
         }

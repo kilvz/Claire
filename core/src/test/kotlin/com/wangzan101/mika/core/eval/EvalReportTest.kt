@@ -33,11 +33,11 @@ class EvalReportTest {
     /** 跑完没清掉的测试数据(例如没删掉的小应用)和标记列在同一节;都没有才写「无」。 */
     @Test fun leftoversListedWithMarkers() {
         val md = EvalReport.markdown("r1", "m", scores, emptyList(), null, leftovers = listOf("ledger-create" to "小应用「记账 r1」(app-1)没删掉:boom"))
-        val section = md.substringAfter("## 留下的测试数据标记(需人工清理)")
-        assertTrue(section, "- d-write:Mika评测-r1" in section)
-        assertTrue(section, "- ledger-create:小应用「记账 r1」(app-1)没删掉:boom" in section)
+        val section = md.substringAfter("## Test data markers left behind (need manual cleanup)")
+        assertTrue(section, "- d-write: Claire评测-r1" in section)
+        assertTrue(section, "- ledger-create: 小应用「记账 r1」(app-1)没删掉:boom" in section)
         val clean = EvalReport.markdown("r1", "m", scores.take(1), emptyList(), null, leftovers = listOf("x" to "y"))
-        assertFalse(clean.substringAfter("## 留下的测试数据标记(需人工清理)").contains("无。"))
+        assertFalse(clean.substringAfter("## Test data markers left behind (need manual cleanup)").contains("None."))
     }
 
     @Test fun perTaskVerdictShown() {

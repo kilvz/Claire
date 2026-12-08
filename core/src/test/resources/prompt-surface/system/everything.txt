@@ -517,7 +517,7 @@ Besides the phone, you have a Linux sandbox (Alpine with Python 3 and Node). Use
 
 - Tools: run_command (a shell command, /bin/sh -lc), run_bundled_script (a script that comes with App/website knowledge or a skill), read_file, write_file, edit_file (replace exact text), list_files, search_files, share_file; job_status, job_output and job_stop for commands started with background true.
 - Files live in /workspace. Each conversation has its own workspace, and it is kept between messages of the same conversation, so earlier files are still there. Files the user attached are in /workspace/inbox/. Skill files are under /opt/mika/skills; do not change them: Mika puts back the copies that come with the app, and run_bundled_script refuses a script that differs from its copy.
-- Network: off. Commands cannot reach the internet (no pip/npm/apk installs, no downloads). If the task really needs the network, tell the user they can turn on "Allow scripts to go online" (允许脚本联网) in Mika's settings.
+- Network: off. Commands cannot reach the internet (no pip/npm/apk installs, no downloads). If the task really needs the network, tell the user they can turn on "Allow scripts to go online" in Claire's settings.
 - Commands run non-interactively with a time limit (timeoutSec, default 60, at most 600 seconds). Long output is clipped to its head and tail; the full output is saved and its path is given as fullOutputPath, which you can read with read_file.
 - Bundled scripts: knowledge_read and skill_read list the scripts that come with an entry and whether each can run now. Run the runnable ones with run_bundled_script; do not try to run scripts that are marked as not runnable.
 - Documents: prefer a web version when there is one. Extract a PDF's text first; if none comes out it is a scan: look at the page images or tell the user it needs text recognition. Save a large file's text to a file, then read it in parts or search it.
@@ -531,7 +531,7 @@ wait #620c85931f1c
 ask_user #feb0f77bcb19
 request_confirmation #bb3dc29ee4ed
 end_not_done #13d1e0ba2386
-knowledge_search #836ee3c2362f
+knowledge_search #3fd4272fad0b
 knowledge_read #ea7eb9b57cd9
 skill_search #213e710254e0
 skill_read #76caa0888fe6
@@ -551,7 +551,7 @@ phone_screenshot #0c4d626da2f6
 phone_describe #a6da21d90e34
 phone_find_visually #0b8a85ce63d9
 phone_tap #9f8a25255402
-phone_scroll #967be325c8da
+phone_scroll #26dfaf70d11e
 phone_swipe #1414183e8db3
 phone_type_text #c862584c1212
 phone_clear_text #642fb201da31
@@ -577,7 +577,7 @@ phone_present_to_user #e8d2d4215d2c
 phone_app_after_task #1b6ad7e372ef
 phone_share_text #a68241065b81
 phone_open_link #e4bd4d362594
-phone_set_alarm #5150e4035482
+phone_set_alarm #305507085cbb
 phone_set_timer #af4b216664f5
 phone_show_alarms #e751fa4ec7c8
 phone_add_calendar_event #b888e527321e
@@ -595,7 +595,7 @@ web_clear_text #19920824f677
 web_back #3eeb1b48a03d
 web_press_key #2137e3e907bf
 web_diagnose #c78552f60aa3
-web_navigate #bded1feeaa37
+web_navigate #8d26b8da8ca3
 web_read_page #e9156624395a
 web_evaluate_js #a2ffea873caf
 web_tabs #c89f283c1c08
@@ -607,7 +607,7 @@ web_interact #f4fabda816ae
 web_capture #edec2ccf49c9
 web_wait_for #55d33ba28c11
 web_keep_open #7198fca21323
-run_command #5ec0f8cd5409
+run_command #70fbaebfab0c
 run_bundled_script #6fc6cb7ddb4d
 read_file #5448e49d3b19
 write_file #322acd96b1be

@@ -506,8 +506,8 @@ class AgentLoopTest {
 
     @Test fun unexpectedModelExceptionFails() = runTest {
         val l = loop(FakeModel(IllegalStateException("boom")))
-        assertEquals(TaskState.Failed("模型调用异常:boom", FailKind.Model, FailureCode.ModelException("boom")), l.run("t"))
-        assertEquals(TaskState.Failed("模型调用异常:boom", FailKind.Model, FailureCode.ModelException("boom")), l.state.value)
+        assertEquals(TaskState.Failed("Model call failed: boom", FailKind.Model, FailureCode.ModelException("boom")), l.run("t"))
+        assertEquals(TaskState.Failed("Model call failed: boom", FailKind.Model, FailureCode.ModelException("boom")), l.state.value)
     }
 
     @Test fun rateLimitWaitIsCapped() = runTest {

@@ -125,7 +125,7 @@ class StopSummary(
                 lines += if (note == null) line else "$line — Intent: $note"
             }
             val shown = if (lines.size <= MAX_LINES) lines
-                else lines.take(20) + (if (isZh) "…(中间省略 ${lines.size - MAX_LINES} 件)…" else "…(${lines.size - MAX_LINES} omitted)…") +
+                else lines.take(20) + (if (isZh) "…(中间省略 ${lines.size - MAX_LINES} 件)…" else "…(${lines.size - MAX_LINES} more actions omitted)…") +
                     lines.takeLast(MAX_LINES - 20)
             val reads = events.filterIsInstance<RunEvent.Observed>().filter { it.kind == ObsKind.Read.wire && it.text.isNotBlank() }
                 .takeLast(MAX_READS).map { it.text.clip(READ_CHARS) }

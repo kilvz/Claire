@@ -31,8 +31,8 @@ class EvalReportTimingTest {
     @Test fun sharesSumToHundredWithOtherRow() {
         val scores = listOf(pair("a", 4, 400, 100, 5_000, 2_000), pair("b", 6, 300, 50, 5_000, 2_000), pair("c", 10, 300, 100, 5_000, 1_000))
         val md = EvalReport.markdown("r1", "m", scores, emptyList(), null)
-        assertTrue(md, "| 其他/等用户占比 | 33.3% |" in md)
-        assertTrue(md, "| 其中节奏停留占比 | (暂无数据) |" in md)
+        assertTrue(md, "| Other/waiting for the user share | 33.3% |" in md)
+        assertTrue(md, "| The proportion of rhythm stays | (No data yet) |" in md)
     }
 
     // Replay eval: variants' replay hits, hand-backs and completions after a hand-back; the original tasks are listed separately and do not enter the metrics
