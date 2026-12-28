@@ -23,12 +23,12 @@ class ToolLabelsTest {
         val labels = ToolLabels(tools)
         val declared = tools.names.mapNotNull { n -> tools[n]?.label?.let { n to it } }
         assertTrue(declared.size > 40)
+        UiText.source = ResFileTexts.english
         for ((name, label) in declared) {
             val info = tools[name]!!
             assertTrue("$name: $label", name in ToolLabels.BY_NAME || info.verb in ToolLabels.BY_VERB)
             assertEquals(name, label, labels.label(name))
         }
-        UiText.source = ResFileTexts.english
         assertEquals("Tap", labels.label("tap"))
         assertEquals("Open web page", labels.label("browser_navigate"))
         assertEquals("Browse device files", labels.label("list_device_files"))

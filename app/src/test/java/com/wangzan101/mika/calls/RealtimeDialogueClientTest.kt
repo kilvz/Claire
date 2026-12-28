@@ -49,7 +49,7 @@ class RealtimeDialogueClientTest {
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { protocolClosed.complete(Unit) }
             }))
             val transport = transport(server, http)
-            val connect = async { transport.connect(RealtimeCredentials(apiKey = "test-key"), RealtimeSessionConfig("Mika speaks plainly.")) }
+            val connect = async { transport.connect(RealtimeCredentials(apiKey = "test-key"), RealtimeSessionConfig("Claire speaks plainly.")) }
             val socket = withTimeout(3_000) { serverSocket.await() }
             val create = withTimeout(3_000) { messages.receive() }
             assertEquals("session.create", create.type)

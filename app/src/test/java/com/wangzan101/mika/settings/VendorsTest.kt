@@ -35,7 +35,7 @@ class VendorsTest {
         val deepSeek = Vendors.byPreset("DeepSeek")!!
         assertFalse(deepSeek.can(Ability.Image))
         assertTrue(deepSeek.can(Ability.Search))
-        val ark = Vendors.byPreset("火山方舟")!!
+        val ark = Vendors.byPreset("Volcengine Ark")!!
         assertTrue(ark.can(Ability.Video))
         // 火山的语音要另开账号:加了聊天服务商也不算能用
         assertFalse(ark.sharesKey(Ability.Speak))

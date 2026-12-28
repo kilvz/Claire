@@ -24,7 +24,7 @@ object PersonaPrompt {
 
     /** Owner profile entries that are enabled and filled in, one per line; "(none)" when there are none. */
     fun profile(cfg: CallPersonaConfig): String =
-        cfg.profile.joinToString("\n") { "- ${it.key}：${it.value}" }.ifEmpty { "（none）" }
+        cfg.profile.joinToString("\n") { "- ${it.key}：${it.value}" }.ifEmpty { "(none)" }
 
     /** The task text handed to line preparation: goal, must-ask, background, boundaries. */
     fun task(brief: com.wangzan101.mika.calls.CallTaskBrief): String = buildString {

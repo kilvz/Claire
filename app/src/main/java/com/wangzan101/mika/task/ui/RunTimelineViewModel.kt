@@ -299,7 +299,7 @@ class RunTimelineViewModel(
             val parts = listOfNotNull(field("stderr"), field("stdout"), field("output")).distinct()
             if (parts.isEmpty()) return null
             val text = parts.joinToString("\n\n") { plain(it) }
-            return if (text.length <= OUTPUT_MAX) text else text.take(OUTPUT_MAX) + "\n…"
+            return if (text.length <= OUTPUT_MAX) text else text.takeWhole(OUTPUT_MAX) + "\n…"
         }
 
         /** Removes the untrusted-data markers the record wraps around command output. */

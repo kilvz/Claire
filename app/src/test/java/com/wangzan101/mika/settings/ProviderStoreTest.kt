@@ -60,7 +60,7 @@ class ProviderStoreTest {
     private val setups = mutableListOf<ClientSetup>()
 
     private fun store() = ProviderStore(
-        tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/1.2.3",
+        tmp.root, AesGcmKeyCipher { key }, userAgent = "Claire/1.2.3",
     ) { cfg, apiKey, endpoint, setup ->
         built += cfg to apiKey
         setups += setup
@@ -269,7 +269,7 @@ class ProviderStoreTest {
             MockWebServer().use { newServer ->
                 oldServer.start()
                 newServer.start()
-                val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/1.2.3")
+                val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Claire/1.2.3")
                 val oldBase = oldServer.url("/v1").toString().trimEnd('/')
                 val oldEndpointUrl = oldServer.url("/inference/openai/v1").toString().trimEnd('/')
                 val oldAnthropicUrl = oldServer.url("/inference/anthropic/v1").toString().trimEnd('/')
@@ -332,7 +332,7 @@ class ProviderStoreTest {
                 assertFalse(rawJson.contains(oldAnthropicUrl))
                 assertFalse(rawJson.contains(oldBase))
 
-                val reloaded = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/1.2.3")
+                val reloaded = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Claire/1.2.3")
                 val persisted = reloaded.provider(p.id)!!
                 assertTrue(persisted.models!!.all { it.endpoint == null })
                 assertEquals(listOf(mainCfg.id), reloaded.group("g1")?.members?.map { it.configId })
@@ -577,7 +577,7 @@ class ProviderStoreTest {
     @Test fun rejectedKeyIsReportedAndRejoinsAfterEnablingItAgain() = runTest {
         val server = MockWebServer().also { it.start() }
         try {
-            val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/1.2.3")
+            val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Claire/1.2.3")
             val c = cfg("auth-again").copy(baseUrl = server.url("/v1").toString().trimEnd('/'))
             s.saveAsMain(c, "sk-bad, sk-good")
             val pid = s.list().first { it.id == c.id }.providerId
@@ -650,7 +650,7 @@ class ProviderStoreTest {
         try {
             server.enqueue(MockResponse().setHeader("Content-Type", "application/json")
                 .setBody("""{"choices":[{"message":{"content":"ok"}}]}"""))
-            val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/1.2.3")
+            val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Claire/1.2.3")
             val c = cfg("page-x").copy(baseUrl = server.url("/v1").toString().trimEnd('/'))
             s.saveAsMain(c, "sk-a")
             val asked = "查 " + PageValues.mark("牛奶") + " 的价格"

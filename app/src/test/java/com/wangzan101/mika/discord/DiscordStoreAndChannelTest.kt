@@ -219,7 +219,7 @@ class DiscordStoreAndChannelTest {
         h.channel.handleIncoming(message)
 
         val task = h.received.single() as ChannelInput.Text
-        assertEquals("look at these\n附件:/workspace/inbox/discord_m1_0.png(10 B)\n附件:/workspace/inbox/discord_m1_1.png(10 B)", task.text)
+        assertEquals("look at these\nAttachment:/workspace/inbox/discord_m1_0.png(10 B)\nAttachment:/workspace/inbox/discord_m1_1.png(10 B)", task.text)
         assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
         assertEquals("m1", h.store.catchUpCursor())
 
@@ -245,7 +245,7 @@ class DiscordStoreAndChannelTest {
 
         h.channel.handleIncoming(dm("m2", "and this one").copy(attachments = listOf(photo), referencedMessage = quoted))
         val task = h.received.single() as ChannelInput.Text
-        assertEquals("> the report\n\nand this one\n附件:/workspace/inbox/discord_m2_0.png(10 B)", task.text)
+        assertEquals("> the report\n\nand this one\nAttachment:/workspace/inbox/discord_m2_0.png(10 B)", task.text)
         assertEquals(1, h.notices.size)
     }
 
@@ -281,7 +281,7 @@ class DiscordStoreAndChannelTest {
 
         h.channel.handleIncoming(dm("m2", "what is in it").copy(referencedMessage = quote))
         val task = h.received.single() as ChannelInput.Text
-        assertEquals("what is in it\n附件:/workspace/inbox/discord_m2_0.png(10 B)", task.text)
+        assertEquals("what is in it\nAttachment:/workspace/inbox/discord_m2_0.png(10 B)", task.text)
         assertEquals(1, h.notices.size)
     }
 

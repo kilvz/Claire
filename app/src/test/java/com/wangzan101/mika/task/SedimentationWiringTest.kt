@@ -95,7 +95,7 @@ class SedimentationWiringTest {
         // 起草好直接收下进试用,结果卡片只说一声
         assertTrue(on.drafts.isEmpty())
         assertNotNull(on.get("send-wechat-message"))
-        assertEquals("Mika 学会了一项技能，先试用：给指定联系人发一条微信消息", notes.skillNotes.single().text)
+        assertEquals("Claire 学会了一项技能，先试用：给指定联系人发一条微信消息", notes.skillNotes.single().text)
         assertEquals("draft-1", notes.skillNotes.single().draftId)
     }
 
@@ -242,7 +242,7 @@ class SedimentationWiringTest {
         override fun count() = saved.size
     }
 
-    // 回放时路线被停用了:Mika 自己管,结果卡片上不提
+    // 回放时路线被停用了:Claire 自己管,结果卡片上不提
     @Test fun disabledRouteIsNotNotedOnTheResultCard() {
         val route = Route("r1", "在备忘录里写{1}", 1, listOf("com.notes"), emptyMap(), emptyList(), disabled = true, lastUsedMs = 0, title = "写备忘录")
         val stated = listOf(RunEvent.State(60, ROUTE_DISABLED_STATE, "r1"))

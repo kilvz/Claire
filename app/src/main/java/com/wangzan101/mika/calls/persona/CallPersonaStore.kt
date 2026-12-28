@@ -98,7 +98,7 @@ class CallPersonaStore internal constructor(
         const val MAX_WHO_CHARS = 600
         const val MAX_EXAMPLES_CHARS = 1_200
         const val MAX_LINE_CHARS = 60
-        const val MAX_KEY_CHARS = 20
+        const val MAX_KEY_CHARS = 24
         const val MAX_VALUE_CHARS = 200
         private const val MAX_STORAGE_CHARS = 100_000
 

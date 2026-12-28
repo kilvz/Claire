@@ -57,7 +57,8 @@ class LegacyVoiceMigration(
         return try {
             val projection = LegacyVoiceProjection.of(source.readSnapshot())
             projection.credentials.forEach { (secretId, value) -> credentials.save(secretId, value) }
-            catalog.replaceAfterMigration(projection.snapshot.copy(legacyMigrationComplete = true))
+            val written = catalog.replaceAfterMigration(projection.snapshot.copy(legacyMigrationComplete = true))
+            check(written) { "Voice catalog write failed" }
             MigrationResult.Migrated
         } catch (error: Exception) {
             MigrationResult.Failed(VoiceModelError.from(error))

@@ -34,24 +34,24 @@ class OnDeviceLanguageTest {
 
     @Test
     fun systemLanguageResolvesRecommendation() {
+        assertEquals("dolphin-base-ctc-int8", OnDeviceLanguage.recommended(catalog, AppLanguage.System, Locale("vi", "VN"))?.id)
+        assertEquals("sensevoice-small-int8", OnDeviceLanguage.recommended(catalog, AppLanguage.System, Locale("zh", "TW"))?.id)
         assertEquals("whisper-base-int8", OnDeviceLanguage.recommended(catalog, AppLanguage.System, Locale("in", "ID"))?.id)
         // Unsupported system languages fall back to English.
-        assertEquals("whisper-base-int8", OnDeviceLanguage.recommended(catalog, AppLanguage.System, Locale("de", "DE"))?.id)
-        // The curated catalog has no pack recommended for Vietnamese or Chinese.
-        assertNull(OnDeviceLanguage.recommended(catalog, AppLanguage.System, Locale("vi", "VN")))
-        assertNull(OnDeviceLanguage.recommended(catalog, AppLanguage.System, Locale("zh", "TW")))
+        assertEquals("sensevoice-small-int8", OnDeviceLanguage.recommended(catalog, AppLanguage.System, Locale("de", "DE"))?.id)
     }
 
     @Test
     fun explicitAppLanguageWins() {
-        assertEquals("whisper-base-int8", OnDeviceLanguage.recommended(catalog, AppLanguage.Indonesian, Locale("vi", "VN"))?.id)
-        assertNull(OnDeviceLanguage.recommended(catalog, AppLanguage.Persian))
+        assertEquals("whisper-base-int8", OnDeviceLanguage.recommended(catalog, AppLanguage.Turkish, Locale("vi", "VN"))?.id)
+        assertEquals("dolphin-base-ctc-int8", OnDeviceLanguage.recommended(catalog, AppLanguage.Persian)?.id)
     }
 
     @Test
-    fun onlyEnglishAndIndonesianHaveRecommendations() {
-        val recommended = AppLanguage.entries.filter { it.tag != null }.mapNotNull { OnDeviceLanguage.recommended(catalog, it)?.id }.toSet()
-        assertEquals(setOf("whisper-base-int8"), recommended)
+    fun everyAppLanguageHasRecommendation() {
+        AppLanguage.entries.filter { it.tag != null }.forEach {
+            assertEquals(it.name, true, OnDeviceLanguage.recommended(catalog, it) != null)
+        }
     }
 
     @Test

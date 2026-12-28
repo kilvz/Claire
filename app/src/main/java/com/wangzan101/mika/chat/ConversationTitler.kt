@@ -53,7 +53,7 @@ object ConversationTitler {
         val messages = listOf(Message(Role.User, listOf(Part.Text(input)), Author.User))
         val systemPrompt = SystemPrompt.withLanguage(Prompts.role("conversation_title"), language)
         if (models.isEmpty()) return null
-        return (RoleCall(models.distinct(), timeoutMs).call("conversation_title", systemPrompt, messages, parse = ::clean) as? RoleCall.Reply.Ok)?.value
+        return (RoleCall(models.distinct(), timeoutMs).call("conversation_title", systemPrompt, messages, parse = { raw -> clean(raw)?.takeUnless { scriptsDiffer(words, it) } }) as? RoleCall.Reply.Ok)?.value
     }
 
     /** True when one text has CJK characters and the other has none, so a title never changes the message's language. */

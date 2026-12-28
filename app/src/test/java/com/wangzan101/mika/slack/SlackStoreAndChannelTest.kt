@@ -195,7 +195,7 @@ class SlackStoreAndChannelTest {
         h.receive(message)
 
         val task = h.received.single() as ChannelInput.Text
-        assertEquals("look at these\n附件:/workspace/inbox/slack_e1.png(10 B)", task.text)
+        assertEquals("look at these\nAttachment:/workspace/inbox/slack_e1.png(10 B)", task.text)
         assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
 
         h.channel.acknowledge("e1")

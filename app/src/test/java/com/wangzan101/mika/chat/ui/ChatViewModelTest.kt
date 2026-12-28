@@ -1613,7 +1613,7 @@ class ChatViewModelTest {
         assertEquals(listOf(failure), vm.ui.value.rejectedAttachments)
         assertEquals(2, vm.ui.value.overLimit)
 
-        // 只移除中间那一个附件:另外两个附件和磁盘副本都保留,重启也能恢复。
+        // 只移除中间那一个Attachment:另外两个附件和磁盘副本都保留,重启也能恢复。
         vm.removeAttachment("content://mika.shared/b.pdf")
         assertEquals(listOf("a.jpg", "c.png"), vm.ui.value.attachments.map { it.name })
         assertEquals(listOf(a, c), vm.ui.value.sharedDraft?.attachments)
@@ -1957,7 +1957,7 @@ class ChatViewModelTest {
         runCurrent()
         assertEquals(id to listOf("content://x/1"), imported.last())
         val sent = File(inbox, "报表 (2).csv")
-        assertEquals(listOf("start:汇总一下\n附件:/workspace/inbox/${sent.name}(3 B)"), calls)
+        assertEquals(listOf("start:汇总一下\nAttachment:/workspace/inbox/${sent.name}(3 B)"), calls)
         assertEquals(setOf(existing.name, sent.name), inbox.list()!!.toSet())
         assertEquals("new", sent.readText())
         assertEquals("原文件", existing.readText())
@@ -2003,7 +2003,7 @@ class ChatViewModelTest {
         assertTrue(vm.send("汇总一下", ok))
         runCurrent()
         assertEquals(listOf(uris), imports)
-        assertEquals(listOf("start:汇总一下\n附件:/workspace/inbox/a.txt(1 B)\n附件:$existing(2 B)\n附件:/workspace/inbox/b.txt(1 B)"),
+        assertEquals(listOf("start:汇总一下\nAttachment:/workspace/inbox/a.txt(1 B)\nAttachment:$existing(2 B)\nAttachment:/workspace/inbox/b.txt(1 B)"),
             calls.filter { it.startsWith("start:") })
     }
 
@@ -2064,7 +2064,7 @@ class ChatViewModelTest {
         emit(TaskState.Succeeded("好了"))
         assertTrue(vm.send(vm.ui.value.input, ok))
         runCurrent()
-        assertEquals(listOf("start:汇总\n附件:/workspace/inbox/报表.csv(3 B)"), calls.filter { it.startsWith("start:") })
+        assertEquals(listOf("start:汇总\nAttachment:/workspace/inbox/报表.csv(3 B)"), calls.filter { it.startsWith("start:") })
         assertEquals(listOf("报表.csv"), inbox.list()!!.toList())
     }
 
@@ -3708,7 +3708,7 @@ class ChatViewModelTest {
         val store = ConversationStore(tmp.newFolder())
         val source = store.newConversation()
         val paths = listOf("/workspace/inbox/a.pdf", "/workspace/inbox/b.jpg", "/workspace/inbox/c.jpg")
-        store.append(source, Turn(paths.joinToString("\n") { "附件:$it(2 B)" }, "好", "succeeded"))
+        store.append(source, Turn(paths.joinToString("\n") { "Attachment:$it(2 B)" }, "好", "succeeded"))
         val workspace = object : BranchWorkspace {
             override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(0)
             override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long) =
@@ -3738,7 +3738,7 @@ class ChatViewModelTest {
         val source = store.newConversation()
         val first = "/workspace/inbox/a.pdf"
         val missing = "/workspace/inbox/b.jpg"
-        store.append(source, Turn("原文\n附件:$first(2 B)\n附件:$missing(2 B)", "好", "succeeded"))
+        store.append(source, Turn("原文\nAttachment:$first(2 B)\nAttachment:$missing(2 B)", "好", "succeeded"))
         val workspace = object : BranchWorkspace {
             override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(0)
             override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long) =
@@ -3763,8 +3763,8 @@ class ChatViewModelTest {
         val source = store.newConversation()
         val previous = "/workspace/inbox/old.pdf"
         val current = "/workspace/inbox/new.jpg"
-        store.append(source, Turn("以前\n附件:$previous(2 B)", "好", "succeeded"))
-        store.append(source, Turn("现在\n附件:$current(2 B)", "好", "succeeded"))
+        store.append(source, Turn("以前\nAttachment:$previous(2 B)", "好", "succeeded"))
+        store.append(source, Turn("现在\nAttachment:$current(2 B)", "好", "succeeded"))
         val workspace = object : BranchWorkspace {
             override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(0)
             override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long): List<RetryAttachmentResult> {
@@ -3783,7 +3783,7 @@ class ChatViewModelTest {
         val store = ConversationStore(tmp.newFolder())
         val source = store.newConversation()
         val path = "/workspace/inbox/a.pdf"
-        store.append(source, Turn("看看\n附件:$path(2 B)", "好", "succeeded"))
+        store.append(source, Turn("看看\nAttachment:$path(2 B)", "好", "succeeded"))
         val workspace = object : BranchWorkspace {
             override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(0)
             override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long) =
@@ -3807,7 +3807,7 @@ class ChatViewModelTest {
         val store = ConversationStore(tmp.newFolder())
         val source = store.newConversation()
         val path = "/workspace/inbox/a.pdf"
-        val original = "看看\n附件:$path(2 B)"
+        val original = "看看\nAttachment:$path(2 B)"
         store.append(source, Turn(original, "好", "succeeded"))
         store.append(source, Turn("后来的一句", "也好", "succeeded"))
         val workspace = object : BranchWorkspace {
@@ -3840,7 +3840,7 @@ class ChatViewModelTest {
     @Test fun branchBeforeTheFirstTurnIsEmptyAndFlagsAttachments() = runTest {
         val store = ConversationStore(tmp.newFolder())
         val source = store.newConversation()
-        store.append(source, Turn("看这个\n附件:/workspace/inbox/a.pdf(1 KB)", "好", "succeeded"))
+        store.append(source, Turn("看这个\nAttachment:/workspace/inbox/a.pdf(1 KB)", "好", "succeeded"))
         val vm = ChatViewModel(backgroundScope, state, stage, actions, store, branchTitle = { it + " · 分支" }, shownTask = shown, activeConversations = active).also { runCurrent() }
         vm.openConversation(source)
 

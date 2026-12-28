@@ -206,8 +206,8 @@ class CapsuleLauncherTest {
         for (kind in listOf(CapsuleKind.NeedConfirm, CapsuleKind.NeedAnswer, CapsuleKind.NeedTakeover, CapsuleKind.NeedStep, CapsuleKind.HandedOver)) {
             assertEquals(kind.name, "展开看这件事", CapsuleLauncher.tapLabel(kind, noteOpensMika = false))
         }
-        // 胶囊上闪着一句、点它打开 Mika 时照旧
-        assertEquals("打开 Mika", CapsuleLauncher.tapLabel(CapsuleKind.Idle, noteOpensMika = true))
+        // 胶囊上闪着一句、点它打开 Claire 时照旧
+        assertEquals("打开 Claire", CapsuleLauncher.tapLabel(CapsuleKind.Idle, noteOpensMika = true))
     }
 
     @Test fun statusLabelReadsTheState() {
@@ -290,7 +290,7 @@ class CapsuleLauncherTest {
     @Test fun candidatesSkipWhatIsAlreadyInTheFour() {
         val saved = listOf(RecommendedTask("t1", "查快递", "查快递"), RecommendedTask("t2", "订外卖", "订外卖"))
         val mine = listOf(LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.NewChat), LaunchSlot(LaunchEntry.Saved, "t2"), LaunchSlot(LaunchEntry.Favorites))
-        // 新对话、语音通话、教 Mika、打开 Mika、每条常用任务、默认四个里不在四格的;已在四格里的都不列
+        // 新对话、语音通话、教 Mika、打开 Claire、每条常用任务、默认四个里不在四格的;已在四格里的都不列
         assertEquals(
             listOf(
                 LaunchSlot(LaunchEntry.VoiceCall), LaunchSlot(LaunchEntry.Teach), LaunchSlot(LaunchEntry.OpenMika),

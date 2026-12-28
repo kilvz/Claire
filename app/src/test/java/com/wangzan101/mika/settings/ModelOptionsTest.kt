@@ -193,8 +193,8 @@ class ModelOptionsTest {
     @Test fun openCodeGoPresetListsFromItsCatalogAddress() {
         val p = ProviderPresets.all.single { it.label == "OpenCode Go" }
         assertEquals(ProviderConfig.Kind.OpenAiCompat, p.kind)
-        assertEquals("https://opencode.ai/zen/go/v1", p.baseUrl)
-        assertEquals(p, ProviderPresets.forBaseUrl("https://opencode.ai/zen/go/v1/"))
+        assertEquals("https://opencode.ai/inference/go/openai/v1", p.baseUrl)
+        assertEquals(p, ProviderPresets.forBaseUrl("https://opencode.ai/inference/go/openai/v1/"))
     }
 
     @Test fun contextLabels() {
