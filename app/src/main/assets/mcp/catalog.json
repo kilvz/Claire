@@ -124,12 +124,13 @@
     "ug": "ھۆججەت ئوقۇش، يېزىش ۋە ئىزدەش",
     "ug-Latn": "Höjjet oqush, yëzish we izdesh"
    },
-   "category": "code",
+   "category": "files",
    "transport": "stdio",
    "auth": "none",
    "officialSource": "https://www.npmjs.com/package/@modelcontextprotocol/server-everything",
    "command": [
-    "mcp-server-everything"
+    "mcp-server-everything",
+    "/workspace"
    ],
    "packageSpec": {
     "ecosystem": "npm",

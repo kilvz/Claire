@@ -388,7 +388,7 @@ class McpClientTest {
             }
         }
         val tools = toolDispatcher(FakeScreen(), visionEnabled = true, mcpServers = listOf(McpConnection(endpoint, store)))
-        val result = tools.execute(Part.ToolCall("c", "mcp_demo__search", "{}"), ActionPass())
+        val result = tools.execute(Part.ToolCall("c", demo("search"), "{}"), ActionPass())
         assertEquals(listOf("image/png", "audio/wav", "application/pdf"), saved.map { it.first })
         val files = result.content["files"]!!.jsonArray.map { it.jsonObject }
         assertEquals(listOf("image", "audio", "file"), files.map { it["kind"]!!.jsonPrimitive.content })
@@ -398,7 +398,7 @@ class McpClientTest {
         assertEquals(listOf(png.toList()), result.images.map { it.toList() })
         // 不能看图时只落盘
         val blind = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint, store)))
-            .execute(Part.ToolCall("c", "mcp_demo__search", "{}"), ActionPass())
+            .execute(Part.ToolCall("c", demo("search"), "{}"), ActionPass())
         assertTrue(blind.images.isEmpty())
     }
 
@@ -412,9 +412,9 @@ class McpClientTest {
             ]}""").jsonObject)
         }
         val tools = toolDispatcher(FakeScreen(), visionEnabled = true, mcpServers = listOf(McpConnection(endpoint)))
-        assertEquals(listOf(png.toList()), tools.execute(Part.ToolCall("c", "mcp_demo__search", "{}"), ActionPass()).images.map { it.toList() })
+        assertEquals(listOf(png.toList()), tools.execute(Part.ToolCall("c", demo("search"), "{}"), ActionPass()).images.map { it.toList() })
         val blind = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint)))
-            .execute(Part.ToolCall("c", "mcp_demo__search", "{}"), ActionPass())
+            .execute(Part.ToolCall("c", demo("search"), "{}"), ActionPass())
         assertTrue(blind.images.isEmpty())
     }
 
@@ -429,7 +429,7 @@ class McpClientTest {
             ]}""").jsonObject)
         }
         val tools = toolDispatcher(FakeScreen(), visionEnabled = true, mcpServers = listOf(McpConnection(endpoint)))
-        val result = tools.execute(Part.ToolCall("c", "mcp_demo__search", "{}"), ActionPass())
+        val result = tools.execute(Part.ToolCall("c", demo("search"), "{}"), ActionPass())
         val files = result.content["files"]!!.jsonArray.map { it.jsonObject }
         assertEquals(listOf("image", "audio"), files.map { it["kind"]!!.jsonPrimitive.content })
         assertEquals(listOf(jpg.toList()), result.images.map { it.toList() })

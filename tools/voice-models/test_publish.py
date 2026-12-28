@@ -258,11 +258,15 @@ class CommittedCatalogTest(unittest.TestCase):
         tags = [tag for pack in self.catalog["packs"] for tag in pack["recommendedFor"]]
         self.assertEqual(len(tags), len(set(tags)))
 
-    def test_five_packs_with_optional_whisper_small(self):
+    def test_curated_packs_include_optional_whisper_small_and_live_packs(self):
         ids = [pack["id"] for pack in self.catalog["packs"]]
-        self.assertEqual(ids, ["sensevoice-small-int8", "dolphin-base-ctc-int8", "dolphin-small-ctc-int8", "whisper-base-int8", "whisper-small-int8"])
+        self.assertEqual(ids, ["sensevoice-small-int8", "dolphin-base-ctc-int8", "dolphin-small-ctc-int8", "whisper-base-int8", "whisper-small-int8", "zipformer-en-20m", "zipformer-multilingual-int8"])
         small = self.catalog["packs"][4]
         self.assertEqual(small["recommendedFor"], [])
+        live = [pack["id"] for pack in self.catalog["packs"] if pack.get("streaming")]
+        self.assertEqual(live, ["zipformer-en-20m", "zipformer-multilingual-int8"])
+        bundled = [pack["id"] for pack in self.catalog["packs"] if pack.get("bundled")]
+        self.assertEqual(bundled, ["zipformer-en-20m"])
 
     def test_asset_names_are_unique(self):
         names = [publish.asset_name(p["id"], f["name"]) for p in self.catalog["packs"] for f in p["files"]]

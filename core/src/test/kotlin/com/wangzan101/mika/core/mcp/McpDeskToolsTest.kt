@@ -59,7 +59,7 @@ class McpDeskToolsTest {
         assertEquals(emptyList<String>(), attachments)
         // 等多久由手机定,不由对方填
         assertEquals(ClientHolds.START_MS, waitMs)
-        assertTrue(r.text().startsWith("User (via claude-ai): 帮我比较三款扫地机器人\nClaire: 好的,我去查。"))
+        assertTrue(r.text(), r.text().startsWith("User (via claude-ai): 帮我比较三款扫地机器人\nClaire: 好的,我去查。"))
         assertTrue(r.text().endsWith("conversation: c1 · cursor: cur1"))
         assertEquals("cur1", r["structuredContent"]!!.jsonObject["cursor"]!!.jsonPrimitive.content)
     }

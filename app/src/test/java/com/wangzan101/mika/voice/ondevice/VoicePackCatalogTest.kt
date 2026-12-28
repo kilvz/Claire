@@ -41,7 +41,7 @@ class VoicePackCatalogTest {
     @Test
     fun bundledCatalogIsConsistent() {
         val c = VoicePackCatalog.parse(bundled) { _, _ -> true }
-        assertEquals(5, c.packs.size)
+        assertEquals(7, c.packs.size)
         assertEquals(c.packs.size, c.packs.map { it.id }.toSet().size)
         val sha = Regex("^[0-9a-f]{64}$")
         c.packs.forEach { p ->
@@ -57,6 +57,11 @@ class VoicePackCatalogTest {
         val tags = AppLanguage.entries.mapNotNull { it.tag }.toSet()
         assertEquals(15, tags.size)
         assertEquals(tags, c.packs.flatMap { it.recommendedFor }.toSet())
+        c.packs.forEach { assertTrue(it.languages.containsAll(it.recommendedFor)) }
+        // Live packs are opt-in: Auto and fallback chains only see whole-utterance packs
+        assertEquals(setOf("zipformer-en-20m", "zipformer-multilingual-int8"), c.packs.filter { it.streaming }.map { it.id }.toSet())
+        assertEquals(listOf("zipformer-en-20m"), c.packs.filter { it.bundled }.map { it.id })
+        assertTrue(c.packs.filter { it.streaming }.all { it.recommendedFor.isEmpty() })
     }
 
     @Test
