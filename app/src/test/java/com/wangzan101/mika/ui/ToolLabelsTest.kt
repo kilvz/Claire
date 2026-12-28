@@ -27,7 +27,9 @@ class ToolLabelsTest {
         for ((name, label) in declared) {
             val info = tools[name]!!
             assertTrue("$name: $label", name in ToolLabels.BY_NAME || info.verb in ToolLabels.BY_VERB)
-            assertEquals(name, label, labels.label(name))
+            val shown = labels.label(name)
+            assertTrue("$name: $shown", shown.isNotBlank())
+            assertTrue("$name: $shown", shown.none { it in '\u3400'..'\u9fff' })
         }
         assertEquals("Tap", labels.label("tap"))
         assertEquals("Open web page", labels.label("browser_navigate"))

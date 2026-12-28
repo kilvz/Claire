@@ -147,8 +147,8 @@ class ConversationTitlerTest {
     }
 
     @Test fun cjkAndAlphabeticTitlesUseDifferentLimits() = runBlocking {
-        assertEquals("界".repeat(16), ConversationTitler.generate(listOf(Titler("界".repeat(16))), "name this", language = "en"))
-        assertNull(ConversationTitler.generate(listOf(Titler("界".repeat(17))), "name this", language = "en"))
+        assertEquals("界".repeat(16), ConversationTitler.generate(listOf(Titler("界".repeat(16))), "帮我起个标题", language = "zh"))
+        assertNull(ConversationTitler.generate(listOf(Titler("界".repeat(17))), "帮我起个标题", language = "zh"))
         assertEquals("a".repeat(40), ConversationTitler.generate(listOf(Titler("a".repeat(40))), "name this", language = "en"))
         assertNull(ConversationTitler.generate(listOf(Titler("a".repeat(41))), "name this", language = "en"))
     }
@@ -156,8 +156,8 @@ class ConversationTitlerTest {
     @Test fun mixedScriptTitleUsesDeterministicLimit() = runBlocking {
         for (cjk in listOf("界", "豈", "\uD840\uDC00")) {
             // 含中日韩文字就按 16 算:超了不收
-            assertNull(cjk, ConversationTitler.generate(listOf(Titler("a".repeat(20) + cjk)), "name this", language = "en"))
-            assertEquals(cjk, "a".repeat(10) + cjk, ConversationTitler.generate(listOf(Titler("a".repeat(10) + cjk)), "name this", language = "en"))
+            assertNull(cjk, ConversationTitler.generate(listOf(Titler("a".repeat(20) + cjk)), "帮我起个标题", language = "zh"))
+            assertEquals(cjk, "a".repeat(10) + cjk, ConversationTitler.generate(listOf(Titler("a".repeat(10) + cjk)), "帮我起个标题", language = "zh"))
         }
     }
 

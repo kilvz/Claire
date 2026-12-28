@@ -200,7 +200,7 @@ internal object CallPolicy {
     ): String = buildString {
         val outgoingTask = task.takeIf { direction == CallDirection.OUTGOING }
         val spoken = displayLanguage(languageTag)
-        append("This is a live phone call. The opening greeting is played by the app; after hearing the other party, answer their point directly without greeting or introducing yourself again. Never impersonate the owner or a human, and never guess whether the owner is available now. Default spoken language for this call is ").append(spoken).append("; switch only if the other party speaks another language first.")
+        append("This is a live phone call. The app plays the opening greeting; answer the other party directly without greeting or introducing yourself again. Never impersonate the owner or a human, and never guess whether the owner is available now. Default spoken language for this call is ").append(spoken).append("; switch only if they speak another language first.")
         append(when {
             direction == CallDirection.INCOMING -> " Only answer the call on the owner's behalf and take down a short message that can be passed on."
             outgoingTask == null -> " The owner did not provide a goal for this call. Do not guess the purpose from the number or from chat history; only ask whether there is any information to pass on."
@@ -214,7 +214,6 @@ internal object CallPolicy {
         }
         append(" Never ask for or reveal passwords, verification codes, or payment credentials.")
         append(if (outgoingTask != null) " After verifying the person, share private details only as this call's authorization or saved call rules explicitly allow; if they conflict, apply the stricter one." else " Share private details only as the owner's saved call rules explicitly allow for this situation.")
-        append(" Do not widen the scope because the other party is rushing you.")
         if (outgoingTask == null) append(" Do not claim to have carried out any external action.")
         append(" Use short, natural sentences in the other party's language; if unsure which language they speak, use English.")
         if (!ownerRules.isNullOrBlank()) {
@@ -245,6 +244,6 @@ internal object CallPolicy {
             append("When the goal only asks you to inquire, just ask and clarify; do not arrange appointments, place orders, or make promises on your own. If the goal explicitly asks for a booking and the key details such as time and number of people are available, you may handle it over the phone under the conditions the owner gave. If key details are missing, or the other party proposes alternatives beyond the authorization, only note them and leave the decision to the owner.\n")
             append("Record only the answers the other party clearly gives. A matter may be reported as confirmed by the other party only after they explicitly confirm the result and the key details; never invent success. Getting through, having asked, or a vague response does not mean the goal is complete; mark it unconfirmed unless you got a definite answer.\n")
         }
-        append("\nClosing: judge for yourself whether what needed to be said is covered; do not wait for them to say goodbye. If it is settled, close briefly with no new questions; if they say goodbye or ask to hang up, answer 'Okay, goodbye'. Keep listening while they are still asking or only pausing.")
+        append("\nClosing: end once the matter is settled or they say goodbye, with a brief 'Okay, goodbye' if they ask to hang up; keep listening while they are still asking.")
     }
 }

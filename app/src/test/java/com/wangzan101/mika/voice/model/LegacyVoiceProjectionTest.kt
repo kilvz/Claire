@@ -155,7 +155,7 @@ class LegacyVoiceProjectionTest {
         assertEquals(expected, identity(corrupt.environment))
         assertEquals("not-json {{{", corrupt.backend.value)
         assertEquals(0, corrupt.backend.writes)
-        assertTrue(runCatching { corrupt.environment.tts.select(null) }.isFailure)
+        assertFalse(corrupt.environment.tts.select(null))
     }
 
     @Test fun `the projection is recomputed from the legacy settings and never overrides a migrated catalog`() {

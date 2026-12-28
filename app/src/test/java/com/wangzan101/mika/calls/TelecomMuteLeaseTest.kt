@@ -107,7 +107,7 @@ class TelecomMuteLeaseTest {
     @Test fun shellReasonIsSpecificButNeverLeaksRawContent() {
         assertEquals("设备麦克风静音已解除，AI 已交还通话",
             shellAudioStopDiagnostic("Handset microphone was unmuted.")?.model)
-        assertEquals("Android stopped providing call audio to the AI; control was handed back to the system",
+        assertEquals("安卓停止向 AI 提供通话声音，已交还系统",
             shellAudioStopDiagnostic("Android silenced the cellular audio capture.")?.model)
         assertEquals("Device uplink is not routed to the carrier call; the system is handling the call",
             shellAudioStopDiagnostic("Uplink did not route to the telephony device (private diagnostic).")?.model)
