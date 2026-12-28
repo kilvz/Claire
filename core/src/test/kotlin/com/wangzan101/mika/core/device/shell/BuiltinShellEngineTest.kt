@@ -248,8 +248,8 @@ class BuiltinShellEngineTest {
     }
 
     /**
-     * 填错码后关掉配对框再重开(端口换了):回到配对这一步时照常重新找。找到之前留着刚应答过的端口(通知里的输入框不消失),
-     * 找到新端口就换掉它,下一次提交直接用新端口,不先在旧端口上白等。
+     * After entering a wrong code, close the pairing dialog and reopen it (the port changed): when back at the pairing step, search again as usual. Until a new port is found, keep the port that just responded (so the input field in the notification does not disappear),
+     * and once a new port is found, replace it; the next submission uses the new port directly instead of waiting in vain on the old one.
      */
     @Test
     fun afterAWrongCodeReturningToPairingFindsTheReopenedDialogsPort() = runTest {
@@ -666,7 +666,7 @@ class BuiltinShellEngineTest {
         assertEquals(0, launches())
     }
 
-    /** 电脑起的助手来了:顺带请本机端口认下钥匙,认下后记住,只问一次。 */
+    /** The assistant started by the computer arrives: also ask the local port to accept the key, remember it once accepted, and ask only once. */
     @Test
     fun usbHandoffAsksLocalPortOnce() = runTest {
         platform.localPortAccepts = true
@@ -720,7 +720,7 @@ class BuiltinShellEngineTest {
         assertEquals(1, platform.calls.count { it == "authorizeLocal" })
     }
 
-    /** 本机端口认过钥匙、没配对:助手停了 Mika 自己经端口起回来;端口没了(重启过)就让用户再运行命令。 */
+    /** Local port authenticated with the key but not paired: if the helper stopped, Claire restarts it via the port itself; if the port is gone (after a reboot), ask the user to run the command again. */
     @Test
     fun localPortRestartsHelperAndFallsBackToUsbCommand() = runTest {
         platform.localPort = true
@@ -738,7 +738,7 @@ class BuiltinShellEngineTest {
         assertEquals(0, launches())
     }
 
-    /** 没配对时电脑起的助手停了:不当作从没设置过,说它停了;Mika 自己不去起(起不来)。 */
+    /** When not paired and the helper started by the computer stops: don't treat it as never set up, say that it stopped; Claire does not try to launch it itself (it can't). */
     @Test
     fun usbHelperStoppingSaysSoAndDoesNotLaunch() = runTest {
         val e = engine()

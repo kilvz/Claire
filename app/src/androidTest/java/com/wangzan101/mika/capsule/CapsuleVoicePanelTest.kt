@@ -34,8 +34,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 说话面板([CapsuleVoicePanel]):扇形「说话」没有手指按着,面板上有一个点得到的「取消」,点了这一段丢掉、不发;
- * 长按说话时「取消」「改一改」只是拖过去的落点,点不了。用假的语音来源,不用麦克风、不去授权。
+ * Voice panel ([CapsuleVoicePanel]): the fan-shaped "Speak" has no finger pressing it; the panel shows a tappable "Cancel" — tapping it discards this segment and does not send it;
+ * During push-to-talk, "Cancel" and "Revise" are only drop targets for dragging and cannot be tapped. Uses a fake voice source: no microphone, no permission requests.
  */
 @RunWith(AndroidJUnit4::class)
 class CapsuleVoicePanelTest {
@@ -67,7 +67,7 @@ class CapsuleVoicePanelTest {
         scope.cancel()
     }
 
-    /** 开始一段说话([byTouch] 为 false 是扇形「说话」),画出面板;[onCancel] 是面板上点「取消」时调的。 */
+    /** Starts a speaking session ([byTouch] false means the fan-shaped "Speak"), draws the panel; [onCancel] is invoked when "Cancel" is tapped on the panel. */
     private fun show(byTouch: Boolean, onCancel: (() -> Unit)?) {
         compose.runOnUiThread {
             talk = CapsuleTalk(compose.activity, { voice }, scope, onResult = { d, s -> results += d to s }, micGranted = { true })
@@ -88,7 +88,7 @@ class CapsuleVoicePanelTest {
             talk.finish(CapsuleVoice.Drop.Cancel)
         }
         compose.onNodeWithTag("capsule-voice-cancel", useUnmergedTree = true).assertIsDisplayed()
-        // 没有手指可拖,「改一改」不出现
+        // No finger to drag, so "Edit" does not appear
         compose.onNodeWithText("改一改").assertDoesNotExist()
         compose.onNodeWithText("取消").assertHasClickAction().performClick()
         compose.waitForIdle()

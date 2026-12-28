@@ -1,7 +1,7 @@
 {
   "pageTitle": "Remote gateway",
   "heading": "Connect your phone",
-  "intro": "Pair Mika once. Forward CLI and MCP requests to your phone.",
+  "intro": "Pair Claire once. Forward CLI and MCP requests to your phone.",
   "pairingTitle": "Pairing",
   "ownerKey": "Owner key",
   "ownerHint": "Read owner-key on your server. This key manages pairing; use the phone’s access token in your clients.",
@@ -10,7 +10,7 @@
   "unpair": "Unpair phone",
   "pairingCode": "Pairing code",
   "codeHint": "Expires in five minutes. Use once.",
-  "phoneHint": "In Mika: Settings → Use from other AIs → Other ways to connect → Self-hosted gateway. Enter this gateway and code, then allow remote access.",
+  "phoneHint": "In Claire: Settings → Use from other AIs → Other ways to connect → Self-hosted gateway. Enter this gateway and code, then allow remote access.",
   "aboutTitle": "About this connection",
   "accessTitle": "Your phone checks access",
   "accessBody": "Use the same phone access token for LAN, remote CLI and MCP. The gateway does not issue, check or store it.",
@@ -24,7 +24,7 @@
   "confirmBody": "The remote connection will close. The access token on your phone stays unchanged. Pair again to restore forwarding.",
   "confirm": "Unpair",
   "cancel": "Cancel",
-  "codeCreated": "Enter this code in Mika to pair your phone.",
+  "codeCreated": "Enter this code in Claire to pair your phone.",
   "revoked": "Phone unpaired. Remote forwarding is off.",
   "alreadyPaired": "A phone is already paired. Unpair it before creating a new code.",
   "invalidOwner": "The owner key is incorrect. Check the key file on your server.",
@@ -34,6 +34,6 @@
   "storageError": "Couldn’t save pairing. Check the server data directory.",
   "confirmHint": "Enter the owner key again to confirm unpairing.",
   "oauthOfflineTitle": "Can’t reach the phone right now",
-  "oauthOfflineBody": "In Mika on your phone, open Settings › Use from other AIs › Other ways to connect › Self-hosted gateway and turn on “Allow remote access”. Then go back to the AI and connect again.",
-  "oauthUpdateBody": "The Mika on your phone is too old to authorize web AIs. Update Mika, then go back to the AI and connect again."
+  "oauthOfflineBody": "In Claire on your phone, open Settings › Use from other AIs › Other ways to connect › Self-hosted gateway and turn on “Allow remote access”. Then go back to the AI and connect again.",
+  "oauthUpdateBody": "The Claire on your phone is too old to authorize web AIs. Update Claire, then go back to the AI and connect again."
 }

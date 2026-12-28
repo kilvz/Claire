@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ShellGrantHintsTest {
-    /** 按厂商或品牌(大小写不论)取到点名开关的提示;认不出、读不到的走通用提示。 */
+    /** Picks the named toggle hint by manufacturer or brand (case-insensitive); unrecognized or unreadable ones fall back to the generic hint. */
     @Test
     fun picksTheVendorHintByManufacturerOrBrandAndFallsBackToGeneric() {
         assertEquals(R.string.rec_hint_oplus, ShellGrantHints.hintFor(DeviceProfile.family("OnePlus", "OnePlus")))
@@ -16,7 +16,7 @@ class ShellGrantHintsTest {
         assertEquals(R.string.rec_hint_xiaomi, ShellGrantHints.hintFor(DeviceProfile.family("unknown", "POCO")))
         assertEquals(R.string.rec_hint_generic, ShellGrantHints.hintFor(DeviceProfile.family("Google", "google")))
         assertEquals(R.string.rec_hint_generic, ShellGrantHints.hintFor(DeviceProfile.family(null, null)))
-        // 官方模拟器按档案算 Google
+        // Official emulators count as Google by profile
         assertEquals(R.string.rec_hint_generic, ShellGrantHints.hintFor(DeviceProfile.family("Xiaomi", "Xiaomi", "sdk_gphone64_arm64")))
     }
 }

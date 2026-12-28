@@ -21,7 +21,7 @@ class McpGrantTest {
 
     private fun issue() = clients.newToken().also { clients.issue(it, TokenClients.FROM_MESSAGE) }
 
-    // 和网关转来的请求一样:同一来源,没有 User-Agent。
+    // Same as a request forwarded by the gateway: same origin, no User-Agent.
     private fun post(token: String, method: String, params: String, extra: Map<String, String> = emptyMap()): JsonObject {
         val headers = mapOf("content-type" to "application/json", "authorization" to "Bearer $token") + extra
         val body = """{"jsonrpc":"2.0","id":1,"method":"$method","params":$params}"""

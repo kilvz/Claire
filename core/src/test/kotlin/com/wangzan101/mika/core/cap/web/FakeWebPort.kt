@@ -111,7 +111,7 @@ class FakeWebPort : WebPort {
         if (!downloadsAvailable) throw UnsupportedOperationException("downloads")
         return downloadList
     }
-    /** 最近一次 upload 收到的 snapshotId:核对稳定编号是否已换回端口那一屏。 */
+    /** snapshotId received by the most recent upload: verifies the stable ID has been swapped back to the port's screen. */
     var uploadSnapshotId: String? = null
     override suspend fun upload(ref: String, snapshotId: String, paths: List<String>): ActionResult {
         uploadSnapshotId = snapshotId

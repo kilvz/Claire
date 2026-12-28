@@ -14,7 +14,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SkydiveSearchFocusTest {
-    /** 唤起虚拟屏桌面带单顶与清顶复用标记;进搜索时附带搜索标志和递增编号。 */
+    /** Launching the virtual screen desktop carries single-top and clear-top reuse flags; entering search attaches a search flag and an incrementing sequence number. */
     @Test fun homeStartCommandSetsReuseFlagsAndSearchExtras() {
         val expectedFlags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         assertEquals(expectedFlags, SkydiveStage.HOME_LAUNCH_FLAGS)
@@ -30,11 +30,11 @@ class SkydiveSearchFocusTest {
         )
     }
 
-    /** 聚焦就绪在时限内到达返回成功(含启动命令返回前已回调的快路径),完成后不残留挂起等待者。 */
+    /** Returns success when focus-ready arrives within the timeout (including the fast path where the callback fires before the launch command returns); no pending waiters remain afterwards. */
     @Test fun searchFocusSucceedsWhenMatchingCallbackArrives() = runTest {
         val gate = SearchFocusGate(timeoutMs = 1_200L)
 
-        // 快路径:唤起尚未返回前桌面页已回报同编号就绪
+        // Fast path: the desktop page reports ready with the same token before launch returns
         val fast = SkydiveStage.launchHome(search = true, gate = gate) { _, token ->
             assertTrue(gate.notifyReady(token))
             true
@@ -42,7 +42,7 @@ class SkydiveSearchFocusTest {
         assertTrue(fast is ActionResult.Ok)
         assertFalse(gate.hasPending)
 
-        // 异步路径:唤起后片刻桌面页回报就绪
+        // Async path: the home page reports ready shortly after launch
         var launchedToken = 0
         val pending = async {
             SkydiveStage.launchHome(search = true, gate = gate) { _, token ->
@@ -58,7 +58,7 @@ class SkydiveSearchFocusTest {
         assertFalse(gate.hasPending)
     }
 
-    /** 搜索框聚焦超时必须返回明确失败(不静默报成功),清理等待者,且旧请求的迟到回调不能顶替下一次就绪。 */
+    /** Search box focus timeout must return an explicit failure (not silently report success), clean up waiters, and a late callback from an old request must not stand in for the next readiness. */
     @Test fun searchFocusTimeoutFailsCleanlyAndIgnoresStaleCallback() = runTest {
         val gate = SearchFocusGate(timeoutMs = 1_200L)
         var firstToken = 0
@@ -88,31 +88,31 @@ class SkydiveSearchFocusTest {
         runCurrent()
         assertTrue(secondToken > firstToken)
 
-        // 上一次超时后的旧回调迟到:必须忽略,不能让第二次误以为已聚焦
+        // A stale callback from the previous timeout arriving late: it must be ignored so the second attempt doesn't mistakenly think it is focused
         assertFalse(gate.notifyReady(firstToken))
         assertTrue(gate.hasPending)
         assertFalse(second.isCompleted)
 
-        // 只有第二次对应编号的回调才算就绪
+        // Only the callback matching the second token counts as ready
         assertTrue(gate.notifyReady(secondToken))
         assertTrue(second.await() is ActionResult.Ok)
         assertFalse(gate.hasPending)
     }
 
-    /** 唤起命令失败、协程取消或舞台关闭时都应及时清理等待者并明确失败。 */
+    /** When the launch command fails, the coroutine is cancelled, or the stage closes, the waiter must be cleaned up promptly and fail explicitly. */
     @Test fun searchFocusCleansUpOnLaunchFailureCancellationAndClose() = runTest {
         val gate = SearchFocusGate(timeoutMs = 1_200L)
 
-        // 非搜索模式不占用等待者
+        // Non-search mode does not occupy a waiter
         assertTrue(SkydiveStage.launchHome(search = false, gate = gate) { _, _ -> true } is ActionResult.Ok)
         assertEquals(ActionResult.Failed("inject_failed"), SkydiveStage.launchHome(search = false, gate = gate) { _, _ -> false })
         assertFalse(gate.hasPending)
 
-        // 搜索模式唤起失败
+        // Launch failure in search mode
         assertEquals(ActionResult.Failed("inject_failed"), SkydiveStage.launchHome(search = true, gate = gate) { _, _ -> false })
         assertFalse(gate.hasPending)
 
-        // 协程取消时清理挂起等待者
+        // Clean up pending waiters when the coroutine is cancelled
         val cancelled = async {
             SkydiveStage.launchHome(search = true, gate = gate) { _, _ -> true }
         }
@@ -122,7 +122,7 @@ class SkydiveSearchFocusTest {
         runCurrent()
         assertFalse(gate.hasPending)
 
-        // 舞台关闭时立刻结束挂起等待者并拒绝后续等待
+        // When the stage closes, immediately finish pending waiters and reject subsequent waits
         val closing = async {
             SkydiveStage.launchHome(search = true, gate = gate) { _, _ -> true }
         }

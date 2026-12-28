@@ -81,12 +81,12 @@ class ProviderStoreTest {
         val base = "https://api.deepseek.com"
         val p = s.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, base, "k1", emptyList(), nickname = "  Work  ")
         assertEquals("Work", p.nickname)
-        // 再连同一家(换 Key、不填备注):还是这一家,备注留着,不新建
+        // Connecting the same provider again (new key, no nickname): still the same provider, nickname kept, nothing new created
         val again = s.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, base, "k2", emptyList())
         assertEquals(p.id, again.id)
         assertEquals("Work", again.nickname)
         assertEquals(1, s.providers.value.size)
-        // 填了别的备注也还是这一家,只是改了备注
+        // A different nickname still resolves to the same provider, only the nickname is updated
         val renamed = s.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, base, null, emptyList(), nickname = "Home")
         assertEquals(p.id, renamed.id)
         assertEquals(1, s.providers.value.size)
@@ -502,7 +502,7 @@ class ProviderStoreTest {
     @Test fun moveFallbackPersistsAndOnlyTouchesThatRole() {
         val s = store()
         s.saveAsMain(cfg("m"), "sk-m")
-        // 没人用的配置下一次写入时会被清掉:存一个、马上放进链
+        // Unused configs are cleaned up on the next write: save one, then immediately add it to the chain
         listOf("a", "b", "c").forEachIndexed { i, id -> s.save(cfg(id), "sk-$id"); assertTrue(s.setFallback(ModelRole.Main, i, id)) }
         listOf("va", "vb").forEachIndexed { i, id ->
             s.save(cfg(id, vision = true), "sk-$id"); assertTrue(s.setFallback(ModelRole.Vision, i, id))
@@ -519,7 +519,7 @@ class ProviderStoreTest {
         assertEquals(listOf("b", "a"), s.roles.value.fallbacks(ModelRole.Light))
         assertEquals(listOf("a", "c", "b"), s.roles.value.fallbacks(ModelRole.Main))
 
-        // 越界什么也不改
+        // Out-of-range changes nothing
         assertFalse(s.moveFallback(ModelRole.Vision, 1, 2))
         assertFalse(s.moveFallback(ModelRole.Main, -1, 0))
         assertEquals(listOf("va", "vb"), s.roles.value.fallbacks(ModelRole.Vision))
@@ -571,8 +571,8 @@ class ProviderStoreTest {
     }
 
     /**
-     * 被上游拒绝(401)的 Key 报给界面:服务商详情据此标出它。重新启用后它回到轮换里;
-     * 把它移除再加回来(重新保存)也一样。多把 Key 时被拒的那把之后不再发出,由另一把接手。
+     * A Key rejected by upstream (401) is reported to the UI: the provider details mark it accordingly. After re-enabling it rejoins the rotation;
+     * removing it and adding it back (re-saving) does the same. With multiple Keys, the rejected one is no longer sent afterwards; another one takes over.
      */
     @Test fun rejectedKeyIsReportedAndRejoinsAfterEnablingItAgain() = runTest {
         val server = MockWebServer().also { it.start() }
@@ -586,11 +586,11 @@ class ProviderStoreTest {
             fun unauthorized() = MockResponse().setResponseCode(401).setBody("""{"error":{"message":"bad key"}}""")
             fun ok() = MockResponse().setHeader("Content-Type", "application/json")
                 .setBody("""{"choices":[{"message":{"content":"hi"}}]}""")
-            /** 取回接下来 [count] 次请求各自用的 Key。 */
+            /** Fetch the Key used by each of the next [count] requests. */
             fun sentKeys(count: Int): List<String> =
                 (1..count).map { server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("Authorization")!!.removePrefix("Bearer ") }
             try {
-                // 第一把被 401 拒掉,换第二把成功:两次请求各用一把
+                // The first Key is rejected with 401, the second succeeds: each request uses a different Key
                 server.enqueue(unauthorized())
                 server.enqueue(ok())
                 m.complete("s", ask, emptyList())
@@ -598,14 +598,14 @@ class ProviderStoreTest {
                 assertEquals(setOf("sk-bad", "sk-good"), setOf(rejectedKey, spare))
                 assertEquals(setOf(rejectedKey), s.rejectedProviderKeys.value[pid])
 
-                // 被拒的那把之后不再发出:再请求两次,都用另一把
+                // The rejected key is no longer sent afterwards: two more requests both use the other key
                 server.enqueue(ok())
                 server.enqueue(ok())
                 m.complete("s", ask, emptyList())
                 m.complete("s", ask, emptyList())
                 assertEquals(listOf(spare, spare), sentKeys(2))
 
-                // 重新启用后两把都回到轮换里;池是全进程共用的,别的测试留下的被拒 Key 不在这家的名单里
+                // After reactivation both keys return to rotation; the pool is shared process-wide, and rejected keys left behind by other tests are not in this provider's list
                 s.reactivateProviderKeys(pid)
                 assertEquals(emptySet<String>(), s.rejectedProviderKeys.value[pid].orEmpty())
                 server.enqueue(ok())
@@ -621,7 +621,7 @@ class ProviderStoreTest {
         }
     }
 
-    /** 把被拒的 Key 移除再加回来(界面上重新保存 Key 的做法):它重新入池,不再算被拒绝。 */
+    /** Remove a rejected Key and add it back (the way re-saving the Key in the UI works): it re-enters the pool and is no longer counted as rejected. */
     @Test fun removedAndReaddedKeyIsNoLongerRejected() {
         val s = store()
         val p = s.connect("P", ProviderConfig.Kind.OpenAiCompat, "https://p.test/v1", "k1, k2", emptyList())
@@ -642,8 +642,8 @@ class ProviderStoreTest {
     }
 
     /**
-     * 真接线:小应用页面填进目标的值存的是原字加看不见的标记,只在发给服务商的这一处包成不可信数据;
-     * 用 store 建的哪个模型都一样,发出去的请求里没有标记字符。
+     * Real wiring: the value entered into the target on the mini-app page is stored as the original text plus invisible markers, and only here, when sending to the provider, is it wrapped as untrusted data;
+     * Whichever model is built with the store, the outgoing request contains no marker characters.
      */
     @Test fun pageValuesAreWrappedOnlyOnTheWayToTheProvider() = runTest {
         val server = MockWebServer().also { it.start() }
@@ -674,7 +674,7 @@ class ProviderStoreTest {
 
     @Test fun mainFallbackChainSkipsMainItself() {
         // If an old setting listed the main model itself among the fallbacks, it is skipped when the chain is built (MK-1 B-D2).
-        // 顺序要注意:setFallback 会 prune 掉还没被引用的配置,所以先把 a 排上再存 b。
+        // Mind the order: setFallback prunes configs that aren't referenced yet, so add a first before saving b.
         val s = store()
         s.saveAsMain(cfg("a"), "sk-a")
         assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
@@ -876,7 +876,7 @@ class ProviderStoreTest {
         assertEquals(600, setups.last().readTimeoutSeconds)
     }
 
-    /** 小应用 ai 的静默上限按实际用的模型来：没配读超时是默认的 120 秒，配了就是配的那个；没模型就没有。 */
+    /** The silent timeout for the mini app ai follows the model actually used: without a configured read timeout it defaults to 120 seconds, with one it uses the configured value; with no model there is none. */
     @Test fun readTimeoutForARoleFollowsTheModelItResolvesTo() {
         val s = store()
         assertNull(s.readTimeoutMsFor(ModelRole.Main))
@@ -885,7 +885,7 @@ class ProviderStoreTest {
         assertEquals(120_000L, s.readTimeoutMsFor(ModelRole.Main))
         assertTrue(s.setModelContext(s.configFor(ModelRole.Main)!!.id, ModelContextSettings(readTimeoutSeconds = 600)))
         assertEquals(600_000L, s.readTimeoutMsFor(ModelRole.Main))
-        // 轻量没单独配时跟着主模型
+        // Light follows the main model when not configured separately
         assertEquals(600_000L, s.readTimeoutMsFor(ModelRole.Light))
     }
 
@@ -1374,7 +1374,7 @@ class ProviderStoreTest {
         """{"id":"$id","name":"$name","kind":"OpenAiCompat","baseUrl":"$url","model":"$model","toolCalls":true,"vision":$vision,""" +
             """"contextTokens":64000,"reasoning":false,"groundingVerified":false,"promptCaching":"implicit"}"""
 
-    /** 旧版本的文件:只有模型配置(没有服务商),Key 按配置 id 存。 */
+    /** Old-version file: only model configs (no providers), keys stored by config id. */
     private fun writeLegacyFiles(main: String = "c2") {
         File(tmp.root, "providers.json").writeText(
             """{"providers":[""" +
@@ -1477,7 +1477,7 @@ class ProviderStoreTest {
         assertTrue(r.sameModel(ModelRole.Main, ModelRole.Vision))
         assertTrue(RoleChoices(main = "a").sameModel(ModelRole.Main, ModelRole.Light))
         assertFalse(RoleChoices().sameModel(ModelRole.Main, ModelRole.Light))
-        // 主模型是组:轻量用主模型时算同一个,轻量另选了模型或别的组不算
+        // Main model is a group: counts as the same when light uses the main model; not the same if light picks another model or a different group
         assertTrue(RoleChoices(mainGroup = "g").sameModel(ModelRole.Main, ModelRole.Light))
         assertFalse(RoleChoices(mainGroup = "g", light = RoleChoice.Model("b")).sameModel(ModelRole.Main, ModelRole.Light))
         assertFalse(RoleChoices(mainGroup = "g", light = RoleChoice.Group("h")).sameModel(ModelRole.Main, ModelRole.Light))
@@ -1581,7 +1581,7 @@ class ProviderStoreTest {
         }
     }
 
-    /** 不用声明会话头:每个服务商建模型时都拿到对话的会话号当 `prompt_cache_key`,主模型、轻量、备援同一段对话一样,换对话就换。 */
+    /** No need to declare a session header: every provider receives the conversation's session ID as `prompt_cache_key` when building models; the main, lightweight, and fallback models share the same value within one conversation, and it changes when the conversation changes. */
     @Test
     fun promptCacheKeyFollowsTheConversationForEveryProvider() {
         val s = store()
@@ -1717,7 +1717,7 @@ class ProviderStoreTest {
 
     @Test
     fun aModelIsMeteredWithItsEndpointTariffWhicheverWayItIsBuilt() = runTest {
-        // 价目跟着端点走:当主模型建和当备援建记的是同一份
+        // The tariff follows the endpoint: whether built as the primary model or as a fallback, the same tariff is recorded
         val seen = mutableListOf<UsageSource>()
         val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, usage = { src, _ -> seen += src }) { cfg, _, _, _ -> FakeModel(cfg.capabilities) }
         val p = s.connect("DS", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com/v1", "k", listOf(ListedModel("m1")))
@@ -1729,7 +1729,7 @@ class ProviderStoreTest {
         assertEquals(seen[0], seen[1])
     }
 
-    /** 主动能力的预算:用真的账本记账、也从它查当天用量。 */
+    /** Budgets for proactive capabilities: bookkeeping uses the real ledger, and today's usage is also queried from it. */
     private class Budgets(dir: File) {
         var clock = java.time.Instant.parse("2026-11-10T04:00:00Z").toEpochMilli()
         val ledger = UsageLedger(File(dir, "usage.json"), now = { clock }, flushDelayMs = 60_000, zone = { java.time.ZoneOffset.UTC })
@@ -2011,7 +2011,7 @@ class ProviderStoreTest {
         assertNull(s.geminiDeveloperApiKey())
     }
 
-    /** 设置页存的是「第一把, 第二把」这种逗号加空格的写法,粘贴进来的也可能是换行:借出来的都只是一把。 */
+    /** The settings page stores keys in the "first, second" comma-plus-space form, and pasted input may also use newlines: only a single key is borrowed. */
     @Test fun geminiDeveloperApiKeyTakesOneKeyFromAMultiKeyProvider() {
         val s = store()
         val gem = s.connect(

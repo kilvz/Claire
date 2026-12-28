@@ -40,7 +40,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(props, {"mikaReleaseStorePassword": "ab=c", "sdk.dir": "/sdk"})
 
     def test_apk_names_match_the_published_assets(self):
-        self.assertEqual(release.apk_names("0.1.55"), ["Mika-v0.1.55.apk", "Mika-v0.1.55-arm64.apk"])
+        self.assertEqual(release.apk_names("0.1.55"), ["Claire-v0.1.55.apk", "Claire-v0.1.55-arm64.apk"])
 
 
 if __name__ == "__main__":

@@ -56,7 +56,7 @@ class OpenAiRealtimeSpeechTest {
         assertEquals("24000", output["format"]!!.jsonObject["rate"]!!.jsonPrimitive.content)
         assertEquals("marin", output.text("voice"))
         assertEquals("1.5", output["speed"]!!.jsonPrimitive.content)
-        // Realtime 自己有的声音、自定义声音原样
+        // Realtime's own voices and custom voices are passed through as-is
         assertEquals("coral", OpenAiCallProtocol.speechVoice("coral"))
         assertEquals("my-clone", OpenAiCallProtocol.speechVoice("my-clone"))
 

@@ -1,4 +1,4 @@
-"""Run with --device SERIAL on an unlocked API 36 device with Mika installed.
+"""Run with --device SERIAL on an unlocked API 36 device with Claire installed.
 
 Exercise the real app_process entry point. Instrumentation supplies its own
 main Looper and cannot reproduce a missing one in the shell process.

@@ -70,19 +70,19 @@ class ContextBuilderTest {
 
     @Test fun startCarriesMiniAppsIndex() {
         val s = ContextBuilder().start("记一笔", memory = "记忆", knowledge = listOf(app("a")), miniapps = "x", skillsIndex = "索引")
-        // 小应用索引在任务原话之后、技能索引之前;任务层、参考资料、压缩时保留
+        // Mini-apps index comes after the task utterance and before the skills index; task layer, reference material, kept on compaction
         assertEquals(listOf(ContextKind.Memory, null, ContextKind.AppKnowledge, ContextKind.MiniApps, ContextKind.SkillsIndex),
             s.messages.map { ContextBuilder.kindOf(it) })
         val t = text(s.messages[3])
         assertTrue(t, t.startsWith("<context kind=\"miniapps\" source=\"mini apps\" trust=\"${Trust.Reference.label}\">\n"))
         assertEquals("x", ContextBuilder.bodyOf(s.messages[3]))
         assertTrue(ContextKind.MiniApps.pinned && ContextKind.MiniApps.layer == ContextLayer.Task)
-        // 任务层:总额用完也整段给,不截
+        // Task layer: given in full even when the total budget is used up, never truncated
         val big = ContextBuilder(ContextBudget(total = 100)).start("t", memory = "忆".repeat(500), miniapps = "索".repeat(800))
         assertEquals("索".repeat(800), ContextBuilder.bodyOf(big.messages.single { ContextBuilder.kindOf(it) == ContextKind.MiniApps }))
-        // 不给就没有这一段
+        // Omitted when not provided
         assertTrue(ContextBuilder().start("t").messages.none { ContextBuilder.kindOf(it) == ContextKind.MiniApps })
-        // 主循环把构造时给的索引原样放进开局
+        // The main loop places the index given at construction into the opening messages as-is
         val model = FakeModel(com.wangzan101.mika.core.testing.answerReply("ok"))
         runBlocking { AgentLoop(model, toolDispatcher(FakeScreen()), "B", miniapps = "ledger-3f9a · 账本").run("记一笔") }
         val first = model.requests.first().withoutRuntime()
@@ -95,7 +95,7 @@ class ContextBuilderTest {
         val long = "字".repeat(KNOWLEDGE_BODY_LIMIT * 2)
         val s = ContextBuilder().start("t", knowledge = listOf(app("a", body = long)))
         val body = ContextBuilder.bodyOf(s.messages[1])!!
-        // 截后连同截断说明不超过上限,且几乎用满
+        // After truncation, including the truncation note, it stays within the limit and is nearly full
         assertTrue(body.startsWith("字".repeat(KNOWLEDGE_BODY_LIMIT)))
         assertTrue(body.endsWith("\n" + KNOWLEDGE_TRUNCATED_HINT))
         assertTrue("${TokenEstimate.of(body)}", TokenEstimate.of(body) in KNOWLEDGE_BODY_LIMIT - 5..KNOWLEDGE_BODY_LIMIT)
@@ -155,7 +155,7 @@ class ContextBuilderTest {
         assertTrue(on, "an https link on yt.com, y.tu" in on && "package com.yt" in on && "link_unresolved" in on)
         val off = ContextBuilder.bodyOf(ContextBuilder().knowledge(e, "", withLinks = false)!!)!!
         assertFalse("Web links:" in off)
-        // 没有关联站点的 App 不写这一行
+        // Apps with no associated site don't get this line
         assertFalse("Web links:" in ContextBuilder.bodyOf(ContextBuilder().knowledge(app("b"), "", withLinks = true)!!)!!)
     }
 
@@ -185,13 +185,13 @@ class ContextBuilderTest {
         assertEquals("Local time: 1970-01-01 00:00 Thursday", last("   "))
     }
 
-    // 摘录按单元截到 60 个:切点落在 emoji 中间时退一格,不以半个代理结尾;emoji 整个在上限之内的照旧
+    // Excerpts are truncated to 60 units: if the cut lands inside an emoji, back off one unit so it never ends with half a surrogate; emojis fully within the limit are kept as is
     @Test fun anExcerptIsNotCutInsideAnEmoji() {
         assertEquals("x".repeat(59) + "…", ContextBuilder.excerpt("x".repeat(59) + "🎉还有"))
         assertEquals("x".repeat(58) + "🎉", ContextBuilder.excerpt("x".repeat(58) + "🎉"))
     }
 
-    // 从通知里得来的那一段:自己的种类和可信度说明,和「用户告诉你的」分开;排在记忆之后、用户的话之前;没有就不带
+    // The piece from notifications: its own kind and trustworthiness note, kept separate from what the user told you; placed after memory and before the user's words; omitted when absent
     @Test fun observedPieceIsSeparateFromMemoryAndComesBeforeTheTask() {
         val s = ContextBuilder().start("帮我查天气", priorTurns = "之前", memory = "记忆", observed = "Today so far:\n- x", channel = "可用渠道:…")
         assertEquals(listOf(ContextKind.PriorTurns, ContextKind.Memory, ContextKind.Observed, null, ContextKind.Channel), s.messages.map { ContextBuilder.kindOf(it) })
@@ -216,7 +216,7 @@ class ContextBuilderTest {
         assertTrue(ContextBuilder.bodyOf(piece)!!.endsWith("</untrusted>"))
     }
 
-    // 任务不是用户当场说的(电脑派来、自动化触发):原文前一段 Mika 的来源说明,和原文一起留着,压缩不折掉
+    // Task was not said by the user on the spot (sent by a program, automation-triggered): the preceding Claire source note in the original text stays with the original text and is not folded away during compaction
     @Test fun taskSourceIsPinnedMikaPieceRightBeforeTheTask() {
         val s = ContextBuilder(zone = utc).start("读包,没有包就自己判断", memory = "只按电脑给的包做", taskSource = "sent by a program", channel = "可用渠道:…")
         assertEquals(listOf(ContextKind.Memory, ContextKind.TaskSource, null, ContextKind.Channel), s.messages.map { ContextBuilder.kindOf(it) })

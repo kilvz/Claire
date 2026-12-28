@@ -22,8 +22,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 通话静默到点前那句「还在不在」交给会话的 sendCue。Gemini Live 的提示走 realtimeInput.text:模型读了用自己的话说。
- * 协议不给文字输入编号,回话按先后认——发出去之后模型先开口、再说完的那一轮算说完。
+ * The "are you still there" line before the call-silence timeout is handed to the session's sendCue. Gemini Live cues go through realtimeInput.text: the model reads it and says it in its own words.
+ * The protocol doesn't number text inputs, so replies are matched in order — the turn where the model speaks first after sending and then finishes counts as done.
  */
 class GeminiLiveCueTest {
     private class RecordingWebSocket : WebSocket {
@@ -40,13 +40,13 @@ class GeminiLiveCueTest {
 
     private val pcm = Base64.getEncoder().encodeToString(ByteArray(32))
 
-    /** 模型开口:一段声音加一句回复转写。 */
+    /** Model speaks: a chunk of audio plus a reply transcription. */
     private fun speech() = """{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm;rate=24000",""" +
         """"data":"$pcm"}}]},"outputTranscription":{"text":"Are you still there?"}}}"""
     private val done = """{"serverContent":{"turnComplete":true}}"""
     private val cut = """{"serverContent":{"interrupted":true}}"""
 
-    /** 一路已就绪的会话:有人收着事件(通道只有 32 格,没人收会判背压),套接字只记就绪之后发出去的帧。 */
+    /** A ready session: someone is consuming events (the channel has only 32 slots, so nobody consuming triggers backpressure); the socket only records frames sent after it became ready. */
     private class Live {
         val session = GeminiLiveSession("gemini-3.8-live", "Kore", "sys", emptyList())
         val socket = RecordingWebSocket()
@@ -62,7 +62,7 @@ class GeminiLiveCueTest {
 
         fun hear(frame: String) = session.listener.onMessage(socket, frame)
 
-        /** 发出去的文字输入(去掉开场白之类)。 */
+        /** Text inputs that were sent out (excluding the opening greeting and the like). */
         fun liveTexts(): List<String> = socket.sent
             .map { Json.parseToJsonElement(it).jsonObject }
             .filter { "realtimeInput" in it }
@@ -87,10 +87,10 @@ class GeminiLiveCueTest {
     @Test fun cueSentWhileTheModelSpeaksWaitsForThatReplyToEnd() = runBlocking {
         val live = Live().also { it.open(this) }
         try {
-            live.hear(speech()) // 模型正在说的话
+            live.hear(speech()) // what the model is currently saying
             val ended = mutableListOf<Boolean>()
             assertTrue(live.session.sendCue("Ask.") { ended += it })
-            live.hear(done) // 手上这句说完了:文字输入没打断它,这一轮不是对提示的回话
+            live.hear(done) // the current utterance finished: the text input did not interrupt it, and this turn is not a reply to the cue
             assertTrue(ended.isEmpty())
             live.hear(speech())
             live.hear(done)
@@ -108,7 +108,7 @@ class GeminiLiveCueTest {
             live.hear(speech())
             live.hear(cut)
             assertEquals(listOf(false), ended)
-            live.hear(done) // 被打断的一轮随后也补一次 turnComplete,不再回第二次
+            live.hear(done) // the interrupted turn later also emits one turnComplete, and does not reply a second time
             live.hear(speech())
             live.hear(done)
             assertEquals(listOf(false), ended)

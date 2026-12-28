@@ -252,7 +252,7 @@ class BackupEngineTest {
         assertTrue(manifest.entries.any { it.path == "files/proactive/topics.bin" && it.alias == "mika-proactive-topics" })
         assertTrue(manifest.skippedProviderKeys.isEmpty())
         assertTrue(manifest.skippedPrefs.isEmpty())
-        // 任务记忆在盘上是 task_memory/task_memory.bin:导出时要按 mika-memory 解密,不能把原机密文打进 ZIP。
+        // Task memory is stored on disk as task_memory/task_memory.bin: export must decrypt it as mika-memory and must not pack the original ciphertext into the ZIP.
         assertEquals("task-plain", String(readZip(zip).getValue("files/task_memory/task_memory.bin")))
 
         assertEquals("""{"services":[],"providers":[{"id":"c1"}]}""", File(dstFiles, "settings/providers.json").readText())
@@ -299,9 +299,9 @@ class BackupEngineTest {
     }
 
     /**
-     * 跨会话任务记忆真实的落盘路径是 task_memory/task_memory.bin。导出时按 mika-memory 解密(manifest 标
-     * encrypted=true、alias 对),导入时用新装的密钥重加密;新密钥经生产读取端 [TaskMemoryFile] 能读回原内容,
-     * 旧密钥读不了恢复后的文件。
+     * The real on-disk path of cross-session task memory is task_memory/task_memory.bin. On export it is decrypted with mika-memory (the manifest marks
+     * encrypted=true and the alias matches), and on import it is re-encrypted with the newly installed key; the new key can read back the original content via the production reader [TaskMemoryFile],
+     * while the old key cannot read the restored file.
      */
     @Test fun taskMemorySurvivesBackupWithNewKeyAtItsRealPath() {
         val srcFiles = tmp.newFolder("task-memory-src")
@@ -328,12 +328,12 @@ class BackupEngineTest {
                 it.path == "files/task_memory/task_memory.bin" && it.encrypted && it.alias == "mika-memory"
             },
         )
-        // 导出的是明文:ZIP 内容能按生产序列化格式直接读回。
+        // The export is plaintext: the ZIP contents can be read back directly in the production serialization format.
         val serializer = ListSerializer(TaskMemory.serializer())
         val exported = String(readZip(out.toByteArray()).getValue("files/task_memory/task_memory.bin"), Charsets.UTF_8)
         assertEquals(items, Json.decodeFromString(serializer, exported))
 
-        // 新装(密钥不同):导入后用新密钥重加密。
+        // Fresh install (different key): re-encrypt with the new key after import.
         val dstFiles = tmp.newFolder("task-memory-dst")
         engine(dstFiles, tmp.newFolder("task-memory-dst-prefs"), importCipher)
             .import(ByteArrayInputStream(out.toByteArray()), replace = false)
@@ -344,13 +344,13 @@ class BackupEngineTest {
             runCatching { exportCipher.decrypt(restoredBytes) }.isFailure,
         )
 
-        // 生产的读取端用新密钥读得回原任务记忆。
+        // The production reader can read back the original task memory with the new key.
         assertEquals(items, TaskMemoryFile(dstFiles, importCipher) { 0L }.load())
     }
 
     /**
-     * 出图、视频服务的 Key 存成「服务 id → 密文」的 JSON(值是 JSON 映射,每个值一段密文)。
-     * 导出时逐项解成明文,导入时用新装的密钥逐项重加密;旧密钥解不开恢复后的值。
+     * Keys for image-generation and video services are stored as JSON mapping "service id → ciphertext" (the value is a JSON map, each value a ciphertext).
+     * On export each entry is decrypted to plaintext; on import each entry is re-encrypted with the newly installed key; the old key cannot decrypt the restored values.
      */
     @Test fun mediaServiceKeyMapsSurviveBackupWithNewKey() {
         val srcFiles = tmp.newFolder("media-src")
@@ -452,16 +452,16 @@ class BackupEngineTest {
             }
             fail("an oversized export must be refused")
         } catch (e: BackupTooLargeException) {
-            // 界面靠这个类型说明「超过大小上限」,不再当成普通的保存失败
+            // The UI relies on this type to report "exceeds the size limit" instead of treating it as a generic save failure
             assertEquals(BackupEngine.MAX_BACKUP_BYTES, e.limitBytes)
             assertTrue(e.message!!.contains("too large"))
         }
-        // 超限在打开目标文件之前就失败:用户选中的文件(可能原来就有一份)不会被清掉
+        // The limit is enforced before the destination file is opened: the file the user picked (which may already exist) is not wiped
         assertFalse("the destination must stay unopened when the backup is too large", opened)
         assertEquals(0, out.size())
     }
 
-    /** 导出和导入按同一个口径算大小(manifest 也算):数据本身刚好不超、加上 manifest 才超的备份,导出时就拒绝,不产出自己导不回来的包。 */
+    /** Export and import measure size the same way (the manifest counts too): a backup whose data alone fits but exceeds the limit once the manifest is added is refused at export time, so we never produce a package we cannot import back. */
     @Test fun exportCountsTheManifestAgainstTheLimitLikeImportDoes() {
         val srcFiles = tmp.newFolder("edge-src-files")
         val edge = File(srcFiles, "conversations/edge.json").also { it.parentFile.mkdirs() }
@@ -740,7 +740,7 @@ class BackupEngineTest {
         val dstFiles = tmp.newFolder("files-same-dst-files")
         val dstPrefs = tmp.newFolder("files-same-dst-prefs")
         dstFiles.write("settings/model-groups.json", """{"groups":[]}""")
-        // 同样的明文，用这台机器的密钥加密：密文不同，内容相同
+        // Same plaintext encrypted with this machine's key: different ciphertext, same content
         dstFiles.write("memory/memory.bin", importCipher.encrypt("memory-plain".toByteArray()))
 
         engine(dstFiles, dstPrefs, importCipher).import(ByteArrayInputStream(zip), replace = false)
@@ -760,7 +760,7 @@ class BackupEngineTest {
         assertTrue(readZip(zip).keys.none { it.contains("voice-models") })
         assertTrue(exported.excluded.any { it.startsWith("voice-models/") })
 
-        // 用备份覆盖时,本机已下好的语音包不被清掉
+        // When overwriting with a backup, voice packs already downloaded on this device are not wiped
         val dstFiles = tmp.newFolder("voice-target")
         val dstPrefs = tmp.newFolder("voice-target-prefs")
         dstFiles.write("voice-models/sensevoice-small-int8/1/tokens.txt", "keep")
@@ -768,7 +768,7 @@ class BackupEngineTest {
         assertEquals("keep", File(dstFiles, "voice-models/sensevoice-small-int8/1/tokens.txt").readText())
     }
 
-    /** 运行截图和个人回放是只在本机有用的大块媒体:按相对路径排除,同名目录在别处照常备份;覆盖导入不清本机的。 */
+    /** Runtime screenshots and personal replays are bulky media only useful on this device: excluded by relative path, same-named directories elsewhere are backed up as usual; overwrite import does not clear the local ones. */
     @Test fun bulkyMediaDirsNotBackedUpByPath() {
         val srcFiles = tmp.newFolder("media-source")
         val srcPrefs = tmp.newFolder("media-source-prefs")
@@ -791,7 +791,7 @@ class BackupEngineTest {
         assertEquals("local", File(dstFiles, "runs/r9/screens/0001.jpg").readText())
     }
 
-    /** 录音是分块加密、换机后解不开,而且体积大;整目录不进备份,覆盖导入时也不清掉本机已有的录音。 */
+    /** Recordings are chunk-encrypted and cannot be decrypted on another device, and they are large; the whole directory is excluded from backup, and overwrite import does not clear existing local recordings either. */
     @Test fun callRecordingsNotBackedUp() {
         val srcFiles = tmp.newFolder("recording-source")
         val srcPrefs = tmp.newFolder("recording-source-prefs")
@@ -893,7 +893,7 @@ class BackupEngineTest {
         assertTrue(File(dstPrefs, "mika_voice_model_catalog.xml").readText().contains("tts_fallback_order"))
     }
 
-    /** 小应用登记、库和版本文件与数据来源排的计划(triggers-v3.json)一起进备份、一起恢复:恢复后登记里的计划编号和计划对得上。 */
+    /** Small-app registry, library and version files are backed up and restored together with the data-source schedule (triggers-v3.json): after restore, the schedule IDs in the registry match the schedules. */
     @Test fun miniappsDirIsIncluded() {
         val srcFiles = tmp.newFolder("mini-src-files")
         val srcPrefs = tmp.newFolder("mini-src-prefs")
@@ -920,7 +920,7 @@ class BackupEngineTest {
         assertTrue(File(dstFiles, "miniapps/ledger-1a2b/data/app.db").readBytes().contentEquals(byteArrayOf(1, 2, 3)))
     }
 
-    /** 导出先跑 beforeExport(小应用库把 WAL 写回主库),再读文件:备份里是写回之后的库。 */
+    /** Export runs beforeExport first (the small app database writes the WAL back to the main database), then reads the files: the backup holds the database after the write-back. */
     @Test fun exportRunsItsHookBeforeReadingFiles() {
         val srcFiles = tmp.newFolder("hook-src-files")
         val srcPrefs = tmp.newFolder("hook-src-prefs")
@@ -932,7 +932,7 @@ class BackupEngineTest {
         assertEquals("after checkpoint", String(readZip(out.toByteArray()).getValue("files/miniapps/a-1234/data/app.db")))
     }
 
-    /** beforeExport 出错(小应用库写回失败)不挡整个 App 的备份:照样导出盘上的文件,错误交给 onHookError 记下。 */
+    /** A beforeExport failure (the small app database write-back fails) does not block the whole App backup: files on disk are still exported, and the error is recorded via onHookError. */
     @Test fun exportHookFailureDoesNotBlockBackup() {
         val srcFiles = tmp.newFolder("hookfail-src-files")
         val srcPrefs = tmp.newFolder("hookfail-src-prefs")
@@ -949,7 +949,7 @@ class BackupEngineTest {
         assertEquals(listOf("checkpoint failed"), logged.map { it.message })
     }
 
-    /** 导入:全部暂存好了才放开旧文件(关小应用库的连接),换完再通知重开;放开时盘上还是旧的,重开时已是新的。 */
+    /** Import: release the old files only after everything is staged (closing the mini-app library's connections), then notify to reopen after the swap; at release time the disk still holds the old files, at reopen time it already holds the new ones. */
     @Test fun importReleasesBeforeReplacingAndRestoresAfter() {
         val srcFiles = tmp.newFolder("imp-src-files")
         val srcPrefs = tmp.newFolder("imp-src-prefs")
@@ -969,7 +969,7 @@ class BackupEngineTest {
         assertEquals(listOf("release:OLD", "restored:NEW"), calls)
     }
 
-    /** 导入成功才通知重开,并且先让进程里缓存的偏好重读:之后任何一次写入都不该再把导入前的设置写回去。 */
+    /** Notify to reopen only after the import succeeds, and first make the process's cached preferences re-read: afterwards no write should ever put the pre-import settings back. */
     @Test fun importReloadsCachedPrefsAfterReplacingFiles() {
         val srcFiles = tmp.newFolder("reload-src-files")
         val srcPrefs = tmp.newFolder("reload-src-prefs")
@@ -989,8 +989,8 @@ class BackupEngineTest {
     }
 
     /**
-     * 重读的范围是导入前后盘上偏好文件的并集：「全部替换」删掉的（备份里没有）也要重读成空的，
-     * 不然退出时进程里的旧值又被写回、文件被重新建出来；只在备份里有的新文件同样要重读。
+     * The reloaded range is the union of preference files on disk before and after import: files deleted by "Replace all" (not in the backup) must also be reloaded as empty,
+     * otherwise the old in-process values get written back on exit and the files are recreated; new files that exist only in the backup must likewise be reloaded.
      */
     @Test fun importReloadsPrefsBeforeAndAfterIncludingOnesReplaceDeleted() {
         val srcFiles = tmp.newFolder("union-src-files")
@@ -1016,7 +1016,7 @@ class BackupEngineTest {
         assertFalse("replace all removes prefs the backup does not have before they are reloaded", deviceOnlyOnDisk)
     }
 
-    /** 导入失败(暂存时就坏了):旧文件没动,不重读,也不通知重开。 */
+    /** Import failed (already broken at staging time): old files untouched, no re-read, no reopen notification. */
     @Test fun failedImportDoesNotRunRestoreHooks() {
         val srcFiles = tmp.newFolder("bad-src-files")
         val srcPrefs = tmp.newFolder("bad-src-prefs")
@@ -1036,7 +1036,7 @@ class BackupEngineTest {
         assertEquals(emptyList<String>(), calls)
     }
 
-    /** 换文件换到一半失败(一个目标删不掉):连接已经放开过,照样通知重开,让小应用按盘上的文件对齐;导入照样报失败。 */
+    /** Replacing files failed halfway (one target can't be deleted): the connection was already released, still notify reopen so mini-apps align with the files on disk; import still reports failure. */
     @Test fun replaceFailureStillRestores() {
         val srcFiles = tmp.newFolder("half-src-files")
         val srcPrefs = tmp.newFolder("half-src-prefs")
@@ -1045,7 +1045,7 @@ class BackupEngineTest {
         val zip = exportBytes(srcFiles, srcPrefs)
 
         val dstFiles = tmp.newFolder("half-dst-files")
-        // 目标是个非空目录:File.delete() 删不掉,换到它时失败
+        // Target is a non-empty directory: File.delete() can't remove it, so swapping to it fails
         dstFiles.write("stuck/inner", "x")
         val calls = mutableListOf<String>()
         try {
@@ -1061,7 +1061,7 @@ class BackupEngineTest {
         assertEquals(listOf("release", "restored"), calls)
     }
 
-    /** 换文件换到一半失败:已经换上的新文件撤掉、旧文件原样回来,还没轮到的也不动;排除障碍后再导入照常成功,不留暂存和留底文件。 */
+    /** Failure halfway through swapping files: newly swapped-in files are removed, old files come back as they were, and files not yet reached are left untouched; after clearing the obstacle, importing succeeds as usual, leaving no staging or backup files. */
     @Test fun replaceFailureRestoresTheFilesAlreadyReplaced() {
         val srcFiles = tmp.newFolder("undo-src-files")
         val srcPrefs = tmp.newFolder("undo-src-prefs")
@@ -1071,7 +1071,7 @@ class BackupEngineTest {
 
         val dstFiles = tmp.newFolder("undo-dst-files")
         val dstPrefs = tmp.newFolder("undo-dst-prefs")
-        // 按路径顺序先换 a/first.json,再换 stuck;stuck 是个非空目录,换到它时失败
+        // In path order, swap a/first.json first, then stuck; stuck is a non-empty directory, so swapping it fails
         dstFiles.write("a/first.json", "OLD")
         dstFiles.write("local-only.json", "OLD ONLY")
         dstFiles.write("stuck/inner", "x")
@@ -1096,7 +1096,7 @@ class BackupEngineTest {
         assertEquals(emptyList<File>(), leftovers())
     }
 
-    /** 重开时出错(例如通知监听对不上)不算导入失败:文件已经换好了。 */
+    /** An error while reopening (e.g. notification listener mismatch) does not count as an import failure: the files have already been swapped. */
     @Test fun restoreHookFailureDoesNotFailTheImport() {
         val srcFiles = tmp.newFolder("thr-src-files")
         val srcPrefs = tmp.newFolder("thr-src-prefs")
@@ -1108,7 +1108,7 @@ class BackupEngineTest {
         assertEquals("{}", File(dstFiles, "miniapps/index.json").readText())
     }
 
-    /** 导入成功才记下「这个进程已经恢复过备份」:界面从这一刻起只留「关闭 Mika」一个出口。 */
+    /** Only a successful import records that "this process has restored a backup": from that point on the UI offers only one exit, "Close Claire". */
     @Test fun successfulImportReportsTheRestoreToTheProcess() {
         val srcFiles = tmp.newFolder("gate-src-files")
         val srcPrefs = tmp.newFolder("gate-src-prefs")
@@ -1125,7 +1125,7 @@ class BackupEngineTest {
         assertTrue(reported.single().entries.any { it.path == "files/miniapps/index.json" })
     }
 
-    /** 导入失败时盘上还是旧数据,进程里的那份也对得上:什么都不用记,界面照常可用。 */
+    /** When an import fails, the data on disk is still the old data, and the in-process copy matches it too: nothing needs to be recorded, and the UI stays usable as usual. */
     @Test fun failedImportDoesNotReportARestore() {
         val srcFiles = tmp.newFolder("gatefail-src-files")
         val srcPrefs = tmp.newFolder("gatefail-src-prefs")
@@ -1145,7 +1145,7 @@ class BackupEngineTest {
         assertEquals(emptyList<BackupManifest>(), reported)
     }
 
-    /** 导出不做任何恢复:导出的进程照常可用。 */
+    /** Export performs no restore: the exporting process stays usable as usual. */
     @Test fun exportDoesNotReportARestore() {
         val srcFiles = tmp.newFolder("gate-export-files")
         val srcPrefs = tmp.newFolder("gate-export-prefs")
@@ -1156,7 +1156,7 @@ class BackupEngineTest {
         assertEquals(emptyList<BackupManifest>(), reported)
     }
 
-    /** 导入边解压边查累计大小:一个解开后超限的条目(压缩包本身很小)解到上限就停,盘上的数据不动,暂存目录不留东西。 */
+    /** Import checks cumulative size while unpacking: an entry that exceeds the limit once unpacked (the archive itself is tiny) stops at the limit, data on disk is untouched, and nothing is left in the spool directory. */
     @Test fun importStopsUnpackingAtTheLimitAndLeavesNoSpool() {
         val srcFiles = tmp.newFolder("bomb-src-files")
         val srcPrefs = tmp.newFolder("bomb-src-prefs")
@@ -1190,7 +1190,7 @@ class BackupEngineTest {
         assertEquals(listOf("memory"), dstFiles.list()!!.toList())
         assertEquals(emptyList<String>(), spool.list()!!.toList())
 
-        // 同一个引擎照常导回一份正常的备份
+        // The same engine imports a normal backup as usual
         engineWithSpool(dstFiles, dstPrefs, importCipher).import(ByteArrayInputStream(good), replace = true)
         assertTrue(File(dstFiles, "settings/providers.json").isFile)
         assertEquals(emptyList<String>(), spool.list()!!.toList())

@@ -73,7 +73,7 @@ abstract class WorkspaceFileGateContract {
     }
 
     @Test fun creatingBuildsAMissingRootFolder() {
-        // 新对话还没用过沙箱时工作区目录本身还不存在:新建、编号新建、写入、建目录都先把根目录建好
+        // When a new conversation hasn't used the sandbox yet, the workspace directory itself doesn't exist: createNew, numbered createNew, write, and mkdir all create the root directory first
         val fresh = File(tmp, "fresh/ws")
         gate.createNew(fresh, "out/image/a.png").use { it.write("1".toByteArray()) }
         assertEquals("1", File(fresh, "out/image/a.png").readText())
@@ -82,7 +82,7 @@ abstract class WorkspaceFileGateContract {
         assertTrue(File(other, "out/audio/a.mp3").isFile)
         gate.openWrite(File(tmp, "fresh3"), "a.txt", append = false).use { it.write("x".toByteArray()) }
         assertEquals("x", File(tmp, "fresh3/a.txt").readText())
-        // 读不建
+        // reading does not create it
         val missing = File(tmp, "missing")
         assertEquals("file_not_found", code { gate.openRead(missing, "a.txt").close() })
         assertFalse(missing.exists())
@@ -156,13 +156,13 @@ abstract class WorkspaceFileGateContract {
         assertTrue(File(ws, "docs").list()!!.none { it.startsWith(".mika-new-") })
     }
 
-    /** 改名这一步失败(磁盘满、进程被杀前的最后一次系统调用):replace 报错,原文件原样,临时文件删掉。 */
+    /** The rename step fails (disk full, the last syscall before the process is killed): replace throws, the original file is left as-is, and the temp file is deleted. */
     @Test fun replaceFailureLeavesTheOriginalAndNoTempFile() {
         File(ws, "docs").mkdirs()
         File(ws, "docs/a.txt").writeText("original")
         val failing = object : FdSys by sys {
             override fun rename(dir: OpenFd, from: String, to: String) {
-                // 改名之前原文件仍是旧内容:没有先截断
+                // Before the rename the original file still has the old content: it was not truncated first
                 assertEquals("original", File(ws, "docs/a.txt").readText())
                 throw IOException("disk full")
             }
@@ -171,7 +171,7 @@ abstract class WorkspaceFileGateContract {
             WorkspaceFileGate(failing).replace(ws, "docs/a.txt", "new".toByteArray())
             fail("expected the replace to fail")
         } catch (e: IOException) {
-            // 预期:改名失败原样抛出
+            // Expected: the rename failure is rethrown as-is
         }
         assertEquals("original", File(ws, "docs/a.txt").readText())
         assertTrue(File(ws, "docs").list()!!.none { it.startsWith(".mika-new-") })

@@ -67,8 +67,8 @@ class StorageStatsQueryTest {
 
     private fun row(pkg: String, bytes: Long) = StorageRow(pkg, pkg, bytes, 0, 0)
 
-    // 没开「使用情况访问」:查 Mika 自己(同 uid)照样成功,查别的应用被拒。不能返回只有 Mika 一项的列表,
-    // 要在第一个被拒的应用上就抛出(工具据此补授权重试,仍不行报 permission_missing),也不再把余下几百个包挨个查一遍
+    // With "Usage access" off: querying Claire itself (same uid) still succeeds, querying other apps is denied. Must not return a list containing only Claire,
+    // must throw on the first denied app (the tool then requests permission and retries, reporting permission_missing if still failing), and must not query the remaining hundreds of packages one by one
     @Test fun missingPermissionThrowsInsteadOfListingOnlyMika() = runTest {
         val queried = mutableListOf<String>()
         val installed = listOf("com.wangzan101.mika", "com.other.a", "com.other.b", "com.other.c")
@@ -83,7 +83,7 @@ class StorageStatsQueryTest {
         }
     }
 
-    // 有权限时按总量倒序取前几项;个别包的其它失败记下来,不影响其余
+    // With permission, take the top entries sorted by total descending; other failures for individual packages are recorded without affecting the rest
     @Test fun ranksReadableAppsAndKeepsOtherFailures() = runTest {
         val out = storageReport(listOf("a", "b", "c", "d"), 2, { it }) { pkg ->
             when (pkg) {
@@ -96,7 +96,7 @@ class StorageStatsQueryTest {
         assertEquals(1, out["failed_packages"]!!.jsonPrimitive.int)
     }
 
-    // 任务取消了就不再往下查
+    // Stop querying once the job is cancelled
     @Test fun stopsQueryingOnceCancelled() {
         val job = Job()
         var queried = 0

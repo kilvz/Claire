@@ -109,7 +109,7 @@ class AgentLoopTakeoverTest {
     }
 
     @Test fun skippedIsNotSuccess() = runTest {
-        // 跳过后工具结果如实告诉模型接管被跳过、不算办成;证据的接管清单里也记着
+        // After a skip, the tool result honestly tells the model the takeover was skipped and not counted as done; the evidence's takeover list records it too
         val main = FakeModel(tools(takeover("""{"reason":"payment","message":"请付款","amount":"¥89.00"}""")), finish())
         val (_, l) = handBack(HandBack(HandBackOutcome.skipped), main)
         val r = main.takeoverResult()

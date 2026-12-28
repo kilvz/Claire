@@ -9,8 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 模型把工具调用标记吐进正文时的清洗与还原。通用规则([everyFormat] 开头的几条)对登记的每一种写法都成立:
- * 还原成调用、标记之外的正文留着、回复标成要调用工具;其余几条钉各种写法自己的解析细节。
+ * Cleaning and restoration when the model leaks tool-call markup into the body text. The general rules (the first few starting with [everyFormat]) hold for every registered format:
+ * restored into a call, text outside the markup kept, the reply marked as calling a tool; the remaining ones pin down each format's own parsing details.
  * The samples follow leaked output actually seen (doubled-pipe DSML, call name memory_write, a tool that does not exist).
  */
 class LeakedToolMarkupTest {
@@ -21,7 +21,7 @@ class LeakedToolMarkupTest {
         "<${bars}DSML${bars} parameter name=\"reason\" string=\"true\">用户要求把公式写进记忆</${bars}DSML${bars} parameter>" +
         "</${bars}DSML${bars} invoke></${bars}DSML${bars} calls>"
 
-    /** 每一种登记的写法各一个样本,都是调用 `phone_tap`、参数 `ref = a1`。 */
+    /** One sample per registered format, each calling `phone_tap` with parameter `ref = a1`. */
     private val everyFormat = mapOf(
         "DSML" to "<｜DSML｜invoke name=\"phone_tap\"><｜DSML｜parameter name=\"ref\" string=\"true\">a1</｜DSML｜parameter></｜DSML｜invoke>",
         "DSML 双竖线" to "<${bars}DSML${bars} calls><${bars}DSML${bars} invoke name=\"phone_tap\">" +
@@ -48,7 +48,7 @@ class LeakedToolMarkupTest {
         }
     }
 
-    /** 思考里漏出来的只剥掉、不当成调用;没有标记的思考块原样留着,带着回传要用的签名。 */
+    /** Markup leaked inside thinking is only stripped, not treated as a call; thinking blocks without markup are kept as-is, with the signature needed for sending back. */
     @Test fun everyFormatInThinkingIsOnlyStrippedAndCleanThinkingKeepsItsSignature() {
         for ((format, markup) in everyFormat) {
             val signed = Part.Thinking("想一想", "sig")

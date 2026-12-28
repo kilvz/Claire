@@ -67,9 +67,9 @@
     <string name="calls_msg_enable_first">Awwal AI tëlëfonini ëching</string>
     <string name="calls_msg_prepare_when_idle">AI tëlëfonini sözlishish yoq waqitta teyyarlang</string>
     <string name="calls_msg_companion_unsupported">Tëlëfon hemrah halitige Android 12 we uningdin yuqiri neshr, asasiy ishletküchi we alaqe tijaretchisi sözlishish iqtidari kërek</string>
-    <string name="calls_msg_allow_phone_permission">Mukaning tëlëfon ijazitige yol qoyung</string>
+    <string name="calls_msg_allow_phone_permission">Clairening tëlëfon ijazitige yol qoyung</string>
     <string name="calls_msg_prepare_busy">Android sözlishiwatidu yaki bosh ikenlikini jezmligili bolmidi, sel turup qayta teyyarlang</string>
-    <string name="calls_msg_connect_helper_first">Awwal Mukaning ichki yardemchisige ulang</string>
+    <string name="calls_msg_connect_helper_first">Awwal Clairening ichki yardemchisige ulang</string>
     <string name="calls_msg_turned_off">AI tëlëfoni taqaldi</string>
     <string name="calls_msg_turned_off_handled_by_system">AI tëlëfoni taqaldi, tëlëfonni sistëma bir terep qilidu</string>
     <string name="calls_msg_locked_turned_off">AI tëlëfoni taqaldi, ëkran quluplan\'ghan halettiki tëlëfon qilish ijra qilinmidi</string>
@@ -107,7 +107,7 @@
     <string name="calls_msg_auto_answer_paused">Aptomatik tëlëfon ëlish waqitliq toxtitilghan</string>
     <string name="calls_msg_standby_start_on_calls_page">Arqa supida teyyar turushni tëlëfon bëtidin qozghiting</string>
     <string name="calls_msg_standby_starting">Arqa supida teyyar turush qozghiliwatidu</string>
-    <string name="calls_msg_unobserved_call">Android sözlishiwatidu, lëkin Muka bu sözlishishning qayturma chaqiriqini tëxi tapshuruwalmidi</string>
+    <string name="calls_msg_unobserved_call">Android sözlishiwatidu, lëkin Claire bu sözlishishning qayturma chaqiriqini tëxi tapshuruwalmidi</string>
     <string name="calls_msg_auto_list_empty">Aptomatik tëlëfon ëlish tizimliki quruq</string>
     <string name="calls_msg_device_audio_not_ready">Üskünining sözlishish üni tëxi teyyar emes</string>
     <string name="calls_msg_configuring">AI tëlëfoni sepliniwatidu</string>
@@ -127,11 +127,11 @@
     <string name="calls_msg_dtmf_result_failed">Tëlëfon kunupkisining netijisini qayturghili bolmidi, sistëmigha qayturup bërildi</string>
     <string name="calls_msg_session_ended">Heqiqiy waqitliq awaz söhbiti axirlashti, tëlëfonni sistëma bir terep qilidu</string>
     <string name="calls_msg_connection_lost">Heqiqiy waqitliq awaz ulinishi üzüldi, tëlëfonni sistëma bir terep qilidu</string>
-    <string name="calls_msg_allow_phone_permission_system">Mukaning sistëma ijazetliridin tëlëfon ijazitige yol qoyung</string>
+    <string name="calls_msg_allow_phone_permission_system">Clairening sistëma ijazetliridin tëlëfon ijazitige yol qoyung</string>
     <string name="calls_msg_cannot_read_permission">Tëlëfon ijazitining halitini qayta oqughili bolmidi</string>
     <string name="calls_msg_cannot_read_dialer">Sistëmining köngüldiki nomur basquchini qayta oqughili bolmidi</string>
     <string name="calls_msg_cannot_save_permission_restore">Tëlëfon ijazitini eslige qayturush uchurini saqlighili bolmidi</string>
-    <string name="calls_msg_system_disallows_manage">Bu sistëma Mukaning alaqe tijaretchisi sözlishishini bashqurushigha yol qoymaydu</string>
+    <string name="calls_msg_system_disallows_manage">Bu sistëma Clairening alaqe tijaretchisi sözlishishini bashqurushigha yol qoymaydu</string>
     <string name="calls_msg_cannot_save_companion_restore">Tëlëfon hemrahini eslige qayturush uchurini saqlighili bolmidi</string>
     <string name="calls_msg_companion_rejected">Bu sistëma tëlëfon hemrahini tizimlashni qobul qilmidi</string>
     <string name="calls_msg_dialer_changed">Sistëmining köngüldiki nomur basquchi özgerdi, seplesh toxtitildi</string>
@@ -223,7 +223,7 @@
     <string name="calls_msg_outgoing_service_unconfirmed">Android sirtqa tëlëfon qilishning arqa supa tëlëfon mulazimiti qozghalghanliqini jezmlimidi, nomur bësilmidi</string>
     <string name="calls_msg_outgoing_service_unavailable">Sirtqa tëlëfon qilishning arqa supa tëlëfon mulazimitini ishletkili bolmaydu, AI këyinki meshghulatlarni ijra qilmidi</string>
     <string name="calls_msg_need_call_notifications">Xalighan waqitta bikar qilish yaki ötküzüwëlish üchün AI tëlëfon uqturushini ëchish kërek</string>
-    <string name="calls_msg_helper_not_connected">Mukaning ichki yardemchisi ulanmighan</string>
+    <string name="calls_msg_helper_not_connected">Clairening ichki yardemchisi ulanmighan</string>
     <string name="calls_msg_voice_config_unavailable_model">Heqiqiy waqitliq awaz seplimisini ishletkili bolmaydu, awaz modëlini tekshürüng</string>
     <string name="calls_msg_voice_credentials_unavailable">Heqiqiy waqitliq awaz kimlik uchurini ishletkili bolmaydu, qayta saqlang</string>
     <string name="calls_msg_two_way_audio_unavailable">Bu üskünining qosh yönilishlik sözlishish ünini ishletkili bolmaydu</string>

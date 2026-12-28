@@ -35,7 +35,7 @@ class PlanTimeFormatTest {
         assertEquals(LocalTime.of(12, 30), PlanTimeFormat.from12Hour(12, 30, isPm = true))
     }
 
-    /** 窄不换行空格(JDK 新版 CLDR 在 AM/PM 前用它)按普通空格比。 */
+    /** Narrow no-break space (newer JDK CLDR uses it before AM/PM) is compared as a regular space. */
     private fun fmt(time: LocalTime, use24Hour: Boolean, locale: Locale) =
         ClockFormat.formatTime(time, use24Hour, locale).replace('\u202F', ' ').replace('\u00A0', ' ')
 
@@ -43,23 +43,23 @@ class PlanTimeFormatTest {
     fun followsTheRequestedHourCycleInsteadOfTheLocaleDefault() {
         val morning = LocalTime.of(9, 5)
         val evening = LocalTime.of(21, 30)
-        // 英语默认 12 小时制;系统设成 24 小时制时照样给 24 小时
+        // English defaults to 12-hour; when the system is set to 24-hour, still output 24-hour
         assertEquals("9:05 AM", fmt(morning, use24Hour = false, Locale.US))
         assertEquals("9:30 PM", fmt(evening, use24Hour = false, Locale.US))
         assertEquals("09:05", fmt(morning, use24Hour = true, Locale.US))
         assertEquals("21:30", fmt(evening, use24Hour = true, Locale.US))
-        // 德语默认 24 小时制;系统设成 12 小时制时补上上午/下午,写在后面
+        // German defaults to 24-hour; when the system is set to 12-hour, append the AM/PM marker after the time
         assertEquals("21:30", fmt(evening, use24Hour = true, Locale.GERMANY))
         assertEquals("h:mm a", ClockFormat.timePattern(Locale.GERMANY, use24Hour = false))
     }
 
     @Test
     fun dayPeriodGoesWhereTheLanguagePutsIt() {
-        // 中文默认 24 小时制:换成 12 小时制时「上午」在前
+        // Chinese defaults to 24-hour: when switched to 12-hour, the AM marker comes first
         assertEquals("21:30", fmt(LocalTime.of(21, 30), use24Hour = true, Locale.SIMPLIFIED_CHINESE))
         assertEquals("上午9:05", fmt(LocalTime.of(9, 5), use24Hour = false, Locale.SIMPLIFIED_CHINESE))
         assertTrue(PlanTimeFormat.dayPeriodFirst(Locale.SIMPLIFIED_CHINESE))
-        // 韩语本身就是「오전 9:05」;24 小时制时去掉上午/下午和多出来的空格
+        // Korean already uses "오전 9:05"; in 24-hour mode drop the AM/PM marker and the extra space
         assertEquals("09:05", fmt(LocalTime.of(9, 5), use24Hour = true, Locale.KOREA))
         assertTrue(PlanTimeFormat.dayPeriodFirst(Locale.KOREA))
         assertFalse(PlanTimeFormat.dayPeriodFirst(Locale.US))
@@ -68,7 +68,7 @@ class PlanTimeFormatTest {
 
     @Test
     fun keepsQuotedLiteralsWhenChangingTheHourCycle() {
-        // 加拿大法语写「21 h 30」,引号里的 h 是字面文字,不能当成小时字段换掉
+        // Canadian French writes "21 h 30"; the quoted h is a literal and must not be replaced as the hour field
         val pattern24 = ClockFormat.timePattern(Locale.CANADA_FRENCH, use24Hour = true)
         val pattern12 = ClockFormat.timePattern(Locale.CANADA_FRENCH, use24Hour = false)
         if ("'h'" in pattern24) {
@@ -87,7 +87,7 @@ class PlanTimeFormatTest {
         assertTrue(PlanTimeFormat.formatFriendlyDate(today.plusDays(5), today, "Today", "Tomorrow", Locale.US).contains("30"))
         assertEquals(DurationParts(0, 0, 15), PlanTimeFormat.durationParts(15 * 60_000L))
         assertEquals(DurationParts(0, 2, 30), PlanTimeFormat.durationParts(150 * 60_000L))
-        // 不足一分钟向上取整;满一天后只写天和小时
+        // Round up to one minute when under a minute; once a full day is reached, show only days and hours
         assertEquals(DurationParts(0, 0, 1), PlanTimeFormat.durationParts(1_000L))
         assertEquals(DurationParts(1, 2, 0), PlanTimeFormat.durationParts(26 * 3_600_000L + 59 * 60_000L))
         assertEquals(DurationParts(0, 0, 0), PlanTimeFormat.durationParts(-5_000L))
@@ -99,7 +99,7 @@ class PlanTimeFormatTest {
         val index = PlanTimeFormat.zoneIndex(Locale.US, now, cityName = { id -> if (id == "Asia/Shanghai") "上海" else null })
         assertFalse(index.any { it.id.startsWith("Etc/") || it.id.startsWith("SystemV/") || it.id.startsWith("US/") })
         assertTrue(index.any { it.id == "UTC" })
-        // 按偏移排
+        // Sorted by offset
         assertEquals(index.map { it.offsetSeconds }.sorted(), index.map { it.offsetSeconds })
 
         assertTrue(PlanTimeFormat.searchZones(index, "tokyo", "UTC").any { it.id == "Asia/Tokyo" })
@@ -111,7 +111,7 @@ class PlanTimeFormatTest {
             assertTrue(q, hits.all { it.offsetSeconds == 8 * 3600 })
         }
         assertTrue(PlanTimeFormat.searchZones(index, "-5", "UTC").any { it.id == "America/New_York" })
-        // 半小时偏移
+        // Half-hour offset
         assertTrue(PlanTimeFormat.searchZones(index, "+5:30", "UTC").any { it.id == "Asia/Kolkata" })
 
         val all = PlanTimeFormat.searchZones(index, "", "Europe/London")

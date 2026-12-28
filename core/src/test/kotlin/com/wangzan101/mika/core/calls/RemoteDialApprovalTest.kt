@@ -32,7 +32,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 不在手机旁的机主任务:拨号在机主的渠道里问(回「1」同意);定时任务问不到人就不拨;接听、挂断不问。 */
+/** Owner-away-from-phone task: dialing asks in the owner's channel (reply "1" to approve); scheduled tasks don't dial when no one can be reached; answering and hanging up don't ask. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemoteDialApprovalTest {
     private class Calls : PhoneCallPort {
@@ -44,7 +44,7 @@ class RemoteDialApprovalTest {
         override suspend fun takeover() = JsonObject(emptyMap())
     }
 
-    /** 机主绑定的渠道:记下发出去的提问。 */
+    /** Channel bound to the owner: records the questions sent out. */
     private class Chat : Interaction {
         val asks = mutableListOf<Delivery.Ask>()
         override val remote = true
@@ -74,12 +74,12 @@ class RemoteDialApprovalTest {
         assertTrue(chat.asks.single().text, "10086" in chat.asks.single().text)
         l.answerConfirmation(true)
         run.await()
-        // 挂断不问
+        // Hanging up doesn't ask
         assertEquals(listOf("dial 10086", "hangup x"), calls.done)
     }
 
     @Test fun scheduledTaskAsksTheBoundChatOrHoldsTheCall() = runTest {
-        // 绑了渠道:问那里,不同意就不拨
+        // Channel bound: ask there; if not approved, don't dial
         val chat = Chat()
         val asked = Calls()
         val l = loop(FakeModel(dial(), answerReply("好了")), asked, chat)
@@ -89,7 +89,7 @@ class RemoteDialApprovalTest {
         l.answerConfirmation(false)
         run.await()
         assertEquals(emptyList<String>(), asked.done)
-        // 没有渠道可问:这一步不做,告诉模型在等机主
+        // No channel to ask: skip this step and tell the model it's waiting for the owner
         val held = Calls()
         val m = FakeModel(dial(), answerReply("好了"))
         loop(m, held).run(spec(RunOrigin.Trigger, Attendance.Unattended), RunInbox())

@@ -339,21 +339,21 @@ class CapsuleModelTest {
         assertEquals(CapsuleView.Hidden, model.update(inputs(), 1_000_000 + CapsuleModel.LINGER_MS - 5_000))
     }
 
-    // ---------- 办完没看的结果:扇形里的入口留到看过为止 ----------
+    // ---------- Results finished but not viewed: the entry in the fan stays until viewed ----------
 
     @Test fun unseenResultOutlivesTheLingerUntilViewed() {
         val a = run("a", TaskState.Succeeded("好了"))
         model.update(inputs(run("a", running("x")), mode = CapsuleMode.Always), 0)
         model.update(inputs(a, mode = CapsuleMode.Always), 1_000)
-        // 停完回到空闲图标:结果入口还在
+        // After lingering ends and it returns to the idle icon: the result entry is still there
         val idle = shown(model.update(inputs(mode = CapsuleMode.Always), 1_000 + CapsuleModel.LINGER_MS + 60_000))
         assertEquals(CapsuleKind.Idle, idle.kind)
         assertEquals(listOf("a" to CapsuleKind.Done), model.unseen().map { it.run.key to it.kind })
-        // 锁屏、进别的对话都不算看过
+        // Locking the screen or entering another conversation does not count as viewing
         model.update(inputs(mode = CapsuleMode.Always, interactive = false), 200_000)
         model.update(inputs(mode = CapsuleMode.Always, foreground = true, viewing = "c-other"), 210_000)
         assertEquals(listOf("a"), model.unseen().map { it.run.key })
-        // 在卡片里看了那个对话:没了
+        // Viewed that conversation in the card: it's gone
         model.viewed("c-a")
         assertTrue(model.unseen().isEmpty())
     }
@@ -361,12 +361,12 @@ class CapsuleModelTest {
     @Test fun openingTheConversationInMikaCountsAsViewed() {
         model.update(inputs(run("a", TaskState.Failed("没找到", FailKind.GaveUp))), 0)
         model.update(inputs(), CapsuleModel.LINGER_MS)
-        // Mika 不在前台时记着的当前对话不算
+        // The current conversation remembered while Claire is not in the foreground doesn't count
         model.update(inputs(viewing = "c-a"), CapsuleModel.LINGER_MS + 1)
         assertEquals(listOf("a"), model.unseen().map { it.run.key })
         model.update(inputs(foreground = true, viewing = "c-a"), CapsuleModel.LINGER_MS + 2)
         assertTrue(model.unseen().isEmpty())
-        // 结束时正开着那个对话:一开始就不留
+        // That conversation was open when it finished: it is never kept from the start
         model.update(inputs(run("b", TaskState.Succeeded("好了")), foreground = true, viewing = "c-b"), 100_000)
         assertTrue(model.unseen().isEmpty())
     }

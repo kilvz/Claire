@@ -18,7 +18,7 @@ class RemoteTaskLogTest {
         for (i in 1..5) { now = i * 1000L; log.record(RemoteTransport.Network, "192.168.1.9", "goal $i", "t$i") }
         log.record(RemoteTransport.Network, "192.168.1.9", "goal 5 again", "t5")
         assertEquals(listOf("t5", "t4", "t3"), log.list().map { it.taskId })
-        // 重新打开文件读到的一样
+        // Reopening the file reads back the same data
         assertEquals(listOf("goal 5", "goal 4", "goal 3"), log(max = 3).list().map { it.summary })
         log.clear()
         assertTrue(log.list().isEmpty())
@@ -31,7 +31,7 @@ class RemoteTaskLogTest {
     }
 
     @Test fun summaryDoesNotSplitAnEmojiAtTheCut() {
-        // 199 个字 + 一个 emoji(两个 UTF-16 单元):第 200 个单元正好是代理对的前一半
+        // 199 chars + one emoji (two UTF-16 units): the 200th unit is exactly the first half of the surrogate pair
         val s = RemoteTaskLog.summary("a".repeat(RemoteTaskLog.SUMMARY_CHARS - 1) + "😀 more")
         assertEquals("a".repeat(RemoteTaskLog.SUMMARY_CHARS - 1) + "…", s)
         assertTrue(s.none { it.isSurrogate() })

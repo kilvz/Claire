@@ -23,8 +23,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 词库和规整函数的通用规则,以及认按钮、认页面状态的各处都走它:
- * 每处拿几种文字不同的语言(日、韩、西、俄、土、越、阿)各验一条,不逐词钉。
+ * Common rules for the word list and normalization functions, used everywhere for recognizing buttons and page states:
+ * Each place verifies one case in several languages with different scripts (Japanese, Korean, Spanish, Russian, Turkish, Vietnamese, Arabic), rather than pinning every word.
  */
 class UiWordsTest {
     private fun el(name: String, ref: String = "@e1", bounds: List<Int> = listOf(100, 200, 900, 300), editable: Boolean = false, hint: Boolean = false) =
@@ -32,14 +32,14 @@ class UiWordsTest {
     private fun snap(vararg e: UiElement) = ScreenSnapshot("s1", "com.example", e.toList(), 1080, 2400)
     private fun facts(vararg texts: String) = ScreenFacts("com.example", true, texts.size, false, emptyList(), texts.toList(), false)
 
-    // ── 规整 ──
+    // ── Normalization ──
 
     @Test fun foldMakesVariantSpellingsEqual() {
         assertEquals("ok", UiText.fold(" ＯＫ "))
         assertEquals("后退", UiText.fold("後退"))
         assertEquals("已达上限", UiText.compact("已 達 上限"))
         assertEquals("code 482910", UiText.fold("Code  ٤٨٢٩١٠"))
-        // 土耳其语大写、越南语拆开写的声调、阿拉伯文带元音符号的写法
+        // Turkish uppercase, Vietnamese decomposed tone marks, Arabic with vowel diacritics
         assertEquals(UiText.fold("kaldır"), UiText.fold("KALDIR"))
         assertEquals(UiText.fold("iptal"), UiText.fold("İPTAL"))
         assertEquals(UiText.fold("gửi"), UiText.fold("Gu\u031B\u0309i"))
@@ -53,7 +53,7 @@ class UiWordsTest {
             assertTrue("$w 没有词", words.isNotEmpty())
             for (x in words) assertEquals("$w: $x", UiText.fold(x), x)
         }
-        // 系统语言代码新旧两种写法都取得到;原样写法不规整
+        // Both old and new forms of system language codes resolve; raw forms are not normalized
         assertEquals(UiWords.of(UiWord.SKIP, "id"), UiWords.of(UiWord.SKIP, "in"))
         assertEquals(listOf("تخطي"), UiWords.written(UiWord.SKIP, "ar"))
     }
@@ -69,7 +69,7 @@ class UiWordsTest {
         assertNotNull(UiWords.mentioned(UiText.fold("キーワードで検索"), search))
     }
 
-    // ── 付款闸 ──
+    // ── Payment gate ──
 
     @Test fun gateRecognisesActionButtonsInOtherLanguages() {
         for ((name, action) in listOf(
@@ -81,7 +81,7 @@ class UiWordsTest {
             "Comprar ahora" to IrrevAction.order, "注文を確定する" to IrrevAction.order, "주문하기" to IrrevAction.order,
             "제출" to IrrevAction.submit,
         )) assertEquals(name, action, IrreversibleDetector.matchName(name))
-        // 只是开头几个字母相同、或是入口和状态的,不算
+        // Names that merely share a leading few letters, or are entry/state labels, don't count
         for (name in listOf("Enviados", "Đăng nhập", "お支払い方法", "Ödeme yöntemi", "Silindi", "Pagos", "Ajustes", "설정", "Настройки")) {
             assertNull(name, IrreversibleDetector.matchName(name))
         }
@@ -106,7 +106,7 @@ class UiWordsTest {
         assertEquals(IrrevAction.send, IrreversibleDetector.classify(GateTarget.Enter, enter, plain, plain)?.action)
     }
 
-    // ── 屏上状态 ──
+    // ── On-screen states ──
 
     @Test fun screenStatesAreRecognisedInOtherLanguages() {
         for ((text, reason) in listOf(
@@ -139,7 +139,7 @@ class UiWordsTest {
             .forEach { assertFalse(it, SplashAd.isSkipText(it)) }
     }
 
-    // ── 网页、短信 ──
+    // ── Web pages, SMS ──
 
     @Test fun webBarriersAreRecognisedInOtherLanguages() {
         fun web(text: String, status: Int = 200) = WebBarrier.classify(WebFacts(facts(text), status, emptyList(), "example.com"))
@@ -159,7 +159,7 @@ class UiWordsTest {
         assertEquals("246810", VerificationCode.find("인증번호 [246810]를 입력해 주세요"))
         assertEquals("1357", VerificationCode.find("رمز التحقق الخاص بك هو ١٣٥٧"))
         assertEquals("482913", VerificationCode.find("驗證碼482913"))
-        // 只收整个短语:别的「码」不当验证码
+        // Only whole phrases count: other "code" words are not treated as verification codes
         assertNull(VerificationCode.find("Código postal 28001"))
         assertNull(VerificationCode.find("Mã đơn hàng 20241122"))
     }

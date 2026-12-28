@@ -45,7 +45,7 @@ class RoleCallTest {
         val failed = call.call("r", "sys", emptyList()) { it.ifBlank { null } } as RoleCall.Reply.Failed
         assertEquals(RoleCall.Why.Unreadable, failed.why)
         assertNull(call.ask("r", "sys", "hi") { it.ifBlank { null } })
-        // 同一个模型当备援不问第二遍
+        // Same model as fallback is not asked a second time
         assertEquals(1, Fake("same") { "" }.also { RoleCall(it, it, log = logged::add).ask("r", "s", "hi") { null } }.calls)
     }
 

@@ -55,7 +55,7 @@ class ChatRecommendationTest {
         val vm = ChatViewModel(
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             MutableStateFlow(TaskState.Idle), MutableStateFlow(Takeover.Stage.None), actions, store,
-            // 和应用里一样:设备支持附件时输入栏有「＋」,推荐任务在它的面板里
+            // Same as in the app: when the device supports attachments the input bar has "+", and recommended tasks live in its panel
             sandboxReady = MutableStateFlow(runtime),
         )
         compose.setContent {
@@ -67,14 +67,14 @@ class ChatRecommendationTest {
         compose.waitForIdle()
     }
 
-    /** 推荐任务在输入栏「＋」面板的「常用任务」页里(空白页上轮换的是随机的 App 点子,不拿来测):进去点那一条。 */
+    /** Recommended tasks live in the "Frequent tasks" page of the input bar's "+" panel (the blank page rotates random app ideas, which aren't used for testing): open it and tap that entry. */
     private fun pickFirstRecommendation(recommendation: ChatCopy.Example) {
         compose.onNodeWithContentDescription(AttachCopy.ADD).performClick()
         compose.onNodeWithTag("plus-reuse").performScrollTo().performClick()
         compose.onNodeWithText(recommendation.title).performScrollTo().performClick()
     }
 
-    /** 不支持运行环境的手机也有「＋」:不能附图片和文件,写一句为什么;常用任务照样能用。 */
+    /** Phones without runtime support also have "+": images and files can't be attached, with a line explaining why; frequent tasks still work. */
     @Test fun plusWithoutRuntimeKeepsEverythingButAttachments() {
         show(runtime = false)
         compose.onNodeWithContentDescription(AttachCopy.ADD).performClick()

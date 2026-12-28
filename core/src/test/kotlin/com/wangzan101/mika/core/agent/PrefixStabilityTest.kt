@@ -107,7 +107,7 @@ class PrefixStabilityTest {
         }
     }
 
-    /** 最近一次读屏里第一个元素的编号与读屏编号(带差异屏幕时编号会重排,不能写死);元素给模型时压成表,编号是第一列。 */
+    /** The ID of the first element in the most recent screen read and the screen-read ID (IDs get renumbered when a diff screen is present, so don't hardcode them); elements are compressed into a table when given to the model, with the ID as the first column. */
     private fun lastRead(msgs: List<JsonObject>): Pair<String, String> {
         val c = msgs.filter { it.str("role") == "tool" }.map { it.str("content").orEmpty() }.last { "\"elementTables\":[{" in it }
         return c.substringAfter("\"rows\":[[\"").substringBefore('"') to c.substringAfter("\"snapshotId\":\"").substringBefore('"')
@@ -151,7 +151,7 @@ class PrefixStabilityTest {
     /** The name of a tool definition on the wire. */
     private fun nameOf(tool: String) = Json.parseToJsonElement(tool).jsonObject["function"]!!.jsonObject.str("name")
 
-    /** 收着时也给的入口工具:展开时第一个变的工具只能是它们之一(或排在最后的新工具)。 */
+    /** Entry tools also provided when collapsed: when expanded, the first tool that changes can only be one of these (or a new tool appended at the end). */
     private val entries = setOf("phone_system_command", "phone_launch_app", "phone_list_apps", "phone_set_alarm", "phone_set_timer", "phone_add_calendar_event", "phone_calendar_bulk_insert", "web_navigate", "web_read_page", "run_command")
 
     private val markers = listOf(HistoryPruner.OMITTED, HistoryPruner.OMITTED_READ, HistoryPruner.olderImage(0).substringBefore(";"), HistoryPruner.OMITTED_IMAGE, ContextCompressor.HEADER)
@@ -238,8 +238,8 @@ class PrefixStabilityTest {
         val bodies = run(Setup(contextTokens = 80_000)).single()
         val r = check(bodies, "compaction", appendOnly = false)
         assertTrue(bodies.any { ContextCompressor.HEADER in it.toString() })
-        // 越过触发点的那一次压缩一次(改写一次),之后只追加,再长一个余量越过时才再压:30 步里改写两次
-        // (80K 窗口:提示词和展开的工具约 20K,触发点 47K,压到 30K 以下;新增工具说明、折叠摘要里留的每步要点都会让后续越过触发点提前)
+        // The compaction that crosses the trigger point rewrites once; afterwards only appends happen, and it compacts again only when growth passes another margin: two rewrites in 30 steps
+        // (80K window: prompt plus expanded tools ~20K, trigger point 47K, compacted below 30K; newly added tool descriptions and the per-step key points kept in the folded summary make later crossings of the trigger point happen earlier)
         assertEquals(listOf(9, 18, 27), r.changed)
         assertTrue("${r.share}", r.share > 0.85)
     }

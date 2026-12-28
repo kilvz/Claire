@@ -103,7 +103,7 @@ class PageScriptProtocolTest {
         // The same rule as page.js (for that list see PageScriptSecretRuleTest in app)
         assertEquals(listOf("password", "hidden"), PageScriptProtocol.SECRET_INPUT_TYPES)
         for (t in listOf("current-password", "new-password", "cc-number", "cc-csc")) assertTrue(t, t in PageScriptProtocol.SECRET_AUTOCOMPLETE)
-        // 验证码框照常读值:验证码本来就要 Mika 看见、填进去
+        // Verification code fields are read as usual: the code is meant for Claire to see and fill in
         assertTrue("one-time-code" !in PageScriptProtocol.SECRET_AUTOCOMPLETE)
         assertTrue("k === 'value' && secret(el)" in r)
         assertTrue("secret(el) ? (el.value ? MASK : '')" in r)

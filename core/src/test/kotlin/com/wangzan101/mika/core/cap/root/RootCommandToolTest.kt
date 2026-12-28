@@ -112,12 +112,12 @@ class RootCommandToolTest {
     /** Runs that cannot reach a user (scheduled, unattended): changing commands do not run, read-only ones still do. */
     @Test
     fun scheduledRunsChangeButGroupChatsDoNot() = runTest {
-        // 定时任务是机主自己的:开关开着就照做
+        // Scheduled tasks belong to the owner: if the switch is on, just do it
         val owner = FakeRoot()
         loop(FakeModel(root("rm /sdcard/x"), FINISH), owner)
             .run(RunSpec(RunId("r"), "t", "th", provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended)), RunInbox())
         assertEquals(listOf("rm /sdcard/x"), owner.ran)
-        // 群聊里起的:不改东西,只读照做
+        // Started in a group chat: no modifications, only read-only commands are carried out
         val port = FakeRoot()
         val m = FakeModel(root("rm /sdcard/x"), root("ls /sdcard"), FINISH)
         val spec = RunSpec(RunId("r2"), "t", "th", provenance = RunProvenance(RunOrigin.Channel, Attendance.Reachable, groupChat = true))

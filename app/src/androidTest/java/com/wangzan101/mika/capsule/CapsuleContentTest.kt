@@ -50,7 +50,7 @@ class CapsuleContentTest {
         assertEquals(listOf("open"), clicks)
     }
 
-    /** 点一下出扇形的样子(空闲、干活中):读屏说「展开入口」;要你处理时照旧「展开看这件事」。 */
+    /** Tap shows the fan-out (idle, working): the screen reader says "Open shortcuts"; when something needs your attention, it still says "Open to see this". */
     @Test fun tapSaysItOpensShortcuts() {
         var view by mutableStateOf(CapsuleView.Shown(CapsuleKind.Idle, ""))
         compose.setContent {

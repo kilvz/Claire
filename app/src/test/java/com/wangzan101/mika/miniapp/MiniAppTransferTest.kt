@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
-/** 导出前按读包同样的上限核对（设计稿 §12.1、§12.2），收包时只认别的 App 给的内容地址。 */
+/** Before export, verify against the same limits used when reading a package (design doc §12.1, §12.2); when receiving, only accept content URIs provided by other apps. */
 class MiniAppTransferTest {
     private val ledger = parseManifest(MiniAppSamples.LEDGER_JSON).getOrThrow()
     private val meta = PackageMeta(mikaVersion = "1", lib = 1, note = "", withData = false)
@@ -32,7 +32,7 @@ class MiniAppTransferTest {
     }
 
     @Test fun tooManyFilesDoesNotFit() {
-        // app.json 和 meta.json 也算：198 个文件正好 200 个条目
+        // app.json and meta.json count too: 198 files make exactly 200 entries
         val ok = content((1..197).associate { "ui/f$it.js" to "1".toByteArray() } + ui)
         assertTrue(fits(ok))
         assertTrue(MiniAppPackage.read(MiniAppPackage.export(ok)).isSuccess)
@@ -42,11 +42,11 @@ class MiniAppTransferTest {
     }
 
     @Test fun tooManyBytesDoesNotFit() {
-        // 压得很小的数据也按解开后的大小算，和读包一样
+        // Even highly compressible data counts by its uncompressed size, same as reading a package
         val zeros = content(mapOf(ui), data = ByteArray(MiniAppPackage.MAX_BYTES.toInt()))
         assertFalse(fits(zeros))
         assertTrue(MiniAppPackage.read(MiniAppPackage.export(zeros)).isFailure)
-        // 压不小的内容：压出来的包本身超过上限
+        // Incompressible content: the compressed package itself exceeds the limit
         val noise = content(mapOf(ui, "ui/noise.bin" to Random(1).nextBytes(MiniAppPackage.MAX_BYTES.toInt() - 50_000)))
         assertTrue(fits(noise))
         val bigger = content(mapOf(ui, "ui/noise.bin" to Random(1).nextBytes(MiniAppPackage.MAX_BYTES.toInt() + 10)))
@@ -57,7 +57,7 @@ class MiniAppTransferTest {
         val own = "com.wangzan101.mika"
         assertTrue(MiniAppTransfer.acceptsUri("content", "com.android.externalstorage.documents", own))
         assertTrue(MiniAppTransfer.acceptsUri("CONTENT", "com.example.files", own))
-        // 自己的内容提供方（附件、小应用文件）和 file:// 都不收：外面的 App 借它读不到 Mika 自己的文件
+        // Own content providers (attachments, mini app files) and file:// are rejected: external apps can't use them to read Claire's own files
         assertFalse(MiniAppTransfer.acceptsUri("content", "com.wangzan101.mika.attachfiles", own))
         assertFalse(MiniAppTransfer.acceptsUri("content", own, own))
         assertFalse(MiniAppTransfer.acceptsUri("content", "com.wangzan101.mika.debug.miniappfiles", "com.wangzan101.mika.debug"))
@@ -72,7 +72,7 @@ class MiniAppTransferTest {
         val got = MiniAppTransfer.handed(key)!!
         assertArrayEquals(bytes, got.bytes)
         assertEquals(AppOrigin.Directory, got.origin)
-        // 转屏、回来再看还在；放掉之后没了
+        // Survives rotation and coming back; gone after release
         assertArrayEquals(bytes, MiniAppTransfer.handed(key)!!.bytes)
         MiniAppTransfer.release(key)
         assertNull(MiniAppTransfer.handed(key))

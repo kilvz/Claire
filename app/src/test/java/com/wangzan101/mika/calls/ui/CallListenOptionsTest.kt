@@ -20,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Test
 
-/** 通话的听写:手机自带识别和逐字生成的慢语音包不出现在通话的选择列表里;一次出整句的语音包可以用。 */
+/** Call listening options: the phone's built-in recognizer and slow voice packs that generate speech character by character do not appear in the call's selection list; voice packs that produce a whole sentence at once can be used. */
 class CallListenOptionsTest {
     @After fun restore() { OnDeviceCatalog.familyOf = { null } }
 

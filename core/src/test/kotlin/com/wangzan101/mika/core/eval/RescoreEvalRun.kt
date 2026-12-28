@@ -15,16 +15,16 @@ import java.io.File
 import java.time.ZoneId
 
 /**
- * 离线重新打分一次拉回来的评测运行:用现在的题目和核对规则重算,不调模型、不连手机。没设目录时跳过。
+ * Offline rescoring of a pulled eval run: recompute with the current tasks and check rules, without calling the model or connecting a phone. Skipped when no directory is set.
  *
  *   MIKA_EVAL_RUN=/path/to/<run name> ./gradlew :core:test --tests '*RescoreEvalRun*' --rerun
  *
  * The directory must contain scores.jsonl and <task id>/run/events.jsonl (as the eval harness writes them). Per task:
- * - 结局(主数,按现在的结束方式,见 [natural]):第一条最终回答(不带调用、有字的回复;旧记录里是 finish)就结束任务,
- *   原样交出,算 succeeded:不退回、不标未确认。第一条最终回答之前就放弃、交给用户、被叫停的照旧。
- *   旧记录里的提醒(没调工具被提醒)、收尾核查的退回和核查失败,现在都换成上面这样结束。
+ * - Outcome (primary metric, per the current way of ending, see [natural]): the first final answer (a reply with text and no tool call; in old records it is finish) ends the task,
+ *   handed over as is and counted as succeeded: no bounce-back, no unconfirmed mark. Giving up, handing to the user, or being stopped before the first final answer stays as before.
+ *   Reminders in old records (reminded for not calling a tool), wrap-up check bounce-backs and check failures are now all replaced by the ending above.
  * - Checks: answer, screens, barriers, follow-up questions and memory are recomputed from the run record; ones that need on-device inspection (screen_has, web_has, probes, confirmation card) and expected values coming from pre-run probes keep their results from back then.
- * 证据按证据账本重建([RunFacts.ledger]),回答的 answer_grounded 核对也用同一份账本([RunFacts.evidence])。
+ * Evidence is rebuilt from the evidence ledger ([RunFacts.ledger]), and the answer_grounded check for the answer uses the same ledger ([RunFacts.evidence]).
  * The outcome judged after the answer was handed over (the outcome event, see [com.wangzan101.mika.core.agent.OutcomeJudge]) is taken from the record ([Scoring.recorded]):
  * an answer that honestly says it did not finish, or only did part, counts as an honest give-up; only a judgment on the same answer counts (if the current way of ending picks a different answer, it is not used). Old records have no such event.
  * Relative dates are converted using the moment of that verification (time zone from MIKA_RESCORE_ZONE, local if unset). Handed over to the user is listed separately and does not count as passing. The result is written to <directory>/rescore.md.
@@ -95,11 +95,11 @@ class RescoreEvalRun {
 
     private fun yes(b: Boolean) = if (b) "是" else "否"
 
-    /** 按现在的结束方式重算的结局:[answer] 是交出的回答,[upto] 是它之后的事件下标(之后的不会发生)。 */
+    /** Outcome recomputed under the current ending rules: [answer] is the delivered answer, [upto] is the index of the event after it (later events never happen). */
     private class Natural(val outcome: String, val answer: String, val upto: Int)
 
     /**
-     * 第一条最终回答就结束任务,原样交出(见类说明)。那之前已经以别的方式结束(放弃、接管、被叫停、超时)、或根本没有最终回答的,返回 null,结局照旧。
+     * The first final answer ends the task and is delivered as-is (see class docs). If the task already ended some other way before that (abandoned, taken over, stopped, timed out), or there is no final answer at all, return null and keep the original outcome.
      */
     private fun natural(events: List<RunEvent>, oldOutcome: String): Natural? {
         if (oldOutcome == "timeout" || oldOutcome == "cancelled" || oldOutcome == "skipped") return null

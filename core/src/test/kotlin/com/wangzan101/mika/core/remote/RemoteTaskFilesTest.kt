@@ -110,7 +110,7 @@ class RemoteTaskFilesTest {
         assertEquals(201, created.status)
         val conversation = Json.parseToJsonElement(created.body.decodeToString()).jsonObject.getValue("conversation")
         fake.tasks["t1"] = fake.tasks.getValue("t1").copy(files = listOf(TaskFile("out", "out.txt", 1)))
-        // 另一个令牌位(USB)看不到、动不了网络令牌位的任务
+        // Another token slot (USB) cannot see or touch tasks belonging to the network token slot
         bearer = "usb-token"
         assertEquals(404, request("/api/v1/tasks", "POST", """{"goal":"intrude","conversation":$conversation}""".toByteArray()).status)
         assertEquals(404, request("/api/v1/tasks/t1").status)
@@ -120,7 +120,7 @@ class RemoteTaskFilesTest {
         assertEquals(404, request("/api/v1/tasks/t1/files/out", query = "offset=0").status)
         assertEquals("[]", Json.parseToJsonElement(request("/api/v1/tasks").body.decodeToString()).jsonObject["tasks"].toString())
         assertTrue(fake.answers.isEmpty() && fake.steered.isEmpty() && fake.cancelled.isEmpty())
-        // 网络令牌换了:旧令牌进不来,新令牌照样读得到原来的任务和结果文件
+        // Network token changed: the old token is rejected, while the new token can still read the original tasks and result files
         token = "two"
         bearer = "one"
         assertEquals(401, request("/api/v1/tasks/t1").status)

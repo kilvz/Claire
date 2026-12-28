@@ -17,9 +17,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 备份恢复完成后的弹窗:只有「关闭 Mika」一个出口。
- * 返回键不该把它关掉——进程里还是导入前的服务商、对话和项目,放用户回到界面,
- * 之后写的东西就落在刚恢复回来的文件上。
+ * Dialog shown after backup restore completes: the only exit is "Close Claire".
+ * The back key must not dismiss it — the process still holds the pre-import providers, conversations and projects; letting the user back into the UI
+ * would make anything written afterwards land on the files that were just restored.
  */
 @RunWith(AndroidJUnit4::class)
 class BackupRestoredDialogTest {
@@ -56,7 +56,7 @@ class BackupRestoredDialogTest {
         var closed = 0
         dialog(onCloseApp = { closed++ })
         Espresso.pressBack()
-        compose.onNodeWithText("关闭 Mika").performClick()
+        compose.onNodeWithText("关闭 Claire").performClick()
         compose.runOnIdle { assertEquals(1, closed) }
     }
 }

@@ -291,7 +291,7 @@ class ModelCallerGroupTest {
             listOf(poolMember("a", a, 0), poolMember("b", b, 1)),
             ModelHealthRegistry(), StickyTable(), "g/s",
         )
-        // 策略允许重试 3 次;组里还有下一个成员时,限流和别的一时故障一样只在同一成员上重试一次
+        // The policy allows 3 retries; when the group has a next member, rate limiting, like other transient failures, retries only once on the same member
         val caller = ModelCaller(pool, toolDispatcher(FakeScreen()), null,
             RetryPolicy(maxRetries = 3, jitter = { 0.0 }), {}, { 0 })
         caller.reset("system")
@@ -305,7 +305,7 @@ class ModelCallerGroupTest {
         }
     }
 
-    /** 一直限流的成员,每次都带 [retryAfterMs];[calls] 记被请求了几次,每次被请求时调 [onCall]。 */
+    /** A member that is always rate limited, always carrying [retryAfterMs]; [calls] counts how many times it was requested, and [onCall] is invoked on each request. */
     private class RateLimitedModel(
         override val name: String, private val retryAfterMs: Long, private val onCall: () -> Unit = {},
     ) : ChatModel {
@@ -341,7 +341,7 @@ class ModelCallerGroupTest {
             RateLimitGovernor.reset()
         }
         assertTrue(thrown is ModelError.RateLimited)
-        // 要等 30 秒:组里还有 b,a 不等、不重试;b 是最后一个,也没有备援,照旧等一次再试
+        // Must wait 30s: b is still in the group, so a neither waits nor retries; b is the last one with no fallback, so it waits once and retries as usual
         assertEquals(1, a.calls)
         assertEquals(0L, bFirstAskedAt)
         assertEquals(2, b.calls)
@@ -364,7 +364,7 @@ class ModelCallerGroupTest {
         try {
             val answer = caller.ask(emptyList(), emptyList(), 1)
             assertEquals(listOf(Part.Text("from backup")), answer.parts)
-            // 主模型后面还有备援:组里最后一个成员也不等,直接交给备援
+            // There is still a backup after the primary model: the last member in the group doesn't wait either, it hands off directly to the backup
             assertEquals(1, a.calls)
             assertEquals(1, b.calls)
             assertEquals(1, backup.requests.size)
@@ -389,7 +389,7 @@ class ModelCallerGroupTest {
         try {
             val answer = caller.ask(emptyList(), emptyList(), 1)
             assertEquals(listOf(Part.Text("from backup")), answer.parts)
-            // 组里只有一个候选,主模型后面有备援:和单个主模型配备援一样,不等、不重试
+            // Only one candidate in the group, with a backup after the primary: same as a single primary with a backup — no waiting, no retry
             assertEquals(1, a.calls)
             assertEquals(1, backup.requests.size)
             assertEquals(0L, currentTime)

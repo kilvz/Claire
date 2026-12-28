@@ -194,7 +194,7 @@ class WechatChannelTest {
         }
     }
 
-    /** 提问开着时收到一条主人消息,经通用渠道层后记下走了哪条路;[items] 是消息的 item_list。 */
+    /** When a question is open and an owner message arrives, records which path it took through the generic channel layer; [items] is the message's item_list. */
     private suspend fun routedWhileQuestionIsOpen(items: String): Pair<List<String>, List<PendingWechatMessage>> =
         MockWebServer().use { server ->
             server.start(InetAddress.getByName("127.0.0.1"), 0)

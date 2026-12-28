@@ -33,17 +33,17 @@ class AttachmentsNamingTest {
     }
 
     @Test fun nameWithoutExtensionGetsOneFromItsType() {
-        // 提供方给的名字没有扩展名(「IMG_1234」)时按类型补上,照片才认得出、查看页才打得开
+        // When the provider's name has no extension ("IMG_1234"), append one from its type so photos are recognized and the viewer can open them
         assertEquals("IMG_1234.jpg", Attachments.withExtension("IMG_1234", "jpg"))
         assertEquals("attachment.pdf", Attachments.withExtension(Attachments.safeName(""), "pdf"))
-        // 已有扩展名、类型给不出扩展名时不动
+        // Leave it alone when an extension already exists or the type yields none
         assertEquals("a.png", Attachments.withExtension("a.png", "jpg"))
         assertEquals("README", Attachments.withExtension("README", null))
         assertEquals("README", Attachments.withExtension("README", ""))
     }
 
     @Test fun onlyASpecificTypeGivesAnExtension() {
-        // 泛泛的类型说明不了是什么文件:不按它补扩展名
+        // A generic type says nothing about what the file is: don't derive an extension from it
         assertEquals(null, Attachments.specificType("application/octet-stream"))
         assertEquals(null, Attachments.specificType("*/*"))
         assertEquals(null, Attachments.specificType("image/*"))

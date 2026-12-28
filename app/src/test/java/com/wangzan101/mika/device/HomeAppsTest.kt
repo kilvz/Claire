@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class HomeAppsTest {
-    /** 接 HOME 的包不是查一次用到进程结束:过了间隔再用到就重查,中途装的桌面认得出。 */
+    /** The packages handling HOME aren't queried once and reused for the life of the process: once the interval has passed, they're queried again on next use, so a launcher installed in the meantime is recognized. */
     @Test fun handlersAreReloadedAfterTheInterval() {
         var now = 1_000L
         var installed = setOf("launcher.a")

@@ -34,7 +34,7 @@ class VoicePackStoreTest {
 
     private fun catalog(vararg entries: VoicePackEntry) = VoicePackCatalog("https://example.com/r/", entries.toList())
 
-    /** 按清单大小把 [e] 的文件写进 [dir];[skip] 里的不写,[short] 里的少写一个字节。 */
+    /** Writes [e]'s files into [dir] at the sizes listed in the manifest; files in [skip] are skipped, and files in [short] are written one byte short. */
     private fun fill(dir: File, e: VoicePackEntry, skip: Set<String> = emptySet(), short: Set<String> = emptySet()): File {
         dir.mkdirs()
         e.files.filter { it.name !in skip }.forEach { f ->
@@ -98,7 +98,7 @@ class VoicePackStoreTest {
         assertTrue(staging.isDirectory)
         assertEquals(0, staging.listFiles()!!.size)
 
-        // 文件不全的 staging 不能生效,旧版本原样留着
+        // An incomplete staging must not take effect; the old version is left untouched
         fill(staging, e, skip = setOf("tokens.txt"))
         try {
             store.commit(e, staging)
@@ -114,7 +114,7 @@ class VoicePackStoreTest {
         assertFalse(versionDir(old).exists())
         assertEquals(VoicePackStatus.Installed, store.status(e))
 
-        // 重新下载同一版本:新 staging 盖掉已有的那份
+        // Re-downloading the same version: the new staging overwrites the existing one
         val again = store.stagingDir(e)
         fill(again, e)
         File(again, "tokens.txt").writeText("new!")
@@ -148,9 +148,9 @@ class VoicePackStoreTest {
         val b = entry("b", version = 2)
         fill(versionDir(e, 1), e)
         fill(versionDir(e, 2), e)
-        fill(versionDir(b, 1), b)   // b 只有旧版本:照常留着用
+        fill(versionDir(b, 1), b)   // b only has an old version: keep it for use as usual
         fill(File(root, "gone/1"), entry("gone"))
-        fill(File(root, ".staging/a-3"), e)   // 上个进程没下完的残留(没登记为正在用)
+        fill(File(root, ".staging/a-3"), e)   // leftover from a previous process that didn't finish downloading (not registered as in use)
         File(root, "a/junk").mkdirs()
 
         store.cleanup(catalog(e, b))
@@ -177,7 +177,7 @@ class VoicePackStoreTest {
     @Test
     fun crashMidCommitOfSameVersionKeepsAUsablePack() {
         val e = entry()
-        // commit 刚把装好的那份挪到一旁、新的还没改名进来时进程被杀
+        // process is killed right after commit moves the installed copy aside but before the new one is renamed in
         fill(File(root, "a/2.previous"), e)
         fill(File(root, ".staging/a-2"), e)
         VoicePackStore(root).cleanup(catalog(e))
@@ -185,7 +185,7 @@ class VoicePackStoreTest {
         assertEquals(listOf("2"), File(root, "a").list()!!.toList())
         assertFalse(File(root, ".staging").exists())
 
-        // 新的已经改名进来、旁边那份还没删时被杀:留新的
+        // process is killed after the new one is renamed in but before the old copy is deleted: keep the new one
         fill(File(root, "a/2.previous"), e)
         File(root, "a/2/tokens.txt").writeText("new!")
         VoicePackStore(root).cleanup(catalog(e))
@@ -207,7 +207,7 @@ class VoicePackStoreTest {
         val outside = File(tmp.root, "outside").apply { mkdirs() }
         val precious = File(outside, "precious.txt").apply { writeText("keep") }
         root.mkdirs()
-        // 根下一个清单里没有的「包」其实是指到外面的链接;包里一个版本目录也是
+        // A "pack" under root that isn't in the manifest is actually a link pointing outside; same for a version directory inside a pack
         Files.createSymbolicLink(File(root, "gone").toPath(), outside.toPath())
         File(root, "a").mkdirs()
         Files.createSymbolicLink(File(root, "a/1").toPath(), outside.toPath())
@@ -223,7 +223,7 @@ class VoicePackStoreTest {
         assertTrue(precious.isFile)
         assertFalse(File(root, "a").exists())
 
-        // 包目录本身是链接:删链接,不删外面的东西
+        // The pack directory itself is a link: delete the link, not the outside content
         Files.createSymbolicLink(File(root, "a").toPath(), outside.toPath())
         store.delete("a")
         assertTrue(precious.isFile)
@@ -236,7 +236,7 @@ class VoicePackStoreTest {
         val other = entry("b")
         val staging = store.stagingDir(e)
         fill(staging, e, skip = setOf("LICENSE"))
-        // 另一个实例(App 启动时那个)清理时,正在下的 staging 不动
+        // When another instance (the one from app startup) cleans up, a staging dir still being downloaded is left untouched
         VoicePackStore(root).cleanup(catalog(e, other))
         assertTrue(File(staging, "model.onnx").isFile)
 

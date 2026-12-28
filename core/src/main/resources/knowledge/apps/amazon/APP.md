@@ -21,7 +21,7 @@ The bottom navigation has four tabs: 「首页」 (Home), 「我的账号 (You)�
 - **Searching and filtering out ads**:
   - Type the full product name or model into the top search bar. In the results list, prefer naturally ranked products and watch out for ad slots carrying the small 「Sponsored」 label.
 - **Adding to the cart and comparing prices safely**:
-  - After tapping a product, you must first confirm that the right color or size variant is selected and check the stock status (In Stock / 仅剩 X 件, only X left).
+  - After tapping a product, first confirm that the correct color or size variant is selected and check the stock status (In Stock / 「仅剩 X 件」 (only X left)).
   - When doing a procurement price comparison, prefer the yellow 「加入购物车 (Add to Cart)」 button; **never tap the orange 「立即购买 (Buy Now)」 lightly**, because the latter may place a one-click order directly and charge the default credit card.
 - **Order tracking**:
   - Go to the 「我的账号」 (Your account) tab at the bottom and tap 「你的订单 (Your Orders)」 to see recent order details and live delivery progress (Track Package).

@@ -3,7 +3,7 @@
     <string name="viewer_no_open_app">Bu höjjetni achalaydighan ep yoq</string>
     <string name="viewer_no_share_app">Bu höjjetni hembehirliyeleydighan ep yoq</string>
     <string name="viewer_open_elsewhere">Bashqa ep bilen ëchish</string>
-    <string name="viewer_unsupported">Bu höjjetni Muka ichide körgili bolmaydu.</string>
+    <string name="viewer_unsupported">Bu höjjetni Claire ichide körgili bolmaydu.</string>
     <string name="viewer_read_error">Bu höjjetni oqughanda xataliq körüldi.</string>
     <string name="viewer_page">%1$d-bet</string>
     <string name="viewer_truncated">Höjjet chongraq bolghachqa, peqet aldinqi bir qismila körsitildi.</string>

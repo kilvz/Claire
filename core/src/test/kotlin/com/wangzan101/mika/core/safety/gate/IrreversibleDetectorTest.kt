@@ -251,13 +251,13 @@ class IrreversibleDetectorTest {
         assertEquals(IrrevAction.delete, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), del)?.action)
     }
 
-    // 只有真付钱的算下单:免费的预约、报名、取消订单、退款按提交算;有应付金额的预约算下单
+    // Only real payments count as placing an order: free booking, sign-up, order cancellation, and refunds count as submit; bookings with an amount due count as placing an order
     @Test fun onlyPayingStepsAreOrders() {
         val free = snap(el("@e1", "体检 免费", listOf(0, 300, 999, 400), clickable = false), el("@e2", "立即预约", listOf(500, 900, 999, 999)))
         assertEquals(IrrevAction.submit, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), free)?.action)
         val paid = snap(el("@e1", "合计 ¥ 199", listOf(0, 300, 999, 400), clickable = false), el("@e2", "立即预约", listOf(500, 900, 999, 999)))
         assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), paid)?.action)
-        // 订单页上「确定」取消订单:有实付金额也不是付款
+        // Tapping "Confirm" to cancel an order on the order page: even with a paid amount shown, it is not a payment
         val cancel = snap(el("@e1", "实付款 ¥ 39.90", listOf(0, 100, 999, 200), clickable = false),
             el("@e2", "确定取消订单?", listOf(0, 300, 999, 400), clickable = false), el("@e3", "确定", listOf(500, 500, 999, 600)))
         assertEquals(IrrevAction.submit, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), cancel)?.action)
@@ -425,14 +425,14 @@ class IrreversibleDetectorTest {
         for (w in listOf("立即充值", "确认缴费", "去买单", "充值")) assertEquals(w, IrrevAction.pay, d.matchName(w))
     }
 
-    // 商品卡上的销量(「全网5000+人付款」)、「分期付款」介绍、规格面板的「现货购买」不是付款或下单;真付款按钮照旧算
+    // Sales counts on product cards ("5000+ people paid site-wide"), "installment payment" blurbs, and "buy in stock" on spec panels are not payments or orders; real pay buttons still count
     @Test fun salesCountsInstallmentsAndStockOptionsAreNotPayments() {
         for (w in listOf("全网5000+人付款", "1万+人付款", "1.2万人付款", "200+人已购", "3000人加购", "分期付款", "分期支付", "现货购买", "预售购买")) {
             assertNull(w, d.matchName(w))
         }
         for (w in listOf("立即付款", "去付款", "确认付款")) assertEquals(w, IrrevAction.pay, d.matchName(w))
         assertEquals(IrrevAction.order, d.matchName("立即购买"))
-        // 搜索结果里整张商品卡(名字带价格和销量):点开它不是付款
+        // A whole product card in search results (name includes price and sales count): tapping it is not a payment
         val list = snap(
             el("@e1", "a2至初二段婴幼儿奶粉850克*4罐 1431.85元 全网5000+人付款", listOf(0, 300, 999, 700)),
             el("@e2", "a2至初2段 400g 158.99元 1万+人付款", listOf(0, 720, 999, 1100)),
@@ -440,7 +440,7 @@ class IrreversibleDetectorTest {
         for (ref in listOf("@e1", "@e2")) {
             assertTrue(ref, d.classify("phone_tap", args("""{"ref":"$ref","snapshotId":"s1"}"""), list)?.action != IrrevAction.pay)
         }
-        // 商品卡上的「分期付款」介绍不算付款面板:有金额时点确定仍按下单判
+        // An "installment payment" blurb on a product card is not a payment panel: tapping confirm with an amount still counts as an order
         val card = snap(
             el("@e1", "分期付款", listOf(0, 600, 999, 660), clickable = false),
             el("@e2", "¥367.00", listOf(0, 700, 999, 760), clickable = false),

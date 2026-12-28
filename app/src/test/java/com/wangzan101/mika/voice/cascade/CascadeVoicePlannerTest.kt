@@ -21,7 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 外拨人设电话:计划器先定每句怎么回,模型回「不接」记号时整句不说。 */
+/** Outbound persona call: the planner first decides how to reply to each sentence; when the model returns a "no answer" marker, the whole sentence is not spoken. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CascadeVoicePlannerTest {
     private class Listen(vararg texts: String) : (FeedRecorder) -> SpeechSession {
@@ -89,7 +89,7 @@ class CascadeVoicePlannerTest {
         val planner = Planner(PlannedTurn.Say("准备好的话。"))
         val (session, events) = session(brain, Listen("有位"), planner)
         advanceUntilIdle()
-        assertTrue("准备好的话。" in synthesized) // 接上就先合成
+        assertTrue("准备好的话。" in synthesized) // synthesize as soon as connected
         session.talk()
         advanceUntilIdle()
         assertEquals("准备好的话。", events.spoken())

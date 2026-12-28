@@ -50,9 +50,9 @@ class ChildRunsTest {
         val tools = toolDispatcher(FakeScreen(), web = FakeWebPort(), runSpec = spec,
             childHost = ChildRunHost { _, _ -> error("must not spawn") }, scheduleTrigger = { Scheduled(true) })
         val names = tools.definitions().map { it.name }
-        // 和主任务一样能点、能滑、能填
+        // like the main task, it can tap, swipe, and fill
         assertTrue(listOf("web_read_page", "web_interact", "phone_tap", "phone_swipe").all { it in names })
-        // 子任务没人可问,也不再往下派、不改记忆和定时
+        // child tasks have no one to ask, cannot spawn further, and cannot modify memory or schedules
         assertFalse(names.any { it == "spawn_agent" || it == "memory_save" || it == "schedule_task" ||
             it == "ask_user" || it == "hand_to_user" || it == "request_confirmation" })
     }
@@ -146,7 +146,7 @@ class ChildRunsTest {
         assertEquals(15, spec.stepBudget)
         assertFalse(spec.readOnly)
         assertFalse(spec.parallelChild)
-        // 一次只派一个:手机屏借给它;并排派的各开网页标签页,没有手机屏
+        // Only one dispatched at a time: the phone screen is lent to it; parallel ones each open a web tab, with no phone screen
         assertEquals(setOf("phone", "web", "sandbox", "miniapp"), spec.capabilities)
         val (parallel, _) = spawnWith("""{"tasks":["查一","查二"]}""")
         assertTrue(parallel.parallelChild)

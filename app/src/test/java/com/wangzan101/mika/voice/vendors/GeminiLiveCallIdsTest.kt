@@ -15,8 +15,8 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
- * 服务端没给 functionCall 的 id 时会话自己合成一个。合成的编号每路会话都要是新的:通话重试会新建一路会话,
- * 而安全闸(VoiceCallRequest)按 callId 认重放、跨重试不重置——两路会话都从 "gemini-tool-1" 数起,重试后头几次派单就被当成重放拒掉。
+ * When the server doesn't provide an id for functionCall, the session synthesizes one itself. The synthesized id must be new for each session: a call retry creates a new session,
+ * while the safety gate (VoiceCallRequest) identifies replays by callId and doesn't reset across retries — both sessions count from "gemini-tool-1", so the first few dispatches after a retry get rejected as replays.
  */
 class GeminiLiveCallIdsTest {
     private class FakeSocket : WebSocket {
@@ -28,7 +28,7 @@ class GeminiLiveCallIdsTest {
         override fun cancel() {}
     }
 
-    /** 开一路会话,收一次不带 id 的工具调用,返回它拿到的 callId。 */
+    /** Opens a session, receives one tool call without an id, and returns the callId it got. */
     private suspend fun TestScope.firstFallbackCallId(): String {
         val session = GeminiLiveSession("gemini-3.8-live", "Kore", "sys", emptyList())
         val socket = FakeSocket()

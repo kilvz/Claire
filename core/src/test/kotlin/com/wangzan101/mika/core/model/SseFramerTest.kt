@@ -13,13 +13,13 @@ class SseFramerTest {
         return out
     }
 
-    /** 数据为空白的事件不带内容,分帧层就不交出;流式读和整份 SSE 回复两条路都经过这里。 */
+    /** Events whose data is blank carry no content, so the framer does not emit them; both streaming reads and full SSE replies go through here. */
     @Test fun blankDataEventsAreNotEmitted() {
         val body = "data: a\n\ndata:\n\ndata: \n\ndata:\ndata:\n\nevent: ping\ndata:  \n\ndata: b\n\ndata:"
         assertEquals(listOf("a", "b"), frame(body))
     }
 
-    /** 停顿看门狗只认带内容的 `data:` 行:空白事件是保活,不算数据。 */
+    /** The stall watchdog only counts `data:` lines with content: blank events are keep-alives, not data. */
     @Test fun onlyDataLinesWithContentCarryData() {
         val content = listOf("data: a", "data:  a", "data:{}", "data: [DONE]", "data:\t{}")
         val keepAlive = listOf("data:", "data: ", "data:  ", "data:\t", "", " ", ": OPENROUTER PROCESSING", "event: ping", "id: 7", "retry: 100")

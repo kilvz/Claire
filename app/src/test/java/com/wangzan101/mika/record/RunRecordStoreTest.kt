@@ -151,7 +151,7 @@ class RunRecordStoreTest {
         ids.take(5).forEach { assertFalse(tmp.root.resolve("files/runs/$it").exists()) }
     }
 
-    // 7 天内的全部留着(超过 30 次也留),更早的只留最近 30 次
+    // Keep everything within 7 days (even beyond 30 runs); for older ones keep only the latest 30
     @Test fun keepsEverythingWithinDaysAndAtLeastLatestCount() {
         val day = 24L * 60 * 60 * 1000
         val s = store(keep = 3, keepDays = 7)
@@ -165,7 +165,7 @@ class RunRecordStoreTest {
         assertEquals(3, s.list().size)
     }
 
-    // 总字节超了从最旧的删起,正在写的那次不删
+    // When total bytes exceed the limit, evict from the oldest; never evict the run currently being written
     @Test fun byteLimitEvictsOldestButNeverTheOpenRun() {
         val s = store(keep = 30, keepDays = 7, maxBytes = 3_000)
         val ids = (1..4).map {
@@ -218,7 +218,7 @@ class RunRecordStoreTest {
         assertTrue(goal.contains("***"))
     }
 
-    /** 编码器一直卡着(不放行就不回来):调用方的这些调用都能返回,就证明没被它挡住,不量墙钟。 */
+    /** The encoder stays stuck forever (it won't return until released): if all these caller calls return, that proves it isn't blocked by the encoder; no wall-clock timing is measured. */
     @Test(timeout = 20_000) fun slowEncoderNeverBlocksCallerAndDropsOldestFrames() {
         val release = CountDownLatch(1)
         val entered = CountDownLatch(1)
@@ -290,7 +290,7 @@ class RunRecordStoreTest {
         assertEquals(1, s.list().size)
     }
 
-    /** 并发任务共用进程里这一份记录:后开的运行按字节配额清理时,不能删掉前一个还在写的目录。 */
+    /** Concurrent tasks share this one record in the process: when a later run cleans up by byte quota, it must not delete a directory that an earlier run is still writing to. */
     @Test fun byteLimitNeverEvictsAConcurrentOpenRun() {
         val s = store(keep = 30, keepDays = 7, maxBytes = 2_000)
         val open = s.open("并发中")
@@ -309,7 +309,7 @@ class RunRecordStoreTest {
         assertTrue(open.runId in s.list().map { it.id })
     }
 
-    /** 正在写的运行即使落到 keep/keepDays 窗口之外,过期分支也不能把它删掉。 */
+    /** Even if an in-progress run falls outside the keep/keepDays window, the expiry branch must not delete it. */
     @Test fun expiredRetentionNeverEvictsAnOpenRun() {
         val s = store(keep = 1, keepDays = 0)
         val open = s.open("还没结束")
@@ -320,7 +320,7 @@ class RunRecordStoreTest {
         open.close()
     }
 
-    /** 清掉截图后大小缓存随之失效,之后不再按旧体积误删旧记录。 */
+    /** After clearing screenshots, the cached sizes are invalidated, so old records are no longer mistakenly deleted based on stale sizes. */
     @Test fun clearScreensInvalidatesCachedSizes() {
         val s1 = store(keep = 30, keepDays = 7, maxBytes = 2_000)
         val first = s1.open("旧运行").also { h -> h.media(1, ByteArray(1_500)); h.close() }.runId

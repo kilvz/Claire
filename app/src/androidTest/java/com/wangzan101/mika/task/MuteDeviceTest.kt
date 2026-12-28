@@ -25,8 +25,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机测试:任务静音不把用户手上的 App 锁成没声(#1049),用户在主屏上点东西时任务开的 App 照样静音、留在 Mika 屏上(#1050)。
- * 需要内置助手在运行、Mika 无障碍服务已开启、手机亮屏解锁。
+ * Real-device test: muting a task does not silence the app the user is holding (#1049); when the user taps things on the home screen, the app launched by the task is still muted and stays on the Claire screen (#1050).
+ * Requires the built-in assistant to be running, the Claire accessibility service enabled, and the phone unlocked with the screen on.
  */
 @RunWith(AndroidJUnit4::class)
 class MuteDeviceTest {
@@ -70,24 +70,24 @@ class MuteDeviceTest {
         return pollUntil(10_000) { DeviceTaskState.runs.value.firstOrNull()?.displayId?.value?.takeIf { it >= 0 } } ?: -1
     }
 
-    /** #1049:任务静上的 App 被挪到用户主屏(任务随之停着),不等任务收尾就把声音还回去。 */
+    /** #1049: an app muted by the task is moved to the user's main screen (the task pauses along with it); give the sound back without waiting for the task to finish. */
     @Test
     fun mutedAppMovedToMainGetsSoundBackWhileTaskIsPaused() {
         val display = startAndOpenClock()
         assertTrue("agent display $display", display > 0)
-        assertNotNull("clock not muted on Mika's display", pollUntil(5_000) { true.takeIf { muted() } })
+        assertNotNull("clock not muted on Claire's display", pollUntil(5_000) { true.takeIf { muted() } })
         val task = shell.topTaskId(display)
         assertTrue(shell.moveTask(task, Display.DEFAULT_DISPLAY))
         assertNotNull("clock still muted on the main screen: ${mode()}", pollUntil(5_000) { true.takeIf { !muted() } })
     }
 
-    /** #1050:用户正在主屏上的 App 里点来点去时任务开 App,开出来的仍算任务的:留在 Mika 屏上、静上。 */
+    /** #1050: when the user is tapping around in an app on the main screen and the task opens an app, the opened app still counts as the task's: it stays on the Claire screen and muted. */
     @Test
     fun userTappingOnMainDoesNotTakeTheAppTheTaskOpens() {
         TaskService.start(context, "在时钟里看闹钟")
         assertEquals(1, model.awaitCall().number)
         sh("am start -W -n $SETTINGS/.Settings --display 0")
-        // 用户在主屏的设置里点了一下(无障碍收到设置的点击),紧接着任务开时钟
+        // the user taps once in Settings on the main screen (accessibility receives the Settings click), and right after that the task opens Clock
         sh("input -d 0 tap 540 1200")
         model.feed("phone_launch_app", """{"package":"$clock"}""")
         assertEquals(2, model.awaitCall().number)
@@ -97,7 +97,7 @@ class MuteDeviceTest {
         assertNotNull("clock opened by the task was not muted: ${mode()}", pollUntil(5_000) { true.takeIf { muted() } })
     }
 
-    /** #1049:两个任务先后静同一个 App,先收尾的不写回、后收尾的写回静音前的原值,不会锁成静音值。 */
+    /** #1049: Two tasks mute the same app one after another; the one that finishes first does not write back, and the one that finishes last writes back the original pre-mute value, so the app never gets stuck at the muted value. */
     @Test
     fun twoRunsMutingTheSameAppLeaveItWithSound() = runBlocking {
         val recovery = TaskRecovery.of(context)

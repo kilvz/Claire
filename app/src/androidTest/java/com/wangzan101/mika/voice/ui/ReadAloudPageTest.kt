@@ -26,8 +26,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 朗读回答页:「不用」在最上面,「这台手机」里是系统语音合成,选中的那一行右边「听一下」、下面挂音色和语速;
- * 选「不用」就关掉朗读、收起「什么时候读」,再点系统语音合成就开回来;「添加服务商」打开按语音筛好的目录。
+ * Read-aloud answer page: "Don't use" is at the top, "This phone" holds the system TTS, the selected row has "Listen" on the right with voice and speed below it;
+ * Choosing "Don't use" turns off read-aloud and collapses "When to read"; tapping system TTS turns it back on; "Add provider" opens the catalog filtered by voice.
  */
 @RunWith(AndroidJUnit4::class)
 class ReadAloudPageTest {

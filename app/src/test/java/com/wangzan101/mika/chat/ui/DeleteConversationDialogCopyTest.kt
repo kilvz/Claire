@@ -5,7 +5,7 @@ import com.wangzan101.mika.chat.DeleteImpact
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 删对话确认框的第一句:项目里的对话不删共享工作区,不说「和里面的文件都会删掉」。 */
+/** First sentence of the delete-conversation confirmation: a chat inside a project does not delete the shared workspace, so it does not say "and the files inside will be deleted too". */
 class DeleteConversationDialogCopyTest {
     @Test fun onlyAChatOutsideAProjectSaysItsFilesGo() {
         assertEquals(R.string.drawer_delete_body, deleteBodyRes(DeleteImpact(runningTask = false, schedules = 0)))

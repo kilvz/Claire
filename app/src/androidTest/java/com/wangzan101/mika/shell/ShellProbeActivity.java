@@ -11,7 +11,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 /**
- * Probe page for shell parity testing: broadcasts its display, task, process and the touches and key events it receives to the test inside the Mika process.
+ * Probe page for shell parity testing: broadcasts its display, task, process and the touches and key events it receives to the test inside the Claire process.
  * It can be opened through its launcher entry (MAIN + INFO) or through the mika-parity:// link.
  * The test APK runs on its own in a separate process and does not bundle the Kotlin standard library, so this page is written in Java.
  */

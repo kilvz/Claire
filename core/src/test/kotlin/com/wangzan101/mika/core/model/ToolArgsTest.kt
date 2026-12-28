@@ -12,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 历史里不是合法 JSON 对象的工具参数,四家回传时都换成 `{}`;合法的原样发。 */
+/** Tool arguments in history that are not valid JSON objects are replaced with `{}` when sent back by all four providers; valid ones are sent as-is. */
 class ToolArgsTest {
     private val bad = listOf("""{"ref":"a"""", "", "not json", """["a"]""", "123")
 

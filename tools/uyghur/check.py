@@ -53,8 +53,8 @@ def issues(name, zh, ug, latin):
         out.append(f"religious wording: {hit.group()}")
     # Literal identifiers stay Latin: repo URLs, the Slack app handle, the CLI name, the WeChat request note the author looks for.
     bare = re.sub(r"https?://\S+|@Mika|Mika CLI|Mika دەپ يېزىڭ|Mika dep yëzing|«Mika» namliq Key|Mika内测体验群|Music/Mika|Pictures/Mika|Download/Mika|«Mika» ناملىق Key", "", ug)
-    if "Mika" in bare or "مىكا" in ug:
-        out.append("Mika not renamed")
+    if "Mika" in bare or "مىكا" in ug or "Muka" in bare or "مۇكا" in ug:
+        out.append("untranslated app name (use Claire)")
     if not ug.strip() and zh.strip() and zh != '""':
         out.append("empty")
     if (zh != zh.strip()) != (ug != ug.strip()):

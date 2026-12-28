@@ -36,7 +36,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.time.ZoneOffset
 
-/** 通知数据来源分发（设计稿 §9.2）：真的存储和端口（JDBC），轻量模型换成记下提示的假函数。 */
+/** Notification data-source dispatch (design doc §9.2): real storage and ports (JDBC), with the lightweight model swapped for a fake function that records prompts. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NoticeFeedDispatcherTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -52,7 +52,7 @@ class NoticeFeedDispatcherTest {
     private val parcel = parseManifest(MiniAppSamples.PARCEL_JSON).getOrThrow()
     private val ledger = parseManifest(MiniAppSamples.LEDGER_JSON).getOrThrow()
 
-    /** 分发器的队列协程：跑在测试的调度器上（不放 backgroundScope：advanceUntilIdle 不等那里的活），测完撤掉。 */
+    /** The dispatcher's queue coroutine: runs on the test scheduler (not in backgroundScope: advanceUntilIdle doesn't wait for work there), cancelled after the test. */
     private val jobs = mutableListOf<Job>()
 
     @After fun closeAll() {
@@ -81,13 +81,13 @@ class NoticeFeedDispatcherTest {
         matchers = matchers,
     )
 
-    /** 每次匹配一条线程，记下来；[letStrayMatchFinish] 等它们跑完，不靠睡固定时长。 */
+    /** Record one thread per match; [letStrayMatchFinish] waits for them to finish instead of sleeping a fixed duration. */
     private val matchThreads = java.util.concurrent.CopyOnWriteArrayList<Thread>()
     private val matchers = java.util.concurrent.Executor { r ->
         Thread(r, "test-notice-match").apply { isDaemon = true; matchThreads += this; start() }
     }
 
-    /** 建一个小应用，把它的数据来源 [feed] 记成 [state]。 */
+    /** Create a mini app and record its data source [feed] as [state]. */
     private fun create(m: MiniAppManifest, feed: String, state: FeedState, html: String): String {
         val id = store.create(m, mapOf(m.ui to html.toByteArray()), AppOrigin.Own, null).id
         store.update(id) { e -> e.copy(feeds = e.feeds + (feed to state)) }
@@ -97,7 +97,7 @@ class NoticeFeedDispatcherTest {
     private fun parcelApp(state: FeedState = FeedState(enabled = true), m: MiniAppManifest = parcel) =
         create(m, "notice", state, MiniAppSamples.PARCEL_HTML)
 
-    /** 账本：bank 这条数据来源的正则换成 [match]，[ai] 决定没取全时要不要模型补。 */
+    /** Ledger: replace the regex of the "bank" data source with [match]; [ai] decides whether the model fills in when not everything was fetched. */
     private fun ledgerApp(match: String, ai: Boolean, state: FeedState = FeedState(enabled = true)): String {
         val bank = ledger.feeds.single()
         val m = ledger.copy(feeds = listOf(bank.copy(on = FeedOn(notification = NotificationOn(match = match)), ai = ai)))
@@ -118,15 +118,15 @@ class NoticeFeedDispatcherTest {
         d.onPosted(SHELL, "k1", text)
         advanceUntilIdle()
         assertEquals(listOf("8-2-1034" to "feed:notice"), parcels(id))
-        // 同一个 key 换了正文是新的一条
+        // Same key with a different body counts as a new item
         d.onPosted(SHELL, "k1", "菜鸟驿站\n您的快递已到，取件码 3-1-0001")
         advanceUntilIdle()
         assertEquals(listOf("8-2-1034", "3-1-0001"), parcels(id).map { it.first })
-        // 没写 ai：不去问模型
+        // No ai specified: don't ask the model
         assertTrue(prompts.isEmpty())
     }
 
-    /** 必填的正则取到了、选填的没取到（取件地点）：写了 ai 就问模型补上（真机验收 E11）。 */
+    /** Required fields matched by the regex, optional one (pickup location) missed: with ai specified, ask the model to fill it in (device acceptance E11). */
     @Test fun aiFillsOptionalFieldsTheRegexMissed() = runTest {
         val id = parcelApp()
         reply = { """{"place":"小区东门驿站"}""" }
@@ -168,7 +168,7 @@ class NoticeFeedDispatcherTest {
         assertEquals(emptyList<Pair<String, String>>(), parcels(id))
     }
 
-    /** 补选填的那次模型没回、回的不是 JSON：必填的已经齐了，照样写，只是选填的空着。 */
+    /** The model call for filling in optional fields didn't respond or returned non-JSON: the required fields are already complete, so it still writes, just leaving the optional ones empty. */
     @Test fun optionalFillFailingStillWritesWhatTheRegexGot() = runTest {
         val id = parcelApp()
         reply = { "没看懂" }
@@ -185,7 +185,7 @@ class NoticeFeedDispatcherTest {
         d.onPosted(SHELL, "k1", "取件码 8-2-1034")
         advanceUntilIdle()
         assertTrue(parcels(off).isEmpty())
-        // 用户绑定了别的应用：这个包的通知不算
+        // The user bound a different app: notifications for this package don't count
         assertTrue(parcels(elsewhere).isEmpty())
     }
 
@@ -227,21 +227,21 @@ class NoticeFeedDispatcherTest {
         d.onPosted(SHELL, "k1", "您尾号1234卡消费十二元")
         d.onPosted(SHELL, "k2", "取件码 8-2-1034")
         advanceUntilIdle()
-        // 两条都问了（取件码问的是选填的地点）：都超时，账本缺金额不写，取件码必填齐了照写
+        // Both asked (the pickup code asked for the optional location): both timed out; the ledger entry missing an amount is not written, while the pickup code has all required fields so it is written as usual
         assertEquals(2, prompts.size)
         assertTrue(rows(slow, "select _id from entries").isEmpty())
         assertEquals(listOf("8-2-1034"), parcels(codes).map { it.first })
     }
 
     @Test fun catastrophicRegexIsCutOffAndOtherFeedsStillWrite() = runTest {
-        // 清单里写了会灾难性回溯的正则，通知正文由别的 App 决定：匹配要有时限，不能卡住串行队列。
-        // `(a+)+$` 在安卓（ICU）上是指数级的，桌面 JVM 有记忆化、很快；`((a+)+)+(?<=b)` 在 JVM 上也是指数级的，用它验时限
+        // The manifest contains a regex with catastrophic backtracking, and the notification body is decided by another app: matching must be time-limited and must not block the serial queue.
+        // `(a+)+$` is exponential on Android (ICU), while desktop JVM memoizes it and is fast; `((a+)+)+(?<=b)` is also exponential on the JVM, so use it to verify the time limit
         val classic = ledgerApp("(a+)+$", ai = false)
         val jvmSlow = ledgerApp("((a+)+)+(?<=b)", ai = false)
         val codes = parcelApp()
         val d = dispatcher(matchBudgetMs = 100)
         val started = System.nanoTime()
-        // 28 个 a：被扔下的那次要跑好几秒
+        // 28 a's: the abandoned run takes several seconds
         d.onPosted(SHELL, "k1", "a".repeat(28) + "b 取件码 8-2-1034")
         advanceUntilIdle()
         val tookMs = (System.nanoTime() - started) / 1_000_000
@@ -250,7 +250,7 @@ class NoticeFeedDispatcherTest {
         assertTrue(rows(jvmSlow, "select _id from entries").isEmpty())
         assertEquals(listOf("8-2-1034"), parcels(codes).map { it.first })
         assertEquals(logs.toString(), 1, logs.count { "ran over" in it })
-        // 上回扔下的那次还在跑：这回不再开一条线程、也不等它，别的数据来源照写
+        // The abandoned run from last time is still going: this time don't start another thread and don't wait for it; other data sources are still written
         val again = System.nanoTime()
         d.onPosted(SHELL, "k2", "a".repeat(28) + "b 取件码 3-1-0001")
         advanceUntilIdle()
@@ -259,18 +259,18 @@ class NoticeFeedDispatcherTest {
         assertEquals(logs.toString(), 1, logs.count { "ran over" in it })
         assertEquals(logs.toString(), 1, logs.count { "still running" in it })
         assertEquals(listOf("8-2-1034", "3-1-0001"), parcels(codes).map { it.first })
-        // 只慢了一次，还没停用
+        // Slow only once, not disabled yet
         assertTrue(warns.toString(), warns.isEmpty())
     }
 
-    /** 取件码这条数据来源的正则前面并上一段会灾难性回溯的：正文前头一长串 a 时慢，平常的取件码通知照常快。 */
+    /** Prepend a catastrophically backtracking pattern to the pickup-code feed regex: slow when the body starts with a long run of a's, while normal pickup-code notifications stay fast. */
     private fun sometimesSlowParcel(): MiniAppManifest {
         val f = parcel.feeds.single()
         val slowFirst = "((a+)+)+(?<=b)|" + f.on.notification!!.match
         return parcel.copy(feeds = listOf(f.copy(on = FeedOn(notification = f.on.notification!!.copy(match = slowFirst)))))
     }
 
-    /** 等被扔下的那次匹配跑完（20 个 a 在 JVM 上是几十到几百毫秒）：直接等匹配线程结束。 */
+    /** Wait for the abandoned match to finish (20 a's takes tens to hundreds of milliseconds on the JVM): just join the match thread. */
     private fun letStrayMatchFinish() = matchThreads.forEach { it.join() }
 
     @Test fun normalRegexSurvivesOneSlowMatch() = runTest {
@@ -281,7 +281,7 @@ class NoticeFeedDispatcherTest {
         assertTrue(parcels(id).isEmpty())
         assertEquals(logs.toString(), 1, logs.count { "ran over" in it })
         letStrayMatchFinish()
-        // 偶尔一次慢不停用：平常的通知照写
+        // An occasional slow run doesn't disable it: normal notifications still go through
         d.onPosted(SHELL, "k2", "菜鸟驿站\n取件码 2-2-0002")
         advanceUntilIdle()
         assertEquals(listOf("2-2-0002"), parcels(id).map { it.first })
@@ -297,7 +297,7 @@ class NoticeFeedDispatcherTest {
             letStrayMatchFinish()
         }
         assertEquals(logs.toString(), NoticeFeedDispatcher.OVERRUNS_MAX, logs.count { "ran over" in it } + warns.count { "ran over" in it })
-        // 停用时报 warn
+        // Logs a warning when disabled
         assertEquals(warns.toString(), 1, warns.count { "not used again" in it })
         d.onPosted(SHELL, "k9", "取件码 2-2-0002")
         advanceUntilIdle()
@@ -317,7 +317,7 @@ class NoticeFeedDispatcherTest {
         assertFalse(NoticeFeedListener.anyNoticeFeedOn(store))
         val off = parcelApp(FeedState(enabled = false))
         assertFalse(NoticeFeedListener.anyNoticeFeedOn(store))
-        // 定时类开着不算：它不靠通知监听
+        // A scheduled feed being on doesn't count: it doesn't rely on notification listening
         val price = parseManifest(MiniAppSamples.PRICE_WATCH_JSON).getOrThrow()
         create(price, price.feeds.first().id, FeedState(enabled = true), MiniAppSamples.PRICE_WATCH_HTML)
         assertFalse(NoticeFeedListener.anyNoticeFeedOn(store))
@@ -326,27 +326,27 @@ class NoticeFeedDispatcherTest {
     }
 
     @Test fun noticeTextIsTitleThenTheLongestBody() {
-        // 标题 + 换行 + 正文；有长文用长文
+        // Title + newline + body; use the long body when available
         assertEquals("菜鸟驿站\n您的快递已到，取件码 8-2-1034",
             NoticeFeedDispatcher.noticeText("菜鸟驿站", "您的快递已到，取件码 8-2-1034", "您的快递已到"))
         assertEquals("菜鸟驿站\n您的快递已到", NoticeFeedDispatcher.noticeText("菜鸟驿站", null, "您的快递已到"))
-        // 长文空白时退回正文；两头空白去掉
+        // Fall back to body when the long body is blank; trim whitespace on both ends
         assertEquals("菜鸟驿站\n您的快递已到", NoticeFeedDispatcher.noticeText(" 菜鸟驿站 ", "  ", " 您的快递已到 "))
-        // 只有其中一样
+        // Only one of them present
         assertEquals("取件码 8-2-1034", NoticeFeedDispatcher.noticeText(null, null, "取件码 8-2-1034"))
         assertEquals("菜鸟驿站", NoticeFeedDispatcher.noticeText("菜鸟驿站", null, "   "))
-        // 什么都没有、全是空白为 null（不办这条）
+        // Nothing at all, or all whitespace, yields null (skip this one)
         assertEquals(null, NoticeFeedDispatcher.noticeText(null, null, null))
         assertEquals(null, NoticeFeedDispatcher.noticeText(" ", "", "\n"))
     }
 
     @Test fun manifestAppsApplyUntilTheUserBindsOthers() = runTest {
-        // 清单写了只看菜鸟：用户没绑定时照清单，别的包的通知不算
+        // Manifest lists only Cainiao: when the user hasn't bound any apps, follow the manifest; notifications from other packages don't count
         val cainiao = "com.cainiao.wireless"
         val feed = parcel.feeds.single()
         val m = parcel.copy(feeds = listOf(feed.copy(on = FeedOn(notification = feed.on.notification!!.copy(apps = listOf(cainiao))))))
         val declared = parcelApp(m = m)
-        // 用户绑定了 shell：清单写的不再算，绑定的算
+        // User bound shell: the manifest no longer applies; the bound apps do
         val bound = parcelApp(FeedState(enabled = true, apps = listOf(SHELL)), m = m)
         val d = dispatcher()
         d.onPosted(SHELL, "k1", "取件码 8-2-1034")
@@ -364,19 +364,19 @@ class NoticeFeedDispatcherTest {
         parcelApp(FeedState(enabled = false))
         var listed = 0
         val entries = { listed++; store.list() }
-        // 退出了、没有开着的通知类数据来源：给空，也不去读登记
+        // Not running, no enabled notification-type data sources: return empty and don't read the registry
         assertEquals(emptyList<Any>(), NoticeFeedDispatcher.feedApps({ false }, entries, store::manifest))
         assertEquals(0, listed)
-        // 要连着：只列有开着的数据来源的小应用
+        // When connected: list only mini apps that have an enabled data source
         assertEquals(listOf(on), NoticeFeedDispatcher.feedApps({ true }, entries, store::manifest).map { it.first })
-        // 一个小应用的清单读不出来不挡别的
+        // A mini app whose manifest can't be read doesn't block the others
         val other = parcelApp()
         val apps = NoticeFeedDispatcher.feedApps({ true }, entries) { id -> if (id == on) error("bad manifest") else store.manifest(id) }
         assertEquals(listOf(other), apps.map { it.first })
     }
 
     private companion object {
-        /** `adb shell cmd notification post` 发出的通知的包名。 */
+        /** Package name of notifications posted via `adb shell cmd notification post`. */
         const val SHELL = "com.android.shell"
         const val MIKA = "com.wangzan101.mika"
     }

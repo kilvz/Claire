@@ -34,7 +34,7 @@ import java.io.File
 import java.time.ZoneOffset
 import kotlin.random.Random
 
-/** 电脑直接用小应用（手机工具，HTTP 接口 /api/v1/miniapps… 调的就是它）：真的存储和库，只假宿主。 */
+/** Mini-apps used directly on the desktop (phone tools; the HTTP endpoint /api/v1/miniapps… calls exactly this): real storage and library, only the host is faked. */
 class PhoneMiniAppToolsTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -42,7 +42,7 @@ class PhoneMiniAppToolsTest {
     private val saver by lazy { MiniAppSaver(store, { _, _ -> emptyList() }, ZoneOffset.UTC) }
     private val port by lazy { LocalMiniAppPort(store, saver, NoHost, ZoneOffset.UTC) { _, _ -> } }
     private val tools by lazy { PhoneTools(miniapps = port) }
-    /** 带装包的：和 App 里的导入一样清绑定、经保存器的 install，来源记导入。 */
+    /** With package install: strips bindings just like the import in the App, installs via the saver's install, and records the origin as imported. */
     private val install: suspend (PackageContent) -> InstallResult = { c ->
         InstallResult(saver.install(MiniAppPackage.stripBindings(c.manifest), c.files, AppOrigin.Imported, c.meta.note))
     }
@@ -78,10 +78,10 @@ class PhoneMiniAppToolsTest {
         assertEquals("1", app["tables"]!!.jsonObject.s("entries"))
         assertTrue("used_at_ms" in app && "updated_at_ms" in app)
         assertEquals("false", app.s("imported"))
-        // 对话绑定、改进建议是本机的事，不给电脑
+        // Conversation bindings and improvement suggestions are local-only; not exposed to the computer
         assertFalse(r.toString().contains("conv-x"))
 
-        // 只读、不改手机：工具照 readOnly 标
+        // Read-only, doesn't modify the phone: tools are marked readOnly accordingly
         fun readOnly(n: String) = tools.tools.single { it.name == n }.readOnly
         assertTrue(readOnly(MiniAppTools.LIST))
         assertTrue(readOnly(MiniAppTools.QUERY))
@@ -99,7 +99,7 @@ class PhoneMiniAppToolsTest {
     @Test fun runWritesWithMcpSource() = runTest {
         val l = ledger()
         val r = tools.call(MiniAppTools.RUN, args("""{"id":"$l","action":"add","params":{"amount":30,"note":"午饭"}}"""))
-        // 和 miniapp_run 一样的样子
+        // Same shape as miniapp_run
         assertEquals("true", r.s("ok"))
         assertEquals("账本", r.s("app"))
         assertEquals("insert", r.s("op"))
@@ -108,7 +108,7 @@ class PhoneMiniAppToolsTest {
         val src = port.query(l, null, "SELECT _source FROM entries", none, forModel = true) as ActionResult.Rows
         assertEquals(JsonPrimitive("mcp"), src.rows.single().single())
 
-        // 参数不对：端口的拒绝原样给，不抛
+        // Bad parameters: the port's rejection is returned as-is, not thrown
         val bad = tools.call(MiniAppTools.RUN, args("""{"id":"$l","action":"add"}"""))
         assertEquals("false", bad.s("ok"))
         assertEquals("bad_params", bad.s("error"))
@@ -176,12 +176,12 @@ class PhoneMiniAppToolsTest {
         val bare = PhoneTools(miniapps = null)
         for (n in listOf(MiniAppTools.LIST, MiniAppTools.QUERY, MiniAppTools.RUN, MiniAppTools.SAVE)) assertFalse(n, bare.has(n))
         assertEquals(0, bare.tools.size)
-        // 列出、查询、跑动作、写法、打开、保存；没给装包的就没有导入
+        // list, query, run actions, write, open, save; without the installer there is no import
         assertEquals(bare.tools.size + 6, tools.tools.size)
         assertFalse(tools.has(MiniAppTools.IMPORT))
         assertTrue(importing.has(MiniAppTools.IMPORT))
     }
-    /** 服务端每次请求现问一次端口：总开关关着（给 null）时这些接口不存在，开了马上出现。 */
+    /** The server asks for the port on every request: when the master switch is off (null) these endpoints don't exist; once it's on they appear immediately. */
     @Test fun endpointsOfferTheRoutesOnlyWhileThePortIsThere() {
         var on = false
         val endpoints = RemoteEndpoints(FakeRemoteTasks(), "test", miniapps = { port.takeIf { on } })
@@ -195,13 +195,13 @@ class PhoneMiniAppToolsTest {
         assertEquals("0", Json.parseToJsonElement(listed.body.toString(Charsets.UTF_8)).jsonObject.s("count"))
     }
 
-    // ---- 电脑上的编程助手写小应用 ----
+    // ---- Coding assistant on the computer writes mini apps ----
 
     private suspend fun call(name: String, a: String, t: PhoneTools = tools) = t.call(name, args(a))
 
     private suspend fun guide(): JsonObject = tools.call(MiniAppTools.AUTHORING, none)
 
-    /** 写法里的账本例子原样当保存参数，新建一个。 */
+    /** Use the ledger example from the guide as-is as save params, creating a new one. */
     private suspend fun savedLedger(): String {
         val example = guide()["examples"]!!.jsonArray.map { it.jsonObject }.single { it.s("name") == "ledger" }
         val r = tools.call(MiniAppTools.SAVE, example["save"]!!.jsonObject)
@@ -213,13 +213,13 @@ class PhoneMiniAppToolsTest {
         val r = guide()
         assertEquals("true", r.s("ok"))
         val text = r.s("guide")
-        // 技能正文，去掉了头部
+        // Skill body, with the header stripped
         assertTrue(text.contains("app.json"))
         assertFalse(text.startsWith("---"))
         assertFalse(text.contains("aliases:"))
-        // 手机上的工具名换成哪个 MCP 工具，写在前面
+        // Which MCP tool each on-device tool name maps to, listed up front
         for (n in listOf(MiniAppTools.SAVE, MiniAppTools.OPEN, MiniAppTools.IMPORT)) assertTrue(n, r.s("mcp").contains(n))
-        // 技能列出的例子都在，每个都是完整的保存参数
+        // All examples listed in the skill are present, each a complete set of save params
         val listed = Regex("examples/([a-z0-9-]+)\\.json").findAll(text).map { it.groupValues[1] }.toSet()
         val examples = r["examples"]!!.jsonArray.map { it.jsonObject }
         assertEquals(listed, examples.map { it.s("name") }.toSet())
@@ -234,7 +234,7 @@ class PhoneMiniAppToolsTest {
     @Test fun everyExampleSavesAsAnOwnAppThatListsAndRuns() = runTest {
         guide()["examples"]!!.jsonArray.map { it.jsonObject }.forEach { e ->
             val r = tools.call(MiniAppTools.SAVE, e["save"]!!.jsonObject)
-            // 和 miniapp_save 一样的样子
+            // same shape as miniapp_save
             assertEquals(e.s("name"), "true", r.s("ok"))
             assertEquals("true", r.s("created"))
             assertEquals("1", r.s("version"))
@@ -242,7 +242,7 @@ class PhoneMiniAppToolsTest {
         }
         val apps = tools.call(MiniAppTools.LIST, none)["apps"]!!.jsonArray.map { it.jsonObject }
         assertEquals(3, apps.size)
-        // 电脑上写的算用户自己的，不标导入；新建的不绑对话
+        // ones written on desktop count as the user's own and are not marked imported; newly created ones are not bound to a conversation
         apps.forEach { assertEquals("false", it.s("imported")); assertEquals(null, store.entry(it.s("id"))!!.conversationId) }
         val l = apps.single { it.s("name") == "账本" }.s("id")
         assertEquals("true", call(MiniAppTools.RUN, """{"id":"$l","action":"add","params":{"amount":30}}""").s("ok"))
@@ -275,26 +275,26 @@ class PhoneMiniAppToolsTest {
             assertEquals(toString(), "false", s("ok")); assertEquals(code, s("error")); assertEquals("true", s("recoverable"))
             assertTrue(s("message").isNotBlank())
         }
-        // 版本对不上
+        // version mismatch
         call(MiniAppTools.SAVE, """{"id":"$l","baseVersion":7,"note":"x"}""").failed("miniapp_conflict")
-        // 清单检查：逐条原话
+        // manifest checks: verbatim messages, one by one
         val bad = call(MiniAppTools.SAVE, """{"id":"$l","baseVersion":1,"note":"x",
             "manifestPatch":[{"op":"add","path":"/actions/bad","value":{"title":"坏","kind":"insert","table":"nope"}}]}""")
         bad.failed("miniapp_invalid")
         assertTrue(bad.s("message"), bad.s("message").contains("nope"))
-        // 查找替换对不上
+        // find/replace mismatch
         call(MiniAppTools.SAVE, """{"id":"$l","baseVersion":1,"note":"x",
             "files":[{"path":"ui/index.html","edits":[{"find":"不存在的字","replace":"y","expect":1}]}]}""").failed("miniapp_invalid")
-        // 会丢数据：先拒，电脑端问过用户带 confirmDestructive 再存
+        // creating without a manifest
         val drop = """"id":"$l","baseVersion":1,"note":"去掉备注","manifestPatch":[{"op":"remove","path":"/tables/entries/columns/note"}]"""
         val refused = call(MiniAppTools.SAVE, "{$drop}")
         refused.failed("miniapp_needs_confirm")
         assertTrue(refused.s("message").contains("entries.note"))
         val ok = call(MiniAppTools.SAVE, """{$drop,"confirmDestructive":true}""")
         assertEquals(ok.toString(), "2", ok.s("version"))
-        // 新建缺清单
+        // creating without a manifest
         call(MiniAppTools.SAVE, """{"note":"x","files":[{"path":"ui/index.html","content":"<p></p>"}]}""").failed("miniapp_invalid")
-        // 参数本身的形状不对是工具错误
+        // a malformed argument shape itself is a tool error
         for (a in listOf("""{"id":"$l"}""", """{"note":"x","files":[{"nope":1}]}""", """{"note":"x","baseVersion":"1"}""", """{"note":"x","manifest":[]}""")) {
             try {
                 call(MiniAppTools.SAVE, a)
@@ -326,9 +326,9 @@ class PhoneMiniAppToolsTest {
         val app = importing.call(MiniAppTools.LIST, none)["apps"]!!.jsonArray.single().jsonObject
         assertEquals(r.s("id"), app.s("id"))
         assertEquals("true", app.s("imported"))
-        // 同一个包再导入一次是另一个新小应用
+        // importing the same package again creates another new mini app
         assertTrue(call(MiniAppTools.IMPORT, """{"package":"${packed()}"}""", importing).s("id") != r.s("id"))
-        // 导入后照样能当新版本改
+        // after import, it can still be edited as a new version
         val edit = call(MiniAppTools.SAVE, """{"id":"${r.s("id")}","baseVersion":1,"note":"改名",
             "manifestPatch":[{"op":"replace","path":"/name","value":"我的账本"}]}""", importing)
         assertEquals(edit.toString(), "2", edit.s("version"))

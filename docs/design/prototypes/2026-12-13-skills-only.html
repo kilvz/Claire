@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>技能页只放技能：做法进记忆，App 知识和操作路线交给 Mika</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Skills page holds only skills: how-tos go into memory, App knowledge and operation routes go to Claire</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tag */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -77,19 +77,19 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .empty{padding:18px 16px;text-align:center;color:#9A9BA3;font-size:14.5px}
 .note{display:flex;align-items:center;gap:10px;font-size:13px;color:#9A9BA3;padding:4px 20px;line-height:18px}.note span{flex:1}.note b{color:#1C1C1E;font-weight:500}.note.f-del{background:#FBEBEA;text-decoration:line-through}.note.f-new{background:#EAF5EC}.note.f-chg{background:#FBF3E2}
 </style></head><body>
-<h1>技能页只放技能：做法进记忆，App 知识和操作路线交给 Mika</h1>
-<div class="lead">技能页现在混着四种东西：技能、做法、App 知识、操作路线。做法是你亲口说的「以后都这样做」，其实是记忆；App 知识和操作路线是 Mika 为了做得好、做得快自己总结的经验，你判断不了对错，也不用管。改后技能页只有技能列表和导入。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>内部决定，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Skills page holds only skills: recipes go to memory, App knowledge and action routes go to Claire</h1>
+<div class="lead">The skills page currently mixes four things: skills, recipes, App knowledge, and action routes. A recipe is something you said yourself — "do it this way from now on" — so it's really memory. App knowledge and action routes are experience Claire summarizes itself to do better and faster; you can't judge whether they're right, and you don't need to. After the change, the skills page has only the skill list and import.</div>
+<div class="legend"><span><i class="dot del"></i>Removed</span><span><i class="dot def"></i>Internal decision, no more options</span><span><i class="dot move"></i>Moved</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>技能页</b>：我的技能（每个一个开关，点开有全文、编辑、分享、查更新、恢复上一版、删除），最后一行「＋ 导入技能」。没有别的组。<br>
-<b>Mika 自己起草的新技能</b>：不再等你收下，直接进「我的技能」标「试用中」，和导入的技能一样。用它办成过事就转正式，最近不灵就自动停用（这两条原来就有）。不想要就关开关或删掉。<br>
-<b>做法</b>：挪到记忆页「偏好」下面。你说「以后都这样做」时直接记下，不再要你点「好」；记下时结果卡片写「记住了」并给「撤销」，和别的记忆一样。<br>
-<b>App 知识</b>：Mika 起草后直接试用，用它办成就转正、办砸就归档（原来就是按结果判的），界面上不出现，结果卡片上也不再说「记下了几条关于某 App 的知识，等你确认」。<br>
-<b>操作路线</b>：Mika 自己记、自己照着做、对不上自己停用；之后换条路径办成，新路线顶掉旧的。设置里的路线页、导入路线页、结果卡片上的停用提示都去掉。照着路线做时进度和胶囊上的「照着路线做 2/5」照旧。<br>
-<b>不动的</b>：开发者选项的速度开关「照着上次的做法做」；已存的 App 知识和路线照常用。
+<section><h2>After</h2><div class="keep">
+<b>Skills page</b>: My skills (one toggle each; tapping opens full text, edit, share, check for updates, restore previous version, delete), with a final row "＋ Import skill". No other groups.<br>
+<b>New skills Claire drafts itself</b>: no longer waits for you to accept — goes straight into "My skills" marked "Trial", same as imported skills. Once it completes something successfully it becomes official; if it stops working recently it's auto-disabled (both rules already existed). If you don't want it, turn off the toggle or delete it.<br>
+<b>Recipes</b>: moved under "Preferences" on the memory page. When you say "do it this way from now on" it's saved directly, with no more tapping "OK"; when saved, the result card says "Got it" and offers "Undo", same as other memories.<br>
+<b>App knowledge</b>: Claire drafts it and tries it directly; if it succeeds it's promoted, if it fails it's archived (it was already judged by results). It doesn't appear in the UI, and result cards no longer say "Saved a few notes about an App, waiting for your confirmation".<br>
+<b>Action routes</b>: Claire records them itself, follows them itself, and disables them itself when they don't match; if a different path later succeeds, the new route replaces the old one. The routes page in settings, the import routes page, and the disable notice on result cards are all removed. Progress while following a route and the capsule's "Following route 2/5" stay as is.<br>
+ <b>What stays unchanged</b>: the developer options speed toggle "Do it the way it was done last time"; existing App knowledge and routes keep working as usual.
 </div></section>
 <script>
 const IC={
@@ -142,54 +142,54 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, note]
+   type: nav value+arrow | val read-only value | on/off toggle | radio selected | radio0 unselected | act action | danger red text
+   destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'skills',title:'技能',h:'技能页',
- note:'等你确认、做法、App 知识、记住的操作路线全部去掉。Mika 起草的「整理周报」直接进我的技能，标试用中。',
+{id:'skills',title:'Skills',h:'Skills page',
+ note:'Waiting for your confirmation, methods, App knowledge, and remembered routines are all removed. The "Weekly report" drafted by Claire goes straight into My Skills, marked as on trial.',
  groups:[
- {l:'等你确认 · 3',f:'del',n:'这一组去掉',rows:[
-  r('','打车先比较滴滴和高德的价格','新学的做法 · 12 月 12 日你说「以后打车先比价」','val','','move','进记忆页「做法」，直接记下'),BT([['好','p'],['不要','']],'del'),
-  r('','整理周报','新技能 · 从聊天记录里汇总这周做了什么','val','','move','直接进我的技能，试用中'),BT([['收下试用','p'],['改一改',''],['不要','']],'del'),
-  r('','微信','App 知识 · 补充，还没用上','val','','def','Mika 直接试用，按结果转正或归档'),BT([['收下试用','p'],['归档','']],'del')]},
- {l:'我的技能',rows:[
-  r('','整理周报','试用中，还没用它办成过事','on','','new','Mika 起草的直接进来'),
-  r('','查快递','按你的要求写下 · 最近：12 月 10 日','on'),r('','写会议纪要','导入 · 用它办成过事','on'),r('plus','导入技能','','nav')]},
- {l:'做法',rows:[r('','发微信语音前先问一句','','val','','move','挪到记忆页')]},
- {l:'App 知识',rows:[r('','美团','用它办成过事','val','','def','Mika 自己管')]},
- {rows:[r('route','记住的操作路线','','nav','2 条','def','Mika 自己记、自己用')]}
+ {l:'Waiting for your confirmation · 3',f:'del',n:'This group is removed',rows:[
+  r('','Compare Didi and Amap prices before booking a ride','Newly learned method · On December 12 you said "compare prices before booking a ride from now on"','val','','move','Goes to "Methods" on the Memory page, recorded directly'),BT([['OK','p'],['No','']],'del'),
+  r('','Weekly report','New skill · Summarizes what you did this week from chat history','val','','move','Goes straight into My Skills, on trial'),BT([['Accept and try','p'],['Edit',''],['No','']],'del'),
+  r('','WeChat','App knowledge · Added, not used yet','val','','def','Claire tries it directly, then promotes or archives it based on the result'),BT([['Accept and try','p'],['Archive','']],'del')]},
+  {l:'My Skills',rows:[
+   r('','Organize weekly report','On trial, has not completed anything with it yet','on','','new','Drafts from Claire come straight in'),
+   r('','Track packages','Written per your request · Last: Dec 10','on'),r('','Write meeting notes','Imported · Completed something with it','on'),r('plus','Import skill','','nav')]},
+  {l:'Practices',rows:[r('','Ask before sending a WeChat voice message','','val','','move','Move to Memory page')]},
+  {l:'App knowledge',rows:[r('','Meituan','Completed something with it','val','','def','Claire manages it')]},
+  {rows:[r('route','Remembered action routes','','nav','2 items','def','Claire records and uses them itself')]}
  ]},
-{id:'memory',title:'记忆',h:'记忆页',
- note:'「做法」一组放在「偏好」下面，点一行照样能改一改、置顶、删除。',
+ {id:'memory',title:'Memory',h:'Memory page',
+  note:'The "How I do things" group sits below "Preferences"; tapping a row still lets you edit, pin, or delete it.',
  groups:[
- {l:'关于你',rows:[r('','用户住在张江','12 月 3 日你说「我住张江」','val')]},
- {l:'偏好',rows:[r('','用户点外卖不要香菜','12 月 5 日你说「别放香菜」','val')]},
- {l:'做法',f:'new',n:'从技能页挪来',rows:[r('','发微信语音前先问一句','12 月 8 日你说「以后发语音前先问我」','val'),r('','打车先比较滴滴和高德的价格','12 月 12 日你说「以后打车先比价」','val')]},
- {rows:[r('plus','手写一条','','nav')]}
+  {l:'About you',rows:[r('','User lives in Zhangjiang','Dec 3 you said "I live in Zhangjiang"','val')]},
+  {l:'Preferences',rows:[r('','User does not want cilantro in takeout','Dec 5 you said "No cilantro"','val')]},
+  {l:'Practices',f:'new',n:'Moved from Skills page',rows:[r('','Ask before sending a WeChat voice message','Dec 8 you said "Ask me before sending voice messages from now on"','val'),r('','Compare Didi and Amap prices before booking a ride','Dec 12 you said "Compare prices before booking rides from now on"','val')]},
+  {rows:[r('plus','Write one manually','','nav')]}
  ]},
-{id:'card',title:'对话',h:'任务结果卡片下面',notes:1,
- note:'要你拿主意的提示去掉；学会新技能、记住做法改成告诉你一声，可以看看或撤销。',
+{id:'card',title:'Conversation',h:'Below the task result card',notes:1,
+  note:'Prompts asking you to decide are removed; learning a new skill or remembering a routine now just tells you, and you can review or undo.',
  groups:[
- {rows:[r('check','已办完：打车去公司，选了高德 23 元','','val')]},
+  {rows:[r('check','Done: booked a ride to the office, chose Amap for ¥23','','val')]},
  {N:[
-  ['记住了一个做法：打车先比较滴滴和高德的价格','好 不要','chg','记住了：打车先比较滴滴和高德的价格','撤销'],
-  ['Mika 学会了一项技能：整理周报','看看','chg','Mika 学会了一项技能，先试用：整理周报','看看'],
-  ['Mika 记下了几条关于微信的知识，等你确认','','del'],
-  ['这条操作路线多次对不上，已自动停用：打开美团点一杯瑞幸','恢复 删除','del'],
-  ['这项技能最近不灵，先停用了：查快递','恢复 删除','']]}
+   ['Remembered a routine: compare Didi and Amap prices before booking a ride','OK No','chg','Remembered: compare Didi and Amap prices before booking a ride','Undo'],
+   ['Claire learned a skill: weekly report roundup','Take a look','chg','Claire learned a skill, try it first: weekly report roundup','Take a look'],
+   ['Claire noted a few things about WeChat, waiting for your confirmation','','del'],
+   ['This routine failed to match several times, so it was turned off automatically: open Meituan and order a Luckin coffee','Restore Delete','del'],
+   ['This skill has not been working lately, so it was paused: track packages','Restore Delete','']]}
  ]},
-{id:'routes',title:'记住的操作路线',h:'操作路线页（现在）',
- gone:['这一页去掉','连同导入路线页'],
- note:'列表、逐条分享、删除、重新启用、导入别人分享的路线、全部清除，一起去掉。',
+ {id:'routes',title:'Remembered routines',h:'Routines page (current)',
+  gone:['Remove this page','along with the import routines page'],
+  note:'The list, per-item sharing, deleting, re-enabling, importing routines shared by others, and clear all are all removed.',
  groups:[
- {rows:[r('trash','全部清除','','danger','','del',''),r('','导入路线','','nav','','del','')]},
- {l:'路线',rows:[r('','打开美团点一杯瑞幸','美团 · 7 步','nav','','del',''),r('','微信给妈妈发消息','微信 · 4 步','nav','','del','')]}
+  {rows:[r('trash','Clear all','','danger','','del',''),r('','Import route','','nav','','del','')]},
+  {l:'Routes',rows:[r('','Open Meituan and order a Luckin coffee','Meituan · 7 steps','nav','','del',''),r('','Message Mom on WeChat','WeChat · 4 steps','nav','','del','')]}
  ]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'内部决定',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Delete',dev:'Move away',def:'Internal decision',move:'Move away',chg:'Change',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -208,7 +208,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -236,7 +236,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+   if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Dev tools','Communication','Productivity','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -249,7 +249,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

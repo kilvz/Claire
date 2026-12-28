@@ -68,14 +68,14 @@ class ShellProbe(private val context: Context) : AutoCloseable {
         const val BROADCAST = ShellProbeActivity.BROADCAST
         val COMPONENT get() = "${DeviceSupport.TEST_PACKAGE}/com.wangzan101.mika.shell.ShellProbeActivity"
         /**
-         * 探针页接的链接(清单里只认协议)。并排装着的另一份测试包(`-PdevInstall` 的 .dev.test)也接,
-         * 不指定 App 时外壳拿到两个候选,系统弹出「用哪一个」,探针页起不来:要打开它就带上 [DeviceSupport.TEST_PACKAGE]。
+         * Link the probe page accepts (the manifest only matches the scheme). The other test package installed side by side (the .dev.test from `-PdevInstall`) also accepts it,
+         * when no App is specified the shell gets two candidates and the system pops up a "which one" chooser, so the probe page won't start: to open it, pass [DeviceSupport.TEST_PACKAGE].
          */
         const val LINK = "mika-parity://probe"
 
         /**
-         * 外壳该拒绝的链接:[LinkPolicy] 拦的每种协议各一条,加上没指定 App 的网页链接。
-         * 以 [LinkPolicy] 为准生成,不在测试里另写一份;电话、短信这类通信链接是放行的,不在其中。
+         * Links the shell should refuse: one per scheme blocked by [LinkPolicy], plus a web link with no App specified.
+         * Generated from [LinkPolicy] as the source of truth, not written separately in the test; communication links like phone and SMS are allowed and not included.
          */
         val REFUSED_LINKS: List<String> get() =
             LinkPolicy.BLOCKED_SCHEMES.sorted().map { "$it:mika-refused" } + "https://example.com/"

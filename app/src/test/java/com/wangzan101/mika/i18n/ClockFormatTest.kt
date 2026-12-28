@@ -22,7 +22,7 @@ class ClockFormatTest {
         assertEquals("9:30:05 PM", plain(ClockFormat.formatTime(t, use24Hour = false, Locale.US, withSeconds = true)))
     }
 
-    /** 界面上的钟点跟系统小时制和界面语言走,不再写死 24 小时制。 */
+    /** The clock on screen follows the system hour cycle and UI language, no longer hardcoded to 24-hour format. */
     @Test
     fun clockUsesSystemHourCycleAndUiLanguage() {
         val at = 21L * 3_600_000 + 30 * 60_000 // 1970-01-01 21:30 UTC

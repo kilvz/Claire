@@ -46,7 +46,7 @@ class AppMuterTest {
         failed = { failed += it },
         audible = { _, _ -> heard },
     )
-    /** 系统此刻报告在出声的键;null 为分不清。 */
+    /** Keys the system currently reports as sounding; null means it can't be determined. */
     private var heard: Set<String>? = emptySet()
 
     @Test fun mutesBeforeLaunchAndDoesNotMuteAgainOnceOpened() {
@@ -251,7 +251,7 @@ class AppMuterTest {
         assertNull(store.saved)
     }
 
-    // #1049:已静的 App 不论怎么到了用户主屏上(自己打开、挪过去、任务暂停中),都还它声音;回到 Mika 屏上再静
+    // #1049: an app that was muted gets its sound back however it ends up on the user's main screen (opened by itself, moved there, task paused); it is muted again once back on the Claire screen
     @Test fun mutedAppsShownOnMainGetSoundBackAndAreMutedAgainWhenBack() {
         audio.modes["qq.app"] = "allow"
         audio.modes["video.app@10"] = "allow"
@@ -268,7 +268,7 @@ class AppMuterTest {
         assertEquals("ignore", audio.modes["qq.app"])
     }
 
-    // 用户在小窗明确再静上的,主屏上看得见也不还原
+    // if the user explicitly mutes it again in the small window, it stays muted even when visible on the main screen
     @Test fun explicitMuteAgainStaysMutedOnMain() {
         audio.modes["qq.app"] = "allow"
         muter.opened("qq.app", null)
@@ -287,26 +287,26 @@ class AppMuterTest {
         assertNull(AppAudioKey.parse("a app; rm"))
     }
 
-    // #1211:静音命令成功不等于没声。静上了却连着两次核对都在出声:先走第二条路,还在出声才提示,小窗按真实情况显示
+    // #1211: a successful mute command doesn't mean silence. Muted yet still audible on two consecutive checks: try the second path first, warn only if still audible, and the mini window reflects the real state
     @Test fun mutedButStillAudibleTriesSecondPathThenWarns() {
         muter.opened("shop.app", null)
         assertEquals(setOf("shop.app"), muter.silenced.value)
         heard = setOf("shop.app")
-        // 第一次听到不算数(系统可能还没记上静音原因)
+        // the first detection doesn't count (the system may not have recorded the mute reason yet)
         muter.check(1)
         assertEquals(setOf("shop.app"), muter.silenced.value)
         assertTrue(audio.silenced.isEmpty())
-        // 连着第二次:PLAY_AUDIO 没拦住,套静音曲线,小窗改成有声,先不提示
+        // second consecutive time: PLAY_AUDIO didn't stop it, apply the mute curve, mini window shows audible, no warning yet
         muter.check(1)
         assertEquals(listOf("shop.app"), audio.silenced)
         assertTrue(muter.silenced.value.isEmpty())
         assertTrue(failed.isEmpty())
-        // 套上后还在出声:照实提示一次
+        // still audible after applying: warn once, truthfully
         muter.check(1)
         muter.check(1)
         assertEquals(listOf("shop.app"), failed)
         assertTrue(muter.silenced.value.isEmpty())
-        // 不出声了:回到静着
+        // no longer audible: back to muted
         heard = emptySet()
         muter.check(1)
         assertEquals(setOf("shop.app"), muter.silenced.value)
@@ -321,7 +321,7 @@ class AppMuterTest {
         muter.check(1)
         assertTrue(failed.isEmpty())
         assertEquals(setOf("shop.app"), muter.silenced.value)
-        // 之后新开的播放器出声:马上也套上,一次听到不提示
+        // A newly started player that produces sound afterwards: apply immediately too, no prompt on first hearing
         heard = setOf("shop.app")
         muter.check(1)
         assertEquals(listOf("shop.app", "shop.app"), audio.silenced)
@@ -351,14 +351,14 @@ class AppMuterTest {
         heard = setOf("player.app")
         muter.check(1)
         assertEquals(listOf("player.app"), audio.mutes)
-        // 系统界面一类不碰
+        // Leave system UI and the like alone
         heard = setOf("system.ui")
         muter.check(1)
         assertEquals(listOf("player.app"), audio.mutes)
     }
 
     @Test fun pipShowsSoundUnlessReallyMuted() {
-        // 没静成、用户恢复过、交给用户的都不算静着
+        // Failed mutes, user-restored ones, and ones handed to the user don't count as muted
         audio.failing += "a.app"
         muter.opened("a.app", null)
         muter.opened("b.app", null)

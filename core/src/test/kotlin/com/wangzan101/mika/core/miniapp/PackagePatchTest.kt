@@ -15,7 +15,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 清单的 JSON Patch 子集与文件的查找替换：按顺序作用、一处失败整次失败，失败消息指明第几个 op / 哪个文件的第几处 edit。 */
+/** JSON Patch subset for the manifest and find-and-replace for files: applied in order, one failure fails the whole operation, and failure messages indicate which op / which file's which edit failed. */
 class PackagePatchTest {
     private val ledger = Json.parseToJsonElement(LEDGER_JSON).jsonObject
     private val priceWatch = Json.parseToJsonElement(PRICE_WATCH_JSON).jsonObject
@@ -40,10 +40,10 @@ class PackagePatchTest {
         """)).getOrThrow()
         assertEquals("text", columns(doc, "entries").getValue("shop").jsonObject.getValue("type").jsonPrimitive.content)
         assertTrue(renames.isEmpty())
-        // 结果仍是合法清单
+        // The result is still a valid manifest
         val parsed = parseManifest(doc.toString()).getOrThrow()
         assertEquals(listOf("amount", "category", "note", "at", "shop"), parsed.tables.getValue("entries").columns.keys.toList())
-        // 原文档不动
+        // The original document is left untouched
         assertFalse("shop" in columns(ledger, "entries"))
     }
 
@@ -63,7 +63,7 @@ class PackagePatchTest {
              { "op": "move", "from": "/tables/entries/columns/memo", "path": "/tables/entries/columns/remark" }]
         """)).getOrThrow()
         assertEquals(listOf(Rename("entries", "note", "remark")), renames)
-        // 改回原名等于没改
+        // Renaming back to the original name counts as no change
         val (_, back) = PackagePatch.manifest(ledger, ops("""
             [{ "op": "move", "from": "/tables/entries/columns/note", "path": "/tables/entries/columns/memo" },
              { "op": "move", "from": "/tables/entries/columns/memo", "path": "/tables/entries/columns/note" }]
@@ -72,13 +72,13 @@ class PackagePatchTest {
     }
 
     @Test fun renamesOnlyCoverColumnsThatSurvive() {
-        // 本次新加的列再改名：库里没有旧列，不算改名
+        // Renaming a column added in this patch: the old column doesn't exist in the database, so it isn't a rename
         val (_, added) = PackagePatch.manifest(ledger, ops("""
             [{ "op": "add", "path": "/tables/entries/columns/shop", "value": { "type": "text" } },
              { "op": "move", "from": "/tables/entries/columns/shop", "path": "/tables/entries/columns/store" }]
         """)).getOrThrow()
         assertTrue(added.isEmpty())
-        // 改名后又删掉：等于删旧列
+        // Renamed and then deleted: equivalent to deleting the old column
         val (_, removed) = PackagePatch.manifest(ledger, ops("""
             [{ "op": "move", "from": "/tables/entries/columns/note", "path": "/tables/entries/columns/memo" },
              { "op": "remove", "path": "/tables/entries/columns/memo" }]
@@ -100,7 +100,7 @@ class PackagePatchTest {
              { "op": "add", "path": "/uses/-", "value": "net" },
              { "op": "remove", "path": "/tables/x" }]
         """))))
-        // add 的父级不存在：指出最先缺的那一级
+        // add's parent does not exist: point out the first missing level
         assertEquals("ops[0]: path /tables/x not found", failure(PackagePatch.manifest(ledger, ops("""
             [{ "op": "add", "path": "/tables/x/columns/y", "value": { "type": "text" } }]
         """))))
@@ -178,7 +178,7 @@ class PackagePatchTest {
     @Test fun editsApplyInOrder() {
         val out = PackagePatch.files(base, listOf(FileChange("ui/index.html", edits = listOf(
             FileEdit("<mika-", "<my-", expect = 4),
-            // 第二处只看得到第一处改过的文字
+            // the second edit only sees the text already changed by the first
             FileEdit("<my-list", "<my-table"),
         )))).getOrThrow()
         val html = out.getValue("ui/index.html").decodeToString()

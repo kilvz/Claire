@@ -200,7 +200,7 @@ class AboutScreenTest {
         assertEquals(listOf(r.pageUrl), calls.urls)
     }
 
-    /** 下好了只剩「安装更新」(弹窗另有「以后再说」)。 */
+    /** Once downloaded, only "Install update" remains (the dialog also offers "Later"). */
     @Test
     fun downloadedUpdateOffersInstall() {
         var installs = 0
@@ -217,7 +217,7 @@ class AboutScreenTest {
         assertEquals(1, installs)
     }
 
-    /** 还没下:按钮写安装包大小;自动更新开着时提示连上 Wi-Fi 会自己下。 */
+    /** Not downloaded yet: the button shows the package size; with auto-update on, it hints that it downloads by itself once on Wi-Fi. */
     @Test
     fun notDownloadedShowsSizeAndWifiHint() {
         var downloads = 0
@@ -277,7 +277,7 @@ class AboutScreenTest {
         assertEquals(listOf(MikaLinks.RELEASES), calls.urls)
     }
 
-    /** 有新版:侧栏顶部设置左边出「更新」按钮,点它打开新版说明;齿轮不因为有新版带红点。 */
+    /** New version available: an "Update" button appears at the top of the drawer to the left of Settings; tapping it opens the release notes; the gear does not show a red dot just because an update is available. */
     @Test
     fun drawerShowsUpdateButtonWhenUpdateAvailable() {
         val calls = mutableListOf<String>()

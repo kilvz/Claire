@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>图片模型页：先接服务，再选模型</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Image model page: connect the service first, then choose a model</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tag */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -65,19 +65,19 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .rules{display:flex;gap:14px;max-width:1100px;margin-bottom:16px}.rules div{flex:1;background:#fff;border-radius:16px;padding:14px 16px;font-size:13px;line-height:1.7;color:#5F6068}.rules b{display:block;color:#1C1C1E;font-size:14px;margin-bottom:4px;font-weight:600}
 .keep{max-width:1100px;font-size:13px;line-height:1.8;color:#5F6068;background:#fff;border-radius:16px;padding:14px 18px}.keep b{color:#1C1C1E;font-weight:600}
 </style></head><body>
-<h1>图片模型页：先接服务，再选模型</h1>
-<div class="lead">和对话模型一个思路：先有一个服务（地址、Key、接口），再填模型。已添加的服务商能出图的直接拿来用，接口按服务商类型自动定；只做生图的服务、中转站，用「添加图片服务」单独接，不进对话模型的列表。左边是现在，右边是改后。图标和示例值是示意。</div>
-<div class="legend"><span><i class="dot del"></i>删掉 / 不再列出</span><span><i class="dot def"></i>内部决定，不再给选项</span><span><i class="dot dev"></i>挪进「添加图片服务」</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Image model page: connect a service first, then pick a model</h1>
+<div class="lead">Same idea as the chat model: first have a service (URL, Key, API), then fill in the model. Providers already added that can generate images are used directly, with the API determined automatically by provider type; image-only services and relay stations are connected separately via "Add image service" and don't go into the chat model list. Left is now, right is after. Icons and sample values are illustrative.</div>
+<div class="legend"><span><i class="dot del"></i>Removed / no longer listed</span><span><i class="dot def"></i>Decided internally, no longer an option</span><span><i class="dot dev"></i>Moved into "Add image service"</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后各件事由谁决定</h2><div class="keep">
-<b>开不开</b>：选了服务、填了模型就是开；不想用，选「不使用」。已经配好但关着总开关的用户，升级后会变成开启。<br>
-<b>能选哪些服务</b>：已添加的服务商里，Anthropic 和账号登录的几家（ChatGPT、xAI 登录）不能出图，不再列出。OpenAI 兼容的一类从配置上分不出能不能出图，都列出来，用测试按钮验证。<br>
-<b>接口</b>：已有服务商按类型自动定（Gemini 走 Gemini 图像，其他走 OpenAI Images），不再单独问；自己添加的图片服务在表单里选。<br>
-<b>改图</b>：一直提供。模型不支持时服务会报错，Mika 在对话里说明。<br>
-<b>张数</b>：每个任务最多 8 张，内部固定。<br>
-<b>存相册</b>：用户在对话里说了要存才存，存到 Pictures/Mika，不再另外确认。
+<section><h2>After: who decides each thing</h2><div class="keep">
+<b>On or off</b>: choosing a service and filling in a model turns it on; to not use it, choose "Don't use". Users who already configured it but have the master switch off will find it turned on after upgrading.<br>
+<b>Which services can be chosen</b>: among added providers, Anthropic and the account-login ones (ChatGPT, xAI login) can't generate images and are no longer listed. OpenAI-compatible ones can't be told apart from config, so all are listed; verify with the test button.<br>
+<b>API</b>: existing providers are determined automatically by type (Gemini uses Gemini image, others use OpenAI Images), no longer asked separately; self-added image services choose it in the form.<br>
+<b>Image editing</b>: always available. If the model doesn't support it the service returns an error, and Claire explains in the conversation.<br>
+<b>Number of images</b>: at most 8 per task, fixed internally.<br>
+<b>Save to album</b>: only saved when the user says so in the conversation, saved to Pictures/Claire, no separate confirmation.
 </div></section>
 <script>
 const IC={
@@ -130,42 +130,42 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, note]
+   Type: nav value+chevron | val read-only value | on/off switch | radio selected | radio0 unselected | act action | danger red text
+   Destination: del dev move chg new; empty = keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
-const ADV=(sub)=>({rows:[r('more','高级设置',sub,'nav','','new','')]});
+const ADV=(sub)=>({rows:[r('more','Advanced settings',sub,'nav','','new','')]});
 const PAGES=[
-{id:'image',title:'图片模型',h:'模型 › 图片模型',
- note:'服务一栏只列能出图的，加上「不使用」和「添加图片服务」两行。接口从页面上挪进添加表单；其余开关改由内部决定。',
+ {id:'image',title:'Image models',h:'Models › Image models',
+  note:'The service list only shows ones that can produce images, plus two rows: "Do not use" and "Add image service". The API field moves off the page into the add form; the remaining switches are decided internally.',
  groups:[
- {rows:[r('','允许 Mika 生成图片','默认关闭。关闭时不向模型提供任何图片工具','off','','del','选了服务就是开')]},
- {l:'服务',rows:[
-  r('','不使用','Mika 不生成图片','radio0','','new','代替总开关'),
-  r('','OpenAI','接口：OpenAI Images','radio'),
-  r('','Gemini','接口：Gemini 图像','radio0'),
-  r('','Anthropic','不能出图','radio0','','del','不再列出'),
-  r('','ChatGPT（账号登录）','不能出图','radio0','','del','不再列出'),
-  r('plus','添加图片服务','只做生图的服务、中转站','nav','','new','')]},
- {rows:[r('','模型','','val','gpt-image-1')]},
- {l:'接口',f:'dev',n:'挪进添加表单，已有服务商自动定',rows:[r('','OpenAI Images','','radio'),r('','Gemini 图像','','radio0')]},
- {rows:[r('','能用参考图改图','','on','','def','一直提供')]},
- {l:'上限与保存',rows:[
-  r('','每个任务最多几张','','val','8','def','内部固定 8 张'),
-  r('','允许保存到相册','默认关闭。保存写入 Pictures/Mika','on','','def','对话里说了才存'),
-  r('','每次保存前先问我','','off','','def','不再另外确认'),
-  r('','每次生成前先问我','','off','','del','没有接任何功能')]},
- {rows:[r('','生成一张测试图','','act')]}
+  {rows:[r('','Allow Claire to generate images','Off by default. When off, no image tools are provided to the model','off','','del','Choosing a service turns it on')]},
+  {l:'Service',rows:[
+   r('','Do not use','Claire does not generate images','radio0','','new','Replaces the master switch'),
+   r('','OpenAI','API: OpenAI Images','radio'),
+   r('','Gemini','API: Gemini image','radio0'),
+   r('','Anthropic','Cannot generate images','radio0','','del','No longer listed'),
+   r('','ChatGPT (account login)','Cannot generate images','radio0','','del','No longer listed'),
+   r('plus','Add image service','Image-generation-only services and relay stations','nav','','new','')]},
+  {rows:[r('','Model','','val','gpt-image-1')]},
+  {l:'API',f:'dev',n:'Moved into the add form; existing providers are set automatically',rows:[r('','OpenAI Images','','radio'),r('','Gemini Image','','radio0')]},
+  {rows:[r('','Can edit images using reference images','','on','','def','Always available')]},
+  {l:'Limits and saving',rows:[
+   r('','Max images per task','','val','8','def','Fixed internally at 8'),
+   r('','Allow saving to gallery','Off by default. Saving writes to Pictures/Claire','on','','def','Only save when requested in chat'),
+   r('','Ask me before each save','','off','','def','No further confirmation'),
+   r('','Ask me before each generation','','off','','del','Not connected to any feature')]},
+  {rows:[r('','Generate a test image','','act')]}
  ]},
-{id:'add',title:'添加图片服务',h:'图片模型 › 添加图片服务（新页面）',only:true,
- note:'和添加对话服务商的表单一样填地址和 Key，接口在这里选。保存后回到图片模型页，这个服务出现在「服务」里并自动选中，接着填模型、点测试。不走对话模型的测试，也不出现在对话模型的列表里。',
+ {id:'add',title:'Add image service',h:'Image models › Add image service (new page)',only:true,
+ note:'Fill in the address and Key like the add chat provider form; choose the interface here. After saving, return to the image models page; this service appears under "Services" and is selected automatically, then fill in the model and tap Test. It does not use the chat model test and does not appear in the chat model list.',
  groups:[
- {rows:[r('','名称','','val','我的生图服务'),r('','地址','','val','https://api.example.com/v1'),r('','API Key','','val','sk-••••')]},
- {l:'接口',rows:[r('','OpenAI Images','/images/generations','radio'),r('','Gemini 图像','generateContent','radio0')]},
- {rows:[r('','保存','','act')]}
+ {rows:[r('','Name','','val','My image generation service'),r('','Address','','val','https://api.example.com/v1'),r('','API Key','','val','sk-••••')]},
+ {l:'Interface',rows:[r('','OpenAI Images','/images/generations','radio'),r('','Gemini Image','generateContent','radio0')]},
+  {rows:[r('','Save','','act')]}
  ]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'内部决定',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Delete',dev:'Move',def:'Internal decision',move:'Move',chg:'Change',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -178,7 +178,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(x.t)}</div>${x.s?`<div class="sub">${esc(x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -188,7 +188,7 @@ function phone(p,after){
  let h=`<div class="phone${p.sheet?' dim':''}"><div class="status"></div>`;
  if(!p.sheet)h+=`<div class="bar">${BACK}<b>${esc(p.title)}</b></div>`;
  if(after&&p.gone)return h+`<div class="gone"><b>${esc(p.gone[0])}</b>${esc(p.gone[1])}</div></div>`;
- if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}搜索设置</div>`;
+  if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}Search settings</div>`;
  if(p.state)h+=`<div class="statecard"><b>${p.state[0]}</b><span>${p.state[1]}</span></div>`;
  if(p.sheet)h+='<div class="sheet"><div class="grab"></div>';
  for(const g of p.groups){
@@ -208,7 +208,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Current (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

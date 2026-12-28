@@ -34,9 +34,9 @@ import org.junit.runner.RunWith
 import javax.crypto.KeyGenerator
 
 /**
- * 图片、视频模型页:已接服务商的模型直接单选,选中的那一行右边是「试画 / 试生成」;
- * 一家能做的都没接时列「能做、还没接」;以前单独加的服务列成一组、能删;可灵在视频页有自己的填 Key 页。
- * 测完把两页的设置还原。
+ * Image and video model pages: models from connected providers are directly selectable via radio button; the selected row has "Try drawing / Try generating" on the right;
+ * When none of a provider's capabilities are connected, list them as "can do, not yet connected"; previously added services are listed as a separate group and can be deleted; Kling has its own key-entry page on the video page.
+ * Restore the settings of both pages after the test.
  */
 @RunWith(AndroidJUnit4::class)
 class MediaServiceScreenTest {

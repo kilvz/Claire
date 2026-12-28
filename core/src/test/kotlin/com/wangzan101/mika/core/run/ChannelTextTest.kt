@@ -11,7 +11,7 @@ class ChannelTextTest {
         val p2 = "b".repeat(120)
         assertEquals(listOf(p1, p2), ChannelText.split("$p1\n\n$p2", maxLen = 200))
 
-        // 没有换行时切在句末标点后,而不是硬切在句子中间。
+        // When there is no line break, split after sentence-ending punctuation rather than cutting mid-sentence.
         val text = "第一句话说完了。".repeat(20) + "最后一句"
         val chunks = ChannelText.split(text, maxLen = 50)
         assertTrue(chunks.all { it.length <= 50 })
@@ -28,15 +28,15 @@ class ChannelTextTest {
         assertEquals(emptyList<String>(), ChannelText.split("  ", maxLen = 2000))
     }
 
-    /** 在换行处切开时,下一条开头那一行的缩进(代码、堆栈)留着;中间的空行照旧去掉。 */
+    /** When splitting at a line break, keep the indentation of the next chunk's first line (code, stack traces); blank lines in between are still dropped. */
     @Test fun splitAtLineBreakKeepsNextLineIndent() {
         assertEquals(listOf("x".repeat(40), "    y = 1"), ChannelText.split("x".repeat(40) + "\n    y = 1", maxLen = 45))
         assertEquals(listOf("x".repeat(40), "  y = 1"), ChannelText.split("x".repeat(40) + "\n\n  \n  y = 1", maxLen = 45))
-        // 在空格处切开时(没有换行),下一条开头的空格照旧去掉
+        // When splitting at spaces (no line break), leading spaces of the next chunk are still dropped
         assertEquals(listOf("a".repeat(40), "b".repeat(10)), ChannelText.split("a".repeat(40) + "   " + "b".repeat(10), maxLen = 45))
     }
 
-    /** 只有纯文本渠道保留缩进;Markdown 渠道切口不补围栏,行首缩进可能被当成格式,照旧去掉。 */
+    /** Only plain-text channels keep indentation; Markdown channels do not add fences at the cut, and leading indentation may be treated as formatting, so it is stripped as before. */
     @Test fun prepareKeepsIndentOnlyForPlainText() {
         val text = "x".repeat(40) + "\n    y = 1"
         assertEquals(listOf("x".repeat(40), "    y = 1"), ChannelText.prepare(text, ChannelMarkup.Plain, 45))
@@ -66,7 +66,7 @@ class ChannelTextTest {
         assertEquals(text, ChannelText.format(text, ChannelMarkup.SlackMrkdwn))
     }
 
-    /** 行内成对的三反引号是行内代码,不是代码块围栏;里面的字不能被当成语言标记丢掉。 */
+    /** Paired triple backticks within a line are inline code, not a code block fence; the text inside must not be dropped as a language tag. */
     @Test fun inlineTripleBackticksKeepTheirContent() {
         val mid = "先运行 ```npm install``` 再刷新"
         assertEquals("先运行 npm install 再刷新", ChannelText.format(mid, ChannelMarkup.Plain))
@@ -81,19 +81,19 @@ class ChannelTextTest {
         assertEquals("run a*b*c and 1 < 2", ChannelText.format(withStars, ChannelMarkup.Plain))
         assertEquals("run `a*b*c` and `1 &lt; 2`", ChannelText.format(withStars, ChannelMarkup.SlackMrkdwn))
 
-        // CommonMark 里用三反引号包带单反引号的代码
+        // In CommonMark, triple backticks wrap code that contains a single backtick
         val nested = "write ```a`b``` here"
         assertEquals("write a`b here", ChannelText.format(nested, ChannelMarkup.Plain))
     }
 
-    /** 行内没配对的三反引号不是围栏,后面的文字照原样发出。 */
+    /** Unpaired triple backticks within a line are not a fence; the following text is emitted as-is. */
     @Test fun unpairedInlineTripleBackticksDoNotSwallowText() {
         val text = "用 ``` 表示代码\n下一段"
         assertEquals(text, ChannelText.format(text, ChannelMarkup.Plain))
         assertEquals(text, ChannelText.format(text, ChannelMarkup.SlackMrkdwn))
     }
 
-    /** 行首的代码块照旧:去语言标记、内容原样保留,前后段落不粘连,块内行中的 ``` 不提前收尾。 */
+    /** Fenced code block at line start works as before: language tag stripped, content kept verbatim, surrounding paragraphs not glued together, and ``` mid-line inside a block does not close it early. */
     @Test fun fencedCodeBlockFollowedByParagraphStillWorks() {
         val md = "上一段\n```kotlin\nval x = 1\n```\n下一段"
         assertEquals("上一段\nval x = 1\n下一段", ChannelText.format(md, ChannelMarkup.Plain))

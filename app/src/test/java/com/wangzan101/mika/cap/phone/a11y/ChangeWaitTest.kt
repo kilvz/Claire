@@ -44,14 +44,14 @@ class ChangeWaitTest {
     }
 
     @Test fun normalPageChangeReturnsSoonAfterEventsQuiet() = runTest {
-        // 普通翻页:事件持续到 100 ms,控件树和画面都变了、画面停稳:安静短门槛就返回
+        // Normal page change: events last until 100 ms, both the view tree and the frame changed, and the frame has settled: return at the short quiet threshold
         val f = Fake(frameAt = { t -> if (t < 100) before else after }, lastEventAt = { t -> minOf(t, 100) }, treeChangedAt = 50)
         assertTrue(f.run(before))
         assertTrue("returned at ${f.now}", f.now in 100 + ChangeWait.SETTLED_QUIET_MS..100 + ChangeWait.SETTLED_QUIET_MS + ChangeWait.POLL_MS)
     }
 
     @Test fun treeChangeWhileFrameStillMovingWaitsFullQuiet() = runTest {
-        // 树变了,画面还在过渡(到 800 ms 才停):不按短门槛,等画面停或安静满长门槛
+        // Tree changed but the frame is still transitioning (settles only at 800 ms): don't use the short threshold; wait for the frame to settle or for the full long quiet threshold
         val f = Fake(frameAt = { t -> if (t < 800) moving(t) else after }, lastEventAt = { t -> minOf(t, 100) }, treeChangedAt = 50)
         assertTrue(f.run(before))
         assertTrue("returned at ${f.now}", f.now >= 100 + ChangeWait.QUIET_MS)

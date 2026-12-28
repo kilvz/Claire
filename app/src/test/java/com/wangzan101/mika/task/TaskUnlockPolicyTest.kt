@@ -13,7 +13,7 @@ import org.junit.Test
 class TaskUnlockPolicyTest {
     private val peer = ChannelPeer(WechatChannel.ID, "owner", "thread")
 
-    /** 只有 [unlocking] 里的渠道声明能解锁,判定交给 [check];别的渠道一律 null。 */
+    /** Only channel declarations in [unlocking] can unlock; the check is delegated to [check]; all other channels return null. */
     private fun channels(vararg unlocking: String, check: (ChannelPeer) -> Boolean): (String) -> ((ChannelPeer) -> Boolean)? =
         { id -> check.takeIf { id in unlocking } }
 
@@ -37,7 +37,7 @@ class TaskUnlockPolicyTest {
         }
     }
 
-    /** 能否解锁看渠道自己的声明,不看渠道 id 是不是某几个写死的值:任何声明了的渠道都按自己的授权走。 */
+    /** Whether unlocking is allowed depends on the channel's own declaration, not on whether the channel id is one of a few hardcoded values: any channel that declares it authorizes by its own permission. */
     @Test fun anyDeclaringChannelAuthorizesByItsOwnPermission() {
         for (id in listOf(WechatChannel.ID, TelegramChannel.ID, "future-channel")) {
             val channelPeer = ChannelPeer(id, "owner", "thread")
@@ -64,7 +64,7 @@ class TaskUnlockPolicyTest {
         assertTrue(requireNotNull(nextTask).invoke())
     }
 
-    /** 界面任务和电脑交来的任务都跟着同一个开关走:判定 lambda 每次调用都重查,不缓存开跑那一刻的值。 */
+    /** UI tasks and tasks submitted from the computer follow the same single switch: the predicate lambda re-checks on every call and does not cache the value from when the run started. */
     @Test fun uiAndMcpTasksFollowTheOneUnlockSwitchInRealTime() {
         for (origin in listOf(RunOrigin.Ui, RunOrigin.Mcp)) {
             assertNull(taskUnlockAuthorization(origin, null, unlockEnabled = { false }, channelUnlock = noChannel))
@@ -80,7 +80,7 @@ class TaskUnlockPolicyTest {
         }
     }
 
-    /** 聊天软件交来的任务同样看这个开关:关着时渠道认得这个人也不解锁,开跑后关掉也立刻不解锁。 */
+    /** Tasks submitted from chat apps also follow this switch: when it is off, a channel that recognizes the person still does not unlock; turning it off after the run starts also immediately stops unlocking. */
     @Test fun channelTasksAlsoFollowTheOneUnlockSwitch() {
         assertNull(taskUnlockAuthorization(RunOrigin.Channel, peer, unlockEnabled = { false },
             channelUnlock = channels(WechatChannel.ID) { true }))

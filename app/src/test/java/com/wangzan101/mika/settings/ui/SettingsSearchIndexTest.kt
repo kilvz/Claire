@@ -8,8 +8,8 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * 设置搜索登记了哪些页面:设置里每个子页要么登记了搜索条目,要么写明为什么不登记。
- * 新加一个 [SettingsPage] 而忘了登记,这里会失败。
+ * Which pages are registered in settings search: each subpage in settings either registers search entries or states why it isn't registered.
+ * Adding a new [SettingsPage] and forgetting to register it will fail here.
  */
 class SettingsSearchIndexTest {
     private val entries = SettingsSearchIndex.entries
@@ -42,7 +42,7 @@ class SettingsSearchIndexTest {
         assertTrue(ids.all { it.matches(Regex("[a-z_]+")) })
     }
 
-    /** 能力不在时,对应的入口在设置里不显示,搜索里也不出现。 */
+    /** When a capability is absent, the corresponding entry is hidden in settings and does not appear in search. */
     @Test
     fun entriesNeedingAMissingCapabilityAreHidden() {
         val none = SettingsSearchIndex.available(emptySet()).map { it.id }.toSet()
@@ -57,7 +57,7 @@ class SettingsSearchIndexTest {
         )) {
             assertFalse("$id 不该无条件出现", id in none)
         }
-        // 文件夹在手机操作里,所有版本都有
+        // Folders are under phone operations, available in all versions
         assertTrue("device_directories" in none)
         val devOnly = SettingsSearchIndex.available(setOf(SettingsRequirement.Developer)).map { it.id }
         assertTrue("developer" in devOnly && "run_stats" in devOnly && "root" !in devOnly)
@@ -65,7 +65,7 @@ class SettingsSearchIndexTest {
         assertTrue("usage" in modelOnly && "voice_tts" in modelOnly && "live_task_updates" !in modelOnly)
     }
 
-    /** 13 种界面语言里,每个条目都按该语言的标题和同义词找得到;不靠英文关键词。 */
+    /** In all 13 UI languages, every entry is found by its localized title and synonyms; no English keywords are relied on. */
     @Test
     fun everyEntryIsFoundByItsLocalizedTitleInEveryLanguage() {
         for ((folder, locale) in LANGUAGES) {
@@ -90,7 +90,7 @@ class SettingsSearchIndexTest {
         assertEquals("plans", SettingsSearch.search(items, "定时").first().item.entry.id)
         assertEquals("proxy", SettingsSearch.search(items, "代理").first().item.entry.id)
         assertEquals("appearance", SettingsSearch.search(items, "深色").first().item.entry.id)
-        // 每个任务的 Token 预算、显示任务费用不再是设置项
+        // Per-task token budget and showing task cost are no longer settings items
         assertTrue(entries.none { it.id == "task_token_budget" || it.id == "show_task_cost" })
         assertEquals("helper", SettingsSearch.search(items, "无线调试").first().item.entry.id)
         assertEquals("helper", SettingsSearch.search(items, "内置助手").first().item.entry.id)
@@ -98,12 +98,12 @@ class SettingsSearchIndexTest {
         assertEquals("lock_screen_credential", SettingsSearch.search(items, "锁屏").first().item.entry.id)
         assertTrue(SettingsSearch.search(items, "锁屏").any { it.item.entry.id == "lock_screen_tasks" })
         assertTrue(SettingsSearch.search(items, "Scheduled").isEmpty())
-        // 子页带着它在哪:沙盒在「高级 › 运行环境」下面
+        // Sub-pages carry their location: sandbox lives under "Advanced › Runtime Environment"
         val sandbox = items.single { it.entry.id == "sandbox" }
         assertTrue(sandbox.path.startsWith(ResFileTexts.chinese.strings.getValue("settings_advanced")))
     }
 
-    /** 自主模式、操作节奏搜到后打开手机操作并定位;口袋模式不再是设置,搜不到。 */
+    /** Autonomous mode and operation pace open Phone operations and locate the item when searched; pocket mode is no longer a setting and cannot be found by search. */
     @Test
     fun workItemsLiveInPhoneOpsAndModels() {
         for (key in listOf(SettingsFocusKey.AUTONOMOUS, SettingsFocusKey.OPERATING_PACE)) {
@@ -113,7 +113,7 @@ class SettingsSearchIndexTest {
         assertTrue(entries.none { it.id == "pocket_guard" })
     }
 
-    /** 系统权限搜到后都落到权限页那一行,不再落到手机操作、各功能页。 */
+    /** System permissions, once found, all land on the permissions page row, no longer on phone actions or individual feature pages. */
     @Test
     fun permissionsLiveInPermissionsPage() {
         for (key in listOf(
@@ -122,7 +122,7 @@ class SettingsSearchIndexTest {
         )) assertEquals(key, SettingsDestination.Page(SettingsPage.Permissions, key), entries.single { it.id == key }.destination)
     }
 
-    /** 侧栏格子里的功能不在设置里;搜索照样找得到,位置写「侧栏」,不写一个设置里找不到的分组。 */
+    /** Features in sidebar tiles are not in Settings; search still finds them, and the location says "Sidebar" rather than a group that doesn't exist in Settings. */
     @Test
     fun sidebarFeaturesAreFoundUnderTheSidebar() {
         val sidebar = listOf("plans", "miniapps", "files", "recommendations")
@@ -133,7 +133,7 @@ class SettingsSearchIndexTest {
         assertTrue(entries.filter { it.id !in sidebar }.none { it.path.firstOrNull() == com.wangzan101.mika.R.string.settings_path_sidebar })
     }
 
-    /** 首页不写组名,搜索路径也不写:路径里只有上级页(模型、高级、手机操作……)或「侧栏」。 */
+    /** Home doesn't show group names, and neither do search paths: paths contain only parent pages (Models, Advanced, Phone actions, ...) or "Sidebar". */
     @Test
     fun pathsNeverNameHomeGroups() {
         val groupNames = setOf("能力", "远程", "偏好", "系统", "数据与隐私")

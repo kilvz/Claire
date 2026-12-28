@@ -34,14 +34,14 @@ def plugin_entries(src: str):
             yield entry_name(os.path.relpath(full, src)), full
 
 
-# 清单里决定产物文件名的两个字段。缺了就打不出包,所以缺的时候要说清缺哪个。
+# The two manifest fields that determine the artifact filename. Without them the package can't be built, so when missing, say which one is missing.
 REQUIRED_KEYS = ("id", "version")
 
-# 这两个字段直接拼进产物文件名,所以形状也要在打包前就卡住:App 侧 PluginManifest.ID 的
-# 注释写明 id「同时用作 files/plugins/<id>/ 目录名,正则保证拼不出路径」,version 则必须是
-# SemVer。手写的清单写成 "com.example/x" 或 "1.0" 时,App 是拒收的(invalid_id /
-# invalid_version),而打包这边原来会拿它去拼路径 —— 拼出来的要么是跑出错外的栈,要么把
-# 产物写到 dist 外面,两种都比一句人话难查。正则抄的是 PluginManifest.ID 和 SemVer.RE。
+# These two fields are concatenated directly into the artifact filename, so their shape must also be validated before packaging: the App side's PluginManifest.ID
+# comment states that id is "also used as the files/plugins/<id>/ directory name, and the regex ensures no path can be formed", while version must be
+# SemVer. When a hand-written manifest uses "com.example/x" or "1.0", the App rejects it (invalid_id /
+# invalid_version), whereas packaging previously used it to build paths — the result was either an unexpected stack trace or writing the
+# artifact outside dist; both are harder to diagnose than a plain-language message. The regexes are copied from PluginManifest.ID and SemVer.RE.
 ID_PATTERN = re.compile(r"^[a-z0-9]+(\.[a-z0-9_-]+)+$")
 VERSION_PATTERN = re.compile(
     r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
@@ -51,17 +51,17 @@ VERSION_PATTERN = re.compile(
 
 
 def read_manifest(p: str, src: str) -> dict:
-    """读出插件清单;读不动就停下来说清是哪个插件、为什么,不抛 Python 的栈。
+    """Read the plugin manifest; if it can't be read, stop and state which plugin and why, without throwing a Python stack trace.
 
-    manifest.json 是手写 JSON,尾逗号、少个字段、把对象写成数组都是预期内的输入;
-    App 侧的 PluginManifest 对同样的清单也是 fail-closed 拒收。所以这里报人话,
-    不把 json.decoder / KeyError 的栈丢给打包的人。
+    manifest.json is hand-written JSON, so trailing commas, missing fields and an array where an object is expected are all expected inputs;
+    the app's PluginManifest also rejects the same manifests (fail-closed). So report a plain-language message here instead of
+    dumping a json.decoder / KeyError stack trace on the person packaging the plugin.
     """
     path = os.path.join(src, "manifest.json")
     try:
         with open(path, encoding="utf-8") as f:
             m = json.load(f)
-    except (OSError, ValueError) as e:  # json.JSONDecodeError 是 ValueError 的子类
+    except (OSError, ValueError) as e:  # json.JSONDecodeError is a subclass of ValueError
         raise SystemExit(f"{p}: manifest.json cannot be read: {e}")
     if not isinstance(m, dict):
         raise SystemExit(f"{p}: manifest.json must be a JSON object, got {type(m).__name__}")
@@ -82,9 +82,9 @@ def build() -> int:
     os.makedirs(DIST, exist_ok=True)
     plugins = [d for d in os.listdir(ROOT)
                if os.path.isdir(os.path.join(ROOT, d)) and not d.startswith(".") and d not in ("dist", "examples")]
-    # id 是全局唯一的:App 把每个插件装到 files/plugins/<id>/,同一个 id 装第二个就盖掉
-    # 第一个。所以两个目录声明同一个 id 是清单的问题 —— 而且版本号不同时产物文件名不同,
-    # 打包这边原来一声不响地打出两个包,谁都看不出这是冲突。先认出来,报清楚。
+    # id is globally unique: the app installs each plugin into files/plugins/<id>/, and installing a second plugin with the same id overwrites
+    # the first. So two directories declaring the same id is a manifest problem — and with different versions the artifact filenames differ,
+    # so packaging used to quietly produce two packages and nobody could see the conflict. Catch it first and report it clearly.
     seen = {}
     for p in sorted(plugins):
         manifest_path = os.path.join(ROOT, p, "manifest.json")

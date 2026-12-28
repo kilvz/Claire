@@ -8,7 +8,7 @@ import android.widget.LinearLayout;
 
 /**
  * Tapping the button hands off to a service in another process ({@link SpillLaunchService}), which opens the launch page of the app named by {@link #EXTRA_TARGET} with NEW_TASK:
- * the same way an app opens another app through a background process (service, SDK, redirect); the initiating process has no page on Mika's display, so the system places it on the home screen by default.
+ * the same way an app opens another app through a background process (service, SDK, redirect); the initiating process has no page on Claire's display, so the system places it on the home screen by default.
  * Used to reproduce "opens onto the user's home screen". (When opened from an application context in the same process, Android places it on the display of the topmost page of that process, so nothing spills over.)
  * Pages in the test APK run in the test package's own process and do not bundle the Kotlin standard library, so they are written in Java.
  */

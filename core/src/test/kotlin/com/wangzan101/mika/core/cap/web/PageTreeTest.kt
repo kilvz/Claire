@@ -41,7 +41,7 @@ class PageTreeTest {
                {"r":"link","n":"详情","x":0,"y":30,"w":20,"h":20,"c":1,"u":"/item/9"},
                {"r":"button","n":"去","x":0,"y":60,"w":20,"h":20,"c":1}"""), vw, vh, "w1-8", info)
         val (box, link, plain) = s.elements
-        // 不认识的状态名丢掉
+        // Drop unrecognized state names
         assertEquals(setOf("checked", "disabled"), box.states)
         assertEquals("/item/9", link.href)
         assertTrue(plain.states.isEmpty()); assertNull(plain.href)

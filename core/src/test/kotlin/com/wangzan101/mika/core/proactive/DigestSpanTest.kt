@@ -439,7 +439,7 @@ class DigestSpanTest {
         assertTrue(p.spans(SpanKind.Month).isEmpty())
     }
 
-    // 删掉的记号和那一级留得一样久,清空全部时一起清掉
+    // Deleted markers last as long as their level and are cleared along with everything else when clearing all
     @Test fun deletedMarkersDoNotDragTodayBackAndExpireWithTheirLevel() {
         val p = pool()
         dayWith(p, mon, "今天的事", partial = true)

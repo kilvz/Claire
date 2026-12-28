@@ -55,7 +55,7 @@ class OneMikaWordingTest {
         assertNoInsideWords("Earlier turns", text)
     }
 
-    /** 聊天页历史开头被截掉时折成的摘要(见 `LlmBrain`):同样只说 Mika。 */
+    /** Summary folded when the beginning of the chat page history is truncated (see `LlmBrain`): likewise only mentions Claire. */
     @Test fun foldedEarlierTurnsShowOnlyMika() {
         assertNoInsideWords("历史开头被截掉的几轮", LlmBrain.FOLDED_HEADER)
     }

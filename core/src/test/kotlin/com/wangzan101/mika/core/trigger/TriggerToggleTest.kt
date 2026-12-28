@@ -42,7 +42,7 @@ class TriggerToggleTest {
         assertTrue(plan.canToggle(listOf(window(plan.nextAtMs))))
     }
 
-    /** 条件检查还在跑时用户暂停了计划:这次检查办完也不能再派发动作,账本里不留 Dispatched。 */
+    /** User paused the plan while the condition check was still running: even after this check finishes, no action may be dispatched, and no Dispatched is left in the ledger. */
     @Test fun pausingAConditionPlanSkipsItsInFlightWindow() {
         val plan = plan(enabled = true).copy(conditionGoal = "price above 100")
         val checking = window(plan.nextAtMs, TriggerWindowState.Dispatched)

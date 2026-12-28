@@ -18,7 +18,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** MCP 服务器页的返回:页内逐级回上一层,到了服务列表才离开这一页(以前系统返回键直接退出整页)。 */
+/** Back navigation on the MCP servers page: step back one level at a time within the page, and only leave the page once the server list is reached (previously the system back key exited the whole page directly). */
 @RunWith(AndroidJUnit4::class)
 class McpServersBackTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

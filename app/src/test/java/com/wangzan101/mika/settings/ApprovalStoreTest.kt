@@ -26,7 +26,7 @@ class ApprovalStoreTest {
         assertFalse("mode" in f.readText() || "grants" in f.readText())
     }
 
-    /** 从询问开始的一份(默认是自主,这几条测的是换开关时各任务怎么跟)。 */
+    /** A control starting from ask mode (default is autonomous; these tests check how each task follows when the switch is toggled). */
     private fun control() = ApprovalControl(ApprovalStore(tmp.root.resolve("a.json"))).also { it.setAutonomous(false) }
 
     @Test fun autonomousIsOnByDefaultAndAChoiceSurvivesARestart() {

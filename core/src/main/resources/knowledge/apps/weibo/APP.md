@@ -4,7 +4,7 @@ display: Weibo
 packages: ["com.sina.weibo"]
 aliases: ["微博", "Weibo", "weibo"]
 sites: ["weibo.com"]
-open: 微博
+open: Weibo
 pace: careful
 description: Weibo: hot topics and original posts
 ---

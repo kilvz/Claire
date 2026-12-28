@@ -35,7 +35,7 @@ class FrontDeskTest {
         override fun answer(taskId: String, words: String) = false
         override fun cancel(taskId: String) = false
 
-        /** 收尾后补写的交代;按任务编号给。 */
+        /** Closing note written after wrap-up; keyed by task ID. */
         val notes = HashMap<String, String>()
         override suspend fun closingNote(taskId: String, end: TaskState.Terminal): String? = notes[taskId]
     }
@@ -69,7 +69,7 @@ class FrontDeskTest {
 
     private fun running(narration: String? = null) = TaskState.Running(step = 1, note = "", narration = narration)
 
-    // 子会话收尾后补写的交代都带回这条聊天:停下的带停下前做到的,没办成的带已做完的进度;停下却没有交代的不说
+    // Closing notes written after a sub-session wraps up all come back to this chat: a stopped one carries what it got done before stopping, an unfinished one carries the progress made so far; one that stopped without a note says nothing
     @Test
     fun closingNotesComeBackToTheChat() = runTest {
         val stopped = port.add("t1", running())
@@ -221,8 +221,8 @@ class FrontDeskTest {
     }
 
     /**
-     * 派单当场就开始的(没排过队):派单结果里已经说了在办,前台不再报「开始了」;
-     * 进度的安静期仍从开始时算起,不会一开始就紧跟着报一句进度。
+     * Dispatched and started on the spot (never queued): the dispatch result already says it is in progress, so the front desk no longer reports "started";
+     * the progress quiet period still counts from the start time, so it will not immediately follow with a progress report.
      */
     @Test
     fun taskStartedRightAwayIsNotReportedAsStarted() = runTest {
@@ -246,7 +246,7 @@ class FrontDeskTest {
         assertEquals(listOf(DeskEvent.Progress("t1", "选时间")), surface.delivered.map { it.event })
     }
 
-    // 进展是原话(引号里的名字留着),一步不丢,不截:任务板上列的是全程
+    // Progress is verbatim (names inside quotes are kept), no step is dropped, nothing is truncated: the task board lists the entire journey
     @Test
     fun activeKeepsEveryVerbatimStepOnTheBoard() = runTest {
         val state = port.add("t1", running("打开「日历」 [10,20]"))
@@ -286,7 +286,7 @@ class FrontDeskTest {
         val view = desk.active.value.single()
         assertEquals("帮我订明天十点的会议室", view.goal)
         assertEquals(1_000L, view.startedAt)
-        // 只差坐标的不算新的一步;隔开了又说回来的算新的一步
+        // Steps differing only in coordinates don't count as a new step; ones separated and then coming back do count as a new step
         assertEquals(
             listOf(DeskStep("打开「日历」", 1_000L), DeskStep("打开「日程」", 3_000L), DeskStep("找日程", 5_000L), DeskStep("选时间", 9_000L),
                 DeskStep("找日程", 12_000L), DeskStep("要订「三楼」还是「五楼」那间?", 15_000L)),
@@ -294,7 +294,7 @@ class FrontDeskTest {
         )
         assertEquals(DeskNeed("要订「三楼」还是「五楼」那间?", listOf("三楼", "五楼")), view.need)
         assertEquals(15_000L, view.updatedAt)
-        // 前台看的任务板上问题照原文(引号里的、选项都在),不是剥过的那句
+        // The question on the task board the front desk sees keeps the original text (quoted parts and options included), not the stripped sentence
         assertTrue(DeskBoard.render(desk.active.value)!!, "要订「三楼」还是「五楼」那间? (options: 三楼 | 五楼)" in DeskBoard.render(desk.active.value)!!)
 
         now = 20_000L

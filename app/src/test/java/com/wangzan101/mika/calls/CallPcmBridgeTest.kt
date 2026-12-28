@@ -165,7 +165,7 @@ class CallPcmBridgeTest {
             withTimeout(4_000L) {
                 events.send(RealtimeEvent.Audio(ByteArray(48_000))) // 1 s at 24 kHz
                 assertEquals(1_000L, reported.receive())
-                // 播放头不新鲜(或段号对不上)时不报
+                // Don't report when the playhead is stale (or the segment number doesn't match)
                 played.set(null)
                 delay(300)
                 while (reported.tryReceive().isSuccess) Unit
@@ -398,7 +398,7 @@ class CallPcmBridgeTest {
         assertTrue(callAudioHasStarted("", downBytes = 640, upBytes = 0))
         assertFalse(callAudioHasStarted("开场白", downBytes = 640, upBytes = 0))
         assertTrue(callAudioHasStarted("开场白", downBytes = 640, upBytes = 960))
-        // 对方先说了话、开场白还没出声:已经听到对方,也算通了
+        // The other party spoke first and the opening line hasn't played yet: we've already heard them, so it counts as connected
         assertTrue(callAudioHasStarted("开场白", downBytes = 640, upBytes = 0, heardOther = true))
     }
 

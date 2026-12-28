@@ -16,7 +16,7 @@ class CallSetupChecklistTest {
         try { return block() } finally { UiText.source = previous }
     }
 
-    /** 后台待命受阻原因必须走 CallText.display() 按当前界面语言显示,不能靠 toString() 拼进中文原文。 */
+    /** Background standby blocked reasons must be displayed via CallText.display() in the current UI language, not concatenated as raw Chinese text via toString(). */
     @Test fun standbyBlockedReasonUsesCurrentUiLanguage() {
         val lockNote = "Lock screen note."
         val state = CallRuntimeState(backgroundStandbyBlockedReason = CallMsg.STANDBY_ALLOW_NOTIFICATIONS())
@@ -53,7 +53,7 @@ class CallSetupChecklistTest {
         }
     }
 
-    /** 手机通话音频平时不算一步;第一通电话后说声音不正常,才多出这一步。 */
+    /** Phone call audio is normally not a step; only after the first call reports bad sound does this extra step appear. */
     @Test fun audioStepOnlyAfterAFailedSoundCheck() {
         val device = CallDeviceReadiness(emptyList(), CallNotificationBlock.None, CallBatteryPolicy.values().first())
         val state = CallRuntimeState(prepared = true, shellConnected = true)

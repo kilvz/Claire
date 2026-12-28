@@ -6,7 +6,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** 两行只能长按的列表项:自己没有文字,文字在子节点上(按住才出菜单的列表行都是这样)。 */
+/** Two list rows that can only be long-clicked: the row itself has no text; the text is on child nodes (this is how list rows that only show a menu on press-and-hold work). */
 public class LongClickableRowActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {

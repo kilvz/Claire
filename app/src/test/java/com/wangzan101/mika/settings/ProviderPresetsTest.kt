@@ -76,7 +76,7 @@ class ProviderPresetsTest {
         }
     }
 
-    /** Coding Plan 的 Key 和标准 API 不通用;地址要落在官方分开的 OpenAI 兼容端点上。 */
+    /** Coding Plan keys are not interchangeable with the standard API; the address must point to the official separate OpenAI-compatible endpoint. */
     @Test fun codingPlanUsesItsOwnDocumentedEndpoint() {
         val standard = preset("Zhipu")
         val coding = preset("Zhipu Coding Plan")
@@ -85,7 +85,7 @@ class ProviderPresetsTest {
         assertNotEquals(standard.baseUrl, coding.baseUrl)
     }
 
-    /** 百炼 Token Plan 的 sk-sp- Key 只认它自己的地址:填进按量计费的地址会走错通道,预设要落在 Token Plan 的兼容端点上。 */
+    /** Bailian Token Plan's sk-sp- keys only work with their own address: using the pay-as-you-go address routes to the wrong channel, so the preset must point to the Token Plan compatible endpoint. */
     @Test fun bailianTokenPlanUsesItsOwnDocumentedEndpoint() {
         val payg = preset("Qwen")
         val plan = preset("Alibaba Cloud Bailian Token Plan")
@@ -97,8 +97,8 @@ class ProviderPresetsTest {
     }
 
     /**
-     * 火山方舟的两种订阅套餐(#1180)各有官方的 OpenAI 兼容地址,和按量计费的 /api/v3 分开(填错不扣套餐额度);
-     * 自定义里手填了哪个地址就建议对应的预设。
+     * Volcengine Ark's two subscription plans (#1180) each have their own official OpenAI-compatible address, separate from the pay-as-you-go /api/v3 (a wrong address does not draw from the plan quota);
+     * Whichever address is manually entered in the custom field, the corresponding preset is suggested.
      */
     @Test fun arkPlansUseTheirOwnDocumentedEndpoints() {
         val payg = preset("Volcengine Ark")
@@ -114,7 +114,7 @@ class ProviderPresetsTest {
         assertEquals(agent, ProviderPresets.forBaseUrl("https://ark.cn-beijing.volces.com/api/plan/v3/"))
     }
 
-    /** Cloudflare Workers AI 预设要求用户替换 {account_id}，地址可编辑，且能按模板匹配实际端点。 */
+    /** The Cloudflare Workers AI preset requires the user to replace {account_id}; the URL is editable and can match actual endpoints via the template. */
     @Test fun cloudflarePresetRequiresAccountIdAndHasEditableUrl() {
         val cf = preset("Cloudflare Workers AI")
         assertEquals(ProviderConfig.Kind.OpenAiCompat, cf.kind)

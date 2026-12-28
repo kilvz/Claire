@@ -23,8 +23,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * 定时任务运行期间对话被删、随后中断恢复补写「结果不明」:补写带上运行创建时的对话代次,
- * 已删的对话不复活;同代次(没删过)的对话照常写入。
+ * During a scheduled task run, the conversation is deleted and then, after an interruption recovery, the backfill writes "result unknown": the backfill carries the conversation generation from when the run was created,
+ * deleted conversations are not resurrected; conversations of the same generation (never deleted) are written as usual.
  */
 class TriggerRuntimeTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -61,7 +61,7 @@ class TriggerRuntimeTest {
             val conversations = ConversationStore(tmp.newFolder())
             val plan = TriggerDefinition("p", thread, "提醒", 100L, reminderText = "喝水")
             store.upsert(plan)
-            // 渠道回执在派发之后到达。下面再投一遍闹钟广播,不能重复写对话。
+            // The channel receipt arrives after dispatch. Re-delivering the alarm broadcast below must not write the conversation twice.
             val engine = TriggerEngine(store, {}) { t, w ->
                 recordReminder(store, conversations, t, w.key, conversations.epoch(thread), DeliveryState.Pending)
             }
@@ -126,8 +126,8 @@ class TriggerRuntimeTest {
         val epoch = beforeRestart.epoch(thread)
         beforeRestart.delete(thread)
 
-        // 进程重启后恢复:新开的一份 ConversationStore,进程内没有 deleted 墓碑,只剩盘上的代次;
-        // 运行在删除前创建,账本里记的是删前的代次,这次补写作废
+        // Recovery after process restart: a fresh ConversationStore has no in-process deleted tombstone, only the epoch on disk;
+        // The run was created before the deletion, and the ledger records the pre-deletion epoch, so this write-back is voided
         val restarted = ConversationStore(dir)
         writeUncertainTurn(listOf(storedRun(thread, epoch)), restarted, thread, "看天气", message, key)
 
@@ -136,7 +136,7 @@ class TriggerRuntimeTest {
         assertTrue(restarted.list().isEmpty())
         assertEquals(epoch + 1, restarted.epoch(thread))
 
-        // 对照:没删过、代次一致时照常写入
+        // Control: when nothing was deleted and the epoch matches, the write proceeds as usual
         val liveThread = "thread-live"
         beforeRestart.append(liveThread, Turn("看天气", "晴", "succeeded"))
         val liveEpoch = beforeRestart.epoch(liveThread)
@@ -148,20 +148,20 @@ class TriggerRuntimeTest {
         assertEquals("看天气", written.userText)
     }
 
-    // 重启恢复时:这个时段派出去的那次任务还排着队、一次都没开始执行 → 重新派发,不当成结果不明
+    // On restart recovery: the run dispatched for this window is still queued and never started → re-dispatch it, don't treat it as an unknown result
     @Test fun onlyARunStillQueuedBeforeItStartedIsRestarted() {
         val queued = StoredRun(RunId("run-queued"), thread, "看天气", RunPhase.Queued, triggerWindowKey = key)
         assertEquals(queued.id, neverStartedScheduledRun(listOf(queued), key)?.id)
 
-        // 开跑过的、善后已标中断的照旧按结果不明交代;别的计划、账本里没有记录的也一样
+        // Runs that already started, or were marked interrupted during cleanup, are still reported as unknown result; same for other schedules and runs with no ledger record
         assertNull(neverStartedScheduledRun(listOf(queued.copy(phase = RunPhase.Running)), key))
         assertNull(neverStartedScheduledRun(listOf(queued.copy(phase = RunPhase.Interrupted)), key))
         assertNull(neverStartedScheduledRun(listOf(queued.copy(triggerWindowKey = "plan:other")), key))
         assertNull(neverStartedScheduledRun(emptyList(), key))
     }
 
-    // 派发到任务服务登记之间进程被杀:交接记录已在盘上,恢复时按排队重派(不报结果待确认);
-    // 首次派发、条件计划的动作派发、重启后重派都是同一条记录,任务服务登记新运行时同一次写盘替下它
+    // Process killed between dispatch and registration with the task service: the handoff record is already on disk, so recovery re-dispatches it as queued (no pending-confirmation result);
+    // First dispatch, conditional-schedule action dispatch, and post-restart re-dispatch all use the same record; when the task service registers the new run, a single write replaces it
     @Test fun handoffSurvivesAKillBeforeRegistrationAndIsReplacedWhenTheRunRegisters() {
         val file = tmp.newFolder().resolve("runs.json")
         FileRunStateStore(file).save(triggerHandoff(key, thread, "看天气", epoch = 3))

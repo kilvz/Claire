@@ -192,7 +192,7 @@ class RemoteTaskApiTest {
         try {
             assertEquals(200, export("t1").status)
             assertEquals(200, export(runId).status)
-            // 换了网络令牌:旧令牌进不来,新令牌照样看得到原来的任务
+            // After rotating the network token: the old token is rejected, the new token still sees the original task
             token = "two"
             assertEquals(200, export("t1").status)
             assertEquals(200, export(runId).status)

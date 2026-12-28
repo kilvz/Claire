@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WechatNotificationIdTest {
-    /** 同一编号的通知后发的顶掉先发的:能同时开着的前台服务各用各的编号。 */
+    /** Notifications with the same ID: the later one replaces the earlier one, so foreground services that can run at the same time each use their own ID. */
     @Test fun foregroundServicesUseTheirOwnIds() {
         val ids = mapOf(
             "WechatService" to WechatService.NOTIFICATION_ID,

@@ -8,19 +8,19 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * 加密文件靠两张手工表登记（[BackupEngine.ENCRYPTED_FILES] 等、[BackupPrefs.encryptedKeys]）。
- * 新增一个加密存储却忘了登记，导出时它会以密文进包，换机后新 Keystore 解不开。
+ * Encrypted files are registered via two manual tables ([BackupEngine.ENCRYPTED_FILES] etc., [BackupPrefs.encryptedKeys]).
+ * If a new encrypted store is added without registration, it will be exported as ciphertext and the new Keystore cannot decrypt it after switching devices.
  *
- * 这里扫 app 主代码里所有 `KeystoreKeyCipher(...)` 的调用，把别名解析出来（字面量、本文件或 `类名.常量` 指向的
- * `const val`、不传参时的默认别名），核对每一个都已登记，或在 [NOT_BACKED_UP] 里写明不进备份的原因。
- * 解析不了的调用也算失败：别名必须能被这条测试看到。
+ * This scans all `KeystoreKeyCipher(...)` calls in the app main code and resolves the alias (literals, the `const val` pointed to in this file or via `ClassName.CONSTANT`,
+ * the default alias when no argument is passed), and verifies each one is registered or has its reason for exclusion documented in [NOT_BACKED_UP].
+ * Unresolvable calls also count as failures: the alias must be visible to this test.
  *
- * 偏好里的密文值只登记在 [BackupPrefs.encryptedKeys]：这里还核对每个用 cipher 写 SharedPreferences 的存储都在表里有键、
- * 表里没有已无写入方的过时键，以及系统备份规则（两份 xml、三段）和 [BackupEngine.SECRET_FILES] 一致。
+ * Ciphertext values in preferences are registered only in [BackupPrefs.encryptedKeys]: this also verifies every store that writes SharedPreferences with a cipher has a key in the table,
+ * the table has no stale keys without writers, and the system backup rules (two xml files, three sections) are consistent with [BackupEngine.SECRET_FILES].
  */
 class BackupAliasRegistryTest {
 
-    /** 有意不进备份的别名 -> 原因。 */
+    /** Aliases intentionally excluded from backup -> reason. */
     private val NOT_BACKED_UP = mapOf(
         "mika-call-recordings" to "call-recordings/ 是排除目录（体积大，只服务本机）",
     )
@@ -54,7 +54,7 @@ class BackupAliasRegistryTest {
         val registered = BackupEngine.FILE_ALIASES + BackupPrefs.encryptedKeys.values.flatten().map { it.alias }
         val unresolved = mutableListOf<String>()
         val used = mutableMapOf<String, String>()
-        // 备份引擎自己按表里的别名建 cipher，不算新的加密存储
+        // The backup engine builds ciphers itself from the aliases in the table; this does not count as a new encrypted store
         sources.filter { it.parentFile.name != "backup" }.forEach { file ->
             callRegex.findAll(file.readText()).forEach { m ->
                 val arg = m.groupValues[1]
@@ -81,7 +81,7 @@ class BackupAliasRegistryTest {
         }
     }
 
-    /** 文件里以字符串字面量出现过的登记键（整键 `"k"`，前缀 `"k...`）。 */
+    /** Registration keys that appear as string literals in the file (whole key `"k"`, prefix `"k...`). */
     private fun mentionsRegisteredKey(text: String): Boolean =
         BackupPrefs.encryptedKeys.values.flatten().any {
             when (it) {
@@ -91,8 +91,8 @@ class BackupAliasRegistryTest {
         }
 
     /**
-     * 每个「既用 cipher 加密、又往 SharedPreferences 写」的存储，都要在 [BackupPrefs.encryptedKeys] 里登记它写的键。
-     * 键名由调用方传进来的（如 MediaServiceKeys），就核对每个构造它的文件。
+     * Every store that both encrypts with cipher and writes to SharedPreferences must register the keys it writes in [BackupPrefs.encryptedKeys].
+     * For key names passed in by the caller (e.g. MediaServiceKeys), check every file that constructs it.
      */
     @Test fun everyStoreThatEncryptsIntoSharedPreferencesHasItsKeysRegistered() {
         val writers = mainSources.filter { f ->
@@ -116,7 +116,7 @@ class BackupAliasRegistryTest {
         )
     }
 
-    /** 表里每个键都还有写入方（以字符串字面量出现在 backup/ 以外的主代码里），删掉存储时一并删登记。 */
+    /** Every key in the table still has a writer (appears as a string literal in main code outside backup/); when removing storage, remove the registration too. */
     @Test fun everyRegisteredPrefKeyStillHasAWriter() {
         val text = mainSources.joinToString("\n") { it.readText() }
         val stale = registeredPrefKeys().filterNot { text.contains("\"$it") }
@@ -133,7 +133,7 @@ class BackupAliasRegistryTest {
             .map { "${it.getAttribute("domain")}:${it.getAttribute("path")}" }
     }
 
-    /** 系统备份规则三段（安卓 12 起的云备份、设备迁移，安卓 11 及以下）同一份清单；只有云备份另不带 runs/（大小上限）。 */
+    /** The three sections of the system backup rules (cloud backup from Android 12, device transfer, Android 11 and below) share one list; only cloud backup additionally excludes runs/ (size limit). */
     @Test fun systemBackupRulesAgreeAndExcludeEverySecretFile() {
         val cloud = excludes("data_extraction_rules.xml", "cloud-backup")
         val transfer = excludes("data_extraction_rules.xml", "device-transfer")

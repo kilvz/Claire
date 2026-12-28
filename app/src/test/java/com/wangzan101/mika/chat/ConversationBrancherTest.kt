@@ -16,7 +16,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.nio.file.Files
 
-/** 分支工作区只复制 `inbox/` 和生成的音频、图片、视频(`out/audio`、`out/images`、`out/video`)里的普通文件;符号链接、这些目录外的文件都不进去。纯 JVM,不依赖 Android。 */
+/** A branch workspace copies only regular files from `inbox/` and the generated audio, images, and video (`out/audio`, `out/images`, `out/video`); symlinks and files outside these directories are excluded. Pure JVM, no Android dependency. */
 class ConversationBrancherTest {
     @get:Rule val tmp = TemporaryFolder()
 

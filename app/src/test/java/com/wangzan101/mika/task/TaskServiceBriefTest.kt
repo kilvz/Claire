@@ -18,7 +18,7 @@ class TaskServiceBriefTest {
         assertFalse(TaskService.EXTRA_CONVERSATION in plain)
     }
 
-    /** 只有小应用页面派的活带着页面值的标记进任务;别处进来的字(粘贴、分享、前台转来的)碰巧带着也去掉,不会被当成页面值。 */
+    /** Only tasks dispatched from the mini-app page carry page-value marks into the task; text arriving from elsewhere (paste, share, forwarded from the foreground) that happens to carry them has them stripped too, so it is never treated as a page value. */
     @Test fun onlyPageAsksCarryPageValueMarks() {
         val asked = "查 " + PageValues.mark("牛奶")
         assertEquals("查 牛奶", TaskService.startExtras(asked, "c1", null, brief = asked).toMap()[TaskService.EXTRA_GOAL])

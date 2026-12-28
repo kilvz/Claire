@@ -7,7 +7,7 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * 字面核对误拒对的回答的三类(真机记录里的原话和读到的网页文字),以及各自的反例:证据只证它证得了的,错的回答一律拦下。
+ * Literal verification of three categories of answers that were wrongly rejected (the exact wording from real-device recordings and the web page text read), plus counterexamples for each: evidence proves only what it can prove, and wrong answers are always blocked.
  * - Run clock: the goal or the evidence says "tomorrow" or "Tuesday", and the day is worked out from the clock;
  * - Simple arithmetic: the computation the answer spells out (a op b = c), with both a and b matched in the evidence; and rounding when an approximation is stated (about, ≈);
  * - Truncation: the answer itself omits part of a quote with …, while that line on screen is complete, so it does not count as truncation.

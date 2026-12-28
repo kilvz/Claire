@@ -328,7 +328,7 @@ class TaskGateTest {
         assertTrue(passed)
     }
 
-    /** 无人在场的运行被挪到主屏:等「继续」只等到上限,没人点就带着原因收尾,不停在暂停里。 */
+    /** An unattended run moved to the home screen: waiting for "Continue" only waits until the bound; if nobody taps it, it wraps up with a reason instead of staying paused. */
     @Test
     fun unattendedMovedAwayGivesUpAtTheBoundWhenNobodyContinues() = runTest {
         var moveBacks = 0
@@ -362,7 +362,7 @@ class TaskGateTest {
         assertEquals(null, reported.last())
     }
 
-    /** 用户在场的运行不受影响:过了无人在场的上限那么久,仍在等「继续」。 */
+    /** An attended run is unaffected: even after the unattended bound has long passed, it still waits for "Continue". */
     @Test
     fun attendedMovedAwayKeepsWaitingPastTheUnattendedBound() = runTest {
         gate.onTaskMovedAway()
@@ -378,7 +378,7 @@ class TaskGateTest {
         assertEquals(1, moveBackCalls)
     }
 
-    /** 点了继续却没能挪回去:再等「继续」同样只等到上限。 */
+    /** Continue was clicked but the move back failed: waiting for "Continue" again also gives up at the bound. */
     @Test
     fun unattendedFailedMoveBackAlsoGivesUpAtTheBound() = runTest {
         val unattended = TaskGate(locked, shellUp, resumeTimeoutMs = 60_000L) { false }
@@ -455,7 +455,7 @@ class TaskGateTest {
         coroutineContext.cancelChildren()
     }
 
-    /** 锁屏时网页、沙箱步骤照常走,不去解锁;轮到手机步骤才按解锁策略办(无人值守的先试解锁,解不开就失败收尾,不盲目操作)。 */
+    /** When the screen is locked, web and sandbox steps proceed as usual without unlocking; only when a phone step comes up does the unlock policy apply (unattended ones try to unlock first, and if unlocking fails they end in failure rather than operating blindly). */
     @Test
     fun lockedScreenBlocksOnlyPhoneStepsAndOnlyThoseTryToUnlock() = runTest {
         var unlocks = 0

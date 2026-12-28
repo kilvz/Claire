@@ -48,7 +48,7 @@ func TestOAuthNeedsV3PhoneAndShowsPageWhenUnavailable(t *testing.T) {
 	}
 	c := f.connectWith(t, subprotocolV2)
 	status, _, body = f.request(t, "GET", "/oauth/authorize?client_id=x", "", "", "")
-	if status != 503 || !strings.Contains(string(body), "Update Mika") {
+	if status != 503 || !strings.Contains(string(body), "Update Claire") {
 		t.Fatalf("old phone consent page %d %s", status, body)
 	}
 	status, _, _ = f.request(t, "GET", "/.well-known/oauth-authorization-server", "", "", "")

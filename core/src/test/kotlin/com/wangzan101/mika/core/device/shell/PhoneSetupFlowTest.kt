@@ -50,11 +50,11 @@ class PhoneSetupFlowTest {
 
     @Test
     fun accessibilityComesFirstOnlyWhenMikaCanHelp() {
-        // 不能替用户点设置:和原来一样,无障碍在第三步
+        // Can't tap settings for the user: as before, accessibility stays at step three
         assertEquals(SetupStep.entries, PhoneSetupFlow.view(fresh).order)
         assertEquals(SetupStep.DeveloperOptions, PhoneSetupFlow.view(fresh.copy(accessibilityConfirmationPending = true)).current)
 
-        // 能替用户点:无障碍挪到最前面,开了还要回到 Mika 确认
+        // Can tap for the user: accessibility moves to the front; once enabled, still return to Claire to confirm
         val assist = fresh.copy(accessibilityFirst = true, accessibilityConfirmationPending = true)
         val first = PhoneSetupFlow.view(assist)
         assertEquals(SetupStep.Accessibility, first.order.first())
@@ -68,7 +68,7 @@ class PhoneSetupFlowTest {
         assertEquals(StepMark.Done, confirmed.marks.getValue(SetupStep.Accessibility))
         assertEquals(StepMark.Todo, confirmed.marks.getValue(SetupStep.UsbDebugging))
 
-        // 跳过无障碍:退回手动,照常往下走,无障碍记成跳过
+        // Skip accessibility: fall back to manual, continue as usual, mark accessibility as skipped
         val skipped = PhoneSetupFlow.view(assist.copy(accessibilityConfirmationPending = false, accessibilitySkipped = true))
         assertEquals(SetupStep.DeveloperOptions, skipped.current)
         assertEquals(StepMark.Skipped, skipped.marks.getValue(SetupStep.Accessibility))

@@ -34,7 +34,7 @@ class ScheduleTaskTest {
         }
     }
 
-    // 预授权的号码是用户为这件事同意的:模型改目标或条件就作废,只改时间等其他字段保留
+    // The pre-authorized number is what the user consented to for this task: it is invalidated if the model changes the goal or condition, but kept if only the time or other fields change
     @Test fun modelEditOfGoalOrConditionDropsThePreauthorizedCallNumber() = runBlocking {
         val plan = TriggerDefinition("plan", "conversation", "call the clinic", Long.MAX_VALUE,
             calendarTime = "09:00", calendarZone = "UTC", conditionGoal = "clinic opens", preauthorizedCallNumber = "+12025550123")
@@ -101,8 +101,8 @@ class ScheduleTaskTest {
     }
 
     /**
-     * 改计划和开 / 关是两件事:edit 不管带不带 enabled、改的是哪种时间,都不拨开关(真机上模型给暂停的每天计划改钟点时
-     * 自己带了 enabled:true)。还关着时结果里写明是用户暂停的、要先问,带了和结果相反的 enabled 时说明 edit 不管开关。
+     * Editing a plan and toggling it on/off are two separate things: edit never flips the switch, whether or not enabled is passed and whichever kind of time is changed (on a real device, when changing the time of a paused daily plan the model
+     * passed enabled:true itself). When the plan is still off, the result states it was paused by the user and must be asked first; when an enabled value contradicting the result is passed, it explains that edit ignores the switch.
      */
     @Test fun editNeverTurnsAPlanOnOrOffAndTellsTheModelWhy() = runBlocking {
         val paused = TriggerDefinition("plan", "conversation", "看天气", java.time.Instant.parse("2099-01-01T23:00:00Z").toEpochMilli(),
@@ -132,8 +132,8 @@ class ScheduleTaskTest {
     }
 
     /**
-     * 改时间的两条路(edit 和 reschedule 都落到 [edited])对两种「关着」一致:
-     * 用户暂停的改完仍暂停;跑完自动关掉的一次性计划改了时间重新打开,只改内容不打开。
+     * Both time-change paths (edit and reschedule both land in [edited]) agree on the two kinds of "off":
+     * a user-paused plan stays paused after the change; a one-shot plan auto-disabled after running is reopened when its time is changed, but changing only content does not reopen it.
      */
     @Test fun bothTimeChangePathsKeepUserPausesAndReopenOneShotsThatRan() {
         val ran = TriggerDefinition("plan", "conversation", "取快递", 1_000, enabled = false)
@@ -146,7 +146,7 @@ class ScheduleTaskTest {
         assertFalse(ran.rescheduledTo(later, emptyList()).enabled)
     }
 
-    // 列出计划时有关着的,同样提醒不要自己打开
+    // When listing plans, off ones get the same reminder not to turn themselves on
     @Test fun listRemindsThatOffPlansStayOff() = runBlocking {
         for (enabled in listOf(true, false)) {
             val admin = EditingAdmin(TriggerDefinition("plan", "conversation", "看天气", Long.MAX_VALUE, enabled = enabled))
@@ -156,7 +156,7 @@ class ScheduleTaskTest {
         }
     }
 
-    // 工具说明里开 / 关和改时间分开写:只有 pause / resume 拨开关,enabled 参数只给 create
+    // In the tool description, on/off and time changes are documented separately: only pause / resume flip the switch, and the enabled parameter is only for create
     @Test fun descriptionKeepsOnOffSeparateFromChanges() {
         val def = com.wangzan101.mika.core.general.ScheduleTask.def
         assertTrue("edit and reschedule never do it (edit ignores enabled), only op=pause or op=resume does" in def.description)
@@ -273,7 +273,7 @@ class ScheduleTaskTest {
         assertEquals("\"plan_not_found\"", missing.content["reason"]?.toString())
     }
 
-    // reschedule 的结果和 edit 一样带上改完后开着没有:用户暂停的仍是 false,模型据此如实说
+    // Like edit, the reschedule result reports whether the plan is on after the change: a user-paused plan stays false, and the model reports it truthfully
     @Test fun rescheduleResultReportsWhetherThePlanIsOn() = runBlocking {
         for (enabled in listOf(true, false)) {
             val plan = TriggerDefinition("plan-1", "conversation", "查快递", Long.MAX_VALUE, enabled = enabled)
@@ -289,7 +289,7 @@ class ScheduleTaskTest {
                 """{"op":"reschedule","triggerId":"plan-1","at":"2099-10-26T09:00:00+08:00"}"""), ActionPass())
             assertEquals("true", moved.content["changed"]?.toString())
             assertEquals(enabled.toString(), moved.content["enabled"]?.toString())
-            // 真机上模型看到光秃秃的 enabled:false 会接着 resume:还关着就写明是用户暂停的、要先问
+            // On a real device, a bare enabled:false makes the model call resume next: when still off, state that the user paused it and ask first
             assertEquals(!enabled, "do not call resume" in moved.content["note"].toString())
         }
     }
@@ -305,7 +305,7 @@ class ScheduleTaskTest {
         assertEquals(86_400_000L, saved?.intervalMs)
     }
 
-    // 一次性计划时间已过:和改时间、手动编辑、外部广播一样拒绝,不存下也不马上执行;固定间隔的照收(「从现在开始每 N 分钟」)
+    // One-time plan whose time has already passed: rejected just like rescheduling, manual edits, and external broadcasts — not saved and not run right away; fixed intervals are still accepted ("every N minutes from now on")
     @Test fun createRejectsAOneTimePlanWhoseTimeHasPassed() = runBlocking {
         var saved: TriggerDefinition? = null
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(true) })
@@ -320,7 +320,7 @@ class ScheduleTaskTest {
         assertEquals(3_600_000L, saved?.intervalMs)
     }
 
-    // 没有准时闹钟权限:照样存下,但结果里明说,模型据此告诉用户,不等到点才悄悄失败
+    // No exact alarm permission: still saved, but the result states it explicitly so the model can tell the user, rather than failing silently when the time arrives
     @Test fun missingExactAlarmPermissionIsReportedAtCreation() = runBlocking {
         var saved: TriggerDefinition? = null
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(false, userNotified = true) })

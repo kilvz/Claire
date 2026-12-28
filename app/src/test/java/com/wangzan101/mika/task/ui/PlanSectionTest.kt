@@ -13,7 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 计划页的分段与行状态:一次性计划到点被认领后 enabled 已是 false,但这一次还在跑,不能算已完成/已暂停。 */
+/** Plan page sections and row states: once a one-shot plan is claimed when due, enabled is already false, but this run is still in progress, so it must not count as completed/paused. */
 class PlanSectionTest {
     private fun oneShot(enabled: Boolean = true, nextAtMs: Long = 1_000L) =
         TriggerDefinition(id = "once", threadId = "thread", goal = "提醒我", nextAtMs = nextAtMs, enabled = enabled)
@@ -21,7 +21,7 @@ class PlanSectionTest {
     private fun window(state: TriggerWindowState, dueAtMs: Long) =
         TriggerWindow(triggerId = "once", dueAtMs = dueAtMs, claimedAtMs = dueAtMs, state = state)
 
-    // 和调度器一样:一次性计划到点被 claimDue 认领,enabled 置 false;派发后窗口是 Dispatched
+    // Same as the scheduler: a one-shot plan is claimed by claimDue when due, enabled is set to false; after dispatch the window is Dispatched
     private fun claimedOneShot(due: Long, state: TriggerWindowState): TriggerSnapshot {
         val store = MemoryTriggerStore(TriggerSnapshot(listOf(oneShot(nextAtMs = due)), emptyList()))
         val claimed = store.claimDue(due).single()
@@ -52,19 +52,19 @@ class PlanSectionTest {
         }
     }
 
-    // 用户手动暂停的计划(还没到点、循环计划、日历计划)照旧归已停止;没有窗口时行状态仍是已暂停
+    // Plans manually paused by the user (not yet due, repeating plans, calendar plans) still count as stopped; with no window the row status stays paused
     @Test fun pausedPlansStayStopped() {
         val pausedOnce = oneShot(enabled = false, nextAtMs = 5_000L)
         assertEquals(PlanSection.Stopped, planSection(pausedOnce, emptyList(), 1_000L))
         assertEquals(PlanRowStatus.Paused, planRowStatus(pausedOnce, null))
 
-        // nextAt 已过也仍归已停止:有间隔的计划不会被当成一次性计划完成
+        // Even when nextAt has passed it still counts as stopped: a plan with an interval is not treated as a completed one-shot plan
         val pausedInterval = pausedOnce.copy(id = "interval", intervalMs = 60_000L)
         assertEquals(PlanSection.Stopped, planSection(pausedInterval, emptyList(), 5_000L))
         assertEquals(PlanSection.Stopped, planSection(pausedInterval, emptyList(), 9_999L))
         assertEquals(PlanRowStatus.Paused, planRowStatus(pausedInterval, null))
 
-        // 日历计划同理,不能被「过期的单次计划」判定吞掉
+        // Same for calendar plans: they must not be swallowed by the "expired one-shot plan" check
         val pausedCalendar = pausedOnce.copy(
             id = "calendar", calendarTime = "08:00", calendarZone = "Asia/Shanghai",
             calendarDays = listOf(1, 2, 3, 4, 5, 6, 7),
@@ -73,7 +73,7 @@ class PlanSectionTest {
         assertEquals(PlanRowStatus.Paused, planRowStatus(pausedCalendar, null))
     }
 
-    // 真正跑完送达、或失败/跳过后保留的一次性计划照旧归已完成
+    // One-shot plans that actually ran and were delivered, or were kept after failing/skipping, still count as completed
     @Test fun finishedOneShotStaysCompleted() {
         val due = 1_000L
         val plan = oneShot(enabled = false, nextAtMs = due)
@@ -89,7 +89,7 @@ class PlanSectionTest {
         }
     }
 
-    // 手动执行结束得早、原时段之后才被认领时,最近一次按认领时间选到在途的那次:分段、行状态、轮询都看它
+    // When a manual run finishes early and the original window is only claimed later, the latest claim by claim time picks the in-flight one: sections, row state, and polling all rely on it
     @Test fun latestWindowPicksTheInFlightOneAfterAManualRun() {
         val due = 8_000L
         val manualAt = 8_300L
@@ -98,7 +98,7 @@ class PlanSectionTest {
         val store = MemoryTriggerStore(TriggerSnapshot(listOf(plan), emptyList()))
         val manual = store.claimNow(plan.id, manualAt)!!
         store.mark(manual.key, TriggerWindowState.Delivered)
-        // 原时段到点被认领(手动执行不删这条计划,也不改 nextAt)
+        // The original window is claimed when due (a manual run neither deletes this plan nor changes nextAt)
         val scheduled = store.claimDue(scheduledAt).single()
         store.mark(scheduled.key, TriggerWindowState.Dispatched)
         val snapshot = store.snapshot()
@@ -111,18 +111,18 @@ class PlanSectionTest {
         assertEquals(due, latest?.dueAtMs)
         assertEquals(PlanSection.Running, planSection(claimed, snapshot.windows, scheduledAt + 1))
         assertEquals(PlanRowStatus.RunningNow, planRowStatus(claimed, latest))
-        // 旧逻辑按 dueAt 选到已送达的手动执行窗口,会停止轮询
+        // The old logic picked a delivered manual-run window by dueAt, which stopped polling
         assertTrue(PlanRunsInFlight().check(snapshot, scheduledAt))
     }
 
-    // 没有在途窗口时,最近一次按认领时间、再按到期时间取(和列表的运行记录排序一致)
+    // With no in-flight window, the latest one is picked by claimed time, then due time (matching the run-record ordering in the list)
     @Test fun latestWindowWithoutInFlightUsesClaimedTimeFirst() {
         val older = TriggerWindow("once", dueAtMs = 100L, claimedAtMs = 100L, state = TriggerWindowState.Delivered)
         val newer = TriggerWindow("once", dueAtMs = 90L, claimedAtMs = 200L, state = TriggerWindowState.Failed)
         assertEquals(newer, latestPlanWindow(listOf(older, newer), "once"))
     }
 
-    // 更晚认领、已经结束的窗口仍是最近一次:更早的未收尾记录不能盖住它,否则分段、行状态和轮询会互相矛盾
+    // A later-claimed, already-settled window is still the latest: an older unfinished record must not shadow it, or the section, row status, and polling would contradict each other
     @Test fun newerSettledWindowWinsOverAnOlderUnfinishedOne() {
         val stale = TriggerWindow("once", dueAtMs = 1_000L, claimedAtMs = 1_000L, state = TriggerWindowState.Claimed)
         val newer = TriggerWindow("once", dueAtMs = 2_000L, claimedAtMs = 2_000L, state = TriggerWindowState.Failed)
@@ -135,8 +135,8 @@ class PlanSectionTest {
         assertFalse(PlanRunsInFlight().check(snapshot, 3_000L))
     }
 
-    // 过期的一次性计划即使因为手动执行进了「运行中」也不能拨开:
-    // 打开会按过期的 nextAt 重新排闹钟,手动执行结束后误触发
+    // An expired one-shot plan cannot be toggled back on even if a manual run put it into "Running":
+    // Turning it on would reschedule the alarm at the expired nextAt, causing a spurious trigger after the manual run ends
     @Test fun expiredOneShotCannotBeToggledBackOn() {
         val due = 8_000L
         val plan = oneShot(enabled = false, nextAtMs = due)
@@ -147,14 +147,14 @@ class PlanSectionTest {
 
         assertEquals(TriggerWindowState.Claimed, runNow.state)
         assertEquals(PlanSection.Running, planSection(expired, snapshot.windows, 10_000L))
-        // 这次窗口的 dueAt 与 nextAt 不同,只看 slotTaken 会放行
+        // This window's dueAt differs from nextAt, so checking only slotTaken would let it through
         assertTrue(expired.canToggle(snapshot.windows))
         assertFalse(canTogglePlan(expired, snapshot.windows, 10_000L))
-        // 没有在途窗口的过期一次性计划同样不可拨
+        // An expired one-shot plan with no in-flight window is likewise not toggleable
         assertFalse(canTogglePlan(expired, emptyList(), 10_000L))
     }
 
-    // 循环计划和还没到点的计划保持原行为,照常可以拨
+    // Recurring plans and plans not yet due keep the original behavior and remain toggleable
     @Test fun recurringAndNotYetDuePlansKeepTheirToggle() {
         val interval = oneShot(enabled = false, nextAtMs = 5_000L).copy(id = "interval", intervalMs = 60_000L)
         assertTrue(canTogglePlan(interval, emptyList(), 9_999L))
@@ -163,7 +163,7 @@ class PlanSectionTest {
         assertTrue(canTogglePlan(notDue, emptyList(), 1_000L))
     }
 
-    // 别的计划的在途窗口不改变这个计划的分段
+    // Another plan's in-flight window does not change this plan's classification
     @Test fun anotherPlansInFlightWindowDoesNotAffectClassification() {
         val other = oneShot(enabled = false, nextAtMs = 5_000L).copy(id = "other")
         val otherInFlight = TriggerWindow("a", dueAtMs = 1_000L, claimedAtMs = 1_000L, state = TriggerWindowState.Dispatched)

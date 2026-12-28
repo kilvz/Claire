@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="web_search_title">تور بەت ئىزدەش</string>
-    <string name="web_search_sub">مۇكانىڭ توردىن ماتېرىيال ئىزدىشىگە يول قويىدۇ</string>
+    <string name="web_search_sub">Claireنىڭ توردىن ماتېرىيال ئىزدىشىگە يول قويىدۇ</string>
     <string name="web_search_sub_google">Gemini ئاساسىي مودېلىنىڭ ئۆزىدىكى ئىزدەش ئىشلىتىلىدۇ</string>
     <string name="web_search_sub_you">ئاچقۇچ تولدۇرمىسىڭىز كۈنىگە 100 قېتىم ھەقسىز</string>
     <string name="web_search_sub_key">API ئاچقۇچى كېرەك</string>

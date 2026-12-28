@@ -28,7 +28,7 @@ class KeepAwakeTest {
         awake.onState(TaskState.WaitingTakeover("login", "请登录"))
         advanceTimeBy(KeepAwake.GRACE_MS)
 
-        // 让已到期的回调等在状态锁外，模拟它刚结束 delay 时任务先恢复。
+        // Let the due callback wait outside the state lock, simulating the task resuming first just as its delay ends.
         val timer = Thread { testScheduler.runCurrent() }
         synchronized(awake) {
             timer.start()
@@ -177,7 +177,7 @@ class KeepAwakeTest {
         assertEquals(android.os.PowerManager.SCREEN_DIM_WAKE_LOCK, ScreenWakeLock.LEVEL)
     }
 
-    /** 任务的 CPU 锁:开跑前就拿上,终态后也撑着(结果送达、账本记好),等你处理过了宽限照样放开,close 才真正放。 */
+    /** The task's CPU lease: acquired before starting, held through the terminal state (result delivered, ledger recorded), still released after the grace period once you've handled it, and only truly released on close. */
     @Test
     fun cpuLeaseHoldsThroughEndButNotWhileWaitingOnUser() = runTest {
         val lock = FakeLock()
@@ -199,7 +199,7 @@ class KeepAwakeTest {
         assertFalse(lock.held)
     }
 
-    /** 每个任务各持一份:一份放开不影响另一份,最后一份放开才真正释放。 */
+    /** Each task holds its own lease: releasing one does not affect the other; only releasing the last one actually frees the lock. */
     @Test
     fun sharedCpuLockReleasesOnlyAfterLastLease() {
         val lock = FakeLock()

@@ -160,7 +160,7 @@ class LegacyVoiceMigrationTest {
                 endpoint = "wss://volc.example/ws",
                 model = "volc-model",
                 speaker = "speaker_a",
-                // 旧版本存下的音频验证记录:迁移照样搬进目录
+                // Audio verification records saved by older versions: migration still copies them into the directory
                 audioVerifications = setOf("DIRECT:device-one", "REDIRECT:device-two"),
             ),
             RealtimeCredentials(appId = "test-app", accessKey = "test-access"),

@@ -51,7 +51,7 @@ class EvidenceLedgerTest {
         assertFalse(Grounding.check(goal, answer, l.forAnswer(goal, answer).map { it.text }).found == true)
     }
 
-    // 进账前只遮 Key;验证码照原样留着,用户问「验证码是多少」时证得了
+    // Before entering the ledger, only the Key is redacted; verification codes are kept as-is, so when the user asks "what's the verification code", it can be proven
     @Test fun keysAreRedactedButCodesStay() {
         val key = "sk-" + "a".repeat(30)
         val l = EvidenceLedger().apply { add(1, ObsKind.Read, null, 1, "短信:您的验证码 482913,5 分钟内有效\n密钥 $key") }
@@ -71,7 +71,7 @@ class EvidenceLedgerTest {
         assertEquals(9L, l.all.last().atMs)
     }
 
-    // 评测的核对和重算录下的核查从同一份记录、同一个挑法拿证据:两边对同一个回答的看法一致
+    // Eval's checks and the recomputation of recorded verifications draw evidence from the same ledger and the same selection method: both sides agree on the same answer
     @Test fun evalAndRecordedVerificationsReadTheSameLedger() {
         fun page(step: Int, url: String, text: String) =
             RunEvent.ToolResult(step.toLong(), step, "web_read_page", """{"ok":true,"url":"$url","text":"$text"}""", null, null)
@@ -95,7 +95,7 @@ class EvidenceLedgerTest {
         add(6, ObsKind.Read, "https://shop.example.com/b", 2, "网页正文\n华为手环 9\n售价 ¥399", title = "华为手环 9")
     }
 
-    // 代码只核字面:A 页的 ¥299 说成 B 的价格,¥299 确实读到过,字面上对得上(值属于谁代码不判);挑出的条目带着各自的来处
+    // Code only checks literals: ¥299 from page A cited as B's price — ¥299 was indeed read, so it matches literally (code does not judge who the value belongs to); picked entries carry their own source
     @Test fun literalCheckDoesNotJudgeWhichPageAValueBelongsTo() {
         val wrong = "华为手环 9 售价 ¥299。\n依据:「¥299」"
         val chosen = shop().forAnswer(shopGoal, wrong)
@@ -107,7 +107,7 @@ class EvidenceLedgerTest {
 
     // ---------- Entries that must be shown ----------
 
-    // 后来读到的同一页可能和回答矛盾:那一页最近的一次一定挑出来
+    // A later read of the same page may contradict the answer: the most recent read of that page is always picked
     @Test fun latestReadOfTheAnswersPlaceIsAlwaysIncluded() {
         val l = EvidenceLedger().apply {
             add(2, ObsKind.Read, "https://shop.example.com/b", 1, "网页标题:华为手环 9\n售价 ¥299")

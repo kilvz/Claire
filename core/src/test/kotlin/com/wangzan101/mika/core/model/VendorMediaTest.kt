@@ -70,7 +70,7 @@ class VendorMediaTest {
 
     private suspend fun VideoBackend.run(path: String, model: String, request: VideoRequest): VideoOutput {
         val m = create(endpoint(path, model))
-        // 不等真实的轮询间隔:换成立刻轮询
+        // Don't wait for the real polling interval: poll immediately instead
         val f = AsyncVideoModel::class.java.getDeclaredField("pollMs").apply { isAccessible = true }
         f.setLong(m, 1)
         return m.generate(request)
@@ -96,7 +96,7 @@ class VendorMediaTest {
 
     @Test fun videoBackendsSubmitPollAndReturnTheLink() = runBlocking {
         val req = VideoRequest("a cat", 5, "16:9", "720p")
-        // 百炼万相:异步头、任务号在 output 里
+        // Bailian Wanxiang: async header, task id inside output
         server.enqueue(json(body = """{"output":{"task_id":"t1","task_status":"PENDING"}}"""))
         server.enqueue(json(body = """{"output":{"task_status":"RUNNING"}}"""))
         server.enqueue(json(body = """{"output":{"task_status":"SUCCEEDED","video_url":"https://v/1.mp4"}}"""))
@@ -107,7 +107,7 @@ class VendorMediaTest {
         assertEquals("/api/v1/tasks/t1", server.takeRequest().path)
         server.takeRequest()
 
-        // MiniMax:成功给 file_id,再取下载地址
+        // MiniMax: success returns file_id, then fetch the download URL
         server.enqueue(json(body = """{"task_id":"m1","base_resp":{"status_code":0}}"""))
         server.enqueue(json(body = """{"status":"Success","file_id":"42","base_resp":{"status_code":0}}"""))
         server.enqueue(json(body = """{"file":{"download_url":"https://v/2.mp4"},"base_resp":{"status_code":0}}"""))
@@ -120,20 +120,20 @@ class VendorMediaTest {
         server.takeRequest()
         assertEquals("/v1/files/retrieve?file_id=42", server.takeRequest().path)
 
-        // 智谱
+        // Zhipu
         server.enqueue(json(body = """{"id":"z1","task_status":"PROCESSING"}"""))
         server.enqueue(json(body = """{"task_status":"SUCCESS","video_result":[{"url":"https://v/3.mp4"}]}"""))
         assertEquals("https://v/3.mp4", ZhipuCogVideo.run("/api/paas/v4", "cogvideox-3", req).url)
         repeat(2) { server.takeRequest() }
 
-        // 硅基流动:查状态是 POST
+        // SiliconFlow: status query is POST
         server.enqueue(json(body = """{"requestId":"s1"}"""))
         server.enqueue(json(body = """{"status":"Succeed","results":{"videos":[{"url":"https://v/4.mp4"}]}}"""))
         assertEquals("https://v/4.mp4", SiliconFlowVideo.run("/v1", "Wan-AI/Wan2.2-T2V-A14B", req).url)
         server.takeRequest()
         assertEquals("POST", server.takeRequest().method)
 
-        // 可灵:模型名在路径里
+        // Kling: model name is in the path
         server.enqueue(json(body = """{"code":0,"data":{"id":"k1","status":"submitted"}}"""))
         server.enqueue(json(body = """{"data":[{"id":"k1","status":"succeeded","outputs":[{"type":"video","url":"https://v/5.mp4"}]}]}"""))
         assertEquals("https://v/5.mp4", KlingVideo.run("/", "kling-4.0", req).url)

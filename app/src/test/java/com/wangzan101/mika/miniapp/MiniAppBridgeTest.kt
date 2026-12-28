@@ -37,7 +37,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.time.ZoneOffset
 
-/** 页面的桥：真的端口和库（JDBC），收集发回页面的脚本，按 mika-ui.js 顶上的线上约定解析。 */
+/** Bridge for pages: real ports and libraries (JDBC), collects scripts sent back to the page, parses them per the online contract at the top of mika-ui.js. */
 class MiniAppBridgeTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -65,7 +65,7 @@ class MiniAppBridgeTest {
     private fun TestScope.bridge(id: String, ui: MiniAppBridge.Ui? = null, page: PageCaller = PageCaller { false }) =
         MiniAppBridge(id, port, this, { posted += it }, ui, page = page)
 
-    /** 发一次调用，跑完协程，取这次的回复（`{"ok":…}`）。 */
+    /** Issue one call, run the coroutine to completion, and take this call's reply (`{"ok":…}`). */
     private fun TestScope.call(b: MiniAppBridge, method: String, args: String, id: String = "m${posted.size + 1}"): JsonObject {
         val before = posted.size
         b.call(id, method, args)
@@ -94,14 +94,14 @@ class MiniAppBridgeTest {
         assertEquals(listOf(1L), v.getValue("rows").jsonArray.map { it.jsonPrimitive.long })
         val batch = v.getValue("batch").jsonPrimitive.long
         assertTrue(batch > 0)
-        // 来源固定 user；金额按元收、库里是分
+        // source is fixed to user; amount is received in yuan and stored in cents
         assertEquals(listOf<Any?>(1250L, "user"), store.db(id).query("SELECT amount, _source FROM entries").rows.single())
-        // 查询、汇总动作：行是对象，money 是元
+        // query and summary actions: rows are objects, money is in yuan
         val sum = call(b, "run", """{"action":"summary"}""").value().jsonObject
         assertEquals(listOf("category", "sum_amount"), sum.getValue("columns").jsonArray.map { it.jsonPrimitive.content })
         assertEquals(Json.parseToJsonElement("""[{"category":"其他","sum_amount":12.5}]"""), sum.getValue("rows"))
         assertEquals(1L, sum.getValue("total").jsonPrimitive.long)
-        // 参数不对：原样的拒绝码
+        // bad params: rejection code returned as-is
         assertEquals("bad_params", call(b, "run", """{"action":"add","params":{"nope":1}}""").errorCode())
         assertEquals("no_action", call(b, "run", """{"action":"nope"}""").errorCode())
     }
@@ -112,15 +112,15 @@ class MiniAppBridgeTest {
         assertEquals("unknown_method", call(b, "eval", "{}").errorCode())
         assertEquals("bad_args", call(b, "run", "not json").errorCode())
         assertEquals("bad_args", call(b, "run", """{"params":{}}""").errorCode())
-        // 没有界面一侧（试跑、单测）时 ui.* 回不支持
+        // without a UI side (dry run, unit tests), ui.* returns unsupported
         assertEquals("unsupported", call(b, "toast", """{"text":"hi"}""").errorCode())
-        // 小应用不在了
+        // the mini app is gone
         assertEquals("no_app", call(bridge("gone-0000"), "run", """{"action":"add","params":{"amount":1}}""").errorCode())
     }
 
     @Test fun askNeedsTaskUse() = runTest {
         val ask = mapOf("look_up" to ActionDecl("去查", ActionKind.ask_mika, goal = "查 {{what}}", params = listOf("what")))
-        // 清单检查会挡住没声明 task 的 ask_mika；直接写进存储的（导入、旧版本）由端口再挡一次
+        // The manifest check blocks ask_mika without a declared task; entries written straight into storage (imports, older versions) are blocked again at the port
         val bare = create(ledger.copy(uses = emptySet(), actions = ledger.actions + ask))
         val r = call(bridge(bare), "run", """{"action":"look_up","params":{"what":"牛奶"}}""")
         assertEquals("not_declared", r.errorCode())
@@ -131,8 +131,8 @@ class MiniAppBridgeTest {
     }
 
     /**
-     * 桥发起的 ask_mika 是页面发起的：用户没刚点过页面（页面脚本自己调）回 needs_gesture，什么都没派；
-     * 点过（mika-ask 按钮）照常派。没给点按来源的桥一律当没点过。写动作不受影响。
+     * ask_mika initiated by the bridge counts as page-initiated: if the user hasn't just tapped the page (the page script called it itself), return needs_gesture and dispatch nothing;
+     * if tapped (the mika-ask button), dispatch as usual. Bridges that don't report a tap source are always treated as not tapped. Write actions are unaffected.
      */
     @Test fun askFromPageScriptWithoutTouchIsRefused() = runTest {
         val ask = mapOf("look_up" to ActionDecl("去查", ActionKind.ask_mika, goal = "查 {{what}}", params = listOf("what")))
@@ -158,9 +158,9 @@ class MiniAppBridgeTest {
         val b = bridge(id)
         val all = call(b, "query", """{"sql":"SELECT _id, amount FROM entries ORDER BY _id","args":[]}""").value().jsonArray
         assertEquals(1_000, all.size)
-        // 原始 SQL 里 money 是分；行是对象
+        // In the raw SQL, money is in cents; rows are objects
         assertEquals(Json.parseToJsonElement("""{"_id":1,"amount":1}"""), all.first())
-        // args 依次填 ?
+        // args fill the ? placeholders in order
         val some = call(b, "query", """{"sql":"SELECT _id FROM entries WHERE amount > ? AND category = ?","args":[1000,"其他"]}""").value().jsonArray
         assertEquals(5, some.size)
         assertEquals("not_select", call(b, "query", """{"sql":"DELETE FROM entries"}""").errorCode())
@@ -184,11 +184,11 @@ class MiniAppBridgeTest {
         val id = store.create(m, files + ("scripts/categorize.py" to "print('{}')".toByteArray()), AppOrigin.Own, null).id
         fun actions(scripts: Boolean) =
             call(MiniAppBridge(id, port, this, { posted += it }, scriptsAvailable = { scripts }), "schema", "{}").value().jsonObject["actions"]!!.jsonObject
-        // 没有沙箱（非 arm64）：脚本动作带上 unavailable，界面上的按钮据此置灰；别的动作不带
+        // No sandbox (non-arm64): the script action carries unavailable, so the UI greys out its button accordingly; other actions don't carry it
         val off = actions(scripts = false)
         assertEquals("no_sandbox", off["categorize"]!!.jsonObject["unavailable"]!!.jsonPrimitive.content)
         assertTrue(off.filterKeys { it != "categorize" }.values.none { "unavailable" in it.jsonObject })
-        // 能跑：和 app.json 里一个样子
+        // Can run: identical to what's in app.json
         assertEquals(MiniAppBridge.schema(m)["actions"], actions(scripts = true))
     }
 
@@ -197,17 +197,17 @@ class MiniAppBridgeTest {
         val b = bridge(id)
         val first = call(b, "run", """{"action":"add","params":{"amount":1}}""").value().jsonObject.getValue("batch").jsonPrimitive.long
         call(b, "run", """{"action":"add","params":{"amount":2}}""")
-        // 按行：撤销插入第 2 行的那一批
+        // By row: undo the batch that inserted row 2
         val byRow = call(b, "undo", """{"table":"entries","row":2}""").value().jsonObject
         assertEquals("undo", byRow.getValue("op").jsonPrimitive.content)
         assertEquals(listOf(listOf<Any?>(1L)), store.db(id).query("SELECT _id FROM entries").rows)
-        // 按批
+        // By batch
         call(b, "undo", """{"batch":$first}""").value()
         assertEquals(0, store.db(id).query("SELECT _id FROM entries").rows.size)
         assertEquals("already_undone", call(b, "undo", """{"batch":$first}""").errorCode())
         assertEquals("no_batch", call(b, "undo", """{"table":"entries","row":99}""").errorCode())
         assertEquals("bad_args", call(b, "undo", """{"table":"entries"}""").errorCode())
-        // 撤销的来源是 user
+        // The source of the undo is user
         assertEquals(listOf("user"), store.db(id).query("SELECT DISTINCT source FROM _mika_log WHERE action LIKE 'undo:%'").rows.map { it.single() })
     }
 
@@ -235,7 +235,7 @@ class MiniAppBridgeTest {
 
     @Test fun openFileShowsActiveContentAsText() = runTest {
         val id = create()
-        // 导入的数据里能带进 data/files 的网页、SVG：打开时一律当文字看，不跑脚本、不联网
+        // Web pages and SVGs that imported data can bring into data/files: always treat them as text when opened, no script execution, no network access
         val heads = mapOf(
             "page.html" to "<p>hi</p>", "pic.svg" to "<svg/>", "feed.xml" to "x", "a.HTM" to "", "b.xhtml" to "",
             "noext" to "\uFEFF  <!doctype html><script>fetch('//x')</script>", "data.bin" to "<svg onload=alert(1)>",
@@ -276,7 +276,7 @@ class MiniAppBridgeTest {
         job.cancel()
     }
 
-    /** 冷启动时 changes 里还没有这个小应用的键：第一次 bump 也要通知页面，不能被当成「开始时的那一次」丢掉。 */
+    /** On cold start the mini-app's key isn't in changes yet: the first bump must still notify the page and must not be dropped as the "initial one". */
     @Test fun firstChangeAfterColdStartReachesThePage() = runTest {
         val id = create()
         val changes = MutableStateFlow(emptyMap<String, Long>())
@@ -304,7 +304,7 @@ class MiniAppBridgeTest {
     private companion object {
         const val HEAD = "window.__mikaReply("
 
-        /** `window.__mikaReply("id", "json")` → (id, json)：两个参数都是 JSON 字符串字面量（第二个是 JSON 文字）。 */
+        /** `window.__mikaReply("id", "json")` → (id, json): both arguments are JSON string literals (the second is JSON text). */
         fun parseReply(script: String): Pair<String, String> {
             assertTrue(script, script.startsWith(HEAD) && script.endsWith(")"))
             val args = Json.parseToJsonElement("[" + script.substring(HEAD.length, script.length - 1) + "]").jsonArray

@@ -48,7 +48,7 @@ class RemoteCliContractTest {
             assertEquals(requestId, id)
             assertEquals(goal, tasks.get(id)!!.goal)
             assertEquals(1, cli("task", "list")["tasks"]!!.jsonArray.size)
-            // 翻页:第一页带 next_before,用它取下一页,两页合起来是全部任务、不重不漏
+            // Pagination: the first page carries next_before; use it to fetch the next page, and the two pages together cover all tasks with no duplicates or gaps
             val other = cli("task", "run", "--goal", "第二个任务")["task_id"]!!.jsonPrimitive.content
             val first = cli("task", "list", "--limit", "1")
             val cursor = first["next_before"]!!.jsonPrimitive.content
@@ -96,8 +96,8 @@ class RemoteCliContractTest {
     }
 
     /**
-     * 客户端只认终态和要人处理两类,别的状态(包括以后新加的)一律当进行中。这里钉住手机会报的全集:
-     * 加新状态时这条会红,提醒先想清楚它是不是终态或要人处理,是就同步各客户端的两个集合。
+     * Clients only recognize two categories: terminal and needs-human-handling; any other status (including ones added later) is treated as in-progress. This pins down the full set the phone can report:
+     * Adding a new status will turn this test red, reminding you to first decide whether it is terminal or needs human handling, and if so, sync the two sets in every client.
      */
     @Test fun clientsHardcodeOnlyTerminalAndHandoffStatuses() {
         val all = RemoteStatus::class.java.declaredFields

@@ -314,7 +314,7 @@ class GoogleDecisionModelTest {
         assertEquals(7, server.requestCount)
     }
 
-    /** Gemini 对失效 Key 回 HTTP 400 + API_KEY_INVALID:按鉴权失败处理,坏 Key 才会被耗尽、换下一把。 */
+    /** Gemini returns HTTP 400 + API_KEY_INVALID for an invalid key: treat it as an auth failure so only bad keys get exhausted and rotated to the next one. */
     @Test fun treatsHttp400ApiKeyInvalidAsAuthButLeavesOther400sAsHttp() = runBlocking {
         val decision = model()
         enqueue(
@@ -331,7 +331,7 @@ class GoogleDecisionModelTest {
         assertEquals(2, server.requestCount)
     }
 
-    /** 借用 Gemini 服务商密钥池时,失效 Key 回 400 API_KEY_INVALID 也要被耗尽并换下一把。 */
+    /** When borrowing the Gemini provider key pool, an invalid key returning 400 API_KEY_INVALID must also be exhausted and rotated to the next one. */
     @Test fun http400ApiKeyInvalidExhaustsThatPoolKeyAndRotates() = runBlocking {
         var seen = 0
         val rejected = mutableListOf<Pair<String, Int>>()
@@ -368,8 +368,8 @@ class GoogleDecisionModelTest {
     }
 
     /**
-     * 403 说的是「这个账号用不了这个模型」(多把 Key 常来自不同账号,有的没开通决策模型):这次换下一把就成,
-     * 第一把不记账——借用的是 Gemini 服务商的池,记成鉴权失败会把对话、生图还能用的 Key 标成耗尽。和对话、搜索接地同一条判定。
+     * 403 means "this account can't use this model" (multiple keys often come from different accounts, some without the decision model enabled): just switch to the next key this time,
+     * and don't mark the first key — it borrows the Gemini provider's pool; recording it as an auth failure would mark keys that still work for chat and image generation as exhausted. Same rule as chat and search grounding.
      */
     @Test fun http403ModelNotAvailableSwitchesKeyWithoutMarkingIt() = runBlocking {
         val rejected = mutableListOf<Pair<String, Int>>()
@@ -384,7 +384,7 @@ class GoogleDecisionModelTest {
         assertEquals("AIza-second", server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("x-goog-api-key"))
     }
 
-    /** 池里每把都没开通决策模型:每把试一次,报最后一个错误(账号用不了模型,不是鉴权失败),都不记账。 */
+    /** Every key in the pool lacks the decision model: try each once, report the last error (account can't use the model, not an auth failure), and mark none of them. */
     @Test fun http403ModelNotAvailableOnEveryKeyIsReportedWithoutMarkingAny() = runBlocking {
         val rejected = mutableListOf<Pair<String, Int>>()
         val decision = pooled(rejected)
@@ -398,7 +398,7 @@ class GoogleDecisionModelTest {
         noSecrets(error)
     }
 
-    /** 403 说的是 Key 本身的问题(这种 Key 不能走这个接口):照旧当鉴权失败,标耗尽并换下一把。 */
+    /** 403 means the key itself is the problem (this kind of key can't use this endpoint): treat it as an auth failure as before, mark it exhausted and rotate to the next key. */
     @Test fun http403AboutTheKeyStillExhaustsThatPoolKeyAndRotates() = runBlocking {
         val rejected = mutableListOf<Pair<String, Int>>()
         val decision = pooled(rejected)

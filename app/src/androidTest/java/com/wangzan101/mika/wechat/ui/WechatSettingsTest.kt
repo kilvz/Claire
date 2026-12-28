@@ -53,7 +53,7 @@ class WechatSettingsTest {
     @Test fun pageHasNoPerChannelUnlockSwitch() {
         store.saveAccount(account)
         page()
-        // 锁屏解锁只在「手机操作」统一管，微信页不再单独开关
+        // Lock-screen unlock is managed centrally under "Phone operations"; the WeChat page no longer has its own toggle
         compose.onNodeWithTag("wechat-enabled", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("wechat-allow-unlock").assertDoesNotExist()
     }
@@ -82,7 +82,7 @@ class WechatSettingsTest {
         store.saveAccount(account)
         val before = store.enabled()
         page()
-        // 模拟状态文件写入失败，核对页面没有显示尚未保存的开关状态。
+        // Simulate a state file write failure and verify the page does not show unsaved toggle state.
         assertTrue(File(dir, "state.json.tmp").mkdir())
         compose.onNodeWithTag("wechat-enabled", useUnmergedTree = true).performScrollTo().performClick()
         compose.waitUntil(5_000) {

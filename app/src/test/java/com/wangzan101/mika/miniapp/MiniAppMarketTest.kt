@@ -10,7 +10,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.security.MessageDigest
 
-/** 小应用目录（设计稿 §12.3）：照技能市场，一个公开仓库里的 miniapps/index.json 和各个包；哈希不对的包不收。 */
+/** Mini-app catalog (design doc §12.3): mirrors the skill market — a miniapps/index.json and individual packages in one public repo; packages with mismatched hashes are rejected. */
 class MiniAppMarketTest {
     private val server = MockWebServer().apply { start() }
     private val market = MiniAppMarket(base = server.url("/"))
@@ -42,10 +42,10 @@ class MiniAppMarketTest {
     @Test fun hashMismatchIsRejected() {
         reply(index(entry()))
         val app = market.list("a/b").single()
-        // 内容被换过：大小一样、哈希不对
+        // Content was swapped: same size, wrong hash
         reply(pkg.copyOf().also { it[it.size - 1] = 'X'.code.toByte() })
         assertThrows(IllegalArgumentException::class.java) { market.download("a/b", app) }
-        // 比登记的大
+        // Larger than registered
         reply(pkg + pkg)
         assertThrows(IllegalArgumentException::class.java) { market.download("a/b", app) }
     }
@@ -70,7 +70,7 @@ class MiniAppMarketTest {
             reply(bad)
             assertThrows(bad, IllegalArgumentException::class.java) { market.list("a/b") }
         }
-        // 登记里写的名字不合规时连请求都不发
+        // When the name in the registry is invalid, no request is sent at all
         assertThrows(IllegalArgumentException::class.java) { market.download("a/b", MarketApp("../x", "t", "d", 1, sha)) }
     }
 }

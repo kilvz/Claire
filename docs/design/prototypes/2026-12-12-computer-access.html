@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>连接电脑页：从「先选技术」改成「先说能做什么，一键交给电脑上的 AI」</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Connect to computer page: changed from 「pick a technology first」 to 「say what you can do, one tap hands it to the AI on your computer」</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -72,51 +72,51 @@ table{border-collapse:collapse;margin-top:6px;font-size:13.5px;background:#fff;b
 td,th{padding:8px 14px;border-bottom:1px solid #EEEEF0;text-align:left;vertical-align:top}
 th{background:#F7F7F9;font-weight:600}
 </style></head><body>
-<h1>连接电脑页：先说能做什么，一键交给电脑上的 AI</h1>
-<p class="lead">现在的页面一进来就要回答「CLI / Skill 还是 MCP」「USB、Wi-Fi 还是远程」两道技术题，一共 6 种组合，各有一套步骤；开关、端口、隐私、解锁都收在一个假的「高级设置」行下面。改后：顶上一张卡说清楚这是干什么的、现在连上没有，最大的按钮把一段话复制给电脑上的 AI 让它自己装、自己连；要自己动手的人进子页按人话选；开关平铺成「允许电脑」一组。功能一个不删。按手机 dp 画，1 像素等于 1dp，页面画成整页长图（手机上要滑动）。右边「自己动手连」可以点选项看不同步骤，开关也能点。</p>
+<h1>Connect to computer page: first say what it can do, one tap to hand it to the AI on your computer</h1>
+<p class="lead">The current page opens by making you answer two technical questions — "CLI / Skill or MCP" and "USB, Wi-Fi or remote" — 6 combinations in total, each with its own set of steps; switches, ports, privacy and unlocking are all tucked under a fake "Advanced settings" row. After: a card at the top explains what this is for and whether you're connected right now, and the biggest button copies a paragraph for the AI on your computer so it installs and connects itself; people who want to do it by hand go to a subpage and choose in plain language; the switches are laid out flat as one "Allow computer" group. No features removed. Drawn at phone dp, 1 pixel equals 1dp, the page is drawn as a full-page long image (you scroll on a phone). On the right, "Connect by hand" lets you tap options to see different steps, and the switches are tappable too.</p>
 
-<h2>现在</h2>
-<p class="sub2">MCP + USB，展开了「高级设置」。红圈编号对应下面「问题」里的编号。</p>
+<h2>Before</h2>
+<p class="sub2">MCP + USB, with "Advanced settings" expanded. The red-circled numbers match the numbers in "Problems" below.</p>
 <div class="row" id="before"></div>
 
-<h2>改后</h2>
+<h2>After</h2>
 <div class="row" id="after"></div>
 
-<h2>顶部状态卡的几种样子</h2>
-<p class="sub2">设置首页那一行的值跟着它变：还没连过 / 已连上 显示「已开启」，全部开关都关着显示「已关闭」，出错显示「出错了」。</p>
+<h2>The top status card in its several states</h2>
+<p class="sub2">The value in that row on the settings home page follows it: never connected / connected shows "On", all switches off shows "Off", an error shows "Error".</p>
 <div class="variants" id="variants"></div>
 
 <div class="notes">
-<h4>问题 → 改法</h4>
+<h4>Problem → Fix</h4>
 <ol>
-<li><b>两道技术选择题挡在最前面</b> → 主路不用选：「复制给电脑上的 AI」，由它判断装 Skill、CLI 还是配 MCP。选择题挪进「自己动手连」子页，改成人话：「在电脑上用什么」（终端命令或 Skill / MCP 客户端）、「手机怎么连电脑」（数据线 / 同一个 Wi-Fi / 外网网关），每个选项下一句说明需要什么。</li>
-<li><b>状态说不清</b> → 顶部卡片分「还没连过电脑」（带一句这功能是干什么的）、「已连上电脑 · 上次请求 14:03 · 经 USB」、「电脑访问已关闭」、出错（写原因，带修复按钮）。</li>
-<li><b>最省事的路藏在 CLI 分支里</b> → 升到首屏最大按钮。复制的那段话要扩一下：现在只讲 CLI / Skill，改成「支持 Skill 就装 Skill，否则按 MCP 文档配」，链接 <code>agent-quickstart.md</code> 并补上 MCP 那一节。</li>
-<li><b>「远程」和 USB 并列</b> → 外网网关要自己部署服务器，降到「自己动手连」的第三个选项，配好后在「更多 › 远程网关」里管理。</li>
-<li><b>「高级设置」是假开关行，里面东西混在一起</b> → 拆成两组平铺：「允许电脑」（经 USB、经 Wi-Fi、查看历史记录、远程亮屏与解锁 + 锁屏凭据）和「更多」（访问令牌、端口、连接通知、远程网关）。每行一句短副标题；明文 HTTP 的提醒只在开了 Wi-Fi 时写一次。图标一项一个，不再混用。</li>
-<li><b>「远程任务记录」单独占一张卡排在第二个，没连过时点进去是空的</b> → 还是原来那个独立子页，不在这页上列任务；改叫「电脑交来的任务」，入口挂在状态卡底部（它记的就是「连上之后电脑做了什么」），右边写共几条，电脑开过任务才出现。</li>
+<li><b>Two technical choices block the way up front</b> → The main path needs no choice: "Copy for the AI on your computer," and it decides whether to install a Skill, CLI, or configure MCP. The choices move into the "Connect manually" subpage, rewritten in plain language: "What to use on the computer" (terminal command or Skill / MCP client), "How the phone connects to the computer" (data cable / same Wi-Fi / internet gateway), with a sentence under each option explaining what it needs.</li>
+<li><b>Status is unclear</b> → The top card distinguishes "Never connected to a computer" (with a sentence on what this feature does), "Connected to computer · Last request 14:03 · via USB", "Computer access is off", and errors (state the reason, with a fix button).</li>
+<li><b>The easiest path is hidden in the CLI branch</b> → Promote it to the largest button on the first screen. Expand the copied text: it currently only covers CLI / Skill; change it to "If Skill is supported, install Skill; otherwise configure per the MCP docs," link <code>agent-quickstart.md</code>, and add the MCP section.</li>
+<li><b>"Remote" sits alongside USB</b> → The internet gateway requires deploying your own server, so demote it to the third option under "Connect manually"; once configured, manage it in "More › Remote gateway".</li>
+<li><b>"Advanced settings" is a fake toggle row with mixed contents</b> → Split into two flat groups: "Allow computer" (via USB, via Wi-Fi, view history, remote screen wake and unlock + lock-screen credentials) and "More" (access token, port, connection notifications, remote gateway). Each row gets a short subtitle; the plaintext HTTP warning appears only once, when Wi-Fi is enabled. One icon per item, no more mixing.</li>
+<li><b>"Remote task history" gets its own card in second place, and is empty when you tap in before ever connecting</b> → Keep the same standalone subpage, don't list tasks on this page; rename it to "Tasks from computer," attach the entry at the bottom of the status card (it records "what the computer did after connecting"), show the total count on the right, and only show it once the computer has started tasks.</li>
 </ol>
 
-<h4>行和文字的对应（功能都在，只是挪位置、改说法）</h4>
+<h4>Row and text mapping (all features remain; only moved and reworded)</h4>
 <table>
-<tr><th>现在</th><th>改后</th></tr>
-<tr><td>等待电脑连接 / 请在电脑上完成下方连接步骤</td><td>还没连过电脑 + 一句用途说明 + 「复制给电脑上的 AI」</td></tr>
-<tr><td>已收到电脑请求 / 上次请求 14:03</td><td>已连上电脑 / 上次请求 14:03 · 经 USB</td></tr>
-<tr><td>远程任务记录（单独一张卡）</td><td>状态卡底部一行「电脑交来的任务 · 12 条 ›」，点进去还是原来的子页（有记录才出现）</td></tr>
-<tr><td>电脑端用法 CLI / Skill · MCP；连接方式 USB · Wi-Fi / VPN · 远程</td><td>子页「自己动手连」：在电脑上用什么 × 手机怎么连电脑</td></tr>
-<tr><td>1. 准备电脑端工具 / 复制安装指引</td><td>首屏主按钮「复制给电脑上的 AI」；子页里的「装好 mika 命令」</td></tr>
-<tr><td>高级设置 › 经 USB 连接、Wi-Fi 和私有网络</td><td>允许电脑 › 经 USB 连接、经 Wi-Fi 连接</td></tr>
-<tr><td>高级设置 › 允许电脑查看历史记录</td><td>允许电脑 › 查看历史记录</td></tr>
-<tr><td>高级设置 › 远程亮屏与解锁 › 允许…、锁屏凭据</td><td>允许电脑 › 远程亮屏与解锁（开了才显示锁屏凭据）</td></tr>
-<tr><td>高级设置 › 监听端口、访问令牌、电脑连接通知</td><td>更多 › 端口、访问令牌（开了 Wi-Fi 或网关才显示）、连接通知</td></tr>
-<tr><td>远程（配对网关表单）</td><td>自己动手连 › 外网网关；配好后 更多 › 远程网关</td></tr>
+<tr><th>Current</th><th>Revised</th></tr>
+<tr><td>Waiting for computer connection / Please complete the connection steps below on your computer</td><td>Never connected to a computer + a sentence explaining the purpose + "Copy for the AI on your computer"</td></tr>
+<tr><td>Computer request received / Last request 14:03</td><td>Connected to computer / Last request 14:03 · via USB</td></tr>
+<tr><td>Remote task history (separate card)</td><td>One line at the bottom of the status card: “Tasks from computer · 12 ›”; tapping it opens the same subpage as before (shown only when there are records)</td></tr>
+<tr><td>Computer-side usage: CLI / Skill · MCP; connection: USB · Wi-Fi / VPN · remote</td><td>Subpage “Connect it yourself”: what to use on the computer × how the phone connects to the computer</td></tr>
+<tr><td>1. Prepare computer-side tools / Copy install guide</td><td>Main button on the first screen “Copy for the AI on your computer”; “Install the Claire command” in the subpage</td></tr>
+<tr><td>Advanced settings › Connect via USB, Wi-Fi and private network</td><td>Allow computer › Connect via USB, Connect via Wi-Fi</td></tr>
+<tr><td>Advanced settings › Allow computer to view history</td><td>Allow computer › View history</td></tr>
+<tr><td>Advanced settings › Remote wake and unlock › Allow…, lock screen credentials</td><td>Allow computer › Remote wake and unlock (lock screen credentials shown only when enabled)</td></tr>
+<tr><td>Advanced settings › Listening port, access token, computer connection notifications</td><td>More › Port, access token (shown only when Wi-Fi or gateway is enabled), connection notifications</td></tr>
+<tr><td>Remote (gateway pairing form)</td><td>Connect it yourself › External gateway; once paired, More › Remote gateway</td></tr>
 </table>
 
-<h4>其他</h4>
+<h4>Other</h4>
 <ul>
-<li>设置搜索里「远程任务记录」「允许电脑查看历史记录」「远程亮屏与解锁」照旧能跳到这页的对应行；不用再先展开高级设置。</li>
-<li>提示文字里「设置 › 连接电脑」的路径不变。</li>
-<li>文档 <code>docs/computer.md</code>、<code>docs/mcp.md</code> 里描述手机这页的句子（「在 设置 › 连接电脑 里打开『网络访问』」「顶部先显示『等待电脑连接』」这类）跟着新说法改。</li>
+<li>In settings search, “Remote task history”, “Allow computer to view history” and “Remote wake and unlock” still jump to the corresponding row on this page; no need to expand Advanced settings first.</li>
+<li>The path "Settings › Connect to computer" in the hint text stays unchanged.</li>
+<li>The sentences in <code>docs/computer.md</code> and <code>docs/mcp.md</code> that describe this phone page (such as "open 'Network access' in Settings › Connect to computer" and "show 'Waiting for computer connection' at the top") should be updated to match the new wording.</li>
 </ul>
 </div>
 
@@ -155,99 +155,99 @@ const acts=(...b)=>`<div class="acts">${b.join('')}</div>`;
 const btn=(t,k='')=>`<span class="btn ${k}">${t}</span>`;
 const cmd=t=>`<div class="cmd">${t}</div>`;
 
-/* ---------- 现在 ---------- */
+/* ---------- Now ---------- */
 const oldStep=(t,p,c,b)=>`<div class="card"><div class="step" style="padding-bottom:14px"><b style="font-weight:500">${t}</b><p style="margin-left:0">${p}</p>${c?`<div class="cmd" style="margin:0 0 10px;background:none;padding:0;font-size:15px">${c}</div>`:''}${btn(b,'sm')}</div></div>`;
-const before=`<div class="rel">${pin(2,18)}${card([row('desktop','等待电脑连接',{sub:'请在电脑上完成下方连接步骤'})])}</div>
-<div style="height:12px"></div><div class="rel">${pin(6,18)}${card([row('clock','远程任务记录',{sub:'电脑在这台手机上开过的任务：何时、经哪条路、做什么'})])}</div>
-<div class="rel">${pin(1,24)}${lab('电脑端用法')}</div><div class="seg"><div>CLI / Skill</div><div class="on">MCP</div></div>
-${lab('连接方式')}<div class="rel">${pin(4,8)}<div class="seg"><div class="on">USB（推荐）</div><div>Wi-Fi / VPN</div><div>远程</div></div></div>
+const before=`<div class="rel">${pin(2,18)}${card([row('desktop','Waiting for computer connection',{sub:'Complete the connection steps below on your computer'})])}</div>
+<div style="height:12px"></div><div class="rel">${pin(6,18)}${card([row('clock','Remote task history',{sub:'Tasks the computer started on this phone: when, over which route, and what it did'})])}</div>
+<div class="rel">${pin(1,24)}${lab('Computer-side usage')}</div><div class="seg"><div>CLI / Skill</div><div class="on">MCP</div></div>
+    ${lab('Connection method')}<div class="rel">${pin(4,8)}<div class="seg"><div class="on">USB (recommended)</div><div>Wi-Fi / VPN</div><div>Remote</div></div></div>
 <div style="height:12px"></div>
-${oldStep('1. 在电脑启动连接','手机连接电脑并授权 USB 调试后，在电脑终端运行。','adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh','复制命令')}
-${oldStep('2. 转发连接','在同一台电脑运行，把客户端连接转发到手机。','adb forward tcp:8765 tcp:8765','复制命令')}
-<div class="rel">${pin(3,18)}${oldStep('3. 设置 MCP 客户端','启动命令会在电脑显示地址和令牌。填入客户端并连接，确认顶部请求时间更新。','','复制设置说明')}</div>
-<div style="height:12px"></div><div class="rel">${pin(5,18)}${card([row('gear','收起高级设置')])}</div><div style="height:12px"></div>
-${card([row('link','经 USB 连接',{sub:'USB 访问已开启',toggle:true}),row('desktop','Wi-Fi 和私有网络',{sub:'允许 Wi-Fi 和私有网络访问，每次请求都需要令牌。<br>网络访问使用明文 HTTP，同一网络里的其他设备可能看到通信内容。只建议在可信网络（家里、自己的热点）中开启。',toggle:false}),row('link','监听端口',{sub:'8765'})])}
-${note('端口 8765。手机重启后 USB 访问会关闭。')}<div style="height:12px"></div>
-${card([row('desktop','允许电脑查看历史记录',{toggle:false}),row('bell','电脑连接通知')])}
-${note('允许电脑查看历史记录:连接的电脑可读取所有对话、运行记录和已录制的 Trace 正文，包括脱敏后的模型请求与回复。适用于 USB 和私有网络连接。<br>电脑连接通知:打开安卓系统里只管这一条通知的开关。在那里关掉或折叠它，电脑连接和其他通知照常可用。')}
-${lab('远程亮屏与解锁')}
-${card([row('desktop','允许远程亮屏与解锁',{toggle:false}),row('key','锁屏凭据',{sub:'未设置 · 仅可解除滑动或无密码锁屏'})])}
-${note('持有 MCP 访问令牌的电脑可以唤醒并解锁这台手机。')}
-${note('默认关闭。凭据加密保存在本机，不发送给模型或电脑。凭据尝试失败一次后暂停后续尝试；重启后请先亲手解锁一次。需先完成手机操作设置。')}`;
-document.getElementById('before').innerHTML=col('现在 · MCP + USB，展开高级设置','两组选项共 6 种组合，各一套步骤；高级设置展开后约三屏长',phone('连接电脑',before));
+${oldStep('1. Start the connection on your computer','After connecting the phone to the computer and authorizing USB debugging, run this in the computer terminal.','adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh','Copy command')}
+${oldStep('2. Forward the connection','Run on the same computer to forward the client connection to the phone.','adb forward tcp:8765 tcp:8765','Copy command')}
+<div class="rel">${pin(3,18)}${oldStep('3. Set up the MCP client','The start command shows the address and token on the computer. Enter them in the client and connect, then confirm the request time at the top updates.','','Copy setup instructions')}</div>
+<div style="height:12px"></div><div class="rel">${pin(5,18)}${card([row('gear','Collapse advanced settings')])}</div><div style="height:12px"></div>
+${card([row('link','Connect over USB',{sub:'USB access is on',toggle:true}),row('desktop','Wi-Fi and private networks',{sub:'Allow Wi-Fi and private network access; every request requires a token.<br>Network access uses plain HTTP, so other devices on the same network may see the traffic. Only enable this on trusted networks (home, your own hotspot).',toggle:false}),row('link','Listening port',{sub:'8765'})])}
+${note('Port 8765. USB access turns off after the phone restarts.')}<div style="height:12px"></div>
+    ${card([row('desktop','Allow computer to view history',{toggle:false}),row('bell','Computer connection notification')])}
+${note('Allow computer to view history: a connected computer can read all conversations, run logs, and recorded Trace bodies, including redacted model requests and responses. Applies to USB and private network connections.<br>Computer connection notification: opens the Android system switch that controls only this notification. Turning it off or collapsing it there leaves computer connections and other notifications working as usual.')}
+${lab('Remote screen wake and unlock')}
+${card([row('desktop','Allow remote screen wake and unlock',{toggle:false}),row('key','Lock screen credentials',{sub:'Not set · can only dismiss swipe or no-password lock screens'})])}
+${note('A computer holding the MCP access token can wake and unlock this phone.')}
+${note('Off by default. Credentials are stored encrypted on this device and are not sent to the model or the computer. After one failed credential attempt, further attempts are paused; after a reboot, unlock by hand once first. Phone operation setup must be completed first.')}`;
+document.getElementById('before').innerHTML=col('Now · MCP + USB, advanced settings expanded','Two groups of options, 6 combinations in total, each with its own steps; with advanced settings expanded it is about three screens long',phone('Connect computer',before));
 
-/* ---------- 改后 ---------- */
-const intro='电脑上的 AI 工具（Claude Code、Codex 这类）可以把事情交给手机上的 Mika 去办，查进度、拿结果。';
-const allow=(o)=>lab('允许电脑')+card([
-  row('usb','经 USB 连接',{sub:'数据线连着、开了 USB 调试的电脑',toggle:true}),
-  row('wifi','经 Wi-Fi 连接',{sub:o.wifi?'同一 Wi-Fi 或私有 VPN 里的电脑，要带令牌':'同一 Wi-Fi 或私有 VPN 里的电脑',toggle:o.wifi}),
-  row('history','查看历史记录',{sub:'对话、运行记录和 Trace',toggle:o.hist}),
-  row('lock','远程亮屏与解锁',{sub:'锁屏时也能接电脑交来的任务',toggle:o.unlock}),
-  ...(o.unlock?[row(null,'锁屏凭据',{sub:'已保存 PIN',chev:true,cls:'indent'})]:[]),
-])+note(o.wifi?'Wi-Fi 连接不加密，只在家里、自己的热点这类信得过的网络里开。手机重启后 USB 连接会关上，电脑再连时会自动打开。':'手机重启后 USB 连接会关上，电脑再连时会自动打开。');
-const more=(o)=>lab('更多')+card([
-  ...(o.wifi?[row('key','访问令牌',{sub:'a1b2c3…9f0e',right:`<span class="btn tonal sm">复制</span><span class="btn tonal sm">换一个</span>`})]:[]),
-  row('hash','端口',{value:'8765',chev:true}),
-  row('bell','连接通知',{chev:true}),
-  row('cloud','远程网关',{value:'未配对',chev:true}),
+/* ---------- After ---------- */
+const intro='AI tools on your computer (like Claude Code or Codex) can hand tasks to Claire on your phone, check progress, and get results.';
+const allow=(o)=>lab('Allow computer')+card([
+  row('usb','Connect via USB',{sub:'A computer connected by cable with USB debugging enabled',toggle:true}),
+  row('wifi','Connect via Wi-Fi',{sub:o.wifi?'A computer on the same Wi-Fi or private VPN, with a token':'A computer on the same Wi-Fi or private VPN',toggle:o.wifi}),
+  row('history','View history',{sub:'Conversations, run logs, and Trace',toggle:o.hist}),
+  row('lock','Remote screen wake and unlock',{sub:'Can take tasks from the computer even when locked',toggle:o.unlock}),
+  ...(o.unlock?[row(null,'Lock screen credentials',{sub:'Saved PIN',chev:true,cls:'indent'})]:[]),
+ ])+note(o.wifi?'Wi-Fi connections aren\'t encrypted, so only turn it on for trusted networks like home or your own hotspot. After the phone restarts, the USB connection turns off and comes back on automatically when the computer reconnects.':'After the phone restarts, the USB connection turns off and comes back on automatically when the computer reconnects.');
+ const more=(o)=>lab('More')+card([
+   ...(o.wifi?[row('key','Access token',{sub:'a1b2c3…9f0e',right:`<span class="btn tonal sm">Copy</span><span class="btn tonal sm">Regenerate</span>`})]:[]),
+   row('hash','Port',{value:'8765',chev:true}),
+   row('bell','Connection notifications',{chev:true}),
+   row('cloud','Remote gateway',{value:'Not paired',chev:true}),
 ]);
 
-const first=card(`<div class="hero"><div class="ic">${ic('desktop')}</div><b>还没连过电脑</b><p>${intro}</p>${btn('复制给电脑上的 AI','full')}<div class="hint">发给它，它会自己装好工具、连上这台手机。<br>手机用数据线连着电脑最省事。</div></div>`)
- +`<div style="height:12px"></div>`+card([row('tools','自己动手连',{sub:'用终端命令或 MCP 客户端，一步步来',chev:true})])
+ const first=card(`<div class="hero"><div class="ic">${ic('desktop')}</div><b>No computer connected yet</b><p>${intro}</p>${btn('Copy for the AI on your computer','full')}<div class="hint">Send it over and it will install the tools and connect to this phone on its own.<br>A USB cable between phone and computer is the easiest way.</div></div>`)
+  +`<div style="height:12px"></div>`+card([row('tools','Connect it yourself',{sub:'Step by step with terminal commands or an MCP client',chev:true})])
  +allow({wifi:false,hist:false,unlock:false})+more({wifi:false});
 
-const connected=card(`<div class="hero"><div class="ic ok">${ic('check')}</div><b>已连上电脑</b><p>上次请求 14:03 · 经 USB</p></div>`
-   +`<div class="r" style="border-top:1px solid #EEEEF0">${ic('clock')}<div class="t"><span>电脑交来的任务</span></div><span class="v">12 条</span><span class="c">›</span></div>`)
- +lab('再连一台电脑')+card([row('copy','复制给电脑上的 AI',{value:'复制'}),row('tools','自己动手连',{chev:true})])
+ const connected=card(`<div class="hero"><div class="ic ok">${ic('check')}</div><b>Connected to computer</b><p>Last request 14:03 · via USB</p></div>`
+   +`<div class="r" style="border-top:1px solid #EEEEF0">${ic('clock')}<div class="t"><span>Tasks from your computer</span></div><span class="v">12 items</span><span class="c">›</span></div>`)
+  +lab('Connect another computer')+card([row('copy','Copy for the AI on your computer',{value:'Copy'}),row('tools','Connect manually',{chev:true})])
  +allow({wifi:true,hist:true,unlock:true})+more({wifi:true});
 
 document.getElementById('after').innerHTML=
- col('改后 · 第一次来','一句话说清楚用途，一个按钮交给电脑上的 AI；开关平铺',phone('连接电脑',first))+
- col('改后 · 已经连上','状态变绿；「电脑交来的任务」是子页，入口挂在状态卡底部；开了 Wi-Fi 才出现令牌',phone('连接电脑',connected))+
- col('改后 · 自己动手连（子页，可点）','两个问题都用人话，选完下面换成对应步骤',`<div class="phone" id="manual"></div>`);
+  col('After · First visit','One sentence explains the purpose, one button hands off to the AI on your computer; switches laid out flat',phone('Connect computer',first))+
+  col('After · Already connected','Status turns green; "Tasks from your computer" is a subpage, entry attached at the bottom of the status card; token appears only when Wi-Fi is on',phone('Connect computer',connected))+
+  col('After · Connect it yourself (subpage, tappable)','Both questions in plain language; after choosing, the steps below switch to match',`<div class="phone" id="manual"></div>`);
 
-/* ---------- 自己动手连（交互） ---------- */
+/* ---------- Connect manually (interactive) ---------- */
 let S={use:1,via:0,wifi:false};
 const radio=(t,sub,on,fn)=>`<div class="r ${on?'sel':''}" style="cursor:pointer" onclick="${fn}"><div class="radio"></div><div class="t"><span>${t}</span><small>${sub}</small></div></div>`;
 function stepsFor(){
   const cli=S.use===0;
-  if(S.via===2) return card(`<div class="step" style="padding-bottom:6px"><b><i>1</i>在网关网页生成配对码</b><p>网关要你自己在公网服务器上部署，它把电脑的请求转到手机上。</p></div>`+
-    `<div class="field"><span>网关地址</span><em>https://mika.example.com</em></div><div class="field"><span>配对码</span><em>网关生成的一次性配对码</em></div>`+acts(btn('配对网关','sm'))+
-    `<div class="step"><b><i>2</i>${cli?'在电脑上连接':'添加到 MCP 客户端'}</b><p>配对成功后这里出现${cli?'连接命令和令牌':'「复制配置」'}。</p></div>`);
-  if(S.via===1&&!S.wifi) return card(step(1,'打开「经 Wi-Fi 连接」','电脑和手机要在同一个 Wi-Fi 或私有 VPN 里。连接不加密，只在家里、自己的热点这类网络里开。',acts(`<span class="btn sm" onclick="S.wifi=true;draw()">打开</span>`))+
-    `<div class="step" style="opacity:.4"><b><i>2</i>选电脑能访问的地址</b><p></p></div><div class="step" style="opacity:.4"><b><i>3</i>${cli?'在电脑上连接':'添加到 MCP 客户端'}</b><p></p></div>`);
+   if(S.via===2) return card(`<div class="step" style="padding-bottom:6px"><b><i>1</i>Generate a pairing code on the gateway web page</b><p>You need to deploy the gateway yourself on a public server; it forwards requests from your computer to your phone.</p></div>`+
+     `<div class="field"><span>Gateway address</span><em>https://mika.example.com</em></div><div class="field"><span>Pairing code</span><em>One-time pairing code generated by the gateway</em></div>`+acts(btn('Pair gateway','sm'))+
+     `<div class="step"><b><i>2</i>${cli?'Connect on your computer':'Add to MCP client'}</b><p>After pairing succeeds, ${cli?'the connection command and token':'“Copy config”'} will appear here.</p></div>`);
+   if(S.via===1&&!S.wifi) return card(step(1,'Turn on “Connect over Wi-Fi”','Your computer and phone must be on the same Wi-Fi or private VPN. The connection is not encrypted; only enable it on networks such as your home or your own hotspot.',acts(`<span class="btn sm" onclick="S.wifi=true;draw()">Turn on</span>`))+
+     `<div class="step" style="opacity:.4"><b><i>2</i>Choose an address your computer can reach</b><p></p></div><div class="step" style="opacity:.4"><b><i>3</i>${cli?'Connect on your computer':'Add to MCP client'}</b><p></p></div>`);
   if(S.via===1){
-    const addr=`<div style="margin:0 0 8px 32px">${['192.168.1.23:8765','100.64.0.5:8765（私有 VPN）'].map((a,i)=>`<div class="r ${i?'':'sel'}" style="padding:6px 0;min-height:0;font-size:14px;gap:10px"><div class="radio"></div><span>${a}</span></div>`).join('')}</div>`;
-    return card(step(1,'已打开「经 Wi-Fi 连接」','在上一页「允许电脑」里可以关掉。')+step(2,'选电脑能访问的地址','',addr)+
-      (cli?step(3,'在电脑上连接','先把令牌存进电脑上的一个文件，再运行下面的命令；成功后上一页顶部变成「已连上电脑」。',cmd('mika connect --url http://192.168.1.23:8765 --token-file ~/.mika-token')+acts(btn('复制命令','sm'),btn('复制令牌','sm tonal')))
-          :step(3,'添加到 MCP 客户端','复制的配置里带着地址和令牌，粘到客户端的 MCP 设置里。',acts(btn('复制配置','sm'),btn('看一眼配置','sm tonal')))));
+     const addr=`<div style="margin:0 0 8px 32px">${['192.168.1.23:8765','100.64.0.5:8765 (private VPN)'].map((a,i)=>`<div class="r ${i?'':'sel'}" style="padding:6px 0;min-height:0;font-size:14px;gap:10px"><div class="radio"></div><span>${a}</span></div>`).join('')}</div>`;
+     return card(step(1,'“Connect over Wi-Fi” is on','You can turn it off on the previous page, “Allow computer”.')+step(2,'Choose an address your computer can reach','',addr)+
+       (cli?step(3,'Connect on your computer','First save the token to a file on your computer, then run the command below; after it succeeds, the top of the previous page changes to “Computer connected”.',cmd('mika connect --url http://192.168.1.23:8765 --token-file ~/.mika-token')+acts(btn('Copy command','sm'),btn('Copy token','sm tonal')))
+           :step(3,'Add to MCP client','The copied config includes the address and token; paste it into your client’s MCP settings.',acts(btn('Copy config','sm'),btn('View config','sm tonal')))));
   }
-  if(cli) return card(step(1,'装好 mika 命令','按安装指南在电脑上装；用 Skill 的话不用另装，它自带同样的脚本。',acts(btn('复制安装指南链接','sm')))+
-    step(2,'插着数据线运行','它会自己打开手机这边的连接，并验证能不能用。',cmd('mika connect')+acts(btn('复制命令','sm'))));
-  return card(step(1,'在电脑上启动连接','手机插着数据线、允许了 USB 调试，在电脑终端运行。',cmd('adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh')+acts(btn('复制命令','sm')))+
-    step(2,'把端口转到手机','在同一台电脑上运行。',cmd('adb forward tcp:8765 tcp:8765')+acts(btn('复制命令','sm')))+
-    step(3,'添加到 MCP 客户端','地址填 http://127.0.0.1:8765/mcp，令牌用第 1 步在电脑上打印出来的那个。',acts(btn('复制设置说明','sm'))));
+   if(cli) return card(step(1,'Install the mika command','Install it on your computer following the installation guide; if you use Skill, no separate install is needed—it includes the same script.',acts(btn('Copy installation guide link','sm')))+
+     step(2,'Run with the data cable plugged in','It will turn on the connection on the phone side and verify that it works.',cmd('mika connect')+acts(btn('Copy command','sm'))));
+   return card(step(1,'Start the connection on your computer','With the phone connected by data cable and USB debugging enabled, run this in a terminal on your computer.',cmd('adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh')+acts(btn('Copy command','sm')))+
+    step(2,'Forward the port to the phone','Run on the same computer.',cmd('adb forward tcp:8765 tcp:8765')+acts(btn('Copy command','sm')))+
+    step(3,'Add to MCP client','Set the address to http://127.0.0.1:8765/mcp, and use the token printed on the computer in step 1.',acts(btn('Copy setup instructions','sm'))));
 }
 function draw(){
-  document.getElementById('manual').innerHTML=`<div class="top">自己动手连</div>`+
-  lab('在电脑上用什么')+card([
-    radio('终端命令或 Skill','mika 命令；Skill 带着同样的脚本',S.use===0,'S.use=0;draw()'),
-    radio('MCP 客户端','Claude Desktop、Cursor 这类支持 MCP 的应用',S.use===1,'S.use=1;draw()')])+
-  lab('手机怎么连电脑')+card([
-    radio('数据线（推荐）','电脑上装了 adb，手机开了 USB 调试',S.via===0,'S.via=0;draw()'),
-    radio('同一个 Wi-Fi','或同一个私有 VPN',S.via===1,'S.via=1;draw()'),
-    radio('外网网关','要自己在服务器上部署网关',S.via===2,'S.via=2;draw()')])+
-  lab('步骤')+stepsFor()+note('做完回到上一页，顶部变成「已连上电脑」就好了。');
+  document.getElementById('manual').innerHTML=`<div class="top">Connect it yourself</div>`+
+  lab('What to use on the computer')+card([
+    radio('Terminal command or Skill','Claire command; the Skill includes the same script',S.use===0,'S.use=0;draw()'),
+    radio('MCP client','Apps that support MCP, such as Claude Desktop and Cursor',S.use===1,'S.use=1;draw()')])+
+  lab('How the phone connects to the computer')+card([
+    radio('USB cable (recommended)','adb installed on the computer, USB debugging enabled on the phone',S.via===0,'S.via=0;draw()'),
+    radio('Same Wi-Fi','Or the same private VPN',S.via===1,'S.via=1;draw()'),
+    radio('External gateway','You need to deploy a gateway on your own server',S.via===2,'S.via=2;draw()')])+
+  lab('Steps')+stepsFor()+note('When done, go back to the previous page; once the top shows "Connected to computer", it is ready.');
 }
 draw();
 
-/* ---------- 状态卡变体 ---------- */
+/* ---------- State card variants ---------- */
 const hero=(k,cls,t,p,extra='')=>card(`<div class="hero"><div class="ic ${cls}">${ic(k)}</div><b>${t}</b><p>${p}</p>${extra}</div>`);
 document.getElementById('variants').innerHTML=
- hero('desktop','','还没连过电脑',intro,btn('复制给电脑上的 AI','full'))+
- hero('check','ok','已连上电脑','上次请求 14:03 · 经 USB')+
- hero('off','','电脑访问已关闭','下面「允许电脑」里的连接方式都关着，电脑连不上。打开其中一个就行。')+
- hero('warn','bad','没能开启','端口 8765 被手机上别的服务占着。',`<span class="btn sm" style="margin-top:12px">换个端口</span>`)+
- hero('cloud','','正在重连远程网关','连接断开了，Mika 会自己重连。');
+ hero('desktop','','Not connected to a computer yet',intro,btn('Copy for the AI on your computer','full'))+
+ hero('check','ok','Connected to computer','Last request 14:03 · via USB')+
+ hero('off','','Computer access is off','All connection methods under "Allow computer" below are off, so your computer can\'t connect. Just turn one on.')+
+ hero('warn','bad','Could not turn on','Port 8765 is in use by another service on your phone.',`<span class="btn sm" style="margin-top:12px">Change port</span>`)+
+ hero('cloud','','Reconnecting to remote gateway','Connection dropped, Claire will reconnect on its own.');
 </script>
 </body></html>

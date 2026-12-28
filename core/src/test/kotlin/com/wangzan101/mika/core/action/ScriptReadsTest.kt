@@ -39,7 +39,7 @@ class ScriptReadsTest {
         assertNull(guards.stop)
         val reads = (script as ActionOutcome.Ran).after.filter { it.code == GuardCode.ReadLoop }
         assertTrue("re-reads inside a script should be flagged", reads.isNotEmpty())
-        // 读的重复(read_loop)只提醒
+        // duplicate reads (read_loop) are only a warning
         assertTrue(script.verdicts.all { it.severity == com.wangzan101.mika.core.safety.guard.Severity.Warn })
 
         // The model then reads the same page itself: counting restarts at the task level, so the first few reads don't warn

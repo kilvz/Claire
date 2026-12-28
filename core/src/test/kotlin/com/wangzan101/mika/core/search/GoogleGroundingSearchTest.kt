@@ -212,7 +212,7 @@ class GoogleGroundingSearchTest {
         assertEquals(countBefore, server.requestCount)
     }
 
-    /** 池里只有一把、而且它被拒了:只发一次请求就交回那次失败,不再用同一把重发。 */
+    /** Only one key in the pool and it was rejected: send exactly one request and return that failure, without resending with the same key. */
     @Test
     fun exhaustedSingleKeyPoolSendsExactlyOneRequest() = runTest {
         server.enqueue(MockResponse().setResponseCode(429).setBody("{}"))
@@ -233,7 +233,7 @@ class GoogleGroundingSearchTest {
         assertEquals("同一把 Key 被重发了", 1, server.requestCount)
     }
 
-    /** 池里几把全被拒、末尾落回第一把时,也不再发重复请求。 */
+    /** When all keys in the pool are rejected and the rotation wraps back to the first key, no duplicate request is sent either. */
     @Test
     fun exhaustedMultiKeyPoolDoesNotResendTheFirstKeyAgain() = runTest {
         server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
@@ -250,7 +250,7 @@ class GoogleGroundingSearchTest {
 
         val result = search.search("q", 5) as WebSearchResult.Failure
 
-        // 交回的是最近一次真实失败(第二把的 403),不是新造的
+        // returns the most recent real failure (the 403 from the second attempt), not a newly fabricated one
         assertEquals("authentication_failed", result.code)
         assertEquals(2, server.requestCount)
     }
@@ -278,14 +278,14 @@ class GoogleGroundingSearchTest {
         )
 
         assertTrue(search.search("q", 5) is WebSearchResult.Success)
-        // 400 API_KEY_INVALID 归成 authentication_failed,池按 401 记账并换下一把
+        // 400 API_KEY_INVALID is mapped to authentication_failed; the pool records it as a 401 and rotates to the next key
         assertEquals(listOf("gk-bad" to 401), rejected)
         assertEquals(2, server.requestCount)
     }
 
     /**
-     * 和对话路径同一套判定:403 说的是这个账号用不了该模型,不是 Key 坏了:这次换下一把(别的账号)重发,
-     * 不把共享池里的 Key 记耗尽。
+     * Same rule as the chat path: a 403 means this account can't use that model, not that the key is bad: rotate to the next key (another account) and resend,
+     * without marking the key in the shared pool as exhausted.
      */
     @Test
     fun forbiddenModelAccessSwitchesKeyWithoutBurningIt() = runTest {

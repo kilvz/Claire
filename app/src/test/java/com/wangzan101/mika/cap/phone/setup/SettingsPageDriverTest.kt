@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingsPageDriverTest {
-    /** 设置页上的字和要找的名字比:整段相同才算,首尾空白和大小写不计;只是包含不算(「无线调试」不是「启用无线调试」)。 */
+    /** Text on the settings page is compared with the name being looked for: only a whole-text match counts, ignoring leading/trailing whitespace and case; mere containment does not count ("Wireless debugging" is not "Enable wireless debugging"). */
     @Test fun labelsMatchWholeTextIgnoringCaseAndPadding() {
         val labels = setOf("Developer options", "无线调试")
         assertTrue(" developer Options ".isLabel(labels))

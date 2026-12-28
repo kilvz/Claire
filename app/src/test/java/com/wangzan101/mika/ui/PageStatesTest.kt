@@ -8,7 +8,7 @@ class PageStatesTest {
     private val none: (String) -> Boolean = { false }
 
     @Test fun deeperPagesAreDroppedWhenGoingBack() {
-        // 设置(2) → 模型(3):返回设置时模型页出栈,设置页自己留着
+        // Settings(2) → Models(3): going back to Settings pops the Models page; Settings itself stays
         assertEquals(listOf("Models"), PageStates.stalePages(mapOf("Chat" to 1, "Settings" to 2, "Models" to 3), "Settings", 2, none))
     }
 
@@ -17,7 +17,7 @@ class PageStatesTest {
     }
 
     @Test fun sameLevelReplacementDropsTheOldPage() {
-        // 对话页上直接换到另一页(侧栏切页):原来那页已不在栈里
+        // Switching directly from the Chat page to another page (sidebar navigation): the old page is no longer in the stack
         assertEquals(listOf("Settings"), PageStates.stalePages(mapOf("Chat" to 1, "Settings" to 2), "Memory", 2, none))
     }
 

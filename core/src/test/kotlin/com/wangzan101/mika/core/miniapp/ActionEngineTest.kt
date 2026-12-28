@@ -20,14 +20,14 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.time.ZoneOffset
 
-/** 动作执行：参数校验、内部列由引擎填、查询与汇总、每次写一批记进 _mika_log、按批撤销。 */
+/** Action execution: parameter validation, internal columns filled in by the engine, query and aggregation, each batch write recorded into _mika_log, and undo by batch. */
 class ActionEngineTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private var now = 1_800_000_000_000L
     private var writes = 0
 
-    /** 账本再加一个 update 动作和一个按时间过滤的 query 动作。 */
+    /** Add one more update action and a time-filtered query action to the ledger. */
     private val ledger = parseManifest(LEDGER_JSON).getOrThrow().let { m ->
         m.copy(
             actions = m.actions + mapOf(
@@ -135,8 +135,8 @@ class ActionEngineTest {
     }
 
     /**
-     * 只给日期的时间界（真机验收 E9）：比较符的意思不变，按那一整天比——< 是那天之前，<= 到那天结束，
-     * > 是那天之后，>= 从那天 0 点起。于是 from(>=) 12-01 到 to(<=) 12-31 就是整个十二月，而「< 12-01」不含 12-01。
+     * A date-only time bound (real-device acceptance E9): the comparison operator keeps its meaning, but compares whole days — < means before that day, <= means up to the end of that day,
+     * > means after that day, >= means from 0:00 of that day. So from(>=) 12-01 to to(<=) 12-31 covers all of December, while "< 12-01" excludes 12-01.
      */
     @Test fun aDateAloneAsATimeBoundComparesWholeDaysKeepingTheOperator() = open().use { db ->
         val day = 86_400_000L
@@ -160,14 +160,14 @@ class ActionEngineTest {
         assertEquals(listOf(1L, 2L), ids("upto", """{"to": "2026-12-01"}"""))
         assertEquals(listOf(3L, 4L), ids("after", """{"from": "2026-12-01"}"""))
         assertEquals(listOf(2L, 3L, 4L), ids("since", """{"from": "2026-12-01"}"""))
-        // 上界写 < 的：给下一天才含到 12-31
+        // Upper bound uses <: must pass the next day to include 12-31
         assertEquals(listOf(2L), ids("list", """{"from": "2026-12-01", "to": "2026-12-31"}"""))
         assertEquals(listOf(2L, 3L), ids("list", """{"from": "2026-12-01", "to": "2027-01-01"}"""))
-        // "today" 同样按今天一整天比（测试时钟 now 在 2027-01-15）
+        // "today" is likewise compared as the whole day (test clock now is 2027-01-15)
         e.run("add", p("""{"amount": 1}"""), "user")
         assertEquals(listOf(5L), ids("range", """{"from": "today", "to": "today"}"""))
         assertEquals(emptyList<Long>(), ids("after", """{"from": "today"}"""))
-        // 带时刻的照字面比
+        // Values with a time component are compared literally
         assertEquals(listOf(2L), ids("list", """{"from": "2026-12-01T00:00", "to": "2026-12-01T00:01"}"""))
     }
 
@@ -220,9 +220,9 @@ class ActionEngineTest {
     @Test fun undoKeepsLaterEditsToOtherFields() = open().use { db ->
         val e = db.engine()
         e.run("add", p("""{"amount": 35, "note": "午饭"}"""), "user")
-        // 批 2：Mika 改了 note 和 amount
+        // Batch 2: Claire changed note and amount
         e.run("edit", p("""{"_id": 1, "note": "晚饭", "amount": 40}"""), "mika:r1")
-        // 之后用户手动又改了 amount
+        // Afterwards the user manually changed amount again
         e.run("edit", p("""{"_id": 1, "amount": 45}"""), "user")
 
         val r = e.undo(2, "user") as Wrote
@@ -233,7 +233,7 @@ class ActionEngineTest {
         assertEquals(listOf<Any?>("update", """{"note":"晚饭"}""", """{"note":"午饭"}"""), log)
     }
 
-    /** 设计稿 §7.3：插入的行后来又被改过，撤销插入照样删掉这一行，但要在结果里说明改过的字段跟着没了。 */
+    /** Design doc §7.3: a row that was inserted and later edited is still deleted when the insert is undone, but the result must state that the edited fields are gone along with it. */
     @Test fun undoInsertOfLaterEditedRowStillDeletesAndSaysSo() = open().use { db ->
         val e = db.engine()
         e.run("add", p("""{"amount": 35, "note": "午饭"}"""), "mika:r1")
@@ -244,7 +244,7 @@ class ActionEngineTest {
         assertEquals(listOf(1L), r.rows)
         assertEquals(0L, db.count("entries"))
         assertEquals("removed later edits: note", r.note)
-        // 没被改过的插入照旧不带说明
+        // inserts that were never edited still carry no note
         e.run("add", p("""{"amount": 1}"""), "user")
         assertEquals(null, (e.undo(4, "user") as Wrote).note)
     }
@@ -255,7 +255,7 @@ class ActionEngineTest {
         e.undo(1, "user")
         assertEquals("already_undone", (e.undo(1, "user") as Rejected).code)
         assertEquals("no_batch", (e.undo(99, "user") as Rejected).code)
-        // 撤销本身是一批，可以再撤销（行回来）
+        // an undo is itself a batch and can be undone again (the row comes back)
         assertTrue(e.undo(2, "user") is Wrote)
         assertEquals(listOf<Any?>(3500L, "其他", null), db.row(1))
     }
@@ -267,7 +267,7 @@ class ActionEngineTest {
         e.run("edit", p("""{"_id": 2, "amount": 20}"""), "user")
         assertEquals(1L, e.insertBatch("entries", 2))
         assertEquals(2L, e.insertBatch("entries", 3))
-        // 改、删不算；删掉后撤销放回的那一批算最新的插入
+        // Updates and deletes don't count; the batch restored by undoing a delete counts as the newest insert
         e.run("remove", p("""{"_id": 1}"""), "user")
         assertEquals(1L, e.insertBatch("entries", 1))
         val back = e.undo(4, "user") as Wrote
@@ -314,7 +314,7 @@ class ActionEngineTest {
         now += 31L * 24 * 3600 * 1000
         e.run("add", p("""{"amount": 2}"""), "user")
         assertEquals(listOf<Any?>(3L), db.logBatches())
-        // 被清掉的批次的撤销标记一起清掉
+        // Undo markers for purged batches are cleared as well
         assertEquals(0L, db.query("SELECT count(*) FROM _mika_meta WHERE key LIKE 'undone:%'").rows.single().single())
     }
 
@@ -323,17 +323,17 @@ class ActionEngineTest {
         val first = e.run("add", p("""{"amount": 1}"""), "user") as Wrote
         assertEquals(1L, first.batch)
         assertEquals("1", db.query("SELECT value FROM _mika_meta WHERE key = 'batch_high'").rows.single().single())
-        // 库被换回旧的（快照回退）后日志里的批次号变小了，但最高水位记得发出过的号
+        // After the DB is swapped back to an old one (snapshot rollback), batch numbers in the log get smaller, but the high-water mark remembers the numbers already issued
         db.exec("INSERT OR REPLACE INTO _mika_meta (key, value) VALUES ('batch_high', '10')")
         val next = e.run("add", p("""{"amount": 2}"""), "user") as Wrote
         assertEquals(11L, next.batch)
         val undo = e.undo(next.batch, "user") as Wrote
         assertEquals(12L, undo.batch)
-        // 日志全被清掉之后照样往上走
+        // Still keeps increasing after the log is fully purged
         now += 31L * 24 * 3600 * 1000
         assertEquals(13L, (e.run("add", p("""{"amount": 3}"""), "user") as Wrote).batch)
         assertEquals("13", db.query("SELECT value FROM _mika_meta WHERE key = 'batch_high'").rows.single().single())
-        // 被拒的写入不占号
+        // Rejected writes don't consume a batch number
         e.run("add", p("""{"note": "没金额"}"""), "user")
         assertEquals(14L, (e.run("add", p("""{"amount": 4}"""), "user") as Wrote).batch)
     }
@@ -345,7 +345,7 @@ class ActionEngineTest {
         e.runBatch(many, "user")
         assertEquals(listOf<Any?>(2L), db.logBatches())
         assertEquals(2_600L, db.count("_mika_log"))
-        // 批次号接着往上走，不会重用
+        // Batch numbers keep incrementing and are never reused
         e.run("add", p("""{"amount": 1}"""), "user")
         assertEquals(listOf<Any?>(2L, 3L), db.logBatches())
     }
@@ -353,7 +353,7 @@ class ActionEngineTest {
     @Test fun undoSkipsRemovedColumns() = open().use { db ->
         db.engine().run("add", p("""{"amount": 35, "note": "午饭"}"""), "user")
         db.engine().run("edit", p("""{"_id": 1, "note": "晚饭", "amount": 40}"""), "mika:r1")
-        // 之后的版本删掉了 note 列
+        // A later version dropped the note column
         val next = ledger.copy(tables = mapOf("entries" to TableDecl(ledger.tables.getValue("entries").columns - "note")))
         SchemaDiff.apply(db, SchemaDiff.plan(ledger, next, emptyList(), db), ZoneOffset.UTC)
 
@@ -385,7 +385,7 @@ class ActionEngineTest {
         val r = e.undo(1, "user") as Rejected
         assertEquals("nothing_to_undo", r.code)
         assertTrue(r.message, "skipped rows no longer there: entries#1" in r.message)
-        // 什么都没改，不算撤销过，也不占批次号
+        // Nothing was changed, so it doesn't count as an undo and doesn't consume a batch number
         assertEquals(listOf<Any?>(1L, 2L), db.logBatches())
     }
 
@@ -408,7 +408,7 @@ class ActionEngineTest {
     @Test fun undoSkipsReusedRowIdInAnOlderDatabase() = open().use { db ->
         val engine = db.engine()
         val insert = engine.run("add", p("""{"amount": 35}"""), "mika:r1") as Wrote
-        // 旧版本的迁移只删表，没有在元数据里标记。
+        // The old version's migration only dropped the table and did not mark it in the metadata.
         db.exec("DROP TABLE entries")
         db.exec(SchemaSql.createTable("entries", ledger.tables.getValue("entries")))
         val fresh = engine.run("add", p("""{"amount": 20}"""), "mika:r1") as Wrote
@@ -464,7 +464,7 @@ class ActionEngineTest {
         assertEquals(lines.take(2), e.recent(2))
     }
 
-    /** 改、删、撤销各自一行：改记 ~、删记 -，撤销的动作名是 undo:<批次>，已撤销的批次列在 [ActionEngine.undone] 里。 */
+    /** Edits, deletes, and undos each get one line: edits record ~, deletes record -, the undo action name is undo:<batch>, and undone batches are listed in [ActionEngine.undone]. */
     @Test fun recentLogShowsEditsDeletesAndUndos() = open().use { db ->
         val e = db.engine()
         e.run("add", p("""{"amount": 1}"""), "user")

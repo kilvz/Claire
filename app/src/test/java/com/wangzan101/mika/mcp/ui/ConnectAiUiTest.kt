@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 「让 AI 用 Mika」主页顶上那张卡说什么、「填配置」用哪个地址:远程优先,远程没开才看身边的路。 */
+/** What the card at the top of the "Let AI use Claire" home page says, and which address "Fill in config" uses: remote first, and only look at the local path when remote is off. */
 class ConnectAiUiTest {
     private val off = ConnectAiUi(McpServerState.Off, usb = false, wifi = false, port = 8765)
     private val ready = off.copy(tailscaleOn = true, tailscale = TailscaleNode.State.Ready("https://m.ts.net", "me"), publicBase = "https://m.ts.net")
@@ -28,7 +28,7 @@ class ConnectAiUiTest {
         assertEquals(ConnectHero.Login("https://l"), on.copy(tailscale = TailscaleNode.State.Login("https://l")).hero)
         assertEquals(ConnectHero.Funnel("me", "https://f"), on.copy(tailscale = TailscaleNode.State.Funnel("https://f", "me")).hero)
         assertEquals(ConnectHero.TailscaleFailed, on.copy(tailscale = TailscaleNode.State.Failed("x")).hero)
-        // 公网地址还在但已退出:不算就绪
+        // Public address still exists but has exited: not considered ready
         assertNull(ready.copy(tailscaleOn = false).remoteMcp)
     }
 
@@ -53,7 +53,7 @@ class ConnectAiUiTest {
         assertEquals("http://192.168.1.2:8765/mcp", off.copy(wifi = true, addresses = listOf("192.168.1.2")).configUrl)
     }
 
-    // 「发一段话」复制出去的说明:远程就绪时带地址;没开远程时只有令牌(开了 Wi-Fi 也只给令牌),标签不能说地址也在里面
+    // The "send a message" text that gets copied out: it includes the address once remote is ready; with remote off it only has the token (even with Wi-Fi on, only the token), and the label must not claim the address is included
     @Test fun theSetupMessageOnlyCarriesAnAddressOnceRemoteIsReady() {
         assertTrue(ready.setupMessageHasAddress)
         assertFalse(off.setupMessageHasAddress)

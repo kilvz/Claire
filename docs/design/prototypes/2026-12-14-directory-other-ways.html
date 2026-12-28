@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh"><head><meta charset="utf-8">
-<title>添加服务商：其他接法的位置（可点击）</title>
+<title>Add provider: where other connection methods live (clickable)</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:#DCDCE1;font-family:-apple-system,"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Helvetica Neue",sans-serif;color:#1C1C1E}
@@ -60,15 +60,15 @@ button.row:active{background:rgba(0,0,0,.04)}
 .fold span{position:absolute;right:10px;top:-20px;font-size:11px;color:#E5483D;background:#F2F2F4;padding:0 4px}
 </style></head><body>
 <div class="bar">
- <h1>添加服务商：其他接法的位置</h1>
- <p>左边是现在：用账号登录、本地模型、自定义接口排在全部服务商的最后，筛出图、视频、语音、搜索时整块不出现。右边是改后：三种接法挪到列表上面，一行三块，跟着标签变。<br>
- 红色虚线是一进来第一屏的底边。两台都能点、能搜、能换标签。服务商列表全部列出，靠搜索和标签缩小范围。</p>
+ <h1>Add provider: where the other connection methods live</h1>
+ <p>Left is now: sign in with account, local models, and custom endpoints sit at the very end of all providers, and the whole block disappears when you filter to image, video, voice, or search. Right is after: the three connection methods move above the list, three blocks in one row, changing with the tab.<br>
+  The red dashed line is the bottom edge of the first screen when you come in. Both phones are clickable, searchable, and can switch tabs. The provider list shows everything; narrow it down with search and tabs.</p>
  <div class="ctl" id="ctl"></div>
 </div>
 <div class="desc" id="desc"></div>
 <div class="stage">
- <div class="col"><div class="lab">现在<span>手机上现在的样子</span></div><div class="device"><div class="phone" id="p-old"></div></div></div>
- <div class="col"><div class="lab">改后<span>这次要改成的样子</span></div><div class="device"><div class="phone" id="p-new"></div></div></div>
+  <div class="col"><div class="lab">Now<span>How it looks on the phone today</span></div><div class="device"><div class="phone" id="p-old"></div></div></div>
+  <div class="col"><div class="lab">After<span>How it should look after this change</span></div><div class="device"><div class="phone" id="p-new"></div></div></div>
 </div>
 <script>
 const S=(d,w=22)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -77,15 +77,15 @@ const I={back:S('<path d="M15 5l-7 7 7 7"/>',24),chev:`<svg class="chev" width="
  person:S('<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'),
  dev:S('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
  link:S('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>')};
-const C='聊天',IM='出图',V='视频',L='听',SP='说',RT='实时',SE='搜索',VI='看图';
+const C='Chat',IM='Image',V='Video',L='Listen',SP='Speak',RT='Realtime',SE='Search',VI='Vision';
 const VENDORS=[
- ['DeepSeek',[C,SE]],['通义千问 · 阿里云百炼',[C,VI,IM,V,L,SP,RT]],['火山方舟',[C,VI,IM,V,L,SP,RT]],['智谱',[C,VI,IM,V,L,SP,SE]],['Kimi',[C,VI,SE]],
- ['硅基流动',[C,VI,IM,V,L,SP]],['MiniMax',[C,IM,V,SP]],['阶跃星辰',[C,VI,L,SP]],['腾讯混元 · 腾讯云',[C,VI,IM,L,SP]],['百度千帆',[C,VI,IM]],
- ['小米 MiMo',[C,SP]],['讯飞',[L,SP]],['OpenAI',[C,VI,IM,V,L,SP,RT]],['Google Gemini',[C,VI,IM,L,SP,SE]],['Anthropic',[C,VI]],
+ ['DeepSeek',[C,SE]],['Qwen · Alibaba Cloud Model Studio',[C,VI,IM,V,L,SP,RT]],['Volcano Ark',[C,VI,IM,V,L,SP,RT]],['Zhipu',[C,VI,IM,V,L,SP,SE]],['Kimi',[C,VI,SE]],
+ ['SiliconFlow',[C,VI,IM,V,L,SP]],['MiniMax',[C,IM,V,SP]],['StepFun',[C,VI,L,SP]],['Tencent Hunyuan · Tencent Cloud',[C,VI,IM,L,SP]],['Baidu Qianfan',[C,VI,IM]],
+  ['Xiaomi MiMo',[C,SP]],['iFlytek',[L,SP]],['OpenAI',[C,VI,IM,V,L,SP,RT]],['Google Gemini',[C,VI,IM,L,SP,SE]],['Anthropic',[C,VI]],
  ['xAI',[C,VI,IM]],['Mistral',[C,VI]],['Groq',[C,L,SP]],['OpenRouter',[C,VI]],['OpenCode Go',[C]],['Cloudflare Workers AI',[C,IM]],
- ['Azure 语音',[L,SP]],['ElevenLabs',[L,SP]],['Deepgram',[L,SP]],['可灵',[V]],['You.com',[SE]],['Exa',[SE]],['Jina',[SE]],['Ollama 网页搜索',[SE]]];
-const FILTERS=[['全部',null],['聊天',[C]],['出图',[IM]],['视频',[V]],['语音',[L,SP,RT]],['搜索',[SE]]];
-const WAYS={signin:['用账号登录','不用填 Key',I.person,[C]],local:['本地模型','Ollama · LM Studio',I.dev,[C]],custom:['自定义接口','中转、自建',I.link,[C,IM,V]]};
+ ['Azure Speech',[L,SP]],['ElevenLabs',[L,SP]],['Deepgram',[L,SP]],['Kling',[V]],['You.com',[SE]],['Exa',[SE]],['Jina',[SE]],['Ollama Web Search',[SE]]];
+const FILTERS=[['All',null],['Chat',[C]],['Image',[IM]],['Video',[V]],['Voice',[L,SP,RT]],['Search',[SE]]];
+const WAYS={signin:['Sign in with account','No key needed',I.person,[C]],local:['Local models','Ollama · LM Studio',I.dev,[C]],custom:['Custom endpoint','Relay, self-hosted',I.link,[C,IM,V]]};
 const SI={signin:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',local:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',custom:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'};
 const small=k=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SI[k]}</svg>`;
 const row=o=>`<button class="row${o.icon?' ic':''}${o.cls?' '+o.cls:''}" data-a="${o.a}" ${o.d||''}>${o.icon?`<span class="ico">${o.icon}</span>`:''}<span class="tx"><div class="tt">${o.t}</div>${o.s?`<div class="sub">${o.s}</div>`:''}</span>${o.v?`<span class="val">${o.v}</span>`:''}${I.chev}</button>`;
@@ -96,39 +96,39 @@ class App{
  toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;this.el.appendChild(d);setTimeout(()=>d.remove(),1800)}
  list(){const ab=FILTERS.find(x=>x[0]===this.f)[1];const q=this.q.trim().toLowerCase();
    return VENDORS.filter(([n,a])=>(!ab||a.some(x=>ab.includes(x)))&&(!q||n.toLowerCase().includes(q)))}
- vrow(n,a){return row({t:n,s:'能用来：'+a.filter(x=>x!==VI).join(' · '),v:n==='DeepSeek'?'已接':'',a:'v',d:`data-n="${n}"`})}
+  vrow(n,a){return row({t:n,s:'Works with: '+a.filter(x=>x!==VI).join(' · '),v:n==='DeepSeek'?'Connected':'',a:'v',d:`data-n="${n}"`})}
  ways(){const ab=FILTERS.find(x=>x[0]===this.f)[1];return Object.entries(WAYS).filter(([,w])=>!ab||w[3].some(x=>ab.includes(x)))}
  render(typing){
    const keep=typing?this.el.querySelector('.body')?.scrollTop:null;
    const L=this.list();
-   let b=`<div class="srch">${I.search}<input data-f="q" placeholder="搜服务商名字" value="${this.q}"></div><div class="chips">${FILTERS.map(([n])=>`<button class="chip${n===this.f?' on':''}" data-a="f" data-f="${n}">${n}</button>`).join('')}</div>`;
+    let b=`<div class="srch">${I.search}<input data-f="q" placeholder="Search provider name" value="${this.q}"></div><div class="chips">${FILTERS.map(([n])=>`<button class="chip${n===this.f?' on':''}" data-a="f" data-f="${n}">${n}</button>`).join('')}</div>`;
    if(this.isNew){
      const w=this.ways();
-     if(w.length&&!this.q)b+=`<div class="tiles">${w.map(([k,[n,s,ic]])=>`<button class="tile" data-a="w" data-k="${k}">${small(k)}<span class="n">${n}</span></button>`).join('')}</div>`+(w.length<3?'':'')+`<div class="lab2" style="padding-top:14px">服务商 · ${L.length} 家</div>`;
-     else if(L.length)b+=`<div class="lab2" style="padding-top:4px">服务商 · ${L.length} 家</div>`;
+      if(w.length&&!this.q)b+=`<div class="tiles">${w.map(([k,[n,s,ic]])=>`<button class="tile" data-a="w" data-k="${k}">${small(k)}<span class="n">${n}</span></button>`).join('')}</div>`+(w.length<3?'':'')+`<div class="lab2" style="padding-top:14px">Providers · ${L.length}</div>`;
+      else if(L.length)b+=`<div class="lab2" style="padding-top:4px">Providers · ${L.length}</div>`;
      const cut=this.fold&&!this.q&&!this.open&&L.length>10?8:L.length;
-     b+=L.length?`<div class="card">${L.slice(0,cut).map(([n,a])=>this.vrow(n,a)).join('')}${cut<L.length?`<button class="row more" data-a="open">展开其余 ${L.length-cut} 家</button>`:''}</div>`:`<div class="empty">没有叫「${this.q}」的服务商</div>`+(this.ways().some(([k])=>k==='custom')?`<div class="card">${row({icon:I.link,t:'用自定义接口接它',s:'填它的地址和 Key',a:'w',d:'data-k="custom"'})}</div>`:'');
+      b+=L.length?`<div class="card">${L.slice(0,cut).map(([n,a])=>this.vrow(n,a)).join('')}${cut<L.length?`<button class="row more" data-a="open">Show ${L.length-cut} more</button>`:''}</div>`:`<div class="empty">No providers named "${this.q}"</div>`+(this.ways().some(([k])=>k==='custom')?`<div class="card">${row({icon:I.link,t:'Connect via custom API',s:'Enter its URL and Key',a:'w',d:'data-k="custom"'})}</div>`:'');
    }else{
-     b+=L.length?`<div class="card">${L.map(([n,a])=>this.vrow(n,a)).join('')}</div>`:`<div class="empty">没有叫「${this.q}」的服务商</div>`;
-     if(!this.q&&(this.f==='全部'||this.f==='聊天'))b+=`<div class="lab2">其他接法</div><div class="card">${Object.entries(WAYS).map(([k,[n,s,ic]])=>row({icon:ic,t:n,s:k==='custom'?'中转、自建：填地址和 Key':s,a:'w',d:`data-k="${k}"`})).join('')}</div>`;
+      b+=L.length?`<div class="card">${L.map(([n,a])=>this.vrow(n,a)).join('')}</div>`:`<div class="empty">No providers named "${this.q}"</div>`;
+      if(!this.q&&(this.f==='\u5168\u90e8'||this.f==='\u804a\u5929'))b+=`<div class="lab2">Other ways</div><div class="card">${Object.entries(WAYS).map(([k,[n,s,ic]])=>row({icon:ic,t:n,s:k==='custom'?'Relay, self-hosted: enter address and Key':s,a:'w',d:`data-k="${k}"`})).join('')}</div>`;
    }
-   this.el.innerHTML=`<div class="sb"><span>00:20</span><i>5G ▂▄▆ 100%</i></div><div class="scr"><div class="tb"><button class="bk" data-a="back">${I.back}</button><div class="t">添加服务商</div></div><div class="body">${b}<div class="fold" style="top:${796-30-52}px"><span>第一屏底边</span></div></div></div>`;
+    this.el.innerHTML=`<div class="sb"><span>00:20</span><i>5G ▂▄▆ 100%</i></div><div class="scr"><div class="tb"><button class="bk" data-a="back">${I.back}</button><div class="t">Add provider</div></div><div class="body">${b}<div class="fold" style="top:${796-30-52}px"><span>Bottom of first screen</span></div></div></div>`;
    const body=this.el.querySelector('.body');body.style.position='relative';
    if(keep!=null){body.scrollTop=keep;const i=body.querySelector('input');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
  }
  click(e){const b=e.target.closest('[data-a]');if(!b||!this.el.contains(b))return;const a=b.dataset.a;
    if(a==='f'){this.f=b.dataset.f;this.open=false;this.render()}
    else if(a==='open'){this.open=true;const t=this.el.querySelector('.body').scrollTop;this.render();this.el.querySelector('.body').scrollTop=t}
-   else if(a==='v')this.toast(b.dataset.n==='DeepSeek'?'已接：打开它的详情':`进「${b.dataset.n}」的填 Key 页`);
-   else if(a==='w')this.toast({signin:'弹出账号登录（ChatGPT、OpenRouter…）',local:'进本地模型页（Ollama | LM Studio）',custom:'进自定义接口页（用来做：聊天 / 出图 / 视频）'}[b.dataset.k]);
-   else if(a==='back')this.toast('回到进来的那一页');
+    else if(a==='v')this.toast(b.dataset.n==='DeepSeek'?'Connected: open its details':`Go to the Key entry page for "${b.dataset.n}"`);
+    else if(a==='w')this.toast({signin:'Show account sign-in (ChatGPT, OpenRouter…)',local:'Go to local models page (Ollama | LM Studio)',custom:'Go to custom endpoint page (for: chat / image / video)'}[b.dataset.k]);
+    else if(a==='back')this.toast('Return to the page you came from');
  }
 }
 const SC=[
- {n:'① 从服务商页进来',f:'全部',d:'左边：29 家排完才是「其他接法」，一进来看不到，要往下滑近三屏。右边：搜索框、标签下面就是一行三个小按钮——用账号登录、本地模型、自定义接口，第一眼就在，只占一行；再下面是「服务商 · 29 家」。'},
- {n:'② 从图片模型页进来（已筛出图）',f:'出图',d:'左边：筛「出图」后「其他接法」整块不出现，只能出图的中转站没处接。右边：只留「自定义接口」一个按钮（登录、本地模型不能出图，不显示），点进去可以选「用来做：出图」。'},
- {n:'③ 从语音页进来（已筛语音）',f:'语音',d:'两边都没有其他接法：三种接法都接不了语音，右边这一行也不出现，直接是服务商列表。'},
- {n:'④ 搜一家目录里没有的',f:'全部',q:'zenmux',d:'在搜索框里输一个目录里没有的名字。左边：只说找不到。右边：找不到时给一行「用自定义接口接它」。（右边搜索时上面那一行三块会收起来，让结果顶上来。）'},
+  {n:'① Coming from the provider page',f:'All',d:'Left: you have to scroll past all 29 providers before you reach "Other ways to connect" — it is not visible on entry and takes nearly three screens of scrolling. Right: right below the search box and tags is a row of three small buttons — sign in with an account, local model, custom endpoint — visible at first glance and taking just one row; below that is "Providers · 29".'},
+  {n:'② Coming from the image model page (image already filtered)',f:'Image',d:'Left: after filtering by "Image", the whole "Other ways to connect" block disappears, so relay services that only do images have no way to connect. Right: only one button remains, "Custom endpoint" (sign-in and local models cannot generate images, so they are hidden); tapping it lets you choose "Use for: Image".'},
+  {n:'③ Coming from the voice page (voice already filtered)',f:'Voice',d:'Neither side shows other ways to connect: none of the three connection types can do voice, so the row on the right does not appear either — you go straight to the provider list.'},
+  {n:'④ Searching for one not in the directory',f:'All',q:'zenmux',d:'Type a name into the search box that is not in the directory. Left: it only says not found. Right: when nothing is found, it offers a row saying "Connect it with a custom endpoint". (On the right, while searching, the three-part row above collapses so the results come to the top.)'},
 ];
 const apps={old:new App(document.getElementById('p-old'),false),new:new App(document.getElementById('p-new'),true)};
 let cur=0,fold=false;

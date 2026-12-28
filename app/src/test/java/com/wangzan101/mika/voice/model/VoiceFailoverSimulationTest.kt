@@ -253,7 +253,7 @@ class VoiceFailoverSimulationTest {
         assertFalse(env.tts.createTts(context, refs[0], TtsCapabilities()) is FallbackTtsModel)
     }
 
-    // ---- 本机语音包进备援链 ----
+    // ---- Local voice packs enter the failover chain ----
 
     private val packs by lazy { tmp.newFolder("voice-models") }
 
@@ -312,7 +312,7 @@ class VoiceFailoverSimulationTest {
 
         assertEquals("cloud", env.stt.transcribeChain(context, listOf(pack, backup), "zh-CN")(wav))
 
-        // 只有它时,交出去的是本机错误,不是网络错误
+        // When it is the only option, the error surfaced is an on-device error, not a network error
         val error = assertThrows(VoiceModelError.OnDeviceFailed::class.java) {
             runBlocking { env.stt.transcribeChain(context, listOf(pack), "zh-CN")(wav) }
         }
@@ -343,7 +343,7 @@ class VoiceFailoverSimulationTest {
     @Test fun unreachableCloudHeadFailsOverToOnDeviceTail() = runBlocking {
         val entry = testPackEntry("sense")
         installTestPack(packs, entry)
-        // 连不上的地址(本机 9 号端口没人听),模拟没网时的云端链头
+        // Unreachable address (nothing listening on local port 9), simulating the cloud chain head when there is no network
         val p = store.connect("dead", ProviderConfig.Kind.OpenAiCompat, "http://127.0.0.1:9/v1", "k1", emptyList())
         KeyPoolManager.shared.reset(p.id)
         val service = VoiceService("provider:${p.id}", "dead", VoiceAccount.ExistingProvider(p.id))

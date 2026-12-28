@@ -23,7 +23,7 @@ import com.wangzan101.mika.core.model.TtsRequest
 import com.wangzan101.mika.core.model.TtsResponse
 import kotlinx.serialization.json.JsonObject
 
-/** 每个能力都给了端口的工具分发器(端口不真做事,读类调用碰到会报错):要看全部工具、全部组的测试用。 */
+/** Tool dispatcher with a port for every capability (ports don't really do anything; read-type calls will error if hit): for tests that need to see all tools and all groups. */
 internal fun allCapabilitiesDispatcher() = toolDispatcher(FakeScreen(), web = FakeWebPort(), sandbox = FakeSandbox(), workspace = { "w" }, audio = NoAudioPort, audioSaveEnabled = true, audioSpeakTool = true, transcribe = NoTranscribePort,
             image = NoImagePort, imageSaveEnabled = true, video = NoVideoPort, videoGeneration = NoVideoGeneration, root = object : com.wangzan101.mika.core.cap.root.RootPort {
             override suspend fun run(command: String, timeoutMs: Long) = com.wangzan101.mika.core.cap.root.RootRun.Unavailable
@@ -53,7 +53,7 @@ internal fun allCapabilitiesDispatcher() = toolDispatcher(FakeScreen(), web = Fa
 private object NoVideoPort : com.wangzan101.mika.core.cap.video.VideoPort {
         override suspend fun info(path: String) = com.wangzan101.mika.core.cap.video.VideoInfo(path, null, 0, 0, "video/mp4", 0, false)
         override suspend fun frames(path: String, count: Int) = emptyList<com.wangzan101.mika.core.cap.video.VideoFrame>()
-        override suspend fun saveToMovies(path: String, name: String?) = com.wangzan101.mika.core.cap.video.SavedVideo("Movies/Mika/x.mp4", "content://x", 0)
+        override suspend fun saveToMovies(path: String, name: String?) = com.wangzan101.mika.core.cap.video.SavedVideo("Movies/Claire/x.mp4", "content://x", 0)
     }
 
 private object NoVideoGeneration : com.wangzan101.mika.core.cap.video.VideoGenerationPort {
@@ -75,7 +75,7 @@ private object NoAudioPort : AudioPort {
         override val capabilities = TtsCapabilities(maxChars = 100, formats = setOf("wav"))
         override suspend fun synthesize(request: TtsRequest) = TtsResponse(ByteArray(0), "audio/wav")
         override suspend fun store(response: TtsResponse, nameHint: String?, text: String) = StoredAudio("/workspace/out/audio/x.wav", 0, "audio/wav")
-        override suspend fun saveToMusic(path: String, name: String?) = SavedAudio("Music/Mika/x.wav", "content://x", 0)
+        override suspend fun saveToMusic(path: String, name: String?) = SavedAudio("Music/Claire/x.wav", "content://x", 0)
         override suspend fun speak(request: TtsRequest) {}
     }
 
@@ -100,5 +100,5 @@ private object NoImagePort : ImagePort {
         override suspend fun generate(request: ImageRequest) = ImageResponse(emptyList())
         override suspend fun readReference(path: String) = ImageReference(ByteArray(0), "image/png")
         override suspend fun store(image: GeneratedImage, nameHint: String?, prompt: String) = StoredImage("/workspace/out/images/x.png", 0, 0, 0)
-        override suspend fun saveToGallery(path: String, name: String?) = SavedImage("Pictures/Mika/x.png", "content://x", 0)
+        override suspend fun saveToGallery(path: String, name: String?) = SavedImage("Pictures/Claire/x.png", "content://x", 0)
     }

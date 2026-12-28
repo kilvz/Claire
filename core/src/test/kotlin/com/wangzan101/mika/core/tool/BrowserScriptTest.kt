@@ -295,9 +295,9 @@ class BrowserScriptTest {
         assertEquals("handed_over", d.script().s("error"))
     }
 
-    /** 求值结果、控制台日志按单元截短:切点落在 emoji 中间时退一格,不以半个代理结尾。核查取证记的是没套标记的这一份。 */
+    /** Evaluation results and console logs are truncated by code unit: when the cut lands inside an emoji, back off one unit so it never ends with half a surrogate. The audit evidence records this unwrapped copy. */
     @Test fun resultsAndLogsAreNotCutInsideAnEmoji() = runTest {
-        // 返回值的 JSON 是 " + (上限 - 2) 个 x + 🎉 + ":上限那个单元正是 🎉 的高代理
+        // The returned JSON is " + (limit - 2) x's + 🎉 + ": the unit at the limit is exactly the high surrogate of 🎉
         val valueJson = "\"" + "x".repeat(EVAL_RESULT_MAX_CHARS - 2) + "🎉\""
         val content = ScriptCalls("c1", null, knownTools()).content(ScriptRun.Done(valueJson))
         assertEquals("\"" + "x".repeat(EVAL_RESULT_MAX_CHARS - 2), content.s("result")); assertEquals("true", content.s("truncated"))
@@ -305,9 +305,9 @@ class BrowserScriptTest {
         assertEquals("l".repeat(499), logs["logs"]!!.jsonArray[0].jsonPrimitive.content)
     }
 
-    /** 交给模型前结果还由 Untrusted.wrapWithin 按同一个上限再截一次(套标记占 25 个单元):那一刀同样不切在 emoji 中间。 */
+    /** Before reaching the model, the result is truncated once more by Untrusted.wrapWithin at the same limit (the wrapper markers take 25 units): that cut also never lands inside an emoji. */
     @Test fun aWrappedScriptResultIsNotCutInsideAnEmoji() = runTest {
-        // " + (上限 - 27) 个 x + 🎉 + ":没到脚本结果自己的上限,套标记后的上限处(上限 - 25)正是 🎉 的高代理
+        // " + (limit - 27) x's + 🎉 + ": below the script result's own limit, and the wrapped limit (limit - 25) lands exactly on the high surrogate of 🎉
         val web = ScriptWebPort { ScriptRun.Done("\"" + "x".repeat(EVAL_RESULT_MAX_CHARS - 27) + "🎉\"") }
         val shown = dispatcher(web).script()
         assertEquals("<untrusted>\n\"" + "x".repeat(EVAL_RESULT_MAX_CHARS - 27) + "\n</untrusted>", shown.s("result"))

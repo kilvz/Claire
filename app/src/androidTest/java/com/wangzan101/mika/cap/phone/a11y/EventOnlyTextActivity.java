@@ -7,7 +7,7 @@ import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.LinearLayout;
 
-/** 自己画字的显示屏(有的系统计算器这样):节点上读不到文字,只在变化时用事件报出来。点一下多一个 7,长按清空。 */
+/** A display that draws its own text (like some system calculators): text cannot be read from nodes, only reported via events when it changes. Tap to add another 7, long-press to clear. */
 public class EventOnlyTextActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {

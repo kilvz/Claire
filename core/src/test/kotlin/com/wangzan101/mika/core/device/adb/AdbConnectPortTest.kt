@@ -113,7 +113,7 @@ class AdbConnectPortTest {
 
     @Test
     fun rejectedEverywhereIsUnauthorized() = runTest {
-        // 唯一一个回话的端口试两次都拒,其余是旧端口,扫本机也找不到别的 adbd:钥匙确实不被认,要重新配对
+        // The only port that responds rejects twice; the rest are stale ports, and scanning localhost finds no other adbd: the key really isn't accepted, so re-pairing is needed
         val scanner = FakeScanner(mapOf("127.0.0.1" to listOf(41000)), emptySet())
         val port = AdbConnectPort(
             { 4000 }, { _, _ -> listOf(5000) }, Cache(3000),
@@ -127,13 +127,13 @@ class AdbConnectPortTest {
         }
         assertEquals(listOf(3000, 4000, 4000, 5000), attempts)
         assertEquals(listOf("127.0.0.1"), scanner.swept)
-        // 拒过我们的端口已经试过,扫描时跳过
+        // Ports that rejected us have already been tried, so skip them during the scan
         assertTrue(4000 in scanner.skipped)
     }
 
     @Test
     fun aStaleEndpointThatRejectsStillLetsTheScanFindTheCurrentPort() = runTest {
-        // 缓存的旧端口上还有服务回话、却不认当前钥匙;adbd 已经换到 41000
+        // The cached stale port still has a service responding, but it doesn't accept the current key; adbd has already moved to 41000
         val scanner = FakeScanner(mapOf("127.0.0.1" to listOf(4000, 41000)), setOf(AdbEndpoint("127.0.0.1", 41000)))
         val cache = Cache(4000)
         val seen = mutableListOf<ConnectCandidates>()

@@ -1,6 +1,6 @@
 ---
 name: page-translate
-description: Translate the foreign-language web page currently open in the Mika browser into the language the user wants (Simplified Chinese by default; Traditional Chinese, English, Japanese, Korean or any other language is also possible). Use when the user says "translate this page", "what does this page say, translate it", "translate into English", "convert to Traditional", "translate this piece of foreign text"; also for translating only a short passage the user selected.
+description: Translate the foreign-language web page currently open in the Claire browser into the language the user wants (Simplified Chinese by default; Traditional Chinese, English, Japanese, Korean or any other language is also possible). Use when the user says "translate this page", "what does this page say, translate it", "translate into English", "convert to Traditional", "translate this piece of foreign text"; also for translating only a short passage the user selected.
 ---
 
 # Page translation

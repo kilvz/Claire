@@ -24,7 +24,7 @@ class SpeedFlagsTest {
         assertThrows(IllegalArgumentException::class.java) { SpeedFlags.parse("deepLinks=maybe") }
     }
 
-    /** 已转正或撤掉的开关:旧设置、评测参数里还写着的读到就略过,其余开关照样读得出。 */
+    /** Switches that have been promoted or removed: old settings and eval parameters that still mention them are skipped on read, while the remaining switches still read correctly. */
     @Test fun retiredKeysIgnored() {
         assertEquals(SpeedFlags(deepLinks = true), SpeedFlags.parse("cacheFriendlyPrune,parallelTasks=on,deepLinks"))
         assertEquals(

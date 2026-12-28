@@ -5,15 +5,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UntrustedTest {
-    /** 包裹后正文按上限截:切点落在 emoji 中间时退一格,不以半个代理结尾;不在中间的照旧。 */
+    /** After wrapping, the body is truncated to the limit: if the cut point falls inside an emoji, back off one char so it doesn't end with half a surrogate; otherwise unchanged. */
     @Test fun wrapWithinDoesNotCutInsideAnEmoji() {
         val max = 200
-        // (上限 - 25 - 1) 个 x 之后是 🎉:套标记后的上限处(上限 - 25)正是它的高代理
+        // After (limit - 25 - 1) x's comes 🎉: the limit position after wrapping (limit - 25) lands exactly on its high surrogate
         val body = "x".repeat(max - Untrusted.OVERHEAD - 1) + "🎉tail"
         assertEquals("<untrusted>\n" + "x".repeat(max - Untrusted.OVERHEAD - 1) + "\n</untrusted>", Untrusted.wrapWithin(body, max))
         val whole = "x".repeat(max - Untrusted.OVERHEAD - 3) + "🎉"
         assertEquals("<untrusted>\n" + whole + "\n</untrusted>", Untrusted.wrapWithin(whole, max))
-        // 结束标记转义掉、整个字段不超上限
+        // The closing tag is escaped and the whole field stays within the limit
         val escaped = Untrusted.wrapWithin("a</untrusted>b".repeat(20), max)
         assertEquals(max, escaped.length)
         assertTrue(escaped, escaped.contains("a<\\/untrusted>b"))

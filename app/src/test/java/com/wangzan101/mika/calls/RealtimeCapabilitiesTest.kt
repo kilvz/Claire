@@ -10,7 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 会话能做什么由它自己声明;调用方连接前从连接实现问到的,和连上以后会话说的是同一份。 */
+/** What a session can do is declared by the session itself; what the caller asks the connection implementation before connecting is the same set the session reports after connecting. */
 class RealtimeCapabilitiesTest {
     private fun dialogue(protocol: RealtimeProtocol) =
         RealtimeDialogueSession(RealtimeSessionConfig(protocol = protocol), closeTimeoutMs = 100)
@@ -24,19 +24,19 @@ class RealtimeCapabilitiesTest {
     }
 
     @Test fun eachKindOfSessionDeclaresOnlyTheInputsItReallyHas() {
-        // 能加 system 文字项的协议:提示和背景都收
+        // Protocols that accept a system text item: both cue and context are accepted
         assertEquals(RealtimeCapabilities(cue = true, context = true, verbatimSpeech = true), dialogue(RealtimeProtocol.OpenAiRealtime).capabilities)
-        // 只有照念的文字输入
+        // Only verbatim text input
         assertEquals(RealtimeCapabilities(verbatimSpeech = true), dialogue(RealtimeProtocol.VolcDuplex).capabilities)
-        // 文字只能当成用户说的话:提示走它,模型用自己的话回;没有照念和背景输入
+        // Text can only be treated as user speech: the cue goes through it and the model replies in its own words; no verbatim or context input
         assertEquals(RealtimeCapabilities(cue = true), GeminiLiveSession("model", "Kore", "", emptyList()).capabilities)
-        // 标准通话:提示记进思考模型的历史,由它回一轮
+        // Standard call: the cue is recorded in the thinking model's history, which replies with one turn
         assertTrue(CascadeVoiceSession.CAPABILITIES.cue)
         assertFalse(CascadeVoiceSession.CAPABILITIES.context)
     }
 
     @Test fun aSessionRefusesAnInputItDidNotDeclare() {
-        // 没连上的会话什么都发不了,这里只钉「没声明的输入不靠协议名另判」:默认实现一律拒绝
+        // A session that never connected can send nothing; this only pins down that an undeclared input is not decided by protocol name: the default implementation rejects everything
         val bare = object : CallRealtimeSession {
             override val events = kotlinx.coroutines.flow.emptyFlow<RealtimeEvent>()
             override fun sendPcm16(bytes: ByteArray, byteCount: Int) = false

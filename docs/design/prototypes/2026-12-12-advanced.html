@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>高级（第一步）：东西放回该在的地方，高级只留真正高级的</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Advanced (Step 1): Put things back where they belong; Advanced keeps only what's truly advanced</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -64,43 +64,43 @@ svg{width:22px;height:22px;fill:none;stroke:#1C1C1E;stroke-width:1.7;stroke-line
 .notes table{border-collapse:collapse;margin-top:6px}
 .notes td,.notes th{border:1px solid #CFCFD6;padding:4px 10px;font-size:13.5px;text-align:left;vertical-align:top}
 </style></head><body>
-<h1>高级（第一步）：东西放回该在的地方，高级只留真正高级的</h1>
-<p class="lead">现在的「高级」按技术类型分了 5 组、7 张卡，装着 9 行，其中好几样是用户平时就会找的：网页搜索、让 Mika 别掉线的几个开关、Mika 能读哪些文件夹、完全退出。这一步只挪位置、不改功能：每样东西搬到用户会去找它的那一页，网页搜索的大弹窗改成子页；「高级」剩两组。子页内部的整理（开发者选项、文件与计算环境、插件页）放第二步。黄底是新挪进来或改了的地方。</p>
+<h1>Advanced (Step 1): Put things back where they belong; Advanced keeps only what's truly advanced</h1>
+<p class="lead">Today's "Advanced" is split into 5 groups and 7 cards by technical type, holding 9 rows, several of which users look for in everyday use: web search, the switches that keep Claire from dropping offline, which folders Claire can read, and quit completely. This step only moves things, without changing functionality: each item moves to the page where users would look for it, and the big web search dialog becomes a subpage; "Advanced" is left with two groups. Tidying inside the subpages (developer options, files and compute environment, plugins page) comes in step 2. Yellow background marks what was newly moved in or changed.</p>
 
-<h2>1. 高级</h2>
+<h2>1. Advanced</h2>
 <div class="row" id="adv"></div>
 
-<h2>2. 设置首页「模型」组：接收网页搜索</h2>
-<p class="sub2">网页搜索是 Mika 的一项能力，和模型一样是选服务商、填密钥；放在模型下面，一眼能看到它开没开。</p>
+<h2>2. Settings home "Model" group: receives web search</h2>
+<p class="sub2">Web search is one of Claire's capabilities; like models, it means choosing a provider and entering a key. Placed under Model, you can see at a glance whether it's on.</p>
 <div class="row" id="home"></div>
 
-<h2>3. 网页搜索：弹窗改成子页</h2>
-<p class="sub2">弹窗里塞了总开关、Google 接地、7 个服务商、密钥、链接和说明，挤成一团。改成子页：开关在顶上，服务商一行一个、各带一句说明，密钥跟着选中的服务商。</p>
+<h2>3. Web search: dialog becomes a subpage</h2>
+<p class="sub2">The dialog crammed in a master switch, Google grounding, 7 providers, keys, links and explanations, all squeezed together. Now a subpage: the switch is at the top, one provider per row each with a one-line description, and the key follows the selected provider.</p>
 <div class="row" id="search"></div>
 
-<h2>4. 手机操作：接收「恢复与修复」和「手机目录」</h2>
-<p class="sub2">恢复与修复里那几个开关都是「让 Mika 一直能操作这台手机」，和这页说的是同一件事；手机目录是「Mika 能读哪些文件夹」，和「手机数据」同一类。</p>
+<h2>4. Phone control: receives "Recovery & Repair" and "Phone folders"</h2>
+<p class="sub2">The switches in Recovery & Repair are all about "keeping Claire able to operate this phone", which is the same thing this page covers; Phone folders is "which folders Claire can read", the same category as "Phone data".</p>
 <div class="row" id="phone"></div>
 
-<h2>5. 插件：接收环境变量；暂停 Mika：接收完全退出</h2>
+<h2>5. Plugins: receives Environment variables; Pause Claire: receives Quit completely</h2>
 <div class="row" id="misc"></div>
 
 <div class="notes">
-<h4>挪到哪</h4>
+<h4>Where things move</h4>
 <table>
-<tr><th>现在在「高级」里</th><th>挪到</th><th>理由</th></tr>
-<tr><td>网页搜索（弹窗）</td><td>设置首页「模型」组，接在「模型」后面；改成子页</td><td>是能力，和模型一样选服务商、填密钥</td></tr>
-<tr><td>恢复与修复：从最近任务中隐藏、替我打开无障碍、不受省电限制、重启后自动恢复、自动打开无线调试、了解这几项在做什么</td><td>手机操作页，新组「保持在线」</td><td>都是让 Mika 别掉线；从最近任务中隐藏也是为了不被顺手划掉</td></tr>
-<tr><td>恢复与修复：兼容性自检</td><td>留在「高级」</td><td>出问题时排查用</td></tr>
-<tr><td>手机目录</td><td>手机操作页，接在「手机数据」下面，叫「文件夹」</td><td>都是 Mika 能直接读什么</td></tr>
-<tr><td>环境变量</td><td>插件页里一行</td><td>只给插件脚本和提示词钩子用</td></tr>
-<tr><td>完全退出 Mika</td><td>暂停 Mika 页，暂停卡片下面</td><td>两种「停下 Mika」放一起，区别一眼看清</td></tr>
+<tr><th>Currently in "Advanced"</th><th>Moves to</th><th>Reason</th></tr>
+<tr><td>Web search (dialog)</td><td>Settings home "Models" group, right after "Models"; turn into a subpage</td><td>It's a capability: pick a provider and enter a key, just like models</td></tr>
+<tr><td>Recovery & Repair: Hide from recents, Turn on accessibility for me, Ignore battery optimization, Auto-recover after reboot, Auto-enable wireless debugging, Learn what these do</td><td>Phone control page, new group "Stay online"</td><td>All keep Claire from dropping offline; hiding from recents also stops it being swiped away by accident</td></tr>
+<tr><td>Recovery & Repair: Compatibility self-check</td><td>Stays in "Advanced"</td><td>For troubleshooting when something goes wrong</td></tr>
+<tr><td>Phone directory</td><td>Phone actions page, right below "Phone data", called "Folders"</td><td>Both are about what Claire can read directly</td></tr>
+<tr><td>Environment variables</td><td>One row in the Plugins page</td><td>Only for plugin scripts and prompt hooks</td></tr>
+<tr><td>Quit Claire completely</td><td>Pause Claire page, below the pause card</td><td>Both ways to "stop Claire" side by side, so the difference is clear at a glance</td></tr>
 </table>
-<h4>不变的</h4>
+<h4>What stays the same</h4>
 <ul>
-<li>每个开关、每个子页做的事都不变；只是入口换了地方。</li>
-<li>设置搜索照旧能搜到每一项，路径跟着换成新位置（比如「设置 › 手机操作」）。</li>
-<li>恢复与修复页不再单独存在；它的状态提示（上次自动重启过无障碍、各品牌的提示）跟着开关一起挪到手机操作页。</li>
+<li>Every switch and every subpage does the same thing; only the entry point moved.</li>
+<li>Settings search still finds every item, with paths updated to the new location (e.g. "Settings › Phone actions").</li>
+<li>The Recovery & repair page no longer exists on its own; its status hints (accessibility was last auto-restarted, brand-specific tips) move to the Phone actions page along with the switches.</li>
 </ul>
 </div>
 
@@ -138,87 +138,87 @@ const gap='<div class="gap"></div>';
 const phone=(title,body)=>`<div class="phone"><div class="top">${title}</div>${body}</div>`;
 const col=(h,cap,ph)=>`<div class="col"><h3>${h}</h3>${ph}${cap?`<div class="cap">${cap}</div>`:''}</div>`;
 
-/* 1. 高级 */
-const advBefore=lab('扩展')+card([r('spark','插件',{value:'0 个插件',chev:true})])+gap+card([r('code','环境变量',{chev:true})])
- +lab('网络')+card([r('link','网络代理',{sub:'调模型、下更新、内置浏览器和命令都走它',value:'未设置',chev:true}),r('globe','网页搜索',{value:'已关闭',chev:true})])
- +lab('运行环境')+card([r('term','文件与计算环境',{value:'已就绪',chev:true}),r('folder','手机目录',{chev:true})])
- +lab('维护')+card([r('wrench','恢复与修复',{chev:true})])
- +lab('开发者')+card([r('code','开发者选项',{chev:true})])+gap
- +card([r('power','完全退出 Mika',{bad:true,chev:true})],'停止后台任务，收起悬浮胶囊');
-const advAfter=lab('扩展')+card([r('spark','插件',{value:'0 个插件',chev:true}),r('term','文件与计算环境',{value:'已就绪',chev:true}),r('key','Root',{sub:'有 root 的手机才出现',chev:true})])
- +lab('其他')+card([r('link','网络代理',{value:'未设置',chev:true}),r('bug','兼容性自检',{chev:true,hl:true}),r('code','开发者选项',{chev:true})]);
+/* 1. Advanced */
+const advBefore=lab('Extensions')+card([r('spark','Plugins',{value:'0 plugins',chev:true})])+gap+card([r('code','Environment variables',{chev:true})])
+ +lab('Network')+card([r('link','Network proxy',{sub:'Used for model calls, updates, built-in browser and commands',value:'Not set',chev:true}),r('globe','Web search',{value:'Off',chev:true})])
+ +lab('Runtime environment')+card([r('term','File & compute environment',{value:'Ready',chev:true}),r('folder','Phone directories',{chev:true})])
+ +lab('Maintenance')+card([r('wrench','Recovery & repair',{chev:true})])
+ +lab('Developer')+card([r('code','Developer options',{chev:true})])+gap
+ +card([r('power','Quit Claire completely',{bad:true,chev:true})],'Stops background tasks and hides the floating capsule');
+const advAfter=lab('Extensions')+card([r('spark','Plugins',{value:'0 plugins',chev:true}),r('term','File & compute environment',{value:'Ready',chev:true}),r('key','Root',{sub:'Only shown on rooted phones',chev:true})])
+ +lab('Other')+card([r('link','Network proxy',{value:'Not set',chev:true}),r('bug','Compatibility self-check',{chev:true,hl:true}),r('code','Developer options',{chev:true})]);
 document.getElementById('adv').innerHTML=
- col('现在','5 组、7 张卡、9 行；点下去有的是页、有的是弹窗',phone('高级',advBefore))
- +col('改后','两组；每行都进子页',phone('高级',advAfter));
+ col('Now','5 groups, 7 cards, 9 rows; some open pages, some open dialogs',phone('Advanced',advBefore))
+ +col('After','Two groups; every row opens a subpage',phone('Advanced',advAfter));
 
-/* 2. 首页模型组 */
+/* 2. Home model group */
 document.getElementById('home').innerHTML=
- col('现在','',phone('设置',lab('模型')+card([r('spark','模型',{value:'DeepSeek',chev:true})])+lab('连接与授权')+card([r('phone','手机操作',{value:'可用',chev:true})])))
- +col('改后','',phone('设置',lab('模型')+card([r('spark','模型',{value:'DeepSeek',chev:true}),r('globe','网页搜索',{value:'已关闭',chev:true,hl:true})])+lab('连接与授权')+card([r('phone','手机操作',{value:'可用',chev:true})])));
+ col('Now','',phone('Settings',lab('Model')+card([r('spark','Model',{value:'DeepSeek',chev:true})])+lab('Connections & authorization')+card([r('phone','Phone actions',{value:'Available',chev:true})])))
+ +col('After','',phone('Settings',lab('Model')+card([r('spark','Model',{value:'DeepSeek',chev:true}),r('globe','Web search',{value:'Off',chev:true,hl:true})])+lab('Connections & authorization')+card([r('phone','Phone actions',{value:'Available',chev:true})])));
 
-/* 3. 网页搜索 */
+ /* 3. Web search */
 const dlg=`<div class="dim"></div><div class="dialog" style="position:relative">
-<h4>网页搜索</h4>
-<div class="dr">启用网页搜索 ${sw(false)}</div>
-<div class="dr"><div>Google 搜索接地（Gemini）<small>Google 搜索接地在 DeepSeek 上不可用，它需要 Gemini 主模型。</small></div>${sw(false)}</div>
-<small>搜索服务</small>
+ <h4>Web search</h4>
+ <div class="dr">Enable web search ${sw(false)}</div>
+ <div class="dr"><div>Google Search grounding (Gemini)<small>Google Search grounding isn't available on DeepSeek; it requires a Gemini main model.</small></div>${sw(false)}</div>
+<small>Search services</small>
 <div class="chips"><span>Google Search</span><span class="on">You.com</span><span>Jina</span><span>Exa</span><span>DeepSeek</span><span>SearXNG</span><span>Ollama</span></div>
-<small>不填密钥用免费接口（每天 100 次），填了走付费接口。</small>
-<small style="margin-top:6px">API 密钥（可选）</small><div class="in"></div>
-<div style="color:#3B7CF5;font-size:13.5px">获取 API 密钥</div>
-<small style="margin-top:8px">密钥会加密保存在本机。搜索结果按不可信内容处理。</small>
-<div class="btns"><span>取消</span><span>保存</span></div></div>`;
-const searchPage=card([r(null,'网页搜索',{sub:'让 Mika 能上网查资料',right:sw(true)})])
- +lab('搜索服务')+card([
-   rr('You.com',true,'不填密钥每天免费 100 次'),
-   rr('Google 搜索接地',false,'要 Gemini 主模型'),
-   rr('DeepSeek',false,'可以和对话共用密钥'),
-   rr('Jina',false,'要密钥'),
-   rr('Exa',false,'要密钥'),
-   rr('Ollama',false,'要密钥（免费账号即可）'),
-   rr('SearXNG',false,'填你自建的实例地址'),
+ <small>Without a key, the free endpoint is used (100 requests per day); with a key, the paid endpoint is used.</small>
+ <small style="margin-top:6px">API key (optional)</small><div class="in"></div>
+ <div style="color:#3B7CF5;font-size:13.5px">Get API key</div>
+ <small style="margin-top:8px">Keys are stored encrypted on this device. Search results are treated as untrusted content.</small>
+ <div class="btns"><span>Cancel</span><span>Save</span></div></div>`;
+ const searchPage=card([r(null,'Web Search',{sub:'Let Claire look things up online',right:sw(true)})])
+  +lab('Search services')+card([
+    rr('You.com',true,'Free 100 searches a day without a key'),
+    rr('Google Search grounding',false,'Requires Gemini as the main model'),
+    rr('DeepSeek',false,'Can share the key with chat'),
+    rr('Jina',false,'Requires a key'),
+    rr('Exa',false,'Requires a key'),
+    rr('Ollama',false,'Requires a key (free account is fine)'),
+    rr('SearXNG',false,'Enter your self-hosted instance URL'),
  ])
- +lab('You.com')+card([`<div class="field"><label>API 密钥（可选）</label><div class="in">粘贴密钥</div><div class="link">去 You.com 获取</div></div>`],'密钥加密存在本机。');
+  +lab('You.com')+card([`<div class="field"><label>API key (optional)</label><div class="in">Paste key</div><div class="link">Get one at You.com</div></div>`],'Keys are stored encrypted on this device.');
 document.getElementById('search').innerHTML=
- col('现在：弹窗','',`<div class="phone" style="height:700px"><div class="top">高级</div>${dlg}</div>`)
- +col('改后：子页','服务商一行一个；密钥那组跟着选中的服务商变',phone('网页搜索',searchPage));
+  col('Now: dialog','',`<div class="phone" style="height:700px"><div class="top">Advanced</div>${dlg}</div>`)
+ +col('After: subpage','One provider per row; the key fields follow the selected provider',phone('Web search',searchPage));
 
-/* 4. 手机操作 */
-const recBefore=card([r('eyeoff','从最近任务中隐藏',{right:sw(false)})])+gap+card([
-  r('hand','替我打开无障碍',{sub:'上次在 16:07 自动重启过无障碍服务。',right:sw(true)}),
-  r('sun','不受省电限制',{right:sw(true)}),
-  r('wrench','重启后自动恢复',{right:sw(true)}),
-  r('refresh','自动打开无线调试',{right:sw(true)}),
-  r('info','了解这几项在做什么',{chev:true}),
- ])+gap+card([r('bug','兼容性自检',{chev:true})]);
-const phoneAfter=lab('Mika 怎么操作手机')+card([
-  r('hand','无障碍服务',{value:'已开启'}),
-  r('link','内置助手',{sub:'无线调试',value:'已就绪',chev:true}),
-  r('data','手机数据',{sub:'短信、通话记录等 11 项',value:'可以直接读'}),
-  r('folder','文件夹',{sub:'Alarms',value:'1 个',chev:true,hl:true}),
+/* 4. Phone control */
+const recBefore=card([r('eyeoff','Hide from recent tasks',{right:sw(false)})])+gap+card([
+  r('hand','Open accessibility for me',{sub:'Accessibility service was auto-restarted at 16:07 last time.',right:sw(true)}),
+  r('sun','Ignore battery optimization',{right:sw(true)}),
+  r('wrench','Auto-restore after reboot',{right:sw(true)}),
+  r('refresh','Auto-enable wireless debugging',{right:sw(true)}),
+  r('info','Learn what these do',{chev:true}),
+ ])+gap+card([r('bug','Compatibility self-check',{chev:true})]);
+const phoneAfter=lab('How Claire controls your phone')+card([
+  r('hand','Accessibility service',{value:'On'}),
+  r('link','Built-in assistant',{sub:'Wireless debugging',value:'Ready',chev:true}),
+  r('data','Phone data',{sub:'SMS, call log and more — 11 items',value:'Read directly'}),
+  r('folder','Folders',{sub:'Alarms',value:'1',chev:true,hl:true}),
  ])
- +lab('保持在线')+card([
-  r('hand','替我打开无障碍',{sub:'上次在 16:07 自动重启过无障碍服务',right:sw(true),hl:true}),
-  r('sun','不受省电限制',{right:sw(true),hl:true}),
-  r('wrench','重启后自动恢复',{right:sw(true),hl:true}),
-  r('refresh','自动打开无线调试',{right:sw(true),hl:true}),
-  r('eyeoff','从最近任务中隐藏',{right:sw(false),hl:true}),
-  r('info','了解这几项在做什么',{chev:true,hl:true}),
+  +lab('Stay online')+card([
+   r('hand','Turn on accessibility for me',{sub:'Accessibility service was auto-restarted at 16:07 last time',right:sw(true),hl:true}),
+   r('sun','Bypass battery limits',{right:sw(true),hl:true}),
+   r('wrench','Auto-restore after reboot',{right:sw(true),hl:true}),
+   r('refresh','Auto-enable wireless debugging',{right:sw(true),hl:true}),
+   r('eyeoff','Hide from recents',{right:sw(false),hl:true}),
+   r('info','Learn what these do',{chev:true,hl:true}),
  ])
- +lab('操作时')+card([r('phone','自动跳过开屏广告',{right:sw(true)})]);
+  +lab('While operating')+card([r('phone','Auto-skip splash ads',{right:sw(true)})]);
 document.getElementById('phone').innerHTML=
- col('现在：恢复与修复（在高级里）','',phone('恢复与修复',recBefore))
- +col('现在：手机操作','',phone('手机操作',lab('Mika 怎么操作手机')+card([r('hand','无障碍服务',{value:'已开启'}),r('link','内置助手',{sub:'无线调试',value:'已就绪',chev:true}),r('data','手机数据',{sub:'短信、通话记录等 11 项',value:'可以直接读'})])+lab('操作时')+card([r('phone','自动跳过开屏广告',{right:sw(true)})])))
- +col('改后：手机操作','加「文件夹」一行和「保持在线」一组',phone('手机操作',phoneAfter));
+  col('Now: Recovery & repair (in Advanced)','',phone('Recovery & repair',recBefore))
+  +col('Now: Phone actions','',phone('Phone actions',lab('How Claire operates the phone')+card([r('hand','Accessibility service',{value:'On'}),r('link','Built-in assistant',{sub:'Wireless debugging',value:'Ready',chev:true}),r('data','Phone data',{sub:'SMS, call logs and more — 11 items',value:'Read directly'})])+lab('While operating')+card([r('phone','Auto-skip splash ads',{right:sw(true)})])))
+  +col('After: Phone actions','Add a "Folders" row and a "Stay online" group',phone('Phone actions',phoneAfter));
 
-/* 5. 插件 + 暂停 */
-const pluginsAfter=card([r('plus','安装插件',{chev:true}),r('code','环境变量',{sub:'给插件脚本用',value:'0 个',chev:true,hl:true})])
- +`<div class="lab">还没有插件</div>`;
-const pauseAfter=card([`<div class="hero"><div class="ic">${ic('pause')}</div><b>Mika 运行中</b><p>暂停后不接新任务、不跑计划，直到你恢复。</p><div class="btn">暂停</div><div class="hint">不卸载、不删除任何东西，配对也留着。</div></div>`])
- +lab('只是现在退出')+card([r('power','完全退出 Mika',{sub:'停下任务、收起悬浮胶囊；下次打开就回来',bad:true,hl:true})])
- +lab('Mika 用到的')+card([r('hand','无障碍',{value:'已开启'}),r('wrench','无线调试',{value:'已开启'}),r('phone','手机助手',{value:'运行中'})]);
+/* 5. Plugins + Pause */
+const pluginsAfter=card([r('plus','Install plugins',{chev:true}),r('code','Environment variables',{sub:'For plugin scripts',value:'0',chev:true,hl:true})])
+ +`<div class="lab">No plugins yet</div>`;
+const pauseAfter=card([`<div class="hero"><div class="ic">${ic('pause')}</div><b>Claire is running</b><p>When paused, no new tasks and no scheduled runs until you resume.</p><div class="btn">Pause</div><div class="hint">Nothing is uninstalled or deleted, and pairing stays intact.</div></div>`])
+ +lab('Just quit for now')+card([r('power','Quit Claire completely',{sub:'Stops tasks and hides the floating capsule; it comes back next time you open it',bad:true,hl:true})])
+ +lab('What Claire uses')+card([r('hand','Accessibility',{value:'On'}),r('wrench','Wireless debugging',{value:'On'}),r('phone','Phone assistant',{value:'Running'})]);
 document.getElementById('misc').innerHTML=
- col('改后：插件','环境变量从高级挪进来',phone('插件',pluginsAfter))
- +col('改后：暂停 Mika','完全退出接在暂停卡片下面',phone('暂停 Mika',pauseAfter));
+  col('After: Plugins','Environment variables moved in from Advanced',phone('Plugins',pluginsAfter))
+ +col('After: Pause Claire','Quit completely sits below the pause card',phone('Pause Claire',pauseAfter));
 </script>
 </body></html>

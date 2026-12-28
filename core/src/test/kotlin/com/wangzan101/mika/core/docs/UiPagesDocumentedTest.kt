@@ -5,29 +5,29 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 用户能打开的页面,docs/dev 下总要有一处写到它:界面里的页面是 `Route` 的枚举项(`app/ui/Navigation.kt`),
- * 自成一个窗口的页面是清单里登记的 activity(`AndroidManifest.xml`,activity-alias 只是同一页的别名,不算)。
+ * Every page the user can open must be mentioned somewhere under docs/dev: in-app pages are entries of the `Route` enum (`app/ui/Navigation.kt`),
+ * pages that are their own window are activities registered in the manifest (`AndroidManifest.xml`; an activity-alias is just an alias of the same page and doesn't count).
  *
- * [DocsConsistencyTest] 查的是「文档提到的东西在不在」,这条反过来:代码里有的页面,文档写没写。
- * 加了一页却没写进文档时这里失败,写一句到 docs/dev/ui.md(或这一页该归的那份文档)即可。
- * 文档里用别的说法指它(`Route.Plans` 写成「定时任务」)时登记进 [NAMED];不给人看的入口(只转个手就结束、不画界面)登记进 [NOT_A_PAGE]。
- * 两张表里的页面在代码里没了也会失败,免得表越攒越旧。
+ * [DocsConsistencyTest] checks "does what the docs mention exist"; this test goes the other way: is every page in the code documented.
+ * Adding a page without documenting it fails here; just write a line in docs/dev/ui.md (or whichever doc the page belongs to).
+ * If the docs refer to it by another name (`Route.Plans` written as "scheduled tasks"), register it in [NAMED]; entries not shown to the user (they just forward and finish without drawing UI) go in [NOT_A_PAGE].
+ * Pages in either table that no longer exist in the code also fail, so the tables don't grow stale.
  */
 class UiPagesDocumentedTest {
     private val root = File("..").canonicalFile
 
-    /** docs/dev 下所有文档连起来的正文;页面写在哪一份由各自的归属决定(界面在 ui.md,网页接管这类在 capabilities.md)。 */
+    /** The concatenated text of all docs under docs/dev; which doc a page lives in depends on its category (UI in ui.md, web takeover and the like in capabilities.md). */
     private val docs by lazy {
         File(root, "docs/dev").listFiles()?.filter { it.extension == "md" }.orEmpty().joinToString("\n") { it.readText() }
     }
 
-    /** 界面里的页面:`enum class Route { Chat, Settings, … }`。 */
+    /** In-app pages: `enum class Route { Chat, Settings, … }`. */
     private val routes by lazy {
         val text = File(root, "app/src/main/java/com/wangzan101/mika/ui/Navigation.kt").readText()
         ENUM.find(text)?.groupValues?.get(1).orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
     }
 
-    /** 自成一个窗口的页面:清单里的 `<activity android:name=".ui.terminal.TerminalActivity">`,取最后一段类名。 */
+    /** Pages that are their own window: the `<activity android:name=".ui.terminal.TerminalActivity">` entries in the manifest; take the last segment of the class name. */
     private val activities by lazy {
         val manifest = File(root, "app/src/main/AndroidManifest.xml").readText()
         ACTIVITY.findAll(manifest).map { it.groupValues[1].substringAfterLast('.') }.toList()
@@ -58,7 +58,7 @@ class UiPagesDocumentedTest {
     }
 
     @Test fun everyRegisteredWordingIsActuallyInTheDocs() {
-        // 登记了说法却没人写,等于这一页还是没文档
+        // A wording is registered but nobody wrote it — that page still has no docs
         val unwritten = NAMED.filterValues { it !in docs }
         assertTrue("NAMED 里这些说法 docs/dev 里找不到:\n" + unwritten.entries.joinToString("\n") { "  ${it.key} → ${it.value}" }, unwritten.isEmpty())
     }
@@ -66,19 +66,19 @@ class UiPagesDocumentedTest {
     private companion object {
         private val ENUM = Regex("""enum class Route \{([^}]*)}""")
 
-        /** activity-alias 写的是同一个页面的另一个名字(`<activity-alias` 不匹配这里的 `<activity` 加空白)。 */
+        /** activity-alias gives another name for the same page (`<activity-alias` doesn't match `<activity` plus whitespace here). */
         private val ACTIVITY = Regex("""<activity\s[^>]*?android:name="\.([\w.]+)"""", RegexOption.DOT_MATCHES_ALL)
 
-        /** 文档里不写类名、用这个说法指它的页面。 */
+        /** Pages the docs refer to by this wording instead of the class name. */
         private val NAMED = mapOf(
             "RealtimeVoice" to "real-time voice",
             "MiniAppImportActivity" to "mini app",
             "MikaAssistActivity" to "default digital assistant",
         )
 
-        /** 不画界面的入口:转个手就结束,没有可写的页面。 */
+        /** Entries that draw no UI: they just hand off and finish, so there is no page to document. */
         private val NOT_A_PAGE = setOf(
-            // 通知的 PendingIntent 落点,收下就结束
+            // Landing point for the notification's PendingIntent; it just receives and finishes
             "SelfNotificationActivity",
         )
     }

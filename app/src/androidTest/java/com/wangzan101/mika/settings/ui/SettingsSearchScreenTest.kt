@@ -36,7 +36,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 设置首页的搜索:按界面语言(这里是简体中文)的标题找,点结果去对应的页,能力不在的入口不出现。 */
+/** Search on the settings home page: find entries by their titles in the UI language (Simplified Chinese here), tap a result to go to the corresponding page, and entries for unavailable capabilities do not appear. */
 @RunWith(AndroidJUnit4::class)
 class SettingsSearchScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -62,7 +62,7 @@ class SettingsSearchScreenTest {
         home(setOf(SettingsRequirement.Sandbox))
         compose.onNodeWithTag("settings-search-input").performTextInput("计算环境")
         compose.onNodeWithTag("settings-search-sandbox").assertIsDisplayed()
-        // 搜索时首页的各组收起来
+        // When searching, the home page groups are collapsed
         compose.onNodeWithText("语言与外观").assertDoesNotExist()
         compose.onNodeWithTag("settings-search-sandbox").performClick()
         assertEquals(listOf<SettingsDestination>(SettingsDestination.Page(SettingsPage.Sandbox)), opened)

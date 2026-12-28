@@ -4,7 +4,7 @@ display: Alibaba
 packages: ["com.alibaba.wireless"]
 aliases: ["1688", "阿里巴巴", "阿里巴巴1688", "阿里1688"]
 sites: ["1688.com"]
-open: 阿里巴巴
+open: Alibaba
 description: Wholesale procurement, finding product sources, factories, suppliers and one-piece dropshipping
 ---
 ## What it is

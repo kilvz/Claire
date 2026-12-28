@@ -24,7 +24,7 @@ import java.nio.file.attribute.PosixFilePermissions
 private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
 private fun args(def: ToolDef, b: JsonObjectBuilder.() -> Unit) = Args(def, buildJsonObject(b))
 
-/** 假的长驻进程:测试往 [out] 里写就是它的输出;关掉时流结束,退出码 [code]。 */
+/** Fake long-running process: anything the test writes to [out] is its output; when closed the stream ends, with exit code [code]. */
 private class FakeProcess(private val code: Int = 0) : SandboxProcess {
     val out = PipedOutputStream()
     private val inStream = PipedInputStream(out, 1 shl 16)
@@ -68,7 +68,7 @@ class SandboxEditAndJobsTest {
         assertEquals("3", read.s("totalLines"))
         assertEquals("3", read.s("nextLine"))
         val sha = read.s("sha256")
-        // 字节方式读也给同一个 sha256
+        // Reading in byte mode also returns the same sha256
         assertEquals(sha, tools.run { w, _ -> readFile(args(ReadFile.def) { put("path", "b.txt") }, w) }.content.s("sha256"))
 
         f.writeText("changed\n")
@@ -77,7 +77,7 @@ class SandboxEditAndJobsTest {
         val e1 = tools.run { w, _ -> editFile(args(EditFile.def) { put("path", "b.txt"); put("old", "changed"); put("new", "x"); put("expectedSha256", sha) }, w) }.content
         assertEquals("file_changed", e1.s("error"))
         assertEquals("changed\n", f.readText())
-        // 不给 expectedSha256 的老用法照旧
+        // Old usage without expectedSha256 still works as before
         val plain = tools.run { w, _ -> writeFile(args(WriteFile.def) { put("path", "b.txt"); put("content", "new") }, w) }.content
         assertEquals("true", plain.s("ok"))
         assertEquals("new", f.readText())
@@ -118,17 +118,17 @@ class SandboxEditAndJobsTest {
         suspend fun list(glob: String, recursive: Boolean = true) =
             tools.run { w, _ -> listFiles(args(ListFiles.def) { put("recursive", recursive); put("glob", glob) }, w) }
                 .content["entries"]!!.jsonArray.map { it.jsonObject.s("path") }
-        // 不带「/」的照旧按文件名比;带目录前缀的不会匹配到上一层
+        // Patterns without "/" still match by file name; ones with a directory prefix won't match the parent level
         assertEquals(listOf("/workspace/d/e/x.csv", "/workspace/top.csv"), list("*.csv"))
         assertEquals(listOf("/workspace/top.csv"), list("*.csv", recursive = false))
         assertEquals(listOf("/workspace/d/e/x.csv"), list("d/**/*.csv"))
-        // 「**/」写在 {} 里的照旧
+        // "**/" inside {} works as before
         assertEquals(listOf("/workspace/a/b.txt", "/workspace/d/e/x.csv"), list("{d/**/*.csv,a/*.txt}"))
         assertEquals(listOf("/workspace/d/e/x.csv", "/workspace/top.csv"), list("**/*.csv"))
         assertEquals(listOf("/workspace/a/b.txt", "/workspace/a/x/b.txt"), list("a/**/b.txt"))
         assertEquals(listOf("/workspace/a/b.txt", "/workspace/a/x/b.txt"), list("**/a/**/b.txt"))
         assertEquals(listOf("/workspace/d/e/x.csv", "/workspace/top.csv"), list("**/**/*.{csv,md}"))
-        // 走多深仍由 recursive 决定
+        // How deep it traverses is still decided by recursive
         assertEquals(listOf("/workspace/top.csv"), list("**/*.csv", recursive = false))
     }
 
@@ -165,13 +165,13 @@ class SandboxEditAndJobsTest {
         val o2 = t.jobOutput(args(JobOutput.def) { put("jobId", id); put("offset", o1.s("nextOffset").toInt()); put("waitSec", 5) }).content
         assertEquals("bye", o2.s("output"))
         var status = t.jobStatus(args(JobStatus.def) { put("jobId", id) }).content
-        // 读线程见到 EOF 才记成退出;等的是这件事发生,不给它定 1 秒的墙钟预算(忙的机器上会超)
+        // The reader thread only records exit after it sees EOF; we wait for that to happen instead of giving it a 1-second wall-clock budget (which a busy machine can exceed)
         val deadline = System.nanoTime() + 10_000_000_000L
         while (status.s("status") == "running" && System.nanoTime() < deadline) { Thread.sleep(20); status = t.jobStatus(args(JobStatus.def) { put("jobId", id) }).content }
         assertEquals("exited", status.s("status"))
         assertEquals("3", status.s("exitCode"))
 
-        // 至多 MAX_JOBS 个同时跑;任务结束全部停掉
+        // At most MAX_JOBS run concurrently; all are stopped when the task ends
         repeat(MAX_JOBS) { t.run { w, _ -> runCommand(args(RunCommand.def) { put("command", "sleep $it"); put("background", true) }, w) } }
         val over = t.run { w, _ -> runCommand(args(RunCommand.def) { put("command", "one more"); put("background", true) }, w) }.content
         assertEquals("too_many_jobs", over.s("error"))

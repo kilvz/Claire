@@ -17,7 +17,7 @@ import org.junit.Before
 import org.junit.Test
 import java.net.Socket
 
-/** 真的开一个端口(只绑本机回环),用 HTTP 客户端走一遍:门口、协议、交给前台的工具、近期连接的统计。 */
+/** Actually opens a port (bound only to the local loopback) and walks through it with an HTTP client: the gate, the protocol, tools handed to the frontend, and stats on recent connections. */
 class McpHostHttpTest {
     private val fake = FakeRemoteTasks()
     private val desk = FakeDesk()
@@ -50,7 +50,7 @@ class McpHostHttpTest {
         val (s1, sent) = post("""{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"mika_send","arguments":{"text":"tell me the Android version"}}}""")
         assertEquals(200, s1)
         assertTrue(sent, sent.contains("\"conversation\":\"c1\""))
-        // 老一代握手时报的名字,之后的调用接着认
+        // The name reported during the legacy handshake is still recognized by subsequent calls
         assertEquals("desk", (desk.sent.single()[0] as com.wangzan101.mika.core.remote.ExternalDesk.Caller).label)
         assertEquals("tell me the Android version", desk.sent.single()[1])
         val (_, read) = post("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mika_read","arguments":{"conversation":"c1","cursor":"cur1"}}}""")

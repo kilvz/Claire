@@ -1,7 +1,7 @@
 # On-device walkthrough evidence: sandbox storage tier settings (follow-up to #774)
 
 Device: Huawei Mate X2 (TET-AN50, API 31); package: app-debug.apk (built from this branch, based on main 3ad11d66).
-Pre-walkthrough check: the phone is unlocked, Mika is on the home project list, no tasks are running (screenshot from 2026-11-22 07:28 left in /tmp and not committed).
+Pre-walkthrough check: the phone is unlocked, Claire is on the home project list, no tasks are running (screenshot from 2026-11-22 07:28 left in /tmp and not committed).
 
 ## Timeline (2026-11-22 07:29–07:32)
 

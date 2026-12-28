@@ -50,7 +50,7 @@ class CapsuleDockTest {
     }
 
     @Test fun tuckedBallStartsAtThePhysicalEdge() {
-        // 从半圆拖出来的一颗贴着实边(看得见的从 0 起、到 1000 为止),之后从这儿跟手
+        // A ball dragged out of the semicircle hugs the physical edge (visible from 0 to 1000), then follows the finger from there
         assertEquals(-10, CapsuleDocking.tuckedX(DockSide.Left, area, 56))
         assertEquals(1010 - 56, CapsuleDocking.tuckedX(DockSide.Right, area, 56))
         assertEquals(-10, CapsuleDocking.dragX(CapsuleDocking.tuckedX(DockSide.Left, area, 56) - 400, area, 56))

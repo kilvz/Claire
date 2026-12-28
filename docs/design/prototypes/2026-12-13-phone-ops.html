@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>手机操作：只留状态、连接方式、文件夹、跳过广告</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Phone actions: keep only status, connection method, folder, skip ads</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tags */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -65,19 +65,19 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .rules{display:flex;gap:14px;max-width:1100px;margin-bottom:16px}.rules div{flex:1;background:#fff;border-radius:16px;padding:14px 16px;font-size:13px;line-height:1.7;color:#5F6068}.rules b{display:block;color:#1C1C1E;font-size:14px;margin-bottom:4px;font-weight:600}
 .keep{max-width:1100px;font-size:13px;line-height:1.8;color:#5F6068;background:#fff;border-radius:16px;padding:14px 18px}.keep b{color:#1C1C1E;font-weight:600}
 </style></head><body>
-<h1>手机操作：只留用户要管的三件事</h1>
-<div class="lead">用户要管的只有：Mika 现在能不能操作手机（不能就修好）、Mika 能读哪些文件夹、要不要替你跳过开屏广告。无障碍、内置助手、系统版本合成顶上一张状态卡；「保持在线」那几项是 Mika 为了不掉线自己要做的，改由内部决定，高级设置页整页去掉。左边是现在，右边是改后。图标和示例值是示意。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>内部决定，不再给选项</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Phone control: keep only the three things the user needs to manage</h1>
+<div class="lead">The user only needs to manage: whether Claire can control the phone right now (and fix it if not), which folders Claire can read, and whether to skip splash ads for you. Accessibility, the built-in assistant, and the system version are merged into one status card at the top; the "stay online" items are things Claire does itself to avoid dropping offline, so they are now decided internally, and the entire advanced settings page is removed. Left is now, right is after the change. Icons and sample values are illustrative.</div>
+<div class="legend"><span><i class="dot del"></i>Removed</span><span><i class="dot def"></i>Decided internally, no longer an option</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后各件事由谁决定</h2><div class="keep">
-<b>能不能操作手机</b>：顶上状态卡一句话说清。就绪写「可以操作这台手机」和经哪条路连着；不就绪写哪里坏了，带和设置首页同一个修复按钮。系统太旧、切 App 可能抢焦点也在这张卡里说。<br>
-<b>手机数据</b>：短信、通话记录等权限由 Mika 连上后自动补齐，这一行没有能做的事，删掉。<br>
-<b>保持在线四项</b>（替我打开无障碍、不受省电限制、重启后自动恢复、自动打开无线调试）：一直开着，不再给开关。想一次收回这些授权，用「连接方式」页最下面的「断开并收回授权」。<br>
-<b>Shizuku</b>：装好并授权就自动优先用它，用不了再退回无线调试；不再有「优先用 Shizuku」「不打开无线调试」两个开关。<br>
-<b>从最近任务中隐藏</b>：删掉，一直不隐藏（和现在的默认一样）。<br>
-<b>导入手机文件</b>：一直开着，聊天和任务里都能从手机里挑文件。
+<section><h2>After the change: who decides each thing</h2><div class="keep">
+<b>Can it control the phone</b>: the status card at the top says it in one sentence. When ready, it says "Can control this phone" and which route it is connected through; when not ready, it says what is broken, with the same fix button as the settings home page. System too old and switching apps may steal focus are also explained in this card.<br>
+<b>Phone data</b>: permissions such as SMS and call log are filled in automatically once Claire connects; there is nothing to do on this row, so it is removed.<br>
+<b>Four stay-online items</b> (turn on accessibility for me, not restricted by battery saver, auto-restore after reboot, auto-enable wireless debugging): always on, no more switches. To revoke all these grants at once, use "Disconnect and revoke grants" at the bottom of the "Connection method" page.<br>
+<b>Shizuku</b>: once installed and authorized, it is automatically preferred, falling back to wireless debugging if unavailable; the two switches "Prefer Shizuku" and "Don't turn on wireless debugging" are gone.<br>
+<b>Hide from recents</b>: removed, never hidden (same as the current default).<br>
+<b>Import phone files</b>: always on; you can pick files from the phone in both chats and tasks.
 </div></section>
 <script>
 const IC={
@@ -130,58 +130,58 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, note]
+   type: nav value+chevron | val read-only value | on/off toggle | radio selected | radio0 unselected | act action | danger red text
+   destination: del dev move chg new; empty = keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
-const ADV=(sub)=>({rows:[r('more','高级设置',sub,'nav','','new','')]});
+ const ADV=(sub)=>({rows:[r('more','Advanced settings',sub,'nav','','new','')]});
 const PAGES=[
-{id:'ops',title:'手机操作',h:'设置 › 手机操作',
- note:'6 行变成一张状态卡加 3 行。状态卡在最上面；「内置助手」改名「连接方式」，平时不用进去。',
+ {id:'ops',title:'Phone operations',h:'Settings › Phone operations',
+  note:'6 rows become one status card plus 3 rows. The status card is at the top; "Built-in assistant" is renamed "Connection method", and you don\'t normally need to go into it.',
  groups:[
- {rows:[r('check','可以操作这台手机','经无线调试连着','val','','new','合并无障碍、内置助手、系统版本的状态')]},
- {l:'Mika 怎么操作手机',rows:[
-  r('touch','无障碍服务','','val','已开启','del','合进状态卡'),
-  Object.assign(r('link','内置助手','无线调试','nav','已就绪','chg','改名「连接方式」'),{rn:'连接方式'}),
-  r('data','手机数据','短信、通话记录等 11 项','val','可以直接读','del','权限自动补齐，没有能做的事'),
-  r('folder','文件夹','Alarms','nav')]},
- {l:'平时',rows:[r('touch','自动跳过开屏广告','你自己打开 App 时替你点「跳过」','on')]},
- {rows:[r('more','高级设置','保持在线的几项授权','nav','','del','整页去掉')]}
+  {rows:[r('check','Can control this phone','Connected via wireless debugging','val','','new','Merges the status of accessibility, built-in assistant, and system version')]},
+  {l:'How Claire controls the phone',rows:[
+   r('touch','Accessibility service','','val','On','del','Merged into the status card'),
+   Object.assign(r('link','Built-in assistant','Wireless debugging','nav','Ready','chg','Renamed to "Connection method"'),{rn:'Connection method'}),
+   r('data','Phone data','SMS, call log and 11 other items','val','Can read directly','del','Permissions are filled in automatically; nothing to do here'),
+   r('folder','Folders','Alarms','nav')]},
+  {l:'Everyday',rows:[r('touch','Auto-skip splash ads','Taps "Skip" for you when you open the app yourself','on')]},
+  {rows:[r('more','Advanced settings','A few permissions to stay online','nav','','del','Remove whole page')]}
  ]},
-{id:'helper',title:'内置助手',title2:'连接方式',h:'手机操作 › 内置助手 → 连接方式',
- note:'标题改成「连接方式」。四种启动方式都留：连不上时用户只能在这里换一种。Shizuku 的两个开关改由内部决定。最下面的红字改名，说清它会收回 Mika 的全部授权。',
+ {id:'helper',title:'Built-in assistant',title2:'Connection method',h:'Phone actions › Built-in assistant → Connection method',
+  note:'Rename the title to "Connection method". Keep all four launch methods: if connection fails, users can only switch to another one here. The two Shizuku switches are now decided internally. Rename the red text at the bottom to make clear it revokes all of Claire\'s permissions.',
  groups:[
- {rows:[r('check','已就绪','经 无线调试 连着','val')]},
- {l:'启动方式',rows:[r('globe','无线调试','','nav','已配对')]},
- {l:'其他启动方式',rows:[
-  r('desktop','用电脑启动（USB）','','nav'),
-  r('shield','Shizuku','','nav','已就绪'),
-  r('','优先用 Shizuku 启动','','on','','def','装好就自动优先用'),
-  r('','不打开无线调试','','off','','def','用不了 Shizuku 时自动退回'),
-  r('key','Root','','val','这台手机没有')]},
- {rows:[Object.assign(r('','解除无线调试配对','','danger','','chg','改名「断开并收回授权」'),{rn:'断开并收回授权'})]}
+  {rows:[r('check','Ready','Connected via Wireless debugging','val')]},
+  {l:'Launch method',rows:[r('globe','Wireless debugging','','nav','Paired')]},
+  {l:'Other launch methods',rows:[
+   r('desktop','Start via computer (USB)','','nav'),
+   r('shield','Shizuku','','nav','Ready'),
+   r('','Prefer launching with Shizuku','','on','','def','Automatically preferred once installed'),
+   r('','Do not open Wireless debugging','','off','','def','Automatically falls back when Shizuku is unavailable'),
+   r('key','Root','','val','Not on this phone')]},
+  {rows:[Object.assign(r('','Unpair wireless debugging','','danger','','chg','Renamed to "Disconnect and revoke access"'),{rn:'Disconnect and revoke access'})]}
  ]},
-{id:'adv',title:'高级设置',h:'手机操作 › 高级设置',
- gone:['这一页去掉','保持在线四项一直开着；从最近任务中隐藏删掉'],
- note:'四个开关默认全开，是 Mika 为了不掉线自己要做的事。去掉开关后，想收回这些授权用「连接方式」页最下面的「断开并收回授权」。',
+ {id:'adv',title:'Advanced settings',h:'Phone actions › Advanced settings',
+  gone:['Removed from this page','The four Stay online items are always on; Hide from recents is removed'],
+  note:'All four switches are on by default; these are things Claire does to stay connected. With the switches removed, to revoke these permissions use "Disconnect and revoke permissions" at the bottom of the "Connection methods" page.',
  groups:[
- {l:'保持在线',f:'def',n:'一直开着',rows:[
-  r('route','替我打开无障碍','','on'),
-  r('sun','不受省电限制','','on'),
-  r('phone','重启后自动恢复','','on'),
-  r('globe','自动打开无线调试','','on')]},
+  {l:'Stay online',f:'def',n:'Always on',rows:[
+   r('route','Open Accessibility for me','','on'),
+   r('sun','Not restricted by battery saver','','on'),
+   r('phone','Restore automatically after restart','','on'),
+   r('globe','Turn on Wireless debugging automatically','','on')]},
  {rows:[
-  r('lock','从最近任务中隐藏','','off','','del','一直不隐藏'),
-  r('info','了解这几项在做什么','','nav','','del','开关没了就不用说明')]}
+   r('lock','Hide from recents','','off','','del','Never hidden'),
+   r('info','Learn what these items do','','nav','','del','No explanation needed once the switches are gone')]}
  ]},
-{id:'dirs',title:'文件夹',h:'手机操作 › 文件夹',
- note:'「导入手机文件」默认开，而且每次都是你自己从手机里挑文件，Mika 不能自己翻。固定为开，开关去掉。',
+ {id:'dirs',title:'Folders',h:'Phone actions › Folders',
+  note:'"Import phone files" is on by default, and each time you pick the files yourself from your phone; Claire cannot browse on its own. Fixed to on, switch removed.',
  groups:[
- {rows:[r('folder','导入手机文件','聊天和任务里能从手机存储挑文件','on','','def','一直开着')]},
- {l:'Mika 能读的文件夹',rows:[r('','Alarms','包含子目录','nav','可读取'),r('','添加文件夹','','nav'),r('','手动填写路径','','nav')]}
+  {rows:[r('folder','Import phone files','Pick files from phone storage in chats and tasks','on','','def','Always on')]},
+  {l:'Folders Claire can read',rows:[r('','Alarms','Includes subfolders','nav','Readable'),r('','Add folder','','nav'),r('','Enter path manually','','nav')]}
  ]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'内部决定',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Delete',dev:'Moved',def:'Internal decision',move:'Moved',chg:'Changed',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -194,7 +194,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${x.s?`<div class="sub">${esc(x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -204,7 +204,7 @@ function phone(p,after){
  let h=`<div class="phone${p.sheet?' dim':''}"><div class="status"></div>`;
  if(!p.sheet)h+=`<div class="bar">${BACK}<b>${esc(after&&p.title2?p.title2:p.title)}</b></div>`;
  if(after&&p.gone)return h+`<div class="gone"><b>${esc(p.gone[0])}</b>${esc(p.gone[1])}</div></div>`;
- if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}搜索设置</div>`;
+  if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}Search settings</div>`;
  if(p.state)h+=`<div class="statecard"><b>${p.state[0]}</b><span>${p.state[1]}</span></div>`;
  if(p.sheet)h+='<div class="sheet"><div class="grab"></div>';
  for(const g of p.groups){
@@ -224,7 +224,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Current (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

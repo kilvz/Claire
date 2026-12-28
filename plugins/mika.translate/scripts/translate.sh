@@ -1,10 +1,10 @@
 #!/system/bin/sh
 # translate — call the user's own OpenAI-compatible endpoint to translate text into the target language.
 #
-# Runs inside Mika's App process (no python3), so it uses only POSIX sh plus a tiny awk JSON parser.
+# Runs inside Claire's App process (no python3), so it uses only POSIX sh plus a tiny awk JSON parser.
 # Arguments come from $MIKA_ARGS_FILE (JSON); the script also accepts $1 as the argument file path.
 # Credentials come from environment variables: MIKA_TRANSLATE_BASE / MIKA_TRANSLATE_KEY / MIKA_TRANSLATE_MODEL
-# (Mika plugin scripts inherit the App process environment, so once these three are set in the system, the text never passes through the conversation).
+# (Claire plugin scripts inherit the App process environment, so once these three are set in the system, the text never passes through the conversation).
 
 set -u
 

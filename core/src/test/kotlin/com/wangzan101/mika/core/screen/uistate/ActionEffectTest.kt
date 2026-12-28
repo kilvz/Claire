@@ -103,7 +103,7 @@ class ActionEffectTest {
         // Nothing went in
         val nothing = classify(Verb.TypeText, before, before, target = field, typed = "咖啡豆")
         assertEquals(EffectKind.NoEffect, nothing.kind)
-        // 输入法把半角显示成全角:和端口那边的读回核对同一种比较,不算「不是想打的字」
+        // IME renders half-width as full-width: same comparison as the read-back check on the port side, so it is not counted as "not the text that was meant to be typed"
         val widened = classify(Verb.TypeText, before, screen("com.shop", el("ＷＬＡＮ", f, "edit", editable = true, focused = true, id = "q")), target = field, typed = "WLAN")
         assertEquals(EffectKind.Done, widened.kind)
         assertTrue(widened.readback!!.matches)

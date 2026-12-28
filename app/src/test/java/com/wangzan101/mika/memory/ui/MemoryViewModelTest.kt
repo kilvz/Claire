@@ -56,7 +56,7 @@ class MemoryViewModelTest {
         assertEquals("你在 10 月 23 日说：『以后点外卖都不要香菜』", vm.ui.value.rows.first { it.kind == MemoryKind.preference }.source)
     }
 
-    /** 做法是用户亲口要求的,和偏好一样直接记下、列在记忆里,不等批准。 */
+    /** Procedures are explicitly requested by the user; like preferences, they are recorded directly and listed in memory without waiting for approval. */
     @Test fun proceduresAreListedWithoutApproval() = runTest {
         val vm = vm()
         runCurrent()
@@ -68,11 +68,11 @@ class MemoryViewModelTest {
         vm.search("咖啡"); runCurrent()
         assertEquals(listOf("用户喝咖啡不加糖"), vm.ui.value.rows.map { it.content })
         vm.search(""); runCurrent()
-        // 空查询按更新时间倒序(做法也在里面)
+        // Empty query sorts by update time descending (procedures included)
         assertEquals(4, vm.ui.value.rows.size)
     }
 
-    // 设置页的搜索是用户主动查找:同一个词在好几条记忆里都有,也要都列出来,不能显示「没有找到」
+    // Search on the settings page is a user-initiated lookup: if the same word appears in several memories, list them all — never show "Not found"
     @Test fun searchListsEveryMemoryContainingTheWord() = runTest {
         store.add(MemoryKind.fact, "用户住在上海", listOf("家"), MemorySource("manual", atMs = 1)).getOrThrow()
         store.add(MemoryKind.preference, "用户喜欢上海菜", listOf("口味"), MemorySource("manual", atMs = 1)).getOrThrow()
@@ -95,21 +95,21 @@ class MemoryViewModelTest {
         assertTrue(vm.ui.value.rows.none { it.id == id })
     }
 
-    // 新增/改的输入框:存不进去就把原因拿回去显示在框里,页面上不另弹提示,框里打的字由调用方原样留着
+    // Add/edit input field: if saving fails, return the reason to show in the field; no separate popup on the page, and the text typed in the field is left as-is by the caller
     @Test fun saveReturnsReasonInsteadOfPoppingMessage() = runTest {
         val vm = vm()
         assertEquals("一条记忆要写 1 到 200 个字", vm.save(null, MemoryKind.fact, "字".repeat(201), emptyList()))
         assertEquals("一条记忆要写 1 到 200 个字", vm.save(null, MemoryKind.fact, "   ", emptyList()))
         assertEquals(null, vm.ui.value.message)
         assertEquals(4, vm.ui.value.rows.size)
-        // 改一条:同样把原因返回去,原内容不动
+        // Editing an entry: likewise return the reason, leaving the original content unchanged
         val id = vm.ui.value.rows.first { it.kind == MemoryKind.fact }.id
         assertEquals("一条记忆要写 1 到 200 个字", vm.save(id, MemoryKind.fact, "   ", emptyList()))
         assertEquals("用户住在张江", store.items.value.first { it.id == id }.content)
         assertEquals(null, vm.ui.value.message)
-        // 自己手写的密码也照存:是用户亲手让记的
+        // A password the user typed in themselves is saved too: the user explicitly asked to remember it
         assertEquals(null, vm.save(null, MemoryKind.fact, "我家 Wi-Fi 密码是 P@ssw0rd!", emptyList()))
-        // 存得进去返回 null,内容落库
+        // When saving succeeds it returns null and the content is persisted
         assertEquals(null, vm.save(null, MemoryKind.fact, "用户的妈妈叫老妈", listOf("妈妈")))
         assertEquals(null, vm.save(id, MemoryKind.fact, "用户住在张江高科", listOf("家")))
         runCurrent()
@@ -154,7 +154,7 @@ class MemoryViewModelTest {
             com.wangzan101.mika.core.learn.skills.SkillStatus.active, null, null, 7, listOf("verified"), source = com.wangzan101.mika.core.learn.skills.PersonalSkill.SOURCE_USER)
         val skills = com.wangzan101.mika.task.MapSkills(s)
         val vm = skillsVm(skills)
-        // 不过校验:原因交给编辑框,原技能不动
+        // Validation fails: reason goes to the edit box, original skill unchanged
         assertTrue(vm.editSkill("meeting-notes", skillMd("meeting-notes", "## 步骤\n1. 点搜索框"))!!.contains("五个小节"))
         assertEquals(s, skills.get("meeting-notes"))
         assertEquals(null, vm.editSkill("meeting-notes", fullMd("renamed", "1. 用 `phone_tap` 点搜索框\n2. 先确认日期"))); runCurrent()

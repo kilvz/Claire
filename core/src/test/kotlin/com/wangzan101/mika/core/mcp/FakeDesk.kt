@@ -4,7 +4,7 @@ import com.wangzan101.mika.core.remote.ExternalDesk
 import com.wangzan101.mika.core.remote.RemoteUploads
 import com.wangzan101.mika.core.remote.Upload
 
-/** 测试用的前台:记下交来的话、读的游标、开始的上传;[refuse] 不为空时每句都被拒。 */
+/** Test front desk: records submitted messages, read cursors, and started uploads; when [refuse] is non-empty, every message is rejected. */
 class FakeDesk : ExternalDesk {
     private val latest = mutableMapOf<String, String>()
     private var nextId = 1

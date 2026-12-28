@@ -25,9 +25,9 @@ private fun text(s: String) = ModelReply(listOf(Part.Text(s)), StopReason.EndTur
 private fun observe() = tools(call("phone_observe"))
 private fun waits(n: Int) = (1..n).map { tools(call("wait", """{"seconds":${1 + it / 10.0}}""")) }.toTypedArray()
 
-/** FakeScreen 上有一个「搜索」按钮:这个回答的引文读到过。 */
+/** FakeScreen has a "Search" button: the quote in this answer has seen it. */
 private const val GROUNDED = "屏上有「搜索」按钮"
-/** 不带调用的回复就是最终回答:原样交出,不另作核对;来源由代码从证据账本里找。 */
+/** A reply with no tool calls is the final answer: handed over as-is, with no extra review; sources are looked up by code from the evidence ledger. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AgentLoopAnswerTest {
     private class ListSink : RunSink {
@@ -38,19 +38,19 @@ class AgentLoopAnswerTest {
     private fun loop(main: FakeModel, screen: FakeScreen = FakeScreen(), maxSteps: Int = 60, sink: RunSink = RunSink.NONE) =
         AgentLoop(main, toolDispatcher(screen), "BASE", maxSteps, sink = sink)
 
-    /** 第 [i] 次请求最后一条消息里的提醒正文(运行时状态接在它后面)。 */
+    /** The notice body in the last message of the [i]th request (runtime state is appended after it). */
     private fun FakeModel.lastNotice(i: Int): String = ContextBuilder.bodyOf(requests[i].last()).orEmpty()
 
-    // ---- 结局 ----
+    // ---- Outcomes ----
 
     @Test fun replyWithoutToolsEndsTheTask() = runTest {
         val r = loop(FakeModel(text("你好!有什么可以帮你?"))).run("你好")
         com.wangzan101.mika.core.testing.assertAnswered("你好!有什么可以帮你?", r)
-        // 回答不另作核对:不是核实过,也不是没能核实
+        // The answer gets no separate review: it is neither verified nor unverifiable
         assertTrue("$r", r is TaskState.Succeeded && !r.reviewed && !r.verified && !r.doubtful)
     }
 
-    // 用户同意了一次操作,模型却没做就回了话:提醒一次照做或说明为什么不做;第二次照常收下,不再提醒
+    // The user approved an action but the model replied without doing it: nudge once to perform it or explain why not; accept the second reply as usual without nudging again
     @Test fun approvalThenTextIsNudgedOnce() = runTest {
         val main = FakeModel(
             observe(), tools(call("request_confirmation", """{"action":"send","target":"张三","content":"转账 ¥25","amount":"¥25","app":"com.x"}""")),
@@ -68,7 +68,7 @@ class AgentLoopAnswerTest {
         assertEquals(4, main.requests.size)
     }
 
-    // 改了状态之后没有重新读过就回答:回答说的结果没人看过,先提醒一次去读;读过了照常交出,只整理来源
+    // Answered after changing state without re-reading: nobody has seen the result the answer claims, so nudge once to read first; if it has been read, hand it over as usual and only collect sources
     @Test fun answerReadsLastChangeAndOnlyCollectsSources() = runTest {
         val main = FakeModel(tools(call("phone_tap", """{"x":1,"y":1}""")), text("点好了"), observe(), text("点好了"))
         val sink = ListSink()
@@ -81,7 +81,7 @@ class AgentLoopAnswerTest {
         assertFalse(sink.events.any { it is RunEvent.AnswerCheck || it is RunEvent.Verifier })
     }
 
-    // 报了失败的动作什么也没改成:回答前不为它要求再读一遍
+    // An action that reported failure changed nothing: don't require re-reading it before answering
     @Test fun failedActionNeedsNoReadBeforeTheAnswer() = runTest {
         val screen = FakeScreen().apply { result = ActionResult.Failed("ref_expired") }
         val main = FakeModel(tools(call("phone_tap", """{"x":1,"y":1}""")), text("没点上"))
@@ -121,7 +121,7 @@ class AgentLoopAnswerTest {
         val r = l.run("找搜索")
         val running = seen as TaskState.Running
         assertEquals("先看看首页", running.narration)
-        // 进度说明不是回答:任务接着做,回答是后面那条不带调用的回复
+        // Progress narration is not the answer: the task continues, and the answer is the later reply with no tool call
         assertEquals(GROUNDED, (r as TaskState.Succeeded).answer)
     }
 
@@ -133,7 +133,7 @@ class AgentLoopAnswerTest {
     }
 
 
-    // ---- 来源 ----
+    // ---- Sources ----
 
     @Test fun sourcesComeFromTheLedger() = runTest {
         val sink = ListSink()

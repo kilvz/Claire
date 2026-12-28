@@ -61,11 +61,11 @@
     <string name="loading">در حال بارگذاری</string>
     <string name="clear">پاک کردن</string>
     <string name="net_proxy">پروکسی شبکه</string>
-    <string name="net_proxy_hint">برای درخواست‌های مدل میکا (گفتگو، فهرست مدل‌ها و ورود به حساب)، دانلود به‌روزرسانی، مرورگر داخلی و دستورهای محیط اجرا، هنگامی که دسترسی شبکهٔ آن روشن است، استفاده می‌شود. نشانی‌های همین گوشی یا شبکهٔ محلی شما (localhost، ‎192.168.x.x، ‎10.x.x.x و نام‌های پایان‌یافته به ‎.local) همیشه مستقیم متصل می‌شوند تا مدل‌های محلی کار کنند. می‌تواند شامل user:password@ باشد که به‌صورت رمزگذاری‌شده در این گوشی ذخیره می‌شود. برای اتصال مستقیم خالی بگذارید.</string>
+    <string name="net_proxy_hint">برای درخواست‌های مدل Claire (گفتگو، فهرست مدل‌ها و ورود به حساب)، دانلود به‌روزرسانی، مرورگر داخلی و دستورهای محیط اجرا، هنگامی که دسترسی شبکهٔ آن روشن است، استفاده می‌شود. نشانی‌های همین گوشی یا شبکهٔ محلی شما (localhost، ‎192.168.x.x، ‎10.x.x.x و نام‌های پایان‌یافته به ‎.local) همیشه مستقیم متصل می‌شوند تا مدل‌های محلی کار کنند. می‌تواند شامل user:password@ باشد که به‌صورت رمزگذاری‌شده در این گوشی ذخیره می‌شود. برای اتصال مستقیم خالی بگذارید.</string>
     <string name="net_proxy_summary">درخواست‌های مدل، به‌روزرسانی‌ها، مرورگر داخلی و دستورهای محیط فایل از این پروکسی می‌گذرند.</string>
     <string name="details">جزئیات</string>
     <string name="net_proxy_invalid">به شکل http://host:port وارد کنید (socks5، socks5h و https نیز پشتیبانی می‌شوند). در صورت نیاز می‌توانید user:password@ را پیش از نام میزبان قرار دهید.</string>
-    <string name="net_proxy_container_only">پروکسی‌های https:// فقط برای دستورهای محیط اجرا استفاده می‌شوند و اتصال‌های خود میکا مستقیم می‌مانند. برای پوشش همهٔ اتصال‌ها از http:// یا socks5:// استفاده کنید.</string>
+    <string name="net_proxy_container_only">پروکسی‌های https:// فقط برای دستورهای محیط اجرا استفاده می‌شوند و اتصال‌های خود Claire مستقیم می‌مانند. برای پوشش همهٔ اتصال‌ها از http:// یا socks5:// استفاده کنید.</string>
     <string name="net_proxy_browser_unsupported">WebView این گوشی نمی‌تواند از پروکسی جداگانه استفاده کند، بنابراین مرورگر داخلی مستقیم متصل می‌شود.</string>
     <string name="net_proxy_browser_socks_auth">مرورگر داخلی نمی‌تواند از پروکسی SOCKS نیازمند نام کاربری و گذرواژه استفاده کند، بنابراین مستقیم متصل می‌شود.</string>
     <string name="net_proxy_unreachable">اتصال به پروکسی شبکه ممکن نشد یا پروکسی درخواست را منتقل نکرد. بررسی کنید پروکسی فعال باشد و نشانی آن در تنظیمات › پیشرفته › پروکسی شبکه درست باشد.</string>
@@ -133,8 +133,8 @@
     <string name="mcp_servers_signing_in">در انتظار ورود در مرورگر…</string>
     <string name="mcp_servers_sign_in_ok">ورود انجام شد. برای بررسی ابزارها از «ذخیره و آزمون» استفاده کنید.</string>
     <string name="mcp_servers_sign_in_failed">ورود ناموفق بود: %1$s</string>
-    <string name="mcp_oauth_page_ok">ورود انجام شد. می‌توانید به میکا برگردید.</string>
-    <string name="mcp_oauth_page_failed">ورود ناموفق بود. به میکا برگردید و دوباره تلاش کنید.</string>
+    <string name="mcp_oauth_page_ok">ورود انجام شد. می‌توانید به Claire برگردید.</string>
+    <string name="mcp_oauth_page_failed">ورود ناموفق بود. به Claire برگردید و دوباره تلاش کنید.</string>
     <string name="mcp_servers_run_failed">سرورهای MCP در دسترس نیستند: %1$s</string>
     <string name="mcp_servers_status_ok">در دسترس · %1$d ابزار</string>
     <string name="mcp_servers_status_fail">اتصال ناموفق بود: %1$s</string>

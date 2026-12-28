@@ -20,7 +20,7 @@ class CrashRecordsTest {
         assertTrue(entry.file.readText().contains("CrashRecordsTest"))
     }
 
-    /** 系统记下的退出只补记一次:第二次启动读到同一批(加一条新的),只多记新的那条。 */
+    /** System-recorded exits are backfilled only once: on the second launch, reading the same batch (plus one new entry) records only the new one. */
     @Test fun systemExitsAreImportedOnce() {
         val anr = CrashRecords.Exit(now - 5_000, CrashRecords.Kind.Anr, "p", "input dispatching timed out", "importance: 100") { "\"main\" tid=1" }
         assertEquals(1, records.importExits(listOf(anr)))
@@ -30,7 +30,7 @@ class CrashRecordsTest {
         assertTrue(records.list().last().file.readText().contains("tid=1"))
     }
 
-    /** 10 分钟里出错的崩溃到 3 次才算连着崩;低内存被杀和更早的不算。 */
+    /** A crash loop requires 3 faults within 10 minutes; low-memory kills and older ones don't count. */
     @Test fun crashLoopCountsRecentFaultsOnly() {
         records.record(CrashRecords.Kind.Crash, now - 20 * 60_000, "p", "old", "")
         records.record(CrashRecords.Kind.LowMemory, now - 60_000, "p", "lmk", "")

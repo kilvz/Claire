@@ -164,7 +164,7 @@ class BrowserScriptDeviceTest {
         """.trimIndent())
         val v = Json.parseToJsonElement(r.result()).jsonObject
         for (k in listOf("pw", "tok")) assertEquals(k, "***", v[k]!!.jsonObject.s("value"))
-        // 验证码框照常读值
+        // The verification code field reads its value as usual
         assertEquals("654321", v["otp"]!!.jsonObject.s("value"))
         assertEquals("***", v["tok"]!!.jsonObject["attrs"]!!.jsonObject.s("value"))
         assertTrue(r.s("result"), "hunter2" !in r.s("result") && "csrf-123" !in r.s("result"))

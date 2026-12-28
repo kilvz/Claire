@@ -31,8 +31,8 @@ class DiscordApiTest {
         val server = MockWebServer()
         server.start()
         try {
-            server.enqueue(MockResponse().setBody("""{"id":"111","username":"mika_bot","global_name":"Mika","bot":true}"""))
-            server.enqueue(MockResponse().setBody("""{"id":"222","name":"Mika App","flags":524288}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"111","username":"mika_bot","global_name":"Claire","bot":true}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"222","name":"Claire App","flags":524288}"""))
             server.enqueue(MockResponse().setResponseCode(429).setBody("""{"retry_after":0.05}"""))
             server.enqueue(MockResponse().setBody("""{"id":"msg1"}"""))
 
@@ -99,14 +99,14 @@ class DiscordApiTest {
             assertEquals(1, msgs.size)
             assertEquals("m_dm", msgs.single().message.id)
             assertEquals("hello mika", msgs.single().message.content)
-            // 私信正文不需要 MESSAGE_CONTENT 特权 intent:只申请 DIRECT_MESSAGES,用户不用去后台开权限
+            // DM content doesn't need the privileged MESSAGE_CONTENT intent: only request DIRECT_MESSAGES, so users don't have to enable it in the developer portal
             assertTrue(identify, identify.contains("\"intents\":4096"))
         } finally {
             server.shutdown()
         }
     }
 
-    /** 消息回调在等补收、下载图片时,心跳回执照样算数:不因为回执排在回调后面就被当成漏收而断开。 */
+    /** Heartbeat ACKs still count while the event callback is waiting for catch-up or downloading images: an ACK queued behind the callback isn't treated as missed and doesn't cause a disconnect. */
     @Test fun heartbeatAckCountsWhileTheEventCallbackIsBusy() = runTest {
         val server = MockWebServer()
         server.start()
@@ -138,7 +138,7 @@ class DiscordApiTest {
             )
             val wsUrl = server.url("/").toString().replace("http://", "ws://")
             DiscordGateway(OkHttpClient()).runSession(wsUrl, "token") {
-                // 回调占住串行队列,跨过好几个心跳周期
+                // The callback occupies the serial queue, spanning several heartbeat cycles
                 if (it is DiscordGateway.Event.Connected) Thread.sleep(1_500)
             }
             assertTrue("heartbeats: ${beats.get()}", beats.get() >= 4)
@@ -149,8 +149,8 @@ class DiscordApiTest {
     }
 
     /**
-     * 订了服务器消息(群聊开关打开)时,服务器频道里的消息也要交给调用方:渠道那一层再去掉 @ 标记、按开关决定收不收。
-     * 网关自己只拦机器人账号发的。
+     * When guild messages are subscribed (guild-chat toggle on), messages in guild channels must also be handed to the caller: the channel layer then strips the @ mention and decides whether to accept based on the toggle.
+     * The gateway itself only blocks messages sent by bot accounts.
      */
     @Test fun gatewayPassesGuildMessagesWhenSubscribed() = runTest {
         val server = MockWebServer()
@@ -168,11 +168,11 @@ class DiscordApiTest {
                             if (text.contains("\"op\":2")) {
                                 identify = text
                                 webSocket.send("""{"op":0,"s":1,"t":"READY","d":{"session_id":"sess1","resume_gateway_url":"${server.url("/")}"}}""")
-                                // 服务器频道里 @ 机器人的消息
+                                // Message in a guild channel that @-mentions the bot
                                 webSocket.send("""{"op":0,"s":2,"t":"MESSAGE_CREATE","d":{"id":"m_guild","channel_id":"c1","guild_id":"g1","author":{"id":"u1","username":"alice"},"content":"<@bot1> check battery"}}""")
-                                // 机器人自己在频道里发的,不交
+                                // The bot's own message in the channel; not delivered
                                 webSocket.send("""{"op":0,"s":3,"t":"MESSAGE_CREATE","d":{"id":"m_bot","channel_id":"c1","guild_id":"g1","author":{"id":"bot1","username":"bot","bot":true},"content":"done"}}""")
-                                // 私信照旧
+                                // DMs work as before
                                 webSocket.send("""{"op":0,"s":4,"t":"MESSAGE_CREATE","d":{"id":"m_dm","channel_id":"dm1","author":{"id":"u1","username":"alice"},"content":"hello mika"}}""")
                                 webSocket.close(1000, "done")
                             }
@@ -187,7 +187,7 @@ class DiscordApiTest {
 
             val msgs = events.filterIsInstance<DiscordGateway.Event.Message>()
             assertEquals(listOf("m_guild", "m_dm"), msgs.map { it.message.id })
-            // 服务器消息(1 shl 9)和私信(1 shl 12)一起申请
+            // Request guild messages (1 shl 9) and direct messages (1 shl 12) together
             assertTrue(identify, identify.contains("\"intents\":4608"))
         } finally {
             server.shutdown()
@@ -198,11 +198,11 @@ class DiscordApiTest {
         val server = MockWebServer()
         server.start()
         try {
-            server.enqueue(MockResponse().setBody("""{"id":"msg-901","channel_id":"c1","content":"Mika is thinking…"}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"msg-901","channel_id":"c1","content":"Claire is thinking…"}"""))
             server.enqueue(MockResponse().setResponseCode(204))
 
             val api = DiscordApi(OkHttpClient(), baseUrl = server.url("/api/v10").toString().trimEnd('/'))
-            assertEquals("msg-901", api.sendMessage("Bot token", "c1", "Mika is thinking…"))
+            assertEquals("msg-901", api.sendMessage("Bot token", "c1", "Claire is thinking…"))
 
             api.deleteMessage("Bot token", "c1", "msg-901")
             server.takeRequest()
@@ -214,7 +214,7 @@ class DiscordApiTest {
         }
     }
 
-    /** 长回复被切成几条时每一条都引用同一条消息：只给第一条带的话，后面几条是频道里的普通消息。 */
+    /** When a long reply is split into several parts, each part references the same message: only the first part carries the reference, and the later parts are ordinary channel messages. */
     @Test fun longReplyReferencesTheSameMessageFromEveryPart() = runTest {
         val server = MockWebServer()
         server.start()
@@ -236,7 +236,7 @@ class DiscordApiTest {
         }
     }
 
-    /** 不带引用的长回复照旧是普通消息。 */
+    /** A long reply without a reference stays a plain message as before. */
     @Test fun longReplyWithoutAReferenceStaysPlain() = runTest {
         val server = MockWebServer()
         server.start()

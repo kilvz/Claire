@@ -8,22 +8,22 @@ class PermissionDenialTest {
     private val single = PermissionDenial("p", "k", "android.permission.CAMERA")
     private val pair = PermissionDenial("p", "k", "a", "b")
 
-    /** 没被拒过（首次、或上次的结果没记成拒绝）：rationale 为 false 也照常弹系统框，不去设置页。 */
+    /** Never denied (first time, or the last result wasn't recorded as a denial): even when rationale is false, still show the system dialog as usual and don't go to the settings page. */
     @Test fun neverDeniedIsNotBlockedEvenWithoutRationale() {
         assertFalse(single.isBlocked(denied = false) { false })
     }
 
-    /** 拒过、系统不再要求解释：系统不会再弹框，只能去 App 信息页。 */
+    /** Denied and the system no longer requires an explanation: the system won't show the dialog again, so the only option is the app info page. */
     @Test fun deniedWithoutRationaleIsBlocked() {
         assertTrue(single.isBlocked(denied = true) { false })
     }
 
-    /** 拒过、但系统还要求解释（拒了一次）：还能再问，不算被挡。 */
+    /** Denied, but the system still requires an explanation (denied once): it can still be asked again, so it doesn't count as blocked. */
     @Test fun deniedWithRationaleCanStillAsk() {
         assertFalse(single.isBlocked(denied = true) { true })
     }
 
-    /** 一组权限里只要有一项还能再问，就还弹系统框。 */
+    /** As long as one permission in the group can still be asked, the system dialog is still shown. */
     @Test fun anyPermissionThatCanStillBeAskedUnblocks() {
         assertFalse(pair.isBlocked(denied = true) { it == "b" })
         assertTrue(pair.isBlocked(denied = true) { false })

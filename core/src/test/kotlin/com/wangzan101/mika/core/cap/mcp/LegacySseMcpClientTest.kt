@@ -28,7 +28,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class LegacySseMcpClientTest {
-    /** 极简的 2024-11-05 服务:GET 开 SSE,POST 回 202,响应从 SSE 推回来。 */
+    /** Minimal 2024-11-05 server: GET opens SSE, POST returns 202, responses are pushed back over SSE. */
     private class SseServer(
         private val strictIds: Boolean = false,
         private val pingBeforeCallResult: Boolean = false,
@@ -120,7 +120,7 @@ class LegacySseMcpClientTest {
                 }
                 synchronized(this) {
                     sseOut?.let { stream ->
-                        // 先发一条和这次调用同 id 的服务端请求,再发真正的回复
+                        // First send a server request with the same id as this call, then send the actual response
                         if (pingBeforeCallResult && method == "tools/call") {
                             send(stream, "message", "{\"jsonrpc\":\"2.0\",\"id\":$id,\"method\":\"ping\"}")
                         }
@@ -146,7 +146,7 @@ class LegacySseMcpClientTest {
             out.flush()
         }
 
-        /** 服务端掐断 SSE 流。 */
+        /** Server drops the SSE stream. */
         fun dropStream() { runCatching { sseSocket?.close() } }
 
         override fun close() {
@@ -180,7 +180,7 @@ class LegacySseMcpClientTest {
             try {
                 server.dropStream()
                 while (endpoint.alive) delay(10)
-                // 流断了:不等满 600 秒,立即失败,交给上层重连
+                // Stream dropped: fail immediately instead of waiting the full 600 seconds, and let the caller reconnect
                 val result = endpoint.call("search", buildJsonObject {})
                 assertTrue(result.isError)
             } finally { endpoint.close() }
@@ -215,7 +215,7 @@ class LegacySseMcpClientTest {
 
     @Test(timeout = 20_000) fun idleSseStreamOutlivesClientReadTimeout() = runBlocking {
         SseServer().use { server ->
-            // 共享客户端的读超时比 server 的 timeoutSec 短;SSE 流空闲超过读超时后仍要能收到响应
+            // The shared client's read timeout is shorter than the server's timeoutSec; the SSE stream must still receive responses after idling past the read timeout
             val http = OkHttpClient.Builder().readTimeout(200, TimeUnit.MILLISECONDS).build()
             val endpoint = LegacySseMcpEndpoint.connect("idle", server.url("/mcp"), http, timeoutSec = 3).getOrThrow()
             try {
@@ -227,7 +227,7 @@ class LegacySseMcpClientTest {
         }
     }
 
-    /** 时限走协程时钟:runTest 的虚拟时间里服务端一直不回,timeoutSec 一到就失败,不真的等。 */
+    /** The timeout runs on the coroutine clock: in runTest's virtual time the server never responds, so it fails as soon as timeoutSec elapses without actually waiting. */
     @Test(timeout = 20_000) fun silentSseResponseFailsWithinTimeoutSec() = runTest {
         val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
         val pool = Executors.newSingleThreadExecutor()
@@ -241,7 +241,7 @@ class LegacySseMcpClientTest {
                     release.await()
                 }
             }
-            // 读超时远长于 timeoutSec;服务端不回响应头时,按 timeoutSec 失败
+            // read timeout is far longer than timeoutSec; when the server never sends response headers, it fails according to timeoutSec
             val http = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).build()
             val result = LegacySseMcpEndpoint.connect(
                 "silent", "http://127.0.0.1:${server.localPort}/mcp", http, timeoutSec = 1,

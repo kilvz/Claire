@@ -32,12 +32,12 @@
     <string name="skill_missing_description">Bir jümle chüshendürüsh (description) yëzish kërek</string>
     <string name="skill_missing_section">Kirish ëghizi, qedemler, asan xatalishidighan jaylar, qandaq bolghanda pütken hësablinidu, qachan toxtap ishletküchige tapshurulidu dëgen besh bölek bolushi kërek</string>
     <string name="skill_too_long">Maharet bek uzun, eng köp bolghanda 4000 herp</string>
-    <string name="skill_unknown_tool">Ichide Mukada yoq qoral tilgha ëlin\'ghan</string>
+    <string name="skill_unknown_tool">Ichide Claireda yoq qoral tilgha ëlin\'ghan</string>
     <string name="memory_manual">Siz qolda yazghan</string>
     <string name="date_pattern_md">M-ayning d-küni</string>
     <string name="memory_said_via">Siz %1$s de %2$s arqiliq mundaq dëgen: «%3$s»</string>
     <string name="memory_said">Siz %1$s de mundaq dëgen: «%2$s»</string>
-    <string name="memory_inferred">Muka %1$s de telipingiz boyiche yighinchaqlighan: «%2$s»</string>
+    <string name="memory_inferred">Claire %1$s de telipingiz boyiche yighinchaqlighan: «%2$s»</string>
     <string name="verify_returned">Tekshürüshtin qayturuldi</string>
     <string name="skills_hide_full">Toluq tëkistni yighish</string>
     <string name="skills_view_full">Toluq tëkistni körüsh</string>
@@ -54,5 +54,5 @@
     <string name="skills_imported">Ekirilgen</string>
     <string name="skill_builtin_name">Ichki maharet bilen nami oxshash bolup qaldi, namini özgertip qayta sinang.</string>
     <string name="skill_draft_pending">Jezmlishingizni kütüwatqan oxshash namliq bir deslepki nusxa bar, awwal shuni bir terep qiling.</string>
-    <string name="skills_teach_sub">Siz tëlëfonda bir qëtim qilip bërisiz, Muka qarap turup maharet qilip öginidu</string>
+    <string name="skills_teach_sub">Siz tëlëfonda bir qëtim qilip bërisiz, Claire qarap turup maharet qilip öginidu</string>
 </resources>

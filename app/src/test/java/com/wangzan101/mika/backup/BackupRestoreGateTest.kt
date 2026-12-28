@@ -5,8 +5,8 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 
 /**
- * 进程里的恢复标记:导入成功之前为空,成功之后一直留着(到进程结束)。
- * 一个测试里按先后断言:标记是进程级的,别的测试先跑起来也会改到它。
+ * In-process restore flag: empty before import succeeds, and stays set afterwards (until the process ends).
+ * Assert in order within one test: the flag is process-level, so other tests running first can also change it.
  */
 class BackupRestoreGateTest {
     private val manifest = BackupManifest(appVersionName = "0.1.55", appVersionCode = 56, exportedAtEpochMs = 0, entries = emptyList())

@@ -104,8 +104,8 @@ class ModelSetupScreenTest {
     }
 
     /**
-     * 第一次上手、还没有服务商:目录直接摊在页面上,点一家进它的填 Key 页;选不了的主模型卡不放;
-     * 「下一步」要等选好主模型,「稍后再说」一直能点,同样往后走。
+     * First-time setup with no providers yet: the catalog is laid out directly on the page, tapping one opens its Key entry page; main-model cards that can't be selected are not shown;
+     * "Next" waits until a main model is chosen; "Later" is always clickable and advances the same way.
      */
     @Test fun firstVisitShowsDirectoryAndNextIsDisabled() {
         show(ModelSetupUi(form))
@@ -137,7 +137,7 @@ class ModelSetupScreenTest {
         assertEquals(listOf("directory Chat", "provider p2", "role Vision", "next"), calls)
     }
 
-    /** 模型页只列主模型和看图模型,网页搜索和「高级设置」各一行;轻量模型在高级设置里。 */
+    /** The model page lists only the main model and the vision model; web search and "Advanced settings" each take one row; the light model lives in advanced settings. */
     @Test fun settingsPageShowsMainAndVisionWithoutBottomButton() {
         show(connected(RoleChoices(main = "c1", vision = RoleChoice.Off, light = RoleChoice.SameAsMain)), onboarding = false)
         compose.onNodeWithText(ModelsCopy.TITLE).assertIsDisplayed()
@@ -153,7 +153,7 @@ class ModelSetupScreenTest {
         assertEquals(listOf("web search", "advanced"), calls)
     }
 
-    /** 高级设置页:轻量模型、决策模型的入口都在。 */
+    /** Advanced settings page: entries for both the light model and the decision model are present. */
     @Test fun advancedPageHoldsLightModelAndDecision() {
         val ui = connected(RoleChoices(main = "c1", vision = RoleChoice.Off, light = RoleChoice.SameAsMain))
         compose.setContent { MikaTheme { androidx.compose.foundation.layout.Column { AdvancedModelsContent(ui, actions) } } }
@@ -174,7 +174,7 @@ class ModelSetupScreenTest {
                 )
             }
         }
-        // 模型名和服务商在同一行副标题里(「tts-a · DeepSeek」)
+        // Model name and provider appear in the same subtitle line ("tts-a · DeepSeek")
         compose.onNodeWithTag("role-voice").performScrollTo()
             .assertTextContains("tts-a", substring = true).assertTextContains("DeepSeek", substring = true).performClick()
         assertEquals(listOf("voice"), calls)
@@ -226,7 +226,7 @@ class ModelSetupScreenTest {
         compose.onNodeWithTag("voice-hub-stt").performScrollTo().performClick()
         compose.onNodeWithTag("voice-hub-tts").performScrollTo().performClick()
         compose.onNodeWithTag("voice-hub-call-mode").performScrollTo().performClick()
-        // 语音账号在「服务商」里管,模型页不再单列「语音服务」
+        // Voice accounts are managed under "Providers"; the model page no longer lists "Voice services" separately
         compose.onNodeWithTag("voice-hub-services").assertDoesNotExist()
         assertEquals(listOf("stt", "tts", "callMode"), calls)
     }
@@ -275,7 +275,7 @@ class ModelSetupScreenTest {
         modelFactory = { _, _, _, _ -> error("Navigation must not run inference") },
     )
 
-    /** 选择页的「添加服务商」打开目录(筛好「聊天」),点一家进填 Key 页;一路返回落回这个选择页。 */
+    /** The picker's "Add provider" opens the catalog (filtered to "Chat"); tapping one enters the Key entry page; going back all the way returns to this picker. */
     private fun openFormAndGoBack(pickerTitle: String) {
         compose.awaitOne(ModelsCopy.ADD_PROVIDER).performScrollTo().performClick()
         compose.onNodeWithTag("vendor-kimi").performScrollTo().performClick()
@@ -294,7 +294,7 @@ class ModelSetupScreenTest {
         assertTrue(store.use(ModelRole.Main, p.id, id, caps))
         compose.setContent { MikaTheme { ModelSetupScreen(store, onboarding = false, onBack = {}, onDone = {}) } }
         for (role in ModelRole.entries) {
-            // 轻量模型在「高级设置」里选
+            // Lightweight models are selected in "Advanced settings"
             val viaAdvanced = role !in PAGE_ROLES
             if (viaAdvanced) compose.onNodeWithTag("models-advanced").performScrollTo().performClick()
             compose.onNodeWithTag("role-${role.name.lowercase()}").performScrollTo().performClick()
@@ -312,7 +312,7 @@ class ModelSetupScreenTest {
         compose.setContent { MikaTheme { ModelSetupScreen(store, onboarding = false, onBack = {}, onDone = {}) } }
         compose.onNodeWithTag("models-advanced").performScrollTo().performClick()
         for (role in ModelRole.entries) {
-            // 故障转移链在「高级设置」里的「备用模型」子页
+            // Failover chains live in the "Fallback models" subpage under "Advanced settings"
             compose.onNodeWithTag("models-fallbacks").performScrollTo().performClick()
             compose.onNodeWithText("${ModelsCopy.roleName(role)} 故障转移链").performScrollTo().performClick()
             compose.onNodeWithTag("role-fallback-${role.name.lowercase()}-0").performScrollTo().performClick()
@@ -343,7 +343,7 @@ class ModelSetupScreenTest {
             save.assertIsNotEnabled()
         }
         window.performTextReplacement("1000000")
-        // 触发点、可填范围按和页面同一条规则算(窗口扣掉回复上限的预留,见 ContextLimits),预留改了测试不用跟着改数
+        // Trigger point and allowed range are computed with the same rule as the page (window minus the reserve for the reply cap, see ContextLimits), so changing the reserve doesn't require updating the numbers in this test
         val limits = ContextLimits.of(1_000_000)
         preview.assertTextContains(limits.trigger.toString(), substring = true)
         for (invalid in listOf((limits.minTrigger - 1).toString(), (limits.usable + 1).toString(), "+600000")) {
@@ -504,7 +504,7 @@ class ModelSetupScreenTest {
         assertEquals(listOf("Vision deepseek-coder"), used)
     }
 
-    /** 不提供模型列表的服务商:手填的模型名也能从「用作」选上对话用途(目录里没有它,不算「不能对话」)。 */
+    /** Provider without a model list: a manually typed model name can still be given chat roles via "Use as" (it isn't in the catalog, so it doesn't count as "cannot chat"). */
     @Test fun useAsSheetOffersChatRolesForATypedModelOnAProviderWithoutAList() {
         val noList = deepseek.copy(models = emptyList())
         val used = mutableListOf<String>()
@@ -593,7 +593,7 @@ class ModelSetupScreenTest {
 
     private val grok = Provider("p3", "xAI / Grok", ProviderConfig.Kind.Xai, "https://api.x.ai/v1", listOf(ListedModel("grok-4"), ListedModel("grok-4-fast")))
 
-    /** 目录底部「用账号登录」的小面板:三家各一行,没登录的打开登录说明,已登录的打开详情。 */
+    /** Small "Sign in with account" panel at the bottom of the directory: one row per provider; signed-out ones open sign-in instructions, signed-in ones open details. */
     @Test fun accountsSheetListsSignInsAndOpensTheSignedInProvider() {
         val ui = ModelSetupUi(form, providers = listOf(grok), xaiAccount = SubscriptionAccount("me@example.com", signedIn = true))
         compose.setContent {
@@ -608,7 +608,7 @@ class ModelSetupScreenTest {
         assertEquals(listOf("signin ChatGpt", "signin OpenRouter", "provider p3"), calls)
     }
 
-    /** 服务商页把「添加服务商」目录直接摊在已添加的服务商下面;目录里标「已接」的一家点了打开详情,不再开一个空的填 Key 页。 */
+    /** The providers page shows the "Add provider" directory directly below the added providers; tapping one marked "Connected" in the directory opens its details instead of an empty key-entry page. */
     @Test fun addedVendorInDirectoryOpensItsDetail() {
         val store = navStore()
         store.connect("DeepSeek", deepseek.kind, deepseek.baseUrl, null, listOf(ListedModel("deepseek-chat")))

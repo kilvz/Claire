@@ -65,7 +65,7 @@ class RemoteOAuthTest {
         assertNotEquals("code changes once used", shown, oauth.code.value)
 
         assertEquals("PKCE checked", 400, exchange(oauth, client, back.getValue("code"), "b".repeat(50)).status)
-        // 换失败也把授权码用掉了,要重新授权
+        // Even a failed exchange consumes the authorization code, so re-authorization is required
         val again = query(authorize(oauth, client, oauth.code.value).headers.getValue("Location")).getValue("code")
         val tokens = json(exchange(oauth, client, again))
         assertEquals("code is single use", 400, exchange(oauth, client, again).status)
@@ -74,21 +74,21 @@ class RemoteOAuthTest {
 
         val access2 = RemoteAccess(token = { "lan-token" }, oauth = oauth)
         val pass = access2.check(req("POST", "/mcp", headers = mapOf("authorization" to "Bearer $access")))
-        // 和令牌同一个归属,另带上是哪个授权过的客户端(外部入口按它接这个 AI 最近的对话、标「经 Claude」)
+        // Same ownership as the token, plus which authorized client it is (the external entry uses it to attach this AI's most recent conversation and label it "via Claude")
         val granted = oauth.clients.value.single()
         assertEquals(RemoteAccess.Verdict.Pass(RemoteOwnership.NETWORK, RemoteOAuth.ClientRef(granted.id, "Claude")), pass)
         assertEquals(listOf("Claude"), oauth.clients.value.map { it.name })
         assertEquals("claude.ai", oauth.clients.value.single().host)
         assertEquals("persisted across restarts", 1, server().clients.value.size)
 
-        // 续期:新的一对令牌,旧刷新令牌立即作废
+        // Renewal: a new token pair, and the old refresh token is invalidated immediately
         val renewed = oauth.handle(req("POST", RemoteOAuth.TOKEN, form("grant_type" to "refresh_token", "client_id" to client, "refresh_token" to refresh)))!!
         assertEquals(200, renewed.status)
         assertEquals(400, oauth.handle(req("POST", RemoteOAuth.TOKEN, form("grant_type" to "refresh_token", "client_id" to client, "refresh_token" to refresh)))!!.status)
         val access3 = json(renewed)["access_token"]!!.jsonPrimitive.content
         assertTrue(oauth.accepts(access3))
 
-        // 过期
+        // Expired
         now += RemoteOAuth.ACCESS_TTL + 1
         assertFalse(oauth.accepts(access3))
         now -= RemoteOAuth.ACCESS_TTL + 1
@@ -138,7 +138,7 @@ class RemoteOAuthTest {
         fun page(lang: String) = oauth.handle(req("GET", RemoteOAuth.AUTHORIZE, query = form("client_id" to client, "redirect_uri" to redirect,
             "response_type" to "code", "code_challenge" to RemoteOAuth.s256(verifier), "code_challenge_method" to "S256"),
             headers = mapOf("accept-language" to lang)))!!.body.toString(Charsets.UTF_8)
-        // 授权码在「让 AI 用 Mika › 接一个新的 AI」里；「连接电脑」这一页 12-16 起不存在了
+        // The authorization code lives under "Let AI use Claire › Connect a new AI"; the "Connect a computer" page no longer exists as of 12-16
         val zh = page("zh-CN,zh;q=0.9")
         assertTrue(zh, zh.contains("On your phone, in Claire: Settings › Let AI use Claire › Connect a new AI."))
         assertFalse(zh.contains("Connect a computer"))

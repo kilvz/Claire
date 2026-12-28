@@ -28,7 +28,7 @@
     <string name="proactive_triage_no_verdict">ھۆكۈم بېرىلمىدى</string>
     <string name="proactive_triage_capped">بۈگۈن بۇ ئەپنىڭ ئەسكەرتىشلىرى چەككە يەتتى</string>
     <string name="notice_hint_title">ئەسكەرتىشكە ئەرزىيدۇ</string>
-    <string name="notice_hint_capsule_desc">مۇكا، ئەسكەرتىشكە ئەرزىيدىغان %1$d ئۇقتۇرۇش</string>
+    <string name="notice_hint_capsule_desc">Claire، ئەسكەرتىشكە ئەرزىيدىغان %1$d ئۇقتۇرۇش</string>
     <string name="notice_hint_entry">ئەسكەرتىشكە ئەرزىيدۇ (%1$d)</string>
     <string name="notice_hint_feedback">كۆرۈلگىنى %1$d · كۆرمەيلا بىر تەرەپ قىلىنغىنى %2$d</string>
     <string name="notice_hint_reason">سەۋەبى: %1$s</string>

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>没经过前台的任务 · 对话页也用任务卡片 · demo</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Tasks that never went through the foreground · Task cards on the chat page too · demo</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 60px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -45,7 +45,7 @@ h2{font-size:16px;font-weight:600;margin:34px 0 12px}
 .done .ic{width:18px;height:18px;border-radius:9px;background:rgba(0,0,0,.05);display:flex;align-items:center;justify-content:center;flex:none}
 .done .f{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .composer{margin:14px -2px 0;height:44px;border-radius:22px;background:#F4F5F7;display:flex;align-items:center;padding:0 16px;font-size:14px;color:#9A9BA3}
-/* 旧样式 */
+/* Old styles */
 .old-h{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;margin:4px 0 6px}
 .old-h i{width:8px;height:8px;border-radius:4px;background:#E5483D}
 .old-btns{display:flex;gap:10px;margin:8px 0 12px}
@@ -64,135 +64,135 @@ table{border-collapse:collapse;font-size:13px;margin-top:6px;background:#fff;bor
 td,th{padding:7px 12px;text-align:left;border-bottom:.5px solid #E8E8EC;vertical-align:top;line-height:1.5}
 th{background:#F7F7F9;font-weight:600}
 </style></head><body>
-<h1>没经过前台的任务:对话页也画成「气泡 + 任务卡片 + 回话」</h1>
+<h1>Tasks that didn't come through the foreground: the conversation page draws them as "bubble + task card + reply" too</h1>
 <div class="lead"><ul>
-<li><b>问题</b>:电脑交来的任务(MCP,比如 Today)、渠道消息、定时任务、悬浮胶囊、浏览器页面提问、小应用 —— 这几个入口不经过前台,任务直接跑在一条看得见的对话里,对话页给这一轮用的还是老的整段运行视图:「已确认目标 x/y」+ 步骤长列、「在后台进行,可以继续用手机」、结束后「没有完成」红点 + 「重新开始 / 从断点继续」。同一个 App 里两套长相。</li>
-<li><b>改法</b>:入口怎么跑一概不动(续聊、回答、停止、MCP 查进度都照旧),只改对话页怎么画这一轮 —— 和前台派出的事一模一样:<b>交来的话</b>是右边的气泡(不是你在这页打的字,气泡上方一行灰字写从哪来);下面<b>同一张任务卡片</b>(在做、排队、要你处理都在卡里);办完收成一行,<b>结果</b>写在下面的灰块里。</li>
-<li><b>删掉</b>:老的运行视图和停止摘要整套。「重新开始 / 从断点继续」两个按钮也不留:想再来,就在下面说「继续」,前台接着办 —— 和前台派的事没办成时一样。</li>
-<li>为什么不把这些任务改成「走前台」:MCP 要能在同一条对话里续聊、按任务编号查进度,渠道要原路回消息;改道会动到这些已经在用的行为。只改画法,零行为风险。</li>
+<li><b>Problem</b>: Tasks handed over from the computer (MCP, e.g. Today), channel messages, scheduled tasks, the floating capsule, browser page questions, mini apps — these entry points don't go through the foreground; the task runs directly in a visible conversation, and for this turn the conversation page still uses the old whole-run view: "Goal confirmed x/y" + a long list of steps, "Running in the background, you can keep using your phone", and when it ends a red dot for "Not completed" + "Restart / Continue from checkpoint". Two different looks in the same app.</li>
+<li><b>Fix</b>: How the entry points run doesn't change at all (continuing the chat, answering, stopping, MCP progress checks all stay the same); only how the conversation page draws this turn changes — exactly like something dispatched from the foreground: <b>the handed-over message</b> is a bubble on the right (not text you typed on this page; a grey line above the bubble says where it came from); below it <b>the same task card</b> (in progress, queued, needs your attention are all in the card); when done it collapses to one line, and the <b>result</b> is written in the grey block below.</li>
+<li><b>Removed</b>: The old run view and the stop summary, the whole set. The two buttons "Restart / Continue from checkpoint" are gone too: to try again, just say "continue" below and the foreground picks it up — same as when a foreground task doesn't succeed.</li>
+    <li>Why not make these tasks "go foreground": MCP needs to be able to keep chatting in the same conversation and check progress by task number, and channels need to reply back along the original path; rerouting would touch these behaviors that are already in use. Only the way it's drawn changes — zero behavior risk.</li>
 </ul></div>
 
-<h2>电脑交来的任务(Today → Mika)· 在做</h2>
+<h2>Task handed over from the computer (Today → Claire) · In progress</h2>
 <div class="grid">
-<div><div class="cap">现在(真机上看到的)</div><div class="sub">目标当成你的话;下面是老的运行块:蓝点标题、步骤竖线、「查看过程」、后台提示。和前台的任务卡片完全两样。</div>
-<div class="phone"><div class="bar">汽水音乐看广告领VIP</div>
-<div class="ub">打开「汽水音乐」App,找到看广告领取 VIP 的入口,看完广告领取 1 天 VIP 会员。如果需要我本人登录、支付或确认,先停下来告诉我。</div>
+<div><div class="cap">Now (as seen on a real device)</div><div class="sub">The goal is shown as if you said it; below is the old run block: blue-dot heading, vertical step line, "View process", background hint. Completely different from the foreground task card.</div>
+<div class="phone"><div class="bar">Soda Music: watch an ad to get VIP</div>
+ <div class="ub">Open the "Soda Music" App, find the entry point for watching an ad to claim VIP, watch the ad to claim 1 day of VIP membership. If I need to log in, pay, or confirm in person, stop first and tell me.</div>
 <div class="red">
-<div class="old-run"><i></i>已确认目标 0/2<span class="c">1:00</span></div>
-<div class="old-step">打开「汽水音乐」<small>没成功</small></div>
-<div class="old-step">等另一个任务用完汽水音乐</div>
-<div style="font-size:12px;color:#5F6068;margin:6px 0">查看过程 ›</div>
-<div class="old-note">在后台进行,可以继续用手机。点小画面可以放大看。</div>
+<div class="old-run"><i></i>Confirmed targets 0/2<span class="c">1:00</span></div>
+<div class="old-step">Open 「Soda Music」<small>Didn't succeed</small></div>
+<div class="old-step">Waiting for another task to finish using Soda Music</div>
+<div style="font-size:12px;color:#5F6068;margin:6px 0">View process ›</div>
+<div class="old-note">Running in the background, you can keep using your phone. Tap the small window to enlarge it.</div>
 </div>
-<div class="composer">打字插话,或按住说话</div>
+<div class="composer">Type to chime in, or hold to talk</div>
 </div></div>
 
-<div><div class="cap">改后</div><div class="sub">气泡上方「电脑交来」;下面就是前台那张卡片:呼吸点、名字(对话标题)、此刻这一步、用时、最近几步、停止 / 查看过程。</div>
-<div class="phone"><div class="bar">汽水音乐看广告领VIP</div>
-<div class="tm">今天 18:20</div>
-<div class="src">电脑交来</div>
-<div class="ub">打开「汽水音乐」App,找到看广告领取 VIP 的入口,看完广告领取 1 天 VIP 会员。如果需要我本人登录、支付或确认,先停下来告诉我。</div>
+<div><div class="cap">After</div><div class="sub">Above the bubble, 「Handed over from computer」; below is the same foreground card: breathing dot, name (conversation title), current step, elapsed time, recent steps, Stop / View process.</div>
+<div class="phone"><div class="bar">Soda Music: watch ads for VIP</div>
+<div class="tm">Today 18:20</div>
+<div class="src">Handed over from computer</div>
+<div class="ub">Open the 「Soda Music」 app, find the entry for watching ads to claim VIP, and watch the ad to claim 1 day of VIP membership. If my login, payment, or confirmation is needed, stop and tell me first.</div>
 <div class="card">
-<div class="hd"><span class="dot pulse" style="background:#1C1C1E;color:#1C1C1E"></span><div class="mid"><span class="title">汽水音乐看广告领VIP</span><div class="line">点 我的 · 领会员</div></div><span class="clk">1:02</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#9A9BA3" stroke-width="2" stroke-linecap="round"><path d="M7 14l5-5 5 5"/></svg></div>
+<div class="hd"><span class="dot pulse" style="background:#1C1C1E;color:#1C1C1E"></span><div class="mid"><span class="title">Soda Music: watch ad for VIP</span><div class="line">Tap Me · Claim membership</div></div><span class="clk">1:02</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#9A9BA3" stroke-width="2" stroke-linecap="round"><path d="M7 14l5-5 5 5"/></svg></div>
 <div class="steps">
-<div class="st"><span class="sd"></span><span class="tx">打开 汽水音乐</span><span class="t">0:08</span></div>
-<div class="st"><span class="sd"></span><span class="tx">点 我的</span><span class="t">0:41</span></div>
-<div class="st cur"><span class="sd"></span><span class="tx">点 我的 · 领会员</span><span class="t">0:58</span></div>
+<div class="st"><span class="sd"></span><span class="tx">Open Soda Music</span><span class="t">0:08</span></div>
+<div class="st"><span class="sd"></span><span class="tx">Tap Me</span><span class="t">0:41</span></div>
+<div class="st cur"><span class="sd"></span><span class="tx">Tap Me · Claim membership</span><span class="t">0:58</span></div>
 </div>
-<div class="ft"><span>停止</span><span>查看过程 ›</span></div>
+<div class="ft"><span>Stop</span><span>View process ›</span></div>
 </div>
-<div class="composer">问 Mika</div>
+<div class="composer">Ask Claire</div>
 </div></div>
 
-<div><div class="cap">改后 · 要你处理</div><div class="sub">问题和按钮在卡里,和前台的事一样;同意、接管、解锁也是这一块。只有这时带橙色。</div>
-<div class="phone"><div class="bar">汽水音乐看广告领VIP</div>
-<div class="src">电脑交来</div>
-<div class="ub">打开「汽水音乐」App,找到看广告领取 VIP 的入口,看完广告领取 1 天 VIP 会员。……</div>
+<div><div class="cap">After · Needs your action</div><div class="sub">The question and buttons are in the card, same as foreground tasks; approve, take over, and unlock are also in this block. Only then is it orange.</div>
+<div class="phone"><div class="bar">Soda Music: watch ad for VIP</div>
+    <div class="src">From computer</div>
+<div class="ub">Open the "Soda Music" app, find the entry for watching ads to claim VIP, watch the ad to claim 1 day of VIP membership.……</div>
 <div class="card need">
-<div class="hd"><span class="dot pulse" style="background:#FF9F0A;color:#FF9F0A"></span><div class="mid"><span class="title">汽水音乐看广告领VIP</span><div class="line warn">要先登录吗?</div></div><span class="clk">1:40</span></div>
-<div class="q"><div class="qt">「汽水音乐」要求先登录才能领会员。要我用手机号验证码登录,还是先停下?</div>
-<div class="bt"><span class="pri">用验证码登录</span><span>先停下</span></div></div>
-<div class="ft"><span>停止</span><span>查看过程 ›</span></div>
+<div class="hd"><span class="dot pulse" style="background:#FF9F0A;color:#FF9F0A"></span><div class="mid"><span class="title">Soda Music watch ads for VIP</span><div class="line warn">Need to log in first?</div></div><span class="clk">1:40</span></div>
+<div class="q"><div class="qt">"Soda Music" requires logging in first to claim the membership. Should I log in with a phone number verification code, or stop for now?</div>
+<div class="bt"><span class="pri">Log in with code</span><span>Stop for now</span></div></div>
+<div class="ft"><span>Stop</span><span>View process ›</span></div>
 </div>
-<div class="composer">问 Mika</div>
+<div class="composer">Ask Claire</div>
 </div></div>
 </div>
 
-<h2>电脑交来的任务 · 办完以后</h2>
+<h2>Tasks handed over from the computer · After completion</h2>
 <div class="grid">
-<div><div class="cap">现在 · 没办成</div><div class="sub">红点「没有完成」+ 原因 + 两个大按钮。</div>
-<div class="phone"><div class="bar">汽水音乐看广告领VIP</div>
-<div class="ub">打开「汽水音乐」App,找到看广告领取 VIP 的入口……</div>
+<div><div class="cap">Now · Not completed</div><div class="sub">Red dot "Not completed" + reason + two big buttons.</div>
+<div class="phone"><div class="bar">Soda Music: watch ad for VIP</div>
+<div class="ub">Open the "Soda Music" app and find the entry for watching an ad to claim VIP……</div>
 <div class="red">
-<div class="old-h"><i></i>没有完成</div>
-<div class="ans wide">「汽水音乐」现在被另一个任务占用:返回 app_in_use_by_other_task,等待 60 秒后仍超时未释放,无法进入 App。因此找到看广告领 VIP 的入口(目标1)和看完广告领取 1 天 VIP(目标2)都还没做,进度 0/2。</div>
-<div class="old-btns"><span>重新开始</span><span class="pri">从断点继续</span></div>
+<div class="old-h"><i></i>Not completed</div>
+<div class="ans wide">"Soda Music" is currently occupied by another task: it returned app_in_use_by_other_task, and after waiting 60 seconds it still timed out without being released, so the app could not be entered. Therefore finding the entry for watching an ad to claim VIP (goal 1) and watching the ad to claim 1 day of VIP (goal 2) are both still undone, progress 0/2.</div>
+<div class="old-btns"><span>Start over</span><span class="pri">Continue from checkpoint</span></div>
 </div>
-<div class="composer">问 Mika</div>
+<div class="composer">Ask Claire</div>
 </div></div>
 
-<div><div class="cap">改后 · 没办成</div><div class="sub">卡片收成一行「✕ 名字 · 没办成」,原因写在下面的灰块里。想再来就直接说。</div>
-<div class="phone"><div class="bar">汽水音乐看广告领VIP</div>
-<div class="src">电脑交来</div>
-<div class="ub">打开「汽水音乐」App,找到看广告领取 VIP 的入口……</div>
-<div class="done"><span class="ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></span><span class="f">汽水音乐看广告领VIP · 没办成</span><span>查看过程</span></div>
-<div class="ans wide">「汽水音乐」现在被另一个任务占用:返回 app_in_use_by_other_task,等待 60 秒后仍超时未释放,无法进入 App。因此找到看广告领 VIP 的入口(目标1)和看完广告领取 1 天 VIP(目标2)都还没做,进度 0/2。</div>
-<div class="composer">问 Mika</div>
+<div><div class="cap">After · Not completed</div><div class="sub">The card collapses into one line "✕ name · not completed", with the reason written in the gray block below. To try again, just say so.</div>
+<div class="phone"><div class="bar">Soda Music: watch ad for VIP</div>
+<div class="src">Sent from computer</div>
+<div class="ub">Open the "Soda Music" app and find the entry for watching an ad to claim VIP……</div>
+<div class="done"><span class="ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></span><span class="f">Soda Music watch ad for VIP · Not done</span><span>View process</span></div>
+<div class="ans wide">"Soda Music" is currently occupied by another task: returned app_in_use_by_other_task, still timed out and not released after waiting 60 seconds, unable to enter the App. Therefore finding the entry to watch ads for VIP (Goal 1) and watching the ad to claim 1 day of VIP (Goal 2) are both not done yet, progress 0/2.</div>
+<div class="composer">Ask Claire</div>
 </div></div>
 
-<div><div class="cap">改后 · 办好了,接着在这条对话里说</div><div class="sub">办好收成「✓ 名字 · 办好了」,回答在灰块里。你在这页接着说,前台回话、派新的一件,上下两段长得一样。</div>
-<div class="phone"><div class="bar">汽水音乐看广告领VIP</div>
-<div class="src">电脑交来</div>
-<div class="ub">打开「汽水音乐」App,找到看广告领取 VIP 的入口……</div>
-<div class="done"><span class="ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="f">汽水音乐看广告领VIP · 办好了</span><span>查看过程</span></div>
-<div class="ans">领到了:看完 30 秒广告,汽水音乐 VIP 已延长 1 天,到期时间 12 月 16 日 18:22。</div>
-<div class="ub">明天这个时候再领一次</div>
-<div class="ans">好,明天 18:20 我再去领一次,到时候告诉你结果。</div>
-<div class="done"><span class="ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="f">设定明天领汽水音乐VIP · 办好了</span><span>查看过程</span></div>
-<div class="composer">问 Mika</div>
+<div><div class="cap">After · Done, continue in this conversation</div><div class="sub">When done it becomes "✓ Name · Done", and the answer is in the gray block. You continue on this page: reply in the foreground, assign a new one, and the upper and lower sections look the same.</div>
+<div class="phone"><div class="bar">Soda Music watch ad for VIP</div>
+<div class="src">Sent from computer</div>
+<div class="ub">Open the "Soda Music" App, find the entry to watch an ad and claim VIP...</div>
+<div class="done"><span class="ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="f">Soda Music watch ad for VIP · Done</span><span>View process</span></div>
+<div class="ans">Claimed: watched a 30-second ad, Soda Music VIP has been extended by 1 day, expires December 16 at 18:22.</div>
+<div class="ub">Claim it again at this time tomorrow</div>
+<div class="ans">Okay, I'll go claim it again tomorrow at 18:20 and tell you the result then.</div>
+<div class="done"><span class="ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="f">Set to claim Soda Music VIP tomorrow · Done</span><span>View process</span></div>
+ <div class="composer">Ask Claire</div>
 </div></div>
 </div>
 
-<h2>其他入口:只差气泡上方那行来源</h2>
+ <h2>Other entry points: only the source line above the bubble differs</h2>
 <div class="grid">
-<div><div class="cap">定时任务到点</div><div class="sub">每到点一次就是一轮:「定时任务」+ 当时交给任务的话 + 卡片。</div>
-<div class="phone"><div class="bar">每天早上看天气</div>
-<div class="tm">今天 8:00</div>
-<div class="src">定时任务</div>
-<div class="ub">查一下今天北京的天气,要带伞就提醒我</div>
-<div class="done"><span class="ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="f">每天早上看天气 · 办好了</span><span>查看过程</span></div>
-<div class="ans">北京今天多云转小雨,14–19℃,下午 3 点后有雨,记得带伞。</div>
+ <div><div class="cap">Scheduled task fires</div><div class="sub">Each firing is one round: "Scheduled task" + the words given to the task at that time + the card.</div>
+ <div class="phone"><div class="bar">Check weather every morning</div>
+ <div class="tm">Today 8:00</div>
+ <div class="src">Scheduled task</div>
+ <div class="ub">Check today's weather in Beijing, remind me if I need an umbrella</div>
+ <div class="done"><span class="ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="f">Check weather every morning · Done</span><span>View process</span></div>
+ <div class="ans">Beijing today: cloudy turning to light rain, 14–19℃, rain after 3 PM, remember to bring an umbrella.</div>
 </div></div>
 
-<div><div class="cap">渠道发来(微信 / 飞书 / Telegram…)</div><div class="sub">来源写渠道名;结果照旧原路回消息,对话页这边同样是卡片。</div>
-<div class="phone"><div class="bar">微信 · 文件传输助手</div>
-<div class="src">从微信发来</div>
-<div class="ub">帮我把今天的步数截个图发给我</div>
+<div><div class="cap">Sent from a channel (WeChat / Feishu / Telegram…)</div><div class="sub">The source shows the channel name; results still go back the same way, and the chat page shows the same card.</div>
+<div class="phone"><div class="bar">WeChat · File Transfer</div>
+<div class="src">Sent from WeChat</div>
+    <div class="ub">Take a screenshot of today's steps and send it to me</div>
 <div class="card">
-<div class="hd"><span class="dot" style="background:#C7C8CE"></span><div class="mid"><span class="title">截今天的步数</span><div class="line">排队中 · 前面还有 1 件</div></div></div>
-<div class="ft"><span>停止</span><span>查看过程 ›</span></div>
+<div class="hd"><span class="dot" style="background:#C7C8CE"></span><div class="mid"><span class="title">Screenshot today's steps</span><div class="line">Queued · 1 item ahead</div></div></div>
+<div class="ft"><span>Stop</span><span>View process ›</span></div>
 </div>
 </div></div>
 
-<div><div class="cap">悬浮胶囊 / 浏览器页面提问</div><div class="sub">本来就是你自己打的字,不加来源行;浏览器那条气泡照旧带「网页 · 网站」。</div>
-<div class="phone"><div class="bar">关掉蓝牙</div>
-<div class="ub">关掉蓝牙</div>
-<div class="done"><span class="ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="f">关掉蓝牙 · 办好了</span><span>查看过程</span></div>
-<div class="ans">蓝牙已关。</div>
+<div><div class="cap">Floating capsule / Ask on a browser page</div><div class="sub">You typed it yourself, so no source line is added; the browser bubble still shows "Web · Site".</div>
+<div class="phone"><div class="bar">Turn off Bluetooth</div>
+<div class="ub">Turn off Bluetooth</div>
+<div class="done"><span class="ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6068" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="f">Turn off Bluetooth · Done</span><span>View process</span></div>
+ <div class="ans">Bluetooth is off.</div>
 </div></div>
 </div>
 
-<h2>来源那一行写什么</h2>
+<h2>What the source line says</h2>
 <table>
-<tr><th>入口</th><th>气泡上方</th><th>备注</th></tr>
-<tr><td>电脑交来(MCP)</td><td>电脑交来</td><td>沿用「设置 › 连接电脑」里已经在用的说法</td></tr>
-<tr><td>渠道消息</td><td>从{渠道名}发来</td><td>微信、飞书、Telegram、Discord……</td></tr>
-<tr><td>定时任务 / 条件触发</td><td>定时任务</td><td></td></tr>
-<tr><td>小应用</td><td>小应用「{名字}」</td><td>小应用里点「问 Mika」、接受建议</td></tr>
-<tr><td>悬浮胶囊、浏览器页面提问、在这页打的字</td><td>(不加)</td><td>都是你自己打的</td></tr>
+<tr><th>Entry point</th><th>Above the bubble</th><th>Notes</th></tr>
+<tr><td>Handed over from computer (MCP)</td><td>Handed over from computer</td><td>Reuse the wording already used in 「Settings › Connect to computer」</td></tr>
+<tr><td>Channel message</td><td>From {channel name}</td><td>WeChat, Feishu, Telegram, Discord……</td></tr>
+<tr><td>Scheduled task / condition trigger</td><td>Scheduled task</td><td></td></tr>
+<tr><td>Mini app</td><td>Mini app 「{name}」</td><td>Tap 「Ask Claire」 in a mini app, accept a suggestion</td></tr>
+<tr><td>Floating capsule, browser page question, text typed on this page</td><td>(none)</td><td>All typed by you yourself</td></tr>
 </table>
 <div class="ann" style="width:auto;max-width:1100px;margin-top:14px">
-<b>不变的</b>:任务怎么跑、在哪条对话里跑、MCP 的续聊和查进度、渠道回消息、小画面、侧栏「进行中」、「查看过程」页(看全部步骤、截图)。插话照旧是气泡下面一行小字。<br>
-<b>删掉的</b>:对话页里老的运行块(目标清单、步骤竖线、后台提示)、结束摘要(「没有完成」「已停止」标题、「重新开始 / 从断点继续」)、排队 / 等解锁 / 要你回答这几张旧样式的卡;13 种语言里只有它们用的文案和对应测试。问题卡、同意 / 接管的那一块前台卡片里还在用,保留。
+<b>Unchanged</b>: how tasks run, which conversation they run in, MCP follow-up and progress checks, channel replies, the mini view, the sidebar "In progress", the "View process" page (see all steps, screenshots). Interjections are still a small line under the bubble.<br>
+   196| <b>Removed</b>: the old run block in the conversation page (goal checklist, step vertical line, background hint), the end summary ("Not completed" / "Stopped" headings, "Restart / Continue from checkpoint"), and the old-style cards for queued / waiting for unlock / needs your answer; plus the copy and matching tests used only by them across 13 languages. The question card and the agree / take over part are still used in the foreground card, so they stay.
 </div>
 </body></html>

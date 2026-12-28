@@ -22,7 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.coroutines.resume
 
-/** 真机测试:标签还留着、界面上没有地方关它的声音时,让页面里的媒体停下来(离开浏览器页用)。 */
+/** On-device test: when the tab is still around but the UI offers no way to silence it, pause the media in the page (used when leaving the browser page). */
 @RunWith(AndroidJUnit4::class)
 class WebTabPauseMediaTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
@@ -39,7 +39,7 @@ class WebTabPauseMediaTest {
             val assets = WebViewAssetLoader.AssetsPathHandler(instr.context)
             tab = WebTab(ctx, "t1", "task-1", listOf(WebViewAssetLoader.Builder().addPathHandler("/assets/", assets).build()))
             host.attach(tab)
-            // 脚本里调 play() 不带用户手势;测试里放开这条限制
+            // Scripts call play() without a user gesture; relax that restriction in tests
             tab.view.settings.mediaPlaybackRequiresUserGesture = false
         }
     }
@@ -56,7 +56,7 @@ class WebTabPauseMediaTest {
         suspendCancellableCoroutine { c -> tab.view.evaluateJavascript(script) { c.resume(it) } }
     }
 
-    /** 此刻正在播的媒体个数:主文档和同源 iframe 里,没暂停且已经播进去的。 */
+    /** Number of media elements currently playing: in the main document and same-origin iframes, not paused and already playing. */
     private suspend fun playing(): Int = Json.parseToJsonElement(js(
         "(function(){var n=0;function w(d){var m=d.querySelectorAll('video,audio'),f,i;" +
             "for(i=0;i<m.length;i++)if(!m[i].paused&&m[i].currentTime>0)n++;" +
@@ -64,7 +64,7 @@ class WebTabPauseMediaTest {
             "w(document);return n})()",
     )).jsonPrimitive.int
 
-    /** 两个音频此刻的状态,诊断用:暂停了没有、错误码、readyState、播到第几秒。 */
+    /** Current state of the two audio elements, for diagnostics: paused or not, error code, readyState, playback position in seconds. */
     private suspend fun states(): String = js(
         "(function(){var f=document.querySelector('iframe'),b=f&&f.contentDocument?f.contentDocument.getElementById('b'):null;" +
             "function s(x){return x?[x.paused,x.error?x.error.code:0,x.readyState,Math.floor(x.currentTime*10)]:null}" +
@@ -74,10 +74,10 @@ class WebTabPauseMediaTest {
     @Test
     fun pausesMediaInThePageAndSameOriginFrames() = runBlocking<Unit> {
         assertTrue("load media.html", tab.load("https://appassets.androidplatform.net/assets/web-fixtures/media.html"))
-        // 同源 iframe 里的那一个要等它的文档加载完
+        // The one in the same-origin iframe must wait for its document to finish loading
         val frameReady = "(function(){var f=document.querySelector('iframe');return !!(f&&f.contentDocument&&f.contentDocument.getElementById('b'))})()"
         withTimeout(15_000) { while (!js(frameReady).toBoolean()) delay(100) }
-        // 静音播放
+        // Play muted
         js("(function(){var f=document.querySelector('iframe');" +
             "[document.getElementById('a'),f.contentDocument.getElementById('b')].forEach(function(x){x.muted=true;x.loop=true;x.play()});return 0})()")
         val started = withTimeoutOrNull(15_000) { while (playing() < 2) delay(100); true }

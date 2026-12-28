@@ -9,20 +9,20 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 计划的配置与运行状态分开:编辑只换配置,状态由结构保住,不靠各条路径自己找回来。 */
+/** A plan's configuration and runtime state are kept separate: editing only swaps the configuration, while state is preserved by the structure rather than each path having to recover it on its own. */
 class TriggerSpecTest {
     private fun fields(type: Class<*>): Set<String> =
         type.declaredFields.filter { !Modifier.isStatic(it.modifiers) && !it.isSynthetic }.map { it.name }.toSet()
 
     private val identity = setOf("id", "threadId", "source", "miniappId", "miniappFeed", "channelPeer")
 
-    /** 只要检查规则变了,旧的检查结果就不能再当比较基线;除此之外编辑不动状态。 */
+    /** As soon as the check rule changes, old check results can no longer serve as a comparison baseline; apart from that, editing does not touch state. */
     private val checkRule = setOf("conditionGoal", "reminderText", "notifyWhen", "cooldownMs")
 
     private val zone = "Asia/Shanghai"
     private val due = Instant.parse("2026-11-10T00:00:30.500Z").toEpochMilli()
 
-    /** 每个状态字段都不是缺省值:暂停着,下次时间带秒和毫秒,检查结果齐全。 */
+    /** Every state field is non-default: paused, next time carries seconds and milliseconds, and check results are complete. */
     private val stored = TriggerDefinition(
         "plan", "thread", "goal", due, conditionGoal = "condition", enabled = false,
         lastConditionMet = true, calendarTime = "08:00", calendarZone = zone, calendarDays = listOf(1),
@@ -32,7 +32,7 @@ class TriggerSpecTest {
         miniappId = "app", miniappFeed = "feed", followsDevice = true, executionWindowFollowsDevice = true,
     )
 
-    /** 每个配置字段各改一次;字段之间有约束的(间隔和钟点互斥、首个钟点)连带改到合法。 */
+    /** Each config field is changed once; where fields constrain each other (interval and time-of-day are mutually exclusive, first time-of-day), related fields are changed to stay valid. */
     private val changes: Map<String, (TriggerSpec) -> TriggerSpec> = mapOf(
         "goal" to { it.copy(goal = "other goal") },
         "conditionGoal" to { it.copy(conditionGoal = "other condition") },
@@ -76,7 +76,7 @@ class TriggerSpecTest {
         }
     }
 
-    /** 计划页的表单只显示到分钟、没有开关:没碰时间的保存不带时间,存储里别处推进过的排期和开关都留着。 */
+    /** The plan page form only shows down to the minute and has no toggle: a save that leaves the time untouched carries no time, while schedules and toggles advanced elsewhere in storage are kept. */
     @Test fun aFormSaveThatLeavesTheTimeAloneCarriesNoRuntimeState() {
         val edits: List<(PlanDraft) -> PlanDraft> = listOf(
             { it.copy(content = "new goal") },
@@ -91,7 +91,7 @@ class TriggerSpecTest {
         val interval = TriggerDefinition("plan", "thread", "goal", due, intervalMs = 3_600_000, conditionGoal = "condition")
         val daily = stored.copy(enabled = true)
         for (opened in listOf(interval, daily)) for (change in edits) {
-            // 编辑器开着的时候:到点跑过一次、检查留下了结果、用户又把它暂停了
+            // While the editor is open: it ran once when due, the check left a result, and the user paused it again
             val current = opened.copy(nextAtMs = opened.nextAtMs + 3_600_000, enabled = false, lastConditionMet = true, lastValue = "v")
             val store = MemoryTriggerStore(TriggerSnapshot(listOf(current), emptyList()))
             val edit = planEdit(change(opened.toPlanDraft()), opened, due - 1_000)
@@ -114,14 +114,14 @@ class TriggerSpecTest {
         val pinned = daily.withZoneFollowing(null, deviceZone = "Europe/Paris")
         assertEquals(false to false, pinned.followsDevice to pinned.executionWindowFollowsDevice)
 
-        // 时区没改:沿用存的,哪怕设备后来恰好到了这个时区;旧数据没存过的仍留空
+        // Zone unchanged: keep the stored answer, even if the device later happens to be in that zone; old data that never stored it stays null
         assertEquals(false, daily.withZoneFollowing(pinned, deviceZone = zone).followsDevice)
         assertEquals(false, daily.withZoneFollowing(pinned, deviceZone = zone).executionWindowFollowsDevice)
         assertNull(daily.withZoneFollowing(daily, deviceZone = zone).followsDevice)
-        // 时区改了:按设备当前时区重判
+        // Zone changed: re-evaluate against the device's current zone
         assertEquals(true, daily.copy(calendarZone = "UTC").withZoneFollowing(pinned, deviceZone = "UTC").followsDevice)
 
-        // 没有当地钟点、或用固定在 UTC 的低价时段:没有可跟的时区
+        // No local clock time, or off-peak windows pinned to UTC: there is no zone to follow
         val none = TriggerSpec("goal", intervalMs = 60_000, executionWindowZone = DEEPSEEK_OFF_PEAK_ZONE,
             executionWindows = DEEPSEEK_OFF_PEAK_WINDOWS).withZoneFollowing(null, deviceZone = "UTC")
         assertEquals(null to null, none.followsDevice to none.executionWindowFollowsDevice)
@@ -129,7 +129,7 @@ class TriggerSpecTest {
 
     @Test fun rezoneInfersFollowingOnceForOldPlansAndThenGoesByTheStoredAnswer() {
         val store = MemoryTriggerStore()
-        // 旧数据:两个计划都没存过跟不跟。设备在上海,一个用上海钟点,一个钉在东京
+        // Old data: neither plan stored whether it follows. Device is in Shanghai; one uses Shanghai clock time, the other is pinned to Tokyo
         store.upsert(TriggerDefinition("local", "t", "do", 5_000, calendarTime = "09:00", calendarZone = zone))
         store.upsert(TriggerDefinition("tokyo", "t", "do", 5_000, calendarTime = "09:00", calendarZone = "Asia/Tokyo"))
         val engine = TriggerEngine(store, {}) { _, _ -> }
@@ -138,7 +138,7 @@ class TriggerSpecTest {
         assertEquals("Asia/Tokyo" to true, store.get("local")!!.let { it.calendarZone to it.followsDevice })
         assertEquals("Asia/Tokyo" to false, store.get("tokyo")!!.let { it.calendarZone to it.followsDevice })
 
-        // 设备到过东京再离开:钉在东京的不因为「时区恰好等于旧设备时区」被搬走
+        // Device visited Tokyo then left: the one pinned to Tokyo is not moved just because its zone happens to equal the old device zone
         engine.rezone(7_000, "Asia/Tokyo", ZoneId.of("America/New_York"))
         assertEquals("America/New_York", store.get("local")!!.calendarZone)
         assertEquals("Asia/Tokyo", store.get("tokyo")!!.calendarZone)

@@ -42,7 +42,7 @@ class QuoteMessageTest {
         assertEquals(clipped, QuoteMessage.parse(sent).quote?.text)
     }
 
-    /** 引用按单元截到 MAX_CHARS:切点落在 emoji 中间时退一格,不以半个代理结尾;emoji 整个在上限之内的照旧。 */
+    /** Quotes are truncated per unit to MAX_CHARS: when the cut lands inside an emoji, back off one unit so it never ends with half a surrogate; emojis that fit entirely within the limit are left as is. */
     @Test fun aQuoteIsNotCutInsideAnEmoji() {
         val long = "字".repeat(QuoteMessage.MAX_CHARS - 1) + "🎉后面还有"
         assertEquals("字".repeat(QuoteMessage.MAX_CHARS - 1) + "…", QuoteMessage.clip(long))
@@ -75,9 +75,9 @@ class QuoteMessageTest {
         assertTrue(context.contains("明天上午有小雨"))
     }
 
-    // ---- 多段引用并批注 ----
+    // ---- Multiple quote segments with annotations ----
 
-    // 单条、没有批注时,走旧格式,和旧 compose 逐字节一致
+    // Single quote with no annotation uses the old format, byte-for-byte identical to the old compose
     @Test fun singleUnannotatedQuoteKeepsTheOldFormat() {
         val q = QuoteMessage.Quotes(
             QuoteMessage.From.Mika,
@@ -107,7 +107,7 @@ class QuoteMessageTest {
         assertEquals("那要带伞吗", p.words)
     }
 
-    // 没有批注就不输出「批注：」行
+    // When there are no notes, no "Notes:" line is output
     @Test fun emptyNotesProduceNoNoteLine() {
         val q = QuoteMessage.Quotes(
             QuoteMessage.From.Mika,
@@ -125,7 +125,7 @@ class QuoteMessageTest {
         assertEquals(q, QuoteMessage.parseQuotes(sent).quotes)
     }
 
-    // 多行引文、引文首行以「1. 」开头都不会和条目序号串行
+    // Multi-line passages, and passages whose first line starts with "1. ", never collide with item numbering
     @Test fun multiLinePassageAndLeadingNumberSurvive() {
         val q = QuoteMessage.Quotes(
             QuoteMessage.From.Mika,
@@ -139,7 +139,7 @@ class QuoteMessageTest {
         assertEquals(q, QuoteMessage.parseQuotes(sent).quotes)
     }
 
-    // 引文总量累计截断:第一条用满,第二条按剩余额度截
+    // Cumulative quote text clipping: the first quote uses the full budget, the second is clipped to the remaining allowance
     @Test fun cumulativeQuoteTextIsClipped() {
         val long = "字".repeat(600)
         val q = QuoteMessage.Quotes(
@@ -156,7 +156,7 @@ class QuoteMessageTest {
         assertEquals(QuoteMessage.MAX_CHARS - 600 + 1, items[1].text.length)
     }
 
-    // 旧单条格式也能被 parseQuotes 读回来:等价于一条无批注引用
+    // The old single-quote format can also be read back by parseQuotes: equivalent to one unannotated quote
     @Test fun parsesOldSingleFormatAsOneUnannotatedQuote() {
         val p = QuoteMessage.parseQuotes("> [Quoting your earlier reply]\n> 明天上午有小雨\n\n那要带伞吗")
         assertEquals(
@@ -169,8 +169,8 @@ class QuoteMessageTest {
         assertEquals("那要带伞吗", p.words)
     }
 
-    // 取舍:旧单条引用若内容本身就是编号列表,和新的多段编号格式逐字节相同,只能按多段读——序号当条目序号、列表文字保留。
-    // 钉住这个行为,提醒「旧编号列表引文」会失去原来的序号标记。
+    // Trade-off: if an old single quote's content is itself a numbered list, it is byte-for-byte identical to the new multi-item numbered format, so it can only be read as multiple items — the numbers become item indices and the list text is preserved.
+    // Pin this behavior to remind that an "old numbered-list quote" loses its original numbering markers.
     @Test fun oldNumberedListQuoteIsReadAsMultipleItems() {
         val p = QuoteMessage.parseQuotes("> [Quoting your earlier reply]\n> 1. 首先\n> 2. 其次\n\n话")
         assertEquals(

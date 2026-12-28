@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CallNotificationIdsTest {
-    /** 同一编号的通知后发的顶掉先发的:通话里同时在的几条通知各用各的编号。 */
+    /** Notifications sharing an id: the later one replaces the earlier one; the several notifications present during a call each use their own id. */
     @Test fun standbyAndOwnerAskUseTheirOwnIds() {
         val ids = mapOf(
             "CallStandbyService" to CallStandbyService.NOTIFICATION_ID,

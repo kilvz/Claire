@@ -10,12 +10,12 @@ class PlanFailureReasonTest {
     private fun window(state: TriggerWindowState, reason: String?) =
         TriggerWindow(triggerId = "p1", dueAtMs = 1L, claimedAtMs = 1L, state = state, reason = reason)
 
-    /** 计划页显示失败原因（设计稿 §17 第 2 条）：没成功的那一次记下了原因就带上。 */
+    /** The plan page shows the failure reason (design spec §17 item 2): if the failed run recorded a reason, include it. */
     @Test fun failedWindowShowsItsRecordedReason() {
         assertEquals("模型没配好", failedReason(window(TriggerWindowState.Failed, "模型没配好")))
     }
 
-    /** 没记原因（或只有空白）的照旧只写「没成功」；原因里的换行压成一行，列表里不撑高。 */
+    /** Runs with no recorded reason (or only whitespace) still just say "Not successful"; newlines in the reason are collapsed to one line so the list doesn't grow tall. */
     @Test fun blankReasonsAndOtherStatesShowNoReason() {
         assertNull(failedReason(window(TriggerWindowState.Failed, null)))
         assertNull(failedReason(window(TriggerWindowState.Failed, "  \n ")))

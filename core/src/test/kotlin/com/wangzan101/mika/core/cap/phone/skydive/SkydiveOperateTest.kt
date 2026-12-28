@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SkydiveOperateTest {
-    /** 登录失效时给模型的那句指路:Skydive 页在聊天页右上角的 ⋯ 菜单里,设置里没有入口。 */
+    /** The hint given to the model when sign-in expires: the Skydive page is in the ⋯ menu at the top-right of the chat page; there is no entry in settings. */
     @Test fun signInNeededHintPointsToTheChatMenu() = runBlocking {
         val port = object : SkydivePort {
             override val http = OkHttpClient()
@@ -33,7 +33,7 @@ class SkydiveOperateTest {
         val tool = capability.tools().single()
         val r = tool.execute(Args(tool.def, buildJsonObject { put("goal", "open settings") }), ctx)
         val next = r.content["next"]!!.jsonPrimitive.content
-        // 聊天页右上角的 ⋯ 菜单 →「Skydive 实时操控」→ 用 ChatGPT 登录
+        // ⋯ menu at the top-right of the chat page → "Skydive real-time control" → sign in with ChatGPT
         assertTrue(next, next.contains("⋯") && next.contains("chat"))
         assertFalse(next, next.contains("Settings ›"))
     }

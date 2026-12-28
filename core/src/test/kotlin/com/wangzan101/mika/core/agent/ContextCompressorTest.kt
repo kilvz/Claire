@@ -365,7 +365,7 @@ class ContextCompressorTest {
         )
     }
 
-    /** 摘要里每一步的目标(20 个单元)、用户自己发的原话(120 个单元)按单元截短:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    /** In the summary, each step's goal (20 units) and the user's own original words (120 units) are truncated by units: if the cut falls inside an emoji, back off one unit so it does not end with half a surrogate. */
     @Test fun summaryGoalAndTargetsAreNotCutInsideAnEmoji() {
         val h = listOf(Message(Role.User, listOf(Part.Text("字".repeat(119) + "🎉还有话")), Author.User)) +
             round("phone_tap", """{"ref":"@e3","snapshotId":"s1","target":"${"x".repeat(19)}🎉还有"}""", """{"ok":true,"changed":true}""") + taps(12)
@@ -461,7 +461,7 @@ class ContextCompressorTest {
         return c.foldedSteps to c.messages.flatMap { it.parts }.filterIsInstance<Part.ToolResult>().map { it.content }
     }
 
-    /** 折叠后每步读到的要点(工具结果里的文字、模型当步说的话)留在摘要里;定位字段不进;总量受预算约束。 */
+    /** After folding, the key points each step read (text in tool results, what the model said in that step) stay in the summary; locator fields are excluded; the total is bounded by the budget. */
     @Test fun foldedStepsKeepWhatTheyRead() {
         fun page(n: Int): List<Message> {
             val id = "p$n"
@@ -474,7 +474,7 @@ class ContextCompressorTest {
         for (n in 1..5) assertTrue(s, "  said: 记下第 $n 页" in s && "商品$n 价格 ${n}9 元" in s)
         assertTrue(s, "s1" !in s.lines().filter { it.startsWith("  read: ") }.joinToString())
 
-        // 步数很多、每步读得很长:要点总量仍在预算内,最近折叠的那步有要点
+        // Many steps, each reading a lot: the total key points still stay within budget, and the most recently folded step has key points
         val long = "很长的正文".repeat(2_000)
         val many = head + (1..300).flatMap { round("web_read_page", result = """{"ok":true,"text":"第${it}页 $long"}""") } + taps(6)
         val big = summary(ContextCompressor(TOOLS).compress(many, contextTokens = 1_000_000, aggressive = true).messages)!!

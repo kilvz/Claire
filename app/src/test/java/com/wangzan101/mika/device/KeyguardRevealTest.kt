@@ -42,7 +42,7 @@ class KeyguardRevealTest {
         assertEquals(540 to 2000, KeyguardReveal.center(b(200, 1800, 880, 2200)))
     }
 
-    // 返回下标:定向点击被拒时调用方对同一个节点改用无障碍点击
+    // Returns the index: when a targeted click is rejected, the caller switches to an accessibility click on the same node
     @Test fun fallbackIndexPointsAtTheSameCandidateAsTheTarget() {
         val candidates = listOf(
             KeyguardReveal.Candidate(b(0, 2250, 260, 2350), clickable = true, digit = false),

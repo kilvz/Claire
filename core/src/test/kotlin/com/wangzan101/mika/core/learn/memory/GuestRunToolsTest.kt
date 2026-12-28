@@ -14,7 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 群里不是主人在说话(只聊天)的一轮:即使调用方把主人的记忆递进来,也只剩不碰主人数据的通用工具,没有任何屏。 */
+/** A round in a group chat where the owner isn't the one speaking (chat only): even if the caller passes in the owner's memory, only generic tools that don't touch owner data remain, with no screens at all. */
 class GuestRunToolsTest {
     private val owner = RunSpec(RunId("r"), "goal", "c")
     private fun names(d: ToolDispatcher) = d.definitions().map { it.name }.toSet()

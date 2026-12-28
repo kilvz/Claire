@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 发给模型的图只有两种结果:转好的 JPEG,或一句「这张图读不了」;不会把原图(WebP、HEIC…)原样发出去。 */
+/** An image sent to the model has only two outcomes: a converted JPEG, or a "this image can't be read" message; the original (WebP, HEIC…) is never sent out as-is. */
 class ModelImageTest {
     @After fun reset() { ModelImage.installed = null }
 
@@ -27,7 +27,7 @@ class ModelImageTest {
         val webp = "RIFF\u0000\u0000\u0000\u0000WEBPVP8 ".toByteArray(Charsets.ISO_8859_1)
         val heic = "\u0000\u0000\u0000\u0018ftypheic".toByteArray(Charsets.ISO_8859_1)
         for (img in listOf(webp, heic, ByteArray(16))) {
-            // 传了编码器、只装了编码器,两条路一样
+            // whether the encoder is passed in or only installed, both paths behave the same
             for (ops in listOf(cannotDecode, null)) {
                 ModelImage.installed = cannotDecode
                 val p = ModelImage.part(img, ops)

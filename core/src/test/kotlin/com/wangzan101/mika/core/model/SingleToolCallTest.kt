@@ -16,8 +16,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * 调用方声明每轮只执行一个工具调用时,三种协议都请求关掉并行调用;没声明、没带工具时不发;
- * 服务端 400 点名不认这个字段时去掉重发,这个模型之后都不带。
+ * When the caller declares that only one tool call is executed per turn, all three protocols request that parallel calls be disabled; when it is not declared or no tools are included, nothing is sent;
+ * If the server returns a 400 naming this field as unrecognized, drop it and resend, and omit it for this model from then on.
  */
 class SingleToolCallTest {
     private lateinit var server: MockWebServer

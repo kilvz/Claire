@@ -4,8 +4,8 @@
   "name": "Prompt checkup",
   "version": "0.5.3",
   "kind": "capability",
-  "description": "Intercept Mika's system prompt, rewrite it according to persona.conf and then send it to the model; it can also scan directories, read sections, apply patches and roll back.",
-  "author": "Mika",
+  "description": "Intercept Claire's system prompt, rewrite it according to persona.conf and then send it to the model; it can also scan directories, read sections, apply patches and roll back.",
+  "author": "Claire",
   "minApp": "0.1.46",
   "permissions": [
     "run-scripts",

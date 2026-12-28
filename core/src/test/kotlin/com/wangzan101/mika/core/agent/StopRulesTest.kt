@@ -23,7 +23,7 @@ class StopRulesTest {
         assertTrue(StopRules.guard(v).reason.contains("the screen did not change after several actions"))
     }
 
-    /** 每个守卫码都有自己的说明,不落到笼统的「触发了操作保护」。 */
+    /** Each guard code has its own explanation, not falling back to a generic "operation protection triggered". */
     @Test fun everyGuardCodeHasItsOwnReason() {
         for (code in GuardCode.entries) {
             val end = StopRules.guard(GuardVerdict(code, Severity.Stop, buildJsonObject { }))

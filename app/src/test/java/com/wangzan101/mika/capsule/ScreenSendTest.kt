@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 截屏预览发进哪个对话、带屏幕的话在列表里怎么称呼。 */
+/** Which conversation the screenshot preview is sent into, and how a screen-bearing item is named in the list. */
 class ScreenSendTest {
     @get:Rule val texts = ChineseTexts()
 

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>MCP 服务器：目录并进这一页</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>MCP servers: catalog merged into this page</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tags */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -74,18 +74,18 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .cbar{display:flex;gap:8px;margin:0 16px 12px;overflow:hidden}.cbar span{white-space:nowrap;font-size:13px;background:#E6E6EA;border-radius:14px;padding:4px 12px;color:#1C1C1E}.cbar span.sel{background:#1C1C1E;color:#fff}
 .chips.f-move{background:#E9F1FB}.chips span.move{background:#fff;color:#2F6FC4}
 </style></head><body>
-<h1>MCP 服务器：目录并进这一页</h1>
-<div class="lead">现在要从 MCP 服务器页再点「浏览服务目录」，才看得到能接哪些服务；目录页第一行又是一遍「自定义」。改后一页说完：最上面「自定义 MCP 服务器」，加过的服务器列在中间，下面直接是服务目录和搜索。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>内部决定，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>MCP servers: catalog merged into this page</h1>
+<div class="lead">Right now you have to tap 「Browse service catalog」 on the MCP servers page before you can see which services you can connect, and the catalog page's first row is 「Custom」 all over again. After the change, one page says it all: 「Custom MCP server」 at the top, added servers listed in the middle, and the service catalog and search right below.</div>
+<div class="legend"><span><i class="dot del"></i>Removed</span><span><i class="dot def"></i>Internal decision, no longer an option</span><span><i class="dot move"></i>Moved</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>从上到下</b>：一句说明 → 自定义 MCP 服务器 → 已添加 · N（加过才出现）→ 服务目录 · 74（搜索框 + 全部服务）。<br>
-<b>已添加</b>：和现在一样，每行开关、一句状态（可用 · 几个工具 / 失败原因 / 已关闭），点进去管理。<br>
-<b>状态怎么来</b>：打开页面时 Mika 把开着的服务器测一遍，测的时候那一行写「正在测试…」；去掉「测试全部」按钮。<br>
-<b>服务目录</b>：搜索框下面是分类小标签（全部、AI、数据、开发工具……），和现在一样可以按名字、说明搜，也可以按类筛。加过的那一条右边写「已添加」，点了照旧进连接流程。<br>
-<b>不变的</b>：点目录里一条进引导式连接；点已添加的进管理页；自定义的填写页不动；返回键从这些页回到 MCP 服务器页。
+<section><h2>After</h2><div class="keep">
+<b>Top to bottom</b>: one-line description → Custom MCP server → Added · N (only appears once you've added some) → Service catalog · 74 (search box + all services).<br>
+<b>Added</b>: same as now — a toggle per row, one status line (Available · N tools / failure reason / Off), tap to manage.<br>
+<b>Where status comes from</b>: when the page opens, Claire tests the servers that are on; while testing, that row reads 「Testing…」; the 「Test all」 button is removed.<br>
+<b>Service catalog</b>: below the search box are category chips (All, AI, Data, Developer tools…); as now you can search by name or description, and filter by category. The one you've added shows 「Added」 on the right; tapping it still goes into the connection flow.<br>
+<b>Unchanged</b>: tapping a catalog entry starts the guided connection; tapping an added one opens its management page; the custom entry form stays as is; Back from these pages returns to the MCP servers page.
 </div></section>
 <script>
 const IC={
@@ -138,44 +138,44 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, note]
+   type: nav value+arrow | val read-only value | on/off toggle | radio selected | radio0 unselected | act action | danger red text
+   destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const PAGES=[
-{id:'empty',title:'MCP 服务器',h:'还没添加过服务器时',intro2:'添加外部 MCP 服务器，把它的工具交给 Mika。',
- note:'现在要先点「浏览服务目录」才看得到能接什么。改后打开就是目录，自定义放最上面；空状态卡换成一句说明。',
+ {id:'empty',title:'MCP servers',h:'When no server has been added yet',intro2:'Add an external MCP server and hand its tools to Claire.',
+ note:'Right now you have to tap "Browse service catalog" before you can see what you can connect. After the change, the catalog opens right away, with custom servers at the top; the empty-state card becomes a single line of explanation.',
  groups:[
- {rows:[r('link','还没有 MCP 服务器','添加外部 MCP 服务器，把它的工具交给 Mika。','val','','del','换成页面上方一句说明')]},
- {rows:[r('','浏览服务目录','','nav','','del','目录直接列在这一页'),r('','自定义服务器','','nav','','del','挪到最上面')]},
- {f:'new',rows:[r('link','自定义 MCP 服务器','','nav','','new','放最上面')]},
- {l:'服务目录 · 74',f:'new',search:'搜索服务',chips:1,rows:[
-  r('terminal','Filesystem','读写和搜索文件','nav'),r('terminal','Memory','持久化知识与记忆','nav'),
-  r('data','PostgreSQL','查询和管理数据库','nav'),r('globe','Puppeteer','自动化网页浏览器','nav'),
-  r('search','Brave Search','搜索网页','nav'),r('route','Google Maps','地图与地理定位','nav'),r('chats','Slack','发送和阅读消息','nav')]}
+  {rows:[r('link','No MCP servers yet','Add an external MCP server and hand its tools to Claire.','val','','del','Replaced by a line of explanation at the top of the page')]},
+  {rows:[r('','Browse service catalog','','nav','','del','Catalog listed directly on this page'),r('','Custom server','','nav','','del','Move to the top')]},
+  {f:'new',rows:[r('link','Custom MCP server','','nav','','new','Put at the top')]},
+  {l:'Service catalog · 74',f:'new',search:'Search services',chips:1,rows:[
+   r('terminal','Filesystem','Read, write and search files','nav'),r('terminal','Memory','Persistent knowledge and memory','nav'),
+   r('data','PostgreSQL','Query and manage databases','nav'),r('globe','Puppeteer','Automated web browser','nav'),
+  r('search','Brave Search','Search the web','nav'),r('route','Google Maps','Maps and geolocation','nav'),r('chats','Slack','Send and read messages','nav')]}
  ]},
-{id:'added',title:'MCP 服务器',h:'添加过服务器时',intro2:'添加外部 MCP 服务器，把它的工具交给 Mika。',
- note:'已添加的照旧在上面，每行开关和状态；下面接着就是目录。「测试全部」改成打开页面时自动测一遍开着的服务器。',
+ {id:'added',title:'MCP servers',h:'When servers have been added',intro2:'Add an external MCP server and hand its tools to Claire.',
+  note:'Added servers stay at the top as before, each row with a toggle and status; the catalog follows right below. "Test all" becomes an automatic check of enabled servers when the page opens.',
  groups:[
- {f:'new',rows:[r('link','自定义 MCP 服务器','','nav','','new','放最上面')]},
- {l:'已添加 · 2',rows:[r('search','Brave Search','可用 · 2 个工具','onnav'),r('chats','Slack','已关闭','offnav')]},
- {rows:[r('','浏览服务目录','','nav','','del','目录直接列在下面'),r('','自定义服务器','','nav','','del','挪到最上面'),
-  r('','测试全部','','act','','def','打开页面时自动测一遍开着的')]},
- {l:'服务目录 · 74',f:'new',search:'搜索服务',chips:1,rows:[
-  r('terminal','Filesystem','读写和搜索文件','nav'),r('data','PostgreSQL','查询和管理数据库','nav'),
-  r('search','Brave Search','搜索网页','nav','已添加'),r('route','Google Maps','地图与地理定位','nav'),r('chats','Slack','发送和阅读消息','nav','已添加')]}
+  {f:'new',rows:[r('link','Custom MCP server','','nav','','new','Put at the very top')]},
+  {l:'Added · 2',rows:[r('search','Brave Search','Available · 2 tools','onnav'),r('chats','Slack','Off','offnav')]},
+  {rows:[r('','Browse service catalog','','nav','','del','Catalog listed directly below'),r('','Custom server','','nav','','del','Moved to the very top'),
+   r('','Test all','','act','','def','Auto-test enabled ones when the page opens')]},
+  {l:'Service catalog · 74',f:'new',search:'Search services',chips:1,rows:[
+   r('terminal','Filesystem','Read, write and search files','nav'),r('data','PostgreSQL','Query and manage databases','nav'),
+   r('search','Brave Search','Search the web','nav','Added'),r('route','Google Maps','Maps and geolocation','nav'),r('chats','Slack','Send and read messages','nav','Added')]}
  ]},
-{id:'catalog',title:'MCP 服务',h:'服务目录页（现在）',search:'搜索服务',
- gone:['这一页去掉','目录并进 MCP 服务器页'],
- note:'整页并进 MCP 服务器页，搜索和分类小标签一起挪过去，放在「服务目录」下面。第一行的「自定义 MCP 服务器」挪到合并后那页的最上面。添加过的右边原来写「已保存」（借的模型页文案），改成「已添加」。',
+ {id:'catalog',title:'MCP services',h:'Service catalog page (current)',search:'Search services',
+  gone:['Remove this page','Merge catalog into MCP servers page'],
+  note:'Merge the whole page into the MCP servers page; move the search and category chips over as well, placed under "Service catalog". Move "Custom MCP server" from the first row to the top of the merged page. On the right of added ones it used to say "Saved" (copy borrowed from the models page); change it to "Added".',
  groups:[
- {rows:[r('','','','chips',[['全部','move'],['AI','move'],['数据','move'],['开发工具','move'],['沟通','move'],['效率','move']],'move')]},
- {rows:[r('link','自定义 MCP 服务器','','nav','','move','挪到合并后那页最上面')]},
- {rows:[r('terminal','Filesystem','读写和搜索文件','nav'),r('data','PostgreSQL','查询和管理数据库','nav'),
-  Object.assign(r('search','Brave Search','搜索网页','nav','已保存','chg','改成「已添加」'),{}) ]}
+  {rows:[r('','','','chips',[['All','move'],['AI','move'],['Data','move'],['Developer tools','move'],['Communication','move'],['Productivity','move']],'move')]},
+  {rows:[r('link','Custom MCP server','','nav','','move','Move to the top of the merged page')]},
+  {rows:[r('terminal','Filesystem','Read, write, and search files','nav'),r('data','PostgreSQL','Query and manage databases','nav'),
+   Object.assign(r('search','Brave Search','Search the web','nav','Saved','chg','Change to "Added"'),{}) ]}
  ]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'内部决定',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Delete',dev:'Move away',def:'Internal decision',move:'Move away',chg:'Change',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -193,7 +193,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -220,7 +220,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+   if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Dev Tools','Communication','Productivity','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -233,7 +233,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

@@ -20,7 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 操作面板:项多时出搜索框、筛选时常驻项留着;行尾按钮只做自己的事,不选行不关面板。 */
+/** Action sheet: a search box appears when there are many items, and pinned items stay visible while filtering; the trailing button only does its own job and neither selects the row nor closes the sheet. */
 @RunWith(AndroidJUnit4::class)
 class ActionSheetSearchTest {
     @get:Rule val compose = createComposeRule()

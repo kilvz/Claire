@@ -96,7 +96,7 @@ class AgentLoopTest {
         gate: suspend (setWaiting: (TaskState?) -> Unit) -> Unit = {},
     ) = AgentLoop(model, toolDispatcher(screen, vision), "BASE", maxSteps, gate, sink = sink, retry = FIXED_RETRY)
 
-    /** 第一次问模型前记一次开局各段耗时,段名齐全、只记一次。 */
+    /** Record opening stage timings once before the first model call; all stage names present, recorded only once. */
     @Test fun openingTimingRecordedOnceBeforeFirstCall() = runTest {
         val events = mutableListOf<RunEvent>()
         AgentLoop(FakeModel(tools(call("phone_list_apps")), finish("好了")), toolDispatcher(FakeScreen()), "BASE",
@@ -107,7 +107,7 @@ class AgentLoopTest {
             opening.single().detail.split(",").map { it.substringBefore("=") })
     }
 
-    // 派出来的任务直接做:主模型提出的第一步照做,不再另判一次「是不是只想讨论」
+    // Dispatched tasks run directly: execute the first step proposed by the main model without re-checking whether it only wants to discuss
     @Test fun dispatchedTaskRunsTheFirstProposedTool() = runTest {
         val main = FakeModel(tools(call("phone_list_apps")), finish("好了"))
         val events = mutableListOf<RunEvent>()
@@ -119,7 +119,7 @@ class AgentLoopTest {
         assertTrue(events.any { it is RunEvent.ToolResult && it.tool == "phone_list_apps" })
     }
 
-    // 动过手才算 handsOn:只查记忆不算,调了手机工具算
+    // handsOn only counts actual actions: memory lookups don't count, phone tool calls do
     @Test fun handsOnOnlyAfterANonLookupTool() = runTest {
         val looked = AgentLoop(FakeModel(tools(call("memory_search", """{"query":"外卖"}""")), finish("没记过")), toolDispatcher(FakeScreen()), "BASE")
         looked.run("我记过外卖偏好吗")
@@ -613,7 +613,7 @@ class AgentLoopTest {
     }
 
     @Test fun unchangedElementListClosesOutWithoutNewData() = runTest {
-        // 相同元素连续读到上限次后先走无新数据收尾;收尾仍只操作、不给结果时按守卫停止。
+        // After the same element is read the maximum number of times in a row, first wrap up via the no-new-data path; if that wrap-up still only performs actions without giving a result, stop per the guard.
         var i = 0
         val script = mutableListOf<Any>(tools(call("phone_observe")))
         repeat(12) {

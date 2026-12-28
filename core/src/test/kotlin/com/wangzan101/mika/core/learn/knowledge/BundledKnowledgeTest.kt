@@ -20,16 +20,16 @@ class BundledKnowledgeTest {
         val r = KnowledgeIndex.build(resources)
         assertTrue(r.errors.joinToString("\n"), r.errors.isEmpty())
         assertEquals(mapOf("app" to 50, "site" to 29, "skill" to 8), r.entries.groupingBy { it.kind }.eachCount())
-        // 类路径上的索引就是按当前文件生成的那份
+        // The index on the classpath is the one generated from the current file
         assertEquals(r.entries, catalog.rows)
     }
 
     @Test fun appsCarryTheirSitesDomainsForWebLinks() {
         val yt = bundled.single { it.name == "youtube" }
         assertEquals(listOf("youtube.com", "youtu.be"), yt.webDomains)
-        // 站点条目自己不带(网页链接只交给 App 打开)
+        // Site entries carry none themselves (web links are only handed to the App to open)
         assertTrue(bundled.filter { it.surface == Surface.Web }.all { it.webDomains.isEmpty() })
-        // 每个关联了站点的 App 都拿到了域名
+        // Every App with a related site got its domains
         bundled.filter { it.surface == Surface.Android && it.related.isNotEmpty() }.forEach { assertTrue(it.name, it.webDomains.isNotEmpty()) }
     }
 

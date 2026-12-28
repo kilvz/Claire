@@ -80,7 +80,7 @@ class OpenLinkTest {
             assertTrue(u + r.content, r.content["ok"]!!.jsonPrimitive.boolean)
         }
         assertEquals(3, s.opened.size)
-        // 别的包、别的站点、冒充的主机、带用户名或端口、非网页协议:都不放行
+        // Other packages, other sites, spoofed hosts, with username or port, non-web protocols: none are allowed
         for ((u, p) in listOf(
             "https://yt.com/a" to "com.other", "https://example.com/a" to "com.yt", "https://yt.com.evil.io/a" to "com.yt",
             "https://evilyt.com/a" to "com.yt", "https://a@yt.com/a" to "com.yt", "https://yt.com:8443/a" to "com.yt", "ytapp://yt.com/a" to "com.yt",
@@ -114,7 +114,7 @@ class OpenLinkTest {
             val uri = if (a == LinkPolicy.APP_DETAILS) "package:com.x.y" else null
             assertNull(a, LinkPolicy.check(a, uri, null))
         }
-        // 不在例子里的设置页、带 package: 的某个 App 的设置页也能开
+        // Settings pages not in the examples, and an app's settings page with package: data, can also be opened
         assertNull(LinkPolicy.check("android.settings.APP_NOTIFICATION_SETTINGS", null, null))
         assertNull(LinkPolicy.check("android.settings.MANAGE_UNKNOWN_APP_SOURCES", "package:com.x.y", null))
     }
@@ -125,7 +125,7 @@ class OpenLinkTest {
         assertEquals("invalid_link", d(s).execute(call("""{"action":"$a"}""")).content.s("error"))
         assertEquals("invalid_link", d(s).execute(call("""{"action":"$a","uri":"https://x.com"}""")).content.s("error"))
         assertEquals("invalid_link", d(s).execute(call("""{"action":"$a","uri":"package:not a package"}""")).content.s("error"))
-        // 设置页只带 package: 数据
+        // Settings pages only carry package: data
         assertEquals("invalid_link", d(s).execute(call("""{"action":"android.settings.WIFI_SETTINGS","uri":"https://x.com"}""")).content.s("error"))
         assertTrue(s.opened.isEmpty())
         val r = d(s).execute(call("""{"action":"$a","uri":"package:com.x.y"}"""))

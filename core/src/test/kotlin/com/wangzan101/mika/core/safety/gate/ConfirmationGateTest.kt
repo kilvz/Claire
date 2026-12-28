@@ -135,7 +135,7 @@ class ConfirmationGateTest {
         assertTrue(approved(order("NT$60")).permits(hit(IrrevAction.order), page, 2) is Permit.Mismatch)
     }
 
-    // 同意的是那一步本身:中间点别处、滑动、返回、过了几步都不作废;用一次就没了
+    // The approval is for that step itself: tapping elsewhere, swiping, going back, or passing a few steps in between does not invalidate it; it is consumed after one use
     @Test fun approvalSurvivesOtherGesturesAndIsUsedOnce() {
         val g = approved(req(IrrevAction.send, "com.a"), step = 1)
         assertEquals(Permit.Allowed, g.permits(hit(IrrevAction.send), chat(), 20))

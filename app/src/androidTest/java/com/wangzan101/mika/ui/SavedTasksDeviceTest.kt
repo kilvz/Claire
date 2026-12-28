@@ -75,7 +75,7 @@ class SavedTasksDeviceTest {
         compose.waitForIdle()
     }
 
-    /** 对话里用常用任务:输入栏「＋」→「常用任务」→ 点那一条(空对话页轮换的是 App 点子,不是常用任务)。 */
+    /** Use a saved task in chat: input bar "+" → "Saved tasks" → tap that entry (the empty chat page rotates app ideas, not saved tasks). */
     private fun pickInChat(title: String) {
         compose.onNodeWithContentDescription(AttachCopy.ADD).performClick()
         compose.onNodeWithTag("plus-reuse").performScrollTo().performClick()
@@ -84,7 +84,7 @@ class SavedTasksDeviceTest {
 
     private fun show(): ChatViewModel {
         val vm = ChatViewModel(scope, MutableStateFlow(TaskState.Idle), MutableStateFlow(Takeover.Stage.None),
-            // 和应用里一样:设备支持附件时输入栏有「＋」,常用任务在它的面板里
+            // Same as in the app: when the device supports attachments the input bar has "+", and saved tasks live in its panel
             actions, conversations, sandboxReady = MutableStateFlow(true),
             io = Dispatchers.Main.immediate)
         compose.runOnUiThread { vm.openConversation("history") }
@@ -95,7 +95,7 @@ class SavedTasksDeviceTest {
         return vm
     }
 
-    /** 常用任务页点一条交给它开新对话的提示词;管理类用例直接组合这个屏。 */
+    /** Tapping an entry on the saved tasks page hands over the prompt for a new chat; management tests compose this screen directly. */
     private val used = mutableListOf<String>()
     private fun showSavedTasks() = host { RecommendedTasksScreen(tasks, onBack = {}, onUse = { used += it }) }
 
@@ -131,7 +131,7 @@ class SavedTasksDeviceTest {
         assertTrue(started.isEmpty())
     }
 
-    /** 平时点一条就交出它的提示词(开新对话用),带空要填的先填好再交;不发送,也不改动这条任务。 */
+    /** Normally tapping an item hands over its prompt (for a new chat); any blanks are filled in first; nothing is sent and the task is not modified. */
     @Test fun tappingTaskHandsPromptToNewChat() {
         tasks.add("整理下载文件", "查看下载目录，按文件类型整理一份清单。")
         tasks.add("比价", "在淘宝和京东比一下{{商品}}的价格", fillIn = true)
@@ -145,7 +145,7 @@ class SavedTasksDeviceTest {
         assertTrue(started.isEmpty())
     }
 
-    /** 设置里平时只有名字和箭头;点「编辑」才出现减号,点减号确认后删掉。 */
+    /** In settings, normally only the name and arrow are shown; the minus sign appears only after tapping "Edit", and tapping it then confirming deletes the item. */
     @Test fun settingsListDeletesOnlyInEditMode() {
         tasks.add("整理下载文件", "查看下载目录，按文件类型整理一份清单。")
         host { RecommendedTasksScreen(tasks, onBack = {}) }
@@ -200,7 +200,7 @@ class SavedTasksDeviceTest {
             compose.onNodeWithTag("saved-task-prompt").performTextInput(suffix)
         }
         val template = "查看{{联系人}}在{{时间范围}}的消息，整理{{关注内容}}。"
-        // 编辑框里填空只显示名字,不露花括号;存下来的仍是带花括号的模板(下面核对)
+        // In the editor, placeholders display only the name without braces; the saved value is still the template with braces (checked below)
         compose.onNodeWithTag("saved-task-prompt").assert(hasText("查看联系人在时间范围的消息，整理关注内容。"))
         snapshot("template-editor")
         compose.onNodeWithTag("recommendations-save").performClick()

@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class ScriptedModel : ChatModel {
     class Call(val number: Int, val messages: List<Message>)
 
-    // 窗口给足:这里测的是任务流程,不测压缩;64K 时工具说明加上整屏读取会越过压缩触发点,连最新的读屏也被裁掉
+    // Generous window: this tests the task flow, not compaction; at 64K the tool specs plus a full-screen read would cross the compaction trigger and even the latest screen read would be trimmed
     override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 128_000, reasoning = false)
     private val calls = Channel<Call>(Channel.UNLIMITED)
     private val replies = Channel<List<Part>>(Channel.UNLIMITED)
@@ -33,12 +33,12 @@ class ScriptedModel : ChatModel {
     @Volatile var intent: String? = "ACT"
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-        // 后台另问的一次(起标题、写交代、判意图、判分、任务阶段……)不占脚本,见 [SideCalls]
+        // Separate background calls (title, stop summary, intent gate, grading, task stage, ...) don't consume the script, see [SideCalls]
         if (!SideCalls.isMain(system)) {
             fun text(t: String) = ModelReply(listOf(Part.Text(t)), StopReason.EndTurn, null)
             when {
                 SideCalls.isRole(system, "stop_summary") -> { summaryRequests.incrementAndGet(); return text(stopSummary) }
-                // intent 设为 null 时判意图那一问交给测试来喂
+                // When intent is null, the intent-gate call is fed by the test
                 SideCalls.isRole(system, "intent_gate") -> intent?.let { return text(it) }
                 else -> return text(SideCalls.reply(system))
             }
@@ -52,7 +52,7 @@ class ScriptedModel : ChatModel {
     fun feed(name: String, args: String = "{}", say: String? = null) =
         replies.trySend(listOfNotNull(say?.let { Part.Text(it) }, Part.ToolCall("c${n.get()}", name, args)))
 
-    /** 不带调用的回复:交给用户的最终回答,任务就此结束。 */
+    /** Reply without a call: the final answer handed to the user; the task ends here. */
     fun answer(text: String) = replies.trySend(listOf(Part.Text(text)))
 
     fun awaitCall(): Call = runBlocking {

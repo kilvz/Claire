@@ -96,7 +96,7 @@ class ToolDispatcherTest {
         assertEquals(listOf("longPressXY 540 1201 800", "longPressRef @e3 abc 650"), s.calls)
     }
 
-    // 低于系统长按阈值(默认 400 毫秒)的按住会被认成普通点击:参数层直接拒绝,不悄悄退化
+    // A hold below the system long-press threshold (default 400 ms) would be read as a plain tap: the parameter layer rejects it outright instead of silently degrading
     @Test fun holdMsBelowTheLongPressFloorIsRejected() = runTest {
         val s = FakeScreen()
         val d = toolDispatcher(s)
@@ -115,7 +115,7 @@ class ToolDispatcherTest {
         assertTrue(s.calls.isEmpty())
     }
 
-    // 几块屏同名的动作参数一致:网页屏也提供 holdMs
+    // Same-named action parameters are consistent across screens: the web screen also provides holdMs
     @Test fun holdMsIsMirrored() = runTest {
         val web = FakeWebPort()
         val specs = toolDispatcher(FakeScreen(), web = web).definitions().associateBy { it.name }
@@ -251,7 +251,7 @@ class ToolDispatcherTest {
         }
         assertEquals(listOf(19, 23, 66, 160, 67, 112, 61, 62, 111, 93, 122, 123, 4, 82, 66, 160, 4).map { "key $it" }, s.calls)
         s.calls.clear()
-        // 音量、媒体键也能按(整机生效)
+        // Volume and media keys can also be pressed (takes effect device-wide)
         for (k in listOf("KEYCODE_VOLUME_UP", "KEYCODE_VOLUME_DOWN", "KEYCODE_VOLUME_MUTE", "KEYCODE_MEDIA_PLAY_PAUSE", "KEYCODE_MEDIA_NEXT", "KEYCODE_MEDIA_PREVIOUS")) {
             assertTrue(k, d.execute(call("phone_press_key", """{"key":"$k"}""")).content["ok"]!!.jsonPrimitive.boolean)
         }

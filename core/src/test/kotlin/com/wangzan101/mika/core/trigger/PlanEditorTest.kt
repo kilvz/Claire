@@ -148,10 +148,10 @@ class PlanEditorTest {
         assertTrue(saved.enabled)
     }
 
-    /** 下一次还在将来的固定间隔计划：它恰好是回拨后重复的钟点时，同样按后一次的偏移保存，不早一小时，也不被判成「时间不在将来」。 */
+    /** A fixed-interval plan whose next run is still in the future: when it happens to be a repeated clock time after a fall-back, it is likewise saved with the later offset — not an hour earlier, and not rejected as "time is not in the future". */
     @Test fun copyingAFutureIntervalKeepsTheLaterOccurrenceOfARepeatedClockTime() {
         val zone = "America/New_York"
-        // 每小时的计划 00:30(夏令时)起跑，跑过两班后下一次是回拨后的 01:30
+        // Hourly plan starting at 00:30 (DST); after two runs, the next one is 01:30 after the fall-back
         val nextAt = Instant.parse("2026-11-01T06:30:00Z").toEpochMilli()
         val original = editedTrigger(draft().copy(
             repeat = PlanRepeat.Interval,
@@ -176,10 +176,10 @@ class PlanEditorTest {
         assertEquals(upcoming(preview, copiedAt, 2), upcoming(saved, savedAt, 2))
     }
 
-    /** 模型用 ISO 时间建的一次性计划可以落在回拨后重复的钟点上：复制、保存都还是那一刻，不早一小时，也不被判成「时间不在将来」。 */
+    /** A one-time plan created by the model from an ISO time can land on a repeated clock time after a fall-back: copying and saving both keep that exact instant, not an hour earlier, and it isn't rejected as "time is not in the future". */
     @Test fun copyingAOncePlanKeepsTheLaterOccurrenceOfARepeatedClockTime() {
         val zone = "America/New_York"
-        // 回拨后的 01:30(EST)；早的那次 01:30(EDT) 是 05:30Z
+        // 01:30 (EST) after the fall-back; the earlier 01:30 (EDT) is 05:30Z
         val at = Instant.parse("2026-11-01T06:30:00Z").toEpochMilli()
         val original = editedTrigger(draft().copy(
             firstAt = "2026-11-01T06:30:00Z",
@@ -191,7 +191,7 @@ class PlanEditorTest {
         ), null, "plan", "thread", Instant.parse("2026-11-01T04:00:00Z").toEpochMilli())
         assertEquals(at, original.nextAtMs)
 
-        // 两个 01:30 之前复制，和两个 01:30 之间复制
+        // Copying before both 01:30s, and copying between the two 01:30s
         for (copiedAt in listOf("2026-11-01T05:00:00Z", "2026-11-01T05:40:00Z").map { Instant.parse(it).toEpochMilli() }) {
             val draft = original.toCopyPlanDraft(copiedAt)
             val preview = editedTrigger(draft, null, "copy", original.threadId, copiedAt)
@@ -261,13 +261,13 @@ class PlanEditorTest {
             assertEquals(Instant.parse(expected).toEpochMilli(), edited.nextAtMs)
         }
 
-        // 只改内容:排期没碰,已到点还没认领的这一次也留着,不跳到下周
+        // Content-only edit: schedule untouched, so the due-but-unclaimed occurrence is kept and doesn't jump to next week
         val edited = editedTrigger(draft.copy(content = "new goal"), original, "unused", "unused", first)
         assertEquals(first, edited.nextAtMs)
     }
 
     @Test fun contentEditsKeepTheIdleWaitOfPlansWithoutAnExecutionWindow() {
-        // 随时执行、只在空闲时执行:到点时忙,没被认领,排期停在今天 08:00
+        // Run anytime, idle-only: busy when due, never claimed, schedule stays at today 08:00
         val due = Instant.parse("2026-11-20T00:00:00Z").toEpochMilli()
         val savedAt = due + 30 * 60_000
         val original = TriggerDefinition(
@@ -280,7 +280,7 @@ class PlanEditorTest {
         assertEquals(due, edited.nextAtMs)
         assertTrue(edited.idleOnly)
 
-        // 明确改了时段(随时 → 低价时段)仍按新规则重算到明天
+        // Explicitly changing the window (anytime → off-peak) still recomputes to tomorrow under the new rule
         val windowed = editedTrigger(original.toPlanDraft().copy(
             content = "new goal", executionWindow = PlanExecutionWindow.DeepSeekOffPeak,
         ), original, "plan", "thread", savedAt)

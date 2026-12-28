@@ -113,7 +113,7 @@ class AgentLoopTimingTest {
         assertEquals(1000L, RunMetrics.of(events)!!.firstFeedbackMs)
     }
 
-    // 失败的结局带上类别
+    // A failed ending carries its kind
     @Test fun failedEndCarriesItsKind() {
         val broken = object : ChatModel by FakeModel(com.wangzan101.mika.core.testing.answerReply("x")) {
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply = throw ModelError.Auth()

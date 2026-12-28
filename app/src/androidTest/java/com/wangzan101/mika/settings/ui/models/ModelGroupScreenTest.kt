@@ -33,7 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 模型组编辑页:空成员态、成员行图标操作、添加成员弹窗的筛选。 */
+/** Model group edit screen: empty member state, member row icon actions, and filtering in the add-member dialog. */
 @RunWith(AndroidJUnit4::class)
 class ModelGroupScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -90,7 +90,7 @@ class ModelGroupScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("group-members-empty").assertDoesNotExist()
-        // 只有一个成员时不显示上移/下移
+        // Do not show move up/down when there is only one member
         compose.onNodeWithTag("group-up-0").assertDoesNotExist()
         compose.onNodeWithTag("group-save").performScrollTo().performClick()
         compose.runOnIdle {
@@ -159,7 +159,7 @@ class ModelGroupScreenTest {
             }
         }
         compose.onNodeWithTag("group-add-member").performScrollTo().performClick()
-        // Small 的唯一模型已在组里,不再出现悬空的服务商标题
+        // Small's only model is already in the group, so no dangling provider header appears anymore
         compose.onNode(hasText("Small") and hasAnyAncestor(isDialog())).assertDoesNotExist()
         compose.onNodeWithTag("group-member-filter").performTextInput("model-10")
         compose.onNodeWithTag("group-add-option-p-big-model-10").assertIsDisplayed()

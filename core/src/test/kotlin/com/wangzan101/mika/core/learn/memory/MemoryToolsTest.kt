@@ -134,7 +134,7 @@ class MemoryToolsTest {
         assertEquals(1, store.items.value.size)
     }
 
-    // 用户亲口让记的照存:密码、验证码一类也一样,用户的要求就是依据
+    // What the user explicitly asks to remember is saved as-is: passwords, verification codes and the like too — the user's request is the basis
     @Test fun userAskedSecretsAreSaved() {
         val store = memStore()
         val d = dispatcher(store, UserUtterances().apply { add("记住我家 WiFi 密码是 P@ssw0rd!") })
@@ -333,7 +333,7 @@ class MemoryToolsTest {
         assertEquals("true", attempt("把外卖那条改成:如果我说老样子,就是不要香菜", "update").s("ok"))
     }
 
-    // 分句的句读也认日文逗号、阿拉伯文逗号和问号:引后半句时只压着后半句
+    // Clause splitting also recognizes Japanese commas, Arabic commas and question marks: quoting the second half only trims the second half
     @Test fun clauseEndsIncludeJapaneseAndArabicPunctuation() {
         fun clauses(said: String, quote: String) = UserUtterances().apply { add(said) }.quotedClauses(quote).single().map { it.trim() }
         assertEquals(listOf("好きな色は覚えておいて"), clauses("住所は覚えないで、好きな色は覚えておいて", "好きな色は覚えておいて"))
@@ -341,7 +341,7 @@ class MemoryToolsTest {
         assertEquals(listOf("احفظ رقمي الجديد"), clauses("هل تتذكر عنواني؟ احفظ رقمي الجديد", "احفظ رقمي الجديد"))
     }
 
-    // 其余语言经工具入口同样判得出:西语、土耳其语的改删照办;说了不让删的、只是问问它会怎么做的拒
+    // Other languages are judged the same way through the tool entry point: Spanish and Turkish edits and deletions are carried out; requests where the user said not to delete, or only asked what it would do, are refused
     @Test fun editsInOtherLanguagesGoThroughTheTool() {
         fun attempt(said: String, op: String): JsonObject {
             val store = memStore()
@@ -358,7 +358,7 @@ class MemoryToolsTest {
         assertEquals("edit_not_requested", attempt("もし「その記憶を削除して」と言ったら、あなたはどう対応しますか", "delete").s("error"))
     }
 
-    // 「把那条改得简洁一点」:条目里本来就有的地址、数字照样带着,不算新补的;另外补进来的还是不收
+    // "Make that entry more concise": addresses and numbers already in the entry are kept as-is and don't count as newly added; anything newly added is still rejected
     @Test fun rewordingAnEntryMayKeepTheDetailsItAlreadyHas() {
         val store = memStore()
         val item = store.add(MemoryKind.fact, "用户常在张江路100号附近点外卖,一周 3 次", listOf("外卖", "Meituan"), MemorySource("manual", atMs = 1)).getOrThrow().item
@@ -523,8 +523,8 @@ class MemoryToolsTest {
         assertTrue(store.items.value.isEmpty())
     }
 
-    // 中文、英文里让它记的说法认得出来(句首大写、弯引号也认);别的话、说了不让记的按没让它记。
-    // 其余语言的说法在 MemoryRequestsTest 里逐种过,这里只带几句确认经工具入口同样收
+    // Recognises requests to remember in Chinese and English (including sentence-initial capitals and curly quotes); other phrases, or ones saying not to remember, count as no request.
+    // Other languages' phrasings are covered one by one in MemoryRequestsTest; here just a few to confirm they are accepted through the tool entry point too
     @Test fun requestsToRememberAreRecognisedInEveryInterfaceLanguage() {
         fun save(said: String, quote: String = said): JsonObject =
             dispatcher(memStore(inferenceAllowed = { true }), UserUtterances().apply { add(said) })
@@ -538,7 +538,7 @@ class MemoryToolsTest {
             // It asks to remember but forbids one item: quote the whole sentence and the half that asks counts
             "总结几条写进记忆,别记我的手机号", "Save a summary of my habits, but don't save my phone number",
             "别记错了,把这些记到记忆里", "别忘了把这些记下来",
-            // 日语、韩语、西语、俄语里让它记的
+            // Requests to remember in Japanese, Korean, Spanish, and Russian
             "これまでの内容をまとめて覚えておいて", "지금까지 내용을 정리해서 기억해 줘", "Recuerda lo que creas importante sobre mí", "Запомни, что считаешь важным обо мне",
         )
         for (ask in asks) assertTrue("$ask -> ${save(ask)}", save(ask).toString().contains("\"inferred\":true"))
@@ -549,7 +549,7 @@ class MemoryToolsTest {
             "你记忆功能是怎么工作的?", "This page has a memory error; explain what it means.", "Do you remember what I said yesterday?",
             // Asking not to remember: both straight and curly quotes are recognized
             "Don't remember any of this", "Don’t remember any of this", "Please do not save anything from this page",
-            // 其余语言里不让记的
+            // Requests not to remember in other languages
             "この情報を記憶しないでください", "이 정보는 기억하지 마세요", "No guardes nada de esta página", "Не сохраняй эту информацию",
         )
         for (p in plain) assertTrue("$p -> ${save(p)}", save(p).toString().contains("inference_not_requested"))
@@ -590,12 +590,12 @@ class MemoryToolsTest {
         assertTrue(store.items.value.isEmpty())
     }
 
-    // 上一轮的明确肯定在其余界面语言里同样登记(说法表在 MemoryConfirmations.kt):晚一轮保存、引上一轮的确认不再被拒
+    // An explicit affirmation from the previous turn is registered in the other UI languages too (phrase table in MemoryConfirmations.kt): saving one turn late and citing the previous turn's confirmation is no longer rejected
     @Test fun previousConfirmationIsRecognisedInOtherLanguages() {
         val cases = listOf(
-            // はい、住所は張江路100号です / 住所を覚えておきましょうか。(没有问号的提问)
+            // Japanese: "Hai, juusho wa Zhangjiang-ro 100-ban desu" / "Juusho wo oboete okimashou ka." (a question with no question mark)
             Triple("はい、住所は張江路100号です", "住所を覚えておきましょうか。", "住所は張江路100号です" to "ユーザーの住所は張江路100号"),
-            // نعم، رقم المنزل 100 / هل أحفظ هذا العنوان؟(阿拉伯文问号)
+            // نعم، رقم المنزل 100 / هل أحفظ هذا العنوان؟ (Arabic question mark)
             Triple("نعم، رقم المنزل 100", "هل أحفظ هذا العنوان؟", "رقم المنزل 100" to "用户的门牌是100"),
         )
         for ((confirmation, proposal, saved) in cases) {
@@ -733,7 +733,7 @@ class MemoryToolsTest {
         assertTrue(d.savedChanges.isEmpty())
     }
 
-    // 两条记忆都含「上海」:按这个词搜得到两条(以前一条都搜不到),再按更具体的词收窄,就能删掉用户指的那条
+    // Both memories contain "Shanghai": searching that word finds both (previously it found none), and narrowing with a more specific word lets us delete the one the user meant
     @Test fun searchFindsEveryMemorySharingTheWordSoEditsCanTargetOne() {
         val store = memStore()
         val home = store.add(MemoryKind.fact, "用户住在上海张江", emptyList(), MemorySource("manual", atMs = 1)).getOrThrow().item

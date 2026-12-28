@@ -264,7 +264,7 @@ class RunMetricsTest {
         assertNull(old.httpUnreported)
     }
 
-    /** 各步(含一批里的子步)的等界面、打字、节奏停留、读屏、截图、认字、动作本身分别加起来;没拆的旧记录不算。 */
+    /** Sums each step's (including sub-steps within a batch) wait-for-screen, typing, pacing dwell, screen reading, screenshot, text recognition, and action time separately; old records without this breakdown are not counted. */
     @Test fun sumsStepTimingAcrossStepsAndSubSteps() {
         val events = listOf(
             started(),

@@ -12,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** 前台派出的每件事挂在第一次派出它的那一轮下面一张卡片,行 key 跟着这份算(自动滚到末尾、跳到卡片都按它数)。 */
+/** Each task dispatched by the desk gets one card under the round that first dispatched it; row keys are computed from this list (auto-scroll to end and jump-to-card both count by it). */
 class DeskCardsTest {
     @get:Rule val texts = ChineseTexts()
 
@@ -29,7 +29,7 @@ class DeskCardsTest {
         assertEquals(setOf("a", "b", "c"), desk.carded)
     }
 
-    /** 汇报那一行的第一件是被汇报的那件,卡片还在它原来那一轮;同一件出现两次只挂一次;前台名单上没有的不画。 */
+    /** The first item in a report row is the reported item, and its card stays in its original round; the same item appearing twice is attached only once; items not on the desk list are not drawn. */
     @Test fun reportsAndRepeatsDoNotDuplicateCards() {
         val report = Exchange("", emptyList(), ExchangeStatus.Done("", null), live = false, deskReply = "办好了", deskTasks = listOf("a", "d"))
         val turns = listOf(ask("点咖啡", "a"), report, ask("再点一杯", "a", "gone"))

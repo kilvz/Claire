@@ -51,7 +51,7 @@ class ConversationDeleterTest {
         assertEquals(DeleteImpact(runningTask = false, schedules = 0), d.impact("c"))
     }
 
-    /** 前台对话派活开的子对话删它时留着(回到列表里):影响里照实数出来,确认框才不说成「都会删掉」。 */
+    /** Child chats spawned by a foreground chat's task dispatch are kept when it is deleted (they return to the list): count them accurately in the impact so the confirmation dialog doesn't claim "everything will be deleted". */
     @Test fun impactCountsDeskChildrenThatAreKept() = runTest {
         val store = store()
         store.append("c1", Turn("订明早的票", "订好了", "succeeded"))
@@ -61,7 +61,7 @@ class ConversationDeleterTest {
         store.setProject("a", "proj-shared")
         store.setProject("c1", "proj-shared")
         val d = deleter(store)
-        // a 在项目里:删对话不删共享工作区
+        // a is in a project: deleting the chat does not delete the shared workspace
         assertEquals(DeleteImpact(runningTask = false, schedules = 2, keptChildren = 2, sharedWorkspace = true), d.impact("a"))
         assertEquals(0, d.impact("b").keptChildren)
         d.delete("a")
@@ -69,7 +69,7 @@ class ConversationDeleterTest {
         assertEquals("proj-shared", store.projectId("c1"))
     }
 
-    /** 项目里的对话用的是项目的共享工作区,删对话不删它:影响里照实标出来,确认框才不说「里面的文件都会删掉」。 */
+    /** Chats in a project use the project's shared workspace, which is not deleted with the chat: flag it accurately in the impact so the confirmation dialog doesn't claim "the files inside will all be deleted". */
     @Test fun impactMarksChatsThatShareAProjectWorkspace() {
         val store = store()
         store.setProject("a", "proj-shared")
@@ -78,7 +78,7 @@ class ConversationDeleterTest {
         assertFalse(d.impact("b").sharedWorkspace)
     }
 
-    /** 没有任务在跑:删它的工作区和记录,保留定时任务;别的对话不动;不去停任务。 */
+    /** No task running: delete its workspace and records, keep scheduled tasks; leave other conversations untouched; don't stop tasks. */
     @Test fun deletesRecordsAndWorkspaceButKeepsSchedules() = runTest {
         val store = store()
         store.setPinned("a", true, at = 1L)
@@ -122,8 +122,8 @@ class ConversationDeleterTest {
     }
 
     /**
-     * 任务超过 15 秒还没收尾:照样删。之后旧任务才写完它的取消/收尾回合(运行创建时记下的代次),
-     * 已删的对话保持消失,不会复活。
+     * Task hasn't finished after 15 seconds: delete anyway. Later the old task writes its cancel/ending turn (the epoch recorded when the run was created),
+     * the deleted conversation stays gone and does not come back.
      */
     @Test fun taskThatOutlivesTheWaitCannotWriteItsEndingBack() = runTest {
         val dir = tmp.newFolder()
@@ -134,7 +134,7 @@ class ConversationDeleterTest {
         }
         val staleEpoch = store.epoch("a")
         active.value = listOf("a")
-        // 用生产上的默认等待(15 秒),虚拟时间推进,不真等
+        // Use the production default wait (15 seconds); virtual time advances, no real waiting
         val job = launch {
             ConversationDeleter(store, active,
                 cancelTasks = { calls += "cancel:$it" },
@@ -148,7 +148,7 @@ class ConversationDeleterTest {
         job.join()
         assertEquals(emptyList<Turn>(), store.turns("a"))
 
-        // 超时之后旧任务才收尾,写下取消的那一轮
+        // Only after the timeout does the old task finish, writing the cancelled turn
         store.append("a", Turn("查天气", "已停止", "cancelled", runId = "r-old"), runEpoch = staleEpoch)
 
         assertEquals(emptyList<Turn>(), store.turns("a"))
@@ -157,12 +157,12 @@ class ConversationDeleterTest {
         assertFalse(File(dir, "a.project").exists())
     }
 
-    /** 保留下来的计划以后触发时,在原编号下只留下新的结果,不复活已删除的历史。 */
+    /** When a retained schedule fires later, only the new result is kept under the original id; deleted history is not resurrected. */
     @Test fun futureScheduledResultStartsAFreshConversation() = runTest {
         val store = store()
         val staleEpoch = store.epoch("a")
         deleter(store).delete("a")
-        // 删后新触发的运行取到的是加过的新代次,照旧写入
+        // A run triggered after deletion gets the incremented epoch and writes as usual
         val freshEpoch = store.epoch("a")
         store.append("a", Turn("每天查天气", "昨天的", "succeeded"), runEpoch = staleEpoch)
         assertTrue(store.turns("a").isEmpty())

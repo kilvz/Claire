@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>通知：去掉通知页，首页「通知」一行直接去授权或系统通知设置</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Notifications: remove the notifications page; the 'Notifications' row on Home goes straight to permission or system notification settings</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tag */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -80,17 +80,17 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .seg{display:flex;margin:0 16px 12px;background:#EDEDF0;border-radius:10px;padding:2px}.seg span{flex:1;text-align:center;font-size:13px;padding:5px 0;border-radius:8px;color:#5F6068}.seg span.on{background:#fff;color:#1C1C1E;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .ta{margin:0;padding:14px 16px;min-height:84px;color:#9A9BA3;font-size:15px}
 </style></head><body>
-<h1>通知：去掉通知页，首页「通知」一行直接去授权或系统通知设置</h1>
-<div class="lead">通知页剩下的全是系统设置的入口：「允许通知」关着时去授权、开着时去系统设置；三种任务通知各显示会不会弹出，点一行去系统里那一种通知的设置。唯一有用的是「不会弹出」的警告：首页「通知」一行本来就写「N 类不弹出」（警告色），改成点它直接打开那一种通知的系统设置。所以整页去掉，首页「通知」一行直接去系统。（这一版也包含上一轮去掉的定时任务免打扰。）</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>Mika 自己管，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Notifications: remove the Notifications page; the Home "Notifications" row goes straight to permission or system notification settings</h1>
+<div class="lead">Everything left on the Notifications page is just an entry point to system settings: when "Allow notifications" is off it goes to the permission prompt, when on it goes to system settings; each of the three task notifications shows whether it will pop up, and tapping a row goes to that notification type's settings in the system. The only useful thing is the "won't pop up" warning: the Home "Notifications" row already says "N types won't pop up" (warning color), so change it so tapping it opens that notification type's system settings directly. So the whole page is removed, and the Home "Notifications" row goes straight to the system. (This version also includes the scheduled-task Do Not Disturb removal from the previous round.)</div>
+<div class="legend"><span><i class="dot del"></i>Removed</span><span><i class="dot def"></i>Claire handles it itself, no more options</span><span><i class="dot move"></i>Moved</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>首页「通知」一行</b>：右边照旧写状态（正常 / 已关闭 / N 类不弹出，警告色）。通知关着时点一下请求通知权限（安卓 13 起弹系统授权框，更早或系统不再弹框时打开系统通知页）；「需要你处理」或「任务结果」不会弹出时，点一下直接打开那一种通知的系统设置；其余打开系统里 Mika 的通知页，几种通知的弹出、响铃都在那里改。没有箭头进子页了。<br>
-<b>去掉</b>：通知页整页（允许通知开关、需要你处理 / 任务结果 / 任务进度三行和脚注、安卓 16 上的「实时任务通知」一行）；设置搜索里通知页下面的几项，搜「通知」落到首页这一行。<br>
-<b>不动的</b>：三种通知频道本身、Mika 发通知的方式；设置首页顶上的状态卡照旧只放挡任务的问题，通知的事不上去。<br>
-<b>要确认的</b>：安卓 16 的「实时任务通知」在 AOSP 里是系统 Mika 通知页上的一项，去掉单独一行后从那里改；手头没有安卓 16 真机，改时在模拟器上看一眼。
+<section><h2>After</h2><div class="keep">
+<b>Home "Notifications" row</b>: the right side still shows the status (OK / Off / N types won't pop up, in warning color). When notifications are off, tapping requests notification permission (on Android 13+ it shows the system permission dialog; on older versions or when the system no longer shows the dialog, it opens the system notification page); when "Needs your attention" or "Task results" won't pop up, tapping opens that notification type's system settings directly; otherwise it opens Claire's notification page in the system, where pop-up and sound for the notification types are changed. No arrow into a subpage anymore.<br>
+<b>Removed</b>: the entire Notifications page (the Allow notifications switch, the Needs your attention / Task results / Task progress rows and footnote, and the "Live task notifications" row on Android 16); the items under the Notifications page in settings search — searching "notifications" lands on this Home row.<br>
+<b>Unchanged</b>: the three notification channels themselves and the way Claire sends notifications; the status card at the top of the Settings home still only holds problems blocking tasks — notification issues don't go there.<br>
+<b>To confirm</b>: on Android 16, "Live task notifications" is an item on the system Claire notification page in AOSP, so after removing the separate row it's changed from there; there's no Android 16 device on hand, so check it in the emulator when making the change.
 </div></section>
 <script>
 const IC={
@@ -149,29 +149,29 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, note]
+   type: nav value+chevron | val read-only value | on/off toggle | radio selected | radio0 unselected | act action | danger red text
+   destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'home',title:'设置',h:'设置首页 · 偏好',
- note:'「通知」一行不再进子页：关着时去授权，开着时打开系统里 Mika 的通知页。',
+ {id:'home',title:'Settings',h:'Settings home · Preferences',
+  note:'The Notifications row no longer opens a subpage: when off it goes to authorization, when on it opens Claire\'s notification page in system settings.',
  groups:[
- {l:'偏好',rows:[r('moon','任务运行','','nav'),r('','悬浮胶囊','','nav','已关闭'),r('','语言与外观','','nav','跟随系统'),r('','人格','','nav','默认'),Object.assign(r('bell','通知','','nav','正常','chg','点了直接去系统'),{k2:'val',v2:'正常'})]}
+  {l:'Preferences',rows:[r('moon','Task running','','nav'),r('','Floating capsule','','nav','Off'),r('','Language & appearance','','nav','Follow system'),r('','Persona','','nav','Default'),Object.assign(r('bell','Notifications','','nav','Normal','chg','tap goes straight to system'),{k2:'val',v2:'Normal'})]}
  ]},
-{id:'page',title:'通知',h:'通知页',gone:['整页去掉','允许通知 = 首页这一行点了去授权；三种通知在系统的 Mika 通知页里；「不会弹出」由首页状态卡提醒'],
- note:'现在：允许通知开关、三种任务通知（点一行去系统设置）、脚注；安卓 16 多一行实时任务通知。',
+ {id:'page',title:'Notifications',h:'Notifications page',gone:['Remove the whole page','Allow notifications = tapping this row on the home page goes to authorization; the three notification types live in the system Claire notification page; "No pop-up" is flagged by the home page status card'],
+  note:'Now: Allow notifications switch, three task notification types (tap a row to go to system settings), footnote; Android 16 adds a live task notifications row.',
  groups:[
- {rows:[r('bell','允许通知','','on','','del','')]},
- {l:'任务通知',rows:[r('','需要你处理','需要你接管、确认、回答时','nav','会弹出','del',''),r('','任务结果','任务做完时','nav','会弹出','del',''),r('','任务进度','任务进行中，一直显示在通知栏','nav','只进通知栏','del','')]},
- {N:[['点一项打开它的系统设置，在那里改弹出和响铃。','','del']]}
+  {rows:[r('bell','Allow notifications','','on','','del','')]},
+  {l:'Task notifications',rows:[r('','Needs your action','When you need to take over, confirm, or answer','nav','Pops up','del',''),r('','Task results','When a task finishes','nav','Pops up','del',''),r('','Task progress','While a task is running, always shown in the notification bar','nav','Notification bar only','del','')]},
+  {N:[['Tap an item to open its system settings, where you can change pop-up and ringing.','','del']]}
  ]},
-{id:'card',title:'设置',h:'有一类不会弹出时',
- note:'首页「通知」一行写「1 类不弹出」（警告色），点它直接打开那一种通知的系统设置。',
- groups:[{l:'偏好',rows:[r('bell','通知','','val','1 类不弹出')]}]}
+ {id:'card',title:'Settings',h:'When one type does not pop up',
+  note:'The Notifications row on the home page reads "1 type does not pop up" (warning color); tapping it opens that notification type\'s system settings directly.',
+  groups:[{l:'Preferences',rows:[r('bell','Notifications','','val','1 type does not pop up')]}]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'Mika 自己管',move:'挪走',chg:'改',new:'新'};
+ const TAGTXT={del:'Delete',dev:'Move away',def:'Claire handles it',move:'Move away',chg:'Edit',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -193,7 +193,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${x.k==='link'?' link':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -221,7 +221,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+   if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Dev Tools','Communication','Productivity','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -234,7 +234,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} rows → ${b} rows</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

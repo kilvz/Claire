@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>高级（第二步）：三个子页各自理顺</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Advanced (Step 2): Three subpages, each tidied up</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -64,31 +64,31 @@ svg{width:22px;height:22px;fill:none;stroke:#1C1C1E;stroke-width:1.7;stroke-line
 .notes table{border-collapse:collapse;margin-top:6px}
 .notes td,.notes th{border:1px solid #CFCFD6;padding:4px 10px;font-size:13.5px;text-align:left;vertical-align:top}
 </style></head><body>
-<h1>高级（第二步）：三个子页各自理顺</h1>
-<p class="lead">第一步把东西挪回了该在的页，这一步整理「高级」里剩下的三个子页：文件与计算环境、插件、开发者选项。原则和前几页一样：常用的放上面，危险和很少用的放最底下；说明能删就删，非说不可的缩成一行跟在那一行下面，不在卡片底下堆段落。另外「导入手机文件」是正式版默认开着的普通功能，却藏在开发者选项的「实验」里，发布版看不到，挪到 手机操作 › 文件夹。黄底是改过的地方。</p>
+<h1>Advanced (step 2): sorting out the three subpages</h1>
+<p class="lead">Step 1 moved things back to the pages they belong on; this step tidies the three remaining subpages under Advanced: Files & compute environment, Plugins, Developer options. The principles are the same as on the previous pages: put frequently used items on top, dangerous and rarely used ones at the very bottom; delete explanations where possible, and if one is truly needed, shrink it to a single line under that row instead of stacking paragraphs at the bottom of the card. Also, “Import phone files” is an ordinary feature that is on by default in the release build, yet it was hidden under “Experiments” in Developer options and invisible in release builds; move it to Phone actions › Folders. Yellow background marks what changed.</p>
 
-<h2>1. 文件与计算环境</h2>
-<p class="sub2">现在：顶上是默认开着的开关配三行橙色警告，紧挨着红色的「重置运行环境」；已用空间里「合计」又写了一遍；底下一段话只为解释重置。改后：联网开关的说明缩成一行灰字；已用空间把合计放到组名上，下面是各项和每个对话的工作区；重置是很少用的危险操作，放最底下。</p>
+<h2>1. Files & compute environment</h2>
+<p class="sub2">Now: at the top is a switch that is on by default with a three-line orange warning, right next to the red “Reset runtime environment”; in Used space, “Total” is written again; at the bottom a paragraph only explains reset. After: the network switch's explanation is shrunk to one line of gray text; Used space puts the total on the group name, with the items and each conversation's workspace below; reset is a rarely used dangerous action, placed at the very bottom.</p>
 <div class="row" id="sandbox"></div>
 
-<h2>2. 插件</h2>
-<p class="sub2">现在：没装插件时一大段安全说明铺在页面上。改后：只留一句「只装你信得过的插件」挂在安装那一行下面；细的风险说明在装上带脚本的插件时已经会弹出来，不用平时摆着。装了插件才出现「已安装」一组。</p>
+<h2>2. Plugins</h2>
+<p class="sub2">Now: when no plugins are installed, a long safety explanation is spread across the page. After: keep only one line, “Only install plugins you trust”, under the install row; the detailed risk explanation already pops up when you install a plugin with scripts, so it doesn't need to sit there all the time. The “Installed” group only appears once plugins are installed.</p>
 <div class="row" id="plugins"></div>
 
-<h2>3. 开发者选项</h2>
-<p class="sub2">现在：「实验」里混着开关（照着上次的做法做、新屏幕元素表格）、一个用户功能（导入手机文件，它的说明还挂在整张卡片底下，看起来像在说整组）和两个一次性的工具；运行记录下面两段脚注。改后按「是什么」分：速度、实验、看图（有看图模型时）、运行记录、工具；每个开关的说明压成一行；脚注变成那一行自己的副标题。</p>
+<h2>3. Developer options</h2>
+<p class="sub2">Now: “Experiments” mixes switches (do it the way it was done last time, new screen element table), a user feature (Import phone files, whose explanation still hangs at the bottom of the whole card, making it look like it describes the entire group) and two one-off tools; two footnotes under Run log. After: grouped by “what it is”: Speed, Experiments, Vision (when a vision model is available), Run log, Tools; each switch's explanation is compressed to one line; footnotes become that row's own subtitle.</p>
 <div class="row" id="dev"></div>
 
-<h2>4. 手机操作 › 文件夹：接收「导入手机文件」</h2>
-<p class="sub2">导入手机文件决定聊天里能不能从手机存储挑文件、任务能不能把手机里的文件复制进工作区，和「Mika 能读哪些文件夹」是一件事。放在这一页顶上，发布版也能关。</p>
+<h2>4. Phone actions › Folders: receives "Import phone files"</h2>
+<p class="sub2">Import phone files determines whether chat can pick files from phone storage and whether tasks can copy files from the phone into the workspace — it's the same thing as "which folders Claire can read". It sits at the top of this page, and can also be turned off in release builds.</p>
 <div class="row" id="folders"></div>
 
 <div class="notes">
-<h4>不变的</h4>
+<h4>Unchanged</h4>
 <ul>
-<li>每个开关存的值、默认值都不变；清理、重置、清空所有工作区照旧先确认。</li>
-<li>插件装好后，带脚本工具或会改写提示词的插件照旧弹出说明它能做什么。</li>
-<li>设置搜索照旧能搜到每一项，「导入手机文件」的路径换成 手机操作 › 文件夹。</li>
+<li>The stored value and default of every switch stay the same; clean up, reset, and clear all workspaces still ask for confirmation first.</li>
+<li>After a plugin is installed, plugins with script tools or that rewrite prompts still show a popup explaining what they can do.</li>
+<li>Settings search still finds every item; the path for "Import phone files" becomes Phone actions › Folders.</li>
 </ul>
 </div>
 
@@ -135,66 +135,66 @@ const grayNote=t=>`<div style="padding:0 16px 12px 58px;font-size:12.5px;line-he
 const redTitle=(t,sub,hl)=>`<div class="r noic ${hl?'hl':''}"><div class="t"><span style="color:#C4352B">${t}</span>${sub?`<small>${sub}</small>`:''}</div></div>`;
 const labV=(t,v,hl)=>`<div class="lab ${hl?'':''}" style="display:flex;justify-content:space-between;${hl?'background:#FFF7D6;':''}"><span>${t}</span><span>${v}</span></div>`;
 
-/* 1. 文件与计算环境 */
-const sbBefore=card([r('link','允许脚本联网',{right:sw(true)})+warnNote('Mika 处理文件、运行脚本时默认联网。打开后脚本可以访问网络(比如查论文、查地图),也可能把对话里的文件发出去。'),
-   `<div class="r"><svg viewBox="0 0 24 24" style="stroke:#C4352B">${I.close}</svg><div class="t"><span style="color:#C4352B">重置运行环境</span><small>出问题时用:删除后自动重新准备</small></div></div>`])
- +lab('已用空间')+card([r(null,'合计',{value:'234.3 MB'}),r(null,'运行环境',{value:'234.3 MB'}),r(null,'技能',{value:'4 KB'}),r(null,'对话的工作区',{value:'18 MB'})],'运行环境和技能随 App 自带，不在这里清理；要从头准备，用上面的「重置运行环境」。')
- +card([r(null,'帮我整理发票',{value:'12 MB',right:'<span class="v" style="color:#1C1C1E">清理</span>'}),r(null,'周报',{value:'6 MB',right:'<span class="v" style="color:#1C1C1E">清理</span>'}),r(null,'清空所有工作区',{bad:true})]);
-const sbAfter=card([r('link','允许脚本联网',{sub:'能查资料，也能把对话里的文件发出去',right:sw(true),hl:true})])
- +labV('已用空间','共 252.3 MB',true)+card([r(null,'运行环境',{value:'234.3 MB'}),r(null,'技能',{value:'4 KB'})])
- +lab('对话的工作区')+card([r(null,'帮我整理发票',{value:'12 MB',chev:true}),r(null,'周报',{value:'6 MB',chev:true}),redTitle('清空所有工作区')])
- +gap+card([redTitle('重置运行环境','出问题时用，删掉后自动重新准备',true)]);
+/* 1. Files and compute environment */
+const sbBefore=card([r('link','Allow scripts to access the network',{right:sw(true)})+warnNote('Claire is online by default when handling files and running scripts. When this is on, scripts can access the network (for example to look up papers or maps), and may also send files from the conversation out.'),
+   `<div class="r"><svg viewBox="0 0 24 24" style="stroke:#C4352B">${I.close}</svg><div class="t"><span style="color:#C4352B">Reset runtime environment</span><small>Use when something goes wrong: deleted, then prepared again automatically</small></div></div>`])
+ +lab('Space used')+card([r(null,'Total',{value:'234.3 MB'}),r(null,'Runtime environment',{value:'234.3 MB'}),r(null,'Skills',{value:'4 KB'}),r(null,'Conversation workspaces',{value:'18 MB'})],'The runtime environment and skills ship with the app and are not cleaned up here; to start fresh, use "Reset runtime environment" above.')
+ +card([r(null,'Help me organize invoices',{value:'12 MB',right:'<span class="v" style="color:#1C1C1E">Clean up</span>'}),r(null,'Weekly report',{value:'6 MB',right:'<span class="v" style="color:#1C1C1E">Clean up</span>'}),r(null,'Clear all workspaces',{bad:true})]);
+const sbAfter=card([r('link','Allow scripts to access the network',{sub:'Can look things up, and can also send files from the conversation out',right:sw(true),hl:true})])
+ +labV('Space used','252.3 MB total',true)+card([r(null,'Runtime environment',{value:'234.3 MB'}),r(null,'Skills',{value:'4 KB'})])
+ +lab('Conversation workspaces')+card([r(null,'Help me organize invoices',{value:'12 MB',chev:true}),r(null,'Weekly report',{value:'6 MB',chev:true}),redTitle('Clear all workspaces')])
+ +gap+card([redTitle('Reset runtime environment','Use when something goes wrong; it is prepared again automatically after deletion',true)]);
 document.getElementById('sandbox').innerHTML=
- col('现在','',phone('文件与计算环境',sbBefore))
- +col('改后','工作区一行点进去是「打开终端」「清理」；重置在最底下',phone('文件与计算环境',sbAfter));
+ col('Now','',phone('Files & compute environment',sbBefore))
+ +col('After','Tapping a workspace row opens "Open terminal" and "Clean up"; reset is at the bottom',phone('Files & compute environment',sbAfter));
 
-/* 2. 插件 */
-const plBefore=card([r('plus','安装插件',{chev:true}),r('code','环境变量',{sub:'给插件脚本用',value:'0',chev:true})])
- +`<div style="padding:4px 22px;font-size:12.5px;line-height:1.6;color:#8A8B92">还没有插件<br><br>安装插件 zip 可以给 Mika 增加它能读的技能。只带技能的插件只是文字，读不到你的数据；带脚本工具或会改写提示词的插件，脚本以 Mika 的身份运行，能读到对话、记忆和模型密钥，也能改动 Mika 的数据和设置。只装你信得过的插件。</div>`;
-const plEmpty=card([r('plus','安装插件',{sub:'选一个插件 zip',chev:true}),r('code','环境变量',{sub:'给插件脚本用',value:'0',chev:true})],'只装你信得过的插件。');
-const plFull=card([r('plus','安装插件',{sub:'选一个插件 zip',chev:true}),r('code','环境变量',{sub:'给插件脚本用',value:'2',chev:true})],'只装你信得过的插件。')
- +lab('已安装')+card([r('spark','翻译助手',{sub:'1.2 · 3 个技能',right:sw(true),chev:true}),r('spark','记账工具',{sub:'0.4 · 1 个技能',right:sw(false),chev:true})]);
+/* 2. Plugins */
+const plBefore=card([r('plus','Install plugin',{chev:true}),r('code','Environment variables',{sub:'For plugin scripts',value:'0',chev:true})])
+ +`<div style="padding:4px 22px;font-size:12.5px;line-height:1.6;color:#8A8B92">No plugins yet<br><br>Installing a plugin zip adds skills Claire can read. Skill-only plugins are just text and cannot read your data; plugins with script tools or that rewrite prompts run scripts as Claire, can read conversations, memory, and model keys, and can change Claire's data and settings. Only install plugins you trust.</div>`;
+const plEmpty=card([r('plus','Install plugin',{sub:'Choose a plugin zip',chev:true}),r('code','Environment variables',{sub:'For plugin scripts',value:'0',chev:true})],'Only install plugins you trust.');
+const plFull=card([r('plus','Install plugin',{sub:'Choose a plugin zip',chev:true}),r('code','Environment variables',{sub:'For plugin scripts',value:'2',chev:true})],'Only install plugins you trust.')
+ +lab('Installed')+card([r('spark','Translation assistant',{sub:'1.2 · 3 skills',right:sw(true),chev:true}),r('spark','Bookkeeping tool',{sub:'0.4 · 1 skill',right:sw(false),chev:true})]);
 document.getElementById('plugins').innerHTML=
- col('现在：没装插件','',phone('插件',plBefore))
- +col('改后：没装插件','一句话挂在卡片下面',phone('插件',plEmpty))
- +col('改后：装了插件','',phone('插件',plFull));
+ col('Now: no plugins','',phone('Plugins',plBefore))
+ +col('After: no plugins','One line under the card',phone('Plugins',plEmpty))
+ +col('After: plugins installed','',phone('Plugins',plFull));
 
-/* 3. 开发者选项 */
-const devBefore=lab('速度')+card([
-  r(null,'先读元素，必要时看图',{sub:'控件信息够用时不把图片交给模型，读不清时再补图',right:sw(true)}),
-  r(null,'操作后带回屏幕变化',{sub:'每次操作后顺带看一眼屏幕,少一次单独读屏',right:sw(true)}),
-  r(null,'有把握时连做几步',{sub:'确定的几步一次做完,中途不再停下来问模型',right:sw(true)}),
-  r(null,'直接打开要去的页面',{sub:'能用链接直达 App 里的页面,就不一层层点进去',right:sw(false)}),
-  r(null,'简单步骤交给轻量模型',{sub:'容易的步骤让更快的轻量模型来做,难的仍由主模型做',right:sw(true)})])
- +lab('实验')+card([
-  r(null,'照着上次的做法做',{sub:'做过的事按记住的操作路线快速重做,对不上就交回模型',right:sw(true)}),
-  r(null,'新屏幕元素表格',{sub:'首次读取屏幕时，把重复字段写成表格；保留元素引用和完整界面树。',right:sw(true)}),
-  r(null,'导入手机文件',{right:sw(true)}),
-  r(null,'小应用库自检',{sub:'检查手机上的数据库和界面试跑',chev:true}),
-  r(null,'装入样板小应用',{sub:'装入账本、价格盯梢、取件码三个样板，然后打开账本',chev:true})],'允许 Mika 将手机共享存储中的文件复制到工作区。更改对新任务生效。')
- +lab('运行记录')+card([r(null,'记录详细 Trace',{right:sw(false)}),r(null,'Trace 存储上限',{value:'100 MiB'}),r(null,'运行统计',{chev:true})],
-   'Trace 存储上限:空间不足时自动清理最早结束的记录。<br>记录详细 Trace:从下一次运行起记录，请求正文可能含隐私。关闭即停录。<br><br>这些开关影响 Mika 做事的方式和速度，一般保持默认。');
-const devAfter=lab('速度')+card([
-  r(null,'先读元素，必要时看图',{sub:'读不清时才补图',right:sw(true),hl:true}),
-  r(null,'操作后带回屏幕变化',{sub:'少一次单独读屏',right:sw(true),hl:true}),
-  r(null,'有把握时连做几步',{sub:'中途不停下来问模型',right:sw(true),hl:true}),
-  r(null,'直接打开要去的页面',{sub:'用链接直达，不一层层点',right:sw(false),hl:true}),
-  r(null,'简单步骤交给轻量模型',{sub:'难的仍由主模型做',right:sw(true),hl:true})],'一般保持默认。')
- +lab('实验')+card([
-  r(null,'照着上次的做法做',{sub:'对不上就交回模型',right:sw(true),hl:true}),
-  r(null,'新屏幕元素表格',{sub:'第一次读屏时把重复字段写成表格',right:sw(true),hl:true})])
- +lab('运行记录')+card([r(null,'记录详细 Trace',{sub:'含请求正文，可能有隐私',right:sw(false),hl:true}),r(null,'Trace 存储上限',{sub:'满了先删最早的',value:'100 MiB',hl:true}),r(null,'运行统计',{chev:true})])
- +lab('工具')+card([r(null,'小应用库自检',{sub:'数据库和界面试跑',chev:true,hl:true}),r(null,'装入样板小应用',{sub:'账本、价格盯梢、取件码',chev:true,hl:true})]);
+/* 3. Developer options */
+const devBefore=lab('Speed')+card([
+  r(null,'Read elements first, view images when needed',{sub:'When control info is enough, do not send images to the model; add images when unclear',right:sw(true)}),
+  r(null,'Bring back screen changes after each action',{sub:'Glance at the screen after each action, saving a separate screen read',right:sw(true)}),
+   r(null,'Do several steps in a row when confident',{sub:'Finish certain steps in one go without stopping to ask the model',right:sw(true)}),
+   r(null,'Open the target page directly',{sub:'If a link can jump straight to a page in the app, don\'t tap through layer by layer',right:sw(false)}),
+   r(null,'Hand simple steps to the lightweight model',{sub:'Easy steps go to the faster lightweight model; hard ones still go to the main model',right:sw(true)})])
+  +lab('Experiments')+card([
+   r(null,'Follow the last approach',{sub:'Redo things quickly along the remembered route; if it doesn\'t match, hand back to the model',right:sw(true)}),
+   r(null,'New-screen element table',{sub:'On first screen read, write repeated fields as a table; keep element references and the full UI tree.',right:sw(true)}),
+   r(null,'Import phone files',{right:sw(true)}),
+   r(null,'Mini-app library self-check',{sub:'Check the database on the phone and do a UI dry run',chev:true}),
+   r(null,'Install sample mini-apps',{sub:'Install the three samples — Ledger, Price Watch, Pickup Code — then open Ledger',chev:true})],'Allow Claire to copy files from the phone\'s shared storage into the workspace. Changes take effect for new tasks.')
+  +lab('Run records')+card([r(null,'Log detailed Trace',{right:sw(false)}),r(null,'Trace storage limit',{value:'100 MiB'}),r(null,'Run statistics',{chev:true})],
+    'Trace storage limit: when space runs low, the earliest finished records are cleaned up automatically.<br>Log detailed Trace: recording starts from the next run; request bodies may contain private data. Turn off to stop recording.<br><br>These switches affect how and how fast Claire works; generally leave them at their defaults.');
+ const devAfter=lab('Speed')+card([
+   r(null,'Read elements first, view images when needed',{sub:'Only add an image when it can\'t be read clearly',right:sw(true),hl:true}),
+   r(null,'Bring back screen changes after actions',{sub:'Saves a separate screen read',right:sw(true),hl:true}),
+   r(null,'Chain several steps when confident',{sub:'Don\'t stop midway to ask the model',right:sw(true),hl:true}),
+   r(null,'Open the target page directly',{sub:'Jump via link instead of tapping layer by layer',right:sw(false),hl:true}),
+   r(null,'Hand simple steps to a lightweight model',{sub:'Hard ones still go to the main model',right:sw(true),hl:true})],'Generally keep the defaults.')
+  +lab('Experiments')+card([
+   r(null,'Follow the last approach',{sub:'Hand back to the model if it doesn\'t match',right:sw(true),hl:true}),
+   r(null,'New screen element table',{sub:'On first screen read, write repeated fields as a table',right:sw(true),hl:true})])
+  +lab('Run log')+card([r(null,'Log detailed Trace',{sub:'Includes request bodies, may contain private data',right:sw(false),hl:true}),r(null,'Trace storage limit',{sub:'Delete oldest first when full',value:'100 MiB',hl:true}),r(null,'Run statistics',{chev:true})])
+  +lab('Tools')+card([r(null,'Mini app library self-check',{sub:'Database and UI dry run',chev:true,hl:true}),r(null,'Install sample mini apps',{sub:'Ledger, price watch, pickup codes',chev:true,hl:true})]);
 document.getElementById('dev').innerHTML=
- col('现在','',phone('开发者选项',devBefore))
- +col('改后','有看图模型时，「实验」后面多一组「看图」（看图定位已验证）',phone('开发者选项',devAfter));
+ col('Now','',phone('Developer options',devBefore))
+ +col('After','With a vision model, a 「Vision」 group appears after 「Experiments」 (vision-based locating verified)',phone('Developer options',devAfter));
 
-/* 4. 文件夹 */
-const fdBefore=card([r(null,'Alarms',{sub:'包含子目录',value:'可读取和保存'})])+gap+card([r(null,'添加目录',{chev:true}),r(null,'手动填写路径',{chev:true})],'点「添加目录」直接打开系统的选择器，选好 Mika 就能读取、导入里面的文件；文件夹允许时，也能把文本保存进去。');
-const fdAfter=card([r('download','导入手机文件',{sub:'聊天和任务里能从手机存储挑文件',right:sw(true),hl:true})])
- +lab('Mika 能读的文件夹')+card([r('folder','Alarms',{sub:'包含子目录',value:'可读取和保存'}),r('plus','添加文件夹',{chev:true}),r(null,'手动填写路径',{chev:true})],'选好的文件夹 Mika 能读；允许写入的也能把文本存进去。');
+/* 4. Folders */
+const fdBefore=card([r(null,'Alarms',{sub:'Includes subfolders',value:'Readable and writable'})])+gap+card([r(null,'Add folder',{chev:true}),r(null,'Enter path manually',{chev:true})],'Tap 「Add folder」 to open the system picker directly; once selected, Claire can read and import files inside; if the folder allows, text can also be saved into it.');
+const fdAfter=card([r('download','Import phone files',{sub:'Pick files from phone storage in chats and tasks',right:sw(true),hl:true})])
+ +lab('Folders Claire can read')+card([r('folder','Alarms',{sub:'Includes subfolders',value:'Readable and writable'}),r('plus','Add folder',{chev:true}),r(null,'Enter path manually',{chev:true})],'Claire can read selected folders; if writing is allowed, text can be saved there too.');
 document.getElementById('folders').innerHTML=
- col('现在（手机目录）','',phone('文件夹',fdBefore))
- +col('改后','开关在顶上；文件夹和添加放进一张卡',phone('文件夹',fdAfter));
+ col('Now (phone directories)','',phone('Folders',fdBefore))
+ +col('After','Toggle at top; folders and add in one card',phone('Folders',fdAfter));
 </script>
 </body></html>

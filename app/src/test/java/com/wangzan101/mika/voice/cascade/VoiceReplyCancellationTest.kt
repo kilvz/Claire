@@ -122,7 +122,7 @@ class VoiceReplyCancellationTest {
             session.talk()
             runCurrent()
             // Queue a replacement, then interrupt it before its coroutine can start.
-            // 用打字回复当替补:开场白在出声前不让对方开口打断(见 CascadeVoiceSession.greeting),当不了被撤掉的那条。
+            // Use a typed reply as the replacement: the greeting does not allow an interruption before it speaks (see CascadeVoiceSession.greeting), so it cannot stand in for the cancelled one.
             session.sendUserText("typed")
             session.talk()
             runCurrent()

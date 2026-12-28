@@ -16,7 +16,7 @@ class KeyguardFieldsTest {
     }
 
     @Test fun editableStockPinEntryIsOnlyAPin() {
-        // 有的系统把原版 PasswordTextView 报成 editable、不报数字输入类型,仍是 PIN 框,不能同时算成密码框(#881)
+        // Some systems report the stock PasswordTextView as editable without a numeric input type; it is still a PIN field and must not also count as a password field (#881)
         val id = "com.android.systemui:id/pinEntry"
         val cls = "com.android.keyguard.PasswordTextView"
         assertTrue(KeyguardFields.matches(CredentialKind.Pin, id, cls, true, true, false, digitPad = true))
@@ -80,7 +80,7 @@ class KeyguardFieldsTest {
         assertEquals('1', KeyguardFields.digitKey("1", null))
         assertEquals('2', KeyguardFields.digitKey(null, "2 ABC"))
         assertEquals('0', KeyguardFields.digitKey(" 0 ", "0 +"))
-        // 键上的数字按本地写法写(阿拉伯-印度数字、波斯数字)一样认,给回 ASCII 数字
+        // Digits written in local scripts (Arabic-Indic, Persian) are recognized too, and returned as ASCII digits
         assertEquals('2', KeyguardFields.digitKey("٢", null))
         assertEquals('7', KeyguardFields.digitKey(null, "۷ PQRS"))
         assertNull(KeyguardFields.digitKey("12:30", null))

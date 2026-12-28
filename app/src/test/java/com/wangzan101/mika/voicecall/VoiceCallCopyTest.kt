@@ -55,7 +55,7 @@ class VoiceCallCopyTest {
     fun `a front-desk report is spoken as one sentence, with the body truncated to the limit`() {
         assertEquals("订日料那件，办好了：七点两位", deskReportSpeech(DeskReport(DeskEvent.Succeeded("t1", "七点两位"), "订日料")))
         assertEquals("订日料那件，在问你：几点？", deskReportSpeech(DeskReport(DeskEvent.NeedsAnswer("t1", "几点？", null), "订日料")))
-        // 只有通话里按协议帧截(1800 字);聊天和前台都不截
+        // Only voice calls truncate by protocol frame (1800 chars); chat and foreground do not truncate
         val long = deskReportSpeech(DeskReport(DeskEvent.Succeeded("t1", "字".repeat(5_000)), "订日料"))
         assertTrue(long.length <= "订日料那件，".length + 1_800)
     }

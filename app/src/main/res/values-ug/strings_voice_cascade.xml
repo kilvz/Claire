@@ -21,7 +21,7 @@
     <string name="call_mode_silence">قارشى تەرەپنىڭ سۆزلەپ بولغانلىقىنى ھۆكۈم قىلىش</string>
     <string name="call_mode_silence_sub">%1$s سېكۇنت جىمجىت بولۇپ يېڭى سۆز چىقمىسا سۆزلەپ بولدى دەپ ھېسابلىنىدۇ</string>
     <string name="call_mode_barge">قارشى تەرەپ سۆز باشلىسىلا توختاش</string>
-    <string name="call_mode_barge_sub">مۇكا سۆزلەۋاتقاندا قارشى تەرەپ سۆزلىسە، توختاپ ئاڭلايدۇ</string>
+    <string name="call_mode_barge_sub">Claire سۆزلەۋاتقاندا قارشى تەرەپ سۆزلىسە، توختاپ ئاڭلايدۇ</string>
     <string name="call_mode_realtime_model">ھەقىقىي ۋاقىتلىق مودېل</string>
     <string name="call_mode_realtime_note">ھەقىقىي ۋاقىتلىق ئۇسۇلدا ئاڭلاش، ئويلاش، سۆزلەشنىڭ ھەممىسىنى مۇشۇ بىر مودېل تاماملايدۇ.</string>
     <string name="voice_vendors_lead">بىر مۇلازىمەت تەمىنلىگۈچىگە ئاچقۇچنى بىر قېتىم تولدۇرسىڭىز، ئۇنىڭ قارمىقىدىكى تونۇش، بىرىكتۈرۈش ۋە ھەقىقىي ۋاقىتلىق مودېللارنىڭ ھەممىسىنى تاللىغىلى بولىدۇ.</string>
@@ -60,7 +60,7 @@
     <string name="call_mode_idle_custom">ئۆزى بەلگىلەش</string>
     <string name="call_mode_idle_custom_sub">%1$d مىنۇت جىمجىت بولسا تېلېفون قويۇلىدۇ</string>
     <string name="call_mode_idle_never">ئاپتوماتىك تېلېفون قويماسلىق</string>
-    <string name="call_mode_idle_note">سۆزلىشىشتە مۇشۇنچە ئۇزۇن ۋاقىت يېڭى مەزمۇن بولمىسا (ھېچكىم سۆزلىمىسە، ھېچكىم يازمىسا، ۋەزىپىمۇ ئىلگىرىلىمىسە) ئاپتوماتىك تېلېفون قويۇلىدۇ؛ تېلېفون قويۇشتىن 30 سېكۇنت بۇرۇن مۇكا ئاۋۋال يەنىلا بار-يوقلۇقىڭىزنى سورايدۇ.</string>
+    <string name="call_mode_idle_note">سۆزلىشىشتە مۇشۇنچە ئۇزۇن ۋاقىت يېڭى مەزمۇن بولمىسا (ھېچكىم سۆزلىمىسە، ھېچكىم يازمىسا، ۋەزىپىمۇ ئىلگىرىلىمىسە) ئاپتوماتىك تېلېفون قويۇلىدۇ؛ تېلېفون قويۇشتىن 30 سېكۇنت بۇرۇن Claire ئاۋۋال يەنىلا بار-يوقلۇقىڭىزنى سورايدۇ.</string>
     <string name="call_mode_idle_dialog_title">قانچىلىك ۋاقىت جىمجىت بولسا تېلېفون قويۇلىدۇ</string>
     <string name="call_mode_idle_dialog_hint">1 دىن 120 مىنۇتقىچە</string>
     <string name="call_think_backups_badge">+%1$d زاپاس</string>

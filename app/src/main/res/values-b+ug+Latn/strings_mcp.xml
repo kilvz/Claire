@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mcp_title">Bashqa AI gha Mukani ishlitish imkanini bërish</string>
+    <string name="mcp_title">Bashqa AI gha Claireni ishlitish imkanini bërish</string>
     <string name="mcp_starting">Ëchiliwatidu…</string>
     <string name="mcp_failed">Achqili bolmidi: %1$s</string>
     <string name="mcp_no_address">Hazir Wi-Fi yaki xususiy torgha ulanmighan</string>
@@ -8,7 +8,7 @@
     <string name="mcp_copy">Köchürüsh</string>
     <string name="mcp_copy_config">MCP seplimisini köchürüsh</string>
     <string name="mcp_copied">Köchürüldi</string>
-    <string name="mcp_notif_title">Muka ishlewatidu</string>
+    <string name="mcp_notif_title">Claire ishlewatidu</string>
     <string name="mcp_usb_title">USB arqiliq ulash</string>
     <string name="mcp_network_title">Wi-Fi arqiliq ulash</string>
     <string name="mcp_port_title">Anglash ëghizi</string>
@@ -17,7 +17,7 @@
     <string name="mcp_port_custom">Ëghiz</string>
     <string name="mcp_port_invalid">1024 din 65535 kiche bolghan pütün san kirgüzüng.</string>
     <string name="mcp_port_apply">Qollinish</string>
-    <string name="mcp_cli_install_prompt">https://github.com/kilvz/Claire/blob/main/docs/agent-quickstart.md boyiche bu kompyutërni tëlëfonumdiki Mukagha ulang: MCP mulazimëtiri qoshalaydighan bolsingiz, höjjettiki «MCP» böliki boyiche Mukani MCP mulazimëtiri qilip qoshung. Undaq qilalmisingiz, Skill ni qollighanda Skill ni, buyruq ijra qilalighanda Claire CLI ni qachilang. Tëlëfon sanliq melumat simi bilen ulan\'ghan bolsa, ijazet bërilgen ADB ni ishliting; sim ulanmighanda, Wi-Fi yaki xususiy VPN ning HTTP adrësi we xususiy belge höjjitini ishliting. Ulan\'ghandin këyin MCP qorallirini tizip (yaki connect ni ijra qilip) delilleng. Këyin men Mukagha nëme qilishni ëytsam, mika_send bilen sözümni öz eyni boyiche uninggha yollang we Mukaning jawabini öz pëti manga körsiting. Uliniwatqanda Mukagha uchur yollimang, belgini söhbetke qayta chaplimang.</string>
+    <string name="mcp_cli_install_prompt">https://github.com/kilvz/Claire/blob/main/docs/agent-quickstart.md boyiche bu kompyutërni tëlëfonumdiki Clairegha ulang: MCP mulazimëtiri qoshalaydighan bolsingiz, höjjettiki «MCP» böliki boyiche Claireni MCP mulazimëtiri qilip qoshung. Undaq qilalmisingiz, Skill ni qollighanda Skill ni, buyruq ijra qilalighanda Claire CLI ni qachilang. Tëlëfon sanliq melumat simi bilen ulan\'ghan bolsa, ijazet bërilgen ADB ni ishliting; sim ulanmighanda, Wi-Fi yaki xususiy VPN ning HTTP adrësi we xususiy belge höjjitini ishliting. Ulan\'ghandin këyin MCP qorallirini tizip (yaki connect ni ijra qilip) delilleng. Këyin men Clairegha nëme qilishni ëytsam, mika_send bilen sözümni öz eyni boyiche uninggha yollang we Clairening jawabini öz pëti manga körsiting. Uliniwatqanda Clairegha uchur yollimang, belgini söhbetke qayta chaplimang.</string>
     <string name="progress_calling_mcp">%1$s MCP chaqiriliwatidu…</string>
     <string name="progress_called_mcp">%1$s MCP chaqirildi</string>
     <string name="mcp_change_port">Ëghizni almashturush</string>
@@ -26,16 +26,16 @@
     <string name="mcp_wifi_foot">Wi-Fi ulinishi shifirlanmaydu, peqet öy, özingizning qiziq nuqtisi qatarliq ishenchlik torlardila ëching.</string>
     <string name="mcp_relay_row">Yiraqtin ulinish</string>
     <string name="mcp_cli_remote_hint">Tëlëfonda yiraqtin ulinish ëchilghan bolsa, sim ishletmey mushu tëlëfon\'gha yiraqtin ulining: adrës %1$s (MCP üchün %1$s/mcp), ziyaret belgisi %2$s. Belgini xususiy belge höjjitige saqlang; uni körsetmeng yaki söhbetke qayta chaplimang.</string>
-    <string name="external_nothing_to_send">Mukagha yollaydighan uchur yoq.</string>
-    <string name="external_no_model">Mukada tëxi modël tengshelmigen. Tëlëfonda Mukaning tengshikini ëching.</string>
+    <string name="external_nothing_to_send">Clairegha yollaydighan uchur yoq.</string>
+    <string name="external_no_model">Claireda tëxi modël tengshelmigen. Tëlëfonda Clairening tengshikini ëching.</string>
     <string name="external_conversation_gone">Bu söhbet tëlëfonda öchürülgen.</string>
     <string name="external_conversation_replaced">Aldinqi söhbet tëlëfonda öchürülgen, bu yëngi söhbet.</string>
-    <string name="external_save_failed">Muka bu jawabni saqliyalmidi. Qayta sinashtin burun tëlëfon saqlighuchi we wezipe halitini tekshürüng.</string>
+    <string name="external_save_failed">Claire bu jawabni saqliyalmidi. Qayta sinashtin burun tëlëfon saqlighuchi we wezipe halitini tekshürüng.</string>
     <string name="external_file_gone">Bu höjjet tëlëfonda emdi yoq.</string>
     <string name="external_no_files">Bu tëlëfon höjjet qobul qilalmaydu.</string>
-    <string name="mcp_external_title">Muka bilen bolghan söhbet</string>
+    <string name="mcp_external_title">Claire bilen bolghan söhbet</string>
     <string name="mcp_external_count">%1$d söhbet</string>
-    <string name="mcp_external_empty">Bashqa AI tëxi Muka bilen söhbetleshmidi. Uni «yëngi AI ulash» arqiliq ulang.</string>
+    <string name="mcp_external_empty">Bashqa AI tëxi Claire bilen söhbetleshmidi. Uni «yëngi AI ulash» arqiliq ulang.</string>
     <string name="mcp_external_foot">Bashqa AI qatnashqan söhbetlerning hemmisi bu yerde. Bular yan baldaqtiki bilen oxshash; öchürülse, her ikki yerdin yoqilidu.</string>
     <string name="connect_ais">Ulan\'ghan AI</string>
     <string name="connect_ais_in_use">%1$d AI ishlitiwatidu</string>
@@ -46,8 +46,8 @@
     <string name="connect_down_body">Ulan\'ghan AI gha qayta ijazet bërish hajetsiz; ulinish eslige kelgende dawamliq ishlitishke bolidu.</string>
     <string name="connect_local_title">Peqet yëqin etraptin ulinidu</string>
     <string name="connect_intro_title">Ishlitiwatqan AI ni ulash</string>
-    <string name="connect_intro_body">Claude Code, claude.ai, Manus, Today qatarliq AI tëlëfondiki Mukagha wezipe tapshuralaydu, ilgirileshni köreleydu we netijini alalaydu. Awwal yiraqtin ulinishni ëching: özingizning heqsiz Tailscale hësabati bilen her qandaq yerdin ulinalaysiz.</string>
-    <string name="connect_intro_body_gateway">Claude Code, claude.ai, Manus, Today qatarliq AI tëlëfondiki Mukagha wezipe tapshuralaydu, ilgirileshni köreleydu we netijini alalaydu. Awwal yiraqtin ulinishni tengsheng: özingiz qurghan tor ötkili arqiliq her qandaq yerdin ulinalaysiz.</string>
+    <string name="connect_intro_body">Claude Code, claude.ai, Manus, Today qatarliq AI tëlëfondiki Clairegha wezipe tapshuralaydu, ilgirileshni köreleydu we netijini alalaydu. Awwal yiraqtin ulinishni ëching: özingizning heqsiz Tailscale hësabati bilen her qandaq yerdin ulinalaysiz.</string>
+    <string name="connect_intro_body_gateway">Claude Code, claude.ai, Manus, Today qatarliq AI tëlëfondiki Clairegha wezipe tapshuralaydu, ilgirileshni köreleydu we netijini alalaydu. Awwal yiraqtin ulinishni tengsheng: özingiz qurghan tor ötkili arqiliq her qandaq yerdin ulinalaysiz.</string>
     <string name="connect_setup_remote">Yiraqtin ulinishni tengshesh</string>
     <string name="connect_ais_empty">Tëxi yoq. «Yëngi AI ulash» arqiliq ulang.</string>
     <string name="connect_way_config_field">MCP seplimisi (JSON)</string>
@@ -101,11 +101,11 @@
     <string name="connect_ai_convs">U yollighan söhbetler</string>
     <string name="connect_ai_no_convs">Tëxi söhbet yollimidi.</string>
     <string name="connect_ai_remove">%1$s ni chiqiriwëtish</string>
-    <string name="connect_remove_foot">Chiqiriwëtilgendin këyin u derhal Mukani ishlitelmeydu, yollighan söhbetliri saqlinidu.</string>
+    <string name="connect_remove_foot">Chiqiriwëtilgendin këyin u derhal Claireni ishlitelmeydu, yollighan söhbetliri saqlinidu.</string>
     <string name="connect_usb_unplug">Sanliq melumat simi arqiliq ulan\'ghan bolsa, simni sughurghanda ulinish üzülidu.</string>
     <string name="connect_shared_body">U %1$s bilen ilgiri ortaq ishlitilgen birla belgini ishlitidu. Chiqiriwetsingiz, her ikkisining ulinishi üzülidu. Dawamliq ishlitish üchün qayta ulang.</string>
     <string name="connect_just_now">Baya</string>
-    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy we Doubao Work qatarliq AI Mukagha ulinip, wezipini tëlëfon\'gha tapshuralaydu. Qarshi terep nëme kirgüzüshni telep qilsa, shuninggha qarap üch usuldin birini tallang.</string>
+    <string name="connect_add_intro">claude.ai, Claude Desktop, Today, Manus, Claude Code, Codex, WorkBuddy we Doubao Work qatarliq AI Clairegha ulinip, wezipini tëlëfon\'gha tapshuralaydu. Qarshi terep nëme kirgüzüshni telep qilsa, shuninggha qarap üch usuldin birini tallang.</string>
     <string name="connect_way_header">Adrës we belge kirgüzüsh</string>
     <string name="connect_way_url">Peqet tor adrësini toldurush, ijazet bëtige kod kirgüzüsh</string>
     <string name="connect_way_text">Ulinish chüshendürüshini yollap, AI ning özini ulashqa qoyush</string>

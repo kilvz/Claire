@@ -36,7 +36,7 @@ class OpenStageWithShellTest {
         val job = launch {
             val caller = coroutineContext[kotlinx.coroutines.Job]!!
             open {
-                // 模拟不可中断的建屏调用在用户离开后返回。
+                // Simulate a non-cancellable screen-creation call returning after the user has left.
                 caller.cancel()
                 "display"
             }

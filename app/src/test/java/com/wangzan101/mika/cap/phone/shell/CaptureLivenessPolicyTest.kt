@@ -25,7 +25,7 @@ class CaptureLivenessPolicyTest {
     @Test fun quietCalleeKeepsCaptureAlive() {
         val p = ShellCallAudio.CaptureLivenessPolicy(loudPeak = 24, deadMs = 6_000, maxRebuilds = 3, firstDeadMs = 6_000)
         noise(p, 0, 4_000)
-        p.observe(180, 4_000) // a quiet "有什么事吗" peaks in the hundreds
+        p.observe(180, 4_000) // a quiet "What's up?" peaks in the hundreds
         noise(p, 4_020, 9_000)
         assertFalse(p.shouldRebuild(9_000))
         assertTrue(p.shouldRebuild(10_100))

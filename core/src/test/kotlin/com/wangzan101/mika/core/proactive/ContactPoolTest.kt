@@ -37,7 +37,7 @@ class ContactPoolTest {
 
     private operator fun ContactPool.get(id: String) = all().firstOrNull { it.id == id }
     private val ContactPool.blockedCount get() = data().blocked.size
-    /** 存着的这个联系人上有用户以前设的关系(现在没有地方能设,旧数据里可能有)。 */
+    /** This stored contact carries a relation the user set previously (there is no way to set it now; it may exist in old data). */
     private fun ContactPool.withUserRelation(id: String, relation: ContactRelation) =
         ContactPool(data().let { d -> d.copy(contacts = d.contacts.map { if (it.id == id) it.copy(userRelation = relation) else it }) })
 
@@ -247,7 +247,7 @@ class ContactPoolTest {
         assertEquals(3, p[cid("Alice")]!!.days.size)
     }
 
-    // 用户以前设过的关系(存着的)照旧算数:票数盖不过它,读写不丢
+    // A relation the user set earlier (stored) still counts: votes can't override it, and it survives read/write
     @Test fun aStoredUserRelationWinsAndSurvivesVotesAndPersistence() {
         val first = ContactPool()
         first.day(0, ContactRelation.Friend)
@@ -278,7 +278,7 @@ class ContactPoolTest {
     }
 
     // A sender shown only as a phone number never becomes a contact
-    // 只显示成号码的发件人照样记,号码就是它的名字
+    // A sender shown only as a phone number is still recorded; the number is its name
     @Test fun aSenderShownOnlyAsAPhoneNumberIsRecorded() {
         val p = ContactPool()
         p.day(0, ContactRelation.Friend, title = "13812345678")
@@ -295,7 +295,7 @@ class ContactPoolTest {
         p.all().forEach { assertEquals(listOf(20_000L), it.relationVotes.getValue(ContactRelation.Friend)) }
     }
 
-    // 「伴侣」属于敏感类,不推断:模型给了也当不确定;旧版本存下的那种票可以删掉
+    // "Partner" is a sensitive category and is never inferred: even if the model suggests it, treat it as uncertain; tickets of that kind saved by older versions can be deleted
     @Test fun partnerIsNeverInferred() {
         val fresh = ContactPool()
         fresh.day(0, ContactRelation.Partner)

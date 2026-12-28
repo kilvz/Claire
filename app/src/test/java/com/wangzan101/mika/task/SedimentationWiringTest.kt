@@ -92,7 +92,7 @@ class SedimentationWiringTest {
         val on = MapSkills()
         val notes = runBlocking { learning(on, learn = true).learn(after(events())) }
         assertEquals(listOf("draft-1"), on.drafted.toList())
-        // 起草好直接收下进试用,结果卡片只说一声
+        // Once drafted, accept it straight into trial; the result card just mentions it
         assertTrue(on.drafts.isEmpty())
         assertNotNull(on.get("send-wechat-message"))
         assertEquals("Claire 学会了一项技能，先试用：给指定联系人发一条微信消息", notes.skillNotes.single().text)
@@ -232,7 +232,7 @@ class SedimentationWiringTest {
         assertEquals("wechat-msg", notes.skillNotes.single().suspended)
     }
 
-    /** 一条办成过、已停用的路线,放在内存里的仓库。 */
+    /** An in-memory store holding a route that has succeeded before and is now disabled. */
     private class SavedRoutes(vararg routes: Route) : RouteStore {
         private val saved = routes.associateBy { it.id }.toMutableMap()
         override fun all(): List<Route> = saved.values.toList()
@@ -242,7 +242,7 @@ class SedimentationWiringTest {
         override fun count() = saved.size
     }
 
-    // 回放时路线被停用了:Claire 自己管,结果卡片上不提
+    // The route was disabled during replay: Claire handles it itself, and the result card doesn't mention it
     @Test fun disabledRouteIsNotNotedOnTheResultCard() {
         val route = Route("r1", "在备忘录里写{1}", 1, listOf("com.notes"), emptyMap(), emptyList(), disabled = true, lastUsedMs = 0, title = "写备忘录")
         val stated = listOf(RunEvent.State(60, ROUTE_DISABLED_STATE, "r1"))

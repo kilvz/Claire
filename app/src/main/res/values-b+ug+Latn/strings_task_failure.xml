@@ -9,7 +9,7 @@
     <string name="task_fail_model_exception">Modël chaqirishta normalsizliq körüldi: %1$s</string>
     <string name="task_fail_guard_stop">Bixeter toxtitildi (%1$s): %2$s.</string>
     <string name="task_fail_guard_circling">Oxshash birnechche körünme yüzige qayta-qayta qaytti, yëngi ilgirilesh bolmidi</string>
-    <string name="task_fail_guard_unresponsive">Bu körünme yüzning kontrollirini oqughili bolmidi, ëkranni chëkish we siyrishqimu inkas yoq, bu ep Mukaning aptomatik meshghulatigha inkas qayturmaydighan bolushi mumkin</string>
+    <string name="task_fail_guard_unresponsive">Bu körünme yüzning kontrollirini oqughili bolmidi, ëkranni chëkish we siyrishqimu inkas yoq, bu ep Clairening aptomatik meshghulatigha inkas qayturmaydighan bolushi mumkin</string>
     <string name="task_fail_guard_no_progress">Köp qëtim meshghulat qilin\'ghandin këyinmu ëkran izchil özgermidi</string>
     <string name="task_fail_guard_read_loop">Bet özgermidi, qayta-qayta oqusimu izdigen mezmunni oqughili bolmidi</string>
     <string name="task_fail_guard_failures">Meshghulat uda meghlup boldi</string>
@@ -26,7 +26,7 @@
     <string name="task_fail_not_found_named">«%1$s» modëli bu mulazimet teminligüchide mewjut emes. %2$s</string>
     <string name="task_fail_current_model">Nöwettiki modël</string>
     <string name="task_fail_not_available">«%1$s» modëli bu hësabatta ëchilmighan yaki ishlitish ijaziti yoq. Tengshek › Modël din bashqa modëlgha almashturung yaki mulazimet teminligüchining bashqurush supisidin ëching.</string>
-    <string name="task_fail_tools_unsupported">«%1$s» modëli qoral chaqirishni qollimaydu, Muka ish qilishta qoralgha tayinidu. Tengshek › Modël din qoral chaqiralaydighan modëlgha almashturung.</string>
+    <string name="task_fail_tools_unsupported">«%1$s» modëli qoral chaqirishni qollimaydu, Claire ish qilishta qoralgha tayinidu. Tengshek › Modël din qoral chaqiralaydighan modëlgha almashturung.</string>
     <string name="task_fail_context_too_long">Söhbet mezmuni modëlning kontëkist uzunluqidin ëship ketti, kontëkisti tëximu uzun modëlgha almashturung yaki wezipini kichikrek böleklerge bölüng.</string>
     <string name="task_fail_content_refused">Modël bu mezmunni bir terep qilishni ret qildi, wezipe chüshendürüshini tengsheng yaki bashqa modëlgha almashturung.</string>
     <string name="task_fail_effort_rejected">Modël tallan\'ghan oylinish küchini qobul qilmidi. Mulazimëtir terepning jawabi: %1$s. Tengshek › Modël ge bërip, oylinish küchini köngüldikige yaki mulazimëtir terep qollaydighan derijige özgerting.</string>

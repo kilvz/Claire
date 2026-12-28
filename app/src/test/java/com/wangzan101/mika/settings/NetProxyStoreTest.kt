@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** 设置 › 网络代理:可能带账号密码,加密存成文件、不落明文;地址先核对再存;给人看的写法不带账号密码。 */
+/** Settings › Network proxy: may carry a username and password, stored encrypted in a file and never in plaintext; the address is validated before saving; the human-readable form omits credentials. */
 class NetProxyStoreTest {
     private val dir: File = Files.createTempDirectory("proxy").toFile()
 

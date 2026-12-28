@@ -63,7 +63,7 @@ class BackAffordanceTest {
         assertEquals("@e1", BackAffordance.find(list, 1080, 2400)?.ref)
     }
 
-    // 从右往左排的界面:起始侧是右上角,左上角的无名图标不是返回
+    // RTL layouts: the start side is the top-right corner, so an unlabeled icon at the top-left is not a back affordance
     @Test fun unlabeledIconIsLookedForOnTheStartSide() {
         val left = el("@e1", "", role = "ImageButton", clickable = true, centerX = 40, centerY = 70)
         val right = el("@e2", "", role = "ImageButton", clickable = true, centerX = 1040, centerY = 70)

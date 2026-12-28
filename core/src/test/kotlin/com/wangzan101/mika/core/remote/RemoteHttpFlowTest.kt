@@ -25,7 +25,7 @@ import org.junit.rules.TemporaryFolder
 import java.net.InetAddress
 import java.util.Base64
 
-/** HTTP 接口(CLI 用)走一遍:手机工具、上传附件、取结果文件、分块导出(每块都在网关的单条消息上限以内)。 */
+/** Walk through the HTTP endpoints (used by the CLI): phone tools, attachment upload, fetching result files, and chunked export (each chunk stays within the gateway's single-message limit). */
 class RemoteHttpFlowTest {
     @get:Rule val temp = TemporaryFolder()
     private val writes = mutableListOf<String>()
@@ -102,7 +102,7 @@ class RemoteHttpFlowTest {
         assertEquals("idle", http("GET", "/calls").second.getValue("phase").jsonPrimitive.content)
         assertEquals(200, http("POST", "/calls/dial", """{"number":"10086"}""").first)
         assertEquals(listOf("wake", "dial:10086"), writes)
-        // 参数校验和手机工具同一份:未知字段拒绝,不碰手机
+        // Parameter validation is shared with the phone tools: unknown fields are rejected and the phone is never touched
         val (code, error) = http("POST", "/device/wake", """{"pin":"1234"}""")
         assertEquals(400, code)
         assertEquals("invalid_argument", error.getValue("error").jsonObject.getValue("code").jsonPrimitive.content)

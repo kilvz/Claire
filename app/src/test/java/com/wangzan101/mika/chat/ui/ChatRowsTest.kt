@@ -25,14 +25,14 @@ class ChatRowsTest {
             assertNull(ex.recordedRun)
             assertEquals(listOf("u0", "r0"), chatItemKeys(listOf(ex), null, null, false))
         }
-        // 有真实运行记录的定时任务仍能查看过程。
+        // A scheduled task with a real run record can still view its process.
         val task = ChatReduce.fromTurn(Turn("查天气", "晴", "succeeded", runId = "run-1"))
         assertEquals("run-1", task.recordedRun)
         assertEquals(listOf("u0", "s0", "r0"), chatItemKeys(listOf(task), null, null, false))
     }
 
-    /** 「未能启动」「结果待确认」是 App 直接写进对话的说明轮,编号下没有运行记录:和固定提醒一样不出「查看过程」。
-     *  「任务中断」那一轮的编号前面挂着真实运行的编号:记录在,给那个。 */
+    /** "Failed to start" and "Result pending confirmation" are notice turns the App writes directly into the conversation; there is no run record under the number, so like fixed reminders they don't show "View process".
+     *  The "Task interrupted" turn's number has a real run number attached in front of it: the record exists, so link to that one. */
     @Test
     fun scheduleNoticesWithoutARecordHaveNoRunLinkAndTheInterruptedOnePointsAtItsRun() {
         for ((id, status) in listOf("schedule-failed:p:1" to "failed", "schedule-uncertain:p:1" to "unverified")) {
@@ -58,16 +58,16 @@ class ChatRowsTest {
         val previous = List(30) { Exchange("问题 $it", emptyList(), ExchangeStatus.Done("回答 $it", null), live = false) }
         val oldTail = count(previous) - 1
         val sent = previous + Exchange("刚发送的新一轮", emptyList(), ExchangeStatus.Working, live = true)
-        // 新一轮是用户气泡、任务卡片、回答三项。这个目标只依赖当前状态,与旧布局里有几项无关。
+        // A new round is three items: user bubble, task card, answer. This target depends only on the current state, not on how many items the old layout had.
         assertEquals(oldTail + 3, count(sent) - 1)
     }
 
     @Test
     fun streamingAnswerAndOptionalRowsStayAlignedWithTheDsl() {
         val working = Exchange("问", emptyList(), ExchangeStatus.Working, live = true, draft = "正在回答")
-        // 原话、任务卡片、正在长出来的回答、回答
+        // Original message, task card, the answer still growing, answer
         assertEquals(4, count(listOf(working)))
-        // 办完:原话、收起的那一行(有运行记录可看)、回答
+        // Done: original message, the collapsed row (with a run record to view), answer
         val done = working.copy(status = ExchangeStatus.Done("回答", null), draft = null, runId = "run")
         assertEquals(3, count(listOf(done)))
         assertEquals(4, count(listOf(done), phoneSetupRow = -1))

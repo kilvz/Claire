@@ -30,7 +30,7 @@ import org.junit.Test
 import java.io.File
 import java.util.Locale
 
-/** 系统朗读的引擎选择:存在目录里、跨重启、旧数据兼容、和音色的先后,以及适配器把它交给引擎。 */
+/** Engine selection for system TTS: presence in the catalog, persistence across restarts, legacy data compatibility, ordering relative to voice timbre, and the adapter handing it to the engine. */
 class SystemTtsEngineChoiceTest {
     private class FlakyBackend(initial: String? = null) : VoiceCatalogBackend {
         var value: String? = initial
@@ -55,7 +55,7 @@ class SystemTtsEngineChoiceTest {
         assertTrue(env.tts.setSystemEngine("com.example.tts"))
         assertFalse(env.tts.setSystemEngine("com.example.tts"))
 
-        // 重启:环境初始化会按当前版本重写内置绑定,但要留着引擎
+        // Restart: environment init rewrites built-in bindings for the current version, but the engine must be preserved
         val restarted = voiceTestEnvironment(VoiceCatalogStore(MemoryVoiceCatalogBackend(backend.value)))
         assertEquals("com.example.tts", restarted.tts.systemEngine())
         assertEquals(TtsProtocol.AndroidSystem, systemBinding(restarted.catalog)?.protocol)
@@ -156,7 +156,7 @@ class SystemTtsEngineChoiceTest {
         assertEquals("Other", labels["com.example.c"])
     }
 
-    /** 初始化就失败的引擎:合成在用到界面语言之前就停下。 */
+    /** An engine that fails at init: synthesis stops before the UI language is used. */
     private class FailingEngine : SystemTtsEngine {
         override fun init(onInit: (Int) -> Unit) = onInit(TextToSpeech.ERROR)
         override fun setLanguage(locale: Locale) = TextToSpeech.ERROR

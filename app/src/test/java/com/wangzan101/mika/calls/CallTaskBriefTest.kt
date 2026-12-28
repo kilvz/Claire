@@ -87,7 +87,7 @@ class CallTaskBriefTest {
         assertTrue(CallPolicy.prompt("", CallDirection.OUTGOING, task = brief, languageTag = "en").contains("often asks about: party size"))
         assertFalse(CallPolicy.prompt("", CallDirection.OUTGOING, task = CallTaskBrief("订周五晚上两位")).contains("On this kind of call the other party often asks about"))
         assertEquals("", CallTaskBrief("报警", scene = "110").validatedSnapshot().scene)
-        // 旧记录没有 scene 这一项也读得出来
+        // Old records without the scene field can still be read
         assertEquals("", Json.decodeFromString(CallTaskBrief.serializer(), """{"goal":"问营业时间"}""").scene)
     }
 }

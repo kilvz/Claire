@@ -1,4 +1,4 @@
-"""A loopback-only browser desk for one Mika phone, using the existing CLI transport."""
+"""A loopback-only browser desk for one Claire phone, using the existing CLI transport."""
 
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -281,13 +281,13 @@ def serve(args):
     try:
         server = Desk(args)
     except OSError as exc:
-        print(f"Could not start the local Mika desk: {exc}", file=sys.stderr)
+        print(f"Could not start the local Claire desk: {exc}", file=sys.stderr)
         return 2
     with server:
         link = server.origin + "/#" + server.key
         if args.no_open or not webbrowser.open(link):
             print(link, flush=True)
-        print("Mika task desk is open locally. Press Ctrl+C to close it.", file=sys.stderr, flush=True)
+        print("Claire task desk is open locally. Press Ctrl+C to close it.", file=sys.stderr, flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

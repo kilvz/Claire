@@ -75,7 +75,7 @@ class ToolRiskTest {
                 "phone_data_read", "phone_data_write", "sms_send", "copy_media_to_workspace",
                 "miniapp_open", "miniapp_query", "miniapp_run", "miniapp_undo", "miniapp_save", "skydive_operate")
         assertEquals(refused, allTools().filter { !it.readOnly }.map { it.name }.toSet())
-        // root 命令、通话工具都只在给了端口时登记:各给一个,所有工具都在
+        // root commands and call tools are only registered when a port is given: give one of each, and all tools are present
         val d = allCapabilitiesDispatcher()
         for (name in names) {
             val r = d.executeRead(Part.ToolCall("c", name, "{}")).content

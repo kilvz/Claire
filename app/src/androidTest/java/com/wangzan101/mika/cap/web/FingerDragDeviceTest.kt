@@ -27,8 +27,8 @@ import org.junit.runner.RunWith
 import kotlin.coroutines.resume
 
 /**
- * 真机测试:桌面版网页上用户的手指。桌面版的页面认定自己没有触摸能力、只听鼠标,
- * 手指拖动要变成鼠标拖动页面才收得到;页面能滚的方向上手指照旧滚动页面;手机版网页的手指原样是触摸。
+ * Real-device test: a user's finger on a desktop-mode web page. Desktop-mode pages consider themselves non-touch and only listen to the mouse,
+ * so finger drags must become mouse drags for the page to receive them; in directions the page can scroll, the finger still scrolls the page as before; on mobile-mode pages, the finger stays a touch.
  */
 @RunWith(AndroidJUnit4::class)
 class FingerDragDeviceTest {
@@ -68,7 +68,7 @@ class FingerDragDeviceTest {
         suspendCancellableCoroutine { c -> tab.view.evaluateJavascript(script) { c.resume(it) } }
     }
 
-    /** 滑块中心在视图里的像素位置,和每个 CSS 像素占的视图像素。 */
+    /** The knob center's pixel position in the view, and the view pixels per CSS pixel. */
     private fun knob(): Triple<Float, Float, Float> {
         val raw = js("(function(){var r=document.getElementById('knob').getBoundingClientRect();return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2,w:visualViewport.width})})()")
         val o = Json.parseToJsonElement(Json.parseToJsonElement(raw).jsonPrimitive.content).jsonObject
@@ -76,7 +76,7 @@ class FingerDragDeviceTest {
         return Triple((o.getValue("x").jsonPrimitive.double * k).toFloat(), (o.getValue("y").jsonPrimitive.double * k).toFloat(), k.toFloat())
     }
 
-    /** 像用户的手指那样:触摸事件从视图的入口进来。 */
+    /** Like a user's finger: touch events enter through the view's entry point. */
     private fun finger(x1: Float, y1: Float, x2: Float, y2: Float) = runBlocking {
         val down = SystemClock.uptimeMillis()
         touch(down, MotionEvent.ACTION_DOWN, x1, y1)

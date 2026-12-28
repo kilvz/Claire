@@ -87,7 +87,7 @@ class WechatImageFilesTest {
             assertTrue(runCatching { readWechatExport(image.copy(uri = uri)) { fail("Must reject before opening"); null } }.exceptionOrNull() is IOException)
         }
         assertTrue(runCatching { readWechatExport(image) { null } }.exceptionOrNull() is IOException)
-        // 放在对话里的文件(没存到手机)也能发;同一个提供方的别的目录不行
+        // Files kept in the conversation (not saved to the phone) can also be sent; other directories from the same provider are not allowed
         val kept = image.copy(uri = "content://pkg.attachfiles/kept/conv/abc/shot.png")
         assertArrayEquals(png, readWechatExport(kept, "pkg.attachfiles") { ByteArrayInputStream(png) })
         for (uri in listOf("content://pkg.attachfiles/viewing/shot.png", "content://pkg.attachfiles/kept/../viewing/shot.png")) {

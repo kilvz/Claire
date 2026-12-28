@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="appaccess_title">ئەپ زىيارىتى</string>
-    <string name="appaccess_intro">مۇكا ئاچالايدىغان ۋە مەشغۇلات قىلالايدىغان ئەپلەرنى تاللاڭ.</string>
+    <string name="appaccess_intro">Claire ئاچالايدىغان ۋە مەشغۇلات قىلالايدىغان ئەپلەرنى تاللاڭ.</string>
     <string name="appaccess_unavailable">ئەپ زىيارىتى تەڭشىكىنى ئوقۇغىلى بولمىدى، ھازىرچە ھەممىسىگە ئىجازەت بېرىلدى. ئەسلىگە قايتۇرغاندىن كېيىن قايتا تەڭشىگىلى بولىدۇ.</string>
     <string name="appaccess_reset">ئەپ زىيارىتىنى ئەسلىگە قايتۇرۇش</string>
     <string name="appaccess_search">ئەپ ئىزدەش</string>

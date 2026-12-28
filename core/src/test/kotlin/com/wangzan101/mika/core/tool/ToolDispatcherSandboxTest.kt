@@ -206,13 +206,13 @@ class ToolDispatcherSandboxTest {
         val m = found["matches"]!!.jsonArray.single().jsonObject
         assertEquals("/workspace/out/notes.txt", m.s("file")); assertEquals("2", m.s("line"))
         val shared = d.execute(call("share_file", buildJsonObject { put("path", "out/notes.txt"); put("name", "笔记.txt") })).content
-        // 默认放进对话(回显示的名字),不进「下载」
+        // By default it goes into the conversation (showing the displayed name), not into "Download"
         assertEquals("笔记.txt", shared.s("shown"))
         assertEquals(null, shared["savedAs"])
         assertEquals(File(ws, "out/notes.txt").canonicalFile, sb.shared.single().first.canonicalFile)
-        // 用户要存到手机时才存进「下载/Mika」
+        // Only saved into "Download/Claire" when the user asks to save it to the phone
         val saved = d.execute(call("share_file", buildJsonObject { put("path", "out/notes.txt"); put("download", true) })).content
-        assertEquals("Download/Mika/notes.txt", saved.s("savedAs"))
+        assertEquals("Download/Claire/notes.txt", saved.s("savedAs"))
         assertEquals(listOf(false, true), sb.downloaded)
     }
 
@@ -250,7 +250,7 @@ class ToolDispatcherSandboxTest {
         assertTrue(hinted.s("hint").contains("2 GB"))
     }
 
-    /** 设成更大的工作区档位后,原来 4 GB 的写拒绝和 2 GB 提醒都跟着放宽。 */
+    /** After switching to a larger workspace tier, the original 4 GB write denial and 2 GB warning are both relaxed accordingly. */
     @Test fun workspaceLimitsFollowTheConfiguredTier() = runTest {
         sb.workspaceMax = 32L shl 30
         sb.used = 5L shl 30

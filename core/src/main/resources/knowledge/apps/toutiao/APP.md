@@ -4,7 +4,7 @@ display: Toutiao
 packages: ["com.ss.android.article.news"]
 aliases: ["今日头条", "头条", "Toutiao", "toutiao"]
 sites: []
-open: 今日头条
+open: Toutiao
 description: News and information feed, short videos and mall
 ---
 ## What it is
@@ -13,8 +13,8 @@ Toutiao is a news and information app, package name `com.ss.android.article.news
 ## UI
 Bottom tabs: 首页 (Home), 视频 (Video), the middle 「+」 (publish), 商城 (Mall), and on the far right the personal page (shows 「未登录」 (Not logged in) when not logged in).
 - **Home**: at the top are the search box (the box rotates through recommended hot terms) and 「豆包 AI」 (Doubao AI) on the right; below is a row of channels: 关注 (Following), 推荐 (Recommended), 热榜 (Hot list), 发现 (Discover), the current city, 视频 (Video), etc., and on the far right the 「听一听开关」 (Listen toggle). The content is a recommendation feed, each item with a title, source and comment count.
-- **Video**: full-screen vertical videos, swipe up and down to switch; at the top are a search button, channels (关注, 精选 (Featured), 推荐, 找短剧 (Find short dramas)), publish and a more panel; on the right are the author's avatar (follow), like, comment, favorite and share.
-- **Mall**: the top channels are 直播 (Live), 商城 and 国家补贴 (National subsidy); below are a product search box, cart and my orders, check-in, claim coupons, followed shops, shopping messages and other entries, and further down is the product feed.
+- **Video**: full-screen vertical videos, swipe up and down to switch; at the top are a search button, channels (关注 (Following), 精选 (Featured), 推荐 (Recommended), 找短剧 (Find short dramas)), publish and a more panel; on the right are the author's avatar (follow), like, comment, favorite and share.
+- **Mall**: the top channels are 直播 (Live), 商城 (Mall) and 国家补贴 (National subsidy); below are a product search box, cart and my orders, check-in, claim coupons, followed shops, shopping messages and other entries, and further down is the product feed.
 - **Personal page**: when not logged in, tapping it shows the login page, with 「设置」 (Settings) in the top right.
 
 ## Features

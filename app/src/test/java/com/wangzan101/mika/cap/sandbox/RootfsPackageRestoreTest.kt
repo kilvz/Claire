@@ -12,7 +12,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-/** 就绪的运行环境补装升级时没装完的包:网络不通留着清单,下载失败(网络问题)留着重试,其它原因装不上的包放弃。 */
+/** When a ready runtime environment installs packages left unfinished during an upgrade: if the network is unreachable, keep the manifest; if download fails (network issue), keep it for retry; packages that cannot be installed for other reasons are abandoned. */
 class RootfsPackageRestoreTest {
     @get:Rule val tmp = TemporaryFolder()
     @get:Rule val texts = ChineseTexts()
@@ -37,7 +37,7 @@ class RootfsPackageRestoreTest {
         var online = false
         val installer = RootfsInstaller(dirs, state, bundle, runApk = { args ->
             asked += args
-            // 补装期间不显示就绪:要用沙箱的等它,不会在「就绪」下卡在锁上
+            // Don't report ready during the supplementary install: callers that need the sandbox wait for it, so they won't block on the lock while it claims "Ready"
             assertTrue(state.status.value is SandboxStatus.Installing)
             if (online) 0 to "" else 1 to "network error"
         })
@@ -108,7 +108,7 @@ class RootfsPackageRestoreTest {
         val installer = RootfsInstaller(dirs, state, bundle, runApk = { args ->
             when {
                 args.first() == "update" -> 0 to ""
-                // apk add 全有或全无:清单里有一个装不上,整批都失败
+                // apk add is all-or-nothing: if one package in the list fails to install, the whole batch fails
                 "gone-in-new-alpine" in args -> 1 to "ERROR: unable to select packages:\n  gone-in-new-alpine (no such package)"
                 else -> { installed += args.drop(2); 0 to "" }
             }

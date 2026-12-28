@@ -55,11 +55,11 @@ class DeskToolExecutorTest {
         override fun answer(taskId: String, words: String): Boolean = accept.also { answered += taskId to words }
         override fun cancel(taskId: String): Boolean = accept.also { cancelled += taskId }
 
-        /** 任务交给用户的文件(任务编号到文件)。 */
+        /** Files handed to the user by the task (task ID to files). */
         val documents = HashMap<String, List<DeskDocument>>()
         override fun documents(taskId: String): List<DeskDocument> = documents[taskId].orEmpty()
 
-        /** 派单时记下的名字(任务编号到名字)。 */
+        /** Names recorded when dispatching (task ID to name). */
         val names = HashMap<String, String>()
         override fun named(taskId: String, title: String) { names[taskId] = title }
     }
@@ -91,7 +91,7 @@ class DeskToolExecutorTest {
     private fun dispatch(words: String = "帮我订明天的会议室") =
         run(DeskTools.DISPATCH, "words" to words, "note" to "上午十点左右", "title" to "订会议室")
 
-    /** 名字按 ModelName 收:像名字的照用并存下;不像名字(在回答、解释)的不收,退回用户原话,不截一段凑数。 */
+    /** Names are accepted per ModelName: ones that look like names are used and stored; ones that don't (answers, explanations) are rejected, falling back to the user's original words, without truncating a fragment to make do. */
     @Test
     fun dispatchKeepsAGoodNameAndRefusesAReplyAsAName() {
         run(DeskTools.DISPATCH, "words" to "打开设置看看电池", "title" to "查看电池")
@@ -216,7 +216,7 @@ class DeskToolExecutorTest {
         assertFalse(dispatchSpec.description.startsWith("\""))
     }
 
-    /** 派单说明写明派出去的工作能做什么:前台手上没有的工具(命令行、下载……)不等于做不了(#1131)。 */
+    /** The dispatch description states what the dispatched work can do: tools the front desk doesn't have (command line, downloads, ...) don't mean it can't be done (#1131). */
     @Test
     fun dispatchDescriptionNamesWhatTheWorkCanDo() {
         val description = LlmBrain.toolSpec(DeskTools.specs(DeskToolSet.User).first { LlmBrain.toolSpec(it).name == DeskTools.DISPATCH }).description
@@ -224,7 +224,7 @@ class DeskToolExecutorTest {
         assertTrue("never means it cannot be done" in description)
     }
 
-    /** 办完的结果和它交给用户的文档整篇给,不分段:文字文档带全文,别的只有名字。 */
+    /** The finished result and the documents it hands to the user are given whole, not in parts: text documents come with their full text, others only with their names. */
     @Test
     fun readTaskResultGivesTheWholeResultAndItsDocuments() {
         run(DeskTools.DISPATCH, "words" to "列清单", "title" to "清单")
@@ -249,7 +249,7 @@ class DeskToolExecutorTest {
         assertEquals("no_result", run(DeskTools.READ_RESULT, "task_id" to "t1").str("status"))
     }
 
-    /** 新的活接着一件办完的做:那件的完整结果(不截)引在原话前面交过去,原话和账本里记的还是用户说的。 */
+    /** A new task that continues from a finished one: that task's full result (untruncated) is quoted in front of the original words and passed along; the original words and what the ledger records are still what the user said. */
     @Test
     fun resultOfPassesTheFullResultOnWhenDispatchingAndAdding() {
         run(DeskTools.DISPATCH, "words" to "查一下价格", "title" to "查价")
@@ -263,7 +263,7 @@ class DeskToolExecutorTest {
         assertTrue(sent.endsWith("\n\n按这个做表"))
         assertEquals(full, com.wangzan101.mika.core.agent.QuoteMessage.parse(sent).quote!!.text)
         assertEquals("按这个做表", ledger.get("t2")!!.words)
-        // 那件交给用户的文件也放进新任务:端口收到是接着哪一件
+        // The file delivered to the user for that task is also put into the new task: the port receives which task it continues from
         assertEquals("t1", port.dispatched.last().resultOf)
 
         port.states.getValue("t2").value = TaskState.Running(step = 1, note = "x")
@@ -272,7 +272,7 @@ class DeskToolExecutorTest {
         assertEquals(full, com.wangzan101.mika.core.agent.QuoteMessage.parse(port.steered.last().second).quote!!.text)
     }
 
-    /** 引的那件不认识、还没结果时照常只交原话,并说明没带上。 */
+    /** When the referenced item is unrecognized or has no result yet, deliver only the original words as usual and note that it was not included. */
     @Test
     fun resultOfFallsBackToTheWordsAlone() {
         val result = run(DeskTools.DISPATCH, "words" to "做表", "title" to "做表", DeskTools.RESULT_OF to "t9")
@@ -393,8 +393,8 @@ class DeskToolExecutorTest {
         assertEquals(listOf("t1" to sentence), port.answered)
     }
 
-    // 一句话里有几件事只派一件:后台拿到的是整句,会把每件都办了;前台再拿同一句的另一段、换个标题和备注派,
-    // 回已在办的那一件,不另派一件把整句重做一遍
+    // When one sentence contains several things, only one task is dispatched: the backend receives the whole sentence and would handle every item; the front desk then dispatches another segment of the same sentence with a different title and note,
+    // and gets back the one already in progress instead of dispatching another task that redoes the whole sentence
     @Test
     fun oneSentenceStartsOneTask() {
         val sentence = "记住我的车牌号是沪A12345，然后把媒体音量调大两格"
@@ -407,7 +407,7 @@ class DeskToolExecutorTest {
         assertEquals(1, ledger.all().size)
     }
 
-    // 不同的话照样各派一件;同一句的那件办完了,再说一遍是新的一件
+    // Different sentences still each dispatch their own task; once the task for a sentence is done, saying it again counts as a new one
     @Test
     fun differentSentencesStartTheirOwnTasks() {
         assertEquals("t1", run(DeskTools.DISPATCH, "words" to "帮我订日料", "title" to "订日料").str("task_id"))

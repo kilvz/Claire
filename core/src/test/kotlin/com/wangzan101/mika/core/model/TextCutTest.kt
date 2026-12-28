@@ -12,12 +12,12 @@ class TextCutTest {
         assertEquals("ab$emoji ", "ab$emoji tail".takeWhole(5))
     }
 
-    /** 退了会空(上限为 1、开头就是 emoji)时不退:这一处仍是半个字符,但调用方不会拿到空串。 */
+    /** When backing off would yield an empty string (limit is 1 and the text starts with an emoji), don't back off: this spot is still half a character, but the caller never gets an empty string. */
     @Test fun aOneUnitCutIsLeftAlone() {
         assertEquals(loneHigh, emoji.takeWhole(1))
     }
 
-    /** 取第一个字:emoji、带组合记号的字整个给,不给半个。 */
+    /** Take the first character: emoji and characters with combining marks are returned whole, never half. */
     @Test fun firstWholeKeepsTheFirstCharacterInOnePiece() {
         assertEquals(emoji, "$emoji tail".firstWhole())
         assertEquals("e\u0301", "e\u0301x".firstWhole())
@@ -32,7 +32,7 @@ class TextCutTest {
             assertEquals("max=$max", expected, s.takeWhole(max))
         }
         assertEquals("", "".takeWhole(5))
-        // 切点后面不是低代理(本来就畸形的文字):照旧,不多削
+        // The cut point isn't followed by a low surrogate (already malformed text): leave as is, don't trim further
         assertEquals("a$loneHigh", "a$loneHigh".takeWhole(5))
         assertEquals("a$loneHigh", "a${loneHigh}b".takeWhole(2))
     }

@@ -254,13 +254,13 @@ class AppAccessScreenPortTest {
         /** The boundary's own members. */
         val OWN = setOf("getAppAccess", "checkAppAccess")
 
-        /** 不碰任何 App 界面、原样转交的成员;按目标挑 App 的系统动作由端口自己看名单。加进来要说得出为什么。 */
+        /** Members that don't touch any App UI and are passed through as-is; system actions that pick an App by target are checked against the list by the port itself. Any addition must be justified. */
         val PASS_THROUGH = setOf("systemAction", "systemCommand", "bulkCalendarInsert", "listApps", "otherProfiles", "appCopies", "getAfterTask", "getCanShareAudio", "getCanShareImage", "getCanShareVideo",
-            // 只是「界面变了」的信号,不带内容
+            // Just a "UI changed" signal, carries no content
             "uiChanges",
-            // 只把已接手的 App 挪回用户屏,不读也不点
+            // Only moves an already-adopted App back to the user screen; neither reads nor clicks
             "presentToUser",
-            // 记住的跳过按钮 id,只是本机的小表,不碰界面
+            // Remembered skip-button ids; just a small local table, doesn't touch the UI
             "getSplashMemory")
     }
 }

@@ -39,7 +39,7 @@ class GestureAdmissionTest {
         assertTrue(sameTarget(listOf(5), listOf(5)))
         assertFalse(sameTarget(listOf(5), listOf(8)))
         assertFalse(sameTarget(listOf(5, 6), listOf(5, null)))
-        // 一开始就读不到窗口:照常点
+        // Window unreadable from the start: tap as usual
         assertTrue(sameTarget(listOf(null), listOf(8)))
     }
 
@@ -116,7 +116,7 @@ class GestureAdmissionTest {
     @Test fun rejectionCancellationAndDuplicateCallbacksAreDistinct() = runTest {
         suspend fun send(dispatch: ((Boolean) -> Unit) -> Boolean) = GestureAdmission().send(100, { true }, dispatch)
         assertEquals(GestureDelivery.NOT_SENT, send { false })
-        // 系统回报取消:App 收到的是取消,可以换通道再点
+        // System reports cancellation: the app receives a cancel, so it can retry via another channel
         assertEquals(GestureDelivery.NOT_SENT, send { done -> done(false); done(true); true })
         assertEquals(GestureDelivery.COMPLETED, send { done -> done(true); done(false); true })
         assertEquals(GestureDelivery.UNCONFIRMED, send { error("disconnected during dispatch") })

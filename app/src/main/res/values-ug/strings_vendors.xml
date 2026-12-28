@@ -25,10 +25,10 @@
     <string name="vendor_test_reads_all">بۇ Key ئىشلىتەلەيدىغان بارلىق مودېللار ئوقۇلىدۇ</string>
     <string name="vendor_step_listing">مودېل تىزىملىكى ئوقۇلۇۋاتىدۇ…</string>
     <string name="vendor_step_listed">%1$d مودېل ئوقۇلدى</string>
-    <string name="vendor_step_catalog">بۇ مۇلازىمەت تەمىنلىگۈچى مودېل تىزىملىكى بەرمەيدۇ، مۇكانىڭ ئىچكى %1$d مودېلى ئىشلىتىلىدۇ</string>
+    <string name="vendor_step_catalog">بۇ مۇلازىمەت تەمىنلىگۈچى مودېل تىزىملىكى بەرمەيدۇ، Claireنىڭ ئىچكى %1$d مودېلى ئىشلىتىلىدۇ</string>
     <string name="vendor_step_trying">%1$s نىڭ قورال چاقىرالايدىغان-چاقىرالمايدىغانلىقى سىنىلىۋاتىدۇ</string>
     <string name="vendor_saved_title">ساقلاندى · %1$d مودېل</string>
-    <string name="vendor_saved_catalog">بۇ مۇلازىمەت تەمىنلىگۈچى مودېل تىزىملىكى بەرمەيدۇ، مۇكانىڭ ئىچكى تىزىملىكى ئىشلىتىلدى.</string>
+    <string name="vendor_saved_catalog">بۇ مۇلازىمەت تەمىنلىگۈچى مودېل تىزىملىكى بەرمەيدۇ، Claireنىڭ ئىچكى تىزىملىكى ئىشلىتىلدى.</string>
     <string name="vendor_saved_main">ئاساسىي مودېل: %1$s</string>
     <string name="vendor_group_chat">سۆھبەتلىشەلەيدۇ · %1$d</string>
     <string name="vendor_group_other">باشقا ئىشلىتىش ئورۇنلىرى · %1$d</string>

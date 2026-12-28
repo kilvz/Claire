@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>设置两层 · demo</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Two-layer settings · demo</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tag */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -63,24 +63,24 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .rules{display:flex;gap:14px;max-width:1100px;margin-bottom:16px}.rules div{flex:1;background:#fff;border-radius:16px;padding:14px 16px;font-size:13px;line-height:1.7;color:#5F6068}.rules b{display:block;color:#1C1C1E;font-size:14px;margin-bottom:4px;font-weight:600}
 .keep{max-width:1100px;font-size:13px;line-height:1.8;color:#5F6068;background:#fff;border-radius:16px;padding:14px 18px}.keep b{color:#1C1C1E;font-weight:600}
 </style></head><body>
-<h1>设置：每一页只分两层，没有开发者模式</h1>
-<div class="lead">和已经改好的模型页是同一个做法：一页里项目多、层次混的，第一层只放用户要做的决定，其余原样收进这一页最下面的「高级设置」。没有任何一项被删，也没有要先打开才能看到的开关。左边是现在（紫色是要收进去的），右边是改后。图标是示意。</div>
+<h1>Settings: every page has only two layers, no developer mode</h1>
+<div class="lead">Same approach as the model page we already fixed: when a page has many items and mixed levels, the first layer holds only the decisions the user needs to make, and everything else goes as-is into "Advanced settings" at the very bottom of the page. Nothing was deleted, and there is no switch you have to turn on before you can see things. Left is now (purple = to be tucked away), right is after. Icons are illustrative.</div>
 <div class="rules">
-<div><b>第一层：直接给用户</b>不做就用不了的（连服务商、选模型、接语音服务），和只有用户自己能答的（付款问不问、锁屏时干不干、读不读通知）。复杂也照样放在这里。</div>
-<div><b>第二层：本页的高级设置</b>不设也能正常用、设的是「怎么调」的项。位置固定在页面最下面，名字固定叫「高级设置」，设置搜索照样搜得到。</div>
-<div><b>我们自己定的</b>只在一种情况下删界面：没有任何用户会有不同的选择。这一轮我没有找到确定属于这类的项，所以这份 demo 里一项都不删。</div>
+<div><b>Layer one: given to the user directly</b>Things you can't use without doing (connecting a provider, choosing a model, hooking up a voice service), and things only the user can answer (whether to ask about payment, whether to act when the screen is locked, whether to read notifications). Even if complex, they still go here.</div>
+<div><b>Layer two: this page's advanced settings</b>Items that work fine without being set, and that tune "how it behaves". The position is fixed at the very bottom of the page, the name is always "Advanced settings", and settings search still finds them.</div>
+<div><b>Our own rule</b>We only remove UI in one case: when no user would ever make a different choice. This round I found no items that clearly belong to that category, so nothing is removed in this demo.</div>
 </div>
-<div class="legend"><span><i class="dot dev"></i>收进本页的「高级设置」</span><span><i class="dot new"></i>新出现的行</span></div>
+<div class="legend"><span><i class="dot dev"></i>Tucked into this page's "Advanced settings"</span><span><i class="dot new"></i>Newly added row</span></div>
 <div class="total" id="total"></div>
 <div class="toc" id="toc"></div>
 <div id="root"></div>
-<section><h2>这一轮不动的</h2><div class="keep">
-<b>设置首页</b>：MCP 服务器、连接电脑、消息渠道都是用户要自己接的功能，留在原位。<br>
-<b>设置 › 高级</b>（插件、文件与计算环境、网络代理、兼容性自检）：本来就是扩展功能的入口，不变。<br>
-<b>内置助手</b>：Shizuku、用电脑启动、Root 已经在「其他启动方式」一组里，不变。<br>
-<b>对话里的终端、项目的环境变量</b>：是功能不是设置，不藏。<br>
-<b>悬浮胶囊、记忆、读取通知、通知、语言与外观、人格、应用访问</b>：项目不多，或者每一项用户都看得懂，不分层。<br>
-<b>用量和上限</b>：花多少是用户自己关心的，入口留在任务运行第一层，页面内容不变。
+<section><h2>Untouched this round</h2><div class="keep">
+<b>Settings home</b>: MCP servers, connecting a computer, and message channels are all features the user connects themselves, so they stay where they are.<br>
+<b>Settings › Advanced</b> (plugins, files & compute environment, network proxy, compatibility self-check): these are already entry points for extended features — unchanged.<br>
+<b>Built-in assistant</b>: Shizuku, start from computer, and Root are already in the "Other launch methods" group — unchanged.<br>
+<b>Terminal in conversations, project environment variables</b>: these are features, not settings — not hidden.<br>
+<b>Floating capsule, memory, notification reading, notifications, language & appearance, personality, app access</b>: few items, or every item is understandable to users — no layering.<br>
+<b>Usage and limits</b>: how much is spent is something users care about themselves; the entry stays on the first layer of task runs, and the page content is unchanged.
 </div></section>
 <script>
 const IC={
@@ -133,67 +133,67 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* row: [icon, title, description, type, value, destination, note]
+   type: nav value+chevron | val read-only value | on/off toggle | radio selected | radio0 unselected | act action | danger red text
+   destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const PAGES=[
-{id:'work',title:'任务运行',h:'任务运行',
- note:'这页现在 13 项混在一起。留在第一层的是你要 Mika「做不做」的决定：付款问不问、放口袋里怎么办、锁屏时干不干、最多用多少。「怎么操作」的那些（亮屏、静音、动画、节奏）收进本页的高级设置，一项不删。',
+ {id:'work',title:'Task running',h:'Task running',
+ note:'This page currently mixes 13 items together. What stays on the first layer are the decisions you make for Claire about whether to do things: whether to ask before paying, what to do in a pocket, whether to work when the screen is locked, how much to use at most. The "how to operate" ones (keep screen on, mute, animations, pace) go into this page\'s advanced settings, without removing a single item.',
  groups:[
- {l:'做事方式',rows:[r('route','自主模式','开着时付款也不先问你','off')]},
- {l:'操作时',f:'dev',n:'',rows:[
-  r('sun','屏幕保持常亮','','on'),r('mute','被操作的 App 静音','','on'),r('spark','关掉系统动画','整台手机生效，做完还原','off'),
-  r('touch','直接操作小画面','在对话里的小窗上点、滑','on'),r('phone','同时操作手机','','val','2 个')]},
- {l:'放在口袋里',rows:[r('shield','口袋防误触','进口袋自动黑屏，滑动退出','off'),r('lock','任务做完自动锁屏','仍在口袋里时','off')]},
- {l:'操作节奏',f:'dev',n:'',rows:[
-  r('','快（默认）','步与步之间不停','radio'),r('','标准','像人打字，稍作停顿','radio0'),r('','像人','每一屏先看一会儿再点','radio0'),
-  r('apps','按应用设置','给操作太快会要求验证的 App 单独放慢','nav')]},
- {l:'锁屏时',rows:[r('lock','锁屏时运行本机任务','本机发起的任务可以亮屏解锁','off')]},
- {l:'更多',rows:[
-  r('chart','用量和上限','步数、时长、Token、文件大小','nav'),
-  r('code','允许脚本创建定时任务','其他 App 可以通过广播建定时任务','off','','dev','')]},
- {rows:[r('more','高级设置','操作时的亮屏和静音、操作节奏等','nav','','new','')]}
+  {l:'Working style',rows:[r('route','Autonomous mode','When on, payments don\'t ask you first either','off')]},
+  {l:'While operating',f:'dev',n:'',rows:[
+   r('sun','Keep screen on','','on'),r('mute','Mute the app being operated','','on'),r('spark','Turn off system animations','Applies to the whole phone, restored when done','off'),
+   r('touch','Operate the small screen directly','Tap and swipe on the small window in the chat','on'),r('phone','Operate the phone at the same time','','val','2')]},
+  {l:'In your pocket',rows:[r('shield','Pocket accidental-touch protection','Automatically turns off the screen when put in a pocket; swipe to exit','off'),r('lock','Auto-lock when task is done','While still in the pocket','off')]},
+  {l:'Operation pace',f:'dev',n:'',rows:[
+   r('','Fast (default)','No pause between steps','radio'),r('','Standard','Types like a person, with a slight pause','radio0'),r('','Human-like','Looks at each screen briefly before tapping','radio0'),
+   r('apps','Per-app settings','Slow down apps that ask for verification when actions are too fast','nav')]},
+  {l:'When locked',rows:[r('lock','Run local tasks while locked','Tasks started locally can wake the screen and unlock','off')]},
+  {l:'More',rows:[
+   r('chart','Usage and limits','Steps, duration, tokens, file size','nav'),
+   r('code','Allow scripts to create scheduled tasks','Other apps can create scheduled tasks via broadcast','off','','dev','')]},
+  {rows:[r('more','Advanced settings','Screen-on and mute during actions, action pace, etc.','nav','','new','')]}
  ]},
-{id:'workadv',title:'高级设置',h:'任务运行 › 高级设置（新的一页）',only:1,
- note:'收进来的项原样搬过来，开关、默认值、说明文字都不变。',
+ {id:'workadv',title:'Advanced settings',h:'Task running › Advanced settings (new page)',only:1,
+  note:'Items brought in are moved over as-is; switches, defaults, and descriptions stay unchanged.',
  groups:[
- {l:'操作时',rows:[
-  r('sun','屏幕保持常亮','','on'),r('mute','被操作的 App 静音','','on'),r('spark','关掉系统动画','整台手机生效，做完还原','off'),
-  r('touch','直接操作小画面','在对话里的小窗上点、滑','on'),r('phone','同时操作手机','','val','2 个')]},
- {l:'操作节奏',rows:[
-  r('','快（默认）','步与步之间不停','radio'),r('','标准','像人打字，稍作停顿','radio0'),r('','像人','每一屏先看一会儿再点','radio0'),
-  r('apps','按应用设置','给操作太快会要求验证的 App 单独放慢','nav')]},
- {l:'其他',rows:[r('code','允许脚本创建定时任务','其他 App 可以通过广播建定时任务','off')]}
- ],foot:'不改这里的设置，Mika 也能正常工作。'},
-{id:'phone',title:'手机操作',h:'手机操作',
- note:'第一层是 Mika 靠什么操作手机、能读什么。「保持在线」这组默认全开，平时不用碰，只有想收回某项授权的人才会来改，收进本页的高级设置。',
+  {l:'During actions',rows:[
+   r('sun','Keep screen on','','on'),r('mute','Mute the app being operated','','on'),r('spark','Turn off system animations','Applies to the whole phone, restored when done','off'),
+   r('touch','Operate the small screen directly','Tap and swipe on the small window in the conversation','on'),r('phone','Operate the phone at the same time','','val','2')]},
+  {l:'Pacing',rows:[
+   r('','Fast (default)','No pause between steps','radio'),r('','Standard','Like typing, with a short pause','radio0'),r('','Human-like','Look at each screen for a moment before tapping','radio0'),
+   r('apps','Per-app settings','Slow down individually for apps that ask for verification when operated too fast','nav')]},
+  {l:'Other',rows:[r('code','Allow scripts to create scheduled tasks','Other apps can create scheduled tasks via broadcast','off')]}
+  ],foot:'Claire works fine without changing these settings.'},
+ {id:'phone',title:'Phone control',h:'Phone control',
+  note:'The first layer is what Claire uses to operate the phone and what it can read. The "Stay online" group is all on by default; you normally do not need to touch it. Only people who want to revoke a permission will change it, tucked into the advanced settings on this page.',
  groups:[
- {l:'Mika 怎么操作手机',rows:[r('touch','无障碍服务','','val','已开启'),r('link','内置助手','无线调试','nav','已就绪'),r('data','手机数据','短信、通话记录等 11 项','val','可以直接读'),r('folder','文件夹','','nav')]},
- {l:'保持在线',f:'dev',n:'',rows:[
-  r('touch','替我打开无障碍','','on'),r('shield','不受省电限制','','on'),r('route','重启后自动恢复','','on'),r('ripple','自动打开无线调试','','on'),
-  r('apps','从最近任务中隐藏','','off'),r('info','了解这几项在做什么','','nav')]},
- {l:'平时',rows:[r('spark','自动跳过开屏广告','你自己打开 App 时替你点「跳过」','on')]},
- {rows:[r('more','高级设置','保持在线的几项授权','nav','','new','')]}
+  {l:'How Claire operates the phone',rows:[r('touch','Accessibility service','','val','On'),r('link','Built-in assistant','Wireless debugging','nav','Ready'),r('data','Phone data','SMS, call logs, etc. (11 items)','val','Can read directly'),r('folder','Folders','','nav')]},
+  {l:'Stay online',f:'dev',n:'',rows:[
+   r('touch','Turn on accessibility for me','','on'),r('shield','Not restricted by battery saver','','on'),r('route','Auto-restore after reboot','','on'),r('ripple','Auto-enable wireless debugging','','on'),
+   r('apps','Hide from recent tasks','','off'),r('info','Learn what these items do','','nav')]},
+  {l:'Everyday',rows:[r('spark','Auto-skip splash ads','Tap "Skip" for you when you open an app yourself','on')]},
+  {rows:[r('more','Advanced settings','Permissions for staying online','nav','','new','')]}
  ]},
-{id:'tts',title:'朗读回答',h:'模型 › 朗读回答',
- note:'第一层是听得出区别的：谁来读、什么音色、多快、要不要自动读。出错换谁、流式、保存、字数上限收进本页的高级设置。',
+{id:'tts',title:'Read replies aloud',h:'Model › Read replies aloud',
+ note:'The first layer is what you can hear: who reads, which voice, how fast, and whether to auto-read. Fallback on error, streaming, saving, and the character limit are in Advanced settings on this page.',
  groups:[
- {rows:[r('mute','允许 Mika 说话','只有点「朗读」时才会合成；自动朗读另开','on')]},
- {l:'选择',rows:[r('','系统朗读','这台手机 · 免费','radio')]},
- {l:'备援',f:'dev',n:'',rows:[r('link','朗读回答 故障转移链','','nav')]},
+ {rows:[r('mute','Allow Claire to speak','Only synthesizes when you tap "Read aloud"; auto-read is separate','on')]},
+  {l:'Choose',rows:[r('','System speech','This phone · Free','radio')]},
+  {l:'Fallback',f:'dev',n:'',rows:[r('link','Read-aloud failover chain','','nav')]},
  {rows:[
-  r('person','音色','','nav','默认'),r('route','语速','','nav','1.0'),
-  r('ripple','流式播放','需要服务商支持流式音频，语速为 1.0。','off','','dev',''),
-  r('bell','每条回答自动朗读','','off'),r('chats','允许 Mika 主动说话','','off'),
-  r('folder','允许把音频存进音乐库','','on','','dev',''),
-  r('info','每次保存音频前先问我','','off','','dev',''),
-  r('list','单次最长字数','','nav','2000','dev',''),
-  r('mic','说一句测试','','act')]},
- {rows:[r('more','高级设置','备援、流式播放、保存音频等','nav','','new','')]}
+  r('person','Voice','','nav','Default'),r('route','Speed','','nav','1.0'),
+  r('ripple','Streaming playback','Requires a provider that supports streaming audio; speed is 1.0.','off','','dev',''),
+  r('bell','Auto-read every reply','','off'),r('chats','Allow Claire to speak proactively','','off'),
+  r('folder','Allow saving audio to the music library','','on','','dev',''),
+  r('info','Ask me before each audio save','','off','','dev',''),
+  r('list','Max characters per read','','nav','2000','dev',''),
+  r('mic','Say a test sentence','','act')]},
+  {rows:[r('more','Advanced settings','Fallback, streaming playback, saving audio, etc.','nav','','new','')]}
  ]}
 ];
-const TAGTXT={del:'删',dev:'收进高级设置',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Del',dev:'Moved to advanced settings',move:'Moved',chg:'Changed',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -206,7 +206,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(x.t)}</div>${x.s?`<div class="sub">${esc(x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -216,7 +216,7 @@ function phone(p,after){
  let h=`<div class="phone${p.sheet?' dim':''}"><div class="status"></div>`;
  if(!p.sheet)h+=`<div class="bar">${BACK}<b>${esc(p.title)}</b></div>`;
  if(after&&p.gone)return h+`<div class="gone"><b>${esc(p.gone[0])}</b>${esc(p.gone[1])}</div></div>`;
- if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}搜索设置</div>`;
+  if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}Search settings</div>`;
  if(p.state)h+=`<div class="statecard"><b>${p.state[0]}</b><span>${p.state[1]}</span></div>`;
  if(p.sheet)h+='<div class="sheet"><div class="grab"></div>';
  for(const g of p.groups){
@@ -236,7 +236,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+ html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

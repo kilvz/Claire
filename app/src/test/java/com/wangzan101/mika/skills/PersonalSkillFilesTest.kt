@@ -30,7 +30,7 @@ class PersonalSkillFilesTest {
     private fun skill(name: String, body: String = "正文", status: SkillStatus = SkillStatus.active, replaces: String? = null) =
         PersonalSkill(name, "---\nname: $name\n---\n$body", status, "run-7", replaces, 123L, listOf("pass", "fail"))
 
-    /** 示范教学留下的草稿:来源是 demonstrated,等用户在教学的总结页收下或丢弃。 */
+    /** Draft left by a demonstration lesson: source is demonstrated, waiting for the user to accept or discard it on the lesson summary page. */
     private fun demonstrated(name: String) =
         PersonalSkill(name, "---\nname: $name\nsource: demonstrated\n---\n正文", SkillStatus.pending, TeachSkill.PREFIX + "0".repeat(32), null, 123L,
             emptyList(), source = TeachSkill.SOURCE)
@@ -38,7 +38,7 @@ class PersonalSkillFilesTest {
     @Test fun roundTripActiveAndPending() {
         val a = skill("lao-ma-msg")
         val s = skill("my-trip", status = SkillStatus.suspended)
-        // 自学草稿重新打开就收下(见 draftsLeftByAnOlderVersionGoToTrialWhenTheStoreReopens);跨重新打开读回的是示范教学的草稿
+        // Self-study drafts are accepted on reopen (see draftsLeftByAnOlderVersionGoToTrialWhenTheStoreReopens); what is read back across reopen is the demonstration lesson draft
         val taught = demonstrated("draft-one")
         files().apply { put(a); put(s); putPending("d1", taught) }
         val f = files()
@@ -99,7 +99,7 @@ class PersonalSkillFilesTest {
         assertTrue(f.list().isEmpty())
     }
 
-    /** 以前的版本把自学草稿留着等用户在技能页收下,那一页现在没有了:重新打开存储时照新规矩收下,各收各的。 */
+    /** Older versions kept self-study drafts around for the user to accept on the skills page, but that page no longer exists: reopening the store accepts them under the new rules, each on its own. */
     @Test fun draftsLeftByAnOlderVersionGoToTrialWhenTheStoreReopens() {
         files().apply {
             put(skill("lao-ma-msg"))
@@ -114,7 +114,7 @@ class PersonalSkillFilesTest {
         assertFalse(File(tmp.root, "skills/pending/d2").exists())
     }
 
-    /** 示范教学的草稿有自己的审阅界面:重新打开后仍在等那边的收下,不进技能目录。 */
+    /** Drafts from the demo teaching have their own review screen: after reopening they still wait to be accepted there and do not enter the skills directory. */
     @Test fun demonstratedDraftsKeepWaitingForTheTeachingSession() {
         files().putPending("t1", demonstrated("demo-abcd1234"))
         val reopened = files()
@@ -122,7 +122,7 @@ class PersonalSkillFilesTest {
         assertTrue(reopened.list().isEmpty())
     }
 
-    /** 留下的是对一份已有技能的更新:原技能没改过就盖上去进试用(旧的在归档里);改过了不硬盖,按「不要」收走,不再占着名字。 */
+    /** What's left over is an update to an existing skill: if the original skill was never changed, overwrite it and move it into trial (the old one goes to the archive); if it was changed, don't force-overwrite — take it away as a "discard" and stop holding the name. */
     @Test fun leftoverUpdateDraftCoversTheUnchangedSkillAndIsDroppedIfItChanged() {
         files().apply {
             put(skill("my-trip", body = "原文"))
@@ -159,7 +159,7 @@ class PersonalSkillFilesTest {
     @Test fun singleRestoreBringsBackOverwrittenText() {
         val f = files()
         f.put(skill("my-trip", body = "旧版本"))
-        assertTrue(f.revisions("my-trip").isEmpty()) // 第一次写入没有旧版
+        assertTrue(f.revisions("my-trip").isEmpty()) // first write has no previous version
         f.put(skill("my-trip", body = "新版本"))
         val revision = f.revisions("my-trip").first()
         assertEquals("put", revision.operation)
@@ -173,7 +173,7 @@ class PersonalSkillFilesTest {
         f.put(skill("my-trip", body = "新版本"))
         assertTrue("first restore", f.restore(f.revisions("my-trip").first().id))
         assertTrue(f.get("my-trip")!!.markdown.endsWith("旧版本"))
-        // 再恢复一次:回到第一次恢复换掉的那份
+        // restore again: back to the version that the first restore replaced
         assertTrue("second restore", f.restore(f.revisions("my-trip").first().id))
         assertTrue(f.get("my-trip")!!.markdown.endsWith("新版本"))
         assertTrue("third restore", f.restore(f.revisions("my-trip").first().id))
@@ -193,12 +193,12 @@ class PersonalSkillFilesTest {
         val journal = File(tmp.root, "skills/changes.jsonl")
         val archiveCount = archives.listFiles().orEmpty().size
         val journalLines = journal.readLines().size
-        // 跑完任务记结果:只改 outcomes/status,不复制整份技能目录、不写改动日志
+        // Recording a result after a task run: only outcomes/status change; no full skill directory copy, no change journal entry
         val got = f.update("my-trip") { SkillOutcomes.record(it, SkillResult.verified, followed = true) }!!
         assertEquals(SkillStatus.active, got.status)
         assertEquals(archiveCount, archives.listFiles().orEmpty().size)
         assertEquals(journalLines, journal.readLines().size)
-        // 结果照样落盘
+        // Results are still persisted to disk
         val saved = files().get("my-trip")!!
         assertEquals(listOf("pass", "fail", "verified"), saved.outcomes)
         assertEquals(SkillStatus.active, saved.status)
@@ -207,12 +207,12 @@ class PersonalSkillFilesTest {
     @Test fun editingMarkdownStillArchivesAndJournals() {
         val f = files()
         f.put(skill("my-trip", body = "旧版本"))
-        f.put(skill("my-trip", body = "新版本")) // 先造一份已有归档
+        f.put(skill("my-trip", body = "新版本")) // first create an existing archive
         val archives = File(tmp.root, "skills/archive")
         val journal = File(tmp.root, "skills/changes.jsonl")
         val archiveCount = archives.listFiles().orEmpty().size
         val journalLines = journal.readLines().size
-        // 改了技能内容:照旧归档旧版、写一行改动日志
+        // Skill content changed: archive the old version as before and write one change journal line
         f.update("my-trip") { it.copy(markdown = it.markdown + "\n补充") }
         assertEquals(archiveCount + 1, archives.listFiles().orEmpty().size)
         assertEquals(journalLines + 1, journal.readLines().size)
@@ -234,20 +234,20 @@ class PersonalSkillFilesTest {
         assertEquals(md, synced.getValue("imported/pdf/SKILL.md").decodeToString())
         assertTrue("imported/pdf/scripts/extract.py" in synced)
         assertTrue(synced.getValue("imported/pdf/scripts/manifest.json").decodeToString().contains("py:pypdf"))
-        // 跑完记结果(试用转正)不能把来源丢掉,否则附件和脚本都看不见了
+        // Recording the outcome after a run (trial to full) must not drop the origin, or attachments and scripts become invisible
         f.update("pdf") { com.wangzan101.mika.core.learn.skills.SkillOutcomes.record(it, com.wangzan101.mika.core.learn.skills.SkillResult.verified, followed = true) }
         val after = files().get("pdf")!!
         assertEquals(SkillStatus.active, after.status)
         assertEquals("https://github.com/o/r", after.origin?.url)
         assertTrue("imported/pdf/scripts/extract.py" in files().importedFiles())
-        // 对话里导入的进待确认,不同步到沙箱
+        // Imports from chat go to pending and are not synced to the sandbox
         f.putImported(s.copy(name = "other", status = SkillStatus.pending), emptyMap(), pendingId = "p1")
         assertEquals(1, f.pending().size)
         assertFalse(f.importedFiles().keys.any { it.startsWith("imported/other/") })
     }
 
-    // 「全部清除」(MemoryRuntime.wipeAll)之后:整个技能目录都没了;放进缓存的导入文件一并作废,
-    // 否则沙箱的技能目录按旧缓存核对,导入技能的脚本和参考资料一直留到应用重启
+    // After "Clear all" (MemoryRuntime.wipeAll): the whole skills directory is gone; imported files placed in the cache are invalidated too,
+    // otherwise the sandbox skills directory is reconciled against the stale cache, and imported skills' scripts and references linger until the app restarts
     @Test fun clearAllDropsSkillsAndCachedImportedFiles() {
         val f = files()
         f.put(skill("my-trip"))
@@ -269,12 +269,12 @@ class PersonalSkillFilesTest {
         for (i in 1..9) f.put(skill("my-trip", body = "v$i"))
         val archives = File(tmp.root, "skills/archive").listFiles().orEmpty()
         assertTrue("归档应被裁到上限内,实际 ${archives.size} 份", archives.size <= 6)
-        // 留下的是最近几版:按写入顺序是 v0..v9,最新的那批旧版是 v4..v8
+        // What remains are the most recent versions: written in order v0..v9, so the newest batch of old versions is v4..v8
         val kept = f.revisions("my-trip").map { File(File(tmp.root, "skills/archive"), it.id).resolve("SKILL.md").readText() }
         assertEquals(5, kept.size)
         assertTrue("revisions() 倒序,第一条最新", kept[0].endsWith("v8"))
         assertTrue(kept.last().endsWith("v4"))
-        // 保留下来的旧版照样恢复得回来,而且是最新的那份
+        // The retained old versions can still be restored, and it is the newest one
         assertTrue(f.restore(f.revisions("my-trip").first().id))
         assertTrue(files().get("my-trip")!!.markdown.endsWith("v8"))
     }
@@ -318,14 +318,14 @@ class PersonalSkillFilesTest {
         val f = files()
         f.put(skill("my-trip", body = "v0"))
         f.put(skill("my-trip", body = "v1"))
-        // 这一行指向 v0 的归档:再改几次就会被裁掉
+        // This line points to the v0 archive: a few more edits will prune it
         val oldest = Json.parseToJsonElement(File(tmp.root, "skills/changes.jsonl").readLines().last()) as JsonObject
         val pruned = (oldest["revision"] as JsonPrimitive).content
         for (i in 2..9) f.put(skill("my-trip", body = "v$i"))
         assertFalse(File(tmp.root, "skills/archive/$pruned").exists())
         assertNull(f.revisions("my-trip").firstOrNull { it.id == pruned })
         assertFalse("已裁掉的旧版不能恢复", f.restore(pruned))
-        // 日志也跟着收:不留指向已删归档的行
+        // The journal is trimmed too: no lines pointing to deleted archives remain
         val journal = File(tmp.root, "skills/changes.jsonl").readLines()
         assertTrue("日志应收敛,实际 ${journal.size} 行", journal.size <= 6)
         assertTrue(journal.none { it.contains(pruned) })
@@ -337,7 +337,7 @@ class PersonalSkillFilesTest {
         f.put(skill("beta", body = "b0"))
         f.put(skill("beta", body = "b1"))
         for (i in 1..9) f.put(skill("alpha", body = "a$i"))
-        // beta 只改过一次,它的旧版不该被 alpha 的改动挤掉
+        // beta was changed only once; its old revision should not be pushed out by alpha's edits
         assertEquals(1, f.revisions("beta").size)
         assertTrue(f.restore(f.revisions("beta").first().id))
         assertTrue(files().get("beta")!!.markdown.endsWith("b0"))
@@ -360,7 +360,7 @@ class PersonalSkillFilesTest {
         val f = files()
         f.put(skill("my-trip", body = "v0"))
         f.put(skill("my-trip", body = "v1"))
-        // 复制到一半留下的目录:日志里没有它,任何恢复路径都读不到
+        // Directory left behind by a half-finished copy: not in the journal, so no recovery path can see it
         val orphan = File(tmp.root, "skills/archive/orphan-half-written").apply { mkdirs() }
         File(orphan, "SKILL.md").writeText("半份")
         f.put(skill("my-trip", body = "v2"))
@@ -376,7 +376,7 @@ class PersonalSkillFilesTest {
         f.put(skill("my-trip", body = "v1"))
         val journal = File(tmp.root, "skills/changes.jsonl")
         journal.appendText("不是 json\n")
-        f.put(skill("my-trip", body = "v2")) // 坏行不该让裁剪把还在的归档全删了
+        f.put(skill("my-trip", body = "v2")) // a bad line must not make pruning delete all remaining archives
         assertEquals(2, f.revisions("my-trip").size)
         assertTrue(f.restore(f.revisions("my-trip").first().id))
         assertTrue(files().get("my-trip")!!.markdown.endsWith("v1"))
@@ -391,7 +391,7 @@ class PersonalSkillFilesTest {
         for (i in 1..8) f.putImported(imported("v$i"), mapOf("scripts/extract.py" to big, "reference.md" to big))
         val archives = File(tmp.root, "skills/archive").listFiles().orEmpty()
         assertTrue("整份导入的技能也只留上限内的快照,实际 ${archives.size} 份", archives.size <= 6)
-        // 保留下来的快照带附件,恢复后附件跟着回来
+        // Retained snapshots keep their attachments, and restoring brings the attachments back
         assertTrue(f.restore(f.revisions("pdf").first().id))
         val restored = files()
         assertEquals(big.size, restored.readFile("pdf", "scripts/extract.py")!!.size)
@@ -404,8 +404,8 @@ class PersonalSkillFilesTest {
         PersonalSkill("pdf", "---\nname: pdf\ndescription: $body\n---\nRead PDFs.\n", SkillStatus.trial, null, null, 1L, emptyList(), origin = importOrigin)
 
     /**
-     * 恢复上一版导入技能:整个目录换回旧版,新版多出来的附件不留——留着的话两版的脚本会一起同步进沙箱。
-     * 撤销恢复同理:回到新版,旧版独有的附件也不留。
+     * Restoring a previous version of an imported skill: the whole directory reverts to the old version, and attachments that only exist in the newer version are dropped — keeping them would sync scripts from both versions into the sandbox.
+     * Undoing a restore works the same way: going back to the newer version drops attachments unique to the old one.
      */
     @Test fun restoringAnOlderImportLeavesNoFilesFromTheNewerOne() {
         val old = "old script".toByteArray()
@@ -427,7 +427,7 @@ class PersonalSkillFilesTest {
         assertEquals(listOf("scripts/extract2.py"), undone.files("pdf"))
     }
 
-    /** 被删除的导入技能从旧版恢复:目录已经不在了,恢复后旧版和它的附件原样回来。 */
+    /** A removed imported skill restored from an old version: the directory is already gone, and after restoring, the old version and its attachments come back exactly as they were. */
     @Test fun restoringARemovedImportBringsBackItsFiles() {
         val f = files()
         f.putImported(importedSkill("PDF tools"), mapOf("reference.md" to "# r".toByteArray()))

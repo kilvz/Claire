@@ -1,10 +1,10 @@
 package android.util;
 
 /**
- * 单元测试(JVM)里的 android.util.Log:android.jar 里的空壳一调用就抛「not mocked」,
- * 生产代码在后台协程的出错分支里记一行日志,就会把异常漏到同进程后面的测试头上(报 UncaughtExceptionsBeforeTest)。
- * 测试类路径排在 android.jar 前面,这里的同名类会顶替它:所有方法什么都不做,返回 0,和真机上「写了一行日志」一样不影响流程。
- * 方法签名照 Android SDK 的 Log。
+ * android.util.Log in unit tests (JVM): the stub in android.jar throws "not mocked" as soon as it is called,
+ * so when production code logs a line in the error branch of a background coroutine, the exception leaks into later tests in the same process (reporting UncaughtExceptionsBeforeTest).
+ * The test classpath comes before android.jar, so this class of the same name replaces it: all methods do nothing and return 0, just like "logging a line" on a real device, without affecting the flow.
+ * Method signatures follow the Android SDK's Log.
  */
 public final class Log {
     public static final int VERBOSE = 2;

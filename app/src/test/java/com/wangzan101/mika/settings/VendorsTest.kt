@@ -37,7 +37,7 @@ class VendorsTest {
         assertTrue(deepSeek.can(Ability.Search))
         val ark = Vendors.byPreset("Volcengine Ark")!!
         assertTrue(ark.can(Ability.Video))
-        // 火山的语音要另开账号:加了聊天服务商也不算能用
+        // Volcengine's speech needs a separate account: adding the chat provider doesn't make it usable
         assertFalse(ark.sharesKey(Ability.Speak))
         assertTrue(ark.sharesKey(Ability.Video))
     }

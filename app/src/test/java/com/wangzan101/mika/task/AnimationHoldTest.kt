@@ -22,7 +22,7 @@ class AnimationHoldTest {
     private val t = "transition_animation_scale"
     private val a = "animator_duration_scale"
 
-    /** 旧版本关动画时记下的原值:还原时一项项写回、没设过的删掉,还原完清掉记录。 */
+    /** Originals recorded when older versions turned animations off: on restore, write each back one by one, delete ones that were never set, and clear the record when done. */
     @Test fun restoreWritesOriginalsBack() {
         val s = FakeSettings(w to "0", t to "0", a to "0")
         val store = MemoryMarker().apply { save(mapOf(w to "1.0", t to "0.5", a to null)) }
@@ -34,7 +34,7 @@ class AnimationHoldTest {
         assertFalse(hold.holding)
     }
 
-    /** 没有记录视为已还原,不碰系统设置。 */
+    /** No record is treated as already restored; system settings are left untouched. */
     @Test fun noRecordIsLeftAlone() {
         val s = FakeSettings(w to "0", t to "0.0", a to "0")
         val hold = AnimationHold(s, MemoryMarker())
@@ -43,7 +43,7 @@ class AnimationHoldTest {
         assertEquals(mapOf(w to "0", t to "0.0", a to "0"), s.values)
     }
 
-    /** 写不回去的留在记录里下次再试;用户在这期间自己改过的不动。 */
+    /** Entries that fail to write back stay in the record for a later retry; values the user changed in the meantime are left alone. */
     @Test fun failedRestoreStaysForLaterAndUserChangesWin() {
         val s = FakeSettings(w to "1.5", t to "0", a to "0")
         val store = MemoryMarker().apply { save(mapOf(w to "1", t to "1", a to "1")) }

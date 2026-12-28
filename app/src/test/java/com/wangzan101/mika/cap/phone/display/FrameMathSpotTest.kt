@@ -9,7 +9,7 @@ class FrameMathSpotTest {
     private val w = 320
     private val h = 360
 
-    /** 白底;[filled] 时正中有一个 8×8 的深绿方块(缩进预览帧后的一个勾上的复选框)。 */
+    /** White background; when [filled], there is an 8×8 dark green square in the center (a checked checkbox after indenting the preview frame). */
     private fun frame(filled: Boolean): (Int, Int) -> Int {
         val px = IntArray(w * h) { 0xFFFFFFFF.toInt() }
         if (filled) for (y in 176 until 184) for (x in 156 until 164) px[y * w + x] = 0xFF107C10.toInt()
@@ -19,13 +19,13 @@ class FrameMathSpotTest {
     @Test fun spotIsCentredOnThePoint() {
         val s = FrameMath.spot(w, h, frame(filled = true), 160, 180)
         assertEquals(FrameMath.SPOT_SAMPLES * FrameMath.SPOT_SAMPLES, s.size)
-        // 点从方块里铺到方块外:中心是深色,角上是白色
+        // The spot spans from inside the square to outside: dark at the center, white at the corners
         assertTrue("${s[12]}", s[12] < 100)
         assertTrue("${s[0]}", s[0] > 200)
         assertTrue("${s[24]}", s[24] > 200)
     }
 
-    // 整屏粗格子要 3 格都变了才算:一个复选框只动 1 格,粗格子认不出;点的那一小块认得出
+    // The coarse full-screen grid only counts when all 3 cells change: a single checkbox changes only 1 cell, so the coarse grid can't detect it; the small spot can
     @Test fun aSmallSolidChangeIsSeenByTheSpotButNotByTheGrid() {
         val before = frame(filled = false)
         val after = frame(filled = true)
@@ -38,7 +38,7 @@ class FrameMathSpotTest {
         assertFalse(FrameMath.spotDiffers(null, FrameMath.spot(w, h, frame(true), 160, 180)))
     }
 
-    // 两次取样都要和动作前不同、彼此又一样:勾上后一直在的算,光标一闪一闪的不算
+    // Both samples must differ from before the action and match each other: things that stay after being checked count, a blinking cursor does not
     @Test fun settledNeedsBothSamplesChangedAndAlike() {
         val before = FrameMath.spot(w, h, frame(filled = false), 160, 180)
         val on = FrameMath.spot(w, h, frame(filled = true), 160, 180)

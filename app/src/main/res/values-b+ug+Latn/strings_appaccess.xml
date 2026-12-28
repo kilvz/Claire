@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="appaccess_title">Ep ziyariti</string>
-    <string name="appaccess_intro">Muka achalaydighan we meshghulat qilalaydighan eplerni tallang.</string>
+    <string name="appaccess_intro">Claire achalaydighan we meshghulat qilalaydighan eplerni tallang.</string>
     <string name="appaccess_unavailable">Ep ziyariti tengshikini oqughili bolmidi, hazirche hemmisige ijazet bërildi. Eslige qayturghandin këyin qayta tengshigili bolidu.</string>
     <string name="appaccess_reset">Ep ziyaritini eslige qayturush</string>
     <string name="appaccess_search">Ep izdesh</string>

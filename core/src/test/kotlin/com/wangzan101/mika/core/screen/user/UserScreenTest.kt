@@ -99,7 +99,7 @@ class UserScreenTest {
         assertFalse(UserScreenText.needsOcr(ScreenSnapshot("u", "com.example.chat", rich, 1080, 2400)))
     }
 
-    // emoji 占两个单元:切点落在它中间时不留半个(模型读到的是问号),退一格
+    // emoji occupies two units: if the cut point falls inside one, don't leave half of it (the model would read a question mark) — step back one unit
     @Test fun theEarlierScreenGistIsNotCutInsideAnEmoji() {
         val s = UserScreen("s1", at, "com.example.chat", "聊天", lines = listOf(ScreenLine("字".repeat(39) + "🎉生日快乐", 500, 200)))
         assertEquals("字".repeat(39) + "…", UserScreenPrompt.gist(s))

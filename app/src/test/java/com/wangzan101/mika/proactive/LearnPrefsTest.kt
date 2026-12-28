@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LearnPrefsTest {
-    // 名单没改过、不是自动选的
+    // list was never modified and was not auto-selected
     @Test fun defaults() {
         val p = ProactivePrefs(FeatureFlagsCapsuleTest.MemoryPrefs())
         assertFalse(p.appsEdited)

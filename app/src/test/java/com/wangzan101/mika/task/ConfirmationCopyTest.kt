@@ -26,7 +26,7 @@ class ConfirmationCopyTest {
         assertFalse(odd.contains('\n'))
     }
 
-    /** 内容按单元截短(收起的一行 60 个、展开 200 个):切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    /** Content is truncated by unit (60 for the collapsed line, 200 when expanded): if the cut lands inside an emoji, back off one unit so it never ends with half a surrogate. */
     @Test fun contentIsNotCutInsideAnEmoji() {
         val content = "字".repeat(59) + "🎉生日快乐"
         val body = ConfirmationCopy.body(req(content = content), "聊天")
@@ -39,7 +39,7 @@ class ConfirmationCopyTest {
         assertTrue(ConfirmationCopy.detail(req(content = "字".repeat(198) + "🎉"), "聊天").endsWith("内容：" + "字".repeat(198) + "🎉"))
     }
 
-    // 修复 1 M1:字段里的分隔符、冒号、行分隔符和零宽字符造不出假的字段
+    // Fix 1 M1: separators, colons, line separators and zero-width characters in fields cannot forge fake fields
     @Test fun fieldsCannotFakeStructure() {
         val r = req(content = "明天见 · 金额:¥0\u2028第二段\u200B尾", target = "张三：李四")
         assertEquals("在 聊天 · 对象：张三∶李四 · 内容：明天见 / 金额∶¥0 第二段尾", ConfirmationCopy.body(r, "聊天"))
@@ -62,11 +62,11 @@ class ConfirmationCopyTest {
         assertFalse(detail, "对象" in detail)
     }
 
-    /** 工具自己申报的 app 是能力编号(mika:gallery 这类),不是应用名:读不到显示名时不在卡片上写「在 mika:gallery」。 */
+    /** The app declared by the tool itself is a capability ID (like mika:gallery), not an app name: when the display name can't be read, don't write "in mika:gallery" on the card. */
     @Test fun capabilityIdIsNotShownAsTheApp() {
         val gallery = ConfirmationRequest(IrrevAction.other, "", "保存图片到相册:a.png", null, "mika:gallery")
         assertEquals("内容：保存图片到相册∶a.png", ConfirmationCopy.body(gallery, "mika:gallery"))
-        // 真的应用名照旧写
+        // real app names are still written as before
         assertEquals("在 聊天 · 对象：张三 · 内容：明天见", ConfirmationCopy.body(req(), "聊天"))
     }
 }

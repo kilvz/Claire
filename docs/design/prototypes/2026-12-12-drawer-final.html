@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>侧边栏：标志在上，搜索和新对话在下</title>
-<!-- 顶部:Mika 标志 + 右上角设置;中间:功能列表(长按拖动排序,「全部功能」是分界线)+ 对话;底部固定:搜索框 + 新对话。尺寸 1:1 按 dp。 -->
+<title>Drawer: logo on top, search and new chat at the bottom</title>
+<!-- Top: Claire logo + settings at top-right; middle: feature list (long-press to drag and reorder, "All features" is the divider) + conversations; bottom fixed: search box + new chat. Sizes 1:1 in dp. -->
 <style>
 :root{--tile:#F2F2F4;--ink:#1C1C1E;--ink2:#5F6068;--ink3:#9A9BA3;--hair:rgba(0,0,0,.07);--page:#E4E4E9;--red:#FF3B30}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -34,7 +34,7 @@ h2{font-size:17px;margin:34px 0 4px}
 .sbar .st{display:flex;gap:4px;align-items:flex-end}
 .sbar .st i{display:block;background:var(--ink);border-radius:1.5px}
 svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-/* 顶部:标志 + 设置 */
+/* Top: logo + settings */
 .head{height:60px;display:flex;align-items:center;gap:12px;padding:0 8px 0 22px;flex:none}
 .logo{width:34px;height:34px;border-radius:10px;background:#1C1C1E;display:flex;align-items:center;justify-content:center}
 .logo svg{width:22px;height:22px}
@@ -42,7 +42,7 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ib{position:relative;width:46px;height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer}
 .ib:hover{background:var(--tile)}
 .ib .dot{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff}
-/* 中间 */
+/* Middle */
 .scroll{flex:1;overflow:hidden;display:flex;flex-direction:column;position:relative}
 .scroll:after{content:"";position:absolute;left:0;right:0;bottom:0;height:24px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
 .nav{position:relative;margin-top:2px;flex:none;transition:height .28s cubic-bezier(.2,.8,.2,1)}
@@ -69,7 +69,7 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .li span{font-size:13.5px;color:var(--ink3)}
 .li b{font-weight:400;background:#FFF2A8;border-radius:3px}
 .empty{padding:14px 24px;font-size:14.5px;color:var(--ink3)}
-/* 底部:搜索 + 新对话 */
+/* Bottom: search + new conversation */
 .bottom{display:flex;align-items:center;gap:8px;padding:8px 12px 30px;flex:none;background:#fff}
 .bottom.kb{padding-bottom:8px}
 .sf{flex:1;height:48px;border-radius:24px;background:var(--tile);display:flex;align-items:center;gap:10px;padding:0 16px;font-size:16px;color:var(--ink3);cursor:text}
@@ -80,7 +80,7 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .nb.dark{background:#1C1C1E;color:#fff}
 .nb.light{background:var(--tile);color:var(--ink)}
 .cancel{font-size:15.5px;padding:0 10px;cursor:pointer;flex:none}
-/* 键盘 */
+/* Keyboard */
 .kbd{height:286px;flex:none;background:#E9EAEE;padding:8px 4px 26px;display:flex;flex-direction:column;gap:9px}
 .kbd .kr{display:flex;gap:5px;justify-content:center}
 .kbd .k{height:44px;flex:1;max-width:30px;background:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#222;box-shadow:0 1px 0 rgba(0,0,0,.12)}
@@ -90,7 +90,7 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .toast{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);background:#1C1C1E;color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;white-space:nowrap;z-index:6;pointer-events:none}
 .finger{position:absolute;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.18);box-shadow:0 0 0 2px rgba(255,255,255,.7) inset;transform:translate(-50%,-50%);pointer-events:none;z-index:9;transition:transform .15s,opacity .2s}
 .finger.down{transform:translate(-50%,-50%) scale(.82);background:rgba(0,0,0,.28)}
-/* 现状 */
+/* Current state */
 .o-head{display:flex;align-items:center;gap:14px;padding:12px 24px;flex:none}
 .o-grid{display:grid;grid-template-columns:repeat(4,76px);gap:6px;padding:2px 14px 0;flex:none}
 .o-t{height:76px;border-radius:15px;background:var(--tile);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:13.5px}
@@ -112,53 +112,53 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 </head>
 <body>
 <div class="wrap">
-  <h1>侧边栏：标志在上，搜索和新对话在下</h1>
-  <p class="lead">从上到下：左上角 Mika 标志、右上角设置；中间是功能列表和对话，功能列表长按拖动排序，「全部功能」那一行是分界线；最下面固定一条搜索框加新对话按钮，拇指最好按。按手机上的 dp 画，1 像素等于 1dp。</p>
+  <h1>Sidebar: logo on top, search and new chat at the bottom</h1>
+  <p class="lead">From top to bottom: Claire logo at top left, settings at top right; in the middle, the feature list and conversations — long-press and drag the feature list to reorder, and the "All features" row is the dividing line; at the very bottom, a fixed search box plus new chat button, easiest for the thumb to reach. Drawn in phone dp, 1 pixel equals 1dp.</p>
 
   <div class="hero">
     <div class="col"><div class="phone"><div class="scr" id="live"></div></div></div>
     <div class="side">
-      <div class="btns"><button class="btn on" data-v="dark">新对话：黑底</button><button class="btn" data-v="light">新对话：浅灰底</button><button class="btn" id="alert">设置有问题</button></div>
-      <div class="btns" style="margin-top:0"><button class="btn" id="play">▶ 自动演示拖动</button><button class="btn" id="reset">重置</button></div>
-      <p>右边这台可以直接操作：</p>
+      <div class="btns"><button class="btn on" data-v="dark">New chat: dark background</button><button class="btn" data-v="light">New chat: light gray background</button><button class="btn" id="alert">Settings has a problem</button></div>
+      <div class="btns" style="margin-top:0"><button class="btn" id="play">▶ Auto-play drag demo</button><button class="btn" id="reset">Reset</button></div>
+      <p>The phone on the right is directly interactive:</p>
       <ul>
-        <li><b>点底部搜索框</b>：键盘弹起，搜索框跟着到键盘上面，功能列表收起，只显示搜到的对话，可以真的打字，比如「电量」。右边按钮变「取消」。</li>
-        <li><b>按住一行约 0.4 秒</b>，它浮起来后拖动排序；拖过「全部功能」那条线，就放进或拿出侧边栏。</li>
-        <li>轻点一行打开功能，轻点「全部功能」展开或收起。</li>
-        <li>上面的按钮可以切换新对话按钮的两种样子，也可以看设置出问题时右上角的小点。</li>
+        <li><b>Tap the bottom search box</b>: the keyboard pops up, the search box moves above the keyboard, the feature list collapses, and only matching conversations are shown; you can actually type, for example "battery". The right button changes to "Cancel".</li>
+        <li><b>Hold a row for about 0.4 seconds</b> and it lifts up, then drag to reorder; drag it past the "All features" line to add it to or remove it from the sidebar.</li>
+         <li>Tap a row to open the feature; tap "All features" to expand or collapse it.</li>
+         <li>The buttons above switch between the two looks of the new conversation button, and you can also see the small dot in the top-right corner when settings have a problem.</li>
       </ul>
     </div>
   </div>
 
-  <h2>前后对比</h2>
+  <h2>Before and after</h2>
   <div class="row" id="cmp"></div>
 
-  <h2>各个状态</h2>
+  <h2>Each state</h2>
   <div class="row" id="frames"></div>
 
   <div class="notes">
-    <h3>顶部</h3>
+    <h3>Top</h3>
     <ul>
-      <li>左边是 Mika 标志加名字，右边一个设置按钮（46dp 圆形点按区，平时没有底色）。</li>
-      <li>原来底部的「一切就绪」去掉了。平时不显示状态；有需要处理的问题（比如模型没配好、权限掉了），设置图标右上角出现一个小红点，进设置能看到是什么问题。</li>
+      <li>On the left is the Claire logo plus name; on the right is a settings button (46dp circular tap area, no background normally).</li>
+      <li>The old bottom "All set" is gone. Normally no status is shown; when there is something that needs attention (for example, the model isn't configured or permissions were lost), a small red dot appears on the top-right of the settings icon, and opening settings shows what the problem is.</li>
     </ul>
-    <h3>中间</h3>
+    <h3>Middle</h3>
     <ul>
-      <li>功能列表照上一版：长按约 0.4 秒抬起（手机轻震），拖动排序；「全部功能」那一行是分界线，线上面的显示在侧边栏，线下面的收起来；个数不限，没有新功能提示。</li>
-      <li>项目和最近的对话接在下面，整块一起滚动；滚到底部被搜索栏挡住的地方有一道渐隐。</li>
+      <li>Feature list as in the previous version: press and hold for about 0.4 seconds then lift (the phone gives a light vibration), drag to reorder; the "All features" row is the dividing line — items above it appear in the sidebar, items below it are collapsed; no limit on the number, and no new-feature badge.</li>
+      <li>Projects and recent conversations follow below, scrolling together as one block; where the bottom is covered by the search bar there is a fade-out.</li>
     </ul>
-    <h3>底部</h3>
+    <h3>Bottom</h3>
     <ul>
-      <li>固定不动：左边圆角搜索框，右边圆形新对话按钮，都是 48dp 高。下面留出系统手势条的位置。</li>
-      <li><b>新对话按钮两种样子</b>：黑底白图标，是侧边栏唯一突出的主要动作；浅灰底，和搜索框一样，最安静。我推荐黑底。</li>
-      <li><b>点搜索框</b>：键盘弹起，搜索栏贴在键盘上面，功能列表、项目都先收起来，只显示搜到的对话，关键字标黄；新对话按钮变成「取消」。取消或收起键盘后原样回来。</li>
+      <li>Fixed in place: a rounded search field on the left, a circular new-chat button on the right, both 48dp tall. Space is left below for the system gesture bar.</li>
+      <li><b>Two looks for the new-chat button</b>: black background with a white icon, the sidebar's only prominent primary action; or light grey background, same as the search field, the quietest. I recommend the black one.</li>
+      <li><b>Tapping the search field</b>: the keyboard rises, the search bar sits right above the keyboard, the feature list and projects are hidden for now, only matching conversations are shown with the keyword highlighted in yellow; the new-chat button becomes "Cancel". After cancelling or dismissing the keyboard, everything returns as it was.</li>
     </ul>
-    <h3>要改的地方</h3>
+    <h3>What needs to change</h3>
     <ul>
-      <li><code>ChatDrawer</code>：顶部是标志加设置；底部固定搜索栏加新对话，跟着键盘上移（imePadding）；去掉原来的格子、原来的搜索行和底部设置行；搜索时只显示结果。</li>
-      <li><code>DrawerShortcuts</code> 换成可拖动排序的功能列表，存一个有顺序的列表（分界线以上是侧边栏里的功能），再存「全部功能」展开还是收起。每一行加无障碍操作「上移」「下移」「放到侧边栏 / 从侧边栏移走」。</li>
-      <li>设置图标的小红点，用现在「一切就绪」背后那份状态判断。</li>
-      <li>13 种语言新增：全部功能、在侧边栏显示、收在全部功能里，以及那几个无障碍操作的说法。</li>
+      <li><code>ChatDrawer</code>: the top is the logo plus settings; the bottom has a fixed search bar plus new chat, moving up with the keyboard (imePadding); remove the old grid, the old search row and the bottom settings row; while searching, show only results.</li>
+      <li>Replace <code>DrawerShortcuts</code> with a drag-to-reorder feature list, storing an ordered list (those above the dividing line are the features in the sidebar), plus whether "All features" is expanded or collapsed. Add accessibility actions to each row: "Move up", "Move down", "Add to sidebar / Remove from sidebar".</li>
+      <li>The small red dot on the settings icon uses the same state check that currently backs "All set".</li>
+      <li>13 languages gain new strings: All features, Show in sidebar, Collapsed under All features, plus the wording for those accessibility actions.</li>
     </ul>
   </div>
 </div>
@@ -183,17 +183,17 @@ const P={
  mlogo:'<rect x="5" y="5" width="6" height="14" rx="1.6" fill="#fff" stroke="none"/><rect x="13" y="5" width="6" height="14" rx="1.6" fill="#fff" stroke="none"/>',
 };
 const ic=n=>`<svg class="i" viewBox="0 0 24 24">${P[n]}</svg>`;
-const F={saved:['star','常用任务'],plans:['clock','定时任务'],files:['folder','文件'],browser:['globe','浏览器'],mini:['cube','小应用'],calls:['phone','AI 电话'],memory:['book','记忆与技能'],teach:['hand','教 Mika']};
+const F={saved:['star','Frequent tasks'],plans:['clock','Scheduled tasks'],files:['folder','Files'],browser:['globe','Browser'],mini:['cube','Mini apps'],calls:['phone','AI calls'],memory:['book','Memory & skills'],teach:['hand','Teach Claire']};
 const DIV='|',H=48;
 const START=['saved','plans','files',DIV,'browser','mini','calls','memory','teach'];
-const chats=[['不算远，大概三四公里','3:55'],['不算远，大概两三公里','3:50'],['张江路100号住址','3:48'],['短信验证码读取测试','3:18'],['查看手机电量','0:16'],['查看设置各项状态','昨天'],['屏幕亮度调整','昨天'],['查看电池电量','昨天'],['每日八点天气查询计划','昨天'],['明早6点查手机电量','昨天'],['周报整理','周一'],['机票比价','周一'],['给妈妈订花','周一'],['旅行清单','上周']];
+const chats=[['Not far, about three or four kilometers','3:55'],['Not far, about two or three kilometers','3:50'],['Home address: 100 Zhangjiang Road','3:48'],['SMS verification code read test','3:18'],['Check phone battery','0:16'],['Check various settings status','Yesterday'],['Screen brightness adjustment','Yesterday'],['Check battery level','Yesterday'],['Daily 8am weather check plan','Yesterday'],['Check phone battery at 6am tomorrow','Yesterday'],['Weekly report tidy-up','Monday'],['Flight price comparison','Monday'],['Order flowers for mom','Monday'],['Travel checklist','Last week']];
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const sbar=()=>`<div class="sbar"><span>05:02</span><span class="st"><i style="width:3px;height:5px"></i><i style="width:3px;height:8px"></i><i style="width:3px;height:11px"></i><span style="font-size:12.5px;margin:0 4px 0 3px;line-height:11px">5G</span><i style="width:22px;height:11px;border-radius:3px"></i></span></div>`;
-const head=s=>`<div class="head"><div class="logo"><svg viewBox="0 0 24 24">${P.mlogo}</svg></div><b>Mika</b><div class="ib" data-act="settings">${ic('gear')}${s.alert?'<span class="dot"></span>':''}</div></div>`;
-const kbd=()=>`<div class="kbd"><div class="cand"><span>电量</span><span>电脑</span><span>点亮</span><span>电梁</span></div>
+const head=s=>`<div class="head"><div class="logo"><svg viewBox="0 0 24 24">${P.mlogo}</svg></div><b>Claire</b><div class="ib" data-act="settings">${ic('gear')}${s.alert?'<span class="dot"></span>':''}</div></div>`;
+const kbd=()=>`<div class="kbd"><div class="cand"><span>battery</span><span>computer</span><span>light up</span><span>electric beam</span></div>
   ${['qwertyuiop','asdfghjkl'].map(r=>`<div class="kr">${[...r].map(c=>`<div class="k">${c}</div>`).join('')}</div>`).join('')}
   <div class="kr"><div class="k w">⇧</div>${[...'zxcvbnm'].map(c=>`<div class="k">${c}</div>`).join('')}<div class="k w">⌫</div></div>
-  <div class="kr"><div class="k w">123</div><div class="k w">中</div><div class="k sp">空格</div><div class="k w">搜索</div></div></div>`;
+  <div class="kr"><div class="k w">123</div><div class="k w">EN</div><div class="k sp">Space</div><div class="k w">Search</div></div></div>`;
 
 /* state: {order, open, drag, search, q, btn:'dark'|'light', alert} */
 function Phone(el,state,{interactive=false}={}){this.el=el;this.s=state;this.interactive=interactive;this.build();}
@@ -202,8 +202,8 @@ Phone.prototype.build=function(){
   if(s.search){
     const q=(s.q||'').trim(),hits=q?chats.filter(c=>c[0].includes(q)):[];
     el.innerHTML=`<div class="main"></div><div class="drawer">${sbar()}${head(s)}
-      <div class="scroll">${q?`<div class="sec"><span>${hits.length} 个结果</span></div>${hits.map(([a,b])=>`<div class="li"><em style="font-style:normal">${esc(a).replace(esc(q),`<b>${esc(q)}</b>`)}</em><span>${b}</span></div>`).join('')||'<div class="empty">没有找到对话</div>'}`:'<div class="sec"><span>输入关键词搜索全部对话</span></div>'}</div>
-      <div class="bottom kb"><div class="sf">${ic('search')}<input data-q value="${esc(s.q||'')}" placeholder="搜索对话"></div><span class="cancel" data-act="cancel">取消</span></div>${kbd()}</div>`;
+      <div class="scroll">${q?`<div class="sec"><span>${hits.length} results</span></div>${hits.map(([a,b])=>`<div class="li"><em style="font-style:normal">${esc(a).replace(esc(q),`<b>${esc(q)}</b>`)}</em><span>${b}</span></div>`).join('')||'<div class="empty">No conversations found</div>'}`:'<div class="sec"><span>Type a keyword to search all conversations</span></div>'}</div>
+      <div class="bottom kb"><div class="sf">${ic('search')}<input data-q value="${esc(s.q||'')}" placeholder="Search conversations"></div><span class="cancel" data-act="cancel">Cancel</span></div>${kbd()}</div>`;
     this.bindCommon();
     const inp=el.querySelector('[data-q]');
     if(this.interactive){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);inp.oninput=()=>{s.q=inp.value;this.build()};}
@@ -211,13 +211,13 @@ Phone.prototype.build=function(){
   }
   el.innerHTML=`<div class="main"></div><div class="drawer">${sbar()}${head(s)}
     <div class="scroll"><div class="nav"></div>
-      <div class="sec"><span>项目</span>${ic('plus')}</div><div class="sec" style="padding-top:8px"><span>最近</span></div>
+      <div class="sec"><span>Projects</span>${ic('plus')}</div><div class="sec" style="padding-top:8px"><span>Recent</span></div>
       ${chats.map(([a,b])=>`<div class="li">${a}<span>${b}</span></div>`).join('')}</div>
-    <div class="bottom"><div class="sf" data-act="search">${ic('search')}<span>搜索对话</span></div><div class="nb ${s.btn}" data-act="new">${ic('compose')}</div></div></div>`;
+    <div class="bottom"><div class="sf" data-act="search">${ic('search')}<span>Search conversations</span></div><div class="nb ${s.btn}" data-act="new">${ic('compose')}</div></div></div>`;
   this.nav=el.querySelector('.nav');this.rows={};
   for(const k of START){
     const r=document.createElement('div');r.className='nr'+(k===DIV?' div':'');r.dataset.k=k;
-    r.innerHTML=k===DIV?`<span class="nm">${ic('apps')}<span>全部功能</span><svg class="i chev" viewBox="0 0 24 24">${P.chev}</svg></span><span class="dm"><span>↑ 在侧边栏显示</span><i></i><span>收在全部功能里 ↓</span></span>`
+    r.innerHTML=k===DIV?`<span class="nm">${ic('apps')}<span>All features</span><svg class="i chev" viewBox="0 0 24 24">${P.chev}</svg></span><span class="dm"><span>↑ Show in sidebar</span><i></i><span>Tucked in All features ↓</span></span>`
                        :`${ic(F[k][0])}<span>${F[k][1]}</span><svg class="i grip" viewBox="0 0 24 24">${P.grip}</svg>`;
     this.nav.appendChild(r);this.rows[k]=r;
   }
@@ -246,9 +246,9 @@ Phone.prototype.bindCommon=function(){
   this.el.querySelectorAll('[data-act]').forEach(el=>el.onclick=()=>{const a=el.dataset.act;
     if(a==='search'){s.search=true;s.q='';me.build()}
     else if(a==='cancel'){s.search=false;me.build()}
-    else if(a==='new')me.toast('开始新对话');
-    else if(a==='settings')me.toast(s.alert?'打开设置：模型还没配好':'打开设置');});
-  this.el.querySelectorAll('.li').forEach(li=>li.onclick=()=>me.toast('打开这段对话'));
+    else if(a==='new')me.toast('Start a new conversation');
+    else if(a==='settings')me.toast(s.alert?'Open settings: model not configured yet':'Open settings');});
+  this.el.querySelectorAll('.li').forEach(li=>li.onclick=()=>me.toast('Open this conversation'));
 };
 Phone.prototype.bindDrag=function(){
   const me=this;
@@ -260,14 +260,14 @@ Phone.prototype.bindDrag=function(){
       if(dragging)me.move(e.clientY-me.nav.getBoundingClientRect().top-offset);});
     r.addEventListener('pointerup',e=>{
       if(k===DIV){if(Math.abs(e.clientY-startY)<8){me.s.open=!me.s.open;me.layout()}return;}
-      if(timer){clearTimeout(timer);timer=null;me.toast(`打开「${F[k][1]}」`)}
+       if(timer){clearTimeout(timer);timer=null;me.toast(`Opening "${F[k][1]}"`)}
       if(dragging){dragging=false;me.drop()}});
     r.addEventListener('pointercancel',()=>{clearTimeout(timer);timer=null;if(dragging){dragging=false;me.drop()}});
     r.addEventListener('contextmenu',e=>e.preventDefault());
   });
 };
 
-/* 可以操作的那台 */
+/* The one you can interact with */
 let live,opt={btn:'dark',alert:false};
 function makeLive(){live=new Phone(document.getElementById('live'),{order:[...START],open:false,drag:null,search:false,q:'',...opt},{interactive:true});}
 makeLive();
@@ -292,36 +292,36 @@ document.getElementById('play').onclick=async()=>{
   live.busy=false;
 };
 
-/* 前后对比 */
+/* Before/after comparison */
 function oldHtml(){
-  const order=[['clock','定时任务'],['apps','小应用'],['clip','文件'],['star','常用任务'],['globe','浏览器'],['hand','教 Mika'],['phone','AI 电话'],['heart','记忆与技能']];
-  return `<div class="main"></div><div class="drawer">${sbar()}<div class="o-head"><div class="logo"><svg viewBox="0 0 24 24">${P.mlogo}</svg></div><b style="font-size:20px;font-weight:500">Mika</b></div>
+  const order=[['clock','Scheduled tasks'],['apps','Mini apps'],['clip','Files'],['star','Frequent tasks'],['globe','Browser'],['hand','Teach Claire'],['phone','AI calls'],['heart','Memory & skills']];
+  return `<div class="main"></div><div class="drawer">${sbar()}<div class="o-head"><div class="logo"><svg viewBox="0 0 24 24">${P.mlogo}</svg></div><b style="font-size:20px;font-weight:500">Claire</b></div>
    <div class="o-grid">${order.map(([i,l])=>`<div class="o-t">${ic(i)}<span>${l}</span></div>`).join('')}</div>
-   <div class="o-search"><div class="f">${ic('search')}搜索对话</div><div class="n">${ic('pen')}</div></div>
-   <div class="sec"><span>项目</span><span style="color:var(--ink2)">＋ 新建项目</span></div><div class="sec" style="padding-top:12px"><span>最近</span></div>
+    <div class="o-search"><div class="f">${ic('search')}Search chats</div><div class="n">${ic('pen')}</div></div>
+    <div class="sec"><span>Projects</span><span style="color:var(--ink2)">＋ New project</span></div><div class="sec" style="padding-top:12px"><span>Recent</span></div>
    <div class="scroll">${chats.map(([a,b])=>`<div class="li">${a}<span>${b}</span></div>`).join('')}</div>
-   <div class="o-foot"><div class="g">${ic('gear')}</div>设置<span class="s">一切就绪</span></div></div><div class="mark" data-auto="1"><span></span></div>`;
+    <div class="o-foot"><div class="g">${ic('gear')}</div>Settings<span class="s">All set</span></div></div><div class="mark" data-auto="1"><span></span></div>`;
 }
 const base={order:[...START],open:false,drag:null,search:false,q:'',btn:'dark',alert:false};
-const C=[['现在','标志一行，两排 8 个大格子，再一行搜索；设置和状态在最底下。',null],
-         ['新设计 · 黑底新对话（推荐）','标志和设置在上，搜索和新对话固定在下。',{...base}],
-         ['新设计 · 浅灰底新对话','只换了新对话按钮的底色，更安静。',{...base,btn:'light'}]];
+const C=[['Now','Logo row, two rows of 8 large tiles, then a search row; settings and status at the very bottom.',null],
+         ['New design · dark new chat (recommended)','Logo and settings on top, search and new chat pinned at the bottom.',{...base}],
+         ['New design · light gray new chat','Only the new chat button background changed — quieter.',{...base,btn:'light'}]];
 document.getElementById('cmp').innerHTML=C.map((x,i)=>`<div class="col"><div class="cap">${x[0]}</div><div class="sub">${x[1]}</div><div class="phone"><div class="scr" id="c${i}"></div></div></div>`).join('');
 document.getElementById('c0').innerHTML=oldHtml();
 [1,2].forEach(i=>{const p=new Phone(document.getElementById('c'+i),C[i][2]);p.nav.classList.add('no-anim');p.el.insertAdjacentHTML('beforeend','<div class="mark" data-auto="1"><span></span></div>')});
 
-/* 各个状态 */
+/* Each state */
 const FR=[
- ['搜索：键盘弹起','搜索栏贴在键盘上面，只显示结果；右边变「取消」。',{...base,search:true,q:'电量'}],
- ['拖动排序中','长按「AI 电话」拖进侧边栏；那一行变成分界线。',{...base,order:['saved','calls','plans','files',DIV,'browser','mini','memory','teach'],open:true,drag:{k:'calls',y:H+10}}],
- ['展开「全部功能」','没放上来的功能在下面展开。',{...base,open:true}],
- ['设置有问题时','右上角设置图标出现小红点；平时什么都不显示。',{...base,alert:true}],
+ ['Search: keyboard up','The search bar sits above the keyboard and shows only results; the right side becomes "Cancel".',{...base,search:true,q:'battery'}],
+ ['Dragging to reorder','Long-press "AI Calls" and drag it into the drawer; that row becomes a divider.',{...base,order:['saved','calls','plans','files',DIV,'browser','mini','memory','teach'],open:true,drag:{k:'calls',y:H+10}}],
+ ['Expand "All features"','Features that weren\'t placed in the drawer expand below.',{...base,open:true}],
+ ['When settings need attention','A small red dot appears on the settings icon in the top-right corner; normally nothing is shown.',{...base,alert:true}],
 ];
 document.getElementById('frames').innerHTML=FR.map((x,i)=>`<div class="col"><div class="cap">${x[0]}</div><div class="sub">${x[1]}</div><div class="phone"><div class="scr" id="f${i}"></div></div></div>`).join('');
 FR.forEach((x,i)=>{const p=new Phone(document.getElementById('f'+i),x[2]);if(p.nav)p.nav.classList.add('no-anim')});
 
 function marks(){document.querySelectorAll('.mark[data-auto]').forEach(m=>{const scr=m.closest('.scr');const li=scr.querySelector('.drawer .li');if(!li)return;
-  const y=Math.round(li.getBoundingClientRect().top-scr.getBoundingClientRect().top);m.style.top=y+'px';m.querySelector('span').textContent='第一条对话从 '+y+'dp 开始'})}
+  const y=Math.round(li.getBoundingClientRect().top-scr.getBoundingClientRect().top);m.style.top=y+'px';m.querySelector('span').textContent='First conversation starts at '+y+'dp'})}
 setTimeout(marks,60);
 </script>
 </body>

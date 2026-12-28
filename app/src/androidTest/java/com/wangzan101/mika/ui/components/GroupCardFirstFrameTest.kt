@@ -18,8 +18,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 简约列表的分组卡片:同组各行交上来的东西(图标、说明)决定的整卡结果,第一帧就是最终样子。
- * 时钟不自动走,断言看到的就是第一帧的布局:各行交上来以后触发的重组还没跑。
+ * Grouped cards in the compact list: the whole card's result is determined by what each row in the group submits (icon, description); the first frame is already the final look.
+ * The clock does not advance automatically, so the assertion sees the first-frame layout: the recomposition triggered after each row submits has not run yet.
  */
 @RunWith(AndroidJUnit4::class)
 class GroupCardFirstFrameTest {
@@ -30,7 +30,7 @@ class GroupCardFirstFrameTest {
         compose.setContent { MikaTheme { PlainListTheme { Column { content() } } } }
     }
 
-    /** 标题离卡片左边多远:有图标 60dp,没有 16dp。 */
+    /** How far the title is from the card's left edge: 60dp with an icon, 16dp without. */
     private fun textStart(card: String, title: String): Dp {
         val cardLeft = compose.onNodeWithTag(card).getUnclippedBoundsInRoot().left
         val titleLeft = compose.onNodeWithText(title).getUnclippedBoundsInRoot().left
@@ -40,12 +40,12 @@ class GroupCardFirstFrameTest {
     @Test
     fun iconsTheRuleDropsAreNeverLaidOutOnFirstFrame() {
         firstFrame {
-            // 有的行有图标有的没有
+            // some rows have icons, some don't
             GroupCard(Modifier.testTag("mixed")) {
                 ListRow(MikaIcons.Info, "mixed-a", first = true)
                 ListRow(null, "mixed-b")
             }
-            // 同一个图标出现三次
+            // the same icon appears three times
             GroupCard(Modifier.testTag("repeated")) {
                 ListRow(MikaIcons.Info, "rep-a", first = true)
                 ListRow(MikaIcons.Info, "rep-b")

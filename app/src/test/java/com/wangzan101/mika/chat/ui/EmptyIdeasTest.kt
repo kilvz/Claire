@@ -16,14 +16,14 @@ class EmptyIdeasTest {
     private fun idea(id: String, scene: String? = null, promo: Boolean = false) =
         Idea(RecommendedTask(id, id, id), MikaIcons.Spark, scene, if (promo) id else null)
 
-    /** 没点过的推广排前面,三条都在时就只有它们。 */
+    /** Unclicked promos come first; when all three are present, only they are shown. */
     @Test fun promosComeFirst() {
         val promos = listOf(idea("star", promo = true), idea("follow", promo = true), idea("group", promo = true))
         val picked = pickIdeas(promos, listOf(idea("a", "food")), Random(1)) { error("用不到补位") }
         assertEquals(listOf("star", "follow", "group"), picked.map { it.task.id })
     }
 
-    /** 推广点过后让出的位置从案例库里补,场景不重样。 */
+    /** After a promo is clicked, its vacated slot is filled from the library, with distinct scenes. */
     @Test fun libraryFillsWithDistinctScenes() {
         val library = listOf(idea("f1", "food"), idea("f2", "food"), idea("f3", "food"), idea("g1", "go"), idea("s1", "shop"))
         repeat(20) { seed ->
@@ -35,13 +35,13 @@ class EmptyIdeasTest {
         }
     }
 
-    /** 案例库里的 App 一个都没装,用系统动作的示例补满。 */
+    /** When none of the library apps are installed, fill up with system-action examples. */
     @Test fun fillerCoversMissingApps() {
         val picked = pickIdeas(emptyList(), emptyList(), Random(0)) { listOf(idea("maps"), idea("camera"), idea("sms"), idea("dark")) }
         assertEquals(3, picked.size)
     }
 
-    /** 每套案例都能凑出三条不同场景,而且不放领金币、签到这类。 */
+    /** Each set can produce three distinct scenes, and excludes things like claiming coins or check-ins. */
     @Test fun librarySetsCoverThreeScenes() {
         val root = Json.parseToJsonElement(File("src/main/assets/chat/empty_ideas.json").readText()).jsonObject
         listOf("zh", "intl").forEach { set ->

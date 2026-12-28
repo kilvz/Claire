@@ -29,7 +29,7 @@ class RemoteConversationReaderTest {
         store.append(a, Turn("第一句 A", "回答 A", "succeeded"))
         store.append(b, Turn("第一句 B", "回答 B", "failed", note = "原因"))
         store.append(b, Turn("第二句 B", "回答 B2", "succeeded"))
-        // 对话按文件修改时间排序;直接定下两个时间,不靠真的等
+        // Conversations are sorted by file modification time; set the two timestamps directly instead of actually waiting
         java.io.File(dir, "$a.json").setLastModified(1_000_000)
         java.io.File(dir, "$b.json").setLastModified(2_000_000)
         store.setPinned(a, true, at = 123)

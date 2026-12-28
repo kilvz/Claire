@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>暂停 Mika：一句话、一个按钮，图标和颜色跟着状态走</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Pausing Claire: one sentence, one button, icon and color follow the state</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -46,29 +46,29 @@ svg{width:22px;height:22px;fill:none;stroke:#1C1C1E;stroke-width:1.7;stroke-line
 .notes h4{font-size:15px;margin:18px 0 4px}
 .notes li{margin-left:18px}
 </style></head><body>
-<h1>暂停 Mika：一句话、一个按钮，图标和颜色跟着状态走</h1>
-<p class="lead">现在这一页把「暂停会做什么」说了四遍（状态卡、长段说明、「暂停会关掉的」组名、按钮副标题）；状态卡在正常运行时画成橙色警告、暂停了反而是绿色；电源图标读起来像「关机」；真正的按钮只是一行列表，看不出是按钮。改后：顶上一张卡，图标是暂停 / 播放，一句话 + 一个按钮；下面保留三项实测状态；行为、恢复步骤、重连都不变。按手机 dp 画，红圈对应下面的问题编号。</p>
+<h1>Pausing Claire: one sentence, one button, icon and color follow the state</h1>
+<p class="lead">Right now this page says "what pausing does" four times (status card, long explanation, the "Paused will turn off" group name, button subtitle); the status card is drawn as an orange warning during normal running and green when paused; the power icon reads as "power off"; the actual button is just a list row and doesn't look like a button. After: one card at the top, icon is pause / play, one sentence + one button; below, the three measured states are kept; behavior, resume steps, and reconnect are unchanged. Drawn at phone dp, red circles correspond to the issue numbers below.</p>
 
-<h2>设置首页这一行</h2>
+<h2>This row on the Settings home</h2>
 <div class="row" id="home"></div>
 
-<h2>暂停页</h2>
+<h2>Pause page</h2>
 <div class="row" id="page"></div>
 
 <div class="notes">
-<h4>问题 → 改法</h4>
+<h4>Issue → Fix</h4>
 <ol>
-<li><b>首页这一行的副标题「恢复之前，Mika 什么都不做」</b>：Mika 正常运行时也挂着这句，读起来像已经停了。→ 去掉副标题，右边写「运行中」/「已暂停」（暂停时橙色）。</li>
-<li><b>状态卡颜色反了</b>：运行中是橙色警告，已暂停是绿色。→ 运行中用中性色；已暂停用橙色，提醒你 Mika 现在什么都不做。</li>
-<li><b>电源图标</b>：⏻ 是「关机」，这里不卸载、不删东西，只是暂停。→ 运行中画暂停（两道竖线），已暂停画播放（三角），图标就是下一步能做的事。首页这一行也换成暂停图标。</li>
-<li><b>同一件事说了四遍</b>：状态卡副标题、长段说明、组名「暂停会关掉的」、按钮副标题都在讲暂停会停下什么。→ 只留状态卡里一句：运行中「暂停后不接新任务、不跑计划，直到你恢复。」已暂停「不接任务，计划跳过。」长段说明删掉，按钮不带副标题。</li>
-<li><b>按钮不像按钮</b>：「暂停 Mika」是一行列表，和上面的状态行长得一样，标题还和页面标题重复。→ 卡片里一个整宽按钮：运行中是灰色「暂停」，已暂停是蓝色「恢复」（恢复是你来这页最想做的事）。</li>
-<li><b>组名「暂停会关掉的」</b>：恢复之后这组还叫这个名字就不对了。→ 改成「Mika 用到的」，三项照旧实测：无障碍、无线调试、手机助手。</li>
+<li><b>The subtitle on this home row, "Until you resume, Claire does nothing"</b>: it's shown even when Claire is running normally, so it reads as if it's already stopped. → Drop the subtitle; on the right show "Running" / "Paused" (orange when paused).</li>
+<li><b>Status card colors are inverted</b>: running is an orange warning, paused is green. → Use a neutral color for running; use orange for paused, to remind you that Claire does nothing right now.</li>
+<li><b>Power icon</b>: ⏻ means "power off", but nothing is uninstalled or deleted here, it's just paused. → When running, draw pause (two vertical bars); when paused, draw play (triangle) — the icon shows what you can do next. Change the home row to the pause icon too.</li>
+<li><b>The same thing said four times</b>: the status card subtitle, the long explanation, the group name "What pause turns off", and the button subtitle all explain what pause stops. → Keep just one line in the status card: when running, "After pausing, no new tasks and no plans run until you resume." When paused, "No tasks; plans skipped." Delete the long explanation, and the button has no subtitle.</li>
+<li><b>The button doesn't look like a button</b>: "Pause Claire" is a list row that looks the same as the status row above, and its title repeats the page title. → One full-width button in the card: gray "Pause" when running, blue "Resume" when paused (resuming is what you came to this page to do).</li>
+<li><b>Group name "What pause turns off"</b>: after resuming, that name no longer fits. → Change to "Used by Claire"; the three items stay as tested: Accessibility, Wireless debugging, Phone assistant.</li>
 </ol>
-<h4>不变的</h4>
+<h4>Unchanged</h4>
 <ul>
-<li>暂停 / 恢复做的事、没确认弹窗（现在就没有，不加）、恢复后还差的步骤列表（每步直达系统设置）、「现在重连手机助手」、做完后的一句结果（挪进状态卡里，紧跟在按钮下面）。</li>
-<li>「不卸载、不删除任何东西，配对也留着」这句挪到按钮下面一行小字，只在运行中显示，让人敢按。</li>
+<li>What pause / resume do, no confirmation dialog (there isn't one now, don't add one), the list of steps still missing after resuming (each step goes straight to system settings), "Reconnect phone assistant now", and the one-line result afterwards (moved into the status card, right below the button).</li>
+<li>Move the line "Nothing is uninstalled or deleted; pairing is kept" to a small line under the button, shown only when running, so people feel safe pressing it.</li>
 </ul>
 </div>
 
@@ -92,36 +92,36 @@ const pin=(n,top)=>`<div class="pin" style="top:${top}px">${n}</div>`;
 const phone=(title,body,cls='')=>`<div class="phone ${cls}"><div class="top">${title}</div>${body}</div>`;
 const col=(h,cap,ph)=>`<div class="col"><h3>${h}</h3>${ph}${cap?`<div class="cap">${cap}</div>`:''}</div>`;
 
-/* 设置首页 */
-const sysBefore=lab('系统')+`<div class="rel">${pin(1,70)}${card([row('wrench','高级',{chev:true}),row('power','暂停 Mika',{sub:'恢复之前，Mika 什么都不做',value:'运行中',chev:true}),row('info','关于 Mika',{value:'0.1.58',chev:true})])}</div>`;
-const sysAfter=lab('系统')+card([row('wrench','高级',{chev:true}),row('pause','暂停 Mika',{value:'运行中',chev:true}),row('info','关于 Mika',{value:'0.1.58',chev:true})]);
-const sysPaused=lab('系统')+card([row('wrench','高级',{chev:true}),row('pause','暂停 Mika',{value:'已暂停',tone:'warn',chev:true}),row('info','关于 Mika',{value:'0.1.58',chev:true})]);
+/* Settings home */
+const sysBefore=lab('System')+`<div class="rel">${pin(1,70)}${card([row('wrench','Advanced',{chev:true}),row('power','Pause Claire',{sub:'Until resumed, Claire does nothing',value:'Running',chev:true}),row('info','About Claire',{value:'0.1.58',chev:true})])}</div>`;
+const sysAfter=lab('System')+card([row('wrench','Advanced',{chev:true}),row('pause','Pause Claire',{value:'Running',chev:true}),row('info','About Claire',{value:'0.1.58',chev:true})]);
+const sysPaused=lab('System')+card([row('wrench','Advanced',{chev:true}),row('pause','Pause Claire',{value:'Paused',tone:'warn',chev:true}),row('info','About Claire',{value:'0.1.58',chev:true})]);
 document.getElementById('home').innerHTML=
- col('现在','',phone('设置',sysBefore,'short'))+
- col('改后 · 运行中','',phone('设置',sysAfter,'short'))+
- col('改后 · 已暂停','',phone('设置',sysPaused,'short'));
+ col('Now','',phone('Settings',sysBefore,'short'))+
+ col('After · Running','',phone('Settings',sysAfter,'short'))+
+ col('After · Paused','',phone('Settings',sysPaused,'short'));
 
-/* 暂停页 */
+/* Pause page */
 const status3=(paused)=>card([
-  row('shield','无障碍',{value:paused?'已关闭':'已开启'}),
-  row('wrench','无线调试',{value:paused?'已关闭':'已开启'}),
-  row('phone','手机助手',{value:paused?'已暂停':'运行中',tone:paused?'':'ok'}),
+  row('shield','Accessibility',{value:paused?'Off':'On'}),
+  row('wrench','Wireless debugging',{value:paused?'Off':'On'}),
+  row('phone','Phone assistant',{value:paused?'Paused':'Running',tone:paused?'':'ok'}),
 ]);
-const before=`<div class="rel">${pin(2,18)}${pin(3,48)}${card(row('power','Mika 运行中',{sub:'想让 Mika 彻底停一阵时，就暂停它。',cls:'tile'}))}</div>
-<div class="rel">${pin(4,14)}<div class="para">暂停后，在跑和排队的任务都会停下，到点的计划跳过不补，聊天、电脑和消息渠道发来的新任务一律不接，直到你恢复。同时关掉 Mika 的无障碍和无线调试，停下手机助手。不卸载、不删除任何东西，无线调试的配对也留着。</div></div>
-<div class="rel">${pin(6,18)}${lab('暂停会关掉的')}</div>${status3(false)}<div class="gap"></div>
-<div class="rel">${pin(5,18)}${card(row('power','暂停 Mika',{sub:'停下任务，关掉无障碍和无线调试，停下手机助手'}))}</div>`;
+const before=`<div class="rel">${pin(2,18)}${pin(3,48)}${card(row('power','Claire running',{sub:'When you want Claire to stop for a while, just pause it.',cls:'tile'}))}</div>
+<div class="rel">${pin(4,14)}<div class="para">After pausing, running and queued tasks stop, scheduled plans that come due are skipped and not made up, and new tasks from chat, computer, and messaging channels are not accepted until you resume. It also turns off Claire's accessibility and wireless debugging and stops the phone assistant. Nothing is uninstalled or deleted, and wireless debugging pairing is kept.</div></div>
+<div class="rel">${pin(6,18)}${lab('What pausing turns off')}</div>${status3(false)}<div class="gap"></div>
+<div class="rel">${pin(5,18)}${card(row('power','Pause Claire',{sub:'Stop tasks, turn off accessibility and wireless debugging, stop the phone assistant'}))}</div>`;
 
-const hero=(paused,extra='')=>card(`<div class="hero"><div class="ic ${paused?'paused':''}">${ic(paused?'play':'pause')}</div><b>${paused?'Mika 已暂停':'Mika 运行中'}</b><p>${paused?'不接任务，计划跳过。':'暂停后不接新任务、不跑计划，直到你恢复。'}</p><div class="btn ${paused?'primary':''}">${paused?'恢复':'暂停'}</div>${extra}</div>`);
-const running=hero(false,`<div class="hint">不卸载、不删除任何东西，配对也留着。</div>`)+lab('Mika 用到的')+status3(false);
-const paused=hero(true,`<div class="hint">在跑和排队的任务已停下。无障碍和无线调试已关掉，手机助手已停下。</div>`)+lab('Mika 用到的')+status3(true);
-const resumed=card(`<div class="hero"><div class="ic">${ic('pause')}</div><b>Mika 运行中</b><p>暂停后不接新任务、不跑计划，直到你恢复。</p><div class="btn">暂停</div></div>`)
- +lab('还差几步')+card([row('wrench2','到开发者选项里重新打开无线调试',{chev:true})])
- +lab('Mika 用到的')+card([row('shield','无障碍',{value:'已开启'}),row('wrench','无线调试',{value:'已关闭'}),row('phone','手机助手',{value:'没在运行',tone:'bad'})]);
+const hero=(paused,extra='')=>card(`<div class="hero"><div class="ic ${paused?'paused':''}">${ic(paused?'play':'pause')}</div><b>${paused?'Claire paused':'Claire running'}</b><p>${paused?'No new tasks; plans skipped.':'After pausing, no new tasks and no plans run until you resume.'}</p><div class="btn ${paused?'primary':''}">${paused?'Resume':'Pause'}</div>${extra}</div>`);
+const running=hero(false,`<div class="hint">Nothing is uninstalled or deleted, and pairing is kept.</div>`)+lab('Used by Claire')+status3(false);
+const paused=hero(true,`<div class="hint">Running and queued tasks have stopped. Accessibility and wireless debugging are off, and the phone assistant has stopped.</div>`)+lab('Used by Claire')+status3(true);
+const resumed=card(`<div class="hero"><div class="ic">${ic('pause')}</div><b>Claire running</b><p>After pausing, no new tasks and no plans run until you resume.</p><div class="btn">Pause</div></div>`)
+ +lab('A few steps left')+card([row('wrench2','Turn wireless debugging back on in Developer options',{chev:true})])
+ +lab('Used by Claire')+card([row('shield','Accessibility',{value:'On'}),row('wrench','Wireless debugging',{value:'Off'}),row('phone','Phone assistant',{value:'Not running',tone:'bad'})]);
 document.getElementById('page').innerHTML=
- col('现在 · 运行中','同一件事说了四遍；运行中是橙色警告；按钮是一行列表',phone('暂停 Mika',before))+
- col('改后 · 运行中','一句话 + 灰色「暂停」；下面一行小字让人敢按',phone('暂停 Mika',running))+
- col('改后 · 已暂停','橙色播放图标，蓝色「恢复」；刚做完的结果跟在按钮下面',phone('暂停 Mika',paused))+
- col('改后 · 恢复后还差一步','恢复步骤照旧，每步直达系统设置',phone('暂停 Mika',resumed));
+ col('Now · Running','The same thing said four times; running is an orange warning; the button is a list row',phone('Pause Claire',before))+
+ col('After · Running','One sentence + a gray "Pause"; a small line below makes it safe to press',phone('Pause Claire',running))+ 
+  col('After · Paused','Orange play icon, blue "Resume"; the just-finished result sits right under the button',phone('Pause Claire',paused))+
+  col('After · One step left after resuming','Resume steps unchanged, each step goes straight to system settings',phone('Pause Claire',resumed));
 </script>
 </body></html>

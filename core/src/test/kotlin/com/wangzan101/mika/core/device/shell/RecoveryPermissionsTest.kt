@@ -147,7 +147,7 @@ class RecoveryPermissionsTest {
         assertEquals(RecoveryConsent(declined = setOf(restore)), store.consent.value)
     }
 
-    /** 失败时带着哪条命令、系统怎么说(去掉退出码标记和调用栈),拨开关和自动补上两条路都一样。 */
+    /** On failure it carries which command was run and what the system said (with the exit-code marker and stack trace stripped); the toggle path and the auto-restore path behave the same. */
     @Test
     fun failureCarriesTheCommandAndTheSystemReason() = runTest {
         val shell = ShellCommandRunner { cmd ->
@@ -163,7 +163,7 @@ class RecoveryPermissionsTest {
         val p = RecoveryPermissions({ shell }, Store(), pkg)
         assertEquals(PermissionResult.Failed(expected), p.applyPending())
         assertEquals(mapOf(restore to expected, autoOn to expected), p.autoFailed.value)
-        // 什么都没说时报退出码;连接断了报异常
+        // When nothing was said, report the exit code; when the connection dropped, report the exception
         assertEquals("exit 1", PermissionCommands.reason("${PermissionCommands.EXIT_MARK}1\n"))
         assertEquals(PermissionResult.Failed("connection closed"), RecoveryPermissions({ ShellCommandRunner { error("connection closed") } }, Store(), pkg).set(battery, true))
     }

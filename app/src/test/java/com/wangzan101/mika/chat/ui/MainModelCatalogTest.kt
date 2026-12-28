@@ -36,7 +36,7 @@ class MainModelCatalogTest {
     @get:Rule val tmp = TemporaryFolder()
     private val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
 
-    private fun store() = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/test") { cfg, _, _, _ ->
+    private fun store() = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Claire/test") { cfg, _, _, _ ->
         FakeModel(cfg.model, cfg.capabilities)
     }
 
@@ -113,7 +113,7 @@ class MainModelCatalogTest {
         assertEquals(3, catalog.options().size)
         s.deleteGroup("g")
         assertTrue(catalog.options().none { it.group })
-        // 删组会 prune 不再被引用的成员配置；重新加回后同一目录实例也要立刻看到。
+        // Deleting a group prunes member configs that are no longer referenced; after re-adding, the same catalog instance must see them immediately.
         s.ensureConfig(p.id, "m1", cap())
         s.ensureConfig(p.id, "m2", cap())
         assertEquals(listOf("m1", "m2"), catalog.options().map { it.title })

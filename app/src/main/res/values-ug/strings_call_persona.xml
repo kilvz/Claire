@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">سۆزلىشىش خاراكتېرى</string>
-    <string name="call_persona_none_sub">مۇكانىڭ ئادەتتىكى سۆزلەش ئۇسۇلى ئىشلىتىلىدۇ</string>
+    <string name="call_persona_none_sub">Claireنىڭ ئادەتتىكى سۆزلەش ئۇسۇلى ئىشلىتىلىدۇ</string>
     <string name="call_persona_none">خاراكتېر ئىشلەتمەسلىك</string>
-    <string name="call_persona_intro">خەنزۇچە تېلېفونلاردا، مۇكا سىز تاللىغان خاراكتېر بويىچە سۆزلىيەلەيدۇ ھەمدە سىز ئىجازەت بەرگەن شەخسىي ئۇچۇرلارنى ئىشلىتىدۇ. پەقەت خەنزۇچە تېلېفونلارغىلا ئىشلىتىلىدۇ، باشقا تىللاردىكى تېلېفونلار تەسىرگە ئۇچرىمايدۇ.</string>
-    <string name="call_persona_honest">ماشىنا ئادەم ياكى ئەمەسلىكى ئەستايىدىل سورالغاندا، مۇكا ئۆزىنىڭ AI ئىكەنلىكىنى راستچىللىق بىلەن ئېيتىدۇ.</string>
+    <string name="call_persona_intro">خەنزۇچە تېلېفونلاردا، Claire سىز تاللىغان خاراكتېر بويىچە سۆزلىيەلەيدۇ ھەمدە سىز ئىجازەت بەرگەن شەخسىي ئۇچۇرلارنى ئىشلىتىدۇ. پەقەت خەنزۇچە تېلېفونلارغىلا ئىشلىتىلىدۇ، باشقا تىللاردىكى تېلېفونلار تەسىرگە ئۇچرىمايدۇ.</string>
+    <string name="call_persona_honest">ماشىنا ئادەم ياكى ئەمەسلىكى ئەستايىدىل سورالغاندا، Claire ئۆزىنىڭ AI ئىكەنلىكىنى راستچىللىق بىلەن ئېيتىدۇ.</string>
     <string name="call_persona_owner_name">سىزنى قانداق ئاتاش</string>
     <string name="call_persona_owner_name_empty">تولدۇرۇلمىدى</string>
     <string name="call_persona_owner_name_note">تېلېفوندا سىز تىلغا ئېلىنغاندا قانداق ئاتىلىدۇ، مەسىلەن، فامىلىگە ئەپەندى، خانىم قوشۇلىدۇ. خاراكتېر كارتىسىدىكى {owner} شۇنىڭغا ئالماشتۇرۇلىدۇ.</string>

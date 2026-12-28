@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mika-phone-cli"
 dynamic = ["version"]
-description = "Command-line client for Mika's Android task API"
+description = "Command-line client for Claire's Android task API"
 requires-python = ">=3.10"
 license = {file = "LICENSE"}
 dependencies = []

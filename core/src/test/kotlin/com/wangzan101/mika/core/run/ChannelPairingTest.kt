@@ -17,11 +17,11 @@ class ChannelPairingTest {
             assertEquals(9, long.length)
             assertTrue((short + long).all { it in ChannelPairing.ALPHABET })
         }
-        // 易混的字符不出现
+        // Confusable characters do not appear
         assertTrue("IO01".none { it in ChannelPairing.ALPHABET })
     }
 
-    /** 设置页显示的指令,收的时候一定认得出;前缀和大小写的各种写法都认。 */
+    /** The command shown in settings is always recognized when received; all prefix and case variants are accepted. */
     @Test fun theCommandShownInSettingsIsWhatPairingAccepts() {
         val code = "AB23CD"
         assertEquals("!pair AB23CD", ChannelPairing.command(code))
@@ -36,7 +36,7 @@ class ChannelPairingTest {
         assertNull(ChannelPairing.parse("   "))
     }
 
-    /** 配对后再收到的配对指令不当任务;不带符号的 `pair` 和普通消息照常当任务。 */
+    /** Pairing commands received after pairing are not treated as tasks; bare `pair` without a symbol and normal messages are still treated as tasks. */
     @Test fun onlyPrefixedCommandsAreSkippedAfterPairing() {
         assertTrue(ChannelPairing.isPairingCommand("!pair AB23CD"))
         assertTrue(ChannelPairing.isPairingCommand(" /PAIR AB23CD"))

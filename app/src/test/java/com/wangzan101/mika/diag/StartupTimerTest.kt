@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StartupTimerTest {
-    /** 手动推进的时钟:各步耗时、总耗时都是精确值;最慢的几步按耗时排,出错的那步也记下。 */
+    /** Manually advanced clock: each step's duration and the total duration are exact values; the slowest steps are ranked by duration, and the step that failed is recorded too. */
     @Test fun recordsEachStepAndPicksTheSlowest() {
         var nanos = 0L
         fun pass(ms: Long) { nanos += ms * 1_000_000 }

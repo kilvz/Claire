@@ -18,7 +18,7 @@ import (
 	"tailscale.com/tsnet"
 )
 
-// network is what Mika reads from Android's ConnectivityManager. Apps cannot enumerate interfaces
+// network is what Claire reads from Android's ConnectivityManager. Apps cannot enumerate interfaces
 // themselves (netlink is denied on Android 11+) and there is no /etc/resolv.conf.
 type network struct {
 	Ifaces  []iface  `json:"ifaces"`

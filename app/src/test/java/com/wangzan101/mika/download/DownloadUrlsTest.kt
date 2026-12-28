@@ -11,7 +11,7 @@ class DownloadUrlsTest {
     private val release = "https://github.com/kilvz/Claire/releases/download/voice-models-1/sensevoice-small-int8--tokens.txt"
     private val upstream = "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-tokens.txt"
 
-    /** 和更新原来的规则一模一样:官方附件,或「镜像前缀 + 官方地址」,都得是 .apk。 */
+    /** Exactly the same rules as the updater: official attachments, or "mirror prefix + official URL", must all be .apk. */
     @Test fun apkRulesUnchanged() {
         val official = "https://github.com/kilvz/Claire/releases/download/v0.2.0/Claire.apk"
         DownloadUrls.requireTrusted(official, official, mirrors, ".apk")
@@ -34,7 +34,7 @@ class DownloadUrlsTest {
             "https://github.com/kilvz/Claire/releases/download/v0.2.0/Claire.zip",
             "https://user:pass@github.com/kilvz/Claire/releases/download/v0.2.0/Claire.apk",
             "https://github.com:8443/kilvz/Claire/releases/download/v0.2.0/Claire.apk",
-            // 语音包的上游主机不能拿来当更新包的官方地址。
+            // The voice pack's upstream host must not be used as the official address for update packages.
             "https://huggingface.co/x/y/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/Mika.apk",
         )) rejects { DownloadUrls.requireTrusted(url, url, mirrors, ".apk") }
     }
@@ -45,7 +45,7 @@ class DownloadUrlsTest {
         DownloadUrls.requireTrusted(upstream, upstream, mirrors, null)
     }
 
-    /** 随 APK 带的清单里每个文件的 Release、镜像和上游地址都能过。 */
+    /** Every file's Release, mirror, and upstream URL in the manifest bundled with the APK passes. */
     @Test fun packAcceptsEveryBundledCatalogUrl() {
         val catalog = VoicePackCatalog.parse(File("src/main/assets/voice-models/catalog.json").readText()) { _, _ -> true }
         for (entry in catalog.packs) for (f in entry.files) {
@@ -65,7 +65,7 @@ class DownloadUrlsTest {
             "https://user:pass@github.com/kilvz/Claire/releases/download/voice-models-1/x",
             "https://huggingface.co:8443/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-tokens.txt",
             "https://huggingface.co.evil.test/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-tokens.txt",
-            // 上游只认固定提交,不认会变的分支。
+            // Upstream only accepts pinned commits, not mutable branches.
             "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/main/base-tokens.txt",
             "https://github.com/other/Claire/releases/download/voice-models-1/x",
             "https://raw.githubusercontent.com/openai/whisper/main/LICENSE",
@@ -76,7 +76,7 @@ class DownloadUrlsTest {
             Triple("https://user@ghfast.top/$release", release, mirrors),
             Triple("https://ghfast.top/$release?x=1", release, mirrors),
             Triple(release, upstream, mirrors),
-            // 镜像只镜像 GitHub 发布附件,不拿来转 HuggingFace。
+            // Mirrors only mirror GitHub release assets, not used to proxy HuggingFace.
             Triple("https://ghfast.top/$upstream", upstream, mirrors),
         )) rejects { DownloadUrls.requireTrusted(url, official, allowed, null) }
     }

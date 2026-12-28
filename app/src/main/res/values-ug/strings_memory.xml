@@ -32,12 +32,12 @@
     <string name="skill_missing_description">بىر جۈملە چۈشەندۈرۈش (description) يېزىش كېرەك</string>
     <string name="skill_missing_section">كىرىش ئېغىزى، قەدەملەر، ئاسان خاتالىشىدىغان جايلار، قانداق بولغاندا پۈتكەن ھېسابلىنىدۇ، قاچان توختاپ ئىشلەتكۈچىگە تاپشۇرۇلىدۇ دېگەن بەش بۆلەك بولۇشى كېرەك</string>
     <string name="skill_too_long">ماھارەت بەك ئۇزۇن، ئەڭ كۆپ بولغاندا 4000 ھەرپ</string>
-    <string name="skill_unknown_tool">ئىچىدە مۇكادا يوق قورال تىلغا ئېلىنغان</string>
+    <string name="skill_unknown_tool">ئىچىدە Claireدا يوق قورال تىلغا ئېلىنغان</string>
     <string name="memory_manual">سىز قولدا يازغان</string>
     <string name="date_pattern_md">M-ئاينىڭ d-كۈنى</string>
     <string name="memory_said_via">سىز %1$s دە %2$s ئارقىلىق مۇنداق دېگەن: «%3$s»</string>
     <string name="memory_said">سىز %1$s دە مۇنداق دېگەن: «%2$s»</string>
-    <string name="memory_inferred">مۇكا %1$s دە تەلىپىڭىز بويىچە يىغىنچاقلىغان: «%2$s»</string>
+    <string name="memory_inferred">Claire %1$s دە تەلىپىڭىز بويىچە يىغىنچاقلىغان: «%2$s»</string>
     <string name="verify_returned">تەكشۈرۈشتىن قايتۇرۇلدى</string>
     <string name="skills_hide_full">تولۇق تېكىستنى يىغىش</string>
     <string name="skills_view_full">تولۇق تېكىستنى كۆرۈش</string>
@@ -54,5 +54,5 @@
     <string name="skills_imported">ئەكىرىلگەن</string>
     <string name="skill_builtin_name">ئىچكى ماھارەت بىلەن نامى ئوخشاش بولۇپ قالدى، نامىنى ئۆزگەرتىپ قايتا سىناڭ.</string>
     <string name="skill_draft_pending">جەزملىشىڭىزنى كۈتۈۋاتقان ئوخشاش ناملىق بىر دەسلەپكى نۇسخا بار، ئاۋۋال شۇنى بىر تەرەپ قىلىڭ.</string>
-    <string name="skills_teach_sub">سىز تېلېفوندا بىر قېتىم قىلىپ بېرىسىز، مۇكا قاراپ تۇرۇپ ماھارەت قىلىپ ئۆگىنىدۇ</string>
+    <string name="skills_teach_sub">سىز تېلېفوندا بىر قېتىم قىلىپ بېرىسىز، Claire قاراپ تۇرۇپ ماھارەت قىلىپ ئۆگىنىدۇ</string>
 </resources>

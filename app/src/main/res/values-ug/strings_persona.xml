@@ -2,7 +2,7 @@
 <resources>
     <string name="persona_title">خاراكتېر</string>
     <string name="persona_default">كۆڭۈلدىكى</string>
-    <string name="persona_default_sub">مۇكانىڭ ئادەتتىكى سۆزلەش ئۇسۇلى</string>
+    <string name="persona_default_sub">Claireنىڭ ئادەتتىكى سۆزلەش ئۇسۇلى</string>
     <string name="persona_prompt">كۆرسەتمە</string>
     <string name="persona_prompt_hint">تەلەپپۇز، ئۇزۇنلۇق، سۆز ئىشلىتىش، فورمات……</string>
     <string name="persona_counter">%1$d ھەرپ</string>
@@ -29,8 +29,8 @@
     <string name="persona_opt_progress_about">ئىش بېجىرىۋاتقاندا ھەر بىر قەدەمنىڭ يېنىدىكى جۈملىنىڭ قانچىلىك يېزىلىدىغانلىقى.</string>
     <string name="persona_my_style">مېنىڭ ئۇسلۇبۇم</string>
     <string name="persona_adjusted">تەڭشەلدى</string>
-    <string name="persona_applies_note">پەقەت مۇكانىڭ قانداق سۆزلىشىنىلا ئۆزگەرتىدۇ، كېيىنكى ئۇچۇردىن باشلاپ كۈچكە ئىگە بولىدۇ.</string>
+    <string name="persona_applies_note">پەقەت Claireنىڭ قانداق سۆزلىشىنىلا ئۆزگەرتىدۇ، كېيىنكى ئۇچۇردىن باشلاپ كۈچكە ئىگە بولىدۇ.</string>
     <string name="persona_nickname">ئاتىلىشى</string>
-    <string name="persona_nickname_about">مۇكا ئۆزىنى تىلغا ئالغاندا ئىشلىتىدىغان ئىسىم، بوش قالدۇرۇلسا «مۇكا» بولىدۇ. ئەپنىڭ نامى ئۆزگەرمەيدۇ.</string>
+    <string name="persona_nickname_about">Claire ئۆزىنى تىلغا ئالغاندا ئىشلىتىدىغان ئىسىم، بوش قالدۇرۇلسا «Claire» بولىدۇ. ئەپنىڭ نامى ئۆزگەرمەيدۇ.</string>
     <string name="persona_nickname_invalid">ئەڭ كۆپ بولغاندا %1$d ھەرپ، پەقەت خەت، رەقەم ۋە بوشلۇقنىلا ئىشلەتكىلى بولىدۇ.</string>
 </resources>

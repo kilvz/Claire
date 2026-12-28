@@ -192,7 +192,7 @@ class AppPacingTest {
         assertSame(AppPacing.Off, AppPacePlan(OperatingPace.FAST).appPacing())
     }
 
-    /** 默认是「快」:普通 App 不停、一次写入;预置为「像人」的限制浏览快慢的 App 照旧放慢。 */
+    /** Default is "Fast": normal apps don't pause and write in one go; apps preset to "Human-like" that limit browsing speed stay slowed as before. */
     @Test fun defaultIsFastWhileCarefulAppsStaySlow() {
         assertEquals(OperatingPace.FAST, OperatingPace.DEFAULT)
         val plan = AppPacePlan(OperatingPace.DEFAULT, mapOf("com.tencent.mm" to OperatingPace.HUMAN))
@@ -202,7 +202,7 @@ class AppPacingTest {
         assertTrue(plan.appPacing().paced)
     }
 
-    /** 「快」:连着发送、提交之间不另等,网页换页不另停;只有选了慢一些档位的 App、网站才隔开。 */
+    /** "Fast": sends and submissions go back-to-back with no extra wait, and page changes don't pause; only apps and sites set to slower paces get gaps. */
     @Test fun fastPaceAddsNoGapBetweenSendsOrPages() {
         val fast = AppPacePlan(OperatingPace.FAST)
         assertSame(com.wangzan101.mika.core.action.OutwardPacing.Off, fast.outwardPacing())

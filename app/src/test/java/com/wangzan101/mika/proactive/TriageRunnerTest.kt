@@ -294,7 +294,7 @@ class TriageRunnerTest {
         assertEquals(TriageStatus.CallsUsedUp, e.runner.state.value.status)
     }
 
-    // 同意过一次就算数:换了模型照常判定,不停下来重新问
+    // Once approved, it counts: switching models keeps triaging without stopping to ask again
     @Test fun modelChangeKeepsTriaging() = runTest {
         val e = Env(this)
         e.model.reply = { ok("n1") }

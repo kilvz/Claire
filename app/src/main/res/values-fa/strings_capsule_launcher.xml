@@ -7,8 +7,8 @@
     <string name="capsule_arc_open_shortcuts">باز کردن میان‌برها</string>
     <string name="capsule_arc_new_chat">گفتگوی جدید</string>
     <string name="capsule_arc_voice_call">تماس صوتی</string>
-    <string name="capsule_arc_teach">آموزش به میکا</string>
-    <string name="capsule_arc_open_mika">باز کردن میکا</string>
+    <string name="capsule_arc_teach">آموزش به Claire</string>
+    <string name="capsule_arc_open_mika">باز کردن Claire</string>
     <string name="capsule_arc_progress">دیدن پیشرفت · %1$s</string>
     <string name="capsule_arc_result">دیدن نتیجه · %1$s · %2$s</string>
     <string name="capsule_arc_progress_untitled">دیدن پیشرفت</string>
@@ -21,7 +21,7 @@
     <string name="capsule_arc_saved_send">همین حالا بفرست</string>
     <string name="capsule_arc_saved_fill">اول پر کن، بعد بفرست</string>
     <string name="capsule_arc_saved_empty">هنوز کار ذخیره‌شده‌ای نیست</string>
-    <string name="capsule_arc_saved_add">در میکا اضافه کن</string>
+    <string name="capsule_arc_saved_add">در Claire اضافه کن</string>
     <string name="capsule_arc_talk_foot">وقتی حرفت تمام شد خودش می‌فرستد · برای فرستادن فوری روی کپسول بزن</string>
     <string name="capsule_entries_title">میان‌برهای کپسول</string>
     <string name="capsule_entries_auto">خودکار نمایش داده می‌شوند</string>

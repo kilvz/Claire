@@ -185,7 +185,7 @@ class RouteRecorderTest {
         assertEquals(listOf("phone_launch_app", "phone_tap", "phone_back", "phone_type_text"), RouteRecorder.record(goal, run(sub, result(3, "phone_back", """{"ok":true,"changed":true}""", "c3.2")), 1, TOOLS)!!.steps.map { it.tool })
     }
 
-    /** 小应用页面填进来的值带着一对看不见的标记:按原字记,模板里不留标记,打字说的同一句也对得上。 */
+    /** Values filled in from a mini-app page carry a pair of invisible markers: record them as-is, the template keeps no markers, and the same sentence typed by hand still matches. */
     @Test fun pageAskedGoalRecordsAPlainTemplate() {
         val asked = "在备忘录里写" + PageValues.mark("今天天气不错")
         val r = RouteRecorder.record(asked, run(goal = asked), 1, TOOLS)!!
@@ -193,7 +193,7 @@ class RouteRecorderTest {
         assertEquals(listOf("明天下雨"), RouteSlots.extract(r, "在备忘录里写明天下雨"))
     }
 
-    /** 没成槽的页面值留在模板里照样标着(模板要交给选路线的模型);按原字比,打字说的同一句照样对得上、同一个模板照样算同一条。 */
+    /** Page values that never became slots stay marked in the template (the template is handed to the routing model); compared as-is, the same typed sentence still matches and the same template still counts as the same entry. */
     @Test fun pageValueLeftInTheTemplateStaysMarked() {
         val asked = PageValues.mark("网页标题") + "在备忘录里写" + PageValues.mark("今天天气不错")
         val r = RouteRecorder.record(asked, run(goal = asked), 1, TOOLS)!!

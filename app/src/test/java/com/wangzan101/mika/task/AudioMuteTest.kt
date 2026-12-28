@@ -73,7 +73,7 @@ class AudioMuteTest {
         assertEquals("allow", audio.modes["a.app"])
     }
 
-    /** 两个任务共用记录的接法(同 TaskRecovery.audioMute):原值抄别的记录,别的在跑的任务还静着就不写回。 */
+    /** How two tasks share the record (same as TaskRecovery.audioMute): the original value is copied from the other record, and it is not written back while another running task is still muted. */
     private fun runs(audio: AudioPort, stores: Map<String, MemoryMarker>, live: MutableSet<String>, lock: Any = Any()) =
         stores.mapValues { (name, store) ->
             AudioMute(
@@ -84,7 +84,7 @@ class AudioMuteTest {
             )
         }
 
-    // #1049:两个任务先后静同一个 App,不论谁先收尾,最后都回到静音前的原值,不会锁成静音值
+    // #1049: two tasks mute the same App one after another; whichever finishes first, both end up back at the pre-mute original value and never get stuck at the muted value
     @Test fun sequentialRunsOnTheSameAppRestoreTheOriginalWhicheverEndsFirst() {
         for (firstToEnd in listOf("a", "b")) {
             val audio = FakeAudio(mutableMapOf("qq.app" to "allow", "qq.app@10" to "allow"))
@@ -98,7 +98,7 @@ class AudioMuteTest {
             val lastToEnd = if (firstToEnd == "a") "b" else "a"
             assertTrue(mutes.getValue(firstToEnd).restoreAll())
             live -= firstToEnd
-            // 另一个任务还在用:先放手的不写回
+            // Another task is still using it: the one that lets go first does not write back
             assertEquals("ignore", audio.modes["qq.app"])
             assertTrue(mutes.getValue(lastToEnd).restoreAll())
             assertEquals("allow", audio.modes["qq.app"])
@@ -108,7 +108,7 @@ class AudioMuteTest {
         }
     }
 
-    // 用户要它出声(接管、主屏上看得见、明确恢复)时,别的任务还静着也照样写回
+    // When the user wants it audible (takeover, visible on the main screen, explicit restore), write back even while other tasks are still muted
     @Test fun forcedRestoreWritesEvenWhileAnotherRunHoldsIt() {
         val audio = FakeAudio(mutableMapOf("qq.app" to "allow"))
         val stores = mapOf("a" to MemoryMarker(), "b" to MemoryMarker())

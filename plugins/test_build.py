@@ -101,11 +101,11 @@ class PackageTest(unittest.TestCase):
 
 
 class BrokenManifestTest(unittest.TestCase):
-    """清单写坏了要报出是哪个插件、为什么。
+    """A broken manifest must report which plugin and why.
 
-    manifest.json 是手写的 JSON,写错是预期内的输入:App 侧的 PluginManifest 也按 fail-closed
-    拒收这种清单。所以这里要一句人话,不是 json.decoder / KeyError 的栈 —— 栈还会让排在前面的
-    插件打完、后面的一个都不打,打包的人看不出少的是哪个。
+    manifest.json is hand-written JSON, so mistakes are expected input: the App-side PluginManifest also rejects
+    such manifests fail-closed. So here we need a plain-English message, not a json.decoder / KeyError stack — a stack would also let the plugins
+    before it finish building while none after it build, and the packager can't tell which one is missing.
     """
 
     def setUp(self):
@@ -149,33 +149,33 @@ class BrokenManifestTest(unittest.TestCase):
         self._report()
 
     def test_the_report_names_the_plugin_that_is_broken(self):
-        # 好的排在前、坏的排在后:报错指的是坏的那个,不是先撞上的第一个目录。
+        # Good ones sort first, broken ones last: the error names the broken one, not the first directory hit.
         make_plugin(self.root, name="com.probe.a-good")
         self._manifest('{"schema":1,"version":"1.0.0"}', name="com.probe.z-broken")
         self.assertIn("com.probe.z-broken", self._report("com.probe.z-broken"))
 
 
 class FilenameFieldTest(BrokenManifestTest):
-    """id 和 version 拼进产物文件名,所以形状也要在打包前卡住。
+    """id and version are spliced into the artifact filename, so their shape must be checked before packaging too.
 
-    这两个字段原来只查「有没有」,不查「长什么样」。手写的清单写成 "com.example/x" 时,
-    拼出来的路径在 dist 下面多一层不存在的目录,打包的人拿到的是 FileNotFoundError 的栈;
-    App 侧对同样的清单是拒收的(invalid_id),所以这里要的也是一句人话。
-    version 同理:"../oops" 会把产物写到 dist 外面。
+    These two fields used to be checked only for presence, not for shape. When a hand-written manifest says "com.example/x",
+    the resulting path has an extra nonexistent directory under dist, and the packager gets a FileNotFoundError traceback;
+    the App side rejects the same manifest (invalid_id), so what's wanted here is a plain-English message too.
+    Same for version: "../oops" would write the artifact outside dist.
     """
 
     def test_id_with_a_path_separator_is_reported(self):
-        # PluginManifestTest.invalidIdRejected 里的 "com/example"。
+        # The "com/example" from PluginManifestTest.invalidIdRejected.
         self._manifest('{"schema":1,"id":"com.probe/escaped","name":"p","version":"1.0.0"}')
         self.assertIn("id", self._report())
 
     def test_id_that_cannot_form_a_path_is_reported(self):
-        # 同一个测试里的 "../evil":App 拒收,打包这边也不能拿它拼文件名。
+        # "../evil" in the same test: the app rejects it, and packaging must not use it to build filenames either.
         self._manifest('{"schema":1,"id":"../evil","name":"p","version":"1.0.0"}')
         self.assertIn("id", self._report())
 
     def test_version_that_escapes_the_output_directory_is_reported(self):
-        # PluginManifestTest.invalidSemanticVersionRejected 里的 "1.0";"../oops" 更糟。
+        # "1.0" in PluginManifestTest.invalidSemanticVersionRejected; "../oops" is even worse.
         self._manifest('{"schema":1,"id":"com.probe.broken","name":"p","version":"../oops"}')
         self.assertIn("version", self._report())
 
@@ -188,7 +188,7 @@ class FilenameFieldTest(BrokenManifestTest):
         self.assertIn("id", self._report())
 
     def test_the_real_plugins_still_build(self):
-        # 卡形状不能把仓库里现有的插件挡在外面:两个官方插件的清单都要过。
+        # The card shape must not shut out the plugins already in the repo: both official plugins' manifests must pass.
         for name in ("com.mika.purge-lite", "mika.translate"):
             manifest = os.path.join(os.path.dirname(os.path.abspath(__file__)), name, "manifest.json")
             self.assertTrue(os.path.isfile(manifest), manifest)
@@ -199,11 +199,11 @@ class FilenameFieldTest(BrokenManifestTest):
 
 
 class DuplicateIdTest(unittest.TestCase):
-    """两个插件目录声明同一个 id,产物文件名就相同,后打的静默盖掉先打的。
+    """Two plugin directories declaring the same id produce the same artifact filename, so the later build silently overwrites the earlier one.
 
-    dist 里只剩一个包,而打包的人看不出少了一个插件 —— 盖掉发生在写文件的时候,没有任何
-    报错。App 侧 id 是全局唯一的(files/plugins/<id>/),所以重名是清单的问题,不是产物
-    可以合并的。
+    Only one package is left in dist, and whoever built it cannot tell a plugin is missing — the overwrite happens at write time, with no
+    error. On the App side the id is globally unique (files/plugins/<id>/), so a duplicate name is a manifest problem, not something the artifacts
+    can be merged.
     """
 
     def setUp(self):
@@ -217,7 +217,7 @@ class DuplicateIdTest(unittest.TestCase):
 
     def test_the_second_plugin_is_reported_not_silently_merged(self):
         make_plugin(self.root, name="com.probe.alpha", version="1.0.0")
-        # 目录名不同、清单里的 id 相同 —— 这正是复制目录改版本时最容易发生的事。
+        # Different directory names but the same id in the manifest — exactly what happens when copying a directory and changing its version.
         make_plugin(self.root, name="com.probe.beta", version="2.0.0")
         with open(os.path.join(self.root, "com.probe.beta", "manifest.json"), "w",
                   encoding="utf-8") as f:

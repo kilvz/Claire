@@ -21,7 +21,7 @@ class AnswerCarryTest {
         assertTrue(AnswerCarry.isBody("1. 甲\n2. 乙"))
     }
 
-    // 多行、很长的进度说明不是正文:不能接到回答前面
+    // A multi-line, very long progress note is not a body: it must not be prepended to the answer
     @Test fun multiLineProgressNoteIsNotABody() {
         val note = "已打开设置。\n现在核对 WLAN 页面上列出的已连接网络名称和信号强度,确认和用户说的是同一个网络,再决定下一步要不要切换到另一个网络或者忘记当前网络重新连接。"
         assertTrue(!AnswerCarry.isBody(note))
@@ -39,7 +39,7 @@ class AnswerCarryTest {
         assertEquals("好了", AnswerCarry.merge(null, "好了"))
     }
 
-    // 整段循环:表格写在最后一次调用旁边、收尾只说「如上」,交出的回答带着表格(核对退回后再交也一样);中间隔了一次没写正文的调用就不接
+    // Whole loop: the table is written next to the last call and the wrap-up only says "as above", so the delivered answer carries the table (same when it is delivered again after a check sends it back); if a call with no body text sits in between, it is not carried
     @Test fun loopCarriesTheBodyWrittenWithTheLastCall() = runTest {
         fun withText(id: String, text: String) = ModelReply(listOf(Part.Text(text), Part.ToolCall(id, "phone_list_apps", "{}")), StopReason.ToolUse, null)
         val bare = ModelReply(listOf(Part.ToolCall("c2", "phone_list_apps", "{}")), StopReason.ToolUse, null)

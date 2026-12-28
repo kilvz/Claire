@@ -3,7 +3,7 @@
     <string name="viewer_no_open_app">بۇ ھۆججەتنى ئاچالايدىغان ئەپ يوق</string>
     <string name="viewer_no_share_app">بۇ ھۆججەتنى ھەمبەھىرلىيەلەيدىغان ئەپ يوق</string>
     <string name="viewer_open_elsewhere">باشقا ئەپ بىلەن ئېچىش</string>
-    <string name="viewer_unsupported">بۇ ھۆججەتنى مۇكا ئىچىدە كۆرگىلى بولمايدۇ.</string>
+    <string name="viewer_unsupported">بۇ ھۆججەتنى Claire ئىچىدە كۆرگىلى بولمايدۇ.</string>
     <string name="viewer_read_error">بۇ ھۆججەتنى ئوقۇغاندا خاتالىق كۆرۈلدى.</string>
     <string name="viewer_page">%1$d-بەت</string>
     <string name="viewer_truncated">ھۆججەت چوڭراق بولغاچقا، پەقەت ئالدىنقى بىر قىسمىلا كۆرسىتىلدى.</string>

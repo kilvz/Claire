@@ -13,7 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
-/** 列模型失败的原因:按失败类型取当前界面语言的资源,不用 [ListFailure] 自带的中文。 */
+/** Lists model failure reasons: picks resources in the current UI language by failure type, rather than the Chinese text built into [ListFailure]. */
 class ModelsCopyListFailureTest {
     @get:Rule val english = EnglishTexts()
 
@@ -27,7 +27,7 @@ class ModelsCopyListFailureTest {
         "values-tr" to Locale.forLanguageTag("tr"),
         "values-ar" to Locale.forLanguageTag("ar"),
         "values-fa" to Locale.forLanguageTag("fa"),
-        // 印尼语的资源文件夹沿用安卓的旧语言代码 in
+        // The Indonesian resource folder keeps Android's legacy language code in
         "values-in" to Locale.forLanguageTag("id"),
         "values-vi" to Locale.forLanguageTag("vi"),
     )
@@ -62,7 +62,7 @@ class ModelsCopyListFailureTest {
         }
     }
 
-    /** 日语本来就用汉字,只查它不再是 core 的原文。 */
+    /** Japanese already uses Han characters, so only check that it is no longer the core original text. */
     @Test fun otherLanguagesDoNotShowTheChineseOriginal() {
         val folders = others + ("values-ja" to Locale.JAPANESE) + ("values-b+zh+Hant" to Locale.TRADITIONAL_CHINESE)
         for ((folder, locale) in folders) {

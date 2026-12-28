@@ -116,7 +116,7 @@ class VoiceAdapterRegistryTest {
     private val existingAccount = ResolvedAccount.ExistingProvider(
         provider = provider,
         credentials = VoiceCredentials(apiKey = "provider-key"),
-        headers = mapOf("User-Agent" to "Mika/test", "X-Session" to "voice-session"),
+        headers = mapOf("User-Agent" to "Claire/test", "X-Session" to "voice-session"),
         keyRevision = 0L,
     )
     private val ownedAccount = ResolvedAccount.VoiceOwned("owned-secret", VoiceCredentials(apiKey = "owned-key"))
@@ -144,7 +144,7 @@ class VoiceAdapterRegistryTest {
                 java.io.File("/nonexistent"), com.wangzan101.mika.voice.model.adapters.FakeOnDeviceBackend(),
             ),
         )
-        // 本机语音包要用 App 的文件目录,不在不依赖设备的默认列表里,由 VoiceModelEnvironment.get 加上
+        // On-device voice packs need the app's files directory, so they are not in the device-independent default list; VoiceModelEnvironment.get adds them
         assertTrue(VoiceAdapterRegistry.defaultSttAdapters().none { it.protocol == SttProtocol.OnDevice })
 
         SttProtocol.entries.forEach { protocol ->
@@ -357,7 +357,7 @@ class VoiceAdapterRegistryTest {
             val request = server.takeRequest()
             assertEquals("/v1/audio/speech", request.path)
             assertEquals("Bearer provider-key", request.getHeader("Authorization"))
-            assertEquals("Mika/test", request.getHeader("User-Agent"))
+            assertEquals("Claire/test", request.getHeader("User-Agent"))
             assertEquals("voice-session", request.getHeader("X-Session"))
             assertTrue(request.body.readUtf8().contains("\"model\":\"voice-1\""))
         } finally {
@@ -387,7 +387,7 @@ class VoiceAdapterRegistryTest {
             val request = server.takeRequest()
             assertEquals("/v1beta/models/gemini-voice:generateContent", request.path)
             assertEquals("provider-key", request.getHeader("x-goog-api-key"))
-            assertEquals("Mika/test", request.getHeader("User-Agent"))
+            assertEquals("Claire/test", request.getHeader("User-Agent"))
             val body = request.body.readUtf8()
             assertTrue(body.contains("\"responseModalities\":[\"AUDIO\"]"))
             assertTrue(body.contains("\"voiceName\":\"Kore\""))

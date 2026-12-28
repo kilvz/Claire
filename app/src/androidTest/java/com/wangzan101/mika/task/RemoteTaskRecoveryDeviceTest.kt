@@ -56,7 +56,7 @@ class RemoteTaskRecoveryDeviceTest {
     @Test fun versionOneReceiptsUpgradeWithoutLosingResultsOrSingleUseFileRequests() {
         val name = "receipts-migration-" + UUID.randomUUID()
         val now = System.currentTimeMillis()
-        val item = com.wangzan101.mika.cap.sandbox.SharedFile("result.csv", 3, "Downloads/Mika", "content://exports/7")
+        val item = com.wangzan101.mika.cap.sandbox.SharedFile("result.csv", 3, "Downloads/Claire", "content://exports/7")
         val task = RemoteTask("files", "mcp-files", "original goal", now, null)
         try {
             app.openOrCreateDatabase(name, 0, null).use { db ->
@@ -68,7 +68,7 @@ class RemoteTaskRecoveryDeviceTest {
             }
             RemoteTaskReceipts(app, name).use { store ->
                 assertEquals(TaskState.Cancelled, store.find("legacy")!!.state)
-                // v1 的旧任务没有归属,不再让第一台读到它的电脑认领
+                // Legacy v1 tasks have no owner; the first computer to read them no longer claims them
                 assertNull(store.find("legacy", owner = "one"))
                 store.insert(task.copy(owner = "one"), true, fileRequest = "original files")
                 store.finish(task.id, TaskState.Cancelled, emptyList(), runId = "saved-run")
@@ -193,7 +193,7 @@ class RemoteTaskRecoveryDeviceTest {
             val conversation = tasks.first().conversation
             chat = conversation
             assertTrue(tasks.all { it.id == id && it.conversation == conversation })
-            // 晚到的重试(和 HTTP 接口同一个入口)拿到的还是这一件
+            // A late retry (same entry point as the HTTP API) still gets this same task
             assertEquals(id, service.start(goal, null, id).id)
             for ((otherGoal, thread) in listOf("other" to null, goal to conversation)) {
                 val error = runCatching { service.start(otherGoal, thread, id) }.exceptionOrNull() as RemoteTaskError

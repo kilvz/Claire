@@ -2,7 +2,7 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<title>首次打开 · 配置模型：主模型放在哪</title>
+<title>First launch · Configure model: where the main model lives</title>
 <style>
   :root{--bg:#f2f2f4;--card:#fff;--ink:#1c1c1e;--ink2:#8a8a8e;--ink3:#aeaeb2;--line:#ececef;--accent:#2f7cf6;--warn:#c27a12}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -59,165 +59,165 @@
 </style>
 </head>
 <body>
-<h1>首次打开 · 配置模型：「主模型」放在哪</h1>
-<p class="sub">现在「主模型 / 看图模型」这张卡在近三十家服务商列表的最底下，要滑五屏才看到。可是还没连服务商时这张卡什么也选不了（写着「先添加一个服务商」），连好一家以后主模型又是自动选好的。所以改法是：<b>没连服务商时不放这张卡，连好以后它就紧跟在服务商下面，一屏就能看到</b>。手机里可以上下滚。底部的「稍后再说」是上一个 demo 的改动，一起画上了。</p>
+<h1>First launch · Configure models: where the "main model" goes</h1>
+<p class="sub">Right now the "Main model / Vision model" card sits at the very bottom of a list of nearly thirty providers — you have to scroll five screens to see it. But before any provider is connected, this card can't select anything (it says "Add a provider first"), and once you connect one, the main model is already picked automatically. So the change is: <b>don't show this card when no provider is connected; once one is connected, it sits right below the providers, visible on one screen</b>. The phone view scrolls up and down. The "Later" at the bottom is a change from the previous demo, drawn in here too.</p>
 
 <div class="flow">
 
-<!-- 现在 -->
+<!-- Now -->
 <div class="col">
-  <div class="label">现在 · 还没连服务商<small>卡在最底下</small></div>
+  <div class="label">Now · No provider connected yet<small>Card at the very bottom</small></div>
   <div class="phone">
     <div class="status"><span>02:20</span><span>100%</span></div>
-    <div class="top"><span class="back">‹</span><div class="t">配置模型</div></div>
+    <div class="top"><span class="back">‹</span><div class="t">Configure models</div></div>
     <div class="scroll">
-      <div class="lead">Mika 用你自己的模型服务来思考。先连一家服务商，再给每件事选模型。</div>
-      <div class="search">⌕ 搜服务商名字</div>
-      <div class="chips"><span class="chip on">全部</span><span class="chip">聊天</span><span class="chip">出图</span><span class="chip">视频</span><span class="chip">语音</span></div>
-      <div class="ways"><span class="way">用账号登录</span><span class="way">本地模型</span><span class="way">自定义接口</span></div>
+      <div class="lead">Claire thinks using your own model service. Connect a provider first, then pick a model for each task.</div>
+      <div class="search">⌕ Search provider names</div>
+      <div class="chips"><span class="chip on">All</span><span class="chip">Chat</span><span class="chip">Image</span><span class="chip">Video</span><span class="chip">Voice</span></div>
+      <div class="ways"><span class="way">Sign in with account</span><span class="way">Local models</span><span class="way">Custom endpoint</span></div>
       <div class="card">
-        <div class="row"><div class="m"><div class="n">DeepSeek</div><div class="d">能用来：聊天 · 搜索</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">通义千问 · 阿里云百炼</div><div class="d">能用来：聊天 · 出图 · 视频 · 听 · 说</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">火山方舟</div><div class="d">能用来：聊天 · 出图 · 视频 · 听 · 说 · 实时</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">智谱</div><div class="d">能用来：聊天 · 出图 · 视频 · 听 · 说</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">Kimi</div><div class="d">能用来：聊天</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">硅基流动</div><div class="d">能用来：聊天 · 出图 · 视频 · 听 · 说</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">MiniMax</div><div class="d">能用来：聊天 · 出图 · 视频 · 说</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">阶跃星辰</div><div class="d">能用来：聊天</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">腾讯混元 · 腾讯云</div><div class="d">能用来：聊天 · 听 · 说</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">百度千帆</div><div class="d">能用来：聊天</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">OpenAI</div><div class="d">能用来：聊天 · 出图 · 视频 · 听 · 说 · 实时</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">Google Gemini</div><div class="d">能用来：聊天 · 出图 · 听 · 说 · 搜索</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">Anthropic</div><div class="d">能用来：聊天</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">xAI</div><div class="d">能用来：聊天 · 出图 · 视频</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">Mistral</div><div class="d">能用来：聊天</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">Groq</div><div class="d">能用来：聊天</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">OpenRouter</div><div class="d">能用来：聊天</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">……另外 12 家</div><div class="d">OpenCode Go、Cloudflare、ElevenLabs、可灵、You.com……</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">DeepSeek</div><div class="d">Works for: Chat · Search</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Qwen · Alibaba Cloud Model Studio</div><div class="d">Works for: Chat · Image · Video · Listen · Speak</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Volcengine Ark</div><div class="d">Works for: Chat · Image · Video · Listen · Speak · Realtime</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Zhipu AI</div><div class="d">Works for: Chat · Image · Video · Listen · Speak</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Kimi</div><div class="d">Works for: Chat</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">SiliconFlow</div><div class="d">Works for: Chat · Image · Video · Listen · Speak</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">MiniMax</div><div class="d">Works for: Chat · Image · Video · Speak</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">StepFun</div><div class="d">Works for: Chat</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Tencent Hunyuan · Tencent Cloud</div><div class="d">Works for: Chat · Listen · Speak</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Baidu Qianfan</div><div class="d">Works for: Chat</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">OpenAI</div><div class="d">Works for: Chat · Image · Video · Listen · Speak · Realtime</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Google Gemini</div><div class="d">Can be used for: chat · images · listen · speak · search</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Anthropic</div><div class="d">Can be used for: chat</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">xAI</div><div class="d">Can be used for: chat · images · video</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Mistral</div><div class="d">Can be used for: chat</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Groq</div><div class="d">Can be used for: chat</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">OpenRouter</div><div class="d">Can be used for: chat</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">…and 12 more</div><div class="d">OpenCode Go, Cloudflare, ElevenLabs, Kling, You.com…</div></div><span class="chev">›</span></div>
       </div>
       <div class="card mark">
-        <div class="row"><div class="tile">✦</div><div class="m"><div class="n">主模型</div><div class="d">先添加一个服务商</div></div><span class="val">未设置</span><span class="chev">›</span></div>
-        <div class="row"><div class="tile">◉</div><div class="m"><div class="n">看图模型</div><div class="d">只靠文字读屏</div></div><span class="val">不用</span><span class="chev">›</span></div>
+        <div class="row"><div class="tile">✦</div><div class="m"><div class="n">Main model</div><div class="d">Add a provider first</div></div><span class="val">Not set</span><span class="chev">›</span></div>
+        <div class="row"><div class="tile">◉</div><div class="m"><div class="n">Vision model</div><div class="d">Text-only screen reading</div></div><span class="val">Off</span><span class="chev">›</span></div>
       </div>
-      <div class="note" style="text-align:center">只有主模型必须选，看图模型可以以后再说。</div>
+      <div class="note" style="text-align:center">Only the main model is required; the vision model can wait.</div>
     </div>
-    <div class="scrollbadge">往下滑到底 ↓</div>
+    <div class="scrollbadge">Scroll to the bottom ↓</div>
     <div class="bottom">
       <div class="dots"><i></i><i class="on"></i><i></i></div>
-      <div class="btn off">下一步</div>
+      <div class="btn off">Next</div>
     </div>
   </div>
-  <div class="hint">滑到最底下才看到虚线框里的卡；这时它还选不了，点进去也只会让你先添加服务商。</div>
+  <div class="hint">You only see the card in the dashed box once you scroll all the way down; at this point it can't be selected yet — tapping it just asks you to add a provider first.</div>
 </div>
 
-<!-- 改后 A -->
+<!-- After change A -->
 <div class="col">
-  <div class="label">改后 · 还没连服务商<small>只做一件事：选一家</small></div>
+  <div class="label">After · No provider connected yet<small>Just one thing: pick one</small></div>
   <div class="phone">
     <div class="status"><span>02:20</span><span>100%</span></div>
-    <div class="top"><span class="back">‹</span><div class="t">配置模型</div></div>
+    <div class="top"><span class="back">‹</span><div class="t">Configure model</div></div>
     <div class="scroll">
-      <div class="lead mark" style="padding:2px 4px">Mika 用你自己的模型服务来思考。先连一家服务商，连好后会自动选好主模型。</div>
-      <div class="search">⌕ 搜服务商名字</div>
-      <div class="chips"><span class="chip on">全部</span><span class="chip">聊天</span><span class="chip">出图</span><span class="chip">视频</span><span class="chip">语音</span></div>
-      <div class="ways"><span class="way">用账号登录</span><span class="way">本地模型</span><span class="way">自定义接口</span></div>
+      <div class="lead mark" style="padding:2px 4px">Claire thinks using your own model service. Connect a provider first, and the main model will be picked automatically once connected.</div>
+      <div class="search">⌕ Search provider names</div>
+      <div class="chips"><span class="chip on">All</span><span class="chip">Chat</span><span class="chip">Image</span><span class="chip">Video</span><span class="chip">Voice</span></div>
+      <div class="ways"><span class="way">Sign in with account</span><span class="way">Local model</span><span class="way">Custom endpoint</span></div>
       <div class="card">
-        <div class="row"><div class="m"><div class="n">DeepSeek</div><div class="d">能用来：聊天 · 搜索</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">通义千问 · 阿里云百炼</div><div class="d">能用来：聊天 · 出图 · 视频 · 听 · 说</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">火山方舟</div><div class="d">能用来：聊天 · 出图 · 视频 · 听 · 说 · 实时</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">智谱</div><div class="d">能用来：聊天 · 出图 · 视频 · 听 · 说</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">Kimi</div><div class="d">能用来：聊天</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">硅基流动</div><div class="d">能用来：聊天 · 出图 · 视频 · 听 · 说</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">MiniMax</div><div class="d">能用来：聊天 · 出图 · 视频 · 说</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="m"><div class="n">……其余照旧</div><div class="d">列表本身不动</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">DeepSeek</div><div class="d">Can be used for: Chat · Search</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Qwen · Alibaba Cloud Bailian</div><div class="d">Can be used for: Chat · Image · Video · Listen · Speak</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Volcengine Ark</div><div class="d">Can be used for: Chat · Image · Video · Listen · Speak · Realtime</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Zhipu</div><div class="d">Can be used for: Chat · Image · Video · Listen · Speak</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Kimi</div><div class="d">Can be used for: Chat</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">SiliconFlow</div><div class="d">Can be used for: Chat · Image · Video · Listen · Speak</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">MiniMax</div><div class="d">Can be used for: Chat · Image · Video · Speak</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">…the rest as before</div><div class="d">The list itself is unchanged</div></div><span class="chev">›</span></div>
       </div>
-      <div class="gone">原来列表最底下的「主模型 / 看图模型」卡和那句「只有主模型必须选…」，这时不放了：还没服务商，什么也选不了。</div>
+      <div class="gone">The "Main model / Vision model" card that used to sit at the very bottom of the list, and the line "Only the main model is required…", are not shown here: there's no provider yet, so nothing can be selected.</div>
     </div>
     <div class="bottom">
       <div class="dots"><i></i><i class="on"></i><i></i></div>
-      <div class="btn off">下一步</div>
-      <div class="btn text">稍后再说</div>
+      <div class="btn off">Next</div>
+      <div class="btn text">Maybe later</div>
     </div>
   </div>
-  <div class="hint">开头那句改一下，说明连好以后主模型会自动选，不用自己再找。</div>
+  <div class="hint">Change the opening line to say that once connected, the main model is picked automatically — no need to look for it yourself.</div>
 </div>
 
-<!-- 改后 B -->
+<!-- After change B -->
 <div class="col">
-  <div class="label">改后 · 连好一家以后<small>主模型就在第二张卡</small></div>
+  <div class="label">After · once one provider is connected<small>the main model sits on the second card</small></div>
   <div class="phone">
     <div class="status"><span>02:24</span><span>100%</span></div>
-    <div class="top"><span class="back">‹</span><div class="t">配置模型</div></div>
+    <div class="top"><span class="back">‹</span><div class="t">Configure models</div></div>
     <div class="scroll">
-      <div class="lead">Mika 用你自己的模型服务来思考。先连一家服务商，连好后会自动选好主模型。</div>
+      <div class="lead">Claire thinks using your own model service. Connect a provider first, and the main model will be picked automatically once you're connected.</div>
       <div class="card">
-        <div class="row"><div class="m"><div class="n">DeepSeek</div><div class="d">已连接 · 6 个模型 · 主模型在用</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="tile acc">＋</div><div class="m"><div class="n">添加服务商</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">DeepSeek</div><div class="d">Connected · 6 models · main model in use</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="tile acc">＋</div><div class="m"><div class="n">Add provider</div></div><span class="chev">›</span></div>
       </div>
-      <div class="note">API Key 只保存在这台手机上，加密存放。</div>
+      <div class="note">The API Key is stored only on this phone, encrypted.</div>
       <div class="card mark">
-        <div class="row"><div class="tile">✦</div><div class="m"><div class="n">主模型</div><div class="d">DeepSeek</div></div><span class="val mono">deepseek-v4-pro</span><span class="chev">›</span></div>
-        <div class="row"><div class="tile">◉</div><div class="m"><div class="n">看图模型</div><div class="d">只靠文字读屏</div></div><span class="val">不用</span><span class="chev">›</span></div>
+        <div class="row"><div class="tile">✦</div><div class="m"><div class="n">Main model</div><div class="d">DeepSeek</div></div><span class="val mono">deepseek-v4-pro</span><span class="chev">›</span></div>
+        <div class="row"><div class="tile">◉</div><div class="m"><div class="n">Vision model</div><div class="d">Reads screen text only</div></div><span class="val">Not used</span><span class="chev">›</span></div>
       </div>
-      <div class="note">只有主模型必须选，看图模型可以以后再说。</div>
+      <div class="note">Only the main model is required; the vision model can wait.</div>
     </div>
     <div class="bottom">
       <div class="dots"><i></i><i class="on"></i><i></i></div>
-      <div class="btn">下一步</div>
-      <div class="btn text">稍后再说</div>
+      <div class="btn">Next</div>
+      <div class="btn text">Later</div>
     </div>
   </div>
-  <div class="hint">这一屏和现在连好后的样子一样（服务商卡下面就是主模型卡），不改。连好以后目录收起来了，主模型本来就在一屏里。</div>
+  <div class="hint">This screen is the same as the current connected state (the main model card sits right below the provider card), unchanged. Once connected, the catalog is collapsed, and the main model is already on one screen.</div>
 </div>
 
-<!-- 改后 C -->
+<!-- After change C -->
 <div class="col">
-  <div class="label">改后 · 连好了但推荐模型没试通过<small>也不改</small></div>
+  <div class="label">After · Connected, but the recommended model didn't pass the test<small>unchanged too</small></div>
   <div class="phone">
     <div class="status"><span>02:24</span><span>100%</span></div>
-    <div class="top"><span class="back">‹</span><div class="t">配置模型</div></div>
+    <div class="top"><span class="back">‹</span><div class="t">Configure model</div></div>
     <div class="scroll">
-      <div class="lead">Mika 用你自己的模型服务来思考。先连一家服务商，连好后会自动选好主模型。</div>
+      <div class="lead">Claire thinks using your own model service. Connect a provider first, and the main model will be picked automatically once connected.</div>
       <div class="card">
-        <div class="row"><div class="m"><div class="n">Kimi</div><div class="d">已连接 · 9 个模型</div></div><span class="chev">›</span></div>
-        <div class="row"><div class="tile acc">＋</div><div class="m"><div class="n">添加服务商</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="m"><div class="n">Kimi</div><div class="d">Connected · 9 models</div></div><span class="chev">›</span></div>
+        <div class="row"><div class="tile acc">＋</div><div class="m"><div class="n">Add provider</div></div><span class="chev">›</span></div>
       </div>
-      <div class="note warn">推荐的模型没试通过：额度不足。可以换一个模型试试。</div>
-      <div class="pick">选主模型</div>
-      <div class="note">API Key 只保存在这台手机上，加密存放。</div>
+      <div class="note warn">The recommended model failed the test: insufficient quota. Try another model.</div>
+      <div class="pick">Choose main model</div>
+       <div class="note">The API Key is stored only on this phone, encrypted.</div>
       <div class="card">
-        <div class="row"><div class="tile">✦</div><div class="m"><div class="n">主模型</div><div class="d">点这里选一个</div></div><span class="val">未设置</span><span class="chev">›</span></div>
-        <div class="row"><div class="tile">◉</div><div class="m"><div class="n">看图模型</div><div class="d">只靠文字读屏</div></div><span class="val">不用</span><span class="chev">›</span></div>
+        <div class="row"><div class="tile">✦</div><div class="m"><div class="n">Main model</div><div class="d">Tap to choose one</div></div><span class="val">Not set</span><span class="chev">›</span></div>
+        <div class="row"><div class="tile">◉</div><div class="m"><div class="n">Vision model</div><div class="d">Text-only screen reading</div></div><span class="val">None</span><span class="chev">›</span></div>
       </div>
-      <div class="note">只有主模型必须选，看图模型可以以后再说。</div>
+       <div class="note">Only the main model is required; the vision model can wait.</div>
     </div>
     <div class="bottom">
       <div class="dots"><i></i><i class="on"></i><i></i></div>
-      <div class="btn off">下一步</div>
-      <div class="btn text">稍后再说</div>
+      <div class="btn off">Next</div>
+      <div class="btn text">Maybe later</div>
     </div>
   </div>
-  <div class="hint">没试通过时说原因、给「选主模型」，这是现在就有的；主模型卡同样在一屏里。（红字原因是示意，实际是服务商返回的错误。）</div>
+  <div class="hint">When a test fails, it shows the reason and offers "Choose main model" — that's already there today; the main model card is also on one screen. (The red reason text is illustrative; in reality it's the error returned by the provider.)</div>
 </div>
 
 </div>
 
 <div class="notes">
-  <h2>改动（只在首次打开的配置模型这一页）</h2>
+  <h2>Changes (only on this first-open model setup page)</h2>
   <ul>
-    <li><b>还没连服务商时，不放「主模型 / 看图模型」卡，也不放下面那句「只有主模型必须选…」</b>。这时它选不了，放在最底下只会让人以为还漏了一步。</li>
-    <li><b>开头那句改成「先连一家服务商，连好后会自动选好主模型」</b>：现在写的「再给每件事选模型」，让人以为还要自己一个个选；其实连好一家，Mika 会先让推荐的模型试调用一次，通过了就自动设为主模型。13 种语言跟着改。</li>
+    <li><b>Before a provider is connected, don't show the "Main model / Vision model" card, and don't show the line below it, "Only the main model must be chosen…"</b>. At this point it can't be chosen; putting it at the bottom only makes people think they missed a step.</li>
+    <li><b>Change the opening line to "Connect a provider first; once connected, the main model is chosen automatically"</b>: the current "then pick a model for each task" makes people think they have to choose each one themselves; in fact, once a provider is connected, Claire first has the recommended model make a test call, and if it passes, sets it as the main model automatically. Update all 13 languages accordingly.</li>
   </ul>
-  <h2>不改的</h2>
+  <h2>Unchanged</h2>
   <ul>
-    <li>连好一家以后，页面已经是「服务商卡 → 主模型卡」，一屏看得全，照旧。</li>
-    <li>推荐的模型没试通过时的原因和「选主模型」，照旧。</li>
-    <li>设置 › 模型页（不是首次打开时）不动。</li>
+    <li>After a provider is connected, the page is already "provider card → main model card", all visible in one screen — unchanged.</li>
+    <li>The reason shown when the recommended model fails its test call, and "Choose main model", stay as they are.</li>
+    <li>Settings › Models page (when not first opening) is untouched.</li>
   </ul>
-  <h2>考虑过、没选的</h2>
+  <h2>Considered but not chosen</h2>
   <ul>
-    <li>把主模型卡挪到列表最上面：还没服务商时，最上面放一张选不了的卡，挡住真正要点的服务商列表。</li>
-    <li>把「主模型：xxx」写进底部「下一步」旁边：连好以后它本来就在一屏里，没必要再多一处。</li>
+    <li>Move the main model card to the top of the list: before any provider is connected, an unselectable card at the top would block the provider list you actually need to tap.</li>
+    <li>Put 「Main model: xxx」 at the bottom next to 「Next」: once connected it's already on one screen, so there's no need for another spot.</li>
   </ul>
 </div>
 </body>

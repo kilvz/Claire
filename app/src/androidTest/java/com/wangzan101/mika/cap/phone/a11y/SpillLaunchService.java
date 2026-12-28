@@ -23,7 +23,7 @@ public class SpillLaunchService extends Service {
         String dialog = intent != null ? intent.getStringExtra(SpillTestActivity.EXTRA_DIALOG) : null;
         String component = auth != null ? auth : dialog;
         if (component != null) {
-            // Dialog-styled or full-screen sign-in page: lands on the user's home screen. The test package itself has a page on Mika's display,
+            // Dialog-styled or full-screen sign-in page: lands on the user's home screen. The test package itself has a page on Claire's display,
             // so when no display is specified the system puts it there too; when a background process has no page on the home screen, the system places it on the home screen by default, so we specify the home screen the same way here.
             Intent launch = new Intent().setComponent(new ComponentName(getPackageName(), component))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

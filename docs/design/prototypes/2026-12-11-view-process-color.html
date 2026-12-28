@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>「查看过程」改成同一行的灰色</title>
+<title>Make “View process” gray on the same line</title>
 <style>
   :root { --bg:#F2F2F4; --surface:#fff; --ink:#1C1C1E; --ink2:#5F6068; --ink3:#9A9BA3; --hair:rgba(0,0,0,.07); --accent:#0A7CFF; --bad:#E5483D; --ok:#2E9E5B; --okSoft:#E3F4EA; --bubble:#E8F1FF; }
   body { margin:0; background:#dfe0e4; font:15px/1.45 -apple-system, "PingFang SC", "Noto Sans SC", sans-serif; color:var(--ink); }
@@ -30,36 +30,36 @@
 </style>
 </head>
 <body>
-<h1>「查看过程」改成和同一行一样的灰色</h1>
-<p class="sub">只改颜色：办完的那一行，和还在办的卡片底部。「停止」还是红色。</p>
+<h1>Change "View process" to the same gray as the rest of the row</h1>
+<p class="sub">Color only: the completed row, and the bottom of the in-progress card. "Stop" stays red.</p>
 <div class="pair">
   <div class="col">
-    <h2>现在</h2>
+<h2>Now</h2>
     <div class="phone">
-      <div class="user">记住我的车牌号是沪A12345，然后把媒体音量调大两格</div>
-      <div class="reply">好，我这就去做。</div>
-      <div class="label">办完的一行</div>
-      <div class="done"><span class="tick">✓</span><span class="facts">记住车牌号 · 办好了 · 1:52</span><span class="blue">查看过程 ›</span></div>
-      <div class="done"><span class="tick">✓</span><span class="facts">调高媒体音量两格 · 办好了 · 1:48</span><span class="blue">查看过程 ›</span></div>
-      <div class="label">还在办的卡片</div>
+<div class="user">Remember my license plate is Shanghai A12345, then turn the media volume up two notches</div>
+<div class="reply">Okay, I'll do that now.</div>
+<div class="label">Completed row</div>
+<div class="done"><span class="tick">✓</span><span class="facts">License plate remembered · Done · 1:52</span><span class="blue">View process ›</span></div>
+<div class="done"><span class="tick">✓</span><span class="facts">Media volume raised two notches · Done · 1:48</span><span class="blue">View process ›</span></div>
+      <div class="label">Cards still in progress</div>
       <div class="card">
-        <div class="top"><span class="title">整理相册</span><span class="tag">在办</span><div class="goal">把上周的截图移到「截图」相册</div></div>
-        <div class="bar"><span class="stop">停止</span><span class="blue">查看过程 ›</span></div>
+<div class="top"><span class="title">Organize photos</span><span class="tag">In progress</span><div class="goal">Move last week's screenshots to the "Screenshots" album</div></div>
+         <div class="bar"><span class="stop">Stop</span><span class="blue">View process ›</span></div>
       </div>
     </div>
   </div>
   <div class="col">
-    <h2>改后</h2>
+     <h2>After</h2>
     <div class="phone">
-      <div class="user">记住我的车牌号是沪A12345，然后把媒体音量调大两格</div>
-      <div class="reply">好，我这就去做。</div>
-      <div class="label">办完的一行</div>
-      <div class="done"><span class="tick">✓</span><span class="facts">记住车牌号 · 办好了 · 1:52</span><span class="gray">查看过程 ›</span></div>
-      <div class="done"><span class="tick">✓</span><span class="facts">调高媒体音量两格 · 办好了 · 1:48</span><span class="gray">查看过程 ›</span></div>
-      <div class="label">还在办的卡片</div>
+       <div class="user">Remember my license plate is SH-A12345, then turn the media volume up two notches</div>
+       <div class="reply">Okay, I'll do that now.</div>
+       <div class="label">Completed row</div>
+       <div class="done"><span class="tick">✓</span><span class="facts">Saved license plate · Done · 1:52</span><span class="gray">View process ›</span></div>
+       <div class="done"><span class="tick">✓</span><span class="facts">Turned media volume up two notches · Done · 1:48</span><span class="gray">View process ›</span></div>
+       <div class="label">Card still in progress</div>
       <div class="card">
-        <div class="top"><span class="title">整理相册</span><span class="tag">在办</span><div class="goal">把上周的截图移到「截图」相册</div></div>
-        <div class="bar"><span class="stop">停止</span><span class="gray">查看过程 ›</span></div>
+        <div class="top"><span class="title">Organize photos</span><span class="tag">In progress</span><div class="goal">Move last week's screenshots to the “Screenshots” album</div></div>
+        <div class="bar"><span class="stop">Stop</span><span class="gray">View process ›</span></div>
       </div>
     </div>
   </div>

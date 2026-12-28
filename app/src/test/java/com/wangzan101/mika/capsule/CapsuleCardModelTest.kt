@@ -229,17 +229,17 @@ class CapsuleCardModelTest {
         assertEquals(CardView.Kept(kept), CapsuleCards.of(emptyList(), null, idle = fresh, kept = kept))
     }
 
-    /** 跟着的对话里的任务结束了:卡片留在它的结果上,不被用户此刻在的那个对话的空闲卡片换掉。 */
+    /** The task in the followed conversation has ended: the card stays on its result and is not replaced by the idle card of the conversation the user is currently in. */
     @Test fun followedEndedRunBeatsTheIdleCardOfTheCurrentConversation() {
         val ended = card("a", TaskState.Succeeded("好了"), CapsuleKind.Done)
         val current = CardView.Chat("c-z", current = true)
         assertEquals("a", keyOf(CapsuleCards.of(listOf(ended), follow = "c-a", idle = current)))
-        // 跟着的对话里已经没有任务:别的对话里已结束的照旧不抢
+        // The followed conversation no longer has a task: an ended task in another conversation still does not take over
         assertEquals(current, CapsuleCards.of(listOf(ended), follow = "c-gone", idle = current))
     }
 
     @Test fun hideHintMentionsTheTileOnlyWhenItCanBeAdded() {
-        // 没打开「允许添加到快捷设置」时只说去设置里打开;打开了也提快捷设置磁贴
+        // When "Allow adding to Quick Settings" is off, only say to turn it on in Settings; when it is on, also mention the Quick Settings tile
         val plain = CardCopy.hiddenHint()
         assertTrue(plain, "设置 › 悬浮胶囊" in plain)
         assertFalse(plain, "磁贴" in plain)

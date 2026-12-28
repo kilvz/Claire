@@ -8,8 +8,8 @@ import org.junit.Test
 import java.net.InetAddress
 
 /**
- * 凭令牌连进来的 AI 都记下来:报的名字、经哪条路、什么时候用过;网页版 AI 的授权另有记录,不记在这。
- * 复制出去的令牌一个 AI 一个,移除就作废;以前共用的令牌、USB 的按名字记。
+ * Record every AI that connects with a token: the name it reports, which route it came through, and when it was last used; web AI authorizations are recorded separately and not here.
+ * Each copied-out token belongs to one AI and is invalidated when removed; previously shared tokens and USB ones are recorded by name.
  */
 class TokenClientsTest {
     private var now = 1_000L
@@ -47,7 +47,7 @@ class TokenClientsTest {
     }
 
     @Test fun twoAisFromOneAddressAreToldApartByUserAgent() {
-        // 经 Tailscale 来的来源是对方公网地址,一台电脑上的两个 AI 地址一样
+        // Sources coming via Tailscale are the peer's public address, so two AIs on one computer share the same address
         mcp(init("claude-code"), ua = "claude-code/2")
         mcp(init("codex-mcp-client"), ua = "codex/1")
         now += 1
@@ -68,7 +68,7 @@ class TokenClientsTest {
     }
 
     @Test fun unknownNamesAreNotRecorded() {
-        // 手机重启后对方没再握手,这次不知道是谁:不记一条没名字的
+        // After a phone restart the peer hasn't handshaken again, so we don't know who it is: don't record a nameless entry
         mcp(PING)
         assertTrue(clients.clients.value.isEmpty())
     }
@@ -96,7 +96,7 @@ class TokenClientsTest {
         assertEquals("", TokenClients.normalize(null))
     }
 
-    // ---- 一个 AI 一个令牌 ----
+    // ---- one AI, one token ----
 
     private val access = RemoteAccess(token = { "shared-token-0123456789-0123456789" }, clock = { now }, grants = clients::grantFor)
 
@@ -108,7 +108,7 @@ class TokenClientsTest {
         val t = clients.newToken()
         assertEquals(401, through(t))
         clients.issue(t, TokenClients.FROM_MESSAGE)
-        // 发出去还没人用的不列
+        // issued but not yet used tokens are not listed
         assertTrue(clients.clients.value.isEmpty())
         assertEquals(200, through(t, init("claude-code")))
         val c = clients.clients.value.single()
@@ -143,7 +143,7 @@ class TokenClientsTest {
         val t = clients.newToken().also { clients.issue(it, TokenClients.FROM_MESSAGE) }
         now += TokenClients.UNUSED_MS + 1
         assertEquals(401, through(t))
-        // 用过的不过期
+        // used tokens do not expire
         val u = clients.newToken().also { clients.issue(it, TokenClients.FROM_MESSAGE) }
         assertEquals(200, through(u))
         now += TokenClients.UNUSED_MS * 2

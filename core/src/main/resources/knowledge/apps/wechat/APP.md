@@ -4,7 +4,7 @@ display: WeChat
 packages: ["com.tencent.mm"]
 aliases: ["WeChat", "weixin", "微信", "wechat"]
 sites: []
-open: 微信
+open: WeChat
 pace: careful
 description: Chat, official accounts and social
 ---

@@ -30,7 +30,7 @@ class RecoverySettingsTest {
         assertEquals(listOf(battery, restore, RecoveryCapability.AutoWirelessDebugging), c.pending)
     }
 
-    /** 设置里不再有这几项的开关:生效记录照常保存,以前亲手关掉的也一律按「要」读回来。 */
+    /** These items no longer have switches in settings: the applied record is still saved as usual, and anything previously turned off by hand is read back as "wanted". */
     @Test fun appliedSurvivesARestartAndEveryCapabilityIsWanted() {
         val prefs = MemoryPrefs()
         RecoverySettings(prefs).save(RecoveryConsent(applied = setOf(a11y, restore), declined = setOf(battery)))

@@ -182,7 +182,7 @@ class ChatScrollToBottomTest {
             vm.openConversation("pip")
             vm.send("正在执行的任务", Prerequisites.Check(emptyList()))
         }
-        // 和服务一样:任务登记进任务列表,带着它所在的对话报状态
+        // Same as the service: the task is registered in the task list and reports status along with the conversation it belongs to
         compose.runOnUiThread {
             active.value = listOf("pip")
             shownTask.value = "pip" to TaskState.Running(step = 1, note = "正在操作手机")

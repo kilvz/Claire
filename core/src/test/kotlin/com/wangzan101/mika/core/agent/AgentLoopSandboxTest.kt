@@ -85,7 +85,7 @@ class AgentLoopSandboxTest {
         assertEquals(2, sb.runs.size)
     }
 
-    // 命令跑成功（退出码 0）只说明命令跑完了，不说明改动落定了（curl、ls 也是 0）：之后老实说没办成的 end_not_done 当场结束、原因照旧，不被反问
+    // A command succeeding (exit code 0) only means it finished, not that the change landed (curl and ls also return 0): a later honest end_not_done ends on the spot with the same reason, without being questioned
     @Test fun endNotDoneAfterASuccessfulCommandEndsAtOnce() = runTest {
         sb.next = { CommandResult(0, false, false, 10, "<html>404</html>", 0, false) }
         val m = FakeModel(cmd("curl -s https://example.com/price"),
@@ -96,7 +96,7 @@ class AgentLoopSandboxTest {
         assertEquals(2, m.requests.size)
     }
 
-    // #1125:采集结果重复,但中间的命令一直在取得新结果:不能按连续无新数据提前收尾
+    // #1125: the collection result repeats, but the commands in between keep producing new results: must not close out early based on consecutive rounds with no new data
     @Test fun commandsMakingProgressKeepRepeatedCollectionFromClosingOut() = runTest {
         val events = mutableListOf<RunEvent>()
         val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }

@@ -9,7 +9,7 @@
     <string name="calls_sim_ask_each_time">كۆڭۈلدىكى SIM بەلگىلەنمەيدۇ</string>
     <string name="calls_task_back_to_edit">قايتىپ ئۆزگەرتىش</string>
     <string name="calls_task_confirm_dial">جەزملەپ تېلېفون قىلىش</string>
-    <string name="calls_task_confirm_note">مۇكا ۋەزىپە جەدۋىلىنى پەقەت مۇشۇ بىر تېلېفون ئۈچۈنلا ئىشلىتىدۇ. جەزملىگەندىن كېيىن تاللانغان SIM بىلەن نومۇر بېسىلىدۇ، ئالاقە تىجارەتچىسى ۋە ھەقىقىي ۋاقىتلىق ئاۋاز ھەققى چىقىشى مۇمكىن.</string>
+    <string name="calls_task_confirm_note">Claire ۋەزىپە جەدۋىلىنى پەقەت مۇشۇ بىر تېلېفون ئۈچۈنلا ئىشلىتىدۇ. جەزملىگەندىن كېيىن تاللانغان SIM بىلەن نومۇر بېسىلىدۇ، ئالاقە تىجارەتچىسى ۋە ھەقىقىي ۋاقىتلىق ئاۋاز ھەققى چىقىشى مۇمكىن.</string>
     <string name="calls_task_constraints">نېمىلەرگە ۋەدە بېرىشكە بولمايدۇ</string>
     <string name="calls_task_context">قوشۇمچە ئەھۋال</string>
     <string name="calls_task_goal">بۇ قېتىم نېمە ئىشنى پۈتتۈرۈش كېرەك؟ (چوقۇم تولدۇرۇلىدۇ)</string>
@@ -30,7 +30,7 @@
     <string name="calls_contacts_tab">ئالاقىداشلار</string>
     <string name="calls_manual_tab">قولدا كىرگۈزۈش</string>
     <string name="calls_contacts_search">ئىسىم ياكى نومۇر ئىزدەش</string>
-    <string name="calls_contacts_permission">مۇكانىڭ ئالاقىداشلارنى ئوقۇشىغا ئىجازەت بەرسىڭىزلا، ئالاقىداش نومۇرىنى تاللىغىلى بولىدۇ. بىۋاسىتە قولدا كىرگۈزسىڭىزمۇ بولىدۇ.</string>
+    <string name="calls_contacts_permission">Claireنىڭ ئالاقىداشلارنى ئوقۇشىغا ئىجازەت بەرسىڭىزلا، ئالاقىداش نومۇرىنى تاللىغىلى بولىدۇ. بىۋاسىتە قولدا كىرگۈزسىڭىزمۇ بولىدۇ.</string>
     <string name="calls_contacts_empty">ئالاقىداشلاردا تاللىغىلى بولىدىغان تېلېفون نومۇرى يوق.</string>
     <string name="calls_contacts_failed">ئالاقىداشلارنى ئوقۇش مەغلۇپ بولدى.</string>
 </resources>

@@ -185,16 +185,16 @@ class AccuracyTest {
         assertEquals(Verification.MISMATCH, run(FakeField("", format = { "${it}设置" }), reacted = true))
     }
 
-    /** 写进去了但字不对 → 先清空(读回确认是空的)再重打一次;清不空最多试 CLEAR_TRIES 次,照旧重打一次、照实回报;全角半角不算不对。 */
+    /** Written but text is wrong → clear first (read back to confirm it's empty) then retype once; if it can't be cleared, try at most CLEAR_TRIES times, still retype once and report honestly; full-width vs half-width doesn't count as wrong. */
     @Test fun wrongTextIsClearedUntilEmptyThenRetypedOnce() {
         var first = true
         val garbled = FakeField("", format = { if (first) { first = false; "WW$it" } else it })
         assertEquals(Verification.MATCH, type(garbled, "WLAN"))
-        assertEquals(3, garbled.writes)   // 打 1 次 + 清空 1 次(读回空)+ 重打 1 次
+        assertEquals(3, garbled.writes)   // 1 type + 1 clear (read back empty) + 1 retype
 
         val stubborn = FakeField("", clearable = false, format = { "${it}设置" })
         assertEquals(Verification.MISMATCH, type(stubborn, "WLAN"))
-        assertEquals(2 + CLEAR_TRIES, stubborn.writes)   // 打 1 次 + 清 CLEAR_TRIES 次 + 重打 1 次:框里留着打好的字
+        assertEquals(2 + CLEAR_TRIES, stubborn.writes)   // 1 type + CLEAR_TRIES clears + 1 retype: the typed text stays in the field
 
         assertEquals(Verification.MATCH, type(FakeField("", format = { "ＷＬＡＮ" }), "WLAN"))
     }
@@ -261,7 +261,7 @@ class AccuracyTest {
         assertEquals(1, f.writes)
     }
 
-    /** 没名字的控件(原版数字滚轮、图标按钮)只挪了一小段还是它;换了类型、挪太远、在列表里、有名字的都不走这条。 */
+    /** A nameless control (stock number wheel, icon button) that only moved a short distance is still the same one; a changed type, a move too far, being inside a list, or having a name all skip this path. */
     @Test fun namelessControlsSurviveASmallMove() {
         val wheel = ElementLocator("NumberPicker", "", null, 223, 411, context = "分")
         assertTrue(nudged(wheel, wheel.copy(centerX = 180, centerY = 346, context = null), 720))

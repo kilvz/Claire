@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>设置：连接电脑和 MCP 服务器挪到「连接与授权」</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Settings: Connect to computer and MCP servers moved to "Connections and Authorization"</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -27,20 +27,20 @@ svg{width:22px;height:22px;fill:none;stroke:#1C1C1E;stroke-width:1.7;stroke-line
 .notes{margin-top:30px;max-width:1000px;font-size:14px;line-height:1.8;color:#3A3B40}
 .notes li{margin-left:18px}
 </style></head><body>
-<h1>设置：「连接电脑」和「MCP 服务器」挪到「连接与授权」</h1>
-<p class="lead">这两项都是让 Mika 和外面的东西连起来，和「手机操作」「消息渠道」是一类。现在藏在「高级」里，要点两层才找得到。挪到设置首页「连接与授权」的最后两行，「高级」里只剩插件这些真正偏工程的东西。按手机 dp 画，1 像素等于 1dp；黄底是挪过来的行。</p>
+<h1>Settings: move "Connect to computer" and "MCP servers" into "Connections & permissions"</h1>
+<p class="lead">Both of these connect Claire to outside things, the same category as "Phone control" and "Message channels". Right now they're hidden under "Advanced", taking two taps to find. Move them to the last two rows of "Connections & permissions" on the settings home page, leaving only genuinely engineering-leaning things like plugins under "Advanced". Drawn in phone dp, 1 pixel equals 1dp; the yellow background marks the moved rows.</p>
 
-<h2>设置首页</h2>
+<h2>Settings home</h2>
 <div class="row" id="home"></div>
-<h2>高级</h2>
+    <h2>Advanced</h2>
 <div class="row" id="adv"></div>
 
 <div class="notes">
   <ul>
-    <li><b>设置首页「连接与授权」</b>：手机操作、应用访问、主动能力、消息渠道之后接着「连接电脑」（右边写已开启 / 已关闭）和「MCP 服务器」（右边写共几个）。行尾的值和原来一样。</li>
-    <li><b>高级</b>：原来叫「扩展与连接」的那一组，连接挪走后只剩插件（有 root 的手机还有 root），组名改成「扩展」。其余不动。</li>
-    <li><b>返回</b>：从这两页按返回回到设置首页，不再回到「高级」。</li>
-    <li><b>设置搜索</b>：搜「连接电脑」「MCP」，位置写成「连接与授权」。</li>
+    <li><b>Settings home "Connections & permissions"</b>: after Phone control, App access, Proactive abilities and Message channels, add "Connect to computer" (right side shows On / Off) and "MCP servers" (right side shows how many). The trailing values stay the same as before.</li>
+    <li><b>Advanced</b>: the group formerly called "Extensions & connections" — once connections are moved out, only plugins remain (rooted phones also have root), so rename the group to "Extensions". Everything else stays unchanged.</li>
+    <li><b>Back</b>: pressing Back from either of these two pages returns to the settings home page, no longer to "Advanced".</li>
+    <li><b>Settings search</b>: searching "Connect to computer" or "MCP" shows the location as "Connections & permissions".</li>
   </ul>
 </div>
 <script>
@@ -61,13 +61,13 @@ const I={
 const row=(ic,t,v,cls='',tag='')=>`<div class="r ${cls} ${v?'':'v0'}"><svg viewBox="0 0 24 24">${I[ic]}</svg><span>${t}${tag}</span>${v?`<span class="v">${v}</span>`:''}<span class="c">›</span></div>`;
 const card=rows=>`<div class="card">${rows.join('')}</div>`;
 const phone=(title,body)=>`<div class="phone"><div class="top">${title}</div>${body}</div>`;
-const homeTop=`<div class="lab">模型</div>${card([row('spark2','模型','DeepSeek')])}<div class="lab">连接与授权</div>`;
-const homeBefore=homeTop+card([row('phone','手机操作','可用'),row('shield','应用访问'),row('ripple','主动能力'),row('chats','消息渠道','未连接')])+`<div class="lab">偏好</div>`+card([row('moon','任务运行')]);
-const homeAfter=homeTop+card([row('phone','手机操作','可用'),row('shield','应用访问'),row('ripple','主动能力'),row('chats','消息渠道','未连接'),row('desktop','连接电脑','已开启','new'),row('link','MCP 服务器','共 0 个','new')])+`<div class="lab">偏好</div>`+card([row('moon','任务运行')]);
-const advTail=card([row('code','环境变量')])+`<div class="lab">网络</div>`+card([row('link','网络代理','未设置'),row('globe','网页搜索','已关闭')])+`<div class="lab">运行环境</div>`+card([row('term','文件与计算环境','已就绪'),row('folder','手机目录')]);
-const advBefore=`<div class="lab">扩展与连接</div>`+card([row('desktop','连接电脑','已开启'),row('link','MCP 服务器','共 0 个'),row('spark','插件','0 个插件')])+advTail;
-const advAfter=`<div class="lab">扩展<span class="tag">原「扩展与连接」</span></div>`+card([row('spark','插件','0 个插件')])+advTail;
-document.getElementById('home').innerHTML=`<div class="col"><h3>现在</h3>${phone('设置',homeBefore)}</div><div class="col"><h3>改后</h3>${phone('设置',homeAfter)}</div>`;
-document.getElementById('adv').innerHTML=`<div class="col"><h3>现在</h3>${phone('高级',advBefore)}</div><div class="col"><h3>改后</h3>${phone('高级',advAfter)}</div>`;
+const homeTop=`<div class="lab">Model</div>${card([row('spark2','Model','DeepSeek')])}<div class="lab">Connections & permissions</div>`;
+const homeBefore=homeTop+card([row('phone','Phone control','Available'),row('shield','App access'),row('ripple','Proactive abilities'),row('chats','Message channels','Not connected')])+`<div class="lab">Preferences</div>`+card([row('moon','Task execution')]);
+const homeAfter=homeTop+card([row('phone','Phone control','Available'),row('shield','App access'),row('ripple','Proactive abilities'),row('chats','Message channels','Not connected'),row('desktop','Connect to computer','On','new'),row('link','MCP servers','0 total','new')])+`<div class="lab">Preferences</div>`+card([row('moon','Task execution')]);
+const advTail=card([row('code','Environment variables')])+`<div class="lab">Network</div>`+card([row('link','Network proxy','Not set'),row('globe','Web search','Off')])+`<div class="lab">Runtime environment</div>`+card([row('term','File & compute environment','Ready'),row('folder','Phone directory')]);
+const advBefore=`<div class="lab">Extensions & connections</div>`+card([row('desktop','Connect to computer','On'),row('link','MCP servers','0 total'),row('spark','Plugins','0 plugins')])+advTail;
+const advAfter=`<div class="lab">Extensions<span class="tag">was "Extensions & connections"</span></div>`+card([row('spark','Plugins','0 plugins')])+advTail;
+document.getElementById('home').innerHTML=`<div class="col"><h3>Now</h3>${phone('Settings',homeBefore)}</div><div class="col"><h3>After</h3>${phone('Settings',homeAfter)}</div>`;
+document.getElementById('adv').innerHTML=`<div class="col"><h3>Now</h3>${phone('Advanced',advBefore)}</div><div class="col"><h3>After</h3>${phone('Advanced',advAfter)}</div>`;
 </script>
 </body></html>

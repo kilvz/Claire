@@ -83,10 +83,10 @@ class RelayGatewayIntegrationTest {
             val sent = Json.parseToJsonElement(send.second).jsonObject["result"]!!.jsonObject
             assertFalse(send.second, sent["isError"]!!.jsonPrimitive.boolean)
             assertTrue(send.second, send.second.contains("test remote dispatch"))
-            // 经网关交来的话进了前台
+            // A message sent through the gateway landed in the foreground
             assertEquals("test remote dispatch", desk.sent.single()[1])
             assertTrue(endpoints.activity.value.recentClients > 0)
-            // 下面 CLI 查的 t1 经网关由任务 API 开(MCP 不再直接开任务)
+            // The t1 queried by the CLI below was started via the gateway by the task API (MCP no longer starts tasks directly)
             val started = http.newCall(Request.Builder().url("$base/api/v1/tasks").header("Authorization", "Bearer ${phoneToken.get()}")
                 .header("X-Forwarded-For", "198.51.100.7").post("""{"goal":"test remote dispatch"}""".toRequestBody("application/json".toMediaType()))
                 .build()).execute().use { it.code to it.body!!.string() }

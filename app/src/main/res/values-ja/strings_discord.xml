@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="discord_title">Discord</string>
-    <string name="discord_entry_subtitle">自分のボットとのDMでMikaを操作</string>
+    <string name="discord_entry_subtitle">自分のボットとのDMでClaireを操作</string>
     <string name="discord_entry_unbound">未接続</string>
     <string name="discord_entry_paused">一時停止</string>
     <string name="discord_entry_connected">接続済み</string>

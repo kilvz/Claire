@@ -59,7 +59,7 @@ class ProviderVoiceOffersTest {
         assertEquals(setOf(VoiceCapability.STT, VoiceCapability.TTS), siliconFlow.flatMap { it.capabilities }.toSet())
         assertTrue(ProviderVoiceOffers.offers(provider(ProviderConfig.Kind.OpenAiCompat, "https://open.bigmodel.cn/api/paas/v4")).isNotEmpty())
         assertTrue(ProviderVoiceOffers.offers(provider(ProviderConfig.Kind.OpenAiCompat, "https://api.minimax.cn/v1")).any { it.tts?.endpoint == VoiceVendors.MINIMAX_CN })
-        // 同一主机的另一套 Key(智谱 Coding Plan)、Key 不通用的(火山方舟)不借
+        // Another key set on the same host (Zhipu Coding Plan), and ones whose keys are not interchangeable (Volcano Ark), are not borrowed
         assertTrue(ProviderVoiceOffers.offers(provider(ProviderConfig.Kind.OpenAiCompat, "https://open.bigmodel.cn/api/coding/paas/v4")).isEmpty())
         assertTrue(ProviderVoiceOffers.offers(provider(ProviderConfig.Kind.OpenAiCompat, "https://ark.cn-beijing.volces.com/api/v3")).isEmpty())
     }

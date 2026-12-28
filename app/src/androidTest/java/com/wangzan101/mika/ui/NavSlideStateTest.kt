@@ -18,7 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 换页时界面状态:返回到还在栈里的页原样恢复,出栈后重新进来是新的一页。 */
+/** UI state when switching pages: returning to a page still on the stack restores it as-is; after it is popped, re-entering it gives a fresh page. */
 @RunWith(AndroidJUnit4::class)
 class NavSlideStateTest {
     @get:Rule val compose = createComposeRule()
@@ -41,18 +41,18 @@ class NavSlideStateTest {
         repeat(2) { compose.onNodeWithText("tap-list").performClick() }
         compose.onNodeWithText("list:2").assertIsDisplayed()
 
-        // 进下一层再返回:上一层原样
+        // Push to the next layer then go back: the previous layer stays as it was
         compose.runOnIdle { stack = listOf("root", "list", "detail") }
         compose.onNodeWithText("tap-detail").performClick()
         compose.onNodeWithText("detail:1").assertIsDisplayed()
         compose.runOnIdle { stack = listOf("root", "list") }
         compose.onNodeWithText("list:2").assertIsDisplayed()
 
-        // 出栈的那一层再进来:从头开始
+        // Re-entering a layer that was popped: starts from scratch
         compose.runOnIdle { stack = listOf("root", "list", "detail") }
         compose.onNodeWithText("detail:0").assertIsDisplayed()
 
-        // 返回到根,再从入口进 list:也从头开始
+        // Return to root, then enter list from the entry: also starts from scratch
         compose.runOnIdle { stack = listOf("root") }
         compose.onNodeWithText("root:0").assertIsDisplayed()
         compose.runOnIdle { stack = listOf("root", "list") }
@@ -61,7 +61,7 @@ class NavSlideStateTest {
 
     @Test
     fun sameTopWithDifferentStackKeepsThePage() {
-        // 下面的页被抽掉、最上面不变:不重演换页、不出现两份同名页
+        // Lower pages removed while the top stays the same: no page transition replay, no duplicate pages with the same name
         var stack by mutableStateOf(listOf("root", "call", "settings"))
         compose.setContent {
             MikaTheme {

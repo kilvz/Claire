@@ -24,9 +24,9 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * 流式识别(百炼、自建 Fun-ASR、豆包)连到的不是对应的 WebSocket 服务时(#1118:把 HTTPS 的整段识别接口填进了流式协议),
- * 或连上后回的东西读不懂:都以一个 Failed 事件结束这次识别,不抛到任何线程上(不闪退)。
- * 握手被拒报服务拒绝和状态码,不说成网络不通。只连本机的 MockWebServer。
+ * When streaming recognition (Bailian, self-hosted Fun-ASR, Doubao) connects to something that is not the corresponding WebSocket service (#1118: the HTTPS whole-segment recognition endpoint was put into the streaming protocol),
+ * or what comes back after connecting cannot be parsed: the recognition always ends with a Failed event and is never thrown on any thread (no crash).
+ * A rejected handshake reports service rejection and the status code, not a network failure. Only connects to the local MockWebServer.
  */
 class StreamingAsrUnexpectedResponseTest {
     private class Capture : StreamingRecorder {
@@ -67,7 +67,7 @@ class StreamingAsrUnexpectedResponseTest {
         Capture(), { DoubaoTransport(client, url()).connect(DoubaoCredentials(apiKey = "test-only"), DoubaoProtocol.DURATION) }, scope,
     )
 
-    /** 这次识别交出的最后一个事件;等它之后再看有没有线程上漏出去的异常。 */
+    /** The last event emitted by this recognition; wait for it before checking for any exception that escaped on the thread. */
     private fun last(session: SpeechSession): SpeechEvent = runBlocking {
         val events = withTimeout(10_000) { session.events.toList() }
         Thread.sleep(300)
@@ -109,7 +109,7 @@ class StreamingAsrUnexpectedResponseTest {
                 assertTrue("$name <$reply>: $error", error is ModelError.BadResponse)
             }
         }
-        // 豆包是二进制帧:随便几个字节、或者回了文字
+        // Doubao sends binary frames: arbitrary bytes, or a text reply
         for (send in listOf<(WebSocket) -> Unit>({ it.send(ByteArray(12) { 7 }.toByteString()) }, { it.send("{}") })) {
             server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) { send(webSocket) }

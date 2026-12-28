@@ -164,7 +164,7 @@ class VoiceInputUnifiedTest {
             val expectedLanguage = if (protocol == SttProtocol.FunAsrStreaming || protocol == SttProtocol.BailianStreaming) "yue" else "en-US"
             assertEquals(protocol.name, expectedLanguage, started[protocol])
         }
-        // 本机语音包不经会话工厂(录音用真麦克风),见 OnDeviceSttAdapterTest
+        // The on-device speech pack does not go through the session factory (recording uses the real microphone); see OnDeviceSttAdapterTest
         assertEquals(SttProtocol.entries.toSet() - SttProtocol.OnDevice, started.keys)
     }
 
@@ -255,7 +255,7 @@ class VoiceInputUnifiedTest {
         )
     }
 
-    /** 记下 Auto 开会话时实际走到哪个适配器、带什么语言;备援链开会话不经 [SttAdapter.start],所以这里有记录就说明没走链。 */
+    /** Records which adapter Auto actually reaches when opening a session and with what language; the fallback chain's session opening does not go through [SttAdapter.start], so a record here means the chain was not used. */
     private class RecordingAdapter(override val protocol: SttProtocol) : com.wangzan101.mika.voice.model.adapters.SttAdapter {
         val started = mutableListOf<Pair<String, String?>>()
         override fun spec(model: com.wangzan101.mika.voice.model.ResolvedVoiceModel): SpeechEngineSpec =
@@ -286,7 +286,7 @@ class VoiceInputUnifiedTest {
 
         init {
             val controller = voiceTestEnvironment(catalog, registry = registry).stt
-            // 先选具体模型配好备援链,再切回自动:链还留着,但自动不该用它
+            // First select a concrete model to configure the fallback chain, then switch back to auto: the chain remains, but auto should not use it
             controller.select(com.wangzan101.mika.voice.ondevice.OnDeviceCatalog.ref("sense"))
             check(catalog.setFallback(VoiceCapability.STT, 0, VoiceModelRef("provider:p1", "cloud", VoiceCapability.STT)))
             controller.select(SpeechChoice.Auto)
@@ -311,7 +311,7 @@ class VoiceInputUnifiedTest {
         assertEquals(SpeechEngineSpec.OnDevice("sense"), voice.spec())
         voice.start("zh-CN")
         assertEquals(listOf("sense" to "zh-CN"), f.onDevice.started)
-        // 卡片标签按界面语言挑,开会话按这次的识别语言挑
+        // Card tags are chosen by UI language; the session is chosen by this recognition language
         assertEquals(listOf<String?>("en-US", "zh-CN"), tags)
     }
 
@@ -345,7 +345,7 @@ class VoiceInputUnifiedTest {
         val voice = input(f.catalog, f.registry, capability = SystemCapability(available = false, onDevice = false), autoPack = { "sense" })
 
         voice.start("zh-CN")
-        // 走备援链时会话由链自己拼,不经适配器的 start;这里经了,说明没带备援
+        // When the fallback chain is used, the session is assembled by the chain itself and does not go through the adapter's start; here it did, so no fallback was used
         assertEquals(listOf("sense" to "zh-CN"), f.onDevice.started)
         assertTrue(f.cloud.started.isEmpty())
     }

@@ -11,8 +11,8 @@ import org.junit.Test
 import java.net.InetAddress
 
 /**
- * 通话:手机工具本身,和 HTTP 接口(/api/v1/calls…)上的令牌、浏览器、设备权限门。
- * MCP 已不再直接给通话工具;文件名和位置不动,因为 licenses/THIRD_PARTY_NOTICES.md 按这个路径登记了它的来源。
+ * Calls: the phone tools themselves, plus the token, browser, and device permission gates on the HTTP endpoints (/api/v1/calls…).
+ * MCP no longer exposes the call tools directly; the file name and location stay unchanged because licenses/THIRD_PARTY_NOTICES.md records its origin under this path.
  */
 class McpCallToolsTest {
     private var writes = 0
@@ -41,7 +41,7 @@ class McpCallToolsTest {
         assertEquals(401, host.handle(req(null)).status)
         assertEquals(401, host.handle(req("wrong")).status)
         assertEquals(403, host.handle(req("test-token", "https://example.com")).status)
-        // 没有设备权限时通话这条路不存在
+        // Without device permission, the call route does not exist
         assertEquals(404, endpoints.handle(req(null), false).status)
         assertEquals(0, writes)
         assertEquals(200, host.handle(req("test-token")).status)
@@ -57,7 +57,7 @@ class McpCallToolsTest {
         assertEquals(2, writes)
         assertEquals("13800000000" to "sim-2", requested)
         assertEquals(PhoneCallTask("确认今晚几点关门", listOf("今天几点关门？", "关门前多久停止入场？"), "今天是假日", "不要预约，也不要留号码"), requestedTask)
-        // 参数不对:400 invalid_argument,不碰手机
+        // Bad parameters: 400 invalid_argument, the phone is never touched
         val bad = host.handle(req("test-token", payload = """{"number":"13800000000","api_key":"secret"}"""))
         assertEquals(400, bad.status)
         assertTrue(bad.body.toString(Charsets.UTF_8).contains("invalid_argument"))

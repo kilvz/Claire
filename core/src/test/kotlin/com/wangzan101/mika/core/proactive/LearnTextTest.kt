@@ -44,7 +44,7 @@ class LearnTextTest {
         ).forEach { assertFalse(it, auth(it)) }
     }
 
-    // 网址、单号、电话照原样留着:用户以后要找的正是这些
+    // URLs, tracking numbers, and phone numbers are kept as-is: that's exactly what the user will look for later
     @Test fun briefKeepsLinksAndLongNumbers() {
         val text = "快递单号 SF1234567890,电话 138 1234 5678,详情 https://example.com/a"
         assertEquals(text, LearnText.brief(text))

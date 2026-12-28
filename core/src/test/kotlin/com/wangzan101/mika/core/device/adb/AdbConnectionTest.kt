@@ -27,7 +27,7 @@ class FakeAdbd(
     private val authorized: List<AdbIdentity>,
     private val mode: Mode = Mode.TLS,
     private val maxData: Int = 4096,
-    /** 老式认证时,客户端交上来的新钥匙是否被「允许 USB 调试」。 */
+    /** In legacy authentication, whether the new key offered by the client is granted "Allow USB debugging". */
     private val allowOfferedKey: Boolean = false,
 ) : AutoCloseable {
     enum class Mode { TLS, PLAIN, LEGACY_AUTH }
@@ -75,7 +75,7 @@ class FakeAdbd(
         check(cnxn.command == AdbMessage.CNXN && cnxn.arg0 == AdbMessage.VERSION && cnxn.data.toString(Charsets.US_ASCII) == "host::\u0000")
         when (mode) {
             Mode.LEGACY_AUTH -> {
-                // 真 adbd 的老式认证:发随机数,签名对得上认得的钥匙就连;不认就再发一次,收到公钥后看用户允不允许
+                // Real adbd legacy auth: send a random token; if the signature matches a known key, connect; otherwise send again and, after receiving the public key, check whether the user allows it
                 val token = ByteArray(20).also { java.security.SecureRandom().nextBytes(it) }
                 out.write(AdbMessage(AdbMessage.AUTH, AdbMessage.AUTH_TOKEN, 0, token).encode()); out.flush()
                 val sig = readMsg(input) ?: return

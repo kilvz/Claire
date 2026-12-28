@@ -361,7 +361,7 @@ class ModelSetupViewModelTest {
         assertTrue(built.isEmpty())
     }
 
-    /** 列模型失败(任何原因)时，手填的模型改为直接试调用：调不通显示原因不保存，调通就保存。 */
+    /** When listing models fails (for any reason), the manually entered model falls back to a direct probe call: if the call fails, show the reason and don't save; if it succeeds, save it. */
     @Test fun settingsCatalogErrorsFallBackToProbingTheManualModel() = runTest {
         for ((i, failure) in listOf(ListFailure.Auth, ListFailure.Network).withIndex()) {
             val url = "http://192.168.2.${231 + i}:8091/v1"
@@ -885,7 +885,7 @@ class ModelSetupViewModelTest {
         assertEquals("DeepSeek", vm.state.value.form.copy(name = "别的名字").providerName)
     }
 
-    /** 列模型出错时显示原因并打开手填；手填后再测试就试调用这个模型，通了即保存。 */
+    /** When listing models fails, show the reason and open the manual entry field; after manual entry, testing tries calling this model, and on success it is saved. */
     @Test fun listErrorShowsTheReasonAndOpensTheModelField() = runTest {
         for ((i, failure) in listOf(ListFailure.Auth, ListFailure.Server, ListFailure.BadResponse).withIndex()) {
             val url = "https://relay$i.example.com/v1"
@@ -1151,7 +1151,7 @@ class ModelSetupViewModelTest {
         assertNull(listHeaders.last()[goHeader])
     }
 
-    /** 已经测过的那家再跳过测试存一次:服务商不重复,Key 换成新的,已核实过的模型留着。 */
+    /** Saving again without testing for a provider already tested: the provider is not duplicated, the Key is replaced with a new one, and the already verified models are kept. */
     @Test fun saveWithoutTestKeepsExistingProviderAndItsVerifiedModels() = runTest {
         listing[deepseekUrl] = deepseek
         val store = store()

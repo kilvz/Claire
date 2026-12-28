@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Rebuild core/src/main/resources/models/catalog.json from models.dev (MIT).
 
-Only the providers Mika ships presets for are kept, keyed by the preset's base URL,
-and only the fields Mika fills when a provider's own model list leaves them out:
+Only the providers Claire ships presets for are kept, keyed by the preset's base URL,
+and only the fields Claire fills when a provider's own model list leaves them out:
 context window (c), max output tokens (o), image input (v), tool calls (t), reasoning (r).
 
     python3 tools/models/refresh-catalog.py            # downloads https://models.dev/api.json

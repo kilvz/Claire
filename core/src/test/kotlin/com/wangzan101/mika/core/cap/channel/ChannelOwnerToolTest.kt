@@ -21,7 +21,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** channel_send_owner 工具:供给随端口有无,参数上限拒超,端口结局如实进结果。 */
+/** channel_send_owner tool: availability follows whether the port exists, over-limit arguments are rejected, and the port outcome is reported faithfully in the result. */
 class ChannelOwnerToolTest {
     private class FakePort(var result: ChannelOwnerResult) : ChannelOwnerPort {
         val sent = mutableListOf<String>()

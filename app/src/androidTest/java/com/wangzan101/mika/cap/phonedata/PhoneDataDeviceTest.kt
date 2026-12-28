@@ -19,8 +19,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 手机数据直读直写、录系统声音、接手用户屏上的 App:在真机上过一遍(需要内置助手)。
- * 读的每一类要么读到,要么如实报缺什么;写只做剪贴板这种能还原的。
+ * Phone data direct read/write, recording system audio, and taking over the App on the user's screen: run through once on a real device (requires the built-in assistant).
+ * Each category read either succeeds or honestly reports what is missing; writes only do reversible things like the clipboard.
  */
 @RunWith(AndroidJUnit4::class)
 class PhoneDataDeviceTest {
@@ -47,7 +47,7 @@ class PhoneDataDeviceTest {
             if (!r.ok()) failed += "$kind:${r["error"]}"
         }
         Log.i(TAG, "read failures=$failed")
-        // 这几类在授完权后必须读得到
+        // These categories must be readable after permission is granted
         for (k in listOf("device_status", "apps", "system_setting", "clipboard")) assertTrue("$k failed: $failed", failed.none { it.startsWith("$k:") })
     }
 
@@ -60,7 +60,7 @@ class PhoneDataDeviceTest {
 
         val rows = result["apps"]?.jsonArray.orEmpty().map { it.jsonObject }
         assertTrue("expected installed package storage rows", rows.isNotEmpty())
-        assertTrue("expected Mika in the current-user package scan", rows.any {
+        assertTrue("expected Claire in the current-user package scan", rows.any {
             it["package"]?.jsonPrimitive?.content == app.packageName
         })
         assertTrue("results must be ranked by total bytes", rows.zipWithNext().all { (a, b) ->
@@ -69,10 +69,10 @@ class PhoneDataDeviceTest {
     }
 
     /**
-     * 读已装应用的权限被收回后照样补上再读到,不把只有 Mika 一项的列表当结果。
-     * 收回运行时权限会杀掉 App 进程,所以「读取应用列表」这类厂商权限要在跑测试前由电脑收回:
-     * `adb shell pm revoke <包名> com.android.permission.GET_INSTALLED_APPS`(系统没有这项权限时跳过这一步);
-     * 「使用情况访问」在测试里先读一次(记下设过了)再关掉,看重试时会不会再设。
+     * After the installed-apps permission is revoked, it is still granted again and read successfully; a list containing only Claire is not treated as a result.
+     * Revoking a runtime permission kills the app process, so vendor permissions like "read installed apps" must be revoked from the computer before running the test:
+     * `adb shell pm revoke <package name> com.android.permission.GET_INSTALLED_APPS` (skip this step if the system doesn't have this permission);
+     * "Usage access" is first read once in the test (recording that it was granted) and then turned off, to see whether it gets granted again on retry.
      */
     @Test fun appListReadsRecoverAfterPermissionsAreRevoked() = runBlocking<Unit> {
         DeviceSupport.shell()
@@ -92,7 +92,7 @@ class PhoneDataDeviceTest {
             Log.i(TAG, "$kind after revoke -> ${r.toString().take(600)}")
             assertTrue(r.toString(), r.ok())
             val others = r["apps"]?.jsonArray.orEmpty().count { it.jsonObject["package"]?.jsonPrimitive?.content != pkg }
-            assertTrue("$kind must list apps other than Mika: $r", others > 0)
+            assertTrue("$kind must list apps other than Claire: $r", others > 0)
         }
         if (vendor) assertTrue("vendor app-list permission granted again", app.checkSelfPermission(GET_INSTALLED_APPS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
     }
@@ -133,7 +133,7 @@ class PhoneDataDeviceTest {
             assertTrue(back.toString(), back is ActionResult.Ok)
         } finally {
             agent.release()
-            // 设置留在用户屏上时,后面的测试在虚拟屏开设置会被当成「用户正在用」拒掉
+            // If Settings is left on the user screen, later tests opening Settings on the virtual screen get rejected as "user is using it"
             DeviceSupport.resetScreens()
         }
     }

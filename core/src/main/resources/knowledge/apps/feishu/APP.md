@@ -4,7 +4,7 @@ display: Feishu
 packages: ["com.ss.android.lark"]
 aliases: ["飞书", "lark"]
 sites: []
-open: 飞书
+open: Feishu
 description: Workplace collaboration app with instant messaging, calendar, documents and meetings
 ---
 ## What it is

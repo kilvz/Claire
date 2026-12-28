@@ -4,7 +4,7 @@ display: Dedao
 packages: ["com.luojilab.player"]
 aliases: ["得到", "Dedao", "dedao", "得到App"]
 sites: []
-open: 得到
+open: Dedao
 description: Knowledge courses, audiobooks, e-books and a learning community
 ---
 ## What it is

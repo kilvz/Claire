@@ -14,7 +14,7 @@
 Goal: run `CapsuleWindowDeviceTest` (collapse residual-frame regression + the newly added expand geometry assertions). **It could not be executed; the environment was blocked**, recorded faithfully:
 
 1. First `connectedDebugAndroidTest` (class filter CapsuleWindowDeviceTest): both cases failed with
-   `IllegalStateException: Mika accessibility service is not enabled` (DeviceSupport.kt:50).
+   `IllegalStateException: Claire accessibility service is not enabled` (DeviceSupport.kt:50).
    Consistent with DeviceSupport's documentation: instrumentation force-stops the App at startup, the accessibility service is recorded as crashed and no longer rebinds automatically, and normally the "detach then reattach" in `rebindAccessibility()` should trigger a rebind.
 2. Manual rebind attempts (all ineffective):
    - writing `settings put secure enabled_accessibility_services` back — note the first attempt mistakenly used the short form

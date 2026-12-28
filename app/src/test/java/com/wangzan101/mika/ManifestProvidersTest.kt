@@ -75,7 +75,7 @@ class ManifestProvidersTest {
         assertEquals("android.permission.BIND_JOB_SERVICE", service.getAttributeNS(androidNs, "permission"))
     }
 
-    /** 清单里登记的组件都按全名找得到类(搬了代码的入口留着同名的薄壳)。 */
+    /** Every component registered in the manifest resolves to a class by its full name (entry points whose code moved keep a thin shell with the same name). */
     @Test
     fun everyComponentClassExists() {
         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
@@ -162,7 +162,7 @@ class ManifestProvidersTest {
         assertEquals("", a.getAttributeNS(androidNs, "taskAffinity"))
     }
 
-    /** 能力层按组件名打开主界面,这个名字和主界面的类一致。 */
+    /** The capability layer opens the main screen by component name; this name matches the main screen's class. */
     @Test fun mainPageClassNameMatchesMainActivity() {
         assertEquals(com.wangzan101.mika.ui.MainActivity::class.java.name, com.wangzan101.mika.cap.phone.shell.SystemIntents.MAIN_PAGE_CLASS)
     }
@@ -242,7 +242,7 @@ class ManifestProvidersTest {
         assertTrue(c.methods.any { it.name == "main" && java.lang.reflect.Modifier.isStatic(it.modifiers) })
     }
 
-    /** Skydive 虚拟屏桌面页单任务复用,再次唤起进搜索时走 onNewIntent 不堆叠实例。 */
+    /** Skydive virtual display home page reuses a single task; re-launching into search goes through onNewIntent without stacking instances. */
     @Test
     fun skydiveHomeActivityReusesSingleTaskOnOwnAffinity() {
         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }

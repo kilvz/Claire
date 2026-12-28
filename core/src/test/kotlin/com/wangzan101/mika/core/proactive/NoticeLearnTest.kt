@@ -239,7 +239,7 @@ class NoticeLearnTest {
     @Test fun badLabelsAreDropped() {
         fun one(label: String) = parse("""{"signals":[{"ids":["n1"],"new":{"kind":"interest","label":${kotlinx.serialization.json.JsonPrimitive(label)}}}]}""")!!
         assertEquals(mapOf(LearnDrop.BadLabel to 1), one("  ​ ").dropped)
-        // 网址、单号照留
+        // URLs and tracking numbers are kept as-is
         assertEquals(emptyMap<LearnDrop, Int>(), one("shop.example.com deals").dropped)
         assertEquals(emptyMap<LearnDrop, Int>(), one("order 123456").dropped)
         assertEquals(mapOf(LearnDrop.Sensitive to 1), one("验证码 4821").dropped)
@@ -275,14 +275,14 @@ class NoticeLearnTest {
     @Test fun flaggedNewTopicsAreDropped() {
         val raw = """{"signals":[{"ids":["n1"],"new":{"kind":"interest","label":"Diabetes","sensitive":true}},
             {"ids":["n2"],"new":{"kind":"interest","label":"Tea","sensitive":"true"}}]}"""
-        // 写成字符串的 "true" 也是标了:一样不收
+        // "true" written as a string also counts as marked: likewise not accepted
         val off = parse(raw)!!
         assertTrue(off.signals.isEmpty())
         assertEquals(mapOf(LearnDrop.SensitiveOff to 2), off.dropped)
     }
 
     // the many spellings of the "sensitive" flag: absent, null, false (including as a string) mean unmarked; true (including as a string, any case, with surrounding whitespace) means marked;
-    // 认不出来的写法整条不要,不当成没标收下
+    // Unrecognized spellings: drop the whole entry instead of accepting it as unmarked
     @Test fun sensitiveFlagSpellings() {
         fun one(flag: String?): LearnResult.Learned {
             val field = flag?.let { ""","sensitive":$it""" }.orEmpty()

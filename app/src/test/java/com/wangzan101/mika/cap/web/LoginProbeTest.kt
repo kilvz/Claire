@@ -78,7 +78,7 @@ class LoginProbeTest {
         assertNull(LoginProbe.parse("\"not json\""))
     }
 
-    /** 登录、退出的说法走词库:别的语言的网站同样判得出。 */
+    /** Login and logout wording comes from the lexicon: sites in other languages are recognised too. */
     @Test fun otherLanguagesAreRecognised() {
         for (t in listOf("Cerrar sesión", "ログアウト", "Выйти", "Đăng xuất", "Mi cuenta")) assertEquals(t, LoginState.SignedIn, state(t))
         for (t in listOf("Iniciar sesión", "ログイン", "Войти", "GİRİŞ YAP", "تسجيل الدخول")) assertEquals(t, LoginState.SignedOut, state(t))

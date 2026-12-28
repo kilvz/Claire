@@ -23,13 +23,13 @@ class ApprovalPolicyTest {
         for (origin in RunOrigin.entries) for (attendance in Attendance.entries) for (group in listOf(false, true)) for (level in ActionRisk.entries) {
             val run = RunProvenance(origin, attendance, group)
             val owner = !group && origin in setOf(RunOrigin.Ui, RunOrigin.Channel, RunOrigin.Trigger)
-            // 不花钱、不用问的:机主自己的任务(手机上、私聊、定时)都照做;群聊、电脑、子任务只不做不可逆的
+            // Free and no-ask actions: the owner's own tasks (phone, private chat, scheduled) are always carried out; group chats, desktop, and subtasks only deny irreversible ones
             val noMoney = if (level == ActionRisk.Irreversible && !owner) Approval.Deny else Approval.Allow
             assertEquals("$run $level", noMoney, ApprovalPolicy.decide(Risk(level), run))
-            // 花钱的:只有手机上发起、人在场时问;别的不做
+            // Paid actions: ask only when initiated on the phone with the person present; deny otherwise
             val pay = if (origin == RunOrigin.Ui && attendance != Attendance.Unattended) Approval.Ask else Approval.Deny
             assertEquals("$run $level payment", pay, ApprovalPolicy.decide(Risk(level, payment = true), run))
-            // 拨号、重置清空:机主自己的任务都问(渠道里在私聊里问,定时问绑定的渠道);别的不做
+            // Dialing, reset/wipe: always ask for the owner's own tasks (in channels, ask in private chat; scheduled asks the bound channel); deny otherwise
             val asks = if (owner && !(origin == RunOrigin.Ui && attendance == Attendance.Unattended)) Approval.Ask else Approval.Deny
             assertEquals("$run $level ask", asks, ApprovalPolicy.decide(Risk(level, ask = ask), run))
         }

@@ -25,7 +25,7 @@ class DeskBackgroundTest {
         assertTrue(opening.contains("- 用户不吃辣"))
     }
 
-    // 前台得知道用户有哪些小应用(E3):不然「午饭花了 32 块」只会反问记到哪,「关于账本：…」也认不出来
+    // The front desk must know which mini apps the user has (E3): otherwise "lunch cost 32" only gets a counter-question about where to record it, and "about the ledger: ..." isn't recognized either
     @Test fun miniAppsComeAfterMemoryUnderTheirOwnHeading() = runBlocking {
         val said = mutableListOf<String>()
         val withApps = deskBackground({ emptyList() }, { "- 用户不吃辣" }) { q -> said += q; "账本 · 记花销时用" }
@@ -36,7 +36,7 @@ class DeskBackgroundTest {
         assertTrue(text, text.endsWith("${DeskBackground.miniAppsHeading()}\n账本 · 记花销时用"))
     }
 
-    // 数据来源只有用户能在小应用页里打开(真机 27e:前台派子任务去开,子任务折腾十步后叫用户去系统设置):小应用那一段要写明、并说去哪点
+    // Data sources can only be switched on by the user in the mini apps page (real device 27e: the front desk dispatched a subtask to enable it, and after ten steps the subtask told the user to go to system settings): the mini apps section must state this and say where to tap
     @Test fun miniAppsSectionSaysOnlyTheUserSwitchesDataSourcesOnAndWhere() {
         val heading = DeskBackground.miniAppsHeading()
         assertTrue(heading, "only be switched on by the user" in heading && "menu → Data sources" in heading && "notification access" in heading)
@@ -45,7 +45,7 @@ class DeskBackgroundTest {
     @Test fun noMiniAppsNoSection() = runBlocking {
         val none = deskBackground({ emptyList() }, { null }) { null }
         assertNull(none.render("你好"))
-        // 原来的两参数写法照旧:没有小应用这一段
+        // The original two-parameter form works as before: no mini apps section
         assertNull(deskBackground({ emptyList() }) { null }.render("你好"))
     }
 

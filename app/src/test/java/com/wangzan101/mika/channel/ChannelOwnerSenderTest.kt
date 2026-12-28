@@ -12,7 +12,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 机主渠道推送:默认发最近活跃的渠道、可指定渠道、中途换绑不发、同文只发一次。四个渠道同一套规则。 */
+/** Owner channel push: defaults to the most recently active channel, allows naming a channel, skips sending after a mid-way rebind, and sends the same text only once. All four channels share the same rules. */
 class ChannelOwnerSenderTest {
     private class CountingChannel(override val id: String, var outcome: SendOutcome = SendOutcome.Delivered) : Channel {
         override val confirms = false
@@ -28,7 +28,7 @@ class ChannelOwnerSenderTest {
     private fun peer(id: String) = ChannelPeer(id, "owner", "$id-thread")
 
     @Test fun defaultsToMostRecentlyActiveBoundChannelAndHonoursNamedOne() = runTest {
-        // 登记顺序 wechat, telegram, discord, slack;slack 最近活跃
+        // registration order wechat, telegram, discord, slack; slack is the most recently active
         val runtimes = channels.keys.map { id -> RemoteChannel(id) { FakeRuntime(channels.getValue(id), peer(id)) } }
         val registry = RemoteChannels(runtimes)
         val targets = registry.ownerTargets(mapOf("slack" to 20L, "telegram" to 10L))

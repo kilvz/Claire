@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- The probe page broadcasts records to the tests in the Mika process -->
+    <!-- The probe page broadcasts records to the tests in the Claire process -->
     <queries>
         <package android:name="com.wangzan101.mika" />
         <!-- Reproducing the "opens on the user's home screen" page requires another app's launch entry point -->

@@ -104,13 +104,13 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
                 val shot = screen.snapshot()
                 val names = shot.elements.map { it.name }
                 if (Checks.screenShows(names, text)) return true
-                // 列表里只显示了前一截:点进去看全文,看完退回列表,每一项至多点一次;总时限照样算
+                // The list only shows a truncated prefix: tap in to see the full text, then go back to the list; each item is opened at most once; the overall time limit still applies
                 val cut = Checks.truncatedAt(names, text).map { shot.elements[it] }.firstOrNull { it.name !in opened }
                 if (cut != null && opened.size < MAX_OPENED && System.currentTimeMillis() <= end) {
                     opened += cut.name
                     if (screen.tapRef(cut.ref, shot.snapshotId) !is ActionResult.Ok) continue
                     if (insideShows(screen, text)) return true
-                    // 只有真换了一页才退回;点了没反应时按返回会退出这个 App
+                    // Only go back if the page actually changed; pressing back when the tap did nothing would exit the app
                     if (screen.snapshot().elements.map { it.name } != names) {
                         screen.back()
                         delay(800)
@@ -125,7 +125,7 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
         }
     }
 
-    /** 点开以后的那一页 [INSIDE_WAIT_MS] 内出现了完整的 [text]。 */
+    /** The full [text] appeared on the page opened after tapping, within [INSIDE_WAIT_MS]. */
     private suspend fun insideShows(screen: AndroidScreen, text: String): Boolean {
         val end = System.currentTimeMillis() + INSIDE_WAIT_MS
         while (System.currentTimeMillis() < end) {
@@ -179,7 +179,7 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
         val PACKAGE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
         val WS = Regex("\\s+")
         const val SCREEN_WAIT_MS = 10_000L
-        /** 列表里截断的项至多点开几个。 */
+        /** At most this many truncated items in the list are opened. */
         private const val MAX_OPENED = 3
         private const val INSIDE_WAIT_MS = 5_000L
     }

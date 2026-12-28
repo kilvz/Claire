@@ -4,7 +4,7 @@ display: Meituan Waimai
 packages: ["com.sankuai.meituan.takeoutnew"]
 aliases: ["美团外卖", "Meituan Waimai", "美团外卖App"]
 sites: ["meituan.com"]
-open: 美团外卖
+open: Meituan Waimai
 description: Food delivery search, nearby merchants, deals, orders and self-pickup
 ---
 ## What it is

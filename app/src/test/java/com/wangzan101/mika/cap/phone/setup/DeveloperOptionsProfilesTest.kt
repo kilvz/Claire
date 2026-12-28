@@ -62,7 +62,7 @@ class DeveloperOptionsProfilesTest {
         assertEquals(DeveloperOptionsStart.AboutPhone, unknown.start)
         assertEquals(WirelessSetupLayout.Standard, unknown.wirelessLayout)
         assertTrue(unknown.intermediateLabels.isEmpty())
-        // 三星的「版本号」在「软件信息」里
+        // Samsung's "Build number" is under "Software information"
         assertTrue("Software information" in requireNotNull(resolve("Samsung", display = "One UI 7")).intermediateLabels)
     }
 

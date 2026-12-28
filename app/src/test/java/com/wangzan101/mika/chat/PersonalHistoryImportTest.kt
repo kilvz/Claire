@@ -14,7 +14,7 @@ class PersonalHistoryImportTest {
     private fun personalFile(files: File, body: String) =
         File(files, "personal/main-v1.json").apply { parentFile!!.mkdirs(); writeText(body) }
 
-    /** 旧的个人助手主对话搬成一条普通对话:每句用户的话一轮,后面的回复(含后来送达的任务结果)接在回答里;搬完旧目录删掉。 */
+    /** The old personal assistant main conversation is migrated into one ordinary conversation: each user message becomes a turn, and later replies (including task results delivered afterwards) are appended to the answer; the old directory is deleted once migration is done. */
     @Test fun oldPersonalHistoryBecomesOneOrdinaryConversation() {
         val files = tmp.newFolder("files")
         personalFile(files, """{"messages":[
@@ -37,7 +37,7 @@ class PersonalHistoryImportTest {
         assertFalse(File(files, "personal").exists())
     }
 
-    /** 再跑一次(比如搬到一半被杀、或恢复了旧备份)不会覆盖已经搬好的对话。 */
+    /** Running again (e.g. killed halfway through the move, or an old backup restored) never overwrites an already imported conversation. */
     @Test fun runningAgainNeverOverwritesTheImportedConversation() {
         val files = tmp.newFolder("files")
         val store = ConversationStore(tmp.newFolder("chats"))

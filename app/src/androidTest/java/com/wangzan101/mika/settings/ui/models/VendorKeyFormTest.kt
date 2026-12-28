@@ -23,7 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 填 Key 页:地址跟着胶囊变,测试没通过才给「直接保存」,存好后列出拿到的模型;本地、自定义、Cloudflare 也用这一页。 */
+/** Key entry page: the address changes with the capsule selection; "Save directly" is offered only when the test fails; after saving, the fetched models are listed. Local, custom, and Cloudflare use this same page too. */
 @RunWith(AndroidJUnit4::class)
 class VendorKeyFormTest {
     @get:Rule val compose = createComposeRule()

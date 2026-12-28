@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>悬浮胶囊：快捷入口 + 急事提醒</title>
+<title>Floating Capsule: Quick Actions + Urgent Alerts</title>
 <!--
-  悬浮胶囊重新设计的讨论原型(2026-11-29,第二版)。只用来对齐理解,不是定稿。
-  颜色取自 app 的 ui/theme/Colors.kt,外形是新提议,不是现在的胶囊。
-  两种展开方式(A 扇形 / B 贴边竖排),入口清单:状态位(有事才出现)+ 问这一屏 / 说话 / 打字 / 常用任务 + 隐藏。
-  点菜单里的入口能看到点了以后出来什么;「自定义入口」是设置页的样子。
-  背景里的「某购物 App」是虚构的普通页面,只为看胶囊浮在别的 App 上的样子。
+   Discussion prototype for the floating capsule redesign (2026-11-29, second version). For aligning understanding only, not final.
+   Colors taken from the app's ui/theme/Colors.kt; the shape is a new proposal, not the current capsule.
+   Two expansion modes (A fan / B vertical strip along the edge), entry list: status slot (appears only when something is up) + Ask about this screen / Speak / Type / Frequent tasks + Hide.
+   Tapping an entry in the menu shows what appears after tapping; "Customize entries" is what the settings page looks like.
+   The "some shopping app" in the background is a fictional ordinary page, just to see how the capsule floats over other apps.
 -->
 <style>
 :root{
@@ -57,7 +57,7 @@ svg{display:block;flex:none}
 .notes .ask li::marker{content:"？ ";color:#FF9F0A;font-weight:700}
 .notes .try{margin-top:12px;padding-top:10px;border-top:1px solid rgba(127,127,127,.18);font-size:12px;color:var(--pageInk2)}
 
-/* ---------- 手机 ---------- */
+/* ---------- Phone ---------- */
 .phone{width:390px;height:844px;border-radius:48px;padding:10px;background:var(--bezel);box-shadow:0 30px 70px rgba(0,0,0,.22)}
 .scr{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:var(--appBg);color:var(--ink);font-size:15px;line-height:21px}
 .status{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0 28px;font-size:14px;font-weight:600;z-index:5;color:var(--ink)}
@@ -78,7 +78,7 @@ svg{display:block;flex:none}
 
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border:.5px solid var(--glassEdge);box-shadow:var(--float)}
 
-/* ---------- 胶囊本体 ---------- */
+/* ---------- Capsule body ---------- */
 .cap{position:absolute;right:8px;top:300px;z-index:40;height:48px;min-width:48px;border-radius:24px;display:flex;align-items:center;justify-content:flex-end;padding:0 4px;cursor:pointer;transition:all .3s cubic-bezier(.3,.7,.2,1)}
 .cap.idle{opacity:.55}
 .cap.gone{transform:translateX(70px);opacity:0;pointer-events:none}
@@ -100,7 +100,7 @@ svg{display:block;flex:none}
 .cap.urgent .orb{background:radial-gradient(circle at 34% 30%,#fff 0 10%,#FFE3B0 30%,#fff 100%);box-shadow:none}
 .cbadge{position:absolute;top:-1px;right:-1px;width:14px;height:14px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--surface)}
 
-/* ---------- 入口按钮 ---------- */
+/* ---------- Entry button ---------- */
 .ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ic.s{width:16px;height:16px}
 .btn{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink);flex:none}
@@ -113,14 +113,14 @@ svg{display:block;flex:none}
 .lab.run small{color:var(--accent)}
 .lab.res small{color:var(--ok)}
 
-/* A 扇形:按钮在弧上,字在按钮左边 */
+/* A fan: buttons on the arc, labels to the left of the buttons */
 .arc{position:absolute;z-index:30;inset:0;pointer-events:none}
 .arc .a{position:absolute;display:flex;align-items:center;gap:8px;pointer-events:auto;cursor:pointer;opacity:0;transform:translate(var(--fx),var(--fy)) scale(.3);transition:transform .34s cubic-bezier(.3,.8,.25,1.12),opacity .2s}
 .arc.on .a{opacity:1;transform:none}
 .arc .a .lab{order:-1}
 .arc .a .lab small{display:inline;margin-left:5px}
 
-/* B 贴边竖排:一条竖栏在胶囊左边,字在栏外 */
+/* B edge-hugging vertical layout: a vertical rail on the left of the capsule, text outside the rail */
 .rail{position:absolute;z-index:30;right:62px;border-radius:30px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:0;transform:translateX(24px) scale(.96);transform-origin:right center;transition:all .26s cubic-bezier(.3,.7,.2,1);pointer-events:none}
 .rail.on{opacity:1;transform:none;pointer-events:auto}
 .rail .r{position:relative;cursor:pointer}
@@ -131,7 +131,7 @@ svg{display:block;flex:none}
 .rail .btn.res{background:var(--okSoft)}
 .rail .sep{width:22px;height:1px;background:var(--hair);margin:2px 0}
 
-/* ---------- 点了入口以后出来的小卡片 ---------- */
+/* ---------- small card that appears after tapping an entry ---------- */
 .sheet{position:absolute;z-index:50;left:12px;right:12px;border-radius:24px;padding:14px;background:var(--surface);box-shadow:var(--float);animation:pop .24s cubic-bezier(.3,.7,.2,1)}
 @keyframes pop{from{opacity:0;transform:scale(.94) translateY(6px)}to{opacity:1;transform:none}}
 .sh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -198,7 +198,7 @@ svg{display:block;flex:none}
 .toast{position:absolute;left:24px;right:24px;bottom:40px;z-index:60;border-radius:16px;padding:11px 14px;font-size:13px;line-height:18px;display:flex;align-items:center;gap:10px;background:rgba(28,28,30,.92);color:#fff;animation:pop .24s}
 .toast b{margin-left:auto;color:#8EC5FF;white-space:nowrap}
 
-/* ---------- 自定义入口(设置页) ---------- */
+/* ---------- Custom entries (settings page) ---------- */
 .settings{position:absolute;inset:0;z-index:80;background:var(--bg);color:var(--ink);padding:48px 14px 20px;overflow-y:auto}
 .settings .top{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;margin-bottom:14px}
 .settings .top span{color:var(--accent);font-size:22px;font-weight:400}
@@ -220,33 +220,33 @@ svg{display:block;flex:none}
 <body>
 <div class="wrap">
   <aside class="side">
-    <h1>悬浮胶囊 · 入口版 v2</h1>
-    <div class="sub">点一下出一组入口；有事时最前面多一个状态位；有急事胶囊变成提醒。菜单里的入口都能点。</div>
+    <h1>Floating Capsule · Entry Edition v2</h1>
+    <div class="sub">Tap once to reveal a set of entries; when something's up, a status slot appears first; when something's urgent, the capsule turns into an alert. Every entry in the menu is tappable.</div>
 
-    <div class="grp">展开方式</div>
+    <div class="grp">Expansion style</div>
     <div class="seg" id="plans"></div>
 
-    <div class="grp">时刻</div>
+    <div class="grp">Moment</div>
     <div id="states"></div>
 
-    <div class="grp">点了入口以后</div>
+    <div class="grp">After tapping an entry</div>
     <div id="subs"></div>
 
-    <div class="grp">主题</div>
-    <div class="seg"><button id="lt" class="on">浅色</button><button id="dk">深色</button></div>
+    <div class="grp">Theme</div>
+    <div class="seg"><button id="lt" class="on">Light</button><button id="dk">Dark</button></div>
   </aside>
 
   <div class="phone"><div class="scr" id="scr">
     <div class="status"><span>9:41</span><span>●●● 87%</span></div>
     <div class="app">
-      <div class="search"><svg class="ic s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>搜索商品</div>
-      <div class="tabs"><b>推荐</b><span>运动</span><span>家居</span><span>数码</span><span>食品</span></div>
-      <div class="hero">周末上新 · 满 199 减 30</div>
+      <div class="search"><svg class="ic s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search products</div>
+      <div class="tabs"><b>Recommended</b><span>Sports</span><span>Home</span><span>Electronics</span><span>Food</span></div>
+      <div class="hero">Weekend new arrivals · ¥30 off ¥199</div>
       <div class="grid">
-        <div class="it"><i></i>轻量跑步鞋 男女同款<div class="p">¥128</div></div>
-        <div class="it"><i></i>速干运动 T 恤<div class="p">¥59</div></div>
-        <div class="it"><i></i>保温杯 500ml<div class="p">¥89</div></div>
-        <div class="it"><i></i>瑜伽垫 加厚<div class="p">¥72</div></div>
+        <div class="it"><i></i>Lightweight running shoes, unisex<div class="p">¥128</div></div>
+        <div class="it"><i></i>Quick-dry sports T-shirt<div class="p">¥59</div></div>
+        <div class="it"><i></i>Insulated bottle 500ml<div class="p">¥89</div></div>
+        <div class="it"><i></i>Thickened yoga mat<div class="p">¥72</div></div>
       </div>
     </div>
     <div class="scrim" id="scrim"></div>
@@ -278,37 +278,37 @@ const I = {
   open:'<svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
 };
 
-const PLANS = {A:'A · 扇形', B:'B · 贴边竖排'};
+const PLANS = {A:'A · Fan', B:'B · Edge column'};
 const STATES = {
-  idle:{name:'平时',sub:'贴边的玻璃小球，淡一点'},
-  open:{name:'点一下 · 没有任务',sub:'5 个：四个固定 + 隐藏'},
-  working:{name:'有任务在跑',sub:'胶囊外圈转，不展开'},
-  workingOpen:{name:'点一下 · 有任务在跑',sub:'最前面多出「看进度」'},
-  doneOpen:{name:'点一下 · 刚办完',sub:'最前面是「看结果」'},
-  urgent:{name:'有急事',sub:'胶囊变成提醒'},
-  urgentTap:{name:'急事时点它',sub:'直接到那件事'},
+  idle:{name:'Idle',sub:'A glass ball at the edge, a bit dimmer'},
+  open:{name:'Tap · no tasks',sub:'5 items: four fixed + hidden'},
+  working:{name:'Task running',sub:'Capsule ring spins, does not expand'},
+  workingOpen:{name:'Tap · task running',sub:'"View progress" added at the front'},
+  doneOpen:{name:'Tap · just finished',sub:'"View result" at the front'},
+  urgent:{name:'Urgent',sub:'Capsule turns into an alert'},
+  urgentTap:{name:'Tap it when urgent',sub:'Goes straight to that task'},
 };
 const SUBS = {
-  screen:{name:'问这一屏',sub:'截好这一屏，问一句或说要办什么'},
-  talk:{name:'说话',sub:'点一下开始听，说完就发'},
-  type:{name:'打字',sub:'小输入框，接着聊或新对话'},
-  fav:{name:'常用任务',sub:'你存的几条，一点就填好'},
-  progress:{name:'看进度',sub:'在跑的那件：几步、画面、停止'},
-  result:{name:'看结果',sub:'刚办完的那件'},
-  hide:{name:'隐藏',sub:'胶囊躲开，下一件事来了再出来'},
-  custom:{name:'自定义入口',sub:'设置里换掉四个固定位'},
+  screen:{name:'Ask about this screen',sub:'Captures this screen, ask a question or say what to do'},
+  talk:{name:'Speak',sub:'Tap to start listening, sends when you finish'},
+  type:{name:'Type',sub:'Small input box, continue the chat or start a new one'},
+  fav:{name:'Saved tasks',sub:'Your saved ones, tap to fill in'},
+  progress:{name:'View progress',sub:'The one running: steps, screen, stop'},
+  result:{name:'View result',sub:'The one just finished'},
+  hide:{name:'Hide',sub:'Capsule steps aside, comes back when the next thing arrives'},
+  custom:{name:'Custom shortcuts',sub:'Swap the four fixed slots in Settings'},
 };
 let plan='A', state='open', sub=null;
 
 function entries(){
   const list=[];
-  if(state==='workingOpen') list.push({k:'progress',t:'看进度',s:'订周六的票 · 3/7',ic:I.run,cls:'run'});
-  if(state==='doneOpen') list.push({k:'result',t:'看结果',s:'比价 · 办好了',ic:I.check,cls:'res'});
-  list.push({k:'screen',t:'问这一屏',ic:I.scan,cls:'pri'});
-  list.push({k:'talk',t:'说话',ic:I.mic});
-  list.push({k:'type',t:'打字',ic:I.kb});
-  list.push({k:'fav',t:'常用任务',ic:I.star});
-  list.push({k:'hide',t:'隐藏',ic:I.hide,cls:'quiet'});
+   if(state==='workingOpen') list.push({k:'progress',t:'View progress',s:'Booking Saturday tickets · 3/7',ic:I.run,cls:'run'});
+   if(state==='doneOpen') list.push({k:'result',t:'View result',s:'Price comparison · done',ic:I.check,cls:'res'});
+  list.push({k:'screen',t:'Ask about this screen',ic:I.scan,cls:'pri'});
+   list.push({k:'talk',t:'Speak',ic:I.mic});
+  list.push({k:'type',t:'Type',ic:I.kb});
+  list.push({k:'fav',t:'Frequent tasks',ic:I.star});
+  list.push({k:'hide',t:'Hide',ic:I.hide,cls:'quiet'});
   return list;
 }
 function lab(e){ return `<div class="lab glass ${e.cls||''}">${e.t}${e.s?`<small>${e.s}</small>`:''}</div>`; }
@@ -336,7 +336,7 @@ function railHtml(on){
 
 function capHtml(){
   const s=state;
-  if(s==='urgent') return `<div class="cap glass urgent" data-tap><div class="txt">要你确认付款<small>某购物 · ¥128.00</small></div><div class="mark"><div class="orb"></div><div class="ring breathe"></div></div></div>`;
+  if(s==='urgent') return `<div class="cap glass urgent" data-tap><div class="txt">Needs your payment confirmation<small>SomeShop · ¥128.00</small></div><div class="mark"><div class="orb"></div><div class="ring breathe"></div></div></div>`;
   if(s==='urgentTap') return `<div class="cap glass urgent away"><div class="mark"><div class="orb"></div></div></div>`;
   const open = (s==='open'||s==='workingOpen'||s==='doneOpen') && !sub;
   const ring = (s==='working'||s==='workingOpen')?'<div class="ring spin"></div>': s==='doneOpen'?'<div class="ring done"></div>':'';
@@ -351,79 +351,79 @@ function sheetHtml(){
   const top = 'top:150px';
   switch(sub){
     case 'screen': return `<div class="sheet" style="${top}">
-      <div class="sh"><div class="orb"></div><b>问这一屏</b><span class="x" data-close>×</span></div>
-      <div class="shot"><i></i><div><b>你此刻的屏幕</b><span>某购物 · 9:41</span></div><span class="del">×</span></div>
-      <div class="hints"><span>这双鞋值不值</span><span>帮我比比价</span><span>在这页帮我下单</span></div>
-      <div class="inp"><span class="ph">问点什么，或说要 Mika 做什么…</span><span class="mic">${I.mic}</span><span class="send">${I.send}</span></div>
-      <div class="lnk"><span>不写也能直接发</span><b>回到 Mika ›</b></div></div>`;
+      <div class="sh"><div class="orb"></div><b>Ask about this screen</b><span class="x" data-close>×</span></div>
+      <div class="shot"><i></i><div><b>Your current screen</b><span>SomeShop · 9:41</span></div><span class="del">×</span></div>
+      <div class="hints"><span>Is this pair of shoes worth it</span><span>Compare prices for me</span><span>Order it for me on this page</span></div>
+      <div class="inp"><span class="ph">Ask something, or tell Claire what to do…</span><span class="mic">${I.mic}</span><span class="send">${I.send}</span></div>
+      <div class="lnk"><span>You can send without typing</span><b>Back to Claire ›</b></div></div>`;
     case 'talk': return `<div class="sheet" style="top:200px">
-      <div class="listen"><div class="sh" style="justify-content:center"><div class="orb"></div><b>在听…</b></div>
+      <div class="listen"><div class="sh" style="justify-content:center"><div class="orb"></div><b>Listening…</b></div>
       <div class="wave">${Array.from({length:9},(_,i)=>`<i style="animation-delay:${(i%5)*.12}s"></i>`).join('')}</div>
-      <div class="heard">帮我看看这双跑步鞋<span>别的地方有没有更便宜的</span></div>
-      <div class="lbtns"><button>改一改</button><button class="y">说完了，发</button></div>
-      <div class="lnk" style="justify-content:center"><span>停顿 2 秒自动发出 · 发到「订周六的票」那段对话</span></div></div></div>`;
+      <div class="heard">Check out these running shoes for me<span>whether they're cheaper elsewhere</span></div>
+      <div class="lbtns"><button>Edit</button><button class="y">Done, send</button></div>
+      <div class="lnk" style="justify-content:center"><span>Sends automatically after a 2-second pause · Goes to the “Book Saturday tickets” conversation</span></div></div></div>`;
     case 'type': return `<div class="sheet" style="top:120px">
-      <div class="sh"><div class="orb"></div><b>Mika</b><div class="seg2"><span class="on">接着「订周六的票」</span><span>新对话</span></div><span class="x" data-close>×</span></div>
-      <div class="thread"><div class="u">帮我订周六去杭州的高铁，上午的</div><div class="m">好的，已经订好 9:12 的 G7311，二等座，¥73。车票信息发到你短信了。</div></div>
-      <div class="inp"><span class="ph">想让 Mika 做什么？</span><span class="mic">${I.mic}</span><span class="send">${I.send}</span></div>
-      <div class="lnk"><span></span><b>回到 Mika ›</b></div></div>`;
+      <div class="sh"><div class="orb"></div><b>Claire</b><div class="seg2"><span class="on">Continue “Book Saturday tickets”</span><span>New chat</span></div><span class="x" data-close>×</span></div>
+      <div class="thread"><div class="u">Book me a Saturday high-speed train to Hangzhou, morning</div><div class="m">Done — I've booked the 9:12 G7311, second class, ¥73. The ticket details have been sent to your SMS.</div></div>
+       <div class="inp"><span class="ph">What do you want Claire to do?</span><span class="mic">${I.mic}</span><span class="send">${I.send}</span></div>
+       <div class="lnk"><span></span><b>Back to Claire ›</b></div></div>`;
     case 'fav': return `<div class="sheet" style="top:190px">
-      <div class="sh"><div class="orb"></div><b>常用任务</b><span class="x" data-close>×</span></div>
-      <div class="fav">${I.note}记一下这一屏<small>直接发</small></div>
-      <div class="fav">${I.globe}把这一页翻译成中文<small>直接发</small></div>
-      <div class="fav">${I.box}查快递<span class="fill">单号</span><small>先填再发</small></div>
-      <div class="fav">${I.cal}明早提醒我<span class="fill">事情</span><small>先填再发</small></div>
-      <div class="lnk"><span>在对话里长按自己的话可以存为常用</span><b>管理 ›</b></div></div>`;
+       <div class="sh"><div class="orb"></div><b>Saved tasks</b><span class="x" data-close>×</span></div>
+       <div class="fav">${I.note}Note this screen<small>Send directly</small></div>
+       <div class="fav">${I.globe}Translate this page into Chinese<small>Send directly</small></div>
+       <div class="fav">${I.box}Track package<span class="fill">tracking number</span><small>Fill first, then send</small></div>
+       <div class="fav">${I.cal}Remind me tomorrow morning<span class="fill">what</span><small>Fill first, then send</small></div>
+       <div class="lnk"><span>Long-press your own message in a chat to save it as a task</span><b>Manage ›</b></div></div>`;
     case 'progress': return `<div class="sheet" style="top:150px">
-      <div class="sh"><div class="orb"></div><b>在订周六的票</b><span style="font-size:12px;color:var(--ink3)">1 分 20 秒</span><span class="x" data-close>×</span></div>
+       <div class="sh"><div class="orb"></div><b>Booking Saturday's tickets</b><span style="font-size:12px;color:var(--ink3)">1 min 20 s</span><span class="x" data-close>×</span></div>
       <div class="pv"><i></i><div class="steps">
-        <div class="ok"><i>✓</i>打开 12306</div><div class="ok"><i>✓</i>选好 杭州 · 周六上午</div><div class="now"><i></i>正在选座</div></div></div>
-      <div style="display:flex;gap:8px;align-items:center"><div class="inp" style="flex:1"><span class="ph">补充或改要求…</span></div><div class="stop"><i></i></div></div>
-      <div class="lnk"><span></span><b>查看过程 ›</b></div></div>`;
+         <div class="ok"><i>✓</i>Open 12306</div><div class="ok"><i>✓</i>Selected Hangzhou · Saturday morning</div><div class="now"><i></i>Choosing seats</div></div></div>
+       <div style="display:flex;gap:8px;align-items:center"><div class="inp" style="flex:1"><span class="ph">Add or change a request…</span></div><div class="stop"><i></i></div></div>
+       <div class="lnk"><span></span><b>View steps ›</b></div></div>`;
     case 'result': return `<div class="sheet" style="top:170px">
-      <div class="sh"><div class="orb"></div><b>比价 · 办好了</b><span class="x" data-close>×</span></div>
-      <div class="result">这双跑步鞋三个平台里<b>这里最便宜</b>：¥128；另外两家是 ¥139 和 ¥145（含运费）。</div>
-      <div class="inp"><span class="ph">接着说…</span><span class="mic">${I.mic}</span><span class="send">${I.send}</span></div>
-      <div class="lnk"><span></span><b>回到 Mika ›</b></div></div>`;
-    case 'hide': return `<div class="toast">胶囊先躲开了，下一件事来了再出来<b data-undo>撤销</b></div>`;
+       <div class="sh"><div class="orb"></div><b>Price compare · Done</b><span class="x" data-close>×</span></div>
+       <div class="result">Of the three platforms, <b>this one is cheapest</b> for these running shoes: ¥128; the other two are ¥139 and ¥145 (shipping included).</div>
+       <div class="inp"><span class="ph">Go on…</span><span class="mic">${I.mic}</span><span class="send">${I.send}</span></div>
+       <div class="lnk"><span></span><b>Back to Claire ›</b></div></div>`;
+    case 'hide': return `<div class="toast">The capsule stepped aside; it'll be back when the next thing comes up<b data-undo>Undo</b></div>`;
     case 'custom': return customHtml();
   }
   return '';
 }
 function urgentCard(){
   return `<div class="sheet card-urg" style="top:190px">
-    <div class="t"><i></i>要你确认付款<span class="x" style="margin-left:auto;color:var(--ink3);font-weight:400;font-size:20px" data-close>×</span></div>
-    <div class="box"><div><span>App</span>某购物</div><div><span>商品</span>轻量跑步鞋 ×1</div><div><span>金额</span><b>¥128.00</b></div><div><span>地址</span>家 · 常用地址</div></div>
-    <div class="lbtns"><button>不同意</button><button class="y">同意付款</button></div>
-    <div class="lnk"><span>处理完，胶囊变回入口</span><b>回到 Mika ›</b></div></div>`;
+     <div class="t"><i></i>Needs your payment confirmation<span class="x" style="margin-left:auto;color:var(--ink3);font-weight:400;font-size:20px" data-close>×</span></div>
+    <div class="box"><div><span>App</span>SomeShop</div><div><span>Item</span>Lightweight running shoes ×1</div><div><span>Amount</span><b>¥128.00</b></div><div><span>Address</span>Home · Saved address</div></div>
+    <div class="lbtns"><button>Decline</button><button class="y">Approve payment</button></div>
+    <div class="lnk"><span>When done, the capsule returns to the launcher</span><b>Back to Claire ›</b></div></div>`;
 }
 function customHtml(){
   const row=(ic,t,s,right,pri)=>`<div class="srow"><span class="ico ${pri?'pri':''}">${ic}</span><div>${t}${s?`<span class="sub">${s}</span>`:''}</div>${right}</div>`;
   return `<div class="settings">
-    <div class="top"><span data-close>‹</span>点开胶囊后的入口</div>
-    <div class="sgrp">固定的 4 个 · 拖动排序，点一下换成别的</div>
+    <div class="top"><span data-close>‹</span>Entry points after tapping the capsule</div>
+    <div class="sgrp">4 fixed · drag to reorder, tap to swap</div>
     <div class="sbox">
-      ${row(I.scan,'问这一屏','', '<span class="grip">⋮⋮</span>',true)}
-      ${row(I.mic,'说话','', '<span class="grip">⋮⋮</span>')}
-      ${row(I.kb,'打字','', '<span class="grip">⋮⋮</span>')}
-      ${row(I.star,'常用任务','', '<span class="grip">⋮⋮</span>')}
+      ${row(I.scan,'Ask this screen','', '<span class="grip">⋮⋮</span>',true)}
+      ${row(I.mic,'Speak','', '<span class="grip">⋮⋮</span>')}
+      ${row(I.kb,'Type','', '<span class="grip">⋮⋮</span>')}
+      ${row(I.star,'Frequent tasks','', '<span class="grip">⋮⋮</span>')}
     </div>
-    <div class="sgrp">自动出现</div>
+    <div class="sgrp">Appears automatically</div>
     <div class="sbox">
-      ${row(I.run,'看进度 / 看结果','有任务在跑或刚办完时排在最前','<span class="auto">自动</span>')}
-      ${row(I.hide,'隐藏','总在最后','<span class="auto">自动</span>')}
+      ${row(I.run,'Check progress / results','Pinned first while a task is running or just finished','<span class="auto">Auto</span>')}
+      ${row(I.hide,'Hide','Always last','<span class="auto">Auto</span>')}
     </div>
-    <div class="sgrp">可以换上</div>
+    <div class="sgrp">Can be swapped in</div>
     <div class="sbox">
-      ${row(I.chat,'新对话','', '<span class="add">换上</span>')}
-      ${row(I.call,'语音通话','全屏和 Mika 说话','<span class="add">换上</span>')}
-      ${row(I.teach,'教 Mika','在这个 App 里示范一遍','<span class="add">换上</span>')}
-      ${row(I.open,'打开 Mika','', '<span class="add">换上</span>')}
-      ${row(I.note,'一条常用任务','比如「记一下这一屏」，一点就发','<span class="add">选一条</span>')}
+      ${row(I.chat,'New chat','', '<span class="add">Swap in</span>')}
+      ${row(I.call,'Voice call','Talk to Claire full screen','<span class="add">Swap in</span>')}
+      ${row(I.teach,'Teach Claire','Demonstrate once in this app','<span class="add">Swap in</span>')}
+      ${row(I.open,'Open Claire','', '<span class="add">Swap in</span>')}
+      ${row(I.note,'A frequent task','e.g. "Note this screen" — one tap to send','<span class="add">Pick one</span>')}
     </div>
-    <div class="sgrp">手势</div>
-    <div class="sbox">${row(I.mic,'长按胶囊直接说话','松开就发','<span class="tg"></span>')}</div>
-    <div class="sfoot">急事（要你接管、同意、回答）不占入口：胶囊自己变成提醒，点它直接到那件事。</div>
+    <div class="sgrp">Gestures</div>
+    <div class="sbox">${row(I.mic,'Long-press the capsule to talk directly','Release to send','<span class="tg"></span>')}</div>
+    <div class="sfoot">Urgent matters (needing you to take over, approve, or answer) don't take an entry: the capsule itself turns into a reminder—tap it to go straight to that matter.</div>
   </div>`;
 }
 
@@ -442,38 +442,38 @@ function render(){
 
 function notes(){
   const planNote = plan==='A'
-    ? `<h2>A · 扇形</h2><div class="d">按钮沿弧线从胶囊飞出，字在按钮左边。5 个时是半圆，多出状态位变 6 个时弧线拉长一点。点胶囊（变成 ×）收回。</div>`
-    : `<h2>B · 贴边竖排</h2><div class="d">一条玻璃竖栏从胶囊左边滑出，状态位和隐藏用细线隔开。点胶囊（变成 ×）收回。</div>`;
+    ? `<h2>A · Fan</h2><div class="d">Buttons fly out from the capsule along an arc, with the label to the left of each button. With 5 it is a semicircle; when an extra status slot makes it 6, the arc stretches a little. Tap the capsule (turns into ×) to retract.</div>`
+    : `<h2>B · Edge-docked column</h2><div class="d">A glass vertical bar slides out from the left of the capsule, with a thin line separating the status slot from Hide. Tap the capsule (turns into ×) to retract.</div>`;
   const st = sub ? ({
-    screen:'先截好这一屏挂在输入框上，下面三条是按这一屏猜的说法。可以问，也可以说「在这页帮我…」让 Mika 接手。不写字直接发也行。',
-    talk:'点一下就开始听，不用一直按着；停顿 2 秒或点「说完了」就发。发到哪段对话写在下面。长按胶囊仍然是按住说、松开发。',
-    type:'小输入框。顶上切「接着上次」还是「新对话」，默认接着最近那段。下面是那段对话的最近一来一回。',
-    fav:'就是 Mika 已有的「常用任务」。没有填写项的点了直接发，有填写项的先填再发。',
-    progress:'只有在跑时才有这个入口。小画面、最近几步、停止、补一句话，和现在的任务卡片一样。',
-    result:'刚办完的那件，结果停在胶囊上一段时间，期间点开最前面就是「看结果」，看过就消失。',
-    hide:'胶囊滑出屏幕。下一件事（新任务、急事、结果）来了再出来；也可以撤销。全屏播放时自动隐藏另算。',
-    custom:'设置里能换掉四个固定位，状态位和隐藏是自动的，不让换。长按说话可以关。',
+    screen:'First capture this screen and attach it to the input box; the three below are guesses based on this screen. You can ask, or say "help me on this page…" to hand off to Claire. You can also send without typing anything.',
+    talk:'Tap once to start listening; no need to hold. It sends after a 2-second pause or when you tap "Done speaking". Which conversation it goes to is shown below. Long-pressing the capsule still means hold to talk, release to send.',
+    type:'Small input box. At the top, switch between "Continue last" and "New conversation"; defaults to continuing the most recent one. Below is the latest exchange from that conversation.',
+    fav:'This is the existing "Frequent tasks" in Claire. Ones with no fields to fill send immediately when tapped; ones with fields are filled in first, then sent.',
+    progress:'This entry only appears while something is running. Small preview, recent steps, stop, add a sentence — same as the current task card.',
+    result:'The one just finished: the result stays on the capsule for a while; during that time, opening it shows "View result" first, and it disappears once viewed.',
+    hide:'The capsule slides off screen. It comes back when the next thing arrives (new task, urgent item, result); you can also undo. Auto-hide during full-screen playback is separate.',
+    custom:'In settings you can replace the four fixed slots; the status slot and Hide are automatic and cannot be changed. Long-press to talk can be turned off.',
   })[sub] : ({
-    idle:'平时只是一颗贴边的玻璃小球，不碰它就淡下去，不写字。',
-    open:'没有任务时 5 个入口：问这一屏（主色）、说话、打字、常用任务，最后是隐藏。',
-    working:'有任务在跑：胶囊外圈转一圈。不展开、不写字，不打扰你。',
-    workingOpen:'有任务在跑时点开：最前面多一个「看进度」，带上是哪件事、做到第几步。',
-    doneOpen:'刚办完：胶囊外圈一圈绿。点开最前面是「看结果」。',
-    urgent:'急事（要你接管、同意、回答）：胶囊变橙，伸出一句话，一直停着，直到你处理。',
-    urgentTap:'急事时点胶囊：不出入口，直接给那件事的卡片。处理完胶囊变回入口。',
+    idle:'Normally just a small glass ball docked to the edge; it fades when untouched and shows no text.',
+    open:'With no task, 5 entries: ask about this screen (primary color), talk, type, frequent tasks, and finally Hide.',
+    working:'A task is running: the outer ring of the capsule spins once. It does not expand, does not show text, does not disturb you.',
+    workingOpen:'Tap open while a task is running: a "View progress" item appears first, showing which task it is and which step it is on.',
+    doneOpen:'Just finished: the outer ring of the capsule turns green. Tap open and "View result" is first.',
+    urgent:'Urgent (needs you to take over, approve, or answer): the capsule turns orange, extends one line of text, and stays there until you handle it.',
+    urgentTap:'Tapping the capsule during an urgent item: no menu appears; it goes straight to the card for that item. After handling it, the capsule returns to the menu.',
   })[state];
-  return planNote + `<h3>现在看的是</h3><ul><li>${st}</li></ul>
-    <h3>入口清单</h3><ul>
-      <li><b>状态位</b>（有事才出现，排第一）：看进度 / 看结果</li>
-      <li><b>固定 4 个</b>：问这一屏、说话、打字、常用任务（设置里能换）</li>
-      <li><b>最后</b>：隐藏</li>
-      <li>急事不占位置；「打开 Mika」在各张小卡片的右下角</li></ul>
-    <h3>手势</h3><ul><li>点一下：出入口 · 长按：直接说话 · 双击：不再用</li></ul>
-    <h3>想听你的</h3><ul class="ask">
-      <li>A 和 B 哪个手感更对？</li>
-      <li>四个固定位选得对吗？</li>
-      <li>「说话」点一下就听、停顿自动发，这样可以吗？</li></ul>
-    <div class="try">左边切展开方式、时刻和「点了入口以后」；手机里的胶囊和菜单按钮也都能点，点暗处收起。</div>`;
+  return planNote + `<h3>What you are seeing now</h3><ul><li>${st}</li></ul>
+    <h3>Menu items</h3><ul>
+      <li><b>Status slot</b> (appears only when there is something, always first): View progress / View result</li>
+      <li><b>4 fixed items</b>: Ask this screen, Speak, Type, Frequent tasks (changeable in settings)</li>
+      <li><b>Last</b>: Hide</li>
+      <li>Urgent items take no slot; "Open Claire" is at the bottom right of each small card</li></ul>
+    <h3>Gestures</h3><ul><li>Tap: open menu · Long press: speak directly · Double tap: stop using</li></ul>
+    <h3>We'd love your input</h3><ul class="ask">
+      <li>Which feels more right, A or B?</li>
+      <li>Are the four fixed slots the right choices?</li>
+      <li>Tap "Talk" to start listening, auto-send on pause — is that okay?</li></ul>
+    <div class="try">Use the left side to switch the expansion mode, the time, and "after tapping the entry"; the capsule and menu buttons on the phone are clickable too — tap a dim area to collapse.</div>`;
 }
 
 document.addEventListener('click',e=>{

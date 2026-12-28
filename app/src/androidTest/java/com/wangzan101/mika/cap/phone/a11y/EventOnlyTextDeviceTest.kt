@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 真机测试:节点上没有文字、只用事件报文字的控件,读屏读得到、跟着变,清空后不留旧字。需要内置助手在运行、Mika 无障碍已开启。 */
+/** On-device test: a control whose node has no text and reports text only via events — the screen reader can read it, it updates as it changes, and after clearing no stale text remains. Requires the built-in assistant to be running and Claire accessibility to be enabled. */
 @RunWith(AndroidJUnit4::class)
 class EventOnlyTextDeviceTest {
     @Test fun textReportedOnlyByEventsIsReadAndCleared() = runBlocking<Unit> {

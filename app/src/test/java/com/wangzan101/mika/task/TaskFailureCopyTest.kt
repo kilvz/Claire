@@ -23,7 +23,7 @@ class TaskFailureCopyTest {
         "values-tr" to "tr", "values-in" to "in", "values-vi" to "vi",
     )
 
-    /** 每种失败码(含有无原话、有无模型名的各个分支)的样本;参数里放可辨认的原话,检查它确实进了文案。 */
+    /** Samples for each failure code (covering branches with/without the original message and with/without the model name); the parameters include a recognizable original message to verify it actually appears in the copy. */
     private val samples: List<Pair<FailureCode, List<String>>> = listOf(
         FailureCode.StepLimit(37) to listOf("37"),
         FailureCode.CloseoutNoResult to emptyList(),
@@ -81,7 +81,7 @@ class TaskFailureCopyTest {
                     val text = failureText(code)
                     assertTrue("$folder $code", text.isNotBlank())
                     assertFalse("$folder $code: $text", Regex("""%\d*\$?[sd]""").containsMatchIn(text))
-                    // 数字按语言写(阿拉伯语、波斯语用本地数字),和 %d 一样按该语言格式化后再比
+                    // numbers are written per language (Arabic and Persian use local digits); like %d, format with that locale before comparing
                     args.map { a -> a.toLongOrNull()?.let { String.format(Locale.forLanguageTag(tag), "%d", it) } ?: a }
                         .forEach { assertTrue("$folder $code lacks $it: $text", text.contains(it)) }
                 }

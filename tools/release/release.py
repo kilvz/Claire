@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cut a Mika release: the mechanical half of a release (docs/dev/release.md).
+"""Cut a Claire release: the mechanical half of a release (docs/dev/release.md).
 
   changes            previous tag and the commit subjects since it (input for the release notes)
   prepare [VERSION]  checks main is clean and current, bumps versionName/versionCode, commits the bump,
@@ -23,12 +23,12 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-REPO_ROOT = HERE.parents[1]  # tools/release -> 仓库根
+REPO_ROOT = HERE.parents[1]  # tools/release -> repo root
 GRADLE_FILE = REPO_ROOT / "app" / "build.gradle.kts"
 APK_DIR = REPO_ROOT / "app" / "build" / "outputs" / "apk" / "release"
-GITHUB_REPO = "wangzan101/Mika"
-PACKAGE = "com.wangzan101.mika"
-# 发布密钥(CN=Mika, O=wangzan101)的证书指纹;签名换成别的证书说明本机签名没配对,老用户会装不上
+GITHUB_REPO = "kilvz/Claire"
+PACKAGE = "com.kilv.claire"
+# Certificate fingerprint of the release key (CN=Mika, O=wangzan101); if signing uses a different certificate, local signing is misconfigured and existing users won't be able to install updates
 RELEASE_CERT_SHA256 = "83a8dbc6ba68887997fe1842529e879eb68b1c2c39482ced4e3455e0596f27d2"
 SIGNING_PROPS = ["mikaReleaseStoreFile", "mikaReleaseStorePassword", "mikaReleaseKeyAlias", "mikaOldStoreFile"]
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
@@ -66,7 +66,7 @@ def bump(gradle: str, version: str) -> tuple[str, int]:
 
 
 def apk_names(version: str) -> list[str]:
-    return [f"Mika-v{version}.apk", f"Mika-v{version}-arm64.apk"]
+    return [f"Claire-v{version}.apk", f"Claire-v{version}-arm64.apk"]
 
 
 def parse_badging(text: str) -> dict:
@@ -212,9 +212,9 @@ def cmd_publish(args) -> None:
     if tag_exists(tag):
         raise ReleaseError(f"tag {tag} already exists on origin")
     run("git", "push", "-q", "origin", "HEAD:main")
-    run("git", "tag", "-a", tag, "-m", f"Mika {tag}")
+    run("git", "tag", "-a", tag, "-m", f"Claire {tag}")
     run("git", "push", "-q", "origin", tag)
-    url = run("gh", "release", "create", tag, "--repo", GITHUB_REPO, "--title", f"Mika {tag}",
+    url = run("gh", "release", "create", tag, "--repo", GITHUB_REPO, "--title", f"Claire {tag}",
               "--notes-file", str(notes), "--latest", *map(str, apks)).strip()
     uploaded = {}
     for line in run("gh", "release", "view", tag, "--repo", GITHUB_REPO, "--json", "assets",

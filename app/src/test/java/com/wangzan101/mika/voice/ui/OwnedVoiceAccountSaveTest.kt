@@ -12,8 +12,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 「新建语音专用账号」:账号名是给人看的,常是中文、带空格;凭据编号只收 `[A-Za-z0-9._:-]`。
- * 以前直接拿账号名当编号,填了 Key 一保存就在点按里抛 IllegalArgumentException(闪退)。
+ * "New voice-only account": the account name is human-facing, often Chinese and containing spaces; the credential ID only accepts `[A-Za-z0-9._:-]`.
+ * Previously the account name was used directly as the ID, so after entering a Key, saving threw IllegalArgumentException inside the click handler (crash).
  */
 class OwnedVoiceAccountSaveTest {
     private val names = listOf("豆包实时语音", "阿里 Token Plan", "my voice/v1", "语音😀", "x".repeat(300), "volc-live")
@@ -35,7 +35,7 @@ class OwnedVoiceAccountSaveTest {
     }
 
     @Test fun `names that were already valid keep their credential id, others never collide`() {
-        // 以前能存下的英文名照旧用原编号,已存的 Key 还找得到
+        // English names that were already storable keep their original id, so existing stored Keys can still be found
         assertEquals("volc-live", (ownedVoiceService(" volc-live ").account as VoiceAccount.VoiceOwned).secretId)
         val ids = (names + listOf("豆包实时语音2", "my voice_v1", "my_voice/v1")).map {
             (ownedVoiceService(it).account as VoiceAccount.VoiceOwned).secretId

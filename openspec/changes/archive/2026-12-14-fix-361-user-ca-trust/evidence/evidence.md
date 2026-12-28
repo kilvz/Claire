@@ -6,7 +6,7 @@ Date: 2026-11-11 · Device: Huawei Mate X2 (TET-AN50, API 31, unlocked) · Branc
 
 Simulating the corporate intranet scenario of issue #361, entirely on a real device:
 
-1. On the computer, use openssl to create a "corporate internal CA" (`CN=Mika Test Internal CA`, fingerprint see ca-fingerprint.txt) plus a server certificate it issues (SAN: IP 127.0.0.1); mock-endpoint.py starts an OpenAI-compatible HTTPS endpoint (GET /v1/models, POST /v1/chat/completions) listening on 127.0.0.1:8443.
+1. On the computer, use openssl to create a "corporate internal CA" (`CN=Claire Test Internal CA`, fingerprint see ca-fingerprint.txt) plus a server certificate it issues (SAN: IP 127.0.0.1); mock-endpoint.py starts an OpenAI-compatible HTTPS endpoint (GET /v1/models, POST /v1/chat/completions) listening on 127.0.0.1:8443.
 2. `adb reverse tcp:8443 tcp:8443`, then add a custom provider in Claire on the phone pointing at `https://127.0.0.1:8443/v1`, so the link does not depend on WiFi.
 3. The only controlled variable is whether the user CA is installed (system settings › security › more security settings › encryption and credentials › install from storage).
 

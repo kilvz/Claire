@@ -143,7 +143,7 @@ class DeskTranscriptTest {
         assertNull(DeskFeed.Cursor.decode(null))
     }
 
-    // 说了话又没回完的(后面一步的模型出错):存下的一轮 outcome 和 note 并存,说过的话和原因都要给,和界面上标成失败的一致
+    // A turn that spoke but never finished (the model errored on a later step): the stored turn's outcome and note coexist, so both what was said and the reason must be shown, matching how the UI marks it as failed
     @Test fun aReplyThatStoppedHalfwayKeepsTheReason() {
         val halfway = Turn("打开设置", "好的,我来打开。", DeskTurn.STATUS, note = "网络连接失败", deskTasks = listOf("t1"), via = "Claude")
         assertEquals(
@@ -155,7 +155,7 @@ class DeskTranscriptTest {
             """.trimIndent(),
             DeskTranscript.row(DeskTranscript.Row(halfway)),
         )
-        // 没说一个字就失败的那种还是原来的一行
+        // A failure with not a single word said still renders as the original single line
         assertEquals("User: 再查一下价格\nClaire could not reply: 模型没有回应", DeskTranscript.row(DeskTranscript.Row(typed)))
     }
 

@@ -35,9 +35,9 @@ class DeviceAccessSectionTest {
         compose.setContent { MikaTheme(dark = false, reduceMotion = true) {
             PageScaffold("手机操作", {}) { DeviceAccessSection(settings) }
         } }
-        // 默认开着:点这一行就是存锁屏密码
+        // On by default: tapping this row saves the lock screen password
         compose.onNodeWithText("亮屏和解锁").performClick()
-        // 凭据在弹窗里编辑(#937):保存按钮在弹窗底部,不在滚动区里
+        // Credentials are edited in the dialog (#937): the save button sits at the bottom of the dialog, not inside the scroll area
         compose.onNodeWithText("保存").assertIsNotEnabled()
         compose.onNodeWithTag("device-access-credential").performScrollTo().performTextInput("123456")
         compose.onNodeWithText("保存").assertIsNotEnabled()

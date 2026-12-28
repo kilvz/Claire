@@ -8,7 +8,7 @@
     <string name="usage_title">Token ئىشلىتىش مىقدارى</string>
     <string name="usage_none">تېخى يوق</string>
     <string name="usage_empty_title">بۇ مەزگىلدە تېخى ئىشلىتىش مىقدارى يوق</string>
-    <string name="usage_empty_body">مۇكاغا بىر ئىش بۇيرۇسىڭىز، قانچىلىك Token ئىشلىتىلگەنلىكى بۇ يەرگە خاتىرىلىنىدۇ.</string>
+    <string name="usage_empty_body">Claireغا بىر ئىش بۇيرۇسىڭىز، قانچىلىك Token ئىشلىتىلگەنلىكى بۇ يەرگە خاتىرىلىنىدۇ.</string>
     <string name="usage_note">سانلار مۇلازىمەت تەمىنلىگۈچى قايتۇرغان قىممەتنى ئۆلچەم قىلىدۇ، پەقەت بۇ تېلېفوندىلا ساقلىنىدۇ.</string>
     <string name="usage_total">ئومۇمىي ئىشلىتىش مىقدارى</string>
     <string name="usage_trend">ئىشلىتىش مىقدارى يۈزلىنىشى</string>

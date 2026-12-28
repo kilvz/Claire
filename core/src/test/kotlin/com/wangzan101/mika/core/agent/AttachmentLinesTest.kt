@@ -36,7 +36,7 @@ class AttachmentLinesTest {
         assertEquals(AttachmentLines.Parsed(emptyList(), "普通的一句话"), AttachmentLines.parse("  普通的一句话 "))
     }
 
-    // 四舍五入到 1024 KB 的大小改写成 MB,不出现「1024 KB」
+    // Sizes that round to 1024 KB are rewritten as MB, so "1024 KB" never appears
     @Test fun sizeLabelNeverShows1024Kb() {
         assertEquals("1023 KB", AttachmentLines.sizeLabel(1_048_063))
         assertEquals("1.0 MB", AttachmentLines.sizeLabel(1_048_064))

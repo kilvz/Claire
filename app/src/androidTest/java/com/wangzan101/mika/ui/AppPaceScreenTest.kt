@@ -54,7 +54,7 @@ class AppPaceScreenTest {
         }
     }
 
-    /** 页顶是所有 App 的全局三档,点了回调新值;下面才是按应用设置。 */
+    /** The top of the page is the global three-level setting for all apps; tapping it reports the new value via callback; per-app settings come below. */
     @Test
     fun globalPaceIsOneChoiceOfThreeOnTop() {
         show(testFlags()) { emptyList() }
@@ -64,7 +64,7 @@ class AppPaceScreenTest {
         assertEquals(listOf(OperatingPace.HUMAN, OperatingPace.FAST), globalPicked)
     }
 
-    /** 读到之前显示「正在读取」;读到后手机上装着的 App 全列出来,没装的(表里有)不列。 */
+    /** Shows "Loading" before the read completes; once loaded, lists every app installed on the phone and omits those not installed (even if they are in the table). */
     @Test
     fun listsInstalledAppsOnly() {
         val flags = testFlags(mapOf("com.example.alpha" to OperatingPace.HUMAN, "com.example.gone" to OperatingPace.HUMAN))
@@ -80,7 +80,7 @@ class AppPaceScreenTest {
         compose.onNodeWithTag("app-pace-row-com.example.gone").assertDoesNotExist()
     }
 
-    /** 点一行四选一:选了档位就存;选「跟随全局」就从表里去掉。 */
+    /** Tapping a row in the four-way choice: picking a pace saves it; picking "Follow global" removes it from the table. */
     @Test
     fun pickingAPaceSavesAndFollowGlobalRemoves() {
         val flags = testFlags(emptyMap())
@@ -96,7 +96,7 @@ class AppPaceScreenTest {
         compose.waitUntil(5_000) { flags.appPaceOverrides().isEmpty() }
     }
 
-    /** 搜索按名字筛。 */
+    /** Search filters by name. */
     @Test
     fun searchFiltersByName() {
         val flags = testFlags(emptyMap())

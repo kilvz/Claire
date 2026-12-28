@@ -1,5 +1,5 @@
 # Ahead-of-time compile list: after installation the system uses it to compile this code to machine code in advance, so the first visit to each screen does not have to run interpreted.
-# The UI libraries ship their own list; this one only adds Mika's own code: startup and the various screens (Application, UI, settings, conversation storage).
+# The UI libraries ship their own list; this one only adds Claire's own code: startup and the various screens (Application, UI, settings, conversation storage).
 HSPLcom/wangzan101/mika/MikaApp;->**(**)**
 HSPLcom/wangzan101/mika/ui/**;->**(**)**
 HSPLcom/wangzan101/mika/settings/**;->**(**)**

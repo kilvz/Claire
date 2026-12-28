@@ -19,13 +19,13 @@ import com.wangzan101.mika.miniapp.ui.undoOutcome
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 管理页（数据来源、变化记录）里不碰安卓的规则。 */
+/** Android-free rules for the manage page (data sources, change log). */
 class MiniAppManageTest {
     @Test fun undoOutcomeIsHonest() {
         assertEquals(UndoOutcome.Done, undoOutcome(ActionResult.Wrote(5, "undo", listOf(1L))))
-        // 跳过了之后又改过的字段：不能只说「已撤销」
+        // Fields that were skipped and then edited again: can't just say "undone"
         assertEquals(UndoOutcome.Partial, undoOutcome(ActionResult.Wrote(5, "undo", listOf(1L), "skipped later edits: amount")))
-        // 撤销插入时那一行后来改过：行删了、改动跟着没了，不说成「之后又改过的没动」；和真跳过的混在一起时仍是一部分
+        // The row inserted by the undo was edited later: the row is deleted and those edits go with it, so don't report it as "later edits left untouched"; when mixed with real skips it's still partial
         assertEquals(UndoOutcome.EditsRemoved, undoOutcome(ActionResult.Wrote(5, "undo", listOf(1L), "removed later edits: note")))
         assertEquals(UndoOutcome.Partial, undoOutcome(ActionResult.Wrote(5, "undo", listOf(1L, 2L), "skipped later edits: entries#2.amount; removed later edits: entries#1.note")))
         assertEquals(UndoOutcome.AlreadyUndone, undoOutcome(ActionResult.Rejected("already_undone", "x")))
@@ -54,7 +54,7 @@ class MiniAppManageTest {
         assertEquals(
             listOf(
                 LogBatch(4, 400, "feed:bank", listOf("add", "tag"), listOf("entries +2", "tags +1"), undoable = true),
-                // 已经撤销过的不再给撤销；用户自己写的本来就不给
+                // Already-undone batches can't be undone again; user-written ones never can be
                 LogBatch(3, 300, "mika:r1", listOf("add"), listOf("entries +1"), undoable = false),
                 LogBatch(2, 200, "user", listOf("add"), listOf("entries +1"), undoable = false),
             ),
@@ -64,7 +64,7 @@ class MiniAppManageTest {
 
     @Test fun notificationFeedWithoutAccessAsksForItFirst() {
         assertEquals(FeedControl.GrantAccess, feedControl(notification = true, enabled = false, authorized = false))
-        // 已经开着的照样能关掉
+        // Already-enabled feeds can still be turned off
         assertEquals(FeedControl.Switch, feedControl(notification = true, enabled = true, authorized = false))
         assertEquals(FeedControl.Switch, feedControl(notification = true, enabled = false, authorized = true))
         assertEquals(FeedControl.Switch, feedControl(notification = false, enabled = false, authorized = false))

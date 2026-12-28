@@ -213,7 +213,7 @@ class HistoryReadTest {
         assertEquals(JsonPrimitive("没找到"), kept["outcome"])
     }
 
-    // emoji 占两个单元:切点落在它中间时不留半个(模型读到的是问号),退一格
+    // An emoji occupies two units: when the cut point falls inside it, don't leave half (the model would read a question mark), step back one
     @Test fun aLongUserMessageIsNotCutInsideAnEmoji() {
         val said = "字".repeat(198) + "🎉" + "后面还有"
         val prior = listOf(Turn(said, said, "succeeded", runId = "run-unrecorded"))

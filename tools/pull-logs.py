@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export Mika's run records and detailed traces through an authorized ADB connection."""
+"""Export Claire's run records and detailed traces through an authorized ADB connection."""
 import argparse
 from pathlib import Path
 import re
@@ -47,7 +47,7 @@ def main():
             raise SystemExit(adb_message(exists.stderr, "adb test -d {} exited {}".format(
                 path, exists.returncode)))
     if not paths:
-        raise SystemExit("No records yet. Run a task in Mika Logs first.")
+        raise SystemExit("No records yet. Run a task in Claire Logs first.")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:

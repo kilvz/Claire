@@ -30,7 +30,7 @@ class SystemTtsDeviceTest {
             outputDir = { File(context.cacheDir, "voice") },
         ).synthesize(TtsRequest(text, voice = voice))
 
-    /** 失败只许是显式的系统不可用,不许崩溃、卡住或换成云端。 */
+    /** Failure may only be an explicit system-unavailable error; no crash, hang, or fallback to cloud. */
     private fun assertOkOrUnavailable(result: Result<com.wangzan101.mika.core.model.TtsResponse>) {
         val error = result.exceptionOrNull()
         if (error != null) {

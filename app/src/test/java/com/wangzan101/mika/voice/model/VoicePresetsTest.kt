@@ -89,7 +89,7 @@ class VoicePresetsTest {
         )
         assertEquals("zh_female", plan.models.first { it.id == "speak" }.tts?.voice)
         assertEquals("marin2", plan.models.first { it.id == "live" }.realtime?.speaker)
-        // 没填的:朗读不记音色(官方地址有它自己的默认),实时语音用协议的默认音色
+        // Unset fields: TTS records no voice (the official endpoint has its own default), realtime voice uses the protocol's default voice
         val bare = VoicePresets.plan(VoicePreset.OpenAiCompatible("", "https://api.example.com/v1", "k", ttsModel = "speak", realtimeModel = "live"))
         assertEquals("", bare.models.first { it.id == "speak" }.tts?.voice)
         assertEquals(com.wangzan101.mika.calls.OpenAiCallProtocol.VOICE, bare.models.first { it.id == "live" }.realtime?.speaker)
@@ -130,7 +130,7 @@ class VoicePresetsTest {
         val account = catalog.state.value.services.single { it.id == ref.serviceId }.account as VoiceAccount.VoiceOwned
         assertTrue(account.secretId, VoiceCredentialStore.validSecretId(account.secretId))
         assertEquals("k", store.read(account.secretId)?.apiKey)
-        // 同一个地址再存一次(换 Key)还是那一个服务、那一个凭据编号
+        // Saving the same address again (with a new key) still yields the same service and credential id
         val again = VoicePresets.plan(VoicePreset.OpenAiCompatible("", "https://api.example.com/v1/", "k2", ttsModel = "speak"))
         assertEquals(plan.service, again.service)
     }
@@ -146,8 +146,8 @@ class VoicePresetsTest {
     }
 
     @Test fun `the ids saved data hangs on are exactly these`() {
-        // 目录和凭据存储按这些编号找已存的服务和 Key。算法(或凭据编号允许的字符)一改,
-        // 同一个地址就换了编号,已存的 Key 找不到:这里把具体的值钉住,要改先想好怎么迁移。
+        // The catalog and credential store look up saved services and keys by these ids. If the algorithm (or the characters allowed in credential ids) changes,
+        // the same address gets a different id and saved keys can no longer be found: pin the concrete values here, and plan the migration before changing them.
         val plan = VoicePresets.plan(VoicePreset.OpenAiCompatible("", "http://192.168.1.5:8000/v1", "k", sttModel = "m"))
         assertEquals("compat:192.168.1.5:8000/v1", plan.service.id)
         assertEquals("preset:compat:192.168.1.5:8000_v1.3c022df15ad7", (plan.service.account as VoiceAccount.VoiceOwned).secretId)

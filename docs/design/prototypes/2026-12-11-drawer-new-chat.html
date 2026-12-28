@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>侧栏 demo：新对话按钮挪到搜索框右边</title>
+<title>Drawer demo: new chat button moved to the right of the search box</title>
 <!--
-  提议：侧栏左上角标志旁的新对话按钮，挪到搜索框右边，和搜索、对话列表放在一起。
-  搜索中按钮藏起来、搜索框占满；还没有对话（不显示搜索框）时这一行只留按钮，靠右。
+  Proposal: move the new chat button next to the logo at the top-left of the drawer to the right of the search box, alongside search and the conversation list.
+   Hide the button while searching and let the search box fill the row; when there are no conversations yet (search box not shown), this row keeps only the button, aligned right.
 -->
 <style>
 :root{--bg:#fff;--fill:rgba(0,0,0,.039);--ink:#1C1C1E;--ink2:#5F6068;--ink3:#9A9BA3;--hair:rgba(0,0,0,.07);--accent:#0A7CFF;--ok:#1F9D55;
@@ -69,23 +69,23 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 </head>
 <body>
 <div class="wrap">
-  <h1>侧栏：新对话按钮挪到搜索框右边</h1>
-  <p class="lead">顶上只留标志；新对话和搜索、对话列表放在一起，拇指也够得着。四台手机：现在、改后、改后正在搜索、改后还没有任何对话。</p>
-  <div class="ctl">蓝框标出按钮：<span class="seg" id="mk"><button class="on" data-v="1">标出</button><button data-v="0">不标</button></span></div>
+  <h1>Sidebar: move the new chat button to the right of the search box</h1>
+  <p class="lead">Only the logo stays at the top; new chat, search, and the conversation list sit together, within thumb reach. Four phones: current, after, after while searching, after with no conversations yet.</p>
+  <div class="ctl">Blue outline marks the button: <span class="seg" id="mk"><button class="on" data-v="1">Mark</button><button data-v="0">Don't mark</button></span></div>
   <div class="row">
-    <div class="col"><div class="cap">现在</div><div class="phone"><div class="scr" id="a"></div></div></div>
-    <div class="col"><div class="cap">改后</div><div class="phone"><div class="scr" id="b"></div></div></div>
-    <div class="col"><div class="cap">改后 · <em>正在搜索（按钮藏起来）</em></div><div class="phone"><div class="scr" id="c"></div></div></div>
-    <div class="col"><div class="cap">改后 · <em>还没有对话（没有搜索框）</em></div><div class="phone"><div class="scr" id="d"></div></div></div>
+    <div class="col"><div class="cap">Current</div><div class="phone"><div class="scr" id="a"></div></div></div>
+    <div class="col"><div class="cap">After</div><div class="phone"><div class="scr" id="b"></div></div></div>
+    <div class="col"><div class="cap">After · <em>searching (button hidden)</em></div><div class="phone"><div class="scr" id="c"></div></div></div>
+    <div class="col"><div class="cap">After · <em>no conversations yet (no search box)</em></div><div class="phone"><div class="scr" id="d"></div></div></div>
   </div>
   <div class="notes">
-    <h3>规则</h3>
+    <h3>Rules</h3>
     <ul>
-      <li>新对话按钮在搜索框右边，和搜索框一样高（44dp）的圆角方块，浅灰底，和上面的格子一套。</li>
-      <li>正在搜索（输入框有字或在输入）时按钮藏起来，搜索框占满整行；退出搜索再出现。</li>
-      <li>还没有任何对话时不显示搜索框（没东西可搜），这一行只留按钮，靠右。</li>
-      <li>多选、看归档时和现在一样，这一行整个收起。</li>
-      <li>顶上标志那一行只剩标志和 Mika。</li>
+      <li>The new chat button sits to the right of the search box: a rounded square the same height as the search box (44dp), light gray background, matching the tiles above.</li>
+       <li>While searching (text in the field or typing), the button hides and the search box fills the whole row; it reappears when search ends.</li>
+       <li>When there are no conversations yet, the search box is not shown (nothing to search), and this row keeps only the button, aligned to the right.</li>
+       <li>In multi-select and when viewing archived chats, this row collapses entirely, same as now.</li>
+       <li>The top logo row keeps only the logo and Claire.</li>
     </ul>
   </div>
 </div>
@@ -105,21 +105,21 @@ const P={
 };
 const ic=n=>`<svg class="i" viewBox="0 0 24 24">${P[n]}</svg>`;
 let mark=true;
-const tiles=[['clock','定时任务'],['apps','小应用'],['clip','文件'],['star','常用任务'],['globe','浏览器'],['hand','教 Mika'],['handset','AI 电话'],['heart','记忆与技能']];
+const tiles=[['clock','Scheduled tasks'],['apps','Mini apps'],['clip','Files'],['star','Frequent tasks'],['globe','Browser'],['hand','Teach Claire'],['handset','AI calls'],['heart','Memory & skills']];
 const grid=`<div class="grid">${tiles.map(([i,t])=>`<div>${ic(i)}${t}</div>`).join('')}</div>`;
-const recent=['查看手机电量','查看设置各项状态','屏幕亮度调整','查看电池电量','每日八点天气查询计划','明早6点查手机电量','每日早8点天气提醒','应用存储占用排名','青柠商城售后政策查询'];
-const rec=n=>'<div class="lbl">项目<span>＋ 新建项目</span></div><div class="lbl">最近</div><div class="rec">'+recent.slice(0,n).map((t,i)=>`<div>${t}<i>${i?'昨天':'0:16'}</i></div>`).join('')+'</div>';
-const foot=`<div class="foot"><b>${ic('gear')}设置</b><span>一切就绪</span></div>`;
-const logo='<div class="logo"><i></i>Mika</div>';
+const recent=['Check phone battery','Check all settings status','Adjust screen brightness','Check battery level','Daily 8am weather check plan','Check phone battery at 6am tomorrow','Daily 8am weather reminder','App storage usage ranking','Lime Store after-sales policy lookup'];
+const rec=n=>'<div class="lbl">Projects<span>＋ New project</span></div><div class="lbl">Recent</div><div class="rec">'+recent.slice(0,n).map((t,i)=>`<div>${t}<i>${i?'Yesterday':'0:16'}</i></div>`).join('')+'</div>';
+const foot=`<div class="foot"><b>${ic('gear')}Settings</b><span>All set</span></div>`;
+const logo='<div class="logo"><i></i>Claire</div>';
 const m=()=>mark?' mark':'';
 const frame=inner=>`<div class="sb"><span>00:47</span><span>100</span></div><div class="peek"></div><div class="drawer">${inner}${foot}</div><div class="navh"></div>`;
 function render(){
-  a.innerHTML=frame(`<div class="dh">${logo}<div class="circ${m()}">${ic('edit')}</div></div>${grid}<div class="srow"><div class="search">${ic('search')}搜索对话</div></div>${rec(9)}`);
-  b.innerHTML=frame(`<div class="dh">${logo}</div>${grid}<div class="srow"><div class="search">${ic('search')}搜索对话</div><div class="newbtn${m()}">${ic('edit')}</div></div>${rec(9)}`);
-  c.innerHTML=frame(`<div class="dh">${logo}</div>${grid}<div class="srow"><div class="search typing">${ic('search')}<b>电量</b></div></div>
-    <div class="filters"><span class="on">全部</span><span>未归档</span><span>已归档</span></div>
-    <div class="rec"><div><span>查看手机<em>电量</em></span><i>0:16</i></div><div><span>查看电池<em>电量</em></span><i>昨天</i></div><div><span>明早6点查手机<em>电量</em></span><i>昨天</i></div></div>`);
-  d.innerHTML=frame(`<div class="dh">${logo}</div>${grid}<div class="srow" style="justify-content:flex-end"><div class="newbtn${m()}">${ic('edit')}</div></div><div class="empty">还没有对话</div>`);
+  a.innerHTML=frame(`<div class="dh">${logo}<div class="circ${m()}">${ic('edit')}</div></div>${grid}<div class="srow"><div class="search">${ic('search')}Search chats</div></div>${rec(9)}`);
+  b.innerHTML=frame(`<div class="dh">${logo}</div>${grid}<div class="srow"><div class="search">${ic('search')}Search chats</div><div class="newbtn${m()}">${ic('edit')}</div></div>${rec(9)}`);
+  c.innerHTML=frame(`<div class="dh">${logo}</div>${grid}<div class="srow"><div class="search typing">${ic('search')}<b>battery</b></div></div>
+    <div class="filters"><span class="on">All</span><span>Unarchived</span><span>Archived</span></div>
+    <div class="rec"><div><span>Check phone <em>battery</em></span><i>0:16</i></div><div><span>Check battery <em>level</em></span><i>Yesterday</i></div><div><span>Check phone <em>battery</em> at 6am tomorrow</span><i>Yesterday</i></div></div>`);
+  d.innerHTML=frame(`<div class="dh">${logo}</div>${grid}<div class="srow" style="justify-content:flex-end"><div class="newbtn${m()}">${ic('edit')}</div></div><div class="empty">No conversations yet</div>`);
 }
 const [a,b,c,d]=['a','b','c','d'].map(id=>document.getElementById(id));
 document.querySelectorAll('#mk button').forEach(btn=>btn.onclick=()=>{mark=btn.dataset.v==='1';document.querySelectorAll('#mk button').forEach(x=>x.classList.toggle('on',x===btn));render()});

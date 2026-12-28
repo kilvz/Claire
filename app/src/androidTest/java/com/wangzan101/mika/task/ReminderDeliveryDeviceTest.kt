@@ -14,7 +14,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.util.UUID
 
-/** 在没有已有计划或消息绑定的测试机上,分别开关通知后传 -e reminderNotifications on/off。 */
+/** On a test device with no existing schedules or message bindings, toggle notifications and pass -e reminderNotifications on/off respectively. */
 class ReminderDeliveryDeviceTest {
     @Test fun oneShotOnlyRetiresAfterPosting() {
         val mode = InstrumentationRegistry.getArguments().getString("reminderNotifications")

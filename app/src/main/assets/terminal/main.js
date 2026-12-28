@@ -64,7 +64,7 @@
       composing = false;
       compositionPending = true;
     }, true);
-    // 冒泡阶段在 xterm.js 的 compositionend 之后注册，清标记的定时排在 xterm.js 发出数据之后。
+    // Registered in the bubble phase after xterm.js's compositionend, so the flag-clearing timer runs after xterm.js emits data.
     ta.addEventListener('compositionend', () => {
       if (compositionClearTimer) clearTimeout(compositionClearTimer);
       compositionClearTimer = setTimeout(() => {

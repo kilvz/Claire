@@ -39,7 +39,7 @@ class ViewerFindTest {
     }
 
     @Test fun equalPiecesInOneBlockAreDifferentHits() {
-        // 表格同一行里两格文字相同:两处命中不能相等,否则「下一处」换了计数,深色还停在第一格
+        // Two cells in the same table row have identical text: the two hits must not be equal, otherwise "next" changes the count while the highlight stays on the first cell
         val finds = findInBlocks(MarkdownModel.parse("| a | b |\n|---|---|\n| 是 | 是 |"), "是")
         assertEquals(2, finds.hits.size)
         assertNotEquals(finds.hits[0], finds.hits[1])

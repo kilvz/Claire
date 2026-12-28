@@ -120,7 +120,7 @@ class ProjectDrawerUiTest {
         compose.waitForIdle()
     }
 
-    // 下面会展开「更多」,这个状态存在本机;前后都清掉,不影响别的侧栏测试
+    // The tests below expand "More"; this state is stored locally, so clear it before and after so other drawer tests are unaffected
     @Before @After fun resetDrawerNav() {
         context.getSharedPreferences("drawer_nav", android.content.Context.MODE_PRIVATE).edit().clear().commit()
     }
@@ -168,7 +168,7 @@ class ProjectDrawerUiTest {
         val vm = vm()
         show(vm, drawerOpen = true)
 
-        // 没有项目时侧栏没有「项目」段;新建入口在「更多」里(收着就先展开)
+        // With no projects, the drawer has no "Projects" section; the new-project entry lives in "More" (expand it first if collapsed)
         compose.onNodeWithTag("drawer-projects-new").assertDoesNotExist()
         if (compose.onAllNodesWithTag("drawer-new-project").fetchSemanticsNodes().isEmpty()) {
             compose.onNodeWithTag("drawer-all-features").performClick()
@@ -186,7 +186,7 @@ class ProjectDrawerUiTest {
 
         compose.onNodeWithContentDescription("菜单").performClick()
         compose.onNode(hasTestTag("project-header") and hasText("Claire 研发")).assertExists()
-        // 有了项目,「更多」里不再有新建项目,入口是「项目」标题旁的「+」
+        // Once projects exist, "More" no longer offers a new-project entry; the entry is the "+" next to the "Projects" heading
         compose.onNodeWithTag("drawer-new-project").assertDoesNotExist()
         compose.onNodeWithTag("drawer-projects-new").assertExists()
         compose.onNode(hasTestTag("project-new-chat") and hasAnyAncestor(hasTestTag("drawer"))).performClick()
@@ -210,7 +210,7 @@ class ProjectDrawerUiTest {
         val vm = vm(projectImpact = ProjectDeleteImpact(conversations = 2, runningTasks = 1, schedules = 2))
         show(vm, drawerOpen = true)
 
-        // 侧栏左边只有两条线:24 放普通对话,60 放导航文字、项目名、项目里的对话;右边一条线离边 24
+        // The drawer's left side has only two lines: 24 for regular conversations, 60 for nav text, project names, and conversations inside projects; the right side has one line 24 from the edge
         fun bounds(node: androidx.compose.ui.test.SemanticsMatcher) = compose.onAllNodes(node, useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
         val drawer = bounds(hasTestTag("drawer"))
         fun fromLeft(node: androidx.compose.ui.test.SemanticsMatcher) = (bounds(node).left - drawer.left).value

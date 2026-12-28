@@ -7,7 +7,7 @@
     <string name="chat_greeting_afternoon">Chüshtin këyinlikingiz xeyrlik bolsun</string>
     <string name="chat_greeting_evening">Kechlikingiz xeyrlik bolsun</string>
     <string name="chat_greeting_night">Kech bolup ketti|Tün xëli bolup qaldi|Tëxi uxlimidingizmu?</string>
-    <string name="chat_empty_prompt">Mukagha nëme qildurmaqchisiz?</string>
+    <string name="chat_empty_prompt">Clairegha nëme qildurmaqchisiz?</string>
     <string name="chat_example_github_star">https://github.com/kilvz/Claire tor bëtini ëchip, bu türge star bësing</string>
     <string name="chat_example_follow">小红书 ni ëchip, «王赞不赞» namliq bloggërni izdep, egishishni chëking, andin guruppa söhbitige qoshulung</string>
     <string name="chat_example_group_summary">Ündidar guruppa söhbitini xulasilep bëring, «Claire内测体验群» da bügün nëmiler dëyildi</string>
@@ -46,7 +46,7 @@
     <string name="chat_paused">Waqitliq toxtitildi</string>
     <string name="chat_queued">Öchirette</string>
     <string name="chat_placeholder_busy">Toluqlang yaki telepni özgerting…</string>
-    <string name="chat_placeholder_answer">Mukaning so\'aligha jawab bëring</string>
+    <string name="chat_placeholder_answer">Clairening so\'aligha jawab bëring</string>
     <string name="chat_placeholder_more">Dawamliq bir nerse deng…</string>
     <string name="chat_cannot_start">Wezipini tëxi bashlighili bolmaydu</string>
     <string name="chat_missing">Yene kem: %1$s</string>
@@ -179,12 +179,12 @@
     <string name="attach_album">Albom</string>
     <string name="attach_files">Höjjet</string>
     <string name="attach_recent">Yëqinqi resimler</string>
-    <string name="attach_recent_partial">Mukaning ziyaret qilishigha yol qoyghan resimliringiz</string>
+    <string name="attach_recent_partial">Clairening ziyaret qilishigha yol qoyghan resimliringiz</string>
     <string name="attach_all">Barliq resimler</string>
     <string name="attach_more">Tëximu köp</string>
     <string name="attach_change">Da\'irini özgertish</string>
     <string name="attach_no_photos">Tëxi resim yoq</string>
-    <string name="attach_need_access">Bu yerdin biwasite resim tallash üchün, Mukaning resimlerni ziyaret qilishigha yol qoyush kërek</string>
+    <string name="attach_need_access">Bu yerdin biwasite resim tallash üchün, Clairening resimlerni ziyaret qilishigha yol qoyush kërek</string>
     <string name="attach_grant">Resimlerni ziyaret qilishqa yol qoyush</string>
     <string name="attach_grant_hint">Yol qoymisingizmu yuqiridiki «albom» ni chëkip, sistëmining resim tallighuchini ishletsingiz bolidu</string>
     <string name="attach_full">Bir qëtimda eng köp bolghanda %1$d qoshumche höjjet</string>
@@ -206,10 +206,10 @@
     <string name="attach_file_and_more">%1$s qatarliq %2$d höjjet</string>
     <string name="screen_tag">Sizning hazirqi ëkraningiz</string>
     <string name="screen_blocked">Kësiwalghili bolmidi: bu bet ëkran kësishke yol qoymaydu</string>
-    <string name="screen_camera">Nöwettiki ëkranni kësip Mukagha ewetish</string>
+    <string name="screen_camera">Nöwettiki ëkranni kësip Clairegha ewetish</string>
     <string name="screen_remove">Bu ëkran kesmisi kërek emes</string>
-    <string name="screen_send">Hazirqi ëkranni Mukagha ewetish</string>
-    <string name="pip_screen">Mukaning mewhum ëkrani</string>
+    <string name="screen_send">Hazirqi ëkranni Clairegha ewetish</string>
+    <string name="pip_screen">Clairening mewhum ëkrani</string>
     <string name="collapse">Yighish</string>
     <string name="no_app_for_link">Bu ulanmini achalaydighan ep yoq</string>
     <string name="source_none">Bu qëtimqi jawabning menbesi saqlanmighan</string>
@@ -239,7 +239,7 @@
     <string name="chat_quote_remove">Neqilni chiqiriwëtish</string>
     <string name="chat_quote_note_hint">Izahat qoshush</string>
     <string name="chat_quote_select">Neqil we izahat</string>
-    <string name="chat_quoting_mika">Mukadin neqil: %1$s</string>
+    <string name="chat_quoting_mika">Clairedin neqil: %1$s</string>
     <string name="chat_quoting_you">Sizning sözingizdin neqil: %1$s</string>
     <string name="chat_edit_message">Uchurni tehrirlesh</string>
     <string name="chat_withdraw_message">Uchurni qayturuwëlish</string>
@@ -301,7 +301,7 @@
     <string name="chat_stop_reading">Oqushni toxtitish</string>
     <string name="plus_clipboard">Chaplash taxtisi</string>
     <string name="plus_sub_teach">Bir qëtim qilip körsitip, uninggha ögiting</string>
-    <string name="plus_skills_empty">Tëxi shexsiy maharet yoq. Muka muweppeqiyetlik tamamlan\'ghan wezipilerdin ögen\'gen maharetler bu yerde körünidu.</string>
+    <string name="plus_skills_empty">Tëxi shexsiy maharet yoq. Claire muweppeqiyetlik tamamlan\'ghan wezipilerdin ögen\'gen maharetler bu yerde körünidu.</string>
     <string name="plus_clipboard_empty">Chaplash taxtisida chaplighili bolidighan tëkist yoq</string>
     <string name="plus_skill_directive">«%1$s» maharitini ishlitip:</string>
     <string name="drawer_calls">AI tëlëfoni</string>
@@ -314,8 +314,8 @@
     <string name="chat_idea_email">Eng yëngi ëlxette nëme dëyilgenlikini körüng</string>
     <string name="chat_idea_screenshot">Albomdiki yëqinqi ëkran kesmilirini tëping</string>
     <string name="chat_idea_meeting">Ete chüshtin këyin sa\'et üchke bir yighin küntertipi qoshung</string>
-    <string name="chat_example_share_title">Mukani dostliringizgha hembehirlesh</string>
-    <string name="chat_example_share">Mukaning tür ulanmisi https://github.com/kilvz/Claire ni bir dostingizgha hembehirlep, uninggha Mukaning kishilerge tëlëfon meshghulat qilip bëreleydighanliqini ëyting</string>
+    <string name="chat_example_share_title">Claireni dostliringizgha hembehirlesh</string>
+    <string name="chat_example_share">Clairening tür ulanmisi https://github.com/kilvz/Claire ni bir dostingizgha hembehirlep, uninggha Clairening kishilerge tëlëfon meshghulat qilip bëreleydighanliqini ëyting</string>
     <string name="chat_video">Sin</string>
     <string name="chat_video_play">Qoyush</string>
     <string name="chat_editing_message">Uchur tehrirliniwatidu</string>
@@ -332,7 +332,7 @@
     <string name="recommendations_edit_list">Tehrirlesh</string>
     <string name="drawer_nav_drag_hint">Uzun bësip sörep tertipleng</string>
     <string name="drawer_update">Yëngilash</string>
-    <string name="plus_no_attach">Bu tëlëfonda resim we höjjet ewetkili bolmaydu (Mukaning höjjet bir terep qilidighan ijra muhiti peqet 64 bitliq ARM tëlëfonlirinila qollaydu).</string>
+    <string name="plus_no_attach">Bu tëlëfonda resim we höjjet ewetkili bolmaydu (Clairening höjjet bir terep qilidighan ijra muhiti peqet 64 bitliq ARM tëlëfonlirinila qollaydu).</string>
     <string name="chat_source_mcp">Kompyutërdin tapshurulghan</string>
     <string name="chat_source_via">%1$s arqiliq</string>
     <string name="chat_source_channel">Uchur qanilidin kelgen</string>

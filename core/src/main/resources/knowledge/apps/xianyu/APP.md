@@ -4,7 +4,7 @@ display: Xianyu
 packages: ["com.taobao.idlefish"]
 aliases: ["闲鱼", "Goofish", "xianyu"]
 sites: []
-open: 闲鱼
+open: Goofish
 pace: careful
 description: Second-hand goods, personal rentals and sublets, and private messages
 ---

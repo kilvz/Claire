@@ -29,12 +29,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FileTriggerStoreTest {
-    /** 计划页保存编辑:表单变成一次编辑(只有配置和时间动没动),交给存储套到最新的计划上。 */
+    /** Plan page saves an edit: the form becomes a single edit (only whether config and time changed), handed to the store to apply onto the latest plan. */
     private fun FileTriggerStore.saveForm(draft: PlanDraft, opened: TriggerDefinition, nowMs: Long) {
         assertNotNull(edit(opened.id, planEdit(draft, opened, nowMs)))
     }
 
-    /** 把配置和下次时间直接换成 [to] 的。 */
+    /** Directly replace the config and next time with those of [to]. */
     private fun FileTriggerStore.replace(to: TriggerDefinition) {
         assertNotNull(edit(to.id, TriggerEdit(to.spec, startAtMs = to.nextAtMs)))
     }
@@ -160,7 +160,7 @@ class FileTriggerStoreTest {
             dispatched += window.dueAtMs to trigger.goal
             store.mark(window.key, TriggerWindowState.Delivered)
         }
-        // 到点时忙:没认领,排期停在今天 08:00
+        // Busy at due time: not claimed, schedule stays at today 08:00
         engine(store).fire(due)
         assertTrue(store.windows().isEmpty())
         val original = store.get("task")!!
@@ -194,7 +194,7 @@ class FileTriggerStoreTest {
             val opened = FileTriggerStore(file).get("reminder")!!
             val draft = opened.toPlanDraft().copy(content = "new text", clock = clock)
 
-            // 聊天先改日期，重复钟点仍为 09:00；设置里的表单仍拿着打开时的计划。
+            // Chat changes the date first; the repeat time stays 09:00; the form in settings still holds the plan from when it was opened.
             val chatStore = FileTriggerStore(file)
             val current = chatStore.get(opened.id)!!
             chatStore.upsert(current.rescheduledTo(movedTo, chatStore.windows()))
@@ -410,7 +410,7 @@ class FileTriggerStoreTest {
         assertEquals(10L, restored.lastFiredAtMs)
     }
 
-    // 来源属于扩展状态:存进 sidecar,不写进主文件,旧版严格解码仍能读整份计划。
+    // Source is extension state: stored in the sidecar, not in the main file, so older strict decoders can still read the whole plan.
     @Test fun preauthorizedCallNumberSurvivesReopenWithoutEnteringTheMainFile() {
         val file = Files.createTempDirectory("trigger-preauth").resolve("triggers.json").toFile()
         FileTriggerStore(file).upsert(TriggerDefinition("call", "thread", "打电话", 1_000, preauthorizedCallNumber = "+12025550123"))
@@ -434,7 +434,7 @@ class FileTriggerStoreTest {
         Json.decodeFromString<TriggerSnapshot>(file.readText())
     }
 
-    // 升级前存下的计划文件没有新字段:照常读,按默认值算
+    // Plan files saved before the upgrade lack the new fields: read them as usual, using default values
     @Test fun planFileFromBeforeConditionStateStillLoads() {
         val file = Files.createTempDirectory("trigger-test").resolve("triggers.json").toFile()
         file.writeText("""{"triggers":[{"id":"old","threadId":"thread","goal":"告诉我","nextAtMs":1000,"conditionGoal":"下雨","lastConditionMet":true}],"windows":[]}""")
@@ -452,7 +452,7 @@ class FileTriggerStoreTest {
         store.upsert(TriggerDefinition("price", "thread", "告诉我", 2_000, conditionGoal = "降价",
             notifyWhen = ConditionNotify.EachTimeMet, cooldownMs = 60_000, baselineValue = "¥700"))
 
-        // 用旧版同样的严格解码读取主文件；扩展字段必须只在 sidecar 中，不能让旧版清空全部计划。
+        // Read the main file with the same strict decoding as the old version; extension fields must live only in the sidecar, so the old version doesn't wipe out all plans.
         val oldSchema = Json.decodeFromString<TriggerSnapshot>(file.readText())
         assertEquals(setOf("fixed", "price"), oldSchema.triggers.map { it.id }.toSet())
         assertEquals(false, file.readText().contains("baselineValue"))
@@ -507,14 +507,14 @@ class FileTriggerStoreTest {
         FileTriggerStore(file).upsert(plan)
 
         assertEquals(plan, FileTriggerStore(file).get("feed-1"))
-        // 主文件不带新字段：旧版本（不认识的键会整份读不出来）照样能读
+        // Main file carries no new fields: older versions (which fail to read the whole file when they hit an unknown key) can still read it
         assertEquals(false, file.readText().contains("miniapp"))
         assertEquals(null, Json.decodeFromString<TriggerSnapshot>(file.readText()).triggers.single().miniappId)
     }
 
     @Test fun plansWrittenBeforeMiniAppsStillLoad() {
         val file = Files.createTempDirectory("trigger-old").resolve("triggers.json").toFile()
-        // 旧版本写的：主文件加一份没有小应用字段的扩展状态
+        // Written by an older version: main file plus an extension state with no mini-app field
         val old = TriggerDefinition("plain", "conv", "提醒", 1_000, reminderText = "喝水")
         file.writeText(Json.encodeToString(TriggerSnapshot.serializer(), TriggerSnapshot(listOf(old), emptyList())))
         File(file.parentFile, file.name + ".conditions").writeText("""{"states":{"plain":{"source":"User"}}}""")
@@ -537,7 +537,7 @@ class FileTriggerStoreTest {
     }
 
     @Test fun aPlanMadeInAGroupKeepsWhoItIsForButNotTheMessageItWasMadeFrom() {
-        // 群里建计划的那一方带着那条消息的回复位置;计划存下来(新建、编辑)只记是谁,以后每次到点不再回到那条消息下面
+        // The side that creates a plan in a group carries the reply position of that message; when the plan is saved (create, edit) only who it is for is recorded, and later firings no longer go back under that message
         val file = Files.createTempDirectory("trigger-channel-reply").resolve("triggers.json").toFile()
         val peer = com.wangzan101.mika.core.run.ChannelPeer("slack", "U1", "slack-group_C1_U1", group = "C1", replyReference = "123.1")
         val plan = TriggerDefinition("ch-2", peer.threadId, "每天早上报天气", 1_000, intervalMs = 86_400_000, channelPeer = peer)
@@ -551,14 +551,14 @@ class FileTriggerStoreTest {
     @Test fun followsDeviceLivesInTheSidecarAndOldFilesReadAsNotYetDecided() {
         val file = Files.createTempDirectory("trigger-follows").resolve("triggers.json").toFile()
         val sidecar = File(file.parentFile, file.name + ".conditions")
-        // 旧版写下的文件:主文件是旧 schema,sidecar 里没有 followsDevice 这两个键
+        // A file written by an older version: the main file uses the old schema, and the sidecar lacks the two followsDevice keys
         val old = TriggerDefinition("daily", "thread", "do", 1_000, calendarTime = "09:00", calendarZone = "Asia/Shanghai")
         file.writeText(Json.encodeToString(TriggerSnapshot.serializer(), TriggerSnapshot(listOf(old), emptyList())))
         sidecar.writeText("""{"states":{"daily":{"source":"User"}}}""")
         val store = FileTriggerStore(file)
         assertEquals(old.copy(source = TriggerSource.User), store.get("daily"))
 
-        // 第一次时区变化按旧猜法定下并存进 sidecar;主文件仍是旧版严格解码读得回的 schema
+        // The first timezone change is decided by the old guess and stored in the sidecar; the main file is still a schema the old strict decoder can read back
         TriggerEngine(store, {}) { _, _ -> }.rezone(2_000, "Asia/Shanghai", java.time.ZoneId.of("Asia/Tokyo"))
         val reopened = FileTriggerStore(file).get("daily")!!
         assertEquals("Asia/Tokyo" to true, reopened.calendarZone to reopened.followsDevice)

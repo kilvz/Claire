@@ -28,7 +28,7 @@ class AudioTranscribeTest {
         })
         val r = AudioTranscribe.execute(Args(AudioTranscribe.def, buildJsonObject { put("path", "/workspace/inbox/voice.m4a") }), ctx)
         assertEquals("transcribe_auth_failed", r.content["error"]!!.jsonPrimitive.content)
-        // 「语音转文字」页 12-02 起叫「语音输入」，和界面资源里的同一句一致
+        // The "Speech to Text" page has been called "Voice input" since 12-02, matching the same string in the UI resources
         assertEquals("The transcription service rejected the API key. Check Settings › Model › Voice input.", r.content["message"]!!.jsonPrimitive.content)
     }
 }

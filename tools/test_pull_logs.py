@@ -89,7 +89,7 @@ class PullLogsTest(unittest.TestCase):
     def test_silent_exit_one_still_means_no_records_yet(self):
         # `test -d` reports an absent directory this way, so it must not become an error.
         adb = FakeAdb(run_as=(0, PRESENT))
-        self.assertEqual("No records yet. Run a task in Mika Logs first.", self.message(adb))
+        self.assertEqual("No records yet. Run a task in Claire Logs first.", self.message(adb))
 
     def test_a_failed_transfer_names_adb_instead_of_a_traceback(self):
         # The phone can drop off while tar streams the export. Every other failure in this tool

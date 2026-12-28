@@ -80,7 +80,7 @@ class AgentLoopMemoryTest {
         assertEquals(listOf(ids), events.filterIsInstance<RunEvent.MemoryUsed>().map { it.ids })
     }
 
-    // 用户让记住一件事:照常执行、存得下来
+    // User asks to remember something: execute as usual, and it gets saved
     @Test fun savingAMemoryIsNotStrippedAsDiscussion() {
         val s = store()
         val said = UserUtterances()
@@ -96,7 +96,7 @@ class AgentLoopMemoryTest {
         assertTrue(result, "\"ok\":true" in result)
     }
 
-    // 改动成了(这里是存了记忆)之后拿 end_not_done 当收尾:先提醒一次 end_not_done 是没办成,办成了就用文字回答;不只小应用,结果自己说明改动成了的调用都这样
+    // Using end_not_done as the wrap-up after a change succeeded (here, saving a memory): first remind once that end_not_done means it wasn't accomplished, and if it was, answer in text; not only for small apps — any call whose result itself shows the change succeeded works this way
     @Test fun endNotDoneRightAfterAChangeIsQuestionedOnce() {
         val s = store()
         val save = ModelReply(listOf(Part.ToolCall("c1", "memory_save",
@@ -111,7 +111,7 @@ class AgentLoopMemoryTest {
         assertTrue(model.requests[2].flatMap { it.parts }.filterIsInstance<Part.Text>().any { notice in it.text })
     }
 
-    // 屏幕上的点按成功只说明点下去了,不说明事办成了:之后调 end_not_done 照旧当场结束
+    // A successful screen tap only means the tap landed, not that the task got done: calling end_not_done afterwards still ends the turn on the spot
     @Test fun endNotDoneAfterAScreenTapEndsAtOnce() {
         val tap = ModelReply(listOf(Part.ToolCall("c1", "phone_tap", """{"x":500,"y":500}""")), StopReason.ToolUse, null)
         val end1 = ModelReply(listOf(Part.ToolCall("c2", "end_not_done", """{"message":"没有这个设置"}""")), StopReason.ToolUse, null)
@@ -123,7 +123,7 @@ class AgentLoopMemoryTest {
         assertEquals(2, model.requests.size)
     }
 
-    // 改、删记忆:先查到那一条,再按用户这一轮的话删掉
+    // Editing and deleting memories: first look up that entry, then delete it according to what the user said this turn
     @Test fun editingAMemoryIsNotStrippedAsDiscussion() {
         val s = store()
         val target = s.items.value.first { "香菜" in it.content }
@@ -410,7 +410,7 @@ class AgentLoopMemoryTest {
         assertEquals("嗯，好的，知微", s.items.value.single().source.quote)
     }
 
-    // 之前几轮用户自己说的话可以引:「记住刚才的地址」
+    // The user's own words from earlier turns can be quoted: "Remember the address from just now"
     @Test fun earlierUserWordsCanBeQuoted() {
         val prior = listOf(Turn("我住张江路100号", "好的", "succeeded"), Turn("先聊点别的", "好的", "succeeded"))
         val s = memStore()
@@ -423,7 +423,7 @@ class AgentLoopMemoryTest {
         assertEquals(listOf("用户住在张江路100号"), s.items.value.map { it.content })
     }
 
-    // 前台派来的任务:用户在前台对话里说的话也算(那边说了地址,这边让记)
+    // Tasks dispatched from the front desk: what the user said in the front-desk conversation counts too (the address was given there, and here we're asked to remember it)
     @Test fun deskConversationWordsCountToo() {
         val s = memStore()
         val save = ModelReply(listOf(Part.ToolCall("c1", "memory_save",
@@ -523,7 +523,7 @@ class AgentLoopMemoryTest {
         assertTrue(said.all.none { "靠窗" in it })
     }
 
-    // 任务带着「从通知里得来的」那一段时,那一段和助手的建议都不是用户的话
+    // When the task carries the "obtained from the notification" segment, neither that segment nor the assistant's suggestion counts as the user's words
     @Test fun observedContextIsNotAQuote() {
         val prior = listOf(
             Turn("给我起个中文名", "我建议叫我「知微」，你觉得怎么样?", "succeeded"),
@@ -573,7 +573,7 @@ class MemoryBlockCompressionTest {
         assertEquals(block, out.messages.first())
     }
 
-    // 对话里的通知提醒(第三方文字)不是用户的话,引它存不进记忆
+    // A notification reminder in the conversation (third-party text) is not the user's words; quoting it cannot be saved to memory
     @Test fun noticeTextIsNotAQuote() {
         val suggestion = "我建议叫我「知微」，你觉得怎么样?"
         val notice = Turn("", "1. 微信 张三:$suggestion", "succeeded", runId = NoticeTurn.RUN_PREFIX + "n1")

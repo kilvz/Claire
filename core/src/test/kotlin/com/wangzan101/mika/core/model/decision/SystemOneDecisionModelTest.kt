@@ -157,7 +157,7 @@ class SystemOneDecisionModelTest {
             when (status) {
                 401, 403 -> assertTrue(error is ModelError.Auth)
                 402 -> assertTrue(error is ModelError.QuotaExceeded)
-                // 和 Google 决策模型一样把限流交给密钥池:换一把或冷却这把
+                // Like the Google decision model, hand rate limiting to the key pool: switch to another key or cool this one down
                 429 -> assertTrue(error is ModelError.RateLimited)
                 else -> assertEquals(status, (error as DecisionError.Http).status)
             }
@@ -249,7 +249,7 @@ class SystemOneDecisionModelTest {
         assertEquals(0, server.requestCount)
     }
 
-    /** 填了几把 Key 时和 Google 一样按池轮换:被拒(401/403 耗尽、429 冷却)换下一把重发,用成功的那把报给池。 */
+    /** When several keys are configured, rotate through the pool like Google: on rejection (401/403 exhausted, 429 cooldown) resend with the next key, and report the successful one to the pool. */
     @Test fun rotatesThroughThePoolAndReportsEachKey() = runBlocking {
         enqueue("{}", status = 401)
         enqueue("{}", status = 429)

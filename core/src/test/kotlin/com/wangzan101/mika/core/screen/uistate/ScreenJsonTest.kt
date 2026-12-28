@@ -18,7 +18,7 @@ class ScreenJsonTest {
     private val link = UiElement("@e3", "link", "详情", 100, 500, listOf(0, 450, 100, 550), null, true, false, false, href = "/item/9")
     private val list = UiElement("@e4", "list", "", 100, 800, listOf(0, 600, 999, 999), null, false, false, true)
 
-    /** 只能长按的列表行:自己没字、不可点(#1242 起也建条目、拿编号)。 */
+    /** A list row that is only long-clickable: no text of its own, not clickable (since #1242 it also gets an entry and a ref). */
     private val row = UiElement("@e5", "View", "", 100, 650, listOf(0, 600, 999, 700), null, false, false, false, longClickable = true)
 
     private fun shot(windows: List<UiWindowTree>) =
@@ -29,7 +29,7 @@ class ScreenJsonTest {
     private fun rowShot(windows: List<UiWindowTree>) = ScreenSnapshot("s2", null, listOf(row), 1000, 1000, windows = windows)
 
     @Test fun longClickableRowStaysInTheTableNextToTheTree() {
-        // 树里的节点带着 @e5,元素表里就得有这一行(名字空着,位置在);标记写在树上,元素上不重复
+        // The node in the tree carries @e5, so the element table must have this row (name empty, position present); the flag is written on the tree, not repeated on the element
         val node = UiTreeNode("View", listOf(0, 600, 999, 700), ref = "@e5", longClickable = true)
         val tree = listOf(UiWindowTree(1, "application", 0, null, "com.x", true, true, listOf(node)))
         val (els, hidden) = ScreenJson.elements(rowShot(tree), 10)
@@ -46,14 +46,14 @@ class ScreenJsonTest {
     }
 
     @Test fun longClickableAloneIsNotInformationForEffectJudgments() {
-        // 效果判定、质量判定照旧不看它:带长按的列表里每一行的父节点都算进去,元素数会翻倍、门槛跟着变
+        // Effect and quality judgments still ignore it: in a list with long-press, every row's parent node would be counted, doubling the element count and shifting the threshold
         assertFalse(row.meaningful)
     }
 
     @Test fun withoutTreeElementsCarryTheirOwnState() {
         val (els, _) = ScreenJson.elements(shot(emptyList()), 10)
         val (b, f, l, s) = els.map { it as JsonObject }
-        // 状态按固定先后,不按集合里的顺序
+        // States follow a fixed order, not the order in the collection
         assertEquals(JsonArray(listOf(JsonPrimitive("checked"), JsonPrimitive("disabled"))), b["states"])
         assertEquals("true", b.flag("focused"))
         assertEquals("true", f.flag("editable")); assertEquals("true", f.flag("secret"))
@@ -83,10 +83,10 @@ class ScreenTextLinksTest {
             1000, 1000, web = WebInfo("https://search.bilibili.com/all", "搜索", "t1", 200),
         )
         val lines = screenText(s).lines()
-        // 元素文字在前,链接目标排在最后(放不下时先截它们),同一目标只记一次
+        // Element text comes first, link targets go last (they are truncated first when space runs out), and each target is recorded only once
         assertEquals(listOf("狐主任唠幕后 40.7万", "下一页", "热门"), lines.subList(2, 5))
         assertEquals(listOf("Link target:https://www.bilibili.com/video/BV1bWst6oEsM/", "Link target:/p/2"), lines.drop(5))
-        // 回答里从链接目标读到的视频号有据可查
+        // The video ID read from the link target in the answer is grounded
         assertTrue(com.wangzan101.mika.core.eval.Checks.grounded("视频号 BV1bWst6oEsM,播放 40.7万", listOf(screenText(s)), 2))
     }
 }

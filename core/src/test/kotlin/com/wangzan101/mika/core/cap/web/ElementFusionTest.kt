@@ -73,7 +73,7 @@ class ElementFusionTest {
         assertEquals(mapOf("@e1" to 11, "@e2" to 12, "@e3" to 13), r.backendIds)
     }
 
-    /** 名字按单元截到 80:切点落在 emoji 中间时退一格,不以半个高代理结尾;不在中间的照旧。 */
+    /** Names are truncated to 80 by code unit: if the cut lands inside an emoji, back off one unit so it doesn't end with a lone high surrogate; otherwise unchanged. */
     @Test fun aNameIsNotCutInsideAnEmoji() {
         val p = page(el("button", "", 10, 10, c = 1))
         fun fused(name: String) = ElementFusion.fuse(input(p, listOf(11), listOf(root(), ax("1", 11, "button", name)))).elements[0].name

@@ -1,6 +1,6 @@
 package com.wangzan101.mika.core.screen.uistate
 
-/** 把屏幕元素渲成一行一个的纯文本;只有测试在用。 */
+/** Renders screen elements as plain text, one per line; used only by tests. */
 object ScreenText {
     /** One element per line: `@e3 button "Search" (500,50)`; the center point uses the same 0–999 coordinates as tap; when over budget, truncate and state the remaining count at the end. */
     fun render(s: ScreenSnapshot, maxChars: Int = 6000): String {

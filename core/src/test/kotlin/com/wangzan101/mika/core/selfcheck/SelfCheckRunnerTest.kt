@@ -39,7 +39,7 @@ class SelfCheckRunnerTest {
         val s = SelfCheckRunner(port, now = { testScheduler.currentTime }).run()
         assertEquals(SelfCheck.entries.toSet(), port.calls.toSet())
         assertEquals(SelfCheck.entries.size, port.calls.size)
-        // 依赖项和只排先后的项都在它之前跑完
+        // dependencies and ordering-only items both finish before it
         for (c in SelfCheck.entries) for (d in c.needs + c.after) {
             assertTrue("${c.name} before ${d.name}", port.calls.indexOf(d) < port.calls.indexOf(c))
         }
@@ -51,7 +51,7 @@ class SelfCheckRunnerTest {
 
     @Test
     fun independentChecksRunTogether() = runTest {
-        // 内置浏览器、沙箱、助手各要 4 秒:并行跑时整次约 4 秒,不是一个接一个等十几秒
+        // built-in browser, sandbox, and assistant each take 4 seconds: run in parallel the whole pass takes about 4 seconds, not a dozen-plus seconds one after another
         val port = FakePort(
             facts,
             mapOf(
@@ -70,7 +70,7 @@ class SelfCheckRunnerTest {
 
     @Test
     fun checksThatShareTheVirtualScreenNeverOverlap() = runTest {
-        // 点按和打字、持续观察、主屏检查都落在同一块虚拟屏上:后一项要等前一项跑完(不管它成没成)
+        // Tap-and-type, continuous observation, and main-screen checks all land on the same virtual screen: each item waits for the previous one to finish (whether it succeeded or not)
         val deviceFacts = facts
         val active = mutableSetOf<SelfCheck>()
         var overlap: String? = null
@@ -92,7 +92,7 @@ class SelfCheckRunnerTest {
         assertEquals(CheckStatus.Pass, s.of(SelfCheck.ACTIONS).status)
         assertEquals(CheckStatus.Pass, s.of(SelfCheck.STAYS_ALIVE).status)
         assertEquals(CheckStatus.Pass, s.of(SelfCheck.MAIN_SCREEN).status)
-        // 三样串行:一共 3 秒
+        // three checks run serially: 3 seconds total
         assertEquals(3_000L, s.elapsedMs)
     }
 
@@ -169,7 +169,7 @@ class SelfCheckRunnerTest {
 
     @Test
     fun theTotalBudgetLimitsWhatStartsLate() = runTest {
-        // 总预算 6 秒:助手用掉 4 秒,虚拟屏 4 秒后才开始、只剩 2 秒,要跑 4 秒的活按 2 秒超时
+        // Total budget 6s: the assistant uses 4s; the virtual screen starts only after 4s with just 2s left, so a 4s job times out at 2s
         val port = FakePort(
             facts,
             mapOf(
@@ -200,7 +200,7 @@ class SelfCheckRunnerTest {
         assertEquals(SelfCheckState.Phase.Cancelled, s.phase)
         assertEquals(1, port.released)
         assertEquals(CheckStatus.Pass, s.of(SelfCheck.ACTIONS).status)
-        // 并行跑:不靠虚拟屏的「另一份 App」在取消前已经跑完,等「持续运行」的主屏检查还没开始
+        // Run in parallel: the "another App" check that doesn't rely on the virtual screen had already finished before cancellation, while the main-screen check waiting on "stays alive" had not yet started
         assertEquals(CheckStatus.Pass, s.of(SelfCheck.APP_COPIES).status)
         for (c in listOf(SelfCheck.STAYS_ALIVE, SelfCheck.MAIN_SCREEN)) {
             assertEquals(c.name, CheckStatus.Skipped, s.of(c).status)

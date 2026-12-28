@@ -30,7 +30,7 @@ class ProviderKeySitesTest {
 
     @Test
     fun `同一主机上 Key 不同的接入按地址给各自的申请页`() {
-        // 火山方舟按量计费、Coding Plan、Agent Plan 同一个主机,Agent Plan 的专属 Key 在套餐页里拿
+        // Volcengine Ark pay-as-you-go, Coding Plan, and Agent Plan share the same host; Agent Plan's dedicated Key is obtained from the plan page
         assertEquals("https://ark.volcengine.com/region:cn-beijing/openManagement?advancedActiveKey=model",
             ProviderKeySites.forBaseUrl("https://ark.cn-beijing.volces.com/api/v3"))
         assertEquals("https://ark.volcengine.com/region:cn-beijing/apikey",

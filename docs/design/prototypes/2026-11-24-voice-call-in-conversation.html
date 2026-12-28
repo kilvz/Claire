@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>通话与对话层级</title>
+<title>Call and conversation hierarchy</title>
 <style>
   :root {
     --bg: #F7F7F8; --surface: #FFFFFF; --fill: rgba(0,0,0,.045);
@@ -178,7 +178,7 @@
   .steps li.cur .sd { background: var(--accent); animation: pulse 1.2s infinite; }
   .steps li.fin .sd { background: var(--ok); }
 
-  /* mock device screen ("看画面") */
+  /* mock device screen ("View screen") */
   .scr { background: #F2F2F7; color: #1c1c1e; border-radius: 12px; border: 1px solid rgba(0,0,0,.08); padding: 8px; font-size: 11px; width: 100%; }
   .scr .sh { font-weight: 650; font-size: 12px; margin-bottom: 6px; display: flex; align-items: center; gap: 4px; }
   .scr .row { background: #fff; border-radius: 8px; padding: 6px 8px; display: flex; align-items: center; margin-bottom: 4px; }
@@ -259,21 +259,21 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>通话和对话：页面层级演示</h1>
-    <p>同一段流程放在三种做法里：打电话 → 让 Mika 去查蓝牙 → 点任务卡看过程 → 返回 → 收起 / 去别的页面 → 挂断。手机里的东西都能点，右边「此刻」会说明你在哪一层、通话在干什么。</p>
+    <h1>Calls and conversations: page hierarchy demo</h1>
+    <p>The same flow in three approaches: make a call → ask Claire to check Bluetooth → tap the task card to see progress → go back → collapse / go to another page → hang up. Everything in the phone is clickable; the "Now" panel on the right explains which layer you're on and what the call is doing.</p>
   </div>
   <div class="tabs" id="tabs">
-    <button class="tab" data-v="cur">现状</button>
-    <button class="tab" data-v="A">方案 A<small>通话是聊天页的一种状态</small></button>
-    <button class="tab" data-v="B">方案 B<small>精简通话页 + 返回条</small></button>
-    <button class="tab on" data-v="C">方案 C<small>聊天页完整 · 通话页只放这一通 · ⋯ 通话记录</small></button>
+    <button class="tab" data-v="cur">Current</button>
+    <button class="tab" data-v="A">Option A<small>A call is a state of the chat page</small></button>
+    <button class="tab" data-v="B">Option B<small>Slim call page + back bar</small></button>
+    <button class="tab on" data-v="C">Option C<small>Full chat page · call page holds only this call · ⋯ call history</small></button>
   </div>
   <div class="stage">
     <div class="phone"><div class="screen" id="scr"></div></div>
     <div class="side">
       <div class="ctrl">
-        <button id="restart">从头再来</button>
-        <button class="ghost" id="skip">快进：让任务做完</button>
+        <button id="restart">Start over</button>
+        <button class="ghost" id="skip">Fast-forward: let the task finish</button>
       </div>
       <div class="note now" id="now"></div>
       <div class="note" id="about"></div>
@@ -282,17 +282,17 @@
   </div>
 
   <div class="cmpwrap">
-    <h2>三种做法对照</h2>
+    <h2>Comparison of three approaches</h2>
     <table class="cmp">
-      <tr><th></th><th>现状</th><th>方案 A</th><th>方案 B</th><th>方案 C</th></tr>
-      <tr><td>打电话时在哪</td><td>盖在聊天页上的全屏通话页</td><td>就在聊天页，没有新页面</td><td>精简通话页，可收起回聊天页</td><td>通话页（正常的一页），可收起回聊天页</td></tr>
-      <tr><td>完整对话在哪看</td><td class="n">两处都有，同一段对话显示两遍</td><td class="y">只在聊天页</td><td class="y">只在聊天页；通话页只放最近两句</td><td class="y">只在聊天页；通话页放这一通的全部</td></tr>
-      <tr><td>以前的通话怎么找</td><td class="n">混在聊天里，看不出哪段是通话</td><td>混在聊天里，只有结束线</td><td>混在聊天里，只有结束线</td><td class="y">聊天页里有头有尾；⋯ → 通话记录，点一条直接跳过去</td></tr>
-      <tr><td>点任务卡 → 返回</td><td class="n">通话页重新盖上来</td><td class="y">回到聊天页，通话不断</td><td>回到通话页</td><td class="y">回到通话页（正常一层层退）</td></tr>
-      <tr><td>离开后知不知道在通话</td><td class="n">只有通知栏能看出来</td><td class="y">顶部一直有绿色「通话中」</td><td class="y">顶部绿条，点一下回通话页</td><td class="y">顶部绿条，点一下回通话页</td></tr>
-      <tr><td>边通话边打字、翻记录</td><td>在通话页里可以，但记录是复制的那份</td><td class="y">同一页里直接做</td><td>收起到聊天页再做</td><td>通话页能打字；翻记录用 ⋯ 或收起</td></tr>
-      <tr><td>页面层数</td><td>聊天页 + 通话浮层 + 运行过程（返回顺序绕）</td><td>聊天页 + 运行过程</td><td>聊天页 + 通话页 + 运行过程</td><td>聊天页 + 通话页 + 运行过程，返回顺序正常</td></tr>
-      <tr><td>改动量</td><td>—</td><td>大：去掉通话浮层，输入区变通话操作条，加全局绿条</td><td>中：通话页瘦身，加绿条</td><td>中：每通电话存起止和时长，通话页只放这一通并改成正常页面，加 ⋯、通话记录、绿条</td></tr>
+      <tr><th></th><th>Current</th><th>Option A</th><th>Option B</th><th>Option C</th></tr>
+      <tr><td>Where you are during a call</td><td>A full-screen call page overlaid on the chat page</td><td>Right in the chat page, no new page</td><td>A slimmed-down call page that can be collapsed back to chat</td><td>A call page (a normal page) that can be collapsed back to chat</td></tr>
+      <tr><td>Where to see the full conversation</td><td class="n">In both places — the same conversation shown twice</td><td class="y">Only in the chat page</td><td class="y">Only in the chat page; the call page shows just the last two lines</td><td class="y">Only in the chat page; the call page shows the whole call</td></tr>
+      <tr><td>How to find past calls</td><td class="n">Mixed into the chat, can't tell which part was a call</td><td>Mixed into the chat, only an end line</td><td>Mixed into the chat, only an end line</td><td class="y">In the chat page with a start and an end; ⋯ → Call history, tap one to jump straight there</td></tr>
+      <tr><td>Tap task card → Back</td><td class="n">The call page covers the screen again</td><td class="y">Back to the chat page, the call continues</td><td>Back to the call page</td><td class="y">Back to the call page (normal back navigation)</td></tr>
+      <tr><td>Know you're in a call after leaving</td><td class="n">Only visible in the notification bar</td><td class="y">Green "In call" always at the top</td><td class="y">Green bar at the top, tap to return to the call page</td><td class="y">Green bar at the top, tap to return to the call page</td></tr>
+      <tr><td>Typing and browsing history during a call</td><td>Possible in the call page, but the history is a copy</td><td class="y">Do it directly on the same page</td><td>Collapse to the chat page to do it</td><td>Can type in the call page; browse history via ⋯ or by collapsing</td></tr>
+      <tr><td>Page layers</td><td>Chat page + call overlay + run process (back order is confusing)</td><td>Chat page + run process</td><td>Chat page + call page + run process</td><td>Chat page + call page + run process, normal back order</td></tr>
+      <tr><td>Amount of change</td><td>—</td><td>Large: remove the call overlay, turn the input area into a call action bar, add a global green bar</td><td>Medium: slim down the call page, add a green bar</td><td>Medium: store start/end and duration for each call, the call page shows only this call and becomes a normal page, add ⋯, call history, green bar</td></tr>
     </table>
   </div>
 </div>
@@ -321,19 +321,19 @@
   };
 
   const HISTORY = [
-    { k: 'me', t: '明天上海天气怎么样？' },
-    { k: 'desk', t: '明天多云转晴，18–25°C，下午风有点大，出门带件薄外套就行。' },
-    { k: 'me', t: '帮我看下手机还剩多少电' },
-    { k: 'task', id: 'bat', title: '查看电池电量', state: 'ok', steps: ['打开「设置」', '进入「电池」', '电量 64%，预计还能用 9 小时'] },
-    { k: 'desk', t: '电量还有 64%，正常用到晚上没问题。' },
+    { k: 'me', t: 'What\'s the weather in Shanghai tomorrow?' },
+    { k: 'desk', t: 'Tomorrow: cloudy turning sunny, 18–25°C, a bit windy in the afternoon — bring a light jacket.' },
+    { k: 'me', t: 'Check how much battery my phone has left' },
+    { k: 'task', id: 'bat', title: 'Check battery level', state: 'ok', steps: ['Open "Settings"', 'Go to "Battery"', 'Battery at 64%, about 9 hours remaining'] },
+    { k: 'desk', t: 'Battery is at 64%, it will easily last until tonight.' },
   ];
-  const BT_STEPS = ['打开「设置」', '进入「已连接的设备」', '读取蓝牙开关', '蓝牙已开启，连着 1 副耳机'];
+  const BT_STEPS = ['Open "Settings"', 'Go to "Connected devices"', 'Read Bluetooth switch', 'Bluetooth is on, 1 pair of headphones connected'];
   /* C only: a call from yesterday, already in this conversation */
   const PAST_CALL = [
-    { k: 'cs', call: 'c0', t: '语音通话 · 昨天 21:05' },
-    { k: 'me', t: '提醒我明早八点开会', voice: 1, call: 'c0' },
-    { k: 'desk', t: '好，明早 8 点提醒你。', voice: 1, call: 'c0' },
-    { k: 'ce', call: 'c0', t: '通话结束 · 0:36' },
+    { k: 'cs', call: 'c0', t: 'Voice call · Yesterday 21:05' },
+    { k: 'me', t: 'Remind me about my meeting at 8 tomorrow morning', voice: 1, call: 'c0' },
+    { k: 'desk', t: 'Okay, I\'ll remind you at 8 tomorrow morning.', voice: 1, call: 'c0' },
+    { k: 'ce', call: 'c0', t: 'Call ended · 0:36' },
   ];
 
   let S, timers = [], clock = null, lastKey = '', lastSk = '', toastTimer = null, hlTimer = null;
@@ -342,7 +342,7 @@
   function fresh(v) {
     const base = v === 'C' ? PAST_CALL.concat(HISTORY) : HISTORY;
     return { v, screen: 'chat', from: 'chat', items: base.map(x => ({ ...x, steps: x.steps && x.steps.slice() })),
-      calls: v === 'C' ? [{ id: 'c0', when: '昨天 21:05', dur: '0:36', first: '提醒我明早八点开会' }] : [],
+      calls: v === 'C' ? [{ id: 'c0', when: 'Yesterday 21:05', dur: '0:36', first: 'Remind me to attend a meeting at 8 tomorrow morning' }] : [],
       call: null, ended: null, drawer: false, typing: false, muted: false, speaker: false, panel: false,
       open: {}, toast: '', menu: false, sheet: false, hl: null, jump: null, callN: 0, lastEmpty: false };
   }
@@ -356,8 +356,8 @@
 
   function startCall() {
     const id = 'c' + (++S.callN), again = !!task();
-    if (S.v === 'C') S.items.push({ k: 'cs', call: id, t: '语音通话 · 9:41' });
-    S.call = { id, sec: 0, status: '正在接通…', startIdx: S.items.length };
+    if (S.v === 'C') S.items.push({ k: 'cs', call: id, t: 'Voice call · 9:41' });
+    S.call = { id, sec: 0, status: 'Connecting…', startIdx: S.items.length };
     S.ended = null; S.typing = false; S.muted = false; S.panel = false; S.menu = false; S.sheet = false;
     S.screen = (S.v === 'A') ? 'chat' : 'call';
     clock = setInterval(() => {
@@ -365,19 +365,19 @@
       S.call.sec++;
       document.querySelectorAll('.tm').forEach(e => e.textContent = fmt(S.call.sec));
     }, 1000);
-    later(900, () => { push({ k: 'pill', t: '已接通' }); status('在听…'); });
-    later(1700, () => { status('Mika 在说…'); push({ k: 'desk', t: '我在，你说。', voice: 1 }); });
-    later(3000, () => status('在听…'));
-    later(3900, () => status('你在说…'));
+    later(900, () => { push({ k: 'pill', t: 'Connected' }); status('Listening…'); });
+    later(1700, () => { status('Claire is speaking…'); push({ k: 'desk', t: "I'm here, go ahead.", voice: 1 }); });
+    later(3000, () => status('Listening…'));
+    later(3900, () => status('You are speaking…'));
     if (again) {
-      later(5200, () => { push({ k: 'me', t: '没事，就再试一下', voice: 1 }); status('Mika 在说…'); });
-      later(6200, () => push({ k: 'desk', t: '好，有事随时叫我。', voice: 1 }));
-      later(7600, () => status('在听…'));
+      later(5200, () => { push({ k: 'me', t: 'No worries, let me try again', voice: 1 }); status('Claire is speaking…'); });
+      later(6200, () => push({ k: 'desk', t: 'Okay, call me anytime you need anything.', voice: 1 }));
+      later(7600, () => status('Listening…'));
       return;
     }
-    later(5400, () => { push({ k: 'me', t: '帮我看看蓝牙开着没', voice: 1 }); status('Mika 在说…'); });
-    later(6400, () => { push({ k: 'desk', t: '好，我去设置里看一下。', voice: 1 });
-      push({ k: 'task', id: 'bt', title: '查看蓝牙状态', state: 'run', steps: [BT_STEPS[0]], t0: S.call.sec }); status('在听…'); });
+    later(5400, () => { push({ k: 'me', t: 'Check if Bluetooth is on for me', voice: 1 }); status('Claire is speaking…'); });
+    later(6400, () => { push({ k: 'desk', t: 'Okay, let me check in Settings.', voice: 1 });
+      push({ k: 'task', id: 'bt', title: 'Check Bluetooth status', state: 'run', steps: [BT_STEPS[0]], t0: S.call.sec }); status('Listening…'); });
     [1, 2, 3].forEach((n, i) => later(8600 + i * 2400, () => {
       const t = task(); if (!t || t.state === 'ok') return;
       t.steps.push(BT_STEPS[n]);
@@ -387,9 +387,9 @@
   function finishTask() {
     const t = task(); if (!t || t.state === 'ok') return;
     t.steps = BT_STEPS.slice(); t.state = 'ok';
-    status('Mika 在说…');
-    push({ k: 'desk', t: '蓝牙开着呢，现在连着一副耳机。', voice: 1 });
-    later(1600, () => status('在听…'));
+    status('Claire is speaking…');
+    push({ k: 'desk', t: 'Bluetooth is on, and a pair of headphones is connected right now.', voice: 1 });
+    later(1600, () => status('Listening…'));
   }
   function hangup() {
     const { sec, id, startIdx } = S.call;
@@ -399,11 +399,11 @@
       const said = S.items.slice(startIdx).filter(i => i.k === 'me');
       if (!said.length) {
         S.items = S.items.filter(i => i.call !== id);
-        S.items.push({ k: 'cs', call: id, t: '语音通话 · ' + fmt(sec) + ' · 没有说话' });
+        S.items.push({ k: 'cs', call: id, t: 'Voice call · ' + fmt(sec) + ' · no speech' });
         S.lastEmpty = true;
-      } else S.items.push({ k: 'ce', call: id, t: '通话结束 · ' + fmt(sec) });
-      S.calls.unshift({ id, when: '刚刚', dur: fmt(sec), first: said.length ? said[0].t : '没有说话' });
-    } else if (S.v !== 'cur') push({ k: 'div', t: '通话结束 · ' + fmt(sec) });
+      } else S.items.push({ k: 'ce', call: id, t: 'Call ended · ' + fmt(sec) });
+      S.calls.unshift({ id, when: 'Just now', dur: fmt(sec), first: said.length ? said[0].t : 'No speech' });
+    } else if (S.v !== 'cur') push({ k: 'div', t: 'Call ended · ' + fmt(sec) });
     S.call = null; S.ended = sec; S.screen = 'chat'; S.typing = false; S.panel = false; S.drawer = false; S.menu = false; S.sheet = false;
   }
 
@@ -411,18 +411,18 @@
   const statusBar = () => `<div class="status"><span>9:41</span><span class="r">5G <i></i></span></div>`;
   const timeTxt = () => S.call ? fmt(S.call.sec) : '0:00';
   function liveBar(label) {
-    return `<button class="livebar" data-act="bar"><span class="dot pulse"></span><span>通话中 <span class="tm">${timeTxt()}</span></span><span class="sp"></span><span>${label} ›</span></button>`;
+    return `<button class="livebar" data-act="bar"><span class="dot pulse"></span><span>On call <span class="tm">${timeTxt()}</span></span><span class="sp"></span><span>${label} ›</span></button>`;
   }
   function wavesFor(st) {
-    const cls = st.startsWith('Mika') ? 'speak' : (st === '在听…' || st === '你在说…') ? '' : 'still';
+    const cls = st.startsWith('Claire') ? 'speak' : (st === 'Listening…' || st === 'You are speaking…') ? '' : 'still';
     return `<span class="waves ${S.muted ? 'still' : cls}"><i></i><i></i><i></i><i></i></span>`;
   }
   function screenMock(t) {
     const n = t.steps.length, done = t.state === 'ok';
-    const head = n <= 1 ? '设置' : '已连接的设备';
+    const head = n <= 1 ? 'Settings' : 'Connected devices';
     const rows = n <= 1
-      ? `<div class="row cur2"><span>已连接的设备</span>›</div><div class="row"><span>应用</span>›</div><div class="row"><span>电池</span>›</div>`
-      : `<div class="row ${n >= 3 && !done ? 'cur2' : ''}"><span>蓝牙</span><i class="tog"></i></div><div class="row"><span>耳机 · 已连接</span></div><div class="row"><span>配对新设备</span>›</div>`;
+      ? `<div class="row cur2"><span>Connected devices</span>›</div><div class="row"><span>Apps</span>›</div><div class="row"><span>Battery</span>›</div>`
+      : `<div class="row ${n >= 3 && !done ? 'cur2' : ''}"><span>Bluetooth</span><i class="tog"></i></div><div class="row"><span>Headphones · Connected</span></div><div class="row"><span>Pair new device</span>›</div>`;
     return `<div class="scr"><div class="sh">${n > 1 ? '‹ ' : ''}${head}</div>${rows}</div>`;
   }
   function card(it, opt = {}) {
@@ -431,17 +431,17 @@
     const canScreen = it.id === 'bt';
     const inline = opt.inline && S.open[it.id] && canScreen;
     return `<div class="card${opt.hl || ''}" data-act="run" data-id="${it.id}">
-      <div class="h">${run ? '<span class="spin"></span>' : '<span class="okdot"></span>'}<span class="t">${it.title}</span><span class="pill ${run ? 'p-run' : 'p-ok'}">${run ? '进行中' : '完成'}</span></div>
+      <div class="h">${run ? '<span class="spin"></span>' : '<span class="okdot"></span>'}<span class="t">${it.title}</span><span class="pill ${run ? 'p-run' : 'p-ok'}">${run ? 'In progress' : 'Done'}</span></div>
       <ul class="recent">${recent}</ul>
       ${inline ? `<div class="scrwrap">${screenMock(it)}</div>` : ''}
-      <div class="foot">${canScreen ? `<button class="mini" data-act="screen" data-id="${it.id}">${ic.eye}${inline ? '收起画面' : '看画面'}</button>` : ''}<span class="sp"></span><span class="more">查看过程 ›</span></div>
+      <div class="foot">${canScreen ? `<button class="mini" data-act="screen" data-id="${it.id}">${ic.eye}${inline ? 'Hide screen' : 'View screen'}</button>` : ''}<span class="sp"></span><span class="more">View steps ›</span></div>
     </div>`;
   }
   function itemHtml(it, opt = {}) {
     const hl = S.hl && it.call === S.hl ? ' hl' : '';
     switch (it.k) {
       case 'me': return `<div class="me${hl}">${it.voice ? `<span class="vtag">${ic.wave}</span>` : ''}${it.t}</div>`;
-      case 'desk': return `<div class="desk${hl}">${it.voice ? `<span class="vtag">${ic.wave}语音</span>` : ''}${it.t}</div>`;
+      case 'desk': return `<div class="desk${hl}">${it.voice ? `<span class="vtag">${ic.wave}Voice</span>` : ''}${it.t}</div>`;
       case 'pill': return `<div class="sys pill"><span>${it.t}</span></div>`;
       case 'div': return `<div class="sys">${it.t}</div>`;
       case 'cs': return `<div class="sys callmark" data-cs="${it.call}">${ic.phoneSm}${it.t}</div>`;
@@ -454,55 +454,55 @@
 
   function chatBar(inCallA) {
     const title = inCallA
-      ? `<span class="livepill"><span class="dot pulse"></span>通话中 <span class="tm">${timeTxt()}</span></span>`
-      : `<span class="ttl">蓝牙和天气</span>`;
+      ? `<span class="livepill"><span class="dot pulse"></span>In call <span class="tm">${timeTxt()}</span></span>`
+      : `<span class="ttl">Bluetooth and weather</span>`;
     return `<div class="bar"><button class="ico" data-act="menu">${ic.menu}</button>${title}<span class="sp"></span><button class="ico">${ic.more}</button></div>`;
   }
   function composer() {
     const hot = !S.call && S.ended == null;
-    return `<div class="composer"><button class="round">${ic.plus}</button><span class="in">发消息给 Mika</span><button class="round">${ic.mic}</button><button class="round ${hot ? 'hot' : ''}" data-act="call" title="语音通话">${ic.phone}</button></div>`;
+    return `<div class="composer"><button class="round">${ic.plus}</button><span class="in">Message Claire</span><button class="round">${ic.mic}</button><button class="round ${hot ? 'hot' : ''}" data-act="call" title="Voice call">${ic.phone}</button></div>`;
   }
   function dockA() {
-    const st = S.muted ? '已静音，Mika 听不到你' : S.call.status;
-    const typ = S.typing ? `<div class="typerow"><span class="in">打字给 Mika，通话不断</span><button class="round go">${ic.send}</button></div>` : '';
+    const st = S.muted ? 'Muted, Claire cannot hear you' : S.call.status;
+    const typ = S.typing ? `<div class="typerow"><span class="in">Type to Claire, call stays connected</span><button class="round go">${ic.send}</button></div>` : '';
     return `<div class="dock">${typ}
       <div class="dock-st">${wavesFor(S.call.status)}<span>${st}</span><span class="sp"></span><span class="tm">${timeTxt()}</span></div>
       <div class="dock-btns">
-        <button class="db ${S.muted ? 'on' : ''}" data-act="mute">${S.muted ? ic.micOff : ic.mic}${S.muted ? '已静音' : '静音'}</button>
-        <button class="db ${S.typing ? 'on' : ''}" data-act="type">${ic.kb}打字</button>
-        <button class="db ${S.speaker ? 'on' : ''}" data-act="spk">${ic.spk}免提</button>
-        <button class="db end" data-act="hang">${ic.hang}挂断</button>
+        <button class="db ${S.muted ? 'on' : ''}" data-act="mute">${S.muted ? ic.micOff : ic.mic}${S.muted ? 'Muted' : 'Mute'}</button>
+        <button class="db ${S.typing ? 'on' : ''}" data-act="type">${ic.kb}Type</button>
+        <button class="db ${S.speaker ? 'on' : ''}" data-act="spk">${ic.spk}Speaker</button>
+        <button class="db end" data-act="hang">${ic.hang}Hang up</button>
       </div></div>`;
   }
   function callButtons() {
     return `<div class="callbtns">
-      <div class="cbl"><button class="cb ${S.muted ? 'on' : ''}" data-act="mute">${S.muted ? ic.micOff : ic.mic}</button>${S.muted ? '已静音' : '静音'}</div>
-      <div class="cbl"><button class="cb ${S.typing ? 'on' : ''}" data-act="type">${ic.kb}</button>打字</div>
-      <div class="cbl"><button class="cb end" data-act="hang">${ic.hang}</button>挂断</div>
+      <div class="cbl"><button class="cb ${S.muted ? 'on' : ''}" data-act="mute">${S.muted ? ic.micOff : ic.mic}</button>${S.muted ? 'Muted' : 'Mute'}</div>
+      <div class="cbl"><button class="cb ${S.typing ? 'on' : ''}" data-act="type">${ic.kb}</button>Type</div>
+      <div class="cbl"><button class="cb end" data-act="hang">${ic.hang}</button>Hang up</div>
     </div>`;
   }
   function screenPanel() {
     const t = task(); if (!S.panel || !t) return '';
-    return `<div class="panel"><div class="ph"><span>Mika 正在操作的画面</span><span class="sp"></span><button class="ico" data-act="panelx">${ic.x}</button></div>${screenMock(t)}</div>`;
+    return `<div class="panel"><div class="ph"><span>Screen Claire is operating</span><span class="sp"></span><button class="ico" data-act="panelx">${ic.x}</button></div>${screenMock(t)}</div>`;
   }
   function drawer() {
     if (!S.drawer) return '';
     const live = S.call ? `<span class="lv"><span class="dot pulse"></span></span>` : '';
     return `<div class="shade" data-act="shade"></div><div class="drawer">
-      <div class="dh">Mika</div>
-      <button class="drow" data-act="shade">${ic.plus} 新对话</button>
-      <button class="drow on" data-act="shade">蓝牙和天气${live}</button>
-      <button class="drow" data-act="shade">周末出行计划</button>
-      <button class="drow" data-act="shade">整理相册</button>
+      <div class="dh">Claire</div>
+      <button class="drow" data-act="shade">${ic.plus} New chat</button>
+      <button class="drow on" data-act="shade">Bluetooth and weather${live}</button>
+      <button class="drow" data-act="shade">Weekend trip plan</button>
+      <button class="drow" data-act="shade">Organize photos</button>
       <span class="sp"></span>
-      <button class="drow" data-act="settings">${ic.gear} 设置</button></div>`;
+      <button class="drow" data-act="settings">${ic.gear} Settings</button></div>`;
   }
 
   /* ---------- screens ---------- */
   function viewChat() {
     const v = S.v, inCall = !!S.call;
     let top = '';
-    if (inCall && (v === 'B' || v === 'C')) top = liveBar('回到通话');
+    if (inCall && (v === 'B' || v === 'C')) top = liveBar('Back to call');
     if (v === 'A' && inCall) {
       return `${statusBar()}${chatBar(true)}${feed(S.items, { inline: true })}${dockA()}`;
     }
@@ -512,60 +512,60 @@
   function viewCallC() {
     const items = S.items.slice(S.call.startIdx);
     const prev = S.calls[0];
-    const lead = prev ? `<button class="lastcall" data-act="jump" data-id="${prev.id}">上次通话 · ${prev.when} · ${prev.dur} ›</button>` : '';
-    const typ = S.typing ? `<div class="calltype"><span class="in">打字给 Mika</span><button class="round go">${ic.send}</button></div>` : '';
+    const lead = prev ? `<button class="lastcall" data-act="jump" data-id="${prev.id}">Last call · ${prev.when} · ${prev.dur} ›</button>` : '';
+    const typ = S.typing ? `<div class="calltype"><span class="in">Type to Claire</span><button class="round go">${ic.send}</button></div>` : '';
     const menu = S.menu ? `<div class="shade clear" data-act="menux"></div><div class="menu">
-        <button data-act="records">${ic.list}通话记录</button><button data-act="callset">${ic.gear}通话设置</button></div>` : '';
+        <button data-act="records">${ic.list}Call history</button><button data-act="callset">${ic.gear}Call settings</button></div>` : '';
     return `<div class="call" style="display:flex;flex-direction:column;height:100%">
       ${statusBar()}
-      <div class="callhead"><button class="ico" data-act="collapse" title="回到聊天">${ic.down}</button><span class="c">蓝牙和天气 · <span class="tm">${timeTxt()}</span></span><button class="ico" data-act="cmenu" title="更多">${ic.more}</button></div>
+      <div class="callhead"><button class="ico" data-act="collapse" title="Back to chat">${ic.down}</button><span class="c">Bluetooth and weather · <span class="tm">${timeTxt()}</span></span><button class="ico" data-act="cmenu" title="More">${ic.more}</button></div>
       <div class="feed">${lead}${items.map(i => itemHtml(i)).join('')}</div>
-      <div class="ballwrap"><div class="ball"></div><div class="callst">${S.muted ? '已静音' : S.call.status}</div></div>
+      <div class="ballwrap"><div class="ball"></div><div class="callst">${S.muted ? 'Muted' : S.call.status}</div></div>
       ${typ}${callButtons()}${screenPanel()}${menu}${recordsSheet()}</div>`;
   }
   function recordsSheet() {
     if (!S.sheet) return '';
     const rows = [];
-    if (S.call) rows.push(`<div class="rec now2"><span class="dot pulse"></span><div>这一通 · 进行中<span class="s">从 9:41 开始 · <span class="tm">${timeTxt()}</span></span></div></div>`);
+    if (S.call) rows.push(`<div class="rec now2"><span class="dot pulse"></span><div>This call · In progress<span class="s">Started at 9:41 · <span class="tm">${timeTxt()}</span></span></div></div>`);
     S.calls.forEach(c => rows.push(`<button class="rec" data-act="jump" data-id="${c.id}"><div>${c.when} · ${c.dur}<span class="s">${c.first}</span></div><span class="chev">›</span></button>`));
     return `<div class="shade" data-act="sheetx"></div><div class="bsheet"><div class="grab"></div>
-      <div class="bh">「蓝牙和天气」的通话记录</div>${rows.join('')}
-      <div class="bnote">点一条，回到聊天页并跳到那一段</div></div>`;
+      <div class="bh">Call history for "Bluetooth and Weather"</div>${rows.join('')}
+      <div class="bnote">Tap one to return to the chat and jump to that part</div></div>`;
   }
   function viewCallSet() {
-    const top = S.call ? liveBar('回到通话') : '';
+    const top = S.call ? liveBar('Back to call') : '';
     const r = (t, on) => `<div><span>${t}</span><span class="${on ? 'sel' : ''}">${on ? '●' : ''}</span></div>`;
     return `${statusBar()}${top}
-      <div class="bar"><button class="ico" data-act="back">${ic.back}</button><span class="ttl">通话设置</span></div>
-      <div class="setcap">通话方式</div>
-      <div class="setlist">${r('标准：识别 → 模型 → 朗读', true)}${r('实时语音', false)}</div>
-      <div class="setcap">多久没有动静就挂断</div>
-      <div class="setlist">${r('2 分钟')}${r('5 分钟', true)}${r('10 分钟')}<div><span>自定义</span><span>›</span></div>${r('不挂断')}</div>`;
+      <div class="bar"><button class="ico" data-act="back">${ic.back}</button><span class="ttl">Call settings</span></div>
+      <div class="setcap">Call mode</div>
+      <div class="setlist">${r('Standard: recognize → model → speak', true)}${r('Live voice', false)}</div>
+      <div class="setcap">Hang up after silence</div>
+      <div class="setlist">${r('2 minutes')}${r('5 minutes', true)}${r('10 minutes')}<div><span>Custom</span><span>›</span></div>${r('Never')}</div>`;
   }
   function viewCallCur() {
     const items = S.items.slice(), at = S.call.startIdx;
-    items.splice(at, 0, { k: 'div', t: '更早的对话' });
-    const typ = S.typing ? `<div class="calltype"><span class="in">打字给 Mika</span><button class="round go">${ic.send}</button></div>` : '';
+    items.splice(at, 0, { k: 'div', t: 'Earlier conversation' });
+    const typ = S.typing ? `<div class="calltype"><span class="in">Type to Claire</span><button class="round go">${ic.send}</button></div>` : '';
     return `<div class="call" style="display:flex;flex-direction:column;height:100%">
       ${statusBar()}
-      <div class="callhead"><button class="ico" data-act="collapse" title="回到聊天">${ic.down}</button><span class="c">Mika · <span class="tm">${timeTxt()}</span></span><span style="width:36px"></span></div>
+      <div class="callhead"><button class="ico" data-act="collapse" title="Back to chat">${ic.down}</button><span class="c">Claire · <span class="tm">${timeTxt()}</span></span><span style="width:36px"></span></div>
       ${feed(items)}
-      <div class="ballwrap"><div class="ball"></div><div class="callst">${S.muted ? '已静音' : S.call.status}</div></div>
+      <div class="ballwrap"><div class="ball"></div><div class="callst">${S.muted ? 'Muted' : S.call.status}</div></div>
       ${typ}${callButtons()}${screenPanel()}</div>`;
   }
   function viewCallB() {
     const voice = S.items.slice(S.call.startIdx).filter(i => i.k === 'me' || i.k === 'desk');
     const last = voice.slice(-2);
-    const caps = last.map((i, n) => `<div class="cap ${n === 0 && last.length === 2 ? 'old' : ''}"><span class="who">${i.k === 'me' ? '你' : 'Mika'}</span>${i.t}</div>`).join('');
+    const caps = last.map((i, n) => `<div class="cap ${n === 0 && last.length === 2 ? 'old' : ''}"><span class="who">${i.k === 'me' ? 'You' : 'Claire'}</span>${i.t}</div>`).join('');
     const t = task();
-    const typ = S.typing ? `<div class="calltype"><span class="in">打字给 Mika</span><button class="round go">${ic.send}</button></div>` : '';
+    const typ = S.typing ? `<div class="calltype"><span class="in">Type to Claire</span><button class="round go">${ic.send}</button></div>` : '';
     return `<div class="call" style="display:flex;flex-direction:column;height:100%">
       ${statusBar()}
-      <div class="callhead"><button class="ico" data-act="collapse" title="回到聊天">${ic.down}</button><span class="c">Mika · <span class="tm">${timeTxt()}</span></span><span style="width:36px"></span></div>
+      <div class="callhead"><button class="ico" data-act="collapse" title="Back to chat">${ic.down}</button><span class="c">Claire · <span class="tm">${timeTxt()}</span></span><span style="width:36px"></span></div>
       <div class="slim">
         <div class="ball big"></div>
-        <div class="callst">${S.muted ? '已静音' : S.call.status}</div>
-        <div class="caps">${caps || '<div class="cap old" style="text-align:center">说吧，Mika 在听</div>'}</div>
+        <div class="callst">${S.muted ? 'Muted' : S.call.status}</div>
+        <div class="caps">${caps || '<div class="cap old" style="text-align:center">Go ahead, Claire is listening</div>'}</div>
         ${t ? `<div class="slimtask">${card(t)}</div>` : ''}
       </div>
       ${typ}${callButtons()}${screenPanel()}</div>`;
@@ -573,22 +573,22 @@
   function viewRun() {
     const t = S.items.find(i => i.id === S.runId);
     const run = t.state !== 'ok';
-    const top = S.call && S.v !== 'cur' ? liveBar(S.v === 'A' ? '回到聊天' : '回到通话') : '';
+    const top = S.call && S.v !== 'cur' ? liveBar(S.v === 'A' ? 'Back to chat' : 'Back to call') : '';
     const steps = t.steps.map((s, n) => {
       const cls = (n === t.steps.length - 1 && run) ? 'cur' : 'fin';
-      return `<li class="${cls}"><span class="sd"></span><span>${s}</span><span class="tm2">${n === 0 ? '刚刚' : n + '0 秒后'}</span></li>`;
+      return `<li class="${cls}"><span class="sd"></span><span>${s}</span><span class="tm2">${n === 0 ? 'Just now' : n + '0s later'}</span></li>`;
     }).join('');
     return `${statusBar()}${top}
-      <div class="bar"><button class="ico" data-act="back">${ic.back}</button><span class="ttl">运行过程</span><span class="sp"></span></div>
-      <div class="runhead"><div class="t">${run ? '<span class="spin"></span>' : '<span class="okdot"></span>'}${t.title}</div><div class="sub">${run ? '进行中' : '已完成'} · 来自「蓝牙和天气」</div></div>
+      <div class="bar"><button class="ico" data-act="back">${ic.back}</button><span class="ttl">Run progress</span><span class="sp"></span></div>
+      <div class="runhead"><div class="t">${run ? '<span class="spin"></span>' : '<span class="okdot"></span>'}${t.title}</div><div class="sub">${run ? 'In progress' : 'Completed'} · from "Bluetooth and Weather"</div></div>
       ${t.id === 'bt' ? `<div style="padding:0 16px 10px">${screenMock(t)}</div>` : ''}
       <ul class="steps">${steps}</ul>`;
   }
   function viewSettings() {
-    const top = S.call && S.v !== 'cur' ? liveBar(S.v === 'A' ? '回到聊天' : '回到通话') : '';
+    const top = S.call && S.v !== 'cur' ? liveBar(S.v === 'A' ? 'Back to chat' : 'Back to call') : '';
     return `${statusBar()}${top}
-      <div class="bar"><button class="ico" data-act="back">${ic.back}</button><span class="ttl">设置</span></div>
-      <div class="setlist"><div><span>模型</span><span>›</span></div><div><span>通话方式</span><span>›</span></div><div><span>权限</span><span>›</span></div><div><span>关于</span><span>›</span></div></div>`;
+      <div class="bar"><button class="ico" data-act="back">${ic.back}</button><span class="ttl">Settings</span></div>
+      <div class="setlist"><div><span>Model</span><span>›</span></div><div><span>Call mode</span><span>›</span></div><div><span>Permissions</span><span>›</span></div><div><span>About</span><span>›</span></div></div>`;
   }
   function view() {
     let h;
@@ -607,72 +607,72 @@
   function now() {
     const v = S.v, sc = S.screen, c = !!S.call;
     if (v === 'cur') {
-      if (sc === 'call') return stack([['聊天页'], ['通话页 · 全屏盖在上面', 'top']]) +
-        `通话页是<b>盖在聊天页上面的一整层</b>。它把这条对话从头到尾又显示了一遍——「更早的对话」上面那些，就是聊天页里本来就有的内容。所以同一段对话有<b>两个全屏副本</b>。`;
-      if (sc === 'run') return stack(S.from === 'call' ? [['聊天页'], ['通话页 · 暂时藏起', 'hid'], ['运行过程', 'top']] : [['聊天页'], ['运行过程', 'top']]) +
-        (S.from === 'call' ? `点任务卡时，通话页先藏起来，再打开运行过程。<b>按返回，通话页会重新盖上来</b>，而不是回到聊天页——运行过程明明是聊天页底下的页面，返回却跳回了通话层，这就是“绕”的来源。` : `从聊天页进来的运行过程，返回就是聊天页。`);
-      if (sc === 'settings') return stack([['聊天页'], ['设置', 'top']]) + (c ? `<b>通话还开着</b>，Mika 还在听，但这一页<b>完全看不出来</b>。只有下拉通知栏才知道。` : `设置页。`);
-      if (c) return stack([['聊天页', 'top'], ['通话页 · 藏起来了', 'hid']]) +
-        `你收起了通话页。<b>通话还在继续</b>，Mika 还在听，通话里说的话也在一句句写进这条对话——但聊天页<b>没有任何“通话中”的提示</b>。想回去，只能再点一次 📞。`;
-      if (S.ended != null) return stack([['聊天页', 'top']]) + `挂断后回到聊天页。通话里说的话已经写进这条对话，但没有“通话从哪开始、到哪结束”的标记。`;
-      return stack([['聊天页', 'top']]) + `聊天页。点输入框右边闪动的 📞 开始通话。`;
+      if (sc === 'call') return stack([['Chat page'], ['Call page · full-screen overlay on top', 'top']]) +
+        `The call page is <b>a whole layer covering the chat page</b>. It shows this conversation again from start to finish—what's above 'Earlier conversation' is content that was already in the chat page. So the same conversation has <b>two full-screen copies</b>.`;
+      if (sc === 'run') return stack(S.from === 'call' ? [['Chat page'], ['Call page · temporarily hidden', 'hid'], ['Run process', 'top']] : [['Chat page'], ['Run process', 'top']]) +
+        (S.from === 'call' ? `When you tap the task card, the call page hides first, then the run process opens. <b>Press Back and the call page covers it again</b>, instead of returning to the chat page—the run process is clearly a page under the chat page, yet Back jumps back to the call layer; that's where the 'detour' comes from.` : `A run process entered from the chat page returns to the chat page.`);
+      if (sc === 'settings') return stack([['Chat page'], ['Settings', 'top']]) + (c ? `<b>The call is still on</b>, Claire is still listening, but this page <b>shows no sign of it</b>. You'd only know by pulling down the notification shade.` : `Settings page.`);
+      if (c) return stack([['Chat page', 'top'], ['Call page · hidden', 'hid']]) +
+        `You collapsed the call page. <b>The call is still going</b>, Claire is still listening, and what's said on the call is being written into this conversation sentence by sentence—but the chat page <b>has no 'in call' indicator at all</b>. To go back, you can only tap 📞 again.`;
+      if (S.ended != null) return stack([['Chat page', 'top']]) + `After hanging up, you return to the chat page. What was said on the call has been written into this conversation, but there's no marker for 'where the call started and where it ended'.`;
+      return stack([['Chat page', 'top']]) + `Chat page. Tap the blinking 📞 to the right of the input box to start a call.`;
     }
     if (v === 'A') {
-      if (sc === 'run') return stack([['聊天页 · 通话中'], ['运行过程', 'top']]) +
-        (c ? `运行过程就是聊天页下一级的普通页面，<b>通话在后台照常进行</b>。顶部绿条随时点回去；按返回也是回聊天页，不会有东西突然盖上来。` : `运行过程，返回回到聊天页。`);
-      if (sc === 'settings') return stack([['聊天页 · 通话中'], ['设置', 'top']]) +
-        (c ? `去了别的页面，顶部一直挂着<b>绿色「通话中」</b>，点一下回到聊天页。不用找、不会忘。` : `设置页。`);
-      if (c) return stack([['聊天页 · 通话中', 'top']]) +
-        `<b>没有单独的通话页。</b>聊天页自己进入通话状态：标题变成「通话中」，输入框变成通话操作条，你说的和 Mika 说的直接一条条进到<b>这条对话</b>里，任务卡也在这儿。往上滑就是之前的记录，只有这一份。` +
-        (S.typing ? `<br><br>打字也不挂断：发出去的字算在这通电话里，Mika 照样用语音回。` : '');
-      if (S.ended != null) return stack([['聊天页', 'top']]) + `挂断后，操作条变回输入框，对话里留一条「通话结束」。从头到尾一直是<b>同一个页面</b>。`;
-      return stack([['聊天页', 'top']]) + `聊天页，跟现在一样。点 📞 打电话——<b>不会跳到新页面</b>，看底部和顶部怎么变。`;
+      if (sc === 'run') return stack([['Chat page · in call'], ['Run process', 'top']]) +
+        (c ? `The run process is just a normal page one level below the chat page; <b>the call continues in the background as usual</b>. Tap the green bar at the top to go back anytime; pressing Back also returns to the chat page, with nothing suddenly covering it.` : `Run process; Back returns to the chat page.`);
+      if (sc === 'settings') return stack([['Chat page · in call'], ['Settings', 'top']]) +
+         (c ? `On another page, the <b>green "In call"</b> bar stays at the top; tap it to return to the chat page. No searching, no forgetting.` : `Settings page.`);
+       if (c) return stack([['Chat page · In call', 'top']]) +
+         `<b>There is no separate call page.</b>The chat page itself enters call mode: the title becomes "In call", the input box becomes the call action bar, what you say and what Claire says go straight into <b>this conversation</b> one by one, and the task card is here too. Scroll up for earlier history—there's only this one copy.` +
+         (S.typing ? `<br><br>Typing doesn't hang up either: what you send counts as part of this call, and Claire still replies by voice.` : '');
+       if (S.ended != null) return stack([['Chat page', 'top']]) + `After hanging up, the action bar turns back into the input box, and a "Call ended" entry stays in the conversation. From start to finish it's always <b>the same page</b>.`;
+       return stack([['Chat page', 'top']]) + `The chat page, same as now. Tap 📞 to call—<b>it won't jump to a new page</b>; watch how the bottom and top change.`;
     }
     if (v === 'C') {
-      if (sc === 'call' && S.sheet) return stack([['聊天页'], ['通话页'], ['通话记录 · 底部弹出', 'top']]) +
-        `这条对话打过的每一通都在这里。点一条，<b>回到聊天页并跳到那一段</b>，高亮几秒。不另做回放页——聊天页里那一段就是记录，只有一份。`;
-      if (sc === 'call') return stack([['聊天页'], ['通话页 · 只有这一通', 'top']]) +
-        `通话页<b>只显示这一通</b>：从「已接通」开始往下记。之前的聊天、上一通电话都不在这里，但 Mika 都记得。要找以前的通话：右上 <b>⋯ → 通话记录</b>，或点顶部那行「上次通话」。<br><br>通话页现在是<b>正常的一页</b>，不是盖上来的浮层。`;
-      if (sc === 'run') return stack(S.from === 'call' ? [['聊天页'], ['通话页'], ['运行过程', 'top']] : [['聊天页'], ['运行过程', 'top']]) +
-        (S.from === 'call' ? `运行过程叠在通话页上面，<b>按返回就回到通话页</b>，一层层往回退，不会有东西突然盖上来。` : `从聊天页进来的，返回回到聊天页。${c ? '顶部绿条随时回通话页。' : ''}`);
-      if (sc === 'callset') return stack([['聊天页'], ['通话页'], ['通话设置', 'top']]) + `从 ⋯ 进来的通话设置：通话方式、多久没动静就挂断。返回回到通话页。`;
-      if (sc === 'settings') return stack([['聊天页'], ['设置', 'top']]) + (c ? `顶部绿条一直在，点一下回到通话页。` : `设置页。`);
-      const jumped = S.hl ? `<br><br>高亮的这段就是你在通话记录里点的那一通：有头有尾，一句句都在。` : '';
-      if (c) return stack([['聊天页', 'top'], ['通话页 · 收起', 'hid']]) +
-        `聊天页是<b>完整对话</b>：通话里你说的、Mika 回的，跟打字一样一句句排在这里，开头有「语音通话 · 9:41」那条线。顶部绿条点一下回到通话页。` + jumped;
-      if (S.ended != null) return stack([['聊天页', 'top']]) +
-        (S.lastEmpty ? `一句没说就挂了，聊天页只留一行「没有说话」，通话记录里也有这一条。` :
-          `这一通在聊天页里<b>有头有尾</b>：「语音通话」开头，「通话结束」收尾。再打一次，通话页又是空白的，刚才这通在 ⋯ → 通话记录 里。`) + jumped;
-      return stack([['聊天页', 'top']]) +
-        `聊天页。往上翻能看到<b>昨天的一通电话</b>：一句句展开，用两条线标出头尾——以后每通电话在聊天页里都是这样。点 📞 打电话。` + jumped;
+       if (sc === 'call' && S.sheet) return stack([['Chat page'], ['Call page'], ['Call history · bottom sheet', 'top']]) +
+         `Every call made in this conversation is here. Tap one to <b>return to the chat page and jump to that section</b>, highlighted for a few seconds. No separate replay page—that section in the chat page is the record, and there's only one copy.`;
+       if (sc === 'call') return stack([['Chat page'], ['Call page · this call only', 'top']]) +
+         `The call page <b>shows only this call</b>: it starts recording from "Connected" downward. Earlier chats and the previous call aren't here, but Claire remembers them all. To find past calls: top right <b>⋯ → Call history</b>, or tap the "Last call" line at the top.<br><br>The call page is now <b>a normal page</b>, not an overlay on top.`;
+       if (sc === 'run') return stack(S.from === 'call' ? [['Chat page'], ['Call page'], ['Run process', 'top']] : [['Chat page'], ['Run process', 'top']]) +
+         (S.from === 'call' ? `The run process sits on top of the call page; <b>pressing Back returns to the call page</b>, stepping back layer by layer, with nothing suddenly covering it.` : `Entered from the chat page; Back returns to the chat page.${c ? 'The green bar at the top returns to the call page anytime.' : ''}`);
+      if (sc === 'callset') return stack([['Chat'], ['Call'], ['Call settings', 'top']]) + `Call settings opened from ⋯: call mode, how long of silence before hanging up. Back returns to the call page.`;
+      if (sc === 'settings') return stack([['Chat'], ['Settings', 'top']]) + (c ? `The green bar at the top stays there; tap it to go back to the call page.` : `Settings page.`);
+      const jumped = S.hl ? `<br><br>The highlighted section is the call you tapped in call history: it has a start and an end, every line is there.` : '';
+      if (c) return stack([['Chat', 'top'], ['Call · collapsed', 'hid']]) +
+        `The chat page is the <b>full conversation</b>: what you said and what Claire replied during the call, laid out line by line just like typing, starting with the "Voice call · 9:41" line. Tap the green bar at the top to go back to the call page.` + jumped;
+      if (S.ended != null) return stack([['Chat', 'top']]) +
+        (S.lastEmpty ? `Hung up without saying a word; the chat page keeps just one line "No speech", and call history has this entry too.` :
+          `This call has a <b>start and an end</b> in the chat page: it opens with "Voice call" and closes with "Call ended". Call again and the call page is blank again; the call you just made is in ⋯ → Call history.`) + jumped;
+      return stack([['Chat', 'top']]) +
+        `Chat page. Scroll up to see <b>yesterday's call</b>: expanded line by line, with two lines marking the start and end — every call will look like this in the chat page from now on. Tap 📞 to make a call.` + jumped;
     }
     // B
-    if (sc === 'call') return stack([['聊天页'], ['通话页 · 精简', 'top']]) +
-      `通话页只管<b>“这一通电话”</b>：大球、状态、最近两句话、当前任务。<b>不放完整记录</b>——完整对话只在聊天页。点左上 ⌄ 收起。`;
-    if (sc === 'run') return stack(S.from === 'call' ? [['聊天页'], ['通话页'], ['运行过程', 'top']] : [['聊天页'], ['运行过程', 'top']]) +
-      (S.from === 'call' ? `从通话页进运行过程，返回回到通话页。比现在好懂（通话页不再复制整段对话），但<b>还是两层</b>。` : `从聊天页进运行过程，返回回到聊天页，顶部绿条可以回通话页。`);
-    if (sc === 'settings') return stack([['聊天页'], ['设置', 'top']]) + (c ? `顶部绿条一直在，点一下回到通话页。` : `设置页。`);
-    if (c) return stack([['聊天页', 'top'], ['通话页 · 收起', 'hid']]) +
-      `收起后，聊天页顶部有<b>绿色返回条</b>；通话内容照常一句句写进这条对话，在这里能看全。点绿条回到精简通话页。`;
-    if (S.ended != null) return stack([['聊天页', 'top']]) + `挂断后回到聊天页，对话里留一条「通话结束」。`;
-    return stack([['聊天页', 'top']]) + `聊天页。点 📞 打电话。`;
+    if (sc === 'call') return stack([['Chat'], ['Call · compact', 'top']]) +
+      `The call page only covers <b>“this call”</b>: the big orb, status, the last two lines, the current task. <b>No full transcript</b> — the full conversation lives only in the chat page. Tap ⌄ at the top left to collapse.`;
+    if (sc === 'run') return stack(S.from === 'call' ? [['Chat page'], ['Call page'], ['Run process', 'top']] : [['Chat page'], ['Run process', 'top']]) +
+      (S.from === 'call' ? `Entering the run process from the call page, going back returns to the call page. Easier to understand than now (the call page no longer duplicates the whole conversation), but <b>still two layers</b>.` : `Entering the run process from the chat page, going back returns to the chat page; the top green bar can take you back to the call page.`);
+    if (sc === 'settings') return stack([['Chat page'], ['Settings', 'top']]) + (c ? `The top green bar is always there; tap it to return to the call page.` : `Settings page.`);
+    if (c) return stack([['Chat page', 'top'], ['Call page · Collapsed', 'hid']]) +
+      `After collapsing, the chat page has a <b>green return bar</b> at the top; call content is still written into this conversation sentence by sentence, and you can see it all here. Tap the green bar to return to the compact call page.`;
+    if (S.ended != null) return stack([['Chat page', 'top']]) + `After hanging up, you return to the chat page, and a "Call ended" entry remains in the conversation.`;
+    return stack([['Chat page', 'top']]) + `Chat page. Tap 📞 to call.`;
   }
   const ABOUT = {
-    cur: `<h3>现状</h3>就是手机上现在的样子：通话页是一个<b>全屏盖层</b>，里面复制了整段对话；任务卡进运行过程、返回又回到通话层；收起后聊天页看不出还在通话。`,
-    A: `<h3>方案 A（推荐）</h3><b>对话是主线，通话只是对话的一种输入方式</b>——跟按住说话、打字是一回事，只是一直开着。所以不另开页面：聊天页底部换成通话操作条，顶部显示「通话中」，内容就写在这条对话里。离开聊天页时，顶部有绿条带你回来。`,
-    C: `<h3>方案 C（按你的思路）</h3><b>聊天页 = 完整对话</b>：通话里说的跟打字一样一句句展开，用「语音通话 / 通话结束」两条线标出头尾。<b>通话页 = 这一通</b>：每次从空白开始。<b>通话页右上 ⋯</b>：通话记录（这条对话打过的每一通，点一条跳到聊天页里那一段）和通话设置。通话页是正常的一页，返回一层层退；离开它时顶部有绿条。`,
-    B: `<h3>方案 B</h3>保留通话页，但它<b>只显示这一通电话</b>（球、状态、最近两句、当前任务），完整记录只在聊天页。收起后聊天页顶部有绿色返回条。改动比 A 小，但仍然是两个页面来回切。`,
+    cur: `<h3>Current state</h3>This is how it looks on the phone now: the call page is a <b>full-screen overlay</b> that duplicates the whole conversation; the task card goes into the run process, and going back returns to the call layer; after collapsing, the chat page gives no sign that a call is still active.`,
+    A: `<h3>Option A (recommended)</h3><b>The conversation is the main thread; a call is just one way to input into the conversation</b>—the same as hold-to-talk or typing, just left on. So no separate page: the bottom of the chat page becomes a call control bar, the top shows "In call", and content is written into this conversation. When you leave the chat page, a green bar at the top brings you back.`,
+    C: `<h3>Option C (your idea)</h3><b>Chat page = full conversation</b>: what's said during the call unfolds sentence by sentence just like typing, with two lines "Voice call / Call ended" marking the start and end. <b>Call page = this call</b>: starts blank each time. <b>Top-right ⋯ on the call page</b>: call history (every call made in this conversation; tap one to jump to that segment in the chat page) and call settings. The call page is a normal page; back goes back layer by layer; when you leave it, there's a green bar at the top.`,
+    B: `<h3>Option B</h3>Keep the call page, but it <b>only shows this one call</b> (orb, status, last two sentences, current task); the full record lives only in the chat page. After collapsing, there's a green return bar at the top of the chat page. Smaller change than A, but still switching back and forth between two pages.`,
   };
   const TRY = {
-    cur: ['点输入框右边闪动的 📞', '等 Mika 去查蓝牙，点出现的任务卡', '在运行过程里按 ‹ 返回，看通话页又盖上来', '点任务卡上的「看画面」', '点左上 ⌄ 收起，看聊天页有没有提示', '再点 📞 回去，挂断'],
-    A: ['点 📞，注意页面没有跳走', '往上滑：之前的聊天就在上面，只有一份', '点任务卡进运行过程，再按 ‹ 返回', '点「看画面」，画面直接展开在卡片里', '点左上 ☰ → 设置，看顶部绿条，点它回来', '试试「打字」，最后挂断'],
-    C: ['先往上翻聊天页，看昨天那通电话长什么样', '点 📞：通话页从空白开始，只有这一通', '点右上 ⋯ → 通话记录 → 「昨天 21:05」，看它跳到聊天页哪里', '点顶部绿条回通话页，等任务卡出现，点进去再按 ‹ 返回', '点左上 ⌄ 收起，看这一通在聊天页里一句句展开', '回通话页挂断，再打一次：又是空白的，顶部有「上次通话」', '再试一次刚接通就挂断，看「没有说话」那一行'],
-    B: ['点 📞，进入精简通话页', '等任务卡出现，点它进运行过程，再返回', '点左上 ⌄ 收起，看聊天页顶部的绿条', '在聊天页往下看，通话内容在这里', '点绿条回到通话页，挂断'],
+    cur: ['Tap the blinking 📞 to the right of the input box', 'Wait for Claire to check Bluetooth, then tap the task card that appears', 'In the run view, press ‹ to go back and see the call page cover it again', 'Tap "View screen" on the task card', 'Tap ⌄ at top left to collapse, and see whether the chat page shows a hint', 'Tap 📞 again to go back, then hang up'],
+    A: ['Tap 📞 and note the page does not navigate away', 'Swipe up: the earlier chat is right above, only one copy', 'Tap the task card to open the run view, then press ‹ to go back', 'Tap "View screen" — the screen expands right inside the card', 'Tap ☰ at top left → Settings, look at the green bar at the top, tap it to come back', 'Try "Type", then hang up'],
+    C: ['First scroll up the chat page to see what the call from yesterday looks like', 'Tap 📞: the call page starts blank, with only this call', 'Tap ⋯ at top right → Call history → "Yesterday 21:05" and see where it jumps to in the chat page', 'Tap the green bar at the top to return to the call page, wait for the task card, tap into it, then press ‹ to go back', 'Tap ⌄ at top left to collapse and watch this call unfold line by line in the chat page', 'Go back to the call page and hang up, then call again: it is blank again, with "Last call" at the top', 'Try again and hang up right after connecting, and look at the "No speech" line'],
+    B: ['Tap 📞 to enter the compact call page', 'Wait for the task card to appear, tap it to open the run view, then go back', 'Tap ⌄ at top left to collapse and look at the green bar at the top of the chat page', 'Scroll down the chat page — the call content is here', 'Tap the green bar to return to the call page, then hang up'],
   };
   function side() {
-    document.getElementById('now').innerHTML = `<h3>此刻</h3>${now()}`;
+     document.getElementById('now').innerHTML = `<h3>Right now</h3>${now()}`;
     document.getElementById('about').innerHTML = ABOUT[S.v];
-    document.getElementById('try').innerHTML = `<h3>试试这样点</h3><ol>${TRY[S.v].map(x => `<li>${x}</li>`).join('')}</ol>`;
+    document.getElementById('try').innerHTML = `<h3>Try tapping like this</h3><ol>${TRY[S.v].map(x => `<li>${x}</li>`).join('')}</ol>`;
   }
 
   function render() {
@@ -707,9 +707,9 @@
       case 'hang': hangup(); break;
       case 'mute': S.muted = !S.muted; break;
       case 'type': S.typing = !S.typing; break;
-      case 'spk': S.speaker = !S.speaker; toast(S.speaker ? '已切到免提' : '已切回听筒'); break;
+      case 'spk': S.speaker = !S.speaker; toast(S.speaker ? 'Switched to speaker' : 'Switched back to earpiece'); break;
       case 'collapse': S.screen = 'chat'; S.panel = false; S.typing = false; S.menu = false; S.sheet = false;
-        if (v === 'cur') toast('通话还在继续，但这里看不出来'); break;
+        if (v === 'cur') toast('The call is still going, but it is not visible here'); break;
       case 'cmenu': S.menu = true; break;
       case 'menux': S.menu = false; break;
       case 'records': S.menu = false; S.sheet = true; break;
@@ -730,7 +730,7 @@
         S.from = S.screen === 'call' ? 'call' : 'chat'; S.runId = el.dataset.id; S.screen = 'run'; S.panel = false; break;
       case 'back':
         if (S.screen === 'run' && S.call && S.from === 'call' && v !== 'A') {
-          S.screen = 'call'; if (v === 'cur') toast('通话页又盖回来了');
+          S.screen = 'call'; if (v === 'cur') toast('The call page covered it again');
         } else if (S.screen === 'callset' && S.call) S.screen = 'call';
         else S.screen = 'chat';
         break;
@@ -750,23 +750,23 @@
   });
   document.getElementById('restart').onclick = () => reset(S.v);
   document.getElementById('skip').onclick = () => {
-    if (!S.call) { toast('先点 📞 打电话'); render(); return; }
+    if (!S.call) { toast('Tap 📞 Call first'); render(); return; }
     timers.forEach(clearTimeout); timers = [];
     const since = () => S.items.slice(S.call.startIdx);
-    if (!since().some(i => i.k === 'pill')) push({ k: 'pill', t: '已接通' });
+    if (!since().some(i => i.k === 'pill')) push({ k: 'pill', t: 'Connected' });
     if (task() && !since().some(i => i.id === 'bt')) {
       if (!since().some(i => i.k === 'me')) {
-        if (!since().some(i => i.k === 'desk')) push({ k: 'desk', t: '我在，你说。', voice: 1 });
-        push({ k: 'me', t: '没事，就再试一下', voice: 1 });
-        push({ k: 'desk', t: '好，有事随时叫我。', voice: 1 });
+        if (!since().some(i => i.k === 'desk')) push({ k: 'desk', t: "I'm here, go ahead.", voice: 1 });
+        push({ k: 'me', t: 'Nothing, just trying again', voice: 1 });
+        push({ k: 'desk', t: 'Okay, call me anytime.', voice: 1 });
       }
-      status('在听…'); render(); return;
+      status('Listening…'); render(); return;
     }
     if (!task()) {
-      push({ k: 'desk', t: '我在，你说。', voice: 1 });
-      push({ k: 'me', t: '帮我看看蓝牙开着没', voice: 1 });
-      push({ k: 'desk', t: '好，我去设置里看一下。', voice: 1 });
-      push({ k: 'task', id: 'bt', title: '查看蓝牙状态', state: 'run', steps: [BT_STEPS[0]] });
+      push({ k: 'desk', t: "I'm here, go ahead.", voice: 1 });
+      push({ k: 'me', t: 'Check if Bluetooth is on', voice: 1 });
+      push({ k: 'desk', t: 'Okay, let me check in Settings.', voice: 1 });
+      push({ k: 'task', id: 'bt', title: 'Check Bluetooth status', state: 'run', steps: [BT_STEPS[0]] });
     }
     finishTask(); render();
   };

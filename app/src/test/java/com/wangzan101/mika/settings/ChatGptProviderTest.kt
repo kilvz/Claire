@@ -100,7 +100,7 @@ class ChatGptProviderTest {
         assertFalse(after.signedIn)
         assertEquals("client-1", after.clientId)
         assertEquals("a@b.test", after.email)
-        // client_id 绑定账号和工作区:退出后忘掉,下次登录重新注册才能换账号或工作区;本机标识不变
+        // client_id binds the account and workspace: forgotten on sign-out, so the next sign-in re-registers to switch account or workspace; the local device ID stays unchanged
         assertNull(store().chatGptRegistration().second)
         assertEquals(p.id, store().configFor(ModelRole.Main)?.providerId)
         assertEquals(ListFailure.Auth, (store().listModels(p) as ModelListResult.Failed).reason)

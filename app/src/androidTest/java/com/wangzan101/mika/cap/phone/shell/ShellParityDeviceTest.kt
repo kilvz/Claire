@@ -252,7 +252,7 @@ class ShellParityDeviceTest {
     fun startViewOpensLinkOnGivenDisplay() {
         val s = newScreen()
         val main = DeviceSupport.mainScreenState(shell)
-        // 指定探针页所在的测试包:手机上并排装着另一份测试包时,只给链接会弹出选择框
+        // Specify the test package that hosts the probe page: when another test package is installed side by side on the phone, passing only the link pops up a chooser dialog
         assertEquals(ShellService.START_OK, shell.startView(s.id, null, ShellProbe.LINK, TEST_PACKAGE))
         val up = probe.await { it.kind == ShellProbe.RESUMED }
         assertNotNull("link target did not come up", up)

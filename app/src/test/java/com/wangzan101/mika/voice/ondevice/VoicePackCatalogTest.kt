@@ -10,7 +10,7 @@ import org.junit.Test
 import java.io.File
 
 class VoicePackCatalogTest {
-    /** 单元测试的工作目录是 app/。 */
+    /** The working directory for unit tests is app/. */
     private val bundled = File("src/main/assets/voice-models/catalog.json").readText()
 
     private fun minimal(extraRoot: String = "", extraPack: String = "", extraFile: String = "") = """
@@ -83,7 +83,7 @@ class VoicePackCatalogTest {
     fun packWithUnsafeIdOrFileNameIsHidden() {
         val bad = listOf("", ".", "..", "../x", "a/b", "a\\\\b")
         bad.forEach { name ->
-            // 只改 a 的文件名(LICENSE 三个包都有,改 a 那条带的 url 来定位)
+            // Only change the filename of a (LICENSE exists in all three packs; use the url on a's entry to locate it)
             val json = minimal(extraFile = ", \"url\": \"https://example.com/a-model\"")
                 .replace("\"name\": \"m.onnx\", \"role\": \"model\", \"size\": 10, \"sha256\": \"${"0".repeat(64)}\" , \"url\": \"https://example.com/a-model\"",
                     "\"name\": \"$name\", \"role\": \"model\", \"size\": 10, \"sha256\": \"${"0".repeat(64)}\"")

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>聊天页高保真</title>
+<title>Chat Page High-Fidelity</title>
 <!--
-  聊天页高保真原型(2026-11-24)。颜色、字号、圆角、图标都取自 app 里的 ui/theme(Colors.kt / Tokens.kt / Icons.kt),
-  组件形状照 ChatComposer、VoiceHold、VoiceCallPage、VoiceCallBar、VoiceCallRecords、ChatEmptyState 画。
-  要看的改动:所有回复一样的灰底块、不要头部和尾部按钮、完整正文、输入框上方进度条、虚拟屏照旧、⋯ 移到聊天页。
+   Chat page high-fidelity prototype (2026-11-24). Colors, font sizes, corner radii, and icons all come from the app's ui/theme (Colors.kt / Tokens.kt / Icons.kt),
+   Component shapes are drawn after ChatComposer, VoiceHold, VoiceCallPage, VoiceCallBar, VoiceCallRecords, ChatEmptyState.
+   Changes to review: the same gray background block for all replies, no header and footer buttons, full body text, progress bar above the input box, virtual screen unchanged, ⋯ moved to the chat page.
 -->
 <style>
 :root{
@@ -31,7 +31,7 @@ html,body{background:var(--page);color:var(--pageInk);font-family:-apple-system,
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 svg{display:block;flex:none}
 
-/* ---------- 外层:左边场景表,中间手机,右边说明 ---------- */
+/* ---------- Outer: scenario table on the left, phone in the middle, notes on the right ---------- */
 .wrap{display:grid;grid-template-columns:250px auto minmax(240px,320px);gap:28px;justify-content:center;align-items:start;padding:24px 20px 40px;min-height:100vh}
 .side{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow-y:auto;padding-right:4px}
 .side h1{font-size:18px;font-weight:700;margin-bottom:4px}
@@ -54,7 +54,7 @@ svg{display:block;flex:none}
 .notes .ask li::marker{content:"？ ";color:#FF9F0A;font-weight:700}
 .notes .try{margin-top:10px;padding-top:10px;border-top:1px solid rgba(127,127,127,.18);font-size:12px;color:var(--pageInk2)}
 
-/* ---------- 手机 ---------- */
+/* ---------- Phone ---------- */
 .phone{width:390px;height:844px;border-radius:48px;padding:10px;background:var(--bezel);box-shadow:0 30px 70px rgba(0,0,0,.22)}
 .scr{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:var(--bg);color:var(--ink);font-size:15.5px;line-height:22px}
 .status{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0 28px;font-size:14px;font-weight:600;z-index:30;color:var(--ink)}
@@ -65,7 +65,7 @@ svg{display:block;flex:none}
 .feed{position:absolute;inset:0;overflow-y:auto;padding:0 16px;scrollbar-width:none}
 .feed::-webkit-scrollbar{display:none}
 
-/* 顶栏:浮着的玻璃圆钮 + 中间标题胶囊 */
+/* Top bar: floating glass round buttons + center title capsule */
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border:.5px solid var(--glassEdge);box-shadow:var(--float)}
 .top{position:absolute;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;z-index:20;pointer-events:none}
 .top>*{pointer-events:auto}
@@ -76,7 +76,7 @@ svg{display:block;flex:none}
 .callbar{position:absolute;left:0;right:0;top:40px;height:36px;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;line-height:18px;font-weight:500;z-index:30;cursor:pointer}
 .callbar .ck{opacity:.85;font-variant-numeric:tabular-nums}
 
-/* 对话内容 */
+/* Conversation content */
 .tm{text-align:center;font-size:12px;line-height:17px;color:var(--ink3);margin:18px 0 10px;font-variant-numeric:tabular-nums}
 .urow{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:12px 0 14px}
 .ububble{max-width:80%;background:var(--userBub);border-radius:20px 20px 6px 20px;padding:10px 14px;white-space:pre-wrap;word-break:break-word}
@@ -107,7 +107,7 @@ svg{display:block;flex:none}
 .cline{display:flex;justify-content:center;align-items:center;gap:6px;padding:10px 0;color:var(--ink3);font-size:12px;line-height:17px}
 .cline.hl{background:var(--accentSoft);border-radius:10px}
 
-/* 要你处理的卡片 */
+/* Cards that need your attention */
 .need{background:var(--surface);border:.5px solid var(--edge);border-radius:16px;padding:14px;margin:4px 0 8px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
 .nh{display:flex;align-items:center;gap:8px;font-size:13px;line-height:18px;font-weight:500;color:var(--warn)}
 .nh .dt{width:8px;height:8px;border-radius:50%;background:var(--warnSolid)}
@@ -123,7 +123,7 @@ svg{display:block;flex:none}
 .btn.sec{background:var(--fill);color:var(--ink)}
 .nfoot{margin-top:10px;font-size:12px;line-height:17px;color:var(--ink3)}
 
-/* 空对话 */
+/* Empty conversation */
 .empty{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 0 40px}
 .empty h2{font-size:28px;line-height:35px;font-weight:700}
 .empty .lead{margin-top:11px;font-size:16px;line-height:23px;color:var(--ink2)}
@@ -134,7 +134,7 @@ svg{display:block;flex:none}
 .rcard span{display:block;font-size:13px;line-height:18px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rcard .tx{min-width:0;flex:1}
 
-/* 底部:托盘 + 输入框 */
+/* Bottom: tray + input box */
 .dock{position:absolute;left:0;right:0;bottom:0;padding:0 12px 22px;z-index:25;display:flex;flex-direction:column;gap:8px}
 .comp{border-radius:24px;padding:0}
 .cin{min-height:46px;padding:12px 16px 2px;color:var(--ink3);white-space:pre-wrap}
@@ -146,7 +146,7 @@ svg{display:block;flex:none}
 .send.go{background:var(--ink);color:var(--bg)}
 .mic.hold{background:var(--accentSoft);color:var(--accent)}
 
-/* 进度条(在办的事) */
+/* progress bar (things in progress) */
 .tray{border-radius:16px;overflow:hidden}
 .trow{display:flex;align-items:center;gap:10px;height:46px;padding:0 10px 0 14px;cursor:pointer}
 .sdot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none;position:relative}
@@ -191,12 +191,12 @@ svg{display:block;flex:none}
 .tfoot .stop{color:var(--bad)}
 .tfoot .more{color:var(--accent)}
 
-/* 待发的图片 */
+/* Images pending send */
 .pend{display:flex;gap:8px;padding:8px;border-radius:16px}
 .pth{position:relative;width:58px;height:58px;border-radius:12px;overflow:hidden;border:.5px solid var(--edge)}
 .pth .x{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center}
 
-/* 按住说话 */
+/* Hold to talk */
 .hint{align-self:center;height:30px;padding:0 14px;border-radius:15px;display:flex;align-items:center;font-size:12px;color:var(--ink2)}
 .hint.bad{background:var(--bad);color:#fff;border-color:transparent;box-shadow:none}
 .listen{border-radius:20px;padding:8px 12px 7px}
@@ -218,7 +218,7 @@ svg{display:block;flex:none}
 @keyframes wv{0%,100%{height:5px}50%{height:var(--h)}}
 .cover.bad .wave i{animation:none;height:5px}
 
-/* 虚拟屏小窗 */
+/* Virtual screen mini window */
 .pip{position:absolute;right:12px;z-index:22;border-radius:14px;overflow:hidden;cursor:pointer;background:#000;transition:width .25s,height .25s}
 .pip.run{box-shadow:0 0 0 2px var(--ok),0 8px 24px rgba(0,0,0,.25)}
 .pip.wt{box-shadow:0 0 0 2px var(--warnSolid),0 8px 24px rgba(0,0,0,.25);animation:glow 1.8s ease-in-out infinite}
@@ -228,7 +228,7 @@ svg{display:block;flex:none}
 .pipctl{position:absolute;right:12px;z-index:23;display:flex;gap:6px}
 .pipctl .rb{width:32px;height:32px}
 
-/* 虚拟屏里的假画面(通用安卓应用样子) */
+/* Fake screen inside the virtual screen (generic Android app look) */
 .vs{font-family:Roboto,"Noto Sans SC",sans-serif;color:#fff;line-height:1.3}
 .vs .vst{height:30px;display:flex;justify-content:space-between;padding:8px 18px 0;font-size:13px;opacity:.9}
 .vcard{margin:12px 16px;background:rgba(255,255,255,.18);border-radius:18px;padding:14px 16px}
@@ -245,7 +245,7 @@ svg{display:block;flex:none}
 .vdlg{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
 .vdlg>div{width:300px;background:#fff;color:#1b1b1f;border-radius:26px;padding:22px 22px 14px}
 
-/* 菜单和底部面板 */
+/* Menus and bottom sheets */
 .scrim{position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.0)}
 .scrim.dim{background:rgba(0,0,0,.32)}
 .menu{position:absolute;right:10px;min-width:188px;background:var(--surface);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.08);padding:6px 0;z-index:51}
@@ -265,7 +265,7 @@ svg{display:block;flex:none}
 .lr span{display:block;font-size:12.5px;line-height:17px;color:var(--ink3);margin-top:1px}
 .lr .live{color:var(--ok)}
 
-/* ---------- 通话页 ---------- */
+/* ---------- Call page ---------- */
 .call{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
 .chdr{margin-top:40px;height:56px;display:flex;align-items:center;padding:0 8px;flex:none}
 .cav{width:40px;height:40px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;margin-left:4px;color:var(--accent)}
@@ -298,7 +298,7 @@ svg{display:block;flex:none}
 .tog.on{background:var(--ink);color:var(--bg)}
 .hang{height:48px;border-radius:24px;background:var(--bad);color:#fff;display:flex;align-items:center;gap:6px;padding:0 20px;font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums}
 
-/* ---------- 窄屏:场景表变成上面一条 ---------- */
+/* ---------- Narrow screen: the scenario table becomes a bar on top ---------- */
 @media (max-width:1060px){
   .wrap{grid-template-columns:230px auto}
   .notes{grid-column:2;position:static;max-width:390px}
@@ -323,10 +323,10 @@ svg{display:block;flex:none}
 <body>
 <div class="wrap">
   <aside class="side">
-    <h1>聊天页 · 高保真</h1>
-    <div class="sub">颜色、字号、图标照 app 现在的主题。点左边换场景；手机里的进度条、小窗、⋯、绿条、麦克风（按住、往上拖）都能点。</div>
+    <h1>Chat page · High fidelity</h1>
+    <div class="sub">Colors, font sizes, and icons follow the app's current theme. Click on the left to switch scenarios; in the phone, the progress bar, mini window, ⋯, green bar, and microphone (press and hold, drag up) are all clickable.</div>
     <div class="sclist" id="list"></div>
-    <div class="theme"><button id="tl">浅色</button><button id="td">深色</button></div>
+    <div class="theme"><button id="tl">Light</button><button id="td">Dark</button></div>
   </aside>
   <div class="phone"><div class="scr" id="ph"></div></div>
   <section class="notes" id="notes"></section>
@@ -341,136 +341,136 @@ function ic(n, s = 22, extra = '') {
 }
 const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
-/* ---------- 对话片段 ---------- */
+/* ---------- Conversation snippets ---------- */
 const T = v => ({t:'time', v});
 const U = (v, o = {}) => ({t:'user', v, ...o});
 const R = (html, o = {}) => ({t:'reply', html, ...o});
 const C = (v, o = {}) => ({t:'call', v, ...o});
 
 const YESTERDAY = [
-  T('昨天 21:30'),
-  U('明早几点出门不堵车？'),
-  R(`<p>按最近两周的路况，<strong>7:20 之前出门</strong>最稳，走高架大约 35 分钟；7:40 以后会多出 15–20 分钟。</p>`, {fit:true}),
+  T('Yesterday 21:30'),
+  U('What time should I leave tomorrow morning to avoid traffic?'),
+  R(`<p>Based on traffic over the past two weeks, <strong>leaving before 7:20</strong> is the safest bet—about 35 minutes via the elevated highway; after 7:40 it adds 15–20 minutes.</p>`, {fit:true}),
 ];
 
-const POMODORO = R(`<p><strong>番茄工作法</strong>就是把工作切成一段段固定时长，中间强制休息，用“段”来计量专注，而不是用“小时”。</p>
-<h4>基本做法</h4>
-<ol><li>选一件事，定 <strong>25 分钟</strong>计时；</li><li>计时内只做这一件，有别的念头先写在纸上；</li><li>响铃后休息 <strong>5 分钟</strong>，走动、喝水，别刷手机；</li><li>每做满 4 段，休息 15–30 分钟。</li></ol>
-<h4>老被打断的人适不适合</h4>
-<p>适合，但要改一下：</p>
-<table><tr><th>情况</th><th>怎么改</th></tr>
-<tr><td>别人随时找你</td><td>段长缩到 <strong>15 分钟</strong>，被打断就作废重来，别硬撑</td></tr>
-<tr><td>消息一来就想回</td><td>每段结束统一回，计时内开勿扰</td></tr>
-<tr><td>任务太大开不了头</td><td>第一段只做“列出三步”，降低起步门槛</td></tr></table>
-<p>先试三天，记下每天完整做成几段；能稳定在 6 段以上，再把时长加回 25 分钟。</p>`);
+const POMODORO = R(`<p><strong>The Pomodoro Technique</strong> is about breaking work into fixed-length segments with forced breaks in between, measuring focus in "sessions" rather than "hours".</p>
+<h4>The basics</h4>
+<ol><li>Pick one task and set a <strong>25-minute</strong> timer;</li><li>During the timer, do only that task; if other thoughts come up, write them down on paper first;</li><li>When the bell rings, take a <strong>5-minute</strong> break—walk around, drink water, don't scroll on your phone;</li><li>After every 4 sessions, rest for 15–30 minutes.</li></ol>
+<h4>Is it suitable for people who are often interrupted?</h4>
+<p>Yes, but with some adjustments:</p>
+<table><tr><th>Situation</th><th>How to adjust</th></tr>
+<tr><td>People contact you at any time</td><td>Shorten sessions to <strong>15 minutes</strong>; if interrupted, discard it and start over—don't force yourself to push through</td></tr>
+<tr><td>You want to reply as soon as a message arrives</td><td>Reply to all messages together at the end of each session, and turn on Do Not Disturb during the timer</td></tr>
+<tr><td>The task is too big to start</td><td>Use the first session only to “list three steps” to lower the barrier to starting</td></tr></table>
+<p>Try it for three days and note how many full sessions you complete each day; once you can consistently do 6 or more sessions, increase the length back to 25 minutes.</p>`);
 
-const ASK_WEATHER = [T('14:02'), U('看看明天上海会不会下雨')];
-const ACK_WEATHER = R(`<p>好，我去天气 App 看看明天上海的预报，看完告诉你。</p>`, {fit:true});
-const WEATHER_RESULT = R(`<p><strong>明天（周三）上海：多云转小雨</strong>，白天 18–23°C。</p>
-<ul><li>降雨概率 <strong>70%</strong>，雨大概从<strong>下午 3 点</strong>下到晚上 7 点，中到小雨；</li><li>早上 8 点前后 19°C，东北风 3 级，上午出门淋不到；</li><li>空气质量良（AQI 62）。</li></ul>
-<p>下午要出门记得带伞；晚上 7 点以后回家，雨应该已经停了。</p>`);
-const STORAGE_RESULT = R(`<p>存储空间：<strong>已用 86.2 GB，还剩 41.8 GB</strong>（共 128 GB）。</p>
-<ul><li>应用 38.5 GB，最大的是一个视频 App，占 9.6 GB（其中缓存 6.1 GB）；</li><li>照片和视频 31.2 GB；</li><li>系统 12.4 GB，其他 4.1 GB。</li></ul>
-<p>暂时够用。想腾地方的话，清掉那个视频 App 的缓存最省事，能空出 6 GB 左右。</p>`);
+const ASK_WEATHER = [T('14:02'), U('Check whether it will rain in Shanghai tomorrow')];
+const ACK_WEATHER = R(`<p>Okay, I'll check the weather app for tomorrow's forecast for Shanghai and let you know when I'm done.</p>`, {fit:true});
+const WEATHER_RESULT = R(`<p><strong>Tomorrow (Wednesday) in Shanghai: cloudy turning to light rain</strong>, daytime 18–23°C.</p>
+<ul><li>Chance of rain <strong>70%</strong>; rain will likely fall from <strong>3 p.m.</strong> to 7 p.m., moderate to light;</li><li>Around 8 a.m. it will be 19°C, with a level-3 northeast wind, so you won't get rained on if you go out in the morning;</li><li>Air quality is good (AQI 62).</li></ul>
+<p>Remember to bring an umbrella if you go out in the afternoon; if you head home after 7 p.m., the rain should have stopped.</p>`);
+const STORAGE_RESULT = R(`<p>Storage: <strong>86.2 GB used, 41.8 GB free</strong> (128 GB total).</p>
+<ul><li>Apps 38.5 GB, the largest is a video app at 9.6 GB (6.1 GB of that is cache);</li><li>Photos and videos 31.2 GB;</li><li>System 12.4 GB, other 4.1 GB.</li></ul>
+<p>Enough for now. If you want to free up space, clearing that video app cache is the easiest way — it will free about 6 GB.</p>`);
 
-const NEED_ASK = {t:'need', kind:'ask', task:'看明天上海的天气', q:'天气 App 里搜出两个“上海”，要看哪个？', opts:[['上海','市区'],['上海 · 崇明','崇明区']]};
-const NEED_TAKE = {t:'need', kind:'take', task:'看明天上海的天气', q:'天气 App 第一次打开，弹出了隐私条款，要你本人看过再点同意，我不替你点。'};
+const NEED_ASK = {t:'need', kind:'ask', task:'Check the weather in Shanghai tomorrow', q:'The Weather app found two “Shanghai” entries — which one do you want?', opts:[['Shanghai','city'],['Shanghai · Chongming','Chongming District']]};
+const NEED_TAKE = {t:'need', kind:'take', task:'Check the weather in Shanghai tomorrow', q:'The Weather app is opening for the first time and showed a privacy notice. You need to read it yourself and tap Agree — I will not tap it for you.'};
 
-/* ---------- 进度条里的事 ---------- */
-const TASK_W = {title:'看明天上海的天气', goal:'看明天上海会不会下雨，几点下', phase:'run', clock:'0:18', step:'往下翻到明天的预报',
-  steps:[['打开天气 App','0:03'],['切换到“上海”','0:09'],['往下翻到明天的预报','0:18','cur']]};
-const TASK_W_NEED = {...TASK_W, phase:'need', clock:'0:12', step:'要你选：哪个“上海”',
-  steps:[['打开天气 App','0:03'],['搜索“上海”','0:09'],['要你选：哪个“上海”','0:12','wait']]};
-const TASK_W_TAKE = {...TASK_W, phase:'need', clock:'0:06', step:'要你接管：隐私条款',
-  steps:[['打开天气 App','0:03'],['等你看完隐私条款','0:06','wait']]};
-const TASK_S = {title:'看看还剩多少存储空间', goal:'打开设置的“存储”，看已用和剩余', phase:'run', clock:'0:07', step:'打开“存储”',
-  steps:[['打开设置','0:02'],['打开“存储”','0:07','cur']]};
-const TASK_S_Q = {...TASK_S, phase:'q', clock:'', step:'等前一件办完', steps:[]};
+/* ---------- Things in the progress bar ---------- */
+const TASK_W = {title:'Check the weather in Shanghai tomorrow', goal:'See whether it will rain in Shanghai tomorrow and when', phase:'run', clock:'0:18', step:'Scroll down to the forecast for tomorrow',
+  steps:[['Open the Weather app','0:03'],['Switch to “Shanghai”','0:09'],['Scroll down to the forecast for tomorrow','0:18','cur']]};
+const TASK_W_NEED = {...TASK_W, phase:'need', clock:'0:12', step:'Needs your choice: which “Shanghai”',
+  steps:[['Open the Weather app','0:03'],['Search for “Shanghai”','0:09'],['Needs your choice: which “Shanghai”','0:12','wait']]};
+const TASK_W_TAKE = {...TASK_W, phase:'need', clock:'0:06', step:'Needs you to take over: privacy notice',
+  steps:[['Open the Weather app','0:03'],['Waiting for you to read the privacy notice','0:06','wait']]};
+const TASK_S = {title:'See how much storage is left', goal:'Open “Storage” in Settings to see used and free space', phase:'run', clock:'0:07', step:'Open “Storage”',
+  steps:[['Open Settings','0:02'],['Open “Storage”','0:07','cur']]};
+const TASK_S_Q = {...TASK_S, phase:'q', clock:'', step:'Wait for the previous task to finish', steps:[]};
 
-/* ---------- 场景 ---------- */
+/* ---------- Scenarios ---------- */
 const BASE = {feed:[], tray:null, pip:null, mode:'idle', text:'', hold:null, callBar:false, page:'chat', overlay:null, pend:false};
 const SC = [
- {g:'对话', id:'empty', n:'新对话', d:'问候 + 推荐的事', s:{empty:true},
-  look:['空对话就是现在 app 的样子：大标题问候、一句能做什么、几张推荐卡；点卡把提示填进输入框。','右上角从“新建”铅笔换成 ⋯（里面有“新对话”）。'],
-  ask:['空对话右上角的 ⋯ 还要不要（这时“新对话”没意义，只剩“通话记录”“任务”）？']},
- {g:'对话', id:'qa', n:'一问一答', d:'完整正文、标题、列表、表格', s:{feed:[...YESTERDAY, T('14:02'), U('帮我解释一下什么是番茄工作法，适合我这种老被打断的人吗？'), POMODORO]},
-  look:['回答是一整块浅灰底，左下角是小尖角，和原来的回答块一样；去掉了顶上的“Mika · 时长 · Token”和底下的朗读/复制/分享。','正文里的标题、编号、粗体、表格都照常渲染；两端对齐。','超过 5 分钟才插一行时间（“昨天 21:30”“14:02”）。'],
-  ask:['短回复（一两句）的灰块要不要收窄到文字宽度（现在短的收窄、长的占满）？']},
- {g:'对话', id:'think', n:'在想', d:'发出去，还没开始写', s:{feed:[...YESTERDAY, T('14:02'), U('写个 adb 命令，看手机当前前台是哪个 App'), {t:'think'}], mode:'busy'},
-  look:['还没出字时是一个小灰块：三个点 + “在想”。','输入框右下角从发送变成停止（实心方块）。']},
- {g:'对话', id:'stream', n:'正在写', d:'一边出字一边显示', s:{feed:[...YESTERDAY, T('14:02'), U('写个 adb 命令，看手机当前前台是哪个 App'),
-   {t:'stream', html:`<p>用这条就行：</p><pre><code>adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity"</code></pre><p>输出里 <code>u0</code> 后面那段就是前台 App 的包名和页面，比如 <code>com.example.app/.MainActivity</code>。如果手机是 Android 10 以下，把 <code>topResumedActivity</code></p>`}], mode:'busy'},
-  look:['字是一点点长出来的，末尾一个闪的光标；代码块白底、等宽、可以左右滑。']},
- {g:'对话', id:'multi', n:'一句话，几条回复', d:'先答应、再交结果，同一种样子', s:{feed:[...YESTERDAY, T('14:02'), U('看看明天上海会不会下雨，再看看手机还剩多少存储空间'),
-   R(`<p>两件事我都去看：先看天气，存储空间接着看，看完一件告诉你一件。</p>`, {fit:true}), WEATHER_RESULT, STORAGE_RESULT]},
-  look:['三条回复一样的灰块，上下贴着（间距 8），不分“前台说的”和“办事的结果”。','办完的结果是<strong>完整正文</strong>，不再是前台用一两句话转述。','没有任务卡片夹在对话里；在办的时候看下面的进度条（见“办事”那组）。'],
-  ask:['几条回复之间要不要再拉开一点，或者加一行很淡的“看完了：看明天上海的天气”当分隔？']},
- {g:'对话', id:'attach', n:'发图片', d:'图片在气泡上方，待发的在输入框上方', s:{feed:[...YESTERDAY, T('14:02'), U('这是什么植物，好养吗？', {img:'plant'}),
-   R(`<p>看叶子上的裂口和孔洞，这是<strong>龟背竹</strong>，挺好养的。</p><ul><li><strong>光</strong>：放在明亮但晒不到直射太阳的地方，北窗、东窗都行；</li><li><strong>水</strong>：表层 2–3 厘米土干了再浇透，冬天半个月一次就够；</li><li><strong>温度</strong>：别低于 10°C，冬天离开暖气出风口；</li><li><strong>叶子发黄</strong>多半是浇多了，先停水、看看盆底有没有积水。</li></ul><p>长得快的话一两年换一次大一号的盆。</p>`)],
-   pend:true, text:'这张截图里的报错是什么意思'},
-  look:['你发的图片在你的气泡上方，圆角缩略图。','还没发出去的图片排在输入框上方，可以点 × 去掉；有字有图时发送键变成实心。']},
+ {g:'Chat', id:'empty', n:'New chat', d:'Greeting + suggested things', s:{empty:true},
+  look:['An empty chat looks just like the app does now: a big greeting title, one line on what it can do, a few suggestion cards; tapping a card fills the prompt into the input box.','Top right changes from the “New” pencil to ⋯ (which contains “New chat”).'],
+  ask:['Do we still want the ⋯ in the top right of an empty chat (here “New chat” is meaningless, leaving only “Call history” and “Tasks”)?']},
+ {g:'Chat', id:'qa', n:'One question, one answer', d:'Full body text, headings, lists, tables', s:{feed:[...YESTERDAY, T('14:02'), U('Can you explain what the Pomodoro Technique is, and is it good for someone like me who gets interrupted a lot?'), POMODORO]},
+  look:['The answer is one light-gray block with a small tail at the bottom left, same as the old answer block; the “Claire · duration · Token” line on top and read-aloud/copy/share below are removed.','Headings, numbered lists, bold text and tables in the body render as usual; justified alignment.','A time line is inserted only after more than 5 minutes (“Yesterday 21:30”, “14:02”).'],
+  ask:['Should the gray block for short replies (one or two sentences) shrink to the text width (right now short ones shrink and long ones fill the width)?']},
+  {g:'Chat', id:'think', n:'Thinking', d:'Sent, not yet started writing', s:{feed:[...YESTERDAY, T('14:02'), U('Write an adb command to see which app is currently in the foreground on the phone'), {t:'think'}], mode:'busy'},
+   look:['Before any text appears it is a small grey block: three dots + "Thinking".','The bottom-right of the input box changes from send to stop (solid square).']},
+  {g:'Chat', id:'stream', n:'Writing', d:'Text appears as it is written', s:{feed:[...YESTERDAY, T('14:02'), U('Write an adb command to see which app is currently in the foreground on the phone'),
+    {t:'stream', html:`<p>Just use this one:</p><pre><code>adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity"</code></pre><p>In the output, the part after <code>u0</code> is the foreground app's package name and activity, e.g. <code>com.example.app/.MainActivity</code>. If the phone is below Android 10, use <code>topResumedActivity</code></p>`}], mode:'busy'},
+   look:['Text grows out little by little, with a blinking cursor at the end; code blocks have a white background, monospace font, and can scroll horizontally.']},
+  {g:'Chat', id:'multi', n:'One message, several replies', d:'Acknowledge first, then deliver results, all in the same style', s:{feed:[...YESTERDAY, T('14:02'), U('Check whether it will rain in Shanghai tomorrow, and check how much storage is left on the phone'),
+    R(`<p>I will look into both: weather first, then storage, and I will tell you each one as soon as it is done.</p>`, {fit:true}), WEATHER_RESULT, STORAGE_RESULT]},
+   look:['All three replies are the same grey block, stacked together (8 spacing), with no distinction between "what the front desk says" and "task results".','Completed results are the <strong>full body text</strong>, no longer paraphrased by the front desk in a sentence or two.','No task cards are inserted in the conversation; while a task is running, see the progress bar below (see the "Tasks" group).'],
+   ask:['Should we add a bit more space between replies, or add a very faint line like "Done: check tomorrow\'s weather in Shanghai" as a separator?']},
+  {g:'Chat', id:'attach', n:'Send an image', d:'Sent images sit above the bubble, pending ones above the input box', s:{feed:[...YESTERDAY, T('14:02'), U('What plant is this? Is it easy to care for?', {img:'plant'}),
+    R(`<p>Looking at the splits and holes in the leaves, this is a <strong>Monstera</strong>, and it is fairly easy to care for.</p><ul><li><strong>Light</strong>: put it somewhere bright but out of direct sun; north or east windows are fine;</li><li><strong>Water</strong>: water thoroughly once the top 2–3 cm of soil is dry; once every two weeks in winter is enough;</li><li><strong>Temperature</strong>: keep it above 10°C, and away from heating vents in winter;</li><li><strong>Yellow leaves</strong> are usually from overwatering; stop watering first and check whether water is pooling at the bottom of the pot.</li></ul><p>If it grows fast, repot into one size larger every year or two.</p>`)],
+    pend:true, text:'What does the error in this screenshot mean'},
+   look:['Images you send appear above your bubble as rounded thumbnails.','Images not yet sent are lined up above the input box and can be removed by tapping ×; when there is both text and an image, the send button becomes solid.']},
 
- {g:'办事', id:'run', n:'在办 · 进度条收起', d:'输入框上方一行 + 虚拟屏小窗', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER], tray:[TASK_W], pip:'run', mode:'busy'},
-  look:['进度条是输入框上方一条玻璃条：蓝点在闪、事情名字、此刻这一步、已用时间；点它展开看全程。','虚拟屏小窗照原来：右下角、输入框上方、绿边表示在办；点它放大。','对话里只有前台那一句“好，我去看看”，没有任务卡片。','输入框提示变成“打字插话，或按住说话”，右下角是停止。']},
- {g:'办事', id:'runOpen', n:'在办 · 进度条展开', d:'看全程：每一步和用时', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER], tray:[TASK_W], trayOpen:true, pip:'run', mode:'busy'},
-  look:['展开后是这件事的全程：目标一行，下面每一步一个点，走过的灰点、正在做的蓝点，右边是用时。','底下两个按钮：停止、查看详细过程（进这件事的运行页，有截图和每一步的细节）。','展开时小窗让到进度条上方。'],
-  ask:['展开的高度：现在最多 330，步骤多了在里面滑；要不要直接到半屏？']},
- {g:'办事', id:'pipBig', n:'虚拟屏放大', d:'点小窗变大，再点变回', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER], tray:[TASK_W], pip:'run', pipBig:true, mode:'busy'},
-  look:['小窗放大到能看清内容；放大时上方出现关闭按钮（关掉只是这件事不再弹小窗，可从侧边栏“后台画面”再打开）。','画面上白圈是 Mika 正在点的地方。']},
- {g:'办事', id:'ask', n:'要你选', d:'问题卡 + 橙色小窗', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER, NEED_ASK], tray:[TASK_W_NEED], pip:'need', mode:'answer'},
-  ask:['小窗会挡住问题卡的右半边（原来的设计也一样）。要不要等你处理时小窗自动缩成右下角一个橙色小圆点，点了再展开？'],
-  look:['要你选的时候，对话里出现一张白卡：橙点 + “要你选”、问题、可点的选项；也可以直接打字回答。','进度条和小窗都变橙色，小窗慢慢呼吸、上面一个“等你处理”。','点一个选项试试：会回到“在办”。']},
- {g:'办事', id:'take', n:'要你接管', d:'要你本人在手机上点', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER, NEED_TAKE], tray:[TASK_W_TAKE], pip:'need', mode:'answer'},
-  look:['需要你本人做的（同意条款、输密码、付款前确认），卡片写清楚为什么要你来，按钮是“去处理”和“停止这件事”。','“去处理”打开虚拟屏大图，你在里面点完，Mika 接着办。']},
- {g:'办事', id:'done', n:'办完了', d:'结果是完整正文', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER, WEATHER_RESULT]},
-  look:['办完后进度条和小窗都收起，结果作为一条普通回复出现，写全。','以后想回看这件事怎么办的：⋯ → 任务，或者在侧边栏的运行记录里。'],
-  ask:['结果下面要不要留一个很淡的“查看过程 ›”（原来尾部那排按钮里唯一跟办事有关的）？现在按你说的全部去掉了。']},
- {g:'办事', id:'fail', n:'没办成 / 停下了', d:'说明原因和下一步', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER,
-   R(`<p><strong>这次没看成。</strong>天气 App 打开后一直转圈，等了三次（每次 20 秒）都没加载出来，像是网络不太好。</p><p>要不我换成上网查？或者你连上 Wi-Fi 后再叫我。</p>`),
-   T('14:10'), U('再看看后天的'), R(`<p>好，我去看后天的。</p>`, {fit:true}),
-   R(`<p>好，停下了。刚才走到“切换到上海”这一步，没有改动任何东西。</p>`, {fit:true})]},
-  look:['没办成也是一条普通回复：先一句结论，再说原因和你可以怎么做。','你按了停止，Mika 说一句停在哪一步、有没有动过东西。']},
- {g:'办事', id:'two', n:'两件事一起', d:'进度条里两件', s:{feed:[...YESTERDAY, T('14:02'), U('看看明天上海会不会下雨，再看看手机还剩多少存储空间'),
-   R(`<p>两件事我都去看：先看天气，存储空间接着看，看完一件告诉你一件。</p>`, {fit:true})], tray:[TASK_W, TASK_S_Q], trayOpen:true, pip:'run', mode:'busy'},
-  look:['收起时只显示正在动的那件，右边“+1”表示还有一件；展开后两件都列出来，各自的状态和步骤。','排队的那件只有一行，轮到它才有步骤。'],
-  ask:['两件事真的同时在跑（两块虚拟屏）时，小窗显示哪一件？现在想法：显示最新动的那件，小窗左上角写是哪件。']},
+  {g:'Tasks', id:'run', n:'Running · progress bar collapsed', d:'One line above the input box + virtual screen mini window', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER], tray:[TASK_W], pip:'run', mode:'busy'},
+   look:['The progress bar is a glass strip above the input box: a blinking blue dot, the task name, the current step, elapsed time; tap it to expand and see the whole run.','The virtual screen mini window is as before: bottom-right, above the input box, green border means in progress; tap it to enlarge.','In the conversation there is only the one foreground line "Okay, let me take a look" — no task card.','The input placeholder becomes "Type to chime in, or hold to talk", and the bottom-right is Stop.']},
+  {g:'Tasks', id:'runOpen', n:'In progress · progress bar expanded', d:'See the whole run: each step and its time', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER], tray:[TASK_W], trayOpen:true, pip:'run', mode:'busy'},
+   look:['Expanded, it shows the whole run of this task: one line for the goal, then a dot per step below — gray dots for done steps, a blue dot for the current one, with elapsed time on the right.','Two buttons at the bottom: Stop, and View details (opens the run page for this task, with screenshots and details of each step).','When expanded, the mini window moves above the progress bar.'],
+   ask:['Expanded height: currently max 330, scrolls inside when there are many steps; should it go straight to half-screen?']},
+  {g:'Tasks', id:'pipBig', n:'Virtual screen enlarged', d:'Tap the mini window to enlarge, tap again to shrink back', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER], tray:[TASK_W], pip:'run', pipBig:true, mode:'busy'},
+   look:['The mini window enlarges until the content is readable; when enlarged, a close button appears at the top (closing only stops this task from popping up the mini window; you can reopen it from "Background screen" in the sidebar).','The white circle on the screen is where Claire is tapping.']},
+  {g:'Tasks', id:'ask', n:'Needs your choice', d:'Question card + orange mini window', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER, NEED_ASK], tray:[TASK_W_NEED], pip:'need', mode:'answer'},
+   ask:['The mini window covers the right half of the question card (same as the original design). Should the mini window auto-collapse into a small orange dot in the bottom-right while you handle it, expanding when tapped?'],
+   look:['When your choice is needed, a white card appears in the conversation: orange dot + "Needs your choice", the question, and tappable options; you can also just type an answer.','The progress bar and mini window both turn orange; the mini window breathes slowly, with "Waiting for you" on it.','Try tapping an option: it goes back to "In progress".']},
+  {g:'Tasks', id:'take', n:'Needs you to take over', d:'You need to tap it yourself on the phone', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER, NEED_TAKE], tray:[TASK_W_TAKE], pip:'need', mode:'answer'},
+   look:['For things only you can do (accept terms, enter a password, confirm before paying), the card explains clearly why you are needed, with buttons "Go handle it" and "Stop this task".','"Go handle it" opens the full-size virtual screen; once you finish tapping there, Claire continues.']},
+  {g:'Tasks', id:'done', n:'Done', d:'The result is the full body text', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER, WEATHER_RESULT]},
+   look:['When done, the progress bar and mini window both collapse, and the result appears as a normal reply, written out in full.','To look back later at how this task was done: ⋯ → Tasks, or in the run history in the sidebar.'],
+   ask:['Should we keep a very faint "View process ›" under the result (the only task-related one in the original row of buttons at the tail)? Right now they are all removed as you asked.']},
+  {g:'Tasks', id:'fail', n:'Not done / stopped', d:'Explain the reason and next step', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER,
+    R(`<p><strong>Couldn't check it this time.</strong> The Weather app kept spinning after opening; I waited three times (20 seconds each) and it never loaded, so the network seems poor.</p><p>Should I check online instead? Or call me again after you connect to Wi-Fi.</p>`),
+    T('14:10'), U('Check the day after tomorrow too'), R(`<p>Okay, I'll check the day after tomorrow.</p>`, {fit:true}),
+    R(`<p>Okay, stopped. I had just reached the “Switch to Shanghai” step and did not change anything.</p>`, {fit:true})]},
+   look:['A failure is also a normal reply: first a conclusion, then the reason and what you can do.','When you press stop, Claire says where it stopped and whether anything was changed.']},
+  {g:'Tasks', id:'two', n:'Two things at once', d:'Two items in the progress bar', s:{feed:[...YESTERDAY, T('14:02'), U('Check whether it will rain in Shanghai tomorrow, and check how much storage is left on the phone'),
+    R(`<p>I'll check both: weather first, then storage, and I'll tell you each one as soon as it's done.</p>`, {fit:true})], tray:[TASK_W, TASK_S_Q], trayOpen:true, pip:'run', mode:'busy'},
+   look:['When collapsed, only the active item is shown, with “+1” on the right for the other one; when expanded, both are listed with their own status and steps.','The queued item has only one line; it gets steps when its turn comes.'],
+   ask:['When two things are really running at the same time (two virtual screens), which one does the small window show? Current idea: show the most recently active one, with its name in the top-left of the small window.']},
 
- {g:'语音', id:'hold', n:'按住说话', d:'输入框变蓝、上方实时出字', s:{feed:[...YESTERDAY, T('14:02'), U('帮我解释一下什么是番茄工作法，适合我这种老被打断的人吗？'), POMODORO], hold:'listen'},
-  look:['按住麦克风：整个输入框变成蓝色胶囊，里面声波 + “松开 填入”。','上方玻璃卡：录音点、“在听”、计时，下面是实时听到的字（还没定下来的字是灰的）。','再上面一个小胶囊提示“上滑 发送/取消”。','在手机里按住麦克风键试试，往上拖超过一点就变成取消。']},
- {g:'语音', id:'holdX', n:'上滑取消', d:'松开就丢掉', s:{feed:[...YESTERDAY, T('14:02'), U('帮我解释一下什么是番茄工作法，适合我这种老被打断的人吗？'), POMODORO], hold:'cancel'},
-  look:['拖到取消区：胶囊和提示变红，“松开 取消”，听到的字划掉变淡。']},
- {g:'语音', id:'holdTask', n:'办事时插话', d:'说的话补给在办的事', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER], tray:[TASK_W], pip:'run', mode:'busy', hold:'listen', holdTo:'看明天上海的天气', heard:['顺便看看后天的', '，还有风大不大']},
-  look:['有事在办时按住说话，卡片标题变成“插话给『看明天上海的天气』”，说的话补给这件事。','进度条和小窗还在，让到语音卡上方。']},
+  {g:'Voice', id:'hold', n:'Hold to talk', d:'Input turns blue, live text above', s:{feed:[...YESTERDAY, T('14:02'), U('Explain the Pomodoro Technique to me—is it suitable for someone like me who gets interrupted a lot?'), POMODORO], hold:'listen'},
+   look:['Hold the microphone: the whole input becomes a blue capsule with a waveform + “Release to fill in”.','Glass card above: recording dot, “Listening”, timer, and below it the live heard text (unconfirmed words are gray).','Above that, a small capsule hint “Swipe up to send/cancel”.','Try holding the microphone button on the phone; drag up a little to switch to cancel.']},
+  {g:'Voice', id:'holdX', n:'Swipe up to cancel', d:'Release to discard', s:{feed:[...YESTERDAY, T('14:02'), U('Explain the Pomodoro Technique to me—is it suitable for someone like me who gets interrupted a lot?'), POMODORO], hold:'cancel'},
+   look:['Drag to the cancel area: the capsule and hint turn red, “Release to cancel”, and the heard text is struck through and fades.']},
+  {g:'Voice', id:'holdTask', n:'Interject during a task', d:'What you say is added to the running task', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER], tray:[TASK_W], pip:'run', mode:'busy', hold:'listen', holdTo:'Check the weather in Shanghai tomorrow', heard:['Also check the day after tomorrow', ', and how windy it is']},
+   look:['When a task is running, hold to speak; the card title becomes "Interject to “Check the weather in Shanghai tomorrow”", and what you say is added to that task.','The progress bar and mini window remain, moved above the voice card.']},
 
- {g:'通话', id:'inCall', n:'聊天页 · 通话中', d:'顶上绿条，说的话进对话', s:{feed:[...YESTERDAY, C('语音通话 · 14:20'), U('明天上海下雨吗'), R(`<p>明天下午三点到七点有小雨，上午没事，下午出门带把伞。</p>`, {fit:true}), U('那后天呢'), R(`<p>后天转晴，20 到 25 度，挺舒服的。</p>`, {fit:true})], callBar:true},
-  look:['通话没挂、你回到聊天页时，顶上一条绿色“通话中 · 回到通话”和计时，点它回通话页。','通话里你说的、Mika 说的，和打字一样进这个对话，样子完全一样；开头一行“语音通话 · 14:20”。']},
- {g:'通话', id:'callPage', n:'通话页', d:'只有这一通，没有 ⋯', s:{page:'call'},
-  look:['通话页只放这一通：顶上“上次通话 ›”可以跳回聊天里看之前那段。','右上角不再有 ⋯（通话记录、通话设置挪到聊天页的 ⋯ 里）。','通话里派出去的事是一张卡片，在办时有“看画面”，点卡片进运行过程。','左上角 ⌄ 收起：通话不断，回到聊天页，顶上出现绿条。']},
- {g:'通话', id:'afterCall', n:'通话结束后', d:'通话行 + 接着打字', s:{feed:[...YESTERDAY, C('语音通话 · 14:20'), U('明天上海下雨吗'), R(`<p>明天下午三点到七点有小雨，上午没事，下午出门带把伞。</p>`, {fit:true}), U('那后天呢'), R(`<p>后天转晴，20 到 25 度，挺舒服的。</p>`, {fit:true}), C('通话结束 · 3:12'),
-   T('14:30'), U('把刚才说的总结一下'), R(`<p>刚才通话里说了两件：</p><ol><li><strong>明天（周三）</strong>：下午 3 点到 7 点小雨，上午不下，下午出门带伞；</li><li><strong>后天（周四）</strong>：转晴，20–25°C。</li></ol><p>要的话我可以明早 7 点提醒你带伞。</p>`)]},
-  look:['挂断后一行“通话结束 · 3:12”，之后接着打字聊，上下文是连着的。']},
+  {g:'Call', id:'inCall', n:'Chat page · In call', d:'Green bar at top; what you say goes into the chat', s:{feed:[...YESTERDAY, C('Voice call · 14:20'), U('Will it rain in Shanghai tomorrow'), R(`<p>Light rain from 3 to 7 PM tomorrow; the morning is fine, bring an umbrella if you go out in the afternoon.</p>`, {fit:true}), U('And the day after tomorrow'), R(`<p>It clears up the day after tomorrow, 20 to 25 degrees, quite pleasant.</p>`, {fit:true})], callBar:true},
+   look:['When a call is still active and you return to the chat page, a green "In call · Back to call" bar with a timer appears at the top; tap it to return to the call page.','What you and Claire say during the call goes into this chat just like typing, with exactly the same look; the first line is "Voice call · 14:20".']},
+  {g:'Call', id:'callPage', n:'Call page', d:'Only this call, no ⋯', s:{page:'call'},
+   look:['On the call page, only this call is shown: "Last call ›" at the top jumps back to the chat to see the previous part.','The top right no longer has ⋯ (call history and call settings moved to the ⋯ on the chat page).','Tasks dispatched during a call appear as a card; while running there is "View screen"; tap the card to enter the run process.','The ⌄ at the top left collapses: the call continues, you return to the chat page, and a green bar appears at the top.']},
+  {g:'Call', id:'afterCall', n:'After the call', d:'Call line + continue typing', s:{feed:[...YESTERDAY, C('Voice call · 14:20'), U('Will it rain in Shanghai tomorrow'), R(`<p>Light rain from 3 to 7 PM tomorrow; the morning is fine, bring an umbrella if you go out in the afternoon.</p>`, {fit:true}), U('And the day after tomorrow'), R(`<p>It clears up the day after tomorrow, 20 to 25 degrees, quite pleasant.</p>`, {fit:true}), C('Call ended · 3:12'),
+    T('14:30'), U('Summarize what we just said'), R(`<p>Two things were said in the call just now:</p><ol><li><strong>Tomorrow (Wednesday)</strong>: light rain from 3 to 7 PM, no rain in the morning, bring an umbrella if you go out in the afternoon;</li><li><strong>The day after tomorrow (Thursday)</strong>: clears up, 20–25°C.</li></ol><p>If you want, I can remind you to bring an umbrella at 7 AM tomorrow.</p>`)]},
+   look:['After hanging up, a "Call ended · 3:12" line appears; you then continue typing, and the context stays connected.']},
 
- {g:'菜单', id:'menu', n:'⋯ 菜单', d:'聊天页右上角', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER, WEATHER_RESULT], overlay:'menu'},
-  look:['聊天页右上角的 ⋯：新对话、通话记录、这个对话里的事；以后要加的（比如导出、清空）往下排。','通话设置也放这里（原来在通话页的 ⋯ 里）。'],
-  ask:['“通话设置”放这个菜单，还是只放在 设置 → 语音通话 里？']},
- {g:'菜单', id:'records', n:'通话记录', d:'点一条跳到那一段', s:{feed:[...YESTERDAY, C('语音通话 · 14:20', {hl:true}), U('明天上海下雨吗'), R(`<p>明天下午三点到七点有小雨，上午没事，下午出门带把伞。</p>`, {fit:true}), C('通话结束 · 3:12')], overlay:'records'},
-  look:['底部面板列出这个对话打过的每一通：时间、时长、没说话的注明；正在通的写“通话中”。','点一条关掉面板，聊天滚到那一通开头，那行亮一下。']},
- {g:'菜单', id:'tasks', n:'这个对话里的事', d:'在办的、办完的', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER, WEATHER_RESULT], overlay:'tasks'},
-  look:['这个对话里派出去的每件事，在办的在上；点一件进它的运行过程（截图、每一步）。','这是“查看过程”的固定入口，回复下面不用再放按钮。']},
+  {g:'Menu', id:'menu', n:'⋯ Menu', d:'Top right of the chat page', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER, WEATHER_RESULT], overlay:'menu'},
+   look:['The ⋯ at the top right of the chat page: New chat, Call history, Tasks in this chat; future additions (such as export, clear) go below.','Call settings are also here (previously in the ⋯ on the call page).'],
+   ask:['Should "Call settings" go in this menu, or only under Settings → Voice calls?']},
+  {g:'Menu', id:'records', n:'Call history', d:'Tap one to jump to that part', s:{feed:[...YESTERDAY, C('Voice call · 14:20', {hl:true}), U('Will it rain in Shanghai tomorrow'), R(`<p>Light rain tomorrow from 3 to 7 p.m.; the morning is fine, so take an umbrella if you go out in the afternoon.</p>`, {fit:true}), C('Call ended · 3:12')], overlay:'records'},
+  look:['The bottom panel lists every call made in this conversation: time, duration, and a note when no one spoke; an ongoing call shows "In call".','Tap one to close the panel, scroll the chat to the start of that call, and briefly highlight that line.']},
+  {g:'Menu', id:'tasks', n:'Things in this conversation', d:'In progress and completed', s:{feed:[...YESTERDAY, ...ASK_WEATHER, ACK_WEATHER, WEATHER_RESULT], overlay:'tasks'},
+  look:['Every task dispatched in this conversation, with in-progress ones on top; tap one to open its run process (screenshots, each step).','This is the fixed entry point for "View process"; no need to put a button under the reply.']},
 ];
 
-/* ---------- 状态 ---------- */
+ /* ---------- State ---------- */
 let cur = 'run', st = {};
 function load(id) {
   cur = id;
   const sc = SC.find(x => x.id === id);
   st = {...BASE, ...sc.s, trayOpen: !!sc.s.trayOpen, pipBig: !!sc.s.pipBig};
-  st.heard = sc.s.heard || ['明早七点提醒我带伞', '，放在门口那把'];
+  st.heard = sc.s.heard || ['Remind me to bring an umbrella at seven tomorrow morning', ', the one by the door'];
   render(true);
   try { history.replaceState(null, '', '#' + id); } catch (e) {}
 }
 
-/* ---------- 画 ---------- */
+/* ---------- Drawing ---------- */
 const statusIcons = c => `<div class="si">
  <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="4.5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="9" y="3" width="3" height="9" rx=".8"/><rect x="13.5" y="0" width="3" height="12" rx=".8"/></svg>
  <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 11.6 0.6 4.2a10.5 10.5 0 0 1 14.8 0z"/></svg>
@@ -481,7 +481,7 @@ function feedItem(it) {
     case 'time': return `<div class="tm">${it.v}</div>`;
     case 'user': return `<div class="urow">${it.img ? `<div class="uimg">${plantSvg()}</div>` : ''}<div class="ububble">${esc(it.v)}</div></div>`;
     case 'reply': return `<div class="reply md${it.fit ? ' fit' : ''}">${it.html}</div>`;
-    case 'think': return `<div class="reply think"><span class="dots"><i></i><i></i><i></i></span>在想</div>`;
+    case 'think': return `<div class="reply think"><span class="dots"><i></i><i></i><i></i></span>Thinking</div>`;
     case 'stream': return `<div class="reply md">${it.html.replace(/<\/p>$/, '<span class="caret"></span></p>')}</div>`;
     case 'call': return `<div class="cline${it.hl ? ' hl' : ''}">${ic('Handset', 13)}<span>${it.v}</span></div>`;
     case 'need': return needCard(it);
@@ -489,22 +489,22 @@ function feedItem(it) {
   return '';
 }
 function needCard(it) {
-  if (it.kind === 'ask') return `<div class="need"><div class="nh"><span class="dt"></span>要你选<span class="tt">· ${it.task}</span></div>
+  if (it.kind === 'ask') return `<div class="need"><div class="nh"><span class="dt"></span>Needs your pick<span class="tt">· ${it.task}</span></div>
     <div class="nq">${it.q}</div>
     <div class="opts">${it.opts.map(o => `<button class="opt" data-act="pick"><span>${o[0]}</span><span class="sm">${o[1]}</span></button>`).join('')}</div>
-    <div class="nfoot">都不是？直接在下面打字或按住说。</div></div>`;
-  return `<div class="need"><div class="nh"><span class="dt"></span>要你接管<span class="tt">· ${it.task}</span></div>
+    <div class="nfoot">None of these? Just type below or hold to speak.</div></div>`;
+  return `<div class="need"><div class="nh"><span class="dt"></span>Needs you to take over<span class="tt">· ${it.task}</span></div>
     <div class="nq">${it.q}</div>
-    <div class="nbtns"><button class="btn pri" data-act="takeover">${ic('Screens', 16)}去处理</button><button class="btn sec" data-act="stopTask">停止这件事</button></div>
-    <div class="nfoot">你在画面里点完，我接着往下办。</div></div>`;
+    <div class="nbtns"><button class="btn pri" data-act="takeover">${ic('Screens', 16)}Handle it</button><button class="btn sec" data-act="stopTask">Stop this task</button></div>
+    <div class="nfoot">Once you finish tapping on screen, I'll take it from there.</div></div>`;
 }
 function emptyState() {
   const card = (icon, tint, t, s) => `<button class="rcard"><span class="ti" style="background:color-mix(in srgb, ${tint} 12%, transparent);color:${tint}">${ic(icon, 20)}</span><span class="tx"><b>${t}</b><span>${s}</span></span></button>`;
-  return `<div class="empty"><h2>下午好</h2><div class="lead">一句话，让我帮你操作 App、上网、把事办成</div>
-   <div class="rec">${card('Globe', '#0A7CFF', '查附近评分高的咖啡店', '上网搜一下离我一公里内、评分 4.5 以上的')}
-   ${card('Calendar', 'var(--accent)', '看看这周的日程', '打开日历，告诉我这周哪天最空')}
-   ${card('Message', '#8E5CD9', '总结群里没看的消息', '打开聊天 App，把未读的群消息总结成三条')}
-   ${card('Alarm', 'var(--ink)', '明早 7 点叫我', '定一个明早 7 点的闹钟')}</div></div>`;
+  return `<div class="empty"><h2>Good afternoon</h2><div class="lead">Just one sentence, and I'll run apps, search the web, and get things done for you</div>
+   <div class="rec">${card('Globe', '#0A7CFF', 'Find top-rated coffee shops nearby', 'Search the web for ones within 1 km rated 4.5 or higher')}
+   ${card('Calendar', 'var(--accent)', 'Check the schedule for this week', 'Open the calendar and tell me which day this week is freest')}
+    ${card('Message', '#8E5CD9', 'Summarize unread group messages', 'Open the chat app and summarize the unread group messages into three points')}
+    ${card('Alarm', 'var(--ink)', 'Wake me at 7 tomorrow morning', 'Set an alarm for 7 tomorrow morning')}</div></div>`;
 }
 
 function trayHtml() {
@@ -516,11 +516,11 @@ function trayHtml() {
     ${ts.length > 1 ? `<span class="plus">+${ts.length - 1}</span>` : ''}<span class="tmeta">${a.clock}</span>
     <span class="chev" style="transform:rotate(${st.trayOpen ? 90 : -90}deg)">${ic('Chevron', 16)}</span></div>`;
   if (!st.trayOpen) return `<div class="tray glass">${head}</div>`;
-  const phase = {run:['run','在办'], need:['wt','要你处理'], q:['q','排队中 · 第 2 个']};
+  const phase = {run:['run','In progress'], need:['wt','Needs you'], q:['q','Queued · #2']};
   const body = ts.map(t => `<div class="tk"><div class="tkh"><b>${t.title}</b><span class="ph ${phase[t.phase][0]}">${phase[t.phase][1]}</span></div>
      <div class="goal">${t.goal}</div>
      ${t.steps.length ? `<div class="steps">${t.steps.map(s => `<div class="st ${s[2] || ''}"><div class="rail"><i></i><u></u></div><div class="sx">${s[0]}</div><div class="stt">${s[1]}</div></div>`).join('')}</div>
-     <div class="tfoot"><button class="stop" data-act="stopTask">停止</button><button class="more">查看详细过程 ›</button></div>` : ''}</div>`).join('');
+      <div class="tfoot"><button class="stop" data-act="stopTask">Stop</button><button class="more">View details ›</button></div>` : ''}</div>`).join('');
   return `<div class="tray glass">${head}<div class="tbody">${body}</div></div>`;
 }
 
@@ -528,23 +528,23 @@ function composerHtml() {
   if (st.hold) {
     const x = st.hold === 'cancel';
     const bars = Array.from({length: 14}, (_, i) => `<i style="--h:${[10,16,22,14,24,18,26,20,24,15,22,12,18,9][i]}px;animation-delay:${(i * 0.07).toFixed(2)}s"></i>`).join('');
-    const title = st.holdTo ? `插话给『${st.holdTo}』` : '在听';
-    return `<div class="hint ${x ? 'bad' : 'glass'}">${x ? '松开 取消' : '上滑 发送/取消'}</div>
-      <div class="listen glass${x ? ' armb' : ''}"><div class="lh"><span class="rdot${x ? ' bad' : ''}"></span>${title}<span class="eng">本机识别</span><span class="lclock">0:04</span></div>
+    const title = st.holdTo ? `Interject to "${st.holdTo}"` : 'Listening';
+    return `<div class="hint ${x ? 'bad' : 'glass'}">${x ? 'Release to cancel' : 'Swipe up to send/cancel'}</div>
+      <div class="listen glass${x ? ' armb' : ''}"><div class="lh"><span class="rdot${x ? ' bad' : ''}"></span>${title}<span class="eng">On-device</span><span class="lclock">0:04</span></div>
       <div class="ltext${x ? ' x' : ''}">${st.heard[0]}<span class="tail">${st.heard[1]}</span></div>
-      <div class="lfoot">松开 · 字填进输入框，可以再改</div></div>
-      <div class="cover${x ? ' bad' : ''}"><div class="wave">${bars}</div>${x ? '松开 取消' : '松开 填入'}</div>`;
+      <div class="lfoot">Release · text fills the input box, you can edit it</div></div>
+      <div class="cover${x ? ' bad' : ''}"><div class="wave">${bars}</div>${x ? 'Release to cancel' : 'Release to fill'}</div>`;
   }
-  const ph = {idle:'打字，或按住说话', busy:'打字插话，或按住说话', answer:'打字回答，或按住说话'}[st.mode];
+   const ph = {idle:'Type, or hold to talk', busy:'Type to interject, or hold to talk', answer:'Type to answer, or hold to talk'}[st.mode];
   const has = !!st.text;
   const right = has || st.pend
     ? `<button class="send go">${ic('Up', 20)}</button>`
-    : st.mode === 'busy' ? `<button class="send go" title="停止">${ic('Stop', 20)}</button>`
+     : st.mode === 'busy' ? `<button class="send go" title="Stop">${ic('Stop', 20)}</button>`
     : `<button class="send">${ic('Up', 20)}</button>`;
   return `<div class="comp glass"><div class="cin${has ? ' has' : ''}">${has ? esc(st.text) : ph}</div>
     <div class="crow"><button class="cb">${ic('Plus', 22)}</button><div class="sp"></div>
-    <button class="cb" data-act="call" title="语音通话">${ic('Handset', 22)}</button>
-    <button class="cb mic" data-act="mic" title="按住说话">${ic('Mic', 22)}</button>${right}</div></div>`;
+     <button class="cb" data-act="call" title="Voice call">${ic('Handset', 22)}</button>
+     <button class="cb mic" data-act="mic" title="Hold to talk">${ic('Mic', 22)}</button>${right}</div></div>`;
 }
 
 function pendHtml() {
@@ -560,29 +560,29 @@ function pipHtml(dockH) {
   const scale = w / 360;
   const screen = st.pip === 'need' ? (cur === 'take' ? vsDialog() : vsPick()) : vsWeather();
   let extra = '';
-  if (st.pip === 'need') extra += `<div class="pipbadge" style="bottom:${bottom + h + 8}px">等你处理</div>`;
-  if (big) extra += `<div class="pipctl" style="bottom:${bottom + h - 40}px;right:18px"><button class="rb glass" title="静音">${ic('Sound', 16)}</button><button class="rb glass" data-act="pipClose" title="关掉小窗">${ic('Close', 15)}</button></div>`;
+   if (st.pip === 'need') extra += `<div class="pipbadge" style="bottom:${bottom + h + 8}px">Waiting on you</div>`;
+   if (big) extra += `<div class="pipctl" style="bottom:${bottom + h - 40}px;right:18px"><button class="rb glass" title="Mute">${ic('Sound', 16)}</button><button class="rb glass" data-act="pipClose" title="Close mini window">${ic('Close', 15)}</button></div>`;
   return `<div class="pip ${st.pip === 'need' ? 'wt' : st.pip}" data-act="pip" style="width:${w}px;height:${h}px;bottom:${bottom}px"><div class="vs" style="transform:scale(${scale})">${screen}</div></div>${extra}`;
 }
 
-/* 虚拟屏里画的是通用天气 App 和设置页 */
+/* The virtual screen shows a generic weather app and settings page */
 function vsWeather() {
   return `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#4F7FC4,#8FB0DD 60%,#B9CDEA)">
    <div class="vst"><span>14:02</span><span>▮▮▮ 86%</span></div>
-   <div style="padding:26px 26px 6px"><div style="font-size:22px;opacity:.9">上海</div><div style="font-size:88px;font-weight:200;line-height:1">21°</div><div style="font-size:18px;opacity:.9;margin-top:6px">多云 · 18° / 23°</div></div>
-   <div class="vcard"><div style="display:flex;justify-content:space-between;font-size:14px;text-align:center">${['现在','15时','16时','17时','18时'].map((t, i) => `<div>${t}<div style="font-size:22px;margin:8px 0">${i > 0 && i < 4 ? '☂' : '☁'}</div>${[21,20,19,19,18][i]}°</div>`).join('')}</div></div>
-   <div class="vcard" style="position:relative"><div class="vrow"><span>今天</span><span>☁ 18° / 23°</span></div><div class="vrow" style="background:rgba(255,255,255,.14);margin:0 -16px;padding:9px 16px"><span>明天 周三</span><span>☂ 18° / 23° · 70%</span></div><div class="vrow"><span>周四</span><span>☀ 20° / 25°</span></div><div class="vrow"><span>周五</span><span>⛅ 19° / 24°</span></div>
+    <div style="padding:26px 26px 6px"><div style="font-size:22px;opacity:.9">Shanghai</div><div style="font-size:88px;font-weight:200;line-height:1">21°</div><div style="font-size:18px;opacity:.9;margin-top:6px">Cloudy · 18° / 23°</div></div>
+    <div class="vcard"><div style="display:flex;justify-content:space-between;font-size:14px;text-align:center">${['Now','15:00','16:00','17:00','18:00'].map((t, i) => `<div>${t}<div style="font-size:22px;margin:8px 0">${i > 0 && i < 4 ? '☂' : '☁'}</div>${[21,20,19,19,18][i]}°</div>`).join('')}</div></div>
+    <div class="vcard" style="position:relative"><div class="vrow"><span>Today</span><span>☁ 18° / 23°</span></div><div class="vrow" style="background:rgba(255,255,255,.14);margin:0 -16px;padding:9px 16px"><span>Tomorrow Wed</span><span>☂ 18° / 23° · 70%</span></div><div class="vrow"><span>Thu</span><span>☀ 20° / 25°</span></div><div class="vrow"><span>Fri</span><span>⛅ 19° / 24°</span></div>
    <span class="tap" style="left:120px;top:44px"></span></div></div>`;
 }
 function vsPick() {
   return `<div class="vsl" style="position:absolute;inset:0"><div class="vst"><span>14:02</span><span>▮▮▮ 86%</span></div>
-   <div style="margin:14px;background:#fff;border-radius:28px;padding:14px 18px;font-size:17px;color:#1b1b1f">🔍 上海</div>
-   <div class="vlist"><div class="vli"><i style="background:#DCE7FA"></i><div>上海<div style="font-size:13px;color:#777">中国 · 上海市</div></div></div><div class="vli"><i style="background:#DCE7FA"></i><div>崇明<div style="font-size:13px;color:#777">中国 · 上海市</div></div></div></div></div>`;
+    <div style="margin:14px;background:#fff;border-radius:28px;padding:14px 18px;font-size:17px;color:#1b1b1f">🔍 Shanghai</div>
+    <div class="vlist"><div class="vli"><i style="background:#DCE7FA"></i><div>Shanghai<div style="font-size:13px;color:#777">China · Shanghai</div></div></div><div class="vli"><i style="background:#DCE7FA"></i><div>Chongming<div style="font-size:13px;color:#777">China · Shanghai</div></div></div></div></div>`;
 }
 function vsDialog() {
   return `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#4F7FC4,#8FB0DD)"><div class="vst"><span>14:02</span><span>▮▮▮ 86%</span></div>
-   <div class="vdlg"><div><div style="font-size:21px;font-weight:500;margin-bottom:12px">隐私条款</div><div style="font-size:15px;line-height:1.5;color:#444">使用天气服务前，请阅读并同意《用户协议》和《隐私政策》。我们会获取你的位置以提供本地天气……</div>
-   <div style="display:flex;justify-content:flex-end;gap:22px;margin-top:20px;font-size:15px;color:#2f62c9;font-weight:500"><span>不同意</span><span>同意</span></div></div></div></div>`;
+    <div class="vdlg"><div><div style="font-size:21px;font-weight:500;margin-bottom:12px">Privacy Terms</div><div style="font-size:15px;line-height:1.5;color:#444">Before using the weather service, please read and agree to the User Agreement and Privacy Policy. We collect your location to provide local weather……</div>
+    <div style="display:flex;justify-content:flex-end;gap:22px;margin-top:20px;font-size:15px;color:#2f62c9;font-weight:500"><span>Decline</span><span>Agree</span></div></div></div></div>`;
 }
 function plantSvg() {
   return `<svg viewBox="0 0 132 132" width="132" height="132"><rect width="132" height="132" fill="#E9E4DA"/><rect x="0" y="96" width="132" height="36" fill="#D8CFC0"/>
@@ -596,40 +596,40 @@ function shotSvg() {
 
 function overlayHtml(topY) {
   if (st.overlay === 'menu') return `<div class="scrim" data-act="close"></div><div class="menu" style="top:${topY + 50}px">
-    <button class="mi" data-act="goEmpty">${ic('New', 18)}新对话</button>
-    <button class="mi" data-act="records">${ic('Clock', 18)}通话记录</button>
-    <button class="mi" data-act="tasks">${ic('ListChecks', 18)}这个对话里的事</button>
+    <button class="mi" data-act="goEmpty">${ic('New', 18)}New chat</button>
+    <button class="mi" data-act="records">${ic('Clock', 18)}Call history</button>
+    <button class="mi" data-act="tasks">${ic('ListChecks', 18)}Things in this chat</button>
     <div class="mdiv"></div>
-    <button class="mi">${ic('Handset', 18)}通话设置</button></div>`;
+    <button class="mi">${ic('Handset', 18)}Call settings</button></div>`;
   if (st.overlay === 'records') {
     const row = (t, s, live) => `<button class="lr" data-act="close"><span class="tile">${ic('Handset', 16)}</span><span class="tx"><b>${t}</b><span class="${live ? 'live' : ''}">${s}</span></span>${ic('Chevron', 14, 'style="color:var(--ink3)"')}</button>`;
-    return `<div class="scrim dim" data-act="close"></div><div class="sheet"><div class="handle"></div><div class="sht">通话记录</div><div class="shh">点一条，到聊天里看那段</div>
-     ${row('今天 14:20', '3:12')}${row('今天 09:20', '0:05 · 没有说话')}${row('昨天 21:40', '6:48')}</div>`;
+    return `<div class="scrim dim" data-act="close"></div><div class="sheet"><div class="handle"></div><div class="sht">Call history</div><div class="shh">Tap one to see that part in the chat</div>
+     ${row('Today 14:20', '3:12')}${row('Today 09:20', '0:05 · no speech')}${row('Yesterday 21:40', '6:48')}</div>`;
   }
   if (st.overlay === 'tasks') {
     const row = (t, ph, cls, s) => `<button class="lr" data-act="close"><span class="tile">${ic('ListChecks', 16)}</span><span class="tx"><b>${t}</b><span>${s}</span></span><span class="ph ${cls}">${ph}</span>${ic('Chevron', 14, 'style="color:var(--ink3)"')}</button>`;
-    return `<div class="scrim dim" data-act="close"></div><div class="sheet"><div class="handle"></div><div class="sht">这个对话里的事</div><div class="shh">点一件看详细进展和每一步</div>
-     ${row('看明天上海的天气', '办好了', 'ok', '今天 14:02 · 用时 0:41 · 6 步')}${row('看看还剩多少存储空间', '办好了', 'ok', '今天 14:03 · 用时 0:22 · 4 步')}${row('看后天上海的天气', '已取消', 'q', '今天 14:10 · 停在第 2 步')}${row('查明早路况', '办好了', 'ok', '昨天 21:30 · 用时 1:05')}</div>`;
+    return `<div class="scrim dim" data-act="close"></div><div class="sheet"><div class="handle"></div><div class="sht">Things in this chat</div><div class="shh">Tap one to see details and each step</div>
+     ${row('Check weather in Shanghai tomorrow', 'Done', 'ok', 'Today 14:02 · took 0:41 · 6 steps')}${row('Check how much storage is left', 'Done', 'ok', 'Today 14:03 · took 0:22 · 4 steps')}${row('Check weather in Shanghai the day after tomorrow', 'Cancelled', 'q', 'Today 14:10 · stopped at step 2')}${row('Check traffic tomorrow morning', 'Done', 'ok', 'Yesterday 21:30 · took 1:05')}</div>`;
   }
   return '';
 }
 
 function callPage() {
   const bars = Array.from({length: 28}, (_, i) => { const c = 1 - Math.abs(i - 13.5) / 17.5; return `<i style="--h:${Math.round(6 + 22 * c)}px;animation-delay:${(i * 0.05).toFixed(2)}s"></i>`; }).join('');
-  return `<div class="call"><div class="chdr"><button class="rb" data-act="collapse" title="收起">${ic('Chevron', 22, 'style="transform:rotate(90deg);color:var(--ink2)"')}</button>
-    <div class="cav">${ic('Spark', 22)}</div><div class="ctt"><b>和 Mika 通话中</b><div class="cst"><i></i>正在办事 · 可以接着聊</div></div></div>
+   return `<div class="call"><div class="chdr"><button class="rb" data-act="collapse" title="Collapse">${ic('Chevron', 22, 'style="transform:rotate(90deg);color:var(--ink2)"')}</button>
+     <div class="cav">${ic('Spark', 22)}</div><div class="ctt"><b>On a call with Claire</b><div class="cst"><i></i>Working on it · you can keep talking</div></div></div>
     <div class="chair"></div>
     <div class="cfeed">
-      <div class="lcl">上次通话 · 昨天 21:40 ›</div>
-      <div class="spill">已接通 · 14:20</div>
-      <div class="said">明天上海下雨吗</div>
-      <div class="said m">明天下午三点到七点有小雨，上午没事，下午出门带把伞。</div>
-      <div class="said">那后天呢，帮我去天气 App 里确认一下</div>
-      <div class="said m">好，我去天气 App 看一眼后天的，你可以接着说。</div>
-      <div class="ctask"><div class="cth"><span style="flex:1">看后天上海的天气</span><span class="ph2">在办</span><span class="watch">${ic('Screens', 13)}看画面</span>${ic('Chevron', 14, 'style="color:var(--ink3)"')}</div>
-        <div class="cstep"><span class="ok16">${ic('Check', 11)}</span>打开天气 App</div>
-        <div class="cstep r"><span class="spin"></span>往后翻到周四的预报</div></div>
-      <div class="said part">顺便看看风大不大…</div>
+       <div class="lcl">Last call · Yesterday 21:40 ›</div>
+       <div class="spill">Connected · 14:20</div>
+       <div class="said">Will it rain in Shanghai tomorrow?</div>
+       <div class="said m">Light rain tomorrow from 3 to 7 p.m.; the morning is clear — take an umbrella if you head out in the afternoon.</div>
+       <div class="said">What about the day after? Check the Weather app for me</div>
+       <div class="said m">Sure, I'll take a look at the day after tomorrow in the Weather app — you can keep talking.</div>
+       <div class="ctask"><div class="cth"><span style="flex:1">Check Shanghai's weather the day after tomorrow</span><span class="ph2">In progress</span><span class="watch">${ic('Screens', 13)}View screen</span>${ic('Chevron', 14, 'style="color:var(--ink3)"')}</div>
+         <div class="cstep"><span class="ok16">${ic('Check', 11)}</span>Open the Weather app</div>
+         <div class="cstep r"><span class="spin"></span>Scroll ahead to Thursday's forecast</div></div>
+       <div class="said part">Also check whether it's windy…</div>
     </div>
     <div class="cdock"><div class="lvl">${bars}</div>
       <div class="crow2"><button class="tog">${ic('Mic', 22)}</button><span style="width:8px"></span><button class="tog">${ic('Keyboard', 22)}</button>
@@ -649,8 +649,8 @@ function render(scrollEnd) {
     h = `<div class="feed" style="padding-top:${topY + 64}px${st.empty ? ";display:flex;flex-direction:column" : ""}">${feed}</div>
       <div class="topfade" style="top:${st.callBar ? 36 : 0}px"></div>
       <div class="status${st.callBar ? ' green' : ''}"><span>14:23</span>${statusIcons()}</div>
-      ${st.callBar ? `<div class="callbar" data-act="toCall">${ic('Handset', 15)}<span>通话中 · 回到通话</span><span class="ck">3:12</span></div>` : ''}
-      <div class="top" style="top:${topY}px"><button class="rb glass" title="菜单">${ic('Menu', 22)}</button><div class="tpill glass">Mika</div><button class="rb glass" data-act="menu" title="更多">${ic('More', 22)}</button></div>
+      ${st.callBar ? `<div class="callbar" data-act="toCall">${ic('Handset', 15)}<span>On call · Back to call</span><span class="ck">3:12</span></div>` : ''}
+      <div class="top" style="top:${topY}px"><button class="rb glass" title="Menu">${ic('Menu', 22)}</button><div class="tpill glass">Claire</div><button class="rb glass" data-act="menu" title="More">${ic('More', 22)}</button></div>
       <div class="dock" id="dock">${trayHtml()}${pendHtml()}${composerHtml()}</div>
       <div id="pipslot"></div>${overlayHtml(topY)}<div class="navh"></div>`;
     ph.innerHTML = h;
@@ -673,12 +673,12 @@ function drawList() {
 function drawNotes() {
   const s = SC.find(x => x.id === cur);
   document.getElementById('notes').innerHTML = `<h2>${s.n}</h2><div class="d">${s.g} · ${s.d}</div>
-    <h3>这一屏看什么</h3><ul>${s.look.map(x => `<li>${x}</li>`).join('')}</ul>
-    ${s.ask ? `<h3>想听你的意见</h3><ul class="ask">${s.ask.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
-    <div class="try">样子照 app 现在的主题画；手机里能点的：进度条、小窗、⋯、绿条、按住麦克风。</div>`;
+    <h3>What to look at on this screen</h3><ul>${s.look.map(x => `<li>${x}</li>`).join('')}</ul>
+    ${s.ask ? `<h3>Want your feedback</h3><ul class="ask">${s.ask.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    <div class="try">Drawn to match the app's current theme; tappable on the phone: progress bar, mini window, ⋯, green bar, hold the mic.</div>`;
 }
 
-/* ---------- 交互 ---------- */
+/* ---------- Interaction ---------- */
 document.getElementById('list').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (b) load(b.dataset.sc); });
 document.getElementById('ph').addEventListener('click', e => {
   const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;

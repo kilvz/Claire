@@ -45,6 +45,6 @@ steps=("$@")
 for s in "${steps[@]}"; do
   case "$s" in
     core|cli|app|relay) echo "== $s"; "$s" ;;
-    *) echo "未知的检查段：$s（可选 core、cli、app、relay）" >&2; exit 2 ;;
+    *) echo "Unknown check section: $s (choose core, cli, app or relay)" >&2; exit 2 ;;
   esac
 done

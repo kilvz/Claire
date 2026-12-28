@@ -7,7 +7,7 @@ import com.wangzan101.mika.core.device.shell.SetupInputs
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 引导页画哪一屏:用户只开无障碍,其余自动;结果是成功、转手动、转电脑三种之一。 */
+/** Which screen the setup flow shows: the user only turns on accessibility, the rest is automatic; the result is one of success, switch to manual, or switch to computer. */
 class SetupScreensTest {
     private val a11yOff = SetupInputs(false, false, BuiltinShellStatus.NotPaired, accessibility = false, accessibilityFirst = true, accessibilityConfirmationPending = true)
     private val a11yOn = a11yOff.copy(accessibility = true)
@@ -18,7 +18,7 @@ class SetupScreensTest {
 
     @Test fun waitsForTheUserToStartAfterAccessibilityIsOn() {
         assertEquals(SetupScreen.Ready, pick(a11yOn))
-        // 自动设置中途回到 Mika:同一屏接着点
+        // Returning to Claire in the middle of automatic setup: keep tapping on the same screen
         assertEquals(SetupScreen.Ready, pick(a11yOn.copy(accessibilityConfirmationPending = false, developerOptions = true)))
     }
 
@@ -35,10 +35,10 @@ class SetupScreensTest {
 
     @Test fun phonesWithoutWirelessDebuggingGoToTheComputerOnceUsbDebuggingIsOn() {
         val missing = a11yOn.copy(accessibilityConfirmationPending = false, wirelessMissing = true, wirelessDebugging = null)
-        // 前两步还没好:先自动开开发者选项和 USB 调试
+        // First two steps aren't done yet: auto-enable developer options and USB debugging first
         assertEquals(SetupScreen.Ready, pick(missing))
         assertEquals(SetupScreen.Running, pick(missing, assisting = true))
-        // 开好了:不管自动还是手动,都换成电脑命令
+        // Done: whether automatic or manual, switch to the computer command
         assertEquals(SetupScreen.Computer, pick(missing.copy(developerOptions = true)))
         assertEquals(SetupScreen.Computer, pick(missing.copy(developerOptions = true), auto = false))
     }

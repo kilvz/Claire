@@ -43,7 +43,7 @@ class FailoverTest {
     @Test fun nonModelFailuresDoNotSwitch() {
         assertNull(Failover.nextIndex(ModelError.ContentRefused(), 0, 3))
         assertNull(Failover.nextIndex(ModelError.BadResponse("x"), 0, 3))
-        // 流里的坏帧/空流按断流处理:重试用尽后换下一个
+        // Bad frames or empty streams in the stream are treated as a broken stream: after retries are exhausted, move to the next one
         assertEquals(1, Failover.nextIndex(ModelError.BadResponse("x", inStream = true), 0, 3))
         assertNull(Failover.nextIndex(ModelError.ContextTooLong(), 0, 3))
         assertNull(Failover.nextIndex(ModelError.ReasoningEffortRejected("x"), 0, 3))

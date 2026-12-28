@@ -36,7 +36,7 @@ class VendorDirectoryTest {
         }
     }
 
-    /** 按「出图」筛:只列表里写了能出图的服务商,只能聊天的不出现。 */
+    /** Filtering by "Image generation": only vendors listed as able to generate images appear; chat-only ones don't. */
     @Test fun imageFilterListsOnlyVendorsThatMakeImages() {
         val picked = mutableListOf<String>()
         show(VendorFilter.Image, picked)
@@ -57,7 +57,7 @@ class VendorDirectoryTest {
         assertEquals(listOf("signin", "local", "custom"), picked)
     }
 
-    /** 「其他接法」在服务商列表上面，一进来不用滑就能点到。 */
+    /** "Other ways" sits above the vendor list, so it can be tapped on entry without scrolling. */
     @Test fun otherWaysAreAboveTheFirstVendor() {
         show(VendorFilter.All, mutableListOf())
         val way = compose.onNodeWithTag("vendor-custom").fetchSemanticsNode().boundsInRoot.top
@@ -65,7 +65,7 @@ class VendorDirectoryTest {
         assertTrue(way < first)
     }
 
-    /** 筛「出图」只留自定义接口（OpenAI 兼容的中转也能出图）。 */
+    /** Filtering by "Image generation" keeps only custom endpoints (OpenAI-compatible relays can also generate images). */
     @Test fun imageFilterKeepsOnlyCustom() {
         val picked = mutableListOf<String>()
         show(VendorFilter.Image, picked)
@@ -75,7 +75,7 @@ class VendorDirectoryTest {
         assertEquals(listOf("custom"), picked)
     }
 
-    /** 按「搜索」筛:只列搜索服务,账号登录这些「其他接法」不出现。 */
+    /** Filtering by "Search" lists only search services; "other methods" such as account login do not appear. */
     @Test fun searchFilterHidesOtherWays() {
         val picked = mutableListOf<String>()
         show(VendorFilter.Search, picked)

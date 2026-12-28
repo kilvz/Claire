@@ -54,7 +54,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.UUID
 
-/** 侧栏滚动位置:重开后保持历史位置、首次空到非空停在顶部、切搜索和归档从顶部看且不打乱普通列表位置。 */
+/** Drawer scroll position: preserves history position after reopening, stays at top on first empty-to-non-empty transition, and starts at top when switching to search and archive without disturbing the normal list position. */
 @RunWith(AndroidJUnit4::class)
 class ChatDrawerScrollTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -78,7 +78,7 @@ class ChatDrawerScrollTest {
         override fun declineIn(conversationId: String, key: Int) {}
     }
 
-    // 侧栏功能列表的展开与否、顺序存在本机;别的测试展开过「更多」会把对话挤到下面,这里从默认状态开始
+    // Whether sidebar feature groups are expanded and their order are stored locally; other tests may have expanded "More", pushing conversations down, so start from the default state here
     @Before fun resetDrawerNav() {
         context.getSharedPreferences("drawer_nav", android.content.Context.MODE_PRIVATE).edit().clear().commit()
     }
@@ -115,8 +115,8 @@ class ChatDrawerScrollTest {
     }
 
     /**
-     * 滚到最底下的「已归档」入口并点开。滚动只保证它进了列表的可见范围,可能正好停在悬浮的玻璃底栏下面,
-     * 按坐标点会点到底栏;这里像读屏一样直接触发它的点击。
+     * Scroll to the bottom-most "Archived" entry and open it. Scrolling only guarantees it enters the list's visible range; it may end up right under the floating glass bottom bar,
+     * so tapping by coordinates would hit the bottom bar; here we trigger its click directly, like a screen reader does.
      */
     private fun openArchiveEntry() {
         drawerList().performScrollToNode(hasTestTag("drawer-archive"))
@@ -159,7 +159,7 @@ class ChatDrawerScrollTest {
         compose.onNode(hasTestTag("conversation-row") and hasText("历史对话 22")).assertIsDisplayed()
         compose.onNode(hasTestTag("conversation-row") and hasText("历史对话 01")).assertDoesNotExist()
 
-        // 滚到的那一行可能正好在底部浮着的搜索框下面,手指点到的是搜索框;这里测的是滚动位置,直接触发这一行的点击
+        // The row scrolled to may sit right under the floating search box at the bottom, so a tap would hit the search box; this test checks scroll position, so trigger the row's click directly
         compose.onNode(hasTestTag("conversation-row") and hasText("历史对话 22")).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(5_000) { vm.ui.value.conversationId == "c-22" }
         compose.onNodeWithTag("drawer").assertIsNotDisplayed()
@@ -235,7 +235,7 @@ class ChatDrawerScrollTest {
             compose.onAllNodes(hasTestTag("conversation-row") and hasText("历史对话 01")).fetchSemanticsNodes().isNotEmpty()
         }
 
-        // 先滚到中部,切进搜索应从顶部展示结果,清空后回到原来的普通列表位置
+        // First scroll to the middle; entering search should show results from the top, and clearing it returns to the original normal list position
         drawerList().performScrollToNode(hasText("历史对话 22"))
         compose.onNode(hasTestTag("conversation-row") and hasText("历史对话 22")).assertIsDisplayed()
 
@@ -248,7 +248,7 @@ class ChatDrawerScrollTest {
         compose.waitForIdle()
         compose.onNode(hasTestTag("conversation-row") and hasText("历史对话 22")).assertIsDisplayed()
 
-        // 滚到底部进入归档视图:归档页从顶部开始,退出后普通列表仍留在底部附近
+        // Scroll to the bottom and enter the archive view: the archive page starts from the top, and after exiting, the normal list stays near the bottom
         openArchiveEntry()
         compose.waitForIdle()
         compose.onNodeWithTag("drawer-archive-back").assertIsDisplayed()

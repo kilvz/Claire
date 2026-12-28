@@ -3,7 +3,7 @@ name: pinduoduo
 display: Pinduoduo
 packages: ["com.xunmeng.pinduoduo"]
 aliases: ["拼多多", "PDD", "Pinduoduo"]
-open: 拼多多
+open: Pinduoduo
 description: Shopping app for product search, group buying, orders and logistics
 ---
 ## What it is

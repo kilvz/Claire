@@ -118,7 +118,7 @@ class TaskServiceTest {
         model.answer("done")
         val end = pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
         assertTrue("${end ?: "still ${DeviceTaskState.state.value}"}", end is TaskState.Succeeded && end.answer == "done" && !end.doubtful)
-        // 状态先一步变成结束,恢复声音等收尾做完后 busy 才变回 false
+        // The state turns to finished first; busy only returns to false after cleanup such as restoring sound completes
         pollUntil(10_000) { DeviceTaskState.busy.value.takeIf { !it } }
     }
 
@@ -128,7 +128,7 @@ class TaskServiceTest {
     private fun mikaScreenLock(): String? =
         sh("dumpsys power").lines().map { it.trim() }.firstOrNull { "'Claire:task'" in it }
 
-    /** 回答不另请核查:模型给的回答原样交出,结局是办成、未经核查。 */
+    /** The answer is not separately reviewed: the model's answer is handed over as-is, and the outcome is done, unreviewed. */
     @Test
     fun answerHandedOverWithoutReview() {
         start("测试任务")
@@ -181,7 +181,7 @@ class TaskServiceTest {
     @Test
     fun openingSameAppPauses() {
         val displayId = startWithSettingsOpen()
-        // 静音在旁路协程里跟着打开的 App 做,稍等
+        // Muting happens in a side coroutine that follows the opened app; wait a moment
         assertEquals(AudioMuteLedger.MUTED_MODE, pollUntil(5_000) { shell.getAudioMode(SETTINGS)?.takeIf { it == AudioMuteLedger.MUTED_MODE } } ?: shell.getAudioMode(SETTINGS))
 
         // Simulate the user opening the same app on the main display: the task is moved to the main display
@@ -252,7 +252,7 @@ class TaskServiceTest {
             object : ChatModel {
                 override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8_000, reasoning = false)
                 override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-                    // 开局判意图的那一问答「要操作」,别的轻量调用只有写交代这一次
+                    // The opening intent-gate call answers "ACT"; the only other lightweight call is the stop summary.
                     if (SideCalls.isRole(system, "intent_gate")) return ModelReply(listOf(Part.Text("ACT")), StopReason.EndTurn, null)
                     if (!SideCalls.isRole(system, "stop_summary")) throw IllegalStateException("not for this test")
                     assertTrue(tools.isEmpty())

@@ -8,7 +8,7 @@
     <string name="usage_title">Token ishlitish miqdari</string>
     <string name="usage_none">Tëxi yoq</string>
     <string name="usage_empty_title">Bu mezgilde tëxi ishlitish miqdari yoq</string>
-    <string name="usage_empty_body">Mukagha bir ish buyrusingiz, qanchilik Token ishlitilgenliki bu yerge xatirilinidu.</string>
+    <string name="usage_empty_body">Clairegha bir ish buyrusingiz, qanchilik Token ishlitilgenliki bu yerge xatirilinidu.</string>
     <string name="usage_note">Sanlar mulazimet teminligüchi qayturghan qimmetni ölchem qilidu, peqet bu tëlëfondila saqlinidu.</string>
     <string name="usage_total">Omumiy ishlitish miqdari</string>
     <string name="usage_trend">Ishlitish miqdari yüzlinishi</string>

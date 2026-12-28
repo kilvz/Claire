@@ -164,24 +164,24 @@ class TopicPoolTest {
         assertEquals(setOf("com.mall"), p.all().single().evidence.keys)
     }
 
-    // 敏感类不留:标了敏感的新话题不收;以前存下的敏感话题不加证据、不补点开划掉、不给模型看
+    // Sensitive topics are never kept: newly flagged sensitive topics are not accepted; previously stored sensitive topics get no evidence, no opened/dismissed outcomes added, and are not shown to the model
     @Test fun sensitiveTopicsAreNeitherLearnedNorBuiltOn() {
         val flagged = LearnSignal(listOf(0), newKind = TopicKind.Interest, newLabel = "diabetes", sensitive = true)
         val fresh = TopicPool()
         assertEquals(1, fresh.apply("com.health", listOf(ev(0)), listOf(flagged), t0, zone).missing)
         assertTrue(fresh.all().isEmpty())
-        // 旧版本存下的一个敏感话题
+        // A sensitive topic stored by an older version
         val t = ObservedTopic("k1", TopicKind.Interest, "diabetes", t0, t0, mapOf("com.health" to listOf(20_000L)), sensitive = true)
         val p = TopicPool(TopicPoolData(topics = listOf(t)))
-        // 引用它、或起同名的新话题,都不加证据
+        // Referencing it, or creating a new topic with the same name, adds no evidence
         val r = p.apply("com.health", listOf(ev(0, at = t0 + day)),
             listOf(LearnSignal(listOf(0), topicId = t.id), new(0, kind = TopicKind.Interest, label = "Diabetes")), t0 + day, zone)
         assertEquals(2, r.missing)
         assertEquals(1, p[t.id]!!.evidenceCount)
-        // 后来才到的点开/划掉也不往敏感话题上补
+        // Opened/dismissed outcomes arriving later are not added to sensitive topics either
         assertFalse(p.addOutcome(setOf(t.id), LearnOutcome.Opened))
         assertEquals(0, p[t.id]!!.opened)
-        // 也不给模型看
+        // Not shown to the model either
         assertTrue(p.strongest(t0).isEmpty())
         p.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0, zone)
         assertEquals(setOf(t.id), p.deleteSensitive())
@@ -500,14 +500,14 @@ class TopicPoolTest {
     // if either one is sensitive the result is sensitive (it can only become stricter); the per-app day cap and the per-topic app cap still apply
     @Test fun mergingKeepsTheStricterFlagAndTheCaps() {
         val diabetes = new(0, kind = TopicKind.Interest, label = "Diabetes")
-        // 旧版本存下的一个敏感话题
+        // a sensitive topic stored by an older version
         val p = TopicPool(TopicPoolData(topics = listOf(
             ObservedTopic("k1", TopicKind.Interest, "Diabetes", t0, t0, mapOf("com.health" to listOf(20_000L)), sensitive = true))))
         p.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0, zone)
         val (sensitive, plain) = p.all().map { it.id }
         assertTrue(p.merge(sensitive, plain))
         assertTrue(p[plain]!!.sensitive)
-        // 并掉的那个名字再来也不加证据(并进去的那个是敏感的了)
+        // the merged-away name arriving again adds no evidence (the one it was merged into is already sensitive)
         val r = p.apply("com.health", listOf(ev(0, at = t0 + day, pkg = "com.health")), listOf(diabetes), t0 + day, zone)
         assertEquals(1, r.missing)
         assertEquals(2, p[plain]!!.evidenceCount)

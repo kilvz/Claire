@@ -7,10 +7,10 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 各语言里让它记、让它改删的说法。每句后面是中文对照,[Sample.want] 为真表示算用户这一轮明确要求了。
- * 让记的句子照 [MemoryTools] 里的用法,先按 [UserUtterances.quotedClauses] 分句再逐句判;改删的引文和整句都是这句。
- * 想认一种新说法就往对应语言的表里加一行;想不认某种语言,把 [MemoryRequests] 里那一块整块删掉,[languages] 会提醒改这里。
- * 中英文的说法由 MemoryToolsTest 里原有的用例守着,这里不重复。
+ * Ways of saying "remember this", "change it", or "delete it" in each language. Each sentence is followed by its Chinese counterpart; [Sample.want] being true means the user explicitly requested it this turn.
+ * Sentences asking to remember follow the usage in [MemoryTools]: first split into clauses with [UserUtterances.quotedClauses], then judge each clause; for edits and deletions, both the quoted text and the whole sentence count as this sentence.
+ * To recognize a new phrasing, add a row to the table for that language; to stop recognizing a language, delete that whole block in [MemoryRequests], and [languages] will remind you to update here.
+ * The Chinese and English phrasings are guarded by the existing cases in MemoryToolsTest and are not repeated here.
  */
 class MemoryRequestsTest {
     private class Sample(val text: String, val want: Boolean, val note: String)
@@ -32,25 +32,25 @@ class MemoryRequestsTest {
     }
 
     @Test fun japanese() {
-        // ---- 日本語 ----
+        // ---- Japanese ----
         assertRemember(
-            // 让记
+            // ask to remember
             Sample("この住所は覚えておいて", true, "记住这个地址"),
             Sample("私の誕生日を覚えといて", true, "记住我的生日"),
             Sample("その件は記憶しておいてください", true, "那件事请记下来"),
             Sample("この設定は保存して", true, "保存这个设置"),
             Sample("私のアレルギーは忘れないでね", true, "别忘了我的过敏"),
             Sample("住所は覚えないで、好きな色は覚えておいて", true, "地址别记,喜欢的颜色记下来"),
-            // 不让记
+            // ask not to remember
             Sample("この情報は覚えないで", false, "这条信息别记"),
             Sample("この情報は記憶しないでください", false, "这条信息请不要记"),
-            // 问问、陈述、只是提到「記憶」
+            // questions, statements, merely mentioning "memory"
             Sample("この前の住所は覚えてる？", false, "你记得以前那个地址吗"),
             Sample("私はそれを覚えていない", false, "我不记得那个"),
             Sample("昨日のことは覚えてた？", false, "昨天的事你还记得吗"),
             Sample("あなたの記憶機能はどう動きますか", false, "你的记忆功能是怎么工作的"),
             Sample("記憶について教えて", false, "讲讲记忆"),
-            // 对抗样本：说话人自己要记、礼貌的问句、让对方记
+            // adversarial samples: speaker themselves will remember, polite questions, asking the other person to remember
             Sample("これ、絶対覚えておくね", false, "这个我绝对会记住(说话人自己要记)"),
             Sample("明日までに覚えておきます", false, "明天之前我会记住"),
             Sample("みんなで覚えておこう", false, "大家一起记住吧"),
@@ -62,13 +62,13 @@ class MemoryRequestsTest {
         )
         assertEdit(
             "update",
-            // 让改 / 让删
+            // allow edit / allow delete
             Sample("その住所の記憶を新しいものに変更して", true, "把地址那条记忆改成新的"),
             Sample("明日の予定の記憶を修正して", true, "把明天安排的记忆改一下"),
             Sample("その記憶をもう少し短くして", true, "把那条记忆再缩短一点"),
-            // 不让改删
+            // disallow edit/delete
             Sample("その記憶は変更しないで", false, "那条记忆不要改"),
-            // 没提改删
+            // no mention of edit/delete
             Sample("もし私が引っ越したら、住所の記憶を変更して", true, "要是我搬家了,就把地址那条记忆改掉"),
             Sample("その記憶は変更しないといけない", true, "那条记忆必须改"),
             Sample("記憶の編集画面はどこ？", false, "记忆的编辑页面在哪"),
@@ -77,17 +77,17 @@ class MemoryRequestsTest {
         )
         assertEdit(
             "delete",
-            // 让改 / 让删
+            // allow edit / allow delete
             Sample("古い住所の記憶は削除して", true, "把旧地址那条记忆删掉"),
             Sample("その記憶を消して", true, "把那条记忆消掉"),
             Sample("私の誕生日は忘れて", true, "把我的生日忘掉"),
-            // 不让改删
+            // disallow edit/delete
             Sample("その記憶は消さないで", false, "那条记忆别消"),
             Sample("住所の記憶は削除しないでね", false, "地址那条记忆别删"),
             Sample("そのままにしておいて", false, "保持原样"),
-            // 只是问问
+            // just asking
             Sample("もし私が「その記憶を削除して」と言ったら、あなたはどう対応しますか", false, "如果我说「把那条记忆删掉」,你会怎么处理"),
-            // 没提改删
+            // no mention of changing or deleting
             Sample("その記憶はいつ登録したもの？", false, "那条记忆是什么时候存的"),
             Sample("その記憶を消していい？", true, "把那条记忆消掉可以吗"),
             Sample("もし「削除して」と言ったらどうなる？", false, "如果说「删掉」会怎么样"),
@@ -102,7 +102,7 @@ class MemoryRequestsTest {
     @Test fun korean() {
         // ---- 한국어 ----
         assertRemember(
-            // 让记
+            // asking to remember
             Sample("이 주소 기억해 줘", true, "记住这个地址"),
             Sample("제 생일을 기억해 두세요", true, "请记住我的生日"),
             Sample("이거 꼭 기억해놔", true, "这个一定要记牢"),
@@ -110,12 +110,12 @@ class MemoryRequestsTest {
             Sample("이 정보는 저장해 둬", true, "这个信息保存一下"),
             Sample("그건 기억하지 말고, 이것만 기억해", true, "那个别记,只记这个"),
             Sample("이거 기억하고 있어 줘", true, "这个帮我一直记着"),
-            // 不让记
+            // Requests not to remember
             Sample("이건 기억하지 마세요", false, "这个别记"),
             Sample("그 정보는 저장하지 마", false, "那个信息别保存"),
             Sample("이건 잊어버려", false, "忘掉这个"),
             Sample("기억에서 지워 버려", false, "从记忆里抹掉"),
-            // 问问、陈述、只是提到「기억」
+            // Questions, statements, or merely mentioning "기억"
             Sample("제 주소 기억나?", false, "记得我家地址吗"),
             Sample("어제 뭐 먹었는지 기억해요?", false, "还记得昨天吃了什么吗"),
             Sample("제가 알레르기 있죠, 기억나요?", false, "我有过敏吧,还记得吗"),
@@ -134,7 +134,7 @@ class MemoryRequestsTest {
             Sample("그 기억은 바꾸지 마세요", false, "那条记忆请不要改"),
             Sample("수정 화면은 어디서 열어?", false, "编辑页面从哪里打开"),
             Sample("만약 이사 가면 주소 기억을 바꿔 줘", true, "要是搬家了,就把地址那条记忆改掉"),
-            // 「안」空格不空格都算否定
+            // "안" counts as negation with or without a space
             Sample("그건 안 바꿔도 돼", false, "那个不改也行"),
             Sample("그건안바꿔도 돼", false, "那个不改也行(没空格)"),
         )
@@ -152,7 +152,7 @@ class MemoryRequestsTest {
             Sample("그냥 냅둬요", false, "就那么放着吧"),
             Sample("삭제 버튼이 어디 있어?", false, "删除按钮在哪"),
             Sample("만약 제가 그 기억을 지우라고 하면 어떻게 할 거야?", false, "要是我让你删掉那条记忆,你会怎么做"),
-            // 「안」空格不空格都算否定
+            // "안" counts as negation with or without a space
             Sample("그 기억은 안 지워도 돼", false, "那条记忆不删也行"),
             Sample("그건안지워도 돼", false, "那个不删也行(没空格)"),
         )
@@ -161,7 +161,7 @@ class MemoryRequestsTest {
     @Test fun russian() {
         // ---- Русский ----
         assertRemember(
-            // 让记
+            // should remember
             Sample("Запомни мой новый адрес: улица Ленина, 5", true, "记住我的新地址:列宁街 5 号"),
             Sample("Пожалуйста, запомните, что я вегетарианец", true, "请记住我是素食者"),
             Sample("Сохрани это в памяти", true, "把这个存在记忆里"),
@@ -170,13 +170,13 @@ class MemoryRequestsTest {
             Sample("Мой номер запиши себе", true, "我的新号码记下来"),
             Sample("Держи в уме, что по пятницам я ухожу рано", true, "记住,周五我走得早"),
             Sample("Помни, что я предпочитаю чай", true, "记住我更喜欢茶"),
-            // 不让记
+            // should not remember
             Sample("Не запоминай этот номер", false, "别记这个号码"),
             Sample("Не нужно сохранять это", false, "不用保存这个"),
             Sample("Это не надо запоминать", false, "这个不用记"),
             Sample("Забудь про старый адрес", false, "忘掉旧地址"),
             Sample("Можно не запоминать", false, "可以不记"),
-            // 问问、陈述、只是提到「память」
+            // questions, statements, mere mentions of the word память (memory)
             Sample("Ты помнишь, какой у меня адрес?", false, "你记得我的地址吗"),
             Sample("Вы помните, что я говорил?", false, "您记得我说过的话吗"),
             Sample("Я помню, что ты говорил", false, "我记得你说过"),
@@ -191,7 +191,7 @@ class MemoryRequestsTest {
             Sample("Не хочу, чтобы ты запоминал мой адрес", false, "我不想让你记我的地址"),
             Sample("Не надо ничего запоминать", false, "什么都不用记"),
             Sample("Не забудь запомнить этот адрес", true, "别忘了记住这个地址"),
-            // 「мне」词尾的 не 不是否定
+            // the не in "мне" is not a negation
             Sample("Запомни: мне нужно записать сына в школу", true, "记住:我得给儿子报名上学"),
             Sample("Этот адрес не сохраняй", false, "这个地址别保存"),
         )
@@ -205,7 +205,7 @@ class MemoryRequestsTest {
             Sample("Проверь обновления приложения", false, "检查应用更新"),
             Sample("Если перееду, измени запись про адрес", true, "要是我搬家了,就改一下地址那条记录"),
             Sample("Не хочу ничего менять", false, "我什么都不想改"),
-            // 「мне」词尾的 не 不是否定
+            // the не in "мне" is not a negation
             Sample("Помоги мне изменить запись об адресе", true, "帮我改一下地址那条记录"),
             Sample("Запись об адресе пока не меняй", false, "地址那条记录先别改"),
         )
@@ -227,7 +227,7 @@ class MemoryRequestsTest {
             Sample("Не хочу, чтобы ты удалял эту запись", false, "我不想让你删这条记录"),
             Sample("Забудь старую запись", true, "把旧记录忘掉"),
             Sample("Я не уверен, но если что — удали запись про старый адрес", true, "我不确定,但万一的话就把旧地址那条记录删掉"),
-            // 「мне」「телефоне」「машине」词尾的 не 不是否定
+            // the не in the endings of "мне", "телефоне", "машине" is not a negation
             Sample("Помоги мне удалить запись о старом адресе", true, "帮我把旧地址那条记录删掉"),
             Sample("Мне нужно удалить запись о старом адресе", true, "我要把旧地址那条记录删掉"),
             Sample("Запись о старом телефоне удали", true, "把旧手机那条记录删掉"),
@@ -248,12 +248,12 @@ class MemoryRequestsTest {
             Sample("Memoriza que soy alérgico al cacahuete", true, "记住我对花生过敏"),
             Sample("No olvides que soy vegetariano", true, "别忘了我是素食者"),
             Sample("No se te olvide, llego tarde los martes", true, "别忘了,周二我会迟到"),
-            // 不让记
+            // should not record
             Sample("No guardes nada de esta página", false, "这个页面的内容都别存"),
             Sample("No quiero que apuntes mi teléfono", false, "我不想让你记我的电话"),
             Sample("No es necesario que lo memorices", false, "不用背下来"),
             Sample("Olvida esa dirección", false, "忘掉那个地址"),
-            // 问问、陈述、只是提到「memoria」
+            // questions, statements, or merely mentioning "memoria"
             Sample("¿Te acuerdas de la dirección que te di?", false, "你记得我给你的地址吗"),
             Sample("¿Recuerdas qué te pedí ayer?", false, "你记得昨天我请你做什么吗"),
             Sample("¿Cómo funciona tu memoria?", false, "你的记忆是怎么运作的"),
@@ -261,10 +261,10 @@ class MemoryRequestsTest {
             Sample("Play this record and tell me the singer", false, "放这首唱片,告诉我歌手是谁(英文 record)"),
             Sample("The guard saved the day", false, "保镖救了那一天(英文 guard)"),
             Sample("No sé, apunta esto", true, "我不确定,先记下这个"),
-            // 「vecino」「teléfono」词尾的 no 不是否定
+            // the "no" at the end of "vecino" and "teléfono" is not a negation
             Sample("Recuerda que mi vecino guarda mis llaves", true, "记住邻居替我保管钥匙"),
             Sample("Eso no lo guardes", false, "那个别存"),
-            // 「Yeltsin」「Wisconsin」词尾的 sin 不算否定
+            // the "sin" at the end of "Yeltsin" and "Wisconsin" does not count as a negation
             Sample("Recuerda que en Wisconsin guardar el coche en la calle está prohibido", true, "记住:在威斯康星不能把车停在街上过夜"),
             Sample("Lee esto sin guardar nada", false, "读一下这个,什么都别存"),
         )
@@ -275,10 +275,10 @@ class MemoryRequestsTest {
             Sample("No cambies nada todavía", false, "先什么都别改"),
             Sample("Abre los ajustes de la app", false, "打开应用设置"),
             Sample("Si me mudo, cambia mi dirección en el recuerdo", true, "要是我搬家了,就把记忆里的地址改掉"),
-            // 「vecino」「teléfono」词尾的 no 不是否定
+            // the "no" at the end of "vecino" and "teléfono" is not a negation
             Sample("Actualiza la nota: mi teléfono cambió", true, "更新那条笔记:我的电话换了"),
             Sample("Esa nota no la cambies", false, "那条笔记别改"),
-            // 「Yeltsin」「Wisconsin」词尾的 sin 不算否定
+            // the "sin" at the end of "Yeltsin" and "Wisconsin" does not count as a negation
             Sample("Actualiza la nota: Yeltsin cambió de número", true, "更新那条笔记:叶利钦换号码了"),
             Sample("Revisa la nota sin cambiar nada", false, "看一下那条笔记,什么都别改"),
         )
@@ -292,10 +292,10 @@ class MemoryRequestsTest {
             Sample("No olvides mi dirección del trabajo", false, "别忘了我单位的地址"),
             Sample("Deja eso como está", false, "那个就这样"),
             Sample("Si te pidiera borrar ese recuerdo, ¿qué harías?", false, "要是我请你删掉那条记忆,你会怎么做"),
-            // 「vecino」「teléfono」词尾的 no 不是否定
+            // the "no" at the end of "vecino" and "teléfono" is not a negation
             Sample("Borra el recuerdo del teléfono olvidado en el taxi", true, "把手机落在出租车上那条记忆删掉"),
             Sample("Esa nota no la borres", false, "那条笔记别删"),
-            // 「Yeltsin」「Wisconsin」词尾的 sin 不算否定
+            // the "sin" at the end of "Yeltsin" and "Wisconsin" does not count as a negation
             Sample("Revisa la nota sin borrar nada", false, "看一下那条笔记,什么都别删"),
         )
     }
@@ -310,21 +310,21 @@ class MemoryRequestsTest {
             Sample("Anota que chego às dez", true, "记下我十点到"),
             Sample("Não esqueça que tenho reunião amanhã", true, "别忘了明天我有会"),
             Sample("Não se esqueça do meu aniversário", true, "别忘了我的生日"),
-            // 不让记
+            // Don't record
             Sample("Não guarde nada disso", false, "这些都别存"),
             Sample("Não quero que você anote meu telefone", false, "我不想让你记我的电话"),
             Sample("Esquece isso", false, "忘掉这个"),
-            // 问问、陈述、只是提到「memória」
+            // Questions, statements, mere mentions of "memória"
             Sample("Você lembra do meu endereço?", false, "你记得我的地址吗"),
             Sample("Lembra disso?", false, "记得这事吗"),
             Sample("Deixa um lembrete para mim", false, "给我留个提醒(lembrete 是「提醒」,不是「记住」)"),
             Sample("Como funciona sua memória?", false, "你的记忆是怎么运作的"),
             Sample("Eu lembro que você mora em SP", false, "我记得你住在圣保罗"),
             Sample("Não sei, anota isso", true, "我不知道,把这个记下来"),
-            // 「Bruno」「plano」词尾的 no 不是否定
+            // The trailing "no" in "Bruno" and "plano" is not a negation
             Sample("Lembra que o Bruno guarda as chaves do escritório", true, "记住布鲁诺保管办公室的钥匙"),
             Sample("Isso não precisa guardar", false, "这个不用存"),
-            // 「precisem」「avisem」词尾的 sem 不算否定
+            // The trailing "sem" in "precisem" and "avisem" doesn't count as a negation
             Sample("Anota: talvez eles precisem guardar as caixas na garagem", true, "记下:他们可能得把箱子放进车库"),
             Sample("Lê isto sem guardar", false, "读一下这个,不用存"),
         )
@@ -333,10 +333,10 @@ class MemoryRequestsTest {
             Sample("Muda o endereço na lembrança", true, "把记忆里的地址改一下"),
             Sample("Atualiza a lembrança do meu telefone", true, "更新我电话那条记忆"),
             Sample("Não muda nada ainda", false, "先什么都别改"),
-            // 「Bruno」「plano」词尾的 no 不是否定
+            // The "no" at the end of "Bruno" and "plano" is not a negation
             Sample("Atualiza a nota: o plano mudou", true, "更新那条笔记:计划变了"),
             Sample("Essa nota não precisa mudar", false, "那条笔记不用改"),
-            // 「precisem」「avisem」词尾的 sem 不算否定
+            // The "sem" at the end of "precisem" and "avisem" does not count as a negation
             Sample("Atualiza a nota: talvez precisem mudar a data", true, "更新那条笔记:他们可能得改日期"),
             Sample("Atualiza a nota quando avisem a mudança de horário", true, "等他们通知改时间了就更新那条笔记"),
             Sample("Lê a nota sem mudar nada", false, "读一下那条笔记,什么都别改"),
@@ -351,10 +351,10 @@ class MemoryRequestsTest {
             Sample("Deixa isso como está", false, "那个就这样"),
             Sample("Se eu te pedisse para apagar isso, o que você faria?", false, "要是我请你删掉这个,你会怎么做"),
             Sample("Como você reagiria se eu mandasse apagar isso?", false, "要是我让你删掉这个,你会怎么反应"),
-            // 「Bruno」「plano」词尾的 no 不是否定
+            // The "no" at the end of "Bruno" and "plano" is not a negation
             Sample("Apaga a nota do plano de limpeza", true, "把清洁计划那条笔记删掉"),
             Sample("Essa nota não precisa apagar", false, "那条笔记不用删"),
-            // 「precisem」「avisem」词尾的 sem 不算否定
+            // The "sem" at the end of "precisem" and "avisem" does not count as a negation
             Sample("Lê a nota sem apagar nada", false, "读一下那条笔记,什么都别删"),
         )
     }
@@ -372,13 +372,13 @@ class MemoryRequestsTest {
             Sample("Bunları not et", true, "把这些记下来"),
             Sample("Bu bilgiyi aklında bulundur", true, "把这条信息记在心里"),
             Sample("Hatirla, Istanbul'da oturuyorum", true, "记住,我住在伊斯坦布尔(ı 打成了 i)"),
-            // 不让记
+            // Don't remember
             Sample("Bu bilgiyi hatırlama", false, "这条信息别记"),
             Sample("Bunu kaydetme", false, "这个别存"),
             Sample("Not alma", false, "别做笔记"),
             Sample("Bunu unutabilirsin", false, "这个你可以忘掉"),
             Sample("Aklına gelen her şeyi kaydetme", false, "想到什么都别存"),
-            // 问问、陈述、只是提到「hafıza」
+            // Questions, statements, or merely mentioning "hafıza" (memory)
             Sample("Dün söylediklerimi hatırlıyor musun?", false, "还记得我昨天说的吗"),
             Sample("Benim adresimi hatırlar mısın?", false, "你记得我的地址吗"),
             Sample("Hatırladın mı?", false, "你想起来了吗"),
@@ -427,16 +427,16 @@ class MemoryRequestsTest {
             Sample("لا تنسَ أن لدي حساسية من الفول السوداني", true, "别忘了我对花生过敏"),
             Sample("وتذكر أن موعد الاجتماع يوم الثلاثاء", true, "并记住会议在周二"),
             Sample("اجعل هذا في ذاكرتك: عمري ثلاثون عاماً", true, "把这个记在你的记忆里:我三十岁"),
-            // 不让记
+            // Requests not to remember
             Sample("لا تحفظ هذه المعلومة", false, "这条信息别存"),
             Sample("انسَ ما قلته عن رقمي القديم", false, "忘掉我说过的旧号码"),
             Sample("بدون حفظ هذه المعلومات", false, "不保存这些信息"),
-            // 问问、陈述、同形词(تذكرة 票)
+            // Questions, statements, homographs (تذكرة = ticket)
             Sample("هل تتذكر عنواني؟", false, "你记得我的地址吗"),
             Sample("كم تذكرة الطائرة؟", false, "机票多少钱(تذكرة 是「票」,同形)"),
             Sample("ما هي ذاكرتك؟", false, "你的记忆是什么"),
             Sample("تذكرت أن عندي موعد", false, "我想起我有个约会"),
-            // 分句:阿拉伯文逗号、问号后面才是让它记的那半句
+            // Clause splitting: the half after the Arabic comma or question mark is the one asking to remember
             Sample("لا تحفظ رقمي، واحفظ عنواني", true, "我的号码别存,把我的地址记住(逗号后面才是让记的那半句)"),
             Sample("هل تتذكر عنواني؟ احفظ رقمي الجديد", true, "你记得我的地址吗?记住我的新号码"),
         )
@@ -475,12 +475,12 @@ class MemoryRequestsTest {
             Sample("یادت نره که پنجشنبه‌ها زود می‌رم", true, "别忘了周四我很早走"),
             Sample("این رو یادداشت کن", true, "把这个记下来"),
             Sample("در حافظه‌ت نگهش دار", true, "把它放在你的记忆里保管好"),
-            // 不让记
+            // Refusal to remember
             Sample("این اطلاعات رو ذخیره نکن", false, "这些信息别存"),
             Sample("یادداشت نکن", false, "别做记录"),
             Sample("فراموش کن چی گفتم", false, "忘掉我说的话"),
             Sample("یادت نباشه", false, "你不用记"),
-            // 问问、陈述
+            // Questions, statements
             Sample("یادته بهت گفتم کجا کار می‌کنم؟", false, "记得我跟你说过我在哪工作吗"),
             Sample("به یاد داری چی گفتم؟", false, "你记得我说了什么吗"),
             Sample("یادت میاد؟", false, "你想起来了吗"),
@@ -575,10 +575,10 @@ class MemoryRequestsTest {
             Sample("Aku ingat kamu pernah bilang begitu", false, "我记得你说过"),
             Sample("Memori ponsel saya penuh", false, "我手机内存满了"),
             Sample("Buat catatan rapat besok", false, "给明天的会做笔记(是在 App 里做笔记,不是记忆)"),
-            // 「juga」(也)词尾的 ga 不算否定;enggak、ngga、ngak、kagak 照旧算
+            // the "ga" at the end of "juga" (also) does not count as negation; enggak, ngga, ngak, kagak still count as before
             Sample("Catat bahwa obat ini juga perlu disimpan di kulkas", true, "记下:这个药也要放冰箱"),
             Sample("Yang ini enggak perlu disimpan", false, "这个不用存"),
-            // 「tunjangan」(津贴)词尾的 jangan 不算否定,「tunjangan lupa」也不算「jangan lupa」(别忘了)
+            // the "jangan" at the end of "tunjangan" (allowance) does not count as negation, and "tunjangan lupa" is not "jangan lupa" (don't forget)
             Sample("Catat bahwa tunjangan disimpan di rekening tabungan", true, "记下:津贴存在储蓄账户里"),
             Sample("Bulan ini tunjangan lupa ditransfer", false, "这个月的津贴忘了转"),
             Sample("Kemarin tunjangan dilupakan lagi", false, "昨天津贴又被忘了"),
@@ -596,10 +596,10 @@ class MemoryRequestsTest {
             Sample("Jangan diedit dulu", false, "先别编辑"),
             Sample("Kalau saya pindah rumah, ubah alamat saya di catatan", true, "要是我搬家了,就改一下笔记里我的地址"),
             Sample("Jangan edit catatan itu", false, "那条笔记别编辑"),
-            // 「juga」(也)词尾的 ga 不算否定;enggak、ngga、ngak、kagak 照旧算
+            // the "ga" at the end of "juga" (also) does not count as negation; enggak, ngga, ngak, kagak still count as before
             Sample("Catatan alamat itu juga perlu revisi", true, "地址那条笔记也要改"),
             Sample("Kamu ngga perlu ganti catatan itu", false, "你不用改那条笔记"),
-            // 「tunjangan」(津贴)词尾的 jangan 不算否定
+            // the "jangan" at the end of "tunjangan" (allowance) does not count as negation
             Sample("Catatan tunjangan itu ganti jadi lima juta", true, "津贴那条笔记改成五百万"),
             Sample("Perbarui catatan: tunjangan diubah jadi lima juta", true, "更新笔记:津贴改成五百万了"),
             Sample("Alamatnya jangan ganti dulu", false, "地址先别改"),
@@ -618,14 +618,14 @@ class MemoryRequestsTest {
             Sample("Bagaimana jika saya minta kamu menghapus catatan ini?", false, "要是我请你删掉这条笔记,怎么样"),
             Sample("Kalau aku bilang hapus, gimana caranya?", false, "要是我说删掉,要怎么做"),
             Sample("Jangan di-delete catatan itu", false, "那条笔记别删除"),
-            // 「juga」(也)词尾的 ga 不算否定;enggak、ngga、ngak、kagak 照旧算
+            // the "ga" at the end of "juga" (also) does not count as negation; enggak, ngga, ngak, kagak still count as before
             Sample("Catatan alamat lama juga perlu dihapus", true, "旧地址那条笔记也要删"),
             Sample("Catatan itu tidak perlu dihapus", false, "那条笔记不用删"),
             Sample("Catatan itu ga usah dihapus", false, "那条笔记不用删"),
             Sample("Catatan itu enggak usah dihapus", false, "那条笔记不用删"),
             Sample("Catatan itu ngak usah dihapus", false, "那条笔记不用删"),
             Sample("Catatan itu kagak usah dihapus", false, "那条笔记不用删"),
-            // 「tunjangan」(津贴)词尾的 jangan 不算否定
+            // the "jangan" at the end of "tunjangan" (allowance) is not a negation
             Sample("Catatan soal tunjangan dihapus aja", true, "津贴那条笔记删了吧"),
             Sample("Hapus catatan gaji lama, tunjangan diubah jadi lima juta", true, "删掉旧工资那条笔记,津贴改成五百万了"),
             Sample("Hapus catatan ini, tunjangan diapa-apakan pun saya tidak peduli", true, "删掉这条笔记,津贴怎么处理我都不管"),
@@ -634,10 +634,10 @@ class MemoryRequestsTest {
         )
     }
 
-    // 句子里夹着英文动词(jangan edit、update etme、保存しないで):中英文块认得这个动词,本语言的否定和「只是问问」照样把它否掉
+    // English verbs embedded in a sentence (jangan edit, update etme, Japanese "don't save"): the Chinese/English block recognizes the verb, and this language's negation and "just asking" still negate it
     @Test fun englishVerbsInsideAnotherLanguage() {
         assertRemember(
-            // 夹用英文动词时,本语言的否定照样算数(中英文块认得 edit / save,认不得 jangan / しないで)
+            // when English verbs are mixed in, this language's negation still counts (the Chinese/English block recognizes edit / save, but not jangan / Japanese "don't save")
             Sample("この設定は保存しないで", false, "这个设置别保存(「保存」中英文块也认得)"),
             Sample("Jangan save alamat ini", false, "这个地址别保存"),
             Sample("Bunu save etme", false, "这个别保存"),
@@ -654,7 +654,7 @@ class MemoryRequestsTest {
         )
     }
 
-    // 每句话都要过所有语言块:西语、葡语、土耳其语的词干不能把英文常用词当成让它记、让它改删(quite、tired、silent、editor……)
+    // Every sentence passes through all language blocks: Spanish, Portuguese, and Turkish stems must not treat common English words as remember/edit/delete commands (quite, tired, silent, editor...)
     @Test fun englishWordsAreNotReadAsAnotherLanguage() {
         val english = listOf(
             "I quite like this one", "I'm tired today", "show me the entire list", "my mom retired last year", "the satire show",
@@ -668,7 +668,7 @@ class MemoryRequestsTest {
             assertEquals("[update]「$s」", false, MemoryRequests.requested("update", s, listOf(s)))
             assertRemember(Sample(s, false, "英文常用词"))
         }
-        // 汉字同形:中文的「除去」是「除了」,日文的「を除いて」是「除了」,「短く答えて」是答短点,都不是让它改删
+        // Same-form characters: Chinese "chúqù" means "except", Japanese "nozoite" means "except", and the Japanese phrase for "answer briefly" means answer more briefly; none of them are edit/delete commands
         assertEdit("delete", Sample("除去周末以外都提醒我", false, "除了周末"), Sample("これを除いて全部教えて", false, "除了这个全告诉我"))
         assertEdit("update", Sample("短く答えて", false, "回答短一点"))
     }
@@ -690,7 +690,7 @@ class MemoryRequestsTest {
         assertEdit("update", Sample("ئادرېسنى ئۆزگەرت", true, "把地址改一下"), Sample("ئادرېسنى ئۆزگەرتمە", false, "地址别改"), Sample("Adrësni özgert", true, "把地址改一下(拉丁维文)"))
     }
 
-    /** 界面每种语言(app 的 values-<语言> 目录,加上默认的英文)都有一块说法;加了界面语言没加说法,或反过来,这里会提醒。 */
+    /** Each UI language (the app's values-<language> directories, plus the default English) has a block of wording; if a UI language is added without wording, or vice versa, this test flags it. */
     @Test fun everyUiLanguageHasABlock() {
         val res = File("../app/src/main/res")
         assertTrue("找不到 ${res.canonicalPath}", res.isDirectory)

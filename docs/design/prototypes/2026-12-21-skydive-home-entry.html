@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>聊天主页的 Skydive 入口（可点击）</title>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Skydive entry on the chat home page (clickable)</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;min-height:100vh;display:flex;justify-content:center;gap:36px;padding:28px 24px}
@@ -29,7 +29,7 @@ svg{display:block}
 .comp{position:absolute;left:12px;right:12px;bottom:14px;height:56px;border-radius:28px;background:#fff;border:.5px solid #E6E6EA;box-shadow:0 4px 18px rgba(0,0,0,.06);display:flex;align-items:center;padding:0 6px 0 16px;gap:12px}
 .comp .in{flex:1;font-size:16px;color:#A0A1A8}
 .comp .send{width:44px;height:44px;border-radius:22px;background:#F0F0F2;display:flex;align-items:center;justify-content:center}
-/* Skydive 登录页 v2 */
+/* Skydive login page v2 */
 .cb{position:absolute;top:42px;width:34px;height:34px;border-radius:17px;background:#fff;border:.5px solid #E6E6EA;box-shadow:0 2px 8px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3}
 .cb svg{width:18px;height:18px}
 .lg{position:absolute;top:84px;bottom:0;left:0;right:0;display:flex;flex-direction:column;align-items:center;padding:6px 28px 26px}
@@ -63,26 +63,26 @@ svg{display:block}
 .states b.on{background:#1C1C1E;color:#fff;border-color:#1C1C1E}
 </style></head><body>
 <div class="side">
-  <h1>Skydive 入口和登录页</h1>
-  <p>放在三条示例下面、隔开一点：黑底白字的实心胶囊，左边一个手指图标，后面一个小「新」字。别的示例是细线框灰字，点了是把提示词填进输入框；这一条一眼看得出不一样，点了直接进 Skydive 页（没登录就是登录页，登录过就直接连上）。打字时和示例一起收起。点手机里的黑胶囊试试。</p>
-  <div class="now" id="nowT">聊天主页</div>
-  <div class="what" id="nowD">三条示例照旧每次换一组；Skydive 这条固定在最下面，一直在。</div>
-  <div class="states"><b data-s="home">主页</b><b data-s="idle">登录页</b><b data-s="busy">登录中</b><b data-s="fail">没登成</b><b data-s="noplan">套餐不够</b><b data-s="ok">登录好了</b></div>
+  <h1>Skydive entry and login page</h1>
+  <p>Placed below the three examples with a little spacing: a solid black pill with white text, a finger icon on the left, and a small "New" label after it. The other examples are thin-outlined gray text; tapping them fills the prompt into the input box. This one stands out at a glance; tapping it goes straight to the Skydive page (the login page if not logged in, or connects directly if already logged in). It collapses with the examples when typing. Try tapping the black pill in the phone.</p>
+  <div class="now" id="nowT">Chat home</div>
+  <div class="what" id="nowD">The three examples still rotate as a group each time; the Skydive entry stays fixed at the bottom, always there.</div>
+  <div class="states"><b data-s="home">Home</b><b data-s="idle">Login page</b><b data-s="busy">Logging in</b><b data-s="fail">Login failed</b><b data-s="noplan">Plan insufficient</b><b data-s="ok">Logged in</b></div>
 </div>
 <div class="phone">
   <div class="sys"><span>07:32</span><span>5G</span></div>
   <div class="layer" id="home">
-    <div class="top"><div class="gl"><div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h12M4 17h8"/></svg></div><div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h7M15.5 4.5l4 4L9 19H5v-4z"/></svg></div></div><div class="gl"><span class="title">Mika</span></div><div class="gl"><div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/></svg></div><div class="b"><svg viewBox="0 0 24 24" fill="#1C1C1E"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></div></div></div>
+    <div class="top"><div class="gl"><div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h12M4 17h8"/></svg></div><div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h7M15.5 4.5l4 4L9 19H5v-4z"/></svg></div></div><div class="gl"><span class="title">Claire</span></div><div class="gl"><div class="b"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/></svg></div><div class="b"><svg viewBox="0 0 24 24" fill="#1C1C1E"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></div></div></div>
     <div class="empty">
-      <div class="greet">晚上好<br>想让 Mika 做什么？</div>
+      <div class="greet">Good evening<br>What would you like Claire to do?</div>
       <div class="ideas">
-        <div class="idea"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.3 6L12 16.4 6.6 19.4l1.3-6L3.4 9.3l6-.7z"/></svg>给 GitHub 项目点 star</div>
-        <div class="idea"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>关注小红书博主</div>
-        <div class="idea"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linejoin="round"><path d="M4 12a8 8 0 1 1 3.3 6.5L4 20l1.2-3.4A8 8 0 0 1 4 12z"/></svg>总结微信群聊</div>
-        <div class="sky" id="skyEntry"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10M12 9.5a1.5 1.5 0 0 1 3 0V11M15 10.5a1.5 1.5 0 0 1 3 0V15a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-4-2L4.2 14.6a1.5 1.5 0 0 1 2.2-2L9 15"/></svg>在 Mika 里用 ChatGPT 的 Skydive<span class="new">新</span></div>
+        <div class="idea"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.3 6L12 16.4 6.6 19.4l1.3-6L3.4 9.3l6-.7z"/></svg>Star a GitHub project</div>
+         <div class="idea"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Follow Xiaohongshu creators</div>
+         <div class="idea"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linejoin="round"><path d="M4 12a8 8 0 1 1 3.3 6.5L4 20l1.2-3.4A8 8 0 0 1 4 12z"/></svg>Summarize WeChat group chats</div>
+         <div class="sky" id="skyEntry"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10M12 9.5a1.5 1.5 0 0 1 3 0V11M15 10.5a1.5 1.5 0 0 1 3 0V15a5 5 0 0 1-5 5h-1.5a5 5 0 0 1-4-2L4.2 14.6a1.5 1.5 0 0 1 2.2-2L9 15"/></svg>Use ChatGPT's Skydive in Claire<span class="new">New</span></div>
       </div>
     </div>
-    <div class="comp"><div class="in">打字，或按住说话</div><div class="send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#A0A1A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div></div>
+     <div class="comp"><div class="in">Type, or hold to talk</div><div class="send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#A0A1A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div></div>
   </div>
   <div class="layer off" id="sk">
     <div class="cb" id="back" style="left:8px"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
@@ -93,38 +93,38 @@ svg{display:block}
         <svg class="cur" id="cur" viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.6L10 19z" fill="#1C1C1E" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
         <div class="rip" id="rip"></div>
       </div>
-      <div class="lh" id="lh">让 ChatGPT 替你动手</div>
-      <div class="ld" id="ld">说一句，Skydive 就在这块屏上点、滑、打字</div>
+       <div class="lh" id="lh">Let ChatGPT do it for you</div>
+       <div class="ld" id="ld">Say one thing, and Skydive taps, swipes, and types on this screen</div>
       <div class="pts" id="pts">
-        <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></div><span>说一句或打一句<em>「打开小红书，搜周末去哪玩」</em></span></div>
-        <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="#1C1C1E"><rect x="7" y="6" width="3.2" height="12" rx="1.2"/><rect x="13.8" y="6" width="3.2" height="12" rx="1.2"/></svg></div><span>随时暂停，碰一下屏就换你来<em>暂停时不占你的额度</em></span></div>
-        <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div><span>用你自己的 ChatGPT 账号<em>Plus 及以上套餐</em></span></div>
+         <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></div><span>Say it or type it<em>「Open Xiaohongshu and search for where to go this weekend」</em></span></div>
+         <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="#1C1C1E"><rect x="7" y="6" width="3.2" height="12" rx="1.2"/><rect x="13.8" y="6" width="3.2" height="12" rx="1.2"/></svg></div><span>Pause anytime — touch the screen and take over<em>Pausing doesn't use your quota</em></span></div>
+         <div class="pt"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div><span>Use your own ChatGPT account<em>Plus plan or higher</em></span></div>
       </div>
       <div class="sp"></div>
-      <button class="go" id="go">用 ChatGPT 登录</button>
-      <div class="sub" id="sub">不是 OpenAI 官方开放的接口，可能随时失效</div>
+       <button class="go" id="go">Sign in with ChatGPT</button>
+       <div class="sub" id="sub">Not an official OpenAI API — it may stop working at any time</div>
     </div>
-    <div class="ok" id="ok" style="display:none"><div class="spin"></div>登录好了，正在连上 Skydive…</div>
+     <div class="ok" id="ok" style="display:none"><div class="spin"></div>Signed in, connecting to Skydive…</div>
   </div>
 </div>
 <script>
 const $=s=>document.querySelector(s);
-const D={home:['聊天主页','三条示例照旧每次换一组；Skydive 这条固定在最下面，一直在。'],
- idle:['登录页','上面是一块小虚拟屏，手指在里面点一下、挪一下，先让人看到它会做什么；下面三行说清怎么用、怎么停、用谁的额度；按钮放在拇指够得着的底部。整页黑白，只有这一个动的东西。'],
- busy:['在浏览器里登录','按钮变成浅灰「在浏览器里登录…」加小转圈，下面给一个「取消」。登完自动回到这里。'],
- fail:['没登成','说明那一行换成红字的原因，按钮变回「再试一次」。其余不动，不弹窗。'],
- noplan:['套餐不够','标题和说明换成「这个账号用不了 Skydive」，按钮变成「换一个账号」。'],
- ok:['登录好了','直接进连接，不停在一个「登录成功」页上。']};
+const D={home:['Chat home','The three examples rotate as before; the Skydive one stays pinned at the bottom, always there.'],
+ idle:['Sign-in page','A small virtual screen on top — tap and drag inside it to show what it does first; three lines below explain how to use it, how to stop it, and whose quota it uses; the button sits at the bottom within thumb reach. The whole page is black and white, with this as the only moving thing.'],
+ busy:['Signing in via browser','The button turns light grey "Signing in via browser…" with a small spinner, and a "Cancel" appears below. It returns here automatically once done.'],
+ fail:['Sign-in failed','The description line turns red with the reason, and the button goes back to "Try again". Nothing else changes, no popup.'],
+ noplan:['Plan not enough','The title and description change to "This account cannot use Skydive", and the button becomes "Switch account".'],
+  ok:['Signed in','Goes straight to connecting, without stopping on a "Sign-in successful" page.']};
 function say(k){$('#nowT').textContent=D[k][0];$('#nowD').textContent=D[k][1];document.querySelectorAll('.states b').forEach(b=>b.classList.toggle('on',b.dataset.s==k))}
 function setState(k){
   $('#ok').style.display=k=='ok'?'flex':'none';
   const go=$('#go'),sub=$('#sub');go.className='go';
-  $('#lh').textContent=k=='noplan'?'这个账号用不了 Skydive':'让 ChatGPT 替你动手';
-  $('#ld').textContent=k=='noplan'?'它的套餐里没有 Skydive，换一个 Plus 及以上的账号':'说一句，Skydive 就在这块屏上点、滑、打字';
-  if(k=='busy'){go.className='go busy';go.innerHTML='<span class="spin"></span>在浏览器里登录…';sub.innerHTML='<a id="cancel">取消</a>';$('#cancel').onclick=()=>setState('idle')}
-  else if(k=='fail'){go.textContent='再试一次';sub.innerHTML='<span class="err">登录没完成：浏览器里关掉了</span>'}
-  else if(k=='noplan'){go.textContent='换一个账号';sub.textContent='不是 OpenAI 官方开放的接口，可能随时失效'}
-  else {go.textContent='用 ChatGPT 登录';sub.textContent='不是 OpenAI 官方开放的接口，可能随时失效'}
+   $('#lh').textContent=k=='noplan'?'This account cannot use Skydive':'Let ChatGPT do it for you';
+   $('#ld').textContent=k=='noplan'?'Its plan does not include Skydive — switch to a Plus or higher account':'Say one sentence, and Skydive taps, swipes and types on this screen';
+   if(k=='busy'){go.className='go busy';go.innerHTML='<span class="spin"></span>Signing in via browser…';sub.innerHTML='<a id="cancel">Cancel</a>';$('#cancel').onclick=()=>setState('idle')}
+   else if(k=='fail'){go.textContent='Try again';sub.innerHTML='<span class="err">Sign-in not completed: closed in the browser</span>'}
+  else if(k=='noplan'){go.textContent='Use another account';sub.textContent='Not an official OpenAI API — it may stop working at any time'}
+  else {go.textContent='Sign in with ChatGPT';sub.textContent='Not an official OpenAI API — it may stop working at any time'}
   cur=k;say(k);
 }
 let cur='idle',t;
@@ -132,7 +132,7 @@ $('#go').onclick=()=>{ if(cur=='busy')return; setState('busy'); clearTimeout(t);
 $('#skyEntry').onclick=()=>{$('#home').className='layer under';$('#sk').className='layer';setState('idle')};
 $('#back').onclick=()=>{$('#home').className='layer';$('#sk').className='layer off';say('home')};
 document.querySelectorAll('.states b').forEach(b=>b.onclick=()=>{ if(b.dataset.s=='home'){$('#back').onclick();return} if($('#sk').className!='layer')$('#skyEntry').onclick(); setState(b.dataset.s)});
-// 小屏里的手指:在几个图标间挪,落下一圈波纹
+// Finger on the small screen: moves between a few icons, leaving a ripple
 const spots=[[27,62],[73,62],[119,98],[27,134],[73,170],[119,62]];let i=0;
 function step(){const [x,y]=spots[i++%spots.length];$('#cur').style.transform=`translate(${x+2}px,${y+2}px)`;
  document.querySelectorAll('.mini .g i').forEach(e=>e.classList.remove('on'));

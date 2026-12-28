@@ -54,7 +54,7 @@ class WirelessDebuggingAutoOnTest {
         // The user turned this off: no matter what else, never write
         assertEquals(AutoOnGate.Skip(AutoOnSkip.Declined), d(wants = false, blocked = AutoOnBlock.NotAllowedHere, wifi = false))
         assertEquals(AutoOnGate.Skip(AutoOnSkip.NoPermission), d(canWrite = false))
-        // 这台手机没有无线调试:授权、Wi-Fi 都在也不写
+        // This phone has no wireless debugging: even with permission and Wi-Fi present, don't write
         assertEquals(AutoOnGate.Skip(AutoOnSkip.Unsupported), d(usable = false))
         assertEquals(AutoOnGate.Skip(AutoOnSkip.NoWifi), d(wifi = false))
         AutoOnBlock.entries.forEach { assertEquals(AutoOnGate.Skip(AutoOnSkip.Blocked), d(blocked = it)) }
@@ -114,7 +114,7 @@ class WirelessDebuggingAutoOnTest {
         switch.throws = true
         assertFalse(a.turnOn())
         assertEquals(AutoOnBlock.Refused, a.blocked.value)
-        // 系统抛出的原因留着给设置页和诊断信息;重新开始时清掉
+        // Keep the reason thrown by the system for the settings page and diagnostics; clear it when restarting
         assertEquals("denied", a.refusal)
         assertFalse(a.writing)
         a.reset()

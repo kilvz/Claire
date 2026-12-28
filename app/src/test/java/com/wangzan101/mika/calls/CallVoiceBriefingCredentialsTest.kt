@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 
-/** 语音交代任务到哪儿取凭据:只按电话选用的目录模型取,不拿档案编号去旧档案库里查。 */
+/** Where the voice briefing task gets its credentials: only from the catalog model selected by the call, not by looking up the archive number in the old archive store. */
 class CallVoiceBriefingCredentialsTest {
     private val credentials = RealtimeCredentials(apiKey = "sk-test")
 

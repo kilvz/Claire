@@ -33,7 +33,7 @@ class OpenAiCallProtocolTest {
     @Test fun connectUrlFollowsTheConfiguredEndpoint() {
         assertEquals("https://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
             OpenAiCallProtocol.url(OpenAiCallProtocol.ENDPOINT, "gpt-realtime-2.1").toString())
-        // 地址自带 model 的照用,不再追加
+        // If the URL already carries a model, use it as-is and do not append another
         assertEquals("https://token-plan.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime?model=qwen-audio-3.0-realtime-plus",
             OpenAiCallProtocol.url("wss://token-plan.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime?model=qwen-audio-3.0-realtime-plus", "gpt-realtime").toString())
     }
@@ -176,8 +176,8 @@ class OpenAiCallProtocolTest {
         }
     }
 
-    // OpenAI 方言:speech_started(不带 item_id)和带 item_id 的转写开始是同一轮的两个开始标记,
-    // 不能把它当成「被顶掉的匿名轮」——否则之后每一轮都登记不了转写,工具永远被拒(#1192)
+    // OpenAI dialect: speech_started (without item_id) and the transcription start with item_id are two start markers of the same turn,
+    // it must not be treated as an "evicted anonymous turn" — otherwise no later turn can register transcription and tools are always rejected (#1192)
     @Test fun anonymousSpeechStartNamedByTheTranscriptionStartNeverBlocksLaterTurns() = runBlocking {
         val frames = (1..3).flatMap {
             listOf(

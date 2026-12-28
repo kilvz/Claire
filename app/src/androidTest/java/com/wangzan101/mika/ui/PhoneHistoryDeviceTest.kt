@@ -27,7 +27,7 @@ class PhoneHistoryDeviceTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
     @get:Rule val compose = createComposeRule()
 
-    /** 历史一直开着:连上的电脑凭令牌就能读对话、运行记录和 Trace,页面上没有开关。 */
+    /** History is always on: a connected computer with a token can read conversations, run records, and traces; there is no toggle on the page. */
     @Test fun connectedComputerReadsSavedHistoryAndTraceThroughTheRunningServer() {
         val app = ApplicationProvider.getApplicationContext<MikaApp>()
         val runtime = app.mcp

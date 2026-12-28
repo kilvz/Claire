@@ -18,13 +18,13 @@ import com.wangzan101.mika.settings.ui.models.Page
 class ChatCopyTest {
     @get:Rule val texts = ChineseTexts()
 
-    /** 推荐任务只用闹钟、日程初始化;推广那几条写死在顶部卡片里,不进推荐任务。 */
+    /** Recommended tasks are seeded only with alarm and schedule; the promo entries are hardcoded in the top card and are not part of recommended tasks. */
     @Test fun recommendationSeedsAreAlarmsAndSchedule() {
         assertEquals(listOf(ChatCopy.ExampleKind.Alarm, ChatCopy.ExampleKind.Schedule), ChatCopy.examples.map { it.kind })
         assertEquals(ChatCopy.examples.map { it.title to it.prompt }, ChatCopy.recommendationSeeds())
     }
 
-    /** 空对话的推广:三条,第一条是 GitHub star,每条都有标题和提示词。 */
+    /** Promos for an empty conversation: three entries, the first is GitHub star, and each has a title and a prompt. */
     @Test fun promosStartWithGithubStar() {
         val promos = ChatCopy.promos
         assertEquals(3, promos.size)
@@ -39,7 +39,7 @@ class ChatCopyTest {
         assertEquals("约 ¥0.01–¥0.02", ChatTokensCopy.cost(TaskCost("0.005", "0.015")))
     }
 
-    /** 分支标题:源标题后面加后缀,总长不超过 24 字;截的是源标题,后缀留着,emoji 不截半个。 */
+    /** Branch title: a suffix is appended to the source title, total length at most 24 chars; truncation applies to the source title, the suffix is kept, and emoji are never cut in half. */
     @Test fun branchTitleKeepsTheSuffixWhenTruncating() {
         val suffix = " · 分支"
         val long = "一二三四五六七八九十一二三四五六七八九十一二三四五"
@@ -56,14 +56,14 @@ class ChatCopyTest {
         val first = Exchange("查车次\n附件:/workspace/inbox/a.pdf(1 KB)", emptyList(), ExchangeStatus.Working, live = true)
         assertEquals("查车次", ChatCopy.title(listOf(first, first.copy(goal = "再查"))))
         assertEquals("", ChatCopy.title(emptyList()))
-        // 只发了附件:不拿路径当标题
+        // Only attachments sent: don't use the path as the title
         assertEquals("照片", ChatCopy.title(listOf(first.copy(goal = "附件:/workspace/inbox/a.jpg(1 KB)"))))
         assertEquals("a.pdf", ChatCopy.plainTitle("附件:/workspace/inbox/a.pdf(1 KB)"))
         assertEquals(ScreenCopy.TAG, ChatCopy.plainTitle("[[screen:s1]]"))
-        // 在浏览器页上对着一页问的:页面说明不当标题
+        // Asked about a page in the browser: the page description isn't used as the title
         val paged = com.wangzan101.mika.core.agent.AttachedPage.compose(com.wangzan101.mika.core.agent.AttachedPage.Page("https://a.example/", "页"), "挑一个\n第二行")
         assertEquals("挑一个", ChatCopy.plainTitle(paged))
-        // 小应用页面派的活：页面填进来的值是原字，前后那对看不见的标记不带进标题、列表的那句
+        // Task dispatched from a mini-app page: values filled in by the page are the raw text; the invisible marker pair around them is kept out of the title and the list entry
         val asked = "查 " + com.wangzan101.mika.core.miniapp.PageValues.mark("牛奶") + " 的价格"
         assertEquals("查 牛奶 的价格", ChatCopy.plainTitle(asked))
         assertEquals("查 牛奶 的价格", ScreenCopy.plain(asked))
@@ -93,7 +93,7 @@ class ChatCopyTest {
         assertEquals("", s.recent.single().subtitle)
     }
 
-    /** 置顶的对话在「置顶」一段,最近置顶的在前,不在「最近」里重复;有任务在跑的只列在进行中(带图钉)。 */
+    /** Pinned conversations appear in the "Pinned" section, most recently pinned first, and are not duplicated in "Recent"; ones with a running task are listed only under in-progress (with a pin icon). */
     @Test fun drawerListsPinnedAboveRecent() {
         val all = listOf(
             ConversationSummary("a", "一", 40L),
@@ -109,13 +109,13 @@ class ChatCopyTest {
         assertTrue(s.pinned.all { it.pinned })
         assertEquals(listOf("a", "c"), s.recent.map { it.id })
         assertTrue(s.recent.none { it.pinned })
-        // 取消置顶:回到「最近」里按改动时间排的位置
+        // Unpinning: returns to its position in "Recent" ordered by modification time
         val unpinned = drawerSections(all.map { if (it.id == "b") it.copy(pinnedAt = null) else it }, CurrentConversation("a", false, "一", ""), emptyList(), { null }, 0L, zone)
         assertEquals(listOf("e", "d"), unpinned.pinned.map { it.id })
         assertEquals(listOf("a", "b", "c"), unpinned.recent.map { it.id })
     }
 
-    /** 在浏览器页上对着一页开始的对话:侧栏那一条带着网站(画成「网页」小标签和网站名),进行中、最近两段都是。 */
+    /** A conversation started from a page in the browser: the drawer row carries the site (drawn as a "Web page" chip plus the site name), in both the running and recent sections. */
     @Test fun drawerMarksConversationsStartedFromAPage() {
         val page = com.wangzan101.mika.chat.PageOrigin("https://shop.example.com/s?k=1", "shop.example.com", "搜索")
         val all = listOf(ConversationSummary("a", "一", 0L, page = page), ConversationSummary("b", "二", 0L), ConversationSummary("c", "三", 0L, page = page))
@@ -124,7 +124,7 @@ class ChatCopyTest {
         assertEquals("shop.example.com", s.running.single().site)
     }
 
-    /** 分支出来的对话在侧栏带分支标记;普通对话不带。 */
+    /** Branched conversations carry a branch marker in the drawer; ordinary ones do not. */
     @Test fun drawerMarksBranchedConversations() {
         val origin = BranchOrigin("parent", 1, afterTurn = true, at = 5L)
         val all = listOf(ConversationSummary("a", "一", 0L, branchOf = origin), ConversationSummary("b", "二", 0L))
@@ -132,14 +132,14 @@ class ChatCopyTest {
         assertEquals(listOf(true, false), s.recent.map { it.branch })
     }
 
-    /** 当前对话还没存进列表时(刚发出第一句)也列在进行中,能点。 */
+    /** When the current conversation is not yet saved in the list (just sent the first message), it is still listed as running and can be tapped. */
     @Test fun drawerListsUnsavedCurrentConversationAsRunning() {
         val fresh = drawerSections(emptyList(), CurrentConversation(null, true, "", "正在处理"), emptyList(), { null }, 0L, zone)
         assertEquals("新对话", fresh.running.single().title)
         assertTrue(fresh.running.single().enabled)
     }
 
-    /** 归档的对话不进置顶和最近;当前正在看的那个留着(带归档标记),还在跑任务的仍列在进行中。 */
+    /** Archived conversations don't go into pinned or recent; the one currently being viewed stays (with its archived marker), and those still running tasks remain listed as in progress. */
     @Test fun drawerHidesArchivedExceptCurrentAndRunning() {
         val all = listOf(
             ConversationSummary("a", "一", 30L),
@@ -152,17 +152,17 @@ class ChatCopyTest {
         assertTrue(s.running.single().archived)
         assertEquals(listOf("a"), s.recent.map { it.id })
         assertTrue(s.recent.none { it.archived })
-        // 当前看的就是归档的那个:留着,不然不知道自己在哪
+        // The one currently viewed is the archived one: keep it, otherwise you lose track of where you are
         val cur = drawerSections(all, CurrentConversation("b", false, "二", ""), emptyList(), { null }, now = 0L, zone = zone)
         assertEquals(listOf("a", "b"), cur.recent.map { it.id })
         assertTrue(cur.recent.last().archived)
         assertTrue(cur.recent.last().current)
-        // 没归档时一条不少
+        // When nothing is archived, not a single one is missing
         val plain = drawerSections(all.map { it.copy(archivedAt = null) }, CurrentConversation("a", false, "一", ""), emptyList(), { null }, 0L, zone)
         assertEquals(listOf("a", "b", "c", "d"), plain.recent.map { it.id })
     }
 
-    /** 多选的勾选范围跟着视图走:普通侧栏是列出来的对话,归档视图里是归档的那些;草稿没有编号,勾不了。 */
+    /** The multi-select checkbox range follows the view: in the normal sidebar it's the listed conversations, in the archive view it's the archived ones; drafts have no ID and can't be checked. */
     @Test fun drawerSelectableIdsFollowTheView() {
         val sections = DrawerSections(
             running = listOf(DrawerConversation("a", "一", "", running = true, current = true, enabled = true)),
@@ -198,7 +198,7 @@ class ChatCopyTest {
         assertTrue(drawerSelectableIds(sections, listOf(archivedRow), false, results.copy(hits = emptyList())).isEmpty())
     }
 
-    /** 搜索筛选:全部含归档,未归档/已归档各取一边;删掉的不搜。 */
+    /** Search filter: All includes archived; Active/Archived each take one side; deleted ones are not searched. */
     @Test fun drawerSearchCandidatesFilterByArchiveState() {
         val all = listOf(
             ConversationSummary("a", "附件:/workspace/inbox/a.pdf(1 KB)", 3L),
@@ -209,16 +209,16 @@ class ChatCopyTest {
         assertEquals(listOf("a", "b"), drawerSearchCandidates(all, deleted, SearchArchiveFilter.All).map { it.id })
         assertEquals(listOf("a"), drawerSearchCandidates(all, deleted, SearchArchiveFilter.Active).map { it.id })
         assertEquals(listOf("b"), drawerSearchCandidates(all, deleted, SearchArchiveFilter.Archived).map { it.id })
-        // 标题还是侧栏里显示的样子(去掉附件行)
+        // Title is still as displayed in the sidebar (attachment lines removed)
         assertEquals("a.pdf", drawerSearchCandidates(all, deleted, SearchArchiveFilter.All).first().title)
     }
 
     private fun archivedRow(id: String, archivedAt: Long) =
         DrawerConversation(id, id, "", running = false, current = false, enabled = true, archived = true, archivedAt = archivedAt)
 
-    /** 归档视图按归档时间分段:本周(周一起算)、本月、更早;没记归档时间的归到更早,不会漏。 */
+    /** Archive view groups by archive time: this week (starting Monday), this month, older; rows without an archive time go to older, so none are missed. */
     @Test fun archiveViewGroupsByWeekMonthAndOlder() {
-        val now = at(2026, 11, 12, 15) // 周四
+        val now = at(2026, 11, 12, 15) // Thursday
         val rows = listOf(
             archivedRow("a", at(2026, 11, 12, 9)),
             archivedRow("b", at(2026, 11, 9, 20)),
@@ -237,7 +237,7 @@ class ChatCopyTest {
         assertEquals(listOf(ArchivePeriod.Earlier), unknown.map { it.period })
     }
 
-    /** 一行写清归档了多久:当天是「今天归档」,其余是「归档于 N 天前」。 */
+    /** States in one line how long ago it was archived: "Archived today" for the same day, otherwise "Archived N days ago". */
     @Test fun archivedAgoSaysTodayOrDays() {
         val now = at(2026, 11, 12, 15)
         assertEquals("今天归档", archivedAgo(at(2026, 11, 12, 9), now, zone))
@@ -324,12 +324,12 @@ class ChatCopyTest {
 
     @Test fun sandboxCopyMarksProjectWorkspacesDistinctly() {
         val projectWs = com.wangzan101.mika.cap.sandbox.WorkspaceUsage(
-            dirName = "p-proj1", conversationId = null, title = "Mika 开发", bytes = 1024L, busy = false, projectId = "proj1",
+            dirName = "p-proj1", conversationId = null, title = "Claire 开发", bytes = 1024L, busy = false, projectId = "proj1",
         )
         val chatWs = com.wangzan101.mika.cap.sandbox.WorkspaceUsage(
             dirName = "c-chat1", conversationId = "chat1", title = "闲聊", bytes = 512L, busy = false, projectId = null,
         )
-        assertEquals("项目 · Mika 开发", SandboxCopy.workspaceTitle(projectWs))
+        assertEquals("项目 · Claire 开发", SandboxCopy.workspaceTitle(projectWs))
         assertEquals("闲聊", SandboxCopy.workspaceTitle(chatWs))
     }
 }

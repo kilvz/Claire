@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="card_approve_once">Peqet mushu bir qëtimghila qoshulush</string>
-    <string name="card_see_process">Mukagha qaytip toluq jeryanni körüsh</string>
-    <string name="card_back_to_mika">Mukagha qaytish</string>
+    <string name="card_see_process">Clairegha qaytip toluq jeryanni körüsh</string>
+    <string name="card_back_to_mika">Clairegha qaytish</string>
     <string name="card_continue_last">Aldinqi qëtimqi söhbetni dawamlashturush</string>
     <string name="card_screen">Arqa supa körünüshi, bir chëkip chongayting</string>
     <string name="card_screen_label">Arqa supa</string>
     <string name="card_zoomed">Chongaytilghan arqa supa körünüshi, bir chëkip taqang</string>
-    <string name="card_zoom_hint">Muka arqa supida meshghulat qiliwatidu · bir chëkip taqang</string>
+    <string name="card_zoom_hint">Claire arqa supida meshghulat qiliwatidu · bir chëkip taqang</string>
     <string name="card_continuing">«%1$s» ni dawamlashturup sözlishish</string>
     <string name="card_queued_ahead">Awwal bashqa bir ishning ötküzüwëlishi bir terep qilinidu, andin bu ish bir terep qilinidu</string>
-    <string name="card_hint_answer">Mukagha jawab bëring…</string>
+    <string name="card_hint_answer">Clairegha jawab bëring…</string>
     <string name="card_hint_continue">Dawamlashturup ëyting…</string>
     <plurals name="capsule_behind">
         <item quantity="one">Bu ishni bir terep qilghandin këyin, yene %1$d ish sizni kütüwatidu</item>
@@ -26,8 +26,8 @@
     <string name="capsule_expand">Bu ishni yëyip körüsh</string>
     <string name="capsule_swap_side">Ëkranning yene bir teripige yötkesh</string>
     <string name="capsule_desc_needs">%1$s, chëkip ëchip bir terep qiling</string>
-    <string name="capsule_desc_running">Muka ishlewatidu: %1$s, chëkip ëchip tepsilatini körüng</string>
-    <string name="capsule_desc_other">Muka %1$s, chëkip ëchip tepsilatini körüng</string>
+    <string name="capsule_desc_running">Claire ishlewatidu: %1$s, chëkip ëchip tepsilatini körüng</string>
+    <string name="capsule_desc_other">Claire %1$s, chëkip ëchip tepsilatini körüng</string>
     <string name="capsule_then_tap_right">Teyyar bolghandin këyin ong terepni chëking</string>
     <string name="capsule_need_of_total">%1$d ishni siz bir terep qilishingiz kërek · jem\'iy %2$d ish</string>
     <string name="capsule_of_total">%1$s · jem\'iy %2$d ish</string>
@@ -36,7 +36,7 @@
     <string name="capsule_needs_you">Siz kërek: %1$s</string>
     <string name="capsule_handle_it">Bir terep qilish</string>
     <string name="capsule_needs_ok">Qoshulushingiz kërek: %1$s</string>
-    <string name="capsule_asks">Muka sizdin soraydu: %1$s</string>
+    <string name="capsule_asks">Claire sizdin soraydu: %1$s</string>
     <string name="capsule_hold_why">Awwal kütüp turung: %1$s</string>
     <string name="capsule_you_handle">Siz bir terep qiling</string>
     <string name="capsule_thinking">Këyinki qedemni oylawatidu</string>
@@ -66,5 +66,5 @@
     <string name="region_capture_frozen">Tonglitilghan ëkran</string>
     <string name="region_capture_rotated">Ëkran aylandi, bu qëtimqi rayon kësish bikar qilindi</string>
     <string name="capsule_look_group">Körünüshi</string>
-    <string name="capsule_assistant_group">Kapsulsizmu Mukani chaqirghili bolidu</string>
+    <string name="capsule_assistant_group">Kapsulsizmu Claireni chaqirghili bolidu</string>
 </resources>

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>让 AI 用 Mika · 远程优先（可点击）</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Let AI use Claire · Remote-first (clickable)</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;min-height:100vh;display:flex;justify-content:center;gap:36px;padding:28px 24px}
 .side{width:260px;padding-top:10px}
@@ -99,30 +99,30 @@ body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;backgro
 </div>
 
 <div class="side">
-<h1>让 AI 用 Mika · 远程优先</h1>
-<p>默认走远程连接（Tailscale）：第一次进来只有这一条路。USB、Wi-Fi、自建网关收进最底下一行「其他连接方式」；访问令牌在「已接入的 AI」里。点手机里的行往下走，左上角 ‹ 返回。</p>
+<h1>Let AI use Claire · Remote first</h1>
+<p>Remote connection (Tailscale) is the default: the first time you come in, this is the only path. USB, Wi-Fi and self-hosted gateway are tucked into the bottom row “Other connection methods”; the access token lives in “Connected AIs”. Tap a row in the phone to go deeper; ‹ at the top left goes back.</p>
 <div class="lv" id="lv"></div>
 <div class="now" id="now"></div>
 <div class="what" id="what"></div>
-<div class="st">切换状态看看</div>
+<div class="st">Switch states to see</div>
 <div class="seg" id="seg">
-<button data-s="new">第一次用（还没登录 Tailscale）</button>
-<button data-s="funnel">登录了，还差一步</button>
-<button data-s="ready" class="on">已就绪，有 AI 在用</button>
-<button data-s="down">远程断了</button>
-<button data-s="local">不用 Tailscale，只开了 USB</button>
+<button data-s="new">First time (not signed in to Tailscale yet)</button>
+<button data-s="funnel">Signed in, one step left</button>
+<button data-s="ready" class="on">Ready, an AI is using it</button>
+<button data-s="down">Remote disconnected</button>
+<button data-s="local">No Tailscale, USB only</button>
 </div>
 </div>
 
 <script>
 const AIS=()=>[
- {n:'Claude Code',via:'远程',how:'连接说明',first:'12月10日',t:'5 分钟前用过'},
- {n:'Today',via:'远程',how:'授权码',host:'api.today.ai',first:'12月15日',t:'17 分钟前用过'},
- {n:'Manus',via:'远程',how:'授权码',host:'manus.im',first:'12月15日',t:'3 小时前用过'},
- {n:'Claude',via:'远程',how:'授权码',host:'claude.ai',first:'12月15日',t:'7 小时前用过'},
- {n:'Codex',via:'Wi-Fi',how:'MCP 配置',first:'12月8日',t:'昨天用过'},
- {n:'命令行',via:'USB',how:'数据线',first:'12月1日',t:'3 天前用过'}];
-const CONVS=[['看懂车帝「我的」页面','Today','1:53'],['小红书首页查看','Claude Code','1:04'],['读取设备信息','Claude Code','0:36'],['汽水音乐看广告领 VIP','Manus','昨天'],['整理相册里的截图','Claude','周一'],['查快递','Codex','周日']];
+  {n:'Claude Code',via:'Remote',how:'Connection guide',first:'Dec 10',t:'Used 5 min ago'},
+  {n:'Today',via:'Remote',how:'Auth code',host:'api.today.ai',first:'Dec 15',t:'Used 17 min ago'},
+  {n:'Manus',via:'Remote',how:'Auth code',host:'manus.im',first:'Dec 15',t:'Used 3 hr ago'},
+  {n:'Claude',via:'Remote',how:'Auth code',host:'claude.ai',first:'Dec 15',t:'Used 7 hr ago'},
+  {n:'Codex',via:'Wi-Fi',how:'MCP config',first:'Dec 8',t:'Used yesterday'},
+  {n:'Command line',via:'USB',how:'USB cable',first:'Dec 1',t:'Used 3 days ago'}];
+ const CONVS=[['Check Dongchedi "My" page','Today','1:53'],['View Xiaohongshu home page','Claude Code','1:04'],['Read device info','Claude Code','0:36'],['Watch ad on Qishui Music for VIP','Manus','Yesterday'],['Organize screenshots in album','Claude','Mon'],['Track package','Codex','Sun']];
 let cur=0;
 const S={state:'ready',usb:false,wifi:false,code:'058 948',ais:AIS()};
 let stack=['settings'];
@@ -133,93 +133,93 @@ function go(p){if(p==='__remote'){setState('funnel');return}stack.push(p);render
 function goBack(){if(stack.length>1){stack.pop();render()}}
 function setState(s){S.state=s;if(s==='local'){S.usb=true}if(s==='new'||s==='funnel'){S.usb=false;S.wifi=false;S.ais=[]}if((s==='ready'||s==='down'||s==='local')&&!S.ais.length)S.ais=AIS();render()}
 const row=(o)=>`<div class="row ${o.go||o.on?'tap':''}" ${o.go?`onclick="go('${o.go}')"`:''} ${o.on?`onclick="${o.on}"`:''}><div class="tx"><div class="tt">${o.t}</div>${o.s?`<div class="sub">${o.s}</div>`:''}</div>${o.v?`<span class="val">${o.v}</span>`:''}${o.r||''}${o.go?'<span class="chev">›</span>':''}</div>`;
-const other=`<div class="card" style="margin-top:22px">${row({t:'其他连接方式',s:'USB、Wi-Fi、自建网关',go:'other'})}</div>`;
+const other=`<div class="card" style="margin-top:22px">${row({t:'Other connection methods',s:'USB, Wi-Fi, self-hosted gateway',go:'other'})}</div>`;
 
 const P={
-settings:{t:'设置',lv:'第 0 层 · 设置',now:'设置里单独一项',what:'行尾只写一件事：没开远程写「未开启」，开了写几个 AI 在用。',
- h:()=>`<div class="lab first">&nbsp;</div><div class="card">${row({t:'消息渠道',v:'未连接',go:'nop'})}${row({t:'让 AI 用 Mika',v:{new:'未开启',funnel:'还差一步',down:'<span class="danger">要处理</span>',ready:S.ais.length+' 个在用',local:S.ais.length+' 个在用'}[S.state],go:'home'})}</div>
- <div class="card" style="margin-top:12px">${row({t:'人格',v:'默认',go:'nop'})}${row({t:'记忆',v:'0 条',go:'nop'})}</div>`},
+settings:{t:'Settings',lv:'Layer 0 · Settings',now:'A separate item in Settings',what:'Only one thing at the end of the row: if remote is off write "Off", if on write how many AIs are using it.',
+ h:()=>`<div class="lab first">&nbsp;</div><div class="card">${row({t:'Message channels',v:'Not connected',go:'nop'})}${row({t:'Let AI use Claire',v:{new:'Off',funnel:'One step left',down:'<span class="danger">Needs attention</span>',ready:S.ais.length+' in use',local:S.ais.length+' in use'}[S.state],go:'home'})}</div>
+  <div class="card" style="margin-top:12px">${row({t:'Persona',v:'Default',go:'nop'})}${row({t:'Memory',v:'0 entries',go:'nop'})}</div>`},
 
-home:{t:'让 AI 用 Mika',lv:'第 1 层 · 让 AI 用 Mika',now:'远程连接是默认的那条路',what:'没开时整页只有「登录 Tailscale」。开好之后：远程连接一行，下面接一个新的 AI 单独一组，再下面和 Mika 的对话，然后已接入的 AI（标签是接入方式）；远程连接单独一行放在最顶上（就绪时一行，掉线时变成红点卡）；其他连法在最底下。地址不在这页，接新 AI 时在那页拿。',
+home:{t:'Let AI use Claire',lv:'Layer 1 · Let AI use Claire',now:'Remote connection is the default path',what:'When off, the whole page is just "Log in to Tailscale". Once set up: one row for remote connection, below it a separate group for connecting a new AI, then the conversation with Claire, then the connected AIs (the label is the connection method); the remote connection gets its own row at the very top (one row when ready, turns into a red-dot card when offline); other connection methods at the very bottom. The address is not on this page; you get it on that page when connecting a new AI.',
  h:()=>{
   if(S.state==='new') return `<div class="lab first">&nbsp;</div><div class="card"><div class="hero">
-   <div class="h">接上你在用的 AI</div>
-   <div class="s" style="margin-bottom:16px">Claude Code、claude.ai、Manus、Today 这些 AI 可以把事交给手机上的 Mika 去办，看进度、拿结果。先给 Mika 打开远程连接：用你自己的免费 Tailscale 账号，在哪都能连。</div>
-   <div class="btn" onclick="setState('funnel');toast('（浏览器里登录 Tailscale）')">登录 Tailscale</div></div></div>${other}`;
+    <div class="h">Connect the AI you already use</div>
+    <div class="s" style="margin-bottom:16px">AIs like Claude Code, claude.ai, Manus, and Today can hand tasks to Claire on your phone to handle, check progress, and get results. First turn on remote connection for Claire: use your own free Tailscale account and connect from anywhere.</div>
+    <div class="btn" onclick="setState('funnel');toast('(Log in to Tailscale in the browser)')">Log in to Tailscale</div></div></div>${other}`;
   if(S.state==='funnel') return `<div class="lab first">&nbsp;</div><div class="card"><div class="hero">
-   <div class="h"><span class="dot off"></span>还差一步</div>
-   <div class="s" style="margin-bottom:16px">已登录 wangzan101@github。在打开的网页上点「Enable Funnel」，Mika 就有在网上的地址了。只要做一次。</div>
-   <div class="btn" onclick="setState('ready');toast('已就绪（演示）')">去开启</div></div></div>${other}`;
-  // 顶上一行是远程连接的状态：就绪时一行带 ›，掉线时换成要处理的红点卡，只开了 USB 时给「打开」
-  const alert={ready:`<div class="card" style="margin-bottom:14px">${row({t:'远程连接',v:'<span class="dot"></span>已就绪',go:'remote'})}</div>`,
-   down:`<div class="card" style="margin-bottom:14px"><div class="hero"><div class="h"><span class="dot bad"></span>现在连不上</div><div class="s" style="margin-bottom:14px">Tailscale 掉线了，正在重连。已接入的 AI 不用重新接，恢复后接着用。</div><div class="btn s" onclick="go('remote')">去看看</div></div></div>`,
-   local:`<div class="card" style="margin-bottom:14px">${row({t:'只在身边能连',s:'登录 Tailscale，在哪都能连',r:'<span class="pill" onclick="setState(\'funnel\')">打开</span>'})}</div>`}[S.state];
-  const list=S.ais.length?S.ais.map((a,i)=>`<div class="row tap" onclick="cur=${i};go('ai')"><div class="tx"><div class="tt">${a.n}<span class="tag">${a.via}</span></div><div class="sub">${a.t}</div></div><span class="chev">›</span></div>`).join(''):'<div class="empty">还没有 AI 接入。</div>';
+    <div class="h"><span class="dot off"></span>One more step</div>
+    <div class="s" style="margin-bottom:16px">Signed in as wangzan101@github. On the page that opened, click "Enable Funnel" and Claire will have an address on the internet. You only need to do this once.</div>
+    <div class="btn" onclick="setState('ready');toast('Ready (demo)')">Turn it on</div></div></div>${other}`;
+   // The top line is the remote connection status: a row with › when ready, a red-dot card to act on when offline, and "Open" when only USB is on
+   const alert={ready:`<div class="card" style="margin-bottom:14px">${row({t:'Remote connection',v:'<span class="dot"></span>Ready',go:'remote'})}</div>`,
+    down:`<div class="card" style="margin-bottom:14px"><div class="hero"><div class="h"><span class="dot bad"></span>Can't connect right now</div><div class="s" style="margin-bottom:14px">Tailscale went offline and is reconnecting. Connected AIs don't need to be reconnected; they'll keep working once it's back.</div><div class="btn s" onclick="go('remote')">Take a look</div></div></div>`,
+    local:`<div class="card" style="margin-bottom:14px">${row({t:'Only reachable nearby',s:'Sign in to Tailscale to connect from anywhere',r:'<span class="pill" onclick="setState(\'funnel\')">Open</span>'})}</div>`}[S.state];
+  const list=S.ais.length?S.ais.map((a,i)=>`<div class="row tap" onclick="cur=${i};go('ai')"><div class="tx"><div class="tt">${a.n}<span class="tag">${a.via}</span></div><div class="sub">${a.t}</div></div><span class="chev">›</span></div>`).join(''):'<div class="empty">No AIs connected yet.</div>';
   return `<div class="lab first">&nbsp;</div>${alert}
-  <div class="card">${row({t:'接一个新的 AI',s:'claude.ai、Manus、豆包工作…',go:'add'})}</div>
-  ${S.ais.length?`<div class="card" style="margin-top:14px">${row({t:'和 Mika 的对话',v:CONVS.length+' 段',go:'convs'})}</div>`:''}
-  <div class="lab">已接入的 AI</div><div class="card">${list}</div>
+   <div class="card">${row({t:'Connect a new AI',s:'claude.ai, Manus, Doubao Work…',go:'add'})}</div>
+   ${S.ais.length?`<div class="card" style="margin-top:14px">${row({t:'Conversations with Claire',v:CONVS.length+' chats',go:'convs'})}</div>`:''}
+   <div class="lab">Connected AIs</div><div class="card">${list}</div>
   ${other}`}},
 
-remote:{t:'远程连接',lv:'第 2 层 · 远程连接',now:'这条默认的路本身',what:'状态、地址、退出。三种样子：点了进下一页的整行带 ›；点了做事的是右边灰胶囊；会断开的用红字。',
- h:()=>`<div class="lab first">&nbsp;</div><div class="card">${row({t:S.state==='down'?'<span class="dot bad"></span>掉线了，正在重连':'<span class="dot"></span>任何地方都能连',s:'经 Tailscale · wangzan101@github'})}
- ${row({t:'地址',s:'<span class="mv" style="display:block">'+REMOTE+'</span>'})}</div>
- <div class="card" style="margin-top:14px">${row({t:'<span class="red">退出 Tailscale</span>',on:"setState(S.usb||S.wifi?'local':'new');toast('已退出');stack=['settings','home'];render()"})}</div>
- <div class="foot">退出后远程关上，网页版 AI 的授权一起撤销。</div>`},
+ remote:{t:'Remote connection',lv:'Level 2 · Remote connection',now:'This default path itself',what:'Status, address, sign out. Three shapes: a whole row that opens the next page carries ›; one that does something is a gray pill on the right; one that disconnects is in red.',
+  h:()=>`<div class="lab first">&nbsp;</div><div class="card">${row({t:S.state==='down'?'<span class="dot bad"></span>Offline, reconnecting':'<span class="dot"></span>Reachable from anywhere',s:'Via Tailscale · wangzan101@github'})}
+  ${row({t:'Address',s:'<span class="mv" style="display:block">'+REMOTE+'</span>'})}</div>
+  <div class="card" style="margin-top:14px">${row({t:'<span class="red">Sign out of Tailscale</span>',on:"setState(S.usb||S.wifi?'local':'new');toast('Signed out');stack=['settings','home'];render()"})}</div>
+  <div class="foot">After signing out, remote access closes and the web AI authorization is revoked as well.</div>`},
 
-ai:{t:'',lv:'第 2 层 · 一个 AI',now:'这个 AI 是怎么接的、在做什么',what:'上面一张卡说清它是谁；中间是它交来的对话；最下面红字移除。每个 AI 都能单独移除，经 USB 的拔线就断。',
- h:()=>{const a=S.ais[cur];if(!a)return '<div class="empty">已移除。</div>';
+ ai:{t:'',lv:'Level 2 · One AI',now:'How this AI is connected and what it is doing',what:'The top card says who it is; the middle shows the conversations it handed over; the bottom removes it in red. Each AI can be removed on its own; USB ones disconnect when unplugged.',
+  h:()=>{const a=S.ais[cur];if(!a)return '<div class="empty">Removed.</div>';
   const mine=CONVS.filter(c=>c[1]===a.n);
-  return `<div class="lab first">&nbsp;</div><div class="card">${row({t:'接入方式',v:a.via})}${row({t:'怎么接的',v:a.how})}${a.host?row({t:'来自',v:a.host}):''}${row({t:'第一次接入',v:a.first})}${row({t:'最近',v:a.t.replace('用过','')})}</div>
-  <div class="lab">它交来的对话</div><div class="card">${mine.length?mine.map(c=>row({t:c[0],s:c[2],go:'nop'})).join(''):'<div class="empty">还没有交来对话。</div>'}</div>
-  ${a.via==='USB'?'<div class="foot" style="padding-top:18px">经数据线连着的，拔线就断。</div>':`<div class="card" style="margin-top:22px">${row({t:'<span class="red">移除 '+a.n+'</span>',on:"S.ais.splice(cur,1);toast('已移除');goBack()"})}</div><div class="foot">移除后它立刻不能再用 Mika，交来的对话留着。</div>`}`}},
+   return `<div class="lab first">&nbsp;</div><div class="card">${row({t:'Connection type',v:a.via})}${row({t:'How it connects',v:a.how})}${a.host?row({t:'From',v:a.host}):''}${row({t:'First connected',v:a.first})}${row({t:'Last used',v:a.t.replace('used','')})}</div>
+   <div class="lab">Conversations it handed over</div><div class="card">${mine.length?mine.map(c=>row({t:c[0],s:c[2],go:'nop'})).join(''):'<div class="empty">No conversations handed over yet.</div>'}</div>
+   ${a.via==='USB'?'<div class="foot" style="padding-top:18px">Connected via cable; unplug it and it disconnects.</div>':`<div class="card" style="margin-top:22px">${row({t:'<span class="red">Remove '+a.n+'</span>',on:"S.ais.splice(cur,1);toast('Removed');goBack()"})}</div><div class="foot">Once removed, it can no longer use Claire, and the conversations it handed over stay.</div>`}`}},
 
-convs:{t:'和 Mika 的对话',lv:'第 2 层 · 对话',now:'接入的 AI 交给 Mika 的事',what:'和侧栏里是同一段，点开就接着聊；灰字写是哪个 AI 交来的。',
+ convs:{t:'Conversations with Claire',lv:'Layer 2 · Conversations',now:'Things connected AIs handed over to Claire',what:'Same threads as in the sidebar; tap to continue chatting. Grey text shows which AI handed it over.',
  h:()=>`<div class="lab first">&nbsp;</div><div class="card">${CONVS.map(x=>row({t:x[0],s:x[1]+' · '+x[2],go:'nop'})).join('')}</div>`},
 
-add:{t:'接一个新的 AI',lv:'第 2 层 · 接一个新的',now:'先找到你的 AI，再照着编号做',what:'每块标题是产品名（找自己的 AI），下面一行灰字说怎么接，编号行一步一件事：左边做什么，中间是值，右边灰胶囊。',
+add:{t:'Connect a new AI',lv:'Layer 2 · Connect a new one',now:'Find your AI first, then follow the numbers',what:'Each block title is a product name (find your own AI); the gray line below explains how to connect; each numbered row is one step: what to do on the left, the value in the middle, a gray pill on the right.',
  h:()=>{
   const nc=()=>String(Math.floor(100+Math.random()*900))+' '+String(Math.floor(100+Math.random()*900));
   const step=(n,t,v,btn)=>`<div class="srow"><div class="num">${n}</div><div class="tx"><div class="tt" style="font-size:14.5px">${t}</div>${v?`<div style="margin-top:2px">${v}</div>`:''}</div>${btn}</div>`;
-  const need=`<div class="srow"><div class="num">!</div><div class="tx"><div class="tt" style="font-size:14.5px">要先打开远程连接</div></div><span class="pill" onclick="stack=['settings','home'];render()">去打开</span></div>`;
+  const need=`<div class="srow"><div class="num">!</div><div class="tx"><div class="tt" style="font-size:14.5px">Turn on remote connection first</div></div><span class="pill" onclick="stack=['settings','home'];render()">Turn it on</span></div>`;
   const card=(p,h,body)=>`<div class="card" style="margin-bottom:6px"><div class="head"><div class="p">${p.replace(/ /g,'&nbsp;')}</div><div class="h">${h}</div></div>${body}</div>`;
   const on=remoteOn();
-  return `<div class="lab first">找到你用的 AI</div>
-  ${card('claude.ai、Claude Desktop、Today','在它的「添加连接器」里填网址',on?
-    step(1,'复制网址','<span class="mv" style="display:block">'+REMOTE+'</span>','<span class="pill" onclick="toast(\'已复制网址\')">复制</span>')+
-    step(2,'授权页里输入授权码','<span class="big">'+S.code+'</span>',`<span class="pill" onclick="S.code='${nc()}';render()">换一个</span>`):need)}
-  <div class="foot" style="padding-bottom:12px">${on?'授权码用一次就换。':'网址要远程连接打开后才有。'}</div>
-  ${card('Manus、Claude Code、Codex','在对话里发给它，它自己连上',
-    step(1,'复制连接说明，发给它','<span class="sub">地址和访问令牌都在里面</span>','<span class="pill" onclick="toast(\'已复制连接说明\')">复制</span>'))}
-  <div class="foot" style="padding-bottom:12px">${on?'每次复制都带一个新的访问令牌，接上后在「已接入的 AI」里能单独移除。只发给你自己的 AI。':'说明里带着访问令牌，只发给你自己的 AI。没开远程时，它要和手机在同一网络里。'}</div>
-  ${card('WorkBuddy、豆包工作','在它的 MCP 或自定义连接器设置里填',on?
-    step(1,'服务器网址','<span class="mv" style="display:block">'+REMOTE+'</span>','<span class="pill" onclick="toast(\'已复制网址\')">复制</span>')+
-    step(2,'请求头名称','<span class="mv">Authorization</span>','<span class="pill" onclick="toast(\'已复制请求头名称\')">复制</span>')+
-    step(3,'请求头的值','<span class="mv">Bearer nkOZ4-…UCbM</span>','<span class="pill" onclick="toast(\'已复制请求头的值\')">复制</span>')+
-    `<div class="orsep"><span>要粘整段配置的，用这个</span></div><div class="srow alt"><div class="tx"><div class="tt" style="font-size:14.5px">MCP 配置（JSON）</div><div class="sub">网址和请求头都在里面</div></div><span class="pill" onclick="toast('已复制 MCP 配置')">复制</span></div>`:need)}
-  <div class="foot" style="padding-bottom:12px">请求头和配置里带访问令牌，别发给别人。传输类型选 HTTP。</div>
-  <div class="foot" style="padding-top:6px">没找到你的 AI？看它让你做什么：只填网址的用第一块，在对话里发一段话的用第二块，要填请求头或配置的用第三块。</div>`}},
+  return `<div class="lab first">Find the AI you use</div>
+  ${card('claude.ai, Claude Desktop, Today','Enter the URL in its "Add connector"',on?
+    step(1,'Copy the URL','<span class="mv" style="display:block">'+REMOTE+'</span>','<span class="pill" onclick="toast(\'URL copied\')">Copy</span>')+
+    step(2,'Enter the authorization code on the authorization page','<span class="big">'+S.code+'</span>',`<span class="pill" onclick="S.code='${nc()}';render()">New one</span>`):need)}
+  <div class="foot" style="padding-bottom:12px">${on?'The authorization code changes after each use.':'The URL only appears after remote connection is turned on.'}</div>
+  ${card('Manus, Claude Code, Codex','Send it in the chat; it connects on its own',
+    step(1,'Copy the connection instructions and send them to it','<span class="sub">The address and access token are both inside</span>','<span class="pill" onclick="toast(\'Connection instructions copied\')">Copy</span>'))}
+  <div class="foot" style="padding-bottom:12px">${on?'Each copy carries a new access token; once connected, you can remove it separately in "Connected AIs". Only send it to your own AI.':'The instructions include an access token, so only send them to your own AI. With remote off, it must be on the same network as the phone.'}</div>
+  ${card('WorkBuddy, Doubao Work','Fill in under its MCP or custom connector settings',on?
+    step(1,'Server URL','<span class="mv" style="display:block">'+REMOTE+'</span>','<span class="pill" onclick="toast(\'URL copied\')">Copy</span>')+
+    step(2,'Header name','<span class="mv">Authorization</span>','<span class="pill" onclick="toast(\'Header name copied\')">Copy</span>')+
+    step(3,'Header value','<span class="mv">Bearer nkOZ4-…UCbM</span>','<span class="pill" onclick="toast(\'Header value copied\')">Copy</span>')+
+    `<div class="orsep"><span>Pasting the whole config? Use this</span></div><div class="srow alt"><div class="tx"><div class="tt" style="font-size:14.5px">MCP config (JSON)</div><div class="sub">URL and header are both in here</div></div><span class="pill" onclick="toast('MCP config copied')">Copy</span></div>`:need)}
+  <div class="foot" style="padding-bottom:12px">The header and config contain the access token, so do not share them. Choose HTTP as the transport type.</div>
+  <div class="foot" style="padding-top:6px">Didn't find your AI? See what it asks you for: if it only wants a URL, use the first block; if it wants a message in the chat, use the second; if it needs headers or a config, use the third.</div>`}},
 
 
-other:{t:'其他连接方式',lv:'第 2 层 · 其他连接方式（降级）',now:'不经 Tailscale 的路',what:'开关是开关；进下一页的带 ›；说明只在卡片底下。',
- h:()=>`<div class="lab first">电脑在身边</div><div class="card">
- ${row({t:'经 USB 连接',s:'数据线连着、开了 USB 调试的电脑',r:`<div class="sw ${S.usb?'':'off'}" onclick="S.usb=!S.usb;if(S.usb&&(S.state==='new'||S.state==='funnel'))setState('local');else render()"></div>`})}
- ${row({t:'经 Wi-Fi 连接',s:'同一 Wi-Fi 或私有 VPN 里的电脑',r:`<div class="sw ${S.wifi?'':'off'}" onclick="S.wifi=!S.wifi;render()"></div>`})}
- ${S.wifi?row({t:'本机地址',s:'<span class="mv">http://192.168.1.23:8765</span>',r:'<span class="pill" onclick="toast(\'已复制地址\')">复制</span>'}):''}</div>
- ${S.wifi?'<div class="foot">Wi-Fi 连接不加密，只在家里、自己的热点这类信得过的网络里开。</div>':''}
- <div class="lab">不用 Tailscale 的远程</div><div class="card">${row({t:'自建网关',s:'自己有服务器时，代替 Tailscale',go:'gateway'})}</div>
- <div class="card" style="margin-top:22px">${row({t:'命令行和 Skill',s:'不走 MCP，给脚本直接派任务',go:'cli'})}</div>`},
+ other:{t:'Other connection methods',lv:'Layer 2 · Other connection methods (fallback)',now:'Routes that do not go through Tailscale',what:'Switches are switches; rows that open the next page have ›; notes only under the card.',
+ h:()=>`<div class="lab first">Computer nearby</div><div class="card">
+  ${row({t:'Connect via USB',s:'A computer connected by cable with USB debugging on',r:`<div class="sw ${S.usb?'':'off'}" onclick="S.usb=!S.usb;if(S.usb&&(S.state==='new'||S.state==='funnel'))setState('local');else render()"></div>`})}
+  ${row({t:'Connect via Wi-Fi',s:'A computer on the same Wi-Fi or private VPN',r:`<div class="sw ${S.wifi?'':'off'}" onclick="S.wifi=!S.wifi;render()"></div>`})}
+  ${S.wifi?row({t:'Local address',s:'<span class="mv">http://192.168.1.23:8765</span>',r:'<span class="pill" onclick="toast(\'Address copied\')">Copy</span>'}):''}</div>
+  ${S.wifi?'<div class="foot">Wi-Fi connections aren\'t encrypted — only turn this on in trusted networks like home or your own hotspot.</div>':''}
+  <div class="lab">Remote without Tailscale</div><div class="card">${row({t:'Self-hosted gateway',s:'Use your own server instead of Tailscale',go:'gateway'})}</div>
+  <div class="card" style="margin-top:22px">${row({t:'Command line and Skill',s:'Skip MCP and dispatch tasks straight to scripts',go:'cli'})}</div>`},
 
-gateway:{t:'自建网关',lv:'第 3 层 · 自建网关',now:'改用自建网关',what:'按钮在行右边；不能点时变淡，原因写在卡片底下。',
- h:()=>`<div class="lab first">&nbsp;</div><div class="card">${row({t:'改用自建网关',s:'自己有公网服务器时代替 Tailscale',r:`<span class="pill ${remoteOn()?'off':''}" onclick="toast('（进入配对页，不变）')">改用</span>`})}</div>
- <div class="foot">${remoteOn()?'现在远程用的是 Tailscale，先在「远程连接」里退出才能改用。':'网关把请求从你的服务器转到手机，需要先在服务器上部署。'}</div>`},
+gateway:{t:'Self-hosted gateway',lv:'Layer 3 · Self-hosted gateway',now:'Switch to self-hosted gateway',what:'The button sits on the right of the row; it fades when unavailable, and the reason is written below the card.',
+  h:()=>`<div class="lab first">&nbsp;</div><div class="card">${row({t:'Switch to self-hosted gateway',s:'Use your own public server instead of Tailscale',r:`<span class="pill ${remoteOn()?'off':''}" onclick="toast('(opens pairing page, unchanged)')">Switch</span>`})}</div>
+  <div class="foot">${remoteOn()?'Remote is currently using Tailscale — leave it in "Remote connection" first before switching.':'The gateway forwards requests from your server to the phone; you need to deploy it on the server first.'}</div>`},
 
-cli:{t:'命令行和 Skill',lv:'第 3 层 · 命令行和 Skill',now:'另一种入口，平时用不到',what:'一张卡两行：令牌带复制胶囊，文档带 ›；说明在卡片底下。',
- h:()=>`<div class="lab first">&nbsp;</div><div class="card">${row({t:'访问令牌',s:'<span class="mv">nkOZ4-…UCbM</span>',r:'<span class="pill" onclick="toast(\'已复制令牌\')">复制</span>'})}${row({t:'安装和命令文档',go:'nop'})}</div>
- <div class="foot">电脑上的 mika 命令直接给手机派任务、查状态、拿结果，适合脚本；加不了 MCP 但能跑命令的 Agent 装上 Skill 也能用。它不经前台、不进对话，能用 MCP 时优先用 MCP。</div>`},
+cli:{t:'Command line and Skill',lv:'Layer 3 · Command line and Skill',now:'Another entry point, rarely needed',what:'One card, two rows: the token has a copy pill, the docs have ›; the explanation is below the card.',
+  h:()=>`<div class="lab first">&nbsp;</div><div class="card">${row({t:'Access token',s:'<span class="mv">nkOZ4-…UCbM</span>',r:'<span class="pill" onclick="toast(\'Token copied\')">Copy</span>'})}${row({t:'Install and command docs',go:'nop'})}</div>
+  <div class="foot">The mika command on your computer assigns tasks to the phone, checks status and gets results directly — good for scripts; Agents that can't add MCP but can run commands can also use it by installing the Skill. It doesn't go through the foreground or into conversations, so prefer MCP when it's available.</div>`},
 
 
-nop:{t:'',lv:'',now:'（不在这次范围）',what:'这一页不变。',h:()=>`<div class="empty">这一页不在这次改动范围里。</div>`}
+nop:{t:'',lv:'',now:'(out of scope for this change)',what:'This page is unchanged.',h:()=>`<div class="empty">This page is not part of this change.</div>`}
 };
 
 function render(){

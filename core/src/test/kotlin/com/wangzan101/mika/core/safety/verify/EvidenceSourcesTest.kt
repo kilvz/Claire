@@ -3,7 +3,7 @@ package com.wangzan101.mika.core.safety.verify
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 沙箱任务、网页任务的依据不在手机屏幕上:命令输出、用户的回答同样是证据([Evidence.sources]),Grounding 照样核。 */
+/** Evidence for sandbox tasks and web tasks isn't on the phone screen: command output and the user's answers are equally evidence ([Evidence.sources]), and Grounding checks them just the same. */
 class EvidenceSourcesTest {
     private fun sandboxOnly(outputs: List<String>, facts: List<String> = emptyList()) =
         Evidence(freshOf(""), null, ledgerOf(outputs = outputs), listOf("第1步 run_command(wc -l data.csv) 生效"), protected = false, appOpened = false,
@@ -14,7 +14,7 @@ class EvidenceSourcesTest {
     @Test fun commandOutputGroundsTheAnswer() {
         val e = sandboxOnly(listOf("run_command「wc -l data.csv」退出码 0:\n1287 data.csv"))
         assertEquals(true, found("data.csv 有几行", "共 1287 行\n依据: 「1287 data.csv」", e))
-        // 输出里没有的数证不了
+        // Numbers that don't appear in the output can't be proven
         assertEquals(false, found("data.csv 有几行", "共 1300 行\n依据: 「1300 data.csv」", e))
     }
 

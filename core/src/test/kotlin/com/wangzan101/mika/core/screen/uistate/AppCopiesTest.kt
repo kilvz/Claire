@@ -142,7 +142,7 @@ class AppCopiesTest {
     }
 
     @Test fun copyEntriesCarryTheAppAccessStateToo() = runTest {
-        // 权限按包名记:分身里的那份和本来那份一样标出已禁用、允许共享屏幕
+        // Permissions are tracked per package name: the entry in the clone is marked the same as the original — disabled, screen sharing allowed
         val screen = object : ScreenPort by CopyScreen() {
             override val appAccess = AppAccessPolicy {
                 AppAccessState(blocked = setOf("com.example.chat"), shareAllowed = setOf("com.example.chat"))

@@ -10,7 +10,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 按键被系统以缺注入权限拒绝(#1107):不论是哪种按键动作,模型拿到的结果都说清原因、别重试和给用户的改法。 */
+/** Key injection denied by the system for missing inject permission (#1107): whatever the key action, the result the model receives states the cause, says not to retry, and gives the user a fix. */
 class KeyInjectDeniedTest {
     private val fix = "FIX: turn on USB debugging (Security settings)"
 
@@ -20,7 +20,7 @@ class KeyInjectDeniedTest {
 
     @Test
     fun failedKeyActionsBecomeKeyInjectDeniedWithTheFix() {
-        // 返回、按键、清空等各条按键路径失败时的原因各不相同,改写后都是同一个错误码
+        // Back, key, clear and other key paths each fail with different reasons; after rewriting they all share the same error code
         for (reason in listOf("action_failed", "input_not_sent")) {
             val r = KeyInjectDenied.annotate(ActionResult.Failed(reason, "original hint"), fix) as ActionResult.Failed
             assertEquals(KeyInjectDenied.REASON, r.reason)

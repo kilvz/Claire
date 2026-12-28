@@ -100,7 +100,7 @@ class ScreenAccuracyTest {
         val s = openFields()
         val r = screen.typeText(s.named("7").ref, s.snapshotId, "咖啡") as ActionResult.Failed
         assertEquals("not_editable", r.reason)
-        // 告诉模型下一步能怎么做;前半句怎么说不管
+        // Tell the model what it can do next; the wording of the first half doesn't matter
         assertTrue("${r.hint}", r.hint?.endsWith("If this is a visible input box, give its point instead.") == true)
         // Nothing was tapped: the result is still 0
         assertTrue(screen.snapshot().elements.any { it.name == "0" })

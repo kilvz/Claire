@@ -4,7 +4,7 @@ display: Douyin
 packages: ["com.ss.android.ugc.aweme"]
 aliases: ["抖音", "抖音商城", "抖音电商", "douyin", "douyinshop"]
 sites: ["douyin.com"]
-open: 抖音
+open: Douyin
 pace: careful
 description: Short video, live streaming and shopping app
 ---

@@ -11,7 +11,7 @@ class ConditionOutcomeTest {
             ConditionOutcome.parse("""{"met":true,"evidence":"找到新消息"}"""))
         assertEquals(ConditionOutcome.Checked(false, null),
             ConditionOutcome.parse("```json\n{\"met\":false}\n```"))
-        // 模型先说一句再给 JSON、后面又补一句,照样读得出(和别处读模型 JSON 同一套:ModelJson)
+        // Model says something first, then gives JSON, then adds another sentence — still parseable (same as elsewhere for reading model JSON: ModelJson)
         assertEquals(ConditionOutcome.Checked(true, "降到 620"),
             ConditionOutcome.parse("我查了一下。\n{\"met\":true,\"evidence\":\"降到 620\"}\n以上。"))
         assertTrue(ConditionOutcome.parse("暂时没有") is ConditionOutcome.Error)
@@ -49,7 +49,7 @@ class ConditionOutcomeTest {
         assertFalse(Character.isHighSurrogate(v.last()))
     }
 
-    // 依据同样按字符截断:截断处落在 emoji 中间时不留下半个代理对
+    // Evidence is likewise truncated by characters: when the cut lands inside an emoji, no half surrogate pair is left behind
     @Test fun evidenceIsCutByCharactersNotCodeUnits() {
         val e = (ConditionOutcome.parse("{\"met\":true,\"evidence\":\"${"a".repeat(499)}${"😀".repeat(3)}\"}") as ConditionOutcome.Checked).evidence!!
         assertEquals(500, e.codePointCount(0, e.length))

@@ -89,7 +89,7 @@
     <string name="timeline_exported">Ishlitish miqdari xatirisi saqlandi</string>
     <string name="timeline_export_failed">Ishlitish miqdari xatirisini chiqarghili bolmidi, xatirining yenila bar-yoqluqini, tallan\'ghan orun\'gha yazghili bolidighan-bolmaydighanliqini tekshürüng.</string>
     <string name="timeline_export_run">Bu qëtimqi xatirini chiqirish</string>
-    <string name="timeline_export_run_hint">Bu qëtimqi ijraning qedemliri (sezgür uchurlar yoshurulghan), Mukaning yëqinqi agahlandurushliri we yimirilish xatiriliri zip qilip bolaqlinip hembehirlinidu, ëkran kesmilirini öz ichige almaydu.</string>
+    <string name="timeline_export_run_hint">Bu qëtimqi ijraning qedemliri (sezgür uchurlar yoshurulghan), Clairening yëqinqi agahlandurushliri we yimirilish xatiriliri zip qilip bolaqlinip hembehirlinidu, ëkran kesmilirini öz ichige almaydu.</string>
     <string name="timeline_export_run_failed">Bu qëtimqi xatirini chiqarghili bolmidi, xatire taziliwëtilgen bolushi mumkin.</string>
     <string name="timeline_running">Dawamlishiwatidu</string>
     <string name="timeline_step_limit">Qedem sani</string>

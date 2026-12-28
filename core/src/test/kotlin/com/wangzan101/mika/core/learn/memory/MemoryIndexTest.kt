@@ -71,10 +71,10 @@ class MemoryIndexTest {
 
     @Test fun tokenizeNonLatinWords() {
         assertEquals(listOf("не", "добавляй", "кинзу", "в", "суп"), Tokenize.terms("Не добавляй кинзу в суп"))
-        // 越南语 NFD 写法:组合附加符号要留在词里,不能被当成词边界
+        // Vietnamese NFD form: combining diacritics must stay inside the word, not be treated as word boundaries
         val nfd = Normalizer.normalize("rau mùi", Normalizer.Form.NFD)
         assertEquals(listOf("rau", nfd.substringAfter(' ')), Tokenize.terms(nfd))
-        // 汉字仍走两字切分,不会被并进相邻的拉丁词
+        // Han characters still use bigram splitting and are not merged into adjacent Latin words
         assertEquals(listOf("用", "didi", "打车"), Tokenize.terms("用DiDi打车"))
     }
 
@@ -113,7 +113,7 @@ class MemoryIndexTest {
         assertEquals(listOf(strong), hits.map { it.first })
     }
 
-    // 用户主动查找:同一个词在好几条里都有,也要都能列出来(相关性召回只认独占的词,设置页搜索不能这样)
+    // User-initiated lookup: the same word appears in several items, and all of them must be listed (relevance recall only counts exclusive words; settings-page search must not work that way)
     @Test fun lookupFindsEveryItemContainingTheSharedWord() {
         val home = mem("用户住在上海")
         val food = mem("用户喜欢上海菜")

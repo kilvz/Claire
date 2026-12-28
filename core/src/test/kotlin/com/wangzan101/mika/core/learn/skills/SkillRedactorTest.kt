@@ -49,7 +49,7 @@ class SkillValidateTest {
         assertEquals("too_long", SkillDrafter.validate(ok + "很".repeat(4000), setOf("phone_tap"), TOOLS.nameOf(Verb.RunBundledScript)))
     }
 
-    /** 引号里是小应用页面填进来的值(带着一对看不见的标记):按原字认,模型抄进草稿的那份照样换掉。 */
+    /** The quoted value is what the mini-app page filled in (carrying a pair of invisible markers): it is recognized by its literal text, and the copy the model writes into the draft is redacted all the same. */
     @Test fun quotedPageValueIsRedactedInTheModelsCopy() {
         val lits = SkillRedactor.literals("给「" + PageValues.mark("王小明") + "」发消息", emptyList())
         assertEquals(setOf("王小明"), lits)

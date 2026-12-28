@@ -15,7 +15,7 @@ class TriagePlannerTest {
 
     private fun snap(vararg r: NoticeRecord) = NoticeInbox.Snapshot(r.toList(), 0, 0, 0)
 
-    /** 这些用例按每个 App 每天 10 个名额写的(默认是 [TriagePlanner.SURFACE_CAP_PER_APP])。 */
+    /** These tests assume 10 slots per app per day (the default is [TriagePlanner.SURFACE_CAP_PER_APP]). */
     private fun planner() = TriagePlanner(zone = { ZoneOffset.UTC }, surfaceCap = 10)
 
     private val send = { pkg: String -> TriagePlan.Send(pkg) }

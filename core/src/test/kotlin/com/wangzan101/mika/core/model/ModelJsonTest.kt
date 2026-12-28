@@ -6,11 +6,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 各家模型交回 JSON 的样子不同:一个容忍的读法(读不出再问一次只要 JSON 见 RoleCallTest)。 */
+/** Different models return JSON in different shapes: one tolerant reader (if it can't be read, ask again for JSON only — see RoleCallTest). */
 class ModelJsonTest {
     private val verdict = """{"checks": [{"criterion": "电量", "status": "met", "quote": "86%"}], "verdict": "pass", "reason": "屏上有"}"""
 
-    // 数组和「只去代码块标记」走同一套容忍:前后带话、套代码块、字符串里有括号都读得出
+    // Arrays and "strip code fences only" share the same tolerance: surrounding chatter, wrapped code blocks, and brackets inside strings all parse
     @Test fun readsArraysAndFencedTextInTheSameShapes() {
         val rows = """[{"goal": "查 [余票]", "label": "查询"}, {"goal": "比价"}]"""
         for (shape in listOf(rows, "```json\n$rows\n```", "好的,计划如下:\n$rows\n以上。", "按 [goal, label] 的格式:$rows")) {

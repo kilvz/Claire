@@ -87,14 +87,14 @@ class PageScriptTest {
     @Test
     fun readsBlobUrlsTheSiteAlreadyRevoked() = runBlocking<Unit> {
         open("files.html")
-        // 网页常见的做法:生成网址、点下载、马上 revoke;下载监听交来网址时用网址已读不出
+        // Common web pattern: create a URL, click download, revoke it right away; by the time the download listener hands over the URL, it can no longer be read
         suspend fun revokedUrl(text: String) = Json.parseToJsonElement(js(
             "(function(){var u=URL.createObjectURL(new Blob(['$text'],{type:'text/csv'}));URL.revokeObjectURL(u);return u;})()",
         )).jsonPrimitive.content
         val first = page.readBlob(revokedUrl("a,b"), 1024) as PageScript.Blob.Ok
         assertEquals("a,b", String(first.bytes))
         assertEquals("text/csv", first.mime)
-        // 只装下载部分的脚本(用户浏览器用的)与读屏脚本同在一页时,也读得到
+        // The downloads-only script (the one the user's browser uses) can also read it when it shares a page with the screen-reading script
         val downloadsOnly = PageScript(tab, useDocumentStart = false, downloadsOnly = true)
         downloadsOnly.install()
         val second = downloadsOnly.readBlob(revokedUrl("c,d"), 1024) as PageScript.Blob.Ok
@@ -227,7 +227,7 @@ class PageScriptTest {
         assertEquals("disabled", els["b7"]!!.str("st"))
         assertEquals("expanded", els["b1"]!!.str("st"))
         assertNull(els["b2"]!!.str("st"))
-        // 别的网站的链接写全址;同一来源的只写路径
+        // Links to other sites use full URLs; same-origin links use only the path
         assertEquals("https://example.com/x", els["a8"]!!.str("u"))
         val own = tree().els().first { it.str("n") == "正文链接" }
         assertEquals("/assets/web-fixtures/long.html", own.str("u"))
@@ -332,7 +332,7 @@ class PageScriptTest {
         assertTrue(d.dialogs[0].joinToString(" ").contains("We use cookies"))
         val r = com.wangzan101.mika.core.cap.web.PageDigest.render(d, unfold = false)
         assertTrue(r.text, r.text.contains("# Rain expected tomorrow"))
-        // 列表块折成一行(那一行里的预览照常带前几项);别的行里没有它的条目。展开时每项各占一行
+        // The list block collapses into a single line (that line's preview still shows the first few items as usual); no other line contains its entries. When expanded, each item gets its own line
         val lines = r.text.lines()
         assertTrue(r.text, lines.any { it.startsWith("<<collapsed") && it.contains("More stories") })
         assertFalse(r.text, lines.any { !it.startsWith("<<collapsed") && it.contains("Story four") })
@@ -379,7 +379,7 @@ class PageScriptTest {
         val raw = page.tree()
         assertFalse(raw.contains("card-secret-6"))
         assertEquals("filled 13 chars", byId("card")!!.str("n"))
-        // 验证码框照常读值
+        // OTP field reads its value as usual
         assertTrue(raw.contains("otp-secret-4"))
         assertTrue(raw.contains("otp-area-secret-9"))
         // Verification after typing still compares against the value read back (only inside the app, never handed to the model)

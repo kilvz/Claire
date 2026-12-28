@@ -92,7 +92,7 @@ class VoiceCatalogViewModelTest {
         playAudio: suspend (ByteArray, String) -> Unit = { _, _ -> },
     ) = VoiceCatalogViewModel(env, VoiceAccountManager(env.catalog, testStore()), probe, scope, playAudio, io)
 
-    /** 录音一直等着 [gate],放开后才说出「hello」。 */
+    /** Recording waits on [gate] and only says "hello" after it is released. */
     private fun gatedProbe(env: VoiceModelEnvironment, gate: CompletableDeferred<Unit>) = VoiceModelProbe(
         env,
         startStt = { FakeSession(flow { gate.await(); emit(SpeechEvent.Final("hello")) }) },
@@ -353,7 +353,7 @@ class VoiceCatalogViewModelTest {
         assertEquals("hello mika", vm.transcripts.value[fp])
     }
 
-    /** 非实时识别的录音会话:电平和结果由测试推送,记录被 release / cancel 了几次。 */
+    /** Recording session for non-realtime recognition: levels and results are pushed by the test, and it records how many times release / cancel were called. */
     private class RecordingSession : SpeechSession {
         val events_ = kotlinx.coroutines.flow.MutableSharedFlow<SpeechEvent>()
         override val events: Flow<SpeechEvent> = kotlinx.coroutines.flow.channelFlow {
@@ -440,8 +440,8 @@ class VoiceCatalogViewModelTest {
     }
 
     /**
-     * 「保存并测试」在点按里同步开始测试:配置解析不出来(这里是借用的对话账号已经不在)时,开始测试这一步不能抛
-     * (抛在点按里就是闪退),三种能力都照样开测,原因在后台报出来,显示成失败。
+     * "Save and test" starts the test synchronously within the tap: when the config cannot be resolved (here the borrowed chat account no longer exists), the start-test step must not throw
+     * (throwing inside the tap handler means a crash), all three capabilities still start probing, the reason is reported in the background and shown as a failure.
      */
     @Test fun `a probe whose account cannot be resolved fails on screen instead of throwing`() = runTest {
         val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)

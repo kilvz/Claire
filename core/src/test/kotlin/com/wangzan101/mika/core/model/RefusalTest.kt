@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** 四家适配器的「内容被拒」,流式和非流式、带没带半截内容,都交成 ContentRefused,不落成空回复。 */
+/** All four adapters' "content refused" cases — streaming and non-streaming, with or without partial content — are all surfaced as ContentRefused, never as an empty reply. */
 class RefusalTest {
     private lateinit var server: MockWebServer
     private val caps = Capabilities(true, false, 32000, false)
@@ -34,7 +34,7 @@ class RefusalTest {
         refused { m.complete("s", user, emptyList()) }
         server.enqueue(json("""{"choices":[{"finish_reason":"stop","message":{"content":null,"refusal":"I can't help with that."}}]}"""))
         refused { m.complete("s", user, emptyList()) }
-        // 流里先吐了半截再被拦:半截不收
+        // Stream emitted partial content then got blocked: partial content is discarded
         server.enqueue(sse("""{"choices":[{"delta":{"content":"半"}}]}""", """{"choices":[{"delta":{},"finish_reason":"content_filter"}]}""", "[DONE]"))
         refused { m.completeStreaming("s", user, emptyList()) {} }
         server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"code":"content_filter","message":"filtered"}}"""))
@@ -59,7 +59,7 @@ class RefusalTest {
         val m = GeminiModel(server.url("/").toString(), "k", "m", caps, OkHttpClient())
         server.enqueue(json("""{"candidates":[{"content":{"parts":[{"text":"半"}]},"finishReason":"SAFETY"}]}"""))
         refused { m.complete("s", user, emptyList()) }
-        // 流式:提示词被拦的那帧只有 promptFeedback,不能当成断流去重试
+        // Streaming: the frame where the prompt is blocked contains only promptFeedback; it must not be treated as a dropped stream and retried
         server.enqueue(sse("""{"promptFeedback":{"blockReason":"SAFETY"}}"""))
         refused { m.completeStreaming("s", user, emptyList()) {} }
         server.enqueue(sse(

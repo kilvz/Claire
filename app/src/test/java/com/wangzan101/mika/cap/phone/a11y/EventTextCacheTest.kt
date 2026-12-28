@@ -54,16 +54,16 @@ class EventTextCacheTest {
         cache.record(10, "com.oem.calculator", "12", FakeEvent(1, "display"))
         cache.record(10, "com.oem.calculator", "12+34", FakeEvent(2, "display"))
 
-        // 仅入队时不触发源节点解析，避免阻塞事件回调线程
+        // Enqueueing alone does not trigger source node resolution, avoiding blocking the event callback thread
         assertEquals(0, resolves.get())
         assertTrue(disposed.isEmpty())
 
-        // 读屏遇到空文本节点时才懒解析并补出最新文本
+        // Only when the screen reader encounters an empty-text node does it lazily resolve and fill in the latest text
         assertEquals("12+34", cache.textFor("display", "com.oem.calculator"))
         assertEquals(2, resolves.get())
         assertEquals(listOf(1, 2), disposed)
 
-        // 后续无新事件时直接命中缓存，不再重复解析
+        // With no new events afterward, the cache is hit directly without resolving again
         assertEquals("12+34", cache.textFor("display", "com.oem.calculator"))
         assertEquals(2, resolves.get())
     }
@@ -77,7 +77,7 @@ class EventTextCacheTest {
             EventTextCache.Extraction.Update("12 + 3"),
             EventTextCache.extractText(AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED, listOf("12", "+", "3"), itemCount = 6),
         )
-        // 文本变化事件文字为空时必须视为清空，覆盖旧缓存
+        // When a text-changed event has empty text, it must be treated as a clear that overwrites the old cache
         assertEquals(
             EventTextCache.Extraction.Clear,
             EventTextCache.extractText(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, emptyList()),
@@ -86,7 +86,7 @@ class EventTextCacheTest {
             EventTextCache.Extraction.Clear,
             EventTextCache.extractText(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, listOf("   ")),
         )
-        // 选区变化事件：无文本且 itemCount <= 0 或显式空串视为清空；有 itemCount > 0 且未附带 text 则忽略，不误清旧文本
+        // Selection-changed event: no text with itemCount <= 0 or an explicit empty string is treated as a clear; itemCount > 0 without text is ignored so old text is not wrongly cleared
         assertEquals(
             EventTextCache.Extraction.Clear,
             EventTextCache.extractText(AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED, emptyList(), itemCount = 0),
@@ -114,11 +114,11 @@ class EventTextCacheTest {
         cache.record(10, "com.oem.calculator", "579", FakeEvent(1, "display"))
         assertEquals("579", cache.textFor("display", "com.oem.calculator"))
 
-        // 显式清空事件必须移除旧缓存，不能保留陈旧内容
+        // An explicit clear event must remove the old cache entry; stale content must not be retained
         cache.record(10, "com.oem.calculator", null, FakeEvent(2, "display"))
         assertNull(cache.textFor("display", "com.oem.calculator"))
 
-        // 清空后再写入新值可正常补盲
+        // After clearing, writing a new value can restore the fallback normally
         cache.record(10, "com.oem.calculator", "8", FakeEvent(3, "display"))
         assertEquals("8", cache.textFor("display", "com.oem.calculator"))
     }
@@ -130,7 +130,7 @@ class EventTextCacheTest {
         assertEquals("999", cache.textFor("display", "com.oem.calculator"))
         assertEquals("keep", cache.textFor("other", "com.other.app"))
 
-        // 清空事件若无法解析源节点，保守作废对应窗口缓存，但不影响其他窗口
+        // If a clear event cannot resolve the source node, conservatively invalidate the cache for that window only, without affecting other windows
         cache.record(10, "com.oem.calculator", null, FakeEvent(3, nodeKey = null, windowId = 10))
         assertNull(cache.textFor("display", "com.oem.calculator"))
         assertEquals("keep", cache.textFor("other", "com.other.app"))
@@ -138,7 +138,7 @@ class EventTextCacheTest {
 
     @Test fun respectsPrivacyBoundariesForPasswordSensitiveUiAndBlockedApps() {
         val access = AppAccessState(blocked = setOf("com.bank.app"))
-        // 密码事件跳过
+        // Password events are skipped
         assertFalse(
             EventTextCache.shouldCapture(
                 eventType = AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
@@ -149,7 +149,7 @@ class EventTextCacheTest {
                 access = access,
             ),
         )
-        // 敏感界面下跳过本应用与未知包名
+        // Skip this app and unknown package names on sensitive screens
         assertFalse(
             EventTextCache.shouldCapture(
                 eventType = AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
@@ -170,7 +170,7 @@ class EventTextCacheTest {
                 access = AppAccessState(),
             ),
         )
-        // 禁用包及存在禁用名单时的未知包名跳过
+        // Disabled packages and unknown package names are skipped when a disabled list exists
         assertFalse(
             EventTextCache.shouldCapture(
                 eventType = AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
@@ -191,7 +191,7 @@ class EventTextCacheTest {
                 access = access,
             ),
         )
-        // 允许的应用正常放行文本变化与选区变化
+        // Allowed apps pass text changes and selection changes normally
         assertTrue(
             EventTextCache.shouldCapture(
                 eventType = AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
@@ -219,15 +219,15 @@ class EventTextCacheTest {
         cache.record(10, "com.app.one", "visible", FakeEvent(1, "field", packageName = "com.app.one"))
         assertEquals("visible", cache.textFor("field", "com.app.one"))
 
-        // 源节点解析出 isPassword=true 时不仅不写入，还清除该节点旧值
+        // When the source node resolves to isPassword=true, not only is nothing written, but the node's old value is also cleared
         cache.record(10, "com.app.one", "secret123", FakeEvent(2, "field", packageName = "com.app.one", password = true))
         assertNull(cache.textFor("field", "com.app.one"))
 
-        // 源节点解析出受限包时不写入
+        // Nothing is written when the source node resolves to a restricted package
         cache.record(10, "com.app.blocked", "private", FakeEvent(3, "blockedField", packageName = "com.app.blocked", allowed = false))
         assertNull(cache.textFor("blockedField", "com.app.blocked"))
 
-        // 缓存后策略收紧（应用被禁用），读取时复核拦截并移除旧缓存
+        // After caching, the policy tightens (the app is disabled); reads re-check and block, removing the stale cache entry
         cache.record(10, "com.app.one", "cached", FakeEvent(4, "field", packageName = "com.app.one"))
         assertEquals("cached", cache.textFor("field", "com.app.one"))
         assertNull(cache.textFor("field", "com.app.one", allowRead = { it != "com.app.one" }))
@@ -243,13 +243,13 @@ class EventTextCacheTest {
         assertEquals("stale-in-w10", cache.textFor("display", "com.oem.calculator"))
         assertEquals("keep-in-w20", cache.textFor("other", "com.other.app"))
 
-        // 窗口 10 的清空事件先入队，随后连续涌入新事件把清空事件顶出队列
+        // The clear event for window 10 is enqueued first, then a burst of new events pushes it out of the queue
         cache.record(10, "com.oem.calculator", null, FakeEvent(3, "display", windowId = 10))
         cache.record(10, "com.oem.calculator", "fresh-b1", FakeEvent(4, "second", windowId = 10))
         cache.record(10, "com.oem.calculator", "fresh-b2", FakeEvent(5, "second", windowId = 10))
 
-        // 被丢弃的 3 号事件属于窗口 10：窗口 10 旧缓存立即作废，不再残留 stale-in-w10；
-        // 窗口 10 队列中存活的新事件（4/5）正常生效，窗口 20 不受影响
+        // The dropped event #3 belongs to window 10: window 10's old cache is invalidated immediately, so stale-in-w10 no longer lingers;
+        // The surviving new events (4/5) in window 10's queue take effect normally, and window 20 is unaffected
         assertNull(cache.textFor("display", "com.oem.calculator"))
         assertEquals("fresh-b2", cache.textFor("second", "com.oem.calculator"))
         assertEquals("keep-in-w20", cache.textFor("other", "com.other.app"))
@@ -309,7 +309,7 @@ class EventTextCacheTest {
         reader.start()
         assertTrue(enteredResolve.await(5, TimeUnit.SECONDS))
 
-        // 在工作线程解析 1 号事件期间，主线程写入并溢出窗口 10 的待解析队列
+        // While the worker thread resolves event #1, the main thread writes and overflows the pending-resolve queue for window 10
         cache.record(10, "com.oem.calculator", null, FakeEvent(2, "display", windowId = 10))
         cache.record(20, "com.other.app", "x", FakeEvent(3, "other", windowId = 20, packageName = "com.other.app"))
         cache.record(20, "com.other.app", "y", FakeEvent(4, "other", windowId = 20, packageName = "com.other.app"))
@@ -330,7 +330,7 @@ class EventTextCacheTest {
         cache.record(10, "com.app.a", "b", FakeEvent(2, "n2", windowId = 10, packageName = "com.app.a"))
         cache.record(10, "com.app.a", "c", FakeEvent(3, "n3", windowId = 10, packageName = "com.app.a"))
 
-        // maxEntries = 2：最旧的 n1 被淘汰，n2/n3 保留；跨包查询不会误命中
+        // maxEntries = 2: the oldest n1 is evicted, n2/n3 are kept; cross-package queries do not falsely hit
         assertNull(cache.textFor("n1", "com.app.a"))
         assertEquals("b", cache.textFor("n2", "com.app.a"))
         assertEquals("c", cache.textFor("n3", "com.app.a"))
@@ -357,28 +357,28 @@ class EventTextCacheTest {
         var calls = 0
         val fallback: () -> String? = { calls++; "579" }
 
-        // 节点自身有 text 时不查询补盲、不受干扰
+        // When the node has its own text, no fallback lookup is made and nothing interferes
         assertNull(ScreenReader.resolveFallbackText("123", null, isPassword = false, fallback = fallback))
         assertEquals(0, calls)
         assertEquals("123", ScreenReader.ownLabelFrom("123", null, "0", fallbackText = null))
 
-        // 节点自身有 contentDescription 时不查询补盲、不受干扰
+        // When the node has its own contentDescription, no fallback lookup is made and nothing interferes
         assertNull(ScreenReader.resolveFallbackText(null, "Result 123", isPassword = false, fallback = fallback))
         assertEquals(0, calls)
         assertEquals("Result 123", ScreenReader.ownLabelFrom(null, "Result 123", "0", fallbackText = null))
 
-        // 密码节点绝不查询补盲
+        // Password nodes never query the fallback
         assertNull(ScreenReader.resolveFallbackText(null, null, isPassword = true, fallback = fallback))
         assertEquals(0, calls)
 
-        // 节点自身无 text 与 contentDescription 时走事件补盲，且优于 hintText
+        // When the node has neither text nor contentDescription, the event fallback is used and takes precedence over hintText
         val fb = ScreenReader.resolveFallbackText("   ", "", isPassword = false, fallback = fallback)
         assertEquals(1, calls)
         assertEquals("579", fb)
         assertEquals("579", ScreenReader.ownLabelFrom("   ", "", "0", fallbackText = fb))
         assertFalse(ScreenReader.isShowingHint(false, null, null, "0", fallbackText = fb))
 
-        // 无补盲文本时回退到 hintText 并保持 showingHint=true
+        // Without fallback text, falls back to hintText and keeps showingHint=true
         assertEquals("0", ScreenReader.ownLabelFrom(null, null, "0", fallbackText = null))
         assertTrue(ScreenReader.isShowingHint(false, null, null, "0", fallbackText = null))
     }
@@ -387,7 +387,7 @@ class EventTextCacheTest {
         val resolvedIds = mutableListOf<Int>()
         val cache = newCache(onResolve = { resolvedIds += it.id })
 
-        // 主屏窗口 20 有用户输入事件，虚拟屏窗口 10 仅有自己的事件；窗口 10 读屏不应触发窗口 20 的 resolve
+        // Main-screen window 20 has a user input event, virtual-screen window 10 only has its own events; reading window 10 must not trigger resolve for window 20
         cache.record(20, "com.user.chat", "typing", FakeEvent(1, "chatInput", windowId = 20, packageName = "com.user.chat"))
         cache.record(10, "com.oem.calculator", "42", FakeEvent(2, "display", windowId = 10, packageName = "com.oem.calculator"))
         cache.record(EventTextCache.NO_WINDOW, "com.oem.calculator", "42+1", FakeEvent(3, "display", windowId = 10, packageName = "com.oem.calculator"))
@@ -395,17 +395,17 @@ class EventTextCacheTest {
         assertEquals("42+1", cache.textFor("display", "com.oem.calculator", windowId = 10))
         assertEquals(listOf(2, 3), resolvedIds)
 
-        // 窗口 10 再次查询时无待解析事件，不触发窗口 20 解析
+        // Querying window 10 again finds no pending events, so window 20 is not resolved
         assertNull(cache.textFor("emptyLayout", "com.oem.calculator", windowId = 10))
         assertEquals(listOf(2, 3), resolvedIds)
 
-        // 切回查询窗口 20 时才懒解析窗口 20 的积压事件
+        // Only when switching back to query window 20 are window 20's backlog events lazily resolved
         assertEquals("typing", cache.textFor("chatInput", "com.user.chat", windowId = 20))
         assertEquals(listOf(2, 3, 1), resolvedIds)
 
-        // 验证按窗口局部排空不会误清其他窗口尚未消费完的作废水位：
-        // 事件 4（较旧，暂挂窗口 30，解析后归属窗口 20）早于窗口 20 的未解析清空事件 5；
-        // 先排空窗口 20（记录窗口 20 作废水位），再排空窗口 10，最后排空窗口 30 时事件 4 仍须被拦截
+        // Verify that per-window local draining does not wrongly clear the invalidation watermark that other windows have not yet consumed:
+        // Event 4 (older, parked on window 30, resolves to window 20) precedes window 20's unresolved clear event 5;
+        // Draining window 20 first (recording window 20's invalidation watermark), then window 10, and finally window 30 must still block event 4
         cache.record(30, "com.user.chat", "stale-after-clear", FakeEvent(4, "chatInput", windowId = 20, packageName = "com.user.chat"))
         cache.record(20, "com.user.chat", null, FakeEvent(5, nodeKey = null, windowId = 20, packageName = "com.user.chat"))
         cache.record(10, "com.oem.calculator", "99", FakeEvent(6, "display", windowId = 10, packageName = "com.oem.calculator"))
@@ -435,7 +435,7 @@ class EventTextCacheTest {
         assertFalse(cache.isEmpty)
         assertEquals("123", cache.textFor("display", "com.oem.calculator", windowId = 10))
 
-        // 清空事件覆盖移除唯一缓存项后回到空缓存快路径
+        // After clearing event overrides and removing the only cache entry, returns to the empty-cache fast path
         cache.record(10, "com.oem.calculator", null, FakeEvent(2, "display", windowId = 10))
         assertNull(cache.textFor("display", "com.oem.calculator", windowId = 10))
         assertTrue(cache.isEmpty)
@@ -455,7 +455,7 @@ class EventTextCacheTest {
         var calls = 0
         val fallback: () -> String? = { calls++; "stale-event-text" }
 
-        // 节点已显式标出 isShowingHintText=true 时，绝不查询或回填历史事件文本，保持提示语语义一致
+        // When the node explicitly sets isShowingHintText=true, never query or backfill historical event text, keeping hint semantics consistent
         val fb = ScreenReader.resolveFallbackText(
             text = null,
             description = null,

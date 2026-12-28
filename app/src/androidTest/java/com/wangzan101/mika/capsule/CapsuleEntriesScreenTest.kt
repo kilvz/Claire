@@ -25,8 +25,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 设置 › 悬浮胶囊 › 点开胶囊后的入口:四格按存下的顺序列出,点一行换一个、读屏「下移」改顺序、长按说话开关,改了当场存下。
- * 读写的是手机上真的开关:测前记下,测完放回。
+ * Settings › Floating capsule › Entries shown after tapping the capsule: the four cells are listed in the saved order; tapping a row switches to another entry, the screen-reader "Move down" action reorders them, and the long-press-to-talk toggle is here; changes are saved immediately.
+ * Reads and writes the real toggles on the phone: recorded before the test and restored afterwards.
  */
 @RunWith(AndroidJUnit4::class)
 class CapsuleEntriesScreenTest {
@@ -66,7 +66,7 @@ class CapsuleEntriesScreenTest {
     }
 
     @Test fun deletedSavedTaskSaysWhatTheArcShowsInstead() {
-        // 第三格换进来的常用任务已经删了:扇形里用第一个还不在四格里的默认入口(问这一屏)代替,这一行照实写
+        // The saved task swapped into the third slot has been deleted: the arc substitutes the first default entry not already among the four slots (Ask this screen), and this row states that as-is
         flags.setCapsuleSlots(listOf(LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Talk), LaunchSlot(LaunchEntry.Saved, "gone-for-test"), LaunchSlot(LaunchEntry.Favorites)))
         show()
         assertEquals("已删除的常用任务", rowText(2))
@@ -76,7 +76,7 @@ class CapsuleEntriesScreenTest {
     @Test fun swappingASlotSavesIt() {
         show()
         compose.onNodeWithTag("capsule-entry-0").performClick()
-        // 已在四格里的不列:候选里没有「问这一屏」「说话」
+        // Entries already among the four slots are not listed: the candidates contain neither "Ask this screen" nor "Talk"
         compose.onNodeWithText("新对话").assertExists()
         assertTrue(compose.onAllNodesWithText("问这一屏").fetchSemanticsNodes().size == 1)
         compose.onNodeWithText("新对话").performClick()
@@ -90,12 +90,12 @@ class CapsuleEntriesScreenTest {
         val hasActions = SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)
         val first = compose.onNode(hasActions and hasAnyDescendant(hasText("打字"))).fetchSemanticsNode()
         val actions = first.config[SemanticsActions.CustomActions]
-        // 第一行只能下移,没有上移
+        // The first row can only move down, not up
         assertEquals(listOf("下移"), actions.map { it.label })
         compose.runOnUiThread { actions.single().action() }
         compose.waitUntil(5_000) { flags.capsuleSlots()[0] == LaunchSlot(LaunchEntry.AskScreen) }
         assertEquals(listOf(mine[1], mine[0], mine[2], mine[3]), flags.capsuleSlots())
-        // 最后一行只能上移
+        // The last row can only move up
         compose.waitForIdle()
         val last = compose.onNode(hasActions and hasAnyDescendant(hasText("常用任务"))).fetchSemanticsNode()
         assertEquals(listOf("上移"), last.config[SemanticsActions.CustomActions].map { it.label })

@@ -78,7 +78,7 @@ class AnthropicModelTest {
         assertEquals("adaptive", j["thinking"]!!.jsonObject.str("type"))
         assertEquals("summarized", j["thinking"]!!.jsonObject.str("display"))
         assertEquals("high", j["output_config"]!!.jsonObject.str("effort"))
-        // 输出上限不分开不开思考,都是同一个默认值(足够容纳思考 + 长工具调用)
+        // The output cap is the same default whether thinking is on or off (large enough for thinking + long tool calls)
         assertEquals("32000", j.str("max_tokens"))
 
         server.enqueue(ok("""{"content":[],"stop_reason":"end_turn"}"""))
@@ -94,7 +94,7 @@ class AnthropicModelTest {
         assertFalse(off.containsKey("output_config"))
     }
 
-    /** 输出上限取目录给的值(按窗口收紧);流里坏帧标成流内错误,走重试/换模型。 */
+    /** The output cap takes the catalog value (tightened by the window); bad frames in the stream are marked as in-stream errors and go through retry/model switch. */
     @Test fun maxTokensFollowsCatalogAndBadStreamFrameIsStreamFault() = runTest {
         server.enqueue(ok("""{"content":[],"stop_reason":"end_turn"}"""))
         AnthropicModel(server.url("/").toString(), "k", "claude-x", Capabilities(true, false, 200000, false, maxOutputTokens = 8192), OkHttpClient())
@@ -106,7 +106,7 @@ class AnthropicModelTest {
         assertTrue("$e", e is ModelError.BadResponse && ModelErrors.streamFault(e))
     }
 
-    // 列表写明了思考方式的:不接受自适应思考的模型不发档位,不接受关掉思考的不发 disabled(什么都不发,按服务端默认)
+    // The list specifies the thinking types: models that don't accept adaptive thinking get no effort level, and models that don't accept turning thinking off get no disabled (send nothing, use the server default)
     @Test fun sendsOnlyTheThinkingTypesTheModelAccepts() = runTest {
         repeat(4) { server.enqueue(ok("""{"content":[],"stop_reason":"end_turn"}""")) }
         model(reasoningEffort = "high", thinkingTypes = listOf("enabled", "disabled")).complete("s", user, emptyList())
@@ -327,7 +327,7 @@ class AnthropicModelTest {
         val overloaded = streamError("overloaded_error") as ModelError.Server
         assertEquals(529, overloaded.status)
         assertTrue(overloaded.message.orEmpty().contains("busy"))
-        // Anthropic 偶发的上游故障:按 5xx 走重试和备援,不算成回复读不懂。
+        // Occasional Anthropic upstream failures: treat as 5xx for retry and fallback, not as an unreadable reply.
         val apiError = streamError("api_error") as ModelError.Server
         assertEquals(500, apiError.status)
         assertEquals("busy", apiError.detail)

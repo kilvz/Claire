@@ -10,14 +10,14 @@ import org.junit.Test
 class UnlockFailureLineTest {
     @get:Rule val texts = ChineseTexts()
 
-    /** 已暂停:原句后补上去哪里重新保存凭据;所有来源都指向「手机操作」同一处。 */
+    /** Paused: append where to re-save credentials after the original line; all sources point to the same place, "Phone operations". */
     @Test
     fun pausedAppendsHowToResume() {
         val base = tr(R.string.device_local_unlock_failed)
         assertEquals(base + " " + tr(R.string.device_local_unlock_paused), unlockFailureLine(paused = true))
     }
 
-    /** 没暂停(占位没落或已清掉)时保持原句,不误导用户去重新保存凭据。 */
+    /** When not paused (placeholder never set or already cleared), keep the original line so users aren't misled into re-saving credentials. */
     @Test
     fun notPausedKeepsTheOriginalLine() {
         assertEquals(tr(R.string.device_local_unlock_failed), unlockFailureLine(paused = false))

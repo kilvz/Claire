@@ -238,7 +238,7 @@ class UpdateProbeTest {
         }
         val result = UpdateProbe.test(mirror, OkHttpClient(), api, releases, timeoutMs = 500)
         assertTrue(latestStarted.await(1, TimeUnit.SECONDS))
-        // 那页要 2 秒才读完,读完就有结果;拿到 null 就说明整段被时限截住,不再拿墙钟和 1.5 秒比
+        // That page takes 2 seconds to finish reading and produces a result once done; getting null means the whole thing was cut off by the timeout, so we no longer compare wall-clock time against 1.5 seconds
         assertNull(result)
     }
 

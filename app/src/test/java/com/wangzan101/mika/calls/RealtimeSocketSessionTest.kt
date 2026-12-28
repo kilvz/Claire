@@ -15,7 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 连接骨架自己的规则:阶段、发送队列、事件背压、关闭看门狗。协议一概用假的,socket 也是假的。 */
+/** Rules of the connection skeleton itself: phases, send queue, event backpressure, close watchdog. The protocol is entirely fake, and so is the socket. */
 class RealtimeSocketSessionTest {
     private class FakeSocket : WebSocket {
         val sent = mutableListOf<String>()
@@ -31,7 +31,7 @@ class RealtimeSocketSessionTest {
         override fun cancel() { cancelled++ }
     }
 
-    /** 最小的一种协议:开门发 hello,收到 ready 就绪,收到 bye 关 socket,别的文字原样交给上层;挂断时发 farewell。 */
+    /** A minimal protocol: send hello on open, become ready on ready, close the socket on bye, pass any other text to the upper layer as-is; send farewell on hangup. */
     private class Probe(rules: RealtimeSocketRules) : RealtimeSocketSession(rules) {
         val socket = FakeSocket()
         var ended = 0
@@ -122,7 +122,7 @@ class RealtimeSocketSessionTest {
         val keeping = Probe(rules(dropBufferedOnBackpressure = false)).apply { ready() }
         repeat(40) { keeping.text("e$it") }
         val kept = keeping.drain()
-        assertEquals(33, kept.size) // 缓冲的 32 个照常交完,再交失败
+        assertEquals(33, kept.size) // the 32 buffered events are delivered as usual, then the failure is delivered
         assertEquals(RealtimeEvent.AssistantTranscript("e31"), kept[31])
         assertEquals(RealtimeException.Kind.BACKPRESSURE, failure(kept).kind)
     }
@@ -136,7 +136,7 @@ class RealtimeSocketSessionTest {
         assertFalse(probe.sendPcm16(ByteArray(2)))
         withTimeout(2_000) { probe.awaitClosed() }
         assertEquals(1, probe.socket.cancelled)
-        // 本端挂断以后,缓冲里的事件不再交给上层
+        // after this side hangs up, buffered events are no longer delivered to the upper layer
         assertEquals(listOf(RealtimeEvent.Closed), probe.drain())
     }
 
@@ -183,7 +183,7 @@ class RealtimeSocketSessionTest {
         ending.listener.onClosing(ending.socket, 1000, "")
         assertEquals(listOf(1000), ending.socket.closeCodes)
         assertFalse(ending.sendPcm16(ByteArray(2)))
-        withTimeout(2_000) { ending.awaitClosed() } // 对端没把 socket 关上,看门狗到点断线
+        withTimeout(2_000) { ending.awaitClosed() } // peer never closed the socket, so the watchdog drops the connection on timeout
         assertEquals(1, ending.socket.cancelled)
 
         val staying = Probe(rules(closeTimeoutMs = 50, peerCloseStartsEnding = false)).apply { ready() }

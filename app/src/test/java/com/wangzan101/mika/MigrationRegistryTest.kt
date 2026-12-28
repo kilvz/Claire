@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 迁移登记表([Migrations])和代码对得上:每条登记的符号都还在它说的文件里,经表调用的都带着调用。 */
+/** The migration registry ([Migrations]) matches the code: every registered symbol still exists in the file it names, and anything invoked through the registry carries its invocation. */
 class MigrationRegistryTest {
     private val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "settings.gradle.kts").isFile }
 
@@ -28,7 +28,7 @@ class MigrationRegistryTest {
         assertEquals("名字不能重复", Migrations.all.size, Migrations.all.map { it.name }.toSet().size)
     }
 
-    /** 启动时在主线程上跑的那几件,先后顺序不能变:语音目录要先搬好,明文改写要在各存储读写之前。 */
+    /** The few things that run on the main thread at startup must keep their order: the voice directory must be moved first, and plaintext rewriting must happen before any storage reads or writes. */
     @Test fun startupMigrationsKeepTheirOrder() {
         assertEquals(listOf("legacy voice migration", "plain data migration"), Migrations.at(Migrations.Stage.Startup).map { it.name })
         assertEquals(listOf("personal assistant history import"), Migrations.at(Migrations.Stage.Chore).map { it.name })

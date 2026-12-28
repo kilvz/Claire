@@ -23,7 +23,7 @@ class CallFarewellPolicyTest {
             "嗯嗯，好的。好呀，谢谢您，那周五见。", "好的，谢谢您，再见！", "那麻烦您了，再见！",
             "好的，那我们到时候见。", "谢谢，明天见。", "那我先挂了，晚点再联系您，再见。", "好，回头见啦",
             "謝謝您，那周五見。", "好的，星期六见",
-            // 繁体的「週五」「週末」:同一个正则里别的繁体字形都认，这里的「週」原来漏了
+            // Traditional forms of "Friday" and "weekend": other traditional glyphs in the same regex were recognized, but the traditional character for "week" was originally missed.
             "謝謝您，那週五見。", "好的，那週末見。",
         ).forEach { assertTrue(it, CallFarewellPolicy.isAssistantClosing(it)) }
         listOf(
@@ -49,7 +49,7 @@ class CallFarewellPolicyTest {
     }
 
     @Test fun traditionalChineseReportedOrSuggestedClosingsAreNotAssistantClosings() {
-        // 转述别人的话、教对方怎么说,繁体写法和简体一样不算收尾
+        // Reporting someone else's words or teaching the other party what to say; traditional forms count the same as simplified and are not a closing
         val reported = listOf(
             "對方說，謝謝，我們先這樣吧。", "遇到推銷電話，您可以說：謝謝，我們就聊到這裡。",
             "舉例來說，謝謝您，那就先這樣。", "請跟對方說，我們先這樣吧。",
@@ -61,7 +61,7 @@ class CallFarewellPolicyTest {
     }
 
     @Test fun talkingUpToHereIsAClosingNotReportedSpeech() {
-        // 「就说到这里」是收尾,不能被「就说」当成教对方怎么说;简繁都认
+        // "Let's stop here" is a closing and must not be mistaken for teaching the other party what to say via "just say"; both traditional and simplified are recognized
         listOf("那我们就说到这里吧。", "好，那就说到这里。", "那我們就說到這裡吧。", "謝謝，我們先說到這裡。").forEach {
             assertTrue(it, CallFarewellPolicy.isAssistantClosing(it))
         }
@@ -113,7 +113,7 @@ class CallFarewellPolicyTest {
             assistant.filterNot(CallFarewellPolicy::isAssistantClosing).map { "assistant: $it" } +
                 caller.filterNot(CallFarewellPolicy::isExplicitCallerFarewell).map { "caller: $it" },
         )
-        // 「¡」后面跟着道别,前面有「等一下」、问句或同一句里别的话时照旧不算
+        // When "¡" is followed by a farewell but preceded by "wait a moment", a question, or other words in the same sentence, it still doesn't count
         listOf(
             "¡Espera, adiós!", "¿Ya puedo colgar? ¡Adiós!", "¡No cuelgues!",
             "En español se dice ¡adiós!", "Él dijo: ¡adiós!",
@@ -143,7 +143,7 @@ class CallFarewellPolicyTest {
     }
 
     @Test fun ambiguousForeignWordsAloneAreNotCallerFarewells() {
-        // 打招呼也说的(buen día、ciao、пока、失礼します),光一个挂断动词(可能在问或转述),都不当成要挂
+        // Greetings that double as farewells (buen día, ciao, пока, Japanese "shitsurei shimasu") and a lone hang-up verb (which may be a question or reported speech) are not treated as hanging up
         listOf("Buen día", "Ciao!", "はい、失礼します", "Colgar", "Desligar", "Hang up", "Пока", "End the call",
             "خوش", "Xosh", "خوش آمدید", "Xosh kelibsiz").forEach {
             assertFalse(it, CallFarewellPolicy.isExplicitCallerFarewell(it))

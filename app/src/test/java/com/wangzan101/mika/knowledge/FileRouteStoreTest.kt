@@ -56,7 +56,7 @@ class FileRouteStoreTest {
         assertEquals("new", r.id); assertEquals(3, r.successes)
     }
 
-    /** 同一模板下走了同一条路(换了个新记录):之前对不上、停用的结论留着,不能靠换记录清零。 */
+    /** Same template, same path (with a new record): earlier mismatch and disabled conclusions are kept; they must not be reset by swapping records. */
     @Test fun samePathKeepsMissesAndDisabledOnDisk() {
         val dir = tmp.newFolder("routes")
         val store = FileRouteStore(dir)

@@ -67,9 +67,9 @@
     <string name="calls_msg_enable_first">ئاۋۋال AI تېلېفونىنى ئېچىڭ</string>
     <string name="calls_msg_prepare_when_idle">AI تېلېفونىنى سۆزلىشىش يوق ۋاقىتتا تەييارلاڭ</string>
     <string name="calls_msg_companion_unsupported">تېلېفون ھەمراھ ھالىتىگە Android 12 ۋە ئۇنىڭدىن يۇقىرى نەشر، ئاساسىي ئىشلەتكۈچى ۋە ئالاقە تىجارەتچىسى سۆزلىشىش ئىقتىدارى كېرەك</string>
-    <string name="calls_msg_allow_phone_permission">مۇكانىڭ تېلېفون ئىجازىتىگە يول قويۇڭ</string>
+    <string name="calls_msg_allow_phone_permission">Claireنىڭ تېلېفون ئىجازىتىگە يول قويۇڭ</string>
     <string name="calls_msg_prepare_busy">Android سۆزلىشىۋاتىدۇ ياكى بوش ئىكەنلىكىنى جەزملىگىلى بولمىدى، سەل تۇرۇپ قايتا تەييارلاڭ</string>
-    <string name="calls_msg_connect_helper_first">ئاۋۋال مۇكانىڭ ئىچكى ياردەمچىسىگە ئۇلاڭ</string>
+    <string name="calls_msg_connect_helper_first">ئاۋۋال Claireنىڭ ئىچكى ياردەمچىسىگە ئۇلاڭ</string>
     <string name="calls_msg_turned_off">AI تېلېفونى تاقالدى</string>
     <string name="calls_msg_turned_off_handled_by_system">AI تېلېفونى تاقالدى، تېلېفوننى سىستېما بىر تەرەپ قىلىدۇ</string>
     <string name="calls_msg_locked_turned_off">AI تېلېفونى تاقالدى، ئېكران قۇلۇپلانغان ھالەتتىكى تېلېفون قىلىش ئىجرا قىلىنمىدى</string>
@@ -107,7 +107,7 @@
     <string name="calls_msg_auto_answer_paused">ئاپتوماتىك تېلېفون ئېلىش ۋاقىتلىق توختىتىلغان</string>
     <string name="calls_msg_standby_start_on_calls_page">ئارقا سۇپىدا تەييار تۇرۇشنى تېلېفون بېتىدىن قوزغىتىڭ</string>
     <string name="calls_msg_standby_starting">ئارقا سۇپىدا تەييار تۇرۇش قوزغىلىۋاتىدۇ</string>
-    <string name="calls_msg_unobserved_call">Android سۆزلىشىۋاتىدۇ، لېكىن مۇكا بۇ سۆزلىشىشنىڭ قايتۇرما چاقىرىقىنى تېخى تاپشۇرۇۋالمىدى</string>
+    <string name="calls_msg_unobserved_call">Android سۆزلىشىۋاتىدۇ، لېكىن Claire بۇ سۆزلىشىشنىڭ قايتۇرما چاقىرىقىنى تېخى تاپشۇرۇۋالمىدى</string>
     <string name="calls_msg_auto_list_empty">ئاپتوماتىك تېلېفون ئېلىش تىزىملىكى قۇرۇق</string>
     <string name="calls_msg_device_audio_not_ready">ئۈسكۈنىنىڭ سۆزلىشىش ئۈنى تېخى تەييار ئەمەس</string>
     <string name="calls_msg_configuring">AI تېلېفونى سەپلىنىۋاتىدۇ</string>
@@ -127,11 +127,11 @@
     <string name="calls_msg_dtmf_result_failed">تېلېفون كۇنۇپكىسىنىڭ نەتىجىسىنى قايتۇرغىلى بولمىدى، سىستېمىغا قايتۇرۇپ بېرىلدى</string>
     <string name="calls_msg_session_ended">ھەقىقىي ۋاقىتلىق ئاۋاز سۆھبىتى ئاخىرلاشتى، تېلېفوننى سىستېما بىر تەرەپ قىلىدۇ</string>
     <string name="calls_msg_connection_lost">ھەقىقىي ۋاقىتلىق ئاۋاز ئۇلىنىشى ئۈزۈلدى، تېلېفوننى سىستېما بىر تەرەپ قىلىدۇ</string>
-    <string name="calls_msg_allow_phone_permission_system">مۇكانىڭ سىستېما ئىجازەتلىرىدىن تېلېفون ئىجازىتىگە يول قويۇڭ</string>
+    <string name="calls_msg_allow_phone_permission_system">Claireنىڭ سىستېما ئىجازەتلىرىدىن تېلېفون ئىجازىتىگە يول قويۇڭ</string>
     <string name="calls_msg_cannot_read_permission">تېلېفون ئىجازىتىنىڭ ھالىتىنى قايتا ئوقۇغىلى بولمىدى</string>
     <string name="calls_msg_cannot_read_dialer">سىستېمىنىڭ كۆڭۈلدىكى نومۇر باسقۇچىنى قايتا ئوقۇغىلى بولمىدى</string>
     <string name="calls_msg_cannot_save_permission_restore">تېلېفون ئىجازىتىنى ئەسلىگە قايتۇرۇش ئۇچۇرىنى ساقلىغىلى بولمىدى</string>
-    <string name="calls_msg_system_disallows_manage">بۇ سىستېما مۇكانىڭ ئالاقە تىجارەتچىسى سۆزلىشىشىنى باشقۇرۇشىغا يول قويمايدۇ</string>
+    <string name="calls_msg_system_disallows_manage">بۇ سىستېما Claireنىڭ ئالاقە تىجارەتچىسى سۆزلىشىشىنى باشقۇرۇشىغا يول قويمايدۇ</string>
     <string name="calls_msg_cannot_save_companion_restore">تېلېفون ھەمراھىنى ئەسلىگە قايتۇرۇش ئۇچۇرىنى ساقلىغىلى بولمىدى</string>
     <string name="calls_msg_companion_rejected">بۇ سىستېما تېلېفون ھەمراھىنى تىزىملاشنى قوبۇل قىلمىدى</string>
     <string name="calls_msg_dialer_changed">سىستېمىنىڭ كۆڭۈلدىكى نومۇر باسقۇچى ئۆزگەردى، سەپلەش توختىتىلدى</string>
@@ -223,7 +223,7 @@
     <string name="calls_msg_outgoing_service_unconfirmed">Android سىرتقا تېلېفون قىلىشنىڭ ئارقا سۇپا تېلېفون مۇلازىمىتى قوزغالغانلىقىنى جەزملىمىدى، نومۇر بېسىلمىدى</string>
     <string name="calls_msg_outgoing_service_unavailable">سىرتقا تېلېفون قىلىشنىڭ ئارقا سۇپا تېلېفون مۇلازىمىتىنى ئىشلەتكىلى بولمايدۇ، AI كېيىنكى مەشغۇلاتلارنى ئىجرا قىلمىدى</string>
     <string name="calls_msg_need_call_notifications">خالىغان ۋاقىتتا بىكار قىلىش ياكى ئۆتكۈزۈۋېلىش ئۈچۈن AI تېلېفون ئۇقتۇرۇشىنى ئېچىش كېرەك</string>
-    <string name="calls_msg_helper_not_connected">مۇكانىڭ ئىچكى ياردەمچىسى ئۇلانمىغان</string>
+    <string name="calls_msg_helper_not_connected">Claireنىڭ ئىچكى ياردەمچىسى ئۇلانمىغان</string>
     <string name="calls_msg_voice_config_unavailable_model">ھەقىقىي ۋاقىتلىق ئاۋاز سەپلىمىسىنى ئىشلەتكىلى بولمايدۇ، ئاۋاز مودېلىنى تەكشۈرۈڭ</string>
     <string name="calls_msg_voice_credentials_unavailable">ھەقىقىي ۋاقىتلىق ئاۋاز كىملىك ئۇچۇرىنى ئىشلەتكىلى بولمايدۇ، قايتا ساقلاڭ</string>
     <string name="calls_msg_two_way_audio_unavailable">بۇ ئۈسكۈنىنىڭ قوش يۆنىلىشلىك سۆزلىشىش ئۈنىنى ئىشلەتكىلى بولمايدۇ</string>

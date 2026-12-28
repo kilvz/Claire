@@ -20,7 +20,7 @@ class CallTaskDraftTemplateTest {
         assertEquals(PhoneCallScene.Restaurant, draft.sceneKind)
         assertEquals("13800000000", draft.number)
         assertEquals("楼下小馆", draft.contactName)
-        // 号码改成别的,联系人名不再跟着显示
+        // Change the number to a different one; the contact name is no longer shown with it
         draft.number = "13900000000"
         assertEquals("", draft.contactName)
     }

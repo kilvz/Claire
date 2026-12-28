@@ -4,7 +4,7 @@ display: BOSS Zhipin
 packages: ["com.hpbr.bosszhipin"]
 aliases: ["BOSS直聘", "Boss直聘", "boss直聘", "BOSS", "直聘", "bosszhipin"]
 sites: ["zhipin.com"]
-open: BOSS直聘
+open: BOSS Zhipin
 pace: careful
 description: Job hunting app for searching jobs, viewing details, talking to recruiters directly and sending résumés
 ---

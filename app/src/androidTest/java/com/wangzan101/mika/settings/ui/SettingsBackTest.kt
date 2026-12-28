@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** 设置子页的返回:回到进入时的那一层,而不是直接跳回设置首页。 */
+/** Back navigation from a settings subpage: return to the level you came from, rather than jumping straight back to the settings home page. */
 @RunWith(AndroidJUnit4::class)
 class SettingsBackTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -32,7 +32,7 @@ class SettingsBackTest {
 
     private val status = SystemStatus(34, BuiltinShellStatus.Running, AccessibilityState.On, notificationsAllowed = true)
 
-    /** [openPage] 是从别处直接打开的子页,比如侧栏的「常用任务」打开 [SettingsPage.Recommendations]。 */
+    /** [openPage] is a subpage opened directly from elsewhere, e.g. the sidebar's "Frequent tasks" opening [SettingsPage.Recommendations]. */
     private fun settings(openPage: SettingsPage? = null) {
         val store = ProviderStore(tmp.root, TrivialCipher())
         compose.setContent {
@@ -40,7 +40,7 @@ class SettingsBackTest {
         }
     }
 
-    /** 点一行:同名的组标题没有点击动作,跳过它。 */
+    /** Click a row: a group header with the same name has no click action, so skip it. */
     private fun open(text: String) {
         compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
     }
@@ -59,7 +59,7 @@ class SettingsBackTest {
 
     @Test
     fun screenOffSettingsLiveInPhoneOpsOnly() {
-        // 熄屏和锁屏时(自动解锁、电池、精确闹钟)在手机操作里
+        // Screen-off and lock-screen settings (auto-unlock, battery, exact alarms) live in Phone Ops
         settings(openPage = SettingsPage.PhoneOps)
         compose.onNodeWithText("熄屏和锁屏时").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("亮屏和解锁").performScrollTo().assertIsDisplayed()

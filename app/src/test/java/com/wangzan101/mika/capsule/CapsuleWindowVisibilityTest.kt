@@ -31,14 +31,14 @@ class CapsuleWindowVisibilityTest {
 
     @Test fun capsuleHidesWhileArcIsOpen() {
         assertEquals(false, capsuleWindowVisibility(false, false, false, arcOpen = true).capsule)
-        // 扇形收起:胶囊回来
+        // Arc collapsed: capsule returns
         assertEquals(true, capsuleWindowVisibility(false, false, false, arcOpen = false).capsule)
     }
 
     @Test fun capsuleReturnsAsSoonAsTheArcStartsClosing() {
-        // 收起动效还在放(扇形窗口还在):胶囊已经回来,按钮缩回它那里
+        // Collapse animation still playing (arc window still shown): capsule is already back, button retracts into it
         assertEquals(true, capsuleWindowVisibility(false, false, false, arcOpen = true, arcClosing = true).capsule)
-        // 从扇形点了状态入口:卡片出来之前胶囊照旧在
+        // Tapped the status entry from the arc: capsule stays as before until the card appears
         assertEquals(
             CapsuleWindowVisibility(capsule = true, card = true),
             capsuleWindowVisibility(expanded = true, cardOut = false, closing = false, arcOpen = true, arcClosing = true),
@@ -46,7 +46,7 @@ class CapsuleWindowVisibilityTest {
     }
 
     @Test fun capsuleStaysHiddenFromAnEntryTapUntilTheCardIsOut() {
-        // 点了去卡片的入口:扇形已经收起,卡片还没出来(在读盘、在排版),胶囊不回来闪一下
+        // Tapped the entry that opens the card: arc has collapsed, card not out yet (reading disk, laying out), capsule doesn't come back to flash
         assertEquals(
             CapsuleWindowVisibility(capsule = false, card = false),
             capsuleWindowVisibility(expanded = false, cardOut = false, closing = false, arcOpen = false, launching = true),
@@ -55,7 +55,7 @@ class CapsuleWindowVisibilityTest {
             CapsuleWindowVisibility(capsule = false, card = true),
             capsuleWindowVisibility(expanded = true, cardOut = false, closing = false, arcOpen = false, launching = true),
         )
-        // 卡片出来以后照常;往回缩时胶囊照常回来
+        // After the card appears, things work as usual; when it shrinks back, the capsule returns as usual
         assertEquals(
             CapsuleWindowVisibility(capsule = true, card = true),
             capsuleWindowVisibility(expanded = true, cardOut = true, closing = true, arcOpen = false, launching = false),

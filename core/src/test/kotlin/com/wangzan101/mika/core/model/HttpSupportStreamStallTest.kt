@@ -16,8 +16,8 @@ import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
 
 /**
- * 服务端在等上游时定时发 SSE 注释或空 `data:` 事件保活:字节一直在来,套接字的读超时永远不触发。
- * 只有保活、没有数据的流要在两倍读超时后按网络超时结束;数据之间夹着保活的健康流不受影响。
+ * Server sends periodic SSE comments or empty `data:` events as keep-alive while waiting on upstream: bytes keep arriving, so the socket read timeout never fires.
+ * A stream with only keep-alives and no data must end as a network timeout after twice the read timeout; a healthy stream with keep-alives interleaved between data is unaffected.
  */
 class HttpSupportStreamStallTest {
     private val servers = mutableListOf<KeepAliveSseServer>()
@@ -29,7 +29,7 @@ class HttpSupportStreamStallTest {
     private fun http(readTimeoutMs: Long = READ_TIMEOUT_MS) =
         OkHttpClient.Builder().readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS).build()
 
-    /** 一种协议:适配器、一段完整回复(前几件带文字,其余到终态;每件是它的 `data:` 行)和读完得到的文字。 */
+    /** One protocol: the adapter, a full reply (the first few items carry text, the rest run to a terminal state; each item is its `data:` line), and the text obtained after reading it all. */
     private class Protocol(
         val name: String,
         val build: (KeepAliveSseServer, OkHttpClient) -> StreamingChatModel,
@@ -74,14 +74,14 @@ class HttpSupportStreamStallTest {
     private fun KeepAliveSseServer.Sink.events(list: List<List<String>>): Boolean =
         list.fold(true) { ok, lines -> ok && event(*lines.toTypedArray()) }
 
-    /** 读循环在 OkHttp 的回调线程上抛出、协程恢复时又复制一份(栈恢复),原异常挂在 cause 上,所以顺着链找。 */
+    /** The read loop throws on OkHttp's callback thread, and the exception is copied again when the coroutine resumes (stack recovery); the original hangs off cause, so walk the chain. */
     private fun isReadTimeout(error: Throwable?): Boolean =
         generateSequence(error) { it.cause }.any { it is SocketTimeoutException }
 
     private fun chain(error: Throwable?): String =
         generateSequence(error) { it.cause }.joinToString(" <- ") { "${it::class.java.name}: ${it.message}" }
 
-    /** 每种协议各起一个服务,同时跑。 */
+    /** Start one server per protocol and run them concurrently. */
     private suspend fun each(
         script: (KeepAliveSseServer.Sink, Protocol) -> Unit,
         check: suspend (Protocol, KeepAliveSseServer, Long) -> Unit,
@@ -97,7 +97,7 @@ class HttpSupportStreamStallTest {
         }
     }
 
-    /** 只有保活(开头就是,或输出到一半之后)的流:两倍读超时后以网络超时结束,连接由客户端关掉。[keepAlive] 发一件保活。 */
+    /** Stream with only keep-alive (either right at the start, or after partial output): ends with a network timeout after twice the read timeout, and the client closes the connection. [keepAlive] sends one keep-alive. */
     private suspend fun assertOnlyKeepAliveTimesOut(keepAlive: KeepAliveSseServer.Sink.() -> Boolean) {
         val stalls = listOf(
             "开头只有保活" to { s: KeepAliveSseServer.Sink, _: Protocol -> while (keepAlive(s)) s.pause(50) },
@@ -121,20 +121,20 @@ class HttpSupportStreamStallTest {
         }
     }
 
-    /** 只有保活注释的流。 */
+    /** A stream with only keep-alive comments. */
     @Test fun keepAliveOnlyStreamTimesOutAtTwiceTheReadTimeout() = runBlocking {
         assertOnlyKeepAliveTimesOut { comment() }
     }
 
     /**
-     * 只有空 `data:` 事件的流(分帧层不交出这种事件):它不带内容,不能让停顿看门狗以为数据还在来,
-     * 否则网关一直保活、上游卡住时回复无限期挂着。
+     * A stream with only empty `data:` events (the framing layer does not emit such events): it carries no content, so it must not let the stall watchdog think data is still arriving,
+     * otherwise, when the gateway keeps sending keep-alives and the upstream is stuck, the reply hangs indefinitely.
      */
     @Test fun blankDataKeepAliveOnlyStreamTimesOutAtTwiceTheReadTimeout() = runBlocking {
         assertOnlyKeepAliveTimesOut { blankEvent() && blankEvent(spaced = true) }
     }
 
-    /** 数据之间夹着保活、间隔不超过读超时:照常读完。 */
+    /** Keep-alives interleaved between data, with gaps no longer than the read timeout: reads to completion as usual. */
     private suspend fun assertHealthyWithKeepAliveBetween(keepAlive: KeepAliveSseServer.Sink.() -> Unit) {
         each({ s, p ->
             (p.head + p.tail).forEach { lines ->
@@ -149,17 +149,17 @@ class HttpSupportStreamStallTest {
         }
     }
 
-    /** 数据之间夹着保活注释:照常读完。 */
+    /** Keep-alive comments between data: read through as usual. */
     @Test fun commentsBetweenDataLinesDoNotTimeOutAHealthyStream() = runBlocking {
         assertHealthyWithKeepAliveBetween { comment() }
     }
 
-    /** 数据之间夹着空 `data:` 事件:照常读完,空白事件不交出去、也不触发停顿。 */
+    /** Blank `data:` events between data: read through as usual; blank events are not emitted and do not trigger a stall. */
     @Test fun blankDataKeepAliveBetweenDataLinesDoesNotTimeOutAHealthyStream() = runBlocking {
         assertHealthyWithKeepAliveBetween { blankEvent() }
     }
 
-    /** 读超时为 0(不设超时)的客户端:保活再久也不限时,和以前一样。 */
+    /** Client with read timeout 0 (no timeout): keep-alive waits indefinitely, same as before. */
     @Test fun zeroReadTimeoutKeepsWaiting() = runBlocking {
         val p = protocols[0]
         val server = server {
@@ -173,7 +173,7 @@ class HttpSupportStreamStallTest {
         server.awaitClientClosed()
     }
 
-    /** 对照:服务端完全静默时仍由套接字读超时结束,这条路不变。 */
+    /** Control: when the server stays completely silent, the socket read timeout still ends it; this path is unchanged. */
     @Test fun silentStreamStillTimesOutByTheSocketReadTimeout() = runBlocking {
         val p = protocols[0]
         val server = server { }

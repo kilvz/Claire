@@ -105,7 +105,7 @@ class ChatSearchTest {
             compose.onAllNodesWithText("没有找到「没有这个词」").fetchSemanticsNodes().isNotEmpty()
         }
 
-        // 清空:列表回到平常的对话,清除按钮消失;还在搜索里(右边仍是「取消」,新对话按钮等退出搜索才回来)
+        // Clear: the list returns to the normal conversation list and the clear button disappears; still in search mode (the right side is still "Cancel", and the new chat button only comes back after exiting search)
         compose.onNodeWithTag("drawer-search-clear").performClick()
         compose.onNodeWithTag("drawer-search-clear").assertDoesNotExist()
         compose.onNodeWithText("搜索结果").assertDoesNotExist()

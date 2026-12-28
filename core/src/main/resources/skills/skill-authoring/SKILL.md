@@ -45,18 +45,18 @@ aliases: ["order coffee", "buy a cup of coffee"]
 9. Save with `skill_save`: markdown is the whole document, quote copies the user's own words from this task asking you to create or change the skill.
 10. Only an ok result counts as saved. Report back according to the result: what the skill is called, whether it is newly created or an existing one was changed, that it can be seen in "Settings › Memory & skills", and that it will be tried first the next time this class of things comes up.
 
-## 导入别处的技能
+## Importing skills from elsewhere
 
-- 用户给了链接(GitHub 仓库或目录、SKILL.md、zip,或 `owner/repo`):用 `skill_import`,source 抄用户写的链接。它原样保存(连同脚本、参考文件),放进「设置 › 技能」里直接开始试用,照结果告诉用户已经加上、可以在那里逐个关掉或删除;不要自己改写。仓库里技能很多时结果会列出来,问用户要哪几个再带上 skills 调一次。
-- 用户也可以在「设置 › 技能 › 导入技能」里自己粘链接、选文件或文件夹,告诉他们这条路也行。
-- 用户贴来的是一段笔记、流程,或明确要你「改写成 Mika 的技能」:才按上面的格式改写,用 `skill_save` 存。保留做法本身,去掉和这里无关的东西(别的软件的命令、手机上用不了的工具),内容有缺的小节按原意补一两句。原文里的账号、密码这类东西不要带进来。
+- User provided a link (GitHub repo or directory, SKILL.md, zip, or `owner/repo`): use `skill_import`, copy the link the user wrote into source. It is saved as-is (along with scripts and reference files), placed in 「设置 › 技能」 (Settings › Skills) and tried directly; based on the result, tell the user it has been added and can be individually disabled or deleted there; do not rewrite it yourself. When the repo has many skills, the result will list them; ask the user which ones they want and call again with skills.
+- Users can also paste a link, choose a file or folder themselves in 「设置 › 技能 › 导入技能」 (Settings › Skills › Import skill); tell them this route also works.
+- If what the user pasted is a note, workflow, or they explicitly ask you to "rewrite it into a Claire skill": only then rewrite it in the format above and save with `skill_save`. Keep the practice itself, remove things irrelevant here (commands for other software, tools unusable on a phone), and fill in sections with missing content with one or two sentences according to the original intent. Do not bring in things like accounts or passwords from the original text.
 
 ## How success is verified
 
-1. 用 `skill_save` 存:markdown 是整份文档,quote 抄用户这次要你建或改技能的原话。
-2. 结果 ok 才算存下。照结果告诉用户:技能叫什么、是新建还是改了已有的,在「设置 › 技能」里能看到,下次遇到这类事会先试用它。
-3. 结果失败时照原因改了再存一次;还是不行就如实说没存上、为什么,不要说已经建好。
-4. 改名、删除这里做不了:请用户在「设置 › 技能」里删掉旧的;要换名字就按新名字另存一份,再请用户删掉旧的。
+1. Save with `skill_save`: markdown is the entire document, quote copies the user's exact words for the skill they want you to create or change this time.
+2. Only an ok result counts as saved. Report back according to the result: what the skill is called, whether it is newly created or an existing one was changed, that it can be seen in 「设置 › 技能」 (Settings › Skills), and that it will be tried first the next time this class of things comes up.
+3. If the result fails, fix it according to the reason and save again; if it still doesn't work, honestly say it wasn't saved and why; do not say it has been created.
+4. Renaming and deleting cannot be done here: ask the user to delete the old one in 「设置 › 技能」 (Settings › Skills); to change the name, save a copy under the new name, then ask the user to delete the old one.
 
 ## When to stop and hand off
 

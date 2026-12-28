@@ -4,7 +4,7 @@ display: Kuaishou
 packages: ["com.smile.gifmaker"]
 aliases: ["快手", "Kuaishou", "kuaishou", "kwai"]
 sites: []
-open: 快手
+open: Kuaishou
 pace: careful
 description: Short video, live streaming, direct messages and Kuaishou stores
 ---

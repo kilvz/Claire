@@ -4,7 +4,7 @@ display: Meituan
 packages: ["com.sankuai.meituan"]
 aliases: ["美团", "Meituan"]
 sites: ["meituan.com"]
-open: 美团
+open: Meituan
 description: Food delivery, in-store group deals, hotels and travel, and other local-life services
 ---
 ## What it is

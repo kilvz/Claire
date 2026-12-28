@@ -4,7 +4,7 @@ display: Baijiahao
 packages: ["com.baidu.baijia"]
 aliases: ["百家号", "Baijiahao", "baijiahao", "百度百家号"]
 sites: []
-open: 百家号
+open: Baijiahao
 description: Baidu's content creator app for publishing posts and videos, managing works, and checking stats and earnings
 ---
 ## What it is

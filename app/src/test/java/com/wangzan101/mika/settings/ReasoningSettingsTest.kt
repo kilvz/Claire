@@ -56,7 +56,7 @@ class ReasoningSettingsTest {
         assertEquals("low", setups.last().reasoningEffort)
         s.modelFor(ModelRole.Main)
         assertEquals("high", setups.last().reasoningEffort)
-        // 当前主模型不支持的档位不发出去
+        // Don't send effort levels that the current main model doesn't support
         s.modelFor(ModelRole.Main, mainEffort = "max")
         assertNull(setups.last().reasoningEffort)
         assertEquals("high", s.roles.value.reasoningEffort(ModelRole.Main))

@@ -365,7 +365,7 @@ function screenStt() {
 function screenTts() {
   const vs = V(state.tts.v).voices;
   return `
-    <p class="lead">Reads text aloud. It is used both for reading replies aloud and for Mika's voice during calls.</p>
+    <p class="lead">Reads text aloud. It is used both for reading replies aloud and for Claire's voice during calls.</p>
     <div class="label">In use</div>
     ${nowCard('tts', 'speaker', 'Preview')}
     <div class="card" style="margin-top:10px">
@@ -406,7 +406,7 @@ function screenTalk() {
     <div class="label">Conversation pacing</div>
     <div class="card">
       ${row({ title: 'Detecting when the other party has finished', sub: `Silence of ${state.silence.toFixed(1)} s with no new words counts as finished`, right: `<input class="slider" style="width:120px" type="range" min="0.6" max="4" step="0.1" value="${state.silence}" oninput="state.silence=+this.value;this.closest('.row').querySelector('.s').textContent='Silence of '+(+this.value).toFixed(1)+' s with no new words counts as finished'">` })}
-      ${row({ title: 'Stop when the other party speaks', sub: 'If the other party talks while Mika is speaking, Mika stops and listens', right: sw(state.bargeIn, 'state.bargeIn=!state.bargeIn') })}
+      ${row({ title: 'Stop when the other party speaks', sub: 'If the other party talks while Claire is speaking, Claire stops and listens', right: sw(state.bargeIn, 'state.bargeIn=!state.bargeIn') })}
     </div>` : `
     <div class="label">Realtime voice models</div>
     <div class="card">${row({ icon: 'bolt', title: 'Realtime model', sub: selName('rt'), right: chev, tap: "go('rt')" })}</div>
@@ -579,7 +579,7 @@ function phoneOut() {
     <button class="btn ghost" onclick="toast('Listening… what you say is filled in above when you finish')">${ICON.mic.replace('<svg', '<svg width="16" height="16" style="vertical-align:-3px;margin-right:6px"')}Dictate the task</button>
     <button class="btn primary" onclick="go('phoneLive')">Review and dial</button>
     <div style="display:flex;justify-content:center;margin-top:8px"><button class="mini" style="background:none">Dial after lock</button></div>
-    <div class="foot">"Dictate the task" also goes through listen → think: you speak, Mika listens and fills in the task form above, and you review before dialing.</div>`;
+    <div class="foot">"Dictate the task" also goes through listen → think: you speak, Claire listens and fills in the task form above, and you review before dialing.</div>`;
 }
 
 const RECS = [
@@ -607,7 +607,7 @@ function screenPhoneRecord() {
     <div class="label">Transcript</div>
     <div class="card" style="padding:12px 14px;font-size:13.5px;line-height:1.8">
       <div style="color:var(--ink2)">Caller: Hi, you have a package…</div>
-      <div>Mika: Hello, I am the phone owner's assistant. Where can the package be left?</div>
+      <div>Claire: Hello, I am the phone owner's assistant. Where can the package be left?</div>
       <div style="color:var(--ink2)">Caller: I left it with security.</div></div>
     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" style="margin:0">Mark as handled</button><button class="btn ghost" style="margin:0">Call back with instructions</button></div>`;
 }
@@ -622,15 +622,15 @@ function screenPhoneLive() {
         `<span class="tag ${i === 0 ? 'good' : ''}" style="font-size:12px;padding:3px 10px">${s}${i === 0 ? ' · caller speaking' : ''}</span>`).join('')}</div>
     </div>
     <div class="card" style="padding:12px 14px;font-size:14px;line-height:1.8">
-      <div>Mika: Hello, I am the phone owner's assistant. He cannot take the call right now.</div>
+      <div>Claire: Hello, I am the phone owner's assistant. He cannot take the call right now.</div>
       <div style="color:var(--ink2)">Caller: Oh, I am delivering a package. Is anyone home?</div>
-      <div>Mika: No one is home right now. Could you leave it with security?</div>
+      <div>Claire: No one is home right now. Could you leave it with security?</div>
       <div style="color:var(--ink3)">Caller: Sure, then I will…</div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px">
       <button class="btn ghost" style="margin:0">Take over</button><button class="btn ghost" style="margin:0">Keypad</button>
       <button class="btn" style="margin:0;background:var(--bad);color:#fff">Hang up</button></div>
-    <div class="foot">The three cells at the top show whether Mika is listening, thinking or speaking. Only after the other party is silent for ${state.silence.toFixed(1)} s with no new words does Listen move to Think.</div>`;
+    <div class="foot">The three cells at the top show whether Claire is listening, thinking or speaking. Only after the other party is silent for ${state.silence.toFixed(1)} s with no new words does Listen move to Think.</div>`;
 }
 
 function screenPhoneSetup() {
@@ -649,9 +649,9 @@ function screenPhoneSetup() {
 
 function screenCallAudio() {
   return `
-    <p class="lead">How Mika listens and speaks on calls. Phones differ, so pick the mode this phone supports.</p>
+    <p class="lead">How Claire listens and speaks on calls. Phones differ, so pick the mode this phone supports.</p>
     <div class="card">
-      ${[['auto', 'Automatic', 'Picks automatically from system capabilities; falls back to redirected audio when detection fails'], ['direct', 'Direct call audio', 'Plays and records call audio directly; works on most phones'], ['redirect', 'Redirected call audio', 'Routes through the speaker and microphone; try this when the other party cannot hear Mika']].map(([k, t, s]) =>
+      ${[['auto', 'Automatic', 'Picks automatically from system capabilities; falls back to redirected audio when detection fails'], ['direct', 'Direct call audio', 'Plays and records call audio directly; works on most phones'], ['redirect', 'Redirected call audio', 'Routes through the speaker and microphone; try this when the other party cannot hear Claire']].map(([k, t, s]) =>
         `<div class="row tap" onclick="state.audioMode='${k}';state.ready.audio=false;render()"><div class="radio ${state.audioMode === k ? 'on' : ''}"></div><div class="txt"><div class="t">${t}</div><div class="s">${s}</div></div></div>`).join('')}
     </div>
     <button class="btn primary" onclick="state.ready.audio=true;toast('Recorded: both sides could hear each other');back()">After the test call, both sides could hear each other</button>
@@ -676,7 +676,7 @@ function screenPhoneTalk() {
   return `
     <div class="label">Greeting</div>
     <div class="card"><div class="field"><input value="${state.greeting}" oninput="state.greeting=this.value" placeholder="Leave empty · let the caller speak first"></div></div>
-    <div class="foot">Says this first when answering; when dialing, Mika opens according to the task form.</div>
+    <div class="foot">Says this first when answering; when dialing, Claire opens according to the task form.</div>
     <div class="label">Answering instructions</div>
     <div class="card">
       ${row({ title: 'Deliveries and takeout', sub: 'Ask where to leave it and whether a call back is needed; do not authorize anything', right: '<span class="pill ok">Long-term</span>' })}
@@ -785,7 +785,7 @@ const NOTES = {
     <tr><td>Voice</td><td>Realtime voice only; Volcano has to be configured separately</td><td>Defaults to the listen and speak from voice settings</td></tr>
     <tr><td>Greeting, length</td><td>"Call configuration" dialog in settings</td><td>Greeting moves into Answer; length moves into "What to say when answering"</td></tr></table></div>`,
   phoneLive: `<div class="note"><h3>⑫ In call</h3><ul>
-    <li>Whichever of the three cells "Listen / Think / Speak" is lit shows what Mika is doing right now, so a wait does not look like a freeze.</li>
+    <li>Whichever of the three cells "Listen / Think / Speak" is lit shows what Claire is doing right now, so a wait does not look like a freeze.</li>
     <li>The buttons are still "Take over / Keypad / Hang up".</li></ul></div>`,
   phoneSetup: `<div class="note"><h3>⑬ Setup checklist</h3><ul>
     <li>Listen and speak, phone permission and notifications, audio helper, test a real call, background standby: all listed in order on one page, each with its action button right beside it.</li>

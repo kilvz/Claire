@@ -73,7 +73,7 @@ class ManualControlExecutionTest {
         }
     }
 
-    // 模型单步、批里的步、回放、MCP 低层调用都有总时限:卡死的动作到点按 action_timeout 交回,不把任务一直挂住
+    // Model single steps, batch steps, replay, and low-level MCP calls all have an overall time limit: a hung action is handed back at action_timeout instead of hanging the task forever
     @Test fun aHungActionTimesOutForEveryOrigin() = runTest {
         for (origin in listOf(Origin.Model(1), Origin.Batch(1), Origin.Replay, Origin.McpTool(1))) {
             val screen = object : ScreenPort by FakeScreen() {
@@ -89,7 +89,7 @@ class ManualControlExecutionTest {
         }
     }
 
-    // 容器(do_each、phone_run 这类里面的动作各自有时限的)外层不套单步总时限,单步动作照套
+    // Containers (like do_each and phone_run, whose inner actions each have their own time limit) are not wrapped in the outer single-step time limit; leaf actions still are
     @Test fun containersAreNotCappedButLeafActionsAre() {
         val tools = toolDispatcher(FakeScreen())
         assertTrue(tools.boundedInside("do_each"))

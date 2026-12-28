@@ -83,17 +83,17 @@ class McpRpcTest {
     }
 
     @Test fun aRefusalFromMikaIsAToolError() {
-        desk.refuse = "Mika 还没设置模型"
+        desk.refuse = "Claire 还没设置模型"
         val r = post("""{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"mika_send","arguments":{"text":"approve"}}}""")
         assertEquals(200, r.status)
         val result = r.json()["result"]!!.jsonObject
         assertTrue(result["isError"]!!.jsonPrimitive.boolean)
-        assertEquals("Mika 还没设置模型", result["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content)
+        assertEquals("Claire 还没设置模型", result["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content)
         assertTrue(desk.sent.isEmpty())
     }
 
     @Test fun unknownToolIsAProtocolErrorNotAToolError() {
-        // 旧的任务工具已经不在了:按不认得的工具回协议错误
+        // The old task tool is gone: answer with a protocol error as for an unrecognized tool
         val r = post("""{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"mika_run_task","arguments":{"goal":"x"}}}""")
         assertEquals(200, r.status)
         assertEquals(McpRpc.INVALID_PARAMS, r.errorCode())
@@ -102,7 +102,7 @@ class McpRpcTest {
     }
 
     @Test fun withoutADeskTheProtocolAnswersWithNoTools() {
-        // 手机没接前台:握手、列工具照常应答,一件工具也没有;调用任何工具都是协议错误
+        // Phone not connected to the desktop: handshake and tools/list still respond, with zero tools; calling any tool is a protocol error
         val endpoints = com.wangzan101.mika.core.remote.RemoteEndpoints(FakeRemoteTasks(), "0.1.test", protocol = McpEndpoint)
         fun call(body: String) = endpoints.handle(HttpRequest("POST", "/mcp", mapOf("content-type" to "application/json"),
             body.toByteArray(), InetAddress.getLoopbackAddress()))

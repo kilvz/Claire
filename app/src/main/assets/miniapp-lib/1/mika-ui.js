@@ -1,48 +1,48 @@
 /*
- * Mika 小应用组件库第 1 版（设计稿 §8.2、§8.3）。页面经 https://lib.mika.local/1/mika-ui.js 引用。
- * 纯 JS 自定义元素，不联网、不引库、不用构建。行里的值一律当文字放进页面（textContent），从不当 HTML。
+ * Claire mini-app component library, version 1 (design §8.2, §8.3). Pages load it from https://lib.mika.local/1/mika-ui.js.
+ * Pure JS custom elements: no network, no dependencies, no build step. Values from rows are always inserted as text (textContent), never as HTML.
  *
- * ---- 桥的线上约定（原生一侧照此实现）----
- * 页面 → 原生：MikaBridge.call(id, method, argsJson)
- *   id      页面里唯一的字符串
+ * ---- Bridge wire protocol (the native side implements this) ----
+ * Page → native: MikaBridge.call(id, method, argsJson)
+ *   id      unique string within the page
  *   method  run | query | schema | undo | toast | share | openFile | pickFile
- *   argsJson 一个 JSON 对象：
- *     run       {"action": "add", "params": {…}}            params 按名字给，money 给主单位的小数（12.5）
- *     query     {"sql": "SELECT …", "args": […]}             args 按顺序填 ?
+ *   argsJson is a JSON object:
+ *     run       {"action": "add", "params": {…}}            params by name; money is given as a decimal in the major unit (12.5)
+ *     query     {"sql": "SELECT …", "args": […]}             args fill ? in order
  *     schema    {}
- *     undo      {"batch": 12}                                按撤销编号撤销一批
- *               {"table": "entries", "row": 34}              按行撤销：撤销 _mika_log 里插入这一行的那一批
- *                                                            （行上没有批次号，来源标记靠这个；原生按 tbl、row、op = insert 取最新一批）
+ *     undo      {"batch": 12}                                undo a batch by its undo batch number
+ *               {"table": "entries", "row": 34}              undo by row: undo the batch that inserted this row into _mika_log
+ *                                                            (rows carry no batch number; the source badge relies on this; native looks up the latest batch with tbl, row, op = insert)
  *     toast     {"text": "…"}
- *     share     {"text": "…"} 或 {"path": "data/files 下的相对路径"}
+ *     share     {"text": "…"} or {"path": "relative path under data/files"}
  *     openFile  {"path": "…"}
- *     pickFile  {} 或 {"accept": "image/*"}
- * 原生 → 页面：执行 window.__mikaReply(id, json)；json 最好是 JSON 文字的字符串字面量（对象字面量也认）：
- *     {"ok": true, "value": …} 或 {"ok": false, "error": {"code": "…", "detail": "…"}}
- *   出错时 Promise 以 Error 拒绝，error.code、error.detail 照原样（组件给人看时，下面几个码换成宿主给的文字）。
- *   run 页面发起时另有几个码：
- *     needs_gesture  ask_mika 要用户刚点过页面才派（从按钮的点击里调，如 mika-ask）；页面自己调的回这个
- *     busy           这个小应用上一个 ai 动作还没跑完
- *     ai_timeout     ai 动作等模型超时
+ *     pickFile  {} or {"accept": "image/*"}
+ * native → page: execute window.__mikaReply(id, json); json should preferably be a JSON string literal (object literals are also accepted):
+ *     {"ok": true, "value": …} or {"ok": false, "error": {"code": "…", "detail": "…"}}
+ *   On error, the Promise rejects with an Error; error.code and error.detail are passed through as-is (when the component shows them to the user, the following codes are replaced with host-provided text).
+ *   When run is initiated by the page, there are a few additional codes:
+ *     needs_gesture  ask_mika is dispatched only if the user has just tapped the page (call it from a button click, e.g. mika-ask); returned when the page calls it itself
+ *     busy           the previous ai action in this mini app has not finished yet
+ *     ai_timeout     the ai action timed out waiting for the model
  *   value：
- *     run 写动作（insert/update/delete）、undo   {"batch": n, "op": "insert", "rows": [_id…], "note"?: "…"}
- *     run 查询、汇总动作                         {"columns": […], "rows": [{列: 值}…], "total": n}（money 是主单位的小数）
- *     run 其余动作（ask_mika、ai、script）        原生给什么就是什么，组件只看成功与否
- *     query    [{列: 值}…]（库里存的值，money 是主单位的百分之一的整数，12.5 存成 1250；最多 1,000 行）
- *     schema   {"tables": …, "actions": …}，和 app.json 里这两项同一个样子（省掉默认值的字段）；
- *              这台手机跑不了的动作多一个 "unavailable": "原因码"（没有沙箱时脚本动作是 "no_sandbox"）
+ *     run write actions (insert/update/delete), undo   {"batch": n, "op": "insert", "rows": [_id…], "note"?: "…"}
+ *     run query and aggregate actions                         {"columns": […], "rows": [{column: value}…], "total": n} (money is a decimal in the main unit)
+ *     run other actions (ask_mika, ai, script)        whatever the native side returns; the component only checks success or failure
+ *     query    [{column: value}…] (values as stored in the database; money is an integer in hundredths of the main unit, 12.5 is stored as 1250; at most 1,000 rows)
+ *     schema   {"tables": …, "actions": …}, the same shape as these two fields in app.json (fields with default values are omitted);
+ *              actions that cannot run on this phone have an extra "unavailable": "reason code" (without a sandbox, script actions are "no_sandbox")
  *     toast、share、openFile  null
- *     pickFile 存进 data/files/ 后的相对路径；用户取消时 null
- * 数据变了：原生执行 window.__mikaChanged()；mika.onChange(cb) 登记的回调逐个调用。
- * 宿主在页面加载前注入：:root 上的 --mika-bg/--mika-fg/--mika-accent/--mika-radius/--mika-font 和 window.mikaStrings（固定文字）。
- * window.mika 已经存在时（试跑、test.html 先放了假的）不再定义，组件直接用现成的。
+ *     pickFile the relative path after storing in data/files/; null if the user cancels
+ * Data changed: the native side executes window.__mikaChanged(); callbacks registered with mika.onChange(cb) are called one by one.
+ * The host injects before page load: --mika-bg/--mika-fg/--mika-accent/--mika-radius/--mika-font on :root and window.mikaStrings (fixed text).
+ * If window.mika already exists (during trial runs, or when test.html has placed a fake one first), it is not defined again; components use the existing one directly.
  */
 (function () {
   'use strict';
   if (window.__mikaUiLoaded) return;
   window.__mikaUiLoaded = true;
 
-  // ---------------------------------------------------------------- 桥
+  // ---------------------------------------------------------------- Bridge
 
   function bridgeError(code, detail) {
     var e = new Error(code + (detail ? ': ' + detail : ''));
@@ -119,9 +119,9 @@
 
   var mika = window.mika;
 
-  // ---------------------------------------------------------------- 文案、格式
+  // ---------------------------------------------------------------- Copy, formatting
 
-  // 宿主注入的 window.mikaStrings 缺哪个键就用这里的英文
+  // If a key is missing from the host-injected window.mikaStrings, use the English text here
   var FALLBACK = {
     submit: 'Submit',
     saved: 'Saved',
@@ -131,10 +131,10 @@
     undo: 'Undo this',
     undone: 'Undone',
     empty: 'No data yet',
-    byMika: 'Added by Mika',
+    byMika: 'Added by Claire',
     auto: 'Added automatically',
     imported: 'Imported',
-    asked: 'Sent to Mika',
+    asked: 'Sent to Claire',
     loadFailed: "Couldn't load",
     failed: 'Failed',
     chooseFile: 'Choose file',
@@ -143,12 +143,12 @@
     nextMonth: 'Next month',
     done: 'Done',
     cannotRun: "This phone can't run scripts",
-    needsTap: 'Tap a button to hand this to Mika',
+    needsTap: 'Tap a button to hand this to Claire',
     busy: 'Still working on the last one, try again in a moment',
     aiTimeout: 'No answer in time, please try again',
   };
 
-  // 给人看时换成文字的错误码（其余照原样显示 detail）
+  // Error codes replaced with text for human display (others show detail as-is)
   var FRIENDLY = { needs_gesture: 'needsTap', busy: 'busy', ai_timeout: 'aiTimeout' };
 
   function S(key) {
@@ -170,10 +170,10 @@
     try {
       var p = mika.ui && mika.ui.toast && mika.ui.toast(text);
       if (p && p.catch) p.catch(function () {});
-    } catch (e) { /* 提示失败不影响操作本身 */ }
+    } catch (e) { /* Toast failure does not affect the operation itself */ }
   }
 
-  /** 建一个元素；text 一律当文字放。 */
+  /** Create an element; text is always inserted as plain text. */
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -201,7 +201,7 @@
       : { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
 
-  /** 一格的显示文字：time 列的毫秒换成本地时间，bool 列换成 ✓ / ✗，其余原样（money 不再除，SQL 里已经换成主单位）。 */
+  /** Display text for one cell: convert milliseconds in time columns to local time, bool columns to ✓ / ✗, others as-is (money is no longer divided; SQL already converted it to the main unit). */
   function cellText(types, col, v) {
     if (v === null || v === undefined) return '';
     var t = types[col];
@@ -211,7 +211,7 @@
     return String(v);
   }
 
-  // ---------------------------------------------------------------- 表结构
+  // ---------------------------------------------------------------- Table structure
 
   var schemaPromise = null;
 
@@ -221,14 +221,14 @@
         s = s || {};
         return { tables: s.tables || {}, actions: s.actions || {} };
       }, function (e) {
-        schemaPromise = null; // 下次再试
+        schemaPromise = null; // retry next time
         throw e;
       });
     }
     return schemaPromise;
   }
 
-  /** 列名 → 类型；[table] 给了时它的列优先，其余表的同名列按出现先后。 */
+  /** Column name → type; when [table] is given, its columns take priority, then same-named columns from other tables in order of appearance. */
   function columnTypes(s, table) {
     var types = { _id: 'number', _created: 'time', _updated: 'time', _source: 'text' };
     var names = Object.keys(s.tables);
@@ -245,7 +245,7 @@
     return a && a.table && s.tables[a.table] ? a.table : null;
   }
 
-  /** SQL 最外层（不在括号、字符串里）第一个 FROM 后面的表名；不是本应用的表时为 null。 */
+  /** Table name after the first FROM at the outermost SQL level (not inside parentheses or strings); null if it is not this app's table. */
   function tableOfSql(s, sql) {
     if (!sql) return null;
     var text = sql.replace(/'(?:[^']|'')*'/g, ' ');
@@ -261,7 +261,7 @@
     return m && s.tables[m[1]] ? m[1] : null;
   }
 
-  /** 查询动作的结果换成行对象：{columns, rows} 里 rows 可以是对象也可以是数组。 */
+  /** Convert a query action's result into row objects: in {columns, rows}, rows may be objects or arrays. */
   function rowsOf(value) {
     if (Array.isArray(value)) return value;
     if (!value || !Array.isArray(value.rows)) return [];
@@ -278,7 +278,7 @@
     return '"' + String(name).replace(/"/g, '""') + '"';
   }
 
-  // ---------------------------------------------------------------- 数据变了重新查
+  // ---------------------------------------------------------------- re-query when data changes
 
   var live = new Set();
   var hooked = false;
@@ -300,7 +300,7 @@
     }
   }
 
-  // ---------------------------------------------------------------- 基类
+  // ---------------------------------------------------------------- Base class
 
   class Component extends HTMLElement {
     connectedCallback() {
@@ -322,7 +322,7 @@
       return v === null ? '' : v.trim();
     }
 
-    /** 取数（fetchData）→ 画（render）；后发的请求先回来时丢掉先发的。取数和画时出的错都显示在组件里。 */
+    /** Fetch (fetchData) → render; if a later request returns first, discard the earlier one. Errors from both fetching and rendering are shown inside the component. */
     load() {
       var token = this._token = (this._token || 0) + 1;
       var self = this;
@@ -331,7 +331,7 @@
       }).catch(function (e) {
         if (token !== self._token) return;
         console.warn(self.localName, e);
-        // 带上错误码：页面写错（no_table、sql_error…）时一眼能看出是哪种
+        // Include the error code: makes it obvious at a glance which kind of page mistake it is (no_table, sql_error…)
         var text = e && e.code ? e.code + (e.detail ? ': ' + e.detail : '') : detailOf(e);
         self.replaceChildren(el('div', 'mk-error', S('loadFailed') + ': ' + text));
       });
@@ -450,7 +450,7 @@
         if (del && row._id !== undefined && row._id !== null) main.appendChild(self.deleteButton(del, row._id));
         li.appendChild(main);
 
-        // 点开看这一行的全部列
+        // Tap to expand and see all columns of this row
         var details = el('dl', 'mk-row-details');
         details.hidden = true;
         visible.forEach(function (c) {
@@ -464,7 +464,7 @@
       this.replaceChildren(list);
     }
 
-    /** 删除要点两下：第一下变成「删除？」，3 秒内再点才删。 */
+    /** Delete requires two taps: the first turns it into "Delete?", and a second tap within 3 seconds deletes it. */
     deleteButton(action, id) {
       var b = el('button', 'mk-del', S('delete'));
       b.type = 'button';
@@ -555,7 +555,7 @@
       this.replaceChildren(form);
     }
 
-    /** 一个输入项：node 放进表单，read() 给参数值（undefined = 不填，用列的缺省值）。 */
+    /** One input item: node is placed in the form, read() gives the parameter value (undefined = leave blank, use the column's default). */
     input(name, decl, labelText) {
       var wrap = el('label', 'mk-field');
       var caption = el('span', 'mk-field-label', labelText);
@@ -638,7 +638,7 @@
           clear = function () { path = null; shown.textContent = ''; };
           return { name: name, node: wrap, read: read, clear: clear };
         }
-        default: // text 及其它
+        default: // text and others
           input = el('input');
           input.type = 'text';
           if (plainDefault !== undefined) input.defaultValue = String(plainDefault);
@@ -665,7 +665,7 @@
       var format = this.attr('format') || 'number';
       var text;
       if (v === null || v === undefined || v === '') text = '—';
-      else if (format === 'money') text = fmtNumber(v, 2); // SQL 里已经除以 100.0，这里不再换算
+      else if (format === 'money') text = fmtNumber(v, 2); // Already divided by 100.0 in SQL, no conversion needed here
       else if (format === 'number') text = fmtNumber(v);
       else text = String(v);
       var box = el('div', 'mk-stat');
@@ -675,7 +675,7 @@
     }
   }
 
-  // ---------------------------------------------------------------- mika-chart（canvas 自绘）
+  // ---------------------------------------------------------------- mika-chart (custom-drawn on canvas)
 
   var PIE_SLOTS = 8;
 
@@ -802,7 +802,7 @@
       lo = Math.floor(lo / step) * step;
       hi = Math.ceil(hi / step) * step;
 
-      // 左边留出纵轴刻度的宽度
+      // Reserve space on the left for the vertical axis tick labels
       var ticks = [];
       for (var t = lo; t <= hi + step / 2; t += step) ticks.push(t);
       var padL = 8 + Math.max.apply(null, ticks.map(function (v) { return ctx.measureText(fmtNumber(v)).width; }));
@@ -825,7 +825,7 @@
         ctx.fillText(fmtNumber(v), padL - 6, y);
       });
 
-      // 横轴：时间或数值且递增时按值摆放，否则等距
+      // X axis: place by value when time or numeric and increasing, otherwise evenly spaced
       var numericX = !bar && pts.every(function (p, i) {
         return typeof p.x === 'number' && isFinite(p.x) && (i === 0 || p.x >= pts[i - 1].x);
       }) && pts[pts.length - 1].x > pts[0].x;
@@ -837,7 +837,7 @@
         xOf = function (i) { return padL + (pts[i].x - x0) / (x1 - x0) * pw; };
       } else xOf = function (i) { return pts.length === 1 ? padL + pw / 2 : padL + i / (pts.length - 1) * pw; };
 
-      // 横轴标签：从左往右放，和上一个重叠的跳过
+      // X-axis labels: place left to right, skip any that overlap the previous one
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       var self = this;
@@ -898,7 +898,7 @@
 
     drawPie(ctx, w, h, c) {
       var self = this;
-      // 负数和 0 画不进饼里；超过 8 块的并进「其他」
+      // Negative values and 0 can't be drawn in a pie; more than 8 slices are merged into "Other"
       var pts = this._data.points.filter(function (p) { return p.y > 0; });
       if (pts.length > PIE_SLOTS) {
         var sorted = pts.slice().sort(function (a, b) { return b.y - a.y; });
@@ -938,7 +938,7 @@
       this._pie = { cx: cx, cy: cy, r: r };
     }
 
-    /** 点一下图：下面一行显示点到的那个值。 */
+    /** Tap the chart: the line below shows the value that was tapped. */
     tap(ev) {
       var rect = this._canvas.getBoundingClientRect();
       var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
@@ -1014,7 +1014,7 @@
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function dayKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 
-  /** 日期列的值换成 yyyy-MM-dd：date 列本来就是，time 列是毫秒。 */
+  /** Convert date column values to yyyy-MM-dd: date columns already are, time columns are in milliseconds. */
   function toDayKey(v) {
     if (v === null || v === undefined) return null;
     if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
@@ -1066,7 +1066,7 @@
       next.addEventListener('click', function () { self.shift(1); });
 
       var grid = el('div', 'mk-cal-grid');
-      // 周一开头；星期几的名字按页面语言
+      // Week starts on Monday; weekday names follow the page language
       for (var w = 0; w < 7; w++) {
         grid.appendChild(el('div', 'mk-cal-wd', new Date(2024, 0, 1 + w).toLocaleDateString(lang(), { weekday: 'narrow' })));
       }
@@ -1126,7 +1126,7 @@
       var action = s.actions[name];
       var b = el('button', 'mk-ask');
       b.type = 'button';
-      b.appendChild(el('span', 'mk-ask-mark', 'Mika'));
+      b.appendChild(el('span', 'mk-ask-mark', 'Claire'));
       b.appendChild(el('span', 'mk-ask-title', (action && action.title) || name));
       b.addEventListener('click', function () {
         var params;
@@ -1150,9 +1150,9 @@
   // ---------------------------------------------------------------- mika-run
 
   /**
-   * 跑一个脚本动作的按钮，文字是动作的 title；跑完提示脚本给的说明（note），没有说明时提示「完成了」。
-   * schema 里这个动作带着 unavailable（这台手机没有沙箱）时按钮置灰、旁边写明原因，点不了（设计稿 §7.5）。
-   * 只给脚本动作用：ai 动作的按钮要带「AI」标记（§13），不归它；动作名写错或不是脚本动作时当场报错，试跑就能看出来。
+   * Button that runs a script action, labeled with the action's title; after running, shows the note the script provides, or "Done" if there is no note.
+   * When the action in the schema has unavailable (this phone has no sandbox), the button is greyed out with the reason shown beside it and cannot be tapped (design doc §7.5).
+   * For script actions only: ai action buttons need an "AI" badge (§13) and are not handled here; a misspelled action name or a non-script action throws immediately, so a test run will reveal it.
    */
   class MikaRun extends Component {
     static get observedAttributes() { return ['action', 'params']; }
@@ -1192,7 +1192,7 @@
     }
   }
 
-  // ---------------------------------------------------------------- 注册
+  // ---------------------------------------------------------------- Registration
 
   var defs = {
     'mika-list': MikaList,

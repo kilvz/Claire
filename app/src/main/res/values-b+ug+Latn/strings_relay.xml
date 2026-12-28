@@ -20,7 +20,7 @@
     <string name="relay_failed">Tamamlanmidi, tor ötkili adrësi, tor we jüplesh kodini tekshürüng. Jüpleshni bikar qilish meghlup bolghanda, yiraqtin ziyaret qilish taqilip bolghan bolidu; qayta sinang yaki tor ötkilide bu tëlëfonni bikar qiling.</string>
     <string name="relay_pair_rejected">Tor ötkili bu jüplesh kodini ret qildi: xata toldurulghan, mudditi ötken yaki ishlitilip bolghan bolushi mumkin. Tor ötkilide jüplesh kodini qayta hasil qilip andin sinang.</string>
     <string name="relay_pair_rate_limited">Tor ötkili tapshuruwalghan jüplesh telipi bek köp bolghachqa, bu qëtimqisi ret qilindi. Bir minut kütüp qayta sinang.</string>
-    <string name="relay_incompatible">Muka bilen tor ötkilini mas këlidighan neshrge yëngilang</string>
+    <string name="relay_incompatible">Claire bilen tor ötkilini mas këlidighan neshrge yëngilang</string>
     <string name="relay_intro">Tor ötkili eslide Wi-Fi / yerlik tor arqiliq ewetilidighan CLI we MCP teleplirini tëlëfon\'gha yollap bërip, yiraqtin ziyaret qilishni emelge ashuridu. Ishlitishtin burun, tor ötkilini özingizning ammiwi tor mulazimëtirigha orunlashturushingiz kërek.</string>
     <string name="relay_web_new_code">Almashturush</string>
     <string name="relay_web_approved">Ijazet bërilgen waqit: %1$s</string>

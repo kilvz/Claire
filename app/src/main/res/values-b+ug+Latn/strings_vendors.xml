@@ -25,10 +25,10 @@
     <string name="vendor_test_reads_all">Bu Key ishliteleydighan barliq modëllar oqulidu</string>
     <string name="vendor_step_listing">Modël tizimliki oquluwatidu…</string>
     <string name="vendor_step_listed">%1$d modël oquldi</string>
-    <string name="vendor_step_catalog">Bu mulazimet teminligüchi modël tizimliki bermeydu, Mukaning ichki %1$d modëli ishlitilidu</string>
+    <string name="vendor_step_catalog">Bu mulazimet teminligüchi modël tizimliki bermeydu, Clairening ichki %1$d modëli ishlitilidu</string>
     <string name="vendor_step_trying">%1$s ning qoral chaqiralaydighan-chaqiralmaydighanliqi siniliwatidu</string>
     <string name="vendor_saved_title">Saqlandi · %1$d modël</string>
-    <string name="vendor_saved_catalog">Bu mulazimet teminligüchi modël tizimliki bermeydu, Mukaning ichki tizimliki ishlitildi.</string>
+    <string name="vendor_saved_catalog">Bu mulazimet teminligüchi modël tizimliki bermeydu, Clairening ichki tizimliki ishlitildi.</string>
     <string name="vendor_saved_main">Asasiy modël: %1$s</string>
     <string name="vendor_group_chat">Söhbetlisheleydu · %1$d</string>
     <string name="vendor_group_other">Bashqa ishlitish orunliri · %1$d</string>

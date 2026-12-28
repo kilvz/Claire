@@ -3,7 +3,7 @@ package com.wangzan101.mika.core.safety.gate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 币种按 Unicode 货币符号类认,不逐个列:付款闸、金额复核、核查共用这一处。 */
+/** Currencies are recognized by the Unicode currency symbol category rather than listed one by one: the payment gate, amount review, and verification all share this single place. */
 class CurrencyMarksTest {
     private fun amounts(text: String) = CurrencyMarks.AMOUNT.findAll(text).map(CurrencyMarks::value).toList()
 

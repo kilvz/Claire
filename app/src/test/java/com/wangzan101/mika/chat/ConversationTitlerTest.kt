@@ -108,7 +108,7 @@ class ConversationTitlerTest {
         assertEquals("附近的川菜", ConversationTitler.clean("「附近的川菜」"))
         assertEquals("附近的川菜", ConversationTitler.clean("标题：附近的川菜。"))
         assertEquals("Book train", ConversationTitler.clean("\"Book train\"\n多余的解释"))
-        // 超长的回复不是标题(在回答、解释或拒绝这句话):不收,不截一段凑数
+        // Overly long replies are not titles (when answering, explaining, or refusing): reject them, don't truncate a piece to make do
         assertNull(ConversationTitler.clean("一".repeat(40)))
         assertNull(ConversationTitler.clean("抱歉，我无法直接打开您设备上的设置，但可以告诉你怎么看"))
         assertEquals("一".repeat(16), ConversationTitler.clean("一".repeat(16)))
@@ -155,20 +155,20 @@ class ConversationTitlerTest {
 
     @Test fun mixedScriptTitleUsesDeterministicLimit() = runBlocking {
         for (cjk in listOf("界", "豈", "\uD840\uDC00")) {
-            // 含中日韩文字就按 16 算:超了不收
+            // Any CJK character counts as 16: reject if it exceeds the limit
             assertNull(cjk, ConversationTitler.generate(listOf(Titler("a".repeat(20) + cjk)), "帮我起个标题", language = "zh"))
             assertEquals(cjk, "a".repeat(10) + cjk, ConversationTitler.generate(listOf(Titler("a".repeat(10) + cjk)), "帮我起个标题", language = "zh"))
         }
     }
 
-    /** 轻量模型回答了这句话(不像标题)时换下一个模型起;都不像就不记,界面用第一句话。 */
+    /** When the lightweight model answers with a sentence (not a title), try the next model; if none look like a title, store nothing and let the UI use the first sentence. */
     @Test fun aReplyInsteadOfATitleFallsToTheNextModel() = runBlocking {
         val answering = Titler("抱歉，我无法直接打开您设备上的设置，不过你可以在设置里查看电池")
         assertEquals("查看电池状态", ConversationTitler.generate(listOf(answering, Titler("查看电池状态")), "打开设置看看电池"))
         assertNull(ConversationTitler.generate(listOf(answering), "打开设置看看电池"))
     }
 
-    /** 旧版手动标题也没有来源标记，长度刚好等于模型上限时仍要保留。 */
+    /** Legacy manual titles also lack a source marker; keep them when their length is exactly at the model limit. */
     @Test fun legacyAndRenamedTitlesAtTheLimitSurviveReopening() {
         val dir = tmp.newFolder("titles")
         val s = ConversationStore(dir)

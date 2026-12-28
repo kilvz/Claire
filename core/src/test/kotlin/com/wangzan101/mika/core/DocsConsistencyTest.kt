@@ -13,17 +13,17 @@ import java.io.File
  * Scope: README.md, every .md under docs/ (including the per-language READMEs in docs/readme/), eval/README.md, tools/sandbox/README.md.
  * Also, these same docs must not hard-code counts of things that change (how many built-in knowledge entries, tools, providers or eval tasks), see [docsDoNotHardCodeCounts].
  *
- * 只检查「整段反引号内容就是一个标识符」的写法;下面这些一律不查(规则,不是白名单):
- *  - 围栏代码块(```)整块不看;行内反引号里含空白的是命令或代码片段;
- *  - 含 < > * … { } ( ) = : " ' $ , ; | # 的是占位、通配、调用、键值、示例值;
- *  - 以 / ~ 开头的是设备或系统路径,含 :// 的是网址;
- *  - 路径:带 / 的,只有第一段是仓库根下真有的目录或文件才查(`files/sandbox/rootfs`、`read/system` 这类是运行时产物或分类名);
- *    不带 / 的,只有代码类扩展名(kt、py、xml 等)才查,json、md、txt 这类常是运行时产物;
- *    查的时候:根目录下直接存在,或「模块/包路径/文件」的简写(`app/task/X.kt`),或中间用 ... 省略(`core/.../X.kt`),或短文件名在仓库任意位置;
- *  - 类名:大驼峰且至少两个大写字母(`Mika` 这样的单词不当类名);在 core、app 的源码(含测试)里有 class/object/interface/typealias
- *    或 fun/val 声明、或同名文件;源码里从本仓库以外的包导入过的(安卓、JDK、库的类)不归本仓库管;
- *  - 工具名:只查「第一段是现有工具名的第一段」的 snake_case(`max_seconds` 这样的参数名不查),对照 [knownToolNames],
- *    那是工具注册处的名单,不是金样快照。
+ * Only checks the form where "the entire backtick span is a single identifier"; the following are never checked (these are rules, not a whitelist):
+ *  - Fenced code blocks (```) are skipped entirely; inline backticks containing whitespace are commands or code snippets;
+ *  - Anything containing < > * … { } ( ) = : " ' $ , ; | # is a placeholder, wildcard, call, key-value, or example value;
+ *  - Starting with / or ~ means a device or system path; containing :// means a URL;
+ *  - Paths: with /, only checked if the first segment is a directory or file that really exists at the repo root (`files/sandbox/rootfs`, `read/system` and the like are runtime artifacts or category names);
+ *    without /, only checked for code-like extensions (kt, py, xml, etc.); json, md, txt and the like are usually runtime artifacts;
+ *    When checking: exists directly at the root, or is a shorthand for "module/package path/file" (`app/task/X.kt`), or elided in the middle with ... (`core/.../X.kt`), or the short file name exists anywhere in the repo;
+ *  - Class names: UpperCamelCase with at least two uppercase letters (a word like `Claire` is not treated as a class name); must have a class/object/interface/typealias in core or app sources (including tests)
+ *    or a fun/val declaration, or a file of the same name; classes imported from packages outside this repo (Android, JDK, library classes) are not this repo's concern;
+ *  - Tool names: only check snake_case whose first segment is the first segment of an existing tool name (parameter names like `max_seconds` are not checked), against [knownToolNames],
+ *    which is the list at the tool registration site, not a golden snapshot.
  */
 class DocsConsistencyTest {
     private val root = File("..").canonicalFile
@@ -46,12 +46,12 @@ class DocsConsistencyTest {
     private val sourceText: String by lazy { sourceFiles.joinToString("\n") { it.readText() } }
     private val sourceNames: Set<String> by lazy { sourceFiles.map { it.nameWithoutExtension }.toSet() }
 
-    /** 源码里 class/object/interface/typealias 或 fun/val 声明过的名字。先扫一遍成集合,不为每个类名重扫整份源码。 */
+    /** Names declared in source as class/object/interface/typealias or fun/val. Scan once into a set instead of rescanning the whole source for each class name. */
     private val declaredNames: Set<String> by lazy {
         Regex("""\b(?:class|object|interface|typealias|fun|val)\s+(\w+)\b""").findAll(sourceText).map { it.groupValues[1] }.toSet()
     }
 
-    /** 从本仓库以外的包导入过的名字:`import a.b.C.D` 里第一段以后的每一段(C、D)。 */
+    /** Names imported from packages outside this repository: every segment after the first in `import a.b.C.D` (C, D). */
     private val outsideImportNames: Set<String> by lazy {
         Regex("""(?m)^import\s+(?!com\.wangzan101\.mika\.)([\w.]+)""").findAll(sourceText)
             .flatMap { it.groupValues[1].split('.').drop(1) }.filter { it.isNotEmpty() }.toSet()
@@ -75,7 +75,7 @@ class DocsConsistencyTest {
     private val notIdentifier = Regex("""[\s<>*…{}()=:"'$,;|#]""")
     private val pathExtensions = setOf("kt", "kts", "java", "md", "json", "xml", "txt", "yml", "yaml", "gradle", "toml", "properties", "py", "sh", "js", "html", "pro", "aidl", "cpp", "h")
     private val tool = Regex("""[a-z][a-z0-9]*(_[a-z0-9]+)+""")
-    // 状态码不是模型工具名,即使其前缀与工具相同;微信消息里的字段名、评测题的核对项类型(eval/README.md)也一样(不是发给模型的工具)。
+    // Status codes are not model tool names, even when their prefix matches a tool; the same goes for field names in WeChat messages and check-item types in eval questions (eval/README.md) — they are not tools sent to the model.
     private val nonToolNames = setOf("copy_not_found", "copy_not_opened", "task_progress", "image_item", "miniapp_has")
 
     /**
@@ -93,7 +93,7 @@ class DocsConsistencyTest {
      * Names of the computer/remote API, not tool names exposed to the model. `mika_` is now the prefix of our own tools,
      * so these remote call names in the docs can no longer pass automatically by "unknown prefix"; list them one by one.
      */
-    /** 电脑经 MCP / HTTP 调的工具名:从 core/mcp、core/remote 源码里的 `"mika_…"` 字面量取,新增工具不用再回来登记。 */
+    /** Tool names called by the computer via MCP / HTTP: taken from the `"mika_…"` literals in the core/mcp and core/remote sources, so new tools no longer need to be registered here. */
     private val mcpToolNames: Set<String> by lazy {
         listOf("mcp", "remote").asSequence().flatMap { File(root, "core/src/main/kotlin/com/wangzan101/mika/core/$it").walkTopDown() }
             .filter { it.extension == "kt" }
@@ -102,7 +102,7 @@ class DocsConsistencyTest {
 
     private val remoteApiNames: Set<String> by lazy {
         mcpToolNames + setOf(
-            // 电脑侧控制 API 的名字(不是发给模型的工具);`task_` 因 task_memory_* 成了工具前缀后也要逐个列出。
+            // Names of the computer-side control APIs (not tools sent to the model); `task_` must also be listed individually since task_memory_* made it a tool prefix.
             "task_steer", "task_id", "task_recovery", "task_files", "task_interrupted", "task_result_v2",
             "miniapp_import", "run_export_chunks",
         )
@@ -126,8 +126,8 @@ class DocsConsistencyTest {
     private fun pathExists(rel: String): Boolean {
         val clean = rel.removePrefix("./").trimEnd('/')
         if (clean.isEmpty() || clean in runtimeOnly) return true
-        // 经过 build/、dist/ 这类目录的是构建产物,不在仓库里,不核对;
-        // 不能拿磁盘上有没有来判断,否则本机编译过就通过、CI 的干净检出就失败
+        // Paths passing through directories like build/ or dist/ are build artifacts, not in the repo, so skip checking;
+        // Don't judge by whether it exists on disk, otherwise it passes after a local build but fails on a clean CI checkout
         if (clean.split('/').any { it in skipDirs }) return true
         val dir = rel.endsWith("/")
         // The "..." elision form: the head is a real directory prefix, the tail is the end of some file path (the extension may be left off)
@@ -227,7 +227,7 @@ class DocsConsistencyTest {
     }
 
     @Test fun buildOutputsAreNotCheckedAgainstTheDisk() {
-        // 本机编译过和 CI 干净检出的结果要一样:构建产物的路径一律不核对,真的源码路径照样核对
+        // Results must be identical between a local build and a clean CI checkout: build output paths are never checked, while real source paths are still checked
         listOf("app/build/outputs/apk/release/", "core/build/reports/tests/repoTest/index.html", "app/build/nope.apk").forEach {
             assertTrue(it, pathExists(it))
         }

@@ -50,7 +50,7 @@ class LazyPhoneScreenTest {
         assertFalse(screen.acquired)
     }
 
-    // 音量、媒体键整机生效:不接手机、不用先打开 App 就能按;别的键照旧投给屏幕
+    // Volume and media keys work device-wide: they work without connecting a phone or opening the app first; other keys are still sent to the screen
     @Test fun volumeAndMediaKeysWorkWithoutAnOpenApp() = runTest {
         val pressed = mutableListOf<Int>()
         val lazy = LazyPhoneScreen(1080, 2400, listApps = { emptyList() },
@@ -59,7 +59,7 @@ class LazyPhoneScreenTest {
         assertEquals(listOf(24, 25, 164, 85, 87, 88), pressed)
         assertEquals(ActionResult.Failed("no_app_open"), lazy.pressKey(66))
         assertEquals(0, attempts)
-        // press_key 认这些键名
+        // press_key recognizes these key names
         assertEquals(24, com.wangzan101.mika.core.screen.uistate.PressKeys.resolve("KEYCODE_VOLUME_UP"))
         assertEquals(85, com.wangzan101.mika.core.screen.uistate.PressKeys.resolve("KEYCODE_MEDIA_PLAY_PAUSE"))
     }
@@ -88,17 +88,17 @@ class LazyPhoneScreenTest {
             inner
         }
 
-        // 只读窥屏不触发建屏
+        // Read-only peek does not trigger screen creation
         assertFalse(lazy.peek().hasWindow)
         assertEquals(0, builds)
         assertFalse(lazy.acquired)
 
-        // 手机未就绪时按 phone_unavailable 干净返回
+        // When the phone is not ready, return cleanly with phone_unavailable
         assertEquals(ActionResult.Failed(LazyPhoneScreen.PHONE_UNAVAILABLE, "手机操作助手没在运行"), lazy.ensureDisplay())
         assertEquals(1, builds)
         assertFalse(lazy.acquired)
 
-        // 就绪后首次 ensureDisplay 接上手机并转交底层建屏,再次调用复用已建端口
+        // Once ready, the first ensureDisplay connects to the phone and delegates screen creation to the underlying layer; later calls reuse the created port
         ready = true
         assertEquals(ActionResult.Ok(), lazy.ensureDisplay())
         assertEquals(ActionResult.Ok(), lazy.ensureDisplay())

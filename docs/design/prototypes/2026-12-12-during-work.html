@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>任务运行：按场景分组，每项最多一行说明，脚注墙去掉</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Task run: grouped by scenario, at most one line of description per item, footnote wall removed</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -42,24 +42,24 @@ svg{width:22px;height:22px;fill:none;stroke:#1C1C1E;stroke-width:1.7;stroke-line
 .notes h4{font-size:15px;margin:18px 0 4px}
 .notes li{margin-left:18px}
 </style></head><body>
-<h1>任务运行：按场景分组，每项最多一行说明，脚注墙去掉</h1>
-<p class="lead">现在这页 7 个开关挤在「操作时」一组，说明全堆在卡片底下变成一面字墙，要上下对着看；「锁屏时」两段脚注讲的是和另一个开关的关系；凭据在开关关着时也露出来；操作节奏的说明只显示选中那一档，和卡片脚注叠成两块灰底。改后：按「你在什么情况下会想到它」分组，说明紧贴在那一项下面、最多一行，只给标题说不清的项；脚注全部去掉。按手机 dp 画，红圈对应下面的问题编号。</p>
+<h1>Task running: group by scenario, at most one line of description per item, remove the footnote wall</h1>
+<p class="lead">Right now this page has 7 switches crammed into the "While operating" group, with all descriptions piled under the card into a wall of text that you have to read back and forth against the titles; the two footnotes under "When locked" talk about how it relates to another switch; credentials show even when the switch is off; the operation pace description only shows the selected level, stacking with the card footnote into two gray blocks. After: group by "when would you think of it", put descriptions right under that item, at most one line, only for items whose title doesn't say it clearly; remove all footnotes. Drawn in phone dp, red circles correspond to the issue numbers below.</p>
 <div class="row" id="row"></div>
 <div class="notes">
-<h4>问题 → 改法</h4>
+<h4>Issue → Fix</h4>
 <ol>
-<li><b>「操作时」一组 7 项，说明堆成字墙</b>：口袋防误触、同时操作、锁屏、动画四段说明挤在卡片底下，要对着标题找。→ 拆成「操作时」（常亮、静音、关动画、小画面、同时几个任务）和「放在口袋里」（防误触、做完锁屏）两组；说明挪到各自那一项下面，最多一行。</li>
-<li><b>自主模式</b>：没有图标，和其他行对不齐；说明在卡片底下。→ 加图标，说明压成一行「开着时付款也不先问你」，挂在标题下面。</li>
-<li><b>「同时操作手机的任务」</b>：标题折成两行，蓝色的 − / + 是全页唯一的彩色。→ − / + 换成灰底圆按钮，跟全页黑白一致，标题就放得下一行；标题缩成「同时操作手机」（「操作手机」点明只聊天、查网页的任务不占名额），说明去掉。</li>
-<li><b>操作节奏两块灰底</b>：选中档的说明和卡片脚注各占一块。→ 每一档的说明写在自己下面（一行），「按应用设置」加箭头；脚注「有的 App 操作太快会要求验证」压进「按应用设置」的说明里。</li>
-<li><b>「锁屏时」</b>：两段脚注讲和「连接电脑」里那个开关互不影响、凭据共用；开关关着也露出「锁屏凭据 · 未设置」。→ 开关下面一行说明；凭据只在开关打开后出现（和「连接电脑」页一样）；脚注去掉。</li>
-<li><b>「允许脚本创建定时任务」</b>：标题说「定时任务」，说明却说「提交任务」，说明还带着频率限制这类实现细节。→ 说明改成一行「其他 App 可以通过广播建定时任务」。</li>
+<li><b>"While operating" group has 7 items, descriptions pile into a wall of text</b>: the four descriptions for pocket accidental touch prevention, simultaneous operation, lock screen, and animations are crammed under the card, and you have to match them to the titles. → Split into "While operating" (keep screen on, mute, turn off animations, small window, several tasks at once) and "In your pocket" (accidental touch prevention, lock after finishing) groups; move descriptions under each item, at most one line.</li>
+<li><b>Autonomous mode</b>: no icon, misaligned with other rows; description is under the card. → Add an icon, compress the description to one line "pays without asking you first even when on", placed under the title.</li>
+<li><b>"Tasks that operate the phone simultaneously"</b>: the title wraps to two lines, and the blue − / + are the only color on the page. → Replace − / + with gray round buttons to match the page's black-and-white, so the title fits on one line; shorten the title to "Operate phone simultaneously" ("operate phone" makes clear that chat-only and web-lookup tasks don't take a slot), remove the description.</li>
+<li><b>Two gray blocks for operation pace</b>: the selected level's description and the card footnote each take a block. → Write each level's description under itself (one line), add an arrow to "Per-app settings"; fold the footnote "Some apps require verification if operated too fast" into the "Per-app settings" description.</li>
+<li><b>"When locked"</b>: two footnotes explain that it doesn't affect the switch in "Connect to computer" and that credentials are shared; "Lock screen credentials · Not set" shows even when the switch is off. → One line of description under the switch; credentials appear only after the switch is on (same as the "Connect to computer" page); remove the footnotes.</li>
+<li><b>"Allow scripts to create scheduled tasks"</b>: the title says "scheduled tasks" but the description says "submit tasks", and the description also carries implementation details like frequency limits. → Change the description to one line "Other apps can create scheduled tasks via broadcast".</li>
 </ol>
-<h4>不变的</h4>
+<h4>Unchanged</h4>
 <ul>
-<li>每个开关做的事、默认值、搜索定位（从搜索点进来照旧高亮那一行）。</li>
-<li>传感器不支持时口袋两项照旧灰掉并写明原因；设备不支持多任务时「同时进行的任务」照旧灰掉、写原因。</li>
-<li>凭据编辑、清除照旧；安卓 13 以下、凭据被暂停这些状态照旧显示在凭据那一行。</li>
+<li>What each switch does, its default value, and search targeting (coming in from search still highlights that row).</li>
+<li>When the sensor isn't supported, the two pocket items stay greyed out with the reason stated; when the device doesn't support multitasking, "Simultaneous tasks" stays greyed out with the reason stated.</li>
+<li>Credential editing and clearing stay the same; states such as below Android 13 or credential paused still show on the credential row.</li>
 </ul>
 </div>
 <script>
@@ -85,47 +85,47 @@ const card=(rows,foot)=>`<div class="card">${rows.join('')}${foot?`<div class="f
 const lab=(t,p)=>`<div class="lab">${t}${p||''}</div>`;
 const pin=(n,top)=>`<div class="pin" style="top:${top}px">${n}</div>`;
 const rel=(p,h)=>`<div class="rel">${p}${h}</div>`;
-const phone=(body)=>`<div class="phone"><div class="top">任务运行</div>${body}</div>`;
+const phone=(body)=>`<div class="phone"><div class="top">Task running</div>${body}</div>`;
 const col=(h,cap,ph)=>`<div class="col"><h3>${h}</h3>${ph}${cap?`<div class="cap">${cap}</div>`:''}</div>`;
 
 const before=
- lab('做事方式')+rel(pin(2,14),card([r(null,'自主模式',{right:sw(false)})],'打开后连付款也不先问你，Mika 直接做完；关着时只有付款先问'))
- +lab('操作时')+rel(pin(3,240)+pin(1,410),card([
-   r('sun','屏幕保持常亮',{right:sw(true)}),
-   r('touch','直接操作小画面',{right:sw(true)}),
-   r('mute','被操作的 App 静音',{right:sw(true)}),
-   r('spark','干活时关掉系统动画',{right:sw(false)}),
-   r('phone','同时操作手机的任务',{right:'<div class="oldstep">−<b>2 个</b>+</div>'}),
-   r('shield','口袋防误触',{right:sw(false)}),
-   r('lock','遮挡时任务停下后锁屏',{right:sw(false)}),
- ],'<p>口袋防误触:任务运行时，手机被遮挡且环境较暗会自动开启，滑动可退出。</p><p>同时操作手机的任务:操作 App 的任务各用一块虚拟屏；只聊天、查网页的任务不占</p><p>遮挡时任务停下后锁屏:手机仍被遮挡且光线暗时，自动锁屏。</p><p>干活时关掉系统动画:切换页面快一些，但任务进行时整台手机都没有动画，包括你正在用的 App；任务结束后还原你原来的设置</p>'))
- +lab('操作节奏')+rel(pin(4,200),card([rr('快（默认）',true),rr('标准',false),rr('像人',false),r(null,'按应用设置')],'<p>步与步之间不停，文字一次填好</p><p>有的 App 发现操作太快会退出登录或要求验证。节奏越慢，任务用时越长。</p>'))
- +lab('锁屏时')+rel(pin(5,90),card([r('phone','锁屏时运行本机任务',{right:sw(false)}),r('key','锁屏凭据',{sub:'未设置 · 仅可解除滑动或无密码锁屏'})],'<p>在本机发起的任务可以唤醒并解锁屏幕，无人值守地完成工作。</p><p>默认关闭。独立生效：不改变「连接电脑」里的「允许远程亮屏与解锁」，那个开关也不影响本开关。凭据共用下方加密保存的锁屏凭据；尝试失败一次后暂停后续尝试。</p>'))
- +lab('更多')+rel(pin(6,90),card([r('chart','用量和上限',{sub:'步数、时长、Token、文件大小',chev:true}),r('code','允许脚本创建定时任务',{right:sw(false)})],'其他 App 可经广播提交任务，频率受限并标记来源。'));
+ lab('How it works')+rel(pin(2,14),card([r(null,'Autonomous mode',{right:sw(false)})],'When on, Claire finishes the task without asking you first, even for payments; when off, it only asks first for payments'))
+ +lab('While operating')+rel(pin(3,240)+pin(1,410),card([
+    r('sun','Keep screen on',{right:sw(true)}),
+    r('touch','Operate the small screen directly',{right:sw(true)}),
+    r('mute','Mute the app being operated',{right:sw(true)}),
+    r('spark','Turn off system animations while working',{right:sw(false)}),
+    r('phone','Tasks that use the phone at the same time',{right:'<div class="oldstep">−<b>2</b>+</div>'}),
+    r('shield','Pocket accidental-touch protection',{right:sw(false)}),
+    r('lock','Lock screen after the task stops when covered',{right:sw(false)}),
+  ],'<p>Pocket accidental-touch protection: Turns on automatically when the phone is covered and the surroundings are dark while a task is running; swipe to exit.</p><p>Tasks that operate the phone at the same time: Tasks that operate apps each use a separate virtual screen; tasks that only chat or browse web pages do not use one</p><p>Lock screen after the task stops when covered: Locks the screen automatically when the phone is still covered and the light is dim.</p><p>Turn off system animations while working: Switching pages is faster, but while a task is running the whole phone has no animations, including the app you are using; your original settings are restored after the task ends</p>'))
+  +lab('Action pace')+rel(pin(4,200),card([rr('Fast (default)',true),rr('Standard',false),rr('Human-like',false),r(null,'Per-app settings')],'<p>No pause between steps; text is filled in all at once</p><p>Some apps log you out or ask for verification if actions are too fast. The slower the pace, the longer tasks take.</p>'))
+  +lab('While locked')+rel(pin(5,90),card([r('phone','Run on-device tasks while locked',{right:sw(false)}),r('key','Lock-screen credentials',{sub:'Not set · Can only dismiss swipe or no-password lock screens'})],'<p>Tasks started on this device can wake and unlock the screen to complete work unattended.</p><p>Off by default. Works independently: does not change "Allow remote screen wake and unlock" in "Connect to computer", and that switch does not affect this one either. Credentials are shared with the encrypted lock-screen credentials saved below; after one failed attempt, further attempts are paused.</p>'))
+  +lab('More')+rel(pin(6,90),card([r('chart','Usage and limits',{sub:'Steps, duration, Token, file size',chev:true}),r('code','Allow scripts to create scheduled tasks',{right:sw(false)})],'Other apps can submit tasks via broadcast; frequency is limited and the source is marked.'));
 
-const stepper='<div class="step"><i>−</i><b>2 个</b><i>+</i></div>';
+const stepper='<div class="step"><i>−</i><b>2</b><i>+</i></div>';
 const afterBody=(lockOn)=>
- lab('做事方式')+card([r('steer','自主模式',{sub:'开着时付款也不先问你',right:sw(false)})])
- +lab('操作时')+card([
-   r('sun','屏幕保持常亮',{right:sw(true)}),
-   r('mute','被操作的 App 静音',{right:sw(true)}),
-   r('spark','关掉系统动画',{sub:'整台手机生效，做完还原',right:sw(false)}),
-   r('touch','直接操作小画面',{sub:'在对话里的小窗上点、滑',right:sw(true)}),
-   r('phone','同时操作手机',{right:stepper}),
+  lab('Work style')+card([r('steer','Autonomous mode',{sub:'When on, it won\'t ask before paying either',right:sw(false)})])
+  +lab('While operating')+card([
+    r('sun','Keep screen on',{right:sw(true)}),
+    r('mute','Mute the app being operated',{right:sw(true)}),
+    r('spark','Turn off system animations',{sub:'Applies to the whole phone; restored when done',right:sw(false)}),
+    r('touch','Operate the small view directly',{sub:'Tap and swipe on the small window in the chat',right:sw(true)}),
+    r('phone','Operate phones simultaneously',{right:stepper}),
  ])
- +lab('操作节奏')+card([rr('快（默认）',true,'步与步之间不停'),rr('标准',false,'像人打字，稍作停顿'),rr('像人',false,'每一屏先看一会儿再点'),r(null,'按应用设置',{sub:'给操作太快会要求验证的 App 单独放慢',chev:true})])
- +lab('放在口袋里')+card([
-   r('shield','口袋防误触',{sub:'进口袋自动黑屏，滑动退出',right:sw(false)}),
-   r('lock','任务做完自动锁屏',{sub:'仍在口袋里时',right:sw(false)}),
+  +lab('Pacing')+card([rr('Fast (default)',true,'No pause between steps'),rr('Standard',false,'Like typing, with short pauses'),rr('Human-like',false,'Look at each screen for a moment before tapping'),r(null,'Per-app settings',{sub:'Slow down individually for apps that ask for verification when actions are too fast',chev:true})])
+  +lab('In your pocket')+card([
+    r('shield','Pocket accidental-touch guard',{sub:'Screen turns off in pocket; swipe to exit',right:sw(false)}),
+    r('lock','Lock screen when task finishes',{sub:'While still in pocket',right:sw(false)}),
  ])
- +lab('锁屏时')+card(lockOn
-   ?[r('phone','锁屏时运行本机任务',{sub:'本机发起的任务可以亮屏解锁',right:sw(true)}),r('key','锁屏凭据',{sub:'已保存 PIN',chev:true})]
-   :[r('phone','锁屏时运行本机任务',{sub:'本机发起的任务可以亮屏解锁',right:sw(false)})])
- +lab('更多')+card([r('chart','用量和上限',{sub:'步数、时长、Token、文件大小',chev:true}),r('code','允许脚本创建定时任务',{sub:'其他 App 可以通过广播建定时任务',right:sw(false)})]);
+  +lab('When locked')+card(lockOn
+    ?[r('phone','Run on-device tasks while locked',{sub:'Tasks started on this device can wake the screen and unlock',right:sw(true)}),r('key','Lock screen credentials',{sub:'PIN saved',chev:true})]
+    :[r('phone','Run on-device tasks while locked',{sub:'Tasks started on this device can wake the screen and unlock',right:sw(false)})])
+  +lab('More')+card([r('chart','Usage and limits',{sub:'Steps, duration, tokens, file size',chev:true}),r('code','Allow scripts to create scheduled tasks',{sub:'Other apps can create scheduled tasks via broadcast',right:sw(false)})]);
 
 document.getElementById('row').innerHTML=
- col('现在','说明全挤在卡片底下；红圈对应下面的问题',phone(before))
- +col('改后','按场景分 6 组；说明贴在那一项下面，最多一行',phone(afterBody(false)))
- +col('改后 · 打开锁屏运行','打开后才出现「锁屏凭据」',phone(lab('锁屏时')+card([r('phone','锁屏时运行本机任务',{sub:'本机发起的任务可以亮屏解锁',right:sw(true)}),r('key','锁屏凭据',{sub:'已保存 PIN',chev:true})])));
+  col('Now','All descriptions crammed at the bottom of the card; red circles mark the issues below',phone(before))
+  +col('After','Grouped into 6 scenarios; each description sits under its item, one line max',phone(afterBody(false)))
+  +col('After · Locked-screen run enabled','“Lock screen credentials” appears only after enabling',phone(lab('When locked')+card([r('phone','Run on-device tasks while locked',{sub:'Tasks started on this device can wake the screen and unlock',right:sw(true)}),r('key','Lock screen credentials',{sub:'PIN saved',chev:true})])));
 </script>
 </body></html>

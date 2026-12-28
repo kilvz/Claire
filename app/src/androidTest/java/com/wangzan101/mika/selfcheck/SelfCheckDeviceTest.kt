@@ -56,7 +56,7 @@ class SelfCheckDeviceTest {
         if (strict) assertTrue(report, s.results.none { it.status == CheckStatus.Fail })
     }
 
-    /** 显式带 -e selfcheck.screenOff true 在无安全锁的测试机运行。只在原先亮屏时恢复亮屏。 */
+    /** Run explicitly with -e selfcheck.screenOff true on a test device without a secure lock. Only restores the screen to on if it was originally on. */
     @Test fun screenOffWithoutCredentialReachesHelper() = runBlocking<Unit> {
         assumeTrue(InstrumentationRegistry.getArguments().getString("selfcheck.screenOff") == "true")
         assumeTrue(!context.getSystemService(KeyguardManager::class.java).isDeviceSecure)
@@ -89,7 +89,7 @@ class SelfCheckDeviceTest {
         }
     }
 
-    /** 普通任务与自检走同一条建屏路径。任务还没结束时亮屏,焦点也必须回到主屏。 */
+    /** Regular tasks and self-check share the same display-creation path. When the screen turns on before the task ends, focus must also return to the main display. */
     @Test fun taskDisplayRemainsReadableWithoutHoldingFocusAfterWake() = runBlocking<Unit> {
         assumeTrue(InstrumentationRegistry.getArguments().getString("selfcheck.screenOff") == "true")
         assumeTrue(Build.VERSION.SDK_INT >= 36)
@@ -116,7 +116,7 @@ class SelfCheckDeviceTest {
             assertTrue(!(context.applicationContext as MikaApp).foreground.visible.value)
             assertTrue(!main.on)
             DeviceSupport.sh("input keyevent KEYCODE_WAKEUP")
-            // DisplayManager 移除显示屏后,WindowManager 还要完成焦点切换。
+            // After DisplayManager removes the display, WindowManager still needs to complete the focus switch.
             assertEquals(true, DeviceSupport.pollUntil(5000) {
                 true.takeIf { main.on && !hasFocusDisplay() &&
                     DeviceSupport.mainScreenState(shell).startsWith("mTopFocusedDisplayId=0 ") }

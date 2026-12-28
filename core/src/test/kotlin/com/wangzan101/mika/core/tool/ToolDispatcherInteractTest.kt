@@ -188,8 +188,8 @@ class ToolDispatcherInteractTest {
     // ---------- irreversible confirmation ----------
 
     /**
-     * 购物车页,屏上有应付金额。删东西不花钱、机主的任务里照做;这里在群聊里起的任务上跑,命中删除的动作
-     * (不可逆)被拦下(approval_unavailable),据此看各种交互有没有认出删除。
+     * Cart page with an amount due on screen. Deleting items costs nothing and is carried out in the owner's tasks; here it runs on a task started in a group chat, and the matched delete action
+     * (irreversible) is blocked (approval_unavailable); this is used to check whether each interaction recognizes deletion.
      */
     private fun shop(vararg e: UiElement) = FakeWebPort().apply { elements = e.toList() + total }
     private val total = UiElement("@e9", "text", "合计 ¥25", 300, 1700, listOf(0, 800, 600, 860), null, false, false, false)

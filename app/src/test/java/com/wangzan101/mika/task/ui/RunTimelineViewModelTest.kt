@@ -187,7 +187,7 @@ class RunTimelineViewModelTest {
         assertEquals("没有核查", h.verdict)
     }
 
-    /** 这一步的详情按单元截到 80 个:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    /** This step's detail is truncated to 80 units: if the cut point lands inside an emoji, back off one unit so it never ends with half a surrogate. */
     @Test fun aStepDetailIsNotCutInsideAnEmoji() {
         val id = run("发消息") {
             event(RunEvent.TaskStarted(clock, "发消息", "m1"))
@@ -198,7 +198,7 @@ class RunTimelineViewModelTest {
         assertEquals("字".repeat(79) + "🎉还有", ready(id).steps.single().detail)
     }
 
-    /** 这一步出错的说明按单元截到 240 个（不带省略号）:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    /** This step's error message is truncated to 240 units (no ellipsis): if the cut point lands inside an emoji, back off one unit so it never ends with half a surrogate. */
     @Test fun anErrorMessageIsNotCutInsideAnEmoji() {
         val message = "字".repeat(239) + "🎉还有"
         assertEquals("出错：" + "字".repeat(239), RunTimelineViewModel.failureLabel("""{"ok":false,"error":"odd_code","message":"$message"}"""))
@@ -284,7 +284,7 @@ class RunTimelineViewModelTest {
         assertEquals("已调用 Team notes MCP", rows[1].label)
     }
 
-    /** 接管那一步的标签:真问了人才是「请你接手」;无人在场、子任务或没送达时(`outcome = unavailable`)谁都没被问到,照实说没能问。 */
+    /** Label of the takeover step: only when someone was actually asked is it "Please take over"; when nobody is present, it's a subtask, or it wasn't delivered (`outcome = unavailable`), nobody was asked, so state honestly that no one could be asked. */
     @Test fun aTakeoverNobodyWasAskedAboutDoesNotSayAsked() {
         val id = run("定时买票") {
             event(RunEvent.Activity(clock, 1, "act", "hand_to_user", "付款"))
@@ -367,7 +367,7 @@ class RunTimelineViewModelTest {
         assertTrue(ui.header.goal.contains(Redactor.MASK))
         assertEquals("没有结束", ui.header.outcome)
     }
-    /** 点击目标的名字要带进步骤,时间线才能说「点击 · 加入购物车」而不是「点击 @e40」。 */
+    /** The tap target's name must be carried into the step, so the timeline can say "Tap · Add to cart" instead of "Tap @e40". */
     @Test fun tapStepsCarryTheElementName() {
         val id = run("加购") {
             event(
@@ -384,7 +384,7 @@ class RunTimelineViewModelTest {
         assertEquals("加入购物车", step.targetName)
     }
 
-    /** 标题/动作的措辞由纯函数决定:有控件名优先,包名用应用名,只剩编号时只说工具。 */
+    /** Title/action wording is decided by a pure function: prefer the control name, use the app name for package names, and mention only the tool when just an index remains. */
     @Test fun actionLabelPrefersNamesOverInternalRefs() {
         assertEquals("点击 · 加入购物车", RunTimelineViewModel.actionLabel("点击", "加入购物车", "@e40"))
         assertEquals("打开 App · 京东", RunTimelineViewModel.actionLabel("打开 App", null, "com.jingdong.app.mall", "京东"))

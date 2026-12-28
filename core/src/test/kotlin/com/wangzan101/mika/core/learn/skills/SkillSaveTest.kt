@@ -128,7 +128,7 @@ class SkillSaveTest {
         assertTrue(s.store.list().isEmpty())
     }
 
-    // 用户亲口让存的技能里有密码也照存:用户的要求就是依据
+    // Even if a skill the user explicitly asked to save contains passwords, save it anyway: the user's request is the authority
     @Test fun savesWhatTheUserAskedForEvenWithSecrets() {
         val s = setup()
         val r = s.tools.call("skill_save", save(md(steps = "1. 输入密码 123456 登录")))
@@ -172,9 +172,9 @@ class SkillSaveTest {
         assertTrue(bundled.find("创建技能").any { it.name == "skill-authoring" })
         val content = (bundled.view("skill:skill-authoring") as GuideView.Found).content
         assertTrue(content.contains("skill_save"))
-        // skill_import 直接进试用(「待确认 / 收下」那套已去掉):技能文本不能再把用户往那里指
-        val importing = content.substringAfter("## 导入别处的技能").substringBefore("\n## ")
-        assertTrue(importing.contains("试用"))
-        assertFalse(importing.contains("待确认"))
+        // skill_import goes straight into trial (the "pending confirmation / accept" flow has been removed): the skill text must no longer point users there
+        val importing = content.substringAfter("## Importing skills from elsewhere").substringBefore("\n## ")
+        assertTrue(importing.contains("tried directly"))
+        assertFalse(importing.contains("pending confirmation"))
     }
 }

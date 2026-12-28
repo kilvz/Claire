@@ -4,7 +4,7 @@ display: QQ Mail
 packages: ["com.tencent.androidqqmail"]
 aliases: ["QQ邮箱", "QQ Mail", "QQMail", "qq邮箱", "qqmail"]
 sites: []
-open: QQ邮箱
+open: QQ Mail
 description: Send and receive mail, log in to several mailbox accounts at once, plus notepad, calendar and cloud file storage
 ---
 ## What it is

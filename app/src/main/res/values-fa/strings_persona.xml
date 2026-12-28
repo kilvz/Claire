@@ -29,7 +29,7 @@
     <string name="persona_opt_progress_about">اینکه جملهٔ کنار هر مرحله هنگام کار چقدر توضیح بدهد.</string>
     <string name="persona_my_style">سبک من</string>
     <string name="persona_adjusted">تنظیم‌شده</string>
-    <string name="persona_applies_note">فقط شیوهٔ حرف‌زدن میکا را تغییر می‌دهد و از پیام بعدی اعمال می‌شود.</string>
+    <string name="persona_applies_note">فقط شیوهٔ حرف‌زدن Claire را تغییر می‌دهد و از پیام بعدی اعمال می‌شود.</string>
     <string name="persona_nickname">لقب</string>
     <string name="persona_nickname_about">نامی که Claire برای اشاره به خودش به کار می‌برد. اگر خالی بماند همان Claire است. نام برنامه تغییر نمی‌کند.</string>
     <string name="persona_nickname_invalid">حداکثر %1$d نویسه: فقط حرف، رقم و فاصله.</string>

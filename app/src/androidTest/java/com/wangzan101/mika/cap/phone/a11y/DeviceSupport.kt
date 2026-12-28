@@ -28,8 +28,8 @@ object DeviceSupport {
 
     const val SETTINGS = "com.android.settings"
     /**
-     * 测试 APK 自己的包名,按实际装上的算:`-PdevInstall` 并排装的那份是 com.wangzan101.mika.dev.test。
-     * 测试里凡是指向测试包的(组件名、链接、包名)都从这里来,别再写死,不然两份测试包同时装着时会对错包。
+     * The test APK's own package name, as actually installed: the side-by-side install from `-PdevInstall` is com.wangzan101.mika.dev.test.
+     * Anything in tests that points to the test package (component names, links, package names) should come from here; don't hardcode it, or the wrong package will be targeted when both test packages are installed at the same time.
      */
     val TEST_PACKAGE: String get() = InstrumentationRegistry.getInstrumentation().context.packageName
     private var connection: ShellBinding? = null
@@ -131,8 +131,8 @@ object DeviceSupport {
     }
 
     /**
-     * 每个要用到主屏或「设置」的真机测试开始前调一次:回桌面,关掉测试会开的 App。
-     * 前一个测试留下的状态(App 停在子页面上、仍在用户屏上)会让后面的测试打开时落在别处,或被当成「用户正在用」拒掉。
+     * Call once before each on-device test that needs the home screen or Settings: go back to the home screen and close the Apps the test will open.
+     * State left over from the previous test (the App stuck on a sub-page, still on the user's screen) makes later tests open somewhere else, or get rejected as "user is using it".
      */
     fun resetScreens(vararg packages: String = arrayOf(SETTINGS)) {
         sh("input keyevent KEYCODE_HOME")
@@ -141,8 +141,8 @@ object DeviceSupport {
     }
 
     /**
-     * 在 [displayId] 上替用户按坐标点 [x],[y]。落点被 Mika 自己的窗口(悬浮胶囊、提示条)盖住时不点、返回 false:
-     * 按坐标点下去会点到 Mika 的按钮上(胶囊上的「停止」会把任务取消),而真人看得见胶囊,不会这样点。
+     * Tap [x],[y] on [displayId] on the user's behalf. If the point is covered by Claire's own window (floating capsule, hint bar), don't tap and return false:
+     * tapping by coordinates would hit Claire's own buttons (the capsule's "Stop" cancels the task), while a real person can see the capsule and wouldn't tap there.
      */
     fun tapAsUser(displayId: Int, x: Int, y: Int): Boolean {
         if (coveredByMika(displayId, x, y)) return false
@@ -150,7 +150,7 @@ object DeviceSupport {
         return true
     }
 
-    /** [x],[y] 是否落在 Mika 自己的窗口里。 */
+    /** Whether [x],[y] falls inside Claire's own window. */
     fun coveredByMika(displayId: Int, x: Int, y: Int): Boolean {
         val mika = InstrumentationRegistry.getInstrumentation().targetContext.packageName
         return service().windowsOn(displayId).any { w ->
@@ -159,10 +159,10 @@ object DeviceSupport {
     }
 
     /**
-     * [displayId] 上 [packageName] 的窗口里,用户会去点的第一行:可点、不是开关或输入框、看得见字(字常在子节点上,
-     * 可点的是外面那一行),且没被 Mika 的窗口盖住。返回它在屏上的范围;没有返回 null。
-     * 只认自己带字的节点会漏掉大多数列表行,只剩搜索框这类输入框;包着输入框的那一行(设置首页的搜索栏)也不算,
-     * 点下去是进搜索、弹键盘,返回只收起键盘,页面停在搜索里。
+     * The first row in [packageName]'s window on [displayId] that a user would tap: clickable, not a switch or input field, with visible text (text is often on a child node,
+     * while the clickable node is the outer row), and not covered by a Claire window. Returns its on-screen bounds; null if none.
+     * Only accepting nodes that carry their own text would miss most list rows, leaving only input fields like the search box; a row wrapping an input field (the search bar on the settings home page) doesn't count either,
+     * tapping it enters search and pops up the keyboard, and going back only hides the keyboard, leaving the page in search.
      */
     fun userTappable(displayId: Int, packageName: String): android.graphics.Rect? {
         val root = service().windowsOn(displayId).mapNotNull { it.root }.firstOrNull { it.packageName?.toString() == packageName } ?: return null
@@ -183,7 +183,7 @@ object DeviceSupport {
         return find(root)
     }
 
-    /** [userTappable] 找不到时的说明:[packageName] 窗口里每个可点节点的字、标志和是否被 Mika 盖住。 */
+    /** Explanation when [userTappable] finds nothing: for each clickable node in the [packageName] window, its text, flags, and whether it is covered by Claire. */
     fun describeClickables(displayId: Int, packageName: String): String {
         val root = service().windowsOn(displayId).mapNotNull { it.root }.firstOrNull { it.packageName?.toString() == packageName }
             ?: return "no $packageName window"
@@ -202,8 +202,8 @@ object DeviceSupport {
     }
 
     /**
-     * 让屏幕熄掉(测试锁屏时的行为)。手机设了锁屏密码时,熄屏就上锁,只有人能解开:无人值守时跳过这个测试,
-     * 不然后面所有测试都卡在「等解锁」。有人在旁边准备解锁时加 `-e allowLock true` 运行。
+     * Turn the screen off (to test lock-screen behavior). If the phone has a lock-screen password, turning the screen off locks it and only a person can unlock it: skip this test when unattended,
+     * otherwise all subsequent tests get stuck "waiting for unlock". When someone is on hand to unlock, run with `-e allowLock true`.
      */
     fun sleepScreen() {
         val secure = InstrumentationRegistry.getInstrumentation().targetContext

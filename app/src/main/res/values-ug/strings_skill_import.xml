@@ -10,7 +10,7 @@
     <string name="skill_import_unsupported">بۇ مەنبەنى تونۇغىلى بولمىدى: GitHub ئامبىرى، SKILL.md ياكى zip ئۇلانمىسى ئەمەس.</string>
     <string name="skill_import_add_selected">تاللانغانلارنى قوشۇش (%1$d)</string>
     <string name="skill_import_add">قوشۇپ سىناپ ئىشلىتىش</string>
-    <string name="skill_import_rewrite">مۇكاغا قايتا يازدۇرۇش</string>
+    <string name="skill_import_rewrite">Claireغا قايتا يازدۇرۇش</string>
     <string name="skill_import_added">%1$d ماھارەت قوشۇلدى، سىناپ ئىشلىتىلىۋاتىدۇ.</string>
     <string name="skill_import_source">مەنبە</string>
     <string name="skill_import_license">ئىجازەتنامە</string>
@@ -31,7 +31,7 @@
     <string name="skill_update_apply">يېڭىلاش</string>
     <string name="skill_update_overwrites">مۇشۇ ئۈسكۈنىدە ئۆزگەرتىلگەن جايلار ئالماشتۇرۇلۇپ كېتىدۇ.</string>
     <string name="skill_update_done">يېڭىلاندى. «ئالدىنقى نەشرگە قايتۇرۇش» ئارقىلىق كونىسىغا قايتۇرغىلى بولىدۇ.</string>
-    <string name="skill_rewrite_prompt">تۆۋەندىكى ماھارەتنى مۇكانىڭ ماھارەت فورماتىغا قايتا يېزىپ، يېڭى بىر شەخسىي ماھارەت قىلىپ ئايرىم ساقلاڭ. ئۇنىڭ قەدەملىرى ۋە تەكشۈرۈشلىرىنى ساقلاپ قېلىڭ، ئەسلىدىكى ماھارەتكە تەگمەڭ.\n\n%1$s</string>
+    <string name="skill_rewrite_prompt">تۆۋەندىكى ماھارەتنى Claireنىڭ ماھارەت فورماتىغا قايتا يېزىپ، يېڭى بىر شەخسىي ماھارەت قىلىپ ئايرىم ساقلاڭ. ئۇنىڭ قەدەملىرى ۋە تەكشۈرۈشلىرىنى ساقلاپ قېلىڭ، ئەسلىدىكى ماھارەتكە تەگمەڭ.\n\n%1$s</string>
     <string name="skill_fix_line_endings">قۇر ئالماشتۇرۇش بەلگىلىرى بىرلىككە كەلتۈرۈلدى</string>
     <string name="skill_fix_skill_file_renamed">ئاساسىي ھۆججەت SKILL.md دەپ قارالدى</string>
     <string name="skill_fix_name_from_path">نامى قىسقۇچ نامىدىن ئېلىندى</string>
@@ -49,9 +49,9 @@
     <string name="skill_fix_codex_metadata">Codex نىڭ كۆرسىتىش ئۇچۇرى ئوقۇلدى</string>
     <string name="skill_fix_name_deduplicated">تەكرارلىنىشتىن ساقلىنىش ئۈچۈن نامى ئۆزگەرتىلدى</string>
     <string name="skill_warn_description_long">چۈشەندۈرۈش ئۇزۇنراق، ماھارەت كۆرسەتكۈچىگە كىرگەندە قىسقارتىلىدۇ</string>
-    <string name="skill_warn_body_long">ئاساسىي تېكىست ناھايىتى ئۇزۇن، مۇكا بۆلەكلەرگە بۆلۈپ ئوقۇيدۇ</string>
+    <string name="skill_warn_body_long">ئاساسىي تېكىست ناھايىتى ئۇزۇن، Claire بۆلەكلەرگە بۆلۈپ ئوقۇيدۇ</string>
     <string name="skill_warn_sensitive">شەخسىي ئۇچۇر ياكى ئاچقۇچ بولۇشى مۇمكىن، قوشۇشتىن بۇرۇن بىر كۆرۈپ چىقىڭ.</string>
-    <string name="skill_warn_needs_mcp">MCP مۇلازىمېتىرى كېرەك، مۇكادا بولۇشى ناتايىن</string>
+    <string name="skill_warn_needs_mcp">MCP مۇلازىمېتىرى كېرەك، Claireدا بولۇشى ناتايىن</string>
     <string name="skill_blocked_empty">ماھارەت قۇرۇق</string>
     <string name="skill_blocked_too_large">بەك چوڭ (10 MB تىن ئاشقان)</string>
     <string name="skill_blocked_too_many_files">ھۆججەت بەك كۆپ (1000 دىن ئاشقان)</string>

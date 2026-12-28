@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>熄屏和锁屏时：挪到手机操作</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Screen off and locked: switch to phone operations</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -41,8 +41,8 @@ table{border-collapse:collapse;font-size:13px;margin-top:6px;background:#fff;bor
 td,th{padding:9px 14px;text-align:left;border-bottom:.5px solid rgba(0,0,0,.07);vertical-align:top;line-height:1.55}
 th{font-weight:600;color:#5F6068;background:#F7F7F9}
 </style></head><body>
-<h1>熄屏和锁屏时：从定时任务挪到手机操作</h1>
-<p class="lead">「熄屏时也准时运行」管的是手机熄屏、锁屏时 Mika 还能不能干活：电池会不会被系统杀掉、锁屏时能不能自己解锁。这不只关系定时任务，微信、Telegram 发来的任务和 AI 电话待机也靠它。<br>现在它在三个地方：定时任务页底、设置 › 任务运行的「锁屏时」、设置 › 连接电脑（共用同一份锁屏凭据）。改后只在设置 › 手机操作留一份，定时任务页只在有问题时提一句。红虚线是新的位置，灰虚线是要去掉的。</p>
+<h1>Screen off and locked: moving from scheduled tasks to phone operations</h1>
+<p class="lead">“Run on time even with the screen off” controls whether Claire can still work when the phone's screen is off or locked: whether the system will kill it for battery reasons, and whether it can unlock itself when locked. This isn't just about scheduled tasks — tasks sent from WeChat and Telegram, and AI call standby, also depend on it.<br>Right now it lives in three places: the bottom of the scheduled tasks page, Settings › Task running › “When locked”, and Settings › Connect to computer (sharing the same lock-screen credential). After the change, only one copy remains in Settings › Phone operations, and the scheduled tasks page only mentions it when there's a problem. The red dashed line is the new location; the gray dashed line is what's being removed.</p>
 
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
@@ -64,171 +64,171 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 </defs></svg>
 
 <section>
-<h2>1　设置 › 手机操作</h2>
-<p class="notes">「连接方式」下面加一组「熄屏和锁屏时」，三行：锁屏时自动解锁（开着才出现锁屏凭据）、电池用量、精确闹钟。右边直接写状态，有问题的变黄或红，和现在定时任务那页一样。<br>这一组在安卓 12 以下也显示：那时手机操作用不了，但提醒照样要靠电池和精确闹钟按时响；自动解锁那一行写「这台手机不支持」。</p>
+<h2>1　Settings › Phone operations</h2>
+<p class="notes">Under "Connection method", add a group "When screen is off and locked" with three rows: Auto-unlock when locked (the lock-screen credential only appears when this is on), Battery usage, Exact alarms. On the right, show the status directly; anything with a problem turns yellow or red, same as the scheduled tasks page now.<br>This group also shows on Android 12 and below: phone operations don't work there, but reminders still rely on battery and exact alarms to fire on time; the auto-unlock row says "Not supported on this phone".</p>
 <div class="pair">
-<div class="col"><div class="cap">现在</div>
+<div class="col"><div class="cap">Now</div>
 <div class="phone"><div class="status"></div>
-<div class="top"><span class="back">‹</span>手机操作</div>
+<div class="top"><span class="back">‹</span>Phone operations</div>
 <div class="pg">
-<div class="statcard"><i></i>可以操作这台手机<span class="val" style="margin-left:auto">无线调试</span></div>
-<div class="lab">连接方式</div>
+<div class="statcard"><i></i>Can operate this phone<span class="val" style="margin-left:auto">Wireless debugging</span></div>
+<div class="lab">Connection method</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#wifi"/></svg><div class="tx"><div class="tt">无线调试</div></div><span class="val ok">已配对</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#usb"/></svg><div class="tx"><div class="tt">用电脑启动（USB）</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#robot"/></svg><div class="tx"><div class="tt">Shizuku</div></div><span class="val">未安装</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#wifi"/></svg><div class="tx"><div class="tt">Wireless debugging</div></div><span class="val ok">Paired</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#usb"/></svg><div class="tx"><div class="tt">Start with computer (USB)</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#robot"/></svg><div class="tx"><div class="tt">Shizuku</div></div><span class="val">Not installed</span><span class="chev">›</span></div>
 </div>
-<div class="lab">平时</div>
+ <div class="lab">Everyday</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#apps"/></svg><div class="tx"><div class="tt">应用访问</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#touch"/></svg><div class="tx"><div class="tt">自动跳过开屏广告</div><div class="sub">你自己打开 App 时替你点「跳过」</div></div><span class="sw"></span></div>
+ <div class="row"><svg class="ic"><use href="#apps"/></svg><div class="tx"><div class="tt">App access</div></div><span class="chev">›</span></div>
+ <div class="row"><svg class="ic"><use href="#touch"/></svg><div class="tx"><div class="tt">Auto-skip splash ads</div><div class="sub">Taps "Skip" for you when you open an app yourself</div></div><span class="sw"></span></div>
 </div>
 <div style="height:12px"></div>
-<div class="card"><div class="row"><svg class="ic"><use href="#folder"/></svg><div class="tx"><div class="tt">文件夹</div><div class="sub">下载、图片</div></div><span class="chev">›</span></div></div>
+ <div class="card"><div class="row"><svg class="ic"><use href="#folder"/></svg><div class="tx"><div class="tt">Folders</div><div class="sub">Downloads, Pictures</div></div><span class="chev">›</span></div></div>
 <div style="height:12px"></div>
-<div class="card"><div class="row"><svg class="ic"><use href="#check"/></svg><div class="tx"><div class="tt">兼容性自检</div></div><span class="chev">›</span></div></div>
+ <div class="card"><div class="row"><svg class="ic"><use href="#check"/></svg><div class="tx"><div class="tt">Compatibility check</div></div><span class="chev">›</span></div></div>
 </div></div></div>
 
-<div class="col"><div class="cap">改后</div>
+ <div class="col"><div class="cap">After</div>
 <div class="phone" style="height:900px"><div class="status"></div>
-<div class="top"><span class="back">‹</span>手机操作</div>
+ <div class="top"><span class="back">‹</span>Phone actions</div>
 <div class="pg">
-<div class="statcard"><i></i>可以操作这台手机<span class="val" style="margin-left:auto">无线调试</span></div>
-<div class="lab">连接方式</div>
+<div class="statcard"><i></i>Can operate this phone<span class="val" style="margin-left:auto">Wireless debugging</span></div>
+<div class="lab">Connection method</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#wifi"/></svg><div class="tx"><div class="tt">无线调试</div></div><span class="val ok">已配对</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#usb"/></svg><div class="tx"><div class="tt">用电脑启动（USB）</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#robot"/></svg><div class="tx"><div class="tt">Shizuku</div></div><span class="val">未安装</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#wifi"/></svg><div class="tx"><div class="tt">Wireless debugging</div></div><span class="val ok">Paired</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#usb"/></svg><div class="tx"><div class="tt">Start with computer (USB)</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#robot"/></svg><div class="tx"><div class="tt">Shizuku</div></div><span class="val">Not installed</span><span class="chev">›</span></div>
 </div>
 <div class="hl" style="margin-top:2px">
-<div class="lab">熄屏和锁屏时</div>
+<div class="lab">When screen is off or locked</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#lock"/></svg><div class="tx"><div class="tt">锁屏时自动解锁</div><div class="sub">任务要操作手机时亮屏解锁</div></div><span class="sw"></span></div>
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">锁屏凭据</div><div class="sub">已保存 PIN · 点此更换</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#leaf"/></svg><div class="tx"><div class="tt">电池用量</div></div><span class="val ok">不受限制</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#alarm"/></svg><div class="tx"><div class="tt">精确闹钟</div></div><span class="val ok">开</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#lock"/></svg><div class="tx"><div class="tt">Auto-unlock when locked</div><div class="sub">Wake and unlock when a task needs to operate the phone</div></div><span class="sw"></span></div>
+<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Lock screen credentials</div><div class="sub">PIN saved · Tap to change</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#leaf"/></svg><div class="tx"><div class="tt">Battery usage</div></div><span class="val ok">Unrestricted</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#alarm"/></svg><div class="tx"><div class="tt">Exact alarms</div></div><span class="val ok">On</span><span class="chev">›</span></div>
 </div>
-<div class="foot">提醒、网页和沙箱步骤熄屏时直接运行，不用解锁。图案锁无法自动解锁。</div>
+<div class="foot">Reminders, web pages and sandbox steps run directly with the screen off, no unlock needed. Pattern lock can't be unlocked automatically.</div>
 </div>
-<div class="lab">平时</div>
+<div class="lab">Everyday</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#apps"/></svg><div class="tx"><div class="tt">应用访问</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#touch"/></svg><div class="tx"><div class="tt">自动跳过开屏广告</div><div class="sub">你自己打开 App 时替你点「跳过」</div></div><span class="sw"></span></div>
+<div class="row"><svg class="ic"><use href="#apps"/></svg><div class="tx"><div class="tt">App access</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#touch"/></svg><div class="tx"><div class="tt">Auto-skip splash ads</div><div class="sub">Taps &quot;Skip&quot; for you when you open an app yourself</div></div><span class="sw"></span></div>
 </div>
 <div style="height:12px"></div>
-<div class="card"><div class="row"><svg class="ic"><use href="#folder"/></svg><div class="tx"><div class="tt">文件夹</div><div class="sub">下载、图片</div></div><span class="chev">›</span></div></div>
+<div class="card"><div class="row"><svg class="ic"><use href="#folder"/></svg><div class="tx"><div class="tt">Folders</div><div class="sub">Downloads, Pictures</div></div><span class="chev">›</span></div></div>
 <div style="height:12px"></div>
-<div class="card"><div class="row"><svg class="ic"><use href="#check"/></svg><div class="tx"><div class="tt">兼容性自检</div></div><span class="chev">›</span></div></div>
+<div class="card"><div class="row"><svg class="ic"><use href="#check"/></svg><div class="tx"><div class="tt">Compatibility check</div></div><span class="chev">›</span></div></div>
 </div></div></div>
 
-<div class="col"><div class="cap">改后 · 有要处理的</div>
-<div class="capsub">设了锁屏密码却没存凭据、电池被限制时，行右边变色。凭据行在开关关着时不出现。</div>
+<div class="col"><div class="cap">After · Something needs attention</div>
+<div class="capsub">When a lock-screen password is set but no credential is saved, or battery is restricted, the right side of the row changes color. The credential row is hidden when the switch is off.</div>
 <div class="phone" style="height:430px"><div class="status"></div>
-<div class="top"><span class="back">‹</span>手机操作</div>
+<div class="top"><span class="back">‹</span>Phone operations</div>
 <div class="pg">
-<div class="lab">熄屏和锁屏时</div>
+<div class="lab">When screen is off and locked</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#lock"/></svg><div class="tx"><div class="tt">锁屏时自动解锁</div><div class="sub">任务要操作手机时亮屏解锁</div></div><span class="sw"></span></div>
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">锁屏凭据</div><div class="sub warn">未设置 · 这台手机设了锁屏密码，要保存 PIN 或密码才能自动解锁</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#leaf"/></svg><div class="tx"><div class="tt">电池用量</div><div class="sub">定时任务可能不会按时运行。点此允许后台使用。</div></div><span class="val bad">受限</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#alarm"/></svg><div class="tx"><div class="tt">精确闹钟</div></div><span class="val ok">开</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#lock"/></svg><div class="tx"><div class="tt">Auto-unlock when locked</div><div class="sub">Wake and unlock the screen when a task needs to operate the phone</div></div><span class="sw"></span></div>
+<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Lock-screen credential</div><div class="sub warn">Not set · This phone has a lock-screen password; save the PIN or password to auto-unlock</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#leaf"/></svg><div class="tx"><div class="tt">Battery usage</div><div class="sub">Scheduled tasks may not run on time. Tap to allow background usage.</div></div><span class="val bad">Restricted</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#alarm"/></svg><div class="tx"><div class="tt">Exact alarms</div></div><span class="val ok">On</span><span class="chev">›</span></div>
 </div>
-<div class="foot">提醒、网页和沙箱步骤熄屏时直接运行，不用解锁。图案锁无法自动解锁。</div>
+<div class="foot">Reminders, web, and sandbox steps run directly with the screen off, without unlocking. Pattern lock cannot be auto-unlocked.</div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>2　侧栏 › 定时任务</h2>
-<p class="notes">都设好了，页底什么都不放。有没设好的，页底一行「熄屏时可能不准时 · N 项要处理」，点了直接跳到手机操作的这一组。用户在这页照样能发现问题，但设置只在一处。</p>
+<h2>2　Sidebar › Scheduled tasks</h2>
+<p class="notes">When everything is set up, nothing appears at the bottom of the page. If something isn't set up, a single line at the bottom reads "May not run on time with screen off · N items to fix"; tapping it jumps straight to this phone-operations group. Users can still spot problems on this page, but settings live in only one place.</p>
 <div class="pair">
-<div class="col"><div class="cap">现在</div>
-<div class="capsub">一直有这一行，点进去是三行设置，自动解锁再弹一个对话框。</div>
+<div class="col"><div class="cap">Now</div>
+<div class="capsub">This line is always there; tapping it opens three rows of settings, and auto-unlock pops up another dialog.</div>
 <div class="phone" style="height:430px"><div class="status"></div>
-<div class="top"><span class="back">‹</span>定时任务<span class="act">＋</span></div>
+<div class="top"><span class="back">‹</span>Scheduled tasks<span class="act">＋</span></div>
 <div class="pg">
 <div class="card plan">
-<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">查今天的天气</div><div class="sub">每天 8:00 · 上次 成功</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">提醒交水电费</div><div class="sub">每月 1 日 9:00</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">Check today's weather</div><div class="sub">Daily 8:00 · Last run succeeded</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">Remind me to pay utilities</div><div class="sub">1st of each month 9:00</div></div><span class="chev">›</span></div>
 </div>
 <div style="height:12px"></div>
-<div class="card gone"><div class="row"><svg class="ic"><use href="#alarm"/></svg><div class="tx"><div class="tt">熄屏时也准时运行</div></div><span class="val ok">都好了</span><span class="chev">›</span></div></div>
+<div class="card gone"><div class="row"><svg class="ic"><use href="#alarm"/></svg><div class="tx"><div class="tt">Run on time even with screen off</div></div><span class="val ok">All set</span><span class="chev">›</span></div></div>
 </div></div></div>
 
-<div class="col"><div class="cap">改后 · 都好了</div>
+<div class="col"><div class="cap">After · All good</div>
 <div class="phone" style="height:430px"><div class="status"></div>
-<div class="top"><span class="back">‹</span>定时任务<span class="act">＋</span></div>
+<div class="top"><span class="back">‹</span>Scheduled tasks<span class="act">＋</span></div>
 <div class="pg">
 <div class="card plan">
-<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">查今天的天气</div><div class="sub">每天 8:00 · 上次 成功</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">提醒交水电费</div><div class="sub">每月 1 日 9:00</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">Check today's weather</div><div class="sub">Daily 8:00 · Last run succeeded</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">Remind me to pay utilities</div><div class="sub">Monthly, 1st at 9:00</div></div><span class="chev">›</span></div>
 </div>
 </div></div></div>
 
-<div class="col"><div class="cap">改后 · 有要处理的</div>
+<div class="col"><div class="cap">After · Something needs attention</div>
 <div class="phone" style="height:430px"><div class="status"></div>
-<div class="top"><span class="back">‹</span>定时任务<span class="act">＋</span></div>
+<div class="top"><span class="back">‹</span>Scheduled tasks<span class="act">＋</span></div>
 <div class="pg">
 <div class="card plan">
-<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">查今天的天气</div><div class="sub">每天 8:00 · 上次 成功</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">提醒交水电费</div><div class="sub">每月 1 日 9:00</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">Check today's weather</div><div class="sub">Daily 8:00 · last run succeeded</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#bubble"/></svg><div class="tx"><div class="tt">Remind me to pay utilities</div><div class="sub">1st of each month 9:00</div></div><span class="chev">›</span></div>
 </div>
 <div style="height:12px"></div>
-<div class="card hl"><div class="row"><svg class="ic"><use href="#alarm"/></svg><div class="tx"><div class="tt">熄屏时可能不准时</div></div><span class="val warn">2 项要处理</span><span class="chev">›</span></div></div>
-<div class="tag">点了 → 设置 › 手机操作，滚到「熄屏和锁屏时」</div>
+<div class="card hl"><div class="row"><svg class="ic"><use href="#alarm"/></svg><div class="tx"><div class="tt">May be late when the screen is off</div></div><span class="val warn">2 items to fix</span><span class="chev">›</span></div></div>
+<div class="tag">Tap → Settings › Phone actions, scroll to "Screen off & lock screen"</div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>3　设置 › 任务运行</h2>
-<p class="notes">「锁屏时」这一组和手机操作里的是同一个开关、同一份凭据，去掉。这页只剩怎么干活：自主模式、口袋模式、操作节奏、费用。</p>
+<h2>3　Settings › Task runs</h2>
+<p class="notes">The "When locked" group is the same switch and the same credentials as in Phone actions, so remove it. This page is only about how it works: autonomous mode, pocket mode, operation pace, cost.</p>
 <div class="pair">
-<div class="col"><div class="cap">现在</div>
+<div class="col"><div class="cap">Now</div>
 <div class="phone" style="height:560px"><div class="status"></div>
-<div class="top"><span class="back">‹</span>任务运行</div>
+<div class="top"><span class="back">‹</span>Task running</div>
 <div class="pg">
-<div class="card"><div class="row"><svg class="ic"><use href="#robot"/></svg><div class="tx"><div class="tt">自主模式</div></div><span class="sw off"></span></div></div>
-<div class="lab">放在口袋里</div>
-<div class="card"><div class="row"><svg class="ic"><use href="#pocket"/></svg><div class="tx"><div class="tt">口袋模式</div></div><span class="sw off"></span></div></div>
+<div class="card"><div class="row"><svg class="ic"><use href="#robot"/></svg><div class="tx"><div class="tt">Autonomous mode</div></div><span class="sw off"></span></div></div>
+<div class="lab">In your pocket</div>
+<div class="card"><div class="row"><svg class="ic"><use href="#pocket"/></svg><div class="tx"><div class="tt">Pocket mode</div></div><span class="sw off"></span></div></div>
 <div class="gone" style="margin-top:2px">
-<div class="lab">锁屏时</div>
+<div class="lab">When locked</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt">锁屏时运行本机任务</div><div class="sub">本机发起的任务可以亮屏解锁</div></div><span class="sw"></span></div>
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">锁屏凭据</div><div class="sub">已保存 PIN · 点此更换</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt">Run on-device tasks while locked</div><div class="sub">Tasks started on this device can wake the screen and unlock</div></div><span class="sw"></span></div>
+<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Lock-screen credential</div><div class="sub">PIN saved · Tap to change</div></div><span class="chev">›</span></div>
 </div></div>
-<div class="tag grey">挪到手机操作</div>
-<div class="lab">操作节奏</div>
-<div class="card"><div class="row"><svg class="ic"><use href="#pace"/></svg><div class="tx"><div class="tt">按应用设置</div></div><span class="chev">›</span></div></div>
-<div class="lab">费用</div>
-<div class="card"><div class="row"><svg class="ic"><use href="#coin"/></svg><div class="tx"><div class="tt">每个任务的 Token 预算</div></div><span class="val">不限制</span><span class="chev">›</span></div></div>
+<div class="tag grey">Moved to Phone ops</div>
+<div class="lab">Operation pace</div>
+<div class="card"><div class="row"><svg class="ic"><use href="#pace"/></svg><div class="tx"><div class="tt">Per-app settings</div></div><span class="chev">›</span></div></div>
+<div class="lab">Cost</div>
+<div class="card"><div class="row"><svg class="ic"><use href="#coin"/></svg><div class="tx"><div class="tt">Token budget per task</div></div><span class="val">Unlimited</span><span class="chev">›</span></div></div>
 </div></div></div>
 
-<div class="col"><div class="cap">改后</div>
+<div class="col"><div class="cap">After</div>
 <div class="phone" style="height:560px"><div class="status"></div>
-<div class="top"><span class="back">‹</span>任务运行</div>
+<div class="top"><span class="back">‹</span>Task running</div>
 <div class="pg">
-<div class="card"><div class="row"><svg class="ic"><use href="#robot"/></svg><div class="tx"><div class="tt">自主模式</div></div><span class="sw off"></span></div></div>
-<div class="lab">放在口袋里</div>
-<div class="card"><div class="row"><svg class="ic"><use href="#pocket"/></svg><div class="tx"><div class="tt">口袋模式</div></div><span class="sw off"></span></div></div>
-<div class="lab">操作节奏</div>
-<div class="card"><div class="row"><svg class="ic"><use href="#pace"/></svg><div class="tx"><div class="tt">按应用设置</div></div><span class="chev">›</span></div></div>
-<div class="lab">费用</div>
-<div class="card"><div class="row"><svg class="ic"><use href="#coin"/></svg><div class="tx"><div class="tt">每个任务的 Token 预算</div></div><span class="val">不限制</span><span class="chev">›</span></div></div>
+<div class="card"><div class="row"><svg class="ic"><use href="#robot"/></svg><div class="tx"><div class="tt">Autonomous mode</div></div><span class="sw off"></span></div></div>
+<div class="lab">In your pocket</div>
+<div class="card"><div class="row"><svg class="ic"><use href="#pocket"/></svg><div class="tx"><div class="tt">Pocket mode</div></div><span class="sw off"></span></div></div>
+<div class="lab">Operation pace</div>
+<div class="card"><div class="row"><svg class="ic"><use href="#pace"/></svg><div class="tx"><div class="tt">Per-app settings</div></div><span class="chev">›</span></div></div>
+ <div class="lab">Cost</div>
+ <div class="card"><div class="row"><svg class="ic"><use href="#coin"/></svg><div class="tx"><div class="tt">Token budget per task</div></div><span class="val">No limit</span><span class="chev">›</span></div></div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>4　每样东西去哪</h2>
+ <h2>4　Where everything goes</h2>
 <table>
-<tr><th>设置</th><th>现在在哪</th><th>改后</th><th>为什么</th></tr>
-<tr><td>锁屏时自动解锁（开关）</td><td>任务运行「锁屏时」；定时任务页底再弹一个对话框</td><td>手机操作 › 熄屏和锁屏时</td><td>所有要操作手机的任务都用它，不只定时任务；只留一份</td></tr>
-<tr><td>锁屏凭据（PIN / 密码）</td><td>跟着上面的开关；连接电脑页也有</td><td>手机操作，开关开着才出现；连接电脑页不动</td><td>连接电脑那个是「让电脑远程解锁」，另一个开关，只是共用凭据</td></tr>
-<tr><td>电池用量</td><td>定时任务页底</td><td>手机操作 › 熄屏和锁屏时</td><td>消息渠道收消息、AI 电话待机、读通知都怕被系统杀掉</td></tr>
-<tr><td>精确闹钟</td><td>定时任务页底</td><td>手机操作 › 熄屏和锁屏时</td><td>和上面两行一起才是「熄屏时能准时干活」，拆开反而要两处找</td></tr>
-<tr><td>定时任务页底那一行</td><td>一直显示「熄屏时也准时运行 · 都好了」</td><td>只在有问题时显示，点了跳手机操作</td><td>没问题时不打扰，有问题时还能在这页发现</td></tr>
+ <tr><th>Setting</th><th>Where it is now</th><th>After the change</th><th>Why</th></tr>
+ <tr><td>Auto-unlock when locked (toggle)</td><td>Task run › “When locked”; the scheduled tasks page pops up another dialog at the bottom</td><td>Phone actions › Screen off and locked</td><td>Every task that operates the phone uses it, not just scheduled tasks; keep only one copy</td></tr>
+ <tr><td>Lock-screen credentials (PIN / password)</td><td>Follows the toggle above; also on the Connect to computer page</td><td>Phone actions, appears only when the toggle is on; Connect to computer page unchanged</td><td>The one on Connect to computer is “Let the computer unlock remotely”, a separate toggle that just shares the credentials</td></tr>
+ <tr><td>Battery usage</td><td>Bottom of the scheduled tasks page</td><td>Phone actions › Screen off and locked</td><td>Message channels receiving messages, AI phone standby, and reading notifications all risk being killed by the system</td></tr>
+<tr><td>Exact alarms</td><td>Bottom of scheduled tasks page</td><td>Phone operations › When screen is off and locked</td><td>Only together with the two rows above does 「work on time with the screen off」 hold; splitting them means hunting in two places</td></tr>
+<tr><td>The row at the bottom of the scheduled tasks page</td><td>Always shows 「Runs on time with screen off · All good」</td><td>Only shows when there's a problem; tapping jumps to Phone operations</td><td>No nagging when all is well, and problems are still discoverable on this page</td></tr>
 </table>
-<p class="notes" style="margin-top:10px">顺带要改的：自动解锁失败、被暂停时的提示（现在写「在 设置 › 任务运行 里检查…」）改成指向「设置 › 手机操作」；设置搜索「锁屏凭据」「电池」「精确闹钟」落到新位置；相关文档跟着改。</p>
+<p class="notes" style="margin-top:10px">Also to change: the prompts for auto-unlock failure and when paused (currently 「Check in Settings › Task running…」) should point to 「Settings › Phone operations」; Settings search for 「lock screen credentials」, 「battery」, 「exact alarms」 should land on the new locations; related docs updated accordingly.</p>
 </section>
 </body></html>

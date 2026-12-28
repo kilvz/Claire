@@ -4,7 +4,7 @@ display: Xiaohongshu
 packages: ["com.xingin.xhs"]
 aliases: ["Xiaohongshu", "REDnote", "Red Note", "小红书", "XHS", "xiaohongshu", "xhs"]
 sites: ["xiaohongshu.com"]
-open: 小红书
+open: Xiaohongshu
 pace: careful
 description: Notes, search and community
 ---

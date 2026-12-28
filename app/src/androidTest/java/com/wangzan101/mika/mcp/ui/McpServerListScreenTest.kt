@@ -27,7 +27,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** MCP 服务器首页(目录在这页)与引导式连接页面的 UI 冒烟:条目渲染、搜索过滤、自定义入口、已添加一组、预设页只呈现声明字段。 */
+/** UI smoke tests for the MCP server home page (the catalog lives on this page) and the guided connection page: entry rendering, search filtering, custom entry, an added group, and the preset page showing only declared fields. */
 @RunWith(AndroidJUnit4::class)
 class McpServerListScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = com.wangzan101.mika.ChineseUi()
@@ -72,7 +72,7 @@ class McpServerListScreenTest {
         assertEquals(listOf("acme"), opened)
     }
 
-    /** 加过的服务器排在目录上面一组,开关和点进去都交给调用方;目录里加过的那一条写「已添加」。 */
+    /** Added servers are grouped above the directory; toggling and tapping into them are left to the caller; the already-added entry in the directory shows "Added". */
     @Test fun addedServersSitAboveTheDirectory() {
         val toggled = mutableListOf<Boolean>()
         val edited = mutableListOf<String>()

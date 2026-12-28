@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trigger_reminder">مۇكا ئەسكەرتىشى</string>
+    <string name="trigger_reminder">Claire ئەسكەرتىشى</string>
     <string name="trigger_not_started_body">قەرەللىك ۋەزىپىنى قوزغاتقىلى بولمىدى. قەرەللىك ۋەزىپە بېتىدىن كۆرۈپ قايتا ئىجرا قىلىڭ.</string>
     <string name="trigger_start_failed">قوزغىتىش مەغلۇپ بولدى</string>
     <string name="trigger_not_started">قەرەللىك ۋەزىپە قوزغالمىدى</string>
-    <string name="trigger_interrupted_body">قەرەللىك ۋەزىپىنىڭ ئىجراسى ئۈزۈلۈپ قالدى، نەتىجىسىنى تېخى جەزملىگىلى بولمايدۇ. ئاۋۋال ئەمەلىي ئەھۋالنى كۆرۈپ بېقىڭ؛ مۇكا مەشغۇلاتنى ئاپتوماتىك تەكرارلىمايدۇ.</string>
+    <string name="trigger_interrupted_body">قەرەللىك ۋەزىپىنىڭ ئىجراسى ئۈزۈلۈپ قالدى، نەتىجىسىنى تېخى جەزملىگىلى بولمايدۇ. ئاۋۋال ئەمەلىي ئەھۋالنى كۆرۈپ بېقىڭ؛ Claire مەشغۇلاتنى ئاپتوماتىك تەكرارلىمايدۇ.</string>
     <string name="trigger_unconfirmed">قەرەللىك ۋەزىپىنىڭ نەتىجىسى جەزملەشنى كۈتۈۋاتىدۇ</string>
     <string name="trigger_alarm_title">قەرەللىك ۋەزىپىگە «قوڭغۇراقلىق سائەت ۋە ئەسكەرتىش» ئىجازىتى كېرەك</string>
     <string name="trigger_alarm_body">بۇ ئىجازەت بولمىسا، قەرەللىك ۋەزىپە ۋاقتى كەلگەندە دەل ۋاقتىدا بولماسلىقى، ھەتتا قوزغالماسلىقى مۇمكىن. ئېچىش ئۈچۈن بۇ يەرنى چېكىڭ.</string>
     <string name="op_failed">مەشغۇلات مەغلۇپ بولدى</string>
-    <string name="plans_empty">تېخى قەرەللىك ۋەزىپە يوق\nئوڭ ئۈستى بۇلۇڭدىكى + نى چېكىپ يېڭىدىن قۇرۇڭ ياكى سۆھبەتتە مۇكاغا قاچان ئەسكەرتىشنى، قاچان ئىش قىلىپ بېرىشنى ئېيتىڭ.</string>
+    <string name="plans_empty">تېخى قەرەللىك ۋەزىپە يوق\nئوڭ ئۈستى بۇلۇڭدىكى + نى چېكىپ يېڭىدىن قۇرۇڭ ياكى سۆھبەتتە Claireغا قاچان ئەسكەرتىشنى، قاچان ئىش قىلىپ بېرىشنى ئېيتىڭ.</string>
     <string name="plans_footer">سۆھبەتتە «ھەر كۈنى سائەت 8 دە……» «باھاسى چۈشسە ماڭا ئېيتىڭ» دېسىڭىزمۇ بولىدۇ.</string>
     <string name="plans_open_chat">سۆھبەتنى كۆرۈش</string>
     <string name="plans_run_now">دەرھال ئىجرا قىلىش</string>
@@ -20,7 +20,7 @@
     <string name="plans_add">يېڭى قەرەللىك ۋەزىپە قۇرۇش</string>
     <string name="plans_task_mode">ۋەزىپە ئىجرا قىلىش</string>
     <string name="plans_reminder_mode">پەقەت ئەسكەرتىش</string>
-    <string name="plans_content_task">مۇكاغا نېمە قىلدۇرىسىز؟</string>
+    <string name="plans_content_task">Claireغا نېمە قىلدۇرىسىز؟</string>
     <string name="plans_content_reminder">ئەسكەرتىش مەزمۇنى</string>
     <string name="plans_repeat_interval">ئارىلىق</string>
     <string name="plans_repeat_weekly">ھەر ھەپتە</string>
@@ -32,7 +32,7 @@
     <string name="plans_notify_change">شەرت ئەمدىلا ھازىرلانغاندا</string>
     <string name="plans_notify_each">ھەر قېتىم ھازىرلانغاندا</string>
     <string name="plans_cooldown_minutes">ئىككى قېتىملىق ئىجرا ئارىلىقى كەم دېگەندە قانچە مىنۇت بولىدۇ (ئىختىيارىي)</string>
-    <string name="plans_when_idle">مۇكا بوش بولغاندا ئاندىن ئىجرا قىلىش</string>
+    <string name="plans_when_idle">Claire بوش بولغاندا ئاندىن ئىجرا قىلىش</string>
     <string name="plans_execution_window">پەقەت مۇشۇ ۋاقىت ئارىلىقىدىلا ئىجرا قىلىش</string>
     <string name="plans_window_anytime">خالىغان ۋاقىت</string>
     <string name="plans_window_off_peak">يېرىم باھا ۋاقىت بۆلىكى</string>
@@ -116,8 +116,8 @@
         <item quantity="other">%1$d تۈرنى بىر تەرەپ قىلىش كېرەك</item>
     </plurals>
     <string name="settings_permissions">ئىجازەتلەر</string>
-    <string name="perm_intro">مۇكا ئىش قىلىشى ئۈچۈن دائىم ئوچۇق تۇرۇشى كېرەك بولغان سىستېما ئىجازەتلىرى. ئىچكى ياردەمچى ئۇلانغان ۋاقىتتا، ئاچالايدىغانلىرىنى مۇكا ئۆزى ئاچىدۇ.</string>
-    <string name="perm_group_work">مۇكا ئىش قىلىشقا ئىشلىتىدۇ</string>
+    <string name="perm_intro">Claire ئىش قىلىشى ئۈچۈن دائىم ئوچۇق تۇرۇشى كېرەك بولغان سىستېما ئىجازەتلىرى. ئىچكى ياردەمچى ئۇلانغان ۋاقىتتا، ئاچالايدىغانلىرىنى Claire ئۆزى ئاچىدۇ.</string>
+    <string name="perm_group_work">Claire ئىش قىلىشقا ئىشلىتىدۇ</string>
     <string name="perm_group_features">ئىقتىدار ئىشلەتكەندە</string>
     <string name="perm_a11y_sub">ئېكراننى كۆرۈپ، چېكىپ، بۇ تېلېفوننى مەشغۇلات قىلىدۇ</string>
     <string name="perm_notifications">ئۇقتۇرۇش</string>

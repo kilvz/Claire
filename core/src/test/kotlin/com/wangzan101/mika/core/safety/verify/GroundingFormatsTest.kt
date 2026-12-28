@@ -38,7 +38,7 @@ class GroundingFormatsTest {
         assertEquals(false, Grounding.found("价格", "{\"price\": \"¥256\", \"recent\": \"\"}", screen))
     }
 
-    /** 网页标题在工具结果里、不在页面正文里:也是证据,字面核对也认。 */
+    /** The web page title is in the tool result, not in the page body: it still counts as evidence, and literal verification accepts it too. */
     @Test fun toolFactsAreEvidence() {
         val e = Evidence(freshOf("当前网页:https://example.com/\n这个域名可用于文档示例"), null,
             ledgerOf(facts = listOf("web_navigate:网址 https://example.com/,网页标题「Example Domain」,HTTP 状态 200")), listOf("第1步 web_navigate(https://example.com) 生效"),

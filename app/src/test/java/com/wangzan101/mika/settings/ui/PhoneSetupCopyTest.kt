@@ -209,7 +209,7 @@ class PhoneSetupCopyTest {
         assertEquals("用 root 启动手机助手", PhoneSetupCopy.ROOT_START)
     }
 
-    /** USB 启动不承诺拔线后一定能用:成功页和重跑卡片都给出通用恢复办法。 */
+    /** USB boot does not promise it will still work after unplugging: both the success page and the rerun card give general recovery steps. */
     @Test
     fun usbCopyDoesNotPromiseUnplugSurvival() {
         listOf(

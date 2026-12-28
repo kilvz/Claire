@@ -136,7 +136,7 @@
     <string name="calls_closing_line">زمان ما تقریباً به پایان رسیده، همین‌جا تمام می‌کنیم. خداحافظ.</string>
     <string name="calls_audio_probe_ready">مسیر صدا آماده است</string>
     <string name="calls_audio_probe_unavailable">دستیار داخلی نتوانست صدای تماس را تشخیص دهد</string>
-    <string name="calls_audio_needs_shell">صدای تماس باید با دسترسی shell اجرا شود، اما برنامهٔ کمکی با دسترسی root اجرا می‌شود. Shizuku را به‌جای root با اشکال‌زدایی بی‌سیم راه‌اندازی کنید، یا در میکا «روش اتصال» را روی «اشکال‌زدایی بی‌سیم» بگذارید.</string>
+    <string name="calls_audio_needs_shell">صدای تماس باید با دسترسی shell اجرا شود، اما برنامهٔ کمکی با دسترسی root اجرا می‌شود. Shizuku را به‌جای root با اشکال‌زدایی بی‌سیم راه‌اندازی کنید، یا در Claire «روش اتصال» را روی «اشکال‌زدایی بی‌سیم» بگذارید.</string>
     <string name="calls_history_summary_updated">خلاصه به‌روزرسانی شد</string>
     <string name="calls_voice_briefing_left_foreground">برنامه از پیش‌زمینه خارج شد، تماس برقرار نشد</string>
     <string name="calls_voice_briefing_greeting">لطفاً بگویید این تماس برای چه کاری است، گوش می‌دهم.</string>

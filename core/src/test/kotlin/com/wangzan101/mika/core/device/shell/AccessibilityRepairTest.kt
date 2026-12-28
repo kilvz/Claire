@@ -60,7 +60,7 @@ class AccessibilityRepairTest {
 
     @Test
     fun serviceTheUserSwitchesOffWhileMikaRunsIsNotWrittenBack() = runTest {
-        // 三种到达顺序:一次到、先出列表后断开、先断开后出列表(在等待时间里)
+        // Three arrival orders: arrives at once, leaves the list then disconnects, disconnects then leaves the list (within the wait window)
         val orders = listOf(
             listOf(off),
             listOf(A11yObservation(enabled = false, connected = true), off),
@@ -77,11 +77,11 @@ class AccessibilityRepairTest {
 
     @Test
     fun switchedOffStaysOffAcrossRestartsUntilTheUserTurnsItBackOn() = runTest {
-        // 关掉之后 Mika 被杀再起来:看到的是不在列表里,但记着是用户关的,不写回
+        // After it is switched off, Claire is killed and restarts: it sees the service is not in the list, but remembers the user turned it off, so it is not written back
         val rig = Rig(initial = off, userOff = AccessibilityRepair.UserOffStore.InMemory(true)).also { it.start(this) }
         advanceTimeBy(AccessibilityRepair.WORST_CASE_MS * 2)
         assertEquals(emptyList<Long>(), rig.restarts)
-        // 用户自己打开了(只是还没绑定):清掉记录,照常修
+        // The user turned it back on themselves (just not bound yet): clear the record and repair as usual
         rig.service.value = stuck
         advanceTimeBy(10_000)
         assertFalse(rig.userOff.value)
@@ -91,7 +91,7 @@ class AccessibilityRepairTest {
 
     @Test
     fun removedBeforeMikaStartedIsStillRepaired() = runTest {
-        // 强行停止:进程先被杀,没看到它出列表;下次启动时不在列表里,照旧当被拿掉来修
+        // Force stop: the process is killed first, so we never see it leave the list; on the next start it is absent from the list, so it is still treated as removed and repaired
         val rig = Rig(initial = off).also { it.start(this) }
         advanceTimeBy(10_000)
         assertEquals(listOf(AccessibilityRepair.GRACE_MS), rig.restarts)
@@ -172,7 +172,7 @@ class AccessibilityRepairTest {
         assertEquals(1, rig.restarts.size)
     }
 
-    /** 写系统设置被拒:放弃时记下系统给的原因,给设置页、自检和诊断信息。 */
+    /** Writing system settings is denied: when giving up, record the reason the system gave, for the settings page, self-check, and diagnostics. */
     @Test
     fun givingUpKeepsTheSystemReason() = runTest {
         val rig = Rig(result = PermissionResult.Failed("settings put: SecurityException")).also { it.start(this) }
@@ -191,9 +191,9 @@ class AccessibilityRepairTest {
         val gap = rig.restarts[1] - rig.restarts[0]
         assertTrue("gap $gap", gap >= AccessibilityRepair.CONNECT_TIMEOUT_MS + AccessibilityRepair.BACKOFF_MS)
         assertFalse(rig.repair.last.value!!.restarted)
-        // 命令都成功、只是没连上:没有系统给的原因
+        // All commands succeeded, it just never connected: there is no reason from the system
         assertNull(rig.repair.last.value!!.error)
-        // 用尽之后状态再变(助手掉线又回来)也不再试
+        // After attempts are exhausted, further state changes (helper drops and comes back) no longer trigger retries
         rig.helper.value = BuiltinShellStatus.Connecting
         runCurrent()
         rig.helper.value = BuiltinShellStatus.Running

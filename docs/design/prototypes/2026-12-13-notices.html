@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>读取通知只留开关、值得提醒和读哪些 App：归纳出来的东西交给 Mika 自己用</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Reading notifications keeps only toggles, worth-notifying items, and which apps to read: the distilled results are handed to Claire for its own use</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tag */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -77,19 +77,19 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .empty{padding:18px 16px;text-align:center;color:#9A9BA3;font-size:14.5px}
 .note{display:flex;align-items:center;gap:10px;font-size:13px;color:#9A9BA3;padding:4px 20px;line-height:18px}.note span{flex:1}.note b{color:#1C1C1E;font-weight:500}.note.f-del{background:#FBEBEA;text-decoration:line-through}.note.f-new{background:#EAF5EC}.note.f-chg{background:#FBF3E2}
 </style></head><body>
-<h1>读取通知只留开关、值得提醒和读哪些 App：归纳出来的东西交给 Mika 自己用</h1>
-<div class="lead">读取通知替你看通知：挑出值得提醒的放在胶囊上，原文存两天、写成每天每周每月的归纳，任务里你一问「今天谁找过我」它自己去查。页面上除了开关和读哪些 App，还摆着「Mika 知道了什么」（归纳、话题、联系人、清除，一整套内部的东西）、打开时的模型确认框和一大段详细说明。改后只留你要拿主意的。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>Mika 自己管，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Notification reading keeps only the switch, Worth a heads-up, and which apps to read: the summarized results are left for Claire to use herself</h1>
+<div class="lead">Notification reading reads notifications for you: it picks out the ones worth a heads-up and puts them on the capsule, keeps the original text for two days, and writes daily, weekly and monthly summaries; in a task, when you ask "who contacted me today", it goes and looks it up itself. Besides the switch and which apps to read, the page also shows "What Claire knows" (summaries, topics, contacts, clearing — a whole set of internal stuff), a model confirmation dialog on turning it on, and a long detailed explanation. After the change, only what you need to decide stays.</div>
+<div class="legend"><span><i class="dot del"></i>Removed</span><span><i class="dot def"></i>Claire handles it, no longer an option</span><span><i class="dot move"></i>Moved</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>读取通知页</b>：开关和一行状态（没授权时一个「授权」按钮；没配模型时写一句去配）；值得提醒（有没看的才出现）；读哪些 App（写个数）；页尾一句「通知文字会发给你选的模型，原文存在手机上最多 2 天」。<br>
-<b>Mika 知道了什么</b>：整页去掉，连同每天、每周、每月的归纳、话题（合并）、联系人（改关系）、按 App 清除、全部清除。归纳照旧在后台写、照旧给判定和任务里的 <code>notices_read</code> 用；你想知道就在对话里问。<br>
-<b>关掉开关</b>：不再读、不再发；存着的原文、没处理完的通知，<b>连同归纳出的话题、联系人和各级归纳一起删掉</b>（原来只删原文）。系统的通知使用权照旧要你自己去系统设置收回。<br>
-<b>模型确认框（要你定）</b>：打开时不再弹「把通知发给模型？」，直接用你在模型页选好的模型（有轻量模型用轻量模型）；「还没确认把通知发给哪个模型」这条状态跟着去掉。<br>
-<b>详细说明</b>：弹框去掉，内容留在开发文档。<br>
-<b>不动的</b>：读哪些 App 子页、自动勾选、值得提醒、胶囊上的条数和点开写成消息、每日 Token 上限由 Mika 定、敏感类推断不做、开发者选项里的「读取通知诊断」。
+<section><h2>After the change</h2><div class="keep">
+<b>Notification reading page</b>: the switch and one status line (a "Grant" button when not authorized; a line telling you to set it up when no model is configured); Worth a heads-up (only appears when there's something unread); which apps to read (shows a count); a footer line "Notification text is sent to the model you choose; the original text is stored on the phone for up to 2 days".<br>
+<b>What Claire knows</b>: the whole page is removed, along with the daily, weekly and monthly summaries, topics (merge), contacts (edit relationship), clear by app, and clear all. Summaries are still written in the background as before, and still used for judgments and for <code>notices_read</code> in tasks; if you want to know, just ask in the conversation.<br>
+<b>Turning the switch off</b>: no more reading, no more sending; stored original text and unfinished notifications are deleted, <b>along with the summarized topics, contacts and summaries at every level</b> (previously only the original text was deleted). The system notification access still has to be revoked by you in system settings, as before.<br>
+<b>Model confirmation dialog (needs your decision)</b>: turning it on no longer pops up "Send notifications to the model?"; it directly uses the model you picked on the model page (if there's a lightweight model, use the lightweight model); the status "You haven't confirmed which model notifications go to" is removed along with it.<br>
+<b>Detailed explanation</b>: the dialog is removed; the content stays in the developer docs.<br>
+<b>Unchanged</b>: the which-apps-to-read subpage, auto-selection, Worth a heads-up, the count on the capsule and tapping it to write a message, the daily Token limit set by Claire, no inference of sensitive categories, and "Notification reading diagnostics" in developer options.
 </div></section>
 <script>
 const IC={
@@ -142,48 +142,48 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* row: [icon, title, description, type, value, destination, annotation]
+   type: nav value+arrow | val read-only value | on/off toggle | radio selected | radio0 unselected | act action | danger red text
+   destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'main',title:'读取通知',h:'读取通知页',
- note:'Mika 知道了什么、详细说明去掉；状态行里「还没确认模型」跟着确认框去掉。',
+ {id:'main',title:'Read notifications',h:'Read notifications page',
+ note:'"What Claire knows" and "Detailed explanation" removed; in the status row, "model not yet confirmed" is removed along with the confirmation box.',
  groups:[
- {rows:[r('','开启','','on'),r('','正在工作 · 今天收到 37 条通知','','val')]},
- {l:'',rows:[r('','值得提醒（3）','看过 12 · 没看就处理了 2','nav')]},
- {l:'',rows:[r('','读哪些 App','','nav','5 个')]},
- {l:'',f:'def',n:'整页去掉，归纳照旧给 Mika 用',rows:[r('','Mika 知道了什么','话题 12 · 联系人 8','nav','','def','')]},
- {rows:[Object.assign(r('','通知文字会发给你确认过的模型；原文加密存在手机上，最多 2 天。','','val','','chg','改成「发给你选的模型」'),{rn:'通知文字会发给你选的模型；原文加密存在手机上，最多 2 天。'}),r('','详细说明','','act','','del','')]}
+  {rows:[r('','On','','on'),r('','Working · 37 notifications received today','','val')]},
+  {l:'',rows:[r('','Worth reminding (3)','Viewed 12 · Handled without viewing 2','nav')]},
+  {l:'',rows:[r('','Which apps to read','','nav','5')]},
+  {l:'',f:'def',n:'Remove the whole page; summaries still go to Claire as before',rows:[r('','What Claire knows','Topics 12 · Contacts 8','nav','','def','')]},
+  {rows:[Object.assign(r('','Notification text is sent to the model you have confirmed; the original is encrypted and stored on the phone for up to 2 days.','','val','','chg','Change to "sent to the model you choose"'),{rn:'Notification text is sent to the model you choose; the original is encrypted and stored on the phone for up to 2 days.'}),r('','Detailed explanation','','act','','del','')]}
  ]},
-{id:'status',title:'读取通知',h:'状态行的几种情况',
- note:'只是去掉「还没确认模型」一种，其余照旧。',
+{id:'status',title:'Read notifications',h:'A few states of the status row',
+ note:'Only the "model not yet confirmed" case is removed; everything else stays the same.',
  groups:[
- {rows:[r('','开启','','on'),r('','还没有读取通知的权限','','btn','授权')]},
- {rows:[r('','开启','','on'),r('','还没有配置模型，请先在 设置 › 模型 里选择。','','val')]},
- {rows:[r('','开启','','on'),r('','还没确认把通知发给哪个模型','','btn','确认','def','跟着确认框去掉')]}
+  {rows:[r('','On','','on'),r('','No permission to read notifications yet','','btn','Grant')]},
+  {rows:[r('','On','','on'),r('','No model configured yet. Please choose one in Settings › Models first.','','val')]},
+  {rows:[r('','On','','on'),r('','Haven\'t confirmed which model to send notifications to','','btn','Confirm','def','removed along with the confirmation dialog')]}
  ]},
-{id:'consent',title:'读取通知',h:'打开开关时的确认框（要你定）',gone:['不再弹出','打开开关就直接用模型页选好的模型'],
- note:'现在：配了模型时，打开开关先弹这个框，同意了才开。改后：直接打开，用模型页里选好的模型。这是已有的确认机制，按项目规则要你点头才去掉。',
+{id:'consent',title:'Read notifications',h:'Confirmation dialog when turning the switch on (needs your decision)',gone:['No longer shown','Turning the switch on directly uses the model chosen on the Models page'],
+  note:'Now: when a model is configured, turning the switch on shows this dialog first, and it only turns on after you agree. After: turns on directly, using the model chosen on the Models page. This is an existing confirmation mechanism; per project rules, it needs your approval to remove.',
  groups:[{rows:[
-  r('','把通知发给模型？','你选的 App 的通知文字（标题、正文和最近的消息）会发给 DeepSeek 的模型 deepseek-chat，用来判定哪些值得提醒，并从中归纳简短的话题，以及和你聊天的人和群的名字、猜测的关系……','val','','def','要你定：去掉'),
-  r('','确认','','act','','def',''),r('','取消','','act','','def','')]}]},
-{id:'known',title:'Mika 知道了什么',h:'Mika 知道了什么（现在）',
- gone:['这一页去掉','归纳、话题、联系人照旧在后台给 Mika 用；关掉开关时一起删'],
- note:'每一层都能点进去：某一天的每条归纳、某条归纳的来源、话题合并、联系人改关系、按 App 清除。',
+   r('','Send notifications to a model?','Notification text from the apps you choose (titles, body text and recent messages) will be sent to DeepSeek\'s model deepseek-chat, to decide which are worth alerting you about, to summarize short topics from them, and to extract the names of the people and groups you chat with and guessed relationships...','val','','def','needs your decision: remove'),
+   r('','Confirm','','act','','def',''),r('','Cancel','','act','','def','')]}]},
+{id:'known',title:'What Claire knows',h:'What Claire knows (now)',
+  gone:['This page is removed','Summaries, topics and contacts still run in the background for Claire; deleted together when the switch is turned off'],
+  note:'Every layer can be tapped into: each summary for a given day, the sources of a summary, topic merges, contact relationship changes, clearing by app.',
  groups:[
- {l:'每天',rows:[r('','今天','14 条 · 微信、短信','nav','','del',''),r('','昨天','22 条 · 微信、钉钉','nav','','del',''),r('','还有 5 天','','act','','del','')]},
- {l:'每周',rows:[r('','本周','到目前为止','nav','','del','')]},
- {l:'每月',rows:[r('','本月','到目前为止','nav','','del','')]},
- {l:'已有的认识',rows:[r('','话题','12 个','nav','','del',''),r('','联系人','8 个','nav','','del','')]},
- {rows:[r('','清除','','nav','','del','')]}
+  {l:'Daily',rows:[r('','Today','14 items · WeChat, SMS','nav','','del',''),r('','Yesterday','22 items · WeChat, DingTalk','nav','','del',''),r('','5 more days','','act','','del','')]},
+  {l:'Weekly',rows:[r('','This week','So far','nav','','del','')]},
+  {l:'Monthly',rows:[r('','This month','So far','nav','','del','')]},
+  {l:'Existing knowledge',rows:[r('','Topics','12','nav','','del',''),r('','Contacts','8','nav','','del','')]},
+  {rows:[r('','Clear','','nav','','del','')]}
  ]},
-{id:'details',title:'读取通知',h:'「详细说明」弹框（现在）',gone:['弹框去掉','内容留在开发文档'],
- note:'发哪些字段、带最多 30 个话题名、日周月归纳怎么写……是给开发者看的，留在开发文档。',
- groups:[{rows:[r('','详细说明','发给模型的：你选的 App 的通知标题、正文和最近的消息，一次只发一个 App 的，发给你确认过的那个模型；另带 App 包名、是群聊还是私聊、每条通知你点开还是划掉了，以及最多 30 个已有话题的名字……','val','','del','弹框去掉'),r('','知道了','','act','','del','')]}]}
+ {id:'details',title:'Reading notifications',h:'"Details" dialog (now)',gone:['Dialog removed','Content stays in the developer docs'],
+  note:'Which fields are sent, up to 30 topic names included, how daily/weekly/monthly summaries are written... this is for developers, so it stays in the developer docs.',
+  groups:[{rows:[r('','Details','Sent to the model: notification titles, bodies, and recent messages from the apps you selected, one app at a time, to the model you approved; also the app package name, whether it is a group or private chat, whether you opened or dismissed each notification, and up to 30 existing topic names...','val','','del','Dialog removed'),r('','Got it','','act','','del','')]}]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'Mika 自己管',move:'挪走',chg:'改',new:'新'};
+ const TAGTXT={del:'Delete',dev:'Move',def:'Claire manages',move:'Move',chg:'Change',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -202,7 +202,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -230,7 +230,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+   if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Dev tools','Communication','Productivity','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -243,7 +243,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} rows → ${b} rows</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

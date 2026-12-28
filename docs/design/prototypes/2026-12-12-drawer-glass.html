@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>侧边栏：悬浮玻璃底栏</title>
-<!-- 顶部:Mika 标志 + 右上角设置;中间:功能列表(长按拖动排序,「全部功能」是分界线)+ 对话;底部固定:搜索框 + 新对话。尺寸 1:1 按 dp。 -->
+<title>Sidebar: floating glass bottom bar</title>
+<!-- Top: Claire logo + settings at top right; middle: feature list (long-press and drag to reorder, "All features" is the divider) + conversations; bottom fixed: search box + new conversation. Sizes 1:1 in dp. -->
 <style>
 :root{--tile:#F2F2F4;--ink:#1C1C1E;--ink2:#5F6068;--ink3:#9A9BA3;--hair:rgba(0,0,0,.07);--page:#E4E4E9;--red:#FF3B30}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -34,7 +34,7 @@ h2{font-size:17px;margin:34px 0 4px}
 .sbar .st{display:flex;gap:4px;align-items:flex-end}
 .sbar .st i{display:block;background:var(--ink);border-radius:1.5px}
 svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-/* 顶部:标志 + 设置 */
+/* Top: logo + settings */
 .head{height:60px;display:flex;align-items:center;gap:12px;padding:0 8px 0 22px;flex:none}
 .logo{width:34px;height:34px;border-radius:10px;background:#1C1C1E;display:flex;align-items:center;justify-content:center}
 .logo svg{width:22px;height:22px}
@@ -42,15 +42,15 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ib{position:relative;width:46px;height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer}
 .ib:hover{background:var(--tile)}
 .ib .dot{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff}
-/* 中间 */
+/* Middle */
 .scroll{flex:1;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;position:relative;scrollbar-width:none;padding-bottom:110px}
 .scroll::-webkit-scrollbar{display:none}
-/* 底部渐进模糊:内容滚到玻璃下面时边缘柔和 */
+/* Bottom progressive blur: softens the edge as content scrolls under the glass */
 .edge{position:absolute;left:0;right:0;bottom:0;height:96px;pointer-events:none;z-index:4;
   background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.18) 70%,rgba(255,255,255,.32));
   -webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);
   -webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%)}
-/* 玻璃 */
+/* Glass */
 .glass{position:relative;isolation:isolate;
   background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.22));
   -webkit-backdrop-filter:blur(7px) saturate(1.9) brightness(1.06);backdrop-filter:blur(7px) saturate(1.9) brightness(1.06);
@@ -91,7 +91,7 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .li span{font-size:13.5px;color:var(--ink3)}
 .li b{font-weight:400;background:#FFF2A8;border-radius:3px}
 .empty{padding:14px 24px;font-size:14.5px;color:var(--ink3)}
-/* 底部:搜索 + 新对话 */
+/* Bottom: search + new chat */
 .bottom{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:0 14px 30px;z-index:5}
 .bottom.kb{position:relative;padding:8px 14px 8px;background:#fff;flex:none}
 .sf{flex:1;height:50px;border-radius:25px;display:flex;align-items:center;gap:10px;padding:0 18px;font-size:16px;color:#6E6F76;cursor:text}
@@ -106,7 +106,7 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .nb svg.i{width:22px;height:22px}
 .nb.solid{background:#1C1C1E;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.2)}
 .cancel{font-size:15.5px;padding:0 10px;cursor:pointer;flex:none}
-/* 键盘 */
+/* Keyboard */
 .kbd{height:286px;flex:none;background:#E9EAEE;padding:8px 4px 26px;display:flex;flex-direction:column;gap:9px}
 .kbd .kr{display:flex;gap:5px;justify-content:center}
 .kbd .k{height:44px;flex:1;max-width:30px;background:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#222;box-shadow:0 1px 0 rgba(0,0,0,.12)}
@@ -116,7 +116,7 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .toast{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);background:#1C1C1E;color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;white-space:nowrap;z-index:6;pointer-events:none}
 .finger{position:absolute;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.18);box-shadow:0 0 0 2px rgba(255,255,255,.7) inset;transform:translate(-50%,-50%);pointer-events:none;z-index:9;transition:transform .15s,opacity .2s}
 .finger.down{transform:translate(-50%,-50%) scale(.82);background:rgba(0,0,0,.28)}
-/* 现状 */
+/* Current state */
 .o-head{display:flex;align-items:center;gap:14px;padding:12px 24px;flex:none}
 .o-grid{display:grid;grid-template-columns:repeat(4,76px);gap:6px;padding:2px 14px 0;flex:none}
 .o-t{height:76px;border-radius:15px;background:var(--tile);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:13.5px}
@@ -138,63 +138,63 @@ svg.i{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-widt
 </head>
 <body>
 <div class="wrap">
-  <h1>侧边栏：悬浮玻璃底栏</h1>
-  <p class="lead">只改底部：搜索框和新对话按钮不再压在一条白底上，而是悬浮在对话列表上面的两块玻璃。对话可以从它们下面滚过去，透过玻璃模糊可见；玻璃上边缘有一道高光，四周一圈细亮边，按下去会轻轻缩一下再弹回来。其余部分和上一版一样。按手机上的 dp 画，1 像素等于 1dp。</p>
+  <h1>Sidebar: floating glass bottom bar</h1>
+  <p class="lead">Only the bottom changed: the search field and the new chat button no longer sit on a white strip, but float as two pieces of glass above the conversation list. Conversations can scroll underneath them, visible blurred through the glass; the glass has a highlight along its top edge and a thin bright rim all around, and pressing it shrinks it slightly before it springs back. Everything else is the same as the previous version. Drawn in phone dp, 1 pixel equals 1dp.</p>
 
   <div class="hero">
     <div class="col"><div class="phone"><div class="scr" id="live"></div></div></div>
     <div class="side">
-      <div class="btns"><button class="btn on" data-v="dark">① 深色玻璃新对话</button><button class="btn" data-v="light">② 全部浅色玻璃</button><button class="btn" data-v="one">③ 合成一条</button></div>
-      <div class="btns" style="margin-top:0"><button class="btn" id="scrollDemo">▶ 演示对话从玻璃下面滚过</button><button class="btn" id="reset">重置</button></div>
-      <p>右边这台可以直接操作：</p>
+      <div class="btns"><button class="btn on" data-v="dark">① Dark glass new chat</button><button class="btn" data-v="light">② All light glass</button><button class="btn" data-v="one">③ Combined into one</button></div>
+      <div class="btns" style="margin-top:0"><button class="btn" id="scrollDemo">▶ Demo: conversations scrolling under the glass</button><button class="btn" id="reset">Reset</button></div>
+      <p>The one on the right is directly interactive:</p>
       <ul>
-        <li><b>在侧边栏里滚动鼠标滚轮</b>：对话从玻璃下面滑过，能看到模糊透出的效果。也可以点上面的演示按钮。</li>
-        <li><b>按住玻璃</b>：会轻轻缩一下，松手弹回。</li>
-        <li><b>点搜索框</b>：键盘弹起，搜索栏贴到键盘上面，只显示结果；可以真的打字，比如「电量」。</li>
-        <li>拖动排序照旧：按住一行约 0.4 秒抬起，拖过「全部功能」那条线就放进或拿出侧边栏。</li>
+        <li><b>Scroll the mouse wheel inside the sidebar</b>: conversations slide under the glass, showing the blurred see-through effect. You can also click the demo button above.</li>
+        <li><b>Press and hold the glass</b>: it shrinks slightly and springs back when released.</li>
+        <li><b>Tap the search field</b>: the keyboard rises, the search bar docks above the keyboard and only results are shown; you can actually type, e.g. "battery".</li>
+        <li>Drag-to-reorder works as before: press and hold a row for about 0.4 seconds to lift it, then drag it across the "All features" line to add it to or remove it from the sidebar.</li>
       </ul>
-      <p style="margin-top:10px">三种样子：<b>① 浅色玻璃搜索框 + 深色玻璃新对话</b>（我推荐，新对话一眼就是主要按钮）；<b>② 两块都是浅色玻璃</b>，最轻；<b>③ 合成一条玻璃胶囊</b>，新对话做成胶囊里右端的黑色圆钮。</p>
+      <p style="margin-top:10px">Three variants: <b>① light glass search field + dark glass new chat</b> (my recommendation — the new chat reads as the primary button at a glance); <b>② both pieces in light glass</b>, the lightest; <b>③ merged into a single glass capsule</b>, with the new chat as a black round button at the right end of the capsule.</p>
     </div>
   </div>
 
-  <h2>三种样子（对话往上滚了一点，下面有内容透过玻璃）</h2>
+  <h2>Three variants (the conversation scrolled up a bit, content showing through the glass below)</h2>
   <div class="row" id="cmp"></div>
 
-  <h2>各个状态</h2>
+  <h2>Each state</h2>
   <div class="row" id="frames"></div>
 
   <div class="notes">
-    <h3>顶部</h3>
+    <h3>Top</h3>
     <ul>
-      <li>左边是 Mika 标志加名字，右边一个设置按钮（46dp 圆形点按区，平时没有底色）。</li>
-      <li>原来底部的「一切就绪」去掉了。平时不显示状态；有需要处理的问题（比如模型没配好、权限掉了），设置图标右上角出现一个小红点，进设置能看到是什么问题。</li>
+      <li>On the left is the Claire logo plus name; on the right a settings button (46dp circular tap target, no background normally).</li>
+      <li>The "All set" status at the bottom is gone. Normally no status is shown; when something needs attention (for example, the model isn't configured or a permission was revoked), a small red dot appears on the top-right of the settings icon, and opening settings shows what the problem is.</li>
     </ul>
-    <h3>中间</h3>
+    <h3>Middle</h3>
     <ul>
-      <li>功能列表照上一版：长按约 0.4 秒抬起（手机轻震），拖动排序；「全部功能」那一行是分界线，线上面的显示在侧边栏，线下面的收起来；个数不限，没有新功能提示。</li>
-      <li>项目和最近的对话接在下面，整块一起滚动；滚到底部被搜索栏挡住的地方有一道渐隐。</li>
+      <li>The feature list works as in the previous version: press and hold for about 0.4 seconds then lift (the phone gives a light haptic buzz) to drag and reorder; the "All features" row is the dividing line — items above it appear in the drawer, items below it are tucked away; the number of items is unlimited, and there is no new-feature badge.</li>
+      <li>Projects and recent conversations follow below, scrolling together as one block; where content at the bottom is covered by the search bar, there is a fade-out.</li>
     </ul>
-    <h3>底部玻璃</h3>
+    <h3>Bottom glass</h3>
     <ul>
-      <li><b>悬浮</b>：搜索框（50dp 高的胶囊）和新对话（50dp 的圆）离开底边，悬在对话列表上面，下面留出手势条的位置。列表可以一直滚到玻璃下面，最后一条也能滚上来露出。</li>
-      <li><b>玻璃本身</b>：半透明白，透过它看到的内容模糊约 16dp，颜色稍微提亮、加饱和，所以不会发灰；上边缘一道柔和高光；四周一圈 1dp 的亮边，左上亮、右下暗，像光从左上照下来；下面一层很淡的阴影让它浮起来。</li>
-      <li><b>按压</b>：按下缩到 96%，松手带一点回弹。</li>
-      <li><b>边缘过渡</b>：屏幕最下面约 120dp 有一层渐进的轻模糊和白色渐变，对话滑到玻璃附近时是慢慢变淡，而不是被一刀切断。</li>
-      <li><b>三种样子</b>：① 浅色玻璃搜索框加深色玻璃新对话（推荐，主要按钮一眼可见）；② 两块都是浅色玻璃；③ 合成一条胶囊，新对话是右端的黑色圆钮。</li>
-      <li><b>点搜索框</b>：键盘弹起，搜索栏贴在键盘上面。这时候下面是键盘，用不着玻璃，换成普通浅灰底，打字更清楚。</li>
+      <li><b>Floating</b>: the search field (a 50dp-tall pill) and the new chat button (a 50dp circle) sit off the bottom edge, floating above the conversation list, leaving room below for the gesture bar. The list can scroll all the way under the glass, and the last item can scroll up into view.</li>
+      <li><b>The glass itself</b>: translucent white; content seen through it is blurred by about 16dp, with color slightly brightened and saturated so it doesn't look gray; a soft highlight along the top edge; a 1dp bright rim all around, brighter at the top-left and darker at the bottom-right, as if light comes from the upper left; a very faint shadow underneath lifts it off the surface.</li>
+      <li><b>Press</b>: pressing scales it to 96%, and releasing gives a slight bounce back.</li>
+      <li><b>Edge transition</b>: the bottom ~120dp of the screen has a gradual light blur and white gradient, so conversations fade out gently as they slide near the glass instead of being cut off abruptly.</li>
+      <li><b>Three variants</b>: ① light glass search field plus dark glass new chat button (recommended — the primary button is visible at a glance); ② both pieces in light glass; ③ merged into a single pill, with the new chat button as a black circular button at the right end.</li>
+      <li><b>Tapping the search box</b>: the keyboard rises and the search bar sits right above it. At that point the keyboard is underneath, so glass isn't needed — switch to a plain light gray background, which makes typing clearer.</li>
     </ul>
-    <h3>安卓上怎么做</h3>
+    <h3>How to build it on Android</h3>
     <ul>
-      <li>背景模糊用开源的 Haze 库（Compose 专用，做的就是这种「透过去看后面的内容」的玻璃）。安卓 12 及以上是真模糊。</li>
-      <li>安卓 12 以下没有这种模糊：退回成 92% 不透明的白，高光、亮边、阴影照旧，看上去还是一块浮起来的胶囊。</li>
-      <li>高光和亮边就是两层渐变，所有机型都能画。</li>
+      <li>Background blur uses the open-source Haze library (Compose-only; it does exactly this kind of "see through to the content behind" glass). On Android 12 and above it's real blur.</li>
+      <li>Below Android 12 there's no such blur: fall back to 92% opaque white, keeping the highlight, bright edge and shadow, so it still looks like a floating capsule.</li>
+      <li>The highlight and bright edge are just two gradient layers, so every device can draw them.</li>
     </ul>
-    <h3>要改的地方</h3>
+    <h3>What needs to change</h3>
     <ul>
-      <li><code>ChatDrawer</code>：顶部是标志加设置；底部是悬浮的两块玻璃（用 Haze 模糊下面的对话列表），列表底部留出空白好让最后一条能滚上来；搜索时搜索栏跟着键盘上移，只显示结果；去掉原来的格子、原来的搜索行和底部设置行。</li>
-      <li><code>DrawerShortcuts</code> 换成可拖动排序的功能列表，存一个有顺序的列表（分界线以上是侧边栏里的功能），再存「全部功能」展开还是收起。每一行加无障碍操作「上移」「下移」「放到侧边栏 / 从侧边栏移走」。</li>
-      <li>设置图标的小红点，用现在「一切就绪」背后那份状态判断。</li>
-      <li>13 种语言新增：全部功能、在侧边栏显示、收在全部功能里，以及那几个无障碍操作的说法。</li>
+      <li><code>ChatDrawer</code>: the top is the logo plus settings; the bottom is two floating glass pieces (using Haze to blur the conversation list underneath), with blank space at the bottom of the list so the last item can scroll up; when searching, the search bar moves up with the keyboard and only results are shown; remove the old grid, the old search row and the bottom settings row.</li>
+      <li>Replace <code>DrawerShortcuts</code> with a drag-to-reorder feature list, storing an ordered list (the ones above the divider are the features in the sidebar), plus whether "All features" is expanded or collapsed. Add accessibility actions to each row: "Move up", "Move down", "Add to sidebar / Remove from sidebar".</li>
+      <li>The small red dot on the settings icon uses the same state check that currently backs "All set".</li>
+      <li>Add to 13 languages: All features, Show in sidebar, Hidden under All features, plus the wording for those accessibility actions.</li>
     </ul>
   </div>
 </div>
@@ -219,22 +219,22 @@ const P={
  mlogo:'<rect x="5" y="5" width="6" height="14" rx="1.6" fill="#fff" stroke="none"/><rect x="13" y="5" width="6" height="14" rx="1.6" fill="#fff" stroke="none"/>',
 };
 const ic=n=>`<svg class="i" viewBox="0 0 24 24">${P[n]}</svg>`;
-const F={saved:['star','常用任务'],plans:['clock','定时任务'],files:['folder','文件'],browser:['globe','浏览器'],mini:['cube','小应用'],calls:['phone','AI 电话'],memory:['book','记忆与技能'],teach:['hand','教 Mika']};
+const F={saved:['star','Common tasks'],plans:['clock','Scheduled tasks'],files:['folder','Files'],browser:['globe','Browser'],mini:['cube','Mini apps'],calls:['phone','AI calls'],memory:['book','Memory & skills'],teach:['hand','Teach Claire']};
 const DIV='|',H=48;
 const START=['saved','plans','files',DIV,'browser','mini','calls','memory','teach'];
-const chats=[['不算远，大概三四公里','3:55'],['不算远，大概两三公里','3:50'],['张江路100号住址','3:48'],['短信验证码读取测试','3:18'],['查看手机电量','0:16'],['查看设置各项状态','昨天'],['屏幕亮度调整','昨天'],['查看电池电量','昨天'],['每日八点天气查询计划','昨天'],['明早6点查手机电量','昨天'],['周报整理','周一'],['机票比价','周一'],['给妈妈订花','周一'],['旅行清单','上周'],['租房比较','上周'],['孩子周末兴趣班','上周'],['年会节目点子','11月'],['体检报告解读','11月'],['换手机怎么迁移','11月'],['周末去哪儿玩','11月'],['猫粮怎么选','11月'],['读书笔记整理','10月']];
+const chats=[['Not far, about 3-4 km','3:55'],['Not far, about 2-3 km','3:50'],['Address: 100 Zhangjiang Road','3:48'],['SMS verification code read test','3:18'],['Check phone battery','0:16'],['Check various settings statuses','Yesterday'],['Screen brightness adjustment','Yesterday'],['Check battery level','Yesterday'],['Daily 8 AM weather check plan','Yesterday'],['Check phone battery at 6 AM tomorrow','Yesterday'],['Weekly report organization','Monday'],['Flight price comparison','Monday'],['Order flowers for mom','Monday'],['Travel checklist','Last week'],['Rental comparison','Last week'],['Weekend hobby classes for kids','Last week'],['Annual party act ideas','November'],['Health check report interpretation','November'],['How to migrate to a new phone','November'],['Where to go this weekend','November'],['How to choose cat food','November'],['Reading notes organization','October']];
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const sbar=()=>`<div class="sbar"><span>05:02</span><span class="st"><i style="width:3px;height:5px"></i><i style="width:3px;height:8px"></i><i style="width:3px;height:11px"></i><span style="font-size:12.5px;margin:0 4px 0 3px;line-height:11px">5G</span><i style="width:22px;height:11px;border-radius:3px"></i></span></div>`;
-const head=s=>`<div class="head"><div class="logo"><svg viewBox="0 0 24 24">${P.mlogo}</svg></div><b>Mika</b><div class="ib" data-act="settings">${ic('gear')}${s.alert?'<span class="dot"></span>':''}</div></div>`;
-const kbd=()=>`<div class="kbd"><div class="cand"><span>电量</span><span>电脑</span><span>点亮</span><span>电梁</span></div>
+const head=s=>`<div class="head"><div class="logo"><svg viewBox="0 0 24 24">${P.mlogo}</svg></div><b>Claire</b><div class="ib" data-act="settings">${ic('gear')}${s.alert?'<span class="dot"></span>':''}</div></div>`;
+const kbd=()=>`<div class="kbd"><div class="cand"><span>battery</span><span>computer</span><span>light up</span><span>electric beam</span></div>
   ${['qwertyuiop','asdfghjkl'].map(r=>`<div class="kr">${[...r].map(c=>`<div class="k">${c}</div>`).join('')}</div>`).join('')}
   <div class="kr"><div class="k w">⇧</div>${[...'zxcvbnm'].map(c=>`<div class="k">${c}</div>`).join('')}<div class="k w">⌫</div></div>
-  <div class="kr"><div class="k w">123</div><div class="k w">中</div><div class="k sp">空格</div><div class="k w">搜索</div></div></div>`;
+  <div class="kr"><div class="k w">123</div><div class="k w">EN</div><div class="k sp">Space</div><div class="k w">Search</div></div></div>`;
 
-/* 底栏三种:dark=浅玻璃搜索+深玻璃新对话;light=都是浅玻璃;one=合成一条玻璃胶囊 */
+/* Bottom bar variants: dark = light glass search + dark glass new chat; light = both light glass; one = combined into one glass capsule */
 function bottomBar(s){
-  if(s.btn==='one') return `<div class="bottom"><div class="one glass" data-act="search">${ic('search')}<span>搜索对话</span><div class="nb solid" data-act="new">${ic('compose')}</div></div></div>`;
-  return `<div class="bottom"><div class="sf glass" data-act="search">${ic('search')}<span>搜索对话</span></div><div class="nb glass ${s.btn==='dark'?'darkg':''}" data-act="new">${ic('compose')}</div></div>`;
+  if(s.btn==='one') return `<div class="bottom"><div class="one glass" data-act="search">${ic('search')}<span>Search chats</span><div class="nb solid" data-act="new">${ic('compose')}</div></div></div>`;
+  return `<div class="bottom"><div class="sf glass" data-act="search">${ic('search')}<span>Search chats</span></div><div class="nb glass ${s.btn==='dark'?'darkg':''}" data-act="new">${ic('compose')}</div></div>`;
 }
 /* state: {order, open, drag, search, q, btn:'dark'|'light'|'one', alert} */
 function Phone(el,state,{interactive=false}={}){this.el=el;this.s=state;this.interactive=interactive;this.build();}
@@ -243,8 +243,8 @@ Phone.prototype.build=function(){
   if(s.search){
     const q=(s.q||'').trim(),hits=q?chats.filter(c=>c[0].includes(q)):[];
     el.innerHTML=`<div class="main"></div><div class="drawer">${sbar()}${head(s)}
-      <div class="scroll">${q?`<div class="sec"><span>${hits.length} 个结果</span></div>${hits.map(([a,b])=>`<div class="li"><em style="font-style:normal">${esc(a).replace(esc(q),`<b>${esc(q)}</b>`)}</em><span>${b}</span></div>`).join('')||'<div class="empty">没有找到对话</div>'}`:'<div class="sec"><span>输入关键词搜索全部对话</span></div>'}</div>
-      <div class="bottom kb"><div class="sf">${ic('search')}<input data-q value="${esc(s.q||'')}" placeholder="搜索对话"></div><span class="cancel" data-act="cancel">取消</span></div>${kbd()}</div>`;
+      <div class="scroll">${q?`<div class="sec"><span>${hits.length} results</span></div>${hits.map(([a,b])=>`<div class="li"><em style="font-style:normal">${esc(a).replace(esc(q),`<b>${esc(q)}</b>`)}</em><span>${b}</span></div>`).join('')||'<div class="empty">No chats found</div>'}`:'<div class="sec"><span>Type keywords to search all chats</span></div>'}</div>
+      <div class="bottom kb"><div class="sf">${ic('search')}<input data-q value="${esc(s.q||'')}" placeholder="Search chats"></div><span class="cancel" data-act="cancel">Cancel</span></div>${kbd()}</div>`;
     this.bindCommon();
     const inp=el.querySelector('[data-q]');
     if(this.interactive){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);inp.oninput=()=>{s.q=inp.value;this.build()};}
@@ -252,13 +252,13 @@ Phone.prototype.build=function(){
   }
   el.innerHTML=`<div class="main"></div><div class="drawer">${sbar()}${head(s)}
     <div class="scroll"><div class="nav"></div>
-      <div class="sec"><span>项目</span>${ic('plus')}</div><div class="sec" style="padding-top:8px"><span>最近</span></div>
+      <div class="sec"><span>Projects</span>${ic('plus')}</div><div class="sec" style="padding-top:8px"><span>Recent</span></div>
       ${chats.map(([a,b])=>`<div class="li">${a}<span>${b}</span></div>`).join('')}</div>
     <div class="edge"></div>${bottomBar(s)}</div>`;
   this.nav=el.querySelector('.nav');this.rows={};
   for(const k of START){
     const r=document.createElement('div');r.className='nr'+(k===DIV?' div':'');r.dataset.k=k;
-    r.innerHTML=k===DIV?`<span class="nm">${ic('apps')}<span>全部功能</span><svg class="i chev" viewBox="0 0 24 24">${P.chev}</svg></span><span class="dm"><span>↑ 在侧边栏显示</span><i></i><span>收在全部功能里 ↓</span></span>`
+    r.innerHTML=k===DIV?`<span class="nm">${ic('apps')}<span>All features</span><svg class="i chev" viewBox="0 0 24 24">${P.chev}</svg></span><span class="dm"><span>↑ Show in sidebar</span><i></i><span>Tucked in All features ↓</span></span>`
                        :`${ic(F[k][0])}<span>${F[k][1]}</span><svg class="i grip" viewBox="0 0 24 24">${P.grip}</svg>`;
     this.nav.appendChild(r);this.rows[k]=r;
   }
@@ -287,9 +287,9 @@ Phone.prototype.bindCommon=function(){
   this.el.querySelectorAll('[data-act]').forEach(el=>el.onclick=(ev)=>{ev.stopPropagation();const a=el.dataset.act;
     if(a==='search'){s.search=true;s.q='';me.build()}
     else if(a==='cancel'){s.search=false;me.build()}
-    else if(a==='new')me.toast('开始新对话');
-    else if(a==='settings')me.toast(s.alert?'打开设置：模型还没配好':'打开设置');});
-  this.el.querySelectorAll('.li').forEach(li=>li.onclick=()=>me.toast('打开这段对话'));
+    else if(a==='new')me.toast('Start a new conversation');
+    else if(a==='settings')me.toast(s.alert?'Open settings: model not configured yet':'Open settings');});
+   this.el.querySelectorAll('.li').forEach(li=>li.onclick=()=>me.toast('Open this conversation'));
 };
 Phone.prototype.bindDrag=function(){
   const me=this;
@@ -301,14 +301,14 @@ Phone.prototype.bindDrag=function(){
       if(dragging)me.move(e.clientY-me.nav.getBoundingClientRect().top-offset);});
     r.addEventListener('pointerup',e=>{
       if(k===DIV){if(Math.abs(e.clientY-startY)<8){me.s.open=!me.s.open;me.layout()}return;}
-      if(timer){clearTimeout(timer);timer=null;me.toast(`打开「${F[k][1]}」`)}
+       if(timer){clearTimeout(timer);timer=null;me.toast(`Open "${F[k][1]}"`)}
       if(dragging){dragging=false;me.drop()}});
     r.addEventListener('pointercancel',()=>{clearTimeout(timer);timer=null;if(dragging){dragging=false;me.drop()}});
     r.addEventListener('contextmenu',e=>e.preventDefault());
   });
 };
 
-/* 可以操作的那台 */
+/* The one you can interact with */
 let live,opt={btn:'dark',alert:false};
 function makeLive(){live=new Phone(document.getElementById('live'),{order:[...START],open:false,drag:null,search:false,q:'',...opt},{interactive:true});}
 makeLive();
@@ -336,34 +336,34 @@ const _play=async()=>{
   live.busy=false;
 };
 
-/* 前后对比 */
+/* Before / after comparison */
 function oldHtml(){
-  const order=[['clock','定时任务'],['apps','小应用'],['clip','文件'],['star','常用任务'],['globe','浏览器'],['hand','教 Mika'],['phone','AI 电话'],['heart','记忆与技能']];
-  return `<div class="main"></div><div class="drawer">${sbar()}<div class="o-head"><div class="logo"><svg viewBox="0 0 24 24">${P.mlogo}</svg></div><b style="font-size:20px;font-weight:500">Mika</b></div>
+  const order=[['clock','Scheduled tasks'],['apps','Mini apps'],['clip','Files'],['star','Frequent tasks'],['globe','Browser'],['hand','Teach Claire'],['phone','AI calls'],['heart','Memory & skills']];
+  return `<div class="main"></div><div class="drawer">${sbar()}<div class="o-head"><div class="logo"><svg viewBox="0 0 24 24">${P.mlogo}</svg></div><b style="font-size:20px;font-weight:500">Claire</b></div>
    <div class="o-grid">${order.map(([i,l])=>`<div class="o-t">${ic(i)}<span>${l}</span></div>`).join('')}</div>
-   <div class="o-search"><div class="f">${ic('search')}搜索对话</div><div class="n">${ic('pen')}</div></div>
-   <div class="sec"><span>项目</span><span style="color:var(--ink2)">＋ 新建项目</span></div><div class="sec" style="padding-top:12px"><span>最近</span></div>
+    <div class="o-search"><div class="f">${ic('search')}Search chats</div><div class="n">${ic('pen')}</div></div>
+    <div class="sec"><span>Projects</span><span style="color:var(--ink2)">＋ New project</span></div><div class="sec" style="padding-top:12px"><span>Recent</span></div>
    <div class="scroll">${chats.map(([a,b])=>`<div class="li">${a}<span>${b}</span></div>`).join('')}</div>
-   <div class="o-foot"><div class="g">${ic('gear')}</div>设置<span class="s">一切就绪</span></div></div><div class="mark" data-auto="1"><span></span></div>`;
+    <div class="o-foot"><div class="g">${ic('gear')}</div>Settings<span class="s">All set</span></div></div><div class="mark" data-auto="1"><span></span></div>`;
 }
 const base={order:[...START],open:false,drag:null,search:false,q:'',btn:'dark',alert:false};
-const C=[['① 浅色玻璃 + 深色玻璃新对话（推荐）','两块分开的玻璃，新对话是深色那块。',{...base}],
-         ['② 全部浅色玻璃','两块都是浅色玻璃，最轻。',{...base,btn:'light'}],
-         ['③ 合成一条','一条玻璃胶囊，新对话是右端的黑色圆钮。',{...base,btn:'one'}]];
+const C=[['① Light glass + dark glass new chat (recommended)','Two separate glass pieces; the new chat is the dark one.',{...base}],
+         ['② All light glass','Both are light glass, the lightest.',{...base,btn:'light'}],
+         ['③ Merge into one','One glass capsule; the new chat is the black round button on the right.',{...base,btn:'one'}]];
 document.getElementById('cmp').innerHTML=C.map((x,i)=>`<div class="col"><div class="cap">${x[0]}</div><div class="sub">${x[1]}</div><div class="phone"><div class="scr" id="c${i}"></div></div></div>`).join('');
 [0,1,2].forEach(i=>{const p=new Phone(document.getElementById('c'+i),C[i][2]);p.nav.classList.add('no-anim');p.el.querySelector('.scroll').scrollTop=120});
 
-/* 各个状态 */
+/* Each state */
 const FR=[
- ['刚打开，列表在最上面','玻璃下面是最后几条对话，模糊透出。',{...base}],
- ['展开「全部功能」','内容变长，照样从玻璃下面滚过。',{...base,open:true}],
- ['搜索：键盘弹起','搜索栏贴到键盘上面，换成普通浅灰底，打字更清楚。',{...base,search:true,q:'电量'}],
+ ['Just opened, list at the top','Under the glass are the last few conversations, blurred through.',{...base}],
+ ['Expand "All features"','Content gets longer, still scrolls under the glass.',{...base,open:true}],
+ ['Search: keyboard up','The search bar sits right above the keyboard and switches to a plain light gray background so typing is clearer.',{...base,search:true,q:'battery'}],
 ];
 document.getElementById('frames').innerHTML=FR.map((x,i)=>`<div class="col"><div class="cap">${x[0]}</div><div class="sub">${x[1]}</div><div class="phone"><div class="scr" id="f${i}"></div></div></div>`).join('');
 FR.forEach((x,i)=>{const p=new Phone(document.getElementById('f'+i),x[2]);if(p.nav)p.nav.classList.add('no-anim')});
 
 function marks(){document.querySelectorAll('.mark[data-auto]').forEach(m=>{const scr=m.closest('.scr');const li=scr.querySelector('.drawer .li');if(!li)return;
-  const y=Math.round(li.getBoundingClientRect().top-scr.getBoundingClientRect().top);m.style.top=y+'px';m.querySelector('span').textContent='第一条对话从 '+y+'dp 开始'})}
+  const y=Math.round(li.getBoundingClientRect().top-scr.getBoundingClientRect().top);m.style.top=y+'px';m.querySelector('span').textContent='First conversation starts at '+y+'dp'})}
 setTimeout(marks,60);
 </script>
 </body>

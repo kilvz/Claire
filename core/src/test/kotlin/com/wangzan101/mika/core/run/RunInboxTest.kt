@@ -61,7 +61,7 @@ class RunInboxTest {
         }
     }
 
-    /** 回答都是用户自己的话:碰巧带着小应用页面值的标记(粘贴来的)也去掉,不会被当成页面值。 */
+    /** Answers are the user's own words: marks that happen to carry a mini-app page value (e.g. pasted in) are stripped too, so they are never treated as page values. */
     @Test fun answersDropPageValueMarks() = kotlinx.coroutines.test.runTest {
         val inbox = RunInbox()
         var got: String? = null

@@ -26,17 +26,17 @@ This tool does **not** replace `app/src/test/.../StringResourcesTest.kt`. The JV
 ./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.i18n.StringResourcesTest'
 ```
 
-`check` 以英文 `values/` 为基准，对比各语言 `strings*.xml` 中的字符串、复数和字符串数组，按资源类型报告缺失和多余 key。条目可以跨文件移动；英文里标为 `translatable="false"` 的条目不参与对比。工具还检查 XML 语法、重复资源、非法复数数量词、缺少 `other`、数组长度差异和格式参数遗漏。
+`check` uses the English `values/` as the baseline and compares strings, plurals and string arrays in each language's `strings*.xml`, reporting missing and extra keys by resource type. Entries may move between files; entries marked `translatable="false"` in English are excluded from the comparison. The tool also checks XML syntax, duplicate resources, invalid plural quantity words, missing `other`, array length differences and missing format arguments.
 
-占位符检查只做**数量对比**：覆盖普通字符串、数组项和复数的 `other` 项，写作文本的字面百分号（`%%`）不计入替换参数，不要求参数顺序一致，也不逐项强求所有复数形式一致。不同语言可以使用不同复数类别，例如 Arabic 有六类，`one`、`two` 形式可以不写数字参数。数组长度必须一致，复数类别集合则不要求与英文一致。
+The placeholder check only does a **count comparison**: it covers plain strings, array items and the `other` item of plurals; a literal percent sign written in the text (`%%`) is not counted as a replacement argument; argument order is not required to match, and not every plural form is required to match item by item. Different languages may use different plural categories, for example Arabic has six categories, and the `one` and `two` forms may omit the numeric argument. Array lengths must match, but the set of plural categories is not required to match English.
 
-工具自动发现语言目录，支持安卓旧语言代码及 `values-b+zh+Hant` 这样的 BCP 47 目录，忽略 `values-night`、`values-zh-v31` 等配置覆盖目录。其中 Arabic 和 Persian 从右向左书写；实际发现了几种语言由 `check` 打印，这里不写死数字。
+The tool discovers language directories automatically, supporting legacy Android language codes as well as BCP 47 directories such as `values-b+zh+Hant`, and ignoring configuration-qualified directories such as `values-night` and `values-zh-v31`. Arabic and Persian are written right to left; how many languages are actually discovered is printed by `check`, so no fixed number is given here.
 
-返回码：**0** 为通过，**1** 为发现译文差异，**2** 为资源无效或文件读写错误。现有 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) 的 `cli (Python)` job 会在 Python 3.12 下运行工具测试和资源检查。
+Return codes: **0** means pass, **1** means translation differences were found, **2** means invalid resources or a file read/write error. The existing `cli (Python)` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs the tool tests and resource checks under Python 3.12.
 
-本工具**不能替代** `app/src/test/.../StringResourcesTest.kt`。适用资源的精确占位符集合、CLDR 复数规则和 App 语言注册仍以 JVM 测试为准；仅发现资源目录不能证明语言已在 App 中注册。修改译文后还要运行上面的 JVM 测试。
+This tool **cannot replace** `app/src/test/.../StringResourcesTest.kt`. The exact placeholder sets for applicable resources, CLDR plural rules and App language registration are still governed by the JVM tests; merely discovering a resource directory does not prove the language is registered in the App. After changing translations, you must also run the JVM test above.
 
-## Reference CSV / 翻译对照表
+## Reference CSV / translation reference table
 
 `export` writes UTF-8 CSV with a BOM for spreadsheet applications. Its columns are:
 

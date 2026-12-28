@@ -54,7 +54,7 @@ internal class FakeVoiceProviderAccountSource(
     override fun activeApiKey(id: String): String? = "provider-test-key"
     override fun hasKey(id: String): Boolean = true
     override fun keyRevision(id: String): Long = 0L
-    override fun headers(provider: Provider): Map<String, String> = mapOf("User-Agent" to "Mika/test")
+    override fun headers(provider: Provider): Map<String, String> = mapOf("User-Agent" to "Claire/test")
 }
 
 internal class FakeVoiceOwnedAccountSource : VoiceOwnedAccountSource {
@@ -191,7 +191,7 @@ class SttSelectionControllerTest {
         assertSame(catalog, environment.stt.catalog)
     }
 
-    /** 记下适配器收到的语言,不真的开录音。 */
+    /** Records the language the adapter receives without actually starting recording. */
     private fun spokenLanguage(model: VoiceModel, callerLanguage: String?): String {
         var seen = "<not started>"
         val session = object : com.wangzan101.mika.voice.SpeechSession {
@@ -217,12 +217,12 @@ class SttSelectionControllerTest {
 
     @Test fun `self-hosted streaming recognition speaks the language set on the service, and none when it is left on automatic`() {
         fun funAsr(language: String) = VoiceModel("s", "m", "M", stt = SttBinding(SttProtocol.FunAsrStreaming, endpoint = "ws://h:1", language = language))
-        // 没设:不指定语言,不跟调用方(界面语言)
+        // Not set: no language specified, and does not follow the caller (UI language)
         assertEquals("", spokenLanguage(funAsr(""), "zh-CN"))
         assertEquals("", spokenLanguage(funAsr(""), null))
-        // 设了:用设的,同样不看调用方
+        // Set: uses the configured language, also ignoring the caller
         assertEquals("ja", spokenLanguage(funAsr("ja"), "zh-CN"))
-        // 传下去的空串到了协议那里就是「自动」,不发语言
+        // An empty string passed down means "automatic" at the protocol level, so no language is sent
         assertEquals(com.wangzan101.mika.voice.AsrLanguage.Auto, com.wangzan101.mika.voice.model.adapters.asrLanguage(""))
         assertEquals(com.wangzan101.mika.voice.AsrLanguage.Japanese, com.wangzan101.mika.voice.model.adapters.asrLanguage("ja"))
         assertEquals(com.wangzan101.mika.voice.AsrLanguage.Cantonese, com.wangzan101.mika.voice.model.adapters.asrLanguage("yue"))
@@ -240,7 +240,7 @@ class SttSelectionControllerTest {
     }
 
     @Test fun chainSkipsOuterTimeoutForOnDevice() = kotlinx.coroutines.runBlocking {
-        // 本机识别自己按录音长短限时,链上不再套整段上传那 30 秒(否则慢机器会被当成「连不上」)
+        // On-device recognition applies its own time limit based on recording length; the chain does not add the 30-second whole-upload limit on top (otherwise slow machines would be treated as "cannot connect")
         val slow = object : com.wangzan101.mika.voice.model.adapters.SttAdapter {
             override val protocol = SttProtocol.OnDevice
             override fun spec(model: ResolvedVoiceModel) = com.wangzan101.mika.voice.SpeechEngineSpec.OnDevice(model.model.id)

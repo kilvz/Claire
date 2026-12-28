@@ -5,8 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * 安卓 13+ 走输入法通道一次提交后的读回核对:和 SET_TEXT 那条路(typeAndVerify)用同一种归一——去空白、全角半角统一。
- * #1551 只给后者加了 NFKC,这边没跟:输入框或输入法把 WLAN 转成 ＷＬＡＮ,同一段字在这条路上照样判打错。
+ * Readback check after a single commit through the IME channel on Android 13+: uses the same normalization as the SET_TEXT path (typeAndVerify) — strip whitespace, unify full-width and half-width.
+ * #1551 only added NFKC to the latter, not here: if the input field or IME turns WLAN into ＷＬＡＮ, the same text is still judged as mistyped on this path.
  */
 class TextInputReadbackTest {
     @Test fun fullWidthReadbackCountsAsTyped() {

@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 整页正文按 PageRead 分段:每段至多 maxChars 个 UTF-16 单元,切点不落在一对代理中间。 */
+/** Whole-page body text is segmented by PageRead: each segment holds at most maxChars UTF-16 units, and cut points never fall in the middle of a surrogate pair. */
 class PageReadSegmentTest {
     private val emoji = "🎉"
 
@@ -38,7 +38,7 @@ class PageReadSegmentTest {
         assertEquals(2, tiny.nextOffset)
     }
 
-    /** 一段只许一个单元、下一段正从 emoji 起头:退了就空了、nextOffset 停在原地,这时不退。 */
+    /** A segment allows only one unit and the next segment starts with an emoji: backing off would leave it empty and nextOffset unchanged, so don't back off. */
     @Test fun aOneUnitSegmentDoesNotGetStuckOnAnEmoji() {
         val seg = PageRead(maxChars = 1, offset = 3).segment("促销 $emoji 全场")
         assertEquals(1, seg.text.length)

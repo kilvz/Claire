@@ -22,7 +22,7 @@ NOTIFY = TERMINAL | HANDOFF | {"paused"}
 # Raised/logged path of _send_notice() returns this instead of None so a sender that happens to
 # return None is not mistaken for a failed delivery.
 _UNDELIVERED = object()
-HELP = """Mika phone assistant (paired users, private messages only)
+HELP = """Claire phone assistant (paired users, private messages only)
 Send text to start a task or answer the current question shown in Feishu.
 /status Show status and results
 /answer TEXT Answer a question
@@ -59,7 +59,7 @@ def normalize(data):
 def describe(task):
     status = task.get("status", "unknown")
     title = {"done": "Task ended", "failed": "Task failed", "cancelled": "Task cancelled",
-             "waiting_for_answer": "Mika needs an answer", "waiting_on_phone": "Please handle this on the phone",
+             "waiting_for_answer": "Claire needs an answer", "waiting_on_phone": "Please handle this on the phone",
              "paused": "Task paused", "queued": "Queued", "running": "Running", "starting": "Starting"}.get(status, "Running")
     detail = (task.get("answer") or task.get("question") or task.get("message") or
               task.get("progress") or task.get("reason") or "")
@@ -167,7 +167,7 @@ class Bridge:
                 self.store.update(event["chat"] + ":" + event["user"], uncertain=1)
                 text = "The phone may have accepted the request. It was not retried. Check the phone or task desk before proceeding."
             else:
-                text = f"Mika request did not complete ({exc.code}). Check connectivity, version and phone task status."
+                text = f"Claire request did not complete ({exc.code}). Check connectivity, version and phone task status."
             self.reply(event, text, "error")
         except ReplyError:
             # Only the reply was lost; whatever the phone did is already recorded above. Runtime

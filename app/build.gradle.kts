@@ -121,7 +121,7 @@ android {
         // Installs side by side during on-device acceptance testing, keeping the release build and user data; the default build identity is unchanged.
         if (providers.gradleProperty("devInstall").isPresent) getByName("debug") {
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "Mika Dev")
+            resValue("string", "app_name", "Claire Dev")
         }
         // Build for checking UI smoothness: like the release build it is not debuggable (debug builds skip
         // ahead-of-time compilation and the UI feels several times slower, so impressions don't count),
@@ -134,7 +134,7 @@ android {
             // Comparing swipe feel on a real device also uses the optimized build, still installing over the .dev test build and keeping its data.
             if (providers.gradleProperty("devInstall").isPresent) {
                 applicationIdSuffix = ".dev"
-                resValue("string", "app_name", "Mika Dev")
+                resValue("string", "app_name", "Claire Dev")
             }
         }
         // Local log-inspection build: installs side by side, allows adb run-as, records detailed traces from the first launch.
@@ -144,7 +144,7 @@ android {
             versionNameSuffix = "-logs"
             isDebuggable = true
             isProfileable = false
-            resValue("string", "app_name", "Mika Logs")
+            resValue("string", "app_name", "Claire Logs")
             buildConfigField("boolean", "ADB_LOGS", "true")
             matchingFallbacks += "release"
         }
@@ -252,7 +252,7 @@ androidComponents {
 // Release package signature: assembleRelease After the package is released, sign it with the release key, and bring the certificate from the old certificate (the local debugging certificate used in earlier versions) to the release key.
 // It proves that signing/mika.lineage can directly overwrite and upgrade mobile phones with old versions. Keys and passwords are only placed on the local machine ~/.gradle/gradle.properties
 // (mikaReleaseStoreFile / mikaReleaseStorePassword / mikaReleaseKeyAlias ​​/ mikaOldStoreFile), skip if missing,
-// The product is still just *-unsigned.apk. Signed packages: outputs/apk/release/Mika-v<version>.apk, Mika-v<version>-arm64.apk. See docs/dev/release.md for instructions
+// The product is still just *-unsigned.apk. Signed packages: outputs/apk/release/Claire-v<version>.apk, Claire-v<version>-arm64.apk. See docs/dev/release.md for instructions
 val releaseSigning: Map<String, String?> =
     listOf("mikaReleaseStoreFile", "mikaReleaseStorePassword", "mikaReleaseKeyAlias", "mikaOldStoreFile")
         .associateWith { providers.gradleProperty(it).orNull }
@@ -265,7 +265,7 @@ val signReleaseApks by tasks.registering {
     val apksigner = android.sdkDirectory.resolve("build-tools/${android.buildToolsVersion}/apksigner")
     doLast {
         val out = dir.get().asFile
-        mapOf("universal" to "Mika-v$version.apk", "arm64-v8a" to "Mika-v$version-arm64.apk").forEach { (abi, name) ->
+        mapOf("universal" to "Claire-v$version.apk", "arm64-v8a" to "Claire-v$version-arm64.apk").forEach { (abi, name) ->
             val signed = out.resolve(name)
             val process = ProcessBuilder(
                 apksigner.path, "sign",

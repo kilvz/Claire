@@ -36,7 +36,7 @@ class McpDeskToolsTest {
 
     private fun JsonObject.text() = this["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content
 
-    // 对方只拿到「Mika 是什么、怎么用」:交用户要什么、不写怎么做;不给后台工具清单,不列 Mika 的内部规矩
+    // The other side only gets "what Claire is and how to use it": hand over what the user wants, not how to do it; no backend tool list, no Claire internal rules
     @Test fun onlyThreeToolsAndInstructionsThatHandOverWhatNotHow() {
         val tools = McpDeskTools(desk)
         assertEquals(listOf("mika_send", "mika_read", "mika_file"), tools.definitions().map { it.jsonObject["name"]!!.jsonPrimitive.content })
@@ -57,7 +57,7 @@ class McpDeskToolsTest {
         assertEquals(null, conversation)
         assertEquals(false, new)
         assertEquals(emptyList<String>(), attachments)
-        // 等多久由手机定,不由对方填
+        // How long to wait is decided by the phone, not filled in by the other side
         assertEquals(ClientHolds.START_MS, waitMs)
         assertTrue(r.text(), r.text().startsWith("User (via claude-ai): 帮我比较三款扫地机器人\nClaire: 好的,我去查。"))
         assertTrue(r.text().endsWith("conversation: c1 · cursor: cur1"))
@@ -103,19 +103,19 @@ class McpDeskToolsTest {
     }
 
     @Test fun aRefusalIsOneSentenceForTheUser() {
-        desk.refuse = "Mika 还没设置模型,请在手机上打开 Mika 设置。"
+        desk.refuse = "Claire 还没设置模型,请在手机上打开 Claire 设置。"
         val r = call("mika_send", """{"text":"hi"}""")
         assertTrue(r["isError"]!!.jsonPrimitive.boolean)
-        assertEquals("Mika 还没设置模型,请在手机上打开 Mika 设置。", r.text())
+        assertEquals("Claire 还没设置模型,请在手机上打开 Claire 设置。", r.text())
     }
 
-    // 对方不能自己定等多久:没有这个参数,填了算错参数
+    // The caller cannot set how long to wait: there is no such parameter, and passing one is an invalid argument
     @Test fun theCallerCannotSetTheWait() {
         val schemas = McpDeskTools(desk).definitions().map { it.jsonObject["inputSchema"]!!.jsonObject["properties"]!!.jsonObject.keys }
         assertTrue(schemas.none { "wait_s" in it })
     }
 
-    // 对方中途放弃(关掉连接):不再等,记下它等了多久;这次之后,手机按它学到的时长攥
+    // The client gives up midway (closes the connection): stop waiting and record how long it waited; after that, the phone holds for the duration it learned
     @Test fun aClientThatGivesUpIsLetGoAndRemembered() = kotlinx.coroutines.runBlocking {
         val slow = object : ExternalDesk by desk {
             var gaveUp: Long? = null
@@ -140,11 +140,11 @@ class McpDeskToolsTest {
         assertEquals(ClientHolds.START_MS, holds.holdMs("oauth:today"))
         holds.gaveUp("oauth:today", 10_000)
         assertEquals(7_500L, holds.holdMs("oauth:today"))
-        // 放弃得比起点还晚的,照样用起点
+        // if the give-up time is later than the start, still use the start
         holds.gaveUp("oauth:slow", 120_000)
         assertEquals(ClientHolds.START_MS, holds.holdMs("oauth:slow"))
         assertEquals(ClientHolds.START_MS, holds.holdMs("oauth:other"))
-        // 换进程不用再学
+        // a new process doesn't have to learn it again
         assertEquals(7_500L, ClientHolds(f).holdMs("oauth:today"))
         f.delete()
     }

@@ -6,7 +6,7 @@ import com.wangzan101.mika.settings.SystemStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 设置首页「通知」一行没有自己的页,点了按状态交给系统里对的地方。 */
+/** The "Notifications" row on the settings home has no page of its own; tapping it hands off to the right place in the system based on status. */
 class NotificationsFixTest {
     private val ok = SystemStatus(34, BuiltinShellStatus.Running, AccessibilityState.On, notificationsAllowed = true)
 

@@ -12,13 +12,13 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.time.ZoneOffset
 
-/** 导入包里的 data.db（设计稿 §12.2 第 3 步）：别人给的库先查能不能用，再按清单把行拷进新库，来源一律 import。 */
+/** The data.db inside an imported package (design doc §12.2 step 3): first check whether someone else's database is usable, then copy rows into a new database per the manifest, with source always import. */
 class ImportedDataTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private val ledger = parseManifest(LEDGER_JSON).getOrThrow()
 
-    /** 一个正常导出的库：记 3 行，经 [MiniAppPackage.exportData] 拷出来。 */
+    /** A normally exported database: 3 rows recorded, copied out via [MiniAppPackage.exportData]. */
     private fun exported(): File {
         val live = tmp.root.resolve("live.db")
         val out = tmp.root.resolve("export.db")
@@ -31,12 +31,12 @@ class ImportedDataTest {
         return out
     }
 
-    /** 一个按 [sql] 手工建的库。 */
+    /** A database built by hand from [sql]. */
     private fun handMade(vararg sql: String): File = tmp.root.resolve("hand-${System.nanoTime()}.db").also { f ->
         JdbcOpener.open(f, false).use { db -> sql.forEach { db.exec(it) } }
     }
 
-    /** 不能用，原因是 [problem]，英文细节（只进日志）里提到 [part]。 */
+    /** Cannot be used because of [problem]; the English detail (log-only) mentions [part]. */
     private fun unusable(file: File, problem: DataProblem, part: String, m: MiniAppManifest = ledger) {
         val r = ImportedData.check(file, m, JdbcOpener)
         assertTrue("expected unusable, got $r", r is DataCheck.Unusable)
@@ -71,7 +71,7 @@ class ImportedDataTest {
     }
 
     @Test fun valuesOfTheWrongKindAreNulledOrTheirRowSkipped() {
-        // amount 必填：存储类型不对就整行不拷；note 选填：二进制置空，这一行照拷
+        // amount is required: if the stored type is wrong, skip the whole row; note is optional: binary values become null and the row is still copied
         val source = handMade(
             entriesTable,
             "INSERT INTO entries (_id, amount) VALUES (1, 'lots')",
@@ -87,16 +87,16 @@ class ImportedDataTest {
             assertEquals(3, ImportedData.copy(exported(), db, ledger, JdbcOpener))
             val rows = db.query("SELECT _id, amount, note, _source FROM entries ORDER BY _id").rows
             assertEquals(listOf(listOf<Any?>(1L, 1200L, "n12", "import"), listOf<Any?>(2L, 3000L, "n30", "import"), listOf<Any?>(3L, 700L, "n7", "import")), rows)
-            // 不带变化记录：撤销编号从头算，拷进来的行没有能撤的批次
+            // No change log is written: undo numbering starts from scratch, and copied rows have no batch that can be undone
             assertEquals(0L, db.query("SELECT count(*) FROM _mika_log").rows.single().single())
-            // 之后新记的行接着最大的 _id 往下排
+            // Rows added afterwards continue from the largest _id
             ActionEngine(db, ledger, { 1_800_000_000_000L }, ZoneOffset.UTC).run("add", buildJsonObject { put("amount", 1) }, "user")
             assertEquals(4L, db.query("SELECT max(_id) FROM entries").rows.single().single())
         }
     }
 
     @Test fun copyTakesOnlyTheRowsNotTheSchemaTricks() {
-        // 来源库里自带的触发器、多出来的表和列、自称来自 Mika 的来源标记，都不该进新库
+        // Triggers, extra tables and columns, and source markers claiming to come from Claire that the source database carries should not end up in the new database
         val source = handMade(
             entriesTable.replace("\"note\" TEXT", "\"note\" TEXT, \"extra\" TEXT"),
             "CREATE TABLE secrets (x TEXT)",
@@ -126,9 +126,9 @@ class ImportedDataTest {
         }
     }
 
-    // ---- 值按写入时的同一套转换再过一遍 ----
+    // ---- values go through the same set of conversions again as when written ----
 
-    /** 每种列各一列的清单（这里只用到 tables）。 */
+    /** A ledger with one column of each kind (only tables is used here). */
     private val kinds = ledger.copy(
         tables = mapOf(
             "t" to TableDecl(
@@ -150,7 +150,7 @@ class ImportedDataTest {
     private val kindsTable = SchemaSql.createTable("t", kinds.tables.getValue("t"))
 
     /**
-     * 第 1 行里 [col] 列的值对不上（[value] 是它的 SQL 写法）：只把这个值置空并计数，第 1 行别的列（x）和第 2 行照拷。
+     * The value in column [col] on row 1 doesn't match ([value] is its SQL literal): only null out that value and count it; the other columns (x) of row 1 and row 2 are copied as-is.
      */
     private fun nulledValue(col: String, value: String) {
         val source = handMade(
@@ -176,14 +176,14 @@ class ImportedDataTest {
     @Test fun malformedDateIsNulled() {
         nulledValue("d", "'2026-13-01'")
         nulledValue("d", "'2026-1-1'")
-        // 写入时 "today" 会换成当天的日期，但库里存着的 "today" 不是日期
+        // On write, "today" is replaced with the current date, but a "today" stored in the database is not a date
         nulledValue("d", "'today'")
     }
 
     @Test fun malformedJsonIsNulled() = nulledValue("j", "'{\"a\": '")
 
     @Test fun filePathOutsideDataFilesIsNulled() {
-        // 越界的路径不进新库，就没有东西会去解析它
+        // Out-of-bounds paths never enter the new database, so nothing will try to parse them
         nulledValue("f", "'../x'")
         nulledValue("f", "'/etc/passwd'")
         nulledValue("f", "'a//b'")
@@ -197,7 +197,7 @@ class ImportedDataTest {
 
     @Test fun requiredColumnThatDoesNotFitSkipsTheRow() {
         val strict = kinds.copy(tables = mapOf("t" to TableDecl(kinds.tables.getValue("t").columns + ("e" to ColumnDecl(ColType.enum, required = true, values = listOf("a", "b"))))))
-        // 第 1 行必填的 e 对不上，整行不拷；它的 b 也对不上，但行已跳过，不再计进置空数
+        // Row 1's required e doesn't match, so the whole row isn't copied; its b doesn't match either, but the row is already skipped and no longer counted as nulled
         val source = handMade(
             SchemaSql.createTable("t", strict.tables.getValue("t")),
             "INSERT INTO t (_id, e, b) VALUES (1, 'c', 7)",
@@ -230,7 +230,7 @@ class ImportedDataTest {
             "day" to ColumnDecl(ColType.text),
             "note" to ColumnDecl(ColType.text),
         )
-        // 枚举各删一个选项（一个选填、一个必填），文字改成日期
+        // Remove one option from each enum (one optional, one required), and change the text column to a date
         val after = table(
             "cat" to ColumnDecl(ColType.enum, values = listOf("a", "b")),
             "kind" to ColumnDecl(ColType.enum, required = true, values = listOf("x")),
@@ -245,15 +245,15 @@ class ImportedDataTest {
             db.exec("INSERT INTO t (cat, kind, day, note) VALUES ('b', 'y', NULL, 'n3')")
             db.exec("INSERT INTO t (cat, kind, day, note) VALUES (NULL, 'x', '2026-12-01', 'n4')")
             val plan = SchemaDiff.plan(before, after, emptyList(), db)
-            // 三处都是会丢数据的变化，用户点过头后照做
+            // All three changes lose data; proceed once the user has confirmed
             assertEquals(3, plan.destructive.size)
             SchemaDiff.apply(db, plan, ZoneOffset.UTC)
-            // 迁移把对不上的旧值原样留在库里
+            // Migration leaves unmatched old values in the database as-is
             assertEquals(listOf<Any?>("c", "next tuesday"), db.query("SELECT cat, day FROM t WHERE _id = 2").rows.single())
             assertEquals("y", db.query("SELECT kind FROM t WHERE _id = 3").rows.single().single())
             MiniAppPackage.exportData(db, out, JdbcOpener)
         }
-        // 第 2 行的 cat、day 置空（2 个），第 3 行必填的 kind 对不上整行跳过；第 1、4 行原样
+        // Row 2's cat and day are nulled (2 cells); row 3's required kind doesn't match, so the whole row is skipped; rows 1 and 4 are unchanged
         assertEquals(DataCheck.Usable(mapOf("t" to 3), nulled = 2, skipped = 1), ImportedData.check(out, after, JdbcOpener))
         JdbcOpener.open(tmp.root.resolve("imported.db"), false).use { db ->
             SchemaSql.init(db, after)
@@ -272,7 +272,7 @@ class ImportedDataTest {
     @Test fun goodValuesOfEveryKindCopyAsWritesWouldStoreThem() {
         val source = handMade(
             kindsTable,
-            // 金额超过 2^53 分也要一分不差；json 存成紧凑写法；小数列里的整数照收
+            // Amounts above 2^53 cents must still be exact to the cent; json is stored in compact form; integers in decimal columns are accepted as-is
             "INSERT INTO t (_id, e, b, d, j, f, m, n, tm, r, x) VALUES " +
                 "(3, 'b', 1, '2026-11-30', '{\"a\": [1, 2]}', 'photos/x.jpg', 9007199254740993, 2, 1800000000000, 3, 'hi')",
             "INSERT INTO t (_id) VALUES (${ImportedData.MAX_ID})",
@@ -286,7 +286,7 @@ class ImportedDataTest {
                 rows[0],
             )
             assertEquals(listOf<Any?>(ImportedData.MAX_ID) + List(10) { null } + "import", rows[1])
-            // 顶着上限拷进来，之后新记的行还能接着排
+            // Copied in right at the ID ceiling, so rows inserted afterwards can still continue the sequence
             db.exec("INSERT INTO t (x) VALUES ('next')")
             assertEquals(ImportedData.MAX_ID + 1, db.query("SELECT max(_id) FROM t").rows.single().single())
         }

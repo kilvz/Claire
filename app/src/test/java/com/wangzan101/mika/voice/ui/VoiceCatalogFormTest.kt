@@ -13,7 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 保存前只标出真正缺的那一项,不把其他字段一起报红。 */
+/** Before saving, flag only the item that is actually missing instead of marking other fields as errors too. */
 class VoiceCatalogFormTest {
     private fun addForm(
         source: AccountSource = AccountSource.None,

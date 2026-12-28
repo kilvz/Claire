@@ -20,8 +20,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 行尾的值占多宽:标题要得少时,值要多宽给多宽(「关于 Mika」旁边的「0.1.62 可更新」一个字都不省);
- * 标题和值都长、一行放不下时,值退到比例上限,标题拿剩下的。
+ * How wide the trailing value gets: when the title needs little, the value gets as much as it wants (the "0.1.62 update available" next to "About Claire" isn't truncated at all);
+ * When both the title and the value are long and don't fit on one line, the value falls back to the proportional cap and the title takes the rest.
  */
 @RunWith(AndroidJUnit4::class)
 class RowTrailingWidthTest {
@@ -37,7 +37,7 @@ class RowTrailingWidthTest {
                         RowValue(value, modifier = Modifier.testTag("value"))
                         RowChevron()
                     }
-                    // 同样字号单独量一次:放得下时行里的值应当和它一样宽
+                    // Measure once separately at the same font size: when it fits, the value in the row should be just as wide
                     Text(value, Modifier.testTag("ruler"), style = MikaType.Value, maxLines = 1)
                 }
             }
@@ -48,7 +48,7 @@ class RowTrailingWidthTest {
 
     @Test
     fun shortTitleLeavesTheValueAllTheRoomItNeeds() {
-        row("关于 Mika")
+        row("关于 Claire")
         assertEquals("「$value」应该一个字都不省", width("ruler"), width("value"), 1f)
     }
 

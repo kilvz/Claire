@@ -45,7 +45,7 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleHideAtEdge(false)
             flags.setCapsuleSlots(CapsuleLauncher.DEFAULT)
             flags.setCapsuleMode(CapsuleMode.Always)
-            instrumentation.runOnMainSync { app.capsule.refresh() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.refresh() } // the capsule controller only touches windows on the main thread
             DeviceSupport.startTestActivity(Display.DEFAULT_DISPLAY, GestureTapTestActivity::class.java)
             assertNotNull("test page did not open", pollUntil(5_000) { findText(service, "taps:0") })
             Thread.sleep(300) // Wait for the page's enter animation to finish, then record the static baseline used to detect residual frames
@@ -73,7 +73,7 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleSlots(oldSlots)
             flags.setCapsuleHideAtEdge(oldHideAtEdge)
             flags.setCapsuleMode(oldMode)
-            instrumentation.runOnMainSync { app.capsule.refresh() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.refresh() } // The capsule controller only touches windows on the main thread
             instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         }
     }
@@ -88,7 +88,7 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleHideAtEdge(false)
             flags.setCapsuleSlots(CapsuleLauncher.DEFAULT)
             flags.setCapsuleMode(CapsuleMode.Always)
-            instrumentation.runOnMainSync { app.capsule.refresh() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.refresh() } // The capsule controller only touches windows on the main thread
             DeviceSupport.startTestActivity(Display.DEFAULT_DISPLAY, GestureTapTestActivity::class.java)
             assertNotNull("test page did not open", pollUntil(5_000) { findText(service, "taps:0") })
             assertNotNull("idle capsule did not appear", pollUntil(15_000) { find(service, CapsuleCopy.IDLE) })
@@ -110,12 +110,12 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleSlots(oldSlots)
             flags.setCapsuleHideAtEdge(oldHideAtEdge)
             flags.setCapsuleMode(oldMode)
-            instrumentation.runOnMainSync { app.capsule.refresh() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.refresh() } // The capsule controller only touches windows on the main thread
             instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         }
     }
 
-    /** 开启「贴边自动隐藏」后,初次出现与熄屏唤醒重新出现都应直接保持贴边半圆与闲置透明度,不再先弹出完整图标 3 秒。 */
+    /** After enabling edge auto-hide, both the first appearance and the reappearance on screen wake should directly keep the edge-tucked semicircle and idle opacity, no longer popping up the full icon for 3 seconds first. */
     @Test fun edgeAutoHideStaysTuckedOnAppearAndScreenWake() {
         val service = DeviceSupport.service()
         val oldMode = flags.capsuleMode()
@@ -148,7 +148,7 @@ class CapsuleWindowDeviceTest {
             val (initialHidden, initialAlpha) = readTuckState()
             assertTrue("capsule should appear tucked at edge without waiting 3s", initialHidden)
             assertEquals(CapsuleIdleOpacity.P40.alpha, initialAlpha, 0.001f)
-            // 贴边半圆和一颗共用同一块窗口(整块在屏幕外,只露半圆),所以量的是半圆自己的节点,不是窗口
+            // The edge semicircle and the single capsule share one window (the whole window sits off-screen, exposing only the semicircle), so we measure the semicircle's own node, not the window
             val edgeNode = pollUntil(5_000) { find(service, revealLabel) }
                 ?: error("edge capsule reveal node not found on appear")
             val edgeBounds = android.graphics.Rect().also(edgeNode::getBoundsInScreen)
@@ -189,8 +189,8 @@ class CapsuleWindowDeviceTest {
     }
 
     /**
-     * 点胶囊现在先展开扇形,再点扇形里的 [entry] 进卡片。两个用例都挑不弹键盘的入口(「打字」会弹,键盘会搅乱残帧比对和卡片高度):
-     * 残帧用「常用任务」(卡片按内容高,不截屏);几何用「问这一屏」(对话卡片,固定满高)。
+     * Tapping the capsule now first expands the arc, then tapping [entry] in the arc opens the card. Both test cases pick entries that don't bring up the keyboard ("Typing" does; the keyboard would mess up the residual-frame comparison and card height):
+     * Residual frames use "Common tasks" (card height fits content, no screenshot); geometry uses "Ask this screen" (chat card, fixed full height).
      */
     private fun openCardFromArc(service: ScreenAccessibility, entry: String) {
         assertTrue("idle capsule was not clickable", click(service, CapsuleCopy.IDLE))
@@ -199,7 +199,7 @@ class CapsuleWindowDeviceTest {
         assertNotNull("card did not open", pollUntil(5_000) { find(service, CardCopy.COLLAPSE) })
     }
 
-    /** 第一个有节点满足 [match] 的窗口的屏幕边界;没有为 null。浮层窗口不经 uiautomator,只有自己服务看得见。 */
+    /** Screen bounds of the first window that has a node satisfying [match]; null if none. Overlay windows don't go through uiautomator, only our own service can see them. */
     private fun windowBounds(service: ScreenAccessibility, match: (AccessibilityNodeInfo) -> Boolean): android.graphics.Rect? {
         for (window in service.windowsOn(Display.DEFAULT_DISPLAY)) {
             val root = window.root ?: continue

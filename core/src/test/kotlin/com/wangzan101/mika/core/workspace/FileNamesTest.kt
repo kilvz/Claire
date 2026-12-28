@@ -21,7 +21,7 @@ class FileNamesTest {
         val cjk = FileNames.fit("名".repeat(200) + ".txt")
         assertTrue(cjk.endsWith(".txt") && cjk.toByteArray().size <= FileNames.MAX_BYTES)
         assertEquals("abc.d", FileNames.fit("abcdefgh.d", maxChars = 5))
-        // 切点落在 emoji 中间:整个不要,不留半个
+        // Cut point falls inside an emoji: drop the whole emoji, never leave half of it
         assertEquals("a".repeat(233) + ".txt", FileNames.fit("a".repeat(233) + "\uD83D\uDE00.txt"))
         assertEquals("", FileNames.fit("\uD83D\uDE00\uD83D\uDE00", maxBytes = 3))
     }

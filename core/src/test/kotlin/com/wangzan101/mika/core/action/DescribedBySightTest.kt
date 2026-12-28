@@ -104,7 +104,7 @@ class DescribedBySightTest {
         val c = content(type(executor(screen, vision), """{"element":"消息输入区","text":"明天见"}"""))
         assertEquals(c.toString(), "true", c.s("ok"))
         assertEquals(listOf("typeAt 432,2183 明天见"), screen.calls)
-        // 框落在树里那个能点的节点上,它就是佐证:一次框选加一次复看,不再多问一轮
+        // The box lands on the clickable node in the tree, which is the corroboration: one box selection plus one re-check, no extra round of asking
         assertEquals(2, vision.requests.size)
     }
 }

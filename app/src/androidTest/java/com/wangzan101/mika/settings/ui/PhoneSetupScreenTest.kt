@@ -88,7 +88,7 @@ class PhoneSetupScreenTest {
 
     private val a11yFirst = SetupInputs(false, false, BuiltinShellStatus.NotPaired, accessibility = false, accessibilityFirst = true, accessibilityConfirmationPending = true)
 
-    /** 开始:一句话,主按钮打开无障碍;「⋯」里能改成手动设置;「稍后再说」离开。 */
+    /** Start: one sentence, the primary button opens accessibility; the "⋯" menu lets you switch to manual setup; "Later" leaves. */
     @Test
     fun startScreenOpensAccessibilityAndOffersManualInMenu() {
         show(a11yFirst, screen = SetupScreen.Start)
@@ -101,7 +101,7 @@ class PhoneSetupScreenTest {
         assertEquals(listOf("step Accessibility", "manual", "close"), calls)
     }
 
-    /** 无障碍开好回来:点「开始自动设置」才开始替用户点。 */
+    /** Back after enabling accessibility: tapping "Start automatic setup" begins tapping on the user's behalf. */
     @Test
     fun readyScreenStartsAutomaticSetup() {
         show(a11yFirst.copy(accessibility = true), screen = SetupScreen.Ready)
@@ -110,7 +110,7 @@ class PhoneSetupScreenTest {
         assertEquals(listOf("assist"), calls)
     }
 
-    /** 自动设置中:列出几项进度,没有无线调试时最后一项是用电脑启动;「停下」改成手动。 */
+    /** Auto setup in progress: lists several progress items; without wireless debugging the last item is starting via computer; "Stop" switches to manual. */
     @Test
     fun runningScreenShowsProgressAndCanStop() {
         show(a11yFirst.copy(accessibility = true), screen = SetupScreen.Running, progress = AutoProgress(developerOptions = true, computer = true))
@@ -122,7 +122,7 @@ class PhoneSetupScreenTest {
         assertEquals(listOf("manual"), calls)
     }
 
-    /** 没有无线调试:一屏写清用电脑运行一次,命令能复制,底部在等电脑。 */
+    /** No wireless debugging: one screen explains running once via computer, the command can be copied, and the bottom is waiting for the computer. */
     @Test
     fun computerScreenGivesTheCommand() {
         show(
@@ -135,7 +135,7 @@ class PhoneSetupScreenTest {
         assertEquals(listOf("copy"), calls)
     }
 
-    /** 自动没成转手动:上面一句说明,底部「再试一次自动设置」。 */
+    /** Auto setup failed, switch to manual: one explanatory sentence above, and "Try automatic setup again" at the bottom. */
     @Test
     fun manualChecklistOffersRetry() {
         show(SetupInputs(false, false, BuiltinShellStatus.NotPaired), assistFailed = true, retry = true)
@@ -192,13 +192,13 @@ class PhoneSetupScreenTest {
     /** Reached the pairing step with accessibility skipped: the pairing code can only be entered from the notification. */
     private val pairingWithoutA11y = SetupInputs(true, true, BuiltinShellStatus.NotPaired, accessibility = false, accessibilitySkipped = true)
 
-    /** 「复制诊断信息」一直在顶栏「…」里;失败时出错的那一步里也有一条链接。 */
+    /** "Copy diagnostics" always lives in the top bar "…" menu; a failed step also has a link to it. */
     @Test
     fun diagnosticsInTopBarMenuAndInFailedStep() {
         show(SetupInputs(true, true, BuiltinShellStatus.Failed(BuiltinShellFailure.ConnectFailed)), diagnostics = true)
         compose.onNodeWithTag("setup-diagnostics-failed").performScrollTo().performClick()
         compose.onNodeWithTag("setup-more").assertIsDisplayed().performClick()
-        // 菜单里那一项(出错那一步里的链接带 tag,排除掉)
+        // The item in the menu (exclude the link in the failed step, which carries a tag)
         compose.onNode(hasText(PhoneSetupCopy.DIAGNOSTICS) and !hasTestTag("setup-diagnostics-failed")).performClick()
         assertEquals(listOf("diagnostics", "diagnostics"), calls)
     }
@@ -210,7 +210,7 @@ class PhoneSetupScreenTest {
         compose.onNodeWithTag("setup-diagnostics-failed").assertDoesNotExist()
     }
 
-    /** 少见情况收在「遇到问题?」里,点开才出现。 */
+    /** Rare cases are folded under "Having trouble?" and only appear when tapped. */
     @Test
     fun troubleTipsAreFoldedUntilTapped() {
         show(SetupInputs(true, false, BuiltinShellStatus.NotPaired, usbDebugging = false))
@@ -301,7 +301,7 @@ class PhoneSetupScreenTest {
     fun doneStepsCanBeTappedToRedo() {
         show(SetupInputs(true, true, BuiltinShellStatus.NotPaired))
         compose.onNodeWithTag("setup-step-UsbDebugging").performScrollTo().performClick()
-        // 后面没做的不能点
+        // Steps not yet completed cannot be clicked
         compose.onNodeWithTag("setup-step-Connect").assertHasNoClickAction()
         assertEquals(listOf("revisit UsbDebugging"), calls)
     }
@@ -382,7 +382,7 @@ class PhoneSetupScreenTest {
         compose.onNodeWithTag("setup-manual").performScrollTo().performClick()
         compose.onNodeWithTag("setup-code").performScrollTo().performTextInput("123 456")
         compose.onNodeWithTag("setup-port").performScrollTo().performTextInput("37001")
-        // 真机上键盘弹出来会把按钮挤到可见区下面,先滚过去再点
+        // On a real device, the keyboard popping up pushes the button below the visible area, so scroll to it first before tapping
         compose.onNodeWithTag("setup-submit").performScrollTo().performClick()
         assertEquals(listOf("submit 123456 37001"), calls)
     }

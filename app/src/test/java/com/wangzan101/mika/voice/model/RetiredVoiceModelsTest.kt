@@ -17,13 +17,13 @@ class RetiredVoiceModelsTest {
         }
         assertEquals("gpt-realtime-2.1", RetiredVoiceModels.current(openAi, VoiceCapability.REALTIME, "gpt-realtime"))
         assertEquals("gpt-realtime-2.1-mini", RetiredVoiceModels.current(openAi, VoiceCapability.REALTIME, "gpt-realtime-mini"))
-        // /audio/speech 的朗读模型换到 Realtime 朗读
+        // /audio/speech TTS models are switched to Realtime speech
         for (old in listOf("gpt-4o-mini-tts", "tts-1", "tts-1-hd")) {
             val retirement = RetiredVoiceModels.retirement(openAi, VoiceCapability.TTS, old)!!
             assertEquals("gpt-realtime-2.1-mini", retirement.to)
             assertEquals(TtsProtocol.OpenAiRealtimeSpeech, retirement.ttsProtocol)
         }
-        // 不认识的 id、别家主机:原样
+        // Unknown ids and other hosts: left as-is
         assertEquals("my-asr", RetiredVoiceModels.current(openAi, VoiceCapability.STT, "my-asr"))
         assertEquals("whisper-1", RetiredVoiceModels.current("localhost", VoiceCapability.STT, "whisper-1"))
         assertNull(RetiredVoiceModels.replacement("relay.example.com", VoiceCapability.TTS, "tts-1"))
@@ -80,7 +80,7 @@ class RetiredVoiceModelsTest {
         assertEquals(listOf(VoiceModelRef("openai", "gpt-transcribe", VoiceCapability.STT)), s.sttFallbacks)
         assertEquals(newRt, s.realtime)
         assertEquals(VoiceVerification.Verified, store.verification(newRt))
-        // 存下来了:重新打开还是新 id
+        // persisted: reopening still yields the new id
         assertEquals(ids, VoiceCatalogStore(backend).state.value.models.map { it.serviceId to it.id })
     }
 
@@ -95,7 +95,7 @@ class RetiredVoiceModelsTest {
             voices = VoiceVoices.tts(TtsProtocol.OpenAiSpeech))
         store.upsertModel(VoiceModel("openai", "gpt-4o-mini-tts", "gpt-4o-mini-tts", tts = speech))
         store.upsertModel(VoiceModel("openai", "tts-1", "tts-1", tts = speech.copy(voice = "coral")))
-        // 聊天账号下已有实时模型 gpt-realtime-mini(也要换成 gpt-realtime-2.1-mini),朗读模型并进去
+        // the chat account already has a realtime model gpt-realtime-mini (also to be replaced with gpt-realtime-2.1-mini); the TTS model is merged in
         store.upsertModel(VoiceModel("provider:p1", "gpt-realtime-mini", "gpt-realtime-mini",
             realtime = RealtimeBinding(RealtimeProtocol.OpenAiRealtime)))
         store.upsertModel(VoiceModel("provider:p1", "gpt-4o-mini-tts", "gpt-4o-mini-tts", tts = TtsBinding(TtsProtocol.OpenAiSpeech)))
@@ -116,7 +116,7 @@ class RetiredVoiceModelsTest {
         val moved = state.models[0].tts!!
         assertEquals(TtsProtocol.OpenAiRealtimeSpeech, moved.protocol)
         assertEquals(OpenAiCallProtocol.ENDPOINT, moved.endpoint)
-        // nova 只有 /audio/speech 有,换成 Realtime 的默认声音
+        // nova only exists on /audio/speech, so switch to Realtime's default voice
         assertEquals(OpenAiCallProtocol.VOICE, moved.voice)
         assertEquals(OpenAiCallProtocol.SPEECH_VOICES, moved.voices)
         val merged = state.models[1]
@@ -124,7 +124,7 @@ class RetiredVoiceModelsTest {
         assertEquals(TtsProtocol.OpenAiRealtimeSpeech, merged.tts?.protocol)
         assertEquals(picked.copy(modelId = "gpt-realtime-2.1-mini"), state.selections.tts)
         assertEquals(listOf(VoiceModelRef("provider:p1", "gpt-realtime-2.1-mini", VoiceCapability.TTS)), state.selections.ttsFallbacks)
-        // 中转站上同名模型不动;存下来了
+        // The same-named model on the relay is left untouched; it was persisted
         assertEquals(TtsProtocol.OpenAiSpeech, state.models[2].tts?.protocol)
         assertEquals(state.models, VoiceCatalogStore(backend).state.value.models)
         assertTrue(state.shutDownNotice.isEmpty())
@@ -144,14 +144,14 @@ class RetiredVoiceModelsTest {
         val bases = mapOf("p2" to "https://relay.example.com/v1")
         val shutdowns = listOf(RetiredVoiceModels.Shutdown(openAi, VoiceCapability.TTS, setOf("old-tts"), SHUTDOWN))
 
-        // 下线日之前什么都不动
+        // Nothing changes before the shutdown date
         store.retireModels(bases::get, today = SHUTDOWN.minusDays(1), shutdowns = shutdowns)
         assertEquals(picked, store.state.value.selections.tts)
         assertEquals(2, store.state.value.models.size)
 
         store.retireModels(bases::get, today = SHUTDOWN, shutdowns = shutdowns)
         val state = store.state.value
-        // 只去掉 OpenAI 主机上的;中转站上同名模型照常
+        // Only removed on the OpenAI host; the same-named model on the relay stays as is
         assertEquals(listOf("provider:p2" to "old-tts"), state.models.map { it.serviceId to it.id })
         assertEquals(TtsSelectionController.SYSTEM_TTS_REF, state.selections.tts)
         assertEquals(listOf("old-tts"), state.shutDownNotice)

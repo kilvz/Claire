@@ -12,7 +12,7 @@ class DeskPromptTest {
         assertTrue(via.contains("through Claude, another AI"))
         assertTrue(via.contains("no progress bar, no\ncards"))
         assertTrue(via.startsWith(DeskPrompt.user(spoken = false)))
-        // 洗完什么都不剩的名字不能落成默认的 Mika
+        // A name that leaves nothing after sanitizing must not fall back to the default Claire
         assertTrue(DeskPrompt.user(spoken = false, via = "{{}}").contains("through another assistant, another AI"))
         assertFalse(DeskPrompt.user(spoken = false).contains("another AI"))
     }
@@ -30,14 +30,14 @@ class DeskPromptTest {
         assertFalse(prompt.contains(DeskTools.ASK_OWNER))
     }
 
-    /** 提示词写明派出去的工作能做什么,看不到工具不等于做不了(#1131)。 */
+    /** The prompt states what dispatched work can do; not seeing the tools doesn't mean it can't do the job (#1131). */
     @Test fun userPromptSaysWhatTheWorkCanDo() {
         val prompt = DeskPrompt.user(spoken = false)
         for (can in listOf("shell", "curl", "Python", "download files", "tests code")) assertTrue("missing $can", prompt.contains(can))
         assertTrue(prompt.contains("never means it cannot be done"))
     }
 
-    /** 有任务在等用户回答时,下一句默认就是回答,读起来像新请求也一样:提示词和回答工具的说明都写明(真机:「the battery level」被派成新任务)。 */
+    /** When a task is waiting for the user's answer, the next message defaults to being that answer, even if it reads like a new request: both the prompt and the answer tool's description state this (on a real device, "the battery level" was dispatched as a new task). */
     @Test fun aWaitingQuestionTakesTheNextMessageAsItsAnswer() {
         val prompt = DeskPrompt.user(spoken = true)
         assertTrue(prompt.contains("next message is their reply to that question"))
@@ -79,7 +79,7 @@ class DeskPromptTest {
         assertEquals(DeskPrompt.user(false), DeskPrompt.user(false))
     }
 
-    // 用户在人格页改了称呼、选了说话方式:前台和后台一样带上(称呼进身份句,人格层在工具索引之前、原样一整块)
+    // User changed the name and picked a speaking style on the persona page: the front desk carries them just like the backend (name goes into the identity sentence, persona layer sits before the tool index, passed through as one whole block)
     @Test fun aRenamedPersonaCarriesTheNameAndTheLayer() {
         val layer = PersonaPrompt.layer("温柔", "说话温柔一点，多用短句。", assistant = "小薇")!!
         val persona = DeskPersona("小薇", layer)
@@ -91,11 +91,11 @@ class DeskPromptTest {
         val spoken = DeskPrompt.user(spoken = true, persona = persona, toolIndex = INDEX)
         assertTrue(spoken.startsWith(LlmBrain.SPOKEN_STYLE))
         assertTrue(spoken.contains(layer))
-        // 同一套人格逐字节一样(缓存前缀才稳)
+        // The same persona is byte-for-byte identical (keeps the cached prefix stable)
         assertEquals(prompt, DeskPrompt.user(spoken = false, persona = DeskPersona("小薇", layer), toolIndex = INDEX))
     }
 
-    /** 工具索引由调用方从装配层现生成后传进来,接在提示词最后,和人格层一样每次一字不差。 */
+    /** The tool index is generated fresh by the caller from the assembly layer and passed in, appended at the end of the prompt, byte-for-byte identical every time just like the persona layer. */
     @Test fun userPromptCarriesTheTaskToolIndexAsKnowledge() {
         val prompt = DeskPrompt.user(spoken = false, toolIndex = INDEX)
         assertTrue(prompt.endsWith(INDEX))
@@ -103,13 +103,13 @@ class DeskPromptTest {
         assertTrue(prompt.contains("Never read the list or a tool name"))
     }
 
-    /** 没传索引就不带这一段(测试和别的前台用法不必都背着它)。 */
+    /** Without an index passed in, this section is omitted (tests and other front-desk uses don't have to carry it). */
     @Test fun userPromptHasNoIndexUnlessOneIsPassed() {
         assertFalse(DeskPrompt.user(spoken = false).contains(INDEX))
         assertFalse(DeskPrompt.user(spoken = false).endsWith(INDEX))
     }
 
-    /** 电话里替主人说话的那一份不带任务工具索引:那一套只有 ask_owner,不派活。 */
+    /** The phone prompt that speaks for the owner carries no task tool index: that set only has ask_owner and dispatches no work. */
     @Test fun phonePromptHasNoTaskToolIndex() {
         assertFalse(DeskPrompt.phone("goal: x", "policy").contains(INDEX))
     }
@@ -130,7 +130,7 @@ class DeskPromptTest {
     }
 
     private companion object {
-        /** 一段字面意义上的索引:这份测试只看它接在哪里、每次一字不差,不关心里面列了什么。 */
+        /** A literal index: this test only cares where it is attached and that it is passed through verbatim each time, not what is listed inside. */
         const val INDEX = "Work tools (what a task you dispatch can use; you cannot call them yourself):\n\nGeneral:\n- wait"
     }
 }

@@ -21,7 +21,7 @@ class SystemSpeechTest {
         assertEquals(SpeechFailure.Unavailable(SpeechEngineSpec.Why.SystemFailed), SystemSpeech.failureOf(SpeechRecognizer.ERROR_CLIENT))
     }
 
-    /** 服务已经登记、按下后才报的错,不能说成「这台手机没有自带识别」(#795)。 */
+    /** Errors reported only after pressing, when the service is already registered, must not be described as "this phone has no built-in recognition" (#795). */
     @Test
     fun runtimeServiceErrorsAreFailuresNotMissingRecognition() {
         val failed = SpeechFailure.Unavailable(SpeechEngineSpec.Why.SystemFailed)
@@ -32,7 +32,7 @@ class SystemSpeechTest {
         assertEquals(failed, SystemSpeech.failureOf(999))
     }
 
-    /** 本机识别一开口就出错、什么都没听到:换联网识别再试一次;网络、权限、麦克风这类换了也没用的不换。 */
+    /** On-device recognition errors out immediately and hears nothing: retry once with online recognition; do not switch for network, permission, or microphone errors where switching would not help. */
     @Test
     fun onDeviceServiceFailureFallsBackOnline() {
         assertEquals(true, SystemSpeech.onDeviceFallsBack(SpeechRecognizer.ERROR_CLIENT))
@@ -50,7 +50,7 @@ class SystemSpeechTest {
             SystemSpeech.Outcome.Fail(SpeechFailure.Unavailable(SpeechEngineSpec.Why.SystemNoResponse)),
             SystemSpeech.afterSilence(answered = false),
         )
-        // 回过话的服务只是这一段卡住:按已听到的收尾,不记成不响应
+        // A service that already responded is only stuck in this segment: finish based on what was heard, don't count it as unresponsive
         assertEquals(SystemSpeech.Outcome.Finish, SystemSpeech.afterSilence(answered = true))
     }
 
@@ -70,13 +70,13 @@ class SystemSpeechTest {
         assertEquals("en-US", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.English, java.util.Locale.CHINA))
         assertEquals("ar-MA", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.Arabic, java.util.Locale.US))
         assertEquals("fr-FR", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.System, java.util.Locale.FRANCE))
-        // 选的语言和系统不同时用这种语言最常见的地区;相同时沿用系统的地区
+        // When the chosen language differs from the system's, use that language's most common region; when the same, keep the system's region
         assertEquals("ja-JP", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.Japanese, java.util.Locale.US))
         assertEquals("pt-BR", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.Portuguese, java.util.Locale.US))
         assertEquals("pt-PT", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.Portuguese, java.util.Locale.forLanguageTag("pt-PT")))
         assertEquals("es-MX", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.Spanish, java.util.Locale.forLanguageTag("es-MX")))
         assertEquals("id-ID", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.Indonesian, java.util.Locale.forLanguageTag("in-ID")))
-        // 中文按选的简繁定地区,不跟系统
+        // Chinese region is determined by the chosen Simplified/Traditional variant, not the system
         assertEquals("zh-CN", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.SimplifiedChinese, java.util.Locale.TAIWAN))
         assertEquals("zh", SystemSpeech.isoCode("zh-TW"))
         assertEquals("en", SystemSpeech.isoCode("en-US"))
@@ -84,7 +84,7 @@ class SystemSpeechTest {
 
     @Test
     fun appLanguageWithoutRegionFallsBackToItsUsualRegion() {
-        // 在 App 里选了英语后进程默认语言是不带地区的 en:没有地区可沿用,不能只送 en
+        // After choosing English in the app, the process default locale is "en" with no region: there is no region to reuse, so we can't just send "en"
         assertEquals("en-US", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.English, java.util.Locale.forLanguageTag("en")))
         assertEquals("ja-JP", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.Japanese, java.util.Locale.forLanguageTag("ja")))
         assertEquals("en-GB", SystemSpeech.speechTag(com.wangzan101.mika.i18n.AppLanguage.English, java.util.Locale.UK))
@@ -92,14 +92,14 @@ class SystemSpeechTest {
 
     @Test
     fun installedTagMatchesTheSameLanguageWrittenDifferently() {
-        // Pixel 10 Pro 的本机识别实际报的:装了台湾中文,但登记的写法带文字子标签
+        // What on-device recognition actually reports on Pixel 10 Pro: Taiwan Chinese is installed, but the registered tag carries a script subtag
         val pixel = listOf("en-US", "zh-Hant-TW", "cmn-Hant-TW")
         assertEquals("zh-Hant-TW", SystemSpeech.installedTag("zh-TW", pixel))
         assertEquals("en-US", SystemSpeech.installedTag("en-US", pixel))
         assertEquals("en-US", SystemSpeech.installedTag("en", pixel))
         assertEquals("cmn-Hans-CN", SystemSpeech.installedTag("zh-CN", listOf("en-US", "cmn-Hans-CN")))
         assertEquals("id-ID", SystemSpeech.installedTag("in-ID", listOf("id-ID")))
-        // 地区不同、语言不同的不算
+        // Different regions or different languages do not count as a match
         assertNull(SystemSpeech.installedTag("zh-CN", pixel))
         assertNull(SystemSpeech.installedTag("en-GB", pixel))
         assertNull(SystemSpeech.installedTag("ja-JP", pixel))
@@ -120,14 +120,14 @@ class SystemSpeechTest {
 
     private fun svc(name: String, open: Boolean = true) = RecognizerService("a.b/.$name", open, null)
 
-    /** 只有一个识别服务时它就是默认的:只试默认的,不点名再试一遍白等。 */
+    /** When there is only one recognition service, it is the default: only try the default, no need to try again by name and wait for nothing. */
     @Test
     fun aSingleServiceIsOnlyTriedAsTheDefault() {
         assertEquals(listOf<String?>(null), SystemSpeech.attempts(listOf(svc("One")), remembered = null))
         assertEquals(listOf<String?>(null), SystemSpeech.attempts(emptyList(), remembered = null))
     }
 
-    /** 默认的不回话时,再点名试其余的,对别的 App 开放的在前;总数有上限。 */
+    /** When the default one doesn't respond, try the rest by name, with those open to other apps first; the total is capped. */
     @Test
     fun otherServicesFollowTheDefaultOpenOnesFirst() {
         val services = listOf(svc("Closed", open = false), svc("Open"), svc("Third"))
@@ -135,7 +135,7 @@ class SystemSpeechTest {
         assertEquals(SystemSpeech.MAX_ATTEMPTS, SystemSpeech.attempts(services + svc("Fourth"), null).size)
     }
 
-    /** 之前点名试通的排最前、不重复;它已经不在手机上了就不管它。 */
+    /** The one that answered when tried before goes first and is not repeated; if it's no longer on the phone, ignore it. */
     @Test
     fun theServiceThatAnsweredBeforeGoesFirst() {
         val services = listOf(svc("One"), svc("Two"))
@@ -148,12 +148,12 @@ class SystemSpeechTest {
         assertEquals(true, compat(36, VendorFamily.Xiaomi, SystemSkin.HyperOS))
         assertEquals(true, compat(34, VendorFamily.Xiaomi, SystemSkin.HyperOS))
         assertEquals(false, compat(33, VendorFamily.Xiaomi, SystemSkin.HyperOS))
-        // 同族的老系统、认不出皮肤的都不走兼容路径
+        // Older systems in the same family and unrecognized skins don't take the compat path
         assertEquals(false, compat(36, VendorFamily.Xiaomi, SystemSkin.MIUI))
         assertEquals(false, compat(36, VendorFamily.Xiaomi, null))
-        // 别的族不读皮肤
+        // other families don't read the skin
         assertEquals(false, SystemSpeech.serviceCompatibility(36, VendorFamily.Generic) { error("skin read for another family") })
-        // 厂商族按设备档案认:Redmi、POCO 都是小米族
+        // vendor family is determined from the device profile: Redmi and POCO are both Xiaomi family
         assertEquals(true, compat(36, DeviceProfile.family(" Redmi ", null), SystemSkin.HyperOS))
         assertEquals(true, compat(36, DeviceProfile.family("unknown", "POCO"), SystemSkin.HyperOS))
     }

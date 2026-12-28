@@ -182,7 +182,7 @@ class AgentLoopGateTest {
         val r = m.result(4)
         assertEquals("confirmation_mismatch", r.s("error"))
         assertTrue(r.s("message"), "call request_confirmation again" in r.s("message"))
-        // 第二次同意后先点了标题(放行执行),同意不作废,再点发送照样放行
+        // After the second approval, tapping the title first (which allows execution) does not invalidate the approval; tapping send afterwards still allows it
         assertEquals(null, m.result(7)["error"])
         assertEquals(2, s.taps.size)
     }
@@ -274,7 +274,7 @@ class AgentLoopGateTest {
 
     @Test fun approvalDoesNotCarryToNextTask() = runTest {
         val s = ChatScreen()
-        // 同意了却没发就要交回答:先被提醒一次照做;打了字之后没再读过,再被提醒一次先读结果;第三次照常收下
+        // Approved but not sent yet wants to submit an answer: first reminded once to do it; after typing without re-reading, reminded once more to read the result first; third time accepted as usual
         val m = FakeModel(OBSERVE, TYPE, ask(), FINISH, FINISH, FINISH, OBSERVE, tapSend("s2"), FINISH)
         val l = loop(m, s)
         val first = async { l.run("t1") }
@@ -337,7 +337,7 @@ class AgentLoopGateTest {
         val s = ChatScreen().apply { png = FRAME_A; blank = true }
         val sink = ListSink()
         lateinit var m: StepModel
-        // 自绘界面读不到字:点完被提醒一次先读结果,第二次照常收下
+        // Custom-drawn UI yields no readable text: after a tap, it is reminded once to read the result first; the second time it is accepted as usual
         m = StepModel(lookFor("开始按钮"), { m.tapLocated()(it) }, step(FINISH), step(FINISH))
         val l = AgentLoop(m, toolDispatcher(s, vision = VisionService(says("""{"bbox_2d":[300,400,700,500],"seen":"开始游戏"}""", "是"), JvmTestImageOps)),
             "BASE", sink = sink, confirmations = ConfirmationGate())

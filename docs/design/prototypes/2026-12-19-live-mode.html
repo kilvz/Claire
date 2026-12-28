@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>实时模式 · 通话页里虚拟屏当舞台（可点击）</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Live Mode · Virtual screen takes the stage in the call page (clickable)</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;min-height:100vh;display:flex;justify-content:center;gap:36px;padding:28px 24px}
 .side{width:280px;padding-top:10px}
@@ -12,19 +12,19 @@ body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;backgro
 .seg button.on{background:#1C1C1E;color:#fff}
 .seg button.play{background:transparent;border:1px solid #c9c9cf}
 .phone{width:360px;height:760px;background:#F7F7F8;border-radius:34px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 12px 36px rgba(0,0,0,.12);overflow:hidden;position:relative;flex:none}
-/* 顶栏 */
+/* Top bar */
 .head{position:absolute;top:34px;left:0;right:0;height:48px;display:flex;align-items:center;padding:0 8px;z-index:5}
 .head .ib{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center}
 .head .ib svg{width:20px;height:20px;stroke:#5F6068}
 .head .t{flex:1;text-align:center;font-size:16px;font-weight:600;transition:opacity .2s}
 .head .sp{width:40px}
-/* 在听：中间的球 */
+/* Listening: the ball in the middle */
 .idle{position:absolute;top:82px;left:0;right:0;bottom:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s}
 .ball{width:120px;height:120px;border-radius:60px;background:radial-gradient(circle at 38% 34%,#5a5a60,#1C1C1E 70%);animation:breathe 2.6s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.05)}}
 .idle .l{margin-top:22px;font-size:15px;color:#1C1C1E}
 .idle .h{margin-top:8px;font-size:13px;color:#9A9BA3}
-/* 舞台：虚拟屏 */
+/* Stage: virtual screen */
 .stage{position:absolute;top:86px;left:0;right:0;height:506px;display:flex;justify-content:center;opacity:0;transform:translateY(24px);transition:opacity .35s,transform .35s;pointer-events:none}
 .stage.show{opacity:1;transform:none;pointer-events:auto}
 .vwrap{position:relative;width:234px;height:506px;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px #E6E6EA,0 6px 20px rgba(0,0,0,.08);transition:box-shadow .3s}
@@ -35,14 +35,14 @@ body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;backgro
 .tag.show{opacity:1}
 .chip{position:absolute;right:16px;bottom:122px;z-index:6;font:inherit;font-size:13px;font-weight:500;height:30px;padding:0 14px;border-radius:15px;background:#1C1C1E;color:#fff;border:none;cursor:pointer;white-space:nowrap;transition:opacity .2s}
 .chip.hide{opacity:0;pointer-events:none}
-/* Mika 的触点 */
+/* Claire's touch point */
 .dot{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:17px;background:rgba(255,255,255,.55);border:2.5px solid #1C1C1E;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:20;transition:left .42s cubic-bezier(.3,.7,.3,1),top .42s cubic-bezier(.3,.7,.3,1),opacity .25s;pointer-events:none;opacity:0}
 .dot.show{opacity:1}
 .dot.dim{opacity:.35}
 .ring{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:17px;border:2.5px solid #1C1C1E;z-index:19;pointer-events:none;animation:ring .5s ease-out forwards}
 .ring.user{border-color:#9A9BA3}
 @keyframes ring{to{transform:scale(2.2);opacity:0}}
-/* 确认卡：盖在舞台下半 */
+/* Confirm card: overlays the lower half of the stage */
 .confirm{position:absolute;left:14px;right:14px;bottom:154px;background:#fff;border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:8;transform:translateY(20px);opacity:0;pointer-events:none;transition:.3s}
 .confirm.show{transform:none;opacity:1;pointer-events:auto}
 .confirm .t{font-size:16px;font-weight:600}
@@ -50,13 +50,13 @@ body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;backgro
 .confirm .r{display:flex;gap:8px;margin-top:14px}
 .confirm button{flex:1;font:inherit;font-size:14px;padding:10px;border-radius:12px;border:none;cursor:pointer;background:#F2F2F4;color:#1C1C1E}
 .confirm button.p{background:#1C1C1E;color:#fff}
-/* 字幕：一行 */
+/* Captions: one line */
 .cap{position:absolute;left:20px;right:110px;bottom:126px;height:22px;font-size:14px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1C1C1E;display:flex;align-items:center;gap:6px}
 .cap.mika{color:#5F6068}
 .cap .ld{width:6px;height:6px;border-radius:3px;background:#5F6068;flex:none;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.25}}
 .cap .caret{display:inline-block;width:1.5px;height:15px;background:#1C1C1E;margin-left:2px;vertical-align:-2px;animation:blink .8s infinite}
-/* 底部：和现在的通话坞一样 */
+/* Bottom: same as the current call dock */
 .dock{position:absolute;left:12px;right:12px;bottom:14px;height:104px;background:#fff;border:1px solid #EDEDF0;border-radius:24px;padding:10px 12px}
 .bars{height:30px;display:flex;align-items:center;justify-content:center;gap:3px}
 .bars i{display:block;width:3px;border-radius:2px;background:#0A7CFF;height:4px;transition:height .12s}
@@ -66,7 +66,7 @@ body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;backgro
 .rt svg{width:22px;height:22px;stroke:#1C1C1E;fill:none;stroke-width:1.8}
 .hang{height:48px;border-radius:24px;background:#FF3B30;color:#fff;display:flex;align-items:center;gap:6px;padding:0 20px;font-size:15px;font-weight:600;margin:0 auto}
 .hang svg{width:22px;height:22px;fill:#fff}
-/* 现在的样子 */
+ /* Current look */
 .old{position:absolute;top:82px;left:0;right:0;bottom:130px;padding:8px 16px;display:none}
 .old .bub{align-self:flex-end;background:#1C1C1E;color:#fff;font-size:14px;padding:9px 13px;border-radius:16px;margin:6px 0 10px auto;width:max-content;max-width:80%}
 .old .task{background:#fff;border:1px solid #EDEDF0;border-radius:14px;padding:12px 14px;font-size:14px}
@@ -77,7 +77,7 @@ body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;backgro
 .old .panel .pi>div{width:120px;height:260px;overflow:hidden;position:relative}
 .old .panel .pi .vs2{position:absolute;left:0;top:0;width:360px;height:778px;transform:scale(.334);transform-origin:0 0}
 
-/* ===== 虚拟屏里的「外卖」App（中性示意，不仿任何真实产品） ===== */
+ /* ===== The "Food Delivery" app in the virtual screen (neutral mockup, not imitating any real product) ===== */
 .app{position:absolute;inset:0;background:#fff;font-size:15px;display:none}
 .app.on{display:block}
 .sb{height:36px}
@@ -132,24 +132,24 @@ body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;backgro
 </style></head><body>
 
 <div class="side">
-  <h1>实时模式</h1>
-  <p>不加新模式。语音通话里一有手机任务，Mika 的虚拟屏就变成整页的舞台：看得见它点哪，说一句就能改，碰一下就接手。第一期仍在 Mika 自己的虚拟屏上做，不碰你正在用的屏。</p>
+  <h1>Live Mode</h1>
+  <p>No new mode. As soon as a phone task comes up during a voice call, Claire's virtual screen becomes a full-page stage: you can see where it taps, change it with a word, and take over with a touch. Phase one still runs on Claire's own virtual screen, never touching the screen you're using.</p>
   <div class="now" id="nowT"></div>
   <div class="what" id="nowD"></div>
   <div class="seg" id="seg"></div>
-  <div class="st">对比</div>
+  <div class="st">Comparison</div>
   <div class="seg" id="seg2"></div>
 </div>
 
 <div class="phone" id="phone">
-  <div class="head"><div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></div><div class="t" id="title">语音通话</div><div class="sp"></div></div>
+  <div class="head"><div class="ib"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></div><div class="t" id="title">Voice call</div><div class="sp"></div></div>
 
-  <div class="idle" id="idle"><div class="ball"></div><div class="l">在听</div><div class="h">直接说，比如「帮我点一杯生椰拿铁」</div></div>
+  <div class="idle" id="idle"><div class="ball"></div><div class="l">Listening</div><div class="h">Just say it, e.g. "Order me a coconut latte"</div></div>
 
   <div class="old" id="old">
-    <div class="bub">帮我在外卖上点一杯生椰拿铁</div>
-    <div class="task">点一杯生椰拿铁<div class="s">正在做 · 第 4 步 · 看屏幕</div></div>
-    <div class="panel"><div class="pt">点一杯生椰拿铁</div><div class="pi"><div><div class="vs2" id="vs2"></div></div></div></div>
+    <div class="bub">Order me a cup of coconut latte on the delivery app</div>
+    <div class="task">Order a cup of coconut latte<div class="s">In progress · Step 4 · Looking at screen</div></div>
+    <div class="panel"><div class="pt">Order a cup of coconut latte</div><div class="pi"><div><div class="vs2" id="vs2"></div></div></div></div>
   </div>
 
   <div class="stage" id="stage">
@@ -157,40 +157,40 @@ body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;backgro
       <div class="tag" id="tag"></div>
       <div class="vs" id="vs">
         <div class="app launcher" data-s="launcher"><div class="sb"></div><div class="grid">
-          <div class="ic"><i></i>电话</div><div class="ic"><i></i>相机</div><div class="ic"><i></i>相册</div><div class="ic"><i></i>设置</div>
-          <div class="ic f"><i></i>外卖</div><div class="ic"><i></i>地图</div><div class="ic"><i></i>音乐</div><div class="ic"><i></i>日历</div></div></div>
-        <div class="app splash" data-s="splash"><div class="lg">外</div></div>
+          <div class="ic"><i></i>Phone</div><div class="ic"><i></i>Camera</div><div class="ic"><i></i>Photos</div><div class="ic"><i></i>Settings</div>
+          <div class="ic f"><i></i>Delivery</div><div class="ic"><i></i>Maps</div><div class="ic"><i></i>Music</div><div class="ic"><i></i>Calendar</div></div></div>
+        <div class="app splash" data-s="splash"><div class="lg">D</div></div>
         <div class="app" data-s="home"><div class="sb" style="background:#FFF6E5"></div>
-          <div class="hd"><div class="loc">送至 · 公司</div><div class="search" id="search"><span id="q">搜索商家或商品</span><span class="caret2"></span><span class="go" id="go">搜索</span></div></div>
-          <div class="cats"><div><i></i>美食</div><div><i></i>咖啡</div><div><i></i>甜点</div><div><i></i>超市</div><div><i></i>药品</div></div>
-          <div class="feed"><div class="it"><i></i><div><b>街角面馆</b><span>30 分钟 · 1.2km</span></div></div><div class="it"><i></i><div><b>小林寿司</b><span>35 分钟 · 2.0km</span></div></div><div class="it"><i></i><div><b>山野茶铺</b><span>25 分钟 · 0.8km</span></div></div></div>
+          <div class="hd"><div class="loc">Deliver to · Company</div><div class="search" id="search"><span id="q">Search stores or items</span><span class="caret2"></span><span class="go" id="go">Search</span></div></div>
+          <div class="cats"><div><i></i>Food</div><div><i></i>Coffee</div><div><i></i>Desserts</div><div><i></i>Grocery</div><div><i></i>Pharmacy</div></div>
+          <div class="feed"><div class="it"><i></i><div><b>Corner Noodle House</b><span>30 min · 1.2km</span></div></div><div class="it"><i></i><div><b>Kobayashi Sushi</b><span>35 min · 2.0km</span></div></div><div class="it"><i></i><div><b>Mountain Tea House</b><span>25 min · 0.8km</span></div></div></div>
         </div>
         <div class="app res" data-s="res"><div class="sb"></div>
-          <div style="padding:6px 16px 10px"><div class="search typed">生椰拿铁</div></div>
-          <div class="shop"><b>南门咖啡</b><div class="m">月售 3000+ · 20 分钟 · 0.6km</div>
-            <div class="dish"><i></i><div><div class="n">生椰拿铁</div><div class="p">¥18.9</div></div><span class="add" id="pick">选规格</span></div>
-            <div class="dish"><i></i><div><div class="n">冰美式</div><div class="p">¥14.9</div></div><span class="add">选规格</span></div></div>
-          <div class="shop"><b>转角咖啡</b><div class="m">月售 1200+ · 28 分钟 · 1.4km</div>
-            <div class="dish"><i></i><div><div class="n">生椰拿铁</div><div class="p">¥21.0</div></div><span class="add">选规格</span></div></div>
-          <div class="cartbar" id="cartbar">1 件 · ¥18.9<span class="ck" id="ck">去结算</span></div>
+          <div style="padding:6px 16px 10px"><div class="search typed">Coconut Latte</div></div>
+          <div class="shop"><b>South Gate Coffee</b><div class="m">3,000+ sold monthly · 20 min · 0.6km</div>
+            <div class="dish"><i></i><div><div class="n">Coconut Latte</div><div class="p">¥18.9</div></div><span class="add" id="pick">Choose options</span></div>
+            <div class="dish"><i></i><div><div class="n">Iced Americano</div><div class="p">¥14.9</div></div><span class="add">Choose options</span></div></div>
+          <div class="shop"><b>Corner Coffee</b><div class="m">1,200+ sold monthly · 28 min · 1.4km</div>
+            <div class="dish"><i></i><div><div class="n">Coconut Latte</div><div class="p">¥21.0</div></div><span class="add">Choose options</span></div></div>
+          <div class="cartbar" id="cartbar">1 item · ¥18.9<span class="ck" id="ck">Checkout</span></div>
           <div class="mask" id="mask" style="display:none"></div>
-          <div class="sheet" id="sheet" style="display:none"><div class="tt">生椰拿铁</div>
-            <div class="g">温度</div><div class="op"><span class="sel" id="hot">热</span><span id="ice">冰</span></div>
-            <div class="g">糖度</div><div class="op"><span class="sel" id="s0">标准糖</span><span id="s1">少糖</span><span id="s2">不加糖</span></div>
-            <div class="btm"><span class="p">¥18.9</span><span class="ad" id="addc">加入购物车</span></div></div>
+          <div class="sheet" id="sheet" style="display:none"><div class="tt">Coconut Latte</div>
+            <div class="g">Temperature</div><div class="op"><span class="sel" id="hot">Hot</span><span id="ice">Iced</span></div>
+            <div class="g">Sweetness</div><div class="op"><span class="sel" id="s0">Regular sugar</span><span id="s1">Less sugar</span><span id="s2">No sugar</span></div>
+            <div class="btm"><span class="p">¥18.9</span><span class="ad" id="addc">Add to cart</span></div></div>
         </div>
-        <div class="app order" data-s="order"><div class="sb"></div><div class="bk">确认订单</div>
-          <div class="card"><div class="s">送至 公司 · 预计 20 分钟</div></div>
-          <div class="card"><b>南门咖啡</b><div class="l"><span>生椰拿铁 <span class="s" id="spec">冰 / 少糖</span></span><span>¥16.9</span></div><div class="l"><span class="s">配送费</span><span>¥2.0</span></div></div>
-          <div class="pay"><span>合计 </span><span class="p">&nbsp;¥18.9</span><span class="sub" id="submit">提交订单</span></div>
+        <div class="app order" data-s="order"><div class="sb"></div><div class="bk">Confirm order</div>
+          <div class="card"><div class="s">Deliver to Company · Est. 20 min</div></div>
+          <div class="card"><b>South Gate Coffee</b><div class="l"><span>Coconut Latte <span class="s" id="spec">Iced / Less sugar</span></span><span>¥16.9</span></div><div class="l"><span class="s">Delivery fee</span><span>¥2.0</span></div></div>
+          <div class="pay"><span>Total </span><span class="p">&nbsp;¥18.9</span><span class="sub" id="submit">Place order</span></div>
         </div>
         <div class="dot" id="dot"></div>
       </div>
     </div>
   </div>
 
-  <div class="confirm" id="confirm"><div class="t">要下单吗？</div><div class="d">南门咖啡 · 生椰拿铁 冰 / 少糖<br>合计 ¥18.9，付款由你来点。</div>
-    <div class="r"><button id="cNo">先不要</button><button class="p" id="cYes">我来付款</button></div></div>
+  <div class="confirm" id="confirm"><div class="t">Place the order?</div><div class="d">South Gate Coffee · Coconut Latte, iced / less sugar<br>Total ¥18.9 — you tap to pay.</div>
+    <div class="r"><button id="cNo">Not now</button><button class="p" id="cYes">I'll pay</button></div></div>
 
   <div class="cap" id="cap"></div>
   <button class="chip hide" id="chip"></button>
@@ -214,13 +214,13 @@ class Stop{}
 const guard=id=>{if(id!==run) throw new Stop()};
 const w=async(id,ms)=>{await sleep(ms);guard(id)};
 
-/* 电平条 */
+/* level bars */
 const bars=$('#bars'); for(let i=0;i<34;i++) bars.appendChild(document.createElement('i'));
 let level='quiet';
 setInterval(()=>{[...bars.children].forEach((b,i)=>{const amp=level==='you'?24:level==='mika'?16:3;b.style.height=(4+Math.random()*amp*Math.sin(Math.PI*i/33))+'px'});bars.classList.toggle('mk',level==='mika')},120);
 let sec=12; setInterval(()=>{sec++;$('#clock').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')},1000);
 
-/* 虚拟屏 */
+/* virtual screen */
 function screen(n){document.querySelectorAll('#vs .app').forEach(a=>a.classList.toggle('on',a.dataset.s===n));vs.dataset.cur=n;mirror()}
 function mirror(){const c=vs.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));c.querySelector('.dot')?.remove();$('#vs2').innerHTML='';c.style.transform='none';c.className='';$('#vs2').appendChild(c)}
 function at(sel){const r=$(sel).getBoundingClientRect(),b=vs.getBoundingClientRect();return[(r.left+r.width/2-b.left)/S,(r.top+r.height/2-b.top)/S]}
@@ -228,7 +228,7 @@ function moveTo(x,y){dot.classList.add('show');dot.classList.remove('dim');dot.s
 function ripple(x,y,user){const r=document.createElement('div');r.className='ring'+(user?' user':'');r.style.left=x+'px';r.style.top=y+'px';vs.appendChild(r);setTimeout(()=>r.remove(),520)}
 async function tap(id,sel,txt){if(txt)mika(txt);const[x,y]=at(sel);moveTo(x,y);await w(id,520);ripple(x,y);await w(id,260)}
 
-/* 字幕与界面状态 */
+/* Subtitles and UI state */
 function you(t,caret){cap.className='cap';cap.innerHTML=t+(caret?'<span class="caret"></span>':'')}
 function mika(t){cap.className='cap mika';cap.innerHTML='<span class="ld"></span>'+t}
 function setChip(t){if(!t){chip.classList.add('hide');return}chip.textContent=t;chip.classList.remove('hide')}
@@ -237,71 +237,71 @@ function frame(k){vwrap.classList.toggle('need',k==='need');vwrap.classList.togg
 function showStage(on){$('#stage').classList.toggle('show',on);$('#idle').style.opacity=on?0:1}
 
 function reset(){
-  screen('launcher');$('#q').textContent='搜索商家或商品';$('#search').className='search';
+  screen('launcher');$('#q').textContent='Search merchants or products';$('#search').className='search';
   $('#sheet').style.display=$('#mask').style.display='none';$('#cartbar').classList.remove('show');
   ['hot','s0'].forEach(i=>$('#'+i).classList.add('sel'));['ice','s1','s2'].forEach(i=>$('#'+i).classList.remove('sel'));
   dot.className='dot';$('#confirm').classList.remove('show');frame();setTag();setChip();
 }
 
-/* ===== 每个状态 ===== */
+/* ===== Each state ===== */
 async function sayStream(id,text,speed=95){level='you';for(let i=1;i<=text.length;i++){you(text.slice(0,i),true);await w(id,speed)}}
 
 const S_={
-  listen:{t:'在听',d:'和现在的通话一样：中间的球、底部通话坞。还没有手机任务时，页面不出现屏幕。',async go(id){
-    reset();showStage(false);$('#title').textContent='语音通话';level='quiet';cap.innerHTML='';}},
-  prewarm:{t:'边说边准备',d:'你还在说，Mika 已经从半句话里认出要用「外卖」，先在虚拟屏上打开它、读好屏。左上角写「边听边准备」。<br><br>半句话只做打开、读屏这类无害动作，不会替你点任何东西。',async go(id){
-    reset();showStage(true);$('#title').textContent='语音通话';setTag('边听边准备');
-    const a='帮我在外卖上';await sayStream(id,a);
+  listen:{t:'Listening',d:'Same as the current call: the orb in the middle, the call dock at the bottom. When there is no phone task yet, no screen appears on the page.',async go(id){
+    reset();showStage(false);$('#title').textContent='Voice call';level='quiet';cap.innerHTML='';}},
+  prewarm:{t:'Prepare while speaking',d:'While you are still speaking, Claire has already recognized from half a sentence that you want to use "takeout", so it first opens it on the virtual screen and reads the screen. The top left says "Listening and preparing".<br><br>From half a sentence, it only performs harmless actions like opening and reading the screen; it will not tap anything for you.',async go(id){
+    reset();showStage(true);$('#title').textContent='Voice call';setTag('Listening and preparing');
+    const a='Help me on the takeout app';await sayStream(id,a);
     screen('splash');
-    await sayStream(id,a+'点一杯生椰拿铁，');
+    await sayStream(id,a+' order a cup of raw coconut latte,');
     screen('home');
-    await sayStream(id,a+'点一杯生椰拿铁，南门那家');
-    level='quiet';you(a+'点一杯生椰拿铁，南门那家');await w(id,700);
+    await sayStream(id,a+' order a cup of raw coconut latte, the one at the South Gate');
+    level='quiet';you(a+'order a cup of raw coconut latte, the one at the South Gate');await w(id,700);
     if(auto) return pick('act');}},
-  act:{t:'正在做',d:'你说完，舞台上的触点就开始动：移到哪、在哪按下（一圈涟漪）、输入什么，一眼看得见。字幕只留一行，写它正在做的这一步。<br><br>下面的「停下」随时可按；直接说「停」也一样。',async go(id){
+   act:{t:'In progress',d:'Once you finish speaking, the touch points on the stage start moving: where it moves, where it taps (a ripple), and what it types are visible at a glance. The subtitle keeps only one line, showing the step it is currently doing.<br><br>The "Stop" button below can be pressed at any time; saying "stop" directly works too.',async go(id){
     if(vs.dataset.cur!=='home'&&vs.dataset.cur!=='res'){reset();screen('home')}
-    showStage(true);setTag();frame();setChip('停下');$('#title').textContent='点一杯生椰拿铁';
+     showStage(true);setTag();frame();setChip('Stop');$('#title').textContent='Order a coconut latte';
     if(vs.dataset.cur==='home'){
-      level='mika';mika('好，我来点');await w(id,900);level='quiet';
-      await tap(id,'#search','点搜索框');$('#search').className='search focus';
-      mika('输入「生椰拿铁」');const q='生椰拿铁';$('#q').textContent='';$('#search').classList.add('typed');
+       level='mika';mika('Okay, I will order it');await w(id,900);level='quiet';
+       await tap(id,'#search','Tap the search box');$('#search').className='search focus';
+       mika('Type "coconut latte"');const q='coconut latte';$('#q').textContent='';$('#search').classList.add('typed');
       for(let i=1;i<=q.length;i++){$('#q').textContent=q.slice(0,i);await w(id,140)}
-      await tap(id,'#go','搜索');screen('res');await w(id,500);
+       await tap(id,'#go','Search');screen('res');await w(id,500);
     }
-    if($('#sheet').style.display==='none'){await tap(id,'#pick','打开南门咖啡的生椰拿铁');$('#mask').style.display=$('#sheet').style.display='block';mirror()}
-    mika('选规格');await w(id,1200);
+     if($('#sheet').style.display==='none'){await tap(id,'#pick','Open the coconut latte at South Gate Coffee');$('#mask').style.display=$('#sheet').style.display='block';mirror()}
+    mika('Choose options');await w(id,1200);
     if(auto) return pick('steer');}},
-  steer:{t:'中途插话',d:'不用等它做完，直接说「要冰的，少糖」。字幕先显示你的话，Mika 马上按新要求改，在飞的那一步被打断，不用重来。<br><br>现在的插话机制本来就有，这里只是让它看得见。',async go(id){
+   steer:{t:'Interject mid-way',d:'No need to wait for it to finish; just say "iced, less sugar". The subtitle first shows your words, and Claire immediately adjusts to the new request; the step in flight is interrupted, with no need to start over.<br><br>The current interruption mechanism already exists; this just makes it visible.',async go(id){
     if(vs.dataset.cur!=='res'||$('#sheet').style.display==='none'){reset();screen('res');$('#mask').style.display=$('#sheet').style.display='block'}
-    showStage(true);setTag();frame();setChip('停下');$('#title').textContent='点一杯生椰拿铁';
-    await sayStream(id,'要冰的，少糖',120);level='quiet';await w(id,400);
-    level='mika';mika('好，冰的、少糖');await w(id,800);level='quiet';
-    await tap(id,'#ice','选「冰」');$('#hot').classList.remove('sel');$('#ice').classList.add('sel');
-    await tap(id,'#s1','选「少糖」');$('#s0').classList.remove('sel');$('#s1').classList.add('sel');
-    await tap(id,'#addc','加入购物车');$('#sheet').style.display=$('#mask').style.display='none';$('#cartbar').classList.add('show');mirror();
-    await tap(id,'#ck','去结算');screen('order');await w(id,700);
+    showStage(true);setTag();frame();setChip('Stop');$('#title').textContent='Order a coconut latte';
+    await sayStream(id,'Iced, less sugar',120);level='quiet';await w(id,400);
+    level='mika';mika('Okay, iced, less sugar');await w(id,800);level='quiet';
+    await tap(id,'#ice','Select "Ice"');$('#hot').classList.remove('sel');$('#ice').classList.add('sel');
+    await tap(id,'#s1','Select "Less sugar"');$('#s0').classList.remove('sel');$('#s1').classList.add('sel');
+    await tap(id,'#addc','Add to cart');$('#sheet').style.display=$('#mask').style.display='none';$('#cartbar').classList.add('show');mirror();
+    await tap(id,'#ck','Go to checkout');screen('order');await w(id,700);
     if(auto) return pick('confirm');}},
-  confirm:{t:'要你确认',d:'到了付款这一步，舞台换成现在「需要你」的橙色光圈，确认卡盖在屏幕下半，Mika 也会说一句「要下单吗」。<br><br>用的是现有的确认机制，付款照旧交给你自己点。',async go(id){
+  confirm:{t:'Needs your confirmation',d:'At the payment step, the stage switches to the current orange "needs you" halo, the confirmation card covers the lower half of the screen, and Claire also says "Place the order?".<br><br>This uses the existing confirmation mechanism; payment is still left for you to tap yourself.',async go(id){
     if(vs.dataset.cur!=='order'){reset();screen('order')}
-    showStage(true);setTag('等你确认');setChip();$('#title').textContent='点一杯生椰拿铁';
+    showStage(true);setTag('Waiting for your confirmation');setChip();$('#title').textContent='Order a coconut latte';
     const[x,y]=at('#submit');moveTo(x,y);dot.classList.add('dim');
-    frame('need');level='mika';mika('要下单吗？合计 18.9');await w(id,1400);level='quiet';
+    frame('need');level='mika';mika('Place the order? Total 18.9');await w(id,1400);level='quiet';
     $('#confirm').classList.add('show');}},
-  mine:{t:'你接手',d:'在舞台上碰一下，Mika 立刻停手（正在按的那一下做完为止），触点消失，边框变黑，左上角写「你在操作」。你直接在画面上点就是在操作那块屏。<br><br>点「交还 Mika」，它先重读屏幕，看你改了什么再接着做。',async go(id){
+   mine:{t:'You take over',d:'Touch the stage and Claire stops at once (finishing the tap in progress), the touch dot disappears, the border turns black, and the top-left reads "You are in control". Tapping directly on the screen means you are operating that screen.<br><br>Tap "Hand back to Claire" and it re-reads the screen first, sees what you changed, then carries on.',async go(id){
     if(vs.dataset.cur==='launcher'){screen('res')}
     showStage(true);$('#confirm').classList.remove('show');dot.classList.remove('show');
-    frame('mine');setTag('你在操作');setChip('交还 Mika');level='quiet';you('你在操作，Mika 等着');}},
-  paused:{t:'停下',d:'按「停下」或说「停 / 等一下」，本地直接停，不等模型回话。触点变淡、停在原处，屏幕保持原样。<br><br>按「继续」或说「继续」接着做。',async go(id){
+     frame('mine');setTag('You are in control');setChip('Hand back to Claire');level='quiet';you('You are in control, Claire is waiting');}},
+   paused:{t:'Stop',d:'Press "Stop" or say "stop / wait a moment" and it stops locally right away, without waiting for the model to reply. The touch dot fades and stays where it is, and the screen stays as it is.<br><br>Press "Continue" or say "continue" to carry on.',async go(id){
     showStage(true);if(vs.dataset.cur==='launcher')screen('home');
-    $('#confirm').classList.remove('show');dot.classList.add('dim');frame();setTag('已停下');setChip('继续');level='quiet';mika('停下了，说「继续」接着做');}},
-  old:{t:'现在的样子',d:'现在通话里有任务时：对话流里一张任务卡，点「看屏幕」才出一块 260dp 的小画面，看不到点在哪，插话、接手都要回到聊天里。',async go(id){}},
+     $('#confirm').classList.remove('show');dot.classList.add('dim');frame();setTag('Stopped');setChip('Continue');level='quiet';mika('Stopped. Say "continue" to carry on');}},
+   old:{t:'How it works today',d:'Today, when a call has a task: a task card in the conversation, and only after tapping "View screen" does a small 260dp view appear — you cannot see where it is tapping, and to chime in or take over you have to go back to the chat.',async go(id){}},
 };
 
 const order=['listen','prewarm','act','steer','confirm','mine','paused'];
 const seg=$('#seg'),seg2=$('#seg2');
-const pb=document.createElement('button');pb.className='play';pb.textContent='▶ 从头连着放';pb.onclick=()=>{auto=true;pick('listen');setTimeout(()=>{if(auto&&state==='listen')pick('prewarm')},1500)};seg.appendChild(pb);
+ const pb=document.createElement('button');pb.className='play';pb.textContent='▶ Play all in sequence';pb.onclick=()=>{auto=true;pick('listen');setTimeout(()=>{if(auto&&state==='listen')pick('prewarm')},1500)};seg.appendChild(pb);
 order.forEach(k=>{const b=document.createElement('button');b.textContent=S_[k].t;b.dataset.k=k;b.onclick=()=>{auto=false;pick(k)};seg.appendChild(b)});
-const ob=document.createElement('button');ob.textContent='现在的样子';ob.dataset.k='old';ob.onclick=()=>{auto=false;pick('old')};seg2.appendChild(ob);
+const ob=document.createElement('button');ob.textContent='How it looks now';ob.dataset.k='old';ob.onclick=()=>{auto=false;pick('old')};seg2.appendChild(ob);
 let auto=false, resumeTo='act';
 
 function pick(k){
@@ -309,24 +309,24 @@ function pick(k){
   document.querySelectorAll('.seg button[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   $('#nowT').textContent=S_[k].t;$('#nowD').innerHTML=S_[k].d;
   const old=k==='old';$('#old').style.display=old?'block':'none';$('.cap').style.display=old?'none':'flex';
-  if(old){showStage(false);$('#idle').style.opacity=0;$('#title').textContent='语音通话';reset();screen('res');$('#mask').style.display=$('#sheet').style.display='block';mirror();level='quiet';return}
+  if(old){showStage(false);$('#idle').style.opacity=0;$('#title').textContent='Voice call';reset();screen('res');$('#mask').style.display=$('#sheet').style.display='block';mirror();level='quiet';return}
   S_[k].go(id).catch(e=>{if(!(e instanceof Stop))throw e});
 }
 function nextFromScreen(){const c=vs.dataset.cur;return c==='order'?'confirm':(c==='res'&&$('#sheet').style.display!=='none')?($('#ice').classList.contains('sel')?'steer':'act'):'act'}
 
-/* 手机里的交互 */
+/* Interactions inside the phone */
 vs.addEventListener('click',e=>{
   const b=vs.getBoundingClientRect(),x=(e.clientX-b.left)/S,y=(e.clientY-b.top)/S;
   if(state==='mine'){ripple(x,y,true);return}
   if(['act','steer','prewarm','paused'].includes(state)){auto=false;ripple(x,y,true);pick('mine')}
 });
 chip.onclick=()=>{auto=false;
-  if(state==='mine'||state==='paused'){const n=nextFromScreen();run++;const id=run;level='mika';mika(state==='mine'?'我先看看你改了什么':'继续');setChip();
+  if(state==='mine'||state==='paused'){const n=nextFromScreen();run++;const id=run;level='mika';mika(state==='mine'?'Let me see what you changed':'Continue');setChip();
     sleep(1100).then(()=>{if(id===run)pick(n)});}
   else pick('paused');
 };
-$('#cYes').onclick=()=>{auto=false;pick('mine');setTag('轮到你付款');you('轮到你点「提交订单」付款')};
-$('#cNo').onclick=()=>{auto=false;pick('paused');mika('好，先不下单，东西留在购物车')};
+$('#cYes').onclick=()=>{auto=false;pick('mine');setTag('Your turn to pay');you('Your turn to tap "Submit Order" to pay')};
+ $('#cNo').onclick=()=>{auto=false;pick('paused');mika('Okay, not ordering yet — the items stay in your cart')};
 
 reset();pick('listen');
 </script></body></html>

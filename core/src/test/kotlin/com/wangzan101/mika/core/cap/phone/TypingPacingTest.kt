@@ -113,7 +113,7 @@ class TypingPacingTest {
         assertEquals(plan.map { it.delayMs }, slept)
     }
 
-    /** 把写进去的半角字母数字显示成全角的框(日文 App 的表单):第一段的读回和写进去的算同一段,节奏照常用。 */
+    /** A field that shows written half-width alphanumerics as full-width (Japanese app forms): the first segment's read-back and the written text count as the same segment, so pacing applies as usual. */
     @Test fun leadInKeepsPacingWhenTheFieldShowsFullWidth() = runTest {
         val widening = object : TextField {
             val writes = mutableListOf<String>()

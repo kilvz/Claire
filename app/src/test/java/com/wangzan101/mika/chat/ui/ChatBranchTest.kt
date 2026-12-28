@@ -100,7 +100,7 @@ class ChatBranchTest {
         assertEquals("", retryText("[[screen:s1]]"))
         val page = AttachedPage.compose(AttachedPage.Page("https://a.example/", "页", "选中的字"), "帮我改一下")
         assertEquals("帮我改一下", retryText(page))
-        // 小应用页面派的活：重新问时输入框里是原字，值前后那对看不见的标记不带进去（不然删字时要多按一下）
+        // Work dispatched from a mini-app page: when re-asking, the input box holds the original text, without the invisible marker pair around the value (otherwise deleting would need an extra press)
         assertEquals("查 牛奶", retryText("查 " + com.wangzan101.mika.core.miniapp.PageValues.mark("牛奶")))
         assertFalse(needsReattach(page))
         assertTrue(needsReattach("[[screen:s1]]\n帮我看看"))
@@ -166,7 +166,7 @@ class ChatBranchTest {
         assertEquals(listOf("s1"), reparsed.screens)
         assertEquals("updated question", reparsed.words)
 
-        // 不带附件行的这句话:网页、引用、屏幕都在,文件行另由带附件发送接回去
+        // This sentence without the attachment line: page, quote, and screen are all present; the file line is re-attached separately by the send-with-attachment path
         val bare = EditableMessageParts.parse(parts.withoutFiles())
         assertEquals(page, bare.page)
         assertEquals(quotes, bare.quote)

@@ -8,16 +8,16 @@ The plugin itself carries no key. Translation goes through **an OpenAI-compatibl
 | `MIKA_TRANSLATE_KEY` | yes | API Key for that service | `ark-xxxx` |
 | `MIKA_TRANSLATE_MODEL` | yes | Model name (must work when called at the URL above) | `doubao-seed-2-0-mini-260428` |
 
-## How to set it in Mika
+## How to set it in Claire
 
-1. Open 「设置 → 环境变量」 (Settings → Environment variables).
+1. Open Settings → Environment variables.
 2. Create the three variables above one by one and fill in the values as they are.
-3. After creating them **restart Mika once** so that the app process reads the new environment.
-4. Go back to the browser, open a foreign-language page, and tell Mika "translate this page"; it first calls `translate` to see whether the channel works, then does the work.
+3. After creating them **restart Claire once** so that the app process reads the new environment.
+4. Go back to the browser, open a foreign-language page, and tell Claire "translate this page"; it first calls `translate` to see whether the channel works, then does the work.
 
 ## Usable without configuration
 
-When `translate` finds `MIKA_TRANSLATE_BASE` empty it does not report an error; instead it splits the body into numbered paragraphs at natural boundaries, marks them `mode: segments` and hands them back, and Mika translates them itself with the current main model in the conversation. There are only three differences:
+When `translate` finds `MIKA_TRANSLATE_BASE` empty it does not report an error; instead it splits the body into numbered paragraphs at natural boundaries, marks them `mode: segments` and hands them back, and Claire translates them itself with the current main model in the conversation. There are only three differences:
 
 - it uses the model you are already using, and **the page body goes through the conversation** (the model provider you normally chat with);
 - long pages are slower;
@@ -46,4 +46,4 @@ The `error` field in `translate`'s response:
 
 ## Privacy
 
-Once the variables are configured, **the characters on the page that get translated** are sent to the endpoint you specified. The whole page body does not enter Mika's conversation records, and is not sent to Mika's main model.
+Once the variables are configured, **the characters on the page that get translated** are sent to the endpoint you specified. The whole page body does not enter Claire's conversation records, and is not sent to Claire's main model.

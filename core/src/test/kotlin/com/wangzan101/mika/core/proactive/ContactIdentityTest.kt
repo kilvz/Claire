@@ -96,7 +96,7 @@ class ContactIdentityTest {
         assertNull(ContactIdentity.displayName("登录码 4829"))
     }
 
-    // 标题就是号码的发件人:号码就是它的名字,照样记下
+    // A sender whose title is a phone number: the number is its name, so record it anyway
     @Test fun aPhoneNumberTitleIsKeptAsTheName() {
         assertEquals("13812345678", ContactIdentity.displayName("13812345678"))
         assertEquals("三年2班家长群", ContactIdentity.displayName("三年2班家长群"))

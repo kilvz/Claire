@@ -65,17 +65,17 @@ class VoiceCatalogScreenTest {
         show()
         compose.onNodeWithTag("voice-catalog-add").performClick()
 
-        // 两个必填项都空:各自在字段下方报一次,底部不再重复
+        // Both required fields empty: each reports once below its field, with no duplicate at the bottom
         click("voice-catalog-save-unverified")
         compose.onNodeWithTag("voice-catalog-service-name-error").assertExists()
         compose.onNodeWithTag("voice-catalog-model-id-error").assertExists()
 
-        // 填上账号名称:这一项的红字随之消失,另一项仍然提示
+        // Fill in the account name: this field's red error disappears, the other still shows an error
         compose.onNodeWithTag("voice-catalog-service-name").performTextInput("本地服务")
         compose.onNodeWithTag("voice-catalog-service-name-error").assertDoesNotExist()
         compose.onNodeWithTag("voice-catalog-model-id-error").assertExists()
 
-        // 再填上模型 ID,全部通过
+        // Then fill in the model ID, and all checks pass
         compose.onNodeWithTag("voice-catalog-model-id").performTextInput("test-model")
         click("voice-catalog-save-unverified")
         compose.onNodeWithTag("voice-catalog-model-id-error").assertDoesNotExist()
@@ -112,7 +112,7 @@ class VoiceCatalogScreenTest {
         click("voice-catalog-save-unverified")
         compose.onNodeWithText("测试模型X").assertExists()
 
-        // Delete:确认文案点名该模型并说明不可恢复
+        // Delete: confirm the message names the model and states it cannot be undone
         click("voice-model-delete-$modelId")
         compose.onNodeWithText("将从本机移除「测试模型X」及其全部能力，且无法恢复。").assertExists()
         compose.onNodeWithTag("voice-catalog-delete-confirm").performClick()

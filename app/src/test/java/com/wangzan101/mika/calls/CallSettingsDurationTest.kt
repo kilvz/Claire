@@ -4,7 +4,7 @@ import com.wangzan101.mika.settings.FeatureFlagsCapsuleTest.MemoryPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** AI 最长通话时长由 Mika 定,不放出来:不管以前存过什么,读出来都是默认的 600 秒。 */
+/** The AI max call duration is fixed by Claire and not exposed: whatever was stored before, reading it always returns the default 600 seconds. */
 class CallSettingsDurationTest {
     @Test fun durationIsAlwaysTheDefault() {
         for (stored in listOf(0, 5, 120, 9_999)) {
@@ -14,7 +14,7 @@ class CallSettingsDurationTest {
         }
     }
 
-    /** 声音检查说不正常记下来,换过接法清掉;重新读出来也一样。 */
+    /** An audio check reporting a problem is recorded and cleared when the connection method changes; it reads back the same after reloading. */
     @Test fun audioCheckFailureSurvivesReloadUntilCleared() {
         val prefs = MemoryPrefs()
         val settings = CallSettings(prefs)

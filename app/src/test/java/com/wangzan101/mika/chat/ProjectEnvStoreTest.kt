@@ -52,7 +52,7 @@ class ProjectEnvStoreTest {
         val id = UUID.randomUUID().toString()
         val original = mapOf("REGION" to "north")
         store.set(id, original).getOrThrow()
-        // 用非空目录稳定复现删除失败,不依赖测试进程的文件权限。
+        // Use a non-empty directory to reliably reproduce deletion failure, without relying on the test process's file permissions.
         val target = dir.listFiles()!!.single()
         val saved = tmp.root.resolve("saved")
         assertTrue(target.renameTo(saved))

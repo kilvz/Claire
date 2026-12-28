@@ -16,8 +16,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * 端到端:模型把工具调用标记写在正文里(而不是协议的工具调用通道)时,不管走四种协议里的哪一种,
- * 适配器交出的都是还原好的工具调用,流式预览和最终正文里都不出现标记本身。
+ * End-to-end: when the model writes tool-call markup in the body text (instead of the protocol's tool-call channel), no matter which of the four protocols is used,
+ * the adapter yields properly restored tool calls, and the markup itself never appears in the streaming preview or the final body text.
  */
 class LeakedMarkupModelTest {
     private lateinit var server: MockWebServer
@@ -33,7 +33,7 @@ class LeakedMarkupModelTest {
         "<｜｜DSML｜｜ parameter name=\"scope\" string=\"true\">screen</｜｜DSML｜｜ parameter>" +
         "</｜｜DSML｜｜ invoke></｜｜DSML｜｜ calls>"
 
-    /** 一种协议:怎么建适配器,整份回复长什么样,流式的各帧长什么样([chunks] 是一段段正文)。 */
+    /** One protocol: how to build the adapter, what the full reply looks like, and what each streaming frame looks like ([chunks] are the body text segments). */
     private class Protocol(
         val name: String,
         val model: (base: String) -> StreamingChatModel,

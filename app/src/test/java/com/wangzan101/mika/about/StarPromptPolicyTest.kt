@@ -13,9 +13,9 @@ class StarPromptPolicyTest {
 
     @Test
     fun firstRecordShowsForExistingUserOnly() {
-        // 老用户第一次装上这功能:当作升级,弹
+        // Existing user installing this feature for the first time: treat as an upgrade, show the prompt
         assertTrue(StarPromptPolicy.shouldShow(starred = false, lastVersion = 0, currentVersion = 10, existingUser = true))
-        // 全新安装:不弹
+        // Fresh install: do not show
         assertFalse(StarPromptPolicy.shouldShow(starred = false, lastVersion = 0, currentVersion = 10, existingUser = false))
     }
 

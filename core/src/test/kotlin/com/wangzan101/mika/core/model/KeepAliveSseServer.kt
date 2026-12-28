@@ -14,11 +14,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * 原始 TCP 服务:收下请求、发完事件流的响应头后按 [script] 逐段写正文;写完保持连接,直到客户端关闭。
- * 给「服务端一直发保活、不出数据」这类停滞场景用。一次请求一个连接。
+ * Raw TCP server: accepts the request, sends the event-stream response headers, then writes the body chunk by chunk per [script]; keeps the connection open after writing until the client closes it.
+ * For stall scenarios such as "server keeps sending keep-alives but no data". One connection per request.
  */
 internal class KeepAliveSseServer(private val script: Sink.() -> Unit) : Closeable {
-    /** 写正文的一端;客户端已经断开时各个写法返回 false,脚本据此收场。 */
+    /** The writing end of the body; each write method returns false once the client has disconnected, and the script ends accordingly. */
     class Sink(private val output: OutputStream) {
         fun line(text: String): Boolean = try {
             output.write((text + "\n").toByteArray(Charsets.UTF_8))
@@ -28,13 +28,13 @@ internal class KeepAliveSseServer(private val script: Sink.() -> Unit) : Closeab
             false
         }
 
-        /** SSE 注释行:网关在等上游时发的保活(OpenRouter 的 `: OPENROUTER PROCESSING`)。 */
+        /** SSE comment line: keep-alive sent by gateways while waiting on upstream (OpenRouter's `: OPENROUTER PROCESSING`). */
         fun comment(): Boolean = line(": OPENROUTER PROCESSING")
 
-        /** 数据为空白的事件:有的网关用空的 `data:` 行保活;[spaced] 为真时写成 `data: `(带一个空格)。 */
+        /** Event with blank data: some gateways keep alive with an empty `data:` line; when [spaced] is true it is written as `data: ` (with one space). */
         fun blankEvent(spaced: Boolean = false): Boolean = line(if (spaced) "data: " else "data:") && line("")
 
-        /** 一件事件:每个元素是一行 `data:` 的内容,最后加一个空行。 */
+        /** One event: each element is the content of one `data:` line, followed by a trailing blank line. */
         fun event(vararg data: String): Boolean = data.fold(true) { ok, text -> ok && line("data: $text") } && line("")
 
         fun pause(ms: Long) = Thread.sleep(ms)
@@ -77,11 +77,11 @@ internal class KeepAliveSseServer(private val script: Sink.() -> Unit) : Closeab
                 output.flush()
                 Sink(output).script()
                 while (input.read() != -1) {
-                    // 正文写完了,连接留给客户端关
+                    // Body finished writing; leave the connection for the client to close
                 }
             }
         } catch (_: IOException) {
-            // 客户端断开或超时,这一次连接到此为止
+            // Client disconnected or timed out; this connection ends here
         } finally {
             requestRead.countDown()
         }

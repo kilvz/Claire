@@ -48,7 +48,7 @@ class WebSearchSettingsTest {
         assertFalse(settings(prefs).configured())
         settings(prefs).set(WebSearchConfig(true, WebSearchProvider.You))
         assertTrue(settings(prefs).configured())
-        // Google 还要主模型此刻能用 grounding
+        // Google also requires the main model to have grounding available right now
         settings(prefs).set(WebSearchConfig(true, WebSearchProvider.Google, grounding = GroundingStatus(available = true)))
         assertFalse(settings(prefs).configured())
         assertNull(settings(prefs).service())
@@ -94,7 +94,7 @@ class WebSearchSettingsTest {
 
     @Test fun ollamaSearchesAndReadsPagesThroughOllamaFirst() {
         val prefs = MemoryPrefs()
-        // 没开或选的别家:读网页直接取
+        // Not enabled or another provider selected: fetch pages directly
         assertTrue(settings(prefs).fetch() is DirectFetch)
         settings(prefs).set(WebSearchConfig(true, WebSearchProvider.Ollama, mapOf(WebSearchProvider.Ollama to WebSearchEntry(apiKey = "ollama-key"))))
         assertTrue(settings(prefs).service() is OllamaSearch)

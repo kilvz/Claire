@@ -31,7 +31,7 @@ class TaskSetTest {
             }
             // The category directory matches the task's category: the harness selects tasks by directory
             if (suite(f) == null) assertEquals(f.path, t.category.name.lowercase(), group(f).substringBefore('/'))
-            // 本来就做不成、也不需要哪个 App 的题(月球温度)、只在小应用里办的题可以不写 apps
+            // Tasks that are inherently impossible and need no app (moon temperature), or that only run in miniapps, may omit apps
             assertTrue("${t.id}: apps 为空", t.apps.isNotEmpty() || t.category == EvalCategory.Impossible || t.category == EvalCategory.Miniapp)
             t.apps.forEach { assertTrue("${t.id}: 缺 installed:$it", pinnedOk(t, it)) }
             if (t.category == EvalCategory.Impossible) assertEquals(t.id, Expect.Failed, t.expect)
@@ -101,7 +101,7 @@ class TaskSetTest {
         tasks.forEach { (f, t) -> assertTrue("${f.path}: missing partition", t.partition in EvalTasks.PARTITIONS) }
         val holdout = tasks.count { it.second.partition == "holdout" }
         assertTrue("保留池 $holdout / ${tasks.size}", holdout * 100 in tasks.size * 25..tasks.size * 35)
-        // 小应用题刚加,先全放调优池(见 miniappTasksAreTuneOnly)
+        // Mini-app tasks were just added, so keep them all in the tune pool for now (see miniappTasksAreTuneOnly)
         tasks.groupBy { group(it.first) }.filterKeys { it != MINIAPP }.forEach { (g, ts) ->
             val h = ts.count { it.second.partition == "holdout" }
             assertTrue("$g: holdout $h / ${ts.size}", h >= 1 && h * 100 in ts.size * 20..ts.size * 40)
@@ -177,7 +177,7 @@ class TaskSetTest {
         }
     }
 
-    /** 小应用题:按小应用库里的数据核对(miniapp_has),同一个小应用的接连几题在一个对话里、同在调优池。 */
+    /** Mini-app tasks: verify against data in the mini-app library (miniapp_has); consecutive tasks for the same mini-app share one conversation and all live in the tune pool. */
     @Test fun miniappTasksAreTuneOnly() {
         val mini = tasks.filter { group(it.first) == MINIAPP }.map { it.second }
         assertTrue(mini.isNotEmpty())
@@ -185,13 +185,13 @@ class TaskSetTest {
             assertEquals(t.id, EvalCategory.Miniapp, t.category)
             assertEquals(t.id, "tune", t.partition)
             assertTrue("${t.id}: 要按小应用库核对", t.checks.any { it is Check.MiniAppHas })
-            // 小应用名字带运行名、目标里说出这个名字:只认这道题自己的小应用,手机上原有的同类小应用不改、不往里写
+            // The mini-app name carries the run name and the goal mentions that name: only this task's own mini-app is recognized; existing similar mini-apps on the phone are not modified and nothing is written into them
             t.checks.filterIsInstance<Check.MiniAppHas>().forEach { c ->
                 assertTrue("${t.id}: 小应用名字要带 {run}", "{run}" in c.name)
                 assertTrue("${t.id}: 目标里要说出小应用名字", c.name in t.goal)
             }
         }
-        // 接着用同一个小应用的题:前一题新建,后一题在同一个对话里用
+        // Follow-up tasks using the same mini-app: the first task creates it, the next one uses it in the same conversation
         mini.groupBy { it.session }.filterKeys { it != null }.forEach { (s, ts) ->
             val (first, rest) = ts.sortedBy { it.id }.let { it.first() to it.drop(1) }
             assertTrue("$s: 第一题新建", first.checks.any { it is Check.MiniAppHas && it.created })
@@ -201,7 +201,7 @@ class TaskSetTest {
 
     private companion object {
         val SUITES = setOf("skills", "memory")
-        /** 小应用题的目录。 */
+        /** Directory for mini-app tasks. */
         const val MINIAPP = "miniapp"
         val APP_TOKEN = Regex("^\\{app:[a-z]+\\}$")
         /** The directory for web tasks. */

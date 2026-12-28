@@ -91,9 +91,9 @@ class OpenAiCompatModelTest {
     }
 
     /**
-     * AgentScope Platform 一类的兼容端点:非流式回复认了 `finishReason: tool_calls`,但 message 里根本没有 `tool_calls`,
-     * 字段全是 camelCase。不能把这种回复当成「没调用工具」(探测会判成模型不支持工具),要改用流式重发;
-     * 这点记在这个模型上,之后的请求直接走流式,不再多花一次非流式请求。
+     * Compatible endpoints like AgentScope Platform: a non-streaming reply reports `finishReason: tool_calls`, but the message contains no `tool_calls` at all,
+     * and all fields are camelCase. Such a reply must not be treated as "no tool call" (the probe would then judge the model as not supporting tools); instead it must be resent as streaming;
+     * remember this on the model, so later requests go straight to streaming without spending another non-streaming request.
      */
     @Test fun nonStreamReplyClaimingToolCallsFallsBackToStreamingOnce() = runTest {
         fun toolStream() = MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
@@ -116,7 +116,7 @@ class OpenAiCompatModelTest {
         assertEquals("false", body()["stream"]!!.jsonPrimitive.content)
         assertEquals("true", body()["stream"]!!.jsonPrimitive.content)
 
-        // 第二次直接走流式:只花一次请求
+        // Second call goes straight to streaming: only one request spent
         server.enqueue(toolStream())
         val second = m.complete("sys", user, tools)
         assertTrue(second.parts.contains(Part.ToolCall("call_1", "ping", "{}")))
@@ -124,7 +124,7 @@ class OpenAiCompatModelTest {
         assertEquals(3, server.requestCount)
     }
 
-    /** camelCase 的非流式回复:正文在 `stringContent`,usage 用 `promptTokens` 一类,照常读出来。 */
+    /** camelCase non-streaming reply: content lives in `stringContent`, usage uses `promptTokens` and the like; read as usual. */
     @Test fun camelCaseReplyFieldsAreRead() = runTest {
         server.enqueue(ok("""{"choices":[{"message":{"role":"assistant","content":"","stringContent":"你好"},"finishReason":"stop"}],"usage":{"promptTokens":12,"completionTokens":2,"totalTokens":14}}"""))
         val r = model().complete("sys", user, emptyList())
@@ -184,7 +184,7 @@ class OpenAiCompatModelTest {
         assertTrue(streamError(frame("bad input")) is ModelError.BadResponse)
     }
 
-    /** 目录没给输出上限不发 max_tokens;给了就发,服务端 400 点名 max_tokens 时去掉重发一次,之后不再带。 */
+    /** If the catalog gives no output limit, don't send max_tokens; if it does, send it; when the server returns 400 naming max_tokens, drop it and retry once, then never send it again. */
     @Test fun maxTokensOnlyWhenKnownAndDroppedWhenRejected() = runTest {
         server.enqueue(ok("""{"choices":[{"message":{"content":"a"}}]}"""))
         model().complete("s", user, emptyList())
@@ -201,7 +201,7 @@ class OpenAiCompatModelTest {
         assertFalse(body().containsKey("max_tokens"))
     }
 
-    /** 流里的坏帧、空流都标成流内错误(可重试/换模型);非流式回包格式不对仍是确定性错误。 */
+    /** Bad frames and empty streams are marked as in-stream errors (retryable / switch model); a malformed non-streaming response is still a deterministic error. */
     @Test fun badFramesInStreamAreStreamFaults() = runTest {
         suspend fun err(body: String): Throwable? {
             server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(body))
@@ -230,7 +230,7 @@ class OpenAiCompatModelTest {
         val overloaded = streamError("overloaded_error") as ModelError.Server
         assertEquals(529, overloaded.status)
         assertTrue(overloaded.message.orEmpty().contains("busy"))
-        // OpenAI 兼容端点偶发的 server_error:按 5xx 走重试和备援。
+        // Occasional server_error from OpenAI-compatible endpoints: treat as 5xx for retry and fallback.
         val serverError = streamError("server_error") as ModelError.Server
         assertEquals(500, serverError.status)
         assertTrue(serverError.message.orEmpty().contains("busy"))
@@ -248,7 +248,7 @@ class OpenAiCompatModelTest {
         assertEquals(StopReason.EndTurn, r.stopReason)
     }
 
-    /** 网关用空的 `data:` 行保活:这种事件没有内容,跳过,不当成坏 JSON 把整条回复打断。 */
+    /** Gateways send empty `data:` lines as keep-alive: such events carry no content, so skip them rather than treating them as bad JSON and breaking the whole reply. */
     @Test fun emptyDataEventsAreSkipped() = runTest {
         val body = "data: {\"choices\":[{\"delta\":{\"content\":\"先\"}}]}\n\n" +
             "data:\n\n" + "data: \n\n" +

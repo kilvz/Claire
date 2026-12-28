@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class Pcm16Test {
-    /** 通话录音、系统声音采集用的双声道头:块对齐 4、每秒字节数 = 采样率 × 4。 */
+    /** Stereo header for call recording and system audio capture: block align 4, bytes per second = sample rate × 4. */
     @Test fun stereoHeaderIsStandard() {
         val h = Pcm16.wavHeader(4_000, 16_000, channels = 2)
         val b = ByteBuffer.wrap(h).order(ByteOrder.LITTLE_ENDIAN)
@@ -28,7 +28,7 @@ class Pcm16Test {
         assertArrayEquals(Pcm16.wavHeader(2, 16_000, 2) + byteArrayOf(1, 2), Pcm16.wav(byteArrayOf(1, 2), 16_000, 2))
     }
 
-    /** 两种读法共用一套找块:parseWav 认格式并混成单声道,rawSamples 原样取 data。 */
+    /** Both readers share one chunk-finding routine: parseWav validates the format and mixes down to mono, rawSamples takes data as-is. */
     @Test fun bothReadersFindDataAfterOtherChunks() {
         val wav = Pcm16.wav(Pcm16.toBytes(shortArrayOf(10, 30, -10, -30)), 8_000, channels = 2)
         val list = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)

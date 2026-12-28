@@ -12,7 +12,7 @@ class HomeAppMatchTest {
     private fun wechat(q: String) = homeAppMatches("微信", "WeChat", "com.tencent.mm", q)
     private fun play(q: String) = homeAppMatches("Play 商店", "Play Store", "com.android.vending", q)
 
-    /** 中文名、英文名、包名都认;搜索词里夹着名字也认(Skydive 先打英文名又补了中文)。 */
+    /** Recognizes the Chinese name, English name, and package name; also recognizes a name embedded in the search query (Skydive types the English name first, then adds the Chinese one). */
     @Test fun matchesNamesInEitherLanguage() {
         assertTrue(wechat("微"))
         assertTrue(wechat("wechat"))
@@ -24,7 +24,7 @@ class HomeAppMatchTest {
         assertFalse(play("微信"))
     }
 
-    /** 仅进搜索意图推进请求序号并带上对应编号;普通回桌面不误触发清空/重聚焦。 */
+    /** Only entering a search intent advances the request sequence and carries the matching id; a plain return to home does not wrongly trigger clearing/refocusing. */
     @Test fun searchRequestAdvancesOnlyForSearchIntents() {
         val initial = HomeSearchRequest()
         assertEquals(initial, nextHomeSearchRequest(initial, search = false, token = 9))

@@ -7,9 +7,9 @@ import java.io.File
 /**
  * Dependency direction: capability → core; core references no capability, and capabilities do not reference each other; only the assembly layer knows several capabilities at once.
  * The tool engine (core/tool) does not reference UI state (core/screen/uistate): UI state belongs to the capabilities that have a UI, and the engine only uses it through SurfaceLayer.
- * App 里 cap/ 下各能力的目录同样互不引用(core 里对应能力的包除外);App 的能力层也不引用界面和别的业务功能。
- * 电脑连接:core/mcp(JSON-RPC 适配)依赖 core/remote(门口、任务服务、手机工具),core/remote 不引用 core/mcp。
- * 按源码里的 import 和写全的名字查,整行注释不算。
+ * Directories of capabilities under cap/ in App likewise do not reference each other (except the corresponding capability packages in core); App's capability layer also does not reference UI or other business features.
+ * Computer connection: core/mcp (JSON-RPC adapter) depends on core/remote (gateway, task service, phone tools), and core/remote does not reference core/mcp.
+ * Checked by imports and fully qualified names in the source; whole-line comments are not counted.
  */
 class PackageDependencyTest {
     private val core = File("src/main/kotlin/com/wangzan101/mika/core")
@@ -83,7 +83,7 @@ class PackageDependencyTest {
         assertTrue("capability directories in the app reference each other:\n" + report(bad, app), bad.isEmpty())
     }
 
-    /** App 能力层(cap/)可以用的包:core、能力自己、资源与构建信息、App 本身、日志、语言、媒体、设置、设备,以及留给清单组件的入口包。 */
+    /** Packages the App capability layer (cap/) may use: core, the capabilities themselves, resources and build info, the App itself, logging, i18n, media, settings, device, plus the entry package reserved for manifest components. */
     private val capAllowed = setOf(
         "cap", "core", "R", "BuildConfig", "MikaApp", "diag", "i18n", "media", "settings", "device", "shell",
         "a11y", "assist", "sandbox", "setup", "web", "ui.theme",
@@ -91,9 +91,9 @@ class PackageDependencyTest {
     private val appRef = Regex("""com\.wangzan101\.mika\.([A-Za-z_][A-Za-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)""")
 
     /**
-     * App 的能力层(cap/)不反向依赖界面和别的业务功能:不引用 ui/(共用的 ui.theme 除外)和任何功能的 ui 子包(如 settings.ui),
-     * 也不引用对话、电话、任务、教学、胶囊、接管这些功能包。上层要的东西由上层注入(构造参数、回调)或向能力层注册
-     * (如 ScreenAccessibility.addEventListener);要打开主界面按组件名(SystemIntents.MAIN_PAGE_CLASS)。字符串里的组件名不算。
+     * The App capability layer (cap/) must not depend back on UI or other business features: it does not reference ui/ (except the shared ui.theme) or any feature's ui subpackage (e.g. settings.ui),
+     * nor does it reference the conversation, call, task, tutorial, capsule, or takeover feature packages. What it needs from upper layers is injected by those layers (constructor params, callbacks) or registered with the capability layer
+     * (e.g. ScreenAccessibility.addEventListener); to open the main screen, use the component name (SystemIntents.MAIN_PAGE_CLASS). Component names inside strings do not count.
      */
     @Test fun appCapabilitiesDoNotKnowFeatures() {
         val cap = File(app, "cap")

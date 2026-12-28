@@ -5,8 +5,8 @@
   "version": "1.1.0",
   "kind": "capability",
   "minApp": "0.1.46",
-  "author": "Mika",
-  "description": "Translate a page open in Mika's browser into the language you want (Simplified or Traditional Chinese, English, Japanese, Korean, or any other): it reads the page text, splits it at natural boundaries, translates chunk by chunk and shows the result against the original. Translation goes through your own OpenAI-compatible endpoint; the key comes from environment variables and never enters the conversation.",
+  "author": "Claire",
+  "description": "Translate a page open in Claire's browser into the language you want (Simplified or Traditional Chinese, English, Japanese, Korean, or any other): it reads the page text, splits it at natural boundaries, translates chunk by chunk and shows the result against the original. Translation goes through your own OpenAI-compatible endpoint; the key comes from environment variables and never enters the conversation.",
   "permissions": [
     "run-scripts"
   ],

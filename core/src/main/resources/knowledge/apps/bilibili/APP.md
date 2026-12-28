@@ -4,7 +4,7 @@ display: Bilibili
 packages: ["tv.danmaku.bili"]
 aliases: ["B站", "哔哩哔哩", "bilibili", "b站"]
 sites: ["bilibili.com"]
-open: 哔哩哔哩
+open: Bilibili
 description: Video community app for watching videos, comments and hands-on content
 ---
 ## What it is

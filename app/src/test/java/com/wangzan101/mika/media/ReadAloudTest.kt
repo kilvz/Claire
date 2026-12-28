@@ -29,7 +29,7 @@ class ReadAloudTest {
         assertEquals(text, requests.joinToString("") { it.text })
     }
 
-    /** 不限字数:再长的回答也整条读完,每段都在单次请求的长度以内(分段不看模型能不能流式)。 */
+    /** No length limit: even a very long reply is read in full, with each segment staying within the length of a single request (segmentation does not depend on whether the model can stream). */
     @Test fun longReplyIsReadInFullInSegments() = runTest {
         val text = ("这是一句很普通的话，用来凑长度。".repeat(4) + "\n\n").repeat(60) + "Plain English sentences follow here. ".repeat(80)
         val requests = streamingRequests(text)
@@ -54,6 +54,6 @@ class ReadAloudTest {
         assertEquals(listOf("首段。", "末段。"), streamingRequests(text).map { it.text.trim() })
     }
 
-    /** 朗读([readAloud])交给播放器的分段请求。 */
+    /** Segmented requests that read-aloud ([readAloud]) hands to the player. */
     private fun streamingRequests(text: String): List<TtsRequest> = speechRequests(text, "alloy", 1f)
 }

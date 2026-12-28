@@ -276,7 +276,7 @@ class LoopScenarioTest {
         snapshot("k_truncated_malformed", end, "main" to main)
     }
 
-    // (m) 发送不花钱:不先问,直接发,发完读一遍再回答
+    // (m) Sending costs nothing: don't ask first, send directly, then read once after sending before answering
     @Test fun irreversibleDoneDirectlyThenRead() = runTest {
         val screen = ScriptedScreen(listOf(
             Screen(CHAT, listOf(label("@e1", "张三", 40), field("@e2", "发消息"), button("@e3", "+", 950))),

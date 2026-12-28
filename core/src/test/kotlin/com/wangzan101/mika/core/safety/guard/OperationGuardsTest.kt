@@ -276,7 +276,7 @@ class OperationGuardsTest {
     @Test fun verdictJsonForModel() {
         val v = GuardVerdict(GuardCode.NoProgress, Severity.Warn, JsonObject(emptyMap()))
         assertEquals("""{"code":"no_progress","severity":"warn","evidence":{}}""", v.toJson().toString())
-        // 写进记录的码原样认回;不认得的为 null
+        // Codes written into records round-trip as-is; unknown ones yield null
         assertEquals(GuardCode.entries, GuardCode.entries.map { GuardCode.of(it.wire) })
         assertNull(GuardCode.of("repeating_action"))
     }

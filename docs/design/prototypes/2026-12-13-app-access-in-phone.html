@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>应用访问并进手机操作：能碰哪些 App 是手机操作的一部分</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>App access folded into phone operation: which apps can be touched is part of phone operation</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Marker */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -77,19 +77,19 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .empty{padding:18px 16px;text-align:center;color:#9A9BA3;font-size:14.5px}
 .note{display:flex;align-items:center;gap:10px;font-size:13px;color:#9A9BA3;padding:4px 20px;line-height:18px}.note span{flex:1}.note b{color:#1C1C1E;font-weight:500}.note.f-del{background:#FBEBEA;text-decoration:line-through}.note.f-new{background:#EAF5EC}.note.f-chg{background:#FBF3E2}
 </style></head><body>
-<h1>应用访问并进手机操作：能碰哪些 App 是手机操作的一部分</h1>
-<div class="lead">应用访问管的是 Mika 能打开、操作哪些 App，本来就是手机操作的事。现在它在设置首页和手机操作并排两行，像两件事。改后首页少一行，应用访问成为手机操作页「平时」一组的第一行；应用访问页本身不动。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>内部决定，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>App access merged into Phone control: which apps can be accessed is part of phone control</h1>
+<div class="lead">App access controls which apps Claire can open and operate, which is already part of phone control. Right now it sits as a separate row next to Phone control on the Settings home page, as if they were two things. After the change, the home page has one fewer row, and App access becomes the first row in the “Everyday” group on the Phone control page; the App access page itself stays unchanged.</div>
+<div class="legend"><span><i class="dot del"></i>Removed</span><span><i class="dot def"></i>Internal decision, no longer an option</span><span><i class="dot move"></i>Moved</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>设置首页</b>：「能力」组去掉「应用访问」，剩手机操作、读取通知、MCP 服务器、技能。<br>
-<b>手机操作页</b>：「平时」一组第一行是「应用访问」，禁用过 App 时右边写「已禁用 N 个」，没禁用过只有箭头；下面是自动跳过开屏广告、文件夹。<br>
-<b>应用访问页</b>：说明、搜索、已禁用组、全部 App 开关都不动；返回回到手机操作页。<br>
-<b>设置搜索</b>：搜「应用访问」直达应用访问页，返回回到手机操作页。<br>
-<b>安卓 12 以下</b>：手机操作用不了，「连接方式」「平时」两组本来就不显示，应用访问跟着不显示。<br>
-<b>行名</b>：默认沿用「应用访问」（和页面标题、搜索一致）；最后一屏是叫「能操作的 App」的样子，二选一。
+<section><h2>After</h2><div class="keep">
+<b>Settings home</b>: the “Capabilities” group drops “App access”, leaving Phone control, Read notifications, MCP servers, and Skills.<br>
+<b>Phone control page</b>: the first row in the “Everyday” group is “App access”; when apps have been disabled, the right side says “N disabled”, and when none have been disabled, there is only an arrow; below are Auto-skip splash ads and Folders.<br>
+<b>App access page</b>: the description, search, disabled group, and All apps toggle all stay unchanged; Back returns to the Phone control page.<br>
+<b>Settings search</b>: searching “App access” goes straight to the App access page, and Back returns to the Phone control page.<br>
+<b>Android 12 and below</b>: Phone control is unavailable, the “Connection method” and “Everyday” groups are already hidden, and App access is hidden along with them.<br>
+<b>Row name</b>: by default it keeps “App access” (consistent with the page title and search); the last screen shows the option called “Apps you can control”, choose one of the two.
 </div></section>
 <script>
 const IC={
@@ -142,52 +142,52 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, note]
+    Type: nav value+chevron | val read-only value | on/off toggle | radio selected | radio0 unselected | act action | danger red text
+    Destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'home',title:'设置',h:'设置首页 · 能力',
- note:'「应用访问」挪进手机操作页，首页少一行。',
+{id:'home',title:'Settings',h:'Settings home · Capabilities',
+  note:'"App access" moved into the phone actions page; the home page has one fewer row.',
  groups:[
- {l:'能力',rows:[
-  r('phone','手机操作','','nav','可用'),
-  r('apps','应用访问','','nav','已禁用 2 个','move','挪进手机操作'),
-  r('ripple','读取通知','','nav','已关闭'),
-  r('link','MCP 服务器','','nav','0 个'),
-  r('wrench','技能','','nav','1 个')]}
+  {l:'Capabilities',rows:[
+   r('phone','Phone control','','nav','Available'),
+   r('apps','App access','','nav','2 disabled','move','Moved into Phone control'),
+   r('ripple','Read notifications','','nav','Off'),
+   r('link','MCP servers','','nav','0'),
+   r('wrench','Skills','','nav','1')]}
  ]},
-{id:'phone',title:'手机操作',h:'手机操作页',state:['可以操作手机','无障碍已开启 · 手机助手已连接'],
- note:'「平时」一组最上面多一行「应用访问」，点进去是原来的应用访问页。',
+ {id:'phone',title:'Phone control',h:'Phone control page',state:['Can control phone','Accessibility on · phone assistant connected'],
+  note:'The "Everyday" group has an extra "App access" row at the top; tapping it opens the original app access page.',
  groups:[
- {l:'连接方式',rows:[
-  r('globe','无线调试','已配对','nav'),
-  r('desktop','用电脑启动（USB）','','nav'),
-  r('shield','Shizuku','','nav','未安装'),
-  r('key','Root','','val','这台手机没有')]},
- {l:'平时',rows:[
-  r('apps','应用访问','','nav','已禁用 2 个','new','从设置首页挪来'),
-  r('touch','自动跳过开屏广告','你自己打开 App 时替你点「跳过」','on'),
-  r('folder','文件夹','下载 · 文档 · 图片','nav')]}
+  {l:'Connection method',rows:[
+   r('globe','Wireless debugging','Paired','nav'),
+   r('desktop','Start with computer (USB)','','nav'),
+   r('shield','Shizuku','','nav','Not installed'),
+   r('key','Root','','val','Not on this phone')]},
+  {l:'Everyday',rows:[
+   r('apps','App access','','nav','2 disabled','new','Moved from Settings home'),
+   r('touch','Auto-skip splash ads','Taps "Skip" for you when you open an app yourself','on'),
+   r('folder','Folders','Downloads · Documents · Images','nav')]}
  ]},
-{id:'access',title:'应用访问',h:'应用访问页',only:1,
- intro:'选择 Mika 能打开和操作的 App。',search:'搜索 App',
- note:'页面不动，返回回到手机操作页。',
+ {id:'access',title:'App access',h:'App access page',only:1,
+  intro:'Choose which apps Claire can open and operate.',search:'Search apps',
+  note:'The page stays put; Back returns to the phone operation page.',
  groups:[
- {l:'已禁用',rows:[r('','支付宝','','off'),r('','银行','','off')]},
- {l:'全部 App',rows:[r('','微信','','on'),r('','美团','','on'),r('','高德地图','','on')]}
+  {l:'Disabled',rows:[r('','Alipay','','off'),r('','Bank','','off')]},
+  {l:'All apps',rows:[r('','WeChat','','on'),r('','Meituan','','on'),r('','Amap','','on')]}
  ]},
-{id:'alt',title:'手机操作',h:'另一种叫法：能操作的 App',only:1,
- note:'行名更直白，但和应用访问页的标题、搜索词不一致（要一起改）。默认用上面的「应用访问」。',
+ {id:'alt',title:'Phone control',h:'Alternative name: Apps it can operate',only:1,
+  note:'The row name is more direct, but it does not match the title and search term on the App access page (change them together). Use "App access" above by default.',
  groups:[
- {l:'平时',rows:[
-  r('apps','能操作的 App','','nav','已禁用 2 个'),
-  r('touch','自动跳过开屏广告','你自己打开 App 时替你点「跳过」','on'),
-  r('folder','文件夹','下载 · 文档 · 图片','nav')]}
+  {l:'Everyday',rows:[
+   r('apps','Apps it can operate','','nav','2 disabled'),
+   r('touch','Auto-skip splash ads','Taps "Skip" for you when you open an app yourself','on'),
+   r('folder','Folders','Downloads · Documents · Images','nav')]}
  ]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'内部决定',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Del',dev:'Move',def:'Internal',move:'Move',chg:'Edit',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -206,7 +206,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -234,7 +234,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+   if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Dev Tools','Communication','Productivity','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -247,7 +247,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} rows → ${b} rows</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

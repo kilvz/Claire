@@ -7,7 +7,7 @@ import org.junit.Test
 class NamedAppTest {
     private val apps = listOf("com.tencent.mm" to "微信", "com.tencent.mm" to "WeChat", "com.tencent.weread" to "微信读书", "com.android.settings" to "设置", "x" to "X", "com.android.vending" to "Play 商店")
 
-    /** 提到的都列出来,按话里的先后;长名字里的短名字不另算;一个字的名字不算。 */
+    /** List every mentioned app, in the order they appear in the utterance; a short name inside a longer name doesn't count separately; single-character names don't count. */
     @Test fun listsMentionedApps() {
         assertEquals(listOf("微信"), mentionedApps("打开微信给张三发个消息", apps))
         assertEquals(listOf("WeChat"), mentionedApps("Open wechat and check messages", apps))
@@ -18,7 +18,7 @@ class NamedAppTest {
         assertTrue(mentionedApps("x marks the spot", apps).isEmpty())
     }
 
-    /** 只附名字,原话一字不动;没提到就不加。 */
+    /** Append only the names, leaving the user's words untouched; add nothing if no app is mentioned. */
     @Test fun hintKeepsTheUsersWords() {
         assertEquals("往下滑", withAppHint("往下滑", emptyList()))
         val said = withAppHint("别打开微信", listOf("微信"))

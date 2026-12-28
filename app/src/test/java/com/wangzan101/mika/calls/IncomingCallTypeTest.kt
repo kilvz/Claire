@@ -58,7 +58,7 @@ class IncomingCallTypeTest {
     @Test fun newInstallsAnswerStrangersWhileSavedSettingsKeepTheirScope() {
         assertEquals(IncomingScope.STRANGERS, CallConfig().incomingScope)
         assertEquals(IncomingScope.STRANGERS, CallSettings(MemoryPrefs()).state.value.incomingScope)
-        // 早期版本只存了 allow_all=false:填过号码的沿用名单,名单是空的(旧默认)改成陌生号码
+        // Early versions only stored allow_all=false: if numbers were entered, keep the allowlist; if the list is empty (old default), switch to strangers
         val legacyList = MemoryPrefs()
         legacyList.edit().putBoolean("allow_all", false).putStringSet("allowlist", setOf("+8613800138000")).commit()
         assertEquals(IncomingScope.LIST, CallSettings(legacyList).state.value.incomingScope)

@@ -54,7 +54,7 @@ class ProcRunnerArgsTest {
         assertEquals("/bin/sh", argv.last())
     }
 
-    /** 工作区档位调大后,启动器的单文件上限跟着档位走,不再固定 2048 MB。 */
+    /** After the workspace tier is raised, the launcher's single-file limit follows the tier instead of being fixed at 2048 MB. */
     @Test fun maxFileLimitFollowsTheWorkspaceTier() {
         for (mb in listOf(4096L, 8192L, 16384L, 32768L)) {
             val argv = ProcRunner.argv(

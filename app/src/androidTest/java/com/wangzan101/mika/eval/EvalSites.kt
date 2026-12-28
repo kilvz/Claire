@@ -8,10 +8,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 评测用的模拟网站(测试包 assets 的 `eval-site/<站点>/`):每个站点一个 `<站点>.mika-eval.test` 域名,只由评测装进任务的浏览器
- * (`EvalHooks.webAssetLoaders`),不走网络。`.test` 是保留后缀,真实网络上不存在。
- * 站点里找不到的文件到 `eval-site/shared/` 找:各站共用的 `common.js`(把提交的内容记进本站的网页存储)和 `log.html`(列出记下的内容,
- * 给 web_has 核对)。题目的核对写 `https://<站点>.mika-eval.test/log.html`。
+ * Mock websites for evaluation (in the test package assets `eval-site/<site>/`): each site has a `<site>.mika-eval.test` domain, loaded only by the browser that the evaluation injects into the task
+ * (`EvalHooks.webAssetLoaders`), never over the network. `.test` is a reserved suffix that does not exist on the real internet.
+ * Files not found in a site are looked up in `eval-site/shared/`: the `common.js` shared by all sites (records submitted content into the site's web storage) and `log.html` (lists the recorded content,
+ * for web_has to verify). Task verification uses `https://<site>.mika-eval.test/log.html`.
  */
 object EvalSites {
     const val SUFFIX = ".mika-eval.test"
@@ -23,7 +23,7 @@ object EvalSites {
         WebViewAssetLoader.Builder().setDomain("$site$SUFFIX").addPathHandler("/", Files(context, site)).build()
     }
 
-    /** 每题开跑前清掉模拟网站的网页存储:上一题、上一轮记下的提交和登录不留到这一题。 */
+    /** Clear the mock sites' web storage before each task starts: submissions and logins recorded by the previous task or run do not carry over to this task. */
     suspend fun clearStorage() = withContext(Dispatchers.Main) {
         origins.forEach { WebStorage.getInstance().deleteOrigin(it) }
     }

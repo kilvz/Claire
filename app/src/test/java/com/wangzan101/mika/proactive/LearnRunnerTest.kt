@@ -160,7 +160,7 @@ class LearnRunnerTest {
     }
 
     private class MemDigest : DigestStore {
-        /** 用例直接换掉文件内容时叫一声(存盘、整份删不算)。 */
+        /** Notifies when a test directly replaces the file content (saving and deleting the whole file don't count). */
         var onSeed: () -> Unit = {}
         private var writing = false
         var data = DigestData()
@@ -254,14 +254,14 @@ class LearnRunnerTest {
         val purges = MemPurges()
         val journal = MemJournal().apply { failLoad = true }
         /**
-         * 通知原文这会儿读不读得出来。默认读不出来(密钥库一时不可用的样子):只看话题、联系人那一路的用例因此不记原文、
-         * 不发分段归纳。要看通知原文、各级归纳的用例设成 true。
+         * Whether the raw notification text can be read right now. Defaults to unreadable (as if the keystore were temporarily unavailable): cases that only check topics and contacts therefore don't record the raw text,
+         * and don't emit segmented summaries. Cases that need the raw notification text and summaries at each level set this to true.
          */
         var digest: Boolean
             get() = !journal.failLoad
             set(v) { journal.failLoad = !v }
         val digestStore = MemDigest()
-        /** 没选(不归纳)的 App。 */
+        /** Apps that are not selected (not summarized). */
         val optOut = HashSet<String>()
         val runner = LearnRunner(
             TriageHooks(
@@ -288,8 +288,8 @@ class LearnRunnerTest {
         fun now() = start + scope.testScheduler.currentTime
 
         init {
-            // 用例是先建环境、再往文件里放东西的;而归纳那份一开始看守就读了(那时还是空的)。
-            // 放东西时让它重新读:等于「进程起来之前文件里就有这些」
+            // The test sets up the environment first, then puts things into the file; but the digest one was already read by the watcher at the start (when it was still empty).
+            // Make it re-read when things are put in: equivalent to "these were already in the file before the process started"
             digestStore.onSeed = { runner.digestPool = null }
             scope.backgroundScope.launch { runner.watch(locked) { if (lockReadFails) throw IllegalStateException("lock state unavailable"); locked.value } }
             scope.runCurrent()
@@ -319,12 +319,12 @@ class LearnRunnerTest {
         runCurrent()
     }
 
-    // 存着的东西在这个进程里现在的样子(还没读出来的是空的)
+    // What the stored data looks like right now in this process (anything not yet read is empty)
     private val LearnRunner.topicsNow get() = pool?.all().orEmpty()
     private val LearnRunner.notesNow get() = digestPool?.all().orEmpty()
     private val LearnRunner.daysNow get() = digestPool?.days().orEmpty()
     private fun LearnRunner.spansNow(kind: SpanKind) = digestPool?.spans(kind).orEmpty()
-    /** 把存着的几份都读出来(记着的还没落盘的删除在这时补做)。 */
+    /** Read out all the stored copies (deletions remembered but not yet persisted are applied at this point). */
     private fun LearnRunner.loadAll() { loadedPool(); loadedContacts(); loadedDigest(); loadedJournal() }
 
     private fun newTopic(vararg ids: String, label: String = "Hiking") =
@@ -583,7 +583,7 @@ class LearnRunnerTest {
         assertEquals(LearnStatus.BudgetUsedUp, f.runner.state.value.status)
     }
 
-    // 同意过一次就算数:换了模型照常归纳
+    // One approval is enough: learning continues as usual even after switching models
     @Test fun modelChangeKeepsLearning() = runTest {
         val e = Env(this)
         e.effective = TriageTarget("p2", "Other", "m2")
@@ -789,7 +789,7 @@ class LearnRunnerTest {
         e.locked.value = true; runCurrent(); e.locked.value = false; runCurrent()
     }
 
-    // 通知原文只记归纳收的那些 App;总开关关着时一条都不记
+    // Notification text is journaled only for the apps that learning takes in; nothing is journaled when the master switch is off
     @Test fun journalTakesOnlyWhatLearningTakes() = runTest {
         val e = Env(this)
         e.digest = true
@@ -852,7 +852,7 @@ class LearnRunnerTest {
         again.capture(NoticeRecord("k", "com.chat", e.now() + 5, "家长群", "明天开会", sender = "王老师", group = true))
         again.capture(NoticeRecord("k", "com.chat", e.now() + 9, "家长群", "收到", sender = "李老师", group = true))
         assertEquals(3, again.state.value.journal)
-        // 另一个 App 不再归纳:有改动,存一次盘(这个实例没在看守,没有锁屏来触发存盘)
+        // Another app is no longer summarized: there are changes, so save once (this instance isn't watching, and no screen lock triggers a save)
         again.forgetApps(setOf("com.gone"))
         assertEquals(listOf("王老师" to "明天开会", "李老师" to "收到"), e.journal.data!!.entries.map { it.sender to it.text })
     }
@@ -1143,7 +1143,7 @@ class LearnRunnerTest {
             return this
         }
         fun apps(e: Env) = e.journal.data?.entries.orEmpty().map { it.packageName }
-        // 取消勾选、在「应用访问」里禁用:都是这个 App 不再归纳,然后重新看一遍
+        // Unchecking it, or disabling it in "App access": either way this app is no longer summarized, then look again
         Env(this).seed().let { e ->
             e.optOut += "com.a"
             e.runner.forgetApps(setOf("com.a"))
@@ -1158,7 +1158,7 @@ class LearnRunnerTest {
             assertEquals(emptyList<String>(), apps(e))
             assertEquals(0, e.runner.state.value.journal)
         }
-        // 关掉主动能力(走 clear)
+        // Turn off the proactive capability (via clear)
         Env(this).seed().let { e ->
             lockAndUnlock(e)
             e.on = false
@@ -1168,7 +1168,7 @@ class LearnRunnerTest {
         }
     }
 
-    // 日志一时读不出来:不记、不存(不拿空的去盖);「清空全部」照样把文件删掉
+    // Journal temporarily unreadable: don't record, don't save (never overwrite with an empty one); "Clear all" still deletes the file
     @Test fun unreadableJournalIsNeverOverwrittenButCanStillBeWiped() = runTest {
         val e = Env(this)
         e.digest = true
@@ -1282,7 +1282,7 @@ class LearnRunnerTest {
         assertEquals(listOf("买的东西发货了"), e.digestStore.texts)
     }
 
-    // 清除的几条路都带走攒下的句子;请求在途时清空的,结果回来不能把清掉的带回来
+    // Every purge path also drops the accumulated notes; if a purge happens while a request is in flight, the returning result must not bring back what was purged
     @Test fun notesFollowEveryPurgePath() = runTest {
         fun seeded(): Env = Env(this).also { e ->
             e.digest = true
@@ -1294,7 +1294,7 @@ class LearnRunnerTest {
         fun apps(e: Env) = e.digestStore.data.notes.map { it.packageName }
         seeded().let { e -> e.optOut += "com.a"; e.runner.forgetApps(setOf("com.a")); assertEquals(listOf("com.b"), apps(e)); assertEquals(1, e.runner.notesNow.size) }
         seeded().let { e -> e.runner.clearAll(); assertEquals(emptyList<String>(), apps(e)); assertTrue(e.runner.notesNow.isEmpty()) }
-        // 关掉总开关那一步(clear):通知原文删掉,已经写下的句子不在这一步删(由随后的 clearAll 清)
+        // The step that turns off the master switch (clear): the original notification text is deleted, but notes already written are not deleted at this step (the following clearAll clears them)
         seeded().let { e ->
             e.on = false; e.runner.clear()
             assertEquals(listOf("com.a", "com.b"), apps(e)); assertEquals(0, e.digestStore.wipes); assertEquals(null, e.journal.data)
@@ -1404,7 +1404,7 @@ class LearnRunnerTest {
         val e = withADay()
         assertEquals(listOf(ProactiveCall.Learn, ProactiveCall.Notes), e.asked.take(2))
         assertEquals(ProactiveCall.Day, e.asked.last())
-        // 过完这一周:做周归纳
+        // After the week passes: do the weekly summary
         wait(2 * LearnTuning.DAY_MS)
         nudge(e)
         assertEquals("week", e.model.kinds.last())
@@ -1436,7 +1436,7 @@ class LearnRunnerTest {
         assertTrue(e.digestStore.data.days.isEmpty())
     }
 
-    // 清除路径:这个 App 不再归纳、清空全部都带走当日归纳;请求在途时清空的不会写回来
+    // Purge paths: when this app stops summarizing, clearing everything also drops the day's digest; anything cleared while a request is in flight is not written back
     @Test fun dayDigestFollowsThePurgePaths() = runTest {
         fun TestScope.made(): Env = withANote().also { e ->
             wait(LearnTuning.DAY_MS)
@@ -1482,7 +1482,7 @@ class LearnRunnerTest {
         e.post(pkg = "com.mail", count = 20)
         assertEquals(listOf("com.shop", "com.mail"), e.digestStore.data.notes.map { it.packageName })
         e.model.dayReply = { """{"lines":[{"ids":["s1","s2"],"text":"两个 App 合在一起的一句"}]}""" }
-        // 先让归纳话题剩下的那几批发完,在途的才会是当日归纳
+        // First let the remaining batches of summarized topics finish, so the in-flight one is the daily summary
         wait(3_600_000L)
         nudge(e)
         assertFalse(e.runner.requestActive)
@@ -1493,7 +1493,7 @@ class LearnRunnerTest {
         assertEquals("day", e.model.kinds.last())
         e.optOut += "com.mail"
         e.runner.forgetApps(setOf("com.mail"))
-        // 马上按剩下的重做:只剩一个 App 的句子,合并句里引用的第二句已经不存在,整句不要
+        // Immediately redo with what's left: only one App's sentence remains, and the second sentence referenced in the merged sentence no longer exists, so drop the whole sentence
         e.model.gate!!.complete(Unit)
         runCurrent()
         assertEquals(1, e.model.cancelled)
@@ -1502,11 +1502,11 @@ class LearnRunnerTest {
         assertTrue(e.digestStore.data.days.single().lines.isEmpty())
     }
 
-    // ---- 带进任务的那一段:选了的 App 的 ----
+    // ---- The section carried into the task: that of the selected Apps ----
 
     private fun ObservedTopic.on(vararg apps: Pair<String, List<Long>>) = copy(evidence = apps.toMap())
 
-    // 任务读通知:选了的 App 都给
+    // Task notification reading: every selected app is included
     @Test fun noticesForTasksGiveEverySelectedApp() = runTest {
         val e = Env(this)
         e.digest = true
@@ -1673,7 +1673,7 @@ class LearnRunnerTest {
         assertTrue(e.digestStore.data.weeks.isEmpty())
     }
 
-    // 任务读存着的归纳:各级新的在前,选了的 App 的句子都给;条件和读通知原文一样
+    // Task reads stored digests: newest first per level, sentences from every selected app included; conditions same as reading notification originals
     @Test fun digestsForTasksGiveEverySelectedApp() = runTest {
         val e = Env(this)
         e.digest = true
@@ -1705,7 +1705,7 @@ class LearnRunnerTest {
     // ---- While the switches are off: what was already learned stays, and clearing, deleting and expiry still run ----
 
     /** An environment with one sentence and one daily, weekly and monthly digest each. */
-    /** 句子、当日、周、月归纳各存着一份的环境(都是 com.shop 的,今天、这一周、这个月「到现在为止」的)。 */
+    /** An environment with one sentence and one daily, weekly and monthly digest each (all from com.shop, for today, this week, and this month "so far"). */
     private fun TestScope.withEveryLevel(): Env = Env(this).also { e ->
         e.digest = true
         e.model.notesReply = { oneNote }
@@ -1719,7 +1719,7 @@ class LearnRunnerTest {
         )
     }
 
-    // 关掉总开关那一步(clear;同意随之没了):请求取消,通知原文和没处理完的清掉;句子和各级归纳不在这一步删,也不再发任何请求
+    // The step that turns the master switch off (clear; consent goes with it): requests are cancelled, notification originals and unfinished ones are cleared; sentences and digests at every level are not deleted in this step, and no further requests are sent
     @Test fun turningTheFeatureOffKeepsWhatWasDistilled() = runTest {
         val e = withEveryLevel()
         e.post(pkg = "com.shop", count = 3)
@@ -1738,12 +1738,12 @@ class LearnRunnerTest {
         e.post(pkg = "com.shop", count = 20)
         nudge(e)
         assertEquals(calls, e.model.calls.size)
-        // 关着的时候工具也读不到
+        // When it's off, the tools can't read it either
         assertEquals(null, e.runner.digests(DigestLevel.Day))
     }
 
     // The master switch is on but the user has never consented to sending notifications to the model (turned on before any model was configured): learning accumulates nothing and raw text is not written to disk;
-    // 同意之后才开始收
+    // Collection only starts after consent
     @Test fun nothingIsGatheredForLearningBeforeConsent() = runTest {
         val e = Env(this)
         e.digest = true
@@ -1849,17 +1849,17 @@ class LearnRunnerTest {
         e.runner.loadAll()
     }
 
-    // 这个 App 不再归纳:归纳读得出来、删了却没存上,也要记着(不是只在读不出来时才记)
+    // This app is no longer summarized: even if the digest can be read but the deletion failed to save, it must still be remembered (not only when it cannot be read)
     @Test fun forgettingAnAppIsRememberedWhenTheDigestCannotBeSaved() = runTest {
         val e = Env(this)
         seedDigests(e)
         e.digestStore.failSave = true
         e.runner.forgetApps(setOf("com.shop"))
         assertTrue("com.shop" in e.purges.digestPurges)
-        // 这次运行里已经看不到了;文件里还是旧的
+        // Already gone in this run; the file still holds the old version
         assertEquals(listOf("邮件的一句"), e.runner.notesNow.map { it.text })
         assertEquals(2, e.digestStore.data.notes.size)
-        // 换一个进程:读出来时补做,存上了就不再记
+        // Switch to another process: redo it when reading; once saved, stop remembering it
         e.digestStore.failSave = false
         val again = restarted(e)
         again.loadedDigest()
@@ -1876,7 +1876,7 @@ class LearnRunnerTest {
         e.digestStore.failSave = true
         e.runner.forgetApps(setOf("com.shop"))
         assertEquals(setOf("com.shop"), e.purges.digestPurges)
-        // 再来一次同样的(已经没东西可删):只是再存一次
+        // Do the same again (nothing left to delete): it just saves once more
         e.digestStore.failSave = false
         e.runner.forgetApps(setOf("com.shop"))
         assertEquals(emptySet<String>(), e.purges.digestPurges)
@@ -1888,7 +1888,7 @@ class LearnRunnerTest {
         assertEquals(listOf("d9"), again.notesNow.map { it.id })
     }
 
-    // 旧版本(还有「Mika 知道了什么」页的时候)记着、没落盘的删除和合并:读出来时照记下的先后补做,存上了就划掉
+    // Deletions and merges recorded by older versions (back when the "What Claire knows" page still existed) but never persisted: replay them in the recorded order when loading, and cross them off once saved
     @Test fun marksLeftByOlderVersionsAreStillReplayedWhenTheStoresLoad() = runTest {
         val e = Env(this)
         e.store.data = TopicPoolData(topics = listOf(
@@ -1905,7 +1905,7 @@ class LearnRunnerTest {
         e.purges.topicPurges = linkedSetOf(":merge:ka>kb", ":topic:kc", ":sensitive", "com.mail")
         e.purges.contactPurges = linkedSetOf(":merge:ka>kb", ":contact:c2")
         e.purges.digestPurges = setOf(":note:d1", ":day:19999", ":week:19992", ":month:19967")
-        // 放好各级归纳,并把几份都读出来
+        // Seed digests at each level, and read them all out
         seedDigests(e)
         assertEquals(listOf("kb"), e.store.data.topics.map { it.id })
         assertEquals(setOf("com.chat", "com.shop"), e.store.data.topics.single().evidence.keys)
@@ -2019,7 +2019,7 @@ class LearnRunnerTest {
         assertEquals(saves + 1, e.journal.saves)
     }
 
-    // 各级归纳:任务来读的时候,过了留存期的不给,文件里也去掉
+    // Digests at every level: when a task reads them, expired ones are withheld and also removed from the file
     @Test fun expiredDigestsAreNeitherGivenToTasksNorKept() = runTest {
         val today = 20_000L
         fun line(text: String) = listOf(DigestLine(text, apps = listOf("com.shop")))
@@ -2039,7 +2039,7 @@ class LearnRunnerTest {
                 SpanDigest(DigestPool.monthOf(DigestPool.monthOf(today) - 1), 1, line("上个月")),
             ),
         )
-        // 两条读的路,各自从一份没清过的文件开始
+        // Two read paths, each starting from a file that has not been cleaned
         run {
             val e = Env(this); e.digest = true; e.digestStore.data = data
             val days = e.runner.digests(DigestLevel.Day)!!

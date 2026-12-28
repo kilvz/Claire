@@ -4,7 +4,7 @@ display: QQ Music
 packages: ["com.tencent.qqmusic"]
 aliases: ["QQ音乐", "QQ Music", "qq音乐"]
 sites: ["y.qq.com"]
-open: QQ音乐
+open: QQ Music
 description: Music search, playlists, charts, videos and listen-and-identify
 ---
 ## What it is
@@ -15,9 +15,9 @@ At the top of the home page are the search box and the listen-and-identify entry
 
 ## Features
 - **Search and listen-and-identify**: the top of the home page offers keyword search and listen-and-identify respectively.
-- **Recommendations**: the home page has 猜你喜欢 (Made for you), 每日30首 (30 songs a day), recommended songs and playlists, and song cards show the song name, artist, favorite status and similar information.
+- **Recommendations**: the home page has Made for you, 30 songs a day, recommended songs and playlists, and song cards show the song name, artist, favorite status and similar information.
 - **乐馆 (Music Hall)**: gathers entrances to artists, charts, playlists, 星光 (Starlight) and more; the horizontal entrance area may also include albums and other content.
-- **Charts**: 「排行」 (Charts) in 乐馆 enters the Charts page. Chart cards first show some rankings; after entering a chart you can see the full song list, the last update time and the number of songs.
+- **Charts**: 「排行」 (Charts) in Music Hall enters the Charts page. Chart cards first show some rankings; after entering a chart you can see the full song list, the last update time and the number of songs.
 - **Chart details**: song rows can show the rank, the amount of change, song name, artist, album, VIP or other audio-quality badges; the 飙升榜 (Rising chart) shows the rise.
 
 ## Known issues

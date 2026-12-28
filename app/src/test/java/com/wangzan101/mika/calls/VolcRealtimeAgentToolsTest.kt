@@ -67,7 +67,7 @@ class VolcRealtimeAgentToolsTest {
             assertEquals("session.create", create.type)
             val created = create.getValue("session").jsonObject
             val instructions = created.getValue("instructions").jsonPrimitive.content
-            // 前台说明在前,开场的任务板接在后面。
+            // The foreground instructions come first, followed by the opening task board.
             assertTrue(instructions.startsWith(DeskPrompt.user(spoken = true, toolIndex = DeskToolIndex.text)))
             assertTrue(instructions.endsWith("照着说。"))
             assertFalse(created.containsKey("tools"))
@@ -129,7 +129,7 @@ class VolcRealtimeAgentToolsTest {
         val names = session.getValue("tools").jsonArray
             .map { it.jsonObject.getValue("name").jsonPrimitive.content }
         assertEquals(DeskTools.specs(DeskToolSet.User).map { it.getValue("name").jsonPrimitive.content }, names)
-        // 前台说明要跟着进场,否则模型不知道自己该派单
+        // The front-desk instructions must be sent along on entry, otherwise the model won't know it should dispatch tasks
         val instructions = session.getValue("instructions").jsonPrimitive.content
         assertTrue(instructions.contains(DeskPrompt.user(spoken = true, persona = config.deskPersona, toolIndex = DeskToolIndex.text)))
     }

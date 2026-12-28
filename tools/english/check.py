@@ -11,8 +11,8 @@ Rules:
     must be English even inside allowlisted files.
   * Code outside the allowlist must not contain Chinese; allowlisted files may
     keep Chinese inside string literals and regular expressions.
-  * Prompts, docs, OpenSpec changes, build files, native/AIDL sources, the
-    manifest and root documentation must contain no Chinese at all.
+  * Prompts, docs, design prototypes, OpenSpec changes, build files, native/AIDL
+    sources, the manifest and root documentation must contain no Chinese at all.
 
 Run from anywhere: ``python3 tools/english/check.py``.
 """
@@ -77,6 +77,8 @@ def scan_mode(rel: str) -> str | None:
     if rel.startswith("core/src/main/resources/prompts/"):
         return "all"
     if rel.startswith("docs/") and rel.endswith(".md"):
+        return "all"
+    if rel.startswith("docs/design/prototypes/") and rel.endswith(".html"):
         return "all"
     if rel.startswith("openspec/") and rel.endswith((".md", ".txt")):
         return "all"

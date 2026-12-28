@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class VerificationCodeTest {
-    /** 常见写法:码在关键字后面、前面,中英文都认;没有关键字的短信不算。 */
+    /** Common formats: the code may come after or before the keyword, in Chinese or English; messages without a keyword don't count. */
     @Test
     fun findsCodeNextToTheKeyword() {
         assertEquals("482913", VerificationCode.find("【淘宝】验证码482913，用于登录，5分钟内有效。"))
@@ -16,7 +16,7 @@ class VerificationCodeTest {
         assertNull(VerificationCode.find("【快递】您的包裹已到 12 号柜，取件请到 3 栋。"))
     }
 
-    /** 数字按本地写法写(阿拉伯-印度数字、波斯数字、全角)的短信一样取得到,取出来是 ASCII 数字。 */
+    /** Messages whose digits are written in local scripts (Arabic-Indic, Persian, full-width) are read the same way, and the extracted code is ASCII digits. */
     @Test
     fun readsDigitsWrittenInAnyScript() {
         assertEquals("482910", VerificationCode.find("Your verification code is ٤٨٢٩١٠"))
@@ -24,7 +24,7 @@ class VerificationCodeTest {
         assertEquals("482913", VerificationCode.find("验证码４８２９１３，用于登录"))
     }
 
-    /** 账户尾号、时间这些别的数字不抢验证码。 */
+    /** Other numbers such as account suffixes and times don't steal the verification code. */
     @Test
     fun prefersTheNumberByTheKeywordOverOtherNumbers() {
         assertEquals("246810", VerificationCode.find("【招商】尾号1234的账户登录验证码246810，2025年有效。"))

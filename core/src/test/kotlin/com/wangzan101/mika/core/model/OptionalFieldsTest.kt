@@ -11,12 +11,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 可有可无的字段被服务端点名拒绝时去掉再发、之后不带:四个对话适配器共用的规则。 */
+/** Optional fields rejected by name by the service are dropped and resent, then omitted afterwards: a rule shared by the four chat adapters. */
 class OptionalFieldsTest {
     private val ok = RawResponse(200, null, "{}")
     private fun fields(vararg names: String) = names.map { OptionalFields.Field(it) }
 
-    /** 照 [replies] 依次回,记下每次不发的字段。 */
+    /** Replies in order per [replies], recording the fields omitted each time. */
     private suspend fun run(optional: OptionalFields, sent: List<OptionalFields.Field>, vararg replies: RawResponse): Pair<RawResponse, List<Set<String>>> {
         val omitted = mutableListOf<Set<String>>()
         val queue = ArrayDeque(replies.toList())
@@ -30,7 +30,7 @@ class OptionalFieldsTest {
             RawResponse(422, null, """{"detail":"extra field alpha not permitted"}"""), ok)
         assertEquals(200, reply.status)
         assertEquals(listOf(emptySet(), setOf("beta"), setOf("alpha", "beta")), omitted)
-        // 之后的请求一上来就不带
+        // Subsequent requests omit them from the start
         assertEquals(listOf(setOf("alpha", "beta")), run(optional, fields("alpha", "beta", "gamma"), ok).second)
     }
 
@@ -43,7 +43,7 @@ class OptionalFieldsTest {
     }
 
     @Test fun otherFailuresAreReturnedAsTheyAre() = runTest {
-        // 没带的字段被提到、别的状态码、没点任何字段的名:都不重发
+        // fields not sent being mentioned, other status codes, names that point at no field: none are retried
         for (reply in listOf(RawResponse(400, null, "beta is wrong"), RawResponse(500, null, "alpha"), RawResponse(400, null, "bad request"))) {
             val (got, omitted) = run(OptionalFields(), fields("alpha"), reply)
             assertEquals(reply, got)
@@ -51,7 +51,7 @@ class OptionalFieldsTest {
         }
     }
 
-    /** 原来没有这条路的 Gemini:回复上限超过模型上限被点名时去掉再发,之后不带。 */
+    /** Gemini, which originally had no such path: when the output limit exceeding the model limit is called out, drop it and resend, then omit it afterwards. */
     @Test fun geminiDropsARejectedOutputLimit() = runTest {
         val server = MockWebServer().also { it.start() }
         try {

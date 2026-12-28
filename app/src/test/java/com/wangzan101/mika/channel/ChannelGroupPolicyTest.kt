@@ -34,17 +34,17 @@ class ChannelGroupPolicyTest {
         groups.set(ChannelGroupPolicy(allowGroupMentions = true, allowAnyone = true))
         val bob = checkNotNull(groups.peer("discord", "bob", "chan-1"))
         assertFalse(groups.allowsPhoneTasks(bob))
-        // 群 + 发言人一条对话线,回复去群里
+        // Group + speaker share one conversation thread; replies go to the group
         assertEquals("chan-1", bob.group)
         assertTrue(bob.threadId != owner.threadId)
 
         groups.set(ChannelGroupPolicy(allowGroupMentions = true, allowAnyone = true, allowNonOwnerPhoneTasks = true))
         assertTrue(groups.allowsPhoneTasks(bob))
 
-        // 上层关了,下层跟着关;重新读出来一样
+        // Turning off the upper layer turns off the lower one; re-reading gives the same result
         groups.set(ChannelGroupPolicy(allowGroupMentions = false, allowAnyone = true, allowNonOwnerPhoneTasks = true))
         assertEquals(ChannelGroupPolicy(), ChannelGroups(dir.resolve("group_policy.json")) { "owner-1" }.policy.value)
-        // 已经收下的群消息,开关一关就不再算数
+        // Group messages already accepted no longer count once the switch is turned off
         assertFalse(groups.accepts(owner))
     }
 

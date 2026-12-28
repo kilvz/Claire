@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="web_search_title">Tor bet izdesh</string>
-    <string name="web_search_sub">Mukaning tordin matëriyal izdishige yol qoyidu</string>
+    <string name="web_search_sub">Clairening tordin matëriyal izdishige yol qoyidu</string>
     <string name="web_search_sub_google">Gemini asasiy modëlining özidiki izdesh ishlitilidu</string>
     <string name="web_search_sub_you">Achquch toldurmisingiz künige 100 qëtim heqsiz</string>
     <string name="web_search_sub_key">API achquchi kërek</string>

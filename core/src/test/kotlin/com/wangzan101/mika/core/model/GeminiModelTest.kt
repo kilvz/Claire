@@ -63,7 +63,7 @@ class GeminiModelTest {
         assertEquals("/google/v1beta/models/gemini-x:streamGenerateContent?alt=sse", server.takeRequest().path)
     }
 
-    /** 密钥被拒的回调要带上 HTTP 状态码(接线处据此区分 429 冷却与 401/403 耗尽),并就地换下一把 key 重试。 */
+    /** The key-rejection callback must carry the HTTP status code (the wiring uses it to distinguish 429 cooldown from 401/403 exhaustion), and rotate to the next key in place and retry. */
     @Test fun keyRejectionCallbackCarriesStatusAndRotates() = runTest {
         server.enqueue(MockResponse().setResponseCode(403).setBody("""{"error":{"message":"permission denied"}}"""))
         server.enqueue(ok(cand("""[{"text":"ok"}]""")))
@@ -209,7 +209,7 @@ class GeminiModelTest {
         assertTrue(errorOf(404, err(404, "NOT_FOUND", "Gemini x is no longer available.")) is ModelError.ModelNotAvailable)
         assertEquals("models/x not found", (errorOf(404, err(404, "NOT_FOUND", "models/x not found")) as ModelError.ModelNotFound).detail)
         assertTrue(errorOf(403, err(403, "PERMISSION_DENIED", "Your project does not have access to model x")) is ModelError.ModelNotAvailable)
-        // 失效的 Key:400 + API_KEY_INVALID,按鉴权失败处理(坏 Key 才会被耗尽)
+        // Invalid key: 400 + API_KEY_INVALID is treated as an auth failure (only a bad key gets exhausted)
         assertTrue(errorOf(400, err(400, "INVALID_ARGUMENT", "API key not valid. Please pass a valid API key.")) is ModelError.Auth)
         assertEquals(503, (errorOf(503, err(503, "UNAVAILABLE", "busy")) as ModelError.Server).status)
     }
@@ -218,7 +218,7 @@ class GeminiModelTest {
         val keyed = """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID"}]}}"""
         assertTrue(ModelHttp.isGeminiInvalidKey(400, keyed))
         assertTrue(ModelHttp.isGeminiInvalidKey(400, """{"error":{"message":"API key not valid."}}"""))
-        // 别的 400、别的状态码都不算
+        // Other 400s and other status codes do not count
         assertFalse(ModelHttp.isGeminiInvalidKey(400, """{"error":{"code":400,"message":"Invalid value at 'contents'","status":"INVALID_ARGUMENT"}}"""))
         assertFalse(ModelHttp.isGeminiInvalidKey(400, "Bad Request"))
         assertFalse(ModelHttp.isGeminiInvalidKey(401, keyed))
@@ -361,8 +361,8 @@ class GeminiModelTest {
         assertFalse(nested.containsKey("examples"))
     }
 
-    // do_steps 的 steps[].args、read_script 的 args 都是不写 properties 的「任意键值」object;
-    // 降成 string 后模型会传字符串,工具按「必须是对象」拒掉
+    // do_steps's steps[].args and read_script's args are both "arbitrary key-value" objects declared without properties;
+    // if downgraded to string, the model sends a string and the tool rejects it as "must be an object"
     @Test fun freeFormNestedObjectsStayObjects() = runTest {
         server.enqueue(ok(cand("""[]""")))
         val schema = """

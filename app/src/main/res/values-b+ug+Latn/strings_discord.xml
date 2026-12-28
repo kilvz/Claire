@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discord_title">Discord</string>
-    <string name="discord_entry_subtitle">Özingizning mashina adimi arqiliq shexsiy söhbette Mukagha buyruq bërish</string>
+    <string name="discord_entry_subtitle">Özingizning mashina adimi arqiliq shexsiy söhbette Clairegha buyruq bërish</string>
     <string name="discord_entry_unbound">Ulanmighan</string>
     <string name="discord_entry_paused">Waqitliq toxtitildi</string>
     <string name="discord_entry_connected">Ulandi</string>
@@ -22,7 +22,7 @@
     <string name="discord_open_bot_dm">Mashina adem shexsiy söhbitini ëchish</string>
     <string name="discord_waiting_pair">Jüplesh shexsiy söhbitini ewetishingizni kütüwatidu…</string>
     <string name="discord_change_token">Belgini (token) almashturush</string>
-    <string name="discord_pair_confirmed_reply">Muka bilen muweppeqiyetlik jüplendi! Emdi mushu shexsiy söhbettila biwasite wezipe we resim ewetsingiz bolidu.</string>
+    <string name="discord_pair_confirmed_reply">Claire bilen muweppeqiyetlik jüplendi! Emdi mushu shexsiy söhbettila biwasite wezipe we resim ewetsingiz bolidu.</string>
     <string name="discord_pair_success">Discord mashina adimi jüplendi</string>
     <string name="discord_status_connected">Ulandi</string>
     <string name="discord_status_connected_detail">%1$s salahiyiti bilen shexsiy söhbet uchurliringiz qobul qiliniwatidu.</string>
@@ -40,7 +40,7 @@
     <string name="discord_actions_section">Meshghulat</string>
     <string name="discord_send_test">Sinaq uchuri ewetish</string>
     <string name="discord_sending_test">Ewetiliwatidu…</string>
-    <string name="discord_test_message">Mukadin kelgen sinaq uchuri: Discord qanilingiz ulandi.</string>
+    <string name="discord_test_message">Clairedin kelgen sinaq uchuri: Discord qanilingiz ulandi.</string>
     <string name="discord_test_sent">Sinaq uchuri ewetildi</string>
     <string name="discord_test_failed">Sinaq uchurini ewetish meghlup boldi</string>
     <string name="discord_unbind">Discord mashina adimining baghlinishini bikar qilish</string>
@@ -72,11 +72,11 @@
     <string name="discord_cap_long_replies">Uzun jawablar aptomatik böleklerge bölünidu</string>
     <string name="discord_cap_phone">Tëlëfon wezipilirini yiraqtin kontrol qilish</string>
     <string name="discord_supported">Qollaydu</string>
-    <string name="discord_footer">Shexsiy söhbet: peqet siz jüpligen Discord hësabatila bu yerde Muka bilen sözlisheleydu. «Mulazimëtir we guruppa söhbiti» ni achmighan bolsingiz, mulazimëtir qanalliri we bashqa kishilerning hemmisi nezerdin saqit qilinidu. Mashina adem belgisi (token) mushu üskünide bixeter saqlinidu.</string>
+    <string name="discord_footer">Shexsiy söhbet: peqet siz jüpligen Discord hësabatila bu yerde Claire bilen sözlisheleydu. «Mulazimëtir we guruppa söhbiti» ni achmighan bolsingiz, mulazimëtir qanalliri we bashqa kishilerning hemmisi nezerdin saqit qilinidu. Mashina adem belgisi (token) mushu üskünide bixeter saqlinidu.</string>
     <string name="discord_group_step1_title">1. Mashina ademni mulazimëtirgha qoshush</string>
     <string name="discord_group_step1_sub">Tëxi qoshmighan bolsingiz, jüpligen chaghdiki «mashina adem qoshush» ulanmisini ishlitip, bu mulazimëtirni tallang.</string>
     <string name="discord_group_step2_title">2. Uning bu qanalni körelishi we uchur ewetelishige yol qoyush</string>
     <string name="discord_group_step2_sub">Köp qisim mulazimëtirlarda köngüldiki halettila bolidu; bolmisa qanal tengshiki → ijazet tin özgerting.</string>
     <string name="discord_group_step3_title">3. Qanalda mashina ademni @ qilish</string>
-    <string name="discord_group_step3_sub">Shu qanalda «@mashina adimingiz + qilidighan ish» ni eweting. Muka qanalda jawab bëridu.</string>
+    <string name="discord_group_step3_sub">Shu qanalda «@mashina adimingiz + qilidighan ish» ni eweting. Claire qanalda jawab bëridu.</string>
 </resources>

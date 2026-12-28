@@ -55,18 +55,18 @@ class PageDigestTest {
         assertEquals(r.text.length, q.chars)
     }
 
-    /** 折叠块的标签(60 个单元)和预览(120 个单元)按单元截短:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    /** The collapsed block's label (60 units) and preview (120 units) are truncated by unit: when the cut falls inside an emoji, back off one unit so it never ends with half a surrogate. */
     @Test fun collapsedLabelAndPreviewAreNotCutInsideAnEmoji() {
         val group = """{"g":"links","label":"Recommended","lines":["Recommended","Story one","Story two","Story three","Story four","Story five"],"chars":60,"linkChars":49,"repeat":5,"links":5}"""
         assertTrue(group in article)
-        // 标签:59 个 L 之后是 🎉(第 60 个单元是它的高代理);预览:100 + " | " + 16 个 b 之后是 🎉(第 120 个单元是高代理)
+        // Label: 59 L's followed by 🎉 (the 60th unit is its high surrogate); preview: 100 + " | " + 16 b's followed by 🎉 (the 120th unit is the high surrogate)
         val longOnes = """{"g":"links","label":"${"L".repeat(59)}🎉tail","lines":["${"a".repeat(100)}","${"b".repeat(16)}🎉${"c".repeat(20)}"],"chars":60,"linkChars":49,"repeat":5,"links":5}"""
         val (r, q) = read(article.replace(group, longOnes))
         assertEquals(3, q.folded)
         assertEquals("""<<collapsed links "${"L".repeat(59)}" · 5 links · ${"a".repeat(100)} | ${"b".repeat(16)}…>>""", r.text.lines()[3])
     }
 
-    /** [2] 先在收起的块里出现、正文里又链到的地址留在链接表里;只在块里的去掉。 */
+    /** [2] An address that appears in the collapsed block and is linked again in the main content stays in the link table; one that appears only in the block is dropped. */
     @Test fun aCollapsedLinkThatMainContentRepeatsStays() {
         val (r, _) = read(article)
         assertEquals(listOf("https://agency.example.org/report", "https://news.example.com/1"), r.links.map { it.second })

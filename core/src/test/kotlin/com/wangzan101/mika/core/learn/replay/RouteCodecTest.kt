@@ -47,7 +47,7 @@ class RouteCodecTest {
         assertEquals(false, changed.disabled)
     }
 
-    /** 恢复一条停用的路线:清掉失误计数,重新成为候选。 */
+    /** Restores a disabled route: clears the miss count and makes it a candidate again. */
     @Test fun restoredClearsDisabledAndMisses() {
         val r = Route("r", "t", 0, emptyList(), emptyMap(), emptyList(), consecutiveMisses = 2, missStep = 3, disabled = true, lastUsedMs = 1)
         assertEquals(listOf(false, 0, null), listOf(r.restored().disabled, r.restored().consecutiveMisses, r.restored().missStep))

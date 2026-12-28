@@ -105,7 +105,7 @@ class AgentLoopScreenMapTest {
     @Test fun screenMapSurvivesCompression() {
         val model = FakeModel(reply(call("phone_observe")),
             *(1..15).map { reply(call("wait", """{"seconds":${it / 10.0}}""")) }.toTypedArray(), finish, contextTokens = 100)
-        // 虚拟时间:15 次 wait 不真等
+        // virtual time: 15 waits don't actually sleep
         runTest {
             AgentLoop(model, toolDispatcher(MapScreen(listOf(el("@h", "首页"), el("@m", "我的")))),
                 "B", knowledge = KnowledgeStore(listOf(KnowledgeEntry("alpha", "alpha", Surface.Android, listOf("p.a"),

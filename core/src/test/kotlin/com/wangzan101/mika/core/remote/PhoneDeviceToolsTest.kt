@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.*
 import org.junit.Test
 
-/** 亮屏/解锁:手机工具本身,和 HTTP 接口(/api/v1/device…)上的令牌、浏览器、设备权限门。 */
+/** Screen-on/unlock: the phone tools themselves, plus the token, browser, and device permission gates on the HTTP endpoints (/api/v1/device…). */
 class PhoneDeviceToolsTest {
     private var writes = 0
     private val store = object : DeviceAccessStore {
@@ -79,7 +79,7 @@ class PhoneDeviceToolsTest {
         assertTrue(hidden.contains("tasks"))
         assertFalse(hidden.contains("device_state"))
         assertFalse(hidden.contains("device_control"))
-        // 没有设备权限时亮屏/解锁这两条路不存在
+        // Without device permission, the wake and unlock endpoints do not exist
         for (path in listOf("/api/v1/device/wake", "/api/v1/device/unlock")) {
             val r = post(path, false)
             assertEquals(path, 404, r.status)

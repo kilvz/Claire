@@ -34,8 +34,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 语音输入页:「不用」在最上面,「这台手机」里是系统识别,服务商的模型一家一组,
- * 选中的那一行右边「说一句试试」,最下面「添加服务商」打开按语音筛好的目录。
+ * Voice input page: "None" is at the top, "This phone" holds the system recognizer, and each provider's models are grouped together,
+ * the selected row has "Try saying something" on the right, and "Add provider" at the bottom opens the catalog pre-filtered by voice.
  */
 @RunWith(AndroidJUnit4::class)
 class SpeechInputPageTest {

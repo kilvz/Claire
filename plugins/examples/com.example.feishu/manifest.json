@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "kind": "capability",
   "minApp": "0.1.33",
-  "author": "Mika plugin example",
+  "author": "Claire plugin example",
   "description": "Feishu messaging skill: read messages, reply, send to a group or a person; this version installs the skill only.",
   "skills": [
     {

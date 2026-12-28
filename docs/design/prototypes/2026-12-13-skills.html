@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>技能：一组待确认、导入进我的技能、去掉技能市场</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Skills: a set pending confirmation, import into My Skills, remove the skill marketplace</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tags */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -76,20 +76,20 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .btns{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 12px 16px}.btns span{font-size:13.5px;font-weight:500;background:#EDEDF0;border-radius:14px;padding:4px 12px;white-space:nowrap}.btns span.p{background:#1C1C1E;color:#fff}.btns span.del{background:#FCECEA;color:#C9342B;text-decoration:line-through}
 .empty{padding:18px 16px;text-align:center;color:#9A9BA3;font-size:14.5px}
 </style></head><body>
-<h1>技能：一组待确认、导入进我的技能、去掉技能市场</h1>
-<div class="lead">现在最上面最多三组要你拿主意（组名一个叫「记忆」、一个叫「草稿」、一个叫「补充与修订」），下面还有只剩两行的「获取技能」、只有一行的「认路」、一个「开关」组。改后：要你拿主意的合成一组，导入放进我的技能，技能市场去掉，组名都换成看得懂的。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>内部决定，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Skills: one "needs your confirmation" group, import into My Skills, remove the skill marketplace</h1>
+<div class="lead">Right now the top has up to three groups asking for your decision (one named "Memory", one "Drafts", one "Additions & Revisions"), and below that a two-line "Get Skills", a one-line "Finding Your Way", and a "Toggles" group. After: everything that needs your decision is merged into one group, import goes into My Skills, the skill marketplace is removed, and all group names become plain-English.</div>
+<div class="legend"><span><i class="dot del"></i>Removed</span><span><i class="dot def"></i>Decided internally, no more options</span><span><i class="dot move"></i>Moved</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>从上到下</b>：等你确认 · N（有才出现）→ 我的技能（每个一个开关，最后一行「＋ 导入技能」）→ 做法（有才出现）→ App 知识（有才出现）→ 记住的操作路线。<br>
-<b>等你确认</b>：新学的做法、新技能草稿、App 知识的补充与修订放进一组，每条下面一句写清是哪一种。按钮：做法「好 / 不要」；技能草稿「收下试用 / 改一改 / 不要」；App 知识「收下试用 / 归档」。点这一条展开全文，不再单独放「看全文」按钮。<br>
-<b>从做过的事里学</b>：开关去掉，一直学。学到的东西都先进「等你确认」，你收下才会用，把关在这一步。<b>（这条要你定）</b><br>
-<b>技能市场</b>：去掉。GitHub 仓库链接、目录链接、zip 链接都粘进「导入技能」，读取、挑选、预览、加入和市场原来走的是同一条流程。<br>
-<b>分享</b>：点一条技能弹出的菜单里，「分享技能」「分享为 zip」合成一个「分享」：带附件的发 zip，只有文字的发全文。<br>
-<b>顺带修</b>：从技能市场、导入技能按系统返回键会直接退出技能页，改成回到技能页。<br>
-<b>不变的</b>：技能的开关、编辑全文、查更新、恢复上一版、删除；导入技能页本身；记住的操作路线页。
+<section><h2>After</h2><div class="keep">
+<b>Top to bottom</b>: Needs your confirmation · N (only if there are any) → My Skills (one toggle each, last row "＋ Import skill") → How-tos (only if there are any) → App knowledge (only if there are any) → Remembered routes.<br>
+<b>Needs your confirmation</b>: newly learned how-tos, new skill drafts, and additions & revisions to app knowledge go into one group, with a line under each saying which kind it is. Buttons: how-tos "Yes / No"; skill drafts "Take and try / Edit / No"; app knowledge "Take and try / Archive". Tap the item to expand the full text; no separate "See full text" button anymore.<br>
+<b>Learn from what you've done</b>: remove the toggle, it always learns. Everything learned goes into "Needs your confirmation" first; it's only used once you accept it — that's where the gate is. <b>(This one needs your decision)</b><br>
+<b>Skill marketplace</b>: removed. GitHub repo links, directory links, and zip links all get pasted into "Import skill"; reading, picking, previewing, and adding went through the same flow as the marketplace anyway.<br>
+<b>Sharing</b>: in the menu that pops up when you tap a skill, "Share skill" and "Share as zip" merge into one "Share": with attachments it sends a zip, text-only it sends the full text.<br>
+<b>Also fixed</b>: pressing the system back button from the skill marketplace or import skill used to exit the skills page entirely; now it returns to the skills page.<br>
+<b>Unchanged</b>: skill toggles, editing the full text, checking for updates, restoring the previous version, deleting; the import skill page itself; the remembered routes page.
 </div></section>
 <script>
 const IC={
@@ -142,50 +142,50 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, note]
+   Type: nav value+arrow | val read-only value | on/off toggle | radio selected | radio0 unselected | act action | danger red text
+   Destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'full',title:'技能',h:'有东西等你确认时',
- note:'最上面三组合成「等你确认」，组名不再一会儿叫记忆、一会儿叫草稿。「看全文」按钮去掉：点这一条就展开全文。「获取技能」只剩导入，挪进我的技能卡片底部；「认路」组名去掉；「开关」整组去掉。',
+{id:'full',title:'Skills',h:'When something needs your confirmation',
+ note:'The top three groups are merged into "Waiting for your confirmation"; the group name no longer alternates between memory and drafts. The "View full text" button is removed: tapping the item expands the full text. "Get skills" only has import left, moved to the bottom of the My Skills card; the "Navigation" group name is removed; the "Switches" group is removed entirely.',
  groups:[
- {l:'等你批准的记忆',f:'del',n:'合进「等你确认」',rows:[r('','打车先比较滴滴和高德的价格','做法 · 来自 12 月 12 日的任务','val','','',''),BT([['好','p'],['不要','']])]},
- {l:'新技能草稿，收下后先试用',f:'del',n:'合进「等你确认」',rows:[r('','整理周报','从聊天记录里汇总这周做了什么','val'),BT([['收下试用','p'],['改一改',''],['看全文','del'],['不要','']])]},
- {l:'App 知识的补充与修订',f:'del',n:'合进「等你确认」',rows:[r('','微信','补充','val'),BT([['看全文','del'],['收下试用','p'],['归档','']])]},
- {l:'等你确认 · 3',f:'new',rows:[
-  r('','打车先比较滴滴和高德的价格','新学的做法 · 来自 12 月 12 日的任务','val'),BT([['好','p'],['不要','']]),
-  r('','整理周报','新技能 · 收下后先试用','val'),BT([['收下试用','p'],['改一改',''],['不要','']]),
-  r('','微信','App 知识 · 补充','val'),BT([['收下试用','p'],['归档','']])]},
- {l:'我的技能',rows:[r('','查快递','按你的要求写下 · 最近：12 月 10 日','on'),r('','写会议纪要','导入 · 用它办成过事','on'),
-  r('plus','导入技能','','nav','','new','从「获取技能」挪进来')]},
- {l:'获取技能',rows:[r('','导入技能','','nav','','move','挪进我的技能卡片底部'),r('','技能市场','','nav','','del','粘仓库链接进「导入技能」')]},
- {l:'做法',rows:[r('','发微信语音前先问一句','','val')]},
- {l:'App 知识',rows:[r('','美团','用它办成过事','val')]},
- {l:'认路',l2:'',rows:[r('route','记住的操作路线','','nav','2 条','chg','去掉「认路」组名')]},
- {l:'开关',rows:[r('','从做过的事里学（技能和 App 知识）','学到的技能和 App 知识要你收下才会用','on','','def','一直学，收下这一步把关（要你定）')]}
+ {l:'Memories waiting for your approval',f:'del',n:'Merge into "Waiting for your confirmation"',rows:[r('','Compare DiDi and Amap prices before taking a taxi','Approach · from the Dec 12 task','val','','',''),BT([['OK','p'],['No','']])]},
+ {l:'New skill drafts, try first after accepting',f:'del',n:'Merge into "Waiting for your confirmation"',rows:[r('','Compile weekly report','Summarize what was done this week from chat history','val'),BT([['Accept & try','p'],['Edit',''],['View full text','del'],['No','']])]},
+ {l:'App knowledge additions and revisions',f:'del',n:'Merge into "Waiting for your confirmation"',rows:[r('','WeChat','Addition','val'),BT([['View full text','del'],['Accept & try','p'],['Archive','']])]},
+ {l:'Waiting for your confirmation · 3',f:'new',rows:[
+   r('','Compare Didi and Amap prices before hailing a ride','Newly learned approach · from the Dec 12 task','val'),BT([['Good','p'],['No','']]),
+   r('','Compile weekly report','New skill · try it out after accepting','val'),BT([['Accept & try','p'],['Edit',''],['No','']]),
+   r('','WeChat','App knowledge · addition','val'),BT([['Accept & try','p'],['Archive','']])]},
+  {l:'My skills',rows:[r('','Track packages','Written per your request · last: Dec 10','on'),r('','Write meeting notes','Imported · has gotten things done','on'),
+   r('plus','Import skill','','nav','','new','Moved here from "Get skills"')]},
+  {l:'Get skills',rows:[r('','Import skill','','nav','','move','Move to the bottom of the My skills card'),r('','Skill marketplace','','nav','','del','Paste repo link into "Import skill"')]},
+  {l:'Approaches',rows:[r('','Ask first before sending a WeChat voice message','','val')]},
+  {l:'App knowledge',rows:[r('','Meituan','Has gotten things done','val')]},
+  {l:'Routes',l2:'',rows:[r('route','Remembered operation routes','','nav','2 routes','chg','Remove the "Routes" group name')]},
+  {l:'Toggles',rows:[r('','Learn from things done (skills and App knowledge)','Learned skills and App knowledge are only used after you accept them','on','','def','Keep learning; the accept step is the gate (you decide)')]}
  ]},
-{id:'empty',title:'技能',h:'什么都还没有时（测试机现在这样）',
- note:'只剩两张卡：我的技能（空着时一句话 + 导入）和记住的操作路线。',
+ {id:'empty',title:'Skills',h:'When there is nothing yet (this is how the test device looks now)',
+  note:'Only two cards remain: My skills (one line when empty + Import) and Remembered operation routes.',
  groups:[
- {l:'我的技能',rows:[r('','还没有学到的技能','','val'),r('plus','导入技能','','nav','','new','从「获取技能」挪进来')]},
- {l:'获取技能',rows:[r('','导入技能','','nav','','move','挪进我的技能'),r('','技能市场','','nav','','del','粘仓库链接进「导入技能」')]},
- {l:'认路',l2:'',rows:[r('route','记住的操作路线','','nav','2 条','chg','去掉组名')]},
- {l:'开关',rows:[r('','从做过的事里学（技能和 App 知识）','学到的技能和 App 知识要你收下才会用','on','','def','一直学（要你定）')]}
+  {l:'My skills',rows:[r('','No skills learned yet','','val'),r('plus','Import skill','','nav','','new','Moved here from "Get skills"')]},
+  {l:'Get skills',rows:[r('','Import skill','','nav','','move','Move into My skills'),r('','Skill market','','nav','','del','Paste repo link into "Import skill"')]},
+  {l:'Routes',l2:'',rows:[r('route','Remembered routes','','nav','2 items','chg','Remove group name')]},
+  {l:'Toggles',rows:[r('','Learn from what you do (skills and App knowledge)','Learned skills and App knowledge are only used after you accept them','on','','def','Always learn (you decide)')]}
  ]},
-{id:'sheet',title:'技能',h:'点一条技能弹出的菜单',sheet:1,
- note:'两种分享合成一个「分享」，Mika 按这个技能有没有附件决定发 zip 还是发全文。其余不变。',
+ {id:'sheet',title:'Skills',h:'Menu that pops up when you tap a skill',sheet:1,
+  note:'The two share options merge into one "Share"; Claire decides whether to send a zip or the full text based on whether the skill has attachments. Everything else stays the same.',
  groups:[
- {rows:[r('','看全文','','act'),r('','编辑全文','','act'),r('','分享技能','','act','','del','和下面合成一个'),Object.assign(r('','分享为 zip','','act','','chg','改名「分享」，有附件发 zip、没有发全文'),{rn:'分享'}),
-  r('','查更新','','act'),r('','恢复上一版','','act'),r('','删除','','danger')]}
+  {rows:[r('','View full text','','act'),r('','Edit full text','','act'),r('','Share skill','','act','','del','Merge with the one below'),Object.assign(r('','Share as zip','','act','','chg','Rename to "Share"; send zip if there are attachments, full text if not'),{rn:'Share'}),
+  r('','Check for updates','','act'),r('','Restore previous version','','act'),r('','Delete','','danger')]}
  ]},
-{id:'market',title:'技能市场',h:'技能市场页（现在）',
- gone:['这一页去掉','GitHub 仓库链接直接粘进「导入技能」'],
- note:'现在要先填一个「owner/repository」，填完读出来的列表、挑选、预览、加入，和「导入技能」粘链接后是同一条流程。去掉这一页，以前填过的仓库地址不再记着。',
- groups:[{l:'技能来源',rows:[r('','owner/repository','','nav','','del','')]}]}
+ {id:'market',title:'Skill market',h:'Skill market page (current)',
+  gone:['Remove this page','Paste the GitHub repo link straight into "Import skill"'],
+  note:'Right now you first have to fill in an "owner/repository"; the list that gets read out, the picking, the preview and the adding are the same flow as pasting a link into "Import skill". Removing this page means previously entered repository addresses are no longer remembered.',
+  groups:[{l:'Skill source',rows:[r('','owner/repository','','nav','','del','')]}]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'内部决定',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Del',dev:'Moved',def:'Internal',move:'Moved',chg:'Chg',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -204,7 +204,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -231,7 +231,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+  if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Dev Tools','Communication','Productivity','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -244,7 +244,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Current (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

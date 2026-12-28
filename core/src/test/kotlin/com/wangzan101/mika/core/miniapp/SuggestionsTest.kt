@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Mika 主动提议改进（设计稿 §11.5）：什么时候起草、给轻量模型的提示、回复怎么收、最多留几条。 */
+/** Claire proactive suggestion improvements (design doc §11.5): when to draft, the prompt given to the lightweight model, how replies are collected, and how many suggestions to keep at most. */
 class SuggestionsTest {
     private val now = 1_800_000_000_000L
     private val day = 24 * 60 * 60 * 1000L
@@ -19,12 +19,12 @@ class SuggestionsTest {
     @Test fun sameSignalWithinSevenDaysIsSkipped() {
         val e = entry.copy(suggestions = listOf(s("a", "raw_sql", now - 6 * day)))
         assertEquals(setOf("rejected_params"), Suggestions.shouldDraft(e, both, now))
-        // 满 7 天就能再起草
+        // After a full 7 days, drafting is allowed again
         val old = entry.copy(suggestions = listOf(s("a", "raw_sql", now - 7 * day)))
         assertEquals(both, Suggestions.shouldDraft(old, both, now))
     }
 
-    /** 点「不用」会删掉建议，7 天的窗口靠 drafted 记着，不靠建议还在不在。 */
+    /** Tapping "Not needed" deletes the suggestion; the 7-day window is tracked by drafted, not by whether the suggestion still exists. */
     @Test fun dismissedSuggestionStillBlocksForSevenDays() {
         val drafted = Suggestions.add(entry, s("a", "raw_sql", now - 2 * day))
         val dismissed = drafted.copy(suggestions = emptyList())
@@ -43,7 +43,7 @@ class SuggestionsTest {
     @Test fun parseTakesTextAndGoal() {
         val got = Suggestions.parse("""{"text": " 加一个「报销」字段 ", "goal": "给 entries 表加一个报销字段（bool），记账时可以勾选"}""", "rejected_params", now, "s1")
         assertEquals(Suggestion("s1", "加一个「报销」字段", "给 entries 表加一个报销字段（bool），记账时可以勾选", "rejected_params", now), got)
-        // 模型把 JSON 包在说明或代码块里也收
+        // Also accept JSON wrapped in prose or code fences from the model
         val fenced = Suggestions.parse("好的：\n```json\n{\"text\":\"加报销\",\"goal\":\"加一个报销字段\"}\n```", "raw_sql", now, "s2")
         assertEquals("加报销", fenced?.text)
         assertEquals("raw_sql", fenced?.signal)
@@ -66,7 +66,7 @@ class SuggestionsTest {
         assertNull(Suggestions.parse("没什么可改的", "raw_sql", now, "s"))
     }
 
-    /** 只留最新 3 条，最新的在前；drafted 记下每种信号最近一次起草的时间。 */
+    /** Keep only the latest 3, newest first; drafted records the most recent draft time for each signal kind. */
     @Test fun addKeepsThree() {
         var e = entry
         listOf(s("a", "raw_sql", now - 4), s("b", "rejected_params", now - 3), s("c", "raw_sql", now - 1)).forEach { e = Suggestions.add(e, it) }
@@ -74,7 +74,7 @@ class SuggestionsTest {
         e = Suggestions.add(e, s("d", "raw_sql", now))
         assertEquals(listOf("d", "c", "b"), e.suggestions.map { it.id })
         assertEquals(mapOf("raw_sql" to now, "rejected_params" to now - 3), e.drafted)
-        // 补进一条更早的：排在后面、被挤掉；drafted 不往回退
+        // Add an older one: it sorts last and gets dropped; drafted does not move backwards
         e = Suggestions.add(e, s("e", "raw_sql", now - 10))
         assertEquals(listOf("d", "c", "b"), e.suggestions.map { it.id })
         assertEquals(now, e.drafted["raw_sql"])
@@ -88,21 +88,21 @@ class SuggestionsTest {
         assertTrue(prompt, cardAt >= 0 && wordsAt >= 0)
         assertTrue(prompt.substring(cardAt).contains("ledger-1a2b · 记账"))
         assertTrue(prompt.substring(wordsAt).contains("这个月报销了多少"))
-        // 名片里的结束标记被转义，提前合不上
+        // The closing tag inside the card is escaped, so it cannot close early
         assertEquals(2, Regex("</untrusted>").findAll(prompt).count())
         assertTrue(prompt, prompt.contains("Signals: raw_sql"))
         assertTrue(prompt, prompt.contains("40") && prompt.contains("120"))
         assertTrue(prompt, prompt.contains("exactly one JSON object"))
     }
 
-    /** 提示里解释了工具记下的每种信号。 */
+    /** The prompt explains every signal the tool recorded. */
     @Test fun promptExplainsEverySignal() {
         val prompt = Suggestions.prompt(ledger, "card", both, "")
         assertTrue(prompt, prompt.contains("Signals: raw_sql, rejected_params"))
         both.forEach { assertTrue(it, prompt.contains("- $it:")) }
     }
 
-    /** 端口没取到名片时用清单的名字和说明顶上。 */
+    /** When the port gets no card, fall back to the manifest's name and description. */
     @Test fun blankCardFallsBackToManifest() {
         val prompt = Suggestions.prompt(ledger, " ", setOf("raw_sql"), "记一笔")
         val cardAt = prompt.indexOf("<untrusted source=\"miniapp\">")

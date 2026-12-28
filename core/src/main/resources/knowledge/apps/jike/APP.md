@@ -4,7 +4,7 @@ display: Jike
 packages: ["com.ruguoapp.jike"]
 aliases: ["即刻", "Jike", "jike"]
 sites: []
-open: 即刻
+open: Jike
 description: Interest community app
 ---
 ## What it is

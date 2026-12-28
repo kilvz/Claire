@@ -30,10 +30,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * 三家实时协议的线上对照:同一份脚本喂给会话,把它发出去的帧、对 socket 的操作、交给上层的事件按顺序录下来,
- * 和 `src/test/resources/realtime-wire/golden.txt` 逐字比较。金样是抽出 [RealtimeSocketSession] 之前录的,
- * 之后改连接骨架或编解码,线上行为(帧内容、字段顺序、关闭顺序)一变这里就红。
- * 确实要改线上行为时删掉金样文件再跑一次,会按当前行为重录(那一次仍然报失败,提醒核对差异)。
+ * Wire-level comparison for the three realtime protocols: the same script is fed to the session, and the frames it sends, the socket operations, and the events handed to the upper layer are recorded in order,
+ * then compared verbatim against `src/test/resources/realtime-wire/golden.txt`. The golden file was recorded before [RealtimeSocketSession] was extracted,
+ * so any later change to the connection skeleton or codec that alters wire behavior (frame content, field order, close order) turns this red.
+ * When wire behavior really must change, delete the golden file and run again; it will be re-recorded from current behavior (that run still fails, as a reminder to review the diff).
  */
 class RealtimeWireGoldenTest {
     private class Tape {
@@ -239,7 +239,7 @@ class RealtimeWireGoldenTest {
             peerClosed(1000)
         }
 
-        // 连接骨架:各家在同一种情况下的做法各录一份
+        // Connection skeleton: record each provider's approach for the same scenario
         val lifecycles: List<Pair<String, Rig.(ready: Rig.() -> Unit) -> Unit>> = listOf(
             "close before the socket opens" to { _ -> close(); open() },
             "close during the handshake" to { _ -> open(); close(); waitMs(200) },
@@ -274,7 +274,7 @@ class RealtimeWireGoldenTest {
             gemini(out, name) { script { geminiReady() } }
         }
 
-        // 上层收得慢:事件缓冲满了以后各家怎么收场(先灌满,再开始收)
+        // Slow upper-layer consumer: how each provider copes once the event buffer is full (flood it first, then start collecting)
         val flood: Rig.(frame: String) -> Unit = { frame ->
             repeat(40) { listener.onMessage(socket, frame) }
             tape.add("recv 40 audio frames with nobody collecting")
@@ -292,7 +292,7 @@ class RealtimeWireGoldenTest {
         for (openAi in listOf(false, true)) volc(out, "second collector", openAi) { dialogueReady(openAi); collect(); close() }
         gemini(out, "second collector") { geminiReady(); collect(); close() }
 
-        // 不带工具的会话(交代任务、连接测试)握手少一步
+        // Sessions without tools (task handoff, connection test) need one fewer handshake step
         for (openAi in listOf(false, true)) volc(out, "no tools", openAi,
             config = RealtimeSessionConfig(protocol = if (openAi) RealtimeProtocol.OpenAiRealtime else RealtimeProtocol.VolcDuplex)) {
             open()
@@ -319,7 +319,7 @@ class RealtimeWireGoldenTest {
     private companion object {
         val NOTICE_ID = Regex("mika_notice_[0-9a-f-]{36}")
 
-        /** 帧原样录;只把每次都不同的汇报编号和整段工具说明(别处改措辞不该让这里红)换成占位。 */
+        /** Frames are recorded verbatim; only the per-run report ID and the entire tool description (wording changes elsewhere shouldn't turn this test red) are replaced with placeholders. */
         fun mask(frame: String): String {
             val parsed = runCatching { Json.parseToJsonElement(frame) }.getOrNull() ?: return frame
             return NOTICE_ID.replace(strip(parsed).toString(), "mika_notice_#")

@@ -85,7 +85,7 @@ class ModelErrorReasonTest {
         assertTrue(reason.contains("\"gemini-backup\" HTTP 400"))
     }
 
-    /** 断流有自己的说法、不提 Base URL;真的解析不了(格式对不上)才提示检查 Base URL 和接口类型。 */
+    /** Stream interruption has its own wording and doesn't mention Base URL; only when it truly can't be parsed (format mismatch) does it suggest checking the Base URL and interface type. */
     @Test fun serverErrorIncludesQuotedDetailWhenPresentAndOmitsWhenBlank() {
         val withDetail = userReason(ModelError.Server(400, "Invalid schema: Pointer '/\$defs/Filter' does not exist."))
         assertTrue(withDetail.contains("HTTP 400: Invalid schema: Pointer '/\$defs/Filter' does not exist"))
@@ -110,7 +110,7 @@ class ModelErrorReasonTest {
         assertTrue(StopRules.modelFailed(ModelError.BadResponse("流式响应不是合法 JSON")).reason.contains("Check that the Base URL matches the API type"))
     }
 
-    /** 界面装了翻译后,core 产出的失败说明按失败码取界面文案;码和参数原样带着。 */
+    /** When the UI has translations installed, failure messages produced by core take their UI text by failure code; the code and arguments are carried through as-is. */
     @Test fun installedTranslationRendersEveryStopRule() {
         try {
             FailureTexts.localized = { "L:$it" }

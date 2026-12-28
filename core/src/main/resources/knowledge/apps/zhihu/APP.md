@@ -4,7 +4,7 @@ display: Zhihu
 packages: ["com.zhihu.android"]
 aliases: ["知乎", "Zhihu", "zhihu"]
 sites: ["zhihu.com"]
-open: 知乎
+open: Zhihu
 description: Q&A and columns
 ---
 ## What it is

@@ -4,7 +4,7 @@ const tx = navigator.language.toLowerCase().startsWith("zh")
   ? {
       running: "正在运行", conversations: "对话", logout: "断开", back: "‹ 返回",
       emptyRunning: "现在没有在跑的任务", emptyConversations: "还没有对话",
-      loadOlder: "加载更早", loginLead: "用「让 AI 用 Mika」里的访问令牌连接你的手机。",
+      loadOlder: "加载更早", loginLead: "用「让 AI 用 Claire」里的访问令牌连接你的手机。",
       tokenLabel: "访问令牌", connect: "连接",
       loginNote: "令牌只保存在网关内存里，不会写进浏览器存储；关掉网关即失效。",
       loginFailed: "连不上手机：检查令牌，并确认手机上「允许远程访问」已打开。",
@@ -12,7 +12,7 @@ const tx = navigator.language.toLowerCase().startsWith("zh")
       tokenRejected: "令牌不对，或手机的远程访问没有打开。",
       needsYou: "需要你", step: "第 {n} 步", turns: "{n} 轮",
       updated: "更新于 {t}", answerEmpty: "（没有回答）", screen: "[屏幕]",
-      unsupported: "手机上的 Mika 还没有只读控制台接口。升级到包含该接口的版本后再打开这一页。",
+      unsupported: "手机上的 Claire 还没有只读控制台接口。升级到包含该接口的版本后再打开这一页。",
       unsupportedShort: "手机端需要升级",
     }
   : {
@@ -26,7 +26,7 @@ const tx = navigator.language.toLowerCase().startsWith("zh")
       tokenRejected: "The token was rejected, or remote access is off.",
       needsYou: "Needs you", step: "Step {n}", turns: "{n} turns",
       updated: "Updated {t}", answerEmpty: "(no answer)", screen: "[screen]",
-      unsupported: "This Mika build does not expose the read-only console endpoints yet. Update the phone app to a build that includes them, then reload this page.",
+      unsupported: "This Claire build does not expose the read-only console endpoints yet. Update the phone app to a build that includes them, then reload this page.",
       unsupportedShort: "Phone update required",
     };
 

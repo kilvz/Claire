@@ -51,7 +51,7 @@ class AppKnowledgeWiringTest {
     private fun learning(files: AppKnowledgeFiles, model: TextModel, learn: Boolean = true) = RunLearning(MemorySwitches(learnSkills = learn), null, MapSkills(),
         GuideCatalog.loadBundled(), null, null, { "d${++seq}" }, appDrafter = AppKnowledgeDrafter(model), appDrafts = files)
 
-    /** 起草好直接进试用,不问用户、结果卡片上也不说;用它办成就转正式。 */
+    /** Once drafted it goes straight to trial, without asking the user and without mentioning it on the result card; completing a task with it promotes it to formal. */
     @Test fun draftGoesStraightToTrialThenDoneTrialVerifies() = runBlocking {
         val files = AppKnowledgeFiles(tmp.root)
         val learning = learning(files, TextModel(facts))
@@ -71,7 +71,7 @@ class AppKnowledgeWiringTest {
         val first = files.all().single()
         assertTrue(first.lesson)
         assertEquals(AppKnowledgeStage.Trial, first.stage)
-        // 再来一次:对在用的那份起草修订,也直接试用
+        // Once more: drafting a revision for the one in use also goes straight to trial
         learning(files, TextModel(more)).learn(aftermath(runEvents()))
         val revision = files.all().single { it.id != first.id }
         assertEquals(first.id, revision.revises)
@@ -79,8 +79,8 @@ class AppKnowledgeWiringTest {
     }
 
     /**
-     * 以前的版本把草稿留着等用户在技能页收下,那一页现在没有了。升级前留下的草稿在重新打开存储时照新规矩收下:
-     * 留着的话这个 App 的知识既不注入,又会挡住往后的起草(draftApps 见到待确认的就不再起草)。
+     * Older versions kept drafts waiting for the user to accept them on the skills page, which no longer exists. Drafts left over from before the upgrade are accepted under the new rules when storage is reopened:
+     * If kept, this app's knowledge is neither injected nor does it block future drafting (draftApps stops drafting once it sees a pending one).
      */
     @Test fun draftsLeftByAnOlderVersionGoToTrialAndStopBlockingNewOnes() = runBlocking {
         val dir = tmp.newFolder()
@@ -92,7 +92,7 @@ class AppKnowledgeWiringTest {
         val model = TextModel(more)
         learning(files, model).learn(aftermath(runEvents()))
         assertEquals(AppKnowledgeStage.Trial, files.all().single { it.id == "old" }.stage)
-        // 没被旧草稿挡住:对着它起草了修订,直接试用
+        // Not blocked by the old draft: a revision was drafted against it and went straight to trial
         assertEquals("old", files.all().single { it.id != "old" }.revises)
         assertTrue(model.requests.isNotEmpty())
     }

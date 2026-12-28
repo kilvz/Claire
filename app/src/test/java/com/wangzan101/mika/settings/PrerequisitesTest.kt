@@ -135,7 +135,7 @@ class PrerequisitesTest {
         assertTrue(c.canStartTask)
     }
 
-    // 设置首页顶上只提示要先处理的问题:通知、焦点这类偏好和提醒都不占那里,有挡任务的问题时照旧排在前面
+    // The settings home headline only surfaces issues that must be handled first: preferences and reminders such as notifications and focus don't occupy that spot, and task-blocking issues still come first as before
     @Test
     fun headlineSkipsPreferenceWarnings() {
         val warnings = listOf(

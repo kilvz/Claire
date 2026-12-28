@@ -18,7 +18,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 
-/** 四个渠道共用的收图规则和重连退避。 */
+/** Image receiving rules and reconnect backoff shared by the four channels. */
 class ChannelImagePolicyTest {
     @get:Rule val tmp = TemporaryFolder()
     private val peer = ChannelPeer("discord", "owner", "channel")

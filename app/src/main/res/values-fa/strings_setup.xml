@@ -16,7 +16,7 @@
     <string name="hide">پنهان کردن</string>
     <string name="show">نمایش</string>
     <string name="model_setup_title">تنظیم مدل</string>
-    <string name="model_setup_lead">میکا با سرویس مدل شما فکر می‌کند. ابتدا یک ارائه‌دهنده متصل کنید؛ پس از اتصال، مدل اصلی خودکار انتخاب می‌شود.</string>
+    <string name="model_setup_lead">Claire با سرویس مدل شما فکر می‌کند. ابتدا یک ارائه‌دهنده متصل کنید؛ پس از اتصال، مدل اصلی خودکار انتخاب می‌شود.</string>
     <string name="model_setup_onboarding_note">فقط مدل اصلی لازم است؛ مدل بینایی را می‌توانید بعداً تنظیم کنید.</string>
     <string name="model_kind">نوع API</string>
     <string name="model_base_url">نشانی پایه</string>
@@ -74,7 +74,7 @@
     <string name="model_example_grok">مثلاً grok-4</string>
     <string name="model_example_opencode">مثلاً deepseek-v4.1-flash</string>
     <string name="model_probe_not_found">مدل «%1$s» وجود ندارد. شناسهٔ کامل مدل را از مستندات ارائه‌دهنده وارد کنید (%2$s).</string>
-    <string name="model_probe_no_tools_pick">%1$s ابزار را فراخوانی نکرد. میکا برای انجام کارها به مدلی نیاز دارد که بتواند ابزارها را فراخوانی کند؛ مدل اصلی دیگری انتخاب کنید.</string>
+    <string name="model_probe_no_tools_pick">%1$s ابزار را فراخوانی نکرد. Claire برای انجام کارها به مدلی نیاز دارد که بتواند ابزارها را فراخوانی کند؛ مدل اصلی دیگری انتخاب کنید.</string>
     <string name="model_preset_match">این نشانی رسمی %1$s است. تنظیم آمادهٔ آن، نشانی و نوع رابط را برای شما وارد می‌کند.</string>
     <string name="model_preset_kind_mismatch">نوع رابط نیز مطابقت ندارد: %1$s از رابط %2$s استفاده می‌کند، اما %3$s انتخاب شده است.</string>
     <string name="model_use_preset">استفاده از تنظیم آمادهٔ %1$s</string>

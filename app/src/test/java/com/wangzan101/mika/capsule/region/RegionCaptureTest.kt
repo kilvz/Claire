@@ -15,7 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 区域截图:选区映射、裁剪、文字脱敏、长短按和取消后的输入状态。 */
+/** Region capture: selection mapping, cropping, text redaction, long/short press, and input state after cancel. */
 class RegionCaptureTest {
     @Test fun longPressDoesNotAlsoClickAndShortPressStillClicks() {
         val press = CameraPress(slopPx = 8f)
@@ -47,7 +47,7 @@ class RegionCaptureTest {
         assertEquals(0f, same.originX)
         assertEquals(100f to 200f, same.viewToBitmap(100f, 200f))
 
-        // 1440×3200 的截图铺在 1080×2400 的视图上,宽高比相同,贴满而不是缩成编辑器
+        // A 1440×3200 screenshot on a 1080×2400 view: same aspect ratio, so it fills the view instead of shrinking into the editor
         val scaled = FrameMap.of(1080, 2400, 1440, 3200)
         assertEquals(0f, scaled.originX)
         assertEquals(0f, scaled.originY)
@@ -642,7 +642,7 @@ class RegionCaptureTest {
         assertFalse(smeared.first.any { it.text.contains("整屏") || it.text.contains("密码") })
     }
 
-    // emoji 占两个单元:切点落在它中间时不留半个(发给模型的是问号),退一格
+    // An emoji occupies two units: when the cut point falls inside it, don't keep half (what gets sent to the model is a question mark), step back one unit
     @Test fun aLongLineIsNotCutInsideAnEmoji() {
         val spans = listOf(
             RegionSpan("字".repeat(199) + "🎉后面还有", PxRect(0, 100, 900, 180)),
@@ -685,7 +685,7 @@ class RegionCaptureTest {
     }
 
     @Test fun aLongFastMosaicSegmentCoversPixelsAlongItsWholeLine() {
-        // 一次移动事件里划过 1000 像素,两点之间离线 2 像素的格子仍在半径 3 以内
+        // A single move event sweeps 1000 pixels; a cell 2 pixels off the line between the two points is still within radius 3
         val stroke = listOf(0f to 0f, 1000f to 0f)
         assertTrue(strokeHits(PxRect(7, 2, 8, 3), stroke, radius = 3f))
         assertFalse(strokeHits(PxRect(7, 4, 8, 5), stroke, radius = 3f))
@@ -739,7 +739,7 @@ class RegionCaptureTest {
             model = EditorModel(200, 400, selection = selection, marks = listOf(atTop), selected = 0),
             hintConsumed = true,
         )
-        // 框贴着选区顶边,把手画在选区外面
+        // The frame hugs the top edge of the selection; the grip is drawn outside the selection
         val grip = labelGrip(map.viewRectOf(atTop.bounds), 16f)
         assertTrue(grip.second < map.viewRectOf(selection).t)
         assertEquals(BoxHandle.Move, hitLabel(atTop, map, grip.first, grip.second, 16f))

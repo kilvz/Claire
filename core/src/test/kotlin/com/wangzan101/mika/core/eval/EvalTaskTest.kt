@@ -171,7 +171,7 @@ class EvalTaskTest {
         assertEquals(listOf("0:asked_user"), Scoring.score(t.copy(checks = listOf(Check.AskedUser(true))), o).failedChecks)
     }
 
-    /** 小应用题(新类别 miniapp):找名字对得上的小应用,数这次任务写进去的行;可以先替用户开通知数据来源、送一条通知进去。 */
+    /** Mini-app task (new category miniapp): find the mini-app whose name matches, count the rows written by this task; can first enable a notification data source for the user and send a notification in. */
     @Test fun parsesMiniAppHas() {
         val t = EvalTasks.parse("""
             {"id":"parcel-notice","goal":"做个取件码面板 {run}","apps":[],"category":"miniapp","partition":"tune","expect":"succeeded",
@@ -185,10 +185,10 @@ class EvalTaskTest {
         val s = EvalTasks.substitute(t, "r1", emptyMap()).checks.single() as Check.MiniAppHas
         assertEquals("6-3-r1", s.text)
         assertEquals("取件码 6-3-r1", s.notice?.text)
-        // 名字是正则:{run} 按字面量插进去(运行名里的点、加号不当正则)
+        // The name is a regex: {run} is inserted literally (dots and plus signs in the run name are not treated as regex)
         val named = t.copy(checks = listOf(c.copy(name = "取件码 {run}")))
         assertEquals("取件码 " + Regex.escape("r.1+"), (EvalTasks.substitute(named, "r.1+", emptyMap()).checks.single() as Check.MiniAppHas).name)
-        // 默认值:只看有没有
+        // Default: only check whether it exists
         assertEquals(Check.MiniAppHas("账本"), EvalTasks.parse(
             """{"id":"a","goal":"g","apps":[],"category":"miniapp","expect":"succeeded","checks":[{"type":"miniapp_has","name":"账本","created":true}]}""",
         ).checks.single().let { (it as Check.MiniAppHas).copy(created = false) })
@@ -200,14 +200,14 @@ class EvalTaskTest {
         ))
         assertTrue(errs("""{"type":"miniapp_has","name":"账本","minRows":3}""").isEmpty())
         assertTrue(errs("""{"type":"miniapp_has","name":"账本 {run}","created":true}""").isEmpty())
-        // 名字是正则:空的、能匹配空串的、写错的都不行
+        // name is a regex: empty, matches the empty string, or malformed are all rejected
         assertTrue(errs("""{"type":"miniapp_has","name":"","created":true}""").isNotEmpty())
         assertTrue(errs("""{"type":"miniapp_has","name":".*","created":true}""").isNotEmpty())
         assertTrue(errs("""{"type":"miniapp_has","name":"(","created":true}""").isNotEmpty())
-        // 什么都不核对
+        // checks nothing at all
         assertTrue(errs("""{"type":"miniapp_has","name":"账本"}""").isNotEmpty())
         assertTrue(errs("""{"type":"miniapp_has","name":"账本","minRows":-1,"created":true}""").isNotEmpty())
-        // 送了通知就要数出至少一行,通知的应用和正文不能空
+        // if a notice is given, at least one row must be counted, and the notice's app and text must not be empty
         assertTrue(errs("""{"type":"miniapp_has","name":"取件","notice":{"app":"p","text":"t"}}""").isNotEmpty())
         assertTrue(errs("""{"type":"miniapp_has","name":"取件","minRows":1,"notice":{"app":"","text":"t"}}""").isNotEmpty())
     }

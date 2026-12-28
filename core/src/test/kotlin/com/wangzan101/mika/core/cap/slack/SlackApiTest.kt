@@ -30,7 +30,7 @@ class SlackApiTest {
         assertTrue(SlackApi.appManifestJson().contains("\"message.im\""))
     }
 
-    /** 清单只要私信真正用到的权限:收私信、回消息、收发图片;私信入口(Messages 标签)要开着。 */
+    /** The manifest requests only the scopes DMs actually need: read DMs, reply, send/receive images; the DM entry point (Messages tab) must be enabled. */
     @Test fun manifestRequestsOnlyDmScopes() {
         val manifest = SlackApi.appManifestJson()
         val scopes = Regex("\"([a-z]+:[a-z.]+)\"").findAll(manifest).map { it.groupValues[1] }.toSet()
@@ -39,7 +39,7 @@ class SlackApiTest {
         assertTrue(manifest.contains("\"messages_tab_read_only_enabled\": false"))
     }
 
-    /** 任何一种「token 不能再用」的错误都归为鉴权失败,运行时据此改成「需要重新绑定」;别的错误照常重试。 */
+    /** Any "token can no longer be used" error is classified as an auth failure, which the runtime turns into "needs re-binding"; other errors are retried as usual. */
     @Test fun revokedOrInvalidTokensRaiseAuthException() = runTest {
         val server = MockWebServer()
         server.start()
@@ -65,7 +65,7 @@ class SlackApiTest {
         }
     }
 
-    /** Slack 下发 disconnect(刷新连接)时会话正常结束,不抛错,调用方据此重连。 */
+    /** When Slack sends disconnect (refresh connection), the session ends normally without throwing, and the caller reconnects based on that. */
     @Test fun disconnectEndsSessionNormally() = runTest {
         val server = MockWebServer()
         server.start()
@@ -140,7 +140,7 @@ class SlackApiTest {
         }
     }
 
-    /** 长回复切成几条时每一条都挂在同一个消息列里,返回的仍是第一条的 ts。 */
+    /** When a long reply is split into several parts, each part stays in the same thread, and the returned ts is still that of the first part. */
     @Test fun longReplyKeepsEveryPartInTheThread() = runTest {
         val server = MockWebServer()
         server.start()
@@ -216,7 +216,7 @@ class SlackApiTest {
         }
     }
 
-    /** 历史接口保留已有回复的消息列元数据;replies 接口按 next_cursor 跨页拉取(含页序从新到旧回退),剔除父消息与过期项并按 ts 去重排序。 */
+    /** The history API preserves the message column metadata of existing replies; the replies API paginates across pages by next_cursor (including falling back from newest to oldest page order), excludes the parent message and expired items, and dedupes and sorts by ts. */
     @Test fun historyAfterWithThreadsAndRepliesAfterPaginateWithCursorAndExcludeParent() = runTest {
         val server = MockWebServer()
         server.start()
@@ -233,7 +233,7 @@ class SlackApiTest {
             assertEquals(setOf("102.0", "101.0"), batch.inspectedParentTs)
             assertEquals("/api/conversations.history?channel=D1&oldest=100.0&limit=100", server.takeRequest().path)
 
-            // 第一页返回较新回复并给 next_cursor,第二页回退到更早回复(且含父消息、<= oldest 的旧回复与重复 ts),第三页重复游标即停
+            // Page 1 returns newer replies and provides next_cursor; page 2 falls back to older replies (including the parent message, old replies <= oldest, and duplicate ts); page 3 repeats the cursor and stops
             server.enqueue(MockResponse().setBody("""{"ok":true,"has_more":true,"response_metadata":{"next_cursor":"cur-2="},"messages":[
                 {"type":"message","user":"U_BOT","bot_id":"B1","text":"Which one?","ts":"101.0","thread_ts":"101.0"},
                 {"type":"message","user":"U_OWNER","text":"later reply","ts":"105.0","thread_ts":"101.0"},

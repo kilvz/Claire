@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>手机操作：去掉「一键全部授权」，连上内置助手就自动授好；开屏广告开关挪到任务运行</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Phone operations: remove “Grant all with one tap”; permissions are granted automatically once the built-in assistant is connected; move the splash ad toggle to task runs</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -34,28 +34,28 @@ svg{width:22px;height:22px;fill:none;stroke:#1C1C1E;stroke-width:1.7;stroke-line
 .notes h4{font-size:15px;margin:18px 0 4px}
 .notes li{margin-left:18px}
 </style></head><body>
-<h1>手机操作：去掉「一键全部授权」，连上内置助手就自动授好</h1>
-<p class="lead">Mika 读短信、联系人这类数据前，本来就会先经内置助手补授权，所以按钮是多余的；它还像状态又像按钮，点了没反馈，内置助手没连上时白点。改后这页只回答两件事：Mika 能不能操作这台手机，能不能直接读手机数据。内置助手一连上就在后台把权限一次补齐，界面写的就是真的。「自动跳过开屏广告」挪到「任务运行 › 操作时」。按手机 dp 画，红圈对应下面的问题编号，黄底是改了的地方。</p>
+<h1>Phone operations: drop "Grant all permissions in one tap"; connecting the built-in assistant grants them automatically</h1>
+<p class="lead">Before Claire reads data like SMS and contacts, it already goes through the built-in assistant to top up permissions, so the button is redundant; it also looks like both a status and a button, gives no feedback when tapped, and does nothing when the built-in assistant isn't connected. After the change, this page answers only two things: whether Claire can operate this phone, and whether it can read phone data directly. As soon as the built-in assistant connects, it fills in all permissions at once in the background, so what the UI says is true. "Auto-skip splash ads" moves to "Task runs › While operating". Drawn at phone dp; red circles correspond to the issue numbers below, yellow background marks what changed.</p>
 
-<h2>手机操作页</h2>
+<h2>Phone operations page</h2>
 <div class="row" id="page"></div>
 
-<h2>任务运行 › 操作时（接收挪过来的开关）</h2>
+<h2>Task runs › While operating (receives the moved switch)</h2>
 <div class="row" id="work"></div>
 
 <div class="notes">
-<h4>问题 → 改法</h4>
+<h4>Issue → Fix</h4>
 <ol>
-<li><b>「一键全部授权」像状态又像按钮</b>：标题是动作，右边是状态，点了没有「授权中」、做完也不说结果。→ 去掉按钮。内置助手连上时，Mika 在后台一次补齐；平时用到某类数据时照旧先补再读（现在就这样）。</li>
-<li><b>说明里的「这些数据」看不到是哪些</b>。→ 行的副标题直接写「短信、通话记录、联系人等 11 项」。说明脚注去掉。</li>
-<li><b>内置助手没连上时点了白点</b>，缺几项时还标成橙色，好像坏了。→ 状态只跟内置助手走：连着写「可以直接读」；没连时副标题写「先连上内置助手，才能直接读」，点了去内置助手页；这台手机本来没有的那类（比如健康）不数、不提，不算出问题。</li>
-<li><b>三组 4 行，「操作时」一组只有一个开关</b>。→「自动跳过开屏广告」是 Mika 操作手机时的行为，和常亮、静音、关动画同类，挪到「任务运行 › 操作时」；这页剩两组。</li>
+<li><b>"Grant all permissions in one tap" looks like both a status and a button</b>: the title is an action, the right side is a status, tapping shows no "Granting…", and it doesn't report the result when done. → Remove the button. When the built-in assistant connects, Claire fills them all in at once in the background; when a type of data is used as usual, it still tops up first and then reads (that's how it works now).</li>
+<li><b>The description's "this data" doesn't show which data</b>. → The row's subtitle directly says "SMS, call logs, contacts, and more — 11 items". Remove the description footnote.</li>
+    <li><b>Tapping does nothing when the built-in assistant isn't connected</b>, and missing a few items still turns it orange, as if something were broken. → Status follows only the built-in assistant: when connected, show "Can read directly"; when not connected, the subtitle reads "Connect the built-in assistant first to read directly", and tapping goes to the built-in assistant page; categories this phone doesn't have in the first place (such as Health) aren't counted, aren't mentioned, and aren't treated as a problem.</li>
+    <li><b>Three groups, 4 rows, and the "While operating" group has only one switch</b>. → "Auto-skip splash ads" is behavior when Claire operates the phone, the same kind as keep screen on, mute, and disable animations, so move it to "Task runs › While operating"; this page keeps two groups.</li>
 </ol>
-<h4>不变的</h4>
+    <h4>What stays the same</h4>
 <ul>
-<li>无障碍、内置助手两行和现在一样；内置助手页不动。</li>
-<li>授不上的权限照旧不影响原来的用法：Mika 打开对应的 App 去做。</li>
-<li>从设置搜索「开屏广告」「手机数据」照旧能定位到。</li>
+    <li>The Accessibility and Built-in assistant rows stay as they are; the built-in assistant page is unchanged.</li>
+    <li>Permissions that can't be granted still don't affect the original usage: Claire opens the corresponding app to do it.</li>
+    <li>Searching Settings for "splash ads" or "phone data" still finds them.</li>
 </ul>
 </div>
 
@@ -83,39 +83,39 @@ const phone=(title,body)=>`<div class="phone"><div class="top">${title}</div>${b
 const col=(h,cap,ph)=>`<div class="col"><h3>${h}</h3>${ph}${cap?`<div class="cap">${cap}</div>`:''}</div>`;
 
 const statusRows=(ready)=>[
-  r('hand','无障碍服务',{value:'已开启'}),
-  r('link','内置助手',{sub:ready?'无线调试':null,value:ready?'已就绪':'未连接',tone:ready?'':'bad',chev:true}),
+  r('hand','Accessibility service',{value:'On'}),
+  r('link','Built-in assistant',{sub:ready?'Wireless debugging':null,value:ready?'Ready':'Not connected',tone:ready?'':'bad',chev:true}),
 ];
-const before=lab('状态')+card(statusRows(true))
- +lab('手机数据')+rel(pin(1,18)+pin(2,70),card([r('shield','一键全部授权',{value:'已全部授权',tone:'ok'})],'授权后 Mika 直接读写这些数据；不授权时照样经各 App 的界面去做。'))
- +lab('操作时')+rel(pin(4,18),card([r('phone','自动跳过开屏广告',{right:sw(true)})]));
-const beforeMissing=lab('状态')+card(statusRows(false))
- +lab('手机数据')+rel(pin(3,26),card([r('shield','一键全部授权',{sub:'没授权：短信、通话记录、联系人',value:'8/11',tone:'warn'})],'授权后 Mika 直接读写这些数据；不授权时照样经各 App 的界面去做。'))
- +lab('操作时')+card([r('phone','自动跳过开屏广告',{right:sw(true)})]);
+const before=lab('Status')+card(statusRows(true))
+ +lab('Phone data')+rel(pin(1,18)+pin(2,70),card([r('shield','Grant all at once',{value:'All granted',tone:'ok'})],'Once granted, Claire can read and write this data directly; without it, she still goes through each app interface.'))
+ +lab('While operating')+rel(pin(4,18),card([r('phone','Auto-skip splash ads',{right:sw(true)})]));
+const beforeMissing=lab('Status')+card(statusRows(false))
+ +lab('Phone data')+rel(pin(3,26),card([r('shield','Grant all at once',{sub:'Not granted: SMS, call log, contacts',value:'8/11',tone:'warn'})],'Once granted, Claire can read and write this data directly; without it, she still goes through each app interface.'))
+  +lab('During operation')+card([r('phone','Auto-skip splash ads',{right:sw(true)})]);
 
-const DATA='短信、通话记录、联系人等 11 项';
-const after=lab('Mika 怎么操作手机')+card(statusRows(true))
- +lab('手机数据')+card([r('data','手机数据',{sub:DATA,value:'可以直接读',hl:true})]);
-const afterOff=lab('Mika 怎么操作手机')+card(statusRows(false))
- +lab('手机数据')+card([r('data','手机数据',{sub:'先连上内置助手，才能直接读',chev:true,hl:true})]);
-const afterLack=lab('Mika 怎么操作手机')+card(statusRows(true))
- +lab('手机数据')+card([r('data','手机数据',{sub:'短信、通话记录、联系人等 10 项',value:'可以直接读',hl:true})]);
+const DATA='11 items including SMS, call log, contacts';
+const after=lab('How Claire operates the phone')+card(statusRows(true))
+ +lab('Phone data')+card([r('data','Phone data',{sub:DATA,value:'Direct read',hl:true})]);
+const afterOff=lab('How Claire operates the phone')+card(statusRows(false))
+ +lab('Phone data')+card([r('data','Phone data',{sub:'Connect the built-in assistant first to read directly',chev:true,hl:true})]);
+const afterLack=lab('How Claire operates the phone')+card(statusRows(true))
+ +lab('Phone data')+card([r('data','Phone data',{sub:'SMS, call log, contacts and more — 10 items',value:'Can read directly',hl:true})]);
 
 document.getElementById('page').innerHTML=
- col('现在 · 都授好了','按钮和状态挤在一行，点了没反应',phone('手机操作',before))
- +col('现在 · 内置助手没连','点了白点；缺的几项标成橙色',phone('手机操作',beforeMissing))
- +col('改后 · 内置助手连着','两组；权限在后台已补齐',phone('手机操作',after))
- +col('改后 · 内置助手没连','写清要先连，点了去内置助手页',phone('手机操作',afterOff))
- +col('改后 · 这台手机没有健康数据','只数这台手机有的，没有的不提',phone('手机操作',afterLack));
+ col('Now · All granted','Button and status crammed on one line, tapping does nothing',phone('Phone operations',before))
+ +col('Now · Built-in assistant not connected','Tapping does nothing; missing items marked in orange',phone('Phone operations',beforeMissing))
+ +col('After · Built-in assistant connected','Two groups; permissions already filled in the background',phone('Phone operations',after))
+ +col('After · Built-in assistant not connected','Clearly states to connect first; tapping goes to the built-in assistant page',phone('Phone operations',afterOff))
+ +col('After · This phone has no health data','Counts only what this phone has; omits what it lacks',phone('Phone operations',afterLack));
 
 document.getElementById('work').innerHTML=
- col('任务运行 › 操作时','开屏广告开关接在「直接操作小画面」后面',phone('任务运行',lab('操作时')+card([
-   r('sun','屏幕保持常亮',{right:sw(true)}),
-   r('mute','被操作的 App 静音',{right:sw(true)}),
-   r('spark','关掉系统动画',{sub:'整台手机生效，做完还原',right:sw(false)}),
-   r('touch','直接操作小画面',{sub:'在对话里的小窗上点、滑',right:sw(true)}),
-   r('skip','自动跳过开屏广告',{right:sw(true),hl:true}),
-   r('phone','同时操作手机',{value:'− 2 个 +'}),
+ col('Task run › While operating','Splash ad toggle follows "Directly operate small screen"',phone('Task run',lab('While operating')+card([
+    r('sun','Keep screen on',{right:sw(true)}),
+    r('mute','Mute the app being operated',{right:sw(true)}),
+    r('spark','Turn off system animations',{sub:'Applies to the whole phone, restored when done',right:sw(false)}),
+    r('touch','Operate the mini window directly',{sub:'Tap and swipe on the small window in the chat',right:sw(true)}),
+    r('skip','Auto-skip splash ads',{right:sw(true),hl:true}),
+    r('phone','Operate phones simultaneously',{value:'− 2 +'}),
  ])));
 </script>
 </body></html>

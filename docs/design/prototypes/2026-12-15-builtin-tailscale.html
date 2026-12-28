@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>远程连接：内置 Tailscale（免服务器）</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Remote connection: built-in Tailscale (no server needed)</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -57,98 +57,98 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
 </defs></svg>
 
-<h1>远程连接：内置 Tailscale，不用买服务器</h1>
-<p class="lead">现在远程连 Mika 要自己租服务器、买域名、用 Docker 部署网关。改后远程页先选连法：<b>用 Tailscale</b>（新的，默认推荐）或 <b>自建网关</b>（现有的，保持不变）。<br>
-选 Tailscale 时，Mika 在手机里跑一个 Tailscale 节点：用户登录自己的免费 Tailscale 账号，在 Tailscale 网页上点一下「Enable Funnel」，手机就有了一个公网 https 地址（形如 <code>https://mika.tailxxxx.ts.net</code>）。后面的东西全部沿用：电脑上的 MCP 客户端照样复制配置，网页版 AI 照样用授权码。<br>
-已在 Honor（电信 Wi-Fi，无代理）实测：登录、开 Funnel、从国内和国外经公网访问手机都通，每次请求约 2–3 秒（含建立加密）。红虚线是新的。</p>
+<h1>Remote connection: built-in Tailscale, no server to buy</h1>
+<p class="lead">Right now, connecting to Claire remotely means renting your own server, buying a domain, and deploying a gateway with Docker. After the change, the Remote page first asks you to pick a connection method: <b>Use Tailscale</b> (new, recommended by default) or <b>Self-hosted gateway</b> (existing, unchanged).<br>
+When you choose Tailscale, Claire runs a Tailscale node inside the phone: the user signs in with their own free Tailscale account, clicks "Enable Funnel" once on the Tailscale website, and the phone gets a public https address (of the form <code>https://mika.tailxxxx.ts.net</code>). Everything after that stays the same: the MCP client on the computer copies the config as before, and the web AI still uses the authorization code.<br>
+Tested on an Honor phone (China Telecom Wi-Fi, no proxy): signing in, enabling Funnel, and accessing the phone over the public internet from both inside and outside China all work; each request takes about 2–3 seconds (including establishing encryption). Red dashed lines are new.</p>
 
 <section>
-<h2>用户要做的事</h2>
+<h2>What the user needs to do</h2>
 <table>
-<tr><th>步骤</th><th>在哪</th><th>做什么</th></tr>
-<tr><td>1</td><td>手机：设置 › 连接电脑 › 更多 › 远程</td><td>点「去登录」（「用 Tailscale」和「允许远程访问」都已默认选好）</td></tr>
-<tr><td>2</td><td>浏览器（Mika 自动打开）</td><td>登录 Tailscale（可用 GitHub、Google、Microsoft 账号，免费）</td></tr>
-<tr><td>3</td><td>浏览器（Mika 自动打开）</td><td>点「Enable Funnel」，一下</td></tr>
-<tr><td>4</td><td>手机</td><td>出现地址，复制给电脑上的 AI，或粘贴到网页版 AI 的「添加连接器」</td></tr>
+<tr><th>Step</th><th>Where</th><th>What to do</th></tr>
+<tr><td>1</td><td>Phone: Settings › Connect to computer › More › Remote</td><td>Tap "Sign in" ("Use Tailscale" and "Allow remote access" are already selected by default)</td></tr>
+<tr><td>2</td><td>Browser (opened automatically by Claire)</td><td>Sign in to Tailscale (you can use a GitHub, Google, or Microsoft account; it's free)</td></tr>
+<tr><td>3</td><td>Browser (opened automatically by Claire)</td><td>Click "Enable Funnel" — just once</td></tr>
+<tr><td>4</td><td>Phone</td><td>An address appears; copy it to the AI on your computer, or paste it into "Add connector" in the web AI</td></tr>
 </table>
 </section>
 
 <section>
-<h2>手机：远程页的三个状态</h2>
-<p class="notes">顶部新加「连法」二选一。「允许远程访问」和「允许远程唤醒和解锁」都默认开着，进来就开始连，不用先找开关。选 Tailscale 时，开关下面那一行随状态变：没登录给「登录 Tailscale」，没开公网给「开启公网访问」，都好了给地址。登录和开公网都打开浏览器，回到 Mika 自动刷新。「网页版 AI」一组和上一版相同，地址换成 Tailscale 的。</p>
+<h2>Phone: the three states of the Remote page</h2>
+<p class="notes">A new two-option "Connection method" choice at the top. Both "Allow remote access" and "Allow remote wake and unlock" are on by default, so it starts connecting as soon as you open it — no need to look for a switch first. When Tailscale is selected, the line under the switch changes with the state: "Sign in to Tailscale" if not signed in, "Turn on public access" if public access is off, and the address once both are done. Signing in and turning on public access both open the browser, and coming back to Claire refreshes automatically. The "Web AI" group is the same as the previous version, with the address changed to Tailscale's.</p>
 <div class="pair">
 
-<div class="col"><div class="cap">① 第一次进来</div><div class="capsub">「允许远程访问」默认开着，直接等登录</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>远程</div><div class="pg">
+<div class="col"><div class="cap">① First time in</div><div class="capsub">"Allow remote access" is on by default, so it just waits for sign-in</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Remote</div><div class="pg">
 <div class="seg"><span class="on">MCP</span><span>CLI / Skill</span></div>
-<div class="tag">新加</div>
-<div class="lab">连法</div>
+<div class="tag">New</div>
+<div class="lab">Connection method</div>
 <div class="card hl">
-<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">用 Tailscale</div><div class="sub">不用服务器和域名。需要一个免费的 Tailscale 账号。</div></div></div>
-<div class="row"><div class="radio"></div><div class="tx"><div class="tt">自建网关</div><div class="sub">部署在自己的服务器上，见部署说明。</div></div></div>
+<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">Use Tailscale</div><div class="sub">No server or domain needed. You need a free Tailscale account.</div></div></div>
+<div class="row"><div class="radio"></div><div class="tx"><div class="tt">Self-hosted gateway</div><div class="sub">Deployed on your own server; see the deployment guide.</div></div></div>
 </div>
 <div style="height:12px"></div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">允许远程访问</div><div class="sub">等你登录 Tailscale</div></div><div class="sw"></div></div>
-<div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">登录 Tailscale</div><div class="sub">在浏览器里登录或注册（免费），这台手机会加入你的 Tailscale 网络。</div></div></div>
-<div class="acts"><div class="btn">去登录</div></div>
+<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">Allow remote access</div><div class="sub">Waiting for you to sign in to Tailscale</div></div><div class="sw"></div></div>
+<div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">Sign in to Tailscale</div><div class="sub">Sign in or sign up in your browser (free), and this phone joins your Tailscale network.</div></div></div>
+<div class="acts"><div class="btn">Sign in</div></div>
 </div>
-<div class="foot">claude.ai、ChatGPT 和外面的电脑会经公网找到这台手机；每个请求仍要访问令牌或授权。不想要可以关掉。</div>
+<div class="foot">claude.ai, ChatGPT, and outside computers can reach this phone over the public internet; every request still needs an access token or authorization. Turn it off if you don't want this.</div>
 </div></div></div>
 
-<div class="col"><div class="cap">② 要开公网</div><div class="capsub">登录好了，Funnel 还没开</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>远程</div><div class="pg">
+<div class="col"><div class="cap">② Enable public access</div><div class="capsub">Signed in, but Funnel is not on yet</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Remote</div><div class="pg">
 <div class="seg"><span class="on">MCP</span><span>CLI / Skill</span></div>
-<div class="lab">连法</div>
+<div class="lab">Connection method</div>
 <div class="card">
-<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">用 Tailscale</div></div></div>
-<div class="row"><div class="radio"></div><div class="tx"><div class="tt">自建网关</div></div></div>
+<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">Use Tailscale</div></div></div>
+<div class="row"><div class="radio"></div><div class="tx"><div class="tt">Self-hosted gateway</div></div></div>
 </div>
 <div style="height:12px"></div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">允许远程访问</div><div class="sub">已登录 wangzan101@github，还差公网访问</div></div><div class="sw"></div></div>
-<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">开启公网访问</div><div class="sub">在打开的网页上点「Enable Funnel」。只要做一次。</div></div></div>
-<div class="acts"><div class="btn">去开启</div></div>
+<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">Allow remote access</div><div class="sub">Signed in as wangzan101@github, just need public access</div></div><div class="sw"></div></div>
+<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">Enable public access</div><div class="sub">On the page that opens, click “Enable Funnel”. Only needs to be done once.</div></div></div>
+<div class="acts"><div class="btn">Turn it on</div></div>
 </div>
 </div></div></div>
 
-<div class="col"><div class="cap">③ 就绪</div><div class="capsub">之后每次打开都是这样</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>远程</div><div class="pg">
+<div class="col"><div class="cap">③ Ready</div><div class="capsub">This is how it looks every time you open it from now on</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Remote</div><div class="pg">
 <div class="seg"><span class="on">MCP</span><span>CLI / Skill</span></div>
-<div class="lab">连法</div>
+<div class="lab">Connection</div>
 <div class="card">
-<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">用 Tailscale</div></div></div>
-<div class="row"><div class="radio"></div><div class="tx"><div class="tt">自建网关</div></div></div>
+<div class="row"><div class="radio on"></div><div class="tx"><div class="tt">Use Tailscale</div></div></div>
+<div class="row"><div class="radio"></div><div class="tx"><div class="tt">Self-hosted gateway</div></div></div>
 </div>
 <div style="height:12px"></div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">允许远程访问</div><div class="sub">已连上，等待请求</div></div><div class="sw"></div></div>
-<div class="row hl"><div class="sp"></div><div class="tx"><div class="tt">允许远程唤醒和解锁</div><div class="sub">手机锁着屏时，AI 也能亮屏、解锁后接着操作。</div></div><div class="sw"></div></div>
-<div class="row"><div class="sp"></div><div class="tx"><div class="tt">地址</div><div class="mono">https://mika.tail9bf8a8.ts.net/mcp</div></div></div>
-<div class="acts"><div class="btn">复制 MCP 地址</div><div class="btn t">复制配置</div></div>
-<div class="acts" style="padding-top:0"><div class="btn x">退出 Tailscale</div></div>
+<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">Allow remote access</div><div class="sub">Connected, waiting for requests</div></div><div class="sw"></div></div>
+<div class="row hl"><div class="sp"></div><div class="tx"><div class="tt">Allow remote wake and unlock</div><div class="sub">Even when the phone screen is locked, AI can wake the screen, unlock it, and keep going.</div></div><div class="sw"></div></div>
+<div class="row"><div class="sp"></div><div class="tx"><div class="tt">Address</div><div class="mono">https://mika.tail9bf8a8.ts.net/mcp</div></div></div>
+<div class="acts"><div class="btn">Copy MCP address</div><div class="btn t">Copy config</div></div>
+<div class="acts" style="padding-top:0"><div class="btn x">Sign out of Tailscale</div></div>
 </div>
-<div class="lab">网页版 AI（claude.ai、ChatGPT 等）</div>
+<div class="lab">Web AI (claude.ai, ChatGPT, etc.)</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">授权码</div><div class="sub">AI 弹出授权页时输入。用一次就换。</div></div><div class="code">160 557</div></div>
-<div class="acts"><div class="btn t">换一个</div></div>
+<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Authorization code</div><div class="sub">Enter it when AI shows the authorization page. It changes after each use.</div></div><div class="code">160 557</div></div>
+<div class="acts"><div class="btn t">New code</div></div>
 </div>
-<div class="foot">在 AI 的「添加连接器」里粘贴上面的地址，弹出的授权页里输入授权码。</div>
+<div class="foot">Paste the address above into AI's "Add connector", then enter the authorization code on the authorization page that appears.</div>
 </div></div></div>
 </div>
-<p class="notes" style="margin-top:14px">③ 里把上一版「网页版 AI」组里单独的「连接地址」行去掉了，和上面的「复制 MCP 地址」是同一个地址，不再重复。</p>
+<p class="notes" style="margin-top:14px">In ③, the separate "Connection address" row in the previous version's "Web AI" group has been removed; it's the same address as "Copy MCP address" above, so it's no longer duplicated.</p>
 </section>
 
 <section>
-<h2>怎么实现（不涉及界面的部分）</h2>
+<h2>How it's implemented (non-UI parts)</h2>
 <table>
-<tr><th>哪里</th><th>做什么</th></tr>
-<tr><td>手机里的网关</td><td>把现有网关程序（companions/relay）编成安卓版随安装包发（约 22 MB，arm64）。它在手机里跑：一头是 Tailscale 的公网 https 入口，一头只在本机 127.0.0.1 上等 Mika 连进来。Mika 用和自建网关完全相同的通道连它，所以授权、令牌、唤醒解锁开关、网页版 AI 全部沿用，不另写一套。</td></tr>
-<tr><td>安卓网络</td><td>安卓不让普通程序读网卡和 DNS，由 Mika 把当前网络、DNS 告诉它，切 Wi-Fi/流量时更新（参考 droidpod 的做法，MIT 许可，署名）。</td></tr>
-<tr><td>登录状态</td><td>Tailscale 的登录状态存在 Mika 自己的目录里；「退出 Tailscale」清掉它，网页版 AI 的授权一并撤销。</td></tr>
-<tr><td>构建</td><td>Gradle 里加一步用 Go 交叉编译（CI 已经装了 Go，跑网关测试用）。</td></tr>
-<tr><td>默认值</td><td>远程访问和唤醒解锁都改成默认开。唤醒解锁不再要求同时打开「允许远程亮屏与解锁」，这一个开关说了算。已经手动关掉的用户保持关。</td></tr>
-<tr><td>不变</td><td>自建网关、USB、Wi-Fi 连法都照旧。</td></tr>
+<tr><th>Where</th><th>What it does</th></tr>
+<tr><td>Gateway on the phone</td><td>Compile the existing gateway program (companions/relay) as an Android build and ship it in the installer (about 22 MB, arm64). It runs on the phone: one end is the Tailscale public https entry point, the other only listens on local 127.0.0.1 for Claire to connect. Claire connects to it through exactly the same channel as a self-hosted gateway, so authorization, tokens, the wake-and-unlock switch, and Web AI are all reused, with no separate implementation.</td></tr>
+<tr><td>Android networking</td><td>Android doesn't let ordinary apps read network interfaces or DNS, so Claire tells it the current network and DNS, updating when switching between Wi-Fi/mobile data (following droidpod's approach, MIT license, with attribution).</td></tr>
+<tr><td>Login state</td><td>Tailscale's login state is stored in Claire's own directory; "Sign out of Tailscale" clears it and revokes the Web AI authorization as well.</td></tr>
+<tr><td>Build</td><td>Add a Go cross-compilation step in Gradle (CI already has Go installed for running gateway tests).</td></tr>
+<tr><td>Defaults</td><td>Remote access and wake-and-unlock both default to on. Wake-and-unlock no longer requires "Allow remote screen wake and unlock" to be on at the same time; this single switch is what counts. Users who have already turned it off manually stay off.</td></tr>
+<tr><td>Unchanged</td><td>Self-hosted gateway, USB, and Wi-Fi connections all work as before.</td></tr>
 </table>
 </section>
 </body></html>

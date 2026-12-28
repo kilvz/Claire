@@ -52,7 +52,7 @@ class DeviceAccessSettingsTest {
         assertNull(settings().credential())
     }
 
-    /** 一个开关管本机和远程;两个占位仍互不通:远程占位不挡本机占位,本机占位也只放一次且随重启存活。 */
+    /** One switch governs both local and remote; the two latches still don't unlock each other: a remote latch doesn't block the local one, and the local latch allows only one attempt and survives restarts. */
     @Test fun oneSwitchServesBothSourcesWithSeparateAttemptLatches() {
         val s = settings(); s.setCredential(CredentialKind.Pin, "123456")
         s.setEnabled(false)
@@ -70,7 +70,7 @@ class DeviceAccessSettingsTest {
         fresh.credential()!!.use { assertFalse(fresh.beginAttempt(it)) }
     }
 
-    /** 旧文件是远程、本机两个开关:任一开着或存过锁屏密码就算开,两个都关、没存密码的保持关。 */
+    /** Old files have two switches, remote and local: enabled if either is on or a lock-screen password was stored; stays off when both are off and no password was stored. */
     @Test fun oldTwoSwitchFilesMigrateToTheOneSwitch() {
         fun old(remote: Boolean, local: Boolean, pin: Boolean): Boolean {
             val o = buildString {
@@ -95,7 +95,7 @@ class DeviceAccessSettingsTest {
         assertNull(settings().credential())
     }
 
-    /** 「锁屏时在虚拟屏上办」默认开、随重启存活,与「亮屏和解锁」互不带动。 */
+    /** "Run on virtual display while locked" defaults to on, persists across restarts, and is independent of "screen on and unlocked". */
     @Test fun virtualDisplayWhileLockedPersistsIndependently() {
         val s = settings()
         assertTrue(s.config.value.virtualDisplayWhileLocked)
@@ -107,7 +107,7 @@ class DeviceAccessSettingsTest {
         assertFalse(s.enabled)
     }
 
-    /** 0.1.66 留下的「默认关 false」旧文件,升级后按默认开处理;迁过之后用户主动关才保存成关。 */
+    /** Old files from 0.1.66 with "default off false" are treated as default on after upgrade; only after migration, when the user explicitly turns it off, is off saved. */
     @Test fun virtualDisplayWhileLockedMigratesOldDefaultOffToOn() {
         fun oldWithFalse(): DeviceAccessSettings {
             val o = """{"unlock":true,"virtual_display_while_locked":false,"blocked":false,"local_blocked":false,"revision":""}"""

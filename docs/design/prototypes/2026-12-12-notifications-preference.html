@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>通知：当成一个偏好项</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Notifications: as a preference item</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -50,37 +50,37 @@ svg.red{stroke:#C4352B}svg.amber{stroke:#C2700F}
 .notes h4{font-size:15px;margin:18px 0 4px}
 .notes li{margin-left:18px}
 </style></head><body>
-<h1>通知：当成一个偏好项</h1>
-<p class="lead">通知不挡任何任务，是用户可以自己选的偏好。现在关掉通知后，同一件事在三处用「出问题了」的语气重复提示：设置首页顶上的警告卡、偏好里红色的「已关闭」、通知页里一整页的「已关闭」。改后只在通知页放一个「允许通知」开关，别处跟其他偏好项一样安静。被系统调成「不弹出」的情况也按同一个思路处理。黄底是改过的地方。</p>
+<h1>Notifications: treat as a preference</h1>
+<p class="lead">Notifications don't block any task; they're a preference the user can choose. Right now, after turning notifications off, the same thing is repeated in three places in an "something's wrong" tone: the warning card at the top of the settings home, the red "Off" in preferences, and a whole page of "Off" on the notifications page. After the change, only the notifications page has an "Allow notifications" switch; everywhere else stays quiet like the other preferences. The case where the system sets it to "don't pop up" is handled the same way. Yellow background marks what changed.</p>
 
-<h2>1. 设置首页（通知关着）</h2>
-<p class="sub2">现在：最顶上多出一张带感叹号的卡片，和「没有模型」「无障碍没开」这类挡住任务的问题共用一个位置；偏好里「通知」的值是红色。改后：顶上那张卡片只留给挡住任务的问题，通知不进去；「通知」一行和悬浮胶囊、自动归档关着时一样，显示灰色「已关闭」。</p>
+<h2>1. Settings home (notifications off)</h2>
+<p class="sub2">Now: an extra card with an exclamation mark appears at the very top, sharing a spot with task-blocking problems like "No model" and "Accessibility off"; the "Notifications" value in preferences is red. After: the top card is reserved only for task-blocking problems, and notifications don't go there; the "Notifications" row shows a gray "Off", just like when the floating capsule or auto-archive is off.</p>
 <div class="row" id="home"></div>
 
-<h2>2. 通知页（通知关着）</h2>
-<p class="sub2">现在：红色铃铛的「通知总开关」配「去打开」；下面三类通知都写「已关闭」，其实它们没关，是总开关关了，点进去系统页也改不了；底下一句「点一项打开它的系统设置」这时候是误导；免打扰的开关这时也没有意义。改后：只有一个「允许通知」开关和一句说明，打开后其他项才出现。</p>
+<h2>2. Notifications page (notifications off)</h2>
+<p class="sub2">Now: a red bell "Notifications master switch" paired with "Turn on"; the three notification types below all say "Off", but they aren't off — the master switch is off, and tapping into the system page can't change it either; the line at the bottom "Tap an item to open its system settings" is misleading at this point; the Do Not Disturb switch is meaningless here too. After: just one "Allow notifications" switch and a line of explanation; the other items appear only after it's turned on.</p>
 <div class="row" id="off"></div>
 
-<h2>3. 通知页（通知开着）</h2>
-<p class="sub2">总开关从「通知总开关 · 已允许」换成同一个开关，开着。点它跳到系统的 Mika 通知设置：App 不能自己撤销通知权限，关只能在系统里关。三类通知和免打扰照旧。</p>
+<h2>3. Notifications page (notifications on)</h2>
+<p class="sub2">The master switch changes from "Notifications master switch · Allowed" to the same switch, on. Tapping it jumps to the system's Claire notification settings: the app can't revoke its own notification permission — it can only be turned off in the system. The three notification types and Do Not Disturb stay as they are.</p>
 <div class="row" id="on"></div>
 
-<h2>4. 「需要你处理」不弹出时</h2>
-<p class="sub2">通知开着，但系统把「需要你处理」调成只进通知栏。现在：设置首页顶上出现一张卡片，下面是一大段说明加一整条系统设置路径。改后：顶上不出卡片；首页「通知」一行写「有 1 项不会弹出」（黄色，和现在一样）；通知页那一行标黄色「只进通知栏」，下面一行字说清楚去系统里改什么，点这一行直接跳到它的系统设置页。</p>
+<h2>4. When “Needs your attention” doesn't pop up</h2>
+<p class="sub2">Notifications are on, but the system has set “Needs your attention” to notification bar only. Now: a card appears at the top of the Settings home page, followed by a long explanation and a full system settings path. After: no card at the top; the “Notifications” row on the home page says “1 item won't pop up” (yellow, same as now); the row on the Notifications page is marked yellow “Notification bar only”, with a line below explaining what to change in system settings, and tapping that row jumps straight to its system settings page.</p>
 <div class="row" id="lowered"></div>
 
 <div class="notes">
-<h4>点「允许通知」开关时</h4>
+<h4>When tapping the “Allow notifications” switch</h4>
 <ul>
-<li>安卓 13 及以上：弹系统的授权框；允许后页面直接变成「开着」的样子。</li>
-<li>安卓 12 及以下，或者以前拒绝过、系统不再弹框：跳到系统里 Mika 的通知设置页，回来时按实际状态刷新。</li>
-<li>开着时点开关：跳到系统里 Mika 的通知设置页。</li>
+<li>Android 13 and above: the system permission dialog appears; after allowing, the page immediately becomes the “on” state.</li>
+<li>Android 12 and below, or if it was denied before and the system no longer shows the dialog: jump to Claire's notification settings page in system settings, and refresh according to the actual state on return.</li>
+<li>Tapping the switch while it's on: jump to Claire's notification settings page in system settings.</li>
 </ul>
-<h4>不变的</h4>
+<h4>Unchanged</h4>
 <ul>
-<li>聊天页、任务卡片里本来就不因为通知没开而拦任务，这次也不加提示。</li>
-<li>三类通知各自的系统设置入口、安卓 16 的「实时任务更新」、定时任务免打扰的时段设置都不变。</li>
-<li>设置搜索照旧能搜到「通知」。</li>
+<li>The chat page and task cards never blocked tasks because notifications were off, and no prompt is added this time either.</li>
+<li>The system settings entry points for each of the three notification types, Android 16's "Live Updates", and the do-not-disturb time window for scheduled tasks all stay unchanged.</li>
+<li>Settings search still finds "Notifications" as before.</li>
 </ul>
 </div>
 
@@ -103,47 +103,47 @@ const lab=t=>`<div class="lab">${t}</div>`;
 const gap='<div class="gap"></div>';
 const phone=(title,body)=>`<div class="phone"><div class="top">${title}</div>${body}</div>`;
 const col=(h,cap,ph)=>`<div class="col"><h3>${h}</h3>${ph}${cap?`<div class="cap">${cap}</div>`:''}</div>`;
-const search='<div class="search">'+ic('search').replace('<svg','<svg style="stroke:#A0A1A8"')+'搜索设置</div>';
+const search='<div class="search">'+ic('search').replace('<svg','<svg style="stroke:#A0A1A8"')+'Search settings</div>';
 const stateCard=(title,detail,btn)=>`<div class="card"><div class="state"><div class="bang">!</div><div class="t"><b>${title}</b><small>${detail}</small></div><div class="pill">${btn}</div></div></div>${gap}`;
-const modelCard=card([r('spark','模型',{value:'DeepSeek',chev:1}),r('search','网页搜索',{value:'You.com',chev:1})]);
-const prefs=(notif)=>lab('偏好')+card([
-  r('moon','任务运行',{chev:1}),
-  r('circle','悬浮胶囊',{value:'已关闭',chev:1}),
-  r('globe','语言与外观',{value:'跟随系统',chev:1}),
-  r('user','人格',{value:'默认',chev:1}),
+const modelCard=card([r('spark','Model',{value:'DeepSeek',chev:1}),r('search','Web search',{value:'You.com',chev:1})]);
+const prefs=(notif)=>lab('Preferences')+card([
+  r('moon','Task runs',{chev:1}),
+  r('circle','Floating capsule',{value:'Off',chev:1}),
+  r('globe','Language & appearance',{value:'Follow system',chev:1}),
+  r('user','Persona',{value:'Default',chev:1}),
   notif,
 ]);
-const quiet=on=>card([r('mute','定时任务免打扰',{right:sw(on)})]);
-const channels=(lvl,hl)=>lab('任务通知')+card([
-  r(null,'需要你处理',{sub:lvl[3]||'需要你接管、确认、回答时',value:lvl[0],tone:lvl[4]||'',chev:1,hl:hl}),
-  r(null,'任务结果',{sub:'任务做完时',value:lvl[1],chev:1}),
-  r(null,'任务进度',{sub:'任务进行中，一直显示在通知栏',value:lvl[2],chev:1}),
-],'点一项打开它的系统设置，在那里改弹出和响铃。');
+const quiet=on=>card([r('mute','Quiet hours for scheduled tasks',{right:sw(on)})]);
+const channels=(lvl,hl)=>lab('Task notifications')+card([
+  r(null,'Needs your input',{sub:lvl[3]||'When you need to take over, confirm, or answer',value:lvl[0],tone:lvl[4]||'',chev:1,hl:hl}),
+  r(null,'Task results',{sub:'When a task finishes',value:lvl[1],chev:1}),
+  r(null,'Task progress',{sub:'While a task is running, always shown in the notification bar',value:lvl[2],chev:1}),
+ ],'Tap an item to open its system settings, where you can change pop-ups and ringing.');
 
-// 1. 首页
+// 1. Home
 document.getElementById('home').innerHTML=
- col('现在','顶上的警告卡和红色「已关闭」',phone('设置',search+stateCard('通知未允许','会看不到进度和「需要你」提醒','允许')+lab('模型')+modelCard+prefs(r('bell','通知',{value:'已关闭',tone:'bad',chev:1}))))+
- col('改后','顶上没有卡片；「通知」一行灰色「已关闭」',phone('设置',search+lab('模型')+modelCard+prefs(r('bell','通知',{value:'已关闭',chev:1,hl:1}))));
+ col('Now','Warning card at the top and red "Off"',phone('Settings',search+stateCard('Notifications not allowed','You will not see progress or "Needs you" alerts','Allow')+lab('Model')+modelCard+prefs(r('bell','Notifications',{value:'Off',tone:'bad',chev:1}))))+
+ col('After','No card at the top; the "Notifications" row shows a grey "Off"',phone('Settings',search+lab('Model')+modelCard+prefs(r('bell','Notifications',{value:'Off',chev:1,hl:1}))));
 
-// 2. 关着
-const offNow=card([r('bell','通知总开关',{icls:'red',value:'去打开',tone:'link'})])+channels(['已关闭','已关闭','已关闭'])+gap+quiet(false);
-const offNew=`<div class="hl" style="padding:2px 0 10px;margin:0 0">`+card([r('bell','允许通知',{right:sw(false)})])+`<div class="note">打开后，需要你确认、回答或任务做完时会提醒你。</div></div>`;
-const sysDialog=`<div class="dim"></div><div class="sys"><div class="ic">${ic('bell')}</div><b>要允许「Mika」<br>向您发送通知吗？</b><div class="btn">允许</div><div class="btn">不允许</div><div class="tag">系统弹框（安卓 13 及以上）</div></div>`;
+// 2. Off
+const offNow=card([r('bell','Notification master switch',{icls:'red',value:'Turn on',tone:'link'})])+channels(['Off','Off','Off'])+gap+quiet(false);
+const offNew=`<div class="hl" style="padding:2px 0 10px;margin:0 0">`+card([r('bell','Allow notifications',{right:sw(false)})])+`<div class="note">When on, Claire will alert you when you need to confirm, answer, or a task finishes.</div></div>`;
+const sysDialog=`<div class="dim"></div><div class="sys"><div class="ic">${ic('bell')}</div><b>Allow "Claire"<br>to send you notifications?</b><div class="btn">Allow</div><div class="btn">Don't allow</div><div class="tag">System dialog (Android 13 and above)</div></div>`;
 document.getElementById('off').innerHTML=
- col('现在','一整页的「已关闭」，底下的说明这时用不上',phone('通知',offNow))+
- col('改后','一个开关、一句说明',phone('通知',offNew))+
- col('改后 · 点开关','安卓 13 及以上弹系统授权框；更早的版本或系统不再弹框时，跳到系统通知设置',phone('通知',offNew+sysDialog));
+ col('Now','A whole page of "Off"; the explanation below is useless here',phone('Notifications',offNow))+
+  col('After','One switch, one line of explanation',phone('Notifications',offNew))+
+  col('After · Tap switch','Android 13+ shows the system permission dialog; on older versions or when the system no longer shows it, jump to system notification settings',phone('Notifications',offNew+sysDialog));
 
-// 3. 开着
+// 3. On
 document.getElementById('on').innerHTML=
- col('现在','',phone('通知',card([r('bell','通知总开关',{value:'已允许',chev:0})])+channels(['会弹出','会弹出','只进通知栏'])+gap+quiet(false)))+
- col('改后','总开关换成开着的开关，其余照旧',phone('通知',card([r('bell','允许通知',{right:sw(true),hl:1})])+channels(['会弹出','会弹出','只进通知栏'])+gap+quiet(false)));
+  col('Now','',phone('Notifications',card([r('bell','Notification master switch',{value:'Allowed',chev:0})])+channels(['Pop up','Pop up','Notification bar only'])+gap+quiet(false)))+
+ col('After','Master switch becomes an on switch; the rest unchanged',phone('Notifications',card([r('bell','Allow notifications',{right:sw(true),hl:1})])+channels(['Pop up','Pop up','Notification bar only'])+gap+quiet(false)));
 
-// 4. 被调低
-const longBody='要你接手或同意时，这类通知现在只安静地进通知栏，容易错过。点「去打开」，打开「在屏幕上弹出」。\n系统设置 › 应用 › Mika › 通知 › 需要你处理 › 在屏幕上弹出（有的系统叫「横幅」「悬浮通知」）';
+// 4. Turned down
+const longBody='When you need to take over or approve, these notifications now quietly go to the notification bar and are easy to miss. Tap "Open", then turn on "Pop up on screen".\nSystem settings › Apps › Claire › Notifications › Needs your attention › Pop up on screen (some systems call it "Banner" or "Floating notification")';
 document.getElementById('lowered').innerHTML=
- col('现在 · 设置首页','顶上一大段说明和完整路径',phone('设置',search+stateCard('「需要你处理」的通知不会弹出',longBody,'去打开')+lab('模型')+modelCard+prefs(r('bell','通知',{value:'有 1 项不会弹出',tone:'warn',chev:1}))))+
- col('改后 · 设置首页','顶上没有卡片；「通知」一行照旧提示',phone('设置',search+lab('模型')+modelCard+prefs(r('bell','通知',{value:'有 1 项不会弹出',tone:'warn',chev:1,hl:1}))))+
- col('改后 · 通知页','那一行自己说清楚，点它去系统里改',phone('通知',card([r('bell','允许通知',{right:sw(true)})])+channels(['只进通知栏','会弹出','只进通知栏','不会弹出，容易错过。点这里打开「在屏幕上弹出」','warn'],1)+gap+quiet(false)));
+  col('Now · Settings home','A large explanation and full path at the top',phone('Settings',search+stateCard('"Needs your attention" notifications will not pop up',longBody,'Open')+lab('Model')+modelCard+prefs(r('bell','Notifications',{value:'1 item will not pop up',tone:'warn',chev:1}))))+
+  col('After · Settings home','No card at the top; the "Notifications" row still shows the hint',phone('Settings',search+lab('Model')+modelCard+prefs(r('bell','Notifications',{value:'1 item will not pop up',tone:'warn',chev:1,hl:1}))))+
+  col('After · Notifications page','That row explains itself; tap it to change it in the system',phone('Notifications',card([r('bell','Allow notifications',{right:sw(true)})])+channels(['Notification bar only','Pop up','Notification bar only','Will not pop up, easy to miss. Tap here to turn on "Pop up on screen"','warn'],1)+gap+quiet(false)));
 </script>
 </body></html>

@@ -105,7 +105,7 @@ class TaskProgressTest {
         assertEquals(1, tracker.stale)
         assertFalse(seen("第 2 条", Verb.Scroll))
         assertEquals(0, tracker.stale)
-        // 滚动、滑动没读到新内容不算一次:列表还在加载、滚到底换方向都是正常的长滚动
+        // Scrolling or swiping without reading new content doesn't count: a list still loading or reversing direction at the bottom are both normal long scrolls
         repeat(NewDataTracker.LIMIT * 2) { assertFalse(seen("第 2 条", Verb.Scroll)); assertFalse(seen("第 2 条", Verb.Swipe)) }
         assertEquals(0, tracker.stale)
         repeat(NewDataTracker.LIMIT - 1) { assertFalse(seen("第 2 条")) }
@@ -125,14 +125,14 @@ class TaskProgressTest {
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertEquals(1, tracker.stale)
-        // 命令跑出新结果、子 Agent 交回新成果:任务仍在推进,不能算进连续的采集重复
+        // A command producing new results or a sub-agent returning new output: the task is still progressing, so it must not count toward consecutive collection repeats
         assertFalse(tracker.after(Verb.RunCommand, exec("测试 1 通过")))
         assertEquals(0, tracker.stale)
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertEquals(1, tracker.stale)
         assertFalse(tracker.after(Verb.SpawnAgent, exec("子 Agent:检查完成")))
         assertEquals(0, tracker.stale)
-        // 重复的采集结果仍然累计
+        // Repeated collection results still accumulate
         repeat(NewDataTracker.LIMIT - 1) { assertFalse(tracker.after(Verb.Observe, exec("第 1 条"))) }
         assertTrue(tracker.after(Verb.Observe, exec("第 1 条")))
         assertEquals(NewDataTracker.LIMIT, tracker.stale)
@@ -144,7 +144,7 @@ class TaskProgressTest {
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertFalse(tracker.after(Verb.Observe, exec("第 1 条")))
         assertEquals(1, tracker.stale)
-        // 和上次一样的结果不是新进展:既不清零也不递增
+        // A result identical to the last one is not new progress: it neither resets nor increments
         assertFalse(tracker.after(Verb.RunCommand, exec("同样的输出")))
         assertEquals(1, tracker.stale)
         assertFalse(tracker.after(Verb.RunCommand, exec("同样的输出")))

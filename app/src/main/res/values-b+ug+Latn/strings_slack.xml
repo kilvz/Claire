@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="slack_title">Slack</string>
-    <string name="slack_entry_subtitle">Socket Mode arqiliq Slack shexsiy söhbitide Mukagha buyruq bërish</string>
+    <string name="slack_entry_subtitle">Socket Mode arqiliq Slack shexsiy söhbitide Clairegha buyruq bërish</string>
     <string name="slack_entry_unbound">Ulanmighan</string>
     <string name="slack_entry_paused">Waqitliq toxtitildi</string>
     <string name="slack_entry_connected">Ulandi</string>
@@ -26,7 +26,7 @@
     <string name="slack_open_bot_dm">Mashina adem shexsiy söhbitini ëchish</string>
     <string name="slack_waiting_pair">Jüplesh shexsiy söhbitini ewetishingizni kütüwatidu…</string>
     <string name="slack_change_tokens">Belgilerni (token) almashturush</string>
-    <string name="slack_pair_confirmed_reply">Muka bilen muweppeqiyetlik jüplendi! Emdi mushu Slack shexsiy söhbitide wezipe we resim ewetsingiz bolidu.</string>
+    <string name="slack_pair_confirmed_reply">Claire bilen muweppeqiyetlik jüplendi! Emdi mushu Slack shexsiy söhbitide wezipe we resim ewetsingiz bolidu.</string>
     <string name="slack_pair_success">Slack epi jüplendi</string>
     <string name="slack_status_connected">Ulandi</string>
     <string name="slack_status_connected_detail">%1$s xizmet rayonida shexsiy söhbet uchurliringiz qobul qiliniwatidu.</string>
@@ -45,7 +45,7 @@
     <string name="slack_actions_section">Meshghulat</string>
     <string name="slack_send_test">Sinaq uchuri ewetish</string>
     <string name="slack_sending_test">Ewetiliwatidu…</string>
-    <string name="slack_test_message">Mukadin kelgen sinaq uchuri: Slack qanilingiz ulandi.</string>
+    <string name="slack_test_message">Clairedin kelgen sinaq uchuri: Slack qanilingiz ulandi.</string>
     <string name="slack_test_sent">Sinaq uchuri ewetildi</string>
     <string name="slack_test_failed">Sinaq uchurini ewetish meghlup boldi</string>
     <string name="slack_unbind">Slack epining baghlinishini bikar qilish</string>
@@ -70,19 +70,19 @@
     <string name="slack_tokens_label">Ep we mashina adem belgiliri (token)</string>
     <string name="slack_pair_step1_title">1. Jüplesh buyruqini köchürüsh</string>
     <string name="slack_pair_step2_title">2. Slack shexsiy söhbitini ëchip ewetish</string>
-    <string name="slack_pair_step2_sub">Buyruq aptomatik köchürülidu. Muka epining shexsiy söhbitige chaplap eweting.</string>
+    <string name="slack_pair_step2_sub">Buyruq aptomatik köchürülidu. Claire epining shexsiy söhbitige chaplap eweting.</string>
     <string name="slack_open_dm_short">Shexsiy söhbetni ëchish</string>
     <string name="slack_cap_text">Tëkist uchurliri we köp nöwetlik jawab</string>
     <string name="slack_cap_images">Resim ewetish-qobul qilish we höjjetler</string>
     <string name="slack_cap_long_replies">Uzun jawablar aptomatik böleklerge bölünidu</string>
     <string name="slack_cap_phone">Tëlëfon wezipilirini yiraqtin kontrol qilish</string>
     <string name="slack_supported">Qollaydu</string>
-    <string name="slack_footer">Shexsiy söhbet: peqet siz jüpligen Slack hësabatila bu yerde Muka bilen sözlisheleydu. «Mulazimëtir we guruppa söhbiti» ni achmighan bolsingiz, xizmet rayoni qanalliri we bashqa kishilerning hemmisi nezerdin saqit qilinidu. Belgiler (token) mushu üskünide bixeter saqlinidu.</string>
+    <string name="slack_footer">Shexsiy söhbet: peqet siz jüpligen Slack hësabatila bu yerde Claire bilen sözlisheleydu. «Mulazimëtir we guruppa söhbiti» ni achmighan bolsingiz, xizmet rayoni qanalliri we bashqa kishilerning hemmisi nezerdin saqit qilinidu. Belgiler (token) mushu üskünide bixeter saqlinidu.</string>
     <string name="slack_group_step1_title">1. Epning @ ni tapshuruwalalishigha yol qoyush</string>
-    <string name="slack_group_step1_sub">Muka bergen seplime bilen yëngi qurulghan epni özgertish kërek emes; kona epni özgertish usuli tepsilatta.</string>
+    <string name="slack_group_step1_sub">Claire bergen seplime bilen yëngi qurulghan epni özgertish kërek emes; kona epni özgertish usuli tepsilatta.</string>
     <string name="slack_group_old_app">Kona ep @ ni tapshuruwëlishi üchün: OAuth &amp; Permissions gha app_mentions:read ni, Event Subscriptions gha app_mention ni qoshup, andin Reinstall to Workspace ni chëking.</string>
     <string name="slack_group_step2_title">2. Epni qanalgha teklip qilish</string>
     <string name="slack_group_step2_sub">Qanalda /invite @Claire ni eweting (özingizning ep namigha almashturung).</string>
     <string name="slack_group_step3_title">3. Epni @ qilish</string>
-    <string name="slack_group_step3_sub">«@Claire + qilidighan ish» ni eweting. Muka shu uchuringizning astidiki uchur tizmisida jawab bëridu.</string>
+    <string name="slack_group_step3_sub">«@Claire + qilidighan ish» ni eweting. Claire shu uchuringizning astidiki uchur tizmisida jawab bëridu.</string>
 </resources>

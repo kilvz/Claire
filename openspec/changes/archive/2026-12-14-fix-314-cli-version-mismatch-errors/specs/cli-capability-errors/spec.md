@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Capability-missing errors must be diagnosable and actionable
-When the CLI throws `incompatible_api` because the capabilities broadcast by the Mika App on the phone lack the capability required by the current operation, the error message MUST include all of: the missing capability name (`task_recovery` / `task_steer` / `run_export` / `task_files`), the `server_version` already broadcast by the phone (if and only if `GET /api/v1` has returned that field), and one actionable remedy (update Mika on the phone, or drop the corresponding parameter and proceed as usual).
+When the CLI throws `incompatible_api` because the capabilities broadcast by the Claire App on the phone lack the capability required by the current operation, the error message MUST include all of: the missing capability name (`task_recovery` / `task_steer` / `run_export` / `task_files`), the `server_version` already broadcast by the phone (if and only if `GET /api/v1` has returned that field), and one actionable remedy (update Claire on the phone, or drop the corresponding parameter and proceed as usual).
 
 #### Scenario: an explicit --request-id meets an old App without task_recovery
 - **WHEN** `mika task run --request-id UUID` and the capabilities returned by `GET /api/v1` do not include `task_recovery` (while `server_version` is present)

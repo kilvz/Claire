@@ -284,7 +284,7 @@ class DeskChatOpsTest {
         assertTrue(calls.isEmpty())
     }
 
-    // 没回成的原因要给用户看:当场和重开对话后都在,说了一半才出错的也有
+    // The reason a reply failed must be shown to the user: it appears both right away and after reopening the conversation, including failures that happen mid-stream
     @Test fun failedReplyShowsWhyNowAndAfterReopening() = runTest {
         val h = harness(ScriptBrain({ text, ctx ->
             if (text == "说一半") ctx.say("先说一点")
@@ -303,7 +303,7 @@ class DeskChatOpsTest {
         assertEquals(listOf(why, why), h.store.turns("c").map { deskFailureReason(ChatReduce.fromTurn(it)) })
     }
 
-    // 带附件的一句没派成:记下的是内部原因,不拿给用户看
+    // A message with an attachment failed to dispatch: the recorded reason is internal and is not shown to the user
     @Test fun failedAttachmentDispatchKeepsItsInternalReasonOffTheScreen() = runTest {
         val h = harness(ScriptBrain({ _, _ -> error("Attachments must not reach the model") }),
             importAttachments = { _, _ -> ImportResult(listOf("/workspace/inbox/合同.pdf" to 12L), emptyList()) })
@@ -398,7 +398,7 @@ class DeskChatOpsTest {
         assertEquals(ExchangeStatus.Working, vm.ui.value.exchanges[1].status)
 
         h.openDrawerConversation("b")
-        // 盘上已有这轮，但回话协程还没从 IO 返回；这时点回 A 也只能看到一轮。
+        // This round is already on disk, but the reply coroutine hasn't returned from IO yet; clicking back to A at this point can only show one round.
         val reopened = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             store.changes.first { it == "a" }
             val first = before[1].runId
@@ -608,7 +608,7 @@ class DeskChatOpsTest {
         runCurrent()
         h.port.states.getValue("child-1").value = TaskState.Succeeded("明早 8 点")
         runCurrent()
-        // 办好了给了通话(当场就开始的不报开始)
+        // Done, gave a call (one that started on the spot doesn't report start)
         assertEquals(listOf("child-1"), heard)
         assertTrue(brain.notices.isEmpty())
 
@@ -667,7 +667,7 @@ class DeskChatOpsTest {
         assertEquals("child-2", h.sunk.single().second.event.taskId)
     }
 
-    // 后台任务存了小应用、往小应用里写了一批:页面开着时那一行汇报也带上小应用卡片和「已记进…」(和在子对话里看到的一样)
+    // A background task saved a mini app and wrote a batch into it: while the page is open, that report row also carries the mini app card and "Saved to…" (same as seen in the sub-conversation)
     @Test fun reportRowCarriesTheTasksMiniApps() = runTest {
         val brain = ScriptBrain({ text, ctx -> ctx.callTool(DeskTools.DISPATCH, dispatch(text, "记账")) })
         val h = harness(brain)
@@ -713,7 +713,7 @@ class DeskChatOpsTest {
         runCurrent()
         assertEquals(listOf("child-1" to audio.path), played)
 
-        // 音频生成后导出失败，前台跟进的那一句也带上工作区里的音频。
+        // After audio is generated, the export fails; the follow-up sentence from the foreground also carries the audio in the workspace.
         assertTrue(h.vm.send("再生成并导出一段", ok))
         runCurrent()
         val next = listOf(GeneratedAudio("/workspace/out/audio/next.wav"))
@@ -724,7 +724,7 @@ class DeskChatOpsTest {
         assertEquals(next, h.store.turns("c").last().audios)
     }
 
-    // 每条回答自动朗读:前台说完的那一句读一次,流式片段不读;后台结果写成的那一行、没办成时前台说的那一句也读
+    // Auto-read each answer: the sentence finished in the foreground is read once, streaming fragments are not read; the line written by a background result and the sentence the foreground says when it fails are also read
     @Test fun autoReadReadsEachFinishedDeskAnswerOnce() = runTest {
         val more = CompletableDeferred<Unit>()
         val brain = ScriptBrain(
@@ -752,7 +752,7 @@ class DeskChatOpsTest {
         h.port.states.getValue("child-1").value = TaskState.Succeeded("明早 8 点")
         runCurrent()
         assertEquals(listOf("好,我让后面去订。", "明早 8 点"), spoken)
-        // 同一行再交给朗读(任务路径每次状态更新都会对同一行再调一次):按同一个去重键不再读
+        // Hand the same line to read-aloud again (the task path calls it again for the same line on every state update): the same dedup key means it is not read again
         h.vm.live.maybeAutoRead(h.vm.ui.value.exchanges.last())
         runCurrent()
         assertEquals(listOf("好,我让后面去订。", "明早 8 点"), spoken)
@@ -796,7 +796,7 @@ class DeskChatOpsTest {
         assertTrue(spoken.isEmpty())
     }
 
-    // 停下的回答不读:和任务路径一样,停止的任务是 Cancelled,不自动朗读
+    // A stopped answer is not read aloud: same as the task path, a stopped task is Cancelled and is not auto-read
     @Test fun autoReadSkipsAStoppedDeskAnswer() = runTest {
         val gate = CompletableDeferred<Unit>()
         val spoken = mutableListOf<String>()
@@ -888,7 +888,7 @@ class DeskChatOpsTest {
             executor = { id, words -> made += "executor:$id"; DeskToolExecutor(port, DeskLedger(), words, { 0L }, id) },
             brain = { _, _ -> brain },
         )
-        // 子会话只在所属聊天已经不在时才会单独打开(否则打开的是所属聊天):这里所属聊天从没存下来,重启后子会话自己露出来
+        // A child session is only opened on its own when its parent chat no longer exists (otherwise the parent chat is opened): here the parent chat was never saved, so after restart the child session surfaces by itself
         val dir = tmp.newFolder()
         ConversationStore(dir).setDeskParent("child-1", "c")
         val store = ConversationStore(dir)
@@ -987,7 +987,7 @@ class DeskChatOpsTest {
         assertEquals(listOf("帮我订明天的日料"), brain.replies)
     }
 
-    // 附件派给后台后,前台能答完下一句。两种分支都会复制第一轮的任务编号,要等它办完。
+    // After the attachment is handed off to the background, the foreground can finish answering the next message. Both branches copy the first round's task ID, so we must wait for it to finish.
     @Test fun completedReplyCannotBranchWhileAnEarlierAttachmentTaskIsPending() = runTest {
         val file = "/workspace/inbox/合同.pdf"
         val workspace = object : BranchWorkspace {
@@ -1036,12 +1036,12 @@ class DeskChatOpsTest {
         assertEquals(file, vm.ui.value.attachments.single().workspacePath)
     }
 
-    // 两个 150 MiB 的附件各自不超过单个文件的上限,合计超过分支复制默认的总量:复制进子会话时两个都要收下,任务照样派出
+    // Two 150 MiB attachments each stay under the per-file limit, but together exceed the branch copy default total: both must be accepted when copying into the sub-session, and the task is still dispatched
     @Test fun attachmentsLargerInTotalThanTheBranchCopyDefaultStillBecomeATask() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val files = listOf("/workspace/inbox/上半场.mp4" to (150L shl 20), "/workspace/inbox/下半场.mp4" to (150L shl 20))
         val copies = mutableListOf<Pair<String, List<RetryAttachmentResult>>>()
-        // 按收到的总量算:请求的文件按顺序复制,放不下的记超限
+        // Counted against the total received: requested files are copied in order, and any that don't fit are recorded as over-limit
         val workspace = object : BranchWorkspace {
             override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long): BranchCopyResult? = null
             override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long): List<RetryAttachmentResult> {
@@ -1072,7 +1072,7 @@ class DeskChatOpsTest {
         assertNull(saved.note)
     }
 
-    // 通话里写进这条会话的轮次,下一次在聊天页发话时前台就知道(和通话打开时用同一份会话记录),通话里说过的话也认作用户的原话
+    // Turns written into this session during a call are known to the foreground the next time a message is sent on the chat page (using the same session record as when the call was opened), and what was said during the call also counts as the user's own words
     @Test fun nextSendKnowsTheTurnsACallWrote() = runTest {
         val made = mutableListOf<ScriptBrain>()
         val results = mutableListOf<JsonObject?>()
@@ -1324,7 +1324,7 @@ class DeskChatOpsTest {
         assertEquals(choice, store.settings(id).main)
     }
 
-    // 编辑后重发和输入框发送走同一条分发:原话带着工作区里的附件时照样派成带文件的后台任务(文件复制进子会话),不交给前台模型
+    // Resending an edited message goes through the same dispatch as sending from the input box: when the original text carries workspace attachments, it is still dispatched as a background task with files (files copied into the child session), not handed to the foreground model
     @Test fun resendingAnEditedMessageWithAttachmentsDispatchesTheFilesLikeANormalSend() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val inbox = "/workspace/inbox/合同.pdf"
@@ -1352,12 +1352,12 @@ class DeskChatOpsTest {
         assertTrue(h.vm.saveEditAndResend(ok))
         runCurrent()
 
-        // 文件复制进新任务的子会话,交给后台的是改过的话加上文件行;前台模型没回这句
+        // The file is copied into the new task's child session; what is handed to the background is the edited words plus the file line; the foreground model did not reply to this message
         assertEquals(listOf(Triple("c", "child-1", listOf(inbox))), copies)
         val words = h.port.dispatched.single()
         assertTrue(words, words.startsWith("把这份合同的付款条款找出来") && inbox in words)
         assertTrue(brain.replies.isEmpty())
-        // 气泡还带着附件,改前的版本留着,重发后不再标「编辑过还没重发」;输入框回到编辑前的草稿
+        // The bubble still carries the attachment, the pre-edit version is kept, and after resending it is no longer marked "edited but not resent"; the input box returns to the pre-edit draft
         val row = h.vm.ui.value.exchanges.single()
         assertTrue(inbox in row.goal)
         assertEquals(listOf("child-1"), row.deskTasks)
@@ -1370,7 +1370,7 @@ class DeskChatOpsTest {
         assertFalse(saved.edited)
     }
 
-    // 改的字和输入框发送一样去掉小应用页面值的标记;只保存时标「编辑过」,气泡下点「重发」后标记清掉、改前版本留着
+    // Edited words drop the mini-app page value marks just like sending from the input box; saving alone marks it "edited", and after tapping "Resend" under the bubble the mark is cleared while the pre-edit version is kept
     @Test fun editedWordsDropPageValueMarksAndResendClearsTheEditedMark() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val store = ConversationStore(tmp.newFolder())
@@ -1396,7 +1396,7 @@ class DeskChatOpsTest {
         assertFalse(h.store.turns("c").single().edited)
     }
 
-    // 编辑后重发:原话带的附件已经不在工作区 → 不派任务,这一轮和之后的轮次都还在,前台模型也没回,停在编辑状态、点名文件
+    // Resend after edit: the attachment from the original message is no longer in the workspace → no task is dispatched; this turn and the later turns are still there, the foreground model hasn't replied either, so it stays in edit state and names the file
     @Test fun resendingAnEditedMessageWhoseAttachmentIsGoneKeepsTheLaterTurns() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val inbox = "/workspace/inbox/合同.pdf"
@@ -1420,18 +1420,18 @@ class DeskChatOpsTest {
         assertTrue(h.vm.saveEditAndResend(ok))
         runCurrent()
 
-        // 存档和界面都还是原来的两轮;没有派出子任务,前台模型也没回
+        // Both the store and the UI still show the original two turns; no subtask was dispatched and the foreground model did not reply
         assertEquals(listOf(original, "后来的一句"), h.store.turns("c").map { it.userText })
         assertEquals(listOf(original, "后来的一句"), h.vm.ui.value.exchanges.map { it.goal })
         assertTrue(h.port.dispatched.isEmpty())
         assertTrue(brain.replies.isEmpty())
-        // 还停在编辑状态,输入框上方点名没能添加的文件
+        // Still in editing state; above the input box, the file that could not be added is named
         assertEquals(0, h.vm.ui.value.editing?.turnIndex)
         assertEquals("把付款条款找出来", h.vm.ui.value.input)
         assertEquals(listOf("合同.pdf"), h.vm.ui.value.rejectedAttachments.map { it.name })
     }
 
-    // 只保存后从气泡下点「重发」是同一个入口:附件不在了同样不发,改过的字和后面的轮次都留着
+    // Clicking "Resend" under the bubble after saving only is the same entry point: with the attachment gone it likewise doesn't send, and the edited text and later turns are kept
     @Test fun resendingFromTheBubbleWhoseAttachmentIsGoneKeepsTheSavedEdit() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val inbox = "/workspace/inbox/合同.pdf"
@@ -1461,7 +1461,7 @@ class DeskChatOpsTest {
         assertEquals(listOf("合同.pdf"), h.vm.ui.value.rejectedAttachments.map { it.name })
     }
 
-    // 编辑前输入框里已经有一个附件:带附件的一轮重发成功后,编辑前的字和附件原样放回
+    // Before editing, the input box already holds an attachment: after a turn with an attachment is resent successfully, the pre-edit text and attachment are put back exactly as they were
     @Test fun resendingAnEditedMessageKeepsTheAttachmentTypedBeforeTheEdit() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val inbox = "/workspace/inbox/合同.pdf"
@@ -1497,7 +1497,7 @@ class DeskChatOpsTest {
         assertNull(h.vm.ui.value.editing)
     }
 
-    // 前台摘了一段(去掉了「不要」):交给后台的还是用户打的整句,不是那段
+    // The foreground extracted a fragment (with "don't" removed): what goes to the backend is still the user's whole sentence, not that fragment
     @Test fun aFragmentReachesTheBackendAsTheWholeMessage() = runTest {
         val brain = ScriptBrain({ _, ctx ->
             ctx.callTool(DeskTools.DISPATCH, dispatch("删除那些照片", "看照片"))
@@ -1589,7 +1589,7 @@ class DeskChatOpsTest {
                 }
             }
             val specs = DeskTools.specs(DeskToolSet.User).map(LlmBrain::toolSpec)
-            val h = harness(null, brains = { LlmBrain(model, "You are Mika", specs) })
+            val h = harness(null, brains = { LlmBrain(model, "You are Claire", specs) })
             h.store.append("other", Turn("prior", "ok", DeskTurn.STATUS))
             h.vm.newConversation()
             val id = requireNotNull(h.vm.ui.value.conversationId)
@@ -1630,7 +1630,7 @@ class DeskChatOpsTest {
         }
     }
 
-    /** 删项目和删单条 / 批量一样:确认时就丢掉等回复的文字。项目里有任务在跑时要先等它们收尾(最长 15 秒)才删到对话,这段时间里排队的消息不该再去请求模型、派任务。 */
+    /** Deleting a project works like deleting a single message / a batch: the text awaiting a reply is discarded on confirmation. If tasks are still running in the project, deletion waits for them to finish (up to 15 seconds) before removing the conversation; messages queued during that window must not request the model or dispatch tasks. */
     @Test fun deletingProjectDiscardsStreamingAndQueuedReplies() = runTest {
         val gate = CompletableDeferred<Unit>()
         val requests = mutableListOf<String>()
@@ -1653,7 +1653,7 @@ class DeskChatOpsTest {
             }
         }
         val specs = DeskTools.specs(DeskToolSet.User).map(LlmBrain::toolSpec)
-        val h = harness(null, brains = { LlmBrain(model, "You are Mika", specs) })
+        val h = harness(null, brains = { LlmBrain(model, "You are Claire", specs) })
         h.store.append("other", Turn("prior", "ok", DeskTurn.STATUS))
         h.vm.newConversation()
         val id = requireNotNull(h.vm.ui.value.conversationId)
@@ -1700,7 +1700,7 @@ class DeskChatOpsTest {
         runCurrent()
         assertTrue(h.vm.send("B", ok))
 
-        // 定时任务在原编号下重新留下结果,用户接着说了一句就切走。
+        // The scheduled task leaves its result again under the original id; the user says one more thing and then switches away.
         h.store.append("c", Turn("scheduled", "ok", "succeeded"), runEpoch = h.store.epoch("c"))
         runCurrent()
         h.vm.openConversation("c")
@@ -1781,7 +1781,7 @@ class DeskChatOpsTest {
         assertEquals(h.vm.ui.value.exchanges.single().runId, saved.runId)
     }
 
-    // 父对话首轮尚未落盘时，任务入口也应回到发起任务的对话。
+    // Even when the parent conversation's first turn has not been persisted yet, the task entry should still return to the conversation that started the task.
     @Test fun openingAChildConversationOpensItsParent() = runTest {
         val h = harness(ScriptBrain({ _, _ -> }))
         h.store.setDeskParent("child-9", "c")
@@ -1880,7 +1880,7 @@ class DeskChatOpsTest {
             }
         }.metered(UsageSource("p1", "Provider", "desk-model", UsagePurpose.Main), UsageSink { _, _ -> })
         val specs = DeskTools.specs(DeskToolSet.User).map(LlmBrain::toolSpec)
-        val h = harness(null, brains = { LlmBrain(model, "You are Mika", specs) })
+        val h = harness(null, brains = { LlmBrain(model, "You are Claire", specs) })
         h.vm.pageShown(true)
         h.vm.openConversation("c")
         runCurrent()

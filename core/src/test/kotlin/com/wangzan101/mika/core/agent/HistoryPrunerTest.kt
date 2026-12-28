@@ -133,7 +133,7 @@ class HistoryPrunerTest {
         assertEquals(listOf<Int?>(2, 3, 4, 5), ids(HistoryPruner.limitImages(early, 4)))
     }
 
-    // 缩短按结果里读到的观察是什么样的东西,缩短后留着结局
+    // Shrinking depends on the observation form read from the result; the outcome is kept after shrinking
     @Test fun shrinksByObservationFormAndKeepsOutcome() {
         fun round(id: String, tool: String, content: String, form: com.wangzan101.mika.core.screen.observation.ObsForm, obsId: Int) = listOf(
             Message(Role.Assistant, listOf(Part.ToolCall(id, tool, "{}")), Author.Mika),

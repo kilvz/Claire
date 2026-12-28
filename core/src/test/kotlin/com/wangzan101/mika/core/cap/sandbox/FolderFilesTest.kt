@@ -56,7 +56,7 @@ class FolderFilesTest {
     }
 
     @Test fun folderAccessIsForOwnerTasksOnly() = runTest {
-        // 机主自己的任务(手机上、私聊渠道、定时)都能用;群聊、电脑、子任务不能
+        // The owner's own tasks (on-phone, private chat channel, scheduled) can use it; group chats, computer, and subtasks cannot
         for (s in listOf(spec(RunOrigin.Channel), spec(RunOrigin.Trigger, Attendance.Unattended), spec(attendance = Attendance.Unattended)))
             assertTrue(dispatcher(s).definitions().any { it.name == "list_device_files" })
         for (s in listOf(spec(RunOrigin.Channel, groupChat = true), spec(RunOrigin.Mcp), spec(RunOrigin.Child))) {

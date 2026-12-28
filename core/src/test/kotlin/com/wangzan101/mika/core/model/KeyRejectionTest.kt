@@ -22,8 +22,8 @@ class KeyRejectionTest {
     }
 
     /**
-     * 「这把密钥被拒」只有一处判定:鉴权失败耗尽;限流、额度/余额用完、这个模型额度为零(都按账号算)冷却;
-     * 403 没开通这个模型只在这次请求里换 Key、不记账;模型不存在、参数不对、服务端故障都不换 Key。包在别的异常里也认得出。
+     * "This key is rejected" has only one decision point: auth failure exhausted; rate limiting, quota/balance used up, or this model's quota being zero (all counted per account) → cooldown;
+     * 403 "model not enabled" only rotates the Key for this request and records nothing; model not found, bad parameters, and server failures never rotate the Key. Recognized even when wrapped in another exception.
      */
     @Test fun `key rejection is judged in one place for every rotation path`() {
         assertEquals(KeyRejection(401, null), keyRejectionOf(ModelError.Auth()))
@@ -67,7 +67,7 @@ class KeyRejectionTest {
         assertEquals("ok:k2", result)
     }
 
-    /** 记下每把密钥的结果:被拒和用成功各一列。 */
+    /** Records each key's outcome: one column for rejected, one for successful use. */
     private class Ledger : KeyLedger {
         val rejected = mutableListOf<String>()
         val accepted = mutableListOf<String>()
@@ -75,7 +75,7 @@ class KeyRejectionTest {
         override fun accepted(key: String) { accepted += key }
     }
 
-    /** 所有轮换入口共用的规则:只有这把真用成功了才报 accepted;被拒、别的失败(服务端错、参数错)都不算。 */
+    /** Rule shared by all rotation entry points: report accepted only when this key actually succeeded; rejected and other failures (server errors, bad parameters) do not count. */
     @Test fun `only a key that actually succeeded is reported as accepted`() = runTest {
         val generic = Ledger()
         withKeyRotation(

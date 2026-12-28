@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 四个渠道共用的收件账本口径。 */
+/** Shared inbox ledger semantics for all four channels. */
 class ChannelLedgerTest {
     private val peer = ChannelPeer("any", "owner", "thread")
     private fun entry(id: String) = PendingChannelMessage(id, peer, "task")
@@ -22,7 +22,7 @@ class ChannelLedgerTest {
         assertTrue(acknowledged.pending.isEmpty())
         assertEquals(listOf("m2", "m1"), acknowledged.acknowledged)
         assertTrue(acknowledged.settled(listOf("m1", "m2")))
-        // 再确认一次挪到最后,不重复
+        // Re-acknowledging moves it to the end without duplicating
         assertEquals(listOf("m1", "m2"), acknowledged.acknowledge(listOf("m2")).acknowledged)
     }
 

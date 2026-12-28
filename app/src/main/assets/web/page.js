@@ -1,17 +1,17 @@
 /*
- * 页面脚本:读元素树、读页、核对输入。
- * 模型写的脚本不在页面里执行:它在 App 的隔离 JS 引擎里对这份快照运行,碰不到页面、网络和存储。
- * App 优先在文档开始时注入(先于页面自己的脚本),不支持时在加载完成后注入。整个文件是一个函数表达式,
- * App 以随机的名字和密钥调用它:页面上只留一个不可改、不可删的桥函数,只有拿着密钥才能取到接口。
- * 所有状态(编号表、异步结果)都在闭包里,不往 DOM 写任何属性,结果一律由 App 主动取回。
- * 唯一改动的全局入口是 URL.createObjectURL / revokeObjectURL:包一层记下 blob: 网址对应的内容(见「blob: 下载」)。
- * 坐标一律是顶层视口的 CSS 像素。
+ * Page script: read the element tree, read the page, verify input.
+ * Scripts written by the model do not run in the page: they run against this snapshot in the App's isolated JS engine, with no access to the page, network, or storage.
+ * The App injects it at document start (before the page's own scripts) when supported, otherwise after load completes. The whole file is a function expression,
+ * The App calls it with a random name and secret: the page keeps only one bridge function that cannot be modified or deleted, and the interface is reachable only with the secret.
+ * All state (ID tables, async results) lives in the closure; nothing is written to the DOM, and results are always pulled by the App.
+ * The only global entry points modified are URL.createObjectURL / revokeObjectURL: wrapped to record the content behind blob: URLs (see "blob: downloads").
+ * All coordinates are CSS pixels in the top-level viewport.
  */
 (function (NAME, SECRET, OPTS) {
   'use strict';
   var W = window;
   var D = document;
-  // 只装下载要用的部分(用户自己的浏览器):不挂读屏用的 DOM 监听,平常浏览不多花力气
+  // Install only the parts needed for downloads (the user's own browser): no DOM observers for reading the page, so normal browsing costs little
   var DOWNLOADS_ONLY = !!(OPTS && OPTS.downloadsOnly);
   if (Object.prototype.hasOwnProperty.call(W, NAME)) return true;
   // Install only in the main document: subframes (including cross-origin ones) get no bridge function
@@ -90,7 +90,7 @@
     } catch (e) { /* Without MutationObserver the counter stays at 0 */ }
     return true;
   }
-  // 文档开始时 documentElement 可能还没建好,等它出现再挂
+  // At document start, documentElement may not be ready yet; wait for it to appear before attaching.
   if (!DOWNLOADS_ONLY && !observeMutations()) {
     new I.MutationObserver(function (r, o) { if (observeMutations()) o.disconnect(); }).observe(D, { childList: true });
   }
@@ -189,7 +189,7 @@
     if (inputType(el) === 'password' || hasToken(el, PASSWORD_AUTOCOMPLETE)) { markPassword(el); return true; }
     return !!(seenPassword && I.weakHas(seenPassword, el));
   }
-  // 读屏只报填了几位、不带值的输入框:密码框,以及标着银行卡号、安全码、有效期的文字输入框和 textarea
+  // Screen readers only report how many characters were entered, not the value, for input fields: password fields, and text inputs and textareas labeled with bank card number, security code, or expiration date
   function hidesValue(el) {
     return isPassword(el) || (isTextField(el) && hasToken(el, SECRET_AUTOCOMPLETE));
   }
@@ -373,7 +373,7 @@
     };
     if (el.id) item.id = el.id;
     if (el === state.focused) item.f = 1;
-    // 密码框和银行卡一类的输入框:往里打字每次都要用户同意
+    // Password fields and card-number-like inputs: typing into them requires user consent every time
     if (flags.e && (isPassword(el) || hasToken(el, SECRET_AUTOCOMPLETE))) item.pw = 1;
     var ph = collapse(el.getAttribute && el.getAttribute('placeholder'));
     if (ph) item.ph = cut(ph, PLACEHOLDER_CHARS);
@@ -384,10 +384,10 @@
     var ak = collapse(el.getAttribute && el.getAttribute('accesskey'));
     if (ak && ak.length === 1) ks = ks ? ks + ' Alt+' + ak : 'Alt+' + ak;
     if (ks) item.k = cut(ks, SHORTCUT_CHARS);
-    // 控件此刻为真的状态(勾上、选中、展开、按下、不可用):模型看得出开关拨没拨、按钮能不能点
+    // The control's current true states (checked, selected, expanded, pressed, disabled): the model can tell whether a toggle is on and whether a button is clickable
     var sts = statesOf(el);
     if (sts) item.st = sts;
-    // 链接去哪:同一网站的只写路径,省字
+    // Where a link goes: for same-site links write only the path to save characters
     if (role === 'link') { var u = linkTarget(el); if (u) item.u = u; }
     I.push(out, item);
     I.push(refs, { el: weak(el), frames: I.map(ctx.frames, weak) });
@@ -396,7 +396,7 @@
 
   function ariaTrue(el, name) { return !!el.getAttribute && collapse(el.getAttribute(name)) === 'true'; }
 
-  /** 控件此刻为真的状态,空格分开;名字和 Kotlin 的 UiStates 一致。没有为空串。 */
+  /** States that are currently true for the control, space-separated; names match Kotlin's UiStates. Empty string if none. */
   function statesOf(el) {
     var tag = lower(el), out = '';
     function add(s) { out = out ? out + ' ' + s : s; }
@@ -410,7 +410,7 @@
     return out;
   }
 
-  /** 链接的目标:只收 http(s);和当前页同一来源的只写路径(含查询和 #)。读不出为空串。 */
+  /** Link target: only http(s) accepted; same-origin as the current page is written as path only (including query and #). Empty string if it cannot be read. */
   function linkTarget(el) {
     var href = '';
     try { href = I.String(I.anchorHref(el) || ''); } catch (e) { return ''; }
@@ -713,7 +713,7 @@
     return { el: D.body || D.documentElement, chrome: false };
   }
 
-  // 在分页之前匹配整页可见文字,含主内容区外的提示条和遮罩。
+  // Match visible text across the whole page before pagination, including banners and overlays outside the main content area.
   function containsText(value) {
     var root = fullPageRoot();
     if (!root.el) return null;
@@ -1092,7 +1092,7 @@
 
   // ---------- Secret inputs ----------
   //
-  // 除密码框外,读屏也标成秘密的输入框:标明是银行卡号、安全码、有效期的(验证码框照常读值)
+  // Besides password fields, also mark inputs that screen readers treat as secret: those labeled as card number, security code, or expiry (verification code fields still read their values normally)
   var SECRET_AUTOCOMPLETE = { 'cc-number': 1, 'cc-csc': 1, 'cc-exp': 1, 'cc-exp-month': 1, 'cc-exp-year': 1 };
 
   // ---------- blob: downloads ----------
@@ -1108,9 +1108,9 @@
     I.setTimeout(function () { delete blobs[token]; delete results[token]; delete blobsDropped[token]; }, BLOB_TTL_MS);
   }
 
-  // 很多网页点了下载马上 URL.revokeObjectURL:下载监听把网址交过来时,用网址已经读不出内容了。
-  // 注入时接住 createObjectURL,记下网址对应的 Blob(只是引用,不复制);网页 revoke 之后再留 [KEPT_AFTER_REVOKE_MS],
-  // 读的时候先用记下的。至多记 [MAX_KEPT_BLOBS] 个,多了丢最早的。网页自己的调用照常交给原函数,结果不变。
+  // Many pages call URL.revokeObjectURL right after a download is clicked: by the time the download listener receives the URL, its content can no longer be read.
+  // Hook createObjectURL at injection time and remember the Blob for each URL (reference only, no copy); keep it for [KEPT_AFTER_REVOKE_MS] after the page revokes it,
+  // and use the remembered Blob first when reading. Keep at most [MAX_KEPT_BLOBS]; drop the oldest when exceeded. The page's own calls still go to the original function, with unchanged results.
   var MAX_KEPT_BLOBS = 32;
   var KEPT_AFTER_REVOKE_MS = 30000;
   var keptBlobs = {};
@@ -1130,26 +1130,26 @@
     if (createUrl && revokeUrl && typeof BlobType === 'function') {
       U.createObjectURL = function createObjectURL(o) {
         var url = createUrl(U, o);
-        try { if (o instanceof BlobType) keepBlob(I.String(url), o); } catch (e) { /* 记不下就照旧用网址读 */ }
+        try { if (o instanceof BlobType) keepBlob(I.String(url), o); } catch (e) { /* if it can't be kept, read via the URL as before */ }
         return url;
       };
       U.revokeObjectURL = function revokeObjectURL(url) {
         try {
           var k = I.String(url);
           if (I.hasOwn(keptBlobs, k)) I.setTimeout(function () { delete keptBlobs[k]; }, KEPT_AFTER_REVOKE_MS);
-        } catch (e) { /* 照常 revoke */ }
+        } catch (e) { /* revoke as usual */ }
         return revokeUrl(U, url);
       };
     }
-  } catch (e) { /* 改不了就只能按网址读 */ }
+  } catch (e) { /* can't patch it, so read via the URL only */ }
 
-  // 把一个 Blob 读成 base64 放进 [blobs],结果放进 [results]
+  // Read a Blob as base64 into [blobs], with results in [results]
   function readBlobInto(token, b, maxBytes) {
     if (blobsDropped[token]) return;
     if (b.size > maxBytes) { results[token] = { ok: false, error: 'too_large' }; return; }
     var reader = new I.FileReader();
     reader.onload = function () {
-      // App 已经放弃(超时后调了 blobDone):读完也不留
+      // App already gave up (blobDone was called after timeout): discard even if the read finishes
       if (blobsDropped[token]) return;
       var s = I.String(reader.result);
       var b64 = s.indexOf(',') >= 0 ? I.strSlice(s, s.indexOf(',') + 1) : '';

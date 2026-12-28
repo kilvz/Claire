@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>前台聊天原型</title>
+<title>Front Desk Chat Prototype</title>
 <style>
   :root {
     --bg: #F7F7F8; --surface: #FFFFFF; --fill: rgba(0,0,0,.04);
@@ -148,31 +148,31 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>前台聊天原型（第二版）</h1>
-    <p>你在对话里只跟前台说话。前台只负责交流、不干活：凭上下文能答的自己答，要查资料、上网、动手机的都派给后台；后台以任务卡的形式穿插在对话里。点「下一步」一步步看。</p>
+    <h1>Front-desk chat prototype (v2)</h1>
+    <p>In the conversation you only talk to the front desk. The front desk only handles communication and does no work: it answers from context when it can, and hands anything that needs research, web access, or phone actions to the back office; the back office appears in the conversation as task cards. Click "Next step" to walk through it step by step.</p>
   </div>
   <div class="tabs" id="tabs"></div>
   <div class="stage">
     <div class="phone"><div class="screen" id="screen"></div></div>
     <div class="side">
-      <div class="ctrl"><button id="next">下一步</button><button class="ghost" id="reset">从头看</button><span class="n" id="count"></span></div>
+      <div class="ctrl"><button id="next">Next step</button><button class="ghost" id="reset">Start over</button><span class="n" id="count"></span></div>
       <div class="note" id="note"></div>
       <div class="note">
-        <b>三样东西，各管一件事</b>
+        <b>Three things, each with one job</b>
         <ul>
-          <li><b>前台气泡</b>＝提醒。只在关键节点说话：开始办、要你回答或确认、办好了 / 失败。说结论加一句人话，细节不重复。</li>
-          <li><b>任务卡</b>＝档案。派活时插在对话里，原地更新：状态、最近 3 步进展、需要的按钮。点开就是现在的任务详情。</li>
-          <li><b>在办横条</b>＝实时面板。靠左紧贴在输入框顶上，写着最要紧那件事的当前一步（有要你处理的优先）；卡片被聊没了也看得到。点开是这个对话里所有事的详细进展，点一件跳回卡片。</li>
+          <li><b>Front-desk bubble</b> = reminder. Speaks only at key moments: starting work, needing your answer or confirmation, done / failed. States the conclusion plus one plain-language sentence, no repeated details.</li>
+          <li><b>Task card</b>＝the record. Inserted into the conversation when you assign work, updated in place: status, the last 3 steps of progress, the buttons you need. Tap it to open the current task details.</li>
+          <li><b>In-progress bar</b> = live panel. Left-aligned and pinned right above the input box, showing the current step of the most important task (anything needing your input comes first); still visible even if the card has been scrolled away in the chat. Tap to see detailed progress of everything in this conversation; tap one to jump back to its card.</li>
         </ul>
       </div>
       <div class="note">
-        <b>这一版改了什么</b>
+        <b>What changed in this version</b>
         <ul>
-          <li>前台汇报的气泡下面带一个<b>小标签</b>（例如「订日料 · 办好了 ›」），点了跳回那张卡片，卡片闪一下。</li>
-          <li>办好时前台只说结论，<b>细节只在卡片上</b>，不说两遍。</li>
-          <li>前台<b>不再自己联网</b>：问汇率、天气这类要查的，前台派给后台，出一张小卡，查到后由前台说一句；问「到哪了」，前台看任务板直接答，不调工具。</li>
-          <li>发出去到前台开口之间，有<b>「在想」三个点</b>，不留空白。</li>
-          <li>示例里不写具体 App 名。</li>
+          <li>Front desk report bubbles carry a <b>small tag</b> underneath (e.g. "Book Japanese food · Done ›"); tapping it jumps back to that card, which flashes.</li>
+          <li>When done, the front desk states only the conclusion; <b>details live only on the card</b>, never said twice.</li>
+          <li>The front desk <b>no longer goes online itself</b>: for lookups like exchange rates or weather, it dispatches to the back office, which produces a small card, and the front desk says one line once the result comes back; for "where is it?", the front desk answers straight from the task board without calling a tool.</li>
+          <li>Between sending and the front desk speaking, there are <b>three "thinking" dots</b>, so there's no blank gap.</li>
+          <li>Examples don't name specific apps.</li>
         </ul>
       </div>
     </div>
@@ -181,92 +181,92 @@
 <script>
 const SC = {
   chat: {
-    name: "办事时接着聊",
-    note: "<b>派活以后可以接着聊。</b>前台先回一句，任务卡开始跑。你问汇率，前台不自己查，派给后台出一张小卡，查到后说一句；你问「订餐到哪了」，前台看任务板直接答。你说「改成三个人」，前台判断这是补给正在办的那件。",
+    name: "Keep chatting while tasks run",
+    note: "<b>You can keep chatting after handing off a task.</b>The front desk replies first, and the task card starts running. You ask about the exchange rate: the front desk doesn't look it up itself — it hands it to the back office to make a small card, then reports back once it's found; you ask “where's my food order?”, the front desk checks the task board and answers directly. You say “make it three people”, and the front desk works out that this is an update to the task already in progress.",
     steps: [
-      { me: "帮我订明天中午 12 点附近评分高的日料，两个人" },
+      { me: "Book me a highly rated Japanese place nearby for tomorrow at 12 noon, for two" },
       { think: true },
-      { desk: "好，我让后面去订，先挑附近评分高的几家。", card: { id: "a", t: "订明天 12:00 日料 · 2 人", s: "run", recent: ["打开订餐 App", "搜索附近日料"] } },
-      { me: "对了，今天美元汇率多少？" },
+      { desk: "Sure, I'll have the back office book it and start by picking a few highly rated places nearby.", card: { id: "a", t: "Book Japanese for tomorrow 12:00 · 2 people", s: "run", recent: ["Open the booking app", "Search nearby Japanese places"] } },
+      { me: "By the way, what's the USD exchange rate today?" },
       { think: true },
-      { desk: "我让后面查一下，马上告诉你。", card: { id: "x", t: "查今天美元汇率", s: "run", recent: ["联网搜索"] } },
-      { update: { id: "x", s: "ok", result: "1 美元 ≈ 7.12 元人民币（中间价）" }, desk: "今天 1 美元约合 7.12 元人民币。", ref: "x" },
-      { me: "订餐到哪了？" },
-      { desk: "在比较几家店明天中午的空位，还没订。", ref: "a", update: { id: "a", recent: ["打开订餐 App", "搜索附近日料", "比较几家店的空位"] } },
-      { me: "改成三个人吧" },
-      { desk: "好，已经告诉后面改成 3 个人。", update: { id: "a", t: "订明天 12:00 日料 · 3 人", steer: "改成三个人" } },
+      { desk: "I'll have the back office look it up and tell you right away.", card: { id: "x", t: "Check today's USD exchange rate", s: "run", recent: ["Search the web"] } },
+      { update: { id: "x", s: "ok", result: "1 USD ≈ 7.12 CNY (central parity rate)" }, desk: "Today 1 USD is about 7.12 CNY.", ref: "x" },
+      { me: "How's the food order going?" },
+      { desk: "It's comparing availability at a few places for tomorrow noon — not booked yet.", ref: "a", update: { id: "a", recent: ["Open the booking app", "Search nearby Japanese places", "Compare availability at a few places"] } },
+      { me: "Make it three people" },
+      { desk: "Done — I've told the back office to change it to 3 people.", update: { id: "a", t: "Book Japanese for tomorrow 12:00 · 3 people", steer: "Change to three people" } },
     ],
   },
   far: {
-    name: "卡片被聊没了",
-    note: "<b>卡片原地更新，聊远了就滚出屏幕。</b>这时靠两样东西：输入框上方的「在办」条一直显示实时状态；后台有关键变化时，前台在底部说一句，气泡下面带标签，点了跳回卡片（试着点一下标签或「在办」条）。",
+    name: "Card scrolled out of chat",
+    note: "<b>The card updates in place; once the chat moves on, it scrolls off screen.</b>Two things help here: the “In progress” bar above the input always shows live status; when something key changes in the background, the foreground says a line at the bottom, with a tag under the bubble — tap it to jump back to the card (try tapping the tag or the “In progress” bar).",
     steps: [
-      { pre: [{ me: "帮我订明天中午 12 点的日料，三个人" }, { desk: "好，我让后面去订。", card: { id: "a", t: "订明天 12:00 日料 · 3 人", s: "run", recent: ["打开订餐 App", "搜索附近日料", "比较几家店的空位"] } },
-        { me: "下周去杭州出差，有什么推荐的吃的？" },
-        { desk: "片儿川、葱包桧、龙井虾仁都值得试；想吃得讲究点，可以留一顿给杭帮菜馆。要我让后面帮你查具体的店吗？" },
-        { me: "先不用，我想想" },
-        { desk: "好，想好了告诉我。" },
-        { me: "对了提醒我一下，周五之前要交报告" },
-        { desk: "要我让后面给你建一个周五的提醒吗？" }] },
-      { desk: "订餐那边有两家有空位：鮨一（人均 260）和隐泉（人均 180），订哪家？", chips: ["鮨一", "隐泉"], ref: "a", update: { id: "a", s: "ask", recent: ["比较几家店的空位", "找到 2 家有空位"], line: "等你选店" } },
-      { me: "鮨一" },
-      { desk: "好，订鮨一。", update: { id: "a", s: "run", recent: ["找到 2 家有空位", "你选了鮨一", "提交预订"] } },
-      { desk: "订好了。", ref: "a", update: { id: "a", s: "ok", result: "鮨一 · 明天 12:00 · 3 位" } },
+      { pre: [{ me: "Book Japanese food for tomorrow at noon, 12:00, for three" }, { desk: "Okay, I'll have the back end book it.", card: { id: "a", t: "Book Japanese food tomorrow 12:00 · 3 people", s: "run", recent: ["Open the booking app", "Search nearby Japanese restaurants", "Compare availability at a few places"] } },
+        { me: "I'm going to Hangzhou on a business trip next week — any food recommendations?" },
+        { desk: "Pian'erchuan noodles, scallion-wrapped pancakes, and Longjing shrimp are all worth trying; if you want something nicer, save a meal for a Hangzhou-style restaurant. Want me to have the back end look up specific places?" },
+        { me: "Not for now, let me think" },
+        { desk: "Okay, tell me when you've decided." },
+        { me: "Oh, remind me — the report is due before Friday" },
+        { desk: "Want me to have the back end set a reminder for Friday?" }] },
+      { desk: "The booking side found two places with openings: Sushi Ichi (260 per person) and Yin Quan (180 per person). Which one should I book?", chips: ["Sushi Ichi", "Yin Quan"], ref: "a", update: { id: "a", s: "ask", recent: ["Compare availability at a few places", "Found 2 places with openings"], line: "Waiting for you to pick a place" } },
+      { me: "Sushi Ichi" },
+      { desk: "Okay, booking Sushi Ichi.", update: { id: "a", s: "run", recent: ["Found 2 places with openings", "You chose Sushi Ichi", "Submit booking"] } },
+      { desk: "Booked.", ref: "a", update: { id: "a", s: "ok", result: "Sushi Ichi · Tomorrow 12:00 · 3 people" } },
     ],
   },
   confirm: {
-    name: "要你确认 / 办完",
-    note: "<b>确认、付款这类步骤走卡片上的按钮</b>，前台不替你同意，只提醒一句、带标签指过去。办完后前台说一次结论，卡片收起来只显示结果，详情点开看。",
+    name: "Needs your confirmation / Done",
+    note: "<b>Steps like confirming or paying go through the buttons on the card</b>; the front desk won't agree on your behalf, it just gives a reminder and points to the tag. When it's done, the front desk states the outcome once, the card collapses to show only the result, and you tap to see the details.",
     steps: [
-      { pre: [{ desk: "好，订鮨一。", card: { id: "a", t: "订明天 12:00 日料 · 3 人", s: "run", recent: ["你选了鮨一", "提交预订"] } }] },
-      { desk: "要付 100 元订金，需要你在卡片上点确认。", ref: "a", update: { id: "a", s: "ask", line: "等你确认付订金 ¥100", confirm: true } },
-      { update: { id: "a", s: "run", recent: ["提交预订", "你确认了付订金", "正在付款"], line: null, confirm: false } },
-      { desk: "订好了，订金已付。", ref: "a", update: { id: "a", s: "ok", result: "鮨一 · 明天 12:00 · 3 位 · 订金 ¥100" } },
+      { pre: [{ desk: "Okay, booking Sushi Ichi.", card: { id: "a", t: "Book tomorrow 12:00 Japanese · 3 people", s: "run", recent: ["You chose Sushi Ichi", "Submit booking"] } }] },
+      { desk: "A ¥100 deposit is required — please tap confirm on the card.", ref: "a", update: { id: "a", s: "ask", line: "Waiting for you to confirm the ¥100 deposit", confirm: true } },
+      { update: { id: "a", s: "run", recent: ["Submit booking", "You confirmed the deposit", "Processing payment"], line: null, confirm: false } },
+      { desk: "Booked, deposit paid.", ref: "a", update: { id: "a", s: "ok", result: "Sushi Ichi · Tomorrow 12:00 · 3 people · Deposit ¥100" } },
     ],
   },
   multi: {
-    name: "同时办两件 / 失败",
-    note: "<b>一个对话可以同时挂几件事。</b>「在办」条显示件数，点开是列表。手机同时只能跑一件时，第二件排队，前台说排第几。办失败了前台说原因和下一步，卡片标红。",
+    name: "Two things at once / Failure",
+    note: "<b>One conversation can carry several tasks at once.</b> The \"In progress\" bar shows the count; tap it for the list. When the phone can only run one at a time, the second one queues, and the front desk says its place in line. If a task fails, the front desk explains why and what's next, and the card turns red.",
     steps: [
-      { pre: [{ me: "帮我订明天中午 12 点的日料，三个人" }, { desk: "好，我让后面去订。", card: { id: "a", t: "订明天 12:00 日料 · 3 人", s: "run", recent: ["打开订餐 App", "比较几家店的空位"] } }] },
-      { me: "再帮我给王姐发消息，说明天的会改到下午三点" },
+      { pre: [{ me: "Book Japanese food for tomorrow at noon, 12, for three people" }, { desk: "Okay, I'll have the back end book it.", card: { id: "a", t: "Book tomorrow 12:00 Japanese · 3 people", s: "run", recent: ["Open the booking app", "Compare availability at a few restaurants"] } }] },
+      { me: "Also message Sister Wang for me: tomorrow's meeting is moved to 3 p.m." },
       { think: true },
-      { desk: "好，这件也交给后面了，排在订餐后面，第 2 个。", card: { id: "b", t: "告诉王姐：会议改到 15:00", s: "q", line: "排队中 · 第 2 个" } },
-      { update: { id: "a", s: "ok", result: "鮨一 · 明天 12:00 · 3 位" }, desk: "订餐办好了，现在开始发消息。", ref: "a" },
-      { update: { id: "b", s: "run", line: null, recent: ["打开聊天 App", "找联系人「王姐」"] } },
-      { update: { id: "b", s: "bad", result: "通讯录里有两个「王姐」，没法确定是哪位" }, desk: "消息没发出去：有两个「王姐」，我分不清。告诉我是哪位（比如公司那位），我再让后面发。", ref: "b" },
+      { desk: "Okay, I've handed this to the back too, queued after the food order, number 2.", card: { id: "b", t: "Tell Sister Wang: meeting moved to 15:00", s: "q", line: "Queued · 2nd" } },
+      { update: { id: "a", s: "ok", result: "Sushi Ichi · Tomorrow 12:00 · 3 guests" }, desk: "The food order is done; now sending the message.", ref: "a" },
+      { update: { id: "b", s: "run", line: null, recent: ["Open chat app", "Find contact “Sister Wang”"] } },
+      { update: { id: "b", s: "bad", result: "There are two “Sister Wang” entries in contacts, so I can't tell which one" }, desk: "The message wasn't sent: there are two “Sister Wang”s and I can't tell them apart. Tell me which one (e.g. the one at work), and I'll have the back send it.", ref: "b" },
     ],
   },
   call: {
-    name: "语音通话里",
+    name: "In a voice call",
     call: true,
-    note: "<b>语音通话是同一个前台</b>，只是说出来。你开口只打断它这句话，不取消后台任务。问天气也是派给后台查。卡片显示在通话的对话流里；挂断以后任务继续，结果写回这条会话并发通知。",
+    note: "<b>A voice call is the same front desk</b>, just spoken aloud. When you speak, it only interrupts its current sentence, not the background task. Asking about the weather is also dispatched to the back to check. Cards appear in the call's conversation stream; after hanging up, tasks continue, and results are written back to this session and a notification is sent.",
     steps: [
-      { me: "帮我订明天中午的日料，三个人" },
-      { desk: "好，我让后面去订。", card: { id: "a", t: "订明天 12:00 日料 · 3 人", s: "run", recent: ["比较几家店的空位"] } },
-      { me: "今天天气怎么样？" },
-      { desk: "我让后面查一下。", card: { id: "w", t: "查今天天气", s: "run", recent: ["联网搜索"] } },
-      { update: { id: "w", s: "ok", result: "多云 15–22℃，下午可能小雨" }, desk: "今天多云，15 到 22 度，下午可能有小雨。" },
-      { desk: "订餐那边问：鮨一和隐泉都有位，订哪家？", update: { id: "a", s: "ask", line: "等你选店" } },
-      { me: "鮨一" },
-      { desk: "好的。", update: { id: "a", s: "run", line: null, recent: ["你选了鮨一", "提交预订"] } },
+      { me: "Book Japanese food for tomorrow at noon, three people" },
+       { desk: "Okay, I'll have the team book it.", card: { id: "a", t: "Book Japanese restaurant tomorrow 12:00 · 3 people", s: "run", recent: ["Compare availability at a few restaurants"] } },
+       { me: "How's the weather today?" },
+       { desk: "I'll have the team check.", card: { id: "w", t: "Check today's weather", s: "run", recent: ["Search online"] } },
+       { update: { id: "w", s: "ok", result: "Cloudy 15–22°C, possible light rain in the afternoon" }, desk: "It's cloudy today, 15 to 22 degrees, with possible light rain in the afternoon." },
+       { desk: "The restaurant booking team asks: both Sushi Ichi and Yinquan have availability—which one should we book?", update: { id: "a", s: "ask", line: "Waiting for you to choose a restaurant" } },
+       { me: "Sushi Ichi" },
+       { desk: "Okay.", update: { id: "a", s: "run", line: null, recent: ["You chose Sushi Ichi", "Submit reservation"] } },
     ],
   },
 };
 const ORDER = ["chat", "far", "confirm", "multi", "call"];
-const STATE = { run: ["在办", "p-run", "d-run"], ask: ["要你处理", "p-ask", "d-ask"], ok: ["办好了", "p-ok", "d-ok"], q: ["排队中", "p-q", "d-q"], bad: ["没办成", "p-bad", "d-bad"] };
+const STATE = { run: ["In progress", "p-run", "d-run"], ask: ["Needs your input", "p-ask", "d-ask"], ok: ["Done", "p-ok", "d-ok"], q: ["Queued", "p-q", "d-q"], bad: ["Failed", "p-bad", "d-bad"] };
 let cur = "chat", step = 0, feed = [], cards = {}, sheet = false;
 
-function short(t) { return t.replace(/ · .*/, "").replace(/^订明天 12:00 /, "订"); }
+function short(t) { return t.replace(/ · .*/, "").replace(/^Book tomorrow 12:00 /, "Book"); }
 function cardHtml(c) {
   const [label, pill] = STATE[c.s];
   const done = c.s === "ok" || c.s === "bad";
   const body = done
-    ? `<div class="line">${c.result || ""}</div><div class="more">查看详情 ›</div>`
+    ? `<div class="line">${c.result || ""}</div><div class="more">View details ›</div>`
     : `${c.line ? `<div class="line">${c.line}</div>` : ""}${c.recent ? `<ul class="recent">${c.recent.slice(-3).map(r => `<li>${r}</li>`).join("")}</ul>` : ""}`;
   return `<div class="card ${done ? "done" : ""}" id="card-${c.id}"><div class="h">${c.s === "run" ? '<div class="spin"></div>' : ""}<div class="t">${c.t}</div><span class="pill ${pill}">${label}</span></div>
-    ${body}${c.steer && !done ? `<div class="steer">已加入：<b>${c.steer}</b></div>` : ""}
-    ${c.confirm ? '<div class="btns"><button class="btn pri">确认付款</button><button class="btn sec">不付</button></div>' : ""}</div>`;
+    ${body}${c.steer && !done ? `<div class="steer">Added: <b>${c.steer}</b></div>` : ""}
+    ${c.confirm ? '<div class="btns"><button class="btn pri">Confirm payment</button><button class="btn sec">Don\'t pay</button></div>' : ""}</div>`;
 }
 function refHtml(id) {
   const c = cards[id]; const [label, , dot] = STATE[c.s];
@@ -295,26 +295,26 @@ function render() {
   const list = Object.values(cards);
   const active = list.filter(c => c.s !== "ok" && c.s !== "bad");
   const ask = active.filter(c => c.s === "ask").length;
-  const sheetHtml = sheet ? `<div class="sheet"><div class="cap">这个对话里的事 · 点一件看详细进展</div>${list.map(c => {
+  const sheetHtml = sheet ? `<div class="sheet"><div class="cap">Things in this conversation · tap one for details</div>${list.map(c => {
       const steps = (c.s === "ok" || c.s === "bad") ? [c.result || ""] : [...(c.recent || []), ...(c.line ? [c.line] : [])].slice(-3);
-      return `<div class="row" data-jump="${c.id}"><div class="hd"><span class="dot ${STATE[c.s][2]}" style="width:8px;height:8px;border-radius:4px"></span><span class="t">${c.t}</span><span class="l">${STATE[c.s][0]}</span></div><ul>${steps.map(x => `<li>${x}</li>`).join("")}</ul><span class="go">查看详细进展 ›</span></div>`;
+      return `<div class="row" data-jump="${c.id}"><div class="hd"><span class="dot ${STATE[c.s][2]}" style="width:8px;height:8px;border-radius:4px"></span><span class="t">${c.t}</span><span class="l">${STATE[c.s][0]}</span></div><ul>${steps.map(x => `<li>${x}</li>`).join("")}</ul><span class="go">View details ›</span></div>`;
     }).join("")}</div>` : "";
   const head = active.find(c => c.s === "ask") || active[0];
   const headLine = head ? (head.line || (head.recent || []).slice(-1)[0] || STATE[head.s][0]) : "";
-  const tray = active.length ? `<div class="tray">${sheetHtml}<span class="strip" id="trayChip">${ask ? '<span class="w">●</span>' : '<span class="spin"></span>'}<span class="s">${active.length > 1 ? `${active.length} 件在办 · ` : ""}${short(head.t)}：${headLine}</span>${sheet ? "⌄" : "⌃"}</span></div>` : "";
+  const tray = active.length ? `<div class="tray">${sheetHtml}<span class="strip" id="trayChip">${ask ? '<span class="w">●</span>' : '<span class="spin"></span>'}<span class="s">${active.length > 1 ? `${active.length} in progress · ` : ""}${short(head.t)}：${headLine}</span>${sheet ? "⌄" : "⌃"}</span></div>` : "";
   const s = document.getElementById("screen");
   if (sc.call) {
     s.className = "screen call";
-    s.innerHTML = `<div class="status"><span>9:41</span><span>通话中 01:12</span></div>
-      <div class="ball"><div></div></div><div class="hint">${step && feed[feed.length - 1]?.k === "me" ? "在想…" : "在听…"}</div>
+    s.innerHTML = `<div class="status"><span>9:41</span><span>On call 01:12</span></div>
+      <div class="ball"><div></div></div><div class="hint">${step && feed[feed.length - 1]?.k === "me" ? "Thinking…" : "Listening…"}</div>
       <div class="feed" id="f">${rows}</div>${tray}
       <div class="callbar"><span>🔇</span><span>⌨️</span><span class="end">📞</span></div>`;
   } else {
     s.className = "screen";
     s.innerHTML = `<div class="status"><span>9:41</span><span>●●● 5G</span></div>
-      <div class="bar"><span class="ico">☰</span><span>Mika</span><span class="sp"></span><span class="ico">🎧</span></div>
-      <div class="feed" id="f">${rows || '<div class="desk" style="color:var(--ink3)">有什么要我做的？</div>'}</div>${tray}
-      <div class="composer${active.length ? " joined" : ""}"><span class="round">＋</span><span class="in">和 Mika 说点什么</span><span class="round">🎤</span><span class="round go">↑</span></div>`;
+      <div class="bar"><span class="ico">☰</span><span>Claire</span><span class="sp"></span><span class="ico">🎧</span></div>
+      <div class="feed" id="f">${rows || '<div class="desk" style="color:var(--ink3)">Anything you need me to do?</div>'}</div>${tray}
+      <div class="composer${active.length ? " joined" : ""}"><span class="round">＋</span><span class="in">Say something to Claire</span><span class="round">🎤</span><span class="round go">↑</span></div>`;
   }
   const f = document.getElementById("f"); f.scrollTop = f.scrollHeight;
   document.getElementById("note").innerHTML = sc.note;

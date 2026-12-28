@@ -3,7 +3,7 @@ package com.wangzan101.mika.core.safety.verify
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 字面核对只核回答里的具体事实:回答自己的叙述(计数、排名、步数)和引用编号不算要核对的值;编造的值照样拦下。 */
+/** Literal verification only checks concrete facts in the answer: the answer's own narration (counts, rankings, step numbers) and citation numbers are not values to verify; fabricated values are still blocked. */
 class GroundingClaimsTest {
     private val hot = "当前 App:com.example.qa\n热榜\n为什么秋天的天空特别蓝\n1561 万热度\n城市里还能看到银河吗\n982 万热度\n" +
         "长期熬夜有哪些代价\n655 万热度\n猫为什么喜欢纸箱\n431 万热度\n第一份工作该怎么选\n307 万热度"
@@ -40,7 +40,7 @@ class GroundingClaimsTest {
     @Test fun madeUpQuotedTitleIsCaught() {
         val answer = "热榜第一是「秋天为什么容易犯困」\n依据: 热榜页第1条「秋天为什么容易犯困」"
         assertEquals(false, Grounding.found("热榜第一是什么", answer, listOf(hot)))
-        // 不加引号的「标签:值」不是字面要核的事实;写成引文就核
+        // Unquoted "label:value" is not a literal fact to verify; write it as a quotation and it will be verified
         val detail = listOf("标题:为什么秋天的天空特别蓝\n作者 小王")
         assertEquals(false, Grounding.found("文章标题", "标题:「秋天为什么容易犯困」\n依据: 详情页", detail))
         assertEquals(true, Grounding.found("文章标题", "标题:「为什么秋天的天空特别蓝」\n依据: 详情页", detail))

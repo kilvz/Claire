@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>背景图片和 Logo：换回去的那一行紧跟在下面，Logo 单独一组</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Background image and Logo: the reverted line comes right below, Logo is in its own group</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tags */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -78,16 +78,16 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .note{display:flex;align-items:center;gap:10px;font-size:13px;color:#9A9BA3;padding:4px 20px;line-height:18px}.note span{flex:1}.note b{color:#1C1C1E;font-weight:500}.note.f-del{background:#FBEBEA;text-decoration:line-through}.note.f-new{background:#EAF5EC}.note.f-chg{background:#FBF3E2}
 .row.link .t{color:#2F6BFF;font-weight:500}
 </style></head><body>
-<h1>背景图片和 Logo：换回去的那一行紧跟在下面，Logo 单独一组</h1>
-<div class="lead">设了背景图片之后，取消用的「换回纯色背景」一直在、也好用，但它夹在两个滑块和一组分段之后，像一行说明文字。改后：「换回纯色背景」紧跟在「背景图片」下面；Logo 和「恢复默认 logo」从图片组里拿出来，单独一组。点了直接换回，不加确认。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>Mika 自己管，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Background image and Logo: the revert row sits right below, Logo gets its own group</h1>
+<div class="lead">After a background image is set, the 「Revert to solid background」 used to cancel is always there and works well, but it sits after two sliders and a segmented control, looking like a line of explanatory text. After: 「Revert to solid background」 sits right below 「Background image」; Logo and 「Restore default logo」 are pulled out of the image group into their own group. Tapping reverts directly, with no confirmation.</div>
+<div class="legend"><span><i class="dot del"></i>Removed</span><span><i class="dot def"></i>Claire handles it, no option anymore</span><span><i class="dot move"></i>Moved</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>背景图片</b>：设了图之后，「背景图片 · 换一张」下面紧跟一行「换回纯色背景」（普通文字，不用强调色），再往下才是遮罩浓度、图片位置、模糊、强调色跟随图片。点了直接换回纯色，不加确认。<br>
-<b>Logo</b>：从「图片」组里拿出来，单独一组（不加组名，和上面的「Logo」一行重复）：「Logo」一行，换过之后下面一行「恢复默认 logo」，脚注照旧（悬浮胶囊和 App 里的 logo 换成这张图，桌面图标不变）。<br>
-<b>不动的</b>：没设图时只有「背景图片 · 未设置」一行；调节项本身、清除的做法（删图、强调色回到自己选的）都照旧。
+<section><h2>After</h2><div class="keep">
+<b>Background image</b>: after an image is set, right below 「Background image · Change image」 comes a row 「Revert to solid background」 (plain text, no accent color), and only then come mask opacity, image position, blur, accent color follows image. Tapping reverts to solid directly, no confirmation.<br>
+<b>Logo</b>: pulled out of the 「Image」 group into its own group (no group name, would repeat the 「Logo」 row above): a 「Logo」 row, and after changing it a 「Restore default logo」 row below, footnote as before (the floating capsule and the logo in the app use this image, the home screen icon stays unchanged).<br>
+<b>Unchanged</b>: when no image is set there is only the 「Background image · Not set」 row; the controls themselves and how clearing works (delete the image, accent color returns to your own choice) stay as before.
 </div></section>
 <script>
 const IC={
@@ -146,34 +146,34 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, note]
+   Type: nav value+arrow | val read-only value | on/off switch | radio selected | radio0 unselected | act action | danger red text
+   Destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'skin',title:'语言与外观',h:'设了背景图片、换过 Logo 之后',
- note:'「换回纯色背景」挪到「背景图片」下面第一行；Logo 和「恢复默认 logo」单独一组。',
+{id:'skin',title:'Language & Appearance',h:'After setting a background image and changing the Logo',
+ note:'Move "Switch back to solid background" to the first row under "Background image"; put Logo and "Restore default logo" in a separate group.',
  groups:[
- {l:'图片',rows:[
-  r('','背景图片','','nav','换一张'),
-  r('','换回纯色背景','','act','','new','挪到这里'),
-  r('','遮罩浓度','━━━━━━━━│────────','val','82%'),
-  r('','图片位置','━━━━━━━━━│───────','val'),
-  r('','模糊','不模糊 ｜ 轻微 ｜ 较强','val'),
-  r('','强调色跟随图片','用图上的主色代替上面选的强调色','on'),
-  r('','换回纯色背景','','act','','del','原来在这里，像一行标题'),
-  r('','Logo','','nav','▣','move','单独一组'),
-  r('','恢复默认 logo','','act','','move','单独一组')
+ {l:'Image',rows:[
+  r('','Background image','','nav','Change'),
+  r('','Switch back to solid background','','act','','new','Moved here'),
+  r('','Mask opacity','━━━━━━━━│────────','val','82%'),
+  r('','Image position','━━━━━━━━━│───────','val'),
+   r('','Blur','None ｜ Slight ｜ Strong','val'),
+   r('','Accent color follows image','Use the image\'s main color instead of the accent color chosen above','on'),
+   r('','Switch back to solid color background','','act','','del','Was here before, like a heading row'),
+   r('','Logo','','nav','▣','move','Separate group'),
+   r('','Restore default logo','','act','','move','Separate group')
  ]},
- {f:'new',rows:[r('','Logo','悬浮胶囊和 App 里的 logo 换成这张图，桌面图标不变','nav','▣'),r('','恢复默认 logo','','act')]}
+  {f:'new',rows:[r('','Logo','Replace the floating capsule and in-app logo with this image; the home screen icon stays the same','nav','▣'),r('','Restore default logo','','act')]}
  ]},
-{id:'none',title:'语言与外观',h:'没设背景图片、没换 Logo',
- note:'图片组只有一行；Logo 一组也只有一行。',
- groups:[{l:'图片',rows:[r('','背景图片','','nav','未设置'),r('','Logo','','nav','▣','move','单独一组')]},
- {f:'new',rows:[r('','Logo','悬浮胶囊和 App 里的 logo 换成这张图，桌面图标不变','nav','▣')]}]}
+ {id:'none',title:'Language & appearance',h:'No background image set, no Logo changed',
+  note:'The image group has only one row; the Logo group also has only one row.',
+  groups:[{l:'Image',rows:[r('','Background image','','nav','Not set'),r('','Logo','','nav','▣','move','Separate group')]},
+  {f:'new',rows:[r('','Logo','The floating capsule and the logo in the App use this image; the home screen icon stays unchanged','nav','▣')]}]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'Mika 自己管',move:'挪走',chg:'改',new:'新'};
+ const TAGTXT={del:'Del',dev:'Moved',def:'Claire handles it',move:'Moved',chg:'Changed',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -192,7 +192,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${x.k==='link'?' link':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -220,7 +220,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+   if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Dev Tools','Communication','Productivity','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -233,7 +233,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

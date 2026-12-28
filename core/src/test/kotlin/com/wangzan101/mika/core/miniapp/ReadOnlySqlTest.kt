@@ -12,13 +12,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 只读 SQL 检查：去掉注释和字面量后只认一条 SELECT / WITH；结果渲染成紧凑表格。 */
+/** Read-only SQL check: after stripping comments and literals, only a single SELECT / WITH is accepted; results are rendered as a compact table. */
 class ReadOnlySqlTest {
     @Test fun plainSelectPasses() {
         assertNull(ReadOnlySql.check("SELECT * FROM expense"))
         assertNull(ReadOnlySql.check("  select date, sum(amount) from expense group by date;  "))
         assertNull(ReadOnlySql.check("SELECT 1; -- 结尾的注释"))
-        // 列名里带关键字片段不算整词
+        // Keyword fragments inside column names don't count as whole words
         assertNull(ReadOnlySql.check("SELECT is_deleted, updated_at, created_by FROM t"))
     }
 
@@ -32,17 +32,17 @@ class ReadOnlySqlTest {
         assertEquals("multiple_statements", ReadOnlySql.check("SELECT 'x'; DROP TABLE t"))
         assertNull(ReadOnlySql.check("SELECT 1 /* ; DELETE */"))
         assertEquals("forbidden_keyword", ReadOnlySql.check("WITH x AS (DELETE FROM t RETURNING *) SELECT * FROM x"))
-        // '' 转义不会提前结束字面量
+        // '' escaping does not terminate the literal early
         assertNull(ReadOnlySql.check("SELECT 'it''s; DROP TABLE t'"))
         assertEquals("multiple_statements", ReadOnlySql.check("SELECT 'it''s'; DELETE FROM t"))
-        // 双引号标识符里的分号和关键字不算
+        // Semicolons and keywords inside double-quoted identifiers don't count
         assertNull(ReadOnlySql.check("SELECT \"a;b\", \"delete\" FROM t"))
-        // 单引号在双引号里、双引号在单引号里都不打断对方
+        // Single quotes inside double quotes and double quotes inside single quotes don't terminate each other
         assertNull(ReadOnlySql.check("SELECT \"it's\", 'say \"hi\"' FROM t"))
-        // 行注释藏不住换行后的语句
+        // Line comments can't hide statements after a newline
         assertEquals("multiple_statements", ReadOnlySql.check("SELECT 1 -- ok\n; DROP TABLE t"))
         assertNull(ReadOnlySql.check("SELECT 1 -- ; DROP TABLE t"))
-        // 没关上的字面量、标识符、块注释一律不放行
+        // Unterminated literals, identifiers, and block comments are never allowed
         assertEquals("not_select", ReadOnlySql.check("SELECT 'abc"))
         assertEquals("not_select", ReadOnlySql.check("SELECT 'it''s"))
         assertEquals("not_select", ReadOnlySql.check("SELECT \"abc FROM t"))
@@ -66,11 +66,11 @@ class ReadOnlySqlTest {
         assertEquals("internal_table", ReadOnlySql.check("SELECT * FROM _mika_log"))
         assertEquals("internal_table", ReadOnlySql.check("SELECT * FROM _MIKA_META"))
         assertEquals("internal_table", ReadOnlySql.check("SELECT * FROM \"_mika_log\""))
-        // SQLite 把单引号字面量也当表名认，表值函数也能读结构：单引号里出现也拒
+        // SQLite also treats single-quoted literals as table names, and table-valued functions can read schema too: reject occurrences inside single quotes as well
         assertEquals("internal_table", ReadOnlySql.check("SELECT * FROM '_mika_log'"))
         assertEquals("internal_table", ReadOnlySql.check("SELECT * FROM main.'_Mika_Log'"))
         assertEquals("internal_table", ReadOnlySql.check("SELECT name FROM pragma_table_info('_mika_log')"))
-        // 只在注释里提到不算查表
+        // Mentioning it only in comments does not count as querying a table
         assertNull(ReadOnlySql.check("SELECT amount /* _mika_meta */ FROM expense -- _mika_log"))
     }
 
@@ -111,7 +111,7 @@ class ReadOnlySqlTest {
         assertEquals(120, r.total)
         assertTrue(r.truncated)
         assertEquals(51, r.text.lines().size)
-        // 底层只取回了部分行，但总数更多时也算截断
+        // Even when only some rows were fetched, a larger total also counts as truncated
         val partial = ReadOnlySql.render(rows(listOf("n"), data.take(3), total = 10))
         assertEquals(3, partial.shown)
         assertTrue(partial.truncated)

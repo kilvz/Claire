@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SystemPermissionsTest {
-    /** 只有用得到又没开的才算缺:功能没开时它要的权限不算,电池「已优化」能干活也不算。 */
+    /** Only permissions that are needed and not granted count as missing: when a feature is off, the permissions it requires don't count, and battery "optimized" that still works doesn't count either. */
     @Test
     fun onlyUsedAndOffCountsAsMissing() {
         assertTrue(PermissionRow(SystemPermission.Phone, PermissionLevel.Off, used = true).missing)
@@ -15,7 +15,7 @@ class SystemPermissionsTest {
         assertFalse(PermissionRow(SystemPermission.ExactAlarm, PermissionLevel.On, used = true).missing)
     }
 
-    /** 干活一直要用的四项在上面一组,其余是功能用到时才要。 */
+    /** The four items always needed for work are in the group above; the rest are only needed when their feature is used. */
     @Test
     fun groups() {
         assertEquals(

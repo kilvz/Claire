@@ -63,7 +63,7 @@ class AgentLoopReplayTest {
         }
     }
 
-    /** 运行说了不回放(评测强制网页渠道)就一开始交给模型,连路线都不去匹配;怎么说的目标都一样。 */
+    /** If a run says no replay (eval forces the web channel), it goes straight to the model without even matching routes; the goal wording makes no difference. */
     @Test fun runsThatTurnReplayOffAreNotReplayed() {
         for (task in listOf(goal, "用网页$goal", "use the browser: $goal")) {
             val matcher = FakeModel(text(pick))
@@ -73,7 +73,7 @@ class AgentLoopReplayTest {
         }
     }
 
-    /** 目标里的说法不决定回不回放:产品里用户说「用网页」照样先看有没有学过的路线。 */
+    /** The goal wording does not decide whether to replay: in the product, when the user says "use the web", it still checks for learned routes first. */
     @Test fun goalWordingDoesNotTurnReplayOff() {
         val matcher = FakeModel(text(pick))
         run(matcher = matcher, task = "用网页$goal")
@@ -117,7 +117,7 @@ class AgentLoopReplayTest {
     }
 
     @Test fun completedStillRequiresAnAnswer() {
-        // 走完了也要模型自己回答;判下来办成才算路线的一次成功
+        // Even after all steps are run, the model must still give its own answer; the route counts as one success only when judged done
         val ok = run(main = FakeModel(text("写好了,在「新笔记」里")))
         assertTrue(firstPrompt(ok).contains("All steps of the earlier way of doing this were run"))
         assertEquals(1, ok.main.requests.size)
@@ -130,7 +130,7 @@ class AgentLoopReplayTest {
     }
 
     @Test fun routeSuccessOnlyWhenJudgedDone() {
-        // 判下来只办了一部分、没办成或没判成:都不记成功
+        // Judged partial, not possible, or unknown: none of these count as a success
         for (o in listOf(RunOutcome.Partial, RunOutcome.NotPossible, RunOutcome.Unknown)) {
             val r = run(main = FakeModel(text("写好了,在「新笔记」里")), outcome = o)
             assertEquals(o.wire, 0, r.store.m["r1"]!!.successes)
@@ -150,8 +150,8 @@ class AgentLoopReplayTest {
         assertTrue(m.requests.isEmpty())
     }
 
-    // 用户正在用路线里的 App 时没能照着做:环境原因不算对不上,偶尔几次路线不停用;
-    // 同一步一直卡住到上限也停用(长期卡住的路线不再每次白跑),并记下这一笔
+    // When the user couldn't follow along because they were using an app in the route: environment reasons don't count as a mismatch, and a few occasional times won't disable the route;
+    // If the same step stays blocked up to the limit, disable it too (a long-blocked route no longer wastes a run every time), and record it
     @Test fun blockedStepsDisableOnlyAfterTheirOwnLimit() {
         val store = MemRoutes(Notes.route())
         fun busy() = Notes.screen().let { s -> object : ScreenPort by s {
@@ -170,7 +170,7 @@ class AgentLoopReplayTest {
         assertEquals(listOf("r1"), last.sink.all.filterIsInstance<RunEvent.State>().filter { it.name == ROUTE_DISABLED_STATE }.map { it.detail })
     }
 
-    // 卡住之间有一次走过去了(没卡在这里):卡住的次数重新算
+    // If replay got past once between blocks (didn't get stuck here): the blocked count resets
     @Test fun blockedCountResetsWhenReplayGetsPast() {
         val store = MemRoutes(Notes.route())
         fun busy() = Notes.screen().let { s -> object : ScreenPort by s {
@@ -182,7 +182,7 @@ class AgentLoopReplayTest {
         assertFalse(store.m["r1"]!!.disabled)
     }
 
-    // 页面两次和记录对不上:路线停用,任务里记下这一笔(结果卡片据此告诉用户)
+    // Page disagreed with the record twice: route disabled; record this in the task (the result card tells the user based on it)
     @Test fun disablingRouteIsRecorded() {
         val store = MemRoutes(Notes.route())
         fun broken() = Notes.screen().apply { pages["home"] = listOf(ui("@e4", "text", "请先登录", listOf(0, 0, 999, 60), clickable = false)) }

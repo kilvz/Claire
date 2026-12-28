@@ -55,7 +55,7 @@ class ChannelHttpTest {
         assertEquals(1, calls)
     }
 
-    /** 各渠道的接口异常自报分类;凭证被拒、限流、发送结局都从这一个分类和 ChannelRejection 读,不各写一套。 */
+    /** Each channel's API exceptions self-report a failure class; credential rejection, rate limiting, and send outcome are all read from this one classification and ChannelRejection, not reimplemented per channel. */
     @Test fun everyChannelReportsTheSameFailureClasses() {
         val credential = listOf(TelegramApiException(401, "x"), TelegramApiException(404, "x"), TelegramHttpException(401),
             TelegramHttpException(404), DiscordAuthException("x"), SlackAuthException("invalid_auth", "x"),

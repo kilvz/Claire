@@ -4,7 +4,7 @@ display: Android Settings
 packages: ["com.android.settings"]
 aliases: ["系统设置", "手机设置", "Android Settings", "Settings", "设置"]
 sites: []
-open: 设置
+open: Settings
 description: Android system settings for managing network, display, permissions, accounts and system information
 ---
 ## What it is
@@ -19,7 +19,7 @@ The home page is a list of categories with a search box at the top; tapping a ca
 - **About phone**: model, system version and so on; the same page may also carry identifiers such as the serial number, IMEI and device name.
 - **Permissions, developer options, accounts, security, system updates, install sources, reset**: these really change the device state once modified.
 
-## 已知现象
-点击开关会立即切换状态,所以只想知道当前状态时,要读无障碍属性或看截图,不能靠点击。
+## Known behaviors
+Tapping a toggle switches its state immediately, so when you only want to know the current state, read the accessibility attributes or look at a screenshot rather than relying on tapping.
 
-在 Mika 的任务屏上,有的手机首页列表的条目点了没有反应:华为 Mate X2(HarmonyOS 4.2)上实测,「关于手机」「电池」「系统和更新」这些行按元素、按坐标点都进不去;顶部的搜索框能点开,输入条目名称后点搜索结果就能进。
+On Claire's task screen, some entries in the home list of certain phones do not respond to taps: tested on Huawei Mate X2 (HarmonyOS 4.2), rows such as 「关于手机」 (About phone), 「电池」 (Battery), and 「系统和更新」 (System & updates) cannot be opened by tapping the element or by coordinates; the search box at the top can be opened, and after typing the entry name, tapping the search result gets you in.

@@ -34,14 +34,14 @@
     <string name="telegram_open_in_telegram">Telegram da ëchish</string>
     <string name="telegram_copy_pair_link">Ulanmini köchürüsh</string>
     <string name="telegram_pair_failed">Jüplesh meghlup boldi yaki waqti ötüp ketti, qayta sinang.</string>
-    <string name="telegram_pair_welcome">Mukagha ulandi! Emdi bu yerdin wezipe, so\'al yaki resim ewetsingiz bolidu.</string>
+    <string name="telegram_pair_welcome">Clairegha ulandi! Emdi bu yerdin wezipe, so\'al yaki resim ewetsingiz bolidu.</string>
     <string name="telegram_connection">Ulinish tengshiki</string>
     <string name="telegram_receive">Telegram uchurlirini qobul qilish</string>
     <string name="telegram_bot_label">Mashina adem</string>
     <string name="telegram_owner_label">Jüplen\'gen igisi</string>
     <string name="telegram_test_send">Sinaq uchuri ewetish</string>
     <string name="telegram_open_bot_chat">Söhbetni ëchish</string>
-    <string name="telegram_test_message">Mukadin kelgen sinaq uchuri: Telegram gha yetküzüsh normal ishlewatidu.</string>
+    <string name="telegram_test_message">Clairedin kelgen sinaq uchuri: Telegram gha yetküzüsh normal ishlewatidu.</string>
     <string name="telegram_test_ok">Sinaq uchuri Telegram gha ewetildi</string>
     <string name="telegram_unbind">Mashina ademning baghlinishini bikar qilish</string>
     <string name="telegram_unbind_confirm">Saqlan\'ghan mashina adem belgisini (token) chiqiriwëtip, nöwettiki Telegram hësabatining baghlinishini bikar qilamsiz? Këyin xalighan waqitta qayta jüpliyeleysiz.</string>
@@ -52,8 +52,8 @@
     <string name="telegram_cap_images">Resim qoshumchilirini ewetish we qobul qilish</string>
     <string name="telegram_cap_long_replies">Bek uzun jawablar aptomatik böleklerge bölünidu (4096+ herp-belge)</string>
     <string name="telegram_cap_phone">Tëlëfon wezipilirini yiraqtin kontrol qilish</string>
-    <string name="telegram_footer">Shexsiy söhbet: peqet siz jüpligen Telegram hësabatila bu yerde Muka bilen sözlisheleydu. «Mulazimëtir we guruppa söhbiti» ni achmighan bolsingiz, guruppa söhbetliri we bashqa kishilerning hemmisi nezerdin saqit qilinidu.</string>
-    <string name="telegram_notif_title">Muka Telegram ijra boluwatidu</string>
+    <string name="telegram_footer">Shexsiy söhbet: peqet siz jüpligen Telegram hësabatila bu yerde Claire bilen sözlisheleydu. «Mulazimëtir we guruppa söhbiti» ni achmighan bolsingiz, guruppa söhbetliri we bashqa kishilerning hemmisi nezerdin saqit qilinidu.</string>
+    <string name="telegram_notif_title">Claire Telegram ijra boluwatidu</string>
     <string name="telegram_notif_body">Jüplen\'gen Telegram hësabatidin kelgen shexsiy söhbet buyruqliri angliniwatidu</string>
     <string name="telegram_turn_off">Taqash</string>
     <string name="telegram_image_receive_failed">Resimni qobul qilish meghlup boldi, bu qëtim wezipe qozghitilmidi, resim sani yaki chongluqini azaytip qayta sinang.</string>

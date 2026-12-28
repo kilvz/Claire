@@ -66,7 +66,7 @@ class TaskReportExportTest {
     }
 
 
-    /** 复制、分享、存文件拿出 App 的目标是原字:小应用页面值的标记去掉。 */
+    /** The goal taken out of the app via copy, share, or save-to-file is the original text: mini-app page value marks are stripped. */
     @Test fun exportedGoalDropsPageValueMarks() {
         val asked = report.copy(header = report.header.copy(goal = "查 " + com.wangzan101.mika.core.miniapp.PageValues.mark("牛奶")))
         val md = TaskReportExport.markdown(asked)

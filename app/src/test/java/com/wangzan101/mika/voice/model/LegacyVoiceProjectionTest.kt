@@ -16,8 +16,8 @@ import org.junit.Test
 import java.io.IOException
 
 /**
- * 运行路径只认目录。这里钉住的规则:同一份旧设置,不管迁移成功、迁移失败还是迁移过但落盘的目录读不出,
- * 各个入口解析出的语音身份(选中的模型、binding、账号和密钥、通话档案)都一样;后两种情况靠内存里的投影,不写盘。
+ * Runtime paths only trust the directory. The rule pinned here: for the same legacy settings, whether migration succeeds, fails, or has run but the persisted directory cannot be read,
+ * every entry point resolves the same voice identity (selected model, binding, account and key, call profile); the latter two cases rely on an in-memory projection and do not write to disk.
  */
 class LegacyVoiceProjectionTest {
     private class MemoryCredentials : VoiceCredentialBackend {
@@ -81,7 +81,7 @@ class LegacyVoiceProjectionTest {
         ),
     )
 
-    /** 运行路径各入口看到的身份;密钥摊开成字符串比(VoiceCredentials 不是 data class)。 */
+    /** Identity seen by each entry point of the run path; keys flattened into strings for comparison (VoiceCredentials is not a data class). */
     private fun identity(environment: VoiceModelEnvironment): List<Any?> {
         fun ResolvedVoiceModel.flat() = listOf(
             service, model, account.credentials.apiKey, account.credentials.appId, account.credentials.accessKey,
@@ -91,7 +91,7 @@ class LegacyVoiceProjectionTest {
         val stt = (environment.stt.current() as SttSelection.Model).ref
         val tts = environment.tts.current()!!
         val realtime = environment.realtime.current()!!
-        // 没选中的那份旧档案;它的模型名可能已被换成服务商的替代型号,换没换三种状态也得一样
+        // The unselected legacy profile; its model name may have been swapped for the provider's replacement model, and all three states must match whether or not it was swapped
         val other = environment.catalog.state.value.models.single { it.serviceId == "realtime:openai" }
             .let { VoiceModelRef(it.serviceId, it.id, VoiceCapability.REALTIME) }
         return listOf(
@@ -121,7 +121,7 @@ class LegacyVoiceProjectionTest {
     @Test fun `migration success, migration failure and a corrupt catalog resolve the same voice identity`() {
         val expected = identity(migratedOk())
 
-        // 迁移失败:目录写不进去
+        // Migration fails: the directory cannot be written
         val writeFails = Setup(MemoryVoiceCatalogBackend(), migrated = false)
         val onDisk = writeFails.backend.value
         writeFails.backend.failWrites = true
@@ -131,14 +131,14 @@ class LegacyVoiceProjectionTest {
         assertEquals(expected, identity(writeFails.environment))
         assertEquals("the projection never reaches disk", onDisk, writeFails.backend.value)
 
-        // 迁移失败:密钥存不进去(目录这次没有换)
+        // Migration fails: the secret cannot be stored (the directory was not swapped this time)
         val secretFails = Setup(MemoryVoiceCatalogBackend(), migrated = false, secrets = MemoryCredentials().apply { failWrites = true })
         secretFails.environment.migrateLegacy { legacy }
         assertNotNull(secretFails.environment.migrationError)
         assertEquals(expected, identity(secretFails.environment))
         assertTrue(secretFails.secrets.values.isEmpty())
 
-        // 迁移失败:严格读旧设置抛了,宽松读还读得出
+        // Migration fails: strict reading of legacy settings throws, while lenient reading still succeeds
         val strictReadFails = Setup(MemoryVoiceCatalogBackend(), migrated = false)
         strictReadFails.environment.migrateLegacy(object : LegacyVoiceSnapshotSource {
             override fun readSnapshot(): LegacyVoiceSnapshot = throw IOException("unreadable")
@@ -147,7 +147,7 @@ class LegacyVoiceProjectionTest {
         assertNotNull(strictReadFails.environment.migrationError)
         assertEquals(expected, identity(strictReadFails.environment))
 
-        // 迁移过,落盘的目录读不出:身份照旧可用,错误照旧报给目录页,目录照旧不让写
+        // Migrated, but the persisted catalog is unreadable: identity still works, the error is still reported to the catalog page, and the catalog still rejects writes
         val corrupt = Setup(MemoryVoiceCatalogBackend("not-json {{{"), migrated = true)
         corrupt.environment.migrateLegacy { legacy }
         assertEquals(VoiceCatalogError.ReadFailed, corrupt.catalog.state.value.error)
@@ -165,7 +165,7 @@ class LegacyVoiceProjectionTest {
         setup.environment.migrateLegacy { current }
         assertEquals(RealtimeSelectionController.legacyProfileRef("default", CallVoiceProfile().model), setup.environment.realtime.current())
 
-        // 没迁成时设置页改的还是旧设置:改完重算,运行路径跟着变,密钥也现取
+        // When migration didn't happen, the settings page still edits the legacy settings: after editing, recompute; the runtime path follows and the key is fetched fresh
         current = legacy.copy(
             speech = legacy.speech.copy(selection = SpeechChoice.Off),
             realtime = legacy.realtime.copy(
@@ -181,7 +181,7 @@ class LegacyVoiceProjectionTest {
         assertTrue(setup.environment.realtime.credentials().valid)
         assertEquals("sk-rotated", setup.environment.realtime.requireModel(setup.environment.realtime.current()!!).account.credentials.apiKey)
 
-        // 迁移成功的目录才是准的:之后旧设置再变也不动它
+        // Only a successfully migrated catalog is authoritative: later changes to legacy settings leave it untouched
         val ok = Setup(MemoryVoiceCatalogBackend(), migrated = false)
         ok.environment.migrateLegacy { current }
         val before = ok.catalog.state.value
@@ -204,7 +204,7 @@ class LegacyVoiceProjectionTest {
 
     @Test fun `an unmigrated catalog keeps its own entries under the projection`() {
         val setup = Setup(MemoryVoiceCatalogBackend(), migrated = false)
-        // 还没迁移时目录里已有的:系统朗读选的引擎、通话思考要不要用备援链
+        // What the catalog already holds before migration: the engine chosen for system speech, and whether call thinking uses the fallback chain
         setup.environment.tts.setSystemEngine("com.example.tts")
         setup.catalog.setThinkUseFallbackChain(false)
         setup.backend.failWrites = true

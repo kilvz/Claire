@@ -11,8 +11,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * 同一种错,不管网关按四种对话协议里的哪一种接,都分到同一类([ModelHttp.commonError]):
- * 压缩、重试、换 Key 的行为不跟着协议变。
+ * The same error, regardless of which of the four chat protocols the gateway receives it through, is classified into the same category ([ModelHttp.commonError]):
+ * compression, retry, and key-rotation behavior do not change with the protocol.
  */
 class ChatErrorsAcrossProtocolsTest {
     private lateinit var server: MockWebServer
@@ -32,7 +32,7 @@ class ChatErrorsAcrossProtocolsTest {
         )
     }
 
-    /** 每种协议各发一次(流式、非流式各一遍),都回同一个错;交回各自抛出的错误。 */
+    /** Send once per protocol (once streaming, once non-streaming), all return the same error; return the error each throws. */
     private suspend fun errors(status: Int, body: String): Map<String, ModelError> = buildMap {
         for ((name, model) in models()) {
             server.enqueue(MockResponse().setResponseCode(status).setBody(body))
@@ -86,13 +86,13 @@ class ChatErrorsAcrossProtocolsTest {
         assertAll<ModelError.Server>(503, "busy") { assertEquals(503, it.status) }
     }
 
-    /** 上传文件的接口(转写、生图…)的 413 是文件太大,不是上下文过长。 */
+    /** A 413 on an upload endpoint (transcription, image generation…) means the file is too large, not that the context is too long. */
     @Test fun payloadTooLargeOnAnUploadEndpointIsNotContextTooLong() {
         assertTrue(ModelHttp.openAiError(413, null, "too large", "m") is ModelError.Server)
         assertTrue(ModelHttp.chatError(413, null, "too large", "m") is ModelError.ContextTooLong)
     }
 
-    /** 流里的错误帧按同一张代码表认:额度用完、限流等多久。 */
+    /** Error frames in a stream are recognized by the same code table: quota exhausted, rate limited with how long to wait. */
     @Test fun errorCodesInStreamFramesFollowTheSameTable() {
         assertTrue(ModelHttp.codeError("insufficient_quota") is ModelError.QuotaExceeded)
         assertEquals(2_000L, (ModelHttp.codeError("rate_limit_exceeded", "Please try again in 2s") as ModelError.RateLimited).retryAfterMs)

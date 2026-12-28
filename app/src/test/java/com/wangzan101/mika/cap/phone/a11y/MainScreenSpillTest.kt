@@ -90,11 +90,11 @@ class MainScreenSpillTest {
     }
 
     @Test fun switchingViaRecentsOrNonStandardNavKeepsTheUsersAppOnTheMainScreen() {
-        // 最近任务由独立系统组件承载(不在 homePackages 里)时,standard=false 同样证明用户在主屏切换应用
+        // When recents is hosted by a separate system component (not in homePackages), standard=false likewise proves the user is switching apps on the main screen
         val recents = arrival(task = 2, pkg = "com.android.systemui", at = since + 200, from = MainScreenSpill.MAIN, standard = false)
         val opened = arrival(at = since + 900)
         assertTrue(decide(recents, opened).isEmpty())
-        // 从虚拟屏挪来的非标准页面不算用户在主屏导航
+        // A non-standard page moved over from a virtual display does not count as user navigation on the main screen
         val fromVirtual = arrival(task = 2, pkg = "com.android.systemui", at = since + 200, from = 5, standard = false)
         assertEquals(listOf(PullBack(opened)), decide(fromVirtual, opened))
     }
@@ -107,13 +107,13 @@ class MainScreenSpillTest {
     }
 
     @Test fun userActiveDetectsMainScreenInteractionsAfterArming() {
-        // 没有基线(-1)且动作前未活跃:不误判
+        // No baseline (-1) and not active before the action: do not misjudge
         assertFalse(MainScreenSpill.userActive(userActiveBefore = false, baselineInteractions = -1L, currentInteractions = 5L))
-        // 计数未变:保持未活跃
+        // Counter unchanged: stay inactive
         assertFalse(MainScreenSpill.userActive(userActiveBefore = false, baselineInteractions = 5L, currentInteractions = 5L))
-        // lateSpill 期间主屏交互计数增加:立刻按用户活跃保守处理,不再沿用冻结的 false
+        // Main-screen interaction count increases during lateSpill: immediately treat the user as active (conservative), no longer reusing the frozen false
         assertTrue(MainScreenSpill.userActive(userActiveBefore = false, baselineInteractions = 5L, currentInteractions = 6L))
-        // 原本就活跃时始终保持 true
+        // stays true when already active
         assertTrue(MainScreenSpill.userActive(userActiveBefore = true, baselineInteractions = 5L, currentInteractions = 5L))
     }
 
@@ -210,7 +210,7 @@ mLastStarter:
         val surfaces = launchers + "com.android.systemui"
         assertTrue(MainScreenSpill.userLaunched("com.chat", MainScreenSpill.lastStart(starter("com.chat", "com.home")), surfaces))
         assertTrue(MainScreenSpill.userLaunched("com.chat", MainScreenSpill.lastStart(starter("com.chat", "com.android.systemui")), surfaces))
-        // 任务(助手、别的 App)启动的、最后一次启动不是它的、读不出的:照旧按动作开的算
+        // Started by a task (assistant, another app), last start not its own, or unreadable: still counted as opened by action
         assertFalse(MainScreenSpill.userLaunched("com.chat", MainScreenSpill.lastStart(starter("com.chat", "com.android.shell")), surfaces))
         assertFalse(MainScreenSpill.userLaunched("com.chat", MainScreenSpill.lastStart(starter("com.mail", "com.home")), surfaces))
         assertFalse(MainScreenSpill.userLaunched("com.chat", MainScreenSpill.lastStart("no starter"), surfaces))

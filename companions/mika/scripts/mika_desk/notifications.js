@@ -24,7 +24,7 @@ function deskNotifications(ticket, openTurn, reschedule) {
 
   function show(task) {
     const id = task.task_id;
-    const note = new Notification("Mika · " + t(task.status), {
+    const note = new Notification("Claire · " + t(task.status), {
       body: t("alertOpen"), icon: "/mika-logo.png"
     });
     live.set(id, note);

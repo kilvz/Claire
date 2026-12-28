@@ -6,12 +6,12 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * 「朗读」页(`role_voice_what`、`voice_*`)和说话、音频工具名(`tool_speak`、`tool_audio_*`、`tool_share_audio`)的文案,
- * 在每种非英语语言里都要有译文:条目数和占位符都对得上、内容却是英文原文的时候,[StringResourcesTest] 查不出来,
- * 9 个语言目录曾整页留着英文。工具名还会出现在模型的工具清单里,不只是在设置页。
+ * Text for the "Read Aloud" page (`role_voice_what`, `voice_*`) and the speak/audio tool names (`tool_speak`, `tool_audio_*`, `tool_share_audio`),
+ * must be translated in every non-English language: when the entry count and placeholders match but the content is still the English original, [StringResourcesTest] cannot catch it,
+ * 9 language directories once kept entire pages in English. Tool names also appear in the model's tool list, not just on the settings page.
  */
 class ReadAloudPageTranslationTest {
-    /** 朗读页要翻的条目;通用缩写 `voice_protocol`(API)和产品名 `voice_protocol_openai`、`voice_protocol_gemini` 不在其中。 */
+    /** Entries to translate on the read-aloud page; the generic abbreviation `voice_protocol` (API) and the product names `voice_protocol_openai`, `voice_protocol_gemini` are not included. */
     private val names = setOf(
         "role_voice_what", "voice_enable", "voice_enable_note", "voice_name", "voice_speed", "voice_auto_read",
         "voice_speak_tool", "voice_speak_tool_note", "voice_test", "voice_testing", "voice_test_ok", "voice_test_failed",
@@ -31,7 +31,7 @@ class ReadAloudPageTranslationTest {
         "values-tr" to Locale.forLanguageTag("tr"),
         "values-ar" to Locale.forLanguageTag("ar"),
         "values-fa" to Locale.forLanguageTag("fa"),
-        // 印尼语的资源文件夹沿用安卓的旧语言代码 in
+        // Indonesian resource folder uses Android's legacy language code in
         "values-in" to Locale.forLanguageTag("id"),
         "values-vi" to Locale.forLanguageTag("vi"),
     )

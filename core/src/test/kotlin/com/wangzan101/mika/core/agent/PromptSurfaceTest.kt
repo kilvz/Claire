@@ -36,7 +36,7 @@ class PromptSurfaceTest {
         override fun save(items: List<MemoryItem>) {}
     }
 
-    /** 有小应用能力、但一个小应用都没有:开局只多 miniapp_open 的入口。 */
+    /** Has mini-app capability but no mini-apps at all: the opening only adds the miniapp_open entry. */
     private object NoMiniApps : com.wangzan101.mika.core.miniapp.MiniAppPort {
         override fun list() = emptyList<com.wangzan101.mika.core.miniapp.IndexApp>()
         override fun card(id: String): String? = null

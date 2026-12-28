@@ -13,7 +13,7 @@ import java.util.Base64
 
 /**
  * An AI that connected with a token.
- * [name] is the name it reported itself (MCP handshake clientInfo, CLI X-Claire-Client, version stripped), empty if not reported;
+ * [name] is the name it reported itself (MCP handshake clientInfo, CLI X-Mika-Client, version stripped), empty if not reported;
  * [kind] says which kind of token it uses, deciding whether it can be removed individually; [source] is where the token issued to it came from (connection instructions, request header, config, command line).
  */
 data class TokenClientInfo(

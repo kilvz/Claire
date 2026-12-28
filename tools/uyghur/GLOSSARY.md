@@ -1,6 +1,6 @@
 # Uyghur glossary (zh → ug)
 
-Source text: `values-zh`. Address the user as سىز. Quotes 「」 → «». Western digits. App name: Mika → مۇكا (Latin: Muka).
+Source text: `values-zh`. Address the user as سىز. Quotes 「」 → «». Western digits. The app name Claire stays in Latin as Claire in both Uyghur scripts (never Mika / مۇكا / Muka).
 Product names (Android, WeChat/ئۈندىدار, Telegram, Discord, Slack, MCP, API, Key, PIN, APK, Root, Shizuku…) stay in Latin except ئۈندىدار.
 Plurals need `one` and `other`.
 

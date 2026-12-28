@@ -104,7 +104,7 @@ class RequestSlotTest {
             scope.runCurrent()
         }
 
-        /** 停止看守(关掉功能、关闭 Mika)。 */
+        /** Stop watching (turn off the feature, shut down Claire). */
         fun stop() {
             watches.forEach { it.cancel() }
             scope.runCurrent()
@@ -217,7 +217,7 @@ class RequestSlotTest {
         assertEquals(1, e.gauge.most)
     }
 
-    // 看守停下(关掉功能、关闭 Mika)时判定在发、归纳等着:两边都收住,不趁机多发一个;再开始看守,两边照常各轮一次
+    // When the watch stops (feature turned off, Claire closed), the judging-in-flight and summarizing-waiting sides both hold back and don't sneak in an extra send; when the watch restarts, both sides take their turns as usual
     @Test fun stoppingAndRestartingTheWatchKeepsOneAtATime() = runTest {
         val e = Env(this)
         val batch = (1..LearnTuning.DUE_COUNT).map { e.record() }

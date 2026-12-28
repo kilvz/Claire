@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>对话页改版 demo:任务卡回到对话里</title>
+<title>Chat page redesign demo: task cards back in the conversation</title>
 <!--
-  对话页第二阶段改版 demo(2026-12-11)。颜色、字号、圆角取自 app/ui/theme(Colors.kt / Tokens.kt),
-  「改前」照现在的 DeskTray、NeedCard、AgentPip 画,「改后」是提议的样子。左边切场景,上面切改前 / 改后。
+  Chat page phase-two redesign demo (2026-12-11). Colors, font sizes, and corner radii come from app/ui/theme (Colors.kt / Tokens.kt),
+  "Before" shows the current DeskTray, NeedCard, and AgentPip; "After" is the proposed version. Switch scenarios on the left, toggle Before / After at the top.
 -->
 <style>
 :root{
@@ -81,7 +81,7 @@ svg{display:block;flex:none}
 .reply b{font-weight:600}
 .reply .meta{font-size:12px;color:var(--ink3);margin-top:6px}
 
-/* 改后:任务卡 */
+/* After: task card */
 .tcard{background:var(--surface);border:.5px solid var(--edge);border-radius:16px;margin:2px 0 10px;box-shadow:0 1px 3px rgba(0,0,0,.05);overflow:hidden;transition:border-color .2s}
 :root[data-theme="dark"] .tcard{box-shadow:none;border-color:rgba(255,255,255,.08)}
 .tcard.need{border-color:var(--warnSolid);box-shadow:0 0 0 3px var(--warnSoft)}
@@ -124,7 +124,7 @@ svg{display:block;flex:none}
 .done1 .ck{width:18px;height:18px;border-radius:50%;background:var(--okSoft);color:var(--ok);display:flex;align-items:center;justify-content:center}
 .done1 a{color:var(--accent);cursor:pointer;margin-left:auto}
 
-/* 动画点 */
+ /* Animated dot */
 .pdot{width:9px;height:9px;border-radius:50%;background:var(--accent);position:relative;flex:none}
 .pdot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--accent);opacity:.0;animation:ring 1.6s infinite}
 .pdot.need{background:var(--warnSolid)}
@@ -134,7 +134,7 @@ svg{display:block;flex:none}
 @keyframes ring{0%{opacity:.6;transform:scale(.6)}100%{opacity:0;transform:scale(1.6)}}
 @keyframes breath{0%,100%{opacity:.15;transform:scale(1)}50%{opacity:.6;transform:scale(1.3)}}
 
-/* 底部 */
+ /* Bottom */
 .bottom{position:absolute;left:0;right:0;bottom:0;z-index:20;padding:0 12px 22px;background:linear-gradient(transparent,var(--bg) 30%)}
 .composer{border-radius:24px;padding:10px 10px 8px 16px}
 .composer .ph{color:var(--ink3);font-size:15.5px;line-height:22px;padding:2px 0 8px}
@@ -143,13 +143,13 @@ svg{display:block;flex:none}
 .cbtn{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
 .cbtn.send{background:var(--fill);color:var(--ink3)}
 .cbtn.stop{background:var(--ink);color:var(--bg)}
-/* 改后:滚出视野时的一行提示 */
+/* After: one-line hint when scrolled out of view */
 .pill{display:none;align-items:center;gap:8px;height:38px;padding:0 12px 0 14px;border-radius:19px;margin:0 auto 8px;width:fit-content;max-width:100%;font-size:13px;cursor:pointer}
 .pill.show{display:flex}
 .pill .pt{font-weight:600;white-space:nowrap}
 .pill .ps{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 .pill.need .ps{color:var(--warn)}
-/* 改前:DeskTray */
+/* Before: DeskTray */
 .tray{border-radius:18px;margin-bottom:8px;overflow:hidden}
 .tray .bar{display:flex;align-items:center;gap:8px;height:46px;padding:0 12px 0 14px;cursor:pointer;font-size:13px}
 .tray .bar .nm{font-weight:600;white-space:nowrap}
@@ -163,7 +163,7 @@ svg{display:block;flex:none}
 .oldneed .h{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--warn);font-weight:600}
 .oldneed .q{font-size:15px;font-weight:600;margin-top:6px}
 .oldneed .qd{font-size:13px;color:var(--ink2);margin-top:2px}
-/* 小画面 */
+/* small window */
 .pip{position:absolute;width:96px;height:172px;border-radius:14px;background:linear-gradient(160deg,#FFD84D,#FFB02E 40%,#fff 41%,#f4f4f4);border:2px solid var(--ok);z-index:18;box-shadow:var(--float);overflow:hidden}
 .pip.need{border-color:var(--warnSolid);box-shadow:0 0 0 4px var(--warnSoft),var(--float)}
 .pip .lbl{position:absolute;left:6px;bottom:6px;font-size:10px;line-height:14px;color:#fff;background:rgba(0,0,0,.55);padding:0 5px;border-radius:5px}
@@ -180,22 +180,22 @@ svg{display:block;flex:none}
 <body>
 <div class="wrap">
   <div class="side">
-    <h1>对话页改版 demo</h1>
-    <div class="sub">把任务进度和「要你处理」放回发起它的那一轮里。左边切场景,手机上方切改前 / 改后,卡片和按钮都能点。</div>
-    <div class="grp">一件事从头到尾</div>
-    <button class="sc" data-s="working"><b>1. 在办</b><span>派出去以后,进度在哪</span></button>
-    <button class="sc" data-s="scrolled"><b>2. 往上翻历史时</b><span>任务卡滚出了屏幕</span></button>
-    <button class="sc" data-s="need"><b>3. 要你确认</b><span>付款前要你点同意</span></button>
-    <button class="sc" data-s="done"><b>4. 办好了</b><span>过程收起,结果接在下面</span></button>
-    <div class="grp">更复杂的情况</div>
-    <button class="sc" data-s="multi"><b>5. 两件事一起办</b><span>一件在跑、一件等你</span></button>
-    <button class="sc" data-s="menu"><b>6. 顶栏与 ⋯ 菜单</b><span>去掉重复的入口</span></button>
-    <div class="grp">外观</div>
-    <div class="seg" id="theme"><button data-t="light" class="on">浅色</button><button data-t="dark">深色</button></div>
+    <h1>Chat page redesign demo</h1>
+    <div class="sub">Put task progress and "needs your action" back into the turn that started it. Switch scenarios on the left, toggle before / after above the phone; cards and buttons are clickable.</div>
+    <div class="grp">One task from start to finish</div>
+    <button class="sc" data-s="working"><b>1. In progress</b><span>After it's dispatched, where's the progress</span></button>
+    <button class="sc" data-s="scrolled"><b>2. Scrolling up through history</b><span>The task card scrolls off screen</span></button>
+    <button class="sc" data-s="need"><b>3. Needs your confirmation</b><span>Asks you to approve before payment</span></button>
+    <button class="sc" data-s="done"><b>4. Done</b><span>Process collapses, result follows below</span></button>
+    <div class="grp">More complex cases</div>
+    <button class="sc" data-s="multi"><b>5. Two tasks at once</b><span>One running, one waiting for you</span></button>
+    <button class="sc" data-s="menu"><b>6. Top bar and ⋯ menu</b><span>Remove duplicate entry points</span></button>
+    <div class="grp">Appearance</div>
+    <div class="seg" id="theme"><button data-t="light" class="on">Light</button><button data-t="dark">Dark</button></div>
   </div>
 
   <div>
-    <div class="modebar"><div class="seg" id="mode"><button data-m="before">改前(现在)</button><button data-m="after" class="on">改后(提议)</button></div></div>
+    <div class="modebar"><div class="seg" id="mode"><button data-m="before">Before (current)</button><button data-m="after" class="on">After (proposed)</button></div></div>
     <div class="phone"><div class="scr" id="scr"></div></div>
   </div>
 
@@ -219,26 +219,26 @@ const I = {
 };
 
 const COFFEE = {
-  id:'coffee', title:'美团 · 点咖啡', goal:'瑞幸生椰拿铁,少冰,送到公司',
-  steps:[['打开美团','0:03'],['搜索「瑞幸」','0:09'],['选好生椰拿铁 · 大杯 · 少冰','0:21'],['填好公司地址','0:33'],['到结算页','0:41']],
-  ask:{q:'要付款 ¥19.90,同意吗?',d:'瑞幸咖啡(科技园店)· 生椰拿铁 大杯 少冰 × 1 · 送到 腾讯大厦 B 座'},
+  id:'coffee', title:'Meituan · Order coffee', goal:'Luckin coconut latte, less ice, deliver to office',
+  steps:[['Open Meituan','0:03'],['Search "Luckin"','0:09'],['Pick coconut latte · large · less ice','0:21'],['Fill in office address','0:33'],['Reach checkout page','0:41']],
+  ask:{q:'Pay ¥19.90, OK?',d:'Luckin Coffee (Science Park branch) · Coconut latte large less ice × 1 · Deliver to Tencent Building Tower B'},
 };
 const TICKET = {
-  id:'ticket', title:'12306 · 查车票', goal:'周五晚上深圳北到长沙南的高铁',
-  steps:[['打开 12306','0:04'],['选好出发和到达','0:15'],['查周五 18:00 后的车次','0:27']],
+  id:'ticket', title:'12306 · Check train tickets', goal:'Friday evening high-speed train from Shenzhen North to Changsha South',
+  steps:[['Open 12306','0:04'],['Pick departure and arrival','0:15'],['Search Friday trains after 18:00','0:27']],
 };
 
 let S = { scene:'working', mode:'after', open:{coffee:true,ticket:false}, trayOpen:false, menu:false };
 
 const history = () => `
-  <div class="tm">昨天 21:30</div>
-  <div class="urow"><div class="ububble">明天深圳天气怎么样</div></div>
-  <div class="reply">明天深圳多云转小雨,22–27℃,傍晚有阵雨,出门带把伞。</div>
-  <div class="urow"><div class="ububble">帮我把这周五晚上的会议改到下午 4 点</div></div>
-  <div class="reply full"><p>改好了:周五「季度复盘」从 19:00 改到 <b>16:00</b>,已经通知了参会的 6 个人。</p></div>
-  <div class="tm">今天 14:02</div>
-  <div class="urow"><div class="ububble">总结一下这篇文章的要点</div></div>
-  <div class="reply full"><p>三点:<b>一</b>、端侧模型够用的场景越来越多;<b>二</b>、真正的门槛在长任务的可靠性;<b>三</b>、交互要让人随时能接管。</p></div>`;
+  <div class="tm">Yesterday 21:30</div>
+  <div class="urow"><div class="ububble">How's the weather in Shenzhen tomorrow?</div></div>
+   <div class="reply">Tomorrow Shenzhen will be cloudy turning to light rain, 22–27℃, with showers in the evening — bring an umbrella.</div>
+   <div class="urow"><div class="ububble">Move this Friday evening's meeting to 4 PM</div></div>
+   <div class="reply full"><p>Done: Friday's “Quarterly Review” moved from 19:00 to <b>16:00</b>, and the 6 attendees have been notified.</p></div>
+   <div class="tm">Today 14:02</div>
+   <div class="urow"><div class="ububble">Summarize the key points of this article</div></div>
+   <div class="reply full"><p>Three points: <b>1</b>) on-device models are good enough in more and more scenarios; <b>2</b>) the real barrier is reliability on long tasks; <b>3</b>) interaction must let people take over at any time.</p></div>`;
 
 function stepsHtml(t, state){
   const n = t.steps.length;
@@ -249,14 +249,14 @@ function stepsHtml(t, state){
   }).join('') + '</div>';
 }
 
-/* ---------- 改后:任务卡 ---------- */
+/* ---------- After: task card ---------- */
 function taskCard(t, state){
   if (state==='done') return `
-    <div class="done1"><span class="ck">${I.check}</span>${t.title} · 办好了 · ${t.steps.length+2} 步 · 1:24<a onclick="toast('进运行记录(时间线)')">查看过程 ›</a></div>`;
+    <div class="done1"><span class="ck">${I.check}</span>${t.title} · Done · ${t.steps.length+2} steps · 1:24<a onclick="toast('Open run log (timeline)')">View process ›</a></div>`;
   const open = S.open[t.id];
   const need = state==='need';
-  const tag = need?'<span class="tag need">等你确认</span>':(state==='queued'?'<span class="tag q">排队中</span>':'<span class="tag run">进行中</span>');
-  const now = need ? '要付款 ¥19.90,等你点同意' : (state==='queued'?'等前一件用完手机':t.steps[t.steps.length-1][0]);
+  const tag = need?'<span class="tag need">Needs your OK</span>':(state==='queued'?'<span class="tag q">Queued</span>':'<span class="tag run">In progress</span>');
+  const now = need ? 'Payment of ¥19.90 needed, waiting for your approval' : (state==='queued'?'Waiting for the previous task to finish using the phone':t.steps[t.steps.length-1][0]);
   return `
   <div class="tcard ${need?'need':''}" id="card-${t.id}">
     <div class="th" onclick="toggle('${t.id}')">
@@ -266,17 +266,17 @@ function taskCard(t, state){
       <span class="chev" style="transform:rotate(${open?180:0}deg)">${I.chev}</span>
     </div>
     ${need ? `<div class="tb"><div class="ask"><div class="q">${t.ask.q}</div><div class="qd">${t.ask.d}</div>
-        <div class="btns"><button class="btn pri" onclick="go('done')">只同意这一次</button><button class="btn" onclick="toast('任务停在这里,Mika 会说明没付款')">不同意</button></div></div></div>` : ''}
+        <div class="btns"><button class="btn pri" onclick="go('done')">Just this once</button><button class="btn" onclick="toast('Task stops here, Claire will explain the payment was not made')">Decline</button></div></div></div>` : ''}
     ${open ? `<div class="tb">${stepsHtml(t,state)}</div>` : ''}
-    <div class="tf"><button class="stop" onclick="toast('停止这件事')">停止</button><button class="det" onclick="toast('进运行记录(详细过程)')">查看过程 ›</button></div>
+    <div class="tf"><button class="stop" onclick="toast('Stop this task')">Stop</button><button class="det" onclick="toast('Open run log (detailed process)')">View process ›</button></div>
   </div>`;
 }
 
-/* ---------- 改前:DeskTray + 末尾 NeedCard ---------- */
+/* ---------- Before: DeskTray + NeedCard at the end ---------- */
 function oldTray(tasks){
   const head = tasks[0];
   const need = head.state==='need';
-  const now = need?'等你确认付款':head.t.steps[head.t.steps.length-1][0];
+  const now = need?'Waiting for you to confirm payment':head.t.steps[head.t.steps.length-1][0];
   return `<div class="tray glass" id="tray">
     <div class="bar" onclick="S.trayOpen=!S.trayOpen;render()">
       <span class="pdot ${need?'need':''}"></span><span class="nm">${head.t.title}</span><span class="now ${need?'w':''}">${now}</span>
@@ -284,18 +284,18 @@ function oldTray(tasks){
       <span class="chev" style="transform:rotate(${S.trayOpen?180:0}deg)">${I.chev}</span>
     </div>
     ${S.trayOpen ? `<div class="panel">${tasks.map(x=>`
-      <div class="tt">${x.t.title}<span class="tag ${x.state==='need'?'need':'run'}">${x.state==='need'?'等你':'进行中'}</span></div>
+      <div class="tt">${x.t.title}<span class="tag ${x.state==='need'?'need':'run'}">${x.state==='need'?'Waiting on you':'In progress'}</span></div>
       <div class="goal">${x.t.goal}</div>${stepsHtml(x.t,x.state)}
-      <div class="tf" style="padding:2px 0;border:0"><button class="stop">停止</button><button class="det">查看详细过程 ›</button></div>`).join('<div style="border-top:.5px solid var(--hair);margin:4px 0"></div>')}</div>` : ''}
+      <div class="tf" style="padding:2px 0;border:0"><button class="stop">Stop</button><button class="det">View details ›</button></div>`).join('<div style="border-top:.5px solid var(--hair);margin:4px 0"></div>')}</div>` : ''}
   </div>`;
 }
 function oldNeed(t){
-  return `<div class="oldneed" id="oldneed"><div class="h"><span class="pdot need"></span>要你确认 · ${t.title}</div>
+  return `<div class="oldneed" id="oldneed"><div class="h"><span class="pdot need"></span>Needs your confirmation · ${t.title}</div>
     <div class="q">${t.ask.q}</div><div class="qd">${t.ask.d}</div>
-    <div class="btns"><button class="btn pri" onclick="go('done')">只同意这一次</button><button class="btn">不同意</button></div></div>`;
+    <div class="btns"><button class="btn pri" onclick="go('done')">Allow this once</button><button class="btn">Decline</button></div></div>`;
 }
 
-/* ---------- 拼页面 ---------- */
+/* ---------- Assemble the page ---------- */
 function screen(){
   const after = S.mode==='after';
   const sc = S.scene;
@@ -303,14 +303,14 @@ function screen(){
   const coffeeState = sc==='need'||sc==='multi' ? 'need' : (sc==='done' ? 'done' : 'run');
 
   const coffeeTurn = (state) => `
-    <div class="tm">今天 22:31</div>
-    <div class="urow"><div class="ububble">帮我在美团点一杯瑞幸生椰拿铁,少冰,送到公司</div></div>
-    <div class="reply">好的,我去美团帮你点。</div>
+    <div class="tm">Today 22:31</div>
+    <div class="urow"><div class="ububble">Order me a Luckin coconut latte on Meituan, less ice, deliver to the office</div></div>
+    <div class="reply">Okay, I'll order it for you on Meituan.</div>
     ${after ? taskCard(COFFEE, state) : ''}
-    ${state==='done' ? `<div class="reply full"><p>下好单了:瑞幸生椰拿铁 大杯 少冰,<b>¥19.90</b>,预计 <b>23:05</b> 送到腾讯大厦 B 座前台。</p></div>` : ''}`;
+    ${state==='done' ? `<div class="reply full"><p>Order placed: Luckin coconut latte, large, less ice, <b>¥19.90</b>, expected to arrive at <b>23:05</b> at the Tencent Building Tower B front desk.</p></div>` : ''}`;
   const ticketTurn = () => `
-    <div class="urow"><div class="ububble">顺便查下周五晚上深圳北到长沙南的高铁</div></div>
-    <div class="reply">好,我同时去 12306 查。</div>
+    <div class="urow"><div class="ububble">Also check Friday evening high-speed trains from Shenzhen North to Changsha South</div></div>
+    <div class="reply">Sure, I'll check 12306 at the same time.</div>
     ${after ? taskCard(TICKET, 'run') : ''}`;
 
   if (sc==='menu') {
@@ -325,81 +325,81 @@ function screen(){
     if (needNow) feed += oldNeed(COFFEE);
     const tasks = sc==='multi' ? [{t:COFFEE,state:'need'},{t:TICKET,state:'run'}] : (coffeeState==='done'||sc==='menu' ? [] : [{t:COFFEE,state:coffeeState}]);
     if (tasks.length) bottomExtra = oldTray(tasks);
-    if (tasks.length) pip = `<div class="pip ${needNow?'need':''}" style="right:14px;bottom:${S.trayOpen?420:150}px"><div class="mt"></div><div class="ml" style="top:34px"></div><div class="ml" style="top:66px"></div><div class="ml" style="top:98px"></div><span class="lbl">美团</span></div>`;
+    if (tasks.length) pip = `<div class="pip ${needNow?'need':''}" style="right:14px;bottom:${S.trayOpen?420:150}px"><div class="mt"></div><div class="ml" style="top:34px"></div><div class="ml" style="top:66px"></div><div class="ml" style="top:98px"></div><span class="lbl">Meituan</span></div>`;
     sbtn = sc==='scrolled' ? `<button class="sbtn glass" style="left:50%;margin-left:-18px;bottom:${S.trayOpen?420:150}px" onclick="toBottom()">${I.down}</button>` : '';
-    sub = needNow ? '<i class="w">等你处理</i>' : (coffeeState==='run' ? '<i>正在操作 美团</i>' : '');
+    sub = needNow ? '<i class="w">Waiting for you</i>' : (coffeeState==='run' ? '<i>Working in Meituan</i>' : '');
   } else {
     feed += '<div style="height:8px"></div>';
     bottomExtra = `<div class="pill glass" id="pill" onclick="toCard()"></div>`;
     const live = sc!=='done' && sc!=='menu';
-    if (live) pip = `<div class="pip ${needNow?'need':''}" style="right:14px;top:104px;width:72px;height:128px"><div class="mt"></div><div class="ml" style="top:28px;height:20px"></div><div class="ml" style="top:54px;height:20px"></div><span class="lbl">美团</span></div>`;
+    if (live) pip = `<div class="pip ${needNow?'need':''}" style="right:14px;top:104px;width:72px;height:128px"><div class="mt"></div><div class="ml" style="top:28px;height:20px"></div><div class="ml" style="top:54px;height:20px"></div><span class="lbl">Meituan</span></div>`;
     sbtn = `<button class="sbtn glass" id="sbtn" style="left:50%;margin-left:-18px;bottom:126px;display:none" onclick="toBottom()">${I.down}</button>`;
-    sub = needNow ? '<i class="w">等你确认 · 美团</i>' : (coffeeState==='run' ? '<i>正在操作 美团</i>' : '');
+    sub = needNow ? '<i class="w">Waiting for your confirmation · Meituan</i>' : (coffeeState==='run' ? '<i>Working in Meituan</i>' : '');
   }
   feed += '<div style="height:150px"></div>';
 
   const working = coffeeState!=='done' && sc!=='menu';
   const menu = sc==='menu' && S.menu ? (after
-      ? `<div class="menu glass"><div>通话记录</div><div>这个对话里的事</div><div>通话设置</div></div>`
-      : `<div class="menu glass"><div class="hl" style="margin:0 6px">新对话</div><div>通话记录</div><div>这个对话里的事</div><div>通话设置</div></div>`) : '';
+      ? `<div class="menu glass"><div>Call history</div><div>Things in this conversation</div><div>Call settings</div></div>`
+      : `<div class="menu glass"><div class="hl" style="margin:0 6px">New conversation</div><div>Call history</div><div>Things in this conversation</div><div>Call settings</div></div>`) : '';
   return `
     <div class="status"><span>22:31</span><span>5G ▮▮▮ 100</span></div>
     <div class="feed" id="feed">${feed}</div>
     <div class="topfade"></div>
     <div class="top">
       <div class="tgrp glass"><button class="rb">${I.menu}</button><button class="rb">${I.edit}</button></div>
-      <div class="tpill glass"><b>Mika</b>${sub}</div>
+      <div class="tpill glass"><b>Claire</b>${sub}</div>
       <div class="tgrp glass"><button class="rb">${I.phone}</button><button class="rb" onclick="S.menu=!S.menu;render()">${I.more}</button></div>
     </div>
     ${menu}
     ${pip}${sbtn}
     <div class="bottom">
       ${bottomExtra}
-      <div class="composer glass"><div class="ph">${working?'补充或改要求…':'打字,或按住说话'}</div>
+      <div class="composer glass"><div class="ph">${working?'Add or change request…':'Type, or hold to talk'}</div>
         <div class="row"><button class="cbtn">${I.plus}</button><span class="sp"></span><button class="cbtn">${I.mic}</button>
         ${working?`<button class="cbtn stop">${I.stopsq}</button>`:`<button class="cbtn send">${I.up}</button>`}</div></div>
     </div>
     <div class="navh"></div>`;
 }
 
-/* ---------- 说明 ---------- */
+/* ---------- Notes ---------- */
 const NOTES = {
-  working:{t:'1. 在办', d:'派出去以后,用户眼睛在对话里,进度就该在对话里。',
-    before:['进度在输入栏上方的玻璃条里,和发起它的那句话隔着整屏','展开后最高 330dp,加上输入框、键盘,底部能占到半屏多','小画面停在右下、输入栏上方,和进度条、回到底部按钮抢同一块地方'],
-    after:['「好的,我去美团帮你点」下面直接接一张任务卡:状态点、名字、此刻这一步、用时','点卡头展开 / 收起步骤;底部「停止」「查看过程」','输入栏上方什么都不加,底部高度固定','小画面挪到右上(顶栏下面),缩小一号,不再和输入栏抢位置'],
-    ask:['小画面放右上会不会挡住长回答的右上角?(可拖,记住位置照旧)'], tryit:'点任务卡的卡头,展开 / 收起步骤。'},
-  scrolled:{t:'2. 往上翻历史时', d:'任务卡滚出屏幕后,用一行提示把人带回去,而不是一直占着底部。',
-    before:['进度条一直在,不管你在看哪里','回到底部按钮为了躲小画面,位置会跳'],
-    after:['只有任务卡不在屏幕上时,输入栏上方才浮出一行胶囊:状态点 · 名字 · 此刻这一步 · 用时','点胶囊滚回那张卡;卡片回到屏幕里胶囊自己消失','回到底部按钮固定在正中、输入栏上方,不再躲来躲去'],
-    ask:[], tryit:'在手机里上下滚动:卡片离开屏幕时胶囊出现,点它滚回卡片。'},
-  need:{t:'3. 要你确认', d:'「要你处理」只在一个主位置:那件事自己的卡片上。',
-    before:['同一件事同时出现在 4 处:进度条橙字、列表末尾的问题卡、小画面橙框、关掉小画面后的橙色按钮','问题卡排在列表末尾,离那件事的卡片很远;好几件时分不清是哪件在问'],
-    after:['任务卡自己变成橙色描边,问题和按钮就在卡里,一眼知道是哪件事在问','顶栏小字写「等你确认 · 美团」;卡片滚出屏幕时底部胶囊变橙','小画面只保留橙框,不再另出一个橙色按钮'],
-    ask:['付款确认要不要额外弹到屏幕中间?现在提议只在卡里,靠橙框和顶栏提醒'], tryit:'点「只同意这一次」,看办好后的样子。'},
-  done:{t:'4. 办好了', d:'过程收成一行,结果接在后面。',
-    before:['结果是一块灰底回复;过程只能从「这个对话里的事」或运行记录里找'],
-    after:['任务卡收成一行:✓ 美团 · 点咖啡 · 办好了 · 7 步 · 1:24 · 查看过程 ›','结果回复紧接在下面,和平时聊天一样','输入栏恢复成发送键'],
-    ask:['没办成 / 被停止时同样收成一行(灰色角标),原因写在下面的回复里——需要另做 demo 吗?'], tryit:'点「查看过程 ›」。'},
-  multi:{t:'5. 两件事一起办', d:'每件事待在自己那一轮下面,互不挤。',
-    before:['进度条只显示第一件,别的写成「+1」,要展开才看得到','问题卡在末尾,看不出是哪件在问'],
-    after:['两张任务卡各在各的那一轮下面:咖啡等你确认(橙),车票在跑(蓝)','卡片都滚出屏幕时,底部胶囊写「2 件在办 · 1 件等你」,点它先滚到等你的那张','排队等手机的那件写「排队中 · 等前一件用完手机」'],
-    ask:[], tryit:'往上滚,看底部胶囊怎么合并两件事。'},
-  menu:{t:'6. 顶栏与 ⋯ 菜单', d:'只删真正重复的入口,别的不动。',
-    before:['「新对话」有三处:顶栏铅笔、⋯ 菜单第一项、侧栏'],
-    after:['⋯ 菜单去掉「新对话」(顶栏铅笔和侧栏都还在)','顶栏电话图标是「和 Mika 语音通话」,侧栏「AI 电话」是让 AI 给别人打电话,两者不是重复,保留','输入栏里的模型标签和「＋」面板里的「换模型」先不动,等你定'],
-    ask:['输入栏里的模型标签要不要只留在「＋」面板里?'], tryit:'点右上角 ⋯ 看菜单;切到「改前」对比。'},
+  working:{t:'1. In progress', d:'Once it is dispatched, the user is looking at the conversation, so progress belongs in the conversation.',
+    before:['Progress sits in a glass bar above the input field, a whole screen away from the message that started it','Expanded it is up to 330dp tall; with the input field and keyboard, the bottom can take over half the screen','The mini window sits at bottom right above the input field, competing for the same space as the progress bar and the back-to-bottom button'],
+    after:['Directly under "Okay, I\'ll order it on Meituan for you" comes a task card: status dot, name, current step, elapsed time','Tap the card header to expand / collapse steps; "Stop" and "View process" at the bottom','Nothing added above the input field; bottom height stays fixed','The mini window moves to the top right (below the top bar), one size smaller, no longer competing with the input field'],
+    ask:['Will putting the mini window at top right cover the top-right corner of long answers? (It is draggable; position memory stays as before)'], tryit:'Tap the task card header to expand / collapse the steps.'},
+  scrolled:{t:'2. When scrolling up through history', d:'Once the task card scrolls off screen, a single-line hint brings you back instead of permanently occupying the bottom.',
+    before:['The progress bar is always there, no matter where you are looking','The back-to-bottom button jumps around to avoid the mini window'],
+    after:['Only when the task card is off screen does a one-line capsule float above the input bar: status dot · name · current step · elapsed time','Tap the capsule to scroll back to that card; when the card is back on screen the capsule disappears on its own','The back-to-bottom button stays fixed in the center, above the input bar, no longer dodging around'],
+    ask:[], tryit:'Scroll up and down on the phone: the capsule appears when the card leaves the screen; tap it to scroll back to the card.'},
+  need:{t:'3. Needs your confirmation', d:'"Needs your action" has only one main place: on the card for that task itself.',
+    before:['The same task appears in 4 places at once: orange text in the progress bar, a question card at the end of the list, an orange frame on the mini window, and an orange button after closing the mini window','The question card sits at the end of the list, far from that task card; with several tasks it is unclear which one is asking'],
+    after:['The task card itself gets an orange outline, with the question and buttons right inside the card, so you can tell at a glance which task is asking','The small text in the top bar reads "Waiting for your confirmation · Meituan"; when the card scrolls off screen the bottom capsule turns orange','The mini window keeps only the orange frame, with no separate orange button anymore'],
+    ask:['Should payment confirmation also pop up in the center of the screen? The current proposal keeps it only in the card, relying on the orange frame and top bar for the reminder'], tryit:'Tap "Approve this time only" to see how it looks when done.'},
+  done:{t:'4. Done', d:'The process collapses into one line, with the result right after.',
+    before:['The result is a gray-background reply; the process can only be found in "Tasks in this conversation" or the run log'],
+    after:['The task card collapses into one line: ✓ Meituan · Order coffee · Done · 7 steps · 1:24 · View process ›','The result reply follows right below, just like normal chat','The input bar returns to the send button'],
+    ask:['When it fails / is stopped it also collapses into one line (gray badge), with the reason written in the reply below — do we need a separate demo for this?'], tryit:'Tap "View process ›".'},
+  multi:{t:'5. Two tasks at once', d:'Each task stays under its own turn, without crowding each other.',
+    before:['The progress bar shows only the first task, with others written as "+1" and visible only after expanding','The question card is at the end, so you cannot tell which task is asking'],
+    after:['The two task cards each sit under their own turn: coffee waits for your confirmation (orange), the ticket is running (blue)','When both cards scroll off screen, the bottom pill reads "2 in progress · 1 waiting for you"; tap it to scroll first to the one waiting for you','The one queued for the phone reads "Queued · waiting for the previous one to finish using the phone"'],
+    ask:[], tryit:'Scroll up to see how the bottom pill merges the two tasks.'},
+  menu:{t:'6. Top bar and ⋯ menu', d:'Only remove truly duplicate entries; leave everything else alone.',
+    before:['"New chat" appears in three places: the top bar pencil, the first item in the ⋯ menu, and the sidebar'],
+    after:['Remove "New chat" from the ⋯ menu (the top bar pencil and the sidebar are still there)','The top bar phone icon is "Voice call with Claire"; the sidebar "AI call" lets the AI call someone else — the two are not duplicates, so keep both','Leave the model label in the input bar and "Change model" in the ＋ panel alone for now, until you decide'],
+    ask:['Should the model label in the input bar stay only in the ＋ panel?'], tryit:'Tap ⋯ in the top right to see the menu; switch to "Before" to compare.'},
 };
 function notes(){
   const n = NOTES[S.scene];
   const list = (cls, arr) => arr.length ? `<ul class="${cls}">${arr.map(x=>`<li>${x}</li>`).join('')}</ul>` : '';
   return `<h2>${n.t}</h2><div class="d">${n.d}</div>
-    <h3>现在的问题</h3>${list('bad', n.before)}
-    <h3>改成这样</h3>${list('good', n.after)}
-    ${n.ask.length?`<h3>想听你的意见</h3>${list("askl", n.ask)}`:''}
-    <div class="try">试试:${n.tryit}</div>`;
+    <h3>Current problems</h3>${list('bad', n.before)}
+    <h3>Proposed change</h3>${list('good', n.after)}
+    ${n.ask.length?`<h3>Want your input</h3>${list("askl", n.ask)}`:''}
+    <div class="try">Try:${n.tryit}</div>`;
 }
 
-/* ---------- 交互 ---------- */
+/* ---------- Interaction ---------- */
 function render(){
   document.getElementById('scr').innerHTML = screen();
   document.getElementById('notes').innerHTML = notes();
@@ -424,17 +424,17 @@ function watch(){
   const pill = document.getElementById('pill'); if (!pill) return;
   const cards = [...document.querySelectorAll('.tcard')];
   const hidden = cards.filter(c=>!visible(c));
-  // 回到底部按钮在胶囊出现时让到它上面,不叠在一起
+  // The back-to-bottom button moves above the pill when it appears, so they don't overlap
   if (sb) sb.style.bottom = (cards.length && hidden.length) ? '172px' : '126px';
   if (!cards.length || hidden.length===0) { pill.classList.remove('show'); return; }
   const needs = hidden.filter(c=>c.classList.contains('need'));
   const target = needs[0] || hidden[0];
   pill.dataset.target = target.id;
   pill.classList.toggle('need', needs.length>0);
-  if (hidden.length>1) pill.innerHTML = `<span class="pdot ${needs.length?'need':''}"></span><span class="pt">${hidden.length} 件在办</span>${needs.length?`<span class="ps">· ${needs.length} 件等你</span>`:''}${I.right}`;
+  if (hidden.length>1) pill.innerHTML = `<span class="pdot ${needs.length?'need':''}"></span><span class="pt">${hidden.length} in progress</span>${needs.length?`<span class="ps">· ${needs.length} waiting on you</span>`:''}${I.right}`;
   else {
     const t = target.id==='card-coffee'?COFFEE:TICKET;
-    pill.innerHTML = `<span class="pdot ${needs.length?'need':''}"></span><span class="pt">${t.title}</span><span class="ps">${needs.length?'等你确认付款':t.steps[t.steps.length-1][0]}</span><span class="clock">0:41</span>${I.right}`;
+    pill.innerHTML = `<span class="pdot ${needs.length?'need':''}"></span><span class="pt">${t.title}</span><span class="ps">${needs.length?'Waiting for you to confirm payment':t.steps[t.steps.length-1][0]}</span><span class="clock">0:41</span>${I.right}`;
   }
   pill.classList.add('show');
 }

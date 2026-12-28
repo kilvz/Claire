@@ -1,8 +1,8 @@
 /*
- * Mika 小应用组件库第 1 版的样式（设计稿 §8.2）。
- * 颜色、字体、圆角读宿主注入在 :root 上的 --mika-bg/--mika-fg/--mika-accent/--mika-radius/--mika-font；
- * 没注入时用下面的缺省值，深浅色跟随 prefers-color-scheme。不加载任何网络字体、图片。
- * 组件内部只用 --mk-* 这一层，宿主的变量永远优先。页面基础样式用 :where()，页面自己的 CSS 一写就盖过。
+ * Styles for the Claire mini-app component library, version 1 (design §8.2).
+ * Colors, fonts and corner radii are read from --mika-bg/--mika-fg/--mika-accent/--mika-radius/--mika-font injected by the host on :root;
+ * when not injected, the defaults below apply, with light/dark following prefers-color-scheme. No web fonts or images are loaded.
+ * Components only use the internal --mk-* layer, so host variables always win. Base page styles use :where(), so any page CSS overrides them.
  */
 :root {
   --mk-bg: var(--mika-bg, #fcfcfb);
@@ -13,7 +13,7 @@
   --mk-line: rgba(128, 128, 128, 0.28);
   --mk-surface: rgba(128, 128, 128, 0.08);
   --mk-danger: #c62828;
-  /* 饼图的分类色，固定顺序 */
+  /* Categorical colors for pie charts, fixed order */
   --mk-c1: #2a78d6; --mk-c2: #eb6834; --mk-c3: #1baf7a; --mk-c4: #eda100;
   --mk-c5: #e87ba4; --mk-c6: #008300; --mk-c7: #6250d6; --mk-c8: #e34948;
   color-scheme: light dark;
@@ -85,7 +85,7 @@ mika-source-badge[hidden] { display: none; }
   border-radius: var(--mk-radius);
 }
 
-/* 按钮 */
+/* Button */
 .mk-primary, .mk-secondary, .mk-ask, .mk-del, .mk-link, .mk-badge, .mk-cal-nav, .mk-row-text, .mk-cal-day {
   font: inherit;
   color: inherit;
@@ -112,7 +112,7 @@ button:disabled { cursor: default; opacity: 0.6; }
   padding: 8px 14px;
 }
 
-/* 列表 */
+/* List */
 .mk-list {
   list-style: none;
   margin: 0;
@@ -154,7 +154,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 }
 .mk-del.mk-armed { color: var(--mk-danger); opacity: 1; font-weight: 600; }
 
-/* 来源标记 */
+/* Source badge */
 .mk-badge {
   font-size: 0.75rem;
   line-height: 1;
@@ -173,7 +173,7 @@ button:disabled { cursor: default; opacity: 0.6; }
   white-space: nowrap;
 }
 
-/* 表单 */
+/* Form */
 .mk-form {
   display: flex;
   flex-direction: column;
@@ -236,7 +236,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 .mk-file-name { font-size: 0.875rem; overflow-wrap: anywhere; }
 .mk-form .mk-primary { align-self: flex-start; }
 
-/* 大数字 */
+/* Large number */
 .mk-stat {
   padding: 14px 16px;
   border-radius: var(--mk-radius);
@@ -251,7 +251,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 }
 .mk-stat-label { font-size: 0.875rem; opacity: 0.7; margin-top: 2px; }
 
-/* 图 */
+/* Chart */
 .mk-chart-canvas { display: block; max-width: 100%; }
 .mk-chart-tip { min-height: 1.3em; font-size: 0.8125rem; opacity: 0.8; font-variant-numeric: tabular-nums; }
 .mk-legend {
@@ -268,7 +268,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 .mk-legend-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .mk-legend-value { opacity: 0.75; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* 打勾清单 */
+/* Checklist */
 .mk-check {
   flex: 1;
   min-width: 0;
@@ -287,7 +287,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 .mk-check-text { overflow-wrap: anywhere; }
 .mk-done .mk-check-text { text-decoration: line-through; opacity: 0.55; }
 
-/* 月历 */
+/* Calendar */
 .mk-cal {
   border: 1px solid var(--mk-line);
   border-radius: var(--mk-radius);
@@ -328,11 +328,11 @@ button:disabled { cursor: default; opacity: 0.6; }
 .mk-cal-more { opacity: 0.65; }
 .mk-cal-detail { margin: 8px 4px 2px; padding-left: 18px; font-size: 0.875rem; }
 
-/* 跑一个动作；这台手机跑不了时置灰并写明原因 */
+/* Run an action; if this phone can't run it, grey it out and state the reason */
 .mk-run { min-height: 44px; }
 .mk-run-why { margin-left: 10px; font-size: 0.8125rem; opacity: 0.7; }
 
-/* 派 Mika 去办 */
+/* Send Claire to handle it */
 .mk-ask {
   display: inline-flex;
   align-items: center;

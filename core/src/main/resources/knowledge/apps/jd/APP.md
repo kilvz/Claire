@@ -4,7 +4,7 @@ display: JD
 packages: ["com.jingdong.app.mall"]
 aliases: ["京东", "JD", "京东商城"]
 sites: ["jd.com"]
-open: 京东
+open: JD
 description: Shopping app for product search, first-party and third-party stores, orders and logistics
 ---
 ## What it is

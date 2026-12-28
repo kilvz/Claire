@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>记忆页只放 Mika 记住的你：开关、清除记忆、办过的任务、通知入口、网站登录和检索词都拿掉</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Memory page only keeps what Claire remembers about you: switches, clear memory, completed tasks, notification entry, website login, and search terms are all removed</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tags */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -77,21 +77,21 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .empty{padding:18px 16px;text-align:center;color:#9A9BA3;font-size:14.5px}
 .note{display:flex;align-items:center;gap:10px;font-size:13px;color:#9A9BA3;padding:4px 20px;line-height:18px}.note span{flex:1}.note b{color:#1C1C1E;font-weight:500}.note.f-del{background:#FBEBEA;text-decoration:line-through}.note.f-new{background:#EAF5EC}.note.f-chg{background:#FBF3E2}
 </style></head><body>
-<h1>记忆页只放 Mika 记住的你：开关、清除记忆、办过的任务、通知入口、网站登录和检索词都拿掉</h1>
-<div class="lead">记忆页现在除了 Mika 记住的你，还摆着办过的任务（一长串，和侧栏的对话记录重复）、从通知里认识的（读取通知页里已经有）、网站登录、四个开关，手写一条还要你填检索词。改后只有三类记忆和手写一条：记忆默认就用，不给开关；要删就点那一条删掉，不给一键清空。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>Mika 自己管，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>The Memory page only holds what Claire remembers about you: switches, clear memory, past tasks, notification entry, website logins, and search terms are all removed</h1>
+<div class="lead">Besides what Claire remembers about you, the Memory page now also shows past tasks (a long list, duplicating the conversation history in the sidebar), things learned from notifications (already on the Read notifications page), website logins, four switches, and writing one by hand still asks you to fill in search terms. After the change there are only three kinds of memory plus write one by hand: memory is on by default, with no switch; to delete, tap that entry to delete it, with no clear-all.</div>
+<div class="legend"><span><i class="dot del"></i>Removed</span><span><i class="dot def"></i>Claire handles it, no more options</span><span><i class="dot move"></i>Moved</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>记忆页</b>：关于你、偏好、做法，最后一行「＋ 手写一条」。右上角搜索照旧。一条都没有时写「还没有记住的事」，下面照样有「＋ 手写一条」。<br>
-<b>点一条</b>：升起面板，改一改、置顶、删除（原来就有，点删除直接删掉）。删记忆只走这一条路。<br>
-<b>开关全部去掉</b>：记忆一直用、一直记你说过的事，以前关掉「使用记忆」或「自动记住」的也按开着；「自己归纳着记」固定按现在的默认关；办过的任务一直记。访客模式照旧不读不记，评测照旧可关。<br>
-<b>清除记忆去掉</b>：连同两道确认框。<br>
-<b>办过的任务</b>：照旧每次任务结束记一条摘要，你说「照上次那样」时 Mika 自己去查。页面上不列，所以也没法单条删。<br>
-<b>从通知里认识的</b>：去掉这一行，到「读取通知 › Mika 知道了什么」看。<br>
-<b>网站登录</b>：整块去掉，连同它的子页。<br>
-<b>手写一条 / 改一改</b>：只填类别和内容，去掉「检索词」；已存的检索词照常用。
+<section><h2>After</h2><div class="keep">
+<b>Memory page</b>: About you, preferences, practices, and the last row "＋ Write one by hand". Search in the top right as before. When there are none, it says "Nothing remembered yet", with "＋ Write one by hand" below as usual.<br>
+<b>Tap an entry</b>: A panel rises to edit, pin, or delete (already there; tapping delete deletes it directly). Deleting memory only goes through this path.<br>
+<b>All switches removed</b>: Memory is always on and always remembers what you've said; those who previously turned off "Use memory" or "Auto-remember" are treated as on; "Summarize and remember on its own" stays fixed at the current default off; past tasks are always recorded. Guest mode still doesn't read or remember, and evaluation can still be turned off.<br>
+<b>Clear memory removed</b>: along with its two confirmation dialogs.<br>
+<b>Past tasks</b>: As before, a summary is recorded at the end of each task, and when you say "like last time" Claire looks it up herself. Not listed on the page, so individual entries can't be deleted either.<br>
+<b>Learned from notifications</b>: This row is removed; see "Read notifications › What Claire knows".<br>
+<b>Website logins</b>: The whole block is removed, along with its subpage.<br>
+<b>Write one by hand / edit one</b>: just fill in the category and content, drop "Search terms"; existing search terms keep working as usual.
 </div></section>
 <script>
 const IC={
@@ -144,51 +144,51 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, note]
+    Type: nav value+arrow | val read-only value | on/off toggle | radio selected | radio0 unselected | act action | danger red text
+    Destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'memory',title:'记忆',h:'记忆页',
- note:'开关、清除记忆、办过的任务、从通知里认识的、你的账号都去掉；只剩三类记忆和手写一条。',
+{id:'memory',title:'Memory',h:'Memory page',
+ note:'Remove the toggles, clear memory, completed tasks, people met from notifications, and your account; keep only the three memory categories and manual entry.',
  groups:[
- {l:'关于你',rows:[r('','用户的车牌号是沪A12345','你在 12 月 12 日说：「记住我的车牌号是沪A12345」','val')]},
- {l:'偏好',rows:[r('','用户点外卖不要香菜','你在 12 月 5 日说：「以后点外卖都不要香菜」','val')]},
- {l:'做法',rows:[r('','打车先比较滴滴和高德的价格','你在 12 月 12 日说：「以后打车先比价」','val')]},
- {rows:[r('plus','手写一条','','nav')]},
- {l:'从通知里认识的',f:'move',n:'到读取通知页看',rows:[r('ripple','话题和联系人','话题 0 · 联系人 0','nav','','move','读取通知 › Mika 知道了什么')]},
- {l:'办过的任务',f:'def',n:'Mika 自己记、自己查',rows:[
-  r('','记住我的车牌号是沪A12345，然后把媒体音量调大两格','12 月 12 日 10:19 · 办成','val','','def',''),
-  r('','看看手机现在蓝牙开着没有，只看不改','12 月 12 日 10:47 · 办成','val','','def',''),
-  r('','测试确认关卡','12 月 12 日 22:17 · 已取消','val','','def',''),
-  r('','测试确认关卡','12 月 12 日 22:18 · 失败：用户没有同意下单','val','','def','')]},
- {l:'你的账号',f:'del',n:'去掉',rows:[r('globe','网站登录','','nav','3 个','del','')]},
- {l:'开关',f:'def',n:'都去掉',rows:[
-  r('','使用记忆','关掉后不读也不记','on','','def','一直用'),
-  r('','自动记住我说过的事','任务结束后从你的原话里整理','on','','def','一直记'),
-  r('','让 Mika 自己归纳着记','你让它记时，它自己归纳的也存，并标明不是你说的','off','','def','固定关'),
-  r('','记住办过的任务','每次任务结束记一条摘要，下次同类任务能查到','on','','def','Mika 自己管，一直记')]},
- {rows:[r('trash','清除记忆','','danger','','del','连同两道确认框；要删就单条删')]}
+  {l:'About you',rows:[r('','User license plate is Shanghai A12345','On December 12 you said: "Remember my license plate is Shanghai A12345"','val')]},
+  {l:'Preferences',rows:[r('','User does not want cilantro in takeout','On December 5 you said: "No cilantro in takeout from now on"','val')]},
+  {l:'Approach',rows:[r('','Compare DiDi and Amap prices before hailing a ride','On December 12 you said: "Compare prices before hailing a ride from now on"','val')]},
+  {rows:[r('plus','Write one manually','','nav')]},
+  {l:'Learned from notifications',f:'move',n:'See on the Read notifications page',rows:[r('ripple','Topics and contacts','Topics 0 · Contacts 0','nav','','move','Read notifications › What Claire knows')]},
+  {l:'Completed tasks',f:'def',n:'Claire remembers and looks up on its own',rows:[
+   r('','Remember my license plate is Shanghai A12345, then turn the media volume up two notches','Dec 12, 10:19 · Done','val','','def',''),
+   r('','Check whether Bluetooth is on right now, just check, do not change','Dec 12, 10:47 · Done','val','','def',''),
+   r('','Test confirmation gate','Dec 12, 22:17 · Cancelled','val','','def',''),
+   r('','Test confirmation gate','Dec 12, 22:18 · Failed: user did not approve the order','val','','def','')]},
+  {l:'Your accounts',f:'del',n:'Remove',rows:[r('globe','Website logins','','nav','3','del','')]},
+  {l:'Switches',f:'def',n:'Remove all',rows:[
+   r('','Use memory','When off, neither reads nor records','on','','def','Always on'),
+   r('','Automatically remember things I said','Organized from your own words after a task ends','on','','def','Always remember'),
+   r('','Let Claire summarize and remember on its own','When you ask it to remember, it also stores its own summaries and marks them as not your words','off','','def','Always off'),
+   r('','Remember completed tasks','Record a summary after each task so similar tasks can find it next time','on','','def','Claire manages it, always remembers')]},
+  {rows:[r('trash','Clear memory','','danger','','del','Along with two confirmation dialogs; to delete, delete individual entries')]}
  ]},
-{id:'sheet',title:'',h:'点一条记忆',sheet:1,only:1,
- note:'删记忆只走这里：点那一条，升起面板，点删除。这一块原来就有，不动。',
- groups:[{rows:[r('','用户点外卖不要香菜','你在 12 月 5 日说：「以后点外卖都不要香菜」','val'),r('edit','改一改','','act'),r('pin','置顶','','act'),r('trash','删除','','danger')]}]},
-{id:'add',title:'手写一条',h:'手写一条 / 改一改',
- note:'检索词是给检索用的内部字段，不用你填；只剩类别和内容。',
+ {id:'sheet',title:'',h:'Tap a memory',sheet:1,only:1,
+  note:'Deleting a memory only happens here: tap that one, the sheet rises, tap delete. This part was already there, do not touch it.',
+  groups:[{rows:[r('','No cilantro on takeout orders','You said on Dec 5: "No cilantro on takeout orders from now on"','val'),r('edit','Edit','','act'),r('pin','Pin to top','','act'),r('trash','Delete','','danger')]}]},
+ {id:'add',title:'Add manually',h:'Add manually / Edit',
+  note:'Search terms are an internal field used for retrieval; you do not need to fill them in. Only category and content remain.',
  groups:[
- {l:'类别',rows:[{k:'chips',v:[['关于你',''],['偏好',''],['做法','']]}]},
- {l:'内容',rows:[r('','以后打车先比较滴滴和高德的价格','14 / 200','val')]},
- {l:'检索词（空格分开）',f:'del',n:'去掉',rows:[r('','打车 滴滴 高德','','val','','del','')]}
+  {l:'Category',rows:[{k:'chips',v:[['About you',''],['Preferences',''],['Practices','']]}]},
+  {l:'Content',rows:[r('','Compare Didi and Amap prices before taking a taxi from now on','14 / 200','val')]},
+  {l:'Search terms (space-separated)',f:'del',n:'Remove',rows:[r('','taxi Didi Amap','','val','','del','')]}
  ]},
-{id:'learned',title:'网站登录',h:'网站登录页（现在）',
- gone:['这一页去掉','只有记忆页能进，入口一起去掉'],
- note:'内置浏览器替你登录着的网站列表和退出登录，整页去掉。',
+ {id:'learned',title:'Website logins',h:'Website logins page (current)',
+  gone:['Remove this page','Only the Memory page can be entered; remove the entry point too'],
+  note:'The list of websites the built-in browser is logged in to for you, and log out; remove the whole page.',
  groups:[
- {rows:[r('globe','github.com','已登录','nav','','del',''),r('globe','zhihu.com','已登录','nav','','del',''),r('globe','taobao.com','已登录','nav','','del','')]}
+  {rows:[r('globe','github.com','Logged in','nav','','del',''),r('globe','zhihu.com','Logged in','nav','','del',''),r('globe','taobao.com','Logged in','nav','','del','')]}
  ]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'Mika 自己管',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Delete',dev:'Moved away',def:'Claire manages it herself',move:'Moved away',chg:'Changed',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -207,7 +207,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -235,7 +235,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+   if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Dev Tools','Communication','Productivity','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -248,7 +248,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} rows → ${b} rows</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

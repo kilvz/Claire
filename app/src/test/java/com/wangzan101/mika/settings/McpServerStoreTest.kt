@@ -343,7 +343,7 @@ class McpServerStoreTest {
             s.update(cf.copy(url = fast.url("/mcp").newBuilder().host("127.0.0.1").build().toString(), allowLocalHttp = true)).getOrThrow()
             val cs = s.add(McpServerConfig(name = "silent", url = "", transport = "stdio", command = "silent", timeoutSec = 600)).getOrThrow()
             val started = System.nanoTime()
-            // 时限要宽到忙的机器上快的那个也一定连得上(它和时限是真实时间赛跑);上界只证明没等慢的那个
+            // The budget must be generous enough that the fast one still connects even on a busy machine (it races the budget in real time); the upper bound only proves we didn't wait for the slow one
             val connections = s.connections(budgetMs = 3_000)
             val tookMs = (System.nanoTime() - started) / 1_000_000
             assertTrue("took $tookMs ms", tookMs < 15_000)
@@ -388,7 +388,7 @@ class McpServerStoreTest {
         val s = store()
         val config = s.servers.value.single()
         assertEquals(900, config.timeoutSec)
-        // 旧配置照常读出、可以停用;测试连接按校验规则报错,不发请求
+        // Legacy config is still read normally and can be disabled; test connection reports an error per validation rules without sending a request
         s.setEnabled(id, false)
         assertEquals(false, s.servers.value.single().enabled)
         val tested = s.test(config)

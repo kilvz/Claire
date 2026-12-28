@@ -1,4 +1,4 @@
-"""Versioned public Mika API; no dependency on upstream Python internals."""
+"""Versioned public Claire API; no dependency on upstream Python internals."""
 import ipaddress
 import http.client
 import json

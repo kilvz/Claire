@@ -394,15 +394,15 @@ class McpClientTest {
         assertEquals(listOf("image", "audio", "file"), files.map { it["kind"]!!.jsonPrimitive.content })
         assertEquals("/workspace/mcp-results/1", files[0]["path"]!!.jsonPrimitive.content)
         assertTrue(result.content["text"].toString().contains("attachment 1: image/png, 4 bytes, saved to /workspace/mcp-results/1"))
-        // 能看图的模型直接看到图片;音频、文件只给路径
+        // Models that can see images get the image directly; audio and files only get the path
         assertEquals(listOf(png.toList()), result.images.map { it.toList() })
-        // 不能看图时只落盘
+        // When the model can't see images, only save to disk
         val blind = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint, store)))
             .execute(Part.ToolCall("c", demo("search"), "{}"), ActionPass())
         assertTrue(blind.images.isEmpty())
     }
 
-    /** MIME 带参数(image/png; charset=binary)是合法写法:落盘时按 image/png 认(ConversationMcpResultStore.extension),看图也一样。 */
+    /** A MIME type with parameters (image/png; charset=binary) is legal: when saving to disk it is recognized as image/png (ConversationMcpResultStore.extension), and the same applies to vision. */
     @Test fun imageWhoseMimeCarriesParametersStillReachesVisionModel() = runBlocking {
         val png = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte())
         val b64 = java.util.Base64.getEncoder().encodeToString(png)
@@ -418,7 +418,7 @@ class McpClientTest {
         assertTrue(blind.images.isEmpty())
     }
 
-    /** 嵌入资源按 MIME 的类型部分归类:大写的 Image/JPEG、带参数的 audio/ogg; codecs=opus 也一样。 */
+    /** Embedded resources are classified by the type part of the MIME type: uppercase Image/JPEG and parameterized audio/ogg; codecs=opus work the same way. */
     @Test fun embeddedResourceIsClassifiedByTheMediaType() = runBlocking {
         val jpg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
         val b64 = java.util.Base64.getEncoder().encodeToString(jpg)
@@ -452,7 +452,7 @@ class McpClientTest {
         assertEquals("[audio: audio/wav, attachment 1]\n{\"k\":1}", result("""{"type":"audio","data":"AAAA","mimeType":"audio/wav"}"""))
         assertEquals("[resource_link: file:///r.txt]\n{\"k\":1}", result("""{"type":"resource_link","uri":"file:///r.txt","name":"r.txt"}"""))
         assertEquals("[image: image/png, attachment 1]\n{\"k\":1}", result("""{"type":"image","data":"AAAA","mimeType":"image/png"}"""))
-        // 有正文时照旧只给正文,占位说明各占一行
+        // When body text exists, still return only the body text; each placeholder note occupies its own line
         assertEquals("found\n[audio: audio/wav, attachment 1]", result("""{"type":"text","text":"found"},{"type":"audio","data":"AAAA","mimeType":"audio/wav"}"""))
     }
 

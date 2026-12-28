@@ -4,7 +4,7 @@ display: Dianping
 packages: ["com.dianping.v1"]
 aliases: ["大众点评", "点评", "Dianping"]
 sites: ["dianping.com"]
-open: 大众点评
+open: Dianping
 description: Finding local merchants, reviews, rankings, group deals and local-life content
 ---
 ## What it is

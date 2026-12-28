@@ -7,7 +7,7 @@
     <string name="chat_greeting_afternoon">چۈشتىن كېيىنلىكىڭىز خەيرلىك بولسۇن</string>
     <string name="chat_greeting_evening">كەچلىكىڭىز خەيرلىك بولسۇن</string>
     <string name="chat_greeting_night">كەچ بولۇپ كەتتى|تۈن خېلى بولۇپ قالدى|تېخى ئۇخلىمىدىڭىزمۇ؟</string>
-    <string name="chat_empty_prompt">مۇكاغا نېمە قىلدۇرماقچىسىز؟</string>
+    <string name="chat_empty_prompt">Claireغا نېمە قىلدۇرماقچىسىز؟</string>
     <string name="chat_example_github_star">https://github.com/kilvz/Claire تور بېتىنى ئېچىپ، بۇ تۈرگە star بېسىڭ</string>
     <string name="chat_example_follow">小红书 نى ئېچىپ، «王赞不赞» ناملىق بلوگگېرنى ئىزدەپ، ئەگىشىشنى چېكىڭ، ئاندىن گۇرۇپپا سۆھبىتىگە قوشۇلۇڭ</string>
     <string name="chat_example_group_summary">ئۈندىدار گۇرۇپپا سۆھبىتىنى خۇلاسىلەپ بېرىڭ، «Claire内测体验群» دا بۈگۈن نېمىلەر دېيىلدى</string>
@@ -46,7 +46,7 @@
     <string name="chat_paused">ۋاقىتلىق توختىتىلدى</string>
     <string name="chat_queued">ئۆچىرەتتە</string>
     <string name="chat_placeholder_busy">تولۇقلاڭ ياكى تەلەپنى ئۆزگەرتىڭ…</string>
-    <string name="chat_placeholder_answer">مۇكانىڭ سوئالىغا جاۋاب بېرىڭ</string>
+    <string name="chat_placeholder_answer">Claireنىڭ سوئالىغا جاۋاب بېرىڭ</string>
     <string name="chat_placeholder_more">داۋاملىق بىر نەرسە دەڭ…</string>
     <string name="chat_cannot_start">ۋەزىپىنى تېخى باشلىغىلى بولمايدۇ</string>
     <string name="chat_missing">يەنە كەم: %1$s</string>
@@ -179,12 +179,12 @@
     <string name="attach_album">ئالبوم</string>
     <string name="attach_files">ھۆججەت</string>
     <string name="attach_recent">يېقىنقى رەسىملەر</string>
-    <string name="attach_recent_partial">مۇكانىڭ زىيارەت قىلىشىغا يول قويغان رەسىملىرىڭىز</string>
+    <string name="attach_recent_partial">Claireنىڭ زىيارەت قىلىشىغا يول قويغان رەسىملىرىڭىز</string>
     <string name="attach_all">بارلىق رەسىملەر</string>
     <string name="attach_more">تېخىمۇ كۆپ</string>
     <string name="attach_change">دائىرىنى ئۆزگەرتىش</string>
     <string name="attach_no_photos">تېخى رەسىم يوق</string>
-    <string name="attach_need_access">بۇ يەردىن بىۋاسىتە رەسىم تاللاش ئۈچۈن، مۇكانىڭ رەسىملەرنى زىيارەت قىلىشىغا يول قويۇش كېرەك</string>
+    <string name="attach_need_access">بۇ يەردىن بىۋاسىتە رەسىم تاللاش ئۈچۈن، Claireنىڭ رەسىملەرنى زىيارەت قىلىشىغا يول قويۇش كېرەك</string>
     <string name="attach_grant">رەسىملەرنى زىيارەت قىلىشقا يول قويۇش</string>
     <string name="attach_grant_hint">يول قويمىسىڭىزمۇ يۇقىرىدىكى «ئالبوم» نى چېكىپ، سىستېمىنىڭ رەسىم تاللىغۇچىنى ئىشلەتسىڭىز بولىدۇ</string>
     <string name="attach_full">بىر قېتىمدا ئەڭ كۆپ بولغاندا %1$d قوشۇمچە ھۆججەت</string>
@@ -206,10 +206,10 @@
     <string name="attach_file_and_more">%1$s قاتارلىق %2$d ھۆججەت</string>
     <string name="screen_tag">سىزنىڭ ھازىرقى ئېكرانىڭىز</string>
     <string name="screen_blocked">كېسىۋالغىلى بولمىدى: بۇ بەت ئېكران كېسىشكە يول قويمايدۇ</string>
-    <string name="screen_camera">نۆۋەتتىكى ئېكراننى كېسىپ مۇكاغا ئەۋەتىش</string>
+    <string name="screen_camera">نۆۋەتتىكى ئېكراننى كېسىپ Claireغا ئەۋەتىش</string>
     <string name="screen_remove">بۇ ئېكران كەسمىسى كېرەك ئەمەس</string>
-    <string name="screen_send">ھازىرقى ئېكراننى مۇكاغا ئەۋەتىش</string>
-    <string name="pip_screen">مۇكانىڭ مەۋھۇم ئېكرانى</string>
+    <string name="screen_send">ھازىرقى ئېكراننى Claireغا ئەۋەتىش</string>
+    <string name="pip_screen">Claireنىڭ مەۋھۇم ئېكرانى</string>
     <string name="collapse">يىغىش</string>
     <string name="no_app_for_link">بۇ ئۇلانمىنى ئاچالايدىغان ئەپ يوق</string>
     <string name="source_none">بۇ قېتىمقى جاۋابنىڭ مەنبەسى ساقلانمىغان</string>
@@ -239,7 +239,7 @@
     <string name="chat_quote_remove">نەقىلنى چىقىرىۋېتىش</string>
     <string name="chat_quote_note_hint">ئىزاھات قوشۇش</string>
     <string name="chat_quote_select">نەقىل ۋە ئىزاھات</string>
-    <string name="chat_quoting_mika">مۇكادىن نەقىل: %1$s</string>
+    <string name="chat_quoting_mika">Claireدىن نەقىل: %1$s</string>
     <string name="chat_quoting_you">سىزنىڭ سۆزىڭىزدىن نەقىل: %1$s</string>
     <string name="chat_edit_message">ئۇچۇرنى تەھرىرلەش</string>
     <string name="chat_withdraw_message">ئۇچۇرنى قايتۇرۇۋېلىش</string>
@@ -301,7 +301,7 @@
     <string name="chat_stop_reading">ئوقۇشنى توختىتىش</string>
     <string name="plus_clipboard">چاپلاش تاختىسى</string>
     <string name="plus_sub_teach">بىر قېتىم قىلىپ كۆرسىتىپ، ئۇنىڭغا ئۆگىتىڭ</string>
-    <string name="plus_skills_empty">تېخى شەخسىي ماھارەت يوق. مۇكا مۇۋەپپەقىيەتلىك تاماملانغان ۋەزىپىلەردىن ئۆگەنگەن ماھارەتلەر بۇ يەردە كۆرۈنىدۇ.</string>
+    <string name="plus_skills_empty">تېخى شەخسىي ماھارەت يوق. Claire مۇۋەپپەقىيەتلىك تاماملانغان ۋەزىپىلەردىن ئۆگەنگەن ماھارەتلەر بۇ يەردە كۆرۈنىدۇ.</string>
     <string name="plus_clipboard_empty">چاپلاش تاختىسىدا چاپلىغىلى بولىدىغان تېكىست يوق</string>
     <string name="plus_skill_directive">«%1$s» ماھارىتىنى ئىشلىتىپ:</string>
     <string name="drawer_calls">AI تېلېفونى</string>
@@ -314,8 +314,8 @@
     <string name="chat_idea_email">ئەڭ يېڭى ئېلخەتتە نېمە دېيىلگەنلىكىنى كۆرۈڭ</string>
     <string name="chat_idea_screenshot">ئالبومدىكى يېقىنقى ئېكران كەسمىلىرىنى تېپىڭ</string>
     <string name="chat_idea_meeting">ئەتە چۈشتىن كېيىن سائەت ئۈچكە بىر يىغىن كۈنتەرتىپى قوشۇڭ</string>
-    <string name="chat_example_share_title">مۇكانى دوستلىرىڭىزغا ھەمبەھىرلەش</string>
-    <string name="chat_example_share">مۇكانىڭ تۈر ئۇلانمىسى https://github.com/kilvz/Claire نى بىر دوستىڭىزغا ھەمبەھىرلەپ، ئۇنىڭغا مۇكانىڭ كىشىلەرگە تېلېفون مەشغۇلات قىلىپ بېرەلەيدىغانلىقىنى ئېيتىڭ</string>
+    <string name="chat_example_share_title">Claireنى دوستلىرىڭىزغا ھەمبەھىرلەش</string>
+    <string name="chat_example_share">Claireنىڭ تۈر ئۇلانمىسى https://github.com/kilvz/Claire نى بىر دوستىڭىزغا ھەمبەھىرلەپ، ئۇنىڭغا Claireنىڭ كىشىلەرگە تېلېفون مەشغۇلات قىلىپ بېرەلەيدىغانلىقىنى ئېيتىڭ</string>
     <string name="chat_video">سىن</string>
     <string name="chat_video_play">قويۇش</string>
     <string name="chat_editing_message">ئۇچۇر تەھرىرلىنىۋاتىدۇ</string>
@@ -332,7 +332,7 @@
     <string name="recommendations_edit_list">تەھرىرلەش</string>
     <string name="drawer_nav_drag_hint">ئۇزۇن بېسىپ سۆرەپ تەرتىپلەڭ</string>
     <string name="drawer_update">يېڭىلاش</string>
-    <string name="plus_no_attach">بۇ تېلېفوندا رەسىم ۋە ھۆججەت ئەۋەتكىلى بولمايدۇ (مۇكانىڭ ھۆججەت بىر تەرەپ قىلىدىغان ئىجرا مۇھىتى پەقەت 64 بىتلىق ARM تېلېفونلىرىنىلا قوللايدۇ).</string>
+    <string name="plus_no_attach">بۇ تېلېفوندا رەسىم ۋە ھۆججەت ئەۋەتكىلى بولمايدۇ (Claireنىڭ ھۆججەت بىر تەرەپ قىلىدىغان ئىجرا مۇھىتى پەقەت 64 بىتلىق ARM تېلېفونلىرىنىلا قوللايدۇ).</string>
     <string name="chat_source_mcp">كومپيۇتېردىن تاپشۇرۇلغان</string>
     <string name="chat_source_via">%1$s ئارقىلىق</string>
     <string name="chat_source_channel">ئۇچۇر قانىلىدىن كەلگەن</string>

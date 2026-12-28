@@ -37,7 +37,7 @@ class TaskStagesTest {
     private val knowledge = listOf(known("高德地图", amap, "高德"), known("大众点评", dianping, "点评"),
         known("携程旅行", ctrip, "携程"), known("铁路12306", rail, "12306"))
     private fun stages(words: String) = TaskStages().apply { prepare(words, installed, knowledge) }
-    /** 「1/3 高德地图」: which stage, and which app it is (the chip itself drops names that do not fit). */
+    /** "1/3 Amap": which stage, and which app it is (the chip itself drops names that do not fit). */
     private fun TaskStages.at() = current?.let { "${it.ordinal} ${it.detail}" }
 
     @Test fun coffeeFollowsTaskToolsWithoutAnyProgressReports() = runTest {

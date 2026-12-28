@@ -134,11 +134,11 @@ class NoticesReadTest {
         }
     }
 
-    // emoji 占两个单元:切点落在它中间时不留半个(模型读到的是问号),退一格
+    // An emoji takes two units: if the cut lands in its middle, don't leave half of it (the model would read a question mark); step back one unit
     @Test fun aLongMessageIsNotCutInsideAnEmoji() {
         val entry = NoticeEntry("com.chat", today + 9 * hour, "字".repeat(78) + "🎉群", "字".repeat(78) + "🎉老师", "字".repeat(298) + "🎉后面还有", group = true)
         val item = (call(Fake(today - hour, listOf(entry), emptyList()), """{"view":"messages"}""").content["items"] as JsonArray).single() as JsonObject
-        // 套上不可信标记之前的那一段
+        // The part before the untrusted markers are wrapped around it
         fun bare(field: String) = item[field]!!.jsonPrimitive.content.let { it.removePrefix(Untrusted.OPEN + "\n").removeSuffix("\n" + Untrusted.CLOSE) }
         assertEquals("字".repeat(78) + "…", bare("chat"))
         assertEquals("字".repeat(78) + "…", bare("sender"))

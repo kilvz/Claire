@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trigger_reminder">Muka eskertishi</string>
+    <string name="trigger_reminder">Claire eskertishi</string>
     <string name="trigger_not_started_body">Qerellik wezipini qozghatqili bolmidi. Qerellik wezipe bëtidin körüp qayta ijra qiling.</string>
     <string name="trigger_start_failed">Qozghitish meghlup boldi</string>
     <string name="trigger_not_started">Qerellik wezipe qozghalmidi</string>
-    <string name="trigger_interrupted_body">Qerellik wezipining ijrasi üzülüp qaldi, netijisini tëxi jezmligili bolmaydu. Awwal emeliy ehwalni körüp bëqing; Muka meshghulatni aptomatik tekrarlimaydu.</string>
+    <string name="trigger_interrupted_body">Qerellik wezipining ijrasi üzülüp qaldi, netijisini tëxi jezmligili bolmaydu. Awwal emeliy ehwalni körüp bëqing; Claire meshghulatni aptomatik tekrarlimaydu.</string>
     <string name="trigger_unconfirmed">Qerellik wezipining netijisi jezmleshni kütüwatidu</string>
     <string name="trigger_alarm_title">Qerellik wezipige «qongghuraqliq sa\'et we eskertish» ijaziti kërek</string>
     <string name="trigger_alarm_body">Bu ijazet bolmisa, qerellik wezipe waqti kelgende del waqtida bolmasliqi, hetta qozghalmasliqi mumkin. Ëchish üchün bu yerni chëking.</string>
     <string name="op_failed">Meshghulat meghlup boldi</string>
-    <string name="plans_empty">Tëxi qerellik wezipe yoq\nOng üsti bulungdiki + ni chëkip yëngidin qurung yaki söhbette Mukagha qachan eskertishni, qachan ish qilip bërishni ëyting.</string>
+    <string name="plans_empty">Tëxi qerellik wezipe yoq\nOng üsti bulungdiki + ni chëkip yëngidin qurung yaki söhbette Clairegha qachan eskertishni, qachan ish qilip bërishni ëyting.</string>
     <string name="plans_footer">Söhbette «her küni sa\'et 8 de……» «bahasi chüshse manga ëyting» dësingizmu bolidu.</string>
     <string name="plans_open_chat">Söhbetni körüsh</string>
     <string name="plans_run_now">Derhal ijra qilish</string>
@@ -20,7 +20,7 @@
     <string name="plans_add">Yëngi qerellik wezipe qurush</string>
     <string name="plans_task_mode">Wezipe ijra qilish</string>
     <string name="plans_reminder_mode">Peqet eskertish</string>
-    <string name="plans_content_task">Mukagha nëme qildurisiz?</string>
+    <string name="plans_content_task">Clairegha nëme qildurisiz?</string>
     <string name="plans_content_reminder">Eskertish mezmuni</string>
     <string name="plans_repeat_interval">Ariliq</string>
     <string name="plans_repeat_weekly">Her hepte</string>
@@ -32,7 +32,7 @@
     <string name="plans_notify_change">Shert emdila hazirlan\'ghanda</string>
     <string name="plans_notify_each">Her qëtim hazirlan\'ghanda</string>
     <string name="plans_cooldown_minutes">Ikki qëtimliq ijra ariliqi kem dëgende qanche minut bolidu (ixtiyariy)</string>
-    <string name="plans_when_idle">Muka bosh bolghanda andin ijra qilish</string>
+    <string name="plans_when_idle">Claire bosh bolghanda andin ijra qilish</string>
     <string name="plans_execution_window">Peqet mushu waqit ariliqidila ijra qilish</string>
     <string name="plans_window_anytime">Xalighan waqit</string>
     <string name="plans_window_off_peak">Yërim baha waqit böliki</string>
@@ -116,8 +116,8 @@
         <item quantity="other">%1$d türni bir terep qilish kërek</item>
     </plurals>
     <string name="settings_permissions">Ijazetler</string>
-    <string name="perm_intro">Muka ish qilishi üchün da\'im ochuq turushi kërek bolghan sistëma ijazetliri. Ichki yardemchi ulan\'ghan waqitta, achalaydighanlirini Muka özi achidu.</string>
-    <string name="perm_group_work">Muka ish qilishqa ishlitidu</string>
+    <string name="perm_intro">Claire ish qilishi üchün da\'im ochuq turushi kërek bolghan sistëma ijazetliri. Ichki yardemchi ulan\'ghan waqitta, achalaydighanlirini Claire özi achidu.</string>
+    <string name="perm_group_work">Claire ish qilishqa ishlitidu</string>
     <string name="perm_group_features">Iqtidar ishletkende</string>
     <string name="perm_a11y_sub">Ëkranni körüp, chëkip, bu tëlëfonni meshghulat qilidu</string>
     <string name="perm_notifications">Uqturush</string>

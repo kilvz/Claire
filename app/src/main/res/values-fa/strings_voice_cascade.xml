@@ -81,7 +81,7 @@
     <string name="call_think_use_fallback">استفاده از زنجیره پشتیبان</string>
     <string name="call_think_use_fallback_count">%1$d مدل پشتیبان تنظیم شده</string>
     <string name="call_think_use_fallback_empty">هنوز مدل پشتیبانی تنظیم نشده است</string>
-    <string name="call_think_use_fallback_note">در صورت روشن بودن، اگر مدل انتخاب‌شده خطا دهد، میکا مدل‌های پشتیبان را به ترتیب امتحان می‌کند.</string>
+    <string name="call_think_use_fallback_note">در صورت روشن بودن، اگر مدل انتخاب‌شده خطا دهد، Claire مدل‌های پشتیبان را به ترتیب امتحان می‌کند.</string>
     <string name="call_think_manage_models">مدیریت در مدل‌ها</string>
     <string name="call_think_test_section">بررسی</string>
     <string name="call_think_test">آزمایش مدل</string>

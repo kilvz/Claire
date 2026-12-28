@@ -578,7 +578,7 @@ trusted-host = pypi.tuna.tsinghua.edu.cn
     # use it without the user having to configure it.  CN mirrors stay direct via NO_PROXY.
     if PROXY:
         proxy_script = f"""#!/bin/sh
-# Mika sandbox network config (auto-generated).
+# Claire sandbox network config (auto-generated).
 # Domestic CN package mirrors go direct; only non-CN hosts use the proxy.
 export HTTP_PROXY="{PROXY}"
 export HTTPS_PROXY="{PROXY}"

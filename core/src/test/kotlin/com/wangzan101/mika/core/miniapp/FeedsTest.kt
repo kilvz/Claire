@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
-/** 数据来源的核心规则（设计稿 §9）：定时、网页条件变成计划，通知按包名和正则取参数，轻量模型抽取的提示与解析。 */
+/** Core rules for data sources (design doc §9): scheduling, web conditions becoming plans, notifications extracting parameters by package name and regex, and prompts and parsing for lightweight model extraction. */
 class FeedsTest {
     private val zone = ZoneId.of("Asia/Shanghai")
     private val now = 1_764_460_800_000L // 2025-11-30T08:00+08:00
@@ -79,8 +79,8 @@ class FeedsTest {
     }
 
     /**
-     * 计划页给人看的标题是数据来源自己的名字，不是给无人在场的 Run 的 goal（那里带着 miniapp_run 的固定收尾和小应用 id）；
-     * 「属于 <小应用名>」计划页另外标。不是数据来源的计划、清单读不到、清单里已经没有这条数据来源时为 null，照旧显示 goal。
+     * The title shown to people on the plan page is the feed's own name, not the goal for an unattended Run (which carries miniapp_run's fixed suffix and the mini app id);
+     * "Belongs to <mini app name>" is marked separately on the plan page. Returns null when the plan isn't a feed, the manifest can't be read, or the manifest no longer contains this feed; the goal is shown as before.
      */
     @Test fun planTitleIsTheFeedTitleNotTheRunGoal() {
         val manifest = ledger.copy(feeds = ledger.feeds + feed(FeedOn(schedule = ScheduleOn(dailyAt = listOf("09:00")))))
@@ -92,21 +92,21 @@ class FeedsTest {
     }
 
     /**
-     * 数据来源的 Run 在对话里给人看的那句：数据来源自己的名字；清单里找不到这条数据来源时退回它自己写的 goal（去掉
-     * `miniapp.feed_goal` 的固定收尾和小应用 id）。不是数据来源的 goal 为 null，照旧显示 goal。
+     * The line shown to people in the conversation for a feed's Run: the feed's own name; when the manifest can't find this feed, fall back to the goal it wrote itself (stripping
+     * `miniapp.feed_goal`'s fixed suffix and the mini app id). Returns null when the goal isn't a feed; the goal is shown as before.
      */
     @Test fun runTitleIsTheFeedTitleThenItsOwnGoal() {
         val manifest = ledger.copy(feeds = ledger.feeds + feed(FeedOn(schedule = ScheduleOn(dailyAt = listOf("09:00")))))
         val goal = Feeds.goal("a-1a2b", manifest.feeds.last())
         assertEquals("每天看价格", Feeds.runTitle("a-1a2b", manifest, goal))
-        // 清单读不到、清单里已经没有这条：退回它自己写的 goal，不带内部英文和 id
+        // Manifest unreadable or no longer contains this feed: fall back to the goal it wrote itself, without the internal English and id
         assertEquals("看看今天的价格", Feeds.runTitle("a-1a2b", null, goal))
         assertEquals("看看今天的价格", Feeds.runTitle("a-1a2b", ledger, goal))
-        // 不是数据来源的 goal（条件检查的目标、用户自己说的话）：null
+        // goal that is not a data source (condition check target, the user's own words): null
         assertNull(Feeds.runTitle("a-1a2b", manifest, "现价低于 100 元时告诉我"))
     }
 
-    /** 数据来源自己写的 goal：去掉固定收尾；没有固定收尾的原样返回。 */
+    /** goal written by the data source itself: strip the fixed ending; return as-is if there is no fixed ending. */
     @Test fun ownGoalDropsTheFixedEnding() {
         assertEquals("看看今天的价格", Feeds.ownGoal(Feeds.goal("a-1a2b", feed(FeedOn(schedule = ScheduleOn(everyMinutes = 30))))))
         assertEquals("午饭 35", Feeds.ownGoal("午饭 35"))
@@ -132,7 +132,7 @@ class FeedsTest {
         val eat = Feeds.matchNotice(listOf(feed to FeedState()), "p", "消费12元吃饭", ledger).single()
         assertEquals(JsonPrimitive("吃饭"), eat.params["category"])
         assertEquals(JsonPrimitive("自动"), eat.params["note"])
-        // 没参与匹配的组不覆盖 fill
+        // Groups that didn't participate in matching don't override fill
         val other = Feeds.matchNotice(listOf(feed to FeedState()), "p", "消费12元", ledger).single()
         assertEquals(JsonPrimitive("其他"), other.params["category"])
     }
@@ -153,10 +153,10 @@ class FeedsTest {
     @Test fun boundAppsComeFromTheFeedStateFirst() {
         val declared = bank.copy(on = FeedOn(notification = bank.on.notification!!.copy(apps = listOf("declared.bank"))))
         val pairs = { state: FeedState -> listOf(declared to state) }
-        // 用户绑定的包优先
+        // User-bound packages take priority
         assertEquals(1, Feeds.matchNotice(pairs(FeedState(apps = listOf("cmb.pb"))), "cmb.pb", bankText, ledger).size)
         assertEquals(0, Feeds.matchNotice(pairs(FeedState(apps = listOf("cmb.pb"))), "declared.bank", bankText, ledger).size)
-        // 没绑定时用清单里写的
+        // when not bound, use what's declared in the manifest
         assertEquals(1, Feeds.matchNotice(pairs(FeedState()), "declared.bank", bankText, ledger).size)
         assertEquals(0, Feeds.matchNotice(pairs(FeedState()), "cmb.pb", bankText, ledger).size)
     }
@@ -167,12 +167,12 @@ class FeedsTest {
     }
 
     @Test fun incompleteHitWhenRequiredMissing() {
-        // 正则命中但必填的 amount 没取到
+        // regex matched but the required amount was not captured
         val feed = bank.copy(on = FeedOn(notification = NotificationOn(match = "消费(?<amount>\\d+)?")))
         val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "您有一笔消费，详情见 App", ledger).single()
         assertNull(hit.params["amount"])
         assertFalse(hit.complete)
-        // 取到了但是空白也不算
+        // captured but blank does not count either
         val blank = bank.copy(on = FeedOn(notification = NotificationOn(match = "消费(?<amount>\\s*)元")))
         assertFalse(Feeds.matchNotice(listOf(blank to FeedState()), "p", "消费 元", ledger).single().complete)
     }
@@ -185,9 +185,9 @@ class FeedsTest {
         assertTrue(prompt, open >= 0 && close > open)
         val inside = prompt.substring(open, close)
         assertTrue(inside.contains("您的快递已到"))
-        // 正文里的结束标记被转义，提前合不上
+        // The closing tag in the body is escaped, so it cannot close early
         assertEquals(1, Regex("</untrusted>").findAll(prompt).count())
-        // 列出动作参数：类型、必填
+        // Lists action parameters: type, required
         assertTrue(prompt, prompt.contains("- code* (text)"))
         assertTrue(prompt, prompt.contains("- place (text)"))
         assertTrue(prompt, prompt.contains("- picked (bool)"))
@@ -201,7 +201,7 @@ class FeedsTest {
     }
 
     @Test fun extractedValuesFillOnlyMissingParams() {
-        // 正则取到了 code，没取到 place；模型给的 code 不盖正则的，place 补上，表里没有的键丢掉
+        // Regex captured code but not place; the model's code does not override the regex's, place is filled in, and keys not in the table are dropped
         val feed = parcel.feeds.single()
         val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "取件码 8-2-1034", parcel).single()
         val extracted = buildJsonObject { put("code", "9-9-9999"); put("place", "东门驿站"); put("evil", "x") }
@@ -213,8 +213,8 @@ class FeedsTest {
     }
 
     /**
-     * 写了 ai 时「没取全」也包括选填的列（真机验收 E11：取件地点从来没补过）：insert 收的列里没人给、也没有缺省值的都算缺，
-     * 补上了就不再缺；有缺省值（picked、at）的不算缺。
+     * When ai is written, "incomplete" also covers optional columns (real-device acceptance E11: the pickup location was never filled in): among the columns insert accepts, any that nobody supplies and that have no default value count as missing,
+     * once filled in they are no longer missing; those with default values (picked, at) don't count as missing.
      */
     @Test fun optionalColumnsWithoutADefaultCountAsMissing() {
         val feed = parcel.feeds.single()
@@ -222,7 +222,7 @@ class FeedsTest {
         assertTrue(hit.complete)
         assertEquals(listOf("place"), hit.missing)
         assertEquals(emptyList<String>(), Feeds.fillExtracted(hit, buildJsonObject { put("place", "东门驿站") }, parcel).missing)
-        // fill 给了的也不缺
+        // ones supplied by fill are not missing either
         val filled = feed.copy(fill = mapOf("place" to JsonPrimitive("东门")))
         assertEquals(emptyList<String>(), Feeds.matchNotice(listOf(filled to FeedState()), "p", "取件码 8-2-1034", parcel).single().missing)
     }
@@ -232,7 +232,7 @@ class FeedsTest {
         val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "您有一笔消费", ledger).single()
         assertFalse(hit.complete)
         assertTrue(Feeds.fillExtracted(hit, buildJsonObject { put("amount", 12) }, ledger).complete)
-        // 模型给的空白、null 不算取到
+        // blank or null values from the model don't count as extracted
         assertFalse(Feeds.fillExtracted(hit, buildJsonObject { put("amount", " ") }, ledger).complete)
         assertFalse(Feeds.fillExtracted(hit, buildJsonObject { put("note", "x") }, ledger).complete)
     }

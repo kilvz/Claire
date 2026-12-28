@@ -514,7 +514,7 @@ class RealtimeDialogueClientTest {
         }
     }
 
-    // 未结算的前一轮只拦紧接着结算的那一轮,不锁死整通会话(匿名的、带编号的都一样)
+    // An unsettled earlier turn only holds back the immediately following settled turn; it does not lock the whole session (same for anonymous and identified)
     @Test fun anUnsettledEarlierTurnHoldsBackOnlyTheNextSettledTurn() = runBlocking {
         for (identified in listOf(true, false)) {
             val id = if (identified) ",\"item_id\":\"lost\"" else ""

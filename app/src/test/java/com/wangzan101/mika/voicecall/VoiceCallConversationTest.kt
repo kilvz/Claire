@@ -33,7 +33,7 @@ class VoiceCallConversationTest {
     @Test fun `父对话删掉后在保留子对话里发起通话,落在子对话且不复活父对话`() {
         val store = ConversationStore(tmp.newFolder())
         store.setDeskParent("child", "parent")
-        // 父对话首轮尚未落盘时,本进程内派出的任务仍归属父对话
+        // Before the parent conversation's first turn is persisted, tasks dispatched within this process still belong to the parent conversation
         assertEquals("parent", VoiceCallConversation.pick("child", store::availableDeskParent) { error("不该新开") })
 
         store.append("parent", Turn("帮我查车次", "已派后台处理", "succeeded"))

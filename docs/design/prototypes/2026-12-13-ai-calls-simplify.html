@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>AI 电话简化</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>AI calls simplified</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -61,8 +61,8 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 .cardtx{font-size:12px;color:#8A8B93;line-height:1.5;margin-top:3px}
 .inuse{font-size:12px;color:#5F6068;white-space:nowrap}
 </style>
-<h1>AI 电话：交代 AI 的地方收成三处，技术开关由 Mika 定</h1>
-<p class="lead">AI 电话的主线是清楚的：接听、拨打、记录三个页签，加一个电话设置。复杂在于「交代 AI 怎么说」散在四个地方（开场白弹窗里的「通话目的与说明」、给 AI 交代、通话人设、通话模板），同一项出现两次（通话语音、SIM 卡），还有几项用户判断不了的技术开关（预备台词、专注事情本身、手机通话音频、最长秒数）。<br>改后：接起来怎么说只剩开场白、给 AI 交代、通话人设三行，各管一件事；技术开关由 Mika 定；重复的只留一处；平时没问题的不常驻。灰虚线是要去掉的，红虚线是改后的样子。</p>
+<h1>AI Calls: Briefing the AI is consolidated into three places; technical switches are set by Claire</h1>
+<p class="lead">The main flow of AI Calls is clear: three tabs—Answer, Dial, Records—plus one call settings page. The complexity is that "briefing the AI on what to say" is scattered across four places (the "Call purpose and notes" in the greeting popup, brief the AI, call persona, call templates), the same item appears twice (call voice, SIM card), and there are several technical switches users cannot judge (prepared lines, focus on the matter itself, phone call audio, maximum seconds).<br>After the change: how to speak when answering is reduced to three rows—greeting, brief the AI, call persona—each handling one thing; technical switches are set by Claire; duplicates are kept in one place only; things that are normally fine are not shown persistently. Gray dashed lines are to be removed; red dashed lines show the result after the change.</p>
 
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5h4"/></symbol>
@@ -81,230 +81,230 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 </defs></svg>
 
 <section>
-<h2>1. 接听页</h2>
-<p class="notes">「接哪些来电」和「接听等待」点开本来就是同一个弹窗，合成一行，等几秒写在行尾。「接起来怎么说」三行各管一件事：开场白只是第一句话；给 AI 交代是这段时间要 AI 怎么办（原来开场白弹窗里的「通话目的与说明」并进来，成为一条长期有效的交代）；通话人设是用什么口吻说。</p>
+<h2>1. Answering page</h2>
+<p class="notes">“Which calls to answer” and “Answer wait” already open the same dialog, so merge them into one row, with the wait seconds at the end of the row. The three rows under “How to answer” each handle one thing: the greeting is just the first sentence; the instructions for the AI are what the AI should do during the call (the old “Call purpose and notes” from the greeting dialog is merged in here as a standing instruction); the call persona is the tone to speak in.</p>
 <div class="pair">
-<div class="col"><div class="cap">现在</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>AI 电话</div><div class="pg">
-<div class="seg"><span class="on">接听</span><span>拨打</span><span>记录</span></div>
+<div class="col"><div class="cap">Now</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>AI Calls</div><div class="pg">
+ <div class="seg"><span class="on">Answer</span><span>Dial</span><span>History</span></div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#bell"/></svg><div class="tx"><div class="tt">自动接听来电</div></div><span class="sw off"></span></div>
-<div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">接哪些来电</div></div><span class="val">陌生号码</span><span class="chev">›</span></div>
-<div class="row gone" style="border-radius:0"><svg class="ic"><use href="#clock"/></svg><div class="tx"><div class="tt">接听等待</div></div><span class="val">3 秒</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#heart"/></svg><div class="tx"><div class="tt">始终由本人接听</div></div><span class="val">未添加</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#bell"/></svg><div class="tx"><div class="tt">Auto-answer calls</div></div><span class="sw off"></span></div>
+<div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">Which calls to answer</div></div><span class="val">Unknown numbers</span><span class="chev">›</span></div>
+<div class="row gone" style="border-radius:0"><svg class="ic"><use href="#clock"/></svg><div class="tx"><div class="tt">Answer wait</div></div><span class="val">3 sec</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#heart"/></svg><div class="tx"><div class="tt">Always answer myself</div></div><span class="val">None added</span><span class="chev">›</span></div>
 </div>
-<p class="foot">第一次 AI 接完电话，会问你一句双方声音是否正常；不正常就自动关掉。</p>
-<div class="lab">接起来怎么说</div>
+<p class="foot">After the AI finishes its first call, it asks you whether both sides could hear each other properly; if not, it turns itself off automatically.</p>
+ <div class="lab">What to say when answering</div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#msg"/></svg><div class="tx"><div class="tt">开场白</div></div><span class="val">已设置</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#doc"/></svg><div class="tx"><div class="tt">给 AI 交代</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">通话人设</div></div><span class="val">已关闭</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#msg"/></svg><div class="tx"><div class="tt">Opening greeting</div></div><span class="val">Set</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#doc"/></svg><div class="tx"><div class="tt">Brief the AI</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">Call persona</div></div><span class="val">Off</span><span class="chev">›</span></div>
 </div>
-<p class="foot">通话音频只在 AI 接听时发给语音服务，默认不录音。</p>
+<p class="foot">Call audio is only sent to the voice service when the AI answers; no recording by default.</p>
 </div></div></div>
-<div class="col"><div class="cap">改后</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>AI 电话</div><div class="pg">
-<div class="seg"><span class="on">接听</span><span>拨打</span><span>记录</span></div>
+<div class="col"><div class="cap">After</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>AI calls</div><div class="pg">
+<div class="seg"><span class="on">Answer</span><span>Dial</span><span>History</span></div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#bell"/></svg><div class="tx"><div class="tt">自动接听来电</div></div><span class="sw off"></span></div>
-<div class="row hl" style="border-radius:0"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">接哪些来电</div></div><span class="val">陌生号码 · 等 3 秒</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#heart"/></svg><div class="tx"><div class="tt">始终由本人接听</div></div><span class="val">未添加</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#bell"/></svg><div class="tx"><div class="tt">Auto-answer calls</div></div><span class="sw off"></span></div>
+<div class="row hl" style="border-radius:0"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">Which calls to answer</div></div><span class="val">Unknown numbers · wait 3s</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#heart"/></svg><div class="tx"><div class="tt">Always answer myself</div></div><span class="val">None added</span><span class="chev">›</span></div>
 </div>
-<p class="foot">第一次 AI 接完电话，会问你一句双方声音是否正常；不正常就自动关掉。</p>
-<div class="lab">接起来怎么说</div>
+<p class="foot">The first time AI answers a call, it asks you whether the audio on both sides sounds normal; if not, it turns off automatically.</p>
+<div class="lab">What it says when answering</div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#msg"/></svg><div class="tx"><div class="tt">开场白</div><div class="sub">您好，我是 Mika AI 电话助手。请问有什么需要我转告？</div></div><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#doc"/></svg><div class="tx"><div class="tt">给 AI 交代</div></div><span class="val">1 条</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">通话人设</div></div><span class="val">不用人设</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#msg"/></svg><div class="tx"><div class="tt">Opening line</div><div class="sub">Hello, I'm Claire AI phone assistant. Is there anything you'd like me to pass on?</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#doc"/></svg><div class="tx"><div class="tt">Instructions for AI</div></div><span class="val">1 item</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">Call persona</div></div><span class="val">No persona</span><span class="chev">›</span></div>
 </div>
-<p class="foot">通话音频只在 AI 接听时发给语音服务，默认不录音。</p>
+<p class="foot">Call audio is sent to the voice service only when AI answers; no recording by default.</p>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>2. 点「开场白」</h2>
-<p class="notes">现在点开是「通话配置」弹窗，三项里只有第一项是开场白：「通话目的与说明」挪进给 AI 交代，「AI 最长秒数」由 Mika 定为 600 秒（10 分钟），不再让用户填 0 或 15–600 的数字。</p>
+<h2>2. Tap “Opening line”</h2>
+<p class="notes">Tapping it now opens the "Call settings" dialog, and only the first of the three fields is the opening line: "Call purpose & notes" moves into the instructions for the AI, and "Max AI seconds" is fixed by Claire at 600 seconds (10 minutes), so users no longer enter 0 or a number from 15–600.</p>
 <div class="pair">
-<div class="col"><div class="cap">现在</div>
+<div class="col"><div class="cap">Now</div>
 <div class="phone"><div class="status"></div><div class="pg">
-<div class="dlg"><h3>通话配置</h3>
-<div class="fld">开场白</div><div class="box">您好，我是 Mika AI 电话助手。请问有什么需要我转告？</div>
-<div class="hint">按填写的内容播报；留空则等对方先开口。</div>
+<div class="dlg"><h3>Call settings</h3>
+<div class="fld">Opening line</div><div class="box">Hello, this is Claire, your AI phone assistant. Is there anything you'd like me to pass along?</div>
+<div class="hint">Reads out what you enter; if left blank, waits for the other person to speak first.</div>
 <div class="gone" style="border-radius:12px">
-<div class="fld">通话目的与说明</div><div class="box"></div>
-<div class="fld">AI 最长秒数（0 为不限，15–600）</div><div class="box">600</div>
+<div class="fld">Call purpose & notes</div><div class="box"></div>
+<div class="fld">Max AI seconds (0 = unlimited, 15–600)</div><div class="box">600</div>
 </div>
-<div class="dbtn"><span>取消</span><span>保存</span></div>
+<div class="dbtn"><span>Cancel</span><span>Save</span></div>
 </div></div></div></div>
-<div class="col"><div class="cap">改后</div>
+<div class="col"><div class="cap">After</div>
 <div class="phone"><div class="status"></div><div class="pg">
-<div class="dlg hl"><h3>开场白</h3>
-<div class="box">您好，我是 Mika AI 电话助手。请问有什么需要我转告？</div>
-<div class="hint">接起来先说这句；留空则等对方先开口。</div>
-<div class="dbtn"><span>取消</span><span>保存</span></div>
+<div class="dlg hl"><h3>Opening line</h3>
+<div class="box">Hello, this is Claire AI phone assistant. Is there anything you'd like me to pass along?</div>
+<div class="hint">Said first when the call connects; leave blank to let the other person speak first.</div>
+<div class="dbtn"><span>Cancel</span><span>Save</span></div>
 </div></div></div></div>
 </div>
 </section>
 
 <section>
-<h2>3. 给 AI 交代</h2>
-<p class="notes">页面不变（新增交代、有效期、常见场景都留着）。以前在「通话目的与说明」里写过内容的，升级后变成这里一条长期有效的交代，内容不丢；没写过的不多出东西。</p>
+<h2>3. Instructions for the AI</h2>
+<p class="notes">Page unchanged (add instruction, validity period, and common scenarios all remain). Anything previously written under "Call purpose and notes" becomes a long-term valid instruction here after the upgrade, with no content lost; if nothing was written, nothing extra appears.</p>
 <div class="pair">
-<div class="col"><div class="cap">改后（以前写过「通话目的与说明」）</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>接听交代</div><div class="pg">
-<p class="foot" style="padding-top:0">已保存的交代用于后续电话。准备 AI 通话时会将全部生效交代发给所选语音服务，即使电话最终未接起。来电者的话不能修改交代。</p>
-<div class="btn">新增交代</div>
-<div class="lab">在用</div>
+<div class="col"><div class="cap">After (previously wrote "Call purpose and notes")</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Answering instructions</div><div class="pg">
+<p class="foot" style="padding-top:0">Saved instructions are used for later calls. When preparing an AI call, all active instructions are sent to the selected voice service, even if the call is never answered. The caller's words cannot change the instructions.</p>
+<div class="btn">Add instruction</div>
+<div class="lab">In use</div>
 <div class="card hl">
-<div class="row"><div class="tx"><div class="tt">问清楚是谁、什么事，重要的记下来转告我</div><div class="sub">一直有效 · 由原来的「通话目的与说明」转来</div></div><span class="chev">›</span></div>
+<div class="row"><div class="tx"><div class="tt">Find out who it is and what it's about; note anything important and tell me</div><div class="sub">Always active · Carried over from the old “Call purpose and notes”</div></div><span class="chev">›</span></div>
 </div>
-<div class="lab">从常见场景开始</div>
+<div class="lab">Start from a common scenario</div>
 <div class="card">
-<div class="row"><div class="tx"><div class="tt">快递外卖</div><div class="sub">快递员或外卖骑手来电</div></div><span class="chev">›</span></div>
-<div class="row"><div class="tx"><div class="tt">业务询问</div><div class="sub">客户询问商品、服务或预约</div></div><span class="chev">›</span></div>
+<div class="row"><div class="tx"><div class="tt">Deliveries &amp; takeout</div><div class="sub">Calls from couriers or delivery riders</div></div><span class="chev">›</span></div>
+<div class="row"><div class="tx"><div class="tt">Business inquiries</div><div class="sub">Customers asking about products, services, or appointments</div></div><span class="chev">›</span></div>
 </div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>4. 通话人设</h2>
-<p class="notes">「按人设说话」开关改成人设卡里的第一张「不用人设」，选哪张就是哪张，不用先开开关再选卡。「预备台词」「专注事情本身」由 Mika 定为开，不再放出来。怎么称呼你、机主资料不变。</p>
+<h2>4. Call persona</h2>
+<p class="notes">The 「Speak in persona」 switch becomes the first card 「No persona」 in the persona cards; whichever card you pick is the one used, no need to turn on a switch first and then pick a card. 「Prepared lines」 and 「Focus on the matter itself」 are set to on by Claire and no longer exposed. How to address you and the owner profile stay unchanged.</p>
 <div class="pair">
-<div class="col"><div class="cap">现在</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>通话人设</div><div class="pg">
+<div class="col"><div class="cap">Now</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Call persona</div><div class="pg">
 <div class="card gone">
-<div class="row"><div class="tx"><div class="tt">按人设说话</div></div><span class="sw off"></span></div>
-<div class="row"><div class="tx"><div class="tt">预备台词</div><div class="sub">外拨带任务的标准通话里，拨号时先写好来意和常见回应，对方说完由决策服务选一句直接播。</div></div><span class="sw"></span></div>
-<div class="row"><div class="tx"><div class="tt">专注事情本身</div><div class="sub">标准通话里只接明显是对 Mika 说、和这件事有关的话，不接旁人说话和电视声。</div></div><span class="sw"></span></div>
+<div class="row"><div class="tx"><div class="tt">Speak in persona</div></div><span class="sw off"></span></div>
+<div class="row"><div class="tx"><div class="tt">Prepared lines</div><div class="sub">In outbound standard calls with a task, the purpose and common responses are written when dialing; after the other person finishes speaking, the decision service picks one line and plays it directly.</div></div><span class="sw"></span></div>
+<div class="row"><div class="tx"><div class="tt">Focus on the matter itself</div><div class="sub">In standard calls, only pick up speech that is clearly addressed to Claire and related to this matter; ignore bystanders and TV sound.</div></div><span class="sw"></span></div>
 </div>
 <div class="gap"></div>
-<div class="card"><div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">怎么称呼你</div></div><span class="val">未填</span><span class="chev">›</span></div></div>
-<div class="lab">人设卡</div>
+<div class="card"><div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">What to call you</div></div><span class="val">Not set</span><span class="chev">›</span></div></div>
+<div class="lab">Persona cards</div>
 <div class="card">
-<div class="row"><div class="tx"><div class="tt">温柔亲切</div><div class="cardtx">二十三四岁的女生，{owner}的 AI 秘书……</div></div><span class="inuse">在用</span></div>
-<div class="row"><div class="tx"><div class="tt">干练利落</div><div class="cardtx">二十八九岁的女生，{owner}的 AI 秘书……</div></div></div>
+ <div class="row"><div class="tx"><div class="tt">Warm and friendly</div><div class="cardtx">A woman in her early twenties, {owner}'s AI secretary……</div></div><span class="inuse">In use</span></div>
+ <div class="row"><div class="tx"><div class="tt">Sharp and efficient</div><div class="cardtx">A woman in her late twenties, {owner}'s AI secretary……</div></div></div>
 </div>
 </div></div></div>
-<div class="col"><div class="cap">改后</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>通话人设</div><div class="pg">
-<div class="card"><div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">怎么称呼你</div></div><span class="val">未填</span><span class="chev">›</span></div></div>
-<div class="lab">人设卡</div>
+ <div class="col"><div class="cap">After</div>
+ <div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Call persona</div><div class="pg">
+ <div class="card"><div class="row"><svg class="ic"><use href="#person"/></svg><div class="tx"><div class="tt">What should I call you</div></div><span class="val">Not set</span><span class="chev">›</span></div></div>
+ <div class="lab">Persona cards</div>
 <div class="card hl">
-<div class="row"><span class="radio on"></span><div class="tx"><div class="tt">不用人设</div><div class="cardtx">用 Mika 平常的说法</div></div></div>
-<div class="row"><span class="radio"></span><div class="tx"><div class="tt">温柔亲切</div><div class="cardtx">二十三四岁的女生，{owner}的 AI 秘书……</div></div></div>
-<div class="row"><span class="radio"></span><div class="tx"><div class="tt">干练利落</div><div class="cardtx">二十八九岁的女生，{owner}的 AI 秘书……</div></div></div>
+ <div class="row"><span class="radio on"></span><div class="tx"><div class="tt">No persona</div><div class="cardtx">Use Claire's usual way of speaking</div></div></div>
+ <div class="row"><span class="radio"></span><div class="tx"><div class="tt">Warm and friendly</div><div class="cardtx">A woman in her early twenties, {owner}'s AI secretary……</div></div></div>
+ <div class="row"><span class="radio"></span><div class="tx"><div class="tt">Sharp and efficient</div><div class="cardtx">A woman in her late twenties, {owner}'s AI secretary……</div></div></div>
 </div>
-<p class="foot">只用于中文电话。被认真问是不是机器人时，Mika 会如实说自己是 AI。</p>
-<div class="lab">机主资料</div>
-<div class="card"><div class="row"><div class="tx"><div class="tt dim">（逐项开关，不变）</div></div></div></div>
+ <p class="foot">Only used for Chinese-language calls. When seriously asked whether she's a robot, Claire will honestly say she's an AI.</p>
+ <div class="lab">Owner profile</div>
+ <div class="card"><div class="row"><div class="tx"><div class="tt dim">(per-item toggles, unchanged)</div></div></div></div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>5. 拨打页</h2>
-<p class="notes">「通话语音」和电话设置里那一行打开的是同一页，拨打页不再放。「拨出 SIM 卡」只在双卡手机上出现；单卡手机没得选，不占一行（现在的测试机没插卡也显示「未设置」）。</p>
+ <h2>5. Dial page</h2>
+ <p class="notes">“Call voice” and the row in phone settings open the same page, so it is no longer on the dial page. “Outgoing SIM card” only appears on dual-SIM phones; single-SIM phones have no choice, so it does not take a row (the current test phone has no SIM inserted and also shows “Not set”).</p>
 <div class="pair">
-<div class="col"><div class="cap">现在</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>AI 电话</div><div class="pg">
-<div class="seg"><span>接听</span><span class="on">拨打</span><span>记录</span></div>
+ <div class="col"><div class="cap">Now</div>
+ <div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>AI calls</div><div class="pg">
+<div class="seg"><span>Answer</span><span class="on">Dial</span><span>History</span></div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt input">电话号码</div></div></div>
-<div class="row"><svg class="ic"><use href="#doc"/></svg><div class="tx"><div class="tt input">例如：确认周五有没有空位，并记下价格。</div></div></div>
-<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">通话模板</div><div class="sub">去新建</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt input">Phone number</div></div></div>
+<div class="row"><svg class="ic"><use href="#doc"/></svg><div class="tx"><div class="tt input">e.g. Check whether there's an opening on Friday and note the price.</div></div></div>
+<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">Call templates</div><div class="sub">Create new</div></div><span class="chev">›</span></div>
 </div>
 <div class="gap"></div>
-<div class="card"><div class="row"><svg class="ic"><use href="#plus"/></svg><div class="tx"><div class="tt">问题、补充情况、不能承诺</div></div><span class="chev">⌄</span></div></div>
-<div class="lab">本次通话</div>
+<div class="card"><div class="row"><svg class="ic"><use href="#plus"/></svg><div class="tx"><div class="tt">Questions, extra context, what not to promise</div></div><span class="chev">⌄</span></div></div>
+<div class="lab">This call</div>
 <div class="card gone">
-<div class="row"><svg class="ic"><use href="#mic"/></svg><div class="tx"><div class="tt">通话语音</div></div><span class="val">跟随语音设置</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt">拨出 SIM 卡</div></div><span class="val warn">未设置</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#mic"/></svg><div class="tx"><div class="tt">Call audio</div></div><span class="val">Follow voice settings</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt">Outgoing SIM card</div></div><span class="val warn">Not set</span><span class="chev">›</span></div>
 </div>
-<div class="btn">核对本次任务</div>
+<div class="btn">Review this task</div>
 </div></div></div>
-<div class="col"><div class="cap">改后 · 单卡</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>AI 电话</div><div class="pg">
-<div class="seg"><span>接听</span><span class="on">拨打</span><span>记录</span></div>
+<div class="col"><div class="cap">After · Single SIM</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>AI Call</div><div class="pg">
+<div class="seg"><span>Answer</span><span class="on">Dial</span><span>History</span></div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt input">电话号码</div></div></div>
-<div class="row"><svg class="ic"><use href="#doc"/></svg><div class="tx"><div class="tt input">例如：确认周五有没有空位，并记下价格。</div></div></div>
-<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">通话模板</div><div class="sub">去新建</div></div><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt input">Phone number</div></div></div>
+<div class="row"><svg class="ic"><use href="#doc"/></svg><div class="tx"><div class="tt input">e.g. Confirm whether there's an opening on Friday and note the price.</div></div></div>
+<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">Call templates</div><div class="sub">Create new</div></div><span class="chev">›</span></div>
 </div>
 <div class="gap"></div>
-<div class="card"><div class="row"><svg class="ic"><use href="#plus"/></svg><div class="tx"><div class="tt">问题、补充情况、不能承诺</div></div><span class="chev">⌄</span></div></div>
-<div class="btn hl">核对本次任务</div>
+<div class="card"><div class="row"><svg class="ic"><use href="#plus"/></svg><div class="tx"><div class="tt">Questions, extra context, what not to promise</div></div><span class="chev">⌄</span></div></div>
+<div class="btn hl">Review this task</div>
 </div></div></div>
-<div class="col"><div class="cap">改后 · 双卡</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>AI 电话</div><div class="pg">
-<div class="seg"><span>接听</span><span class="on">拨打</span><span>记录</span></div>
+<div class="col"><div class="cap">After · Two cards</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>AI Call</div><div class="pg">
+<div class="seg"><span>Answer</span><span class="on">Dial</span><span>History</span></div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt input">电话号码</div></div></div>
-<div class="row"><svg class="ic"><use href="#doc"/></svg><div class="tx"><div class="tt input">例如：确认周五有没有空位，并记下价格。</div></div></div>
-<div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">通话模板</div><div class="sub">去新建</div></div><span class="chev">›</span></div>
+ <div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt input">Phone number</div></div></div>
+ <div class="row"><svg class="ic"><use href="#doc"/></svg><div class="tx"><div class="tt input">e.g. Confirm whether there's an opening on Friday and note the price.</div></div></div>
+ <div class="row"><svg class="ic"><use href="#list"/></svg><div class="tx"><div class="tt">Call templates</div><div class="sub">Create new</div></div><span class="chev">›</span></div>
 </div>
 <div class="gap"></div>
-<div class="card"><div class="row"><svg class="ic"><use href="#plus"/></svg><div class="tx"><div class="tt">问题、补充情况、不能承诺</div></div><span class="chev">⌄</span></div></div>
+ <div class="card"><div class="row"><svg class="ic"><use href="#plus"/></svg><div class="tx"><div class="tt">Questions, extra context, what not to promise</div></div><span class="chev">⌄</span></div></div>
 <div class="gap"></div>
-<div class="card hl"><div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt">拨出 SIM 卡</div></div><span class="val">卡 1 · 中国移动</span><span class="chev">›</span></div></div>
-<div class="btn">核对本次任务</div>
+ <div class="card hl"><div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt">Outgoing SIM card</div></div><span class="val">SIM 1 · China Mobile</span><span class="chev">›</span></div></div>
+ <div class="btn">Review this task</div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>6. 电话设置</h2>
-<p class="notes">「准备清单」平时只写「全部完成」，缺东西时 AI 电话页顶上本来就有提示卡，点它进清单，所以这里不再常驻。「手机通话音频」（直连 / 转接）用户判断不了，挪进准备清单：只有声音检查说不正常时才出现。「默认拨号 SIM」只在双卡手机上出现。摘要和录音的开关都留着（通话内容私密，录音还常要先告知对方）。</p>
+<h2>6. Call settings</h2>
+<p class="notes">"Setup checklist" normally just shows "All done"; when something is missing, the AI call page already has a prompt card at the top, and tapping it opens the checklist, so it no longer lives here permanently. Users can't judge "Phone call audio" (direct / relay), so it moves into the setup checklist: it only appears when the sound check reports a problem. "Default calling SIM" only appears on dual-SIM phones. Both the summary and recording toggles stay (call content is private, and recording often requires notifying the other party first).</p>
 <div class="pair">
-<div class="col"><div class="cap">现在</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>电话设置</div><div class="pg">
-<div class="lab">声音</div>
-<div class="card"><div class="row"><svg class="ic"><use href="#mic"/></svg><div class="tx"><div class="tt">通话语音</div></div><span class="val">跟随语音设置</span><span class="chev">›</span></div></div>
-<div class="lab">这台手机</div>
+<div class="col"><div class="cap">Now</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Call settings</div><div class="pg">
+<div class="lab">Sound</div>
+<div class="card"><div class="row"><svg class="ic"><use href="#mic"/></svg><div class="tx"><div class="tt">Call voice</div></div><span class="val">Follow voice settings</span><span class="chev">›</span></div></div>
+<div class="lab">This phone</div>
 <div class="card">
 <div class="gone" style="border-radius:0">
-<div class="row"><svg class="ic"><use href="#check"/></svg><div class="tx"><div class="tt">准备清单</div></div><span class="val">全部完成</span><span class="chev">›</span></div>
-<div class="row"><svg class="ic"><use href="#sound"/></svg><div class="tx"><div class="tt">手机通话音频</div></div><span class="val">直连电话音频</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#check"/></svg><div class="tx"><div class="tt">Setup checklist</div></div><span class="val">All done</span><span class="chev">›</span></div>
+<div class="row"><svg class="ic"><use href="#sound"/></svg><div class="tx"><div class="tt">Phone call audio</div></div><span class="val">Direct call audio</span><span class="chev">›</span></div>
 </div>
-<div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt">默认拨号 SIM</div></div><span class="val">不指定默认 SIM</span><span class="chev">⌄</span></div>
+<div class="row"><svg class="ic"><use href="#phone"/></svg><div class="tx"><div class="tt">Default calling SIM</div></div><span class="val">No default SIM</span><span class="chev">⌄</span></div>
 </div>
-<div class="lab">记录</div>
-<div class="card"><div class="row"><svg class="ic"><use href="#spark"/></svg><div class="tx"><div class="tt">生成通话摘要、待办和消息草稿</div></div><span class="sw"></span></div></div>
+<div class="lab">Records</div>
+<div class="card"><div class="row"><svg class="ic"><use href="#spark"/></svg><div class="tx"><div class="tt">Generate call summaries, to-dos, and message drafts</div></div><span class="sw"></span></div></div>
 <div class="gap"></div>
-<div class="card"><div class="row"><svg class="ic"><use href="#sound"/></svg><div class="tx"><div class="tt">本机通话录音</div></div><span class="sw off"></span></div></div>
+<div class="card"><div class="row"><svg class="ic"><use href="#sound"/></svg><div class="tx"><div class="tt">On-device call recording</div></div><span class="sw off"></span></div></div>
 <div class="gap"></div>
-<div class="card"><div class="row bad"><div class="tt" style="color:#D93636">停用 AI 电话</div></div></div>
+<div class="card"><div class="row bad"><div class="tt" style="color:#D93636">Disable AI calling</div></div></div>
 </div></div></div>
-<div class="col"><div class="cap">改后 · 单卡</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>电话设置</div><div class="pg">
-<div class="card hl"><div class="row"><svg class="ic"><use href="#mic"/></svg><div class="tx"><div class="tt">通话语音</div></div><span class="val">跟随语音设置</span><span class="chev">›</span></div></div>
-<div class="lab">记录</div>
-<div class="card"><div class="row"><svg class="ic"><use href="#spark"/></svg><div class="tx"><div class="tt">生成通话摘要、待办和消息草稿</div></div><span class="sw"></span></div></div>
-<p class="foot">开启后，通话转写会发送给当前选定的 AI 模型服务进行总结；原文仍加密保存在本机。</p>
+<div class="col"><div class="cap">After · Single SIM</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Phone settings</div><div class="pg">
+<div class="card hl"><div class="row"><svg class="ic"><use href="#mic"/></svg><div class="tx"><div class="tt">Call voice</div></div><span class="val">Follow voice settings</span><span class="chev">›</span></div></div>
+<div class="lab">Records</div>
+<div class="card"><div class="row"><svg class="ic"><use href="#spark"/></svg><div class="tx"><div class="tt">Generate call summaries, to-dos, and message drafts</div></div><span class="sw"></span></div></div>
+<p class="foot">When enabled, call transcripts are sent to the currently selected AI model service for summarization; the original text is still stored encrypted on this device.</p>
 <div class="gap"></div>
-<div class="card"><div class="row"><svg class="ic"><use href="#sound"/></svg><div class="tx"><div class="tt">本机通话录音</div></div><span class="sw off"></span></div></div>
-<p class="foot">默认关。很多地方录音前需要告知对方，请先确认你可以录。</p>
+<div class="card"><div class="row"><svg class="ic"><use href="#sound"/></svg><div class="tx"><div class="tt">Record calls on this device</div></div><span class="sw off"></span></div></div>
+<p class="foot">Off by default. In many places you must tell the other person before recording, so please confirm you're allowed to record.</p>
 <div class="gap"></div>
-<div class="card"><div class="row bad"><div class="tt" style="color:#D93636">停用 AI 电话</div></div></div>
-<p class="foot">来电和拨号全部交回系统电话</p>
+<div class="card"><div class="row bad"><div class="tt" style="color:#D93636">Turn off AI calling</div></div></div>
+<p class="foot">All incoming calls and dialing go back to the system Phone app</p>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>7. 改动范围</h2>
+<h2>7. Scope of changes</h2>
 <table>
-<tr><th>地方</th><th>改成</th></tr>
-<tr><td>接听页</td><td>「接听等待」一行去掉，秒数写进「接哪些来电」行尾（弹窗本来就能改）；开场白一行下面直接写出开场白；给 AI 交代写有几条在用</td></tr>
-<tr><td>开场白</td><td>弹窗只编辑开场白一句话</td></tr>
-<tr><td>通话目的与说明</td><td>不再单独存在；以前写过的升级时转成一条一直有效的交代，通话时照旧交给 AI</td></tr>
-<tr><td>AI 最长秒数</td><td>不放出来，Mika 定为 600 秒；以前设过别的值的按 600</td></tr>
-<tr><td>通话人设</td><td>去掉「按人设说话」开关，人设卡第一张是「不用人设」；去掉「预备台词」「专注事情本身」，固定为开</td></tr>
-<tr><td>拨打页</td><td>去掉「通话语音」；「拨出 SIM 卡」只在双卡时出现</td></tr>
-<tr><td>电话设置</td><td>去掉「准备清单」「手机通话音频」两行；「默认拨号 SIM」只在双卡时出现</td></tr>
-<tr><td>准备清单</td><td>从顶上的「需要处理」提示卡进；声音检查说不正常时，清单里多一项「手机通话音频」</td></tr>
-<tr><td>不变</td><td>自动接听开关、接哪些来电、始终由本人接听、通话模板、记录页、摘要和录音开关、停用 AI 电话、交代的有效期和常见场景</td></tr>
+<tr><th>Where</th><th>Change</th></tr>
+<tr><td>Answer screen</td><td>Remove the 「Answer wait」 row and put the seconds at the end of the 「Which calls to answer」 row (the dialog can already change it); show the greeting directly under the greeting row; show how many instructions for the AI are in use</td></tr>
+<tr><td>Opening line</td><td>The dialog only edits the single opening line</td></tr>
+<tr><td>Call purpose and notes</td><td>No longer exists separately; anything written before is converted on upgrade into a standing instruction that stays in effect, and is still passed to the AI during calls</td></tr>
+<tr><td>AI maximum seconds</td><td>Not exposed; Claire sets it to 600 seconds; any other value set before is treated as 600</td></tr>
+<tr><td>Call persona</td><td>Remove the "Speak in persona" toggle; the first persona card is "No persona"; remove "Prepared lines" and "Focus on the matter itself", fixed to on</td></tr>
+<tr><td>Dial page</td><td>Remove "Call voice"; "Outgoing SIM card" only appears with dual SIM</td></tr>
+<tr><td>Phone settings</td><td>Remove the "Preparation checklist" and "Phone call audio" rows; "Default dialing SIM" only appears with dual SIM</td></tr>
+<tr><td>Preparation checklist</td><td>Entered from the "Needs attention" prompt card at the top; when the sound check reports a problem, an extra "Phone call audio" item appears in the checklist</td></tr>
+<tr><td>Unchanged</td><td>Auto-answer toggle, which calls to answer, always answer in person, call templates, history page, summary and recording toggles, disable AI calling, instruction validity period and common scenarios</td></tr>
 </table>
 </section>
 </body></html>

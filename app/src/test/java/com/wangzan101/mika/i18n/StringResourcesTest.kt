@@ -101,7 +101,7 @@ class StringResourcesTest {
     @Test
     fun otherLanguagesHaveNoChineseLeftOver() {
         val cjk = Regex("[\\u4e00-\\u9fff]")
-        // 维吾尔语面向国内用户:要照着屏幕找的中文名字(小红书、群名、小爱通话)保留原文
+        // Uyghur targets domestic users: Chinese names users must match on screen (Xiaohongshu, group names, Xiao Ai calls) are kept as-is
         val uyghurLiterals = setOf(
             "chat_example_follow", "chat_example_follow_title", "chat_example_follow_blurb", "chat_example_group_summary",
             "calls_audio_conflict_hint_xiaomi",
@@ -109,7 +109,7 @@ class StringResourcesTest {
         for (o in others.filter { it.folder != "values-ja" }) {
             val allowed = if ("ug" in o.folder) uyghurLiterals else emptySet()
             val left = o.texts.strings.filter { (k, v) ->
-                // 国内维吾尔语 Skydive 示例需保留应用在屏幕上的真实名称；仅豁免这一字面名称。
+                // The domestic Uyghur Skydive example must keep the app's real on-screen name; only this literal name is exempted.
                 val checked = if ("ug" in o.folder && k == "skydive_signin_say_eg") v.replace("小红书", "") else v
                 k !in allowed && cjk.containsMatchIn(checked)
             }.keys +
@@ -131,7 +131,7 @@ class StringResourcesTest {
         }
     }
 
-    /** 中文里挨着汉字的逗号、分号、冒号、问号、叹号、括号用全角;网址和地址模板(带 // 或 @ 的一截、http(s))照原样。 */
+    /** In Chinese, commas, semicolons, colons, question marks, exclamation marks, and parentheses next to Han characters use full-width forms; URLs and address templates (segments containing // or @, http(s)) stay as-is. */
     @Test
     fun chineseUsesFullWidthPunctuation() {
         val han = "\\u4e00-\\u9fff"
@@ -171,7 +171,7 @@ class StringResourcesTest {
         assertEquals(AppLanguage.Arabic, of("ar"))
         assertEquals(AppLanguage.Arabic, of("ar-MA"))
         assertEquals(AppLanguage.Persian, of("fa-IR"))
-        // 维吾尔语:明写 Latn 才是拉丁维文,其余(含只写地区)是阿拉伯维文
+        // Uyghur: only an explicit Latn script means Latin Uyghur; everything else (including region-only tags) is Arabic-script Uyghur
         assertEquals(AppLanguage.Uyghur, of("ug"))
         assertEquals(AppLanguage.Uyghur, of("ug-CN"))
         assertEquals(AppLanguage.Uyghur, of("ug-Arab-CN"))
@@ -191,10 +191,10 @@ class StringResourcesTest {
     @Test
     fun spokenTagKeepsSystemLanguageWhenFollowingSystem() {
         val hebrew = Locale.forLanguageTag("he-IL")
-        // 选定语言照旧给它的标签
+        // The selected language still returns its own tag as before
         assertEquals("en", AppLanguage.spokenTag(AppLanguage.English, hebrew))
         assertEquals("zh-Hans", AppLanguage.spokenTag(AppLanguage.SimplifiedChinese, hebrew))
-        // 跟随系统时直接用系统语言:希伯来语界面没有译文,但说话标签仍是希伯来语,不再落回英语
+        // When following the system, use the system language directly: the Hebrew UI has no translations, but the spoken tag is still Hebrew and no longer falls back to English
         assertEquals("he-IL", AppLanguage.spokenTag(AppLanguage.System, hebrew))
         assertEquals("en-US", AppLanguage.spokenTag(AppLanguage.System, Locale.forLanguageTag("en-US")))
     }

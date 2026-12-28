@@ -4,7 +4,7 @@ display: Taobao
 packages: ["com.taobao.taobao"]
 aliases: ["淘宝", "Taobao", "手机淘宝"]
 sites: ["taobao.com"]
-open: 淘宝
+open: Taobao
 description: Shopping app for product search, shops, cart, orders and logistics
 ---
 ## What it is

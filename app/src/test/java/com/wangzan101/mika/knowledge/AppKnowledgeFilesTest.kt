@@ -126,7 +126,7 @@ class AppKnowledgeFilesTest {
         assertEquals("## 是什么\nQQ 应用。", files.notes().getValue("qq").text)
     }
 
-    /** 以前的版本把草稿留着等用户在技能页收下,那一页现在没有了:重新打开存储时照新规矩收下,几个 App 的各收各的。 */
+    /** Older versions left drafts for the user to accept on the skills page, which no longer exists: reopening the store accepts them under the new rules, each app accepting its own. */
     @Test fun draftsLeftByAnOlderVersionAreAcceptedWhenTheStoreReopens() {
         val older = AppKnowledgeFiles(tmp.root)
         assertTrue(older.putPending(draft("d1")))
@@ -139,7 +139,7 @@ class AppKnowledgeFilesTest {
         assertTrue(reopened.notes().values.all { it.trial })
     }
 
-    /** 留下的是对在用那份的修订:收下后试用期间顶替它,旧的那份留着(办砸了换回来),和现在起草完直接收下一样。 */
+    /** What's left is a revision of the one in use: once accepted it stands in for it during the trial, with the old one kept (to swap back if things go wrong), just like accepting a draft directly today. */
     @Test fun leftoverRevisionReplacesTheOneInUseWhileOnTrial() {
         val files = verifiedD1()
         files.putPending(draft("d2", "$facts\n- 消息页右上角的加号能建群。", revises = "d1"))

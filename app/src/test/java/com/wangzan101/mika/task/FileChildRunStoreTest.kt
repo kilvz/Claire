@@ -28,7 +28,7 @@ class FileChildRunStoreTest {
         assertEquals(listOf("ended2", "ended3"), FileChildRunStore(file).all().map { it.id }.filter { it != "running" })
     }
 
-    /** 和运行账本、送达账本一样先写盘再改内存:写失败时内存仍和盘上一致,被裁掉的旧记录也还在。 */
+    /** Like the run ledger and delivery ledger, write to disk before updating memory: if the write fails, memory still matches disk and the trimmed old records remain. */
     @Test fun failedWriteKeepsTheDiskAndMemoryAtThePreviousCommittedState() {
         val dir = Files.createTempDirectory("child-failure").toFile()
         try {
@@ -37,7 +37,7 @@ class FileChildRunStoreTest {
             val first = ChildRecord("first", "parent", ChildPhase.Completed, atMs = 1)
             store.save(first)
             val disk = file.readText()
-            // 临时文件写不进去,已提交的文件不动
+            // The temp file cannot be written, so the committed file stays untouched
             assertTrue(dir.resolve("children.json.tmp").mkdir())
             try {
                 store.save(ChildRecord("second", "parent", ChildPhase.Completed, atMs = 2))

@@ -212,7 +212,7 @@ class PaymentOnlyAskTest {
         val l = loop(m, s)
         val run = async { l.run("t") }
         advanceUntilIdle()
-        // 付款的确认只能同意这一次:不给「本次任务内都允许」
+        // Payment confirmation can only be approved once: no "allow for the rest of this task" option is offered
         assertEquals(false, (l.state.value as TaskState.WaitingConfirmation).taskWide)
         l.answerConfirmation(ConfirmChoice.Once)
         run.await()

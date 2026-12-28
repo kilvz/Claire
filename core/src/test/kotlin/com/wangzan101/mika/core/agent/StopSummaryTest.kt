@@ -107,7 +107,7 @@ class StopSummaryTest {
         assertTrue(StopSummary.worthSaying(greeting, null))
     }
 
-    /** 目标(40 个单元)、停下时写了一半的字(200 个)、读到的内容(800 个)按单元截短:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    /** Goal (40 units), the half-written draft at stop time (200), and the last read content (800) are truncated by units: if the cut lands inside an emoji, back off one unit so it never ends with half a surrogate. */
     @Test fun summariesDoNotCutTheGoalTheDraftOrTheLastReadInsideAnEmoji() {
         val goal = "把" + "字".repeat(38) + "🎉后面的目标"
         val plain = StopSummary.plain(goal, emptyList(), "x".repeat(199) + "🎉还没写完", ::label, ::app, language = "zh")
@@ -199,7 +199,7 @@ class StopSummaryTest {
         assertTrue(esText, esText.contains("Visitado: jobs.example.com"))
     }
 
-    // 繁体界面:头尾和正文的标签都是繁体;运行记录里的字(工具说法、标题、用意)原样
+    // Traditional Chinese UI: header, footer, and body labels are all Traditional; text from the run log (tool wording, titles, intent) is kept as-is
     @Test fun traditionalChinesePlainSummaryUsesTraditionalLabelsInTheBody() {
         val text = StopSummary.plain("把推荐里的岗位都打个招呼", greeting, null, ::label, ::app, language = "zh-Hant")
         assertEquals(
@@ -214,7 +214,7 @@ class StopSummaryTest {
             ).joinToString("\n"),
             text,
         )
-        // 简体的结果不变
+        // The Simplified Chinese result is unchanged
         val simplified = StopSummary.plain("把推荐里的岗位都打个招呼", greeting, null, ::label, ::app, language = "zh")
         for (language in listOf("zh", "zh-Hans", "zh-CN")) {
             assertEquals(language, simplified, StopSummary.plain("把推荐里的岗位都打个招呼", greeting, null, ::label, ::app, language = language))

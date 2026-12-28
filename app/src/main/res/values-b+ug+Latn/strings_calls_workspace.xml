@@ -9,7 +9,7 @@
     <string name="calls_sim_ask_each_time">Köngüldiki SIM belgilenmeydu</string>
     <string name="calls_task_back_to_edit">Qaytip özgertish</string>
     <string name="calls_task_confirm_dial">Jezmlep tëlëfon qilish</string>
-    <string name="calls_task_confirm_note">Muka wezipe jedwilini peqet mushu bir tëlëfon üchünla ishlitidu. Jezmligendin këyin tallan\'ghan SIM bilen nomur bësilidu, alaqe tijaretchisi we heqiqiy waqitliq awaz heqqi chiqishi mumkin.</string>
+    <string name="calls_task_confirm_note">Claire wezipe jedwilini peqet mushu bir tëlëfon üchünla ishlitidu. Jezmligendin këyin tallan\'ghan SIM bilen nomur bësilidu, alaqe tijaretchisi we heqiqiy waqitliq awaz heqqi chiqishi mumkin.</string>
     <string name="calls_task_constraints">Nëmilerge wede bërishke bolmaydu</string>
     <string name="calls_task_context">Qoshumche ehwal</string>
     <string name="calls_task_goal">Bu qëtim nëme ishni püttürüsh kërek? (Choqum toldurulidu)</string>
@@ -30,7 +30,7 @@
     <string name="calls_contacts_tab">Alaqidashlar</string>
     <string name="calls_manual_tab">Qolda kirgüzüsh</string>
     <string name="calls_contacts_search">Isim yaki nomur izdesh</string>
-    <string name="calls_contacts_permission">Mukaning alaqidashlarni oqushigha ijazet bersingizla, alaqidash nomurini tallighili bolidu. Biwasite qolda kirgüzsingizmu bolidu.</string>
+    <string name="calls_contacts_permission">Clairening alaqidashlarni oqushigha ijazet bersingizla, alaqidash nomurini tallighili bolidu. Biwasite qolda kirgüzsingizmu bolidu.</string>
     <string name="calls_contacts_empty">Alaqidashlarda tallighili bolidighan tëlëfon nomuri yoq.</string>
     <string name="calls_contacts_failed">Alaqidashlarni oqush meghlup boldi.</string>
 </resources>

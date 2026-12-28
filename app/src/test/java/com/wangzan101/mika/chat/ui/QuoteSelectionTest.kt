@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 选区切片:从选中范围切出文字;空的(没有范围、范围重合、切出来全是空白)返回 null。 */
+/** Selection slicing: cut text out of the selected range; empty cases (no range, overlapping range, or sliced text that is all whitespace) return null. */
 class QuoteSelectionTest {
     @Test fun slicesTheSelectedText() {
         assertEquals("bc", sliceSelection("abcde", TextRange(1, 3)))

@@ -56,7 +56,7 @@ class RemoteChannelsTest {
         assertEquals(listOf("b"), created)
     }
 
-    /** 能否解锁看渠道自己的声明,判定交给那个渠道复核;没声明或不认识的渠道返回 null。 */
+    /** Whether unlocking is possible depends on each channel's own declaration, and the decision is left to that channel to verify; channels with no declaration or unknown channels return null. */
     @Test fun unlockFollowsEachChannelsDeclaration() {
         val peer = ChannelPeer("a", "owner", "t")
         assertTrue(requireNotNull(registry.unlockCheck("a")).invoke(peer))
@@ -67,7 +67,7 @@ class RemoteChannelsTest {
         assertTrue(c.unlockAsks.isEmpty())
     }
 
-    /** 关闭 Mika:登记表里每个渠道都停下监听、停掉保活服务;一个出错不挡后面的。 */
+    /** Shutting down Claire: every channel in the registry stops listening and stops its keep-alive service; one failure doesn't block the rest. */
     @Test fun stopAllStopsEveryRegisteredChannelAndItsService() {
         val stoppedServices = mutableListOf<Class<out Service>>()
         registry.stopAll { stoppedServices += it }

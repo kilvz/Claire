@@ -127,14 +127,14 @@ class AndroidTranscribePortTest {
             catalog.upsertService(VoiceService("provider:p1", "Provider", VoiceAccount.ExistingProvider("p1")))
             catalog.upsertModel(VoiceModel("provider:p1", "batch", "Batch", stt = SttBinding(SttProtocol.AudioTranscriptions)))
             val ref = VoiceModelRef("provider:p1", "batch", VoiceCapability.STT)
-            // 一个最小的密钥池:每次现取第一把,被拒后从池里去掉,和 KeyPoolManager 同一套语义
+            // A minimal key pool: take the first key each time, drop it from the pool once rejected — same semantics as KeyPoolManager
             val keys = mutableListOf("k1", "k2")
             val source = object : VoiceProviderAccountSource {
                 override fun provider(id: String): Provider = saved
                 override fun activeApiKey(id: String): String? = keys.firstOrNull()
                 override fun hasKey(id: String): Boolean = true
                 override fun keyRevision(id: String): Long = 0L
-                override fun headers(provider: Provider): Map<String, String> = mapOf("User-Agent" to "Mika/test")
+                override fun headers(provider: Provider): Map<String, String> = mapOf("User-Agent" to "Claire/test")
                 override fun keyCount(id: String): Int = keys.size
                 override fun keyLedger(id: String) = KeyLedger { key, _, _ -> keys.remove(key) }
             }
@@ -147,7 +147,7 @@ class AndroidTranscribePortTest {
 
             assertEquals("hello", port.transcribe("/workspace/audio.wav", "en").text)
 
-            // 两次各发池里不同的一把(从不是逗号连起来的整串);第一把 401 后被换掉
+            // The two requests each send a different key from the pool (never the comma-joined string); the first key is swapped out after a 401
             assertEquals(
                 listOf("Bearer k1", "Bearer k2"),
                 (1..2).map { server.takeRequest().getHeader("Authorization") },

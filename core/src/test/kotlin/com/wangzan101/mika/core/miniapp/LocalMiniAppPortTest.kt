@@ -25,7 +25,7 @@ import java.io.File
 import java.time.ZoneOffset
 import kotlin.random.Random
 
-/** 端口的本地实现：真的存储和库，只假宿主（派任务、轻量模型、沙箱）和试跑。 */
+/** Local implementation of the port: real storage and library; only the host (task dispatch, lightweight model, sandbox) and trial runs are faked. */
 class LocalMiniAppPortTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -39,17 +39,17 @@ class LocalMiniAppPortTest {
 
     @After fun closeAll() = store.list().forEach { store.delete(it.id) }
 
-    /** 假宿主：记下每次调用，按设好的回复答。 */
+    /** Fake host: records every call and answers with the configured replies. */
     private class FakeHost : MiniAppHost {
         var scripts = true
         var aiReply = ""
-        /** 不为 null 时 ai 等它完成才答（模型还在想）。 */
+        /** When non-null, ai waits for it to complete before answering (the model is still thinking). */
         var aiGate: CompletableDeferred<Unit>? = null
-        /** ai 答之前先想这么久（毫秒，虚拟时间）。 */
+        /** ai thinks for this long before answering (milliseconds, virtual time). */
         var aiThinkMs = 0L
-        /** 大于 0 时想的过程中每隔这么久有一次进展（像重试、转移、流式出字）。 */
+        /** When > 0, progress occurs at this interval while thinking (like retries, handoffs, streaming output). */
         var aiProgressEveryMs = 0L
-        /** 不为 null 时是这次要用的模型等得起的时长（读超时加余量）。 */
+        /** When non-null, the duration this run's model can wait (read timeout plus margin). */
         var quietMs: Long? = null
         var scriptOut = ""
         var scriptError: Exception? = null
@@ -79,7 +79,7 @@ class LocalMiniAppPortTest {
         }
     }
 
-    /** 账本加上改分类、脚本归类、AI 记账、AI 总结、派 Mika 去办这几个动作。 */
+    /** Ledger plus these actions: edit category, script categorization, AI bookkeeping, AI summary, and dispatching Claire to handle it. */
     private val ledger = parseManifest(LEDGER_JSON).getOrThrow().let { m ->
         m.copy(
             uses = setOf("ai", "task", "script"),
@@ -109,7 +109,7 @@ class LocalMiniAppPortTest {
     private fun column(id: String, sql: String) = store.db(id).query(sql).rows.map { it.single() }
     private fun sourceOf(id: String, batch: Long) = column(id, "SELECT DISTINCT source FROM _mika_log WHERE batch = $batch").single()
 
-    // ---- 脚本动作 ----
+    // ---- Script actions ----
 
     @Test fun scriptWritesGoThroughDeclaredActions() = runTest {
         val id = create()
@@ -120,7 +120,7 @@ class LocalMiniAppPortTest {
         assertEquals("1 归好了", r.note)
         assertEquals("script:categorize", sourceOf(id, r.batch))
         assertEquals(listOf("吃饭"), column(id, "SELECT category FROM entries"))
-        // 输入：调用参数 + inputs 查询的结果；脚本是当前版本里的那份文件
+        // Input: call arguments + the result of the inputs query; the script is the file in the current version
         val (file, input) = host.scriptRuns.single()
         assertEquals(store.uiDir(id).resolve("scripts/categorize.py").canonicalFile, file.canonicalFile)
         assertEquals(obj("""{"params":{},"inputs":{"rows":{"columns":["_id","note"],"rows":[[1,"午饭"]]}}}"""), obj(input))
@@ -144,7 +144,7 @@ class LocalMiniAppPortTest {
         assertEquals("script_bad_output", (port.run(id, "categorize", none, "user", true) as ActionResult.Rejected).code)
         host.scriptOut = """{"writes":[{"action":"set_category","params":"x"}]}"""
         assertEquals("script_bad_output", (port.run(id, "categorize", none, "user", true) as ActionResult.Rejected).code)
-        // 一条写入不合规（枚举值不对）整批不写
+        // If one write is invalid (bad enum value), the whole batch is not written
         host.scriptOut = """{"writes":[{"action":"set_category","params":{"_id":1,"category":"零食"}}]}"""
         assertEquals("bad_params", (port.run(id, "categorize", none, "user", true) as ActionResult.Rejected).code)
         host.scriptError = IllegalStateException("python3 exited 1")
@@ -167,7 +167,7 @@ class LocalMiniAppPortTest {
         assertTrue(host.scriptRuns.isEmpty())
     }
 
-    // ---- ai 动作 ----
+    // ---- ai actions ----
 
     @Test fun aiThenWritesParsedJson() = runTest {
         val id = create()
@@ -211,16 +211,16 @@ class LocalMiniAppPortTest {
         assertEquals(listOf("帮我查 " + PageValues.mark("牛奶") + " 的价格"), host.asked)
     }
 
-    // ---- 页面发起的（桥）：交给模型的活 ----
+    // ---- Page-initiated (bridge): work handed to the model ----
 
-    /** 一下真的点按：[touches] 是还没用掉的次数。 */
+    /** A real tap: [touches] is the number of taps not yet used. */
     private class Touches(var touches: Int = 0) : PageCaller {
         override fun takeTouch(): Boolean = (touches > 0).also { if (it) touches-- }
     }
 
     /**
-     * 页面派活（设计稿 §6「用户在场」、§8.2 mika-ask 按钮）要用户刚真的点过页面：没点过回 needs_gesture、什么都没派；
-     * 一下点按只放行一次派活。普通写动作、查询不用点。
+     * Dispatching work from the page (design doc §6 "user present", §8.2 mika-ask button) requires the user to have just really tapped the page: if not, return needs_gesture and dispatch nothing;
+     * One tap allows only one dispatch. Ordinary write actions and queries need no tap.
      */
     @Test fun askFromPageNeedsAFreshTouch() = runTest {
         val id = create()
@@ -231,20 +231,20 @@ class LocalMiniAppPortTest {
         assertTrue(host.asked.isEmpty())
         page.touches = 1
         assertEquals(textRows("started"), port.run(id, "look_up", params, "user", allowAsk = true, page = page))
-        // 同一下点按派不了第二次（页面脚本趁点了一下连发）
+        // The same tap cannot dispatch a second time (page script fires repeatedly on one tap)
         assertEquals("needs_gesture", (port.run(id, "look_up", params, "user", allowAsk = true, page = page) as ActionResult.Rejected).code)
         assertEquals(1, host.asked.size)
-        // 写动作不看点按，也不用掉点按
+        // Write actions neither check nor consume taps
         assertTrue(port.run(id, "add", obj("""{"amount":5}"""), "user", true, page) is ActionResult.Wrote)
-        // 模板参数不对时不用掉这一下点按
+        // A bad template parameter does not consume this tap
         page.touches = 1
         assertEquals("bad_params", (port.run(id, "look_up", none, "user", true, page) as ActionResult.Rejected).code)
         assertEquals(1, page.touches)
     }
 
     /**
-     * 派活目标是原字，页面填进来的值前后标上看不见的标记（交给模型时才包成不可信数据），模板原文照旧是用户导入时看过的指令；
-     * 自己建的、导入的一视同仁。值里自带的标记字符去掉，页面合不上、也造不出一对；目标里没有任何给模型的包装。
+     * The task goal is the raw text; values filled in by the page get invisible markers before and after (they are only wrapped as untrusted data when handed to the model), and the template text stays the instruction the user saw at import time;
+     * Self-created and imported apps are treated the same. Marker characters already present in the value are stripped, so the page cannot close or forge a pair; the goal contains no wrapping for the model.
      */
     @Test fun askGoalMarksFilledValuesAsDataForEveryApp() = runTest {
         val own = create(AppOrigin.Own)
@@ -261,8 +261,8 @@ class LocalMiniAppPortTest {
     }
 
     /**
-     * 页面发起的 ai 同一个小应用同时只跑一个（页面开着就能循环调，花的是用户的额度）：第二个回 busy；
-     * 跑完了就能再调。别的小应用、不是页面发起的（Mika、MCP、数据来源）不受这条限制。ai 不要求点按（打开就总结是正当用法）。
+     * Page-initiated ai: only one runs at a time per mini app (with the page open it can be called in a loop, spending the user's quota): the second returns busy;
+     * Once it finishes it can be called again. Other mini apps, and calls not initiated by the page (Claire, MCP, data sources) are not subject to this limit. ai does not require a tap (summarizing on open is a legitimate use).
      */
     @Test fun pageAiRunsOneAtATimePerApp() = runTest {
         val id = create()
@@ -282,9 +282,9 @@ class LocalMiniAppPortTest {
         gate.complete(Unit)
         listOf(first, otherApp, fromMika).forEach { assertEquals(textRows("好"), it.await()) }
         assertEquals(3, host.prompts.size)
-        // 跑完放开：再调照常
+        // Released once finished: calling again works as usual
         assertEquals(textRows("好"), port.run(id, "sum_up", text, "user", true, page))
-        // 出错也放开
+        // Also released on error
         host.aiGate = null
         host.aiReply = "不是 JSON"
         assertEquals("ai_bad_output", (port.run(id, "classify", obj("""{"text":"x"}"""), "user", true, page) as ActionResult.Rejected).code)
@@ -292,7 +292,7 @@ class LocalMiniAppPortTest {
         assertEquals(textRows("好"), port.run(id, "sum_up", text, "user", true, page))
     }
 
-    /** 还在动的调用（重试、换密钥、组里转移、流式出字）一直等：想 10 分钟、每 100 秒有一次进展，照样答完。 */
+    /** Calls that keep making progress (retries, key rotation, group handoff, streaming output) keep waiting: even 10 minutes with progress every 100 seconds still completes. */
     @Test fun aiThatKeepsMovingIsNotCut() = runTest {
         val id = create()
         host.aiThinkMs = 600_000L
@@ -301,7 +301,7 @@ class LocalMiniAppPortTest {
         assertEquals(textRows("好"), port.run(id, "sum_up", obj("""{"text":"午饭 30"}"""), "user", true, Touches()))
     }
 
-    /** 用户把要用的模型的读超时调大了（慢速本地推理）：一次请求等多久就等多久，不按默认截。 */
+    /** The user raised the read timeout of the model in use (slow local inference): a request waits as long as that timeout allows, not cut off at the default. */
     @Test fun aiWaitsAsLongAsTheModelsReadTimeout() = runTest {
         val id = create()
         host.quietMs = 600_000L + MiniAppHost.AI_QUIET_MARGIN_MS
@@ -315,7 +315,7 @@ class LocalMiniAppPortTest {
         assertEquals(host.quietMs, currentTime - started)
     }
 
-    /** ai 一直没有任何进展（默认按 120 秒读超时加余量）回 ai_timeout，页面的这一格随之放开。所有调用方都一样。 */
+    /** ai that never makes any progress (defaults to the 120-second read timeout plus margin) returns ai_timeout, and this slot on the page is released accordingly. Same for all callers. */
     @Test fun aiThatNeverAnswersTimesOut() = runTest {
         val id = create()
         val text = obj("""{"text":"午饭 30"}""")
@@ -330,7 +330,7 @@ class LocalMiniAppPortTest {
         assertEquals(textRows("好"), port.run(id, "sum_up", text, "user", true, Touches()))
     }
 
-    /** 想得慢但答得出来的（主模型、长参数，等满一个默认读超时 120 秒）照常成，不被时限截掉。 */
+    /** A model that thinks slowly but does answer (main model, long parameters, waiting out a full default read timeout of 120 seconds) succeeds as usual and is not cut off by the time limit. */
     @Test fun aSlowButAnsweringModelIsNotCutOff() = runTest {
         val id = create()
         host.aiThinkMs = 120_000L
@@ -341,7 +341,7 @@ class LocalMiniAppPortTest {
     }
 
     @Test fun deferredActionsNeedTheirUses() = runTest {
-        // 清单检查在保存时就挡住了；这里是运行时再挡一次（导入、旧版本、直接写进存储的都算）
+        // The manifest check already blocks this at save time; here it is blocked again at runtime (imports, old versions, and direct writes to storage all count)
         val bare = ledger.copy(uses = emptySet())
         val id = store.create(bare, files, AppOrigin.Own, "conv-1").id
         listOf(
@@ -354,7 +354,7 @@ class LocalMiniAppPortTest {
             assertTrue(r.message, "\"$use\"" in r.message)
         }
         assertTrue(host.asked.isEmpty() && host.prompts.isEmpty() && host.scriptRuns.isEmpty())
-        // 普通写动作不受影响
+        // Ordinary write actions are unaffected
         assertTrue(port.run(id, "add", obj("""{"amount":5}"""), "user", true) is ActionResult.Wrote)
     }
 
@@ -365,12 +365,12 @@ class LocalMiniAppPortTest {
         assertTrue(missing.message, "what" in missing.message)
         assertEquals("bad_params", (port.run(id, "look_up", obj("""{"what":"a","x":1}"""), "user", true) as ActionResult.Rejected).code)
         assertEquals("bad_params", (port.run(id, "look_up", obj("""{"what":null}"""), "user", true) as ActionResult.Rejected).code)
-        // 值里的 {{…}} 不会再被替换
+        // {{…}} inside values is no longer substituted
         port.run(id, "look_up", obj("""{"what":"{{what}}"}"""), "user", true)
         assertEquals(listOf("帮我查 " + PageValues.mark("{{what}}") + " 的价格"), host.asked)
     }
 
-    // ---- 查询 ----
+    // ---- Queries ----
 
     @Test fun rawSqlIsCappedForModel() {
         val id = create()
@@ -378,11 +378,11 @@ class LocalMiniAppPortTest {
         val forModel = port.query(id, null, "SELECT _id, amount FROM entries ORDER BY _id", none, forModel = true) as ActionResult.Rows
         assertEquals(50, forModel.rows.size)
         assertEquals(60, forModel.total)
-        // 原始 SQL 里 money 是分
+        // In raw SQL, money is in cents
         assertEquals(listOf(JsonPrimitive(1L), JsonPrimitive(100L)), forModel.rows.first())
         val forUi = port.query(id, null, "SELECT _id FROM entries", none, forModel = false) as ActionResult.Rows
         assertEquals(60, forUi.rows.size)
-        // 声明的查询动作同样按上限截
+        // Declared query actions are also capped at the limit
         val big = ledger.copy(actions = ledger.actions + ("all" to ActionDecl("全部", ActionKind.query, table = "entries", limit = 1000)))
         store.commit(id, big, files, SchemaDiff.plan(store.manifest(id), big, emptyList(), store.db(id)), "加全部")
         val action = port.query(id, "all", null, none, forModel = true) as ActionResult.Rows
@@ -458,7 +458,7 @@ class LocalMiniAppPortTest {
         assertNull(port.batchOf("nope-0000", "entries", 1))
     }
 
-    // ---- 其余 ----
+    // ---- Miscellaneous ----
 
     @Test fun undoGoesThroughTheEngine() = runTest {
         val id = create()

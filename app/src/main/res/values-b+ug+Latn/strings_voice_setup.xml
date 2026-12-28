@@ -22,7 +22,7 @@
     <string name="voice_try_stt">Bir jümle sözlep sinash</string>
     <string name="voice_try_tts">Anglap bëqish</string>
     <string name="voice_try_realtime">Ulap bëqish</string>
-    <string name="voice_try_sample">Yaxshimusiz, men Muka. Bu bir bölek awaz siniqi.</string>
+    <string name="voice_try_sample">Yaxshimusiz, men Claire. Bu bir bölek awaz siniqi.</string>
     <string name="voice_choices_label">Tallash</string>
     <string name="voice_more_label">Tëximu köp tallanma</string>
     <string name="voice_more_services">Bashqa awaz mulazimitini ulash</string>
@@ -31,7 +31,7 @@
     <string name="voice_voice_default">Köngüldiki</string>
     <string name="voice_tts_engine">Awaz biriktürüsh matori</string>
     <string name="voice_engine_default">Sistëma köngüldikisi</string>
-    <string name="realtime_lead">Muka bilen biwasite sözlishing, xalighan waqitta sözini böleleysiz. AI tëlëfonimu köngüldiki halette mushu tallashni ishlitidu, ayrim belgilisingizmu bolidu.</string>
+    <string name="realtime_lead">Claire bilen biwasite sözlishing, xalighan waqitta sözini böleleysiz. AI tëlëfonimu köngüldiki halette mushu tallashni ishlitidu, ayrim belgilisingizmu bolidu.</string>
     <string name="realtime_empty">Tëxi awazliq sözlishish modëli yoq</string>
     <string name="realtime_empty_note">Töwendin birni tallang yaki sözlishishni qollaydighan awaz mulazimitini ulang.</string>
     <string name="realtime_also_used">Bu tallashni ishlitiwatqan bashqiliri</string>
@@ -78,12 +78,12 @@
     <string name="calls_voice_title">Sözlishish awazi</string>
     <string name="calls_voice_shared_note">Bu awaz tembri söhbettiki awazliq sözlishish bilen ortaq ishlitilidu.</string>
     <string name="calls_audio_title">Tëlëfon sözlishish üni</string>
-    <string name="calls_audio_lead">Tëlëfon qilghanda Mukaning qandaq anglaydighanliqi we qandaq sözleydighanliqi. Her bir tëlëfon oxshimaydu, bu tëlëfonda ishletkili bolidighan usulni tallang.</string>
-    <string name="calls_audio_direct_note">Muka sözlishish ünini biwasite qoyidu we ün\'ge alidu, köpinche tëlëfonlarda ishletkili bolidu.</string>
-    <string name="calls_audio_redirect_note">Sözlishish üni yangratqu we mikrofon arqiliq ulap bërilidu. Qarshi terep Mukani angliyalmighanda buni sinap bëqing.</string>
+    <string name="calls_audio_lead">Tëlëfon qilghanda Clairening qandaq anglaydighanliqi we qandaq sözleydighanliqi. Her bir tëlëfon oxshimaydu, bu tëlëfonda ishletkili bolidighan usulni tallang.</string>
+    <string name="calls_audio_direct_note">Claire sözlishish ünini biwasite qoyidu we ün\'ge alidu, köpinche tëlëfonlarda ishletkili bolidu.</string>
+    <string name="calls_audio_redirect_note">Sözlishish üni yangratqu we mikrofon arqiliq ulap bërilidu. Qarshi terep Claireni angliyalmighanda buni sinap bëqing.</string>
     <string name="voice_audition">%1$s ni sinap anglash</string>
-    <string name="voice_fallback_footer_stt">Awazliq kirgüzüsh ëqim cheklimisige uchrighanda, mulazimet yüki ëship ketkende yaki uzun\'ghiche inkas qaytmighanda, Muka shu bir bölek ünni tertip boyiche këyinki modëlgha tapshuridu. Peqet sözlep bolghandin këyin tëkistke aylanduridighan modëllarla zapas bolalaydu.</string>
-    <string name="voice_fallback_footer_tts">Ünlük oqush ëqim cheklimisige uchrighanda, mulazimet yüki ëship ketkende yaki uzun\'ghiche inkas qaytmighanda, Muka qoyushni bashlashtin burun tertip boyiche këyinki modëlgha almishidu. Zapas modël özining köngüldiki awaz tembrini ishlitidu.</string>
+    <string name="voice_fallback_footer_stt">Awazliq kirgüzüsh ëqim cheklimisige uchrighanda, mulazimet yüki ëship ketkende yaki uzun\'ghiche inkas qaytmighanda, Claire shu bir bölek ünni tertip boyiche këyinki modëlgha tapshuridu. Peqet sözlep bolghandin këyin tëkistke aylanduridighan modëllarla zapas bolalaydu.</string>
+    <string name="voice_fallback_footer_tts">Ünlük oqush ëqim cheklimisige uchrighanda, mulazimet yüki ëship ketkende yaki uzun\'ghiche inkas qaytmighanda, Claire qoyushni bashlashtin burun tertip boyiche këyinki modëlgha almishidu. Zapas modël özining köngüldiki awaz tembrini ishlitidu.</string>
     <string name="voice_fallback_pick_title">%1$s ning zapisi</string>
     <string name="voice_fallback_none">Zapas bolalaydighan bashqa modël tëxi yoq</string>
     <string name="voice_fallback_pick_option">%1$s · %2$s</string>

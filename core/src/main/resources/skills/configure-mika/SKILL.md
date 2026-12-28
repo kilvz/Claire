@@ -9,7 +9,7 @@ terms: ["设置", "配置", "快一点", "慢一点", "静音", "外观", "深�
 
 First call `settings_list`. It lists every item that can be changed at this moment: the key, the human-readable name, the current value, and (when there are only a few choices) all the available values.
 
-**只用列表里给出的键和值**,不要自己猜一个词。用户说的和你看到的对不上时(比如用户说「换成黑的」,列表里叫「appearance」),按名字挑出那一项,把 `label` 念给用户听确认是这个。
+**Only use the keys and values given in the list**; do not guess a word yourself. When what the user says doesn't match what you see (for example, the user says 「换成黑的」 (make it black) while the list calls it 「appearance」), pick out that item by name and read its `label` aloud to the user to confirm it's the one.
 
 ## Steps
 
@@ -21,9 +21,9 @@ Most changes take effect starting with the next task; appearance (dark/light) ch
 
 ## Common pitfalls
 
-- **模型、API Key、登录**:不在列表里。用户要这些时,告诉他去「设置 › 模型」,你说不了这一步。
-- **删数据**(清工作区、重置运行环境、删对话):也不在列表里,同样请他自己做。
-- **容器的联网与代理**:不在列表里。这两项会让数据离开手机,要用户自己去「设置 › 高级 › 运行环境」里开「允许脚本联网」、在「设置 › 高级 › 网络代理」里填,你不要替他改。
+- **Model, API Key, login**: not in the list. When the user asks for these, tell them to go to 「设置 › 模型」 (Settings › Model); you cannot do this step.
+- **Deleting data** (clearing the workspace, resetting the runtime environment, deleting conversations): also not in the list; likewise ask the user to do it themselves.
+- **Container networking and proxy**: not in the list. These two let data leave the phone, so the user must enable 「允许脚本联网」 (Allow scripts to access the network) themselves in 「设置 › 高级 › 运行环境」 (Settings › Advanced › Runtime Environment) and fill it in under 「设置 › 高级 › 网络代理」 (Settings › Advanced › Network proxy); do not change it for them.
 
 ## How success is verified
 

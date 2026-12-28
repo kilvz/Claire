@@ -161,7 +161,7 @@ class A11yInputMethodStateTest {
     }
 
     @Test fun unknownOffsetUsesSelectAllAndVerifiesBeforeCommitForEmptyAndNonEmptyFields() {
-        // WebView / Chromium 默认回退恒返回 offset = -1:空框与非空框都应走 selectAll + 复核 + commit + 读回。
+        // WebView / Chromium default fallback always returns offset = -1: both empty and non-empty fields should go through selectAll + verify + commit + read-back.
         val webConn = FakeConnection().apply {
             value = EditorText("", UNKNOWN_OFFSET, 0, 0)
             onSelectAll = {
@@ -194,7 +194,7 @@ class A11yInputMethodStateTest {
     }
 
     @Test fun unknownOffsetFailsClosedToFallbackWhenSelectAllRevealsLongerOrTruncatedText() {
-        // 空框全选后若露出原正文,说明此前窗口并非完整空框,必须安全退回 Fallback。
+        // If selecting all in an empty field reveals the original body text, the previous window was not a complete empty field, so it must safely fall back to Fallback.
         val emptyRevealed = FakeConnection().apply {
             value = EditorText("", UNKNOWN_OFFSET, 0, 0)
             onSelectAll = { value = EditorText("hidden", UNKNOWN_OFFSET, 0, 6) }
@@ -205,7 +205,7 @@ class A11yInputMethodStateTest {
         assertEquals(1, emptyRevealed.selectAlls)
         assertTrue(emptyRevealed.commits.isEmpty())
 
-        // 非空框全选后若正文变长、截断或出现正偏移,必须安全退回 Fallback。
+        // If selecting all in a non-empty field makes the text longer, truncated, or produces a positive offset, it must safely fall back to Fallback.
         val grewConn = FakeConnection().apply {
             value = EditorText("tail", UNKNOWN_OFFSET, 4, 4)
             onSelectAll = { value = EditorText("head tail", UNKNOWN_OFFSET, 0, 9) }
@@ -327,25 +327,25 @@ class A11yInputMethodStateTest {
         val mainWindow = FocusedWindowSnapshot(0, 0, 10, true, "com.user.chat", mainEditor)
         val virtualWindow = FocusedWindowSnapshot(7, 7, 42, true, "com.agent.shop", virtualEditor)
 
-        // Android 14+ 主屏与虚拟屏同时存在 isFocused 窗口时,可各自唯一解析。
+        // On Android 14+, when the main display and a virtual display both have isFocused windows, each can be resolved uniquely on its own.
         assertEquals(virtualEditor, resolveUniqueFocusedEditor("com.agent.shop", listOf(mainWindow, virtualWindow)))
         assertEquals(mainEditor, resolveUniqueFocusedEditor("com.user.chat", listOf(mainWindow, virtualWindow)))
 
-        // 主屏焦点为系统窗口时不影响虚拟屏唯一应用焦点解析。
+        // A system window holding focus on the main display does not affect unique app focus resolution on the virtual display.
         val systemWindow = FocusedWindowSnapshot(0, 0, 1, false, "com.android.systemui", null)
         assertEquals(virtualEditor, resolveUniqueFocusedEditor("com.agent.shop", listOf(systemWindow, virtualWindow)))
 
-        // 同包在主屏和虚拟屏同时存在焦点窗口(即使另一屏没有可读编辑器)时必须 fail-closed。
+        // When the same package has focused windows on both the main display and the virtual display (even if the other display has no readable editor), it must fail-closed.
         val samePkgOnMainWithEditor = FocusedWindowSnapshot(0, 0, 11, true, "com.agent.shop", A11yInputEditorKey(0, 11, "com.agent.shop", Any()))
         val samePkgOnMainNoEditor = FocusedWindowSnapshot(0, 0, 11, true, "com.agent.shop", null)
         assertNull(resolveUniqueFocusedEditor("com.agent.shop", listOf(samePkgOnMainWithEditor, virtualWindow)))
         assertNull(resolveUniqueFocusedEditor("com.agent.shop", listOf(samePkgOnMainNoEditor, virtualWindow)))
 
-        // 存在不可读焦点应用窗口(包名未知,无法证明不是同一应用)时必须 fail-closed。
+        // When an unreadable focused app window exists (package name unknown, so it cannot be proven to be a different app), it must fail-closed.
         val unreadableAppWindow = FocusedWindowSnapshot(0, 0, 12, true, null, null)
         assertNull(resolveUniqueFocusedEditor("com.agent.shop", listOf(unreadableAppWindow, virtualWindow)))
 
-        // 同屏多个相关焦点窗口或屏号不一致时必须 fail-closed。
+        // When multiple relevant focused windows exist on the same display or display IDs are inconsistent, it must fail-closed.
         val secondOnVirtual = FocusedWindowSnapshot(7, 7, 43, true, "com.agent.shop", A11yInputEditorKey(7, 43, "com.agent.shop", Any()))
         assertNull(resolveUniqueFocusedEditor("com.agent.shop", listOf(virtualWindow, secondOnVirtual)))
         val mismatchedDisplay = virtualWindow.copy(windowDisplayId = 0)
@@ -436,35 +436,35 @@ class A11yInputMethodStateTest {
         val direct = FakeTreeNode("native", focused = true, editable = true)
         assertEquals(direct, resolveNode(direct))
 
-        // WebView / FrameLayout 外层容器 isFocused=false, isEditable=false 时解析唯一聚焦可编辑虚拟子节点。
+        // When the outer WebView / FrameLayout container has isFocused=false and isEditable=false, resolve the single focused editable virtual child node.
         val input = FakeTreeNode("dom-input", focused = true, editable = true)
         val other = FakeTreeNode("dom-other", focused = false, editable = true)
         val webView = FakeTreeNode("webview", focused = false, editable = false, children = listOf(other, input))
         val frame = FakeTreeNode("frame", focused = false, editable = false, children = listOf(webView))
         assertEquals(input, resolveNode(frame))
 
-        // 容器自身 isFocused=true 但不可编辑时,也应优先解析内部唯一聚焦可编辑子节点。
+        // When the container itself has isFocused=true but is not editable, it should still prefer resolving the single focused editable child node inside.
         val focusedContainer = FakeTreeNode("focused-webview", focused = true, editable = false, children = listOf(input))
         assertEquals(input, resolveNode(focusedContainer))
 
-        // 子树出现多个聚焦可编辑节点时必须 fail-closed。
+        // When the subtree contains multiple focused editable nodes, it must fail-closed.
         val secondInput = FakeTreeNode("dom-input-2", focused = true, editable = true)
         val ambiguous = FakeTreeNode("ambiguous-webview", focused = false, editable = false, children = listOf(input, secondInput))
         assertNull(resolveNode(ambiguous))
 
-        // 唯一聚焦可编辑子节点不可见/不可用/跨窗口时必须 fail-closed,不得回落到外层容器。
+        // When the single focused editable child node is invisible/unavailable/in another window, it must fail-closed and must not fall back to the outer container.
         val hiddenInput = FakeTreeNode("hidden-input", focused = true, editable = true, visible = false)
         assertNull(resolveNode(FakeTreeNode("focused-wrap", focused = true, editable = false, children = listOf(hiddenInput))))
         val wrongWindowInput = FakeTreeNode("wrong-win", focused = true, editable = true, inWindow = false)
         assertNull(resolveNode(FakeTreeNode("focused-wrap-2", focused = true, editable = false, children = listOf(wrongWindowInput))))
 
-        // 无聚焦可编辑后代时:自绘自定义编辑器(自身聚焦)可解析,未聚焦容器则 fail-closed。
+        // When there is no focused editable descendant: a self-drawn custom editor (focused itself) resolves; an unfocused container fails closed.
         val customCanvas = FakeTreeNode("custom-editor", focused = true, editable = false, children = listOf(other))
         assertEquals(customCanvas, resolveNode(customCanvas))
         val unfocusedContainer = FakeTreeNode("unfocused-frame", focused = false, editable = false, children = listOf(other))
         assertNull(resolveNode(unfocusedContainer))
 
-        // 超过扫描上限无法证明唯一性时 fail-closed。
+        // Fail closed when the scan limit is exceeded and uniqueness cannot be proven.
         assertNull(resolveNode(frame, maxNodes = 2))
     }
 
@@ -483,22 +483,22 @@ class A11yInputMethodStateTest {
         val mainWindow = FocusedWindowSnapshot(0, 0, 10, true, "com.user.launcher", A11yInputEditorKey(0, 10, "com.user.launcher", Any()))
         var windows = listOf(mainWindow)
 
-        // IMMS onStartInput 先于 AMS 刷新 windowsOnAllDisplays:先保留待绑定会话,不丢失连接。
+        // IMMS onStartInput runs before AMS refreshes windowsOnAllDisplays: keep the pending session first so the connection is not lost.
         state.startPending("com.agent.shop", InputType.TYPE_CLASS_TEXT, connection, fieldId = 101)
         assertTrue(state.active)
         assertTrue(state.hasPendingFor("com.agent.shop"))
         assertNull(state.activeOwner())
 
-        // AMS 尚未切到虚拟屏时无法绑定,但不销毁待绑定连接。
+        // While AMS has not yet switched to the virtual display, binding is impossible, but the pending connection is not destroyed.
         assertNull(state.editor(virtualOwner, observe = { resolveUniqueFocusedEditor("com.agent.shop", windows) }))
         assertTrue(state.hasPendingFor("com.agent.shop"))
 
-        // 期间主屏无关包事件与目标包 AMS 聚焦到达事件均不误杀待绑定会话。
+        // Meanwhile, neither unrelated-package events on the main display nor AMS focus-arrival events for the target package may wrongly kill the pending session.
         state.focusChanged(displayId = 0, windowId = 10, node = Any(), packageName = "com.user.launcher")
         state.focusChanged(displayId = 7, windowId = 42, node = virtualOwner.node, packageName = "com.agent.shop")
         assertTrue(state.hasPendingFor("com.agent.shop"))
 
-        // AMS 更新后,若仍存在同包双屏焦点冲突或 fieldId 冲突则继续 fail-closed。
+        // After AMS updates, if a same-package dual-display focus conflict or a fieldId conflict still exists, keep failing closed.
         val virtualWindow = FocusedWindowSnapshot(7, 7, 42, true, "com.agent.shop", virtualOwner)
         val samePkgOnMain = FocusedWindowSnapshot(0, 0, 11, true, "com.agent.shop", A11yInputEditorKey(0, 11, "com.agent.shop", Any()))
         windows = listOf(samePkgOnMain, virtualWindow)
@@ -512,7 +512,7 @@ class A11yInputMethodStateTest {
         ))
         assertTrue(connection.commits.isEmpty())
 
-        // 唯一焦点与 fieldId 校验通过后完成单次绑定并正常提交读回,且不能改绑其他目标。
+        // After the unique-focus and fieldId checks pass, complete a single binding and commit/read back normally, without rebinding to other targets.
         val editor = state.editor(
             virtualOwner,
             observe = { resolveUniqueFocusedEditor("com.agent.shop", windows) },
@@ -524,7 +524,7 @@ class A11yInputMethodStateTest {
         assertEquals(Delivery.Sent, editor.replace("手机壳"))
         assertEquals("手机壳", editor.read())
 
-        // 延迟绑定期间密码框属性同样立即生效:未绑定前即保护目标包(不误伤无关包),绑定后仍只写不读。
+        // During deferred binding, password-field attributes also take effect immediately: the target package is protected even before binding (without affecting unrelated packages), and after binding it stays write-only.
         val secretConn = FakeConnection()
         state.startPending("com.agent.bank", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD, secretConn)
         val pwdNode = Any()

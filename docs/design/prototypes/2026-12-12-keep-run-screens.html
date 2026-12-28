@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>设置：「保留运行截图」改成「保存操作截图」，去掉说明</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Settings: change "Keep running screenshots" to "Save action screenshots", remove the explanation</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;background:#E4E4E8;color:#1C1C1E;padding:32px 40px 60px}
@@ -27,15 +27,15 @@ svg{width:22px;height:22px;fill:none;stroke:#1C1C1E;stroke-width:1.7;stroke-line
 .notes{margin-top:30px;max-width:900px;font-size:14px;line-height:1.85;color:#3A3B40}
 .notes li{margin-left:18px}
 </style></head><body>
-<h1>设置：「保留运行截图」→「保存操作截图」</h1>
-<p class="lead">现在的说明「运行记录会留下 Mika 读到的屏幕画面」读起来绕。定稿：标题改成「保存操作截图」，去掉说明文字，图标换成相机；开关默认开着（本来就是），行为不动。黄底是改了的地方。</p>
+<h1>Settings: "Keep run screenshots" → "Save action screenshots"</h1>
+<p class="lead">The current description, "Run history keeps the screen images Claire reads," is convoluted. Final: change the title to "Save action screenshots", remove the description text, and change the icon to a camera; the toggle is on by default (it already was), and behavior is unchanged. Yellow background marks what changed.</p>
 <div class="row" id="row"></div>
 <div class="notes"><ul>
-<li><b>标题</b>：「保留运行截图」→「保存操作截图」。「运行」是内部说法，「操作」对应用户看到的 Mika 在手机上点来点去。</li>
-<li><b>说明</b>：去掉。</li>
-<li><b>默认</b>：开着（代码里一直默认开，不用改）。关掉后不再保存、已存的删掉，这个行为不变。</li>
-<li><b>图标</b>：「眼睛划掉」换成相机。</li>
-<li>13 种语言一起改，删掉不再用的说明文字。</li>
+<li><b>Title</b>: "Keep run screenshots" → "Save action screenshots". "Run" is internal jargon; "action" matches what users see Claire tapping around on the phone.</li>
+<li><b>Description</b>: Remove.</li>
+<li><b>Default</b>: On (it has always defaulted to on in the code; no change needed). When turned off, it stops saving and deletes existing ones; this behavior is unchanged.</li>
+<li><b>Icon</b>: Replace "crossed-out eye" with a camera.</li>
+    <li>Change all 13 languages together, and delete the explanatory text that is no longer used.</li>
 </ul></div>
 <script>
 const I={
@@ -46,11 +46,11 @@ const I={
 };
 const ic=k=>`<svg viewBox="0 0 24 24">${I[k]}</svg>`;
 const row=(k,t,v,cls='')=>`<div class="r ${cls}">${ic(k)}<div class="t">${t}</div>${v?`<span class="v">${v}</span><span class="c">›</span>`:''}</div>`;
-const group=(icon,title,note,hl)=>`<div class="lab">数据与隐私</div><div class="card">${row('box','备份与数据','x')}${row('archive','自动归档对话','已关闭')}<div class="r ${hl?'hl':''}">${ic(icon)}<div class="t">${title}</div><div class="sw"></div></div>${note?`<div class="cardnote">${note}</div>`:''}</div><div class="lab">系统</div><div class="card">${row('box','高级','x')}</div>`.replace(/<span class="v">x<\/span>/g,'');
-const before=group('eyeoff','保留运行截图','运行记录会留下 Mika 读到的屏幕画面，方便事后查看。关掉后不再保存，已存的也会删掉。',false);
-const after=group('camera','保存操作截图','',true);
+const group=(icon,title,note,hl)=>`<div class="lab">Data & privacy</div><div class="card">${row('box','Backup & data','x')}${row('archive','Auto-archive chats','Off')}<div class="r ${hl?'hl':''}">${ic(icon)}<div class="t">${title}</div><div class="sw"></div></div>${note?`<div class="cardnote">${note}</div>`:''}</div><div class="lab">System</div><div class="card">${row('box','Advanced','x')}</div>`.replace(/<span class="v">x<\/span>/g,'');
+const before=group('eyeoff','Keep run screenshots','Run history keeps the screen images Claire read so you can review them later. When turned off, nothing new is saved and existing ones are deleted.',false);
+const after=group('camera','Save action screenshots','',true);
 document.getElementById('row').innerHTML=
- `<div class="col"><h3>现在</h3><div class="phone"><div class="top">设置</div>${before}</div></div>`+
- `<div class="col"><h3>改后</h3><div class="phone"><div class="top">设置</div>${after}</div></div>`;
+  `<div class="col"><h3>Now</h3><div class="phone"><div class="top">Settings</div>${before}</div></div>`+
+  `<div class="col"><h3>After</h3><div class="phone"><div class="top">Settings</div>${after}</div></div>`;
 </script>
 </body></html>

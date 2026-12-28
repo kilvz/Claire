@@ -30,7 +30,7 @@ class EvalReportTest {
         assertTrue(md, "| Input tokens | 4000000 |" in md)
     }
 
-    /** 跑完没清掉的测试数据(例如没删掉的小应用)和标记列在同一节;都没有才写「无」。 */
+    /** Test data left behind after the run (e.g. small apps not deleted) and markers are listed in the same section; only write "None" when there are none. */
     @Test fun leftoversListedWithMarkers() {
         val md = EvalReport.markdown("r1", "m", scores, emptyList(), null, leftovers = listOf("ledger-create" to "小应用「记账 r1」(app-1)没删掉:boom"))
         val section = md.substringAfter("## Test data markers left behind (need manual cleanup)")

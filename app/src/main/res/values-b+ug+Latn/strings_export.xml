@@ -30,10 +30,10 @@
     <string name="export_failed">Chiqirish meghlup boldi: %1$s</string>
     <string name="export_no_messages">Chiqarghili bolidighan uchur yoq</string>
     <string name="export_warnings">%1$d türni bille alghili bolmidi.</string>
-    <string name="export_filename_fallback">Muka söhbiti</string>
+    <string name="export_filename_fallback">Claire söhbiti</string>
 
     <string name="export_label_user">Ishletküchi</string>
-    <string name="export_label_mika">Muka</string>
+    <string name="export_label_mika">Claire</string>
     <string name="export_label_steer">Wezipe ariliqida ëytilghan söz</string>
     <string name="export_label_answer">Jawab</string>
     <string name="export_label_tool_steps">Qoral qedemliri</string>

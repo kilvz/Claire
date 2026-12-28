@@ -4,7 +4,7 @@ display: Baidu
 packages: ["com.baidu.searchbox"]
 aliases: ["百度App", "百度搜索", "Baidu"]
 sites: ["baidu.com", "top.baidu.com"]
-open: 百度
+open: Baidu
 description: Search, news, hot searches, video, novels and other content services
 ---
 ## What it is

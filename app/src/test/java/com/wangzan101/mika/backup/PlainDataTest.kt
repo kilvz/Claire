@@ -12,7 +12,7 @@ import java.io.File
 import java.security.ProviderException
 import javax.crypto.KeyGenerator
 
-/** 非秘密数据明文存:旧密文读得出、改写成明文;明文照读;写出去的就是明文。 */
+/** Non-secret data is stored in plaintext: legacy ciphertext is readable and rewritten as plaintext; plaintext is read as-is; what gets written out is plaintext. */
 class PlainDataTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -25,7 +25,7 @@ class PlainDataTest {
         assertArrayEquals(json, codec.encrypt(json))
         assertArrayEquals(json, codec.decrypt(legacy.encrypt(json)))
         assertArrayEquals(json, codec.decrypt(json))
-        // 新手机上没有旧密钥:直接当明文
+        // No legacy key on a new phone: treat it as plaintext directly
         assertArrayEquals(json, PlainData.Codec { null }.decrypt(json))
     }
 
@@ -33,7 +33,7 @@ class PlainDataTest {
         val file = File(tmp.root, "memory.bin").apply { writeBytes(legacy.encrypt(json)) }
         assertTrue(PlainData.migrateFile(file, legacy))
         assertEquals(String(json), file.readText())
-        // 已经是明文的不动
+        // Already plaintext: leave it untouched
         assertTrue(PlainData.migrateFile(file, legacy))
         assertEquals(String(json), file.readText())
     }

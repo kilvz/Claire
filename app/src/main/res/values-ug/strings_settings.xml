@@ -9,7 +9,7 @@
     <string name="settings_advanced">ئالىي</string>
     <string name="settings_sandbox">ئىجرا مۇھىتى</string>
     <string name="settings_developer">ئىجادكار تاللانمىلىرى</string>
-    <string name="settings_about">مۇكا ھەققىدە</string>
+    <string name="settings_about">Claire ھەققىدە</string>
     <string name="pill_unsupported">قوللىمايدۇ</string>
     <string name="pill_available">ئىشلەتكىلى بولىدۇ</string>
     <string name="pill_needs_attention">بىر تەرەپ قىلىش كېرەك</string>
@@ -34,13 +34,13 @@
     <string name="settings_pace_follow_global">ئومۇمىي تەڭشەككە ئەگىشىش</string>
     <string name="settings_pace_follow_global_now">ئومۇمىي تەڭشەككە ئەگىشىش (%1$s)</string>
     <string name="capsule_settings_title">لەيلىمە كاپسۇل</string>
-    <string name="capsule_settings_background">بەزى تېلېفونلار ئارقا سۇپىدىكى ئەپلەرنى تاقىۋېتىدۇ؛ كاپسۇل يوقاپ كەتسە، سىستېما تەڭشىكىدىن مۇكانىڭ ئارقا سۇپىدا ئىجرا بولۇشى ۋە ئۆزلۈكىدىن قوزغىلىشىغا يول قويۇڭ.</string>
+    <string name="capsule_settings_background">بەزى تېلېفونلار ئارقا سۇپىدىكى ئەپلەرنى تاقىۋېتىدۇ؛ كاپسۇل يوقاپ كەتسە، سىستېما تەڭشىكىدىن Claireنىڭ ئارقا سۇپىدا ئىجرا بولۇشى ۋە ئۆزلۈكىدىن قوزغىلىشىغا يول قويۇڭ.</string>
     <string name="capsule_mode_off">تاقاش</string>
     <string name="capsule_mode_tasks">ۋەزىپە بار ۋاقىتتا كۆرسىتىش</string>
     <string name="capsule_mode_always">ھەمىشە كۆرسىتىش</string>
     <string name="capsule_mode_off_detail">پەقەت ئۇقتۇرۇشلا ئىشلىتىلىدۇ</string>
     <string name="capsule_mode_tasks_detail">ۋەزىپە ئىجرا بولۇۋاتقاندا ياكى سىزنى كۈتۈۋاتقاندا كۆرۈنىدۇ، تاماملىنىپ بىر قانچە سېكۇنتتىن كېيىن يوقايدۇ</string>
-    <string name="capsule_mode_always_detail">ۋەزىپە يوق ۋاقىتتىمۇ بىر مۇكا سىنبەلگىسى قالدۇرۇلىدۇ</string>
+    <string name="capsule_mode_always_detail">ۋەزىپە يوق ۋاقىتتىمۇ بىر Claire سىنبەلگىسى قالدۇرۇلىدۇ</string>
     <string name="capsule_idle_opacity">جىم تۇرغاندىكى سۈزۈك ئەمەسلىك دەرىجىسى</string>
     <string name="capsule_card_size">كارتا چوڭلۇقى</string>
     <string name="capsule_card_size_small">كىچىك</string>
@@ -50,11 +50,11 @@
     <string name="loading">ئوقۇلۇۋاتىدۇ</string>
     <string name="clear">تازىلاش</string>
     <string name="net_proxy">تور ۋاكالەتچىسى</string>
-    <string name="net_proxy_hint">مۇكانىڭ مودېل چاقىرىشى (سۆھبەت، مودېل تىزىملىكى، ھېساباتقا كىرىش)، ئەپ ئىچىدە يېڭىلانما چۈشۈرۈشى، ئىچكى توركۆرگۈ، شۇنداقلا «ئىجرا مۇھىتى» دىكى بۇيرۇقلار (ئۇ يەردە تورغا ئۇلىنىشقا يول قويۇلغاندا) نىڭ ھەممىسى بۇ ۋاكالەتچى ئارقىلىق ئۆتىدۇ. بۇ تېلېفون ۋە يەرلىك تور ئىچىدىكى ئادرېسلار (localhost، 192.168.x.x، 10.x.x.x، .local بىلەن ئاخىرلاشقان ناملار) ھەمىشە بىۋاسىتە ئۇلىنىدۇ، يەرلىك مودېلنى ئادەتتىكىدەك ئىشلەتكىلى بولىدۇ. «ئىشلەتكۈچى:پارول@» نى قوشسىڭىز بولىدۇ، بۇ تېلېفوندا شىفىرلىنىپ ساقلىنىدۇ. بوش قالدۇرۇش بىۋاسىتە ئۇلىنىشنى بىلدۈرىدۇ.</string>
+    <string name="net_proxy_hint">Claireنىڭ مودېل چاقىرىشى (سۆھبەت، مودېل تىزىملىكى، ھېساباتقا كىرىش)، ئەپ ئىچىدە يېڭىلانما چۈشۈرۈشى، ئىچكى توركۆرگۈ، شۇنداقلا «ئىجرا مۇھىتى» دىكى بۇيرۇقلار (ئۇ يەردە تورغا ئۇلىنىشقا يول قويۇلغاندا) نىڭ ھەممىسى بۇ ۋاكالەتچى ئارقىلىق ئۆتىدۇ. بۇ تېلېفون ۋە يەرلىك تور ئىچىدىكى ئادرېسلار (localhost، 192.168.x.x، 10.x.x.x، .local بىلەن ئاخىرلاشقان ناملار) ھەمىشە بىۋاسىتە ئۇلىنىدۇ، يەرلىك مودېلنى ئادەتتىكىدەك ئىشلەتكىلى بولىدۇ. «ئىشلەتكۈچى:پارول@» نى قوشسىڭىز بولىدۇ، بۇ تېلېفوندا شىفىرلىنىپ ساقلىنىدۇ. بوش قالدۇرۇش بىۋاسىتە ئۇلىنىشنى بىلدۈرىدۇ.</string>
     <string name="net_proxy_summary">مودېل تەلىپى، يېڭىلانما، ئىچكى توركۆرگۈ ۋە ھۆججەت مۇھىتىدىكى بۇيرۇقلار بۇ ۋاكالەتچى ئارقىلىق ئۆتىدۇ</string>
     <string name="details">تەپسىلاتى</string>
     <string name="net_proxy_invalid">http://ئاساسىي ماشىنا:ئېغىز شەكلىدە يېزىڭ (socks5، socks5h، https بولسىمۇ بولىدۇ)، ئاساسىي ماشىنىنىڭ ئالدىغا «ئىشلەتكۈچى:پارول@» نى قوشسىڭىز بولىدۇ.</string>
-    <string name="net_proxy_container_only">https:// ۋاكالەتچى پەقەت «ئىجرا مۇھىتى» دىكى بۇيرۇقلارغىلا ئىشلىتىلىدۇ، مۇكانىڭ ئۆز ئۇلىنىشى بۇرۇنقىدەكلا بىۋاسىتە ئۇلىنىدۇ. ھەممىسىنى ۋاكالەتچى ئارقىلىق ئۆتكۈزمەكچى بولسىڭىز، http:// ياكى socks5:// نى ئىشلىتىڭ.</string>
+    <string name="net_proxy_container_only">https:// ۋاكالەتچى پەقەت «ئىجرا مۇھىتى» دىكى بۇيرۇقلارغىلا ئىشلىتىلىدۇ، Claireنىڭ ئۆز ئۇلىنىشى بۇرۇنقىدەكلا بىۋاسىتە ئۇلىنىدۇ. ھەممىسىنى ۋاكالەتچى ئارقىلىق ئۆتكۈزمەكچى بولسىڭىز، http:// ياكى socks5:// نى ئىشلىتىڭ.</string>
     <string name="net_proxy_browser_unsupported">بۇ تېلېفوندىكى WebView ئايرىم ۋاكالەتچى تەڭشەشنى قوللىمايدۇ، ئىچكى توركۆرگۈ بىۋاسىتە ئۇلىنىدۇ.</string>
     <string name="net_proxy_browser_socks_auth">ئىچكى توركۆرگۈ ھېسابات ۋە پارول تەلەپ قىلىدىغان SOCKS ۋاكالەتچىنى ئىشلىتەلمەيدۇ، ئۇ بىۋاسىتە ئۇلىنىدۇ.</string>
     <string name="net_proxy_unreachable">تور ۋاكالەتچىسىگە ئۇلانغىلى بولمىدى ياكى ۋاكالەتچى بۇ تەلەپنى يوللاپ بەرمىدى. ۋاكالەتچىنىڭ ئوچۇق ياكى ئەمەسلىكىنى، تەڭشەك › ئالىي › تور ۋاكالەتچىسى دىكى ئادرېسنىڭ توغرا ياكى ئەمەسلىكىنى تەكشۈرۈڭ.</string>
@@ -101,7 +101,7 @@
     <string name="skin_accent_follow">گەۋدىلەندۈرۈش رەڭگى رەسىمگە ئەگىشىدۇ</string>
     <string name="skin_accent_follow_sub">يۇقىرىدا تاللانغان گەۋدىلەندۈرۈش رەڭگىنىڭ ئورنىغا رەسىمدىكى ئاساسىي رەڭ ئىشلىتىلىدۇ؛ رەسىمدە روشەن رەڭ بولمىسا بۇرۇنقىدەك قالىدۇ</string>
     <string name="mcp_servers_title">MCP مۇلازىمېتىرى</string>
-    <string name="mcp_servers_empty_sub">سىرتقى MCP مۇلازىمېتىرى قوشۇپ، ئۇنىڭ قوراللىرىنى مۇكاغا تاپشۇرۇڭ.</string>
+    <string name="mcp_servers_empty_sub">سىرتقى MCP مۇلازىمېتىرى قوشۇپ، ئۇنىڭ قوراللىرىنى Claireغا تاپشۇرۇڭ.</string>
     <string name="mcp_servers_name">نام</string>
     <string name="mcp_servers_url">مۇلازىمېتىر ئادرېسى</string>
     <string name="mcp_servers_token">زىيارەت بەلگىسى (token، ئىختىيارىي)</string>
@@ -122,8 +122,8 @@
     <string name="mcp_servers_signing_in">توركۆرگۈدە كىرىش كۈتۈلۈۋاتىدۇ…</string>
     <string name="mcp_servers_sign_in_ok">كىرىش مۇۋەپپەقىيەتلىك بولدى. «ساقلاپ سىناش» بىلەن قوراللارنى تەكشۈرۈڭ.</string>
     <string name="mcp_servers_sign_in_failed">كىرىش مەغلۇپ بولدى: %1$s</string>
-    <string name="mcp_oauth_page_ok">كىرىش مۇۋەپپەقىيەتلىك بولدى، ئەمدى مۇكاغا قايتسىڭىز بولىدۇ.</string>
-    <string name="mcp_oauth_page_failed">كىرىش مەغلۇپ بولدى، مۇكاغا قايتىپ قايتا سىناڭ.</string>
+    <string name="mcp_oauth_page_ok">كىرىش مۇۋەپپەقىيەتلىك بولدى، ئەمدى Claireغا قايتسىڭىز بولىدۇ.</string>
+    <string name="mcp_oauth_page_failed">كىرىش مەغلۇپ بولدى، Claireغا قايتىپ قايتا سىناڭ.</string>
     <string name="mcp_servers_run_failed">MCP مۇلازىمېتىرىغا ئۇلىنىش مەغلۇپ بولدى: %1$s</string>
     <string name="mcp_servers_status_ok">ئىشلەتكىلى بولىدۇ · %1$d قورال</string>
     <string name="mcp_servers_status_fail">ئۇلىنىش مەغلۇپ بولدى: %1$s</string>
@@ -159,7 +159,7 @@
     <string name="mcp_connect_view_tools">قوراللارنى كۆرۈش</string>
     <string name="mcp_connect_data_note">تەلىپىڭىز ۋە سانلىق مەلۇماتىڭىز شۇ مۇلازىمەتكە ئەۋەتىلىدۇ.</string>
     <string name="mcp_connect_package_title">چۈشۈرۈش كېرەك</string>
-    <string name="mcp_connect_package_body">بۇ مۇلازىمېتىرنى ئىشلىتىش ئۈچۈن، مۇكا ئۈسكۈنىدە بۇ بولاقنى چۈشۈرۈپ غەملەيدۇ:\n%1$s %2$s\nمەنبە: %3$s</string>
+    <string name="mcp_connect_package_body">بۇ مۇلازىمېتىرنى ئىشلىتىش ئۈچۈن، Claire ئۈسكۈنىدە بۇ بولاقنى چۈشۈرۈپ غەملەيدۇ:\n%1$s %2$s\nمەنبە: %3$s</string>
     <string name="mcp_connect_package_confirm">چۈشۈرۈپ ئۇلاش</string>
     <string name="mcp_connect_help">API ئاچقۇچىغا ئېرىشىش</string>
     <string name="mcp_connect_official">رەسمىي ھۆججەت</string>
@@ -173,7 +173,7 @@
     <string name="mcp_clear_token_title">ساقلانغان زىيارەت بەلگىسىنى (token) تازىلامسىز؟</string>
     <string name="mcp_clear_token_body">بۇ مۇلازىمېتىرنىڭ ساقلانغان زىيارەت بەلگىسى (token) مۇشۇ ئۈسكۈنىدىن چىقىرىۋېتىلىدۇ. ئۇنىڭدىن كېيىنكى تەلەپلەر بەلگىسىز ئۇلىنىدۇ.</string>
     <string name="mcp_manage_edit">تەپسىلاتنى تەھرىرلەش</string>
-    <string name="mcp_manage_delete_note">ئۆچۈرگەندە بۇ مۇلازىمېتىر ۋە ئۇنىڭ ساقلانغان كىملىك ئۇچۇرى مۇكادىن چىقىرىۋېتىلىدۇ، لېكىن سىز شۇ مۇلازىمەتنىڭ رەسمىي تور بېكىتىدە بەرگەن زىيارەت ئىجازىتى بىكار قىلىنمايدۇ.</string>
+    <string name="mcp_manage_delete_note">ئۆچۈرگەندە بۇ مۇلازىمېتىر ۋە ئۇنىڭ ساقلانغان كىملىك ئۇچۇرى Claireدىن چىقىرىۋېتىلىدۇ، لېكىن سىز شۇ مۇلازىمەتنىڭ رەسمىي تور بېكىتىدە بەرگەن زىيارەت ئىجازىتى بىكار قىلىنمايدۇ.</string>
     <string name="mcp_custom_headers">تەلەپ بېشى</string>
     <string name="mcp_custom_header_name">تەلەپ بېشى نامى</string>
     <string name="mcp_custom_header_value">تەلەپ بېشى قىممىتى</string>
@@ -205,7 +205,7 @@
     <string name="mcp_servers_added">قوشۇلغان · %1$d</string>
     <string name="mcp_catalog_section">مۇلازىمەت مۇندەرىجىسى · %1$d</string>
     <string name="mcp_catalog_added">قوشۇلغان</string>
-    <string name="settings_sandbox_sub">مۇكا ھۆججەت بىر تەرەپ قىلىدىغان، قوليازما ئىجرا قىلىدىغان جاي</string>
+    <string name="settings_sandbox_sub">Claire ھۆججەت بىر تەرەپ قىلىدىغان، قوليازما ئىجرا قىلىدىغان جاي</string>
     <string name="settings_sandbox_aliases">قۇم ساندۇقى ھېسابلاش مۇھىتى ھۆججەت ۋە ھېسابلاش مۇھىتى</string>
     <string name="provider_custom_headers">ئىختىيارى تەلەپ بېشى</string>
     <string name="provider_custom_headers_hint">ھەر قېتىملىق تەلەپتە ئىشلىتىلىدىغان API ئاچقۇچىنى قىستۇرۇش ئۈچۈن قىممەتكە {{apiKey}} نى كىرگۈزۈڭ.</string>

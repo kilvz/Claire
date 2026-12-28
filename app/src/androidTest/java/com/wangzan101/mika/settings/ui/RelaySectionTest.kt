@@ -89,7 +89,7 @@ class RelaySectionTest {
         compose.onNodeWithText("网关拒绝了该配对码：可能填错、已过期或已被使用。请在网关重新生成配对码后再试。").assertDoesNotExist()
     }
 
-    /** 网关限流:只提示等一分钟,不说配对码被拒,也不让人去查地址、网络和配对码。 */
+    /** Gateway rate limit: only ask to wait a minute, don't say the pairing code was rejected, and don't send people to check the address, network, or pairing code. */
     @Test fun rateLimitedPairingAsksToWaitInstead() {
         page()
         compose.runOnIdle { failure.value = RelayFailure.PairingRateLimited }
@@ -98,7 +98,7 @@ class RelaySectionTest {
         compose.onNodeWithText("未能完成，请检查网关地址、网络和配对码。解除配对失败时，远程访问已关闭；请重试或在网关撤销这台手机。").assertDoesNotExist()
     }
 
-    /** 远程正用 Tailscale 时,自建网关页只有说明和「改用」;Tailscale 开着时不能改,说先退出。 */
+    /** When remote is using Tailscale, the self-hosted gateway page shows only an explanation and "Switch"; while Tailscale is on, switching isn't allowed and it says to sign out first. */
     @Test fun gatewayPageAsksToSignOutOfTailscaleBeforeSwitching() {
         val on = mutableStateOf(true)
         var switched = 0

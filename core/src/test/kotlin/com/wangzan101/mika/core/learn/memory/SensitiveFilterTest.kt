@@ -84,16 +84,16 @@ class SensitiveFilterTest {
     }
 
     @Test fun symbolRulesDoNotFlagDescriptions() {
-        assertNull(SensitiveFilter.hit("密码为 12-32 位")) // 纯数字带分隔符:说的是长度
+        assertNull(SensitiveFilter.hit("密码为 12-32 位")) // digits with separators: it's describing a length
         assertNull(SensitiveFilter.hit("password is n/a"))
-        assertNull(SensitiveFilter.hit("密码是 \$DB_PASSWORD")) // 变量,不是密码本身
+        assertNull(SensitiveFilter.hit("密码是 \$DB_PASSWORD")) // a variable, not the password itself
         assertNull(SensitiveFilter.hit("密码是 <your-password>"))
-        assertNull(SensitiveFilter.hit("My password can't be reset online")) // 缩写里的撇号不算密码里的符号
+        assertNull(SensitiveFilter.hit("My password can't be reset online")) // an apostrophe in a contraction isn't a symbol in a password
     }
 
-    // 以下三条是通用规则,不是个案:改宽、改窄正则时,任何一种写法坏了都会报出来
+    // The three below are general rules, not one-off cases: if any variant breaks when widening or narrowing the regex, it will be reported
 
-    /** 带符号的密码包在哪种引号里、关键词在前在后、中文英文,都要拦;引号种类不该决定拦不拦。 */
+    /** A password with symbols must be caught no matter which quotes wrap it, whether the keyword comes before or after, in Chinese or English; the quote type shouldn't decide whether it's caught. */
     @Test fun symbolPasswordInAnyQuoteHit() {
         val quotes = listOf("\"" to "\"", "'" to "'", "“" to "”", "‘" to "’", "「" to "」", "『" to "』")
         val secrets = listOf("abc!12345", "Mika_2024", "Home-5G#88", "p@ss-123", "zz!9yy8")
@@ -105,7 +105,7 @@ class SensitiveFilterTest {
         }
     }
 
-    /** 变量名、模板占位符、打码只是指代密码,不是密码本身:不论哪种写法都不拦。 */
+    /** Variable names, template placeholders, and masking only refer to a password, they aren't the password itself: none of these forms should be caught. */
     @Test fun placeholdersAreNotPasswords() {
         val placeholders = listOf(
             "\$DB_PASSWORD", "\${WIFI_PASS}", "<your-password>", "<hidden>", "%WIFI_PASS%", "{{wifi_password}}", "[REDACTED]", "******",
@@ -115,7 +115,7 @@ class SensitiveFilterTest {
         }
     }
 
-    /** 只有数字和分隔符的一段说的是长度、规则,不是密码。 */
+    /** A segment with only digits and separators describes length or rules, not a password. */
     @Test fun digitOnlyRangesAreDescriptions() {
         for (text in listOf("密码为 12-32 位", "密码是 1-2-3 位", "密码是 8~16 位", "密码为 6/8 位", "password is 8-64 characters")) {
             assertNull(text, SensitiveFilter.hit(text))

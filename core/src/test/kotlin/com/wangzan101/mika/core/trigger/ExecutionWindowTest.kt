@@ -7,7 +7,7 @@ import org.junit.Test
 import java.time.Instant
 
 class ExecutionWindowTest {
-    /** 此刻在窗口里:下一次可执行的时刻就是现在。 */
+    /** Currently inside a window: the next executable time is now. */
     private fun isWithinExecutionWindow(windows: List<ExecutionWindow>, zone: String, atMs: Long) =
         nextExecutionWindowAt(windows, zone, atMs) == atMs
 

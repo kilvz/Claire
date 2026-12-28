@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>应用访问：只留开关和搜索</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>App access: only switches and search</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tags */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -65,19 +65,19 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .rules{display:flex;gap:14px;max-width:1100px;margin-bottom:16px}.rules div{flex:1;background:#fff;border-radius:16px;padding:14px 16px;font-size:13px;line-height:1.7;color:#5F6068}.rules b{display:block;color:#1C1C1E;font-size:14px;margin-bottom:4px;font-weight:600}
 .keep{max-width:1100px;font-size:13px;line-height:1.8;color:#5F6068;background:#fff;border-radius:16px;padding:14px 18px}.keep b{color:#1C1C1E;font-weight:600}
 </style></head><body>
-<h1>应用访问：一页只做一件事</h1>
-<div class="lead">这一页真正起作用的只有每个 App 的开关：关掉后 Mika 不能打开和操作它。AI 分类（刷新应用列表、分组、分类理由、修改分类、推荐禁用、风险提示）只影响列表怎么排，不决定任何权限，还要先把应用列表发给 AI，整套去掉。禁用过的 App 单独排在最上面，代替「全部允许」。示例里假设禁用过一个「招商银行」。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>内部决定，不再给选项</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>App access: one page, one job</h1>
+<div class="lead">The only thing that actually does anything on this page is each app's switch: once it's off, Claire can't open or operate that app. AI classification (refresh app list, grouping, classification reasons, change category, recommended disables, risk hints) only affects how the list is ordered, doesn't decide any permission, and requires sending the app list to AI first — remove the whole set. Disabled apps are listed separately at the very top, replacing "Allow all". The example assumes one app, "China Merchants Bank", has been disabled.</div>
+<div class="legend"><span><i class="dot del"></i>Removed</span><span><i class="dot def"></i>Decided internally, no longer an option</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>列表</b>：打开页面就读本机能启动的 App，按名字排序；不再发给 AI、不再分组。<br>
-<b>已禁用 · N</b>：禁用过 App 才出现，排在最上面，一眼看到关了哪些；想开回来直接拨开关。没有禁用的就只有「全部 App」一组。<br>
-<b>点一行</b>：和点开关一样切换允许 / 禁用，不再弹出「修改分类」。<br>
-<b>默认</b>：全部允许，和现在一样。<br>
-<b>只在特殊情况出现的照旧</b>：被禁用的 App 你主动截屏时选过「允许仅分享屏幕」，那一行下面有「撤销屏幕分享许可」；设置文件读不出来时有「重置应用访问」。<br>
-<b>设置首页</b>：「应用访问」那一行禁用过 App 时右边写「已禁用 1 个」，没有就不写。
+<section><h2>After</h2><div class="keep">
+<b>List</b>: opening the page reads the apps this device can launch, sorted by name; no longer sent to AI, no longer grouped.<br>
+<b>Disabled · N</b>: appears only when an app has been disabled, at the very top so you see at a glance what's off; to turn one back on, just flip the switch. If nothing is disabled, there's only the "All apps" group.<br>
+<b>Tap a row</b>: toggles allow / disable just like tapping the switch; no more "Change category" popup.<br>
+<b>Default</b>: all allowed, same as now.<br>
+<b>Special cases stay as they are</b>: if a disabled app had "Allow screen sharing only" chosen when you took a screenshot, that row has "Revoke screen sharing permission" underneath; if the settings file can't be read, there's "Reset app access".<br>
+<b>Settings home</b>: the "App access" row shows "1 disabled" on the right when an app has been disabled; otherwise nothing.
 </div></section>
 <script>
 const IC={
@@ -130,41 +130,41 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, note]
+   Type: nav value+chevron | val read-only value | on/off toggle | radio selected | radio0 unselected | act action | danger red text
+   Destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
-const ADV=(sub)=>({rows:[r('more','高级设置',sub,'nav','','new','')]});
+const ADV=(sub)=>({rows:[r('more','Advanced settings',sub,'nav','','new','')]});
 const PAGES=[
-{id:'access',title:'应用访问',h:'设置 › 应用访问',intro:'选择 Mika 能打开和操作的 App。',search:'搜索 App',searchAt:1,
- note:'上面三行去掉；禁用过的 App 排到最上面一组，列表不再按 AI 分类分组。',
+{id:'access',title:'App Access',h:'Settings › App Access',intro:'Choose which apps Claire can open and operate.',search:'Search apps',searchAt:1,
+ note:'Remove the three rows above; disabled apps move to the top group, and the list is no longer grouped by AI category.',
  groups:[
  {rows:[
-  r('route','刷新应用列表','','act','','del','打开页面已自动读取；剩下的作用是把列表发给 AI 分类'),
-  r('shield','推荐禁用','','nav','','del','靠 AI 分出的「金融交易」'),
-  r('check','全部允许','','act','已禁用 · 1','del','改成禁用的排在最上面')]},
- {l:'已禁用 · 1',f:'new',n:'禁用过才出现',rows:[r('wallet','招商银行','','off','','new')]},
- {l:'全部 App · 172',rows:[
-  r('','139邮箱','','on'),r('','360浏览器','','on'),r('','APKPure','','on'),
-  r('','招商银行','','off','','move','挪到「已禁用」'),
-  r('','BOSS直聘','','on'),r('','Canva可画','','on'),r('','DeepSeek','','on')]}
+   r('route','Refresh app list','','act','','del','Opening the page already reads the list automatically; what remains is sending the list to AI for classification'),
+   r('shield','Recommended to disable','','nav','','del','Based on the "Financial transactions" category identified by AI'),
+   r('check','Allow all','','act','Disabled · 1','del','Changed so disabled ones are sorted to the top')]},
+ {l:'Disabled · 1',f:'new',n:'Only appears once something has been disabled',rows:[r('wallet','China Merchants Bank','','off','','new')]},
+ {l:'All Apps · 172',rows:[
+   r('','139 Mail','','on'),r('','360 Browser','','on'),r('','APKPure','','on'),
+   r('','China Merchants Bank','','off','','move','Move to "Disabled"'),
+   r('','BOSS Zhipin','','on'),r('','Canva','','on'),r('','DeepSeek','','on')]}
  ]},
-{id:'classified',title:'应用访问',h:'分过类以后的样子（现在）',search:'搜索 App',searchAt:0,
- gone:['不再分组','列表只按名字排，分类理由也不再显示'],
- note:'点过「刷新应用列表」并同意发给 AI 后，列表按 8 类分组，每行下面写分类理由，游戏、社交组上方还有一句风险提示。这些都不影响权限，去掉。',
+ {id:'classified',title:'App Access',h:'How it looks after classification (current)',search:'Search apps',searchAt:0,
+  gone:['No more grouping','The list is sorted by name only, and classification reasons are no longer shown'],
+  note:'After tapping "Refresh app list" and agreeing to send it to AI, the list is grouped into 8 categories, each row shows a classification reason underneath, and the Games and Social groups have a risk warning above them. None of this affects permissions, so remove it.',
  groups:[
- {l:'金融交易 · 2',f:'del',rows:[r('wallet','招商银行','银行转账、理财','off'),r('wallet','支付宝','支付和转账','on')]},
- {l:'社交通讯 · 2',f:'del',rows:[r('chats','微信','自动操作这类应用可能带来账号限制','on'),r('chats','Discord','聊天社区','on')]},
- {l:'游戏 · 1',f:'del',rows:[r('cube','原神','角色扮演游戏','on')]}
+  {l:'Finance · 2',f:'del',rows:[r('wallet','China Merchants Bank','Bank transfers, wealth management','off'),r('wallet','Alipay','Payments and transfers','on')]},
+  {l:'Social · 2',f:'del',rows:[r('chats','WeChat','Automating this kind of app may lead to account restrictions','on'),r('chats','Discord','Chat community','on')]},
+  {l:'Games · 1',f:'del',rows:[r('cube','Genshin Impact','Role-playing game','on')]}
  ]},
-{id:'dialogs',title:'应用访问',h:'三个弹窗',sheet:true,
- gone:['三个弹窗都去掉','点一行直接切换开关'],
- note:'「把应用列表发送给 AI？」确认、「推荐禁用金融交易应用」、点一行弹出的「修改分类」（8 个分类单选），都随 AI 分类一起去掉。',
+ {id:'dialogs',title:'App Access',h:'Three dialogs',sheet:true,
+  gone:['All three dialogs removed','Tap a row to toggle the switch directly'],
+  note:'The "Send app list to AI?" confirmation, the "Recommend disabling financial apps" prompt, and the "Change category" dialog that pops up when tapping a row (8 category radio options) are all removed along with AI categorization.',
  groups:[
- {l:'修改分类',f:'del',rows:[r('','金融交易','','radio0'),r('','社交通讯','','radio0'),r('','游戏','','radio0'),r('','购物生活','','radio0'),r('','办公工具','','radio'),r('','影音内容','','radio0'),r('','其他','','radio0'),r('','未分类','','radio0')]}
+  {l:'Change category',f:'del',rows:[r('','Financial','','radio0'),r('','Social & messaging','','radio0'),r('','Games','','radio0'),r('','Shopping & lifestyle','','radio0'),r('','Office tools','','radio'),r('','Media & entertainment','','radio0'),r('','Other','','radio0'),r('','Uncategorized','','radio0')]}
  ]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'内部决定',move:'挪走',chg:'改',new:'新'};
+ const TAGTXT={del:'Deleted',dev:'Moved',def:'Internal decision',move:'Moved',chg:'Changed',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -177,7 +177,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${x.s?`<div class="sub">${esc(x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -211,7 +211,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Current (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

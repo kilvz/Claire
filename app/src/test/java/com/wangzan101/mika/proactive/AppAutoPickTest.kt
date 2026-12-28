@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppAutoPickTest {
-    // 打开时:从没改过、名单空着才自动选,先选上默认短信 App;改过的、已经选了的不动
+    // On enable: auto-pick only when never edited and the list is empty, preselecting the default SMS app; edited or already-selected lists are left alone
     @Test fun enablingPreselectsTheDefaultSmsAppOnlyForAnUntouchedList() {
         assertEquals(setOf("com.sms"), AppAutoPick.onEnable(edited = false, current = emptySet(), defaultSms = "com.sms"))
         assertEquals(emptySet<String>(), AppAutoPick.onEnable(edited = false, current = emptySet(), defaultSms = null))
@@ -15,7 +15,7 @@ class AppAutoPickTest {
         assertNull(AppAutoPick.onEnable(edited = false, current = setOf("com.a"), defaultSms = "com.sms"))
     }
 
-    // 消息按安卓的通知类别或会话样式认,任何 App 都一样
+    // Messages are recognised by Android notification category or messaging style, the same for any app
     @Test fun messagesAreRecognisedByCategoryOrMessagingStyle() {
         assertTrue(AppAutoPick.isMessage("msg", null))
         assertTrue(AppAutoPick.isMessage(null, "android.app.Notification\$MessagingStyle"))
@@ -23,7 +23,7 @@ class AppAutoPickTest {
         assertFalse(AppAutoPick.isMessage(null, null))
     }
 
-    // 自动选着时只加发消息的、还没选的 App;Mika 自己不加;用户改过(不再自动)就不加
+    // While auto-picking, only add messaging apps that are not yet selected; Claire itself is never added; once the user has edited (no longer auto), nothing is added
     @Test fun onlyMessagingAppsAreAddedWhileAuto() {
         assertTrue(AppAutoPick.adds(auto = true, pkg = "com.chat", allowed = emptySet(), message = true))
         assertFalse(AppAutoPick.adds(auto = true, pkg = "com.shop", allowed = emptySet(), message = false))

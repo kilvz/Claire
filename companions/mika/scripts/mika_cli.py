@@ -39,8 +39,8 @@ MAX_RESPONSE = 4 * 1024 * 1024
 FILE_CHUNK = 128 * 1024
 MAX_ATTACH_BYTES = 200 * 1024 * 1024
 MAX_ATTACH_FILES = 9
-# 下载单个结果文件时 CLI 自己的上限。手机能导出更大的文件(任务共享额度 500 MiB),
-# 所以超过这里不是手机给的尺寸不合法,是 CLI 不肯读——报错要说清是哪一边的上限。
+# CLI's own limit when downloading a single result file. The phone can export larger files (task shared quota 500 MiB),
+# so exceeding this is not an invalid size from the phone, but the CLI refusing to read it — the error must make clear which side's limit it is.
 DOWNLOAD_LIMIT = 100 * 1024 * 1024
 # Only the statuses that end a task or need a person are known here; any other status,
 # including ones a newer phone adds, means the task is still in progress.
@@ -103,7 +103,7 @@ class Client:
         req = urllib.request.Request(self.base + path, data=data, method=method, headers={
             "Authorization": "Bearer " + self.token,
             "Accept": accept, "Content-Type": "application/json",
-            "X-Claire-Client": "mika-cli/" + VERSION,
+            "X-Mika-Client": "mika-cli/" + VERSION,
         })
         try:
             with self.opener.open(req, timeout=timeout or self.timeout) as response:
@@ -142,7 +142,7 @@ class Client:
             if mutation:
                 self.unknown(task_id)
             if isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError):
-                raise ReadTimeout("connection", "Mika did not respond in time; check the connection and run mika connect.") from None
+                raise ReadTimeout("connection", "Claire did not respond in time; check the connection and run mika connect.") from None
             raise CliError("connection", "Could not read a valid response from Claire; check the connection and run mika connect.") from None
         except KeyboardInterrupt:
             if mutation:
@@ -304,8 +304,8 @@ def check_frozen(adb, package):
     except CliError:
         return
     if any(re.fullmatch(r"[0-9]+:freezer:/frozen", line) for line in groups.splitlines()):
-        raise CliError("device_frozen", "Android has frozen Mika. Wake the phone and open Mika. "
-                       "If this recurs with the screen off, check Mika's background battery restrictions.") from None
+        raise CliError("device_frozen", "Android has frozen Claire. Wake the phone and open Claire. "
+                       "If this recurs with the screen off, check Claire's background battery restrictions.") from None
 
 
 @contextlib.contextmanager
@@ -596,7 +596,7 @@ def inspect_screen(args):
         paths = []
     apk = next((line[len("package:"):] for line in paths if line.startswith("package:") and line.endswith("/base.apk")), None)
     if not apk:
-        raise CliError("screen_unavailable", "Mika (" + package + ") is not installed on the selected phone.")
+        raise CliError("screen_unavailable", "Claire (" + package + ") is not installed on the selected phone.")
     # Runs as the shell user, so only the device's own accessibility API is used; nothing on screen is changed.
     command = "CLASSPATH=" + shlex.quote(apk) + " app_process /system/bin " + SCREEN_INSPECT
     progress(args, "reading the screen...")
@@ -620,7 +620,7 @@ def inspect_screen(args):
     if result is None or (process.returncode and not is_error):
         text = (output + "\n" + (process.stderr or "")).lower()
         if "classnotfoundexception" in text or "could not find class" in text:
-            raise CliError("screen_unavailable", "The installed Mika cannot read the screen over ADB. Update Mika on the phone.",
+            raise CliError("screen_unavailable", "The installed Claire cannot read the screen over ADB. Update Claire on the phone.",
                            reason="outdated_app")
         if process.returncode:
             raise CliError("screen_unavailable", "ADB could not run the screen reader on the phone (exit code %d). "
@@ -710,7 +710,7 @@ def phone_tool_body(args):
 def phone_tool(client, info, args, body):
     method, path, capability, mutation = PHONE_TOOLS[(args.command, args.action)]
     if capability not in info.get("capabilities", []):
-        incompatible(info, capability, "Update Mika on the phone, or allow this in Connect a computer on the phone.")
+        incompatible(info, capability, "Update Claire on the phone, or allow this in Connect a computer on the phone.")
     if method == "GET":
         return client.request("GET", path)
     return client.request("POST", path, body, mutation=mutation)
@@ -750,7 +750,7 @@ def execute(args, secrets):
             args.text = text_input(args.text, args.text_file, args.action)
         if hasattr(args, "task_id") and not re.fullmatch(r"[A-Za-z0-9_-]+", args.task_id):
             name = "id" if args.action == "export" else "task_id"
-            raise CliError("arguments", name + " must be an ID returned by Mika.")
+            raise CliError("arguments", name + " must be an ID returned by Claire.")
     tool_body = phone_tool_body(args) if (args.command, getattr(args, "action", None)) in PHONE_TOOLS else None
     if args.command == "screen":
         return inspect_screen(args)
@@ -819,9 +819,9 @@ def export_chunks(client, task_id, events):
                 data = base64.b64decode(chunk["data"], validate=True)
                 size, following, sha = chunk["size"], chunk["next_offset"], chunk["sha256"]
             except (KeyError, TypeError, binascii.Error):
-                raise CliError("protocol", "Mika returned an invalid run export.") from None
+                raise CliError("protocol", "Claire returned an invalid run export.") from None
             if type(size) is not int or size < 0:
-                raise CliError("protocol", "Mika returned an invalid run export.")
+                raise CliError("protocol", "Claire returned an invalid run export.")
             if size > EXPORT_LIMIT:
                 raise CliError("export_too_large", "The run record is larger than the CLI can read.")
             if total is None:
@@ -831,18 +831,18 @@ def export_chunks(client, task_id, events):
             # Bound the bytes actually retained, including the last chunk.
             end = offset + len(data)
             if size != total or end > total or (following is None) != (end == total):
-                raise CliError("protocol", "Mika returned an invalid run export.")
+                raise CliError("protocol", "Claire returned an invalid run export.")
             parts.append(data)
             if following is None:
                 raw = b"".join(parts)
                 if hashlib.sha256(raw).hexdigest() != digest:
-                    raise CliError("protocol", "Mika returned an invalid run export.")
+                    raise CliError("protocol", "Claire returned an invalid run export.")
                 try:
                     return raw.decode("utf-8")
                 except UnicodeDecodeError:
-                    raise CliError("protocol", "Mika returned an invalid run export.") from None
+                    raise CliError("protocol", "Claire returned an invalid run export.") from None
             if type(following) is not int or following != end or not data:
-                raise CliError("protocol", "Mika returned an invalid run export.")
+                raise CliError("protocol", "Claire returned an invalid run export.")
             offset = following
     raise CliError("export_changed", "The run kept changing while it was exported. Wait for the task to finish and export again.")
 
@@ -873,7 +873,7 @@ def export_record(client, task_id, events, chunked=False):
         try:
             result = json.loads(export_chunks(client, task_id, False))
         except ValueError:
-            raise CliError("protocol", "Mika returned an invalid run export.") from None
+            raise CliError("protocol", "Claire returned an invalid run export.") from None
     else:
         result = client.request("GET", "/tasks/" + task_id + "/export", max_bytes=limit)
     check_export(result, events=True)
@@ -948,7 +948,7 @@ def parser():
     sub.add_parser("doctor", help="Read connection and phone state without starting a task", parents=[connection_options])
     sub.add_parser("devices", help="List ADB devices", parents=[common])
     sub.add_parser("screen", parents=[connection_options],
-                   help="Read the phone's window and element trees over ADB without pausing Mika's accessibility service")
+                   help="Read the phone's window and element trees over ADB without pausing Claire's accessibility service")
     diagnostics = sub.add_parser("notification-doctor", parents=[common],
                                 help="Inspect Android notification configuration without opening apps or reading message text")
     diagnostics.add_argument("--package", required=True, help="Android app whose notifications need investigation")
@@ -1062,9 +1062,9 @@ def main(argv=None):
                 setattr(args, key, default)
         if hasattr(args, "mika_package"):
             if args.command in {"devices", "notification-doctor"}:
-                raise CliError("arguments", "Mika's --package selects the Mika build over ADB; devices only lists phones and has no build to pick, and notification-doctor's --package names the app to inspect.")
+                raise CliError("arguments", "Claire's --package selects the Claire build over ADB; devices only lists phones and has no build to pick, and notification-doctor's --package names the app to inspect.")
             if args.url:
-                raise CliError("arguments", "The Mika --package option cannot be used with --url.")
+                raise CliError("arguments", "The Claire --package option cannot be used with --url.")
         if args.url and args.adb_server_port is not None:
             raise CliError("arguments", "--adb-server-port selects the computer's ADB server; it cannot be used with --url.")
         if args.command == "ui":

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_title">ياخشىمۇسىز، مەن مۇكا</string>
+    <string name="welcome_title">ياخشىمۇسىز، مەن Claire</string>
     <string name="welcome_lead">تېلېفونىڭىزدىكى شەخسىي ياردەمچى.\nنېمە قىلىدىغانلىقىڭىزنى ئېيتسىڭىز، ئارقا سۇپىدا سىزنىڭ ئورنىڭىزدا پۈتتۈرىمەن.</string>
     <string name="welcome_note">باشلاشتىن بۇرۇن بىر مودېل سەپلەش ۋە تېلېفون مەشغۇلاتىنى ئېچىش كېرەك، تەخمىنەن 3 مىنۇت</string>
     <string name="welcome_start">تەڭشەشنى باشلاش</string>
@@ -16,7 +16,7 @@
     <string name="hide">يوشۇرۇش</string>
     <string name="show">كۆرسىتىش</string>
     <string name="model_setup_title">مودېل سەپلەش</string>
-    <string name="model_setup_lead">مۇكا ئۆزىڭىزنىڭ مودېل مۇلازىمىتى ئارقىلىق ئويلايدۇ. ئاۋۋال بىر مۇلازىمەت تەمىنلىگۈچىگە ئۇلاڭ، ئۇلانغاندىن كېيىن ئاساسىي مودېل ئاپتوماتىك تاللىنىدۇ.</string>
+    <string name="model_setup_lead">Claire ئۆزىڭىزنىڭ مودېل مۇلازىمىتى ئارقىلىق ئويلايدۇ. ئاۋۋال بىر مۇلازىمەت تەمىنلىگۈچىگە ئۇلاڭ، ئۇلانغاندىن كېيىن ئاساسىي مودېل ئاپتوماتىك تاللىنىدۇ.</string>
     <string name="model_setup_onboarding_note">پەقەت ئاساسىي مودېلنىلا تاللاش شەرت، رەسىم كۆرۈش مودېلىنى كېيىن تاللىسىڭىزمۇ بولىدۇ.</string>
     <string name="model_kind">ئۇلانما تىپى</string>
     <string name="model_base_url">ئۇلانما ئادرېسى</string>
@@ -73,7 +73,7 @@
     <string name="model_example_compat">مەسىلەن deepseek-chat</string>
     <string name="model_example_grok">مەسىلەن grok-4</string>
     <string name="model_probe_not_found">«%1$s» ناملىق مودېل مەۋجۇت ئەمەس. مۇلازىمەت تەمىنلىگۈچىنىڭ ھۆججىتىدىكى تولۇق مودېل ID سىنى (%2$s) تولدۇرۇش كېرەك.</string>
-    <string name="model_probe_no_tools_pick">%1$s قورال چاقىرمىدى، مۇكانىڭ ئىشلىشى ئۈچۈن قورال چاقىرالايدىغان مودېل كېرەك، ئاساسىي مودېلغا باشقا بىرنى تاللاڭ.</string>
+    <string name="model_probe_no_tools_pick">%1$s قورال چاقىرمىدى، Claireنىڭ ئىشلىشى ئۈچۈن قورال چاقىرالايدىغان مودېل كېرەك، ئاساسىي مودېلغا باشقا بىرنى تاللاڭ.</string>
     <string name="model_preset_match">بۇ «%1$s» نىڭ رەسمىي ئادرېسى، ئۇنىڭ ئالدىن تەييارلانغان تەڭشىكىنى ئىشلەتسىڭىز تېخىمۇ ئاسان: ئادرېس ۋە ئۇلانما تىپىنىڭ ھەممىسى تولدۇرۇلۇپ بولغان.</string>
     <string name="model_preset_kind_mismatch">ئۇلانما تىپىمۇ ماس كەلمىدى: «%1$s» %2$s ئۇلانمىسىنى ئىشلىتىدۇ، بۇ يەردە تاللانغىنى %3$s.</string>
     <string name="model_use_preset">«%1$s» ئالدىن تەييارلانغان تەڭشىكىگە ئۆزگەرتىش</string>
@@ -90,7 +90,7 @@
     <string name="model_fallback_backup_badge">زاپاس #%1$d</string>
     <string name="model_fallback_add_first">زاپاس مودېل قوشۇش</string>
     <string name="model_fallback_add_another">داۋاملىق زاپاس مودېل قوشۇش (%1$d/%2$d)</string>
-    <string name="model_fallback_footer_note">%1$s سۈرئەت ياكى نورما چېكىدىن ئېشىپ كەتكەندە، مۇكا زەنجىردىكى زاپاس مودېللارنى تەرتىپ بويىچە ئاپتوماتىك سىناپ، ئارقا سۇپا ۋەزىپىلىرىنىڭ ئوڭۇشلۇق تاماملىنىشىغا كاپالەتلىك قىلىدۇ.</string>
+    <string name="model_fallback_footer_note">%1$s سۈرئەت ياكى نورما چېكىدىن ئېشىپ كەتكەندە، Claire زەنجىردىكى زاپاس مودېللارنى تەرتىپ بويىچە ئاپتوماتىك سىناپ، ئارقا سۇپا ۋەزىپىلىرىنىڭ ئوڭۇشلۇق تاماملىنىشىغا كاپالەتلىك قىلىدۇ.</string>
     <string name="model_fallback_collapse_hint">كاشىلا يۆتكىلىش زەنجىرى يېيىلدى · يىغىش ئۈچۈن چېكىڭ</string>
     <string name="model_keys_title">API Key</string>
     <string name="model_keys_pool_one">API Key كۆلچىكى · 1 ئاچقۇچ</string>

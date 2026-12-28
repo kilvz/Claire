@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneOffset
 
-/** 小应用的名片（设计稿 §10.1 miniapp_open 带 id）与界面文件大纲（§11.2）。 */
+/** Mini-app card (design doc §10.1 miniapp_open with id) and UI file outline (§11.2). */
 class MiniAppCardTest {
     private val at = 1_800_000_000_000L // 2027-01-15 08:00 UTC
     private fun entry(id: String, name: String, origin: AppOrigin = AppOrigin.Own, feeds: Map<String, FeedState> = emptyMap()) =
@@ -34,7 +34,7 @@ class MiniAppCardTest {
         assertTrue(card, "entries 3 rows: amount money required, category enum(吃饭|交通|购物|其他) default 其他, note text, at time default now" in card)
         assertTrue(card, "add(amount*, category, note, at) insert entries · 记一笔" in card)
         assertTrue(card, "remove(_id*) delete entries · 删除" in card)
-        // 过滤参数带着比的列和比较符：只给日期时 < 和 <= 差一整天
+        // Filter params carry the compared column and operator: with only a date, < and <= differ by a whole day
         assertTrue(card, "summary(from: at >=, to: at <=) aggregate entries · 汇总" in card)
         assertTrue(card, "bank notification → add · on · 银行扣款通知自动记账" in card)
         assertTrue(card, "ui/index.html 512 B: mika-form, mika-list" in card)
@@ -42,7 +42,7 @@ class MiniAppCardTest {
         assertFalse(card, "origin" in card)
     }
 
-    // 还关着的数据来源：名片写明只有用户能开、去哪开；通知类还要通知使用权。都开着就不写
+    // Data sources still off: the card states only the user can turn them on and where; notification-type ones also need notification access. If all are on, omit this
     @Test fun feedsStillOffSayOnlyTheUserCanSwitchThemOnAndWhere() {
         val offNote = Feedback.format("miniapp.feeds_off_notification", "feeds" to "bank (银行扣款通知自动记账)")
         val off = MiniAppCard.render(entry("ledger-3f9a", "账本"), ledger, mapOf("entries" to 0), emptyMap(), emptyMap(), ZoneOffset.UTC)
@@ -66,7 +66,7 @@ class MiniAppCardTest {
             ),
         )
         val card = MiniAppCard.render(entry("price-8c21", "价格盯梢"), withAi, mapOf("products" to 2, "prices" to 0), emptyMap(), emptyMap(), ZoneOffset.UTC)
-        // 模板里引用的参数必填，没引用的选填
+        // Parameters referenced in the template are required; unreferenced ones are optional.
         assertTrue(card, "check_now() ask_mika · 现在去看" in card)
         assertTrue(card, "check_one(product, name*, url*) ask_mika · 看这件" in card)
         assertTrue(card, "guess(name*, hint) ai → record_price · 猜价" in card)

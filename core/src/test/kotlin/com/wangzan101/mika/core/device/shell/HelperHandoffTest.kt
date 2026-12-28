@@ -43,7 +43,7 @@ class HelperHandoffTest {
             listOf("setsid", "app_process", "/system/bin", "--nice-name=com.example.app:helper", HelperHandoff.HELPER_CLASS, "com.example.app", "10123", "ab,cd"),
             args,
         )
-        // 和经 adbd 起的命令是同一个入口、同样的参数(口令都不进命令行)
+        // Same entry point and same arguments as commands started via adbd (passwords never appear on the command line)
         val viaAdbd = HelperHandoff.command("/data/app/base.apk", "com.example.app", 10_123, "ab,cd")
         assertTrue(viaAdbd.contains("${HelperHandoff.HELPER_CLASS} 'com.example.app' 10123 'ab,cd'"))
     }
@@ -232,7 +232,7 @@ class HelperHandoffTest {
             "adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/usb-start.sh",
             HelperHandoff.usbCommand(scriptPath),
         )
-        // 别的用户的存储照实际路径写
+        // Other users' storage is written using the actual path
         assertEquals(
             "adb shell sh /storage/emulated/10/Android/data/com.wangzan101.mika/files/usb-start.sh",
             HelperHandoff.usbScriptCommand("/storage/emulated/10/Android/data/com.wangzan101.mika/files/usb-start.sh"),

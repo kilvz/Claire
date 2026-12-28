@@ -214,7 +214,7 @@ class ManualControlTest {
         control.end()
     }
 
-    /** 小窗在排队等接管时收起:这次申请作废,控制权留在自动这边,任务的动作照常进行。 */
+    /** The small window collapses while queued for takeover: this request is voided, control stays with automation, and the task's actions proceed as usual. */
     @Test fun aCancelledQueuedRequestNeverTakesControl() = runTest {
         val control = ManualControl()
         val finish = CompletableDeferred<Unit>()
@@ -232,7 +232,7 @@ class ManualControlTest {
         assertNull(control.currentSession)
     }
 
-    /** 交还只交还自己这次取得的控制权;旧申请的触点也不会送进后来的接管。 */
+    /** Returning only returns the control acquired by this session; touch points from an old request are never fed into a later takeover. */
     @Test fun onlyTheSessionHoldingControlCanUseOrReturnIt() = runTest {
         val control = ManualControl()
         val old = ManualControl.Session()

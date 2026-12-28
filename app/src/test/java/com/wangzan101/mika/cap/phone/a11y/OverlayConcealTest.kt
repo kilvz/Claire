@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 宿主的临时隐藏和窗口主人自己的显隐分开叠加:恢复只撤掉临时隐藏,不把藏着期间主人做的改动盖回去。 */
+/** The host's temporary concealment and the window owner's own show/hide are layered separately: restoring only removes the temporary concealment and does not overwrite changes the owner made while hidden. */
 class OverlayConcealTest {
     private fun window(): Pair<OverlayShow, MutableList<Boolean>> {
         val frames = mutableListOf<Boolean>()
@@ -28,7 +28,7 @@ class OverlayConcealTest {
         val (panel, _) = window()
         panel.want(false)
         val conceal = OverlayConceal(listOf(progress, panel))
-        // 藏着期间:任务结束,主人藏起进度条;另一个窗口的主人要它显示
+        // While concealed: the task ends and the owner hides the progress bar; another window's owner wants it shown
         progress.want(false)
         panel.want(true)
         assertFalse(progress.visible)

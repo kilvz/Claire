@@ -8,7 +8,7 @@ open: LinkedIn
 description: Professional networking and job hunting app
 ---
 ## What it is
-LinkedIn (领英) is a professional networking app, package name `com.linkedin.android`.
+LinkedIn (「领英」) is a professional networking app, package name `com.linkedin.android`.
 
 ## Known issues
 - When opened while signed out it shows the welcome page: carousel introduction cards, 「使用邮箱登录」 (sign in with email) and 「没有领英帐号?立即加入」 (no LinkedIn account? Join now).

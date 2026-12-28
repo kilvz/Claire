@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>模型页：简单和高级分开 · demo</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Models page: Simple and Advanced separated · demo</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tags */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -61,9 +61,9 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .gone b{display:block;color:#1C1C1E;font-size:16px;margin-bottom:6px;font-weight:600}
 .chips{display:flex;gap:8px;margin:0 16px 0 60px;padding:0 0 10px;font-size:13px;color:#5F6068}.chips span{background:#F2F2F4;border-radius:10px;padding:4px 10px}.chips span.dev{background:#EEEDF7;color:#5B55B5}.chips.f-dev{background:#EEEDF7;margin:0;padding-left:60px}.chips span.del{background:#FCECEA;color:#C9342B;text-decoration:line-through}.chips.f-del{background:#FCECEA;margin:0;padding-left:60px}
 </style></head><body>
-<h1>模型页：简单的直接看到，复杂的收进「高级设置」</h1>
-<div class="lead">左边是现在的样子，要动的地方标在上面；中间是改后的模型页；最下面是新的「高级设置」页。没标的都不动，没有任何一项被删掉。页面按现在的版式重画，图标是示意。</div>
-<div class="legend"><span><i class="dot dev"></i>收进「高级设置」</span><span><i class="dot chg"></i>换位置</span><span><i class="dot new"></i>新出现的行</span></div>
+<h1>Models page: simple things visible right away, complex ones tucked into “Advanced settings”</h1>
+<div class="lead">On the left is how it looks now, with the parts to change marked on top; in the middle is the revised Models page; at the bottom is the new “Advanced settings” page. Anything unmarked stays as is, and nothing has been removed. The pages are redrawn in the current layout; icons are illustrative.</div>
+<div class="legend"><span><i class="dot dev"></i>Moved into “Advanced settings”</span><span><i class="dot chg"></i>Moved to a new place</span><span><i class="dot new"></i>Newly added row</span></div>
 <div class="total" id="total"></div>
 <div class="toc" id="toc"></div>
 <div id="root"></div>
@@ -118,41 +118,41 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* row: [icon, title, description, type, value, destination, note]
+   type: nav value+chevron | val read-only value | on/off toggle | radio selected | radio0 unselected | act action | danger red text
+   destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const PAGES=[
-{id:'models',title:'模型',h:'模型页',
- note:'模型页只留「用谁来做哪件事」。紫色的都收进最下面新加的「高级设置」一行里，一项不删。网页搜索从设置首页挪进来。',
+{id:'models',title:'Models',h:'Models page',
+ note:'The Models page keeps only "who does which job". Everything purple moves into a new "Advanced settings" row at the very bottom, nothing removed. Web search moves in from the Settings home page.',
  groups:[
- {rows:[r('key','服务商','','nav','1 家'),r('chart','Token 用量','','nav')]},
- {l:'用途',rows:[
-  r('spark','主模型','思考和办事 · deepseek-chat','nav'),
-  r('','','','chips',[['思考强度 · 默认','dev'],['上下文与压缩','dev']]),
-  r('image','看图模型','读屏时看截图','nav','不用'),
-  r('','','','chips',[['思考强度 · 默认','dev'],['上下文与压缩','dev']]),
-  r('spark','轻量模型','判断、记东西这类小事','nav','用主模型','dev',''),
-  r('','','','chips',[['思考强度 · 默认','dev'],['上下文与压缩','dev']],'dev')]},
- {l:'生成',rows:[r('image','图片模型','','nav','未设置'),r('video','视频模型','','nav','未设置')]},
- {l:'语音',rows:[r('cloud','语音服务','先接入，下面才有得选','nav','1 个可用','chg','单独一张卡，提到最上面')]},
- {rows:[r('mic','语音输入','','nav','手机自带'),r('mute','朗读回答','','nav','系统朗读'),r('phone','通话方式','','nav','标准')]},
- {l:'上网',rows:[r('search','网页搜索','','nav','未开启','new','从设置首页挪来')]},
- {l:'更多',f:'dev',n:'',rows:[r('list','模型组','','nav'),r('route','决策模型','','nav','已关闭'),r('link','备用模型','','nav','未设置')]},
- {rows:[r('more','高级设置','轻量模型、思考强度、备用模型等','nav','','new','')]}
+  {rows:[r('key','Providers','','nav','1'),r('chart','Token usage','','nav')]},
+  {l:'Uses',rows:[
+   r('spark','Main model','Thinking and doing · deepseek-chat','nav'),
+   r('','','','chips',[['Thinking effort · Default','dev'],['Context & compaction','dev']]),
+   r('image','Vision model','Reads screenshots when reading the screen','nav','Not used'),
+   r('','','','chips',[['Thinking effort · Default','dev'],['Context & compaction','dev']]),
+  r('spark','Lightweight model','Small tasks like judging and remembering','nav','Use main model','dev',''),
+  r('','','','chips',[['Thinking effort · Default','dev'],['Context & compression','dev']],'dev')]},
+ {l:'Generation',rows:[r('image','Image model','','nav','Not set'),r('video','Video model','','nav','Not set')]},
+ {l:'Voice',rows:[r('cloud','Voice service','Connect first, then choose below','nav','1 available','chg','Separate card, moved to the top')]},
+ {rows:[r('mic','Voice input','','nav','Built into phone'),r('mute','Read answers aloud','','nav','System read-aloud'),r('phone','Call mode','','nav','Standard')]},
+ {l:'Web',rows:[r('search','Web search','','nav','Off','new','Moved from Settings home')]},
+ {l:'More',f:'dev',n:'',rows:[r('list','Model groups','','nav'),r('route','Decision model','','nav','Off'),r('link','Fallback model','','nav','Not set')]},
+ {rows:[r('more','Advanced settings','Lightweight model, thinking effort, fallback model, etc.','nav','','new','')]}
  ]},
-{id:'adv',title:'高级设置',h:'模型 › 高级设置（新的一页）',only:1,
- note:'收进来的东西按「它管什么」分三组。每一项点进去还是现在那个页面或弹窗，内容不变。全都不设也能正常用。',
+ {id:'adv',title:'Advanced settings',h:'Models › Advanced settings (new page)',only:1,
+  note:'Items moved here are grouped into three by what they control. Tapping each still opens the existing page or dialog, with no content changes. It works normally even if none are set.',
  groups:[
- {l:'模型怎么跑',rows:[
-  r('spark','轻量模型','判断、记东西这类小事','nav','用主模型'),
-  r('route','思考强度','主模型、看图模型、轻量模型分别设','nav','默认'),
-  r('data','上下文与压缩','窗口、压缩触发点、读超时','nav','自动')]},
- {l:'出错时换谁',rows:[r('link','备用模型','','nav','未设置'),r('list','模型组','','nav')]},
- {l:'其他',rows:[r('route','决策模型','','nav','已关闭')]}
- ],foot:'不改这里的设置，Mika 也能正常工作。'}
+  {l:'How models run',rows:[
+   r('spark','Lightweight model','Small tasks like judging and remembering','nav','Use main model'),
+   r('route','Thinking effort','Set separately for main, vision, and lightweight models','nav','Default'),
+   r('data','Context & compaction','Window, compaction trigger, read timeout','nav','Auto')]},
+  {l:'Fallback on error',rows:[r('link','Fallback model','','nav','Not set'),r('list','Model groups','','nav')]},
+  {l:'Other',rows:[r('route','Decision model','','nav','Off')]}
+  ],foot:'Claire works fine without changing these settings.'}
 ];
-const TAGTXT={del:'删',dev:'收进高级设置',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Deleted',dev:'Moved to advanced settings',move:'Moved',chg:'Changed',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -165,7 +165,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(x.t)}</div>${x.s?`<div class="sub">${esc(x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -175,7 +175,7 @@ function phone(p,after){
  let h=`<div class="phone${p.sheet?' dim':''}"><div class="status"></div>`;
  if(!p.sheet)h+=`<div class="bar">${BACK}<b>${esc(p.title)}</b></div>`;
  if(after&&p.gone)return h+`<div class="gone"><b>${esc(p.gone[0])}</b>${esc(p.gone[1])}</div></div>`;
- if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}搜索设置</div>`;
+  if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}Search settings</div>`;
  if(p.state)h+=`<div class="statecard"><b>${p.state[0]}</b><span>${p.state[1]}</span></div>`;
  if(p.sheet)h+='<div class="sheet"><div class="grab"></div>';
  for(const g of p.groups){
@@ -195,7 +195,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Current (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

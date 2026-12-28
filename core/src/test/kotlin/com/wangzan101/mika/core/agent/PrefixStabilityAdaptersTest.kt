@@ -158,7 +158,7 @@ class PrefixStabilityAdaptersTest {
         )
         override val keys = setOf("messages", "tools")
         override val replay = null
-        // 系统提示词和工具说明都算进估算的上下文:80K 窗口下第一次压缩正好卡在第 9、10 步之间,提示词长短差一百来个字节就会挪一步
+        // Both the system prompt and tool descriptions count toward the estimated context: with an 80K window the first compaction lands right between steps 9 and 10, so a hundred-odd bytes of difference in prompt length shifts it by one step
         override val compactions = listOf(9, 18, 27)
         override fun zone0(body: JsonObject) = strip(body["messages"]!!.jsonArray.first()).toString() + body["tools"]
         override fun messages(body: JsonObject) = body["messages"]!!.jsonArray.drop(1).map { plain(strip(it).jsonObject).toString() }
@@ -331,7 +331,7 @@ class PrefixStabilityAdaptersTest {
     private companion object {
         const val STEPS = 30
         val STEP = Regex("Step: (\\d+) of at most")
-        // 元素给模型时压成表([ScreenElementTable]),编号是每行第一列
+        // Elements are compressed into a table ([ScreenElementTable]) when given to the model; the index is the first column of each row
         val ELEMENTS = Regex("""elementTables\\*":\[\{""")
         val REF = Regex("""rows\\*":\[\[\\*"([^"\\]+)""")
         val SNAPSHOT = Regex("""snapshotId\\*":\\*"([^"\\]+)""")

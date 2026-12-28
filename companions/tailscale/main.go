@@ -1,14 +1,14 @@
-// Command mika-tailscale gives Mika a public HTTPS address through the user's own Tailscale account
-// (tsnet + Funnel) and forwards every request to Mika's loopback-only endpoint. Mika ships it as
+// Command mika-tailscale gives Claire a public HTTPS address through the user's own Tailscale account
+// (tsnet + Funnel) and forwards every request to Claire's loopback-only endpoint. Claire ships it as
 // lib/arm64-v8a/libmikats.so and runs it as a child process while "remote access via Tailscale" is on.
 //
-// Mika → this process: environment variables MIKA_TS_DIR (node state), MIKA_TS_UPSTREAM (host:port of
-// Mika's loopback endpoint), MIKA_TS_SECRET (proves to Mika that a request came through here),
+// Claire → this process: environment variables MIKA_TS_DIR (node state), MIKA_TS_UPSTREAM (host:port of
+// Claire's loopback endpoint), MIKA_TS_SECRET (proves to Claire that a request came through here),
 // MIKA_TS_HOSTNAME; then JSON lines on stdin ({"net":…} for the current network, {"logout":true}).
-// Closing stdin stops the process, so it never outlives Mika.
-// This process → Mika: one JSON event per line on stdout ({"state":"login","url":…} and so on).
+// Closing stdin stops the process, so it never outlives Claire.
+// This process → Claire: one JSON event per line on stdout ({"state":"login","url":…} and so on).
 //
-// No authentication happens here: Mika checks every request (access token or OAuth), the same as
+// No authentication happens here: Claire checks every request (access token or OAuth), the same as
 // requests through the self-hosted gateway.
 package main
 
@@ -30,7 +30,7 @@ import (
 	"tailscale.com/tsnet"
 )
 
-// event is one line Mika reads on stdout.
+// event is one line Claire reads on stdout.
 type event struct {
 	State   string `json:"state"`             // login, funnel, ready, error, loggedOut
 	URL     string `json:"url,omitempty"`     // login: where to sign in; funnel: where to enable Funnel; ready: public base
@@ -47,7 +47,7 @@ func emit(e event) {
 	os.Stdout.Write(append(b, '\n'))
 }
 
-// command is one line Mika writes on stdin.
+// command is one line Claire writes on stdin.
 type command struct {
 	Net    *network `json:"net,omitempty"`
 	Logout bool     `json:"logout,omitempty"`
@@ -96,7 +96,7 @@ func main() {
 				return
 			}
 		}
-		os.Exit(0) // Mika went away
+		os.Exit(0) // Claire went away
 	}()
 
 	if err := srv.Start(); err != nil {

@@ -123,10 +123,10 @@ class DecisionSettingsTest {
         assertFalse(tmp.root.resolve("decision-model.bin.tmp").exists())
     }
 
-    /** 建出来的决策模型外面套着 [PageValues.rendering]，里面那个才是协议适配器。 */
+    /** The built decision model is wrapped in [PageValues.rendering]; the inner one is the protocol adapter. */
     private fun adapterOf(model: DecisionModel?): DecisionModel? = (model as? PageValues.RenderingDecision)?.inner
 
-    /** 小应用页面填进目标的值:发给决策模型的请求里包成不可信数据,没有标记字符(和 ProviderStore 建的模型同一个口径)。 */
+    /** Values the mini-app page fills into the target: wrapped as untrusted data in requests sent to the decision model, with no marker characters (same convention as models built by ProviderStore). */
     @Test fun decisionModelsWrapPageValuesBeforeSending() = runBlocking {
         MockWebServer().use { server ->
             val s = DecisionSettings(tmp.root, cipher, geminiKeyProvider = { "AIza-mock-key" })

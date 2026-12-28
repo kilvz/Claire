@@ -19,7 +19,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 对话里的小应用卡片:任务里存好、写进去的事记下来([MiniAppTaskPort]),对话页拼成卡片和「已记进…」那一行。 */
+/** Mini-app cards in the conversation: tasks are stored properly, recorded writes are noted ([MiniAppTaskPort]), and the chat page assembles the card and the "Recorded in…" line. */
 class MiniAppChatMarksTest {
     private val entry = MiniAppEntry("ledger-3f9a", "记账", 1, 0L, 0L, 0L, AppOrigin.Own)
 
@@ -44,7 +44,7 @@ class MiniAppChatMarksTest {
             nameOf = { if (it == "ledger-3f9a") "记账" else null }, onMark = { marks += it })
         port.save(req)
         port.run("ledger-3f9a", "add", JsonObject(emptyMap()), "mika", allowAsk = false)
-        // 查不到名字时用编号
+        // Fall back to the id when no name is found
         port.run("gone-1", "add", JsonObject(emptyMap()), "mika", allowAsk = false)
         assertEquals(listOf(MiniAppMark("ledger-3f9a", "记账"), MiniAppMark("ledger-3f9a", "记账", 7L), MiniAppMark("gone-1", "gone-1", 7L)), marks)
     }

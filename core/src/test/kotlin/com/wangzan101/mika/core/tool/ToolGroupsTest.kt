@@ -58,9 +58,9 @@ class ToolGroupsTest {
     }
 
     /**
-     * 不靠屏幕也能用的工具,收着时模型也得知道有它:要么自己是入口,要么在发给模型的入口说明或系统提示词里点了名。
-     * 漏了模型就会拿别的工具硬试(#1045:看不到 phone_system_command,拿沙箱的 run_command 跑 pm、settings,报没有通道)。
-     * 要读屏、要先打开 App 或网页才有用的工具不在此列,入口说明会说「带出操作屏幕的工具」。
+     * Tools usable without the screen must still be known to the model when folded: either they are entry points themselves, or they are named in the entry-point description or system prompt sent to the model.
+     * If missed, the model will force-try other tools (#1045: couldn't see phone_system_command, used the sandbox's run_command to run pm and settings, and reported no channel).
+     * Tools that need to read the screen or require opening an app or web page first are excluded; the entry-point description calls them "tools that bring up an operating screen".
      */
     @Test fun offScreenToolsAreNamedWhileTheirGroupIsFolded() {
         val d = allCapabilitiesDispatcher()
@@ -70,7 +70,7 @@ class ToolGroupsTest {
         val unnamed = d.definitions().map { it.name }
             .filter { it !in shown && d.offScreen(it) && !Regex("\\b$it\\b").containsMatchIn(folded) }
         assertEquals(emptyList<String>(), unnamed)
-        // 安卓 shell 和沙箱分得清:手机的 shell 收着时也在,沙箱的入口说明它不是手机的 shell
+        // Android shell and sandbox are distinguishable: the phone's shell is present even when folded, and the sandbox's entry-point description says it is not the phone's shell
         assertTrue("phone_system_command" in shown)
         assertTrue(now.first { it.name == "run_command" }.description.contains("not the phone's own Android shell"))
     }
@@ -128,7 +128,7 @@ class ToolGroupsTest {
         val both = d.offeredNow()
         d.execute(call("run_command", """{"command":"ls"}"""))
         val everything = d.offeredNow()
-        // 一直都在的那几个始终在最前面、逐字不变
+        // the ones that are always present stay at the very front, unchanged verbatim
         val base = collapsed.takeWhile { it.name !in setOf("phone_system_command", "phone_list_apps", "phone_launch_app") }
         for (l in listOf(web, both, everything)) assertEquals(base, l.take(base.size))
         // Opening web then phone gives the same result as the reverse: order depends only on the group, not on the expansion sequence
@@ -190,7 +190,7 @@ class ToolGroupsTest {
     }
 
     @Test fun childAndScheduledRunsUseTheSameLayers() = runTest {
-        // 并排派的子任务有网页和沙箱(没有手机屏):和主任务一样只给入口,用到才展开
+        // Parallel child tasks have web and sandbox (no phone screen): like the main task, only expose the entry points and expand them on use
         val child = toolDispatcher(FakeScreen(), web = FakeWebPort(), sandbox = FakeSandbox(), workspace = { "w" },
             runSpec = RunSpec(RunId("c"), "查", "t", provenance = RunProvenance(RunOrigin.Child, Attendance.Unattended),
                 capabilities = setOf("web", "sandbox"), parallelChild = true))

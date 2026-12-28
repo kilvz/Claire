@@ -54,7 +54,7 @@ class SkydiveTest {
         assertTrue("event_id" in o)
     }
 
-    /** 坐标按画面像素给,按屏幕比例换算;拖动 = 一笔滑动;scroll 手指往反方向划。 */
+    /** Coordinates are given in frame pixels and converted by screen ratio; drag = a single swipe; scroll moves the finger in the opposite direction. */
     @Test fun driverMapsMouseToTouch() = runBlocking {
         val screen = FakeScreen()
         val d = SkydiveDriver(screen, 540, 1200, 1080, 2400)
@@ -70,12 +70,12 @@ class SkydiveTest {
         ), screen.calls)
     }
 
-    /** 滚动在屏上没有位移(光标在画面边上还往外滚、位移不到一个屏幕像素)时不发任何动作,回执说没滚动;绝不变成点击。 */
+    /** When a scroll produces no on-screen displacement (cursor at the frame edge scrolling outward, moving less than one screen pixel), send no action at all and report no scroll in the receipt; never turn into a tap. */
     @Test fun scrollWithNowhereToGoSendsNothing() = runBlocking {
         val screen = FakeScreen()
         val d = SkydiveDriver(screen, 540, 1200, 1080, 2400)
         fun at(v: Double) = Coord(v, false)
-        // Scroll(dx, dy, x, y):四条边各往外滚,再加一次不到一个屏幕像素的滚动
+        // Scroll(dx, dy, x, y): scroll outward on each of the four edges, plus one scroll of less than a screen pixel
         listOf(
             Command.Scroll(null, at(300.0), at(270.0), at(0.0)),
             Command.Scroll(null, at(-300.0), at(270.0), at(1199.0)),
@@ -86,7 +86,7 @@ class SkydiveTest {
         assertEquals(emptyList<String>(), screen.calls)
     }
 
-    /** 滑动不甩:按距离定时长、越到终点越慢,终点停够 HOLD_MS 再抬手;一笔不超过 32 个点。 */
+    /** Swipe without fling: duration scales with distance, slowing toward the endpoint, hold at the endpoint for HOLD_MS before lifting; at most 32 points per stroke. */
     @Test fun strokesSettleBeforeLift() {
         for (dist in listOf(80, 600, 2000)) {
             val (pts, ms) = SkydiveDriver.settledStroke(listOf(500 to 2000, 500 to 2000 - dist), 120)
@@ -95,7 +95,7 @@ class SkydiveTest {
             val dt = ms.toDouble() / (pts.size - 1)
             val held = pts.takeLastWhile { it == pts.last() }.size - 1
             assertTrue("dist $dist hold ${held * dt}", held * dt >= SkydiveDriver.HOLD_MS - 1)
-            // 终点前最后一段比第一段慢(先快后慢)
+            // the last segment before the endpoint is slower than the first (fast then slow)
             val first = kotlin.math.abs(pts[1].second - pts[0].second)
             val lastMove = kotlin.math.abs(pts[15].second - pts[14].second)
             assertTrue(lastMove <= first)
@@ -105,7 +105,7 @@ class SkydiveTest {
         assertTrue(long > short)
     }
 
-    /** Cmd+空格(Mac 的 Spotlight)、主页键换成这块屏自己的桌面。 */
+    /** Cmd+Space (Mac's Spotlight) and the Home key are remapped to this screen's own desktop. */
     @Test fun cmdSpaceMeansSearch() = runBlocking {
         val screen = FakeScreen()
         val shown = mutableListOf<Boolean>()
@@ -116,16 +116,16 @@ class SkydiveTest {
         assertEquals(null, d.execute((SkydiveProtocol.parse(cmds(hotkey)) as ServerEvent.Commands).commands.single().command))
         assertEquals("unsupported_key", d.execute(Command.Hotkey("dictation")))
         assertEquals(listOf(true, false, true), shown)
-        // 任务的屏没有自己的桌面:如实说做不到,不去按会把用户主屏叫回桌面的主页键
+        // The task's screen has no desktop of its own: honestly report it can't, rather than pressing the Home key that would bring the user's main screen back to the desktop
         assertEquals("no_home_screen", SkydiveDriver(screen, 540, 1200, 1080, 2400).execute(Command.Press("home")))
-        // 桌面搜索框聚焦超时等失败原样回报给模型,不静默报成功
+        // Failures such as desktop search field focus timeout are reported to the model as-is, never silently reported as success
         val failing = SkydiveDriver(screen, 540, 1200, 1080, 2400) { ActionResult.Failed("search_focus_timeout") }
         assertEquals("search_focus_timeout", failing.execute(Command.Press("cmd+space")))
         assertEquals("search_focus_timeout", failing.execute(Command.Hotkey("spotlight")))
         assertTrue(screen.calls.isEmpty())
     }
 
-    /** 快捷键整个交给屏幕,Cmd 当 Ctrl;按不了就失败,绝不把字符当文字打进去。 */
+    /** Shortcuts are handed entirely to the screen, with Cmd treated as Ctrl; if it can't be pressed, fail — never type the characters in as text. */
     @Test fun shortcutsNeverBecomeText() = runBlocking {
         val chords = mutableListOf<Pair<Set<KeyModifier>, Int>>()
         val base = FakeScreen()
@@ -146,7 +146,7 @@ class SkydiveTest {
         assertEquals(listOf("type null null a", "type null null A", "type null null +", "type null null -", "back", "key 62"), base.calls)
     }
 
-    /** 真机上抓到的写法:组合键是 hold、press、release 三条,字符在 character 里。 */
+    /** As captured on a real device: a chord is three events — hold, press, release — and the character goes in character. */
     @Test fun heldKeysMakeShortcutsUntilReleased() = runBlocking {
         val chords = mutableListOf<Int>()
         val base = FakeScreen()
@@ -164,13 +164,13 @@ class SkydiveTest {
         assertEquals(listOf("type null null a"), base.calls)
         run(cmd, """{"type":"computer.press","key":"space"}""", release, cmd, """{"type":"computer.press","character":" "}""", release)
         assertEquals(listOf(true, true), searches)
-        // 按住之后被打断,release 没来:下一次按键不能变成快捷键
+        // Interrupted after hold, release never arrived: the next key press must not become a shortcut
         run(cmd); d.letGo(); run(a)
         assertEquals(listOf(29), chords)
-        // 松开键不是滑动,松开拖动才是
+        // Releasing a key is not a swipe; releasing a drag is
         run(cmd, release); assertEquals(false, d.releasedDrag)
         run("""{"type":"computer.drag"}""", """{"type":"computer.move","y":{"relative":-300}}""", release); assertEquals(true, d.releasedDrag)
-        // 当字符发来的换行是回车
+        // when the newline sent as a character is a carriage return
         base.calls.clear(); run("""{"type":"computer.press","character":"\n"}"""); assertEquals(listOf("key 66"), base.calls)
     }
 
@@ -194,13 +194,13 @@ class SkydiveTest {
         assertEquals("26.1301.5", SkydiveProtocol.parseClientVersion("""{"client_version":"26.1301.5","later":1}"""))
         assertEquals(null, SkydiveProtocol.parseClientVersion("""{"client_version":"x\ny"}"""))
         assertEquals(null, SkydiveProtocol.parseClientVersion("<html>"))
-        // 仓库里那份不能比内置的旧
+        // The copy in the repo must not be older than the built-in one
         val file = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.map { java.io.File(it, "docs/skydive-client.json") }.first { it.exists() }
         val published = SkydiveProtocol.parseClientVersion(file.readText())!!
         assertTrue(!SkydiveProtocol.isNewer(SkydiveProtocol.CLIENT_VERSION, published))
     }
 
-    /** 一个地址问不到就试下一个;不比现在新的不算;问到的记下来,下次直接用。 */
+    /** If one address fails, try the next; a version not newer than the current one doesn't count; remember what was found and use it directly next time. */
     @Test fun clientVersionFallsThroughMirrorsAndIsRemembered() = runBlocking {
         val server = MockWebServer()
         server.enqueue(MockResponse().setResponseCode(404))
@@ -217,7 +217,7 @@ class SkydiveTest {
         server.shutdown()
     }
 
-    /** 被拒时问到更新的版本号就换上再试一次;还被拒就算了,不来回试。 */
+    /** When refused, if asked for a newer version number, switch to it and retry once; if still refused, give up rather than retrying back and forth. */
     @Test fun refusedHandshakeRetriesOnceWithANewerVersion() = runBlocking {
         for (accepted in listOf(true, false)) {
             val server = MockWebServer()
@@ -261,12 +261,12 @@ class SkydiveTest {
         val req = server.takeRequest()
         assertEquals("Bearer tok", req.getHeader("Authorization"))
         assertEquals("acc", req.getHeader("ChatGPT-Account-ID"))
-        // 服务端按客户端版本放行,漏发或改名都会被当成没有权限
+        // The server gates access by client version; omitting or renaming the header is treated as lacking permission
         assertEquals(SkydiveProtocol.CLIENT_VERSION, req.getHeader("OAI-Client-Version"))
         assertTrue(req.body.readUtf8().contains("\"platform\":\"macos\""))
         assertEquals("answer", link.answer.await())
         assertTrue(link.sent[0].contains("input.text.append") && link.sent[0].contains("打开设置"))
-        // 先说明这是安卓手机:点了输入框直接打字,不会有键盘和光标
+        // First state that this is an Android phone: tapping the input field types directly, with no keyboard or text cursor
         assertTrue(link.sent[0].contains("Android phone") && link.sent[0].contains("no text cursor"))
         assertTrue(link.sent[1].contains("computer.command.results"))
         server.shutdown()
@@ -286,7 +286,7 @@ class SkydiveTest {
         server.shutdown()
     }
 
-    /** 首次未建屏时先 ensureDisplay 再 peek/open,拿到真实屏幕尺寸并正常开流执行指令。 */
+    /** On first run when no display exists yet, call ensureDisplay before peek/open to get the real screen size and start the stream normally to execute commands. */
     @Test fun sessionEnsuresDisplayBeforeOpeningAndReadsRealSize() = runBlocking {
         val server = MockWebServer()
         server.enqueue(MockResponse().setResponseCode(201).setBody("""{"session":{"id":"s1"},"transport":{"sdp":"answer"}}"""))
@@ -325,7 +325,7 @@ class SkydiveTest {
         server.shutdown()
     }
 
-    /** skydive_operate 首次未建屏时按 phone_unavailable 干净返回;可用后按需建屏并兼容已建屏正常路径。 */
+    /** skydive_operate returns cleanly with phone_unavailable when the display has not been created yet; once available, it creates the display lazily and also supports the normal path where the display already exists. */
     @Test fun skydiveOperateInitializesLazyDisplayAndReturnsPhoneUnavailableCleanly() = runBlocking {
         val fake = FakeScreen()
         var available = false
@@ -357,7 +357,7 @@ class SkydiveTest {
         val dispatcher = toolDispatcher(screen, skydive = port)
         val call = Part.ToolCall("c1", "skydive_operate", """{"goal":"打开设置"}""")
 
-        // 手机未就绪:不尝试开流,按既有 phone_unavailable 语义返回
+        // Phone not ready: do not attempt to start the stream; return per existing phone_unavailable semantics
         val unavailable = dispatcher.execute(call)
         assertEquals("false", unavailable.content["ok"]!!.jsonPrimitive.content)
         assertEquals("phone_unavailable", unavailable.content["error"]!!.jsonPrimitive.content)
@@ -366,7 +366,7 @@ class SkydiveTest {
         assertEquals(0, opens)
         assertFalse(displayReady)
 
-        // 首次未建屏可用:按需就绪虚拟屏并完成操作
+        // First time no display is available: bring up the virtual display on demand and complete the operation
         available = true
         val first = FakeLink().apply {
             messages.send(cmds("""{"type":"computer.click","x":10,"y":20}"""))
@@ -381,7 +381,7 @@ class SkydiveTest {
         assertEquals(1, opens)
         assertEquals(listOf("tapXY 20 40"), fake.calls)
 
-        // 已建屏正常路径回归
+        // Regression for the normal path when the screen is already established
         val second = FakeLink().apply { messages.send(cmds("""{"type":"computer.stop"}""")) }
         links += second
         val ok2 = dispatcher.execute(Part.ToolCall("c2", "skydive_operate", """{"goal":"继续操作"}"""))
@@ -418,7 +418,7 @@ class SkydiveLiveTest {
         override fun close() { messages.close() }
     }
 
-    /** 它做完不一定发 computer.stop:在做时一阵没有新指令,就回到「等你说」;停下之后它再发的指令不执行。 */
+    /** It doesn't necessarily send computer.stop when done: if no new instructions arrive for a while during work, it returns to "waiting for you to speak"; commands it sends after stopping are not executed. */
     @Test fun quietAfterWorkMeansDoneAndStopSkipsCommands() = kotlinx.coroutines.runBlocking {
         val server = okhttp3.mockwebserver.MockWebServer()
         server.enqueue(okhttp3.mockwebserver.MockResponse().setResponseCode(201).setBody("""{"session":{"id":"s"},"transport":{"sdp":"a"}}"""))
@@ -433,9 +433,9 @@ class SkydiveLiveTest {
         val live = SkydiveLive(port, screen, this, url = server.url("/sd").toString(), quietMs = 300)
         try {
             org.junit.Assert.assertTrue(live.start())
-            // 连上先发一条手机说明(点了输入框直接打字,不会有键盘和光标),然后才是用户的话
+            // On connect, first send a phone description (typing directly into the input box, no keyboard or cursor), then the user's words
             org.junit.Assert.assertTrue(link.sent[0].contains("Android phone") && link.sent[0].contains("no text cursor"))
-            // 让接收协程先进入空闲等待。没有任何服务端消息也要按时结束,下一轮仍能收指令。
+            // Let the receiving coroutine enter idle wait first. It must finish on time even with no server messages, and still receive commands in the next round.
             kotlinx.coroutines.yield()
             live.say("no response")
             kotlinx.coroutines.withTimeout(3000) { live.state.first { it == SkydiveLive.State.Idle(done = true) } }
@@ -503,8 +503,8 @@ class SkydiveLiveTest {
     }
 
     /**
-     * 取令牌时要刷新,刷新遇上断网、令牌接口 5xx 这类不是「要重新登录」的失败:按连不上处理(Ended/Failed、带着原因),
-     * 不能让异常从 start() 飞出去——实时操控页的 connect 协程没有异常处理器,飞出去就是崩溃(任务那条路外面有 ToolDispatcher 兜着)。
+     * When fetching the token a refresh is needed; if the refresh hits a failure that is not "must re-login" — such as no network or a 5xx from the token endpoint — treat it as a connection failure (Ended/Failed, with a reason),
+     * and the exception must not escape from start() — the realtime control page's connect coroutine has no exception handler, so escaping means a crash (the task path is guarded by ToolDispatcher outside).
      */
     @Test fun tokenRefreshFailureEndsAsFailedInsteadOfEscaping() = runBlocking {
         val port = object : SkydivePort {

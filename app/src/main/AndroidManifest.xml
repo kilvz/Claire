@@ -269,7 +269,7 @@
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Adding a small application (Design Draft §12.2): .mikaapp from "Open Mode" and "Share" of other Apps also accepts in-app import, directory download, and conversation attachments.
-   Only accept content:// addresses (reject file:// and Mika's own content providers in the code); show it to others first, click to add, and then install-->
+   Only accept content:// addresses (reject file:// and Claire's own content providers in the code); show it to others first, click to add, and then install-->
         <activity
             android:name=".miniapp.MiniAppImportActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
@@ -599,7 +599,7 @@
                 android:resource="@xml/miniapp_files" />
         </provider>
 
-        <!-- When using a network proxy, Mika's own update installation package: read-only and handed over to the system installer, not exported to the outside world, temporarily authorized during installation-->
+        <!-- When using a network proxy, Claire's own update installation package: read-only and handed over to the system installer, not exported to the outside world, temporarily authorized during installation-->
         <provider
             android:name=".about.UpdateFilesProvider"
             android:authorities="${applicationId}.updatefiles"

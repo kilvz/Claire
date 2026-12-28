@@ -66,7 +66,7 @@ class WebDownloadsTest {
         list().first { it.file == path }
     }
 
-    /** 没下完时把记下的失败原因一起报出来,偶发失败才看得出是哪一步、什么错。 */
+    /** When not finished, report the recorded failure reason too, so intermittent failures reveal which step failed and what error occurred. */
     private fun assertDone(info: DownloadInfo, note: String = "") =
         assertEquals("${note}error=${info.error}", "done", info.status)
 
@@ -163,8 +163,8 @@ class WebDownloadsTest {
     }
 
     /**
-     * 后台下载的出错分支会记一行 android.util.Log:单元测试里它不能抛(见测试源码里的 android/util/Log.java),
-     * 否则异常漏出协程,这条下载永远停在 running,还会算到同进程后面某个测试头上。
+     * The error branch of background downloads logs a line via android.util.Log: in unit tests it must not throw (see android/util/Log.java in the test sources),
+     * otherwise the exception escapes the coroutine, this download stays in running forever, and it gets blamed on some later test in the same process.
      */
     @Test
     fun unexpectedErrorInBackgroundDownloadIsRecordedAsFailed() {
@@ -176,7 +176,7 @@ class WebDownloadsTest {
         assertTrue(info.error, info.error.orEmpty().contains("IllegalStateException"))
     }
 
-    /** 只有 TLS / 握手一类的错误才改由页面去取,而且换路前地址规则照样过;普通连不上不换。 */
+    /** Only TLS / handshake-type errors fall back to fetching via the page, and the address rules are still enforced before switching; ordinary connection failures do not switch. */
     @Test
     fun pageFallbackOnlyForTlsFailures() {
         val host = "127.0.0.1"
@@ -305,7 +305,7 @@ class WebDownloadsTest {
         server.enqueue(MockResponse().setResponseCode(301).setHeader("Location", "http://127.0.0.1:1/x"))
         val d = downloads()
         val a = d.awaitDone(d.start(server.url("/a.bin").toString(), "UA", null, null, null))
-        // 错误里写明被拦的是哪个地址
+        // the error states which address was blocked
         assertTrue(a.error, a.error.orEmpty().startsWith("blocked_redirect") && "192.168.1.1" in a.error.orEmpty())
         val b = d.awaitDone(d.start(server.url("/b.bin").toString(), "UA", null, null, null))
         assertTrue(b.error, b.error.orEmpty().startsWith("blocked_redirect") && "127.0.0.1" in b.error.orEmpty())

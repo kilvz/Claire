@@ -21,7 +21,7 @@ import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 标准通话的前台:「嘴上答应了却没开工」的检查问哪个模型(#1345 之后聊天页用轻量模型,通话这里以前没传,用的是思考模型)。 */
+/** Foreground of a standard call: which model is asked to check "promised but never started" (after #1345 the chat page uses the light model; the call path never passed it before and used the thinking model). */
 class CascadeEngineJudgeTest {
     private val engine = CascadeEngine(
         ContextWrapper(null),
@@ -31,7 +31,7 @@ class CascadeEngineJudgeTest {
     private val promise = listOf(Part.Text("好的，我这就去打开它处理。"))
     private val dispatch = listOf(Part.ToolCall("c1", DeskTools.DISPATCH, """{"words":"打开它","title":"处理"}"""))
 
-    // 应用内通话里思考模型只承诺、没派单:判词向轻量模型要;思考模型被问的三轮(承诺、退回后派出、派出后收尾)都不是来要判词的
+    // In an in-app call the thinking model only promises and never dispatches: the verdict is requested from the light model; the three rounds where the thinking model is asked (promise, dispatch after being sent back, wrap-up after dispatch) are not asking for a verdict
     @Test fun promiseWithoutStartingIsJudgedByTheLightModel() = runBlocking {
         val think = Scripted(promise, dispatch, listOf(Part.Text("")))
         val light = Judge("STARTED_NOTHING")
@@ -42,7 +42,7 @@ class CascadeEngineJudgeTest {
         assertEquals(LlmBrain.NOT_STARTED_NOTE, think.seen[1].last().parts.filterIsInstance<Part.Text>().joinToString("") { it.text })
     }
 
-    // 没配轻量模型:思考模型自己判,和改动前一样(承诺、判词、派出、收尾四轮)
+    // No light model configured: the thinking model judges by itself, same as before the change (four rounds: promise, verdict, dispatch, wrap-up)
     @Test fun withoutALightModelTheThinkModelJudgesItself() = runBlocking {
         val think = Scripted(promise, listOf(Part.Text("STARTED_NOTHING")), dispatch, listOf(Part.Text("")))
         val ctx = ToolRecorder()
@@ -53,7 +53,7 @@ class CascadeEngineJudgeTest {
         assertEquals(listOf(DeskTools.DISPATCH), ctx.calls)
     }
 
-    /** 按顺序给出几轮回复的假模型(非流式);用完后一直重复最后一轮。 */
+    /** Fake model that returns several rounds of replies in order (non-streaming); repeats the last round once exhausted. */
     private class Scripted(vararg val replies: List<Part>) : ChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
         val seen = mutableListOf<List<Message>>()
@@ -63,7 +63,7 @@ class CascadeEngineJudgeTest {
         }
     }
 
-    /** 判断「答应了却没开工」的假模型:记下被问了几次,回固定的判词。 */
+    /** Fake model for judging "promised but never started work": records how many times it was asked and returns a fixed verdict. */
     private class Judge(val verdict: String) : ChatModel {
         override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8000, reasoning = false)
         var asked = 0

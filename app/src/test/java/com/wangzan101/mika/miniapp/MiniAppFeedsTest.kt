@@ -31,7 +31,7 @@ import org.junit.rules.TemporaryFolder
 import java.time.ZoneOffset
 import kotlin.random.Random
 
-/** 开关数据来源（设计稿 §9.1）：真的存储，排计划、撤计划换成记下来的假函数。 */
+/** Toggle data source (design spec §9.1): real storage; scheduling and cancelling are replaced with recorded fake functions. */
 class MiniAppFeedsTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -63,7 +63,7 @@ class MiniAppFeedsTest {
         assertTrue(switch.enable(app, "daily", emptyList()).isSuccess)
 
         val def = scheduled.single()
-        // 照 TriggerDefinition 的 init 再造一遍：不抛
+        // Rebuild once more following TriggerDefinition's init: must not throw
         val again = def.copy()
         assertEquals(def, again)
         assertEquals(app, def.miniappId)
@@ -90,7 +90,7 @@ class MiniAppFeedsTest {
         assertEquals(FeedState(enabled = true, apps = listOf("com.example.courier")), store.entry(app)!!.feeds["notice"])
     }
 
-    /** 回退到别的版本后：开着的数据来源按那一版重新排计划，那一版没有的关掉（绑定的应用留着）。 */
+    /** After rolling back to another version: enabled feeds are rescheduled per that version, and ones missing there are turned off (bound apps are kept). */
     @Test fun resyncReplansEnabledFeedsAndTurnsOffMissingOnes() {
         val app = priceWatch()
         switch.enable(app, "daily", emptyList())
@@ -104,8 +104,8 @@ class MiniAppFeedsTest {
     }
 
     /**
-     * 存了新版本（设计稿 §11.3）：保存经 [MiniAppSaver] 的回调重排——开着的按新清单换时间，
-     * 新清单删掉的关掉、撤计划，新加的、没开过的照旧关着。
+     * Saving a new version (design doc §11.3): saving reschedules via the [MiniAppSaver] callback — enabled ones get new times per the new list,
+     * ones removed from the new list are turned off and unscheduled; newly added ones that were never enabled stay off.
      */
     @Test fun savingANewVersionReplansEnabledFeeds() = runBlocking {
         val app = priceWatch()
@@ -171,17 +171,17 @@ class MiniAppFeedsTest {
         val app = priceWatch()
         switch.enable(app, "daily", emptyList())
         switch.enable(app, "cheaper", emptyList())
-        // 另一个小应用的计划不动
+        // Another mini app's schedule is left untouched
         val other = priceWatch()
         switch.enable(other, "daily", emptyList())
-        // 登记里丢了一条（比如旧版本写坏了）：按计划上的 miniappId 也能找到
+        // One entry is missing from the registry (e.g. an old version wrote it wrong): it can still be found by the miniappId on the schedule
         store.update(app) { it.copy(feeds = it.feeds - "cheaper") }
 
         switch.removeAll(app)
         assertEquals(setOf("feed-1", "feed-2"), removed.toSet())
         assertTrue(store.entry(app)!!.feeds.values.none { it.enabled || it.triggerId != null })
 
-        // 小应用已经删掉了也照样撤
+        // Even if the mini app has already been deleted, it is still revoked
         switch.enable(app, "daily", emptyList())
         store.delete(app)
         switch.removeAll(app)
@@ -190,7 +190,7 @@ class MiniAppFeedsTest {
     }
 
     @Test fun indexGoesToPresentSourcesAndFeedRunsOnly() {
-        // 设计稿 §10.2：用户在场的来源全给；数据来源的 Run 给自己那个；定时、子任务、条件检查不给
+        // Design doc §10.2: all sources where the user is present are given; a data-source Run gets its own; scheduled, subtask, and condition checks get none
         assertTrue(MiniApps.indexWanted(RunOrigin.Ui, null, conditionCheck = false))
         assertTrue(MiniApps.indexWanted(RunOrigin.Channel, null, conditionCheck = false))
         assertTrue(MiniApps.indexWanted(RunOrigin.Mcp, null, conditionCheck = false))
@@ -201,7 +201,7 @@ class MiniAppFeedsTest {
     }
 
     @Test fun taskGetsMiniAppToolsUnlessItIsAConditionCheck() {
-        // 条件检查只读、只看条件，不装小应用工具；其余任务（含子任务、定时）都装
+        // Condition checks are read-only and only look at conditions, so they don't get mini-app tools; all other tasks (including subtasks and scheduled tasks) do
         assertFalse(MiniApps.toolsWanted(conditionCheck = true))
         assertTrue(MiniApps.toolsWanted(conditionCheck = false))
     }

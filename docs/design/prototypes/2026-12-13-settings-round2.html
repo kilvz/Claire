@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>设置第二轮：分层和定成默认 · demo</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Settings round 2: layering and set as default · demo</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tag */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -65,25 +65,25 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .rules{display:flex;gap:14px;max-width:1100px;margin-bottom:16px}.rules div{flex:1;background:#fff;border-radius:16px;padding:14px 16px;font-size:13px;line-height:1.7;color:#5F6068}.rules b{display:block;color:#1C1C1E;font-size:14px;margin-bottom:4px;font-weight:600}
 .keep{max-width:1100px;font-size:13px;line-height:1.8;color:#5F6068;background:#fff;border-radius:16px;padding:14px 18px}.keep b{color:#1C1C1E;font-weight:600}
 </style></head><body>
-<h1>设置第二轮：哪些分层，哪些直接定成默认</h1>
-<div class="lead">把剩下的设置页逐页盘了一遍（每一项的默认值、实际作用都对过代码）。左边是现在，右边是改后。紫色收进本页的「高级设置」，黄色直接定成默认、不再给选项，红色删掉。图标和示例值是示意。</div>
+<h1>Settings round 2: what gets layered, what becomes the default</h1>
+<div class="lead">Went through the remaining settings pages one by one (checked each item's default value and actual effect against the code). Left is now, right is after. Purple moves into 'Advanced settings' on this page, yellow becomes the default with no option offered, red is removed. Icons and sample values are illustrative.</div>
 <div class="rules">
-<div><b>留在第一层</b>不做就用不了的，和只有用户自己能答的：开不开、用哪家、读哪些 App、花多少、存不存。</div>
-<div><b>收进本页的高级设置</b>不设也能正常用、设的是「怎么调」的：透明度、时长、张数、节奏、上限。一项不删，想调的人找得到。</div>
-<div><b>定成默认 / 删掉</b>只有两种情况：调了也看不出区别，或者根本没有人会选另一个值。这一轮确定的只有 3 项，其余拿不准的都放高级设置，不硬删。</div>
+<div><b>Stays at the first level</b>Things you can't use without setting, and things only the user can answer: on or off, which provider, which apps to read, how much to spend, whether to store.</div>
+<div><b>Moved into Advanced settings on this page</b>Works fine without setting them; they control 'how it's tuned': opacity, duration, count, pacing, limits. Nothing is removed — anyone who wants to tune it can find it.</div>
+<div><b>Set as default / removed</b>Only two cases: tuning it makes no visible difference, or nobody would ever pick the other value. Only 3 items are settled this round; anything uncertain goes into Advanced settings rather than being forcibly removed.</div>
 </div>
-<div class="legend"><span><i class="dot dev"></i>收进本页的「高级设置」</span><span><i class="dot def"></i>定成默认，不再给选项</span><span><i class="dot del"></i>删掉</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的行</span></div>
+<div class="legend"><span><i class="dot dev"></i>Moved into 'Advanced settings' on this page</span><span><i class="dot def"></i>Set as default, no longer an option</span><span><i class="dot del"></i>Removed</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New row</span></div>
 <div class="total" id="total"></div>
 <div class="toc" id="toc"></div>
 <div id="root"></div>
-<section><h2>看过了，这一轮不动的</h2><div class="keep">
-<b>设置首页</b>：5 组 17 行，每一行都是一个功能的入口，不动。<br>
-<b>通知、记忆、人格、应用访问、暂停 Mika、备份与数据</b>：每一项用户都看得懂，也都是用户自己的决定（记不记、读不读、怎么称呼）。<br>
-<b>服务商、语音服务、网页搜索</b>：表单已经按选的预设只出需要填的字段，没有多余项。<br>
-<b>连接电脑、消息渠道、内置助手、设置 › 高级、文件与计算环境、插件</b>：是用户要自己接的功能，开关都是授权类的（默认关），不藏。<br>
-<b>AI 电话</b>：接哪些来电、等几秒、开场白、录不录音，全是用户自己的决定。<br>
-<b>语音输入</b>：只有「故障转移链」一行算高级，为一行单开一页不值得，不动。<br>
-<b>开发者选项</b>：正式版里本来就不显示，不算用户设置。
+<section><h2>Reviewed, unchanged this round</h2><div class="keep">
+<b>Settings home</b>: 5 groups, 17 rows, each row is an entry point to a feature — unchanged.<br>
+<b>Notifications, memory, persona, app access, pause Claire, backup & data</b>: every item is understandable to the user and is the user's own decision (whether to remember, whether to read, how to address them).<br>
+<b>Providers, voice services, web search</b>: the forms already show only the fields needed for the selected preset, with no extra items.<br>
+<b>Connect to computer, messaging channels, built-in assistant, Settings › Advanced, file and compute environment, plugins</b>: these are features the user connects themselves; the switches are all authorization-type (off by default) and are not hidden.<br>
+<b>AI calls</b>: which calls to answer, how many seconds to wait, the greeting, whether to record — all are the user's own decisions.<br>
+<b>Voice input</b>: only the "failover chain" row counts as advanced; a separate page for one row isn't worth it, so leave it as is.<br>
+<b>Developer options</b>: not shown in release builds anyway, so not a user setting.
 </div></section>
 <script>
 const IC={
@@ -136,120 +136,120 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, note]
+   type: nav value+chevron | val read-only value | on/off switch | radio selected | radio0 unselected | act action | danger red text
+   destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
-const ADV=(sub)=>({rows:[r('more','高级设置',sub,'nav','','new','')]});
+const ADV=(sub)=>({rows:[r('more','Advanced settings',sub,'nav','','new','')]});
 const PAGES=[
-{id:'capsule',title:'悬浮胶囊',h:'悬浮胶囊',
- note:'用户要决定的只有三件事：要不要胶囊、点开后放什么、要不要设成默认助理。透明度、大小、什么时候躲起来是「怎么调」，默认值已经够用，收进高级设置。',
+ {id:'capsule',title:'Floating capsule',h:'Floating capsule',
+  note:'There are only three things the user needs to decide: whether to have a capsule, what appears when it is tapped, and whether to set it as the default assistant. Opacity, size, and when it hides are "how to tune it" — the defaults are good enough, so tuck them into Advanced settings.',
  groups:[
- {rows:[r('','关闭','只用通知','radio0'),r('','有任务时显示','有任务在跑或等你时出现，做完几秒后消失','radio0'),r('','一直显示','没有任务时也留一颗 Mika 图标','radio')]},
- {rows:[r('apps','点开胶囊后的入口','','nav')]},
- {l:'样子',f:'dev',n:'',rows:[r('sun','静置不透明度','','val','40%'),r('cube','卡片大小','','val','标准')]},
- {rows:[r('pin','贴边自动隐藏','','off','','dev',''),r('phone','全屏时隐藏胶囊','','off','','dev',''),r('plus','允许添加到快捷设置','','off','','dev','')]},
- {l:'不用胶囊也能叫出 Mika',rows:[r('spark','设为默认数字助理','','nav','未设置')]},
- ADV('样子、自动隐藏、快捷设置')
+  {rows:[r('','Off','Notifications only','radio0'),r('','Show when a task is active','Appears while a task is running or waiting for you, and disappears a few seconds after it finishes','radio0'),r('','Always show','Keeps a Claire icon even when there are no tasks','radio')]},
+  {rows:[r('apps','Entry point when the capsule is tapped','','nav')]},
+  {l:'Appearance',f:'dev',n:'',rows:[r('sun','Idle opacity','','val','40%'),r('cube','Card size','','val','Standard')]},
+  {rows:[r('pin','Auto-hide at screen edge','','off','','dev',''),r('phone','Hide capsule in full screen','','off','','dev',''),r('plus','Allow adding to Quick Settings','','off','','dev','')]},
+  {l:'Summon Claire without the capsule',rows:[r('spark','Set as default digital assistant','','nav','Not set')]},
+  ADV('Appearance, auto-hide, quick settings')
  ]},
-{id:'limits',title:'用量和上限',h:'任务运行 › 用量和上限',
- note:'用户关心的是「会不会花太多」：Token 预算、步数、要不要看到费用。运行时长、文件和工作区大小是保护手机的上限，默认值正常用碰不到，收进高级设置。',
+ {id:'limits',title:'Usage and limits',h:'Task runs › Usage and limits',
+  note:'What users worry about is "will it cost too much": token budget, step count, whether to show costs. Run duration, file and workspace size are limits that protect the phone; normal use never hits the defaults, so they go under advanced settings.',
  groups:[
  {rows:[
-  r('list','每个任务的步数上限','','nav','不限制'),
-  r('moon','定时任务最长运行时间','','nav','不限制','dev',''),
-  r('terminal','每个任务的沙箱时间上限','','nav','30 分钟','dev',''),
-  r('chart','每个任务的 Token 预算','','nav','不限制'),
-  r('folder','单个上传文件上限','','nav','200 MB','dev',''),
-  r('data','单个工作区上限','','nav','4 GB','dev','')]},
- {rows:[r('wallet','显示任务费用','','off')]},
- ADV('运行时长、文件和工作区大小')
+   r('list','Step limit per task','','nav','No limit'),
+   r('moon','Max run time for scheduled tasks','','nav','No limit','dev',''),
+   r('terminal','Sandbox time limit per task','','nav','30 minutes','dev',''),
+   r('chart','Token budget per task','','nav','No limit'),
+   r('folder','Max size per uploaded file','','nav','200 MB','dev',''),
+   r('data','Max size per workspace','','nav','4 GB','dev','')]},
+  {rows:[r('wallet','Show task cost','','off')]},
+  ADV('Run duration, files and workspace size')
  ]},
-{id:'image',title:'图片模型',h:'模型 › 图片模型',
- note:'要用户做的是：开不开、用哪家、哪个模型、存不存相册。接口选了服务商就自动带出来，只有中转站才需要手动改；张数上限、改图、保存前询问是细调。「每次生成前先问我」这个开关现在没有接任何功能，拨了也不起作用，直接删掉。',
+{id:'image',title:'Image model',h:'Models › Image model',
+  note:'What the user needs to decide: on or off, which provider, which model, whether to save to the gallery. The API is filled in automatically once a provider is chosen; only relay stations need manual changes. The image limit, editing, and asking before saving are fine-tuning. The "Ask me before each generation" switch is not wired to anything right now — flipping it does nothing, so just remove it.',
  groups:[
- {rows:[r('image','允许 Mika 生成图片','','off')]},
- {l:'服务商',rows:[r('','OpenAI','api.openai.com','radio'),r('','Gemini','generativelanguage.googleapis.com','radio0')]},
- {rows:[r('','模型','','nav','gpt-image-1')]},
- {l:'接口',f:'dev',n:'选了服务商自动带出',rows:[r('','OpenAI Images','','radio'),r('','Gemini 图像','','radio0')]},
- {rows:[r('','能用参考图改图','','on','','dev','')]},
- {l:'上限与保存',rows:[
-  r('','每个任务最多几张','','nav','8','dev',''),
-  r('','允许保存到相册','保存写入 Pictures/Mika','on'),
-  r('','每次保存前先问我','','off','','dev',''),
-  r('','每次生成前先问我','','off','','del','开关没有接任何功能')]},
- {rows:[r('','生成一张测试图','','act')]},
- ADV('接口、改图、张数上限等')
+  {rows:[r('image','Allow Claire to generate images','','off')]},
+  {l:'Provider',rows:[r('','OpenAI','api.openai.com','radio'),r('','Gemini','generativelanguage.googleapis.com','radio0')]},
+  {rows:[r('','Model','','nav','gpt-image-1')]},
+  {l:'API',f:'dev',n:'Filled in automatically once a provider is chosen',rows:[r('','OpenAI Images','','radio'),r('','Gemini Images','','radio0')]},
+  {rows:[r('','Allow editing with reference images','','on','','dev','')]},
+  {l:'Limits and saving',rows:[
+   r('','Max images per task','','nav','8','dev',''),
+   r('','Allow saving to gallery','Saves to Pictures/Claire','on'),
+   r('','Ask me before each save','','off','','dev',''),
+   r('','Ask me before each generation','','off','','del','This switch is not wired to anything')]},
+  {rows:[r('','Generate a test image','','act')]},
+  ADV('API, image editing, image count limits, etc.')
  ]},
-{id:'video',title:'视频模型',h:'模型 › 视频模型',
- note:'第一层只留开不开、用哪家、哪个模型。时长、个数、比例、清晰度是生成时的默认值，已经有合理的默认（5 秒、1 个、16:9、720p），收进高级设置。',
+ {id:'video',title:'Video models',h:'Models › Video models',
+  note:'The first level only keeps whether it is on, which provider, and which model. Duration, count, aspect ratio, and resolution are generation defaults; reasonable defaults already exist (5 seconds, 1, 16:9, 720p), so they go under Advanced settings.',
  groups:[
- {rows:[r('video','允许 Mika 生成视频','每次生成都会由服务商计费','off')]},
- {l:'服务商',rows:[r('','Gemini','generativelanguage.googleapis.com','radio')]},
- {rows:[r('','模型','','nav','veo-3'),r('','时长（秒）','','nav','5','dev',''),r('','每个任务最多几个视频','','nav','1','dev','')]},
- {l:'画面比例',f:'dev',n:'',rows:[r('','16:9','','radio'),r('','9:16','','radio0')]},
- {l:'清晰度',f:'dev',n:'',rows:[r('','720p','','radio'),r('','1080p','','radio0')]},
- ADV('默认时长、个数、比例、清晰度')
+  {rows:[r('video','Allow Claire to generate videos','Each generation is billed by the provider','off')]},
+  {l:'Provider',rows:[r('','Gemini','generativelanguage.googleapis.com','radio')]},
+  {rows:[r('','Model','','nav','veo-3'),r('','Duration (seconds)','','nav','5','dev',''),r('','Max videos per task','','nav','1','dev','')]},
+  {l:'Aspect ratio',f:'dev',n:'',rows:[r('','16:9','','radio'),r('','9:16','','radio0')]},
+  {l:'Resolution',f:'dev',n:'',rows:[r('','720p','','radio'),r('','1080p','','radio0')]},
+  ADV('Default duration, count, aspect ratio, resolution')
  ]},
-{id:'callmode',title:'通话方式',h:'模型 › 通话方式',
- note:'用户要选的是用哪种方式通话、听想说各用谁。「静音多久算说完」「开口就停下」「多久自动挂断」是通话手感的细调，默认值（1.5 秒、开、5 分钟）不用动也能正常通话。',
+ {id:'callmode',title:'Call mode',h:'Models › Call mode',
+  note:'What users need to choose is which call method to use and which model handles listening, thinking, and speaking. How long silence counts as done speaking, stop when speaking starts, and how long until auto hang-up are fine-tuning for the call feel; the defaults (1.5 seconds, on, 5 minutes) allow normal calls without changes.',
  groups:[
- {rows:[r('','标准（推荐）','听 → 想 → 说，三步各用一个模型','radio'),r('','实时（高级）','一个实时模型直接听和说','radio0')]},
- {l:'标准方式的三步',rows:[r('mic','听','SenseVoice Small','nav'),r('spark','想','轻量模型','nav'),r('mute','说','系统朗读 · 默认','nav')]},
- {l:'对话节奏',f:'dev',n:'',rows:[r('','对方说完的判断','静音 1.5 秒没有新字就算说完','val','1.5 秒'),r('','对方开口就停下','Mika 说话时对方说了话，就停下来听','on')]},
- {l:'自动挂断',f:'dev',n:'',rows:[r('','2 分钟','','radio0'),r('','5 分钟','','radio'),r('','10 分钟','','radio0'),r('','自定义','','radio0'),r('','不自动挂断','','radio0')]},
- ADV('对话节奏、自动挂断')
+{rows:[r('','Standard (Recommended)','Listen → Think → Speak, one model for each of the three steps','radio'),r('','Realtime (Advanced)','One realtime model listens and speaks directly','radio0')]},
+{l:'Three steps in Standard mode',rows:[r('mic','Listen','SenseVoice Small','nav'),r('spark','Think','Lightweight model','nav'),r('mute','Speak','System speech · Default','nav')]},
+{l:'Conversation pacing',f:'dev',n:'',rows:[r('','Detecting when the other person has finished','After 1.5 seconds of silence with no new words, considered finished','val','1.5 seconds'),r('','Stop when the other person speaks','When Claire is speaking and the other person talks, stop and listen','on')]},
+{l:'Auto hang up',f:'dev',n:'',rows:[r('','2 minutes','','radio0'),r('','5 minutes','','radio'),r('','10 minutes','','radio0'),r('','Custom','','radio0'),r('','Never auto hang up','','radio0')]},
+ADV('Conversation pacing, auto hang up')
  ]},
-{id:'mcp',title:'自定义服务器',h:'MCP 服务器 › 自定义服务器',
- note:'接一个 MCP 服务器，绝大多数人只需要填名称、地址、令牌。这张表单本来就有一个折叠的「高级」，把请求头、允许的工具、只读注解、本机 HTTP 这 4 项也收进去，不用新加页面。',
+{id:'mcp',title:'Custom server',h:'MCP servers › Custom server',
+  note:'Connect an MCP server — most people only need to fill in the name, address, and token. This form already has a collapsible "Advanced" section; fold these 4 items into it too — request headers, allowed tools, read-only annotations, and local HTTP — no need to add a new page.',
  groups:[
  {rows:[
-  r('','名称','','val','我的服务器'),
-  r('','连接方式','HTTP / SSE / 本机进程','val','HTTP'),
-  r('','服务器地址','','val','https://…'),
-  r('','访问令牌（可选）','','val','••••'),
-  r('','使用 OAuth 2.1 登录','','off'),
-  r('','允许本机/局域网 HTTP','','off','','dev',''),
-  r('','请求头','','nav','','dev',''),
-  r('','允许的工具','留空为全部','val','全部','dev',''),
-  r('','信任服务端的只读注解','','off','','dev',''),
-  r('','高级','连接超时、结果预览长度、成本预算','nav','','chg','这 4 项收进这里')]},
- {rows:[r('','保存并测试','','act')]}
+r('','Name','','val','My server'),
+r('','Connection type','HTTP / SSE / Local process','val','HTTP'),
+r('','Server address','','val','https://…'),
+r('','Access token (optional)','','val','••••'),
+  r('','Sign in with OAuth 2.1','','off'),
+  r('','Allow local/LAN HTTP','','off','','dev',''),
+  r('','Request headers','','nav','','dev',''),
+  r('','Allowed tools','Leave empty for all','val','All','dev',''),
+  r('','Trust server read-only annotations','','off','','dev',''),
+  r('','Advanced','Connect timeout, result preview length, cost budget','nav','','chg','These 4 items moved here')]},
+  {rows:[r('','Save and test','','act')]}
  ]},
-{id:'proactive',title:'读取通知',h:'读取通知',
- note:'第一层是：开不开、读哪些 App、任务里怎么用、Mika 从通知里知道了什么。敏感类推断（默认关）、每日 Token 上限、诊断收进高级设置。',
+ {id:'proactive',title:'Read notifications',h:'Read notifications',
+  note:'The first layer is: whether it is on, which apps are read, how it is used in tasks, and what Claire knows from notifications. Sensitive-category inference (off by default), daily Token limit, and diagnostics go into advanced settings.',
  groups:[
- {rows:[r('bell','开启','','on')]},
- {rows:[r('info','值得提醒（3）','看过 12 · 没看就处理了 4','nav')]},
- {rows:[r('apps','读哪些 App','微信、短信','nav','6 个')]},
- {l:'用法',rows:[r('chats','任务里可以问通知','比如「今天微信谁找过我」','on'),r('route','自动把今天的消息带进任务','','off')]},
- {l:'更多',rows:[
-  r('book','Mika 知道了什么','话题 8 · 联系人 5','nav'),
-  r('shield','敏感类推断','','off','','dev',''),
-  r('chart','主动能力每日 Token 上限','','nav','20 万','dev',''),
-  r('wrench','诊断','','nav','','dev','')]},
- ADV('敏感类推断、每日 Token 上限、诊断')
+  {rows:[r('bell','On','','on')]},
+  {rows:[r('info','Worth a reminder (3)','Viewed 12 · Handled without viewing 4','nav')]},
+  {rows:[r('apps','Which apps to read','WeChat, Messages','nav','6')]},
+  {l:'Usage',rows:[r('chats','Ask about notifications in tasks','e.g. "Who messaged me on WeChat today"','on'),r('route','Auto-include today\'s messages in tasks','','off')]},
+  {l:'More',rows:[
+   r('book','What Claire knows','Topics 8 · Contacts 5','nav'),
+   r('shield','Sensitive inference','','off','','dev',''),
+   r('chart','Daily Token limit for proactive features','','nav','200k','dev',''),
+   r('wrench','Diagnostics','','nav','','dev','')]},
+  ADV('Sensitive inference, daily Token limit, diagnostics')
  ]},
-{id:'skin',title:'语言与外观',h:'语言与外观（设了背景图之后）',
- note:'遮罩浓度的可调范围只有 75%–92%，拉到头也几乎看不出差别，是我们该定的事：固定为现在的默认 82%，滑块去掉。其余几项看得出区别，保留。',
+ {id:'skin',title:'Language & appearance',h:'Language & appearance (after setting a background image)',
+  note:'The scrim opacity range is only 75%–92%, and even dragged to the ends you can barely see a difference — this is our call to make: fix it at the current default of 82% and remove the slider. The other items do show a difference, so keep them.',
  groups:[
- {l:'图片',rows:[
-  r('image','背景图片','','nav','换一张'),
-  r('','遮罩浓度','','val','82%','def','固定为 82%'),
-  r('','图片位置','','nav'),
-  r('','模糊','','val','轻微'),
-  r('','强调色跟随图片','','on'),
-  r('','换回纯色背景','','act'),
+  {l:'Image',rows:[
+   r('image','Background image','','nav','Change'),
+   r('','Scrim opacity','','val','82%','def','Fixed at 82%'),
+  r('','Image position','','nav'),
+  r('','Blur','','val','Slight'),
+  r('','Accent color follows image','','on'),
+  r('','Switch back to solid color background','','act'),
   r('','Logo','','nav')]}
  ]},
-{id:'dirs',title:'文件夹',h:'手机操作 › 文件夹',
- note:'「导入手机文件」默认开着，而且每次都是你自己从手机里挑文件，Mika 并不能自己翻。这个开关没有人需要关，固定为开，开关去掉。',
+ {id:'dirs',title:'Folders',h:'Phone actions › Folders',
+  note:'"Import phone files" is on by default, and every time you pick the files yourself from your phone — Claire cannot browse on its own. Nobody needs to turn this off, so fix it to on and remove the switch.',
  groups:[
- {rows:[r('folder','导入手机文件','聊天和任务里能从手机存储挑文件','on','','def','固定为开')]},
- {l:'Mika 能读的文件夹',rows:[r('folder','Alarms','包含子目录','nav','可读取'),r('plus','添加文件夹','','act'),r('edit','手动填写路径','','nav')]}
+  {rows:[r('folder','Import phone files','Pick files from phone storage in chats and tasks','on','','def','Fixed to on')]},
+  {l:'Folders Claire can read',rows:[r('folder','Alarms','Includes subfolders','nav','Readable'),r('plus','Add folder','','act'),r('edit','Enter path manually','','nav')]}
  ]}
 ];
-const TAGTXT={del:'删',dev:'收进高级设置',def:'定成默认',move:'挪走',chg:'改',new:'新'};
+ const TAGTXT={del:'Del',dev:'Move to advanced settings',def:'Set as default',move:'Move away',chg:'Change',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -262,7 +262,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(x.t)}</div>${x.s?`<div class="sub">${esc(x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -272,7 +272,7 @@ function phone(p,after){
  let h=`<div class="phone${p.sheet?' dim':''}"><div class="status"></div>`;
  if(!p.sheet)h+=`<div class="bar">${BACK}<b>${esc(p.title)}</b></div>`;
  if(after&&p.gone)return h+`<div class="gone"><b>${esc(p.gone[0])}</b>${esc(p.gone[1])}</div></div>`;
- if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}搜索设置</div>`;
+  if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}Search settings</div>`;
  if(p.state)h+=`<div class="statecard"><b>${p.state[0]}</b><span>${p.state[1]}</span></div>`;
  if(p.sheet)h+='<div class="sheet"><div class="grab"></div>';
  for(const g of p.groups){
@@ -292,7 +292,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+ html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

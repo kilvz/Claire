@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>网页版 AI 连接 Mika（远程网关 OAuth）</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Web AI connection to Claire (remote gateway OAuth)</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -42,7 +42,7 @@ h2{font-size:16px;font-weight:600;margin-bottom:4px}
 .mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#5F6068;word-break:break-all}
 .hl{outline:2px dashed #E5484D;outline-offset:2px;border-radius:16px}
 .tag{font-size:11px;color:#E5484D;font-weight:600;padding:8px 8px 0}
-/* 浏览器 */
+/* Browser */
 .browser{width:420px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.08)}
 .bar{height:38px;background:#EDEDF0;display:flex;align-items:center;gap:8px;padding:0 12px}
 .dot{width:10px;height:10px;border-radius:5px;background:#D5D5DA}
@@ -66,7 +66,7 @@ h2{font-size:16px;font-weight:600;margin-bottom:4px}
 .done{text-align:center;padding:40px 10px}
 .done .ok{width:44px;height:44px;border-radius:22px;background:#1C1C1E;margin:0 auto 14px;display:flex;align-items:center;justify-content:center}
 .done .ok svg{stroke:#fff;width:22px;height:22px;fill:none;stroke-width:2.2}
-/* 流程 */
+/* Flow */
 .steps{display:flex;gap:14px;flex-wrap:wrap;max-width:1000px}
 .step{background:#fff;border-radius:14px;padding:14px 16px;width:230px;font-size:13px;line-height:1.6}
 .step b{display:block;font-size:12px;color:#8A8B93;font-weight:600;margin-bottom:4px}
@@ -83,127 +83,127 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </defs></svg>
 
-<h1>网页版 AI 连接 Mika：claude.ai、ChatGPT 加一个连接器就能用</h1>
-<p class="lead">现在经远程网关连 Mika，客户端得能在配置里填 <code>Authorization</code> 请求头。claude.ai、ChatGPT、手机上的 Claude App 这些网页版 AI 填不了，只认「授权登录」（OAuth）：添加连接器时弹出一个网页，用户点允许，它自己拿到钥匙。<br>
-改后：网关地址 <code>https://你的域名/mcp</code> 直接填进这些 AI 的「添加连接器」。弹出的授权页由手机上的 Mika 提供（网关只转发），输入手机上显示的 6 位授权码就连上了。授权码用一次就换。授权过的 AI 列在手机上，可以单个移除或全部撤销。红虚线是新加的。</p>
+<h1>Connect web AI to Claire: claude.ai and ChatGPT work with just one connector</h1>
+<p class="lead">Right now, connecting to Claire through the remote gateway requires the client to be able to set an <code>Authorization</code> request header in its config. Web-based AIs like claude.ai, ChatGPT, and the Claude App on phones can't do that — they only support "authorized login" (OAuth): when you add a connector, a web page pops up, the user taps Allow, and it gets the key on its own.<br>
+After the change: the gateway address <code>https://your-domain/mcp</code> goes straight into these AIs' "Add connector". The authorization page that pops up is served by Claire on the phone (the gateway only forwards), and entering the 6-digit authorization code shown on the phone connects it. The authorization code changes after one use. Authorized AIs are listed on the phone, and you can remove them one by one or revoke them all. Red dashed lines are new.</p>
 
 <section>
-<h2>用户怎么连（以 claude.ai 为例）</h2>
+<h2>How users connect (using claude.ai as an example)</h2>
 <div class="steps">
-<div class="step"><b>1 · 手机上</b>设置 › 连接电脑 › MCP › 远程，点「复制连接地址」。</div>
-<div class="step"><b>2 · claude.ai</b>设置 › 连接器 › 添加自定义连接器，粘贴地址，点「连接」。</div>
-<div class="step"><b>3 · 弹出的授权页</b>输入手机上显示的 6 位授权码，点「允许」。</div>
-<div class="step"><b>4 · 完成</b>回到 claude.ai，说「让 Mika 在手机上帮我……」。手机上「已授权的 AI」多一行。</div>
+<div class="step"><b>1 · On the phone</b>Settings › Connect to computer › MCP › Remote, tap "Copy connection address".</div>
+<div class="step"><b>2 · claude.ai</b>Settings › Connectors › Add custom connector, paste the address, tap "Connect".</div>
+<div class="step"><b>3 · The authorization page that pops up</b>Enter the 6-digit authorization code shown on the phone, tap "Allow".</div>
+<div class="step"><b>4 · Done</b>Go back to claude.ai and say "Have Claire help me on my phone...". A new row appears under "Authorized AIs" on the phone.</div>
 </div>
 </section>
 
 <section>
-<h2>手机：设置 › 连接电脑 › MCP › 远程（已配对网关）</h2>
-<p class="notes">已有的「允许远程访问」「经网关唤醒和解锁」「复制配置」照旧，给能填请求头的客户端用。下面新加一组「网页版 AI」：授权码、复制连接地址、已授权列表。授权码只在这一页显示，发给模型的屏幕内容里会被抹掉（和锁屏凭据一样不进任务）。远程访问关着时整组变灰，授权页也打不开。</p>
+<h2>Phone: Settings › Connect to computer › MCP › Remote (paired gateway)</h2>
+<p class="notes">The existing "Allow remote access", "Wake and unlock via gateway", and "Copy configuration" stay as they are, for clients that can supply request headers. Below, a new "Web AI" group is added: authorization code, copy connection URL, and authorized list. The authorization code is shown only on this page and is redacted from screen content sent to the model (like lock-screen credentials, it never enters the task). When remote access is off, the whole group is greyed out and the authorization page can't be opened.</p>
 <div class="pair">
-<div class="col"><div class="cap">改前</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>连接电脑</div><div class="pg">
+<div class="col"><div class="cap">Before</div>
+<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Connect to computer</div><div class="pg">
 <div class="seg"><span class="on">MCP</span><span>CLI / Skill</span></div>
-<div class="seg"><span>USB</span><span>Wi-Fi</span><span class="on">远程</span></div>
+<div class="seg"><span>USB</span><span>Wi-Fi</span><span class="on">Remote</span></div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">允许远程访问</div><div class="sub">网关已连上，等待 CLI / MCP 请求</div></div><div class="sw"></div></div>
-<div class="row"><div class="sp"></div><div class="tx"><div class="tt">允许经网关唤醒和解锁</div><div class="sub">默认关……</div></div><div class="sw off"></div></div>
-<div class="row"><div class="sp"></div><div class="tx"><div class="tt">网关</div></div><div class="val">https://mika.example.com</div></div>
-<div class="acts"><div class="btn">复制 MCP 地址</div><div class="btn t">复制配置</div></div>
-<div class="acts" style="padding-top:0"><div class="btn x">取消配对</div></div>
+<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">Allow remote access</div><div class="sub">Gateway connected, waiting for CLI / MCP requests</div></div><div class="sw"></div></div>
+<div class="row"><div class="sp"></div><div class="tx"><div class="tt">Allow wake and unlock via gateway</div><div class="sub">Off by default…</div></div><div class="sw off"></div></div>
+<div class="row"><div class="sp"></div><div class="tx"><div class="tt">Gateway</div></div><div class="val">https://mika.example.com</div></div>
+<div class="acts"><div class="btn">Copy MCP address</div><div class="btn t">Copy configuration</div></div>
+<div class="acts" style="padding-top:0"><div class="btn x">Unpair</div></div>
 </div>
-<div class="foot">把配置复制到电脑上的 MCP 客户端即可连接。</div>
+ <div class="foot">Copy the config to the MCP client on your computer to connect.</div>
 </div></div></div>
 
-<div class="col"><div class="cap">改后</div><div class="capsub">还没授权过任何网页版 AI</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>连接电脑</div><div class="pg">
+ <div class="col"><div class="cap">After</div><div class="capsub">No web AI has been authorized yet</div>
+ <div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Connect computer</div><div class="pg">
 <div class="seg"><span class="on">MCP</span><span>CLI / Skill</span></div>
-<div class="seg"><span>USB</span><span>Wi-Fi</span><span class="on">远程</span></div>
+ <div class="seg"><span>USB</span><span>Wi-Fi</span><span class="on">Remote</span></div>
 <div class="card">
-<div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">允许远程访问</div><div class="sub">网关已连上，等待请求</div></div><div class="sw"></div></div>
-<div class="row"><div class="sp"></div><div class="tx"><div class="tt">允许经网关唤醒和解锁</div><div class="sub">默认关……</div></div><div class="sw off"></div></div>
-<div class="row"><div class="sp"></div><div class="tx"><div class="tt">网关</div></div><div class="val">https://mika.example.com</div></div>
-<div class="acts"><div class="btn">复制 MCP 地址</div><div class="btn t">复制配置</div></div>
-<div class="acts" style="padding-top:0"><div class="btn x">取消配对</div></div>
+ <div class="row"><svg class="ic"><use href="#link"/></svg><div class="tx"><div class="tt">Allow remote access</div><div class="sub">Gateway connected, waiting for requests</div></div><div class="sw"></div></div>
+ <div class="row"><div class="sp"></div><div class="tx"><div class="tt">Allow wake and unlock via gateway</div><div class="sub">Off by default…</div></div><div class="sw off"></div></div>
+ <div class="row"><div class="sp"></div><div class="tx"><div class="tt">Gateway</div></div><div class="val">https://mika.example.com</div></div>
+ <div class="acts"><div class="btn">Copy MCP address</div><div class="btn t">Copy config</div></div>
+ <div class="acts" style="padding-top:0"><div class="btn x">Unpair</div></div>
 </div>
-<div class="tag">新加</div>
-<div class="lab">网页版 AI（claude.ai、ChatGPT 等）</div>
+ <div class="tag">New</div>
+ <div class="lab">Web AI (claude.ai, ChatGPT, etc.)</div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">连接地址</div><div class="mono">https://mika.example.com/mcp</div></div></div>
-<div class="acts"><div class="btn">复制连接地址</div></div>
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">授权码</div><div class="code">482 913</div><div class="sub">AI 弹出授权页时输入。用一次就换。</div></div></div>
-<div class="acts"><div class="btn t">换一个</div></div>
+ <div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">Connection URL</div><div class="mono">https://mika.example.com/mcp</div></div></div>
+ <div class="acts"><div class="btn">Copy connection URL</div></div>
+ <div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Authorization code</div><div class="code">482 913</div><div class="sub">Enter this when the AI shows the authorization page. It changes after each use.</div></div></div>
+ <div class="acts"><div class="btn t">New code</div></div>
 </div>
-<div class="foot">在 AI 的「添加连接器」里粘贴连接地址，弹出的授权页里输入授权码。</div>
+ <div class="foot">Paste the connection URL into the AI's "Add connector", then enter the authorization code on the authorization page that appears.</div>
 </div></div></div>
 
-<div class="col"><div class="cap">改后</div><div class="capsub">已经授权了两个</div>
-<div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>连接电脑</div><div class="pg">
-<div class="lab" style="padding-top:4px">……上面同前……</div>
-<div class="lab">网页版 AI（claude.ai、ChatGPT 等）</div>
+ <div class="col"><div class="cap">After</div><div class="capsub">Two already authorized</div>
+ <div class="phone"><div class="status"></div><div class="top"><span class="back">‹</span>Connect computer</div><div class="pg">
+ <div class="lab" style="padding-top:4px">...same as above...</div>
+ <div class="lab">Web AI (claude.ai, ChatGPT, etc.)</div>
 <div class="card hl">
-<div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">连接地址</div><div class="mono">https://mika.example.com/mcp</div></div></div>
-<div class="acts"><div class="btn">复制连接地址</div></div>
-<div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">授权码</div><div class="code">160 557</div><div class="sub">AI 弹出授权页时输入。用一次就换。</div></div></div>
-<div class="acts"><div class="btn t">换一个</div></div>
+ <div class="row"><svg class="ic"><use href="#globe"/></svg><div class="tx"><div class="tt">Connection URL</div><div class="mono">https://mika.example.com/mcp</div></div></div>
+ <div class="acts"><div class="btn">Copy connection URL</div></div>
+ <div class="row"><svg class="ic"><use href="#key"/></svg><div class="tx"><div class="tt">Authorization code</div><div class="code">160 557</div><div class="sub">Enter this when the AI shows the authorization page. It changes after each use.</div></div></div>
+ <div class="acts"><div class="btn t">New code</div></div>
 </div>
-<div class="lab">已授权的 AI</div>
+ <div class="lab">Authorized AIs</div>
 <div class="card hl">
-<div class="row flat"><div class="tx"><div class="tt">Claude</div><div class="sub">claude.ai · 12月14日授权 · 3 分钟前用过</div></div><div class="btn red">移除</div></div>
-<div class="row flat"><div class="tx"><div class="tt">ChatGPT</div><div class="sub">chatgpt.com · 12月12日授权 · 2 天前用过</div></div><div class="btn red">移除</div></div>
-<div class="acts" style="padding-left:14px"><div class="btn red">全部撤销</div></div>
+ <div class="row flat"><div class="tx"><div class="tt">Claude</div><div class="sub">claude.ai · Authorized Dec 14 · Used 3 minutes ago</div></div><div class="btn red">Remove</div></div>
+ <div class="row flat"><div class="tx"><div class="tt">ChatGPT</div><div class="sub">chatgpt.com · Authorized Dec 12 · Used 2 days ago</div></div><div class="btn red">Remove</div></div>
+ <div class="acts" style="padding-left:14px"><div class="btn red">Revoke all</div></div>
 </div>
-<div class="foot">移除后这个 AI 立刻失去访问，要用得重新授权。它交给 Mika 的任务照常留在对话里。</div>
+ <div class="foot">Once removed, this AI loses access immediately and must be re-authorized to be used again. Tasks it gave to Claire stay in the conversation as usual.</div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>浏览器：授权页（由手机提供，经网关转发）</h2>
-<p class="notes">AI 自报的名字可能是假的，所以名字下面写它授权完要跳回哪个网站（这是 OAuth 里不能伪造的那一项）。页面只说清能做什么、不能做什么，没有勾选项：权限和「复制配置」那种令牌完全一样，唤醒解锁仍按手机上的开关。授权码输错 5 次先锁一分钟。</p>
+<h2>Browser: authorization page (served by the phone, relayed through the gateway)</h2>
+<p class="notes">The name an AI reports about itself may be fake, so under the name it says which website it will return to after authorization (this is the part of OAuth that can't be forged). The page only explains what it can and can't do, with no checkboxes: the permissions are exactly the same as the token from "Copy config", and wake-to-unlock still follows the switch on the phone. Entering the authorization code wrong 5 times locks it for one minute first.</p>
 <div class="pair">
-<div class="col"><div class="cap">打开时</div>
+<div class="col"><div class="cap">When opened</div>
 <div class="browser"><div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><div class="url">mika.example.com/oauth/authorize</div></div>
-<div class="web"><div class="brand">Mika</div>
-<h3>允许「Claude」使用你手机上的 Mika？</h3>
-<div class="who">授权后会回到 <b>claude.ai</b>。不认识这个网站就点拒绝。</div>
+<div class="web"><div class="brand">Claire</div>
+<h3>Allow “Claude” to use Claire on your phone?</h3>
+<div class="who">After authorization you'll return to <b>claude.ai</b>. If you don't recognize this site, tap Deny.</div>
 <div class="wcard">
-<div class="wrow"><svg class="ic"><use href="#hand"/></svg><div>把事情交给 Mika 在手机上办，回答它的追问，拿回结果</div></div>
-<div class="wrow"><svg class="ic"><use href="#list"/></svg><div>查看它自己交给 Mika 的任务；看不到你在手机上的对话</div></div>
-<div class="wrow"><svg class="ic"><use href="#key"/></svg><div>付款和需要你确认的步骤仍只能在手机上处理</div></div>
+<div class="wrow"><svg class="ic"><use href="#hand"/></svg><div>Hand tasks to Claire to do on your phone, answer its follow-up questions, and get the results back</div></div>
+<div class="wrow"><svg class="ic"><use href="#list"/></svg><div>See the tasks it has handed to Claire itself; it cannot see your conversations on the phone</div></div>
+<div class="wrow"><svg class="ic"><use href="#key"/></svg><div>Payments and steps that need your confirmation can still only be handled on the phone</div></div>
 </div>
-<div class="field"><div class="fl">授权码</div><div class="in ph">000000</div></div>
-<div class="fhelp">在手机 Mika 的 设置 › 连接电脑 › MCP › 远程 里。</div>
-<div class="wbtns"><div class="btn t">拒绝</div><div class="btn">允许</div></div>
+<div class="field"><div class="fl">Authorization code</div><div class="in ph">000000</div></div>
+<div class="fhelp">On your phone's Claire app, under Settings › Connect to computer › MCP › Remote.</div>
+<div class="wbtns"><div class="btn t">Deny</div><div class="btn">Allow</div></div>
 </div></div></div>
 
-<div class="col"><div class="cap">授权码不对</div>
+<div class="col"><div class="cap">Wrong authorization code</div>
 <div class="browser"><div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><div class="url">mika.example.com/oauth/authorize</div></div>
-<div class="web"><div class="brand">Mika</div>
-<h3>允许「Claude」使用你手机上的 Mika？</h3>
-<div class="who">授权后会回到 <b>claude.ai</b>。不认识这个网站就点拒绝。</div>
-<div class="field err"><div class="fl">授权码</div><div class="in">482 931</div></div>
-<div class="ferr">授权码不对。看一下手机上现在显示的那组数字。</div>
-<div class="fhelp">在手机 Mika 的 设置 › 连接电脑 › MCP › 远程 里。</div>
-<div class="wbtns"><div class="btn t">拒绝</div><div class="btn">允许</div></div>
+<div class="web"><div class="brand">Claire</div>
+<h3>Allow “Claude” to use Claire on your phone?</h3>
+<div class="who">After authorizing, you'll return to <b>claude.ai</b>. If you don't recognize this site, tap Deny.</div>
+<div class="field err"><div class="fl">Authorization code</div><div class="in">482 931</div></div>
+<div class="ferr">Wrong authorization code. Check the numbers currently shown on your phone.</div>
+<div class="fhelp">On your phone's Claire app, under Settings › Connect to computer › MCP › Remote.</div>
+<div class="wbtns"><div class="btn t">Deny</div><div class="btn">Allow</div></div>
 </div></div></div>
 
-<div class="col"><div class="cap">远程访问关着 / 手机离线</div>
+<div class="col"><div class="cap">Remote access off / phone offline</div>
 <div class="browser"><div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><div class="url">mika.example.com/oauth/authorize</div></div>
-<div class="web"><div class="brand">Mika</div>
-<div class="done" style="padding:30px 6px"><h3>手机现在连不上</h3><div class="who" style="margin-top:8px">在手机 Mika 的 设置 › 连接电脑 › MCP › 远程 里打开「允许远程访问」，再回到 AI 里重新连接。</div></div>
+<div class="web"><div class="brand">Claire</div>
+<div class="done" style="padding:30px 6px"><h3>Can't reach your phone right now</h3><div class="who" style="margin-top:8px">On your phone, open Claire's Settings › Connect to computer › MCP › Remote and turn on "Allow remote access", then come back to the AI and reconnect.</div></div>
 </div></div></div>
 </div>
 </section>
 
 <section>
-<h2>改动范围</h2>
+<h2>Scope of changes</h2>
 <table>
-<tr><th>哪里</th><th>做什么</th></tr>
-<tr><td>手机（core/remote）</td><td>新加授权服务：登记客户端、授权页、发令牌、续期。令牌在手机上校验，和现有访问令牌并列；权限、任务归属和现在经网关的令牌一样。授权码 6 位，用一次就换；授权页只在经网关来的请求上提供。</td></tr>
-<tr><td>手机（设置页）</td><td>远程页加「网页版 AI」一组和「已授权的 AI」列表（上图）。</td></tr>
-<tr><td>网关（companions/relay）</td><td>多转发几条路径（<code>/.well-known/oauth-*</code>、<code>/oauth/*</code>），允许授权页的表单和跳转；不保存任何令牌，还是只转发。</td></tr>
-<tr><td>不变</td><td>现有「复制配置」的令牌方式、USB / Wi-Fi 连接、唤醒解锁的开关。</td></tr>
+<tr><th>Where</th><th>What</th></tr>
+<tr><td>Phone (core/remote)</td><td>New authorization service: register clients, authorization page, issue tokens, renew. Tokens are verified on the phone, alongside the existing access tokens; permissions and task ownership are the same as the current gateway tokens. Authorization codes are 6 digits and single-use; the authorization page is only served for requests coming through the gateway.</td></tr>
+<tr><td>Phone (Settings page)</td><td>The Remote page gets a "Web AI" group and an "Authorized AI" list (shown above).</td></tr>
+<tr><td>Gateway (companions/relay)</td><td>Forwards a few more paths (<code>/.well-known/oauth-*</code>, <code>/oauth/*</code>), allows the authorization page's forms and redirects; stores no tokens, still only forwards.</td></tr>
+<tr><td>Unchanged</td><td>The existing "Copy config" token method, USB / Wi-Fi connection, and the wake-to-unlock toggle.</td></tr>
 </table>
 </section>
 </body></html>

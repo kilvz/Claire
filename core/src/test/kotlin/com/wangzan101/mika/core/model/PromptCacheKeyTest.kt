@@ -16,8 +16,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Chat Completions 和 Responses 都把对话的会话号发作 `prompt_cache_key`:同一段对话每一步、每个模型都是同一个键,
- * 换一段对话就不同;服务端点名不认这个字段时去掉重发,这个模型之后都不带。
+ * Both Chat Completions and Responses send the conversation's session id as `prompt_cache_key`: within one conversation, every step and every model uses the same key,
+ * a different conversation gets a different key; if the service endpoint rejects this field by name, resend without it and omit it for that model from then on.
  */
 class PromptCacheKeyTest {
     private lateinit var server: MockWebServer
@@ -44,7 +44,7 @@ class PromptCacheKeyTest {
 
     @Test fun sameConversationSharesOneKeyAcrossStepsAndModels() = runTest {
         val a = ModelSession.of("conv-a")
-        // 主模型走 Responses、看图/轻量走 Chat Completions,各自重新建出来(同一段对话里每一步都按对话 id 取会话号)
+        // Main model uses Responses, vision/lightweight use Chat Completions, each rebuilt separately (within one conversation, every step derives the session id from the conversation id)
         repeat(2) {
             server.enqueue(responsesOk()); responses(ModelSession.of("conv-a")).complete("s", user, emptyList())
             server.enqueue(chatOk()); chat(ModelSession.of("conv-a")).complete("s", user, emptyList())

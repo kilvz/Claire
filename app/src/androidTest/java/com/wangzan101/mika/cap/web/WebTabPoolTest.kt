@@ -139,7 +139,7 @@ class WebTabPoolTest {
         val snap = s.snapshot()
         val r = s.tapRef(snap.elements.first { it.resourceId == "#one" }.ref, snap.snapshotId) as ActionResult.Ok
         val opened = awaitEvent<PoolEvent.NewTab> { it.taskId == "A" && it.fromPopup }
-        // 模型从动作结果里知道开了新标签、已经切过去
+        // The model learns from the action result that a new tab was opened and it has already switched to it
         assertTrue("${r.hint}", r.hint.orEmpty().contains("new tab ${opened.tabId}") && r.hint.orEmpty().contains("current tab"))
         assertEquals(2, s.tabs().size)
         assertEquals(opened.tabId, s.tabs().single { it.current }.tabId)
@@ -173,7 +173,7 @@ class WebTabPoolTest {
         awaitEvent<PoolEvent.NewTab> { it.fromPopup }
         delay(1_500)
         assertEquals("${s.tabs()}", 2, s.tabs().size)
-        // 不经用户操作的弹窗照旧不开
+        // Popups not triggered by user action still don't open
         s.navigate(fixture("popup-auto.html"), newTab = false)
         delay(1_000)
         assertEquals("${s.tabs()}", 2, s.tabs().size)
@@ -186,7 +186,7 @@ class WebTabPoolTest {
         val snap = s.snapshot()
         s.tapRef(snap.elements.first { it.resourceId == "#closer" }.ref, snap.snapshotId)
         val popup = awaitEvent<PoolEvent.NewTab> { it.fromPopup }
-        // 动作结果交回时弹出的页面已经连好、安静下来:不再另外等,马上读、马上点(和模型一样)
+        // When the action result comes back, the popup page is already connected and settled: no extra waiting, read and tap immediately (same as the model)
         assertTrue(current("A")!!.view.let { v -> runBlocking(Dispatchers.Main) { v.url } }.orEmpty().endsWith("closer.html"))
         val inPopup = s.snapshot()
         val r = s.tapRef(inPopup.elements.first { it.resourceId == "#close" }.ref, inPopup.snapshotId) as ActionResult.Ok
@@ -273,7 +273,7 @@ class WebTabPoolTest {
         val popup = awaitEvent<PoolEvent.NewTab> { it.fromPopup }
         DeviceSupport.pollUntil(5_000) { current("A")?.view?.let { v -> runBlocking(Dispatchers.Main) { v.url } }?.takeIf { it.endsWith("host.html") } }
         val tab = current("A")!!
-        // 另一个可注册域名(androidplatform.net 下的子域彼此同站):弹出的标签和普通标签一样能去,不被关掉
+        // Another registrable domain (subdomains under androidplatform.net are same-site with each other): the popup tab can navigate like a normal tab and is not closed
         js(tab, "location.href = 'https://fixtures.mika-other.test/assets/web-fixtures/host.html'")
         DeviceSupport.pollUntil(5_000) { runBlocking(Dispatchers.Main) { tab.view.url }?.takeIf { it.contains("mika-other.test") } }
         assertTrue(s.tabs().any { it.tabId == popup.tabId })

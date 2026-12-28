@@ -2,7 +2,7 @@
 <resources>
     <string name="persona_title">Xaraktër</string>
     <string name="persona_default">Köngüldiki</string>
-    <string name="persona_default_sub">Mukaning adettiki sözlesh usuli</string>
+    <string name="persona_default_sub">Clairening adettiki sözlesh usuli</string>
     <string name="persona_prompt">Körsetme</string>
     <string name="persona_prompt_hint">Teleppuz, uzunluq, söz ishlitish, format……</string>
     <string name="persona_counter">%1$d herp</string>
@@ -29,8 +29,8 @@
     <string name="persona_opt_progress_about">Ish bëjiriwatqanda her bir qedemning yënidiki jümlining qanchilik yëzilidighanliqi.</string>
     <string name="persona_my_style">Mëning uslubum</string>
     <string name="persona_adjusted">Tengsheldi</string>
-    <string name="persona_applies_note">Peqet Mukaning qandaq sözlishinila özgertidu, këyinki uchurdin bashlap küchke ige bolidu.</string>
+    <string name="persona_applies_note">Peqet Clairening qandaq sözlishinila özgertidu, këyinki uchurdin bashlap küchke ige bolidu.</string>
     <string name="persona_nickname">Atilishi</string>
-    <string name="persona_nickname_about">Muka özini tilgha alghanda ishlitidighan isim, bosh qaldurulsa «Muka» bolidu. Epning nami özgermeydu.</string>
+    <string name="persona_nickname_about">Claire özini tilgha alghanda ishlitidighan isim, bosh qaldurulsa «Claire» bolidu. Epning nami özgermeydu.</string>
     <string name="persona_nickname_invalid">Eng köp bolghanda %1$d herp, peqet xet, reqem we boshluqnila ishletkili bolidu.</string>
 </resources>

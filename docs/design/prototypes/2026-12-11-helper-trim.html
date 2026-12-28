@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>内置助手页 demo：去掉多余的解释文字</title>
-<!-- 标题和右边的状态已经说清楚的,副标题、脚注都去掉;只留用户必须知道、又看不出来的一句(USB 调试要一直开着)。 -->
+<title>Built-in assistant page demo: removing redundant explanatory text</title>
+<!-- The title and the status on the right already make this clear, so the subtitle and footnote are removed; keep only the one thing the user must know but can't see (USB debugging must stay on). -->
 <style>
 :root{--bg:#F2F2F6;--card:#fff;--ink:#1C1C1E;--ink2:#5F6068;--ink3:#9A9BA3;--hair:rgba(0,0,0,.07);--fill:rgba(0,0,0,.045);
   --ok:#1F9D55;--warn:#B8740A;--bad:#D93A3A;--link:#0A7CFF;--page:#E4E4E9;--bezel:#111;--mark:#0A7CFF}
@@ -78,33 +78,33 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 </head>
 <body>
 <div class="wrap">
-  <h1>内置助手页：去掉多余的解释文字</h1>
-  <p class="lead">原则：标题和右边的状态已经说清楚的，就不再写副标题和脚注；只留用户必须知道、自己又看不出来的那一句（「USB 调试」要一直开着），细节收进「详情」。被删的字用红色删除线标出来。</p>
+  <h1>Built-in assistant page: remove redundant explanatory text</h1>
+  <p class="lead">Principle: if the title and the status on the right already make it clear, don't add a subtitle or footnote; keep only the one sentence the user must know and can't see for themselves ("USB debugging" must stay on), and tuck the details into "Details". Deleted text is marked with a red strikethrough.</p>
   <div class="ctl">
-    <span>Shizuku <span class="seg2" id="shz"><button data-v="none">没装</button><button class="on" data-v="installed">装了，没运行</button></span></span>
+    <span>Shizuku <span class="seg2" id="shz"><button data-v="none">Not installed</button><button class="on" data-v="installed">Installed, not running</button></span></span>
   </div>
   <div class="row">
-    <div class="col"><div class="cap">现在 · <em>红色删除线是要删的</em></div><div class="phone"><div class="scr" id="a"></div></div></div>
-    <div class="col"><div class="cap">改后 · <em>内置助手</em></div><div class="phone"><div class="scr" id="b"></div></div></div>
-    <div class="col"><div class="cap">手机操作 · <em>不动</em></div><div class="phone"><div class="scr" id="c"></div></div></div>
+    <div class="col"><div class="cap">Now · <em>Red strikethrough marks what will be deleted</em></div><div class="phone"><div class="scr" id="a"></div></div></div>
+    <div class="col"><div class="cap">After · <em>Built-in assistant</em></div><div class="phone"><div class="scr" id="b"></div></div></div>
+    <div class="col"><div class="cap">Phone actions · <em>Unchanged</em></div><div class="phone"><div class="scr" id="c"></div></div></div>
   </div>
   <div class="notes">
-    <h3>内置助手页删掉的</h3>
+    <h3>Removed from the built-in assistant page</h3>
     <ul>
-      <li><b>组名后半句</b>：「无线调试 · 平时用这个」→「启动方式」，「其他启动方式 · 特殊情况才用」→「其他启动方式」。先一个、再「其他」，主次已经看得出来。</li>
-      <li><b>三行的副标题</b>「没有无线调试的手机用」「已经装着 Shizuku 的手机用」「手机有 root 时用」：右边的状态（已安装 · 未运行、这台手机没有）已经说明这台手机能不能用。</li>
-      <li><b>两个开关的副标题</b>：「优先用」本身就是「能用就用、不能用照旧」，「不打开无线调试」标题就是意思。</li>
-      <li><b>Shizuku 那段脚注</b>（Mika 不会自行启动 Shizuku……）：Shizuku 没运行时右边写「未运行」，点了就打开 Shizuku；更细的放在使用说明文档里。</li>
-      <li><b>顶上那句说明</b>缩成一行：「「USB 调试」要一直开着 › 详情」，重启后怎么办收进「详情」。</li>
+      <li><b>Second half of group names</b>: "Wireless debugging · use this normally" → "Start method", "Other start methods · only for special cases" → "Other start methods". One first, then "Other" — the hierarchy is already clear.</li>
+       <li><b>Subtitles on the three rows</b> "For phones without wireless debugging", "For phones that already have Shizuku", "For phones with root": the status on the right (Installed · Not running, Not on this phone) already tells you whether this phone can use it.</li>
+       <li><b>Subtitles on the two switches</b>: "Prefer" already means "use it if available, otherwise as before", and "Don't turn on wireless debugging" says exactly what it means.</li>
+       <li><b>The Shizuku footnote</b> (Claire won't start Shizuku on its own...): when Shizuku isn't running, the right side says "Not running", and tapping it opens Shizuku; the finer details go in the usage guide.</li>
+       <li><b>The note at the top</b> shrinks to one line: "Keep 'USB debugging' on at all times › Details", and what to do after a reboot goes into "Details".</li>
     </ul>
-    <h3>手机操作页</h3>
+     <h3>Phone actions page</h3>
     <ul>
-      <li>不动。「一键全部授权」下面那句「授权后 Mika 直接读写……不授权时照样经各 App 的界面去做」留着：它告诉人这一项可以不点，标题看不出来。</li>
+       <li>Unchanged. The line under "Grant all at once" — "After granting, Claire reads and writes directly... without granting, it still goes through each app's interface" — stays: it tells people this item can be skipped, which the title doesn't convey.</li>
     </ul>
-    <h3>留着的</h3>
+     <h3>Kept</h3>
     <ul>
-      <li>状态卡「已就绪 / 经 USB 调试连着」、手机操作页内置助手下面的「USB 调试」：这是状态，不是解释。</li>
-      <li>点「用电脑启动」展开的那张命令卡片：是操作步骤，点开才看到，不占地方。</li>
+       <li>The status card "Ready / Connected via USB debugging" and "USB debugging" under the built-in assistant on the phone actions page: these are status, not explanation.</li>
+       <li>The command card that expands when you tap "Start from computer": it's a set of steps, only visible when opened, and takes no space.</li>
     </ul>
   </div>
 </div>
@@ -134,30 +134,30 @@ const del=t=>`<s style="color:var(--bad);text-decoration-thickness:1.5px">${t}</
 let shz='installed';
 function render(){
   const inst=shz!=='none';
-  const shzV=inst?v('已安装 · 未运行'):v('未安装');
-  // 现在
-  document.getElementById('a').innerHTML=shell('内置助手',
-    `<div class="hero"><div class="h"><span class="dot">${ic('check')}</span><div><b>已就绪</b><i>经 USB 调试 连着</i></div></div></div>`+
-    `<div class="outnote">「USB 调试」要一直开着；${del('重启后需再运行一次启动命令')}<a>› 详情</a></div>`+
-    gl('无线调试'+del(' · 平时用这个'))+`<div class="card">${row('wifi','无线调试','',v('没配对')+chev)}</div>`+
-    gl('其他启动方式'+del(' · 特殊情况才用'))+`<div class="card">${row('desktop','用电脑启动（USB）',del('没有无线调试的手机用'),chev)}${row('shield','Shizuku',del('已经装着 Shizuku 的手机用'),shzV+chev)}`+
-    (inst?`<div class="sub"><div class="t">优先用 Shizuku 启动<i>${del('Shizuku 就绪时用它，没就绪时照旧用无线调试')}</i></div><span class="sw"></span></div>`:'')+
-    row('key','Root',del('手机有 root 时用'),v('这台手机没有'))+
-    (inst?`<div class="note">${del('Mika 不会自行启动 Shizuku。如果你的设备启动 Shizuku 只能用无线调试，请仅在启动 Shizuku 期间开启无线调试。')}</div>`:'')+`</div>`+
-    `<div class="danger" style="color:var(--ink3)">解除无线调试配对</div>`);
-  // 改后
-  document.getElementById('b').innerHTML=shell('内置助手',
-    `<div class="hero"><div class="h"><span class="dot">${ic('check')}</span><div><b>已就绪</b><i>经 USB 调试 连着</i></div></div></div>`+
-    `<div class="outnote">「USB 调试」要一直开着 <a style="display:inline">› 详情</a></div>`+
-    gl('启动方式')+`<div class="card mark">${row('wifi','无线调试','',v('没配对')+chev)}</div>`+
-    gl('其他启动方式')+`<div class="card mark">${row('desktop','用电脑启动（USB）','',chev)}${row('shield','Shizuku','',shzV+chev)}`+
-    (inst?`<div class="sub"><div class="t">优先用 Shizuku 启动</div><span class="sw"></span></div>`:'')+
-    row('key','Root','',v('这台手机没有'))+`</div>`+
-    `<div class="danger" style="color:var(--ink3)">解除无线调试配对</div>`);
-  document.getElementById('c').innerHTML=shell('手机操作',
-    gl('状态')+`<div class="card">${row('hand','无障碍服务','',v('已开启'))}${row('link','内置助手','USB 调试',v('已就绪')+chev)}</div>`+
-    gl('手机数据')+`<div class="card">${row('shield','一键全部授权','',v('已全部授权'))}<div class="note">授权后 Mika 直接读写这些数据；不授权时照样经各 App 的界面去做。</div></div>`+
-    gl('操作时')+`<div class="card">${row('phone','自动跳过开屏广告','','<span class="sw on"></span>')}</div>`);
+  const shzV=inst?v('Installed · Not running'):v('Not installed');
+  // Now
+  document.getElementById('a').innerHTML=shell('Built-in assistant',
+    `<div class="hero"><div class="h"><span class="dot">${ic('check')}</span><div><b>Ready</b><i>Connected via USB debugging</i></div></div></div>`+
+    `<div class="outnote">"USB debugging" must stay on the whole time; ${del('run the start command again after reboot')}<a>› Details</a></div>`+
+    gl('Wireless debugging'+del(' · Use this normally'))+`<div class="card">${row('wifi','Wireless debugging','',v('Not paired')+chev)}</div>`+
+    gl('Other start methods'+del(' · Only for special cases'))+`<div class="card">${row('desktop','Start with computer (USB)',del('For phones without wireless debugging'),chev)}${row('shield','Shizuku',del('For phones that already have Shizuku'),shzV+chev)}`+
+    (inst?`<div class="sub"><div class="t">Prefer starting with Shizuku<i>${del('Use it when Shizuku is ready; otherwise use wireless debugging as before')}</i></div><span class="sw"></span></div>`:'')+
+    row('key','Root',del('Use when the phone has root'),v('Not available on this phone'))+
+    (inst?`<div class="note">${del('Claire will not start Shizuku on its own. If your device can only start Shizuku via wireless debugging, turn on wireless debugging only while starting Shizuku.')}</div>`:'')+`</div>`+
+    `<div class="danger" style="color:var(--ink3)">Unpair wireless debugging</div>`);
+  // After
+  document.getElementById('b').innerHTML=shell('Built-in assistant',
+    `<div class="hero"><div class="h"><span class="dot">${ic('check')}</span><div><b>Ready</b><i>Connected via USB debugging</i></div></div></div>`+
+    `<div class="outnote">Keep "USB debugging" on the whole time <a style="display:inline">› Details</a></div>`+
+    gl('Start method')+`<div class="card mark">${row('wifi','Wireless debugging','',v('Not paired')+chev)}</div>`+
+    gl('Other start methods')+`<div class="card mark">${row('desktop','Start with computer (USB)','',chev)}${row('shield','Shizuku','',shzV+chev)}`+
+    (inst?`<div class="sub"><div class="t">Prefer starting with Shizuku</div><span class="sw"></span></div>`:'')+
+    row('key','Root','',v('Not on this phone'))+`</div>`+
+    `<div class="danger" style="color:var(--ink3)">Unpair wireless debugging</div>`);
+  document.getElementById('c').innerHTML=shell('Phone actions',
+    gl('Status')+`<div class="card">${row('hand','Accessibility service','',v('On'))}${row('link','Built-in assistant','USB debugging',v('Ready')+chev)}</div>`+
+    gl('Phone data')+`<div class="card">${row('shield','Grant all in one tap','',v('All granted'))}<div class="note">Once granted, Claire reads and writes this data directly; without granting, it still works through each app's UI.</div></div>`+
+    gl('While operating')+`<div class="card">${row('phone','Auto-skip splash ads','','<span class="sw on"></span>')}</div>`);
 }
 document.querySelectorAll('#shz button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#shz button').forEach(x=>x.classList.remove('on'));b.classList.add('on');shz=b.dataset.v;render();});
 render();

@@ -94,7 +94,7 @@ class AndroidSandboxRunTest {
         assertFalse(sb.launcherTimedOut(1, 60_000, 60))
     }
 
-    /** 255 且无输出 = 启动器没能把命令跑起来(见 #1429);命令自己 exit 255 但带输出、或别的退出码都不算。 */
+    /** Exit 255 with no output = the launcher failed to start the command (see #1429); the command itself exiting 255 with output, or any other exit code, does not count. */
     @Test fun exit255WithNoOutputIsLauncherFailure() {
         assertTrue(sb.launcherFailedToStart(255, ""))
         assertTrue(sb.launcherFailedToStart(255, "\n"))
@@ -103,7 +103,7 @@ class AndroidSandboxRunTest {
         assertFalse(sb.launcherFailedToStart(0, ""))
     }
 
-    /** 工作区上限默认 4 GB(与设置默认档一致),注入档位后逐次现取。 */
+    /** Workspace limit defaults to 4 GB (matching the default settings tier); once a tier is injected, it is read fresh each time. */
     @Test fun workspaceMaxComesFromTheConfiguredTier() {
         assertEquals(com.wangzan101.mika.core.cap.sandbox.SANDBOX_WORKSPACE_MAX_BYTES, sb.workspaceMaxBytes())
         var mb = 4L shl 30
@@ -116,7 +116,7 @@ class AndroidSandboxRunTest {
         assertEquals(32L shl 30, tiered.workspaceMaxBytes())
     }
 
-    /** 渠道图片、电脑传来的文件判断工作区余量都走 hasRoom:跟当前档位,不是写死的默认值。 */
+    /** Channel images and files sent from the computer both check workspace headroom via hasRoom: it follows the current tier, not a hardcoded default. */
     @Test fun hasRoomFollowsTheConfiguredTier() {
         val dirs = SandboxDirs(File(tmp, "room/files/sandbox"), File(tmp, "room/cache"), File(tmp, "room/lib"), JVM_GATE, SandboxTree())
         val key = WorkspaceKey.Conversation("c1")

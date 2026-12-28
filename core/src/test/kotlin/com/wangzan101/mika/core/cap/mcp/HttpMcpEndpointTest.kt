@@ -126,7 +126,7 @@ class HttpMcpEndpointTest {
     }
 
     @Test(timeout = 20_000) fun expiredSessionReinitializesAndResendsWithFreshHeaders() = runBlocking {
-        // 会话 s-1 被服务端丢掉后回 404;重新 initialize 拿到 s-2 再发一次
+        // After session s-1 is dropped by the server and returns 404; re-initialize to get s-2 and send again
         val posts = java.util.concurrent.CopyOnWriteArrayList<okhttp3.mockwebserver.RecordedRequest>()
         val bodies = java.util.concurrent.CopyOnWriteArrayList<String>()
         var sessions = 0
@@ -154,7 +154,7 @@ class HttpMcpEndpointTest {
             assertFalse(result.text, result.isError)
             assertEquals("found", result.text)
             assertEquals(8, posts.size)
-            // 握手用连接那一刻的令牌;之后每次请求现取,不是只在开头取一次
+            // The handshake uses the token from the moment of connecting; each later request fetches it fresh rather than only once at the start
             assertEquals(listOf(1, 1, 1, 2, 3, 3, 3, 4).map { "Bearer t$it" }, posts.map { it.getHeader("Authorization") })
             assertEquals("s-1", posts[3].getHeader("Mcp-Session-Id"))
             assertTrue(bodies[4].contains("\"initialize\""))
@@ -179,7 +179,7 @@ class HttpMcpEndpointTest {
         server.enqueue(init())
         server.enqueue(MockResponse().setResponseCode(202))
         server.enqueue(tools(2, "search"))
-        // 服务端自己的请求和我们的请求编号各自独立,可以撞上同一个 id
+        // The server's own requests and our requests use independent ID sequences, so they can collide on the same id
         server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
             "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"ping\"}\n\n" +
                 "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}\n\n"
@@ -346,7 +346,7 @@ class HttpMcpEndpointTest {
     }
 
     @Test(timeout = 20_000) fun slowAnswersWithinServerTimeoutOutliveClientReadTimeout() = runBlocking {
-        // 共享客户端的读超时比 server 的 timeoutSec 短;握手和工具调用在 timeoutSec 内回来就算成功
+        // The shared client's read timeout is shorter than the server's timeoutSec; handshake and tool calls succeed as long as they return within timeoutSec
         val http = OkHttpClient.Builder().readTimeout(1, TimeUnit.SECONDS).build()
         server.enqueue(init())
         server.enqueue(MockResponse().setResponseCode(202))

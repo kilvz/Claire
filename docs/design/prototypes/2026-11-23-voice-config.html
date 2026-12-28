@@ -242,7 +242,7 @@ const SCREENS = {
   call: { title: 'AI calls', tab: '⑨ Call settings' },
   callVoicePick: { title: 'Voice for calls', tab: '⑩ Call voice' },
   callAudio: { title: 'Phone call audio', tab: '⑪ Call audio' },
-  callTask: { title: 'Have Mika make a call', tab: '⑫ One-off call' },
+  callTask: { title: 'Have Claire make a call', tab: '⑫ One-off call' },
 };
 let current = 'home';
 const navStack = [];
@@ -293,7 +293,7 @@ function probe(kind, id) {
     el.textContent = 'Listening; say a sentence…';
     setTimeout(() => { el.className = 'probe show ok'; el.textContent = '✓ Heard "Remind me about the meeting at eight tomorrow morning" · first character in 0.6 s'; }, 1300);
   } else if (kind === 'tts') {
-    el.textContent = '▶ Playing "Hello, I am Mika."';
+    el.textContent = '▶ Playing "Hello, I am Claire."';
     setTimeout(() => { el.className = 'probe show ok'; el.textContent = '✓ Playback OK · first sound in 0.4 s'; }, 1300);
   } else {
     el.textContent = 'Connecting…';
@@ -472,7 +472,7 @@ function screenCall() {
   const rt = callRtId();
   const audioSub = { auto: 'Automatic selection', direct: 'Direct call audio', redirect: 'Redirected call audio' }[state.audioMode];
   return `
-    <p class="lead">Mika answers or places calls for you. This page only covers call-specific settings; models and accounts come from what you set up under "Voice".</p>
+    <p class="lead">Claire answers or places calls for you. This page only covers call-specific settings; models and accounts come from what you set up under "Voice".</p>
     <div class="card">
       ${row({ icon: 'phone', title: 'Enable AI calls', right: '<div class="switch on"></div>' })}
     </div>
@@ -482,14 +482,14 @@ function screenCall() {
     </div>
     <div class="label">What to say on the call</div>
     <div class="card">
-      ${row({ title: 'Greeting', sub: 'Hello, this is Mika, the owner\'s assistant. How can I help?', right: chev })}
+      ${row({ title: 'Greeting', sub: 'Hello, this is Claire, the owner\'s assistant. How can I help?', right: chev })}
       ${row({ title: 'Default note when answering', sub: 'Find out the purpose, note the key points, and do not decide for the owner', right: chev })}
       ${row({ title: 'Maximum length per call', right: '<select class="sel"><option>3 minutes</option><option>5 minutes</option><option>10 minutes</option><option>Unlimited</option></select>' })}
     </div>
     <div class="label">This phone</div>
     <div class="card">
       ${row({ icon: 'phoneDevice', title: 'Phone call audio', sub: audioSub + ' · ' + (state.audioVerified ? 'two-way audio tested ✓' : 'two-way audio not tested yet'), right: (state.audioVerified ? '<span class="pill ok">Tested</span>' : '<span class="pill warn">Not tested</span>') + chev, tap: "go('callAudio')" })}
-      ${row({ title: 'Auto-answer', sub: state.audioVerified ? 'Mika answers incoming calls first' : 'Complete a two-way audio test first to enable', right: `<div class="switch ${state.autoAnswer ? 'on' : ''}" style="${state.audioVerified ? '' : 'opacity:.4'}" onclick="if(!state.audioVerified){toast('Run a two-way audio test first');go('callAudio')}else{state.autoAnswer=!state.autoAnswer;render()}"></div>` })}
+      ${row({ title: 'Auto-answer', sub: state.audioVerified ? 'Claire answers incoming calls first' : 'Complete a two-way audio test first to enable', right: `<div class="switch ${state.autoAnswer ? 'on' : ''}" style="${state.audioVerified ? '' : 'opacity:.4'}" onclick="if(!state.audioVerified){toast('Run a two-way audio test first');go('callAudio')}else{state.autoAnswer=!state.autoAnswer;render()}"></div>` })}
       ${row({ title: 'Default SIM', sub: 'Ask every time', right: chev })}
       ${row({ title: 'Background standby and notifications', right: chev })}
     </div>
@@ -498,14 +498,14 @@ function screenCall() {
       ${row({ title: 'Call summary', sub: 'After hang-up, the main model organizes the key points (the transcript is sent to the model)', right: `<div class="switch ${state.summary ? 'on' : ''}" onclick="state.summary=!state.summary;render()"></div>` })}
       ${row({ title: 'Call history', right: chev })}
     </div>
-    <button class="btn ghost" onclick="go('callTask')">Try it: have Mika make a call</button>`;
+    <button class="btn ghost" onclick="go('callTask')">Try it: have Claire make a call</button>`;
 }
 function screenCallVoicePick() {
   const opts = rtOptions();
   const followName = state.rt ? `${nameOf(opts, state.rt)} · ${state.rtVoice}` : 'No model selected for voice calls';
   const sel = state.callRt || (opts[0] && opts[0].id);
   return `
-    <p class="lead">The realtime voice Mika uses on calls. By default it matches voice calls in the app; set it separately only when you want a more formal voice on calls.</p>
+    <p class="lead">The realtime voice Claire uses on calls. By default it matches voice calls in the app; set it separately only when you want a more formal voice on calls.</p>
     <div class="card">
       <div class="row tap" onclick="state.callFollow=true;render()"><div class="radio ${state.callFollow ? 'on' : ''}"></div>
         <div class="txt"><div class="t">Follow "Voice calls"</div><div class="s">${followName}</div></div>
@@ -525,7 +525,7 @@ function screenCallAudio() {
   const m = (id, t, sub) => `<div class="row tap" onclick="state.audioMode='${id}';state.audioVerified=false;state.autoAnswer=false;render()">
     <div class="radio ${state.audioMode === id ? 'on' : ''}"></div><div class="txt"><div class="t">${t}</div><div class="s">${sub}</div></div></div>`;
   return `
-    <p class="lead">This does not depend on which model you pick; it is about whether this phone can hand call audio to Mika and feed Mika's voice back into the call.</p>
+    <p class="lead">This does not depend on which model you pick; it is about whether this phone can hand call audio to Claire and feed Claire's voice back into the call.</p>
     <div class="label">Audio channel</div>
     <div class="card">
       ${m('auto', 'Automatic (recommended)', 'Detects this phone\'s system capabilities and picks the one that works')}
@@ -535,7 +535,7 @@ function screenCallAudio() {
     <div class="label">Two-way audio test</div>
     <div class="card">
       <div class="result"><div class="mark ${state.audioVerified ? 'ok' : ''}" style="${state.audioVerified ? '' : 'background:var(--warn-soft);color:var(--warn)'}">${state.audioVerified ? '✓' : '!'}</div>
-        <div class="txt"><div class="t">${state.audioVerified ? 'The other party can hear Mika, and Mika can hear them' : 'Not tested yet'}</div>
+        <div class="txt"><div class="t">${state.audioVerified ? 'The other party can hear Claire, and Claire can hear them' : 'Not tested yet'}</div>
         <div class="s">Make a real call (for example to your other phone) and, after hanging up, confirm both sides could hear each other.</div></div></div>
       <div style="padding:0 14px 12px"><button class="mini" onclick="state.audioVerified=true;toast('Prototype: assume both sides could hear each other on the test call');render()">${state.audioVerified ? 'Test again' : 'Make a test call'}</button></div>
     </div>
@@ -552,7 +552,7 @@ function screenCallTask() {
       ${row({ title: 'SIM', sub: 'SIM 1', right: chev })}
       ${row({ title: 'Voice for this call', right: `<select class="sel" onchange="state.taskRt=this.value;render()"><option value="follow" ${cur ? '' : 'selected'}>Default (${callRtId() ? nameOf(opts, callRtId()) + ' · ' + callVoiceName() : 'not set'})</option>${opts.map(o => `<option value="${o.id}" ${cur === o.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select>` })}
     </div>
-    <button class="btn ghost" onclick="toast('Uses the same realtime voice model to go over the task with you out loud first')">First tell Mika by voice</button>
+    <button class="btn ghost" onclick="toast('Uses the same realtime voice model to go over the task with you out loud first')">First tell Claire by voice</button>
     <button class="btn primary" style="margin-top:10px" onclick="toast('Prototype: starting the call')">Review and call</button>
     <div class="foot">A temporarily changed voice applies only to this call and does not change settings.</div>`;
 }
@@ -592,7 +592,7 @@ const NOTES = {
     <ul><li>Adds the <b>missing selection entry</b>: any model in the catalog that can do realtime voice can be picked here.</li>
     <li>When no model is available, one sentence explains "why it is needed" and lists the services you can add, instead of showing a gate.</li>
     <li>In-app voice calls and AI calls <b>share this one choice</b>; a one-off call can change it temporarily.</li>
-    <li>How Mika responds during a call (same session, chit-chat does not start tasks) is a feature-design question and not part of this prototype.</li></ul></div>`,
+    <li>How Claire responds during a call (same session, chit-chat does not start tasks) is a feature-design question and not part of this prototype.</li></ul></div>`,
   services: `<div class="note"><h3>⑤ Voice services (accounts)</h3>
     <ul><li>Two groups by source: <b>from chat accounts</b> (read-only, automatic, marked with which voice features they provide) and <b>voice-only</b> (on-device + ones the user added).</li>
     <li>Each service row states which capabilities it provides and which part is filled in.</li>
@@ -641,8 +641,8 @@ const NOTES = {
     <li>Changing the channel → the test is invalidated → auto-answer turns off; the same rules as today, just written on one page.</li></ul></div>`,
   callTask: `<div class="note"><h3>⑫ One-off call</h3>
     <ul><li>"Voice for this call" shows the call settings by default; a temporary change affects only this call.</li>
-    <li>"First tell Mika by voice" is today's pre-call voice dictation, using the same realtime model with no extra setup.</li>
-    <li>Exactly how Mika talks on the call and decides to hang up is feature design and not part of this prototype.</li></ul></div>`,
+    <li>"First tell Claire by voice" is today's pre-call voice dictation, using the same realtime model with no extra setup.</li>
+    <li>Exactly how Claire talks on the call and decides to hang up is feature design and not part of this prototype.</li></ul></div>`,
 };
 
 function render() {

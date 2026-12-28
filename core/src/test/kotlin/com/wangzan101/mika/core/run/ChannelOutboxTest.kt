@@ -69,7 +69,7 @@ class ChannelOutboxTest {
         assertEquals(emptyList<String>(), events)
     }
 
-    // 等机主同意(拨号、重置清空)时:回「1」同意,别的回复不同意,都不另开任务;陌生人的回复不算
+    // When waiting for the owner's approval (dialing, reset/clear): reply "1" approves, any other reply declines, neither starts a new task; replies from strangers don't count
     @Test fun replyOneApprovesAnyOtherReplyDeclines() = runBlocking {
         val channel = FakeChannel(confirms = false)
         var active: Delivery.Ask? = null
@@ -130,7 +130,7 @@ class ChannelOutboxTest {
         assertEquals(emptyList<String>(), channel.acknowledged)
     }
 
-    /** #861:前面的任务卡在等人到手机上处理时,主人发「停止」要能停掉这个对话的任务,而不是又排一个新任务。 */
+    /** #861: when an earlier task is stuck waiting for a human to handle it on the phone, the owner sending "Stop" must stop that conversation's task instead of queueing a new one. */
     @Test fun stopCommandStopsThreadInsteadOfQueueingANewTask() = runBlocking {
         val channel = FakeChannel()
         val events = mutableListOf<String>()
@@ -150,7 +150,7 @@ class ChannelOutboxTest {
         assertEquals(listOf("stop:thread", "stop:thread"), events)
         assertEquals(listOf("m1", "m2"), channel.acknowledged)
 
-        // 明确回复 Mika 的提问时仍是回答;句子里带「停止」的普通消息照常开任务
+        // An explicit reply to Claire's question is still an answer; ordinary messages containing "Stop" still start a task as usual
         events.clear()
         channel.receive(ChannelInput.Text(peer, "m3", "停止", replyToAskId = "a1"))
         ask = null

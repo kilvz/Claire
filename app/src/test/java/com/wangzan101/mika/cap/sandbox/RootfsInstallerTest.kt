@@ -145,7 +145,7 @@ class RootfsInstallerTest {
     @Test
     fun upgradeKeepsHomeAndReinstallsUserPackagesOnce() = runBlocking {
         installer().install { _, _ -> }
-        // 这版之前装的:家目录还在根文件系统里,用户自己 apk add 过 ffmpeg
+        // Installed before this version: the home directory was still inside the rootfs, and the user had run apk add ffmpeg themselves
         File(dirs.rootfs, "root/.profile").writeText("export A=1\n")
         File(dirs.rootfs, "etc/apk/world").appendText("ffmpeg\n")
         val asked = mutableListOf<List<String>>()
@@ -158,7 +158,7 @@ class RootfsInstallerTest {
         assertFalse(File(dirs.root, "apk-restore").exists())
         assertEquals(SandboxStatus.Ready(network = true), state.status.value)
 
-        // 再升级一次:家目录不再搬,新根文件系统里的 /root 不动;world 没多出东西就不重装
+        // Upgrade again: the home directory is no longer moved, /root in the new rootfs stays untouched; if world has nothing new, nothing is reinstalled
         installer(bundle(makeBundle("three"), version = "v3"), restore = restore).install { _, _ -> }
         assertEquals("export A=1\n", File(dirs.home, ".profile").readText())
         assertEquals(2, asked.size)

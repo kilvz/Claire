@@ -81,7 +81,7 @@
     <string name="call_think_use_fallback">استخدام سلسلة الاحتياط أيضاً</string>
     <string name="call_think_use_fallback_count">تم إعداد %1$d نماذج احتياطية</string>
     <string name="call_think_use_fallback_empty">لا توجد نماذج احتياطية بعد</string>
-    <string name="call_think_use_fallback_note">عند التفعيل، إذا فشل النموذج المختار ستجرب ميكا نماذجه الاحتياطية بالترتيب.</string>
+    <string name="call_think_use_fallback_note">عند التفعيل، إذا فشل النموذج المختار ستجرب Claire نماذجه الاحتياطية بالترتيب.</string>
     <string name="call_think_manage_models">الإدارة في النماذج</string>
     <string name="call_think_test_section">تحقق</string>
     <string name="call_think_test">اختبار النموذج</string>

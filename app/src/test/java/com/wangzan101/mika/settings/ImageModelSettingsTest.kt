@@ -14,7 +14,7 @@ import org.junit.rules.TemporaryFolder
 class ImageModelSettingsTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    /** 把明文倒过来当「加密」:够看出存下的不是原文。 */
+    /** Reverse the plaintext as "encryption": enough to show what's stored isn't the original. */
     private val reverse = object : KeyCipher {
         override fun encrypt(plain: ByteArray) = plain.reversedArray()
         override fun decrypt(data: ByteArray) = data.reversedArray()
@@ -42,7 +42,7 @@ class ImageModelSettingsTest {
         assertTrue(state.active)
     }
 
-    /** 以前在图片页自己添加的服务:存下的选择和加密的 Key 照样读回来,能删。 */
+    /** Service previously added on the image page: the saved selection and encrypted key are read back as before, and it can be deleted. */
     private fun oldService(prefs: MemoryPrefs, id: String, protocol: ImageProtocol, model: String, key: String) {
         prefs.edit().putString("image_settings",
             """{"providerId":"$id","model":"$model","protocol":"${protocol.wire}","services":[{"id":"$id","name":"Relay","baseUrl":"https://relay.test/v1","protocol":"${protocol.wire}"}]}""",
@@ -93,7 +93,7 @@ class ImageModelSettingsTest {
         assertTrue(compat.canGenerateImages())
         assertFalse(anthropic.canGenerateImages())
         assertEquals(ImageProtocol.OpenAiImages, compat.imageProtocol())
-        // 认得出是哪一家时照服务商表:接口一样是 OpenAI 兼容,只能聊天的不算能出图
+        // When the provider is recognized, follow the provider table: same API means OpenAI-compatible, but chat-only does not count as image generation
         val deepSeek = store.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", null, listOf(ListedModel("deepseek-chat")))
         val gemini = store.connect("Gemini", ProviderConfig.Kind.Gemini, "https://generativelanguage.googleapis.com", null, listOf(ListedModel("g")))
         assertFalse(deepSeek.canGenerateImages())

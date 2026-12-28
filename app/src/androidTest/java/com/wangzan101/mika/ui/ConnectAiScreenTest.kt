@@ -35,7 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 「让 AI 用 Mika」各页:一层一页,主页顶上远程连接一行,下面接新的、对话、已接入的 AI;按钮只回调,不碰真的连法。 */
+/** Pages of "Let AI use Claire": one layer per page; the home page has a remote connection row at the top, followed by new, conversations, and connected AI; buttons only invoke callbacks and never touch the real connection logic. */
 @RunWith(AndroidJUnit4::class)
 class ConnectAiScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -82,14 +82,14 @@ class ConnectAiScreenTest {
 
     @Test fun firstVisitHasOnlySignIn() {
         show(off)
-        compose.onNodeWithText("让 AI 用 Mika").assertIsDisplayed()
+        compose.onNodeWithText("让 AI 用 Claire").assertIsDisplayed()
         compose.onNodeWithText("接上你在用的 AI").assertIsDisplayed()
         tag("ts-start").performClick()
         assertEquals(1, started)
-        // 别的路、令牌、开关都不在主页
+        // Other paths, tokens, and switches are not on the home page
         compose.onNodeWithTag("mcp-usb").assertDoesNotExist()
         compose.onNodeWithText("访问令牌").assertDoesNotExist()
-        // 还没开好又没有 AI:只有引导卡和其他连接方式
+        // Not set up yet and no AI: only the guide card and other connection methods
         compose.onNodeWithTag("connect-add").assertDoesNotExist()
         compose.onNodeWithTag("connect-ais").assertDoesNotExist()
         tag("connect-other").performClick()
@@ -98,7 +98,7 @@ class ConnectAiScreenTest {
 
     @Test fun readyHomeListsEveryAiWithHowItConnected() {
         show(ready)
-        // 远程就绪只占顶上一行,没有地址
+        // Remote ready takes only one top row, with no address
         compose.onNodeWithText("远程连接").assertIsDisplayed()
         compose.onNodeWithText("已就绪").assertIsDisplayed()
         compose.onNodeWithText("https://m.ts.net/mcp").assertDoesNotExist()
@@ -107,7 +107,7 @@ class ConnectAiScreenTest {
         compose.onNodeWithText("8 段").assertIsDisplayed()
         tag("external-conversations-open").performClick()
         assertEquals(listOf(ConnectPage.Remote, ConnectPage.Add, ConnectPage.Conversations), went)
-        // 授权码接入的和凭令牌接入的一个列表,最近用过的在前,名字后面是接入方式
+        // Auth-code and token connections share one list, most recently used first, with the connection method after the name
         tag("connect-ai-0"); compose.onNodeWithText("Claude Code").assertIsDisplayed()
         compose.onAllNodes(hasText("远程")).assertCountEquals(3)
         tag("connect-ai-3"); compose.onNodeWithText("命令行").assertIsDisplayed()
@@ -122,12 +122,12 @@ class ConnectAiScreenTest {
         show(ready.copy(selected = "token:t1"), ConnectPage.Ai)
         compose.onNodeWithText("经远程").assertIsDisplayed()
         compose.onNodeWithText("连接说明").assertIsDisplayed()
-        // 只有它交来的那段
+        // Only the segment it handed over
         compose.onNodeWithText("看懂车帝").assertIsDisplayed()
         compose.onNodeWithText("小红书").assertDoesNotExist()
         tag("connect-ai-remove").performClick()
         assertEquals(listOf("token:t1"), removed)
-        // 经授权码的也能单个移除;经数据线的不给移除
+        // Those added via auth code can also be removed individually; those added via data cable cannot be removed
         compose.runOnIdle { ui.value = ready.copy(selected = "oauth:c2") }
         compose.onNodeWithText("小红书").assertIsDisplayed()
         tag("connect-ai-remove").performClick()
@@ -172,7 +172,7 @@ class ConnectAiScreenTest {
         assertEquals(listOf(ConnectPage.Gateway, ConnectPage.Gateway), went)
     }
 
-    /** 一段话列出能接的 AI,下面三种接法三选一:填地址和令牌、只填网址加授权码、发一段话,中间写「或」。 */
+    /** One paragraph lists the AIs you can connect to; below, choose one of three ways: fill in address and token, fill in only URL plus auth code, or send a message, with "or" between them. */
     @Test fun addShowsAllThreeWaysOnOnePage() {
         show(ready, ConnectPage.Add)
         compose.onNodeWithText("豆包工作", substring = true).assertIsDisplayed()
@@ -180,7 +180,7 @@ class ConnectAiScreenTest {
         compose.onNodeWithText("只填网址，授权页输授权码").assertExists()
         compose.onNodeWithText("发一段话，让它自己连").assertExists()
         compose.onAllNodesWithText("或").assertCountEquals(2)
-        // 用得最多的「填地址和令牌」排最前
+        // The most-used "fill in address and token" comes first
         assertTrue(compose.onNodeWithTag("connect-way-config").fetchSemanticsNode().boundsInRoot.top <
             compose.onNodeWithTag("connect-way-url").fetchSemanticsNode().boundsInRoot.top)
         assertTrue(compose.onNodeWithTag("connect-way-url").fetchSemanticsNode().boundsInRoot.top <
@@ -196,9 +196,9 @@ class ConnectAiScreenTest {
         assertEquals(listOf("https://m.ts.net/mcp", "Authorization", "Bearer example-ui-test-value",
             "https://m.ts.net/mcp", "PROMPT"), copied)
         assertEquals(1, newCode); assertEquals(1, config)
-        // 带令牌复制出去的才记下令牌,一个 AI 一个
+        // Only copies that include the token record it, one per AI
         assertEquals(listOf(TokenClients.FROM_HEADER, TokenClients.FROM_MESSAGE), issued)
-        // 远程没开:网址和配置两块只让人先去打开远程
+        // Remote is off: the URL and config sections only prompt the user to enable remote first
         compose.runOnIdle { ui.value = off.copy(token = "t") }
         compose.onAllNodesWithTag("connect-web-address").assertCountEquals(0)
         compose.onAllNodes(hasText("去打开") and hasClickAction()).assertCountEquals(2)

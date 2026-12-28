@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mika MCP integration prototype</title>
+  <title>Claire MCP integration prototype</title>
   <style>
-    /* Layout: Mika settings surfaces, centered app canvas, prototype controls kept outside it. */
+    /* Layout: Claire settings surfaces, centered app canvas, prototype controls kept outside it. */
     :root {
       --bg: #f7f7f8;
       --surface: #ffffff;
@@ -262,7 +262,7 @@
   <main class="demo">
     <div class="demo-top">
       <div class="demo-title">
-        <strong>Mika · MCP integration prototype</strong>
+        <strong>Claire · MCP integration prototype</strong>
         <span class="demo-note">Local demo only; all services and data are fictional</span>
       </div>
       <div class="demo-controls" aria-label="Prototype display settings">
@@ -281,7 +281,7 @@
       <div class="canvas">
         <label class="sr-only" for="page-picker">Select prototype page</label>
         <select class="page-picker" id="page-picker"></select>
-        <section class="app-frame" id="app-frame" aria-label="Mika app screen preview">
+        <section class="app-frame" id="app-frame" aria-label="Claire app screen preview">
           <div id="app"></div>
         </section>
         <div class="demo-flow" id="demo-flow" aria-label="Prototype state shortcuts"></div>
@@ -365,7 +365,7 @@
       return `${header('MCP services', 'catalog')}<div class="app-content stack">
         <div class="card hero-empty">
           <span class="empty-mark">${icons.link}</span>
-          <h2>Let Mika use more tools</h2>
+          <h2>Let Claire use more tools</h2>
           <p class="muted">Choose a service from the catalog, then authorize or enter a key to connect. No need to know addresses or connection protocols.</p>
         </div>
         <button class="button full" type="button" data-go="catalog">Browse service catalog</button>
@@ -388,15 +388,15 @@
       return `<dl class="info-list">
         <div class="info-item"><dt>Authentication</dt><dd>${auth}</dd></div>
         <div class="info-item"><dt>Account & cost</dt><dd>${account}</dd></div>
-        <div class="info-item"><dt>Data notes</dt><dd>When a task runs, relevant content is sent to this service. Mika still treats returned content as untrusted data.</dd></div>
+        <div class="info-item"><dt>Data notes</dt><dd>When a task runs, relevant content is sent to this service. Claire still treats returned content as untrusted data.</dd></div>
       </dl>`;
     }
     function oauthPage() {
       return `${header('Yunfan Docs')}<div class="app-content stack">
         <div class="detail-head"><span class="service-icon large">Y</span><div><h2>Yunfan Docs</h2><p class="muted">Docs & team materials</p></div></div>
-        <p>Let Mika find documents, read content, and create or update documents after you confirm.</p>
+        <p>Let Claire find documents, read content, and create or update documents after you confirm.</p>
         <div class="card card-pad">${detailInfo('Authorize with a Yunfan account', 'Requires a Yunfan account; free plan available')}</div>
-        <div class="notice">${icons.info}<span>The system browser opens to complete authorization. When you return to Mika, the connection is verified and tools are read automatically.</span></div>
+        <div class="notice">${icons.info}<span>The system browser opens to complete authorization. When you return to Claire, the connection is verified and tools are read automatically.</span></div>
         <button class="button full" type="button" data-connect="oauth">Sign in to authorize</button>
         ${customFooter()}
       </div>`;
@@ -455,7 +455,7 @@
     function successPage() {
       return `${header('Connected', null)}<div class="app-content stack">
         <div class="state-hero"><span class="state-icon">${icons.check}</span><h2>Yunfan Docs is connected</h2><p class="muted">Read <strong>12 tools</strong>; the service is enabled.</p></div>
-        <div class="card card-pad stack-sm"><h3>Next</h3><p class="caption">Mika uses these tools in suitable tasks. You can disable the service or change authorization at any time.</p></div>
+        <div class="card card-pad stack-sm"><h3>Next</h3><p class="caption">Claire uses these tools in suitable tasks. You can disable the service or change authorization at any time.</p></div>
         <div class="button-row"><button class="button secondary" type="button" data-action="show-tools">View tools</button><button class="button" type="button" data-go="home">Done</button></div>
         <div class="tool-list" id="success-tools" hidden><div class="tool"><code>search_documents</code><p class="caption">Find documents by keyword</p></div><div class="tool"><code>read_document</code><p class="caption">Read the content of a given document</p></div><div class="tool"><code>list_spaces</code><p class="caption">List accessible spaces</p></div></div>
         ${customFooter()}
@@ -466,7 +466,7 @@
         <div class="state-hero"><span class="state-icon bad">${icons.alert}</span><h2>The key failed verification</h2><p class="muted">Beichen Data rejected the access key. Check that the key is complete and has not expired.</p></div>
         <div class="notice bad">${icons.alert}<span>The configuration is saved as disabled and the service is not enabled. Non-secret fields are kept.</span></div>
         <div class="button-row"><button class="button secondary" type="button" data-connect="fields">Retry</button><button class="button" type="button" data-go="fields">Edit keys</button></div>
-        <details><summary>View technical details</summary><div><p class="caption">The service returned an authentication failure (401). Mika did not save or display the key contents.</p><p class="package">MCP_AUTHENTICATION_FAILED</p></div></details>
+        <details><summary>View technical details</summary><div><p class="caption">The service returned an authentication failure (401). Claire did not save or display the key contents.</p><p class="package">MCP_AUTHENTICATION_FAILED</p></div></details>
         ${customFooter()}
       </div>`;
     }
@@ -482,9 +482,9 @@
         <div class="stack-sm"><h3>Available tools</h3><div class="tool"><code>search_documents</code><p class="caption">Find documents by keyword</p></div><div class="tool"><code>read_document</code><p class="caption">Read the content of a given document</p></div><div class="tool"><code>create_document</code><p class="caption">Create a new document; follows task confirmation rules before running</p></div><button class="text-button" type="button" data-action="show-tools">View all 12 tools</button></div>
         <div class="notice" id="manage-notice" hidden>${icons.info}<span>Demo action completed; no real network request was made.</span></div>
         <div class="divider"></div>
-        <button class="button danger full" type="button" data-action="delete">Remove from Mika</button>
-        <p class="caption">Only the configuration in Mika is removed; authorization for your Yunfan account is not revoked.</p>
-        <div class="card card-pad stack-sm" id="delete-confirm" ${state.deleteConfirm ? '' : 'hidden'}><strong>Delete this service?</strong><p class="caption">Saved configuration and authorization info are removed from Mika.</p><div class="button-row"><button class="button secondary" type="button" data-action="cancel-delete">Cancel</button><button class="button danger" type="button" data-go="home-empty">Delete</button></div></div>
+        <button class="button danger full" type="button" data-action="delete">Remove from Claire</button>
+        <p class="caption">Only the configuration in Claire is removed; authorization for your Yunfan account is not revoked.</p>
+        <div class="card card-pad stack-sm" id="delete-confirm" ${state.deleteConfirm ? '' : 'hidden'}><strong>Delete this service?</strong><p class="caption">Saved configuration and authorization info are removed from Claire.</p><div class="button-row"><button class="button secondary" type="button" data-action="cancel-delete">Cancel</button><button class="button danger" type="button" data-go="home-empty">Delete</button></div></div>
       </div>`;
     }
     function customPage() {

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>视频模型页：先接服务，再选模型</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Video model page: connect the service first, then choose a model</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tags */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -65,18 +65,18 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .rules{display:flex;gap:14px;max-width:1100px;margin-bottom:16px}.rules div{flex:1;background:#fff;border-radius:16px;padding:14px 16px;font-size:13px;line-height:1.7;color:#5F6068}.rules b{display:block;color:#1C1C1E;font-size:14px;margin-bottom:4px;font-weight:600}
 .keep{max-width:1100px;font-size:13px;line-height:1.8;color:#5F6068;background:#fff;border-radius:16px;padding:14px 18px}.keep b{color:#1C1C1E;font-weight:600}
 </style></head><body>
-<h1>视频模型页：先接服务，再选模型</h1>
-<div class="lead">和图片模型同一个思路：先有一个服务（地址、Key、接口），再填模型。现在视频只认火山方舟和 OpenAI 两个官方地址，中转站和只做视频的服务接不进来；改后用「添加视频服务」单独接。时长、比例、清晰度本来就是每次生成时由 Mika 按你的话来定，页面上的只是兜底值，不再摆出来。左边是现在，右边是改后。图标和示例值是示意。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>内部决定，不再给选项</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Video model page: connect the service first, then choose the model</h1>
+<div class="lead">Same approach as the image model: first have a service (address, Key, API), then fill in the model. Currently video only recognizes the two official addresses, Volcano Ark and OpenAI, so relay stations and video-only services cannot be connected; after the change, connect them separately via "Add video service". Duration, aspect ratio, and resolution are already determined by Claire for each generation based on what you say; the ones on the page are only fallback values and are no longer shown. Left is now, right is after the change. Icons and sample values are illustrative.</div>
+<div class="legend"><span><i class="dot del"></i>Deleted</span><span><i class="dot def"></i>Decided internally, no longer offered as options</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后各件事由谁决定</h2><div class="keep">
-<b>开不开</b>：选了服务、填了模型就是开；不想用，选「不使用」。已经配好但关着总开关的用户，升级后会变成开启。<br>
-<b>能选哪些服务</b>：已添加的服务商里，地址是火山方舟或 OpenAI 官方的照旧列出、接口自动定；其他的用「添加视频服务」接，在表单里选接口。<br>
-<b>时长、画面比例、清晰度</b>：用户在对话里说（「竖屏 10 秒」），Mika 每次生成时传给服务。没说时用 5 秒、16:9、720p，模型不支持就退到它支持的值。和现在没改过设置的用户一样。<br>
-<b>每个任务几个</b>：内部固定 1 个，和现在的默认一样。视频按段计费、一段可能要几分钟，一个任务要多个版本时会被挡住。<br>
-<b>测试</b>：会真的生成一段最短的视频，服务商会计费，可能要等几分钟。按钮上写明这一点。
+<section><h2>Who decides each thing after the change</h2><div class="keep">
+<b>On or off</b>: selecting a service and filling in a model means on; if you don't want to use it, choose "Don't use". Users who have already configured it but have the master switch off will have it turned on after upgrading.<br>
+<b>Which services can be selected</b>: among added providers, those with official Volcano Ark or OpenAI addresses are listed as before, with the API set automatically; others are connected via "Add video service", choosing the API in the form.<br>
+<b>Duration, aspect ratio, resolution</b>: the user says it in the conversation ("portrait 10 seconds"), and Claire passes it to the service on each generation. If not specified, use 5 seconds, 16:9, 720p; if the model doesn't support it, fall back to a value it supports. Same as users who haven't changed settings now.<br>
+<b>How many per task</b>: fixed internally at 1, same as the current default. Video is billed per segment, and one segment may take several minutes; requesting multiple versions for one task will be blocked.<br>
+<b>Test</b>: it will actually generate a shortest video, the provider will charge, and it may take several minutes. The button states this.
 </div></section>
 <script>
 const IC={
@@ -129,38 +129,38 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* Row: [icon, title, description, type, value, destination, annotation]
+   type: nav value+arrow | val read-only value | on/off switch | radio selected | radio0 unselected | act action | danger red text
+   destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
-const ADV=(sub)=>({rows:[r('more','高级设置',sub,'nav','','new','')]});
+const ADV=(sub)=>({rows:[r('more','Advanced settings',sub,'nav','','new','')]});
 const PAGES=[
-{id:'video',title:'视频模型',h:'模型 › 视频模型',
- note:'服务一栏加「不使用」和「添加视频服务」；时长、个数、比例、清晰度改由内部决定；加一个测试按钮。',
+ {id:'video',title:'Video model',h:'Models › Video model',
+  note:'Add "Do not use" and "Add video service" to the service section; duration, count, aspect ratio, and resolution are now decided internally; add a test button.',
  groups:[
- {rows:[r('','允许 Mika 生成视频','默认关闭。每次生成都会由服务商计费','off','','del','选了服务就是开')]},
- {l:'服务',rows:[
-  r('','不使用','Mika 不生成视频','radio0','','new','代替总开关'),
-  r('','火山方舟','接口：Seedance','radio'),
-  r('','OpenAI','接口：OpenAI Videos','radio0'),
-  r('plus','添加视频服务','只做视频的服务、中转站','nav','','new','')]},
+  {rows:[r('','Allow Claire to generate video','Off by default. Each generation is billed by the provider','off','','del','Selecting a service turns it on')]},
+  {l:'Service',rows:[
+   r('','Do not use','Claire does not generate video','radio0','','new','Replaces the master switch'),
+   r('','Volcengine Ark','API: Seedance','radio'),
+   r('','OpenAI','API: OpenAI Videos','radio0'),
+  r('plus','Add video service','Video-only services, relay stations','nav','','new','')]},
  {rows:[
-  r('','模型','','val','doubao-seedance-2-0'),
-  r('','时长（秒）','','val','5','def','对话里说，没说用 5 秒'),
-  r('','每个任务最多几个视频','','val','1','def','内部固定 1 个')]},
- {l:'画面比例',f:'def',n:'对话里说，没说用 16:9',rows:[r('','16:9','','radio'),r('','9:16','','radio0'),r('','1:1','','radio0')]},
- {l:'清晰度',f:'def',n:'对话里说，没说用 720p',rows:[r('','480p','','radio0'),r('','720p','','radio')]},
- {rows:[r('','生成一段测试视频','会按服务商计费，可能要几分钟','act','','new','')]}
+  r('','Model','','val','doubao-seedance-2-0'),
+  r('','Duration (seconds)','','val','5','def','Said in chat; 5 seconds if not specified'),
+  r('','Max videos per task','','val','1','def','Fixed at 1 internally')]},
+ {l:'Aspect ratio',f:'def',n:'Said in chat; 16:9 if not specified',rows:[r('','16:9','','radio'),r('','9:16','','radio0'),r('','1:1','','radio0')]},
+ {l:'Resolution',f:'def',n:'Said in chat; 720p if not specified',rows:[r('','480p','','radio0'),r('','720p','','radio')]},
+  {rows:[r('','Generate a test video','Billed by the provider; may take a few minutes','act','','new','')]}
  ]},
-{id:'add',title:'添加视频服务',h:'视频模型 › 添加视频服务（新页面）',only:true,
- note:'和添加图片服务一样：填地址和 Key，在这里选接口。保存后回到视频模型页并自动选中，接着填模型、点测试。不进对话模型的列表。',
+ {id:'add',title:'Add video service',h:'Video models › Add video service (new page)',only:true,
+  note:'Same as adding an image service: enter the address and Key, and pick the interface here. After saving, you return to the Video models page with it auto-selected, then fill in the model and tap Test. It does not appear in the chat models list.',
  groups:[
- {rows:[r('','名称','','val','我的视频服务'),r('','地址','','val','https://api.example.com/v1'),r('','API Key','','val','sk-••••')]},
- {l:'接口',rows:[r('','OpenAI Videos','/videos','radio'),r('','火山方舟 Seedance','/contents/generations/tasks','radio0')]},
- {rows:[r('','保存','','act')]}
+  {rows:[r('','Name','','val','My video service'),r('','Address','','val','https://api.example.com/v1'),r('','API Key','','val','sk-••••')]},
+  {l:'API',rows:[r('','OpenAI Videos','/videos','radio'),r('','Volcengine Ark Seedance','/contents/generations/tasks','radio0')]},
+  {rows:[r('','Save','','act')]}
  ]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'内部决定',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Del',dev:'Move',def:'Internal',move:'Move',chg:'Edit',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -173,7 +173,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(x.t)}</div>${x.s?`<div class="sub">${esc(x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -183,7 +183,7 @@ function phone(p,after){
  let h=`<div class="phone${p.sheet?' dim':''}"><div class="status"></div>`;
  if(!p.sheet)h+=`<div class="bar">${BACK}<b>${esc(p.title)}</b></div>`;
  if(after&&p.gone)return h+`<div class="gone"><b>${esc(p.gone[0])}</b>${esc(p.gone[1])}</div></div>`;
- if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}搜索设置</div>`;
+  if(p.search)h+=`<div class="search">${icon('search','#9A9BA3')}Search settings</div>`;
  if(p.state)h+=`<div class="statecard"><b>${p.state[0]}</b><span>${p.state[1]}</span></div>`;
  if(p.sheet)h+='<div class="sheet"><div class="grab"></div>';
  for(const g of p.groups){
@@ -203,7 +203,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

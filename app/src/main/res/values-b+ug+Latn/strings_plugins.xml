@@ -16,7 +16,7 @@
     <string name="plugins_uninstall_body">Bu qisturma we uning maharetlirini chiqiriwëtemsiz? Söhbet we eslimiler tesirge uchrimaydu.</string>
     <string name="plugins_install_failed">Qachilash meghlup boldi: %1$s</string>
     <string name="plugins_unsupported_in_version">Bu neshr peqet maharet qisturmilirinila qollaydu.</string>
-    <string name="plugins_error_too_new">Bu qisturmigha Mukaning tëximu yëngi neshri kërek.</string>
+    <string name="plugins_error_too_new">Bu qisturmigha Clairening tëximu yëngi neshri kërek.</string>
     <string name="plugins_error_unsafe">Qachilash boliqida bixeter bolmighan yol bar, qachilash ret qilindi.</string>
     <string name="plugins_error_too_large">Qachilash boliqi bek chong.</string>
     <string name="plugins_error_missing_manifest">Qachilash boliqining ghol munderijiside manifest.json yoq.</string>
@@ -45,7 +45,7 @@
     <string name="env_vars_overwrite_hint">Oxshash namliq özgergüchi mewjut, saqlighandin këyin uning qimmiti almashturulidu.</string>
     <string name="plugins_disclosure_title">Bu qisturma nëmilerni qilalaydu</string>
     <string name="plugins_disclosure_prompt">Sistëma eskertme sözini özgertish</string>
-    <string name="plugins_disclosure_reads">Uning qolyazmisi Mukaning salahiyitide ijra bolidu: söhbet, eslime we modël achquchlirini oquyalaydu, Mukaning sanliq melumati we tengsheklirinimu özgerteleydu. Ishensingiz andin qaldurung.</string>
+    <string name="plugins_disclosure_reads">Uning qolyazmisi Clairening salahiyitide ijra bolidu: söhbet, eslime we modël achquchlirini oquyalaydu, Clairening sanliq melumati we tengsheklirinimu özgerteleydu. Ishensingiz andin qaldurung.</string>
     <string name="plugins_rules">Eskertme söz qa\'idiliri</string>
     <string name="plugins_rules_view">Körüsh</string>
     <string name="plugins_rules_restore">Köngüldikige qayturush</string>

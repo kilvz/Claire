@@ -20,8 +20,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 并行工具调用的开关按每次请求带的工具定:带着作用在屏幕上的工具就保持每轮一个调用(主循环对屏幕动作只执行第一个),
- * 只有只读、不碰屏幕的工具时才放开。
+ * The parallel tool-call switch is decided per request by the tools it carries: if screen-acting tools are present, keep one call per round (the main loop only executes the first screen action),
+ * and only enable it when the tools are read-only and do not touch the screen.
  */
 class ModelCallerParallelSwitchTest {
     private class Recording : ChatModel {
@@ -50,10 +50,10 @@ class ModelCallerParallelSwitchTest {
 
         val model = Recording()
         val caller = ModelCaller(model, tools, null, RetryPolicy.NONE, {}, { 0 }).also { it.reset("") }
-        caller.ask(history, reads, step = 1)          // 只有只读工具:放开
-        caller.ask(history, reads + screen, step = 2) // 屏幕工具展开了:每轮一个
-        caller.ask(history, all, step = 3)            // 整套工具:每轮一个
-        caller.ask(history, screen, step = 4)         // 没有可并行的:每轮一个
+        caller.ask(history, reads, step = 1)          // Read-only tools only: allow parallel
+        caller.ask(history, reads + screen, step = 2) // Screen tools expanded: one per round
+        caller.ask(history, all, step = 3)            // Full tool set: one per round
+        caller.ask(history, screen, step = 4)         // Nothing parallelizable: one per round
         assertEquals(listOf(false, true, true, true), model.single)
     }
 }

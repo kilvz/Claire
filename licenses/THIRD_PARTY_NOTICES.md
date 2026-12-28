@@ -12,14 +12,14 @@
   - `app/src/test/java/com/wangzan101/mika/calls/`
   - `app/src/test/java/com/wangzan101/mika/cap/phone/shell/ShellCallAudioTest.kt`
   - `core/src/test/kotlin/com/wangzan101/mika/core/mcp/McpCallToolsTest.kt`
-- Modifications: Product copy such as the default greeting was adjusted to "Mika AI call assistant" for Mika, and the related test assertions were updated accordingly.
+- Modifications: Product copy such as the default greeting was adjusted to "Claire AI call assistant" for Claire, and the related test assertions were updated accordingly.
 - Additional port: FlashPhone v1.1.6–v1.1.12 (through `8bcd8d89a20141f47d4d24c61debc42dabaa2676`):
   foreground voice briefing (`calls/briefing/`, `calls/ui/CallVoiceBriefingHost.kt`), call-bound DTMF
   (`CallDtmfExecutor`, `calls/ui/CallDtmfKeypad.kt`), protocol/ASR fixes and their unit/UI tests.
-  Adapted to Mika voice profiles, provider interface, existing task form, theme and translations;
+  Adapted to Claire voice profiles, provider interface, existing task form, theme and translations;
   FlashPhone standalone navigation, recording and remote-device services are not included.
 - Follow-up port: FlashPhone v1.1.13 (`554e69207de151329f71821f915cde997f8e69fc`),
-  per-carrier-call task binding and compact latest-transcript context; adapted to Mika's
+  per-carrier-call task binding and compact latest-transcript context; adapted to Claire's
   existing call card and transcript role labels, with ownership/lifetime regressions.
 - Follow-up port: FlashPhone v1.1.14 (`4f61f27fc3fc7c5b71262e775090ee9724d8bb6b`) and v1.1.15
   (`9b7b8fb75d0323e33a2bdd6a38ebb417b058eb78`, including `b19eed6a73505adbfa766ec6f1e117ae1ed0df78`), background standby
@@ -28,15 +28,15 @@
   path (`calls/CallStandbyPolicy.kt`), translated helper guidance, and the blocked-standby notification
   opening the existing standby checklist (`calls/CallStandbyService.kt`, `calls/ui/CallSettingsScreen.kt`,
   `ui/MainActivity.kt`, with `app/src/androidTest/java/com/wangzan101/mika/calls/ui/CallStandbyNotificationRouteTest.kt`).
-  Adapted to Mika's split call runtime, full-exit semantics and existing translations, with policy unit tests.
+  Adapted to Claire's split call runtime, full-exit semantics and existing translations, with policy unit tests.
 - Follow-up port: FlashPhone v1.1.16 (`2a46887f26a6f09f7fc664702d4e193c0b81e5b4`), dialer and
   call-history interactions: a collapsible dial pad whose keys and backspace edit at the
   cursor/selection (`calls/ui/CallDialNumberEdit.kt`, `calls/ui/CallTaskScreen.kt`), clearing
   the one-off task draft with an in-memory undo, and clearing the history search / resetting
-  filters (`calls/ui/CallHistorySection.kt`), with their unit/UI tests. Adapted to Mika's existing
+  filters (`calls/ui/CallHistorySection.kt`), with their unit/UI tests. Adapted to Claire's existing
   task form, theme and translations; SIM choice, outgoing review and locked dialling are unchanged.
   FlashPhone's standalone dialer layout, recording storage/playback and persisted drafts are not included.
-- Service: 实时语音走用户在语音目录里选的服务商（火山引擎、OpenAI Realtime，或「识别 + 对话模型 + 朗读」的标准引擎），凭证由用户自己填写。
+- Service: real-time voice uses the provider the user selects in the voice catalog (Volcengine, OpenAI Realtime, or the standard engine of "recognition + dialogue model + reading aloud"); credentials are entered by the user.
 
 ## scrcpy
 
@@ -68,7 +68,7 @@ The Apache Software Foundation (https://www.apache.org/).
 - Project: https://bitbucket.org/snakeyaml/snakeyaml-engine
 - Artifact: `org.snakeyaml:snakeyaml-engine:2.10`
 - License: Apache-2.0
-- Usage: 以库的形式依赖,导入别家技能时解析 SKILL.md 头部的 YAML
+- Usage: depended on as a library to parse the YAML front matter of SKILL.md when importing third-party skills
   (`core/src/main/kotlin/com/wangzan101/mika/core/learn/skills/SkillYaml.kt`)。
 
 ## Apache Commons Codec
@@ -166,9 +166,9 @@ The Apache Software Foundation (https://www.apache.org/).
 
 - Project: https://github.com/webrtc-sdk/android
 - Artifact: `io.github.webrtc-sdk:android:150.7871.10`
-- License: BSD-3-Clause(WebRTC 项目,依据 POM;原文见 `app/src/main/assets/licenses/WebRTC.txt`)
-- Usage: 以库的形式依赖,ChatGPT Skydive 实时操控用它推手机屏画面(H.264)、收发数据通道。
-  Skydive 的协议细节参考了 skyphone(https://github.com/qybaihe/skyphone,MIT OR Apache-2.0),没有拷贝它的代码。
+- License: BSD-3-Clause (WebRTC project, per POM; original text at `app/src/main/assets/licenses/WebRTC.txt`)
+- Usage: Used as a library dependency; ChatGPT Skydive real-time control uses it to stream phone screen video (H.264) and send/receive data channels.
+  Skydive's protocol details reference skyphone (https://github.com/qybaihe/skyphone, MIT OR Apache-2.0); no code was copied from it.
 
 ## Okio
 
@@ -208,7 +208,7 @@ The Apache Software Foundation (https://www.apache.org/).
 - SHA-256 (source archive): 29248aac2a7ce10c3bd5ee5602742ec33b2532310ff9cf73b79f3c133e5a5f68
 - Usage: A standalone executable. `tools/sandbox/build-native.sh` compiles it from the above sources into
   `app/src/main/jniLibs/arm64-v8a/libproot.so` and its loader `libproot_loader.so`, shipped with the APK;
-  Mika only runs it as a subprocess and does not link against it. The source address, version and checksum are also recorded in `tools/sandbox/sources.lock`.
+  Claire only runs it as a subprocess and does not link against it. The source address, version and checksum are also recorded in `tools/sandbox/sources.lock`.
   `libproot.so` does not embed the loader (it only embeds an empty placeholder); at runtime it uses `libproot_loader.so` via `PROOT_LOADER`.
 - Modifications: Four patches were applied, also released under GPL-2.0-or-later:
   `tools/sandbox/patches/proot-0001-exitkill.patch` (adds `PTRACE_O_EXITKILL` to the tracing options: when PRoot exits, the kernel kills all traced processes);
@@ -220,7 +220,7 @@ The Apache Software Foundation (https://www.apache.org/).
   `tools/sandbox/patches/proot-0004-link2symlink-fstat-nonfile.patch` (the link2symlink extension no longer reads an uninitialized stat struct when fstat targets a pipe, socket or other non-file descriptor,
   and turns the successful call into a failure).
 - Bundled component uthash (BSD license, Copyright (c) Troy D. Hanson): the PRoot source tree references it as a submodule,
-  and only the `care` extension uses it; that directory is empty in the source archive, and Mika's build does not include `care`, so `libproot.so` contains no uthash code.
+  and only the `care` extension uses it; that directory is empty in the source archive, and Claire's build does not include `care`, so `libproot.so` contains no uthash code.
 
 ## talloc
 
@@ -231,7 +231,7 @@ The Apache Software Foundation (https://www.apache.org/).
 - Source: https://www.samba.org/ftp/talloc/talloc-2.4.3.tar.gz
 - Version: 2.4.3
 - SHA-256 (source archive): dc46c40b9f46bb34dd97fe41f548b0e8b247b77a918576733c528e83abd854dd
-- Usage: Only `talloc.c` is compiled (unmodified) and statically linked into the standalone executable `libproot.so`; Mika itself does not link against it.
+- Usage: Only `talloc.c` is compiled (unmodified) and statically linked into the standalone executable `libproot.so`; Claire itself does not link against it.
   All sources and build scripts needed to relink are in `tools/sandbox/`.
 
 ## Alpine Linux
@@ -241,8 +241,8 @@ The Apache Software Foundation (https://www.apache.org/).
 - License: Each package's own license (GPL, LGPL, MIT, BSD, MPL, etc.); the name, version and license of each package are in
   `app/src/main/assets/runtime/packages.json`, and the app's "Open-source licenses" page also lists them one by one
 - Usage: **Shipped with the APK** as `app/src/main/assets/runtime/rootfs.tar.xz`, generated by `tools/sandbox/build-runtime.py`
-  from the official Alpine sources listed in `tools/sandbox/runtime/sources.lock`, after signature verification; Mika only runs the programs inside it as subprocesses and does not link against them.
-  The corresponding source for GPL/LGPL/MPL packages (Alpine build recipes and upstream sources) is placed with each release into `mika-<version>-gpl-sources.tar.gz`;
+  from the official Alpine sources listed in `tools/sandbox/runtime/sources.lock`, after signature verification; Claire only runs the programs inside it as subprocesses and does not link against them.
+  The corresponding source for GPL/LGPL/MPL packages (Alpine build recipes and upstream sources) is placed with each release into `Claire-<version>-gpl-sources.tar.gz`;
   see `tools/sandbox/README.md` for how this is done.
 
 ## Guava ListenableFuture (pulled in by AndroidX libraries)
@@ -270,7 +270,7 @@ The Apache Software Foundation (https://www.apache.org/).
 - Project: https://github.com/commonmark/commonmark-java
 - Artifacts: `org.commonmark:commonmark:0.30.1`, `commonmark-ext-gfm-tables:0.30.1`, `commonmark-ext-gfm-strikethrough:0.30.1`
 - License: BSD-2-Clause
-- Usage: Used as a library dependency, with no changes to its code; it parses the Markdown of answers in the conversation into a syntax tree, which Mika's own UI code then displays
+- Usage: Used as a library dependency, with no changes to its code; it parses the Markdown of answers in the conversation into a syntax tree, which Claire's own UI code then displays
   (`app/src/main/java/com/wangzan101/mika/ui/MarkdownModel.kt`).
 - License text:
 
@@ -377,14 +377,14 @@ SOFTWARE.
 
 - Project: https://github.com/k2-fsa/sherpa-onnx
 - Artifact: `sherpa-onnx-static-link-onnxruntime-2.0.3.aar` (GitHub Release v2.0.3, unmodified; stored at `app/libs/sherpa-onnx-2.0.3-static.aar`, SHA-256 in `app/libs/README.md`)
-- License: Apache-2.0;Copyright (c) Xiaomi Corporation and the k2-fsa/sherpa-onnx contributors
+- License: Apache-2.0; Copyright (c) Xiaomi Corporation and the k2-fsa/sherpa-onnx contributors
 - Usage: used as a library without modifying its code; on-device offline speech recognition (`OfflineRecognizer`). Only the arm64-v8a native library is packaged.
 
 ## ONNX Runtime
 
 - Project: https://github.com/microsoft/onnxruntime
 - Version: statically linked into `libsherpa-onnx-jni.so` by the official sherpa-onnx 2.0.3 build
-- License: MIT;Copyright (c) Microsoft Corporation
+- License: MIT; Copyright (c) Microsoft Corporation
 - Usage: the inference engine of sherpa-onnx, distributed with sherpa-onnx, unmodified.
 
 ```
@@ -645,20 +645,20 @@ FunASR 模型开源协议
 
 ## Dolphin Base (offline recognition voice package)
 
-- Project: https://github.com/DataoceanAI/Dolphin(DataoceanAI);CTC 分支与 ONNX 转换:k2-fsa/sherpa-onnx
-- License: Apache-2.0;Copyright 2025 DataoceanAI
-- Usage: 不随 APK 发布;用户下载 `dolphin-base-ctc-int8` 语音包后,模型文件和许可证全文一起存到手机上,用于本机离线识别。
+- Project: https://github.com/DataoceanAI/Dolphin (DataoceanAI); CTC branch and ONNX conversion: k2-fsa/sherpa-onnx
+- License: Apache-2.0; Copyright 2025 DataoceanAI
+- Usage: not distributed with the APK; after the user downloads the `dolphin-base-ctc-int8` voice pack, the model files and the full license text are stored together on the phone for on-device offline recognition.
 
 ## Dolphin Small (offline recognition voice package)
 
-- Project: https://github.com/DataoceanAI/Dolphin(DataoceanAI);CTC 分支与 ONNX 转换:k2-fsa/sherpa-onnx
-- License: Apache-2.0;Copyright 2025 DataoceanAI
-- Usage: 不随 APK 发布;用户下载 `dolphin-small-ctc-int8` 语音包后,模型文件和许可证全文一起存到手机上,用于本机离线识别。
+- Project: https://github.com/DataoceanAI/Dolphin (DataoceanAI); CTC branch and ONNX conversion: k2-fsa/sherpa-onnx
+- License: Apache-2.0; Copyright 2025 DataoceanAI
+- Usage: not distributed with the APK; after the user downloads the `dolphin-small-ctc-int8` voice pack, the model files and the full license text are stored together on the phone for on-device offline recognition.
 
 ## Whisper (offline recognition voice pack)
 
-- Project: https://github.com/openai/whisper;ONNX 转换:k2-fsa/sherpa-onnx
-- License: MIT;Copyright (c) 2022 OpenAI
+- Project: https://github.com/openai/whisper; ONNX conversion: k2-fsa/sherpa-onnx
+- License: MIT; Copyright (c) 2022 OpenAI
 - Usage: not distributed with the APK; after the user downloads the `whisper-base-int8` voice pack, the model files and this license are stored on the phone for on-device offline recognition.
 
 ```
@@ -688,19 +688,19 @@ SOFTWARE.
 ## Tailscale (tsnet) and its Go dependencies
 
 - Project: https://github.com/tailscale/tailscale
-- Version: tailscale.com v1.106.4(依赖版本见 `companions/tailscale/go.sum`)
+- Version: tailscale.com v1.106.4 (see dependency versions in `companions/tailscale/go.sum`)
 - Copyright: Copyright (c) 2020 Tailscale Inc & contributors.
-- License: BSD-3-Clause;Go 标准库与各依赖模块(BSD-3-Clause、MIT、Apache-2.0 等)的许可证原文全部收在
-  `app/src/main/assets/licenses/Tailscale.txt`(由 `companions/tailscale/notices.py` 按编出的程序生成)。
-- Usage: `companions/tailscale` 编译为 `libmikats.so`(arm64)随 APK 发布,远程页「用 Tailscale」时 Mika 以子进程运行它,
-  不链接它。
+- License: BSD-3-Clause; the original license texts for the Go standard library and each dependency module (BSD-3-Clause, MIT, Apache-2.0, etc.) are all collected in
+  `app/src/main/assets/licenses/Tailscale.txt` (generated by `companions/tailscale/notices.py` from the compiled program).
+- Usage: `companions/tailscale` is compiled to `libmikats.so` (arm64) and shipped with the APK, and on the remote page, when using "Use Tailscale", Claire runs it as a subprocess,
+  without linking to it.
 
 ## models.dev
 
 - Project: https://models.dev
 - License: MIT
-- Usage: 内置的模型资料(上下文、看图、工具调用、思考)由 models.dev 的数据生成,只补服务商模型列表没给的字段:
-  - `core/src/main/resources/models/catalog.json`(由 `tools/models/refresh-catalog.py` 生成)
+- Usage: The built-in model information (context, image viewing, tool calling, thinking) is generated from models.dev data, filling in only fields not provided by the provider's model list:
+   - `core/src/main/resources/models/catalog.json` (generated by `tools/models/refresh-catalog.py`)
 
 ```
 MIT License
@@ -731,7 +731,7 @@ SOFTWARE.
 - Project: https://jsoup.org/
 - Artifact: `org.jsoup:jsoup:1.18.3`
 - License: MIT
-- Usage: 以库的形式依赖,未修改其代码;web_fetch 直接取页面时把 HTML 解析成可读文字
+- Usage: depended on as a library, without modifying its code; when web_fetch directly fetches a page, it parses the HTML into readable text
   (`core/src/main/kotlin/com/wangzan101/mika/core/search/HtmlReader.kt`)。
 - License text:
 
@@ -760,17 +760,17 @@ IN THE SOFTWARE.
 - Project: https://github.com/chrisbanes/haze
 - Artifact: `dev.chrisbanes.haze:haze:1.2.2`
 - License: Apache-2.0
-- Usage: 以库的形式依赖,未修改其代码;侧栏底部搜索框和新对话的玻璃效果(模糊后面滚过的对话列表)
+- Usage: depended on as a library, with its code unmodified; glass effect for the search box at the bottom of the sidebar and for new conversations (blurring the conversation list scrolling behind it)
   (`app/src/main/java/com/wangzan101/mika/chat/ui/DrawerGlass.kt`)。
 
 ## Tesseract4Android
 
 - Project: https://github.com/adaptech-cz/Tesseract4Android
-- Artifact: `tesseract4android-4.9.0.aar`(JitPack,未修改;放在 `app/libs/`,SHA-256 见 `app/libs/README.md`)
-- License: Apache-2.0;内含 Tesseract OCR(Apache-2.0)、Leptonica(BSD-2-Clause)、libpng(libpng license)、libjpeg(IJG license)
+- Artifact: `tesseract4android-4.9.0.aar` (JitPack, unmodified; placed in `app/libs/`, see `app/libs/README.md` for SHA-256)
+- License: Apache-2.0; includes Tesseract OCR (Apache-2.0), Leptonica (BSD-2-Clause), libpng (libpng license), libjpeg (IJG license)
 
 ## tessdata_fast (uig)
 
 - Project: https://github.com/tesseract-ocr/tessdata_fast
-- Artifact: `uig.traineddata`(未修改;放在 `app/src/main/assets/tessdata/`)
+- Artifact: `uig.traineddata` (unmodified; placed in `app/src/main/assets/tessdata/`)
 - License: Apache-2.0

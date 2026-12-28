@@ -39,7 +39,7 @@ class AppAccessScreenTest {
         return AppAccessStore(file)
     }
 
-    /** 只有说明、搜索和列表:刷新、推荐禁用、全部允许都没有了。 */
+    /** Only the description, search, and list: refresh, recommendations disabled, and "allow all" are gone. */
     @Test fun pageHasOnlySearchAndList() {
         compose.setContent { MikaTheme { AppAccessScreen(onBack = {}, store = tempStore()) } }
         compose.onNodeWithText("应用访问").assertIsDisplayed()
@@ -71,7 +71,7 @@ class AppAccessScreenTest {
         assertTrue(store.current().available)
     }
 
-    /** 禁用的 App 排到最上面「已禁用」一组;点整行切换,开回来后那一组消失。 */
+    /** Disabled apps are sorted to the top in a "Disabled" group; tapping the whole row toggles, and once re-enabled that group disappears. */
     @Test fun blockedAppsSitOnTopAndRowTogglesBack() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MikaApp
         val (pkg, _) = launchableApps(app.packageManager, app.packageName).firstOrNull() ?: return

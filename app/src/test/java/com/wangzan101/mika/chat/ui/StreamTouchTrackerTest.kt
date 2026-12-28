@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 小窗上的手势按顺序变成虚拟屏的触摸事件流:点击、拖动、双指各是一串完整的按下到抬起。 */
+/** Gestures on the small window turn into a stream of virtual-screen touch events in order: a tap, a drag, and a two-finger gesture are each a complete down-to-up sequence. */
 class StreamTouchTrackerTest {
     private val w = 1000
     private val h = 2000
@@ -15,7 +15,7 @@ class StreamTouchTrackerTest {
     @Test fun aQuickTapIsOneDeferredDownAndUp() {
         val t = tracker()
         t.onDown(1, 100f, 200f, w, h, downTimeMs = 0)
-        // 抬手前的细小漂移不算移动
+        // Tiny drift before lifting the finger does not count as movement
         assertTrue(t.onPointerEvent(listOf(PointerSample(1, 103f, 201f, pressed = true)), w, h, 10).isEmpty())
         val up = t.onPointerEvent(listOf(PointerSample(1, 104f, 202f, pressed = false)), w, h, 20).single()
         assertEquals(MotionEvent.ACTION_UP, up.action)

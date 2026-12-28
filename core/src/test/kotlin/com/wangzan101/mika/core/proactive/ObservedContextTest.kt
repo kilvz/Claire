@@ -113,7 +113,7 @@ class ObservedContextTest {
         assertTrue("Last week (2026-11-02 to 2026-11-08; 3 notes did not fit when this was written, so it is not everything):" in text)
     }
 
-    // 话题够不够格:只数还在归纳的 App 印证过的日子,满 [LearnTuning.ESTABLISHED_DAYS] 天
+    // Whether a topic qualifies: count only days evidenced by apps still being learned, reaching [LearnTuning.ESTABLISHED_DAYS] days
     @Test fun topicQualifiesOnlyOnDaysFromQualifyingApps() {
         val t = topic("徒步", evidence = mapOf("com.a" to listOf(1L), "com.b" to listOf(1L, 2L, 3L)))
         assertFalse(ObservedContext.qualifiedTopic(t) { it == "com.a" })

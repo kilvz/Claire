@@ -10,7 +10,7 @@ pace: careful
 description: Recruitment and job-search site; search jobs by city, keyword and filter conditions, and view job details and salaries
 ---
 ## What it is
-The web version of BOSS直聘, where job seekers search for jobs and view job details. There is also a mobile app of the same name (see `boss-zhipin`).
+The web version of BOSS直聘 (BOSS Zhipin), where job seekers search for jobs and view job details. There is also a mobile app of the same name (see `boss-zhipin`).
 
 ## Pages and URLs
 - Home page: opening `https://www.zhipin.com/` jumps to the home page of some city, such as `/shenzhen/?seoRefer=index`; 「<城市>[切换]」 (<city> [Switch]) at the top changes the city.

@@ -36,16 +36,16 @@ import java.util.Collections
 import java.util.concurrent.TimeUnit
 
 /**
- * 语音包的下载、删除。下载地址照真的拼(镜像、Release、上游)、照真的过白名单,
- * 测试用的 HTTP 客户端把请求改发到 MockWebServer,按「主机 + 路径」回内容。
+ * Voice pack download and deletion. Download URLs are assembled the real way (mirror, Release, upstream) and go through the real whitelist,
+ * and the test HTTP client redirects requests to MockWebServer, responding by "host + path".
  */
 class VoicePackInstallerTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private lateinit var server: MockWebServer
-    /** 客户端实际请求的原始地址(改发前)。 */
+    /** The original URL actually requested by the client (before redirection). */
     private val requested = Collections.synchronizedList(mutableListOf<String>())
-    /** 「主机 + 路径」→ 回什么;没有的回 404。 */
+    /** "host + path" -> what to return; missing routes return 404. */
     private val routes = Collections.synchronizedMap(mutableMapOf<String, () -> MockResponse>())
 
     private val root by lazy { File(tmp.root, "voice-models") }
@@ -112,7 +112,7 @@ class VoicePackInstallerTest {
         else -> licenseData
     }
 
-    /** 每个文件的 Release 地址都回正确内容。 */
+    /** Each file's release URL returns the correct content. */
     private fun serveRelease(e: VoicePackEntry = entry()) {
         e.files.forEach { f ->
             val path = "github.com/kilvz/Claire/releases/download/voice-models-1/${e.id}--${f.name}"
@@ -155,7 +155,7 @@ class VoicePackInstallerTest {
     private fun stagingOf(e: VoicePackEntry) = File(root, ".staging/${e.id}-${e.version}")
     private fun versionDir(version: Int) = File(root, "pk/$version")
 
-    /** 按清单内容把 [e] 的文件写进 `pk/<version>`(装好一个旧版本)。 */
+    /** Write [e]'s files into `pk/<version>` according to the manifest (installs an old version). */
     private fun installManually(version: Int) {
         val dir = versionDir(version).apply { mkdirs() }
         entry(version).files.forEach { File(dir, it.name).writeBytes(data(it)) }
@@ -169,7 +169,7 @@ class VoicePackInstallerTest {
         }
     }
 
-    // ---- 来源 ----
+    // ---- Sources ----
 
     @Test fun sourcesOrderMirrorsReleaseUpstream() = runTest {
         val e = entry()
@@ -183,7 +183,7 @@ class VoicePackInstallerTest {
             listOf("https://m1.example.com/$rel", "https://m2.example.com/$rel", rel, e.upstream + "model.onnx"),
             i.sources(e, e.files[0]),
         )
-        // 许可文件的上游是它自己固定提交的原文地址
+        // The license file's upstream is its own pinned-commit raw URL
         assertEquals("https://raw.githubusercontent.com/o/r/$commitB/LICENSE", i.sources(e, e.files[2]).last())
         mirrors = mirrors.copy(enabled = false)
         assertEquals(listOf(rel, e.upstream + "model.onnx"), i.sources(e, e.files[0]))
@@ -196,7 +196,7 @@ class VoicePackInstallerTest {
         assertEquals(listOf(rel, e.upstream + "model.onnx"), installer(this).sources(e, e.files[0]))
     }
 
-    // ---- 下载前检查 ----
+    // ---- Pre-download checks ----
 
     @Test fun preflightUnsupportedDeviceFirst() = runTest {
         abi = false
@@ -223,7 +223,7 @@ class VoicePackInstallerTest {
         assertEquals(VoicePackInstaller.Preflight.Ready, installer(this).preflight(e))
     }
 
-    // ---- 下载 ----
+    // ---- Download ----
 
     @Test fun downloadCommitsAndRegistersModel() = runTest {
         val e = entry()
@@ -261,14 +261,14 @@ class VoicePackInstallerTest {
         assertNull(store.installed(e))
         assertFalse(hasModel())
         assertFalse(i.busy(e))
-        // 失败后能重试
+        // Can retry after failure
         serveRelease(e)
         assertTrue(i.download(e))
         advanceUntilIdle()
         assertEquals(DownloadPhase.Ready, i.progress(e).value.phase)
     }
 
-    /** 改名进安装目录失败(相当于提交时出错):旧版本照用,staging 清掉;目录里先登记的模型留着(卡上显示需要下载),不会消失。 */
+    /** Renaming into the install directory fails (equivalent to an error at commit time): the old version stays in use and staging is cleaned up; the model registered earlier in the directory is kept (the card shows it needs downloading) and does not disappear. */
     @Test fun killedDuringCommitKeepsOldVersion() = runTest {
         installManually(1)
         val e = entry(2)
@@ -284,11 +284,11 @@ class VoicePackInstallerTest {
         assertEquals(versionDir(1), store.installedAny(e)?.dir)
         assertNull(store.installed(e))
         assertFalse(stagingOf(e).exists())
-        // 目录先写:模型留着,下次还能重试或直接用旧版本
+        // Directory written first: the model is kept, so the next attempt can retry or use the old version directly
         assertTrue(hasModel())
     }
 
-    /** 新版本已经改名生效、删旧版本时出错:commit 抛错,但包已装好,算成功。 */
+    /** New version already renamed and in effect, but deleting the old version fails: commit throws, yet the pack is installed, so it counts as success. */
     @Test fun commitThrowingAfterInstallCountsAsInstalled() = runTest {
         installManually(1)
         val e = entry(2)
@@ -305,7 +305,7 @@ class VoicePackInstallerTest {
         assertFalse(stagingOf(e).exists())
     }
 
-    // ---- 慢下载:取消、删除、同一个包只有一个操作 ----
+    // ---- Slow download: cancel, delete, only one operation per pack ----
 
     private fun serveSlowModel(e: VoicePackEntry) {
         serveRelease(e)
@@ -367,9 +367,9 @@ class VoicePackInstallerTest {
         assertFalse(hasModel())
     }
 
-    // ---- 复审修正 ----
+    // ---- Review fixes ----
 
-    /** 启动补登记:文件装着、目录里没有模型的包补上;选择不动;已登记、没装的都不写。 */
+    /** Startup backfill: register packs whose files are installed but missing from the catalog; leave the selection untouched; write nothing for packs already registered or not installed. */
     @Test fun startupRestoresInstalledPackMissingFromCatalog() {
         installManually(1)
         val e = entry(2)
@@ -385,7 +385,7 @@ class VoicePackInstallerTest {
         assertEquals("nothing missing: no catalog write", writes, catalogBackend.writes)
     }
 
-    /** 升级装好新版本后,已加载的旧版本模型立刻释放,不和新的同时占内存。 */
+    /** After an upgrade installs a new version, the loaded old model is released immediately so it does not occupy memory alongside the new one. */
     @Test fun upgradeReleasesTheLoadedOldEngine() {
         val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
@@ -408,8 +408,8 @@ class VoicePackInstallerTest {
     }
 
     /**
-     * 装好的包大小对、内容坏了(加载报「语音包已损坏」),卡片上点「重新下载」:同一版本重新下载、提交,
-     * 选择和语音目录里的模型照留(不经过删除),已加载的那份模型释放,下次用到加载新文件。
+     * Installed pack has the right size but corrupted content (loading reports "Voice pack corrupted"), tap "Redownload" on the card: redownload the same version and commit,
+     * the selection and the model in the voice directory are kept (no deletion), the loaded model is released, and the new file is loaded next time it is used.
      */
     @Test fun sameVersionRedownloadKeepsSelectionAndReleasesTheEngine() {
         val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -419,7 +419,7 @@ class VoicePackInstallerTest {
             voiceCatalog.installVoicePack(e)
             voiceCatalog.setSttSelection(com.wangzan101.mika.voice.model.SttSelection.Model(OnDeviceCatalog.ref("pk")))
             val before = voiceCatalog.state.value.selections
-            // 大小一样、内容不对:store.status 只看大小,还是 Installed
+            // Same size, wrong content: store.status only checks size, so it is still Installed
             File(versionDir(2), "model.onnx").writeBytes("XXXXXXXXXX".toByteArray())
             assertEquals(VoicePackStatus.Installed, store.status(e))
             serveRelease(e)
@@ -442,14 +442,14 @@ class VoicePackInstallerTest {
         }
     }
 
-    /** 同一版本重新下载、改名失败:旧的那份挪回原处照用,但这是失败,不能当成装好了;目录里的模型先登记了,所以不会消失。 */
+    /** Re-downloading the same version with a rename failure: the old copy is moved back into place and still used, but this is a failure and must not be treated as installed; the models in the directory were registered first, so they won't disappear. */
     @Test fun sameVersionRedownloadRenameFailureIsFailure() = runTest {
         installManually(2)
         val e = entry(2)
         serveRelease(e)
         val stagingRoot = File(root, ".staging")
         val last = "github.com/kilvz/Claire/releases/download/voice-models-1/pk--LICENSE"
-        // 最后一个文件开始下时把 .staging 设成只读:文件照样写进 staging 自己的目录,但 staging 改名不出去
+        // Make .staging read-only when the last file starts downloading: the file still gets written into staging's own directory, but staging can't be renamed out
         routes[last] = {
             stagingRoot.setWritable(false)
             MockResponse().setBody(okio.Buffer().write(licenseData))
@@ -466,7 +466,7 @@ class VoicePackInstallerTest {
         assertFalse(i.busy(e))
     }
 
-    /** scope 在任务开跑前就被取消:锁照样放开,staging 不留,之后还能再下。 */
+    /** The scope is cancelled before the job starts: the lock is still released, no staging is left behind, and a later download still works. */
     @Test fun cancelledScopeDoesNotLeakThePackLock() = runTest {
         val e = entry()
         serveRelease(e)
@@ -479,11 +479,11 @@ class VoicePackInstallerTest {
         assertFalse(i.busy(e))
     }
 
-    /** staging 在下载任务里(后台)建,不在调用 download 的线程上:调用返回时还没建。 */
+    /** Staging is created inside the download job (in the background), not on the thread calling download: it does not exist yet when the call returns. */
     @Test fun stagingIsPreparedInsideTheJob() = runTest {
         val e = entry()
         serveRelease(e)
-        // 上次残留的文件:要被任务里的 stagingDir 清掉,而不是被当成已校验跳过
+        // Leftover file from a previous run: it must be cleared by stagingDir inside the job, not skipped as already verified
         stagingOf(e).mkdirs()
         File(stagingOf(e), "model.onnx").writeBytes(modelData)
         val i = installer(this, e)

@@ -37,7 +37,7 @@ class ProjectDeleterTest {
             setProject("member", p1.id)
             setProject("archived", p1.id)
             setArchived("archived", true)
-            // 旧版本派出的子对话没有项目旁文件;也可能明确属于另一个项目。
+            // Sub-conversations spawned by older versions have no project sidecar file; they may also explicitly belong to another project.
             setProject("other", p2.id)
         }
         val conversations = ConversationStore(dir)
@@ -123,8 +123,8 @@ class ProjectDeleterTest {
     }
 
     /**
-     * 项目里的任务超过等待上限(15 秒)还没收尾:成员对话照样删掉。之后旧任务才写回它的取消回合
-     * (运行创建时记下的是删前的代次),不会复活成没有项目归属的孤儿对话;项目外的对话不受影响。
+     * A task in the project that hasn't finished within the wait limit (15 seconds): the member conversation is still deleted. The old task only writes back its cancelled turn afterwards
+     * (the run recorded the pre-deletion generation when it was created), so it won't resurrect as an orphan conversation with no project; conversations outside the project are unaffected.
      */
     @Test fun memberTaskThatOutlivesTheWaitCannotWriteBackAnOrphanConversation() = runTest {
         val projects = ProjectStore(tmp.newFolder("projects"))
@@ -147,24 +147,24 @@ class ProjectDeleterTest {
             ).delete(p.id)
         }
         runCurrent()
-        // 等待上限到了(生产默认 15 秒,这里用虚拟时间),任务还没收尾,照样删
+        // The wait limit has been reached (15 seconds by default in production; virtual time here), the task hasn't finished yet, and it is deleted anyway
         advanceTimeBy(15_001)
         job.join()
         assertNull(projects.get(p.id))
         assertEquals(listOf("other"), conversations.list(includeArchived = true).map { it.id })
 
-        // 旧成员任务这时才收尾:这一轮被代次拒收,不会变成没有项目的孤儿对话
+        // The old member's task finishes only now: this round is rejected by the generation, so it won't become an orphan conversation without a project
         conversations.append("m1", Turn("q1", "", "cancelled", runId = "r-old"), runEpoch = staleEpoch)
         conversations.append("m2", Turn("q2", "", "cancelled", runId = "r-old-2"), runEpoch = staleEpoch)
         assertEquals(listOf("other"), conversations.list(includeArchived = true).map { it.id })
         assertNull(conversations.projectId("m1"))
 
-        // 项目外、没删过的对话照常写
+        // Conversations outside the project that were never deleted are written as usual
         conversations.append("other", Turn("q4", "a4", "succeeded"), runEpoch = otherEpoch)
         assertEquals(listOf("q3", "q4"), conversations.turns("other").map { it.userText })
     }
 
-    /** 新对话发出首句、任务还在跑:有 `.project` 旁文件,首轮等任务收尾才写进对话文件,它也是项目里的对话。 */
+    /** A new conversation has sent its first message and the task is still running: there is a `.project` sidecar file, the first turn is written to the conversation file only after the task finishes, and it is also a conversation in the project. */
     @Test fun deleteAlsoStopsAndRemovesAMemberWhoseFirstTurnIsNotSavedYet() = runTest {
         val projects = ProjectStore(tmp.newFolder("projects"))
         val conversations = ConversationStore(tmp.newFolder("chats"))

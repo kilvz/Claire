@@ -4,7 +4,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** App 主干的警告和错误都经 MikaLog,才进得了诊断包。 */
+/** Warnings and errors in the App main code only reach the diagnostic bundle via MikaLog. */
 class LogRuleTest {
     private val main = File("src/main/java/com/wangzan101/mika")
     private val bare = Regex("""(^|[^A-Za-z_.])Log\.(w|e)\(|android\.util\.Log\.(w|e)\(""")

@@ -156,7 +156,7 @@ class DiagnosticsTest {
         assertTrue(shizukuRestart, shizukuRestart.contains("helper restart: Shizuku"))
     }
 
-    /** 按键被系统以缺注入权限拒绝(#1107):诊断信息里有一行写明;助手没连着时如实说问不到。 */
+    /** Key injection denied by the system for missing injection permission (#1107): a diagnostics line states this; when the assistant isn't connected, honestly say it can't be queried. */
     @Test
     fun keyInjectionDenialShowsInPhoneControl() {
         val snap = snapshot()

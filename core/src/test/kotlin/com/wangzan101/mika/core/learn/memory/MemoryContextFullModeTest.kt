@@ -41,7 +41,7 @@ class MemoryContextFullModeTest {
         assertEquals(MemoryContext.FULL_MAX_TOKENS, MemoryContext.fullBudget(32_000))
         assertEquals(16_000, MemoryContext.fullBudget(256_000))
         assertEquals(MemoryContext.FULL_CAP_TOKENS, MemoryContext.fullBudget(1_000_000))
-        // 小窗口放不下的那批,大窗口照样全量给
+        // Items that don't fit in a small window are still delivered in full in a large window
         val filler = "很".repeat(120)
         val items = (1..120).map { mem("第${it}条$filler") }
         val small = MemoryContext.build(items, goal = "随便", lastUserTurn = null, mode = MemoryContext.Mode.Auto, contextTokens = 64_000)

@@ -11,10 +11,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 真的 AccessibilityNodeInfo 经适配层写出时,密码框的文字和描述不出现;普通文字照常保留。 */
+/** When a real AccessibilityNodeInfo is written out through the adapter layer, password field text and description do not appear; ordinary text is preserved as usual. */
 @RunWith(AndroidJUnit4::class)
 class ScreenInspectDeviceTest {
-    @Suppress("DEPRECATION") // obtain() 在 API 30 起有构造方法替代,最低 API 29 仍用它
+    @Suppress("DEPRECATION") // obtain() has a constructor replacement since API 30, but min API 29 still uses it
     private fun node(): AccessibilityNodeInfo = AccessibilityNodeInfo.obtain()
 
     @Test fun passwordFieldTextNeverLeavesTheAdapter() {

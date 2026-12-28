@@ -8,8 +8,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * 点开空闲图标时卡片接着哪个对话:用户在 App 里所在的那个([CurrentChat]),没有记录时接着最近那个(调用方读出来的兜底),
- * 新开还没说话的对话是一张新对话卡片。纯逻辑,不读盘;只有 [CapsuleIdle.started] 那条读写临时目录里的对话记录。
+ * Which conversation the card continues when the idle icon is tapped: the one the user is currently in inside the App ([CurrentChat]); when there is no record, the most recent one (the fallback read by the caller),
+ * A newly started conversation with no messages yet is a new-conversation card. Pure logic, no disk access; only [CapsuleIdle.started] reads and writes the conversation record in the temp directory.
  */
 class CapsuleIdleTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -46,14 +46,14 @@ class CapsuleIdleTest {
         assertEquals("c-new", card.target)
     }
 
-    /** 在胶囊里开始或接着说的对话记为当前对话(读写真实的对话目录):再点开空闲图标接着它,不回到 App 里上次打开的那个。 */
+    /** A conversation started or continued in the capsule is recorded as the current conversation (reading and writing the real conversation directory): tapping the idle icon again resumes it, not the one last opened in the App. */
     @Test fun aConversationStartedInTheCapsuleBecomesCurrent() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
         store.setCurrent(CurrentChat.Open("c-app"))
         CapsuleIdle.started(store, "c-capsule")
         assertEquals("c-capsule", CapsuleIdle.chat(store.currentChat(), recent).target)
-        // 记在盘上:进程重启后读到的也是它
+        // Persisted on disk: after a process restart, this is still the one read back
         assertEquals(CurrentChat.Open("c-capsule"), ConversationStore(dir).currentChat())
     }
 }

@@ -34,14 +34,14 @@
     <string name="telegram_open_in_telegram">Telegram دا ئېچىش</string>
     <string name="telegram_copy_pair_link">ئۇلانمىنى كۆچۈرۈش</string>
     <string name="telegram_pair_failed">جۈپلەش مەغلۇپ بولدى ياكى ۋاقتى ئۆتۈپ كەتتى، قايتا سىناڭ.</string>
-    <string name="telegram_pair_welcome">مۇكاغا ئۇلاندى! ئەمدى بۇ يەردىن ۋەزىپە، سوئال ياكى رەسىم ئەۋەتسىڭىز بولىدۇ.</string>
+    <string name="telegram_pair_welcome">Claireغا ئۇلاندى! ئەمدى بۇ يەردىن ۋەزىپە، سوئال ياكى رەسىم ئەۋەتسىڭىز بولىدۇ.</string>
     <string name="telegram_connection">ئۇلىنىش تەڭشىكى</string>
     <string name="telegram_receive">Telegram ئۇچۇرلىرىنى قوبۇل قىلىش</string>
     <string name="telegram_bot_label">ماشىنا ئادەم</string>
     <string name="telegram_owner_label">جۈپلەنگەن ئىگىسى</string>
     <string name="telegram_test_send">سىناق ئۇچۇرى ئەۋەتىش</string>
     <string name="telegram_open_bot_chat">سۆھبەتنى ئېچىش</string>
-    <string name="telegram_test_message">مۇكادىن كەلگەن سىناق ئۇچۇرى: Telegram غا يەتكۈزۈش نورمال ئىشلەۋاتىدۇ.</string>
+    <string name="telegram_test_message">Claireدىن كەلگەن سىناق ئۇچۇرى: Telegram غا يەتكۈزۈش نورمال ئىشلەۋاتىدۇ.</string>
     <string name="telegram_test_ok">سىناق ئۇچۇرى Telegram غا ئەۋەتىلدى</string>
     <string name="telegram_unbind">ماشىنا ئادەمنىڭ باغلىنىشىنى بىكار قىلىش</string>
     <string name="telegram_unbind_confirm">ساقلانغان ماشىنا ئادەم بەلگىسىنى (token) چىقىرىۋېتىپ، نۆۋەتتىكى Telegram ھېساباتىنىڭ باغلىنىشىنى بىكار قىلامسىز؟ كېيىن خالىغان ۋاقىتتا قايتا جۈپلىيەلەيسىز.</string>
@@ -52,8 +52,8 @@
     <string name="telegram_cap_images">رەسىم قوشۇمچىلىرىنى ئەۋەتىش ۋە قوبۇل قىلىش</string>
     <string name="telegram_cap_long_replies">بەك ئۇزۇن جاۋابلار ئاپتوماتىك بۆلەكلەرگە بۆلۈنىدۇ (4096+ ھەرپ-بەلگە)</string>
     <string name="telegram_cap_phone">تېلېفون ۋەزىپىلىرىنى يىراقتىن كونترول قىلىش</string>
-    <string name="telegram_footer">شەخسىي سۆھبەت: پەقەت سىز جۈپلىگەن Telegram ھېساباتىلا بۇ يەردە مۇكا بىلەن سۆزلىشەلەيدۇ. «مۇلازىمېتىر ۋە گۇرۇپپا سۆھبىتى» نى ئاچمىغان بولسىڭىز، گۇرۇپپا سۆھبەتلىرى ۋە باشقا كىشىلەرنىڭ ھەممىسى نەزەردىن ساقىت قىلىنىدۇ.</string>
-    <string name="telegram_notif_title">مۇكا Telegram ئىجرا بولۇۋاتىدۇ</string>
+    <string name="telegram_footer">شەخسىي سۆھبەت: پەقەت سىز جۈپلىگەن Telegram ھېساباتىلا بۇ يەردە Claire بىلەن سۆزلىشەلەيدۇ. «مۇلازىمېتىر ۋە گۇرۇپپا سۆھبىتى» نى ئاچمىغان بولسىڭىز، گۇرۇپپا سۆھبەتلىرى ۋە باشقا كىشىلەرنىڭ ھەممىسى نەزەردىن ساقىت قىلىنىدۇ.</string>
+    <string name="telegram_notif_title">Claire Telegram ئىجرا بولۇۋاتىدۇ</string>
     <string name="telegram_notif_body">جۈپلەنگەن Telegram ھېساباتىدىن كەلگەن شەخسىي سۆھبەت بۇيرۇقلىرى ئاڭلىنىۋاتىدۇ</string>
     <string name="telegram_turn_off">تاقاش</string>
     <string name="telegram_image_receive_failed">رەسىمنى قوبۇل قىلىش مەغلۇپ بولدى، بۇ قېتىم ۋەزىپە قوزغىتىلمىدى، رەسىم سانى ياكى چوڭلۇقىنى ئازايتىپ قايتا سىناڭ.</string>

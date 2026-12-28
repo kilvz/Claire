@@ -3,11 +3,11 @@ name: alipay
 display: Alipay
 packages: ["com.eg.android.AlipayGphone"]
 aliases: ["支付宝", "Alipay"]
-open: 支付宝
+open: Alipay
 description: Payment codes, receiving and paying, bills, balance and other money and local-life services
 ---
 ## What it is
-The payment and local-life services app under Alibaba, Android package name `com.eg.android.AlipayGphone`. The signed-in account holds the balance, Yu'ebao (余额宝), bank cards, bills and membership information, and it also reaches local-life services such as food delivery, transport and utility payments.
+The payment and local-life services app under Alibaba, Android package name `com.eg.android.AlipayGphone`. The signed-in account holds the balance, Yu'ebao, bank cards, bills and membership information, and it also reaches local-life services such as food delivery, transport and utility payments.
 
 ## UI
 The top of the home page has shortcuts such as 「扫一扫」 (Scan), 「收付款」 (Pay/Receive), 「出行」 (Transport) and 「卡包」 (Cards); below them are the app grid and recommended content; the bottom tabs are usually Home, Wealth, Life, Messages and Me. The search box is at the top of the home page and can search by service name or merchant name.

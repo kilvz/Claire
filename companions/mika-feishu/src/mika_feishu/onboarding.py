@@ -29,12 +29,12 @@ def qr_page(info, directory, open_browser=True):
     page = Path(directory) / "feishu-setup.html"
     page.write_text("""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer"><title>Mika · Connect Feishu</title>
+<meta name="referrer" content="no-referrer"><title>Claire · Connect Feishu</title>
 <style>body{font:18px system-ui;max-width:640px;margin:48px auto;padding:24px}img{width:320px;max-width:100%}a{overflow-wrap:anywhere}</style>
-<h1>Connect your Feishu bot / 连接飞书机器人</h1>
-<p>Scan in Feishu and review the app and permissions. 扫码后核对应用及权限。</p>
-<img alt="Feishu authorization QR code" src=""" + '"' + src + '"' + "><p><a href=\"" + html.escape(url, quote=True) + "\">Open Feishu authorization / 打开授权链接</a></p>"
-                    "<p>Return to the terminal after authorization. 授权后回到终端继续。</p></html>", encoding="utf-8")
+<h1>Connect your Feishu bot</h1>
+<p>Scan in Feishu and review the app and permissions.</p>
+<img alt="Feishu authorization QR code" src=""" + '"' + src + '"' + "><p><a href=\"" + html.escape(url, quote=True) + "\">Open Feishu authorization</a></p>"
+                    "<p>Return to the terminal after authorization.</p></html>", encoding="utf-8")
     page.chmod(0o600)
     print("Scan in Feishu or open this authorization link (do not share it):\n" + url)
     qr = qrcode.QRCode(border=2)
@@ -56,7 +56,7 @@ def register(mode, app_id=None, open_browser=True, register_app=None):
                "domain": "https://accounts.feishu.cn", "lark_domain": "https://accounts.feishu.cn"}
     if mode == "create":
         options["create_only"] = True
-        options["app_preset"] = {"name": "Mika", "desc": "Send tasks to your own Android phone"}
+        options["app_preset"] = {"name": "Claire", "desc": "Send tasks to your own Android phone"}
     elif mode == "existing":
         if app_id:
             if not app_id.startswith("cli_"):
@@ -80,7 +80,7 @@ def setup(path, mode=None, open_browser=True):
     previous = read_config(path)
     print("Credentials stay in your local config; secret inputs are not echoed.")
     if mode is None:
-        print("1. Scan to create a new bot / 扫码新建\n2. Link an existing app / 关联已有应用\n3. Enter credentials / 手动填写")
+        print("1. Scan to create a new bot\n2. Link an existing app\n3. Enter credentials")
         mode = {"1": "create", "2": "existing", "3": "manual"}.get(input("Choose [3]: ").strip() or "3")
         if mode is None:
             raise ValueError("Choose 1, 2 or 3")
@@ -90,11 +90,11 @@ def setup(path, mode=None, open_browser=True):
         return ((getpass.getpass if secret else input)(prompt + hint + ": ").strip() or old)
     config = {}
     # Validate the phone target before starting an external authorization flow.
-    config["mika_url"] = ask("mika_url", "Mika URL, e.g. http://100.64.1.2:8765")
+    config["mika_url"] = ask("mika_url", "Claire URL, e.g. http://100.64.1.2:8765")
     validate_url(config["mika_url"])
-    config["mika_token"] = ask("mika_token", "Mika network access token (not a Tailscale key)", True)
+    config["mika_token"] = ask("mika_token", "Claire network access token (not a Tailscale key)", True)
     if not config["mika_token"]:
-        raise ValueError("A Mika network access token is required")
+        raise ValueError("A Claire network access token is required")
     if mode == "manual":
         config["feishu_app_id"] = ask("feishu_app_id", "Feishu App ID")
         config["feishu_app_secret"] = ask("feishu_app_secret", "Feishu App Secret", True)

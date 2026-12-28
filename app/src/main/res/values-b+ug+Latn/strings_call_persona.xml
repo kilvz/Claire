@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">Sözlishish xaraktëri</string>
-    <string name="call_persona_none_sub">Mukaning adettiki sözlesh usuli ishlitilidu</string>
+    <string name="call_persona_none_sub">Clairening adettiki sözlesh usuli ishlitilidu</string>
     <string name="call_persona_none">Xaraktër ishletmeslik</string>
-    <string name="call_persona_intro">Xenzuche tëlëfonlarda, Muka siz tallighan xaraktër boyiche sözliyeleydu hemde siz ijazet bergen shexsiy uchurlarni ishlitidu. Peqet xenzuche tëlëfonlarghila ishlitilidu, bashqa tillardiki tëlëfonlar tesirge uchrimaydu.</string>
-    <string name="call_persona_honest">Mashina adem yaki emesliki estayidil soralghanda, Muka özining AI ikenlikini rastchilliq bilen ëytidu.</string>
+    <string name="call_persona_intro">Xenzuche tëlëfonlarda, Claire siz tallighan xaraktër boyiche sözliyeleydu hemde siz ijazet bergen shexsiy uchurlarni ishlitidu. Peqet xenzuche tëlëfonlarghila ishlitilidu, bashqa tillardiki tëlëfonlar tesirge uchrimaydu.</string>
+    <string name="call_persona_honest">Mashina adem yaki emesliki estayidil soralghanda, Claire özining AI ikenlikini rastchilliq bilen ëytidu.</string>
     <string name="call_persona_owner_name">Sizni qandaq atash</string>
     <string name="call_persona_owner_name_empty">Toldurulmidi</string>
     <string name="call_persona_owner_name_note">Tëlëfonda siz tilgha ëlin\'ghanda qandaq atilidu, mesilen, familige ependi, xanim qoshulidu. Xaraktër kartisidiki {owner} shuninggha almashturulidu.</string>

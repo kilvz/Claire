@@ -25,8 +25,8 @@ cat > "$cfg" <<'EOS'
 # Example: lead with the conclusion
 # prefix=Give the conclusion first, then the reasoning. If you are not sure, say so plainly; do not hedge.
 #
-# Example: replace the identity sentence (left is the original Mika text, right is the replacement)
-# replace=You are Mika, the user's personal assistant on their phone.=>You are Mika.
+# Example: replace the identity sentence (left is the original Claire text, right is the replacement)
+# replace=You are Claire, the user's personal assistant on their phone.=>You are Claire.
 #
 # Example: add a requirement for one model only
 # [gpt]suffix=Keep answers to three sentences.

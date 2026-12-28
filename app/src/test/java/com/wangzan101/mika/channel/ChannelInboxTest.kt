@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** 所有远程渠道共用的收件规则。 */
+/** Inbox rules shared by all remote channels. */
 class ChannelInboxTest {
     @get:Rule
     val texts = com.wangzan101.mika.i18n.ChineseTexts()
@@ -49,7 +49,7 @@ class ChannelInboxTest {
         assertEquals(1, acked)
     }
 
-    /** 能放过收不了的附件的只有这条消息自己的图;引用里的图只算「有内容」,不让一个文件起任务。 */
+    /** Only this message's own images can excuse attachments that can't be received; images in a quote only count as "has content" and don't let a file start a task. */
     @Test fun onlyOwnImagesExcuseOtherAttachments() {
         val inbox = inbox(null)
         val notice = inbox.unsupportedText()
@@ -63,7 +63,7 @@ class ChannelInboxTest {
         assertFalse(inbox.verdict("hi", ownImages = false, otherAttachments = false).first)
     }
 
-    /** 四个渠道同一个判定:收不了的只回提示;没图的按文字登记;有图(自己的或引用里的)先收图,混着的别的附件另回一句。 */
+    /** All four channels share one decision: unreceivable ones only get a hint reply; those without images are registered as text; those with images (own or quoted) take the images first, and other attachments mixed in get a separate reply. */
     @Test fun planDecidesHowEveryChannelTakesAMessage() {
         val ask = Delivery.Ask("d", "thread", "a1", Delivery.Ask.Kind.Input, "?")
         val inbox = inbox(ask)

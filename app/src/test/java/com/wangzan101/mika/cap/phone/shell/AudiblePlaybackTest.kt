@@ -5,14 +5,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 「真在出声」= 在播且没被任何原因静掉;读不到静音原因时分不清,不拿 started 当出声。 */
+/** "Actually audible" = playing and not silenced for any reason; when the mute reason can't be read we can't tell, so started alone doesn't count as audible. */
 class AudiblePlaybackTest {
     @Test fun startedAndUnmutedIsAudibleMutedOrPausedIsNot() {
         val players = listOf(
             Player(1, 10123, started = true, mutedBy = 0),
-            // 被 PLAY_AUDIO 拦下(MUTED_BY_OP_PLAY_AUDIO):播放器还在,没声
+            // Blocked by PLAY_AUDIO (MUTED_BY_OP_PLAY_AUDIO): the player still exists, but there's no sound
             Player(2, 10124, started = true, mutedBy = 1 shl 3),
-            // App 自己把音量调到 0
+            // The app itself turned the volume down to 0
             Player(3, 10125, started = true, mutedBy = 1 shl 4),
             Player(4, 10126, started = false, mutedBy = 0),
         )
@@ -21,7 +21,7 @@ class AudiblePlaybackTest {
 
     @Test fun unknownMuteReasonMeansCannotTell() {
         assertNull(AudiblePlayback.audibleUids(listOf(Player(1, 10123, started = true, mutedBy = null))))
-        // 没在播的读不到也没关系
+        // For something not playing, an unreadable mute reason doesn't matter
         assertEquals(emptySet<Int>(), AudiblePlayback.audibleUids(listOf(Player(1, 10123, started = false, mutedBy = null))))
     }
 
@@ -30,7 +30,7 @@ class AudiblePlaybackTest {
         val candidates = mapOf("shop.app" to ("shop.app" to 0), "shop.app@10" to ("shop.app" to 10), "a.helper" to ("a.helper" to 0))
         assertEquals(setOf("shop.app"), AudiblePlayback.audibleKeys(setOf(10123), candidates) { owners[it].orEmpty() })
         assertEquals(setOf("shop.app@10"), AudiblePlayback.audibleKeys(setOf(1010123), candidates) { owners[it].orEmpty() })
-        // 共用 uid 的包算同一个
+        // Packages sharing a uid count as the same
         assertEquals(setOf("a.helper"), AudiblePlayback.audibleKeys(setOf(10200), candidates) { owners[it].orEmpty() })
     }
 
@@ -45,7 +45,7 @@ class AudiblePlaybackTest {
         val players = AudiblePlayback.parseDumpsys(dump)!!
         assertEquals(listOf(0, 1, 1), players.map { it.mutedBy })
         assertEquals(setOf(10123), AudiblePlayback.audibleUids(players))
-        // 安卓 14 以前没有 mutedState:分不清
+        // Before Android 14 there is no mutedState: can't tell
         val old = "PlaybackActivityMonitor\n  AudioPlaybackConfiguration piid:15 deviceId:2 type:android.media.AudioTrack u/pid:10123/4567 state:started attr:AudioAttributes: usage=USAGE_MEDIA sessionId:33"
         assertNull(AudiblePlayback.audibleUids(AudiblePlayback.parseDumpsys(old)!!))
         assertNull(AudiblePlayback.parseDumpsys("Can't find service: audio"))

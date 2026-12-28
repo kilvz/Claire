@@ -84,7 +84,7 @@ class ModelCallerChainTest {
     }
 
     @Test fun rateLimitWithoutFallbackRetriesUpToThePolicyLimit() = runTest {
-        // 单模型、没有备援:限流照策略的次数重试(1 次请求 + 3 次重试),用完原样交出。
+        // Single model, no backup: rate limiting retries up to the policy count (1 request + 3 retries), then hands the error over as-is.
         RateLimitGovernor.reset()
         val err = ModelError.RateLimited(1L)
         val main = Scripted("main-rate-limit-single", err)
@@ -98,7 +98,7 @@ class ModelCallerChainTest {
         assertEquals(4, main.calls)
     }
 
-    /** 任务主循环和前台同一条规则:主模型在别处撞了限流还在冷却,新任务先问备援、不干等;备援答不出再回头等主模型。 */
+    /** The task main loop and foreground follow the same rule: if the primary model hit rate limiting elsewhere and is still cooling down, a new task asks the backup first instead of waiting; if the backup can't answer, it goes back to waiting for the primary. */
     @Test fun coolingPrimaryIsSkippedForBackupThenRevisited() = runTest {
         RateLimitGovernor.reset { testScheduler.currentTime }
         try {
@@ -111,7 +111,7 @@ class ModelCallerChainTest {
             assertEquals(0, main.calls)
             assertSame(backup, caller.lastMainUsed)
 
-            // 备援答不出:回头等主模型冷却完再问它
+            // Backup can't answer: wait for the main model to cool down, then ask it again
             caller.reset("")
             backup.fail = ModelError.QuotaExceeded()
             caller.ask(history, emptyList(), step = 1)

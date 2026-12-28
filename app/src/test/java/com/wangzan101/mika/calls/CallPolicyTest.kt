@@ -197,8 +197,8 @@ class CallPolicyTest {
     }
 
     @Test fun promptNamesTheSpokenLanguageForAnyTag() {
-        // 界面语言只支持 15 种,但电话能说界面上没有的语言(希伯来语等);
-        // 传进来的标签是什么,提示词里就点名让模型说什么语言。
+        // The UI supports only 15 languages, but calls can speak languages not offered in the UI (Hebrew, etc.);
+        // Whatever tag is passed in, the prompt explicitly names that language for the model to speak.
         val hePrompt = CallPolicy.prompt("", CallDirection.OUTGOING, languageTag = "he")
         assertTrue(hePrompt.contains("Default spoken language for this call is Hebrew"))
         assertFalse(hePrompt.contains("Default spoken language for this call is English"))

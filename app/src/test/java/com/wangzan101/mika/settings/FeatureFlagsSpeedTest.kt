@@ -9,7 +9,7 @@ class FeatureFlagsSpeedTest {
         assertEquals(SpeedFlags.OFF, FeatureFlags(FeatureFlagsCapsuleTest.MemoryPrefs()).speedFlags())
     }
 
-    /** 旧安装存着的已转正开关读到就略过,还在实验的那一项照旧读回、能改。 */
+    /** Promoted switches stored by old installs are skipped on read; the still-experimental one reads back as before and stays editable. */
     @Test fun storedPromotedSwitchesAreSkippedAndDeepLinksStayAsTheyWere() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
         prefs.edit().putString("speed_flags", "deepLinks,inlineScreen,replay=off").commit()

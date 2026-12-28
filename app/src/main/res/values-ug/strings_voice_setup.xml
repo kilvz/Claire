@@ -22,7 +22,7 @@
     <string name="voice_try_stt">بىر جۈملە سۆزلەپ سىناش</string>
     <string name="voice_try_tts">ئاڭلاپ بېقىش</string>
     <string name="voice_try_realtime">ئۇلاپ بېقىش</string>
-    <string name="voice_try_sample">ياخشىمۇسىز، مەن مۇكا. بۇ بىر بۆلەك ئاۋاز سىنىقى.</string>
+    <string name="voice_try_sample">ياخشىمۇسىز، مەن Claire. بۇ بىر بۆلەك ئاۋاز سىنىقى.</string>
     <string name="voice_choices_label">تاللاش</string>
     <string name="voice_more_label">تېخىمۇ كۆپ تاللانما</string>
     <string name="voice_more_services">باشقا ئاۋاز مۇلازىمىتىنى ئۇلاش</string>
@@ -31,7 +31,7 @@
     <string name="voice_voice_default">كۆڭۈلدىكى</string>
     <string name="voice_tts_engine">ئاۋاز بىرىكتۈرۈش ماتورى</string>
     <string name="voice_engine_default">سىستېما كۆڭۈلدىكىسى</string>
-    <string name="realtime_lead">مۇكا بىلەن بىۋاسىتە سۆزلىشىڭ، خالىغان ۋاقىتتا سۆزىنى بۆلەلەيسىز. AI تېلېفونىمۇ كۆڭۈلدىكى ھالەتتە مۇشۇ تاللاشنى ئىشلىتىدۇ، ئايرىم بەلگىلىسىڭىزمۇ بولىدۇ.</string>
+    <string name="realtime_lead">Claire بىلەن بىۋاسىتە سۆزلىشىڭ، خالىغان ۋاقىتتا سۆزىنى بۆلەلەيسىز. AI تېلېفونىمۇ كۆڭۈلدىكى ھالەتتە مۇشۇ تاللاشنى ئىشلىتىدۇ، ئايرىم بەلگىلىسىڭىزمۇ بولىدۇ.</string>
     <string name="realtime_empty">تېخى ئاۋازلىق سۆزلىشىش مودېلى يوق</string>
     <string name="realtime_empty_note">تۆۋەندىن بىرنى تاللاڭ ياكى سۆزلىشىشنى قوللايدىغان ئاۋاز مۇلازىمىتىنى ئۇلاڭ.</string>
     <string name="realtime_also_used">بۇ تاللاشنى ئىشلىتىۋاتقان باشقىلىرى</string>
@@ -78,12 +78,12 @@
     <string name="calls_voice_title">سۆزلىشىش ئاۋازى</string>
     <string name="calls_voice_shared_note">بۇ ئاۋاز تەمبرى سۆھبەتتىكى ئاۋازلىق سۆزلىشىش بىلەن ئورتاق ئىشلىتىلىدۇ.</string>
     <string name="calls_audio_title">تېلېفون سۆزلىشىش ئۈنى</string>
-    <string name="calls_audio_lead">تېلېفون قىلغاندا مۇكانىڭ قانداق ئاڭلايدىغانلىقى ۋە قانداق سۆزلەيدىغانلىقى. ھەر بىر تېلېفون ئوخشىمايدۇ، بۇ تېلېفوندا ئىشلەتكىلى بولىدىغان ئۇسۇلنى تاللاڭ.</string>
-    <string name="calls_audio_direct_note">مۇكا سۆزلىشىش ئۈنىنى بىۋاسىتە قويىدۇ ۋە ئۈنگە ئالىدۇ، كۆپىنچە تېلېفونلاردا ئىشلەتكىلى بولىدۇ.</string>
-    <string name="calls_audio_redirect_note">سۆزلىشىش ئۈنى ياڭراتقۇ ۋە مىكروفون ئارقىلىق ئۇلاپ بېرىلىدۇ. قارشى تەرەپ مۇكانى ئاڭلىيالمىغاندا بۇنى سىناپ بېقىڭ.</string>
+    <string name="calls_audio_lead">تېلېفون قىلغاندا Claireنىڭ قانداق ئاڭلايدىغانلىقى ۋە قانداق سۆزلەيدىغانلىقى. ھەر بىر تېلېفون ئوخشىمايدۇ، بۇ تېلېفوندا ئىشلەتكىلى بولىدىغان ئۇسۇلنى تاللاڭ.</string>
+    <string name="calls_audio_direct_note">Claire سۆزلىشىش ئۈنىنى بىۋاسىتە قويىدۇ ۋە ئۈنگە ئالىدۇ، كۆپىنچە تېلېفونلاردا ئىشلەتكىلى بولىدۇ.</string>
+    <string name="calls_audio_redirect_note">سۆزلىشىش ئۈنى ياڭراتقۇ ۋە مىكروفون ئارقىلىق ئۇلاپ بېرىلىدۇ. قارشى تەرەپ Claireنى ئاڭلىيالمىغاندا بۇنى سىناپ بېقىڭ.</string>
     <string name="voice_audition">%1$s نى سىناپ ئاڭلاش</string>
-    <string name="voice_fallback_footer_stt">ئاۋازلىق كىرگۈزۈش ئېقىم چەكلىمىسىگە ئۇچرىغاندا، مۇلازىمەت يۈكى ئېشىپ كەتكەندە ياكى ئۇزۇنغىچە ئىنكاس قايتمىغاندا، مۇكا شۇ بىر بۆلەك ئۈننى تەرتىپ بويىچە كېيىنكى مودېلغا تاپشۇرىدۇ. پەقەت سۆزلەپ بولغاندىن كېيىن تېكىستكە ئايلاندۇرىدىغان مودېللارلا زاپاس بولالايدۇ.</string>
-    <string name="voice_fallback_footer_tts">ئۈنلۈك ئوقۇش ئېقىم چەكلىمىسىگە ئۇچرىغاندا، مۇلازىمەت يۈكى ئېشىپ كەتكەندە ياكى ئۇزۇنغىچە ئىنكاس قايتمىغاندا، مۇكا قويۇشنى باشلاشتىن بۇرۇن تەرتىپ بويىچە كېيىنكى مودېلغا ئالمىشىدۇ. زاپاس مودېل ئۆزىنىڭ كۆڭۈلدىكى ئاۋاز تەمبرىنى ئىشلىتىدۇ.</string>
+    <string name="voice_fallback_footer_stt">ئاۋازلىق كىرگۈزۈش ئېقىم چەكلىمىسىگە ئۇچرىغاندا، مۇلازىمەت يۈكى ئېشىپ كەتكەندە ياكى ئۇزۇنغىچە ئىنكاس قايتمىغاندا، Claire شۇ بىر بۆلەك ئۈننى تەرتىپ بويىچە كېيىنكى مودېلغا تاپشۇرىدۇ. پەقەت سۆزلەپ بولغاندىن كېيىن تېكىستكە ئايلاندۇرىدىغان مودېللارلا زاپاس بولالايدۇ.</string>
+    <string name="voice_fallback_footer_tts">ئۈنلۈك ئوقۇش ئېقىم چەكلىمىسىگە ئۇچرىغاندا، مۇلازىمەت يۈكى ئېشىپ كەتكەندە ياكى ئۇزۇنغىچە ئىنكاس قايتمىغاندا، Claire قويۇشنى باشلاشتىن بۇرۇن تەرتىپ بويىچە كېيىنكى مودېلغا ئالمىشىدۇ. زاپاس مودېل ئۆزىنىڭ كۆڭۈلدىكى ئاۋاز تەمبرىنى ئىشلىتىدۇ.</string>
     <string name="voice_fallback_pick_title">%1$s نىڭ زاپىسى</string>
     <string name="voice_fallback_none">زاپاس بولالايدىغان باشقا مودېل تېخى يوق</string>
     <string name="voice_fallback_pick_option">%1$s · %2$s</string>

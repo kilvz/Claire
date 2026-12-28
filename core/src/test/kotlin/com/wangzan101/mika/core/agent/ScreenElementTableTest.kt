@@ -90,7 +90,7 @@ class ScreenElementTableTest {
             sink = object : RunSink { override fun event(e: RunEvent) { events += e } }).run("选择选项7")
         assertTrue(outcome.toString(), outcome is TaskState.Succeeded)
         assertEquals(listOf("tap @e7 s1"), screen.calls)
-        // 点完没再读就回答:被提醒一次先读结果,第二次照常收下,所以读屏结果一共随三次请求发出
+        // Answering right after the tap without reading again: reminded once to read the result first, then accepted as usual the second time, so the screen result was sent along with three requests in total
         assertEquals(3, views.size); assertEquals(views.first().content, views.last().content)
         val recorded = events.filterIsInstance<RunEvent.ToolResult>().single { it.tool == "phone_observe" }
         assertTrue(recorded.resultJson.contains("\"elements\"")); assertFalse(recorded.resultJson.contains("elementTables"))

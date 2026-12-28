@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>任务运行：三页合成一页，只放要拿主意的 7 项，其余定成默认</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Task running: three pages merged into one, showing only the 7 items that need a decision, with the rest set as defaults</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -44,7 +44,7 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .sheet{margin:120px 12px 0;background:#fff;border-radius:24px;overflow:hidden;padding:6px 0}
 .sheet .grab{width:36px;height:4px;border-radius:2px;background:rgba(0,0,0,.14);margin:6px auto 4px}
 .dim{background:#8d8d92}
-/* 标记 */
+/* Tags */
 .tag{display:inline-block;font-size:11.5px;line-height:16px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:4px;white-space:normal}
 .f-del{background:#FCECEA}.f-del .t{text-decoration:line-through;text-decoration-color:rgba(201,52,43,.55);color:#8a8a90}
 .tag.del,.dot.del{background:#C9342B;color:#fff}
@@ -80,18 +80,18 @@ h2 i{font-style:normal;font-weight:400;color:#5F6068;font-size:13px;margin-left:
 .seg{display:flex;margin:0 16px 12px;background:#EDEDF0;border-radius:10px;padding:2px}.seg span{flex:1;text-align:center;font-size:13px;padding:5px 0;border-radius:8px;color:#5F6068}.seg span.on{background:#fff;color:#1C1C1E;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .ta{margin:0;padding:14px 16px;min-height:84px;color:#9A9BA3;font-size:15px}
 </style></head><body>
-<h1>任务运行：三页合成一页，只放要拿主意的 7 项，其余定成默认</h1>
-<div class="lead">任务运行现在分三页（主页、高级设置、用量和上限）共 20 项，高级设置页自己写着「不改这里的设置，Mika 也能正常工作」。改后一页：只放用户真有偏好、改了感觉得到的——自主模式、放在口袋里、锁屏时运行、操作节奏、费用；其余定成默认值不再显示；「允许脚本创建定时任务」挪到 设置 › 高级 ›「其他」（开发者选项只在调试版里列出，放那里正式版就找不到了）。</div>
-<div class="legend"><span><i class="dot del"></i>删掉</span><span><i class="dot def"></i>Mika 自己管，不再给选项</span><span><i class="dot move"></i>挪走</span><span><i class="dot chg"></i>改</span><span><i class="dot new"></i>新出现的</span></div>
+<h1>Task run: three pages merged into one, only the 7 items you need to decide, the rest set as defaults</h1>
+<div class="lead">Task run is now split across three pages (Home, Advanced settings, Usage and limits) with 20 items in total, and the Advanced settings page itself says “You don't need to change anything here for Claire to work normally”. After: one page: only what users really have a preference about and can feel the difference — autonomy mode, in pocket, run when locked, action pace, cost; the rest become defaults and are no longer shown; “Allow scripts to create scheduled tasks” moves to Settings › Advanced › “Other” (developer options are only listed in debug builds, so putting it there means it can't be found in release builds).</div>
+<div class="legend"><span><i class="dot del"></i>Removed</span><span><i class="dot def"></i>Claire handles it, no option</span><span><i class="dot move"></i>Moved</span><span><i class="dot chg"></i>Changed</span><span><i class="dot new"></i>New</span></div>
 <div class="total" id="total" style="display:none"></div>
 <div class="toc" id="toc" style="display:none"></div>
 <div id="root"></div>
-<section><h2>改后</h2><div class="keep">
-<b>一页，四组</b>：做事方式（自主模式）→ 口袋和锁屏（放在口袋里、锁屏时运行本机任务）→ 操作节奏（快 / 标准 / 像人，按应用设置）→ 费用（每个任务的 Token 预算、显示任务费用）。<br>
-<b>合并（要你定）</b>：「口袋防误触」和「任务做完自动锁屏」合成一个「口袋模式」：开着时进口袋黑屏防误触、做完自动锁屏。以前开了其中任一项的，算开着。<br>
-<b>定成默认，不再显示（要你定）</b>：屏幕保持常亮（一直开）、被操作的 App 静音（一直开）、关掉系统动画（一直关）、直接操作小画面（一直开）、同时操作手机（自动，手机允许的上限）、步数上限（不限）、定时任务最长时间（不限）、沙箱时间（30 分钟）、上传文件（200 MB）、工作区（4 GB）。以前改过的不再读，用默认值。<br>
-<b>挪走</b>：「允许脚本创建定时任务」挪到 设置 › 高级 ›「其他」，开关和默认（关）不变。<br>
-<b>不动的</b>：自主模式、锁屏时运行本机任务（开了下面照旧有锁屏密码编辑区）、操作节奏和按应用设置页、Token 预算的选项、显示任务费用；各项怎么起作用都不变。
+<section><h2>After</h2><div class="keep">
+<b>One page, four groups</b>: How it works (autonomy mode) → Pocket and lock screen (in pocket, run on-device tasks when locked) → Action pace (Fast / Standard / Human-like, per-app settings) → Cost (Token budget per task, show task cost).<br>
+<b>Merged (your call)</b>: “Pocket accidental-touch protection” and “Auto lock screen when task finishes” merge into one “Pocket mode”: when on, going into a pocket turns the screen off to prevent accidental touches, and the screen locks automatically when a task finishes. Anyone who had either one on counts as on.<br>
+<b>Set as defaults, no longer shown (your call)</b>: Keep screen on (always on), Mute the app being operated (always on), Turn off system animations (always off), Operate the small window directly (always on), Operate the phone at the same time (auto, the phone's allowed limit), Step limit (no limit), Max scheduled task duration (no limit), Sandbox time (30 minutes), Upload files (200 MB), Workspace (4 GB). Previously changed values are no longer read; defaults are used.<br>
+<b>Moved</b>: “Allow scripts to create scheduled tasks” moves to Settings › Advanced › “Other”; the switch and its default (off) are unchanged.<br>
+<b>Unchanged</b>: Autonomy mode, Run on-device tasks when locked (when on, the lock-screen password edit area is still below as before), Action pace and the per-app settings page, Token budget options, Show task cost; how each item works is unchanged.
 </div></section>
 <script>
 const IC={
@@ -150,41 +150,41 @@ wallet:'<rect x="3.500" y="6" width="17" height="13" rx="2.500"/><path d="M3.500
 const icon=(k,c)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c||'#5F6068'}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.more}</svg>`;
 const CHEV='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6C6CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-/* 行: [图标, 标题, 说明, 类型, 值, 去向, 标注]
-   类型: nav 值+箭头 | val 只读值 | on/off 开关 | radio 选中 | radio0 未选 | act 动作 | danger 红字
-   去向: del dev move chg new；空=保留 */
+/* row: [icon, title, description, type, value, destination, note]
+   type: nav value+arrow | val read-only value | on/off switch | radio selected | radio0 unselected | act action | danger red text
+   destination: del dev move chg new; empty=keep */
 const r=(i,t,s,k,v,f,n)=>({i,t,s,k,v,f,n});
 const BT=(v,f,n)=>({k:'btns',v,f,n});
 const PAGES=[
-{id:'main',title:'任务运行',h:'任务运行主页',
- note:'两个口袋开关合成一个；用量和上限、高级设置两个子页去掉，要留的几项直接放进这一页。',
+{id:'main',title:'Task running',h:'Task running home',
+  note:'Two pocket switches merged into one; the Usage and limits and Advanced settings subpages are removed, with the few items to keep placed directly on this page.',
  groups:[
- {l:'做事方式',rows:[r('route','自主模式','开着时付款也不先问你','off')]},
- {l:'放在口袋里',rows:[Object.assign(r('shield','口袋防误触','进口袋自动黑屏，滑动退出','off','','chg','合成一个'),{rn:'口袋模式',s2:'放进口袋自动黑屏防误触，做完自动锁屏'}),r('lock','任务做完自动锁屏','仍在口袋里时','off','','del','并进上一项')]},
- {l:'锁屏时',rows:[r('phone','锁屏时运行本机任务','本机发起的任务可以亮屏解锁','off')]},
- {f:'new',n:'从高级设置挪上来',l:'操作节奏',rows:[r('','快（默认）','步与步之间不停','radio0'),r('','标准','像人打字，稍作停顿','radio0'),r('','像人','每一屏先看一会儿再点','radio'),r('','按应用设置','给操作太快会要求验证的 App 单独放慢','nav')]},
- {f:'new',n:'从用量和上限挪上来',l:'费用',rows:[r('wallet','每个任务的 Token 预算','','nav','不限制'),r('chart','显示任务费用','','off')]},
- {l:'更多',rows:[r('chart','用量和上限','步数、时长、Token、文件大小','nav','','del','子页去掉')]},
- {rows:[r('more','高级设置','操作时的亮屏和静音、操作节奏等','nav','','del','子页去掉')]}
+  {l:'How it works',rows:[r('route','Autonomous mode','When on, it won\'t ask before paying','off')]},
+  {l:'In your pocket',rows:[Object.assign(r('shield','Pocket accidental-touch guard','Screen turns off automatically in your pocket; swipe to exit','off','','chg','Merge into one'),{rn:'Pocket mode',s2:'Turns the screen off in your pocket to prevent accidental touches; locks when done'}),r('lock','Lock screen when task finishes','While still in your pocket','off','','del','Merge into the item above')]},
+  {l:'When locked',rows:[r('phone','Run on-device tasks while locked','Tasks started on this device can wake and unlock the screen','off')]},
+  {f:'new',n:'Moved up from Advanced settings',l:'Action pace',rows:[r('','Fast (default)','No pause between steps','radio0'),r('','Standard','Like a person typing, with a short pause','radio0'),r('','Human-like','Look at each screen for a moment before tapping','radio'),r('','Per-app settings','Slow down individually for apps that ask for verification when actions are too fast','nav')]},
+  {f:'new',n:'Moved up from Usage and limits',l:'Cost',rows:[r('wallet','Token budget per task','','nav','No limit'),r('chart','Show task cost','','off')]},
+  {l:'More',rows:[r('chart','Usage and limits','Steps, duration, tokens, file size','nav','','del','Subpage removed')]},
+  {rows:[r('more','Advanced settings','Screen-on and mute during operation, operation pace, etc.','nav','','del','Subpage removed')]}
  ]},
-{id:'adv',title:'高级设置',h:'高级设置（现在）',gone:['整页去掉','操作节奏挪上主页；脚本建定时去 高级 › 其他；其余定成默认'],
- note:'页底自己写着：不改这里的设置，Mika 也能正常工作。',
+ {id:'adv',title:'Advanced settings',h:'Advanced settings (now)',gone:['Remove the whole page','Move operation pace to the home page; script-created schedules go to Advanced › Other; set the rest to defaults'],
+  note:'The bottom of the page itself says: Claire works fine without changing these settings.',
  groups:[
- {l:'操作时',rows:[r('sun','屏幕保持常亮','','on','','def','一直开'),r('mute','被操作的 App 静音','','on','','def','一直开'),r('spark','关掉系统动画','整台手机生效，做完还原','off','','def','一直关'),r('touch','直接操作小画面','在对话里的小窗上点、滑','on','','def','一直开'),r('phone','同时操作手机','','val','2 个','def','自动')]},
- {l:'操作节奏',rows:[r('','快（默认）','步与步之间不停','radio0','','move','挪上主页'),r('','标准','像人打字，稍作停顿','radio0','','move',''),r('','像人','每一屏先看一会儿再点','radio','','move',''),r('','按应用设置','','nav','','move','')]},
- {l:'其他',rows:[r('code','允许脚本创建定时任务','其他 App 可以通过广播建定时任务','off','','move','去 高级 › 其他')]}
+  {l:'During operation',rows:[r('sun','Keep screen on','','on','','def','Always on'),r('mute','Mute the app being operated','','on','','def','Always on'),r('spark','Turn off system animations','Applies to the whole phone, restored afterward','off','','def','Always off'),r('touch','Operate directly in the small view','Tap and swipe in the small window in the conversation','on','','def','Always on'),r('phone','Operate phones simultaneously','','val','2','def','Auto')]},
+  {l:'Operation pace',rows:[r('','Fast (default)','No pause between steps','radio0','','move','Move to home page'),r('','Standard','Types like a person, with a slight pause','radio0','','move',''),r('','Human-like','Looks at each screen for a moment before tapping','radio','','move',''),r('','Per-app settings','','nav','','move','')]},
+  {l:'Other',rows:[r('code','Allow scripts to create scheduled tasks','Other apps can create scheduled tasks via broadcast','off','','move','Go to Advanced › Other')]}
  ]},
-{id:'usage',title:'用量和上限',h:'用量和上限（现在）',gone:['整页去掉','Token 预算和显示任务费用挪上主页；其余定成默认'],
- note:'六个上限加一个开关。',
+ {id:'usage',title:'Usage and limits',h:'Usage and limits (now)',gone:['Remove the whole page','Move the token budget and show task cost to the home page; set the rest to defaults'],
+  note:'Six limits plus one switch.',
  groups:[
- {rows:[r('clock','每个任务的步数上限','','nav','不限制','def','不限'),r('clock','定时任务最长运行时间','','nav','不限制','def','不限'),r('clock','每个任务的沙箱时间上限','','nav','30 分钟','def','30 分钟'),r('clock','每个任务的 Token 预算','','nav','不限制','move','挪上主页'),r('clock','单个上传文件上限','','nav','200 MB','def','200 MB'),r('clock','单个工作区上限','','nav','4 GB','def','4 GB')]},
- {rows:[r('','显示任务费用','','off','','move','挪上主页')]}
+  {rows:[r('clock','Max steps per task','','nav','No limit','def','No limit'),r('clock','Max runtime for scheduled tasks','','nav','No limit','def','No limit'),r('clock','Max sandbox time per task','','nav','30 minutes','def','30 minutes'),r('clock','Token budget per task','','nav','No limit','move','Move to home page'),r('clock','Max size per uploaded file','','nav','200 MB','def','200 MB'),r('clock','Max size per workspace','','nav','4 GB','def','4 GB')]},
+  {rows:[r('','Show task cost','','off','','move','Move to home page')]}
  ]},
-{id:'dev',title:'高级',h:'设置 › 高级',
- note:'「允许脚本创建定时任务」挪到「其他」一组，开关和默认不变。',
- groups:[{l:'其他',rows:[r('code','允许脚本创建定时任务','其他 App 可以通过广播建定时任务','off','','new','从任务运行挪来')]}]}
+{id:'dev',title:'Advanced',h:'Settings › Advanced',
+  note:'Move "Allow scripts to create scheduled tasks" to the "Other" group; the switch and default stay unchanged.',
+  groups:[{l:'Other',rows:[r('code','Allow scripts to create scheduled tasks','Other apps can create scheduled tasks via broadcast','off','','new','Moved from Task running')]}]}
 ];
-const TAGTXT={del:'删',dev:'挪走',def:'Mika 自己管',move:'挪走',chg:'改',new:'新'};
+const TAGTXT={del:'Delete',dev:'Moved',def:'Claire manages',move:'Moved',chg:'Changed',new:'New'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function trail(x){
  if(x.k==='on'||x.k==='off')return `<span class="sw ${x.k}"><i></i></span>`;
@@ -206,7 +206,7 @@ function rowHtml(x,first,mark,gf){
  if(x.k==='chips'){const cs=x.v.filter(c=>mark||!c[1]);return cs.length?`<div class="chips${mark&&x.f?' f-'+x.f:''}">${cs.map(c=>`<span class="${mark?c[1]:''}">${c[0]}</span>`).join('')}</div>`:'';}
  const f=mark?(x.f||gf):(x.f==='new'?'new':'');
  const tag=mark&&x.f?`<div><span class="tag ${x.f}">${TAGTXT[x.f]}${x.n?' · '+esc(x.n):''}</span></div>`
-   :(!mark&&x.f==='new'?`<div><span class="tag new">新${x.n?' · '+esc(x.n):''}</span></div>`:'');
+    :(!mark&&x.f==='new'?`<div><span class="tag new">New${x.n?' · '+esc(x.n):''}</span></div>`:'');
  const tile=x.i?`<span class="tile">${icon(x.i,x.k==='danger'?'#C9342B':null)}</span>`:'';
  return `<div class="row${first?' first':''}${x.i?'':' noicon'}${x.k==='danger'?' danger':''}${x.k==='link'?' link':''}${f?' f-'+f:''}">${tile}<div class="body"><div class="t">${esc(!mark&&x.rn?x.rn:x.t)}</div>${(!mark&&'s2' in x?x.s2:x.s)?`<div class="sub">${esc(!mark&&'s2' in x?x.s2:x.s)}</div>`:''}${tag}</div><div class="trail">${trail(x)}</div></div>`;
 }
@@ -234,7 +234,7 @@ function phone(p,after){
   const ga=g.a&&!(after&&removed(g.af))?`<span class="gact${!after&&g.af?' f-'+g.af:''}">${esc(g.a)}</span>`:'';
   if(lab)h+=`<div class="glabel">${esc(lab)}${g.f&&(!after||g.f==='new')?`<span class="tag ${g.f}" style="margin:0">${TAGTXT[g.f]}${g.n?' · '+esc(g.n):''}</span>`:''}${ga}</div>`;
   if(g.search)h+=`<div class="search">${icon('search','#9A9BA3')}${esc(g.search)}</div>`;
-  if(g.chips)h+=`<div class="cbar">${['全部','AI','数据','开发工具','沟通','效率','设计'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
+  if(g.chips)h+=`<div class="cbar">${['All','AI','Data','Dev tools','Communication','Productivity','Design'].map((t,i)=>`<span class="${i?'':'sel'}">${t}</span>`).join('')}</div>`;
   h+=(p.sheet?'<div>':'<div class="card">')+rows.map((x,i)=>rowHtml(x,i===0,!after,g.f)).join('').replace(/^/,'')+'</div>';
  }
  if(p.sheet)h+='</div>';
@@ -247,7 +247,7 @@ let A=0,B=0,html='',toc='';
 for(const p of PAGES){
  const [a,b]=count(p);A+=a;B+=b;
  toc+=`<a href="#${p.id}">${esc(p.h)}<i>${a} → ${b}</i></a>`;
- html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} 行 → ${b} 行</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">现在（标出要动的）</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">改后</div>${phone(p,true)}</div></div></section>`;
+  html+=`<section id="${p.id}"><h2>${esc(p.h)}<i>${a} lines → ${b} lines</i></h2><div class="notes">${esc(p.note)}</div><div class="pair">${p.only?'':`<div class="col"><div class="cap">Now (changes marked)</div>${phone(p,false)}</div>`}<div class="col"><div class="cap">After</div>${phone(p,true)}</div></div></section>`;
 }
 document.getElementById('root').innerHTML=html;
 document.getElementById('toc').innerHTML=toc;

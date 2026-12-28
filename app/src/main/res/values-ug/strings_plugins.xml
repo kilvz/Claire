@@ -16,7 +16,7 @@
     <string name="plugins_uninstall_body">بۇ قىستۇرما ۋە ئۇنىڭ ماھارەتلىرىنى چىقىرىۋېتەمسىز؟ سۆھبەت ۋە ئەسلىمىلەر تەسىرگە ئۇچرىمايدۇ.</string>
     <string name="plugins_install_failed">قاچىلاش مەغلۇپ بولدى: %1$s</string>
     <string name="plugins_unsupported_in_version">بۇ نەشر پەقەت ماھارەت قىستۇرمىلىرىنىلا قوللايدۇ.</string>
-    <string name="plugins_error_too_new">بۇ قىستۇرمىغا مۇكانىڭ تېخىمۇ يېڭى نەشرى كېرەك.</string>
+    <string name="plugins_error_too_new">بۇ قىستۇرمىغا Claireنىڭ تېخىمۇ يېڭى نەشرى كېرەك.</string>
     <string name="plugins_error_unsafe">قاچىلاش بولىقىدا بىخەتەر بولمىغان يول بار، قاچىلاش رەت قىلىندى.</string>
     <string name="plugins_error_too_large">قاچىلاش بولىقى بەك چوڭ.</string>
     <string name="plugins_error_missing_manifest">قاچىلاش بولىقىنىڭ غول مۇندەرىجىسىدە manifest.json يوق.</string>
@@ -45,7 +45,7 @@
     <string name="env_vars_overwrite_hint">ئوخشاش ناملىق ئۆزگەرگۈچى مەۋجۇت، ساقلىغاندىن كېيىن ئۇنىڭ قىممىتى ئالماشتۇرۇلىدۇ.</string>
     <string name="plugins_disclosure_title">بۇ قىستۇرما نېمىلەرنى قىلالايدۇ</string>
     <string name="plugins_disclosure_prompt">سىستېما ئەسكەرتمە سۆزىنى ئۆزگەرتىش</string>
-    <string name="plugins_disclosure_reads">ئۇنىڭ قوليازمىسى مۇكانىڭ سالاھىيىتىدە ئىجرا بولىدۇ: سۆھبەت، ئەسلىمە ۋە مودېل ئاچقۇچلىرىنى ئوقۇيالايدۇ، مۇكانىڭ سانلىق مەلۇماتى ۋە تەڭشەكلىرىنىمۇ ئۆزگەرتەلەيدۇ. ئىشەنسىڭىز ئاندىن قالدۇرۇڭ.</string>
+    <string name="plugins_disclosure_reads">ئۇنىڭ قوليازمىسى Claireنىڭ سالاھىيىتىدە ئىجرا بولىدۇ: سۆھبەت، ئەسلىمە ۋە مودېل ئاچقۇچلىرىنى ئوقۇيالايدۇ، Claireنىڭ سانلىق مەلۇماتى ۋە تەڭشەكلىرىنىمۇ ئۆزگەرتەلەيدۇ. ئىشەنسىڭىز ئاندىن قالدۇرۇڭ.</string>
     <string name="plugins_rules">ئەسكەرتمە سۆز قائىدىلىرى</string>
     <string name="plugins_rules_view">كۆرۈش</string>
     <string name="plugins_rules_restore">كۆڭۈلدىكىگە قايتۇرۇش</string>

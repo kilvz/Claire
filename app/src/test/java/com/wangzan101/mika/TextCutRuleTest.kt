@@ -6,9 +6,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 截短文字用 takeWhole(core/model/TextCut.kt),不对 String 用 take(Int):take 按 UTF-16 单元切,切点落在 emoji 中间时留下半个字符,
- * 发给模型、落盘、显示出来都是问号。源码里看不出 `.take(` 的接收者是字符串还是列表,所以查编译产物;列表、序列的 take 不受影响。
- * 这里查 app,core 的那一份在 RepoRulesTest.stringsAreCutWhole。
+ * Use takeWhole(core/model/TextCut.kt) to truncate text, not take(Int) on String: take cuts by UTF-16 units, and when the cut point falls in the middle of an emoji it leaves half a character,
+ * which shows up as a question mark when sent to the model, written to disk, or displayed. The source doesn't reveal whether the receiver of `.take(` is a String or a List, so check the compiled output; take on lists and sequences is unaffected.
+ * This checks app; the core one is in RepoRulesTest.stringsAreCutWhole.
  */
 class TextCutRuleTest {
     @Test fun stringsAreCutWhole() {

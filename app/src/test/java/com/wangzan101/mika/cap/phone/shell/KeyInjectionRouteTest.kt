@@ -30,7 +30,7 @@ class KeyInjectionRouteTest {
         assertNull(ShellService.resolveTargetUid(sdkInt = 33, packageName = "com.foo", userId = 0) { _, _ -> -1 })
     }
 
-    /** 缺 INJECT_EVENTS 时系统抛 SecurityException,反射调用会包一层(#1107);别的失败不算被拒。 */
+    /** Without INJECT_EVENTS the system throws SecurityException, and reflection calls wrap it in an extra layer (#1107); other failures don't count as denial. */
     @Test fun permissionDenialIsRecognisedThroughReflectionWrapping() {
         val denied = SecurityException("Injecting input events requires the caller to have the INJECT_EVENTS permission.")
         assertTrue(ShellService.deniedByPermission(InvocationTargetException(denied)))

@@ -2,7 +2,7 @@
 """Send a text message through a Feishu custom-bot webhook.
 
 Arguments come from the JSON file MIKA_PLUGIN_ARGS points to (the P1b convention); without that variable they are read from stdin.
-The last line is JSON, which Mika uses as the tool result; on failure the exit code is non-zero.
+The last line is JSON, which Claire uses as the tool result; on failure the exit code is non-zero.
 """
 
 import base64

@@ -35,7 +35,7 @@ class RunTraceTest {
             val store = TraceStore(temp.newFolder())
             val goal = "列出应用 PRIVATE_GOAL"
             suspend fun replay(trace: RunTrace?): Pair<List<String>, List<String>> {
-                // 每次重放建一个新模型:被拒过的可选字段(这里是 include)模型会记住、之后不再发,两次重放要从同一个起点开始
+                // Build a fresh model for each replay: the model remembers rejected optional fields (here include) and stops sending them afterwards, so both replays must start from the same state
                 val model = ResponsesModel(server.url("/v1").toString(), BearerToken.fixed("dummy-auth-for-test"),
                     "trace-test", Capabilities(true, false, 4096, false), OkHttpClient())
                 fun json(s: String) = MockResponse().setHeader("Content-Type", "application/json").setBody(s)

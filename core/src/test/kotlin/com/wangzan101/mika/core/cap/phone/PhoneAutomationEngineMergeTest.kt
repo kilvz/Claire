@@ -3,13 +3,13 @@ package com.wangzan101.mika.core.cap.phone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 文本收集两屏合并:同一条气泡的「已读」/ 时间两屏顺序不同时,内容行对得上就不重复接。 */
+/** Text collection two-screen merge: when the "Read" / timestamp order of the same bubble differs between the two screens, don't append duplicates if the content lines match. */
 class PhoneAutomationEngineMergeTest {
     private fun content(xs: List<String>) = xs.map { it.replace("​", "").trim() }.filter { it.length > 2 && !Regex("""\d{1,2}:\d{2}""").matches(it) }
 
-    // 第一屏:最下面那条「明天下午有位子吗」的「已读」排在时间后面
+    // First screen: for the bottom message "Any seats tomorrow afternoon?", the "Read" marker comes after the timestamp
     private val first = listOf("12/17(三)", "想订两位", "​", "已读", "9:25", "好的帮您保留", "​", "已读", "11:01", "明天下午有位子吗", "​", "已读", "13:51")
-    // 第二屏:往下滚了一点,同一条的「已读」被排到了内容前面
+    // Second screen: scrolled down a bit, and the same message's "Read" marker now comes before the content
     private val second = listOf("好的帮您保留", "​", "已读", "11:01", "已读", "明天下午有位子吗", "​", "13:51", "12/18(四)", "三点可以吗", "​", "16:31")
 
     @Test fun statusLinesInADifferentOrderDoNotDoubleTheChat() {
@@ -21,7 +21,7 @@ class PhoneAutomationEngineMergeTest {
         assertEquals(content(PhoneAutomationEngine.appendPage(first, second)), content(PhoneAutomationEngine.prependPage(second, first)))
     }
 
-    /** 「好的」看着像状态行,但上一屏没有:是新消息,不能丢。 */
+    /** "OK" looks like a status line, but it wasn't on the previous screen: it's a new message, so it must not be dropped. */
     @Test fun aNewShortMessageAfterTheOverlapIsKept() {
         val a = listOf("明天几点开会", "下午三点可以吗", "已读", "16:31")
         val b = listOf("明天几点开会", "下午三点可以吗", "16:31", "已读", "好的", "16:32", "那到时候见")

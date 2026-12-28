@@ -6,8 +6,8 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
- * 「模型不可用」这一类失败(应用内通话对它提示「选定的语音模型不可用，请换一个模型」)在 AI 电话的两个读点上的落点:
- * 通话记录里的原因和通话方式页「测试连接」的结果都要指到语音模型,不落进「检查通话配置」「无法连接」的笼统提示。
+ * Where the "model unavailable" class of failure (in-app calling shows "The selected voice model is unavailable, please choose another model") lands at the two read points of AI calling:
+ * both the reason in the call log and the "Test connection" result on the call method page must point to the voice model, not fall into the generic "Check call configuration" / "Unable to connect" messages.
  */
 class CallVoiceFailuresTest {
     @Test fun modelUnavailablePointsAtTheVoiceModel() {

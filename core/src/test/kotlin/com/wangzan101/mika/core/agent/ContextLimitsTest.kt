@@ -34,7 +34,7 @@ class ContextLimitsTest {
 
     @Test fun commonWindow128k() {
         val l = ContextLimits.of(128_000)
-        // 不知道模型的回复上限:预留默认的 32K(窗口的四分之一也是 32K)
+        // Model's output limit unknown: reserve the default 32K (a quarter of the window is also 32K)
         assertEquals(96_000, l.usable)
         assertEquals(83_000, l.trigger)
         assertEquals(48_000, l.target)
@@ -48,7 +48,7 @@ class ContextLimitsTest {
     }
 
     @Test fun outputReserveIsTheRequestsMaxOutput() {
-        // 预留和请求里的回复上限是同一个数(OutputLimit):资料写明的小上限照用,大上限封顶,小窗口不超过四分之一
+        // The reserve and the request's max output are the same number (OutputLimit): small documented limits are used as-is, large ones are capped, and small windows never exceed a quarter
         for ((window, maxOutput) in listOf(200_000 to 8_000, 1_000_000 to 128_000, 32_000 to 64_000, 200_000 to null)) {
             assertEquals("$window/$maxOutput", window - OutputLimit.of(window, maxOutput), ContextLimits.of(window, maxOutput = maxOutput).usable)
         }

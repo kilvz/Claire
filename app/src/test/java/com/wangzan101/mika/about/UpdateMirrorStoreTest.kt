@@ -24,7 +24,7 @@ class UpdateMirrorStoreTest {
     @Test fun missingFileIsSeededWithPresetsOnce() {
         val store = loaded(store())
         assertEquals(UpdateMirrors.PRESETS.map { it.prefix }, store.mirrors.value.map { it.prefix })
-        assertTrue(store.enabled.value) // 镜像下载默认打开
+        assertTrue(store.enabled.value) // mirror download is enabled by default
         assertTrue(file().isFile)
 
         // After the user has changed things, starting again does not overwrite them with the presets.
@@ -104,14 +104,14 @@ class UpdateMirrorStoreTest {
     }
 
     @Test fun oldFilesAreSwitchedOnOnceThenUserChoiceSticks() {
-        // 默认打开之前存下的文件:开关是关的、没有标记
+        // Files saved before the default-on change: the switch is off and no marker is set
         file().writeText("""{"enabled":false,"mirrors":[{"id":"1","name":"One","prefix":"https://one.example.test/"}]}""")
         val store = loaded(store())
         assertTrue(store.enabled.value)
         assertEquals(listOf("1"), store.mirrors.value.map { it.id })
         assertTrue(loaded(UpdateMirrorStore(file())).enabled.value)
 
-        // 之后用户自己关掉,再启动也不会被重新打开
+        // After the user turns it off, restarting will not turn it back on
         assertNull(store.setEnabled(false))
         assertFalse(loaded(UpdateMirrorStore(file())).enabled.value)
     }

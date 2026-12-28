@@ -13,7 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 气泡上方淡色引用块:单条无批注照旧,多条带批注逐条渲染。 */
+/** Faint quote block above the bubble: a single quote without annotation renders as before; multiple quotes with annotations render one by one. */
 @RunWith(AndroidJUnit4::class)
 class SentQuoteTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

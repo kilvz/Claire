@@ -33,13 +33,13 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import javax.crypto.KeyGenerator
 
-/** 按对话覆盖主模型：具体模型、组、回退，以及轻量/看图的「用主模型」跟着走。 */
+/** Per-conversation main model override: specific model, group, fallback, and lightweight/vision "use main model" follow along. */
 class ConversationModelChoiceTest {
     @get:Rule val tmp = TemporaryFolder()
     private val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
     private val setups = mutableMapOf<String, ClientSetup>()
 
-    private fun store(conversations: ConversationStore? = null) = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/test",
+    private fun store(conversations: ConversationStore? = null) = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Claire/test",
         externalConfigReferences = { conversations?.referencedModelConfigIds().orEmpty() }) { cfg, _, _, setup ->
         setups[cfg.model] = setup
         FakeModel(cfg.model, cfg.capabilities)

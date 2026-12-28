@@ -235,7 +235,7 @@ class WechatStoreTest {
         store.setEnabled(true)
         assertTrue(store.canUnlock(peer))
         blockWrites(dir, "state.json")
-        // 关闭没能落盘也要立刻在内存里生效
+        // Even if disabling fails to persist to disk, it must take effect in memory immediately
         assertThrows(IOException::class.java) { store.setEnabled(false) }
         assertFalse(store.enabled())
         assertFalse(store.canUnlock(peer))

@@ -28,7 +28,7 @@
     <string name="proactive_triage_no_verdict">Höküm bërilmidi</string>
     <string name="proactive_triage_capped">Bügün bu epning eskertishliri chekke yetti</string>
     <string name="notice_hint_title">Eskertishke erziydu</string>
-    <string name="notice_hint_capsule_desc">Muka, eskertishke erziydighan %1$d uqturush</string>
+    <string name="notice_hint_capsule_desc">Claire, eskertishke erziydighan %1$d uqturush</string>
     <string name="notice_hint_entry">Eskertishke erziydu (%1$d)</string>
     <string name="notice_hint_feedback">Körülgini %1$d · körmeyla bir terep qilin\'ghini %2$d</string>
     <string name="notice_hint_reason">Sewebi: %1$s</string>

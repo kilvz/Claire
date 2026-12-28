@@ -36,7 +36,7 @@ fun memoryStore(): MemoryStore {
 class MapSkills(vararg s: PersonalSkill) : PersonalSkills {
     val active = linkedMapOf<String, PersonalSkill>().apply { s.forEach { put(it.name, it) } }
     val drafts = linkedMapOf<String, PersonalSkill>()
-    /** 起草过的草稿编号(自学的草稿起草好就直接收下,[drafts] 里留不住)。 */
+    /** IDs of drafts that were drafted (self-study drafts are accepted as soon as they are drafted, so they don't stay in [drafts]). */
     val drafted = linkedSetOf<String>()
     override fun list() = active.values.toList()
     override fun get(name: String) = active[name]

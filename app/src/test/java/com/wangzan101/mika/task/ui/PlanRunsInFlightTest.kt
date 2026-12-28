@@ -11,8 +11,8 @@ import org.junit.Test
 import java.time.Instant
 
 /**
- * 计划页开着时，有计划的最近一次还在跑（列表写「执行中」）就要隔一会儿重读，跑完（比如小应用关着时立刻失败）才会换成结果；
- * 都跑完了就不用重读。
+ * While the plan page is open, if a plan's most recent run is still in flight (the list shows "Running"), it must be re-read periodically; only once it finishes (e.g. it fails immediately while the mini-app is closed) does it switch to the result;
+ * once all runs have finished, no more re-reading is needed.
  */
 class PlanRunsInFlightTest {
     private fun w(id: String, due: Long, state: TriggerWindowState) = TriggerWindow(triggerId = id, dueAtMs = due, claimedAtMs = due, state = state)
@@ -64,14 +64,14 @@ class PlanRunsInFlightTest {
         assertFalse(planRunsInFlight(snap(w("p1", 2, TriggerWindowState.Skipped), w("p2", 3, TriggerWindowState.Delivered))))
     }
 
-    // 任务服务在结果存下后先停了,这一次先记成「结果待确认」(Unknown),判完结局才改成送达或失败:
-    // 列表写着「结果待确认」时也要接着重读,不然要退出再进才看得到结果(真机验收 E5)
+    // The task service stopped right after the result was stored, so this run is first recorded as "result pending confirmation" (Unknown), and only changed to delivered or failed once the outcome is determined:
+    // While the list shows "result pending confirmation", keep re-reading; otherwise you have to exit and re-enter to see the result (device acceptance E5)
     @Test fun resultStillBeingConfirmedNeedsARefresh() {
         assertTrue(planRunsInFlight(snap(w("p1", 1, TriggerWindowState.Delivered), w("p1", 2, TriggerWindowState.Unknown))))
     }
 
-    // 「结果待确认」有的永远定不下来（派发前进程重启、派发出错）：页面开着也不能一直每 2 秒重读。
-    // 从头一次看到它待确认算起过了上限就当它定下了；之后又冒出来的新一次照样重读
+    // Some "result pending confirmation" entries never settle (process restart before dispatch, dispatch error): the page can't keep re-reading every 2 seconds while open.
+    // Once the limit has passed since it was first seen pending, treat it as settled; a new run appearing later is still re-read as usual
     @Test fun aResultThatNeverGetsConfirmedStopsTheRefreshAfterAWhile() {
         val runs = PlanRunsInFlight(pendingMaxMs = 60_000L)
         val stale = snap(w("p1", 1, TriggerWindowState.Unknown))
@@ -79,9 +79,9 @@ class PlanRunsInFlightTest {
         assertTrue(runs.check(stale, 60_999L))
         assertFalse(runs.check(stale, 61_000L))
         assertFalse(runs.check(stale, 600_000L))
-        // 另一个计划刚跑完待确认：重新算
+        // Another plan just finished and is pending confirmation: recompute
         assertTrue(runs.check(snap(w("p1", 1, TriggerWindowState.Unknown), w("p2", 5, TriggerWindowState.Unknown)), 600_000L))
-        // 还在跑的不受这个上限管
+        // Runs still in flight are not subject to this limit
         assertTrue(runs.check(snap(w("p1", 1, TriggerWindowState.Unknown), w("p3", 9, TriggerWindowState.Dispatched)), 10_000_000L))
     }
 }

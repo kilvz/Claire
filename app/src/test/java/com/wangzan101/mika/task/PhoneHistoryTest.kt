@@ -233,7 +233,7 @@ class PhoneHistoryTest {
         assertFalse(turns.toString().contains("张三"))
     }
 
-    /** 交给电脑的历史是原字:小应用页面值的标记去掉。 */
+    /** History handed to the computer is the raw text: mini-app page value marks are stripped. */
     @Test fun remoteHistoryGoalDropsPageValueMarks() {
         conversations().append("mini", Turn("查 " + com.wangzan101.mika.core.miniapp.PageValues.mark("牛奶"), "好了", "succeeded"))
         val turns = history().turns("mini", 0, 20)!!.getValue("turns").jsonArray

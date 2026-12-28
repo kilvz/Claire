@@ -23,7 +23,7 @@ class TerminalKeysTest {
         mods = mods.tapCtrl()
         assertEquals(ModifierState.Off, mods.ctrl)
 
-        // OneShot 长按升为锁定，且 Ctrl 与 Alt 可独立同时保持
+        // OneShot long press escalates to locked, and Ctrl and Alt can be held independently at the same time
         mods = mods.tapCtrl().longPressCtrl().longPressAlt()
         assertEquals(ModifierState.Locked, mods.ctrl)
         assertEquals(ModifierState.Locked, mods.alt)
@@ -107,7 +107,7 @@ class TerminalKeysTest {
         assertArrayEquals(byteArrayOf(0x1F), TerminalKeyMapper.encodeChar('/', ctrl).bytes)
         assertArrayEquals(byteArrayOf(0x7F), TerminalKeyMapper.encodeChar('?', ctrl).bytes)
 
-        // 无 Ctrl 控制字节的 ASCII 字符原样发出并消耗单次状态
+        // ASCII characters without Ctrl control bytes are sent as-is and consume the one-shot state
         val unmapped = TerminalKeyMapper.encodeChar('1', ctrl)
         assertArrayEquals("1".toByteArray(), unmapped.bytes)
         assertEquals(TerminalModifiers(), unmapped.modifiers)
@@ -148,7 +148,7 @@ class TerminalKeysTest {
         controller.tapAlt()
         val armed = controller.state.value
 
-        // 中文单字与词组不能转成控制字符，也不消耗修饰键
+        // Chinese single characters and words must not be converted to control characters, nor consume modifier keys
         val zhSingle = "你".toByteArray(Charsets.UTF_8)
         assertArrayEquals(zhSingle, controller.applyWebInput(zhSingle, allowModifiers = true))
         assertEquals(armed, controller.state.value)
@@ -157,12 +157,12 @@ class TerminalKeysTest {
         assertArrayEquals(zhPhrase, controller.applyWebInput(zhPhrase, allowModifiers = true))
         assertEquals(armed, controller.state.value)
 
-        // 英文联想词（多字符）不能被拆成控制字符
+        // English predictive words (multi-character) must not be split into control characters
         val word = "hello".toByteArray(Charsets.UTF_8)
         assertArrayEquals(word, controller.applyWebInput(word, allowModifiers = true))
         assertEquals(armed, controller.state.value)
 
-        // 粘贴文本或拼音组字提交（allowModifiers = false），即使只有单个 ASCII 字母也不能误转
+        // Pasted text or pinyin composition commit (allowModifiers = false) must not be mis-converted even when it is a single ASCII letter
         val pastedSingle = "a".toByteArray(Charsets.UTF_8)
         assertArrayEquals(pastedSingle, controller.applyWebInput(pastedSingle, allowModifiers = false))
         assertEquals(armed, controller.state.value)
@@ -234,7 +234,7 @@ class TerminalKeysTest {
         val controller = TerminalModifierController()
         val interceptor = TerminalImeModifierInterceptor(controller)
 
-        // 搜狗英文单词模式：Ctrl 单次激活下通过 setComposingText 发出的单个字母必须转成 Ctrl+字母并结束单次激活
+        // Sogou English word mode: a single letter sent via setComposingText under one-shot Ctrl activation must be converted to Ctrl+letter and end the one-shot activation
         controller.tapCtrl()
         assertTrue(interceptor.shouldHideSurroundingContext)
         assertEquals(
@@ -245,7 +245,7 @@ class TerminalKeysTest {
         assertFalse(interceptor.shouldHideSurroundingContext)
         assertEquals(TerminalImeInterceptDecision.PassThrough, interceptor.onSetComposingText("x"))
 
-        // Alt 单次激活与 Ctrl 行为一致
+        // One-shot Alt activation behaves the same as Ctrl
         controller.tapAlt()
         assertEquals(
             TerminalImeInterceptDecision.SendDirect(byteArrayOf(0x1B, 'b'.code.toByte()), resetImeComposition = false),
@@ -253,7 +253,7 @@ class TerminalKeysTest {
         )
         assertEquals(TerminalModifiers(), controller.state.value)
 
-        // Ctrl+Alt 同时单次激活
+        // Ctrl+Alt one-shot activated simultaneously
         controller.tapCtrl()
         controller.tapAlt()
         assertEquals(
@@ -262,7 +262,7 @@ class TerminalKeysTest {
         )
         assertEquals(TerminalModifiers(), controller.state.value)
 
-        // 长按锁定：setComposingText 需提示重置输入法组字缓冲，commitText 无需重启，锁定态保持
+        // Long-press lock: setComposingText must signal a reset of the IME composing buffer, commitText needs no restart, and the locked state persists
         controller.longPressCtrl()
         assertEquals(
             TerminalImeInterceptDecision.SendDirect(byteArrayOf(0x01), resetImeComposition = true),
@@ -275,7 +275,7 @@ class TerminalKeysTest {
         )
         assertEquals(ModifierState.Locked, controller.state.value.ctrl)
 
-        // Ctrl 锁定 + Alt 单次：消费 Alt，保留 Ctrl 锁定并要求重置组字缓冲
+        // Ctrl locked + Alt one-shot: consumes Alt, keeps Ctrl locked, and requires resetting the composing buffer
         controller.tapAlt()
         assertEquals(
             TerminalImeInterceptDecision.SendDirect(byteArrayOf(0x1B, 0x15), resetImeComposition = true),
@@ -290,20 +290,20 @@ class TerminalKeysTest {
         controller.tapCtrl()
         val armed = controller.state.value
 
-        // 汉字、中文词组与英文整词直接透传，不消耗 Ctrl
+        // Han characters, Chinese phrases, and full English words pass through directly without consuming Ctrl
         assertEquals(TerminalImeInterceptDecision.PassThrough, interceptor.onCommitText("你"))
         assertEquals(TerminalImeInterceptDecision.PassThrough, interceptor.onCommitText("你好"))
         assertEquals(TerminalImeInterceptDecision.PassThrough, interceptor.onCommitText("hello"))
         assertEquals(armed, controller.state.value)
 
-        // 多字符组字回退到单个字母再提交时，仍属于透传组字，不能被误转成 Ctrl+N
+        // When multi-character composition falls back to a single letter and is then committed, it is still pass-through composition and must not be mistakenly turned into Ctrl+N
         assertEquals(TerminalImeInterceptDecision.PassThrough, interceptor.onSetComposingText("ni"))
         assertFalse(interceptor.shouldHideSurroundingContext)
         assertEquals(TerminalImeInterceptDecision.PassThrough, interceptor.onSetComposingText("n"))
         assertEquals(TerminalImeInterceptDecision.PassThrough, interceptor.onCommitText("n"))
         assertEquals(armed, controller.state.value)
 
-        // 透传组字结束后恢复上下文隐藏与单字母拦截
+        // After pass-through composition ends, surrounding context hiding and single-letter interception are restored
         assertTrue(interceptor.shouldHideSurroundingContext)
         assertEquals(
             TerminalImeInterceptDecision.SendDirect(byteArrayOf(0x15), resetImeComposition = false),
@@ -311,7 +311,7 @@ class TerminalKeysTest {
         )
         assertEquals(TerminalModifiers(), controller.state.value)
 
-        // finishComposingText 与空串也能重置透传组字标记
+        // finishComposingText and an empty string can also reset the pass-through composition flag
         controller.tapAlt()
         assertEquals(TerminalImeInterceptDecision.PassThrough, interceptor.onSetComposingText("中文"))
         assertFalse(interceptor.shouldHideSurroundingContext)

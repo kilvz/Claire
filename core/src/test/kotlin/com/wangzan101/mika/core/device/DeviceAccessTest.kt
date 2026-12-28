@@ -111,7 +111,7 @@ class DeviceAccessTest {
             if (inputWorks) current = current.copy(keyguardShowing = false, deviceLocked = false)
             return true
         }
-        /** 系统以缺权限拒绝按键:enter 失败,一个键都没进锁屏。 */
+        /** System refuses keys due to missing permission: enter fails, no key ever reached the lock screen. */
         var refusesKeys = false
         override suspend fun keysRefused() = refusesKeys
     }
@@ -258,7 +258,7 @@ class DeviceAccessTest {
         assertEquals(0, p.entries)
     }
 
-    /** 亮屏请求报失败不等于没亮:有的 ROM 上 wake() 返回 false,屏幕却稍后亮起。成败只按系统状态判。 */
+    /** A failed wake request does not mean the screen stayed off: on some ROMs wake() returns false yet the screen lights up later. Success is judged only by system state. */
     @Test fun wakeReturnValueIsNotTheScreenState() = runTest {
         fun lateLight() = Port().apply {
             wakeReturns = false; falselyReportsWake = true
@@ -268,7 +268,7 @@ class DeviceAccessTest {
         val p = lateLight()
         assertEquals("unlocked", access(p, Store()).unlock().status)
         assertEquals(1, p.entries)
-        // 报失败且始终没亮:等满时限再报 wake_failed
+        // Reports failure and never lights up: wait the full timeout before reporting wake_failed
         val dark = Port().apply { wakeReturns = false; falselyReportsWake = true }
         val start = testScheduler.currentTime
         assertEquals("wake_failed", access(dark, Store(), 10, 30).unlock().status)
@@ -292,10 +292,10 @@ class DeviceAccessTest {
         // Wake from screen-off + swipe up (no secure lock): brought there by this flow
         val swipe = Port().apply { current = DeviceState(false, true, false, false, true, true) }
         assertTrue(access(swipe, Store().apply { kind = null }).unlock().performedUnlock)
-        // 亮着但锁屏(滑动锁):这次流程上滑解开的
+        // Screen on but locked (swipe lock): unlocked by this flow's swipe
         val dismissed = Port().apply { current = DeviceState(true, true, false, false, true, true) }
         assertTrue(access(dismissed, Store().apply { kind = null }).unlock().performedUnlock)
-        // 输入凭据解开:这次流程解的
+        // Unlocked by entering credentials: unlocked by this flow
         val typed = Port()
         assertTrue(access(typed, Store()).unlock().performedUnlock)
     }
@@ -307,7 +307,7 @@ class DeviceAccessTest {
             targetHook = { current = current.copy(keyguardShowing = false, deviceLocked = false) }
         }
         assertFalse(access(manual, Store(), 10, 30).unlock().performedUnlock)
-        // enter 报失败但系统已可用(用户同时解的):也不算这次解的
+        // enter reports failure but the system is already usable (user unlocked at the same time): not counted as unlocked by this flow
         val raced = object : DeviceAccessPort {
             private var s = DeviceState(true, true, true, true, true, true)
             override suspend fun state() = s
@@ -341,8 +341,8 @@ class DeviceAccessTest {
         assertTrue(s.attemptBlocked)
     }
 
-    // 按键被系统拒绝(调试安全开关关着,助手缺注入权限):凭据没进锁屏,不留「可能输错」的占位,两条分流都一样;
-    // 开关打开后下一次照常输入。普通的输入失败照旧留占位。
+    // Keys refused by the system (debug security switch off, assistant lacks injection permission): credentials never reach the lock screen, so no "may have mistyped" placeholder is left; both branches behave the same;
+    // Once the switch is on, the next attempt types as usual. Ordinary input failures still leave the placeholder.
     @Test fun refusedKeysReleaseTheAttemptInsteadOfLatchingIt() = runTest {
         for (local in listOf(false, true)) {
             val p = Port().apply { refusesKeys = true }
@@ -357,7 +357,7 @@ class DeviceAccessTest {
             assertEquals("unlocked", go().status)
             assertEquals(3, p.entries)
         }
-        // 对照:按键没被拒、只是输入没成(焦点被抢等),照旧留占位、不重试
+        // Control: keys were not refused, input just failed (focus stolen, etc.), so the placeholder stays and no retry happens
         val p = Port().apply { refusesKeys = true }
         val s = Store()
         val d = access(object : DeviceAccessPort by p { override suspend fun keysRefused() = false }, s, 10, 30)
@@ -376,7 +376,7 @@ class DeviceAccessTest {
         assertEquals(0, p.entries)
     }
 
-    /** 最后一轮扫描用完了预算,这期间用户自己解了锁:按收尾时的状态报 unlocked,不报认不出锁屏。 */
+    /** The last scan round used up the budget, and the user unlocked during that time: report unlocked based on the state at wrap-up, not that the lock screen is unrecognized. */
     @Test fun unlockDuringTheLastScanIsReportedAsUnlocked() = runTest {
         val p = Port().apply {
             readyTarget = false
@@ -598,7 +598,7 @@ class DeviceAccessTest {
         assertTrue("reveal_credential_from_lockscreen[sent=true,elapsed_ms=0,attempts=2]" in result.keyguardDiagnostics)
     }
 
-    // 面板动作「发出去了」但凭据页没出来(厂商改了锁屏):开头跳过的 dismiss 要补上,不能就此卡住。
+    // The panel action was "sent" but the credential page never appeared (vendor changed the lock screen): the dismiss skipped at the start must be made up, not left stuck.
     @Test fun panelActionThatRevealsNothingStillGetsTheSkippedDismiss() = runTest {
         val p = Port().apply {
             readyTarget = false
@@ -612,7 +612,7 @@ class DeviceAccessTest {
         assertEquals(1, p.entries)
     }
 
-    // 用户自己调出了密码页:不做面板动作、不 dismiss、不滑不点,直接认框输入。
+    // The user brought up the password page themselves: no panel action, no dismiss, no swipes or taps — just recognize the field and type.
     @Test fun credentialPageAlreadyShowingIsTypedWithoutAnyNavigation() = runTest {
         val p = Port().apply {
             current = current.copy(interactive = true)
@@ -621,7 +621,7 @@ class DeviceAccessTest {
         assertEquals("unlocked", access(p, Store(), 10, 50).unlock().status)
         assertEquals(0, p.panels + p.dismisses + p.reveals + p.fallbacks)
         assertEquals(1, p.entries)
-        // 认出了但没就绪(焦点、类型):照样不导航,报原因,不把用户调出的页切走
+        // Recognized but not ready (focus, type): still don't navigate, report the reason, and don't switch away the page the user brought up
         val unready = Port().apply {
             current = current.copy(interactive = true)
             showing = true
@@ -631,7 +631,7 @@ class DeviceAccessTest {
         assertEquals(0, unready.panels + unready.dismisses + unready.reveals + unready.fallbacks + unready.entries)
     }
 
-    // dismiss 换成了只等指纹的页:先试不经触摸注入的面板动作(AOSP 直接拉出密码页),它奏效就不再上滑或点击。
+    // dismiss switched to a fingerprint-only page: first try the panel action that needs no touch injection (AOSP pulls up the password page directly); if it works, skip the swipe or tap.
     @Test fun fingerprintOnlyPageAfterDismissGetsThePanelActionBeforeAnyTouch() = runTest {
         val p = Port().apply {
             readyTarget = false
@@ -646,7 +646,7 @@ class DeviceAccessTest {
         assertEquals(0, p.reveals + p.fallbacks)
     }
 
-    // 定向触摸被拒(锁屏把触摸同步给动态壁纸)时上滑没发出去:当场换下一步,不白等一个周期。
+    // When a directed touch is rejected (the lock screen syncs touches to the live wallpaper) and the swipe-up never went out: switch to the next step on the spot instead of wasting a full cycle.
     @Test fun navigationStepThatWasNotSentMovesOnToTheNextStepAtOnce() = runTest {
         val p = Port().apply {
             readyTarget = false

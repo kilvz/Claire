@@ -10,8 +10,8 @@ import java.io.File
 import java.util.Locale
 
 /**
- * 小应用页面拿到的主题与文字、以及页面的内容安全策略。
- * 组件库 mika-ui.js 的 FALLBACK 是英文兜底：App 给的 `window.mikaStrings` 少一个键，那处就在外语界面里露英文。
+ * The theme and strings a mini-app page receives, plus the page's content security policy.
+ * The component library mika-ui.js's FALLBACK is an English fallback: if the `window.mikaStrings` provided by the App is missing a key, English shows up in that spot of the non-English UI.
  */
 class MiniAppLookTest {
     private val names: Map<Int, String> = R.string::class.java.fields.associate { it.getInt(null) to it.name }
@@ -24,7 +24,7 @@ class MiniAppLookTest {
         assertEquals(keys, MiniAppActivity.STRINGS.keys)
     }
 
-    /** 组件库注册的标签和契约 [ComponentLib.TAGS]（技能的例子按它检查）是同一套：库里加了组件，契约也要加。 */
+    /** The tags registered by the component library and the contract [ComponentLib.TAGS] (the skill's examples check against it) are the same set: adding a component to the library means adding it to the contract too. */
     @Test fun libraryRegistersExactlyTheContractTags() {
         val js = File("src/main/assets/miniapp-lib/1/mika-ui.js").readText()
         val block = Regex("""var defs = \{(.*?)\n  \};""", RegexOption.DOT_MATCHES_ALL).find(js)!!.groupValues[1]
@@ -37,7 +37,7 @@ class MiniAppLookTest {
         val screen = MiniAppActivity.STRINGS.values.map { names.getValue(it) } + listOf(
             "miniapp_ask_mika", "miniapp_edit", "miniapp_ask_about", "miniapp_suggestion", "miniapp_suggestion_yes",
             "miniapp_suggestion_no", "miniapp_unavailable",
-            // 入口:设置、列表页、对话卡片、桌面快捷方式、胶囊
+            // Entry points: settings, list page, chat card, home screen shortcut, capsule
             "miniapp_flag_title", "miniapp_new", "miniapp_list_empty", "miniapp_new_draft",
             "miniapp_add_to_home", "miniapp_shortcut_failed", "miniapp_pin_capsule", "miniapp_capsule_pick",
             "miniapp_capsule_pinned", "miniapp_capsule_already", "miniapp_capsule_deleted", "miniapp_chat_wrote",

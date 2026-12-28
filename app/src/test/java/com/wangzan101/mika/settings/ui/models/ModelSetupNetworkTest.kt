@@ -65,8 +65,8 @@ class ModelSetupNetworkTest {
     }
 
     /**
-     * 列不出模型(#1180):没填模型名时不发对话请求、请用户手填;手填了,「测试并保存」就只试调用填的那一个,通了存下并当主模型。
-     * 不再停在「没列出模型」上转圈。
+     * Model list unavailable (#1180): when no model name is entered, don't send a chat request and ask the user to type one; once typed, "Test and save" only probes the one entered, and if it succeeds, saves it and sets it as the primary model.
+     * No longer stuck spinning on "no models listed".
      */
     @Test fun missingCatalogAsksForAModelThenProbesOnlyTheTypedOne() {
         server.enqueue(MockResponse().setResponseCode(404))
@@ -88,7 +88,7 @@ class ModelSetupNetworkTest {
         assertTrue(requests.last().body.readUtf8().contains("\"model\":\"manual-model\""))
     }
 
-    /** 列表接口报错(不只是「不提供」)时一样:手填的模型试调用通了就存下;没通过说原因,什么都不存。 */
+    /** Same when the catalog endpoint errors (not just "not offered"): a typed model is saved if the trial call succeeds; if it fails, explain why and save nothing. */
     @Test fun anyCatalogFailureStillLetsATypedModelBeAdded() {
         server.enqueue(MockResponse().setResponseCode(500))
         server.enqueue(rejected())
@@ -108,7 +108,7 @@ class ModelSetupNetworkTest {
         assertEquals("plan-model", store.configFor(ModelRole.Main)?.model)
     }
 
-    /** 不测试直接保存:只存手填的模型名,不发请求。 */
+    /** Save without testing: only the typed model name is stored, no request is sent. */
     @Test fun savingUntestedKeepsTheTypedModelWithoutRequests() {
         val (store, vm) = setUp()
         vm.setManual(true)

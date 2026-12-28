@@ -137,7 +137,7 @@ class DeskBrainTest {
         assertEquals(listOf("在吗", "你好", "几点？"), model.seen.last().map { it.text() })
     }
 
-    // 写回对话的结果原样给,不截:最近的、更早的都是全文
+    // Results written back to the conversation are given as-is, untruncated: both recent and earlier ones are full text
     @Test
     fun seedKeepsEveryResultWhole() = runBlocking {
         val model = FakeModel()
@@ -157,7 +157,7 @@ class DeskBrainTest {
         assertTrue(texts.none { "[truncated" in it })
     }
 
-    /** 一件任务的汇报带上它的编号:追问细节时前台用它整篇读结果和文档。 */
+    /** A task report carries its id: when following up on details, the front desk uses it to read the whole result and documents. */
     @Test
     fun seedTagsATaskReportWithItsId() = runBlocking {
         val model = FakeModel()
@@ -171,7 +171,7 @@ class DeskBrainTest {
         assertTrue(model.seen.single().map { it.text() }.any { it.endsWith("上周三笔\n[task_id c1]") })
     }
 
-    // 聊得久了,历史开头按条数截掉:截掉的话折成一条摘要尾注跟在历史后面,不是直接消失;历史照旧从用户开口的一轮起
+    // When the chat runs long, the start of the history is trimmed by message count: trimmed turns are folded into a trailing summary note after the history rather than vanishing; the history still starts from the user's opening turn
     @Test
     fun trimmedTurnsAreFoldedIntoATrailingNote() = runBlocking {
         val model = FakeModel()
@@ -179,7 +179,7 @@ class DeskBrainTest {
         brain.seed((1..30).map { Turn("第${it}句", "回${it}句", "desk") })
         brain.reply("我们最开始聊的是什么？", Recorder())
         val messages = model.seen.single()
-        // 摘要排在完整历史之后、带 uncached 标记:它每轮都在变,不能让历史本身跟着缓存失效
+        // The summary sits after the full history and carries the uncached marker: it changes every turn, so it must not invalidate the cache for the history itself
         val summary = messages.last()
         assertEquals(Role.User, summary.role)
         assertEquals(Author.Mika, summary.author)
@@ -190,13 +190,13 @@ class DeskBrainTest {
         assertTrue(text, text.contains("Claire replied: 回11句\n"))
         assertFalse(text, text.contains("第12句"))
         assertFalse(text, text.contains("left out"))
-        // 历史本身还是从用户开口的一轮起、到这句问话为止
+        // The history itself still runs from the user's opening turn up to this question
         assertEquals(listOf("第12句", "回12句"), messages.subList(0, 2).map { it.text() })
         assertEquals("回30句", messages[messages.lastIndex - 2].text())
         assertEquals("我们最开始聊的是什么？", messages[messages.lastIndex - 1].text())
     }
 
-    // 摘要只记用户说的话和 Mika 回的话:工具调用、工具结果都不记
+    // The summary records only what the user said and what Claire replied: tool calls and tool results are not recorded
     @Test
     fun foldedSummaryKeepsOnlyWhatWasSaid() = runBlocking {
         val seen = mutableListOf<List<Message>>()
@@ -220,7 +220,7 @@ class DeskBrainTest {
         val brain = LlmBrain(model, "rules", emptyList(), maxMessages = 4)
         brain.reply("把那件事停了", ctx)
         brain.reply("谢谢", Recorder())
-        // 第一轮的四条(用户的话、带着调用的那条、工具结果、Mika 回的话)都已被截掉,历史里只剩这次的一句;摘要跟在它后面
+        // All four entries from the first round (the user's message, the one carrying the call, the tool result, and Claire's reply) have been trimmed away; only this turn's message remains in the history, with the summary following it
         val messages = seen.last()
         assertEquals(listOf(Role.User, Role.User), messages.map { it.role })
         assertEquals(listOf(Author.User, Author.Mika), messages.map { it.author })
@@ -228,12 +228,12 @@ class DeskBrainTest {
         assertTrue(summary.text(), summary.uncached)
         assertEquals(ContextKind.PriorTurns, ContextBuilder.kindOf(summary))
         assertTrue(summary.text(), ContextBuilder.bodyOf(summary)!!.endsWith("The user said: 把那件事停了\nClaire replied: 好了，停了。"))
-        // 调用和它的结果不进摘要
+        // The call and its result do not go into the summary
         for (hidden in listOf(DeskTools.CANCEL, "t9", "status")) assertFalse(hidden, hidden in summary.text())
     }
 
-    // 聊得很久、摘要放不下:开头几轮固定留着(「我们最开始聊的是什么」答得上),从中间丢,写明中间省略了几轮;
-    // 一句话太长只留开头。默认预算和小窗口(按窗口收紧)都一样
+    // Long conversation, summary doesn't fit: the opening turns are always kept (so "what did we talk about at the very start" can be answered), dropping from the middle and noting how many turns were omitted;
+    // A single message that is too long keeps only its beginning. Same for the default budget and the small window (tightened to the window)
     @Test
     fun foldedSummaryKeepsTheOpeningTurnsAndDropsFromTheMiddle() = runBlocking {
         for (window in listOf(0, 8000)) {
@@ -248,20 +248,20 @@ class DeskBrainTest {
             assertEquals("我们最开始聊的是什么？", messages[messages.lastIndex - 1].text())
             assertEquals("回60句", messages[messages.lastIndex - 2].text())
             val lines = ContextBuilder.bodyOf(summary)!!.lines().drop(1)
-            // 第一轮总在最前面
+            // The first turn is always at the very front
             assertTrue(lines.first(), lines.first().startsWith("The user said: 第1句"))
-            // 中间省略了几轮:写明轮数,省略之后从用户说的话起,到还在历史里的那一轮之前为止
+            // Several turns in the middle are omitted: the count is stated, and after the omission it starts from what the user said up to just before the turn still in history
             val gap = lines.indexOfFirst { Regex("^\\(\\d+ turns in between are left out\\.\\)$").matches(it) }
             assertTrue(lines.joinToString("\n"), gap > 0)
-            // 默认预算下省略之后还留着最近截掉的几轮;小窗口里开头几轮就占满了,省略之后可以什么都不剩
+            // Under the default budget, a few of the most recently cut turns remain after the omission; in a small window the first few turns already fill it, so nothing may remain after the omission
             if (window == 0) {
                 assertTrue(lines[gap + 1], lines[gap + 1].startsWith("The user said: "))
                 assertEquals("Claire replied: 回59句", lines.last())
             } else assertTrue(lines.drop(gap + 1).firstOrNull()?.startsWith("The user said: ") ?: true)
-            // 省略的轮数 = 截掉的 59 轮减去还留着的
+            // Omitted turn count = the 59 cut turns minus the ones still kept
             val kept = lines.count { it.startsWith("The user said: ") }
             assertEquals("${59 - kept}", Regex("\\d+").find(lines[gap])!!.value)
-            // 留下的长句只留开头 300 个字,末尾标出
+            // Kept long sentences keep only the first 300 characters, marked at the end
             assertEquals("The user said: ".length + LlmBrain.FOLDED_LINE_MAX_CHARS + 1, lines.first().length)
             assertTrue(lines.first(), lines.first().endsWith("…"))
             val size = TokenEstimate.of(listOf(summary))
@@ -299,7 +299,7 @@ class DeskBrainTest {
         assertEquals("新问题", messages.last().text())
     }
 
-    // 预算够时开头几轮完整留着(三轮的话和回话都在),中间才省略
+    // When the budget allows, the opening turns are kept whole (all three turns' messages and replies are present); only the middle is elided
     @Test
     fun openingTurnsStayWholeWhenTheyFit() = runBlocking {
         val model = FakeModel()
@@ -403,7 +403,7 @@ class DeskBrainTest {
         }
 
         withContext(meter) {
-            LlmBrain(inner, "You are Mika", listOf(tool), background = background).reply("帮我查天气", ctx)
+            LlmBrain(inner, "You are Claire", listOf(tool), background = background).reply("帮我查天气", ctx)
         }
 
         assertEquals(250L, totals.input)
@@ -452,7 +452,7 @@ class DeskBrainTest {
         }
     }
 
-    /** 按顺序给出几轮回复的假模型(非流式);用完后一直重复最后一轮。 */
+    /** Fake model that returns several rounds of replies in order (non-streaming); once exhausted, repeats the last round forever. */
     private class Scripted(vararg val replies: List<Part>) : ChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
         val seen = mutableListOf<List<Message>>()
@@ -462,7 +462,7 @@ class DeskBrainTest {
         }
     }
 
-    /** 判断「答应了却没开工」的假模型:记下被问了几次,回固定的判词。 */
+    /** Fake model for judging "promised but never got started": records how many times it was asked and returns a fixed verdict. */
     private class Judge(val verdict: String) : ChatModel {
         override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8000, reasoning = false)
         var asked = 0
@@ -475,7 +475,7 @@ class DeskBrainTest {
     private class ToolRecorder : ReplyContext {
         val said = StringBuilder()
         val calls = mutableListOf<String>()
-        /** 每一步开口前记下第几步(nextRound 之后算新一步)。 */
+        /** Record the step number before each utterance (a new step counts after nextRound). */
         val rounds = mutableListOf<String>()
         var round = 0
         override suspend fun nextRound() { round++ }
@@ -490,7 +490,7 @@ class DeskBrainTest {
     private val promise = listOf(Part.Text("好的，我这就去打开它处理。"))
     private val dispatch = listOf(Part.ToolCall("c1", DeskTools.DISPATCH, """{"words":"打开它","title":"处理"}"""))
 
-    // 看到工具结果后的每一步之前都告诉入口「新一步开始」,入口据此只留最后开口那一步的话
+    // Before each step after seeing tool results, tell the entry point "a new step begins"; the entry point uses this to keep only the words from the last step that spoke
     @Test
     fun everyRoundAfterToolResultsIsMarked() = runBlocking {
         val model = Scripted(listOf(Part.Text("我来接着操作。")) + dispatch, listOf(Part.Text("已经开始了。")))
@@ -499,7 +499,7 @@ class DeskBrainTest {
         assertEquals(listOf("0:我来接着操作。", "1:已经开始了。"), ctx.rounds)
     }
 
-    // 只说了「这就去做」却没调工具:退回一次,前台随即把活派出去;用户只看到原来那句话
+    // Only said "I'll do it now" without calling a tool: sent back once, then the front desk dispatches the work; the user only sees the original sentence
     @Test
     fun promiseWithoutStartingIsSentBackOnceAndThenStarted() = runBlocking {
         val model = Scripted(promise, dispatch, listOf(Part.Text("")))
@@ -512,7 +512,7 @@ class DeskBrainTest {
         assertEquals("好的，我这就去打开它处理。", ctx.said.toString())
     }
 
-    // 判词说没问题、这一轮已经调过工具、或是 [update] 通知:都不退回,也不多问判断模型
+    // Verdict says it's fine, a tool was already called this turn, or it's an [update] notification: none are sent back, and the judge model isn't asked again
     @Test
     fun repliesThatNeedNoWorkOrAlreadyStartedItAreLeftAlone() = runBlocking {
         val fine = Judge("FINE")
@@ -533,7 +533,7 @@ class DeskBrainTest {
         assertEquals(0, strict.asked)
     }
 
-    // 没有派活工具的前台(AI 电话那一套)说了也开不了工,不判断
+    // A desk without task-dispatch tools (the AI phone setup) can't start work even if it says so, so it isn't judged
     @Test
     fun deskThatCannotStartWorkIsNotJudged() = runBlocking {
         val strict = Judge("STARTED_NOTHING")

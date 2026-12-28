@@ -38,7 +38,7 @@ class UiTreeJsonTest {
     }
 
     @Test fun longClickableIsMarkedOnTreeNode() {
-        // 只能长按的行(自己没字)带着编号,节点上标出来;不能长按的节点不带这个字段
+        // Rows that are long-clickable only (no text of their own) carry a ref, which is marked on the node; nodes that are not long-clickable omit this field
         val row = UiTreeNode("View", listOf(0, 0, 999, 200), ref = "@e9", longClickable = true, children = listOf(leaf("@e10", "第一行")))
         val window = UiWindowTree(2, "application", 0, null, "com.example", true, true, listOf(row))
         val snap = ScreenSnapshot("p", "com.example", emptyList(), 1080, 2400, windows = listOf(window))

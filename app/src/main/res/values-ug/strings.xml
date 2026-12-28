@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="a11y_service_description">بۇ سىستېما ئىجازىتى مۇكانىڭ ھەر قانداق ئېكراندىكى مەزمۇننى ئوقۇشى ۋە مەشغۇلات قىلىشىغا ئىمكان بېرىدۇ. مۇكا ئۇنى پەقەت ئۆزىنىڭ مەۋھۇم ئېكرانىدا سىز تاپشۇرغان ۋەزىپىلەرنى تاماملاش ئۈچۈنلا ئىشلىتىدۇ؛ پەقەت سىز ئاساسىي ئېكراندىكى ۋەزىپىنى ئۇنىڭغا تاپشۇرغاندىلا ئاندىن ئاساسىي ئېكراندا مەشغۇلات قىلىدۇ.</string>
+    <string name="a11y_service_description">بۇ سىستېما ئىجازىتى Claireنىڭ ھەر قانداق ئېكراندىكى مەزمۇننى ئوقۇشى ۋە مەشغۇلات قىلىشىغا ئىمكان بېرىدۇ. Claire ئۇنى پەقەت ئۆزىنىڭ مەۋھۇم ئېكرانىدا سىز تاپشۇرغان ۋەزىپىلەرنى تاماملاش ئۈچۈنلا ئىشلىتىدۇ؛ پەقەت سىز ئاساسىي ئېكراندىكى ۋەزىپىنى ئۇنىڭغا تاپشۇرغاندىلا ئاندىن ئاساسىي ئېكراندا مەشغۇلات قىلىدۇ.</string>
     <string name="channel_attention">سىز بىر تەرەپ قىلىشىڭىز كېرەك</string>
     <string name="takeover_title">سىز بىر تەرەپ قىلىشىڭىز كېرەك</string>
     <string name="takeover_title_reason">سىز بىر تەرەپ قىلىشىڭىز كېرەك: %1$s</string>
@@ -11,7 +11,7 @@
     <string name="takeover_reason_decision">سىز قارار قىلىشىڭىز كېرەك</string>
     <string name="takeover_handed_over_hint">بۇ ئەپ ئاساسىي ئېكرانغا قويۇلدى. بىر تەرەپ قىلىپ بولغاندىن كېيىن «بىر تەرەپ قىلىپ بولدۇم» نى چېكىڭ؛ ئەگەر ئىشنى ئۆزىڭىز پۈتتۈرۈپ بولغان بولسىڭىز، «ئۆزۈم قىلىپ بولدۇم» نى چېكىڭ.</string>
     <string name="takeover_move_to_main_failed">ئەپنى ئاساسىي ئېكرانغا يۆتكىگىلى بولمىدى، «ئۆزۈم بىر تەرەپ قىلىمەن» نى يەنە بىر قېتىم چېكىپ سىناڭ.</string>
-    <string name="takeover_move_back_failed">ئەپنى مۇكانىڭ ئېكرانىغا قايتۇرغىلى بولمىدى، يەنە بىر قېتىم چېكىپ سىناڭ.</string>
+    <string name="takeover_move_back_failed">ئەپنى Claireنىڭ ئېكرانىغا قايتۇرغىلى بولمىدى، يەنە بىر قېتىم چېكىپ سىناڭ.</string>
     <string name="action_take_over">ئۆزۈم بىر تەرەپ قىلىمەن</string>
     <string name="action_hand_back">بىر تەرەپ قىلىپ بولدۇم</string>
     <string name="action_finished_myself">ئۆزۈم قىلىپ بولدۇم</string>
@@ -19,7 +19,7 @@
     <string name="action_cancel_task">ۋەزىپىنى بىكار قىلىش</string>
     <string name="input_title">سىز جاۋاب بېرىشىڭىز كېرەك</string>
     <string name="no_answer_note">%1$d مىنۇت ئىچىدە جاۋاب بېرىلمىسە، جاۋاب بېرىلمىدى دەپ بىر تەرەپ قىلىنىدۇ.</string>
-    <string name="input_too_late">جاۋاب كېچىكتى: %1$d مىنۇت ئۆتۈپ كەتتى، مۇكا جاۋاب بېرىلمىدى دەپ داۋاملاشتۇردى.</string>
+    <string name="input_too_late">جاۋاب كېچىكتى: %1$d مىنۇت ئۆتۈپ كەتتى، Claire جاۋاب بېرىلمىدى دەپ داۋاملاشتۇردى.</string>
     <string name="action_approve">قوشۇلىمەن</string>
     <string name="action_decline">قوشۇلمايمەن</string>
     <string name="confirmation_locked_hint">قۇلۇپنى ئاچقاندىن كېيىن ئوبيېكت ۋە مەزمۇننى كۆرۈڭ</string>
@@ -124,7 +124,7 @@
     <string name="terminal_close_body">ئىجرا بولۇۋاتقان پروگراممىلارمۇ بىللە ئاخىرلىشىدۇ.</string>
     <string name="terminal_close_confirm">تاقاش</string>
     <string name="terminal_retry">قايتا ئېچىش</string>
-    <string name="terminal_task_running">مۇكامۇ بۇ خىزمەت رايونىدا ئىشلەۋاتىدۇ، ئىككى تەرەپ بىرلا ۋاقىتتا ئۆزگەرتسە بىر-بىرىگە تەسىر كۆرسىتىشى مۇمكىن.</string>
+    <string name="terminal_task_running">Claireمۇ بۇ خىزمەت رايونىدا ئىشلەۋاتىدۇ، ئىككى تەرەپ بىرلا ۋاقىتتا ئۆزگەرتسە بىر-بىرىگە تەسىر كۆرسىتىشى مۇمكىن.</string>
     <string name="terminal_copy_all">ھەممىسىنى كۆچۈرۈش</string>
     <string name="terminal_copied">كۆچۈرۈلدى</string>
     <string name="terminal_keyboard">كۇنۇپكا تاختىسىنى ئېچىش</string>
@@ -178,21 +178,21 @@
     <string name="desk_report_succeeded">پۈتتى: %1$s</string>
     <string name="desk_report_failed">پۈتمىدى: %1$s</string>
     <string name="desk_report_cancelled">بىكار قىلىندى</string>
-    <string name="desk_task_not_started">ۋەزىپە باشلانمىدى، مۇكانى ئېچىپ يەنە بىر قېتىم سىناڭ</string>
+    <string name="desk_task_not_started">ۋەزىپە باشلانمىدى، Claireنى ئېچىپ يەنە بىر قېتىم سىناڭ</string>
     <string name="sheet_no_matches">ماس كېلىدىغان تۈر يوق</string>
     <string name="drawer_project_new_short">يېڭى قۇرۇش</string>
     <string name="drawer_project_new_desc">تۈر ئىچىدىكى سۆھبەتلەر ھۆججەتلەرنى ئورتاق ئىشلىتىدۇ: ئالدىنقى سۆھبەتتە چۈشۈرۈلگەن ياكى ھاسىل قىلىنغان ھۆججەتنى كېيىنكى سۆھبەتتە داۋاملىق ئىشلەتكىلى بولىدۇ. بىر نەچچە قېتىمغا بۆلۈپ قىلىدىغان ئىشلارغا ماس كېلىدۇ.</string>
     <string name="drawer_project_name_example">تۈر نامى، مەسىلەن «ئائىلە ھېسابات دەپتىرى»</string>
-    <string name="star_title">مۇكاغا Star بېرىڭ</string>
+    <string name="star_title">Claireغا Star بېرىڭ</string>
     <string name="star_subtitle">ھەقسىز ۋە ئوچۇق كود — سانلىق مەلۇماتلىرىڭىز ئۆز تېلېفونىڭىزدا قالىدۇ. قوللىغىنىڭىزغا رەھمەت.</string>
-    <string name="star_head">دېسىڭىزلا، مۇكا ياردەم قىلىدۇ</string>
+    <string name="star_head">دېسىڭىزلا، Claire ياردەم قىلىدۇ</string>
     <string name="star_feat_app">App نى كونترول قىلىش</string>
     <string name="star_feat_web">تور كۆرۈش</string>
     <string name="star_feat_code">كود ئىجرا قىلىش</string>
     <string name="star_feat_media">رەسىم ۋە سىن</string>
     <string name="star_feat_call">تېلېفونغا جاۋاب بېرىش ۋە تېلېفون قىلىش</string>
     <string name="star_feat_data">تېلېفون سانلىق مەلۇماتى</string>
-    <string name="star_ask">سىز بەرگەن Star تېخىمۇ كۆپ كىشىنىڭ مۇكانى تېپىشىغا ياردەم قىلىدۇ، شۇنداقلا بىزنى داۋاملاشتۇرۇشقا كۈچ بېرىدۇ.</string>
+    <string name="star_ask">سىز بەرگەن Star تېخىمۇ كۆپ كىشىنىڭ Claireنى تېپىشىغا ياردەم قىلىدۇ، شۇنداقلا بىزنى داۋاملاشتۇرۇشقا كۈچ بېرىدۇ.</string>
     <string name="star_go_github">GitHub دا Star بېرىش</string>
     <string name="star_done">Star بېرىپ بولدۇم</string>
     <string name="star_later">كېيىنرەك</string>

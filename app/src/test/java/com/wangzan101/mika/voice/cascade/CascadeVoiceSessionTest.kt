@@ -236,13 +236,13 @@ class CascadeVoiceSessionTest {
         val (session, _) = session(ScriptBrain { _, ctx -> ctx.say("One.") }, listen, bargeIn = false, echoTailMs = 600)
         session.talk(400)
         advanceUntilIdle()
-        // 按送出时长估的已经播完,播放端说还有 1 秒没播出去
+        // Estimated from send time it has finished playing, but the playback side says 1 second is still unplayed
         advanceTimeBy(2_000)
         session.playbackPending(1_000)
         session.talk(600)
         runCurrent()
         assertEquals(1, listen.started)
-        // 真正播完、再过回声尾巴:对方开口照常听
+        // Truly finished playing, then past the echo tail: the other party speaking is still heard as usual
         advanceTimeBy(1_000 + 600 + 1)
         session.talk(600)
         runCurrent()
@@ -256,7 +256,7 @@ class CascadeVoiceSessionTest {
         val (session, events) = session(ScriptBrain { _, ctx -> ctx.say("One.") }, listen, echoTailMs = 600)
         session.talk(400)
         advanceUntilIdle()
-        advanceTimeBy(1_200) // 1 秒的回复已播完,还在回声尾巴里
+        advanceTimeBy(1_200) // The 1-second reply has finished playing, still inside the echo tail
         events.clear()
         session.talk(600)
         runCurrent()
@@ -310,10 +310,10 @@ class CascadeVoiceSessionTest {
     fun `greeting is spoken verbatim and remembered`() = runTest {
         val brain = ScriptBrain { _, _ -> }
         val (session, events) = session(brain, FakeListen())
-        assertTrue(session.sendGreeting("Hello, this is Mika."))
+        assertTrue(session.sendGreeting("Hello, this is Claire."))
         advanceUntilIdle()
-        assertEquals(listOf("Hello, this is Mika."), brain.remembered)
-        assertEquals("Hello, this is Mika.", events.filterIsInstance<RealtimeEvent.AssistantTranscript>().single().delta)
+        assertEquals(listOf("Hello, this is Claire."), brain.remembered)
+        assertEquals("Hello, this is Claire.", events.filterIsInstance<RealtimeEvent.AssistantTranscript>().single().delta)
         session.close()
     }
 
@@ -321,14 +321,14 @@ class CascadeVoiceSessionTest {
     fun `callee talking before the greeting is audible does not cancel it`() = runTest {
         val brain = ScriptBrain { _, ctx -> ctx.say("Reply.") }
         val (session, events) = session(brain, FakeListen("喂"), synthMs = 3_000)
-        assertTrue(session.sendGreeting("Hello, this is Mika."))
+        assertTrue(session.sendGreeting("Hello, this is Claire."))
         runCurrent()
         session.talk(400)
         advanceUntilIdle()
         assertFalse(events.any { it is RealtimeEvent.AssistantInterrupted })
         val said = events.filterIsInstance<RealtimeEvent.AssistantTranscript>().map { it.delta }
-        // 开场白照常说完,回复排在后面
-        assertEquals(listOf("Hello, this is Mika.", "Reply."), said)
+        // The opening greeting plays out as usual; the reply queues behind it
+        assertEquals(listOf("Hello, this is Claire.", "Reply."), said)
         session.close()
     }
 
@@ -337,11 +337,11 @@ class CascadeVoiceSessionTest {
         val brain = ScriptBrain { _, ctx -> ctx.say("Reply.") }
         val listen = LateListen("喂")
         val (session, events) = session(brain, listen, secondsPerPiece = 4, synthMs = 1_000)
-        assertTrue(session.sendGreeting("Hello, this is Mika."))
+        assertTrue(session.sendGreeting("Hello, this is Claire."))
         runCurrent()
         session.talk(400)
         advanceTimeBy(1_500)
-        // 开场白 4 秒的声音已经全部送出,才播了半秒;这时才听出对方那句话
+        // The full 4 seconds of the greeting have been sent out, but only half a second has played; only now is the other party's sentence detected
         assertTrue(events.any { it is RealtimeEvent.AssistantAudioEnded })
         listen.deliver()
         advanceUntilIdle()
@@ -351,8 +351,8 @@ class CascadeVoiceSessionTest {
             events.any { it is RealtimeEvent.AssistantInterrupted },
         )
         val said = events.filterIsInstance<RealtimeEvent.AssistantTranscript>().map { it.delta }
-        assertEquals(listOf("Hello, this is Mika.", "Reply."), said)
-        // 对方这时再插话,照旧停下
+        assertEquals(listOf("Hello, this is Claire.", "Reply."), said)
+        // If the other party cuts in now, playback still stops
         events.clear()
         session.talk(600)
         runCurrent()
@@ -364,7 +364,7 @@ class CascadeVoiceSessionTest {
     fun `talking over the greeting interrupts it`() = runTest {
         val brain = ScriptBrain { _, ctx -> ctx.say("Reply.") }
         val (session, events) = session(brain, FakeListen("等一下"), secondsPerPiece = 4)
-        assertTrue(session.sendGreeting("Hello, this is Mika."))
+        assertTrue(session.sendGreeting("Hello, this is Claire."))
         advanceTimeBy(1_000)
         assertTrue(events.any { it is RealtimeEvent.AssistantAudioEnded })
         events.clear()
@@ -520,7 +520,7 @@ class CascadeVoiceSessionTest {
         advanceUntilIdle()
         assertEquals(listOf("One."), streamed)
         assertEquals(listOf("Two.", "Three."), synthesized)
-        // 流式的那句分两块到,文字只出一次
+        // The streamed sentence arrives in two parts; the text is emitted only once
         assertEquals(listOf("One.", "Two.", "Three."), events.filterIsInstance<RealtimeEvent.AssistantTranscript>().map { it.delta })
         assertEquals(3 * 24_000 * 2, events.filterIsInstance<RealtimeEvent.Audio>().sumOf { it.pcm.size })
         session.close()
@@ -577,7 +577,7 @@ class CascadeVoiceSessionTest {
         }.metered(UsageSource("p1", "Provider", "voice-main", UsagePurpose.Main), UsageSink { _, _ -> })
         val dispatcher = StandardTestDispatcher(testScheduler)
         val session = CascadeVoiceSession(
-            brain = LlmBrain(model, "You are Mika", emptyList()),
+            brain = LlmBrain(model, "You are Claire", emptyList()),
             listen = FakeListen("hello"),
             speak = { CascadeVoiceSession.PcmAudioOut(ByteArray(16_000 * 2), 16_000) },
             silenceMs = 500,

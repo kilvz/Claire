@@ -27,7 +27,7 @@ class CascadeEngineListenTest {
         catalog.setPhoneVoice(engine = null, stt = pack, tts = null, ttsVoice = "")
         val engine = CascadeEngine(ContextWrapper(null), voiceTestEnvironment(catalog))
 
-        // 逐字生成的语音包通话不用(出字太慢),和只用手机自带识别一样得到「没有听写模型」
+        // Character-by-character voice packs are not used for calls (text comes out too slowly); just like using only the phone's built-in recognition, you get "no dictation model"
         assertNull(engine.listenRef(CallUse.InApp))
         assertNull(engine.listenRef(CallUse.Phone))
         assertEquals(StandardBlocker.NoListenModel, engine.blocker(CallUse.InApp))
@@ -35,7 +35,7 @@ class CascadeEngineListenTest {
     }
 
     @Test fun callsListenWithWholeSentencePacks() {
-        // 一次出整句的语音包(SenseVoice 一族)通话能用:语音输入选它,或 AI 电话自己选它都行
+        // Voice packs that emit a whole sentence at once (the SenseVoice family) work for calls: either voice input selects one, or the AI phone picks one itself
         val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
         catalog.installVoicePack(testPackEntry("sense"))
         val pack = OnDeviceCatalog.ref("sense")

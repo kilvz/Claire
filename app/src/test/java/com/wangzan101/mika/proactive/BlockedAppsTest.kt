@@ -198,7 +198,7 @@ class BlockedAppsTest {
         assertEquals(1, e.triage.state.value.marks.size)
     }
 
-    // ---- 「应用访问」那份设置读不出来:名单按空的算,照常读 ----
+    // ---- The "App access" settings can't be read: treat the list as empty, read as usual ----
 
     @get:org.junit.Rule val tmp = org.junit.rules.TemporaryFolder()
 
@@ -206,7 +206,7 @@ class BlockedAppsTest {
         val broken = java.io.File(tmp.root, "broken.json").apply { writeText("{broken") }
         val state = com.wangzan101.mika.settings.AppAccessStore(broken).current()
         assertFalse(state.available)
-        // 读不出来时名单按空的算,照常读(和任务一致)
+        // When unreadable, treat the list as empty and read as usual (consistent with tasks)
         assertTrue(state.blocked.isEmpty())
         val unknown = AppGate.of(state)
         val r = NoticeRecord("k", "com.chat", 1L, "title", "text")

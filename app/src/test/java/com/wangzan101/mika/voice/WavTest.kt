@@ -73,7 +73,7 @@ class WavTest {
         val junk = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
             .put("JUNK".toByteArray(Charsets.US_ASCII)).putInt(-8).array()
         val bad = wav.copyOfRange(0, 36) + junk + wav.copyOfRange(36, wav.size)
-        Wav.decode(bad)    // 不抛异常就行:找不到 data 块时按 44 字节头之后处理
+        Wav.decode(bad)    // just don't throw: if no data chunk is found, treat it as after the 44-byte header
         assertArrayEquals(ShortArray(0), Wav.decode(ByteArray(10)))
     }
 }

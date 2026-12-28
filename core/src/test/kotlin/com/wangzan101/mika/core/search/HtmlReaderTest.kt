@@ -5,8 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * 网页读成给模型看的文字:表格单元格里的 pre 是这一格的文字,不打断表格的那一行;
- * 表格之外的 pre 照旧单独成块、保留缩进。
+ * Web pages read as text for the model: a pre inside a table cell is just that cell's text and does not break the table row;
+ * a pre outside a table still becomes its own block and keeps its indentation.
  */
 class HtmlReaderTest {
     private fun text(html: String) = HtmlReader.read(Jsoup.parse(html)).text
@@ -19,7 +19,7 @@ class HtmlReaderTest {
         assertEquals("a | x\ny | b", text("<table><tr><td>a</td><td><pre>x\n    y</pre></td><td>b</td></tr></table>"))
     }
 
-    /** 单元格里套着块级元素(div)时,它自己会换行(有没有 pre 都一样);pre 不能让这一格再多断开一次。 */
+    /** When a block-level element (div) is nested in a cell, it already breaks the line itself (with or without pre); pre must not split this cell one more time. */
     @Test fun preformattedTextNestedInACellReadsLikeTheSameCellWithoutPre() {
         fun row(cell: String) = text("<table><tr><td>a</td><td>$cell</td><td>b</td></tr></table>")
         assertEquals(row("<div>c</div>"), row("<div><pre><code>c</code></pre></div>"))

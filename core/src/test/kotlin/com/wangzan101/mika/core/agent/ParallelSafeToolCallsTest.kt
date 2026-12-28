@@ -140,7 +140,7 @@ class ParallelSafeToolCallsTest {
         val search = ParallelSearch { error("read must not run beside a serial action") }
         val model = FakeModel(
             parallelReply(Part.ToolCall("tap", "phone_tap", """{"x":500,"y":500}"""), parallelCall("read", "later")),
-            // 点完没重读就回答,会先被提醒读一次结果,再答一次才收尾
+            // Answering right after tapping without re-reading triggers a reminder to read the result once, then it answers again to finish
             answerReply("done"),
             answerReply("done"),
         )

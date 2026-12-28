@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>侧栏：设置挪到右下角</title><style>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>Drawer: settings moved to bottom right</title><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:#e4e4e8;color:#1C1C1E;padding:28px 32px 80px}
 h1{font-size:22px;font-weight:600;margin-bottom:6px}
@@ -37,8 +37,8 @@ table{border-collapse:collapse;font-size:13px;margin-top:6px;background:#fff;bor
 td,th{padding:9px 14px;text-align:left;border-bottom:.5px solid rgba(0,0,0,.07);vertical-align:top}
 th{font-weight:600;color:#5F6068;background:#F7F7F9}
 </style></head><body>
-<h1>侧栏：设置挪到右下角，新对话挪到右上角</h1>
-<p class="lead">设置用得最少，但人的习惯是在底部找它（不少聊天 App 侧栏最底下是设置或头像）。新对话用得最多，对话页顶栏本来就有一个，放在侧栏顶部，两边位置一致。搜索框留在底部原位不动。<br>两块玻璃的材质、大小、位置都不变，只是右上角和右下角的两个圆按钮对调。红虚线是这次变的地方。</p>
+<h1>Sidebar: move Settings to the bottom-right, move New Chat to the top-right</h1>
+<p class="lead">Settings is used least, but people habitually look for it at the bottom (in many chat apps, the very bottom of the sidebar holds Settings or the avatar). New Chat is used most, and the conversation page's top bar already has one, so placing it at the top of the sidebar keeps both in the same spot. The search box stays where it is at the bottom.<br>The two glass panels keep the same material, size and position; only the two round buttons in the top-right and bottom-right corners swap places. The red dashed lines mark what changed this time.</p>
 
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="gear" viewBox="0 0 24 24"><g fill="none" stroke="#1C1C1E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></symbol>
@@ -51,78 +51,78 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 </defs></svg>
 
 <template id="body"><div class="nav">
-<div><svg width="20" height="20"><use href="#star"/></svg>常用任务</div>
-<div><svg width="20" height="20"><use href="#clock"/></svg>定时任务</div>
-<div><svg width="20" height="20"><use href="#doc"/></svg>文件</div>
-<div><svg width="20" height="20"><use href="#grid"/></svg>更多 <span style="color:#9A9BA3;margin-left:6px">›</span></div>
+<div><svg width="20" height="20"><use href="#star"/></svg>Common tasks</div>
+<div><svg width="20" height="20"><use href="#clock"/></svg>Scheduled tasks</div>
+<div><svg width="20" height="20"><use href="#doc"/></svg>Files</div>
+<div><svg width="20" height="20"><use href="#grid"/></svg>More <span style="color:#9A9BA3;margin-left:6px">›</span></div>
 </div>
-<div class="sec">最近</div>
-<div class="chat">记住我家 wifi 密码</div>
-<div class="chat">整理结果<i>昨天</i></div>
-<div class="chat">打开设置<i>昨天</i></div>
-<div class="chat">公司附近平价日料<i>昨天</i></div>
-<div class="chat">微博看看热搜第一是什么事…<i>昨天</i></div>
-<div class="chat">淘宝拼多多 AirPods4 比价<i>昨天</i></div>
-<div class="chat">周末去哪儿玩<i>周六</i></div>
-<div class="chat">帮我订明早的闹钟<i>周六</i></div>
-<div class="chat">查一下快递到哪了<i>周五</i></div>
-<div class="chat">翻译这段英文<i>周五</i></div>
-<div class="chat">下周天气<i>周四</i></div>
+<div class="sec">Recent</div>
+<div class="chat">Remember my home wifi password</div>
+<div class="chat">Organize results<i>Yesterday</i></div>
+<div class="chat">Open settings<i>Yesterday</i></div>
+<div class="chat">Affordable Japanese food near the office<i>Yesterday</i></div>
+<div class="chat">Check Weibo for the top trending topic…<i>Yesterday</i></div>
+<div class="chat">Compare AirPods 4 prices on Taobao and Pinduoduo<i>Yesterday</i></div>
+<div class="chat">Where to go this weekend<i>Saturday</i></div>
+<div class="chat">Set an alarm for tomorrow morning<i>Saturday</i></div>
+<div class="chat">Where is my package?<i>Fri</i></div>
+<div class="chat">Translate this English text<i>Fri</i></div>
+<div class="chat">Next week's weather<i>Thu</i></div>
 </template>
 
 <section>
-<h2>1　平时</h2>
-<p class="notes">左边是现在，右边是改后。改后右下角是齿轮，拇指最好够着的地方放设置；新对话在顶部右边，和对话页顶栏那支笔在同一高度。</p>
+<h2>1　Normal</h2>
+<p class="notes">Left is now, right is after. In the after version the gear is at the bottom right, putting settings where the thumb reaches best; new chat is at the top right, at the same height as the pen in the chat page's top bar.</p>
 <div class="pair">
-<div class="col"><div class="cap">现在</div>
+<div class="col"><div class="cap">Now</div>
 <div class="phone"><div class="status"></div>
-<div class="head"><div class="logo"></div><div class="word">Mika</div><div class="glass"><svg width="22" height="22"><use href="#gear"/></svg></div></div>
+<div class="head"><div class="logo"></div><div class="word">Claire</div><div class="glass"><svg width="22" height="22"><use href="#gear"/></svg></div></div>
 <div class="fill"></div>
-<div class="bottom"><div class="sbox"><svg width="18" height="18"><use href="#search"/></svg>搜索对话</div><div class="glass"><svg width="22" height="22"><use href="#pen"/></svg></div></div>
+<div class="bottom"><div class="sbox"><svg width="18" height="18"><use href="#search"/></svg>Search chats</div><div class="glass"><svg width="22" height="22"><use href="#pen"/></svg></div></div>
 </div></div>
-<div class="col"><div class="cap">改后</div>
+<div class="col"><div class="cap">After</div>
 <div class="phone"><div class="status"></div>
-<div class="head"><div class="logo"></div><div class="word">Mika</div><div class="glass hl"><svg width="22" height="22"><use href="#pen"/></svg></div></div>
+<div class="head"><div class="logo"></div><div class="word">Claire</div><div class="glass hl"><svg width="22" height="22"><use href="#pen"/></svg></div></div>
 <div class="fill"></div>
-<div class="bottom"><div class="sbox"><svg width="18" height="18"><use href="#search"/></svg>搜索对话</div><div class="glass hl"><svg width="22" height="22"><use href="#gear"/></svg></div></div>
+<div class="bottom"><div class="sbox"><svg width="18" height="18"><use href="#search"/></svg>Search conversations</div><div class="glass hl"><svg width="22" height="22"><use href="#gear"/></svg></div></div>
 </div></div>
 </div>
 </section>
 
 <section>
-<h2>2　有新版、有要处理的问题</h2>
-<p class="notes">小红点（手机操作有问题、有技能等你确认）跟着齿轮到右下角。「更新」按钮留在顶部、新对话左边：它只在有新版时出现，装完就消失，放顶上更显眼，也不挤底部的搜索框。</p>
+<h2>2　New version available, issues to handle</h2>
+<p class="notes">The red dot (phone operation issues, skills awaiting your confirmation) follows the gear to the bottom right. The “Update” button stays at the top, to the left of new conversation: it only appears when a new version is available and disappears once installed — at the top it's more noticeable and doesn't crowd the search box at the bottom.</p>
 <div class="pair">
-<div class="col"><div class="cap">现在</div>
+<div class="col"><div class="cap">Now</div>
 <div class="phone"><div class="status"></div>
-<div class="head"><div class="logo"></div><div class="word">Mika</div><div class="upd">更新</div><div class="glass"><svg width="22" height="22"><use href="#gear"/></svg><span class="dot"></span></div></div>
+<div class="head"><div class="logo"></div><div class="word">Claire</div><div class="upd">Update</div><div class="glass"><svg width="22" height="22"><use href="#gear"/></svg><span class="dot"></span></div></div>
 <div class="fill"></div>
-<div class="bottom"><div class="sbox"><svg width="18" height="18"><use href="#search"/></svg>搜索对话</div><div class="glass"><svg width="22" height="22"><use href="#pen"/></svg></div></div>
+<div class="bottom"><div class="sbox"><svg width="18" height="18"><use href="#search"/></svg>Search chats</div><div class="glass"><svg width="22" height="22"><use href="#pen"/></svg></div></div>
 </div></div>
-<div class="col"><div class="cap">改后</div>
+<div class="col"><div class="cap">After</div>
 <div class="phone"><div class="status"></div>
-<div class="head"><div class="logo"></div><div class="word">Mika</div><div class="upd">更新</div><div class="glass hl"><svg width="22" height="22"><use href="#pen"/></svg></div></div>
+<div class="head"><div class="logo"></div><div class="word">Claire</div><div class="upd">Update</div><div class="glass hl"><svg width="22" height="22"><use href="#pen"/></svg></div></div>
 <div class="fill"></div>
-<div class="bottom"><div class="sbox"><svg width="18" height="18"><use href="#search"/></svg>搜索对话</div><div class="glass hl"><svg width="22" height="22"><use href="#gear"/></svg><span class="dot"></span></div></div>
+<div class="bottom"><div class="sbox"><svg width="18" height="18"><use href="#search"/></svg>Search chats</div><div class="glass hl"><svg width="22" height="22"><use href="#gear"/></svg><span class="dot"></span></div></div>
 </div></div>
 </div>
 </section>
 
 <section>
-<h2>3　搜索时、多选时</h2>
-<p class="notes">搜索时和现在一样：右边的圆按钮先收起来，搜索框占满一行，右边是「取消」，键盘把它顶上去。多选时顶部的圆按钮照旧换成「取消」；底部齿轮跟着收起，免得多选时误点进设置。</p>
+<h2>3　Searching, multi-select</h2>
+<p class="notes">Searching works as it does now: the round button on the right tucks away first, the search box fills the row, with "Cancel" on the right, and the keyboard pushes it up. In multi-select, the round button at the top still turns into "Cancel"; the bottom gear also tucks away so you don't accidentally tap into settings while multi-selecting.</p>
 <div class="pair">
-<div class="col"><div class="cap">改后 · 搜索</div>
+<div class="col"><div class="cap">After · Search</div>
 <div class="phone"><div class="status"></div>
-<div class="head"><div class="logo"></div><div class="word">Mika</div><div class="glass"><svg width="22" height="22"><use href="#pen"/></svg></div></div>
-<div class="sec">搜索结果</div>
-<div class="chat">公司附近平价日料<i>昨天</i></div>
+<div class="head"><div class="logo"></div><div class="word">Claire</div><div class="glass"><svg width="22" height="22"><use href="#pen"/></svg></div></div>
+<div class="sec">Search results</div>
+<div class="chat">Affordable Japanese food near the office<i>Yesterday</i></div>
 <div class="kb"></div>
-<div class="bottom"><div class="sbox on"><svg width="18" height="18"><use href="#search"/></svg>日料</div><div class="cancel">取消</div></div>
+<div class="bottom"><div class="sbox on"><svg width="18" height="18"><use href="#search"/></svg>Japanese food</div><div class="cancel">Cancel</div></div>
 </div></div>
-<div class="col"><div class="cap">改后 · 多选</div>
+<div class="col"><div class="cap">After · Multi-select</div>
 <div class="phone"><div class="status"></div>
-<div class="head"><div class="logo"></div><div class="word">Mika</div><div class="cancel" style="color:#1C1C1E">取消</div></div>
+<div class="head"><div class="logo"></div><div class="word">Claire</div><div class="cancel" style="color:#1C1C1E">Cancel</div></div>
 <div class="fill"></div>
 <div class="bottom" style="background:none"></div>
 </div></div>
@@ -130,15 +130,15 @@ th{font-weight:600;color:#5F6068;background:#F7F7F9}
 </section>
 
 <section>
-<h2>4　为什么是这样</h2>
+<h2>4　Why it's designed this way</h2>
 <table>
-<tr><th></th><th>用的次数</th><th>放哪</th><th>理由</th></tr>
-<tr><td>新对话</td><td>最多</td><td>顶部右边</td><td>对话页顶栏也在这个高度；打开侧栏是为了找旧对话或功能，开新对话多半直接在对话页点</td></tr>
-<tr><td>搜索</td><td>其次</td><td>底部左边，不动</td><td>打字要用键盘，放底部离键盘近；位置大家已经用熟了</td></tr>
-<tr><td>设置</td><td>最少</td><td>底部右边</td><td>习惯上在底部找设置；红点在右下角也更容易看到</td></tr>
-<tr><td>更新</td><td>偶尔</td><td>顶部，新对话左边</td><td>有新版才出现，顶上显眼，不挤搜索框</td></tr>
+<tr><th></th><th>How often used</th><th>Where it goes</th><th>Reason</th></tr>
+<tr><td>New chat</td><td>Most</td><td>Top right</td><td>The chat page's top bar is at this same height; you open the drawer to find old chats or features, while starting a new chat is usually done right from the chat page</td></tr>
+<tr><td>Search</td><td>Second</td><td>Bottom left, unchanged</td><td>Typing needs the keyboard, so the bottom is close to it; everyone is already used to this position</td></tr>
+<tr><td>Settings</td><td>Least</td><td>Bottom right</td><td>People habitually look for settings at the bottom; a red dot is also easier to spot in the bottom-right corner</td></tr>
+<tr><td>Update</td><td>Occasionally</td><td>Top, left of New chat</td><td>Only appears when a new version is available; prominent at the top and doesn't crowd the search box</td></tr>
 </table>
-<p class="notes" style="margin-top:10px">没选的两种：三个都放底部（搜索框变短、两个圆按钮挨着容易点错）；搜索挪到顶上（改动大、顶上难够着）。</p>
+<p class="notes" style="margin-top:10px">The two options not chosen: putting all three at the bottom (the search box gets shorter, and two round buttons next to each other are easy to mistap); moving search to the top (a big change, and the top is hard to reach).</p>
 </section>
 
 <script>

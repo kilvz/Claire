@@ -63,12 +63,12 @@ class AttachedPageTest {
         assertNull(AttachedPage.clip("   \n "))
     }
 
-    /** 选中的字按单元截到 MAX_SELECTION:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
+    /** Selected text is clipped to MAX_SELECTION units: when the cut lands inside an emoji, back off one unit so it never ends with half a surrogate. */
     @Test fun aSelectionIsNotCutInsideAnEmoji() {
         assertEquals("字".repeat(AttachedPage.MAX_SELECTION - 1) + "…", AttachedPage.clip("字".repeat(AttachedPage.MAX_SELECTION - 1) + "🎉还有")!!)
     }
 
-    /** 页面标题(MAX_TITLE 个单元)、网址(MAX_URL 个单元)按单元截短:切点落在 emoji 中间时退一格。 */
+    /** Page title (MAX_TITLE units) and URL (MAX_URL units) are clipped by units: when the cut lands inside an emoji, back off one unit. */
     @Test fun aPageTitleIsNotCutInsideAnEmoji() {
         val title = "字".repeat(AttachedPage.MAX_TITLE - 1) + "🎉标题"
         val url = "https://a.example/" + "p".repeat(AttachedPage.MAX_URL - 19) + "🎉/x"

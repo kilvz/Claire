@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
-/** `Channel.send` 的共用骨架:四个渠道的结局口径在这里钉住。 */
+/** Shared skeleton for `Channel.send`: the outcome semantics of the four channels are pinned down here. */
 class ChannelSenderTest {
     private class Rejected : IOException("no"), ChannelRejection
 

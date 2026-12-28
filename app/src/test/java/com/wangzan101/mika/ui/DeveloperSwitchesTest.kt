@@ -12,7 +12,7 @@ import com.wangzan101.mika.settings.ui.DeveloperSwitches
 class DeveloperSwitchesTest {
     @get:Rule val texts = ChineseTexts()
 
-    /** 已转正的提速不再有开关,实验组只剩还没定下来的直接打开页面。 */
+    /** Promoted speedups no longer have switches; the experimental group only keeps the unsettled ones that open the page directly. */
     @Test
     fun onlyUnsettledSwitchesRemain() {
         assertEquals(listOf("deep-links"), DeveloperSwitches.experimental(SpeedFlags.OFF).map { it.id })

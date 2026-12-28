@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_templates_title">Sözlishish qëlipliri</string>
-    <string name="call_templates_intro">Da\'im qilidighan her bir türdiki tëlëfon üchün birdin saqlang. Sirtqa tëlëfon qilish bëtide birni tallisingiz wezipe nishan\'gha toldurulidu, andin bu qëtimqi ehwalgha qarap özgertisiz; Mukani biwasite melum bir qëlip bilen tëlëfon qilishqa buyrusingizmu bolidu.</string>
+    <string name="call_templates_intro">Da\'im qilidighan her bir türdiki tëlëfon üchün birdin saqlang. Sirtqa tëlëfon qilish bëtide birni tallisingiz wezipe nishan\'gha toldurulidu, andin bu qëtimqi ehwalgha qarap özgertisiz; Claireni biwasite melum bir qëlip bilen tëlëfon qilishqa buyrusingizmu bolidu.</string>
     <string name="call_templates_add">Yëngi qëlip qurush</string>
     <string name="call_templates_edit">Qëlipni tehrirlesh</string>
     <string name="call_templates_name">Nami</string>
     <string name="call_templates_task">Bu tëlëfonda püttüridighan ish</string>
     <string name="call_templates_scene">Tëlëfon türi</string>
-    <string name="call_templates_scene_note">Muka bu türdiki tëlëfonlarda qarshi terep da\'im soraydighan ishlarni aldin oylap qoyidu.</string>
+    <string name="call_templates_scene_note">Claire bu türdiki tëlëfonlarda qarshi terep da\'im soraydighan ishlarni aldin oylap qoyidu.</string>
     <string name="call_templates_number">Aldin saqlan\'ghan nomur (ixtiyariy)</string>
     <string name="call_templates_delete">Qëlipni öchürüsh</string>
     <string name="call_templates_delete_confirm">«%1$s» ni öchüremsiz?</string>
@@ -35,5 +35,5 @@
     <string name="calls_task_template_use">Almashturush</string>
     <string name="calls_pick_contact">Alaqidashlardin tallash</string>
     <string name="calls_pick_contact_none">Bu tëlëfonda alaqidash tallighuch yoq, nomurni qolda kirgüzüng.</string>
-    <string name="calls_pick_contact_unusable">Muka %1$s gha tëlëfon qilalmaydu: peqet 7–15 xaniliq adettiki nomurlarghila tëlëfon qilidu, jiddiy nomurlar we qisqa nomurlargha tëlëfon qilmaydu.</string>
+    <string name="calls_pick_contact_unusable">Claire %1$s gha tëlëfon qilalmaydu: peqet 7–15 xaniliq adettiki nomurlarghila tëlëfon qilidu, jiddiy nomurlar we qisqa nomurlargha tëlëfon qilmaydu.</string>
 </resources>

@@ -22,19 +22,19 @@ class CallAudioConflictsTest {
         assertEquals(xiaomi, CallAudioConflicts.vendorHint(DeviceProfile.family("unknown", "POCO")))
         assertEquals(null, CallAudioConflicts.vendorHint(DeviceProfile.family("HONOR", "HONOR")))
         assertEquals(null, CallAudioConflicts.vendorHint(DeviceProfile.family(null, null)))
-        // 官方模拟器按档案算 Google,不会因品牌字段被认成小米
+        // The official emulator is treated as Google by profile, so it isn't mistaken for Xiaomi by the brand field
         assertEquals(null, CallAudioConflicts.vendorHint(DeviceProfile.family("Xiaomi", "Xiaomi", "sdk_gphone64_arm64")))
-        // 没有专门说法的族都只给通用提示
+        // Families without a specific message only get the generic hint
         VendorFamily.entries.filter { it != VendorFamily.Xiaomi }.forEach { assertEquals(null, CallAudioConflicts.vendorHint(it)) }
     }
 
     @Test
     fun oneWayCallsAreFlaggedWhicheverDirectionIsMissing() {
-        // 音频桥中途断了
+        // The audio bridge dropped mid-call
         assertTrue(CallAudioConflicts.oneWay(record(failed = true)))
-        // Mika 说了话,却一次没听到对方说话
+        // Claire spoke, but never heard the other side once
         assertTrue(CallAudioConflicts.oneWay(record(report(speech = 0L, received = 4_000L, pipe = 4_000L, device = 4_000L))))
-        // Mika 的声音写出去了,电话一个字节没收
+        // Claire's audio was written out, but the call received not a single byte
         assertTrue(CallAudioConflicts.oneWay(record(report(speech = 2L, received = 4_000L, pipe = 4_000L, device = 0L))))
     }
 

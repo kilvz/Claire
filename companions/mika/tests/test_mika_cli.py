@@ -814,7 +814,7 @@ else:
             self.assertEqual("screen_unavailable", body["error"]["code"])
             self.assertFalse(any("exec-out" in c for c in calls()))
 
-    # app_process on a Mika build without the entry point: the stack trace arrives on exec-out's stdout.
+    # app_process on a Claire build without the entry point: the stack trace arrives on exec-out's stdout.
     OLD_APK = ("java.lang.ClassNotFoundException: com.wangzan101.mika.shell.ScreenInspectMain\n"
                "\tat java.lang.Class.classForName(Native Method)\n"
                "\tat com.android.internal.os.RuntimeInit.main(RuntimeInit.java:355)\n")
@@ -887,7 +887,7 @@ else:
 
     def test_screen_quotes_the_apk_path_for_the_phone_shell(self):
         with api() as server:
-            apk = "/data/app/Mika's build/base.apk"
+            apk = "/data/app/Claire's build/base.apk"
             adb, env, _, calls = self.fake_adb(server, apk_path="package:" + apk)
             result, body = self.invoke("screen", "--adb", str(adb), env=env)
             self.assertEqual(0, result.returncode, result.stdout + result.stderr)

@@ -82,7 +82,7 @@ class DeskRegistryTest {
         assertTrue(text.contains("喜欢靠窗"))
     }
 
-    // 前台的背景里有用户的小应用(E3),按用户这句话去要
+    // The desk's background carries the user's mini apps (E3); fetch them as the user's message asks
     @Test fun backgroundCarriesTheUsersMiniApps() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val said = mutableListOf<String>()
@@ -92,7 +92,7 @@ class DeskRegistryTest {
         assertEquals(listOf("午饭花了 32 块"), said)
     }
 
-    // 会话删掉后它的前台也收掉,同一个编号再来是新的前台。
+    // When a conversation is deleted its desk is dropped too; the same id coming back gets a new desk.
     @Test fun deletedConversationDropsItsDesk() {
         val store = ConversationStore(tmp.newFolder())
         val registry = DeskRegistry(store, FakePort(), NoSink, { null })
@@ -102,7 +102,7 @@ class DeskRegistryTest {
         assertNotSame(desk, registry.desk("p"))
     }
 
-    // 用户早先发过的文件复制进子会话后逐个列出来(沙箱路径和字节数),说明里才有这一行。
+    // Files the user sent earlier are copied into the sub-conversation and listed one by one (sandbox path and byte count); only then does the description contain this line.
     @Test fun carriedInboxFilesAreListedWithSizes() = runBlocking {
         assumeTrue("JVM gate requires Unix file attributes", tmp.root.toPath().fileSystem.supportedFileAttributeViews().contains("unix"))
         val dirs = SandboxDirs(tmp.newFolder("sandbox"), tmp.newFolder("tmp"), tmp.newFolder("lib"), JVM_GATE, SandboxTree())
@@ -120,7 +120,7 @@ class DeskRegistryTest {
         assertEquals("BB", File(child, "inbox/notes/b.txt").readText())
     }
 
-    // 源和目标解析到同一个工作区时:文件本来就在,不复制,照样列出来。
+    // When source and target resolve to the same workspace: the file is already there, so don't copy it, but still list it.
     @Test fun sharedWorkspaceListsExistingInboxFiles() = runBlocking {
         assumeTrue("JVM gate requires Unix file attributes", tmp.root.toPath().fileSystem.supportedFileAttributeViews().contains("unix"))
         val dirs = SandboxDirs(tmp.newFolder("sandbox"), tmp.newFolder("tmp"), tmp.newFolder("lib"), JVM_GATE, SandboxTree())

@@ -5,8 +5,8 @@
   "version": "0.1.0",
   "kind": "connector",
   "minApp": "0.1.33",
-  "author": "Mika plugin example",
-  "description": "Run mika-feishu on a computer and hand Feishu direct messages to Mika; the app only shows the install guide and status.",
+  "author": "Claire plugin example",
+  "description": "Run mika-feishu on a computer and hand Feishu direct messages to Claire; the app only shows the install guide and status.",
   "connector": {
     "installDocs": "https://github.com/wangzan101/mika/blob/main/docs/feishu.md",
     "command": "pipx install mika-feishu && mika-feishu setup",

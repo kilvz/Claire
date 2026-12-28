@@ -14,7 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 读哪些 App:两组、点了原地切换、其他 App 没有全选、全部取消先问。 */
+/** Which apps to read: two groups, tapping toggles in place, other apps have no select-all, cancel-all asks first. */
 @RunWith(AndroidJUnit4::class)
 class ProactiveAppsScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -40,7 +40,7 @@ class ProactiveAppsScreenTest {
         compose.onNodeWithText("其他 App · 3").assertExists()
         compose.onNodeWithTag("proactive-app-a.sms").assertIsSelected().performClick()
         compose.onNodeWithTag("proactive-app-a.sms").assertIsNotSelected()
-        // 取消了还在「在读」里,组的条数不变,点回来就好
+        // Cancelling keeps it in "Reading"; the group count is unchanged, just click it back
         compose.onNodeWithText("在读 · 2").assertExists()
         compose.onNodeWithTag("proactive-app-a.sms").performClick().assertIsSelected()
         assertEquals(listOf("a.sms" to false, "a.sms" to true), changes)

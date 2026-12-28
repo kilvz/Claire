@@ -5,11 +5,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 设置子页的上一层:顶栏返回按钮和系统返回键共用 [parent] 这一张表。
- * 以前两处各写一套,插件、清单和工作流在返回时跳过了上一层,直接回到设置首页。
+ * Parent of settings sub-pages: the top bar back button and the system back key share the same [parent] table.
+ * Previously the two places each had their own copy, so plugins, lists and workflows skipped the parent level on back and returned straight to the settings home.
  */
 class SettingsNavigationTest {
-    /** 从别处直接打开的页(侧栏的常用任务、修复里的手机操作):返回回到原处,不先退到设置首页;往里点的下一层照常一层层回。 */
+    /** Pages opened directly from elsewhere (frequent tasks in the sidebar, phone ops in repair): back returns to where it was opened from instead of first going to the settings home; deeper pages still go back one level at a time. */
     @Test
     fun aPageOpenedDirectlyReturnsToWhereItWasOpenedFrom() {
         for (page in listOf(SettingsPage.Recommendations, SettingsPage.PhoneOps)) {
@@ -18,13 +18,13 @@ class SettingsNavigationTest {
         }
     }
 
-    /** 设置里跨分支跳过去的页(手机操作 › root → 高级 › root),返回回到跳出的那页,不退到 parent 那一支。 */
+    /** Pages jumped to across branches in settings (phone ops › root → advanced › root): back returns to the page the jump started from, not to the parent branch. */
     @Test
     fun aPageJumpedToReturnsToWhereTheJumpStarted() {
         val jump = SettingsJump(SettingsPage.PhoneOps, SettingsPage.Root)
         assertEquals(SettingsPage.PhoneOps, SettingsPage.Root.backTo(null, jump))
         assertEquals(SettingsPage.Advanced, SettingsPage.Root.backTo(null))
-        // 功能页缺权限的提示跳到权限页,返回回到功能页
+        // The missing-permission prompt on a feature page jumps to the permissions page; back returns to the feature page
         assertEquals(SettingsPage.Proactive, SettingsPage.Permissions.backTo(null, SettingsJump(SettingsPage.Proactive, SettingsPage.Permissions)))
     }
 
@@ -50,12 +50,12 @@ class SettingsNavigationTest {
             SettingsPage.Sandbox, SettingsPage.Plugins,
             SettingsPage.Root, SettingsPage.Developer,
         )) assertEquals("$page 应返回高级", SettingsPage.Advanced, page.parent())
-        // 连接电脑(远程)、MCP 服务器(能力)都在设置首页上,返回设置首页
+        // Connect to computer (remote) and MCP servers (capabilities) are both on the settings home page, so they return to the settings home page
         assertEquals(SettingsPage.PhoneOps, SettingsPage.SelfCheck.parent())
         assertEquals(SettingsPage.Home, SettingsPage.ComputerAccess.parent())
         assertEquals(SettingsPage.Home, SettingsPage.McpServers.parent())
 
-        // 用户平时会找的放回各自的页:网页搜索在首页,文件夹和应用访问在手机操作,环境变量在插件
+        // Items users look for go back to their own pages: web search on the home page, folders and app access under phone ops, environment variables under plugins
         assertEquals(SettingsPage.Home, SettingsPage.WebSearch.parent())
         assertEquals(SettingsPage.PhoneOps, SettingsPage.DeviceDirectories.parent())
         assertEquals(SettingsPage.PhoneOps, SettingsPage.AppAccess.parent())
@@ -63,7 +63,7 @@ class SettingsNavigationTest {
         assertEquals(SettingsPage.Developer, SettingsPage.RunStats.parent())
     }
 
-    /** 每一页都能顺着上一层回到设置首页,没有环,也不会卡在中间。 */
+    /** Every page can follow its parent chain back to the settings home page, with no cycles and no dead ends in between. */
     @Test
     fun everyPageReachesHomeWithoutCycles() {
         for (page in SettingsPage.entries) {

@@ -73,7 +73,7 @@ class WechatImagesTest {
         assertNull(message.copy(messageId = null).userContent())
         assertNull(message.copy(fromUserId = "").userContent())
         assertEquals("", message.copy(items = listOf(WechatItem(type = 2))).userContent()!!.text)
-        // 语音、文件、视频不丢:交出来让渠道回一句不支持
+        // Voice, file, and video are not dropped: hand them over so the channel replies that they are unsupported
         assertTrue(content.unsupported)
         assertTrue(message.copy(items = listOf(WechatItem(type = 3))).userContent()!!.unsupported)
         assertTrue(message.copy(items = listOf(WechatItem(type = 4))).userContent()!!.unsupported)

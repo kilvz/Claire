@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 删小应用的几步：先撤计划，撤不掉就整个不删；胶囊那格拿不下来只记下、照样删。 */
+/** Steps to delete a mini app: first withdraw the feeds; if that fails, skip the whole delete; if the capsule cell can't be removed, just log it and delete anyway. */
 class MiniAppDeleteTest {
     @Test fun stepsRunInOrder() {
         val done = mutableListOf<String>()
@@ -15,7 +15,7 @@ class MiniAppDeleteTest {
     }
 
     @Test fun feedsThatCannotBeRemovedStopTheDelete() {
-        // 计划撤不掉还删存储的话，计划会以「不在了」的小应用一次次跑：整个不删、往外抛
+        // If the feeds can't be withdrawn and storage is still deleted, the feeds would keep running for a mini app that is "gone": skip the whole delete and rethrow
         val done = mutableListOf<String>()
         val thrown = runCatching {
             MiniApps.deleteSteps({ error("triggers file locked") }, { done += "shortcut" }, { done += "capsule" }, { done += "store" })
@@ -25,7 +25,7 @@ class MiniAppDeleteTest {
     }
 
     @Test fun capsuleFailureStillDeletes() {
-        // 胶囊那格点开时本来就按「不在了」兜底：拿不下来不挡删除，交回去记日志
+        // Tapping the capsule cell already falls back to "gone": failing to remove it doesn't block the delete, just hand it back for logging
         val done = mutableListOf<String>()
         val err = MiniApps.deleteSteps({ done += "feeds" }, { done += "shortcut" }, { error("prefs") }, { done += "store" })
         assertEquals(listOf("feeds", "shortcut", "store"), done)

@@ -5,7 +5,7 @@
   "version": "0.2.0",
   "kind": "capability",
   "minApp": "0.1.33",
-  "author": "Mika plugin example",
+  "author": "Claire plugin example",
   "description": "The Feishu messaging skill plus a tool that sends messages through a custom bot webhook; needs the P1b tool hookup.",
   "permissions": ["sandbox.run", "network"],
   "tools": [

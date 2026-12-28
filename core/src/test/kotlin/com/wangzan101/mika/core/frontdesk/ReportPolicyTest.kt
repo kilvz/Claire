@@ -26,7 +26,7 @@ class ReportPolicyTest {
         events.forEach { assertTrue(it.toString(), policy.shouldReport(it)) }
     }
 
-    // 用户自己停下的:有交代才带回聊天,没有就不说
+    // Stopped by the user: only bring it back to chat if there's a note; otherwise say nothing
     @Test
     fun cancelledIsReportedOnlyWithNote() {
         assertFalse(policy.shouldReport(DeskEvent.Cancelled("t1")))
@@ -75,7 +75,7 @@ class ReportPolicyTest {
             DeskEvent.NeedsAnswer("t1", "选哪家?", null),
             DeskEvent.NeedsAction("t1", ActionKind.Confirm),
             DeskEvent.NeedsAction("t1", ActionKind.Takeover),
-            // 是用户自己停的:交代只写回会话,不发通知
+            // stopped by the user: the note is only written back to the session, no notification is sent
             DeskEvent.Cancelled("t1"), DeskEvent.Cancelled("t1", "做到一半"),
         )
         val loud = listOf(

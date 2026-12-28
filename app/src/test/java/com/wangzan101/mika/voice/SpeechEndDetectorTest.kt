@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SpeechEndDetectorTest {
-    /** 每 50ms 一个音量,和录音器的块一样;返回第一次说「说完了」时的毫秒数,没说为 null。 */
+    /** One volume value every 50ms, same as the recorder's chunks; returns the millisecond timestamp when "speech ended" is first detected, or null if it never is. */
     private fun SpeechEndDetector.feed(vararg spans: Pair<Float, Long>, from: Long = 0L): Long? {
         var t = from
         for ((level, ms) in spans) {
@@ -20,7 +20,7 @@ class SpeechEndDetectorTest {
 
     @Test fun endsAfterAPauseFollowingSpeech() {
         val at = SpeechEndDetector().feed(0.01f to 500L, 0.3f to 2_000L, 0.02f to 3_000L)
-        // 2.5 秒开始安静,1.5 秒后收尾
+        // Silence starts at 2.5s, ends 1.5s later
         assertTrue(at != null && at in 3_950L..4_100L)
     }
 
@@ -30,7 +30,7 @@ class SpeechEndDetectorTest {
     }
 
     @Test fun backgroundHumBetweenQuietAndSpeechKeepsListening() {
-        // 说过话之后音量停在两个门槛之间(比如还在小声说):不算安静
+        // After speech, volume staying between the two thresholds (e.g. still speaking quietly): not counted as silence
         assertTrue(SpeechEndDetector().feed(0.3f to 500L, 0.06f to 5_000L) == null)
     }
 

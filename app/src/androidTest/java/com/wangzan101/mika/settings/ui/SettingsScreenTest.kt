@@ -77,24 +77,24 @@ class SettingsScreenTest {
         }
     }
 
-    /** 页面是一整列滚动内容:先把这一行滚进视口再断言或点击。 */
+    /** The page is a single scrolling column: scroll this row into the viewport before asserting or clicking. */
     private fun scrollTo(text: String) {
         compose.awaitOne(text).performScrollTo()
         compose.waitForIdle()
     }
 
-    /** 首页的行:组名和行名可能同字(「模型」),行总在组名下面,取最后一个。 */
+    /** Home rows: the group name and row name may be the same text ("Model"), and the row is always below the group name, so take the last one. */
     private fun homeRow(text: String) = compose.onAllNodesWithText(text).onLast().performScrollTo()
 
     @Test
     fun homeShowsGroupsStatusAndValues() {
         home()
-        // 一切正常时顶上不放状态卡
+        // When everything is fine, no status card is shown at the top
         compose.onNodeWithTag("settings-status").assertDoesNotExist()
-        // 首页不写组名(「模型」只剩那一行本身),也没有自动归档和保存操作截图
+        // The home page doesn't show group names ("Model" is only the row itself), and has no auto-archive or save-action-screenshot entries
         compose.onAllNodesWithText("模型").assertCountEquals(1)
         for (gone in listOf("能力", "远程", "偏好", "系统", "数据与隐私", "自动归档对话", "保存操作截图")) compose.onAllNodesWithText(gone).assertCountEquals(0)
-        // 首页只显示模型、手机操作、权限和版本等常用状态;通知开没开在权限页
+        // The home page only shows common status such as model, phone actions, permissions and version; whether notifications are on lives on the permissions page
         for (v in listOf("DeepSeek", "可用", "0.1.0")) {
             scrollTo(v)
             compose.onNodeWithText(v).assertIsDisplayed()
@@ -116,13 +116,13 @@ class SettingsScreenTest {
             "模型已配置 · 手机操作可用",
             "模型、服务商与 Token 用量",
             "实时语音 · 运营商电话",
-            "在微信里给 Mika 安排任务",
+            "在微信里给 Claire 安排任务",
             "读取所选 App 的通知",
             "自主模式、操作节奏、步数上限与声音",
             "用别的 App 时，在屏幕上看任务进展",
-            "选择 Mika 和你说话的方式",
+            "选择 Claire 和你说话的方式",
             "什么时候弹出、去系统里改",
-            "把个人助手设为 Mika 首屏",
+            "把个人助手设为 Claire 首屏",
             "记忆、技能、操作路线与网站登录",
             "把全部数据导出成一个 ZIP 文件，或从 ZIP 恢复",
             "管理常用任务的名称和内容",
@@ -141,21 +141,21 @@ class SettingsScreenTest {
     fun homeRowsOpenTheirPages() {
         val opened = mutableListOf<String>()
         home(opened = opened)
-        // 首页:能力、远程、偏好、系统;定时任务、文件这些打开来做事的在侧栏
-        // 技能在「能力」末尾(MCP 服务器后面),记忆在「偏好」里人格下面;连接电脑在「远程」里接在消息渠道后面;通知在权限页,首页没有这一行
-        for (t in listOf("模型", "手机操作", "读取通知", "MCP 服务器", "技能", "消息渠道", "连接电脑", "悬浮胶囊", "语言与外观", "记忆", "高级", "关于 Mika")) {
+        // Home: capabilities, remote, preferences, system; scheduled tasks and files, which open to do things, live in the sidebar
+        // Skills at the end of "Capabilities" (after MCP servers), memory under persona in "Preferences"; connect computer in "Remote" after messaging channels; notifications are on the permissions page, not a row on home
+        for (t in listOf("模型", "手机操作", "读取通知", "MCP 服务器", "技能", "消息渠道", "连接电脑", "悬浮胶囊", "语言与外观", "记忆", "高级", "关于 Claire")) {
             homeRow(t).performClick()
         }
         assertEquals(listOf("models", "phone", "proactive", "mcp", "skills", "messaging", "computer", "capsule", "language", "memory", "advanced", "about"), opened)
         compose.onAllNodesWithTag("settings-notifications").assertCountEquals(0)
-        // 技能写有几个,记忆写有几条
+        // Skills shows how many, memory shows how many entries
         compose.onNodeWithText("3 个").assertExists()
         compose.onNodeWithText("12 条").assertExists()
-        // 应用访问在手机操作页里,首页不再单列
+        // App access is inside the phone control page, no longer a separate row on home
         for (t in listOf("定时任务", "文件", "小应用", "记忆与技能", "常用任务", "应用访问", "任务运行")) compose.onAllNodesWithText(t).assertCountEquals(0)
     }
 
-    /** 高级只留两组:扩展(插件、运行环境)和其他(网络代理、开发者选项),各行打开原来的子页;兼容性自检和脚本建定时任务不在这里。 */
+    /** Advanced keeps only two groups: extensions (plugins, runtime) and other (network proxy, developer options); each row opens its original subpage; compatibility self-check and script-created scheduled tasks are not here. */
     @Test
     fun advancedRowsOpenTheirPages() {
         val opened = mutableListOf<String>()
@@ -175,14 +175,14 @@ class SettingsScreenTest {
         assertEquals(listOf("plugins", "sandbox", "proxy", "dev"), opened)
     }
 
-    /** 发布版的高级与其他里没有开发者选项。 */
+    /** In release builds, Advanced & Other has no developer options. */
     @Test
     fun developerRowHiddenInRelease() {
         compose.setContent { AdvancedSettingsContent(onBack = {}, showDeveloper = false) }
         compose.onAllNodesWithText("开发者选项").assertCountEquals(0)
     }
 
-    /** 有问题时状态卡变成提示,按钮把问题交给 onProblem。 */
+    /** When there is a problem, the status card turns into a prompt and the button hands the problem to onProblem. */
     @Test
     fun statusCardTurnsIntoFixPrompt() {
         val clicked = mutableListOf<Problem>()
@@ -205,7 +205,7 @@ class SettingsScreenTest {
         compose.onNodeWithText("不支持").assertIsDisplayed()
     }
 
-    /** 「自主模式」在手机操作的「做事时」里;点开关或整行都切换(默认开由 ApprovalStore 管,这里只看行和开关)。 */
+    /** "Autonomous mode" lives under Phone operation > "While working"; tapping the switch or the whole row toggles it (the default-on state is handled by ApprovalStore; here we only check the row and switch). */
     @Test
     fun autonomousSwitchToggles() {
         val toggled = mutableListOf<Boolean>()
@@ -222,7 +222,7 @@ class SettingsScreenTest {
         assertEquals(listOf(false, true), toggled)
     }
 
-    /** 手机操作 › 做事时的操作节奏:一行,右边写全局档位,点了打开操作节奏页。 */
+    /** Phone operation › Operating pace while working: a single row with the global level on the right; tapping it opens the operating pace page. */
     @Test
     fun operatingPaceIsOneRowOpeningItsPage() {
         var opened = 0
@@ -236,7 +236,7 @@ class SettingsScreenTest {
         assertEquals(1, opened)
     }
 
-    /** 首页「悬浮胶囊」一行写着当前的选择。 */
+    /** The "Floating capsule" row on the home page shows the current choice. */
     @Test
     fun capsuleRowShowsCurrentChoice() {
         compose.setContent {
@@ -245,7 +245,7 @@ class SettingsScreenTest {
         compose.awaitOne("一直显示").assertIsDisplayed()
     }
 
-    /** 悬浮胶囊子页三选一,选了回调新值;关掉后样式设置收起来。 */
+    /** The floating capsule subpage offers three choices; selecting one reports the new value; after closing, the style settings collapse. */
     @Test
     fun capsulePageOffersThreeChoices() {
         var mode by mutableStateOf(CapsuleMode.DuringTasks)
@@ -258,18 +258,18 @@ class SettingsScreenTest {
         compose.onNodeWithText("允许添加到快捷设置").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("几秒没碰后的显示程度", substring = true).assertDoesNotExist()
         compose.onNodeWithText("前台应用铺满屏幕", substring = true).assertDoesNotExist()
-        // 脚注在三个选项下面,矮屏或大字号时要滚一下才看得到
+        // The footnote sits below the three options; on short screens or with large fonts you have to scroll to see it
         compose.onNodeWithText("胶囊不见了", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("一直显示").performScrollTo().performClick()
         compose.onNodeWithText("关闭").performScrollTo().performClick()
         assertEquals(listOf(CapsuleMode.Always, CapsuleMode.Off), picked)
-        // 关着时样式和行为设置都收起来,只留「不用胶囊也能叫出 Mika」
+        // When off, style and behavior settings are collapsed, leaving only "you can still summon Claire without the capsule"
         compose.onNodeWithText("贴边自动隐藏").assertDoesNotExist()
         compose.onNodeWithTag("capsule-idle-opacity").assertDoesNotExist()
-        compose.onNodeWithText("不用胶囊也能叫出 Mika").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("不用胶囊也能叫出 Claire").performScrollTo().assertIsDisplayed()
     }
 
-    /** 开发者选项:实验一组只有直接打开页面(有看图模型时加看图定位),已转正的提速和装入样板都不在了。 */
+    /** Developer options: the experimental group only has direct-open page (plus image locating when an image model is present); the graduated speed-up and load-template options are gone. */
     @Test
     fun developerOptionsKeepsOnlyUnsettledSwitches() {
         val changed = mutableListOf<SpeedFlags>()
@@ -290,7 +290,7 @@ class SettingsScreenTest {
         compose.onNodeWithText("小应用库自检").assertIsDisplayed()
     }
 
-    /** 「看图定位已验证」挪到开发者选项:有看图模型才出现,点了切换。 */
+    /** "Vision grounding verified" moved to developer options: shown only when a vision model is available, toggles on tap. */
     @Test
     fun groundingSwitchShowsOnlyWithVisionModel() {
         val toggled = mutableListOf<Boolean>()
@@ -362,7 +362,7 @@ class SettingsScreenTest {
         assertTrue(c.network == listOf(true))
     }
 
-    /** 已用空间:每个对话的工作区一行,点了弹出能做的事;有任务在跑的写明不能清、没有清理;清理先确认,确认后才回调。 */
+    /** Used space: one row per conversation workspace; tapping it pops up what can be done; if a task is running, state that it can't be cleared and don't clear it; clearing asks for confirmation first, and only calls back after confirmation. */
     @Test
     fun usageClearsAWorkspaceOnlyAfterConfirming() {
         val usage = com.wangzan101.mika.cap.sandbox.SandboxUsage(
@@ -401,7 +401,7 @@ class SettingsScreenTest {
         assertEquals(1, all)
     }
 
-    /** 手机操作:术语副标题、修复连接的目录说明删掉;系统版本没问题时不占一行。 */
+    /** Phone ops: drop the jargon subtitle and the directory note for fixing connections; when the system version is fine, don't take up a row. */
     @Test
     fun phoneOpsOmitsRedundantSubtitles() {
         compose.setContent { PhoneOpsScreen(ready, "14", onProblem = {}, onBack = {}) }
@@ -412,8 +412,8 @@ class SettingsScreenTest {
     }
 
     /**
-     * 手机操作页一页说完:状态卡、连接方式(连着时收成一行,点开就地展开;root 只在有时出现)、应用访问、页底一张卡;
-     * 没有二级页,没有断开;无障碍等旧行都不再占行。
+     * Phone ops page says it all on one page: status card, connection method (collapses to one row when connected, expands in place on tap; root only appears when present), app access, one card at the bottom;
+     * no secondary pages, no disconnect; old rows like accessibility no longer take up space.
      */
     @Test
     fun phoneOpsShowsStatusConnectionSplashAndFolders() {
@@ -435,7 +435,7 @@ class SettingsScreenTest {
         for (gone in listOf("无障碍服务", "手机数据", "高级设置", "保持在线", "断开并收回授权", "已就绪")) {
             compose.onAllNodesWithText(gone).assertCountEquals(0)
         }
-        // 连着时收成一行,写经哪条路;点开才有几条路,没 root 的手机不列 root
+        // When connected, collapse to one row showing which route is used; routes appear only when expanded; phones without root don't list root
         compose.onAllNodesWithTag("phone-wireless").assertCountEquals(0)
         compose.onNodeWithTag("phone-connection").performScrollTo().performClick()
         compose.onNodeWithTag("phone-wireless").performScrollTo().performClick()
@@ -444,28 +444,28 @@ class SettingsScreenTest {
         compose.onNodeWithTag("helper-start-usb").performScrollTo().performClick()
         compose.onNodeWithText("adb shell sh /x").assertExists()
         compose.onNodeWithText("自动跳过开屏广告").performScrollTo().assertExists()
-        // 文件夹访问在「做事时」一组(和应用访问一起),写选了几个
+        // Folder access is in the "Doing things" group (together with app access), showing how many are selected
         compose.onNodeWithText("1 个").performScrollTo().assertExists()
         compose.onNodeWithTag("phone-folders").performScrollTo().performClick()
-        // 应用访问在「做事时」一组,写禁用了几个,点了打开应用访问页
+        // App access is in the "Doing things" group, showing how many are disabled; tapping opens the app access page
         compose.onNodeWithText("已禁用 2 个").performScrollTo().assertExists()
         compose.onNodeWithTag("phone-app-access").performScrollTo().performClick()
-        // 页尾兼容性自检,点了打开自检页
+        // Compatibility self-check at the page bottom; tapping opens the self-check page
         compose.onNodeWithTag("phone-self-check").performScrollTo().performClick()
         assertEquals(1110011, opened)
-        // Shizuku 在跑没授权:点了去授权,不再有选启动方式的开关
+        // Shizuku running but not authorized: tapping goes to authorize; no more switch to choose startup method
         status = status.copy(shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = false))
         compose.onNodeWithText("运行中 · 待授权", substring = true).assertExists()
         compose.onAllNodesWithTag("helper-start-prefer").assertCountEquals(0)
         compose.onNodeWithTag("phone-shizuku-status").performScrollTo().performClick()
         assertEquals(1110111, opened)
-        // 无障碍没开:状态卡写问题
+        // Accessibility off: the status card reports the problem
         status = ready.copy(accessibility = AccessibilityState.Off)
         compose.onAllNodesWithText("可以操作这台手机").assertCountEquals(0)
         compose.onNodeWithTag("phone-ops-status").performScrollTo().assertIsDisplayed()
     }
 
-    /** 权限页列出干活要用的和功能用到时的权限,每项一行。 */
+    /** The permissions page lists the permissions needed for work and those used by features, one per line. */
     @Test
     fun permissionsPageListsBothGroups() {
         compose.setContent { PermissionsScreen(ready, onBack = {}) }
@@ -474,7 +474,7 @@ class SettingsScreenTest {
         }
     }
 
-    /** 内置助手没连上时连接方式默认展开,有 root 的手机列出 root。 */
+    /** When the built-in helper isn't connected, connection methods are expanded by default; phones with root list root. */
     @Test
     fun connectionOpensWhenHelperIsDown() {
         compose.setContent {
@@ -485,8 +485,8 @@ class SettingsScreenTest {
     }
 
     /**
-     * 「做事时」只有应用访问和操作节奏:自主模式去掉(付款一律先问),口袋模式一直开着、只在下面说一句;
-     * 亮屏、静音、并行、步数这些照旧不放出来;安卓 12 以下手机操作用不了,「做事时」整组不显示。
+     * "While working" only has app access and operation pace: autonomous mode is removed (payments always ask first), pocket mode is always on and only mentioned in one line below;
+     * screen-on, mute, parallel, and step count are still not exposed; on phones below Android 12 the operation feature is unavailable, so the whole "While working" group is hidden.
      */
     @Test
     fun workRowsLiveInPhoneOps() {
@@ -504,7 +504,7 @@ class SettingsScreenTest {
         compose.onAllNodesWithTag("work-pace").assertCountEquals(0)
     }
 
-    /** 悬浮胶囊:两条滑杆说明删掉,三模式差异说明保留。 */
+    /** Floating capsule: the two slider descriptions are removed, the three-mode difference description is kept. */
     @Test
     fun capsuleOmitsSliderDetails() {
         compose.setContent { CapsuleScreen(CapsuleMode.DuringTasks, onMode = {}, onBack = {}) }
@@ -513,7 +513,7 @@ class SettingsScreenTest {
         compose.onNodeWithText("有任务时显示").assertIsDisplayed()
     }
 
-    /** 网页搜索的入口收进了「模型」页,设置首页不再有这一行。 */
+    /** The web search entry has moved into the "Models" page, so the settings home no longer has this row. */
     @Test
     fun webSearchRowIsNotOnHome() {
         compose.setContent {
@@ -522,7 +522,7 @@ class SettingsScreenTest {
         compose.onNodeWithText("网页搜索").assertDoesNotExist()
     }
 
-    /** 网页搜索子页:关着只有开关;开了列出服务商。缺必填的密钥时写明、不存,填上就存。 */
+    /** Web search subpage: when off, only the toggle; when on, it lists providers. If a required key is missing, it says so and does not save; once filled in, it saves. */
     @Test
     fun webSearchPageSavesOnlyWhatIsComplete() {
         val saved = mutableListOf<WebSearchConfig>()

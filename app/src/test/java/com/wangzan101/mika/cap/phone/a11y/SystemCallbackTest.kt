@@ -12,7 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 等系统回调有时限:边界用虚拟时钟钉死。 */
+/** System callbacks have time limits: boundaries are pinned down with a virtual clock. */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class SystemCallbackTest {
     @Test fun callbackAtOnceIsDelivered() = runTest {
@@ -37,7 +37,7 @@ class SystemCallbackTest {
         advanceTimeBy(1)
         runCurrent()
         assertNull(wait.await())
-        // 迟到的回调被丢掉:不抛异常,告诉发起方这次没被采纳
+        // Late callback is dropped: no exception thrown, tells the caller it was not accepted this time
         late?.invoke(true)
         assertEquals(false, accepted)
     }
@@ -71,11 +71,11 @@ class SystemCallbackTest {
     }
 
     @Test fun gestureWaitCoversTheLatestStrokePlusGrace() {
-        // 单击:一笔,从 0 开始,按 80 毫秒
+        // Single tap: one stroke, starting at 0, held for 80 ms
         assertEquals(80L + SYSTEM_CALLBACK_GRACE_MS, gestureResultWaitMs(listOf(0L to 80L)))
-        // 双击:第二笔偏移 150 毫秒、按 60 毫秒,整段到 210 毫秒
+        // Double tap: second stroke offset by 150 ms, held for 60 ms, total span reaches 210 ms
         assertEquals(210L + SYSTEM_CALLBACK_GRACE_MS, gestureResultWaitMs(listOf(0L to 60L, 150L to 60L)))
-        // 多指同时开始、时长不同:取最晚结束的那一笔,不是相加
+        // Multiple fingers starting at once with different durations: take the latest-ending stroke, not the sum
         assertEquals(500L + SYSTEM_CALLBACK_GRACE_MS, gestureResultWaitMs(listOf(0L to 300L, 0L to 500L)))
     }
 }
