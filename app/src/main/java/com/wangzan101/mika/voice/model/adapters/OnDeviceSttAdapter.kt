@@ -60,7 +60,10 @@ class OnDeviceSttAdapter(
 
     override fun start(context: Context, model: ResolvedVoiceModel, language: String?, hooks: SttHooks): SpeechSession {
         spec(model)
-        // 通话的声音从外面送进来;只有一次出整句的模型族够快(见 OnDeviceCatalog.CALL_FAMILIES),Whisper 这类通话不用
+        val packId = packId(model)
+        val entry = entry(packId)
+        val pack = installed(entry)
+        // Call audio comes in from outside; only model families that emit a whole sentence at once are fast enough (see OnDeviceCatalog.CALL_FAMILIES); Whisper-like ones are not used for calls
         val recorder = hooks.recorder
         if (recorder != null && entry(packId(model)).family !in OnDeviceCatalog.CALL_FAMILIES) {
             return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.OnDeviceUnsupported))

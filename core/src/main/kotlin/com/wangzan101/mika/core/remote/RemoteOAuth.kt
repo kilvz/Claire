@@ -21,20 +21,20 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 
-/** 设置页「已授权的 AI」里的一行。[host] 是授权完跳回的网站,名字是对方自报的。 */
+/** One row in "Authorized AI" on the settings page. [host] is the site to return to after authorization; the name is self-reported. */
 data class OAuthClientInfo(val id: String, val name: String, val host: String, val approvedAt: Long, val lastUsedAt: Long?)
 
 /**
- * 网页版 AI(claude.ai、ChatGPT 等)经远程网关连 Mika 用的授权服务:OAuth 2.1 授权码 + PKCE(只认 S256)+ 动态登记客户端,
- * 照 MCP 授权规范提供两份元数据。授权页由这里出,网关只转发;令牌也在这里发、在这里认,网关不存任何令牌。
+ * Authorization service for web AIs (claude.ai, ChatGPT, etc.) connecting to Claire through the remote gateway: OAuth 2.1 authorization code + PKCE (S256 only) + dynamic client registration,
+ * Serves the two metadata documents per the MCP authorization spec. The authorization page is served here, the gateway only forwards; tokens are issued and validated here too, and the gateway stores no tokens.
  *
- * 授权时要填手机上显示的 6 位授权码([code]),对上一次就换一个;全局连错 [maxFailures] 次先锁 [lockMs]。
- * 发出的访问令牌和「复制配置」里的令牌同一个归属([RemoteOwnership.NETWORK]),能做的事一样。
- * 令牌只存摘要;[issuer] 是网关地址,没配对时为 null,所有授权路径都当不存在。
+ * Authorization requires the 6-digit code shown on the phone ([code]); one match rotates it. [maxFailures] consecutive global failures lock for [lockMs] first.
+ * Issued access tokens share the same ownership as the token in "Copy config" ([RemoteOwnership.NETWORK]) and can do the same things.
+ * Only token digests are stored; [issuer] is the gateway address, null when unpaired, and all authorization paths treat it as absent.
  */
 class RemoteOAuth(
     private val issuer: () -> String?,
-    /** 授权保护的那个入口(MCP 的路径);remote 不认识协议,由装配处给。 */
+    /** The entry point being protected (the MCP path); remote doesn't know the protocol, so the wiring supplies it. */
     private val resourcePath: String,
     private val load: () -> String? = { null },
     private val save: (String) -> Unit = {},
@@ -60,10 +60,10 @@ class RemoteOAuth(
     private val lastSavedUse = HashMap<String, Long>()
 
     private val mutableCode = MutableStateFlow(newDigits())
-    /** 手机上显示的 6 位授权码。 */
+    /** The 6-digit authorization code shown on the phone. */
     val code: StateFlow<String> = mutableCode.asStateFlow()
     private val mutableClients = MutableStateFlow<List<OAuthClientInfo>>(emptyList())
-    /** 已授权的客户端,新的在前。 */
+    /** Authorized clients, newest first. */
     val clients: StateFlow<List<OAuthClientInfo>> = mutableClients.asStateFlow()
 
     init {
@@ -71,7 +71,7 @@ class RemoteOAuth(
         publish()
     }
 
-    /** 换一个授权码(设置页「换一个」,也在每次授权成功后自动换)。 */
+    /** Rotate the authorization code (the "Rotate" button on the settings page, and automatically after each successful authorization). */
     fun newCode() { mutableCode.value = newDigits() }
 
     @Synchronized fun remove(id: String) { if (clientMap.remove(id) != null) persist() }
@@ -82,28 +82,28 @@ class RemoteOAuth(
         persist()
     }
 
-    /** 401 时告诉客户端去哪找授权服务(MCP 授权规范的 resource_metadata)。没配对时给普通的 Bearer。 */
+    /** On 401, tells the client where to find the authorization service (resource_metadata per the MCP authorization spec). Plain Bearer when not paired. */
     fun challenge(): String = issuer()?.let { "Bearer resource_metadata=\"$it$RESOURCE_METADATA\"" } ?: "Bearer"
 
-    /** 访问令牌有效就记一下用过的时间。 */
+    /** Records the last-used time if the access token is valid. */
     fun accepts(token: String): Boolean = clientFor(token) != null
 
-    /** 访问令牌有效时是哪个授权过的客户端(并记一下用过的时间);无效为 null。 */
+    /** Which authorized client the access token belongs to when valid (and records the last-used time); null when invalid. */
     @Synchronized fun clientFor(token: String): ClientRef? {
         if (issuer() == null) return null
         val now = clock()
         val h = hash(token)
         val c = clientMap.values.firstOrNull { it.accessHash != null && RemoteAccess.same(it.accessHash, h) && it.accessExpires > now } ?: return null
         clientMap[c.id] = c.copy(lastUsedAt = now)
-        // 用过的时间十分钟写一次盘,不让每个请求都写
+        // Persist the last-used time every ten minutes so not every request writes to disk
         if (now - (lastSavedUse[c.id] ?: 0) > 10 * 60_000L) { lastSavedUse[c.id] = now; persist() } else publish()
         return ClientRef(c.id, c.name)
     }
 
-    /** 一个授权过的客户端:[id] 认它是谁(接它最近的对话),[name] 是它登记时报的名字(如 Claude)。 */
+    /** An authorized client: [id] identifies it (to attach its latest conversation), [name] is the name it registered with (e.g. Claude). */
     data class ClientRef(val id: String, val name: String)
 
-    /** 授权路径就处理并返回响应;不是授权路径返回 null,交给后面的鉴权。 */
+    /** Handles and returns a response for authorization paths; returns null otherwise, leaving it to the auth that follows. */
     fun handle(req: HttpRequest): HttpResponse? {
         if (!owns(req.path)) return null
         val base = issuer() ?: return notFound()
@@ -139,7 +139,7 @@ class RemoteOAuth(
         put("authorization_response_iss_parameter_supported", true)
     }
 
-    // ---- 动态登记 ----
+    // ---- Dynamic registration ----
 
     private fun register(req: HttpRequest): HttpResponse {
         val o = runCatching { json.parseToJsonElement(req.body.toString(Charsets.UTF_8)) as JsonObject }.getOrNull()
@@ -150,7 +150,7 @@ class RemoteOAuth(
         val name = (o["client_name"] as? JsonPrimitive)?.content?.trim()?.takeWhole(80)?.takeIf { it.isNotEmpty() } ?: URI(redirects.first()).host
         val client = Client(token(16), name, redirects, clock())
         synchronized(this) {
-            // 没授权过的登记最多留 [MAX_PENDING] 个、7 天;谁都能登记,不能让它把存储撑大
+            // Keep at most [MAX_PENDING] unapproved registrations for 7 days; anyone can register, so don't let it bloat storage
             val now = clock()
             clientMap.entries.removeAll { it.value.approvedAt == null && now - it.value.createdAt > 7 * DAY }
             val unapproved = clientMap.values.filter { it.approvedAt == null }.sortedBy { it.createdAt }
@@ -169,9 +169,9 @@ class RemoteOAuth(
         })
     }
 
-    // ---- 授权页 ----
+    // ---- Authorization page ----
 
-    /** 授权请求里核对过的那几项。核对不过时不能跳回对方(跳转地址本身可能是假的),直接出错误页。 */
+    /** The items verified in the authorization request. If verification fails, do not redirect back to the other party (the redirect address itself may be fake); show an error page directly. */
     private class AuthRequest(val client: Client, val redirect: String, val state: String?, val challenge: String)
 
     private fun parseAuth(p: Map<String, String>): Pair<AuthRequest?, String?> {
@@ -193,7 +193,7 @@ class RemoteOAuth(
             "code_challenge" to auth.challenge, "code_challenge_method" to "S256") + (auth.state?.let { listOf("state" to it) } ?: emptyList())
         val locked = synchronized(this) { lockedUntil > clock() }
         val body = buildString {
-            append("<div class=\"brand\">Mika</div>")
+            append("<div class=\"brand\">Claire</div>")
             append("<h1>").append(esc(t.title(auth.client.name))).append("</h1>")
             append("<p class=\"who\">").append(t.returnsTo(esc(host))).append("</p>")
             if (error == null) {
@@ -246,7 +246,7 @@ class RemoteOAuth(
         return HttpResponse(302, ByteArray(0), mapOf("Location" to "${auth.redirect}$sep$params"))
     }
 
-    // ---- 令牌 ----
+    // ---- Tokens ----
 
     private fun token(p: Map<String, String>): HttpResponse {
         val now = clock()
@@ -275,7 +275,7 @@ class RemoteOAuth(
         }
     }
 
-    /** 每次发新令牌都连刷新令牌一起换,旧的立即作废。 */
+    /** Every time a new token is issued, the refresh token is rotated with it; the old one is invalidated immediately. */
     private fun grant(client: Client, now: Long): HttpResponse {
         val access = token(32)
         val refresh = token(32)
@@ -290,7 +290,7 @@ class RemoteOAuth(
         })
     }
 
-    // ---- 存储与小工具 ----
+    // ---- Storage and helpers ----
 
     private fun persist() {
         publish()
@@ -316,7 +316,7 @@ class RemoteOAuth(
         private val titleWith: (String?) -> String, private val returns: (String) -> String, private val problems: (String?) -> String,
     ) {
         fun title(name: String?) = titleWith(name)
-        /** [host] 已转义,结果里的 <b> 是页面自己的标记。 */
+        /** [host] is already escaped; the <b> in the result is the page's own markup. */
         fun returnsTo(host: String) = returns("<b>$host</b>")
         fun problem(code: String?) = problems(code)
         fun page(title: String, body: String) = "<!DOCTYPE html><html lang=\"$lang\"><head><meta charset=\"utf-8\">" +
@@ -327,26 +327,26 @@ class RemoteOAuth(
     private fun texts(req: HttpRequest): Texts {
         val zh = req.header("accept-language").orEmpty().split(',').firstOrNull()?.trim()?.lowercase()?.startsWith("zh") == true
         return if (zh) Texts(
-            abilities = listOf("把事情交给 Mika 在手机上办，回答它的追问，拿回结果", "查看它自己交给 Mika 的任务；看不到你在手机上的对话",
-                "付款和需要你确认的步骤仍只能在手机上处理"),
-            codeLabel = "授权码", codeHelp = "在手机 Mika 的 设置 › 让 AI 用 Mika › 接一个新的 AI 里。",
-            wrongCode = "授权码不对。看一下手机上现在显示的那组数字。", locked = "错的次数太多，等一分钟再试。",
-            allow = "允许", deny = "拒绝", lang = "zh",
-            titleWith = { n -> if (n == null) "没法授权" else "允许「$n」使用你手机上的 Mika？" },
-            returns = { h -> "授权后会回到 $h。不认识这个网站就点拒绝。" },
+            abilities = listOf("Hand tasks to Claire on your phone, answer its follow-up questions and get the results", "View the tasks it has handed to Claire itself; it cannot see your conversations on the phone",
+                "Payments and steps that need your confirmation can still only be handled on the phone"),
+            codeLabel = "Authorization code", codeHelp = "On your phone, in Claire: Settings › Let AI use Claire › Connect a new AI.",
+            wrongCode = "Wrong authorization code. Check the digits now shown on your phone.", locked = "Too many wrong attempts. Wait a minute and try again.",
+            allow = "Allow", deny = "Deny", lang = "zh",
+            titleWith = { n -> if (n == null) "Cannot authorize" else "Allow 「$n」 to use Claire on your phone?" },
+            returns = { h -> "After authorizing you will return to $h. If you don't recognize this site, tap Deny." },
             problems = { c -> when (c) {
-                "unknown_client" -> "这个 AI 的登记已失效。回到 AI 里重新连接。"
-                "bad_redirect" -> "授权完要跳回的网址和登记的不一样，已拒绝。"
-                else -> "授权请求不完整。回到 AI 里重新连接。"
+                "unknown_client" -> "This AI's registration is no longer valid. Go back to the AI and reconnect."
+                "bad_redirect" -> "The URL to return to after authorizing does not match the registered one. Denied."
+                else -> "The authorization request is incomplete. Go back to the AI and reconnect."
             } },
         ) else Texts(
-            abilities = listOf("Hand tasks to Mika on your phone, answer its questions and get the results",
-                "See the tasks it gave Mika; it can’t see your conversations on the phone",
+            abilities = listOf("Hand tasks to Claire on your phone, answer its questions and get the results",
+                "See the tasks it gave Claire; it can’t see your conversations on the phone",
                 "Payments and steps that need your confirmation still happen only on the phone"),
-            codeLabel = "Authorization code", codeHelp = "Find it in Mika on your phone: Settings › Use from other AIs › Connect a new AI.",
+            codeLabel = "Authorization code", codeHelp = "Find it in Claire on your phone: Settings › Use from other AIs › Connect a new AI.",
             wrongCode = "That code is wrong. Check the digits currently shown on your phone.", locked = "Too many wrong codes. Wait a minute and try again.",
             allow = "Allow", deny = "Deny", lang = "en",
-            titleWith = { n -> if (n == null) "Can’t authorize" else "Allow “$n” to use Mika on your phone?" },
+            titleWith = { n -> if (n == null) "Can’t authorize" else "Allow “$n” to use Claire on your phone?" },
             returns = { h -> "You’ll return to $h afterwards. If you don’t recognize this site, choose Deny." },
             problems = { c -> when (c) {
                 "unknown_client" -> "This AI’s registration has expired. Go back to the AI and connect again."
@@ -369,7 +369,7 @@ class RemoteOAuth(
         private const val MAX_PENDING = 20
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
-        /** 网关和手机都只转发、只处理这些路径。 */
+        /** The gateway and the phone only forward and handle these paths. */
         fun owns(path: String) = path.startsWith(RESOURCE_METADATA) || path == SERVER_METADATA || path.startsWith("/oauth/")
 
         private fun validRedirect(u: String): Boolean {

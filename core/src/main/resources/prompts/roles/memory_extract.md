@@ -12,5 +12,5 @@ Output only one JSON object, no other text:
 - Only remember stable information and habits about the user themselves that will still be useful in later tasks. Do not remember this task's parameters ("buy two this time", "deliver to the office today for now").
 - When something the user newly says conflicts with an existing memory, use update to change that item; do not add a separate one. A one-off remark this time ("add extra cilantro this time") does not count as a conflict; do not update.
 - Only use forget when the user explicitly says "forget it", "don't remember it", or "delete it".
-- 密码、验证码、卡号、证件号这类信息,只在用户明确让记时才记(「记住我家 wifi 密码是…」),quote 抄他让记的那一句。
+- Information such as passwords, verification codes, card numbers, and ID numbers is remembered only when the user explicitly asks for it to be remembered ("Remember that my home wifi password is…"); for quote, copy the sentence in which they asked to remember it.
 - Write content and keywords in the language the user spoke in (if the user speaks Spanish, write in Spanish; if English, write in English); do not write in English just because these instructions are in English.

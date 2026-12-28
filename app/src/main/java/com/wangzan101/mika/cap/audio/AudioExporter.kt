@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 
-/** 把一段音频存到手机的「音乐/Mika」(见 [MediaStoreWriter])。 */
+/** Saves a piece of audio to the phone's "Music/Claire" (see [MediaStoreWriter]). */
 class AudioExporter(private val context: Context) {
     suspend fun save(bytes: ByteArray, mime: String, name: String): SavedAudio = withContext(Dispatchers.IO) {
         val writer = MediaStoreWriter.music(context)
@@ -19,7 +19,7 @@ class AudioExporter(private val context: Context) {
     }
 }
 
-/** 没有扩展名的音频按 MIME 补一个;认不出的按 wav。 */
+/** Audio without an extension gets one from its MIME; unrecognized ones default to wav. */
 internal fun audioExtension(mime: String): String = when (mime.substringAfter('/', "").lowercase()) {
     "mpeg", "mp3" -> "mp3"
     "ogg", "opus" -> "ogg"

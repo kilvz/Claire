@@ -15,7 +15,7 @@
 - No new permissions are required, no `SYSTEM_ALERT_WINDOW` is used; only one floating layer window (`OverlayHost.open`) is used for the fan shape, not one for each button.
 - Double-click to remove: Click to expand the fan shape immediately, not waiting for `ViewConfiguration.getDoubleTapTimeout()`.
 - When there is an emergency (`CapsuleKind.needsYou`) or `HandedOver`, click the capsule to take the photo to `expand()`, and the fan shape will not appear; when the fan shape is open, it becomes an emergency and the fan shape is closed.
-- Fixed four default sequences: ask this screen, speak, type, and common tasks. Candidates: New dialogue, voice call, teaching Mika, opening Mika, a common task. The status entry and hiding cannot be changed or deleted.
+- Fixed four default sequences: ask this screen, speak, type, and common tasks. Candidates: New dialogue, voice call, teaching Claire, opening Claire, a common task. The status entry and hiding cannot be changed or deleted.
 - "Long press the capsule to speak directly" is enabled by default.
 - Four fixed persons are sent to: when there is no task in progress (`CapsuleKind.active` does not count), it is the dialogue followed by the idle card (`loadIdle()`); when there is a task in progress, a new dialogue is opened (`CardView.Chat(null, fresh = true)`), and that task is not inserted. Long press to speak will not be affected by this, just proceed as you do now.
 - Sector geometry (dp): button diameter 46; radius 124, span 150° for ≤5 inlets; radius 165, span 160° for 6 inlets. The angle of the i-th button (starting from 0, from top to bottom) is `θ = -span/2 + i·span/(n-1)`, the center of the circle is the center of the capsule, the button center is `x = cx ∓ cos θ·R` (stop on the right to decrease, stop on the left to add), `y = cy + sin θ·R`. The label is on the inside of the button, with a spacing of 8.
@@ -24,7 +24,7 @@
 - `See results · %1$s · %2$s` / `See result · %1$s · %2$s` (`Done`, `Failed`, `Cancelled`, %2$s uses existing `capsule_done` / `capsule_failed` / `capsule_stopped`)
 - `Look at the background webpage`/`See background page` (`KeptPage`)
 - `See reminder · %1$d items` / `See reminders · %1$d` (`Notice`, use plurals)
-- Entrance copy: Ask about this screen, Talk, Typing, Type, Common tasks (follow `recommendations_title`), Hide, New chat, Voice call, Teach Mika, Open Mika. Setting page title "Entrance after clicking on the capsule" / `Capsule shortcuts`, switch "Long press the capsule to speak directly" / `Hold capsule to talk`, "Automatically appear" / `Shows up on its own`.
+- Entrance copy: Ask about this screen, Talk, Typing, Type, Common tasks (follow `recommendations_title`), Hide, New chat, Voice call, Teach Claire, Open Claire. Setting page title "Entrance after clicking on the capsule" / `Capsule shortcuts`, switch "Long press the capsule to speak directly" / `Hold capsule to talk`, "Automatically appear" / `Shows up on its own`.
 - Add new strings to `res/values*/strings_capsule_launcher.xml`, all 13 languages ​​must be present (follow the method of `strings_capsule.xml`); `python3 tools/i18n/translations.py check` must be passed.
 - Code comments and submission information are in Chinese; the submission information format is `feat(capsule): Question → Modification`. Branch `feat/floating-capsule` (already built); design documents, prototypes, and this plan are included with the first commit.
 - New codes are put into `capsule/` and `capsule/ui/`, and no new top-level packages are opened.
@@ -256,7 +256,7 @@ Expected: Compilation failed.
 - `Talk` → Set `talkInto = t`, `beginTalk(byTouch = false)`; clear `sendSpoken(text, into = talkInto)` in `spoken`. Long press to talk is not set to `talkInto`, the same as before.
   - `Type` → `pinned = t; open(); refresh(); openInput()`。
 - `NewChat` → Same as `Type`, but `pinned = CardView.Chat(null, fresh = true)`.
-- `Favorites` → `arcPage = ArcPage.Saved` (Do not close the fan-shaped window and replace it with a list: for each line of task title, write "Send directly" or "Fill in first and then send" on the right; when there are no common tasks, a line of "No common tasks yet" and the entrance to settings → `open(null)` enter Mika). Click a row: `Send` → `submit(t, CardInputKind.Start, task.prompt, t.target)`, `showNote(CapsuleVoice.sent(CardInputKind.Start, task.title), …)`; `Fill` → `pinned = t; open(); inputUi = inputUi.copy(draft = task.prompt); refresh(); openInput()`.
+- `Favorites` → `arcPage = ArcPage.Saved` (Do not close the fan-shaped window and replace it with a list: for each line of task title, write "Send directly" or "Fill in first and then send" on the right; when there are no common tasks, a line of "No common tasks yet" and the entrance to settings → `open(null)` enter Claire). Click a row: `Send` → `submit(t, CardInputKind.Start, task.prompt, t.target)`, `showNote(CapsuleVoice.sent(CardInputKind.Start, task.title), …)`; `Fill` → `pinned = t; open(); inputUi = inputUi.copy(draft = task.prompt); refresh(); openInput()`.
 - `Saved` (the one changed in the settings) → Click the same line as above.
   - `VoiceCall` → `actions.voiceChat()`；`Teach` → `actions.teach()`；`OpenMika` → `open(null)`。
 - `submit` branches from `CardInputKind.Start` to `startIn` and then to `pinned = null`.
@@ -286,7 +286,7 @@ git commit -m "feat(capsule): There is no response when the fan entry point is c
 - Consumes: `flags.capsuleSlots/setCapsuleSlots/capsuleHoldToTalk/setCapsuleHoldToTalk`（Task 3）、`LaunchEntry`（Task 1）、`MikaApp.recommendedTasks.tasks`。
 - Produces: `@Composable fun CapsuleEntriesScreen(onBack: () -> Unit)`：
 - The above group of "auto-appear": status entry, hidden, gray text description, cannot be clicked.
-- There is a fixed set of four cells in the middle: icon + name + drag handle in each row; long press the handle and drag up and down to change the order (each row has two custom operations of "move up" and "move down" under screen reading); click on a row to pop up candidates (new conversation, voice call, teach Mika, open Mika, each common task, and the four default entrances that are not in the current four cells). If you select it, this cell will be replaced; those that are already in the other cells will not be listed.
+- There is a fixed set of four cells in the middle: icon + name + drag handle in each row; long press the handle and drag up and down to change the order (each row has two custom operations of "move up" and "move down" under screen reading); click on a row to pop up candidates (new conversation, voice call, teach Claire, open Claire, each common task, and the four default entrances that are not in the current four cells). If you select it, this cell will be replaced; those that are already in the other cells will not be listed.
 - The lower line switches "Long press the capsule to speak directly".
 - Save the changes on the spot `setCapsuleSlots`.
 

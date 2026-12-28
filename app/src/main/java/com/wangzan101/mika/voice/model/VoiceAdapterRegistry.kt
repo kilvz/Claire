@@ -64,8 +64,8 @@ class VoiceAdapterRegistry(
     }
 
     /**
-     * 一种实时协议的连接实现,不经目录里的模型:旧档案库那条路、以及要自己处理原始连接错误的调用方
-     * (应用内语音通话、语音交代任务)按档案上的协议从这里取,不自己挑哪一家的客户端。
+     * Connection implementation for one realtime protocol, bypassing the models in the catalog: the legacy archive path, and callers that handle raw connection errors themselves
+     * (in-app voice calls, voice task dispatch) take it from here by the protocol on the archive, instead of picking a provider's client themselves.
      */
     fun realtimeProvider(protocol: RealtimeProtocol): CallRealtimeProvider =
         realtime[protocol]?.provider

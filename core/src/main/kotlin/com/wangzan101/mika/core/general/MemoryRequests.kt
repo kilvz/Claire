@@ -447,7 +447,7 @@ internal object MemoryRequests {
         ),
     )
 
-    // ئۇيغۇرچە(阿拉伯字母和拉丁字母 ULY 两种写法都认):ئەستە تۇت、ئېسىڭدە تۇت、خاتىرىلەپ قوي、ساقلاپ قوي、ئۇنتۇپ قالما。「ئېسىڭدىمۇ؟」是问它记不记得
+    // Uyghur (both Arabic script and Latin ULY spellings are recognized):ئەستە تۇت、ئېسىڭدە تۇت、خاتىرىلەپ قوي、ساقلاپ قوي、ئۇنتۇپ قالما。「ئېسىڭدىمۇ؟」asks whether it remembers
     private val ug = Phrases(
         languages = listOf("ug"),
         prepare = { it.lowercase() },

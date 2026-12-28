@@ -54,5 +54,5 @@
     <string name="skills_imported">Импортирован</string>
     <string name="skill_builtin_name">Встроенный навык с таким названием уже есть. Переименуйте и попробуйте снова.</string>
     <string name="skill_draft_pending">Черновик с таким названием уже ждёт проверки. Сначала разберитесь с ним.</string>
-    <string name="skills_teach_sub">Сделайте один раз на телефоне — Mika выучит это как навык</string>
+    <string name="skills_teach_sub">Сделайте один раз на телефоне — Claire выучит это как навык</string>
 </resources>

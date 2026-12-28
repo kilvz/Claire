@@ -44,8 +44,8 @@ class KeyPoolManager(
 
     private val _rejected = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
     /**
-     * 各服务商池里被上游拒绝过(401/403,标了 [KeyStatus.Exhausted])、不再参与轮换的密钥(服务商 id → 密钥),
-     * 界面据此标出是哪把;限流冷却中的密钥会自己回来,不在这里。
+     * Keys in each provider pool that upstream rejected (401/403, marked [KeyStatus.Exhausted]) and that no longer take part in rotation (provider id → key),
+     * the UI uses this to mark which key it is; keys in rate-limit cooldown come back on their own and are not listed here.
      */
     val rejected: StateFlow<Map<String, Set<String>>> = _rejected.asStateFlow()
 
@@ -180,8 +180,8 @@ class KeyPoolManager(
     }
 
     /**
-     * 这把密钥刚用成功了:上游认它,之前被标成被拒绝(401/403)或还在冷却的,恢复成 [KeyStatus.Active] 重新参与轮换。
-     * 池里没有可用密钥时请求会落回被标过的那把,用成功了就不该还挂着「被拒绝」。
+     * This key just succeeded: upstream accepts it, so if it was marked rejected (401/403) or still cooling down, restore it to [KeyStatus.Active] to rejoin rotation.
+     * When the pool has no usable key, requests fall back to the marked one; if it succeeds, it shouldn't still be flagged as rejected.
      */
     @Synchronized
     fun recordSuccess(providerId: String, key: String) {
@@ -195,7 +195,7 @@ class KeyPoolManager(
         if (wasRejected) publish()
     }
 
-    /** 这个池的密钥结果记账:被拒按状态冷却或耗尽,用成功了恢复成可用。所有走密钥池的请求都经它记账。 */
+    /** Ledger of this pool's key outcomes: rejections cool down or exhaust by status, success restores to usable. Every request through the key pool is recorded here. */
     fun ledger(providerId: String): KeyLedger = object : KeyLedger {
         override fun rejected(key: String, retryAfterMs: Long?, status: Int) = markRejected(providerId, key, status, retryAfterMs)
         override fun accepted(key: String) = recordSuccess(providerId, key)
@@ -230,7 +230,7 @@ class KeyPoolManager(
         publish()
     }
 
-    /** 让 [providerId] 下被上游拒绝过的密钥重新参与轮换:轮到它时再试一次,又被拒就再标回去。 */
+    /** Let keys rejected by upstream under [providerId] rejoin rotation: try again when their turn comes, and mark them back if rejected again. */
     @Synchronized
     fun reactivate(providerId: String) {
         val pool = providerPools[providerId] ?: return
@@ -241,7 +241,7 @@ class KeyPoolManager(
         publish()
     }
 
-    /** 把各池里被拒绝的密钥交给 [rejected] 的订阅者;和上次一样时不算一次更新。 */
+    /** Hand each pool's rejected keys to [rejected] subscribers; identical to last time doesn't count as an update. */
     private fun publish() {
         _rejected.value = buildMap {
             providerPools.forEach { (id, pool) ->

@@ -36,8 +36,8 @@ interface TriggerOutcomes {
  * "run interrupted" and write it into the conversation. Two entry points: [recover] after a process restart (called on both App start and
  * task-service start, runs only once per process with later calls doing nothing; the App comes up before any service in the process,
  * so on the first call no run newly started by this process can be misjudged), and [settleInterrupted] when the task service is destroyed but the process is still alive. **Never resumes a run mid-way**: the screen state can't be restored.
- * [recover] 第一次调用时还会撤掉上一个进程留在通知栏、已经没人接的通知([clearStaleNotices],见 `TaskService.clearStaleAttention`):
- * 不管是 App 启动还是任务服务启动,进程里做运行善后都经过这里,以后加新入口也不会漏。
+ * On its first call, [recover] also clears notices left in the notification bar by the previous process that nobody is handling anymore ([clearStaleNotices], see `TaskService.clearStaleAttention`):
+ * Whether it's App start or task-service start, run cleanup in the process goes through here, so new entry points added later won't be missed.
  *
  * "Already told" needs no separate field: it is read from the delivery ledger. A run without a reply has a notice recorded under `interrupted:<run>`, and a run in an unknown state or with a failed delivery has the corresponding notice;
  * once a record exists it is skipped. A run whose reply was delivered moves straight to Ended. So both entry points and repeated calls only report once.
@@ -61,8 +61,8 @@ class RunRecovery(
     /** The marking is done synchronously here (runs started afterwards are not touched); the cleanup then runs slowly in [scope]. Returns the runs marked as interrupted this time, empty when it isn't the first call. */
     fun recover(live: Set<RunId> = emptySet()): List<StoredRun> {
         if (!done.compareAndSet(false, true)) return emptyList()
-        // 定时任务还在排队、一次都没开始执行的不算中断(见 RunStore.interruptUnfinished),也不写「中断」「结果待确认」的提示;
-        // 定时一侧会把它的时段重新派发(见 TriggerRuntime 的窗口恢复)。
+        // A scheduled task still queued and never started doesn't count as interrupted (see RunStore.interruptUnfinished), and no "interrupted" or "result pending confirmation" notice is written;
+        // The scheduled side re-dispatches its slot (see window recovery in TriggerRuntime).
         val interrupted = store.interruptUnfinished(live)
         runCatching(clearStaleNotices)
         settleInterrupted()
@@ -152,15 +152,15 @@ class RunRecovery(
         internal const val INTERRUPTED_RUN_PREFIX = "interrupted:"
         internal fun interruptedNotice(runId: String) = INTERRUPTED_RUN_PREFIX + runId
 
-        /** [run] 善后时可能要查的送达记录：结果本身（两种编号）和三种提示。 */
+        /** Delivery records that may be checked when settling [run]: the result itself (both ids) and the three notices. */
         internal fun receiptsOf(run: StoredRun): Set<String> {
             val result = run.deliveryId ?: "result:${run.id.value}"
             return setOf(result, "result:${run.id.value}", uncertainNotice(result), failedNotice(result), interruptedNotice(run.id.value))
         }
 
         /**
-         * 送达账本只留最近的有结果的记录；还没了结（不是 [RunPhase.Ended]）的运行善后时要查的记录不能跟着被裁掉，
-         * 否则下一次善后以为还没告知过，把结果不明的结果再发一遍。账本裁剪时留着这些。
+         * The delivery ledger keeps only recent records that have a result; records a run that isn't settled yet (not [RunPhase.Ended]) needs to check during cleanup must not be trimmed along with them,
+         * otherwise the next cleanup thinks it hasn't been told yet and sends the uncertain result again. Keep these when trimming the ledger.
          */
         fun receiptsToKeep(runs: List<StoredRun>): Set<String> =
             runs.filter { it.phase != RunPhase.Ended }.flatMapTo(mutableSetOf()) { receiptsOf(it) }

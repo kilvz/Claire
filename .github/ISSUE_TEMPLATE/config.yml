@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: FAQ / FAQ
-    url: https://github.com/wangzan101/Mika/blob/main/docs/faq.md
+    url: https://github.com/kilvz/Claire/blob/main/docs/faq.md
     about: Install、pair、Model、Please read here first for frequently asked questions about channels. / Common questions about install, pairing, models and channels
   - name: Instructions for use / Setup guide
-    url: https://github.com/wangzan101/Mika/blob/main/docs/setup-guide.md
+    url: https://github.com/kilvz/Claire/blob/main/docs/setup-guide.md
     about: Complete steps from installation to first run of the task / Step-by-step from install to the first task

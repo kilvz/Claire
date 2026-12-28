@@ -20,7 +20,7 @@ internal fun canRetryAt(exchanges: List<Exchange>, turn: Int, blocked: Boolean):
 private fun turnOf(key: String, prefix: String): Int? =
     if (key.startsWith(prefix)) key.removePrefix(prefix).toIntOrNull() else null
 
-/** 只认这条回答自己的完成状态，后面还有任务在跑也能读。 */
+/** Only trusts this reply's own completion status, so it can be read even while later tasks are still running. */
 internal fun readableReply(exchanges: List<Exchange>, key: String): Boolean {
     val turn = turnOf(key, "r") ?: return false
     val done = exchanges.getOrNull(turn)?.status as? ExchangeStatus.Done ?: return false
@@ -84,8 +84,8 @@ internal data class EditableMessageParts(
     fun canSave(newWords: String): Boolean = newWords.trim().isNotEmpty() || hasNonTextPayload
 
     /**
-     * 编辑界面把引用放在待发列表里(可以写批注、可以有多段):按 [QuoteMessage.compose] 的多段写法拼回,
-     * 存下的话才读得回来;只有一段、没有批注时和单条的写法逐字节一致。
+     * The edit screen keeps quotes in the pending list (annotations allowed, multiple segments allowed): reassemble them using the multi-segment form of [QuoteMessage.compose],
+     * so the saved text can be read back; with a single segment and no annotation it is byte-identical to the single-quote form.
      */
     fun compose(newWords: String, newQuotes: QuoteMessage.Quotes?): String {
         var body = screens.foldRight(PageValues.plain(newWords).trim()) { id, acc -> UserScreenMessage.compose(id, acc) }

@@ -142,7 +142,7 @@ internal fun rememberCallVoiceBriefing(
                         else controller.start(key, credentials,
                             RealtimeSessionConfig(protocol = capturedProfile.protocol, speaker = capturedProfile.speaker, model = capturedProfile.model), initial.getOrNull(), valid) { brief ->
                             if (valid()) {
-                                // 口述交代整理出的任务不带类别:沿用套用模板时带上的那个
+                                // Tasks distilled from the spoken briefing carry no category: reuse the one from the applied template
                                 draft.fill(number, if (brief.scene.isEmpty()) brief.copy(scene = draft.scene) else brief)
                                 draft.simOverride = simId
                                 open = false

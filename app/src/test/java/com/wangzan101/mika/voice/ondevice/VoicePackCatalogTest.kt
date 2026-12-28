@@ -1,5 +1,6 @@
 package com.wangzan101.mika.voice.ondevice
 
+import com.wangzan101.mika.i18n.AppLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

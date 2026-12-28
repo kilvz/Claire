@@ -46,12 +46,12 @@ internal fun ShellService.inject(event: InputEvent, displayId: Int, waitForFinis
     false
 }
 
-/** 按键投递成功:记下,Mika 问起按键为什么失败时据此回答([KeyInjection])。 */
+/** Key injection succeeded: record it, so Claire can answer when asked why key injection failed ([KeyInjection]). */
 internal fun ShellService.keyInjected(event: InputEvent) {
     if (event is KeyEvent) keyInjectResult = KeyInjection.OK
 }
 
-/** 按键被系统以缺权限拒绝(没有 INJECT_EVENTS,#1107):记下。别的失败(焦点不对、事件无效)不改记录。 */
+/** Key was refused by the system for missing permission (no INJECT_EVENTS, #1107): record it. Other failures (wrong focus, invalid event) leave the record unchanged. */
 internal fun ShellService.keyRefused(event: InputEvent, t: Throwable) {
     if (event is KeyEvent && ShellService.deniedByPermission(t)) keyInjectResult = KeyInjection.DENIED
 }
@@ -117,10 +117,10 @@ internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
     return ok
 }
 
-/** 最后一级:`input keyevent` 子进程。它同样要 INJECT_EVENTS,被拒时输出里带 SecurityException。 */
+/** Last resort: the `input keyevent` subprocess. It also needs INJECT_EVENTS; when refused, the output contains SecurityException. */
 internal fun ShellService.inputKeyevent(displayId: Int, keyCode: Int): Boolean {
     val (code, output) = sh("input", "-d", "$displayId", "keyevent", "$keyCode")
-    // 有的版本被拒时退出码仍是 0,先看输出
+    // Some versions still exit with code 0 when refused, so check the output first
     if (output.contains("SecurityException") || output.contains("INJECT_EVENTS")) {
         keyInjectResult = KeyInjection.DENIED
         return false
@@ -201,7 +201,7 @@ internal fun ShellService.sendTap(displayId: Int, x: Int, y: Int): Boolean {
         down.source = InputDevice.SOURCE_TOUCHSCREEN
         up.source = InputDevice.SOURCE_TOUCHSCREEN
         if (!inject(down, displayId)) return exec("input", "-d", "$displayId", "tap", "$x", "$y") == 0
-        // Boolean 接口只有按下前的拒收能报 false。按下后丢了抬起,交给调用方按结果未知处理。
+        // The Boolean API can only report false for rejection before the press. If the release is lost after the press, the caller treats the result as unknown.
         check(inject(up, displayId) || inject(up, displayId)) { "Tap release unconfirmed" }
         true
     } finally {
@@ -306,7 +306,7 @@ internal fun ShellService.sendTouchEvent(
         0,
     ) ?: return false
     return try {
-        // 抬手和取消在交还前处理完，移动事件继续异步投递。
+        // Up and cancel are handled before returning; move events keep being delivered asynchronously.
         inject(ev, displayId, waitForFinish = masked == MotionEvent.ACTION_UP || masked == MotionEvent.ACTION_CANCEL)
     } finally {
         ev.recycle()

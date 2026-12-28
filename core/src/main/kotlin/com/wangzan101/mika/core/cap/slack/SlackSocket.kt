@@ -37,7 +37,7 @@ class SlackSocket(
     /**[onEvent] first records the received message and then returns; time-consuming processing is scheduled separately by the caller to avoid delay in confirmation. No confirmation is given when an error is thrown, and Slack will try again.*/
     suspend fun runSession(
         socketUrl: String,
-        /** 也收频道里 @机器人 的事件(app_mention);群聊开关关着时只收私信。 */
+        /** Also receives @bot events in channels (app_mention); when the group chat switch is off, only DMs are received. */
         includeMentions: Boolean = false,
         onEvent: suspend (Event) -> Unit,
     ) = withContext(Dispatchers.IO) {
@@ -107,8 +107,8 @@ class SlackSocket(
     }
 
     /**
-     * 私信里的消息(message.im),以及 [includeMentions] 时频道里 @机器人 的消息(app_mention)。
-     * 频道里的普通消息事件(用户自己多订了 message.channels 时会来)一概不要:@ 到的那条已经作为 app_mention 来过。
+     * Messages in DMs (message.im), and, when [includeMentions] is set, @bot messages in channels (app_mention).
+     * Plain message events in channels (which arrive if the user subscribed to message.channels as well) are ignored entirely: the @-mentioned one already arrived as app_mention.
      */
     private fun messageOf(envelope: JsonObject, includeMentions: Boolean): SlackMessage? {
         val payload = envelope["payload"] as? JsonObject ?: return null

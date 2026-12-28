@@ -19,13 +19,13 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * 两套内置模型均在本机运行；同一帧并行识别，完成后才释放位图。两套都出错时抛异常(不当成没字)。
- * 界面语言是维吾尔语时再加一套认阿拉伯字母的([ArabicScriptOcr]);它出错或没装上都不影响另外两套。
+ * Both built-in models run on-device; the same frame is recognized in parallel, and the bitmap is released only after both finish. If both fail, throw an exception (do not treat it as no text).
+ * When the UI language is Uyghur, add one more that recognizes Arabic script ([ArabicScriptOcr]); if it fails or isn't installed, the other two are unaffected.
  */
 internal object PhoneOcr {
     private const val TAG = "PhoneOcr"
 
-    /** App 启动时装上;没装(测试、别的进程)就只有两套内置模型。 */
+    /** Installed at app startup; if not installed (tests, other processes) only the two built-in models are available. */
     @Volatile var arabicScript: ArabicScriptOcr? = null
     private val arabicThread by lazy { Executors.newSingleThreadExecutor { Thread(it, "arabic-ocr").apply { isDaemon = true } } }
 

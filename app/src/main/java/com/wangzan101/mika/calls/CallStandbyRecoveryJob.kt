@@ -35,7 +35,7 @@ class CallStandbyRecoveryJob : JobService() {
 
         /**
          * Keeps the job scheduled while the owner's grant stands. Battery and notification permission
-         * are checked when it runs, so a permission that comes back re-arms standby without opening Mika.
+         * are checked when it runs, so a permission that comes back re-arms standby without opening Claire.
          */
         internal fun reconcile(context: Context, authorized: Boolean) {
             runCatching {
@@ -52,7 +52,7 @@ class CallStandbyRecoveryJob : JobService() {
             }.onFailure { MikaLog.w("CallStandby", "Could not configure the standby recovery job", it) }
         }
 
-        /** The owner opened Mika (and any full exit was lifted): the schedule follows the stored grant again. */
+        /** The owner opened Claire (and any full exit was lifted): the schedule follows the stored grant again. */
         internal fun onOwnerOpenedApp(app: MikaApp) {
             // Only bring the call runtime up for owners who granted standby at some point.
             if (CallSettings.hasStoredStandbyAuthorization(app)) app.calls.refreshStandbyRecovery()

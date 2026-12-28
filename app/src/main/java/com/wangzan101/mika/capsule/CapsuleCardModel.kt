@@ -74,7 +74,7 @@ sealed interface CardContent {
     data class Takeover(val need: String, val body: String, val queueLine: String?, val canTakeOver: Boolean) : CardContent
 
     /** Ask you to approve a single paid action (approval covers this one time only): same wording and identifier [key] as the confirmation card on the chat page. */
-    /** [taskWide] 时多给「这次任务内同类都允许」。 */
+    /** When [taskWide], additionally offer "allow all of this kind within this task". */
     data class Confirm(val title: String, val body: String, val key: Int, val taskWide: Boolean = false) : CardContent
 
     /** Claire asks you something: if [options] are given they are listed as buttons; answering without options means typing inside Claire (input in the card is a later step). */

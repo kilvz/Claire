@@ -98,7 +98,7 @@
 
     <!-- Sign in with ChatGPT -->
     <string name="chatgpt_use_plan_title">ChatGPT planınızı kullanın</string>
-    <string name="chatgpt_use_plan_body">ChatGPT Go / Plus / Pro / Business planınızdaki kullanımı kullanır. Mika ek ücret almaz.</string>
+    <string name="chatgpt_use_plan_body">ChatGPT Go / Plus / Pro / Business planınızdaki kullanımı kullanır. Claire ek ücret almaz.</string>
     <string name="chatgpt_continue">ChatGPT ile devam et</string>
     <string name="chatgpt_waiting">Tarayıcınızda oturumu bitirin, sonra Claire\'ya dönün.</string>
     <string name="chatgpt_welcome_title">ChatGPT planınızı kullanıyorsunuz</string>
@@ -119,7 +119,7 @@
     <string name="chatgpt_fail_region">OpenAI, ağınızın bulunduğu bölgeyi desteklemiyor. Başka bir ağ deneyin.</string>
     <string name="chatgpt_fail_blocked">OpenAI\'nın koruması isteği engelledi. Başka bir ağ deneyin veya daha sonra tekrar deneyin.</string>
     <string name="chatgpt_fail_id_token">ChatGPT hesabınız doğrulanamadı. Lütfen tekrar deneyin.</string>
-    <string name="chatgpt_fail_no_plan">Mika\'nın ChatGPT planınızı kullanmasına izin verilmedi. Tekrar oturum açın ve plan kullanımına izin verin (Go / Plus / Pro / Business gerekir). ChatGPT Business’ta ayrıca çalışma alanı yöneticisinin planın diğer uygulamalarda kullanılmasına izin vermesi gerekir (yönetim konsolu › External access).</string>
+    <string name="chatgpt_fail_no_plan">Claire\'nın ChatGPT planınızı kullanmasına izin verilmedi. Tekrar oturum açın ve plan kullanımına izin verin (Go / Plus / Pro / Business gerekir). ChatGPT Business’ta ayrıca çalışma alanı yöneticisinin planın diğer uygulamalarda kullanılmasına izin vermesi gerekir (yönetim konsolu › External access).</string>
     <string name="chatgpt_fail_network">ChatGPT\'ye ulaşılamadı. Ağınızı kontrol edip tekrar deneyin.</string>
     <string name="chatgpt_page_title">Claire</string>
     <string name="chatgpt_page_done">Oturum açıldı. Claire\'ya dönün.</string>
@@ -209,10 +209,10 @@
     <string name="voice_speed">Hız</string>
     <string name="voice_auto_read">Her yanıtı sesli oku</string>
     <string name="voice_speak_tool">Claire\'nın kendi kendine konuşmasına izin ver</string>
-    <string name="read_aloud_hint">Mika\'nın yanıtları okurken kullandığı ses.</string>
-    <string name="read_aloud_off_note">Mika yanıtları okumaz, kendi kendine de konuşmaz</string>
+    <string name="read_aloud_hint">Claire\'nın yanıtları okurken kullandığı ses.</string>
+    <string name="read_aloud_off_note">Claire yanıtları okumaz, kendi kendine de konuşmaz</string>
     <string name="voice_system_tts">Sistem metin okuma</string>
-    <string name="voice_speak_tool_note">Mika gerekli gördüğünde kendisi konuşur</string>
+    <string name="voice_speak_tool_note">Claire gerekli gördüğünde kendisi konuşur</string>
     <string name="read_aloud_when">Ne zaman okunsun</string>
     <string name="voice_try_reading">Okunuyor…</string>
     <string name="voice_test">Bir test cümlesi söyle</string>
@@ -228,9 +228,9 @@
     <string name="tool_audio_save">Sesi kaydet</string>
     <string name="tool_share_audio">Sesi uygulamaya paylaş</string>
     <string name="tool_audio_transcribe">Sesi yazıya dök</string>
-    <string name="image_hint">Görsel oluşturabilen bir model seçin; Mika sohbette görsel oluşturabilsin. Görseller o sohbetin çalışma alanında kalır.</string>
+    <string name="image_hint">Görsel oluşturabilen bir model seçin; Claire sohbette görsel oluşturabilsin. Görseller o sohbetin çalışma alanında kalır.</string>
     <string name="image_none">Kullanma</string>
-    <string name="image_none_sub">Mika görsel oluşturmaz</string>
+    <string name="image_none_sub">Claire görsel oluşturmaz</string>
     <string name="image_service_delete">Bu görsel hizmetini sil</string>
     <string name="image_test_failed">Test başarısız: %1$s</string>
     <string name="role_image">Görsel modeli</string>
@@ -276,7 +276,7 @@
     <string name="models_group_used_by">%1$s olarak kullanılıyor</string>
     <string name="models_group_vision_needs_eyes">Bir görüntü grubu, görüntüleri görebilen en az bir model içermelidir.</string>
     <string name="models_groups">Model grupları</string>
-    <string name="model_not_chat_capable">Mika bu modeli sohbet için kullanamaz.</string>
+    <string name="model_not_chat_capable">Claire bu modeli sohbet için kullanamaz.</string>
     <string name="role_video">Video modeli</string>
     <string name="tool_share_video">Videoyu uygulamayla paylaş</string>
     <string name="tool_video_frames">Videoya bak</string>
@@ -284,9 +284,9 @@
     <string name="tool_video_info">Video bilgisi</string>
     <string name="tool_video_save">Videoyu kaydet</string>
     <string name="video_choice_stale">Daha önce seçtiğiniz hizmet artık video oluşturamıyor (kaldırıldı veya adresi değişti). Aşağıdan yeniden seçin; o zamana kadar Claire video oluşturmaz.</string>
-    <string name="video_hint">Video oluşturabilen bir model seçin; Mika anlattığınızdan kısa bir video yapsın. Süreyi ve oranı sohbette söyleyin; her video sağlayıcı tarafından ücretlendirilir.</string>
+    <string name="video_hint">Video oluşturabilen bir model seçin; Claire anlattığınızdan kısa bir video yapsın. Süreyi ve oranı sohbette söyleyin; her video sağlayıcı tarafından ücretlendirilir.</string>
     <string name="video_none">Kullanma</string>
-    <string name="video_none_sub">Mika video oluşturmaz</string>
+    <string name="video_none_sub">Claire video oluşturmaz</string>
     <string name="video_service_delete">Bu video hizmetini sil</string>
     <string name="video_test_failed">Test başarısız: %1$s</string>
     <string name="video_test_no_key">kullanılabilir API Key yok</string>
@@ -311,7 +311,7 @@
     <string name="models_advanced_sub">Hafif model, düşünme çabası, yedek modeller ve daha fazlası</string>
     <string name="models_advanced_run">Modeller nasıl çalışır</string>
     <string name="models_advanced_failover">Model başarısız olursa</string>
-    <string name="models_advanced_note">Burada hiçbir şeyi değiştirmeden de Mika sorunsuz çalışır.</string>
+    <string name="models_advanced_note">Burada hiçbir şeyi değiştirmeden de Claire sorunsuz çalışır.</string>
     <string name="models_advanced_reasoning">Düşünme çabası</string>
     <string name="models_group_web">İnternet</string>
     <string name="image_try">Dene</string>
@@ -323,4 +323,13 @@
     <string name="image_none_connected">Bağlı sağlayıcılarınızdan hiçbiri henüz görsel oluşturamıyor.</string>
     <string name="video_none_connected">Bağlı sağlayıcılarınızdan hiçbiri henüz video oluşturamıyor.</string>
     <string name="media_add_provider_sub">Dizini “%1$s” süzgeciyle açar</string>
+    <string name="signin_row_opencode">OpenCode Go aboneliğinizi kullanır</string>
+<string name="account_manage_opencode">OpenCode Konsolunu Aç</string>
+<string name="account_signed_in_note_opencode">OpenCode Go aboneliğinizi kullanma. Kullanım bu hesaptaki diğer müşterilerle paylaşılır. Oturum açma ayrıntıları bu telefonda şifrelenmiş olarak saklanır.</string>
+<string name="account_signed_out_note_opencode">Bu telefonda oturum kapatıldı. Bu cihazı OpenCode Konsolu\'ndan da kaldırabilirsiniz. Model seçimleri saklıdır.</string>
+<string name="signin_opencode_body">OpenCode Go aboneliğinizle Claire\'de OpenCode Go modellerini kullanın. Oturum açma OpenCode\'un sayfasında gerçekleşir; istekler doğrudan OpenCode\'un çıkarım ağ geçidine gider.</string>
+<string name="signin_opencode_code_body">OpenCode onay sayfası açık. Oradaki kodun aşağıdaki kodla eşleşip eşleşmediğini kontrol edin ve onaylayın.</string>
+<string name="signin_opencode_note">Bu, OpenCode\'un genel komut satırında oturum açma özelliğini kullanır. Oturum açma ayrıntıları yalnızca bu telefonda şifrelenmiş olarak saklanır ve hiçbir zaman günlüklere yazılmaz.</string>
+<string name="signin_opencode_starting">OpenCode onay sayfası açılıyor…</string>
+<string name="signin_opencode_title">OpenCode Go ile oturum açın</string>
 </resources>

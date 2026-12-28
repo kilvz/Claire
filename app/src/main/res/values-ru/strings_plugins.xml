@@ -49,7 +49,7 @@
     <string name="env_vars_overwrite_hint">Переменная с таким именем уже существует и будет заменена.</string>
     <string name="plugins_disclosure_title">Что умеет этот плагин</string>
     <string name="plugins_disclosure_prompt">Переписывает системную подсказку</string>
-    <string name="plugins_disclosure_reads">Его скрипты работают от имени Mika: они могут читать ваши разговоры, память и ключи моделей и менять данные и настройки Mika. Оставляйте его, только если доверяете.</string>
+    <string name="plugins_disclosure_reads">Его скрипты работают от имени Claire: они могут читать ваши разговоры, память и ключи моделей и менять данные и настройки Claire. Оставляйте его, только если доверяете.</string>
     <string name="plugins_rules">Правила подсказки</string>
     <string name="plugins_rules_view">Просмотр</string>
     <string name="plugins_rules_restore">Восстановить по умолчанию</string>

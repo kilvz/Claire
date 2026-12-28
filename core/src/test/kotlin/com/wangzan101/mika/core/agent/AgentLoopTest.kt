@@ -621,7 +621,7 @@ class AgentLoopTest {
             script += tools(call("phone_observe"))
         }
         val r = loop(FakeModel(*script.toTypedArray())).run("t")
-        assertTrue("$r", r is TaskState.Failed && "连续 ${NewDataTracker.LIMIT} 次没有读到新数据" in r.reason)
+        assertTrue("$r", r is TaskState.Failed && "No new data was read ${NewDataTracker.LIMIT} times in a row" in r.reason)
     }
 
     @Test fun visibleButUnreadableTreeStopsAfterThreeNoEffectTaps() = runTest {

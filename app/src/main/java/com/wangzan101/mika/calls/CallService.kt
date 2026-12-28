@@ -24,7 +24,7 @@ internal fun callCompletedTitle(context: Context, number: String?, direction: Ca
     return "${context.getString(titleRes)} · $caller"
 }
 
-/** 通话总结的短文:通知和推到机主渠道用同一份。 */
+/** Short text of the call summary: the same one is used for the notification and for pushing to the owner's channel. */
 internal fun callSummaryText(context: Context, value: CallSummary): String? = buildList {
     value.purpose?.takeIf(String::isNotBlank)?.let { add("${context.getString(R.string.calls_summary_purpose)}: $it") }
     value.highlights.take(3).forEach { add("• $it") }
@@ -153,11 +153,11 @@ internal class CallNotifications(private val context: Context) {
         }
     }
 
-    /** 第一通 AI 接打的电话结束后问一次「双方声音正常吗？」,两个按钮回到 [CallNotificationAction];点开看这通电话的记录。 */
+    /** After the first AI-handled call ends, ask once "Is the audio fine on both sides?"; the two buttons return to [CallNotificationAction]; tapping opens the record of this call. */
     fun audioCheck(callId: String) {
         runCatching {
             val notificationManager = manager ?: return@runCatching
-            ready() // 用通话结束通知的频道;建频道顺带在这里
+            ready() // Use the call-ended notification channel; channel creation happens here too
             fun answer(ok: Boolean): Notification.Action {
                 val intent = Intent(context, CallNotificationAction::class.java).setAction(ACTION_AUDIO_CHECK)
                     .setData(Uri.fromParts(AUDIO_CHECK_SCHEME, if (ok) AUDIO_OK else AUDIO_BAD, null))
@@ -183,7 +183,7 @@ internal class CallNotifications(private val context: Context) {
         }
     }
 
-    /** 回答过了:「正常」收起通知;「不正常」换成一句已关掉自动接听,过一会儿自己消失。 */
+    /** Answered: "normal" dismisses the notification; "abnormal" replaces it with a line saying auto-answer is off, which disappears on its own after a while. */
     fun audioCheckAnswered(turnedOff: Boolean) {
         runCatching {
             val notificationManager = manager ?: return@runCatching

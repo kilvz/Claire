@@ -99,7 +99,7 @@ class WechatChannel(
                 messageId, peer, content.text,
                 ownImages = content.images.isNotEmpty(),
                 otherAttachments = content.unsupported,
-                // 引用的那条可能是图(引用里直接带着,或之前收过记在账本里),先当有图去解析
+                // The quoted message may be an image (carried directly in the quote, or received earlier and recorded in the ledger); parse it as an image first
                 quotedImages = content.images.isEmpty() && content.references.isNotEmpty(),
                 quotesMessage = content.references.isNotEmpty(),
             )
@@ -108,7 +108,7 @@ class WechatChannel(
                 is InboundPlan.Images -> {
                     val images = resolveImages(content, peer, account)
                     if (images != null && images.isEmpty()) {
-                        // 引用的不是图:按文字收
+                        // The quote is not an image: receive it as text
                         if (content.text.isBlank()) return@forEach
                         store.journal(inbox.textEntry(inbound, plan.askId), account, sourceImages = emptyList())
                     } else try {

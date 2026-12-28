@@ -18,7 +18,7 @@ private val APP_KINDS = listOf(
 )
 
 /**
- * 内置知识 + [learnedNotes]:Mika 自学的 App 知识补充,按条目名附在对应条目正文后面并标明试用中还是已核实。
+ * Bundled knowledge + [learnedNotes]: app knowledge supplements self-learned by Claire, appended after the corresponding entry's body by entry name and marked as trial or verified.
  * Matching is deterministic string matching and does not call a model.
  */
 class KnowledgeStore(private val bundled: List<KnowledgeEntry>, learnedNotes: Map<String, LearnedNote> = emptyMap()) {
@@ -29,7 +29,7 @@ class KnowledgeStore(private val bundled: List<KnowledgeEntry>, learnedNotes: Ma
             trial = learned.trial)
     }
 
-    /** 条目 [name] 的内置正文本身(不带自学补充);起草自学补充时拿它当「现有的说明」。 */
+    /** The built-in body of entry [name] itself (without self-learned supplements); used as the "existing description" when drafting a self-learned supplement. */
     fun builtIn(name: String): String? = bundled.firstOrNull { it.name == name && it.body != null }?.body
 
     private fun pick(c: List<KnowledgeEntry>): KnowledgeEntry? = c.firstOrNull { it.body != null } ?: c.firstOrNull()

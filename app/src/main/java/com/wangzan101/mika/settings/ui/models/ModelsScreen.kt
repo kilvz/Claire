@@ -79,8 +79,8 @@ internal fun Page(title: String, onBack: () -> Unit, content: @Composable () -> 
 }
 
 /**
- * 用途一行,和设置里别的行一个样子:标题是用途。选了具体模型时模型名写在标题下(长名字也放得下);
- * 选的是「不用」「用主模型」这类选项时写在右边当值,标题下是补充说明。
+ * One row per role, same look as the other rows in settings: the title is the role. When a concrete model is chosen, the model name goes under the title (long names fit too);
+ * when an option like "None" or "Use main model" is chosen, it goes on the right as the value, with a note under the title.
  */
 @Composable
 internal fun RoleCard(icon: ImageVector, label: String, line: ModelsCopy.RoleLine, first: Boolean = false, tag: String, onClick: () -> Unit) {

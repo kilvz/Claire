@@ -38,8 +38,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 /**
- * 上手时的服务商一组。还没有服务商:「添加服务商」目录直接摊在这里,点一家进它的填 Key 页;
- * 接好以后:每家一行(写明在给哪些用途干活),加「添加服务商」(打开目录)。
+ * The providers group for getting started. With no providers yet: the "Add provider" catalog is laid out right here; tap one to open its key entry page;
+ * Once connected: one row per provider (stating which purposes it serves), plus "Add provider" (opens the catalog).
  */
 @Composable
 internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
@@ -51,7 +51,7 @@ internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
     GroupCard {
         ui.providers.forEachIndexed { i, p ->
             val line = if (ui.signedOut(p)) ModelsCopy.CHATGPT_SIGNED_OUT else ModelsCopy.providerLine(p, ui)
-            // 有用着却没试通过的模型、或跳过测试存下且已经在用:这一行就提醒「没测试通过」
+            // A model in use that hasn't passed a test, or one saved with tests skipped and already in use: this row warns "not verified"
             val warning = ModelsCopy.UNVERIFIED.takeIf {
                 ui.unverified(p).isNotEmpty() || (ui.untested(p) && ui.rolesOf(p).isNotEmpty())
             }
@@ -85,10 +85,10 @@ internal fun ProbeNote(ui: ModelSetupUi, actions: ModelSetupActions) {
     }
 }
 
-/** 模型页上列出来的用途:主模型、看图模型。轻量模型不设也照常工作(跟主模型),收在「高级设置」里。 */
+/** Purposes listed on the models page: main model, vision model. The lightweight model works fine unset (follows the main model), so it lives in "Advanced settings". */
 internal val PAGE_ROLES = listOf(ModelRole.Main, ModelRole.Vision)
 
-/** 对话和声音模型共用一组用途卡。思考强度、上下文这些调法在「高级设置」([AdvancedModelsContent])。 */
+/** Chat and voice models share one set of purpose cards. Tuning like thinking effort and context lives in "Advanced settings" ([AdvancedModelsContent]). */
 @Composable
 internal fun RolesSection(ui: ModelSetupUi, onPick: (ModelRole) -> Unit,
     onVoice: (() -> Unit)? = null, voiceChoice: VoiceChoice? = null,
@@ -109,8 +109,8 @@ internal fun RolesSection(ui: ModelSetupUi, onPick: (ModelRole) -> Unit,
 }
 
 /**
- * 模型 › 高级设置:不设也能正常用的调法都在这里——轻量模型、各用途的思考强度和上下文、出错时换谁、决策模型。
- * 每一项点进去还是原来那个页面或对话框。
+ * Models › Advanced settings: all the tuning that works fine unset lives here — lightweight model, thinking effort and context per purpose, who to switch to on error, decision model.
+ * Tapping each item still opens the same page or dialog as before.
  */
 @Composable
 internal fun AdvancedModelsContent(ui: ModelSetupUi, actions: ModelSetupActions) {
@@ -148,7 +148,7 @@ internal fun AdvancedModelsContent(ui: ModelSetupUi, actions: ModelSetupActions)
     FooterNote(stringResource(R.string.models_advanced_note))
 }
 
-/** 模型页上的「网页搜索」一行:右边写开没开、用的哪家;页面本身在设置里([com.wangzan101.mika.settings.ui.SettingsPage.WebSearch])。 */
+/** The "Web search" row on the models page: the right side shows on/off and which provider; the page itself is in settings ([com.wangzan101.mika.settings.ui.SettingsPage.WebSearch]). */
 @Composable
 internal fun WebSearchSection(onOpen: (() -> Unit)?) {
     if (onOpen == null) return
@@ -168,7 +168,7 @@ internal fun WebSearchSection(onOpen: (() -> Unit)?) {
     }
 }
 
-/** 语音转文字独立设置。 */
+/** Standalone speech-to-text settings. */
 @Composable
 internal fun SpeechSection(ui: ModelSetupUi, onSpeech: (() -> Unit)?) {
     if (onSpeech == null) return
@@ -180,7 +180,7 @@ internal fun SpeechSection(ui: ModelSetupUi, onSpeech: (() -> Unit)?) {
     }
 }
 
-/** 「生成」一组:图片模型、视频模型各一行,右边写用的哪个模型;没选是「未设置」,选了但关着是「已关闭」。 */
+/** The "Generate" group: one row each for image model and video model, showing the model in use on the right; "Not set" if none chosen, "Off" if chosen but disabled. */
 @Composable
 internal fun GenerateSection(onImage: (() -> Unit)?, onVideo: (() -> Unit)?) {
     if (onImage == null && onVideo == null) return

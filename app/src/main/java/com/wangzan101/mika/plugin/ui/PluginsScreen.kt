@@ -48,7 +48,7 @@ import java.io.File
 fun PluginsScreen(
     registry: PluginRegistry,
     onBack: () -> Unit,
-    /** 环境变量只给插件脚本和提示词钩子用,入口放在这页;为空时不显示这一行。 */
+    /** Environment variables are only for plugin scripts and prompt hooks; the entry lives on this page; when empty, this row is hidden. */
     envVarCount: Int? = null,
     onOpenEnvVars: () -> Unit = {},
 ) {
@@ -89,7 +89,7 @@ fun PluginsScreen(
         )
     } else {
         PageScaffold(stringResource(R.string.plugins_title), onBack) {
-            // 风险只留一句;带脚本工具或会改写提示词的插件装好时另会弹出它能做什么
+            // Keep risk to one sentence; plugins with script tools or that rewrite prompts also show what they can do when installed
             GroupCard(note = stringResource(R.string.plugins_trust)) {
                 ListRow(
                     MikaIcons.Plus,

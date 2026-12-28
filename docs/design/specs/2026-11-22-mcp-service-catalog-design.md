@@ -180,7 +180,7 @@ Expected to touch:
 - All existing language resources, backup and restore.
 - JVM, UI, catalog integrity and real-service contract tests.
 
-不修改 inbound `McpRpc`、当时的 MCP 任务工具（后来换成了 `McpDeskTools`）或电脑连接权限策略。
+Do not modify inbound `McpRpc`, the MCP task tools of that time (later replaced by `McpDeskTools`), or the computer connection permission policy.
 
 ## Verification and acceptance
 

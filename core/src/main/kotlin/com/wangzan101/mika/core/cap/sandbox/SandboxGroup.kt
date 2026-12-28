@@ -72,7 +72,7 @@ internal object RunCommand : SandboxTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = o.argStr("command")
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) =
         // The command was written by the assistant itself: it goes in the provenance and is not treated as evidence; lines in the output that are verbatim text from the command (echo echoes) do not count either
-        listOfNotNull(res(r, "output")?.let { output("退出码 ${res(r, "exitCode")}:\n$it", Place.command("run_command「${o.argStr("command")?.takeWhole(200)}」"), o.argStr("command")) })
+        listOfNotNull(res(r, "output")?.let { output("Exit code ${res(r, "exitCode")}:\n$it", Place.command("run_command「${o.argStr("command")?.takeWhole(200)}」"), o.argStr("command")) })
 }
 
 internal object RunBundledScript : SandboxTool {
@@ -252,7 +252,7 @@ internal object SearchFiles : SandboxTool {
 
 internal object ShareFile : SandboxTool {
     override val verb = Verb.ShareFile
-    override val label = "交文件"
+    override val label = "Share file"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -261,7 +261,7 @@ internal object ShareFile : SandboxTool {
         mapOf(
             "path" to str("Sandbox path of the file under /workspace."),
             "name" to str("Optional file name to save as (default: the file's own name)."),
-            "download" to bool("true only when the user asks to save the file to the phone's Download/Mika folder (default false: it goes into this conversation)."),
+            "download" to bool("true only when the user asks to save the file to the phone's Download/Claire folder (default false: it goes into this conversation)."),
             "folderPath" to str("Optional destination /folders path for a UTF-8 text file up to 1 MiB, instead of handing the file over."),
             "expectedSha256" to str("Required when folderPath already exists; use sha256 from its latest read_file result."),
         ), listOf("path"))
@@ -269,7 +269,7 @@ internal object ShareFile : SandboxTool {
     override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { ws, _ -> shareFile(a, ws) }
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = o.argStr("path")
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) =
-        listOfNotNull(if (ok(r)) output(res(r, "savedAs")?.let { "share_file 已存到 $it" } ?: "share_file 已交给用户:${res(r, "shown")}") else null)
+        listOfNotNull(if (ok(r)) output(res(r, "savedAs")?.let { "share_file saved to $it" } ?: "share_file handed to user:${res(r, "shown")}") else null)
 }
 
 /** An observation produced by the sandbox: command output, file contents, paths written and exported. [authored] is a command the assistant wrote itself (echoes in the output are not recorded). */

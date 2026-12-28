@@ -35,11 +35,11 @@ object NetProxyCopy {
     val HINT: String get() = tr(R.string.net_proxy_hint)
     val INVALID: String get() = tr(R.string.net_proxy_invalid)
 
-    /** 高级那一行右边:没设写「未设置」,设了写地址。 */
+    /** Right side of the advanced row: "Not set" when unset, the address when set. */
     fun value(proxy: String): String = NetProxyStore.display(proxy).ifEmpty { tr(R.string.settings_not_set) }
 
     /**
-     * 那一行下面的说明:平时不写;只给容器用的写法、浏览器用不上时照实说。
+     * Subtitle under that row: normally empty; say so plainly when the form only works for containers and the browser can't use it.
      * [browser] empty means the browser side has not been checked yet.
      */
     fun subtitle(proxy: String, browser: WebProxy.Mode?): String? {

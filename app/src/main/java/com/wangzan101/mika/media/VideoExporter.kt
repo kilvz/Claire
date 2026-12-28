@@ -7,7 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.InputStream
 
-/** 把一段视频存到手机的「影片/Mika」(见 [MediaStoreWriter])。 */
+/** Saves a video to the phone's "Movies/Claire" (see [MediaStoreWriter]). */
 class VideoExporter(private val context: Context) {
     suspend fun save(input: InputStream, mime: String, name: String): SavedVideo = withContext(Dispatchers.IO) {
         val writer = MediaStoreWriter.movies(context)

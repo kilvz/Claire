@@ -136,7 +136,7 @@
     <string name="calls_closing_line">Наше время подходит к концу, давайте на этом закончим. До свидания.</string>
     <string name="calls_audio_probe_ready">Аудиоканал готов</string>
     <string name="calls_audio_probe_unavailable">Встроенный помощник не смог определить аудио звонка</string>
-    <string name="calls_audio_needs_shell">Аудио звонков должно работать от shell, но помощник работает от root. Запустите Shizuku через беспроводную отладку, а не через root, или в Mika выберите «Подключение» → «Беспроводная отладка».</string>
+    <string name="calls_audio_needs_shell">Аудио звонков должно работать от shell, но помощник работает от root. Запустите Shizuku через беспроводную отладку, а не через root, или в Claire выберите «Подключение» → «Беспроводная отладка».</string>
     <string name="calls_history_summary_updated">Сводка обновлена</string>
     <string name="calls_voice_briefing_left_foreground">Приложение свернуто, звонок не выполнен</string>
     <string name="calls_voice_briefing_greeting">Расскажите, зачем нужен этот звонок, я слушаю.</string>
@@ -157,9 +157,9 @@
     <string name="calls_audio_conflict_hint_xiaomi">На телефонах Xiaomi, Redmi и POCO: в настройках приложения «Телефон» отключите автоматическую запись звонков и ИИ-помощника для звонков (звонки Xiao Ai).</string>
     <string name="calls_voice_openai_key">API-ключ OpenAI</string>
     <string name="calls_audio_check_title">Обе стороны слышали друг друга?</string>
-    <string name="calls_audio_check_text">В этом звонке ИИ Mika и собеседник слышали друг друга? Что было слышно, видно в записи звонка.</string>
+    <string name="calls_audio_check_text">В этом звонке ИИ Claire и собеседник слышали друг друга? Что было слышно, видно в записи звонка.</string>
     <string name="calls_audio_check_ok">Да</string>
     <string name="calls_audio_check_bad">Нет</string>
     <string name="calls_audio_check_off">Автоответ выключен. Попробуйте другой способ в «%1$s» и включите его снова.</string>
-    <string name="calls_audio_check_note">После первого звонка ИИ Mika один раз спросит, слышали ли стороны друг друга. Если нет, автоответ выключится.</string>
+    <string name="calls_audio_check_note">После первого звонка ИИ Claire один раз спросит, слышали ли стороны друг друга. Если нет, автоответ выключится.</string>
 </resources>

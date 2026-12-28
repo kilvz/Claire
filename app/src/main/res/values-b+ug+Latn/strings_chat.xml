@@ -8,9 +8,9 @@
     <string name="chat_greeting_evening">Kechlikingiz xeyrlik bolsun</string>
     <string name="chat_greeting_night">Kech bolup ketti|Tün xëli bolup qaldi|Tëxi uxlimidingizmu?</string>
     <string name="chat_empty_prompt">Mukagha nëme qildurmaqchisiz?</string>
-    <string name="chat_example_github_star">https://github.com/wangzan101/mika tor bëtini ëchip, bu türge star bësing</string>
+    <string name="chat_example_github_star">https://github.com/kilvz/Claire tor bëtini ëchip, bu türge star bësing</string>
     <string name="chat_example_follow">小红书 ni ëchip, «王赞不赞» namliq bloggërni izdep, egishishni chëking, andin guruppa söhbitige qoshulung</string>
-    <string name="chat_example_group_summary">Ündidar guruppa söhbitini xulasilep bëring, «Mika内测体验群» da bügün nëmiler dëyildi</string>
+    <string name="chat_example_group_summary">Ündidar guruppa söhbitini xulasilep bëring, «Claire内测体验群» da bügün nëmiler dëyildi</string>
     <string name="chat_example_alarms">Ete etigen 9:40, 9:50, 10:00 ge qongghuraqliq sa\'et toghrilap bëring</string>
     <string name="chat_example_replace_title">Nöwettiki deslepki nusxini almashturamsiz?</string>
     <string name="chat_example_replace_body">Köp ishlitilidighan wezipe siz kirgüzüp bolghan mezmunning ornini alidu.</string>
@@ -315,7 +315,7 @@
     <string name="chat_idea_screenshot">Albomdiki yëqinqi ëkran kesmilirini tëping</string>
     <string name="chat_idea_meeting">Ete chüshtin këyin sa\'et üchke bir yighin küntertipi qoshung</string>
     <string name="chat_example_share_title">Mukani dostliringizgha hembehirlesh</string>
-    <string name="chat_example_share">Mukaning tür ulanmisi https://github.com/wangzan101/mika ni bir dostingizgha hembehirlep, uninggha Mukaning kishilerge tëlëfon meshghulat qilip bëreleydighanliqini ëyting</string>
+    <string name="chat_example_share">Mukaning tür ulanmisi https://github.com/kilvz/Claire ni bir dostingizgha hembehirlep, uninggha Mukaning kishilerge tëlëfon meshghulat qilip bëreleydighanliqini ëyting</string>
     <string name="chat_video">Sin</string>
     <string name="chat_video_play">Qoyush</string>
     <string name="chat_editing_message">Uchur tehrirliniwatidu</string>

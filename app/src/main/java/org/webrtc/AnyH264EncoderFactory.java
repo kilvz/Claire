@@ -5,7 +5,7 @@ import android.media.MediaCodecList;
 import java.util.Map;
 
 /**
- * Mika: H.264 encoder factory that accepts whatever AVC encoder the phone has (hardware first, any software one otherwise).
+ * Claire: H.264 encoder factory that accepts whatever AVC encoder the phone has (hardware first, any software one otherwise).
  * libwebrtc's own HardwareVideoEncoderFactory only allows a short list of codec name prefixes, so on many current phones
  * it offers no H.264 at all. It lives in org.webrtc because HardwareVideoEncoder's constructor is package-private.
  * Byte-buffer mode only (no shared EGL context): frames come in as I420.

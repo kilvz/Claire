@@ -43,14 +43,14 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import kotlinx.coroutines.launch
 
 /**
- * 设置 › 权限:Mika 一直要开着的系统权限放在这一页,每行写用来干什么、开没开,点了去开。
- * 内置助手连着时由它替 Mika 开([SystemPermissions.grantViaHelper]);开不了弹系统的请求框或打开系统对应的设置页。
- * 功能页缺权限时只出一句提示,点了跳到这里对应那一行(SettingsScreen 的 openPermission)。
+ * Settings › Permissions: the system permissions Claire must always have live on this page; each row says what it's for and whether it's on, tap to enable.
+ * When the built-in assistant is connected it grants them for Claire ([SystemPermissions.grantViaHelper]); if it can't, show the system request dialog or open the matching system settings page.
+ * When a feature page lacks a permission, it shows only a one-line hint; tapping it jumps to the matching row here (SettingsScreen's openPermission).
  */
 @Composable
 internal fun PermissionsScreen(
     status: SystemStatus, onBack: () -> Unit, scrollState: ScrollState? = null,
-    /** 通知走设置首页同一套修复(请求权限、打开被调低的那一类通知的系统设置),见 [notificationsFix]。 */
+    /** Notifications use the same fix as the settings home page (request permission, open the system settings for the notification type that was turned down), see [notificationsFix]. */
     onFix: (Fix) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -61,7 +61,7 @@ internal fun PermissionsScreen(
     val scope = rememberCoroutineScope()
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         reads++
-        // 系统不再弹框(拒绝过两次)时请求直接回「没给」:打开应用信息页让用户自己开
+        // When the system no longer shows the dialog (denied twice) the request just returns "not granted": open the app info page so the user can enable it
         if (result.isNotEmpty() && result.values.any { !it }) openFirst(context, appDetails(context))
     }
 
@@ -69,7 +69,7 @@ internal fun PermissionsScreen(
         when (p) {
             SystemPermission.Accessibility -> openFirst(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             SystemPermission.Notifications -> onFix(notificationsFix(status))
-            // 受限要在应用详情的电池页里改;其余去系统标准的「电池优化」列表
+            // Restricted must be changed in the battery page of app details; the rest go to the standard system "Battery optimization" list
             SystemPermission.Battery ->
                 if (row.level == PermissionLevel.Off) openFirst(context, appDetails(context))
                 else openFirst(context, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), appDetails(context))
@@ -82,7 +82,7 @@ internal fun PermissionsScreen(
 
     fun open(row: PermissionRow) {
         val p = row.permission
-        // 开着的点了打开系统那一页,想关可以在那里关;通知有几类不弹出时打开被调低的那一类
+        // Tapping an enabled one opens that system page, where it can be turned off; for notifications, if some types are suppressed, open the type that was turned down
         if (row.level == PermissionLevel.On) return fallback(p, row)
         busy = p
         scope.launch {
@@ -134,7 +134,7 @@ private fun PermissionListRow(row: PermissionRow, first: Boolean, busy: Boolean,
     }
 }
 
-/** 设置首页「权限」一行右边:都开着写「全部已开启」,缺了写几项要处理。 */
+/** Right side of the "Permissions" row on the settings home page: "All enabled" when all are on, otherwise how many need attention. */
 @Composable
 internal fun permissionsSummary(status: SystemStatus): Pair<String, ValueTone> {
     val context = LocalContext.current
@@ -178,7 +178,7 @@ private fun SystemPermission.purpose(): Int = when (this) {
 private fun appDetails(context: Context) =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
 
-/** 依次尝试系统标准设置页,打开一个就停。 */
+/** Try the standard system settings pages in order; stop at the first one that opens. */
 private fun openFirst(context: Context, vararg intents: Intent) {
     for (intent in intents) {
         try {

@@ -31,7 +31,7 @@
     <string name="voice_voice_default">默认</string>
     <string name="voice_tts_engine">语音合成引擎</string>
     <string name="voice_engine_default">系统默认</string>
-    <string name="realtime_lead">和 Mika 直接对话，随时可以打断。AI 电话默认也用这个选择，也可以单独指定。</string>
+    <string name="realtime_lead">和 Claire 直接对话，随时可以打断。AI 电话默认也用这个选择，也可以单独指定。</string>
     <string name="realtime_empty">还没有语音通话模型</string>
     <string name="realtime_empty_note">在下面选一个，或接入支持通话的语音服务。</string>
     <string name="realtime_also_used">也在用这个选择</string>

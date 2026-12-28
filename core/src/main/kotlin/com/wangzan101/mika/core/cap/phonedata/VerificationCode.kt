@@ -5,8 +5,8 @@ import com.wangzan101.mika.core.screen.words.UiWord
 import com.wangzan101.mika.core.screen.words.UiWords
 
 /**
- * 从一条短信里找验证码:先找「验证码/校验码/动态码/code/OTP」这类字旁边的 4–8 位数字(前后都认);
- * 没有这类字的短信不算验证码短信。中文、英文之外各语言「验证码」的叫法在词库([UiWords])里,只收整个短语,不收单独的「码」字。phone_data_read kind=sms_code 用它挑出最新一条验证码短信。
+ * Find a verification code in an SMS: first look for a 4–8 digit number next to words like "verification code/security code/one-time code/code/OTP" (both before and after);
+ * An SMS without such words is not a verification code SMS. Names for "verification code" in languages other than Chinese and English live in the word list ([UiWords]), which only collects whole phrases, not the standalone word "code". phone_data_read kind=sms_code uses it to pick the latest verification code SMS.
  */
 object VerificationCode {
     private val WORDS = "验证码|校验码|动态码|动态密码|确认码|安全码|登录码|verification code|security code|one-time code|passcode|code|otp|" +
@@ -16,7 +16,7 @@ object VerificationCode {
     private val before = Regex("(?<![0-9])([0-9]{4,8})(?![0-9])[^0-9]{0,12}?(?:$WORDS)", RegexOption.IGNORE_CASE)
     private val number = Regex("(?<![0-9])([0-9]{4,8})(?![0-9])")
 
-    /** 短信先过 [UiText.fold]:数字按本地写法写的(٤٨٢٩١٠)、繁体字的也认,返回的验证码一律是 ASCII 数字。 */
+    /** The SMS first goes through [UiText.fold]: digits written in local numerals (٤٨٢٩١٠) and traditional characters are also recognized; the returned code is always ASCII digits. */
     fun find(text: String): String? {
         val body = UiText.fold(text)
         if (!keyword.containsMatchIn(body)) return null

@@ -14,7 +14,7 @@ object ChatTokensCopy {
     /** An amount such as "1.2 wan Token", worded exactly as on the Token usage page. */
     fun amount(n: Long): String = "${UsageCopy.tokens(n)} ${UsageCopy.UNIT}"
 
-    /** 「约 ¥0.21」;价格没算出来时为 null,不写这一项。 */
+    /** 「About ¥0.21」; null when the price can't be computed, in which case this item is omitted. */
     fun cost(estimate: TaskCost): String? {
         val min = estimate.min?.toBigDecimalOrNull() ?: return null
         val max = estimate.max?.toBigDecimalOrNull() ?: return null

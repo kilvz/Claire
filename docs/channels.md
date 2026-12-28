@@ -1,100 +1,98 @@
-# 在微信、Telegram、Discord、Slack 里使用 Mika
+# Using Claire in WeChat, Telegram, Discord, and Slack
 
-简体中文 | [English](channels.en.md)
+Claire has four built-in message channels: WeChat, Telegram, Discord, and Slack. Once connected, send it a message from any device and it will do the work on this Android phone, then send back the results as text and images. The entry point is "Settings › Message Channels", with one page per channel.
 
-Mika 内置四个消息渠道：微信、Telegram、Discord、Slack。连上以后，在任何设备上给它发消息，它就在这台安卓手机上办事，再把文字和图片结果发回来。入口是「设置 › 消息渠道」，每个渠道一页。
+A few things are the same for all channels:
 
-几点所有渠道都一样：
+- Every channel connects directly using your own account or bot, with no shared relay server in between; bot tokens and binding information are stored only on the phone.
+- By default only private chats are accepted, and only from the account you paired or bound; group chats, channels, and messages from anyone else are ignored. Telegram, Discord, and Slack can enable group chats on their own pages (see "Mentioning Claire in groups" below); WeChat and Feishu currently support private chats only.
+- Each channel page has a "Receive … messages" switch; turn it off to pause the channel, turn it on to resume.
+- Tasks still run while the phone screen is locked, controlled by "Wake screen and unlock" under "Settings › Phone Operations" (on by default, shared by all channels); the lock-screen PIN or password is also stored on that row. Only tasks submitted by you personally in a private chat will unlock the phone.
+- Direct messages sent to Discord and Slack while disconnected (phone offline, Claire stopped by the system) are caught up after reconnecting (in Slack, follow-ups in private chats and replies in recently active threads are also caught up); older historical threads and messages that @-mention it in groups and channels cannot be recovered. WeChat and Telegram are pull-based to begin with, so offline messages arrive as usual once connected.
+- Long replies are automatically split into several messages according to each channel's per-message limit, breaking at paragraph and sentence boundaries first. Formatting in replies (bold, headings, links, lists, code) is converted per channel: Discord shows it as-is, Slack converts it to its own format, and WeChat and Telegram strip the markup and keep only the text (links are written as "text (URL)").
+- Currently only text and images are handled; for other message types Claire replies "This type of message is not supported yet, please send text or an image".
+- Say "send the result to my WeChat / Telegram / Discord / Slack" on the phone and Claire sends the result to that channel; if you don't name one, it goes to the bound channel you used most recently. Once any channel is bound, scheduled reminders and call summaries are also pushed there (phone notifications continue as before).
+- You can also ask Claire to create scheduled tasks from a channel (e.g. "send me the weather every day at 8 AM"); the result at the scheduled time is sent back to the channel where the task was created.
 
-- 每个渠道都用你自己的账号或机器人直连，不经过任何共享中继服务器；机器人令牌和绑定信息只存在手机上。
-- 默认只认私聊，只认你配对或绑定的那个账号，群聊、频道和其他人发来的消息一律忽略。Telegram、Discord、Slack 可以在各自的页面里打开群聊（见下文「在群里 @Mika」）；微信和飞书目前只有私聊。
-- 每个渠道页都有「接收 … 消息」开关，关掉就暂停这个渠道，打开即恢复。
-- 手机锁着屏时任务照样办，看的是「设置 › 手机操作」里的「亮屏和解锁」（默认打开，所有渠道共用这一个开关），锁屏 PIN 或密码也存在那一行。只有你本人在私聊里交来的任务会解锁。
-- Discord 和 Slack 断线期间（手机没网、Mika 被系统停掉）发来的私信，重新连上后会补收（Slack 私信中追问及近期活跃消息列里的回复也会一并补回）；更早的历史消息列、群和频道里 @ 它的消息补不到。微信和 Telegram 本来就是拉取，离线的消息连上后照常收到。
-- 长回复按各渠道的单条上限自动分成几条，优先在段落、句子处断开。回复里的格式（加粗、标题、链接、列表、代码）按渠道转换：Discord 原样显示，Slack 转成它的格式，微信和 Telegram 去掉标记只留文字（链接写成「文字 (网址)」）。
-- 目前只处理文字和图片，其他类型的消息 Mika 会回一句「这类消息暂不支持，请发文字或图片」。
-- 在手机上说「把结果发到我的微信 / Telegram / Discord / Slack」，Mika 会把结果发到那个渠道；没说哪个就发到你最近用过的已绑定渠道。绑定了任一渠道后，定时提醒和通话总结也会推一份过去（手机通知照旧）。
-- 在渠道里也可以让 Mika 建定时任务（如「每天早上 8 点把天气发我」），到点的结果会发回建它的那个渠道。
+## WeChat
 
-## 微信
+No token needed — just scan a QR code to bind.
 
-不用填令牌，扫码绑定即可。
+1. Open "Settings › Message Channels › WeChat" and tap "Scan QR code to bind".
+2. Scan the QR code with WeChat and confirm authorization. The QR code is only used for this binding; if it expires, tap "Get a new QR code".
+3. After binding, open the private chat with this Bot in WeChat and send text or images.
 
-1. 打开「设置 › 消息渠道 › 微信」，点「扫码绑定」。
-2. 用微信扫描二维码并确认授权。二维码只用于这次绑定，过期了点「重新获取二维码」。
-3. 绑定后，在微信里打开这个 Bot 的私聊，发送文字或图片。
-
-- 消息范围是「仅本人私聊」。
-- 首版支持：私聊文字、图片与真实任务；Mika 的追问、任务结果与通知。付款确认和接管手机只能在手机上处理。语音、文件、群聊、多账号以后再做。
-- 每条消息最多 10 张图片，每张不超过 10 MiB（设置里的附件大小上限更小时按它算）。
-- 只有你本人绑定的微信私聊任务会尝试唤醒并解锁手机（按「亮屏和解锁」开关）。它不会使用微信消息里发来的凭据。
-- 「解除绑定」会停止接收新消息、删除本机保存的绑定信息。
-- 消息仍经过微信后端，云端模型按你现有的配置联网。
+- The message scope is "private chat with me only".
+- First version supports: private-chat text, images, and real tasks; Claire's follow-up questions, task results, and notifications. Payment confirmation and phone takeover can only be handled on the phone. Voice, files, group chats, and multiple accounts will come later.
+- Up to 10 images per message, each no larger than 10 MiB (if the attachment size limit in settings is smaller, that limit applies).
+- Only tasks from your own bound WeChat private chat will attempt to wake and unlock the phone (per the "Wake screen and unlock" switch). It will not use credentials sent in WeChat messages.
+- "Unbind" stops receiving new messages and deletes the binding information stored on this device.
+- Messages still pass through WeChat's backend, and cloud models access the network according to your existing configuration.
 
 ## Telegram
 
-用你自己的 Telegram 机器人，默认在私聊里用；也能在群里 @ 它（见下文「在群里 @Mika」）。
+Use your own Telegram bot; by default it works in private chats, and it can also be @-mentioned in groups (see "Mentioning Claire in groups" below).
 
-1. 打开「设置 › 消息渠道 › Telegram」。点第 1 步的「打开」（会自动复制 `/newbot`），发给 @BotFather，先起一个显示名称，再起一个以 `_bot` 结尾的唯一用户名（例如 `my_mika_bot`）。
-2. 复制 @BotFather 回复的 HTTP API 令牌，粘贴到「机器人令牌」里，点「验证并配对」。
-3. 配对你的 Telegram 账号：点「在 Telegram 中打开」（或用另一台设备扫码），再点 Start。之后这个机器人默认只认你的账号，配好后机器人会回一句「已连接 Mika！」。
+1. Open "Settings › Message Channels › Telegram". Tap "Open" in step 1 (it copies `/newbot` automatically), send it to @BotFather, first pick a display name, then a unique username ending in `_bot` (for example `my_mika_bot`).
+2. Copy the HTTP API token that @BotFather replies with, paste it into "Bot Token", and tap "Verify and pair".
+3. Pair your Telegram account: tap "Open in Telegram" (or scan the code with another device), then tap Start. After that the bot only accepts your account by default; once paired, the bot replies "Connected to Claire!".
 
-- 支持：文本任务与追问回复、收发图片、超长回复自动分段、手机自动化与远程解锁。
-- 页面上可以「发送测试消息」「打开对话」；「解绑机器人」会移除保存的令牌并解绑当前账号，之后可以随时重新配对。
+- Supports: text tasks and follow-up replies, sending and receiving images, automatic splitting of very long replies, phone automation, and remote unlock.
+- The page offers "Send test message" and "Open conversation"; "Unbind bot" removes the saved token and unbinds the current account, and you can re-pair at any time afterwards.
 
 ## Discord
 
-用你自己的 Discord 机器人，默认在私信里和 Mika 对话；也能在服务器频道里 @ 它（见下文「在群里 @Mika」）。
+Use your own Discord bot; by default you talk to Claire in direct messages, and it can also be @-mentioned in server channels (see "Mentioning Claire in groups" below).
 
-第 1 步 · 创建并验证机器人：
+Step 1 · Create and verify the bot:
 
-1. 点「打开开发者后台」并登录，点 New Application 起个名字，进入 Bot 页面，点 Reset Token 并复制令牌。
-2. 把令牌粘贴到「机器人令牌」里，点「验证令牌」。私聊不需要勾选任何服务器权限。
+1. Tap "Open Developer Portal" and sign in, tap New Application and give it a name, go to the Bot page, tap Reset Token and copy the token.
+2. Paste the token into "Bot Token" and tap "Verify token". Direct messages do not require any server permissions to be checked.
 
-第 2 步 · 配对你的 Discord 私聊：
+Step 2 · Pair your Discord direct messages:
 
-1. 先把机器人加到一个私人服务器：Discord 要求共处同一服务器或先授权应用才允许私聊。点「添加机器人」，选一个私人服务器，点 Authorize。
-2. 复制页面上的配对指令（形如 `!pair` 加一次性配对码）。
-3. 打开和机器人的私聊，粘贴并发送。配对成功后机器人会回复「已与 Mika 配对成功！」。
+1. First add the bot to a private server: Discord requires you to share a server or authorize the app before direct messages are allowed. Tap "Add bot", pick a private server, and tap Authorize.
+2. Copy the pairing command shown on the page (in the form `!pair` plus a one-time pairing code).
+3. Open the direct message with the bot, paste, and send. Once pairing succeeds, the bot replies "Successfully paired with Claire!".
 
-- 支持：文字消息与多轮回复、图片收发与截图、长回复自动分段、远程控制手机任务。
-- 「接收 Discord 消息」打开时，Mika 在后台保持和 Discord 的连接。
-- Discord 拒绝令牌时页面会提示「令牌无效」，到开发者后台核对或重新生成，再点「更换令牌」。
+- Supports: text messages and multi-turn replies, sending and receiving images and screenshots, automatic splitting of long replies, and remote control of phone tasks.
+- While "Receive Discord messages" is on, Claire keeps its connection to Discord in the background.
+- If Discord rejects the token, the page shows "Invalid token"; check or regenerate it in the Developer Portal, then tap "Change token".
 
 ## Slack
 
-用你自己的 Slack 应用，走 Socket Mode，不需要任何公网服务器。
+Use your own Slack app over Socket Mode; no public server is required.
 
-第 1 步 · 创建并验证 Slack 应用：
+Step 1 · Create and verify the Slack app:
 
-1. 点「复制应用配置」，一键复制预设好的应用配置清单，不用手动勾选权限。
-2. 点「打开 Slack 后台」→ Create New App → From a manifest，选择工作区、粘贴配置，点 Install to Workspace。
-3. 粘贴两个令牌：在 Basic Information → App-Level Tokens 生成一个带 `connections:write` 权限的 `xapp-` 令牌，填进「App-Level Token」；在 OAuth & Permissions 复制 `xoxb-` 开头的 Bot Token，填进「Bot Token」。点「验证令牌」。
+1. Tap "Copy app configuration" to copy the preset app manifest in one tap, with no need to check permissions manually.
+2. Tap "Open Slack admin" → Create New App → From a manifest, choose a workspace, paste the configuration, and tap Install to Workspace.
+3. Paste two tokens: in Basic Information → App-Level Tokens, generate an `xapp-` token with the `connections:write` scope and fill it into "App-Level Token"; in OAuth & Permissions, copy the Bot Token starting with `xoxb-` and fill it into "Bot Token". Tap "Verify token".
 
-第 2 步 · 配对你的 Slack 私聊：
+Step 2 · Pair your Slack direct messages:
 
-1. 复制页面上的配对指令（形如 `!pair` 加一次性配对码）。
-2. 打开和 Mika 应用的私聊，粘贴并发送。
+1. Copy the pairing command shown on the page (in the form `!pair` plus a one-time pairing code).
+2. Open the direct message with the Claire app, paste, and send.
 
-- 支持：文字消息与多轮回复、图片收发、长回复自动分段、远程控制手机任务。
-- 提示要开启 Socket Mode 时，到 Slack 应用后台的 Settings → Socket Mode 打开它，Mika 会自己重新连上。
+- Supports: text messages and multi-turn replies, sending and receiving images, automatic splitting of long replies, and remote control of phone tasks.
+- If it prompts you to enable Socket Mode, turn it on in the Slack app admin under Settings → Socket Mode, and Claire will reconnect on its own.
 
-## 在群里 @Mika（Telegram、Discord、Slack）
+## Mentioning Claire in groups (Telegram, Discord, Slack)
 
-这三个渠道默认只认你的私聊。想在群里用，到该渠道的页面（配对之后）打开「服务器与群聊」一节里的开关。三个开关逐级放开，上一级关掉时下一级跟着关：
+These three channels only accept your private chats by default. To use them in groups, go to that channel's page (after pairing) and turn on the switches in the "Servers and group chats" section. The three switches open up access level by level; turning off a higher level turns off the lower ones with it:
 
-- 「允许服务器与群聊 @ 回复」：打开后，群里或服务器频道里有人 @ 它时才回复，没 @ 的消息不看、不存；回复就回在那个群或频道里。Slack 的回复挂在 @ 它的那条消息下面（消息列里），Discord 的回复引用那条消息。群里每个人各有一条对话，别人插话、说「停」只影响他自己那条，碰不到你的任务。
-- 「允许群里任何人 @ 使用」：默认只有你能在群里叫它。打开后，群里任何人 @ 它都能聊天、让它上网查资料；它不会替别人用你的手机，也不会用你的个人信息。
-- 「允许他人控制手机执行任务」：打开后，别人也能像你一样让它用你的手机办事。打开前有一句确认：群里任何 @ 它的人都能让你的手机打开应用、执行任务并看到结果，Mika 也可能为他们用到你存下的信息。只在信得过的小群里打开。
+- "Allow @ replies in servers and group chats": when on, it replies only when someone @-mentions it in a group or server channel; messages without a mention are neither read nor stored; the reply goes back in that group or channel. Slack replies are threaded under the message that mentioned it, and Discord replies quote that message. Each person in the group has their own conversation; when someone else chimes in or says "stop", it only affects their own conversation and never touches your tasks.
+- "Allow anyone in the group to use it via @": by default only you can call it in a group. When on, anyone in the group can @-mention it to chat or have it look things up online; it will not use your phone on someone else's behalf, nor use your personal information.
+- "Allow others to control the phone to run tasks": when on, other people can have it use your phone just like you do. There is a confirmation before turning it on: anyone in the group who @-mentions it can make your phone open apps, run tasks, and see the results, and Claire may also use information you have stored on their behalf. Only turn this on in small groups you trust.
 
-群消息永远不会解锁你的屏幕：亮屏和解锁只对你自己的私聊生效。付款确认仍然只能在手机上处理。
+Group messages never unlock your screen: wake screen and unlock only applies to your own private chats. Payment confirmation can still only be handled on the phone.
 
-各平台的准备步骤（页面里也列了同样的步骤）：
+Preparation steps for each platform (the same steps are listed on the page):
 
-- Telegram：把机器人拉进群（群名 → 添加成员）。Telegram 的隐私模式默认开着，机器人看不到群里的 @，要给 @BotFather 发 /setprivacy，选这个机器人，再选 Disable；或者把机器人设为群管理员。之后在群里发「@你的机器人 + 要办的事」，或者直接回复它的消息。
-- Discord：用配对时的「添加机器人」链接把机器人加进服务器；机器人要能看到那个频道、能在里面发消息（频道设置 → 权限），大多数服务器默认就可以。在那个频道发「@你的机器人 + 要办的事」。
-- Slack：用 Mika 提供的配置新建的应用已经能收到 @；更早建的应用要在 Slack 应用后台的 OAuth & Permissions 里加上 app_mentions:read、在 Event Subscriptions 里订阅 app_mention，再重新安装到工作区。在频道里发 /invite @你的应用名 把它邀请进来，然后发「@Mika + 要办的事」。
+- Telegram: add the bot to the group (group name → Add Members). Telegram's privacy mode is on by default, so the bot cannot see @-mentions in groups; send /setprivacy to @BotFather, select this bot, then select Disable; or make the bot a group admin. After that, send "@your bot + what you want done" in the group, or simply reply to its message.
+- Discord: use the "Add bot" link from pairing to add the bot to the server; the bot needs to be able to see that channel and send messages in it (channel settings → Permissions), which works by default on most servers. In that channel, send "@your bot + what you want done".
+- Slack: apps created with the configuration Claire provides can already receive @-mentions; apps created earlier need app_mentions:read added under OAuth & Permissions in the Slack app admin and an app_mention subscription under Event Subscriptions, then reinstalled to the workspace. In the channel, send /invite @your app name to invite it, then send "@Claire + what you want done".
 
-## 飞书
+## Feishu
 
-飞书不在 App 里配置，而是在电脑上运行连接器 `companions/mika-feishu`，经局域网或私有组网把任务交给手机上的 Mika。步骤见[飞书](feishu.md)。
+Feishu is not configured in the app; instead you run the connector `companions/mika-feishu` on a computer, which hands tasks to Claire on the phone over a LAN or private network. See [Feishu](feishu.md) for the steps.

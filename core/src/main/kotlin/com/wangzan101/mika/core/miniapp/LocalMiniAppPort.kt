@@ -123,12 +123,12 @@ class LocalMiniAppPort(
     // ---- ask_mika、ai、script ----
 
     /**
-     *Dispatch to Mika: Not dispatched when the caller is Mika (it does it by itself). The values filled in the target will be marked with [PageValues.mark] regardless of which small application.，
+     *Dispatch to Claire: Not dispatched when the caller is Claire (it does it by itself). The values filled in the target will be marked with [PageValues.mark] regardless of which small application.，
      *The original text is still stored in the target, and it is packaged into untrustworthy data when it is handed over to the model: the original text of the template is the instruction that was shown to the user when it was imported (Design Draft §15), and what is filled in is given by the page and has not been read by the user.。
      *When the page is initiated, the user has just clicked on the page ([PageCaller.takeTouch]): Check the template parameters first. If the parameters are incorrect, don’t click them.。
      */
     private suspend fun ask(id: String, d: ActionResult.Deferred, allowAsk: Boolean, page: PageCaller?): ActionResult {
-        if (!allowAsk) return ActionResult.Rejected("ask_from_mika", "you are Mika; do the task yourself")
+        if (!allowAsk) return ActionResult.Rejected("ask_from_mika", "you are Claire; do the task yourself")
         val goal = fill(PageValues.plain(d.decl.goal.orEmpty()), d, PageValues::mark)
         if (page != null && !page.takeTouch()) {
             return ActionResult.Rejected("needs_gesture", "ask_mika runs only right after the user taps the page; call it from a button (mika-ask)")

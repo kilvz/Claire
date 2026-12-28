@@ -86,7 +86,7 @@ internal class MessageTarget(
     val lifted: @Composable () -> Unit,
 )
 
-/** 对话页给消息的长按菜单:[selecting] 是此刻处在「选择文字」里的那一条,[open] 弹出菜单,[quoteSelection] 把选中文字加进待发引用。 */
+/** Long-press menu for messages on the conversation page: [selecting] is the one currently in "select text" mode, [open] pops up the menu, [quoteSelection] adds the selected text to the pending quote. */
 internal class MessageMenuHost(
     val selecting: String?,
     val quote: (QuoteMessage.From, String) -> Unit,
@@ -100,17 +100,17 @@ internal val LocalMessageMenu = compositionLocalOf<MessageMenuHost?> { null }
 /** Callback when the user taps the Resend action under an edited user message bubble. */
 internal val LocalResendEditedTurn = compositionLocalOf<((Int) -> Unit)?> { null }
 
-/** 从选区范围切出文字:没有范围、范围重合、或切出来全是空白 → null(等于没选中)。 */
+/** Slice text out of the selection range: no range, collapsed range, or all whitespace → null (same as nothing selected). */
 internal fun sliceSelection(text: String, range: TextRange?): String? =
     range?.let { text.substring(it.min, it.max) }?.trim()?.takeIf { it.isNotEmpty() }
 
-/** 把跨多个文本块选中的片段按阅读顺序(上到下、同行左到右)拼成一段;空列表或拼出来是空 → null。 */
+/** Join fragments selected across multiple text blocks in reading order (top to bottom, left to right within a row); empty list or empty result → null. */
 internal fun readingOrderText(parts: List<Pair<Offset, String>>): String? =
     parts.sortedWith(compareBy({ it.first.y }, { it.first.x }))
         .joinToString("\n") { it.second }
         .takeIf { it.isNotEmpty() }
 
-/** 当前 registrar 里非空选区的文字(跨块时按阅读顺序拼);没有选区或 registrar 不是标准实现 → null。Compose 1.7 里 Selection / SelectionRegistrarImpl 都是 internal,这里和 Compose 自己一样抑制可见性去读。 */
+/** Text of the non-empty selection in the current registrar (joined in reading order when spanning blocks); no selection or registrar is not the standard implementation → null. In Compose 1.7 both Selection / SelectionRegistrarImpl are internal, so we suppress visibility to read them just like Compose itself does. */
 @Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
 private fun SelectionRegistrar?.currentSelectedText(): String? {
     val impl = this as? SelectionRegistrarImpl ?: return null
@@ -127,7 +127,7 @@ private fun SelectionRegistrar?.currentSelectedText(): String? {
     return readingOrderText(parts)
 }
 
-/** 选中文字时浮在消息上的「引用并批注」按钮:点一下把选中文字加进待发列表并退出选择态。 */
+/** "Quote and annotate" button floating over the message while text is selected: one tap adds the selected text to the pending list and exits selection mode. */
 @Composable
 private fun SelectQuoteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = MikaTheme.colors
@@ -145,7 +145,7 @@ private fun SelectQuoteButton(onClick: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/** 当前这条 SelectionContainer 里选中的文字;没选中或选中全是空白 → null。LocalSelectionRegistrar 在 Compose 1.7 是 internal,这里和 Compose 自己一样抑制可见性去读。 */
+/** Text selected in the current SelectionContainer; nothing selected or all whitespace → null. LocalSelectionRegistrar is internal in Compose 1.7, so we suppress visibility to read it just like Compose itself does. */
 @Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
 @Composable
 private fun rememberSelectedQuote(): String? {
@@ -274,7 +274,7 @@ internal fun copyMessage(context: Context, text: String) {
 private fun quoteDescription(q: QuoteMessage.Quote): String =
     stringResource(if (q.from == QuoteMessage.From.Mika) R.string.chat_quoting_mika else R.string.chat_quoting_you, q.text)
 
-/** 输入框上方待发的引用列表:每条一道竖线、引文摘要(最多两行)、单行批注输入框、右侧 × 删掉。 */
+/** Pending quotes above the input box: each entry has a vertical bar, a quote excerpt (at most two lines), a single-line annotation input, and an × on the right to delete it. */
 @Composable
 internal fun QuoteList(
     quotes: QuoteMessage.Quotes,
@@ -330,7 +330,7 @@ private fun QuoteRow(
     }
 }
 
-/** 用户的话里引的那条:气泡上方一小块淡色;多段时逐条列出,有批注时下面一行小字。 */
+/** The quote referenced in the user's message: a small pale block above the bubble; multiple quotes are listed one by one, with a small line of text below when there is an annotation. */
 @Composable
 internal fun SentQuote(quotes: QuoteMessage.Quotes, maxWidth: Dp) {
     val c = MikaTheme.colors

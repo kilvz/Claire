@@ -21,8 +21,8 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
- * 标签的视图。用户的触摸从 [dispatchTouchEvent] 进来,先过 [FingerMouse];
- * Agent 的原生触摸走 [injectTouch],不过那一层。
+ * The tab's view. User touches enter through [dispatchTouchEvent] and pass [FingerMouse] first;
+ * the Agent's native touches go through [injectTouch] and skip that layer.
  */
 class TabWebView(context: Context) : WebView(context) {
     internal var finger: FingerMouse? = null
@@ -34,15 +34,15 @@ class TabWebView(context: Context) : WebView(context) {
 }
 
 /**
- * 桌面版网页上用户的手指(接管界面、浏览器页里的桌面版标签)。
+ * The user's finger on desktop-mode web pages (takeover UI, desktop-mode tabs in the browser page).
  *
- * 桌面版的页面认定自己没有触摸能力(见 DesktopProfile 的身份补丁),拖动类的控件(滑块验证、拖拽排序、画布)只听鼠标;
- * 而手指的拖动只产生触摸事件,内核只在「轻点」时补发鼠标按下和抬起,拖动途中没有 mousemove,这些控件就拖不动。
+ * Desktop-mode pages assume they have no touch capability (see DesktopProfile's identity patch), so drag-style controls (slider captcha, drag sorting, canvas) only listen to the mouse;
+ * but a finger drag only produces touch events, and the kernel only synthesizes mouse down/up on a "tap", with no mousemove during the drag, so these controls cannot be dragged.
  *
- * 规则:手指按下时照常当触摸发给页面,同时问页面这一点上横向、纵向各能不能滚;手指移出点按范围时看拖动的方向——
- * 页面在这个方向上能滚,这一下就还是触摸(滚动、缩放后的平移照旧);滚不动,触摸本来什么也做不了,
- * 就撤掉这一下触摸,换成鼠标左键从按下处拖过来(经 DevTools 发,页面收到的是可信的鼠标事件),直到抬手。
- * 轻点、长按、多指手势不变;手机版网页不变;没有 DevTools 会话、或页面没来得及回话时不变。
+ * Rule: on finger down, send it to the page as touch as usual, and ask the page whether this point can scroll horizontally and vertically; when the finger leaves the tap range, look at the drag direction —
+ * if the page can scroll in that direction, this gesture stays touch (scrolling and panning after zoom work as before); if it cannot scroll, touch could do nothing anyway,
+ * so cancel this touch and switch to a left-button mouse drag from the down point (sent via DevTools, so the page receives trusted mouse events) until the finger lifts.
+ * Taps, long presses and multi-finger gestures are unchanged; mobile-mode pages are unchanged; with no DevTools session, or when the page has not answered in time, nothing changes.
  */
 internal class FingerMouse(private val tab: WebTab, context: Context) {
     private enum class Mode { Touch, Undecided, Mouse }
@@ -52,7 +52,7 @@ internal class FingerMouse(private val tab: WebTab, context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
 
-    // 以下只在主线程上动
+    // The following are only touched on the main thread
     private var mode = Mode.Touch
     private var gesture = 0
     private var downX = 0f
@@ -60,7 +60,7 @@ internal class FingerMouse(private val tab: WebTab, context: Context) {
     private var probe: Probe? = null
     private var session: CdpSession? = null
     private var steps: Channel<Step>? = null
-    /** 视图像素换成 CSS 像素的系数。 */
+    /** Factor converting view pixels to CSS pixels. */
     private var css = 1.0
 
     fun dispatch(view: WebView, ev: MotionEvent, pass: (MotionEvent) -> Boolean): Boolean {
@@ -93,7 +93,7 @@ internal class FingerMouse(private val tab: WebTab, context: Context) {
         }
     }
 
-    // 手指移出点按范围:定下这一下是触摸还是鼠标拖动
+    // Finger left the tap range: decide whether this gesture is touch or a mouse drag
     private fun decide(view: WebView, ev: MotionEvent, pass: (MotionEvent) -> Boolean) {
         val dx = ev.x - downX
         val dy = ev.y - downY
@@ -133,7 +133,7 @@ internal class FingerMouse(private val tab: WebTab, context: Context) {
         ch.close()
     }
 
-    // 按顺序发;攒着的连续移动只发最新一个
+    // Send in order; for queued consecutive moves, only send the latest one
     private suspend fun send(s: CdpSession, ch: Channel<Step>) {
         var step = ch.receiveCatching().getOrNull()
         while (step != null) {
@@ -160,7 +160,7 @@ internal class FingerMouse(private val tab: WebTab, context: Context) {
     }
 
     private fun parse(raw: String?): Probe? = runCatching {
-        // evaluateJavascript 把字符串结果再包一层 JSON
+        // evaluateJavascript wraps the string result in another JSON layer
         val o = Json.parseToJsonElement(Json.parseToJsonElement(raw!!).jsonPrimitive.content).jsonObject
         Probe(o.getValue("sx").jsonPrimitive.boolean, o.getValue("sy").jsonPrimitive.boolean, o.getValue("w").jsonPrimitive.double)
     }.getOrNull()
@@ -172,9 +172,9 @@ internal class FingerMouse(private val tab: WebTab, context: Context) {
         const val SEND_TIMEOUT_MS = 3_000L
 
         /**
-         * 这一点(按视图宽高的比例给)上,手指横向、纵向拖动各能不能滚动页面:看这一点的元素和它的各级祖先
-         * (穿过同源框架和影子根)有没有在这个方向上能滚的,页面本身有没有比看得见的范围大(放大后的平移也算)。
-         * 一并给出看得见的范围有多少 CSS 像素宽(换算坐标用)。
+         * At this point (given as a ratio of the view's width and height), can a horizontal and a vertical finger drag scroll the page: check whether the element at this point or any of its ancestors
+         * (crossing same-origin frames and shadow roots) can scroll in that direction, and whether the page itself is larger than the visible area (panning after zooming also counts).
+         * Also give how many CSS pixels wide the visible area is (used to convert coordinates).
          */
         val PROBE = """
 (function (fx, fy) {

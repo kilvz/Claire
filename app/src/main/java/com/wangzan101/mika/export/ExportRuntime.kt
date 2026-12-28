@@ -118,7 +118,7 @@ internal class ExportProcessor(
     private val appVersion: String,
     private val language: String,
     private val cacheDir: File,
-    /** 格式编号 → 后端。 */
+    /** Format id → backend. */
     private val backends: Map<String, ExportBackend> = defaultBackends(labels),
 ) {
     suspend fun export(

@@ -1,17 +1,17 @@
-# 自主与询问
+# Autonomous and Ask
 
 When Claire works for you, the mode decides which steps it checks with you first. There is one global switch: "Developer options" → "Autonomous mode" in Settings. Off means Ask, on means Autonomous.
 
-Mika 替你办事时，哪些步骤要先问你，由一个开关决定：设置 › 手机操作 的「做事时」一组里的「自主模式」，**默认打开**。
+When Claire works on your behalf, which steps ask you first is decided by one switch: "Autonomous mode" in the "While working" group under Settings › Phone operation, **on by default**.
 
 | Pattern | Behavior |
 |---|---|
-| **自主**（默认） | 不先问你，直接做完：付款前的确认、打电话、卸载或清空 App 也一样。成批做事时两次对外动作之间的间隔照样保留。 |
-| **询问**（关掉自主模式） | 先问你的有三种：一是花钱的那一步，真要付钱的下单、付款，或者页面上显示着要付的金额时的确认，卡片上写明在哪、买什么、多少钱；免费的预约、报名，取消订单、申请退款、从购物车删东西都不算花钱，直接做。二是打电话。三是卸载 App、清除 App 数据这类收不回的重置、清空。卡片上写明要做什么，可以同意这一次或不同意；打电话、重置清空还能选「本次任务内都允许」，这次任务里同一种动作、同一个对象（比如给同一个号码打电话）不再问，换了对象照旧问，任务结束就失效；花钱的那一步每次都问。你同意之后，Mika 中间滑一下、点一下别处，这次同意都还在，用在你同意的那一步上。付款本身由你亲手完成。发短信，删一条短信／通话记录／联系人／日程，接听和挂断电话，把视频存进媒体库，以及在 App 里点着发消息、发帖、提交表单、删除、改设置，都不问，直接做完；把图片、音频存进相册前问不问，看对应设置里的开关。 |
+| **Autonomous** (default) | Does not ask you first; it just finishes the job — including the confirmation before payment, phone calls, and uninstalling or clearing an app. When working in batches, the interval between two outward actions is still kept. |
+| **Ask** (autonomous mode off) | Three kinds of steps ask you first: first, the step that spends money — placing an order or paying when money actually changes hands, or a confirmation when the page shows an amount to pay; the card states where, what is being bought, and how much; free bookings and sign-ups, cancelling an order, requesting a refund, and removing items from the cart do not count as spending money and are done directly. Second, phone calls. Third, irreversible resets and clearing such as uninstalling an app or clearing app data. The card states what will be done, and you can agree to this once or decline; for phone calls and resets/clearing you can also choose "Allow for this task", so within this task the same kind of action on the same target (for example, calling the same number) is not asked again, while a different target is still asked about, and it expires when the task ends; the step that spends money asks every time. After you agree, if Claire swipes or taps elsewhere in between, the approval still stands and is used for the step you approved. The payment itself is completed by you personally. Sending SMS, deleting a single SMS/call log/contact/calendar entry, answering and hanging up calls, saving a video to the media library, and tapping in an app to send messages, post, submit forms, delete, or change settings are all done directly without asking; whether to ask before saving images or audio to the album depends on the switch in the corresponding setting. |
 
-- 换开关管之后的所有任务；正在做的任务从询问换成自主，下一步起这些也不再问。
-- 两种模式下，付款密码、登录、验证码这类要你亲手处理的事都会请你接管；信息不够、或者只有你能选（比如两个同名联系人选哪个）时，也会问你。
-- 不管开关开没开，下面两种任务一律按询问办：电脑经 CLI / MCP 交来的任务（付款这一步在这类任务里永远不做），以及对话里带着通知提醒内容（别人写的字）的任务。
-- 询问模式下：从聊天渠道私聊里交给 Mika 的任务、定时任务，和在手机上交代的任务能做的事一样（发短信、删日程、存相册、挂电话、读通知、读文件、把结果推到你的渠道）。要打电话或重置清空时，在你的渠道里问你，回「1」就做，回别的或一直不回就不做；定时任务没有绑定渠道可问时，这一步不做，照实告诉你哪一步没做成，别的照常做完。花钱的那一步只在手机上问，不在手机上发起的任务不付钱。群聊里、陌生人交给的任务照旧不做这些。
+- Flipping the switch applies to all tasks from then on; if a task in progress is switched from Ask to Autonomous, those steps are no longer asked from the next step onward.
+- In both modes, things you must handle yourself — payment passwords, logins, verification codes — will ask you to take over; when information is insufficient, or only you can choose (for example, which of two contacts with the same name), it will also ask you.
+- Regardless of the switch, the following two kinds of tasks always follow Ask: tasks handed over from a computer via CLI / MCP (the payment step is never done in these tasks), and tasks whose conversation carries notification content (text written by others).
+- In Ask mode: tasks handed to Claire from a private chat on a chat channel, scheduled tasks, and tasks given on the phone can do the same things (send SMS, delete calendar entries, save to album, hang up calls, read notifications, read files, push results to your channel). When a phone call or a reset/clear is needed, it asks you in your channel: reply "1" and it does it; reply anything else or never reply and it does not; when a scheduled task has no bound channel to ask in, this step is skipped, it truthfully tells you which step was not done, and the rest is completed as usual. The step that spends money is only asked on the phone; tasks not initiated on the phone do not pay. In group chats, and for tasks handed over by strangers, these are still not done.
 
-你同意的动作，以及自主模式下 Mika 替你做的动作，都由你负责。重要的事请关掉自主模式，并检查结果，见[免责声明](disclaimer.md)。
+Actions you approve, and actions Claire takes on your behalf in autonomous mode, are your responsibility. For important matters, turn off autonomous mode and check the results; see [Disclaimer](disclaimer.md).

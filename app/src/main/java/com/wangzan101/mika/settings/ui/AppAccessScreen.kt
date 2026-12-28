@@ -53,7 +53,7 @@ private class Failure(val message: Int, val detail: String? = null)
 
 internal enum class AppAccessListMode { Loading, EmptySearch, EmptyApps, Content }
 
-/** 列表分两组:禁用了的排在最上面(有才出现),其余是全部 App;搜索按名字和包名找,两组都筛。 */
+/** The list has two groups: disabled apps at the top (only if any), the rest are all apps; search matches by name and package name, filtering both groups. */
 internal data class AppAccessSections(val blocked: List<Pair<String, String>>, val allowed: List<Pair<String, String>>) {
     val isEmpty: Boolean get() = blocked.isEmpty() && allowed.isEmpty()
 }
@@ -85,10 +85,10 @@ internal fun formatFailureMessage(base: String, detail: String?): String =
     detail?.takeIf { it.isNotBlank() }?.let { "$base — $it" } ?: base
 
 /**
- * 设置 › 应用访问:选择 Mika 能打开和操作的 App,默认全部允许。一页只做这一件事:
- * 搜索、禁用了的排最上面一组、其余全部 App,每个一个开关,点整行也切换。
- * 打开页面只读本机能启动的 App,不发给任何模型。
- * 只在特殊情况出现:被禁用的 App 你主动截屏时选过「允许仅分享屏幕」,那一行下面能撤销;设置文件读不出来时给重置。
+ * Settings › App access: choose which apps Claire can open and operate; all allowed by default. This page does only this:
+ * search, disabled apps in a top group, all other apps, one switch each, tapping the whole row toggles too.
+ * Opening the page only reads launchable apps on this device; nothing is sent to any model.
+ * Only appears in special cases: if you chose "Allow screen sharing only" when actively taking a screenshot of a disabled app, that row can be undone below; if the settings file can't be read, offer a reset.
  */
 @Composable
 fun AppAccessScreen(
@@ -223,7 +223,7 @@ fun AppAccessScreen(
     }
 }
 
-/** 应用访问里的一个 App:左边是 App 自己的图标,右边是开关;点整行和点开关一样切换。 */
+/** An app in app access: the app's own icon on the left, a switch on the right; tapping the whole row toggles it just like tapping the switch. */
 @Composable
 private fun AppAccessRow(pkg: String, label: String, first: Boolean, onClick: () -> Unit, trailing: @Composable () -> Unit) {
     val c = MikaTheme.colors

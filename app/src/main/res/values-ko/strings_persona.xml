@@ -29,7 +29,7 @@
     <string name="persona_opt_progress_about">작업 중 각 단계 옆에 표시되는 한마디의 분량입니다.</string>
     <string name="persona_my_style">내 스타일</string>
     <string name="persona_adjusted">조정됨</string>
-    <string name="persona_applies_note">Mika의 말투만 바뀌며, 다음 메시지부터 적용돼요.</string>
+    <string name="persona_applies_note">Claire의 말투만 바뀌며, 다음 메시지부터 적용돼요.</string>
     <string name="persona_nickname">호칭</string>
     <string name="persona_nickname_about">Claire가 자신을 가리킬 때 쓰는 이름입니다. 비워 두면 Claire입니다. 앱 이름은 그대로입니다.</string>
     <string name="persona_nickname_invalid">최대 %1$d자, 글자·숫자·공백만 쓸 수 있습니다.</string>

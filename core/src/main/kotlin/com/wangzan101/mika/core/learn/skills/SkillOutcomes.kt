@@ -14,8 +14,8 @@ enum class SkillResult { verified, unverified, failed, verifier_rejected, unrevi
 
 /**
  * The skill note under the result card: "Claire learned a new skill: ... · Take a look" ([draftId]),
- * 「这项技能最近不灵,先停用了 · 恢复 · 删除」([suspended] 是技能名);
- * 「一条记住的操作路线停用了 · 恢复 · 删除」([route] 是路线的编号)。
+ * 「This skill stopped working recently, so it was disabled · Restore · Delete」([suspended] is the skill name);
+ * 「A remembered operation route was disabled · Restore · Delete」([route] is the route's id).
  */
 @kotlinx.serialization.Serializable
 data class SkillNote(val text: String, val draftId: String? = null, val suspended: String? = null, val route: String? = null)

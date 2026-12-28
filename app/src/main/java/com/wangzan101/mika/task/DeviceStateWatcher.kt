@@ -60,7 +60,7 @@ class DeviceStateWatcher(
         lock.refresh() // changes between before and after registration
     }
 
-    /**If the main screen of other display groups (Mika's virtual screen and secondary screen) is turned off when awake and there is no SCREEN_OFF, it depends on the status change of the main screen to make up for it.*/
+    /**If the main screen of other display groups (Claire's virtual screen and secondary screen) is turned off when awake and there is no SCREEN_OFF, it depends on the status change of the main screen to make up for it.*/
     private val unwatchMain = mainScreen.watch { lock.refresh() }
 
     /**

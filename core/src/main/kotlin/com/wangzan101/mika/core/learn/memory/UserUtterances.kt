@@ -3,13 +3,13 @@ package com.wangzan101.mika.core.learn.memory
 import java.text.Normalizer
 
 /**
- * 用户本人说的话:这次任务里开局、插话和追问的回答里他自己的话(带的屏幕、浏览器页的页面说明、引的 Mika 的回答和附件行不算,
- * 引的他自己说过的话算)、接管交回时的备注;再加上同一个对话之前几轮里他自己的话([addEarlier])。
- * 记忆、技能的 `quote` 和具体值必须出自其中(全半角统一、去首尾空白后比较)——屏幕、网页、工具结果里的字不算。
+ * The user's own words: their own words in this task's opening, interjections and follow-up answers (attached screen and browser page descriptions, quoted Claire answers and attachment lines don't count,
+ * quoted words of their own do count), and notes when a takeover is handed back; plus their own words from earlier turns of the same conversation ([addEarlier]).
+ * Memory and skill `quote`s and concrete values must come from these (compared after unifying full/half-width and trimming) — text from screens, web pages and tool results doesn't count.
  */
 class UserUtterances {
     private val texts = mutableListOf<String>()
-    /** 同一个对话之前几轮里用户自己的话:「记住刚才的地址」时可以引;不进 [all],自动提取和任务摘要不重复收。 */
+    /** The user's own words from earlier turns of the same conversation: quotable for "remember the address just now"; not in [all], so auto-extraction and task summaries don't collect them again. */
     private val earlier = mutableListOf<String>()
     /** The only utterance that may be quoted across turns: the user in the previous turn explicitly confirmed the assistant's proposal/question from the turn before that. */
     private var previousConfirmation: String? = null
@@ -24,7 +24,7 @@ class UserUtterances {
 
     private fun said(): List<String> = texts + earlier
 
-    /** 本轮用户的话;自动提取也只用它,不把之前几轮和上一轮确认当成这轮又说了一遍。 */
+    /** The user's words in this turn; auto-extraction uses only this, so earlier turns and the previous turn's confirmation aren't treated as said again this turn. */
     val all: List<String> @Synchronized get() = texts.toList()
 
     /**
@@ -74,7 +74,7 @@ class UserUtterances {
     @Synchronized fun unsupportedEditSpecifics(content: String, quote: String, known: List<String>): List<String> =
         unsupportedSpecifics(content, quote, said() + known)
 
-    /** memory_save 只有引文本身来自上一轮确认时才让那段话参与具体值核对;其余按用户说过的话核对。 */
+    /** For memory_save, only when the quote itself comes from the previous turn's confirmation does that utterance take part in concrete-value checking; otherwise check against what the user has said. */
     @Synchronized fun unsupportedMemorySpecifics(content: String, quote: String): List<String> {
         val base = said()
         val sources = if (matches(quote, base)) base else base + listOfNotNull(previousConfirmation)

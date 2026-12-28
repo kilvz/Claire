@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** 目录迁移后，系统朗读和云端朗读都只看目录里的选择，旧设置里可能没有模型。 */
+/** After catalog migration, both system TTS and cloud TTS only look at the choice in the catalog; the old settings may not have a model. */
 internal fun canReadAloud(settings: VoiceSettingsState, catalog: VoiceCatalogSnapshot): Boolean {
     if (!settings.enabled) return false
     if (!catalog.legacyMigrationComplete) return settings.choice != null
@@ -41,8 +41,8 @@ internal fun canReadAloud(settings: VoiceSettingsState, catalog: VoiceCatalogSna
 }
 
 /**
- * 对话页 [ChatViewModel] 的装配:把任务中心、对话记录、语音、附件、前台(含它的 brain 和起标题)等接上。
- * 由 [MikaApp.chat] 建一份,跟进程走。
+ * Assembly of the conversation page [ChatViewModel]: wires up the task center, conversation records, voice, attachments, front desk (including its brain and title generation), etc.
+ * Created once by [MikaApp.chat], lives with the process.
  */
 internal fun chatViewModel(app: MikaApp): ChatViewModel = with(app) {
         val catalog = VoiceModelEnvironment.get(app).catalog.state
@@ -62,7 +62,7 @@ internal fun chatViewModel(app: MikaApp): ChatViewModel = with(app) {
                 override fun withdrawSteer(conversationId: String, messageId: String) = taskState.run(conversationId)?.withdrawSteer(messageId) ?: false
                 override fun show(conversationId: String) = taskState.show(conversationId)
 
-                // 按下那一刻就换成该对话任务的编号:之后切了对话、或那个任务换了,动作也不会落到别的任务上
+                // Switch to that conversation task's key the moment it is pressed: afterwards, even if the conversation is switched or that task changes, the action won't land on another task
                 private fun key(conversationId: String) = taskState.run(conversationId)?.key
                 override fun cancelIn(conversationId: String) { key(conversationId)?.let { TaskService.cancel(app, it) } }
                 override fun resumeIn(conversationId: String) { key(conversationId)?.let { TaskService.resume(app, it) } }
@@ -78,24 +78,24 @@ internal fun chatViewModel(app: MikaApp): ChatViewModel = with(app) {
             },
             conversations,
             mainModels = com.wangzan101.mika.chat.ui.ProviderMainModelCatalog(providers),
-            // 通话里在等主人回话时,这个对话里的下一句就是回话
+            // While a call is waiting for the owner's reply, the next sentence in this conversation is the reply
             ownerAnswer = { id, text -> ownerQuestions.answerIn(id, text) },
             followUps = followUpQueue.changes,
             appLabel = { ConfirmationNotifier.appLabel(app, it) },
-            // 虚拟屏上打开过 App,或在用内置浏览器:画中画才有画面可看(只建了空屏的不算)
+            // An app was opened on the virtual screen, or the built-in browser is in use: only then does picture-in-picture have a picture to show (an empty screen alone doesn't count)
             screenOpen = tasks.previewOpen
                 .stateIn(appScope, SharingStarted.Eagerly, tasks.agentAppShown.value || tasks.webScreenOpen.value),
             endedRunId = taskState.endedRunId,
-            // 按对话取它自己的任务,不用服务对外那一份(并行时那是显示中的别的任务)
+            // Take each conversation's own task, not the service's external one (in parallel that is some other task being displayed)
             liveRunId = { taskState.run(it)?.runId?.value },
             endedRunIds = taskState.endedRunIds,
             shownTask = taskState.shownTask,
             activeConversations = taskState.activeConversations,
-            // 给人看的那句(见 TaskRun.shownGoal):数据来源的 Run 显示它的名字,条件检查显示条件原文,别的显示 goal
+            // The sentence shown to people (see TaskRun.shownGoal): a Run from a data source shows its name, a condition check shows the original condition text, others show goal
             runGoal = { taskState.run(it)?.shownGoal },
             runState = { taskState.run(it)?.state },
             runStage = { taskState.run(it)?.takeoverStage },
-            // 在跑的那次按任务自己记着的来源(运行记录的小结隔几步才写一次);已结束的读运行记录
+            // For a running run, use the origin the task itself recorded (the run record's summary is written only every few steps); for finished ones, read the run record
             runOrigin = { id ->
                 taskState.runs.value.firstOrNull { it.runId.value == id }?.provenance?.origin
                     ?.takeIf { it != com.wangzan101.mika.core.run.RunOrigin.Ui }?.name?.lowercase()
@@ -104,7 +104,7 @@ internal fun chatViewModel(app: MikaApp): ChatViewModel = with(app) {
             runNotes = memory.notes,
             learning = AppLearningActions(app, memory),
             memoryItems = memory.items(),
-            // 附件进对话的工作区,不需要运行环境已准备好:设备支持就给附件按钮
+            // Attachments go into the conversation's workspace, no need for the runtime environment to be ready: if the device supports it, show the attachment button
             sandboxReady = SandboxState.get(app).status.map { it !is SandboxStatus.Unsupported }
                 .stateIn(appScope, SharingStarted.Eagerly, SandboxState.get(app).status.value !is SandboxStatus.Unsupported),
             sharedFiles = taskState.sharedFiles,
@@ -131,7 +131,7 @@ internal fun chatViewModel(app: MikaApp): ChatViewModel = with(app) {
             keptPage = pageKeeper.page,
             closeKept = { pageKeeper.close(com.wangzan101.mika.core.cap.web.KeptPageClose.User) },
             branchWorkspace = AndroidBranchWorkspace(app),
-            // 标题后面加当前界面语言的「分支」后缀;源标题太长时先截短,后缀留着
+            // Append the current UI language's "branch" suffix after the title; if the source title is too long, clip it first and keep the suffix
             branchTitle = { base -> ChatCopy.branchTitle(base, tr(R.string.chat_branch_title_suffix)) },
             sharedDrafts = sharedDrafts,
             sharedDraftUri = { attachment ->
@@ -161,13 +161,13 @@ internal fun chatViewModel(app: MikaApp): ChatViewModel = with(app) {
                 projectDeleter.delete(pid)
             },
             workspaceResolver = workspaceResolver,
-            // 聊天走前台:和通话共用这条会话的前台与账本;没配思考模型时为 null,发出去会引导去设置
+            // Chat goes through the front desk: shares this conversation's front desk and ledger with calls; null when no thinking model is configured, sending will guide to settings
             desk = com.wangzan101.mika.chat.ui.DeskChatDeps(
                 desk = { id -> desks.desk(id) },
                 executor = { id, words -> desks.executor(id, words) },
                 brain = { id, mainOverride -> com.wangzan101.mika.frontdesk.textDeskBrain(app, id, mainOverride) },
                 title = { id, first -> com.wangzan101.mika.frontdesk.titleDeskConversation(app, id, first) },
-                // 和外部入口共用:同一段对话一个回话队列
+                // Shared with external entry points: one reply queue per conversation
                 turns = deskTurns,
             ),
         )

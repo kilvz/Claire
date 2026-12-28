@@ -120,7 +120,7 @@ Drop: `risk`, `status`, `updated`, `verified_on` (metadata not used at runtime).
 
 Skills imported from elsewhere are read according to the Agent Skills standard (header `name`, `description`, optional `license`, `compatibility`, `allowed-tools`, `metadata`; text is optional),
 The above five sections are not required and should be saved as they are; extension fields such as `when_to_use` (followed after the index description) and `disable-model-invocation` (not included in the opening index) of Claude Code are also recognized.
-When Mika's own skills are shared into zip, the header field unique to Mika is moved to `metadata`, and other tools can be installed directly.
+When Claire's own skills are shared into zip, the header field unique to Claire is moved to `metadata`, and other tools can be installed directly.
 
 ## How does Agent use these files?
 
@@ -132,7 +132,7 @@ Knowledge (apps and websites) and skills each have a pair of "search / read" too
 | `knowledge_read` | Read an App or website knowledge, or its attachment | `name` (can be written as `app:<id>`, `site:<domain name>`); optional `file_path` (attachment in `references/`) |
 | `skill_search` | Skills, built-in and user's personal skills are checked together, up to 10 items | `query` |
 | `skill_read` | Read the full text of a skill, or its attachment | `name` (can be written as `skill:<id>`, personal skill `personal:<id>`); optional `file_path` |
-| `skill_import` | 从用户给的链接导入别处的技能,直接放进「我的技能」试用 | `source`(用户原话里的链接或 `owner/repo`);可选 `skills` |
+| `skill_import` | Import a skill from elsewhere using a link the user provided, and put it directly into "My Skills" for trial use | `source` (the link or `owner/repo` from the user's original words); optional `skills` |
 
 - When entering an App or website, its knowledge text has been automatically given to the model. `knowledge_read` is mainly used to read attachments or read Apps/websites that have not yet been entered.
 - `knowledge_read`, `skill_read` results will list runnable scripts and their `scriptSource`; use `run_bundled_script` (`source`, `script`, `args`) to run in a sandbox, see `docs/dev/skill-scripts.md`.

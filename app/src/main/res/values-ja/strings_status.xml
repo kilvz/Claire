@@ -66,7 +66,7 @@
     <string name="explain_focus">Android 14 以降をおすすめします</string>
     <string name="explain_focus_body">Android 12～13 では、バックグラウンドの作業があなたの画面のフォーカスに影響することがあります。Claire が仮想画面でアプリを開いたりスクロールしたりすると、入力中の欄が一時的にフォーカスを失い、もう一度タップが必要になる場合があります。Android 14 以降は、仮想画面が独自のフォーカスを持ちます。このスマホは Android %1$s ですが、タスクは通常どおり動作します。</string>
     <string name="explain_notif">通知を許可</string>
-    <string name="explain_notif_body">許可すると、タスクの進行状況と「あなたの対応が必要」の通知が、通知シェードとロック画面に表示されます。通知がなくても Mika は動作しますが、これらの通知が表示されません。</string>
+    <string name="explain_notif_body">許可すると、タスクの進行状況と「あなたの対応が必要」の通知が、通知シェードとロック画面に表示されます。通知がなくても Claire は動作しますが、これらの通知が表示されません。</string>
     <string name="sandbox_command_prefix">"ファイルを処理中: "</string>
     <string name="sandbox_script">スクリプトを実行中</string>
     <string name="sandbox_online">オンライン</string>

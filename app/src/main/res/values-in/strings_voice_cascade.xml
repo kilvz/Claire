@@ -81,7 +81,7 @@
     <string name="call_think_use_fallback">Gunakan rantai cadangan juga</string>
     <string name="call_think_use_fallback_count">%1$d model cadangan diatur</string>
     <string name="call_think_use_fallback_empty">Belum ada model cadangan</string>
-    <string name="call_think_use_fallback_note">Saat aktif, jika model pilihan gagal, Mika mencoba model cadangannya secara berurutan.</string>
+    <string name="call_think_use_fallback_note">Saat aktif, jika model pilihan gagal, Claire mencoba model cadangannya secara berurutan.</string>
     <string name="call_think_manage_models">Kelola di Model</string>
     <string name="call_think_test_section">Verifikasi</string>
     <string name="call_think_test">Uji model</string>

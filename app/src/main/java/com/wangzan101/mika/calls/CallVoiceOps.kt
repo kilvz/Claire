@@ -29,21 +29,21 @@ fun CallRuntime.activeVoiceProfile(): CallVoiceProfile {
 }
 
 /**
- * 「语音交代任务」(AI 电话 › 任务页的麦克风)连实时语音用的凭据:按电话实际选用的目录模型取,和主通话
- * (`CallWorkRun.kt` 里取凭据那一段)同一条路。[CallRuntime.activeVoiceProfile] 给的档案编号是目录里的模型编号,
- * 不拿它去旧档案库里查。
+ * Credentials for "voice task briefing" (AI phone › microphone on the task page) to connect to realtime voice: taken from the catalog model the call actually uses, the same path as the main call
+ * (the credential-fetching section in `CallWorkRun.kt`). The profile id from [CallRuntime.activeVoiceProfile] is a catalog model id,
+ * not looked up in the legacy profile store.
  */
 internal fun briefingCredentials(catalog: () -> RealtimeCredentials?): RealtimeCredentials? =
-    // 目录那头没选模型时抛 VoiceModelError:收成 null,界面照旧提示先去配置
+    // The catalog throws VoiceModelError when no model is selected: collapse to null, UI still prompts to configure first
     try { catalog() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
 
-/** 标准通话没有实时语音模型,它的档案是占位的:没有凭据可给。 */
+/** Standard calls have no realtime voice model; their profile is a placeholder: no credentials to give. */
 internal fun CallRuntime.briefingCredentials(): RealtimeCredentials? =
     if (standardCalls) null else briefingCredentials { realtimeController.callCredentials() }
 
 internal suspend fun CallRuntime.loadVoiceProfiles() {
     if (!realtimeController.migrated) {
-        // 旧档案库自己的一次性迁移(单份凭据 → 默认档案);做完让目录按新的旧档案重新投影
+        // The legacy profile store's own one-time migration (single credentials → default profile); afterwards let the catalog re-project from the new legacy store
         withContext(Dispatchers.IO) {
             try {
                 voiceProfiles.migrateLegacy(settings.state.value, settings::readLegacyCredentials)
@@ -58,7 +58,7 @@ internal suspend fun CallRuntime.loadVoiceProfiles() {
     syncRealtimeState()
 }
 
-/** 旧档案库(只在旧设置没迁进目录时还能改)变了:目录按它重新投影,通话接着从目录解析。 */
+/** The legacy profile store changed (only still editable when legacy settings weren't migrated into the catalog): the catalog re-projects from it, and calls keep resolving from the catalog. */
 internal fun CallRuntime.legacyVoiceChanged() {
     runCatchingLogged("legacy voice projection") { voiceModels.projectLegacy() }
 }
@@ -99,7 +99,7 @@ suspend fun CallRuntime.selectVoiceProfile(id: String): CallActionResult = onMai
 
 /**
  * Selects the realtime voice used for phone calls after migration: when [ref] is null it follows "voice calls", otherwise phone calls use [ref] on their own (optionally with a phone-only voice [speaker]).
- * 凭据镜像由目录同步;换模型不影响自动接听。
+ * The credentials mirror is synced by the catalog; changing the model doesn't affect auto-answer.
  */
 suspend fun CallRuntime.selectCallVoice(ref: VoiceModelRef?, speaker: String = ""): CallActionResult = onMain {
     if (work != null || lockedDial != null) return@onMain fail(CallMsg.END_CALL_FIRST())
@@ -178,7 +178,7 @@ suspend fun CallRuntime.testVoiceProfile(id: String): CallActionResult = onMain 
         realtimeController.markConnectionTested(ref, false)
         publish()
         val result = try {
-            val session = provider.connect(CallVoiceProfile(), RealtimeCredentials(), "连接测试。不要生成语音。")
+            val session = provider.connect(CallVoiceProfile(), RealtimeCredentials(), "Connection test. Do not generate speech.")
             session.close()
             realtimeController.markConnectionTested(ref, true)
             if (realtimeController.callCurrent() == ref) publish()
@@ -196,8 +196,8 @@ suspend fun CallRuntime.testVoiceProfile(id: String): CallActionResult = onMain 
     legacyVoiceChanged()
     publish()
     try {
-        // 测的是旧档案页上点的那一份(不一定是通话在用的),按它的协议直接连
-        val session = voiceModels.registry.realtimeProvider(profile.protocol).connect(profile, credentials, "连接测试。不要生成语音。")
+        // Tests the profile tapped on the legacy profile page (not necessarily the one in use for calls); connect directly using its protocol
+        val session = voiceModels.registry.realtimeProvider(profile.protocol).connect(profile, credentials, "Connection test. Do not generate speech.")
         session.close()
         voiceProfiles.markConnectionTested(id, true)
         legacyVoiceChanged()

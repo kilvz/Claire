@@ -20,7 +20,7 @@ interface TaskActions {
     /** With parallel tasks, makes the service display this conversation's task (display only: the outward state stream follows it). */
     fun show(conversationId: String) {}
 
-    // 应用内的按钮带着屏上的对话,只作用于该对话的任务;它已经没有任务就作废。
+    // Buttons inside the app carry the conversation on screen and only act on that conversation's task; if it no longer has a task, they are void.
     fun cancelIn(conversationId: String)
     fun resumeIn(conversationId: String)
     fun takeOverIn(conversationId: String)
@@ -28,10 +28,10 @@ interface TaskActions {
     fun finishedMyselfIn(conversationId: String)
     fun skipIn(conversationId: String)
     fun answerIn(conversationId: String, text: String)
-    /** [key] 是卡片所属的那次申报。 */
+    /** [key] is the request the card belongs to. */
     fun approveIn(conversationId: String, key: Int)
     fun declineIn(conversationId: String, key: Int)
-    /** 同意,并且这次任务内同类的不再问;默认同 [approveIn]。 */
+    /** Approve, and don't ask again for the same kind within this task; defaults to the same as [approveIn]. */
     fun approveForTaskIn(conversationId: String, key: Int) = approveIn(conversationId, key)
     /** Toggles the sound of the current app of this conversation's task (restore / mute again); does nothing when there is no task. */
     fun togglePipSoundIn(conversationId: String) {}

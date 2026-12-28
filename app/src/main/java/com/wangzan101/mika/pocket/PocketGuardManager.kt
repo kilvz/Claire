@@ -33,7 +33,7 @@ import com.wangzan101.mika.i18n.tr
 
 /**
  * One instance per TaskService; all sensors and windows are managed on the main thread.
- * 口袋模式一直开着(不给开关):有任务时才读距离和光线传感器,放进口袋黑屏防误触、任务做完或停下来等你时锁屏。
+ * Pocket mode is always on (no toggle): proximity and light sensors are read only while a task is running; when put in a pocket the screen goes black to prevent accidental touches; when the task finishes or stops to wait for you, the screen locks.
  */
 class PocketGuardManager(private val context: Context) : SensorEventListener, GuardLifecycle.Port {
     private val main = Handler(Looper.getMainLooper())

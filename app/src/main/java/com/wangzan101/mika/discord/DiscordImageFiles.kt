@@ -28,13 +28,13 @@ interface DiscordImages {
 
 typealias SavedDiscordImage = SavedChannelImage
 
-/** 消息带的图;没带图而引用了带图的消息时用被引用消息的图([ChannelImagePolicy.withQuoted])。 */
+/** Images attached to the message; when the message has no image but references a message with images, use the referenced message's images ([ChannelImagePolicy.withQuoted]). */
 fun DiscordMessage.imageAttachments(): List<DiscordAttachment> =
     ChannelImagePolicy.withQuoted(attachments.filter { it.isImage() }) {
         referencedMessage?.attachments.orEmpty().filter { it.isImage() }
     }
 
-/** Discord 的图按附件 URL 下载,落盘规则走 [StoredRemoteImages]。 */
+/** Discord images are downloaded by attachment URL; the on-disk rules go through [StoredRemoteImages]. */
 class StoredDiscordImages(private val remote: StoredRemoteImages) : DiscordImages {
     constructor(
         tempDir: File,
@@ -49,7 +49,7 @@ class StoredDiscordImages(private val remote: StoredRemoteImages) : DiscordImage
     ) : this(StoredRemoteImages(tempDir, workspace, gate, tree, download, maxDownloadBytes, room, openExport, prepare))
 
     override suspend fun saveIncoming(message: DiscordMessage, peer: ChannelPeer, maxBytes: Long): List<SavedDiscordImage> {
-        // 消息 ID 只用来区分不同消息:去掉路径分隔符等字符并限长,避免拼进文件名后带路径或超长。
+        // The message ID is only used to tell messages apart: strip path separators and other characters and cap the length, so it can't bring a path or be too long once joined into a filename.
         val prefix = "discord_${StoredRemoteImages.safeName(message.id, "unknown").takeWhole(32)}_"
         val images = message.imageAttachments().mapIndexed { index, att ->
             val file = FileNames.fit(StoredRemoteImages.safeName(att.filename, "img_$index.jpg"), maxChars = 64)

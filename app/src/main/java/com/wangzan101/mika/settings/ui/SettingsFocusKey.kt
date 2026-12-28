@@ -15,12 +15,12 @@ object SettingsFocusKey {
     const val SHIZUKU = "shizuku"
     const val WIRELESS = "wireless_debugging"
     const val SPLASH_SKIP = "splash_skip"
-    // 手机操作 › 熄屏和锁屏时
+    // Phone operations › When screen is off or locked
     const val LOCK_SCREEN_TASKS = "lock_screen_tasks"
     const val LOCK_SCREEN_CREDENTIAL = "lock_screen_credential"
     const val SCREEN_OFF_BATTERY = "screen_off_battery"
     const val SCREEN_OFF_ALARM = "screen_off_alarm"
-    // 权限
+    // Permissions
     const val PERM_NOTIFICATIONS = "perm_notifications"
     const val PERM_NOTIFICATION_ACCESS = "perm_notification_access"
     const val PERM_PHONE = "perm_phone"

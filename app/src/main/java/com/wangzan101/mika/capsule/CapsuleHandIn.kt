@@ -8,7 +8,7 @@ import kotlinx.coroutines.launch
  * A word [words] handed in from elsewhere (default digital assistant) and the current screen [shot]: Same as the "send screen" on the capsule, send to [expand] and the conversation in the card will expand.
  *When free, continue the conversation the user is currently in (see [loadIdle]); then the card follows that conversation to see the answer. That card has no input box (you need to accept and agree),
  * Send the idle card to the next conversation. It will still be issued when the capsule is closed (which card to choose only depends on the task status, not whether the capsule is displayed or not))。
- * 教学中不发,提示一句、返回 false;发出后用这句话交给了谁调 [sent]。在主线程调,跑在胶囊的协程里(助手面板收起也不打断)。
+ * Not sent during teaching: show a hint and return false; after sending, call [sent] with who it was handed to. Call on the main thread; it runs in the capsule's coroutine (not interrupted when the assistant panel is collapsed).
  */
 internal fun CapsuleController.handIn(shot: CapturedScreen?, words: String, sent: (CardInputKind) -> Unit): Boolean {
     if (sendBlocked()) return false

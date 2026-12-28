@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Phone implementation of the transcription capability: reads audio from the workspace through the file gate.
- * 只使用目录里当前批量 STT 的显式协议;系统识别和流式 ASR 仍不接文件。
+ * Only uses the explicit protocol of the current batch STT in the catalog; system recognition and streaming ASR still do not accept files.
  */
 class AndroidTranscribePort(
     private val context: Context,

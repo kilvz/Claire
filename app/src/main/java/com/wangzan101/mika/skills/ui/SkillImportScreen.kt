@@ -217,7 +217,7 @@ private fun Preview(flow: SkillImportFlow, origin: SkillOrigin, c: ImportCandida
     }
 }
 
-/**What to do when the rules can't handle it: Give the original text to Dialogue and let Mika rewrite it in his own format and save another copy (the original copy won't be left alone).*/
+/**What to do when the rules can't handle it: Give the original text to Dialogue and let Claire rewrite it in his own format and save another copy (the original copy won't be left alone).*/
 private fun rewrite(context: Context, c: ImportCandidate) {
     val text = tr(R.string.skill_rewrite_prompt, c.markdown.takeWhole(90_000))
     context.startActivity(Intent(Intent.ACTION_SEND).setClass(context, MainActivity::class.java)

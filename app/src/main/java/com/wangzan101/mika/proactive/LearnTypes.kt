@@ -11,7 +11,7 @@ import com.wangzan101.mika.core.proactive.TopicPoolData
 
 enum class LearnStatus {
     Off,
-    /** 归纳开着,但主动能力没在看守。 */
+    /** Distillation is on, but proactive capability isn't watching. */
     Paused,
     NoModel,
     NeedsConsent,
@@ -52,7 +52,7 @@ data class LearnState(
     val pending: Int = 0,
     val lastDistilledAtMs: Long? = null,
     val feed: Map<String, LearnFeed> = emptyMap(),
-    /** 通知日志里现在留着几段通知原文。 */
+    /** How many raw notification texts are currently kept in the notification journal. */
     val journal: Int = 0,
 )
 
@@ -63,15 +63,15 @@ data class LearnState(
 interface TopicPoolStore {
     fun load(): TopicPoolData
     fun save(data: TopicPoolData)
-    /** 删掉读不出来时另存下来的旧文件:清空之后,那些看不到的副本里可能还有。 */
+    /** Delete the old file saved aside when it couldn't be read: after clearing, those invisible copies may still hold data. */
     fun dropBroken()
     /** Delete everything (the file, temp files, old files saved aside): so "clear all" works even when the store cannot be read. */
     fun wipe()
 }
 
 /**
- * 联系人放在哪、怎么读写:正式用 [ContactPoolFile]。和话题池分开放:联系人读不出来不耽误归纳话题。
- * 反过来不成立:话题池读不出来时这一批不发(联系人是搭在同一个请求上的)。
+ * Where contacts live and how they are read/written: [ContactPoolFile] in production. Kept separate from the topic pool: unreadable contacts don't hold up topic distillation.
+ * Not the other way round: when the topic pool can't be read, this batch isn't sent (contacts ride on the same request).
  */
 interface ContactPoolStore {
     fun load(): ContactPoolData
@@ -102,16 +102,16 @@ interface DigestStore {
 }
 
 /**
- * 还没落盘的删除:该删的时候(关掉主动能力时清空、取消勾选一个 App、认出一条状态显示)那一份却读不出来,或者删了却没存上。
- * 记下来:读得出来时、下次启动时先补做,存上了才划掉。不记的话,删了没存上、进程又没了,文件里还是旧的,
- * 删掉的东西下次启动又回来了。
+ * Deletions not yet persisted: when it was time to delete (clearing when proactive capability is turned off, unchecking an app, recognising a status display) that copy couldn't be read, or the delete wasn't saved.
+ * Record it: redo it first when it becomes readable or on next launch, and cross it off only once saved. Without recording, if the delete isn't saved and the process dies, the file still has the old data,
+ * and what was deleted comes back on next launch.
  *
- * 正式用 [ProactivePrefs](进程没了也还记着)。里面是包名(去掉这个 App 的),和以冒号开头的记号(包名里不会有冒号,
- * 见 [LearnRunner.Companion]);记号里只有编号、日子、哈希,没有内容。记这一笔是尽力而为:
- * 存盘写不下去多半是存储满了,那时偏好多半也写不下去。
+ * [ProactivePrefs] in production (survives process death). It holds package names (minus this app's) and markers starting with a colon (package names never contain a colon,
+ * see [LearnRunner.Companion]); a marker holds only an id, a date and a hash, no content. Recording this is best-effort:
+ * if saving fails it's usually because storage is full, and then preferences usually can't be written either.
  *
- * 话题、联系人这两份是按记下的先后排着的(集合的遍历顺序就是先后),补做时照这个先后做:旧版本记下的「删掉」和「并进别的」
- * 在同一个话题名上是后做的算数。实现要把先后一起存下来。
+ * The topic and contact lists are ordered by when they were recorded (the collection's iteration order is that order), and redo follows that order: an older version's "delete" and "merge into another"
+ * on the same topic name, the later one wins. Implementations must persist the order too.
  */
 interface LearnPurges {
     /** Not yet persisted on the topic pool, in the order recorded. */

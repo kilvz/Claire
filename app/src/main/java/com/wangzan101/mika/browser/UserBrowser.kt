@@ -77,7 +77,7 @@ data class BrowserTab(val id: String, val title: String, val url: String, val ho
 /** Fullscreen video: the view supplied by the page and the callback it requires. */
 class FullscreenVideo(val view: View, val callback: WebChromeClient.CustomViewCallback)
 
-/** 网页想打开一个 App,等用户点头:[appName] 为 null 时不止一个 App 能接;[store] 为要装的 App 没装、去应用商店。回答时调 [UserBrowser.answerAppLink]。 */
+/** A web page wants to open an app and waits for the user's nod: [appName] is null when more than one app can handle it; [store] means the app to install isn't installed, go to the app store. Answer with [UserBrowser.answerAppLink]. */
 class AppLinkAsk(val id: Long, val appName: String?, val store: Boolean, internal val intent: Intent)
 
 /** In-page find: whether it is open, the search term, how many matches there are, and which match is current (all counted from 1). */
@@ -93,14 +93,14 @@ internal fun findMatchIndex(active: Int, matches: Int): Int =
  * the mobile version by default, switchable per site to the desktop version (recorded in [modes]); for "log in for Claire" it uses the version
  * Claire uses when acting; the policy is installed only on this tab (WebDevtools.setModePolicy), so the Agent's tabs are unaffected.
  *
- * 不进任何任务的标签池,也不走 [com.wangzan101.mika.cap.web.WebHandover] 的那一次接管:Agent 的标签、接管照常进行,互不影响。
- * 标签放在进程里:转屏、页面重建、离开浏览器页再回来都是同一批 WebView 接着用,只在用户关掉时才关。界面不止一个实例时,
- * 浏览器页可能同时有几处:视图挂在哪一处、哪一处走了才算离开,见 [PageHosts]。
- * WebView 的环境是 [MutableContextWrapper]:挂到界面上时换成那个 Activity(下拉框、长按菜单要它),摘下时换回 App。
- * 页面打开前过一遍 [WebUrlPolicy.checkNavigable];访问过的页面记进 [recent];页面停下来后看一眼登录状态,记进站点登记表。
- * 用户在页面上问 Mika 时,看着的这一页借给那个对话的任务当当前网页标签(见 [loans]):页面开关弹窗时借的跟着换,
- * 关掉页面时交给任务接着用、不销毁;用户亲手摸页面([userTouched])时告诉借着它的任务。
- * 只在主线程调用。
+ * Not part of any task's tab pool, and does not go through the takeover in [com.wangzan101.mika.cap.web.WebHandover]: the Agent's tabs and takeovers proceed as usual, unaffected.
+ * Tabs live in the process: rotation, page recreation, leaving the browser page and coming back all reuse the same WebViews; they close only when the user closes them. When there is more than one UI instance,
+ * the browser page may exist in several places at once: which one the view is attached to, and which one leaving counts as leaving, see [PageHosts].
+ * The WebView's context is a [MutableContextWrapper]: when attached to the UI it switches to that Activity (dropdowns and long-press menus need it), and switches back to the app when detached.
+ * Before a page opens it goes through [WebUrlPolicy.checkNavigable]; visited pages are recorded in [recent]; after a page stops, the login state is checked and recorded in the site registry.
+ * When the user asks Claire on a page, the page being viewed is lent to that conversation's task as its current web tab (see [loans]): when the page opens or closes a popup the loan follows,
+ * when the page is closed it is handed to the task to keep using, not destroyed; when the user touches the page themselves ([userTouched]) the task borrowing it is told.
+ * Call only on the main thread.
  */
 class UserBrowser private constructor(private val app: Context) {
     val sites: SiteRegistry = WebSites.registry(app)
@@ -129,7 +129,7 @@ class UserBrowser private constructor(private val app: Context) {
             if (field !== value) denyPendingPermissions()
             field = value
         }
-    /** 页面弹出的窗口(它也是 [openTabs] 里的一个标签) → 打开它的那一页。弹窗关掉时回到那一页。 */
+    /** A window popped up by a page (it is also a tab in [openTabs]) → the page that opened it. When the popup closes, return to that page. */
     private val openers = IdentityHashMap<WebTab, WebTab>()
     private val hosts = PageHosts<ViewGroup, Context>()
     /** Each tab's own "log in for Claire" site; null for ordinary browsing. */
@@ -164,7 +164,7 @@ class UserBrowser private constructor(private val app: Context) {
     val dialog: StateFlow<PageDialog?> = _dialog.asStateFlow()
 
     private val _appLink = MutableStateFlow<AppLinkAsk?>(null)
-    /** 网页想打开的 App,等用户回答;见 [AppLinks]。 */
+    /** The app a web page wants to open, waiting for the user's answer; see [AppLinks]. */
     val appLink: StateFlow<AppLinkAsk?> = _appLink.asStateFlow()
     private var appLinkIds = 0L
 
@@ -230,13 +230,13 @@ class UserBrowser private constructor(private val app: Context) {
         return open(url)
     }
 
-    /** 平常浏览打开网址;打不开时返回原因。跳 App 的链接(地址栏里输的 weixin:// 这类)和页面上点的一样处理。 */
+    /** Opens a URL for normal browsing; returns the reason when it can't be opened. App links (like weixin:// typed in the address bar) are handled the same as ones tapped on a page. */
     fun open(url: String): String? {
         WebUrlPolicy.external(url)?.let { appLink(it); return null }
         return load(url, null)
     }
 
-    /** 跳 App 的链接:有 App 接就问用户,没有就开网站给的备用网址,都没有就告诉用户(见 [AppLinks])。 */
+    /** App link: if an app can handle it, ask the user; otherwise open the fallback URL the site provides; if neither, tell the user (see [AppLinks]). */
     private fun appLink(link: ExternalLink) {
         when (val p = AppLinks.plan(app, link)) {
             is AppLinks.Plan.Ask -> _appLink.value = AppLinkAsk(++appLinkIds, p.appName, p.store, p.intent)
@@ -245,7 +245,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 回答 [appLink]:[open] 为 true 时交给系统打开。 */
+    /** Answers [appLink]: when [open] is true, hand it to the system to open. */
     fun answerAppLink(id: Long, open: Boolean) {
         val ask = _appLink.value?.takeIf { it.id == id } ?: return
         _appLink.value = null
@@ -258,7 +258,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 在新标签打开一页;[select] 为 false 时留在后台,不切过去。[login] 同 [load]。打不开时返回原因。 */
+    /** Opens a page in a new tab; when [select] is false it stays in the background without switching to it. [login] is the same as in [load]. Returns the reason when it can't be opened. */
     fun openInNewTab(url: String, select: Boolean, login: String? = null): String? {
         refusal(url)?.let { return it }
         val prev = tab
@@ -274,8 +274,8 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 打开常用网站:还没登录的走「给 Mika 登录」,照 Mika 办事时的那一版打开。
-     * 此刻看着网页时开在新标签里(Mika 叫用户去登录时,不换掉用户正在看的页);在起始页上就用这个空标签。
+     * Opens a favorite site: ones not yet logged in go through 「Log in for Claire」, opened the same way as when Claire does a task.
+     * When currently viewing a web page, open it in a new tab (when Claire asks the user to log in, don't replace the page the user is viewing); on the start page, use this empty tab.
      */
     fun openFavorite(site: FavoriteSite): String? {
         val url = "https://${site.host}/"
@@ -361,9 +361,9 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 系统返回键:网页能后退就后退;不能时这一页是页面弹出的窗口、打开它的那一页还在,就关掉它回到那一页。这两种返回 true(返回键用掉了)。
-     * 都不是时返回 false,调用方离开浏览器页,标签留着;[closeTab] 为真(这一页是从 App 里别处的链接打开的)或此刻是起始页上的空标签时,
-     * 离开前先关掉当前标签。
+     * System back key: if the page can go back, go back; if not and this page is a popup window whose opener is still open, close it and return to that page. Both cases return true (the back key was consumed).
+     * If neither, return false and the caller leaves the browser page, keeping the tabs; when [closeTab] is true (this page was opened from a link elsewhere in the app) or it is an empty tab on the start page,
+     * close the current tab before leaving.
      */
     fun systemBack(closeTab: Boolean): Boolean {
         val v = tab?.view ?: return false
@@ -381,9 +381,9 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 最后一处浏览器页离开了(不是转屏):标签都留着,回来接着看,视图先摘下;等界面回话的请求(选文件、权限)作废,
-     * 页内查找、全屏收起,留着的标签里在播的视频、音频暂停。借给任务的那一页交给任务接着用(和用户关掉它一样,任务要挂到自己的网页显示上才能接着操作),
-     * 任务收下了就从这里拿走;收不下照旧留在这里。
+     * The last browser page is leaving (not a rotation): tabs are kept, come back and keep viewing, views are detached first; requests waiting for the UI to answer (file picking, permissions) are voided,
+     * in-page find and fullscreen are dismissed, and video/audio playing in the kept tabs is paused. The page lent to a task is handed over to the task to keep using (same as the user closing it; the task must attach to its own web display to keep operating),
+     * if the task accepts it, take it away from here; if not, it stays here as before.
      */
     private fun leave() {
         answerPendingRequests()
@@ -391,13 +391,13 @@ class UserBrowser private constructor(private val app: Context) {
         clearFullscreen()
         loans.current?.tab?.let { lent -> if (loans.closing(lent)) takeAway(lent) }
         loans.withdraw()
-        // 标签留着,网页里的声音不留:离开浏览器页后界面上没有地方关它(#1251 之前是连标签一起销毁、声音跟着停)
+        // Tabs are kept, but sound in the page is not: after leaving the browser page there is nowhere in the UI to stop it (#1251 used to destroy the tabs too, stopping the sound with them)
         (listOfNotNull(tab) + openTabs).distinct().forEach { it.pauseMedia() }
         showActive()
         publishTabs()
     }
 
-    /** 标签 [t] 已交给任务:从这里拿走(弹窗回到打开它的那一页,普通标签换到旁边一个)。 */
+    /** Tab [t] has been handed to a task: take it away from here (a popup returns to its opener, a normal tab switches to a neighbour). */
     private fun takeAway(t: WebTab) {
         loginFor.remove(t)
         probes.remove(t)?.let(main::removeCallbacks)
@@ -409,7 +409,7 @@ class UserBrowser private constructor(private val app: Context) {
         if (t === tab) tab = next
     }
 
-    /** 从标签列表里拿掉 [t](在 [index]),忘掉它和弹窗的关系;返回它是看着的那一页时该换到的标签:打开它的那一页,没有就旁边一个。 */
+    /** Remove [t] (at [index]) from the tab list and forget its popup relationship; returns the tab to switch to if it is the one being viewed: its opener, or a neighbour if there is none. */
     private fun unlink(t: WebTab, index: Int): WebTab? {
         openTabs.removeAt(index)
         val back = openers.remove(t)?.takeIf { it in openTabs }
@@ -443,7 +443,7 @@ class UserBrowser private constructor(private val app: Context) {
     fun closeTab(id: String) {
         val t = openTabs.firstOrNull { it.id == id } ?: return
         if (t === tab) denyPendingPermissions()
-        // 关的是弹窗:回到打开它的那一页;关的是打开过弹窗的页面:弹窗留着,成了普通标签
+        // Closing a popup: return to its opener; closing a page that opened popups: the popups stay and become normal tabs
         val next = unlink(t, openTabs.indexOf(t))
         loginFor.remove(t)
         probes.remove(t)?.let(main::removeCallbacks)
@@ -466,7 +466,7 @@ class UserBrowser private constructor(private val app: Context) {
         publishTabs()
     }
 
-    /** 关掉看着的标签(是弹窗就回到打开它的那一页)。 */
+    /** Close the tab being viewed (if it is a popup, return to its opener). */
     fun closeActiveTab() {
         tab?.let { closeTab(it.id) } ?: run {
             _page.value = null
@@ -563,7 +563,7 @@ class UserBrowser private constructor(private val app: Context) {
             loginFor.keys.forEach { loginFor[it] = null }
             refresh()
         }
-        // 缓存整个网页配置共用:有开着的标签就用它清,没有(从设置页清时)临时开一个
+        // Cache clearing is shared by the whole web config: if a tab is open use it to clear, otherwise (when clearing from settings) open one temporarily
         if (cache) WebSites.clearCache(app, listOfNotNull(tab?.view) + openTabs.map { it.view })
     }
 
@@ -637,7 +637,7 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 这一处离开了浏览器页。是最后一处、又不是转屏([keepPage] 为 false)时算离开([leave]:标签留着,视图摘下);
+     * This place left the browser page. When it is the last place and it is not a rotation ([keepPage] is false), it counts as leaving ([leave]: tab kept, view detached);
      * when it is not the last place, the page is left for another place (the view moves elsewhere).
      */
     fun closeHost(host: PageHosts.Host<ViewGroup, Context>, keepPage: Boolean) {
@@ -797,7 +797,7 @@ class UserBrowser private constructor(private val app: Context) {
 
         override fun onExternalLink(tab: WebTab, link: ExternalLink) {
             if (tab !== this@UserBrowser.tab) return
-            // 借给 Mika 的那一页照 Agent 的规矩:不跳(Mika 从 lastExternalLink 知道)
+            // The page lent to Claire follows the Agent rule: don't navigate (Claire learns it from lastExternalLink)
             if (loans.current?.tab === tab) _notice.value = tr(R.string.browser_blocked_app_link) else appLink(link)
         }
 
@@ -854,9 +854,9 @@ class UserBrowser private constructor(private val app: Context) {
         }
 
         /**
-         * 页面要开新窗口(target=_blank、window.open):只认用户点出来的。新窗口是标签列表里紧挨着当前页的一个新标签,切过去;
-         * 弹窗里还能再开弹窗。打开它的那一页留着([openers]):「用第三方账号登录」这类弹窗登录完要把结果交回打开它的页面,
-         * 页面没了就停在白屏。弹窗关掉自己,或在弹窗里退无可退时,回到打开它的那一页。
+         * A page wants to open a new window (target=_blank, window.open): only accept user-initiated ones. The new window is a new tab right next to the current page in the tab list, and we switch to it;
+         * a popup can open further popups. The page that opened it is kept ([openers]): popups like "sign in with a third-party account" must hand the result back to the page that opened them,
+         * if that page is gone, it stays on a blank screen. When the popup closes itself, or can't go back any further, return to the page that opened it.
          */
         override fun onCreateWindow(tab: WebTab, isUserGesture: Boolean, resultMsg: Message): Boolean {
             if (!isUserGesture || tab !== this@UserBrowser.tab) return false
@@ -881,7 +881,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
 
         override fun onCloseWindow(tab: WebTab) {
-            // 在回调之外关
+            // Close outside the callback
             main.post { closeTab(tab.id) }
         }
     }

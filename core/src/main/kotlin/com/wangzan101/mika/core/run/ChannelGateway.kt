@@ -3,8 +3,8 @@ package com.wangzan101.mika.core.run
 import com.wangzan101.mika.core.action.ConfirmChoice
 
 /**
- * 渠道入站在这里验主人、问题编号与确认权限；普通新消息始终新开任务,停止指令([ChannelCommands])和
- * 等同意时的回复(回「1」同意,别的都算不同意)除外。
+ * Channel inbound verifies the owner, question id and confirmation permission here; ordinary new messages always start a new task, except stop commands ([ChannelCommands]) and
+ * replies while waiting for approval (replying "1" approves, anything else counts as deny).
  */
 class ChannelGateway(
     private val owners: OwnerIdentity,
@@ -29,17 +29,17 @@ class ChannelGateway(
         when (input) {
             is ChannelInput.Stop -> route.stop(input.runId)
             is ChannelInput.Text -> {
-                // A stop command must not queue behind a stuck task (#861); an explicit reply to a Mika question is still handled as an answer
+                // A stop command must not queue behind a stuck task (#861); an explicit reply to a Claire question is still handled as an answer
                 if (input.replyToAskId == null && ChannelCommands.isStop(input.text)) {
                     route.stopThread(input.peer, input.messageId, input.text)
                     channel.acknowledge(input.messageId)
                     return@ChannelInputSink
                 }
                 val ask = activeAsk(input.peer.threadId)
-                // 在等机主同意(拨号、重置清空):回「1」是同意,别的回复都是不同意,不另开任务
+                // Waiting for owner approval (dial, reset/clear): replying "1" approves, any other reply denies, no new task is opened
                 if (ask?.kind == Delivery.Ask.Kind.Confirm && (input.replyToAskId == null || input.replyToAskId == ask.askId)) {
                     val approve = ChannelCommands.isApproval(input.text)
-                    // 那次提问刚好结束了:「1」就此作罢,别的话照常当新任务
+                    // That question just ended: "1" is dropped, other text becomes a new task as usual
                     if (route.confirm(input.peer.threadId, ask.askId, if (approve) ConfirmChoice.Once else ConfirmChoice.Deny) || approve) {
                         channel.acknowledge(input.messageId)
                     } else route.newTask(input.peer, input.messageId, input.text)

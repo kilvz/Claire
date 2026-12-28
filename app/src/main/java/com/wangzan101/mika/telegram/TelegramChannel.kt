@@ -79,7 +79,7 @@ class TelegramChannel(
 
     private suspend fun sendImage(account: TelegramAccount, peer: ChannelPeer, delivery: Delivery.Image): SendOutcome {
         val files = imageFiles ?: return SendOutcome.Failed
-        // 本地读图出错:肯定没发出去
+        // Local image read failed: definitely not sent
         val bytes = try {
             files.read(delivery)
         } catch (e: CancellationException) {
@@ -92,7 +92,7 @@ class TelegramChannel(
         return SendOutcome.Delivered
     }
 
-    /** 上传用的文件名只取扩展名(导出的图可能是 jpg、webp),名字本身固定,不把任意字符带进请求头。 */
+    /** The upload file name only takes the extension (exported images may be jpg, webp); the name itself is fixed so no arbitrary characters enter the request header. */
     private fun photoFileName(delivery: Delivery.Image): String {
         val ext = outboundImageName(delivery).substringAfterLast('.', "").lowercase()
         return "mika-image." + (ext.takeIf { it in PHOTO_EXTENSIONS } ?: "png")
@@ -106,7 +106,7 @@ class TelegramChannel(
         store.pending().forEach { pending ->
             if (!current(account, input)) return@withLock null
             if (!store.accepts(pending.peer, account)) {
-                // 群聊开关关了、这一方现在不收:和 Discord、Slack 一样确认丢弃。留着它,每次轮询都会在这里早退,连私信也收不到
+                // Group chat switch is off, this side doesn't accept now: acknowledge and drop like Discord and Slack. Keeping it would make every poll exit early here, and even private messages wouldn't be received
                 store.acknowledge(pending.messageId, account)
                 return@forEach
             }
@@ -116,7 +116,7 @@ class TelegramChannel(
         val updates = receiveUpdates(account, input, buffered.isNotEmpty(), timeoutSeconds) ?: return@withLock null
         if (store.account() != account || sink !== input || !store.enabled()) return@withLock null
 
-        // 满页时后面的相册消息可能被分页挡住。同一页的普通消息照常处理，相册部分留待下一页。
+        // When the page is full, later album messages may be blocked by pagination. Normal messages on the same page are handled as usual; album parts wait for the next page.
         val pageFull = updates.size >= TelegramApi.MAX_UPDATE_PAGE_SIZE
         val ready = if (pageFull) updates.filterNot { isAlbumUpdate(it) }
             else (buffered + updates).distinctBy { it.updateId }
@@ -135,7 +135,7 @@ class TelegramChannel(
             val parts = if (groupId == null) {
                 listOf(message)
             } else {
-                // 一次相册的几张是几条消息,合起来当一条处理
+                // The several photos of one album are several messages; combine them and handle as one
                 val key = message.chat.id to groupId
                 if (!processedAlbums.add(key)) continue
                 albums.getValue(key).sortedBy { it.messageId }
@@ -148,8 +148,8 @@ class TelegramChannel(
     }
 
     /**
-     * 有相册时给后续图片留一点到达时间，普通消息可能穿插在它们之间。
-     * 满页后由调用方先保存进度，再从下一个 offset 拉取。
+     * When an album is present, leave some arrival time for the following images; normal messages may be interleaved between them.
+     * After a full page, the caller saves progress first, then fetches from the next offset.
      */
     private suspend fun receiveUpdates(
         account: TelegramAccount,
@@ -166,7 +166,7 @@ class TelegramChannel(
         repeat(ALBUM_SETTLE_ROUNDS) {
             delay(ALBUM_SETTLE_MS)
             if (!current(account, input)) return null
-            // 用同一个 offset 重取:不把还没交给任务的那些更新提前确认掉,重发回来的按 update_id 去重
+            // Re-fetch with the same offset: don't acknowledge updates not yet handed to a task; re-sent ones are deduped by update_id
             val more = api.getUpdatesCancellable(account.botToken, offset, timeout)
             if (!current(account, input)) return null
             val known = updates.mapTo(mutableSetOf()) { it.updateId }
@@ -178,13 +178,13 @@ class TelegramChannel(
         return updates
     }
 
-    /** 只看是不是相册;收不收由 [processIncoming] 统一判断,这里不另写一套准入规则。 */
+    /** Only checks whether it is an album; whether to accept is decided uniformly by [processIncoming], no separate admission rules here. */
     private fun isAlbumUpdate(update: TelegramUpdate): Boolean = update.message?.mediaGroupId != null
 
     /**
-     * 一条消息,或者一次相册([parts] 是同一次相册的几条):整组只登记一条、只起一个任务。
- * 组里混着收不了的(视频、文件)时,那几条各自只登记一条提示,照片照常起任务。
-     * 返回 false 表示接收状态变了,这一轮不再往下处理(进来的更新不确认,留着下次补收)。
+     * One message, or one album ([parts] are the several messages of the same album): the whole group registers only one entry and starts only one task.
+ * When the group mixes in unsupported ones (video, file), those each register only a notice, while photos still start a task as usual.
+     * Returns false when the receive state changed, so this round stops processing (incoming updates are not confirmed and are kept for the next catch-up).
      */
     private suspend fun processIncoming(
         parts: List<TelegramMessage>,
@@ -208,7 +208,7 @@ class TelegramChannel(
                 body = userText
             }
             "group", "supergroup" -> {
-                // 群里只认 @Mika 或回复 Mika 的消息;别的消息不落盘、不回话
+                // In groups only messages @Claire or replying to Claire are accepted; other messages are not persisted and get no reply
                 body = ChannelGroupMentions.extractTelegramGroupText(userText, account.botUsername,
                     isReplyToBot = parts.any { it.replyToMessage?.from?.id == account.botId }) ?: return true
                 if (ChannelGroupMentions.isBareMention(body,
@@ -222,8 +222,8 @@ class TelegramChannel(
         val rawText = composePromptText(body, quotedText)
         val askId = inbox.inputAskId(peer.threadId)
         val directImages = parts.mapNotNull { directImageOf(it) }
-        // 同一组相册可以照片、视频混发。组里有照片时,不带图片又带了别的附件的那几条不参与「收不收得了」的判断
-        // (否则一条视频就让整组照片也被判成不支持),它们各自回一句提示;照片和整组的说明文字(写在哪一条上都有)照常合成一个任务
+        // One album group can mix photos and videos. When the group has photos, the parts with no image but other attachments don't take part in the "can we accept it" check
+        // (otherwise one video would make the whole group of photos count as unsupported); each of them gets its own hint reply; the photos and the group's caption (on whichever part it is written) still merge into one task
         val unsupportedParts = if (directImages.isEmpty()) emptyList() else
             parts.filter { directImageOf(it) == null && it.hasNonImageAttachment() }
         val kept = if (unsupportedParts.isEmpty()) parts else
@@ -240,11 +240,11 @@ class TelegramChannel(
             store.pending().firstOrNull { it.messageId == partId }?.let { dispatchPending(it, account, input) }
         }
 
-        // 被回复的那条带着收不了的附件(语音、视频、文件……)时,附件进不了任务:这条消息自己没带图,就和它自己带了收不了的附件一样回提示,
-        // 不丢下附件按那句话起任务(#1535 给微信修的同一形态)。自己带了图时图片本身就是内容,照常起任务
+        // When the replied-to message carries an unsupported attachment (voice, video, file...), the attachment can't enter the task: if this message has no image of its own, reply with a hint just as if it carried the unsupported attachment itself,
+        // rather than silently dropping the attachment and starting a task from that text (same shape as the WeChat fix in #1535). When it has its own image, the image is the content, so start the task as usual
         val repliedUnsupported = directImages.isEmpty() &&
             parts.firstNotNullOfOrNull { it.replyToMessage }?.hasNonImageAttachment() == true
-        // 自己没带图时,回复的那条有图(消息里直接带着,或之前收过记在账本里)就带上
+        // When this message has no image of its own, include the replied-to message's image (attached directly, or received earlier and recorded in the ledger)
         val images = resolveImages(kept, directImages, peer, account)
         val inbound = InboundMessage(
             messageId, peer, rawText,
@@ -283,7 +283,7 @@ class TelegramChannel(
         return true
     }
 
-    /** [body] 是去掉群里的 @Mika 之后的那段;引用了别人的消息时把那段接在后面。 */
+    /** [body] is the text after stripping the group's @Claire; when another message is quoted, that text is appended after it. */
     private fun composePromptText(body: String, quoted: String?): String =
         if (quoted.isNullOrBlank()) body else if (body.isBlank()) quoted else "$body\n\n[Quoted: $quoted]"
 
@@ -310,7 +310,7 @@ class TelegramChannel(
         return DownloadTelegramImage(doc.fileId, if (ext == "jpeg") "jpg" else ext)
     }
 
-    /** 群里那一轮回到群里,私聊回到主人的私聊。 */
+    /** A turn in a group goes back to the group; a private chat goes back to the owner's private chat. */
     private fun chatOf(peer: ChannelPeer, account: TelegramAccount): Long = peer.group?.toLong() ?: account.ownerChatId
 
     private fun current(account: TelegramAccount, input: ChannelInputSink) =
@@ -324,9 +324,9 @@ class TelegramChannel(
     companion object {
         const val ID = "telegram"
         private const val TAG = "MikaTelegram"
-        /** 相册的几条几乎同时到，稍等后再看有没有余下的几张。 */
+        /** Album parts arrive almost at once; wait a bit and then check for any remaining ones. */
         private const val ALBUM_SETTLE_MS = 500L
-        /** 最多再看几次:余下的几张一直不来时也别把这一轮拖太久。 */
+        /** Check at most this many more times: don't drag the turn out too long if the remaining ones never arrive. */
         private const val ALBUM_SETTLE_ROUNDS = 3
         private val PHOTO_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "gif")
     }

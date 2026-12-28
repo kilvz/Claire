@@ -8,19 +8,19 @@ import com.wangzan101.mika.voice.SpeechChoice
 import com.wangzan101.mika.voice.TranscribeMethod
 import java.security.MessageDigest
 
-/** 旧语音设置投影出来的目录条目,和这些条目自带账号的密钥(按凭据编号)。 */
+/** Catalog entries projected from legacy voice settings, and the secrets of the accounts those entries carry (keyed by credential id). */
 class LegacyVoiceProjection internal constructor(
     val snapshot: VoiceCatalogSnapshot,
     val credentials: Map<String, VoiceCredentials>,
 ) {
     companion object {
         /**
-         * 「旧档案 → 目录条目」的转换:纯函数,不读不写任何存储,同样的旧数据每次算出同样的条目和编号。
-         * 一次性迁移把它的结果写进目录([LegacyVoiceMigration]);迁移没成、或落盘的目录读不出时,
-         * [VoiceModelEnvironment] 把它的结果放进内存里的目录,运行路径照样只认 [VoiceModel] 和 binding。
+         * "Legacy profile → catalog entry" conversion: a pure function, reads and writes no storage; the same legacy data always yields the same entries and ids.
+         * The one-time migration writes its result into the catalog ([LegacyVoiceMigration]); if the migration fails, or the persisted catalog cannot be read,
+         * [VoiceModelEnvironment] puts its result into the in-memory catalog; the runtime path still only recognizes [VoiceModel] and binding.
          *
-         * [lenient] 为假(迁移用)时旧数据有一处不合规就抛,整次迁移不写;为真(运行时投影用)时跳过不合规的那一条,
-         * 指向它的选择落回「不用 / 系统朗读 / 没选」,其余照常可用。
+         * When [lenient] is false (used by migration), any non-compliant legacy data throws and the whole migration writes nothing; when true (used by runtime projection), the non-compliant entry is skipped,
+         * selections pointing at it fall back to "off / system TTS / none", and the rest stay usable as usual.
          */
         fun of(legacy: LegacyVoiceSnapshot, lenient: Boolean = false): LegacyVoiceProjection {
             val credentials = LinkedHashMap<String, VoiceCredentials>()
@@ -34,7 +34,7 @@ class LegacyVoiceProjection internal constructor(
             return LegacyVoiceProjection(CatalogBuilder(legacy, lenient).build(), credentials)
         }
 
-        /** 迁移给自带账号起的凭据编号都带这个前缀。 */
+        /** Credential ids the migration assigns to built-in accounts all carry this prefix. */
         const val SECRET_PREFIX = "legacy-migration:"
     }
 }
@@ -73,7 +73,7 @@ private class CatalogBuilder(legacy: LegacyVoiceSnapshot, private val lenient: B
     private val models = LinkedHashMap<ModelKey, VoiceModel>()
     private val verifications = mutableListOf<VoiceVerificationRecord>()
 
-    /** 宽松时一条旧数据不合规只丢这一条。 */
+    /** In lenient mode, a non-compliant legacy entry only drops that one entry. */
     private inline fun entry(add: () -> Unit) {
         try {
             add()
@@ -110,7 +110,7 @@ private class CatalogBuilder(legacy: LegacyVoiceSnapshot, private val lenient: B
             models = models.values.toList(),
             selections = VoiceSelections(
                 stt = if (stt is SttSelection.Model && !has(stt.ref)) SttSelection.Off else stt,
-                // 全新安装(没有旧朗读选择)默认落在内置系统 TTS;已有的云端选择原样保留。
+                // A fresh install (no legacy TTS selection) defaults to the built-in system TTS; an existing cloud selection is kept as is.
                 tts = legacyTts.choice?.ref()?.takeIf(::has) ?: TtsSelectionController.SYSTEM_TTS_REF,
                 realtime = legacyRealtime.profiles.firstOrNull {
                     it.profile.id == legacyRealtime.activeProfileId
@@ -203,7 +203,7 @@ private class CatalogBuilder(legacy: LegacyVoiceSnapshot, private val lenient: B
                 tts = TtsBinding(
                     when (choice.protocol) {
                         TtsProtocol.OpenAiSpeech, TtsProtocol.GeminiTts -> choice.protocol
-                        // 旧朗读选择只有这两种接口
+                        // Legacy TTS choices only have these two protocols
                         else -> throw VoiceModelError.IncompleteConfig("Legacy TTS choice has an unsupported protocol")
                     },
                 ),
@@ -262,7 +262,7 @@ private class CatalogBuilder(legacy: LegacyVoiceSnapshot, private val lenient: B
             existing.tts != null && model.tts != null && existing.tts != model.tts ||
             existing.realtime != null && model.realtime != null && existing.realtime != model.realtime
         ) {
-            // 宽松时先登记的(当前选中的那个)留着
+            // In lenient mode, keep the one registered first (the currently selected one)
             if (lenient) return
             throw VoiceModelError.IncompleteConfig("Conflicting legacy voice model bindings")
         }

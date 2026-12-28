@@ -29,7 +29,7 @@
     <string name="persona_opt_progress_about">Dòng bên cạnh mỗi bước nói bao nhiêu trong lúc nó làm việc.</string>
     <string name="persona_my_style">Phong cách của tôi</string>
     <string name="persona_adjusted">Đã điều chỉnh</string>
-    <string name="persona_applies_note">Chỉ đổi cách Mika nói; áp dụng từ tin nhắn tiếp theo.</string>
+    <string name="persona_applies_note">Chỉ đổi cách Claire nói; áp dụng từ tin nhắn tiếp theo.</string>
     <string name="persona_nickname">Biệt danh</string>
     <string name="persona_nickname_about">Tên Claire dùng cho chính mình. Để trống cho Claire. Ứng dụng vẫn có tên là Claire.</string>
     <string name="persona_nickname_invalid">Tối đa %1$d ký tự: chỉ chữ cái, chữ số và khoảng trắng.</string>

@@ -21,9 +21,9 @@ data class VendorField(
 )
 
 /**
- * 一个文本服务商账号和这家语音账号是同一把 Key:聊天账号的地址在 [host](路径以 [pathPrefix] 开头)、
- * 接口类型在 [kinds] 里时,这家的语音模型直接借那个账号用(见 [ProviderVoiceOffers])。
- * [variant] 是这家语音账号里对应的服务 id(带地区的厂商靠它分地区);null 即厂商 id。
+ * A text provider account shares the same Key as this voice account: when the chat account's host is [host] (path starts with [pathPrefix]),
+ * and its interface type is in [kinds], this vendor's voice models are used directly through that account (see [ProviderVoiceOffers]).
+ * [variant] is the matching service id in this voice account (region-bound vendors use it to split regions); null means the vendor id.
  */
 data class ChatAccountLink(
     val host: String,
@@ -60,10 +60,10 @@ data class VoiceVendor(
     val legacyIds: List<String> = emptyList(),
     /** The vendor's built-in models as they would be under [serviceId]; region-bound vendors derive the region from the id. */
     private val builtins: ((String) -> List<VoiceModel>)? = null,
-    /** 和这家语音同一把 Key 的文本服务商账号地址;空表示文本那边没有通用的账号。 */
+    /** Hosts of text provider accounts sharing the same Key as this voice vendor; empty means the text side has no generic account. */
     val chatAccounts: List<ChatAccountLink> = emptyList(),
 ) {
-    /** [provider] 这个聊天账号的 Key 能直接用的本家语音模型(挂在 [serviceId] 下);对不上为空。 */
+    /** This vendor's own voice models usable directly with the [provider] chat account's Key (mounted under [serviceId]); empty if no match. */
     fun chatModels(provider: Provider, serviceId: String): List<VoiceModel> {
         val link = chatAccounts.firstOrNull { it.matches(provider) } ?: return emptyList()
         return models(link.variant ?: id).map { it.copy(serviceId = serviceId) }
@@ -186,7 +186,7 @@ object VoiceVendors {
         retarget = { m -> m.tts?.let { m.copy(tts = it.copy(region = m.id)) } ?: m },
         legacyIds = listOf("stt-doubao"),
         builtins = ::volcModels,
-        // 火山方舟(文本)的 Key 和豆包语音控制台的 Key 是两套,不能借
+        // Volcengine Ark (text) Key and Doubao voice console Key are two separate sets, cannot be borrowed
     )
 
     // ---- Alibaba Cloud Bailian ----
@@ -200,7 +200,7 @@ object VoiceVendors {
         TtsBinding(TtsProtocol.BailianQwenTts, if (region == BailianRegion.Singapore) QWEN_TTS_SINGAPORE else QWEN_TTS_BEIJING,
             voice = "Cherry"))
 
-    // 百炼 Token Plan(订阅套餐,sk-sp- Key):只有一次性识别和按量的 Key 同一接口形状;流式识别和合成接口不同,不给
+    // Bailian Token Plan (subscription plan, sk-sp- Key): only one-shot recognition shares the same interface shape as the pay-as-you-go Key; streaming recognition and synthesis interfaces differ, so not provided
     private fun tokenPlanModels(service: String) = listOf(
         stt(service, TOKEN_PLAN_ASR, "Qwen-Audio ASR Flash", SttBinding(SttProtocol.BailianQwenAsr, TOKEN_PLAN_BASE)),
     )
@@ -229,7 +229,7 @@ object VoiceVendors {
                 else -> bailianModels(id, if (id.endsWith(REGION_SINGAPORE)) BailianRegion.Singapore else BailianRegion.Beijing, "")
             }
         },
-        // 通义千问(按量计费的 DashScope Key)、百炼 Token Plan 的文本账号,同一把 Key 就能用这家的语音
+        // Tongyi Qianwen (pay-as-you-go DashScope Key) and Bailian Token Plan text accounts: the same Key can use this vendor's voice
         chatAccounts = listOf(
             ChatAccountLink("dashscope.aliyuncs.com", variant = "bailian:$REGION_BEIJING"),
             ChatAccountLink("dashscope-intl.aliyuncs.com", variant = "bailian:$REGION_SINGAPORE"),
@@ -304,7 +304,7 @@ object VoiceVendors {
         )
     }
 
-    // Coding Plan(/api/coding/…)的 Key 只管编程套餐,不含语音
+    // Coding Plan (/api/coding/…) Key only covers the coding plan, no voice included
     private val zhipu = keyOnly("zhipu", "Zhipu", chatAccounts = listOf(ChatAccountLink("open.bigmodel.cn", pathPrefix = "/api/paas/"))) { s ->
         val voices = listOf("tongtong", "chuichui", "xiaochen", "jam", "kazi", "douji", "luodo")
         listOf(
@@ -408,7 +408,7 @@ object VoiceVendors {
         },
     )
 
-    // 腾讯云(SecretId/SecretKey)、讯飞、Azure、ElevenLabs、Deepgram:文本服务商那边没有同一把 Key 的账号,不声明 chatAccounts
+    // Tencent Cloud (SecretId/SecretKey), iFlytek, Azure, ElevenLabs, Deepgram: the text provider side has no account with the same key, so chatAccounts is not declared
 
     /** Display order: domestic first, then global. */
     val all: List<VoiceVendor> = listOf(

@@ -41,7 +41,7 @@ internal class ToolConfig(
     val userScreens: com.wangzan101.mika.core.screen.user.UserScreenSource? = null,
     /** The user's personal skills; skill_save is offered only when this is given (and there is a skill catalog and something the user said this time). */
     val personalSkills: com.wangzan101.mika.core.learn.skills.PersonalSkills? = null,
-    /** 改 Mika 自己设置的白名单入口;为空时不提供 settings_list、settings_set。 */
+    /** Whitelist entry for changing Claire's own settings; when null, settings_list and settings_set are not offered. */
     val selfConfig: com.wangzan101.mika.core.self.SelfConfig? = null,
     /** Stored run records; history_read is offered when this is given and this conversation has earlier rounds with recorded runs. */
     val runRecords: com.wangzan101.mika.core.run.record.RunRecords? = null,
@@ -49,7 +49,7 @@ internal class ToolConfig(
     val webSearch: com.wangzan101.mika.core.search.WebSearch? = null,
     /** Reads Claire's own state; given only to a main UI task on the phone that has a user. */
     val self: com.wangzan101.mika.core.self.SelfPort? = null,
-    /** 操作 Mika 自己的界面/文件/通知/剪贴板;和 [self] 一样只对手机上、有用户的 UI 主任务给。 */
+    /** Operates Claire's own UI/files/notifications/clipboard; like [self], only given to a main UI task on the phone that has a user. */
     val selfOperate: com.wangzan101.mika.core.self.SelfPort? = null,
     /** Save a captured PNG in this task's workspace; screen tools do not depend on the sandbox capability. */
     val saveScreenshot: (suspend (String, ByteArray) -> String)? = null,
@@ -57,7 +57,7 @@ internal class ToolConfig(
     val taskMemory: com.wangzan101.mika.core.learn.memory.TaskMemoryStore? = null,
     /** Raw notifications from the last two days plus the stored daily, weekly and monthly summaries (accumulated by the proactive capability); notices_read is offered only when this is given. */
     val notices: com.wangzan101.mika.core.proactive.NoticeSource? = null,
-    /**Download skills shared by others (with Mika's network agent); skill_import is provided only after giving.*/
+    /**Download skills shared by others (with Claire's network agent); skill_import is provided only after giving.*/
     val skillFetch: com.wangzan101.mika.core.learn.skills.SkillFetch? = null,
     /**Fetch a page into text without opening the browser; when it is empty, web_fetch is not provided and the page can only be read with the browser.*/
     val webFetch: com.wangzan101.mika.core.search.WebFetch? = null,
@@ -81,7 +81,7 @@ internal class ToolContext(
 ) {
     private val parts = HashMap<CapabilityKey<*>, Any>()
 
-    /** 同轮读取共用端口和已有截图,调用编号、记忆候选等各存一份。 */
+    /** Reads in the same turn share ports and existing screenshots; call id, memory candidates etc. are stored per copy. */
     fun forRead(id: String) = ToolContext(config, EvidenceLog(), tools, scripts, shots).also {
         it.parts.putAll(parts)
         it.callId = id
@@ -95,7 +95,7 @@ internal class ToolContext(
 
     /** The most recently rejected payment declaration; when taking over the payment it supplies the item and amount the model did not write. */
     var refusedPay: ConfirmationRequest? = null
-    /** 本次任务有没有成功打开过 App。 */
+    /** Whether this task has successfully opened an app. */
     var appOpened = false
     /** This call's id; actions inside page scripts are numbered from it. */
     var callId = ""

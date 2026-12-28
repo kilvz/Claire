@@ -41,9 +41,9 @@ data class RepairOutcome(val restarted: Boolean, val atMillis: Long, val attempt
  * When the App itself holds the permission to modify system settings ([direct]) it writes directly, without waiting for the helper (repair also works with wireless debugging off).
  * Only three inputs are watched: the service ([A11yObservation]), the built-in helper, and whether the user has unlocked; any change triggers a fresh decision, with no polling.
  *
- * - 只要没在运行就修;用户在 Mika 里关掉了「替我打开无障碍」、或在系统设置里亲手关掉了 Mika 的服务([userOff])才不管。
- *   亲手关掉是看得出来的:Mika 开着时看着它从系统列表里没了,过了 [GRACE_MS] 还没回来。强行停止时进程先被杀,
- *   看不到这一下,下次启动照旧当被拿掉来修;自己去掉再加回只停一两秒,也不会被当成亲手关掉。用户再打开(系统设置里或 Mika 的修复按钮)就清掉。
+ * - Repair whenever it is not running; only skip if the user turned off "Turn on accessibility for me" in Claire, or manually turned off Claire's service in system settings ([userOff]).
+ *   A manual turn-off is detectable: while Claire is running, it is seen disappearing from the system list and not coming back after [GRACE_MS]. On force stop the process is killed first,
+ *   so that is not seen and the next start still repairs it as removed; removing and re-adding it itself only pauses for a second or two, and is not treated as a manual turn-off. When the user turns it on again (in system settings or via Claire's repair button) it is cleared.
  * - Before the user has unlocked once since boot (the credential-encrypted storage is not yet unlocked), services that do not support direct start cannot be bound anyway: no repair then,
  *   and once the user unlocks (unlocked of [watch] becomes true) it decides again and repairs when needed.
  * - When it first gets stuck, wait [GRACE_MS] first: right after the process starts the system usually connects at once, so no action is needed.
@@ -55,11 +55,11 @@ class AccessibilityRepair(
     private val consent: () -> RecoveryConsent,
     /** True when the App itself can write system settings (it holds the permission to modify system settings): then the built-in helper is not waited for. */
     private val direct: () -> Boolean = { false },
-    /** 用户亲手在系统设置里关掉了 Mika 的服务(要跨进程记着:关掉后 Mika 被杀再起来也不能写回)。 */
+    /** The user manually turned off Claire's service in system settings (must persist across processes: after turning it off, Claire being killed and restarted must not write it back). */
     private val userOff: UserOffStore = UserOffStore.InMemory(),
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    /** 记「用户亲手关掉了」;App 存在偏好里,测试用内存的。 */
+    /** Records "the user turned it off manually"; the App stores it in preferences, tests use the in-memory one. */
     interface UserOffStore {
         var value: Boolean
 
@@ -91,8 +91,8 @@ class AccessibilityRepair(
     ) {
         var exhausted = false
         var wasEnabled: Boolean? = null
-        // 这个进程亲眼看到它从列表里没了(可能是用户在系统设置里关掉的);回到列表才清掉。
-        // 没了和断开常常分两次到,要一直记着,不能只看相邻两次
+        // This process saw it disappear from the list (possibly turned off by the user in system settings); cleared only when it returns to the list.
+        // Disappearing and disconnecting often arrive as two separate events, so keep remembering it; do not look only at two adjacent events
         var removedWhileWatching = false
         combine(service, helper, unlocked, ::WatchInputs).conflate().collect { (s, h, u) ->
             if (wasEnabled == true && !s.enabled) removedWhileWatching = true
@@ -107,7 +107,7 @@ class AccessibilityRepair(
             try {
                 _phase.value = RepairPhase.Pending
                 delay(GRACE_MS)
-                // 之前看到没了、或等的这段时间里没了(先断开、后出列表),过了等待时间还没回来:当亲手关掉,记下来不再写回
+                // Saw it gone earlier, or it went gone during the wait (disconnects first, leaves the list later), and it has not returned after the wait: treat as a manual turn-off, record it and do not write it back
                 if ((removedWhileWatching || s.enabled) && !service.value.enabled) {
                     userOff.value = true
                     return@collect

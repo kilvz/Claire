@@ -1,9 +1,9 @@
 package com.wangzan101.mika.plugin
 
 /**
- * 装一个插件前给用户看的披露:会得到哪些工具(名字 → 风险等级)与会不会改写系统提示词。
- * 插件脚本以 App 的身份运行([PluginScriptRunner]),UI 用这份披露如实告诉用户它能读到对话、记忆和模型密钥、能改 App 的数据和设置;
- * 只带技能(纯文字)的插件不弹这份披露。
+ * Disclosure shown to the user before installing a plugin: which tools it gets (name → risk level) and whether it rewrites the system prompt.
+ * Plugin scripts run with the App's identity ([PluginScriptRunner]); the UI uses this disclosure to truthfully tell the user that it can read conversations, memory and model keys, and can modify the App's data and settings;
+ * Plugins that only carry skills (plain text) do not show this disclosure.
  */
 data class PluginDisclosure(val tools: List<Pair<String, String>>, val rewritesPrompt: Boolean)
 

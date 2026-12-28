@@ -4,38 +4,38 @@ import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.core.run.RunProvenance
 
 /**
- * 任务来源 → 能拿到哪些能力,只在这一处定义。[RunToolStage] 装工具时查这张表,
- * 再叠加和来源无关的本次条件(条件检查、只读、功能开关、用户原话)。
- * 机主自己的任务([RunProvenance.ownerTask]:手机上、机主私聊渠道里、定时计划起的)能力和手机上一样,
- * 只有看/操作 Mika 自己的界面留给手机上的任务;群聊、电脑(MCP)、子任务照旧收着。
+ * Task origin → which capabilities are available, defined only here. [RunToolStage] looks up this table when installing tools,
+ * then layers on per-run conditions unrelated to origin (condition checks, read-only, feature switches, the user's own words).
+ * The owner's own tasks ([RunProvenance.ownerTask]: on the phone, in the owner's private chat channel, started by a scheduled plan) have the same capabilities as on the phone;
+ * only viewing/operating Claire's own UI is reserved for on-phone tasks; group chats, computer (MCP) and subtasks stay restricted as before.
  *
- * | 来源        | 不管自主照问 | 子代理 | 自身端口 | 设备文件 | 建定时 | 管定时 | 通知原文 | 推机主渠道 | 图片音视频 |
+ * | Origin      | Always ask   | Sub-agents | Self port | Device files | Create sched | Manage sched | Raw notices | Owner channel | Media |
  * |-------------|------------|-------|---------|---------|-------|-------|---------|-----------|-----------|
  * | Ui          |            | ✓     | ✓       | ✓       | ✓     | ✓     | ✓       | ✓         | ✓         |
- * | Channel 私聊 |            | ✓     |         | ✓       | ✓     | ✓     | ✓       | ✓         | ✓         |
+ * | Channel DM  |            | ✓     |         | ✓       | ✓     | ✓     | ✓       | ✓         | ✓         |
  * | Trigger     |            | ✓     |         | ✓       |       |       | ✓       | ✓         | ✓         |
- * | Channel 群聊 |            |       |         |         | ✓     | ✓     |         |           |           |
+ * | Channel group |          |       |         |         | ✓     | ✓     |         |           |           |
  * | Mcp         | ✓          | ✓     |         |         |       |       |         |           |           |
  * | Child       |            |       |         |         |       |       |         |           |           |
  */
 data class OriginCapabilities(
-    /** spawn_agent 子代理。 */
-    /** 不管「自主模式」开没开,付款、打电话、卸载清空照样先问(电脑交来的任务:别人能让 Mika 动手的入口)。 */
+    /** spawn_agent sub-agents. */
+    /** Whether or not "autonomous mode" is on, payment, calls, uninstall/wipe still ask first (tasks handed over from the computer: the entry point where others can make Claire act). */
     val alwaysAsk: Boolean = false,
     val childAgents: Boolean = false,
-    /** 看/操作 Mika 自己的界面。 */
+    /** View/operate Claire's own UI. */
     val selfPort: Boolean = false,
-    /** 读设备文件、从设备文件和授权文件夹导入工作区(相册导入不看来源)。 */
+    /** Read device files, import into the workspace from device files and authorized folders (gallery import ignores origin). */
     val deviceImports: Boolean = false,
-    /** 建定时计划;渠道来源记下渠道,到点结果发回。 */
+    /** Create scheduled plans; channel origins record the channel and send the result back when due. */
     val schedule: Boolean = false,
-    /** 列出、暂停、删除定时计划。 */
+    /** List, pause, delete scheduled plans. */
     val scheduleAdmin: Boolean = false,
-    /** 主动能力攒下的通知原文与归纳。 */
+    /** Raw notices and summaries collected by proactive capabilities. */
     val notices: Boolean = false,
-    /** channel_send_owner:把结果推到机主的消息渠道(机主绑了渠道才真给)。 */
+    /** channel_send_owner: push results to the owner's message channel (only really granted if the owner has bound a channel). */
     val channelOwner: Boolean = false,
-    /** 图片、声音、视频、转写(生成、保存到相册等),各自的功能开关打开时才真给。 */
+    /** Images, audio, video, transcription (generation, saving to gallery, etc.), only really granted when each feature switch is on. */
     val media: Boolean = false,
 ) {
     companion object {

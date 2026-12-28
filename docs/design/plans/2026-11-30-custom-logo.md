@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The user selects a picture from the album in "Language and Appearance", and the Mika logo in the app and the floating capsule is replaced with it on the spot, which can be restored to the default; the about page keeps the original logo.
+**Goal:** The user selects a picture from the album in "Language and Appearance", and the Claire logo in the app and the floating capsule is replaced with it on the spot, which can be restored to the default; the about page keeps the original logo.
 
 **Architecture:** Copy the background image (`ui/theme/SkinImage.kt`): image storage `files/logo/logo.webp`, `FeatureFlags` stores the version number and provides a change stream; a `rememberMikaLogoPainter()` reads the image according to the version number, if not, use `R.drawable.mika_launcher_art`, and use it for all places that need to be changed.
 

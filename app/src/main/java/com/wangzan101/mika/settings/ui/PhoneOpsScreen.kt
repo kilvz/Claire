@@ -48,17 +48,17 @@ import com.wangzan101.mika.memory.ui.Link
 import com.wangzan101.mika.core.cap.phone.OperatingPace
 
 /**
- * 设置 › 手机操作:一页说完,不再分二级页;正常时用不着看的行不常驻。从上往下:
- * - 状态卡:无障碍、内置助手、系统版本合在一起说,就绪写经哪条路连着;有问题写哪里坏了,给和设置首页同一个修复按钮。
- * - 连接方式:一行写在用哪条,点开就地展开几条路——无线调试(写配对状态,点了重新配对)、用电脑启动(点开显示命令)、
- *   Shizuku(点了授权或看教程)、root(手机有 root 才出现)。没连上、或从搜索找无线调试 / Shizuku 进来时默认展开。
- *   Shizuku 不用选:装好并授权就优先用,用不了退回无线调试。断开在系统的无线调试、Shizuku 里做,这里不放。
- * - 做事时:应用访问、文件夹访问、操作节奏;下面一句说口袋模式(一直开着,不给开关)。
- *   付款一律先问,不再有「自主模式」。
- * - 熄屏和锁屏时:见 ScreenOffSetup.kt。
- * - 页底一张卡:自动跳过开屏广告(你自己打开 App 时生效)、兼容性自检。
- * 保持在线那几项(替我打开无障碍、不受省电限制、重启后自动恢复、自动打开无线调试)一直开着,不给开关;
- * 手机数据的权限连上后自动补齐,也不占一行。
+ * Settings › Phone operations: everything on one page, no more sub-pages; rows you don't need normally aren't always shown. From top to bottom:
+ * - Status card: accessibility, built-in assistant and system version in one place; when ready, say which path it's connected through; when there's a problem, say what's broken and offer the same fix button as the settings home page.
+ * - Connection method: one row showing which path is in use; tap to expand the paths in place — wireless debugging (shows pairing status, tap to re-pair), start via computer (tap to show the command),
+ *   Shizuku (tap to grant or view the guide), root (only shown if the phone has root). Expanded by default when not connected, or when arriving from search for wireless debugging / Shizuku.
+ *   Shizuku needs no choosing: if installed and authorized it's preferred, otherwise fall back to wireless debugging. Disconnecting is done in the system's wireless debugging or Shizuku, not here.
+ * - While working: app access, folder access, operating pace; a line below mentions pocket mode (always on, no toggle).
+ *   Payments always ask first; there is no "autonomous mode" any more.
+ * - Screen off and locked: see ScreenOffSetup.kt.
+ * - One card at the bottom: auto-skip splash ads (applies when you open an app yourself), compatibility self-check.
+ * The stay-online items (turn on accessibility for me, ignore battery optimization, auto-restore after reboot, auto-enable wireless debugging) are always on, with no toggle;
+ * Permissions for phone data are filled in automatically once connected, and don't take a row either.
  */
 @Composable
 fun PhoneOpsScreen(
@@ -67,35 +67,35 @@ fun PhoneOpsScreen(
     onProblem: (Problem) -> Unit,
     onBack: () -> Unit,
     onRefreshShizuku: () -> Unit = {},
-    /** 无线调试一行:点了重新配对。 */
+    /** Wireless debugging row: tap to re-pair. */
     onRepair: () -> Unit = {},
     rootPresent: Boolean = false,
-    /** 「用电脑启动」展开后显示的命令和复制。 */
+    /** Command shown and copied when "start via computer" is expanded. */
     usbCommand: String = "",
     onCopyUsbCommand: () -> Unit = {},
     onGrantShizuku: () -> Unit = {},
     onOpenShizukuGuide: () -> Unit = {},
     onOpenRoot: () -> Unit = {},
-    /** 「自动跳过开屏广告」:你自己打开 App 时 Mika 经无障碍替你点跳过;为空时不显示。 */
+    /** "Auto-skip splash ads": when you open an app yourself, Claire taps skip for you via accessibility; hidden when null. */
     splashSkip: Boolean = true,
     onSplashSkip: ((Boolean) -> Unit)? = null,
-    /** 已选的文件夹，传 null 时隐藏入口。 */
+    /** Selected folders; the entry is hidden when null is passed. */
     folders: List<String>? = null,
     onOpenFolders: () -> Unit = {},
-    /** 页尾「兼容性自检」:手机操作不好用时来这里跑一遍。 */
+    /** "Compatibility self-check" at the bottom: run it here when phone operations misbehave. */
     onOpenSelfCheck: () -> Unit = {},
-    /** 「应用访问」一行:禁用了几个 App(0 不写);为空时不显示。 */
+    /** "App access" row: how many apps are disabled (0 is not shown); hidden when null. */
     blockedApps: Int? = null,
     onOpenAppAccess: () -> Unit = {},
-    /** 「做事时」里的「自主模式」(默认开):开着时付款、打电话、卸载清空也不先问;为空时不显示。安卓 12 以下也显示(渠道、定时任务照样用得上)。 */
+    /** "Autonomous mode" under "While working" (on by default): when on, payments, calls, uninstall/clear don't ask first; hidden when null. Also shown below Android 12 (channels and scheduled tasks still use it). */
     autonomous: Boolean? = null,
     onAutonomous: (Boolean) -> Unit = {},
-    /** 「做事时」里的操作节奏:右边写全局档位,点了打开操作节奏页;为空时不显示。 */
+    /** Operating pace under "While working": shows the global level on the right, tap to open the operating pace page; hidden when null. */
     operatingPace: OperatingPace? = null,
     onOpenPace: () -> Unit = {},
-    /** 手机有距离和光线传感器时,「做事时」下面说一句口袋模式(一直开着)。 */
+    /** When the phone has proximity and light sensors, a line under "While working" mentions pocket mode (always on). */
     pocketAvailable: Boolean = false,
-    /** 「熄屏和锁屏时」一组(自动解锁、电池、精确闹钟),排在连接方式下面;安卓 12 以下也显示,提醒照样要靠它按时响。 */
+    /** The "Screen off and locked" group (auto-unlock, battery, exact alarms), placed below connection method; also shown below Android 12, since reminders still rely on it to fire on time. */
     screenOff: (@Composable () -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
@@ -104,7 +104,7 @@ fun PhoneOpsScreen(
     PageScaffold(stringResource(R.string.settings_phone_ops), onBack, scrollState = scrollState) {
         val modern = status.sdkInt >= Prerequisites.MIN_SDK
         PhoneOpsStatusCard(status, check.problems, onProblem)
-        // 安卓 12 以下手机操作不可用(状态卡已说明),不列连接方式、应用访问和开屏广告
+        // Phone operations are unavailable below Android 12 (the status card says so); don't list connection method, app access or splash ads
         if (modern) {
             Spacer(Modifier.height(12.dp))
             ConnectionRows(status, rootPresent, usbCommand, onCopyUsbCommand, onRepair, onGrantShizuku, onOpenShizukuGuide, onOpenRoot)
@@ -115,7 +115,7 @@ fun PhoneOpsScreen(
             operatingPace.takeIf { modern }, onOpenPace, modern && pocketAvailable,
         )
         screenOff?.invoke()
-        // 不常改的几项合成一张卡,不另起组标题
+        // Combine the rarely changed items into one card, without a separate group title
         val splash = if (modern) onSplashSkip else null
         if (splash != null || modern) GroupCard(Modifier.padding(top = 12.dp)) {
             var first = true
@@ -140,7 +140,7 @@ fun PhoneOpsScreen(
     }
 }
 
-/** 「做事时」一组:应用访问、文件夹访问(Mika 能碰手机上的哪些 App、哪些文件夹)、自主模式、操作节奏,下面一句说口袋模式。 */
+/** The "While working" group: app access, folder access (which apps and folders on the phone Claire can touch), autonomous mode, operating pace; a line below mentions pocket mode. */
 @Composable
 private fun WorkRows(
     blockedApps: Int?, onOpenAppAccess: () -> Unit,
@@ -193,8 +193,8 @@ private fun WorkRows(
 }
 
 /**
- * 连接方式:一行写此刻经哪条路连着,点开就地展开几条启动内置助手的路,右边写各自在这台手机上的状态。
- * 没连上时、或从搜索 / 修复按钮找无线调试、Shizuku 进来时默认展开。root 只在手机有 root 时出现。
+ * Connection method: one row shows which path is connected right now; tapping expands the ways to start the built-in assistant in place, with each one's status on this phone on the right.
+ * Expanded by default when not connected, or when arriving from search / a fix button for wireless debugging or Shizuku. root only appears when the phone has root.
  */
 @Composable
 private fun ConnectionRows(
@@ -227,7 +227,7 @@ private fun ConnectionRows(
             bottomBreathingSpace = 0.dp,
             headerModifier = Modifier.testTag("phone-connection"),
         ) {
-        // 点了就是重新配对:配对状态和重新配对是同一件事,不分两行
+        // Tapping means re-pair: pairing status and re-pairing are the same thing, not two rows
         ListRow(
             MikaIcons.Globe, stringResource(R.string.phone_transport_wireless), onClick = onRepair,
             modifier = Modifier.testTag("phone-wireless").focusHighlightTarget(SettingsFocusKey.WIRELESS),
@@ -238,7 +238,7 @@ private fun ConnectionRows(
                     paired -> stringResource(R.string.phone_wireless_paired)
                     else -> stringResource(R.string.phone_wireless_not_paired)
                 },
-                // 助手经别的路(USB、Shizuku、root)连着时,没配对无线调试不算问题
+                // When the assistant is connected via another path (USB, Shizuku, root), wireless debugging not being paired is not a problem
                 if (paired || helper == BuiltinShellStatus.Running) ValueTone.Plain else ValueTone.Bad,
             )
             RowChevron()
@@ -252,12 +252,12 @@ private fun ConnectionRows(
                 UsbStartCard(status.helperRestart, usbCommand, onCopyUsbCommand)
             }
         }
-        // Shizuku 在跑却没就绪(多半是没授权),才算出了问题
+        // Only a problem when Shizuku is running but not ready (usually not authorized)
         val bad = !shizuku.ready && shizuku.running
         ListRow(
             MikaIcons.Shield, stringResource(R.string.phone_shizuku_group),
             tone = if (shizuku.ready) TileTone.Ok else if (bad) TileTone.Bad else TileTone.Neutral,
-            // 要授权就授权、装了就打开它、没装就看教程
+            // Grant if authorization is needed, open it if installed, show the guide if not installed
             onClick = if (installed) onGrantShizuku else onOpenShizukuGuide,
             modifier = Modifier.testTag("phone-shizuku-status").focusHighlightTarget(SettingsFocusKey.SHIZUKU),
         ) {
@@ -278,7 +278,7 @@ private fun ConnectionRows(
             )
             RowChevron()
         }
-        // root 只在手机有 root 时出现
+        // root only appears when the phone has root
         if (rootPresent) ListRow(
             MikaIcons.Key, PhoneSetupCopy.ROOT_GROUP,
             onClick = onOpenRoot, modifier = Modifier.testTag("helper-start-root"),
@@ -291,8 +291,8 @@ private fun ConnectionRows(
 }
 
 /**
- * 手机操作页顶上的状态卡:先说挡住操作手机的问题(系统太旧、内置助手、无障碍),再说只是提醒的(切 App 可能抢焦点);
- * 都没有就写「可以操作这台手机」和经哪条路连着。说法和修复按钮与设置首页顶上同一套([StatusCopy.banner])。
+ * Status card at the top of the phone ops page: first the problems blocking phone operation (system too old, built-in assistant, accessibility), then the mere reminders (switching apps may steal focus);
+ * if none, show "This phone can be operated" and which path is connected. The wording and fix buttons are the same as at the top of the settings home page ([StatusCopy.banner]).
  */
 @Composable
 private fun PhoneOpsStatusCard(status: SystemStatus, problems: List<Problem>, onProblem: (Problem) -> Unit) {
@@ -317,7 +317,7 @@ private fun PhoneOpsStatusCard(status: SystemStatus, problems: List<Problem>, on
     }
 }
 
-/** 内置助手此刻经哪条路连着(手机操作页状态卡用):Shizuku 就绪就走它,否则看它是怎么起的;说不准就不写。 */
+/** Which path the built-in assistant is connected through right now (for the phone ops status card): Shizuku if ready, otherwise how it was started; omit if unclear. */
 @Composable
 internal fun helperChannel(status: SystemStatus): String? = when {
     status.shizuku.ready -> stringResource(R.string.phone_transport_shizuku)

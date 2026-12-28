@@ -80,7 +80,7 @@ fun JevSettingsScreen(settings: DecisionSettings, onBack: () -> Unit) {
     var keyInput by remember(settings) { mutableStateOf(JevKeyInput.atStart(settings)) }
     val key = keyInput.text
     var preset by remember(settings) { mutableStateOf(JevPreset.of(config)) }
-    // 存着的自己填的几把 Key 和其中被拒绝的,与服务商详情同一套状态(见 [DecisionSettings.rejectedKeys])
+    // Saved user-entered keys and which of them were rejected; same state as provider details (see [DecisionSettings.rejectedKeys])
     var savedKeys by remember(settings) { mutableStateOf(settings.explicitKeys()) }
     val rejectedKeys by settings.rejectedKeys.collectAsState(emptySet())
     var busy by remember { mutableStateOf(false) }
@@ -187,7 +187,7 @@ fun JevSettingsContent(
     aiPlatformUnsupported: Boolean = DecisionConfig.isAiPlatformEndpoint(config.endpoint),
     onConfig: (DecisionConfig) -> Unit, onKey: (String) -> Unit, onPreset: (JevPreset) -> Unit,
     onSave: () -> Unit, onTest: () -> Unit, onBack: () -> Unit,
-    /** 存着的自己填的 Key;有就列出每把的状态(可用/被拒绝),和服务商详情的密钥区同一个组件。 */
+    /** Saved user-entered keys; if any, list each key's status (usable/rejected), same component as the provider details key section. */
     keys: List<String> = emptyList(),
     rejectedKeys: Set<String> = emptySet(),
     onReactivate: () -> Unit = {},
@@ -207,7 +207,7 @@ fun JevSettingsContent(
                     JevPreset.Google -> "Google"
                     JevPreset.TypeSafe -> "TypeSafe"
                     JevPreset.OpenRouter -> "OpenRouter"
-                    JevPreset.AliyunTokenPlan -> "阿里云百炼 Token Plan"
+                    JevPreset.AliyunTokenPlan -> "Alibaba Cloud Bailian Token Plan"
                     JevPreset.Custom -> stringResource(R.string.preset_custom)
                 }
                 SelectChip(label, preset == p, { if (!busy) onPreset(p) }, Modifier.testTag("jev-preset-${p.name}"))

@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * The shared reading method used at all levels of daily-message summarization: the model's reply is a series of sentences, and each sentence must point to the input items it is based on (ids from this request); sentences that point to none are discarded;
  * if any referenced id is not from this request, the whole sentence is discarded as well.
  * Only the JSON value at the end of the reply ([ReplyJson]) is recognized: `{"<key>":[…]}` or a bare array; other forms, and overly long ones, cannot be read.
- * 每句的文字按通知文字的办法清洗,截到 [maxLen](网址、单号、电话照原样留着);
+ * Each sentence's text is cleaned the same way as notification text and clipped to [maxLen] (URLs, tracking numbers and phone numbers are kept as-is);
  * sentences that fail the sensitive-information check ([LearnText.sensitive]: passwords, verification codes, card numbers and the like, plus alternative names such as login codes) are discarded entirely.
  */
 internal object CitedLines {

@@ -11,7 +11,7 @@ data class WebPage(
     val title: String,
     val text: String,
     val links: List<String> = emptyList(),
-    /** 响应超过读取上限,[text] 只是前面那部分。 */
+    /** The response exceeded the read limit; [text] is only the leading part. */
     val cut: Boolean = false,
 )
 

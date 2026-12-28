@@ -37,7 +37,7 @@ internal object PageDownloads {
 
     /**
    * The name used when saving: the name in the response header first, the name given by the page (`<a download>`) secondly, none of them are used download;
-     * 没有扩展名时按类型补一个。名字是网页给的,清洗规则与 Agent 下载相同(见 [WebDownloads.cleanName])。
+     * If there is no extension, add one based on the type. The name comes from the page; cleaning rules are the same as Agent downloads (see [WebDownloads.cleanName]).
      */
     fun name(contentDisposition: String?, pageName: String?, mime: String?): String =
         WebDownloads.fileName(contentDisposition, "", mime, suggested = pageName)

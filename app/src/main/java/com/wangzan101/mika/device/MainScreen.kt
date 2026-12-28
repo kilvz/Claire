@@ -10,7 +10,7 @@ import android.view.Display
 /**
  *Is the main screen (DEFAULT_DISPLAY, the screen the user is looking at) on?。
  *
- * [PowerManager.isInteractive] is "Any display group is awake": Mika keeps the virtual screen alive by itself (a group of its own, see
+ * [PowerManager.isInteractive] is "Any display group is awake": Claire keeps the virtual screen alive by itself (a group of its own, see
  * [com.wangzan101.mika.cap.phone.shell.DisplayAwake]), the secondary screen of models with secondary screens, and external displays are also tru when they are awakee,
  *The main screen is actually black; there is no SCREEN_OFF broadcast at this time. So "whether the main screen is on or not" is judged by the [Display.getState] of the main screen itself.,
  * Return to [PowerManager.isInteractive when it cannot be read (cannot get the main screen, the status is unknown)]。

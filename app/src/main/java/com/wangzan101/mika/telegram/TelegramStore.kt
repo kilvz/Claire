@@ -45,7 +45,7 @@ class TelegramStore(
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
     private val files = ChannelFiles(dir, cipher, json)
     @Volatile private var account: TelegramAccount? = files.readAccount(TelegramAccount.serializer())
-    /** 群里 @Mika 的开关;主人是绑定的那个 Telegram 用户。 */
+    /** Switch for @Claire in groups; the owner is the bound Telegram user. */
     val groups = ChannelGroups(File(dir, "group_policy.json")) { account?.ownerUserId?.toString() }
     private var state = readState()
 
@@ -75,13 +75,13 @@ class TelegramStore(
 
     @Synchronized fun setEnabled(value: Boolean) {
         val next = state.copy(enabled = value)
-        // 关闭时先在内存里生效，落盘失败也立刻停止接收和解锁
+        // When disabling, apply in memory first so receiving and unlocking stop immediately even if persisting fails
         if (!value) state = next
         saveState(next)
         state = next
     }
 
-    /** 只有已绑定的机主在自己的私聊线程里才行，群消息不算。 */
+    /** Only the bound owner in their own private chat thread; group messages don't count. */
     @Synchronized fun canUnlock(peer: ChannelPeer?): Boolean {
         val current = account ?: return false
         val ownerId = current.ownerUserId.toString()
@@ -94,7 +94,7 @@ class TelegramStore(
 
     @Synchronized internal fun bufferedAlbumUpdates(): List<TelegramUpdate> = state.bufferedAlbumUpdates
 
-    /** 相册跨页时先把已收到的部分和 offset 一起落盘，再向 Telegram 确认这一页。 */
+    /** When an album spans pages, persist the parts received so far together with the offset before confirming this page to Telegram. */
     @Synchronized internal fun savePoll(offset: Long, albums: List<TelegramUpdate>, expectedAccount: TelegramAccount) {
         if (account != expectedAccount || !state.enabled) return
         val next = state.copy(offset = maxOf(state.offset, offset), bufferedAlbumUpdates = albums)
@@ -133,7 +133,7 @@ class TelegramStore(
         entry: PendingTelegramMessage,
         expectedAccount: TelegramAccount? = null,
         sourceImages: List<SavedTelegramImage>? = null,
-        // 同一个相册里其余几条的编号:和这一条一起记成已处理,更新重发时不会再各起一个任务
+        // IDs of the other items in the same album: recorded as handled together with this one, so a resend won't start a separate task for each
         alsoHandled: List<String> = emptyList(),
     ): Boolean {
         if (expectedAccount != null && !accepts(entry.peer, expectedAccount)) return false

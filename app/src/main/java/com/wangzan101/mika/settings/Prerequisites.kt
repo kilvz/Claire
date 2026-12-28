@@ -82,8 +82,8 @@ object Prerequisites {
         /** Phone apps can be operated. */
         val phoneReady: Boolean get() = problems.none(::phoneOnly)
         /**
-         * 设置首页顶上提示的那一个:只挑要先处理才能用的问题。通知、焦点这类不挡任务的提醒是偏好,
-         * 在各自那一行和页面里说,不占顶上。
+         * The one shown at the top of the settings home page: only pick problems that must be handled before use. Reminders like notifications and focus that don't block tasks are preferences,
+         * mentioned on their own row and page, not at the top.
          */
         val headline: Problem? get() = problems.firstOrNull { !isWarning(it) }
     }

@@ -96,7 +96,7 @@ interface CardActions {
     fun resume(runKey: String)
     fun answer(runKey: String, text: String)
     fun approve(runKey: String, requestKey: Int)
-    /** 同意,并且这次任务内同类的不再问;默认同 [approve]。 */
+    /** Approve, and don't ask again for the same kind within this task; defaults to [approve]. */
     fun approveForTask(runKey: String, requestKey: Int) = approve(runKey, requestKey)
     fun decline(runKey: String, requestKey: Int)
     fun openMika(conversationId: String)

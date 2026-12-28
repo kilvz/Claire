@@ -31,14 +31,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** null 时撤下媒体通知，包括结束、出错和被普通音频替换。 */
+/** When null, the media notification is withdrawn, including on finish, error, and replacement by ordinary audio. */
 internal fun VoicePlayback.readingMediaState(reading: Boolean): Int? = if (!reading) null else when (this) {
     VoicePlayback.Loading -> PlaybackState.STATE_BUFFERING
     VoicePlayback.Playing -> PlaybackState.STATE_PLAYING
     VoicePlayback.Idle, is VoicePlayback.Error -> null
 }
 
-/** 通知只带控制，不把回答正文交给锁屏。播放和取消仍归进程里的 VoicePlayer。 */
+/** The notification carries controls only; the answer text is not handed to the lock screen. Playback and cancel still belong to VoicePlayer in the process. */
 class ReadAloudService : Service() {
     private var watch: Job? = null
 
@@ -46,7 +46,7 @@ class ReadAloudService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notice = current.value
-        // 即使合成立刻失败或用户已停止朗读，也要先进入前台，再按本次启动编号退出。
+        // Even if synthesis fails immediately or the user has already stopped reading, enter the foreground first, then exit with this start id.
         val promoted = enterForeground(ID, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK, Build.VERSION_CODES.Q) {
             notice ?: baseNotification(this).build()
         }
@@ -74,7 +74,7 @@ class ReadAloudService : Service() {
         private const val ID = 90_123
         private const val STOP = "stop_reading"
 
-        // 和服务回调一样只在主线程读写。服务启动时重新取当前通知，快速停止或换读时不会复活旧通知。
+        // Read and written only on the main thread, like the service callbacks. The service re-reads the current notification on start, so a quick stop or re-read won't revive an old notification.
         private val current = MutableStateFlow<Notification?>(null)
 
         internal fun observe(app: MikaApp) {
@@ -101,7 +101,7 @@ class ReadAloudService : Service() {
                             media.setPlaybackState(playbackState(state))
                             val notice = notification(app, media)
                             current.value = notice
-                            // 后台完成的回答可能遇到系统限制启动前台服务，仍保留媒体通知的停止入口。
+                            // An answer completed in the background may hit system limits on starting a foreground service; the media notification's stop entry is still kept.
                             runCatching { app.startForegroundService(service) }.onFailure { post(app, notice) }
                         }
                     } catch (e: RuntimeException) {
@@ -119,7 +119,7 @@ class ReadAloudService : Service() {
             }
         }
 
-        // Android 13 起锁屏从 PlaybackState 取按钮，旧系统从 MediaStyle 取。
+        // From Android 13 the lock screen takes buttons from PlaybackState; older systems take them from MediaStyle.
         private fun playbackState(state: Int) = PlaybackState.Builder()
             .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
             .setActions(PlaybackState.ACTION_STOP or PlaybackState.ACTION_PAUSE)

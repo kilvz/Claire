@@ -32,11 +32,11 @@ import javax.xml.transform.stream.StreamResult
  * Values are base64 of [KeyCipher] output (12-byte IV + ciphertext + GCM tag), written with
  * either java.util.Base64 or android.util.Base64.NO_WRAP, which share the same alphabet.
  *
- * 这是 shared_prefs 里密文键的唯一登记表：真正的秘密写在 [SECRET_KEYS]，改成明文存的那几项从 [PlainData.PREFS] 派生。
- * 新增一个用 cipher 写 prefs 的存储却没登记，BackupAliasRegistryTest 会失败。
+ * This is the single registry of encrypted keys in shared_prefs: the real secrets are listed in [SECRET_KEYS], and the entries stored as plaintext are derived from [PlainData.PREFS].
+ * If you add a new store that writes prefs with cipher without registering it, BackupAliasRegistryTest will fail.
  */
 object BackupPrefs {
-    /** 值的形状：整个值是一段密文，或是一个 JSON 对象、其中每个值是一段密文（如「服务 id → Key」）。 */
+    /** Shape of the value: the whole value is one ciphertext, or a JSON object where each value is a ciphertext (e.g. "service id → Key"). */
     enum class Shape { WHOLE, JSON_MAP }
 
     sealed interface EncryptedPrefKey {
@@ -53,7 +53,7 @@ object BackupPrefs {
         }
     }
 
-    /** 用密钥库密钥加密的秘密：prefs 文件名 -> 其中的密文键。 */
+    /** Secrets encrypted with a keystore key: prefs file name -> the encrypted keys inside it. */
     private val SECRET_KEYS: Map<String, List<EncryptedPrefKey>> = mapOf(
         "${FeatureFlags.PREFS}.xml" to listOf(
             EncryptedPrefKey.Exact("speech_doubao_credentials_encrypted", "mika-speech-keys"),
@@ -90,7 +90,7 @@ object BackupPrefs {
 
     private val mapJson = Json
 
-    /** [Shape.JSON_MAP] 的值：逐项换算；换算不了的项（解不开的旧密文）去掉，记进 [dropped]。整段不是 JSON 对象时为 null。 */
+    /** Value of [Shape.JSON_MAP]: converted item by item; items that cannot be converted (old ciphertext that cannot be decrypted) are dropped and recorded in [dropped]. Returns null when the whole value is not a JSON object. */
     private fun mapValues(value: String, dropped: MutableList<String>, convert: (String) -> String?): String? {
         val obj = runCatching { mapJson.parseToJsonElement(value).jsonObject }.getOrNull() ?: return null
         val out = buildMap {

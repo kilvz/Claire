@@ -51,8 +51,8 @@ enum class SelfCheck(val key: String, val timeoutMs: Long) {
         }
 
     /**
-     * 只排先后、不要求通过的项:等这些项跑完(不管结果)再开始。几项可以并行跑,但共用同一块虚拟屏的
-     * 动作和观察不能同时来;要不要跳过仍只看 [needs]。
+     * Items that only order, not require passing: wait for these items to finish (regardless of result) before starting. Several can run in parallel, but actions and
+     * observations sharing the same virtual screen cannot happen at once; whether to skip still depends only on [needs].
      */
     val after: List<SelfCheck>
         get() = when (this) {
@@ -110,7 +110,7 @@ enum class Advice {
     BlankFrames,
     /** Tapping, typing, scrolling or going back had no effect. */
     ActionFailed,
-    /** 返回等按键被系统拒绝:内置助手缺注入按键的权限(开发者选项里的调试安全开关关着,#1107)。界面附上按厂商的改法。 */
+    /** Key presses such as Back are rejected by the system: the built-in assistant lacks permission to inject keys (the debug security switch in Developer options is off, #1107). The UI includes vendor-specific fixes. */
     KeyInjectDenied,
     /** The virtual display's frames stop after a while. */
     FramesStopped,

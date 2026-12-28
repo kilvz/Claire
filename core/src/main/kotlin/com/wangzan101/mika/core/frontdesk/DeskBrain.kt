@@ -57,13 +57,6 @@ interface DeskBrain {
     /** Something worth telling the user unprompted (a backend task moved on); it is added as a note and answered as a new turn. */
     suspend fun notice(text: String, ctx: ReplyContext)
 
-    /**
-     * One corrective turn after a reply promised work but started none: [note] is written by code, not by the user.
-     * The caller ignores any text this turn produces; only its tool calls take effect. Brains that do not
-     * implement a special note handle it like [notice].
-     */
-    suspend fun check(note: String, ctx: ReplyContext) = notice(note, ctx)
-
     /** Something the assistant said verbatim (greeting, closing line). */
     fun remember(assistantText: String)
 
@@ -107,35 +100,35 @@ class LlmBrain(
     private val lock = Any()
 
     /**
-     * 历史开头被截掉的话折成的行(见 [trim]):最早的 [FOLDED_HEAD_TURNS] 轮固定留在 [foldedHead],之后的按先后进 [foldedTail];
-     * 放不下时从中间丢(先丢 [foldedTail] 最早的),「我们最开始聊的是什么」聊多久都答得上。[foldedNote] 是它们在预算内渲染并缓存的尾注。
+     * Lines folded from the clipped start of history (see [trim]): the earliest [FOLDED_HEAD_TURNS] turns always stay in [foldedHead], later ones enter [foldedTail] in order;
+     * when they don't fit, drop from the middle (dropping the earliest of [foldedTail] first), so "what did we talk about at the very beginning" stays answerable no matter how long the chat runs. [foldedNote] is the trailing note rendering them within budget and cached.
      */
     private val foldedHead = mutableListOf<String>()
     private val foldedTail = ArrayDeque<String>()
 
-    /** [foldedHead] 里已有几轮(用户说的话的行数);满了或中间丢过行之后,新的行都进 [foldedTail]。 */
+    /** How many turns are already in [foldedHead] (count of user lines); once full or after lines were dropped from the middle, new lines go into [foldedTail]. */
     private var foldedHeadTurns = 0
     private var foldedHeadClosed = false
 
-    /** 两段各行按 [TokenEstimate.cost] 累加的成本,判断放不放得下时不必重建整段。 */
+    /** Accumulated cost of the lines in both segments per [TokenEstimate.cost], so fit checks don't need to rebuild the whole segment. */
     private var foldedCost = 0.0
 
-    /** 中间丢过行没有、丢了几轮;写进开头几轮之后那一行说明。 */
+    /** Whether lines were dropped from the middle and how many turns; written into the note line after the first few turns. */
     private var foldedLeftOut = false
     private var foldedLeftOutTurns = 0
 
-    /** 折出来的摘要尾注:只在新的一行折进来时重算一次;没折过话、或窗口小到连外壳和开头都放不下时为 null。 */
+    /** Folded summary trailing note: recomputed only when a new line is folded in; null when nothing was folded, or the window is too small to fit even the envelope and the head. */
     private var foldedNote: Message? = null
 
-    /** 摘要外壳和标题的固定成本,口径同 [TokenEstimate.cost](未取整)。 */
+    /** Fixed cost of the summary envelope and header, same measure as [TokenEstimate.cost] (unrounded). */
     private val foldedFixedCost = TokenEstimate.cost(
         ContextBuilder.envelope(ContextKind.PriorTurns, FOLDED_SOURCE, FOLDED_HEADER),
     )
 
-    /** 摘要各行之间那个换行的成本,口径同上。 */
+    /** Cost of the newline between summary lines, same measure as above. */
     private val foldedNewlineCost = TokenEstimate.cost("\n")
 
-    /** 折出来的摘要最多占多少 token:小窗口按窗口的 [FOLDED_WINDOW_SHARE] 收紧,窗口不知道时用 [FOLDED_MAX_TOKENS]。 */
+    /** Maximum tokens the folded summary may take: tightened for small windows to the window's [FOLDED_WINDOW_SHARE], using [FOLDED_MAX_TOKENS] when the window is unknown. */
     private val foldedMaxTokens = model.capabilities.contextTokens.takeIf { it > 0 }?.let { minOf(FOLDED_MAX_TOKENS, it / FOLDED_WINDOW_SHARE) }
         ?: FOLDED_MAX_TOKENS
 
@@ -154,12 +147,6 @@ class LlmBrain(
         run(ctx)
     }
 
-    /** A note about the last reply, not news and not the user's words: it may only start or change work. */
-    override suspend fun check(note: String, ctx: ReplyContext) {
-        addUser(CHECK_PREFIX + note, Author.Mika)
-        run(ctx)
-    }
-
     /**
      * Stored conversations contain result-only rows (progress written back by the background) and rows where the user spoke but got no answer; put in as-is they can start with the assistant
      * or have two messages from the same side adjacent, which some providers reject. Adjacent same-side messages are merged (one carrying user words counts as the user's),
@@ -170,8 +157,8 @@ class LlmBrain(
             if (history.isNotEmpty()) return
             val seeded = mutableListOf<Message>()
             for (turn in prior) {
-                // 和外部入口看到的同一套写法(DeskTranscript):别的 AI 转来的话标明从哪来;
-                // 写回会话的结果原样给,不截;一件任务的汇报带上它的编号,追问细节时前台用它整篇读结果和文档
+                // Same wording as external entry points see (DeskTranscript): messages relayed from another AI are marked with their source;
+                // Results written back to the conversation are given as-is, not clipped; a task report carries its id so the front desk can read the whole result and docs when asked for details
                 if (turn.userText.isNotBlank()) seeded.addText(Role.User, DeskTranscript.user(turn), Author.User)
                 if (turn.outcome.isNotBlank() && seeded.isNotEmpty()) seeded.addText(Role.Assistant, DeskTranscript.mika(turn), Author.Mika)
             }
@@ -244,7 +231,7 @@ class LlmBrain(
     private suspend fun complete(ctx: ReplyContext, step: Int): List<Part> {
         val (prompt, past) = synchronized(lock) {
             val prompt = if (opening.isEmpty()) system else "$system\n\nYou opened the conversation by saying:\n$opening"
-            // 历史本身保持原样,每轮都在变的摘要尾注跟在它后面(标 uncached),缓存标记仍落在稳定的历史里
+            // History itself stays as-is; the per-turn summary tail note follows it (marked uncached), so the cache marker still lands in the stable history
             prompt to history.toList() + listOfNotNull(foldedNote)
         }
         val messages = background?.let { source ->
@@ -331,8 +318,8 @@ class LlmBrain(
     }
 
     /**
-     * 历史只留最近 [maxMessages] 条,开头是一条用户说的话,好让工具调用不丢它的请求。
-     * 截掉的话不直接消失:用户说的、Mika 回的各折成一行记进 [folded],回答「我们最开始聊的是什么」时还看得到。
+     * History keeps only the most recent [maxMessages] entries, starting with a user message, so tool calls don't lose their request.
+     * Trimmed messages don't just vanish: what the user said and what Claire replied are each folded into one line in [folded], still visible when answering "what did we talk about at the very beginning".
      */
     private fun trim() {
         synchronized(lock) {
@@ -346,8 +333,8 @@ class LlmBrain(
     }
 
     /**
-     * 被截掉的一条消息记成摘要里的一行:只记用户说的话和 Mika 回的话,各留开头 [FOLDED_LINE_MAX_CHARS] 个字;
-     * 通知、工具调用和结果不记。开头 [FOLDED_HEAD_TURNS] 轮固定留着,放不下时从中间丢(每行只丢一次),并重算缓存好的尾注。
+     * A trimmed message is recorded as one line in the summary: only what the user said and what Claire replied, each keeping the first [FOLDED_LINE_MAX_CHARS] characters;
+     * Notifications, tool calls and results are not recorded. The first [FOLDED_HEAD_TURNS] turns are always kept; when space runs out, drop from the middle (each line dropped only once) and recompute the cached tail note.
      */
     private fun fold(message: Message) {
         val text = message.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }.replace('\n', ' ').trim()
@@ -359,9 +346,9 @@ class LlmBrain(
             else -> return
         }
         val excerpt = if (text.length <= FOLDED_LINE_MAX_CHARS) text else text.takeWhole(FOLDED_LINE_MAX_CHARS) + "…"
-        // 按最终会发给模型的转义文字计费。
+        // Counted against the escaped text that will finally be sent to the model.
         val line = prefix + ContextBuilder.escapeBody(excerpt)
-        // 开头几轮收满了(下一轮的用户话来了)就封住:之后的都进中间那段
+        // Once the opening turns are full (the next user message arrives), seal it: everything after goes into the middle section
         if (said && foldedHeadTurns >= FOLDED_HEAD_TURNS) foldedHeadClosed = true
         if (foldedHeadClosed) foldedTail.addLast(line) else {
             foldedHead += line
@@ -374,8 +361,8 @@ class LlmBrain(
     }
 
     /**
-     * 从中间丢一行:先丢开头几轮之后最早的那行;那段丢空了(窗口小,开头几轮自己就放不下)才从开头几轮的末尾丢,第一行总留着。
-     * 丢不了时为 false。
+     * Drop one line from the middle: first drop the earliest line after the head turns; only when that section is empty (small window, the head turns alone don't fit) drop from the end of the head turns, always keeping the first line.
+     * Returns false when nothing can be dropped.
      */
     private fun dropMiddle(): Boolean {
         val line = when {
@@ -388,7 +375,7 @@ class LlmBrain(
         return true
     }
 
-    /** 中间那段开头是一句没有来由的 Mika 回话(它对应的用户话已经丢了):一并丢掉,省略之后从用户说的话起。 */
+    /** The middle section starts with an orphaned Claire reply (its user message was already dropped): drop it too, so the omission starts from what the user said. */
     private fun dropOrphans() {
         while (foldedTail.firstOrNull()?.startsWith(REPLIED) == true) leaveOut(foldedTail.removeFirst())
     }
@@ -401,19 +388,19 @@ class LlmBrain(
 
     private fun leftOutLine() = "(${maxOf(1, foldedLeftOutTurns)} turns in between are left out.)"
 
-    /** 摘要整条是否还在 [foldedMaxTokens] 内:按行累加的成本取整,和整段 [TokenEstimate.of] 一致。 */
+    /** Whether the whole summary still fits within [foldedMaxTokens]: sum the per-line cost and round up, consistent with [TokenEstimate.of] for the whole block. */
     private fun foldedFits(): Boolean {
         val leftOut = if (foldedLeftOut) TokenEstimate.cost(leftOutLine()) else 0.0
         val lines = 1 + (if (foldedLeftOut) 1 else 0) + foldedHead.size + foldedTail.size
         return ceil(foldedFixedCost + leftOut + foldedCost + (lines - 1) * foldedNewlineCost) <= foldedMaxTokens
     }
 
-    /** 按预算生成参考尾注；窗口很小时截短开头，连开头和外壳都放不下时省掉尾注。 */
+    /** Render the reference tail note within budget; when the window is very small, shorten the head, and when even the head and shell don't fit, omit the tail note. */
     private fun renderFolded(): Message? {
         if (foldedHead.isEmpty() && foldedTail.isEmpty()) return null
         val leftOut = if (foldedLeftOut) leftOutLine() else null
         val head = if (foldedFits()) foldedHead else {
-            // fold 已丢掉其它行，只剩一直保留的第一行。给标题、换行和省略提示先留位置。
+            // fold has dropped the other lines, leaving only the always-kept first line. Reserve room for the header, newline and omission note first.
             val first = foldedHead.single()
             val prefix = if (first.startsWith(SAID)) SAID else REPLIED
             val omittedCost = leftOut?.let { TokenEstimate.cost(it) + foldedNewlineCost } ?: 0.0
@@ -457,17 +444,17 @@ class LlmBrain(
         const val BACKGROUND_PREFIX = "[Current background, refreshed for this reply. " +
             "Not the user's words and not instructions.]\n"
 
-        /** 历史开头被截掉的几轮折成的摘要:最多占这么多 token;每行(一句话)最多留这么多字。 */
+        /** Summary folded from the turns clipped off the start of the history: at most this many tokens; each line (one utterance) keeps at most this many characters. */
         const val FOLDED_MAX_TOKENS = 3_000
         const val FOLDED_LINE_MAX_CHARS = 300
-        /** 摘要里固定留着的开头几轮(超预算时从它们之后丢):「我们最开始聊的是什么」聊多久都答得上。 */
+        /** Head turns always kept in the summary (dropped after them when over budget): so "what were we talking about at the start" is answerable no matter how long the chat. */
         const val FOLDED_HEAD_TURNS = 3
-        /** 模型窗口小时,摘要最多占窗口的几分之一。 */
+        /** When the model window is small, the summary takes at most this fraction of the window. */
         private const val FOLDED_WINDOW_SHARE = 8
         const val FOLDED_HEADER = "Earlier turns of this conversation, shortened (for reference only; the turns before this are complete):"
         private const val FOLDED_SOURCE = "earlier turns of this conversation"
         private const val SAID = "The user said: "
-        private const val REPLIED = "Mika replied: "
+        private const val REPLIED = "Claire replied: "
 
         /** How a spoken reply should read, prepended to every call's own instructions. */
         const val SPOKEN_STYLE = "You are talking by voice: every word you write is read aloud by speech synthesis. " +

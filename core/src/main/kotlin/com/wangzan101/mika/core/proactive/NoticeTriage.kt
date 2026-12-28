@@ -85,9 +85,9 @@ class NoticeTriage(
             is RoleCall.Reply.Failed -> when (val e = reply.error) {
                 is ModelError.ProactiveBudgetExceeded -> TriageResult.BudgetExhausted
                 null -> if (reply.why == RoleCall.Why.Timeout) TriageResult.Failed(unanswered = true) else TriageResult.Failed(unreadable = true)
-                // 模型内部的取消(超时之类)算这一批失败
+                // Cancellations inside the model (timeouts and the like) count as a failure of this batch
                 is CancellationException -> TriageResult.Failed()
-                // 连接没建起来(模型只在家里的网络上、出门了之类):请求没到模型那里,这批没有问题
+                // Connection never established (model only reachable on the home network, user is out, etc.): the request never reached the model, so this batch has no problem
                 else -> TriageResult.Failed(unreachable = e is ModelError.Network || e is ModelError.Proxy || e is java.io.IOException)
             }
         }

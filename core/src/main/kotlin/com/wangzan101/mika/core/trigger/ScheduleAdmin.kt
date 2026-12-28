@@ -7,7 +7,7 @@ interface ScheduleAdmin {
     fun remove(threadId: String, id: String): Boolean
     fun reschedule(threadId: String, id: String, atMs: Long): Boolean
     fun runNow(threadId: String, id: String): Boolean
-    /** 对同一计划做一次编辑([change] 只给出新配置和时间动没动)；宿主再次核对当前归属，套到最新的计划上，运行状态留着。 */
+    /** Edit the same schedule once ([change] only gives the new config and whether the time moved); the host re-checks current ownership, applies it to the latest schedule, and keeps the run state. */
     fun edit(threadId: String, id: String, change: (TriggerDefinition) -> TriggerEdit): EditedSchedule? = null
 }
 

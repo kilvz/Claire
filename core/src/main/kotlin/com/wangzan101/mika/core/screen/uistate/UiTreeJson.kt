@@ -25,7 +25,7 @@ object UiTreeJson {
     private fun node(n: UiTreeNode): JsonObject = JsonObject(shallow(n) +
         (if (n.children.isEmpty()) emptyMap() else mapOf("children" to JsonArray(n.children.map(::node)))))
 
-    /** 先去掉空叶子,只透传剩一个子节点的空壳。多个子节点仍靠这一层分组,例如列表里的一行。 */
+    /** First drop empty leaves, and only pass through shells with a single remaining child. Multiple children still rely on this layer for grouping, e.g. a row in a list. */
     private fun project(node: UiTreeNode): UiTreeNode? {
         if (node.children.isEmpty()) return node.takeUnless { it.isLayoutShell() }
         val children = node.children.mapNotNull(::project)
@@ -33,7 +33,7 @@ object UiTreeJson {
         return node.copy(children = children)
     }
 
-    // resourceId 只在元素表里输出,布局自身的 id 不影响折叠。
+    // resourceId is only output in the element table; the layout's own id does not affect collapsing.
     private fun UiTreeNode.isLayoutShell(): Boolean =
         ref == null && text.isNullOrBlank() && description.isNullOrBlank() && hintText.isNullOrBlank() &&
             !clickable && !longClickable && !editable && !scrollable &&
@@ -84,7 +84,7 @@ object UiTreeJson {
         forEachNode(windows) { path, node, _ -> out[path] = node }
     }
 
-    /** 增量差异和 OCR 都按模型看到的树编号,包括折叠后的窗口根节点。 */
+    /** Incremental diffs and OCR both number nodes by the tree the model sees, including collapsed window root nodes. */
     internal fun forEachNode(windows: List<UiWindowTree>, visit: (String, UiTreeNode, Int) -> Unit) {
         fun walk(prefix: String, nodes: List<UiTreeNode>, layer: Int) {
             nodes.forEachIndexed { i, node ->

@@ -48,7 +48,7 @@ internal object PairingCodeReader {
             Log.i(TAG, "reading the pairing window of $settings")
             merge(
                 service.eventsFor(Display.DEFAULT_DISPLAY).filter { it.packageName?.toString() == settings }.map { },
-                // 没在窗口上读到端口时,端口找到后再读一次,不用等新的无障碍事件。
+                // If the port wasn't read from the window, read again once the port is found; no need to wait for a new accessibility event.
                 control.pairingDiscovery.filterIsInstance<PairingDiscovery.Found>().map { },
             )
                 .onStart { emit(Unit) }

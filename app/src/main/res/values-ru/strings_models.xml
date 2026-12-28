@@ -102,7 +102,7 @@
 
     <!-- 用 ChatGPT 登录 -->
     <string name="chatgpt_use_plan_title">Использовать ваш тариф ChatGPT</string>
-    <string name="chatgpt_use_plan_body">Используется лимит вашего тарифа ChatGPT Go / Plus / Pro / Business. Mika ничего дополнительно не берёт.</string>
+    <string name="chatgpt_use_plan_body">Используется лимит вашего тарифа ChatGPT Go / Plus / Pro / Business. Claire ничего дополнительно не берёт.</string>
     <string name="chatgpt_continue">Продолжить через ChatGPT</string>
     <string name="chatgpt_waiting">Завершите вход в браузере и вернитесь в Claire.</string>
     <string name="chatgpt_welcome_title">Вы используете свой тариф ChatGPT</string>
@@ -123,7 +123,7 @@
     <string name="chatgpt_fail_region">OpenAI не поддерживает регион, в котором находится ваша сеть. Попробуйте другую сеть.</string>
     <string name="chatgpt_fail_blocked">Защита OpenAI заблокировала запрос. Попробуйте другую сеть или повторите позже.</string>
     <string name="chatgpt_fail_id_token">Не удалось проверить ваш аккаунт ChatGPT. Попробуйте ещё раз.</string>
-    <string name="chatgpt_fail_no_plan">Mika не получила права использовать ваш тариф ChatGPT. Войдите снова и разрешите использование тарифа (нужен Go / Plus / Pro / Business). В ChatGPT Business администратор рабочего пространства также должен разрешить использовать тариф в других приложениях (консоль администратора › External access).</string>
+    <string name="chatgpt_fail_no_plan">Claire не получила права использовать ваш тариф ChatGPT. Войдите снова и разрешите использование тарифа (нужен Go / Plus / Pro / Business). В ChatGPT Business администратор рабочего пространства также должен разрешить использовать тариф в других приложениях (консоль администратора › External access).</string>
     <string name="chatgpt_fail_network">Не удалось связаться с ChatGPT. Проверьте сеть и повторите попытку.</string>
     <string name="chatgpt_page_title">Claire</string>
     <string name="chatgpt_page_done">Вход выполнен. Вернитесь в Claire.</string>
@@ -219,10 +219,10 @@
     <string name="voice_speed">Скорость</string>
     <string name="voice_auto_read">Читать вслух каждый ответ</string>
     <string name="voice_speak_tool">Разрешить Claire говорить по своей инициативе</string>
-    <string name="read_aloud_hint">Каким голосом Mika читает ответы.</string>
-    <string name="read_aloud_off_note">Mika не читает ответы и не говорит сам</string>
+    <string name="read_aloud_hint">Каким голосом Claire читает ответы.</string>
+    <string name="read_aloud_off_note">Claire не читает ответы и не говорит сам</string>
     <string name="voice_system_tts">Системный синтез речи</string>
-    <string name="voice_speak_tool_note">Mika говорит сам, когда считает нужным</string>
+    <string name="voice_speak_tool_note">Claire говорит сам, когда считает нужным</string>
     <string name="read_aloud_when">Когда читать</string>
     <string name="voice_try_reading">Читаю…</string>
     <string name="voice_test">Произнести тестовую фразу</string>
@@ -239,9 +239,9 @@
     <string name="tool_share_audio">Поделиться аудио через приложение</string>
     <string name="tool_audio_transcribe">Расшифровать аудио</string>
     <string name="role_image">Модель изображений</string>
-    <string name="image_hint">Выберите модель, которая умеет создавать изображения, и Mika сможет рисовать прямо в разговоре. Изображения остаются в рабочей папке этого разговора.</string>
+    <string name="image_hint">Выберите модель, которая умеет создавать изображения, и Claire сможет рисовать прямо в разговоре. Изображения остаются в рабочей папке этого разговора.</string>
     <string name="image_none">Не использовать</string>
-    <string name="image_none_sub">Mika не будет создавать изображения</string>
+    <string name="image_none_sub">Claire не будет создавать изображения</string>
     <string name="image_service_delete">Удалить этот сервис изображений</string>
     <string name="image_test_failed">Проверка не удалась: %1$s</string>
     <string name="tool_image_generate">Создать изображение</string>
@@ -289,15 +289,15 @@
     <string name="models_group_delete_body">Роли, использующие её, вернутся к не выбрано, нет или основной модели.</string>
     <string name="models_group_used_by">Используется как %1$s</string>
     <string name="models_group_member_context">Контекст</string>
-    <string name="model_not_chat_capable">Mika не может использовать эту модель для общения.</string>
+    <string name="model_not_chat_capable">Claire не может использовать эту модель для общения.</string>
     <string name="tool_video_frames">Посмотреть видео</string>
     <string name="tool_video_info">Сведения о видео</string>
     <string name="tool_video_save">Сохранить видео</string>
     <string name="tool_share_video">Поделиться видео в приложении</string>
     <string name="role_video">Видеомодель</string>
-    <string name="video_hint">Выберите модель, которая умеет создавать видео, и Mika сделает короткое видео по вашему описанию. Длительность и соотношение сторон скажите в чате; каждое видео оплачивается у провайдера.</string>
+    <string name="video_hint">Выберите модель, которая умеет создавать видео, и Claire сделает короткое видео по вашему описанию. Длительность и соотношение сторон скажите в чате; каждое видео оплачивается у провайдера.</string>
     <string name="video_none">Не использовать</string>
-    <string name="video_none_sub">Mika не будет создавать видео</string>
+    <string name="video_none_sub">Claire не будет создавать видео</string>
     <string name="video_service_delete">Удалить этот видеосервис</string>
     <string name="video_test_failed">Тест не пройден: %1$s</string>
     <string name="video_test_no_key">нет подходящего API Key</string>
@@ -324,7 +324,7 @@
     <string name="models_advanced_sub">Лёгкая модель, глубина размышлений, резервные модели и другое</string>
     <string name="models_advanced_run">Как работают модели</string>
     <string name="models_advanced_failover">Если модель недоступна</string>
-    <string name="models_advanced_note">Mika хорошо работает и без изменений здесь.</string>
+    <string name="models_advanced_note">Claire хорошо работает и без изменений здесь.</string>
     <string name="models_advanced_reasoning">Глубина размышлений</string>
     <string name="models_group_web">Интернет</string>
     <string name="image_try">Проверить</string>
@@ -336,4 +336,13 @@
     <string name="image_none_connected">Ни один из подключённых провайдеров пока не умеет создавать изображения.</string>
     <string name="video_none_connected">Ни один из подключённых провайдеров пока не умеет создавать видео.</string>
     <string name="media_add_provider_sub">Открывает каталог с фильтром «%1$s»</string>
+    <string name="signin_row_opencode">Использует вашу подписку OpenCode Go.</string>
+<string name="account_manage_opencode">Открыть консоль OpenCode</string>
+<string name="account_signed_in_note_opencode">Используя подписку OpenCode Go. Использование доступно другим клиентам в этом аккаунте. Данные для входа хранятся на этом телефоне в зашифрованном виде.</string>
+<string name="account_signed_out_note_opencode">Вышел из аккаунта на этом телефоне. Вы также можете удалить это устройство в консоли OpenCode. Выбор моделей сохраняется.</string>
+<string name="signin_opencode_body">Используйте модели OpenCode Go в Claire с подпиской OpenCode Go. Вход в систему происходит на странице OpenCode; запросы идут прямо к шлюзу вывода OpenCode.</string>
+<string name="signin_opencode_code_body">Страница подтверждения OpenCode открыта. Убедитесь, что код соответствует приведенному ниже, затем подтвердите.</string>
+<string name="signin_opencode_note">При этом используется общедоступный вход в командную строку OpenCode. Данные для входа хранятся только на этом телефоне в зашифрованном виде и никогда не записываются в журналы.</string>
+<string name="signin_opencode_starting">Открытие страницы подтверждения OpenCode…</string>
+<string name="signin_opencode_title">Войдите с помощью OpenCode Go</string>
 </resources>

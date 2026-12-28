@@ -43,9 +43,9 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         restoreDir.listFiles().orEmpty()
             .filter { it.isDirectory && PersonalSkills.NAME.matches(it.name) }
             .forEach { finishRestore(it) }
-        // 以前的版本把 Mika 自己起草的技能留着等用户在技能页收下,那一页现在没有了:照新规矩收下进试用。留着的话它不注入、
-        // 技能页上看不到,还占着名字(保存、再起草遇到同名都让开)。示范教学的草稿有自己的审阅界面,不动。
-        // 对着旧版本起草、原技能已经改过的更新草稿收不了:按「不要」收走,别让它继续占着名字。
+        // Older versions left skills drafted by Claire itself waiting for the user to accept them on the skills page; that page is gone now: accept them into trial per the new rule. If left, they aren't injected,
+        // aren't visible on the skills page, and still hold the name (saving or re-drafting with the same name steps aside). Demo-teaching drafts have their own review UI; leave them alone.
+        // Update drafts drafted against an old version whose original skill has since changed can't be accepted: dismiss them as "don't want" so they stop holding the name.
         drafts().forEach { (id, draft) -> if (!TeachSkill.isDemonstrated(draft)) approve(id) ?: reject(id) }
     }
 
@@ -182,7 +182,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         }
     }
 
-    /** 如果替换未完成(包括进程中途退出),把挪开的版本放回去。 */
+    /** If the replacement did not finish (including the process exiting midway), put the moved-aside version back. */
     private fun finishRestore(stage: File): Boolean {
         val previous = File(stage, "previous")
         val target = File(personalDir, stage.name)
@@ -191,8 +191,8 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     }
 
     /**
-     * 「全部清除」:整个技能目录(技能、草稿、归档、改动日志,以及「恢复上一版」中途留下的暂存)都删掉。
-     * 放进了缓存的导入技能文件([importedFiles])一并作废,沙箱里 `/opt/mika/skills/imported/` 的那份下次同步时跟着没了。
+     * "Clear all": delete the entire skill directory (skills, drafts, archive, change log, and any staging left behind by an interrupted "restore previous version").
+     * Imported skill files placed in the cache ([importedFiles]) are invalidated as well; the copy in the sandbox at `/opt/mika/skills/imported/` disappears on the next sync.
      */
     @Synchronized fun clearAll() {
         root.deleteRecursively()

@@ -11,7 +11,7 @@ Agents wanting a fixed shortest path: see the [agent quick path](agent-quickstar
 - To let a computer agent that can run commands and supports Skills use Claire, install the [Skill](#skill-install). It includes its own CLI script, so no separate CLI install is needed.
 - To submit tasks from a terminal or script, install the [CLI](#cli-install), which gives you the `mika` command.
 
-Prerequisites for the mobile version: install the APK ([Releases](https://github.com/wangzan101/Mika/releases/latest)), open Mika once, and configure the model. **When only letting Mika chat, surf the Internet and process files, you don't need to turn on accessibility and start the mobile assistant. It can also be used on Android 10 and 11**; to operate the mobile app, you need to press [SETUP-GUIDE](setup-guide.md) to complete the mobile operation settings (Android 12+). Installing and upgrading the PC tool will not install or update the APK on your phone.
+Prerequisites for the mobile version: install the APK ([Releases](https://github.com/kilvz/Claire/releases/latest)), open Claire once, and configure the model. **When only letting Claire chat, surf the Internet and process files, you don't need to turn on accessibility and start the mobile assistant. It can also be used on Android 10 and 11**; to operate the mobile app, you need to press [SETUP-GUIDE](setup-guide.md) to complete the mobile operation settings (Android 12+). Installing and upgrading the PC tool will not install or update the APK on your phone.
 
 Below, `<tag>` means the version tag of the [latest release](https://github.com/kilvz/Claire/releases/latest) (the `v2.2.x` in its title). Keep the computer tools and the phone APK on the same version where you can.
 
@@ -75,7 +75,7 @@ mika connect --device SERIAL --json
 mika doctor --device SERIAL --json
 ```
 
-直接经 Wi-Fi／私有网络（先在手机 设置 › 让 AI 用 Mika › 其他连接方式 里打开「经 Wi-Fi 连接」）：
+Directly over Wi-Fi / private network (first enable "Connect over Wi-Fi" on the phone under Settings › Let AI use Claire › Other connection methods):
 
 ```bash
 mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --json
@@ -90,7 +90,7 @@ mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --j
 | `device_selection` | More than one phone is online; find the serial with `mika devices` and add `--device SERIAL`. |
 | `connection_info` | Claire's connection information could not be read (the phone is locked, Claire hasn't been opened yet, and so on): unlock the phone, open Claire once, then run `connect` again. |
 | `adb` / `adb_unavailable` | Make sure adb is on PATH and the phone shows as `device` in `adb devices`, open Claire once on the phone, then run `connect` again. |
-| `device_frozen` | 安卓把 Mika 冻结了。请用户唤醒手机、打开一次 Mika，再查已有任务的状态；熄屏时反复出现的话，检查 Mika 的后台耗电限制。 |
+| `device_frozen` | Android froze Claire. Ask the user to wake the phone, open Claire once, then check the status of existing tasks; if this recurs while the screen is off, check Claire's background battery restrictions. |
 | The agent does not see the Skill | Check for an extra nested folder and that `scripts/` was copied too, then start a new session. |
 
-卸载电脑端工具不会删除手机数据，也不会关闭手机上的电脑连接。要停止访问，在手机的 设置 › 让 AI 用 Mika 里关：经 USB、经 Wi-Fi 的开关在「其他连接方式」里；远程连接在「远程连接」页点「退出 Tailscale」，用自建网关时在「自建网关」页关掉「允许远程访问」。
+Uninstalling the computer-side tools does not delete phone data and does not turn off the computer connection on the phone. To stop access, turn it off on the phone under Settings › Let AI use Claire: the USB and Wi-Fi switches are under "Other connection methods"; for remote connection, tap "Sign out of Tailscale" on the "Remote connection" page, and when using a self-hosted gateway, turn off "Allow remote access" on the "Self-hosted gateway" page.

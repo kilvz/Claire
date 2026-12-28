@@ -157,9 +157,9 @@ internal suspend fun WebScreen.clear(tab: WebTab) {
 }
 
 /**
- * 执行动作,等页面安静后比较前后状态;主机名变了记在 appSwitched。
- * 动作让本任务的标签变了(页面开了新窗口并切了过去、页面关掉了自己、为腾位置关了旧标签)时写进提示,
- * 当前标签换了时 appSwitched 按新的当前标签算。
+ * Run the action, wait for the page to settle, then compare before/after state; a host change is recorded in appSwitched.
+ * When the action changes this task's tabs (the page opened a new window and switched to it, closed itself, or closed old tabs to make room), note it in the hint,
+ * and when the current tab changed, appSwitched is computed from the new current tab.
  */
 internal suspend fun WebScreen.verified(tab: WebTab, relocatedTo: String? = null, failure: String = "action_failed", action: suspend () -> Boolean): ActionResult {
     val before = state(tab)
@@ -172,7 +172,7 @@ internal suspend fun WebScreen.verified(tab: WebTab, relocatedTo: String? = null
     if (tab.crashed) return ActionResult.Failed(TAB_CRASHED)
     // A download is only registered after the page is asked for a name: wait for that registration so it can be counted below
     files?.downloads?.awaitNamed(DOWNLOAD_NAMING_CAP_MS)
-    // 动作开了新标签并切了过去(页面弹出的窗口):连好它的 DevTools、等它安静下来再交回结果(见 attachFirst)
+    // The action opened a new tab and switched to it (a window popped up by the page): attach its DevTools, wait for it to settle, then return the result (see attachFirst)
     tabsNow()?.firstOrNull { it.current }?.takeIf { c -> tabsBefore?.none { it.tabId == c.tabId } == true }
         ?.let { c -> currentTab()?.takeIf { it.id == c.tabId && !it.crashed } }
         ?.let { attachFirst(it) }

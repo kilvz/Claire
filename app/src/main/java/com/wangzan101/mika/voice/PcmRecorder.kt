@@ -172,5 +172,5 @@ class PcmRecorder(
     }
 }
 
-/** 音量条的刻度:说话声的均方根到 8000 就算满(16 位满刻度是 32768,说话声远到不了)。 */
+/** Volume bar scale: RMS of speech reaching 8000 counts as full (16-bit full scale is 32768, speech never gets close). */
 private const val LEVEL_FULL_SCALE = 8_000.0

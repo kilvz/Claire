@@ -47,7 +47,7 @@ object VoiceVoices {
             "zh_male_xiaotian_jupiter_bigtts",
         )
         RealtimeProtocol.OpenAiRealtime -> OpenAiCallProtocol.SPEECH_VOICES
-        // Gemini Live 的预置声音(官方清单里靠前的一组)。
+        // Preset voices for Gemini Live (a group near the top of the official list).
         RealtimeProtocol.GeminiLive -> listOf("Zephyr", "Puck", "Charon", "Kore", "Fenrir", "Leda", "Orus", "Aoede")
     }
 

@@ -100,7 +100,7 @@ class DeskRegistry(
     /** This conversation's front desk; created on first use, reattaching the tasks recorded in the conversation. */
     fun desk(conversationId: String): FrontDesk = entry(conversationId).desk
 
-    /** 这条会话已经建好的前台;还没建过为 null(只看一眼时不为它去建)。 */
+    /** The front desk already created for this conversation; null if not yet created (peeking doesn't create one). */
     fun existing(conversationId: String): FrontDesk? = synchronized(desks) { desks[conversationId]?.desk }
 
     /**

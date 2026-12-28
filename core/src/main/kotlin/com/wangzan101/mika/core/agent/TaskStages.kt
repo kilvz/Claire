@@ -102,13 +102,13 @@ private val ambiguousOrder = Regex("或者|或是|还是|如果|任选其一|任
 private val appPrefix = Regex("(?:按|依次|顺序[是为：:]?|在|用|打开|到|上|切到|切换到|进入|回到|去|先|然后|接着|最后|再|\\b(?:in|on|open|then|use)\\s+)\\s*$", RegexOption.IGNORE_CASE)
 private val listSeparator = Regex("\\s*(?:→|->|、|，|,|再|然后|接着)\\s*")
 
-// “地图查路线，笔记记下来” names each app at the head of its own clause.
+// "Map looks up the route, Notes writes it down" names each app at the head of its own clause.
 private val clauseBoundary = Regex("""[,，;；。!！:：→]\s*$""")
 private val choiceQuestion = Regex("""^\s*(?:里|中|里面)?\s*(?:哪个|哪一个|选一个|二选一|三选一)""")
 
 private fun stageAppNames(installed: List<Pair<String, String>>, known: List<KnowledgeEntry>): Map<String, App> {
     val installedNames = installed.toMap()
-    // App 名只来自这台手机上装着的和知识条目里写的,代码里不带任何 App 的名单
+    // App names come only from what is installed on this phone and from knowledge entries; no app list is hardcoded.
     val apps = installed.map { (pkg, name) -> App(pkg, name) } +
         known.flatMap { entry -> entry.packages.map { App(it, entry.display) } }
     val names = mutableMapOf<String, App>()

@@ -96,7 +96,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val resources = ResourceScheduler()
     val detailedTraces by lazy { DetailedTraces(this) }
 
-    /** 运行记录(`files/runs/`):整个进程一份,在跑集合和目录大小缓存都记在它身上。 */
+    /** Run records (`files/runs/`): one per process; the running set and directory size cache both live on it. */
     val runRecords: RunRecordStore by lazy { RunRecordStore(this) }
 
     val remoteTasks by lazy { RemoteTaskHub(this) }
@@ -139,7 +139,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val slack by lazy { com.wangzan101.mika.slack.SlackRuntime(this) }
 
     /**
-     * 远程渠道登记表:按 id 找渠道、问能否解锁、启动时拉起、关闭时停下都走这里。
+     * Remote channel registry: finding a channel by id, asking whether it can be unlocked, starting it at launch and stopping it on close all go through here.
    * Add a line here for the new channel (plus one line each for the settings page entry, the service in the list, and the encrypted file in the backup list))。
      */
     val channels by lazy {
@@ -177,9 +177,9 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             com.wangzan101.mika.settings.RelayOAuthStore(settingsDir, com.wangzan101.mika.settings.KeystoreKeyCipher("mika-remote-oauth")))
     }
     val childRuns by lazy { FileChildRunStore(java.io.File(filesDir, "children-v3.json")) }
-    /** 询问 / 自主(默认自主);手机操作「做事时」里的「自主模式」经 [approvalControl] 改。 */
+    /** Ask / autonomous (autonomous by default); "Autonomous mode" under "While working" on the phone changes it via [approvalControl]. */
     val approvals: com.wangzan101.mika.settings.ApprovalStore by lazy { com.wangzan101.mika.settings.ApprovalStore(java.io.File(filesDir, "approvals.json")) }
-    /** 全局的询问 / 自主和各任务自己的那一份。 */
+    /** The global ask / autonomous setting plus each task's own. */
     val approvalControl: com.wangzan101.mika.settings.ApprovalControl by lazy { com.wangzan101.mika.settings.ApprovalControl(approvals) }
 
     /** Settings for external MCP servers (separate from the inbound settings of "Connect computer"). */
@@ -232,7 +232,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
 
     /** Model configuration and keys; every model built is wrapped with metering that records into [usage]. */
     override val providers: ProviderStore by lazy {
-        ProviderStore.create(this, usage, "Mika/${BuildConfig.VERSION_NAME}",
+        ProviderStore.create(this, usage, "Claire/${BuildConfig.VERSION_NAME}",
             proactiveUsage = usage::proactiveTokensToday,
             proactiveCalls = usage::proactiveCallsToday,
             externalConfigReferences = {
@@ -268,7 +268,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
 
     /** Run ledger and delivery ledger: one per process, shared by the task service and startup recovery (the same file must not have two instances). */
     val runStore: RunStore by lazy { FileRunStateStore(java.io.File(filesDir, "runs-v3.json")) }
-    // 送达账本裁剪时留着还没了结的运行善后要查的回执(见 RunRecovery.receiptsToKeep)
+    // When trimming the delivery ledger, keep receipts that unfinished runs' cleanup still needs to look up (see RunRecovery.receiptsToKeep)
     val outbox: Outbox by lazy {
         Outbox(FileOutboxStore(java.io.File(filesDir, "outbox-v3.json"), kept = { RunRecovery.receiptsToKeep(runStore.all()) }))
     }
@@ -295,7 +295,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         }, conversations, scope, records = runRecords.reader(), label = labels::label,
             appLabel = { com.wangzan101.mika.task.ConfirmationNotifier.appLabel(app, it) },
             languageTag = { com.wangzan101.mika.i18n.AppLanguage.resolved(app).tag },
-            // 上个进程里任务等用户时发的「需要你」通知:任务已经不在,一并撤掉
+            // "Needs you" notifications sent while a task waited for the user in the previous process: the task is gone, so clear them too
             clearStaleNotices = { TaskService.clearStaleAttention(app) })
     }
 
@@ -382,7 +382,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     /** One resident front desk per conversation: chat page, voice call and other entry points get the same front desk, its tool executor and background from here. */
     val desks: DeskRegistry by deskRegistry
 
-    /** 前台的一轮(回话队列、原话核对、存下这一轮):聊天页和外部入口(别的 AI)共用,同一段对话只有一个回话队列。 */
+    /** One front desk turn (reply queue, original-text check, saving the turn): shared by the chat page and external entry points (other AIs); one conversation has only one reply queue. */
     val deskTurns: com.wangzan101.mika.frontdesk.DeskTurns by lazy {
         val app = this
         com.wangzan101.mika.frontdesk.DeskTurns(
@@ -427,7 +427,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     /** Screens sent by the user (stored in each conversation's workspace). */
     val userScreens: com.wangzan101.mika.chat.UserScreenFiles by lazy { com.wangzan101.mika.chat.UserScreenFiles(this) }
 
-    /** 应用访问(禁用了哪些 App):整个进程一份,设置页和各任务共用。 */
+    /** App access (which apps are disabled): one per process, shared by the settings page and all tasks. */
     val appAccess: com.wangzan101.mika.settings.AppAccessStore by lazy {
         com.wangzan101.mika.settings.AppAccessStore(java.io.File(filesDir, "app-access.json"))
     }
@@ -470,7 +470,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val selfUi = com.wangzan101.mika.self.SelfUi()
 
     /** Update mirrors: the user can add, delete, edit and reorder them; both the update check and the download follow them, with the official GitHub always as a fallback. */
-    /** Skydive 握手报的客户端版本;官方地址问不到时走和检查更新同一份镜像。 */
+    /** Client version reported in the Skydive handshake; when the official address can't be reached, use the same mirrors as the update check. */
     val skydiveVersions: com.wangzan101.mika.core.cap.phone.skydive.SkydiveClientVersions by lazy {
         val prefs = getSharedPreferences("skydive_client", MODE_PRIVATE)
         val official = com.wangzan101.mika.core.cap.phone.skydive.SkydiveProtocol.CLIENT_VERSION_URL
@@ -506,7 +506,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         com.wangzan101.mika.settings.VoiceSettings(getSharedPreferences(FeatureFlags.PREFS, MODE_PRIVATE))
     }
 
-    /** 聊天页在本机放的音频、视频、朗读和视频封面。 */
+    /** Audio, video, read-aloud and video covers the chat page keeps on this device. */
     val chatMedia by lazy { com.wangzan101.mika.media.ChatMedia(this) }
 
     /** Manual demonstration. Built in onCreate; accessibility events before that are not collected. */
@@ -514,7 +514,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         private set
     val teachReady: Boolean get() = ::teach.isInitialized
 
-    /** 对话页的状态跟进程走:界面关了再打开,正在跑的任务的步骤还在。装配见 [chatViewModel]。 */
+    /** The conversation page's state follows the process: close and reopen the UI and the steps of a running task are still there. See [chatViewModel] for wiring. */
     val chat: ChatViewModel by lazy { chatViewModel(this) }
 
     /**
@@ -531,12 +531,12 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
 
     override fun onCreate() {
         super.onCreate()
-        // 冷启动度量:主线程上每一步的耗时,走完记进诊断信息(见 StartupTimer)
+        // Cold start measurement: time of each step on the main thread, recorded into diagnostics when done (see StartupTimer)
         val t = com.wangzan101.mika.diag.StartupTimer()
         // Install it first: subsequent startup errors are also recorded; by the way, make a note of the last exit (ANR, native crash, low memory) recorded by the system, and count whether there are consecutive crashes.
         t.step("log init") { MikaLog.init(filesDir) }
         t.step("crash guard") { com.wangzan101.mika.diag.CrashGuard.install(this) }
-        // 发给模型的图一律转 JPEG:哪条路径没传编码器也用这一个(见 ModelImage.installed)
+        // Images sent to the model are always converted to JPEG: any path that doesn't pass an encoder uses this one too (see ModelImage.installed)
         com.wangzan101.mika.core.screen.vision.ModelImage.installed = com.wangzan101.mika.media.BitmapImageOps
         com.wangzan101.mika.cap.phone.a11y.PhoneOcr.arabicScript = com.wangzan101.mika.cap.phone.a11y.ArabicScriptOcr(this)
         // The ring log is posted regularly (if there is no new one, it will not be written)
@@ -546,19 +546,19 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 MikaLog.flush()
             }
         }
-        // 一次性迁移(登记表见 Migrations),按表里的顺序:先是旧语音设置搬进语音目录,要在用到目录的各处初始化之前,失败就继续走旧路径;
-        // 再是以前加密存的非秘密数据(工作流、记忆、人设……)改写成明文,换手机时随系统备份带走,要在这些存储读写之前
+        // One-time migrations (registry in Migrations), in table order: first the old voice settings move into the voice directory, before anything that uses the directory is initialised; on failure keep using the old path;
+        // then non-secret data previously stored encrypted (workflows, memory, persona...) is rewritten as plain text so it travels with system backup when switching phones, before these stores are read or written
         for (m in Migrations.at(Migrations.Stage.Startup)) t.step(m.name) { runCatching { m.run!!(this) } }
-        // 清上次进程留下的东西、一次性整理:后台各自跑,一件失败不影响别的(清单见 StartupChores)
+        // Clean up what the last process left behind, one-time tidying: each runs in the background, one failure doesn't affect the others (list in StartupChores)
         runStartupChores(scope, startupChores())
         // Outside-the-UI text (notifications, services, floating capsule) follows the app language.
         t.step("app language") { AppLanguage.applyDefaultLocale(this) }
         UiText.source = ResourceTexts { AppLanguage.resources(this) }
         // The task failure and stop reasons of core are obtained according to the failure code and the copywriting in the current language is obtained.
         com.wangzan101.mika.core.agent.FailureTexts.localized = { com.wangzan101.mika.task.failureText(it) }
-        // 辅助模型调用(起标题、判结局、归纳……)失败的原因记进日志
+        // Reasons why auxiliary model calls (titling, outcome judging, summarising...) fail are logged
         com.wangzan101.mika.core.model.RoleCall.log = { MikaLog.w("MikaRole", it) }
-        // core 里被接住不往外抛的失败(写盘、渠道投递……)记进日志
+        // Failures caught inside core and not rethrown (disk writes, channel delivery, ...) are logged
         com.wangzan101.mika.core.workspace.FailureLog.sink = { MikaLog.w("MikaFail", it) }
         com.wangzan101.mika.i18n.ClockFormat.uses24Hour = { android.text.format.DateFormat.is24HourFormat(this) }
         t.step("teach recover") {
@@ -567,25 +567,25 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         }
         registerActivityLifecycleCallbacks(foreground)
         val flags = t.step("feature flags") { FeatureFlags.get(this) }
-        // 设置 › 网络代理:Mika 自己的连接从第一个请求起就按它走;SOCKS 代理的账号密码经全进程的认证器给
+        // Settings › Network proxy: Claire's own connections use it from the very first request; SOCKS proxy username/password is supplied via the process-wide authenticator
         t.step("net proxy") {
             com.wangzan101.mika.settings.NetProxyStore.get(this)
             com.wangzan101.mika.core.net.NetProxy.shared.installSocksAuth()
         }
-        // 内置浏览器:设了代理才给 WebView 设上(读设置要解密,放到后台;没设代理不为此加载 WebView)
+        // Built-in browser: only set the proxy on WebView if one is configured (reading settings needs decryption, so do it in the background; if no proxy is set, don't load WebView for this)
         scope.launch(Dispatchers.IO) { runCatching { com.wangzan101.mika.cap.web.WebProxy.apply(this@MikaApp) } }
-        // 设备档案要起 getprop 读系统属性:在后台先读好,按话筒(识别兼容路径)等主线程用到时不用等
+        // Device profiles spawn getprop to read system properties: read them in the background first so the main thread (mic button, recognition compatibility path, etc.) doesn't have to wait
         scope.launch(Dispatchers.IO) { com.wangzan101.mika.device.DeviceProfiles.current }
         t.step("capsule") { capsule.start() }
-        // 内置助手的真实现,并开始看着助手(Mika 进程起来后,还活着的助手会自己交接 Binder)
+        // The real implementation of the built-in assistant, and start watching the assistant (after the Claire process starts, a still-alive assistant hands over its Binder by itself)
         t.step("shell manager") { phone.shellManager.start() }
         // Fill in the capabilities that are on by default as soon as the connection is available
         t.step("phone recovery") { phone.recovery.start() }
-        // 内置助手每次连上,就把手机数据的权限一次补齐
+        // Every time the built-in assistant connects, grant all phone data permissions at once
         scope.launch(Dispatchers.IO) {
             com.wangzan101.mika.cap.phonedata.PhoneDataAutoGrant.watch(phone.shellControl.status) { phoneData.grantAll() }
         }
-        // 告诉内置助手:Mika 被杀后要不要把它拉起来(胶囊一直显示或有任务在跑时才要)
+        // Tell the built-in assistant whether to pull it up after Claire is killed (only when the capsule is always shown or a task is running)
         t.step("restore wish") {
             com.wangzan101.mika.cap.phone.setup.RestoreWishSync(
                 phone.hub, flags.capsuleModeChanges().map { it == com.wangzan101.mika.capsule.CapsuleMode.Always }, taskState.busy, phone.recoverySettings.consent,
@@ -596,16 +596,16 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         scope.launch { taskRecovery.recover() }
         // The operation that was not completed when the last process was killed: mark it as interrupted now and notify it, and wait until the task is served.
         t.step("run recovery") { runRecovery.recover() }.let { if (it.isNotEmpty()) MikaLog.w("MikaTask", "${it.size} runs interrupted by process restart") }
-        // 用户已绑定并打开的渠道恢复监听
-        // Continuous crashes in a short period of time: do not automatically pull up channels and active abilities first (they are often the link that is pulled up and then crash); make up for it when the user opens Mika by hand (see [resumeSkippedAutoStart])
+        // Resume listening for channels the user has bound and enabled
+        // Continuous crashes in a short period of time: do not automatically pull up channels and active abilities first (they are often the link that is pulled up and then crash); make up for it when the user opens Claire by hand (see [resumeSkippedAutoStart])
         if (com.wangzan101.mika.diag.CrashGuard.crashLoop) skippedAutoStart = true
         else {
             t.step("channels") { channels.ensureRunning() }
             if (flags.proactive()) t.step("proactive") { proactive.start() }
         }
-        // 小应用的通知数据来源开着时启用监听、请系统绑上(不看主动能力)
+        // When a mini app's notification data source is on, enable the listener and ask the system to bind it (regardless of proactive abilities)
         scope.launch(Dispatchers.IO) { com.wangzan101.mika.miniapp.NoticeFeedListener.sync(this@MikaApp) }
-        // 先对一下设备时区,再排闹钟
+        // Sync the device time zone first, then schedule alarms
         scope.launch(Dispatchers.IO) { runCatching { TriggerRuntime.syncTimeZone(this@MikaApp); TriggerRuntime.rearm(this@MikaApp) } }
         // A "Connect via USB" script that runs on the computer; by the way, it clears the USB connection information left behind by the last boot.
         scope.launch(Dispatchers.IO) { runCatching { mcp.writeUsbScript() }.onFailure { MikaLog.w("MikaMcp", "cannot write USB script", it) } }
@@ -642,7 +642,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             }
         }
         environment.migrateLegacy(source)
-        // 没迁成时设置页还在改旧设置:旧的听写、朗读选择一变,目录里的投影跟着重算(通话的旧档案由 CallRuntime 自己通知)
+        // When migration didn't complete the settings page still edits the old settings: when the old dictation or read-aloud choice changes, the projection in the catalog is recomputed (old call profiles are notified by CallRuntime itself)
         if (!environment.catalog.state.value.legacyMigrationComplete) {
             scope.launch {
                 kotlinx.coroutines.flow.merge(
@@ -653,10 +653,10 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         }
     }
 
-    /** This time when the process was started, it was automatically pulled up due to continuous crashes; the user opened Mika manually and used [resumeSkippedAutoStart] to make up for it.*/
+    /** This time when the process was started, it was automatically pulled up due to continuous crashes; the user opened Claire manually and used [resumeSkippedAutoStart] to make up for it.*/
     @Volatile private var skippedAutoStart = false
 
-    /** The user opened Mika himself: the automatic pull-up due to continuous crashes during startup is now fixed (the channel and computer connection are fixed by the interface itself).*/
+    /** The user opened Claire himself: the automatic pull-up due to continuous crashes during startup is now fixed (the channel and computer connection are fixed by the interface itself).*/
     fun resumeSkippedAutoStart() {
         if (!skippedAutoStart) return
         skippedAutoStart = false

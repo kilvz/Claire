@@ -14,13 +14,13 @@ import com.wangzan101.mika.ui.theme.MikaType
 /** How long the jump target row stays highlighted (milliseconds). */
 internal const val JUMP_HIGHLIGHT_MS = 1_800L
 
-/** 输入栏外壳的左右留白。 */
+/** Horizontal inset of the composer shell. */
 internal val ComposerInset = 12.dp
 
 internal val FileTileShape = MikaShapes.Tile
 /** The empty-chat greeting: one step lighter than a display title (semi-bold), with slightly tighter letter spacing. */
 internal val EmptyGreeting = MikaType.LargeTitle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = (-0.3).sp)
-/** 空对话问候下面的示例:比正文小一档。 */
+/** Examples under the empty-chat greeting: one step smaller than body text. */
 internal val EmptyIdeaText = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal)
 internal val BubbleText = MikaType.Body.copy(fontSize = 15.sp)
 /** Answer: body text size, justified (Chinese paragraphs get even edges except the last line). */

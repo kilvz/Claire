@@ -167,8 +167,8 @@ object SchemaDiff {
 
     /**
      *The value added by the newly added column to the old row: the constant default value is converted according to [Values.defaultOf] (throw it if it is illegal, and the entire migration will be rolled back)；
-     * 随写入时刻变的缺省值（time 的 "now"、"today"，date 的 "today"，见 [Values.defaultDependsOnNow]）指写入那一刻（或那天），
-     * 旧行不知道，留空不编造。
+     * Default values that vary with the write moment (time's "now", "today"; date's "today"; see [Values.defaultDependsOnNow]) mean that moment (or that day),
+     * which old rows don't know, so leave them empty rather than fabricating.
      */
     private fun backfill(d: ColumnDecl, zone: ZoneId): Any? {
         if (d.default == null || Values.defaultDependsOnNow(d, zone)) return null

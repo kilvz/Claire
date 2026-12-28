@@ -20,19 +20,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 实时操控页那块虚拟屏上的「桌面」:顶上一个搜索框、一行最近用过,下面是手机上能打开的全部 App;点哪个就在这块屏上打开哪个。
- * 只由内置助手放到 Mika 的虚拟屏上(exported 是为了让 shell 身份的 am start 能启动它),不出现在最近任务里。
- * 带 [SkydiveStage.EXTRA_SEARCH] 打开时(Skydive 按了 Cmd+空格)直接把光标放进搜索框。
+ * The "desktop" on the virtual screen of the live control page: a search box at the top, a row of recently used apps, and below it every app that can be opened on the phone; tapping one opens it on this screen.
+ * Only placed on Claire's virtual screen by the built-in assistant (exported so that am start as the shell user can launch it); it does not appear in recents.
+ * When opened with [SkydiveStage.EXTRA_SEARCH] (Skydive pressed Cmd+Space), the cursor goes straight into the search box.
  */
 class SkydiveHomeActivity : ComponentActivity() {
-    /** 每次要求进搜索递增序号,界面据此清空并重新聚焦搜索框。 */
+    /** Incremented each time search is requested; the UI uses it to clear and refocus the search box. */
     private val searchRequest = mutableStateOf(HomeSearchRequest())
     private val apps = mutableStateOf<List<HomeApp>>(emptyList())
     private val recents = mutableStateOf<List<String>>(emptyList())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 桌面页是这块屏的底:返回键不把它关掉,不然屏上什么都没有,Skydive 还以为停在桌面
+        // The desktop page is the bottom of this screen: back must not close it, or the screen would be empty while Skydive still thinks it is on the desktop
         onBackPressedDispatcher.addCallback(this) {}
         if (savedInstanceState == null) noteSearch(intent)
         setContent {
@@ -58,7 +58,7 @@ class SkydiveHomeActivity : ComponentActivity() {
         }
     }
 
-    /** 启动 App 要等一会儿,不能占着主线程:按键注入在等这一下处理完,等久了会被当成没按成。 */
+    /** Launching an app takes a moment, so don't hold the main thread: key injection waits for this to finish, and waiting too long is treated as a failed press. */
     private fun open(pkg: String) {
         lifecycleScope.launch {
             val opened = withContext(Dispatchers.IO) { SkydiveStage.current?.openAppNow(pkg) == true }

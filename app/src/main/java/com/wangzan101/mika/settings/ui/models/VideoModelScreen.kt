@@ -49,23 +49,23 @@ import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.CancellationException
 
 /**
- * 设置 › 模型 › 视频模型:和图片模型页一个样子。已接服务商里能生成视频的([VideoProviders.compatible])一家一组,
- * 合并内置模型([com.wangzan101.mika.core.model.VideoBackend.models])与服务商已拉取/可刷新的目录直接单选,
- * 选中的那一行右边「试生成」;以前在这页单独加的视频服务照旧列成一组,能选、能删。
- * 时长、比例、清晰度由 Mika 每次按用户的话定,不在这里设。存着的选择对不上现在的服务商时说明原因,任务里也不会用它。
+ * Settings › Models › Video model: same as the image model page. Among connected providers, those that can generate video ([VideoProviders.compatible]) get one group each,
+ * merging built-in models ([com.wangzan101.mika.core.model.VideoBackend.models]) with the provider's fetched/refreshable catalog for direct single selection,
+ * the selected row has "Try generating" on the right; video services added separately on this page before are still listed as a group, selectable and deletable.
+ * Duration, aspect ratio and resolution are decided by Claire each time from the user's words, not set here. When the stored choice doesn't match the current provider, the reason is shown and tasks won't use it.
  * Like speech transcription and voice models, it is not in [com.wangzan101.mika.core.model.ModelRole].
  */
 @Composable
 fun VideoModelScreen(store: ProviderStore, onBack: () -> Unit, onAsk: (VendorDirectoryRequest.Ask) -> Unit = {}) {
     val context = LocalContext.current
     val settings = remember { VideoSettings.get(context) }
-    // 只做视频的那家(可灵)自己的填 Key 页:从目录点进来,或在本页「能做、还没接」里点
+    // The video-only provider's (Kling) own key entry page: opened from the catalog, or from "can do it, not connected yet" on this page
     var keyFor by rememberSaveable { mutableStateOf<String?>(null) }
     val asked by VideoVendorRequest.pending.collectAsState()
     LaunchedEffect(asked) {
         val id = asked ?: return@LaunchedEffect
         VideoVendorRequest.pending.value = null
-        // 已经接过这家就直接看列表,不再开填 Key 页
+        // If this provider is already connected, just show the list and don't open the key entry page
         val backends = Vendors.all.firstOrNull { it.id == id }?.video.orEmpty()
         if (settings.state.value.services.none { it.backendId in backends }) keyFor = id
     }
@@ -187,16 +187,16 @@ private fun VideoModelPage(store: ProviderStore, settings: VideoSettings, onBack
     }
 }
 
-/** 目录里点了只做视频的一家:视频页打开它的填 Key 页。 */
+/** A video-only vendor clicked in the catalog: the video page opens its key entry page. */
 object VideoVendorRequest {
     val pending = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 }
 
-/** 只做视频、没有聊天接口、在视频页单独接的那几家(可灵)。 */
+/** The video-only vendors with no chat API, connected separately on the video page (Kling). */
 internal fun ownVideoKeyPage(v: Vendor): Boolean =
     v.presets.isEmpty() && v.video.any { VideoBackends.of(it)?.defaultBaseUrl != null }
 
-/** 只做视频的一家的填 Key 页:地址是这家官方的,填 Key 保存,存好选中它的第一个模型,回到视频模型页。 */
+/** Key entry page for a video-only vendor: the URL is the vendor's official one, enter and save the key, select its first model once saved, then return to the video models page. */
 @Composable
 private fun VideoVendorKeyPage(vendor: Vendor, settings: VideoSettings, onDone: () -> Unit) {
     val c = MikaTheme.colors
@@ -206,7 +206,7 @@ private fun VideoVendorKeyPage(vendor: Vendor, settings: VideoSettings, onDone: 
     var key by rememberSaveable { mutableStateOf("") }
     Page(vendor.name, onDone) {
         GroupCard(Modifier.padding(top = 8.dp)) {
-            // 地址是这家官方的,只显示不让改
+            // The URL is the vendor's official one, shown read-only
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(tr(R.string.models_url), style = MikaType.Body, color = c.ink)
                 Text(url, Modifier.padding(top = 4.dp), fontSize = 13.5.sp, fontFamily = FontFamily.Monospace, color = c.ink2)

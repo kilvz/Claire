@@ -16,7 +16,7 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * Level 3 (week) and level 4 (month) of the daily message digest: combines the next level's sentences into one digest for this week (this month) — the week digest's input is those days' daily digests,
- * 月归纳的输入是那几周的周归纳。放进请求的只有下一级的句子(模型写的、校验过的),没有通知原文,也没有再下一级的。
+ * The month digest's input is those weeks' week digests. Only the next level's sentences (model-written, validated) go into the request — no original notifications, and nothing from the level below that.
  * The sentences ultimately come from words other people wrote, so they are wrapped in [Untrusted] as usual, no tools are offered, and only one request is made; each output line must point at the sentences it was based on,
  * and lines that cannot be traced are dropped (see [CitedLines]).
  *
@@ -33,9 +33,9 @@ class NoticeSpan(private val model: ChatModel, private val language: String, pri
             is RoleCall.Reply.Failed -> when (val e = reply.error) {
                 is ModelError.ProactiveBudgetExceeded -> DayResult.BudgetExhausted
                 null -> if (reply.why == RoleCall.Why.Timeout) DayResult.Failed() else DayResult.Failed()
-                // 模型内部的取消(超时之类)算这一批失败
+                // Cancellations inside the model (timeouts and the like) count as a failure of this batch
                 is CancellationException -> DayResult.Failed()
-                // 连接没建起来(模型只在家里的网络上、出门了之类):请求没到模型那里,这批没有问题
+                // Connection never established (the model is only reachable on the home network, you're out, etc.): the request never reached the model, so this batch is fine
                 else -> DayResult.Failed(unreachable = e is ModelError.Network || e is ModelError.Proxy)
             }
         }

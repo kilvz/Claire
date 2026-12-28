@@ -96,14 +96,14 @@ internal fun rememberCallContacts(loadRows: Boolean = true): CallContacts {
     return result
 }
 
-/** 从系统号码选择器选来的一个号码。[number] 按外拨规则规整过,拨不了的号码(短号、紧急号码、带分机)为 null;[raw] 是原样。 */
+/** A phone number picked from the system number picker. [number] is normalized by outbound dialing rules; numbers that can't be dialed (short codes, emergency numbers, with extension) are null; [raw] is as-is. */
 internal data class PickedPhone(val name: String, val raw: String, val number: String?) {
     override fun toString() = "PickedPhone(dialable=${number != null})"
 }
 
 /**
- * 返回「打开系统号码选择器」。选择器只把选中那一条的读权限临时交给 Mika,不需要通讯录权限;
- * 联系人有多个号码时由选择器让用户挑一个。选了回调 [onPicked];取消不回调;手机上没有选择器时回调 null。
+ * Returns "open system number picker". The picker only temporarily grants read permission for the selected entry to Claire, no contacts permission needed;
+ * when a contact has multiple numbers, the picker lets the user choose one. On pick, callback [onPicked]; cancel doesn't callback; if the phone has no picker, callback null.
  */
 @Composable
 internal fun rememberPhoneContactPicker(onPicked: (PickedPhone?) -> Unit): () -> Unit {

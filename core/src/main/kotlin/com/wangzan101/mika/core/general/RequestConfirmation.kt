@@ -25,7 +25,7 @@ import com.wangzan101.mika.core.screen.uistate.lastSnapshot
 import com.wangzan101.mika.core.screen.uistate.session
 
 /**
- * 真付钱的那一步(下单、结账、屏上有应付金额时的提交等)前请用户同意;屏上的动作只有这一种要问。付款本身不在这里,交给用户亲手付。
+ * The step that actually pays (placing an order, checking out, submitting when an amount due is on screen, etc.) asks for the user's consent first; this is the only on-screen action that needs asking. Payment itself is not here; it is left for the user to do by hand.
  * The foreground check of what is declared uses a screen re-read at this moment (no ID is registered, and the refs held by the model are left untouched).
  */
 internal object RequestConfirmation : SurfaceAware {

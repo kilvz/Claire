@@ -54,5 +54,5 @@
     <string name="skills_imported">وارد شد</string>
     <string name="skill_builtin_name">یک مهارت داخلی از قبل این نام را دارد. نام را تغییر دهید و دوباره تلاش کنید.</string>
     <string name="skill_draft_pending">پیش‌نویسی با این نام از قبل در انتظار بررسی است. ابتدا به آن رسیدگی کنید.</string>
-    <string name="skills_teach_sub">یک بار روی گوشی انجامش دهید تا Mika آن را به‌عنوان مهارت یاد بگیرد</string>
+    <string name="skills_teach_sub">یک بار روی گوشی انجامش دهید تا Claire آن را به‌عنوان مهارت یاد بگیرد</string>
 </resources>

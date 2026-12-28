@@ -62,7 +62,7 @@ class DeskChatDeps(
     val brain: (conversationId: String, mainOverride: ModelChoice?) -> DeskBrain?,
     /** Gives a conversation that has no title yet and has not stored a turn a title from its first sentence (see [com.wangzan101.mika.chat.ConversationTitler.ensure]). */
     val title: suspend (conversationId: String, first: String) -> Unit = { _, _ -> },
-    /** 和外部入口共用的前台一轮(同一段对话一个回话队列);为 null 时聊天页按上面几样自己建一份(测试用)。 */
+    /** One front-desk turn shared with external entry points (one reply queue per conversation); when null the chat page builds its own from the above (for tests). */
     val turns: DeskTurns? = null,
 )
 
@@ -95,7 +95,7 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
     fun handles(conversationId: String?): Boolean =
         conversationId == null || !children.getOrPut(conversationId) { vm.store.deskParent(conversationId) != null }
 
-    /** 同一代会话共用一个入口。删后复用编号时,即使删除通知还没到,也不接着用旧入口。 */
+    /** One entry per conversation generation. When an id is reused after deletion, the old entry is not reused even if the deletion notice has not arrived yet. */
     fun line(conversationId: String): DeskChatOps {
         val epoch = vm.store.epoch(conversationId)
         return synchronized(lines) {
@@ -107,31 +107,31 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
         }
     }
 
-    /** 侧栏用第一条待回复的原话认出还没落盘的聊天。旧代次的收尾不能改它。 */
+    /** The sidebar uses the first pending reply's raw text to recognise a chat not yet persisted. A stale generation's cleanup must not change it. */
     fun pendingTitleChanged(conversationId: String, line: DeskChatOps, title: String?) = synchronized(lines) {
         if (lines[conversationId] === line) {
             _pendingTitles.update { if (title == null) it - conversationId else it + (conversationId to title) }
         }
     }
 
-    /** 确认删除时就丢掉等回复的文字，批量删除也不等轮到它清理文件。 */
+    /** Drop text awaiting a reply as soon as deletion is confirmed; batch deletion does not wait for its turn to clean up files. */
     fun discardTextReplies(conversationId: String) {
         val line = synchronized(lines) { lines[conversationId] }
         line?.discardTextReplies()
     }
 
-    /** 接上还没写进历史的文字回复（含排队消息）；[tracked] 是屏上其余尚未匹配到历史的行。 */
+    /** Attach text replies not yet written to history (including queued messages); [tracked] are the other on-screen rows not yet matched to history. */
     fun withPendingReplies(conversationId: String, saved: List<Exchange>, tracked: List<Exchange> = emptyList()): List<Exchange> {
         val line = synchronized(lines) { lines[conversationId] } ?: return saved + tracked
         val pending = line.pendingReplies()
         if (pending.isEmpty() || line.epoch != vm.store.epoch(conversationId)) return saved + tracked
-        // 写完后回话协程才退出，重读历史时可能同时拿到两份。
+        // The reply coroutine exits only after writing, so re-reading history may pick up both copies.
         val savedIds = saved.mapTo(HashSet()) { it.runId }
         val pendingIds = pending.mapTo(HashSet()) { it.runId }
         val merged = saved.toMutableList()
         for (reply in pending) {
             if (reply.runId in savedIds) continue
-            // 和落盘一样按发言时刻插回去，同一时刻保留已在列表里的顺序。
+            // Insert back by speech time as on disk; for equal times keep the order already in the list.
             val after = merged.indexOfLast { (it.timeMs ?: Long.MIN_VALUE) <= reply.startedAt }
             merged.add(after + 1, reply)
         }
@@ -163,7 +163,7 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
                 .distinctUntilChanged()
                 .collectLatest { (id, s) -> if (id != null) follow(id, s) }
         }
-        // 只丢掉旧入口,别把复用编号的新回话和它的停止键断开。后台任务不碰。
+        // Drop only the old entry; do not disconnect a new reply reusing the id from its stop button. Background tasks are untouched.
         vm.scope.launch(vm.io) {
             vm.store.deletions.collect { id ->
                 children.remove(id)
@@ -201,11 +201,11 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
 }
 
 /**
- * 聊天页里一条会话的前台:用户打的字交给这条会话的前台一轮([DeskLine],和外部入口共用),它的回话一段一段流进那一问一答
- * ([Exchange.deskReply]),派出的任务挂成同一轮下面的卡片([Exchange.deskTasks])。
+ * The front desk of one conversation on the chat page: what the user types goes to this conversation's front desk turn ([DeskLine], shared with external entry points), and its replies stream piece by piece into that question-and-answer
+ * ([Exchange.deskReply]); dispatched tasks hang as cards under the same turn ([Exchange.deskTasks]).
  * When the backend has something worth saying and the page is showing this conversation, the front desk says it and it is stored as a `desk_report` row; when the page is not open this returns false and the fallback takes over.
  *
- * 回话和汇报一条一条来(前一句回完才回下一句,见 [DeskLine.queue]):前台还在回的时候输入框照样能发,发出去的排在后面,派单不会因为抢话丢掉。
+ * Replies and reports come one at a time (the next only after the previous one finishes, see [DeskLine.queue]): the input field can still send while the front desk is replying, what is sent queues behind, and dispatch is not lost to interruption.
  * A message with attachments bypasses the front desk model and is dispatched directly as a new task ([sendFiles]).
  */
 internal class DeskChatOps(
@@ -218,14 +218,14 @@ internal class DeskChatOps(
 ) : DeskSurface {
     private val _ui = session._ui
 
-    /** 这条入口所用前台一轮的对话代次;删后复用编号时换新入口([ChatDesk.line])。 */
+    /** Conversation epoch of the front desk turn used by this entry; when an id is reused after deletion a new entry is used ([ChatDesk.line]). */
     val epoch: Long get() = line.epoch
 
     /** Replies not yet finished (including reports and queued replies) and attachment dispatch; the input field's stop key stops them all. */
     private val replies = java.util.concurrent.ConcurrentHashMap.newKeySet<Job>()
     private val textReplies = ConcurrentHashMap.newKeySet<Job>()
 
-    /** 文字发送按发送顺序留在这一代对话的入口，切走时继续收回复片段，等回话协程收尾后释放。 */
+    /** Text sends stay in this conversation epoch's entry in send order; when switching away it keeps receiving reply fragments and is released after the reply coroutine finishes. */
     private val pendingText = linkedMapOf<String, Exchange>()
 
     fun pendingReplies(): List<Exchange> = synchronized(pendingText) { pendingText.values.toList() }
@@ -235,13 +235,13 @@ internal class DeskChatOps(
     /** Stops this conversation's desk work, without cancelling the resident desk report-delivery loop. */
     fun stopReplies() { replies.toList().forEach { it.cancel(Stopped()) } }
 
-    /** 先让排队轮次失效，再取消模型；已经派出的任务仍由原来的删除流程处理。 */
+    /** First invalidate queued turns, then cancel the model; tasks already dispatched are still handled by the original deletion flow. */
     fun discardTextReplies() {
         synchronized(pendingText) {
             pendingText.clear()
             page.pendingTitleChanged(conversationId, this, null)
         }
-        // 回复可能同时收尾；toList 会在读到大小为 1 后直接取首项。
+        // Replies may finish at the same time; toList takes the first item directly after reading size 1.
         textReplies.toTypedArray().forEach { it.cancel() }
     }
 
@@ -383,7 +383,7 @@ internal class DeskChatOps(
 
     /**
      * Says one report while the page is showing this conversation. Started, queued and progress are visible live in the progress bar, and needs-your-attention appears as a question card in the conversation, so no extra sentence for those;
-     * 办好了把后台的完整结果原文写成一行汇报,停下的把任务补写的交代原文写成一行,都不经前台模型转述;没办成由前台说(原因、已做到哪、下一步),写成一行汇报。
+     * When done, write the backend's full result verbatim as a one-line report; when stopped, write the task's supplementary note verbatim as one line; neither is retold by the front desk model; on failure the front desk says it (reason, how far it got, next step), written as a one-line report.
      * Returns false when the page is not open, no model is configured, or the desk said nothing (hand over to the fallback); when the desk says failure, drop this line, throw, and also hand over to the fallback.
      * The stop key only stops the sentence the desk says: a partly spoken one is written down, one with nothing said goes to the fallback; a successful result is verbatim and does not go through the model, so it is not cancelled by stop.
      */
@@ -394,7 +394,7 @@ internal class DeskChatOps(
             is DeskEvent.NeedsAnswer, is DeskEvent.NeedsAction -> return true
             // Being stopped while waiting for the reply lock would leave the result neither in the conversation nor in the fallback, so it does not go into [replies]
             is DeskEvent.Succeeded -> return line.queue.withLock { result(event.taskId, DeskNotifier.rowText(report).orEmpty()) }
-            // 停下的:任务补写的交代原文写成一行,和办好了一样不经前台模型转述
+            // Stopped: the task's supplementary note is written verbatim as one line, not retold by the front desk model, same as when done
             is DeskEvent.Cancelled -> return event.note?.let { note -> line.queue.withLock { result(event.taskId, note) } } ?: true
             else -> Unit
         }
@@ -411,7 +411,7 @@ internal class DeskChatOps(
         }
     }
 
-    /** 没办成由前台说一句;停止时说出一部分就写下并调 [kept]。 */
+    /** On failure the front desk says a sentence; on stop, if part was spoken, write it down and call [kept]. */
     private suspend fun notice(report: DeskReport, kept: () -> Unit): Boolean {
         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId)) ?: return false
         return line.queue.withLock {
@@ -470,7 +470,7 @@ internal class DeskChatOps(
         }
         autoRead(runId)
         withContext(NonCancellable) {
-            // 文件卡片、小应用卡片、照片和音视频后补:读子会话要走 IO,不能挡在结果原文前面,也不随停止丢掉
+            // File cards, mini app cards, photos and audio/video are filled in afterwards: reading the sub-conversation needs IO, must not block the verbatim result, and is not dropped on stop
             val output = line.taskOutput(taskId)
             if (output != TaskOutput()) update(runId) {
                 it.copy(files = output.files, miniapps = output.miniapps, photos = output.photos, videos = output.videos, audios = output.audios)
@@ -485,7 +485,7 @@ internal class DeskChatOps(
         line.reply(brain, text, runId, startedAt, sink(runId))
     }
 
-    /** 前台这一轮说到哪、派了什么,画进 [runId] 那一问一答。 */
+    /** How far the front desk got this turn and what it dispatched, drawn into the [runId] question-answer pair. */
     private fun sink(runId: String) = object : DeskTurnSink {
         override suspend fun said(now: String) {
             update(runId) { it.copy(deskReply = now) }
@@ -508,7 +508,7 @@ internal class DeskChatOps(
     /** A report to the front desk: it carries the task id (for continuing the conversation or adding notes) followed by what changed for this task. */
     private fun noticeText(report: DeskReport): String {
         val head = "task_id ${report.event.taskId} · " + tr(R.string.desk_report_line, report.title, DeskNotifier.line(report.event))
-        // 没办成:失败前已确认做完的进度一起交给前台,它才说得出做到了哪一步
+        // Failure: hand the progress confirmed done before the failure to the front desk too, so it can say how far it got
         val progress = (report.event as? DeskEvent.Failed)?.progress ?: return head
         return head + "\n" + progress
     }

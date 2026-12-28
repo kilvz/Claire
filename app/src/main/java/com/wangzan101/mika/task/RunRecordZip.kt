@@ -13,8 +13,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * 「查看过程」里的「导出本次记录」:先用 [RunRecordStore.copyTo] 取一份快照(任务还在跑也不读到写了一半的目录),
- *Then press the computer to pull the set of running records ([RunRecordExport]) to desensitize it, and make it into a zip together with Mika's own logs and crash records (the set of diagnostic information desensitized).。
+ * 「Export this record」 in 「View process」: first take a snapshot with [RunRecordStore.copyTo] (so a task that is still running never reads a half-written directory),
+ *Then press the computer to pull the set of running records ([RunRecordExport]) to desensitize it, and make it into a zip together with Claire's own logs and crash records (the set of diagnostic information desensitized).。
  *Without screenshots。
  */
 object RunRecordZip {

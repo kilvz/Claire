@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.emptyFlow
 /** What the front desk can do to background tasks; a task id is that task's child conversation id. */
 interface DeskTaskPort {
     /**
-     * 派一件新任务:[words] 是用户原话,[note] 是前台补的说明(两者分开交给后台),挂在 [parentConversation] 下。
-     * [resultOf] 是接着哪件任务的结果:那件交给用户的文件一并放进新任务的工作区。
+     * Dispatch a new task: [words] is the user's own words, [note] is the note the front desk adds (the two are handed to the background separately), attached under [parentConversation].
+     * [resultOf] is which task's result this continues: the files that task handed to the user are also put into the new task's workspace.
      */
     fun dispatch(words: String, note: String, parentConversation: String, resultOf: String? = null): DispatchOutcome
 
@@ -23,23 +23,23 @@ interface DeskTaskPort {
     suspend fun dispatchWithFiles(parentConversation: String, prepare: suspend (child: String) -> String?): DispatchOutcome =
         DispatchOutcome.Failed("files_unsupported")
 
-    /** 记下派单时给这件任务起的名字([DeskTaskEntry.title]),重开对话时按它接回;不记名字的端口什么也不做。 */
+    /** Record the name given to this task when dispatched ([DeskTaskEntry.title]), used to reconnect when the conversation is reopened; ports that don't record names do nothing. */
     fun named(taskId: String, title: String) {}
 
-    /** 这件任务交给用户的文件:文字文档带全文,别的只有名字。没有、不支持时为空。要读盘,别在主线程调。 */
+    /** Files this task handed to the user: text documents carry the full text, others only the name. Empty when there are none or unsupported. Reads disk, don't call on the main thread. */
     fun documents(taskId: String): List<DeskDocument> = emptyList()
 
     /** This task's state; null when the id is unknown. */
     fun state(taskId: String): StateFlow<TaskState>?
 
-    /** 跟着同一次运行,每次给出到目前为止实际做过的事。刚派出还没登记时也可以订阅。 */
+    /** Follows the same run, emitting what has actually been done so far each time. Can be subscribed even right after dispatch, before it is registered. */
     fun actions(taskId: String): Flow<List<DeskStep>> = emptyFlow()
 
-    /** 这一刻在做什么。宿主可以补上当前动作、连接器和批量进度在界面上的说法。 */
+    /** What it is doing at this moment. The host can fill in the UI wording for the current action, connector and batch progress. */
     fun runningLine(state: TaskState.Running): String? =
         deskLine(state.narration) ?: deskLine(state.reason)
 
-    /** 在等用户同意什么。app 有时是能力编号,只有宿主知道它的显示名。 */
+    /** What it is waiting for the user to approve. app is sometimes a capability id; only the host knows its display name. */
     fun confirmationPrompt(request: ConfirmationRequest): String = with(request) {
         listOfNotNull(action.name.takeUnless { action == IrrevAction.other }, target.takeUnless { it in content }, content, amount)
             .joinToString(" ")
@@ -64,13 +64,13 @@ interface DeskTaskPort {
     fun cancel(taskId: String): Boolean
 
     /**
-     * 这件任务以 [end] 收尾后,在它自己的会话里补写的交代:停下的是停下前做到了哪一步,没办成的是失败前已确认做完的进度。
-     * 交代是收尾之后才写的,这里等它写好(或写不成)再返回;没有为 null。前台靠它把交代带回所属的聊天,子会话本身不给用户看。
+     * The note written into its own conversation after this task ends with [end]: for a stop, how far it got before stopping; for a failure, the progress confirmed done before failing.
+     * The note is written only after the task ends; this waits until it is written (or cannot be) before returning; null when there is none. The front desk uses it to bring the note back to the owning chat; the child conversation itself is not shown to the user.
      */
     suspend fun closingNote(taskId: String, end: TaskState.Terminal): String? = null
 }
 
-/** 任务交给用户的一个文件:[text] 是文字文档的全文,不是文字的为 null。 */
+/** A file a task handed to the user: [text] is the full text for text documents, null otherwise. */
 data class DeskDocument(val name: String, val text: String?)
 
 /** Dispatch result: started, queued behind others ([position] starting at 1), or not dispatched. */

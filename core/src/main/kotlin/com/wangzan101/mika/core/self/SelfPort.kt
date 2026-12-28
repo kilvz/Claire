@@ -130,7 +130,7 @@ data class SelfStatus(
     val batteryUnrestricted: Boolean? = null,
     val browserAvailable: Boolean = false,
     val webSearchConfigured: Boolean = false,
-    /** 用户浏览器此刻的站点主机名。 */
+    /** Hostname of the site currently open in the user's browser. */
     val userPageHost: String? = null,
     val userPageTitle: String? = null,
     val keptPages: Int = 0,

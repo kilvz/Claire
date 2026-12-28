@@ -95,18 +95,18 @@ class VoicePlayer(private val context: Context) {
         } else {
             null
         }
-        // 逐段合成整段音频:播这一段的同时先合成下一段,段和段之间不用等合成。
+        // Synthesize the whole audio segment by segment: while playing this segment, synthesize the next one; no need to wait for synthesis between segments.
         coroutineScope {
             var next: Deferred<Result<TtsResponse>>? = null
             for (index in (fallback?.index ?: 0)..requests.lastIndex) {
                 val audio = when {
                     fallback?.index == index -> fallback.response
                     next != null -> next.await().getOrThrow()
-                    // 合成可能阻塞(系统 TTS 初始化/合成、供应商解析),放到 IO 线程,别卡主线程
+                    // Synthesis may block (system TTS init/synthesis, provider resolution), so run it on the IO thread to avoid blocking the main thread
                     else -> withContext(Dispatchers.IO) { model.synthesize(requests[index]) }
                 }
                 val hasNext = index < requests.lastIndex
-                // 下一段合成失败先记着,等这一段播完再报
+                // Record a failure of the next segment's synthesis first; report it after this segment finishes playing
                 next = if (hasNext) async(Dispatchers.IO) { runCatching { model.synthesize(requests[index + 1]) } } else null
                 _state.value = VoicePlayback.Loading
                 val completion = if (hasNext) CompletableDeferred<VoicePlayback>(currentCoroutineContext().job) else null
@@ -130,7 +130,7 @@ class VoicePlayer(private val context: Context) {
             if (pendingPlayback === job) release(VoicePlayback.Idle)
             throw e
         } catch (e: Exception) {
-            // 旧合成被取消后才抛出的错误，不能经聊天页的失败处理停掉新一轮。
+            // An error thrown only after the old synthesis was cancelled must not stop the new round via the chat page's failure handling.
             if (pendingPlayback !== job) throw CancellationException("playback was replaced")
             release(VoicePlayback.Error(e.message ?: "cannot play audio"))
             throw e
@@ -212,7 +212,7 @@ class VoicePlayer(private val context: Context) {
     private suspend fun drainPcm(nextState: VoicePlayback = VoicePlayback.Idle) {
         val audio = pcmTrack ?: return
         audio.drain()
-        // 流式会话可能还在继续(格式变化/回退到整段)，最后一段播完才作废代次。
+        // The streaming session may still be continuing (format change / fallback to full audio); invalidate the generation only after the last segment finishes playing.
         pcmTrack = null
         runCatching { audio.close() }
         focus?.let { runCatching { audioManager.abandonAudioFocusRequest(it) } }

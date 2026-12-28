@@ -47,7 +47,7 @@ import okhttp3.OkHttpClient
  * (see [prune]; Keys are stored per provider, so deleting a config leaves the Key alone). Selecting a concrete model sets the corresponding capability flags to true (see [choose]).
  *
  * Legacy files: when they only hold model configs and Keys stored by config id, reading them groups them into providers by [ProviderConnection.keyOf],
- * Key 取那组里任一条的,原来按配置 id 存的 Key 清掉(见 [migrate])。已迁移好的不再动,重复执行没有副作用。
+ * the Key is taken from any entry in that group, and Keys stored by config id are cleared (see [migrate]). Already-migrated files are left alone; repeating has no side effects.
  *
  * Models used for calls only leave through [modelFor], always with metering applied (see [metered]), recording every call to [usage]:
  * so no caller has to account for its own calls or their counts.
@@ -185,7 +185,7 @@ class ProviderStore(
         internal const val HEADER_FILE = "provider-headers.json"
         internal const val CHATGPT_HOST_FILE = "chatgpt-host.json"
 
-        /** `uses` 里每个用途的 `use`:具体模型(另记 `config`)、模型组(另记 `group`)、用主模型、不用。 */
+        /** For each purpose in `uses`, `use`: specific model (also recorded in `config`), model group (also recorded in `group`), use main model, or don't use. */
         internal const val USE_MODEL = "model"
         internal const val USE_GROUP = "group"
         internal const val USE_MAIN = "main"

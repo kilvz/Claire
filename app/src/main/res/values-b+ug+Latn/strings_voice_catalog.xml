@@ -73,4 +73,6 @@
     <string name="voice_catalog_service_name_required">Mulazimet namini toldurung</string>
     <string name="voice_catalog_model_id_required">Modël ID sini toldurung</string>
     <string name="voice_catalog_delete_model_body">«%1$s» we uning barliq iqtidarliri mushu üskünidin chiqiriwëtilidu, eslige keltürgili bolmaydu.</string>
+    <string name="voice_catalog_protocol_stt_ondevice">Mushu üskünide</string>
+    <string name="voice_catalog_save_failed">Awaz tallashini saqlighili bolmidi. Aldinqi tallash yenila ishlewetidu.</string>
 </resources>

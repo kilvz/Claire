@@ -7,23 +7,23 @@ import com.wangzan101.mika.core.screen.words.UiWords
 /**
  * Recognizes a "back" control among a screen's interactive elements, used as a fallback when injecting back fails.
  *
- * 识别顺序(越靠前越可信):名字精确命中返回词 → 名字包含返回词 → 顶部起始侧无名字的图标型控件
- * (起始侧:从左往右排的界面是左上角,阿拉伯语、波斯语这类从右往左排的是右上角)。
- * 认不到就返回 null,让调用方决定要不要硬点——不在这里盲目点。
+ * Recognition order (earlier = more reliable): name exactly matches a back word → name contains a back word → unnamed icon control at the top start side
+ * (start side: top-left for left-to-right layouts, top-right for right-to-left ones like Arabic and Persian).
+ * Returns null when nothing is recognized, leaving the decision to force-tap to the caller — no blind tapping here.
  */
 object BackAffordance {
-    // 返回的各语言说法在词库里;名字过 UiText.fold 再比(繁体的「後退」、大小写、全半角都一样认)
+    // Back words in every language live in the word list; names are compared after UiText.fold (the traditional Chinese word for "back", case, full/half width all match)
     private val EXACT = (UiWords.of(UiWord.BACK) + UiWords.of(UiWord.NAVIGATE_UP)).toSet()
     private val SYMBOLS = setOf("←", "↩", "‹", "＜")
-    // 中英文:名字里包含就算;不含 "back":它的子串会误伤 feedback/backup/background
+    // Chinese and English: a name containing the word counts; "back" is excluded: its substring would wrongly hit feedback/backup/background
     private val CONTAINS = (UiWords.of(UiWord.BACK, "zh", "en") + UiWords.of(UiWord.NAVIGATE_UP, "zh", "en")) - "back"
-    // 其余语言:「返回」只认整个名字(上面的 EXACT),系统给返回箭头的那句描述按整词包含认
+    // Other languages: the Chinese word for "back" only matches the whole name (EXACT above); the system's back-arrow description matches by whole-word containment
     private val CONTAINS_BEYOND = UiWords.beyond(UiWord.NAVIGATE_UP)
     private val ICON_ROLES = setOf("ImageButton", "AppCompatImageButton", "ImageView", "Image")
     // Trailing segments of back controls' resource IDs (with the package name and /id/ prefix removed)
     private val RESOURCE_SEGMENTS = setOf("back", "navigate_up", "arrow_back", "btn_back", "toolbar_back", "action_bar_up")
 
-    /** [rtl]:界面从右往左排(布局方向由 App 这边按系统语言给)。 */
+    /** [rtl]: the screen is laid out right-to-left (the layout direction is supplied by the app from the system language). */
     fun find(elements: List<UiElement>, screenWidth: Int, screenHeight: Int, rtl: Boolean = false): UiElement? {
         if (screenWidth <= 0 || screenHeight <= 0) return null
         val clickable = elements.filter { it.clickable }

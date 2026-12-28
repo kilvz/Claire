@@ -41,9 +41,9 @@ Two small, worthwhile features, both hooked onto the existing foundation:
 
 ### F1 WeChat proactive result push
 
-- **新工具 `wechat_send_owner(text)`**(core 新文件 WechatOwnerCapability.kt,后泛化为 `ChannelOwnerCapability.kt` + `prompts/tools/wechat_send_owner.md`):Risk.Write,工具说明明确「投递成功=微信侧已接收,不代表已读;同一段文本同一次运行不会重复发」。
+- **New tool `wechat_send_owner(text)`** (new core file WechatOwnerCapability.kt, later generalized to `ChannelOwnerCapability.kt` + `prompts/tools/wechat_send_owner.md`): Risk.Write; the tool description states explicitly "delivery success = received on the WeChat side, does not mean read; the same text will not be sent twice within the same run".
 - **Existence gating (not a runtime check)**: only when ① the task source is Ui (excluding scheduled/subtask/WeChat sources) and ② the initial task text passes the "explicit owner-directed send" gate does the tool enter the supply. The gate: the fork version only has a Chinese mode (English tasks never match, which is as good as broken for non-Chinese users) and its length window swallows long sentences — **our version has at least a bilingual Chinese/English mode and does no length truncation** (my decision, fixing the fork's defect).
-- **发送侧**(app 新文件 WechatOwnerSender.kt,后泛化为 `ChannelOwnerSender.kt`):发送时重新校验绑定(启用 + 账号 + 机主上下文令牌 + 已有私聊线程);运行中途换绑→不可用,如实报。Outbox 摘要去重保证幂等;发送前补 TOCTOU `accepts` 复查(main 上图片路径已有、文本路径没有,顺手补上)。
+- **Send side** (new app file WechatOwnerSender.kt, later generalized to `ChannelOwnerSender.kt`): re-validate the binding at send time (enabled + account + owner context token + existing private chat thread); rebinding mid-run → unavailable, reported truthfully. Outbox digest dedup guarantees idempotency; add a TOCTOU `accepts` re-check before sending (already present on main for the image path, missing for the text path — fixed along the way).
 - **Touch points**: `AgentTool`/`TaskTools` registration, `WechatStore` (boundOwnerPeer query), `WechatChannel`, `TaskRun` (supply gate), `ChatViewModel` (the facts passed to the task), `strings_tools.xml` ×11.
 - Size: ~200 lines of new code + ~160 lines of tests.
 

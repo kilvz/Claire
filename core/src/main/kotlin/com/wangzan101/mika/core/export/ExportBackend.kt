@@ -27,9 +27,9 @@ class DirectoryExportSink(private val root: File) : ExportSink {
     }
 }
 
-/** 一种格式的渲染器;按格式编号查哪个后端由调用方的映射决定。 */
+/** Renderer for one format; the caller's mapping decides which backend is looked up by format id. */
 interface ExportBackend {
-    /** 写出的主文件是 `document.<extension>`。 */
+    /** The main file written is `document.<extension>`. */
     val extension: String
 
     suspend fun render(

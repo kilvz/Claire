@@ -4,11 +4,11 @@ import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.RunOrigin
 
 /**
- * 开跑时决定这个任务锁屏时能不能自己解锁:定时任务总能;界面任务、电脑和网页版 AI 交来的任务(MCP)、
- * 聊天软件交来的任务都跟着「手机操作 › 锁屏时 › 亮屏和解锁」这一个开关([unlockEnabled])。实际解锁时仍重新读取。
- * 子任务永远拿不到解锁授权。
+ * Decides at run start whether this task may unlock the screen by itself: scheduled tasks always can; UI tasks, tasks from desktop and web AI (MCP),
+ * and tasks from chat apps all follow the single switch "Phone operation › When locked › Wake and unlock" ([unlockEnabled]). Re-read at actual unlock time.
+ * Subtasks never get unlock authorization.
  *
- * 渠道任务另要渠道认得这个人:[channelUnlock] 按渠道 id 返回该渠道复核 peer 的判定(只认绑定的本人在私聊里),
+ * Channel tasks additionally require the channel to recognize the person: [channelUnlock] returns, by channel id, that channel's peer verification verdict (only the bound owner in a private chat),
  *Returns null if the channel does not support unlocking (or is not recognized). Do not write down each channel ID one by one.。
  */
 internal fun taskUnlockAuthorization(

@@ -18,7 +18,7 @@ object DeviceProfiles {
         DeviceProfile.resolve(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT, Build.DISPLAY, Build.VERSION.INCREMENTAL, ::readProperty)
     }
 
-    /** 厂商、型号、系统版本、ABI:反馈模板、诊断信息、兼容性自检共用这一份。 */
+    /** Vendor, model, OS version, ABI: shared by the feedback template, diagnostics and compatibility self-check. */
     val identity: DeviceIdentity by lazy {
         DeviceIdentity(Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.toList())
     }

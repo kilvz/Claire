@@ -57,10 +57,10 @@ internal class TextInput(private val screen: AndroidScreen) {
     }
 
     /**
-     * 往拿着输入焦点的框的光标处打字,原有的字留着(键盘语义;[typeText] 是把框里的字换成 [text])。
-     * 给不等界面安静就来打字的调用方(实时操控的虚拟屏:点完输入框紧接着就打):没看到焦点时先等界面安静再看一次。
-     * 读得到框里的字:算出打完后整框该是什么([TextInsertion]),交给 [typeField] 写入并读回核对。
-     * 读不到(有字的密码框、读回分不清的框、App 自己画的框、树里没有焦点):在光标处粘贴,粘贴结果照 [typeUnseen] 确认。
+     * Types at the cursor of the field holding input focus, keeping existing text (keyboard semantics; [typeText] replaces the field's text with [text]).
+     * For callers that type without waiting for the UI to settle (live-control virtual screen: tap the input field then type right away): when no focus is seen, wait for the UI to settle and look again.
+     * If the field's text is readable: compute what the whole field should be after typing ([TextInsertion]), hand it to [typeField] to write and read back to verify.
+     * If not readable (a password field with text, a field whose read-back is ambiguous, an app-drawn field, no focus in the tree): paste at the cursor and confirm the paste result per [typeUnseen].
      */
     internal suspend fun insertText(text: String): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
@@ -73,18 +73,18 @@ internal class TextInput(private val screen: AndroidScreen) {
             is AndroidScreen.Field.Found -> focused
             is AndroidScreen.Field.Missing -> return@withContext when {
                 focused.reason != AndroidScreen.NO_FOCUS -> ActionResult.Failed(focused.reason)
-                // 树里看不到谁拿着焦点也照粘(有的 App 不把输入框给无障碍看),打没打进去由粘贴前后的画面说了算
+                // Paste even when the tree doesn't show who holds focus (some apps don't expose input fields to accessibility); whether it landed is decided by the screen before and after the paste
                 else -> typeUnseen(text, insert = true)
             }
         }
         val node = found.node
-        // 密码框读不出原文:空的照常写,已经有字的只能在光标处粘贴
+        // A password field's text can't be read: write as usual if empty, otherwise only paste at the cursor
         val before = if (node.secretEditor) "".takeIf { node.isShowingHintText || node.text.isNullOrEmpty() }
             else ScreenReader.fieldText(node, ScreenReader.placeholderOf(node))
         if (before == null) return@withContext typeUnseen(text, insert = true)
         val planned = TextInsertion.at(before, node.textSelectionStart, node.textSelectionEnd, text)
         val typed = typeField(found, planned.text)
-        // 整框写入后光标落在末尾:字是打在中间的,把光标摆回刚打的字后面,接着打的字才接得上
+        // After writing the whole field the cursor lands at the end: the text was typed in the middle, so move the cursor back after the inserted text so further typing continues from there
         if (!planned.atEnd && typed is ActionResult.Ok) {
             (screen.focusedEditable() ?: node).performAction(
                 AccessibilityNodeInfo.ACTION_SET_SELECTION,
@@ -139,7 +139,7 @@ internal class TextInput(private val screen: AndroidScreen) {
         var pasteUnavailable = web && secret
         var frozen = false
         val typing = screen.typing(field.packageName?.toString()).forField(web, secret)
-        // 有编辑器连接就一次提交并核对。用户给这个 App 定了打字节奏时不走:一次提交会整段冒出来,照旧一段一段打。
+        // With an editor connection, commit once and verify. Skip it when the user set a typing pace for this app: a single commit would make the whole text appear at once, so type piece by piece as before.
         val direct = if (typing.paced) null else editor?.let { commitAndVerify(it, text) }
         if (direct is CommitAttempt.NotSent) {
             return ActionResult.Failed(
@@ -158,7 +158,7 @@ internal class TextInput(private val screen: AndroidScreen) {
                 AsciiTextKeys.NOT_SENT -> false
                 AsciiTextKeys.DISPATCHED -> true
                 else -> {
-                    // 动作结果不确定时也可能已经写入:让读回核对停在 UNKNOWN,不能再换一种方式重写。
+                    // An uncertain action result may still have written: keep the read-back check at UNKNOWN and don't rewrite another way.
                     inputUncertain = true
                     true
                 }
@@ -168,8 +168,8 @@ internal class TextInput(private val screen: AndroidScreen) {
                     if (inputUncertain || secret) return null
                     editor?.read()?.let { return it }
                     if (field.refresh() && screen.visibleInputTarget(field)) return ScreenReader.fieldText(field, placeholder, text)
-                    // 有的 App 内容一变就换掉输入控件:当前拿着输入焦点的那个和原来的类型、资源 ID、位置都对得上才改读它,
-                    // 否则算读不回,也不往别的框里写
+                    // Some apps replace the input control when content changes: only read the one currently holding input focus if its type, resource ID and position match the original,
+                    // otherwise treat it as unreadable and don't write into any other field
                     val now = screen.focusedEditable()?.takeIf { screen.sameField(original, it) } ?: return null
                     field = now
                     return ScreenReader.fieldText(now, placeholder, text)
@@ -181,20 +181,20 @@ internal class TextInput(private val screen: AndroidScreen) {
                 }
                 override fun retry(text: String): Boolean {
                     if (web || pasteUnavailable) return write(text)
-                    // 原生框第一次 SET_TEXT 没落地时,第二次改走选择加粘贴,让编辑器收到真实输入。
+                    // When the first SET_TEXT on a native field didn't land, the second attempt uses select plus paste so the editor receives real input.
                     screen.markEventClock()
                     return writeByInput(text)
                 }
             }
             val textsBefore = if (secret) emptySet() else screen.read().texts.toSet()
-            // 仅在回落旧通道时按拟人节奏一段一段打出来(见 TypingPacing);密码框、要粘贴才收得到的网页框照旧一次写入。
-            // 写不进、框不接受半截字时停下,下面照旧整段写入并读回核对
+            // Only when falling back to the legacy channel, type it out segment by segment at a human-like pace (see TypingPacing); password fields and web fields that only accept pasted text are still written in one go.
+            // If writing fails or the field won't accept partial text, stop; below it still writes the whole text and reads back to verify
             StepTimer.typing { typing.leadIn(io, text) }
             typeAndVerify(
                 io, text, AndroidScreen.TYPE_ATTEMPTS,
-                // 写入和粘贴自己要花时间,写之前的那次标记可能早过了安静窗口:从写完这一刻起算,否则会读到还没落地的旧字
+                // Writing and pasting take time themselves, so the marker taken before writing may already be past the quiet window: count from the moment writing finishes, otherwise we read stale text that hasn't landed yet
                 settle = { settleWritten() },
-                // 读回一直不变时,看界面上有没有冒出含所输文字的新文字(联想词等)
+                // When the read-back never changes, check whether new text containing the typed text appeared on screen (suggestions, etc.)
                 reacted = {
                     val typed = text.filterNot { it.isWhitespace() }
                     (screen.read().texts.toSet() - textsBefore).any { typed in it.filterNot { c -> c.isWhitespace() } }.also { frozen = it }
@@ -450,12 +450,12 @@ internal class TextInput(private val screen: AndroidScreen) {
     }
 
     /**
-     * 树里没有拿着焦点的输入框:输入框可能在 App 自己画的界面里,树读不到它,焦点在它上面。
-     * 先全选(替换原有的字,和对着节点设字一样),再经剪贴板粘贴,按键只发到 Mika 的屏;之后比打字前后屏上读到的文字
-     * 核对([UnseenField.typed])。不要求弹着输入法:按键发到这块屏拿着焦点的窗口,框不经输入法也收得到;
-     * 没弹输入法而前后一点没变,就请模型先点输入框。弹着输入法时键盘上的字不算屏上的字。
-     * [insert]:在光标处接着打([insertText] 读不到框里原有的字时走这里),不全选、不替换原有的字,
-     * 也不经编辑器连接整框提交(那是替换);读不出原文的密码框同样只有这一条路,所以不拦。
+     * No input field in the tree holds focus: the field may live in an app-drawn UI the tree cannot read, with focus on it.
+     * Select all first (replacing existing text, same as setting text on a node), then paste via clipboard; keys go only to Claire's screen; afterwards compare the text read on screen before and after typing
+     * to verify ([UnseenField.typed]). The IME need not be shown: keys go to the focused window on this screen, and the field receives them without the IME;
+     * if no IME is shown and nothing changed at all, ask the model to tap the field first. When the IME is shown, text on the keyboard does not count as text on screen.
+     * [insert]: keep typing at the cursor (used when [insertText] cannot read the field's existing text), no select-all, no replacing existing text,
+     * and no whole-field commit via the editor connection (that is replacement); a password field whose text cannot be read has only this path too, so it is not blocked.
      */
     internal suspend fun typeUnseen(
         text: String, atPoint: Boolean = false, target: AccessibilityNodeInfo? = null, insert: Boolean = false,
@@ -494,10 +494,10 @@ internal class TextInput(private val screen: AndroidScreen) {
     }
 
     /**
-     * 剪贴板换成 [text]、全选、粘贴,给 App 留出异步读取时间再还原。返回 null:剪贴板不能安全使用(读不到用户原来的内容),
-     * 什么都没动。按键结果沿用 [AsciiTextKeys] 三态;只有正文按下确定没投递才是 NOT_SENT。
-     * 标准粘贴动作存在时只调它一次,返回 false 也按不确定处理,不再补发 Ctrl+V。
-     * [insert] 时不全选,直接在光标处粘贴(见 [typeUnseen])。
+     * Swap the clipboard to [text], select all, paste, give the app time to read it asynchronously, then restore. Returns null: the clipboard cannot be used safely (the user's original content cannot be read),
+     * nothing was touched. Key results follow the [AsciiTextKeys] three states; only when the text key press was definitely not delivered is it NOT_SENT.
+     * When the standard paste action exists, call it only once; a false return is also treated as uncertain, with no Ctrl+V follow-up.
+     * With [insert], no select-all; paste directly at the cursor (see [typeUnseen]).
      */
     private fun pasteUnseen(text: String, expected: AccessibilityNodeInfo?, insert: Boolean = false): Int? =
         screen.withClipboardText(text) {
@@ -712,6 +712,6 @@ internal class TextInput(private val screen: AndroidScreen) {
     }
 }
 
-/** 输入法通道一次提交后的读回核对:和 [typeAndVerify] 同一种归一(去空白、全角半角统一),输入框或输入法把字转成全角不算打错。 */
+/** Read-back check after a single IME channel commit: same normalization as [typeAndVerify] (strip whitespace, unify full-width/half-width); the field or IME converting characters to full-width does not count as a typo. */
 internal fun commitReadback(actual: String, text: String): Verification =
     if (normText(actual) == normText(text)) Verification.MATCH else Verification.MISMATCH

@@ -4,7 +4,7 @@ import com.wangzan101.mika.core.run.RunEventBus
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.RunSpec
 
-/** 传输层桩实现这个接口，外部连接只能拿到 ID 和事件流。 */
+/** The transport layer stub implements this interface; external connections can only get the ID and the event stream. */
 fun interface McpTaskHost {
     fun submit(spec: RunSpec): McpTaskLink
 }

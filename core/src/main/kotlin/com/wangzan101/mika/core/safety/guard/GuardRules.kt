@@ -1,8 +1,8 @@
 package com.wangzan101.mika.core.safety.guard
 
 /**
- * 操作守卫的判定规则。每条规则看的都是同一种事实:动作的实际效果(effect)、读到的内容是不是新的、工具成没成,
- * 以及之后界面到了哪个状态;[OperationGuards] 按这些事实记计数,这里只把计数换成该给的级别。纯函数。
+ * Decision rules for operation guards. Every rule looks at the same kind of facts: the action's actual effect (effect), whether what was read is new, whether the tool succeeded,
+ * and which state the UI reached afterwards; [OperationGuards] keeps counts of these facts, and here we only turn the counts into the level to hand out. Pure functions.
  *
  * When it runs into a dead end it first nudges: state clearly where it is stuck and give three ways out (take a clearly
  * different route, ask the user, hand over what is already there and say what is missing). Only the last rung of each ladder

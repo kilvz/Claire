@@ -204,7 +204,7 @@
     <string name="settings_search_hint">جستجو در تنظیمات</string>
     <string name="settings_search_empty">تنظیمات مطابقی یافت نشد</string>
     <string name="settings_splash_skip">رد کردن تبلیغ شروع</string>
-    <string name="settings_splash_skip_sub">وقتی خودتان برنامه‌ای را باز می‌کنید، Mika «رد کردن» را می‌زند</string>
+    <string name="settings_splash_skip_sub">وقتی خودتان برنامه‌ای را باز می‌کنید، Claire «رد کردن» را می‌زند</string>
     <plurals name="settings_memory_count">
         <item quantity="one">%1$d مورد</item>
         <item quantity="other">%1$d مورد</item>
@@ -217,7 +217,7 @@
     <string name="mcp_servers_added">افزوده‌شده · %1$d</string>
     <string name="mcp_catalog_section">فهرست سرویس‌ها · %1$d</string>
     <string name="mcp_catalog_added">افزوده شد</string>
-    <string name="settings_sandbox_sub">جایی که Mika فایل‌ها را پردازش و اسکریپت اجرا می‌کند</string>
+    <string name="settings_sandbox_sub">جایی که Claire فایل‌ها را پردازش و اسکریپت اجرا می‌کند</string>
     <string name="settings_sandbox_aliases">سندباکس محیط محاسبه</string>
     <string name="provider_custom_headers">سرآیندهای سفارشی درخواست</string>
     <string name="provider_custom_headers_hint">برای درج کلید API هر درخواست، {{apiKey}} را در مقدار وارد کنید.</string>

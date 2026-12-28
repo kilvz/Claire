@@ -210,7 +210,7 @@ class GeminiLiveRealtimeClient internal constructor(
         }
         val url = (endpoint.toHttpUrlOrNull() ?: throw RealtimeException(RealtimeException.Kind.PROVIDER))
             .newBuilder().addQueryParameter("key", apiKey).build()
-        // 应用内通话:模型当前台,前台说明在前,开场时的任务板(若有)接在后面。
+        // In-app call: the model is the front desk; the front desk instructions come first, and the task board at start (if any) follows.
         val prompt = if (desk == null) systemPrompt else listOf(
             DeskPrompt.user(spoken = true, persona = desk, toolIndex = DeskToolIndex.text),
             systemPrompt,
@@ -241,13 +241,13 @@ internal class GeminiLiveSession(
     private val pendingToolCalls = mutableMapOf<String, String>()
     private val cancelledToolCalls = mutableSetOf<String>()
     private var toolCallCounter = 0
-    /** 合成的 callId 的前缀,每次连接一个新值:通话重试会新建会话,而安全闸按 callId 认重放、跨重试不重置(同 CascadeVoiceSession 的 sessionTag)。 */
+    /** Prefix of the synthesized callId, a new value per connection: call retries create a new conversation, while the safety gate identifies replays by callId and does not reset across retries (same as CascadeVoiceSession's sessionTag). */
     private val callIdTag = java.util.UUID.randomUUID().toString().takeWhole(8)
-    /** 发出去、还没等到回话的提示,按先后排:协议不给文字输入编号,只能按顺序认哪一轮是它的回话。 */
+    /** Cues sent but not yet answered, in order: the protocol gives no id to text input, so we can only tell by order which turn is its reply. */
     private class PendingCue(val ended: (spoken: Boolean) -> Unit, tail: Boolean) {
-        /** 发出去时模型正在出声:文字输入不打断它,先等这一轮收尾,之后开口的才是对提示的回话。 */
+        /** The model was speaking when this was sent: text input does not interrupt it, so wait for this turn to finish; whatever starts speaking after that is the reply to the cue. */
         var tail = tail
-        /** 对它的回话已经开口。 */
+        /** The reply to it has started speaking. */
         var answering = false
     }
     private val cues = ArrayDeque<PendingCue>()
@@ -280,9 +280,9 @@ internal class GeminiLiveSession(
     @Synchronized override fun sendUserText(text: String): Boolean = sendText(text)
 
     /**
-     * 交给模型的提示走和打字同一条路:文字输入不打断模型正在说的话,模型读了用自己的话接着说。没有照念的通道,
-     * 所以 [sendNotice] 仍返回 false。协议不给文字输入编号,回话按先后认:发出去之后(模型手上这句收尾之后)先开口、
-     * 再说完的那一轮算说完。
+     * Cues handed to the model take the same path as typing: text input does not interrupt what the model is saying; the model reads it and goes on in its own words. There is no verbatim channel,
+     * so [sendNotice] still returns false. The protocol gives no id to text input, so replies are matched by order: the turn that starts speaking after the cue is sent (after the model finishes its current sentence) and then finishes
+     * speaking counts as the reply.
      */
     @Synchronized override fun sendCue(text: String, ended: (spoken: Boolean) -> Unit): Boolean {
         if (!sendText(text)) return false
@@ -405,22 +405,22 @@ internal class GeminiLiveSession(
         }
     }
 
-    /** 模型出声了:已经在等回话的提示,这一轮就是它的回话。 */
+    /** The model spoke: cues already waiting for a reply — this turn is its reply. */
     private fun onModelSpeech() {
         cues.forEach { if (!it.tail) it.answering = true }
     }
 
-    /** 这一轮收尾了:在回话中的提示算说完;只是等着模型手上那句收尾的,现在等到了。 */
+    /** This turn ended: cues that were answering count as finished; those only waiting for the model's current sentence to wrap up have now waited it out. */
     private fun onTurnEnded() {
         cues.toList().forEach { if (it.answering) finishCue(it, true) else it.tail = false }
     }
 
-    /** 用户插话:正在回的提示算没说完;等着上一轮收尾的现在等到了(随后那次 turnComplete 不再结算它)。 */
+    /** User interrupted: cues that were replying count as unfinished; those waiting for the previous turn to wrap up have now waited it out (the following turnComplete no longer settles them). */
     private fun onReplyCut() {
         cues.toList().forEach { if (it.answering) finishCue(it, false) else it.tail = false }
     }
 
-    /** 会话结束:还没等到回话的提示都算没说出去。 */
+    /** Conversation ended: cues that never got a reply count as never spoken. */
     override fun onEnded() {
         while (cues.isNotEmpty()) finishCue(cues.first(), false)
     }
@@ -445,13 +445,13 @@ internal class GeminiLiveSession(
     }
 
     internal companion object {
-        /** 能交给模型的文字只有一种:当成用户说的话,模型听了用自己的话回,提示([sendCue])走的就是它;没有照念、没有背景输入。 */
+        /** Only one kind of text can be handed to the model: treated as the user's words, which the model answers in its own words — that is what cues ([sendCue]) use; no verbatim reading, no background input. */
         val CAPABILITIES = RealtimeCapabilities(cue = true)
 
         /**
-         * 这条协议在连接骨架上的做法(抽骨架前就是这样,原样保留):没有告别过程,close() 直接断线,看门狗用不上;
-         * 握手时对端按 1000 关闭当正常结束;对端先关时只回关闭帧、照常收发到 socket 真关上;
-         * 上层收得慢时缓冲里的事件照常交完;不限制收集者个数。
+         * This protocol's approach on the connection skeleton (this is how it was before the skeleton was extracted, kept as is): no goodbye process, close() disconnects directly, the watchdog is unused;
+         * on handshake, the peer closing with 1000 counts as a normal end; when the peer closes first, only reply with a close frame and keep sending/receiving until the socket is really closed;
+         * when the upper layer is slow, buffered events are still delivered in full; no limit on the number of collectors.
          */
         val RULES = RealtimeSocketRules(
             closeTimeoutMs = 3_000,

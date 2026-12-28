@@ -19,7 +19,7 @@ internal object KeyguardReveal {
     fun fallbackTarget(candidates: List<Candidate>, window: Bounds, minAreaFraction: Float): Bounds? =
         fallbackIndex(candidates, window, minAreaFraction)?.let { candidates[it].bounds }
 
-    /** 同 [fallbackTarget],返回选中候选的下标,方便调用方对同一个节点改用无障碍点击。 */
+    /** Same as [fallbackTarget], but returns the index of the selected candidate so callers can use accessibility click on the same node. */
     fun fallbackIndex(candidates: List<Candidate>, window: Bounds, minAreaFraction: Float): Int? {
         if (!valid(window)) return null
         val minArea = window.area * minAreaFraction

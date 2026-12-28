@@ -37,7 +37,7 @@
     <string name="date_pattern_md">M 月 d 日</string>
     <string name="memory_said_via">你在 %1$s通过%2$s说：『%3$s』</string>
     <string name="memory_said">你在 %1$s说：『%2$s』</string>
-    <string name="memory_inferred">Mika 在 %1$s按你的要求归纳：『%2$s』</string>
+    <string name="memory_inferred">Claire 在 %1$s按你的要求归纳：『%2$s』</string>
     <string name="verify_returned">核查退回</string>
     <string name="skills_hide_full">收起全文</string>
     <string name="skills_view_full">看全文</string>
@@ -54,5 +54,5 @@
     <string name="skills_imported">导入的</string>
     <string name="skill_builtin_name">和内置技能重名了，改个名字再试。</string>
     <string name="skill_draft_pending">已经有一份同名草稿在等你确认，先处理那份。</string>
-    <string name="skills_teach_sub">你在手机上做一遍，Mika 看着学成技能</string>
+    <string name="skills_teach_sub">你在手机上做一遍，Claire 看着学成技能</string>
 </resources>

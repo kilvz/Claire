@@ -24,12 +24,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
-/** 手机上某个 App 自己的图标(选 App 的列表共用);后台读,读出来之前留一块浅灰占位。同一进程里读过的不再读。 */
+/** An app's own icon on the phone (shared by the app picker lists); loaded in the background, with a light gray placeholder until it arrives. Once loaded in this process, it is not loaded again. */
 @Composable
 fun AppIcon(pkg: String, size: Dp = 30.dp) {
     val pm = LocalContext.current.packageManager
     val px = with(LocalDensity.current) { size.roundToPx() }
-    // 同一个位置换成别的 App 时(列表重排、搜索筛选)整块按包名重来:produceState 换 key 时会留着上一个 App 的图,不能沿用
+    // When the same slot switches to another app (list reordering, search filtering), redo the whole block keyed by package name: produceState keeps the previous app's image when the key changes, so it cannot be reused
     key(pkg, px) {
         val bitmap by produceState(AppIcons.cached(pkg, px)) {
             if (value == null) value = withContext(Dispatchers.IO) { AppIcons.load(pm, pkg, px) }

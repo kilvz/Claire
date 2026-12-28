@@ -24,7 +24,7 @@
     <string name="about_follow">X에서 팔로우</string>
     <string name="about_repo">소스 코드</string>
     <string name="about_guide">사용 안내</string>
-    <string name="about_data_note">Mika는 자체 서버가 없으며, 보낸 내용은 설정한 모델 제공업체로만 전달됩니다</string>
+    <string name="about_data_note">Claire는 자체 서버가 없으며, 보낸 내용은 설정한 모델 제공업체로만 전달됩니다</string>
     <string name="about_license_link">Apache-2.0 라이선스</string>
     <string name="about_author">Kilv 제작 · © 2026</string>
     <string name="about_license_title">Apache-2.0 라이선스</string>
@@ -97,11 +97,11 @@
     <string name="about_mirrors_testing">테스트 중…</string>
     <string name="about_mirrors_test_ok">업데이트 확인에 사용할 수 있습니다.</string>
     <string name="about_mirrors_test_fail">이 미러로는 업데이트 확인을 할 수 없습니다. 다운로드는 될 수 있습니다.</string>
-    <string name="licenses_gpl_source_offer">PRoot(GPL-2.0-or-later)와 talloc(LGPL-3.0-or-later)은 독립 프로그램으로 Mika 설치 패키지에 함께 배포되며, Mika는 이들을 링크하지 않습니다. 전체 소스 코드, Mika가 적용한 패치, 빌드 스크립트는 버전마다 Mika 릴리스 페이지에 mika-&lt;버전&gt;-gpl-sources.tar.gz로 올려 둡니다. 소스 저장소의 tools/sandbox/에도 소스 위치, 체크섬, 패치, 빌드 스크립트가 있어 직접 다시 빌드할 수 있습니다.</string>
-    <string name="licenses_runtime_note">Python, Node 등 프로그램을 실행하는 시스템은 Mika 설치 패키지에 함께 배포되며 Alpine Linux %1$s 기반입니다. 포함된 패키지와 라이선스를 아래에 하나씩 나열합니다. GPL, LGPL, MPL 패키지의 소스(Alpine 빌드 레시피와 업스트림 소스)도 mika-&lt;버전&gt;-gpl-sources.tar.gz에 들어 있습니다.</string>
+    <string name="licenses_gpl_source_offer">PRoot(GPL-2.0-or-later)와 talloc(LGPL-3.0-or-later)은 독립 프로그램으로 Claire 설치 패키지에 함께 배포되며, Claire는 이들을 링크하지 않습니다. 전체 소스 코드, Claire가 적용한 패치, 빌드 스크립트는 버전마다 Claire 릴리스 페이지에 mika-&lt;버전&gt;-gpl-sources.tar.gz로 올려 둡니다. 소스 저장소의 tools/sandbox/에도 소스 위치, 체크섬, 패치, 빌드 스크립트가 있어 직접 다시 빌드할 수 있습니다.</string>
+    <string name="licenses_runtime_note">Python, Node 등 프로그램을 실행하는 시스템은 Claire 설치 패키지에 함께 배포되며 Alpine Linux %1$s 기반입니다. 포함된 패키지와 라이선스를 아래에 하나씩 나열합니다. GPL, LGPL, MPL 패키지의 소스(Alpine 빌드 레시피와 업스트림 소스)도 mika-&lt;버전&gt;-gpl-sources.tar.gz에 들어 있습니다.</string>
     <string name="licenses_alpine_license">각 패키지별 라이선스</string>
     <string name="licenses_note_version">버전 %1$s. %2$s</string>
-    <string name="licenses_note_mika">Mika 자체. 실행 환경 런처와 그 안의 mika 명령, 스킬 스크립트를 포함합니다. 라이선스 전문은 이 페이지 맨 위에 있습니다.</string>
+    <string name="licenses_note_mika">Claire 자체. 실행 환경 런처와 그 안의 mika 명령, 스킬 스크립트를 포함합니다. 라이선스 전문은 이 페이지 맨 위에 있습니다.</string>
     <string name="licenses_note_proot">Python, Node 등 프로그램을 실행하는 환경. 버전 %1$s, 패치 하나 적용(PRoot 종료 시 모든 자식 프로세스 종료). %2$s</string>
     <string name="licenses_note_talloc">버전 %1$s, 수정 없이 PRoot 프로그램에 정적 링크. tools/sandbox/의 소스와 스크립트로 다시 링크할 수 있습니다.</string>
     <string name="licenses_note_commons_compress">처음 실행할 때 내장 실행 환경을 풉니다. %1$s</string>

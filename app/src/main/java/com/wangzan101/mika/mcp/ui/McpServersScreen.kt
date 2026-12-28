@@ -22,7 +22,7 @@ private data class McpDest(
     val customFrom: McpRoute = McpRoute.List,
 )
 
-/** 设置 › MCP 服务器:连接外部 MCP server(outbound),和「连接电脑」的 inbound 设置分开。首页([McpServerListScreen])里就是服务目录。 */
+/** Settings › MCP servers: connect external MCP servers (outbound), separate from the inbound settings in "Connect computer". The home page ([McpServerListScreen]) is the service catalog. */
 @Composable
 fun McpServersScreen(store: McpServerStore, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -32,7 +32,7 @@ fun McpServersScreen(store: McpServerStore, onBack: () -> Unit) {
     SideEffect { servers.forEach { lastKnown[it.id] = it } }
 
     val health by store.health.collectAsState()
-    // 打开这一页时把开着的服务器测一遍,状态写在各自那一行(代替「测试全部」按钮)
+    // When this page opens, test the enabled servers and show the status on each row (instead of a "Test all" button)
     var testing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (store.servers.value.any { it.enabled }) {

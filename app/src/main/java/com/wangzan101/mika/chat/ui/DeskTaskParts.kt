@@ -49,7 +49,7 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 
-/** 在办的几件按先后排:要你处理的在最前,再是在做的(最近动过的在前),排队的最后。 */
+/** Orders the in-progress items: ones needing you first, then running ones (most recently touched first), queued last. */
 internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
     tasks.filter { it.inProgress }.sortedWith(
         compareBy<DeskTaskView> {
@@ -62,8 +62,8 @@ internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
     )
 
 /**
- * 输入栏上方的一行玻璃提示:前台在办的事的卡片([deskTaskCards])滚出了屏幕时才出现,[hidden] 是这时看不到卡片的那几件。
- * 一件时:状态点、名字、此刻这一步、用时;几件时:「N 件在办 · M 件等你」。点它滚回那张卡片(有等你的先回等你的那张)。
+ * A glass hint line above the input bar: appears only when the front desk's in-progress cards ([deskTaskCards]) scroll off screen; [hidden] are the ones whose cards can't be seen right now.
+ * One item: status dot, name, current step, elapsed time; several: "N in progress · M waiting for you". Tapping scrolls back to that card (if any wait for you, back to that one first).
  */
 @Composable
 internal fun DeskPill(hidden: List<DeskTaskView>, reduceMotion: Boolean, haze: HazeState?, onOpen: (String) -> Unit) {
@@ -102,7 +102,7 @@ internal fun DeskPill(hidden: List<DeskTaskView>, reduceMotion: Boolean, haze: H
     }
 }
 
-/** 每秒走一下的此刻(有在计时的才走),卡片和提示上的用时跟着它算。 */
+/** A "now" that ticks every second (only while something is timing); elapsed times on cards and the hint are computed from it. */
 @Composable
 internal fun rememberNow(ticking: Boolean): Long {
     val now by produceState(System.currentTimeMillis(), ticking) {
@@ -116,7 +116,7 @@ internal fun rememberNow(ticking: Boolean): Long {
 
 internal val TrayText = MikaType.Caption.copy(fontSize = 13.sp, lineHeight = 18.sp)
 
-/** 此刻这一步:任务报的这一句,没有就是记下的最后一步,再没有就是阶段名。 */
+/** The current step: the line the task reported, else the last recorded step, else the phase name. */
 @Composable
 internal fun currentStep(view: DeskTaskView): String =
     view.line ?: view.steps.lastOrNull()?.text ?: deskPhaseStyle(view).label
@@ -128,7 +128,7 @@ internal fun DeskStep.cardState(last: Boolean, waiting: Boolean): TimelineState 
     else -> TimelineState.Current
 }
 
-/** 竖线上的一步:左边圆点(下面一截竖线连到下一步),中间这一步的话,右边从开始到这一步的用时。 */
+/** One step on the vertical line: dot on the left (a line segment below connects to the next step), the step's text in the middle, elapsed time from start to this step on the right. */
 @Composable
 internal fun DeskStepRow(step: DeskStep, startedAt: Long?, first: Boolean, last: Boolean, waiting: Boolean) {
     val c = MikaTheme.colors
@@ -149,7 +149,7 @@ internal fun DeskStepRow(step: DeskStep, startedAt: Long?, first: Boolean, last:
     }
 }
 
-/** 任务卡和输入栏上方提示最前面的状态点:在做时黑点外一圈往外扩散,要你处理时橙点带一圈呼吸,排队时灰点;关了动画时静止。 */
+/** The status dot at the front of task cards and the hint above the input bar: running = black dot with an outward-expanding ring, waiting for you = orange dot with a breathing ring, queued = grey dot; static when animation is off. */
 @Composable
 internal fun StatusDot(phase: DeskTaskPhase, reduceMotion: Boolean) {
     val c = MikaTheme.colors

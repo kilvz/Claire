@@ -177,7 +177,7 @@ class BuiltinShellRecovery(
     /** After boot, following the active "restore automatically after reboot", turn wireless debugging back on and restart the helper; returns null when nothing needs doing. */
     suspend fun restoreAfterBoot(): RestoreOutcome? {
         // Never paired (the helper was started by a computer over USB): Claire cannot start the helper itself, so do not touch wireless debugging;
-        // 用 root 启动或 Shizuku 已就绪时,也不去动无线调试
+        // When started via root or Shizuku is already ready, also leave wireless debugging alone
         if (!control.paired || control.rootStart || control.shizukuStart) return null
         val holds = app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         when (BootRestore.gate(Build.VERSION.SDK_INT, settings.consent.value, holds)) {

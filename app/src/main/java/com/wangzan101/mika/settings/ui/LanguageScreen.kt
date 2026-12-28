@@ -65,7 +65,7 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 /**
- * 设置 › 语言与外观:外观、强调色(一排色块)、图片(背景图片、Logo)各一组;语言是一行,点进去在 [LanguagePickScreen] 里选。
+ * Settings › Language & Appearance: appearance, accent color (a row of swatches), images (background image, Logo) each in a group; language is a single row, tap to pick in [LanguagePickScreen].
  */
 @Composable
 fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onBack: () -> Unit) {
@@ -110,7 +110,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
         }
         GroupLabel(stringResource(R.string.accent_group))
         GroupCard {
-            // 背景图片的颜色在当强调色时,这里选的暂时不用,色块变淡
+            // When the background image supplies the accent color, the choice here is unused for now; swatches are dimmed
             AccentSwatches(themeAccent, enabled = skin.accentHue == null, onPick = { if (it != themeAccent) flags.setThemeAccent(it) })
         }
         GroupLabel(stringResource(R.string.appearance_images_group))
@@ -123,14 +123,14 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
                     RowValue(stringResource(if (skin.active) R.string.skin_change else R.string.settings_not_set))
                     RowChevron()
                 }
-                // 换回纯色紧跟在「背景图片」下面,不夹在调节项后面
+                // Switch back to solid color sits right below "Background image", not after the adjustment rows
                 if (skin.active) {
                     ListRow(null, stringResource(R.string.skin_clear), onClick = { SkinImage.clear(context) }, modifier = Modifier.testTag("skin-clear"))
                     SkinControls(skin, flags::setSkin)
                 }
             }
         }
-        // Logo 单独一组;组名和下面那一行重复,不加
+        // Logo gets its own group; the group label would repeat the row below, so omit it
         Spacer(Modifier.height(12.dp))
         GroupCard {
             Column(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.CUSTOM_LOGO)) {
@@ -159,7 +159,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
     }
 }
 
-/** 强调色:一排色块,点一下就换;选中的套一圈环、里面打勾,下面写它的名字。 */
+/** Accent color: a row of swatches, tap to switch; the selected one gets a ring and a check, with its name below. */
 @Composable
 private fun AccentSwatches(selected: ThemeAccent, enabled: Boolean, onPick: (ThemeAccent) -> Unit) {
     val c = MikaTheme.colors
@@ -172,7 +172,7 @@ private fun AccentSwatches(selected: ThemeAccent, enabled: Boolean, onPick: (The
             ThemeAccent.entries.forEach { a ->
                 val on = a == selected
                 val label = accentLabel(a)
-                // 色块按此刻的深浅色画,和选上以后看到的一样
+                // Swatches are drawn with the current light/dark colors, matching what you see after picking
                 Box(
                     Modifier.size(36.dp)
                         .then(if (on) Modifier.border(2.dp, c.ink, CircleShape).padding(4.dp) else Modifier)
@@ -195,7 +195,7 @@ private fun AccentSwatches(selected: ThemeAccent, enabled: Boolean, onPick: (The
     }
 }
 
-/** 语言与外观 › 语言:每种语言用它自己的写法,下面用当前界面语言写它叫什么;选了马上换。 */
+/** Language & appearance › Language: each language is written in its own script; below, its name is written in the current UI language; switching takes effect immediately. */
 @Composable
 private fun LanguagePickScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onBack: () -> Unit) {
     val ui = uiLocale()
@@ -214,7 +214,7 @@ private fun LanguagePickScreen(language: AppLanguage, onLanguage: (AppLanguage) 
     }
 }
 
-/** 一种语言在当前界面语言里叫什么(阿拉伯语、Japanese…);和界面同一种语言时不写。 */
+/** What a language is called in the current UI language (Arabic, Japanese…); omitted when it is the same as the UI language. */
 internal fun languageHint(l: AppLanguage, ui: Locale): String? {
     val tag = l.tag ?: return null
     val loc = Locale.forLanguageTag(tag)

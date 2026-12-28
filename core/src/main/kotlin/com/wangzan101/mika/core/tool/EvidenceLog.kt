@@ -17,7 +17,7 @@ private const val USER_FACTS = 6
 private const val USER_FACT_CHARS = EvidenceLedger.OUTPUT_CHARS
 
 /**
- * 本次任务的证据。读到的东西都是观察([Observation]:读到的界面与网页、沙箱输出与读到的文件、
+ * Evidence for this task. Everything read is an observation ([Observation]: screens and web pages read, sandbox output and files read,
  * facts inside tool results), supplied by a capability in the tool result and recorded by the dispatcher into the evidence ledger [ledger] through [observe], together with the step number and the time;
  * what the user said ([ObsKind.UserSaid]: memory search results, answers to questions) is recorded separately in [userFacts]. There is also the action log and the outcome of each takeover.
  * Each tool decides what it has read ([AgentTool.observations]) and what goes into the action log ([AgentTool.logTarget]).
@@ -58,7 +58,7 @@ internal class EvidenceLog(private val clock: () -> Long = System::currentTimeMi
     fun noteTyped(text: String) = ledger.noteTyped(text)
 
     private fun noteUserFact(text: String) {
-        userFacts.addLast(if (text.length <= USER_FACT_CHARS) text else text.takeWhole(USER_FACT_CHARS * 3 / 4) + "\n…(中间省略)…\n" + text.takeLastWhole(USER_FACT_CHARS / 4))
+        userFacts.addLast(if (text.length <= USER_FACT_CHARS) text else text.takeWhole(USER_FACT_CHARS * 3 / 4) + "\n…(middle omitted)…\n" + text.takeLastWhole(USER_FACT_CHARS / 4))
         while (userFacts.size > USER_FACTS) userFacts.removeFirst()
     }
 

@@ -250,7 +250,7 @@ internal fun VoiceOptionList(
     }
 }
 
-/** 说一句试试时:正在听的波形和听到的字,说完再出字的模型带「完成」;转写中只写一句「正在试…」。 */
+/** When trying a phrase: the listening waveform and the heard text; models that emit text only after finishing show "Done"; while transcribing, show just "Trying…". */
 @Composable
 internal fun SttListeningPanel(probe: VoiceProbeUi.Listening, onFinish: () -> Unit) {
     val c = MikaTheme.colors
@@ -370,7 +370,7 @@ internal fun VoiceHubSection(
     }
     val ttsName = snapshot.nameOf(selections.tts)
     val realtimeName = snapshot.nameOf(selections.realtime)
-    // 语音的账号(语音服务)和其他服务商一起在「服务商」里管,这里只选用途
+    // Voice accounts (voice service) are managed with other providers under "Providers"; here you only pick the purpose
     GroupLabel(stringResource(R.string.voice_hub_group))
     GroupCard(Modifier.testTag("voice-hub"), note = stringResource(R.string.voice_hub_footer)) {
         ListRow(MikaIcons.Mic, stringResource(R.string.voice_hub_stt), sttLine, first = true, onClick = onStt,

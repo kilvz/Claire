@@ -14,7 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- *Prepare the running environment in the background: when the App starts, after Mika is upgraded, after resetting, when the task is to be used but is not ready, and also to reinstall the unfinished installation during the upgrade. Package。
+ *Prepare the running environment in the background: when the App starts, after Claire is upgraded, after resetting, when the task is to be used but is not ready, and also to reinstall the unfinished installation during the upgrade. Package。
  * Invisible to the user, only a low priority neutral notification during preparation ([SandboxForeground])。
  */
 object RuntimePreparer {
@@ -59,7 +59,7 @@ object RuntimePreparer {
         return j
     }
 
-    /** 导入备份后关闭 Mika 时调:取消解包并撤掉准备通知;进度文件仍由安装器按原子写入规则保留,下次打开可重新准备。 */
+    /** Called when Claire is closed after importing a backup: cancels unpacking and removes the preparation notification; the progress file is still kept by the installer per atomic write rules, so preparation can be redone next time it is opened. */
     @Synchronized
     fun stop(context: Context) {
         job?.cancel()

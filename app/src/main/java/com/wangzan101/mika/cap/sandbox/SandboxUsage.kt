@@ -16,10 +16,10 @@ data class WorkspaceUsage(
     val projectId: String? = null,
 )
 
-/** 工作区所属的对话:编号、标题、所属项目(独立对话为 null)。 */
+/** Conversation the workspace belongs to: id, title, and owning project (null for standalone conversations). */
 data class WorkspaceConversation(val id: String, val title: String, val projectId: String? = null)
 
-/** 工作区所属的项目:编号和名字。 */
+/** Project the workspace belongs to: id and name. */
 data class WorkspaceProject(val id: String, val name: String)
 
 /** Space taken by files and the compute environment: runtime, skills, and each workspace (largest first). */

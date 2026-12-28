@@ -58,13 +58,13 @@ import com.wangzan101.mika.skills.ui.SkillImportScreen
 import com.wangzan101.mika.skills.ui.SkillsSection
 
 
-/** 记忆页按类别分组的顺序和小标题:关于你、偏好。做法是「怎么做一件事」,在技能页。 */
-// 做法(用户要求「以后都这样做」)也是记忆,放在偏好下面
+/** Order and headings of the memory page's category groups: About you, Preferences. "How to do something" lives on the skills page. */
+// Procedures (user asks "do it this way from now on") are also memory, placed under preferences
 private val MEMORY_KINDS get() = listOf(MemoryKind.fact to tr(R.string.memory_about_you), MemoryKind.preference to tr(R.string.memory_preferences),
     MemoryKind.procedure to tr(R.string.memory_procedures))
 
 
-/** 记忆页、技能页的 VM 只在这里构造(两页共用)。记忆和个人技能的首次加载会读盘解密。 */
+/** The memory page and skills page VMs are constructed only here (shared by both pages). First load of memory and personal skills reads disk and decrypts. */
 @Composable
 internal fun rememberMemoryViewModel(runtime: MemoryRuntime): State<MemoryViewModel?> {
     val scope = rememberCoroutineScope()
@@ -83,10 +83,10 @@ internal fun rememberMemoryViewModel(runtime: MemoryRuntime): State<MemoryViewMo
     }
 }
 
-/** 设置里的两页:记忆(Mika 知道你什么)、技能(Mika 会做什么)。同一个 VM,各看各的部分。 */
+/** Two pages in settings: Memory (what Claire knows about you), Skills (what Claire can do). Same VM, each shows its own part. */
 enum class MemoryPart { Memory, Skills }
 
-/** 记忆页或技能页。 */
+/** Memory page or skills page. */
 @Composable
 fun MemoryDataScreen(
     vm: MemoryViewModel,
@@ -102,8 +102,8 @@ fun MemoryDataScreen(
 }
 
 /**
- * 设置 › 数据与隐私 › 记忆:Mika 记住的你。关于你、偏好、做法,最后一行手写一条;点一条改一改、置顶、删除。
- * 没有开关、没有全部清除;办过的任务是 Mika 自己查的,不在这里列。
+ * Settings › Data & privacy › Memory: what Claire remembers about you. About you, preferences, procedures, with a handwritten entry on the last row; tap one to edit, pin, delete.
+ * No toggle, no clear all; tasks already done are looked up by Claire itself and are not listed here.
  */
 @Composable
 fun MemoryScreen(vm: MemoryViewModel, onBack: () -> Unit) {
@@ -126,19 +126,19 @@ fun MemoryScreen(vm: MemoryViewModel, onBack: () -> Unit) {
 }
 
 /**
- * 设置 › 技能:Mika 会做什么。只有我的技能(最后一行导入技能);Mika 自己起草的技能直接进来试用。
- * 做法在记忆页;App 知识和操作路线是 Mika 自己的经验,自己记、自己用,不在这里出现。
+ * Settings › Skills: what Claire can do. Only my skills (import skill on the last row); skills Claire drafts itself come straight in for trial.
+ * Procedures are on the memory page; app knowledge and operation routes are Claire's own experience, recorded and used by itself, and don't appear here.
  */
 @Composable
 fun SkillsScreen(
     vm: MemoryViewModel,
     onBack: () -> Unit,
-    /** 系统分享来的技能文件:进来就打开导入页预览它。 */
+    /** Skill file shared from the system: opens the import page to preview it on entry. */
     importRequest: SkillImportRequest? = null,
     onTeach: (() -> Unit)? = null,
 ) {
     var importing by rememberSaveable(importRequest) { mutableStateOf(importRequest != null) }
-    // 导入页开着时返回键先回到技能页(导入页里还有自己的预览层,它自己接返回键)
+    // When the import page is open, back first returns to the skills page (the import page has its own preview layer that handles back itself)
     BackHandler { if (importing) importing = false else onBack() }
     if (importing) {
         SkillImportScreen(vm, onBack = { importing = false }, request = importRequest)
@@ -161,7 +161,7 @@ internal fun MemoryEntries(
 
     val shown = ui.rows.filter { r -> kinds.any { it.first == r.kind } }
     if (allowAdd) {
-        // 空组名会留一大段空白,这里只隔一张卡片的距离
+        // An empty group name would leave a big blank gap; here we only leave the distance of one card
         GroupCard(Modifier.padding(top = 8.dp)) {
             ListRow(MikaIcons.Plus, stringResource(R.string.memory_add), first = true, titleColor = MikaTheme.colors.ink, tone = TileTone.Accent, onClick = { adding = true })
         }
@@ -194,7 +194,7 @@ internal fun MemoryEntries(
         )
     }
     editing?.let { r ->
-        // 检索词不给用户填:改一改时原有的照旧留着
+        // Keywords aren't shown for the user to fill in: when editing, the existing ones are kept as-is
         EditDialog(stringResource(R.string.edit_it), r.content, onDismiss = { editing = null }) { content, kind -> vm.save(r.id, kind, content, r.keywords) }
     }
     if (adding) {
@@ -232,7 +232,7 @@ internal fun Link(text: String, onClick: () -> Unit) {
 @Composable
 private fun EditDialog(
     title: String, content: String, onDismiss: () -> Unit,
-    /** 手写新增时可选的类别;只有一种或没给时不显示选择。 */
+    /** Categories selectable when adding manually; hidden when there is only one or none given. */
     kinds: List<Pair<MemoryKind, String>> = emptyList(), onSave: (String, MemoryKind) -> String?,
 ) {
     var kind by remember { mutableIntStateOf(0) }
@@ -261,7 +261,7 @@ private fun EditDialog(
             TextButton({
                 val reason = onSave(text, kinds.getOrNull(kind)?.first ?: MemoryKind.fact)
                 problem = reason
-                // 存进去了才关框;存不进去框留着,原因写在框里,打的字不动
+                // Only close the dialog if it saved; otherwise keep it open, show the reason inside, and leave the typed text untouched
                 if (reason == null) onDismiss()
             }, Modifier.testTag("memory-save")) { Text(stringResource(R.string.save)) }
         },

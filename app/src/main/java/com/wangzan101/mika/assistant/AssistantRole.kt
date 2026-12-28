@@ -8,7 +8,7 @@ import com.wangzan101.mika.cap.phone.PhoneServices
 import com.wangzan101.mika.core.workspace.runSuspendCatching
 
 /**
- *Is Mika the default digital assistant on Android (the "assistant" role in the system), and where to set it up. This role cannot be applied by yourself through ordinary apps. Please,
+ *Is Claire the default digital assistant on Android (the "assistant" role in the system), and where to set it up. This role cannot be applied by yourself through ordinary apps. Please,
  *It can only be selected by the user in the system settings; when the built-in assistant (shell identity) is connected, it can be set for the user in one step, and it is the same system command as the user's selection in the settings. Let。
  */
 object AssistantRole {

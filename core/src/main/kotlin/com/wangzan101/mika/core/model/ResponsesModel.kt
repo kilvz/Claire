@@ -45,17 +45,17 @@ enum class OpenAiServiceTier(val requestValue: String) {
 /**
  * OpenAI Responses interface (`POST {base}/responses`), always streaming, does not store conversations on the server (`store:false`): put the context to be used every time
  *Send it in the `input` array, put the system prompt word in `instructions`, and change the system message in the conversation to developer message (some servers do not accept system message entries)。
- *The tool is a function tool (`strict:false`, Mika's parameter schema is not written in strict mode); the result is returned to the model in `function_call_output`。
+ *The tool is a function tool (`strict:false`, Claire's parameter schema is not written in strict mode); the result is returned to the model in `function_call_output`。
  *Thinking intensity and speed are only sent `reasoning.effort` and `service_tier` respectively when the user selects them. Temperature is not sent; upper limit of recovery (`max_output_tokens`)
  *It will only be sent when the upper limit is specified in the model data ([OutputLimit.known]). The ChatGPT package will not be accepted or sent.。
  *
  * Thinking about the inference model: request the encrypted thinking content (`include: reasoning.encrypted_content`), which exists as is in the first tool call of this round
  *In [Part.ToolCall.opaque], when playing back, put it back to the front of the tool call, and the model will continue the idea of the previous step; for the round that only gives text answers, there is no need to continue thinking, and there is no need to continue thinking.。
- * 调用方每轮只执行一个工具调用时([SingleToolCall]),带工具的请求发 `parallel_tool_calls: false`。
- * `include`、`parallel_tool_calls`、`prompt_cache_key`、`max_output_tokens` 都是可有可无的字段:服务端点了名时去掉再发,
- * 这个模型之后都不带(见 [OptionalFields])。
- * 给了 [promptCacheKey](对话的会话号 [ModelSession.id])时发 `prompt_cache_key`:OpenAI 按提示词开头和这个键把请求路由到同一处,
- * 所有用户的系统提示词和工具都一样,不带键时同一段对话的各步落在不同机器上,缓存几乎不中。
+ * When the caller executes only one tool call per turn ([SingleToolCall]), requests with tools send `parallel_tool_calls: false`.
+ * `include`, `parallel_tool_calls`, `prompt_cache_key` and `max_output_tokens` are all optional fields: when the server names one, drop it and resend,
+ * and this model omits it from then on (see [OptionalFields]).
+ * When [promptCacheKey] (the conversation's session id [ModelSession.id]) is given, send `prompt_cache_key`: OpenAI routes requests to the same place by the prompt prefix and this key,
+ * all users share the same system prompt and tools; without the key, the steps of one conversation land on different machines and the cache almost never hits.
  *
  * Success counts only on `response.completed` (or `response.incomplete`); a stream that disconnects before that is treated as a
  * network failure (and retried).
@@ -79,9 +79,9 @@ class ResponsesModel(
     private val serviceTier: OpenAiServiceTier? = null,
     /** Fixed API Key path: take one from the key pool for each request; null means use [token] (subscription login, account login). */
     private val keySupplier: (() -> String?)? = null,
-    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    /** Each key's result is reported to the key pool ledger: on rejection (429/401/403) with the HTTP status code, on success just a ping (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
-    /** 发作 `prompt_cache_key` 的对话会话号;null 不发。 */
+    /** The conversation session id sent as `prompt_cache_key`; null means don't send it. */
     private val promptCacheKey: String? = null,
 ) : ChatAdapter() {
     override val name: String get() = model
@@ -107,7 +107,7 @@ class ResponsesModel(
         while (true) {
             var stream = ResponsesStream(onText, ::errorOf)
             val bearer = token.get(fresh)
-            // 可选字段被点名的重发在最里面;固定 Key 的换下一把重发包在它外面
+            // The resend for a named optional field is innermost; the fixed-key resend with the next key wraps around it
             suspend fun send(key: String?): RawResponse = optional.send(sent) { omit ->
                 stream = ResponsesStream(onText, ::errorOf)
                 HttpSupport.stream(http, request(key, system, messages, tools, omit, single), stream::accept)
@@ -122,13 +122,13 @@ class ResponsesModel(
                 if (text.isNotEmpty()) return whole(stream.fromBody(text), onText)
                 return stream.finish()
             }
-            // 固定 Key 的 401 是这把密钥被拒,已经在上面换过池里的下一把;没有别的可用密钥才走到这里,照常报错
+            // A 401 with a fixed key means this key was rejected, and the next key from the pool was already tried above; we only get here when no other key is available, so report the error as usual
             if (status == 401 && token.refreshable && !fresh) fresh = true
             else throw httpError(status, retryAfter, text, errorBody(text))
         }
     }
 
-    /** [omit] 是这次不发的可选字段(见 [OptionalFields]);[single] 是调用方每轮只执行一个工具调用。 */
+    /** [omit] is the set of optional fields not sent this time (see [OptionalFields]); [single] means the caller executes only one tool call per turn. */
     internal fun body(
         system: String, messages: List<Message>, tools: List<ToolSpec>, omit: Set<String> = emptySet(), single: Boolean = false,
     ): JsonObject =
@@ -219,9 +219,9 @@ class ResponsesModel(
     }
 
     /**
-     * 流里的 `response.failed` / `error`,以及 HTTP 出错时内容里的 `error.code`。先认这个接口特有的(订阅额度、速度档位、
-     * 模型不存在),其余按四种协议共用的代码表([ModelHttp.codeError])。认不出的代码为 null。
-     * [retryAfter] 是 HTTP 的 `Retry-After` 头(流里的错误没有);限流等多久先看它,再看原话里的「try again in Ns」。
+     * `response.failed` / `error` in the stream, and `error.code` in the body when HTTP fails. First recognise the ones specific to this API (subscription quota, speed tier,
+     * model not found); the rest go through the code table shared by the four protocols ([ModelHttp.codeError]). Unrecognised codes are null.
+     * [retryAfter] is the HTTP `Retry-After` header (stream errors don't have one); how long to wait on rate limits looks at it first, then at "try again in Ns" in the message.
      */
     private fun errorOf(code: String?, message: String, param: String?, retryAfter: String? = null): ModelError? {
         if (serviceTier != null && param == "service_tier") {
@@ -248,7 +248,7 @@ class ResponsesModel(
             ?: (if (status == 403 && accountLogin != null) ModelError.AccountPlanNotAllowed(accountLogin, err?.message.orEmpty().takeWhole(200)) else null)
             ?: ModelHttp.reasoningEffortRejected(status, body)
             ?: ModelAccessErrors.of(status, body, model)
-            // ChatGPT 套餐:403 是账号不能这样用,429 是额度到了上限;其余和别的对话协议同一套
+            // ChatGPT plan: 403 means the account can't be used this way, 429 means the quota is maxed out; the rest is the same as other conversation protocols
             ?: (if (chatGptPlan && status == 403) ModelError.ChatGptNotEligible(err?.message.orEmpty().takeWhole(200)) else null)
             ?: (if (chatGptPlan && status == 429) ModelError.ChatGptLimitReached() else null)
             ?: ModelHttp.statusError(status, retryAfter, body, model)
@@ -259,7 +259,7 @@ class ResponsesModel(
         const val PARALLEL_TOOL_CALLS = "parallel_tool_calls"
         const val PROMPT_CACHE_KEY = "prompt_cache_key"
         const val MAX_OUTPUT_TOKENS = "max_output_tokens"
-        /** 加密思考这个可选字段:报错 `error.param` 是 `include`,或内容里提到 `reasoning.encrypted_content`,算点了它的名。 */
+        /** The encrypted reasoning optional field: an error whose `error.param` is `include`, or whose body mentions `reasoning.encrypted_content`, counts as naming it. */
         val INCLUDE = OptionalFields.Field("include", listOf(ENCRYPTED_REASONING))
     }
 }

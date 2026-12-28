@@ -9,7 +9,7 @@
     <string name="skydive_signin_note">این یک API رسمی OpenAI برای اشخاص ثالث نیست و ممکن است هر وقت بخواهد از کار بیفتد</string>
     <string name="skydive_signin_failed">ورود کامل نشد</string>
     <string name="skydive_noplan_title">این حساب نمی‌تواند از Skydive استفاده کند</string>
-    <string name="skydive_noplan_body">شاید Skydive هنوز برای این حساب باز نشده باشد یا نسخهٔ Mika خیلی قدیمی باشد. Mika را به‌روزرسانی کنید و دوباره امتحان کنید، یا از حساب دیگری استفاده کنید. با حساب Business، هنگام ورود فضای کاری‌ای را انتخاب کنید که در آن صندلی دارید.</string>
+    <string name="skydive_noplan_body">شاید Skydive هنوز برای این حساب باز نشده باشد یا نسخهٔ Claire خیلی قدیمی باشد. Claire را به‌روزرسانی کنید و دوباره امتحان کنید، یا از حساب دیگری استفاده کنید. با حساب Business، هنگام ورود فضای کاری‌ای را انتخاب کنید که در آن صندلی دارید.</string>
     <string name="skydive_switch_account">استفاده از حساب دیگر</string>
     <string name="skydive_hint">چیزی بگویید یا بنویسید. Skydive همین‌جا روی این صفحه کار را انجام می‌دهد.</string>
     <string name="skydive_input">به Skydive بگویید چه کار کند</string>

@@ -20,9 +20,9 @@ data class StepContext(
 )
 
 /**
- * 大小模型分工:简单步给轻量模型,其余给主模型。
- * 轻量模型没配、不支持工具调用时恒用主模型。一步出了错误、守卫提示或画面没变,接下来 [TROUBLE_STEPS] 步强制主模型。
- * 用户刚插了话的那一步([StepContext.userSpoke])也给主模型。
+ * Large/small model split: simple steps go to the light model, the rest to the primary model.
+ * If no light model is configured or it doesn't support tool calls, always use the primary model. If a step errors, a guard fires, or the screen didn't change, force the primary model for the next [TROUBLE_STEPS] steps.
+ * The step where the user just interjected ([StepContext.userSpoke]) also goes to the primary model.
  *
  * The light side keeps the multi-level Light Waterfall Chain: when the current light model is unavailable, switch to
  * the next one in turn, and only fall back to the primary model when all are exhausted.
@@ -46,7 +46,7 @@ class ModelRouter(
     val currentLight: ChatModel? get() = lightChain.getOrNull(lightIndex)
     private val currentPool: ModelPool? get() = lightPools.getOrNull(lightIndex)
 
-    /** 轻量模型能不能接手机步;不能时不分工。组里只要有一个支持工具的成员就行,具体到每一步再按 need 过滤。 */
+    /** Whether the light model can take phone steps; if not, no split. One member in the group supporting tools is enough; per-step filtering by need happens later. */
     val active: Boolean get() = !disabled && currentPool?.members?.any { it.model.capabilities.toolCalls } == true
 
     /**

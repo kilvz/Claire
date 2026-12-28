@@ -40,7 +40,7 @@ import com.wangzan101.mika.ui.theme.MikaSize
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 「求 Star」弹窗:升级后第一次打开时弹出,介绍 Mika 能做什么、请用户去 GitHub 点 Star。 */
+/** "Ask for a Star" dialog: shown on first launch after an upgrade, introduces what Claire can do and asks the user to star it on GitHub. */
 @Composable
 internal fun StarPromptDialog(
     onGoGitHub: () -> Unit,
@@ -58,7 +58,7 @@ internal fun StarPromptDialog(
                 Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // 原 logo:这是品牌时刻,不跟用户换过的图(和关于页一致)
+                // Original logo: this is a brand moment, don't follow the user's replaced image (same as the About page)
                 Image(
                     painterResource(R.drawable.mika_launcher_art), contentDescription = null,
                     Modifier.size(60.dp).clip(RoundedCornerShape(17.dp)),
@@ -88,7 +88,7 @@ internal fun StarPromptDialog(
     }
 }
 
-/** 主按钮:去 GitHub。点开网页后弹窗不关,等用户回来点「已经点 Star」或「稍后再说」。 */
+/** Primary button: go to GitHub. The dialog stays open after opening the page, waiting for the user to tap "Already starred" or "Later". */
 @Composable
 private fun GithubStarButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = MikaTheme.colors
@@ -108,7 +108,7 @@ private fun GithubStarButton(text: String, onClick: () -> Unit, modifier: Modifi
     }
 }
 
-/** 能力卡:一句话引出,下面 6 个能力图标。 */
+/** Capability card: one intro line, with 6 capability icons below. */
 @Composable
 private fun FeatureCard() {
     val c = MikaTheme.colors

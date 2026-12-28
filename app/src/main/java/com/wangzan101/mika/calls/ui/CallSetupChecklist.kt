@@ -51,14 +51,14 @@ internal fun callSetupMissing(
         CallSetupStep.Phone -> !config.enabled || !device.phoneAllowed || !device.callNotificationsAllowed ||
             !state.prepared
         CallSetupStep.Helper -> !state.shellConnected
-        // 只有声音检查说不正常时才出现:换一种接法
+        // Only shown when the audio check reports a problem: try a different connection
         CallSetupStep.Audio -> config.audioCheckFailed
         CallSetupStep.Standby -> config.autoAnswer &&
             (!device.standbyNotificationsAllowed || device.batteryPolicy == CallBatteryPolicy.Restricted)
     }
 }
 
-/** 后台设置卡片脚注:非启动中且存在受阻原因时把它拼在锁屏说明前面。 */
+/** Footnote on the background settings card: when not starting and a blocking reason exists, prepend it to the lock screen note. */
 internal fun callBackgroundStandbyNote(state: CallRuntimeState, lockScreenNote: String): String = listOfNotNull(
     state.backgroundStandbyBlockedReason?.takeIf { !state.backgroundStandbyStarting }?.display(),
     lockScreenNote,
@@ -127,7 +127,7 @@ internal fun CallChecklistPage(
     Page(stringResource(R.string.calls_checklist_title), onBack) {
         PageIntro(stringResource(R.string.calls_checklist_lead))
         GroupCard(Modifier.testTag("call-checklist")) {
-            // 手机通话音频平时不列,声音检查说不正常时才是一步
+            // Phone call audio is normally not listed; it only becomes a step when the audio check reports a problem
             CallSetupStep.entries.filter { it != CallSetupStep.Audio || it in missing }.forEachIndexed { index, step ->
                 val todo = step in missing
                 val subtitle = when (step) {

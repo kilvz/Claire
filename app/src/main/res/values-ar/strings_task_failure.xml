@@ -9,7 +9,7 @@
     <string name="task_fail_model_exception">تعذّر استدعاء النموذج: %1$s</string>
     <string name="task_fail_guard_stop">تم الإيقاف بأمان (%1$s): %2$s.</string>
     <string name="task_fail_guard_circling">ظل يعود إلى الشاشات نفسها دون أي تقدم</string>
-    <string name="task_fail_guard_unresponsive">تعذّرت قراءة عناصر هذه الشاشة ولا تستجيب للنقر والسحب؛ قد لا يستجيب هذا التطبيق لأتمتة Mika</string>
+    <string name="task_fail_guard_unresponsive">تعذّرت قراءة عناصر هذه الشاشة ولا تستجيب للنقر والسحب؛ قد لا يستجيب هذا التطبيق لأتمتة Claire</string>
     <string name="task_fail_guard_no_progress">لم تتغير الشاشة بعد عدة إجراءات</string>
     <string name="task_fail_guard_read_loop">لم تتغير الصفحة ولم تكشف القراءة المتكررة عن المطلوب</string>
     <string name="task_fail_guard_failures">فشلت الإجراءات عدة مرات متتالية</string>

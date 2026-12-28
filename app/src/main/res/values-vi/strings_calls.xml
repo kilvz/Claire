@@ -136,7 +136,7 @@
     <string name="calls_closing_line">Thời gian của chúng ta sắp hết rồi, mình kết thúc ở đây nhé. Tạm biệt.</string>
     <string name="calls_audio_probe_ready">Đường dẫn âm thanh đã sẵn sàng</string>
     <string name="calls_audio_probe_unavailable">Trình hỗ trợ tích hợp không phát hiện được âm thanh cuộc gọi</string>
-    <string name="calls_audio_needs_shell">Âm thanh cuộc gọi cần chạy dưới quyền shell, nhưng trợ thủ đang chạy dưới quyền root. Hãy khởi động Shizuku bằng gỡ lỗi không dây thay vì root, hoặc trong Mika đặt «Cách kết nối» thành «Gỡ lỗi qua Wi-Fi».</string>
+    <string name="calls_audio_needs_shell">Âm thanh cuộc gọi cần chạy dưới quyền shell, nhưng trợ thủ đang chạy dưới quyền root. Hãy khởi động Shizuku bằng gỡ lỗi không dây thay vì root, hoặc trong Claire đặt «Cách kết nối» thành «Gỡ lỗi qua Wi-Fi».</string>
     <string name="calls_history_summary_updated">Đã cập nhật tóm tắt</string>
     <string name="calls_voice_briefing_left_foreground">Đã rời khỏi nền trước, chưa thực hiện cuộc gọi</string>
     <string name="calls_voice_briefing_greeting">Hãy cho tôi biết cuộc gọi này để làm gì, tôi đang nghe.</string>
@@ -157,9 +157,9 @@
     <string name="calls_audio_conflict_hint_xiaomi">Trên điện thoại Xiaomi, Redmi và POCO: trong cài đặt của ứng dụng Điện thoại, tắt ghi âm cuộc gọi tự động và trợ lý cuộc gọi AI (cuộc gọi Xiao Ai).</string>
     <string name="calls_voice_openai_key">Khóa API OpenAI</string>
     <string name="calls_audio_check_title">Hai bên có nghe thấy nhau không?</string>
-    <string name="calls_audio_check_text">Trong cuộc gọi AI vừa rồi, Mika và người kia có nghe thấy nhau không? Bản ghi cuộc gọi cho biết đã nghe được gì.</string>
+    <string name="calls_audio_check_text">Trong cuộc gọi AI vừa rồi, Claire và người kia có nghe thấy nhau không? Bản ghi cuộc gọi cho biết đã nghe được gì.</string>
     <string name="calls_audio_check_ok">Có</string>
     <string name="calls_audio_check_bad">Không</string>
     <string name="calls_audio_check_off">Đã tắt tự động trả lời. Hãy thử cách khác trong “%1$s” rồi bật lại.</string>
-    <string name="calls_audio_check_note">Sau cuộc gọi AI đầu tiên, Mika sẽ hỏi một lần xem hai bên có nghe thấy nhau không. Nếu không, tự động trả lời sẽ tắt.</string>
+    <string name="calls_audio_check_note">Sau cuộc gọi AI đầu tiên, Claire sẽ hỏi một lần xem hai bên có nghe thấy nhau không. Nếu không, tự động trả lời sẽ tắt.</string>
 </resources>

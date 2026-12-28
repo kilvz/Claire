@@ -50,11 +50,11 @@
     <string name="loading">Carregando</string>
     <string name="clear">Limpar</string>
     <string name="net_proxy">Proxy de rede</string>
-    <string name="net_proxy_hint">Usado nas chamadas de modelo do Mika (chat, listas de modelos, login com conta), nos downloads de atualização dentro do app, no navegador integrado e nos comandos do Ambiente de execução enquanto o acesso à rede estiver ativado lá. Endereços deste celular ou da sua rede local (localhost, 192.168.x.x, 10.x.x.x, nomes terminados em .local) sempre se conectam direto, então modelos locais continuam funcionando. Pode incluir usuário:senha@, que fica criptografado neste celular. Deixe vazio para conexão direta.</string>
+    <string name="net_proxy_hint">Usado nas chamadas de modelo do Claire (chat, listas de modelos, login com conta), nos downloads de atualização dentro do app, no navegador integrado e nos comandos do Ambiente de execução enquanto o acesso à rede estiver ativado lá. Endereços deste celular ou da sua rede local (localhost, 192.168.x.x, 10.x.x.x, nomes terminados em .local) sempre se conectam direto, então modelos locais continuam funcionando. Pode incluir usuário:senha@, que fica criptografado neste celular. Deixe vazio para conexão direta.</string>
     <string name="net_proxy_summary">As solicitações do modelo, as atualizações, o navegador integrado e os comandos do ambiente de arquivos passam por este proxy.</string>
     <string name="details">Detalhes</string>
     <string name="net_proxy_invalid">Escreva no formato http://host:porta (socks5, socks5h e https também funcionam), opcionalmente com usuário:senha@ antes do host.</string>
-    <string name="net_proxy_container_only">Proxies https:// só são usados pelos comandos do Ambiente de execução; as conexões do próprio Mika continuam diretas. Use http:// ou socks5:// para cobrir tudo.</string>
+    <string name="net_proxy_container_only">Proxies https:// só são usados pelos comandos do Ambiente de execução; as conexões do próprio Claire continuam diretas. Use http:// ou socks5:// para cobrir tudo.</string>
     <string name="net_proxy_browser_unsupported">O WebView deste celular não aceita um proxy próprio do app, então o navegador integrado se conecta direto.</string>
     <string name="net_proxy_browser_socks_auth">O navegador integrado não consegue usar um proxy SOCKS que exige usuário e senha, então se conecta direto.</string>
     <string name="net_proxy_unreachable">Não foi possível conectar ao proxy de rede, ou ele não repassou a solicitação. Verifique se o proxy está ativo e se o endereço em Configurações › Avançado › Proxy de rede está certo.</string>
@@ -122,8 +122,8 @@
     <string name="mcp_servers_signing_in">Aguardando login no navegador…</string>
     <string name="mcp_servers_sign_in_ok">Login concluído. Use Salvar e testar para verificar as ferramentas.</string>
     <string name="mcp_servers_sign_in_failed">Falha no login: %1$s</string>
-    <string name="mcp_oauth_page_ok">Login concluído. Você já pode voltar ao Mika.</string>
-    <string name="mcp_oauth_page_failed">Falha no login. Volte ao Mika e tente novamente.</string>
+    <string name="mcp_oauth_page_ok">Login concluído. Você já pode voltar ao Claire.</string>
+    <string name="mcp_oauth_page_failed">Falha no login. Volte ao Claire e tente novamente.</string>
     <string name="mcp_servers_run_failed">Servidores MCP indisponíveis: %1$s</string>
     <string name="mcp_servers_status_ok">Disponível · %1$d ferramentas</string>
     <string name="mcp_servers_status_fail">Falha na conexão: %1$s</string>
@@ -194,7 +194,7 @@
     <string name="settings_search_hint">Pesquisar configurações</string>
     <string name="settings_search_empty">Nenhuma configuração encontrada</string>
     <string name="settings_splash_skip">Pular anúncios de abertura</string>
-    <string name="settings_splash_skip_sub">Quando você abre um app, o Mika toca em «Pular»</string>
+    <string name="settings_splash_skip_sub">Quando você abre um app, o Claire toca em «Pular»</string>
     <plurals name="settings_memory_count">
         <item quantity="one">%1$d item</item>
         <item quantity="many">%1$d itens</item>
@@ -209,7 +209,7 @@
     <string name="mcp_servers_added">Adicionados · %1$d</string>
     <string name="mcp_catalog_section">Diretório de serviços · %1$d</string>
     <string name="mcp_catalog_added">Adicionado</string>
-    <string name="settings_sandbox_sub">Onde o Mika processa arquivos e executa scripts</string>
+    <string name="settings_sandbox_sub">Onde o Claire processa arquivos e executa scripts</string>
     <string name="settings_sandbox_aliases">sandbox ambiente de computação</string>
     <string name="provider_custom_headers">Cabeçalhos personalizados</string>
     <string name="provider_custom_headers_hint">Use {{apiKey}} no valor para inserir a chave de API de cada solicitação.</string>

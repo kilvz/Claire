@@ -9,8 +9,8 @@ import com.wangzan101.mika.voice.model.adapters.realtimeProfile
 class RealtimeSelectionController(private val environment: VoiceModelEnvironment) {
     internal val catalog: VoiceCatalogStore get() = environment.catalog
     /**
-     * 旧设置有没有迁进目录。只给设置页用:没迁成时设置页还改旧设置(改完由 [VoiceModelEnvironment.projectLegacy] 重新投影);
-     * 运行路径不看它,一律按目录解析。
+     * Whether the legacy settings have been migrated into the catalog. Only for the settings page: when migration hasn't succeeded, the settings page still edits the legacy settings (after editing, [VoiceModelEnvironment.projectLegacy] re-projects them);
+     * the run path doesn't look at it and always resolves from the catalog.
      */
     val migrated: Boolean get() = environment.catalog.state.value.legacyMigrationComplete
 

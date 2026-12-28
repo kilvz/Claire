@@ -1,18 +1,18 @@
 package com.wangzan101.mika.voice
 
 /*
- * 把要读出来的文字切成段:通话里边收边切([SentenceSplitter]),朗读整条回答时按长度切([splitForSpeech])。
- * 两边的切法不同(一个为了早开口、一个为了不超出单次请求),句末和分句的标点在这里定一份。
- * 句号「.」只在后面跟着空白时才算句末(免得切开 3.14、网址)。
+ * Split text to be read aloud into segments: split while receiving during a call ([SentenceSplitter]), split by length when reading a whole reply ([splitForSpeech]).
+ * The two splitting strategies differ (one to start speaking early, one to stay within a single request); sentence-end and clause punctuation is defined once here.
+ * A period "." only counts as a sentence end when followed by whitespace (so 3.14 and URLs are not split).
  */
 
-/** 句末的标点(另有换行、后面跟空白的「.」)。 */
+/** Sentence-ending punctuation (plus newline and "." followed by whitespace). */
 private const val SENTENCE_END = "。！？!?…"
 
-/** 分句的标点。 */
+/** Clause-ending punctuation. */
 private const val CLAUSE_END = "，,、：:"
 
-/** 朗读整条回答时分号算分句。 */
+/** Semicolons count as clause ends when reading a whole reply. */
 private const val READ_CLAUSE_END = CLAUSE_END + "；;"
 
 /**
@@ -57,7 +57,7 @@ class SentenceSplitter(private val minClause: Int = 8, private val maxPiece: Int
     private fun emit(text: String): String? = clean(text).takeIf { it.isNotEmpty() }
 
     companion object {
-        /** 边说边切时分号也当句末:通话里早一点开口。 */
+        /** Semicolons also count as sentence ends when splitting while speaking: start speaking earlier in a call. */
         private const val STRONG = SENTENCE_END + "；;\n"
         private const val WEAK = CLAUSE_END
         private val DECORATION = Regex("""[*#`_~>|]+|\[(\d+)]""")
@@ -90,7 +90,7 @@ private fun speechWeight(grapheme: String): Int {
 }
 
 /**
- * 朗读整条回答:超出单次请求长度时切成几段,优先在段落、句末、分句处切。
+ * Read a whole reply: when it exceeds a single request's length, split it into several parts, preferring paragraph, sentence and clause boundaries.
  * Prefer complete sentences and list lines when a request would be too long.
  */
 internal fun splitForSpeech(text: String): List<String> {

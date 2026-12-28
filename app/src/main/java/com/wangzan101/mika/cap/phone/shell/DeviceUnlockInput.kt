@@ -38,8 +38,8 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
     private val systemUiUid: Int? by lazy { runCatching { context.packageManager.getPackageUid(SystemPackages.SYSTEM_UI, 0) }.getOrNull() }
 
     /**
-     * 先按屏号只唤醒主屏(安卓 16 起的 wakeUpWithDisplayId);没有这条路、或调用没报错但主屏没亮起来,
-     * 再走 [wakeLegacy]。见 [DisplayWake.wakeMain]。
+     * First wake only the main screen by display id (wakeUpWithDisplayId since Android 16); if that path is unavailable, or the call reports no error but the main screen does not light up,
+     * then fall back to [wakeLegacy]. See [DisplayWake.wakeMain].
      */
     fun wake(): Boolean = DisplayWake.wakeMain(wakeMain, { mainScreen.on }, ::wakeLegacy, SystemClock::sleep)
 
@@ -69,8 +69,8 @@ internal class DeviceUnlockInput(private val context: Context, private val injec
         if (!mainScreen.on || !keyguard.isKeyguardLocked || !keyguard.isDeviceLocked) return false
         val bounds = runCatching { screenBounds() }.getOrNull() ?: return false
         val x = bounds.exactCenterX()
-        // 起点尽量贴底、终点尽量靠上:部分 ROM(如 OPPO 数字密码)要先从锁屏底部往上滑才拉出密码页,
-        // 太短或只滑到中部的上滑不被认成「调出密码页」
+        // Start as close to the bottom as possible and end as high as possible: some ROMs (e.g. OPPO numeric password) only show the password page after swiping up from the bottom of the lock screen,
+        // and an upward swipe that is too short or only reaches the middle is not recognized as "bringing up the password page"
         val startY = bounds.bottom - bounds.height() * 0.08f
         val endY = bounds.top + bounds.height() * 0.18f
         val downAt = SystemClock.uptimeMillis()

@@ -103,22 +103,22 @@ internal fun LazyListScope.exchange(
     kept: KeptPage? = null,
     /** Key of the row to highlight when jumping in from search or the file library. */
     highlightKey: String? = null,
-    /** 这一轮前台回的话上面多留的距离(见 [turnGapAbove])。 */
+    /** Extra space above the front desk's reply in this turn (see [turnGapAbove]). */
     gapAbove: androidx.compose.ui.unit.Dp = 0.dp,
-    /** 前台这一轮派出、要画卡片的几件事,和卡片上「查看过程」。 */
+    /** The things the front desk dispatched this turn that get cards, and the card's "View process". */
     deskCards: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(),
     onTaskDetail: (String) -> Unit = {},
-    /** 没经前台直接开跑的这一轮,任务卡片上的名字(见 [directTitle])。 */
+    /** Name on the task card for a turn that ran directly without the front desk (see [directTitle]). */
     taskTitle: String = "",
-    /** 用户的话要在气泡里写「经 …」时那个 AI 的名字(见 [viaShown]);不写为 null。 */
+    /** Name of the AI shown as "via …" in the user's bubble (see [viaShown]); null if not shown. */
     via: String? = null,
 ) {
-    // 前台的一轮:用户的话、前台回的话、派出的每件事一张卡片
+    // A front desk turn: the user's words, the front desk's reply, one card per dispatched item
     if (ex.deskReply != null) {
         deskExchange(index, ex, conversationId, reduceMotion, highlightKey, gapAbove, vm, deskCards, onTaskDetail, via)
         return
     }
-    // 没经前台直接开跑的一轮:和前台的事同一种样子(气泡、任务卡片、回话)
+    // A turn that ran directly without the front desk: same look as front desk items (bubble, task card, reply)
     directTurnHead(index, ex, conversationId, taskTitle.ifBlank { ChatCopy.plainTitle(ex.goal) }, vm, stage, reduceMotion, highlightKey, openRun)
     ex.draft?.takeIf(String::isNotBlank)?.let { draft -> item("d$index") { DraftText(draft, ex.waitingForModel) } }
     item("r$index") {
@@ -164,11 +164,11 @@ internal fun ExchangeStatus.isActive() =
     this !is ExchangeStatus.Done && this !is ExchangeStatus.Failed && this !is ExchangeStatus.Cancelled
 
 /**
- * 用户的话:淡蓝底气泡(深字),四角圆角一样([MikaShapes.UserBubble]),最宽八成。[note] 是插话的去向。
- * 带着用户此刻的屏幕时上面是截图缩略图和「你此刻的屏幕 · App · 时刻」,附言在下面的气泡里(见 [UserMessage])。
- * 带着附件时上面是照片格子和文件卡片(见 [SentAttachments]),点开在 App 里的查看页看;写的话在下面另起一个气泡,路径那几行不显示。
- * 引用了前面的消息时最上面是引的那条(见 [SentQuote])。长按气泡弹出复制 / 引用 / 选择文字([key] 认是哪一条,见 [MessageArea])。
- * 在浏览器页上对着一页问的,最上面是「网页 · 网站」和选中的字(见 [SentPage]),页面说明那几行不显示。
+ * The user's words: light blue bubble (dark text), all four corners equally rounded ([MikaShapes.UserBubble]), at most 80% wide. [note] is where interjections go.
+ * When it carries the user's current screen, the top shows a screenshot thumbnail and "Your current screen · App · Time", with the note in the bubble below (see [UserMessage]).
+ * When it carries attachments, the top shows photo tiles and file cards (see [SentAttachments]); tap to view in the in-app viewer; typed words go in a separate bubble below, and the path lines are not shown.
+ * When it quotes an earlier message, the top shows the quoted one (see [SentQuote]). Long-press the bubble for copy / quote / select text ([key] identifies which one, see [MessageArea]).
+ * When asked about a page in the browser, the top shows "Web page · Site" and the selected text (see [SentPage]); the page description lines are not shown.
  */
 @Composable
 internal fun UserBubble(
@@ -179,7 +179,7 @@ internal fun UserBubble(
     edited: Boolean = false,
     editHistory: List<String> = emptyList(),
     turnIndex: Int = -1,
-    /** 气泡里文字末尾那行来源小字(「经 Claude」「电脑交来」…);在这页打的为 null。 */
+    /** The small source line at the end of the bubble text ("via Claude", "sent from computer"…); null for ones typed on this page. */
     source: String? = null,
 ) {
     val context = LocalContext.current
@@ -290,7 +290,7 @@ private fun UserBubbleText(words: String, source: String? = null) {
         Text(words, padding, style = BubbleText, color = MikaTheme.colors.ink)
         return
     }
-    // 来源贴在文字最后一行的右下角(像聊天软件里的时间):放得下就和最后一行同一行、底线对齐,放不下另起一行靠右
+    // The source sits at the bottom-right of the text's last line (like the time in a chat app): if it fits, same line as the last line, baseline-aligned; if not, a new line, right-aligned
     val lastLine = remember { IntArray(1) }
     androidx.compose.ui.layout.Layout(
         content = {
@@ -374,7 +374,7 @@ internal fun AnswerArea(key: String, answer: String, modifier: Modifier, content
 internal val ReplyGap = 8.dp
 
 /**
- * Mika 回答的底:浅色下是浅灰实色,深色下是亮一级的实色;不叠透明、不加阴影。四角圆角一样。
+ * The base of Claire's answers: light gray solid in light mode, one step brighter solid in dark mode; no transparency, no shadow. All four corners have the same radius.
  * Short ones hug the text width, long ones fill the width; front-desk replies, reports and old-style answers all use this one.
  */
 @Composable
@@ -382,12 +382,12 @@ internal fun Modifier.answerSurface(): Modifier =
     background(MikaTheme.colors.answer, MikaShapes.AnswerBubble)
         .padding(horizontal = 13.dp, vertical = 10.dp)
 
-/** Mika 两次说话(不同两轮)之间的距离;同一轮里几块之间是 [ReplyGap]。 */
+/** Distance between two things Claire says (different turns); between blocks in the same turn it is [ReplyGap]. */
 internal val TurnGap = 12.dp
 
 /**
- * 第 [i] 轮前台回的话上面要多留的距离:这一轮没有用户的话(汇报、Mika 接着说)、上面又是别的轮时,
- * 补到 [TurnGap],让人看出是 Mika 另一次说话;有用户的话隔开或是第一轮时不多留。
+ * Extra space above the front desk's reply in turn [i]: when this turn has no user words (a report, Claire continuing), and another turn is above,
+ * pad it to [TurnGap] so it reads as another thing Claire said; when separated by user words or in the first turn, add nothing.
  */
 internal fun turnGapAbove(exchanges: List<Exchange>, i: Int): androidx.compose.ui.unit.Dp {
     val ex = exchanges.getOrNull(i) ?: return 0.dp
@@ -395,8 +395,8 @@ internal fun turnGapAbove(exchanges: List<Exchange>, i: Int): androidx.compose.u
 }
 
 /**
- * 第 [i] 轮用户的话要在气泡里写「经 …」时那个 AI 的名字:每一句带来源的话都写,
- * 让人一眼看出这一句是谁交来的(电脑、别的 AI 连着发几句也句句都标)。没有来源(在 Mika 里打的)为 null。
+ * The AI name shown as "via …" in the bubble for the user's words in turn [i]: written on every line that has a source,
+ * so you can see at a glance who handed over this line (even several lines in a row from the computer or another AI are each marked). null when there is no source (typed in Claire).
  */
 internal fun viaShown(exchanges: List<Exchange>, i: Int): String? {
     val ex = exchanges.getOrNull(i) ?: return null

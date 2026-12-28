@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * A workspace is only a folder inside the app's private directory, so downloads do not depend on the sandbox. Downloaded files are only saved, never opened or installed (APKs included).
  *
  * - The name comes from Content-Disposition (preferring filename*), otherwise from the name the page gave the link (`<a download>`, obtained by asking the page script), otherwise the last segment of the URL
- *   (blob:/data: 的网址不算);名字的清洗见 [cleanName](内置浏览器的下载也用这一套),重名加「 (2)」。名字是网页给的,交给模型时标明是网页数据。
+ *   (blob:/data: URLs don't count); name cleaning see [cleanName] (the built-in browser's downloads use the same set), duplicates get " (2)" appended. The name comes from the page, so mark it as page data when handing it to the model.
  * - Writing to disk goes through [gate]: create a new file in downloads/ (never overwriting an existing name), verify by handle, then write on the same handle; on failure only that file itself is deleted.
  *   If downloads/ is replaced by a link (a command in the sandbox can do that), refuse and mark unsafe_path.
  * - Requests carry the Cookie for that URL (fetched for the post-redirect address on each hop), the UA, and the referer; only http/https is fetched.
@@ -417,9 +417,9 @@ class WebDownloads(
         }
 
         /**
-         * 下载文件名的清洗,Agent 下载、网页里点的下载、内置浏览器交给系统下载的都用这一套:
-         * 只留最后一段路径,去掉控制字符、双向控制符与零宽字符,系统公共目录不认的 `:*?"<>|` 换成下划线,
-         * 去掉首尾空白、开头和结尾的点;至多 [MAX_NAME_CHARS] 字、按字节截短(保留扩展名),空名用 download。
+         * Sanitizing of download file names, used by Agent downloads, downloads clicked in web pages, and downloads handed to the system by the built-in browser:
+         * keep only the last path segment, strip control characters, bidi control characters and zero-width characters, replace `:*?"<>|` (not allowed in system public directories) with underscores,
+         * trim leading/trailing whitespace and leading/trailing dots; at most [MAX_NAME_CHARS] chars, truncated by bytes (keeping the extension), empty names fall back to download.
          */
         fun cleanName(raw: String): String = fitBytes(clean(raw).ifEmpty { FALLBACK })
 

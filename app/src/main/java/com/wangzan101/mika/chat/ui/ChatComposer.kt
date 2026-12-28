@@ -77,7 +77,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 /**
  * Glass capsule input bar: a "+" on the left, send on the right (grey when empty); while a task is running a stop button is added, and follow-up messages queue above the input bar.
- * 聊天走前台:前台在办的事画在对话里那一轮下面([deskTaskCards]);卡片滚出屏幕时输入栏上方一行提示([DeskPill]),输入栏不因为后台任务变忙。
+ * Chat goes through the front desk: what the front desk is doing is drawn under that turn in the conversation ([deskTaskCards]); when the card scrolls off screen, a one-line hint sits above the input bar ([DeskPill]); the input bar does not get busier because of background tasks.
  * "+" opens the feature panel ([onPlus]; on the conversation page it is a list rising from the bottom). Pending attachments sit in a row above the input bar ([PendingTray]).
  */
 @Composable
@@ -108,7 +108,7 @@ internal fun Composer(
     onRemove: (String) -> Unit = {},
     onDismissRejected: () -> Unit = {},
     /** The main model entrance of this dialog above the input box.*/
-    /** 输入框上方的待发引用列表;每条一张小条,× 去掉,下面一行写批注。 */
+    /** List of pending quotes above the input box; one chip each, × removes it, a line below for a note. */
     quote: QuoteMessage.Quotes? = null,
     onRemoveQuote: (Int) -> Unit = {},
     onNoteQuote: (Int, String) -> Unit = { _, _ -> },
@@ -123,7 +123,7 @@ internal fun Composer(
     /** A snapshot of the content behind the composer; when null the composer is not blurred and uses an opaque background. */
     haze: HazeState? = null,
     reduceMotion: Boolean = false,
-    /** 输入框聚焦状态变化:空对话的示例跟它同步进退,不等收键盘的动画放完。 */
+    /** Input focus state changes: the empty-conversation examples move in and out with it, without waiting for the keyboard-hide animation to finish. */
     onFieldFocusChanged: (Boolean) -> Unit = {},
     /** Press and hold to speak to open a session from here; when null, the input box can only be typed.*/
     voice: VoiceSource? = null,
@@ -142,9 +142,9 @@ internal fun Composer(
     onVoiceHolding: (Boolean) -> Unit = {},
     sendFromIme: Boolean = false,
     draftKey: String? = null,
-    /** 前台在办、此刻卡片不在屏幕上的几件:有就在输入栏上方一行提示。 */
+    /** Front desk items in progress whose cards are currently off screen: if any, show a one-line hint above the input bar. */
     deskHidden: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(),
-    /** 点那行提示:滚回那件事的卡片。 */
+    /** Tapping that hint line: scroll back to that item's card. */
     onTaskOpen: (String) -> Unit = {},
 ) {
     val c = MikaTheme.colors
@@ -178,7 +178,7 @@ internal fun Composer(
     LaunchedEffect(ime, density, vh != null) {
         if (vh == null) return@LaunchedEffect
         var wasUp = false
-        // 有的输入法在动画、切候选栏时会短暂报 0 高度：马上失焦会把正在打的字框收掉，收起要持续一会儿才算
+        // Some IMEs briefly report height 0 while animating or switching the candidate bar: losing focus right away would collapse the box while typing, so hiding only counts once it persists for a while
         snapshotFlow { ime.getBottom(density) > 0 }.collectLatest { up ->
             val dropped = wasUp && !up
             wasUp = up
@@ -240,8 +240,8 @@ internal fun Composer(
             GlassBar(Modifier.fillMaxWidth().keepsKeyboard()) {
                 val canSend = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
                 else AttachTray.canSend(text, attachments, importing)
-                // 空着(没点进去、没字、也没附件引用这些)时一行:＋ / 提示 / 话筒 / 发送;点进去或有字变两行:
-                // 第一行纯输入,第二行按钮,字再多按钮排布也不动。同一个输入框只挪位置,切换时不丢焦点
+                // When empty (not focused, no text, no attachment references, etc.) one line: + / hint / mic / send; focused or with text it becomes two lines:
+                // First line is pure input, second line buttons; no matter how much text, the button layout never moves. The same input field only shifts position, so focus isn't lost when switching
                 val chipShown = mainModel.available && mainModel.label != null && (mainModel.override != null || mainModel.fallback)
                 val oneLine = !fieldFocused && text.isEmpty() && attachments.isEmpty() && quote == null && editing == null && !chipShown
                 ComposerLayout(oneLine, reduceMotion, Modifier.weight(1f)) {
@@ -335,9 +335,9 @@ internal fun Composer(
 }
 
 /**
- * 输入栏里三块的摆法:[content] 依次是输入框、左边的按钮(＋、模型标签)、右边的按钮(话筒、发送 / 停止)。
- * [oneLine] 时排成一行,输入框夹在两组按钮中间、竖着居中;否则输入框单占第一行,按钮在第二行左右两头。
- * 两种之间按比例插值,高度和位置一起滑过去;三块始终是同一批节点,输入框不会因为换行重建而丢焦点。
+ * Layout of the three blocks in the composer: [content] is, in order, the input field, the left buttons (+, model chip), the right buttons (mic, send / stop).
+ * When [oneLine], they sit in one row with the input field between the two button groups, vertically centered; otherwise the input field takes the first row alone and the buttons sit at both ends of the second row.
+ * Interpolated proportionally between the two, height and position slide together; the three blocks are always the same nodes, so the input field never loses focus from being rebuilt on wrap.
  */
 @Composable
 private fun ComposerLayout(oneLine: Boolean, reduceMotion: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -351,7 +351,7 @@ private fun ComposerLayout(oneLine: Boolean, reduceMotion: Boolean, modifier: Mo
         val lead = ms[1].measure(cs.copy(minWidth = 0, minHeight = 0))
         val trail = ms[2].measure(cs.copy(minWidth = 0, minHeight = 0))
         val row = maxOf(lead.height, trail.height, MikaSize.IconButton.roundToPx())
-        // 两行时文字左缘对齐＋图标可视左缘(40dp 按钮内 20dp 图标居中,字形自身再内缩约 4dp),上面留 4
+        // In two-line mode the text's left edge aligns with the + icon's visible left edge (20dp icon centered in a 40dp button, glyph itself inset ~4dp more), with 4 above
         val twoStart = 14.dp.roundToPx()
         val twoEnd = 8.dp.roundToPx()
         val twoTop = 4.dp.roundToPx()
@@ -373,5 +373,5 @@ private fun ComposerLayout(oneLine: Boolean, reduceMotion: Boolean, modifier: Mo
     }
 }
 
-/** 键盘高度报 0 之后要持续这么久才当作用户真的收起了键盘。 */
+/** After the keyboard height reports 0, it must stay that way for this long before we treat the keyboard as truly hidden by the user. */
 private const val IME_HIDE_SETTLE_MS = 450L

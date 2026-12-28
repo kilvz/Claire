@@ -47,8 +47,8 @@ object TokenEstimate {
     fun of(text: String): Int = ceil(chars(text)).toInt()
 
     /**
-     * 与 [of] 同一口径、但未取整的成本:按行累加后再 [ceil],和整段 [of] 的结果一致。
-     * 用于一段文字常常只变一行时(例如历史开头截掉后折成的摘要),不必每次把整段重新估一遍。
+     * Same measure as [of], but unrounded cost: accumulate per line then [ceil], matching [of] on the whole text.
+     * Used when a text often changes in only one line (e.g. a summary folded after clipping the start of history), so the whole text need not be re-estimated each time.
      */
     internal fun cost(text: String): Double = chars(text)
 

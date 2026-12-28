@@ -22,14 +22,14 @@ data class PersonalSkill(
     /** Fingerprint of the original text as read when the update draft was written; the original must be read again and checked before accepting. */
     val baseHash: String? = null,
     /**
-     * Where it came from: [SOURCE_USER] means the user asked for it to be written down during a task (`skill_save`); [SOURCE_IMPORTED] means it was imported from a SKILL.md someone shared
+     * Where it came from: [SOURCE_USER] means the user asked for it to be written down during a task (`skill_save`); [SOURCE_IMPORTED] means it was imported via a SKILL.md someone shared
      * (see [SkillImport]); null means it was distilled from a task that got done.
      */
     val source: String? = null,
     /**Where the imported skills come from (see [SkillOrigin]); other standard formats ([SkillOrigin.standard]) save the entire directory as is, and add notes when reading.*/
     val origin: SkillOrigin? = null,
 ) {
-    /**Import skills that are in other companies’ standard format and are saved as they are: If you don’t check Mika’s five-step method, you won’t be able to learn its updated draft by yourself.*/
+    /**Import skills that are in other companies’ standard format and are saved as they are: If you don’t check Claire’s five-step method, you won’t be able to learn its updated draft by yourself.*/
     val standardImport: Boolean get() = origin?.standard == true
 
     val createdByUser: Boolean get() = source == SOURCE_USER

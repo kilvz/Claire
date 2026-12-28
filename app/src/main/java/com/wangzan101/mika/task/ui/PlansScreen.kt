@@ -68,7 +68,7 @@ import java.time.ZoneId
 import com.wangzan101.mika.chat.ui.draft
 import com.wangzan101.mika.settings.ui.models.refresh
 
-/** 编辑时就提示,从系统设置回来时刷新。已绑定的消息渠道仍可独立送达。 */
+/** Prompt while editing, refresh when returning from system settings. Bound message channels can still deliver independently. */
 @Composable
 internal fun ReminderNotificationWarning() {
     val context = LocalContext.current
@@ -101,7 +101,7 @@ internal fun ReminderNotificationWarning() {
 @Composable
 fun PlansScreen(
     context: Context, onBack: () -> Unit, onOpenConversation: (String) -> Unit,
-    /** 页底「熄屏时可能不准时」:跳到设置 › 手机操作的「熄屏和锁屏时」一组。 */
+    /** Bottom of page "may be inaccurate when screen is off": jump to Settings › Phone actions, the "When screen off and locked" group. */
     onOpenScreenOff: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
@@ -116,7 +116,7 @@ fun PlansScreen(
     val deviceAccess = remember(context) {
         (context.applicationContext as? com.wangzan101.mika.MikaApp)?.deviceAccess?.settings
     }
-    // 从系统设置回来时重读
+    // Re-read when returning from system settings
     LifecycleResumeEffect(Unit) {
         snapshot = TriggerRuntime.snapshot(context)
         onPauseOrDispose {}
@@ -135,7 +135,7 @@ fun PlansScreen(
             .onFailure { error = it.message ?: tr(R.string.op_failed) }
             .isSuccess
 
-    // 开着的(含正在跑的)在上一张卡,关着的和跑完没成功的一次性任务在下一张;拨开关只在原地变,不跳走。分法见 [planSection]
+    // Open ones (including running) are in the previous card; closed ones and one-shot tasks that finished unsuccessfully are in the next card; toggling a switch only changes in place, no jumping. See [planSection] for the split
     val nowMs = System.currentTimeMillis()
     val sorted = snapshot.triggers.sortedBy { it.nextAtMs }
     val on = sorted.filter { planSection(it, snapshot.windows, nowMs) == PlanSection.Running }
@@ -162,7 +162,7 @@ fun PlansScreen(
             GroupCard {
                 plans.forEachIndexed { i, plan ->
                     val last = latestPlanWindow(snapshot.windows, plan.id)
-                    // 过期的一次性计划不能拨开(见 [canTogglePlan]):用户应改用「复制一份」重排时间。
+                    // Expired one-shot plans cannot be toggled on (see [canTogglePlan]): the user should use "Duplicate" to reschedule.
                     val canToggleHere = canTogglePlan(plan, snapshot.windows, nowMs)
                     PlanRow(plan, feedTitles[plan.id] ?: plan.reminderText ?: plan.goal, last, first = i == 0, canToggle = canToggleHere,
                         miniApp = plan.miniappId?.let { miniAppNames[it] ?: it },
@@ -170,7 +170,7 @@ fun PlansScreen(
                 }
             }
         }
-        // 熄屏、锁屏时有要处理的(精确闹钟、电池、自动解锁)才放一行,点了去手机操作处理
+        // Only show a row when there's something to handle while screen is off or locked (exact alarms, battery, auto-unlock); tapping goes to phone actions to handle it
         if (deviceAccess != null) ScreenOffSummaryRow(deviceAccess, onOpenScreenOff)
         if (snapshot.triggers.isNotEmpty()) FooterNote(tr(R.string.plans_footer))
     }
@@ -368,7 +368,7 @@ internal fun canTogglePlan(plan: TriggerDefinition, windows: List<TriggerWindow>
     if (!plan.enabled && plan.intervalMs == null && plan.calendarTime == null && plan.nextAtMs <= nowMs) false
     else plan.canToggle(windows)
 
-/** 列表里的时间:今天、明天直接写,其余日期用界面语言的中等格式;钟点跟系统的 12/24 小时制。 */
+/** Time in the list: today and tomorrow are written directly, other dates use the UI locale's medium format; clock time follows the system's 12/24-hour setting. */
 internal fun formatPlanTime(ms: Long, use24Hour: Boolean): String {
     val zdt = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
     val date = PlanTimeFormat.formatFriendlyDate(zdt.toLocalDate(), java.time.LocalDate.now(zdt.zone), tr(R.string.plans_today), tr(R.string.plans_tomorrow), uiLocale())
@@ -397,8 +397,8 @@ private fun feedPlanTitles(context: Context, plans: List<TriggerDefinition>): Ma
 }
 
 /**
- * 什么时候跑,用人话写:「每天 08:00」「周一、周三 08:00」「每 30 分钟」「12月15日 09:00」。
- * 时区和手机不同时才在后面写上;一次性的写日期和时刻,不再另写「下次」。
+ * When it runs, in plain words: "every day 08:00", "Mon, Wed 08:00", "every 30 minutes", "Dec 15 09:00".
+ * Only append the time zone when it differs from the phone's; one-off plans show date and time, without a separate "next".
  */
 internal fun planRepeatText(plan: TriggerDefinition, use24Hour: Boolean): String {
     val zone = plan.calendarZone.takeIf { plan.calendarTime != null && it != ZoneId.systemDefault().id }?.let { " ($it)" }.orEmpty()
@@ -410,7 +410,7 @@ internal fun planRepeatText(plan: TriggerDefinition, use24Hour: Boolean): String
             "$days ${plan.calendarClocks().joinToString(tr(R.string.list_sep))}$zone"
         }
         plan.intervalMs != null -> trPlural(R.plurals.plans_every_minutes, (plan.intervalMs!! / 60_000).toInt())
-        // 实际会跑的时刻:被「只在这段时间运行」推后的照推后的写,已到点的写现在
+        // The actual time it will run: if pushed later by "only run in this window", write the pushed time; if already due, write now
         else -> tr(R.string.plans_once_at, formatPlanTime(upcoming(plan, System.currentTimeMillis(), 1).firstOrNull() ?: plan.nextAtMs, use24Hour))
     }
 }

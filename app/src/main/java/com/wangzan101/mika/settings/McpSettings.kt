@@ -23,7 +23,7 @@ import java.util.Base64
  */
 class McpSettings(
     private val dir: File, private val cipher: KeyCipher, private val random: SecureRandom = SecureRandom(),
-    /** 旧版按令牌摘要记任务归属:启动时把当前令牌的摘要交出去,迁到网络令牌位(同 [McpUsbSettings])。 */
+    /** Legacy versions recorded task ownership by token digest: at startup, hand out the current token's digest to migrate to the network token slot (same as [McpUsbSettings]). */
     migrateTaskOwner: (String) -> Unit = {},
 ) {
     private val file = File(dir, "mcp.json")
@@ -65,7 +65,7 @@ class McpSettings(
         return stored?.takeIf { it.length >= MIN_TOKEN }?.also { cachedToken = it } ?: regenerate()
     }
 
-    /** 换一个新令牌:旧的当场失效,连着的电脑要换上新的才能再用;已交的任务仍归网络令牌位,新令牌照样看得到。 */
+    /** Issue a new token: the old one is invalidated immediately, connected computers must switch to the new one to keep working; tasks already handed over still belong to the network token slot and remain visible to the new token. */
     @Synchronized fun regenerate(): String {
         val bytes = ByteArray(32).also(random::nextBytes)
         val token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)

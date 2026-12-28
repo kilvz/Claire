@@ -78,10 +78,10 @@ import com.wangzan101.mika.ui.MarkdownText
 private enum class AboutSheet { Update, Changelog, Feedback, Group, Diagnostics }
 
 /**
- * 关于 Mika:顶上图标、名字、一句话介绍、版本(Beta 标记、构建编号);下面一张更新卡(检查更新、自动更新、
- * 下载线路、更新记录),一张联系与项目卡;页底一行数据说明、许可证与作者。镜像的开关和列表在「下载线路」页。
- * 外部链接都交给 [onOpenUrl](系统浏览器);手动检查的结果到了([UpdateState.manualRounds] 变了)才提示。
- * [diagnostics] 写出诊断信息(反馈面板里「复制诊断信息」点开预览时在后台线程调)。
+ * About Claire: top icon, name, one-line intro, version (Beta badge, build number); below, an update card (check for updates, auto-update,
+ * download routes, changelog) and a contact & project card; at the bottom a line on data, licenses and author. Mirror switches and list are on the "Download routes" page.
+ * External links all go to [onOpenUrl] (system browser); only prompt when a manual check result arrives ([UpdateState.manualRounds] changed).
+ * [diagnostics] writes out diagnostic info (called on a background thread when previewing "Copy diagnostics" in the feedback panel).
  */
 @Composable
 fun AboutScreen(

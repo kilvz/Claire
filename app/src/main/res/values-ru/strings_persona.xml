@@ -29,7 +29,7 @@
     <string name="persona_opt_progress_about">Сколько говорится в строке рядом с каждым шагом во время работы.</string>
     <string name="persona_my_style">Мой стиль</string>
     <string name="persona_adjusted">Настроено</string>
-    <string name="persona_applies_note">Меняет только то, как говорит Mika; действует со следующего сообщения.</string>
+    <string name="persona_applies_note">Меняет только то, как говорит Claire; действует со следующего сообщения.</string>
     <string name="persona_nickname">Прозвище</string>
     <string name="persona_nickname_about">Имя, которым Claire называет себя. Оставьте пустым — будет Claire. Приложение по-прежнему называется Claire.</string>
     <string name="persona_nickname_invalid">До %1$d символов: только буквы, цифры и пробелы.</string>

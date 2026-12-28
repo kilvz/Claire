@@ -16,7 +16,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 系统拒收、或回报手势被取消(App 收到的是取消,不会当成点击)时可以换通道。窗口过期、排队超时等也没发出,但不能再用旧坐标。 */
+/** Can switch channel when the system rejects it, or reports the gesture was cancelled (the app receives a cancel, not a tap). Window expiry, queue timeout and the like also mean nothing was sent, but the old coordinates can't be reused. */
 internal enum class GestureDelivery {
     BLOCKED, NOT_SENT, UNCONFIRMED, COMPLETED;
 
@@ -25,7 +25,7 @@ internal enum class GestureDelivery {
 
 internal fun Boolean.delivery() = if (this) GestureDelivery.COMPLETED else GestureDelivery.NOT_SENT
 
-/** 助手的同步调用可能在按下后才断开。明确拒收才允许换通道。 */
+/** The assistant's synchronous call may disconnect only after the press. Only an explicit rejection allows switching channel. */
 internal inline fun shellGesture(send: () -> Boolean): GestureDelivery = try {
     send().delivery()
 } catch (e: CancellationException) {
@@ -38,8 +38,8 @@ internal inline fun shellGesture(send: () -> Boolean): GestureDelivery = try {
 }
 
 /**
- * 主线程检查窗口后直接调用系统。撤销排队和开始调用争同一个空位,抢到后才碰 Binder。
- * 调用可能还没返回时就已产生效果,只有明确返回 false 才能把结果改为未发出。
+ * The main thread checks the window then calls the system directly. Cancelling the queue and starting the call compete for the same slot; Binder is only touched after winning it.
+ * The call may already have taken effect before it returns; only an explicit false can change the result to not sent.
  */
 internal class GestureAdmission {
     private enum class Phase { QUEUED, DISPATCHING, BLOCKED, REJECTED, UNCONFIRMED, COMPLETED }
@@ -77,7 +77,7 @@ internal class GestureAdmission {
     }
 }
 
-/** 调用方可以停止等待。已经开始的手势独立等到回调或时限,再恢复浮层。 */
+/** The caller may stop waiting. A gesture already started waits independently for the callback or the time limit, then restores the overlay. */
 internal suspend fun awaitGesture(
     waitMs: Long,
     valid: () -> Boolean,
@@ -106,11 +106,11 @@ internal suspend fun awaitGesture(
     }
 }
 
-/** 落点底下的窗口前后一样吗;一开始就读不到的点不拦。 */
+/** Is the window under the touch point the same before and after; points that were unreadable from the start are not blocked. */
 internal fun sameTarget(before: List<Int?>, now: List<Int?>): Boolean =
     before.withIndex().all { (i, id) -> id == null || id == now.getOrNull(i) }
 
-/** 只为有待发手势的屏保留标记。窗口变化只动本屏的标记,屏号未知时一并动。 */
+/** Keep tokens only for screens with pending gestures. Window changes only touch this screen's token; when the screen id is unknown, touch all. */
 internal class GestureWindows {
     private val tokens = ConcurrentHashMap<Int, Any>()
 

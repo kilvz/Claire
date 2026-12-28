@@ -6,7 +6,7 @@ import java.lang.reflect.Method
 /**
  *Press the screen number to wake up the display group (power group) where a screen is located, and other groups will not move. Two uses method:
  * - Home screen (DEFAULT_DISPLAY): Light up the user's screen before unlocking, see [DeviceUnlockInput.wake]。
- * - Mika's own virtual screen (a group of its own): when the screen is locked or the main screen is turned off, the system puts this group to sleep together, and the InputDispatcher treats it as non-interactive,
+ * - Claire's own virtual screen (a group of its own): when the screen is locked or the main screen is turned off, the system puts this group to sleep together, and the InputDispatcher treats it as non-interactive,
  *Injected touches are silently discarded; pressing the screen to report user operations ([DisplayAwake]) cannot wake up the group that has fallen asleep, and waking up without a screen number only lights up the main screen.。
  * Only the virtual screen group is awakened, and the main screen remains dark. See [DisplayAwake.beforeUse]。
  *
@@ -29,8 +29,8 @@ internal object DisplayWake {
     }
 
     /**
-     * 解锁前点亮主屏:先走带屏号的唤醒,但它不抛异常不等于屏亮了(厂商的旧 wakeUp 里可能另有处理,带屏号的这条没接上)。
-     * 在 [settleMs] 内按 [mainOn] 看主屏真亮了才算;没亮就照旧走 [legacy](WakeLock 等全局唤醒,屏已亮时无副作用)。
+     * Light up the main screen before unlocking: first try the wake with a display id, but it not throwing does not mean the screen is on (vendor's old wakeUp may handle it differently, and this display-id path is not wired up).
+     * Within [settleMs], check [mainOn] to confirm the main screen is really on; if not, fall back to [legacy] (WakeLock and other global wakes, no side effect when the screen is already on).
      */
     fun wakeMain(perDisplay: () -> Boolean, mainOn: () -> Boolean, legacy: () -> Boolean,
         sleep: (Long) -> Unit, settleMs: Long = MAIN_SETTLE_MS, pollMs: Long = MAIN_POLL_MS): Boolean {

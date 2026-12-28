@@ -46,7 +46,7 @@ object SkillRedactor {
 
     /**
      *The longer ones are replaced first, so that short values will not separate the long values; pure numbers only replace the entire number ("12" does not move "12306")。
-     *Search by original word and replace in marked word ([PageValues.replace]): The placeholder is Mika’s own word, and other page values are still marked.。
+     *Search by original word and replace in marked word ([PageValues.replace]): The placeholder is Claire’s own word, and other page values are still marked.。
      */
     fun redact(md: String, literals: Set<String>): String {
         var out = NumberText.collapse(md)

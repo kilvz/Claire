@@ -38,16 +38,16 @@ import okhttp3.OkHttpClient
 import kotlin.math.roundToInt
 
 /**
- * 实时操控页自己的一块虚拟屏:经内置助手建屏,上面先放 Mika 的「桌面」页(列出手机上的 App);
- * Skydive 的指令和用户在页面上的触摸都由内置助手直接注入这块屏,不走任务那套每步核实、等画面稳定的流程。
- * 打字和几根手指的手势例外:它们走任务用的那一套([mainPath]),写入后读回核对、粘贴后确认结果都是同一份实现。
- * 一次只开一块([current]);离开页面时 [close] 放掉屏、还原剪贴板。
+ * A virtual screen owned by the live control page: created via the built-in assistant, first showing Claire's "desktop" page (lists the apps on the phone);
+ * Skydive commands and the user's touches on the page are injected directly into this screen by the built-in assistant, bypassing the task flow that verifies each step and waits for the screen to settle.
+ * Typing and multi-finger gestures are the exception: they go through the task path ([mainPath]), so read-back verification after writing and result confirmation after pasting are the same implementation.
+ * Only one is open at a time ([current]); on leaving the page [close] releases the screen and restores the clipboard.
  */
 internal class SkydiveStage private constructor(
     val context: Context,
     private val shell: IMikaShell,
     val display: AgentDisplay,
-    /** 桌面页 Activity 的类名(功能层给)。 */
+    /** Class name of the desktop page Activity (supplied by the feature layer). */
     private val homeActivity: String,
 ) {
     val displayId: Int get() = display.displayId
@@ -56,18 +56,18 @@ internal class SkydiveStage private constructor(
     val height: Int get() = display.height
     @Volatile private var clipSet = false
 
-    /** 这块屏上的屏幕接口(Skydive 的指令经它执行)。 */
+    /** Screen interface on this screen (Skydive commands are executed through it). */
     val screen: ScreenPort = object : ScreenPort {
         override suspend fun snapshot() = ScreenSnapshot("skydive", null, emptyList(), width, height)
         override suspend fun screenshotPng(): ByteArray? = display.latestFramePng()
         override suspend fun tapRef(ref: String, snapshotId: String) = ActionResult.Failed("unsupported")
-        // Skydive 的点击:点在空白、附近有能点的控件时靠过去(见 TapSnap)
+        // Skydive taps: when tapping blank space near a tappable control, snap to it (see TapSnap)
         override suspend fun tapXY(x: Int, y: Int) = io {
             val (tx, ty) = snapped(x, y)
             shell.injectTap(displayId, tx, ty)
         }
         override suspend fun longPressXY(x: Int, y: Int, holdMs: Long) = stroke(listOf(x to y, x to y), holdMs)
-        // 打字走任务那一套(光标处接着打,写入后读回核对,见 TextInput.insertText);无障碍没开时只剩粘贴键
+        // Typing goes through the task path (continues at the cursor, read-back verification after writing, see TextInput.insertText); without accessibility only the paste key remains
         override suspend fun typeText(ref: String?, snapshotId: String?, text: String): ActionResult {
             val main = mainPath() ?: return io { pasteBlind(text) }
             return main.insertText(text).also { r ->
@@ -83,7 +83,7 @@ internal class SkydiveStage private constructor(
             return if (down) swipe(x, height * 3 / 4, x, height / 4, 400) else swipe(x, height / 4, x, height * 3 / 4, 400)
         }
         override suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long) = stroke(listOf(x1 to y1, x2 to y2), durationMs)
-        // 一根手指的由内置助手逐点注入(时刻照给的排);注入通道一次只有一根手指,几根手指的走任务那一套的无障碍手势
+        // Single-finger gestures are injected point by point by the built-in assistant (timing as given); the injection channel takes only one finger at a time, multi-finger ones use the task path's accessibility gesture
         override suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = when {
             paths.isEmpty() -> ActionResult.Failed("invalid_gesture")
             paths.size == 1 -> stroke(paths.single(), durationMs)
@@ -91,7 +91,7 @@ internal class SkydiveStage private constructor(
         }
         override suspend fun back() = io { shell.injectKey(displayId, KeyEvent.KEYCODE_BACK) }.also { keepSomethingShown() }
         override suspend fun pressKey(keyCode: Int): ActionResult =
-            // 主页键在副屏上会把桌面叫到用户的主屏:这块屏的「主页」是 Mika 的桌面页
+            // On a secondary screen the home key brings the desktop to the user's main screen: this screen's "home" is Claire's desktop page
             when (keyCode) {
                 KeyEvent.KEYCODE_HOME -> io { showHome() }
                 else -> io { shell.injectKey(displayId, keyCode) }.also { keepSomethingShown() }
@@ -109,8 +109,8 @@ internal class SkydiveStage private constructor(
     }
 
     /**
-     * 屏上的 App 都退掉了(返回退到底、App 自己关了)时把桌面页放回去:空屏上什么都点不到,
-     * 推出去的却还是最后一帧,Skydive 会以为画面没变、一直点空。
+     * When all apps on the screen have exited (back pressed all the way out, app closed itself), put the desktop page back: nothing can be tapped on an empty screen,
+     * yet the last frame is still what gets pushed out, so Skydive thinks the screen hasn't changed and keeps tapping nothing.
      */
     private suspend fun keepSomethingShown() {
         kotlinx.coroutines.delay(400)
@@ -122,8 +122,8 @@ internal class SkydiveStage private constructor(
     @Volatile private var mainScreen: AndroidScreen? = null
 
     /**
-     * 任务用的那套屏幕实现,架在这块屏上:打字、几根手指的手势经它走,和任务是同一份代码。
-     * 它要无障碍服务才读得到输入框;没开时为 null。手势不加拟人节奏(实时操控要的是马上动)。
+     * The task screen implementation, mounted on this screen: typing and multi-finger gestures go through it, the same code as tasks.
+     * It needs the accessibility service to read input fields; null when not enabled. Gestures get no human-like pacing (live control needs immediate movement).
      */
     private suspend fun mainPath(): AndroidScreen? {
         val a11y = ScreenAccessibility.instance.value ?: return null
@@ -132,16 +132,16 @@ internal class SkydiveStage private constructor(
         return AndroidScreen(a11y, shell, lazyDisplay, pacing = GesturePacing.Instant).also { mainScreen = it }
     }
 
-    /** 无障碍没开、读不到输入框时:字放进剪贴板(离开页面时还原),发粘贴键。 */
+    /** When accessibility is off and input fields can't be read: put the text on the clipboard (restored on leaving the page) and send the paste key. */
     private fun pasteBlind(text: String): Boolean {
         clipSet = true
         return shell.setClipText(text) == 0 && shell.injectCtrlKey(displayId, KeyEvent.KEYCODE_V) >= 1
     }
 
-    /** 吸附半径:大约半个手指宽(24dp)。 */
+    /** Snap radius: about half a finger wide (24dp). */
     private val snapRadius: Int = (24 * context.resources.displayMetrics.density).roundToInt()
 
-    /** 落点按屏上能点的控件吸附;无障碍没开、读不到树时照原样。 */
+    /** Snap the touch point to tappable controls on the screen; unchanged when accessibility is off and the tree can't be read. */
     private fun snapped(x: Int, y: Int): Pair<Int, Int> {
         val a11y = ScreenAccessibility.instance.value ?: return x to y
         val targets = runCatching {
@@ -151,7 +151,7 @@ internal class SkydiveStage private constructor(
                 if (n == null || depth > 40 || out.size > 400) return
                 if (n.isVisibleToUser && n.isEnabled && (n.isClickable || n.isEditable || n.isCheckable || n.isLongClickable)) {
                     n.getBoundsInScreen(r)
-                    // 太大的(整屏、整块列表)不算目标:靠过去等于没靠
+                    // Too-large ones (whole screen, whole list) don't count as targets: snapping to them is no snap at all
                     if (r.width() > 0 && r.height() > 0 && r.width() * r.height() < width * height / 4) out += TapSnap.Box(r.left, r.top, r.right, r.bottom)
                 }
                 for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
@@ -164,10 +164,10 @@ internal class SkydiveStage private constructor(
         return s
     }
 
-    /** 一笔:按时长均匀排每个点的时刻,由内置助手逐点注入。 */
+    /** One stroke: space each point's timestamp evenly over the duration, injected point by point by the built-in assistant. */
     private suspend fun stroke(points: List<Pair<Int, Int>>, durationMs: Long): ActionResult {
         if (points.isEmpty()) return ActionResult.Failed("invalid_gesture")
-        // 两点的滑动补出中间点,App 看到的是连续的手指移动
+        // A two-point swipe gets intermediate points filled in, so the app sees continuous finger movement
         val pts = if (points.size == 2) (0..10).map { i ->
             val t = i / 10.0
             (points[0].first + (points[1].first - points[0].first) * t).roundToInt() to
@@ -178,23 +178,23 @@ internal class SkydiveStage private constructor(
     }
 
     private suspend fun io(block: suspend () -> Boolean): ActionResult = withContext(Dispatchers.IO) {
-        // 记下这块屏刚动过:紧接着的打字据此等界面安静下来再找输入框(点完输入框,焦点要过一会儿才读得到)
+        // Note that this screen was just touched: the typing right after waits for the UI to settle before finding the input box (after tapping the input box, focus takes a moment to become readable)
         ScreenAccessibility.eventClock(displayId).mark()
         val ok = runCatching { block() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; MikaLog.w(TAG, "shell call failed: ${it.javaClass.simpleName}") }.getOrDefault(false)
         if (ok) ActionResult.Ok() else ActionResult.Failed("inject_failed")
     }
 
-    /** 在这块屏上打开一个 App(桌面页点了图标、或用户的话里点了名);打开了记进「最近用过」。 */
+    /** Open an app on this screen (icon tapped on the home page, or named in the user's words); record it in "recently used" when opened. */
     fun openAppNow(packageName: String): Boolean =
         shellCall("startApp", false) { shell.startApp(displayId, packageName) == 0 }.also { if (it) SkydiveRecents.add(context, packageName) }
 
-    /** 这块屏最上面是哪个 App;空屏或读不到为 null。 */
+    /** Which app is on top of this screen; null if the screen is empty or unreadable. */
     fun topPackage(): String? = shellCall("topPackage", null) {
         val task = shell.topTaskId(displayId)
         if (task < 0) null else shell.packageOfTask(task)
     }
 
-    /** 把 Mika 的桌面页放到这块屏最上面;[search] 时直接进搜索(Skydive 按了 Cmd+空格)。 */
+    /** Bring Claire's home page to the top of this screen; with [search], go straight into search (Skydive pressed Cmd+Space). */
     fun showHome(search: Boolean = false, searchId: Int = 0): Boolean = shellCall("runSystemCommand", false) {
         val component = "${context.packageName}/$homeActivity"
         val r = shell.runSystemCommand(displayId, homeStartCommand(displayId, component, search, searchId))
@@ -203,10 +203,10 @@ internal class SkydiveStage private constructor(
 
     private val searchGate = SearchFocusGate(SEARCH_FOCUS_MS)
 
-    /** 桌面页的搜索框拿到焦点、可以打字了(桌面页自己来说)。 */
+    /** The home page's search box has focus and can be typed into (the home page reports this itself). */
     fun onSearchReady(token: Int) { searchGate.notifyReady(token) }
 
-    /** 这块屏的桌面。进搜索时等到搜索框真拿到焦点再返回:它常常紧接着就打字,早了字会丢。 */
+    /** The home page for this screen. When entering search, wait until the search box really has focus before returning: typing often follows immediately, and typing too early loses characters. */
     private val launcher = SkydiveLauncher { search ->
         launchHome(search, searchGate) { isSearch, token ->
             withContext(Dispatchers.IO) {
@@ -220,15 +220,15 @@ internal class SkydiveStage private constructor(
         }
     }
 
-    /** 用户在页面上点了一下([nx]、[ny] 是 0–1 的比例)。 */
-    /** 用户自己点:点在哪就是哪,不吸附。 */
+    /** The user tapped on the page ([nx], [ny] are 0–1 ratios). */
+    /** The user's own tap: wherever they tap is where it lands, no snapping. */
     suspend fun userTap(nx: Float, ny: Float) {
         val x = (nx * width).roundToInt().coerceIn(0, width - 1)
         val y = (ny * height).roundToInt().coerceIn(0, height - 1)
         io { shell.injectTap(displayId, x, y) }
     }
 
-    /** 用户在页面上划了一笔(比例坐标和各点相对第一点的毫秒数)。 */
+    /** The user drew a stroke on the page (ratio coordinates and milliseconds of each point relative to the first). */
     suspend fun userStroke(points: List<Triple<Float, Float, Long>>) {
         if (points.size < 2) return
         val xs = IntArray(points.size) { (points[it].first * width).roundToInt().coerceIn(0, width - 1) }
@@ -237,7 +237,7 @@ internal class SkydiveStage private constructor(
         io { shell.injectStroke(displayId, xs, ys, ts) }
     }
 
-    /** 给 Skydive 的入口:视频取这块屏。 */
+    /** Entry point for Skydive: video comes from this screen. */
     fun port(http: OkHttpClient, credentials: suspend (Boolean) -> SkydiveCredentials, mic: Boolean): SkydivePort = object : SkydivePort {
         override val http = http
         override suspend fun credentials(fresh: Boolean) = credentials(fresh)
@@ -257,19 +257,19 @@ internal class SkydiveStage private constructor(
 
     companion object {
         private const val TAG = "SkydiveStage"
-        /** 等搜索框拿到焦点最多这么久。 */
+        /** Maximum time to wait for the search box to gain focus. */
         internal const val SEARCH_FOCUS_MS = 1_200L
-        /** 桌面页的 intent extra:打开时直接进搜索。 */
+        /** Home page intent extra: go straight into search on open. */
         const val EXTRA_SEARCH = "skydive_search"
-        /** 桌面页的 intent extra:本次搜索聚焦请求编号,避免旧请求的迟到回调顶替下一次就绪。 */
+        /** Home page intent extra: the focus request id for this search, so a late callback from an old request can't stand in for the next ready. */
         const val EXTRA_SEARCH_ID = "skydive_search_id"
         internal const val SEARCH_FOCUS_TIMEOUT = "search_focus_timeout"
         internal const val SEARCH_FOCUS_CANCELLED = "search_focus_cancelled"
-        /** 复用桌面单实例并把新搜索意图送进 onNewIntent,不堆叠重复桌面。 */
+        /** Reuse the single home instance and deliver the new search intent to onNewIntent, without stacking duplicate home pages. */
         internal val HOME_LAUNCH_FLAGS: Int =
             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
 
-        /** 组装在虚拟屏拉起桌面页的 am start 命令。 */
+        /** Build the am start command that launches the home page on the virtual screen. */
         internal fun homeStartCommand(displayId: Int, component: String, search: Boolean, searchId: Int = 0): String {
             val flags = "0x${HOME_LAUNCH_FLAGS.toString(16)}"
             val extra = if (search) " --ez $EXTRA_SEARCH true --ei $EXTRA_SEARCH_ID $searchId" else ""
@@ -277,9 +277,9 @@ internal class SkydiveStage private constructor(
         }
 
         /**
-         * 执行一次「切到虚拟屏桌面」:
-         * - 非搜索模式只需唤起命令成功;
-         * - 搜索模式必须先登记带编号的等待者再唤起,等对应编号的聚焦就绪回调;超时、取消或关闭时明确返回失败。
+         * Perform one "switch to the virtual screen home page":
+         * - Non-search mode only needs the launch command to succeed;
+         * - Search mode must register a numbered waiter before launching, then wait for the focus-ready callback with the matching id; on timeout, cancellation or close, explicitly return failure.
          */
         internal suspend fun launchHome(
             search: Boolean,
@@ -300,7 +300,7 @@ internal class SkydiveStage private constructor(
         @Volatile var current: SkydiveStage? = null
             private set
 
-        /** 连内置助手、建屏、放上桌面页;助手没在运行返回 null。 */
+        /** Connect to the built-in assistant, create the screen, put the home page on it; returns null if the assistant isn't running. */
         suspend fun open(context: Context, homeActivity: String): SkydiveStage? {
             val app = context.applicationContext
             val shared = PhoneServices.of(app).sharedShell
@@ -317,7 +317,7 @@ internal class SkydiveStage private constructor(
                 }
                 SkydiveStage(app, shell, display, homeActivity).also { it.showHome() }
             } ?: return null
-            // 回到调用方再公布新屏,被取消的连接不能替换正在使用的屏。
+            // Publish the new screen only after returning to the caller; a cancelled connection must not replace the screen in use.
             current?.close()
             current = stage
             return stage
@@ -326,9 +326,9 @@ internal class SkydiveStage private constructor(
 }
 
 /**
- * 虚拟屏桌面搜索框聚焦等待闸门:
- * 每次搜索分配递增编号 [token],仅匹配同编号的 [notifyReady];
- * 超时、启动失败、协程取消、被新请求覆盖或舞台 [close] 时均立刻清理挂起等待者并明确返回失败。
+ * Virtual screen home search box focus wait gate:
+ * Each search is assigned an incrementing [token]; only a [notifyReady] with the same token matches;
+ * On timeout, launch failure, coroutine cancellation, being superseded by a new request, or stage [close], pending waiters are cleaned up immediately and failure is returned explicitly.
  */
 internal class SearchFocusGate(
     private val timeoutMs: Long = SkydiveStage.SEARCH_FOCUS_MS,

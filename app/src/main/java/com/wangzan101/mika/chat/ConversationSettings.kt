@@ -4,7 +4,7 @@ import com.wangzan101.mika.settings.ModelChoice
 
 /**
  *A session's own run settings, stored in `<id>.settings.json` of the session directory。
- * [main] 和 [effort] 在下一次任务生效，[autoRead] 在回答完成时生效。各项为 null 时跟随全局设置。
+ * [main] and [effort] take effect on the next task, [autoRead] takes effect when an answer completes. When a field is null, it follows the global setting.
  */
 data class ConversationSettings(
     val main: ModelChoice? = null,

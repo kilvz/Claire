@@ -16,7 +16,7 @@ import com.wangzan101.mika.core.screen.observation.Untrusted
 
 /**
  *The mini-application page is filled in with the value of the assignment goal (ask_mika's goal template). The original text of the template is written in the list and shown to the user when importing; what is filled in is given by the page.，
- *The user has not read it. It may be words copied from web pages or notifications. It cannot be regarded as the user's words.。
+ *The user has not read it. It may be words taken from web pages or notifications. It cannot be regarded as the user's words.。
  *
  *The objects saved and remembered are all original words: there is only a pair of invisible marks before and after each value ([OPEN]...[CLOSE], Unicode's invisible format characters, which do not occupy space on the interface)，
  *Bubbles, titles, task records, memories, routes, interruption prompts... everyone who reads can see the original words, and new readers will not miss the mark.。
@@ -40,7 +40,7 @@ object PageValues {
 
     /**
      *A paragraph of words is cut into: the user's words (template original text), the value filled in on the page, and the wrapped untrusted blocks.。
-     *The mark of being alone is that Mika cut off a pair when she cut off the words herself (the above part of the dialogue, intention judgment, and ending judgment are cut by token, and the task memory is cut by the number of words...)：
+     *The mark of being alone is that Claire cut off a pair when she cut off the words herself (the above part of the dialogue, intention judgment, and ending judgment are cut by token, and the task memory is cut by the number of words...)：
      *The beginning of a single order counts everything after it until the end of this paragraph as a value, and the end of a single order counts everything from the beginning of this paragraph to it as a value. I would rather pack a little more (the extra is just treated as data)，
      *If the remaining half value is not used as the user; the truncation places are the same, so there is no need to fill them in one by one.。
      */
@@ -113,7 +113,7 @@ object PageValues {
     /**
      *Search by original words, change in marked words: compare, find numbers, find specific value codes, only recognize original words (marks before and after the value will cut a string of words)，
      *When the changed words are handed over to the model, the page should still be marked. [spans] is the subscript range in [plain] (non-overlapping)。
-     *[ours] is true: Mika's own words (placeholders, slots) are replaced, and the page value is not counted; false: if the page value is encountered in the paragraph, the entire paragraph that is replaced is counted (prefer to include more)。
+     *[ours] is true: Claire's own words (placeholders, slots) are replaced, and the page value is not counted; false: if the page value is encountered in the paragraph, the entire paragraph that is replaced is counted (prefer to include more)。
      *Return the same without changing anything; replace the unmarked words directly as they are.。
      */
     fun replaceSpans(text: String, spans: List<Pair<IntRange, String>>, ours: Boolean = false): String {

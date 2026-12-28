@@ -42,7 +42,7 @@ internal object RateLimitGovernor {
         }
     }
 
-    /** 这个 key 的冷却还剩多少毫秒；不在冷却为 0。 */
+    /** How many milliseconds of cooldown remain for this key; 0 if not in cooldown. */
     fun remainingMs(providerKey: String): Long =
         states[providerKey]?.let { (it.cooldownUntilMs - nowMs()).coerceAtLeast(0) } ?: 0L
 

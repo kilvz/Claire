@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 /** The phase of a task as the front desk sees it. */
 enum class DeskTaskPhase { Running, Queued, NeedsYou, Done, Failed, Cancelled }
 
-/** 一件任务走过的一步。实际做过的动作带上所在轮次 [actionStep],失败时 [text] 里有原因。 */
+/** One step a task has gone through. Actions actually performed carry their turn [actionStep]; on failure [text] holds the reason. */
 data class DeskStep(val text: String, val atMs: Long, val failed: Boolean = false, val actionStep: Int? = null)
 
 /**
@@ -30,9 +30,9 @@ data class DeskStep(val text: String, val atMs: Long, val failed: Boolean = fals
 data class DeskNeed(val prompt: String?, val options: List<String>? = null, val action: ActionKind? = null)
 
 /**
- * 前台列出的一件任务:[line] 是当前一句话,[position] 是排队时排第几(从 1 起)。
+ * A task listed by the front desk: [line] is the current one-liner, [position] is its place in the queue (starting from 1).
  * [goal] is the original words given to the background; [startedAt] when it started (null while queued); [steps] every step so far
- * (一步不丢,最新的在最后);[need] 是要你处理时在等你做的事;[updatedAt] 是最近一次有变化的时刻。
+ * (no step is dropped, newest last); [need] is what waits for you when you need to act; [updatedAt] is the last time anything changed.
  */
 data class DeskTaskView(
     val taskId: String,
@@ -47,7 +47,7 @@ data class DeskTaskView(
     val updatedAt: Long = 0L,
     /** The conversation holding the phone while this task waits for a seat: tapping the row jumps there; null when not waiting for a seat. */
     val jumpTo: String? = null,
-    /** 卡片只列实际做过的事;任务板的 [steps] 还包含任务自己报的进度和提问。 */
+    /** The card lists only what was actually done; the task board's [steps] also include progress and questions the task reported itself. */
     val actions: List<DeskStep> = emptyList(),
 )
 
@@ -132,14 +132,14 @@ class FrontDesk(
             var previous: TaskState? = if (report) null else current
             // Only say "started" for tasks that were queued: one dispatched and already running was reported in the dispatch result, so saying it again repeats itself.
             var queued = phaseOf(taskId, current) == DeskTaskPhase.Queued
-            // 等登记、还没做过事时也照常收状态。收到终态就停止跟这次运行的两个流。
+            // Keep collecting state while waiting for registration and before any action. Stop following both streams of this run once a terminal state arrives.
             val activity = tasks.actions(taskId).onStart { emit(emptyList()) }.distinctUntilChanged()
             val updates = states.combine(activity) { state, steps -> state to steps }
             updates.transformWhile { emit(it); it.first !is TaskState.Terminal }.collect { (next, actions) ->
                 val classified = DeskEvents.classify(taskId, previous, next)
                 updateView(taskId, title, next, previous, actions)
                 previous = next
-                // 停下、没办成:等任务把交代写好,一起带回这条聊天(卡片上的终态已经先标出来了)
+                // Stopped or failed: wait for the task to write its closing note and bring it back to this chat (the card already shows the terminal state)
                 val event = when (classified) {
                     is DeskEvent.Cancelled -> classified.copy(note = tasks.closingNote(taskId, TaskState.Cancelled)?.trim()?.ifBlank { null })
                     is DeskEvent.Failed -> classified.copy(progress = (next as? TaskState.Terminal)?.let { tasks.closingNote(taskId, it) }?.trim()?.ifBlank { null })
@@ -168,7 +168,7 @@ class FrontDesk(
             val phase = phaseOf(taskId, state)
             val old = list.firstOrNull { it.taskId == taskId }
             val moving = phase == DeskTaskPhase.Running || phase == DeskTaskPhase.NeedsYou
-            // 两个流先后不定:执行结果比同一轮的工具名具体,但不能盖过下一轮正在做的事。
+            // The two streams can arrive in either order: execution results are more specific than the same turn's tool names, but must not override what the next turn is doing.
             val added = actions.drop(old?.actions?.size ?: 0)
             val last = actions.lastOrNull()
             val line = when {
@@ -184,9 +184,9 @@ class FrontDesk(
             val report = history.lastOrNull()?.takeIf { it.actionStep == null }
             val recorded = when {
                 added.isEmpty() -> history
-                // 已经写下的当前进展仍然在最后,迟到的动作补在它之前。
+                // The current progress already written stays last; late actions are inserted before it.
                 report != null && report.text == line && line != last?.text -> history.dropLast(1) + added + report
-                // 刚报过的动作实际完成时只记一次,连续做的几个相同动作仍各自保留。
+                // An action just reported is recorded only once when it actually completes; several identical actions done in a row are still each kept.
                 report?.text == added.first().text -> history.dropLast(1) + added
                 else -> history + added
             }

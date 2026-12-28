@@ -61,8 +61,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 设置 › 关于 › 下载线路:镜像总开关、可拖动排序的镜像列表、增删改和「测试」,最底下恢复预设。
- * GitHub 官方固定排在列表最后一行,不能拖、不能删。检查更新和下载都按这里的顺序尝试。
+ * Settings › About › Download mirrors: master mirror switch, drag-to-reorder mirror list, add/edit/delete and "Test", with restore presets at the very bottom.
+ * The official GitHub mirror is pinned to the last row: it cannot be dragged or deleted. Update checks and downloads try mirrors in this order.
  */
 @Composable
 fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {

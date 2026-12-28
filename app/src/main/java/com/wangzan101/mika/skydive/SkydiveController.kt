@@ -27,29 +27,29 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 实时操控页背后的东西:登录、开虚拟屏([SkydiveStage])、连 Skydive([SkydiveLive])、停下 / 你接管 / 交还。
- * 进程里一份:用户去浏览器登录时页面不在前台,登录照样跑完;离开页面([leave])时屏和连接一起放掉。
+ * What sits behind the live control page: sign in, open a virtual screen ([SkydiveStage]), connect Skydive ([SkydiveLive]), stop / your takeover / hand back.
+ * One per process: when the user goes to the browser to sign in, the page is not in the foreground and sign-in still completes; on leaving the page ([leave]) the screen and connection are released together.
  */
 internal object SkydiveController {
     private const val TAG = "SkydiveController"
 
     enum class Phase { SignIn, SigningIn, NoPlan, NoPhone, Unsupported, Connecting, Live, Paused, Ended }
 
-    /** 为什么暂停:用户按的、一会儿没动静、Mika 退到后台(回来时自动续上)。 */
+    /** Why paused: user pressed it, idle for a while, Claire went to background (auto-resumes on return). */
     enum class PauseReason { Manual, Idle, Background }
 
-    /** 连着却这么久没动静(你没说话、没打字、没碰屏,它也没干活)就自动暂停:连着就在耗额度。 */
+    /** Connected but idle this long (you didn't speak, type or touch the screen, and it isn't working) auto-pauses: staying connected burns quota. */
     const val IDLE_PAUSE_MS = 120_000L
-    /** 麦克风音量超过这个算你在说话。 */
+    /** Mic level above this counts as you speaking. */
     private const val SPEAKING_LEVEL = 0.12f
-    /** 放出来的声音超过这个算 Skydive 在说话。 */
+    /** Played-back audio above this counts as Skydive talking. */
     const val SKYDIVE_TALKING = 0.04f
     val speakLevel get() = SkydiveWebRtc.speakLevel
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _phase = MutableStateFlow(Phase.SignIn)
     val phase: StateFlow<Phase> = _phase.asStateFlow()
-    /** 结束 / 登录失败时的一句原因。 */
+    /** One-line reason on end / sign-in failure. */
     private val _problem = MutableStateFlow<String?>(null)
     val problem: StateFlow<String?> = _problem.asStateFlow()
     private val _live = MutableStateFlow<SkydiveLive?>(null)
@@ -65,7 +65,7 @@ internal object SkydiveController {
     val pauseReason: StateFlow<PauseReason?> = _pauseReason.asStateFlow()
     @Volatile private var lastActivity = 0L
 
-    /** 有动静了(说话、打字、碰屏、它在干活):自动暂停从现在重新算。 */
+    /** Activity happened (speaking, typing, touching the screen, it is working): idle auto-pause restarts from now. */
     private fun touch() { lastActivity = System.currentTimeMillis() }
 
     private fun hasMicPermission(context: Context): Boolean =
@@ -78,13 +78,13 @@ internal object SkydiveController {
     }
 
     /**
-     * 暂停:断开 Skydive(画面不推、声音不传、不耗额度),虚拟屏和上面的 App 都留着,续上时还是原来的画面。
+     * Pause: disconnect Skydive (no video pushed, no audio sent, no quota burned); the virtual screen and its apps stay, and resuming shows the same screen.
      */
     fun pause(reason: PauseReason) {
         if (_phase.value != Phase.Live && _phase.value != Phase.Connecting) return
         _pauseReason.value = reason
         _phase.value = Phase.Paused
-        // 先停掉等连接结束的那段,再断开:不然它一看到连接结束就把页面换成「断开了」
+        // Stop the wait-for-disconnect job first, then disconnect: otherwise it swaps the page to "disconnected" as soon as the connection ends
         val job = connecting
         connecting = null
         job?.cancel()
@@ -94,21 +94,21 @@ internal object SkydiveController {
         _stage.value?.context?.let { SkydiveWebRtc.routeToSpeaker(it, false) }
     }
 
-    /** 续上:重新连 Skydive,虚拟屏还是原来那块。 */
+    /** Resume: reconnect Skydive, same virtual screen as before. */
     fun resume(context: Context) {
         if (_phase.value != Phase.Paused) return
         _pauseReason.value = null
         connect(context)
     }
 
-    /** Mika 退到后台:连着就暂停,回来自动续上。 */
+    /** Claire goes to background: pause if connected, auto-resume on return. */
     fun backgrounded() { if (_phase.value == Phase.Live || _phase.value == Phase.Connecting) pause(PauseReason.Background) }
 
     fun foregrounded(context: Context) { if (_phase.value == Phase.Paused && _pauseReason.value == PauseReason.Background) resume(context) }
 
     fun account(context: Context) = SkydiveAccountStore.get(context).account
 
-    /** 进页面:没登录先登录;手机操作从没设置过([phoneReady] 为假)直接说没设置好;否则开屏、连上。 */
+    /** Enter page: sign in first if not signed in; if phone control was never set up ([phoneReady] false) say it isn't set up; otherwise open the screen and connect. */
     fun enter(context: Context, phoneReady: Boolean = true) {
         val app = context.applicationContext
         if (signingIn?.isActive == true) return
@@ -144,7 +144,7 @@ internal object SkydiveController {
         }
     }
 
-    /** 登录页上的「取消」:不等浏览器那边了,本机回调随协程一起关掉。 */
+    /** "Cancel" on the sign-in page: stop waiting on the browser; the local callback is closed with the coroutine. */
     fun cancelSignIn() {
         signingIn?.cancel()
         signingIn = null
@@ -158,7 +158,7 @@ internal object SkydiveController {
         _phase.value = Phase.SignIn
     }
 
-    /** 开屏(还没有时)并连 Skydive;连不上按原因换到对应的页。 */
+    /** Open the splash screen (if not yet) and connect to Skydive; if it can't connect, switch to the page matching the reason. */
     fun connect(context: Context) {
         val app = context.applicationContext
         connecting?.cancel()
@@ -183,15 +183,15 @@ internal object SkydiveController {
             if (ok) {
                 SkydiveWebRtc.setSpeakerOn(voice.value)
                 SkydiveWebRtc.routeToSpeaker(app, true)
-                // 语音是主角:允许过麦克风就一进来就在听;没权限就保持关闭、不启底层录音
+                // Voice is the star: if mic permission is granted, start listening right away; otherwise keep it off and don't start underlying recording
                 val micOn = skydiveMicForConnect(hasMicPermission(app))
                 mic.value = micOn
                 SkydiveWebRtc.setMicOn(micOn)
                 _phase.value = Phase.Live
                 touch()
-                // 自动暂停:说话、它在干活都算有动静;等着你说的时候一阵没动静就断开
+                // Auto-pause: speaking and it working both count as activity; when it's waiting for you to speak and there's no activity for a while, disconnect
                 launch { SkydiveWebRtc.micLevel.collect { if (it > SPEAKING_LEVEL) touch() } }
-                // 它在说话也算有动静;第一次听到它出声记一笔(看它这个模式到底说不说话)
+                // Its speaking also counts as activity; record the first time we hear it (to see whether it actually speaks in this mode)
                 launch {
                     var heard = false
                     SkydiveWebRtc.speakLevel.collect {
@@ -211,7 +211,7 @@ internal object SkydiveController {
                         }
                     }
                 }
-                // 连接中途断了、服务端关了:页面换成「断开了」,给重新连接
+                // Connection dropped mid-way or the server closed: switch the page to "Disconnected" and offer reconnect
                 ended(live.state.first { it is SkydiveLive.State.Ended } as SkydiveLive.State.Ended, store)
             } else {
                 resetMic()
@@ -221,7 +221,7 @@ internal object SkydiveController {
     }
 
     private fun ended(s: SkydiveLive.State.Ended?, store: SkydiveAccountStore) {
-        // 暂停是我们自己断开的,不算出错
+        // Pause is our own disconnect, not an error
         if (_phase.value == Phase.Paused) return
         resetMic()
         MikaLog.w(TAG, "skydive ended: ${s?.end} ${s?.detail?.takeWhole(120)}")
@@ -232,17 +232,17 @@ internal object SkydiveController {
         }
     }
 
-    /** 用户最近说(打)的一句,舞台下沿的字幕大字写它。 */
+    /** The last sentence the user said (typed); the big subtitle at the bottom of the stage shows it. */
     private val _lastSaid = MutableStateFlow("")
     val lastSaid: StateFlow<String> = _lastSaid.asStateFlow()
     val micLevel get() = SkydiveWebRtc.micLevel
 
-    /** 手机上装着的 App(包名 → 名字),找「话里点了哪个 App」用;第一次用时读一遍。 */
+    /** Apps installed on the phone (package name → name), used to find "which app was mentioned"; read once on first use. */
     @Volatile private var labels: List<Pair<String, String>>? = null
 
     /**
-     * 说一句。话里提到了手机上装着的 App 时,把它的准确名字附上;开不开、开哪个由 Skydive 按意思决定,
-     * 它用 Cmd+空格 搜名字、回车就能打开。
+     * Say a sentence. When the sentence mentions an app installed on the phone, attach its exact name; whether to open it and which one is decided by Skydive by meaning,
+     * it searches the name with Cmd+Space and presses Enter to open.
      */
     fun say(text: String) {
         touch()
@@ -262,7 +262,7 @@ internal object SkydiveController {
         val pm = context.packageManager
         val intent = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
         val en = android.content.res.Configuration(context.resources.configuration).apply { setLocale(java.util.Locale.ENGLISH) }
-        // 中文名、英文名各一条:话里说「微信」「WeChat」都认得出
+        // One entry each for the Chinese name and the English name: both the Chinese word for WeChat and "WeChat" in the sentence are recognized
         return pm.queryIntentActivities(intent, 0).filter { it.activityInfo.packageName != context.packageName }
             .distinctBy { it.activityInfo.packageName }
             .flatMap { ri ->
@@ -273,7 +273,7 @@ internal object SkydiveController {
     }
     fun stop() { _live.value?.stop() }
 
-    /** 用户碰了屏:Skydive 暂停,点或划照样落到屏上。 */
+    /** The user touched the screen: Skydive pauses, and taps or swipes still land on the screen. */
     fun userTap(nx: Float, ny: Float) {
         touch()
         val stage = _stage.value ?: return
@@ -290,7 +290,7 @@ internal object SkydiveController {
 
     fun giveBack() { _lastSaid.value = ""; _live.value?.resume(tr(R.string.skydive_resume_note)) }
 
-    /** 刚点了喇叭:true = 打开了,false = 静音了;两秒后清掉(屏下那行短暂写一句)。 */
+    /** Speaker just tapped: true = turned on, false = muted; cleared after two seconds (the line under the screen briefly shows a note). */
     private val _soundNote = MutableStateFlow<Boolean?>(null)
     val soundNote: StateFlow<Boolean?> = _soundNote.asStateFlow()
     private var soundNoteJob: Job? = null
@@ -317,7 +317,7 @@ internal object SkydiveController {
         if (_phase.value == Phase.Live) connect(context)
     }
 
-    /** 离开页面:断开、放掉屏。登录还在跑时留着(用户在浏览器里)。 */
+    /** Leave the page: disconnect and release the screen. Keep it if sign-in is still running (the user is in the browser). */
     fun leave() {
         closeSession()
         if (signingIn?.isActive != true) _phase.value = Phase.SignIn
@@ -336,12 +336,12 @@ internal object SkydiveController {
     }
 }
 
-/** 实时操控建连时是否允许开启底层录音采集:只有已授予 RECORD_AUDIO 权限才开。 */
+/** Whether low-level audio recording capture may be enabled when the live control connection is established: only when RECORD_AUDIO permission is granted. */
 internal fun skydiveMicForConnect(recordAudioGranted: Boolean): Boolean = recordAudioGranted
 
 /**
- * 实时操控切换麦克风后的目标状态(返回 null 表示忽略此次切换):
- * 关麦随时生效;开麦要求当前处于 [SkydiveController.Phase.Live] 且已授予 RECORD_AUDIO 权限。
+ * Target state after toggling the microphone in live control (returning null means ignore this toggle):
+ * Muting takes effect at any time; unmuting requires currently being in [SkydiveController.Phase.Live] and having been granted RECORD_AUDIO permission.
  */
 internal fun skydiveMicAfterToggle(
     requested: Boolean,

@@ -91,7 +91,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** 分组小标题:13 / 500,辅助文字色。往里缩 16,和卡片里的图标、文字起点对齐(不停在卡片外沿)。 */
+/** Group subheading: 13 / 500, secondary text color. Indented 16 inward to align with the icon and text start inside cards (not at the card's outer edge). */
 @Composable
 fun GroupLabel(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.padding(start = 16.dp, top = 6.dp, bottom = 8.dp), style = MikaType.Label, color = MikaTheme.colors.ink3)
@@ -106,7 +106,7 @@ fun FooterNote(text: String, modifier: Modifier = Modifier, color: Color = Color
     )
 }
 
-/** 一行摘要 + 可展开的「详情」:默认只显示 [summary](可以为空,只留「详情」),点「详情」展开 [detail] 全文。间距由调用方用 [modifier] 给。 */
+/** One-line summary + expandable "Details": by default only [summary] shows (may be empty, leaving just "Details"); tapping "Details" expands the full [detail]. Spacing is supplied by the caller via [modifier]. */
 @Composable
 fun DetailNote(summary: String, detail: String, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -286,7 +286,7 @@ private fun FoldExpandPill(expanded: Boolean, reduceMotion: Boolean) {
     }
 }
 
-/** 图标块的底色和图形色。默认中性;只有状态才上色。[Accent] 是「添加」这类动作行,也用黑白,不用强调色。 */
+/** Background and glyph color of the icon tile. Neutral by default; only statuses get color. [Accent] is for action rows like "Add", also black and white, no accent color. */
 enum class TileTone {
     Neutral, Accent, Ok, Warn, Bad;
 
@@ -309,7 +309,7 @@ fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Neutral, brandTile: Co
     // Plain list: draw the icon directly with no backing block; the placeholder width stays the same so dividers and text still line up
     if (brandTile == null && LocalPlainList.current) {
         Box(Modifier.size(MikaSize.Tile), contentAlignment = Alignment.Center) {
-            // 图标比标题浅一档:先看到字,图标只是帮着认
+            // Icon is one step lighter than the title: text is seen first, the icon only helps recognition
             Icon(icon, null, Modifier.size(22.dp), tint = if (tone == TileTone.Neutral || tone == TileTone.Ok) MikaTheme.colors.ink2 else fg)
         }
         return
@@ -322,7 +322,7 @@ fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Neutral, brandTile: Co
 /** Divider between rows, drawn from [start] to the right edge; the first row of a group ([first]) gets none. */
 private fun Modifier.topHairline(first: Boolean, start: Dp, color: Color): Modifier = topHairline(first, color) { start }
 
-/** 起点在绘制时才定的分隔线(起点跟着所在组在测量后才定的图标去留走)。 */
+/** Divider whose start is decided at draw time (the start follows whether the group's icon is kept, decided after measurement). */
 private fun Modifier.topHairline(first: Boolean, color: Color, start: () -> Dp): Modifier =
     if (first) this
     else drawBehind {
@@ -330,7 +330,7 @@ private fun Modifier.topHairline(first: Boolean, color: Color, start: () -> Dp):
         drawLine(color, Offset(start().toPx(), y), Offset(size.width, y), strokeWidth = 0.5.dp.toPx())
     }
 
-/** [shown] 为假时这块不占地方、不画。在测量时读,所在组按各行定的结果第一帧就生效。 */
+/** When [shown] is false this block takes no space and draws nothing. Read at measurement time, so the group's per-row decision takes effect on the first frame. */
 private fun Modifier.collapsedUnless(shown: () -> Boolean): Modifier = layout { measurable, constraints ->
     if (!shown()) layout(0, 0) {}
     else {
@@ -365,13 +365,13 @@ fun ListRow(
     titleMaxLines: Int = Int.MAX_VALUE,
     /** The note explaining what this row is: in the plain list it moves below the card as a footnote; elsewhere it stays under the title as before. */
     note: String? = null,
-    /** 标题后面的小标签(如接入方式「远程」「USB」);标题长了省略标题,标签留着。 */
+    /** Small tag after the title (e.g. access method "Remote", "USB"); if the title is long, the title is ellipsized and the tag stays. */
     titleTag: String? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val c = MikaTheme.colors
     val noteInCard = rememberCardNote(title, note)
-    // 所在组让不让画图标在测量时才定(见 rememberCardIcon),这里只管有没有图标
+    // Whether the group allows drawing the icon is decided at measurement time (see rememberCardIcon); here only whether there is an icon
     val iconShown = if (brandTile != null) AlwaysShowIcon else rememberCardIcon(icon)
     val sub = listOfNotNull(subtitle?.takeIf { it.isNotEmpty() }, note?.takeIf { !noteInCard && it.isNotEmpty() }).joinToString("\n").ifEmpty { null }
     RowSlots(
@@ -415,14 +415,14 @@ fun ListRow(
 /** Spacing between the icon block, title and row end within a row. */
 private val RowGap = 14.dp
 
-/** 两边都放不下时,行尾([ListRow] 的 trailing)最多占图标块以外宽度的比例。 */
+/** When neither side fits, the row end ([ListRow]'s trailing) takes at most this fraction of the width outside the icon block. */
 private const val TrailingMaxFraction = 0.52f
 
 /**
- * 一行里图标、标题、行尾怎么分宽度:标题和行尾各按自己要的宽度占,放得下就都不省略
- * (短标题旁边的长值,如「0.1.62 可更新」,不再被一刀切的比例截断);
- * 两边加起来放不下时,行尾最多占 [TrailingMaxFraction],标题拿剩下的 —— 省略的是行尾的值,标题不被挤没。
- * 行尾没内容时整块不占地方,标题一直排到行尾。各块纵向居中,一次测量,不用子组合。
+ * How icon, title and trailing content split the width in one row: title and trailing each take the width they need, and if it fits neither is ellipsized
+ * (a long value next to a short title, like "0.1.62 update available", is no longer cut off by a one-size-fits-all ratio);
+ * when both together don't fit, the trailing takes at most [TrailingMaxFraction] and the title gets the rest — it's the trailing value that gets ellipsized, the title is never squeezed out.
+ * When the trailing has no content it takes no space at all and the title runs all the way to the end. Each block is vertically centered, measured once, no subcomposition.
  */
 @Composable
 private fun RowSlots(
@@ -445,7 +445,7 @@ private fun RowSlots(
             val trailNeed = trailItem?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
             val gapW = if (trailNeed > 0) gapPx else 0
             val titleNeed = titleItem.maxIntrinsicWidth(Constraints.Infinity)
-            // 放得下就按需要给;放不下时,标题要的少就把剩下的都给行尾,否则行尾退到比例上限
+            // If it fits, give each what it needs; if not, a modest title hands the rest to the trailing, otherwise the trailing falls back to the ratio cap
             val cap = ((avail * TrailingMaxFraction).roundToInt() - gapW).coerceAtLeast(0)
             val spare = (avail - gapW - titleNeed).coerceAtLeast(0)
             trailP = trailItem?.measure(loose.copy(maxWidth = trailNeed.coerceAtMost(maxOf(cap, spare))))
@@ -493,9 +493,9 @@ fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier:
 }
 
 /**
- * 行尾的小箭头:点进去还有一页。比行尾的值再淡一档,一页几十个箭头不抢眼。
- * 图形只占 16dp 图标中间一小条,左边本来就空着:往左让出 [ChevronTuck] 的位置,值和箭头之间不再空一大截,
- * 箭头自己的位置不动。
+ * The small arrow at the row's end: tapping it opens another page. One shade fainter than the trailing value, so dozens of arrows on a page don't draw attention.
+ * The glyph only occupies a thin strip in the middle of the 16dp icon, with empty space on its left: shift left by [ChevronTuck] so there's no big gap between value and arrow,
+ * while the arrow itself stays in place.
  */
 @Composable
 fun RowChevron() {

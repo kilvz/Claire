@@ -60,14 +60,14 @@ data class TriggerDefinition(
     val miniappId: String? = null,
     /**Same as above: the id of the data source.*/
     val miniappFeed: String? = null,
-    /** 在消息渠道里建的计划:建它的渠道和主人;每次到点的结果、提醒发回这里。手机上建的为 null。 */
+    /** A schedule created in a message channel: the channel and owner that created it; each due result and reminder is sent back here. null if created on the phone. */
     val channelPeer: com.wangzan101.mika.core.run.ChannelPeer? = null,
     /**
-     * [calendarZone] 跟不跟设备时区走:定下时区时判一次存下来(见 [TriggerSpec.withZoneFollowing]),时区变化时以它为准。
-     * null 是旧数据没存过,第一次时区变化时由 [TriggerEngine.rezone] 按旧猜法定下。
+     * Whether [calendarZone] follows the device time zone: decided once and stored when the zone is set (see [TriggerSpec.withZoneFollowing]); on zone change this wins.
+     * null means old data never stored it; on the first zone change [TriggerEngine.rezone] decides it with the old guess.
      */
     val followsDevice: Boolean? = null,
-    /** 同上,管自定义执行时段的 [executionWindowZone]。 */
+    /** Same as above, for the custom execution window's [executionWindowZone]. */
     val executionWindowFollowsDevice: Boolean? = null,
 ) {
     init {
@@ -90,7 +90,7 @@ data class TriggerDefinition(
         else nextExecutionWindowAt(executionWindows, executionWindowZone!!, atMs)
 }
 
-/** 对照编辑器规范化后的钟点、时区和星期。 */
+/** Compare against the editor's normalized clock times, time zone and weekdays. */
 internal fun TriggerDefinition.matchesCalendarRule(clocks: List<String>, zone: String, days: List<Int>): Boolean =
     calendarTime != null && calendarDays.distinct().sorted() == days && runCatching {
         ZoneId.of(calendarZone).id == zone && normalizedCalendarTimes(calendarClocks()) == clocks
@@ -167,8 +167,8 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
     @Synchronized override fun upsert(trigger: TriggerDefinition) { triggers[trigger.id] = trigger.storable() }
 
     /**
-     * 保存编辑([edited]:配置换新,运行状态留着)并终止旧条件检查的派发资格；已经开始的动作继续收尾。
-     * 返回存下的计划;计划已不在时为 null。
+     * Save the edit ([edited]: config replaced, run state kept) and revoke the old condition check's dispatch eligibility; actions already started finish up.
+     * Returns the stored schedule; null if the schedule is gone.
      */
     @Synchronized fun edit(id: String, edit: TriggerEdit): TriggerDefinition? {
         val previous = triggers[id] ?: return null
@@ -289,7 +289,7 @@ fun normalizedCalendarTimes(times: List<String>): List<String> {
 
 /**
  *When modifying the next time, the calendar plan will replace the moved hour (the hour corresponding to the current next time) with the new hour, and keep the other hours.;
- * 对不上任何钟点时,只有一个钟点就换掉它,有多个就都保留、加上新钟点。
+ * When it matches no hour: if there is only one hour, replace it; if there are several, keep them all and add the new hour.
  */
 fun TriggerDefinition.rescheduleEdit(nextAtMs: Long): TriggerEdit {
     val local = calendarZone?.let { zone ->
@@ -308,7 +308,7 @@ fun TriggerDefinition.rescheduleEdit(nextAtMs: Long): TriggerEdit {
     return TriggerEdit(spec.copy(calendarTime = times.firstOrNull(), calendarTimes = times), startAtMs = nextAtMs)
 }
 
-/** 改时间后的计划;开关的规则和其他编辑一样,见 [edited]。保存与预览共用这份转换。 */
+/** Plan after rescheduling; the enabled rule is the same as other edits, see [edited]. Saving and preview share this conversion. */
 fun TriggerDefinition.rescheduledTo(nextAtMs: Long, windows: List<TriggerWindow>): TriggerDefinition =
     edited(rescheduleEdit(nextAtMs), windows)
 
@@ -369,7 +369,7 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
 
     /**
      * Pause or resume [id]; when there is no such plan, or the plan to resume already has its current slot on the ledger ([slotTaken], a claimed one-shot plan), nothing changes and false is returned:
-     * 恢复了也不会再跑,要再跑用改时间(会重新打开,见 [edited])或立即执行(计划页对这种计划也不给开关)。
+     * Resuming won't run it again; to run it again use reschedule (which re-enables it, see [edited]) or run now (the plan page offers no toggle for such plans either).
      */
     fun setEnabled(id: String, enabled: Boolean, nowMs: Long): Boolean {
         val trigger = store.get(id) ?: return false
@@ -386,9 +386,9 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
     }
 
     /**
-     * 时区变化后,跟随设备的当地钟点与自定义执行时段重算到新时区;钉在某个时区的不动。
-     * 跟不跟以存的为准([TriggerDefinition.followsDevice]);旧数据没存过的,这里按原来的猜法定一次
-     * (时区等于旧设备时区 [fromZone] 就算跟随)并存下。暂停的计划钟点先不搬,恢复后的下一次时区变化再跟上。
+     * After a time zone change, local hours that follow the device and custom execution windows are recomputed to the new zone; ones pinned to a zone stay put.
+     * Whether it follows is taken from what's stored ([TriggerDefinition.followsDevice]); for old data that never stored it, decide once here with the original guess
+     * (a zone equal to the old device zone [fromZone] counts as following) and store it. Paused plans' hours aren't moved yet; they catch up on the next time zone change after resuming.
      */
     fun rezone(nowMs: Long, fromZone: String, toZone: ZoneId) {
         if (fromZone == toZone.id) return
@@ -424,6 +424,6 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
     }
 }
 
-/** 计划会一直留着、每次到点都用:渠道那一方只记是谁,不记建计划那条消息的回复位置(见 [com.wangzan101.mika.core.run.ChannelPeer.replyReference])。 */
+/** Scheduled tasks persist and are used every time they fire: the channel side only records who it is, not the reply location of the message that created the schedule (see [com.wangzan101.mika.core.run.ChannelPeer.replyReference]). */
 private fun TriggerDefinition.storable(): TriggerDefinition =
     if (channelPeer?.replyReference == null) this else copy(channelPeer = channelPeer.withoutReplyReference())

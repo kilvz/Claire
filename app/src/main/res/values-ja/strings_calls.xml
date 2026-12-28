@@ -136,7 +136,7 @@
     <string name="calls_closing_line">そろそろお時間ですので、このあたりで失礼いたします。</string>
     <string name="calls_audio_probe_ready">音声経路の準備は整っています</string>
     <string name="calls_audio_probe_unavailable">内蔵ヘルパーが通話音声を検出できませんでした</string>
-    <string name="calls_audio_needs_shell">通話音声は shell として動作する必要がありますが、ヘルパーが root として動作しています。Shizuku は root ではなくワイヤレスデバッグで起動するか、Mika の「接続方法」を「ワイヤレスデバッグ」に変更してください。</string>
+    <string name="calls_audio_needs_shell">通話音声は shell として動作する必要がありますが、ヘルパーが root として動作しています。Shizuku は root ではなくワイヤレスデバッグで起動するか、Claire の「接続方法」を「ワイヤレスデバッグ」に変更してください。</string>
     <string name="calls_history_summary_updated">要約を更新しました</string>
     <string name="calls_voice_briefing_left_foreground">フォアグラウンドを離れたため発信しませんでした</string>
     <string name="calls_voice_briefing_greeting">この電話でお願いしたい用件を教えてください。お聞きしています。</string>
@@ -157,7 +157,7 @@
     <string name="calls_audio_conflict_hint_xiaomi">Xiaomi・Redmi・POCO の端末：電話アプリの設定で、通話の自動録音と AI 通話アシスタント（Xiao Ai 通話）をオフにしてください。</string>
     <string name="calls_voice_openai_key">OpenAI API キー</string>
     <string name="calls_audio_check_title">双方の声は聞こえましたか？</string>
-    <string name="calls_audio_check_text">さきほどの AI 通話で、Mika と相手はお互いの声が聞こえていましたか？通話記録で確認できます。</string>
+    <string name="calls_audio_check_text">さきほどの AI 通話で、Claire と相手はお互いの声が聞こえていましたか？通話記録で確認できます。</string>
     <string name="calls_audio_check_ok">正常</string>
     <string name="calls_audio_check_bad">異常あり</string>
     <string name="calls_audio_check_off">自動応答をオフにしました。「%1$s」で別の方法を選んでから、もう一度オンにしてください。</string>

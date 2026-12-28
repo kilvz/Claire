@@ -18,7 +18,7 @@ class DeskLedger {
     @Synchronized
     fun get(taskId: String): DeskTaskEntry? = entries.firstOrNull { it.taskId == taskId }
 
-    /** [since] 及之后派过的、原话相同(忽略首尾空白)的最近一件;没有时为 null。 */
+    /** The most recent task dispatched at or after [since] with the same words (ignoring leading/trailing whitespace); null if none. */
     @Synchronized
     fun find(words: String, since: Long): DeskTaskEntry? {
         val key = words.trim()

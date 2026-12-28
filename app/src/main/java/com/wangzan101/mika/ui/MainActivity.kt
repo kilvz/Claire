@@ -265,7 +265,7 @@ class MainActivity : ComponentActivity() {
         takeDraftText(intent)
     }
 
-    /**Elsewhere ("Ask Mika" in the mini application), you need to open a new conversation and prefill the input box: follow the same path as the shared text, and replace the intent after processing.*/
+    /**Elsewhere ("Ask Claire" in the mini application), you need to open a new conversation and prefill the input box: follow the same path as the shared text, and replace the intent after processing.*/
     private fun takeDraftText(intent: Intent) {
         val text = intent.getStringExtra(EXTRA_DRAFT_TEXT)?.takeIf { it.isNotBlank() } ?: return
         requestedSharedDraft = SharedDraftRequest(SharedDraft("", text), ++shareSerial, inCurrentConversation = false)
@@ -494,10 +494,10 @@ internal fun openInSystemBrowser(context: Context, url: String) {
     }
 }
 
-/** GitHub 安卓 App 的包名。 */
+/** Package name of the GitHub Android app. */
 private const val GITHUB_APP_PACKAGE = "com.github.android"
 
-/** 打开 GitHub 链接:装了 GitHub App 就跳 App(点 Star 更顺手),没装或打不开才退回内置浏览器。 */
+/** Open a GitHub link: if the GitHub app is installed, jump to the app (easier to tap Star); only fall back to the built-in browser if it's not installed or can't open it. */
 internal fun openGitHub(context: Context, url: String) {
     if (context.packageManager.getLaunchIntentForPackage(GITHUB_APP_PACKAGE) != null) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
@@ -509,7 +509,7 @@ internal fun openGitHub(context: Context, url: String) {
             context.startActivity(intent)
             return
         } catch (_: ActivityNotFoundException) {
-            // 装了但这一版认不了这个链接,退回内置浏览器
+            // Installed, but this version can't handle the link; fall back to the built-in browser
         }
     }
     openInBrowser(context, url)
@@ -557,27 +557,27 @@ private fun MikaRoot(
     var setupRepair by rememberSaveable { mutableStateOf(false) }
     // Which onboarding step is in progress; null when not in the onboarding flow. The model setup page returns to wherever it came from
     var onboarding by rememberSaveable { mutableStateOf<OnboardingStep?>(null) }
-    // 升级后第一次打开弹「求 Star」;点过 Star 或看过了就不再弹
+    // Show the "Star us" prompt on first launch after an upgrade; don't show it again once Star has been tapped or it's been seen
     var starPrompt by remember { mutableStateOf(false) }
-    // 点「去 GitHub」后先收起弹窗,等用户回到对话页再弹最后一次
+    // After tapping "Go to GitHub", dismiss the dialog first and show it one last time when the user returns to the conversation page
     var starAwaitingReturn by remember { mutableStateOf(false) }
-    // 走内置浏览器:从浏览器返回对话页(导航变回 Chat)就重弹一次
+    // Built-in browser path: re-show once when returning from the browser to the conversation page (nav goes back to Chat)
     LaunchedEffect(nav.current) {
         if (starAwaitingReturn && nav.current == Route.Chat) {
             starPrompt = true
             starAwaitingReturn = false
         }
     }
-    // 跳外部 GitHub App:切回 Mika、且已在对话页就重弹一次
+    // External GitHub app path: re-show once when switching back to Claire and already on the conversation page
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (starAwaitingReturn && nav.current == Route.Chat) {
             starPrompt = true
             starAwaitingReturn = false
         }
     }
-    // 别处要直接打开的设置子页(手机操作、侧栏的常用任务);设置页接手后清空
+    // Settings subpage to open directly from elsewhere (phone ops, sidebar's frequent tasks); cleared once the settings page takes over
     var settingsOpen by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
-    // 打开时要亮出的那一行(SettingsFocusKey);随 settingsOpen 一起交给设置页
+    // The row to highlight on open (SettingsFocusKey); handed to the settings page along with settingsOpen
     var settingsFocus by rememberSaveable { mutableStateOf<String?>(null) }
     val onFix: (Fix) -> Unit = { fix ->
         when (fix) {
@@ -586,7 +586,7 @@ private fun MikaRoot(
                 setupRepair = fix == Fix.RepairPhoneHelper
                 nav.push(Route.PhoneSetup)
             }
-            // Shizuku 没装、没授权:去手机操作页,Shizuku 那一行就在连接方式里
+            // Shizuku not installed or not authorized: go to the phone ops page; the Shizuku row is under connection method
             Fix.OpenPhoneHelper -> {
                 settingsOpen = SettingsPage.PhoneOps
                 nav.push(Route.Settings)
@@ -676,7 +676,7 @@ private fun MikaRoot(
             nav.bringToTop(Route.Calls)
         }
     }
-    // 求 Star:升级(版本号变大)才弹;第一次全新安装不弹,只记下当前版本
+    // Star prompt: only show on upgrade (version code increases); not on first fresh install, just record the current version
     LaunchedEffect(Unit) {
         val state = StarPromptState(context)
         val current = BuildConfig.VERSION_CODE
@@ -737,7 +737,7 @@ private fun MikaRoot(
         app.selfUi.consumed(r.id)
     }
     val release = remember { Build.VERSION.RELEASE }
-    // 结果卡片上点了「看看」、或系统分享来技能文件:打开技能页
+    // Tapped "View" on a result card, or a skill file shared from the system: open the skills page
     val memoryRuntime = remember { MemoryRuntime.of(context) }
     val phoneSetup = remember { PhoneServices.of(context).setupPrompt }
     val openMemory by memoryRuntime.openRequest.collectAsState()
@@ -776,7 +776,7 @@ private fun MikaRoot(
     BackHandler(enabled = nav.canGoBack) { nav.back() }
     val back: () -> Unit = { nav.back() }
     // Pages keep their list position and input content when leaving the composition tree: pages still in the back stack restore as they were, popped pages discard it and start over next time;
-    // 对话页是根页面,一直留着
+    // The chat page is the root page and is always kept
     val screenStates = rememberPageStates(keep = { it == Route.Chat.name })
     val sidebarPage = nav.current in setOf(Route.Chat, Route.Plans, Route.Browser)
     // When the call page is not on top, an "In call · Back to call" bar at the top; the page underneath starts below it
@@ -794,7 +794,7 @@ private fun MikaRoot(
     //Global page change sets sliding push transition; all pages use route instead of nav.current: the old page is still rendering during the transition animation, and the face will change instantly when reading the real-time status
     NavSlide(nav.stack, depth = { it.size }, states = screenStates, pageKey = { it.last().name }) { stack ->
     val route = stack.last()
-    // 页面样式按 Route.style 统一套,各分支只画页面本身
+    // Page styling is applied uniformly via Route.style; each branch only draws the page itself
     RouteStyle(route.style) {
     when (route) {
         Route.PhoneSetup -> PhoneSetupScreen(status, setupRepair, onFix, onboarding = onboarding == OnboardingStep.Phone) {
@@ -915,7 +915,7 @@ private fun MikaRoot(
         }
         // Standalone pages entered from settings also use the simple list style
         Route.Models -> ModelsScreen(store, onBack = back, onOpenSpeech = { nav.push(Route.SpeechModel) }, onOpenVoice = { nav.push(Route.VoiceModel) }, onOpenImage = { nav.push(Route.ImageModel) }, onOpenVideo = { nav.push(Route.VideoModel) }, onOpenUsage = { nav.push(Route.Usage) }, onOpenVoiceCatalog = { nav.push(Route.VoiceServices) }, onOpenCallMode = { nav.push(Route.CallMode) },
-            // 网页搜索页在设置里:直接打开那一页,返回回到模型页
+            // Web search page lives in settings: open that page directly, back returns to the models page
             onOpenWebSearch = { settingsOpen = SettingsPage.WebSearch; nav.push(Route.Settings) })
         Route.VoiceModel -> VoiceModelScreen(store, onBack = back, onAsk = { ask ->
             com.wangzan101.mika.settings.ui.models.VendorDirectoryRequest.pending.value = ask
@@ -945,7 +945,7 @@ private fun MikaRoot(
         Route.Skydive -> com.wangzan101.mika.skydive.ui.SkydiveScreen(
             onBack = { nav.leave(Route.Skydive) },
             phoneHelper = status.builtinShell,
-            // 和对话页一样按助手此刻的状态挑:重连、去授权 Shizuku、打开无线调试或走设置引导
+            // Same as the conversation page, pick by the assistant's current state: reconnect, grant Shizuku, open wireless debugging, or go through the settings guide
             onPhoneSetup = {
                 onFix(com.wangzan101.mika.settings.ui.StatusCopy.directFix(com.wangzan101.mika.settings.Problem.PhoneHelper(status.builtinShell)) ?: Fix.OpenPhoneSetup)
             },
@@ -1008,7 +1008,7 @@ private fun MikaRoot(
                     onTeach = { app.teach.prefill(""); nav.push(Route.Teach) },
                 )
             } ?: run {
-                // 数据还没读完时也先画页面骨架,让它跟着换页动效滑入。
+                // Draw the page skeleton even before data finishes loading, so it slides in with the page transition animation.
                 BackHandler(onBack = closeMemory)
                 val title = when {
                     part == MemoryPart.Memory -> R.string.memory_memory
@@ -1062,7 +1062,7 @@ private fun MikaRoot(
     }
         }
         val permanent = LocalAdaptiveLayout.current.hasNavigation
-        // 侧栏「更新」按钮打开的新版说明:弹在侧栏上面,关掉还回到侧栏
+        // The "What's New" sheet opened by the sidebar's "Update" button: shown above the sidebar, closing it returns to the sidebar
         var updateSheet by remember { mutableStateOf(false) }
         if (nav.current == Route.Chat || (permanent && sidebarPage)) {
             fun openFromSidebar(route: Route) {
@@ -1084,7 +1084,7 @@ private fun MikaRoot(
                 onReopened = nav::drawerReopened,
                 onRegularChat = nav::reset,
                 resetKey = nav.resetSerial,
-                // 个人助手开着才在侧栏露出入口(开关在设置「偏好」)
+                // Only show the entry in the sidebar when the personal assistant is on (toggle in Settings > Preferences)
                 onPlans = { openFromSidebar(Route.Plans) },
                 onMiniApps = { openFromSidebar(Route.MiniApps) },
                 onFiles = { filesFromDrawer = true; filesConversation = app.chat.ui.value.conversationId; openFromSidebar(Route.Files) },
@@ -1092,7 +1092,7 @@ private fun MikaRoot(
                 onBrowser = { openFromSidebar(Route.Browser) },
                 onTeach = { app.teach.prefill(""); openFromSidebar(Route.Teach) },
                 onCalls = { openFromSidebar(Route.Calls) },
-                // 和设置里那两行进的是同一页,在它上面返回就回到侧栏
+                // Opens the same page as those two rows in Settings; going back from it returns to the sidebar
                 onConnectAi = { settingsOpen = SettingsPage.ComputerAccess; openFromSidebar(Route.Settings) },
                 onChannels = { settingsOpen = SettingsPage.MessagingChannels; openFromSidebar(Route.Settings) },
                 frames = if (nav.current == Route.Chat) app.taskState.frames else null,
@@ -1122,7 +1122,7 @@ private fun MikaRoot(
     })
 
     //The backup and restoration are complete: the service provider, conversations and projects before importing are still in the process, and the restored data is already on the disk.
-    //Cover it at the top and leave only "Close Mika": no page can be reached without clicking it, and any further writing will not fall on the newly recovered file.
+    //Cover it at the top and leave only "Close Claire": no page can be reached without clicking it, and any further writing will not fall on the newly recovered file.
     val restored by BackupRestoreGate.restored.collectAsState()
     restored?.let { manifest ->
         BackupRestoredDialog(manifest, onCloseApp = { com.wangzan101.mika.MikaRestart.closeForRestore(context) })

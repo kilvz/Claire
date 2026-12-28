@@ -97,7 +97,7 @@ data class CapsuleInputs(
     val fullscreen: Boolean = false,
     /** How many notices the proactive feature judged worth reminding and the user has not seen in the reminder list yet (only the count, none of the notification text). */
     val notices: Int = 0,
-    /** The user's current open conversation in Mika (see [com.wangzan101.mika.chat.CurrentChat]); it is only viewed when [mikaInForeground] is used.*/
+    /** The user's current open conversation in Claire (see [com.wangzan101.mika.chat.CurrentChat]); it is only viewed when [mikaInForeground] is used.*/
     val viewing: String? = null,
 )
 
@@ -145,7 +145,7 @@ sealed interface CapsuleView {
 
 /**
  *The pure logic of the capsule: every time the input changes (or reaches [nextChangeAt]), call [update] to get what should be displayed at the moment. regulation:
- *- Not shown: the switch is off, accessibility services are not available, Mika's own interface is in the foreground, the screen is off or locked;
+ *- Not shown: the switch is off, accessibility services are not available, Claire's own interface is in the foreground, the screen is off or locked;
  * - Only the most important thing is displayed at a time, see [CapsuleKind] for priority; when there are multiple things, spell "N items in total", and those that need you to deal with will turn orange: "1 item needs to be dealt with by you · 2 items in total"」;
  *- Normally it is an icon: when running, etc., it only changes on the circle and corner mark, and it does not move after changing a step.;
  *- When there is something for you to deal with and the user has not seen it in the card, expand it into a capsule and stay there until the card is opened or the thing is no longer needed. You;
@@ -178,7 +178,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
     private val seen = HashSet<Mark>()
     /**
      * The results that have been completed and have not been viewed by the user, the most recently completed ones are listed first, with a maximum of [UNSEEN_KEEP] results: After the capsule stops and returns to another state, there will still be its "View Results" entrance in the sector.
-   * Tmake it when you have viewed the conversation in the card, opened the conversation in Mika ([viewed]), deleted the conversation ([forget]), or closed the capsule.。
+   * Tmake it when you have viewed the conversation in the card, opened the conversation in Claire ([viewed]), deleted the conversation ([forget]), or closed the capsule.。
      */
     private val unseenRuns = ArrayList<CapsuleRun>()
     /** The moment when the card is expanded; tasks that end while the card is expanded will not count down.*/
@@ -215,7 +215,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
             unseenRuns.add(0, it)
             while (unseenRuns.size > UNSEEN_KEEP) unseenRuns.removeAt(unseenRuns.lastIndex)
         }
-        // After closing the capsule: the remaining result entries will be cleared together; if you keep that dialogue open in Mika, you have seen it.
+        // After closing the capsule: the remaining result entries will be cleared together; if you keep that dialogue open in Claire, you have seen it.
         if (inputs.mode == CapsuleMode.Off) unseenRuns.clear()
         if (inputs.mikaInForeground) inputs.viewing?.let(::viewed)
         if (frozenSince == null) drop(ended.filterValues { now - it.at >= LINGER_MS }.keys)
@@ -248,7 +248,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         viewed(conversationId)
     }
 
-    /** The user has watched the conversation [conversationId] (it is unfolded in the card and opened in Mika): The result will no longer be entered. */
+    /** The user has watched the conversation [conversationId] (it is unfolded in the card and opened in Claire): The result will no longer be entered. */
     fun viewed(conversationId: String) {
         unseenRuns.removeAll { it.conversationId == conversationId }
     }

@@ -13,7 +13,7 @@ object ChatCopy {
     /** Which wording of a greeting this app launch shows, when a language gives several. */
     private val turn = (System.currentTimeMillis() % 9973).toInt()
 
-    /** 空对话的问候,按时段。译文可以用 `|` 分隔几种说法,每次启动只显示其中一种;见 [greetingVariant]。 */
+    /** Greeting for an empty conversation, by time of day. Translations may separate several variants with `|`, showing only one per launch; see [greetingVariant]. */
     fun greeting(hour: Int, turn: Int = this.turn): String = greetingVariant(
         when (hour) {
             in 5..10 -> tr(R.string.chat_greeting_morning)
@@ -37,7 +37,7 @@ object ChatCopy {
 
     val EMPTY_PROMPT get() = tr(R.string.chat_empty_prompt)
 
-    /** 内置示例的类型,决定示例前面用哪个图标。 */
+    /** Type of built-in example, decides which icon appears in front of the example. */
     enum class ExampleKind { Web, Follow, GroupChat, Share, Alarm, Schedule }
     data class Example(val kind: ExampleKind, val title: String, val prompt: String)
 
@@ -45,7 +45,7 @@ object ChatCopy {
     private fun chineseUi(): Boolean = uiLocale().language == "zh"
 
     /**
-     * 空对话问候下面排最前的推广,写死在这里,每次按当前界面语言取,点了填进去的也是当前语言。
+     * Promotions listed first under the empty-conversation greeting, hardcoded here, picked per current UI language each time, and what gets filled in on tap is also the current language.
      * Chinese: GitHub star, follow on Xiaohongshu, WeChat group summary; other languages: GitHub star, follow on X, share Claire with a friend.
      * Tasks the user added themselves are not here; they live in the composer's plus panel.
      */

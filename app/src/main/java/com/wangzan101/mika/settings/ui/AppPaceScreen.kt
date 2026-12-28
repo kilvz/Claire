@@ -64,7 +64,7 @@ import kotlinx.coroutines.sync.withLock
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
 
-/** 列表里的一个 App;[pace] 为 null 是跟随全局。 */
+/** One app in the list; [pace] null means follow global. */
 internal data class AppPaceItem(
     val packageName: String,
     val label: String,
@@ -72,8 +72,8 @@ internal data class AppPaceItem(
 )
 
 /**
- * 手机上装着的 App 分两组:进页面时已单独设置过的([pinned])在上,其余在下,都按名字排;
- * [query] 按名字或包名筛。没装的 App 即使在覆盖表里也不列(表里照旧留着,装上后就生效)。
+ * Apps installed on the phone are split into two groups: those already set individually on entering the page ([pinned]) on top, the rest below, both sorted by name;
+ * [query] filters by name or package name. Apps not installed are not listed even if in the override table (they stay in the table and take effect once installed).
  */
 internal fun appPaceGroups(
     installed: List<Pair<String, String>>,
@@ -90,8 +90,8 @@ internal fun appPaceGroups(
 }
 
 /**
- * 串行合并落盘:在 IO 线程写回覆盖表,不阻塞主线程;连续快速改动时只保留最新一份,
- * 且页面立刻返回时不会把最后一次保存中途取消。
+ * Serialized coalesced persistence: writes the override table back on an IO thread without blocking the main thread; rapid consecutive changes keep only the latest,
+ * and leaving the page immediately won't cancel the last save midway.
  */
 internal class AppPaceSaver(
     private val persist: (Map<String, OperatingPace>) -> Unit,
@@ -114,9 +114,9 @@ internal class AppPaceSaver(
 }
 
 /**
- * 设置 › 手机操作 › 操作节奏:上面是所有 App 的全局三档,下面按应用设置:列出手机上装着的 App(图标、名字、档位),点一行选
- * 跟随全局 / 快 / 标准 / 像人。单独设置过的在上面一组;内置 careful App 装了的话第一次打开时已是「像人」
- * (见 [FeatureFlags.appPaceOverrides])。分组按进来时定,改了不当场挪位置。
+ * Settings › Phone operation › Operating pace: the global three levels for all apps on top, per-app settings below: lists apps installed on the phone (icon, name, level), tap a row to pick
+ * follow global / fast / standard / human-like. Individually set ones are in the top group; if the built-in careful app is installed, it is already "human-like" on first open
+ * (see [FeatureFlags.appPaceOverrides]). Grouping is fixed on entry; changes don't move rows in place.
  */
 @Composable
 fun AppPaceScreen(
@@ -136,7 +136,7 @@ fun AppPaceScreen(
     var editing by remember { mutableStateOf<AppPaceItem?>(null) }
     val state = rememberLazyListState()
 
-    // 打开页面就并行读一次(没初始化过会把内置 careful App 预置进去);本机应用清单只本地用,不发给任何模型
+    // Read in parallel once on opening the page (if not initialized, the built-in careful app is preset); the local app list is used locally only and never sent to any model
     LaunchedEffect(flags) {
         val (loadedOverrides, loadedApps) = coroutineScope {
             val overridesDeferred = async(Dispatchers.IO) {
@@ -172,7 +172,7 @@ fun AppPaceScreen(
     val followName = stringResource(R.string.settings_pace_follow_global)
 
     LazyPage(stringResource(R.string.settings_pace), onBack, state) {
-        // 上面是所有 App 的全局档,下面按应用单独设;没单独设的跟着全局
+        // Global level for all apps on top, per-app settings below; apps without one follow global
         label("global") { stringResource(R.string.settings_pace_all_apps) }
         card("global") {
             OperatingPace.entries.forEach { p ->
@@ -227,7 +227,7 @@ fun AppPaceScreen(
     }
 }
 
-/** 一个 App:图标、名字,右边是它的档位;点整行改。 */
+/** One app: icon, name, and its pace on the right; tap the whole row to change. */
 @Composable
 private fun AppPaceRow(item: AppPaceItem, value: String, first: Boolean, onClick: () -> Unit) {
     val c = MikaTheme.colors
@@ -245,7 +245,7 @@ private fun AppPaceRow(item: AppPaceItem, value: String, first: Boolean, onClick
         Spacer(Modifier.width(14.dp))
         Text(item.label, Modifier.weight(1f).padding(vertical = 11.dp), style = MikaType.Body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(12.dp))
-        // 名字占满剩下的宽度,档位贴右边(RowValue 自己也带 weight,会和名字平分);和箭头的间距照 ListRow 行尾
+        // The name takes the remaining width, the pace hugs the right (RowValue has its own weight, which would split evenly with the name); spacing to the chevron matches ListRow's row end
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(value, style = MikaType.Value, color = c.ink3, maxLines = 1)
             RowChevron()
@@ -253,7 +253,7 @@ private fun AppPaceRow(item: AppPaceItem, value: String, first: Boolean, onClick
     }
 }
 
-/** 改一个 App 的档位:顶上是它的图标和名字,四选一(跟随全局 / 快 / 标准 / 像人),点了就存。 */
+/** Change one app's pace: its icon and name on top, pick one of four (follow global / fast / standard / human-like), saved on tap. */
 @Composable
 private fun AppPaceEditDialog(
     item: AppPaceItem,
@@ -302,7 +302,7 @@ private fun AppPaceEditDialog(
     )
 }
 
-/** 档位的短名字(「快」不带「(默认)」);手机操作页那一行右边和单个 App 的档位都用它。 */
+/** Short pace name ("Fast" without "(default)"); used on the right of the phone operation row and for a single app's pace. */
 @Composable
 internal fun paceName(p: OperatingPace): String = stringResource(
     when (p) {
@@ -312,7 +312,7 @@ internal fun paceName(p: OperatingPace): String = stringResource(
     },
 )
 
-/** 全局档位的名字和说明(「快」带「(默认)」)。 */
+/** Global pace name and description ("Fast" with "(default)"). */
 @Composable
 private fun paceLabel(p: OperatingPace): String = stringResource(
     when (p) {

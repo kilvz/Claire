@@ -78,8 +78,8 @@ class DiscordGateway(
 
             override fun onMessage(webSocket: WebSocket, text: String) {
                 runCatching { json.decodeFromString(GatewayFrame.serializer(), text) }.onSuccess {
-                    // 心跳回执一到就记下,不排进下面的串行队列:消息回调在等补收或下载图片时,排在后面的回执要等它处理完,
-                    // 等过一个心跳周期就会被当成漏收而断开重连
+                    // Record the heartbeat ack as soon as it arrives, without queueing it in the serial queue below: while a message callback is waiting for backfill or downloading images, an ack queued behind it has to wait for it to finish,
+                    // and after one heartbeat period it is treated as missed and triggers a disconnect and reconnect
                     if (it.op == OP_HEARTBEAT_ACK) ackPending.set(false) else frames.trySend(it)
                 }
             }
@@ -184,7 +184,7 @@ class DiscordGateway(
                             "MESSAGE_CREATE" -> {
                                 val d = frame.d ?: continue
                                 val msg = runCatching { json.decodeFromJsonElement(DiscordMessage.serializer(), d) }.getOrNull() ?: continue
-                                // 没订服务器消息时只交私信;订了(群聊开关打开)服务器频道里的也交,收不收由渠道按 @ 标记和开关决定
+                                // When guild messages are not subscribed, only DMs are delivered; when subscribed (guild chat switch on), guild channel messages are delivered too — the channel decides whether to accept based on @ mentions and switches
                                 if (!msg.author.bot && (msg.guildId == null || includeGuilds)) {
                                     onEvent(Event.Message(msg))
                                 }

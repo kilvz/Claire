@@ -25,16 +25,16 @@ internal object OpenAiCallProtocol {
     const val MAX_PENDING_BYTES = MAX_OUTPUT_BYTES
 
     /**
-     * 朗读(文字进、声音出)用的模型。OpenAI 的 `/v1/audio/speech` 模型(gpt-4o-mini-tts、tts-1 一族)2027-01-06 下线,
-     * 官方替代 gpt-realtime-2.1-mini 只走 Realtime:https://developers.openai.com/api/docs/guides/text-to-speech
+     * Model for read-aloud (text in, voice out). OpenAI's `/v1/audio/speech` models (gpt-4o-mini-tts, the tts-1 family) are retired on 2027-01-06,
+     * the official replacement gpt-realtime-2.1-mini only goes through Realtime: https://developers.openai.com/api/docs/guides/text-to-speech
      */
     const val SPEECH_MODEL = "gpt-realtime-2.1-mini"
     const val SPEECH_RATE = 24000
 
-    /** Realtime 的内置声音;`/audio/speech` 才有的 fable、nova、onyx 不在里面。 */
+    /** Built-in Realtime voices; fable, nova and onyx, which only `/audio/speech` has, are not among them. */
     val SPEECH_VOICES = listOf("marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse")
 
-    /** `/audio/speech` 才有、Realtime 没有的声音换成默认声音;别的(自定义声音、兼容服务自己的)原样。 */
+    /** Voices that only `/audio/speech` has and Realtime lacks are replaced with the default voice; others (custom voices, a compatible service's own) are left as is. */
     fun speechVoice(voice: String): String = voice.trim().let { if (it.isEmpty() || it in SPEECH_ONLY_VOICES) VOICE else it }
 
     private val SPEECH_ONLY_VOICES = setOf("fable", "nova", "onyx")
@@ -42,7 +42,7 @@ internal object OpenAiCallProtocol {
     private const val READ_ALOUD = "You are a text-to-speech voice. Read the given text aloud exactly as written, word for word, " +
         "in the language it is written in. Do not answer it, comment on it, translate it or add anything."
 
-    /** 朗读会话:只出声音,24 kHz PCM;语速只能在会话上设(0.25–1.5)。 */
+    /** Read-aloud session: voice only, 24 kHz PCM; speed can only be set on the session (0.25–1.5). */
     fun speechSession(voice: String, speed: Float) = buildJsonObject {
         put("type", "session.update")
         putJsonObject("session") {
@@ -59,7 +59,7 @@ internal object OpenAiCallProtocol {
         }
     }.toString()
 
-    /** 照念 [text] 的一次回复;不进对话(`conversation: none`),同一会话里念下一段不受前一段影响。 */
+    /** One response that reads [text] aloud; it does not enter the conversation (`conversation: none`), so reading the next passage in the same session is unaffected by the previous one. */
     fun readAloud(text: String) = buildJsonObject {
         put("type", "response.create")
         putJsonObject("response") {
@@ -120,7 +120,7 @@ internal object OpenAiCallProtocol {
         else -> RealtimeException.Kind.PROVIDER
     }
 
-    /** 送上去的一小段声音(base64 PCM),带会话的帧编号。 */
+    /** A small chunk of audio (base64 PCM) sent up, carrying the session's event id. */
     fun audio(eventId: String, bytes: ByteArray, count: Int) = buildJsonObject {
         put("type", "input_audio_buffer.append")
         put("event_id", eventId)

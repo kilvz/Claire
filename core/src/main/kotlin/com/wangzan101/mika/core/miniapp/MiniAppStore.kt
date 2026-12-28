@@ -19,7 +19,7 @@ enum class AppOrigin { Own, Imported, Directory }
 @Serializable
 data class FeedState(val enabled: Boolean = false, val apps: List<String> = emptyList(), val triggerId: String? = null)
 
-/**An improvement suggestion drafted by Mika (Design Draft §11.5): [text] is shown to others, [goal] can be directly used as the iteration target, and [signal] is the cause.*/
+/**An improvement suggestion drafted by Claire (Design Draft §11.5): [text] is shown to others, [goal] can be directly used as the iteration target, and [signal] is the cause.*/
 @Serializable
 data class Suggestion(val id: String, val text: String, val goal: String, val signal: String, val atMs: Long)
 

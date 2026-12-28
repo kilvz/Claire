@@ -44,8 +44,8 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
 /**
- * 一块玻璃的全部质感参数。blur 单位 dp，tint 是罩层覆盖度 0..1，
- * refraction / dispersion / saturation / rim 留给 hero 折射（见 UpdateGlassSurface 的 shader）。
+ * All the material parameters of one glass surface. blur is in dp, tint is overlay coverage 0..1,
+ * refraction / dispersion / saturation / rim are for hero refraction (see the UpdateGlassSurface shader).
  */
 @Stable
 data class GlassMaterial(
@@ -56,48 +56,48 @@ data class GlassMaterial(
     val saturation: Float = 1.3f,
     val rim: Float = 0f,
     val specular: Float = 0.4f,
-    /** 折射透镜的圆角半径(dp)，要和 [shape] 的圆角一致，边缘折射才贴边。 */
+    /** Corner radius (dp) of the refraction lens; must match [shape]'s corner radius so edge refraction hugs the edge. */
     val radius: Float = 0f,
-    /** 折射的亮度增益。 */
+    /** Brightness gain of refraction. */
     val brightness: Float = 1f,
-    /** 深色下折射的底色。 */
+    /** Backdrop color of refraction in dark mode. */
     val darkBackdrop: Color = Color(0xFF172C29),
 )
 
-/** 输入栏 / 底栏 / 浮钮。 */
+/** Input bar / bottom bar / floating button. */
 val GlassBarMaterial = GlassMaterial(blur = 22f, tint = 0.55f, specular = 0.35f)
 
-/** 小玻璃块、胶囊、按钮。 */
+/** Small glass blocks, capsules, buttons. */
 val GlassSurfaceMaterial = GlassMaterial(blur = 26f, tint = 0.5f, specular = 0.5f)
 
-/** 卡片 / 分组面板：更实一点，保证文字可读。 */
+/** Cards / grouped panels: a bit more solid to keep text readable. */
 val GlassPanelMaterial = GlassMaterial(blur = 24f, tint = 0.62f, specular = 0.4f)
 
-/** hero 面（状态卡、对话框）：真折射 + 色散。radius 16 对齐 MikaShapes.Card。 */
+/** Hero surfaces (status card, dialogs): real refraction + dispersion. radius 16 matches MikaShapes.Card. */
 val GlassHeroMaterial = GlassMaterial(
     blur = 12f, tint = 0.42f, refraction = 1.35f, dispersion = 0.18f, saturation = 1.45f, rim = 24f, specular = 0.5f,
     radius = 16f, brightness = 1.08f, darkBackdrop = Color(0xFF16161A),
 )
 
 /**
- * 一块玻璃共用的 Haze 状态。屏幕根处 `remember { HazeState() }` 后用
- * `CompositionLocalProvider(LocalGlassHaze provides it)` 提供，背景内容加 `.hazeSource(it)`；
- * [MikaGlass] 自动就近取它，不用每个玻璃面都传 backdrop。
+ * Haze state shared by one glass surface. At the screen root, after `remember { HazeState() }`, provide it with
+ * `CompositionLocalProvider(LocalGlassHaze provides it)` and add `.hazeSource(it)` to background content;
+ * [MikaGlass] picks it up from the nearest scope, so no glass surface needs to pass backdrop.
  */
 val LocalGlassHaze = staticCompositionLocalOf<HazeState?> { null }
 
 /**
- * hero 折射用的背景层。PageBackground 把页面底记进 [GlassBackdrop] 后用它提供，
- * [MikaGlass] 的 Hero 材料就近取它做折射；不折射的面不受影响。
+ * Backdrop layer for hero refraction. PageBackground records the page background into [GlassBackdrop] and provides it,
+ * and [MikaGlass]'s Hero material picks it up from the nearest scope for refraction; non-refracting surfaces are unaffected.
  */
 val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
 
 /**
- * 统一的玻璃面：Haze 背景模糊 + 罩层 + 镜面高光边 + 顶部辉光 + 悬浮阴影 + 按压回弹。
- * [haze] 显式传哪块玻璃源；不传就用 [LocalGlassHaze]（主题根提供、PageBackground 记源）。
- * 两者都没有（或系统 < Android 12，Haze 自动退回）时退回实色底，永不出白盒。
- * [backdrop] 显式传折射背景；不传就用 [LocalGlassBackdrop]。[material.refraction] > 0 且
- * 有背景、系统 ≥ Android 13 时用真折射 + 色散，否则退回模糊。
+ * Unified glass surface: Haze background blur + overlay + specular highlight edge + top glow + floating shadow + press bounce.
+ * [haze] explicitly passes which glass source; if omitted, [LocalGlassHaze] is used (provided at theme root, source recorded by PageBackground).
+ * If neither exists (or the system is < Android 12, where Haze falls back automatically), it falls back to a solid color, never a white box.
+ * [backdrop] explicitly passes the refraction backdrop; if omitted, [LocalGlassBackdrop] is used. When [material.refraction] > 0 and
+ * a backdrop exists and the system is ≥ Android 13, real refraction + dispersion is used; otherwise it falls back to blur.
  */
 @Composable
 fun MikaGlass(
@@ -138,8 +138,8 @@ fun MikaGlass(
 }
 
 /**
- * 玻璃的视觉层：裁剪 + 模糊（或实色底）+ 顶部辉光 + 镜面高光边。
- * [MikaGlass] 和 [cardSurface] 共用，保证整 app 玻璃出自同一台引擎。
+ * Visual layer of glass: clip + blur (or solid color) + top glow + specular highlight edge.
+ * Shared by [MikaGlass] and [cardSurface], so all glass in the app comes from the same engine.
  */
 internal fun Modifier.glassSurface(haze: HazeState?, c: MikaColors, material: GlassMaterial, shape: Shape): Modifier = composed {
     val dark = c.isDark
@@ -169,8 +169,8 @@ internal fun Modifier.glassSurface(haze: HazeState?, c: MikaColors, material: Gl
 }
 
 /**
- * hero 面的真折射：把 [GlassBackdrop] 记下的背景用 RuntimeShader 折射 + 色散（Android 13+），
- * 再盖罩层和顶部辉光。结构对齐 UpdateGlassSurface。
+ * Real refraction for hero surfaces: refract + disperse the background recorded in [GlassBackdrop] with a RuntimeShader (Android 13+),
+ * then overlay the tint and top glow. Structure matches UpdateGlassSurface.
  */
 @Composable
 private fun RefractionSurface(
@@ -242,7 +242,7 @@ private fun refractedEffect(
     ).asComposeRenderEffect()
 }
 
-/** 浅色玻璃的描边:一圈均匀的浅灰细线,在白底上给玻璃分界;本体保持白。 */
+/** Light glass edge: a uniform thin light-gray line that separates glass on white backgrounds; the body stays white. */
 private fun lightEdgeBrush(): Brush = SolidColor(Color.Black.copy(alpha = 0.12f))
 
 private fun darkEdgeBrush(): Brush = Brush.linearGradient(

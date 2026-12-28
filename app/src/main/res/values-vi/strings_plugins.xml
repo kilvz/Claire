@@ -43,7 +43,7 @@
     <string name="env_vars_overwrite_hint">Đã có biến trùng tên và giá trị sẽ được thay thế khi lưu.</string>
     <string name="plugins_disclosure_title">Plugin này có thể làm gì</string>
     <string name="plugins_disclosure_prompt">Viết lại prompt hệ thống</string>
-    <string name="plugins_disclosure_reads">Script của nó chạy dưới danh nghĩa Mika: có thể đọc cuộc trò chuyện, bộ nhớ và khóa mô hình của bạn, đồng thời thay đổi dữ liệu và cài đặt của Mika. Chỉ giữ lại nếu bạn tin tưởng.</string>
+    <string name="plugins_disclosure_reads">Script của nó chạy dưới danh nghĩa Claire: có thể đọc cuộc trò chuyện, bộ nhớ và khóa mô hình của bạn, đồng thời thay đổi dữ liệu và cài đặt của Claire. Chỉ giữ lại nếu bạn tin tưởng.</string>
     <string name="plugins_rules">Quy tắc prompt</string>
     <string name="plugins_rules_view">Xem</string>
     <string name="plugins_rules_restore">Khôi phục mặc định</string>

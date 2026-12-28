@@ -9,16 +9,16 @@ import java.nio.file.Path
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 
-/** 「备份与数据」页存储占用里的一项:各自对应 App 私有目录里的一块。 */
+/** One item in the storage usage on the "Backup & data" page: each maps to a piece of the app's private directories. */
 enum class StorageItem { CONVERSATIONS, RUNS, WORKSPACES, SANDBOX, VOICE_PACKS, MINI_APPS, WEBVIEW, TRACES, CACHE,
-    /** App 实际占用减去上面各项:没单列出来的都算在这里,合计因此总是真实占用。 */
+    /** Actual app usage minus the items above: anything not listed separately counts here, so the total is always the real usage. */
     OTHER }
 
 data class StorageEntry(val item: StorageItem, val bytes: Long)
 
-/** 按目录求和 App 占的空间。读磁盘,要在 IO 线程调。 */
+/** Sums the space the app uses by directory. Reads the disk, so call on an IO thread. */
 object StorageUsage {
-    /** 每一项包含哪些目录(不存在的目录算 0)。 */
+    /** Which directories each item covers (missing directories count as 0). */
     fun dirs(context: Context): Map<StorageItem, List<File>> {
         val files = context.filesDir
         val data = context.dataDir
@@ -35,13 +35,13 @@ object StorageUsage {
         )
     }
 
-    /** App 的全部私有存储:内部数据目录和外部存储里的 Android/data/包名。 */
+    /** All of the app's private storage: the internal data directory and Android/data/<package> on external storage. */
     fun roots(context: Context): List<File> =
         listOfNotNull(context.dataDir, context.getExternalFilesDir(null)?.parentFile)
 
     /**
-     * 量出每一项的大小,大的在前。给了 [roots] 时另加一项 [StorageItem.OTHER]:roots 的总大小减去各项之和,
-     * 这样新加的目录即使没单列,也会出现在「其他」里,合计不会少算。
+     * Measures each item's size, largest first. When [roots] is given, adds a [StorageItem.OTHER] entry: total size of roots minus the sum of the items,
+     * so newly added directories show up under "Other" even if not listed separately, and the total never undercounts.
      */
     fun measure(dirs: Map<StorageItem, List<File>>, roots: List<File> = emptyList()): List<StorageEntry> {
         val listed = dirs.map { (item, list) -> StorageEntry(item, list.sumOf { treeBytes(it.toPath()) }) }
@@ -51,8 +51,8 @@ object StorageUsage {
     }
 
     /**
-     * 页面上列哪几行:缓存并进「其他」,[showTraces] 为假(正式版)时详细 Trace 也并进去;0 字节的不列;从大到小。
-     * 并进去的只是不单列,合计照旧是全部之和。
+     * Which rows the page lists: cache is folded into "Other", and detailed traces too when [showTraces] is false (release builds); 0-byte items are hidden; largest first.
+     * Folding only hides the separate row; the total is still the sum of everything.
      */
     fun shown(entries: List<StorageEntry>, showTraces: Boolean): List<StorageEntry> {
         val folded = setOfNotNull(StorageItem.CACHE, StorageItem.TRACES.takeUnless { showTraces })
@@ -62,10 +62,10 @@ object StorageUsage {
             .sortedByDescending { it.bytes }
     }
 
-    /** 目录树里普通文件的大小之和,不跟进链接。 */
+    /** Sum of the sizes of regular files in a directory tree, without following links. */
     fun treeBytes(root: Path): Long = when {
         root.isRegularFile(LinkOption.NOFOLLOW_LINKS) -> runCatching { Files.size(root) }.getOrDefault(0L)
-        // 边量边有文件被删掉(缓存常这样)也接着量别的
+        // Keep measuring the rest even if files are deleted while measuring (common for cache)
         root.isDirectory(LinkOption.NOFOLLOW_LINKS) -> root.toFile().listFiles().orEmpty().sumOf { treeBytes(it.toPath()) }
         else -> 0L
     }

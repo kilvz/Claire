@@ -1,21 +1,21 @@
 name: Problem feedback / Bug report
-description: Mika Error、Crash or wrong result / Mika errors out, crashes or gives a wrong result
+description: Claire Error、Crash or wrong result / Claire errors out, crashes or gives a wrong result
 title: "[question]"
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Take a look first [FAQ](https://github.com/wangzan101/Mika/blob/main/docs/faq.md), there are answers to many situations there. From Mika, click **About › Feedback › Ask a question on GitHub** Open this page, and the version and model will be automatically filled in.
+        Take a look first [FAQ](https://github.com/kilvz/Claire/blob/main/docs/faq.md), there are answers to many situations there. From Claire, click **About › Feedback › Ask a question on GitHub** Open this page, and the version and model will be automatically filled in.
         Please don’t post your account number、password、API Keys and private content。
 
-        Please check the [FAQ](https://github.com/wangzan101/Mika/blob/main/docs/faq.en.md) first. Opening this page from Mika (**About › Send feedback › Open an issue on GitHub**) fills in the version and phone for you.
+        Please check the [FAQ](https://github.com/kilvz/Claire/blob/main/docs/faq.md) first. Opening this page from Claire (**About › Send feedback › Open an issue on GitHub**) fills in the version and phone for you.
         Don't paste accounts, passwords, API keys or private content.
   - type: input
     id: mika-version
     attributes:
-      label: Mika Version / Mika version
-      description: set up › about Mika / Settings › About Mika
+      label: Claire Version / Claire version
+      description: set up › about Claire / Settings › About Claire
     validations:
       required: true
   - type: input
@@ -36,7 +36,7 @@ body:
     id: steps
     attributes:
       label: Reproduction steps / Steps to reproduce
-      description: What steps did you take?、What model was used?、let Mika What task to do / What you did, which model, what you asked Mika to do
+      description: What steps did you take?、What model was used?、let Claire What task to do / What you did, which model, what you asked Claire to do
       placeholder: |
         1.
         2.
@@ -60,5 +60,5 @@ body:
     id: diagnostics
     attributes:
       label: diagnostic information(Optional) / Diagnostics (optional)
-      description: exist Mika「about › Feedback question › Copy diagnostic information」Copy and paste here / In Mika, open About › Send feedback › Copy diagnostics, then paste it here
+      description: exist Claire「about › Feedback question › Copy diagnostic information」Copy and paste here / In Claire, open About › Send feedback › Copy diagnostics, then paste it here
       render: text

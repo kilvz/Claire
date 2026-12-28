@@ -105,9 +105,9 @@ internal object PhoneAutomationEngine {
         return page.dropLast(overlap) + accumulated
     }
 
-    // 聊天室里同一条气泡的「已读」和时间,两屏读出来的先后可能不一样(按纵坐标排,气泡挪了位置就换序),
-    // 整行比对找不到重叠 → 第二屏整段接上,中间一段消息出现两次,数条数、找最后一条都会错。
-    // 整行比对为 0 时才退一步:去掉状态行(空白 / 零宽、hh:mm、2 字以内如「已读」)只比内容行,连续至少 2 行内容相同才算重叠;其余照旧。
+    // In chat, the "read" status and timestamp of the same bubble may come out in different order across two screens (sorted by y-coordinate, so a bubble that moves changes order),
+    // full-line comparison finds no overlap → the whole second screen is appended, a stretch of messages appears twice, and counting messages or finding the last one goes wrong.
+    // Only when full-line comparison yields 0 do we step back: drop status lines (blank / zero-width, hh:mm, 2 chars or fewer like "read") and compare content lines only; at least 2 consecutive identical content lines count as overlap; everything else as before.
     private fun statusLine(s: String): Boolean {
         val t = s.replace("\u200B", "").trim()
         return t.length <= 2 || CLOCK.matches(t)
@@ -119,7 +119,7 @@ internal object PhoneAutomationEngine {
         val keys = idx.map { page[it] }
         val n = (minOf(acc.size, keys.size) downTo MIN_CONTENT_OVERLAP).firstOrNull { acc.takeLast(it) == keys.take(it) } ?: return null
         var cut = idx[n - 1] + 1
-        // 只丢上一屏末尾已经有的那几行状态(次序可能不同);「好的」这样的短消息看着也像状态行,上一屏没有就是新内容
+        // Only drop the status lines already at the end of the previous screen (order may differ); a short message like "OK" also looks like a status line, but if the previous screen doesn't have it, it's new content
         val seen = accumulated.takeLastWhile(::statusLine).toMutableList()
         while (cut < page.size && seen.remove(page[cut])) cut++
         return accumulated + page.drop(cut)

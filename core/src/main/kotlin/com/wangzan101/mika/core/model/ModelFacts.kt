@@ -43,8 +43,8 @@ object ModelFacts {
     fun outputTokens(baseUrl: String, id: String): Int? = lookup(baseUrl, id)?.output
 
     /**
-     * 内置资料里 [baseUrl] 这家的全部模型,当这家的模型列表用(这家不提供列表接口、或列出来是空的时);
-     * 资料里没有这个地址为 null。
+     * All models for the provider at [baseUrl] in the built-in data, used as this provider's model list (when it offers no list API, or the list comes back empty);
+     * null if this address is not in the data.
      */
     fun listed(baseUrl: String): List<ListedModel>? =
         byProvider[normalize(baseUrl)]?.map { (id, f) ->

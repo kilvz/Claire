@@ -58,8 +58,8 @@ data class MiniAppMenuItem(
 )
 
 /**
- * 小应用页的外框（设计稿 §8.1、§11.5）：顶栏是名字、「问 Mika」「改一改」和菜单；
- * 有待看的改进建议时一条「Mika 建议：…」带「好的」「不用」；下面是页面。
+ * Frame of the mini app page (design spec §8.1, §11.5): the top bar holds the name, 「Ask Claire」, 「Tweak it」 and a menu;
+ * when there are improvement suggestions to review, a 「Claire suggests: …」 bar with 「OK」 and 「No thanks」; below is the page.
  */
 @Composable
 fun MiniAppScaffold(

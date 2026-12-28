@@ -135,9 +135,9 @@ private fun IconButton(icon: ImageVector, label: String, onClick: () -> Unit) {
 }
 
 /**
- * 常用任务的小列表(扇形里点了「常用任务」):替掉卡片内容,按内容高、最高 [height],放不下时列表自己滚。
+ * Small list of frequent tasks (when "Frequent tasks" is tapped in the fan): replaces the card content, sized to content height up to [height], scrolls itself when it doesn't fit.
  * Each line is the task title. What will happen if you write a dot on the right ("Send directly" or "Fill in first and then send", see [CapsuleLauncher.savedAction]), click on a line and give it to [onPick];
- *If there is no one, say something and provide an entry ([onManage]) to add in Mika. Each line under the reading screen is a button, read the title and the one on the right sentence。
+ *If there is no one, say something and provide an entry ([onManage]) to add in Claire. Each line under the reading screen is a button, read the title and the one on the right sentence。
  */
 @Composable
 internal fun SavedCard(

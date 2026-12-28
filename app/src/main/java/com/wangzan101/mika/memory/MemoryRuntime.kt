@@ -112,12 +112,12 @@ class MemoryRuntime(context: Context) {
         taskMemory ?: TaskMemoryStore(taskMemoryFile(), System::currentTimeMillis, { UUID.randomUUID().toString() }).also { taskMemory = it }
 
     /**
-     * 「全部清除」:记忆、另存的坏文件、个人技能与草稿都删掉,并重建记忆密钥;对话里的记忆提示也去掉。
-     * 最后同步一次沙箱的技能目录,导入技能的脚本和参考资料不留在里面;调用方放到后台线程上。
+     * "Clear all": delete memory, saved bad files, personal skills and drafts, and rebuild the memory key; also remove memory hints in conversations.
+     * Finally sync the sandbox skill directory once, so imported skill scripts and reference materials are not left in it; callers should run this on a background thread.
      */
     fun wipeAll() {
         wipeFiles()
-        // 不拿着本对象的锁去等:同步要排沙箱目录的许可,等的期间别的任务还要取记忆和个人技能
+        // Don't wait while holding this object's lock: sync has to queue for the sandbox directory permit, and other tasks still need memory and personal skills while waiting
         runCatching { runBlocking { SkillsSync.sync(SandboxDirs(app)) { SandboxState.get(app).status.value is SandboxStatus.Ready } } }
             .onFailure { MikaLog.w(TAG, "skill sync after clearing everything failed", it) }
     }

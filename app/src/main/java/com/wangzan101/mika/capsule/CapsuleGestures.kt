@@ -14,7 +14,7 @@ import com.wangzan101.mika.capsule.CapsuleController.Companion.TAG
 
 // Capsule: click, expand, collapse and card actions
 /**
- * Click on a pill or capsule (real touch is the same as screen reading, not double-click): when a sentence is flashing, only process that sentence (it says you want to open Mika, open it, otherwise close it));
+ * Click on a pill or capsule (real touch is the same as screen reading, not double-click): when a sentence is flashing, only process that sentence (it says you want to open Claire, open it, otherwise close it));
  *Start "speaking" from the fan shape and speak immediately while still listening; close the fan shape when it is open; expand the fan shape immediately when you can make a fan shape; if there is an emergency and the app has been handed over to you, just expand the card as usual。
  */
 internal fun CapsuleController.tapCapsule() {
@@ -51,7 +51,7 @@ internal fun CapsuleController.expand(): Job? {
     pinned = null
     savedList = false
     savedFill = null
-    // It is worth reminding: when you click on it, write the selected notifications into today's reminder conversation (a message from Mika, do not adjust the model), and that conversation becomes the current conversation;
+    // It is worth reminding: when you click on it, write the selected notifications into today's reminder conversation (a message from Claire, do not adjust the model), and that conversation becomes the current conversation;
     // Expand the card again just like when you are free, and the next card will be it. Even if it is not written (an error occurred), it will be unfolded as usual. Send screen, press and hold to talk the same as when idle
     if (v.kind == CapsuleKind.Notice) {
         return scope.launch {
@@ -89,10 +89,10 @@ internal fun CapsuleController.open() {
 /** Return to the conversation in Claire (the same entry point as tapping a notification). */
 internal fun CapsuleController.open(conversationId: String?) {
     runCatching { context.startActivity(TaskService.openAppIntent(context, conversationId)) }
-        .onFailure { MikaLog.w(TAG, "could not open Mika from capsule", it) }
+        .onFailure { MikaLog.w(TAG, "could not open Claire from capsule", it) }
 }
 
-/** Open Mika's "Teach Mika"; [hint] is to bring the past target (the word that is not issued in the card input box), and it will not be brought when there is no.*/
+/** Open Claire's "Teach Claire"; [hint] is to bring the past target (the word that is not issued in the card input box), and it will not be brought when there is no.*/
 internal fun CapsuleController.openTeach(hint: String? = null) {
     val intent = TaskService.openAppIntent(context).putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_OPEN_TEACH, true)
     if (hint != null) intent.putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_TEACH_GOAL, hint)

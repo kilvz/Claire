@@ -1,6 +1,6 @@
 package com.wangzan101.mika.core.device.shell
 
-/**The six steps of the guide are in the usual order; Mika can move accessibility to the front when the user clicks settings, see [SetupInputs.accessibilityFirst].*/
+/**The six steps of the guide are in the usual order; Claire can move accessibility to the front when the user clicks settings, see [SetupInputs.accessibilityFirst].*/
 enum class SetupStep { DeveloperOptions, UsbDebugging, Accessibility, WirelessDebugging, PairingCode, Connect }
 
 /** [Skipped]: the user skipped this step (only accessibility can be skipped). */
@@ -38,10 +38,10 @@ enum class PairingNotifyIssue {
  *[confirmed] refers to the steps that the user said have been completed; [revisit] refers to the user who clicked on a previous step in the list and wants to go back and redo it.。
  *[repair] The user clicked "Repair" on the settings page: even if it is already running, it will return to the pairing step until the new pairing starts.。
  *When [usbDebugging] is on, the assistant will not stop even after Wi-Fi is disconnected and wireless debugging is turned off by the system.。
- *[Accessibility] is Mika's accessibility service running: it reads the pairing code when pairing; the user can skip ([accessibilitySkipped]) and return to fill in the notification。
- *[AccessibilityFirst]: This mobile phone Mika can click the system settings for the user (open developer options, open the pairing window), and move to the first step without any obstacles;
+ *[Accessibility] is Claire's accessibility service running: it reads the pairing code when pairing; the user can skip ([accessibilitySkipped]) and return to fill in the notification。
+ *[AccessibilityFirst]: This mobile phone Claire can click the system settings for the user (open developer options, open the pairing window), and move to the first step without any obstacles;
  *Otherwise, follow the order of developer options, USB debugging, and accessibility as before. It is recommended to skip accessibility.。
- *[accessibilityConfirmationPending] is only useful when [accessibilityFirst]: accessibility is turned on and the user needs to return to Mika to confirm. After confirmation, Mika will click。
+ *[accessibilityConfirmationPending] is only useful when [accessibilityFirst]: accessibility is turned on and the user needs to return to Claire to confirm. After confirmation, Claire will click。
  *[restrictedSettings] The system may prevent accessibility from being opened (apps that are not installed from the app store must first allow restricted settings in the app information)。
  *[notificationsAllowed], [pairingChannel] determine whether the pairing code can be filled in the notification。
  *The following three decisions determine whether to "use computer to boot" (see [SetupView.usbFallback]):

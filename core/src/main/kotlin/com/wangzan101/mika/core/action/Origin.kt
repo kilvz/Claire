@@ -22,9 +22,9 @@ data class OriginPolicy(
     val gatedByCaller: Boolean,
     /** Reads are counted only within the call they belong to; at most a reminder, never stopping the task (polling reads inside a page script). */
     val isolatedReads: Boolean,
-    /** 一个动作最多等这么久,到点按 action_timeout 交回(动作没做完,让调用方先读屏再接着做)。 */
+    /** Maximum wait for one action; on timeout it returns action_timeout (action unfinished, caller should read the screen then continue). */
     val actionCapMs: Long,
-    /** 动作一旦开始就做完并记下(不可取消):页面脚本超时、任务取消都不能把它掐在半中间。 */
+    /** Once started, an action runs to completion and is recorded (not cancellable): page-script timeout or task cancellation must not cut it off midway. */
     val finishOnceStarted: Boolean = false,
     val frames: Frames,
     /** The target element and before/after anchors the route needs (when replay is enabled). */
@@ -69,8 +69,8 @@ sealed interface Origin {
         /** The cap for one page-script action: loading a URL waits at most 20 seconds, with headroom left for the page to settle. */
         const val SCRIPT_ACTION_CAP_MS = 40_000L
         /**
-         * 其余来源一个动作的总时限:只兜住卡死、自己又没有时限的动作。要比自带时限最长的工具(沙箱命令 timeoutSec 最多 600 秒、
-         * 等别的任务放开 App 最多 180 秒)更长,不替它们提前掐断;追问、接管、确认等用户的时间不在动作里,不受它限。
+         * Total time limit for one action from other origins: only catches actions that hang and have no time limit of their own. Must be longer than the tools with the longest built-in limits (sandbox command timeoutSec up to 600 seconds,
+         * waiting for another task to release the App up to 180 seconds), so it does not cut them off early; time spent asking the user, takeover, confirmation, etc. is not part of the action and is not limited by it.
          */
         const val ACTION_CAP_MS = 11 * 60_000L
 

@@ -30,18 +30,18 @@ data class StoredRun(
 
 interface RunStore {
     /**
-     * 存一条记录。所有实现都守「接手」约定(写法统一用 [putTakingOver]):新登记的定时运行(账本里还没有这个编号、带 triggerWindowKey)
-     * 在同一次写入里替下同一时段还没开始过的记录([neverStartedScheduled]),即派发前留下的交接记录、重启前排着队的旧运行。
-     * 两件事一起落盘:中途被杀,账本里要么还是旧的那条(恢复时按排队重派),要么已是新运行,不会一条都没有。
+     * Save a record. All implementations follow the "takeover" convention (always via [putTakingOver]): a newly registered scheduled run (not yet in the ledger, with a triggerWindowKey)
+     * replaces, in the same write, records for the same window that never started ([neverStartedScheduled]) — i.e. handoff records left before dispatch, old runs queued before a restart.
+     * Both land together: if killed midway, the ledger either still holds the old one (re-dispatched as queued on recovery) or already holds the new run — never neither.
      */
     fun save(record: StoredRun)
     fun get(id: RunId): StoredRun?
     fun all(): List<StoredRun>
 
     /**
-     * 进程重启或任务服务销毁时逐个标记中断，不能静默把工具调用再跑一遍。[live] 里是此刻还在跑的运行,不动它们。
-     * 还没开始执行的定时运行([neverStartedScheduled])也不动:它什么都没做过,交给定时一侧按原时段重新派发或交代「未能启动」。
-     * 两个时机(重启善后、任务服务销毁)都经这里,规则只写这一处。
+     * On process restart or task service destruction, mark each as interrupted; tool calls must not be silently re-run. [live] holds runs still running right now — leave them alone.
+     * Scheduled runs that never started ([neverStartedScheduled]) are left alone too: they did nothing, so the scheduling side re-dispatches them for the original window or reports "failed to start".
+     * Both moments (restart cleanup, task service destruction) go through here; the rule lives in one place only.
      */
     fun interruptUnfinished(live: Set<RunId> = emptySet()): List<StoredRun> {
         val interrupted = all().filter {
@@ -53,15 +53,15 @@ interface RunStore {
 }
 
 /**
- * 定时任务这一次只是排上了队、还一次都没开始执行,进程就在它开始之前被回收或重启了。
- * 它什么都没做过:重启时不算「中断」,不提示结果待确认,由定时一侧按原来的时段重新派发。
+ * This scheduled task was only queued and never started executing before the process was reclaimed or restarted.
+ * It did nothing: on restart it is not counted as "interrupted", no pending-result prompt, and the scheduling side re-dispatches it for the original window.
  */
 val StoredRun.neverStartedScheduled: Boolean
     get() = phase == RunPhase.Queued && triggerWindowKey != null
 
 /**
- * [RunStore.save] 的接手约定:[record] 是新登记的定时运行时,先去掉同一时段还没开始过的记录,再放进 [record]。
- * 被替下的记录什么都没做过、也没有回复,留着只占账本,所以直接去掉。各实现在自己的一次写入里调用它。
+ * Takeover convention for [RunStore.save]: when [record] is a newly registered scheduled run, first drop records for the same window that never started, then put [record] in.
+ * The replaced record did nothing and has no reply; keeping it only clutters the ledger, so drop it. Each implementation calls this within its own single write.
  */
 fun MutableMap<RunId, StoredRun>.putTakingOver(record: StoredRun) {
     val key = record.triggerWindowKey

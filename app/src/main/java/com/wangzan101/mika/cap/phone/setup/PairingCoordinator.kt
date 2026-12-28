@@ -51,7 +51,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
     val repairing: StateFlow<Boolean> = _repairing
     /**
      * A code was submitted but pairing has not started yet (from [submit] until [pair] sets the status to "pairing"): during this window the notification is always "pairing".
-     * 通知不再按填码前的状态弹出错误或输入框,也不在这时结束跟踪,见 [PairingNotice.follow]。
+     * The notification no longer pops up errors or input fields based on the pre-code state, nor does it end tracking at this point; see [PairingNotice.follow].
      */
     @Volatile private var submitted = false
     /** Distinguish between the actual pairing by the wizard and the paired assistant reconnecting on its own.*/
@@ -82,7 +82,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
         }
     }
 
-    /** 开始看着配对;已经在看就把时限从现在起重新算 [WINDOW_MS],不重来一遍(免得通知又从头弹)。 */
+    /** Start watching pairing; if already watching, restart the time limit [WINDOW_MS] from now instead of starting over (so the notification doesn't pop up again from the start). */
     fun begin() = begin(discover = true)
 
     @Synchronized
@@ -99,12 +99,12 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
             val reader = launch { PairingCodeReader.run(app, control, this@PairingCoordinator) }
             val notices = launch {
                 // Each of the three is fed into combine by its own coroutine, and arrival order need not match change order (an earlier "pairing" change may arrive later): always compute from the values at this moment.
-                // 按写入的反序读:pair 先写「正在配对」再清 repairing 和 submitted
+                // Read in reverse write order: pair first writes "pairing" then clears repairing and submitted
                 combine(control.status, control.pairingDiscovery, _repairing) { _, _, _ ->
                     val pending = submitted
                     val r = _repairing.value
                     val status = control.status.value
-                    // 配对码错误的状态发布前,引擎先保留收到答复的端口。
+                    // Before the pairing-code-error status is published, the engine first keeps the port that received the reply.
                     val discovery = control.pairingDiscovery.value
                     PairingNotice.follow(status, discovery, r, pending)
                 }
@@ -133,7 +133,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
         if (!DeveloperOptionsNavigator.awaitSettingsAfterPairing(service)) return@withContext
         runCatching {
             service.startActivity(Intent().setClassName(service, SystemIntents.MAIN_PAGE_CLASS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.onFailure { MikaLog.w(TAG, "could not return to Mika after pairing", it) }
+        }.onFailure { MikaLog.w(TAG, "could not return to Claire after pairing", it) }
     }
 
     /** Send [notice]; if no one responds, it will play again after a while. There is an upper limit on the number of times.*/

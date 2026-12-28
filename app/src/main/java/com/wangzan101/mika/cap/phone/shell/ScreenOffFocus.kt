@@ -16,7 +16,7 @@ import com.wangzan101.mika.diag.MikaLog
 
 private const val FOCUS_DISPLAY = "mika-screen-off-focus"
 
-/** 只在临时屏上提供一个空白窗口,不展示内容,不接收触摸。 */
+/** Provides only a blank window on the temporary screen: no content shown, no touch input. */
 class ScreenOffFocusActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,9 +30,9 @@ class ScreenOffFocusActivity : Activity() {
 }
 
 /**
- * Android 16 主屏熄灭后可能没有焦点窗口。AOSP AccessibilityController 此时会跳过所有屏的窗口更新。
- * 任务屏不能抢焦点(用户亮屏后还要继续工作),因此熄屏期间用一块临时小屏提供焦点窗口。
- * 所有任务共用,主屏亮起或最后一个任务屏关闭即销毁。状态变化在助手主线程串行处理。
+ * On Android 16, after the main screen turns off there may be no focused window. AOSP AccessibilityController then skips window updates for all screens.
+ * The task screen must not steal focus (the user still needs to keep working after turning the screen on), so during screen-off a temporary small screen provides the focus window.
+ * Shared by all tasks; destroyed when the main screen turns on or the last task screen closes. State changes are handled serially on the assistant main thread.
  */
 internal class ScreenOffFocus(private val shell: ShellService) {
     private val main = Handler(Looper.getMainLooper())
@@ -60,7 +60,7 @@ internal class ScreenOffFocus(private val shell: ShellService) {
             focus = null
             old?.close()
         } else if (focus == null) {
-            // 不支持额外虚拟屏时仍然保留原任务屏,由实际读屏结果判断兼容性。
+            // When extra virtual screens are unsupported, keep the original task screen; compatibility is judged by actual screen reading results.
             focus = runCatching { open() }
                 .onFailure { MikaLog.w(ShellService.TAG, "screen-off focus unavailable", it) }.getOrNull()
         }

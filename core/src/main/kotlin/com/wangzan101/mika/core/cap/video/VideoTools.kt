@@ -158,7 +158,7 @@ private fun workspacePath(path: String): String {
 private fun failure(e: Throwable): ToolExecution = when (e) {
     is VideoError.Unsupported -> fail("video_unsupported", e.message ?: "This video cannot be read.")
     is VideoError.TooLarge -> fail("video_too_large", "The video is too large; use a shorter clip or compress it first.")
-    is VideoError.BadVideo -> fail("video_bad_media", e.message ?: "The file is not a video Mika can decode.")
+    is VideoError.BadVideo -> fail("video_bad_media", e.message ?: "The file is not a video Claire can decode.")
     else -> fail("video_failed", e.message?.takeWhole(300) ?: "Video operation failed.")
 }
 

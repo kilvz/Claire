@@ -15,7 +15,7 @@ object WebUrlPolicy {
 
     private val SCHEME_RE = Regex("^[A-Za-z][A-Za-z0-9+.-]*$")
 
-    /** 号码类协议:冒号后面就是号码,全是数字(tel:10086)也不是「主机:端口」。 */
+    /** Number-type schemes: what follows the colon is the number; all digits (tel:10086) is not "host:port" either. */
     private val NUMBER_SCHEMES = setOf("tel", "sms", "smsto", "mms", "mmsto", "callto", "fax", "wtai")
 
     /** Web addresses of app stores (host, path prefix): opening them is meant to install or open an App. */
@@ -59,8 +59,8 @@ object WebUrlPolicy {
     }
 
     /**
-     * 跳 App 的链接没有 App 接时改去的网页:intent: 里网站给的 S.browser_fallback_url;只认 http(s),没有为 null。
-     * 应用商店的网页地址没有:在浏览器里打开它又会被认成跳 App。
+     * Web page to fall back to when no App handles an app-launch link: the S.browser_fallback_url the site gives in intent:; only http(s) is accepted, otherwise null.
+     * App store web addresses have none: opening it in the browser would again be treated as jumping to the App.
      */
     fun fallbackUrl(link: ExternalLink): String? {
         val u = link.url.trim()

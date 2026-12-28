@@ -22,7 +22,7 @@ object FrontMatter {
         return map to lines.drop(end + 1).joinToString("\n").trim()
     }
 
-    // 引号内的逗号不分隔；引号只在一项开头才算引号，McDonald's 这种词中的撇号照常是字符
+    // Commas inside quotes do not split; a quote only counts as a quote at the start of an item, so apostrophes in words like McDonald's are ordinary characters
     private fun splitList(s: String): List<String> {
         val out = mutableListOf<String>()
         val cur = StringBuilder()

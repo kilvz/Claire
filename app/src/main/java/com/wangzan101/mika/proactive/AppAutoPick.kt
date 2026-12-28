@@ -4,22 +4,22 @@ import android.app.Notification
 import com.wangzan101.mika.core.proactive.NoticeFilter
 
 /**
- * 「读取这些 App」的自动选择:用户还没改过名单时,打开主动能力先选上默认短信 App,之后收到消息类通知的 App 也自动加上,
- * 直到用户自己改名单。按安卓的通知类别和会话样式认,所有安卓手机通用,不写品牌、包名。
+ * Auto-pick for "Read these apps": when the user hasn't edited the list yet, enabling the proactive capability first selects the default SMS app, and apps that later receive message notifications are added automatically,
+ * until the user edits the list themselves. Recognised by Android's notification category and messaging style, works on all Android phones, no brand or package names hardcoded.
  */
 internal object AppAutoPick {
-    /** 打开主动能力时:用户从没改过、名单是空的才进入自动选,返回先选上的 App(默认短信 App;没有就空);不进入为 null。 */
+    /** On enabling the proactive capability: enters auto-pick only if the user has never edited and the list is empty; returns the apps picked first (the default SMS app; empty if none); null if not entering. */
     fun onEnable(edited: Boolean, current: Set<String>, defaultSms: String?): Set<String>? =
         if (edited || current.isNotEmpty()) null else setOfNotNull(defaultSms?.takeUnless(NoticeFilter::isSelf))
 
-    /** 这条通知是不是消息:安卓的消息类别(CATEGORY_MESSAGE),或用了会话样式(MessagingStyle)。 */
+    /** Whether this notification is a message: Android's message category (CATEGORY_MESSAGE), or it uses the messaging style (MessagingStyle). */
     fun isMessage(category: String?, template: String?): Boolean =
         category == Notification.CATEGORY_MESSAGE || template == MESSAGING_TEMPLATE
 
-    /** 自动选着时,这条通知的 App 要不要加进名单。 */
+    /** While auto-picking, whether this notification's app should be added to the list. */
     fun adds(auto: Boolean, pkg: String, allowed: Set<String>, message: Boolean): Boolean =
         auto && message && pkg !in allowed && !NoticeFilter.isSelf(pkg)
 
-    /** Notification.EXTRA_TEMPLATE 里会话样式的类名。 */
+    /** Class name of the messaging style in Notification.EXTRA_TEMPLATE. */
     private const val MESSAGING_TEMPLATE = "android.app.Notification\$MessagingStyle"
 }

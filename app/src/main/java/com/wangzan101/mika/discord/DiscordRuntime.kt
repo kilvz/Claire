@@ -77,20 +77,20 @@ class DiscordRuntime(
     override fun ownerPeer() = store.current()?.let { ChannelPeer(DiscordChannel.ID, it.ownerUserId, it.dmChannelId) }
     override fun clearBinding() = store.clear()
 
-    /** 网关续接信息,每次重新开始监听时清空。 */
+    /** Gateway resume state; cleared each time listening restarts. */
     @Volatile private var resume = DiscordGateway.ResumeState()
     override fun onMonitorStart() { resume = DiscordGateway.ResumeState() }
 
     override suspend fun runSession(connected: () -> Unit) {
         val account = store.current()?.takeIf { it.enabled } ?: return
-        // 群聊开关开着才订服务器消息;开关一变就重连(setGroupPolicy),续接状态随之清掉,按新意图重新登录
+        // Only subscribe to guild messages when the group chat switch is on; flipping the switch reconnects (setGroupPolicy), clearing resume state and logging in again with the new intent
         resume = gateway.runSession(api.getGatewayUrl(account.botToken), account.botToken, resume,
             includeGuilds = groupPolicy.value.allowGroupMentions) { event ->
             when (event) {
                 is DiscordGateway.Event.Connected -> {
                     connected()
                     channel.replayPending()
-                    // 补收离线期间的消息;补不到不挡实时收件
+                    // Catch up on messages missed while offline; failing to catch up does not block live receiving
                     try { channel.catchUp() } catch (e: CancellationException) { throw e }
                     catch (e: Exception) { MikaLog.w(tag, "Discord catch-up failed", e) }
                 }

@@ -35,7 +35,7 @@ internal suspend fun CallRuntime.probeAudio(): Boolean {
     val ready = probe?.getBoolean("ready") == true
     if (epoch == probeEpoch) {
         audioReady = ready
-        // root 助手做不了通话音讯:给用户指路,别只留「Call audio must run as Android shell」这句英文。
+        // The root assistant can't do call audio: point the user somewhere, don't just leave the English "Call audio must run as Android shell".
         audioDetail = CallText.raw(when {
             ready -> app.getString(R.string.calls_audio_probe_ready)
             probe?.getBoolean("needsShell") == true -> app.getString(R.string.calls_audio_needs_shell)
@@ -47,7 +47,7 @@ internal suspend fun CallRuntime.probeAudio(): Boolean {
     return ready
 }
 
-/** [pushOwnerTask]:实时通话里所属任务的状态变了要推一句(标准通话每轮附注里就有,不用推)。 */
+/** [pushOwnerTask]: in a realtime call, push a line when the owning task's state changes (standard calls already include it in each turn's note, no need to push). */
 internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: CallRealtimeSession, pushOwnerTask: Boolean = false) {
     val languageTag = callLanguageTag()
     val greeting = CallPolicy.spokenGreeting(w.config.greeting, hasTask = w.task != null, languageTag = languageTag)
@@ -62,7 +62,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IMikaShell, session: 
     if (!sameActiveMuteTarget(w, target) || target.suppressed || shell !== helper) {
         throw CallProblem(CallMsg.STATE_CHANGED_NO_AUDIO())
     }
-    // 开场白趁拿静音、开音频这段时间先合成好,接通后不必再等朗读模型。
+    // Synthesize the greeting while acquiring mute and starting audio, so it needn't wait for the speech model after connecting.
     if (greeting.isNotBlank()) session.prepareSpeech(greeting)
     w.mediaStage = MediaStage.MUTE_ACQUIRE
     val mute = acquireTelecomMute(w, target, helper)

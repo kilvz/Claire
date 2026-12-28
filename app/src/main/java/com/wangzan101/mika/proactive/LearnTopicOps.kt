@@ -16,7 +16,7 @@ import com.wangzan101.mika.proactive.LearnRunner.Companion.MARK_DAY
 import com.wangzan101.mika.proactive.LearnRunner.Companion.MARK_WEEK
 import com.wangzan101.mika.proactive.LearnRunner.Companion.MARK_MONTH
 
-// 学习:清空全部,和补做记着还没落盘的删除
+// Learning: clear all, and redo deletions recorded but not yet persisted
 /** A recorded merge: the merged-away topic id and the id merged into; null for non-merge markers or malformed ones. */
 internal fun LearnRunner.mergeIn(mark: String): Pair<String, String>? {
     if (!mark.startsWith(MARK_MERGE)) return null
@@ -72,8 +72,8 @@ internal fun LearnRunner.clearAll() {
 }
 
 /**
- * 在话题池上照 [what] 补做(读出来时、[clearAll] 没落盘之后):现在只有「全清」([MARK_ALL])还会被记下;
- * 别的几种是旧版本记着、还没落盘的(见 [LearnRunner.Companion.PURGE_SENSITIVE] 上面的说明),照着做完、存上就划掉。
+ * Redo [what] on the topic pool (when reading out, after [clearAll] was not persisted): now only "clear all" ([MARK_ALL]) is still recorded;
+ * the other kinds were recorded by older versions and not yet persisted (see the note above [LearnRunner.Companion.PURGE_SENSITIVE]); do them, save, and cross them off.
  */
 internal fun LearnRunner.purgeTopics(p: TopicPool, what: Set<String>) {
     if (what.isEmpty()) return
@@ -153,7 +153,7 @@ internal fun LearnRunner.digestRemove(marks: Set<String>, stopRequests: Boolean 
     }
 }
 
-/** 清空之后:两份另存的旧文件都删掉(读不出来的副本里可能还有刚清掉的)。删不掉只记一笔。 */
+/** After clearing: delete both separately saved old files (unreadable copies may still hold what was just cleared). If deletion fails, just log it. */
 internal fun LearnRunner.dropBroken() {
     wipe("topics copies") { store.dropBroken() }
     wipe("contacts copies") { contactStore.dropBroken() }

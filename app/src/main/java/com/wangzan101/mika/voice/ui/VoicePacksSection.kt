@@ -58,9 +58,9 @@ import com.wangzan101.mika.voice.ondevice.VoicePackStatus
 import java.util.Locale
 
 /**
- * 设置 › 模型 › 语音输入 › 语音包:每个包一行(名字、能听哪些语言、多大或已下载),右边一个按钮(下载 / 取消 / 删除 / 更新 / 重新下载),
- * 最下面一行「通过镜像下载」。从语音输入页和「还不能语音输入」的「下载离线语音包」进来。
- * 设备一个包都跑不了时整页只剩说明(入口本来也不显示)。
+ * Settings › Models › Voice input › Voice packs: one row per pack (name, which languages it can hear, size or downloaded), a button on the right (download / cancel / delete / update / re-download),
+ * The bottom row is "Download via mirror". Reached from the voice input page and from "Download offline voice packs" in "Voice input not available yet".
+ * When the device can't run any pack, the whole page shows only an explanation (the entry isn't shown anyway).
  */
 @Composable
 fun VoicePacksScreen(onBack: () -> Unit) {
@@ -72,7 +72,7 @@ fun VoicePacksScreen(onBack: () -> Unit) {
     }
 }
 
-/** 语音包一节:一句说明、最新一条结果提示、每个包一行、镜像开关,以及流量和删除的确认框。 */
+/** Voice packs section: a one-line explanation, the latest result message, one row per pack, the mirror switch, and confirmation dialogs for data usage and deletion. */
 @Composable
 fun VoicePacksSection(viewModel: VoicePacksViewModel) {
     if (!viewModel.visible) return
@@ -106,7 +106,7 @@ fun VoicePacksSection(viewModel: VoicePacksViewModel) {
                 )
             }
         }
-        // 和关于页「使用镜像下载」是同一个开关:国内连 GitHub 常常很慢
+        // Same switch as "Use mirror for downloads" on the About page: GitHub is often slow from mainland China
         GroupCard(Modifier.padding(top = 12.dp)) {
             ListRow(
                 null, stringResource(R.string.voice_pack_mirror), subtitle = stringResource(R.string.voice_pack_mirror_note), first = true,
@@ -149,7 +149,7 @@ fun VoicePacksSection(viewModel: VoicePacksViewModel) {
     }
 }
 
-/** 一个语音包一行:名字(推荐的带标签)、语言和大小,右边一个按钮;下载中进度条和失败原因在下面。 */
+/** One row per voice pack: name (recommended ones tagged), languages and size, a button on the right; progress bar and failure reason below while downloading. */
 @Composable
 private fun VoicePackRow(
     card: VoicePackCard,
@@ -218,7 +218,7 @@ private fun VoicePackRow(
         }
         val problem = when {
             card.status == VoicePackStatus.Corrupt -> stringResource(R.string.voice_pack_status_corrupt)
-            // 没开镜像时指给用户下面的镜像开关,连不上 GitHub 多半是这个原因
+            // When the mirror is off, point the user to the mirror switch below; failing to reach GitHub is usually the cause
             failed -> stringResource(if (mirrorEnabled) R.string.voice_pack_download_failed else R.string.voice_pack_download_failed_mirror_off)
             else -> null
         }
@@ -228,7 +228,7 @@ private fun VoicePackRow(
     }
 }
 
-/** 行右边的小按钮,和模型页「试画」「说一句试试」一个样子。 */
+/** Small button on the right of the row, same as "Try drawing" and "Say something to try" on the model page. */
 @Composable
 private fun PackPill(label: String, tag: String, onClick: () -> Unit, color: Color = MikaTheme.colors.ink) {
     Text(
@@ -239,7 +239,7 @@ private fun PackPill(label: String, tag: String, onClick: () -> Unit, color: Col
     )
 }
 
-/** 两行之间的细线,和别的卡片一样从左边 16dp 起。 */
+/** Thin line between two rows, starting 16dp from the left like other cards. */
 private fun Modifier.topDivider(color: Color): Modifier = drawBehind {
     drawLine(color, Offset(16.dp.toPx(), 0f), Offset(this.size.width, 0f), 0.5.dp.toPx())
 }
@@ -249,7 +249,7 @@ private fun Modifier.topDivider(color: Color): Modifier = drawBehind {
 internal fun languagesText(entry: VoicePackEntry): String {
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     return if (entry.languages.size <= MAX_NAMED_LANGUAGES) {
-        // 中文、日文用顿号,别的语言用逗号
+        // Chinese and Japanese use 、, other languages use comma
         entry.languages.joinToString(if (locale.language == "zh" || locale.language == "ja") "、" else ", ") { code ->
             Locale.forLanguageTag(code).getDisplayLanguage(locale).ifBlank { code }
         }
@@ -258,7 +258,7 @@ internal fun languagesText(entry: VoicePackEntry): String {
 
 private const val MAX_NAMED_LANGUAGES = 5
 
-/** 结果提示都是要用户处理的问题(红字)。 */
+/** Result notices are all problems the user needs to handle (red text). */
 @Composable
 private fun noticeText(n: VoicePackNotice): String {
     val context = LocalContext.current

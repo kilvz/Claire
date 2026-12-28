@@ -68,7 +68,7 @@ internal class StoredTelegramImages(
     private val openExport: (String) -> InputStream?,
     /**Shrink it to the image budget of read_file (5 MiB) before storing it in the database, and take the first frame of GIF.*/
     private val prepare: (ByteArray, String) -> PreparedInboundImage = ::prepareInboundImage,
-    /** 设置里的单张附件上限,和 Bot API 的下载上限取小([ChannelImagePolicy])。 */
+    /** The per-attachment limit from settings, taking the smaller of it and the Bot API download limit ([ChannelImagePolicy]). */
     private val maxBytes: () -> Long = { TelegramApi.MAX_DOWNLOAD_BYTES },
 ) : TelegramImageFiles {
 

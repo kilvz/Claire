@@ -120,8 +120,8 @@
         <item quantity="other">Нужно исправить: %1$d</item>
     </plurals>
     <string name="settings_permissions">Разрешения</string>
-    <string name="perm_intro">Системные разрешения, которые Mika нужны постоянно. Когда встроенный помощник подключён, Mika сама включает то, что может.</string>
-    <string name="perm_group_work">Нужны Mika для работы</string>
+    <string name="perm_intro">Системные разрешения, которые Claire нужны постоянно. Когда встроенный помощник подключён, Claire сама включает то, что может.</string>
+    <string name="perm_group_work">Нужны Claire для работы</string>
     <string name="perm_group_features">Нужны функциям</string>
     <string name="perm_a11y_sub">Видеть экран и нажимать, чтобы управлять телефоном</string>
     <string name="perm_notifications">Уведомления</string>

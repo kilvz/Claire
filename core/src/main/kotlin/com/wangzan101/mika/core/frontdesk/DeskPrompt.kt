@@ -24,11 +24,11 @@ object DeskPrompt {
      *([com.wangzan101.mika.core.assembly.DeskToolIndex]): The front desk does not know the ability according to the rules, and the index is the same every time,
      *Prompt word caching is not affected. If you pass an empty string (or do not pass it at all), this section will not be included.。
      *
-     * [via] 是用户此刻经哪个别的 AI 在说(外部入口,如 Claude):角色说明后面多一段(`roles/front_desk_via.md`),
-     * 说明用户看不到卡片和进度条、回话要说全;在 Mika 里说时为 null。
+     * [via] is which other AI the user is currently speaking through (external entry, e.g. Claude): an extra section is appended after the role description (`roles/front_desk_via.md`),
+     * explaining that the user cannot see cards or progress bars and replies must be complete; null when speaking inside Claire.
      *
-     * 写成文字时([spoken] 为假)多一段 `roles/front_desk_text.md`:一轮只留最后开口那一步的话(见 ReplyContext.nextRound),
-     * 前台得知道看到工具结果后再开口就要说全。朗读时说出口的都已经听到了,没有这一段。
+     * When written as text ([spoken] is false), an extra section `roles/front_desk_text.md` is added: a turn keeps only the words of the last step that spoke (see ReplyContext.nextRound),
+     * the front desk must know that speaking after seeing tool results means saying everything. When read aloud, what was spoken has already been heard, so there is no such section.
      */
     fun user(spoken: Boolean, persona: DeskPersona = DeskPersona(), toolIndex: String = "", via: String? = null): String {
         //The title falls outside the personality fence. Please clean it yourself again. Don’t expect the caller to clean it.
@@ -44,7 +44,7 @@ object DeskPrompt {
         return if (spoken) LlmBrain.SPOKEN_STYLE + "\n\n" + body else body
     }
 
-    /** 别的 AI 的名字进提示词前和称呼一样清洗;洗完什么都不剩时叫它 another assistant(不能落成默认的 Mika)。 */
+    /** Another AI's name is cleaned like a nickname before entering the prompt; if nothing remains after cleaning, call it another assistant (it must not fall back to the default Claire). */
     private fun client(raw: String): String =
         if (raw.any(Char::isLetterOrDigit)) PersonaPrompt.nickname(raw) else "another assistant"
 

@@ -36,8 +36,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 /**
- * App 内统一的底部面板:上面两个圆角([MikaShapes.SheetTop])、卡片底色、默认直接展开到内容高度。
- * 页面不直接用 Material 的 ModalBottomSheet;列表式的选项面板用 [ActionSheet],其余内容放进这里。
+ * Unified in-app bottom sheet: two rounded top corners ([MikaShapes.SheetTop]), card background color, expands directly to content height by default.
+ * Pages do not use Material's ModalBottomSheet directly; list-style option panels use [ActionSheet], other content goes in here.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

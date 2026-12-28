@@ -46,9 +46,9 @@ data class ListedModel(
      * `/messages`); null means not stated. Calling with an API type not in the list always fails, see [ModelProtocol.ofPath].
      */
     val protocols: List<ModelProtocol>? = null,
-    /** 接口明确标明能生成图片(如 `type: "image"`、`output_modalities` 含 `image`、支持 `/images/generations`);未标明为 null。 */
+    /** The API explicitly states it can generate images (e.g. `type: "image"`, `output_modalities` contains `image`, supports `/images/generations`); null if not stated. */
     val imageOutput: Boolean? = null,
-    /** 接口明确标明能生成视频(如 `type: "video"`、`output_modalities` 含 `video`、支持 `/videos`);未标明为 null。 */
+    /** The API explicitly states it can generate video (e.g. `type: "video"`, `output_modalities` contains `video`, supports `/videos`); null if not stated. */
     val videoOutput: Boolean? = null,
 ) {
     val usable: Boolean get() = endpoint != null || unsupportedApis.isEmpty()
@@ -111,18 +111,18 @@ data class ModelEndpoint(val protocol: ModelProtocol, val baseUrl: String, val r
 
 /** Why listing models failed; [text] is the human-readable reason. */
 enum class ListFailure(val text: String) {
-    BadUrl("接口地址不对，要以 http:// 或 https:// 开头"),
+    BadUrl("The endpoint URL is wrong; it must start with http:// or https://"),
     Auth("The API Key is invalid or has no permission"),
     /** The pasted key contains characters that cannot go into an HTTP header. No request was sent. */
     IllegalKey("The API Key contains characters that cannot be used; paste only the key itself"),
     Quota("The account quota is exhausted"),
-    RateLimited("请求太频繁，请稍后再试"),
-    Network("连不上这个地址，请检查网络和接口地址"),
-    ProxyUnreachable("连不上网络代理，或代理没有转发这个请求；请检查设置 › 网络代理"),
-    ProxyAuth("网络代理拒绝了账号或密码，请检查设置 › 网络代理"),
+    RateLimited("Too many requests; please try again later"),
+    Network("Cannot reach this address; check your network and the endpoint URL"),
+    ProxyUnreachable("Cannot reach the network proxy, or the proxy did not forward this request; check Settings › Network proxy"),
+    ProxyAuth("The network proxy rejected the username or password; check Settings › Network proxy"),
     NotSupported("This service does not provide a model list"),
-    Server("服务暂时出错，请稍后再试"),
-    BadResponse("返回的内容看不懂，请检查接口地址和接口类型"),
+    Server("The service had a temporary error; please try again later"),
+    BadResponse("The response could not be understood; check the endpoint URL and API type"),
     ;
 
     companion object {
@@ -136,7 +136,7 @@ enum class ListFailure(val text: String) {
 }
 
 sealed interface ModelListResult {
-    /** [fromCatalog]:这家列不出模型,[models] 是 Mika 内置的这家的模型清单(见 [ModelFacts.listed])。 */
+    /** [fromCatalog]: this provider cannot list models, [models] is Claire's built-in model list for this provider (see [ModelFacts.listed]). */
     data class Ok(val models: List<ListedModel>, val fromCatalog: Boolean = false) : ModelListResult
     data class Failed(val reason: ListFailure, val detail: String = "") : ModelListResult {
         val message: String get() = if (detail.isEmpty()) reason.text else "${reason.text}($detail)"
@@ -279,7 +279,7 @@ class ModelCatalog(private val http: OkHttpClient) {
         return ListedModel(
             id = id,
             displayName = (o.str("name") ?: o.str("display_name")).orEmpty(),
-            // 有的网关只列思考参数,这时没列 tools 不能说明不支持工具调用。
+            // Some gateways only list reasoning parameters; not listing tools then doesn't mean tool calling is unsupported.
             toolCalls = caps?.obj("tools")?.bool("supported") ?: caps?.bool("tools")
                 ?: caps?.bool("function_calling") ?: caps?.bool("tool_calls")
                 ?: params?.takeUnless { it.all(::isReasoningParam) }?.let { "tools" in it },

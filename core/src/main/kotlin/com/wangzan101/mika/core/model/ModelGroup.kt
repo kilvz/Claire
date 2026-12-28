@@ -66,7 +66,7 @@ data class ModelGroup(
 
     /**
      * Whether this group can be selected for a given use. The main model requires every member to support tool calls; vision requires at least one member that can see images;
-     * 轻量不强制(不支持工具时分工自己不会启用)。[capsOf] 取不到配置时按不满足算。
+     * Lightweight does not enforce it (when tools are unsupported, the split roles won't enable themselves). If [capsOf] can't fetch the config, treat it as not satisfied.
      */
     fun usableFor(role: ModelRole, capsOf: (String) -> Capabilities?): Boolean {
         val caps = enabledMembers.mapNotNull { capsOf(it.configId) }

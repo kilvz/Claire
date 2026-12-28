@@ -29,10 +29,10 @@ data class SelfCheckState(
 }
 
 /**
- * 按 [SelfCheck] 的依赖并行跑完每一项:互不依赖的项同时跑(内置浏览器、沙箱和虚拟屏那一串一起走),
- * 共用同一块虚拟屏的动作与观察按先后顺序来(见 [SelfCheck.after])。先要过的没过就跳过并写明缺哪一项;
- * 每项有自己的时限,整次还有总时限 [budgetMs],每项开始时剩多少用多少,时间用完的余下项记为跳过。
- * 出错按失败记,不中断后面的项。不论跑完、出错还是被取消,最后都调 [SelfCheckPort.release]。
+ * Runs every item in parallel according to [SelfCheck]'s dependencies: independent items run at the same time (the built-in browser, sandbox and virtual screen chain go together),
+ * actions and observations sharing the same virtual screen run in order (see [SelfCheck.after]). If a prerequisite did not pass, skip the item and state which one is missing;
+ * each item has its own time limit, and the whole run has a total limit [budgetMs]; each item uses whatever time remains when it starts, and items left when time runs out are marked skipped.
+ * Errors are recorded as failures and do not interrupt later items. Whether the run finishes, errors or is cancelled, [SelfCheckPort.release] is always called at the end.
  * [state] reports progress at any time, and the UI draws from it. An instance runs only once.
  */
 class SelfCheckRunner(
@@ -48,7 +48,7 @@ class SelfCheckRunner(
         _state.value = SelfCheckState(SelfCheckState.Phase.Running)
         try {
             coroutineScope {
-                // 每项跑完(通过、失败、跳过或被取消)就 complete,等它的项再开始
+                // complete each item when it finishes (passed, failed, skipped or cancelled), so items waiting on it can start
                 val done = SelfCheck.entries.associateWith { CompletableDeferred<Unit>() }
                 for (c in SelfCheck.entries) launch {
                     try {
@@ -69,7 +69,7 @@ class SelfCheckRunner(
     }
 
     private suspend fun step(c: SelfCheck, start: Long, done: Map<SelfCheck, CompletableDeferred<Unit>>) {
-        // 先等依赖项和只排先后的项都跑完;取消时这里会抛出,由 run() 统一收尾
+        // First wait for dependencies and ordering-only items to finish; on cancellation this throws and run() handles cleanup uniformly
         for (d in c.needs) done.getValue(d).await()
         for (d in c.after) done.getValue(d).await()
         val results = _state.value.results

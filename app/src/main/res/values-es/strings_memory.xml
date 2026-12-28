@@ -54,5 +54,5 @@
     <string name="skills_imported">Importada</string>
     <string name="skill_builtin_name">Ya hay una habilidad integrada con este nombre. Cámbialo y vuelve a intentarlo.</string>
     <string name="skill_draft_pending">Ya hay un borrador con este nombre esperando revisión. Resuelve ese primero.</string>
-    <string name="skills_teach_sub">Hazlo una vez en el teléfono y Mika lo aprende como habilidad</string>
+    <string name="skills_teach_sub">Hazlo una vez en el teléfono y Claire lo aprende como habilidad</string>
 </resources>

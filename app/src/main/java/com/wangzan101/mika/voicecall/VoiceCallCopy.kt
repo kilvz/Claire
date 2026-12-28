@@ -55,10 +55,10 @@ fun voiceCallStatusText(state: VoiceCallState): String = when (state) {
     is VoiceCallState.Failed -> voiceCallErrorText(state.error)
 }
 
-/** 实时通话协议帧对一段文字的长度有限制,汇报正文给通话时最多这么多字(只在通话里,聊天和前台都不截)。 */
+/** Realtime call protocol frames limit the length of a text segment; this is the max characters of the report body when reporting to a call (calls only; chat and front desk never truncate). */
 private const val VOICE_REPORT_MAX_CHARS = 1_800
 
-/** 前台汇报在通话里说的那句:「某某那件,办好了:……」;正文最多 [VOICE_REPORT_MAX_CHARS] 字。 */
+/** The line the front desk report speaks in a call: "So-and-so's item is done: ..."; body at most [VOICE_REPORT_MAX_CHARS] chars. */
 fun deskReportSpeech(report: DeskReport): String =
     tr(R.string.voicecall_desk_report, report.title, DeskNotifier.line(report.event).takeWhole(VOICE_REPORT_MAX_CHARS))
 

@@ -13,13 +13,13 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 
 /*
- * 各家「提交 → 轮询」视频接口,照官方文档(2026-12 核对)写。流程和计费安全在 [AsyncVideoModel]。
- * 只认官方地址:聊天预设的地址(兼容模式路径)或文档写明的主机;中转、自定义地址不认。
+ * Each vendor's "submit → poll" video API, written per official docs (verified 2026-12). Flow and billing safety live in [AsyncVideoModel].
+ * Only official addresses are accepted: the chat preset's address (compatible-mode path) or hosts named in the docs; relays and custom addresses are not.
  */
 
 private fun hostOf(baseUrl: String) = baseUrl.trim().toHttpUrlOrNull()?.takeIf { it.isHttps && it.port == 443 }
 
-/** 比例 → 「宽x高」,按清晰度挑尺寸。 */
+/** Aspect ratio → "widthxheight", picking the size by resolution. */
 private fun sizeOf(aspect: String, resolution: String, sep: String = "x"): String {
     val hd = resolution == "1080p"
     val (w, h) = when (aspect) {
@@ -30,12 +30,12 @@ private fun sizeOf(aspect: String, resolution: String, sep: String = "x"): Strin
     return "$w$sep$h"
 }
 
-// ───────────── 阿里云百炼 · 通义万相 ─────────────
+// ───────────── Alibaba Cloud Bailian · Tongyi Wanxiang ─────────────
 
 /**
- * 百炼万相:POST `/api/v1/services/aigc/video-generation/video-synthesis`(必须带 `X-DashScope-Async: enable`),
- * GET `/api/v1/tasks/{id}`,状态 PENDING / RUNNING / SUCCEEDED / FAILED / CANCELED / UNKNOWN,成功后 `output.video_url`(24 小时有效)。
- * 文生视频(t2v)发 `input.prompt` 和 `parameters.ratio`;图生视频(i2v)比例跟首帧图,2.7 用 `input.media`,更早的用 `input.img_url`。
+ * Bailian Wanxiang: POST `/api/v1/services/aigc/video-generation/video-synthesis` (must include `X-DashScope-Async: enable`),
+ * GET `/api/v1/tasks/{id}`, status PENDING / RUNNING / SUCCEEDED / FAILED / CANCELED / UNKNOWN, on success `output.video_url` (valid for 24 hours).
+ * Text-to-video (t2v) sends `input.prompt` and `parameters.ratio`; image-to-video (i2v) takes the ratio from the first frame, 2.7 uses `input.media`, earlier versions use `input.img_url`.
  */
 object DashScopeWan : VideoBackend {
     override val id = "dashscope-wan"
@@ -91,12 +91,12 @@ object DashScopeWan : VideoBackend {
     }
 }
 
-// ───────────── MiniMax · 海螺 ─────────────
+// ───────────── MiniMax · Hailuo ─────────────
 
 /**
- * MiniMax 海螺:POST `/v1/video_generation` → `task_id`;GET `/v1/query/video_generation?task_id=`,
- * 状态 Preparing / Queueing / Processing / Success / Fail,成功给 `file_id`;再 GET `/v1/files/retrieve?file_id=` 取 `file.download_url`。
- * 时长只有 6 秒和 10 秒(10 秒只有 768P);文生视频不能选比例(按服务商默认 16:9),图生视频跟首帧图。错误在 `base_resp` 里。
+ * MiniMax Hailuo: POST `/v1/video_generation` → `task_id`; GET `/v1/query/video_generation?task_id=`,
+ * status Preparing / Queueing / Processing / Success / Fail, on success returns `file_id`; then GET `/v1/files/retrieve?file_id=` to get `file.download_url`.
+ * Duration is only 6s or 10s (10s only at 768P); text-to-video cannot pick a ratio (uses the provider default 16:9), image-to-video follows the first frame. Errors are in `base_resp`.
  */
 object MiniMaxHailuo : VideoBackend {
     override val id = "minimax-hailuo"
@@ -154,11 +154,11 @@ object MiniMaxHailuo : VideoBackend {
     }
 }
 
-// ───────────── 智谱 · CogVideoX ─────────────
+// ───────────── Zhipu · CogVideoX ─────────────
 
 /**
- * 智谱:POST `/api/paas/v4/videos/generations` → `id`;GET `/api/paas/v4/async-result/{id}`,
- * 状态 PROCESSING / SUCCESS / FAIL,成功后 `video_result[0].url`。cogvideox-3 能选 5 或 10 秒;flash 和更早的不收时长。
+ * Zhipu: POST `/api/paas/v4/videos/generations` → `id`; GET `/api/paas/v4/async-result/{id}`,
+ * status PROCESSING / SUCCESS / FAIL; on success `video_result[0].url`. cogvideox-3 accepts 5 or 10 seconds; flash and earlier don't take a duration.
  */
 object ZhipuCogVideo : VideoBackend {
     override val id = "zhipu-cogvideo"
@@ -206,12 +206,12 @@ object ZhipuCogVideo : VideoBackend {
     }
 }
 
-// ───────────── 硅基流动 ─────────────
+// ───────────── SiliconFlow ─────────────
 
 /**
- * 硅基流动:POST `/v1/video/submit` → `requestId`;POST `/v1/video/status`(body 带 requestId),
- * 状态 InQueue / InProgress / Succeed / Failed,成功后 `results.videos[0].url`(1 小时内有效,调用方立即下载)。
- * 只出 720P(1280x720、720x1280、960x960),一段约 5 秒;图生视频的首帧只收 base64。
+ * SiliconFlow: POST `/v1/video/submit` → `requestId`; POST `/v1/video/status` (body carries requestId),
+ * status InQueue / InProgress / Succeed / Failed; on success `results.videos[0].url` (valid for 1 hour, caller downloads immediately).
+ * Only 720P output (1280x720, 720x1280, 960x960), about 5 seconds per clip; image-to-video first frame only accepts base64.
  */
 object SiliconFlowVideo : VideoBackend {
     override val id = "siliconflow-video"
@@ -252,12 +252,12 @@ object SiliconFlowVideo : VideoBackend {
     }
 }
 
-// ───────────── 可灵 ─────────────
+// ───────────── Kling ─────────────
 
 /**
- * 可灵新版接口(API Key 直接作 Bearer):POST `/text-to-video/{模型}` 或 `/image-to-video/{模型}`,
- * GET `/tasks?task_ids=`,状态 submitted / processing / succeeded / failed,成功后 `outputs[0].url`。
- * 文档只写了 `api-singapore.klingai.com` 一个地址;可灵没有聊天接口,在目录或视频页点它,进它自己的填 Key 页。
+ * Kling's new API (API Key used directly as Bearer): POST `/text-to-video/{model}` or `/image-to-video/{model}`,
+ * GET `/tasks?task_ids=`, status submitted / processing / succeeded / failed; on success `outputs[0].url`.
+ * The docs list only one address, `api-singapore.klingai.com`; Kling has no chat API, so tapping it in the catalog or video page opens its own key-entry page.
  */
 object KlingVideo : VideoBackend {
     override val id = "kling"

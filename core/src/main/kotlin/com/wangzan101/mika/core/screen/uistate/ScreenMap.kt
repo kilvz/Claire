@@ -30,7 +30,7 @@ internal object ScreenMap {
 
         val linked = linkedMapOf<String, Pair<PositionedNode, MutableList<Int>>>()
         ocr.forEachIndexed { index, line ->
-            // 遮挡要看原始窗口，模型树里折叠掉的空壳也可能盖住下层控件。
+            // Occlusion must consider the raw windows; empty shells folded away in the model tree can also cover lower controls.
             val topLayer = screen.windows.asSequence().filter { covers(it.nodes, line.bounds) }.maxOfOrNull { it.layer }
                 ?: return@forEachIndexed
             val candidates = controls.filter { it.layer == topLayer && containsMost(it.node.bounds, line.bounds) }

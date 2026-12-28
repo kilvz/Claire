@@ -44,10 +44,10 @@ import com.wangzan101.mika.voice.model.VoiceModelEnvironment
 import com.wangzan101.mika.voice.ondevice.VoicePackStatus
 
 /**
- * 设置 › 模型 › 语音输入(语音目录迁移后):和图片、视频模型页一个样子。
- * 最上面「不用」;「这台手机」一组是系统识别和下载好的语音包,最后一行「语音包」进去下载、删除;
- * 已接服务商里能转文字的模型一家一组;选中的那一行右边「说一句试试」,结果写在按钮上,听到的话写在那一行下面;
- * 最下面「添加服务商」打开按语音筛好的目录。出错时换用(备援链)在 模型 › 高级设置 › 备用模型 里。
+ * Settings › Models › Speech input (after the voice catalog migration): looks the same as the image and video model pages.
+ * Top is "Off"; the "This phone" group is system recognition and downloaded voice packs, the last row "Voice packs" opens download and delete;
+ * Connected providers' speech-to-text models, one group per provider; the selected row has "Try saying something" on the right, the result is written on the button, the heard words below that row;
+ * Bottom "Add provider" opens the catalog filtered by voice. Fallback on error (fallback chain) is in Models › Advanced settings › Fallback models.
  */
 @Composable
 internal fun SpeechInputPage(
@@ -60,7 +60,7 @@ internal fun SpeechInputPage(
     val voiceVm = rememberVoiceCatalogViewModel(environment)
     val packsVm = remember { VoicePacksViewModel.forApp(context, scope) }
     val packCards by packsVm.cards.collectAsState()
-    // 语音包可能在语音包页刚下好、删掉:回到这一页时重看
+    // Voice packs may have just been downloaded or deleted on the voice packs page: re-check when returning to this page
     val resumed = rememberResumeCount()
     LaunchedEffect(resumed) { packsVm.refresh() }
     val catalog = requireNotNull(ui.sttCatalog)
@@ -72,7 +72,7 @@ internal fun SpeechInputPage(
     val all = voiceOptions(VoiceCapability.STT, catalog, ui.providers)
     val systemOption = all.firstOrNull { it.source == VoiceSource.Device }
     val badge = voicePackBadge(environment, catalog, resumed)
-    // 只列下载好的语音包;选着的那个文件没了(从备份恢复、被删)也留着,标「需要下载」
+    // Only list downloaded voice packs; keep the selected one even if its file is gone (restored from backup, deleted), marked "Needs download"
     val packs = all.filter { it.source == VoiceSource.OnDevice && (badge(it) == null || it.ref == selectedRef) }
     val online = all.filter { it.source is VoiceSource.ChatAccount || it.source is VoiceSource.Service }
         .groupBy { (it.source as? VoiceSource.ChatAccount)?.name ?: (it.source as VoiceSource.Service).name }
@@ -147,7 +147,7 @@ internal fun SpeechInputPage(
     }
 }
 
-/** 服务商模型副标题里的那几个字:边说边出字 / 说完再出字(按用量计费另外加)。 */
+/** The few words in a provider model's subtitle: live transcription / transcribe after speaking (usage billing is added separately). */
 @Composable
 private fun traitText(trait: VoiceTrait): String? = when (trait) {
     VoiceTrait.Live -> tr(R.string.voice_trait_live)
@@ -156,8 +156,8 @@ private fun traitText(trait: VoiceTrait): String? = when (trait) {
 }
 
 /**
- * 一行能选的识别:名字、怎么转(副标题)、选中时右边「说一句试试」。
- * 试的时候波形和听到的字在下面,说完再出字的带「完成」;通过后按钮写「能用」、下面写听到的话,失败写原因。
+ * A selectable recognition row: name, how it transcribes (subtitle), and "Try saying something" on the right when selected.
+ * While trying, the waveform and heard words appear below; transcribe-after-speaking has "Done"; on success the button says "Works" and the heard words are below, on failure the reason.
  */
 @Composable
 private fun SttRow(

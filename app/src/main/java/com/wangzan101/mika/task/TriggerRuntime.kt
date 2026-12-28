@@ -48,9 +48,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** 固定提醒只写对话和投递账本,编号用于去重、更新回执,没有任务运行记录。 */
+/** Fixed reminders only write to the conversation and delivery ledger; the id is used for dedup and receipt updates, with no task run record. */
 internal const val REMINDER_RUN_PREFIX = "reminder:"
-/** 定时任务「未能启动」「结果待确认」的说明轮同样只是写进对话的编号,下面没有运行记录。 */
+/** The explanation turns for scheduled task "failed to start" and "result pending confirmation" are likewise just ids written into the conversation, with no run record underneath. */
 internal const val SCHEDULE_FAILED_RUN_PREFIX = "schedule-failed:"
 internal const val SCHEDULE_UNCERTAIN_RUN_PREFIX = "schedule-uncertain:"
 
@@ -64,7 +64,7 @@ object TriggerRuntime {
         return armed(context, store, definition)
     }
 
-    /** 计划页保存编辑:配置换成新的,运行状态留在存储里(见 [com.wangzan101.mika.core.trigger.edited])。 */
+    /** Save edit from the schedule page: config is replaced with the new one, run state stays in storage (see [com.wangzan101.mika.core.trigger.edited]). */
     @Synchronized fun edit(context: Context, id: String, edit: TriggerEdit): Scheduled {
         val store = store(context)
         return armed(context, store, checkNotNull(store.edit(id, edit)) { tr(R.string.trigger_deleted) })
@@ -242,20 +242,20 @@ object TriggerRuntime {
             TriggerWindowState.Claimed, TriggerWindowState.Dispatched, TriggerWindowState.ActionDispatched,
         ) }
         val activeKeys = active.mapTo(mutableSetOf()) { it.key }
-        // 窗口已记终态后进程退出时，补收尾还没来得及结束的排队记录。
+        // When the process exits after the window has recorded a terminal state, finish up queued records that had not ended yet.
         runs.filter { it.neverStartedScheduled && it.triggerWindowKey !in activeKeys }
             .forEach { run -> runCatchingLogged("run state write") { app.runStore.save(run.copy(phase = RunPhase.Ended)) } }
         active.forEach { window ->
             val trigger = store.get(window.triggerId)
             when {
-                window.key in sendingReminders -> Unit // 任务服务停止不影响应用作用域里正在投递的提醒
+                window.key in sendingReminders -> Unit // Stopping the task service does not affect reminders being delivered in the app scope
                 trigger?.reminderText != null && window.state == TriggerWindowState.Dispatched -> {
-                    // 上个进程可能已经发出,不能按当前绑定的渠道重发。
+                    // The previous process may already have sent it; do not resend via the currently bound channel.
                     store.mark(window.key, TriggerWindowState.Unknown)
                 }
                 trigger?.reminderText != null -> runCatching { deliverReminder(context, store, trigger, window.key) }
                     .onFailure { error -> store.mark(window.key, TriggerWindowState.Unknown, error::class.simpleName) }
-                // 这一次的任务还没登记(只有交接记录)或还在排队、一次都没开始执行:重新派发,当它还在排队;不写「结果待确认」,也不提示去核实
+                // This run is not registered yet (only a handoff record) or is still queued and never started: dispatch again, treating it as still queued; do not write "result pending confirmation" and do not prompt to verify
                 trigger != null && neverStartedScheduledRun(runs, window.key) != null ->
                     restartQueued(context, store, trigger, window)
                 else -> {
@@ -269,12 +269,12 @@ object TriggerRuntime {
     }
 
     /**
-     * 这个时段派出去的任务一次都没开始执行(派出后任务服务还没登记、或它还排着队时进程被回收/重启,或排着队时任务服务没了):按原来的时段重新派发,当它还在排队。
-     * 重派照常先留交接记录([startTrigger]),旧记录由它替下;派不出去时按「未能启动」交代(窗口记 Failed),
-     * 不写成「结果待确认」,也不把窗口留在进行中(留着的话 claimDue/claimNow 会一直跳过这个计划)。
+     * The task dispatched for this window never started (the task service had not registered it yet, or the process was reclaimed/restarted while it was queued, or the task service died while it was queued): dispatch again for the original window, treating it as still queued.
+     * Re-dispatch leaves a handoff record first as usual ([startTrigger]), which replaces the old record; if it cannot be dispatched, report it as "failed to start" (window marked Failed),
+     * do not write "result pending confirmation", and do not leave the window in progress (otherwise claimDue/claimNow would keep skipping this schedule).
      */
     private fun restartQueued(context: Context, store: FileTriggerStore, trigger: TriggerDefinition, window: TriggerWindow) {
-        // 条件计划在检查阶段派的是只读检查;检查通过后的动作那一次按 ActionDispatched 认
+        // For conditional schedules, the check phase dispatches a read-only check; the action after the check passes is recognized as ActionDispatched
         val checking = window.state != TriggerWindowState.ActionDispatched
         try {
             startTrigger(context, trigger, window.key, checking)
@@ -283,14 +283,14 @@ object TriggerRuntime {
                 .onFailure { failure -> MikaLog.w("MikaTrigger", "could not report restart failure", failure) }
             return
         }
-        // 派发前已记过账(Claimed)的,这次派出去了,和 TriggerEngine.fire 一样记成已派出
+        // If it was already recorded (Claimed) before dispatch and this dispatch succeeded, mark it as dispatched like TriggerEngine.fire does
         if (window.state == TriggerWindowState.Claimed) runCatching { store.mark(window.key, TriggerWindowState.Dispatched) }
     }
 
     /**
-     * 按计划把 [key] 这一次交给任务服务;[checking] 时条件计划先派只读检查(没有条件的计划两者一样)。
-     * 到点、立即执行、重启后重派、条件通过后的动作都经这里:先在运行账本留交接记录([triggerHandoff]),再发给任务服务,
-     * 派发和登记之间进程被杀时,恢复能认出这一次还没开始。
+     * Hand this occurrence of [key] to the task service per the schedule; when [checking], conditional schedules dispatch a read-only check first (for schedules without conditions both are the same).
+     * Due time, run now, re-dispatch after restart and the action after a condition passes all go through here: first leave a handoff record in the run ledger ([triggerHandoff]), then send it to the task service,
+     * so if the process is killed between dispatch and registration, recovery can tell this occurrence never started.
      */
     private fun startTrigger(context: Context, trigger: TriggerDefinition, key: String, checking: Boolean = true,
         goal: String = trigger.goal, threadId: String = trigger.threadId) {
@@ -327,8 +327,8 @@ object TriggerRuntime {
             recordReminder(store, conversations, trigger, key, epoch, DeliveryState.Failed)
             return
         }
-        // 只有渠道能送达。网络请求在锁外执行,结束后从磁盘重读,保留其间的编辑和其他计划。
-        // 在离开闹钟广播前先存下提醒,进程中断也有可读的内容,但不声称已经送达。
+        // Only a channel can deliver it. The network request runs outside the lock; afterwards re-read from disk to keep edits and other schedules made in between.
+        // Save the reminder before leaving the alarm broadcast so there is readable content even if the process is interrupted, but do not claim it was delivered.
         recordReminder(store, conversations, trigger, key, epoch, DeliveryState.Pending)
         sendingReminders.add(key)
         app.appScope.launch {
@@ -416,7 +416,7 @@ object TriggerRuntime {
     private const val KEY_DEVICE_ZONE = "device_timezone"
 }
 
-/** 建立计划前频道可能还没创建。已有频道被单独关闭时,系统也会静默丢弃通知。 */
+/** The channel may not exist yet before the schedule is created. If an existing channel is disabled separately, the system also silently drops notifications. */
 internal fun reminderNotificationsOn(context: Context): Boolean {
     if (!SystemPermissions.notificationsOn(context)) return false
     val manager = context.getSystemService(NotificationManager::class.java)
@@ -459,16 +459,16 @@ internal fun recordReminder(
 }
 
 /**
- * 派给任务服务之前留下的交接记录:排队、带时段编号,和排着队的定时运行一样算「还没开始」([neverStartedScheduled])。
- * 任务服务登记新运行时在同一次写入里替下它(见 [com.wangzan101.mika.core.run.RunStore.save]);
- * 进程在派发和登记之间被杀,恢复时据此按排队重新派发,不当成「结果待确认」。窗口记终态时由 finishQueuedRuns 收尾。
+ * Handoff record left before dispatching to the task service: queued, with a window key, counted as "not started yet" ([neverStartedScheduled]) like a queued scheduled run.
+ * When the task service registers the new run, it replaces this record in the same write (see [com.wangzan101.mika.core.run.RunStore.save]);
+ * if the process is killed between dispatch and registration, recovery re-dispatches it as queued based on this, not as "result pending confirmation". When the window records a terminal state, finishQueuedRuns wraps it up.
  */
 internal fun triggerHandoff(key: String, threadId: String, goal: String, epoch: Long): StoredRun =
     StoredRun(RunId("trigger-handoff:$key"), threadId, goal, RunPhase.Queued, triggerWindowKey = key, epoch = epoch)
 
 /**
- * 这个时段派出去的那次运行是不是还在排队、一次都没开始执行:是的话重启后重新派发,不当成结果不明。
- * 已经开跑、被善后标成中断的运行,或者账本里根本没有这次运行,都按原来的方式交代。
+ * Whether the run dispatched for this window is still queued and never started executing: if so, re-dispatch after restart instead of treating it as an unknown result.
+ * Runs that already started and were marked interrupted by cleanup, or runs not in the ledger at all, are handled the original way.
  */
 internal fun neverStartedScheduledRun(runs: List<StoredRun>, windowKey: String): StoredRun? =
     runs.firstOrNull { it.triggerWindowKey == windowKey && it.neverStartedScheduled }

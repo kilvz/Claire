@@ -45,12 +45,12 @@ import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 卡片展开时最多列出最近这么多步,更早的收成一行「前面还有 N 步」,全程看「查看过程」。 */
+/** When the card is expanded, list at most this many recent steps; earlier ones collapse into one "N more steps before" line; see "View process" for the full run. */
 private const val CARD_STEPS_SHOWN = 6
 
 /**
- * 前台派出的每件事在发起它那一轮下面一张卡片(行 key 见 [deskCardKey]),画法见 [TaskCard]、[TaskDoneRow]。
- * 卡片按 [DeskTaskView] 画:步骤是任务实际做过的事(见 [deskActionSteps]),要你处理时问题和按钮在卡里([DeskNeedCard] 内嵌)。
+ * Each thing the front desk dispatches gets a card under the turn that started it (row key see [deskCardKey]); rendering see [TaskCard], [TaskDoneRow].
+ * Cards are drawn from [DeskTaskView]: steps are what the task actually did (see [deskActionSteps]); when it needs you, the question and buttons are in the card ([DeskNeedCard] embedded).
  */
 internal fun LazyListScope.deskTaskCards(
     cards: List<DeskTaskView>, highlightKey: String?, reduceMotion: Boolean, vm: ChatViewModel, onDetail: (String) -> Unit,
@@ -70,8 +70,8 @@ internal fun LazyListScope.deskTaskCards(
 private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean, vm: ChatViewModel, onDetail: (String) -> Unit) {
     val style = deskPhaseStyle(view)
     val needsYou = view.state == DeskTaskPhase.NeedsYou && view.need != null
-    // 第二行只写此刻:要你处理写在等你做什么,排队写排第几,在做写最近做的那件事,还没做事写「正在准备」。
-    // 不退回原话(上面的气泡就是它)。等手机座位时点这一句跳到占着手机的那个对话
+    // The second line states only the moment: needs-you shows what it waits for, queued shows its place in line, running shows the latest thing done, nothing done yet shows "Preparing".
+    // Never fall back to the original words (the bubble above is that). While waiting for the phone slot, tapping this line jumps to the conversation holding the phone
     val line = when (view.state) {
         DeskTaskPhase.NeedsYou -> view.line ?: style.label
         DeskTaskPhase.Queued -> style.label
@@ -85,9 +85,9 @@ private fun DeskTaskCard(view: DeskTaskView, key: String, reduceMotion: Boolean,
 }
 
 /**
- * 一件在办的任务的卡片(前台派出的、没经前台直接开跑的都是它):在做、排队时是状态点、名字、此刻这一句和用时,
- * 有步骤时点卡头展开最近几步。[line] 为 null 时写最近做的那一步,还没做事写「正在准备」;[onLine] 给了时这一句点得动。
- * 只有要你处理时带颜色:橙点、橙描边、橙字,[need] 是卡里内嵌的问题和按钮。底下「停止」「查看过程」;[onDetail] 为 null 时不给「查看过程」。
+ * The card for an in-progress task (both front-desk dispatches and runs started directly without the front desk): while running or queued it shows a status dot, the name, this moment's line and elapsed time,
+ * With steps, tapping the header expands the recent steps. When [line] is null it shows the latest step done, or "Preparing" if nothing has been done yet; when [onLine] is given this line is tappable.
+ * Only needs-you carries color: orange dot, orange border, orange text; [need] is the question and buttons embedded in the card. At the bottom "Stop" and "View process"; when [onDetail] is null "View process" is omitted.
  */
 @Composable
 internal fun TaskCard(
@@ -126,13 +126,13 @@ internal fun TaskCard(
                 Text(
                     line ?: steps.lastOrNull()?.text ?: stringResource(R.string.desk_card_preparing),
                     Modifier.padding(top = 1.dp).then(onLine?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier),
-                    // 此刻这一步是任务写的原话(App 名、标题都在),最多折两行
+                    // This moment's step is the task's own words (app name, title included); wrap at most two lines
                     style = TrayText, color = if (waiting) c.warn else c.ink2,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
             startedAt?.let { Text(ChatCopy.clock((now - it).coerceAtLeast(0L)), style = ClockText, color = c.ink3, maxLines = 1) }
-            // 有步骤才有东西可展开
+            // Only with steps is there anything to expand
             if (steps.isNotEmpty()) Icon(MikaIcons.Chevron, null, Modifier.size(16.dp).rotate(if (expanded) 90f else -90f), tint = c.ink3)
         }
         if (need != null) {
@@ -171,7 +171,7 @@ internal fun TaskCard(
     }
 }
 
-/** 办完的一件收成灰色一行:✓/✕ 名字 · 结局,右边「查看过程」;步数、用时在过程页里看,长名字也不会把结局挤掉。 */
+/** A finished item collapses into one gray row: ✓/✕ name · outcome, with "View process" on the right; step count and elapsed time live in the process page, so long names never squeeze out the outcome. */
 @Composable
 internal fun TaskDoneRow(title: String, phase: DeskTaskPhase, key: String, onDetail: (() -> Unit)?) {
     val c = MikaTheme.colors
@@ -187,7 +187,7 @@ internal fun TaskDoneRow(title: String, phase: DeskTaskPhase, key: String, onDet
         Box(Modifier.size(18.dp).background(c.fill, CircleShape), contentAlignment = Alignment.Center) {
             Icon(if (ok) MikaIcons.Check else MikaIcons.Close, null, Modifier.size(11.dp), tint = c.ink2)
         }
-        // 名字太长时只截名字,「· 结局」总在
+        // When the name is too long only the name is clipped; " · outcome" always stays
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f, fill = false), style = TrayText, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(" · ${style.label}", style = TrayText, color = c.ink2, maxLines = 1)
@@ -197,8 +197,8 @@ internal fun TaskDoneRow(title: String, phase: DeskTaskPhase, key: String, onDet
 }
 
 /**
- * 任务实际做过的事列成卡片上的几步:用聊天页一问一答同一套说法([ChatReduce.rows],也是运行过程页的工具说法),
- * 每步带这一步开始的时间。没做过事为空。
+ * Lists what the task actually did as a few steps on the card: using the same wording as the chat page's Q&A ([ChatReduce.rows], also the tool wording on the run process page),
+ * Each step carries the time that step started. Empty if nothing was done.
  */
 internal fun deskActionSteps(
     activities: List<RunEvent.Activity>, toolLabel: (String) -> String, appLabel: (String) -> String,
@@ -206,7 +206,7 @@ internal fun deskActionSteps(
     if (activities.isEmpty()) return emptyList()
     val startedAt = activities.groupBy { it.step }.mapValues { (_, list) -> list.first().atMs }
     val ex = Exchange("", emptyList(), ExchangeStatus.Working, live = true, activities = activities)
-    // ToolLabels 不认识的工具会原样返回内部名字。
+    // Tools unknown to ToolLabels return their internal name as-is.
     val rows = ChatReduce.rows(ex, { name -> toolLabel(name).takeUnless { it == name } ?: tr(R.string.confirm_other) }, appLabel)
     return rows.mapNotNull { row ->
         val failed = row.subtitle.isNotBlank()

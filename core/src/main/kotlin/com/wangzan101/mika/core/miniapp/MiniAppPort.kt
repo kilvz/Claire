@@ -23,7 +23,7 @@ interface MiniAppHost {
     /**Can this phone run script actions (sandbox installed, arm64).*/
     fun scriptsAvailable(): Boolean
 
-    /**Assigns [goal] to Mika as a user-present task; returns "Assigned" description.*/
+    /**Assigns [goal] to Claire as a user-present task; returns "Assigned" description.*/
     suspend fun askMika(appId: String, goal: String): String
 
     /**Adjust the lightweight model once (the main model is not used); return to the original text of the model.*/
@@ -80,7 +80,7 @@ interface MiniAppPort {
 
     /**
      *Runs a declared action; the source of writing is [source]. ask_mika, ai, script are also done here；
-     *When [allowAsk] is false (the caller is Mika) ask_mika is rejected。
+     *When [allowAsk] is false (the caller is Claire) ask_mika is rejected。
      *[page] If it is not null, it means it is initiated by the page (bridge of the interface): ask_mika requires the user to have just clicked on the page (otherwise `needs_gesture`)，
      *ai Only one small application is running at the same time (otherwise `busy`). Other callers give null。
      */

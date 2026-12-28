@@ -6,12 +6,12 @@ import kotlinx.serialization.json.JsonObject
 
 interface CallRealtimeSession : AutoCloseable {
     val events: Flow<RealtimeEvent>
-    /** 这条会话能做什么;调用方读它,不按协议名再判一遍。 */
+    /** What this session can do; callers read it instead of checking the protocol name again. */
     val capabilities: RealtimeCapabilities get() = RealtimeCapabilities()
     val playbackTruncation: CallPlaybackTruncation? get() = null
     val inputSampleRate: Int get() = RealtimeAudioFormat.INPUT_SAMPLE_RATE
     val outputSampleRate: Int get() = RealtimeAudioFormat.OUTPUT_SAMPLE_RATE
-    /** 待播音频上限;按实时生成的协议 20 秒够用,生成得比实时快的要放宽。 */
+    /** Pending playback audio limit; 20 seconds is enough for protocols that generate in real time, loosen it for those generating faster than real time. */
     val playbackBufferBytes: Int get() = CallPlaybackQueue.MAX_PENDING_BYTES
     val inputChunkBytes: Int get() = RealtimeAudioFormat.INPUT_CHUNK_BYTES
     fun sendPcm16(bytes: ByteArray, byteCount: Int = bytes.size): Boolean
@@ -28,33 +28,33 @@ interface CallRealtimeSession : AutoCloseable {
      */
     fun sendNotice(text: String, ended: (spoken: Boolean) -> Unit = {}): Boolean = false
     /**
-     * 交给模型的一条提示(不是对方说的话,也不原样念):模型读了以后用自己的话接着说。排队、[ended] 的约定同 [sendNotice]。
-     * 协议没有能让模型接着回话的文字输入时([RealtimeCapabilities.cue] 为 false)返回 false,调用方改走别的路。
+     * A cue handed to the model (not what the other party said, and not read out verbatim): the model reads it and continues in its own words. Queueing and [ended] conventions are the same as [sendNotice].
+     * Returns false when the protocol has no text input that lets the model continue speaking ([RealtimeCapabilities.cue] is false); callers take another route.
      */
     fun sendCue(text: String, ended: (spoken: Boolean) -> Unit = {}): Boolean = false
 
-    /** 只给模型当背景的一条提示:加进上下文,不让它为此开口;协议没有这种输入时([RealtimeCapabilities.context] 为 false)返回 false。 */
+    /** A hint given to the model as background only: added to the context without making it speak; returns false when the protocol has no such input ([RealtimeCapabilities.context] is false). */
     fun sendContext(text: String): Boolean = false
 
-    /** 会话要不要播放端回报真实播放进度([playbackPending]);按实时生成、不自己估播放进度的协议不要。 */
+    /** Whether the session wants the player to report real playback progress ([playbackPending]); protocols that generate in real time and don't estimate playback progress don't need it. */
     val tracksPlayback: Boolean get() = false
 
-    /** 播放端回报:最近一次清空之后送出的声音,还有 [ms] 毫秒没真正播出去(排在桥接队列、管道或播放轨里)。 */
+    /** Player report: audio sent since the last clear still has [ms] milliseconds not actually played out (queued in the bridge queue, pipe or playback track). */
     fun playbackPending(ms: Long) {}
 
-    /** 接下来要说的这句话可以先准备(先合成好,说的时候不再等);协议自己生成声音的什么也不做。 */
+    /** The next sentence to be spoken can be prepared in advance (synthesized ahead so there's no wait when speaking); does nothing for protocols that generate audio themselves. */
     fun prepareSpeech(text: String) {}
 
     /** Text the user typed, treated as one utterance and answered; returns false when unsupported. */
     fun sendUserText(text: String): Boolean = false
     override fun close()
 
-    /** [close] 之后等连接真的收完尾(对端确认,或等不到被掐断);没有收尾过程的会话立刻返回。 */
+    /** After [close], waits until the connection has really finished closing (confirmed by the peer, or cut off when it doesn't come); sessions without a closing process return immediately. */
     suspend fun awaitClosed() {}
 }
 
 interface CallRealtimeProvider {
-    /** 用 [profile] 连出来的会话能做什么;连接前就要知道的(提示词按它写)从这里读,和连上以后会话自己声明的一致。 */
+    /** What a session connected with [profile] can do; read here what must be known before connecting (the prompt is written from it), consistent with what the session declares after connecting. */
     fun capabilities(profile: CallVoiceProfile): RealtimeCapabilities = RealtimeCapabilities()
 
     /** Local validation only: invalid config must fail before an outgoing carrier call is placed. */
@@ -68,14 +68,14 @@ interface CallRealtimeProvider {
         /** Language used for the phone tool description, the same as [systemPrompt]; null means Chinese. */
         languageTag: String? = null,
         /**
-         * 应用内语音通话:模型当前台,带前台的用户工具,前台说明用这个人格;这时 [systemPrompt] 只放开场时的任务板。
-         * null 是别的用途(运营商电话、交代任务、连接测试)。
+         * In-app voice call: the model acts as the front desk, with the front desk's user tools, and the front desk instructions use this persona; in this case [systemPrompt] only carries the opening task board.
+         * null means other uses (carrier calls, assigning tasks, connection tests).
          */
         desk: DeskPersona? = null,
     ): CallRealtimeSession
 }
 
-/** 实时对话事件协议(火山双工、OpenAI Realtime 及兼容服务)的连接实现:按档案里的协议选方言。 */
+/** Connection implementation for realtime conversation event protocols (Volcano duplex, OpenAI Realtime and compatible services): picks the dialect from the protocol in the profile. */
 class ProfileRealtimeProvider : CallRealtimeProvider {
     private fun config(profile: CallVoiceProfile, systemPrompt: String, enablePhoneDtmf: Boolean, languageTag: String? = null,
                        desk: DeskPersona? = null): RealtimeSessionConfig {

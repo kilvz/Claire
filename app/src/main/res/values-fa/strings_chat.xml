@@ -334,7 +334,7 @@
     <string name="recommendations_edit_list">ویرایش</string>
     <string name="drawer_nav_drag_hint">برای مرتب‌سازی نگه دارید</string>
     <string name="drawer_update">به‌روزرسانی</string>
-    <string name="plus_no_attach">این گوشی نمی‌تواند عکس و فایل بفرستد: محیط اجرایی که Mika برای فایل‌ها به کار می‌برد فقط گوشی‌های ARM ۶۴ بیتی را پشتیبانی می‌کند.</string>
+    <string name="plus_no_attach">این گوشی نمی‌تواند عکس و فایل بفرستد: محیط اجرایی که Claire برای فایل‌ها به کار می‌برد فقط گوشی‌های ARM ۶۴ بیتی را پشتیبانی می‌کند.</string>
     <string name="chat_source_mcp">از رایانه</string>
     <string name="chat_source_via">از طریق %1$s</string>
     <string name="chat_source_channel">از کانال پیام‌رسان</string>

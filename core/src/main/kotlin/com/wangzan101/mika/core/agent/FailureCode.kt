@@ -19,7 +19,7 @@ sealed interface FailureCode {
     data object ToolCallAsText : FailureCode
     /**The model call exception is not [ModelError]; [detail] is the original text of the exception.*/
     data class ModelException(val detail: String) : FailureCode
-    /** 守卫叫停;[code] 是守卫的码(显示它的 wire 名),[why] 是说明。 */
+    /** Stopped by a guard; [code] is the guard's code (shows its wire name), [why] is the explanation. */
     data class GuardStop(val code: GuardCode, val why: GuardWhy) : FailureCode
 
     data object ModelAuth : FailureCode
@@ -115,7 +115,7 @@ object FailureTexts {
         FailureCode.NoAnswer -> "The model stopped acting without giving an answer."
         FailureCode.ToolCallAsText -> "The model's tool call was not recognized by the server and came back as plain text, so it could not be executed."
         is FailureCode.ModelException -> "Model call failed: ${code.detail}"
-        is FailureCode.GuardStop -> "已安全停止(${code.code.wire}):${guardWhy(code.why)}。"
+        is FailureCode.GuardStop -> "Safely stopped (${code.code.wire}): ${guardWhy(code.why)}."
         FailureCode.ModelAuth -> "The model service rejected the request: the API Key is invalid or unauthorized. Check in Settings that the API Key is entered correctly and is allowed to use this model."
         FailureCode.IllegalHeader -> "The API Key contains characters that cannot be used. Go to Settings › Models and paste only the key itself, without explanatory text, line breaks or emoji."
         FailureCode.QuotaExceeded -> "The model account quota is used up. Check the provider account's balance or plan."
@@ -161,7 +161,7 @@ object FailureTexts {
         FailureCode.ChatGptLimitReached ->
             "The ChatGPT quota is used up. Try again later. Usage can be seen in ChatGPT settings › Usage (chatgpt.com/settings/usage); the Plus quota per 5 hours is shared with other apps that sign in with ChatGPT. You can also switch to another model for now."
         is FailureCode.ChatGptNotEligible ->
-            "这个账号不能在其他 App 里用 ChatGPT 额度(需要 Go / Plus / Pro / Business,并且所在地区和账号设置允许;Business 还要工作区管理员在管理后台 › External access 里允许)。${if (code.detail.isEmpty()) "" else "服务端说明:${code.detail}。"}可以换一个模型。"
+            "This account cannot use ChatGPT quota in other apps (requires Go / Plus / Pro / Business, and the region and account settings must allow it; Business also requires a workspace admin to allow it in the admin console › External access). ${if (code.detail.isEmpty()) "" else "The server said: ${code.detail}. "}You can switch to another model."
         is FailureCode.SignInExpired -> "${code.account} sign-in has expired. Sign in again with ${code.account} in Settings › Models."
         is FailureCode.AccountPlanNotAllowed ->
             "Your ${code.account} subscription plan cannot use this API (HTTP 403). ${if (code.detail.isEmpty()) "" else "The server said: ${code.detail}. "}You can use an ${code.account} API Key instead, or switch to another model in Settings › Models."
@@ -180,7 +180,7 @@ object FailureTexts {
     private fun guardWhy(why: GuardWhy): String = when (why) {
         GuardWhy.NoProgressUnresponsive -> "the controls on this screen cannot be read, and taps and swipes have no effect; this app may not respond to Claire's automation"
         GuardWhy.NoProgress -> "the screen did not change after several actions"
-        GuardWhy.Circling -> "反复回到同样几个界面,一直没有新进展"
+        GuardWhy.Circling -> "repeatedly returns to the same few screens with no new progress"
         GuardWhy.ReadLoop -> "the page did not change, and repeated reads did not find what was needed"
         GuardWhy.TooManyFailures -> "actions failed repeatedly"
         GuardWhy.SandboxLoop -> "the same command was repeated verbatim and still failed"

@@ -26,7 +26,7 @@ object DeskTools {
     /** The user's words, used verbatim. */
     private const val WORDS_DESCRIPTION = "What the user actually said, copied word for word; do not rephrase"
 
-    /** 把一件已办完的任务的结果和它交给用户的文件一并交过去的参数(见 [DeskToolExecutor])。 */
+    /** Parameters for handing over a finished task's result together with the files it delivered to the user (see [DeskToolExecutor]). */
     const val RESULT_OF = "result_of"
     private const val RESULT_OF_DESCRIPTION = "Optional. The task id of a finished task whose result this work needs " +
         "(to continue from it or act on it). Its result goes along as is, and the files it handed to the user (documents and " +

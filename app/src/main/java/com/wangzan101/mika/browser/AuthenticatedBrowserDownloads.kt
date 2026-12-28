@@ -75,7 +75,7 @@ internal class AuthenticatedBrowserDownloads(context: Context) {
         val uri = try {
             writer.copy(ByteArrayInputStream(bytes), name, mime, requirePublished = true).uri
         } catch (e: CancellationException) {
-            // 取消照常往上走;没发布的记录已删掉
+            // Cancellation propagates as usual; unpublished records have been deleted
             throw e
         } catch (_: Exception) {
             return null
@@ -151,7 +151,7 @@ internal class AuthenticatedBrowserDownloads(context: Context) {
 
     private fun delete(uri: Uri) = writer.discard(uri)
 
-    /** 已发布的下载。 */
+    /** Published downloads. */
     private fun publishedArgs() = Bundle().apply {
         putString(ContentResolver.QUERY_ARG_SQL_SELECTION,
             "${MediaColumns.RELATIVE_PATH}=? AND ${MediaColumns.OWNER_PACKAGE_NAME}=? AND ${MediaColumns.IS_PENDING}=?")
@@ -159,7 +159,7 @@ internal class AuthenticatedBrowserDownloads(context: Context) {
     }
 
     private companion object {
-        val DIRECTORY = "${Environment.DIRECTORY_DOWNLOADS}/Mika Browser/"
+        val DIRECTORY = "${Environment.DIRECTORY_DOWNLOADS}/Claire Browser/"
         val COLUMNS = arrayOf(MediaColumns._ID, MediaColumns.DISPLAY_NAME, MediaColumns.SIZE, MediaColumns.MIME_TYPE, MediaColumns.DATE_ADDED)
     }
 }

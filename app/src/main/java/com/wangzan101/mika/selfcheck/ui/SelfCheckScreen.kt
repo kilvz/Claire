@@ -118,7 +118,7 @@ object SelfCheckCopy {
     }
 
     fun advice(a: Advice): String = when (a) {
-        // 按厂商点名开发者选项里的那个开关,认不出的机型给通用说法
+        // Name the specific Developer Options switch per vendor; unknown models get a generic wording
         Advice.KeyInjectDenied -> tr(R.string.selfcheck_advice_key_denied) + " " + tr(ShellGrantHints.hintFor())
         else -> tr(adviceText(a))
     }
@@ -160,7 +160,7 @@ object SelfCheckCopy {
 /**
  * Settings › Recovery and repair › Compatibility self-check: hooked up to the real self-check. Leaving this page cancels it, and cancelling releases the virtual display, the self-check page and the web tabs on the spot.
  * It cannot be started while a task is running (the two would compete for attention on the same main screen). [status] is the system status at this moment.
- * 另有一段手动的熄屏自检:主屏熄屏(有安全锁时还要锁定)后验证任务用的那一套还灵不灵;开始之前先在页面上说明步骤。
+ * There is also a manual screen-off self-check: after the main screen turns off (and locks, if a secure lock is set), verify that the task machinery still works; the steps are explained on the page before starting.
  */
 @Composable
 fun SelfCheckScreen(status: SystemStatus, onBack: () -> Unit) {

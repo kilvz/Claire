@@ -116,8 +116,8 @@
         <item quantity="other">%1$d items to fix</item>
     </plurals>
     <string name="settings_permissions">Permissions</string>
-    <string name="perm_intro">System permissions Mika keeps using. While the built-in helper is connected, Mika turns on what it can by itself.</string>
-    <string name="perm_group_work">Mika needs these to work</string>
+    <string name="perm_intro">System permissions Claire keeps using. While the built-in helper is connected, Claire turns on what it can by itself.</string>
+    <string name="perm_group_work">Claire needs these to work</string>
     <string name="perm_group_features">Used by features</string>
     <string name="perm_a11y_sub">See the screen and tap to operate this phone</string>
     <string name="perm_notifications">Notifications</string>

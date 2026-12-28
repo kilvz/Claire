@@ -4,8 +4,8 @@ import kotlinx.coroutines.CompletableDeferred
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * 一次请求的连接还在不在:对方(或替它转发的 Tailscale、adb)放弃这次调用、关掉连接时 [awaitGone] 返回。
- * 只有要久等的调用才看([awaitGone] 头一次被调时才开始盯),普通请求不多花一个线程。经网关转来的请求没有连接可盯,为 null。
+ * Whether a request's connection is still alive: [awaitGone] returns when the other side (or Tailscale/adb forwarding on its behalf) abandons the call and closes the connection.
+ * Only calls that wait a long time watch it (watching starts the first time [awaitGone] is called); ordinary requests don't spend an extra thread. Requests forwarded through the gateway have no connection to watch and are null.
  */
 class ConnectionWatch(private val begin: (ConnectionWatch) -> Unit) {
     private val gone = CompletableDeferred<Unit>()

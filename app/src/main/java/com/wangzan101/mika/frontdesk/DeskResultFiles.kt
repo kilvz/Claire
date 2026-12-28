@@ -12,11 +12,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 一件任务交给用户的文件(它的子会话最近一轮记下的,见 [DeskNotifier.taskOutput]),前台用到的两处:
- * 用户追问结果细节时前台整篇读文字文档([documents]);接着这件的结果派新任务时,把这些文件放进新任务的工作区([carry])。
+ * Files a task hands to the user (recorded in the latest turn of its child conversation, see [DeskNotifier.taskOutput]); used by the front desk in two places:
+ * When the user asks for result details, the front desk reads text documents in full ([documents]); when dispatching a new task from this result, these files are placed into the new task's workspace ([carry]).
  */
 internal object DeskResultFiles {
-    /** 按文字读给前台的文档;别的(图片、表格文件、压缩包……)只给名字。 */
+    /** Documents read to the front desk as text; others (images, spreadsheets, archives...) only get their names. */
     private val TEXT = setOf("md", "markdown", "txt", "csv", "tsv", "json", "html", "htm", "xml", "yaml", "yml", "log")
 
     fun documents(context: Context, conversations: ConversationStore, taskId: String): List<DeskDocument> =
@@ -27,7 +27,7 @@ internal object DeskResultFiles {
             DeskDocument(f.name, text)
         }
 
-    /** 把任务 [sourceTask] 交给用户的文件复制进 [child] 的 /workspace/inbox/,返回放好的 (沙箱路径, 字节数);读不到的跳过。 */
+    /** Copies the files task [sourceTask] handed to the user into [child]'s /workspace/inbox/, returning the placed (sandbox path, byte count); unreadable ones are skipped. */
     suspend fun carry(context: Context, conversations: ConversationStore, sourceTask: String, child: String): List<Pair<String, Long>> {
         val files = DeskNotifier.taskOutput(conversations, sourceTask).files
         if (files.isEmpty()) return emptyList()

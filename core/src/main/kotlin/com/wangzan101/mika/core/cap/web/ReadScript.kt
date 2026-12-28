@@ -21,7 +21,7 @@ const val READ_SLEEP_MAX_MS = 5_000
  * - The page objects handed over are all wrappers: property reads work as usual (objects read are wrapped again), while writing, deleting, defining properties and changing the prototype all report read_only;
  *   of a function only the registered read-only methods (lookup, property reads, position measurement, iteration) can be called, and everything else (click, focus, submit, DOM changes, opening windows, navigation) reports read_only.
  *   Native functions only ever receive the originals and the model only ever gets wrappers; the built-ins the model can reach are frozen first and their global names made read-only, so it cannot change them to intercept the originals passed inside wrappers or to swap out the functions the checks rely on.
- * - 密码、隐藏字段、银行卡一类输入框的值读出来是 `***`(验证码框照常读),输入框自己接口上只有 [SECRET_FIELD_PROPS] 能照读;
+ * - Values read from password, hidden-field and bank-card style inputs come out as `***` (captcha boxes read as usual); on the input's own interface only [SECRET_FIELD_PROPS] can still be read;
  *   the same holds inside same-origin iframes, shadow roots and templates (nodes are recognized with native getters rather than instanceof). innerHTML and the like are masked on a copy that belongs to no window, so no page code runs;
  *   when an outer element holds a secret textarea with text, textContent and the like are taken from a copy too. The child text nodes of a secret textarea and the value attribute node of a secret input read as `***`,
  *   and stay so even after they have left the page.
@@ -89,7 +89,7 @@ object ReadScriptProtocol {
     val DENIED_PROPS = listOf("cookie", "localStorage", "sessionStorage", "indexedDB", "caches", "cookieStore", "credentials", "serviceWorker", "clipboard", "openDatabase")
 
     /**
-     * 秘密输入框(密码框、隐藏字段、银行卡一类)自己接口(HTMLInputElement、HTMLTextAreaElement)上能照读的属性:页面定好的设定,不随填的内容变。
+     * Properties on a secret input's own interface (HTMLInputElement, HTMLTextAreaElement) that can still be read (password boxes, hidden fields, bank-card style): settings fixed by the page, which do not change with what is filled in.
      * Every other property on the interface reads as `***`: valueAsNumber, valueAsDate, selectionStart / selectionEnd, textLength, validity, validationMessage,
      * and whatever browsers add later; methods still go through wrappers, and [READ_METHODS] decides whether they may be called. value, textContent and the like instead give `***` or empty depending on whether a value exists.
      */
@@ -170,7 +170,7 @@ object ReadScriptProtocol {
   for (const [k, i] of [['getAttribute', 0], ['getAttributeNS', 1]]) { const d = Elem && getDesc(Elem.prototype, k); if (d && typeof d.value === 'function') ATTRS.set(d.value, i); }
 ${SelectorPolicy.JS}  const DENIED = new Set(${js(DENIED_PROPS)});
 
-  // 不读值的输入框:密码框、隐藏字段,autocomplete 标着密码、银行卡的(验证码框照常读)
+  // Inputs whose values are not read: password fields, hidden fields, autocomplete marked as password or bank card (verification code fields are read as usual)
   const SECRET_AC = new Set(${js(PageScriptProtocol.SECRET_AUTOCOMPLETE)});
   const SECRET_TYPES = new Set(${js(PageScriptProtocol.SECRET_INPUT_TYPES)});
   // A node's kind is read with the native getter rather than instanceof: nodes inside a same-origin iframe belong to that frame's own set of interfaces, so instanceof fails to recognize them while the native getter still does

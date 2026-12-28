@@ -52,7 +52,7 @@ internal class WheelDriver(
     private class Column(
         val root: AccessibilityNodeInfo, val box: Rect, private val left0: Int, private val right0: Int, private val mid0: Int, val rowHeight: Int,
     ) {
-        // 页面会整块挪动(弹出输入法把内容顶上去):量的时候记下 root 的位置,之后跟着它走
+        // The page can shift as a whole (the IME popping up pushes content up): record root's position when measuring, then follow it
         private val x0 = box.left
         private val y0 = box.top
         val left get() = left0 + box.left - x0
@@ -81,7 +81,7 @@ internal class WheelDriver(
                 if (WheelMath.adopted(before.texts, before.selected, now.texts, now.selected)) {
                     if (WheelMath.matches(now.current, value)) return outcome(true, now.current, from, "text")
                 } else {
-                    // 字进了输入框,滚轮却没采用:把原来的字放回去,免得下面读到的是假的
+                    // Text went into the field but the wheel didn't adopt it: put the original text back so later reads aren't fake
                     from?.let { write(field, it) }
                     now = settled(col)
                 }
@@ -176,7 +176,7 @@ internal class WheelDriver(
     /** Write the value into the wheel's text field and confirm it (on losing focus the stock wheel commits the written value); any IME that popped up is therefore hidden. */
     private suspend fun typeInto(field: AccessibilityNodeInfo, value: String, needFocus: Boolean): Boolean {
         val imeBefore = imeShown()
-        // 滚轮靠输入框失去焦点来采用写进去的字:拿不到焦点的写了也不算数,还会留下一个假的值。能一格一格滚的就不写,直接滚
+        // The wheel adopts written text when the field loses focus: if it can't get focus, writing doesn't count and leaves a fake value. If it can be scrolled notch by notch, don't write — just scroll
         val focused = field.performAction(AccessibilityNodeInfo.ACTION_FOCUS) || (field.refresh() && field.isFocused)
         if (!focused && needFocus) return false
         val set = write(field, value)
@@ -198,8 +198,8 @@ internal class WheelDriver(
     // ---------- Reading ----------
 
     /**
-     * [n] 停下来以后的位置:页面刚打开、弹窗正在升起时它还在动,这时量的中线会差出半格多,把旁边一格当成选中的。
-     * 隔 [STILL_MS] 量一次,连着两次没动才算停;一直在动也只等 [MAX_STILL_READS] 次。
+     * Position of [n] after it stops: when the page has just opened or a dialog is rising it is still moving, and measuring the center line then can be off by more than half a cell, taking the adjacent cell as selected.
+     * Measure once every [STILL_MS]; only two consecutive measurements with no movement count as stopped; if it keeps moving, wait at most [MAX_STILL_READS] times.
      */
     private suspend fun settledBox(n: AccessibilityNodeInfo): Rect {
         var last = Rect().also(n::getBoundsInScreen)
@@ -374,11 +374,11 @@ internal class WheelDriver(
         /** Settling check: two reads this far apart must agree; at most this many reads; when the target was read but settling shows something else, at most this many extra scroll rounds. */
         const val SETTLE_MS = 350L
         const val MAX_SETTLE_READS = 5
-        /** 等控件停下来:隔这么久量一次,至多量几次(约 1 秒)。 */
+        /** Wait for the control to stop: measure once per this interval, at most this many times (about 1 second). */
         const val STILL_MS = 60L
         const val MAX_STILL_READS = 16
         const val MAX_RECHECKS = 2
-        /** 连着滚几下时每下隔多久:挨得太近,后一下会顶掉前一下(荣耀 Android 14 上 20 毫秒往回滚 5 下只走 1 格,50 毫秒不丢)。 */
+        /** Gap between consecutive scrolls: too close and the next one cancels the previous one (on Honor Android 14, 5 scrolls back at 20 ms only move 1 cell, 50 ms loses nothing). */
         const val STEP_GAP_MS = 60L
         const val STEP_QUIET_MS = 150L
         const val STEP_CAP_MS = 700L

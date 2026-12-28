@@ -41,8 +41,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 「其他连接方式 › 自建网关」。远程平常用 Tailscale;自己有服务器时在这里改用网关,网关这边没配对时一行改回 Tailscale。
- * 正用着 Tailscale 时不能直接改:先退出 Tailscale,免得两条远程路同时开着。
+ * "Other connection methods › Self-hosted gateway". Remote normally uses Tailscale; if you have your own server, switch to the gateway here; if the gateway isn't paired, one line switches back to Tailscale.
+ * You can't switch directly while Tailscale is in use: exit Tailscale first, so two remote paths aren't open at once.
  */
 @Composable
 internal fun GatewayPage(runtime: McpRuntime, onCopy: (String) -> Unit) {
@@ -55,7 +55,7 @@ internal fun GatewayPage(runtime: McpRuntime, onCopy: (String) -> Unit) {
         onUseTailscale = runtime.tailscale?.let { { runtime.setRemoteMode(TailscaleSettings.TAILSCALE) } })
 }
 
-/** 现在远程用的是 Tailscale:一行「改用自建网关」;Tailscale 开着时胶囊变淡,卡片底下说先退出。 */
+/** Remote currently uses Tailscale: one line "Switch to self-hosted gateway"; when Tailscale is on the capsule is dimmed and the card footer says to exit first. */
 @Composable
 internal fun UseGateway(tailscaleOn: Boolean, onUseGateway: () -> Unit) {
     GroupCard {
@@ -91,7 +91,7 @@ private fun GatewaySection(runtime: McpRuntime, onCopy: (String) -> Unit, onUseT
         onCopyAddress = { config.gateway?.let { onCopy(RelayGateway.parse(it).newBuilder().encodedPath("/mcp").build().toString()) } },
         onCopyConfig = { change {
             runtime.relaySettings.pairing()?.let { p ->
-                // 配置里带的令牌一个 AI 一个,和「接一个新的 AI」里复制的一样
+                // The config carries one token per AI, same as the one copied in "Connect a new AI"
                 val token = runtime.tokenClients.newToken()
                 runtime.issueToken(token, com.wangzan101.mika.core.remote.TokenClients.FROM_CONFIG)
                 val text = McpRuntime.clientConfig(RelayGateway.parse(p.gateway).newBuilder().encodedPath("/mcp").build().toString(), token)
@@ -106,7 +106,7 @@ private fun GatewaySection(runtime: McpRuntime, onCopy: (String) -> Unit, onUseT
 internal fun RelayControls(config: RelayConfig, state: RelayState, busy: Boolean, failure: RelayFailure?,
     onPair: (String, String) -> Unit, onEnabled: (Boolean) -> Unit, onUnpair: () -> Unit,
     onCopyAddress: () -> Unit, onCopyConfig: () -> Unit,
-    /** 这台手机带了 Tailscale 时,底下一行「改用 Tailscale」。 */
+    /** When this phone has Tailscale, a line at the bottom to "Switch to Tailscale". */
     onUseTailscale: (() -> Unit)? = null) {
     var gateway by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }

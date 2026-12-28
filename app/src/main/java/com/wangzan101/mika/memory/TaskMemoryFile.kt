@@ -15,9 +15,9 @@ import java.security.KeyStoreException
 import java.security.ProviderException
 
 /**
- * 跨会话任务摘要存成 `task_memory/task_memory.bin`,经 [cipher] 读写;正式用 `PlainData.codec("mika-memory")`(明文)。
- * 和记忆文件同一套做法:写临时文件后原子改名,解不开(密钥丢了)或内容坏了不覆盖、改名另存、从空开始。
- * 这是机器写的经验缓存,坏了静默从空开始,不弹提示。
+ * Cross-conversation task summaries are stored as `task_memory/task_memory.bin`, read and written via [cipher]; production uses `PlainData.codec("mika-memory")` (plaintext).
+ * Same approach as the memory file: write a temp file then atomically rename; if it can't be decrypted (key lost) or the content is corrupt, don't overwrite — rename it aside and start empty.
+ * This is a machine-written experience cache; if broken, silently start empty without any prompt.
  */
 class TaskMemoryFile(
     dir: File,

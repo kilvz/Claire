@@ -127,6 +127,6 @@ internal fun TaskService.notifyUnlockRecoveryNeeded(conversationId: String, stat
     }
 }
 
-/** 解锁时按键被系统拒绝(助手缺注入权限):说清没输进去、不算输错,并按厂商点名开发者选项里要开的开关。 */
+/** Keys refused by the system while unlocking (assistant lacks injection permission): state clearly that nothing was entered and it doesn't count as a wrong entry, and name the vendor-specific switch to enable in Developer options. */
 internal fun unlockKeysRefusedMessage(): String =
     tr(R.string.device_unlock_keys_refused, tr(com.wangzan101.mika.cap.phone.setup.ShellGrantHints.hintFor()))

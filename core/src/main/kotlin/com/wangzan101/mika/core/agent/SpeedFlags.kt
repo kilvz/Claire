@@ -1,8 +1,8 @@
 package com.wangzan101.mika.core.agent
 
-/** 还在实验的开关,默认全关。已转正的提速(分级读屏、连续操作、按需看图、经验回放、大小模型分工、元素表)一直开,不在这里。 */
+/** Experimental switches, all off by default. Promoted speedups (tiered screen reading, continuous operation, on-demand image viewing, experience replay, large/small model division of labor, element table) are always on and not here. */
 data class SpeedFlags(
-    /** 直接打开页面(网页链接深链)。 */
+    /** Open pages directly (web link deep links). */
     val deepLinks: Boolean = false,
 ) {
     private fun on(): Map<String, Boolean> = mapOf("deepLinks" to deepLinks)

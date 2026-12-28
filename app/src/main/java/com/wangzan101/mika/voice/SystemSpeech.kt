@@ -59,7 +59,7 @@ object SystemSpeech {
     fun capability(context: Context, silent: Boolean = false): SystemCapability {
         val onDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
-        //The recognition service registered by Mika is only a placeholder for the default digital assistant (see assist/MikaRecognitionService) and does not count.
+        //The recognition service registered by Claire is only a placeholder for the default digital assistant (see assist/MikaRecognitionService) and does not count.
         val online = runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false) && services(context).isNotEmpty()
         return SystemCapability(available = online || onDevice, onDevice = onDevice, responsive = !silent)
     }
@@ -133,7 +133,7 @@ object SystemSpeech {
      */
     fun services(context: Context): List<RecognizerService> = runCatching {
         context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
-            //Mika's own is a placeholder for the default digital assistant and cannot be recognized.
+            //Claire's own is a placeholder for the default digital assistant and cannot be recognized.
             .filter { it.serviceInfo.packageName != context.packageName }
             .map { r ->
                 val s = r.serviceInfo
@@ -142,7 +142,7 @@ object SystemSpeech {
     }.getOrDefault(emptyList())
 
     /**
-     *Is the system's default recognition service Mika itself: When the user sets Mika as the default digital assistant, Android usually replaces the default recognition service with the one registered by the assistant (a placeholder)。
+     *Is the system's default recognition service Claire itself: When the user sets Claire as the default digital assistant, Android usually replaces the default recognition service with the one registered by the assistant (a placeholder)。
      *At this time, it cannot be left to the system default. See skipDefault of [attempts].。
      */
     fun defaultIsSelf(context: Context): Boolean = runCatching {
@@ -150,7 +150,7 @@ object SystemSpeech {
             ?.let(ComponentName::unflattenFromString)?.packageName == context.packageName
     }.getOrDefault(false)
 
-    /**[attempts] Connect this phone: the registered identification service (excluding Mika itself), whether the default is Mika.*/
+    /**[attempts] Connect this phone: the registered identification service (excluding Claire itself), whether the default is Claire.*/
     fun attempts(context: Context, remembered: String?, compatibility: Boolean = false): List<String?> =
         attempts(services(context), remembered, compatibility, skipDefault = defaultIsSelf(context))
 
@@ -159,7 +159,7 @@ object SystemSpeech {
      *Those who have tried calling by name before and responded ([remembered], still on the phone) will be ranked first; when the default callback is not provided, then call by name and try the rest, and those open to other apps will be tried first.。
      *In compatibility mode, even if only one service is registered, the named candidates are still reserved: registering a service does not mean that the system has selected the default one.。
      *Other devices maintain the original candidate rules; try at most [MAX_ATTEMPTS] to avoid waiting for the person pressing the button.。
-     *[skipDefault]: The system default is Mika himself (see [defaultIsSelf]). Instead of trying the default one, try the other registered ones by name (try only one)。
+     *[skipDefault]: The system default is Claire himself (see [defaultIsSelf]). Instead of trying the default one, try the other registered ones by name (try only one)。
      */
     fun attempts(
         services: List<RecognizerService>, remembered: String?, compatibility: Boolean = false, skipDefault: Boolean = false,
@@ -172,9 +172,9 @@ object SystemSpeech {
     }
 
     /**
-     * 只对已验证的系统(安卓 14 起的 HyperOS)启用识别服务兼容路径,不根据单个机型列白名单。
-     * 厂商族和系统皮肤都取自设备档案([DeviceProfiles]),不读取或修改系统的默认识别设置;别的设备仍走原来的调用方式。
-     * 皮肤要读系统属性,只在厂商族对得上时才取。
+     * Enable the recognition-service compatibility path only for verified systems (HyperOS on Android 14+), not a per-device whitelist.
+     * Both the vendor family and the system skin come from the device profile ([DeviceProfiles]); the system's default recognition settings are neither read nor modified; other devices still use the original call path.
+     * The skin requires reading system properties, so it is only fetched when the vendor family matches.
      */
     fun serviceCompatibility(
         sdk: Int = Build.VERSION.SDK_INT,
@@ -667,7 +667,7 @@ class SystemSpeechSession(
 
     // Placed after all properties: onMain runs immediately on the main thread, so the timers and other properties used by open are already initialized at this point
     init {
-        //The default is ranked first (I don’t remember the one who passed the test by name), or the default is Mika herself. When she is not among the candidates, the local recognition is used first.
+        //The default is ranked first (I don’t remember the one who passed the test by name), or the default is Claire herself. When she is not among the candidates, the local recognition is used first.
         onMain { open(onDevice && (attempts.firstOrNull() == null || null !in attempts)) }
     }
 

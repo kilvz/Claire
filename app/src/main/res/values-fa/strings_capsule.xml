@@ -66,5 +66,5 @@
     <string name="region_capture_frozen">صفحه ثابت شده است</string>
     <string name="region_capture_rotated">صفحه چرخید، پس این گرفتن ناحیه لغو شد</string>
     <string name="capsule_look_group">ظاهر</string>
-    <string name="capsule_assistant_group">فراخواندن Mika بدون کپسول</string>
+    <string name="capsule_assistant_group">فراخواندن Claire بدون کپسول</string>
 </resources>

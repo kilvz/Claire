@@ -8,8 +8,8 @@ import com.wangzan101.mika.core.model.TtsModel
 class TtsSelectionController(private val environment: VoiceModelEnvironment) {
     internal val catalog: VoiceCatalogStore get() = environment.catalog
     /**
-     * 旧设置有没有迁进目录。只给设置页用:没迁成时设置页还改旧设置(改完由 [VoiceModelEnvironment.projectLegacy] 重新投影);
-     * 运行路径不看它,一律按目录解析。
+     * Whether legacy settings have been migrated into the catalog. Only for the settings page: if migration failed, the settings page still edits legacy settings (after editing, [VoiceModelEnvironment.projectLegacy] re-projects them);
+     * the run path ignores it and always resolves from the catalog.
      */
     val migrated: Boolean get() = environment.catalog.state.value.legacyMigrationComplete
 

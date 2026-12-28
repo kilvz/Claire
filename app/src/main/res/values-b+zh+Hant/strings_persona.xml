@@ -29,7 +29,7 @@
     <string name="persona_opt_progress_about">辦事時每一步旁邊那句話寫多少。</string>
     <string name="persona_my_style">我的風格</string>
     <string name="persona_adjusted">已調整</string>
-    <string name="persona_applies_note">只改 Mika 怎麼說話，從下一則訊息起生效。</string>
+    <string name="persona_applies_note">只改 Claire 怎麼說話，從下一則訊息起生效。</string>
     <string name="persona_nickname">稱呼</string>
     <string name="persona_nickname_about">Claire 提到自己時用的名字，留空就是 Claire。App 的名字不變。</string>
     <string name="persona_nickname_invalid">最多 %1$d 個字，只能用文字、數字和空格。</string>

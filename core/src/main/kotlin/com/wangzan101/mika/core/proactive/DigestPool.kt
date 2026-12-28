@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * One chunk-summary sentence (level 1): which app, which day (epoch day of the local date, taken from the newest of the notifications it is based on), the time span of the notifications it is based on,
- * 有几段;[title] 是这几段共同的会话名(都一样时才有,取自通知本身,不是模型给的);[text] 是模型写的那句话(校验过)。
+ * How many segments; [title] is the conversation name shared by these segments (only present when they are all the same, taken from the notifications themselves, not from the model); [text] is the sentence written by the model (validated).
  * The original notification text is not stored.
  */
 @Serializable

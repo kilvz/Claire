@@ -3,7 +3,7 @@ package com.wangzan101.mika.core.device.access
 data class AppAccessState(
     val blocked: Set<String> = emptySet(),
     val shareAllowed: Set<String> = emptySet(),
-    /** 设置文件读不出来时为 false:只用来在设置页提示重置,不拦任何操作(这时名单是空的,一律放行)。 */
+    /** False when the settings file cannot be read: only used to prompt a reset on the settings page, blocks no operation (the lists are empty then, everything is allowed). */
     val available: Boolean = true,
     val revision: Long = 0,
 ) {

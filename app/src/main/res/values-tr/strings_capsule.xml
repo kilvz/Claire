@@ -66,5 +66,5 @@
     <string name="region_capture_frozen">Ekran donduruldu</string>
     <string name="region_capture_rotated">Ekran döndü, bu bölge yakalama iptal edildi</string>
     <string name="capsule_look_group">Görünüm</string>
-    <string name="capsule_assistant_group">Kapsül olmadan Mika’yı çağır</string>
+    <string name="capsule_assistant_group">Kapsül olmadan Claire’yı çağır</string>
 </resources>

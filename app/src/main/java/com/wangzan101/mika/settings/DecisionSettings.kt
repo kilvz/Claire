@@ -73,7 +73,7 @@ class DecisionSettings(
         try {
             AtomicFiles.write(file, cipher.encrypt(bytes), durable = false, temp = tmp)
             mutable.value = next
-            // 和服务商重新保存 Key 一样:换掉的 Key 不再挂着状态,新添的从可用开始
+            // Same as re-saving a provider Key: replaced Keys no longer carry state, newly added ones start as available
             KeyPoolManager.shared.register(EXPLICIT_KEY_POOL, KeyPoolManager.shared.parseKeys(key))
         } finally { bytes.fill(0); tmp.delete() }
     }
@@ -104,8 +104,8 @@ class DecisionSettings(
         require(valid(normalized, resolvedKey)) { "Invalid decision model configuration" }
         val endpoint = normalized.endpoint.trim()
         val model = normalized.model.trim()
-        // 自己填的 Key 也可能是逗号/分号连起来的几把:只发其中一把,按池轮换,两种协议一样;
-        // 这个池和服务商的池同一套记账(被拒标出来、用成功恢复、可在设置页重新启用)。Google 没自己填就借 Gemini 服务商的密钥池
+        // A self-entered Key may also be several keys joined by commas/semicolons: send only one of them, rotating through the pool, same for both protocols;
+        // this pool shares the same ledger as the provider pool (rejected ones are marked, success restores them, can be re-enabled on the settings page). If Google has no self-entered key, borrow the Gemini provider's key pool
         val explicitKeys = KeyPoolManager.shared.parseKeys(apiKey)
         val key = explicitKeys.firstOrNull() ?: resolvedKey
         val pool = when {
@@ -130,8 +130,8 @@ class DecisionSettings(
     }
 
     /**
-     * 自己填的 Key 单独成一个池,和服务商的池同一套记账:现取一把,被拒(429 冷却、401/403 耗尽)换下一把,用成功了恢复可用;
-     * 池里没有可用的就落回第一把如实报错。
+     * Self-entered Keys form their own pool, sharing the same ledger as the provider pool: take one now, on rejection (429 cooldown, 401/403 exhausted) switch to the next, restore on success;
+     * if the pool has none available, fall back to the first one and report the error as-is.
      */
     private fun explicitKeyRotation(keys: List<String>): ProviderKeyRotation {
         KeyPoolManager.shared.register(EXPLICIT_KEY_POOL, keys)
@@ -141,16 +141,16 @@ class DecisionSettings(
         )
     }
 
-    /** 存着的自己填的 Key(几把时逐把列出);借用 Gemini 服务商密钥时为空。 */
+    /** Stored self-entered Keys (listed one by one when there are several); empty when borrowing the Gemini provider key. */
     fun explicitKeys(): List<String> = KeyPoolManager.shared.parseKeys(apiKey())
 
     /**
-     * 自己填的 Key 里被上游拒绝过(401/403)、这次运行里不再参与轮换的那几把,和服务商详情同一个来源([KeyPoolManager.rejected]);
-     * 借用 Gemini 服务商密钥时被拒的标在那家服务商详情里。
+     * The self-entered Keys that were rejected by upstream (401/403) and no longer take part in rotation for this run, same source as provider details ([KeyPoolManager.rejected]);
+     * when borrowing the Gemini provider key, rejected ones are marked in that provider's details.
      */
     val rejectedKeys: Flow<Set<String>> = KeyPoolManager.shared.rejected.map { it[EXPLICIT_KEY_POOL].orEmpty() }
 
-    /** 让自己填的 Key 里被拒绝过的重新参与轮换,和服务商详情的「重新启用」一样。 */
+    /** Re-enable the rejected self-entered Keys for rotation, same as "re-enable" in provider details. */
     fun reactivateKeys() = KeyPoolManager.shared.reactivate(EXPLICIT_KEY_POOL)
 
     private fun read(): Pair<DecisionConfig, String>? {

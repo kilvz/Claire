@@ -70,7 +70,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 没有安全锁的设备即使显示了滑动锁屏,isDeviceLocked 也一直为 false。 */
+/** On devices without a secure lock, isDeviceLocked stays false even when the swipe lock screen is shown. */
 internal fun screenOffReady(screenOn: Boolean, secure: Boolean, deviceLocked: Boolean): Boolean =
     !screenOn && (!secure || deviceLocked)
 
@@ -91,7 +91,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
     @Volatile private var screen: AndroidScreen? = null
     @Volatile private var web: Web? = null
 
-    /** 开跑时主屏最上面的任务;之后每到一个节点再看一次,变了的节点记下来。几项并行跑,这几处会在不同线程上读写。 */
+    /** The topmost task on the main screen when the run starts; re-checked at each node, and nodes that changed are recorded. Several items run in parallel, so these fields are read and written on different threads. */
     @Volatile private var mainBefore: Int? = null
     private val mainChanged = CopyOnWriteArrayList<String>()
     /** The virtual display has no focus of its own: when the main screen is touched, report partial support for this known limitation. */
@@ -141,7 +141,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
     // ---------- screen-off self-check (manual diagnosis) ----------
 
     /**
-     * 手动诊断:主屏熄屏(设了安全锁时还要锁定)之后,任务用的那一套(内置助手、虚拟屏、打开系统设置、读树、截图、点按)还能不能工作。
+     * Manual diagnosis: after the main screen turns off (and locks, if a secure lock is set), can the task stack (built-in assistant, virtual screen, opening system settings, reading the tree, screenshots, taps) still work?
      * It uses the real-device ports, but holds a PARTIAL wake lock: it does not turn the main screen on and does not use the task unlock path. Once the monitors are armed, if the main screen turns on, the user comes back to the phone,
      * or a task starts, this self-check is void and honestly reported as "interrupted". Each stage's result is handed to the UI via [report].
      */
@@ -156,7 +156,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val invalidated = AtomicBoolean()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                // 新建虚拟屏也会发全局 SCREEN_ON。按主屏的实际状态判断,用户已返回则始终中断。
+                // Creating a virtual screen also sends a global SCREEN_ON. Judge by the main screen's actual state; if the user has returned, always interrupt.
                 if (armed.get() && (intent.action == Intent.ACTION_USER_PRESENT || !readyForCheck())) invalidated.set(true)
             }
         }
@@ -189,7 +189,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             displays.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
             registeredListener = true
             lock.acquire(SCREEN_OFF_WAKE_LOCK_MS)
-            // 等用户按电源键熄屏,设了安全锁还要等锁定;期间有任务开跑就不开始
+            // Wait for the user to press power and turn the screen off, and for the lock if a secure lock is set; if a task starts meanwhile, do not begin
             val ready = withTimeoutOrNull(SCREEN_OFF_READY_MS) {
                 while (!readyForCheck() && !taskBusy()) delay(POLL_MS)
                 !taskBusy()
@@ -318,7 +318,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         return step(R.string.selfcheck_check_actions) {
             val window = selfCheckWindowContent(s.snapshot(), pkg)
                 ?: return@step CheckOutcome.fail("Settings window is no longer readable", Advice.ReadFailed)
-            // vivo 设置把点击交给与搜索框同名的外层容器。
+            // vivo Settings delegates clicks to the outer container that shares the search box's name.
             val searchLabel = window.elements.firstOrNull {
                 it.editable && !it.secret && it.resourceId == VIVO_SEARCH_EDIT && it.name.isNotBlank()
             }?.name
@@ -555,7 +555,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         mark("back", gone)
         sampleMain(sh, "actions")
 
-        // 按键(返回、删除、全选)被系统以缺注入权限拒绝时照实说原因,界面给出去开发者选项里改哪个开关(#1107)
+        // When key presses (back, delete, select all) are rejected by the system for missing injection permission, state the reason honestly; the UI points to which toggle to change in Developer options (#1107)
         val keyDenied = bad.isNotEmpty() &&
             withContext(Dispatchers.IO) { runCatching { sh.keyInjectState() }.getOrNull() } == KeyInjection.DENIED
         val detail = (ok.map { "$it ok" } + bad.map { "$it failed" }).joinToString(", ") +
@@ -812,7 +812,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val n = snap.elements.size
         val first = snap.elements.take(SEEN_ELEMENTS)
         return when {
-            pkg == app.packageName -> "saw Mika, $n elements: " + first.joinToString { (it.resourceId ?: it.name).takeWhole(SEEN_CHARS) }
+            pkg == app.packageName -> "saw Claire, $n elements: " + first.joinToString { (it.resourceId ?: it.name).takeWhole(SEEN_CHARS) }
             pkg == null -> "saw no readable window, $n elements"
             systemPackage(pkg) -> "saw $pkg, $n elements: " + first.joinToString { (it.resourceId ?: it.role).takeWhole(SEEN_CHARS) }
             else -> "saw another app, $n elements"
@@ -926,7 +926,7 @@ internal fun readSelfCheckWindow(
 
 private const val VIVO_SEARCH_EDIT = "vigour_search_edit"
 
-/** 有的设置首页已含搜索框。点按后要看到新框,或原有搜索框确实获得了焦点。 */
+/** Some settings home screens already contain a search box. After tapping, a new box must appear, or the existing search box must actually gain focus. */
 internal fun settingsSearchActivated(before: List<UiElement>, field: UiElement): Boolean {
     if (!field.editable || field.secret || !(field.searchField || field.focused)) return false
     val previous = before.filter { it.editable && it.resourceId == field.resourceId && it.name == field.name }

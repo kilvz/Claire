@@ -34,14 +34,14 @@ interface VoiceOwnedAccountSource {
 }
 
 /**
- * 自带账号的密钥从哪儿取:平时就是 [store]。目录里放着旧设置的投影时([VoiceModelEnvironment]),迁移给旧账号起的编号
- * ([LegacyVoiceProjection.SECRET_PREFIX])在 [store] 里可能还没有,用到时现从旧设置读([legacy]),不提前解出来放在内存里。
- * 还没迁移时旧设置才是准的,这些编号只认旧设置;已迁移(目录读不出)时先认 [store],没有再看旧设置。
+ * Where the built-in account's secrets come from: normally just [store]. When the catalog holds a projection of legacy settings ([VoiceModelEnvironment]), the IDs migration assigned to legacy accounts
+ * ([LegacyVoiceProjection.SECRET_PREFIX]) may not exist in [store] yet; they are read from legacy settings on demand ([legacy]) instead of being decrypted into memory ahead of time.
+ * Before migration legacy settings are authoritative, so these IDs only resolve from legacy settings; after migration (catalog unreadable) [store] wins, then legacy settings.
  */
 class LegacyAwareCredentials(private val store: VoiceOwnedAccountSource) : VoiceOwnedAccountSource {
-    /** 投影在用时给出旧设置里的密钥;null 表示没有投影,只认 [store]。 */
+    /** When a projection is active, supplies the secrets from legacy settings; null means no projection, only [store]. */
     @Volatile internal var legacy: (() -> Map<String, VoiceCredentials>)? = null
-    /** 投影里有密钥的那些编号(只是编号,不含密钥),给不解密的判断用。 */
+    /** The IDs that have secrets in the projection (IDs only, no secrets), for checks that don't decrypt. */
     @Volatile internal var legacyIds: Set<String> = emptySet()
     @Volatile internal var legacyOnly: Boolean = false
 
@@ -157,9 +157,9 @@ class VoiceCredentialStore(
         private val SECRET_ID_UNSAFE = Regex("[^A-Za-z0-9._:-]")
 
         /**
-         * 任意名字(用户起的中文账号名、带 `/` 的服务编号……)换成能存的凭据编号:[prefix] + [name] 本来就能用的原样返回
-         * (以前存下的 Key 还找得到);不能用的把别的字符换成 `_`、截短,再接一段 [name] 的摘要,两个名字不会换出同一个编号。
-         * 凡是拿外部输入当凭据编号的都先过这里,[VoiceCredentialStore.save] 才不会因为名字里有中文、空格而抛异常。
+         * Turns any name (a Chinese account name chosen by the user, a service ID containing `/`, ...) into a storable credential ID: [prefix] + [name] is returned as-is if already usable
+         * (so previously stored keys are still found); otherwise other characters become `_`, it is truncated, and a digest of [name] is appended so two names never map to the same ID.
+         * Anything using external input as a credential ID goes through here first, so [VoiceCredentialStore.save] won't throw because a name contains Chinese or spaces.
          */
         fun secretIdFor(name: String, prefix: String = ""): String {
             val plain = prefix + name

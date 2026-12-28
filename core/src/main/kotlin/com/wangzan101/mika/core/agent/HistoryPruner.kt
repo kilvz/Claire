@@ -21,11 +21,11 @@ import com.wangzan101.mika.core.tool.Verb
  * returns a copy, so the full history held by the caller is unchanged; call and result ids stay paired and all other
  * messages are kept as-is.
  *
- * 按一条裁剪线([Cut]):线之后的往返原样,线之前的按结果里读到的观察是什么样的东西([ObsForm],见 [BY_FORM])缩短:
- * 界面状态(读界面、动作带回的界面、回看的元素文字)一律换成 [OMITTED];页面内容、命令输出、文件、回复只在结果很大
- * (超过 [BIG_RESULT_TOKENS] 个 token)时把长字段换成 [OMITTED_READ];用户说的(记忆)和参考资料不裁。没有观察的结果按动作认。
- * 缩短后的结果留着结局(ok、错误与原因)。线之前最近的一次全量界面不裁:之后的动作、差异要靠它才看得懂。
- * 线之前的图换成占位(界面画面是可回看的 [olderImage],读到的图片文件是 [OMITTED_IMAGE]);用户的话连同照片不裁。
+ * Cut along a pruning line ([Cut]): turns after the line stay as-is; before the line, results are shortened by what kind of observation was read from them ([ObsForm], see [BY_FORM]):
+ * UI state (screen reads, screens returned by actions, element text from look-backs) is always replaced with [OMITTED]; page content, command output, files and replies only when the result is large
+ * (over [BIG_RESULT_TOKENS] tokens) have their long fields replaced with [OMITTED_READ]; what the user said (memory) and reference material are not pruned. Results without an observation are classified by action.
+ * Shortened results keep their outcome (ok, error and reason). The most recent full screen before the line is not pruned: later actions and diffs depend on it to be understood.
+ * Images before the line become placeholders (screen frames are re-viewable [olderImage], image files read are [OMITTED_IMAGE]); user messages with their photos are not pruned.
  *
  * When the provider has a definite image limit ([limitImages]), placeholders replace images starting from the earliest
  * assistant image, and only once that limit is exceeded.
@@ -95,8 +95,8 @@ object HistoryPruner {
     }
 
     /**
-     * 压到最重仍放不下时的兜底:从最新的开始,把超过 [BIG_RESULT_TOKENS] 个 token 的工具结果(不论哪种)的长字段换成 [OMITTED_READ],
-     * 结局字段留着,直到 [fits]。用户的话不动。
+     * Fallback when even the heaviest compression does not fit: starting from the newest, replace long fields of tool results (of any kind) over [BIG_RESULT_TOKENS] tokens with [OMITTED_READ],
+     * keeping the outcome fields, until [fits]. User messages are left untouched.
      */
     fun shrinkOversized(messages: List<Message>, fits: (List<Message>) -> Boolean): List<Message> {
         val out = messages.toMutableList()

@@ -387,7 +387,7 @@ internal fun FileLibraryScreen(
                         query, { query = it }, stringResource(R.string.file_library_search),
                         Modifier.testTag("file-library-search"), onClear = { query = "" },
                     )
-                    // 会话名和文件类型通常比来源长,三项各自在自己的列内省略。
+                    // Conversation names and file types are usually longer than the source; each of the three truncates in its own column.
                     Row(Modifier.fillMaxWidth()) {
                         LibraryFilter(
                             label = conversationLabel,

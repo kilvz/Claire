@@ -20,8 +20,8 @@ internal class McpHandshakeInfo(
 
 /**
  * initialize → notifications/initialized → tools/list → resources/list、prompts/list。
- * 三种传输(Streamable HTTP、旧版 SSE、stdio)共用,各自只提供「发一个请求、等它的回复」和「发一条通知」;
- * resources/prompts 是可选能力,自称支持却报错时降级为空。
+ * Shared by the three transports (Streamable HTTP, legacy SSE, stdio); each only provides 「send a request, await its reply」 and 「send a notification」;
+ * resources/prompts are optional capabilities; if claimed supported but they error, degrade to empty.
  */
 internal suspend fun mcpHandshake(
     requestedProtocol: String,

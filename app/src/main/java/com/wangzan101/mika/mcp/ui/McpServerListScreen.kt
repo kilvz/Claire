@@ -124,8 +124,8 @@ internal object McpCategory {
 }
 
 /**
- * 设置 › MCP 服务器:一页说完。从上到下:一句说明 → 自定义 MCP 服务器 → 已添加(加过才出现,每行开关和状态,点进去管理)
- * → 服务目录(搜索、按粗分类筛选,点一条进引导式连接)。[testing] 为 true 时开着的服务器那一行写「正在测试」。
+ * Settings › MCP servers: the whole story on one page. Top to bottom: a one-line explanation → custom MCP servers → added (only shown once something is added; each row has a switch and status, tap to manage)
+ * → service catalog (search, filter by broad category, tap an entry for guided connection). When [testing] is true, the row of a server that is on says "Testing".
  */
 @Composable
 fun McpServerListScreen(

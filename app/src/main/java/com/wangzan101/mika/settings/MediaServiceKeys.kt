@@ -9,8 +9,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * 图片、视频页里自己添加的服务的 API Key:按服务 id 存在一个设置键里,有 [cipher] 时加密后再存。
- * 这些服务不进对话服务商列表,所以 Key 也不放进 [ProviderStore]。
+ * API keys for services added by the user on the image and video pages: stored per service id in one settings key, encrypted before storing when [cipher] is present.
+ * These services don't go into the conversation provider list, so their keys aren't stored in [ProviderStore] either.
  */
 internal class MediaServiceKeys(
     private val prefs: SharedPreferences,

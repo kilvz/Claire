@@ -50,11 +50,11 @@
     <string name="loading">Cargando</string>
     <string name="clear">Borrar</string>
     <string name="net_proxy">Proxy de red</string>
-    <string name="net_proxy_hint">Se usa para las llamadas de Mika al modelo (chat, listas de modelos, inicio de sesión con cuenta), las descargas de actualizaciones dentro de la app, el navegador integrado y los comandos del Entorno de ejecución mientras allí está activado el acceso a la red. Las direcciones de este teléfono o de tu red local (localhost, 192.168.x.x, 10.x.x.x, nombres que terminan en .local) siempre se conectan directamente, así que los modelos locales siguen funcionando. Puede incluir usuario:contraseña@, que se guarda cifrado en este teléfono. Déjalo vacío para una conexión directa.</string>
+    <string name="net_proxy_hint">Se usa para las llamadas de Claire al modelo (chat, listas de modelos, inicio de sesión con cuenta), las descargas de actualizaciones dentro de la app, el navegador integrado y los comandos del Entorno de ejecución mientras allí está activado el acceso a la red. Las direcciones de este teléfono o de tu red local (localhost, 192.168.x.x, 10.x.x.x, nombres que terminan en .local) siempre se conectan directamente, así que los modelos locales siguen funcionando. Puede incluir usuario:contraseña@, que se guarda cifrado en este teléfono. Déjalo vacío para una conexión directa.</string>
     <string name="net_proxy_summary">Las solicitudes del modelo, las actualizaciones, el navegador integrado y los comandos del entorno de archivos pasan por este proxy.</string>
     <string name="details">Detalles</string>
     <string name="net_proxy_invalid">Escríbelo como http://host:puerto (también valen socks5, socks5h y https), opcionalmente con usuario:contraseña@ antes del host.</string>
-    <string name="net_proxy_container_only">Los proxies https:// solo los usan los comandos del Entorno de ejecución; las conexiones propias de Mika siguen siendo directas. Usa http:// o socks5:// para cubrirlo todo.</string>
+    <string name="net_proxy_container_only">Los proxies https:// solo los usan los comandos del Entorno de ejecución; las conexiones propias de Claire siguen siendo directas. Usa http:// o socks5:// para cubrirlo todo.</string>
     <string name="net_proxy_browser_unsupported">El WebView de este teléfono no admite un proxy propio para la app, así que el navegador integrado se conecta directamente.</string>
     <string name="net_proxy_browser_socks_auth">El navegador integrado no puede usar un proxy SOCKS que pida usuario y contraseña, así que se conecta directamente.</string>
     <string name="net_proxy_unreachable">No se pudo conectar con el proxy de red, o no reenvió la solicitud. Comprueba que el proxy esté en marcha y que la dirección en Ajustes › Avanzado › Proxy de red sea correcta.</string>
@@ -122,8 +122,8 @@
     <string name="mcp_servers_signing_in">Esperando el inicio de sesión en el navegador…</string>
     <string name="mcp_servers_sign_in_ok">Sesión iniciada. Usa Guardar y probar para comprobar las herramientas.</string>
     <string name="mcp_servers_sign_in_failed">Error al iniciar sesión: %1$s</string>
-    <string name="mcp_oauth_page_ok">Sesión iniciada. Ya puedes volver a Mika.</string>
-    <string name="mcp_oauth_page_failed">Error al iniciar sesión. Vuelve a Mika e inténtalo de nuevo.</string>
+    <string name="mcp_oauth_page_ok">Sesión iniciada. Ya puedes volver a Claire.</string>
+    <string name="mcp_oauth_page_failed">Error al iniciar sesión. Vuelve a Claire e inténtalo de nuevo.</string>
     <string name="mcp_servers_run_failed">Servidores MCP no disponibles: %1$s</string>
     <string name="mcp_servers_status_ok">Disponible · %1$d herramientas</string>
     <string name="mcp_servers_status_fail">Error de conexión: %1$s</string>
@@ -194,7 +194,7 @@
     <string name="settings_search_hint">Buscar ajustes</string>
     <string name="settings_search_empty">No hay ajustes coincidentes</string>
     <string name="settings_splash_skip">Omitir anuncios de inicio</string>
-    <string name="settings_splash_skip_sub">Al abrir tú una app, Mika pulsa «Omitir»</string>
+    <string name="settings_splash_skip_sub">Al abrir tú una app, Claire pulsa «Omitir»</string>
     <plurals name="settings_memory_count">
         <item quantity="one">%1$d elemento</item>
         <item quantity="many">%1$d elementos</item>
@@ -209,7 +209,7 @@
     <string name="mcp_servers_added">Añadidos · %1$d</string>
     <string name="mcp_catalog_section">Directorio de servicios · %1$d</string>
     <string name="mcp_catalog_added">Añadido</string>
-    <string name="settings_sandbox_sub">Donde Mika procesa archivos y ejecuta scripts</string>
+    <string name="settings_sandbox_sub">Donde Claire procesa archivos y ejecuta scripts</string>
     <string name="settings_sandbox_aliases">sandbox entorno de cálculo</string>
     <string name="provider_custom_headers">Cabeceras personalizadas</string>
     <string name="provider_custom_headers_hint">Usa {{apiKey}} en el valor para insertar la clave de API de cada solicitud.</string>

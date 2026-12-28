@@ -22,7 +22,7 @@ Tell Claire what you want in one sentence, and it gets it done on your phone. Th
 - “Use next” combines your next instruction with the latest checklist in the composer. Existing drafts can be kept or replaced. The latest content can also be copied. Failed writes retain edits, and stale editors cannot overwrite newer versions.
 - Up to 30 lists are stored locally with encryption, independently of conversations; titles allow 100 characters and content allows 12000. Deleting a conversation does not delete its lists. Deleting a checklist removes its history as well.
 
-- Long press Mika's text reply and select "Save as List" to create a new list or select an existing list to edit the complete reply and save it as a new version. The original version remains. You can open the "Saved List" in "+"›"Frequently Used".
+- Long press Claire's text reply and select "Save as List" to create a new list or select an existing list to edit the complete reply and save it as a new version. The original version remains. You can open the "Saved List" in "+"›"Frequently Used".
 - Click "Supplementary Update" in the list, fill in the new information, and the original list and update requirements will be put into the current input box. After sending, a complete update will be generated from the existing chat process; long press the updated reply, and then select the original list to save. The list will not be automatically rewritten in the background, nor will an additional model be called.
 - "Changes and History" displays the last 10 versions. You can view the non-empty text lines that have been added or rewritten, removed or replaced, as well as the source reply when saving. It records textual changes and does not infer which business fact is correct. Manual modifications will also preserve the version.
 - "For next step" fill in the things to be done next, and put the latest list into the input box; you can cancel or replace if you have a draft. You can also copy the latest content. Edits will be retained if storage fails, and expired edits cannot overwrite newer versions.
@@ -44,8 +44,8 @@ Tell Claire what you want in one sentence, and it gets it done on your phone. Th
 
 ## Mini application
 
-- Tell Mika "Make me a small accounting application", and it will make a small tool that can be used for a long time: with its own data and interface. Open, create or import in "Settings › Capabilities › Mini Apps".
-- The model is not adjusted when viewing, clicking or filling in the mini application. Mika can also record in and out of conversations (for example, "Lunch 35" is recorded in the ledger), and what it records can be undone.
+- Tell Claire "Make me a small accounting application", and it will make a small tool that can be used for a long time: with its own data and interface. Open, create or import in "Settings › Capabilities › Mini Apps".
+- The model is not adjusted when viewing, clicking or filling in the mini application. Claire can also record in and out of conversations (for example, "Lunch 35" is recorded in the ledger), and what it records can be undone.
 - You can add data sources (timing, web page conditions, notifications) and automatically record them. Each modification is a new version, and you can go back to the old version; you can see who changed what in the "Change Record".
 - It can be placed on the desktop or pinned to the floating capsule; it can be exported to a file for sharing. It does not contain data by default and can be used by others after importing it. Scripted actions require the use of the Linux sandbox, which is only available on arm64 phones.
 
@@ -65,235 +65,235 @@ Tell Claire what you want in one sentence, and it gets it done on your phone. Th
 - When several tasks are running at the same time, the "Background Screen" page next to "In Progress" in the sidebar lists which app is being used for each task and where it is done. Click to see its real-time screen, then click to zoom in to the full screen and zoom in with two fingers.
 - When two tasks use the same app, the later one can wait until the previous one is finished before continuing (wait a few minutes at most, and the interface will say "Wait for the other task to finish using an app"). If the two tasks are waiting for each other, they will be recognized on the spot and will not be stuck all the time.
 - Able to read long lists and chat records screen by screen, such as "Help me summarize what a certain group chatted about today."
-- Apps with unreadable interfaces (you draw the interface yourself, and the controls have no names) can also be used: Mika uses the text that comes with the APK to recognize and read the words on the screen; when equipped with a model that can see pictures, you can also look at the pictures to find buttons and input boxes.
-- You can share a piece of text directly into an app (sending messages, taking notes), and the recipient and sending are still clicked on that page by Mika.
-- When the system asks "Which App to open?", when two apps are installed and asks "Which one to open," when one App opens another App (such as jumping to the payment page), Mika can recognize it: continue to do what can be handled, and if it requires you to choose or handle it yourself, it will stop and ask you to operate on the screen.
-- Things that require you to handle by yourself (login, verification code, payment) will be notified and asked to take over: the App will be moved to the home screen, you will hand it back after processing, and Mika will re-verify before continuing.
-- "Help me on this page...": Mika connects the app currently open on your screen to the background screen, stops on the page you are looking at and continues working on it, freeing up your screen for normal use. When it's done it will ask you if you want to put the app back on your screen. If you can't pick it up, just open the same app on the background screen as usual.
-- When you open the app yourself and encounter an on-screen advertisement, Mika automatically clicks "Skip". In "Settings › Preferences › Automatically skip open-screen ads" switch, it is turned on by default, and Mika's accessibility is required.
-- After finishing the task, the app opened by Mika will stay in the background by default and stay on the page where it was finished: it can be found in the recent tasks. The next time Mika opens it, it will continue to this page and will not jump to you. When you finish, the app that is playing sound or video will be closed; if you say "Let the music continue to play" or "Turn it off when you are done," Mika will do what you say.
+- Apps with unreadable interfaces (you draw the interface yourself, and the controls have no names) can also be used: Claire uses the text that comes with the APK to recognize and read the words on the screen; when equipped with a model that can see pictures, you can also look at the pictures to find buttons and input boxes.
+- You can share a piece of text directly into an app (sending messages, taking notes), and the recipient and sending are still clicked on that page by Claire.
+- When the system asks "Which App to open?", when two apps are installed and asks "Which one to open," when one App opens another App (such as jumping to the payment page), Claire can recognize it: continue to do what can be handled, and if it requires you to choose or handle it yourself, it will stop and ask you to operate on the screen.
+- Things that require you to handle by yourself (login, verification code, payment) will be notified and asked to take over: the App will be moved to the home screen, you will hand it back after processing, and Claire will re-verify before continuing.
+- "Help me on this page...": Claire connects the app currently open on your screen to the background screen, stops on the page you are looking at and continues working on it, freeing up your screen for normal use. When it's done it will ask you if you want to put the app back on your screen. If you can't pick it up, just open the same app on the background screen as usual.
+- When you open the app yourself and encounter an on-screen advertisement, Claire automatically clicks "Skip". In "Settings › Preferences › Automatically skip open-screen ads" switch, it is turned on by default, and Claire's accessibility is required.
+- After finishing the task, the app opened by Claire will stay in the background by default and stay on the page where it was finished: it can be found in the recent tasks. The next time Claire opens it, it will continue to this page and will not jump to you. When you finish, the app that is playing sound or video will be closed; if you say "Let the music continue to play" or "Turn it off when you are done," Claire will do what you say.
 
 ## Directly read and write mobile phone data
 
-Without opening the app, Mika can directly read and write text messages (verification codes can also be read), call history, contacts, calendar, health data, photos and files, notification bar, clipboard, location, usage time and system settings; it can turn on and off Wi-Fi, Bluetooth, mobile data, Do Not Disturb, manage apps (stop, clear data, deactivate, uninstall), send text messages, and record sounds being played on the phone.
+Without opening the app, Claire can directly read and write text messages (verification codes can also be read), call history, contacts, calendar, health data, photos and files, notification bar, clipboard, location, usage time and system settings; it can turn on and off Wi-Fi, Bluetooth, mobile data, Do Not Disturb, manage apps (stop, clear data, deactivate, uninstall), send text messages, and record sounds being played on the phone.
 
 - "Settings › Mobile Operations › Mobile Data › One-click All Authorization" allows the built-in assistant to grant permissions at once. You will be asked first when deleting, uninstalling, clearing data, or sending text messages.
-- Permissions that cannot be granted do not affect the original usage: Mika can still open the corresponding App to operate. See [Phone Data](dev/phone-data.md) for details.
+- Permissions that cannot be granted do not affect the original usage: Claire can still open the corresponding App to operate. See [Phone Data](dev/phone-data.md) for details.
 
-- 长按自己发过的文字消息，选择「存为常用任务」，编辑标题和任务内容后保存；也可以在「侧栏 › 常用任务」手动添加；在那里点一条就开一个新对话、填进输入框，看过再发，点右上「编辑」改、删、调顺序。
-- 点输入框旁的「＋」，进「常用任务」，选一条，只把内容填入当前输入框，改好后再发送；已有文字草稿时会先询问是否替换。
-- 编辑时，把光标放到每次要变化的位置，点「每次要填的空」，输入「联系人」「时间范围」等名称；也可以先选中要替换的文字再添加。编辑框和列表里只显示名称，不露花括号。调用时先填写这些内容，再填入当前输入框。同名项只填一次，最多 12 个不同项。
-- 填写后仍可修改再发送；取消填写或取消替换草稿，都不会覆盖原输入。具体填写值不写回常用任务，下次使用重新填写。
-- 列表保存在本机，沿用原来的推荐任务数据。旧任务保持原样，加了「每次要填的空」后才启用填写功能。保存、填写和调用不请求模型，也不会自动执行任务。
+- Long-press a text message you sent, choose "Save as saved task", edit the title and task content and save; you can also add one manually in "Sidebar › Saved tasks"; there, tapping an item opens a new conversation and fills it into the input box so you can review before sending, and "Edit" in the upper right lets you change, delete or reorder them.
+- Tap "＋" next to the input box, go to "Saved tasks", pick one, and only its content is filled into the current input box; edit it and then send. If there is already a text draft, you will be asked first whether to replace it.
+- When editing, put the cursor where the content changes each time and tap "Blank to fill each time", then enter a name such as "Contact" or "Time range"; you can also select the text to replace first and then add it. The edit box and the list show only the name, never the curly braces. When used, these fields are filled in first, then the content is put into the current input box. Items with the same name are filled only once, with at most 12 different items.
+- After filling in, you can still edit before sending; cancelling the fill-in or cancelling the draft replacement will not overwrite the original input. The values you enter are not written back to the saved task; you fill them in again next time.
+- The list is stored on this device and reuses the original recommended task data. Old tasks stay as they are; the fill-in feature is enabled only after "blanks to fill each time" are added. Saving, filling in and invoking do not request the model, and tasks are not executed automatically.
 
-## 小应用
+## Mini app
 
-- 跟 Mika 说「帮我做一个记账的小应用」，它会做出一个能长期用的小工具：有自己的数据和界面。在「侧栏 › 更多 › 小应用」里打开、新建或导入。
-- 在小应用里看、点、填都不调模型。Mika 也能在对话里往里记、从里查（比如「午饭 35」记进账本），它记的可以撤销。
-- 可以加数据来源（定时、网页条件、通知），自动往里记。每次修改是一个新版本，可以回到旧版本；「变化记录」里看谁改了什么。
-- 可以放到桌面、钉到悬浮胶囊；可以导出成文件分享，默认不带数据，别人导入后就能用。写成脚本的动作要用 Linux 沙箱，只在 arm64 手机上能用。
+- Tell Claire "make me a bookkeeping mini app" and it will build a small tool you can use long-term, with its own data and interface. Open, create or import them in "Sidebar › More › Mini apps".
+- Viewing, tapping and filling in a mini app does not call the model. Claire can also record into it and query it from a conversation (for example, "lunch 35" into the ledger), and what it records can be undone.
+- You can add data sources (scheduled, web page conditions, notifications) to record into it automatically. Each change is a new version, and you can go back to an old version; "Change history" shows who changed what.
+- It can be placed on the home screen or pinned to the floating capsule; it can be exported as a file to share, without data by default, and others can use it after importing. Actions written as scripts need the Linux sandbox and only work on arm64 phones.
 
-## 操作任何 App，不占你的屏幕
+## Operate any app without taking up your screen
 
-手机上装的 App 都能操作，不用事先适配：Mika 像人一样看屏幕、找按钮、点击输入，看得到就能操作。
+Any app installed on the phone can be operated without prior adaptation: Claire looks at the screen, finds buttons, taps and types like a person; if it can see it, it can operate it.
 
-- 在一块单独的后台屏上打开 App、读界面、点击、输入、滚动，你照常用手机；对话页上的小画面实时显示它在做什么；不想看可以把这个任务的小画面关掉，只留右下角一个小按钮，要你处理时它会变橙色。
-- 两个任务要用同一个 App 时，后来的那个可以等前一个用完再接着做（最多等几分钟，界面上写「等另一个任务用完某 App」），两个任务互相等的情况会当场认出来，不会一直卡着。
-- 能逐屏读长列表和聊天记录，比如「帮我总结一下某个群今天都聊了些啥」。
-- 界面读不出来的 App（自己画界面、控件没有名字）也能用：Mika 用随 APK 自带的文字识别读屏上的字；配了能看图的模型时，还能看图找按钮和输入框。
-- 能把一段文字直接分享进某个 App（发消息、记笔记），收件人和发送仍由 Mika 在那一页上点。
-- 系统问「用哪个 App 打开」、装了两份的 App 问「打开哪一个」、一个 App 打开另一个 App（比如跳到付款页）时，Mika 认得出来：能处理的接着做，要你选或要你亲手处理的，会停下来请你在屏幕上操作。
-- 需要你亲手处理的事（登录、验证码、付款）会发通知请你接管：App 挪到主屏，你处理完交还，Mika 重新核实再继续。
-- 「帮我在这个页面……」：Mika 把你屏幕上正开着的 App 接到后台屏上，停在你看的那一页接着做，你的屏幕腾出来照常用。做完后它会问你要不要把 App 放回你的屏幕。接不过来时，就照常在后台屏上打开同一个 App。
-- 你自己打开 App 碰到开屏广告时，Mika 自动点「跳过」。在「设置 › 手机操作 › 自动跳过开屏广告」开关，默认打开，要用到 Mika 的无障碍。
-- 做完以后，Mika 打开的 App 默认留在后台、停在它做完的那一页：在最近任务里能找到，下次 Mika 再打开它也接着这一页，不会跳到你眼前。做完时正在放声音或视频的 App 会关掉；你说「让音乐接着放」或「做完就关掉」，Mika 照你说的办。
+- It opens the app, reads the interface, taps, types and scrolls on a separate background screen while you use your phone as usual; a small preview on the conversation page shows what it is doing in real time; if you don't want to watch, you can turn off the preview for this task, leaving only a small button in the lower right corner that turns orange when it needs you to handle something.
+- When two tasks need the same app, the later one can wait for the earlier one to finish and then continue (for up to a few minutes; the interface shows "Waiting for another task to finish using an app"); mutual waiting between two tasks is detected on the spot, so they won't hang forever.
+- It can read long lists and chat histories screen by screen, for example "summarize what a certain group chatted about today".
+- Apps whose interface cannot be read (custom-drawn interfaces, controls without names) also work: Claire uses the text recognition bundled in the APK to read the text on the screen; when a vision-capable model is configured, it can also look at the image to find buttons and input boxes.
+- It can share a piece of text directly into an app (send a message, take a note); the recipient and the send action are still tapped by Claire on that page.
+- When the system asks "Open with which app", when an app installed twice asks "Which one to open", or when one app opens another (for example, jumping to a payment page), Claire recognizes it: it continues with what it can handle, and stops to ask you to operate on the screen when you need to choose or handle something yourself.
+- Things you need to handle yourself (login, verification codes, payment) trigger a notification asking you to take over: the app moves to the main screen, you handle it and hand it back, and Claire verifies again before continuing.
+- "Help me on this page...": Claire takes the app currently open on your screen onto the background screen, stops at the page you are looking at and continues from there, freeing your screen for normal use. When done, it asks whether to put the app back on your screen. If it cannot take it over, it opens the same app on the background screen as usual.
+- When you open an app yourself and hit a splash ad, Claire automatically taps "Skip". The switch is in "Settings › Phone Operations › Automatically skip splash ads", on by default, and uses Claire's accessibility.
+- After finishing, apps Claire opened stay in the background by default, on the page where it finished: you can find them in recent tasks, and the next time Claire opens the app it continues from that page instead of jumping in front of you. An app that is playing audio or video when the task finishes is closed; if you say "let the music keep playing" or "close it when done", Claire does as you say.
 
 ## AI answers calls
 
-- The sidebar "AI Phone" opens the phone page, which is divided into three columns: "Answer", "Dial" and "Record": When a call comes in, you can ask Mika to answer it, or you can turn on "Automatically answer incoming calls"; in "Dial", tell what you want to do, and Mika will use the selected SIM card to call it for you; in "Record", you can see the text record of each call.
-- During the call, if the other party asks something that only you can answer, Mika will send a notification "The other party is waiting for your reply." You can reply in the notification and it will be forwarded to the other party.
+- The sidebar "AI Phone" opens the phone page, which is divided into three columns: "Answer", "Dial" and "Record": When a call comes in, you can ask Claire to answer it, or you can turn on "Automatically answer incoming calls"; in "Dial", tell what you want to do, and Claire will use the selected SIM card to call it for you; in "Record", you can see the text record of each call.
+- During the call, if the other party asks something that only you can answer, Claire will send a notification "The other party is waiting for your reply." You can reply in the notification and it will be forwarded to the other party.
 - The gear in the upper right corner is "Phone Settings": call voice, preparation list, mobile phone call audio, default dialing SIM, call summary and recording, and disabling AI calling.
 - The call method is selected in "Settings › Model › Voice › Call Method". In-app voice calls and AI calls are shared; the phone can also be set separately in "Phone Settings › Call Voice":
 - **Standard** (recommended): Listen → Think → Speak. First recognize the other party's words into text, use the chat model to think of a reply, and then synthesize it into a voice. Each sentence needs to wait a few seconds. To "listen" on the phone, you need to choose a recognition model from the service provider. The phone's built-in recognition cannot hear the sound during the call.
 - **Real-time (Advanced)**: A real-time voice model that listens and speaks directly, responds quickly, and can interrupt at any time. Only a few service providers have it. For example, if you connect OpenAI's API Key in "Model" (you must have Realtime permission), you can directly select `gpt-realtime-2.1` in "Real-time Model" and the default tone is `marin`. The call audio will be sent to the service provider, and API usage charges may be incurred.
-- Before turning on automatic answering, manually answer or make a test call and confirm in "Mobile Call Audio" that the other party can hear Mika and Mika can also hear the other party.
+- Before turning on automatic answering, manually answer or make a test call and confirm in "Mobile Call Audio" that the other party can hear Claire and Claire can also hear the other party.
 
-- 内置助手一连上，Mika 就经它把这些权限一次授好，不用你点。发短信、删除直接做；卸载、清数据先问你。
-- 授不上的权限不影响原来的用法：Mika 照旧打开对应的 App 去操作。详见[手机数据](dev/phone-data.md)。
+- As soon as the built-in assistant is connected, Claire grants these permissions through it all at once, without you tapping. Sending text messages and deleting are done directly; uninstalling and clearing data ask you first.
+- Permissions that cannot be granted do not affect the original usage: Claire still opens the corresponding app to operate. See [Phone Data](dev/phone-data.md) for details.
 
 - After turning on "Generate call summary, to-do and message draft" in the "Records" group of "Phone Settings", when the AI ​​call ends, it will use the current main model to organize the existing transcriptions and draft a WeChat follow-up message in the same request. No draft is generated when there is no transcription; there is no draft when there is only greeting, rejection of contact, or no follow-up content.
 - Open the record of this phone call to view the summary and "WeChat follow-up draft", edit and save, and then copy to WeChat. Drafts and call records are encrypted and saved locally; contacts will not be searched, WeChat opened, or sent automatically.
 - If the generation fails, you can retry the summary in the original call record. If you already have an abstract but no draft, you can click "Write follow-up message" to manually rewrite it; there is no need to call the model again, and historical transcriptions will not be sent in batches. The draft needs to be checked by you, especially the date, price and commitments of both parties.
 
-- 任何网站都能打开：在后台打开网页，用真实的点击和键盘输入操作页面，默认按电脑版网页打开。
-- 能读页面正文，也能读页面自己收到的数据；支持下载、上传。
-- 登录过的网站保持登录；侧栏「浏览器」里可以自己浏览，在这里登录的网站 Mika 办事时也能直接用。
-- 翻页快慢跟着「操作节奏」：默认「快」只等页面加载完；选了「标准」「像人」时同一个网站连着换页会停一停，对限制浏览快慢的网站停得更久。认得出风控拦截页，交给你处理而不是硬闯。
+- Any website can be opened: it opens the web page in the background and operates the page with real clicks and keyboard input, opening the desktop version of the page by default.
+- It can read the page body and also the data the page itself receives; downloads and uploads are supported.
+- Websites you have logged in to stay logged in; you can browse yourself in "Browser" in the sidebar, and websites you log in to there can also be used directly by Claire when doing tasks.
+- Page-turning speed follows "Operation pace": the default "Fast" only waits for the page to finish loading; with "Standard" or "Human-like", it pauses between consecutive page changes on the same website, and pauses longer on websites that limit browsing speed. It recognizes risk-control block pages and hands them to you instead of forcing through.
 
 - Remembers facts, preferences and ways of doing things that you state explicitly (ways of doing things need your approval). You can view, edit and delete them. It only learns from what you yourself say, and never stores passwords, verification codes, card numbers and the like. Memory is stored encrypted on the phone.
 
-- Mika 可以把设置、浏览器、记忆、定时任务等页面打开给你看；也可以把工作区里的报告、图片、PDF 用 App 内查看器打开，发一条通知，或把一段文字放进剪贴板。
-- 它也可以在你点头后，把链接或搜索结果放到你眼前的浏览器里；需要登录的网站，它能先打开「给 Mika 登录」页让你自己登录，再继续办事。
-- Mika 不会点自己的界面，也不会给自己改权限、模型或预算；它只能打开页面，操作仍由你来做。
+- Claire can open pages such as settings, browser, memory and scheduled tasks for you to see; it can also open reports, images and PDFs in the workspace with the in-app viewer, send a notification, or put a piece of text on the clipboard.
+- After you agree, it can also put a link or search results into the browser in front of you; for websites that need login, it can first open a "Log in for Claire" page so you log in yourself, and then continue the task.
+- Claire will not tap its own interface, nor change its own permissions, models or budget; it can only open pages, and you still do the operating.
 
-- Just speak to Mika directly on the chat page and in voice calls. If you can answer something right away, Mika will answer it right away; if you need to do things that need to be done (opening apps, searching online, operating mobile phones, sending messages), Mika will do it as soon as you say it, and you can continue talking about other things while you are doing it.
+- Just speak to Claire directly on the chat page and in voice calls. If you can answer something right away, Claire will answer it right away; if you need to do things that need to be done (opening apps, searching online, operating mobile phones, sending messages), Claire will do it as soon as you say it, and you can continue talking about other things while you are doing it.
 - Look at the progress bar above the input box for things you are doing: collapse it to one line, expand it to see every step and time of each thing, you can stop it, and you can also view the detailed process.
-- Say it directly when you are working on it: supplement or correct the requirements, ask "Where are you doing?", answer the questions Mika asks you, and say you can't do it anymore, Mika will do it; when asking about the progress, tell the truth, don't make it up. What Mika does is the entire original sentence you said without rewriting it; it will not start, answer or stop a thing for you before you speak.
+- Say it directly when you are working on it: supplement or correct the requirements, ask "Where are you doing?", answer the questions Claire asks you, and say you can't do it anymore, Claire will do it; when asking about the progress, tell the truth, don't make it up. What Claire does is the entire original sentence you said without rewriting it; it will not start, answer or stop a thing for you before you speak.
 - When you are asked to handle it, a card will appear in the conversation, and you can do it on the card: if you want to choose, click Options; if you want to agree once, click "Allow this time" or "Deny"; if you want you to take over, click "I will handle it", and when done on your mobile phone, click "Processed".
-- If it is done, the result will be fully written in the conversation; if it is not done, Mika will explain the reason and what can be done next.
+- If it is done, the result will be fully written in the conversation; if it is not done, Claire will explain the reason and what can be done next.
 - You can do several things at the same time with one sentence. Each task to operate the mobile app uses a background screen. If the queue exceeds the upper limit of "Settings › Preferences › Task Run › Simultaneous Tasks to Operate Mobile Phones", the queue will start automatically after the previous tasks are completed; tasks that only chat or check web pages do not count against the quota.
 - When you leave the conversation page, the results of the completed tasks and the reasons why they were not completed will still be written back to this conversation; notifications will be sent when the tasks are completed, failed, and require you to handle them.
-- Which model Mika uses to reply, select "Want" in "Settings › Model › Voice › Call Method", click here for both chat and call. "Model source" can choose to use a custom model, use the main model or use a lightweight model; if there is no lightweight model, use the main model. You can add a "Backup Model" to a custom model, which will take over in sequence when the main model fails. When using the main model or a lightweight model, turn on "Also Use Its Backup Chain" to use the backup set in the "Model".
+- Which model Claire uses to reply, select "Want" in "Settings › Model › Voice › Call Method", click here for both chat and call. "Model source" can choose to use a custom model, use the main model or use a lightweight model; if there is no lightweight model, use the main model. You can add a "Backup Model" to a custom model, which will take over in sequence when the main model fails. When using the main model or a lightweight model, turn on "Also Use Its Backup Chain" to use the backup set in the "Model".
 - Click "+" in the dialogue: "Change Model" to individually select the main model for this dialogue, and "Thinking Level" to individually adjust the thinking intensity (only available when the current main model has a gear). It only affects the next task of this conversation, and the current task remains unchanged.
-- Typing the detailed process of an event is a direct supply of the event: Mika reads it before the next step.
+- Typing the detailed process of an event is a direct supply of the event: Claire reads it before the next step.
 - You can click on each step in the detailed process to see what was clicked, what was entered, and what the result was.
 - You can enter the "running process" while still working, and each step is lengthened according to time.
 - Long press on a message that has been sent during the service process and has not been processed by the model, you can withdraw or retrieve the edit; the original reference will be retained when editing, and editing will not be provided when the input box has a draft; editing will not be provided for messages with selected text on the screen or web page.
-- After pressing stop, Mika will add a few lines to explain: what was done, what was seen, how many times it was sent, and what was left unfinished. Next time you say "continue" it will know where to continue.
+- After pressing stop, Claire will add a few lines to explain: what was done, what was seen, how many times it was sent, and what was left unfinished. Next time you say "continue" it will know where to continue.
 
 ## Faster and steadier on familiar apps and websites
 
 - When the input box of the dialog page is not typing, press and hold to speak, then release the word to fill in the input box, change it and send it again, it will not be automatically sent; when the task is sent while running, it will be interrupted. If you want to send it directly after you say it, press and slide up to slide into the "Listening" card. When it turns green and write "Release to send", release it. The words will be sent after the existing words in the input box. Swipe the card upwards to "Release Cancel" and then release it. This section will no longer be needed.
-- In other apps, press and hold the floating capsule to speak, release it and send it directly to Mika (it will interrupt when the task is running, and it will answer when it asks you); release it on "Change" to open the card, and put the words in the input box for you to change. If you don’t want to long press and talk, go to "Settings › Suspension Capsule › Click on the entrance after opening the capsule" to turn off "Long press the capsule to speak directly". After that, long pressing the capsule will do nothing, and the "Speak" in the sector can be used as usual.
+- In other apps, press and hold the floating capsule to speak, release it and send it directly to Claire (it will interrupt when the task is running, and it will answer when it asks you); release it on "Change" to open the card, and put the words in the input box for you to change. If you don’t want to long press and talk, go to "Settings › Suspension Capsule › Click on the entrance after opening the capsule" to turn off "Long press the capsule to speak directly". After that, long pressing the capsule will do nothing, and the "Speak" in the sector can be used as usual.
 - By default, the phone's built-in speech recognition is used to produce words while speaking, free of charge. If you don't have a mobile phone or can't recognize it correctly, select a voice model from your service provider in "Settings › Models › Voice › Voice Input"; you can also download an offline voice package on the same page, and you can convert text even when you're not connected to the Internet, and the voice doesn't leave the phone. See [Models and Login](models.md#speech to text).
 
-- 侧栏「AI 电话」打开电话页，分「接听」「拨打」「记录」三栏：来电时可以让 Mika 接听，也可以打开「自动接听来电」；在「拨打」里交代要办的事，Mika 打出去替你说（双卡手机可以选用哪张卡）；「记录」里看每通电话的文字记录。
-- 通话中对方问到只有你能答的事，Mika 会发通知「通话对方在等你回复」，你在通知里回一句，它转告对方。
-- 右上角齿轮是「电话设置」：通话语音、默认拨号 SIM（双卡手机才有）、通话摘要和录音，以及停用 AI 电话。还缺什么没准备好时，电话页顶上会提示，点进去是准备清单。
-- 「接听」栏「接起来怎么说」有三项：「开场白」是接起来先说的一句；「给 AI 交代」写这段时间要 AI 怎么应对（可设有效期，以前写在「通话目的与说明」里的内容已转成一条一直有效的交代）；「通话人设」选用什么口吻说。AI 每通电话最长 10 分钟，由 Mika 定。
-- 通话方式在「设置 › 模型 › 语音 › 通话方式」里选，应用内语音通话和 AI 电话共用；电话也可以在「侧栏 › 更多 › AI 电话」右上角的电话设置 › 通话语音里单独设：
-  - **标准**（推荐）：听 → 想 → 说。先把对方的话识别成文字，用聊天模型想好回复，再合成成声音，每句要等几秒。电话里的「听」要选服务商的识别模型，或者跟得上通话的语音包（SenseVoice、Dolphin）；手机自带识别听不到通话里的声音。
-  - **实时（高级）**：一个实时语音模型直接听和说，反应快、能随时打断，只有少数服务商有。比如在「模型」里接了 OpenAI 的 API Key（要有 Realtime 权限），就能在「实时模型」里直接选 `gpt-realtime-2.1`，默认音色 `marin`。通话音频会发给服务商，可能产生 API 用量费用。
-- 「通话人设」里选一张人设卡，Mika 就按它说话；第一张「不用人设」就是平常的说法。「怎么称呼你」和「机主资料」存在本机，机主资料只把打开的项告诉模型，而且只在你自己拨出的电话里用。只用于中文电话。用人设时，外拨带任务的标准通话会在拨号时先写好来意和常见回应（要先配好决策服务），对方说完直接选一句播；标准通话只接明显是对 Mika 说、和这件事有关的话。被认真问是不是机器人时，Mika 会如实说自己是 AI。
-- 常打的电话可以在「通话模板」里各存一份要办的事，可带电话类别（餐厅、理发、酒店等）和预存号码；存在本机，没有内置模板。「拨打」栏目标下面的「通话模板」一行可以新建、选用和管理模板：选一个，任务就填进目标，再按这次的情况改；也可以直接让 Mika 用某个模板打电话。号码栏的「从通讯录选」用系统联系人选择器选号码，不需要通讯录权限。
-- 「自动接听来电」打开后默认接陌生号码（通讯录里没存的号码，要允许 Mika 读取通讯录），在「接哪些来电」里也可以改成只接名单内号码、所有来电或某几类来电。
-- 不用先打测试电话：第一次 AI 接打完电话后，Mika 会发通知问一次「双方声音正常吗？」，选「不正常」就自动关掉自动接听，电话页顶上会提示去准备清单里的「手机通话音频」换一种接法，换好再打开。
+- "AI Phone" in the sidebar opens the phone page, which is divided into three columns: "Answer", "Dial" and "Record": when a call comes in, you can ask Claire to answer it, or turn on "Automatically answer incoming calls"; in "Dial", tell what you want to do, and Claire calls out and speaks for you (on dual-SIM phones you can choose which SIM card); in "Record", you can see the text record of each call.
+- During the call, if the other party asks something that only you can answer, Claire sends a notification "The other party is waiting for your reply"; you reply in the notification and it forwards it to the other party.
+- The gear in the upper right corner is "Phone Settings": call voice, default dialing SIM (only on dual-SIM phones), call summary and recording, and disabling AI calling. If something is still missing or not ready, a prompt appears at the top of the phone page; tapping it opens the preparation list.
+- In the "Answer" column, "How to speak when answering" has three items: "Opening line" is the sentence said first when answering; "Instructions for the AI" describes how the AI should respond during this time (an expiry can be set; content previously written in "Call purpose and notes" has been converted into an instruction that is always valid); "Call persona" selects the tone to speak in. Each AI call lasts at most 10 minutes, decided by Claire.
+- The call method is selected in "Settings › Model › Voice › Call Method", shared by in-app voice calls and AI calls; the phone can also be set separately in "Sidebar › More › AI Phone" › phone settings in the upper right corner › Call Voice:
+  - **Standard** (recommended): Listen → Think → Speak. First recognize the other party's words into text, use the chat model to think of a reply, and then synthesize it into a voice; each sentence takes a few seconds. To "listen" on the phone, you need to choose a recognition model from the provider, or a voice package that can keep up with calls (SenseVoice, Dolphin); the phone's built-in recognition cannot hear the sound during the call.
+  - **Real-time (Advanced)**: A real-time voice model that listens and speaks directly, responds quickly, and can interrupt at any time; only a few providers have it. For example, if you connect OpenAI's API Key in "Model" (you must have Realtime permission), you can directly select `gpt-realtime-2.1` in "Real-time Model", and the default tone is `marin`. The call audio will be sent to the provider, and API usage charges may be incurred.
+- In "Call persona", pick a persona card and Claire speaks according to it; the first card, "No persona", is the usual way of speaking. "What to call you" and "Owner profile" are stored on the phone; the owner profile only tells the model the items that are turned on, and is only used in calls you dial yourself. Only used for Chinese calls. When a persona is used, an outgoing standard call with a task has its purpose and common responses written at dial time (requires the decision service to be configured first), and after the other party finishes speaking it directly picks a sentence to play; standard calls only pick up speech that is clearly addressed to Claire and related to this matter. When seriously asked whether it is a robot, Claire truthfully says it is an AI.
+- For frequently called numbers, you can save the task for each in "Call templates", optionally with a call category (restaurant, barber, hotel, etc.) and a saved number; they are stored on the phone, with no built-in templates. The "Call templates" row below the target in the "Dial" column lets you create, select and manage templates: pick one and the task is filled into the target, then change it for this occasion; you can also directly ask Claire to call using a template. "Pick from contacts" in the number field uses the system contact picker to choose a number and does not need contacts permission.
+- When "Automatically answer incoming calls" is on, it answers unknown numbers by default (numbers not saved in contacts; Claire must be allowed to read contacts); in "Which calls to answer" you can also change it to only numbers in the list, all calls, or certain types of calls.
+- No need to make a test call first: after the first AI-answered call ends, Claire sends a notification asking once "Is the audio normal on both sides?"; choosing "Not normal" automatically turns off automatic answering, and a prompt at the top of the phone page tells you to go to "Mobile call audio" in the preparation list to switch to another connection method, then turn it back on.
 
-- Turn on "Allow Mika to speak" in "Settings › Model › Speech › Read Answers", select the model and voice for reading; then turn on "Automatically read each answer", and Mika will read each answer after writing it. Automatic reading is turned off by default.
+- Turn on "Allow Claire to speak" in "Settings › Model › Speech › Read Answers", select the model and voice for reading; then turn on "Automatically read each answer", and Claire will read each answer after writing it. Automatic reading is turned off by default.
 
-- 在「电话设置」的「记录」一组打开「生成通话摘要、待办和消息草稿」后，AI 电话结束时会用当前主模型整理已有转写，并在同一次请求里起草一条微信跟进消息。没有转写时不生成；只有寒暄、拒绝联系或没有可跟进内容时可以没有草稿。
-- 打开这通电话的记录，可查看摘要和「跟进消息草稿」，编辑保存后再复制到微信。草稿和通话记录一起保存在本机；不会查找联系人、打开微信或自动发送。
-- 生成失败时可以在原通话记录里重试摘要。已有摘要但没有草稿时，可点「写跟进消息」手动补写；无需再次调用模型，也不会批量发送历史转写。草稿需要你核对，特别是日期、价格和双方的承诺。
+- After turning on "Generate call summary, to-do and message draft" in the "Records" group of "Phone Settings", when the AI call ends, it will use the current main model to organize the existing transcriptions and draft a WeChat follow-up message in the same request. No draft is generated when there is no transcription; there is no draft when there is only greeting, rejection of contact, or no follow-up content.
+- Open the record of this phone call to view the summary and "Follow-up message draft", edit and save, and then copy to WeChat. Drafts and call records are saved together on the phone; contacts will not be searched, WeChat opened, or sent automatically.
+- If the generation fails, you can retry the summary in the original call record. If you already have a summary but no draft, you can click "Write follow-up message" to manually write it; there is no need to call the model again, and historical transcriptions will not be sent in batches. The draft needs to be checked by you, especially the date, price and commitments of both parties.
 
 ## Batch jobs
 
-- 「明早 9 点提醒我」「每天早上看看天气，下雨才告诉我」「每周五做某件事」。
-- 条件可以和上次比：「降价超过 50 块告诉我」比的是上次条件触发任务时的价格；「每次下雨都告诉我」连着几天下雨每天都说；也可以说「一天最多提醒一次」。
-- 到点在原对话里执行，结果送回来；定时任务页可以新建、编辑、暂停、立即执行、删除：开着的排在上面，关着的和没成功的一次性任务排在下面；每行写做什么、什么时候、上次结果。新建时默认只填做什么和什么时候，下面一句写明什么时候运行；条件、运行时段、时区、空闲时再运行、允许直接拨打一个号码收在「更多选项」里。熄屏、锁屏时能不能准时运行：「亮屏和解锁」在 设置 › 手机操作 的「熄屏和锁屏时」一组里，电池不受限制、精确闹钟在 设置 › 权限 里；有没设好的，定时任务页底会出一行「熄屏时可能不准时」，点了直接过去。每天或每周的同一条计划可以有多个时刻（如 `08:00, 12:30, 20:00`），点时刻旁边的按钮用选择器增删，也可以直接输入；首次执行从日历选日期、再用时间滚轮选时刻。统一暂停与管理。在创建它的对话里也可直接要求修改内容、条件、提醒或重复规则。
-- 点开一条定时任务，选择「执行记录」，可查看最近 10 次的触发时间和状态。
-- 在菜单里选择「复制一份」，可以沿用任务内容、条件和重复规则，改好时间后保存；结果会回到同一个对话。
+- "Remind me at 9 tomorrow morning", "check the weather every morning and only tell me if it rains", "do something every Friday".
+- Conditions can be compared with last time: "tell me if the price drops by more than 50" compares against the price when the condition last triggered the task; "tell me every time it rains" tells you every day when it rains for several days in a row; you can also say "remind me at most once a day".
+- It runs at the scheduled time in the original conversation and sends the result back; the scheduled tasks page lets you create, edit, pause, run immediately and delete: enabled ones are listed on top, disabled ones and one-off tasks that did not succeed are listed below; each row shows what to do, when, and the last result. When creating, by default you only fill in what to do and when, with a sentence below stating when it runs; conditions, run time window, time zone, run when idle, and allowing a direct call to a number are under "More options". Whether it can run on time with the screen off and locked: "Screen on and unlocked" is in the "When screen is off and locked" group of Settings › Phone Operations, and unrestricted battery and exact alarms are in Settings › Permissions; if something is not set, a row "May not be on time when the screen is off" appears at the bottom of the scheduled tasks page, and tapping it goes straight there. The same daily or weekly schedule can have multiple times (such as `08:00, 12:30, 20:00`); tap the button next to a time to add or remove times with a picker, or type them directly; for the first run, pick a date from the calendar and then a time with the time wheel. Pause and manage them all together. In the conversation where it was created, you can also directly ask to change the content, conditions, reminder or repeat rule.
+- Tap a scheduled task and choose "Run history" to see the trigger time and status of the last 10 runs.
+- Choose "Duplicate" in the menu to reuse the task content, conditions and repeat rule, change the time and save; the result goes back to the same conversation.
 
 ## Everything is traceable
 
-- 在对话页和语音通话里，直接跟 Mika 说就行。能马上答的，Mika 马上答；要动手的事（开 App、上网查、操作手机、发消息），Mika 说一声就去办，办着的时候可以接着聊别的。
-- 在办的事看输入框上方的进度条：收起时一行，展开看每件事的每一步和用时，可以停止，也可以查看详细过程。
-- 办着的时候直接说：补充或更正要求、问「办到哪了」、回答 Mika 问你的问题、说不办了，Mika 都照着做；问进度时照实情说，不编。Mika 办的是你说的那一整句原话，不改写；你没开口，它不会自己替你开始、回答或停掉一件事。
-- 要你处理时，对话里出一张卡片，就在卡片上办：要你选的，点选项；要你同意一次的，点「允许这一次」或「拒绝」（不花钱的还能点「本次任务内都允许」，这次任务里对同一个对象的同类操作不再问）；要你接管的，点「我来处理」，在手机上办完点「处理好了」。
-- 办好了，结果完整写在对话里；没办成，Mika 说清原因和下一步能怎么做。
-- 一句话可以同时办几件。要操作手机 App 的任务各用一块后台屏，超过同时操作手机的名额（一般 2 个，安卓 14 以下或低内存设备 1 个）的排队，前面的办完自动开始；只聊天、查网页的任务不占名额。
-- 离开对话页时，办好的结果和没办成的原因照样写回这条对话；办完、没办成、要你处理都会发通知。
-- Mika 回话用哪个模型，在「设置 › 模型 › 语音 › 通话方式」的「想」里选，聊天和通话都按这里来。「模型来源」可以选使用自定模型、使用主模型或使用轻量模型；没配轻量模型时用主模型。自定模型可以加「备援模型」，主用模型失败时按顺序接手；用主模型或轻量模型时，打开「同时使用其备援链」就沿用它在「模型」里设的备援。
-- 在对话里点「＋」：「换模型」给这个对话单独选主模型，「思考程度」单独调思考强度（当前主模型有档位时才有）。只影响这个对话的下一次任务，正在跑的任务不变。
-- 在一件事的详细过程里打字，是直接补给这件事：Mika 在下一步之前读到。
-- 详细过程里的每一步都能点开，看这一步具体点了什么、输入了什么、结果怎样。
-- 还在办也能进「运行过程」，每一步按时间往下长。
-- 长按办事过程中已发送、模型还没处理的消息，可以撤回或取回编辑；编辑会保留原来的引用，输入框已有草稿时不提供编辑；带着屏幕或网页上选中文字的消息不提供编辑。
-- 按停止后，Mika 会补几行交代：做了什么、看到了什么、发出了几次、哪些没做完。下次说「继续」它知道从哪接着做。
+- Just speak to Claire directly on the chat page and in voice calls. If you can answer something right away, Claire answers it right away; for things that need action (opening apps, searching online, operating the phone, sending messages), Claire says it will do it and does it, and you can keep chatting about other things while it works.
+- Look at the progress bar above the input box for things in progress: collapsed it is one line, expanded it shows every step and time of each thing; you can stop it, and you can also view the detailed process.
+- Say it directly while it is working: supplement or correct the requirements, ask "Where are you?", answer the questions Claire asks you, or say you can't do it anymore, and Claire does as you say; when asked about progress, it tells the truth and does not make it up. What Claire does is the entire original sentence you said, without rewriting it; if you have not spoken, it will not start, answer or stop a thing for you on its own.
+- When it needs you to handle something, a card appears in the conversation, and you handle it on the card: if you need to choose, tap an option; if you need to agree once, tap "Allow this time" or "Deny" (for things that don't cost money you can also tap "Allow for this task", and the same kind of operation on the same object in this task will not ask again); if you need to take over, tap "I will handle it", and when done on the phone tap "Processed".
+- If it is done, the result is fully written in the conversation; if it is not done, Claire explains the reason and what can be done next.
+- One sentence can do several things at once. Tasks that need to operate phone apps each use a background screen; those beyond the limit for operating the phone at the same time (usually 2, or 1 on Android 14 and below or low-memory devices) queue and start automatically when the earlier ones finish; tasks that only chat or check web pages do not take a slot.
+- When you leave the conversation page, results that are done and reasons for things not done are still written back to this conversation; finishing, failing, and needing you to handle something all send a notification.
+- Which model Claire uses to reply is selected in "Think" under "Settings › Model › Voice › Call Method", and both chat and calls follow it. "Model source" can be set to use a custom model, use the main model, or use the lightweight model; when no lightweight model is configured, the main model is used. A custom model can have "Fallback models" that take over in order when the primary model fails; when using the main model or the lightweight model, turning on "Also use its fallback chain" reuses the fallback set for it in "Model".
+- Tap "＋" in the conversation: "Change model" selects a separate main model for this conversation, and "Thinking level" adjusts the thinking intensity separately (only available when the current main model has levels). It only affects the next task in this conversation; a task that is running is unchanged.
+- Typing in the detailed process of a thing is a direct supplement to that thing: Claire reads it before the next step.
+- Every step in the detailed process can be tapped open to see what this step tapped, what it typed, and what the result was.
+- You can enter "Run process" even while it is still working; each step grows downward in time order.
+- Long-press a message that has been sent during a task and not yet processed by the model to withdraw it or take it back for editing; editing keeps the original quote, editing is not offered when the input box already has a draft, and editing is not offered for messages that carry text selected on the screen or web page.
+- After you press stop, Claire adds a few lines explaining: what it did, what it saw, how many times it sent something, and what was not finished. Next time you say "continue", it knows where to pick up.
 
 - In "Settings › Preferences › Language and Appearance", you can choose to follow the system, always light or always dark, change the accent color, and choose a background image from the album; you can also change the logo to your own picture, the floating capsule and the logo in the app will change accordingly, and the desktop icon will remain unchanged.
 
-## Pause Mika
+## Pause Claire
 
-- If you want to stop Mika completely for a while, click "Pause Mika" on the settings homepage. After pausing, all running and queued tasks will stop, scheduled plans will be skipped and not completed, and new tasks sent from chat, computer and messaging channels will not be accepted. At the same time, Mika's accessibility and wireless debugging will be turned off, and the mobile assistant will be stopped. Do not uninstall or delete anything. The wireless debugging pairing is also retained. Click "Restore Mika" and use it to reconnect.
+- If you want to stop Claire completely for a while, click "Pause Claire" on the settings homepage. After pausing, all running and queued tasks will stop, scheduled plans will be skipped and not completed, and new tasks sent from chat, computer and messaging channels will not be accepted. At the same time, Claire's accessibility and wireless debugging will be turned off, and the mobile assistant will be stopped. Do not uninstall or delete anything. The wireless debugging pairing is also retained. Click "Restore Claire" and use it to reconnect.
 
-- 在「设置 › 模型 › 朗读回答」选朗读用的声音：手机自带的系统语音合成，或已接服务商里能朗读的模型；选中的那一行点「听一下」试听，音色、语速就在它下面。不想让 Mika 出声就选最上面的「不用」，它就不读回答、也不主动说话。
-- 长按一条已经写完的回答，点「朗读」就只读这一条。换一条朗读时，上一条会停下。准备声音或朗读期间，点聊天页顶部的「停止朗读」，或在通知栏、锁屏上点「停止」。
-- 「每条回答自动朗读」默认关闭。在聊天页右上角的「⋯」里点「本对话自动朗读」，选「开启」或「关闭」只影响这个对话。选「跟随默认」就沿用全局设置。回答多长都会读完，能边合成边读的模型自动边合成边读。
-- 朗读的模型出错时换哪个，在「设置 › 模型 › 高级设置 › 备用模型」里设。
+- In "Settings › Model › Read Answers", choose the voice used for reading: the phone's built-in system speech synthesis, or a model from a connected provider that can read aloud; tap "Listen" on the selected row to preview, and the tone and speed are right below it. If you don't want Claire to make sound, choose "None" at the top, and it will not read answers or speak on its own.
+- Long-press a finished answer and tap "Read aloud" to read only that one. When you switch to reading another, the previous one stops. While preparing the voice or reading, tap "Stop reading" at the top of the chat page, or tap "Stop" in the notification bar or on the lock screen.
+- "Automatically read each answer" is off by default. In "⋯" in the upper right corner of the chat page, tap "Auto-read in this conversation"; choosing "On" or "Off" only affects this conversation. Choosing "Follow default" uses the global setting. Answers are read to the end no matter how long; models that can synthesize while reading do so automatically.
+- Which model to switch to when the reading model fails is set in "Settings › Model › Advanced Settings › Fallback model".
 
-## 自主 / 询问
+## Autonomous / Ask
 
-- 默认是**自主**：事情直接做完，付款前的确认、打电话、卸载或清数据也不先问。在 设置 › 手机操作 的「做事时」里关掉「自主模式」就是**询问**：只有花钱（真要付钱的下单、付款）、打电话、卸载或清数据先问你，发消息、发短信、提交、删除这些照样直接做完。详见[自主与询问](modes.md)。
+- The default is **Autonomous**: things are done directly, without asking first even for confirmation before payment, making calls, uninstalling or clearing data. Turning off "Autonomous mode" under "When doing things" in Settings › Phone control makes it **Ask**: only spending money (orders that actually require payment, payments), making calls, uninstalling or clearing data ask you first; sending messages, sending SMS, submitting and deleting are still done directly. See [Autonomous and Ask](modes.md) for details.
 
 ## AI tools on your computer can use it (CLI / MCP)
 
-- 记住你明确说过的事实、偏好和做事方式（列在记忆页的「关于你」「偏好」「做法」里），可以查看、修改，不要的点那一条删掉；只从你自己说的话里记；你明确让它记的照记，比如「记住我家 Wi-Fi 密码是……」。记忆保存在手机上，换手机时随安卓的备份和设备迁移带走。
-- 办过的事 Mika 也会各记一条摘要，你说「照上次那样」时它自己去查；这些不在记忆页列出。
+- It remembers facts, preferences and ways of doing things that you have explicitly stated (listed under "About you", "Preferences" and "Practices" on the memory page); you can view and edit them, and tap an item you don't want to delete it; it only remembers from what you yourself say; what you explicitly ask it to remember is remembered as stated, for example "Remember that my home Wi-Fi password is...". Memory is stored on the phone and moves with Android backup and device migration when you change phones.
+- Claire also records a summary for each thing it has done, and looks it up itself when you say "do it like last time"; these are not listed on the memory page.
 
 - **CLI + Skill** suits computer agents that support Skills and can run commands. The Skill includes its own CLI script, so you do not need a separate global CLI installation or MCP configuration. For terminal or script use alone, install just the CLI. See the [computer CLI / Skill guide](computer-install.md) for installation, updates and removal.
 - **MCP** offers a quick USB connection (ADB forwarding with token authentication) and direct Wi-Fi / private-network access, which must be enabled separately on the phone; see the [computer access guide](mcp.md). Confirmations such as payments still have to be handled on the phone.
 
-- 「设置 › 语言与外观」里可以选跟随系统、一直浅色或一直深色，换强调色，从相册选一张背景图片（不想要了，点「背景图片」下面的「换回纯色背景」）；还能在单独一组里把 Logo 换成自己的图，悬浮胶囊和 App 里的 logo 跟着换，桌面图标不变，「恢复默认 logo」换回来。
+- In "Settings › Language and appearance" you can choose Follow system, Always light or Always dark, change the accent color, and pick a background image from the gallery (if you no longer want it, tap "Switch back to solid background" under "Background image"); you can also replace the logo with your own image in a separate group, and the floating capsule and the logo in the app change accordingly while the home screen icon stays the same; "Restore default logo" switches it back.
 
-## 在微信、Telegram、Discord、Slack 里使用
+## Use in WeChat, Telegram, Discord and Slack
 
-- 「设置 › 消息渠道」里可以连接微信、Telegram、Discord 或 Slack，在任何设备上给 Mika 发消息、远程派任务，它在手机上办完把文字和图片结果发回来。
-- 每个渠道都用你自己的账号或机器人直连，不经过共享中继服务器；默认只认你配对的那个账号的私聊，Telegram、Discord、Slack 可以在渠道页面里逐级打开群聊（别人默认只能聊天，不能替你用手机）。
-- 微信扫码绑定；Telegram、Discord、Slack 用你自己建的机器人，填令牌后在私聊里配对。各渠道怎么配置见[消息渠道](channels.md)。
+- In "Settings › Message channels" you can connect WeChat, Telegram, Discord or Slack, send messages to Claire and assign tasks remotely from any device, and it completes them on the phone and sends back text and image results.
+- Each channel connects directly through your own account or bot, without going through a shared relay server; by default it only recognizes private chats from the account you paired, and for Telegram, Discord and Slack you can open up group chats level by level on the channel page (by default others can only chat, not use the phone on your behalf).
+- WeChat is bound by scanning a QR code; for Telegram, Discord and Slack you use a bot you create yourself, enter the token and then pair in a private chat. For how to configure each channel, see [Message channels](channels.md).
 
-## 读取通知：从通知里挑出值得提醒的
+## Read notifications: pick out the ones worth reminding you about
 
-- 在「设置 › 读取通知」打开后，Mika 读取你勾选的 App 的通知，交给你在模型页选好的模型（有轻量模型就用轻量模型；打开时不另外确认），挑出「值得提醒」的几条显示在悬浮胶囊上。点开后，这几条写成对话里 Mika 的一条消息，你直接回复想处理哪一条就行。默认关闭，需要授予通知使用权：点「授权」时，内置助手能用就由它代为打开，用不了再去系统设置。
-- 每个 App 只有一个勾：读或不读，勾上的既读通知也从中归纳。第一次打开时先替你选好默认短信 App，之后收到消息类通知（按安卓的通知类别和会话样式认）的 App 也自动勾上，直到你自己改名单。
-- 任务里可以问通知：Mika 把选了的 App 的通知原文加密留在手机上最多 2 天，归纳成每天、每周、每月的归纳，任务里可以问「今天谁找过我」。任务不会自动附上这些，要用时才去查。健康、财务、宗教、政治、性取向和伴侣关系这类推断一概不留。归纳出的话题、联系人和各级归纳不在界面上列出，由 Mika 自己用；想知道就在对话里问。
-- Mika 内部控制每天用的 Token。Mika 不会不等你开口就自己说话，也不会替你回复。关掉开关就不再读取和发送，读过的都不留：没处理完的通知、存着的通知原文，和归纳出的话题、联系人、各级归纳一起删掉；系统里的通知使用权要你自己在系统设置里收回。
+- After you turn it on in "Settings › Read notifications", Claire reads notifications from the apps you have checked and passes them to the model you selected on the model page (if there is a lightweight model, it uses that; turning it on does not ask for extra confirmation), picking out a few "worth reminding" items and showing them on the floating capsule. When you tap it open, these items are written as one message from Claire in the conversation, and you can directly reply with which one you want to handle. It is off by default and requires notification access: when you tap "Authorize", if the built-in assistant is available it turns it on for you; otherwise go to system settings.
+- Each app has only one checkbox: read or don't read; checked apps have their notifications read and are also summarized. The first time you open it, it pre-selects the default SMS app for you, and afterwards any app that receives messaging-style notifications (recognized by Android's notification category and conversation style) is also checked automatically, until you change the list yourself.
+- You can ask about notifications in a task: Claire keeps the original notification text from the selected apps encrypted on the phone for at most 2 days, summarizes it into daily, weekly and monthly summaries, and in a task you can ask "who contacted me today". Tasks do not attach these automatically; they are looked up only when needed. Inferences such as health, finance, religion, politics, sexual orientation and relationships are never kept. The extracted topics, contacts and summaries at each level are not listed in the UI and are used by Claire itself; if you want to know, just ask in the conversation.
+- Claire internally controls the tokens used each day. Claire will not speak on its own without waiting for you to ask, nor reply on your behalf. Turning the switch off stops reading and sending, and nothing that was read is kept: unprocessed notifications, stored original notification text, and the extracted topics, contacts and summaries at each level are all deleted together; you need to revoke the notification access permission in system settings yourself.
 
-## 模型组
+## Model groups
 
-- 把几个模型（可以来自不同服务商）放进一个组，在选主模型、看图模型、轻量模型的地方当作一个模型来选。在「设置 › 模型 › 高级设置 › 模型组」新建：起名字、选策略、添加成员并排好顺序。
-- 默认策略「按顺序切换」：前一个成员失败（限流、出错、鉴权失败等）才用下一个，不会把同一个请求并行发给几家。也可以选「按对话轮流」或「近期最快」。默认「同一对话固定一个模型」，只在失败时切换，避免频繁换前缀、保护缓存。
-- 主模型组里只能放支持工具调用的模型，看图组至少要有一个能看图的模型。成员失败时，这次请求（包括截图）可能发给组内另一个服务商。详见[模型与登录](models.md#模型组)。
+- Put several models (which can come from different providers) into one group and select it as a single model wherever you choose the main model, vision model or lightweight model. Create one in "Settings › Model › Advanced settings › Model groups": give it a name, choose a strategy, add members and arrange their order.
+- The default strategy is "switch in order": the next member is used only when the previous one fails (rate limit, error, authentication failure, etc.), and the same request is never sent to several providers in parallel. You can also choose "rotate by conversation" or "fastest recently". By default "one fixed model per conversation" is used, switching only on failure, to avoid frequently changing the prefix and to protect the cache.
+- The main model group can only contain models that support tool calling, and the vision group must have at least one model that can see images. When a member fails, this request (including screenshots) may be sent to another provider in the group. See [Models and sign-in](models.md#model-groups) for details.
 
-## 导出对话
+## Export conversations
 
-- 在对话页右上角「⋯」或侧栏长按一条对话，选「导出对话」。可以逐条勾选要导出的消息，格式选 Markdown、JSON、HTML 或 PDF（PDF 会打开系统的打印界面，在里面选「另存为 PDF」）。
-- 可以选是否带上工具步骤、附件、屏幕截图、时间和模型名；密钥一类的信息总会隐去，还可以再选「同时隐藏手机号、邮箱和路径」。带附件或截图时导出为 zip。导出前可以预览，文件存到你选的位置。
+- In the conversation page, tap "⋯" in the top right corner, or long-press a conversation in the sidebar, and choose "Export conversation". You can check the messages to export one by one, and choose Markdown, JSON, HTML or PDF as the format (PDF opens the system print screen, where you choose "Save as PDF").
+- You can choose whether to include tool steps, attachments, screenshots, time and model name; key-like information is always redacted, and you can additionally choose "Also hide phone numbers, email addresses and paths". When attachments or screenshots are included, the export is a zip. You can preview before exporting, and the file is saved to the location you choose.
 
 ## AI tools on the computer can also be used (CLI / MCP)
 
-AI tools on the computer can use **CLI + Skill or MCP** to hand over tasks to Mika, check the progress and get the results back. Usually, you can choose one, and there is no need to configure both; when you need to connect to different clients at the same time, you can also use them together. Mobile APK is the common premise of both, and the two entrances share mobile task services. How to choose and how to connect with [Use Mika from Computer](computer.md).
+AI tools on the computer can use **CLI + Skill or MCP** to hand over tasks to Claire, check the progress and get the results back. Usually, you can choose one, and there is no need to configure both; when you need to connect to different clients at the same time, you can also use them together. Mobile APK is the common premise of both, and the two entrances share mobile task services. How to choose and how to connect with [Use Claire from Computer](computer.md).
 
 - **CLI + Skill**: Suitable for computer Agents that support Skill and can execute commands. Skill comes with its own CLI script, so there is no need to install a global CLI or configure MCP; when it is only used in a terminal or script, the CLI can be installed separately. See [Computer CLI / Skill Guide](computer-install.md) for installation, upgrade and uninstallation.
 - **MCP**: There is a USB quick connection (forwarded by ADB and authenticated using a token), and a Wi-Fi/private network connection that needs to be turned on separately on the phone, see [Computer Connection Instructions](mcp.md). Confirmations like payments can still only be processed on mobile phones.
 
-## 技能
+## Skills
 
-- 技能是 Mika 办某类事的做法说明。在「设置 › 技能」里查看、启用或停用、编辑全文、分享（带附件的发 zip，只有文字的发全文）、恢复上一版和删除；有来源的技能可以检查更新。
-- Mika 会从办成的事里整理出新技能，直接放进「我的技能」先试用：用它办成过事就转为正式，不灵就自动停用；不想要就关掉开关或删掉。你在对话里让它写下的做法也会存成技能。
-- Mika 还会自己记下各个 App 的操作经验和办成过的操作路线，下次做得更快、更稳。这些由它自己记、自己用、对不上自己停用，不在设置里出现。
-- 「我的技能」最后两行：「教 Mika」打开和侧栏同一个教学页，你在手机上做一遍，Mika 看着学成技能；「导入技能」：粘贴 GitHub 链接（owner/repo 也行）、SKILL.md 或 zip 文件的链接、技能全文，或者选本地的文件、文件夹，加入后直接试用。
+- A skill is instructions for how Claire does a certain kind of thing. In "Settings › Skills" you can view, enable or disable, edit the full text, share (with attachments it sends a zip; text-only it sends the full text), restore the previous version and delete; skills with a source can check for updates.
+- Claire distills new skills from things it has accomplished and puts them straight into "My skills" for a trial: if it succeeds with one, it becomes official; if it doesn't work, it is disabled automatically; if you don't want it, turn off the switch or delete it. Procedures you have it write down in a conversation are also saved as skills.
+- Claire also records its own operating experience for each app and the operation routes it has succeeded with, so next time it is faster and more reliable. These are recorded and used by Claire itself, disabled by itself when they don't match, and do not appear in settings.
+- The last two rows of "My skills": "Teach Claire" opens the same teaching page as the sidebar, where you do it once on the phone and Claire watches and learns it as a skill; "Import skill": paste a GitHub link (owner/repo also works), a link to a SKILL.md or zip file, or the full skill text, or choose a local file or folder, and it is added for immediate trial.
 
-## 插件与环境变量
+## Plugins and environment variables
 
-- 在「设置 › 高级」的「扩展 › 插件」里点「安装插件」，选一个插件 zip 安装，可以给 Mika 增加它能读的技能。每个插件可以单独启用或停用，查看它带的技能和权限，卸载插件不影响对话和记忆。
-- 只带技能的插件只是文字，读不到你的数据。有的插件还带脚本工具，或者会改写系统提示词：这些脚本在手机上以 Mika 的身份运行（不进 Linux 沙箱），能读到对话、记忆和模型密钥，也能改动 Mika 的数据和设置。这类插件装好后会弹窗写明它能做什么并提醒这一点，只装你信得过的。
-- 「设置 › 高级 › 插件 › 环境变量」保存「名字 = 值」，比如插件需要的 API Key，插件脚本和提示词钩子运行时会收到这些变量。值在界面上默认隐藏。
+- In "Settings › Advanced" under "Extensions › Plugins", tap "Install plugin" and pick a plugin zip to install; this can add skills that Claire can read. Each plugin can be enabled or disabled individually, you can view the skills and permissions it brings, and uninstalling a plugin does not affect conversations or memory.
+- Plugins that only bring skills are just text and cannot read your data. Some plugins also bring script tools or rewrite the system prompt: these scripts run on the phone as Claire (not inside the Linux sandbox), can read conversations, memory and model keys, and can also modify Claire's data and settings. After such a plugin is installed, a dialog states what it can do and warns about this; only install ones you trust.
+- "Settings › Advanced › Plugins › Environment variables" stores "name = value", such as an API key a plugin needs; plugin scripts and prompt hooks receive these variables at runtime. Values are hidden in the UI by default.
 
 ### Let the AI assistant on your computer help you install it
 
 Connect the phone to the computer with a data cable, turn on USB debugging on the phone (don’t touch other switches in the developer options unless the AI assistant asks you to turn it on; some will clear the phone data), and then send the following sentence to the AI assistant on the computer that can execute commands:
 
-## 过程可查
+## Traceable process
 
-- 回答下面列出来源（读过的页面、截图）；每次任务都有可回看的过程记录。
-- 每次任务一行小结：总用时、和模型来回几次、用了多少 Token、多久看到第一次反馈；设置里的「Token 用量」按天、按服务商、按模型统计。
+- Sources are listed below the answer (pages read, screenshots); every task has a process record you can review.
+- Each task has a one-line summary: total time, number of round trips with the model, how many tokens were used, and how long until the first feedback; "Token usage" in settings is counted by day, by provider and by model.
 
-## Linux 沙箱
+## Linux sandbox
 
-- 每个对话一个工作区，可以跑 Python、Node 和 shell 命令，处理你发来的文件，把结果放进对话里(内容多的写成文档,对话里只说结论和要点),你要时再存到手机的「下载/Mika」。
-- 在其他 App 里分享单个或多个文件时，选择 Mika 就能把 PDF、文档、音频或图片等附件放进对话草稿。你可以补充说明后发送。一次最多 9 个文件，每个文件最大 200 MiB。
-- 长按对话选「终端」，或在设置 › 高级 › 运行环境里点工作区那一行、选「打开终端」，就能在这个对话的工作区里自己运行命令。它和 Mika 跑脚本用的是同一个工作区、同一套联网设置；Mika 看不到终端里的内容，终端里的命令也不进对话和运行记录。
-- 「侧栏 › 文件」集中查看各会话消息里的附件和导出文件，可按名称、会话、来源和类型筛选，打开、分享或加入会话草稿。类型按文件扩展名分为图片、PDF、音频、视频和其他文件。多选后可以一次把多个文件加入同一个会话的待发栏，也可以一次分享给其他 App。打开时默认筛选当前对话。文件库不备份文件，原文件被删除或失去访问权限时会显示不可用。
-- 默认联网，不需要时在「设置 › 高级 › 运行环境」关闭「允许脚本联网」。只支持 arm64 设备；其他设备照常安装，沙箱显示「此设备不支持」，对话里不能附图片和文件，输入框旁的「＋」照常有，换模型、教 Mika、技能、常用任务、剪贴板都能用。
-- 联网时这些命令也走「设置 › 高级 › 网络代理」（和 Mika 自己调模型、下更新、内置浏览器用的是同一个，见[模型与登录](models.md#网络代理)）。
-- 同一页能看到沙箱占了多少空间，按对话清理工作区里的文件；有任务在跑的对话不清。
+- Each conversation has its own workspace where Python, Node and shell commands can run, processing the files you send and putting the results into the conversation (long content is written as a document, with only conclusions and key points in the conversation); when you want it, save it to "Download/Claire" on the phone.
+- When you share one or more files from another app, choose Claire to put attachments such as PDFs, documents, audio or images into the conversation draft. You can add a note and then send. Up to 9 files at a time, each at most 200 MiB.
+- Long-press a conversation and choose "Terminal", or in Settings › Advanced › Runtime tap the workspace row and choose "Open terminal", to run commands yourself in that conversation's workspace. It uses the same workspace and the same network settings as Claire's script runs; Claire cannot see what is in the terminal, and commands in the terminal do not go into the conversation or the run record.
+- "Sidebar › Files" gives you one place to view attachments and exported files from every conversation's messages; you can filter by name, conversation, source and type, and open, share or add them to a conversation draft. Types are divided by file extension into images, PDF, audio, video and other files. After selecting several, you can add multiple files to the pending bar of the same conversation at once, or share them to other apps at once. When opened, it filters to the current conversation by default. The file library does not back up files; when the original file is deleted or access is lost, it shows as unavailable.
+- Networking is on by default; when you don't need it, turn off "Allow scripts to access the network" in "Settings › Advanced › Runtime". Only arm64 devices are supported; other devices install as usual, the sandbox shows "This device is not supported", images and files cannot be attached in conversations, the "＋" next to the input box is still there, and switching models, teaching Claire, skills, common tasks and the clipboard all work.
+- When networking is on, these commands also go through "Settings › Advanced › Network proxy" (the same one Claire uses to call models, download updates and run the built-in browser; see [Models and sign-in](models.md#network-proxy)).
+- The same page shows how much space the sandbox is using, and lets you clean up files in a conversation's workspace per conversation; conversations with a task running are not cleaned.
 
 It checks the phone, downloads and installs Claire, turns on the permissions it needs, and stops to tell you whenever something needs a tap on the phone. You enter your API key in Claire yourself; it never goes through the agent. If you also ask for computer access, the agent configures the access method you choose. The steps are in [Installing Claire with an AI agent](install-with-agent.md).
 
 ## Requirements
 
-- **CLI + Skill**：适合支持 Skill、能执行命令的电脑 Agent。Skill 自带 CLI 脚本，无需另装全局 CLI 或配置 MCP；只在终端或脚本里使用时，单独装 CLI 即可。安装、升级和卸载见[电脑端 CLI / Skill 指南](computer-install.md)。
-- **MCP**：有 USB 快速连接（经 ADB 转发并使用令牌验证），需要在手机上另行开启的 Wi-Fi／私有网络连接，以及经 Tailscale（不用服务器）或自托管网关从外网连接，见[电脑连接说明](mcp.md)。付款这类确认仍只能在手机上处理。
+- **CLI + Skill**: suitable for computer agents that support Skills and can execute commands. The Skill includes its own CLI script, so there is no need to install a global CLI or configure MCP; when used only in a terminal or script, installing the CLI alone is enough. See the [computer CLI / Skill guide](computer-install.md) for installation, upgrade and removal.
+- **MCP**: there is a USB quick connection (forwarded over ADB and authenticated with a token), a Wi-Fi / private network connection that needs to be turned on separately on the phone, and a connection from the internet via Tailscale (no server needed) or a self-hosted gateway; see [Computer connection instructions](mcp.md). Confirmations such as payments can still only be handled on the phone.
 
 Phone app control needs wireless debugging paired once in the "Set up phone control" wizard (or the phone helper started from a computer over USB); every step is in the [phone control setup guide](setup-guide.md). You don't need to turn on accessibility by hand: once pairing succeeds, Claire turns it on by itself. For apps installed from GitHub rather than an app store, Android often blocks turning accessibility on manually ("Restricted setting"), and letting Claire do it avoids that.
 
@@ -314,7 +314,7 @@ The FAQ now has its own page: [FAQ](faq.md). For phone control, see [Troubleshoo
 
 In Settings › AI phone calls › Settings › Realtime voice service, add a configuration, select OpenAI Realtime, and enter an OpenAI API key with Realtime access. The default model is `gpt-realtime` and the voice is `marin`. Save the configuration, test the connection, and select **Use as default** for incoming and outgoing calls. Call audio goes to OpenAI and may incur API usage charges.
 
-空对话页正中是一句问候，下面三条示例：先是给 Mika 点 star、关注作者这几条推广，点过的以后让给挑过的案例（只出手机上装了的 App，场景错开）。点一条，这句话会填进输入框，改了再发。点输入框开始打字时示例收起，只留问候；一收键盘就回来。也可以这样说：
+In the center of the empty conversation page is a greeting, with three examples below: first come promotions such as starring Claire and following the author; once tapped, they give way to selected cases (only apps installed on the phone, with scenarios staggered). Tap one and the sentence is filled into the input box; edit it and send it. When you tap the input box and start typing, the examples collapse, leaving only the greeting; they come back as soon as the keyboard is dismissed. You can also say it like this:
 
 ## Follow up after an AI call
 

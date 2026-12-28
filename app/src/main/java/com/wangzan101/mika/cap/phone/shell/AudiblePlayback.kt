@@ -1,18 +1,18 @@
 package com.wangzan101.mika.cap.phone.shell
 
 /**
- * 「此刻真在出声」的规则(外壳一侧,不碰系统接口,单元测试直接测)。
+ * Rules for "actually audible right now" (shell side, no system API touched, unit-testable directly).
  *
- * 系统的 AudioPlaybackConfiguration 里,播放器在播(started)不等于有声:被 PLAY_AUDIO 拦下的播放器照样是 started,
- * 安卓 14 起系统另外记着它被什么静掉了(getMutedBy / dumpsys 的 `mutedState:`,PLAY_AUDIO 拦下的是 appOps / opPlayAudio 那一位)。
- * 在播、且没被任何原因静掉的,才算真在出声;被静掉的(PLAY_AUDIO、App 自己把音量调到 0、音量曲线、整体静音、音量为 0)都不算。
- * 系统不报静音原因(安卓 14 以前)时分不清,一律答「不知道」,不拿 started 当出声,免得把已静上的误报成在出声。
+ * In the system's AudioPlaybackConfiguration, a player being started does not mean it is audible: a player blocked by PLAY_AUDIO is still started,
+ * Since Android 14 the system also records what muted it (getMutedBy / dumpsys `mutedState:`; PLAY_AUDIO blocking is the appOps / opPlayAudio bit).
+ * Only a player that is started and not muted for any reason counts as truly audible; muted ones (PLAY_AUDIO, the app setting its own volume to 0, volume curve, global mute, volume 0) do not.
+ * When the system does not report the mute reason (before Android 14) we cannot tell, so always answer "unknown" and never treat started as audible, to avoid reporting muted players as audible.
  */
 object AudiblePlayback {
-    /** 一个播放器:[mutedBy] 是 MUTED_BY_* 位(0 为没被静掉),系统不报时为 null。 */
+    /** One player: [mutedBy] is the MUTED_BY_* bits (0 means not muted), null when the system does not report it. */
     data class Player(val piid: Int, val uid: Int, val started: Boolean, val mutedBy: Int?)
 
-    /** 在出声的 uid;有在播的播放器却读不到它的静音原因时为 null(分不清)。 */
+    /** Uids that are audible; null when a started player's mute reason cannot be read (cannot tell). */
     fun audibleUids(players: List<Player>): Set<Int>? {
         val started = players.filter { it.started && it.uid >= 0 }
         if (started.any { it.mutedBy == null }) return null
@@ -20,8 +20,8 @@ object AudiblePlayback {
     }
 
     /**
-     * [candidates] 里(键 → 包名、用户)此刻在出声的键。uid 属于某个用户([PER_USER_RANGE] 一段),
-     * 且这个 uid 下有这个包(共用 uid 的包算同一个),就算这一份在出声。
+     * The keys in [candidates] (key → package name, user) that are audible right now. A uid belongs to a user (a [PER_USER_RANGE] block),
+     * and if this package is under that uid (packages sharing a uid count as one), that entry counts as audible.
      */
     fun audibleKeys(audibleUids: Set<Int>, candidates: Map<String, Pair<String, Int>>, packagesOf: (uid: Int) -> Set<String>): Set<String> {
         if (audibleUids.isEmpty()) return emptySet()
@@ -32,8 +32,8 @@ object AudiblePlayback {
     }
 
     /**
-     * 从 `dumpsys audio` 里读播放器(uid 被隐去、拿不到接口时的退路)。行里没有 `mutedState:` 的(安卓 14 以前)
-     * 静音原因记为 null。读不到播放器那一段为 null。
+     * Read players from `dumpsys audio` (the fallback when the uid is hidden and the API is unavailable). Lines without `mutedState:` (before Android 14)
+     * get a null mute reason. Returns null when the player section cannot be read.
      */
     fun parseDumpsys(dumpsys: String): List<Player>? {
         if (!dumpsys.contains(PLAYBACK_SECTION)) return null
@@ -49,7 +49,7 @@ object AudiblePlayback {
         }.toList()
     }
 
-    /** `mutedState:none` → 0;`mutedState:opPlayAudio clientVolume`(或系统自己加的别的原因)→ 非 0;没有这一项为 null。 */
+    /** `mutedState:none` → 0; `mutedState:opPlayAudio clientVolume` (or any other reason the system adds) → non-zero; null when the entry is absent. */
     internal fun mutedState(line: String): Int? {
         val at = line.indexOf(MUTED_STATE)
         if (at < 0) return null

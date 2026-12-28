@@ -47,18 +47,18 @@ import java.security.MessageDigest
 import java.util.UUID
 
 /**
- * 别的 AI 经 MCP 交来的话([ExternalDesk])在手机上的那一头:话交给对话的前台一轮([DeskTurns],和聊天页同一条、同一个回话队列),
- * 回给对方的是那段对话写成的文字([DeskTranscript])和游标([DeskFeed])。
+ * The phone-side end of messages handed over by other AIs via MCP ([ExternalDesk]): the message goes to a front desk turn in the conversation ([DeskTurns], the same one and the same reply queue as the chat page),
+ * what goes back to the other side is the text written by that conversation ([DeskTranscript]) and the cursor ([DeskFeed]).
  *
- * 对话怎么接:对方带了对话编号就接那段;没带时接着这个 AI 最近说过话的那段,不论隔了多久;对方说开新的才开新的。
- * 接着的那段在手机上被删了,开一段新的,并说一句之前那段已被删除。
+ * How the conversation is joined: if the other side brings a conversation id, join that one; if not, continue the one this AI last spoke in, no matter how long ago; only start a new one when the other side asks for it.
+ * If the continued conversation was deleted on the phone, start a new one and say that the previous one has been deleted.
  *
- * 通知:对方在 [read] 里跟着一段对话时,这里替它接住前台的汇报(写进对话,不发通知,它会自己告诉用户);
- * 要用户在手机上动手的照常交给兜底发通知。它没在跟时什么也不接,汇报照常写进对话、发通知。
+ * Notifications: while the other side is following a conversation in [read], this catches the front desk's reports for it (written into the conversation, no notification sent, it will tell the user itself);
+ * things that need the user to act on the phone still go to the fallback for notification. When it is not following, nothing is caught: reports are written into the conversation and notified as usual.
  */
 class ExternalDeskEntry(
     private val app: MikaApp,
-    /** 电脑交来的文件先传到这里(和任务接口同一份分块上传);手机不收文件时为 null。 */
+    /** Files handed over by the computer are uploaded here first (the same chunked upload as the task API); null when the phone does not accept files. */
     override val uploads: RemoteUploads?,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) : ExternalDesk {
@@ -66,7 +66,7 @@ class ExternalDeskEntry(
     private val latest = LatestConversations(File(app.filesDir, "external-desk/latest.json"))
     private val pending = PendingDeskReplies(conversations)
 
-    /** 每个 AI 的一次调用攥多久:按它实际在多久时放弃学的,记在文件里。 */
+    /** How long one call from each AI is held: learned from how long it actually takes before giving up, stored in a file. */
     private val holds = ClientHolds(File(app.filesDir, "external-desk/holds.json"))
     private val writes = DeskWriteFailures()
 
@@ -89,7 +89,7 @@ class ExternalDeskEntry(
         val target = withContext(Dispatchers.IO) { target(caller, conversation, new) }
         val line = target.line
         val id = line.conversationId
-        // 之前等待超时后写入才失败的旧一轮还没报告：开始新的一轮前先领取并拒绝，别让旧失败留到以后 read 才冒出来。
+        // An old turn whose write failed after the wait timed out has not been reported yet: claim and reject it before starting a new turn, so the old failure does not surface later in read.
         checkWrite(caller, id)
         val note = target.note
         val before = target.before
@@ -107,7 +107,7 @@ class ExternalDeskEntry(
                 line.queue.withLock { line.reply(brain, text, runId, startedAt, object : DeskTurnSink {}, via = caller.label) }
             }
         } else {
-            // 带附件的一句和 Mika 里一样不经前台模型,直接派成一件新任务;文件先放进这段对话,再复制进那件任务
+            // A message with attachments, as in Claire, skips the front desk model and is dispatched directly as a new task; the files go into this conversation first, then are copied into that task
             val files = withContext(Dispatchers.IO) { importUploads(id, attachments) }
             val goal = ChatReduce.withAttachments(text, files)
             writes.launch(scope, caller.key, id, runId) {
@@ -135,19 +135,19 @@ class ExternalDeskEntry(
 
     override suspend fun read(caller: ExternalDesk.Caller, conversation: String, cursor: String?, waitMs: Long): ExternalDesk.Reply {
         if (!withContext(Dispatchers.IO) { pending.available(conversation) }) {
-            // 首轮写入失败也没有对话文件，优先报告真正的失败原因。
+            // If the first turn's write failed there is no conversation file either; report the real failure reason first.
             checkWrite(caller, conversation)
             throw ExternalDesk.Refused(tr(R.string.external_conversation_gone))
         }
         val since = DeskFeed.Cursor.decode(cursor)
         val deadline = System.currentTimeMillis() + waitMs
-        // 跟着的这段时间替对方接住汇报:写进对话,不发通知;别的入口(聊天页、通话)接着时不抢
+        // While following, catch reports for the other side: write them into the conversation, no notification; do not grab them when another entry (chat page, call) is following
         val surface = Follower(conversation)
         var handle: AutoCloseable? = null
         var desk: com.wangzan101.mika.core.frontdesk.FrontDesk? = null
         try {
             while (true) {
-                // 首轮回复还没落盘、也还没建前台时不替它建:一直写不进去会留下没处收的常驻前台。
+                // Do not create a front desk for it while the first reply is not yet on disk and no front desk exists: if writes keep failing it would leave a resident front desk with nowhere to go.
                 if (desk == null) {
                     desk = withContext(Dispatchers.IO) {
                         app.desks.existing(conversation)
@@ -163,7 +163,7 @@ class ExternalDeskEntry(
                 if (delta.urgent || left <= 0) {
                     return ExternalDesk.Reply(conversation, delta.text, delta.cursor.encode(), replying = pending.replying(conversation))
                 }
-                // 等对话存进新的一轮,或在办的事有变化;普通的进展攒着,到点或有要紧的再一起给
+                // Wait for a new turn to be saved into the conversation, or for the work in progress to change; ordinary progress is accumulated and delivered together at the deadline or when something urgent comes
                 val changes = conversations.changes.filter { it == conversation }.map { }
                 val failureChanges = writes.changes(caller.key, conversation)
                 if (currentDesk != null) {
@@ -194,10 +194,10 @@ class ExternalDeskEntry(
         return item.read(app, offset)
     }
 
-    /** 要接的对话、要原样转给用户的一句(之前那段已被删除)和起始快照;三者属于同一代对话。 */
+    /** The conversation to take over, a line to relay to the user verbatim (the earlier one was deleted), and the starting snapshot; all three belong to the same conversation generation. */
     private class Target(val line: DeskLine, val note: String?, val before: Snapshot)
 
-    /** 选出要接的对话并截下起始快照;检查之间对话被删过就换一段新的并说明。在 IO 上调用。 */
+    /** Pick the conversation to take over and capture the starting snapshot; if the conversation was deleted during the check, switch to a new one and say so. Called on IO. */
     private fun target(caller: ExternalDesk.Caller, asked: String?, new: Boolean): Target {
         val existing = when {
             asked != null -> asked.takeIf { conversations.deskParent(it) == null }
@@ -213,7 +213,7 @@ class ExternalDeskEntry(
         return freshTarget(caller, if (asked != null) tr(R.string.external_conversation_replaced) else null)
     }
 
-    /** 同一代的 [DeskLine]:先记代次再查是否存在，建好入口后再核对一次，期间被删过就放弃。 */
+    /** [DeskLine] of the same generation: record the epoch first, then check existence, verify once more after creating the entry, and give up if it was deleted in between. */
     private fun existingLine(id: String): DeskLine? {
         val epoch = conversations.epoch(id)
         if (!pending.available(id)) return null
@@ -251,15 +251,15 @@ class ExternalDeskEntry(
     private fun records(conversation: String): List<Pair<Turn, List<SharedFile>>> =
         runCatching { conversations.records(conversation) }.getOrDefault(emptyList())
 
-    /** 对话里的一样东西,和怎么读到它:交给用户的文件按地址读,生成的图和音视频按工作区路径读(这段对话的或它派出的任务的)。 */
+    /** An item in the conversation and how to read it: files handed to the user are read by URI, generated images and audio/video by workspace path (of this conversation or of tasks it spawned). */
     internal class Located(
         val turn: Int, val item: DeskTranscript.Item, val uri: String? = null, val path: String? = null, val workspaces: List<String> = emptyList(),
     ) {
         companion object {
-            /** 对话里每一轮带的文件、图、视频、音频,编号由它在哪、叫什么定(同一个东西每次编号一样)。 */
+            /** Files, images, videos and audio carried by each turn in the conversation; the id is determined by where it lives and its name (the same item gets the same id every time). */
             fun items(conversation: String, records: List<Pair<Turn, List<SharedFile>>>): List<Located> = records.flatMapIndexed { i, (turn, files) ->
                 val workspaces = listOf(conversation) + turn.deskTasks
-                // 汇报行的图、视频和音频来自子任务，主会话可能有同名的旧文件。
+                // Images, videos and audio on a report line come from subtasks; the main conversation may have older files with the same name.
                 val reportWorkspaces = if (turn.status == DeskTurn.REPORT_STATUS && turn.deskTasks.isNotEmpty()) turn.deskTasks else workspaces
                 files.map { f -> Located(i, DeskTranscript.Item(idOf("f", f.uri), f.name, f.size, kindOf(f.name)), uri = f.uri) } +
                     turn.photos.map { located(i, "image", it.path, reportWorkspaces) } +
@@ -276,9 +276,9 @@ class ExternalDeskEntry(
             val whole = mime.startsWith("image/")
             uri?.let { u ->
                 val size = item.size ?: 0
-                // 交给用户的文件按地址读:文件被外部挪走/清掉、或 App 数据清空重装后,系统可能不再放行这条
-                // MediaStore 地址(它不是 SAF 授权,重申请不到)。这类情况按「文件已不在了」降级,别把
-                // SecurityException/FileNotFoundException 冒给调用方(#1382)。
+                // Files handed to the user are read by URI: after the file is moved/cleared externally, or app data is wiped and reinstalled, the system may no longer grant this
+                // MediaStore URI (it is not a SAF grant and cannot be re-requested). Degrade these cases as "the file is gone"; do not let
+                // SecurityException/FileNotFoundException bubble up to the caller (#1382).
                 val bytes = runCatching {
                     app.contentResolver.openInputStream(Uri.parse(u))?.use { input ->
                         if (whole) input.readBytes() else chunk(input, offset)
@@ -305,7 +305,7 @@ class ExternalDeskEntry(
         }
     }
 
-    /** 上传完的文件放进这段对话的 /workspace/inbox/,返回 (沙箱路径, 字节数)。 */
+    /** Put uploaded files into this conversation's /workspace/inbox/, returning (sandbox path, byte count). */
     private fun importUploads(conversation: String, ids: List<String>): List<Pair<String, Long>> {
         val dirs = SandboxDirs(app)
         val root = dirs.workspace(WorkspaceResolver.resolveFor(app, conversation))
@@ -323,7 +323,7 @@ class ExternalDeskEntry(
 
     private fun uploadsOrRefuse(): RemoteUploads = uploads ?: throw ExternalDesk.Refused(tr(R.string.external_no_files))
 
-    /** 和聊天页一样:这段对话 inbox 里的这几个文件复制进新任务 [child];有一个没复制成就整件不派(null)。 */
+    /** Same as the chat page: copy these files from this conversation's inbox into the new task [child]; if any fails to copy, dispatch nothing (null). */
     private suspend fun copyInto(parent: String, child: String, files: List<Pair<String, Long>>): List<Pair<String, Long>>? {
         val maxBytes = maxOf(BranchWorkspace.DEFAULT_MAX_BYTES, files.sumOf { it.second })
         val copied = AndroidBranchWorkspace(app).copyInboxForRetry(parent, child, files.map { it.first }, maxBytes)
@@ -332,8 +332,8 @@ class ExternalDeskEntry(
     }
 
     /**
-     * 对方在 [read] 里跟着时接上前台的入口:收尾的汇报照兜底的样子写进对话(不发通知,对方会告诉用户);
-     * 要用户在手机上动手的交回兜底,照常发通知;开始、排队、进度、问问题不另写,对方从在办的事里看得到。
+     * Entry point for attaching to the front desk when the other party is following along in [read]: the closing report is written into the conversation the way the fallback does (no notification sent; the other party will tell the user);
+     * anything that needs the user to act on the phone is handed back to the fallback and notified as usual; start, queue, progress and questions are not written separately — the other party can see them from the tasks in progress.
      */
     private inner class Follower(private val conversation: String) : DeskSurface {
         private val rows = DeskNotifier(conversations) { }
@@ -351,10 +351,10 @@ class ExternalDeskEntry(
         const val CHUNK = 128 * 1024
         const val LIST_SIZE = 20
 
-        /** 首轮回复还没落盘时多久看一眼有没有新建前台。 */
+        /** How often to check for a newly created front desk while the first reply has not yet been persisted. */
         const val DESK_RECHECK_MS = 100L
 
-        /** 从 [offset] 起读一段(最多 [CHUNK] 字节)。 */
+        /** Read a chunk starting at [offset] (at most [CHUNK] bytes). */
         fun chunk(input: java.io.InputStream, offset: Long): ByteArray {
             var skip = offset
             while (skip > 0) {
@@ -386,7 +386,7 @@ class ExternalDeskEntry(
     }
 }
 
-/** 每个 AI 最近说过话的那段对话(按 [ExternalDesk.Caller.key]),存在一个小文件里,重启后照样接着。 */
+/** The conversation each AI most recently spoke in (keyed by [ExternalDesk.Caller.key]), stored in a small file so it continues after a restart. */
 private class LatestConversations(private val file: File) {
     private val json = Json { ignoreUnknownKeys = true }
     private var map: MutableMap<String, String>? = null
@@ -401,7 +401,7 @@ private class LatestConversations(private val file: File) {
             file.parentFile?.mkdirs()
             com.wangzan101.mika.core.workspace.AtomicFiles.write(file, json.encodeToString(MapSerializer(String.serializer(), String.serializer()), m), durable = false)
         } catch (_: java.io.IOException) {
-            // 记不下也照样接着这次的对话,只是重启后不知道接哪段
+            // If it can't be saved, this conversation still continues; only after a restart we won't know which one to resume
         }
     }
 

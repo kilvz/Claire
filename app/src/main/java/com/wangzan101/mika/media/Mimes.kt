@@ -3,24 +3,24 @@ package com.wangzan101.mika.media
 import android.webkit.MimeTypeMap
 
 /**
- * 按文件名、扩展名推 MIME 的唯一一处。先问系统的表(MimeTypeMap);系统不认的(各版本、各品牌的表不一样)查 [EXTRA]。
- * 要多认一种扩展名加在 [EXTRA],别在调用处各补各的;调用处只管「不是我要的这一类时用什么」(如 `?.takeIf { it.startsWith("audio/") } ?: "audio/wav"`)。
+ * The single place that infers MIME from file name or extension. Ask the system table (MimeTypeMap) first; for what the system doesn't recognize (tables differ across versions and brands), check [EXTRA].
+ * To recognize another extension, add it to [EXTRA], don't patch it at each call site; call sites only decide "what to use when it's not the kind I want" (e.g. `?.takeIf { it.startsWith("audio/") } ?: "audio/wav"`).
  */
 internal object Mimes {
-    /** 系统的表里常缺的扩展名。 */
+    /** Extensions often missing from the system table. */
     private val EXTRA = mapOf(
         "md" to "text/markdown",
         "json" to "application/json",
     )
 
-    /** [ext] 不带点,大小写不限;认不出为 null。[system] 是系统的表,测试里换掉。 */
+    /** [ext] has no dot, case-insensitive; null if unrecognized. [system] is the system table, swapped out in tests. */
     fun ofExtension(ext: String, system: (String) -> String? = { MimeTypeMap.getSingleton().getMimeTypeFromExtension(it) }): String? {
         val e = ext.lowercase()
         if (e.isEmpty()) return null
         return system(e) ?: EXTRA[e]
     }
 
-    /** 文件名或路径最后一个点后面的扩展名对应的 MIME;没有扩展名或认不出为 null。 */
+    /** MIME for the extension after the last dot of a file name or path; null if there is no extension or it is unrecognized. */
     fun ofName(name: String, system: (String) -> String? = { MimeTypeMap.getSingleton().getMimeTypeFromExtension(it) }): String? =
         ofExtension(name.substringAfterLast('.', ""), system)
 }

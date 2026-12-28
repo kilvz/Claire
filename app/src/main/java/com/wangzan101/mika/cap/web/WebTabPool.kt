@@ -26,7 +26,7 @@ import com.wangzan101.mika.cap.web.cdp.WebDevtools
 sealed interface PoolEvent {
     data class NewTab(val tabId: String, val taskId: String, val fromPopup: Boolean) : PoolEvent
     /**
-     * [reason]:closed 主动关、limit 超出上限关掉最久没用的、task_end 任务结束、page_closed 页面自己关掉了窗口(window.close());
+     * [reason]: closed = closed proactively, limit = over the cap so the least recently used was closed, task_end = task ended, page_closed = the page closed its own window (window.close());
      * returned when a borrowed tab ([WebTabPool.attachExternal]) is given back, and kept when it stays in the background after the task ends ([WebTabPool.release]) (in both cases the tab itself is not closed).
      */
     data class Closed(val tabId: String, val reason: String) : PoolEvent
@@ -39,8 +39,8 @@ sealed interface PoolEvent {
  * The web tab pool: at most [perTask] tabs per task, and at most the [budget] cap across all tasks (one shared across tasks);
  * when exceeded, this task's least recently used tab is closed, and only when this task has none to close is the least recently used tab of another task closed.
  * Only the most recently opened or switched-to tab is attached to [host] for drawing at any time; the rest keep running in the background (pages see a background tab).
- * 页面弹出的新窗口只在用户点了(有手势)时才在池里开新标签并切过去,和普通标签一样能去任何网站;页面关掉自己的窗口时关掉那个标签。
- * 跳 App 的链接不跳,发 [PoolEvent.ExternalLink]。标签为什么关的记在 [closedReason],网页动作据此告诉模型。
+ * A new window popped up by a page only opens a new tab in the pool and switches to it when the user clicks (has a gesture), and like a normal tab it can go to any website; when a page closes its own window, that tab is closed.
+ * Links that jump to an app are not followed; [PoolEvent.ExternalLink] is emitted. Why a tab was closed is recorded in [closedReason], and web actions use it to tell the model.
  * Renderer crash: the tab is destroyed, [PoolEvent.Crashed] is emitted, and the next URL open creates a new tab.
  * Under system memory pressure, background tabs are closed with only their URL recorded and reloaded when switched back; cookies are flushed to disk when a page finishes loading, when a task ends, and when the App goes to the background, so logins are not lost.
  * Borrowed tabs ([attachExternal], the one the user is watching on the browser page): used as the task's current tab but not managed by the pool -- not attached to [host] (it lives in the user's UI),
@@ -79,7 +79,7 @@ class WebTabPool(
     private val locked = HashSet<String>()
     private var counter = 0
     private val main = Handler(Looper.getMainLooper())
-    /** 最近关掉的标签为什么关(Closed 的 reason,崩溃为 crashed),只留最近的若干个。 */
+    /** Why the most recently closed tabs were closed (Closed's reason, crashed for a crash), keeping only the most recent few. */
     private val closedWhy = object : LinkedHashMap<String, String>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > CLOSED_REASONS
     }
@@ -214,7 +214,7 @@ class WebTabPool(
     @Synchronized
     fun isExternal(tabId: String): Boolean = entries[tabId]?.external == true
 
-    /** 标签 [tabId] 最近一次为什么被关掉(见 [PoolEvent.Closed] 的 reason,崩溃为 crashed);没记录为 null。 */
+    /** Why tab [tabId] was most recently closed (see reason in [PoolEvent.Closed]; crashed for a crash); null if no record. */
     @Synchronized
     fun closedReason(tabId: String): String? = closedWhy[tabId]
 
@@ -422,7 +422,7 @@ class WebTabPool(
     }
 
     override fun onCloseWindow(tab: WebTab) {
-        // 在回调之外关;借来的标签由它原来的主人管
+        // Close outside the callback; borrowed tabs are managed by their original owner
         main.post { if (synchronized(this) { entries[tab.id]?.let { it.tab === tab && !it.external } == true }) remove(tab.id, PoolEvent.Closed(tab.id, "page_closed")) }
     }
 

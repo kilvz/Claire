@@ -17,19 +17,19 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
-/** 同一句原话(核对后的整句)在这么久内再派一次,当成重复,回第一次的任务。 */
+/** The same original words (the verified full sentence) dispatched again within this window count as a duplicate and return the first task. */
 const val DISPATCH_DEDUPE_MS = 30_000L
 
 /**
  * Execute front-end tool calls. All four tools carry the user’s original words (words), go through [words] (the code checks that this is indeed what the user said) first, and reject if they don’t match;
- * 交给后台、记进账本的是这段所在的整句,不是前台摘的片段。所以一句话只派一件:后台拿到整句,会把里面的事都办了,
- * 同一句再派一件(哪怕前台摘的是另一段、标题不同)也只会把整句重做一遍,回第一件。取消只认用户这一轮的原话。
+ * What is handed to the background and recorded in the ledger is the whole sentence this fragment sits in, not the fragment the front desk picked. So one sentence dispatches only one task: the background gets the whole sentence and handles everything in it,
+ * dispatching another task for the same sentence (even if the front desk picked a different fragment or a different title) would only redo the whole sentence, so the first task is returned. Cancellation only recognizes the user's original words in this turn.
  *The task number only recognizes those sent in this conversation in [ledger]. The dispatched task is hung under [conversationId] and handed over to [onDispatched] after being started or queued. [DeskTools.ASK_OWNER] is handled by the phone adaptation layer itself and is not accepted here.;
  *All other unknown tool names (including removed query tools) will be returned as unsupported。
  *
- * 任务结果不截断:前台看到的是任务写给用户的回答(结论和要点),长材料在它交给用户的文档里;[DeskTools.READ_RESULT]
- * 整篇给出结果和文档。派单、补话带上 [DeskTools.RESULT_OF] 时,那件任务的结果作为引用的「你之前的回答」放在原话前面
- * 交过去,不经前台转抄;派单时它交给用户的文件也放进新任务的工作区。
+ * Task results are not truncated: the front desk sees the answer the task wrote for the user (conclusions and key points), long material lives in the documents it handed to the user; [DeskTools.READ_RESULT]
+ * gives the result and documents in full. When dispatch or follow-up carries [DeskTools.RESULT_OF], that task's result is placed before the original words as a quoted "your previous answer"
+ * and handed over without the front desk copying it; on dispatch, the files it handed to the user are also placed in the new task's workspace.
  */
 class DeskToolExecutor(
     private val tasks: DeskTaskPort,
@@ -54,7 +54,7 @@ class DeskToolExecutor(
         else -> status("unsupported")
     }
 
-    /** 一件已办完的任务的完整结果和它交给用户的文件(文字文档带全文),整篇给,不分段。 */
+    /** The full result of a finished task and the files it handed to the user (text documents with full text), given whole, not in parts. */
     private suspend fun readResult(args: JsonObject): JsonObject {
         val id = knownTask(args) ?: return status("unknown_task")
         val full = result(id)
@@ -90,12 +90,12 @@ class DeskToolExecutor(
         val fragment = args.scalar("words").orEmpty()
         val words = verifiedWords(args) ?: return wordsRejected()
         val note = args.scalar("note").orEmpty()
-        // 名字按 [ModelName] 收:不像名字(超长,在回答或解释)就不收,退回用户的原话,不截一段模型的话凑数
+        // The name is accepted per [ModelName]: if it doesn't look like a name (too long, answering or explaining), reject it and fall back to the user's original words rather than clipping a piece of the model's text
         val title = ModelName.accept(args.scalar("title"), ModelName.Task) ?: fragment.trim()
         return dispatching.withLock {
             val now = clock()
-            // 查重看交给后台的整句:同一句已有一件在办,它已经在办整句里的每件事。
-            // 上一件已经结束(或端口已不认识它)时不算重复,当新任务派。
+            // Dedupe looks at the whole sentence handed to the background: if one task for the same sentence is already running, it is already handling everything in that sentence.
+            // If the previous task has finished (or the port no longer knows it), it doesn't count as a duplicate; dispatch as a new task.
             ledger.find(words, since = now - DISPATCH_DEDUPE_MS)?.takeIf { isUnfinished(it.taskId) }?.let {
                 return@withLock buildJsonObject { put("status", "already_dispatched"); put("task_id", it.taskId) }
             }
@@ -151,7 +151,7 @@ class DeskToolExecutor(
 
     private fun record(entry: DeskTaskEntry) {
         ledger.add(entry)
-        // 派单时的名字存下来:重开对话、重启之后这件事还叫这个名字,不再另起一个
+        // Save the name used at dispatch: after reopening the conversation or restarting, this task keeps this name instead of getting a new one
         tasks.named(entry.taskId, entry.title)
         onDispatched(entry)
     }

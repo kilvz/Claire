@@ -264,7 +264,7 @@ internal fun callVoiceSummary(runtime: CallRuntime): String {
     }
 }
 
-/** 「手机通话音频」: how call audio reaches Mika on this phone. Phones differ, so the user picks the route that works. */
+/** "Phone call audio": how call audio reaches Claire on this phone. Phones differ, so the user picks the route that works. */
 @Composable
 internal fun CallAudioScreen(
     config: CallConfig, audioDetail: String?, canConfigure: Boolean,

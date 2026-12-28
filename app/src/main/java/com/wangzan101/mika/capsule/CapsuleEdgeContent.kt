@@ -81,8 +81,8 @@ fun CapsuleEdgeContent(
 }
 
 /**
- * 贴边半圆的执行中光效:严格画在半圆半径以内,不溢出裁切;
- * 正常动效下沿弧边流转一段柔和强调色流光并伴随轻微内缘呼吸光,减弱动效时停为静态强调色弧边与柔光。
+ * Running glow effect for the edge-docked semicircle: drawn strictly within the semicircle radius, no overflow clipping;
+ * Under normal animation, a soft accent-colored light stream flows along the arc edge with a slight inner-edge breathing glow; with reduced motion it stops as a static accent-colored arc edge and soft glow.
  */
 @Composable
 private fun RunningEdgeGlow(side: DockSide, modifier: Modifier = Modifier) {

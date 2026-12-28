@@ -343,8 +343,8 @@ class VoiceCallController(
                 // Realtime models get no per-turn background note: the task board and related memories are put into the opening description (memories are fetched once from this conversation's latest user utterance),
                 // and later changes are read to it by front desk reports.
                 val board = deps.desks.background(conversation).opening(deps.turns(conversation)).orEmpty().takeWhole(MAX_OPENING_BOARD_CHARS)
-                // 连接实现按档案上的协议向登记处要;模型当前台(前台说明在前、任务板在后,带前台的用户工具)用 desk 交代,
-                // 怎么放进各自的握手由协议自己管。直接用协议的连接实现,出的错是原始的连接错误,会话按它分类提示。
+                // The connection implementation is requested from the registry by the protocol on the profile; the model as front desk (front desk instructions first, task board after, with the front desk's user tools) is passed via desk,
+                // how it fits into each handshake is up to the protocol itself. Using the protocol's connection implementation directly, errors raised are raw connection errors, and the conversation classifies and reports them accordingly.
                 voiceEnvironment.registry.realtimeProvider(profile.protocol)
                     .connect(profile, credentials, board, desk = deps.persona())
                     .also { currentRealtime = it }

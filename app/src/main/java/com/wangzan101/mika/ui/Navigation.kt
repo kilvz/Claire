@@ -29,17 +29,17 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 /**Pages in the App. The dialog is the root page, everything else goes in from it (or from settings), and when you return, you go back to the page you came in from.*/
 enum class Route { Chat, Settings, Memory, Skills, Plans, Browser, Files, Run, Source, PhoneSetup, Models, Usage, SpeechModel, VoiceModel, ImageModel, Welcome, ModelSetup, About, License, UpdateMirrors, Teach, Calls, Report, Playback, Persona, VoiceCatalog, RealtimeVoice, VoiceServices, CallMode, CallThink, VoiceCall, VideoModel, VoicePacks, MiniApps, Skydive }
 
-/** 页面的整体样式。 */
+/** Overall page style. */
 enum class PageStyle {
-    /** 简约列表:浅灰页面、纯白分组(设置和从设置、侧栏进去的列表页)。 */
+    /** Plain list: light gray page, pure white groups (settings and list pages entered from settings or the sidebar). */
     PlainList,
-    /** 页面自己定样式:对话页、通话、上手流程、运行记录这类不是分组列表的页。 */
+    /** Page defines its own style: pages that aren't grouped lists, like chat, calls, onboarding flow, run history. */
     Own,
 }
 
 /**
- * 每个页面用哪种样式,只在这里定,`MikaRoot` 按它统一套上,页面和调用处不再各自包一层。
- * 写成穷举的 when:新加页面时编译会要求在这里选一种,不会漏。
+ * Which style each page uses is decided only here; `MikaRoot` applies it uniformly, so pages and call sites no longer wrap their own layer.
+ * Written as an exhaustive when: adding a page makes the compiler require a choice here, so nothing is missed.
  */
 val Route.style: PageStyle
     get() = when (this) {
@@ -53,7 +53,7 @@ val Route.style: PageStyle
         -> PageStyle.Own
     }
 
-/** 按 [style] 给页面套上对应的配色和组件样式。 */
+/** Applies the matching colors and component styles to the page according to [style]. */
 @Composable
 fun RouteStyle(style: PageStyle, content: @Composable () -> Unit) {
     when (style) {

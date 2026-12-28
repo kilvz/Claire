@@ -23,7 +23,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
     /** Read: a regular file with exactly one hard link; when [under] is given, the file must sit directly inside `<root>/<under>/`. */
     fun openRead(root: File, rel: String, under: String? = null): GatedFile = open(root, rel, under, OpenHow.READ, createDirs = false)
 
-    /** 新建(已有同名的报 file_exists,从不覆盖);缺的目录(包括根目录本身)逐段建。 */
+    /** Create new (if a file with the same name exists, report file_exists, never overwrite); missing directories (including the root itself) are created segment by segment. */
     fun createNew(root: File, rel: String, under: String? = null): GatedFile = open(root, rel, under, OpenHow.CREATE_NEW, createDirs = true)
 
     /** Write: create if absent; an existing file is truncated only after verification (appends when [append]), so truncation cannot reach another file that was linked in. */
@@ -191,7 +191,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
         }
     }
 
-    /** 打开根目录;[create] 时根目录自己还不存在就先建(根目录是宿主给的路径,不在沙箱里)。 */
+    /** Open the root directory; when [create] is set and the root itself doesn't exist yet, create it first (the root is a host-provided path, not inside the sandbox). */
     private fun openRoot(root: File, create: Boolean): OpenFd {
         if (create) root.mkdirs()
         return try { sys.openRoot(root) } catch (e: FdSysException) { throw map(e, dirStep = true) }

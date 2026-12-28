@@ -45,7 +45,7 @@ internal object WebSearchCopy {
         WebSearchProvider.Ollama -> "Ollama"
     }
 
-    /** 服务商那一行下面的一句:它怎么用、要填什么。 */
+    /** The line under the provider row: how it works, what to fill in. */
     fun note(p: WebSearchProvider): String = tr(
         when (p) {
             WebSearchProvider.Google -> R.string.web_search_sub_google
@@ -91,7 +91,7 @@ internal object WebSearchCopy {
         else -> null
     }
 
-    /** 设置首页那一行右边:开着时写用的哪一家,关着写「关闭」。 */
+    /** Right side of the row on the settings home: which one is used when on, "Off" when off. */
     fun value(config: WebSearchConfig): String = when {
         !config.enabled -> tr(R.string.state_off)
         config.provider == WebSearchProvider.Google && !config.grounding.available ->
@@ -101,10 +101,10 @@ internal object WebSearchCopy {
 }
 
 /**
- * 设置 › 网页搜索。顶上一个总开关;开着时下面一行一家服务商(带一句它怎么用),再下面只放选中那一家要填的:
- * 托管的几家只有密钥(Jina、Exa 必填),SearXNG 只有实例地址,Google 搜索接地什么都不用填(要 Gemini 主模型,否则灰掉)。
+ * Settings › Web search. A master switch at the top; when on, one row per provider below (with a line on how it works), then only what the selected one needs:
+ * Hosted ones only need a key (Jina, Exa required), SearXNG only an instance URL, Google Search grounding needs nothing (requires a Gemini main model, otherwise greyed out).
  * What is entered for each provider is stored separately, so switching back and forth loses nothing and never spills into another provider.
- * 改了就存:能存的(没缺必填的)当场交给 [onSave];缺东西时在那一栏下面写明缺什么,不存,留着上一次存好的。
+ * Save on change: whatever can be saved (nothing required missing) goes straight to [onSave]; when something is missing, say what under that field, don't save, keep the last saved value.
  */
 @Composable
 fun WebSearchScreen(initial: WebSearchConfig, onSave: (WebSearchConfig) -> Unit, onBack: () -> Unit) {
@@ -123,7 +123,7 @@ fun WebSearchScreen(initial: WebSearchConfig, onSave: (WebSearchConfig) -> Unit,
                 MikaSwitch(
                     enabled,
                     { next ->
-                        // 第一次打开、还没填过 You.com 密钥时,有 Gemini 就先用 Google 搜索接地:什么都不用填
+                        // First time on, with no You.com key yet: if Gemini is available, start with Google Search grounding, which needs nothing
                         if (!enabled && next && grounding.available &&
                             (provider == WebSearchProvider.Google ||
                                 (provider == WebSearchProvider.You && entries[WebSearchProvider.You]?.apiKey.isNullOrBlank()))
@@ -137,7 +137,7 @@ fun WebSearchScreen(initial: WebSearchConfig, onSave: (WebSearchConfig) -> Unit,
         if (!enabled) return@PageScaffold
         GroupLabel(stringResource(R.string.web_search_provider))
         GroupCard(Modifier.testTag("web-search-provider")) {
-            // 用不了的(主模型不是 Gemini 时的 Google)排到最后,说明写怎样才能用
+            // Unusable ones (Google when the main model isn't Gemini) go last, with a note on how to enable them
             fun usable(p: WebSearchProvider) = p != WebSearchProvider.Google || grounding.available
             WebSearchProvider.entries.sortedBy { !usable(it) }.forEachIndexed { i, p ->
                 val usable = usable(p)

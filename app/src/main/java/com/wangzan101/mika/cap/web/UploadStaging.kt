@@ -7,7 +7,7 @@ import java.io.File
 import java.util.UUID
 
 /**
- * Staging area for web uploads: a file in the workspace is opened once through [gate], verified on the handle, and copied from that handle into [root]/<random>/.
+ * Staging area for web uploads: a file in the workspace is opened once through [gate], verified on the handle, and copied out of that handle into [root]/<random>/.
  * [root] lives in the app's private cache directory, which the sandbox cannot reach; only this copy is handed to the page, so whatever happens to the workspace file after the check cannot affect it.
  */
 class UploadStaging(

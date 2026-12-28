@@ -13,7 +13,7 @@ import kotlinx.serialization.json.put
 import java.io.File
 
 /**
- * 询问 / 自主(新任务开工时取它),存成一个小 JSON 文件;没存过、读不懂都按自主(默认打开)。
+ * Ask / autonomous (read when a new task starts), stored as a small JSON file; if never saved or unreadable, defaults to autonomous (on by default).
  * It writes a temp file and then renames it, so a power loss halfway through a write leaves no corrupt file behind.
  */
 class ApprovalStore(private val file: File) {
@@ -25,8 +25,8 @@ class ApprovalStore(private val file: File) {
     }
 
     /**
-     * 自主模式(默认打开):付款、打电话、卸载或清空 App 这些也不先问你,直接做完;关掉时这几样先问(见 docs/modes.md)。
-     * 换它请走 [ApprovalControl.setAutonomous],正在跑的任务才会跟着换。
+     * Autonomous mode (on by default): payments, phone calls, uninstalling or clearing an app are done directly without asking first; when off, these ask first (see docs/modes.md).
+     * Change it via [ApprovalControl.setAutonomous] so running tasks pick up the change too.
      */
     val autonomous: StateFlow<Boolean> = _autonomous.asStateFlow()
 

@@ -61,7 +61,7 @@
     <string name="task_running">در حال اجرا</string>
     <string name="chip_thinking">در حال فکر</string>
     <string name="chip_take_over">نوبت شماست</string>
-    <string name="channel_task_accepted">Mika در حال فکر کردن است…</string>
+    <string name="channel_task_accepted">Claire در حال فکر کردن است…</string>
     <string name="task_step_note">مرحلهٔ %1$d: %2$s</string>
     <string name="task_wait_unlock">در انتظار باز شدن قفل</string>
     <string name="task_wait_unlock_body">پس از باز کردن قفل گوشی ادامه می‌یابد</string>

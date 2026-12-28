@@ -23,7 +23,7 @@
     <string name="gate_finish_unknown">La app que se acaba de abrir te necesita en la pantalla. Toca Continuar cuando termines</string>
     <string name="gate_moved_away">Abriste esta app. Toca Continuar cuando termines</string>
     <string name="gate_moved_away_gave_up">Abriste esta app. Nadie tocó Continuar durante %1$d minutos, así que la tarea se detuvo.</string>
-    <string name="gate_move_back_failed">No se pudo devolver la app a la pantalla de Mika. Toca Continuar para reintentar</string>
+    <string name="gate_move_back_failed">No se pudo devolver la app a la pantalla de Claire. Toca Continuar para reintentar</string>
     <string name="gate_shell_down">El control del teléfono se desconectó. Toca Continuar cuando se reconecte (o arréglalo en Ajustes)</string>
     <plurals name="queue_ahead">
         <item quantity="one">En cola: %1$d tarea por delante</item>
@@ -40,7 +40,7 @@
     <string name="task_no_a11y">El servicio de accesibilidad de Claire está desactivado. Activa Claire en Accesibilidad, en los ajustes del sistema.</string>
     <string name="task_a11y_not_running">El servicio de accesibilidad de Claire está activado, pero Android no se ha conectado a él. Desactiva Claire y vuelve a activarlo en Accesibilidad, en los ajustes del sistema. Si Android lo impide, permite primero los ajustes restringidos en la información de Claire.</string>
     <string name="task_error">Error en la tarea: %1$s</string>
-    <string name="task_app_blocked">“%1$s” está desactivada, así que Mika no puede leerla ni manejarla. Permítela en Ajustes › Control del teléfono › Acceso a apps e inténtalo de nuevo.</string>
+    <string name="task_app_blocked">“%1$s” está desactivada, así que Claire no puede leerla ni manejarla. Permítela en Ajustes › Control del teléfono › Acceso a apps e inténtalo de nuevo.</string>
     <string name="task_app_this_app">Esta app</string>
     <string name="task_app_protected">Esta pantalla necesita que la manejes tú; Claire no puede automatizarla.</string>
     <string name="task_app_unverified">No se pudo confirmar qué app está al frente, así que no se hizo nada más. Inténtalo de nuevo o abre primero la app de destino.</string>
@@ -65,7 +65,7 @@
     <string name="task_running">En ejecución</string>
     <string name="chip_thinking">Pensando</string>
     <string name="chip_take_over">Toma el control</string>
-    <string name="channel_task_accepted">Mika está pensando…</string>
+    <string name="channel_task_accepted">Claire está pensando…</string>
     <string name="task_step_note">Paso %1$d: %2$s</string>
     <string name="task_wait_unlock">Esperando el desbloqueo</string>
     <string name="task_wait_unlock_body">Continuará cuando desbloquees el teléfono</string>
@@ -86,5 +86,5 @@
     <string name="task_video_submitted">Tarea de vídeo enviada</string>
     <string name="task_video_queued">Tarea de vídeo en cola</string>
     <string name="task_video_running">Generando vídeo…</string>
-    <string name="skill_learned_trial">Mika aprendió una habilidad, ahora en prueba: %1$s</string>
+    <string name="skill_learned_trial">Claire aprendió una habilidad, ahora en prueba: %1$s</string>
 </resources>

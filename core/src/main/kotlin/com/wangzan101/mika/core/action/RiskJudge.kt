@@ -18,7 +18,7 @@ fun interface RiskJudge {
     fun assess(verb: Verb?, hit: Irreversible?, screen: () -> ScreenSnapshot?): Risk
 }
 
-/** 按现有的不可逆判定和读屏信号分级;花不花钱按动作类别和屏上的应付金额认,不按 App。 */
+/** Grades by the existing irreversible judgment and screen-reading signals; whether money is spent is judged by the action category and the amount due on screen, not by the app. */
 object ClassifiedRisk : RiskJudge {
     /** Actions that change things in the UI; the other write operations (back, swipe, open app, open URL) only move between screens. */
     private val CHANGE_VERBS = setOf(Verb.Tap, Verb.TypeText, Verb.ClearText, Verb.PressKey, Verb.Upload, Verb.Interact)
@@ -34,9 +34,9 @@ object ClassifiedRisk : RiskJudge {
             IrrevAction.other -> ActionRisk.Unknown
         }
         if (hit == null) return Risk(level)
-        // 只有真把钱付出去的才算付款:付款类(支付、转账、充值、红包)和下单类(下单、提交订单、结账)始终算;
-        // 看不清的确认要这一屏上有应付金额(合计、付款面板)才算;发送、提交(含免费的预约报名、取消订单、退款)、
-        // 删除(含从购物车删一件)从不花钱,不算。
+        // Only actually paying money counts as payment: payment types (pay, transfer, top-up, red packet) and order types (place order, submit order, checkout) always count;
+        // an unclear confirmation counts only if this screen shows an amount due (total, payment panel); send, submit (including free booking/sign-up, cancel order, refund),
+        // and delete (including removing one item from the cart) never spend money, so they do not count.
         val payment = when (hit.action) {
             IrrevAction.pay, IrrevAction.order -> true
             IrrevAction.send, IrrevAction.submit, IrrevAction.delete -> false

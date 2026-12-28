@@ -38,7 +38,7 @@ internal class ShellCallAudio(private val context: Context) {
 
     /** Looks at platform contracts and routing topology without opening an audio stream. */
     fun probe(mode: Int): Bundle {
-        // 助手是 root(Shizuku 的 root 模式没降成 shell):通话音讯做不了,标出来让 App 端给用户指路,别只留一句英文。
+        // The assistant is root (Shizuku's root mode didn't drop to shell): call audio can't be done; flag it so the app can guide the user, don't leave just an English line.
         if (Process.myUid() != ShellContext.SHELL_UID) {
             return Bundle().apply {
                 putBoolean("ready", false)
@@ -78,7 +78,7 @@ internal class ShellCallAudio(private val context: Context) {
                 putString("reason", when {
                     ready -> ""
                     !canMute -> "Missing MODIFY_AUDIO_SETTINGS."
-                    // 两种都给不出才算没准备好(见 candidates),两边的原因都写上
+                    // Not ready only when neither can be provided (see candidates); write both reasons
                     else -> "Direct: " + (if (directMissing.isEmpty()) "telephony RX/TX unavailable" else
                         "missing ${directMissing.joinToString()}") + "; redirect: $redirectDetail"
                 })
@@ -148,7 +148,7 @@ internal class ShellCallAudio(private val context: Context) {
                 check(built.playState == AudioTrack.PLAYSTATE_PLAYING) { "Uplink did not start." }
                 built
             }
-            // 下行录音同一份规格:开场建一次,录音只收到线路底噪时重建也用它(见 checkCaptureHealth);出来的都没开始录。
+            // Downlink recording uses the same spec: built once at start, and rebuilt with it when recording only gets line noise (see checkCaptureHealth); none of what comes out has started recording.
             val recordFactory: () -> AudioRecord = {
                 val built = if (backend == DIRECT) {
                     recordBuilder().setAudioSource(MediaRecorder.AudioSource.VOICE_DOWNLINK).build()
@@ -432,10 +432,10 @@ internal class ShellCallAudio(private val context: Context) {
     }
 
     /**
-     * 下行录音活没活着。有的机型(华为、荣耀上见过)接通后给的 VOICE_DOWNLINK 录音只出线路底噪(峰值几个 LSB),
-     * 对方说什么都录不到,重建一次录音就好。开录后 [firstDeadMs] 内、之后每 [deadMs] 内一直没有高过底噪的声音
-     * (对方说话、呼吸、Mika 自己的回声都会高过它)就重建,每通最多 [maxRebuilds] 次;
-     * 线路本来就安静时重建只花几十毫秒,不丢东西。Session 在 I/O 锁里串行调用。
+     * Whether the downlink recording is alive. On some devices (seen on Huawei, Honor), the VOICE_DOWNLINK recording after connecting only outputs line noise (peak of a few LSBs),
+     * nothing the other party says gets recorded; rebuilding the recording once fixes it. If within [firstDeadMs] after starting recording, and then within every [deadMs], there is never a sound louder than the noise floor
+     * (the other party speaking, breathing, Claire's own echo all exceed it) then rebuild, at most [maxRebuilds] times per call;
+     * when the line is quiet anyway, rebuilding only takes tens of milliseconds and loses nothing. Session calls this serially under the I/O lock.
      */
     internal class CaptureLivenessPolicy(
         private val loudPeak: Int = CAPTURE_LOUD_PEAK,
@@ -445,13 +445,13 @@ internal class ShellCallAudio(private val context: Context) {
     ) {
         var rebuilds = 0
             private set
-        /** 上次有声音(或重建)以来最响的一下,即线路底噪的峰值。 */
+        /** Loudest peak since the last sound (or rebuild), i.e. the peak of the line noise floor. */
         var quietPeak = 0
             private set
         private var quietSinceMs = -1L
         private var awaitingAlive = false
 
-        /** 记一帧的峰值;重建后头一次听到高过底噪的声音时返回 true(只一次)。 */
+        /** Record one frame's peak; returns true the first time a sound louder than the noise floor is heard after a rebuild (only once). */
         fun observe(peak: Int, atMs: Long): Boolean {
             if (quietSinceMs < 0L) quietSinceMs = atMs
             if (peak < loudPeak) {
@@ -467,7 +467,7 @@ internal class ShellCallAudio(private val context: Context) {
 
         fun quietMs(nowMs: Long): Long = if (quietSinceMs < 0L) 0L else (nowMs - quietSinceMs).coerceAtLeast(0L)
 
-        /** 该重建了:记一次并重新计时。次数用尽后一直为 false,录音照旧用着。 */
+        /** Time to rebuild: record one and restart the timer. Once the count is exhausted it stays false, and recording keeps being used as is. */
         fun shouldRebuild(nowMs: Long): Boolean {
             val window = if (rebuilds == 0) firstDeadMs else deadMs
             if (rebuilds >= maxRebuilds || quietSinceMs < 0L || nowMs - quietSinceMs < window) return false
@@ -485,7 +485,7 @@ internal class ShellCallAudio(private val context: Context) {
         val owner: IBinder,
         private val backend: Int,
         private var record: AudioRecord,
-        /** 重建下行录音用:按开场同一份规格建一个还没开始录的新录音。 */
+        /** Used to rebuild the downlink recording: builds a new, not-yet-started recording from the same spec as the opening one. */
         private val recordFactory: () -> AudioRecord,
         private var track: AudioTrack,
         /** Used to rebuild a hung track: builds a new, already-playing track from the same spec as the opening one. */
@@ -525,7 +525,7 @@ internal class ShellCallAudio(private val context: Context) {
             ", capture device ${it.deviceRate}Hz/${it.deviceChannels}ch"
         } ?: "")
 
-        /** 手机麦克风仍按要求静音着;静音会连注入上行一起静掉的机型不静音,不查(见 VendorFamily.callMuteSilencesInjectedUplink)。 */
+        /** The phone microphone is still muted as required; on devices where muting also silences the injected uplink, don't mute and don't check (see VendorFamily.callMuteSilencesInjectedUplink). */
         private fun handsetMicMuteHeld(): Boolean = !MUTE_SILENCES_UPLINK || manager.isMicrophoneMute
 
         fun requireCallMicrophoneMute() {
@@ -722,7 +722,7 @@ internal class ShellCallAudio(private val context: Context) {
                     try {
                         primePlayback()
                     } catch (e: Exception) {
-                        // 冲刷后播放轨起不来:和假死一样重建,重建次数照旧受 rebuildPolicy 限制,用尽才交还系统
+                        // Playback track failed to start after flush: rebuild as with a hang, rebuild count still limited by rebuildPolicy, hand back to the system only when exhausted
                         val now = SystemClock.elapsedRealtime()
                         if (!rebuildPolicy.allow(now)) throw e
                         rebuildPlayback(now)
@@ -760,7 +760,7 @@ internal class ShellCallAudio(private val context: Context) {
             rebuildPlayback(now)
         }
 
-        /** 下行录音只收到线路底噪时重建它(见 [CaptureLivenessPolicy]);重建后起不来就照常抛错交还系统。 */
+        /** Rebuild the downlink recording when it only receives line noise (see [CaptureLivenessPolicy]); if it fails to start after rebuild, throw as usual and hand back to the system. */
         private fun checkCaptureHealth(now: Long) {
             if (!captureLiveness.shouldRebuild(now)) return
             runCatching { record.stop() }
@@ -923,19 +923,19 @@ internal class ShellCallAudio(private val context: Context) {
         private const val DEVICE_CHECK_MS = 100L
         private const val ROUTE_TIMEOUT_MS = 700L
         /**
-         * 和 App 进程(TelecomMuteLease 经 DeviceProfiles.family)同一判断、同样三个 Build 字段,两边一致:这些机型 App 不请求静音,
-         * 这里也不要求静音。这段在 shell 进程(app_process)里跑,没有 App 的上下文,所以不经 App 侧的入口,直接读 Build 交给 core 判断。
+         * Same decision as the app process (TelecomMuteLease via DeviceProfiles.family), same three Build fields, consistent on both sides: on these models the app does not request mute,
+         * so mute is not required here either. This runs in the shell process (app_process) without the app's context, so it bypasses the app-side entry point and reads Build directly, handing it to core to decide.
          */
         private val MUTE_SILENCES_UPLINK: Boolean by lazy {
             DeviceProfile.family(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT).callMuteSilencesInjectedUplink
         }
         private const val MAX_CAPTURE_STALL_MS = 500L
         private const val MAX_CAPTURE_SILENCED_MS = 2_000L
-        /** 线路底噪的峰值只有几个 LSB,对方小声说话也有几百:高过这个就算有声音。 */
+        /** The line's noise floor peaks at only a few LSB, while the other party speaking softly is still several hundred: above this counts as sound. */
         internal const val CAPTURE_LOUD_PEAK = 24
-        /** 开录后这么久一直只有底噪就重建(活着的下行连开场白的回声都会录到,2 秒纯底噪多半是死的)。 */
+        /** Rebuild if only the noise floor is heard for this long after recording starts (a live downlink even captures the echo of the opening line; 2 seconds of pure noise floor is likely dead). */
         internal const val CAPTURE_FIRST_DEAD_MS = 2_000L
-        /** 之后每这么久只有底噪再重建一次。 */
+        /** After that, rebuild once more for every such interval of pure noise floor. */
         internal const val CAPTURE_DEAD_MS = 5_000L
         internal const val MAX_CAPTURE_REBUILDS = 4
         private const val MAX_CAPTURE_SILENCE_POLL_GAP_MS = DEVICE_CHECK_MS * 3
@@ -1026,9 +1026,9 @@ internal class ShellCallAudio(private val context: Context) {
         }
 
         /**
-         * 这次接通按什么顺序试:用户选的那种在前,另一种系统也给得出来就排在后面。
-         * 有的机型(多见于联发科)一种走不通(上行设备路由不上、开场写入被系统作废),另一种可能走得通;
-         * 只试选中的那种,失败就把通话交还系统、对方听不到 Mika。
+         * Order to try for this connection: the user's chosen kind first, the other kind after it if the system can also provide it.
+         * On some models (mostly MediaTek) one kind does not work (the uplink device cannot be routed, the opening write is discarded by the system), while the other may work;
+         * trying only the selected kind means on failure the call is handed back to the system and the other party cannot hear Claire.
          */
         internal fun candidates(mode: Int, direct: Boolean, redirect: Boolean): List<Int> {
             val order = when (mode) {

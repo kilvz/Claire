@@ -36,7 +36,7 @@
     <string name="wechat_rebind">Liên kết lại</string>
     <string name="wechat_unbind">Hủy liên kết</string>
     <string name="wechat_unbind_title">Hủy liên kết WeChat?</string>
-    <string name="wechat_unbind_body">Mika sẽ ngừng nhận tin nhắn WeChat mới và xóa liên kết đã lưu khỏi điện thoại này.</string>
+    <string name="wechat_unbind_body">Claire sẽ ngừng nhận tin nhắn WeChat mới và xóa liên kết đã lưu khỏi điện thoại này.</string>
     <string name="wechat_capabilities">Phiên bản đầu tiên</string>
     <string name="wechat_capability_text">Văn bản riêng, hình ảnh và tác vụ thật</string>
     <string name="wechat_capability_replies">Câu hỏi, kết quả &amp; thông báo của Claire</string>
@@ -46,5 +46,5 @@
     <string name="wechat_phone_only">Điện thoại</string>
     <string name="wechat_later">Sau này</string>
     <string name="wechat_footer">Claire không có máy chủ trung chuyển, nhưng cần kết nối internet. Tin nhắn vẫn đi qua WeChat; mô hình đám mây dùng cài đặt mạng hiện có. Thông tin xác thực của bot được mã hóa bằng Android Keystore và chỉ lưu trên điện thoại này.</string>
-    <string name="wechat_image_receive_failed">Mika không nhận được hình ảnh, nên tin nhắn này không được chuyển cho tác vụ. Kiểm tra kết nối và gửi lại tối đa 10 hình ảnh, mỗi cái tối đa 10 MiB.</string>
+    <string name="wechat_image_receive_failed">Claire không nhận được hình ảnh, nên tin nhắn này không được chuyển cho tác vụ. Kiểm tra kết nối và gửi lại tối đa 10 hình ảnh, mỗi cái tối đa 10 MiB.</string>
 </resources>

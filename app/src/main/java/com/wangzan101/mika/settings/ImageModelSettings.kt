@@ -27,7 +27,7 @@ enum class ImageProtocol(val wire: String) {
     /** Gemini image models: generateContent + responseModalities. */
     GeminiImage("gemini-image"),
 
-    /** 各家自己写法的出图接口,见 [com.wangzan101.mika.core.model.ImageDialect]。 */
+    /** Each vendor's own image-generation API, see [com.wangzan101.mika.core.model.ImageDialect]. */
     DashScope("dashscope-image"),
     Seedream("ark-seedream"),
     Zhipu("zhipu-images"),
@@ -35,7 +35,7 @@ enum class ImageProtocol(val wire: String) {
     MiniMax("minimax-image"),
     Xai("xai-images");
 
-    /** 不是 OpenAI / Gemini 的那几种,由 [com.wangzan101.mika.core.model.VendorImageModel] 发。 */
+    /** The ones that aren't OpenAI / Gemini, sent by [com.wangzan101.mika.core.model.VendorImageModel]. */
     val dialect: com.wangzan101.mika.core.model.ImageDialect?
         get() = when (this) {
             OpenAiImages, GeminiImage -> null
@@ -52,25 +52,25 @@ enum class ImageProtocol(val wire: String) {
     }
 }
 
-/** 用户为图片生成选的服务和模型。[providerId] 是已添加的服务商 id，或以前在图片页自己添加的 [ImageService.id]。 */
+/** The service and model the user picked for image generation. [providerId] is an added provider id, or an [ImageService.id] added earlier on the image page. */
 data class ImageChoice(val providerId: String, val model: String, val protocol: ImageProtocol)
 
 /**
- * 以前只为图片添加的服务：只做生图的服务、中转站。不进对话服务商列表，Key 加密后单独存。
- * 现在不再新加，老数据照样读、能删；id 以 `image-service-` 开头，和服务商 id 分得开。
+ * Services added only for images in the past: image-only services, relay stations. Not in the conversation provider list; the key is stored separately, encrypted.
+ * No longer added now, but old data is still read and can be deleted; ids start with `image-service-`, keeping them apart from provider ids.
  */
 data class ImageService(val id: String, val name: String, val baseUrl: String, val protocol: ImageProtocol)
 
 /**
  * Image-related settings, stored in the [FeatureFlags] preferences as one key holding one JSON blob; anything unreadable falls back to the defaults.
- * 选了服务、填了模型就会生成图片；[choice] 为 null 是「不使用」。
- * 改图一直提供、每个任务最多 [MAX_PER_TASK] 张、存相册由用户在对话里说，都不再是设置。
+ * Picking a service and filling in a model generates images; [choice] being null means "not used".
+ * Image editing is always offered, at most [MAX_PER_TASK] images per task, and saving to the album is said by the user in the conversation — none of these are settings anymore.
  */
 data class ImageSettingsState(
     val choice: ImageChoice? = null,
     val services: List<ImageService> = emptyList(),
 ) {
-    /** 选了服务、填了模型。 */
+    /** A service is picked and a model is filled in. */
     val active: Boolean get() = choice != null && choice.model.isNotBlank()
 
     companion object {
@@ -94,7 +94,7 @@ class ImageModelSettings(private val prefs: SharedPreferences, private val ciphe
 
     fun serviceKey(id: String): String? = keys.get(id)
 
-    /** 这次选的服务/模型能做什么：按接口给，改图一直提供。 */
+    /** What the chosen service/model can do: given by the protocol; image editing is always offered. */
     fun capabilities(): ImageCapabilities? {
         val choice = _state.value.choice ?: return null
         choice.protocol.dialect?.let { return it.capabilities(choice.model) }
@@ -158,7 +158,7 @@ class ImageModelSettings(private val prefs: SharedPreferences, private val ciphe
 
     companion object {
         private const val KEY = "image_settings"
-        /** 「服务 id → Key 密文」的 JSON，备份按 [com.wangzan101.mika.backup.BackupPrefs] 的登记逐项解密、重加密。 */
+        /** JSON of "service id → encrypted Key"; backup decrypts and re-encrypts each entry per the registration in [com.wangzan101.mika.backup.BackupPrefs]. */
         internal const val KEYS_KEY = "image_service_keys"
 
         fun get(context: Context) = ImageModelSettings(

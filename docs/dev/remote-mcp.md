@@ -20,7 +20,7 @@ chmod 600 owner-key
 
 View the owner-key file privately on this machine. It is an admin key, not an MCP token, and is not entered into client configuration. Initialization does not overwrite an old key. Caddy obtains certificates automatically and proxies WebSockets; only Caddy publishes host ports. The domain and ports must be reachable; keep the data and certificate volumes.
 
-浏览器打开网关 HTTPS 地址，输入管理密钥，点 Create pairing code。配对码五分钟有效、仅用一次。手机「设置 → 让 AI 用 Mika → 其他连接方式 → 自建网关」点「用自己的服务器（自建网关）」（远程正用 Tailscale 时先退出），填写地址和配对码；配对后仍需显式打开「允许远程访问」。换手机前须撤销旧配对。
+Open the gateway HTTPS address in a browser, enter the admin key, and tap Create pairing code. The pairing code is valid for five minutes and can be used only once. On the phone, go to "Settings → Let AI use Claire → Other connection methods → Self-hosted gateway" and tap "Use your own server (self-hosted gateway)" (if remote is currently using Tailscale, exit it first), then enter the address and pairing code; after pairing, you still need to explicitly turn on "Allow remote access". Revoke the old pairing before switching phones.
 
 ### The server already has Nginx
 
@@ -42,8 +42,8 @@ All subsequent Compose commands use the same project name and -f argument. To ro
 
 The phone's existing `McpSettings` access token is used for LAN, remote CLI and MCP alike. The gateway does not generate, validate, digest-store or sync that token; it only forwards `Authorization` transparently, and each request is validated by the phone's `RemoteAccess`. When the LAN switch is off, an explicitly enabled remote connection can still use this token. Temporary USB tokens remain for loopback entries only and cannot be used through remote access.
 
-- MCP：在手机「让 AI 用 Mika › 其他连接方式 › 自建网关」页点「复制 MCP 地址」或「复制 MCP 配置」，交给支持自定义 Authorization 请求头的客户端，地址为 `https://你的域名/mcp`。
-- CLI：在「让 AI 用 Mika › 其他连接方式 › 命令行和 Skill」复制访问令牌（每次复制是一个新令牌）到电脑私密文件，运行下面的连接命令（远程连接就绪时，「接一个新的 AI › 发一段话」的连接说明里也带着网关地址）。命令不携带令牌原文。
+- MCP: on the phone's "Let AI use Claire › Other connection methods › Self-hosted gateway" page, tap "Copy MCP address" or "Copy MCP configuration" and give it to a client that supports a custom Authorization request header; the address is `https://your-domain/mcp`.
+- CLI: in "Let AI use Claire › Other connection methods › Command line and Skill", copy the access token (each copy is a new token) to a private file on your computer, then run the connect command below (when remote connection is ready, the connection instructions under "Connect a new AI › Send a message" also include the gateway address). The command does not carry the token in plain text.
 
 ```sh
 chmod 600 /path/to/token
@@ -52,15 +52,15 @@ mika --url https://mika.example.com --token-file /path/to/token doctor
 mika --url https://mika.example.com --token-file /path/to/token task list --limit 5
 ```
 
-每次远程调用都须传入 `--url` 和 `--token-file`；`mika connect` 只验证连接，不保存远程配置。经网关的 HTTP 接口和局域网访问同一份任务服务，行为一致；MCP 经网关和局域网一样只有 `mika_send`、`mika_read`、`mika_file` 三件工具，话交给对话的前台。
+Every remote call must pass `--url` and `--token-file`; `mika connect` only verifies the connection and does not save remote configuration. The HTTP API through the gateway and LAN access use the same task service and behave identically; MCP through the gateway, like on the LAN, has only the three tools `mika_send`, `mika_read`, and `mika_file`, and hands messages to the conversation's front desk.
 
-### 经网关唤醒和解锁
+### Wake and unlock through the gateway
 
-远程唤醒和解锁让持有令牌的人在手机上输入锁屏 PIN/密码。经网关、经 Tailscale 来的请求和局域网、USB 一样能亮屏和解锁（MCP 上跟 Mika 说「把手机解锁」，HTTP 是 `/api/v1/device`），能不能真的亮屏和解锁只看手机 设置 › 手机操作 的「亮屏和解锁」（默认开，Mika 自己的任务、定时任务、聊天软件和电脑交来的任务共用这一个开关），锁屏凭据存在同一行。远程页不再按连法另设唤醒解锁开关；关掉「亮屏和解锁」时调用返回 `disabled`。
+Remote wake and unlock let a token holder enter the lock-screen PIN/password on the phone. Requests through the gateway or Tailscale can wake the screen and unlock just like LAN and USB requests (on MCP, tell Claire "unlock the phone"; over HTTP it is `/api/v1/device`); whether the screen can actually be woken and unlocked depends only on "Wake screen and unlock" under Settings › Phone actions on the phone (on by default; Claire's own tasks, scheduled tasks, chat apps, and tasks submitted from the computer all share this one switch), and the lock-screen credentials are stored in the same row. The remote page no longer has a separate wake/unlock switch per connection method; when "Wake screen and unlock" is turned off, the call returns `disabled`.
 
-在手机更换访问令牌后，局域网和远程的旧令牌立即失效，无须同步网关；客户端须更新配置。任务归属按令牌位（`RemoteOwnership.NETWORK`）而不是令牌值，换令牌后新令牌照样能查询、下载和导出原来的任务；USB 每次开机换令牌也是同样处理（`RemoteOwnership.USB`）。解除配对仅撤销设备通道，不更换访问令牌；重新配对后持有该令牌的客户端仍能访问。若需使这些客户端失效，应在手机更换令牌。
+After the access token is changed on the phone, old LAN and remote tokens become invalid immediately, with no need to sync the gateway; clients must update their configuration. Task ownership is keyed by token slot (`RemoteOwnership.NETWORK`) rather than token value, so after changing the token, the new token can still query, download, and export the original tasks; USB token changes on every boot are handled the same way (`RemoteOwnership.USB`). Unpairing only revokes the device channel and does not change the access token; after re-pairing, clients holding that token can still access. To invalidate those clients, change the token on the phone.
 
-填不了请求头的网页版 AI（claude.ai、ChatGPT 等）走 OAuth，授权服务在手机上（`RemoteOAuth`）：网关只转发 `/.well-known/oauth-protected-resource[/mcp]`、`/.well-known/oauth-authorization-server` 和 `/oauth/*`，不存任何 OAuth 状态。授权码 + PKCE S256 + 动态登记；授权页要填手机「让 AI 用 Mika › 接一个新的 AI」里「只填网址，授权页输授权码」那一块的 6 位授权码，对上一次就换，全局连错 5 次锁一分钟。访问令牌一小时、刷新令牌 90 天且每次续期都换，只存摘要，归属与访问令牌相同（`RemoteOwnership.NETWORK`）；取消配对、退出 Tailscale 时全部撤销；授权服务的地址（issuer）随当前用的是哪种取 Tailscale 地址或网关地址。这些路径要通道协议 `mika-relay.v3`：网关同时接受 v3、v2 手机，只给 v3 转发授权路径和 `Accept-Language`，v2 手机照常用 MCP/CLI，授权页提示升级。网关只放宽授权页的 CSP（内联样式、表单提交后跳回客户端回调）。`/mcp`、`/api/v1` 上带浏览器 Origin 的请求仍由手机拒绝；现有 MCP 使用无状态 JSON，不增加 SSE。
+Web-based AIs that cannot fill in request headers (claude.ai, ChatGPT, etc.) use OAuth, with the authorization service on the phone (`RemoteOAuth`): the gateway only forwards `/.well-known/oauth-protected-resource[/mcp]`, `/.well-known/oauth-authorization-server`, and `/oauth/*`, and stores no OAuth state. Authorization code + PKCE S256 + dynamic registration; the authorization page requires the 6-digit authorization code from the "Enter only the URL, enter the authorization code on the authorization page" section under "Let AI use Claire › Connect a new AI" on the phone; it is replaced after one successful match, and 5 consecutive wrong attempts globally lock it for one minute. Access tokens last one hour, refresh tokens last 90 days and are rotated on every renewal, only digests are stored, and ownership is the same as the access token (`RemoteOwnership.NETWORK`); all are revoked when unpairing or exiting Tailscale; the authorization service address (issuer) follows whichever is currently in use: the Tailscale address or the gateway address. These paths require channel protocol `mika-relay.v3`: the gateway accepts both v3 and v2 phones, forwards authorization paths and `Accept-Language` only to v3, v2 phones continue to use MCP/CLI as usual, and the authorization page prompts to upgrade. The gateway only relaxes the CSP for the authorization page (inline styles, redirect back to the client callback after form submission). Requests with a browser Origin on `/mcp` and `/api/v1` are still rejected by the phone; the existing MCP uses stateless JSON and does not add SSE.
 
 ## Architecture and credential responsibilities
 
@@ -74,7 +74,7 @@ mika --url https://mika.example.com --token-file /path/to/token task list --limi
 
 `RelayGateway` validates the HTTPS address and the pairing response and does not follow redirects. `RelayClient` whitelists GET/POST/DELETE for `/mcp`, `/api/v1` and `/api/v1/…`, keeping the query and the Authorization, Origin, X-Claire-Client and protocol headers separately; methods, parameters and task permissions for each endpoint are still checked by the phone. The gateway does not proxy arbitrary URLs or TCP.
 
-`RelaySettings` 使用独立 Keystore 密钥加密、原子保存设备配置，状态流仅含非秘密字段。`RelayNetwork` 感知网络切换，`McpService` 沿用前台服务和它的常驻通知（通知上没有关闭动作）。App 引导使用现有组件、中英繁体资源，切换引导不改变权限，复制时才读取令牌。
+`RelaySettings` encrypts and atomically saves the device configuration with a separate Keystore key, and its state flow contains only non-secret fields. `RelayNetwork` detects network switches, and `McpService` reuses the foreground service and its persistent notification (the notification has no close action). The app onboarding uses existing components and English, Simplified Chinese, and Traditional Chinese resources; switching onboarding does not change permissions, and the token is read only when copying.
 
 The gateway Web UI uses Go templates and embedded local CSS/JS, with no framework, Node build or CDN. Colors, font sizes, spacing, grouped cards and button sizes map to the app's semantic values, adapting to light/dark and narrow screens. Three dictionaries — English, Simplified Chinese and Traditional Chinese — cover the UI, errors, form validation and confirmation dialogs; by default it follows the browser, can be selected separately, and the cookie stores only the language. The admin key is not filled back in, pairing management does not use browser credential storage, and it can be submitted and confirmed even without JS.
 
@@ -97,19 +97,19 @@ cd ../..
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PdevInstall
 ```
 
-跨语言测试启动真实 Go 网关，经生产 Kotlin 隧道和手机鉴权调用真实 Python CLI 与 MCP，验证共享任务、统一令牌轮换、USB 令牌拒绝和解除配对。普通 JVM 测试不要求 Go。界面测试为 `RelaySectionTest` 和 `ConnectAiScreenTest`；开发包通过 `devInstall` 与正式版隔离。
+Cross-language tests start a real Go gateway and call the real Python CLI and MCP through the production Kotlin tunnel and phone authentication, verifying shared tasks, unified token rotation, USB token rejection, and unpairing. Regular JVM tests do not require Go. UI tests are `RelaySectionTest` and `ConnectAiScreenTest`; the development build is isolated from the release build via `devInstall`.
 
 `/healthz` only proves the gateway process is up, not that the phone is online. The proxy must preserve Host, WebSocket and protocol headers, override X-Forwarded-For with the caller address, use a timeout greater than 65 seconds, and disable automatic request retries. By default it does not log bodies or credentials, and the reverse proxy must do the same. Backups contain the device identity, and restoring an old backup may restore revoked devices; rotating the admin key requires replacing the private file and restarting, without changing the phone token.
 
 HTTPS terminates at the gateway/proxy, and the gateway can technically read request headers and task contents, so a trusted gateway is required; this scheme is transparent forwarding with phone-side authentication, not end-to-end encryption from client to phone. PIN/password are still handled only on the phone. Android background restrictions, force stop, network loss and reboots affect availability; certificates, standby, network switching and first-unlock restrictions must be verified separately.
 
-## 用 Tailscale（不用服务器）
+## Using Tailscale (no server)
 
-「远程连接」页的默认方式（另一种是上面的自建网关），代码在 [companions/tailscale](../../companions/tailscale/README.md)。构建时 `:app:tailscaleBinary` 用 Go 把它编成 arm64 的 `libmikats.so` 放进 APK，Mika（`TailscaleNode`）从 nativeLibraryDir 把它当子进程跑：
+The default method on the "Remote connection" page (the other is the self-hosted gateway above); the code is in [companions/tailscale](../../companions/tailscale/README.md). At build time, `:app:tailscaleBinary` compiles it with Go into the arm64 `libmikats.so` and puts it in the APK; Claire (`TailscaleNode`) runs it as a subprocess from nativeLibraryDir:
 
-- 子进程用 tsnet 加入用户自己的 tailnet，`ListenFunnel(":443")` 拿到公网 https（证书在手机上向 Let's Encrypt 申请），把每个请求原样转给 Mika 只监听在 127.0.0.1 随机端口的入口，带上启动时给的随机密钥和 Funnel 那头真实的调用方地址；入口不认密钥一律 403。
-- 入口把请求交给和网关同一套门口：`RemoteOAuth` → `RemoteAccess`（局域网访问令牌或 OAuth 令牌，不认 USB 令牌）→ `RemoteEndpoints`，历史和屏幕能力与局域网一样，亮屏和解锁只看「亮屏和解锁」开关。对方地址记成 0.0.0.0、来源 `relay|调用方`，冷却和任务记录按调用方分开。
-- 事件走 stdout 的 JSON 行（login / funnel / ready / error / loggedOut），网络和退出登录走 stdin；stdin 关了子进程就退，不会比 Mika 活得久。安卓 11 起子进程读不了网卡和 DNS，由 `TailscaleNetwork` 从默认网络的 LinkProperties 交给它，换网时再交一次、子进程重绑。
-- 子进程意外退出时隔 2 秒起重起，最长隔一分钟；登录状态在 `noBackupFilesDir/tailscale`，不进备份。「退出 Tailscale」先让子进程注销这台设备，再删目录。
-- 设置在 `settings/remote-tailscale.json`：用 Tailscale 还是自建网关、开关（只在点了「登录 Tailscale」后打开，退出时关上；进远程页不会自动打开）。
-- 第三方许可证原文由 `companions/tailscale/notices.py` 按编出的程序生成到 `assets/licenses/Tailscale.txt`，改 `go.mod` 后重跑。
+- The subprocess joins the user's own tailnet with tsnet, `ListenFunnel(":443")` obtains public https (the certificate is requested from Let's Encrypt on the phone), and it forwards each request as-is to Claire's ingress, which listens only on a random port on 127.0.0.1, carrying the random key given at startup and the real caller address from the Funnel side; the ingress returns 403 for any request that does not present the key.
+- The ingress hands requests to the same front door as the gateway: `RemoteOAuth` → `RemoteAccess` (LAN access token or OAuth token; USB tokens are not accepted) → `RemoteEndpoints`; history and screen capabilities are the same as on the LAN, and screen wake and unlock depend only on the "Wake screen and unlock" switch. The peer address is recorded as 0.0.0.0 and the source as `relay|caller`, and cooldowns and task records are separated by caller.
+- Events go over stdout as JSON lines (login / funnel / ready / error / loggedOut), and network and logout go over stdin; when stdin is closed, the subprocess exits and does not outlive Claire. Since Android 11, the subprocess cannot read network interfaces or DNS, so `TailscaleNetwork` passes them to it from the default network's LinkProperties, passes them again on network changes, and the subprocess rebinds.
+- If the subprocess exits unexpectedly, it is restarted starting at a 2-second interval, up to a maximum interval of one minute; login state is in `noBackupFilesDir/tailscale` and is not included in backups. "Exit Tailscale" first has the subprocess deregister this device, then deletes the directory.
+- Settings are in `settings/remote-tailscale.json`: whether to use Tailscale or the self-hosted gateway, and the switch (turned on only after tapping "Log in to Tailscale" and turned off on exit; entering the remote page does not turn it on automatically).
+- The third-party license texts are generated by `companions/tailscale/notices.py` from the compiled program into `assets/licenses/Tailscale.txt`; rerun it after changing `go.mod`.

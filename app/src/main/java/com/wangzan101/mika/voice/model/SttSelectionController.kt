@@ -18,8 +18,8 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
     internal val catalog: VoiceCatalogStore get() = environment.catalog
     internal val accounts: VoiceAccountResolver get() = environment.accountResolver
     /**
-     * 旧设置有没有迁进目录。只给设置页用:没迁成时设置页还改旧设置(改完由 [VoiceModelEnvironment.projectLegacy] 重新投影);
-     * 运行路径不看它,一律按目录解析。
+     * Whether legacy settings have been migrated into the catalog. Only for the settings page: when migration hasn't happened, the settings page still edits legacy settings (after editing, [VoiceModelEnvironment.projectLegacy] re-projects them);
+     * the run path ignores it and always resolves from the catalog.
      */
     val migrated: Boolean get() = environment.catalog.state.value.legacyMigrationComplete
 
@@ -80,8 +80,8 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
         // When the chain starts with an on-device pack, start loading the model on press (the fallback chain does not go through its own start)
         adapter.prewarm(model)
         val candidates = listOf(ref) + backups.filter { it != ref }.take(VoiceFallbacks.MAX)
-        // 通话(声音从外面送进来)里本机语音包后面还有别的模型时,本机一句最多等 [CALL_ON_DEVICE_BUDGET_MS],
-        // 到点换下一个,不让电话那头干等;语音输入照旧按录音长短限时
+        // In a call (audio comes from outside), when other models follow the on-device pack, an on-device utterance waits at most [CALL_ON_DEVICE_BUDGET_MS],
+        // then switches to the next one so the caller doesn't wait; voice input still times out by recording length
         val onDeviceBudgetMs = if (hooks.recorder != null && candidates.size > 1) CALL_ON_DEVICE_BUDGET_MS else null
         val transcribe = transcribeChain(context, candidates, language, first = model, onDeviceBudgetMs = onDeviceBudgetMs)
         // With an on-device pack in the chain there is no overall limit: it times itself by clip length and may exceed 30 s on a slow device; each cloud model still has its own limit
@@ -104,7 +104,7 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
         language: String?,
         first: ResolvedVoiceModel? = null,
         attemptTimeoutMs: Long = ProviderSpeech.TRANSCRIBE_TIMEOUT_MS,
-        /** 本机语音包这一次的上限;null 按它自己按录音长短算的。 */
+        /** Budget for the on-device pack this time; null means it uses its own clip-length-based limit. */
         onDeviceBudgetMs: Long? = null,
     ): UtteranceTranscribe = { wav ->
         VoiceFailover.run(
@@ -123,7 +123,7 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
                 if (keyed.model.stt?.protocol == SttProtocol.OnDevice) {
                     if (onDeviceBudgetMs == null) transcribe(wav)
                     else withTimeoutOrNull(onDeviceBudgetMs) { transcribe(wav) }
-                        // 记成本机失败(不是网络错误),换链上的下一个
+                        // Record as an on-device failure (not a network error) and move to the next in the chain
                         ?: throw VoiceModelError.OnDeviceFailed("On-device recognition took longer than $onDeviceBudgetMs ms in a call")
                 } else {
                     withTimeoutOrNull(attemptTimeoutMs) { transcribe(wav) }
@@ -134,7 +134,7 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
         }
     }
 
-    /** 提前准备 [ref](本机语音包在后台加载模型),不用准备的什么也不做;出错留到识别时再报。 */
+    /** Prepare [ref] ahead of time (on-device packs load the model in the background); nothing to prepare is a no-op; errors are reported at recognition time. */
     fun prewarm(ref: VoiceModelRef) {
         val model = runCatching { requireModel(ref) }.getOrNull() ?: return
         runCatching { environment.registry.stt(model).prewarm(model) }
@@ -178,7 +178,7 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
     }
 
     companion object {
-        /** 通话里本机语音包一句话最多等多久:电话频宽的一句实测解码 0.06–0.25 秒,超了多半是卡住或机器太慢,改走备援。 */
+        /** Max wait for one on-device speech pack utterance during a call: a measured call-bandwidth utterance decodes in 0.06–0.25 s; beyond that it is usually stuck or the device is too slow, so fall back. */
         const val CALL_ON_DEVICE_BUDGET_MS = 2_500L
         val SYSTEM_STT_REF = VoiceModelRef("android-system", "system-stt", VoiceCapability.STT)
         val SYSTEM_STT_SERVICE = VoiceService("android-system", "Android", VoiceAccount.None)

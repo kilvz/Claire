@@ -360,7 +360,7 @@
     <string name="recommendations_edit_list">Изменить</string>
     <string name="drawer_nav_drag_hint">Удерживайте, чтобы переставить</string>
     <string name="drawer_update">Обновить</string>
-    <string name="plus_no_attach">На этом телефоне нельзя отправлять фото и файлы: среда выполнения Mika для файлов работает только на 64-битных ARM-телефонах.</string>
+    <string name="plus_no_attach">На этом телефоне нельзя отправлять фото и файлы: среда выполнения Claire для файлов работает только на 64-битных ARM-телефонах.</string>
     <string name="chat_source_mcp">С компьютера</string>
     <string name="chat_source_via">через %1$s</string>
     <string name="chat_source_channel">Из канала</string>

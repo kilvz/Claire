@@ -29,8 +29,8 @@ data class TaskModelSnapshot(
     val conversationChoice: ModelChoice? = null,
 ) {
     /**
-     * 任务主循环之外的一次性调用(起标题、收尾交代、结局判定、记忆提取……)用的模型:自带这个用途的备援链和重试,
-     * 和 [com.wangzan101.mika.settings.modelFor] 同一套。主循环自己管备援,用 [main] / [light] 本身。
+     * Model used for one-shot calls outside the task main loop (title generation, wrap-up summary, outcome judgment, memory extraction...): it carries its own fallback chain and retries for this purpose,
+     * the same set as [com.wangzan101.mika.settings.modelFor]. The main loop manages fallbacks itself and uses [main] / [light] directly.
      */
     val oneShotMain: ChatModel? get() = main?.let { RetryingChatModel(listOf(it) + mainFallbacks) }
     val oneShotLight: ChatModel? get() = light?.let { RetryingChatModel(listOf(it) + lightFallbacks) }

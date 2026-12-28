@@ -203,7 +203,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
 
     /**
      * Readable text of the whole page (the PageText JSON). When [scroll] is true, scroll down up to 5 screens before reading the first page to trigger lazy loading, then restore;
-     * 核实结果时用 false,不碰页面的滚动位置。[whole] 为真时读整个 body,不只主内容区。
+     * Use false when verifying results so the page's scroll position is untouched. When [whole] is true, read the whole body, not just the main content area.
      */
     suspend fun readPage(maxChars: Int, offset: Int, scroll: Boolean = true, whole: Boolean = false): String {
         val token = nextToken()
@@ -217,7 +217,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         return r.toString()
     }
 
-    /** 在页面内匹配整页可见文字;读不到时返回 null。 */
+    /** Match visible text across the whole page; returns null when it cannot be read. */
     suspend fun containsText(value: String): Boolean? =
         (call("containsText(${quote(value)})") as? JsonPrimitive)?.booleanOrNull
 

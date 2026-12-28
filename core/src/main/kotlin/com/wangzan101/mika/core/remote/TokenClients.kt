@@ -12,9 +12,9 @@ import java.security.SecureRandom
 import java.util.Base64
 
 /**
- * 凭令牌连进来的一个 AI。
- * [name] 是它自己报的名字(MCP 握手的 clientInfo、命令行的 X-Mika-Client,去掉版本号),没报为空;
- * [kind] 说它用的是哪种令牌,决定能不能单个移除;[source] 是发给它的令牌当时是从哪复制的(连接说明、请求头、配置、命令行)。
+ * An AI that connected with a token.
+ * [name] is the name it reported itself (MCP handshake clientInfo, CLI X-Claire-Client, version stripped), empty if not reported;
+ * [kind] says which kind of token it uses, deciding whether it can be removed individually; [source] is where the token issued to it came from (connection instructions, request header, config, command line).
  */
 data class TokenClientInfo(
     val id: String, val name: String, val via: RemoteTransport, val firstAt: Long, val lastAt: Long,
@@ -22,20 +22,20 @@ data class TokenClientInfo(
 )
 
 enum class TokenKind {
-    /** 自己的令牌:复制连接说明、请求头、配置时发的,一个 AI 一个,移除就作废。 */
+    /** Own token: issued when copying connection instructions, request header or config; one per AI, removing it revokes it. */
     Own,
-    /** 以前大家共用的那个访问令牌;移除就换掉它,用它的一起断开。 */
+    /** The old shared access token; removing it replaces it, disconnecting everyone using it. */
     Shared,
-    /** 经 USB 的(本机回环的令牌),拔线就断,不在这里移除。 */
+    /** Over USB (loopback token); unplugging disconnects it, not removed here. */
     Usb,
 }
 
 /**
- * 凭令牌(不是网页版 AI 的授权)连进来的 AI,「让 AI 用 Mika」页照着列出来,每个能单独移除。
- * 每次复制连接说明、请求头的值、MCP 配置、命令行令牌,都 [issue] 一个新令牌(只存摘要):拿着它连进来的就是一个 AI,
- * 第一次用时记下它报的名字、经哪条路,移除就是让这个令牌作废。复制了没人用的令牌 [UNUSED_MS] 后失效,不让看不见的令牌一直有效。
- * 以前共用的访问令牌、经 USB 的令牌连进来的,按名字一个一条。
- * 名字是对方自己报的,只用来让人认出是谁,不参与鉴权。用过的时间十分钟写一次盘,界面上的列表每次都更新。
+ * AIs that connected with a token (not the web AI's authorization), listed on the "Let AI use Claire" page, each removable individually.
+ * Every time connection instructions, the header value, MCP config or the CLI token is copied, [issue] a new token (only the digest is stored): whoever connects with it is one AI,
+ * on first use its reported name and transport are recorded; removing it revokes the token. A copied but unused token expires after [UNUSED_MS], so invisible tokens don't stay valid forever.
+ * Connections via the old shared access token or the USB token get one entry per name.
+ * The name is self-reported, only to help recognise who it is, and takes no part in authentication. Last-used time is written to disk every ten minutes; the list in the UI updates every time.
  */
 class TokenClients(
     private val load: () -> String? = { null },
@@ -52,12 +52,12 @@ class TokenClients(
     private val map = LinkedHashMap<String, Entry>()
     private var lastSaved = 0L
     private val mutable = MutableStateFlow<List<TokenClientInfo>>(emptyList())
-    /** 连进来过的(发出去还没人用的令牌不列),最近用过的在前。 */
+    /** Those that have connected (issued but unused tokens are not listed), most recently used first. */
     val clients: StateFlow<List<TokenClientInfo>> = mutable.asStateFlow()
 
     init {
         runCatching { load()?.let { json.decodeFromString<Stored>(it) } }.getOrNull()?.clients?.forEach { e ->
-            // 上一版只按名字记了共用令牌和 USB 的,补上编号和种类
+            // The previous version recorded shared and USB tokens by name only; fill in id and kind
             val kind = e.kind.ifEmpty { if (e.via == RemoteTransport.Usb.name) TokenKind.Usb.name else TokenKind.Shared.name }
             val id = e.id.ifEmpty { keyOf(kind, e.name) }
             map[id] = e.copy(id = id, kind = kind)
@@ -65,10 +65,10 @@ class TokenClients(
         publish()
     }
 
-    /** 一个新令牌,还不算数:复制出去时再 [issue]。 */
+    /** A new token, not yet valid: [issue] it when it is copied out. */
     fun newToken(): String = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(random::nextBytes))
 
-    /** 把复制出去的令牌记下来,从现在起它能用;[source] 是从哪复制的。 */
+    /** Record a copied-out token; it works from now on; [source] is where it was copied from. */
     @Synchronized fun issue(token: String, source: String) {
         val now = clock()
         prune(now)
@@ -77,17 +77,17 @@ class TokenClients(
         persist(now)
     }
 
-    /** 这个令牌是哪个 AI 的(它的编号);不是发出去的令牌,或已移除、没人用过期了,为 null。 */
+    /** Which AI this token belongs to (its id); null if it wasn't issued, or was removed, or expired unused. */
     @Synchronized fun grantFor(token: String): String? {
         val now = clock()
         val h = hash(token)
-        // 逐个比完,不因先对上就少比
+        // Compare all of them; don't stop early on the first match
         var found: String? = null
         for (e in map.values) if (e.hash != null && RemoteAccess.same(e.hash, h) && !expired(e, now)) found = e.id
         return found
     }
 
-    /** 记一笔:凭自己的令牌来的按 [grant] 记(名字还不知道也记);共用令牌、USB 的要有名字才记。 */
+    /** Record a sighting: own-token connections are recorded by [grant] (even if the name is unknown); shared and USB ones only when a name is known. */
     @Synchronized fun seen(rawName: String?, via: RemoteTransport, grant: String? = null, usb: Boolean = false) {
         val name = normalize(rawName)
         val now = clock()
@@ -99,17 +99,17 @@ class TokenClients(
             it.copy(name = name.ifEmpty { it.name }, via = via.name, firstAt = it.firstAt ?: now, lastAt = now)
         }
         map[id] = next
-        // 第一次来的、换了名字或路的马上存;只是又用了一次的十分钟存一次
+        // First-time, renamed or transport-changed entries are saved at once; a mere reuse is saved every ten minutes
         if (old?.lastAt == null || old.via != via.name || old.name != next.name || now - lastSaved > SAVE_EVERY_MS) persist(now) else publish()
     }
 
-    /** 单个移除:它的令牌当场作废。共用令牌的由调用方换掉令牌再 [clearShared]。 */
+    /** Remove one: its token is revoked immediately. For the shared token the caller replaces the token then calls [clearShared]. */
     @Synchronized fun remove(id: String): Boolean {
         if (map.remove(id) == null) return false
         persist(clock()); return true
     }
 
-    /** 换掉了共用的访问令牌:用它连的都断了,不再列。 */
+    /** The shared access token was replaced: everyone using it is disconnected and no longer listed. */
     @Synchronized fun clearShared() {
         if (map.entries.removeAll { it.value.kind == TokenKind.Shared.name }) persist(clock())
     }
@@ -118,7 +118,7 @@ class TokenClients(
 
     private fun prune(now: Long) {
         map.entries.removeAll { expired(it.value, now) }
-        // 复制了很多次却没人用的,只留最近的一些
+        // Copied many times but never used: keep only the most recent ones
         val unused = map.values.filter { it.hash != null && it.lastAt == null }.sortedBy { it.createdAt }
         unused.take((unused.size - MAX_UNUSED + 1).coerceAtLeast(0)).forEach { map.remove(it.id) }
     }
@@ -139,11 +139,11 @@ class TokenClients(
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
         private const val SAVE_EVERY_MS = 10 * 60_000L
-        /** 复制出去的令牌多久没人用就失效。 */
+        /** How long a copied-out token stays valid without being used. */
         const val UNUSED_MS = 7 * 24 * 60 * 60_000L
         private const val MAX_UNUSED = 50
 
-        /** 从哪复制的:连接说明、请求头的值、MCP 配置、命令行。 */
+        /** Where it was copied from: connection instructions, header value, MCP config, command line. */
         const val FROM_MESSAGE = "message"
         const val FROM_HEADER = "header"
         const val FROM_CONFIG = "config"
@@ -154,7 +154,7 @@ class TokenClients(
         private fun hash(token: String): String =
             Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.UTF_8)))
 
-        /** 「claude-code/2.1」「mika-cli/0.1.62」这类写法去掉版本号;名字长度有上限,没报为空。 */
+        /** Strip the version from forms like "claude-code/2.1" or "mika-cli/0.1.62"; name length is capped, empty if none. */
         fun normalize(raw: String?): String = raw?.trim()?.substringBefore('/')?.trim()?.takeWhole(64).orEmpty()
     }
 }

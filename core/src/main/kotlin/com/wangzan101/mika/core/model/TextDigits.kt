@@ -1,9 +1,9 @@
 package com.wangzan101.mika.core.model
 
 /**
- * 把任意十进制数字变体统一成 ASCII 数字:阿拉伯-印度数字(٠-٩)、扩展阿拉伯-印度数字(۰-۹)、全角数字等。
- * 系统和别的 App 在阿拉伯语等语言里会把数字按本地写法给出来(读屏的文字、短信正文),而代码按 ASCII 数字认;
- * 认数字之前先过这里,不在各处写 `[0-9]`、`in '0'..'9'` 只认 ASCII。
+ * Normalizes any decimal digit variant to ASCII digits: Arabic-Indic digits (٠-٩), extended Arabic-Indic digits (۰-۹), full-width digits, etc.
+ * The system and other apps in languages such as Arabic give digits in local form (screen reading text, SMS bodies), while code recognizes ASCII digits;
+ * pass through here before recognizing digits, instead of writing `[0-9]` or `in '0'..'9'` everywhere to only accept ASCII.
  */
 fun String.digitsToAscii(): String = buildString(length) {
     for (c in this@digitsToAscii) {

@@ -69,13 +69,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Skydive 登录页(设计稿 `docs/design/prototypes/2026-12-21-skydive-home-entry.html`):
- * 上面一块小虚拟屏,手指在里面挪一下、点一下,先让人看到它会做什么;下面三行说清怎么用、怎么停、用谁的额度;
- * 按钮在底部拇指够得着的地方。整页黑白,只有小屏里的手指在动。
- * - [busy]:在浏览器里登录,按钮变浅灰加小转圈,下面一个「取消」;
- * - 上次没登成:按钮下一行红字说原因,按钮变「再试一次」;
- * - [noPlan]:ChatGPT 拒绝了这个账号(403)。账号没有 Skydive 和 Mika 版本太旧,服务端回的一样,
- *   所以文案两种都说、不断定是套餐问题,主按钮是「重新连接」,「换一个账号」放在下面一行小字。
+ * Skydive sign-in page (design mockup `docs/design/prototypes/2026-12-21-skydive-home-entry.html`):
+ * A small virtual screen on top, a finger moves and taps inside it, showing what it does first; three lines below explain how to use it, how to stop it, and whose quota it uses;
+ * The button sits at the bottom within thumb reach. The whole page is black and white; only the finger in the small screen moves.
+ * - [busy]: signing in via the browser, the button turns light gray with a small spinner, and a "Cancel" below;
+ * - Last sign-in failed: a red line under the button gives the reason, and the button becomes "Try again";
+ * - [noPlan]: ChatGPT rejected this account (403). The account has no Skydive and the Claire version is too old, the server returns the same,
+ *   so the copy mentions both and does not assert it is a plan issue; the primary button is "Reconnect", and "Use another account" is a small line below.
  */
 @Composable
 internal fun SkydiveSignInPage(busy: Boolean, noPlan: Boolean) {
@@ -144,7 +144,7 @@ internal fun SkydiveSignInPage(busy: Boolean, noPlan: Boolean) {
     }
 }
 
-/** 一行说明:左边浅灰圆底的小图标,右边一句话、下面一行灰色的例子或补充。 */
+/** One explanation row: a small icon on a light gray circle on the left, a sentence on the right, and a gray example or note below. */
 @Composable
 private fun Point(icon: ImageVector?, custom: (@Composable () -> Unit)?, title: String, sub: String) {
     val c = MikaTheme.colors
@@ -171,7 +171,7 @@ private fun PauseBars() {
     }
 }
 
-/** 登录中:浅灰胶囊、小转圈和一句话;不能点。 */
+/** Signing in: light gray capsule, small spinner and a sentence; not clickable. */
 @Composable
 private fun BusyPill(text: String) {
     val c = MikaTheme.colors
@@ -190,8 +190,8 @@ private fun BusyPill(text: String) {
 }
 
 /**
- * 小虚拟屏:浅灰底、搜索条、3×4 格图标,黑色小箭头在几格之间挪,落下时那一格变黑、一圈波纹。
- * 减少动效时箭头停在第一格。
+ * Small virtual screen: light gray background, search bar, 3×4 grid of icons; a small black arrow moves between cells, and when it lands that cell turns black with a ripple ring.
+ * With reduced motion the arrow stays on the first cell.
  */
 @Composable
 private fun MiniScreen() {
@@ -231,7 +231,7 @@ private fun MiniScreen() {
             val cell = 28 * u
             fun origin(i: Int) = Offset((14 + 46f * (i % 3) + (46 - 28) / 2f - 4) * u, (58 + 44f * (i / 3)) * u)
             for (i in 0 until 12) drawRoundRect(if (i == lit) c.ink else tile, origin(i), Size(cell, cell), CornerRadius(8 * u))
-            // 箭头尖在格子中心
+            // Arrow tip is at the cell center
             val tip = Offset((14 + 46f * x.value + 14) * u, (58 + 44f * y.value + 14) * u)
             if (ripple.value < 1f) drawCircle(c.ink.copy(alpha = 0.45f * (1 - ripple.value)), radius = (5 + 13 * ripple.value) * u, center = tip, style = Stroke(1.5f * u))
             val p = Path().apply {

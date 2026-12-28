@@ -8,10 +8,10 @@ Kept separate from "learning from completed tasks". `RunLearning` / `LearnGate` 
 
 The name is "Teach Claire".
 
-- 侧栏功能列表里的「教 Mika」（默认收在「更多」里）。
+- "Teach Claire" in the sidebar feature list (collapsed under "More" by default).
 - In the panel opened by "+" in the dialogue input field.
-- On the idle card after the suspension capsule is expanded. The entrance is in the arrow above the input field, which is closed by default; click the arrow to display "Teach Mika", and click to close it again. The "Learning" floating layer during learning is not here, and the pause and end will not be put away.
-- The fan-shaped entrance of the floating capsule: In "Settings › Suspension Capsule › Entrance after clicking on the capsule", replace one of the four fixed grids with "Teach Mika".
+- On the idle card after the suspension capsule is expanded. The entrance is in the arrow above the input field, which is closed by default; click the arrow to display "Teach Claire", and click to close it again. The "Learning" floating layer during learning is not here, and the pause and end will not be put away.
+- The fan-shaped entrance of the floating capsule: In "Settings › Suspension Capsule › Entrance after clicking on the capsule", replace one of the four fixed grids with "Teach Claire".
 
 The entry for when a task is stuck is not in this version. A demonstration cannot be started while a task is running; while a demonstration is in progress (capturing or paused), no new task is started, and the next queued item stays in the queue and is not taken out to run.
 

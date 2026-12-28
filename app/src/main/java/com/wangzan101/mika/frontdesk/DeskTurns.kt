@@ -26,16 +26,16 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.CoroutineContext
 
 /**
- * 前台的一轮里和界面无关的部分,按对话一条 [DeskLine]:聊天页和外部入口(别的 AI 经 MCP 交来的话)用的是同一条,
- * 所以同一段对话只有一个回话队列,说过的话、起没起过标题也只记一份。界面上的事(气泡、卡片、停止键)由各入口自己做,
- * 经 [DeskTurnSink] 知道这一轮说到哪、派了什么。
- * 对话删掉后它的那一条一并丢掉;删后复用编号时即使删除通知还没到,也换用新的一条。
+ * The UI-independent part of a front desk turn, one [DeskLine] per conversation: the chat page and external entries (words handed over by another AI via MCP) use the same one,
+ * so a conversation has only one reply queue, and what was said and whether a title was made are recorded once. UI matters (bubbles, cards, stop button) are each entry's own job,
+ * and they learn where the turn got to and what it dispatched via [DeskTurnSink].
+ * When a conversation is deleted its line is dropped too; when an id is reused after deletion, a new line is used even if the deletion notice has not arrived yet.
  */
 class DeskTurns(
     private val store: ConversationStore,
-    /** 这条对话的前台工具执行器;[DeskWords] 由这里给(核对这段确实是用户在这条对话里说过的,交出所在的整句)。 */
+    /** Front desk tool executor for this conversation; [DeskWords] is given here (checks the fragment was really said by the user in this conversation, hands back the whole sentence it is in). */
     private val executor: (conversationId: String, words: DeskWords) -> DeskToolExecutor,
-    /** 给还没有标题、也还没存过一轮的对话按第一句话起标题。 */
+    /** Titles a conversation that has no title and no stored turn yet, from its first sentence. */
     private val title: suspend (conversationId: String, first: String) -> Unit,
     private val scope: CoroutineScope,
     private val io: CoroutineContext,
@@ -51,7 +51,7 @@ class DeskTurns(
         }
     }
 
-    /** 同一代会话的前台一轮共用一个。删后复用编号时,即使删除通知还没到,也不接着用旧入口。 */
+    /** Shared by one generation of a conversation. When an id is reused after deletion, the old entry is not reused even if the deletion notice has not arrived yet. */
     fun line(conversationId: String): DeskLine {
         val epoch = store.epoch(conversationId)
         return synchronized(lines) {
@@ -61,35 +61,35 @@ class DeskTurns(
     }
 }
 
-/** 前台一轮里入口要知道的事;用不着的不用实现。 */
+/** What an entry needs to know during a front desk turn; implement only what you use. */
 interface DeskTurnSink {
-    /** 回话又说了一段:[now] 是到此刻说出的全部。 */
+    /** The reply said another stretch: [now] is everything said so far. */
     suspend fun said(now: String) {}
 
-    /** 派出了一件任务。 */
+    /** A task was dispatched. */
     fun dispatched(taskId: String) {}
 
-    /** 对已有的任务补话、回话、取消成了([tool] 是哪个前台工具)。 */
+    /** Adding words to, replying to, or cancelling an existing task succeeded ([tool] is which front desk tool). */
     fun handled(tool: String, taskId: String?) {}
 
-    /** 这一轮说完了,落库之前。[stopped]:被停下(说出的那部分照样留着);[failure]:没说成的原因。 */
+    /** The turn finished speaking, before it is stored. [stopped]: was stopped (the spoken part is kept anyway); [failure]: why it failed. */
     fun finished(spoken: String, failure: String?, stopped: Boolean) {}
 }
 
-/** 一轮说完的结果:说了什么、没说成的原因、这一轮派出去的任务。 */
+/** Result of a finished turn: what was said, why it failed, and the tasks dispatched in this turn. */
 data class DeskTurnOutcome(val spoken: String, val failure: String?, val tasks: List<String>)
 
 /**
- * 一条对话的前台一轮。回话和汇报一条一条来:都在 [queue] 里排着,前一句回完才回下一句。
- * 前台交给后台的原话要核对:是用户在这条对话里说过的话(这一句或之前的,整句或其中一段)才认,交给后台的是那一整句;
- * 取消只认用户正在回的这一句。汇报的一轮不是用户开的口,前台的工具一概不认原话。
+ * A front desk turn of one conversation. Replies and reports come one at a time: all queue in [queue], the next only after the previous one is done.
+ * Words the front desk hands to the back end are checked: only accepted if the user said them in this conversation (this sentence or an earlier one, whole or a part), and the whole sentence is handed over;
+ * Cancellation only accepts the sentence the user is currently replying to. A report turn was not started by the user, so front desk tools accept no words at all.
  *
- * 前台跟着对话走:每一轮都按此刻的模型新造前台,用这条对话存下的轮次垫上([prepare]),
- * 所以别的入口写进来的轮次、兜底写下的汇报、设置里换的模型,下一句都已经算上;别处说过的话也认作用户的原话。
+ * The front desk follows the conversation: each turn builds a fresh front desk from the current model, primed with the turns stored for this conversation ([prepare]),
+ * so turns written by other entries, reports written by the fallback, and a model changed in settings are all already counted by the next sentence; words said elsewhere also count as the user's words.
  */
 class DeskLine internal constructor(
     val conversationId: String,
-    /** 创建时这条对话的代次:删后旧入口的迟到写回带着它,由 [ConversationStore.append] 的 runEpoch 核对丢弃。 */
+    /** The conversation's generation at creation: a late write-back from an old entry carries it and is checked and dropped by runEpoch in [ConversationStore.append]. */
     val epoch: Long,
     private val store: ConversationStore,
     private val executorOf: (String, DeskWords) -> DeskToolExecutor,
@@ -97,24 +97,24 @@ class DeskLine internal constructor(
     private val scope: CoroutineScope,
     private val io: CoroutineContext,
 ) {
-    /** 回话队列:这条对话的每一轮回话、汇报、带附件派单的落库都排在这里。 */
+    /** Reply queue: every reply, report and attachment dispatch store of this conversation lines up here. */
     val queue = Mutex()
 
     private var executor: DeskToolExecutor? = null
 
-    /** 汇报一轮用的执行器:不认任何原话(见 [DeskWords.None])。 */
+    /** Executor for a report turn: accepts no words (see [DeskWords.None]). */
     private var reportExecutor: DeskToolExecutor? = null
 
-    /** 这条对话里用户说过的话:存下的(每一轮前重读,包括别的入口说的)和这次进程里发的。 */
+    /** Words the user said in this conversation: stored ones (re-read before each turn, including those from other entries) and those sent in this process. */
     private val said = CopyOnWriteArrayList<String>()
 
-    /** 前台正在回的这一句(用户自己说的部分);不在回话时为 null。取消只认它。 */
+    /** The sentence the front desk is replying to (the user's own part); null when not replying. Cancellation only accepts it. */
     @Volatile private var current: String? = null
 
-    /** 起标题这件事做过没有。 */
+    /** Whether titling has been attempted. */
     @Volatile private var named = false
 
-    /** 原话核对:落在用户说过的哪一句里(先看正在回的这一句,再从近往远,按 [DeskWords.matches]),交出那一整句。 */
+    /** Word check: which sentence the user said it falls in (first the one being replied to, then from recent to old, by [DeskWords.matches]), hands back that whole sentence. */
     val words = object : DeskWords {
         override fun said(fragment: String): String? {
             current?.takeIf { DeskWords.matches(it, fragment) }?.let { return it }
@@ -125,15 +125,15 @@ class DeskLine internal constructor(
     }
 
     /**
-     * 记下用户这句里他自己说的话([UserWords.saidToDesk]):引的 Mika 的回答、屏幕和页面的说明、附件行都不记,
-     * 前台拿它们派单核对不过。返回记下的那份(可能为空)。
+     * Records what the user himself said in this sentence ([UserWords.saidToDesk]): quoted Claire answers, screen and page descriptions, and attachment lines are not recorded,
+     * the front desk cannot pass the check with them when dispatching. Returns what was recorded (may be empty).
      */
     fun remember(text: String): String =
         UserWords.saidToDesk(text).also { if (it.isNotBlank()) said += it }
 
     /**
-     * 这条对话的第一句:请模型给对话起标题(已有标题、已存过轮次的由 ensure 自己跳过)。
-     * 和回话并行,这一轮落库前就已经查过「还没存过轮次」;只试一次,后面的话不再起。
+     * The conversation's first sentence: asks the model to title the conversation (ensure itself skips ones with a title or stored turns).
+     * Runs in parallel with the reply; "no stored turns yet" was already checked before this turn is stored; tried only once, later sentences do not title again.
      */
     fun name(first: String) {
         if (named) return
@@ -144,15 +144,15 @@ class DeskLine internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // 起不出标题就不记,界面照旧用第一句话
+                // If no title can be made, record nothing; the UI keeps using the first sentence
             }
         }
     }
 
     /**
-     * 用户说的一句 [text](已带上引用)交给前台 [brain],回话经 [sink] 一段一段给出,说完存成 `status = desk` 的一轮,
-     * 带这一轮派出的任务。调用方已在 [queue] 里排到。被停下时说出的那部分照样存下,再抛出取消。
-     * [via]:这句话是从哪个别的 AI 转来的(在 Mika 里说的为 null),记进这一轮。
+     * A sentence [text] the user said (quotes included) is handed to the front desk [brain]; the reply comes out stretch by stretch via [sink], and when done is stored as a turn with `status = desk`,
+     * with the tasks dispatched in this turn. The caller has already queued in [queue]. When stopped, the spoken part is stored anyway, then cancellation is thrown.
+     * [via]: which other AI this sentence was forwarded from (null when said in Claire), recorded in this turn.
      */
     suspend fun reply(brain: DeskBrain, text: String, runId: String, startedAt: Long, sink: DeskTurnSink, via: String? = null): DeskTurnOutcome {
         val reply = StringBuilder()
@@ -166,10 +166,10 @@ class DeskLine internal constructor(
             }
         } catch (e: CancellationException) {
             current = null
-            // 被停下:已经说出来的留着,这一轮收尾
+            // Stopped: keep what was already said, wrap up this turn
             val spoken = reply.toString()
             sink.finished(spoken, null, stopped = true)
-            // 派出去的任务得记进这一轮,下次打开对话才接得回来
+            // Dispatched tasks must be recorded in this turn so they can be picked up next time the conversation is opened
             withContext(NonCancellable) { persist(Turn(text, spoken, DeskTurn.STATUS, runId = runId, atMs = startedAt, deskTasks = tasks, via = via)) }
             throw e
         } catch (e: Exception) {
@@ -183,8 +183,8 @@ class DeskLine internal constructor(
     }
 
     /**
-     * 前台说一句汇报 [notice](关于任务 [taskId]):汇报一轮的工具不认原话。回话经 [sink] 给出;返回说出的话和这一轮涉及的任务
-     * (第一件是 [taskId],前台顺手又派的排在后面)。不落库:说没说成、存不存由入口定。调用方已在 [queue] 里排到。
+     * Front desk says a report [notice] (about task [taskId]): tools in a report turn don't accept raw words. The reply goes out via [sink]; returns what was said and the tasks involved in this turn
+     * (the first is [taskId], any extra ones the front desk dispatched follow). Not persisted: whether it was said and whether to store it is up to the entry point. The caller has already queued it in [queue].
      */
     suspend fun notice(brain: DeskBrain, notice: String, taskId: String, reply: StringBuilder, tasks: MutableList<String>, sink: DeskTurnSink) {
         if (taskId !in tasks) tasks.add(0, taskId)
@@ -195,8 +195,8 @@ class DeskLine internal constructor(
     }
 
     /**
-     * 带着附件的一句不经前台模型,直接派成一件新的后台任务:[attach] 把文件放进子对话,返回交给它的那句话(放不成为 null,整件不派)。
-     * 返回派出的任务(没派成为空)和没派成的原因。
+     * A sentence with attachments skips the front desk model and is dispatched directly as a new background task: [attach] puts the files into the sub-conversation and returns the sentence handed to it (null if it can't be placed, nothing is dispatched).
+     * Returns the dispatched tasks (empty if none) and the reason it failed.
      */
     suspend fun dispatchFiles(typed: String, title: String, attach: suspend (child: String) -> String?): Pair<List<String>, String?> {
         val result = try {
@@ -212,15 +212,15 @@ class DeskLine internal constructor(
         return listOfNotNull(taskId) to failure
     }
 
-    /** 后台任务 [taskId](它的子对话)最近一轮的文件和小应用:汇报那一行跟着出文件卡片、小应用卡片。 */
+    /** Files and mini apps from the latest turn of background task [taskId] (its sub-conversation): the report line comes with file cards and mini app cards. */
     suspend fun taskOutput(taskId: String): TaskOutput = withContext(io) { DeskNotifier.taskOutput(store, taskId) }
 
     /**
-     * 聊天页已有现场回复，存不成不抛(下次重读时以存下的为准)；外部入口只能读落盘的对话，
-     * 写失败或对话已被删（代次过期没写进去）都要抛给调用方，由它回报给外部 AI。
+     * The chat page already has a live reply, so a failed save doesn't throw (next reload uses what was saved); external entry points can only read the persisted conversation,
+     * so a write failure or a deleted conversation (epoch expired, nothing written) must throw to the caller, which reports it back to the external AI.
      */
     suspend fun persist(turn: Turn, files: List<SharedFile> = emptyList()) {
-        // 排队的回话可能等到删除后才开始,收尾时仍用发送时的代次。
+        // A queued reply may only start after deletion; wrap-up still uses the epoch from when it was sent.
         withContext(io) {
             try {
                 val saved = store.append(conversationId, turn, files, runEpoch = epoch)
@@ -234,7 +234,7 @@ class DeskLine internal constructor(
     }
 
     private fun context(reply: StringBuilder, tasks: MutableList<String>, exec: DeskToolExecutor, sink: DeskTurnSink) = object : ReplyContext {
-        /** 新一步开始了、这一步还没说话:它一开口就换掉前面几步说的(一轮只留一句回话,见 [ReplyContext.nextRound])。 */
+        /** A new step started and hasn't spoken yet: once it speaks it replaces what earlier steps said (one reply per turn, see [ReplyContext.nextRound]). */
         private var fresh = false
 
         override suspend fun nextRound() {
@@ -265,14 +265,14 @@ class DeskLine internal constructor(
         }
     }
 
-    /** 每一轮回话、汇报前:重读这条对话存下的轮次(别的入口写进来的也在),垫给这一轮新造的前台,记下其中用户说过的话。 */
+    /** Before each reply or report turn: re-read the turns saved for this conversation (including ones written by other entry points), seed them into the freshly built front desk for this turn, and record what the user said in them. */
     private suspend fun prepare(brain: DeskBrain) {
         val prior = withContext(io) { runCatching { store.turns(conversationId) }.getOrDefault(emptyList()) }
         said.addAllAbsent(prior.map { UserWords.saidToDesk(it.userText) }.filter { it.isNotBlank() })
         brain.seed(prior)
     }
 
-    /** 和前台共用账本的工具执行器:[check] 是用户开口的一轮用的 [words],或汇报一轮用的 [DeskWords.None];各建一次。 */
+    /** Tool executor sharing the ledger with the front desk: [check] is the [words] for a user-initiated turn, or [DeskWords.None] for a report turn; each is built once. */
     private suspend fun executor(check: DeskWords): DeskToolExecutor {
         val report = check === DeskWords.None
         synchronized(this) { if (report) reportExecutor else executor }?.let { return it }

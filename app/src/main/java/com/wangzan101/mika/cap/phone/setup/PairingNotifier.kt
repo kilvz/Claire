@@ -213,7 +213,7 @@ object PairingNotifier {
         // Without notification permission the system drops it; the guide page asks the user to allow it first at the pairing step
         runCatching { nm.notify(ID, b.build()) }.onFailure { MikaLog.w(TAG, "pairing notification not posted", it) }
         // It may be posted and still not pop up: log both the master switch and the channel importance (vendor-specific "floating notification" switches cannot be read)
-        if (!nm.areNotificationsEnabled()) MikaLog.w(TAG, "notifications are off for Mika; the pairing notice is dropped")
+        if (!nm.areNotificationsEnabled()) MikaLog.w(TAG, "notifications are off for Claire; the pairing notice is dropped")
         else nm.getNotificationChannel(channel)?.let { if (it.importance < NotificationManager.IMPORTANCE_HIGH) Log.i(TAG, "pairing channel importance ${it.importance}; it won't pop up") }
     }
 

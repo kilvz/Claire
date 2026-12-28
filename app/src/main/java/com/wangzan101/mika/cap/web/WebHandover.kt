@@ -13,14 +13,14 @@ import kotlinx.coroutines.flow.asStateFlow
  * Web takeover: moves **the same** WebView out of the background host into [WebTakeoverPage] on the main screen for the user to operate, and puts it back when done.
  * Page state (forms, scrolling, one-time tokens in a login flow) is preserved as-is. At most one takeover at a time in the process.
  *
- * 任务接管([show]):界面上的按钮经 [Session.onAction] 交给任务服务(处理好了 / 我自己做完了 / 取消任务 / 返回键先放着);
- * 交回时由接管状态机调用 [end],拿到接管期间的操作次数与页面标题,视图放回 [Session.home]。
- * 交回时要页面上看得出已登录([LoginProbe])才记,看不出不记(用户处理的可能只是验证码)。
+ * Task takeover ([show]): buttons on the screen go through [Session.onAction] to the task service (handled / I finished it myself / cancel task / put aside for now on back key);
+ * On hand-back the takeover state machine calls [end], gets the input count and page title from the takeover, and puts the view back into [Session.home].
+ * On hand-back, record only if the page visibly shows signed-in ([LoginProbe]); otherwise don't (the user may have only handled a captcha).
  */
 object WebHandover {
     enum class Action { HandBack, FinishedMyself, Cancel, PutAside }
 
-    /** 一次接管。[message] 是给用户看的一句说明(含付款信息时一并带上)。 */
+    /** One takeover. [message] is a one-line note for the user (includes payment info when present). */
     class Session internal constructor(
         val tab: WebTab,
         val home: WebHost,
@@ -66,7 +66,7 @@ object WebHandover {
     }
 
     /**
-     * 结束这次接管:界面关掉,视图放回后台宿主。返回接管期间的操作次数和页面标题;
+     * End this takeover: close the UI and put the view back into the background host. Returns the input count and page title from the takeover;
      * null when no takeover is in progress. With [loggedIn] (the user handed back), once the view is back, take a look at the page and record it in [registry] only if it visibly shows signed-in. Callable from any thread.
      */
     fun end(loggedIn: Boolean = false, registry: SiteRegistry? = null, tab: WebTab? = null): HandoverActivity? {
@@ -84,7 +84,7 @@ object WebHandover {
         return HandoverActivity(s.inputs, s.title?.takeIf { it.isNotBlank() }, s.url?.takeIf { it.isNotBlank() })
     }
 
-    /** 视图放回后台宿主。 */
+    /** Put the view back into the background host. */
     internal fun restore(s: Session) {
         if (s.tab.destroyed) return
         val home = s.home

@@ -23,7 +23,7 @@ import kotlinx.serialization.json.put
 
 /**
  * When the user asks during a task, writes a new personal skill or rewrites an existing personal skill (touching only Claire's own skill directory, not the screen or the outside world).
- * 格式、大小和自学草稿过同一道校验([SkillDrafter.validate]);用户亲口让存的,里面有密码、号码也照存;引文要出自用户本次说的话,屏幕和网页上的字不能让它写。
+ * Format, size and self-learning drafts go through the same validation ([SkillDrafter.validate]); if the user explicitly asks to save it, save it even if it contains passwords or numbers; quotes must come from what the user said this time, and text on the screen or web pages must not make it write.
  * Saving puts it straight into trial (same as an accepted draft), and it is marked in "Memory & Skills" as written at the user's request; built-in skill names cannot be used,
  * and changing an existing one must carry the version obtained when reading it (the same principle as checking the original text fingerprint when accepting an updated draft). Deleting and renaming are left to the user in settings.
  */

@@ -79,17 +79,17 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * 网页端口:在当前标签上实现和手机同一套读屏与动作。
- * 点击、滑动、打字、按键都走真实输入,事后诚实核实。标签有 DevTools 会话时点击、按键、插入文字走它的鼠标键盘(桌面版网页要真实鼠标语义),
- * 没有或调用失败时走 [WebInput] 的原生触摸和按键;滚动([scroll])在桌面版且标签正在显示时用滚轮,否则用原生滑动。核实:
- * 「变了没有」比较地址、页面变动计数和元素树指纹,等页面安静(连续 500 毫秒无变动且主文档不在加载)、至多 3 秒;
- * 标签有 DevTools 会话时,本次动作发出的请求还在途就再等它们、合计至多 5 秒([settle]),等不到在结果里记 settled=false;
- * 换了主机名记在 appSwitched;打字后回读,折叠空白后整段比较,密码框不读值(UNKNOWN)。
- * 编号:snapshotId 形如 w<标签>-<n>,页面脚本按快照号保留编号表;元素已不在时按角色、名字、位置在新树里找唯一对应者。
- * 标签由 [currentTab] 提供(标签池接手后是当前任务的当前标签)。
- * 当前标签是借来的(用户在浏览器页上看着的那一个,见 [WebTabPool.attachExternal])时:它不在网页显示上,截图直接画这个视图;
- * 读屏前把用户的双指放大缩回整页(编号的坐标按整页算);停留时不轻滚;打开网址另开新标签,不把用户的这一页换走。
- * 读脚本(web_evaluate_js、站点命令)在当前标签的读取世界里只读地跑,每个标签一个 [ReadScriptRunner]。
+ * Web port: implements the same screen reading and actions as the phone on the current tab.
+ * Taps, swipes, typing and key presses all go through real input, then are honestly verified. When the tab has a DevTools session, taps, key presses and text insertion use its mouse and keyboard (desktop web pages need real mouse semantics),
+ * otherwise, or when the call fails, they use [WebInput]'s native touch and key events; scrolling ([scroll]) uses the wheel on desktop when the tab is visible, otherwise native swipe. Verification:
+ * "did it change" compares the URL, the page mutation count and the element tree fingerprint, waiting for the page to go quiet (500 ms with no change and the main document not loading), at most 3 seconds;
+ * when the tab has a DevTools session, requests issued by this action that are still in flight are awaited too, at most 5 seconds in total ([settle]); if they don't finish, the result records settled=false;
+ * a host name change is recorded in appSwitched; after typing the value is read back and compared as a whole with whitespace collapsed; password fields are not read (UNKNOWN).
+ * Numbering: snapshotId looks like w<tab>-<n>, the page script keeps a numbering table per snapshot id; when an element is gone, the unique match is found in the new tree by role, name and position.
+ * The tab is provided by [currentTab] (after the tab pool takes over, it is the current tab of the current task).
+ * When the current tab is borrowed (the one the user is looking at on a browser page, see [WebTabPool.attachExternal]): it is not on the web display, so screenshots draw this view directly;
+ * before screen reading, the user's pinch zoom is reset to the full page (numbering coordinates are computed on the full page); dwell does not nudge-scroll; opening a URL opens a new tab instead of replacing the user's page.
+ * Read scripts (web_evaluate_js, site commands) run read-only in the current tab's read world, one [ReadScriptRunner] per tab.
  */
 class WebScreen(
     internal val currentTab: () -> WebTab?,
@@ -682,16 +682,16 @@ class WebScreen(
     }
 
     /**
-     * 这个标签还没连过 DevTools(页面弹出的窗口、内存回收后重新加载的、从浏览器页借来或收下的):先连上、等页面安静,再读、再操作。
-     * 页面在连上之前已按退路加载过时,第一次连上会为换成桌面版(或选定的语言)重新加载一次;不先等完,
-     * 读到的编号、发出的点击就落在正在重新加载的页面上(点击落空)。连不上(这台手机没有 DevTools)立刻返回。
+     * This tab has not connected to DevTools yet (a window popped up by the page, reloaded after memory reclaim, borrowed or received from a browser page): connect first, wait for the page to settle, then read, then act.
+     * If the page already loaded via the fallback before connecting, the first connection reloads it once to switch to desktop mode (or the chosen language); without waiting for that to finish,
+     * the indices read and the clicks sent land on a page that is reloading (clicks miss). If it cannot connect (this phone has no DevTools), return immediately.
      */
     internal suspend fun attachFirst(tab: WebTab) {
         if (tab.devtools.targetId(tab) != null) return
         if (tab.devtools.awaitSession(tab) != null && !tab.crashed && !tab.destroyed) settle(tab)
     }
 
-    /** 本任务此刻的标签;不是任务的网页端口(没有标签池)为 null。 */
+    /** The tabs of this task right now; null for a web port that is not a task (no tab pool). */
     internal suspend fun tabsNow(): List<TabInfo>? {
         val p = pool ?: return null
         val t = taskId ?: return null

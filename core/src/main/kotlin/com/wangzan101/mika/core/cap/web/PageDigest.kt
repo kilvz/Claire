@@ -104,7 +104,7 @@ object PageDigest {
 
     /** When these words appear in the sign-in box, the title or a dialog, and a password field exists, signing in first is required. Whitespace is removed and case ignored when comparing. */
     private val SIGN_IN_WORDS = listOf("登录", "登入", "登陆", "signin", "login", "logon", "账号", "帐号", "密码", "password")
-    /** 其余语言里「登录」「密码」的说法(词库 [UiWords]),按整词认。 */
+    /** How other languages say "sign in" and "password" (word list [UiWords]), matched as whole words. */
     private val SIGN_IN_BEYOND = UiWords.beyond(UiWord.SIGN_IN) + UiWords.beyond(UiWord.PASSWORD)
 
     /** Parameters for the page script's digest (candidate block thresholds). */

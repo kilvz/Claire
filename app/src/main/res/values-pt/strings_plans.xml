@@ -118,8 +118,8 @@
         <item quantity="other">%1$d itens para resolver</item>
     </plurals>
     <string name="settings_permissions">Permissões</string>
-    <string name="perm_intro">Permissões do sistema que o Mika precisa manter ativas. Com o assistente integrado conectado, o Mika ativa sozinho as que puder.</string>
-    <string name="perm_group_work">O Mika precisa delas para trabalhar</string>
+    <string name="perm_intro">Permissões do sistema que o Claire precisa manter ativas. Com o assistente integrado conectado, o Claire ativa sozinho as que puder.</string>
+    <string name="perm_group_work">O Claire precisa delas para trabalhar</string>
     <string name="perm_group_features">Usadas por recursos</string>
     <string name="perm_a11y_sub">Ver a tela e tocar para operar este telefone</string>
     <string name="perm_notifications">Notificações</string>

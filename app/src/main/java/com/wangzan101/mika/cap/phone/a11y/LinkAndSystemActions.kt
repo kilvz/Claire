@@ -85,8 +85,8 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
     }
 
     /**
-     * Perform a system action via standard Android intents (see [SystemIntents]). First check who handles it on Mika's side (capability check, no display needed): none means not_supported;
-     * when there are several, pick one directly via [SystemIntents.choose]. Then hand it to the built-in helper to launch onto Mika's display (creating it on first use), watching the main screen before and after as usual.
+     * Perform a system action via standard Android intents (see [SystemIntents]). First check who handles it on Claire's side (capability check, no display needed): none means not_supported;
+     * when there are several, pick one directly via [SystemIntents.choose]. Then hand it to the built-in helper to launch onto Claire's display (creating it on first use), watching the main screen before and after as usual.
      * Alarms and timers should be set silently: afterwards read the system's next alarm to verify; if the app did open a screen, report that as-is. Alarm lists and new calendar events wait for that app to reach the top.
      */
     suspend fun systemAction(action: SystemAction): SystemActionResult = withContext(Dispatchers.IO) {
@@ -113,7 +113,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             val beforeTree = treeHash()
             val startedAt = System.nanoTime()
             val w = spill.armSpillWatch()
-            // The handling screen may need a permission shell lacks (setting an alarm): prepare a version launched as Mika
+            // The handling screen may need a permission shell lacks (setting an alarm): prepare a version launched as Claire
             val asMika = PendingIntent.getActivity(a11y, SYSTEM_ACTION_REQUEST, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             // Silent ones (alarms, timers) do not open a screen, so do not mute them: the clock must ring when it is due
             if (!action.silent) beforeOpen(pkg, null)

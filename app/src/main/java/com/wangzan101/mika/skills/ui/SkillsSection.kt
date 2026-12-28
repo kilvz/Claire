@@ -55,13 +55,13 @@ import com.wangzan101.mika.memory.ui.SkillRow
 import com.wangzan101.mika.memory.ui.SkillsUi
 
 /**
- * 技能页的内容:我的技能(每个技能一个开关,点开有全文、编辑、分享、查更新、恢复上一版、删除),卡片最后一行「导入技能」。
- * Mika 自己起草的技能直接进来试用,不等确认。
+ * Content of the skills page: My Skills (one switch per skill; tapping opens the full text, edit, share, check for updates, restore previous version, delete), with "Import skill" as the last row of the card.
+ * Skills drafted by Claire itself come in for trial directly, without waiting for confirmation.
  */
 @Composable
 internal fun SkillsSection(
     vm: MemoryViewModel, ui: SkillsUi, onImport: () -> Unit = {},
-    /** 打开「教 Mika」(和侧栏同一个教学页);为空时不显示这一行。 */
+    /** Opens "Teach Claire" (the same teaching page as the sidebar); hidden when null. */
     onTeach: (() -> Unit)? = null,
 ) {
     var viewing by remember { mutableStateOf<String?>(null) }
@@ -87,7 +87,7 @@ internal fun SkillsSection(
                 SkillBody(s, expanded = viewing == s.id)
             }
         }
-        // 得到技能的两种办法放在一起:自己教一遍,或者导入现成的
+        // The two ways to get a skill sit together: teach one yourself, or import an existing one
         onTeach?.let {
             ListRow(MikaIcons.Hand, stringResource(R.string.teach_title), stringResource(R.string.skills_teach_sub),
                 onClick = it, modifier = Modifier.testTag("skills-teach")) { RowChevron() }
@@ -102,7 +102,7 @@ internal fun SkillsSection(
             listOfNotNull(
                 SheetAction(if (viewing == s.id) stringResource(R.string.skills_hide_full) else stringResource(R.string.skills_view_full)) { toggle(s.id) },
                 SheetAction(stringResource(R.string.skills_edit_full)) { editingSkill = s },
-                // 原样导入的技能带着附件,分享成 zip;Mika 自己的技能只有文字,分享全文
+                // Skills imported as-is carry attachments and are shared as a zip; Claire's own skills are text only, so share the full text
                 SheetAction(stringResource(R.string.share)) {
                     if (!s.standard) {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain")

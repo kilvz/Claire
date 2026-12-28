@@ -13,13 +13,13 @@ internal sealed interface MediaTest {
     data class Failed(val reason: String) : MediaTest
 }
 
-/** 每个选择（含服务商、模型、协议）单独记录。切走再切回时，已有的付费请求可能仍在进行。 */
+/** Each choice (including provider, model, protocol) is recorded separately. When switching away and back, an existing paid request may still be in flight. */
 internal class MediaTrials<C : Any>(private val scope: CoroutineScope) {
     private val results = MutableStateFlow<Map<C, MediaTest>>(emptyMap())
     val states = results.asStateFlow()
 
     fun start(choice: C, generate: suspend () -> MediaTest) {
-        // 在启动协程前占位，避免连续点击提交两次。
+        // Reserve the slot before launching the coroutine to avoid submitting twice on rapid taps.
         results.update { current ->
             if (current[choice] == MediaTest.Running) return
             current + (choice to MediaTest.Running)

@@ -1,16 +1,16 @@
 package com.wangzan101.mika.diag
 
 /**
- * 冷启动度量:[com.wangzan101.mika.MikaApp.onCreate] 主线程上的每一步记一次耗时,结束时留一份 [StartupReport]
- * 给诊断信息(总耗时和最慢的几步)。只量不改:哪一步该挪到后台,等有了真机上的数据再定。
+ * Cold start measurement: record the time of each step on the main thread in [com.wangzan101.mika.MikaApp.onCreate], and leave a [StartupReport] at the end
+ * for diagnostics (total time and the slowest steps). Measure only, don't change: which step should move to the background is decided once we have real-device data.
  *
- * [nanoTime] 是计时用的时钟,测试换成可控的。
+ * [nanoTime] is the clock used for timing; tests swap in a controllable one.
  */
 class StartupTimer(private val nanoTime: () -> Long = System::nanoTime) {
     private val began = nanoTime()
     private val steps = mutableListOf<StartupReport.Step>()
 
-    /** 量一步;出错照样记下耗时再抛。 */
+    /** Measure one step; on error still record the time, then rethrow. */
     fun <T> step(name: String, block: () -> T): T {
         val start = nanoTime()
         try {
@@ -20,19 +20,19 @@ class StartupTimer(private val nanoTime: () -> Long = System::nanoTime) {
         }
     }
 
-    /** 收尾:[sinceProcessStartMs] 是进程起来到现在的时长(拿不到为 null)。 */
+    /** Finish: [sinceProcessStartMs] is the time from process start until now (null if unavailable). */
     fun finish(sinceProcessStartMs: Long? = null): StartupReport =
         StartupReport((nanoTime() - began) / 1_000_000, sinceProcessStartMs, steps.toList())
 }
 
-/** 一次冷启动:onCreate 总耗时、进程起来到 onCreate 结束的时长、按先后的各步。 */
+/** One cold start: total onCreate time, time from process start to the end of onCreate, and the steps in order. */
 data class StartupReport(val onCreateMs: Long, val sinceProcessStartMs: Long?, val steps: List<Step>) {
     data class Step(val name: String, val ms: Long)
 
-    /** 最慢的 [n] 步,慢的在前。 */
+    /** The slowest [n] steps, slowest first. */
     fun slowest(n: Int = SLOWEST): List<Step> = steps.sortedByDescending { it.ms }.take(n)
 
-    /** 一行概要(进日志用)。 */
+    /** One-line summary (for logs). */
     fun summary(): String = "cold start: onCreate ${onCreateMs} ms" +
         (sinceProcessStartMs?.let { ", since process start $it ms" } ?: "") +
         "; slowest: " + slowest().joinToString { "${it.name} ${it.ms} ms" }
@@ -40,7 +40,7 @@ data class StartupReport(val onCreateMs: Long, val sinceProcessStartMs: Long?, v
     companion object {
         const val SLOWEST = 5
 
-        /** 这个进程的那一次;onCreate 走完之前为 null。 */
+        /** The one for this process; null until onCreate has finished. */
         @Volatile var last: StartupReport? = null
     }
 }

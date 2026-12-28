@@ -116,7 +116,7 @@ class AgentLoopTakeoverTest {
         assertFalse(r["ok"]!!.jsonPrimitive.boolean)
         assertEquals("skipped", r.s("outcome")); assertEquals("takeover_skipped", r.s("reason"))
         assertEquals("false", r.s("counts_as_failure")); assertEquals(UserExchange.NO_HANDBACK_NOTE, r.s("note"))
-        assertTrue(l.tools.evidence(fresh = false).takeovers.single(), "hand_to_user(payment) 接管被跳过" in l.tools.evidence(fresh = false).takeovers.single())
+        assertTrue(l.tools.evidence(fresh = false).takeovers.single(), "hand_to_user(payment) takeover skipped" in l.tools.evidence(fresh = false).takeovers.single())
     }
 
     @Test fun handBackWithRestoreFailureReturnsRecoverableToolError() = runTest {

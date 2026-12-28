@@ -85,7 +85,7 @@ internal fun ConversationEntry(
     showArchivedMark: Boolean = true,
     /** In lists that are not grouped by project (running/search/archived), mark the owning project with a small folder. */
     showProjectMark: Boolean = false,
-    /** 整行往右缩进;项目分组里的对话用 [ProjectRowIndent],和项目名对齐。浅灰底、勾选圈跟着一起缩。 */
+    /** Indents the whole row to the right; conversations in project groups use [ProjectRowIndent] to align with the project name. The light gray background and check circle shrink along with it. */
     indent: Dp = 0.dp,
 ) {
     val c = MikaTheme.colors
@@ -120,7 +120,7 @@ internal fun ConversationEntry(
                 )
                 .testTag("conversation-row")
                 .alpha(if (item.enabled || selectable) 1f else 0.45f)
-                // 单行正好 [DrawerRowHeight]:标题行高 22,上下各 7
+                // A single row is exactly [DrawerRowHeight]: title line height 22, 7 top and bottom
                 .padding(horizontal = DrawerRowInner, vertical = (DrawerRowHeight - 22.dp) / 2),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -231,7 +231,7 @@ internal fun RenameConversationDialog(title: String, onSave: (String) -> Unit, o
     )
 }
 
-/** 删对话确认框的第一句:项目里的对话用的是项目的共享工作区,删对话不删它,不说「里面的文件都会删掉」。 */
+/** First line of the delete-conversation confirmation: conversations in a project use the project's shared workspace, deleting the conversation doesn't delete it, so don't say "all files inside will be deleted". */
 internal fun deleteBodyRes(impact: DeleteImpact): Int =
     if (impact.sharedWorkspace) R.string.drawer_delete_body_project else R.string.drawer_delete_body
 
@@ -274,7 +274,7 @@ internal fun DeleteManyConversationsDialog(
 ) {
     val body = listOfNotNull(
         trPlural(R.plurals.drawer_delete_many_body, count, count),
-        // 选中的里有项目里的对话:它们的文件不随对话删,照实补一行
+        // The selection includes conversations from a project: their files aren't deleted with the conversation, so add a line saying so
         if (projectFilesKept) stringResource(R.string.drawer_delete_many_project_files_kept) else null,
         if (runningTasks > 0) trPlural(R.plurals.drawer_delete_many_running, runningTasks, runningTasks) else null,
         if (schedules > 0) trPlural(R.plurals.drawer_delete_many_schedules, schedules, schedules) else null,

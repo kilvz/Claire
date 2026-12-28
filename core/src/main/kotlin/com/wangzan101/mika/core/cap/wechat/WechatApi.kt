@@ -28,7 +28,7 @@ import kotlin.random.Random
 
 private const val DEFAULT_BASE_URL = "https://ilinkai.weixin.qq.com"
 
-/** 微信单条文字的切分上限:按 2000 字切,长回复分成几条发出。 */
+/** Split limit for a single WeChat text message: split at 2000 characters, sending long replies as several messages. */
 const val WECHAT_TEXT_MAX_CHARS = 2000
 private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 private val jsonBody = "application/json; charset=utf-8".toMediaType()
@@ -112,7 +112,7 @@ data class WechatUserContent(
     val text: String,
     val images: List<WechatImage>,
     val references: List<WechatReference>,
-    /**If you bring items other than text and pictures (voice, files, videos...): Mika cannot accept it, and the channel will reply that it does not support it.*/
+    /**If you bring items other than text and pictures (voice, files, videos...): Claire cannot accept it, and the channel will reply that it does not support it.*/
     val unsupported: Boolean = false,
 )
 
@@ -178,7 +178,7 @@ class WechatApiException(val code: Int, message: String) : IOException(message),
     override val failure get() = ChannelFailure.Rejected
 }
 
-/** HTTP 状态不对:401、403 是 token 被拒;其余不知道服务端收没收,算可重试。微信接口没有限流约定,不做限流重发。 */
+/** Bad HTTP status: 401 and 403 mean the token was rejected; otherwise we don't know whether the server accepted it, so treat it as retryable. The WeChat API has no rate-limit convention, so no rate-limit resend. */
 class WechatHttpException(val httpCode: Int) : IOException("WeChat HTTP $httpCode"), ChannelHttpError {
     override val failure get() =
         if (httpCode == 401 || httpCode == 403) ChannelFailure.CredentialRejected else ChannelFailure.Retryable
@@ -222,7 +222,7 @@ class WechatApi(
         return Request.Builder().url(endpoint(account.baseUrl, "getupdates")).headers(headers(account.token)).post(payload).build()
     }
 
-    /** 去掉 Markdown 标记后按 [WECHAT_TEXT_MAX_CHARS] 分条;首条沿用 [clientId],后续加序号,重发时各条仍稳定去重。 */
+    /** Strip Markdown markup, then split into messages by [WECHAT_TEXT_MAX_CHARS]; the first keeps [clientId], later ones get a sequence number, so each stays stably deduplicated on resend. */
     fun sendText(account: WechatAccount, peerId: String, clientId: String, text: String, contextToken: String?) {
         val chunks = ChannelText.prepare(text, ChannelMarkup.Plain, WECHAT_TEXT_MAX_CHARS).ifEmpty { listOf(text) }
         chunks.forEachIndexed { i, chunk ->

@@ -43,12 +43,12 @@ fun PageScaffold(
     modifier: Modifier = Modifier,
     scrollState: ScrollState? = null,
     viewportModifier: Modifier = Modifier,
-    /** 顶栏右边的按钮(例如「编辑」)。 */
+    /** Buttons on the right of the top bar (e.g. "Edit"). */
     actions: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = scrollState ?: rememberScrollState()
-    // 带着位置重新进入组合(切页回来)时,首帧布局里晚一帧才出来的内容(读数据后才长出来的行、卡片)还没占位,
+    // When re-entering composition with a position (coming back from another page), content that only appears a frame late in the first layout (rows, cards that grow after reading data) has not taken up space yet,
     // so the maximum scroll offset is too small and the carried position gets clipped: wait for the offset to grow back, and if nobody moved it in the meantime, restore the original position.
     // Read the supplied position during composition: a LaunchedEffect coroutine runs only after dispatch, by which time the first layout may already have clipped it
     val wanted = remember(scroll) { scroll.value }

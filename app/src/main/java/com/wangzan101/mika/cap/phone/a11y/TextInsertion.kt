@@ -1,18 +1,18 @@
 package com.wangzan101.mika.cap.phone.a11y
 
 /**
- * 在光标处打字后整个输入框该是什么。[TextInput.typeField] 写的是整框的字并按整框读回核对,
- * 「接着打」(键盘语义,原有的字留着)先在这里算出打完后的整框文字,再交给它。
+ * What the whole field should be after typing at the caret. [TextInput.typeField] writes the whole field's text and verifies by reading the whole field back,
+ * so "continue typing" (keyboard semantics, keeping existing text) first computes the whole field text here, then hands it over.
  */
 internal object TextInsertion {
-    /** [text]:打完后整框的字;[caret]:打完后光标该在的位置;[atEnd]:光标就在末尾(整框写入后光标本来就落在末尾,不用再摆)。 */
+    /** [text]: the whole field text after typing; [caret]: where the caret should be after typing; [atEnd]: the caret is at the end (after a whole-field write the caret already lands at the end, no need to place it). */
     data class Planned(val text: String, val caret: Int) {
         val atEnd: Boolean get() = caret == text.length
     }
 
     /**
-     * 把 [typed] 打进 [before] 的选区 [selStart]..[selEnd](两个一样就是光标,选中了一段则替换那一段)。
-     * 读不到选区(-1)或选区超出文字范围时接在末尾。
+     * Types [typed] into the selection [selStart]..[selEnd] of [before] (equal values mean a caret; a selected range is replaced).
+     * If the selection can't be read (-1) or is out of the text's range, append at the end.
      */
     fun at(before: String, selStart: Int, selEnd: Int, typed: String): Planned {
         val from = minOf(selStart, selEnd)

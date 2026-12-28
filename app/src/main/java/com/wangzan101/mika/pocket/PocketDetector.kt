@@ -25,7 +25,7 @@ class PocketDetector {
     fun failed() { fired = false; since = -1 }
 
     companion object {
-        /** 遮挡且暗要连着这么久才算放进口袋。 */
+        /** Must stay covered and dark for this long to count as pocketed. */
         const val SETTLE_MS = 2000L
     }
 }

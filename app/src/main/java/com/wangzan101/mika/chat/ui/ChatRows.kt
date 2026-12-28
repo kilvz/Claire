@@ -46,7 +46,7 @@ internal fun chatItemKeys(
             if (ex.files.isNotEmpty()) add("f$index")
             return@forEachIndexed
         }
-        // 没经前台直接开跑的一轮(见 [directTurnHead]):气泡、插话小字、任务卡片
+        // A turn that ran directly without going through the front desk (see [directTurnHead]): bubble, steer note, task card
         if (ex.goal.isNotEmpty()) add("u$index")
         ex.steers.filterNot { it.state == SteerState.Withdrawn }.forEach { note -> add("m$index-${note.id}") }
         if (directCardShown(ex)) add("s$index")
@@ -82,13 +82,13 @@ internal fun chatItemCount(
 ): Int = chatItemKeys(exchanges, kept, phoneSetupRow, hasBlocked, calls, needs, desk).size
 
 /**
- * 前台派出的每件事的卡片挂在哪一轮下面:挂在第一次派出它的那一轮([Exchange.deskCards]),前台名单上还有它([views])才画。
- * 同一件只挂一次(行 key 不能重复)。
+ * Which turn each front-desk-dispatched item's card hangs under: the turn that first dispatched it ([Exchange.deskCards]), drawn only if it is still on the front desk list ([views]).
+ * Each item hangs only once (row keys must not repeat).
  */
 internal class DeskCards private constructor(private val byTurn: Map<Int, List<DeskTaskView>>) {
     fun at(turn: Int): List<DeskTaskView> = byTurn[turn].orEmpty()
 
-    /** 有卡片的那几件的编号。 */
+    /** IDs of the items that have cards. */
     val carded: Set<String> = byTurn.values.flatten().mapTo(HashSet()) { it.taskId }
 
     companion object {
@@ -109,10 +109,10 @@ internal class DeskCards private constructor(private val byTurn: Map<Int, List<D
     }
 }
 
-/** 前台派出的任务 [taskId] 在发起它那一轮下面的卡片的行 key。 */
+/** Row key of the card for the front-desk-dispatched task [taskId], under the turn that started it. */
 internal fun deskCardKey(taskId: String) = "dt-$taskId"
 
-/** 前台派出的任务 [taskId] 要你处理、又找不到发起它的那一轮时,对话末尾那张问题卡的行 key。 */
+/** Row key of the question card at the end of the conversation when the front-desk-dispatched task [taskId] needs you and the turn that started it cannot be found. */
 internal fun needCardKey(taskId: String) = "need-$taskId"
 
 /** Two consecutive turns this far apart get a time row between them. */

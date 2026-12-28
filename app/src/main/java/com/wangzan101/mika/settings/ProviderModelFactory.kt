@@ -34,14 +34,14 @@ import com.wangzan101.mika.settings.ProviderStore.Companion.get
 // Provider storage: builds callable models and fallback chains from roles, configs and model groups
 /**
  * The config this role actually uses; null when nothing is selected or the role is unused. The image-seeing flag is derived on the spot rather than read from whatever the stored listing data says:
- * 单独选作看图模型时总是 true;组成员和别的用途按 [ModelOptions.seesImages]——用户在这个模型上说过的为准,
+ * Always true when selected separately as the vision model; group members and other purposes follow [ModelOptions.seesImages] — whatever the user said about this model wins,
  * and when nothing was said but vision also uses this config (the same model is selected, or "use the main model"), it likewise counts as able to see, so a screenshot is attached directly instead of making a separate vision call.
  */
 fun ProviderStore.configFor(role: ModelRole): ProviderConfig? = configFor(role, _roles.value)
 
 /** Resolve the representative config from an effective role choice; conversation overrides are not written back to global roles. */
 internal fun ProviderStore.configFor(role: ModelRole, choices: RoleChoices): ProviderConfig? {
-    // 组按「排在最前的启用成员」给界面一个代表;真正的路由在 primaryModelFor 里按成员走
+    // A group gives the UI a representative via its "first enabled member"; real routing goes per member in primaryModelFor
     val id = choices.resolveConfig(role)
         ?: choices.resolveGroup(role)?.let(::group)?.enabledMembers?.firstOrNull()?.configId ?: return null
     val cfg = configById(id) ?: return null
@@ -62,7 +62,7 @@ fun ProviderStore.usableMainChoice(choice: ModelChoice?): ModelChoice? = when (c
 /**
  *The only coverage parsing entry shared by main model, SameAsMain, fallback and prompt metadata。
  *[mainEffort] is the main model thinking gear selected by the dialogue, replacing the global main model gear (the purpose of "use main model" follows it); null follows the global。
- * [effortCap] 再把每个用途最后的档位过一遍（如 AI 电话把较慢的档位压低）；没设档位的用途传进去是 null。
+ * [effortCap] then passes over each purpose's final gear once more (e.g. AI phone lowers the slower gears); purposes with no gear set pass null.
  */
 internal fun ProviderStore.effectiveRoles(
     mainOverride: ModelChoice? = null,
@@ -92,10 +92,10 @@ fun ProviderStore.untestedMainProvider(mainOverride: ModelChoice? = null): Provi
 }
 
 /**
- * 这个用途用的模型,自带这个用途的备援链和重试:App 里建可调用模型的唯一入口(主动能力走 [proactiveTargeted])。
- * 一次性的调用(通话摘要、小应用、教 Mika、应用分类……)直接拿它用:一时的故障(限流、5xx、网络)先在同一个模型上重试,
- * 放弃后换备援链上的下一个,规则和任务主循环同一套([RetryingChatModel])。没选、不用时为 null。
- * 自己管备援链和重试的(任务主循环、前台)用 [primaryModelFor],免得重试套两层。
+ * The model used by this purpose, with this purpose's fallback chain and retries built in: the only entry point in the app for building callable models (proactive capabilities go through [proactiveTargeted]).
+ * One-off calls (call summary, mini app, teach Claire, app classification...) use it directly: transient failures (rate limit, 5xx, network) are first retried on the same model,
+ * and after giving up it moves to the next in the fallback chain, same rules as the task main loop ([RetryingChatModel]). Null when nothing is selected or the role is unused.
+ * Places that manage their own fallback chain and retries (task main loop, front desk) use [primaryModelFor], to avoid retries nested two layers deep.
  */
 fun ProviderStore.modelFor(
     role: ModelRole,
@@ -108,8 +108,8 @@ fun ProviderStore.modelFor(
 }
 
 /**
- * 这个用途选的那一个模型本身,套好计量,不带备援和重试;没选、不用时为 null。用量记在 [role] 名下:「用主模型」的看图、轻量调用
- * 记作看图、轻量,服务商和模型是主模型那条配置的。只给自己组备援链、自己重试的地方用(任务快照、前台);别处用 [modelFor]。
+ * The single model selected for this purpose itself, with metering applied, without fallback or retries; null when nothing is selected or the role is unused. Usage is recorded under [role]: "use main model" vision and lightweight calls
+ * are recorded as vision, lightweight, with the provider and model from the main model's config. Only for places that build their own fallback chain and retry themselves (task snapshot, front desk); elsewhere use [modelFor].
  * When a model group is selected it returns a [GroupPool]: each member meters its own usage, and the group itself only handles selection and transfer.
  * [session] is the conversation this call belongs to (models built within one conversation all get the same one); for providers that declare a session header, every request carries it.
  */
@@ -133,8 +133,8 @@ fun ProviderStore.primaryModelFor(
 }
 
 /**
- * [primaryModelFor] 这个用途建出来的模型,一次请求最多等多久(毫秒):配置单独设了读超时的按它(慢速本地推理可调大,#295),
- * 没设的是全局默认;选了模型组时取启用成员里最长的(转移到哪个成员都等得起)。解析和 [primaryModelFor] 一样,建不出模型时为 null。
+ * How long (ms) a single request on the model built by [primaryModelFor] for this purpose may wait at most: if the config sets its own read timeout use that (slow local inference can raise it, #295),
+ * otherwise the global default; when a model group is selected, take the longest among enabled members (so waiting works whichever member it transfers to). Resolution is the same as [primaryModelFor]; null when no model can be built.
  */
 fun ProviderStore.readTimeoutMsFor(role: ModelRole): Long? {
     val choices = effectiveRoles()
@@ -186,7 +186,7 @@ internal fun ProviderStore.memberReasoningEffort(cfg: ProviderConfig, p: Provide
 /** The config [configId] itself (without deriving the image-seeing flag for a role); null when it does not exist. */
 fun ProviderStore.configById(configId: String): ProviderConfig? = _configs.value.firstOrNull { it.id == configId }
 
-/** 只有直接承担看图请求的单模型强制看图。选组时仍逐个判断成员,以便路由跳过不能看图的模型。 */
+/** Only a single model directly handling vision requests forces vision. When selecting a group, members are still judged one by one so routing can skip models that cannot see images. */
 internal fun ProviderConfig.withEffectiveVision(
     provider: Provider?, visionConfigId: String? = null, forceVision: Boolean = false,
 ): ProviderConfig {
@@ -231,7 +231,7 @@ fun ProviderStore.modelForRoleConfig(
 }
 
 /**
- * 按指定角色的备援链顺序返回备援模型。
+ * Returns fallback models in the fallback chain order of the specified role.
  * Slots whose config is gone or that cannot be built are skipped; a shorter chain still works.
  */
 fun ProviderStore.fallbackChain(
@@ -252,7 +252,7 @@ fun ProviderStore.fallbackChain(
     return models
 }
 
-/** 按 [RoleChoices.mainFallbacks] 的顺序返回备援模型。 */
+/** Returns fallback models in the order of [RoleChoices.mainFallbacks]. */
 fun ProviderStore.mainFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
@@ -359,5 +359,7 @@ private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint
         ProviderConfig.Kind.Xai ->
             ResponsesModel(baseUrl, accountTokensFor(cfg.providerId), cfg.model, caps, http, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, accountLogin = XAI_ACCOUNT, promptCacheKey = setup.promptCacheKey)
+        // adapterFor already resolved OpenCode Go to one of the protocols above
+        ProviderConfig.Kind.OpenCodeGo -> throw IllegalStateException("OpenCode Go must resolve to a protocol adapter")
     }
 }

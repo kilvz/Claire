@@ -2,9 +2,9 @@
 
 > Using Claire from a computer? Start with [Use Claire from a computer](computer.md): how to choose between CLI + Skill and MCP, and how to connect.
 
-> 从电脑使用 Mika，先看[从电脑使用 Mika](computer.md)：怎么在 CLI + Skill 和 MCP 之间选、怎么连。
+> Using Claire from a computer? Start with [Use Claire from a computer](computer.md): how to choose between CLI + Skill and MCP, and how to connect.
 
-CLI 调用手机上的普通 HTTP 任务 API,直接开任务、查状态;这套接口目前冻结(不加新功能)。MCP 不走这条路:经 MCP 是像用户一样跟 Mika 说话,话交给对话的前台,见[电脑连接(MCP)](mcp.md)。CLI 不需要 MCP SDK、握手、工具发现或 MCP 客户端配置。Skill 告诉电脑 Agent 怎样使用 CLI、处理追问和报告真实结果;手机上的 Mika 仍负责规划和执行。
+The CLI calls the phone's plain HTTP task API to start tasks and check status directly; this interface is currently frozen (no new features). MCP does not go this way: through MCP you talk to Claire like a user, and the message goes to the conversation's front desk — see [Computer connection (MCP)](mcp.md). The CLI does not need an MCP SDK, handshake, tool discovery or MCP client configuration. The Skill tells the computer agent how to use the CLI, handle follow-up questions and report real results; Claire on the phone is still responsible for planning and execution.
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ You may omit `--device` when exactly one device is online; the existing ANDROID_
 
 Each invocation reads the current token, port and boot number, allocates its own temporary `adb forward tcp:0` mapping, then removes only that mapping. Tokens stay in process memory; bootstrap output is captured instead of printed. Exiting the CLI leaves the phone service and ongoing tasks running.
 
-同一台手机并排装了调试版时，可以用 `mika connect --package com.wangzan101.mika.dev` 连接。它是连接选项，每个走 ADB 的子命令都接受，后续命令继续指定同一个包名即可。省略 `--package` 时连接 `com.wangzan101.mika`。如果两个版本都开启电脑连接，请为它们设置不同的监听端口。`--package` 用于 ADB 连接，不能与 `--url` 同用。
+When a debug build is installed side by side on the same phone, you can connect with `mika connect --package com.wangzan101.mika.dev`. It is a connection option accepted by every subcommand that goes through ADB; just keep specifying the same package name for subsequent commands. When `--package` is omitted, it connects to `com.wangzan101.mika`. If both versions have computer access enabled, set different listening ports for them. `--package` is for ADB connections and cannot be used together with `--url`.
 
 The CLI handles forwarding; you do not need the MCP instructions for manually forwarding a fixed port. After reconnecting the cable, make sure the same phone is back in ADB. After a phone reboot or turning off computer access, run `connect` again.
 
@@ -52,7 +52,7 @@ mika --adb-server-port 5038 devices --json
 mika --adb-server-port 5038 connect --device SERIAL --json
 ```
 
-它和 `--device` 一样是连接选项,每个子命令都接受。这是电脑上 ADB 服务器的端口,与手机上 Mika 的监听端口无关,也不能与 `--url` 同用。不指定时沿用 adb 自己的选择(包括 `ANDROID_ADB_SERVER_PORT` 环境变量)。换了服务器端口后,无线 ADB 设备要在这个服务器上重新 `adb -P 5038 connect`。有的手机拔插 USB 时会重启 `adbd`,由 USB 启动的手机助手会随之退出;在 Mika 里完成无线调试配对后,手机端会自己重新拉起助手。
+Like `--device`, it is a connection option accepted by every subcommand. This is the port of the ADB server on the computer, unrelated to Claire's listening port on the phone, and it cannot be used together with `--url`. When not specified, adb's own choice is used (including the `ANDROID_ADB_SERVER_PORT` environment variable). After changing the server port, wireless ADB devices must be reconnected on that server with `adb -P 5038 connect`. Some phones restart `adbd` when the USB cable is plugged or unplugged, and the phone-side helper started over USB exits with it; after completing wireless debugging pairing in Claire, the phone restarts the helper on its own.
 
 Alternatively, use a LAN/private-network connection explicitly enabled in the phone's settings:
 
@@ -105,11 +105,11 @@ Queued, paused, question-waiting, phone-handoff and terminal tasks reject steeri
 
 `export` pulls the redacted on-disk record for a task id or run id (the same `run.json` and `events.jsonl` as the phone's process view, redacted again). The default is one JSON object with `exportFormat` 1. The header maps `task_id`, `conversation_id` and run_id, and `events` is an array. `partial: true` means the run is still in progress and the events are what has been written so far. `--events` prints the header as the first line and then one event per line. Screenshot files are omitted; `media` events keep only the id and step. An unknown id fails with an explicit error. Runs started on the phone itself are not exported. Older APKs without the run_export capability ask you to update.
 
-导出只写到标准输出，没有 `--output` 参数，要存成文件请重定向，例如 `mika task export RUN_ID --events > run.jsonl`。加了 `--events` 时输出原样的 NDJSON，`--json` 不起作用，换行固定为 LF（Windows 上也一样）。CLI 最多读 32 MiB，超过时报 `export_too_large`。手机声明 `run_export_chunks` 时，CLI 按块拉取（每块最多 512 KiB）再拼起来，所以局域网、USB 和中继三种连接都能导出超过 1 MiB 的记录；任务还在跑、记录在拉取途中变了时会从头再拉，连续三次都在变则报 `export_changed`，等任务结束再导。
+Export writes only to stdout; there is no `--output` option, so redirect to save it to a file, for example `mika task export RUN_ID --events > run.jsonl`. With `--events`, the output is raw NDJSON, `--json` has no effect, and line endings are fixed to LF (also on Windows). The CLI reads at most 32 MiB and reports `export_too_large` if exceeded. When the phone declares `run_export_chunks`, the CLI fetches in chunks (at most 512 KiB each) and reassembles them, so LAN, USB and relay connections can all export records larger than 1 MiB; if the task is still running and the record changes while being fetched, it fetches again from the start, and if it changes three times in a row it reports `export_changed` — wait for the task to finish and export again.
 
-`task list` 用 `--limit` 控制条数，范围 1–50，默认 10。还有更早的任务时结果带 `next_before`，把它传给 `--before` 取下一页。本机对话和运行记录的分页（`offset` / `limit`）只在下面的 HTTP 历史接口里提供，CLI 没有对应命令。
+`task list` uses `--limit` to control the number of entries, range 1–50, default 10. When there are older tasks, the result includes `next_before`; pass it to `--before` to get the next page. Pagination (`offset` / `limit`) for on-device conversations and run records is only provided in the HTTP history API below; the CLI has no corresponding command.
 
-`--json` 将成功结果和错误都作为单个 JSON 对象写入 stdout;默认输出缩进 JSON,错误写入 stderr。连接选项和 `--json` 可以写在命令前后。可用 `--request-timeout` 调整 HTTP 超时（1–120 秒，默认 15）;等待请求的读取预算至少是任务等待时间加 5 秒。`--adb` 指定 ADB 程序（默认 `adb`），`--version` 显示 CLI 版本。Mika 自己的 `--package`（指定 Mika 的应用 ID）不能用于 `devices` 和 `notification-doctor`；`notification-doctor` 的 `--package` 指要排查的 App。
+`--json` writes both successful results and errors as a single JSON object to stdout; by default it outputs indented JSON and writes errors to stderr. Connection options and `--json` can be placed before or after the command. Use `--request-timeout` to adjust the HTTP timeout (1–120 seconds, default 15); the read budget for a wait request is at least the task wait time plus 5 seconds. `--adb` specifies the ADB program (default `adb`), and `--version` shows the CLI version. Claire's own `--package` (which specifies Claire's app ID) cannot be used with `devices` and `notification-doctor`; `notification-doctor`'s `--package` refers to the app to diagnose.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -137,14 +137,14 @@ mika task download TASK_ID FILE_ID --output checked.csv
 
 Use the file ID, name, size and export digest in the task’s `files` field. The CLI stages the download in the destination directory and creates the requested file only after verification. An existing file is preserved. On macOS and Linux volumes without hard links, such as exFAT, it copies the verified file into an exclusively created destination. Check that file if the final local write is interrupted. Files can be downloaded while the phone retains the remote task ID. The original export remains in the phone’s Downloads after the task receipt expires. If a submission with attachments loses its receipt, look up the original request ID. The desk retries with the same upload IDs in their original order. Running the CLI again with local paths creates new upload IDs. If the original request was accepted, the phone returns 409 and you can retrieve the task by its original request ID.
 
-## 亮屏解锁、通话与小应用
+## Screen wake, unlock, calls and mini apps
 
-这些命令走 HTTP 接口上的手机工具（`PhoneTools`）。手机发现响应里有对应能力（`device_control`、`calls`、`miniapps`、`miniapp_import`）时才可用；手机不支持的项不会出现，CLI 会报缺哪项能力。亮屏和解锁还要手机 设置 › 手机操作 里的「亮屏和解锁」开着（默认开），关着时返回 `disabled`。
+These commands go through the phone tools (`PhoneTools`) on the HTTP interface. They are available only when the phone discovery response includes the corresponding capability (`device_control`, `calls`, `miniapps`, `miniapp_import`); items the phone does not support do not appear, and the CLI reports which capability is missing. Screen wake and unlock also require "Screen wake and unlock" to be on in the phone's Settings › Phone actions (on by default); when it is off, `disabled` is returned.
 
 ```bash
-mika device state --json                       # 只读设备状态
-mika device wake --json                        # 点亮屏幕
-mika device unlock --json                      # 用手机上保存的解锁凭据解锁
+mika device state --json                       # read-only device state
+mika device wake --json                        # turn on the screen
+mika device unlock --json                      # unlock using the unlock credentials saved on the phone
 mika call state --json
 mika call dial 10086 --sim-id 1 --task-file call-task.json --json
 mika call answer CALL_ID --json
@@ -156,11 +156,11 @@ mika miniapp open APP_ID [--file PATH] --json
 mika miniapp query APP_ID --action ACTION [--params '{"k":"v"}'] --json
 mika miniapp query APP_ID --sql "SELECT ..." --json
 mika miniapp run APP_ID ACTION [--params '{"k":"v"}'] --json
-mika miniapp save request.json --json          # 正文同 mika_miniapp_save 的参数
+mika miniapp save request.json --json          # body is the same as the parameters of mika_miniapp_save
 mika miniapp import app.mikaapp --json
 ```
 
-手机工具返回 `"ok": false` 时退出码为 1，结果里的 `message` 说明原因。
+When a phone tool returns `"ok": false`, the exit code is 1, and `message` in the result explains why.
 
 ## Browser task desk
 
@@ -179,29 +179,29 @@ All paths below are relative to `/api/v1` and use the same Bearer authentication
 | --- | --- |
 | GET root | API version, server version, capabilities and input limits. |
 | GET /device | Read-only device state; 503 if unavailable. |
-| POST /device/wake、/device/unlock | 空对象；亮屏 / 用手机上保存的凭据解锁。 |
-| GET /calls | 当前通话状态。 |
-| POST /calls/dial | `number`，可选 `sim_id`、`task`（通话任务说明）。 |
+| POST /device/wake, /device/unlock | Empty object; turn on the screen / unlock using the credentials saved on the phone. |
+| GET /calls | Current call state. |
+| POST /calls/dial | `number`, optional `sim_id`, `task` (call task description). |
 | POST /calls/answer、/calls/hangup | `call_id`。 |
-| POST /calls/takeover | 空对象；机主接管当前通话。 |
-| GET /miniapps、/miniapps/authoring | 小应用列表 / 编写说明。 |
-| POST /miniapps/open、/query、/run、/save、/import | 小应用的查看、查询、动作、保存和导入。 |
+| POST /calls/takeover | Empty object; the device owner takes over the current call. |
+| GET /miniapps, /miniapps/authoring | Mini app list / authoring guide. |
+| POST /miniapps/open, /query, /run, /save, /import | Viewing, querying, actions, saving and importing of mini apps. |
 | POST /uploads | Send `name` and byte count `size` to obtain a single-use `upload_id`. |
 | POST /uploads/ID | Send the next `offset` and Base64 `data` (up to 128 KiB raw). The phone acknowledges `next_offset`. |
 | POST /uploads/ID/discard | An empty object discards a pending upload. Unused IDs expire after 30 idle minutes. |
 | POST /tasks | A goal, optional conversation, request_id and an ordered attachments array of upload IDs. With a request ID, the returned task_id equals that ID. |
-| GET /tasks/ID/files/FILE_ID?offset=N | 返回本轮输出文件自该字节偏移起的一块数据，响应含 `offset`、Base64 的 `data`、文件总字节数 `size` 和下一块的 `next_offset`（读完为 null）。 |
-| GET /tasks?limit=10 | 最近远程任务;limit 范围 1–50。还有更早的任务时返回 `next_before`，作为下一页的 `before` 参数。 |
+| GET /tasks/ID/files/FILE_ID?offset=N | Returns one chunk of this turn's output file starting at that byte offset; the response contains `offset`, Base64 `data`, the file's total byte count `size`, and `next_offset` for the next chunk (null when finished). |
+| GET /tasks?limit=10 | Recent remote tasks; limit ranges from 1–50. When earlier tasks exist, `next_before` is returned, to be used as the `before` parameter for the next page. |
 | GET /tasks/ID | Current task state. |
-| GET /tasks/ID/export | 这一轮的脱敏运行记录，一个 JSON 对象。加 `?events=jsonl` 并在 Accept 里带 `application/x-ndjson` 时改为 NDJSON。只接受 `events` 和 `offset`。带 `offset=N` 时改为分块：返回该字节偏移起最多 512 KiB 的 Base64 `data`、整份字节数 `size`、`next_offset`（读完为 null）和整份的 `sha256`，按 `next_offset` 拉完拼接；`sha256` 前后不一致说明记录变了，从 0 重来。发现响应含 `run_export_chunks` 时可用。 |
-| POST /tasks/ID/wait | timeout_s 范围 1–50,默认 20;返回状态与 changed。 |
+| GET /tasks/ID/export | The redacted run record for this turn, as a single JSON object. With `?events=jsonl` and `application/x-ndjson` in Accept, it is returned as NDJSON instead. Only `events` and `offset` are accepted. With `offset=N` it switches to chunked mode: returns up to 512 KiB of Base64 `data` starting at that byte offset, the total byte count `size`, `next_offset` (null when finished) and the `sha256` of the whole record; fetch chunks following `next_offset` and concatenate them. If `sha256` differs between chunks, the record changed — restart from 0. Available when the discovery response includes `run_export_chunks`. |
+| POST /tasks/ID/wait | timeout_s ranges from 1–50, default 20; returns the state and changed. |
 | POST /tasks/ID/answer | text; returns task_id and accepted. |
 | POST /tasks/ID/steer | text; 202 with task_id, message_id and accepted. Only accepts running tasks. |
 | POST /tasks/ID/cancel | Empty object; 202 when accepted, 200 for an already-terminal task; returns accepted. |
 
-业务校验失败为 400,任务不存在为 404,当前状态不能回答为 409,任务服务拒绝启动为 503。认证、来源和限流策略与 `/mcp` 共用。任务控制接口只认电脑交来的任务。状态中有运行记录时额外返回 `"run_id"`，任务 ID 与运行 ID 各自保留。
+Business validation failures return 400, a missing task returns 404, answering in the current state returns 409, and the task service refusing to start returns 503. Authentication, origin and rate-limiting policies are shared with `/mcp`. The task control endpoints only accept tasks submitted by the computer. When the state has a run record, `"run_id"` is returned in addition; the task ID and run ID are kept separately.
 
-支持历史查询的手机在发现响应中报告 `history` 能力及 `"history_enabled"` 字段（新版手机始终为 `true`，留给旧版电脑端识别）。连上的电脑都可以用以下 GET 接口读取本机对话与运行记录，手机上不用另开。旧版手机关着「查看历史记录」时会返回 `403 history_disabled`；缺失的对话、运行或请求返回 404。
+Phones that support history queries report the `history` capability and a `"history_enabled"` field in the discovery response (always `true` on newer phones, kept for older desktop clients to recognize). Any connected computer can use the following GET endpoints to read the phone's conversations and run records; nothing needs to be enabled separately on the phone. Older phones with "View history" turned off return `403 history_disabled`; a missing conversation, run or request returns 404.
 
 | Path | Response |
 | --- | --- |

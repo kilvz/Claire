@@ -347,7 +347,7 @@
     <string name="recommendations_edit_list">Editar</string>
     <string name="drawer_nav_drag_hint">Toque longo para reordenar</string>
     <string name="drawer_update">Atualizar</string>
-    <string name="plus_no_attach">Este celular não pode enviar fotos nem arquivos: o ambiente de execução que o Mika usa para arquivos só funciona em celulares ARM de 64 bits.</string>
+    <string name="plus_no_attach">Este celular não pode enviar fotos nem arquivos: o ambiente de execução que o Claire usa para arquivos só funciona em celulares ARM de 64 bits.</string>
     <string name="chat_source_mcp">De um computador</string>
     <string name="chat_source_via">via %1$s</string>
     <string name="chat_source_channel">De um canal</string>

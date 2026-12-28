@@ -22,9 +22,9 @@ import com.wangzan101.mika.core.screen.uistate.action
 import com.wangzan101.mika.core.screen.uistate.withPortRef
 
 /**
- * 把工作区里的文件交给页面上的文件控件;要点文件控件,和点击一样判不可逆。
- * 做法是真实点一下、接住页面弹出的文件选择框,所以点的可以是文件输入框本身(role file),也可以是页面自己做的「选择文件」按钮
- * (常见写法把真正的输入框藏起来,读屏里没有它);点了没弹出选择框时端口报 upload_not_opened。
+ * Hand a file from the workspace to a file control on the page; it counts as tapping the file control, and like a click it is judged irreversible.
+ * The approach is to really tap it and catch the file picker the page pops up, so the tap can be on the file input itself (role file) or on a "choose file" button the page made itself
+ * (a common pattern hides the real input, so screen reading does not see it); if no picker pops up after the tap, the port reports upload_not_opened.
  */
 internal object Upload : WebTool {
     override val verb = Verb.Upload

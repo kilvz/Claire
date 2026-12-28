@@ -179,7 +179,7 @@ private fun CapsuleController.statusRun(v: CapsuleView.Shown): CardRun? {
 }
 
 /**
- *Common tasks (same as the dialog page): read it once before reading it. If the file is not yet available, use the built-in example to initialize it like the dialog page. The process has just been pulled up and Mika has not been opened yet.,
+ *Common tasks (same as the dialog page): read it once before reading it. If the file is not yet available, use the built-in example to initialize it like the dialog page. The process has just been pulled up and Claire has not been opened yet.,
  *You can also get the list of frequently used tasks by switching into the fixed four-frame bar. Return directly after reading return。
  */
 internal fun CapsuleController.savedTasks(): List<RecommendedTask> {
@@ -206,7 +206,7 @@ internal suspend fun CapsuleController.launchTarget(): CardView.Chat? {
  *Open a new conversation when a task is in progress. Do not interrupt or interrupt that matter. That matter will only be entered from the status.。
  *If you go to the card (status entry, question screen, typing, new conversation, frequently used tasks, the one that needs to be filled in first), just close it without releasing the animation: close the 180ms fan-shaped window and still press it on the card.,
  * The click on the overlap will be swallowed; the fan shape must be no longer on the screen before taking a screenshot. From the moment you click on these items until the card comes out, the capsule keeps getting out of the way ([launchCard])。
- *Those that go elsewhere (talking, direct messages, voice calls, teaching Mika, opening Mika, hiding) can be opened and closed as usual. Effect。
+ *Those that go elsewhere (talking, direct messages, voice calls, teaching Claire, opening Claire, hiding) can be opened and closed as usual. Effect。
  */
 internal fun CapsuleController.onArcItem(item: ArcItem) {
     if (!arcOpen || arcClosing) return
@@ -284,7 +284,7 @@ internal fun CapsuleController.startAskScreenRegionCapture() {
 }
 
 /**
- * Small application pinned in four grids: open its interface (start another task, separate from the Mika main interface)。
+ * Small application pinned in four grids: open its interface (start another task, separate from the Claire main interface)。
  *When the mini application has been deleted, the interface will prompt "no longer there" and close it.。
  */
 private fun CapsuleController.openMiniApp(id: String?) {
@@ -370,7 +370,7 @@ internal fun CapsuleController.showSaved(chat: CardView.Chat) {
 /**
  *Click on a common task (a row in the list, or the one that is changed into a fixed four-box): If there is nothing to be filled in, send it directly to [chat], the capsule will flash "Sent:...", and the list will be closed when it is open.;
  * The cards to be filled in are replaced with [FillCard]: each item to be filled in has an input box, the first one gets the focus and the keyboard pops up. Only after each item is filled in can it be sent ([sendFill])。
- *Mika is paused and does not send when teaching Mika. Tip 1 sentence。
+ *Claire is paused and does not send when teaching Claire. Tip 1 sentence。
  */
 internal fun CapsuleController.pickSaved(task: RecommendedTask, chat: CardView.Chat) {
     if (view == null) return

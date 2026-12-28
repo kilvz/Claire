@@ -136,7 +136,7 @@
     <string name="calls_closing_line">Se nos acaba el tiempo, así que lo dejamos aquí. Adiós.</string>
     <string name="calls_audio_probe_ready">La ruta de audio está lista</string>
     <string name="calls_audio_probe_unavailable">El asistente integrado no pudo detectar el audio de la llamada</string>
-    <string name="calls_audio_needs_shell">El audio de llamadas debe ejecutarse como shell, pero el asistente se está ejecutando como root. Inicia Shizuku con la depuración inalámbrica en lugar de root, o en Mika cambia Conexión a Depuración inalámbrica.</string>
+    <string name="calls_audio_needs_shell">El audio de llamadas debe ejecutarse como shell, pero el asistente se está ejecutando como root. Inicia Shizuku con la depuración inalámbrica en lugar de root, o en Claire cambia Conexión a Depuración inalámbrica.</string>
     <string name="calls_history_summary_updated">Resumen actualizado</string>
     <string name="calls_voice_briefing_left_foreground">Saliste de la pantalla, llamada no realizada</string>
     <string name="calls_voice_briefing_greeting">Cuéntame para qué es esta llamada, te escucho.</string>
@@ -157,9 +157,9 @@
     <string name="calls_audio_conflict_hint_xiaomi">En teléfonos Xiaomi, Redmi y POCO: en los ajustes de la app Teléfono, desactiva la grabación automática de llamadas y el asistente de llamadas con IA (llamadas de Xiao Ai).</string>
     <string name="calls_voice_openai_key">Clave API de OpenAI</string>
     <string name="calls_audio_check_title">¿Se oyeron ambas partes?</string>
-    <string name="calls_audio_check_text">En esa llamada con IA, ¿Mika y la otra persona se oyeron? El registro de la llamada muestra lo que se oyó.</string>
+    <string name="calls_audio_check_text">En esa llamada con IA, ¿Claire y la otra persona se oyeron? El registro de la llamada muestra lo que se oyó.</string>
     <string name="calls_audio_check_ok">Sí</string>
     <string name="calls_audio_check_bad">No</string>
     <string name="calls_audio_check_off">La respuesta automática está desactivada. Prueba otra vía en «%1$s» y vuelve a activarla.</string>
-    <string name="calls_audio_check_note">Tras la primera llamada con IA, Mika pregunta una vez si ambas partes se oyeron. Si no, la respuesta automática se desactiva.</string>
+    <string name="calls_audio_check_note">Tras la primera llamada con IA, Claire pregunta una vez si ambas partes se oyeron. Si no, la respuesta automática se desactiva.</string>
 </resources>

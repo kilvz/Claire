@@ -26,7 +26,7 @@ private const val INDEX_MIN_DESCRIPTION = 60
 /**
  *The index at the beginning of the task (write it once in the start context and do not change it in the middle):
  *App/site knowledge is searched according to the task text, and the original method is used (take the first 3 items together with the skills, leaving only the knowledge);
- *Skills are not selected, listed according to budget - built-in first, Mika's own personal skills second, plug-in skills, imported skills last, each by name, one line per copy (id, display name, description),
+ *Skills are not selected, listed according to budget - built-in first, Claire's own personal skills second, plug-in skills, imported skills last, each by name, one line per copy (id, display name, description),
  *Whether to use it and which copy to use depends on the model description. If you want to use it, use skill_read to read the full text.。
  *Budget ([budget]) only takes care of this first layer: the description is first truncated to [INDEX_DESCRIPTION_CHARS]; if it exceeds, it will be truncated proportionally; if it exceeds, it will be left in the above order.,
  *Write a sentence at the end. There are still a few that are not listed. Use skill_search to find them. The original text marked that imported skills that can only be called manually are not indexed.。
@@ -50,7 +50,7 @@ internal object GuideRecommender {
     fun budget(contextTokens: Int?): Int =
         contextTokens?.takeIf { it > 0 }?.let { (it * 0.02 * 3).toInt().coerceAtLeast(4000) } ?: INDEX_DEFAULT_BUDGET
 
-    /**Built-in > Mika's own personal skills > Plug-in skills > Imported skills.*/
+    /**Built-in > Claire's own personal skills > Plug-in skills > Imported skills.*/
     private fun rank(info: GuideInfo): Int = when {
         info.kind == KnowledgeIndex.SKILL -> 0
         info.kind == PERSONAL_KIND && !info.imported -> 1

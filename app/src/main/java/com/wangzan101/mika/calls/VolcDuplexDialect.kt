@@ -6,7 +6,7 @@ import java.util.UUID
 import kotlinx.serialization.json.JsonObject
 import okhttp3.Request
 
-/** 火山双工实时对话:建会话、配工具、静音、告别都有自己的帧,每一帧带会话的帧编号。 */
+/** Volcengine duplex realtime conversation: creating a session, configuring tools, muting and saying goodbye each have their own frame, and every frame carries the session's frame id. */
 internal class VolcDuplexDialect(private val config: RealtimeSessionConfig) : RealtimeDialect {
     override val capabilities get() = Companion.capabilities
     override val maxFrameChars get() = VolcRealtimeProtocol.MAX_FRAME_CHARS
@@ -22,9 +22,9 @@ internal class VolcDuplexDialect(private val config: RealtimeSessionConfig) : Re
     override fun resample(bytes: ByteArray, byteCount: Int): ByteArray? = null
     override fun audio(eventId: String, bytes: ByteArray, byteCount: Int) = VolcRealtimeProtocol.audio(eventId, bytes, byteCount)
     override fun speak(text: String, eventId: () -> String) = VolcRealtimeProtocol.greeting(eventId(), text)
-    /** 汇报和开场白同一种帧(speech_text_buffer 照念);帧编号就用汇报编号,服务端在回复的事件上带回来。 */
+    /** Reports use the same frame as the opening line (speech_text_buffer is read verbatim); the frame id is the report id, which the server returns on the reply events. */
     override fun notice(noticeId: String, text: String) = VolcRealtimeProtocol.greeting(noticeId, text)
-    // 能交给模型的文字只有照念的 speech_text_buffer,没有让模型接着回话、或只当背景的文字输入。
+    // The only text that can be given to the model is the verbatim speech_text_buffer; there is no text input that lets the model keep talking or that only serves as background.
     override fun cue(noticeId: String, text: String): List<String> = error("No cue input in this protocol")
     override fun context(text: String): String = error("No context input in this protocol")
     override fun mute(muted: Boolean, eventId: () -> String) = VolcRealtimeProtocol.mute(eventId(), muted)
@@ -47,7 +47,7 @@ internal class VolcDuplexDialect(private val config: RealtimeSessionConfig) : Re
     }
 
     override fun decode(type: String?, frame: JsonObject, responseId: String?, session: RealtimeReplySignals) {
-        // 回复的每个事件都带着触发它的那一帧的编号
+        // Every reply event carries the id of the frame that triggered it
         session.replyBound(frame.string("event_id"), responseId)
         if (type == VolcRealtimeProtocol.FUNCTION_CALL) session.functionCalls(frame, responseId)
     }
@@ -70,7 +70,7 @@ internal class VolcDuplexDialect(private val config: RealtimeSessionConfig) : Re
             return RealtimeDialect.Opening(request, VolcDuplexDialect(config))
         }
 
-        /** 一把钥匙的账号只带 X-Api-Key;应用编号 + 访问令牌的账号要带齐资源和应用标识。 */
+        /** An API-key account only sends X-Api-Key; an app id + access token account must send the resource and app identifiers as well. */
         private fun authorize(credentials: RealtimeCredentials, builder: Request.Builder) {
             if (!credentials.valid) throw RealtimeException(RealtimeException.Kind.AUTH)
             if (credentials.usesApiKey) builder.header("X-Api-Key", credentials.apiKey)

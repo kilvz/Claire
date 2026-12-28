@@ -30,7 +30,7 @@ object ProcRunner {
         "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
     )
 
-    /** Names of users and configurations that can be added to the sandbox environment: the format is legal and not those filled in by Mika himself.*/
+    /** Names of users and configurations that can be added to the sandbox environment: the format is legal and not those filled in by Claire himself.*/
     fun isAllowedEnvName(name: String): Boolean = ENV_NAME.matches(name) && name !in RESERVED_ENV
 
     /**

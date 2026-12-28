@@ -13,6 +13,12 @@ class ProviderKeySitesTest {
         assertEquals("https://aistudio.google.com/app/apikey", ProviderKeySites.forBaseUrl("https://generativelanguage.googleapis.com"))
         assertEquals("https://console.anthropic.com/settings/keys", ProviderKeySites.forBaseUrl("https://api.anthropic.com"))
         assertEquals("https://console.groq.com/keys", ProviderKeySites.forBaseUrl("https://api.groq.com/openai/v1"))
+        assertEquals("https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&title=AI+Gateway+API+Keys", ProviderKeySites.forBaseUrl("https://ai-gateway.vercel.sh/v1"))
+        assertEquals("https://tokenharbor.ai/dashboard/api-keys", ProviderKeySites.forBaseUrl("https://tokenharbor.ai/v1"))
+        assertEquals("https://opencode.ai/auth", ProviderKeySites.forBaseUrl("https://opencode.ai/inference/go/openai/v1"))
+        assertEquals("https://cloud.cerebras.ai/?tab=api-keys", ProviderKeySites.forBaseUrl("https://api.cerebras.ai/v1"))
+        assertEquals("https://api.together.ai/settings/api-keys", ProviderKeySites.forBaseUrl("https://api.together.xyz/v1"))
+        assertEquals("https://build.nvidia.com/settings/api-keys", ProviderKeySites.forBaseUrl("https://integrate.api.nvidia.com/v1"))
         assertEquals("https://www.orcarouter.ai/console/token", ProviderKeySites.forBaseUrl("https://api.orcarouter.ai/v1"))
     }
 
@@ -44,7 +50,7 @@ class ProviderKeySitesTest {
     @Test
     fun `every cloud provider preset resolves to a signup page`() {
         // Presets whose official key page is not confirmed yet: exempted explicitly; once confirmed, add the mapping and remove them from here
-        val unmapped = setOf("OpenCode Go")
+        val unmapped = emptySet<String>()
         // Self-hosted (local address) and custom (empty address) presets are not included; the mapping follows the preset list, so a missing entry fails
         val missing = ProviderPresets.all
             .filter { !it.selfHosted && it.baseUrl.isNotEmpty() }

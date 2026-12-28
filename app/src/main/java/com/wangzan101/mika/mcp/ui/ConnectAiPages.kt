@@ -71,49 +71,49 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
 /*
- * 「让 AI 用 Mika」各页。别的 AI 都经 MCP 连 Mika,路默认是远程连接(Tailscale),别的路(USB、Wi-Fi、自建网关)收在「其他连接方式」。
- * 一层一页:主页顶上一行是远程连接(就绪时一行,要处理时换成说明卡),下面「接一个新的 AI」「和 Mika 的对话」,
- * 再下面已接入的 AI 一个一行(名字后面的小标签是接入方式),点进去是它自己那页;最底下「其他连接方式」。
- * 这里只是展示和用户动作回调,连法、鉴权都在 McpRuntime,页面不碰。
+ * The "Let AI use Claire" pages. Other AIs connect to Claire via MCP; the default route is remote connection (Tailscale), other routes (USB, Wi-Fi, self-hosted gateway) are grouped under "Other connection methods".
+ * One level per page: the top line of the home page is remote connection (one line when ready, replaced by an explanation card when action is needed), below are "Connect a new AI" and "Conversations with Claire",
+ * then each connected AI on its own line (the small tag after the name is the connection method), tapping goes to its own page; at the bottom "Other connection methods".
+ * This is only display and user action callbacks; connection and auth live in McpRuntime, the page doesn't touch them.
  */
 
-/** 页内的几页;主页之外都从主页点进去,返回一层一层回来。 */
+/** The pages within; everything except home is entered from home, and back returns one level at a time. */
 internal enum class ConnectPage { Home, Remote, Ai, Conversations, Add, Other, Gateway, Cli }
 
-/** 一份只读的页面快照。 */
+/** A read-only snapshot of the page. */
 internal data class ConnectAiUi(
     val server: McpServerState,
     val usb: Boolean,
     val wifi: Boolean,
     val port: Int,
     val addresses: List<String> = emptyList(),
-    /** 下一次复制要发出去的令牌(复制连接说明、请求头、配置、命令行时才算数,复制完换一个)。 */
+    /** The token to hand out on the next copy (only counts when copying the connection instructions, header, config or command line; a new one is issued after copying). */
     val token: String? = null,
-    /** 远程用 Tailscale(这台手机带了它、没改用自建网关);否则远程是自建网关。 */
+    /** Remote uses Tailscale (this phone has it and hasn't switched to the self-hosted gateway); otherwise remote is the self-hosted gateway. */
     val tailscaleMode: Boolean = true,
-    /** 点过「登录 Tailscale」、还没退出。 */
+    /** "Log in to Tailscale" was tapped and it hasn't exited yet. */
     val tailscaleOn: Boolean = false,
     val tailscale: TailscaleNode.State = TailscaleNode.State.Off,
     val relayPaired: Boolean = false,
     val relayEnabled: Boolean = false,
     val relayState: RelayState = RelayState.Off,
-    /** 远程的公网地址(不带结尾斜杠),还没有时为空。 */
+    /** The remote public address (no trailing slash), empty when not yet available. */
     val publicBase: String? = null,
-    /** 经授权接入的 AI(网页版 AI 走授权码那一路)。 */
+    /** AIs connected via authorization (web AIs go through the authorization code route). */
     val clients: List<OAuthClientInfo> = emptyList(),
-    /** 凭令牌连进来过的 AI(MCP、命令行),最近用过的在前。 */
+    /** AIs that connected with a token (MCP, command line), most recently used first. */
     val tokenClients: List<TokenClientInfo> = emptyList(),
     val code: String = "",
-    /** 「和 Mika 的对话」有几段。 */
+    /** How many "Conversations with Claire" there are. */
     val conversations: Int = 0,
-    /** 接入的 AI 交来的对话(新的在前),单个 AI 那页按名字挑出它的。 */
+    /** Conversations submitted by connected AIs (newest first); the single AI page picks out its own by name. */
     val conversationList: List<ConversationSummary> = emptyList(),
-    /** 点开的是哪个 AI([ConnectedAi.key])。 */
+    /** Which AI was opened ([ConnectedAi.key]). */
     val selected: String? = null,
-    /** 「发一段话」复制的那段说明。 */
+    /** The instructions copied by "Send a message". */
     val prompt: String = "",
 ) {
-    /** 已接入的 AI:经授权码的和凭令牌的放一起,最近用过的在前。 */
+    /** Connected AIs: authorization-code ones and token ones together, most recently used first. */
     val ais: List<ConnectedAi> get() = (clients.map {
         ConnectedAi("oauth:${it.id}", it.name, RemoteTransport.Relay, ConnectHow.Code, it.host.takeIf { h -> h.isNotEmpty() }, it.approvedAt, it.lastUsedAt)
     } + tokenClients.map {
@@ -129,26 +129,26 @@ internal data class ConnectAiUi(
         }
         ConnectedAi("token:${it.id}", it.name, it.via, how, null, it.firstAt, it.lastAt)
     }).sortedByDescending { it.lastAt ?: it.firstAt }
-    /** 点开的那个 AI;已移除时为 null。 */
+    /** The opened AI; null when it has been removed. */
     val selectedAi: ConnectedAi? get() = selected?.let { k -> ais.firstOrNull { it.key == k } }
     val remoteOn: Boolean get() = if (tailscaleMode) tailscaleOn else relayPaired && relayEnabled
     val remoteReady: Boolean get() = remoteOn && (if (tailscaleMode) tailscale is TailscaleNode.State.Ready else relayState == RelayState.Online)
-    /** 远程就绪时别的 AI 连的地址。 */
+    /** The address other AIs connect to when remote is ready. */
     val remoteMcp: String? get() = publicBase?.takeIf { remoteReady }?.let { it.trimEnd('/') + "/mcp" }
     val local: Boolean get() = usb || wifi
     private val localFailure: String? get() = (server as? McpServerState.Failed)?.message?.takeIf { local }
-    /** 只在身边时的地址:USB 是本机回环(电脑上 adb forward 过来),Wi-Fi 是第一个本机地址。 */
+    /** The address when nearby only: USB is the local loopback (adb forward from the computer), Wi-Fi is the first local address. */
     val localMcp: String? get() = when {
         wifi -> addresses.firstOrNull()?.let { McpRuntime.url(it, port) }
         usb -> McpRuntime.url("127.0.0.1", port)
         else -> null
     }
-    /** 「填配置」用的地址:远程就绪用远程,否则开了 Wi-Fi 用本机地址;USB 要先在电脑上转端口,不给。 */
+    /** The address for "Fill config": remote when remote is ready, otherwise the local address if Wi-Fi is on; USB needs port forwarding on the computer first, so it isn't given. */
     val configUrl: String? get() = remoteMcp ?: if (wifi) addresses.firstOrNull()?.let { McpRuntime.url(it, port) } else null
-    /** 「发一段话」复制出去的说明里有没有地址:远程就绪时才有;没开远程时只有令牌(McpScreen 拼说明用的是同一个条件)。 */
+    /** Whether the instructions copied by "Send a message" include an address: only when remote is ready; with remote off there is only the token (McpScreen uses the same condition when building the instructions). */
     val setupMessageHasAddress: Boolean get() = remoteMcp != null
 
-    /** 主页顶上那张卡说什么。 */
+    /** What the card at the top of the home page says. */
     val hero: ConnectHero get() {
         val ts = tailscale
         return when {
@@ -167,34 +167,34 @@ internal data class ConnectAiUi(
     }
 }
 
-/** 怎么接进来的:授权码、复制的连接说明 / 请求头 / 配置 / 命令行令牌、以前共用的令牌、数据线。 */
+/** How it connected: authorization code, copied connection instructions / header / config / command-line token, previously shared token, USB cable. */
 internal enum class ConnectHow { Code, Message, Header, Config, Cli, Shared, Usb }
 
-/** 「已接入的 AI」里的一个。[key] 是 `oauth:编号` 或 `token:编号`;[name] 是它报的名字(凭令牌的没报时为空)。 */
+/** One entry in "Connected AIs". [key] is `oauth:id` or `token:id`; [name] is the name it reported (empty for token ones that didn't report one). */
 internal data class ConnectedAi(
     val key: String, val name: String, val via: RemoteTransport, val how: ConnectHow, val host: String?,
     val firstAt: Long, val lastAt: Long?,
 ) {
-    /** 经数据线的拔线就断,不在这移除;别的都能单个移除。 */
+    /** USB ones disconnect when unplugged and aren't removed here; others can be removed individually. */
     val removable: Boolean get() = how != ConnectHow.Usb
 }
 
 internal sealed interface ConnectHero {
-    /** 远程就绪;[user] 是 Tailscale 账号(用自建网关时为空)。 */
+    /** Remote is ready; [user] is the Tailscale account (empty when using the self-hosted gateway). */
     data class Ready(val address: String, val user: String?) : ConnectHero
     data object Starting : ConnectHero
     data class Login(val url: String) : ConnectHero
     data class Funnel(val user: String, val url: String) : ConnectHero
     data object TailscaleFailed : ConnectHero
-    /** 用自建网关、开着但还没连上。 */
+    /** Using the self-hosted gateway, enabled but not yet connected. */
     data class Gateway(val state: RelayState) : ConnectHero
-    /** 远程没开,只开了 USB 或 Wi-Fi;地址为空时还在开。 */
+    /** Remote is off, only USB or Wi-Fi is on; the address is empty while still starting. */
     data class Local(val address: String?) : ConnectHero
     data class LocalFailed(val message: String) : ConnectHero
     data object Off : ConnectHero
 }
 
-/** 页面上的用户动作。 */
+/** User actions on the page. */
 internal class ConnectActions(
     val go: (ConnectPage) -> Unit = {},
     val home: () -> Unit = {},
@@ -207,17 +207,17 @@ internal class ConnectActions(
     val wifi: (Boolean) -> Unit = {},
     val fixPort: () -> Unit = {},
     val copyConfig: () -> Unit = {},
-    /** 刚把带令牌的东西复制出去了:把那个令牌记下来([TokenClients] 的来源),换一个新的备着。 */
+    /** Just copied something containing a token: record that token (the source of [TokenClients]) and issue a new one to keep on hand. */
     val issue: (String) -> Unit = {},
     val newCode: () -> Unit = {},
     val openAi: (String) -> Unit = {},
-    /** 移除一个 AI([ConnectedAi.key])。 */
+    /** Remove an AI ([ConnectedAi.key]). */
     val removeAi: (String) -> Unit = {},
     val openConversation: ((String) -> Unit)? = null,
     val openDocs: () -> Unit = {},
 )
 
-/** 页标题。 */
+/** Page title. */
 @Composable
 internal fun ConnectPage.title(): String = stringResource(when (this) {
     ConnectPage.Home -> R.string.mcp_title
@@ -230,13 +230,13 @@ internal fun ConnectPage.title(): String = stringResource(when (this) {
     ConnectPage.Cli -> R.string.connect_cli
 })
 
-// ---- 主页 ----
+// ---- Home ----
 
 @Composable
 internal fun ColumnScope.ConnectHome(ui: ConnectAiUi, a: ConnectActions, busy: Boolean = false, now: Long = System.currentTimeMillis()) {
     Hero(ui, a, busy)
     val ais = ui.ais
-    // 还没开好(登录、开公网这几步)又没有 AI 时,整页只有上面那张引导卡
+    // Not set up yet (login, public network steps) and no AI: the whole page is just the guide card above
     val setup = ui.hero.let { it is ConnectHero.Off || it is ConnectHero.Login || it is ConnectHero.Funnel || it is ConnectHero.Starting }
     if (!setup || ais.isNotEmpty()) {
         Spacer(Modifier.height(4.dp))
@@ -274,13 +274,13 @@ internal fun ColumnScope.ConnectHome(ui: ConnectAiUi, a: ConnectActions, busy: B
     }
 }
 
-/** 多久以前:一分钟以内写「刚刚」,不写「0 分钟前」。 */
+/** How long ago: within a minute write "just now", not "0 minutes ago". */
 @Composable
 private fun ago(t: Long, now: Long): String =
     if (now - t < DateUtils.MINUTE_IN_MILLIS) stringResource(R.string.connect_just_now)
     else DateUtils.getRelativeTimeSpanString(t, now, DateUtils.MINUTE_IN_MILLIS).toString()
 
-/** 名字后面的小标签:经哪条路接进来的。 */
+/** Small tag after the name: which route it came in through. */
 @Composable
 private fun viaTag(via: RemoteTransport): String = when (via) {
     RemoteTransport.Relay -> stringResource(R.string.connect_tag_remote)
@@ -288,7 +288,7 @@ private fun viaTag(via: RemoteTransport): String = when (via) {
     RemoteTransport.Usb -> "USB"
 }
 
-/** 列表和单个 AI 那页的标题:经授权码的用它登记的名字,凭令牌的把报的名字换成人认得的写法,没报的写「没报名字的 AI」。 */
+/** Title for the list and single-AI pages: for code-authorized ones use the name it registered, for token ones turn the reported name into something human-readable, and for unnamed ones write "AI with no name". */
 @Composable
 internal fun aiLabel(ai: ConnectedAi): String = when {
     ai.how == ConnectHow.Code -> ai.name
@@ -302,7 +302,7 @@ private fun Hero(ui: ConnectAiUi, a: ConnectActions, busy: Boolean) {
     val open = if (ui.tailscaleMode) a.startTailscale else ({ a.go(ConnectPage.Gateway) })
     GroupCard(Modifier.testTag("connect-hero")) {
         when (h) {
-            // 就绪时只要一行:地址在「接一个新的 AI」里拿,账号、退出在点进去的那页
+            // When ready, just one row: the address is obtained in "Connect a new AI", account and sign-out are on the page you tap into
             is ConnectHero.Ready -> ListRow(MikaIcons.Globe, stringResource(R.string.mcp_relay_row), first = true, tone = TileTone.Ok,
                 onClick = { a.go(if (ui.tailscaleMode) ConnectPage.Remote else ConnectPage.Gateway) },
                 modifier = Modifier.testTag("connect-remote")) {
@@ -381,14 +381,14 @@ private fun Cancel(busy: Boolean, onCancel: () -> Unit) {
     }
 }
 
-/** 行右边的灰胶囊:点了做一件事(复制、换一个、去打开)。整个「让 AI 用 Mika」只用这一种按钮样子。 */
+/** Gray capsule on the right of a row: tapping it does one thing (copy, switch, open). The whole "Let AI use Claire" flow uses only this button style. */
 @Composable
 private fun Pill(text: String, onClick: () -> Unit, tag: String? = null, enabled: Boolean = true) {
     MikaButton(text, onClick, kind = ButtonKind.Tonal, size = ButtonSize.Small, enabled = enabled,
         modifier = if (tag != null) Modifier.testTag(tag) else Modifier)
 }
 
-/** 一行:可选的标题,下面一个等宽的值(地址、令牌),右边「复制」。 */
+/** One row: optional title, a monospace value below it (address, token), and "Copy" on the right. */
 @Composable
 private fun ValueRow(title: String?, value: String, copy: (String) -> Unit, shown: String = value, tag: String? = null,
                      copyTag: String? = tag?.let { "$it-action" }, enabled: Boolean = true, more: @Composable () -> Unit = {}) {
@@ -406,14 +406,14 @@ private fun ValueRow(title: String?, value: String, copy: (String) -> Unit, show
     }
 }
 
-/** 编号的一步:左边圆圈里的数,做什么,下面是要用的值,右边一个胶囊。不是第一步时上面一条从文字处开始的细线。 */
+/** A numbered step: the number in a circle on the left, what to do, the value to use below, and a capsule on the right. When not the first step, a thin line above starting at the text. */
 @Composable
 private fun StepRow(n: String?, title: String, first: Boolean = false, value: (@Composable () -> Unit)? = null, action: @Composable () -> Unit) {
     val c = MikaTheme.colors
     Column {
         if (!first) Box(Modifier.fillMaxWidth().padding(start = if (n != null) 48.dp else 16.dp).height(0.5.dp).background(c.hair))
         Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            // 没有序号时不留序号位:接法里要复制的几样不分先后
+            // No number slot when there is no number: the items to copy in the connection method are unordered
             if (n != null) Box(Modifier.padding(end = 12.dp).size(20.dp).border(1.dp, c.ink3.copy(alpha = 0.5f), CircleShape), contentAlignment = Alignment.Center) {
                 Text(n, style = MikaType.Hint.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold), color = c.ink2)
             }
@@ -434,7 +434,7 @@ private fun Mono(text: String, tag: String? = null) {
 
 private fun masked(token: String) = token.takeWhole(6) + "…" + token.takeLast(4)
 
-// ---- 远程连接(Tailscale) ----
+// ---- Remote connection (Tailscale) ----
 
 @Composable
 internal fun ColumnScope.ConnectRemote(ui: ConnectAiUi, a: ConnectActions, busy: Boolean = false) {
@@ -465,9 +465,9 @@ internal fun ColumnScope.ConnectRemote(ui: ConnectAiUi, a: ConnectActions, busy:
         dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } })
 }
 
-// ---- 一个 AI ----
+// ---- One AI ----
 
-/** 它是谁、怎么接的、交来的对话,最下面移除。用以前共用令牌的,移除会连着别的一起断开,先问一句。 */
+/** Who it is, how it is connected, the conversations it handed over, and remove at the bottom. For ones using the old shared token, removing also disconnects the others, so ask first. */
 @Composable
 internal fun ColumnScope.ConnectAiDetail(ui: ConnectAiUi, a: ConnectActions, now: Long = System.currentTimeMillis()) {
     val context = LocalContext.current
@@ -508,7 +508,7 @@ internal fun ColumnScope.ConnectAiDetail(ui: ConnectAiUi, a: ConnectActions, now
     }
     Spacer(Modifier.height(12.dp))
     if (ai.removable) {
-        // 用以前共用令牌的不止它一个时,先说清会一起断开
+        // When more than one uses the old shared token, explain first that they will disconnect together
         val sharing = if (ai.how == ConnectHow.Shared) ui.ais.filter { it.how == ConnectHow.Shared && it.key != ai.key } else emptyList()
         val label = aiLabel(ai)
         GroupCard {
@@ -527,16 +527,16 @@ internal fun ColumnScope.ConnectAiDetail(ui: ConnectAiUi, a: ConnectActions, now
     } else FooterNote(stringResource(R.string.connect_usb_unplug))
 }
 
-/** 这段对话是不是这个 AI 交来的:按它报的名字对(经授权码的按登记名);命令行开的对话(`mcp-` 开头)归「命令行」。 */
+/** Whether this conversation came from this AI: match by the name it reports (authorization-code ones by registered name); conversations opened from the command line (starting with `mcp-`) belong to "command line". */
 private fun ConversationSummary.belongsTo(ai: ConnectedAi): Boolean {
     val v = via?.takeIf { it.isNotBlank() }
     if (v == null) return ai.name == "mika-cli" && origin == ConversationSummary.Origin.Computer
     return if (ai.how == ConnectHow.Code) v == ai.name else ai.name.isNotEmpty() && TokenClients.normalize(v) == ai.name
 }
 
-// ---- 接一个新的 AI ----
+// ---- Connect a new AI ----
 
-/** 客户端报的名字换成人认得的写法;不认识的原样显示。 */
+/** Turn the name the client reports into a human-readable form; unknown ones are shown as-is. */
 @Composable
 private fun clientLabel(raw: String): String = when (raw.lowercase()) {
     "mika-cli" -> stringResource(R.string.connect_client_cli)
@@ -547,8 +547,8 @@ private fun clientLabel(raw: String): String = when (raw.lowercase()) {
 }
 
 /**
- * 接一个新的 AI:顶上一段话说能接哪些 AI,下面三种接法三选一(不按产品分:同一个 AI 往往几种都行),按用得多少排:
- * 填地址和令牌、只填网址加授权码、发一段连接说明。块与块之间写「或」,标题前是图标不是序号,读起来不是三步。
+ * Connect a new AI: a paragraph at the top says which AIs can be connected, below are three ways to pick from (not grouped by product: the same AI often supports several), ordered by how often they are used:
+ * Fill in address and token, just a URL plus authorization code, or send a connection note. Blocks are separated by "or", titles have icons instead of numbers, so it doesn't read as three steps.
  */
 @Composable
 internal fun ColumnScope.ConnectAdd(ui: ConnectAiUi, a: ConnectActions) {
@@ -596,17 +596,17 @@ internal fun ColumnScope.ConnectAdd(ui: ConnectAiUi, a: ConnectActions) {
     }
 }
 
-/** 两种接法之间的「或」:换一种接法,不是下一步。 */
+/** The "or" between two ways: switch to another way, not the next step. */
 @Composable
 private fun WayOr() {
     Text(stringResource(R.string.connect_or), Modifier.fillMaxWidth().padding(bottom = 8.dp), style = MikaType.Hint,
         color = MikaTheme.colors.ink3, textAlign = TextAlign.Center)
 }
 
-/** 别的 AI 填的请求头名:和 MCP 配置里的一样。 */
+/** The header name other AIs fill in: same as in the MCP config. */
 private const val HEADER = "Authorization"
 
-/** 「或者」:一段空白,一条中间写字的细线,下面是另一种用法,不像下一步。 */
+/** "Or": some blank space, a thin line with text in the middle, another usage below, so it doesn't look like the next step. */
 @Composable
 private fun OrSeparator(text: String) {
     val c = MikaTheme.colors
@@ -623,7 +623,7 @@ private fun NeedRemote(a: ConnectActions) {
     StepRow("!", stringResource(R.string.connect_need_remote), first = true) { Pill(stringResource(R.string.connect_go_open), a.home) }
 }
 
-/** 一种接法:图标和接法名(要你做什么),下面每样要复制的一行。 */
+/** One way: icon and way name (what you need to do), below it one line for each thing to copy. */
 @Composable
 private fun Way(icon: ImageVector, title: String, tag: String, content: @Composable ColumnScope.() -> Unit) {
     val c = MikaTheme.colors
@@ -637,7 +637,7 @@ private fun Way(icon: ImageVector, title: String, tag: String, content: @Composa
     }
 }
 
-// ---- 其他连接方式 ----
+// ---- Other connection methods ----
 
 @Composable
 internal fun ColumnScope.ConnectOther(ui: ConnectAiUi, a: ConnectActions) {
@@ -652,7 +652,7 @@ internal fun ColumnScope.ConnectOther(ui: ConnectAiUi, a: ConnectActions) {
                 Pill(stringResource(R.string.mcp_change_port), a.fixPort)
             }
         }
-        // 开了 Wi-Fi:本机地址列在开关下面,点一下复制
+        // Wi-Fi is on: local addresses are listed under the switch, tap to copy
         if (ui.wifi) {
             if (ui.addresses.isEmpty()) ListRow(MikaIcons.Link, stringResource(R.string.mcp_no_address))
             ui.addresses.forEach { address ->
@@ -675,7 +675,7 @@ internal fun ColumnScope.ConnectOther(ui: ConnectAiUi, a: ConnectActions) {
     }
 }
 
-// ---- 命令行和 Skill ----
+// ---- CLI and Skill ----
 
 @Composable
 internal fun ColumnScope.ConnectCli(ui: ConnectAiUi, a: ConnectActions) {

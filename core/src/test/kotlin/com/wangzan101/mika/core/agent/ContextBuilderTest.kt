@@ -222,7 +222,7 @@ class ContextBuilderTest {
         assertEquals(listOf(ContextKind.Memory, ContextKind.TaskSource, null, ContextKind.Channel), s.messages.map { ContextBuilder.kindOf(it) })
         val note = s.messages[1]
         assertTrue(text(note).startsWith("<context kind=\"task_source\""))
-        assertTrue(Trust.Mika.label in text(note))
+        assertTrue(Trust.Claire.label in text(note))
         assertEquals(Author.Mika, note.author)
         assertEquals("读包,没有包就自己判断", text(s.messages[2]))
         assertTrue(ContextKind.TaskSource.pinned)

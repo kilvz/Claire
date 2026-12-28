@@ -36,7 +36,7 @@
     <string name="wechat_rebind">再連携</string>
     <string name="wechat_unbind">連携解除</string>
     <string name="wechat_unbind_title">WeChat の連携を解除しますか？</string>
-    <string name="wechat_unbind_body">Mika は WeChat の新着メッセージの受信を停止し、このスマホに保存された連携情報を削除します。</string>
+    <string name="wechat_unbind_body">Claire は WeChat の新着メッセージの受信を停止し、このスマホに保存された連携情報を削除します。</string>
     <string name="wechat_capabilities">初版の機能</string>
     <string name="wechat_capability_text">個別チャットのテキスト・画像と実際のタスク</string>
     <string name="wechat_capability_replies">Claire からの質問、結果、通知</string>

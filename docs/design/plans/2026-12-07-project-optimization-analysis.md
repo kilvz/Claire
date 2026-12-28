@@ -1,4 +1,4 @@
-# Mika Project Analysis: Optimization Direction and Improvement Plan (2026-12-07)
+# Claire Project Analysis: Optimization Direction and Improvement Plan (2026-12-07)
 
 Scope: Only look at the incomplete, inadequate, and inadequate aspects of the project itself, excluding new functions and directions. Based on commit `b5139e0e3`(0.1.56).
 
@@ -38,7 +38,7 @@ The shortcomings are concentrated in four places: externally released packages a
 
 ### 1.1 Release package is not open R8
 
-- Evidence: There is no `minify`, `shrink`, or `proguard` in `app/build.gradle.kts`. The arm64 release package is 144,424,394 bytes, including dex 58.7MB (uncompressed storage), rootfs 60.7MB, sherpa 9.3MB, and resources.arsc 7.3MB. There are 46,228 classes in dex, and Mika has 23,563 classes.
+- Evidence: There is no `minify`, `shrink`, or `proguard` in `app/build.gradle.kts`. The arm64 release package is 144,424,394 bytes, including dex 58.7MB (uncompressed storage), rootfs 60.7MB, sherpa 9.3MB, and resources.arsc 7.3MB. There are 46,228 classes in dex, and Claire has 23,563 classes.
 - Impact: Download and in-app updates are both 144MB; Compose is not optimized for R8.
 - Method: `release` opens `isMinifyEnabled` and `isShrinkResources`, and adds `app/proguard-rules.pro` (kotlinx.serialization, protobuf-lite, Shizuku, AIDL, sherpa JNI, ML Kit). First, the real phone returns on the `perf` package. `assemblePerf` was added to CI's app job, and now CI does not compile release variants at all.
 - Workload: Medium. How much can be saved is speculation, dex is estimated to be reduced by more than half.
@@ -313,7 +313,7 @@ Data storage summary table:
 - **The page is not in the `ui/` subpackage**: three pages in `proactive/`, two in `export/`, 11 under the `teach/TeachChip.kt`, `capsule/` root; Screen files in `DiagnosticsSheet.kt`, `ToolLabels.kt`, `ui/terminal/` and `ui/viewer/` under the `ui/` root. The activity registered in the manifest does not move. Pure move, a PR. Small.
 - **`MikaRoot` single function 620 lines** (`A/ui/MainActivity.kt:533-1155`): The assembly of each Route is moved to its corresponding function package. middle.
 - **Set the home page to directly read and write storage, 59 callback parameters** (`A/settings/ui/SettingsScreen.kt`): extract status holding classes by group. middle.
-- **The "What Mika Knows" page comes with a set of cards and sub-page navigation** (`A/proactive/ProactiveLearnScreen.kt`): The lazy loading grouped cards are mentioned in `ui/components/`. Small to medium.
+- **The "What Claire Knows" page comes with a set of cards and sub-page navigation** (`A/proactive/ProactiveLearnScreen.kt`): The lazy loading grouped cards are mentioned in `ui/components/`. Small to medium.
 - **Export pop-up window single function line 445** (`A/export/ExportConversationDialog.kt:129-574`): Process extraction status holding class. Small to medium.
 - **Form text in editing is `remember`**: lost after process recycling (speculation). This category is unified into `rememberSaveable`. Small.
 - **8 time display hard-coded 24-hour format**: Make the format function of `A/task/ui/PlanTimeFormat.kt` globally shared. Small.
@@ -372,7 +372,7 @@ Channel function matrix:
 ### 6.6 Registration of model and voice
 
 - **Two sets of text and voice registration**: The same Key needs to be matched twice. The only bridge, `ProviderVoiceOffers.kt:21-36`, is hardcoded into three different hosts. Changed to data-driven: The voice manufacturer declares which text default host it corresponds to. This is the true root cause of #1118. middle.
-- **Inconsistent coverage of failed transfer**: The backup chain is only connected in the task and front desk; there are no one-time call points such as call summary, mini application, teaching Mika, and application classification. Let the return value of `modelFor` have its own backup chain. middle.
+- **Inconsistent coverage of failed transfer**: The backup chain is only connected in the task and front desk; there are no one-time call points such as call summary, mini application, teaching Claire, and application classification. Let the return value of `modelFor` have its own backup chain. middle.
 - **Real-time speech abstract semi-finished product**: The two dialects of Huoshan and OpenAI share `VolcRealtimeClient` and are distinguished by 34 `openAi` branches; there are two protocol enumerations. Split the event parsing of the OpenAI dialect into independent adaptation. Medium to large.
 - **Voice backup**: There is a backup chain for whole segment recognition and reading aloud, but not for streaming recognition and real-time calls.
 - **Special judgment based on model name prefix** (all in voice): `Transcriber.kt:159` (`gpt-transcribe`), `BailianProtocol.kt:40` (`qwen-audio`), `VendorStt.kt:141` (`qwen3-asr`), `VoiceVoices.kt:35` (`seed-tts-1`).

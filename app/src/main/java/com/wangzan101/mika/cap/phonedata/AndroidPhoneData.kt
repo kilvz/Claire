@@ -51,7 +51,7 @@ class AndroidPhoneData(
         } catch (e: CancellationException) {
             throw e
         } catch (e: SecurityException) {
-            // 授权可能刚被系统或用户收回(之前「补过了」的记录已过时):不信记录再补一次、再试一次;仍不行就如实报
+            // Permission may have just been revoked by the system or user (the earlier "already granted" record is stale): don't trust the record, grant again and retry; if it still fails, report honestly
             if (access == Access.None || !shell.ensure(access, recheck = true)) throw e
             ensureActive()
             block()
@@ -110,7 +110,7 @@ class AndroidPhoneData(
         device.mediaSource(id) ?: throw IllegalArgumentException("No media item $id; use an id from phone_data_read kind=media.")
     }
 
-    /** 内置助手连上时一次补齐([PhoneDataAutoGrant]):返回没授上的权限。 */
+    /** Grant everything at once when the built-in assistant connects ([PhoneDataAutoGrant]): returns the permissions that were not granted. */
     suspend fun grantAll(): List<String> = withContext(Dispatchers.IO) { shell.ensureAll() }
 
     /** The settings page shows: whether each group has full permissions.*/

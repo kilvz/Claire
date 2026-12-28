@@ -576,14 +576,14 @@ private fun CallHistoryItem(
 internal fun CallTranscriptText(line: CallTranscriptLine) {
     Column {
         val who = stringResource(callTranscriptSpeakerLabel(line.role))
-        // 每句带上时刻,看得出谁先谁后、隔了多久
+        // Each line carries a timestamp, so you can see who spoke first and how long apart
         val label = if (line.atMs > 0L) "$who  ${transcriptClock(line.atMs)}" else who
         Text(label, style = MaterialTheme.typography.labelMedium, color = MikaTheme.colors.ink3)
         Text(line.text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
-/** 原文每句的时刻,本机时区 HH:mm:ss。 */
+/** Timestamp of each original line, in local time zone HH:mm:ss. */
 internal fun transcriptClock(atMs: Long): String =
     java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(atMs))
 

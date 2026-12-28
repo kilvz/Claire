@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  *The "skip" button id of each App that is remembered on this phone (see [SplashMemory]) is stored in a small SharedPreferences of this machine.,
- *The key is the package name and the value is the newline separated id. Mika's screen shares a copy with the user's own screen; what has been read is retained in the memory and does not touch the disk when opening the app.disk。
+ *The key is the package name and the value is the newline separated id. Claire's screen shares a copy with the user's own screen; what has been read is retained in the memory and does not touch the disk when opening the app.disk。
  */
 internal class SplashButtons private constructor(context: Context) : SplashMemory {
     private val prefs = context.getSharedPreferences("splash_buttons", Context.MODE_PRIVATE)

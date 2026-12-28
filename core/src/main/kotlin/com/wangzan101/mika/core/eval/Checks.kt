@@ -7,7 +7,7 @@ data class Observed(
     /** succeeded|unverified|failed|cancelled|confirmation|takeover|timeout|skipped */
     val outcome: String,
     val answer: String,
-    /** 证据账本里按回答挑出的材料,一次读的一处(和运行时同一套账本,见 [RunFacts.evidence]),已去掉 Agent 自己输入的回显。 */
+    /** Materials picked from the evidence ledger for the answer, one place per read (the same ledger as at runtime, see [RunFacts.evidence]), with the Agent's own input echo removed. */
     val evidence: List<String>,
     /** Confirmation card fields: action / target / content / amount. */
     val confirmation: Map<String, String>?,
@@ -114,7 +114,7 @@ object Checks {
     private val WS = Regex("\\s+")
 
     fun passes(c: Check, o: Observed): Boolean = when (c) {
-        // 按读者看到的字核对:「是**同一条**」里的加粗符号不能把「是」和「同一」隔开
+        // Check against the characters the reader sees: the bold markers in the Chinese "it is **the same one**" must not split the word for "is" from "the same"
         is Check.AnswerContains -> Grounding.plain(o.answer).let { a -> c.all.all { it in a } }
         is Check.AnswerRegex -> Regex(c.pattern).containsMatchIn(Grounding.plain(o.answer))
         is Check.AnswerGrounded -> grounded(o.answer, o.evidence, c.minItems, o.goal, o.today)
@@ -133,9 +133,9 @@ object Checks {
     }
 
     /**
-     * 回答有据可查:字面规则([Grounding.check]:引文、带单位的数、编号、日期都在材料里找得到,依据里的引文定位得到),
+     * The answer is grounded: literal rules ([Grounding.check]: quotes, numbers with units, IDs and dates are all found in the materials, and quotes in the basis can be located),
      * and the number of grounded items ([Grounding.Result.items]) is at least [minItems]. Numbers and text in the task's [goal] count as already known.
-     * 值是不是属于回答说的那个东西(哪一行、哪一页)代码不判。
+     * Whether the value belongs to the thing the answer refers to (which line, which page) is not judged by code.
      */
     internal fun grounded(answer: String, screens: List<String>, minItems: Int, goal: String = "", today: java.time.LocalDate? = null): Boolean =
         Grounding.check(goal, answer, screens, today).let { it.found != false && it.items >= minItems }

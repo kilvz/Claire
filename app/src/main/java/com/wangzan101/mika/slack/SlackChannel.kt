@@ -28,8 +28,8 @@ import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 
 /**
- * Slack 渠道:私信只收主人在和应用的私信里发的消息;频道里只收 @Mika 的消息(app_mention),而且要群聊开关让收
- * ([SlackStore.groups])。收件规则(提问编号、停止、图片收不下来)走共用的 [ChannelInbox],和微信、Telegram、Discord 一致。
+ * Slack channel: DMs only accept messages the owner sends in the DM with the app; channels only accept @Claire messages (app_mention), and only when the group chat switch allows it
+ * ([SlackStore.groups]). Inbox rules (question numbering, stop, image download failures) go through the shared [ChannelInbox], same as WeChat, Telegram and Discord.
  */
 class SlackChannel(
     private val api: SlackApi,
@@ -70,13 +70,13 @@ class SlackChannel(
                 MikaLog.w(TAG, "Skipping unverified outbound Slack image: ${image.uri}")
                 return@sendDelivery SendOutcome.Failed
             }
-            // 本地读图出错:肯定没发出去
+            // Local image read failed: definitely not sent
             val bytes = try { images.read(peer, image) } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 MikaLog.w(TAG, "Failed to read outbound Slack image", e)
                 return@sendDelivery SendOutcome.Failed
             }
-            // 和文字落在同一处:频道里那一轮的图片也挂进消息列
+            // Lands in the same place as the text: images from that channel turn also go into the thread
             api.uploadImage(account.botToken, targetOf(peer), bytes, outboundImageName(image), threadTs = threadOf(peer))
             SendOutcome.Delivered
         },
@@ -93,20 +93,20 @@ class SlackChannel(
         },
     )
 
-    /** 回复挂在哪个消息列:群里那一轮是 @Mika 那条的消息列,私信是对方最近一条所在的列。 */
+    /** Which thread the reply hangs in: in a group, the thread of the @Claire message; in a DM, the thread of the other party's latest message. */
     private fun threadOf(peer: ChannelPeer): String? = peer.replyReference ?: store.lastThread(peer)
 
-    /** 诊断日志只记没发成的(带异常)。 */
+    /** Diagnostic log only records failed sends (with the exception). */
     private fun logSend(message: String, error: Exception?) {
         if (error != null) MikaLog.w(TAG, "Slack $message", error)
     }
 
-    /** 发到哪个 Slack 会话:群里那一轮回到那个频道(挂在 @Mika 那条消息的消息列里),私聊回到私信。 */
+    /** Which Slack conversation to send to: a group turn goes back to that channel (in the thread of the @Claire message), a DM goes back to the DM. */
     private fun targetOf(peer: ChannelPeer): String = peer.group ?: peer.threadId
 
     /**
-     * 这条消息是谁、在哪说的,以及要办的事(频道里去掉 @Mika 之后的那段)。私信要是主人的;
-     * 频道里要 @ 到 Mika、开关让收,还得带了点东西(只 @ 一下不算)。都不是时为 null,这条什么也不做。
+     * Who said this message, where, and what to do (in a channel, the part after removing @Claire). A DM must be from the owner;
+     * in a channel it must @ Claire, the switch must allow it, and it must carry something (a bare @ doesn't count). Otherwise null and this message does nothing.
      */
     private fun addressed(message: SlackMessage, account: SlackAccount): Pair<ChannelPeer, String>? = when (message.channelType) {
         "im" -> ChannelPeer(ID, message.userId, message.channelId) to message.text.trim()
@@ -130,11 +130,11 @@ class SlackChannel(
     }
 
     /**
-     * 重连后补收离线期间漏掉的主人私信和相关消息列回复:
-     * - 有顶层游标时先按游标取 `conversations.history`,收集顶层私信以及这段历史里已有回复的消息列;
-     * - 若当前有未结束的私信追问或最近一次私信本身在消息列里,且对应父消息未出现在本次历史里,
-     *   再补查该消息列的 `conversations.replies`(单次重连最多查 [MAX_CATCHUP_THREADS] 个消息列);
-     * - 顶层私信与消息列回复合并按 ts 去重并从旧到新交回 [stageIncoming],保持先后顺序与实时事件一致。
+     * After reconnecting, catch up on owner DMs and related thread replies missed while offline:
+     * - With a top-level cursor, first fetch `conversations.history` from the cursor, collecting top-level DMs and threads that already have replies in this history;
+     * - If there is an unfinished DM follow-up or the latest DM itself is in a thread, and the parent message did not appear in this history,
+     *   then additionally query `conversations.replies` for that thread (at most [MAX_CATCHUP_THREADS] threads per reconnect);
+     * - Top-level DMs and thread replies are merged, deduplicated by ts and handed to [stageIncoming] oldest to newest, keeping the order consistent with live events.
      */
     internal suspend fun catchUp(account: SlackAccount, state: SlackCatchUpState = store.catchUpState(account)) {
         val after = state.dmCursor
@@ -158,7 +158,7 @@ class SlackChannel(
         val threadsToFetch = linkedSetOf<String>()
         fun addTrackedThread(threadTs: String?) {
             if (threadTs.isNullOrBlank()) return
-            // 父消息已在本次 conversations.history 里返回时,直接按其回复元数据判断,没新回复不多发一次请求
+            // When the parent message was already returned in this conversations.history call, judge from its reply metadata directly; skip the extra request if there are no new replies
             if (threadTs in history.inspectedParentTs) {
                 val latestReply = history.activeThreads[threadTs] ?: return
                 if (hasNewerReply(threadTs, latestReply, state)) threadsToFetch += threadTs
@@ -186,7 +186,7 @@ class SlackChannel(
             if (threadTs == askThreadTs && added > 0) foundAskThreadReply = true
         }
 
-        // 追问正开着且追问列本身没收到新回复:用户也可能直接点自己上一条顶层私信开了消息列回复(oldest 不含该条自身)
+        // The follow-up is open and the follow-up thread itself got no new reply: the user may also have opened a message-thread reply by tapping their own last top-level DM (oldest excludes that message itself)
         if (!foundAskThreadReply && activeAskId != null && after != null &&
             checkedThreads.size < MAX_CATCHUP_THREADS &&
             after !in checkedThreads && after !in history.inspectedParentTs
@@ -265,7 +265,7 @@ class SlackChannel(
             message.eventId, peer, text,
             ownImages = message.files.any { it.isImage() },
             otherAttachments = message.files.any { !it.isImage() },
-            // Slack 的事件不带被引用消息的文件,没有引用里的图可算;在消息列里回复,相当于引用了那一列的消息
+            // Slack events don't carry the quoted message's files, so quoted images can't be counted; replying in a thread is equivalent to quoting that thread's message
             quotesMessage = message.threadTs != null,
         )
         val pending = when (val plan = inbox.plan(inbound, incoming.askId)) {

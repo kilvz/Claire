@@ -89,10 +89,10 @@ internal fun AgentLoop.owedFollowUp(answered: String?): String? {
 }
 
 /**
- * 回复没调工具,文字 [reply] 就是最终回答:原样交出,不另作核对;来源由代码从证据账本里找([AnswerSources])。
+ * The reply called no tools, so the text [reply] is the final answer: hand it over as-is without further checking; sources are found by code from the evidence ledger ([AnswerSources]).
  */
 internal suspend fun AgentLoop.conclude(task: String, reply: String): TaskState {
-    // 正文写在了上一次调用旁边、回答里只剩一句「如上」:接回来一起交出(见 [AnswerCarry])
+    // The body was written next to the previous call and the answer only says "as above": carry it back and hand them over together (see [AnswerCarry])
     val answer = AnswerCarry.merge(carriedBody, reply)
     val sources = AnswerSources.of(tools.evidence(fresh = false).ledger, task, answer, media)
     if (sources.isNotEmpty()) emit(RunEvent.Sources(now(), sources))
@@ -100,7 +100,7 @@ internal suspend fun AgentLoop.conclude(task: String, reply: String): TaskState 
 }
 
 /**
- * 步数用完后最后给一轮,工具只剩 end_not_done:做完了就用文字回答,
+ * One last turn after the step budget is used up, with only end_not_done left as a tool: if done, answer in text,
  * if not, state truthfully what was checked. If this turn produces nothing (or is truncated), the step budget still counts as used up.
  */
 internal suspend fun AgentLoop.finalTurn(

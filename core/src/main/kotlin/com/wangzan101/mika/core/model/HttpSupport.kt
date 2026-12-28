@@ -117,8 +117,8 @@ internal object HttpSupport {
      *You cannot wait for EOF at this time. The caller still determines whether there is a normal ending according to the respective protocol, and the ending calculation is confiscated [ModelError.StreamCut]。
    *There is no event and it is not a successful response in the event stream format (for example, the address points to a web page). [ModelError.BadResponse](configuration problem, no retry);
      *Successful response but no problem in the text stream ([ModelError.BadResponse.inStream], retry the same as [ModelError.StreamCut])。
-     * 读超时在这里按数据计:只有保活行(注释、空行、event / id / retry、数据为空白的事件)时最多再等一个读超时,
-     * 见 [SseStallWatch]。
+     * Read timeout here counts by data: with only keep-alive lines (comments, blank lines, event / id / retry, events with blank data), wait at most one more read timeout,
+     * see [SseStallWatch].
      */
     suspend fun stream(http: OkHttpClient, req: Request, onEvent: (String) -> Boolean): RawResponse =
         observe(req) { attempt -> streamRaw(http, req, attempt, onEvent) }.also(::requireProxyAccepted)
@@ -149,7 +149,7 @@ internal object HttpSupport {
                             }
                             val source = it.body?.counted(progress)?.source() ?: throw ModelError.BadResponse("Streaming response has no content", inStream = true)
                             val framer = SseFramer()
-                            // 套接字的读超时只看字节;网关在等上游时发 SSE 注释或空 data 事件保活,字节不断它就不触发
+                            // The socket read timeout only looks at bytes; while waiting on upstream the gateway sends SSE comments or empty data events as keep-alive, so as long as bytes keep flowing it never fires
                             val stall = SseStallWatch(http.readTimeoutMillis.toLong())
                             var events = 0
                             /** Dispatch one event; returning true means the protocol level has reached its terminal state (e.g. [DONE]), the read loop ends there and no longer waits for the connection to close. */
@@ -161,7 +161,7 @@ internal object HttpSupport {
                             }
                             while (cont.isActive) {
                                 val line = source.readUtf8Line() ?: break
-                                // 只有带内容的 data 行算数据;空白 data 事件是保活,和注释行一样只用来对照停顿
+                                // Only data lines with content count as data; blank data events are keep-alive, used like comment lines only to compare against stalls
                                 if (SseFramer.carriesData(line)) stall.onData() else stall.stalled()?.let { throw it }
                                 if (dispatch(framer.feed(line))) break
                             }

@@ -202,16 +202,16 @@
     <string name="drawer_project_new_desc">Chats in a project share one set of files: what one chat downloads or creates, the next can pick up right away. Good for things you finish over several sittings.</string>
     <string name="drawer_project_name_example">Project name, e.g. \"Home budget\"</string>
     <!-- Star prompt -->
-    <string name="star_title">Give Mika a star</string>
+    <string name="star_title">Give Claire a star</string>
     <string name="star_subtitle">Free and open source — your data stays on your own phone. Thank you for your support.</string>
-    <string name="star_head">Say it, and Mika helps</string>
+    <string name="star_head">Say it, and Claire helps</string>
     <string name="star_feat_app">Operate apps</string>
     <string name="star_feat_web">Browse</string>
     <string name="star_feat_code">Run code</string>
     <string name="star_feat_media">Images and video</string>
     <string name="star_feat_call">Make calls</string>
     <string name="star_feat_data">Phone data</string>
-    <string name="star_ask">Your star helps more people find Mika — and keeps us going.</string>
+    <string name="star_ask">Your star helps more people find Claire — and keeps us going.</string>
     <string name="star_go_github">Star on GitHub</string>
     <string name="star_done">I already starred it</string>
     <string name="star_later">Maybe later</string>

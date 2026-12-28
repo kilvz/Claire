@@ -8,17 +8,17 @@ import com.wangzan101.mika.core.screen.observation.Observation
 import com.wangzan101.mika.core.run.record.Redactor
 
 /**
- * 一次任务里助手实际读到的全部材料(证据账本):读屏、读网页、命令输出与读到的文件、工具结果里的事实。
- * 运行时找回答的来源和评测的核对用的是同一套账本和同一个挑选规则([forAnswer]),两边不会各看各的。
+ * All material the assistant actually read during one task (evidence ledger): screen reading, web pages, command output and files read, facts in tool results.
+ * At runtime, finding the source of an answer and checking during evaluation use the same ledger and the same selection rule ([forAnswer]); the two sides never look at different things.
  *
- * - 进账前遮掉形如 API Key 的串([Redactor.text];验证码、单号照原样留着,用户问的常常就是它们),每条按来源截短;同样的原文只留最近一次(来处跟着更新)。
- *   接管之后读到的输入框里不是助手打的字(用户在接管时填的)不记;命令输出里原样出现在命令本身里的行(回显)不记。
- * - 总量有上限([capChars]):超了从最早的丢起。这是内存上的安全上限,正常任务碰不到。
- * - 交给核对的条目([forAnswer]):含有回答里某条事实的每一条(一条也不丢)、这些条目和回答提到的每个 App 或网址最近的那一条
- *   (后来读到的可能和回答矛盾)、最近读到的 [RECENT] 条。按读到的先后排。代码的核对看这些条目的全文。
- *   挑选只决定给看哪些,核对规则([Grounding])不变:没读到过的东西,账本里没有,挑多少都证不了。
- * - 助手打进输入框的字不给回答作证:那个输入框里的字、输入框还有焦点时以这些字开头的联想行,挑选时去掉;
- *   结果里恰好和搜索词一样的标题照样留着。不知道哪些是输入框的(旧记录)按整行等于打进去的字去掉。
+ * - Before recording, mask strings shaped like API keys ([Redactor.text]; verification codes and tracking numbers stay as-is, since users often ask about them), and clip each entry by source; identical original text keeps only the latest occurrence (its origin is updated).
+ *   Input field text read after takeover that the assistant did not type (the user typed it during takeover) is not recorded; lines in command output that appear verbatim in the command itself (echo) are not recorded.
+ * - Total size is capped ([capChars]): when exceeded, the oldest are dropped first. This is a memory safety cap; normal tasks never hit it.
+ * - Entries handed to verification ([forAnswer]): every entry containing a fact from the answer (none dropped), the latest entry for each app or URL mentioned in those entries and the answer
+ *   (later reads may contradict the answer), and the most recent [RECENT] entries. Ordered by read time. Code verification looks at the full text of these entries.
+ *   Selection only decides what is shown; the verification rules ([Grounding]) are unchanged: anything never read is not in the ledger, and no amount of selection can prove it.
+ * - Text the assistant typed into an input field does not testify for the answer: text in that input field, and suggestion rows starting with that text while the field still has focus, are removed during selection;
+ *   titles in results that exactly match the search term are kept. When it is unknown which entries are input fields (old records), drop lines equal to the typed text as a whole.
  */
 class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
     private val entries = ArrayDeque<Observation>()
@@ -70,7 +70,7 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
         return stored
     }
 
-    /** 这段原文(按进账时一样处理、截短后)已经在账本里。 */
+    /** This original text (processed and clipped as when recorded) is already in the ledger. */
     fun has(kind: ObsKind, text: String): Boolean = clip(kind, Redactor.text(text)).let { t -> entries.any { it.text == t } }
 
     /** Text the assistant typed with type_text; only non-password fields are recorded. */
@@ -83,7 +83,7 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
         afterTakeover = true
     }
 
-    /** 同一份账本的副本(之后的读屏不影响这份)。 */
+    /** A copy of the same ledger (later screen reads do not affect this copy). */
     fun copy(): EvidenceLedger = EvidenceLedger(capChars).also { c ->
         c.entries.addAll(entries); c.typed.addAll(typed); c.total = total; c.seq = seq; c.afterTakeover = afterTakeover
     }
@@ -149,7 +149,7 @@ class EvidenceLedger(private val capChars: Int = STORE_CHARS) {
         private fun clip(kind: ObsKind, t: String): String = when (kind) {
             ObsKind.Read, ObsKind.Reply, ObsKind.UserSaid, ObsKind.Attachment -> t.takeWhole(READ_CHARS)
             ObsKind.Output, ObsKind.Fact ->
-                if (t.length <= OUTPUT_CHARS) t else t.takeWhole(OUTPUT_CHARS * 3 / 4) + "\n…(中间省略)…\n" + t.takeLastWhole(OUTPUT_CHARS / 4)
+                if (t.length <= OUTPUT_CHARS) t else t.takeWhole(OUTPUT_CHARS * 3 / 4) + "\n…(middle omitted)…\n" + t.takeLastWhole(OUTPUT_CHARS / 4)
         }
     }
 }

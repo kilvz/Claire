@@ -18,29 +18,29 @@ import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.task.TaskService
 
 /**
- * 导入备份后「关闭 Mika」:恢复的数据要等进程重开才生效。这里收起胶囊,停掉任务、电脑连接、渠道和几个前台服务,
- * 关掉 Mika 的每一格任务、收掉通知,最后结束进程。不留任何标记,用户下次打开就是正常启动。
+ * "Close Claire" after importing a backup: restored data only takes effect once the process restarts. Here we collapse the capsule, stop tasks, the computer connection, channels and a few foreground services,
+ * close every Claire task, clear notifications, and finally end the process. No markers are left behind; the next launch is a normal start.
  */
 object MikaRestart {
     private val handler = Handler(Looper.getMainLooper())
 
-    /** 界面在前台时传 Activity(顺带关掉这一屏)。过 [EXIT_DELAY_MS] 再清一遍通知并结束进程,留一点时间让服务停下来的善后做完。 */
+    /** Pass an Activity when the UI is in the foreground (it also closes that screen). After [EXIT_DELAY_MS] clear notifications again and end the process, leaving a little time for services to finish their cleanup. */
     fun closeForRestore(context: Context) {
         val app = context.applicationContext as MikaApp
         stopAll(app)
         (context as? Activity)?.finishAndRemoveTask()
-        // 小应用各占一格任务:留在最近任务里的话,进程结束后它顶到最前,系统会为它把 Mika 又拉起来
+        // Each mini app occupies its own task: if left in recents, it comes to the front after the process ends and the system pulls Claire back up for it
         runCatching { closeAllTasks(app.getSystemService(ActivityManager::class.java).appTasks) { it.finishAndRemoveTask() } }
         runCatching { app.getSystemService(NotificationManager::class.java)?.cancelAll() }
         handler.postDelayed({
-            // 服务停下来时可能又发了一条「任务已中断」;收干净再走
+            // Stopping services may post another "task interrupted" notification; clear them all before leaving
             runCatching { app.getSystemService(NotificationManager::class.java)?.cancelAll() }
             Process.killProcess(Process.myPid())
         }, EXIT_DELAY_MS)
     }
 
     private fun stopAll(app: MikaApp) {
-        // 浮层挂在无障碍服务上,进程结束前也可能还活着:先当场拆掉,别等进程
+        // The overlay hangs off the accessibility service and may still be alive before the process ends: tear it down right now, don't wait for the process
         runCatching { app.capsule.stopNow() }
         CallStandbyRecoveryJob.reconcile(app, authorized = false)
         runCatching { RuntimePreparer.stop(app) }
@@ -55,11 +55,11 @@ object MikaRestart {
         runCatching { app.stopService(Intent(app, ChatGptSignInService::class.java)) }
     }
 
-    /** 给停服务、写对话留一点时间;用户看上去是点了就关,不会有明显停顿。 */
+    /** Leaves a little time for stopping services and writing conversations; to the user it looks instant, with no noticeable pause. */
     private const val EXIT_DELAY_MS = 800L
 }
 
-/** 把 Mika 的每一格任务([tasks])都用 [close] 收掉;某一格收不掉(已经没了)也接着收后面的。 */
+/** Close every Claire task ([tasks]) with [close]; if one can't be closed (already gone), keep closing the rest. */
 internal fun <T> closeAllTasks(tasks: List<T>, close: (T) -> Unit) {
     tasks.forEach { runCatching { close(it) } }
 }

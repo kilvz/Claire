@@ -28,7 +28,7 @@ enum class AutoOnSkip {
     Declined,
     /** Claire does not hold the permission to modify system settings. */
     NoPermission,
-    /** 这台手机没有无线调试(华为 EMUI/HarmonyOS 删了入口,写也开不了)。 */
+    /** This phone has no wireless debugging (Huawei EMUI/HarmonyOS removed the entry, and writing it on won't work either). */
     Unsupported,
     /** Not connected to Wi-Fi: the system does not turn wireless debugging on without Wi-Fi (a write would be switched back anyway). */
     NoWifi,
@@ -62,7 +62,7 @@ class WirelessDebuggingAutoOn(
     private val read: () -> Boolean?,
     /** Writes the wireless debugging switch as on; returns false or throws when the system does not allow the write. */
     private val write: () -> Boolean,
-    /** 这台手机有没有无线调试(见 [WirelessDebuggingAvailability])。 */
+    /** Whether this phone has wireless debugging (see [WirelessDebuggingAvailability]). */
     private val usable: () -> Boolean = { true },
     private val now: () -> Long = System::currentTimeMillis,
     private val settleMs: Long = SETTLE_MS,

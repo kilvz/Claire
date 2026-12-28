@@ -127,9 +127,9 @@ object Redactor {
     private const val CODE_WINDOW = 24
 
     /**
-     * 往外发的追踪数据([com.wangzan101.mika.core.run.trace.TracePayload])经它:[text] 认得的 Key 之外,一次性码也遮住——
-     * 前后 [CODE_WINDOW] 个字以内有「验证」「短信」「code」一类词的 4–8 位数字。
-     * 证据账本(核查用、留在本机)不经它:验证码照原样留着,用户问「验证码是多少」时才证得了。
+     * Outgoing trace data ([com.wangzan101.mika.core.run.trace.TracePayload]) goes through it: besides the Keys [text] recognizes, one-time codes are masked too—
+     * 4–8 digit numbers with words like "verification", "SMS", "code" within [CODE_WINDOW] characters before or after.
+     * The evidence ledger (for verification, kept on device) does not go through it: verification codes are kept as-is, so they can be proven when the user asks "what is the verification code".
      */
     fun evidence(s: String): String {
         val t = text(s)

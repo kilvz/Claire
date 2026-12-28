@@ -61,24 +61,24 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import kotlin.math.roundToInt
 
-/** 侧栏里的一个功能:存顺序用的 [key]、图标、名字、测试标签和点了做什么。 */
+/** One feature in the drawer: the [key] used for storing order, icon, name, test tag and what tapping does. */
 internal data class DrawerEntry(val key: String, val icon: ImageVector, val label: String, val tag: String, val onClick: () -> Unit)
 
-/** 顺序里的分界线(「更多」那一行):它上面的功能显示在侧栏,下面的收在「更多」里。 */
+/** The divider in the order (the "More" row): features above it show in the drawer, those below are tucked into "More". */
 internal const val NAV_DIVIDER = "|"
 
 /**
- * 第一次打开时:让 AI 用 Mika、消息渠道、浏览器排最前(在手机外面找 Mika、Mika 最不一样的两件事和最常用的工具),
- * 常用任务、定时任务跟着;文件和其余收在「更多」里。
+ * On first open: put "let AI use Claire", message channels and browser first (finding Claire outside the phone, the two things most different about Claire, and the most-used tool),
+ * followed by saved tasks and scheduled tasks; files and the rest are tucked into "More".
  */
 internal val DefaultNavOrder = listOf("connect", "channels", "browser", "saved", "plans", NAV_DIVIDER, "files", "mini", "calls", "teach")
 
-/** 侧栏里最前面这几个是后来才放上来的:以前存过顺序的人,第一次见到时挪到最上面,之后照样随他拖。 */
+/** These first few in the drawer were added later: people who saved an order before get them moved to the top the first time, then they drag freely as usual. */
 private val RaisedNav = listOf("connect", "channels", "browser")
 
 /**
- * 存下的顺序和此刻有的功能对齐:不认识的丢掉;新加的功能接在最后,也就是收在「更多」里。
- * 存的顺序里还没有「让 AI 用 Mika」的(那时它还不在侧栏),把 [RaisedNav] 挪到最上面;拖过一次存下来就带上它,不会再挪。
+ * Align the saved order with the features that exist now: unknown ones are dropped; newly added features go at the end, i.e. tucked into "More".
+ * If the saved order has no "let AI use Claire" yet (it wasn't in the drawer then), move [RaisedNav] to the top; once dragged and saved it includes them and won't move again.
  */
 internal fun normalizeNavOrder(saved: List<String>?, keys: List<String>): List<String> {
     val base = saved?.takeIf { NAV_DIVIDER in it }?.let { s -> if ("connect" in s) s else RaisedNav + (s - RaisedNav.toSet()) } ?: DefaultNavOrder
@@ -86,19 +86,19 @@ internal fun normalizeNavOrder(saved: List<String>?, keys: List<String>): List<S
     return kept + keys.filter { it !in kept }
 }
 
-/** 把 [key] 挪到第 [to] 位;越过分界线就是放进或拿出侧栏。 */
+/** Move [key] to position [to]; crossing the divider means putting it into or taking it out of the drawer. */
 internal fun moveNav(order: List<String>, key: String, to: Int): List<String> {
     val rest = order - key
     return rest.toMutableList().apply { add(to.coerceIn(0, rest.size), key) }
 }
 
-/** 放到侧栏:挪到分界线正上方(侧栏里的最后一个)。 */
+/** Put into the drawer: move to just above the divider (the last one in the drawer). */
 internal fun pinNav(order: List<String>, key: String): List<String> = moveNav(order, key, (order - key).indexOf(NAV_DIVIDER))
 
-/** 从侧栏移走:挪到分界线正下方(「更多」里的第一个)。 */
+/** Remove from the drawer: move to just below the divider (the first one in "More"). */
 internal fun unpinNav(order: List<String>, key: String): List<String> = moveNav(order, key, (order - key).indexOf(NAV_DIVIDER) + 1)
 
-/** 侧栏功能的顺序和「更多」是否展开,存在本机。 */
+/** The drawer feature order and whether "More" is expanded, stored locally. */
 internal object DrawerNavPrefs {
     private const val PREFS = "drawer_nav"
     private const val ORDER = "order"
@@ -118,10 +118,10 @@ private const val CANCEL = 2
 private const val LONG = 3
 
 /**
- * 侧栏的功能列表:一行一个功能,「更多」那一行是分界线,上面的显示在侧栏,下面的收起来,点它原地展开或收起。
- * 展开时「更多」连同收着的几项垫一块淡底,像拉开的一格抽屉;「更多」这一行右边写着可以长按拖动。
- * 按住一行约 0.4 秒(振一下)它浮起来,拖动排序;拖过分界线就放进或拿出侧栏,拖的时候分界线写清上下各是什么。
- * 收着时长按会先展开,放下后恢复原来的样子。无障碍里每行有上移、下移、放到侧栏 / 从侧栏移走。
+ * The drawer feature list: one feature per row, the "More" row is the divider, those above show in the drawer, those below are collapsed, tapping it expands or collapses in place.
+ * When expanded, "More" plus the collapsed items sit on a light background, like a pulled-out drawer; the right side of the "More" row says it can be long-pressed to drag.
+ * Hold a row for about 0.4s (a buzz) and it lifts, drag to reorder; crossing the divider puts it into or takes it out of the drawer, and while dragging the divider spells out what's above and below.
+ * When collapsed, a long press expands first, and it returns to its original state after dropping. In accessibility each row has move up, move down, put into drawer / remove from drawer.
  */
 @Composable
 internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modifier) {
@@ -140,7 +140,7 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
     val height by animateDpAsState(NavRowHeight * (if (expanded) order.size else divider + 1), tween(280, easing = FastOutSlowInEasing), label = "nav-height")
     val rowPx = with(LocalDensity.current) { NavRowHeight.toPx() }
     val byKey = entries.associateBy { it.key }
-    // 手势只装一次,里面读的顺序和回调要是最新的
+    // The gesture is installed once, so the order and callbacks read inside must be the latest
     val latestOrder by rememberUpdatedState(order)
     val latestEntries by rememberUpdatedState(byKey)
     fun setOrder(o: List<String>) {
@@ -163,7 +163,7 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
                     val start = (down.position.y / rowPx).toInt()
                     val k = latestOrder.getOrNull(start) ?: return@awaitEachGesture
                     pressed = k
-                    // 0.4 秒内松手是点一下;先滑出去(列表滚动)就不算;按满是长按
+                    // Releasing within 0.4s is a tap; sliding out first (list scroll) doesn't count; holding the full time is a long press
                     val outcome = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                         var r = 0
                         while (r == 0) {
@@ -186,7 +186,7 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
                             dragY = start * rowPx
                             dragKey = k
                             drag(down.id) { ch ->
-                                // 先读位移再标记消费:消费过的位移读出来是零
+                                // Read the delta before marking consumed: a consumed delta reads as zero
                                 val dy = ch.positionChange().y
                                 ch.consume()
                                 val o = latestOrder
@@ -200,7 +200,7 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
                 }
             },
     ) {
-        // 淡底:从分界线那一行铺到最后,高度跟着展开动画走;收起时淡出
+        // Faint background: fills from the divider row to the end, height follows the expand animation; fades out when collapsed
         val blockAlpha by animateFloatAsState(if (expanded) 1f else 0f, tween(220), label = "nav-block")
         if (blockAlpha > 0f) {
             val top = NavRowHeight * divider
@@ -265,17 +265,17 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
                         Text(entry.label, Modifier.weight(1f), style = NavText, color = c.ink, maxLines = 1)
                         if (dragKey != null) Icon(MikaIcons.Grip, null, Modifier.size(20.dp), tint = c.ink3)
                     } else if (dragKey == null) {
-                        // 箭头紧跟文字(和项目分组一样):原地展开,不是「点进去还有一页」
+                        // Chevron right after the text (same as project groups): expands in place, not "tap in for another page"
                         val turn by animateFloatAsState(if (open) 90f else 0f, tween(250), label = "nav-chevron")
                         Icon(MikaIcons.Apps, null, Modifier.size(DrawerIconColumn), tint = c.ink)
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(R.string.drawer_all_features), style = NavText, color = c.ink, maxLines = 1)
                             DirectionalIcon(MikaIcons.Chevron, null, Modifier.size(12.dp).rotate(turn), tint = c.ink3)
                         }
-                        // 展开时写在分界线上:拖过这一行就是放进 / 拿出侧栏
+                        // Shown on the divider when expanded: dragging past this row puts into / takes out of the sidebar
                         if (open) Text(stringResource(R.string.drawer_nav_drag_hint), style = MikaType.Hint, color = c.ink3, maxLines = 1)
                     } else {
-                        // 拖动时分界线写清上下各是什么
+                        // While dragging, the divider spells out what's above and below
                         Text("↑ " + stringResource(R.string.drawer_nav_pinned_hint), style = MikaType.Hint, color = c.ink3, maxLines = 1)
                         Box(Modifier.weight(1f).height(1.dp).background(c.hair))
                         Text(stringResource(R.string.drawer_nav_more_hint) + " ↓", style = MikaType.Hint, color = c.ink3, maxLines = 1)
@@ -286,5 +286,5 @@ internal fun DrawerNavList(entries: List<DrawerEntry>, modifier: Modifier = Modi
     }
 }
 
-// 导航和对话同一档字,靠图标区分
+// Navigation uses the same text size as conversations, distinguished by icons
 private val NavText = ConversationTitle

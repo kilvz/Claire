@@ -30,6 +30,7 @@ internal object CallSummaryGenerator {
         }.joinToString("\n").takeLast(MAX_INPUT_CHARS)
         if (input.isBlank()) return null
         if (!canSend()) return null
+        val prompt = PROMPT
         val fields = RoleCall(model, timeoutMs = TIMEOUT_MS).ask("call_summary", prompt, input, parse = ModelJson::firstObject) ?: return null
         return runCatching {
             // An optional malformed draft must not discard an otherwise usable summary.

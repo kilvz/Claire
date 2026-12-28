@@ -1,13 +1,13 @@
 package com.wangzan101.mika.core.screen.uistate
 
 /**
- * press_key 能按的键:导航和编辑键(投给任务操作的屏幕),加上音量、媒体键([DEVICE],作用于整台手机:
- * 调音量、暂停/切换正在放的音乐;安卓上由系统音频服务处理,不需要打开哪个 App)。
- * 电源/休眠/唤醒、Home、最近任务、搜索/助手、相机不在表里:它们各有专门的工具或会把屏幕交出去。
- * 外壳进程注入按键时再查一遍同一张表。
+ * Keys press_key can press: navigation and editing keys (sent to the screen the task operates on), plus volume and media keys ([DEVICE], which act on the whole phone:
+ * adjust volume, pause/toggle the music playing; on Android handled by the system audio service, no app needs to be opened).
+ * Power/sleep/wake, Home, recents, search/assistant and camera are not in the table: they each have dedicated tools or would hand over the screen.
+ * The shell process checks the same table again when injecting keys.
  */
 object PressKeys {
-    /** 音量、媒体键:整机生效,不投给某一块屏。 */
+    /** Volume and media keys: act on the whole device, not sent to a particular screen. */
     val DEVICE: Map<String, Int> = linkedMapOf(
         "KEYCODE_VOLUME_UP" to 24, "KEYCODE_VOLUME_DOWN" to 25, "KEYCODE_VOLUME_MUTE" to 164,
         "KEYCODE_MEDIA_PLAY_PAUSE" to 85, "KEYCODE_MEDIA_PLAY" to 126, "KEYCODE_MEDIA_PAUSE" to 127,
@@ -26,10 +26,10 @@ object PressKeys {
 
     fun isAllowed(keyCode: Int): Boolean = keyCode in CODES
 
-    /** 音量、媒体键(整机生效)。 */
+    /** Volume and media keys (act on the whole device). */
     fun isDeviceKey(keyCode: Int): Boolean = keyCode in DEVICE_CODES
 
-    /** 名字或数字;不在表里返回 null。 */
+    /** Name or number; returns null if not in the table. */
     fun resolve(key: String): Int? {
         val k = key.trim()
         val code = k.toIntOrNull() ?: BY_NAME[k] ?: return null

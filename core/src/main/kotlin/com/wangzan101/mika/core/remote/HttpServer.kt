@@ -26,17 +26,17 @@ class HttpRequest(
     val source: String = remote.hostAddress ?: "?",
     /** Task ownership of the authenticated connection; adapter calls that did not go through RemoteAccess only use the compatibility scope. */
     val accessOwner: String? = null,
-    /** 凭网页版 AI 授权来的:是哪个授权过的客户端(编号和它报的名字);凭令牌来的为 null。 */
+    /** Authorized via the web AI OAuth: which authorized client (its id and the name it reported); null when authenticated by token. */
     val accessClient: RemoteOAuth.ClientRef? = null,
-    /** 这次请求的连接还在不在(对方放弃时关掉连接);经网关转来的没有连接可看,为 null。 */
+    /** Whether this request's connection is still alive (close it when the peer gives up); requests relayed through the gateway have no connection to watch, so null. */
     val watch: ConnectionWatch? = null,
-    /** 凭自己的令牌([TokenClients] 发的)来的:是哪个 AI 的令牌(它的编号);别的令牌为 null。 */
+    /** Authenticated with its own token (issued by [TokenClients]): which AI's token (its id); null for other tokens. */
     val accessGrant: String? = null,
 ) {
     fun header(name: String): String? = headers[name.lowercase()]
-    /** 独立令牌用鉴权得到的编号认客户端。网关不转 User-Agent,同一来源可能有多个客户端。 */
+    /** Standalone tokens identify the client by the id obtained from authentication. The gateway does not forward User-Agent, so one source may have several clients. */
     internal val grantKey: String? = accessGrant?.let { "grant:$it" }
-    /** 没有独立令牌时,仍按来源和 User-Agent 记住握手时的名字。 */
+    /** Without a standalone token, still remember the handshake name by source and User-Agent. */
     val connection: String get() = grantKey ?: header("user-agent")?.takeWhole(80)?.let { "$source|$it" } ?: source
     fun ownedBy(owner: String, client: RemoteOAuth.ClientRef? = null, grant: String? = null) =
         HttpRequest(method, path, headers, body, remote, query, source, owner, client, watch, grant)
@@ -142,8 +142,8 @@ class MiniHttpServer(
     }
 
     /**
-     * 盯着一次请求的连接:处理它的那段时间里,对方关掉连接(读到结尾)就算放弃了。要等的调用问起时([ConnectionWatch.awaitGone])
-     * 才开一个线程,一小段一小段地读;读到对方又发来的字节(下一个请求)就放回去、不再盯。处理完先停下它,再接着读下一个请求。
+     * Watch a request's connection: while it is being handled, the peer closing the connection (read to EOF) counts as giving up. When a call that needs to wait asks ([ConnectionWatch.awaitGone]),
+     * only then start a thread that reads in small chunks; if bytes arrive from the peer (the next request), put them back and stop watching. After handling, stop it first, then read the next request.
      */
     private class Watcher(private val socket: Socket, private val input: BufferedInputStream, private val readTimeoutMs: Int) {
         @Volatile private var stopped = false
@@ -177,7 +177,7 @@ class MiniHttpServer(
         }
 
         companion object {
-            /** 一小段读多久:停下它最多多等这么久。 */
+            /** How long a short read takes: stopping it waits at most this much longer. */
             const val TICK_MS = 100
         }
     }

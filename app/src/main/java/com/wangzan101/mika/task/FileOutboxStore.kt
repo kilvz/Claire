@@ -24,7 +24,7 @@ class FileOutboxStore(
     private val file: File,
     /**The maximum number of records that have results (delivered, failed, unknown) to be retained; those that are pending and being sent are all retained.*/
     private val maxEnded: Int = LEDGER_MAX_ENDED,
-    /** 裁剪时无论如何都留着的记录：还没了结的运行善后时要查的那些（见 [RunRecovery.receiptsToKeep]）。 */
+    /** Records always kept when trimming: those needed for cleanup of runs that haven't settled yet (see [RunRecovery.receiptsToKeep]). */
     private val kept: () -> Set<String> = { emptySet() },
 ) : OutboxStore {
     private val records = linkedMapOf<String, DeliveryRecord>()

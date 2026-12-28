@@ -185,9 +185,9 @@ fun MikaTextField(
 }
 
 /**
- * 父布局读的修饰符(Row/Column 的 weight、align,Box 的 align,layoutId…)只对父布局直接测量的那一层有效,
- * 挂到外层 Column;其余(testTag、焦点、高度…)照旧挂在输入框本身。
- * 否则 `Modifier.weight(1f)` 会被内层 Column 读成纵向权重,把所在列的剩余高度全部吃掉。
+ * Modifiers read by the parent layout (Row/Column weight, align, Box align, layoutId...) only apply to the layer the parent measures directly,
+ * so attach them to the outer Column; the rest (testTag, focus, height...) stay on the text field itself.
+ * Otherwise `Modifier.weight(1f)` is read by the inner Column as a vertical weight and eats all remaining height of the column.
  */
 private fun Modifier.splitParentData(): Pair<Modifier, Modifier> =
     foldIn(Modifier as Modifier to Modifier as Modifier) { (outer, field), e ->

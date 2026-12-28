@@ -48,7 +48,7 @@ class PhoneDesk(
     private val ask: OwnerAsk,
     private val cue: (text: String, ended: (spoken: Boolean) -> Unit) -> Boolean = { _, _ -> false },
     private val context: (text: String) -> Boolean = { false },
-    /** 这条通话能不能收提示([cue]),由会话自己声明([RealtimeCapabilities.cue]);不能时回复不会自己到,让模型再请示一次去取。 */
+    /** Whether this call can receive cues ([cue]), declared by the conversation itself ([RealtimeCapabilities.cue]); when it cannot, replies won't arrive on their own, so let the model ask again to fetch them. */
     private val canCue: Boolean = true,
     private val languageTag: String? = null,
     private val unrelayed: (reply: String) -> Unit = {},
@@ -223,9 +223,9 @@ class PhoneDesk(
 
         private const val POLICY = "Follow the call rules and authorization boundaries above; where anything conflicts with them, apply the stricter reading."
 
-        /** 能收提示的通话:回复会自己送到。 */
-        const val RELAY_BY_CUE = "主人的回复会以「[Mika 给你的提示…]」开头的提示送到你这里：用你自己的话转告对方，不要照念提示。"
-        const val RELAY_BY_CUE_EN = "The owner's reply will arrive as a hint starting with \"[Mika hint for you...]\"; relay it in your own words without reading the hint verbatim."
+        /** Calls that can receive cues: replies are delivered on their own. */
+        const val RELAY_BY_CUE = "The owner's reply will arrive here as a hint starting with 「[Claire hint for you…]」: relay it to the other party in your own words, do not read the hint verbatim."
+        const val RELAY_BY_CUE_EN = "The owner's reply will arrive as a hint starting with \"[Claire hint for you...]\"; relay it in your own words without reading the hint verbatim."
 
         /** Calls that cannot accept cues: replies do not arrive by themselves, so ask again to collect them. */
         const val RELAY_BY_ASKING = "The owner's reply will NOT arrive here by itself: after asking, once the other party is waiting or after a short while, " +

@@ -798,8 +798,8 @@ internal fun editedRealtimeBinding(saved: RealtimeBinding?, protocol: RealtimePr
     if (saved?.protocol == protocol) saved.copy(endpoint = endpoint) else RealtimeBinding(protocol, endpoint = endpoint)
 
 /**
- * 「新建语音专用账号」:填的是给人看的账号名(多半是中文,如「豆包实时语音」),凭据编号由它换出来
- * ([VoiceCredentialStore.secretIdFor]),名字里有中文、空格也存得下。
+ * "New dedicated voice account": you enter a human-facing account name (often Chinese, e.g. "Doubao Realtime Voice"); the credential ID is derived from it
+ * ([VoiceCredentialStore.secretIdFor]), so names containing Chinese characters or spaces are fine.
  */
 internal fun ownedVoiceService(name: String): VoiceService {
     val trimmed = name.trim()

@@ -186,7 +186,7 @@ class VoiceCatalogStore(
         return commit { current -> current.withoutVoiceServices(removable) }
     }
 
-    /** 删除聊天服务商时一起清掉语音服务和自定思考引用。旧目录加载时也按现存配置修复。 */
+    /** When deleting a chat provider, also clear voice services and custom thinking references. On loading an old catalog, repair according to existing config as well. */
     @Synchronized
     internal fun reconcileProviderModels(serviceIds: Set<String> = emptySet(), configExists: (String) -> Boolean) {
         val selections = mutable.value.selections
@@ -380,8 +380,8 @@ class VoiceCatalogStore(
      * This ability will be removed if it expires and is not replaced. Select it and clear it by [pruneSelections]. The reading will return to the system reading and the name will be recorded.
      *[VoiceCatalogSnapshot.shutDownNotice] Prompt once。
      *Which host the request is sent to: the interface address filled in the binding; if not filled in, the chat account will be used ([providerBaseUrl] check by account id),
-     * 实时模型退回协议默认地址。替代走另一个朗读接口的,朗读配置换成新接口(声音新接口没有的换默认)。
-     * 同一服务里已有替代 id 时并进那一条,各项能力取原有的、缺的补上。没有要换的不写。
+     * Realtime models fall back to the protocol default address. If the replacement uses another TTS interface, switch the TTS config to the new interface (if the new interface lacks the voice, use the default).
+     * If the same service already has the replacement id, merge into that entry: keep the existing capabilities and fill in the missing ones. If nothing needs replacing, write nothing.
      */
     @Synchronized
     fun retireModels(
@@ -395,7 +395,7 @@ class VoiceCatalogStore(
         commit { next }
     }
 
-    /** [retireModels] 要把 [current] 换成什么;没有要换的为 null。只算,不写。 */
+    /** What [retireModels] replaces [current] with; null if nothing to replace. Compute only, no write. */
     private fun retired(
         current: VoiceCatalogSnapshot,
         providerBaseUrl: (String) -> String?,
@@ -436,7 +436,7 @@ class VoiceCatalogStore(
                     tts = kept.tts?.let { tts -> retirement.ttsProtocol?.let { tts.movedTo(it) } ?: tts },
                 )
             }
-                // 同一服务里替代 id 已经有了(或几个旧模型换成同一个):并成一条,先来的能力为准、缺的补上
+                // The replacement id already exists in the same service (or several old models map to the same one): merge into one entry, earlier capabilities win, fill in the missing ones
                 .groupBy { it.serviceId to it.id }.values
                 .map { same -> same.reduce { a, b -> a.copy(stt = a.stt ?: b.stt, tts = a.tts ?: b.tts, realtime = a.realtime ?: b.realtime) } }
             val s = snapshot.selections
@@ -490,12 +490,12 @@ class VoiceCatalogStore(
         commit(allowPreMigrationReplacement = true) { snapshot }
 
     /**
-     * 把旧设置投影出来的条目([LegacyVoiceProjection])放进内存里的目录,不写盘:迁移没成、或已迁移但落盘的目录读不出时,
-     * 运行路径照样从这份目录解析模型。旧设置变了可以再调,同样的旧数据得到同样的结果。
-     * 已迁移且读得出的目录不动(那时目录才是准的);模式不认识的目录([VoiceCatalogError.UnsupportedSchema])也不动。
+     * Put the entries projected from legacy settings ([LegacyVoiceProjection]) into the in-memory catalog without writing to disk: when migration failed, or migration succeeded but the persisted catalog can't be read,
+     * the runtime path still resolves models from this catalog. Can be called again when legacy settings change; the same legacy data yields the same result.
+     * A migrated and readable catalog is left untouched (then the catalog is authoritative); a catalog with an unknown schema ([VoiceCatalogError.UnsupportedSchema]) is also left untouched.
      *
-     * 目录读得出(还没迁移)时并进去:旧设置派生的服务、模型、验证记录和听写/朗读/实时三项选择以投影为准,
-     * 目录里别的内容(系统模型的引擎、语音包、通话的其他选择)留着。读不出时整份用投影,[VoiceCatalogSnapshot.error] 照旧。
+     * When the catalog is readable (not yet migrated), merge into it: services, models, verification records and the dictation/TTS/realtime selections derived from legacy settings follow the projection,
+     * other content in the catalog (system model engines, voice packs, other call selections) is kept. When unreadable, use the projection as a whole, with [VoiceCatalogSnapshot.error] as before.
      */
     @Synchronized
     fun overlayLegacy(projection: VoiceCatalogSnapshot, providerBaseUrl: (String) -> String? = { null }) {
@@ -511,12 +511,12 @@ class VoiceCatalogStore(
             current.legacyMigrationComplete -> return
             else -> mergeLegacy(current, projection)
         }
-        // 迁移成功后目录会把服务商已下线的模型换成替代的([retireModels]);投影出来的照样换,只是不写盘
+        // After a successful migration the catalog replaces models the provider has retired with substitutes ([retireModels]); projected ones are replaced too, just not written to disk
         mutable.value = retired(next, providerBaseUrl, LocalDate.now(), RetiredVoiceModels.shutdowns) ?: next
     }
 
     private fun mergeLegacy(base: VoiceCatalogSnapshot, projection: VoiceCatalogSnapshot): VoiceCatalogSnapshot {
-        // 系统服务目录里已有的以目录为准(用户选的系统朗读引擎在那上面)
+        // Entries already in the system service catalog win (the user's chosen system TTS engine lives there)
         fun fromLegacy(serviceId: String) =
             serviceId != SYSTEM_STT_REF.serviceId || base.services.none { it.id == serviceId }
         val projectedServices = projection.services.filter { fromLegacy(it.id) }
@@ -589,16 +589,11 @@ class VoiceCatalogStore(
             mutableSaveFailed.value = true
             return false
         }
-        val written = try {
-            backend.write(encoded)
-        } catch (_: Exception) {
-            false
-        }
+        val written = runCatchingLogged("voice catalog write") { backend.write(encoded) }.getOrDefault(false)
         if (!written) {
             mutableSaveFailed.value = true
             return false
         }
-        val written = runCatchingLogged("voice catalog write") { backend.write(encoded) }.getOrDefault(false)
         mutable.value = next
         mutableSaveFailed.value = false
         return true
@@ -778,7 +773,7 @@ class VoiceCatalogStore(
 }
 
 /**
- * 朗读配置换到另一个接口:地址换成新接口的默认地址,声音表换成新接口的;用户选的声音新接口有就留着,没有换成新接口默认的。
+ * Moves the reading configuration to another protocol: the address becomes the new protocol's default address, and the voice list becomes the new protocol's; if the new protocol has the user's chosen voice, keep it, otherwise switch to the new protocol's default.
  */
 internal fun TtsBinding.movedTo(protocol: TtsProtocol): TtsBinding {
     val voices = VoiceVoices.tts(protocol)

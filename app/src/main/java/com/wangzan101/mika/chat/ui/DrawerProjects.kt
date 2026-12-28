@@ -61,7 +61,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 侧栏「项目」段头(有项目时才出现)和它右边的「新建」。 */
+/** The drawer's "Projects" section header (only shown when there are projects) and the "New" button to its right. */
 @Composable
 internal fun ProjectsHeader(onNewProject: () -> Unit) {
     val c = MikaTheme.colors
@@ -103,12 +103,12 @@ internal fun ProjectGroupHeader(
                 onClick = onToggle,
             )
             .height(DrawerRowHeight)
-            // 右边留 4:加号的点按区 32、图标 16,图标右边正好落在右线上
+            // Leave 4 on the right: the plus tap target is 32, the icon 16, so the icon's right edge lands exactly on the right line
             .padding(start = DrawerRowInner, end = DrawerRowInner - (ProjectAddTarget - 16.dp) / 2)
             .testTag("project-header"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 文件夹放进图标列,项目名落在第二条线上,比下面的对话略重,像组标题
+        // The folder goes in the icon column, the project name lands on the second line, slightly heavier than the conversations below, like a group title
         Box(Modifier.size(DrawerIconColumn), contentAlignment = Alignment.Center) {
             Icon(MikaIcons.Folder, null, Modifier.size(16.dp), tint = c.ink)
         }
@@ -116,7 +116,7 @@ internal fun ProjectGroupHeader(
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(project.name, Modifier.weight(1f, fill = false).testTag("project-name"), style = ConversationTitleCurrent, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(MikaIcons.Chevron, null, Modifier.size(12.dp).rotate(if (collapsed) 0f else 90f), tint = c.ink3)
-            // 展开时下面一眼能数清,只在收起时写有几条
+            // When expanded you can count them below at a glance, so only show the count when collapsed
             if (collapsed && count > 0) Text("$count", style = MikaType.Hint, color = c.ink3, maxLines = 1, softWrap = false)
         }
         Box(
@@ -140,7 +140,7 @@ internal fun ProjectNameDialog(
     confirmTag: String,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
-    /** 新建时在输入框上面说一句项目是干什么的;改名时不用。 */
+    /** Shown above the input when creating a project to say what it's for; not used when renaming. */
     description: String? = null,
     placeholder: String = stringResource(R.string.drawer_project_name_hint),
 ) {
@@ -148,7 +148,7 @@ internal fun ProjectNameDialog(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val trimmed = value.text.trim()
-    // 超长名字存不进去(ProjectStore 会拒绝),这里提前说明并禁用保存,别让弹窗关掉后什么都没发生。
+    // An over-long name can't be saved (ProjectStore rejects it), so say so up front and disable save, so the dialog doesn't just close with nothing happening.
     val tooLong = trimmed.length > ProjectStore.MAX_NAME
     val ok = trimmed.isNotEmpty() && !tooLong
     MikaDialog(

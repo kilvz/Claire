@@ -5,7 +5,7 @@ import android.view.Display
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
-/** 主屏确认按钮也会从系统通知或无障碍节点触发,不一定经过浮层的触摸分发。 */
+/** The main-screen confirm button can also be triggered from system notifications or accessibility nodes, not necessarily through the overlay's touch dispatch. */
 internal class SelfInputWindow(private val now: () -> Long) {
     private var active = 0
     private var since = 0L
@@ -13,7 +13,7 @@ internal class SelfInputWindow(private val now: () -> Long) {
 
     @Synchronized fun blocksConfirmation(): Boolean = active > 0 || now() < until
 
-    /** 按整串触摸的按下时间判断,抬起延迟到保护期之后也不能交给按钮。 */
+    /** Judged by the down time of the whole touch sequence; even if the up is delayed past the protection window, it must not reach the button. */
     @Synchronized fun blocksTouch(deviceId: Int, downTime: Long): Boolean =
         deviceId <= 0 && downTime >= since && (active > 0 || downTime < until)
 
@@ -29,7 +29,7 @@ internal class SelfInputWindow(private val now: () -> Long) {
     }
 
     internal inline fun <T> during(displayId: Int, action: () -> T): T {
-        // 虚拟屏上的操作不能占用用户主屏的确认按钮。
+        // Operations on the virtual screen must not occupy the user's main-screen confirm button.
         if (displayId != Display.DEFAULT_DISPLAY) return action()
         enter()
         return try {

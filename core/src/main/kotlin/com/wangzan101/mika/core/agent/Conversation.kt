@@ -41,7 +41,7 @@ data class Turn(
     val photos: List<GeneratedPhoto> = emptyList(),
     /** Video that Claire generated during this turn and left in the workspace; the conversation page draws it as a video card below the answer. */
     val videos: List<GeneratedVideo> = emptyList(),
-    /**In this round, Mika saved several batches of small applications and wrote them into small applications; on the conversation page, small application cards and the line "Already recorded..." were drawn under the answers.*/
+    /**In this round, Claire saved several batches of small applications and wrote them into small applications; on the conversation page, small application cards and the line "Already recorded..." were drawn under the answers.*/
     val miniapps: List<com.wangzan101.mika.core.miniapp.MiniAppMark> = emptyList(),
     /**The millisecond time of this round of saving sessions; null if there is no old record, not predicted by the file time.*/
     val atMs: Long? = null,
@@ -60,8 +60,8 @@ data class Turn(
     /**All versions of this sentence before the change (from old to new, with upper limit); both original editing and re-editing are retained.*/
     val editHistory: List<String> = emptyList(),
     /**
-     * 这句话是从哪个别的 AI 转来的(给人看的名字,如 Claude);在 Mika 里说的为 null。
-     * 前台和外部看到的对话文字都标出来(见 [com.wangzan101.mika.core.frontdesk.DeskTranscript]),界面在气泡上方写「经 …」。
+     * Which other AI this sentence was forwarded from (a human-readable name, e.g. Claude); null if said in Claire.
+     * Marked on all conversation text seen by the front desk and externally (see [com.wangzan101.mika.core.frontdesk.DeskTranscript]); the UI writes "via …" above the bubble.
      */
     val via: String? = null,
 )

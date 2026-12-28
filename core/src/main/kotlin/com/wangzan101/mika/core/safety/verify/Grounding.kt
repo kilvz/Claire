@@ -4,21 +4,21 @@ import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.safety.gate.CurrencyMarks
 
 /**
- * 字面核对:用一条与模型无关的规则,对一遍回答里的事实在读到的文字材料里有没有。代码只核它核得准的——字面上有没有,
- * 不判断一个值是不是属于回答说的那个东西。回答的来源([AnswerSources]、[EvidenceLedger.forAnswer])和评测的核对
- * ([com.wangzan101.mika.core.eval.Checks])用它。回答正文(「依据:」之前)里:
- * - 引号里的原文(「…」『…』“…”"…"‘…’,题目里本来就有的除外)要在某一处材料里找到;
- *   引号里用一个字母代替回答自己写过的数(「今日 +N」指正文里的「今日 +2,271」),是在说回答自己的写法,不是屏上的字;
- * - 带单位、货币、百分号或数量级(万/亿/千)的数,小数,三位以上的整数,夹在字母里的编号,要按整个词在某处材料里找到;
- * - 日期和时刻(10月23日、2026-10-23、14:05)同样要找到。
- * 「依据:」里只核引文:每段引文都要在某一处材料里找到(引文里的 … 把它分成几段,各段都要在同一处);
- * 依据里其余的字(来源、网址、读取时间、叙述里的计数)不是要核对的事实,对上了可以帮着定位,对不上也不否决。
- * 两位以内、不带单位的整数无论在哪都不要求。题目里的数和原文视为已知。
- * 另外两种来源也算已知,各自只证它证得了的:题目或证据里写了「明天」「周二」,按运行时钟换算出的那一天;
- * 回答里写明的算式(a 运算符 b = c,a、b 都在证据里对上)的结果,和明说是约数(约、≈)的取整。
- * 比对前两边统一写法:全角半角(NFKC)、零宽字符、引用编号与脚注、千分位、万/亿折算、标点与空白;两边都按行比,
- * 回答的一行不和下一行拼起来(行首的列表编号按行去掉),材料不拼成一整串;「当前 App:」这一行不算屏上文字。
- * 引用编号的边界用显式的前后断言,不用 \b:Java 的 \b 把汉字当作单词字符,「@e46显示」里的 46 会被当成回答里的数。
+ * Literal verification: use a model-independent rule to check whether the facts in an answer appear in the text material that was read. The code only checks what it can check accurately — whether it appears literally,
+ * it does not judge whether a value belongs to the thing the answer says. The answer's sources ([AnswerSources], [EvidenceLedger.forAnswer]) and the eval checks
+ * ([com.wangzan101.mika.core.eval.Checks]) use it. In the answer body (before the "basis:" heading):
+ * - Quoted original text (「…」『…』“…”"…"‘…’, except what was already in the question) must be found in some material;
+ *   a letter standing in for a number the answer itself wrote (the body's "today +N" stands for "today +2,271") refers to the answer's own wording, not text on screen;
+ * - Numbers with units, currency, percent signs or magnitudes (ten-thousand/hundred-million/thousand), decimals, integers of three or more digits, and ids embedded in letters must be found as a whole word in some material;
+ * - Dates and times (Oct 23, 2026-10-23, 14:05) must likewise be found.
+ * In the "basis:" section only quotations are checked: each quotation must be found in some material (a … inside a quotation splits it into segments, all of which must be in the same place);
+ * The rest of the basis (sources, URLs, read times, counts in the narrative) are not facts to verify; matching helps locate, not matching does not veto.
+ * Integers of two digits or fewer without units are never required anywhere. Numbers in the question and quoted original text count as known.
+ * Two other sources also count as known, each proving only what it can: the day computed from the run clock when the question or evidence says "tomorrow" or "Tuesday";
+ * the result of an equation written in the answer (a operator b = c, with a and b both matched in the evidence), and rounding explicitly stated as approximate (the word for "about", ≈).
+ * Before comparing, both sides are normalized: full-width/half-width (NFKC), zero-width characters, citation markers and footnotes, thousands separators, ten-thousand/hundred-million conversion, punctuation and whitespace; both sides are compared line by line,
+ * a line of the answer is not joined with the next (leading list numbers are stripped per line), and the material is not joined into one string; the "current App:" line does not count as screen text.
+ * Citation marker boundaries use explicit lookarounds, not \b: Java's \b treats Chinese characters as word characters, so the 46 in "@e46" plus the Chinese word for "display" would be taken as a number in the answer.
  */
 internal object Grounding {
     private val QUOTED = Regex("「([^」]*)」|『([^』]*)』|“([^”]*)”|\"([^\"]*)\"|‘([^’]*)’")
@@ -86,7 +86,7 @@ internal object Grounding {
     /** [Token]: an id embedded in English letters (G7541, a3f899c), compared as a whole word rather than as a number. [Quote] covers quotations in the basis. */
     enum class Kind { Quote, Number, Date, Token }
 
-    /** 回答里的一条具体事实。 */
+    /** A concrete fact in the answer. */
     data class Claim(val kind: Kind, val text: String)
 
     /**
@@ -105,7 +105,7 @@ internal object Grounding {
     /** Strip citation markers and footnotes (they are not answer content). */
     fun stripRefs(s: String): String = s.replace(REF_CITATION, " ").replace(FOOTNOTE, " ")
 
-    /** 去掉零宽字符和排版标记(**粗**、`码` 这类),剩下读者看到的字。 */
+    /** Strip zero-width characters and formatting markers (like **bold**, `code`), leaving the characters the reader sees. */
     fun plain(s: String): String = s.replace(ZERO_WIDTH, "").replace(MARKUP, "")
 
     /** Normalize both sides before comparing: full-width/half-width (NFKC), zero-width characters, formatting markers, citation markers and footnotes. */

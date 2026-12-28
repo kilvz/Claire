@@ -21,7 +21,7 @@ internal fun LearnRunner.loadedJournal(): NoticeJournal? {
                 for (w in pending) keyIn(w)?.let { (keyId, since) -> it.removeKey(keyId, since, since + LIVE_WINDOW_MS) }
                 journalPurgesApplied = journalPurgesApplied + pending
             }
-            // 读进来时就有过期的:内存里已经去掉了,文件里还在——马上存一次(存里面会刷新诊断页上的数)
+            // Already expired on load: removed from memory but still in the file — save right away (saving refreshes the numbers on the diagnostics page)
             if (it.expiredOnLoad || pending.isNotEmpty()) saveJournal() else publish(status)
         }
     } catch (e: CancellationException) {
@@ -32,7 +32,7 @@ internal fun LearnRunner.loadedJournal(): NoticeJournal? {
     }
 }
 
-/** 到期的删掉,有改动或有没存的就存上。总开关关着时什么都不做。 */
+/** Delete expired entries, save if changed or unsaved. Does nothing when the master switch is off. */
 internal fun LearnRunner.tendJournal() {
     if (!on()) return
     val j = loadedJournal() ?: return
@@ -102,8 +102,8 @@ internal fun LearnRunner.journalRemove(packages: Set<String>) {
 }
 
 /**
- * 任务读通知用([NoticeSource]):[fromMs] 到 [toMs] 之间、选了的 App 的通知原文和分段归纳。用户在任务里要的。
- * 总开关关着、日志读不出来时为 null。在串行协程上调。
+ * Task notification reading ([NoticeSource]): raw notifications and segmented summaries from selected apps between [fromMs] and [toMs]. What the user asked for in the task.
+ * null when the master switch is off or the log can't be read. Call on a serial coroutine.
  */
 internal fun LearnRunner.notices(fromMs: Long, toMs: Long): NoticeView? {
     if (!on()) return null
@@ -116,7 +116,7 @@ internal fun LearnRunner.notices(fromMs: Long, toMs: Long): NoticeView? {
     val notes = pool?.all().orEmpty()
         .filter { ok(it.packageName) && it.toMs in fromMs until toMs }.sortedBy { it.fromMs }
     val (given, rest) = j.between(fromMs, toMs).partition { ok(it.packageName) }
-    // 没给的 App 有几个(只给个数):读的人据此说「还有几个 App 的没看」,而不是「今天没别的了」
+    // How many apps were withheld (count only): the reader uses it to say "there are still a few apps not looked at" instead of "nothing else today"
     val withheld = rest.filter { eligible(it.packageName) }.mapTo(HashSet()) { it.packageName }.size
     return NoticeView(j.completeSinceMs, given, notes, withheld, notesUnavailable = pool == null)
 }

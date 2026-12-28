@@ -45,7 +45,7 @@ import com.wangzan101.mika.shell.IMikaShell
  * Hidden APIs are always called via reflection; when reflection fails, fall back to a shell command with the same effect.
  */
 class ShellService(
-    /** Accepts calls only from this uid (Mika). */
+    /** Accepts calls only from this uid (Claire). */
     internal val allowedUid: Int,
     /** Directory for the mute records; a location the shell identity can write. */
     stateDir: File = File("/data/local/tmp"),
@@ -56,7 +56,7 @@ class ShellService(
     internal val requestedOrientations = ConcurrentHashMap<Int, Int>()
     /** Muted package → PLAY_AUDIO mode before muting ("default" means it was unset), stored in [stateDir] so the next start resumes restoring after the process is killed. */
     internal val muted = AudioMuteLedger(File(stateDir, "mika_audio_mute_$allowedUid"))
-    /** PLAY_AUDIO 拦不住、改给播放器套静音曲线的键([AppAudioKey])→ 套过的播放器编号;恢复 PLAY_AUDIO 时一并撤掉。 */
+    /** Keys that PLAY_AUDIO can't block, so the player is given a mute curve instead ([AppAudioKey]) → IDs of the players silenced; also removed when restoring PLAY_AUDIO. */
     internal val silencedPlayers = HashMap<String, MutableSet<Int>>()
     internal val callAudio = ShellCallAudio(context)
     // The Bundle copies the nested PFDs into reply but does not close the originals on the server side. Close them after
@@ -65,7 +65,7 @@ class ShellService(
     internal data class FilePolicyState(val session: String, val revision: Long, val policy: DeviceFilePolicy)
     internal val filePolicyLock = Any()
     @Volatile internal var filePolicy: FilePolicyState? = null
-    /** The user Mika runs as: the original copy of the app is installed here; copies in other users are separate (clones, work profile). */
+    /** The user Claire runs as: the original copy of the app is installed here; copies in other users are separate (clones, work profile). */
     internal val myUser = allowedUid / PER_USER_RANGE
 
     // Do not use getSystemService: the DisplayManager obtained that way is bound to the system context, whose package name does not match the shell uid
@@ -82,7 +82,7 @@ class ShellService(
     /** The user's clipboard before setClipText (null means it really was empty; an unreadable clipboard is never swapped out); [clipSaved] false means there is nothing to restore. */
     internal var savedClip: ClipData? = null
     internal var clipSaved = false
-    /** The last text Mika put in; used before restoring to tell whether the clipboard is still Mika's (if the user copied something else meanwhile, leave it alone). */
+    /** The last text Claire put in; used before restoring to tell whether the clipboard is still Claire's (if the user copied something else meanwhile, leave it alone). */
     internal var ourText: String? = null
 
     internal val taskManager: Any by lazy {
@@ -90,8 +90,8 @@ class ShellService(
     }
 
     /**
-     * IActivityTaskManager.startActivityAsUser:安卓 11 起 12 个参数,安卓 10 少一个 callingFeatureId、是 11 个(参数怎么组见 [startAsShell])。
-     * 查一次留着(Binder 类的方法有上百个)。查不到时每次用都抛,调用方退回别的路。
+     * IActivityTaskManager.startActivityAsUser: 12 parameters from Android 11, Android 10 lacks callingFeatureId and has 11 (see [startAsShell] for how the arguments are built).
+     * Looked up once and kept (Binder classes have hundreds of methods). If not found, it throws on every use and the caller falls back to another path.
      */
     internal val startActivityAsUser: Method by lazy {
         taskManager.javaClass.methods.first { it.name == "startActivityAsUser" && it.parameterTypes.size in 11..12 }
@@ -143,12 +143,12 @@ class ShellService(
         }, wake = ::wakeOwnDisplay, mainOn = { mainScreen.on }, now = SystemClock::uptimeMillis, pause = SystemClock::sleep)
     }
 
-    /** Whether the user's main screen is on or not (not looking at the Mika virtual screen group), see [MainScreen].*/
+    /** Whether the user's main screen is on or not (not looking at the Claire virtual screen group), see [MainScreen].*/
     internal val mainScreen by lazy { MainScreen(context) }
     internal val screenOffFocus by lazy { if (Build.VERSION.SDK_INT >= 36) ScreenOffFocus(this) else null }
 
     /**
-   * Only wake up the group where Mika’s own virtual screen is located, the main screen will not move, see [DisplayWake]. The home screen is different from other people’s screens;
+   * Only wake up the group where Claire’s own virtual screen is located, the main screen will not move, see [DisplayWake]. The home screen is different from other people’s screens;
    * Rreturns false when the system does not have an interface to wake up by screen number. If it does not return, it will light up the global wake-up call on the main screen. wake up。
      */
     internal fun wakeOwnDisplay(displayId: Int): Boolean =
@@ -194,7 +194,7 @@ class ShellService(
      * otherwise the system would move or interrupt the screen the user is looking at. Background tasks can be pulled onto the virtual display.
      * Then resolve the launch entry point (some activities in a package are trampolines: launching them directly jumps away at once and leaves only an empty task on the virtual display),
      * and call IActivityTaskManager.startActivityAsUser under the shell package name with ActivityOptions.setLaunchDisplayId.
-     * The in-use check only looks at the original copy (in Mika's user): a copy the user is using on the main screen in another user does not block this one.
+     * The in-use check only looks at the original copy (in Claire's user): a copy the user is using on the main screen in another user does not block this one.
      */
     override fun startApp(displayId: Int, packageName: String): Int = start(displayId, packageName, myUser)
 
@@ -207,7 +207,7 @@ class ShellService(
     }
 
     /**
-     * Only kill and relaunch (back to the initial page) when every task of this app is on Mika's display.
+     * Only kill and relaunch (back to the initial page) when every task of this app is on Claire's display.
      * If it still has tasks on another display (the user's state), never kill it; do a normal launch instead and return [START_OK_COLD_IGNORED];
      * when the user is using it on the main screen, do not launch.
      */
@@ -266,7 +266,7 @@ class ShellService(
     /**
      * System actions (see [SystemIntents]): only those intents are allowed. Returns [START_UNRESOLVED] when no screen accepts it; like [startView],
      * do not launch when the handling app has a task on the main screen. Launch as shell first; when that fails (the handling screen needs a permission shell lacks, such as setting an alarm),
-     * send the [asMika] prepared by Mika: launch as Mika (permissions checked for Mika), with display and background-launch checked for the sending side (shell), still landing on this display.
+     * send the [asMika] prepared by Claire: launch as Claire (permissions checked for Claire), with display and background-launch checked for the sending side (shell), still landing on this display.
      */
     override fun startSystemAction(displayId: Int, intent: Intent, asMika: android.app.PendingIntent?): Int =
         launchSystemAction(displayId, intent, asMika)
@@ -343,7 +343,7 @@ class ShellService(
 
     /**
      * IActivityTaskManager.moveRootTaskToDisplay(taskId, displayId), the call behind `am display move-stack`.
-     * Verified manually on a device (Android 14): tasks move both ways between the virtual display and the main screen. Every task Mika starts is a root task.
+     * Verified manually on a device (Android 14): tasks move both ways between the virtual display and the main screen. Every task Claire starts is a root task.
      */
     override fun moveTask(taskId: Int, displayId: Int): Boolean = try {
         taskManager.javaClass.getMethod("moveRootTaskToDisplay", Int::class.java, Int::class.java)
@@ -355,7 +355,7 @@ class ShellService(
     }
 
     /**
-   * Tasks left behind the home screen when the task ends: task number → key ([AppsAfterTask.keyOf]) and the noted moment. Move it back the next time Mika opens the same app ([resumeKept])。
+   * Tasks left behind the home screen when the task ends: task number → key ([AppsAfterTask.keyOf]) and the noted moment. Move it back the next time Claire opens the same app ([resumeKept])。
    * After the user has pulled it to the foreground, it belongs to the user and will no longer be moved or closed ([KeptTask.userTookOver])。
    * Only in memory: The assistant does not recognize it after restarting. When opening it, go to the startup entrance as usual (the system will probably pull this background task over as well))。
      */
@@ -364,7 +364,7 @@ class ShellService(
     /**
      * End of task: decide each task's fate on this display via [AppsAfterTask], move the kept ones to the very back of the main screen, then release this display (it carries
      * FLAG_DESTROY_CONTENT_ON_REMOVAL, so whatever was not moved closes with it). Order: decide fates → move the kept ones → look again at the ones making sound → wait for them to go out of sight ([SettleBehind])
-     * → move any still visible back to this display → release. Mika restores muting after this, so kept apps do not suddenly make sound while restoring.
+     * → move any still visible back to this display → release. Claire restores muting after this, so kept apps do not suddenly make sound while restoring.
      *
      * Moving to the back (all stock Android APIs): first hide the task with WindowContainerTransaction.setHidden,
      * then moveRootTaskToDisplay it to the main screen (the system always puts it on top; hidden means it is not shown, takes no focus, and does not pause the screen the user is on),
@@ -421,10 +421,10 @@ class ShellService(
         -1
     }
 
-    /** 最近一次按键注入的结果([KeyInjection] 的取值),在 ShellInputOps.kt 的注入入口里记。 */
+    /** Result of the most recent key injection (a [KeyInjection] value), recorded at the injection entry point in ShellInputOps.kt. */
     @Volatile internal var keyInjectResult = KeyInjection.UNKNOWN
 
-    /** 还没注入过按键时,查一下助手有没有 INJECT_EVENTS:有的系统关着调试安全开关时 shell 没有它(#1107)。 */
+    /** When no key has been injected yet, check whether the assistant has INJECT_EVENTS: on some systems with the debug security switch off, shell lacks it (#1107). */
     override fun keyInjectState(): Int {
         val r = keyInjectResult
         if (r != KeyInjection.UNKNOWN) return r
@@ -446,7 +446,7 @@ class ShellService(
 
     /**
      * One finger stroke: down, move point by point per [times], up at the last point; each event is injected when its moment arrives (the event time is that moment),
-     * so the app sees exactly the speed Mika planned. Sent only to Mika's own display. Returns false when the down event fails to inject (the caller takes another route);
+     * so the app sees exactly the speed Claire planned. Sent only to Claire's own display. Returns false when the down event fails to inject (the caller takes another route);
      * after the down event, a failed point is skipped and the stroke continues, and the up event is always sent so the finger is never left pressed.
      */
     override fun injectStroke(displayId: Int, xs: IntArray, ys: IntArray, times: LongArray): Boolean = sendStroke(displayId, xs, ys, times)
@@ -477,7 +477,7 @@ class ShellService(
      * `appops set <pkg> PLAY_AUDIO deny`; on first mute record the original mode (and write it to disk), and restore it when unmuting.
      * Use deny rather than ignore: `ignore` only lowers the volume, and the app stays "playing" and keeps audio focus, stealing sound from the app playing in the foreground (#483/#228);
      * `deny` stops its audio from starting, so it takes no focus either. Restore unset modes to allow, not default (see [AudioMuteLedger.restoreMode]).
-     * Returns false when the command fails and records no original mode (if the original value cannot be read, do not change it). Applies to the user Mika runs as (the original copy).
+     * Returns false when the command fails and records no original mode (if the original value cannot be read, do not change it). Applies to the user Claire runs as (the original copy).
      */
     override fun setAudioMuted(packageName: String, muted: Boolean): Boolean = audioMuted(packageName, null, muted)
 
@@ -508,8 +508,8 @@ class ShellService(
     }
 
     /**
-     * [keys](静音的键,见 [AppAudioKey])里的 App 和 Mika 的屏 [displayId] 上的 App 里,此刻真在出声的(在播且没被任何原因静掉,
-     * 规则见 [AudiblePlayback])。系统不报播放器的静音原因(安卓 14 以前)或读不到时为 null。
+     * Among the apps in [keys] (the muted keys, see [AppAudioKey]) and the apps on Claire's screen [displayId], those actually making sound right now (playing and not muted for any reason,
+     * rules in [AudiblePlayback]). null when the system doesn't report the player's mute reason (before Android 14) or it can't be read.
      */
     override fun audibleApps(displayId: Int, keys: Array<String>?): Array<String>? = try {
         audibleKeysOn(displayId, keys)
@@ -518,7 +518,7 @@ class ShellService(
         null
     }
 
-    /** PLAY_AUDIO 拦不住时的第二条路:给这份 App 此刻在播的播放器套静音曲线;套上了至少一个返回 true。恢复 PLAY_AUDIO 时一并撤掉。 */
+    /** Second path when PLAY_AUDIO can't block it: apply a mute curve to this app's currently playing players; returns true if at least one was applied. Removed together when PLAY_AUDIO is restored. */
     override fun silencePlayers(packageName: String, userId: Int): Boolean {
         val user = if (userId == myUser) null else otherUser(userId) ?: return false
         return try {
@@ -531,7 +531,7 @@ class ShellService(
 
     /**
      * The package (in the [userId] user) has a visible task on the main screen: the user is using it there. Muting applies per package, so muting it would also silence the copy in the user's hands;
-     * Mika uses this to avoid muting it. When the main screen cannot be inspected, answer "in use"; better not to mute than to mute what the user is using.
+     * Claire uses this to avoid muting it. When the main screen cannot be inspected, answer "in use"; better not to mute than to mute what the user is using.
      */
     override fun visibleOnMainScreen(packageName: String, userId: Int): Boolean =
         try {
@@ -571,7 +571,7 @@ class ShellService(
     }
 
     public override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-        // The built-in helper process does not end with Mika, and the Binder may be obtained by others: only Mika may call interface methods
+        // The built-in helper process does not end with Claire, and the Binder may be obtained by others: only Claire may call interface methods
         if (code in FIRST_CALL_TRANSACTION..LAST_CALL_TRANSACTION &&
             Binder.getCallingUid() != allowedUid
         ) {
@@ -659,7 +659,7 @@ class ShellService(
 
     override fun runCommand(command: String): Bundle = exec(command, null)
 
-    /** The helper process watches the restore wish handed over by Mika (see [setRestoreWish]); after Mika dies it decides from this whether to bring it back up. */
+    /** The helper process watches the restore wish handed over by Claire (see [setRestoreWish]); after Claire dies it decides from this whether to bring it back up. */
     @Volatile var onRestoreWish: ((Int) -> Unit)? = null
 
     override fun setRestoreWish(flags: Int) {
@@ -680,10 +680,10 @@ class ShellService(
 
     override fun openDevtoolsSocket(name: String): ParcelFileDescriptor? {
         val pid = DevtoolsSocket.pidOf(name) ?: return null
-        // Connect only to the debug socket of Mika's own process: other apps' web pages do not go through here
+        // Connect only to the debug socket of Claire's own process: other apps' web pages do not go through here
         val uid = runCatching { DevtoolsSocket.procUid(File("/proc/$pid/status").readText()) }.getOrNull()
         if (uid != allowedUid) {
-            MikaLog.w(TAG, "devtools socket refused: pid $pid is not Mika's (uid $uid)")
+            MikaLog.w(TAG, "devtools socket refused: pid $pid is not Claire's (uid $uid)")
             return null
         }
         val socket = LocalSocket()
@@ -738,13 +738,13 @@ class ShellService(
         const val START_IN_USE_ON_MAIN = 1
         const val START_NOT_FOUND = 2
         const val START_ERROR = 3
-        /** Cold launch changed into a normal launch: the app still has tasks outside Mika's display. */
+        /** Cold launch changed into a normal launch: the app still has tasks outside Claire's display. */
         const val START_OK_COLD_IGNORED = 4
         /** startView: no app can open this link. */
         const val START_UNRESOLVED = 5
         /** startView: the link is not allowed to open (see [ShellLinks]). */
         const val START_INVALID_LINK = 6
-        /** This app is in use by another task on another of Mika's displays. */
+        /** This app is in use by another task on another of Claire's displays. */
         const val START_IN_USE_BY_OTHER = 7
         /** startAppInUser: that user is not among the usable copies (see [AppCopies]). */
         const val START_USER_NOT_ALLOWED = 8
@@ -759,7 +759,7 @@ class ShellService(
         const val CLIP_SET = 0
         const val CLIP_UNREADABLE = 1
         const val CLIP_FAILED = 2
-        internal const val CLIP_LABEL = "Mika"
+        internal const val CLIP_LABEL = "Claire"
         // This name is hidden in AppOpsManager
         internal const val OPSTR_READ_CLIPBOARD = "android:read_clipboard"
         internal const val READ_CLIPBOARD_IN_BACKGROUND = "android.permission.READ_CLIPBOARD_IN_BACKGROUND"
@@ -804,7 +804,7 @@ class ShellService(
             // and clears the main screen's focused window; STEAL_TOP_FOCUS_DISABLED (requires both OWN_FOCUS and TRUSTED) keeps it from stealing main-screen focus
             if (sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && trusted) {
                 flags = flags or FLAG_OWN_FOCUS
-                // 只有随亮屏销毁的临时空白窗口可以取得顶层焦点,任务屏始终保持隔离。
+                // Only the temporary blank window that is destroyed with the screen turning on can obtain top focus; the task screen always stays isolated.
                 if (!focusWindow) flags = flags or FLAG_STEAL_TOP_FOCUS_DISABLED
             }
             return flags
@@ -840,7 +840,7 @@ class ShellService(
         /** Only a missing permission (SecurityException, e.g. shell lacks ADD_TRUSTED_DISPLAY) is worth dropping the trusted flags and retrying; other failures are reported as usual. */
         internal fun retryWithoutTrust(t: Throwable): Boolean = t is SecurityException
 
-        /** 注入被系统以缺权限拒绝:反射调用时 SecurityException 包在 InvocationTargetException 里,顺着 cause 找。 */
+        /** Injection was denied by the system for missing permission: in reflective calls SecurityException is wrapped in InvocationTargetException, so walk the cause chain. */
         internal fun deniedByPermission(t: Throwable): Boolean = generateSequence(t) { it.cause }.any { it is SecurityException }
 
         // WindowManager.DISPLAY_IME_POLICY_LOCAL = 0, _FALLBACK_DISPLAY = 1, _HIDE = 2。

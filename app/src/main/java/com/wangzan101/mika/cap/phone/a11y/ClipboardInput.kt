@@ -27,7 +27,7 @@ internal fun AndroidScreen.inputText(node: AccessibilityNodeInfo, text: String):
     if (!node.refresh() || !visibleInputTarget(node)) return AsciiTextKeys.NOT_SENT
     val secret = node.secretEditor
     if (secret && text.isNotEmpty()) return AsciiTextKeys.NOT_SENT
-    // 清空密码框只需要选区长度,不取出密码字符串。
+    // Clearing a password field only needs the selection length, not the password string itself.
     val before = if (secret) null else node.text?.toString().orEmpty()
     val length = before?.length ?: (node.text?.length ?: 0)
     fun selectAll(): Boolean {

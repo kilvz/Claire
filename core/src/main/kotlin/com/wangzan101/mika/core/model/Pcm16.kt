@@ -4,11 +4,11 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * 16 位小端 PCM 和 WAV 的小工具,全仓库只此一份:声音模型(TTS)、通话引擎、语音识别、录音和系统声音采集共用。
- * WAV 一律写标准 44 字节头(PCM 格式 1、16 位);读的时候按块找 `fmt ` 和 `data`,前面有别的块也能读。
+ * Small utility for 16-bit little-endian PCM and WAV, the only one in the repo: shared by the voice model (TTS), call engine, speech recognition, recording and system audio capture.
+ * WAV is always written with the standard 44-byte header (PCM format 1, 16-bit); reading walks chunks to find `fmt ` and `data`, so leading extra chunks are fine.
  */
 object Pcm16 {
-    /** 标准 WAV 头的长度。 */
+    /** Length of the standard WAV header. */
     const val WAV_HEADER = 44
 
     fun toBytes(samples: ShortArray, count: Int = samples.size): ByteArray {
@@ -41,8 +41,8 @@ object Pcm16 {
     }
 
     /**
-     * 流式把 16 kHz 升到 24 kHz:每两个输入采样出三个,整数线性插值,跨块接着上一块的尾巴。
-     * 和 [resample] 算法不同(整数取整、有状态),给实时通话边收边转用。
+     * Streamingly upsample 16 kHz to 24 kHz: three output samples per two input samples, integer linear interpolation, carrying the previous block's tail across blocks.
+     * Different algorithm from [resample] (integer rounding, stateful), used for real-time calls to convert as audio arrives.
      */
     class Upsampler16To24 {
         private var previous = 0
@@ -82,8 +82,8 @@ object Pcm16 {
     }
 
     /**
-     * 前 [count] 个采样的均方根,除以 [fullScale] 后落在 0..1(超出按 1)。[fullScale] 默认是 16 位满刻度;
-     * 界面上的音量条各自用更小的刻度(说话声通常远到不了满刻度),刻度由调用方定。
+     * RMS of the first [count] samples, divided by [fullScale] to land in 0..1 (clamped to 1). [fullScale] defaults to 16-bit full scale;
+     * UI volume bars each use a smaller scale (speech rarely reaches full scale), the scale is chosen by the caller.
      */
     fun level(samples: ShortArray, count: Int = samples.size, fullScale: Double = FULL_SCALE): Float {
         if (count <= 0) return 0f
@@ -92,7 +92,7 @@ object Pcm16 {
         return (kotlin.math.sqrt(sum / count) / fullScale).coerceIn(0.0, 1.0).toFloat()
     }
 
-    /** 同 [level],输入是前 [byteCount] 字节的小端 PCM。 */
+    /** Same as [level], with input as the first [byteCount] bytes of little-endian PCM. */
     fun level(pcm: ByteArray, byteCount: Int, fullScale: Double = FULL_SCALE): Float {
         val samples = byteCount / 2
         if (samples <= 0) return 0f
@@ -104,10 +104,10 @@ object Pcm16 {
         return (kotlin.math.sqrt(sum / samples) / fullScale).coerceIn(0.0, 1.0).toFloat()
     }
 
-    /** 16 位满刻度。 */
+    /** 16-bit full scale. */
     const val FULL_SCALE = 32768.0
 
-    /** 标准 44 字节 WAV 头:PCM、16 位、[channels] 声道、[sampleRate],后面跟 [dataBytes] 字节数据。 */
+    /** Standard 44-byte WAV header: PCM, 16-bit, [channels] channels, [sampleRate], followed by [dataBytes] bytes of data. */
     fun wavHeader(dataBytes: Int, sampleRate: Int, channels: Int = 1): ByteArray {
         val block = channels * 2
         return ByteBuffer.allocate(WAV_HEADER).order(ByteOrder.LITTLE_ENDIAN).apply {
@@ -118,7 +118,7 @@ object Pcm16 {
         }.array()
     }
 
-    /** 小端 PCM 包成 WAV(标准 44 字节头 + 数据)。 */
+    /** Wrap little-endian PCM into WAV (standard 44-byte header + data). */
     fun wav(pcm: ByteArray, sampleRate: Int, channels: Int = 1): ByteArray = wavHeader(pcm.size, sampleRate, channels) + pcm
 
     /** Decoded 16-bit PCM WAV: mono samples and their rate. */
@@ -136,8 +136,8 @@ object Pcm16 {
     }
 
     /**
-     * 只取 `data` 块里的采样,原样读出:不看格式、不混音、不重采样,给自己录的 16 位单声道 WAV 用。
-     * 找不到 `data` 块时按标准 44 字节头之后的数据处理;块长度超出文件(录音时没写回长度、或文件被截断)读到文件末尾。
+     * Read only the samples in the `data` chunk, as-is: no format checks, no mixing, no resampling; for our own 16-bit mono WAV recordings.
+     * If no `data` chunk is found, treat the data after the standard 44-byte header as samples; if the chunk length exceeds the file (length not written back while recording, or the file was truncated), read to the end of the file.
      */
     fun rawSamples(wav: ByteArray): ShortArray {
         val c = chunks(wav)
@@ -148,10 +148,10 @@ object Pcm16 {
         return toSamples(wav.copyOfRange(start.toInt(), stop.toInt()))
     }
 
-    /** 从第 12 字节起按块走到 `data`:[dataLength] 是块头里写的长度(无符号),格式取 `data` 之前最后一个完整的 `fmt `。 */
+    /** Walk chunks from byte 12 to `data`: [dataLength] is the length written in the chunk header (unsigned); format comes from the last complete `fmt ` before `data`. */
     private class Chunks(val format: Int, val channels: Int, val rate: Int, val bits: Int, val dataStart: Int, val dataLength: Long)
 
-    /** 找不到 `data` 块为 null。偏移按 Long 算:块长度是无符号 32 位,坏文件里的大长度不能溢出成负数或越界。 */
+    /** Null if no `data` chunk is found. Offsets are computed as Long: chunk lengths are unsigned 32-bit, so large lengths in corrupt files must not overflow to negative or go out of bounds. */
     private fun chunks(bytes: ByteArray): Chunks? {
         fun u32(at: Int): Long = (0..3).fold(0L) { acc, k -> acc or ((bytes[at + k].toLong() and 0xFF) shl (8 * k)) }
         fun u16(at: Int): Int = (bytes[at].toInt() and 0xFF) or (bytes[at + 1].toInt() and 0xFF shl 8)

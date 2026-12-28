@@ -29,7 +29,7 @@ import kotlin.system.exitProcess
 
 /**
  * Read-only screen inspection shell entry point: a computer runs it over authorized ADB
- * `CLASSPATH=<Mika base.apk> app_process /system/bin com.wangzan101.mika.shell.ScreenInspectMain`
+ * `CLASSPATH=<Claire base.apk> app_process /system/bin com.wangzan101.mika.shell.ScreenInspectMain`
  * (stable entry point, only forwards here; the CLI only recognises that full name),
  * standard output prints one line of JSON (windows and control trees of every display, each window with `display_id`).
  *
@@ -181,8 +181,8 @@ private class UiAutomationAccess(
     private val disconnect: java.lang.reflect.Method?,
 ) {
     fun create(looper: Looper): UiAutomation {
-        // app_process 没有默认主 Looper。Android 16 的无障碍客户端在连接回调里也要用它,
-        // 即使用的是 Looper 构造器也要先准备好。回调本身仍在传入的 HandlerThread 上跑。
+        // app_process has no default main Looper. Android 16's accessibility client also needs it in the connection callback,
+        // so it must be prepared first even when using the Looper constructor. The callback itself still runs on the passed-in HandlerThread.
         @Suppress("DEPRECATION")
         if (Looper.getMainLooper() == null) Looper.prepareMainLooper()
         val instance = connection.getConstructor().newInstance()

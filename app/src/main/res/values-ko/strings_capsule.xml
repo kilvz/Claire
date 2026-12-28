@@ -64,5 +64,5 @@
     <string name="region_capture_frozen">고정된 화면</string>
     <string name="region_capture_rotated">화면이 회전되어 영역 캡처를 취소했습니다</string>
     <string name="capsule_look_group">모양</string>
-    <string name="capsule_assistant_group">캡슐 없이 Mika 부르기</string>
+    <string name="capsule_assistant_group">캡슐 없이 Claire 부르기</string>
 </resources>

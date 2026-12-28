@@ -77,7 +77,7 @@ fun MiniAppsScreen(onBack: () -> Unit, onNew: () -> Unit, extraActions: List<Min
     val actions = listOf(MiniAppsAction(stringResource(R.string.miniapp_new), MikaIcons.Plus, "miniapps-new", onNew)) + extraActions
 
     PageScaffold(stringResource(R.string.miniapp_flag_title), onBack, modifier = Modifier.testTag("miniapps-page")) {
-        // 先摆你的小应用,新建、导入、目录放在下面
+        // Your mini apps first; new, import and catalog go below
         val list = apps
         if (list != null && list.isNotEmpty()) {
             Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

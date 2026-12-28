@@ -26,7 +26,7 @@ interface RouteStore {
 /**Restore a deactivated route: Clear the error count so you can follow it again next time.*/
 fun Route.restored(): Route = copy(disabled = false, consecutiveMisses = 0, missStep = null, consecutiveBlocked = 0, blockedStep = null)
 
-/** 运行记录里「一条路线刚被停用」这一笔([com.wangzan101.mika.core.run.record.RunEvent.State] 的名字,细节是路线的编号)。 */
+/** The run record entry for "a route was just disabled" (the name of [com.wangzan101.mika.core.run.record.RunEvent.State], detail is the route's id). */
 const val ROUTE_DISABLED_STATE = "route_disabled"
 
 /**Same template: by original word ratio (small application page values ​​with a pair of invisible tags, see [PageValues]).*/

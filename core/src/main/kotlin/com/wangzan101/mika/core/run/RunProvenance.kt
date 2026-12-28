@@ -1,6 +1,6 @@
 package com.wangzan101.mika.core.run
 
-/** 谁启动这次运行；与单个动作的发起者 [com.wangzan101.mika.core.action.Origin] 完全分开。 */
+/** Who started this run; completely separate from the initiator of an individual action [com.wangzan101.mika.core.action.Origin]. */
 enum class RunOrigin { Ui, Channel, Trigger, Mcp, Child }
 
 /** Whether the user can handle questions or confirmations promptly during this run. */
@@ -9,14 +9,14 @@ enum class Attendance { Present, Reachable, Unattended }
 data class RunProvenance(
     val origin: RunOrigin = RunOrigin.Ui,
     val attendance: Attendance = Attendance.Present,
-    /** 群聊里起的任务(或群聊里建的定时计划到点起的):群里别人也在,能力照旧收着。私聊、手机上为 false。 */
+    /** Tasks started in group chat (or scheduled plans created in group chat firing on time): others in the group are present too, so capabilities stay restricted as usual. False for private chat and on the phone. */
     val groupChat: Boolean = false,
-    /** 子任务:派它的主任务是机主自己的任务。子任务跟着主任务的身份走。 */
+    /** Subtask: the main task that dispatched it is the owner's own task. Subtasks follow the identity of the main task. */
     val ownerParent: Boolean = false,
 ) {
     /**
-     * 机主自己的任务:手机上、机主私聊渠道里、定时计划起的(群聊里的除外)。这些任务能力和手机上一样,
-     * 不可逆的一步照做,要问的(拨号、重置清空)问机主。机主任务派出的子任务也算;电脑交来的(MCP)不算。
+     * Owner's own task: on the phone, in the owner's private chat channel, or started by a scheduled plan (except those in group chat). These tasks have the same capabilities as on the phone,
+     * irreversible steps are done as usual, and anything that needs asking (dialing, reset/wipe) asks the owner. Subtasks dispatched by an owner task also count; those handed over from the computer (MCP) do not.
      */
     val ownerTask: Boolean get() = !groupChat && (origin in OWNER_ORIGINS || origin == RunOrigin.Child && ownerParent)
 

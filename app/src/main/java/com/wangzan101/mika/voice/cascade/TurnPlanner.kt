@@ -1,30 +1,30 @@
 package com.wangzan101.mika.voice.cascade
 
 /**
- * 标准通话里对方说完一句,先问计划器要不要照事先准备好的说(外拨人设电话的选句,见 calls/persona/CallPlanner)。
- * 计划器只管说什么,声音由 [CascadeVoiceSession] 出;准备好的句子通过 [bind] 交给会话先合成。
+ * In a standard call, after the other party finishes a sentence, first ask the planner whether to say something prepared in advance (sentence selection for outbound persona calls, see calls/persona/CallPlanner).
+ * The planner only decides what to say; the voice comes from [CascadeVoiceSession]; prepared sentences are handed to the session via [bind] to synthesize first.
  */
 interface TurnPlanner {
-    /** 会话接上时调一次:[prepare] 先合成一句;已经准备好的和之后准备好的句子都交给它。 */
+    /** Called once when the session connects: [prepare] synthesizes one sentence first; both already-prepared and later-prepared sentences are handed to it. */
     fun bind(prepare: (String) -> Unit)
 
-    /** 对方说完一句,决定怎么回。出错由会话当作 [PlannedTurn.Live] 处理。 */
+    /** After the other party finishes a sentence, decide how to reply. Errors are treated by the session as [PlannedTurn.Live]. */
     suspend fun turn(heard: String): PlannedTurn
 
-    /** 我们说出口的一段话(开场白、选播的句子、垫话加现想的回复),记进计划器的通话记录。 */
+    /** A passage we spoke (opening line, a selected sentence, filler plus improvised reply), recorded in the planner's call log. */
     fun said(text: String)
 
-    /** 通话结束时由建它的一方调;之后的 [turn] 一律交给模型现想。 */
+    /** Called by whoever created it when the call ends; all later [turn] calls go to the model to improvise. */
     fun close()
 }
 
 sealed interface PlannedTurn {
-    /** 不出声:对方只是应了一声,或说的话跟这通电话无关。 */
+    /** Stay silent: the other party only made an acknowledging sound, or what they said is unrelated to this call. */
     data object Quiet : PlannedTurn
 
-    /** 直接说准备好的这句。 */
+    /** Say this prepared sentence directly. */
     data class Say(val text: String) : PlannedTurn
 
-    /** 交给模型现想;[filler] 不空时先垫这一句。 */
+    /** Hand to the model to improvise; when [filler] is non-empty, say this filler first. */
     data class Live(val filler: String) : PlannedTurn
 }

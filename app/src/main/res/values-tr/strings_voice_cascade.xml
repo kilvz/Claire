@@ -81,7 +81,7 @@
     <string name="call_think_use_fallback">Yedek zincirini de kullan</string>
     <string name="call_think_use_fallback_count">%1$d yedek model yapılandırıldı</string>
     <string name="call_think_use_fallback_empty">Henüz yedek model yok</string>
-    <string name="call_think_use_fallback_note">Açıkken, seçilen model başarısız olursa Mika yedek modellerini sırayla dener.</string>
+    <string name="call_think_use_fallback_note">Açıkken, seçilen model başarısız olursa Claire yedek modellerini sırayla dener.</string>
     <string name="call_think_manage_models">Modellerde Yönet</string>
     <string name="call_think_test_section">Doğrula</string>
     <string name="call_think_test">Modeli test et</string>

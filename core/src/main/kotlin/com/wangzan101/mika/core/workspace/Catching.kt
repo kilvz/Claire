@@ -6,8 +6,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 /**
- * 被接住、不往外抛的失败留一行日志的地方。core 不认识安卓的日志,App 启动时把 [sink] 接到自己的日志(同 `RoleCall.log`)。
- * 一行只有「哪件事、异常类型、异常说明的第一行」,不带正文、文件内容这类用户数据。
+ * Where caught failures that are not rethrown leave a one-line log. core doesn't know Android's logging; at app startup [sink] is wired to its own log (same as `RoleCall.log`).
+ * A line holds only "what happened, exception type, first line of the exception message", no user data like bodies or file contents.
  */
 object FailureLog {
     private const val MESSAGE_MAX = 200
@@ -23,15 +23,15 @@ object FailureLog {
 }
 
 /**
- * 和 `runCatching` 一样接住失败、返回值不变,只多记一行([what] 写哪件事)。
- * 用在失败了用户会看到东西没了、却没有任何痕迹的地方(写盘);「文件不存在就是没有」这种正常分支不用它。
+ * Catches failures like `runCatching` with the same return value, just also logs one line ([what] says what happened).
+ * Used where a failure means the user sees something gone with no trace at all (disk writes); normal branches like "file missing means nothing there" don't use it.
  */
 inline fun <T> runCatchingLogged(what: String, block: () -> T): Result<T> =
     runCatching(block).onFailure { FailureLog.note(what, it) }
 
 /**
- * suspend 里用的 `runCatching`:调用方自己被取消时照常往外抛,不当成一次普通失败吞掉;
- * 别的失败(含里面自己设的超时、连接被对方打断冒出来的取消)照旧收进 [Result]。给了 [what] 就同时记一行。
+ * `runCatching` for suspend: when the caller itself is cancelled it rethrows as usual, not swallowed as an ordinary failure;
+ * other failures (including timeouts set inside, cancellations from the peer dropping the connection) still go into [Result]. If [what] is given, a line is logged too.
  */
 suspend inline fun <T> runSuspendCatching(what: String? = null, block: () -> T): Result<T> =
     try {

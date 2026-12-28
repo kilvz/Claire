@@ -2,11 +2,11 @@
 
 ## Intention
 
-Now Mika’s logo is hard-coded. Let users change to their favorite pictures, from simple to complex: this step only involves in-app and floating capsules; desktop icons and app names will be discussed later.
+Now Claire’s logo is hard-coded. Let users change to their favorite pictures, from simple to complex: this step only involves in-app and floating capsules; desktop icons and app names will be discussed later.
 
 ## Goals / What not to do
 
-- Target: The user selects a picture from the photo album in the settings, and the places where the Mika logo and floating capsules are used in the App are replaced with this picture on the spot; the default can be restored.
+- Target: The user selects a picture from the photo album in the settings, and the places where the Claire logo and floating capsules are used in the App are replaced with this picture on the spot; the default can be restored.
 - Not to do: Desktop icons (Android does not allow changing to any image during runtime. In the future, you can choose between "preset styles" and "fixed shortcuts"), notification bar small icons (the system requires a monochrome silhouette), and App names. The title already exists. In "Personality › Title", the interface text following the title is a follow-up work.
 - DON'T DO: Manually drag the cropped interface.
 

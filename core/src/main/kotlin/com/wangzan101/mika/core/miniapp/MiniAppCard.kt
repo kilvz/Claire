@@ -58,7 +58,7 @@ object MiniAppCard {
     }.trimEnd()
 
     /**
-     *Who should open the closed data source and where to open it (`miniapp.feeds_off`, `miniapp.feeds_off_notification` if there is a notification class): Only the user can open it in the "Data Source" of the mini application page, Mika cannot open it；
+     *Who should open the closed data source and where to open it (`miniapp.feeds_off`, `miniapp.feeds_off_notification` if there is a notification class): Only the user can open it in the "Data Source" of the mini application page, Claire cannot open it；
      *The notification class also notifies usage rights. are all on (or have no data sources) is null. Business cards and saved results all carry this sentence. When the model is asked to open, it will tell the user where to go without trying it.。
      */
     fun feedsOffNote(m: MiniAppManifest, states: Map<String, FeedState>): String? {

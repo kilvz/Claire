@@ -112,7 +112,7 @@
 
     <!-- Sign in with ChatGPT -->
     <string name="chatgpt_use_plan_title">استخدم خطة ChatGPT الخاصة بك</string>
-    <string name="chatgpt_use_plan_body">يستخدم الحصة المضمنة في خطة ChatGPT Go / Plus / Pro / Business لديك، ولا يفرض Mika أي رسوم إضافية.</string>
+    <string name="chatgpt_use_plan_body">يستخدم الحصة المضمنة في خطة ChatGPT Go / Plus / Pro / Business لديك، ولا يفرض Claire أي رسوم إضافية.</string>
     <string name="chatgpt_continue">المتابعة باستخدام ChatGPT</string>
     <string name="chatgpt_waiting">أكمل تسجيل الدخول في المتصفح، ثم عُد إلى Claire.</string>
     <string name="chatgpt_welcome_title">أنت تستخدم خطة ChatGPT الخاصة بك</string>
@@ -133,7 +133,7 @@
     <string name="chatgpt_fail_region">لا تدعم OpenAI المنطقة التي تتصل منها شبكتك. جرّب شبكة أخرى.</string>
     <string name="chatgpt_fail_blocked">حظر نظام الحماية لدى OpenAI الطلب. جرّب شبكة أخرى أو حاول لاحقًا.</string>
     <string name="chatgpt_fail_id_token">تعذّر التحقق من حساب ChatGPT الخاص بك. يُرجى المحاولة مجددًا.</string>
-    <string name="chatgpt_fail_no_plan">لم يُسمح لـ Mika باستخدام خطة ChatGPT الخاصة بك. سجّل الدخول مجددًا واسمح باستخدام الخطة (يتطلب Go / Plus / Pro / Business). في ChatGPT Business يجب أيضًا أن يسمح مسؤول مساحة العمل باستخدام الخطة في التطبيقات الأخرى (لوحة الإدارة › External access).</string>
+    <string name="chatgpt_fail_no_plan">لم يُسمح لـ Claire باستخدام خطة ChatGPT الخاصة بك. سجّل الدخول مجددًا واسمح باستخدام الخطة (يتطلب Go / Plus / Pro / Business). في ChatGPT Business يجب أيضًا أن يسمح مسؤول مساحة العمل باستخدام الخطة في التطبيقات الأخرى (لوحة الإدارة › External access).</string>
     <string name="chatgpt_fail_network">تعذّر الاتصال بـ ChatGPT. تحقق من شبكتك وحاول مجددًا.</string>
     <string name="chatgpt_page_title">Claire</string>
     <string name="chatgpt_page_done">تم تسجيل الدخول. عُد إلى Claire.</string>
@@ -229,10 +229,10 @@
     <string name="voice_speed">السرعة</string>
     <string name="voice_auto_read">قراءة كل رد بصوت عالٍ</string>
     <string name="voice_speak_tool">السماح لـ Claire بالتحدث من تلقاء نفسه</string>
-    <string name="read_aloud_hint">الصوت الذي يستخدمه Mika لقراءة الردود.</string>
-    <string name="read_aloud_off_note">لا يقرأ Mika الردود ولا يتحدث من تلقاء نفسه</string>
+    <string name="read_aloud_hint">الصوت الذي يستخدمه Claire لقراءة الردود.</string>
+    <string name="read_aloud_off_note">لا يقرأ Claire الردود ولا يتحدث من تلقاء نفسه</string>
     <string name="voice_system_tts">تحويل النص إلى كلام في النظام</string>
-    <string name="voice_speak_tool_note">يتحدث Mika بنفسه عندما يرى ذلك ضروريًا</string>
+    <string name="voice_speak_tool_note">يتحدث Claire بنفسه عندما يرى ذلك ضروريًا</string>
     <string name="read_aloud_when">متى تتم القراءة</string>
     <string name="voice_try_reading">جارٍ القراءة…</string>
     <string name="voice_test">قل جملة تجريبية</string>
@@ -249,9 +249,9 @@
     <string name="tool_share_audio">مشاركة الصوت مع تطبيق</string>
     <string name="tool_audio_transcribe">تفريغ الصوت</string>
     <string name="role_image">نموذج الصور</string>
-    <string name="image_hint">اختر نموذجًا يمكنه إنشاء الصور، وسيتمكن Mika من إنشائها في المحادثة. تبقى الصور في مساحة عمل تلك المحادثة.</string>
+    <string name="image_hint">اختر نموذجًا يمكنه إنشاء الصور، وسيتمكن Claire من إنشائها في المحادثة. تبقى الصور في مساحة عمل تلك المحادثة.</string>
     <string name="image_none">عدم الاستخدام</string>
-    <string name="image_none_sub">لن ينشئ Mika صورًا</string>
+    <string name="image_none_sub">لن ينشئ Claire صورًا</string>
     <string name="image_service_delete">حذف خدمة الصور هذه</string>
     <string name="image_test_failed">فشل الاختبار: %1$s</string>
     <string name="tool_image_generate">إنشاء صورة</string>
@@ -305,9 +305,9 @@
     <string name="tool_video_save">حفظ الفيديو</string>
     <string name="tool_share_video">مشاركة الفيديو مع تطبيق</string>
     <string name="role_video">نموذج الفيديو</string>
-    <string name="video_hint">اختر نموذجًا يمكنه إنشاء الفيديو، وسيصنع Mika مقطعًا قصيرًا من وصفك. اذكر المدة والنسبة في المحادثة؛ ويحاسب المزوّد على كل فيديو.</string>
+    <string name="video_hint">اختر نموذجًا يمكنه إنشاء الفيديو، وسيصنع Claire مقطعًا قصيرًا من وصفك. اذكر المدة والنسبة في المحادثة؛ ويحاسب المزوّد على كل فيديو.</string>
     <string name="video_none">عدم الاستخدام</string>
-    <string name="video_none_sub">لن ينشئ Mika مقاطع فيديو</string>
+    <string name="video_none_sub">لن ينشئ Claire مقاطع فيديو</string>
     <string name="video_service_delete">حذف خدمة الفيديو هذه</string>
     <string name="video_test_failed">فشل الاختبار: %1$s</string>
     <string name="video_test_no_key">لا يوجد API Key صالح</string>
@@ -334,7 +334,7 @@
     <string name="models_advanced_sub">النموذج الخفيف، مستوى التفكير، النماذج الاحتياطية وغيرها</string>
     <string name="models_advanced_run">كيف تعمل النماذج</string>
     <string name="models_advanced_failover">عند تعطّل النموذج</string>
-    <string name="models_advanced_note">يعمل Mika جيدًا دون تغيير أي شيء هنا.</string>
+    <string name="models_advanced_note">يعمل Claire جيدًا دون تغيير أي شيء هنا.</string>
     <string name="models_advanced_reasoning">مستوى التفكير</string>
     <string name="models_group_web">الويب</string>
     <string name="image_try">جرّب</string>
@@ -346,4 +346,13 @@
     <string name="image_none_connected">لا يوجد بين المزوّدين المتصلين من يمكنه إنشاء الصور بعد.</string>
     <string name="video_none_connected">لا يوجد بين المزوّدين المتصلين من يمكنه إنشاء الفيديو بعد.</string>
     <string name="media_add_provider_sub">يفتح الدليل مصفّى على «%1$s»</string>
+    <string name="signin_row_opencode">يستخدم اشتراك OpenCode Go الخاص بك</string>
+<string name="account_manage_opencode">افتح وحدة تحكم OpenCode</string>
+<string name="account_signed_in_note_opencode">استخدام اشتراك OpenCode Go الخاص بك. تتم مشاركة الاستخدام مع عملاء آخرين على هذا الحساب. يتم تخزين تفاصيل تسجيل الدخول بشكل مشفر على هذا الهاتف.</string>
+<string name="account_signed_out_note_opencode">تم تسجيل الخروج على هذا الهاتف. يمكنك أيضًا إزالة هذا الجهاز في OpenCode Console. يتم الاحتفاظ باختيارات النموذج.</string>
+<string name="signin_opencode_body">استخدم نماذج OpenCode Go في Claire مع اشتراك OpenCode Go الخاص بك. يتم تسجيل الدخول على صفحة OpenCode؛ تذهب الطلبات مباشرة إلى بوابة الاستدلال الخاصة بـ OpenCode.</string>
+<string name="signin_opencode_code_body">صفحة تأكيد OpenCode مفتوحة. تأكد من تطابق الرمز الموجود أدناه، ثم قم بالموافقة.</string>
+<string name="signin_opencode_note">يستخدم هذا تسجيل الدخول العام عبر سطر الأوامر الخاص بـ OpenCode. يتم تخزين تفاصيل تسجيل الدخول مشفرة على هذا الهاتف فقط ولا يتم كتابتها في السجلات مطلقًا.</string>
+<string name="signin_opencode_starting">فتح صفحة تأكيد OpenCode...</string>
+<string name="signin_opencode_title">قم بتسجيل الدخول باستخدام OpenCode Go</string>
 </resources>

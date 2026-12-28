@@ -186,7 +186,7 @@ class RecoveryPermissions(
         failure ?: PermissionResult.Done
     }
 
-    /** 一直看着内置助手的状态:每次变成运行中(连接刚可用)就 [applyPending]。 */
+    /** Watches the built-in assistant's status continuously: whenever it becomes Running (connection just became available), call [applyPending]. */
     suspend fun applyWhenRunning(status: Flow<BuiltinShellStatus>) {
         status.collect { state ->
             if (state == BuiltinShellStatus.Running) applyPending()
@@ -211,7 +211,7 @@ class RecoveryPermissions(
     /**
      * Restart Claire's accessibility service (used when the service is not running; see [AccessibilityRepair]) without touching any other service:
      * If Claire is not in the list, add it directly; if it is present but not bound, remove it first, wait [gapMs] for the system to process, then re-read the list and add it back.
-     * 去掉之后一定会加回去,中途被取消也一样,免得把服务留在关着的状态;加回失败时写回原来的列表,仍报失败。不改 [RecoveryConsent]:这不是打开或收回能力。
+     * After removal it is always added back, even if cancelled midway, so the service is not left off; if adding back fails, write back the original list and still report failure. Does not modify [RecoveryConsent]: this is not enabling or revoking a capability.
      */
     suspend fun restartAccessibility(gapMs: Long): PermissionResult = lock.withLock {
         val shell = runner() ?: return@withLock PermissionResult.NoRunner

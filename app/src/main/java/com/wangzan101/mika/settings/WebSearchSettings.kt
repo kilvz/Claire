@@ -87,7 +87,7 @@ class WebSearchSettings(
         check(edit.commit()) { "Cannot save web search settings" }
     }
 
-    /** 网页搜索此刻配没配好([service] 会不会给出服务);只读设置,不建服务。 */
+    /** Whether web search is configured right now (whether [service] would provide a service); reads settings only, does not create a service. */
     fun configured(): Boolean = get().usable
 
     private val WebSearchConfig.usable: Boolean

@@ -124,8 +124,8 @@
         <item quantity="other">%1$d عناصر تحتاج إلى معالجة</item>
     </plurals>
     <string name="settings_permissions">الأذونات</string>
-    <string name="perm_intro">أذونات النظام التي يحتاج Mika إلى بقائها مفعّلة. عندما يكون المساعد المدمج متصلاً، يفعّل Mika بنفسه ما يستطيع.</string>
-    <string name="perm_group_work">يحتاجها Mika للعمل</string>
+    <string name="perm_intro">أذونات النظام التي يحتاج Claire إلى بقائها مفعّلة. عندما يكون المساعد المدمج متصلاً، يفعّل Claire بنفسه ما يستطيع.</string>
+    <string name="perm_group_work">يحتاجها Claire للعمل</string>
     <string name="perm_group_features">تستخدمها الميزات</string>
     <string name="perm_a11y_sub">رؤية الشاشة والنقر لتشغيل هذا الهاتف</string>
     <string name="perm_notifications">الإشعارات</string>

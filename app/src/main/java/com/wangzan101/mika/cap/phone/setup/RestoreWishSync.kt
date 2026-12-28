@@ -22,12 +22,12 @@ import kotlinx.coroutines.launch
 
 /**
  * Hands "should Claire be started again after it is killed" ([RestoreWish]) to the built-in helper: whenever the capsule mode, whether a task is running, "turn on accessibility for me",
- * 系统列表里有没有 Mika 的无障碍服务,任一变了、或换了助手,就经 [IMikaShell.setRestoreWish] 再交一次。
+ * whether Claire's accessibility service is present in the system list — whenever any of these changes, or the helper is switched, hand it over again via [IMikaShell.setRestoreWish].
  * The helper cannot read Claire's settings and, once Claire is dead, acts only on the copy handed over last.
  */
 class RestoreWishSync(
     private val hub: HelperHub,
-    /** 胶囊设成了一直显示。 */
+    /** The capsule is set to always show. */
     private val capsuleAlways: Flow<Boolean>,
     private val taskRunning: Flow<Boolean>,
     private val consent: Flow<RecoveryConsent>,

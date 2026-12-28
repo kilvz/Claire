@@ -6,11 +6,11 @@ private val COORDINATE_PATTERN = Regex("""[\[\(（【]\s*\d+\s*[,，、]\s*\d+\s
 private val WHITESPACE_RUN = Regex("""\s+""")
 
 /**
- * 剥掉坐标(给机器看的,对人没有意思),并把空白收拢成一行。引号里的 App 名、联系人、标题这些正是要紧的内容,原样留着。
+ * Strip coordinates (meant for machines, meaningless to humans) and collapse whitespace into one line. App names, contacts and titles inside quotes are exactly what matters - keep them as-is.
  */
 fun stripDetails(text: String): String =
     WHITESPACE_RUN.replace(COORDINATE_PATTERN.replace(text, ""), " ").trim()
 
-/** 一句进度说明变成前台的一行:任务写的原话,只去掉坐标、收成一行,不截字数;没字时为 null。 */
+/** Turn a progress narration into one front desk line: the task's own words, only stripping coordinates and collapsing to one line, no character truncation; null when empty. */
 fun deskLine(narration: String?): String? =
     narration?.let(::stripDetails)?.ifBlank { null }

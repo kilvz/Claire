@@ -7,12 +7,12 @@ import com.wangzan101.mika.core.model.ModelErrors
  *Main model chain switching decision (project 3): After the main model step fails, whether to change to the next one on the chain and which one to change. Pure function, convenient for single testing。
  *Principle: The error is with this model or account (Key, quota, model name, not activated, unsupported tools, package qualifications). There is no use in trying again. Change immediately.;
  *Temporary failures (current limiting, 5xx, network, stream interruption or bad content received in the stream, proxy failure) are first retried on the same model by [RetryPolicy],
- * [ModelCaller.complete] 放弃之后到这里,同样换下一个。内容被拒、整份回复解析不了、思考强度被拒不换
+ * [ModelCaller.complete] arrives here after giving up and likewise switches to the next one. Content rejected, whole reply unparseable, thinking effort rejected — do not switch
  *(It’s mostly the same if you change the model; the context is too long and needs to be compressed), hand it over as it is, the failure statement is the same as when there is no backup.。
  */
 internal object Failover {
     /**
-     * [e] 是链上第 [fromIndex] 个模型失败的错误。返回下一个要试的下标，不换为 null。
+     * [e] is the error from the failure of the model at index [fromIndex] on the chain. Returns the index of the next one to try, or null if not switching.
      */
     fun nextIndex(e: ModelError, fromIndex: Int, chainSize: Int): Int? = when (e) {
         is ModelError.QuotaExceeded, is ModelError.Auth, is ModelError.IllegalHeader, is ModelError.ModelNotFound, is ModelError.ModelNotAvailable,

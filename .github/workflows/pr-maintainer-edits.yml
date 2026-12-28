@@ -30,8 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           read -r state allowed owner_type < <(gh api "repos/$REPO/pulls/$PR" --jq '"\(.state) \(.maintainer_can_modify) \(.head.repo.owner.type)"')
-          # 事件触发和 job 排队之间 PR 可能已经被合并或关闭（比如把草稿标记为就绪后立刻合并），
-          # 这时检查已经没有意义，merged/closed 的 PR 上 maintainer_can_modify 也会变成 false。
+          # Between the event trigger and the job being queued, the PR may already have been merged or closed (e.g. merged right after marking a draft as ready),
+          # in which case the check is meaningless; on a merged/closed PR, maintainer_can_modify also becomes false.
           if [ "$state" != "open" ]; then
             echo "PR #$PR is already $state; skipping the maintainer-edits check."
             exit 0

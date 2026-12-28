@@ -81,7 +81,7 @@
     <string name="call_think_use_fallback">Use failover chain too</string>
     <string name="call_think_use_fallback_count">%1$d backup models configured</string>
     <string name="call_think_use_fallback_empty">No backup models configured yet</string>
-    <string name="call_think_use_fallback_note">When on, if the selected model fails, Mika tries its configured backup models in order.</string>
+    <string name="call_think_use_fallback_note">When on, if the selected model fails, Claire tries its configured backup models in order.</string>
     <string name="call_think_manage_models">Manage in Models</string>
     <string name="call_think_test_section">Verify</string>
     <string name="call_think_test">Test model</string>

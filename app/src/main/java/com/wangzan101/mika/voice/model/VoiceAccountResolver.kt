@@ -25,7 +25,7 @@ interface VoiceProviderAccountSource {
     fun headers(provider: Provider): Map<String, String>
     /** How many keys this account's pool has; with only one there is nothing to rotate. */
     fun keyCount(id: String): Int = 1
-    /** 每把密钥用下来的结果:和对话模型同一处记账(429 冷却,401/403 耗尽,用成功了恢复可用),见 [KeyPoolManager.ledger]。 */
+    /** The outcome of each key's use: recorded in the same ledger as conversation models (429 cooldown, 401/403 exhausted, success restores availability), see [KeyPoolManager.ledger]. */
     fun keyLedger(id: String): KeyLedger = KeyLedger { _, _, _ -> }
 }
 

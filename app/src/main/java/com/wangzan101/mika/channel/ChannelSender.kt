@@ -7,14 +7,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * `Channel.send` 的共用骨架,四个渠道都走它,各渠道只写「文字怎么发」「图片怎么发」:
- * - 现在发不了(没绑定、关了接收、这一方不收)直接记失败;
- * - 排队到真正调接口之间可能暂停或换绑,发之前在 IO 线程上再查一次([stillBound]),旧投递不发出去;
- * - 空白正文不发,算已送达;[afterText] 照常调(结果发出后删「正在思考」占位这类收尾),拿到的消息编号为 null;
- * - 抛出的异常按 [sendOutcomeOf] 定结局(服务端明确拒了算失败,别的 IO 异常算不确定);
- * - 每次发送记一行结局和耗时。
+ * Shared skeleton for `Channel.send`; all four channels go through it, and each channel only implements "how to send text" and "how to send an image":
+ * - If it can't send right now (not bound, receiving turned off, this side doesn't accept it), record a failure directly;
+ * - Between queueing and actually calling the API the binding may be paused or changed, so check again on the IO thread before sending ([stillBound]); don't send the stale delivery;
+ * - Blank text is not sent and counts as delivered; [afterText] is still called as usual (cleanup such as deleting the "thinking" placeholder after the result is sent), and the returned message id is null;
+ * - Thrown exceptions are classified by [sendOutcomeOf] (an explicit server rejection counts as failure, other IO exceptions count as uncertain);
+ * - Each send logs one line with the outcome and elapsed time.
  *
- * [account]:现在能发给这一方的账号,发不了为 null。[sendImage] 自己返回结局:本地读图出错是肯定没发出去,记失败。
+ * [account]: the account that can currently send to this side, or null if it can't send. [sendImage] returns its own outcome: a local image read error definitely means nothing was sent, so record a failure.
  */
 suspend fun <A : Any, M> sendDelivery(
     delivery: Delivery,
@@ -22,7 +22,7 @@ suspend fun <A : Any, M> sendDelivery(
     stillBound: (A) -> Boolean,
     log: (message: String, error: Exception?) -> Unit,
     sendImage: suspend (A, Delivery.Image) -> SendOutcome,
-    /** 发一段文字,返回渠道给的消息编号(分成几条时是第一条的)。 */
+    /** Sends a piece of text and returns the message id given by the channel (the first one's if split into several). */
     sendText: suspend (A, String) -> M?,
     afterText: suspend (A, M?) -> Unit = { _, _ -> },
 ): SendOutcome {
@@ -55,6 +55,6 @@ private suspend fun <A, M> text(
     return SendOutcome.Delivered
 }
 
-/** 发出去的图用的文件名:投递里的名字,没有就取地址最后一段,再没有按 [fallback]。 */
+/** File name used for an outbound image: the name in the delivery, otherwise the last segment of the URI, otherwise [fallback]. */
 fun outboundImageName(image: Delivery.Image, fallback: String = "image.jpg"): String =
     image.name.ifBlank { image.uri.substringAfterLast('/') }.ifBlank { fallback }

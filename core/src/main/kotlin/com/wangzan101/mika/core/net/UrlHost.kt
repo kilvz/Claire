@@ -4,7 +4,7 @@ import java.net.IDN
 import java.net.URI
 import java.net.URLDecoder
 
-/** Hostnames and sites within URLs: how "which website" is expressed (screen reading, run status, knowledge matching, skill drafts) is all derived from this. */
+/** Hostnames and sites within URLs: how "which website" is expressed (screen reading, run status, knowledge matching, skill drafts) is all built on this. */
 object UrlHost {
     /** Common two-label public suffixes. */
     private val TWO_PART_SUFFIXES = setOf(

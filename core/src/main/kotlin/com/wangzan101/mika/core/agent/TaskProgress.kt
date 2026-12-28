@@ -248,7 +248,7 @@ private const val MAX_BOUNDARY = 200
 /**
  * Continuous collection of no new data stops. Reset the count when reading new content you haven't seen before: command output, sub-agent reports, connector results, etc.
  *It also counts as the task is progressing, only the progress description written by the model itself does not count (it does not enter observation). Other tools do not increase the count。
- * 滚动、滑动是在往前走(列表还在加载、滚到底换方向都常见),读到新内容照样清零,没读到不算一次。
+ * Scrolling and swiping are moving forward (the list is still loading, or reaching the bottom and switching direction are both common); reading new content still resets the count, and reading nothing doesn't count as one.
  */
 internal class NewDataTracker {
     private val seen = mutableSetOf<Long>()

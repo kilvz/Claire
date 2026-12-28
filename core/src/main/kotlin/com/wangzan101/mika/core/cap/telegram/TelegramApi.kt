@@ -20,7 +20,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 
 private const val DEFAULT_BASE_URL = "https://api.telegram.org"
-/** 被限流(429)后最多等多久;服务端没说等多久时按这个数。 */
+/** Maximum wait after being rate limited (429); use this when the server doesn't say how long to wait. */
 private const val RATE_LIMIT_MAX_SEC = 15
 private const val RATE_LIMIT_DEFAULT_SEC = 2
 private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
@@ -94,10 +94,10 @@ data class TelegramMessage(
     val caption: String? = null,
     val photo: List<TelegramPhotoSize>? = null,
     val document: TelegramDocument? = null,
-    /** 一次相册(多选图片一起发)的几条消息共用它;单发一条时为 null。Bot API 里是字符串。 */
+    /** Shared by the messages of one album (multiple images sent together); null when sending a single one. It is a string in the Bot API. */
     @SerialName("media_group_id") val mediaGroupId: String? = null,
     @SerialName("reply_to_message") val replyToMessage: TelegramMessage? = null,
-    //Mika cannot accept the following types. It only checks whether they are available, but does not analyze the content.
+    //Claire cannot accept the following types. It only checks whether they are available, but does not analyze the content.
     val voice: JsonElement? = null,
     val audio: JsonElement? = null,
     val video: JsonElement? = null,
@@ -132,7 +132,7 @@ private data class TelegramEnvelope<T>(
     val result: T? = null,
     @SerialName("error_code") val errorCode: Int? = null,
     val description: String? = null,
-    /** 被限流(429)时才带。 */
+    /** Only present when rate limited (429). */
     val parameters: TelegramErrorParameters? = null,
 )
 
@@ -169,7 +169,7 @@ private data class SendChatActionRequest(
     val action: String,
 )
 
-/** [retryAfterSec]:被限流(429)时服务端让等多少秒;别的错误、它没说时为 null。 */
+/** [retryAfterSec]: how many seconds the server asks to wait when rate limited (429); null for other errors or when it doesn't say. */
 class TelegramApiException(val code: Int, message: String, val retryAfterSec: Int? = null) :
     IOException(message), com.wangzan101.mika.core.run.ChannelRejection, ChannelHttpError {
     override val failure get() = when (code) {
@@ -180,11 +180,11 @@ class TelegramApiException(val code: Int, message: String, val retryAfterSec: In
     override val retryAfterMs get() = telegramRetryDelayMs(retryAfterSec)
 }
 
-/** 被限流后等多久:服务端说了按它说的秒数,限在 1 到 [RATE_LIMIT_MAX_SEC] 秒;没说按 [RATE_LIMIT_DEFAULT_SEC] 秒(和 Slack 那边同一个取值)。 */
+/** How long to wait after being rate limited: if the server says, use its seconds, clamped to 1..[RATE_LIMIT_MAX_SEC]; otherwise [RATE_LIMIT_DEFAULT_SEC] seconds (same value as Slack). */
 internal fun telegramRetryDelayMs(retryAfterSec: Int?): Long =
     (retryAfterSec ?: RATE_LIMIT_DEFAULT_SEC).coerceIn(1, RATE_LIMIT_MAX_SEC) * 1_000L
 
-/** 错误体解析不了时的 HTTP 状态:不知道服务端收没收,除了 token 被拒都算可重试(这种 429 没有等待时间,不进限流重发)。 */
+/** HTTP status when the error body can't be parsed: unknown whether the server accepted it; all retryable except token rejection (such 429s have no wait time and don't enter rate-limit resend). */
 class TelegramHttpException(val httpCode: Int) : IOException("Telegram HTTP $httpCode"), ChannelHttpError {
     override val failure get() =
         if (httpCode == 401 || httpCode == 404) ChannelFailure.CredentialRejected else ChannelFailure.Retryable
@@ -341,7 +341,7 @@ class TelegramApi(
         return executeCall(request)
     }
 
-    /** 被限流(HTTP 429 且带结构化错误体)时等一次重发,见 [ChannelHttp.retryRateLimited];等多久见 [telegramRetryDelayMs]。 */
+    /** When rate-limited (HTTP 429 with a structured error body), wait once and resend, see [ChannelHttp.retryRateLimited]; for how long, see [telegramRetryDelayMs]. */
     private suspend fun executeCall(request: Request): String = ChannelHttp.retryRateLimited { executeOnce(request) }
 
     private suspend fun executeOnce(request: Request): String = ChannelHttp.await(http, request) { res ->
@@ -369,7 +369,7 @@ class TelegramApi(
         const val MAX_CAPTION_CHARS = 1024
         const val MAX_DOWNLOAD_BYTES = 20L * 1024 * 1024
         const val DEFAULT_POLL_TIMEOUT_SEC = 30
-        /** Telegram getUpdates 默认和最大分页大小。 */
+        /** Telegram getUpdates default and maximum page size. */
         const val MAX_UPDATE_PAGE_SIZE = 100
 
         fun sanitizeToken(raw: String): String {

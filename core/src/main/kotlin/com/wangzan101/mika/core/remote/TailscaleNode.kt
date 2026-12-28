@@ -18,12 +18,12 @@ import java.util.Base64
 import java.util.concurrent.TimeUnit
 
 /**
- * 「用 Tailscale」的远程连接:子进程 [binary](companions/tailscale 编出的 libmikats.so)用用户自己的 Tailscale 账号
- * 拿到公网 https 地址(Funnel),把每个请求转给这里只在本机回环上监听的入口,入口再交给 [handler]——和经自建网关来的
- * 请求走同一个认证门口。子进程认不出 Mika 也就不收它的请求:每个请求带着启动时给它的 [secret](不对一律 403)。
+ * Remote connection for "Use Tailscale": the child process [binary] (libmikats.so built from companions/tailscale) uses the user's own Tailscale account
+ * to get a public https address (Funnel) and forwards every request to the entry point listening only on local loopback here, which then hands it to [handler] — the same as requests coming through the self-hosted gateway
+ * go through the same authentication gate. The child process does not recognise Claire and so rejects its requests: every request carries the [secret] given at startup (anything else is 403).
  *
- * 进程的事件(要登录、要开 Funnel、就绪)变成 [state];进程意外退出就隔一会儿重起,登录状态留在 [stateDir] 里不丢。
- * [network] 是当前网络的 JSON(网卡、默认网卡、DNS),安卓不让子进程自己读,由 App 给、换网时再给。
+ * Process events (login needed, Funnel needed, ready) become [state]; if the process exits unexpectedly it is restarted after a while, and the login state stays in [stateDir] and is not lost.
+ * [network] is the current network JSON (interfaces, default interface, DNS); Android does not let the child process read it itself, so the app supplies it and supplies it again when the network changes.
  */
 class TailscaleNode(
     private val binary: File,
@@ -36,13 +36,13 @@ class TailscaleNode(
     sealed interface State {
         data object Off : State
         data object Starting : State
-        /** 等用户在浏览器里登录 Tailscale。 */
+        /** Waiting for the user to log in to Tailscale in the browser. */
         data class Login(val url: String) : State
-        /** 登录好了,等用户在 Tailscale 网页上开 Funnel([url] 是那一页;拿不到时为空)。 */
+        /** Logged in; waiting for the user to enable Funnel on the Tailscale web page ([url] is that page; empty if unavailable). */
         data class Funnel(val url: String, val user: String) : State
-        /** [url] 是公网地址(https://<名字>.<tailnet>.ts.net,不带结尾斜杠)。 */
+        /** [url] is the public address (https://<name>.<tailnet>.ts.net, without a trailing slash). */
         data class Ready(val url: String, val user: String) : State
-        /** 进程报错或意外退出,正在重试。 */
+        /** The process reported an error or exited unexpectedly; retrying. */
         data class Failed(val message: String) : State
     }
 
@@ -58,7 +58,7 @@ class TailscaleNode(
     private var job: Job? = null
     @Volatile private var network = "{}"
 
-    /** 起子进程(已在跑就不动)。 */
+    /** Starts the child process (does nothing if it is already running). */
     @Synchronized fun start(network: String) {
         this.network = network
         if (job?.isActive == true) return
@@ -70,10 +70,10 @@ class TailscaleNode(
             while (true) {
                 val started = System.currentTimeMillis()
                 val code = try { runOnce(server.port) } catch (e: Exception) {
-                    // 起不来(程序缺了、没有执行权限):照常当一次失败,隔一会儿再试
+                    // Cannot start (binary missing, no execute permission): treat as a failure as usual and retry after a while
                     onError(e); mutable.value = State.Failed(e.message ?: e::class.simpleName.orEmpty()); -1
                 }
-                if (code == null) return@launch // 正常停下或退出登录
+                if (code == null) return@launch // Stopped normally or logged out
                 if (mutable.value !is State.Failed) mutable.value = State.Failed("exit $code")
                 if (System.currentTimeMillis() - started > 60_000) backoff = 2_000L
                 delay(backoff)
@@ -82,7 +82,7 @@ class TailscaleNode(
         }
     }
 
-    /** 跑一次子进程直到它退出;返回 null 表示是我们让它停的。 */
+    /** Runs the child process once until it exits; returns null if we were the ones who stopped it. */
     private fun runOnce(port: Int): Int? {
         stateDir.mkdirs()
         val p = synchronized(this) {
@@ -90,14 +90,14 @@ class TailscaleNode(
             ProcessBuilder(binary.absolutePath).apply {
                 environment().putAll(mapOf("MIKA_TS_DIR" to stateDir.absolutePath, "MIKA_TS_UPSTREAM" to "127.0.0.1:$port",
                     "MIKA_TS_SECRET" to secret, "MIKA_TS_HOSTNAME" to hostname, "HOME" to stateDir.absolutePath))
-                // 子进程自己的日志(登录、Funnel、证书)留一份最近一次的,排查用;安卓上没有 Redirect.DISCARD
+                // Keep the latest copy of the child process's own log (login, Funnel, certificates) for troubleshooting; Android has no Redirect.DISCARD
                 redirectError(ProcessBuilder.Redirect.to(File(stateDir.parentFile, "tailscale.log")))
             }.start().also { proc ->
                 process = proc
                 stdin = proc.outputStream.bufferedWriter()
-                // 子进程可能启动后立刻退出（配置坏了、程序报错），这时管道可能已经断了：
-                // 写第一行网络信息不能把这一轮带崩，否则读不到它退出前输出的真正错误，
-                // 状态会变成 Broken pipe 而不是它报的 message。
+                // The child process may exit right after starting (bad config, program error), in which case the pipe may already be broken:
+                // Writing the first network line must not crash this round, otherwise we cannot read the real error it printed before exiting,
+                // and the state would become Broken pipe instead of the message it reported.
                 send("{\"net\":$network}")
             }
         }
@@ -122,13 +122,13 @@ class TailscaleNode(
         }
     }
 
-    /** 换网了:把新的网络交给子进程,它重新读网卡、重绑连接。 */
+    /** Network changed: hand the new network to the child process so it re-reads the interfaces and rebinds connections. */
     @Synchronized fun networkChanged(network: String) {
         this.network = network
         send("{\"net\":$network}")
     }
 
-    /** 停下(登录状态保留,下次开照样用)。 */
+    /** Stops (login state is kept and reused next time). */
     fun stop() {
         val p = synchronized(this) {
             job?.cancel(); job = null
@@ -139,7 +139,7 @@ class TailscaleNode(
         mutable.value = State.Off
     }
 
-    /** 退出 Tailscale:让子进程从账号里注销这台设备(连不上也不等太久),再删掉本机的登录状态。 */
+    /** Logs out of Tailscale: has the child process deregister this device from the account (does not wait long if unreachable), then deletes the local login state. */
     fun logout() {
         val p = synchronized(this) {
             val p = process
@@ -158,19 +158,19 @@ class TailscaleNode(
     }
 
     private fun kill(p: Process) {
-        // 关 stdin 它自己就退;不退再强杀
+        // Closing stdin makes it exit on its own; if not, force kill
         runCatching { p.outputStream.close() }
         if (!p.waitFor(3, TimeUnit.SECONDS)) p.destroyForcibly()
     }
 
-    /** 本机回环入口:只认带着 [secret] 的请求,调用方换成 Funnel 那头真实的公网地址。 */
+    /** Local loopback entry: only accepts requests carrying [secret]; the caller is replaced with the real public address on the Funnel side. */
     internal fun ingress(req: HttpRequest): HttpResponse {
         val given = req.header(HEADER_SECRET)
         if (given == null || !RemoteAccess.same(given, secret)) return HttpResponse.empty(403)
         val caller = req.header(HEADER_CALLER)?.takeIf { CALLER.matches(it) } ?: "?"
         val headers = req.headers - HEADER_SECRET - HEADER_CALLER
-        // 和经网关来的一样:对方地址记成 0.0.0.0(不是回环,USB 令牌不认),来源记 relay|调用方
-        // 本机回环这条连接就是 Tailscale 替对方开的:对方放弃时它关掉,照样看得到
+        // Same as coming through the gateway: peer address recorded as 0.0.0.0 (not loopback, USB token rejects it), source recorded as relay|caller
+        // This loopback connection is opened by Tailscale on the peer's behalf: when the peer gives up it closes it, so we still see it
         return handler(HttpRequest(req.method, req.path, headers, req.body, ANY, req.query, source = "relay|$caller", watch = req.watch))
     }
 
@@ -182,7 +182,7 @@ class TailscaleNode(
         private const val HEADER_CALLER = "x-mika-caller"
         private val CALLER = Regex("[0-9A-Fa-f.:]{2,45}")
         private val ANY = InetAddress.getByAddress(byteArrayOf(0, 0, 0, 0))
-        /** 子进程连的是 127.0.0.1;安卓的 getLoopbackAddress() 给的是 ::1,所以写死。 */
+        /** The child process connects to 127.0.0.1; Android's getLoopbackAddress() returns ::1, so hardcode it. */
         private val LOOPBACK = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
         private val json = Json { ignoreUnknownKeys = true }
     }

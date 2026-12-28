@@ -39,10 +39,10 @@ class McpClientException(message: String, cause: Throwable? = null) : Exception(
  * catalog from when the session started and [call] only sends tools/call. The catalog is frozen at connect
  * time, as agreed with [McpEndpoint].
  *
- * 不自动重试已送达的 tools/call(结果未知,避免重复副作用);会话失效(404)时抛 [McpSessionLostException],
- * 由 [ResilientMcpEndpoint] 重新握手后重发。网络、HTTP 非 2xx、JSON-RPC error 都转成
- * [McpResult.isError] 或 [McpClientException],不抛到任务循环外。
- * 令牌等自定义头只放在请求里,不写日志。
+ * Does not auto-retry a delivered tools/call (result unknown, avoid duplicate side effects); when the session is lost (404) throws [McpSessionLostException],
+ * which [ResilientMcpEndpoint] re-handshakes and resends. Network, HTTP non-2xx and JSON-RPC errors are all turned into
+ * [McpResult.isError] or [McpClientException], never thrown outside the task loop.
+ * Custom headers such as tokens are only placed in the request and never logged.
  */
 class HttpMcpEndpoint private constructor(
     override val serverId: String,
@@ -100,7 +100,7 @@ class HttpMcpEndpoint private constructor(
             put("params", params)
         }
         val response = post(body.toString())
-        // 带会话编号的请求回 404 = 服务端已丢掉这个会话,请求没被处理;标记已断,交给上层重新握手后重发
+        // A request with a session id returning 404 = the server has dropped this session and the request was not processed; mark it lost and let the upper layer re-handshake and resend
         if (response.code == 404 && sessionId != null) {
             link.markLost(IOException("MCP session expired"))
             throw McpSessionLostException("MCP session expired (HTTP 404) for $method")
@@ -122,7 +122,7 @@ class HttpMcpEndpoint private constructor(
             .header("Accept", "application/json, text/event-stream")
             .header("MCP-Protocol-Version", protocolVersion)
         sessionId?.let { builder.header("MCP-Session-Id", it) }
-        // 请求头(含 OAuth 令牌)每次现取:任务很长时令牌过期,由宿主按已有逻辑刷新
+        // Request headers (including the OAuth token) are fetched fresh each time: tokens expire during long tasks, and the host refreshes them with its existing logic
         val current = headers().also { lastHeaders = it }
         current.forEach { (k, v) -> if (!k.equals("Content-Type", true) && !k.equals("Accept", true)) builder.header(k, v) }
         val request = builder.post(body.toRequestBody(JSON_MEDIA)).build()
@@ -183,11 +183,11 @@ class HttpMcpEndpoint private constructor(
         ): Result<HttpMcpEndpoint> = runCatching {
             val parsed = url.toHttpUrlOrNull() ?: throw McpClientException("invalid MCP server URL")
             require(timeoutSec in 1..600) { "timeoutSec must be 1..600" }
-            // 每次请求现取请求头;握手用这一刻的
+            // Fetch headers fresh on each request; the handshake uses the ones from this moment
             val source: suspend () -> Map<String, String> = headerSource ?: { headers }
             @Suppress("NAME_SHADOWING") val headers = source()
             val ids = AtomicLong(0)
-            // initialize 不带会话和版本头;它的回复给出会话编号和协商好的版本,之后每个请求都带上
+            // initialize carries no session or version header; its reply gives the session id and negotiated version, which every later request includes
             var session: String? = null
             var negotiated: String? = null
             val request: suspend (String, JsonObject) -> JsonObject = { method, params ->

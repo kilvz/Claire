@@ -64,5 +64,5 @@
     <string name="region_capture_frozen">已冻结的屏幕</string>
     <string name="region_capture_rotated">屏幕转了，这次区域截图已取消</string>
     <string name="capsule_look_group">样子</string>
-    <string name="capsule_assistant_group">不用胶囊也能叫出 Mika</string>
+    <string name="capsule_assistant_group">不用胶囊也能叫出 Claire</string>
 </resources>

@@ -46,7 +46,7 @@ class ArkSeedanceModel(
     private val pollMs: Long = 5_000,
     private val timeoutMs: Long = 30 * 60_000,
     private val keySupplier: (() -> String?)? = null,
-    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    /** Each key's result is reported to the key pool ledger: rejections (429/401/403) carry the HTTP status code, and a successful use is reported too (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
 ) : VideoModel {
     override val name: String get() = model

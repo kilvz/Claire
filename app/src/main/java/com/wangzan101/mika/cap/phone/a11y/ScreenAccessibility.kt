@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.map
  * task holding an old instance can recover after a reconnect.
  */
 open class ScreenAccessibility : AccessibilityService() {
-    /** 原始事件的订阅方,见 [addEventListener]。 */
+    /** Subscribers to raw events, see [addEventListener]. */
     fun interface EventListener {
         fun onEvent(service: ScreenAccessibility, event: AccessibilityEvent)
     }
@@ -150,10 +150,10 @@ open class ScreenAccessibility : AccessibilityService() {
                 editorState.focusChanged(event.displayId, event.windowId, null, pkg)
             }
         }
-        // 所有屏共用计数。其他屏的事件至多让连续点击多等一次,不用为此查询屏号或复制事件。
+        // All screens share the counter. Events from other screens can at most make consecutive clicks wait one extra time; no need to query the screen id or duplicate events for this.
         if (event.eventType and AndroidScreen.IGNORED_EVENTS == 0) {
             uiEvents.incrementAndGet()
-            // 有活跃追踪的屏时按屏号更新持久事件时钟并唤醒等待方;无活跃屏时不查屏号。
+            // When any screen has an active tracker, update the persistent event clock by screen id and wake waiters; when no screen is active, don't query the screen id.
             if (eventClocks.hasActive()) {
                 val id = resolvedDisplayId()
                 if (id != Display.INVALID_DISPLAY) eventClocks.onEvent(id)
@@ -162,13 +162,13 @@ open class ScreenAccessibility : AccessibilityService() {
         // Only counts user interactions on the home screen, leaving no text or other content; the lockback task will use this to determine whether the user continues to use the phone.
         if (event.eventType in MAIN_INTERACTIONS && resolvedDisplayId() == Display.DEFAULT_DISPLAY) {
             mainInteractions.incrementAndGet()
-            // The user clicks on the home screen where apps can be opened (notification bar, desktop, recent tasks): only the apps opened in these places will fall on the Mika screen where the focus is.
+            // The user clicks on the home screen where apps can be opened (notification bar, desktop, recent tasks): only the apps opened in these places will fall on the Claire screen where the focus is.
             // The user's clicking in his own App does not count, otherwise the App opened by the task will be regarded as opened by the user (moved to the home screen, unmuted)
             if (event.eventType in MAIN_TAPS && isLaunchSurface(event.packageName?.toString())) lastMainTapAt = android.os.SystemClock.uptimeMillis()
         }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED || event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             windowGeneration.incrementAndGet()
-            // 旧系统的窗口移除事件可能已查不到屏号,此时所有待发坐标都要失效。
+            // On older systems the window-removed event may no longer resolve a display id, so all pending coordinates must be invalidated.
             val display = resolvedDisplayId()
             gestureWindows.changed(display)
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && splash != null && display == Display.DEFAULT_DISPLAY) splash?.onWindowState()
@@ -179,7 +179,7 @@ open class ScreenAccessibility : AccessibilityService() {
         if (app != null && app.appAccess.sensitiveUi && event.packageName?.toString() == app.packageName) return
         val access = app?.appAccess?.current()
         if (access != null && access.denial(event.packageName?.toString()) != null) return
-        // 只记 Mika 正在操作的屏;用户自己在别的屏上打的字不留
+        // Only record screens Claire is operating; text the user types on other screens is not kept
         if (EventTextCache.isTrackedEvent(event.eventType) && eventClocks.hasActive() && eventClocks.tracks(resolvedDisplayId())) recordEventText(event, app, access)
         for (l in listeners) l.onEvent(this, event)
         if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && notifications.subscriptionCount.value > 0) {
@@ -236,7 +236,7 @@ open class ScreenAccessibility : AccessibilityService() {
         return main.orEmpty()
     }
 
-    /** 供只关心是否已投递的调用方使用。需要决定能否补点时用 [gestureResult]。 */
+    /** For callers that only care whether it was delivered. Use [gestureResult] when deciding whether a retry is possible. */
     suspend fun gesture(displayId: Int, path: Path, durationMs: Long): Boolean =
         gesture(displayId, listOf(path), durationMs)
 
@@ -244,9 +244,9 @@ open class ScreenAccessibility : AccessibilityService() {
         gestureResult(displayId, paths, durationMs).sent
 
     /**
-     * 在落指前的停顿之前取一次:真要落指时,[points] 底下还是不是原来的窗口。
-     * 这块屏没有窗口事件就不用再看;有事件(弹提示、收键盘、别处开关窗口)也只在落点底下真换了窗口时才作废,
-     * 不因为屏上有动静就不点。读不到窗口时照常点。
+     * Taken once before the pause prior to touch-down: when actually touching down, are the windows under [points] still the same?
+     * If this screen has no window events there is no need to check again; when there are events (a toast, keyboard closing, windows toggled elsewhere), invalidate only if the window under the touch point actually changed,
+     * don't skip the tap just because something moved on the screen. If windows can't be read, tap as usual.
      */
     internal fun gestureWindow(displayId: Int, points: List<Pair<Int, Int>>): () -> Boolean {
         val service = instance.value
@@ -255,7 +255,7 @@ open class ScreenAccessibility : AccessibilityService() {
         return { (instance.value === service && quiet?.invoke() != false) || sameTarget(before, windowsUnder(displayId, points)) }
     }
 
-    /** 每个点上最上面的窗口编号;没有窗口为 null。无障碍浮层让注入的手势穿过去,不算。 */
+    /** Topmost window id at each point; null if no window. Accessibility overlays let injected gestures pass through, so they don't count. */
     private fun windowsUnder(displayId: Int, points: List<Pair<Int, Int>>): List<Int?> {
         val rect = android.graphics.Rect()
         val windows = windowsOn(displayId).filter { it.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }.sortedByDescending { it.layer }
@@ -266,7 +266,7 @@ open class ScreenAccessibility : AccessibilityService() {
         displayId: Int, paths: List<Path>, durationMs: Long, valid: () -> Boolean = { true },
     ): GestureDelivery = dispatch(displayId, paths.map { GestureDescription.StrokeDescription(it, 0, durationMs.coerceAtLeast(1)) }, valid)
 
-    /** 在同一点上连点 [count] 下(一次手势里先后几笔)。 */
+    /** Tap [count] times at the same point (several strokes in one gesture). */
     suspend fun taps(displayId: Int, x: Float, y: Float, count: Int, holdMs: Long, gapMs: Long): Boolean =
         tapsResult(displayId, x, y, count, holdMs, gapMs).sent
 
@@ -303,7 +303,7 @@ open class ScreenAccessibility : AccessibilityService() {
             }, null)
         }
         if (result != GestureDelivery.UNCONFIRMED) return result
-        // 一直没回音,而服务在这期间被重新绑定了:这次手势其实被系统丢了,报没发出去,让调用方换通道再试
+        // No response at all, and the service was rebound in the meantime: the gesture was actually dropped by the system, report NOT_SENT so the caller can retry on another channel
         if (instance.value !== service) {
             MikaLog.w(TAG, "gesture dropped: accessibility service disconnected while dispatching")
             return GestureDelivery.NOT_SENT
@@ -428,9 +428,9 @@ open class ScreenAccessibility : AccessibilityService() {
 
         private val eventClocks = DisplayEventClocks(android.os.SystemClock::uptimeMillis)
         private val windowDisplays = WindowDisplayCache(invalidDisplay = Display.INVALID_DISPLAY)
-        /** 指定屏的持久界面事件时钟;通道跨服务实例保留。 */
+        /** Persistent UI event clock for the given display; kept across service instances by the channel. */
         internal fun eventClock(displayId: Int): EventClock = eventClocks.clockFor(displayId)
-        /** 虚拟屏释放时移除其持久事件时钟。 */
+        /** Remove the persistent event clock when a virtual screen is released. */
         internal fun releaseDisplayClock(displayId: Int) {
             eventClocks.release(displayId)
             if (!eventClocks.hasActive()) eventTexts.clear()
@@ -482,7 +482,7 @@ open class ScreenAccessibility : AccessibilityService() {
             dispose = { disposeEventCopy(it) },
         )
 
-        /** 读屏遇到自身无 text/description 的非密码节点时，在工作线程按窗口局部懒解析并查询近期事件补盲文本。 */
+        /** When screen reading hits a non-password node with no text/description of its own, lazily resolve it per-window on a worker thread and query recent events to fill in blind text. */
         internal fun fallbackTextFor(node: AccessibilityNodeInfo): String? {
             if (eventTexts.isEmpty) return null
             val service = instance.value ?: return null
@@ -532,8 +532,8 @@ open class ScreenAccessibility : AccessibilityService() {
         }
 
         /**
-         * 订阅原始事件(来电标签、教 Mika 等别的功能各自注册):已按 App 访问名单滤掉不许看的,在系统回调线程上同步调用,
-         * 事件对象回调返回后可能被回收,要在回调里读完。
+         * Subscribe to raw events (call labels, teach Claire, and other features register separately): already filtered by the app access list to drop disallowed ones, called synchronously on the system callback thread,
+         * the event object may be recycled after the callback returns, so read it fully inside the callback.
          */
         fun addEventListener(listener: EventListener) { listeners += listener }
 

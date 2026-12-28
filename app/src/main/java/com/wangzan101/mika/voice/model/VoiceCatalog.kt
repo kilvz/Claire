@@ -89,8 +89,8 @@ enum class TtsProtocol {
      */
     ChatCompletionsAudio,
     /**
-     * OpenAI Realtime 朗读(gpt-realtime-2.1-mini 起):文字进、24 kHz PCM 出,见 `OpenAiRealtimeSpeechModel`。
-     * `endpoint` 是 wss 地址,空用 OpenAI 官方的。
+     * OpenAI Realtime speech (from gpt-realtime-2.1-mini): text in, 24 kHz PCM out, see `OpenAiRealtimeSpeechModel`.
+     * `endpoint` is the wss address; leave empty to use OpenAI's official one.
      */
     OpenAiRealtimeSpeech,
 }
@@ -299,13 +299,13 @@ data class VoiceCatalogSnapshot(
     @Transient val error: VoiceCatalogError? = null,
     @Transient val rawSnapshot: String? = null,
     /**
-     * 这份目录里有旧设置投影出来的条目(迁移没成,或落盘的目录读不出,见 [VoiceModelEnvironment]);只在内存里,不落盘。
+     * Entries in this catalog projected from legacy settings (migration failed, or the on-disk catalog can't be read, see [VoiceModelEnvironment]); in memory only, not persisted.
      */
     @Transient val projected: Boolean = false,
 ) {
     /**
-     * 运行路径能不能按这份目录解析模型:读得出来,或者读不出来但已由旧设置投影补上。
-     * 能不能改目录仍只看 [error](读不出的目录不让写,等用户修复)。
+     * Whether the run path can resolve models from this catalog: readable, or unreadable but already filled in by projection from legacy settings.
+     * Whether the catalog can be changed still depends only on [error] (an unreadable catalog is not writable; wait for the user to fix it).
      */
     val usable: Boolean get() = error == null || projected
 }

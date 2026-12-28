@@ -111,7 +111,7 @@ class MiniApps private constructor(context: Context) {
         com.wangzan101.mika.core.miniapp.Feeds.runTitle(appId, runCatching { store.manifest(appId) }.getOrNull(), goal)
 
     /**
-     *Mini application binding dialogue (Design Draft §11.2): "Send Mika to do it", "Change it", and the suggested "OK" all go into this one; if it has not been bound, just open a new one and bind it。
+     *Mini application binding dialogue (Design Draft §11.2): "Send Claire to do it", "Change it", and the suggested "OK" all go into this one; if it has not been bound, just open a new one and bind it。
      *Judgment and binding are in the same registered lock, and only one lock is bound if it comes twice at the same time. The applet is no longer null.。
      */
     fun conversationFor(appId: String): String? {
@@ -203,7 +203,7 @@ class MiniApps private constructor(context: Context) {
     private val deskApps by lazy { DeskApps(store) }
 
     /**
-     * 改进信号（设计稿 §11.5）：交出回答之后在后台起草一条建议。失败只记日志。
+     * Improvement signals (design doc §11.5): after handing over the answer, draft a suggestion in the background. Failures are only logged.
      *If there is no user in the signal this time, the user's words in the prompt will be empty (the core [com.wangzan101.mika.core.miniapp.MiniAppPort.signals] only passes the id and signal)。
      */
     private fun onSignals(id: String, signals: Set<String>) {

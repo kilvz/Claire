@@ -55,8 +55,8 @@ internal class Scroll(f: ScreenFamily) : ScreenTool(f, "scroll") {
         val dx = when (dir) { "left" -> dist; "right" -> -dist; else -> 0 }
         val dy = when (dir) { "up" -> dist; "down" -> -dist; else -> 0 }
         fun bound(v: Double) = max(50, min(949, v.roundToInt()))
-        // 不给坐标、默认幅度的纵向滚动交给端口自己滚:手机让无障碍控件执行滚动,网页桌面版用滚轮(桌面身份不出触摸)、
-        // 顺带认「加载更多」;端口滚不了时自己退到手势。给了坐标、横滑或改了幅度才在这里按手势滑。
+        // Vertical scroll with no coordinates and default amount is left to the port itself: phone lets the accessibility node scroll, web desktop uses the wheel (desktop identity emits no touch),
+        // also recognizes 「load more」; when the port can't scroll it falls back to gestures. Only with coordinates, horizontal swipe or a changed amount do we swipe by gesture here.
         val r = if (dir in setOf("up", "down") && x == null && amount == 3)
             ctx.action(ctx.screen.scroll(null, null, dir == "down"))
         else swipeNormalized(ctx, bound(cx - dx / 2.0), bound(cy - dy / 2.0), bound(cx + dx / 2.0), bound(cy + dy / 2.0))

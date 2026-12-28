@@ -53,7 +53,7 @@
     <string name="env_vars_overwrite_hint">يوجد متغير بهذا الاسم بالفعل وسيتم استبداله.</string>
     <string name="plugins_disclosure_title">ما يمكن أن يفعله هذا الملحق</string>
     <string name="plugins_disclosure_prompt">يعيد كتابة توجيه النظام</string>
-    <string name="plugins_disclosure_reads">تعمل نصوصها البرمجية باسم Mika: يمكنها قراءة محادثاتك وذاكرتك ومفاتيح النماذج وتغيير بيانات Mika وإعداداته. احتفظ بها فقط إذا كنت تثق بها.</string>
+    <string name="plugins_disclosure_reads">تعمل نصوصها البرمجية باسم Claire: يمكنها قراءة محادثاتك وذاكرتك ومفاتيح النماذج وتغيير بيانات Claire وإعداداته. احتفظ بها فقط إذا كنت تثق بها.</string>
     <string name="plugins_rules">قواعد التوجيه</string>
     <string name="plugins_rules_view">عرض</string>
     <string name="plugins_rules_restore">استعادة الافتراضي</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_title">你好，我是 Mika</string>
+    <string name="welcome_title">你好，我是 Claire</string>
     <string name="welcome_lead">你手機上的私人助理。\n說要做什麼，我在背景替你辦完。</string>
     <string name="welcome_note">開始前需要配一個模型、開啟手機操作，約 3 分鐘</string>
     <string name="welcome_start">開始設定</string>
@@ -16,7 +16,7 @@
     <string name="hide">隱藏</string>
     <string name="show">顯示</string>
     <string name="model_setup_title">設定模型</string>
-    <string name="model_setup_lead">Mika 用你自己的模型服務來思考。先連一家服務商，連好後會自動選好主模型。</string>
+    <string name="model_setup_lead">Claire 用你自己的模型服務來思考。先連一家服務商，連好後會自動選好主模型。</string>
     <string name="model_setup_onboarding_note">只有主模型必須選，看圖模型可以以後再說。</string>
     <string name="model_kind">介面</string>
     <string name="model_base_url">介面網址</string>

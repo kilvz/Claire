@@ -64,7 +64,7 @@ class KeepAwake(
             pendingRelease = scope.launch {
                 delay(GRACE_MS)
                 synchronized(this@KeepAwake) {
-                    // delay 已返回时取消协程不能阻止它进入同步块，只允许当前计时器放锁。
+                    // Once delay has returned, cancelling the coroutine cannot stop it entering the synchronized block; only the current timer may release the lock.
                     if (pendingRelease !== coroutineContext[Job]) return@synchronized
                     pendingRelease = null
                     release()
@@ -134,7 +134,7 @@ class SharedWakeLock(private val lock: WakeLockPort) {
  */
 class ScreenWakeLock(context: Context) : WakeLockPort {
     private val lock = context.getSystemService(PowerManager::class.java)
-        .newWakeLock(LEVEL, "Mika:task")
+        .newWakeLock(LEVEL, "Claire:task")
         .apply { setReferenceCounted(false) }
 
     override fun acquire() = lock.acquire(MAX_HOLD_MS)
@@ -171,7 +171,7 @@ class CpuWakeLock(context: Context, tag: String) : WakeLockPort {
 /**
  * CPU wake held between scheduled dispatch and the task service taking over. After the alarm broadcast ends the system stops holding the CPU for the app,
  * and the foreground service's onStartCommand and the task acquiring its own CPU lock both happen after that: the dispatcher ([TaskService.startTrigger]) acquires it first,
- * 服务处理完这次启动(开跑、排队或因退出不开)就放开;服务没起来时到 [HANDOFF_MS] 自动放开。
+ * Released once the service has handled this launch (started, queued, or not started because of exit); if the service doesn't come up, it is released automatically at [HANDOFF_MS].
  * Only this one dispatch window needs holding, so there is a single process-wide lock without counting: two in a row just push the deadline back.
  */
 internal object TriggerHandoffWake {
@@ -179,7 +179,7 @@ internal object TriggerHandoffWake {
 
     @Synchronized fun hold(context: Context) {
         val l = lock ?: context.applicationContext.getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Mika:trigger-handoff")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Claire:trigger-handoff")
             .apply { setReferenceCounted(false) }.also { lock = it }
         l.acquire(HANDOFF_MS)
     }

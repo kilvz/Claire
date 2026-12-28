@@ -5,7 +5,7 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /**
- * 调用方每轮只执行第一个工具调用时(任务主循环里这次请求带着屏幕工具,其余调用回 `parallel_tool_call_skipped`):放进协程上下文,
+ * When the caller executes only the first tool call per turn (in the task main loop this request carries screen tools, and the remaining calls return `parallel_tool_call_skipped`): put into the coroutine context,
  *The adapter requests to turn off parallel tool calls on supported protocols to prevent the model from writing several calls that will not be executed.。
  *Chat Completions, Responses sent `parallel_tool_calls: false`, Anthropic sent `tool_choice.disable_parallel_tool_use`;
  *The Gemini does not have this switch. Only send on requests with tools。

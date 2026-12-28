@@ -6,47 +6,47 @@ import java.security.MessageDigest
 import java.util.Base64
 
 /**
- * 「对话看起来什么样」的文字:存下的每一轮和此刻在办的事,写成一段给模型看的字。
- * 前台自己看的历史([LlmBrain.seed] 用 [user]、[mika])、任务板([active] 就是 [DeskBoard])和外部入口(别的 AI)拿到的是同一套写法;
- * 以后加新卡片,只要它在这里写成一行,外部就自动看到。不截、不定数:一轮有多长写多长,在办的事走过的每一步都在。
+ * Text for "what the conversation looks like": every stored turn and what is in progress right now, written as a passage for the model to read.
+ * The history the front desk reads itself ([LlmBrain.seed] uses [user], [mika]), the task board ([active] is [DeskBoard]) and external entry points (other AIs) all get the same format;
+ * when new cards are added later, as long as they are written as one line here, external callers see them automatically. No clipping, no fixed count: a turn is written as long as it is, and every step an in-progress task has taken is there.
  */
 object DeskTranscript {
-    /** 一轮里带的文件:[id] 用文件工具取;[kind] 是 file、image、video、audio。 */
+    /** Files carried in a turn: [id] is fetched with the file tool; [kind] is file, image, video, audio. */
     data class Item(val id: String, val name: String, val size: Long?, val kind: String = "file")
 
-    /** 存下的一轮和它带的东西。 */
+    /** A stored turn and the things it carries. */
     data class Row(val turn: Turn, val items: List<Item> = emptyList())
 
-    /** 用户说的话;从别的入口说的,前面标明从哪说的(「(via Claude)」),前台和外部看到的是同一份。 */
+    /** What the user said; if said from another entry point, prefixed with where it came from ("(via Claude)"); the front desk and external callers see the same thing. */
     fun user(turn: Turn): String = turn.via?.let { "(via $it) ${turn.userText}" } ?: turn.userText
 
-    /** Mika 在这一轮说的话;一件任务的汇报带上它的编号,追问细节时前台用它整篇读结果和文档。 */
+    /** What Claire said in this turn; a task report carries its id, which the front desk uses to read the whole result and documents when details are asked for. */
     fun mika(turn: Turn): String {
         val reportOf = turn.deskTasks.singleOrNull()?.takeIf { turn.status == DeskTurn.REPORT_STATUS }
         return reportOf?.let { "${turn.outcome}\n[task_id $it]" } ?: turn.outcome
     }
 
-    /** 一轮写成的几行:谁说了什么、Mika 说了什么(没说成的、说了一半没回完的写原因)、这一轮派出的任务、带的文件。 */
+    /** A turn written as a few lines: who said what, what Claire said (with the reason when it failed or stopped halfway), the tasks dispatched in this turn, and the files carried. */
     fun row(row: Row): String = buildList {
         val turn = row.turn
         if (turn.userText.isNotBlank()) add("User${turn.via?.let { " (via $it)" } ?: ""}: ${turn.userText}")
         val failure = DeskTurn.failure(turn) ?: turn.note?.takeIf { !DeskTurn.isDesk(turn) && turn.outcome.isBlank() }
         when {
-            // 说了话又没回完的(后面一步出错):说过的话和原因都给,和界面上标成失败的一致
+            // Spoke but did not finish replying (a later step failed): give both what was said and the reason, matching the failure shown in the UI
             turn.outcome.isNotBlank() -> {
-                add("Mika: ${mika(turn)}")
-                DeskTurn.failure(turn)?.let { add("Mika could not finish its reply: $it") }
+                add("Claire: ${mika(turn)}")
+                DeskTurn.failure(turn)?.let { add("Claire could not finish its reply: $it") }
             }
-            failure != null -> add("Mika could not reply: $failure")
+            failure != null -> add("Claire could not reply: $failure")
         }
         if (turn.status == DeskTurn.STATUS) turn.deskTasks.forEach { add("  started task_id $it") }
         row.items.forEach { add("  ${it.kind} ${it.id}: ${it.name}${it.size?.let { s -> " (${bytes(s)})" } ?: ""}") }
     }.joinToString("\n")
 
-    /** 此刻在办的事:和前台每轮看的任务板同一份;没有时为 null。 */
+    /** What is in progress right now: the same task board the front desk sees each turn; null when there is none. */
     fun active(views: List<DeskTaskView>): String? = DeskBoard.render(views)
 
-    /** 整段:存下的各轮(旧的在前)和在办的事。 */
+    /** The whole passage: the stored turns (oldest first) and what is in progress. */
     fun render(rows: List<Row>, views: List<DeskTaskView>): String = listOfNotNull(
         rows.map(::row).filter { it.isNotBlank() }.joinToString("\n").takeIf { it.isNotBlank() },
         active(views)?.let { "In progress:\n$it" },
@@ -60,11 +60,11 @@ object DeskTranscript {
 }
 
 /**
- * 外部入口按游标看「上次之后」的新东西:新存下的轮次、在办的事新走的步、状态变了的、等用户的。一步不丢,也不定数。
- * 游标记的是看到第几轮、每件在办的事看到第几步和当时的状态;对话被改短了(编辑重发、截掉)就从头给。
+ * External entry points read "what is new since last time" by cursor: newly stored turns, new steps taken by in-progress tasks, state changes, and things waiting on the user. No step is dropped, and no fixed count.
+ * The cursor records which turn was seen, and for each in-progress task which step and what state at the time; if the conversation was shortened (edited and resent, truncated), it is given from the start.
  */
 object DeskFeed {
-    /** 看到哪了。 */
+    /** How far it has seen. */
     data class Cursor(
         val turns: Int,
         val tasks: Map<String, Seen> = emptyMap(),
@@ -73,7 +73,7 @@ object DeskFeed {
     ) {
         data class Seen(val steps: Int, val state: String)
 
-        /** 写成对方带回来的一串字。 */
+        /** Written as a string the caller carries back. */
         fun encode(): String {
             val body = buildString {
                 append(turns)
@@ -87,7 +87,7 @@ object DeskFeed {
         }
 
         companion object {
-            /** 认不出的游标当成没带(从头给)。 */
+            /** An unrecognised cursor is treated as absent (given from the start). */
             fun decode(text: String?): Cursor? = runCatching {
                 val body = String(Base64.getUrlDecoder().decode(text!!.trim()), Charsets.UTF_8)
                 val parts = body.split(';')
@@ -105,10 +105,10 @@ object DeskFeed {
         }
     }
 
-    /** [since] 之后的新东西。[text] 为空串时没有新东西;[urgent]:有值得马上叫醒调用方的(Mika 说了话、有事等用户、做完了)。 */
+    /** What is new after [since]. When [text] is an empty string there is nothing new; [urgent]: something worth waking the caller immediately for (Claire spoke, something waits on the user, work finished). */
     data class Delta(val text: String, val urgent: Boolean, val cursor: Cursor)
 
-    // 对话按发话时间插入，迟到的回复不一定在末尾。只逐条记最近的版本，避免游标随历史无限增长。
+    // The conversation is inserted by send time, so a late reply is not necessarily at the end. Only the most recent versions are recorded one by one, to keep the cursor from growing without bound with history.
     private const val WINDOW = 32
     private fun versions(rows: List<DeskTranscript.Row>): List<String> {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -125,7 +125,7 @@ object DeskFeed {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(hash.digest().copyOf(12))
     }
 
-    /** 此刻看到哪了。 */
+    /** Where it has seen up to right now. */
     fun cursor(rows: List<DeskTranscript.Row>, views: List<DeskTaskView>): Cursor =
         cursorOf(versions(rows), views)
 
@@ -138,11 +138,11 @@ object DeskFeed {
         val versions = versions(rows)
         val now = cursorOf(versions, views)
         val from = if (since == null) 0 else since.turns - since.recent.size
-        // 更早的历史变了或对话缩短就从头同步。旧游标只有条数，首次读取沿用旧规则。
+        // If earlier history changed or the conversation got shorter, sync from the start. Old cursors only have a count; the first read keeps the old rule.
         val restart = since == null || since.turns > rows.size ||
             (since.prefix != null && prefixOf(versions, from) != since.prefix)
         val fresh = if (restart) rows else {
-            // 每个已读版本只匹配一次，无编号且内容相同的重复消息也要逐条交付。
+            // Each read version matches only once; duplicate messages with no id and identical content must still be delivered one by one.
             val seen = since.recent.toMutableList()
             rows.filterIndexed { i, _ -> i >= from && !seen.remove(versions[i]) }
         }
@@ -156,7 +156,7 @@ object DeskFeed {
         changed.forEach { v ->
             val seen = since?.tasks?.get(v.taskId)
             if (!restart && seen != null && seen.state == key(v) && v.state != DeskTaskPhase.NeedsYou) {
-                // 只是又走了几步:列出新的这几步,不单独叫醒
+                // Just a few more steps: list the new steps, don't wake separately
                 v.steps.drop(seen.steps).takeIf { it.isNotEmpty() }?.let { steps ->
                     lines += "- task_id ${v.taskId} · ${v.title} · new steps: " + steps.joinToString(" → ") { it.text }
                 }
@@ -165,15 +165,15 @@ object DeskFeed {
                 DeskBoard.render(listOf(v))?.let { lines += it }
             }
         }
-        // 上次在办、这次不在板上的(收掉了):结局在新存下的轮次里
+        // Was in progress last time, not on the board this time (closed): the outcome is in the newly stored turns
         return Delta(lines.joinToString("\n"), urgent, now)
     }
 
-    /** 一件事此刻的状态记成一个词,变了就算有新东西:阶段、排第几、在等的事。 */
+    /** Record a task's current state as one word; any change counts as something new: phase, position, what it's waiting on. */
     private fun key(v: DeskTaskView): String =
         listOfNotNull(v.state.name, v.position?.toString(), v.need?.let(::needKey)).joinToString(".")
 
-    /** 题干相同也可能换了选项。按显示顺序编码，保留每项的边界，游标里只放摘要。 */
+    /** Same question text may come with different options. Encode in display order, keep each item's boundary, store only a digest in the cursor. */
     private fun needKey(need: DeskNeed): String {
         val question = buildString {
             for (part in listOf(need.prompt.orEmpty(), need.action?.name.orEmpty()) + need.options.orEmpty()) {

@@ -112,7 +112,7 @@ internal fun LibrarySelectionTopBar(
     }
 }
 
-/** 整列可点,长标题只省略文字,保留下拉箭头。 */
+/** The whole column is clickable; long titles only ellipsize the text, keeping the dropdown arrow. */
 @Composable
 internal fun LibraryFilter(
     label: String,

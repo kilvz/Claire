@@ -29,7 +29,7 @@
     <string name="persona_opt_progress_about">作業中、各ステップの横に出る一言の量。</string>
     <string name="persona_my_style">マイスタイル</string>
     <string name="persona_adjusted">調整済み</string>
-    <string name="persona_applies_note">Mika の話し方だけを変えます。次のメッセージから反映されます。</string>
+    <string name="persona_applies_note">Claire の話し方だけを変えます。次のメッセージから反映されます。</string>
     <string name="persona_nickname">呼び名</string>
     <string name="persona_nickname_about">Claire が自分を指すときの名前です。空欄なら Claire のままです。アプリ名は変わりません。</string>
     <string name="persona_nickname_invalid">%1$d 文字まで。文字・数字・スペースのみ使えます。</string>

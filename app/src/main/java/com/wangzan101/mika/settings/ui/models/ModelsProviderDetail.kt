@@ -77,7 +77,7 @@ class ProviderDetailActions(
     val changeKey: (String) -> Unit = {},
     val addKey: (String) -> Unit = {},
     val removeKey: (String) -> Unit = {},
-    /** 让这家被上游拒绝过的 Key 重新参与轮换。 */
+    /** Let Keys rejected by the upstream rejoin rotation. */
     val reactivateKeys: () -> Unit = {},
     val remove: () -> Unit = {},
     /**
@@ -209,11 +209,11 @@ private fun ProviderHeadersSection(
 }
 
 /**
- * 密钥池的密钥区:标题按池里 Key 的数量说话,每把 Key 一行(多把时可单独移除),末尾常驻「添加」。
- * [keys] 是池里的 Key 原文,[showKeys] 为真时才明文显示。
- * [rejected] 是其中被上游拒绝过(401/403)、这次运行里不再参与轮换的 Key:行尾标「被拒绝」,标题行给「重新启用」。
- * 服务商详情和决策模型设置页(自己填的几把 Key)共用它;[onRemove]、[onAdd] 为 null 时只看状态,不能在这里增删
- * (决策模型的 Key 在上面的输入框里改)。
+ * Key section of the key pool: the title reflects the number of Keys in the pool, one row per Key (each can be removed individually when there are several), and an "Add" button is always at the end.
+ * [keys] are the raw Keys in the pool; they are shown in plain text only when [showKeys] is true.
+ * [rejected] are the Keys among them that the upstream rejected (401/403) and that no longer take part in rotation in this run: the row end is marked "Rejected", and the title row offers "Re-enable".
+ * Shared by the provider detail page and the decision model settings page (the few Keys entered by hand); when [onRemove] and [onAdd] are null, only the status is shown and nothing can be added or removed here
+ * (the decision model's Keys are edited in the input field above).
  */
 @Composable
 internal fun KeyPoolSection(

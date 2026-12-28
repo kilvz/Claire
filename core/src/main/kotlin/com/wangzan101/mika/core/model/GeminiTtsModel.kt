@@ -27,7 +27,7 @@ class GeminiTtsModel(
     private val http: OkHttpClient,
     private val headers: Map<String, String> = emptyMap(),
     private val keySupplier: (() -> String?)? = null,
-    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    /** Each key's result is reported to the key pool ledger: rejections (429/401/403) carry the HTTP status code, successes report once (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
 ) : TtsModel {
     override val name: String get() = model

@@ -36,13 +36,13 @@ data class DiagnosticsSnapshot(
     val update: Update,
     /** Speech-to-text: what was chosen and the state of the phone's built-in recognition; older call sites that omit it leave out this section. */
     val speech: Speech? = null,
-    /** The latest crash record (Mika's own record and the exit recorded by the system), the new one first.*/
+    /** The latest crash record (Claire's own record and the exit recorded by the system), the new one first.*/
     val crashes: List<Crash> = emptyList(),
     /** When the process started up this time, was it because it skipped the automatic pull-up due to continuous crashes?*/
     val crashLoop: Boolean = false,
     /** The most recent warnings and errors in the ring log (oldest first).*/
     val recentLog: List<String> = emptyList(),
-    /** 这个进程的冷启动耗时(主线程上各步);旧的调用处不给就不写这一段。 */
+    /** Cold-start timing for this process (each step on the main thread); older call sites that don't supply it omit this section. */
     val startup: com.wangzan101.mika.diag.StartupReport? = null,
 ) {
     /** A crash: time, category (crash, anr, native, lowmemory), which process, one-line title (exception class name and message).*/
@@ -87,7 +87,7 @@ data class DiagnosticsSnapshot(
         val helperLaunchStage: String? = null,
         /** Binder handoff rejection of this start attempt; NotShell carries only a fixed caller category, no concrete UID. */
         val helperHandoffRejection: String? = null,
-        /** 内置助手注入按键的状况([com.wangzan101.mika.core.device.shell.KeyInjection.diagnostics]);旧的调用处不给就不写。 */
+        /** Status of key injection by the built-in assistant ([com.wangzan101.mika.core.device.shell.KeyInjection.diagnostics]); older call sites that don't supply it omit it. */
         val keyInjection: String? = null,
     )
 

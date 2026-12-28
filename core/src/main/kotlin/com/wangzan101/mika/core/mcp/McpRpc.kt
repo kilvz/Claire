@@ -166,7 +166,7 @@ class McpRpc(
         } catch (e: RemoteToolError) {
             return Call.Done(toolResult(McpToolOutput(null, e.message ?: "error"), isError = true))
         } catch (e: Exception) {
-            return Call.Done(toolResult(McpToolOutput(null, "Mika could not do that: ${e.message ?: e::class.simpleName}"), isError = true))
+            return Call.Done(toolResult(McpToolOutput(null, "Claire could not do that: ${e.message ?: e::class.simpleName}"), isError = true))
         }
         return Call.Done(toolResult(out, isError = false))
     }
@@ -252,7 +252,7 @@ class McpRpc(
 }
 
 /**
- * MCP 的一组工具:说明、定义和调用。[call] 的 client 是对方这次报上的客户端名(新一代每个请求都带;老一代为 null)。
+ * A set of MCP tools: instructions, definitions and calls. [call]'s client is the client name the other side reported this time (the new generation sends it with every request; the old generation is null).
  */
 interface McpTools {
     val instructions: String
@@ -261,13 +261,13 @@ interface McpTools {
     suspend fun call(name: String, args: JsonObject, client: String?): McpToolOutput
 }
 
-/** 一次工具调用的结果:[text] 给对方模型读,[structured] 是同一份的结构化版本,[image] 是 (mime, base64) 时另附一张图。 */
+/** Result of one tool call: [text] is for the other model to read, [structured] is the structured version of the same, [image] attaches an extra image when it is (mime, base64). */
 class McpToolOutput(val structured: JsonObject?, val text: String = structured.toString(), val image: Pair<String, String>? = null)
 
 /**
- * 把 MCP 挂到电脑连接的门后([com.wangzan101.mika.core.remote.RemoteEndpoints]):每个请求现搭一个 [McpRpc]。
- * 对外只有三件工具([McpDeskTools]),话交给对话的前台;手机没接前台时([desk] 为 null)一件工具也没有,说明里说清楚。
- * 老一代协议只在握手时报客户端名,这里按 [HttpRequest.connection] 记下,之后的调用接着用。
+ * Hangs MCP behind the computer connection's door ([com.wangzan101.mika.core.remote.RemoteEndpoints]): builds a fresh [McpRpc] per request.
+ * Only three tools are exposed ([McpDeskTools]), messages go to the conversation front desk; when the phone has no front desk attached ([desk] is null) there are no tools at all, and the instructions say so.
+ * The old protocol generation only reports the client name at handshake; it is recorded here per [HttpRequest.connection] and reused for later calls.
  */
 object McpEndpoint : ProtocolEndpoint {
     override val path = McpRpc.PATH
@@ -291,9 +291,9 @@ object McpEndpoint : ProtocolEndpoint {
     }
 }
 
-/** 手机没接前台时:协议照常应答,没有工具。 */
+/** When the phone has no front desk attached: the protocol answers as usual, with no tools. */
 private object NoTools : McpTools {
-    override val instructions = "Mika on this phone cannot take messages right now. Ask the user to open Mika on the phone."
+    override val instructions = "Claire on this phone cannot take messages right now. Ask the user to open Claire on the phone."
     override fun definitions() = JsonArray(emptyList())
     override fun has(name: String) = false
     override suspend fun call(name: String, args: JsonObject, client: String?): McpToolOutput = throw RemoteToolError("Unknown tool: $name")

@@ -100,7 +100,7 @@ internal class ArabicScriptOcr(private val context: Context) {
             created.pageSegMode = TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
             created.also { api = it }
         } catch (e: Throwable) {
-            // 缺原生库(非 arm 设备)或数据放不下:只是少一个识别器,另外两套照常
+            // Missing native library (non-ARM device) or data won't fit: just one recognizer less, the other two work as usual
             MikaLog.w(TAG, "Arabic-script recognizer unavailable", e)
             runCatching { tess?.recycle() }
             broken = true

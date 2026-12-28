@@ -5,90 +5,90 @@ import kotlinx.serialization.json.JsonObject
 import okhttp3.Request
 
 /**
- * 实时对话事件协议的一种方言:握手请求怎么建、每种帧怎么编码、收到的帧里哪些说法是这一家独有的。
- * [RealtimeDialogueSession] 管轮次、回复归属、汇报和工具批次,只问这里,不看连的是哪一家;
- * 一条会话一个实例(方言可以带自己的状态,比如重采样器)。
+ * One dialect of the realtime conversation event protocol: how to build the handshake request, how each frame is encoded, and which phrases in received frames are unique to this vendor.
+ * [RealtimeDialogueSession] handles turns, reply attribution, notices and tool batches, and only asks here, never looking at which vendor is connected;
+ * One instance per conversation (a dialect may carry its own state, such as a resampler).
  *
- * 编码函数里的 [eventId] 是会话的帧编号(每取一次加一):只有真要写进帧里的方言才取,编号的走法因此各家不同。
+ * [eventId] in the encode functions is the conversation's frame number (incremented each time it is taken): only dialects that actually write it into a frame take it, so the numbering differs per vendor.
  */
 internal interface RealtimeDialect {
     val capabilities: RealtimeCapabilities
 
-    // ---- 限额与播放
+    // ---- Limits and playback
 
-    /** 一帧文字最多多少字符,超了当坏帧。 */
+    /** Maximum characters in one text frame; more than this is a bad frame. */
     val maxFrameChars: Int
-    /** 一帧里的声音解码后最多多少字节,超了当坏帧。 */
+    /** Maximum decoded bytes of audio in one frame; more than this is a bad frame. */
     val maxAudioBytes: Int
-    /** 待播声音的上限(见 [CallRealtimeSession.playbackBufferBytes])。 */
+    /** Upper limit of pending playback audio (see [CallRealtimeSession.playbackBufferBytes]). */
     val playbackBufferBytes: Int
-    /** 服务端生成得比播放快:用户插话时要告诉它实际播到了哪([truncate])。 */
+    /** The server generates faster than playback: when the user interrupts, tell it how far playback actually got ([truncate]). */
     val truncatesPlayback: Boolean
 
-    // ---- 编码;返回 null 表示这一家不发这种帧
+    // ---- Encoding; returning null means this vendor does not send this kind of frame
 
-    /** socket 一打开就发的建会话帧。 */
+    /** The session-creation frame sent as soon as the socket opens. */
     fun hello(eventId: () -> String): String?
-    /** 收到 session.created 以后的配置帧;null 表示不用再配,会话直接可用。 */
+    /** The configuration frame after session.created is received; null means no further configuration, the session is usable directly. */
     fun configure(eventId: () -> String): String?
-    /** 送上去的声音要不要先换采样率;null 表示原样送,空数组表示这一小段还凑不出一个样本、先不发。 */
+    /** Whether uploaded audio needs resampling first; null means send as is, an empty array means this chunk cannot yet make one sample, do not send it. */
     fun resample(bytes: ByteArray, byteCount: Int): ByteArray?
     fun audio(eventId: String, bytes: ByteArray, byteCount: Int): String
-    /** 原样念一句(开场白)。 */
+    /** Speak one sentence verbatim (the opening line). */
     fun speak(text: String, eventId: () -> String): String
-    /** 原样念一句汇报,[noticeId] 用来认出之后哪一段回复是它。 */
+    /** Speak one notice verbatim; [noticeId] is used to recognise which later reply belongs to it. */
     fun notice(noticeId: String, text: String): String
-    /** 交给模型一条提示、请它接着说的几帧;只在 [capabilities] 声明 cue 时调用。 */
+    /** Frames that hand the model a cue and ask it to continue speaking; only called when [capabilities] declares cue. */
     fun cue(noticeId: String, text: String): List<String>
-    /** 只当背景的一条提示;只在 [capabilities] 声明 context 时调用。 */
+    /** A cue that is background only; only called when [capabilities] declares context. */
     fun context(text: String): String
-    /** 静音/取消静音;null 表示服务端不用知道,本地不送声音就行。 */
+    /** Mute/unmute; null means the server need not know, just stop sending audio locally. */
     fun mute(muted: Boolean, eventId: () -> String): String?
-    /** 挂断前有没有告别帧:有就先发、等服务端确认会话结束再关 socket;没有就直接关 socket。 */
+    /** Whether there is a farewell frame before hanging up: if so, send it first and wait for the server to confirm the session ended before closing the socket; if not, close the socket directly. */
     val saysFarewell: Boolean
-    /** 只在 [saysFarewell] 时调用。 */
+    /** Only called when [saysFarewell]. */
     fun farewell(eventId: String): String
-    /** 只在 [truncatesPlayback] 时调用。 */
+    /** Only called when [truncatesPlayback]. */
     fun truncate(itemId: String, contentIndex: Int, playedMs: Int): String
-    /** 一批工具结果的帧,按顺序发;[continueReply] 为 false 时(那段回复已经作废)不请模型接着说。 */
+    /** Frames for a batch of tool results, sent in order; when [continueReply] is false (that reply is already void) do not ask the model to continue speaking. */
     fun toolResults(results: List<Pair<String, JsonObject>>, continueReply: Boolean, eventId: () -> String): List<String>
 
-    // ---- 解码
+    // ---- Decoding
 
-    /** 把这一家自己的事件名换成会话认的那一套([VolcRealtimeProtocol] 里的常量)。 */
+    /** Map this vendor's own event names to the set the conversation knows (the constants in [VolcRealtimeProtocol]). */
     fun eventType(wireType: String?): String?
-    /** error 帧对应的失败;null 表示这个错误可以不理。 */
+    /** The failure for an error frame; null means this error can be ignored. */
     fun error(frame: JsonObject): RealtimeException?
-    /** 这一家独有的帧:解出来以后通过 [session] 告诉会话;每一帧都会先经过这里。 */
+    /** Frames unique to this vendor: once decoded, report to the conversation via [session]; every frame passes through here first. */
     fun decode(type: String?, frame: JsonObject, responseId: String?, session: RealtimeReplySignals)
-    /** 一帧声音对应的事件(过长的拆开);null 表示这一帧不合规。 */
+    /** The events for one audio frame (split if too long); null means this frame is invalid. */
     fun audioEvents(frame: JsonObject, pcm: ByteArray): List<RealtimeEvent.Audio>?
 
     /**
-     * 开始说话的通知常常不带编号,之后带编号的「已提交」或「转写开始」说的是同一轮:
-     * true 时给正在进行的匿名轮补上编号,不当成新的一轮。
+     * The notification that speech started often carries no id, and the later "committed" or "transcription started" with an id refers to the same turn:
+     * when true, give the ongoing anonymous turn that id instead of treating it as a new turn.
      */
     val namesTurnLate: Boolean
-    /** 转写过程中的增量是不是整句的最新快照(可以直接显示);false 表示只有最后的 completed 才有可用的文字。 */
+    /** Whether transcription deltas are the latest snapshot of the whole sentence (can be displayed directly); false means only the final completed has usable text. */
     val transcriptDeltasAreSnapshots: Boolean
-    /** 每段回复的声音开始前有没有单独的「开始」事件;有的话,被打断以后要等到下一个「开始」才重新收声音。 */
+    /** Whether there is a separate "start" event before each reply's audio begins; if so, after an interruption, wait for the next "start" before receiving audio again. */
     val announcesAudioStart: Boolean
-    /** 声音播完的事件是不是就代表这段回复说完了;false 表示回复结束另有事件(经 [decode] 报告)。 */
+    /** Whether the audio-done event means this reply is finished; false means reply end has its own event (reported via [decode]). */
     val audioDoneEndsReply: Boolean
 
-    /** 一种方言的入口:连接前就能问的能力,和建连接、建实例的办法。 */
+    /** Entry point for a dialect: capabilities that can be asked before connecting, and how to build the connection and the instance. */
     interface Family {
         val capabilities: RealtimeCapabilities
         fun dialect(config: RealtimeSessionConfig): RealtimeDialect
-        /** 握手请求和配好的方言;地址或凭据不合规在这里抛。 */
+        /** The handshake request and the configured dialect; throws here if the address or credentials are invalid. */
         fun open(endpoint: String, credentials: RealtimeCredentials, config: RealtimeSessionConfig): Opening
     }
 
-    /** [minConnectTimeoutMs]:这条连接至少要等这么久才算超时(要现加载模型的自建服务)。 */
+    /** [minConnectTimeoutMs]: this connection must wait at least this long before timing out (self-hosted services that load the model on demand). */
     class Opening(val request: Request, val dialect: RealtimeDialect, val minConnectTimeoutMs: Long = 0)
 
     companion object {
-        /** 协议到方言只在这里对一次;没有专门方言的协议按默认的对话协议走。 */
+        /** Protocol to dialect is mapped only here; protocols without a dedicated dialect use the default conversation protocol. */
         fun family(protocol: RealtimeProtocol): Family = when (protocol) {
             RealtimeProtocol.OpenAiRealtime -> OpenAiRealtimeDialect
             else -> VolcDuplexDialect
@@ -96,15 +96,15 @@ internal interface RealtimeDialect {
     }
 }
 
-/** 方言从自己独有的帧里解出来的、关于「哪段回复怎么样了」的消息。 */
+/** Messages decoded by a dialect from its own frames about "what happened to which reply". */
 internal interface RealtimeReplySignals {
-    /** 服务端把一段回复和之前交出去的一条汇报对上了。 */
+    /** The server matched a reply to a notice handed over earlier. */
     fun replyBound(noticeId: String?, responseId: String?)
     fun replyStarted(responseId: String?)
-    /** 一段回复结束:[completed] 为 false 是被取消或没生成完。 */
+    /** A reply ended: [completed] false means it was cancelled or not fully generated. */
     fun replyEnded(responseId: String?, completed: Boolean)
     fun replyCancelled(responseId: String?)
-    /** 模型要调工具;[batch] 是 `{"items":[{call_id,name,arguments},…]}`。 */
+    /** The model wants to call tools; [batch] is `{"items":[{call_id,name,arguments},…]}`. */
     fun functionCalls(batch: JsonObject, responseId: String?)
     fun failed(error: RealtimeException)
 }

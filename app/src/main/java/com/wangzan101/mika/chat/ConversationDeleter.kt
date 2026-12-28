@@ -13,7 +13,7 @@ import kotlin.coroutines.CoroutineContext
  * It is a foreground dialogue. There are several active sub-dialogues (which will be retained and returned to the dialogue list after deletion).)。
  */
 data class DeleteImpact(val runningTask: Boolean, val schedules: Int, val keptChildren: Int = 0,
-    /** 它在项目里、用的是项目的共享工作区:删对话不删工作区,里面的文件留着。 */
+    /** It is in a project and uses the project's shared workspace: deleting the conversation does not delete the workspace, and the files inside are kept. */
     val sharedWorkspace: Boolean = false)
 
 /** Progress of one batch delete: [total] in all, [done] already processed, of which [failed] could not be deleted. */

@@ -23,10 +23,10 @@ object SkillImport {
     fun shareable(markdown: String): String =
         LOCAL_FIELDS.fold(markdown.replace("\r\n", "\n")) { m, k -> PersonalSkills.withoutField(m, k) }
 
-    /**Fields recognized in the standard SKILL.md header; Mika's extra fields (display, aliases...) are moved to `metadata` when exporting.*/
+    /**Fields recognized in the standard SKILL.md header; Claire's extra fields (display, aliases...) are moved to `metadata` when exporting.*/
     private val STANDARD_FIELDS = setOf("name", "description", "license", "compatibility", "allowed-tools", "metadata")
 
-    /**Export the full text to others: Mika's own header fields are moved to `metadata`, and the text remains unchanged.*/
+    /**Export the full text to others: Claire's own header fields are moved to `metadata`, and the text remains unchanged.*/
     fun standardMarkdown(markdown: String): String {
         val p = SkillYaml.parse(markdown)
         if (!p.hadHeader) return markdown
@@ -61,7 +61,7 @@ object SkillImport {
 
 /**
  *Import the found skills ([SkillDiscovery]) into personal skills to be saved: save the entire directory as is in other companies' standard format (SKILL.md without changing a word),
- *The source and modifications during import are written into [SkillOrigin]; it is originally in Mika format (passes [SkillDrafter.validate], no attachments) and is still saved according to Mika's skills.。
+ *The source and modifications during import are written into [SkillOrigin]; it is originally in Claire format (passes [SkillDrafter.validate], no attachments) and is still saved according to Claire's skills.。
  */
 object SkillImporter {
     /**The name used when joining and its relationship to existing skills.*/
@@ -87,7 +87,7 @@ object SkillImporter {
         }
     }
 
-    /**It is originally in Mika format: no attachments, and passed Mika's own verification.*/
+    /**It is originally in Claire format: no attachments, and passed Claire's own verification.*/
     fun isMikaFormat(c: ImportCandidate, toolNames: Set<String>, scriptTool: String?, runnableScripts: Set<String>): Boolean =
         c.files.isEmpty() && SkillDrafter.validate(c.markdown, toolNames, scriptTool, runnableScripts) == null
 

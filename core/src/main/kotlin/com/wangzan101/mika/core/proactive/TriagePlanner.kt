@@ -55,7 +55,7 @@ class TriagePlanner(
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val windowMs: Long = WINDOW_MS,
     private val batchMax: Int = NoticeTriage.MAX_BATCH,
-    /** 每个 App 每天最多提醒几个不同的会话;默认 [SURFACE_CAP_PER_APP]。 */
+    /** Max distinct conversations surfaced per app per day; defaults to [SURFACE_CAP_PER_APP]. */
     private val surfaceCap: Int = SURFACE_CAP_PER_APP,
 ) {
 

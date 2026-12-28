@@ -34,7 +34,7 @@ sealed class ModelError(message: String, cause: Throwable? = null) : Exception(m
      */
     class ModelNotAvailable(val model: String = "", val detail: String = "", val status: Int = 0) :
         ModelError(if (model.isEmpty()) "This account cannot use this model (it is not activated or has no permission)" else "This account cannot use the model \"$model\" (it is not activated or has no permission)")
-    /**The server clearly stated that this model does not support calling tools (requests with tools were rejected). Mika relies on tools to work, it cannot be used as a master model.*/
+    /**The server clearly stated that this model does not support calling tools (requests with tools were rejected). Claire relies on tools to work, it cannot be used as a master model.*/
     class ToolsUnsupported(val model: String = "") :
         ModelError(if (model.isEmpty()) "This model does not support tool calling" else "Model \"$model\" does not support tool calling")
     class Network(cause: Throwable? = null) : ModelError("Network connection failed", cause)
@@ -55,7 +55,7 @@ sealed class ModelError(message: String, cause: Throwable? = null) : Exception(m
     class StreamCut : ModelError("The connection was closed before the reply finished")
     /** [detail] preserves the provider's original error wording: the classification is Server so failover proceeds, and the wording is for diagnostic scenarios such as connection probes (MK-1 batch 2). */
     class Server(val status: Int, val detail: String? = null) : ModelError(
-        "模型服务出错(HTTP $status)" + (detail?.takeIf { it.isNotBlank() }?.let { ":" + it.takeWhole(200) } ?: ""),
+        "Model service error (HTTP $status)" + (detail?.takeIf { it.isNotBlank() }?.let { ":" + it.takeWhole(200) } ?: ""),
     )
     class ContentRefused : ModelError("The model refused to process this content")
     /** The server explicitly rejected the reasoning effort parameter: keep the server's wording and steer the user to change the level, never misreport it as a URL or API error. */

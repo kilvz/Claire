@@ -53,7 +53,7 @@ import kotlin.concurrent.thread
 private const val EXIT_TIMEOUT = 124
 private const val EXIT_LAUNCHER_ERROR = 125
 private const val EXIT_SIGKILL = 128 + 9
-/** PRoot 没能把命令跑起来(加载器/exec 失败)时留给启动器的退出码:命令自己的 255 与它区分不开,只能结合「无输出」判断。 */
+/** Exit code left to the launcher when PRoot fails to start the command (loader/exec failure): it cannot be told apart from the command's own 255, so it can only be judged together with "no output". */
 private const val EXIT_START_FAILED = 255
 /** The launcher has its own timeout; if it still has not ended after waiting this much longer on the Kotlin side, kill it. */
 private const val FALLBACK_GRACE_MS = 10_000L
@@ -111,7 +111,7 @@ class AndroidSandbox internal constructor(
     private val version: String = "",
     /** Saves to "Downloads/Claire": (a file verified through the gate, save name) → the exported file; null disables export. */
     private val exporter: (suspend (GatedFile, String) -> SharedFile)? = null,
-    /** 放进对话:(已过关口核实的文件, 保存名) → 对话里的文件;为空(没有对话)时交文件一律存到「下载/Mika」。 */
+    /** Puts into the conversation: (file verified through the gate, save name) → the file in the conversation; when null (no conversation), handed files always go to "Downloads/Claire". */
     private val keeper: (suspend (GatedFile, String) -> SharedFile)? = null,
     /** Tells the task (file card) after a successful export. */
     private val onShared: (SharedFile) -> Unit = {},
@@ -135,7 +135,7 @@ class AndroidSandbox internal constructor(
 ) : SandboxPort {
     override val tree get() = dirs.tree
 
-    /** [keeper] 把交给用户的文件放进任务所在的对话;不给时存到「下载/Mika」。 */
+    /** [keeper] puts files handed to the user into the conversation the task belongs to; when absent, saves to "Downloads/Claire". */
     constructor(
         context: Context, state: SandboxState,
         keeper: (suspend (GatedFile, String) -> SharedFile)? = null,
@@ -367,7 +367,7 @@ class AndroidSandbox internal constructor(
 
     override val files: WorkspaceFileGate get() = dirs.gate
 
-    // 工作区目录不在这里建:关口的新建/写入路径自己会建根目录(调用方那时持有 SandboxTree 的许可),读和查路径不建
+    // Workspace directories are not created here: the gate's create/write paths create the root themselves (the caller holds the SandboxTree permission at that point); read and stat paths do not create it
     override fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>? = when {
         SandboxPaths.isWritable(normalized) -> dir(workspace) to normalized.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         forWrite -> null
@@ -510,7 +510,7 @@ class AndroidSandbox internal constructor(
         onProgress = onProgress,
         onShare = { path, name ->
             val (f, n) = withContext(Dispatchers.IO) { ShareRules.check(this@AndroidSandbox, workspace, path, name) }
-            // `mika share` 照旧存到「下载/Mika」(脚本和技能按这个写的)
+            // `mika share` still saves to the Downloads/Claire folder as before (scripts and skills are written for this)
             share(f, n, download = true)
         },
         info = {
@@ -529,9 +529,9 @@ class AndroidSandbox internal constructor(
         exitCode == EXIT_TIMEOUT && durationMs >= timeoutSec * 1000L - TIMEOUT_SLACK_MS
 
     /**
-     * 启动器原样转达 PRoot 的 255 且一行输出都没有:PRoot 没能把命令跑起来(加载器/exec 失败)就退了,
-     * 不是命令自己 exit 255(那种会有输出、或至少能跑出 `echo` 之类的简单命令)。命令真的 exit 255 且无输出时
-     * 也会被当成启动失败,但那比把启动失败报成「命令退出码 255」更接近真相,也更好补救。
+     * The launcher passes through PRoot's 255 verbatim with not a single line of output: PRoot exited without managing to run the command (loader/exec failure),
+     * not the command itself exiting 255 (that would produce output, or at least simple commands like `echo` would run). When a command really exits 255 with no output,
+     * it is also treated as a start failure, but that is closer to the truth than reporting a start failure as "command exit code 255", and easier to recover from.
      */
     internal fun launcherFailedToStart(exitCode: Int, output: String): Boolean =
         exitCode == EXIT_START_FAILED && output.isBlank()

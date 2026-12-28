@@ -3,9 +3,9 @@ package com.wangzan101.mika.core.screen.uistate
 import com.wangzan101.mika.core.prompt.Feedback
 
 /**
- * 动作里有按键被系统以缺注入权限拒绝时(见 [com.wangzan101.mika.core.device.shell.KeyInjection])改写给模型的结果:
- * 失败的换成错误码 [REASON],说清是系统拒绝、重试没用;成功的(换别的路做成了)附一句提醒。
- * [fix] 是给用户的改法(按厂商点名那个开关,本地化文字),原样附上,模型转告用户。
+ * When a key press in an action is denied by the system for lacking injection permission (see [com.wangzan101.mika.core.device.shell.KeyInjection]), rewrite the result for the model:
+ * Failed ones are replaced with error code [REASON], making clear the system denied it and retrying is useless; successful ones (done another way) get a reminder appended.
+ * [fix] is the fix for the user (naming that switch by vendor, localized text), appended as-is for the model to relay to the user.
  */
 object KeyInjectDenied {
     const val REASON = "key_inject_denied"

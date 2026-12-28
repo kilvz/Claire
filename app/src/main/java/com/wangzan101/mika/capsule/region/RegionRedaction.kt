@@ -112,7 +112,7 @@ internal object RegionText {
 internal const val SMEAR_INK = 0xFF1A1A1A.toInt()
 
 /**
- * 笔画是否擦过 [rect]：笔画上有一点离 [rect] 不超过笔半径。多出来的 [extra] 用来吸收坐标舍入。
+ * Whether the stroke touches [rect]: some point on the stroke is within the pen radius of [rect]. The extra [extra] absorbs coordinate rounding.
  *Unerased characters will not be discarded because they fall within the rectangle surrounding the stroke.。
  */
 internal fun strokeHits(rect: PxRect, points: List<Pair<Float, Float>>, radius: Float, extra: Float = 0f): Boolean {
@@ -133,9 +133,9 @@ internal fun strokeHits(rect: PxRect, points: List<Pair<Float, Float>>, radius: 
         return dx * dx + dy * dy <= reach2
     }
     if (points.size == 1) return near(points[0].first, points[0].second)
-    // 按线段到矩形的距离算，不按步长取样：一次移动事件划得很长时，取样点之间不会漏掉像素
+    // Measure by segment-to-rectangle distance, not by step sampling: when one move event draws a long stroke, no pixels are missed between sample points
     fun nearSegment(ax: Float, ay: Float, bx: Float, by: Float): Boolean {
-        // 矩形在线段外接框加半径之外时不可能擦到，离笔画远的像素不用再算
+        // If the rectangle is outside the segment's bounding box plus radius it cannot be touched, so pixels far from the stroke need no further computation
         if (rect.r < min(ax, bx) - reach || rect.l > max(ax, bx) + reach) return false
         if (rect.b < min(ay, by) - reach || rect.t > max(ay, by) + reach) return false
         if (near(ax, ay) || near(bx, by) || crosses(rect, ax, ay, bx, by)) return true
@@ -163,7 +163,7 @@ internal fun strokeHits(rect: PxRect, points: List<Pair<Float, Float>>, radius: 
     return false
 }
 
-/** 线段是否穿过 [rect]（Liang-Barsky 裁剪）。四条边展开写，热路径上不分配对象。 */
+/** Whether the segment crosses [rect] (Liang-Barsky clipping). The four edges are written out inline so the hot path allocates nothing. */
 private fun crosses(rect: PxRect, ax: Float, ay: Float, bx: Float, by: Float): Boolean {
     val dx = bx - ax
     val dy = by - ay

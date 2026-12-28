@@ -14,11 +14,11 @@ curl -s https://api.github.com/repos/kilvz/Claire/releases/latest   # read tag_n
 
 Below, `<tag>` is that value (e.g. `v2.9.0`) and `<ver>` is the version without the `v` (e.g. `2.9.0`).
 
-## 2. 选 Skill、CLI 还是 MCP
+## 2. Choose Skill, CLI, or MCP
 
-- 你是 MCP 客户端（能加 MCP 服务器）：**默认用 MCP**，跳过第 1、3、4 步，按下面「5. 用 MCP 连接」。经 MCP 你像用户一样跟 Mika 说话，和用户在手机上用 Mika 是同一段对话、同样的能力。
-- 加不了 MCP、但支持 Skill：装 Skill，它自带 CLI 脚本。
-- 两样都不行、但能执行命令：装 CLI：`pipx install 'git+https://github.com/wangzan101/Mika.git@<tag>#subdirectory=companions/mika'`。
+- You are an MCP client (can add MCP servers): **use MCP by default**; skip steps 1, 3 and 4 and follow "5. Connect via MCP" below. Through MCP you talk to Claire the way a user does, in the same conversation and with the same capabilities as the user using Claire on the phone.
+- Cannot add MCP but supports Skill: install the Skill; it ships with the CLI script.
+- Neither works but you can run commands: install the CLI: `pipx install 'git+https://github.com/kilvz/Claire.git@<tag>#subdirectory=companions/mika'`.
 
 ## 3. Install the Skill
 
@@ -36,10 +36,10 @@ python3 <skills-directory>/mika/scripts/mika_cli.py --version
 Windows PowerShell:
 
 ```powershell
-Invoke-WebRequest https://github.com/wangzan101/Mika/archive/refs/tags/<tag>.zip -OutFile mika.zip
+Invoke-WebRequest https://github.com/kilvz/Claire/archive/refs/tags/<tag>.zip -OutFile mika.zip
 Expand-Archive mika.zip -DestinationPath mika-src
 New-Item -ItemType Directory -Force "<Skill Directory>" | Out-Null
-Copy-Item -Recurse mika-src\Mika-<ver>\companions\mika "<skill directory>\mika"
+Copy-Item -Recurse mika-src\Claire-<ver>\companions\mika "<skill directory>\mika"
 py -3 "<skill directory>\mika\scripts\mika_cli.py" --version
 ```
 
@@ -47,7 +47,7 @@ Interpreter: `py -3` on Windows, `python3` elsewhere. With only the Skill, `mika
 
 ## 4. Connect
 
-用户发来的连接说明里写了远程地址和访问令牌时，就用它连那台手机，不走 USB（电脑上插着的可能是另一台）：令牌存成私有令牌文件，CLI 用远程地址加 `--token-file`，MCP 用远程地址加 `/mcp`。没有远程地址时：手机用数据线连着这台电脑（`adb devices` 里有它）就走 USB；没插线时走 Wi-Fi / 私有 VPN。Agent 看不到手机：拿不准时问用户一次，不要猜。
+When the connection instructions the user sent include a remote address and an access token, use them to connect to that phone instead of USB (the phone plugged into the computer may be a different one): save the token to a private token file; the CLI uses the remote address plus `--token-file`, and MCP uses the remote address plus `/mcp`. When there is no remote address: if the phone is connected to this computer with a data cable (it shows up in `adb devices`), use USB; if no cable is plugged in, use Wi-Fi / private VPN. The agent cannot see the phone: when unsure, ask the user once instead of guessing.
 
 1. USB: use authorized ADB.
    ```sh
@@ -55,30 +55,30 @@ Interpreter: `py -3` on Windows, `python3` elsewhere. With only the Skill, `mika
    mika connect --device SERIAL --json
    ```
    With more than one phone online, ask the user which one and keep using it.
-2. Wi-Fi / 私有 VPN：用用户给的 HTTP 地址；连接说明里带了令牌就先存成私有令牌文件，再用这个文件（令牌只从文件读，不显示内容）：
+2. Wi-Fi / private VPN: use the HTTP address the user gave; if the connection instructions include a token, first save it to a private token file and then use that file (the token is only read from the file and its contents are never displayed):
    ```sh
    mika --url http://PHONE:8765 --token-file /path/to/token doctor --json
    ```
 
 State `unauthorized`: ask the user to allow USB debugging on the phone. `offline`: ask them to replug the cable. Connection information unreadable (`connection_info`): ask them to unlock the phone and open Claire once, then run `connect` again.
 
-## 5. 用 MCP 连接
+## 5. Connect via MCP
 
-把 Mika 加成你的 MCP 服务器（Streamable HTTP，也叫「HTTP」类型）。完整说明见[电脑连接（MCP）](mcp.md)。
+Add Claire as your MCP server (Streamable HTTP, also called the "HTTP" type). For full instructions see [Computer connection (MCP)](mcp.md).
 
-1. USB（能执行命令时）：
+1. USB (when you can run commands):
    ```sh
    adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh
    adb forward tcp:8765 tcp:8765
    ```
-   第一条打印的 JSON 里有 `url`（`http://127.0.0.1:8765/mcp`）和令牌；以手机上显示的端口为准。
-2. Wi-Fi / 私有 VPN：请用户在手机 设置 › 让 AI 用 Mika › 其他连接方式 打开「经 Wi-Fi 连接」，复制下面列出的地址，再在 让 AI 用 Mika 页「接一个新的 AI」的「填地址和令牌」里复制「请求头的值」（`Bearer ` 后面是令牌），自己按 [MCP 说明](mcp.md) 填进 MCP 设置（地址加 `/mcp`，请求头 `Authorization: Bearer <令牌>`）。用户发来的连接说明里已经带了令牌和地址时，直接用它填，不用再找用户要。
-3. 配置写法：
+   The JSON printed by the first command contains `url` (`http://127.0.0.1:8765/mcp`) and the token; use the port shown on the phone as the authoritative one.
+2. Wi-Fi / private VPN: ask the user to turn on "Connect over Wi-Fi" in the phone's Settings › Let AI use Claire › Other connection methods, copy the address listed below, then copy the "Header value" (`Bearer ` followed by the token) from "Enter address and token" under "Connect a new AI" on the Let AI use Claire page, and fill it into the MCP settings themselves following the [MCP instructions](mcp.md) (address plus `/mcp`, header `Authorization: Bearer <token>`). If the connection instructions the user sent already include the token and address, use them directly without asking the user again.
+3. Config format:
    ```json
-   { "mcpServers": { "mika": { "type": "http", "url": "<url>", "headers": { "Authorization": "Bearer <令牌>" } } } }
+   { "mcpServers": { "mika": { "type": "http", "url": "<url>", "headers": { "Authorization": "Bearer <token>" } } } }
    ```
-   令牌写进配置文件即可，不要在对话里显示。加好后列出工具，看到 `mika_send`、`mika_read`、`mika_file` 就算连上。
-4. 用法：用户要 Mika 做事时，用 `mika_send` 把用户的原话交给 Mika，把 Mika 的回话原样给用户看；在办的事用 `mika_read` 带上返回的 `cursor` 跟着，直到做完。连上这一步本身不用发消息。
+   Just write the token into the config file; do not display it in the conversation. Once added, list the tools; if you see `mika_send`, `mika_read` and `mika_file`, you are connected.
+4. Usage: when the user wants Claire to do something, use `mika_send` to hand the user's exact words to Claire, and show Claire's reply to the user verbatim; follow work in progress with `mika_read` using the returned `cursor` until it is done. The connection step itself does not require sending a message.
 
 ## Export a run record
 

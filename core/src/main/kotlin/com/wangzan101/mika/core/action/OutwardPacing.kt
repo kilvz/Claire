@@ -14,14 +14,14 @@ import kotlin.random.Random
  * - the interval counts from the previous completion, so time spent reading the page or thinking about the next step in between is included and only the remainder is waited out;
  * - web pages are identified by registrable domain (www.example.com and m.example.com are the same), phones by package name; other sites and apps are counted separately.
  *
- * - 只在用户选了慢一些的操作节奏的网站、App 里等([pacedAt] 为真;「快」的不等,见 [com.wangzan101.mika.core.cap.phone.AppPacePlan.outwardPacing])。
+ * - only waits on websites and apps where the user picked a slower operation pace ([pacedAt] is true; "fast" ones do not wait, see [com.wangzan101.mika.core.cap.phone.AppPacePlan.outwardPacing]).
  *
  * [Off] never waits (used by tests and by callers that need no pacing).
  */
 class OutwardPacing(
     private val random: Random?,
     val limits: Limits = Limits(),
-    /** 这个网站或 App 要不要隔开;默认都要。 */
+    /** Whether this website or app should be paced; all of them by default. */
     private val pacedAt: (String) -> Boolean = { true },
 ) {
     /** Durations are in milliseconds. */

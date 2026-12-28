@@ -66,13 +66,13 @@ class WechatStore(
     @Synchronized fun enabled() = state.enabled
     @Synchronized fun setEnabled(value: Boolean) {
         val next = state.copy(enabled = value)
-        // 关闭时先在内存里生效，落盘失败也立刻停止接收和解锁
+        // When disabling, apply in memory first so receiving and unlocking stop immediately even if persisting fails
         if (!value) state = next
         saveState(next)
         state = next
     }
 
-    /** 每次实际解锁前重验来源：只有已绑定的机主在自己的私聊线程里才行。 */
+    /** Re-verify the source before each actual unlock: only the bound owner in their own private chat thread is allowed. */
     @Synchronized fun canUnlock(peer: ChannelPeer?): Boolean {
         val current = account ?: return false
         return state.enabled && peer != null &&

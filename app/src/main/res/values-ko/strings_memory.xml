@@ -54,5 +54,5 @@
     <string name="skills_imported">가져옴</string>
     <string name="skill_builtin_name">같은 이름의 기본 스킬이 있습니다. 이름을 바꿔 다시 시도하세요.</string>
     <string name="skill_draft_pending">같은 이름의 초안이 이미 검토를 기다리고 있습니다. 그것부터 처리하세요.</string>
-    <string name="skills_teach_sub">휴대폰에서 한 번 해 보이면 Mika가 스킬로 익힙니다</string>
+    <string name="skills_teach_sub">휴대폰에서 한 번 해 보이면 Claire가 스킬로 익힙니다</string>
 </resources>

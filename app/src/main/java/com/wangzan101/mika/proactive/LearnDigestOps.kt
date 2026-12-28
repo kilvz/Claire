@@ -17,10 +17,10 @@ import kotlinx.coroutines.CoroutineScope
 import com.wangzan101.mika.proactive.LearnRunner.Companion.MARK_ALL
 import com.wangzan101.mika.proactive.LearnRunner.Companion.AUTO_SPANS_MAX
 
-// 学习:日/周/月摘要的读写与触发
+// Learning: reading, writing and triggering of day/week/month digests
 /**
- * 任务读存着的归纳用([NoticeSource.digests]):各天(各周、各月)的归纳,新的在前;每份只给依据的 App 都还选着的句子,
- * 一句都给不出来的那份不列。条件和 [notices] 一样;存着的那份读不出来时为 null。在串行协程上调。
+ * Digests stored for tasks to read ([NoticeSource.digests]): per-day (per-week, per-month) digests, newest first; each one only gives sentences whose backing apps are all still selected,
+ * a digest that can give no sentence at all is not listed. Same conditions as [notices]; null when the stored one cannot be read. Call on a serial coroutine.
  */
 internal fun LearnRunner.digests(which: DigestLevel): DigestsView? {
     if (!on()) return null
@@ -44,8 +44,8 @@ internal fun LearnRunner.digests(which: DigestLevel): DigestsView? {
 }
 
 /**
- * 要拿归纳去用(给任务、挑该做哪一份)之前:过了留存期的先去掉,有去掉的就存。
- * 到期不靠定时器(息屏不干活),谁来读谁先清——不然过期的归纳照样会被带进任务。
+ * Before using digests (giving them to tasks, picking which one to make): first drop the ones past retention, and save if anything was dropped.
+ * Expiry does not rely on a timer (nothing runs with the screen off); whoever reads clears first — otherwise expired digests would still be carried into tasks.
  */
 internal fun LearnRunner.freshDigest(): DigestPool? = loadedDigest()?.also { if (it.expire(dayOf(clock()))) saveDigest(it) }
 
@@ -91,7 +91,7 @@ internal fun LearnRunner.saveDigest(pool: DigestPool): Boolean {
     }
 }
 
-/** 内存里的归纳退回到 [data] 那时的样子。记着的删除不受影响:它们已经做在 [data] 里了,存上之前一直记着。 */
+/** Rolls the in-memory digests back to how they were at [data]. Recorded deletions are unaffected: they are already applied in [data] and stay recorded until saved. */
 internal fun LearnRunner.restoreDigest(data: DigestData) {
     digestPool = DigestPool(data)
 }
@@ -118,19 +118,19 @@ internal fun LearnRunner.topicsGone(ids: Set<String>) {
 }
 
 /**
- * 现在该做哪一天的当日归纳(第 2 级):今天之前、有句子、还没有完整归纳、那天的通知也都做过分段归纳的最早的一天;
- * 没有,再看今天「到现在为止」的要不要自动做一份([DigestPool.todayAutoDue];返回的第二项为 true)。
- * 在这个进程里试过 [LearnTuning.DAY_TRIES_MAX] 次还不成的不再试。没有为 null。
+ * Which day's daily digest (level 2) should be made now: the earliest day before today that has sentences, has no full digest yet, and whose notices have all had segment digests;
+ * if none, check whether today's "so far" one should be made automatically ([DigestPool.todayAutoDue]; second item of the return is true).
+ * Days already tried [LearnTuning.DAY_TRIES_MAX] times in this process without success are not tried again. Null when none.
  */
 internal fun LearnRunner.dayToDigest(now: Long): Pair<Long, Boolean>? {
-    // 每次看有没有归纳要做,都先把到期的去掉:存着的归纳按期删,不靠任务来读
+    // Every time we check for digests to make, first drop the expired ones: stored digests are deleted on schedule, not by tasks reading them
     val pool = freshDigest() ?: return null
     val today = dayOf(now)
     val j = journal
     pool.dueDay(today) { d ->
         (dayTries[d] ?: 0) < LearnTuning.DAY_TRIES_MAX && (j == null || !j.hasPending(startOf(d), startOf(d + 1), eligible))
     }?.let { return it to false }
-    // 今天的:句子攒够了、离上一份够久了就自动做一份「到现在为止」的
+    // Today's: once enough sentences have accumulated and enough time has passed since the last one, automatically make a "so far" digest
     if ((partialTries[today] ?: 0) < LearnTuning.DAY_TRIES_MAX && pool.todayAutoDue(today, now)) return today to true
     return null
 }
@@ -160,9 +160,9 @@ internal fun LearnRunner.sendDay(scope: CoroutineScope, day: Long, partial: Bool
 }
 
 /**
- * 现在该做哪一周、哪个月的归纳(第 3、4 级):已经过完、下一级都做完了、还没有完整归纳的最早的一周,
- * 没有该做的周再看月。下一级一句话都没有的,不问模型,直接记成做过了。
- * 在这个进程里试过 [LearnTuning.SPAN_TRIES_MAX] 次还不成的不再试。没有为 null。
+ * Which week or month to digest now (levels 3 and 4): the earliest week that has finished, whose lower level is all done, and that has no complete digest yet;
+ * if no week is due, look at months. If the lower level has not a single sentence, don't ask the model, just record it as done.
+ * Anything that failed [LearnTuning.SPAN_TRIES_MAX] tries in this process is not retried. Returns null if nothing is due.
  */
 internal fun LearnRunner.spanToDigest(now: Long): Pair<SpanKind, Long>? {
     val pool = loadedDigest() ?: return null
@@ -197,8 +197,8 @@ internal fun LearnRunner.spanToDigest(now: Long): Pair<SpanKind, Long>? {
 }
 
 /**
- * 当日消息归纳的第 3、4 级:把这一周各天的当日归纳(这个月各周的周归纳)合成一份。放进请求的只有下一级的句子,
- * 而且只拿完整的(这一周、这个月已经过完才做)。
+ * Levels 3 and 4 of daily message digest: merge this week's daily digests (this month's weekly digests) into one. Only the lower level's sentences go into the request,
+ * and only complete ones (done only once the week or month has finished).
  */
 internal fun LearnRunner.sendSpan(scope: CoroutineScope, kind: SpanKind, start: Long) {
     val pool = loadedDigest() ?: return publish(LearnStatus.StoreUnavailable)

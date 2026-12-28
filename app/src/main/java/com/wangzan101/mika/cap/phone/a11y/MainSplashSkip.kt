@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 
 /**
  *When the user opens the app, the opening screen advertisement pops up: when switching to a new app on the home screen (cold start or coming back from the background), just stare at [WATCH_MS], and check it when the interface changes.,
- *Use the same directional search ([SplashScan]) and rules ([SplashAdSkipper.watch]) as on Mika's screen, and click the "Skip" point。
+ *Use the same directional search ([SplashScan]) and rules ([SplashAdSkipper.watch]) as on Claire's screen, and click the "Skip" point。
  * [allowed] Tells whether this package can be touched (the switch is turned off, the user has banned the app, and the verification code is being filled in).)。
  */
 internal class MainSplashSkip(private val service: ScreenAccessibility, private val allowed: (String) -> Boolean) {
@@ -31,7 +31,7 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
     private var last: String? = null
     private var watch: Job? = null
 
-    /** Changing to these packages does not count as opening the App: Mika itself, the system interface, and the desktop.*/
+    /** Changing to these packages does not count as opening the App: Claire itself, the system interface, and the desktop.*/
     private val ignored: Set<String>
         get() = setOf(service.packageName, SystemPackages.SYSTEM_UI, "android") + HomeApps.handlers(service.packageManager)
 
@@ -40,7 +40,7 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
         size = ::mainSize,
         clickNode = { n ->
             val target = generateSequence(n) { it.parent }.take(CLICK_PARENTS).firstOrNull { it.isClickable && it.isEnabled }
-            // watch 在节点点击失败时已经会按坐标补点。
+            // watch already falls back to coordinate tapping when the node click fails.
             target?.injectClick(Display.DEFAULT_DISPLAY) == true
         },
     )
@@ -90,7 +90,7 @@ internal class MainSplashSkip(private val service: ScreenAccessibility, private 
     }
 }
 
-/** 仅确认完成才记为已点;未发出(如落指前窗口变化)放弃本次点击继续观察;结果未确认则停表防重复点。 */
+/** Only mark as tapped when completion is confirmed; if not sent (e.g. window changed before touch down) abandon this tap and keep watching; if the result is unconfirmed, stop the timer to prevent repeat taps. */
 internal fun mainSplashTap(result: GestureDelivery): Boolean = when (result) {
     GestureDelivery.COMPLETED -> true
     GestureDelivery.BLOCKED, GestureDelivery.NOT_SENT -> false

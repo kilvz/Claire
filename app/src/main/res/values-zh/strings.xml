@@ -11,7 +11,7 @@
     <string name="takeover_reason_decision">需要你决定</string>
     <string name="takeover_handed_over_hint">已把这个 App 放到主屏。处理完点「处理好了」；如果你已经自己把事办完了，点「我自己做完了」。</string>
     <string name="takeover_move_to_main_failed">没能把 App 挪到主屏，再点一次「我来处理」试试。</string>
-    <string name="takeover_move_back_failed">没能把 App 挪回 Mika 的屏幕，再点一次试试。</string>
+    <string name="takeover_move_back_failed">没能把 App 挪回 Claire 的屏幕，再点一次试试。</string>
     <string name="action_take_over">我来处理</string>
     <string name="action_hand_back">处理好了</string>
     <string name="action_finished_myself">我自己做完了</string>
@@ -19,7 +19,7 @@
     <string name="action_cancel_task">取消任务</string>
     <string name="input_title">需要你回答</string>
     <string name="no_answer_note">%1$d 分钟内没回答会按没回答处理。</string>
-    <string name="input_too_late">回答来晚了：已过 %1$d 分钟，Mika 已按没回答继续。</string>
+    <string name="input_too_late">回答来晚了：已过 %1$d 分钟，Claire 已按没回答继续。</string>
     <string name="action_approve">同意</string>
     <string name="action_decline">不同意</string>
     <string name="confirmation_locked_hint">解锁后查看对象和内容</string>
@@ -184,9 +184,9 @@
     <string name="drawer_project_new_desc">项目里的对话共用一份文件：前一个对话下载、生成的文件，后一个对话接着就能用。适合要分几次做完的事。</string>
     <string name="drawer_project_name_example">项目名称，比如「家里的账本」</string>
     <!-- 求 Star 弹窗 -->
-    <string name="star_title">给 Mika 点个 Star</string>
+    <string name="star_title">给 Claire 点个 Star</string>
     <string name="star_subtitle">免费、开源，数据都留在你自己手机上——谢谢你一路的支持。</string>
-    <string name="star_head">说一句，Mika 帮你</string>
+    <string name="star_head">说一句，Claire 帮你</string>
     <string name="star_feat_app">操作 App</string>
     <string name="star_feat_web">上网</string>
     <string name="star_feat_code">跑代码</string>

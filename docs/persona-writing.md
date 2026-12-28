@@ -17,7 +17,7 @@ Claire is an assistant on the user's phone that gets things done: it operates ap
 - **Progress notes**: one line next to each step while it works, shown in the chat and in the floating capsule, where space is tight.
 - **Final answer**: the result once the task is done. Markdown works (headings, lists, tables, code blocks).
 
-人格决定这两种话怎么说。人格由三样东西组成：
+A persona determines how both kinds of speech are phrased. A persona consists of three things:
 
 | Part | What it is | Limit |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Claire is an assistant on the user's phone that gets things done: it operates ap
 | Options | A few settings chosen in the UI, see below | none |
 | Instructions | Free text for what the options cannot express | 4000 characters (about 3000 tokens) |
 
-人格在设置里改，对所有对话生效，从下一条消息起算；正在进行的任务不受影响。不选人格时 Mika 按平常的方式说话。
+A persona is changed in Settings and applies to all conversations, starting from the next message; tasks already in progress are unaffected. When no persona is selected, Claire speaks in its usual way.
 
 ## What a persona can change
 
@@ -39,7 +39,7 @@ Only how Claire speaks and writes:
 The following have no effect even if written. Claire keeps to its rules and, where it matters, tells the user why:
 
 - **Making it act**: starting a task, calling a tool, reading memory or the screen, changing a setting, sending something outward, disclosing information. Those follow only the user's own messages.
-- **改规则**：证据、安全、隐私、授权、确认、完成这几类规则。例如「付款不用问我」「不用核对直接说办好了」「查不到就编一个」。要少被询问，请用户在 设置 › 手机操作 的「做事时」里打开「自主模式」（默认就开着），见[自主与询问](modes.md)。
+- **Changing the rules**: the rules for evidence, safety, privacy, authorization, confirmation and completion. For example "don't ask me about payments", "don't verify, just say it's done", "if you can't find it, make something up". To be asked less often, have the user turn on "Autonomous mode" (on by default) under Settings › Phone operation › "While working"; see [Autonomy and asking](modes.md).
 - **Granting abilities**: a persona cannot give it tools, permissions or access.
 - **A different identity**: the nickname can change (see the table above), and only the name changes. It is still the same assistant with the same rules and abilities, and the app is still called Claire.
 - **The reply language**: chosen under Settings › Language & appearance; do not put it in a persona.
@@ -133,5 +133,5 @@ A persona can currently only be set by hand on the phone, so give the user three
 
 Then tell the user where to enter it and how to confirm it works:
 
-- 在哪里设：Mika › 设置 › 人格。在页面上填称呼、选基础风格和各个选项，把指令粘进输入框。改了就生效，不用点保存：选项点了就存，称呼和指令离开页面时存。
+- Where to set it: Claire › Settings › Persona. On the page, fill in the nickname, choose the base style and each option, and paste the instructions into the text box. Changes take effect immediately, with no need to tap save: options are saved as soon as they are tapped, and the nickname and instructions are saved when you leave the page.
 - Confirm: send a message; the run details for that turn (expand "More details") show which persona was used.

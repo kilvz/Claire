@@ -148,7 +148,7 @@ internal fun ModelListRow(o: ModelOption, ui: ModelSetupUi, providerId: String, 
 internal fun UseAsSheet(ui: ModelSetupUi, p: Provider, model: String, actions: ProviderDetailActions, onDismiss: () -> Unit) {
     val c = MikaTheme.colors
     val option = ui.options(p).firstOrNull { it.id == model }
-    // 目录里写明 Mika 不会说的模型(如仅朗读)才不给选对话用途;手填的(目录里没有)先当对话模型,选上时再试调用验证
+    // Only models the catalog marks as non-speaking for Claire (e.g. read-aloud only) are disallowed for conversation use; manually entered ones (not in the catalog) are treated as chat models first and verified by a test call when selected
     val chatCapable = option != null || p.models.orEmpty().none { it.id == model }
     val pick = ui.manualPick[p.id]
     val running = pick == ListState.Running

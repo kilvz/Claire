@@ -140,10 +140,13 @@ open class WebTakeoverPage : Activity() {
         return super.dispatchKeyEvent(event)
     }
 
-    /** 系统返回键 = 先放着。 */
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        val s = session ?: return super.onBackPressed()
+    /** System back key: leave the takeover for now. */
+    private fun back() {
+        val s = session
+        if (s == null) {
+            finish()
+            return
+        }
         record()
         s.onAction(WebHandover.Action.PutAside)
     }
@@ -171,7 +174,7 @@ open class WebTakeoverPage : Activity() {
         scope.cancel()
         // The view must not be destroyed along with this UI: detach it first, and WebHandover puts it back into the background host
         if (::container.isInitialized) container.removeAllViews()
-        // 界面被划掉、而接管还没结束:按「先放着」处理
+        // The UI was swiped away while the takeover hasn't ended: treat it as "put aside"
         session?.let { s ->
             if (WebHandover.session.value === s && isFinishing && !isChangingConfigurations) {
                 s.onAction(WebHandover.Action.PutAside)

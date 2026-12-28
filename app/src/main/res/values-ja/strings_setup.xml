@@ -16,7 +16,7 @@
     <string name="hide">非表示</string>
     <string name="show">表示</string>
     <string name="model_setup_title">モデルを設定</string>
-    <string name="model_setup_lead">Mika は、あなたが用意したモデルのサービスで考えます。まずプロバイダーを接続してください。接続するとメインモデルが自動で選ばれます。</string>
+    <string name="model_setup_lead">Claire は、あなたが用意したモデルのサービスで考えます。まずプロバイダーを接続してください。接続するとメインモデルが自動で選ばれます。</string>
     <string name="model_setup_onboarding_note">必須なのはメインモデルだけです。ビジョンモデルはあとで大丈夫です。</string>
     <string name="model_kind">API の種類</string>
     <string name="model_base_url">ベース URL</string>

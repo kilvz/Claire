@@ -35,7 +35,7 @@ internal enum class SettingsRequirement {
     Developer,
     /** "Personal assistant as home screen" is on. */
     Personas,
-    /** 记忆页、技能页接进来了。 */
+    /** Memory and Skills pages are wired in. */
     Memory,
     /** Subpage routes under Models are wired in. */
     ModelSubPages,
@@ -54,7 +54,7 @@ internal data class SettingsSearchEntry(
     val aliases: List<Int> = emptyList(),
 )
 
-/** 一条条目换成当前语言后的样子:[path] 是上级页连起来的一行(首页不写组名,首页上的一行没有路径)。 */
+/** An entry rendered in the current language: [path] is the chain of parent pages joined into one line (the home page omits the group name; a row on the home page has no path). */
 internal data class SettingsSearchItem(
     val entry: SettingsSearchEntry,
     val title: String,

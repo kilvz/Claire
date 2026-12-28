@@ -86,9 +86,9 @@ object MikaShapes {
     val Sheet = RoundedCornerShape(MikaRadius.Sheet)
     /** Bottom sheet: the top two corners are rounded and the bottom ones are square. */
     val SheetTop = RoundedCornerShape(topStart = MikaRadius.Bubble, topEnd = MikaRadius.Bubble)
-    /** 用户消息气泡:四角一样,和卡片同一种圆角;谁说的靠颜色和左右分。 */
+    /** User message bubble: all four corners the same, same corner radius as cards; who said it is told apart by color and left/right. */
     val UserBubble = RoundedCornerShape(MikaRadius.ChatBubble)
-    /** Mika 的回答:四角一样,和用户气泡、下面的任务卡片、文件卡片一致。 */
+    /** Claire's answer: all four corners the same, consistent with the user bubble, the task card below, and file cards. */
     val AnswerBubble = RoundedCornerShape(MikaRadius.ChatBubble)
     val Button = RoundedCornerShape(MikaRadius.Button)
     val Tile = RoundedCornerShape(MikaRadius.Tile)

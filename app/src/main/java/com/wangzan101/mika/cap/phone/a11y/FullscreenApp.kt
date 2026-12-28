@@ -1,6 +1,6 @@
 package com.wangzan101.mika.cap.phone.a11y
 
-/** 前台 App 窗口在屏上的范围(像素)。 */
+/** On-screen bounds (pixels) of the front desk app window. */
 data class AppBounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
 /** Fullscreen means a main-display app covers the screen with the status bar hidden.

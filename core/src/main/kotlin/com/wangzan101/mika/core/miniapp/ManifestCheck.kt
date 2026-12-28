@@ -74,7 +74,7 @@ object ManifestCheck {
                 else -> checkColumns(at, a, table.columns.keys + INTERNAL_COLUMNS)
             }
         }
-        // insert 的 params 漏了必填又没缺省值的列：引擎不给就拒为必填、给了拒为未知参数，这个动作写不进去
+        // insert params omit a required column with no default: the engine rejects it as required when absent and as an unknown param when given, so this action can never write
         if (a.kind == ActionKind.insert && a.params != null) {
             a.table?.let { m.tables[it] }?.columns.orEmpty().filter { (col, d) -> d.required && d.default == null && col !in a.params }
                 .keys.forEach { add("$at.params: required column \"$it\" has no default and is not a param") }
@@ -159,7 +159,7 @@ object ManifestCheck {
                     if (keyIssue != null) {
                         add("$at.fill: $keyIssue")
                     } else if (groups != null && key !in groups && !(f.ai && key in accepted && !Feeds.present(value))) {
-                        // 只查没有其他来源能覆盖的值；命名组是否参与匹配，留给实际通知决定
+                        // Only check values no other source can cover; whether a named group participates in matching is left to the actual notification
                         fillValueIssue(table, key, value)?.let { add("$at.fill: $it") }
                     }
                 }
@@ -170,19 +170,19 @@ object ManifestCheck {
     }
 
     /**
-     * 通知类数据来源 [f] 命中时参数只有三个来处，和 [Feeds.matchNotice]、[Feeds.fillExtracted] 一致：fill 写的；
-     * 正则命名组取到、且是 then 动作收的列；开了 ai 时轻量模型补的、且是动作收的列。then 动作的必填参数（[Feeds.requiredParams]：
-     * insert 必填且没缺省值的列，update、delete 的 `_id`）哪个来处都没有，每条命中都写不进去、也不留痕迹，存的时候就指出来。
-     * 定时、网页条件的由 Mika 去办，参数它自己给，不走这里。
+     * When a notification feed [f] matches, params have only three sources, matching [Feeds.matchNotice] and [Feeds.fillExtracted]: written by fill;
+     * captured by a regex named group and accepted by the then action; filled by the lightweight model when ai is on and accepted by the action. Required params of the then action ([Feeds.requiredParams]:
+     * insert columns that are required with no default, `_id` for update and delete) that no source provides can never be written on any match and leave no trace, so point them out at save time.
+     * Scheduled and web-condition ones are handled by Claire, which supplies the params itself and does not go through here.
      */
     private fun requiredParamIssues(
         m: MiniAppManifest, f: FeedDecl, then: ActionDecl, accepted: Set<String>, groups: Set<String>,
     ): List<String> {
-        // insert 的必填列动作本身不收时，动作哪里来的参数都写不进，已在 actions.*.params 报过，这里不重复
+        // When the action itself does not accept an insert required column, no param source can write it; already reported in actions.*.params, so not repeated here
         return Feeds.requiredParams(then, m)
             .filter { p -> p !in f.fill && (if (p in accepted) p !in groups && !f.ai else then.kind != ActionKind.insert) }
             .map { p ->
-                // 改、删指的那一行只能由 fill 固定写死：别引着去编一个 _id，要每条通知记一笔就该接 insert
+                // The row update/delete targets can only be fixed in fill: don't lead users to make up an _id; to record each notification, use insert
                 if (p == "_id") "${then.kind} action \"${f.then}\" needs \"_id\" in fill: a notification can only " +
                     "${then.kind} one fixed row; to record each notification, use an insert action"
                 else "required param \"$p\" of ${f.then} has no source: put it in fill, " +
@@ -191,8 +191,8 @@ object ManifestCheck {
     }
 
     /**
-     * fill 的键 [key] 交给写动作 [then]（名字 [name]）时会不会被拒，和动作引擎收参数的规则一致：
-     * _id 只有改、删收；别的内部列由引擎填；其余要是动作收的列（insert、update 是 params，没写时整张表的列；delete 不收列）。null 表示可以。
+     * Whether fill key [key] is rejected when handed to write action [then] (name [name]), matching the action engine's param rules:
+     * _id is accepted only by update and delete; other internal columns are filled by the engine; the rest must be columns the action accepts (params for insert and update, all table columns when omitted; delete accepts no columns). null means OK.
      */
     private fun fillIssue(name: String, then: ActionDecl, table: TableDecl, key: String): String? = when {
         key == "_id" && then.kind != ActionKind.insert -> null
@@ -202,10 +202,10 @@ object ManifestCheck {
         else -> null
     }
 
-    /** 复用写入的列值转换。校验只看能否转换，"now"、"today" 仍按实际写入时间取值。 */
+    /** Reuses the write column value conversion. Validation only checks convertibility; "now" and "today" still take the actual write time. */
     private fun fillValueIssue(table: TableDecl, key: String, value: JsonElement): String? {
         if (key == "_id") {
-            // 改、删的行号参数和普通 ref 列不同，只接收 JSON 整数
+            // Row id parameters for update and delete differ from regular ref columns: only JSON integers are accepted
             val id = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toLongOrNull()
             return if (id == null) "_id: expected an integer row id" else null
         }
@@ -213,7 +213,7 @@ object ManifestCheck {
         return try {
             Values.toDb(key, column, value, 0L, ZoneOffset.UTC).exceptionOrNull()?.let { it.message ?: "$key: bad value" }
         } catch (_: ArithmeticException) {
-            // 极端的时间或金额在转换到库里的单位时可能溢出
+            // Extreme times or amounts may overflow when converted to the units used in the database
             "$key: bad value"
         }
     }

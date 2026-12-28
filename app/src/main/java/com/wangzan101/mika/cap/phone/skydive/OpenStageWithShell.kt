@@ -3,7 +3,7 @@ package com.wangzan101.mika.cap.phone.skydive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 建屏成功后由屏持有 shell 引用。清理放在 withContext 外,也覆盖建好屏却在切回调用方时取消的情况。 */
+/** After the screen is created, the screen holds the shell reference. Cleanup is placed outside withContext, also covering the case where the screen is created but cancelled while switching back to the caller. */
 internal suspend fun <C : Any, S : Any> openStageWithShell(
     acquire: () -> C,
     release: () -> Unit,

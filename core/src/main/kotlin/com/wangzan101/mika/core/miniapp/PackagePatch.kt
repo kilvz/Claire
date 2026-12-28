@@ -16,7 +16,7 @@ data class FileEdit(val find: String, val replace: String, val expect: Int = 1)
 data class FileChange(val path: String, val content: String? = null, val edits: List<FileEdit> = emptyList(), val delete: Boolean = false)
 
 /**
- *Incremental patches when Mika iterates small applications: manifest add / replace / remove / move subset of JSON Patch (RFC 6902)，
+ *Incremental patches when Claire iterates small applications: manifest add / replace / remove / move subset of JSON Patch (RFC 6902)，
  *File search and replace. They are all applied in order on the gradually modified content. If any part fails, the entire process will fail, and no partial results will be given.；
  *The failure message is in English and indicates the op number or the edit number of which file. Whether the path is safe is not checked here, leave it to [MiniAppStore.commit]。
  */

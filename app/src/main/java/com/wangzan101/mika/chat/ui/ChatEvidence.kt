@@ -1,13 +1,13 @@
 package com.wangzan101.mika.chat.ui
 
 /**
- * 结果卡片上的回答和依据文字,只从这里取。新的回答不带依据段(来源由代码从证据账本里找,见 [SourceScreen]);
+ * The answer and evidence text on the result card is taken only from here. New answers carry no evidence section (sources are found by code from the evidence ledger, see [SourceScreen]);
  * in old run records and conversation files the model's own trailing "Evidence:" section is still split out as before. When [evidence] is given it is used directly.
  */
 fun answerParts(answer: String, evidence: String? = null): Pair<String, String?> =
     evidence?.trim()?.takeIf { it.isNotEmpty() }?.let { answer.trim() to it } ?: splitEvidence(answer)
 
-/** 运行记录里网页那一屏的「地方」写成「网站 <域名>」。 */
+/** In run records, the web page screen's "place" is written as the Chinese word for "website" followed by the domain. */
 internal const val SITE_PREFIX = "网站 "
 
 /**

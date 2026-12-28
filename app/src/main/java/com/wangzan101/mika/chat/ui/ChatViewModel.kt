@@ -106,7 +106,7 @@ class ChatViewModel(
     internal val runState: (String) -> StateFlow<TaskState>? = { null },
     /** The takeover progress of the running task in this conversation; used by the main chat's question card when drawing takeover buttons for a running task. */
     internal val runStage: (String) -> StateFlow<Takeover.Stage>? = { null },
-    /** 运行记录里记下的发起方(`RunOrigin` 小写名,手机上发起的为 null);对话页按它在气泡上方写来源。在 IO 线程上读。 */
+    /** The initiator recorded in the run record (lowercase `RunOrigin` name; null when started on the phone); the chat page uses it to write the source above the bubble. Read on the IO thread. */
     internal val runOrigin: suspend (runId: String) -> String? = { null },
     /** Memory and skill notes added after a task ends, by run id. */
     internal val runNotes: StateFlow<Map<String, RunNotes>> = MutableStateFlow(emptyMap()),
@@ -222,7 +222,7 @@ class ChatViewModel(
     /** The user closes the page kept in the background from the chat page. */
     fun closeKeptPage() = closeKept()
 
-    /** 共享播放器的状态，含工作区音频。 */
+    /** State of the shared player, including workspace audio. */
     val voice: StateFlow<com.wangzan101.mika.voice.VoicePlayback> get() = voicePlayback
 
     /** Whether a usable voice model is available; when not, no read-aloud entry is shown. */
@@ -244,13 +244,13 @@ class ChatViewModel(
 
     fun stopSpeaking() = stopVoice()
 
-    /** 播放这一轮生成的音频;前台汇报时从任务子会话 [owner] 的工作区读。 */
+    /** Play the audio generated in this turn; when the front desk reports, read it from the workspace of the task sub-conversation [owner]. */
     fun playAudio(path: String, owner: String? = null) {
         val id = owner ?: _ui.value.conversationId ?: return
         launchPlayback { playAudio.invoke(id, path) }
     }
 
-    /** 用系统播放器打开这一轮生成的一段视频;文件在 [owner] 那条对话(前台汇报时是任务子会话)的工作区,null 为当前对话。 */
+    /** Open a video generated in this turn with the system player; the file is in the workspace of conversation [owner] (a task sub-conversation when the front desk reports), null means the current conversation. */
     fun playVideo(path: String, owner: String? = null) {
         val id = owner ?: _ui.value.conversationId ?: return
         scope.launch { playVideo.invoke(id, path) }
@@ -363,8 +363,8 @@ class ChatViewModel(
     val branchCopy: StateFlow<BranchCopyResult?> = _branchCopy.asStateFlow()
 
     /**
-     * 有任务在跑或排队的、给用户看的对话 → 在它名下跑的任务所在的对话。前台派出去的子对话算在它所属的那条聊天名下,
-     * 子对话本身不出现在侧栏和顶部提示里(见 [ConversationStore.shownConversation])。
+     * User-facing conversations with tasks running or queued → the conversations where the tasks running under them live. Sub-conversations dispatched by the front desk count under the chat they belong to,
+     * Sub-conversations themselves do not appear in the sidebar or the top hint (see [ConversationStore.shownConversation]).
      */
     val runningByShown: StateFlow<Map<String, List<String>>> = activeConversations.map { active ->
         active.groupBy(store::shownConversation)

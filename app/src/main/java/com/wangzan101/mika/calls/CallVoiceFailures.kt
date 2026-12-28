@@ -3,8 +3,8 @@ package com.wangzan101.mika.calls
 import com.wangzan101.mika.voice.model.VoiceErrorCategory
 
 /**
- * 实时语音半路失败以后写进通话记录的原因。「模型不可用」单列(应用内通话对同一个错误提示的是「选定的语音模型不可用,
- * 请换一个模型」),这里同样指到语音模型,不说成「检查通话配置」。
+ * Reason written into the call record after a realtime voice session fails midway. "Model unavailable" is listed separately (in-app calls show "The selected voice model is unavailable,
+ * please choose another model" for the same error); here it likewise points to the voice model, not "check call settings".
  */
 internal fun voiceStopReason(kind: RealtimeException.Kind): CallText = when (kind) {
     RealtimeException.Kind.AUTH -> CallMsg.VOICE_AUTH_REJECTED()
@@ -23,7 +23,7 @@ internal fun voiceStopReason(category: VoiceErrorCategory): CallText = when (cat
     else -> CallMsg.VOICE_SERVICE_STOPPED()
 }
 
-/** 通话方式页「测试连接」没连上的原因;「模型不可用」同样指到语音模型,不说成「无法连接」。 */
+/** Reason the "Test connection" on the call method page failed to connect; "Model unavailable" likewise points to the voice model, not "cannot connect". */
 internal fun voiceTestFailure(kind: RealtimeException.Kind): CallText = when (kind) {
     RealtimeException.Kind.AUTH -> CallMsg.VOICE_AUTH_INVALID()
     RealtimeException.Kind.RATE_LIMITED -> CallMsg.VOICE_RATE_LIMITED()

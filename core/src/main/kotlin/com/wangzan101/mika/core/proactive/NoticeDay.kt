@@ -25,7 +25,7 @@ sealed interface DayResult {
 
 /**
  * Level 2 of the daily message digest: combines the per-app segmented notes ([DigestNote], level 1) of one day into a single digest for that day.
- * 这是多个 App 第一次放进同一个请求:放进去的只有第 1 级的句子(模型照着通知写的、已经校验过的),没有通知原文。
+ * This is the first time multiple apps go into the same request: only level-1 sentences (written by the model from notifications and already validated) are included, not the raw notifications.
  * The sentences themselves still come from words other people wrote, so they are wrapped in [Untrusted] as usual, no tools are offered, and only one request is made; each output line must point at the segmented notes it was based on,
  * and lines that cannot be traced are dropped (see [CitedLines] for how the reply is read). App names are read from the system by the caller using the package name ([appLabel]) and are written outside the untrusted block.
  */
@@ -38,9 +38,9 @@ class NoticeDay(private val model: ChatModel, private val language: String, priv
             is RoleCall.Reply.Failed -> when (val e = reply.error) {
                 is ModelError.ProactiveBudgetExceeded -> DayResult.BudgetExhausted
                 null -> if (reply.why == RoleCall.Why.Timeout) DayResult.Failed() else DayResult.Failed()
-                // 模型内部的取消(超时之类)算这一批失败
+                // Cancellation inside the model (timeout etc.) counts as a failure for this batch
                 is CancellationException -> DayResult.Failed()
-                // 连接没建起来(模型只在家里的网络上、出门了之类):请求没到模型那里,这批没有问题
+                // Connection never established (model only reachable on the home network, user went out, etc.): the request never reached the model, so this batch is fine
                 else -> DayResult.Failed(unreachable = e is ModelError.Network || e is ModelError.Proxy)
             }
         }

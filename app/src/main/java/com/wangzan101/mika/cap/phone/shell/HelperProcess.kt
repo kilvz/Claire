@@ -74,7 +74,7 @@ object HelperProcess {
 
     /**
    * Assistant started as root (uid 0): wireless debugging is started when adbd itself is root (adb root, root debugging is enabled in ROM),
-   * and started by UserService in Shizuku's root mode (see [ShellService.startShellHelper]). Mika only accepts help from shell。
+   * and started by UserService in Shizuku's root mode (see [ShellService.startShellHelper]). Claire only accepts help from shell。
    * Binder recognizes the identity of the process when it opens /dev/binder. Changing the uid in this process does not count: first drop to shell, then start another assistant as shell, and give the password to it。
      */
     private fun relaunchAsShell(packageName: String, appUid: Int, certPin: String, nonce: String): Nothing {

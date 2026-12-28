@@ -16,7 +16,7 @@
     <string name="hide">Скрыть</string>
     <string name="show">Показать</string>
     <string name="model_setup_title">Настройка модели</string>
-    <string name="model_setup_lead">Mika думает с помощью вашего собственного сервиса моделей. Сначала подключите провайдера — основная модель выберется автоматически.</string>
+    <string name="model_setup_lead">Claire думает с помощью вашего собственного сервиса моделей. Сначала подключите провайдера — основная модель выберется автоматически.</string>
     <string name="model_setup_onboarding_note">Обязательна только основная модель; зрительную можно настроить позже.</string>
     <string name="model_kind">Тип API</string>
     <string name="model_base_url">Базовый URL</string>

@@ -82,7 +82,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
             packageName = r.topPackage,
             elements = r.entries.map { entry ->
                 val field = entry.element
-                // 单步输入后的内联读屏(register=true)和效果判定都会复用这一次快照;一次性读回标记只在提交后置位一次。
+                // The inline screen reading after a single-step input (register=true) and effect checks both reuse this snapshot; the one-shot readback flag is set only once after commit.
                 if (!pendingReadback || !field.focused || field.secret) return@map field
                 val actual = screen.inputEditor(entry.node)?.readAfterCommit() ?: return@map field
                 applyCommitReadback(field, actual)
@@ -187,7 +187,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
         val clock = screen.eventClock()
         // First see whether the UI quiets down: constant change means it is still loading
         val quiet = clock.awaitQuiet(AndroidScreen.QUIET_MS, AndroidScreen.CHECK_CAP_MS)
-        // 安静时看两次;持续全黑只报画面不可用,不把黑像素当成防截屏的证据
+        // When quiet, sample twice; persistent all-black only reports the screen as unavailable, and black pixels are not treated as evidence of screen-capture blocking
         val black = mutableListOf<Boolean>()
         screen.frameBlack()?.let(black::add)
         if (quiet) {

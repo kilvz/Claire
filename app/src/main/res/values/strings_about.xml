@@ -24,7 +24,7 @@
     <string name="about_follow">Follow on X</string>
     <string name="about_repo">Source code</string>
     <string name="about_guide">Guide</string>
-    <string name="about_data_note">Mika has no servers of its own; what you send goes only to the model provider you set up</string>
+    <string name="about_data_note">Claire has no servers of its own; what you send goes only to the model provider you set up</string>
     <string name="about_license_link">Apache-2.0 license</string>
     <string name="about_author">Made by Kilv · © 2026</string>
     <string name="about_license_title">Apache-2.0 License</string>
@@ -97,11 +97,11 @@
     <string name="about_mirrors_testing">Testing…</string>
     <string name="about_mirrors_test_ok">Works for update checks.</string>
     <string name="about_mirrors_test_fail">Update checks can’t use this mirror. Downloads may still work.</string>
-    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) and talloc (LGPL-3.0-or-later) ship inside the Mika package as separate programs; Mika does not link to them. Their complete source, Mika’s patches and build scripts are on Mika’s release page for every version, in mika-&lt;version&gt;-gpl-sources.tar.gz. The tools/sandbox/ folder of the source repository also has the source locations, checksums, patches and build scripts, so you can rebuild them yourself.</string>
-    <string name="licenses_runtime_note">The system used to run Python, Node and other programs ships inside the Mika package. It comes from Alpine Linux %1$s; its packages and licenses are listed one by one below. Source for the GPL, LGPL and MPL packages (Alpine’s build recipes and upstream source) is also in mika-&lt;version&gt;-gpl-sources.tar.gz.</string>
+    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) and talloc (LGPL-3.0-or-later) ship inside the Claire package as separate programs; Claire does not link to them. Their complete source, Claire’s patches and build scripts are on Claire’s release page for every version, in mika-&lt;version&gt;-gpl-sources.tar.gz. The tools/sandbox/ folder of the source repository also has the source locations, checksums, patches and build scripts, so you can rebuild them yourself.</string>
+    <string name="licenses_runtime_note">The system used to run Python, Node and other programs ships inside the Claire package. It comes from Alpine Linux %1$s; its packages and licenses are listed one by one below. Source for the GPL, LGPL and MPL packages (Alpine’s build recipes and upstream source) is also in mika-&lt;version&gt;-gpl-sources.tar.gz.</string>
     <string name="licenses_alpine_license">Each package’s own license</string>
     <string name="licenses_note_version">Version %1$s. %2$s</string>
-    <string name="licenses_note_mika">Mika itself, including the runtime launcher, its mika command and skill scripts. The full license text is at the top of this page.</string>
+    <string name="licenses_note_mika">Claire itself, including the runtime launcher, its mika command and skill scripts. The full license text is at the top of this page.</string>
     <string name="licenses_note_proot">The environment used to run Python, Node and other programs, version %1$s, with one patch (all child processes end when PRoot exits). %2$s</string>
     <string name="licenses_note_talloc">Version %1$s, unmodified, statically linked into the PRoot program. It can be relinked with the source and scripts in tools/sandbox/.</string>
     <string name="licenses_note_commons_compress">Unpacks the bundled runtime on first launch. %1$s</string>

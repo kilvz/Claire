@@ -3,7 +3,7 @@ package com.wangzan101.mika.settings
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import java.io.File
 
-/** 网页版 AI 的授权记录([com.wangzan101.mika.core.remote.RemoteOAuth] 的存档)整份加密原子保存。令牌本来就只存摘要。 */
+/** Authorization records for web AI (the archive of [com.wangzan101.mika.core.remote.RemoteOAuth]) are encrypted as a whole and saved atomically. Tokens are only stored as digests anyway. */
 class RelayOAuthStore(private val dir: File, private val cipher: KeyCipher) {
     private val file = File(dir, "remote-oauth.bin")
 

@@ -44,8 +44,8 @@ fun interface McpStdioLauncher {
  * server is a third-party program installed by the user and should not get read access to the App's private
  * directories (tokens, conversations). The [McpStdioLauncher] here is implemented by the App's sandbox.
  *
- * 和别的传输一样:目录在连接时冻结,已送达的 `tools/call` 不自动重试,关闭时杀掉整条进程树。
- * 进程输出关闭后记成已断([McpLinkState]),之后的请求立即抛 [McpSessionLostException],由 [ResilientMcpEndpoint] 重连。
+ * Like other transports: the catalog is frozen at connect time, delivered `tools/call` is not auto-retried, and closing kills the whole process tree.
+ * Once process output closes it is marked disconnected ([McpLinkState]); later requests immediately throw [McpSessionLostException], and [ResilientMcpEndpoint] reconnects.
  */
 class StdioMcpEndpoint private constructor(
     override val serverId: String,
@@ -72,7 +72,7 @@ class StdioMcpEndpoint private constructor(
         val deferred = CompletableDeferred<JsonObject>()
         pending[id] = deferred
         try {
-            // 进程输出已关(进程退出)就不发:回复永远回不来,干等只会等满超时
+            // If process output is closed (process exited), don't send: the reply can never come back, waiting just burns the full timeout
             link.ensureAlive()
             write(buildJsonObject {
                 put("jsonrpc", "2.0")
@@ -244,7 +244,7 @@ class StdioMcpEndpoint private constructor(
                 }
                 throw McpClientException("MCP stdio server closed its output")
             } catch (e: Throwable) {
-                // 先记「已断」再让挂起中的请求失败:之后的请求不会再挂上去干等
+                // Mark as "disconnected" first, then fail pending requests: later requests won't hang waiting
                 link.markLost(e)
                 pending.values.forEach { it.completeExceptionally(e) }
                 pending.clear()

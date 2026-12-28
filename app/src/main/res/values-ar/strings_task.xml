@@ -26,7 +26,7 @@
     <string name="gate_finish_unknown">يحتاجك التطبيق الذي فُتح للتو أمام الشاشة. انقر على «متابعة» عند الانتهاء</string>
     <string name="gate_moved_away">فتحت هذا التطبيق. انقر على «متابعة» عند الانتهاء</string>
     <string name="gate_moved_away_gave_up">فتحت هذا التطبيق. لم ينقر أحد على «متابعة» لمدة %1$d دقيقة، لذا توقفت المهمة.</string>
-    <string name="gate_move_back_failed">تعذّر نقل التطبيق إلى شاشة Mika. انقر على «متابعة» لإعادة المحاولة</string>
+    <string name="gate_move_back_failed">تعذّر نقل التطبيق إلى شاشة Claire. انقر على «متابعة» لإعادة المحاولة</string>
     <string name="gate_shell_down">انقطع اتصال التحكم بالهاتف. انقر على «متابعة» بعد إعادة الاتصال (أو أصلح الاتصال من الإعدادات)</string>
     <plurals name="queue_ahead">
         <item quantity="zero">في قائمة الانتظار: لا توجد مهام قبلك (%1$d)</item>
@@ -46,7 +46,7 @@
     <string name="task_no_a11y">خدمة إمكانية الوصول في Claire متوقفة. فعّل Claire ضمن إمكانية الوصول في إعدادات النظام.</string>
     <string name="task_a11y_not_running">خدمة إمكانية الوصول في Claire مفعّلة، لكن Android لم يتصل بها. أوقف Claire ثم أعد تشغيله ضمن إمكانية الوصول في إعدادات النظام. إذا منع Android ذلك، فاسمح أولًا بالإعدادات المقيّدة في معلومات تطبيق Claire.</string>
     <string name="task_error">خطأ في المهمة: %1$s</string>
-    <string name="task_app_blocked">«%1$s» معطّل، لذا لا يستطيع Mika قراءته أو تشغيله. اسمح به من الإعدادات › التحكم بالهاتف › الوصول إلى التطبيقات ثم حاول مجددًا.</string>
+    <string name="task_app_blocked">«%1$s» معطّل، لذا لا يستطيع Claire قراءته أو تشغيله. اسمح به من الإعدادات › التحكم بالهاتف › الوصول إلى التطبيقات ثم حاول مجددًا.</string>
     <string name="task_app_this_app">هذا التطبيق</string>
     <string name="task_app_protected">يتطلب هذا التطبيق أن تتولى الأمر بنفسك؛ لا يستطيع Claire أتمتته.</string>
     <string name="task_app_unverified">تعذّر التحقق من التطبيق الظاهر، لذا لم يُتخذ أي إجراء آخر. حاول مجددًا أو افتح التطبيق المطلوب أولًا.</string>
@@ -77,7 +77,7 @@
     <string name="task_running">قيد التشغيل</string>
     <string name="chip_thinking">جارٍ التفكير</string>
     <string name="chip_take_over">تولّ التحكم</string>
-    <string name="channel_task_accepted">Mika تفكّر…</string>
+    <string name="channel_task_accepted">Claire تفكّر…</string>
     <string name="task_step_note">الخطوة %1$d: %2$s</string>
     <string name="task_wait_unlock">بانتظار إلغاء القفل</string>
     <string name="task_wait_unlock_body">ستُستأنف المهمة بعد إلغاء قفل هاتفك</string>
@@ -98,5 +98,5 @@
     <string name="task_video_submitted">تم إرسال مهمة الفيديو</string>
     <string name="task_video_queued">مهمة الفيديو في قائمة الانتظار</string>
     <string name="task_video_running">جارٍ إنشاء الفيديو…</string>
-    <string name="skill_learned_trial">تعلّم Mika مهارة، وهي قيد التجربة الآن: %1$s</string>
+    <string name="skill_learned_trial">تعلّم Claire مهارة، وهي قيد التجربة الآن: %1$s</string>
 </resources>

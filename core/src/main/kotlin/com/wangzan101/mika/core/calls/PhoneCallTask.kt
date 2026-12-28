@@ -10,15 +10,15 @@ data class PhoneCallTask(
     val questions: List<String> = emptyList(),
     val context: String = "",
     val constraints: String = "",
-    /** 这通电话属于哪类事(用户的通话模板带来的);null = 没说,电话照通用办法打。 */
+    /** Which kind of matter this call is (from the user's call template); null = not specified, the call is placed the usual way. */
     val scene: PhoneCallScene? = null,
 ) {
     override fun toString() = "PhoneCallTask(questions=${questions.size})"
 }
 
 /**
- * 一通外拨电话属于哪类事。只用来给通话提示词加一行「这类电话对方常问什么」,让 Mika 提前想好怎么答,
- * 不改变授权边界。[id] 是工具参数和存储里的写法,不改名;新类别加新的一项。
+ * Which kind of matter an outgoing call is. Only used to add a line to the call prompt — "what the other side usually asks for this kind of call" — so Claire can think ahead about how to answer,
+ * without changing authorization boundaries. [id] is the spelling used in tool parameters and storage, do not rename; add a new entry for a new category.
  */
 enum class PhoneCallScene(val id: String) {
     Restaurant("restaurant"),
@@ -36,8 +36,8 @@ enum class PhoneCallScene(val id: String) {
 }
 
 /**
- * 用户在电话设置里存的一个通话模板,列给模型套用。[number] 是用户给模板预存的号码(空 = 没存),
- * [contact] 是从通讯录选号码时的联系人名,只用来让模型认出「打给张三」指的是哪个模板。
+ * A call template the user saved in phone settings, listed for the model to apply. [number] is the number the user pre-stored for the template (empty = not stored),
+ * [contact] is the contact name when picking a number from contacts, only used so the model can tell which template "call Zhang San" refers to.
  */
 data class PhoneCallTemplate(
     val name: String,

@@ -7,9 +7,9 @@ import android.view.KeyEvent
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 
 /**
- * 音量、媒体键(见 [com.wangzan101.mika.core.screen.uistate.PressKeys.DEVICE]):交给系统音频服务处理,整机生效,
- * 不需要打开哪个 App,也不需要内置助手的注入权限。安卓通用接口:音量按系统当前该调的声音(正在放的、来电铃声……)调,
- * 并显示系统的音量条;媒体键发给正在放的那个播放器。
+ * Volume and media keys (see [com.wangzan101.mika.core.screen.uistate.PressKeys.DEVICE]): handled by the system audio service, effective device-wide,
+ * no need to open any app, and no injection permission from the built-in assistant. Standard Android API: volume adjusts whatever sound the system should adjust (playing audio, incoming ringtone...),
+ * and shows the system volume bar; media keys go to the player that is currently playing.
  */
 class DeviceKeys(context: Context) {
     private val audio = context.getSystemService(AudioManager::class.java)

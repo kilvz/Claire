@@ -46,8 +46,8 @@ enum class ContextKind(val wire: String, val layer: ContextLayer, val trust: Tru
     Observed("observed", ContextLayer.Task, Trust.Observed, pinned = true),
     /** Background and tidying written by the front desk when dispatching (a front-desk note): a note from Claire to the model, not the user's words; kept during compaction. */
     DeskNote("desk_note", ContextLayer.Task, Trust.Claire, pinned = true),
-    /** 任务不是用户在对话里当场打的(电脑经 MCP 派来、自动化或定时触发):说一句它从哪来,模型据此知道原文不能推翻用户存下的禁令;压缩时保留。 */
-    TaskSource("task_source", ContextLayer.Task, Trust.Mika, pinned = true),
+    /** The task was not typed by the user in the conversation (dispatched from a computer via MCP, automation or a scheduled trigger): state where it came from, so the model knows the original text cannot override bans the user has stored; kept during compaction. */
+    TaskSource("task_source", ContextLayer.Task, Trust.Claire, pinned = true),
     AppKnowledge("app_knowledge", ContextLayer.Knowledge, Trust.Reference, pinned = true),
     SiteKnowledge("site_knowledge", ContextLayer.Knowledge, Trust.Reference, pinned = true),
     /** The screen map of an app (page structure, see [com.wangzan101.mika.core.screenmap]); reference material like APP.md, kept when folding. */
@@ -127,7 +127,7 @@ class ContextBuilder(
         observed: String? = null,
         /** Extra context attached when the front desk dispatches; not the user's words, wrapped in Claire's note shell. Omitted when absent. */
         deskNote: String? = null,
-        /** 任务从哪来的一句说明(见 [ContextKind.TaskSource]);用户当场说的不带。 */
+        /** A one-line note on where the task came from (see [ContextKind.TaskSource]); omitted when the user said it in person. */
         taskSource: String? = null,
         channel: String? = null,
         knowledge: List<KnowledgeEntry> = emptyList(),
@@ -156,7 +156,7 @@ class ContextBuilder(
         skillsIndex?.let { pieces += Piece(ContextKind.SkillsIndex, "knowledge and skills index", body = it) }
 
         val kept = fit(pieces)
-        // 任务原话不进外壳;放在之前几轮、记忆、通知、前台说明、来源说明之后,其余上下文之前
+        // The task's own words don't go in the shell; placed after previous turns, memory, notifications, front-desk note and source note, before the rest of the context
         val at = kept.indexOfFirst { it.kind !in BEFORE_TASK }
             .let { if (it < 0) kept.size else it }
         val messages = kept.map { it.message() }.toMutableList()

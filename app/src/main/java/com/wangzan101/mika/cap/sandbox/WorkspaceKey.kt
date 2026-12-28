@@ -26,7 +26,7 @@ sealed interface WorkspaceKey {
         private const val PROJECT_PREFIX = "p:"
         private val PROJECT_ID = Regex("[A-Za-z0-9_-]{1,64}")
 
-        /** 项目编号的写法:只用字母、数字、`-`、`_`,不超过 64 个字;同时是项目工作区的目录名,不含 `:` 和路径分隔符。 */
+        /** Format of a project ID: only letters, digits, `-`, `_`, at most 64 characters; it is also the directory name of the project workspace, with no `:` or path separators. */
         fun isValidProjectId(id: String?): Boolean = id != null && PROJECT_ID.matches(id)
 
         fun parse(wire: String): WorkspaceKey =

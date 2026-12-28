@@ -35,7 +35,7 @@ class RemoteTaskHub(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : McpTaskHost, RemoteTasks, RemoteRunIndex {
     private val receipts by lazy { RemoteTaskReceipts(context) }
-    /** 旧版按令牌摘要记的任务交给令牌位;USB 和网络令牌各在自己的设置启动时调一次。 */
+    /** Legacy tasks recorded by token digest are handed over to the token slot; USB and network tokens each call this once when their own settings start up. */
     internal fun migrateOwner(previousOwner: String, slot: String) = receipts.migrateOwner(previousOwner, slot)
     private val buses = HashMap<RunId, RunEventBus>()
     /** Attachment tasks with the same request_id must keep duplicate detection and single consumption under the same stable lock; scope() returns a new wrapper each time and cannot be used as the lock. */
@@ -75,7 +75,7 @@ class RemoteTaskHub(
         startOwned(null, goal, conversation, requestId, attachments)
 
     private fun startOwned(owner: String?, said: String, conversation: String?, requestId: String?, attachments: List<String>): StartOutcome = try {
-        //Words handed over from the computer: remove the mark of the mini-application page value (words copied from Mika may have them, see PageValues) and cannot be regarded as values filled in on the page.
+        //Words handed over from the computer: remove the mark of the mini-application page value (words copied from Claire may have them, see PageValues) and cannot be regarded as values filled in on the page.
         val goal = PageValues.plain(said)
         val id = requestId ?: UUID.randomUUID().toString()
         val task = if (attachments.isEmpty()) launch(owner, id, goal, conversation, Attendance.Reachable)

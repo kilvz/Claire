@@ -28,7 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 一个小应用的图标(侧栏、列表页、对话里的卡片共用):当前版本有 icon.png 就用它,没有时是黑底(深色模式白底)上名字的第一个字。
+ * Icon of a mini app (shared by the sidebar, list page and cards in conversation): use icon.png if the current version has one; otherwise the first character of the name on a black background (white background in dark mode).
  *The icon is read in the background; [version] has changed (a new version is saved) and reread。
  */
 @Composable

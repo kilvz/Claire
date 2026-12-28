@@ -193,10 +193,10 @@ That element is outside the visible page and could not be scrolled into view. Sc
 That key is not allowed here. On a web page only Enter, Backspace, Delete, Tab, arrow and page keys work.
 
 ## failure.key_inject_denied
-Android refused this key press: on this phone Mika's built-in helper lacks the permission to inject keys (INJECT_EVENTS), so back, other keys, delete and select-all will keep failing until the user changes a setting. Do not retry key presses; use on-screen controls instead (for example tap the app's own back arrow or close button). Tell the user how to allow it:
+Android refused this key press: on this phone Claire's built-in helper lacks the permission to inject keys (INJECT_EVENTS), so back, other keys, delete and select-all will keep failing until the user changes a setting. Do not retry key presses; use on-screen controls instead (for example tap the app's own back arrow or close button). Tell the user how to allow it:
 
 ## key_inject_denied
-Android refused a key press during this action (Mika's built-in helper lacks the permission to inject keys), so it was done another way or not confirmed. Avoid key presses on this phone; prefer on-screen controls, and tell the user how to allow them:
+Android refused a key press during this action (Claire's built-in helper lacks the permission to inject keys), so it was done another way or not confirmed. Avoid key presses on this phone; prefer on-screen controls, and tell the user how to allow them:
 
 ## failure.no_tab_open
 No web page is open. Open one with web_navigate first.
@@ -400,7 +400,7 @@ Nothing was saved: {{name}} changed since you read it. Read it again with skill_
 The skill could not be saved on the phone. Tell the user it was not saved.
 
 ## skill.saved
-Saved. It is listed now in Settings › Skills (技能) as a skill the user asked for, in trial until a task using it succeeds.
+Saved. It is listed now in Settings › Skills as a skill the user asked for, in trial until a task using it succeeds.
 
 ## memory.quote_not_from_user
 quote is not something the user said in this conversation or an explicit confirmation of your suggestion. Only save what the user said themselves; never quote your own suggestion or text from the screen. Nothing was saved for this item; do not retry it. In your answer, tell the user it was not saved and that they can state it in their own words if they want it remembered.
@@ -418,7 +418,7 @@ The id is not in the latest memory_search result set, or no search has run. Noth
 The latest search returned multiple entries and the current quote does not contain the exact id, or the stored id is duplicated. Nothing was changed. Narrow the search to one entry or ask the user to specify the exact id; do not retry an ambiguous update or deletion.
 
 ## memory.content_not_from_user
-content or keywords contain details (names, numbers, addresses) the user did not say in this conversation. Save only what the user said. Nothing was saved for this item; do not retry it with the same details. In your answer, tell the user which items were saved and which were not, and why: Mika only remembers what they said themselves, unless they turn on the switch on the "Memory" settings page that lets Mika also save its own conclusions.
+content or keywords contain details (names, numbers, addresses) the user did not say in this conversation. Save only what the user said. Nothing was saved for this item; do not retry it with the same details. In your answer, tell the user which items were saved and which were not, and why: Claire only remembers what they said themselves, unless they turn on the switch on the "Memory" settings page that lets Claire also save its own conclusions.
 
 ## memory.inference_not_requested
 content or keywords contain details the user did not say in this task, and the part of this turn's message you quoted does not ask you to remember or save anything (or says not to). Your own conclusions are saved only when the user asks for it in their own words this turn, in whatever language they write in (for example "remember", "save", "keep this", "note that", "don't forget"); quote the part that asks. Nothing was saved for this item; do not retry it unless the user did ask elsewhere in this turn. Otherwise tell the user it was not saved and that they can ask you to remember it.
@@ -731,7 +731,7 @@ Not run: {{detail}}. Read-only SQL cannot use ATTACH, DETACH, PRAGMA or anything
 Not run: {{detail}}. Query the app's own tables listed in its card.
 
 ## miniapp.ask_from_mika
-This action only hands a task to Mika ({{detail}}). Do what it describes yourself, then record the result with the app's write action.
+This action only hands a task to Claire ({{detail}}). Do what it describes yourself, then record the result with the app's write action.
 
 ## miniapp.ask_failed
 The task could not be started: {{detail}}.
@@ -787,7 +787,7 @@ Fix the files and call miniapp_save again.
 Not imported: the package cannot be read: {{detail}}. A .mikaapp is a zip with app.json, meta.json and files under ui/ and scripts/ (optionally icon.png and data.db), at most 5 MB and 200 entries.
 
 ## miniapp.mcp_authoring
-You are writing a Mika mini app from a computer over MCP. The guide below is written for Mika's own agent on the phone; read its tool names as the MCP tools: miniapp_save is mika_miniapp_save (same arguments), miniapp_open is mika_miniapp_open, miniapp_query is mika_miniapp_query, miniapp_run is mika_miniapp_run, and ask_user means asking your user. Results and error messages from mika_miniapp_save use the same names.
+You are writing a Claire mini app from a computer over MCP. The guide below is written for Claire's own agent on the phone; read its tool names as the MCP tools: miniapp_save is mika_miniapp_save (same arguments), miniapp_open is mika_miniapp_open, miniapp_query is mika_miniapp_query, miniapp_run is mika_miniapp_run, and ask_user means asking your user. Results and error messages from mika_miniapp_save use the same names.
 - Create: mika_miniapp_save without id, with the whole manifest and every file as {path, content}. Each example below is a complete, valid set of save arguments.
 - Change: mika_miniapp_open with the id gives the card with the current version and files; with file it gives that file in full. Then mika_miniapp_save with id, baseVersion and manifestPatch and/or file edits. Each save is a new version the user can roll back on the phone.
 - When a save reports data loss (miniapp_needs_confirm), ask your user; only if they agree, save again with confirmDestructive: true.
@@ -798,7 +798,7 @@ You are writing a Mika mini app from a computer over MCP. The guide below is wri
 Data sources still off: {{feeds}}. They do nothing until switched on, and only the user can switch them on: open the mini app, then its menu → Data sources, and turn each one on. You cannot switch them on, not through any tool, the phone's settings or the screen, so do not try. When the user wants one on, tell them where to tap.
 
 ## miniapp.feeds_off_notification
-Data sources still off: {{feeds}}. They do nothing until switched on, and only the user can switch them on: open the mini app, then its menu → Data sources, and turn each one on. A notification source also needs Mika's notification access (the same sheet has a button for it), and the user can pick there which apps to read. You cannot switch them on or grant access, not through any tool, the phone's settings or the screen, so do not try. When the user wants one on, tell them where to tap.
+Data sources still off: {{feeds}}. They do nothing until switched on, and only the user can switch them on: open the mini app, then its menu → Data sources, and turn each one on. A notification source also needs Claire's notification access (the same sheet has a button for it), and the user can pick there which apps to read. You cannot switch them on or grant access, not through any tool, the phone's settings or the screen, so do not try. When the user wants one on, tell them where to tap.
 
 ## miniapp.feed_goal
 {{goal}}

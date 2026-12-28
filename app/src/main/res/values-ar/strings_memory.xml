@@ -54,5 +54,5 @@
     <string name="skills_imported">مستوردة</string>
     <string name="skill_builtin_name">توجد مهارة مدمجة بهذا الاسم بالفعل. غيّر الاسم وحاول مجددًا.</string>
     <string name="skill_draft_pending">توجد مسودة بهذا الاسم بانتظار المراجعة بالفعل. تعامل معها أولًا.</string>
-    <string name="skills_teach_sub">نفّذها مرة على هاتفك ويتعلمها Mika كمهارة</string>
+    <string name="skills_teach_sub">نفّذها مرة على هاتفك ويتعلمها Claire كمهارة</string>
 </resources>

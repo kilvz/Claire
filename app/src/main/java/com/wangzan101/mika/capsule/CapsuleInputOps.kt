@@ -63,7 +63,7 @@ internal fun CapsuleController.zoom(on: Boolean) {
  * when idle, continue the most recent conversation or start a new one; after the latter two, the card follows that conversation's task to show the answer.
  */
 internal fun CapsuleController.send() {
-    // 在教 Mika:输入框里的话原样留着,不清掉、不发
+    // While teaching Claire: keep the input box text as-is, don't clear it, don't send
     if (sendBlocked()) return
     val text = inputUi.draft.trim()
     val shot = inputUi.screen?.shot
@@ -77,7 +77,7 @@ internal fun CapsuleController.send() {
     refresh()
 }
 
-/** 在教 Mika 时不发:提示一句,返回 true。 */
+/** Don't send while teaching Claire: show a hint and return true. */
 internal fun CapsuleController.sendBlocked(): Boolean {
     val app = context.applicationContext as? com.wangzan101.mika.MikaApp
     if (app != null && app.teachReady && app.teach.blocksTasks()) {
@@ -163,9 +163,9 @@ internal fun CapsuleController.captureForCard() {
 }
 
 /**
- *Hide all of Mika's own overlays and take a screenshot of the home screen. After taking a normal screenshot, put the floating layer back;
+ *Hide all of Claire's own overlays and take a screenshot of the home screen. After taking a normal screenshot, put the floating layer back;
  *For area screenshots, you need to use this frame to select the frame. When [keepHidden] is used, the returned [FreshShot.conceal] is responsible for restoring.。
- *The front desk is Mika himself, there is no authorization, and it is null when the deadline is not reached. The floating layer has been restored.。
+ *The front desk is Claire himself, there is no authorization, and it is null when the deadline is not reached. The floating layer has been restored.。
  */
 internal suspend fun CapsuleController.takeFreshShot(keepHidden: Boolean): FreshShot? {
     val service = windowOn ?: return null
@@ -187,7 +187,7 @@ internal suspend fun CapsuleController.takeFreshShot(keepHidden: Boolean): Fresh
         // The fan shape may still be on the screen when it is first closed; concceal hides the windows that are still displayed and waits for them to go down before taking screenshots.
         awaitOverlaysGone(listOf(arcWindow, window, cardWindow, panelWindow))
         service.overlays().awaitFrames()
-        // 禁用了 App 时,截之前、截之后各核对一次窗口没换、仍然可以分享;没禁用就不用核对
+        // When App is disabled, check before and after the screenshot that the window hasn't changed and sharing is still allowed; if not disabled, no check needed
         fun changed() = strict && (MainScreenCapture.sourcePackages(service, true) != sources || sources.any { !store.current().canShare(it) })
         if (changed()) return null
         val (shot, read) = MainScreenCapture.shoot(service)
@@ -205,7 +205,7 @@ internal suspend fun CapsuleController.takeFreshShot(keepHidden: Boolean): Fresh
 
 /**
  *Take a screenshot of the user's current screen: the input box is open and closed first (waiting for the input method to be removed), the floating layer is hidden, and it is really removed from the screen before taking a screenshot. It will come out immediately after the cut-off, and the icon will flash up. Next;
- * Then organize the words on the screen in the background. The front desk is Mika herself, nul when the deadline cannot be reachedl。
+ * Then organize the words on the screen in the background. The front desk is Claire herself, nul when the deadline cannot be reachedl。
  */
 internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
     val service = windowOn ?: return null

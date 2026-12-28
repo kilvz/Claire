@@ -101,7 +101,7 @@ internal val MiniShape = MikaShapes.Tile
 internal val InitialSmall = MikaType.Caption.copy(fontWeight = FontWeight.Bold)
 
 /**
- * 网站的方块:有存下的网站图标就画在白底上;没有时是灰底上名字的第一个字。
+ * A site tile: if a stored favicon exists, draw it on a white background; otherwise show the first character of the name on a gray background.
  * Icon files are read in the background, and icons already read stay in a small in-process cache (keyed by file and stored time).
  */
 @Composable
@@ -113,7 +113,7 @@ fun SiteTile(face: SiteFace, size: Dp, shape: Shape, initialStyle: TextStyle) {
             Image(icon, null, Modifier.size(size * 0.62f))
         }
     } else {
-        // 没有图标时是灰底灰字的首字,不按主机名上彩色
+        // Without an icon, show the initial in gray on gray; no per-hostname coloring
         Box(Modifier.size(size).background(c.fill, shape), contentAlignment = Alignment.Center) {
             Text(face.initial, style = initialStyle, color = c.ink2, maxLines = 1)
         }

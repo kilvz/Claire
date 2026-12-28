@@ -130,8 +130,8 @@ private enum class PipControlAction { TakeOver, HandBack }
 private class PipControlNotice(val text: Int)
 
 /**
- * 长按小窗的接管按钮时给的那句提示。小窗里点画面不是接管 / 交回的入口(未接管时只拖窗,接管后点画面是操作虚拟屏),
- * 所以不用分屏那两句「点击接管 / 点击交回」——那边的这两句写在可以点的标题栏上。
+ * The hint shown when long-pressing the takeover button in the small window. Tapping the picture in the small window is not the takeover / hand-back entry (before takeover it only drags the window; after takeover, tapping the picture operates the virtual screen),
+ * so the split-screen pair "tap to take over / tap to hand back" is not needed — there those two lines are written on the tappable title bar.
  */
 internal fun pipControlNotice(operate: Boolean, needsYou: Boolean): Int = when {
     operate -> R.string.pip_control_active
@@ -142,13 +142,13 @@ private const val PIP_CONTROL_NOTICE_MS = 2_000L
 private const val PIP_CONTROL_WAIT_NOTICE_MS = 300L
 
 /**
- * 悬浮画中画显示 Agent 虚拟屏的实时画面，展开后可接管操作。
- * 细绿边表示在干活，橙色呼吸光晕表示需要你处理，具体事项在对话卡片里。
- * 平时停在右上角、顶栏下面,不和输入栏、输入栏上方的提示和回到底部按钮抢地方。
+ * Floating picture-in-picture shows the live picture of the Agent virtual screen; once expanded you can take over and operate.
+ * A thin green border means it is working, an orange breathing glow means it needs you; the details are in the conversation card.
+ * Normally it rests in the top-right corner, below the top bar, so it does not compete for space with the composer, the hints above the composer, or the back-to-bottom button.
  * Dragging follows the finger 1:1; on release the landing point is projected by velocity and snapped to the nearest corner (critically damped spring, see [PipPhysics]);
  * a tap expands it, tapping × or outside collapses it; when it needs you, a tap hands over to [onAttention] (collapse and scroll to that card).
- * 展开时左上角「关掉小画面」([onClose]):这个任务结束前只剩右上角一个小按钮([PipUi.closed]),
- * 点它再打开([onReopen]);要你处理的事在对话里那张卡片上,小按钮不再另外变橙。
+ * When expanded, the top-left "close the small window" ([onClose]): until this task ends only a small button in the top-right corner remains ([PipUi.closed]),
+ * tapping it reopens it ([onReopen]); what needs you is on that card in the conversation, and the small button no longer turns orange separately.
  * With [reduceMotion] (system animations off) there is no spring, scaling or breathing — it snaps into place.
  * [topInset]/[bottomInset] are the pixel heights occupied by the top bar and the composer; the small window never comes to rest beneath them.
  */
@@ -175,7 +175,7 @@ fun AgentPip(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val fade = if (reduceMotion) tween<Float>(150) else tween(300)
-        // 关掉了:只留右上角的小按钮(任务做完那几秒不留)
+        // Closed: only the small button in the top-right corner remains (not kept for the few seconds after the task finishes)
         AnimatedVisibility(
             pip.visible && pip.closed && pip.mode != PipMode.Done, Modifier.align(Alignment.TopEnd),
             enter = fadeIn(fade), exit = fadeOut(fade),
@@ -367,7 +367,7 @@ private fun PipWindow(
     val controlBusy = requesting || handingBack
     val operate = showControl && !requesting && controlState == ManualControl.State.Manual
     val operateInput = pipInput.takeIf { canOperate && operate && !handingBack }
-    // 放大后的大屏：未接管时拖整窗、不碰内部内容；接管只走按钮，接管后点/滑才操作虚拟屏内容。
+    // Enlarged big screen: when not in takeover, drag the whole window without touching inner content; takeover only via button, and only after takeover do taps/swipes operate virtual screen content.
     val latestMode by rememberUpdatedState(pip.mode)
     var notice by remember(pipInput, showControl) { mutableStateOf<PipControlNotice?>(null) }
     var waitingNotice by remember(pipInput, showControl) { mutableStateOf(false) }
@@ -395,7 +395,7 @@ private fun PipWindow(
             notice = PipControlNotice(R.string.pip_control_active)
         } else if (hadManualControl && controlState == ManualControl.State.Automatic) {
             hadManualControl = false
-            // 聊天卡片的任务状态可能比控制权晚一帧更新。
+            // The chat card's task state may update one frame later than control ownership.
             val resumed = withTimeoutOrNull(500) { snapshotFlow { latestMode }.first { it == PipMode.Running } }
             if (resumed != null) notice = PipControlNotice(R.string.task_running)
         }
@@ -437,7 +437,7 @@ private fun PipWindow(
         }
     }
 
-    // 收起或切走时只交还这次小窗取得的控制权。暂时没有画面时停用触摸。
+    // On collapse or switching away, only hand back the control this mini window acquired. Disable touch while there is temporarily no picture.
     DisposableEffect(pipInput, showControl) {
         onDispose {
             if (showControl) releaseControl(pipInput)
@@ -547,7 +547,7 @@ private fun PipWindow(
                 .then(if (operate || controlBusy) Modifier else Modifier.pointerInput(Unit) { detectTapGestures { if (needsYou) attend() else if (!expanded) expand() } })
                 .padding(insetDp),
         ) {
-            // 画面按长宽比塞满整个内框;操控开启后按内框归一化坐标流式透传到虚拟屏
+            // The frame fills the entire inner box by aspect ratio; once control is on, normalized inner-box coordinates are streamed through to the virtual screen
             Box(
                 Modifier.fillMaxSize().clip(inner).background(MikaTheme.colors.surface),
                 contentAlignment = Alignment.Center,

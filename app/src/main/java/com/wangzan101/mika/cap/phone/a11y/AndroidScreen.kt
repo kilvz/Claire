@@ -130,8 +130,8 @@ class AndroidScreen(
     @Volatile var agentActAt = 0L
 
     /**
-   * The top of Mika's screen has been replaced with [t]. Did the user click on it on the home screen (clicked on notifications, desktop icons): The user's click is just after the previous action on the task.,
-   * What popped up was not the app being used for the task, nor was it moved back from it, nor was it Mika herself. This kind of app should be opened on the user's home screen (see [sendToMain])。
+   * The top of Claire's screen has been replaced with [t]. Did the user click on it on the home screen (clicked on notifications, desktop icons): The user's click is just after the previous action on the task.,
+   * What popped up was not the app being used for the task, nor was it moved back from it, nor was it Claire herself. This kind of app should be opened on the user's home screen (see [sendToMain])。
      */
     fun openedByUser(t: TargetApp): Boolean {
         val tap = ScreenAccessibility.lastMainTapAt
@@ -142,7 +142,7 @@ class AndroidScreen(
             t.taskId != target?.taskId && t.taskId !in spill.adopted
     }
 
-    /** Move the App that the user clicked on but landed on the Mika screen back to the user's home screen; if moved, it returns true.*/
+    /** Move the App that the user clicked on but landed on the Claire screen back to the user's home screen; if moved, it returns true.*/
     fun sendToMain(t: TargetApp): Boolean = t.taskId >= 0 && shellCall("moveTask", false) { shell.moveTask(t.taskId, Display.DEFAULT_DISPLAY) }
 
     /** The last time you opened the app, the system asked "Which one to open?"*/
@@ -199,7 +199,7 @@ class AndroidScreen(
     override suspend fun checkScreen(): ScreenCheck = capture.checkScreen()
     override suspend fun uiRevision(): Long? = if (hasDisplay) ScreenAccessibility.uiRevision() else null
     override suspend fun waitStable(timeoutMs: Long): Boolean = capture.waitStable(timeoutMs)
-    /** 刚打开、换上或挪来一个 App,看到它在最上面之后等画面定下来:从此刻起算。启动时的标记早就过了安静窗口,照它算会在首屏还没画完时就读。 */
+    /** Just opened, switched to, or moved an app: after seeing it on top, wait for the screen to settle, counted from now. The launch-time marker is already past the quiet window, so counting from it would read before the first screen has finished drawing. */
     internal suspend fun settleOpened() {
         eventClock().awaitQuiet(QUIET_MS, SETTLE_CAP_MS, fromNow = true)
     }
@@ -228,7 +228,7 @@ class AndroidScreen(
     override suspend fun longPressXY(x: Int, y: Int, holdMs: Long): ActionResult = actions.longPressXY(x, y, holdMs)
     override suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long): ActionResult = actions.swipe(x1, y1, x2, y2, durationMs)
     override suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = actions.gesture(paths, durationMs)
-    /** 几根手指的手势只下发、不核对(见 [ScreenActions.multiFingerNow])。 */
+    /** Multi-finger gestures are only dispatched, not verified (see [ScreenActions.multiFingerNow]). */
     internal suspend fun multiFingerNow(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = actions.multiFingerNow(paths, durationMs)
     override suspend fun scroll(ref: String?, snapshotId: String?, down: Boolean): ActionResult = actions.scroll(ref, snapshotId, down)
     override suspend fun idleScroll(fraction: Double): Boolean = actions.idleScroll(fraction)
@@ -242,7 +242,7 @@ class AndroidScreen(
 
     override suspend fun typeText(ref: String?, snapshotId: String?, text: String): ActionResult = keyed { textInput.typeText(ref, snapshotId, text) }
 
-    /** 在拿着输入焦点的框的光标处接着打,原有的字留着(见 [TextInput.insertText]);实时操控的虚拟屏打字走它。 */
+    /** Keep typing at the cursor of the focused field, leaving existing text in place (see [TextInput.insertText]); virtual screen typing in live control goes through it. */
     internal suspend fun insertText(text: String): ActionResult = keyed { textInput.insertText(text) }
 
     override suspend fun clearText(ref: String?, snapshotId: String?): ActionResult = keyed { textInput.clearText(ref, snapshotId) }
@@ -251,12 +251,12 @@ class AndroidScreen(
 
     override suspend fun clearAt(x: Int, y: Int): ActionResult = keyed { textInput.clearAt(x, y) }
 
-    // ---------- 按键 ----------
-    // 按键都经内置助手注入(返回、删除、Ctrl+A/V、键盘打字)。有的系统关着开发者选项里的调试安全开关时,
-    // 助手没有注入权限,按键一律被系统拒绝(#1107)。下面几个入口在按键没投递时问助手原因,被拒就记下,
-    // 动作结束时由 [keyed] 把结果改写成说清原因和改法的那一种(见 [KeyInjectDenied])。
+    // ---------- Keys ----------
+    // All key presses are injected via the built-in assistant (back, delete, Ctrl+A/V, keyboard typing). On some systems, when the debug security switch in developer options is off,
+    // the assistant has no injection permission and every key press is rejected by the system (#1107). The entry points below ask the assistant for the reason when a key isn't delivered, and record it if denied;
+    // at the end of the action, [keyed] rewrites the result into the one that explains the reason and the fix (see [KeyInjectDenied]).
 
-    /** 这一个动作里有按键被系统以缺权限拒绝。 */
+    /** A key press in this action was rejected by the system for missing permission. */
     @Volatile internal var keyDenied = false
 
     internal fun injectKey(keyCode: Int): Boolean {
@@ -270,7 +270,7 @@ class AndroidScreen(
             .also { if (it != AsciiTextKeys.DISPATCHED) noteKeyFailure() }
     }
 
-    /** 按键没投递成功时调:助手说是被系统以缺权限拒绝的,就记下。 */
+    /** Called when a key press wasn't delivered: if the assistant says it was rejected by the system for missing permission, record it. */
     internal fun noteKeyFailure() {
         if (shellCall("keyInjectState", null) { shell.keyInjectState() } == KeyInjection.DENIED) keyDenied = true
     }
@@ -653,10 +653,10 @@ class AndroidScreen(
 
     // ---------- Event clock ----------
 
-    /** 这块屏的持久界面事件时钟;跨动作校验与附带读屏连续计时,不再每次从零开始。 */
+    /** Persistent UI event clock for this screen; cross-action verification and attached screen reading time continuously instead of starting from zero each time. */
     internal fun eventClock(): EventClock = ScreenAccessibility.eventClock(displayId)
 
-    /** 刚发出会改动界面的动作时刷新该屏事件时钟,确保紧随其后的稳定等待不会跳过保护窗口。 */
+    /** Refresh this screen's event clock right after issuing an action that changes the UI, so the stability wait that follows does not skip the protection window. */
     internal fun markEventClock() {
         if (hasDisplay) eventClock().mark()
     }
@@ -665,7 +665,7 @@ class AndroidScreen(
         const val TAG = "MikaScreen"
         /** How long after an action starts a task appearing on the main screen still counts as opened by that action. */
         const val SPILL_WINDOW_MS = 6_000L
-        /** How long after the user clicks on the home screen, the apps that pop up on the Mika screen are counted as clicked by the user.*/
+        /** How long after the user clicks on the home screen, the apps that pop up on the Claire screen are counted as clicked by the user.*/
         const val USER_OPEN_WINDOW_MS = 3_000L
         /**
          * A window counts as a full-screen page only when both its width and height are at least this fraction of the main screen; anything smaller is a dialog, bottom sheet, etc.
@@ -742,9 +742,9 @@ class AndroidScreen(
         const val INPUT_BIND_WAIT_MS = 400L
         const val INPUT_BIND_POLL_MS = 50L
         const val SAME_FIELD_SIZE = 0.03
-        /** 中文、英文:名字里包含就算。 */
+        /** Chinese and English: a match counts if the name contains it. */
         val SEARCH_WORDS = UiWords.of(UiWord.SEARCH, "zh", "en") + UiWords.of(UiWord.SEARCH_MORE)
-        /** 其余语言的「搜索」(词库 [UiWords]),按整词认。 */
+        /** "Search" in other languages (word list [UiWords]), matched as whole words. */
         val SEARCH_WORDS_BEYOND = UiWords.beyond(UiWord.SEARCH)
         const val HINT_READBACK_FROZEN = "The field keeps reporting the same text, so what was typed could not be read back; " +
             "but new text containing it appeared on the screen after typing (e.g. suggestions), so the app seems to have received it. Observe to check before submitting."

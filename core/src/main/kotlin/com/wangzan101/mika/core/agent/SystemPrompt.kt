@@ -84,8 +84,8 @@ object SystemPrompt {
     }
 
     /**
-     * 群里那一轮:说明这是群聊、现在说话的是不是用户本人。不是本人时写上对方在这个群里的 id([member]),
-     * 模型才不会把群友当成用户、把用户的事讲给群友听。
+     * The turn in a group: state that this is a group chat and whether the one speaking now is the user themself. When it is not the user, include the other party's id in this group ([member]),
+     * so the model does not mistake a group member for the user or tell the user's business to group members.
      */
     fun inGroup(base: String, owner: Boolean, member: String): String = "$base\n\n" +
         if (owner) Prompts.system("group_owner") else Prompts.fill(Prompts.system("group_member"), mapOf("member" to member))

@@ -9,9 +9,9 @@ import kotlinx.coroutines.CancellationException
 data class KeyRejection(val status: Int, val retryAfterMs: Long?, val record: Boolean = true)
 
 /**
- * 一次请求里每把密钥用下来的结果交给密钥池记账,所有轮换入口(见 [withKeyRotation]、[withKeyRotationOnFailure])都经这里报:
- * 被上游拒了报 [rejected](429 冷却、401/403 耗尽),用成功了报 [accepted](之前被标成被拒绝/冷却的这把恢复成可用)。
- * 池只靠失败记账、不听成功时,一把被标耗尽的密钥哪怕后来落回它并用成功了也一直挂着「被拒绝」。
+ * The result of each key used in a request is reported to the key pool for accounting; all rotation entry points (see [withKeyRotation], [withKeyRotationOnFailure]) report through here:
+ * Report [rejected] when upstream refuses it (429 cooling, 401/403 exhausted), and [accepted] when it succeeds (a key previously marked rejected/cooling becomes available again).
+ * If the pool only accounts for failures and ignores successes, a key marked exhausted stays flagged "rejected" even after it later falls back to it and succeeds.
  */
 fun interface KeyLedger {
     fun rejected(key: String, retryAfterMs: Long?, status: Int)
@@ -19,10 +19,10 @@ fun interface KeyLedger {
 }
 
 /**
- * 一次逻辑请求按密钥池轮换:[send] 的结果经 [rejectionOf] 判为「这把密钥被拒」时,要记账的([KeyRejection.record])先交 [ledger]
+ * One logical request rotates through the key pool: when [send]'s result is judged by [rejectionOf] as "this key was rejected", the ones to record ([KeyRejection.record]) are first handed to [ledger]
  *(The wiring area records the status code 429 Cooling or 401/403 Exhausted), then ask [nextKey] for the next key and resend it; each key can be tried once at most,
- * 池里没有别的可用密钥就把最后一次的结果原样交回。[succeeded] 判为成功的结果把这把记成用成功了([KeyLedger.accepted])。
- * 预算、取消与网络错误不在这里处理。
+ * If the pool has no other available key, return the last result as is. A result judged successful by [succeeded] marks this key as succeeded ([KeyLedger.accepted]).
+ * Budget, cancellation and network errors are not handled here.
  */
 suspend fun <T> withKeyRotation(
     nextKey: suspend () -> String?,
@@ -96,8 +96,8 @@ private const val MAX_CAUSE_DEPTH = 8
 
 /**
  *Without [RawResponse], calls that directly throw out failures (pictures, readings, decisions, videos, etc.) are rotated according to the key pool:
- * [send] 抛出的异常经 [keyRejectionOf] 判为「这把密钥被拒」时,先交 [ledger] 记账,再向 [nextKey] 要下一把重发;
- * [send] 正常返回就把这把记成用成功了([KeyLedger.accepted]);
+ * When the exception thrown by [send] is judged by [keyRejectionOf] as "this key was rejected", first hand it to [ledger] for accounting, then ask [nextKey] for the next key and resend;
+ * If [send] returns normally, mark this key as succeeded ([KeyLedger.accepted]);
  *Each key is tried at most once. If there is no other available key in the pool, the last exception will be thrown back unchanged. Other exceptions (budget, cancellation, network, parameters) are thrown as usual。
  *When [mayRetry] is false (for example, the voice has been handed over during streaming reading), the key will not be changed and resent, and the exception will be thrown as is.。
  */

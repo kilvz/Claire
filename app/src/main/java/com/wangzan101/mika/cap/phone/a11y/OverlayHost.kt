@@ -200,7 +200,7 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
             windows += window
             window
         } catch (e: RuntimeException) {
-            // 服务刚断开时窗口令牌已失效,或系统不允许这类窗口:当作没有浮层
+            // When the service just disconnected the window token is already invalid, or the system disallows this kind of window: treat as no overlay
             MikaLog.w(TAG, "overlay unavailable", e)
             owners.destroy()
             null
@@ -551,7 +551,7 @@ private suspend fun nextFrame() {
 
 /**
  *Several windows ([OverlayWindow.settling]) that have just been hidden by [OverlayWindow.setVisible], wait until they really go off the screen: after hiding, refresh the layout and set the window to hiddenhiding,
- * 再等 [OverlayWindow.GONE_FRAMES] 个刷新合成器换上。一起等一次,不一个个等;都早已藏好(或显示着)时不等。
+ * then wait [OverlayWindow.GONE_FRAMES] more refreshes for the compositor to swap. Wait once for all of them, not one by one; if all are already hidden (or showing), don't wait.
  */
 suspend fun awaitOverlaysGone(windows: List<OverlayWindow?>) {
     if (windows.none { it?.settling == true }) return

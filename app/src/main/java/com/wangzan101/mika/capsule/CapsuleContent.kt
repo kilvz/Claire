@@ -116,7 +116,7 @@ object CapsuleCopy {
 }
 
 /**
- *Suspension capsule, without status: It is usually a Mika icon, and the status is drawn on the outer circle and corner mark (the blue arc rotates around during work, and the gray circle waits for conditions, requiring you to process the entire capsule. Orange、
+ *Suspension capsule, without status: It is usually a Claire icon, and the status is drawn on the outer circle and corner mark (the blue arc rotates around during work, and the gray circle waits for conditions, requiring you to process the entire capsule. Orange、
  * The outer ring exhales and inhales; when there are several pieces, the number of pieces is written on the corner; if it is completed, there is a green check mark; if it is not completed, it is stopped; there is nothing.);
  *[CapsuleView.Shown.pill] expands into a line of capsules (you need to handle it, just finished it), the width slowly changes, and the icon sticks to the docked side ([side]).;
  * When the app is handed over to you, there is a line at the top that says "You handle it. Don't do it. It's done."」。

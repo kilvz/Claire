@@ -98,9 +98,9 @@ data class LearnSignal(
 
 /**
  * The topic pool: pure logic and not thread-safe (it runs on the single serial coroutine in ProactiveRuntime).
- * 模型只能「加一个话题」或「引用一个话题」,不能改名、合并、删除。敏感类(健康、财务、宗教、政治、性取向之类)不留:
- * 模型标了敏感的不收,以前存下的敏感话题不给模型看、不再往上加东西。
- * 不定时整理:每次用上归纳结果时整理一遍([maintain])。
+ * The model can only "add a topic" or "cite a topic"; it cannot rename, merge or delete. Sensitive categories (health, finance, religion, politics, sexual orientation, etc.) are not kept:
+ * Topics the model marks sensitive are not accepted; previously stored sensitive topics are not shown to the model and nothing more is added to them.
+ * No scheduled tidying: it is tidied once each time induction results are used ([maintain]).
  *
  * A topic the user deleted on its own is never learned back: a fingerprint of its label is recorded, and a topic the model later creates with the same label (of any kind) is not accepted.
  * Only the label is matched, so a differently worded one gets through. "Clear all", "clear one app's", "delete the sensitive ones" and old ones forgotten on their own are separate matters and are not recorded.
@@ -163,7 +163,7 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         nowMs: Long,
         zone: ZoneId,
     ): Applied {
-        // 这一次里每个话题被引用到的通知(下标)
+        // The notifications (indices) cited by each topic in this pass
         val cites = LinkedHashMap<String, LinkedHashSet<Int>>()
         var applied = 0
         var missing = 0
@@ -171,7 +171,7 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         for (s in signals) {
             val cited = s.events.distinct().filter { it in events.indices }
             if (cited.isEmpty()) continue
-            // 标了敏感的新话题不收,已有的敏感话题不加证据
+            // New topics marked sensitive are not accepted; existing sensitive topics get no evidence
             if (s.sensitive) { missing++; continue }
             val id = when {
                 s.topicId != null -> (moved[s.topicId] ?: s.topicId).takeIf { it in topics }
@@ -203,7 +203,7 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
     }
 
     /**
-     * 归纳过的通知后来才被点开/划掉:补到它归到的话题上。有改动返回 true。敏感话题不动:不再往上加任何东西。
+     * A notification that was induced earlier is only later opened/dismissed: credit it to the topic it was assigned to. Returns true if anything changed. Sensitive topics are left alone: nothing more is added to them.
      */
     fun addOutcome(ids: Set<String>, outcome: LearnOutcome): Boolean {
         var changed = false

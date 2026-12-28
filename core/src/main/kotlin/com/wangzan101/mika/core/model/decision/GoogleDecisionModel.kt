@@ -79,7 +79,7 @@ class GoogleDecisionModel(
     http: OkHttpClient = NetProxy.shared.client(),
     private val onUsage: (Usage?, Int) -> Unit = { _, _ -> },
     private val keySupplier: (() -> String?)? = null,
-    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    /** Each key's result is reported to the key pool for accounting: rejections (429/401/403) carry the HTTP status code, and successes are reported too (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
 ) : DecisionModel {
     private val url = DecisionConfig.endpointUrl(endpoint)
@@ -180,9 +180,9 @@ class GoogleDecisionModel(
      * HTTP failures are classified according to Gemini: Invalid Key (Gemini's reply to it is 400 + API_KEY_INVALID) and
      *401/403 also means authentication failure; 402 means quota; 429 means current limit. These three categories use a common [ModelError], and the key pool will cool down or exhaust this one and replace it with the next one accordingly.;
      *The remaining 5xx etc. are still recorded as HTTP failures.。
-     * 403 也可能说的是「这个账号用不了这个模型」(没开通、没权限):那不是 Key 的问题,和对话、搜索接地一样认成模型用不了,
-     * [com.wangzan101.mika.core.model.keyRejectionOf] 对它只换这一把、不在池里记账——借用的 Gemini 服务商密钥池,
-     * 记账会把对话、生图还能用的 Key 标成耗尽。
+     * 403 may also mean "this account can't use this model" (not enabled, no permission): that's not a key problem, and like conversation and search grounding it's treated as the model being unavailable,
+     * [com.wangzan101.mika.core.model.keyRejectionOf] only swaps this one key for it and doesn't record it in the pool ledger — the borrowed Gemini provider key pool's
+     * ledger would mark a key that still works for conversation and image generation as exhausted.
      */
     private fun httpFailure(reply: ModelHttp.Reply): Exception = when {
         reply.status == 403 -> (ModelAccessErrors.of(reply.status, reply.body, modelName) as? ModelError.ModelNotAvailable) ?: ModelError.Auth()

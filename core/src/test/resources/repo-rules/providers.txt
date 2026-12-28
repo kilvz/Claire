@@ -1,25 +1,44 @@
+Alibaba Cloud Bailian Token Plan	https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
 Anthropic	https://api.anthropic.com
+Baidu Qianfan	https://qianfan.baidubce.com/v2
+Baseten	https://inference.baseten.co/v1
+Cerebras	https://api.cerebras.ai/v1
+Chutes	https://llm.chutes.ai/v1
 Cloudflare Workers AI	https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1
+Cohere	https://api.cohere.ai/compatibility/v1
+DeepInfra	https://api.deepinfra.com/v1/openai
 DeepSeek	https://api.deepseek.com
+Fireworks AI	https://api.fireworks.ai/inference/v1
 Gemini	https://generativelanguage.googleapis.com
 Groq	https://api.groq.com/openai/v1
+Hyperbolic	https://api.hyperbolic.xyz/v1
 Kimi	https://api.moonshot.cn/v1
 LM Studio	http://127.0.0.1:1234/v1
 MiniMax	https://api.minimax.cn/v1
+MiniMax International	https://api.minimax.io/v1
 Mistral	https://api.mistral.ai/v1
+Moonshot AI	https://api.moonshot.ai/v1
+Nebius Token Factory	https://api.tokenfactory.nebius.com/v1
+NVIDIA NIM	https://integrate.api.nvidia.com/v1
 Ollama	http://127.0.0.1:11434/v1
 OpenAI	https://api.openai.com/v1
-OpenCode Go	https://opencode.ai/zen/go/v1
+OpenCode Go	https://opencode.ai/inference/go/openai/v1
+OpenCode Zen	https://opencode.ai/inference/openai/v1
 OpenRouter	https://openrouter.ai/api/v1
+OrcaRouter	https://api.orcarouter.ai/v1
+Qwen	https://dashscope.aliyuncs.com/compatible-mode/v1
+Requesty	https://router.requesty.ai/v1
+SambaNova	https://api.sambanova.ai/v1
+SiliconFlow	https://api.siliconflow.cn/v1
+StepFun	https://api.stepfun.com/v1
+Tencent Hunyuan	https://tokenhub.tencentmaas.com/v1
+Together AI	https://api.together.xyz/v1
+Token Harbor	https://tokenharbor.ai/v1
+Vercel AI Gateway	https://ai-gateway.vercel.sh/v1
+Volcengine Ark	https://ark.cn-beijing.volces.com/api/v3
+Volcengine Ark Agent Plan	https://ark.cn-beijing.volces.com/api/plan/v3
+Volcengine Ark Coding Plan	https://ark.cn-beijing.volces.com/api/coding/v3
 xAI	https://api.x.ai/v1
-智谱	https://open.bigmodel.cn/api/paas/v4
-智谱 Coding Plan	https://open.bigmodel.cn/api/coding/paas/v4
-火山方舟	https://ark.cn-beijing.volces.com/api/v3
-火山方舟 Coding Plan	https://ark.cn-beijing.volces.com/api/coding/v3
-火山方舟 Agent Plan	https://ark.cn-beijing.volces.com/api/plan/v3
-百度千帆	https://qianfan.baidubce.com/v2
-硅基流动	https://api.siliconflow.cn/v1
-腾讯混元	https://tokenhub.tencentmaas.com/v1
-通义千问	https://dashscope.aliyuncs.com/compatible-mode/v1
-阶跃星辰	https://api.stepfun.com/v1
-阿里云百炼 Token Plan	https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+Z.ai	https://api.z.ai/api/paas/v4
+Zhipu	https://open.bigmodel.cn/api/paas/v4
+Zhipu Coding Plan	https://open.bigmodel.cn/api/coding/paas/v4

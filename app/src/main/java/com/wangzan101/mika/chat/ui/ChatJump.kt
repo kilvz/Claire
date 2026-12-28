@@ -11,7 +11,7 @@ sealed interface ChatTarget {
     /** The file cards of this turn. */
     data class Files(val turnIndex: Int) : ChatTarget
 
-    /** 这一轮的结果卡片。前台汇报有轮次编号时按编号找，生成中的回复可能排在它前面。 */
+    /** The result card of this turn. When the front desk report has a turn number, look it up by number; a reply still being generated may be placed before it. */
     data class Status(val turnIndex: Int, val runId: String? = null) : ChatTarget
 
     /** The start row of a voice call (jumped to from "Call history" on the call page). */

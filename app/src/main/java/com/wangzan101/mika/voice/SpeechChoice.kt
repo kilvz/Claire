@@ -174,7 +174,7 @@ class SpeechSettings(private val prefs: SharedPreferences, private val cipher: K
 
     /**
      * Reads all still-addressable legacy choices without changing the rollback store.
-     * [strict](迁移用)时存着却读不出的密钥算失败;不严格(运行时投影用)时当没有这把密钥,其余照给。
+     * When [strict] (for migration), a stored but unreadable key counts as a failure; when not strict (for runtime projection), treat that key as absent and return the rest.
      */
     internal fun legacySnapshot(strict: Boolean = true): LegacySpeechSnapshot {
         val selected = _choice.value

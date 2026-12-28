@@ -83,8 +83,8 @@ internal data class CallDeviceControls(
 
 /**
  * Returning from any system page reads actual state; it never opts in or starts standby.
- * [onOpenPermission] 不为空时,电话权限、通知权限、电池这类系统权限不在这里开,跳到设置 › 权限那一行(SettingsFocusKey);
- * 来电、待命两个通知渠道被关是 AI 电话自己的事,照旧打开渠道设置。
+ * When [onOpenPermission] is non-null, system permissions such as phone, notification and battery are not enabled here; jump to the Settings › Permissions row (SettingsFocusKey);
+ * The incoming call and standby notification channels being off is the AI phone's own concern; still open channel settings as before.
  */
 @Composable
 internal fun rememberCallDeviceControls(

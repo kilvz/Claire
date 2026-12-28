@@ -4,7 +4,7 @@
 
 **Goal:** Hold-to-talk voice input that works fully offline on any arm64 Android phone after the user downloads (or imports) a hash-verified voice pack, usable as a chosen model, as a backup in `sttFallbacks`, and by Auto when device recognition is unusable.
 
-**Architecture:** A bundled manifest (`assets/voice-models/catalog.json`) is the only trust anchor; packs are fetched file by file from mirror → Mika Release → Hugging Face (pinned commit) or imported, verified, staged and atomically renamed into `filesDir/voice-models/`. Recognition goes through two small interfaces (`OnDeviceSttBackend` / `OnDeviceSttEngine`) with sherpa-onnx as the first backend; a new `SttProtocol.OnDevice` adapter exposes it to the existing voice catalog, failover chain and Auto resolution.
+**Architecture:** A bundled manifest (`assets/voice-models/catalog.json`) is the only trust anchor; packs are fetched file by file from mirror → Claire Release → Hugging Face (pinned commit) or imported, verified, staged and atomically renamed into `filesDir/voice-models/`. Recognition goes through two small interfaces (`OnDeviceSttBackend` / `OnDeviceSttEngine`) with sherpa-onnx as the first backend; a new `SttProtocol.OnDevice` adapter exposes it to the existing voice catalog, failover chain and Auto resolution.
 
 **Tech Stack:** Kotlin, sherpa-onnx v2.0.3 Android AAR (static onnxruntime, arm64-v8a only), OkHttp via `NetProxy`, kotlinx.serialization, JUnit + MockWebServer, instrumentation tests, Python 3 for the publish script.
 
@@ -55,7 +55,7 @@
 - Create: `app/src/main/assets/voice-models/catalog.json` (generated, committed)
 
 **Interfaces:**
-- Produces: `catalog.json` shape `{ "schema": 1, "release": "https://github.com/wangzan101/Mika/releases/download/voice-models-v1/", "packs": [ { id, version, backend, family, displayName, languages, recommendedFor, files: [{name, role, size, sha256}], license: {name, file, attribution}, sources: { upstream } } ] }`. Release asset name is `<packId>--<fileName>`; the license file is one of `files` with role `license`.
+- Produces: `catalog.json` shape `{ "schema": 1, "release": "https://github.com/kilvz/Claire/releases/download/voice-models-v1/", "packs": [ { id, version, backend, family, displayName, languages, recommendedFor, files: [{name, role, size, sha256}], license: {name, file, attribution}, sources: { upstream } } ] }`. Release asset name is `<packId>--<fileName>`; the license file is one of `files` with role `license`.
 - CLI: `publish.py fetch` (download pinned files to a cache dir, verify against HF LFS SHA-256), `publish.py catalog` (write `catalog.json`), `publish.py upload --tag voice-models-v1` (via `gh release create --prerelease` / `gh release upload`; refuses if the tag would be latest).
 
 - [ ] **Step 1: Write failing tests** in `test_publish.py`: `test_asset_name_joins_pack_and_file` (`asset_name("sensevoice-small-int8", "model.int8.onnx") == "sensevoice-small-int8--model.int8.onnx"`), `test_fetch_rejects_hash_mismatch` (raises `HashMismatch` naming the file), `test_catalog_lists_license_as_file` (every pack has a file with `role == "license"`), `test_upload_refuses_latest` (`upload_args(tag)` contains `--prerelease`).

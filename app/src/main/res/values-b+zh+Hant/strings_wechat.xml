@@ -36,7 +36,7 @@
     <string name="wechat_rebind">重新綁定</string>
     <string name="wechat_unbind">解除綁定</string>
     <string name="wechat_unbind_title">解除微信綁定？</string>
-    <string name="wechat_unbind_body">Mika 將停止接收微信新訊息，並刪除儲存在本機的綁定資訊。</string>
+    <string name="wechat_unbind_body">Claire 將停止接收微信新訊息，並刪除儲存在本機的綁定資訊。</string>
     <string name="wechat_capabilities">首版能力</string>
     <string name="wechat_capability_text">私聊文字、圖片與實際任務</string>
     <string name="wechat_capability_replies">Claire 追問、任務結果與通知</string>
@@ -46,5 +46,5 @@
     <string name="wechat_phone_only">手機</string>
     <string name="wechat_later">後續</string>
     <string name="wechat_footer">Claire 不架設中繼伺服器，但需要連網；訊息仍經過微信後端，雲端模型按現有設定連網。Bot 憑證使用 Android 金鑰庫加密，只儲存在本機。</string>
-    <string name="wechat_image_receive_failed">Mika 未能接收圖片，這則訊息未交給任務處理。請檢查網路後重新傳送，每則訊息最多 10 張圖片，每張不超過 10 MiB。</string>
+    <string name="wechat_image_receive_failed">Claire 未能接收圖片，這則訊息未交給任務處理。請檢查網路後重新傳送，每則訊息最多 10 張圖片，每張不超過 10 MiB。</string>
 </resources>

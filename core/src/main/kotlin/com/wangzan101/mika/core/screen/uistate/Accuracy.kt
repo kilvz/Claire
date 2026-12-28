@@ -75,9 +75,9 @@ fun relocate(previous: ElementLocator, before: List<ElementLocator>, after: List
 }
 
 /**
- * 同一个控件(系统认得是同一个节点)只是挪了一小段:没有名字也没有资源 ID 的控件 [relocate] 认不出来
- * (图标按钮、原版数字滚轮),页面打开的动画、内容被顶上去一点就会过期。其余特征都没变、不在列表里
- * (列表项会复用)、挪动不超过 [RELOCATE_MAX_SHIFT] 时还是它。有名字的照旧走 [relocate],那里还核对上下文。
+ * Same control (the system recognizes it as the same node) just moved a little: controls with no name and no resource ID can't be recognized by [relocate]
+ * (icon buttons, stock number wheels) go stale as soon as the page-open animation or content being pushed up a bit happens. All other traits unchanged, not in a list
+ * (list items get reused), and the shift is within [RELOCATE_MAX_SHIFT], it's still the same one. Named ones still go through [relocate], which also checks context.
  */
 fun nudged(previous: ElementLocator, now: ElementLocator, shortSide: Int): Boolean =
     previous.name.isBlank() && previous.resourceId.isNullOrBlank() && !previous.inList && !now.inList &&
@@ -117,16 +117,16 @@ interface TextField {
 }
 
 /**
- * 读回核对前统一写法:去掉所有空白(输入框可能自动给号码分组加空格);全角半角先统一(NFKC),输入法自动转成全角时不算打错。
- * 各条输入通道读回比较都用它(SET_TEXT / 逐键的 [typeAndVerify]、安卓 13+ 输入法通道的一次提交;
- * 动作效果的读回、像人打字的第一段、树外自绘框的屏上核对也走它)。
+ * Normalize before read-back verification: strip all whitespace (input fields may auto-group numbers with spaces); unify full-width/half-width first (NFKC), so an IME auto-converting to full-width isn't counted as a typo.
+ * Every input channel's read-back comparison uses it (SET_TEXT / per-key [typeAndVerify], the Android 13+ IME channel's single commit;
+ * action-effect read-back, the first segment of human-like typing, and on-screen verification of off-tree custom-drawn fields also use it).
  */
 fun normText(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC).filterNot { it.isWhitespace() }
 
-/** 打错了重打之前先清空,最多这么多次,每次读回确认是空的。 */
+/** Clear before retyping after a typo, at most this many times, each time confirming via read-back that it's empty. */
 const val CLEAR_TRIES = 2
 
-/** 尽量清空到读回是空的,最多 [CLEAR_TRIES] 次(有的框会自己带上「¥」,永远清不空)。清的时候读不回了回 false。 */
+/** Try to clear until read-back is empty, at most [CLEAR_TRIES] times (some fields add their own 「¥」 and can never be emptied). Returns false if read-back fails while clearing. */
 private suspend fun clearToEmpty(field: TextField, settle: suspend () -> Unit): Boolean {
     repeat(CLEAR_TRIES) {
         if (!field.write("")) return@repeat
@@ -193,7 +193,7 @@ suspend fun typeAndVerify(
     var wrote = false
     var garbled = false
     repeat(attempts) { attempt ->
-        // 上一次写进去了但字不对(框里还有别的字):先清空再重打。清不空也照旧重打,不能把已经打好的字清掉就走
+        // Last time it was written but the text was wrong (the field has other text): clear first, then retype. Retype even if it can't be cleared; don't wipe already-typed text and just leave
         if (attempt > 0 && garbled && !clearToEmpty(field, settle)) return Verification.UNKNOWN
         val accepted = if (attempt == 0) field.write(text) else field.retry(text)
         if (!accepted) return@repeat

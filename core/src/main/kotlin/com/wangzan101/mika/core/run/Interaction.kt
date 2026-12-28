@@ -4,7 +4,7 @@ package com.wangzan101.mika.core.run
 interface Interaction {
     suspend fun publish(ask: Delivery.Ask): DeliveryState
     fun resolved(askId: String)
-    /** 提问发到机主的消息渠道(不是手机上的卡片):不在手机旁的任务(定时)也能经它问机主。 */
+    /** The question is sent to the owner's message channel (not a card on the phone): tasks away from the phone (scheduled) can also ask the owner through it. */
     val remote: Boolean get() = false
 }
 
@@ -21,7 +21,7 @@ class ChannelInteraction(
     /**The task of asking the question ([RunDeliveryIds]); bringing the back channel can match the question with other information about this task.*/
     private val runKey: String? = null,
     override val remote: Boolean = false,
-    /** 确认类提问在渠道里怎么说(告诉机主回「1」同意);为 null 时原样发。 */
+    /** How a confirmation question is worded in the channel (tells the owner to reply "1" to approve); when null, send as-is. */
     private val confirmText: ((String) -> String)? = null,
 ) : Interaction {
     override suspend fun publish(ask: Delivery.Ask): DeliveryState {

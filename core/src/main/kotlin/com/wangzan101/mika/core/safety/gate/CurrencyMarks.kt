@@ -1,20 +1,20 @@
 package com.wangzan101.mika.core.safety.gate
 
 /**
- * 认「这是一笔钱」的唯一一处:币种符号按 Unicode 的货币符号类认(¥ ￥ $ ＄ € £ ₩ ₹ ₽ ……),不逐个列。
- * 付款闸、金额复核、回答核查、打码都用这里的写法;要多认一种写法改这里,别在各处再写一份 `[¥$]`。
+ * The single place that recognises "this is money": currency symbols are matched by Unicode's currency symbol class (¥ ￥ $ ＄ € £ ₩ ₹ ₽ ...), not listed one by one.
+ * The payment gate, amount review, answer check and redaction all use this definition; to recognise another form, change it here instead of writing another `[¥$]` elsewhere.
  */
 object CurrencyMarks {
-    /** 正则里的一个币种符号(可以放进字符类)。 */
+    /** One currency symbol for regexes (usable inside a character class). */
     const val SYMBOL = "\\p{Sc}"
 
     /**
-     * 带币种的金额:符号在前(¥39.90、$ 5)、符号在后(39,90 € 里的「90 €」、5₽),或数后面跟「元」。
-     * 符号后面还跟着数时它是后一个数的(「×3 ¥25」是 25,不是 3)。
-     * 数在第 1 组或第 2 组,用 [value] 取。
+     * An amount with a currency: symbol first (¥39.90, $ 5), symbol after (the "90 €" in 39,90 €, 5₽), or a number followed by the Chinese yuan character.
+     * When a number follows the symbol, the symbol belongs to that later number ("×3 ¥25" is 25, not 3).
+     * The number is in group 1 or group 2; get it with [value].
      */
     val AMOUNT = Regex("$SYMBOL\\s*(\\d+(?:\\.\\d+)?)|(\\d+(?:\\.\\d+)?)\\s*(?:$SYMBOL(?!\\s*\\d)|元)")
 
-    /** [AMOUNT] 的一次命中里的数。 */
+    /** The number from one [AMOUNT] match. */
     fun value(m: MatchResult): String = m.groupValues[1].ifEmpty { m.groupValues[2] }
 }

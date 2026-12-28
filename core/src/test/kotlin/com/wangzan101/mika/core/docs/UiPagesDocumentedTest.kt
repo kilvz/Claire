@@ -71,9 +71,9 @@ class UiPagesDocumentedTest {
 
         /** 文档里不写类名、用这个说法指它的页面。 */
         private val NAMED = mapOf(
-            "RealtimeVoice" to "实时语音",
-            "MiniAppImportActivity" to "小应用",
-            "MikaAssistActivity" to "默认数字助理",
+            "RealtimeVoice" to "real-time voice",
+            "MiniAppImportActivity" to "mini app",
+            "MikaAssistActivity" to "default digital assistant",
         )
 
         /** 不画界面的入口:转个手就结束,没有可写的页面。 */

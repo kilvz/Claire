@@ -11,7 +11,7 @@ object DeskBoard {
         listOfNotNull("- task_id ${view.taskId}", view.title, state, progress(view), need(view.need)).joinToString(" · ")
     }
 
-    /** 等用户的那件事原文照列(问题、要接手做的、要先办的前提;带选项时连选项)。 */
+    /** The thing waiting on the user, listed verbatim (question, what to take over, prerequisites to handle first; options included when present). */
     private fun need(need: DeskNeed?): String? {
         val prompt = need?.prompt ?: return null
         val options = need.options?.takeIf { it.isNotEmpty() }?.joinToString(" | ", " (options: ", ")").orEmpty()
@@ -19,8 +19,8 @@ object DeskBoard {
     }
 
     /**
-     * 在做、要你处理的列出走过的每一步(旧的在前,一步不丢);其余状态只列当前一句。
-     * 任务板是每次请求末尾的附注、不进对话历史,所以每次都给全程,不按「上次看到哪」只给新的。
+     * For running and needs-you tasks, list every step taken so far (oldest first, no step dropped); other states list only the current line.
+     * The task board is a note appended at the end of each request and does not enter conversation history, so give the full history every time rather than only what is new since "last seen".
      */
     private fun progress(view: DeskTaskView): String? = when (view.state) {
         DeskTaskPhase.Running, DeskTaskPhase.NeedsYou -> view.steps.takeIf { it.isNotEmpty() }?.joinToString(" → ") { it.text } ?: view.line

@@ -10,15 +10,15 @@ import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
 import com.wangzan101.mika.cap.phone.shell.SystemIntents
 
 /**
- * 自动协助的结果:[Done] 做完或不用做;[Stopped] 用户离开了设置或无障碍断了,没去点;[Failed] 点到一半没找到要点的地方;
- * [NeedsComputer] 系统里没有无线调试:开发者选项和 USB 调试已经打开,剩下的要用电脑运行一次启动命令。
+ * Result of automatic assistance: [Done] finished or nothing to do; [Stopped] the user left settings or accessibility disconnected, nothing was tapped; [Failed] tapped halfway but couldn't find where to tap;
+ * [NeedsComputer] no wireless debugging in the system: developer options and USB debugging are already on, the rest needs a computer to run the start command once.
  */
 internal enum class AssistOutcome { Done, Stopped, Failed, NeedsComputer }
 
 /**
  *The user clicks on automatic assistance once: the developer options, USB debugging and pairing windows are opened for the user, and the confirmation that the system pops up is still by the user.。
- * 系统里没有无线调试时开完 USB 调试就停([AssistOutcome.NeedsComputer]),引导页换成用电脑启动。
- * 中途没成([AssistOutcome.Failed])或要用电脑时,如果还停在系统设置里,就把 Mika 叫回前台。
+ * When the system has no wireless debugging, stop after turning on USB debugging ([AssistOutcome.NeedsComputer]); the guide page switches to starting with a computer.
+ * If it fails midway ([AssistOutcome.Failed]) or a computer is needed, and we are still in system settings, bring Claire back to the foreground.
  */
 internal suspend fun runAssistedDeveloperSetup(
     phone: PhoneServices,
@@ -71,7 +71,7 @@ private suspend fun assist(
             from = service
         }
         if (!needsPairing()) return AssistOutcome.Done
-        // 没有无线调试的系统:配对这条路走不通,剩下的交给电脑
+        // Systems without wireless debugging: pairing is a dead end, the rest is left to a computer
         if (DeveloperSettings.wirelessDebuggingMissing(resolver)) return AssistOutcome.NeedsComputer
         if (!canContinue(from)) return AssistOutcome.Stopped
         if (!openSetupSettings(from, DeveloperSettings.wirelessDebuggingPage())) return AssistOutcome.Failed

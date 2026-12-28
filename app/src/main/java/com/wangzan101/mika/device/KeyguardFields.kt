@@ -23,7 +23,7 @@ internal object KeyguardFields {
         }
     }
 
-    /** 控件的文字或描述是一位数字(可带字母注音,如「2 ABC」)时返回这位数字,用来认数字键盘的键。键上按本地写法写的数字(٢、۲)也认,返回的一律是 ASCII 数字。 */
+    /** Returns the digit when a control's text or description is a single digit (optionally with letter labels, e.g. "2 ABC"), used to recognise numeric keypad keys. Digits written in local scripts (٢, ۲) are also recognised; the returned digit is always ASCII. */
     fun digitKey(text: String?, description: String?): Char? =
         listOfNotNull(text, description).firstNotNullOfOrNull { s ->
             s.trim().digitsToAscii().takeIf { it.isNotEmpty() && it[0] in '0'..'9' && (it.length == 1 || !it[1].isLetterOrDigit()) }?.get(0)

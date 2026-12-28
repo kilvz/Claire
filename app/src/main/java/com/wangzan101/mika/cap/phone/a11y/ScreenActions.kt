@@ -37,7 +37,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         val clear = screen.clearOfKeyboard(rect)
         val spot = (clear ?: rect).let { it.centerX() to it.centerY() }
         val touchFallback: suspend (EventClock) -> GestureDelivery = { clock ->
-            // 键盘可能是点了之后才弹的,补点前再看一次;整个被盖住就不补,免得打到键上
+            // The keyboard may only pop up after the tap, so check again before the retry; if fully covered, skip the retry to avoid hitting a key
             screen.clearOfKeyboard(rect)?.let { clock.mark(); touchIn(it) } ?: GestureDelivery.BLOCKED
         }
         if (target == null) {
@@ -83,8 +83,8 @@ internal class ScreenActions(private val screen: AndroidScreen) {
             if (at == null) return@withContext COVERED
             return@withContext screen.verified(relocatedTo = relocatedTo, spot = spot) { screen.holdAt(at, holdMs) }
         }
-        // 控件说接下了长按、画面却没动(有的 App 自己认按住手势,长按动作返回成功但什么都不开):原地补按住一次。
-        // 菜单开了画面就变了,不会补,也就不会把刚开的菜单点掉
+        // The widget claims it took the long press but the screen didn't change (some apps handle press-and-hold themselves, the long-press action returns success but opens nothing): hold again in place once.
+        // If the menu opened, the screen changed, so no retry happens and the just-opened menu won't be tapped away
         screen.verified(
             relocatedTo = relocatedTo,
             fallback = { clock -> if (at == null || screen.underKeyboard(at.first, at.second)) GestureDelivery.BLOCKED else { clock.mark(); screen.holdAt(at, holdMs) } },
@@ -124,8 +124,8 @@ internal class ScreenActions(private val screen: AndroidScreen) {
     }
 
     /**
-     * 几根手指一起动的手势只下发、不等界面也不核对:给实时操控的虚拟屏(它的动作都是直接注入,见 SkydiveStage)。
-     * 路径的限制和下发方式同 [gesture]。
+     * Multi-finger gestures are only dispatched, without waiting for the UI or verifying: for the real-time controlled virtual screen (its actions are injected directly, see SkydiveStage).
+     * Path limits and dispatch method are the same as [gesture].
      */
     suspend fun multiFingerNow(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
@@ -137,7 +137,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
     private fun validPaths(paths: List<List<Pair<Int, Int>>>): Boolean =
         paths.isNotEmpty() && paths.size <= 2 && paths.none { it.size < 2 || it.size > 32 }
 
-    /** 一次无障碍手势里几根手指各走各的路径。 */
+    /** Several fingers each follow their own path in one accessibility gesture. */
     private suspend fun multiFinger(paths: List<List<Pair<Int, Int>>>, durationMs: Long): GestureDelivery {
         val valid = screen.gestureTarget(*paths.map { it.first() }.toTypedArray())
         delay(screen.pacing.approach())
@@ -202,9 +202,9 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         }
     }
 
-    /** back 注入没生效时,点屏上可见的返回控件。认不到返回控件就返回未发出。 */
+    /** When back injection has no effect, tap the visible back control on screen. If no back control is recognized, return not sent. */
     internal suspend fun tapBackControl(clock: EventClock): GestureDelivery {
-        // App 的界面跟系统语言排:从右往左的语言里返回键在右上角
+        // App UI follows the system language: in right-to-left languages the back key is at the top right
         val rtl = android.text.TextUtils.getLayoutDirectionFromLocale(java.util.Locale.getDefault()) == android.view.View.LAYOUT_DIRECTION_RTL
         val c = BackAffordance.find(screen.peek().elements, screen.screenWidth, screen.screenHeight, rtl) ?: return GestureDelivery.NOT_SENT
         clock.mark()
@@ -216,7 +216,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         screen.verified { screen.injectKey(keyCode).delivery() }
     }
 
-    /** 内置助手现在只会按住 Ctrl。 */
+    /** The built-in assistant currently only holds Ctrl. */
     suspend fun pressChord(modifiers: Set<com.wangzan101.mika.core.screen.uistate.KeyModifier>, keyCode: Int): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
         if (modifiers != setOf(com.wangzan101.mika.core.screen.uistate.KeyModifier.Control)) return@withContext ActionResult.Failed(com.wangzan101.mika.core.screen.uistate.CHORD_UNSUPPORTED)
@@ -227,7 +227,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         screen.touch(screen.pacing.within(rect.left, rect.top, rect.right, rect.bottom))
 
     private companion object {
-        /** 要触摸的地方在输入法下面:什么都没点,让模型先收起键盘、重读画面。 */
+        /** The spot to touch is under the IME: nothing was tapped; let the model hide the keyboard first and re-read the screen. */
         val COVERED = ActionResult.Failed("keyboard_covered", "Hide the keyboard (e.g. press Back) and read the screen again before tapping.")
     }
 }

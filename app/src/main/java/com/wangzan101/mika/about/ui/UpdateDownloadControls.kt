@@ -111,7 +111,7 @@ internal fun UpdateDownloadControls(release: ReleaseInfo) {
     }
 
     val autoOn by app.automaticUpdates.enabled.collectAsState()
-    // 删过这一版的下载就不会再自己下,不再说「连上 Wi-Fi 会自动下载」
+    // If this version's download was deleted, it won't auto-download again; no more "will auto-download on Wi-Fi"
     val autoOnWifi = remember(autoOn, state, refresh) { app.automaticUpdates.willFetch(release) }
     UpdateDownloadActions(state, busy, error, size = release.apkSize, autoOnWifi = autoOnWifi,
         onDownload = { run { withContext(Dispatchers.IO) { updater.download(release) } } },
@@ -139,9 +139,9 @@ internal fun UpdateDownloadActions(
     onDownload: () -> Unit,
     onInstall: () -> Unit,
     onCancel: () -> Unit,
-    /** 安装包大小(字节),写在「下载更新」上;不知道就不写。 */
+    /** APK size in bytes, shown on "Download update"; omit if unknown. */
     size: Long? = null,
-    /** 自动更新开着:还没下时提示连上 Wi-Fi 会自己下。 */
+    /** Auto-update is on: before downloading, hint that it will download on Wi-Fi. */
     autoOnWifi: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -160,7 +160,7 @@ internal fun UpdateDownloadActions(
         MikaButton(text, if (state.phase == DownloadPhase.Ready) onInstall else onDownload,
             Modifier.fillMaxWidth().padding(top = 14.dp), enabled = !busy)
     }
-    // 下到一半可以删掉(一行灰字,不和进度抢);下好了就只剩「安装更新」和弹窗的「以后再说」
+    // Mid-download it can be deleted (a grey line, not competing with progress); once done, only "Install update" and the dialog's "Later" remain
     if (active) {
         Text(
             stringResource(R.string.about_update_cancel),
@@ -181,7 +181,7 @@ internal fun UpdateDownloadActions(
     }
 }
 
-/** 下载中:按钮本身当进度条,浅灰底上一段深一点的灰往右长。 */
+/** Downloading: the button itself acts as the progress bar, a darker grey growing rightward on a light grey track. */
 @Composable
 private fun DownloadProgress(percent: Int?) {
     val c = MikaTheme.colors

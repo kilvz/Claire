@@ -19,10 +19,10 @@ import java.net.UnknownHostException
 import java.util.Base64
 
 /**
- * 「提交任务 → 轮询 → 拿下载地址」这一类视频接口的共同流程;各家只写怎么提交、怎么读任务号、怎么查、怎么读状态。
+ * Common flow for video APIs of the "submit task → poll → get download URL" kind; each provider only implements how to submit, read the job id, poll and read the status.
  *
- * 计费安全和 [ArkSeedanceModel] 一样:提交不自动重发(连接失败不重试);请求发出后连接断了抛 [VideoModelError.Unconfirmed];
- * 轮询有总时限,偶发的网络 / 5xx / 限流容忍几次。这几家的文档都没有取消任务的接口,本地放弃时任务在服务商那边照样跑完。
+ * Billing safety is the same as [ArkSeedanceModel]: submission is never auto-resent (no retry on connection failure); if the connection drops after the request is sent, throw [VideoModelError.Unconfirmed];
+ * Polling has an overall deadline and tolerates a few occasional network / 5xx / rate-limit errors. None of these providers document a cancel-task API, so when we give up locally the task still runs to completion on the provider side.
  */
 abstract class AsyncVideoModel(
     protected val endpoint: VideoEndpoint,
@@ -35,29 +35,29 @@ abstract class AsyncVideoModel(
     protected val json = Json { ignoreUnknownKeys = true }
     private val submitHttp = endpoint.http.newBuilder().retryOnConnectionFailure(false).build()
 
-    /** 轮询读到的一步。 */
+    /** One step read from polling. */
     sealed interface Poll {
         data class Done(val url: String) : Poll
         data class Failed(val reason: String) : Poll
         data class Waiting(val stage: VideoJobStage?) : Poll
     }
 
-    /** 提交请求;[key] 已经取好。 */
+    /** Submit request; [key] is already resolved. */
     protected abstract fun submitRequest(request: VideoRequest, key: String): Request
 
-    /** 从提交的回复里读任务号。 */
+    /** Read the job id from the submit response. */
     protected abstract fun jobIdOf(body: JsonObject): String?
 
-    /** 查一次任务的请求。 */
+    /** Request to poll the task once. */
     protected abstract fun pollRequest(jobId: String, key: String): Request
 
-    /** 读查询结果;成功后要再查一步才有地址的(MiniMax 的文件)在 [resolve] 里做。 */
+    /** Read the poll result; providers that need one more lookup after success to get the URL (MiniMax files) do it in [resolve]. */
     protected abstract fun pollOf(body: JsonObject): Poll
 
-    /** 成功后把服务商给的结果变成能下载的地址;多数家就是它本身。 */
+    /** After success, turn the provider's result into a downloadable URL; for most providers it is the URL itself. */
     protected open suspend fun resolve(done: String, key: String): String = done
 
-    /** 回复是 200 但服务商在 body 里报错(MiniMax 的 base_resp):返回错误原因,没有为 null。 */
+    /** Response is 200 but the provider reports an error in the body (MiniMax's base_resp): return the error reason, or null if none. */
     protected open fun bodyError(body: JsonObject): String? = null
 
     override suspend fun generate(request: VideoRequest, onProgress: suspend (VideoJobStage) -> Unit): VideoOutput {
@@ -128,7 +128,7 @@ abstract class AsyncVideoModel(
     private fun parse(body: String): JsonObject =
         runCatching { json.parseToJsonElement(body).jsonObject }.getOrElse { throw VideoModelError.BadResponse("bad response") }
 
-    // ---- 各家共用的小工具 ----
+    // ---- Shared helpers for all providers ----
 
     protected fun post(url: String, key: String, body: JsonObject, extra: Map<String, String> = emptyMap()): Request =
         Request.Builder().url(url).apply { extra.forEach { (k, v) -> header(k, v) } }
@@ -148,7 +148,7 @@ abstract class AsyncVideoModel(
         private fun ModelError.transient(): Boolean =
             this is ModelError.Network || this is ModelError.RateLimited || (this is ModelError.Server && status >= 500)
 
-        /** 沿 [path] 往下取字符串;数组取第一个。 */
+        /** Walk down [path] to get a string; for arrays take the first element. */
         internal fun JsonElement?.at(vararg path: String): String? {
             var cur: JsonElement? = this
             for (p in path) {
@@ -159,7 +159,7 @@ abstract class AsyncVideoModel(
             return (cur as? JsonPrimitive)?.contentOrNull
         }
 
-        /** 地址的 scheme + host(+ 端口),各家任务接口挂在根上、不在兼容地址的路径下。 */
+        /** scheme + host (+ port) of the address; each provider's task API hangs off the root, not under the compatible address's path. */
         internal fun origin(baseUrl: String): String {
             val u = baseUrl.trim().toHttpUrlOrNull() ?: return baseUrl.trimEnd('/')
             return u.newBuilder().encodedPath("/").query(null).build().toString().trimEnd('/')

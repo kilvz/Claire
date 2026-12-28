@@ -130,4 +130,5 @@
         <item quantity="one">%1$d achquch qoshush</item>
         <item quantity="other">%1$d achquch qoshush</item>
     </plurals>
+    <string name="model_example_opencode">Mesilen deepseek-v4.1-flash</string>
 </resources>

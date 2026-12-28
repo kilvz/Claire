@@ -45,9 +45,9 @@ import kotlinx.coroutines.launch
  * made. When applying the result, identities are computed from this batch's events (titles still present) and then topics are linked; after
  * that titles and bodies are cleared as usual.
  *
- * 开关和存着的东西:[on] 是总开关;开着就把通知原文记进日志(任务里可以问通知,见 [notices])、做各级归纳。
- * 关掉只是不再收、不再发,并把通知原文删掉;已经归纳出的(话题、联系人、分段归纳的句子、各级归纳)由 [clearAll] 一起清,
- * 或到期删。所以清除、到期这几条路在开关关着时也照做,不能假定「关着就什么都没存」。
+ * Switch and stored data: [on] is the master switch; when on, notification text is recorded in the journal (tasks can ask about notifications, see [notices]) and digests at every level are made.
+ * Turning it off only stops collecting and sending, and deletes the notification text; what was already digested (topics, contacts, sentences from span digests, digests at every level) is cleared together by [clearAll],
+ * or deleted on expiry. So clearing and expiry still run when the switch is off; do not assume "off means nothing is stored".
  */
 internal class LearnRunner(
     internal val hooks: TriageHooks,
@@ -56,8 +56,8 @@ internal class LearnRunner(
     internal val budgetLimit: () -> Long,
     internal val language: () -> String,
     /**
-     * 这个 App 现在能不能归纳:勾选了、没在「应用访问」里禁用。只用来决定收不收、发不发;
-     * 不拿它去删存着的东西(名单读不出来时每个 App 都「不够格」,那不是用户取消的)——删由 [forgetApps] 点名来做。
+     * Whether this app can be digested right now: selected, and not disabled in "App access". Only used to decide whether to collect and send;
+     * not used to delete stored data (when the list can't be read every app is "ineligible", which is not the user cancelling) - deletion is done by naming apps in [forgetApps].
      */
     internal val eligible: (String) -> Boolean,
     /** The request slot shared with the decision pass (only one background request at a time); if not given, this gets its own. */
@@ -106,8 +106,8 @@ internal class LearnRunner(
     /** How many times each day's daily digest has been tried in this process (so an unreadable reply is not retried forever). */
     internal val dayTries = HashMap<Long, Int>()
     /**
-     * 「到现在为止」的那一份(自动做的)在这个进程里失败过几次,另记:不能算进 [dayTries]——
-     * 不然今天自动做的几次都读不懂,明天该做今天完整的那一份时就不试了,后面的日子也跟着等在它后面。
+     * How many times the "so far" (automatic) one has failed in this process, tracked separately: it must not count toward [dayTries] -
+     * otherwise if today's automatic tries were all unreadable, tomorrow's full digest for today would not be tried, and later days would wait behind it.
      */
     internal val partialTries = HashMap<Long, Int>()
     /** Which week (month) the weekly (monthly) digest being made belongs to (null when none); it also occupies [inFlight]. */
@@ -119,7 +119,7 @@ internal class LearnRunner(
     internal val mutable = MutableStateFlow(LearnState())
     val state: StateFlow<LearnState> = mutable.asStateFlow()
     internal val contactsFlow = MutableStateFlow<List<ObservedContact>>(emptyList())
-    /** 联系人现在的样子(诊断页用);还没读出来、或读不出来时是空的。 */
+    /** Contacts as they are now (for the diagnostics page); empty when not yet read or unreadable. */
     val contacts: StateFlow<List<ObservedContact>> = contactsFlow.asStateFlow()
 
     internal var host: CoroutineScope? = null
@@ -158,7 +158,7 @@ internal class LearnRunner(
                 notesApp = null
                 dayInFlight = null
                 spanInFlight = null
-                // 不再看守(关闭 Mika):日志里没存的存上
+                // No longer watching (Claire off): save what is not yet in the journal
                 if (on()) saveJournal()
                 buffer.abort()
                 publish(if (on()) LearnStatus.Paused else LearnStatus.Off)
@@ -177,7 +177,7 @@ internal class LearnRunner(
      */
     fun capture(record: NoticeRecord, newMessages: List<NoticeMessage> = emptyList()) {
         if (!on() || consent() == null || !eligible(record.packageName)) return
-        // 通知日志只收归纳收的那些
+        // The notification journal only keeps what summarization keeps
         record(record)
         if (buffer.capture(record, newMessages)) bump(record.packageName) { it.copy(captured = it.captured + 1) }
     }
@@ -240,10 +240,10 @@ internal class LearnRunner(
     }
 
     /**
-     * 这几个 App 不再归纳了(用户取消勾选,或在「应用访问」里禁用):它们存着的通知原文、分段归纳的句子,
-     * 和各级归纳里依据过它们的句子去掉;话题和联系人不动。总开关关着时也照做。
-     * 点名删,不按「现在不够格的都删」:读哪些 App 的名单读不出来时,没有一个 App 够格,那样会把攒下的全删光。
-     * 归纳那份这时读不出来的,记下来,读得出来时补做。要在串行协程上调。
+     * These apps are no longer summarized (user unchecked them, or disabled them in "App access"): the raw notification text they stored, the sentences from segmented summarization,
+     * and the sentences in digests at every level that relied on them are removed; topics and contacts are left alone. Done even when the master switch is off.
+     * Delete by name, not "delete everything that is not eligible now": when the list of which apps to read cannot be read, no app is eligible, and that would wipe everything accumulated.
+     * If the digest file cannot be read right now, record it and do it later when it can be read. Must be called on the serial coroutine.
      */
     fun forgetApps(packages: Set<String>) {
         if (packages.isNotEmpty()) {
@@ -254,22 +254,22 @@ internal class LearnRunner(
         poke()
     }
 
-    /** 开关、同意、不归纳的 App 变了:不再收的 App 的事件去掉,在发的请求该停的停,重新看一遍。要在串行协程上调。 */
+    /** The switch, consent, or the apps not to summarize changed: drop events of apps no longer collected, stop in-flight requests that should stop, and re-evaluate. Must be called on the serial coroutine. */
     fun poke() {
         val sending = buffer.sending().firstOrNull()?.packageName
         if (sending != null && (!on() || !eligible(sending))) stopRequest()
         notesApp?.let { if (!on() || !eligible(it)) stopRequest() }
         if ((dayInFlight != null || spanInFlight != null) && !on()) stopRequest()
         buffer.purge(eligible)
-        // 通知原文:总开关关了就整份删掉。已经归纳出的句子和各级归纳不在这里删;
-        // 某个 App 不再归纳时它存着的东西由 forgetApps 点名去掉,这里不按够不够格去删
+        // Raw notifications: when the master switch is off, delete the whole thing. Already summarized sentences and digests at every level are not deleted here;
+        // when an app is no longer summarized, what it stored is removed by name in forgetApps; nothing is deleted here based on eligibility
         if (!on()) dropJournal()
         if (host != null) evaluate() else publish(if (on()) LearnStatus.Paused else LearnStatus.Off)
     }
 
     /**
-     * 关掉主动能力:请求取消,没处理完的事件、通知原文和计数清掉。已经归纳出的(话题、联系人、句子、各级归纳)
-     * 由 [clearAll] 清。
+     * Turn off proactive capability: cancel requests, clear unprocessed events, raw notifications and counts. What has already been summarized (topics, contacts, sentences, digests at every level)
+     * is cleared by [clearAll].
      */
     fun clear() {
         stopRequest()
@@ -286,11 +286,11 @@ internal class LearnRunner(
         /** A recorded "wipe all": the whole thing could not be deleted (cannot save, the file cannot be deleted either); once readable, clear everything inside it. */
         internal const val MARK_ALL = ":all"
         // [PURGE_SENSITIVE]、[MARK_TOPIC]、[MARK_CONTACT]、[MARK_MERGE]、[MARK_NOTE]、[MARK_DAY]、[MARK_WEEK]、[MARK_MONTH]
-        // 现在没有哪条路会再记:是以前「Mika 知道了什么」页上的删除、合并留下的,只在读出旧版本记着、还没落盘的那些时
-        // 照着补做(见 purgeTopics、purgeContacts、applyDigestPurges)。不以冒号开头的都是包名(包名里不会有冒号)。
-        /** 「删掉敏感类」。 */
+        // No path records these any more: they were left by deletes and merges on the old "What Claire knows" page, and are only replayed when reading old-version records not yet flushed to disk
+        // (see purgeTopics, purgeContacts, applyDigestPurges). Anything not starting with a colon is a package name (package names contain no colon).
+        /** "Delete the sensitive category". */
         internal const val PURGE_SENSITIVE = ":sensitive"
-        /** 单删:后面跟着编号(话题、联系人、一句分段归纳)或纪元日(某天、某周、某个月的归纳的起头那天)。 */
+        /** Single delete: followed by an id (topic, contact, one segmented sentence) or an epoch day (the starting day of a day, week or month digest). */
         internal const val MARK_TOPIC = ":topic:"
         internal const val MARK_CONTACT = ":contact:"
         /** On the raw notification journal: the entries of a notification key for one burst. Followed by the key's hash, [KEY_SINCE], and since when (ms). */

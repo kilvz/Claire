@@ -25,7 +25,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.min
 
-/** 连接出错后的重连等待:1 秒起翻倍,四个渠道统一封顶 [MAX_MS];连上就从头算。 */
+/** Reconnect wait after a connection error: doubles from 1 second, capped at [MAX_MS] for all four channels; resets on connect. */
 class ChannelBackoff(private val initialMs: Long = 1_000L, private val maxMs: Long = MAX_MS) {
     private var next = initialMs
     fun reset() { next = initialMs }
@@ -37,28 +37,28 @@ class ChannelBackoff(private val initialMs: Long = 1_000L, private val maxMs: Lo
 }
 
 /**
- * 远程渠道长连接(长轮询或 WebSocket)的共用运行时:登记网关、保活服务启停、网络切换重连、
- * 出错退避、凭证作废转「需要重新绑定」、连接状态都在这里,四个渠道只交出各自的「跑一轮会话」。
+ * Shared runtime for remote channel long connections (long polling or WebSocket): gateway registration, keep-alive service start/stop, reconnect on network switch,
+ * error backoff, credential revocation turning into "needs rebinding", and connection state all live here; the four channels only supply their own "run one session".
  *
- * - [runSession]:跑一轮。长轮询是取一次更新;WebSocket 是一整个会话,服务端要求重连时正常返回。
- *   连上(或这一轮取成功)时调 `connected()`。抛异常按失败退避重连;凭证被拒([isRevoked])时停下等重新绑定。
- * - [sessionRestartMs]:会话正常结束后隔多久再连(WebSocket 用,长轮询为 0)。
+ * - [runSession]: run one round. Long polling fetches one update; WebSocket is a whole session, returning normally when the server asks to reconnect.
+ *   Call `connected()` when connected (or this round succeeded). Throwing retries with failure backoff; when credentials are rejected ([isRevoked]) it stops and waits for rebinding.
+ * - [sessionRestartMs]: how long to wait before reconnecting after a session ends normally (used by WebSocket; 0 for long polling).
  */
 abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRuntime {
     protected val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     protected val owners = MemoryOwnerIdentity()
     protected val app get() = context.applicationContext as MikaApp
-    /** 网关认的身份:私聊看绑定的主人;群里那一轮看群聊开关(见 [ChannelGroups])。 */
+    /** Identity the gateway recognises: private chat checks the bound owner; group rounds check the group switch (see [ChannelGroups]). */
     private val identity = object : OwnerIdentity {
         override fun isOwner(peer: ChannelPeer) =
             if (peer.group != null) groups?.accepts(peer) == true else owners.isOwner(peer)
     }
     private val taskGateway by lazy { channelTaskGateway(context, identity) { channel } }
 
-    /** 群聊、服务器频道里 @Mika 的开关和身份判定;不支持群聊的渠道为 null。 */
+    /** Switch and identity check for @Claire in group chats and server channels; null for channels without group support. */
     protected open val groups: ChannelGroups? = null
 
-    /** 群聊开关;不支持群聊的渠道一直是全关。 */
+    /** Group chat switch; always all-off for channels without group support. */
     val groupPolicy: StateFlow<ChannelGroupPolicy> by lazy { groups?.policy ?: MutableStateFlow(ChannelGroupPolicy()).asStateFlow() }
 
     override fun allowsPhoneTasks(peer: ChannelPeer): Boolean = groups?.allowsPhoneTasks(peer) ?: (peer.group == null)
@@ -66,8 +66,8 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
     override fun isOwnerSender(peer: ChannelPeer): Boolean = groups?.isOwner(peer) ?: (peer.group == null)
 
     /**
-     * 改群聊开关。收不收群消息变了时重连一次:Discord 的网关意图、Slack 的 @ 事件是连上时定的。
-     * 只重连正在监听的会话,用户的接收开关不动。
+     * Change the group chat switch. Reconnect once when whether group messages are received changes: Discord's gateway intents and Slack's @ events are fixed at connect time.
+     * Only reconnects sessions that are listening; the user's receive switch is untouched.
      */
     fun setGroupPolicy(policy: ChannelGroupPolicy) {
         val groups = groups ?: return
@@ -89,29 +89,29 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
     protected abstract val tag: String
     protected open val sessionRestartMs: Long = 0L
 
-    /** 有绑定的账号。 */
+    /** Has a bound account. */
     protected abstract fun isBound(): Boolean
-    /** 已绑定且用户打开了接收。 */
+    /** Bound and the user has turned on receiving. */
     protected abstract fun isEnabled(): Boolean
     protected abstract fun saveEnabled(enabled: Boolean)
-    /** 已绑定主人的 peer,登记给网关的主人身份。 */
+    /** Peer of the bound owner, registered as the gateway's owner identity. */
     protected abstract fun ownerPeer(): ChannelPeer?
-    /** 默认:已绑定且打开接收时,发给主人的私聊就是 [ownerPeer]。会话要另记线程的渠道自己覆盖。 */
+    /** Default: when bound and receiving is on, the private chat to the owner is [ownerPeer]. Channels that must track a thread per session override this. */
     override fun ownerDeliveryPeer(): ChannelPeer? = if (isBound() && isEnabled()) ownerPeer() else null
-    /** 清掉绑定(解绑时调)。 */
+    /** Clear the binding (called on unbind). */
     protected abstract fun clearBinding()
     protected abstract suspend fun runSession(connected: () -> Unit)
-    /** 凭证被拒(撤销、作废):按各渠道接口异常自报的分类([ChannelFailure.CredentialRejected])判断,四个渠道同一个口径。 */
+    /** Credentials rejected (revoked, invalidated): judged by the classification each channel's API exception reports ([ChannelFailure.CredentialRejected]), same rule for all four channels. */
     protected open fun isRevoked(e: Exception): Boolean = channelFailureOf(e) == ChannelFailure.CredentialRejected
     protected open suspend fun onSessionFailure(e: Exception) {}
     protected open fun failureMessage(e: Exception): String = e.message ?: e::class.simpleName.orEmpty()
-    /** 每次(重新)开始监听前调,渠道在这里清掉上一轮的续接状态。 */
+    /** Called before each (re)start of monitoring; channels clear the previous round's resume state here. */
     protected open fun onMonitorStart() {}
 
-    /** 任务正在等的提问,给渠道的收件规则用。 */
+    /** The question the task is waiting on, for the channel's receive rules. */
     protected fun activeAsk(threadId: String): Delivery.Ask? = app.taskState.asking(threadId)?.activeAsk
 
-    /** 收件规则要回给主人的提示走发件箱,和任务结果同一条重试路径。 */
+    /** Notices the receive rules send back to the owner go through the outbox, the same retry path as task results. */
     protected suspend fun reportNotice(peer: ChannelPeer, notice: Delivery.Notice) {
         app.outbox.deliver(channel, peer, notice)
     }
@@ -138,14 +138,14 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
         monitor = null
         registration?.close()
         registration = null
-        // 凭证失效时已改成「需要重新绑定」;服务随后销毁再调到这里,别把它盖回「已关闭」
+        // On credential invalidation this was already set to "needs rebinding"; the service is destroyed afterwards and calls here, don't overwrite it back to "off"
         setState(if (!isBound() || state.value == ChannelConnectionState.NeedsBinding)
             ChannelConnectionState.NeedsBinding else ChannelConnectionState.Off)
     }
 
     @Synchronized override fun ensureRunning() {
         if (!isBound() || !isEnabled()) return
-        // 已经连着就别再拉一遍:回前台每次都会走到这里,别把已连接的状态打回「正在连接」
+        // Don't start again if already connected: returning to the foreground always lands here, don't push a connected state back to "connecting"
         if (monitor?.isActive == true && registration != null) return
         context.startChannelService(service) { setState(ChannelConnectionState.Failed(it.message ?: it::class.simpleName.orEmpty())) }
     }
@@ -167,7 +167,7 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
         setState(ChannelConnectionState.NeedsBinding)
     }
 
-    /** 网络换了、换了账号:正在监听就丢掉当前连接马上重连。 */
+    /** Network changed or account switched: if listening, drop the current connection and reconnect immediately. */
     @Synchronized protected fun restartMonitor() {
         if (!isEnabled() || monitor?.isActive != true) return
         monitor?.cancel()
@@ -196,7 +196,7 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
                 throw e
             } catch (e: Exception) {
                 if (isRevoked(e)) {
-                    // 凭证被撤销、作废:重试不会好。关掉接收、改成「需要重新绑定」、停掉保活服务
+                    // Credentials revoked or invalidated: retrying won't help. Turn off receiving, switch to 「needs rebinding」, stop the keep-alive service
                     MikaLog.w(tag, "Credentials rejected: ${e.message}")
                     saveEnabled(false)
                     setState(ChannelConnectionState.NeedsBinding)

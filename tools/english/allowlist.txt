@@ -92,3 +92,8 @@ core/src/main/kotlin/com/wangzan101/mika/core/learn/knowledge/AppCandidates.kt
 core/src/main/kotlin/com/wangzan101/mika/core/frontdesk/DeskWords.kt
 core/src/main/kotlin/com/wangzan101/mika/core/learn/memory/MemoryConfirmations.kt
 core/src/main/kotlin/com/wangzan101/mika/core/cap/phone/SplashAd.kt
+core/src/main/kotlin/com/wangzan101/mika/core/cap/phonedata/VerificationCode.kt
+core/src/main/kotlin/com/wangzan101/mika/core/model/ModelName.kt
+core/src/main/kotlin/com/wangzan101/mika/core/safety/gate/CurrencyMarks.kt
+core/src/main/kotlin/com/wangzan101/mika/core/screen/words/UiWords.kt
+core/src/main/kotlin/com/wangzan101/mika/core/agent/QuoteMessage.kt

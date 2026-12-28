@@ -4,8 +4,8 @@ import com.wangzan101.mika.core.learn.memory.SensitiveFilter
 import java.text.Normalizer
 
 /**
- * 归纳出来要落盘的文字(句子、话题名、联系人的显示名)共用的几样处理。网址、单号、电话照原样留着:
- * 用户以后要找的正是这些;只挡登录用的凭据([sensitive])。
+ * Shared handling for text distilled for persistence (sentences, topic names, contact display names). URLs, tracking numbers and phone numbers are kept as-is:
+ * that is exactly what the user will look for later; only login credentials are blocked ([sensitive]).
  */
 internal object LearnText {
     fun nfkc(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFKC)
@@ -18,7 +18,7 @@ internal object LearnText {
 
     // the character set does not start with a colon ("[:" may be read as the start of a named character class by Android's regex engine), so the colon goes later
     /**
-     * 一份归纳的一句概述落盘前:清洗成一行;过不了敏感信息这一关的整句不要(返回 null);截到长度上限
+     * Before a distilled one-sentence summary is persisted: clean it into a single line; drop the whole sentence if it fails the sensitive-info check (return null); truncate to the length limit
      * ([LearnTuning.BRIEF_MAX_CJK] for mostly CJK text, [LearnTuning.BRIEF_MAX] otherwise). Null when empty.
      */
     fun brief(raw: String): String? {

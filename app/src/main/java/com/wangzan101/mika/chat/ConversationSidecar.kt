@@ -4,54 +4,54 @@ import com.wangzan101.mika.core.workspace.AtomicFiles
 import java.io.File
 
 /**
- * 对话文件 `<编号>.json` 旁边的旁挂文件登记表：盘上的名字是 `<编号><后缀>`，写入一律先写 `<名字>.tmp` 再换过去。
- * [ConversationStore] 的文件名、写入、删除、首次建摘要表、「哪些 `.json` 才是对话」都查这张表；
- * 新增一种旁挂文件只在这里加一项，不必再到各处补后缀。后缀就是盘上的格式，已有的不能改。
+ * Registry of sidecar files next to the conversation file `<id>.json`: the on-disk name is `<id><suffix>`, and writes always go to `<name>.tmp` first before being swapped in.
+ * [ConversationStore] consults this table for file names, writes, deletes, the first-time summary table, and "which `.json` files are conversations";
+ * Adding a new kind of sidecar file means adding one entry here only, no need to patch suffixes everywhere. The suffix is the on-disk format; existing ones must not change.
  */
 internal enum class ConversationSidecar(
     val suffix: String,
     private val durable: Boolean = false,
     private val move: AtomicFiles.Move = AtomicFiles.Move.Rename,
     private val fallback: AtomicFiles.Fallback = AtomicFiles.Fallback.WriteDirect,
-    /** 删对话时留下不删（代次要活过删除，旧任务的补写才认得出来）。 */
+    /** Kept when a conversation is deleted (the epoch must outlive deletion so old tasks' back-writes can still be recognized). */
     val keptOnDelete: Boolean = false,
 ) {
-    /** 标题（模型起的或用户改的）。 */
+    /** Title (model-generated or user-edited). */
     TITLE(".title"),
-    /** 标题是模型起的标记（空文件）。 */
+    /** Marker that the title was model-generated (empty file). */
     TITLE_AUTO(".json.title_auto"),
-    /** 置顶时间。 */
+    /** Pin time. */
     PIN(".pin"),
-    /** 从哪一页开始的。 */
+    /** Which page it started from. */
     PAGE(".page"),
-    /** 分支来源。 */
+    /** Branch source. */
     BRANCH(".branch"),
-    /** 归档时间。 */
+    /** Archive time. */
     ARCHIVE(".archive"),
-    /** 最近一次手动取消归档的时间。 */
+    /** Time of the most recent manual unarchive. */
     RESTORED(".restored"),
-    /** 人格和切换记录。 */
+    /** Persona and switch history. */
     PERSONA(".persona"),
-    /** 所属项目。 */
+    /** Owning project. */
     PROJECT(".project", move = AtomicFiles.Move.AtomicThenRename),
-    /** 前台派活开的子对话属于哪个前台对话。 */
+    /** Which front desk conversation a sub-conversation dispatched by the front desk belongs to. */
     DESK_PARENT(".desk_parent"),
-    /** 对话自己的运行设置；以 `.json` 结尾但不是一轮轮的对话。 */
+    /** The conversation's own run settings; ends with `.json` but is not a conversation of turns. */
     SETTINGS(".settings.json", move = AtomicFiles.Move.Atomic, fallback = AtomicFiles.Fallback.None),
-    /** 用量。 */
+    /** Usage. */
     USAGE(".json.usage", move = AtomicFiles.Move.Atomic, fallback = AtomicFiles.Fallback.None),
-    /** 语音通话记录。 */
+    /** Voice call records. */
     CALLS(".json.calls", move = AtomicFiles.Move.Atomic, fallback = AtomicFiles.Fallback.None),
-    /** 持久代次：每删一次加一。 */
+    /** Durable epoch: incremented on every delete. */
     EPOCH(".epoch", durable = true, move = AtomicFiles.Move.Atomic, fallback = AtomicFiles.Fallback.None, keptOnDelete = true),
     ;
 
-    /** [id] 须是已经滤成安全字符的对话编号。 */
+    /** [id] must be a conversation id already filtered to safe characters. */
     fun name(id: String): String = id + suffix
 
     fun file(dir: File, id: String): File = File(dir, name(id))
 
-    /** 写这个旁挂文件；返回内容是否已在目标上，换不过去且没有退路的照 [AtomicFiles.write] 抛出。不建父目录。 */
+    /** Writes this sidecar file; returns whether the content is already at the target, and throws as [AtomicFiles.write] does when the swap fails with no fallback. Does not create parent directories. */
     fun write(dir: File, id: String, text: String): Boolean =
         AtomicFiles.write(file(dir, id), text, durable = durable, move = move, fallback = fallback)
 
@@ -60,11 +60,11 @@ internal enum class ConversationSidecar(
 
         fun mainName(id: String): String = id + MAIN_SUFFIX
 
-        /** [fileName] 是不是一个对话文件（`.json` 结尾，且不是哪种旁挂文件）。 */
+        /** Whether [fileName] is a conversation file (ends with `.json` and is not any kind of sidecar file). */
         fun isMain(fileName: String): Boolean =
             fileName.endsWith(MAIN_SUFFIX) && entries.none { fileName.endsWith(it.suffix) }
 
-        /** 删对话 [id] 时要一起删的名字：对话文件、`<对话文件>.` 开头的（临时文件、挪到一边的损坏文件）、表里不留的旁挂文件及其临时文件。 */
+        /** Names to delete along with conversation [id]: the conversation file, anything starting with `<conversation file>.` (temp files, corrupted files moved aside), and sidecar files not kept by the table plus their temp files. */
         fun removedWith(id: String): (String) -> Boolean {
             val main = mainName(id)
             val names = entries.filterNot { it.keptOnDelete }.flatMapTo(mutableSetOf()) { listOf(it.name(id), it.name(id) + ".tmp") }

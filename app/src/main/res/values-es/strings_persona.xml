@@ -29,7 +29,7 @@
     <string name="persona_opt_progress_about">Cuánto dice la línea junto a cada paso mientras trabaja.</string>
     <string name="persona_my_style">Mi estilo</string>
     <string name="persona_adjusted">Ajustada</string>
-    <string name="persona_applies_note">Solo cambia cómo habla Mika; se aplica desde el siguiente mensaje.</string>
+    <string name="persona_applies_note">Solo cambia cómo habla Claire; se aplica desde el siguiente mensaje.</string>
     <string name="persona_nickname">Apodo</string>
     <string name="persona_nickname_about">El nombre que usa Claire al hablar de sí. Déjalo vacío para Claire. La app sigue llamándose Claire.</string>
     <string name="persona_nickname_invalid">Hasta %1$d caracteres: solo letras, números y espacios.</string>

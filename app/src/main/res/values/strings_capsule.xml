@@ -66,5 +66,5 @@
     <string name="region_capture_frozen">Frozen screen</string>
     <string name="region_capture_rotated">The screen rotated, so this region capture was cancelled</string>
     <string name="capsule_look_group">Look</string>
-    <string name="capsule_assistant_group">Call Mika without the capsule</string>
+    <string name="capsule_assistant_group">Call Claire without the capsule</string>
 </resources>

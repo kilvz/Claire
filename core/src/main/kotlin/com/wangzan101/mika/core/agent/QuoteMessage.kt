@@ -28,11 +28,14 @@ object QuoteMessage {
     /** At most this many characters of quoted content are handed to the model; the rest is cut off and "…" is appended. */
     const val MAX_CHARS = 1000
 
-    /** 多段编号格式里「> 1. 原文」的序号行;批注行的前缀。 */
+    /** The numbered line "> 1. text" in the multi-item numbered format; the prefix of a note line. */
     private val ITEM = Regex("> (\\d+)\\. (.+)")
-    private const val NOTE_MARK = "批注："
+    private const val NOTE_MARK = "Note: "
     private const val USER_NOTE = ">$NOTE_MARK"
-    private const val LEGACY_NOTE = ">    $NOTE_MARK"
+    /** Old indented note lines written before the English marker; kept byte-identical so stored messages still parse and round-trip. */
+    private const val LEGACY_NOTE = ">    批注："
+    /** Compact note lines written with the old Chinese marker; accepted on input and written back with the English marker. */
+    private const val LEGACY_USER_NOTE = ">批注："
     private const val ESCAPED_CONTINUATION = ">| "
 
     data class Quote(val from: From, val text: String)
@@ -40,20 +43,22 @@ object QuoteMessage {
     /** A message split apart: [quote] is the quoted message (null when nothing is quoted), [words] are the user's words this time (the original text when nothing is quoted). */
     data class Parsed(val quote: Quote?, val words: String)
 
-    /** 同一条回复里选中的一段引文:[text] 是引的原文,[note] 是用户给这段写的批注(没有就是空串)。 */
+    /** One quoted passage selected within the same reply: [text] is the quoted original, [note] is the note the user wrote for it (empty string when none). */
     data class AnnotatedQuote(val text: String, val note: String = "", val legacyNote: Boolean = false) {
-        /** 旧格式的缩进行也可能是引文的一部分，只有用户改过才按新批注写回。 */
+        /** Indented lines in the old format may also be part of the quote; only write back as a new note when the user changed it. */
         fun withNote(value: String) = if (value == note) this else copy(note = value, legacyNote = false)
     }
 
-    /** 同一条回复里选中的多段引文(也可能只有一段)。 */
+    /** Multiple quoted passages selected within the same reply (may also be just one). */
     data class Quotes(val from: From, val items: List<AnnotatedQuote>)
 
-    /** 拆开的一句话:[quotes] 是多段引文(没引为 null),[words] 是用户这次说的话。 */
+    /** A split message: [quotes] are the quoted passages (null when nothing is quoted), [words] are what the user said this time. */
     data class ParsedQuotes(val quotes: Quotes?, val words: String)
 
-    private fun parsedItem(text: String, note: String, legacyNote: Boolean): AnnotatedQuote =
-        AnnotatedQuote(text, note.removePrefix(if (legacyNote) LEGACY_NOTE else USER_NOTE), legacyNote)
+    private fun parsedItem(text: String, note: String, legacyNote: Boolean): AnnotatedQuote {
+        val prefix = listOf(LEGACY_NOTE, LEGACY_USER_NOTE, USER_NOTE).firstOrNull { note.startsWith(it) } ?: USER_NOTE
+        return AnnotatedQuote(text, note.removePrefix(prefix), legacyNote)
+    }
 
     /**Quoted content: remove leading and trailing blanks, truncate and add "..." if it exceeds [max].*/
     fun clip(text: String, max: Int = MAX_CHARS): String {
@@ -72,9 +77,9 @@ object QuoteMessage {
     }
 
     /**
-     * 多段引用在前,话在后:只有一段且没有批注时走旧的单条格式(与 [compose] 的旧版逐字节一致);
-     * 否则写成编号块——每段一行「> 序号. 原文」,多行引文的续行缩进 4 格,批注行以「>批注：」开头。
-     * 引文按 [max] 累计截断:前一段用剩的额度才给后一段。
+     * Quoted passages first, words after: with a single passage and no note, use the old single-item format (byte-identical to the previous [compose]);
+     * otherwise write a numbered block — one line "> index. text" per passage, continuation lines of a multi-line quote indented 4 spaces, note lines starting with ">Note: ".
+     * Quotes are truncated cumulatively by [max]: the next passage only gets what the previous one left over.
      */
     fun compose(quotes: Quotes, words: String, max: Int = MAX_CHARS): String {
         val single = quotes.items.singleOrNull()
@@ -123,12 +128,12 @@ object QuoteMessage {
         return Parsed(Quote(from, quoted.joinToString("\n").trim()), lines.drop(i).joinToString("\n").trim())
     }
 
-    /** 拆开的一句话:兼容旧的单条格式和多段编号格式。 */
+    /** A split message: compatible with both the old single-item format and the multi-item numbered format. */
     fun parseQuotes(text: String): ParsedQuotes {
         val lines = text.lines()
         val from = From.entries.firstOrNull { it.header == lines.firstOrNull()?.trim() }
             ?: return ParsedQuotes(null, text)
-        // 只在开头连续的引用行内识别编号。任何歧义都按整段单条引用处理，不能把剩余行交给正文。
+        // Only recognise numbering within the contiguous quote lines at the start. Any ambiguity is treated as one single-item quote; the remaining lines must not be handed to the body.
         fun single(): ParsedQuotes {
             val parsed = parse(text)
             val item = AnnotatedQuote(parsed.quote?.text.orEmpty())
@@ -152,10 +157,10 @@ object QuoteMessage {
                 }
                 i++
             }
-            // 每段最多一条批注，且必须在段尾。再次遇到批注或续行时，下一轮会退回单条引用。
+            // At most one note per passage, and it must be at the end of the passage. On another note or continuation line, the next round falls back to a single-item quote.
             val next = lines.getOrNull(i).orEmpty()
             val legacy = next.startsWith(LEGACY_NOTE)
-            val note = if (legacy || next.startsWith(USER_NOTE)) lines[i++] else ""
+            val note = if (legacy || next.startsWith(USER_NOTE) || next.startsWith(LEGACY_USER_NOTE)) lines[i++] else ""
             items += parsedItem(passage.toString(), note, legacy)
         }
         if (items.isEmpty() || items.singleOrNull()?.note?.isBlank() == true) return single()

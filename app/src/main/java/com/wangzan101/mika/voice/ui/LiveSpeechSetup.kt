@@ -144,7 +144,7 @@ private fun LanguagePicker(selected: AsrLanguage, onSelect: (AsrLanguage) -> Uni
     }
 }
 
-/** 「识别语言」一行:点开单选,和设置里别的「只认几档」的项同一种做法。 */
+/** The "Recognition language" row: tap to open a single-choice picker, same approach as other "only a few options" items in settings. */
 @Composable
 internal fun AsrLanguageRow(selected: AsrLanguage, onSelect: (AsrLanguage) -> Unit) {
     var picking by remember { mutableStateOf(false) }

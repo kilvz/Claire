@@ -32,7 +32,7 @@ data class UiTreeNode(
     val secret: Boolean = false,
     /** Looks like a wheel picker (time, date, region, … turned notch by notch): use the wheel tool to turn straight to the value. */
     val wheel: Boolean = false,
-    /** 只能长按的节点(按住才出菜单的列表行)。 */
+    /** Nodes that can only be long-pressed (list rows whose menu appears only while held). */
     val longClickable: Boolean = false,
     val children: List<UiTreeNode> = emptyList(),
 ) {

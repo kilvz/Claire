@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 internal class PlaybackTickets {
     private var generation = 0L
     private val _reading = MutableStateFlow(false)
-    /** 聊天页和通知共用，合成、分段间隙和播放都可以停。普通音频不显示朗读控制。 */
+    /** Shared by the chat page and notifications; synthesis, segment gaps and playback can all be stopped. Regular audio does not show reading controls. */
     val reading = _reading.asStateFlow()
 
     /** New playback request: invalidates all earlier generations and returns this request's generation. */

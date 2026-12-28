@@ -3,9 +3,9 @@ package com.wangzan101.mika.core.model.usage
 import com.wangzan101.mika.core.model.ModelError
 
 /**
- * 主动能力(后台自己发的便宜调用,如给通知分拣)的每日 Token 预算:各服务商合计,按本地日历日算,
- * 和服务商的每日预算互不相干——主动能力的用量不算进服务商的,服务商的也不挡主动能力。
- * 上限由 Mika 内部定([DEFAULT_DAILY_LIMIT]),不给用户调。用完后调用方应安静停下,不打扰用户。
+ * Daily token budget for proactive capabilities (cheap background calls the app makes itself, e.g. notification triage): summed across all providers, counted by local calendar day,
+ * independent of each provider's daily budget — proactive usage does not count toward the provider's, and the provider's does not block proactive capabilities.
+ * The limit is fixed internally by Claire ([DEFAULT_DAILY_LIMIT]) and not exposed to the user. Once used up, callers should stop quietly without disturbing the user.
  *
  * There is also a request-count limit ([callLimit], tied to the token limit): some providers report no usage and failed
  * requests have no usage either, so the token count stays 0 and a token-only limit would be no limit at all; background calls

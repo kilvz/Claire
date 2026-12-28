@@ -5,15 +5,15 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * 空对话的案例库(`assets/chat/empty_ideas.json`):挑过的一份门面名单,不是越多越好。按界面语言各一套:
- * 中文界面用国内 App 的那套(简体、繁体两种写法),维吾尔语也用国内 App 的那套，其他语言用海外 App 的那套,文字是该语言的。
- * 每条绑定具体 App 的包名,手机上装了才显示。挑的规矩:一句话就看得出是替你进 App 办事、一行放得下、
- * 不放领金币签到这类;场景(吃喝、购物、出行……)分开,空对话每次凑三条不同场景的。
+ * Example library for the empty conversation (`assets/chat/empty_ideas.json`): a curated showcase list, not more is better. One set per UI language:
+ * Chinese UI uses the domestic app set (both Simplified and Traditional forms), Uyghur also uses the domestic app set, other languages use the overseas app set, with text in that language.
+ * Each entry binds a specific app's package name and only shows if it is installed on the phone. Selection rules: one sentence makes clear it runs an errand in an app for you, fits on one line,
+ * no coin-collecting or check-in type; scenes (food, shopping, travel...) are kept apart, and the empty conversation picks three from different scenes each time.
  */
 internal object IdeaLibrary {
     private const val ASSET_PATH = "chat/empty_ideas.json"
 
-    /** 一条案例:场景(吃喝、购物……,用来把同类错开、挑图标)、能接它的包名(按先后取第一个装了的)、这条话。 */
+    /** One entry: scene (food, shopping..., used to spread out similar ones and pick an icon), package names that can handle it (take the first installed one in order), and the sentence. */
     data class Entry(val scene: String, val packages: List<String>, val text: String)
 
     @Volatile private var cached: JSONObject? = null

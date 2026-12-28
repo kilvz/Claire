@@ -189,7 +189,7 @@
     <string name="attach_grant_hint">You can also tap “Photos” above to use the system photo picker</string>
     <string name="attach_full">Up to %1$d attachments at a time</string>
     <string name="attach_no_camera">No camera app available</string>
-    <string name="attach_camera_denied">Camera access was denied, so Mika can’t take a photo</string>
+    <string name="attach_camera_denied">Camera access was denied, so Claire can’t take a photo</string>
     <string name="attach_gone">This attachment is no longer there</string>
     <string name="attach_importing">Adding attachments…</string>
     <string name="attach_remove">Remove %1$s</string>
@@ -334,7 +334,7 @@
     <string name="recommendations_edit_list">Edit</string>
     <string name="drawer_nav_drag_hint">Long-press to reorder</string>
     <string name="drawer_update">Update</string>
-    <string name="plus_no_attach">This phone can\'t send photos or files: the runtime Mika uses for files only supports 64-bit ARM phones.</string>
+    <string name="plus_no_attach">This phone can\'t send photos or files: the runtime Claire uses for files only supports 64-bit ARM phones.</string>
     <string name="chat_source_mcp">From a computer</string>
     <string name="chat_source_via">via %1$s</string>
     <string name="chat_source_channel">From a channel</string>

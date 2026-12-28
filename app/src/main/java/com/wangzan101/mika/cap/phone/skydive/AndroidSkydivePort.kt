@@ -9,8 +9,8 @@ import com.wangzan101.mika.core.cap.phone.skydive.SkydivePort
 import okhttp3.OkHttpClient
 
 /**
- * 任务里的 Skydive 入口:令牌由 [credentials] 给(设置里登录的那份),视频取这个任务的手机屏 [display]。
- * 屏还没建时 [SkydivePort.open] 之前会话已就绪任务虚拟屏,屏这时一定在。
+ * Skydive entry point for a task: the token is supplied by [credentials] (the one logged in from settings), and the video comes from this task's phone screen [display].
+ * When the screen isn't created yet, the conversation has already prepared the task virtual screen before [SkydivePort.open], so the screen is definitely present at this point.
  */
 internal class AndroidSkydivePort(
     private val context: Context,

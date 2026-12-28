@@ -275,7 +275,7 @@ class SharedDraftStore(private val dir: File) {
     }
 
     companion object {
-        // 新导入按当前上限检查;已保存草稿按以前设置里能选的最高一档(2048 MB)校验,以前调高时存下的附件也不丢。
+        // New imports are checked against the current limit; saved drafts are validated against the highest tier previously selectable in settings (2048 MB), so attachments saved when the limit was raised earlier are not lost.
         private const val MAX_ATTACHMENT_BYTES = 2048L shl 20
         const val MAX_TEXT_CHARS = 100_000
         const val MAX_ATTACHMENTS = 9

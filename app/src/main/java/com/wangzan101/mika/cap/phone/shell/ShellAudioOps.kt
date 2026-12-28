@@ -29,11 +29,11 @@ internal fun ShellService.writeRecorded(key: String, mode: String): Boolean {
 
 internal fun ShellService.restoreAudioMode(packageName: String, user: Int?, mode: String): Boolean {
     val ok = appops("set", packageName, user, mode).first == 0 || run {
-        // 有些系统禁止 shell 写 AppOps。静音没生效时，回读确认原值仍在就能清掉记录。
+        // Some systems forbid shell from writing AppOps. If muting didn't take effect, reading back to confirm the original value is still there lets us clear the record.
         val (code, output) = appops("get", packageName, user)
         code == 0 && AudioMuteLedger.readMode(output) == mode
     }
-    // 声音还回去:PLAY_AUDIO 拦不住时套上的静音曲线也撤掉
+    // Restore the sound: also remove the mute curve applied when PLAY_AUDIO couldn't be blocked
     if (ok) unsilence(packageName, user)
     return ok
 }

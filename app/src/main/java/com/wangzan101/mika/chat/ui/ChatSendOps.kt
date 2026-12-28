@@ -41,10 +41,10 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     private val projectStore = vm.projectStore
     private val workspaceResolver = vm.workspaceResolver
 
-    /** 滑动消息或长按选「引用」:引的内容追加进输入框上方的待发列表,随下一句话发出去。空的不引。 */
+    /** Swipe a message or long-press to pick "Quote": the quoted content is appended to the pending list above the input field and sent with the next message. Empty quotes are not added. */
     fun quote(from: QuoteMessage.From, text: String) = addAnnotated(from, text)
 
-    /** 选文字「引用并批注」:把选中的一段和批注追加进待发列表;空文本不追加。 */
+    /** Select text and pick "Quote and annotate": the selected passage and the note are appended to the pending list; empty text is not appended. */
     fun addAnnotated(from: QuoteMessage.From, text: String, note: String = "") {
         val t = text.trim()
         if (t.isEmpty()) return
@@ -60,7 +60,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         }
     }
 
-    /** 批注框每敲一个字都调一次:[note] 原样存——输入时就去首尾空白的话,受控的输入框会把刚敲的空格当场删掉;拼进消息时才去(见 [QuoteMessage.compose])。 */
+    /** Called on every keystroke in the note field: [note] is stored as-is — trimming on input would make the controlled input field delete a just-typed space on the spot; it is trimmed only when composed into the message (see [QuoteMessage.compose]). */
     fun updateNote(index: Int, note: String) {
         _ui.update { ui ->
             val q = ui.quote ?: return@update ui
@@ -71,7 +71,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
 
     fun clearQuote() = _ui.update { it.copy(quote = null) }
 
-    /** 追加一段;引的和已有列表不是同一条消息(来源不同)时,整张列表换成新来源的这一段。 */
+    /** Append a passage; when the quote and the existing list are not from the same message (different source), the whole list is replaced by this passage from the new source. */
     private fun QuoteMessage.Quotes?.append(from: QuoteMessage.From, text: String, note: String): QuoteMessage.Quotes =
         if (this == null || this.from != from) QuoteMessage.Quotes(from, listOf(QuoteMessage.AnnotatedQuote(text, note)))
         else copy(items = items + QuoteMessage.AnnotatedQuote(text, note))
@@ -79,7 +79,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     /**
      * Sends the text in the input field; when there is a quote, the quote goes before the text (see [QuoteMessage]) and is cleared after sending. Returns false when it was not sent (conditions not met).
      * Destination in order: hand it to the call when a call is waiting for the owner's reply; when a task is waiting for an answer it is the answer; with attachments, dispatch it as a new task the desk follows along (without going through the desk model);
-     * 其余都交给这条会话的前台(前台在回话时照样能发,不变成「任务在跑」)。正在跟用户学习时一律不发。
+     * Everything else goes to this conversation's front desk (it can still be sent while the front desk is replying, without becoming "task running"). Nothing is sent while learning from the user.
      * Conversations of subtasks dispatched by the desk do not go through the desk (see [ChatDesk.handles]): while a task is running the message is inserted into it, when idle a new one is started, and with attachments the new task starts with them.
      */
     fun send(text: String, check: Prerequisites.Check): Boolean {
@@ -108,7 +108,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         return Prerequisites.Check(check.problems.filterNot { it == Problem.NoModel })
     }
 
-    /** 引用写在话的前面;没有引用或列表为空时就是原话。 */
+    /** Quotes go before the words; with no quote or an empty list it is just the words. */
     private fun composeGoal(quotes: QuoteMessage.Quotes?, words: String): String =
         if (quotes == null || quotes.items.isEmpty()) words else QuoteMessage.compose(quotes, words)
 
@@ -218,8 +218,8 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
      * After all are copied successfully, write each attachment as one line "Attachment: <path> (<size>)" followed by the words, and give it to the front desk to assign it as a new task
    * (See [DeskChatOps.sendFiles]); still start any task in this session when not connected to the front desk task。
    * When an attachment is confiscated, the draft will be retained and the failed items will be listed. The user will retry or remove them before sending them again.send。
-     * 复制期间换了对话、对话被删或开始了别的任务就不发了,草稿和附件选择留着;
-     * 凡是复制成功却没发出去的路,都删掉这次新建的副本([ImportResult.discard]),用户再发时不会多出一份。
+     * If the conversation changed, was deleted, or another task started during copying, don't send; keep the draft and attachment selection;
+     * On any path where copying succeeded but sending didn't happen, delete the copies created this time ([ImportResult.discard]) so the user won't get a duplicate when resending.
    * After editing and resending ([fromDraft] is false), take the same path: the attachment is an existing file in the session workspace, and the grass in the input box is not moved.draft;
      * It leaves the [commit] that truncates the old round here: do it only after you are sure to send it (the attachments have been accepted and are still in this conversation), and do not send it if it returns false.
      */
@@ -282,15 +282,15 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
                 session.releaseUnusedLibraryCopies()
             }
             session.updateDraft(id) { it.copy(importing = false, rejected = r.failures) }
-            // 没发出去的每条路都落到 sent = false:草稿留着,删掉这次新建的副本
+            // Every path that doesn't send ends up with sent = false: keep the draft, delete the copies created this time
             val sent = run send@{
                 if (r.rejected.isNotEmpty()) return@send false
                 val goal = withAttachments(text, r.added)
                 val now = _ui.value
                 if (goal.isEmpty() || now.conversationId != id || id in _deleted.value) return@send false
-                // 交给前台时不看有没有任务在跑;不走前台时照旧:复制期间开始了别的任务就不发了,草稿和附件留着
+                // When handing to the front desk, don't check whether a task is running; otherwise as before: if another task started during copying, don't send, keep the draft and attachments
                 if (desk == null && now.composer != ComposerMode.Idle) return@send false
-                // 编辑后重发到这里才截掉旧轮次,编辑前输入框里的草稿也在那一步放回来:当前的附件等它做完再读
+                // Only here, on resend after editing, is the old turn truncated; the draft in the input box before editing is also restored at that step: read the current attachments after it finishes
                 if (!commit()) return@send false
                 val currentAttachments = _ui.value.attachments
                 val draftReplaced = !fromDraft || sharedDraftSerial != serialBefore

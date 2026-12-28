@@ -115,15 +115,15 @@ fun SearchField(
 }
 
 /**
- * 空状态:一两句居中的说明(列表里没有东西、搜不到)。
- * 还在读的时候用 [LoadingNote],读失败用 [ErrorNote];三者位置、边距一致,换来换去页面不跳。
+ * Empty state: one or two centered lines of explanation (nothing in the list, nothing found).
+ * Use [LoadingNote] while still loading and [ErrorNote] on failure; all three share position and margins, so swapping them doesn't make the page jump.
  */
 @Composable
 fun EmptyNote(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.noteBox(), style = MikaType.Body, color = MikaTheme.colors.ink3, textAlign = TextAlign.Center)
 }
 
-/** 加载中:转圈加一句说明(默认「正在加载…」),和 [EmptyNote] 同一位置,读完换成空状态或内容不跳动。 */
+/** Loading: a spinner plus a line of text (default "Loading…"), same position as [EmptyNote], so swapping to empty state or content doesn't jump. */
 @Composable
 fun LoadingNote(text: String = stringResource(R.string.loading), modifier: Modifier = Modifier) {
     val c = MikaTheme.colors
@@ -139,8 +139,8 @@ fun LoadingNote(text: String = stringResource(R.string.loading), modifier: Modif
 }
 
 /**
- * 读失败:出错图标加一句说明,给了 [onRetry] 时下面一个「重试」小按钮。和 [EmptyNote] 同一位置。
- * 整页、整块内容读不出来时用它;页面里某个操作失败的提示用 [NoticeBanner]。
+ * Load failure: an error icon plus a line of text, and a small "Retry" button below when [onRetry] is given. Same position as [EmptyNote].
+ * Use it when a whole page or block of content can't be loaded; for a failed action inside a page use [NoticeBanner].
  */
 @Composable
 fun ErrorNote(

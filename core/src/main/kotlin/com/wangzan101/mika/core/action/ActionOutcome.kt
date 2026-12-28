@@ -18,7 +18,7 @@ sealed interface ActionOutcome {
     val before: List<GuardVerdict>
 
     /**
-     * 没有执行。[code]:guard_stopped / confirmation_required / confirmation_mismatch / confirmation_declined /
+     * Not executed. [code]: guard_stopped / confirmation_required / confirmation_mismatch / confirmation_declined /
      * approval_unavailable / target_unresolved / own_app.
      * [content] is the result handed to this call's caller (script substeps and model single steps reply with it; batches and playback explain themselves from [code]).
      */
@@ -83,7 +83,7 @@ internal object Refusals {
         RefusalStyle.Code -> notRun(code, code)
     }
 
-    /** 要用户同意的一步(不在屏上、工具声明要问的:拨号、重置清空),这次运行却问不到人。 */
+    /** A step needing user consent (not on screen, tool declares it must ask: dialing, reset/clear), but this run cannot reach anyone to ask. */
     fun unavailable(): JsonObject = buildJsonObject {
         put("ok", false); put("error", "approval_unavailable"); put("message", Feedback["approval.unavailable"])
         put("executed", false); put("recoverable", false); put("counts_as_failure", false)

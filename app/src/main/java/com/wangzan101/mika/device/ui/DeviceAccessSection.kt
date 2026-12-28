@@ -55,8 +55,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 手机操作页「熄屏和锁屏时」一组最上面的「亮屏和解锁」:一个开关管所有来源的任务(组和脚注由 ScreenOffGroup 给)。
- * 开着时凭据状态写在这一行下面,点这一行存或换凭据(关着时点了是打开)。
+ * Topmost "Screen on and unlock" item in the "When screen off and locked" group on the phone operations page: one switch governs tasks from all sources (group and footnote come from ScreenOffGroup).
+ * When on, the credential status is shown below this line; tapping this line saves or replaces credentials (tapping while off turns it on).
  * New credentials never enter a restorable state and existing credentials are not shown; screenshots are blocked while editing.
  */
 @Composable
@@ -84,15 +84,15 @@ fun DeviceAccessSection(settings: DeviceAccessSettings) {
     fun closeEditor() { value = ""; repeat = ""; editing = false }
 
     val on = config.enabled
-    // 滑动解锁或没有锁屏的手机不用凭据也能解;只有设了安全锁屏(PIN、密码、图案)时才提醒。读不到按设了算。
+    // Phones with swipe-to-unlock or no lock screen can be unlocked without credentials; only warn when a secure lock screen (PIN, password, pattern) is set. If it can't be read, assume it is set.
     val deviceSecure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
-    // 安卓 13 以下设了锁屏密码:锁屏时输不了凭据,如实说明,不让存用不上的凭据(已存的仍可清除)
+    // Below Android 13 with a lock screen password set: credentials can't be entered while locked; say so honestly and don't let unusable credentials be saved (existing ones can still be cleared)
     val unsupported = deviceSecure && !CredentialUnlock.supported()
-    // 任一占位落下都说「已暂停」:重新保存凭据两个一起解除
+    // If either flag is set, show "Paused": re-saving credentials clears both
     val blocked = config.localBlocked || config.blocked
     val missingRequiredCredential = on && deviceSecure && config.kind == null && !blocked && !unsupported
     fun openEditor() { if (!busy) { kind = config.kind ?: CredentialKind.Pin; editing = true } }
-    // 开着时凭据状态就写在开关这一行下面,不另起一行;没要处理的写平常的说明
+    // When on, the credential status sits under the switch row instead of its own row; with nothing to handle, show the normal description
     val sub = when {
         !on -> null
         unsupported -> R.string.device_access_unlock_unsupported
@@ -114,7 +114,7 @@ fun DeviceAccessSection(settings: DeviceAccessSettings) {
         },
         onClick = if (on) { if (unsupported) null else ({ openEditor() }) } else ({ if (!busy) change({ settings.setEnabled(true) }) }),
         modifier = Modifier.focusHighlightTarget(SettingsFocusKey.LOCK_SCREEN_TASKS)
-            // 从搜索找「锁屏凭据」也落到这一行
+            // Searching for "lock screen credentials" also lands on this row
             .focusHighlightTarget(SettingsFocusKey.LOCK_SCREEN_CREDENTIAL),
     ) {
         MikaSwitch(on, { v -> change({ settings.setEnabled(v) }) }, Modifier.testTag("device-access-enabled"), enabled = !busy)

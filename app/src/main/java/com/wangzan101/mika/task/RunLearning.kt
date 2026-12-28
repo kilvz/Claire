@@ -96,7 +96,7 @@ class RunLearning(
     private val appDrafts: AppKnowledgeDraftStore? = null,
     /** Screen-map store of each app; when null, no graphs are grown during wrap-up. */
     private val screenMaps: ScreenMapStore? = null,
-    /** 记住的操作路线;为 null 时结果卡片上不提被停用的路线。 */
+    /** Remembered operation routes; when null, the result card does not mention disabled routes. */
     private val routes: RouteStore? = null,
 ) {
     suspend fun learn(a: RunAftermath): RunNotes {
@@ -177,15 +177,15 @@ class RunLearning(
         // It is an update to a pending draft: write it back into that draft instead of starting a new one
         val id = draft.replacesPending ?: ids()
         guarded(Unit) { skills.putPending(id, draft.skill) }
-        // 起草好直接收下进试用,不等用户确认:用它办成就转正式,不灵就自动停用(SkillOutcomes)
+        // Accept the draft straight into trial without waiting for user confirmation: if it works it becomes official, if not it is auto-disabled (SkillOutcomes)
         guarded(null) { skills.approve(id) } ?: return null
         val description = FrontMatter.parse(draft.skill.markdown).first["description"] as? String ?: draft.skill.name
         return SkillNote(tr(R.string.skill_learned_trial, description), draftId = id)
     }
 
     /**
-     * 这次动过手、有知识条目的每个 App 各判一次;同一个 App 已有待确认的修订就不再起草。
-     * 起草好直接进试用(Mika 自己管:用它办成转正、办砸归档,见 AppKnowledgeTrial),不在界面上问用户,也不写进结果卡片。
+     * Judge each app that was touched this time and has knowledge entries; if an app already has a pending revision, do not draft again.
+     * Drafts go straight into trial (Claire manages it: success promotes, failure archives, see AppKnowledgeTrial), without asking the user in the UI or writing to the result card.
      */
     private suspend fun draftApps(a: RunAftermath, events: List<RunEvent>) {
         val drafter = appDrafter ?: return

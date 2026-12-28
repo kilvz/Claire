@@ -25,8 +25,8 @@ android {
         applicationId = "com.kilv.claire"
         minSdk = 29
         targetSdk = 35
-        versionCode = 74
-        versionName = "0.1.73"
+        versionCode = 88
+        versionName = "3.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         // Beta badge after the version number on the About screen; set to false for a stable release
@@ -46,7 +46,7 @@ android {
             excludes += listOf("armeabi-v7a", "x86", "x86_64").flatMap { abi ->
                 listOf("libtesseract.so", "libleptonica.so", "libpngx.so", "libjpeg.so").map { "lib/$abi/$it" }
             }
-            // ChatGPT Skydive 的 WebRTC 库(每种架构约 12 MB)同样只带 arm64-v8a;别的架构上加载不了就不提供 Skydive
+            // ChatGPT Skydive's WebRTC library (~12 MB per ABI) is also arm64-v8a only; if it can't load on other ABIs, Skydive isn't offered
             excludes += listOf("armeabi-v7a", "x86", "x86_64").map { abi -> "lib/$abi/libjingle_peerconnection_so.so" }
         }
     }
@@ -86,8 +86,8 @@ android {
 
     // Evaluation task set (repo-root eval/tasks) is packed into the test APK's assets; the on-device evaluation runner reads the tasks from there
     sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("eval/tasks"))
-    // 「用 Tailscale」远程连接的子进程(companions/tailscale,Go 写的):构建时现编成 arm64 的 libmikats.so 放进 APK,
-    // 和沙箱程序一样从 nativeLibraryDir 直接执行。别的架构不带,远程页只给自建网关。
+    // The "Use Tailscale" remote connection subprocess (companions/tailscale, written in Go): compiled at build time into an arm64 libmikats.so and packed into the APK,
+    // executed directly from nativeLibraryDir like the sandbox binary. Not included for other ABIs; the remote page only offers self-hosted gateways.
     sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/tailscale/jniLibs"))
 
     // Permanent release signing (Kilv 2026-11-23): 1.2.0 failed to install
@@ -160,7 +160,7 @@ android {
     lint {
         baseline = file("lint-baseline.xml")
         lintConfig = file("lint.xml")
-        // 只查进 APK 的代码;单测和设备测试的源码不分析(占 lint 一大半时间)
+        // Only lint code that goes into the APK; unit test and instrumented test sources are not analyzed (they take up most of lint's time)
         ignoreTestSources = true
     }
 }
@@ -169,7 +169,7 @@ kotlin {
     jvmToolchain(17)
 }
 
-// 测试大量用协程测试库的实验 API(advanceUntilIdle、runCurrent……):整个测试源码集一次 opt-in,不让同一条警告淹掉别的
+// Tests make heavy use of the coroutines test library's experimental API (advanceUntilIdle, runCurrent...): opt in once for the whole test source set so the same warning doesn't drown out the rest
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     if (name.endsWith("TestKotlin")) compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
 }
@@ -217,13 +217,13 @@ dependencies {
     implementation(libs.camera.view)
     // The WeChat binding QR code is encoded on-device only; no online image service is called.
     implementation(libs.zxing.core)
-    // ChatGPT Skydive:手机屏画面经 WebRTC 推给 Skydive
+    // ChatGPT Skydive: phone screen frames are pushed to Skydive via WebRTC
     implementation(libs.webrtc)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     // Offline speech recognition: sherpa-onnx 2.0.3 (statically linked onnxruntime), not on Maven, kept in app/libs; see app/libs/README.md for checksums
     implementation(files("libs/sherpa-onnx-2.0.3-static.aar"))
-    // 认屏上的阿拉伯字母维吾尔文(ML Kit 自带模型不认):Tesseract4Android 4.9.0,只在 JitPack 上,放在 app/libs
+    // Uyghur in Arabic script for screen recognition (ML Kit's built-in model doesn't recognise it): Tesseract4Android 4.9.0, only on JitPack, kept in app/libs
     implementation(files("libs/tesseract4android-4.9.0.aar"))
 
     testImplementation(libs.junit)

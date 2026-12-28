@@ -16,7 +16,7 @@
     <string name="hide">Sembunyikan</string>
     <string name="show">Tampilkan</string>
     <string name="model_setup_title">Atur model</string>
-    <string name="model_setup_lead">Mika berpikir dengan layanan model Anda sendiri. Hubungkan penyedia dulu; setelah terhubung, model utama dipilih otomatis.</string>
+    <string name="model_setup_lead">Claire berpikir dengan layanan model Anda sendiri. Hubungkan penyedia dulu; setelah terhubung, model utama dipilih otomatis.</string>
     <string name="model_setup_onboarding_note">Hanya model utama yang wajib; model visual bisa menyusul.</string>
     <string name="model_kind">Jenis API</string>
     <string name="model_base_url">URL dasar</string>

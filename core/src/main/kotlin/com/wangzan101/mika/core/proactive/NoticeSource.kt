@@ -3,8 +3,8 @@ package com.wangzan101.mika.core.proactive
 import java.time.ZoneId
 
 /**
- * 任务读通知用的来源(只读):这两天的通知原文和分段归纳,以及存着的各天、各周、各月的归纳(留得比原文久,月归纳留两年)。由 App 给(见 ProactiveRuntime):只在主动能力开着时才有;
- * 没给时读通知的工具不出现。给出来的只有用户选了的 App 的。
+ * Source for tasks to read notifications (read-only): the last two days of notification originals and segmented notes, plus stored daily, weekly and monthly digests (kept longer than originals; monthly digests kept for two years). Provided by the App (see ProactiveRuntime): only available when the proactive capability is on;
+ * when not provided, the notification-reading tool does not appear. Only apps the user has selected are provided.
  */
 interface NoticeSource {
     val zone: ZoneId
@@ -22,7 +22,7 @@ interface NoticeSource {
     suspend fun read(fromMs: Long, toMs: Long): NoticeView?
 
     /**
-     * 存着的各天(各周、各月)的归纳,新的在前;只有依据的 App 都还选着的句子。读不出来为 null(同 [read])。
+     * Stored daily (weekly, monthly) digests, newest first; only sentences whose source apps are all still selected. null if unreadable (same as [read]).
      */
     suspend fun digests(level: DigestLevel): DigestsView?
 }
@@ -39,13 +39,13 @@ class DigestView(val start: Long, val end: Long, val madeAtMs: Long, val partial
 
 class DigestViewLine(val text: String, val apps: List<String>)
 
-/** [withheldLines]:因为依据的 App 不再选着而没给出来的句子有几句(只给个数)。 */
+/** [withheldLines]: how many sentences were withheld because their source apps are no longer selected (count only). */
 class DigestsView(val digests: List<DigestView>, val withheldLines: Int = 0)
 
 /**
  * [sinceMs] is from when the notification record is complete (nothing earlier, or part of it was pushed out for being too much); [entries] are the notification originals (oldest to newest)
  * and [notes] are the segmented notes for this span (oldest to newest). All text was written by other apps and other people (the segmented notes are written by the model from them).
- * [withheldApps]:这段时间有通知、但没给出来的 App 有几个(只给个数)。
+ * [withheldApps]: how many apps had notifications in this span but were not provided (count only).
  * [notesUnavailable]: the segmented notes could not be read right now — [notes] is empty, but that means "unknown", not "none".
  */
 class NoticeView(

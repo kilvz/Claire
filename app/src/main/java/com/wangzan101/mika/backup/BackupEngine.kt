@@ -44,13 +44,13 @@ internal enum class BackupImportMode { UNCONFIRMED, OVERWRITE_MATCHING, REPLACE_
 internal class BackupReplaceRequiredException(val mode: BackupImportMode) :
     BackupException("Import would replace existing data and requires confirmation")
 
-/** The backup is exported by a newer version of Mika than the current installation: the old version does not recognize the data format of the new version, and the interface prompts to upgrade first.*/
+/** The backup is exported by a newer version of Claire than the current installation: the old version does not recognize the data format of the new version, and the interface prompts to upgrade first.*/
 class BackupFromNewerAppException(val backupVersionCode: Long, val currentVersionCode: Long) :
-    BackupException("This backup comes from a newer Mika (version $backupVersionCode, this install is $currentVersionCode); update Mika before importing")
+    BackupException("This backup comes from a newer Claire (version $backupVersionCode, this install is $currentVersionCode); update Claire before importing")
 
 /**
- * 备份超过 [limitBytes]（导出时要写的内容，或导入时读到的 ZIP）：界面据此说明是大小上限，
- * 而不是当成普通的保存/导入失败。
+ * Backup exceeds [limitBytes] (the content to write on export, or the ZIP read on import): the UI uses this to say it is the size limit,
+ * rather than treating it as an ordinary save/import failure.
  */
 class BackupTooLargeException(val limitBytes: Long, detail: String) :
     BackupException("Backup is too large (over ${limitBytes / (1024 * 1024)} MB): $detail")
@@ -104,15 +104,15 @@ class BackupEngine(
     /** [beforeReplace] will be run after it has been run, and will be run if the change is successful or if the change fails halfway (the mini application is restarted; notification monitoring and alarm clocks are aligned according to the data on the disk). Errors are ignored.*/
     private val afterImport: () -> Unit = {},
     /**
-     * 文件换好之后、[afterImport] 之前跑：进程里已经打开的偏好还是导入前那份，让它们按盘上的文件重读（见 [BackupEngine.create]）。
-     * 参数是要重读的偏好文件名（不带 `.xml`）：导入前后盘上出现过的都在里面，「全部替换」删掉的那些也要重读成空的。出错忽略。
+     * Runs after the files are swapped and before [afterImport]: preferences already open in the process are still the pre-import ones, so have them re-read from the files on disk (see [BackupEngine.create]).
+     * The parameter is the preference file names to re-read (without `.xml`): everything that appeared on disk before or after the import is included, and those deleted by "replace all" must also be re-read as empty. Errors are ignored.
      */
     private val reloadPrefs: (Set<String>) -> Unit = {},
     /** Run after changing the file and importing successfully (note that this process has already restored a backup, see [BackupRestoreGate]).*/
     private val onRestored: (BackupManifest) -> Unit = {},
     /** [beforeExport] Error (used for logging).*/
     private val onHookError: (Throwable) -> Unit = {},
-    /** 导出、导入时逐个条目暂存用的临时目录建在哪（App 的缓存目录）；不给就用系统临时目录。用完即删。 */
+    /** Where the temp directory for spooling entries one by one during export/import is created (the app's cache directory); if not given, the system temp directory is used. Deleted after use. */
     private val spoolRoot: File? = null,
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -149,8 +149,8 @@ class BackupEngine(
         internal const val PROVIDER_KEYS_ALIAS = "mika-provider-keys"
 
         /**
-         * 整份用密钥库密钥加密的秘密文件(相对 [filesDir]) -> 别名。这些不进安卓的系统备份,
-         * `res/xml/data_extraction_rules.xml`、`backup_rules.xml` 里都要排除(BackupAliasRegistryTest 核对)。
+         * Secret files encrypted as a whole with a keystore key (relative to [filesDir]) -> alias. These are excluded from Android's system backup,
+         * and must be excluded in both `res/xml/data_extraction_rules.xml` and `backup_rules.xml` (checked by BackupAliasRegistryTest).
          */
         internal val SECRET_FILES: Map<String, String> = mapOf(
             "settings/net-proxy.bin" to "mika-net-proxy",
@@ -189,7 +189,7 @@ class BackupEngine(
             return BackupEngine(
                 filesDir = app.filesDir,
                 sharedPrefsDir = prefsDir,
-                // 明文存的那些(见 PlainData)导出、导入都是明文,别的照旧用密钥库的密钥
+                // The plaintext-stored ones (see PlainData) are exported and imported in plaintext; the rest still use the keystore key
                 cipherFor = PlainData::cipher,
                 appVersionName = com.wangzan101.mika.BuildConfig.VERSION_NAME,
                 appVersionCode = com.wangzan101.mika.BuildConfig.VERSION_CODE.toLong(),
@@ -197,10 +197,10 @@ class BackupEngine(
                 applyAppLanguage = { tag -> com.wangzan101.mika.i18n.AppLanguage.restoreTag(app, tag) },
                 beforeExport = { com.wangzan101.mika.miniapp.MiniApps.get(app).checkpointAll() },
                 beforeReplace = { com.wangzan101.mika.miniapp.MiniApps.get(app).releaseForRestore() },
-                // 系统把打开过的偏好缓存在进程里，换了盘上的文件它不会自己重读：之后任何一次写入都会把导入前的那份
-                // 整个写回去，盖掉刚恢复的设置。按多进程方式再取一次，系统发现盘上的文件变了（修改时间或大小对不上，
-                // 文件被删掉时取不到文件信息也算变了，重读成空的）就重读，取回的是进程里正在用的那同一个实例。
-                // 没打开过的取一次只是加载，不影响别的
+                // The system caches opened preferences in the process; it won't re-read them when the files on disk change: any later write will
+                // write the pre-import copy back wholesale, overwriting the settings just restored. Fetch them again in multi-process mode; the system
+                // notices the files on disk changed (mtime or size mismatch, or no file info when deleted also counts as changed, re-read as empty)
+                // and re-reads, returning the same instance the process is using. For ones never opened, fetching just loads them and affects nothing else
                 reloadPrefs = { names ->
                     @Suppress("DEPRECATION")
                     names.forEach { app.getSharedPreferences(it, android.content.Context.MODE_MULTI_PROCESS) }
@@ -238,7 +238,7 @@ class BackupEngine(
         return withSpool { spool -> export(spool, openOutput) }
     }
 
-    /** 每个文件读出（要解密的解开）先存进 [spool]，全部读完、查过大小才打开目标往里写：内存里同时只有一个文件。 */
+    /** Each file is read (decrypted if needed) and stored in [spool] first; only after all are read and sizes checked is the target opened for writing: only one file in memory at a time. */
     private fun export(spool: File, openOutput: () -> OutputStream): BackupManifest {
         val entries = mutableListOf<BackupEntryInfo>()
         val decryptedPrefs = mutableMapOf<String, Map<String, String>>()
@@ -285,7 +285,7 @@ class BackupEngine(
                     entries += BackupEntryInfo(zipPath, encrypted = true, alias = alias)
                 }
                 else -> {
-                    // 原样进备份的文件（占大头）不整个读进内存，边读边存边计大小
+                    // Files that go into the backup as-is (the bulk) aren't read fully into memory; read, store and size them as we go
                     val copy = File(spool, spooled.size.toString())
                     try {
                         file.inputStream().use { input -> copy.outputStream().use { out -> copyCharged(input, out) { charge(it, zipPath) } } }
@@ -326,7 +326,7 @@ class BackupEngine(
             appLanguageTag = readAppLanguage(),
         )
         val manifestBytes = json.encodeToString(manifest).toByteArray(Charsets.UTF_8)
-        // 导入把 manifest 也算进上限(见 readBackup),这里一样算
+        // Import counts the manifest toward the limit too (see readBackup); same here
         charge(manifestBytes.size.toLong(), MANIFEST_PATH)
         ZipOutputStream(openOutput()).use { zip ->
             zip.putNextEntry(ZipEntry(MANIFEST_PATH))
@@ -341,9 +341,9 @@ class BackupEngine(
         return manifest
     }
 
-    /** 建一个临时目录给 [block] 暂存条目，出来就删（里面是解开的明文）。 */
+    /** Creates a temp directory for [block] to spool entries, deleted on exit (holds decrypted plaintext). */
     private fun <T> withSpool(block: (File) -> T): T {
-        // 上次做到一半进程被杀留下的暂存先清掉
+        // Clear spool left over from a previous run killed mid-way
         spoolRoot?.listFiles { f -> f.name.startsWith(SPOOL_PREFIX) }?.forEach { it.deleteRecursively() }
         val spool = (spoolRoot?.also { it.mkdirs() }?.let { Files.createTempDirectory(it.toPath(), SPOOL_PREFIX) }
             ?: Files.createTempDirectory(SPOOL_PREFIX)).toFile()
@@ -354,7 +354,7 @@ class BackupEngine(
         }
     }
 
-    /** 边读边写，每读一块先交给 [charge] 计大小（超限由它抛出），不等整个读完。 */
+    /** Read and write in chunks; each chunk goes to [charge] first (it throws when over limit), without waiting for the whole read. */
     private fun copyCharged(input: InputStream, out: OutputStream, charge: (Long) -> Unit) {
         val buffer = ByteArray(64 * 1024)
         while (true) {
@@ -365,7 +365,7 @@ class BackupEngine(
         }
     }
 
-    /** 盘上 shared_prefs 里的偏好文件名（不带 `.xml`）。 */
+    /** Preference file names in shared_prefs on disk (without `.xml`). */
     private fun prefsFileNames(): Set<String> =
         sharedPrefsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".xml") }
             ?.mapTo(mutableSetOf()) { it.name.removeSuffix(".xml") }.orEmpty()
@@ -396,7 +396,7 @@ class BackupEngine(
         if (mode == BackupImportMode.UNCONFIRMED && overwritesLocal(manifest, byPath, targets)) {
             throw BackupReplaceRequiredException(BackupImportMode.OVERWRITE_MATCHING)
         }
-        // 导入前盘上的偏好文件：「全部替换」会删掉备份里没有的那些，换完它们已不在盘上，也得让进程里的缓存重读
+        // Preference files on disk before import: "replace all" deletes those not in the backup, so after the swap they are gone and in-process caches must re-read too
         val prefsBefore = prefsFileNames()
         val obsolete = if (mode == BackupImportMode.REPLACE_ALL) {
             val retained = targets.values.toSet()
@@ -406,7 +406,7 @@ class BackupEngine(
         // Stage every entry before replacing anything: a corrupt payload or a full
         // disk then fails with the install's existing data untouched.
         val staged = mutableListOf<Pair<File, File>>()
-        // 换文件时改名留底的旧文件（留底 -> 原名）和已经就位的新文件，失败时据此还原
+        // Old files renamed aside during the swap (aside -> original name) and new files already placed, used to restore on failure
         val aside = mutableListOf<Pair<File, File>>()
         val placed = mutableListOf<File>()
         // Once the connection has been released (started to change files), you must be notified to reopen. The same is true if the change fails in the middle: the small application is aligned according to the existing files on the disk.
@@ -449,14 +449,14 @@ class BackupEngine(
                 }
                 released = true
                 beforeReplace()
-                // 旧文件先改名留底,新的全部就位、过时的也都挪开之后才删;中途失败就把已就位的撤掉、留底的改回原名
+                // Old files are renamed aside first and deleted only after all new ones are placed and obsolete ones moved away; on mid-way failure, remove placed files and rename the kept ones back
                 fun setAside(file: File, failure: String) {
                     val kept = File(file.parentFile, "${file.name}.import-old")
                     if (!file.renameTo(kept)) throw BackupException("$failure ${file.name}")
                     aside += kept to file
                 }
                 staged.forEach { (tmp, target) ->
-                    // 目标是目录:空的才换得掉(里面没有要留底的东西),非空照旧报失败
+                    // Target is a directory: only an empty one can be replaced (nothing inside to keep), non-empty still fails as before
                     if (target.isDirectory) {
                         if (!target.delete()) throw BackupException("Could not replace ${target.name}")
                     } else if (target.exists()) setAside(target, "Could not replace")
@@ -477,18 +477,18 @@ class BackupEngine(
         } finally {
             if (released) {
                 runCatching { reloadPrefs(prefsBefore + prefsFileNames()) }
-                // 文件已经换了（或换了一部分）：重开出错不算导入失败，也不盖掉换文件时的错
+                // Files are already swapped (or partly): a reopen error is not an import failure, nor does it mask the swap error
                 runCatching(afterImport)
             }
         }
-        // The recovered data is already on the disk, and the process is still the same as before the import: After writing it down, the interface only leaves an exit of "Close Mika"
+        // The recovered data is already on the disk, and the process is still the same as before the import: After writing it down, the interface only leaves an exit of "Close Claire"
         onRestored(manifest)
         return manifest
     }
 
     /**
-     * 归档里有没有哪个条目会盖掉本机已有、内容不同的文件：偏好按值比（见 [BackupPrefs.wouldOverwrite]），
-     * 其余文件按备份里的明文比，本机加密的先用这台机器的密钥解开；解不开、读不出也算不同。
+     * Whether any entry in the archive would overwrite an existing local file with different content: prefs compared by value (see [BackupPrefs.wouldOverwrite]),
+     * other files compared against the plaintext in the backup, local encrypted ones first decrypted with this device's key; undecryptable or unreadable also counts as different.
      */
     private fun overwritesLocal(
         manifest: BackupManifest,
@@ -496,7 +496,7 @@ class BackupEngine(
         targets: Map<String, File>,
     ): Boolean = manifest.entries.any { info ->
         val target = targets.getValue(info.path)
-        // 只有本机已有这个文件才读备份里的那份，一次一个
+        // Only read the backup copy when the local file exists, one at a time
         val incoming by lazy { payloads.getValue(info.path).readBytes() }
         when {
             !target.isFile -> false

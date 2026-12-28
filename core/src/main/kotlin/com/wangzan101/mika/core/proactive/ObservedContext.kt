@@ -6,8 +6,8 @@ import java.time.LocalDate
 
 /**
  * The "gathered from notifications" section brought into a task: sentences from the daily digests (today so far and yesterday), plus what is known about the user (established topics, contacts).
- * 纯函数,不调模型:只是把已经攒下、校验过的东西排成一段。带哪些由调用方挑好再给
- * (选了的 App 的,见 [qualifiedTopic]);这里只管排版和限长。
+ * Pure function, no model calls: it just lays out what has already been accumulated and validated into a section. Which parts to include is chosen by the caller beforehand
+ * (the selected apps' parts, see [qualifiedTopic]); this only handles layout and length limits.
  *
  * This section is not something the user said: the heading lines are ours, while the content (sentences the model wrote from notifications, topic labels, names from notification titles) is wrapped in [Untrusted];
  * when placed into a task it gets its own wrapper and trust note (see ContextKind.Observed) and is not mixed with the "the user told you this" section.
@@ -128,8 +128,8 @@ object ObservedContext {
     }
 
     /**
-     * 这个话题够不够格带进任务:只数 [qualifies] 认的那些 App(还选着、还在归纳的)印证过它的日子,
-     * 满 [LearnTuning.ESTABLISHED_DAYS] 个不同的日子才算。
+     * Whether this topic qualifies to be brought into a task: only counts the days on which apps accepted by [qualifies] (still selected, still summarizing) corroborated it,
+     * and it takes [LearnTuning.ESTABLISHED_DAYS] distinct days to qualify.
      */
     fun qualifiedTopic(t: ObservedTopic, qualifies: (String) -> Boolean): Boolean =
         t.evidence.filterKeys(qualifies).values.flatten().toSet().size >= LearnTuning.ESTABLISHED_DAYS

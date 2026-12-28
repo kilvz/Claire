@@ -93,7 +93,7 @@
 
     <!-- Sign in with ChatGPT -->
     <string name="chatgpt_use_plan_title">用你的 ChatGPT 套餐</string>
-    <string name="chatgpt_use_plan_body">用你 ChatGPT Go / Plus / Pro / Business 套餐里的额度，Mika 不另外收费。</string>
+    <string name="chatgpt_use_plan_body">用你 ChatGPT Go / Plus / Pro / Business 套餐里的额度，Claire 不另外收费。</string>
     <string name="chatgpt_continue">使用 ChatGPT 继续</string>
     <string name="chatgpt_waiting">请在浏览器里完成登录，再回到 Claire。</string>
     <string name="chatgpt_welcome_title">正在使用你的 ChatGPT 套餐</string>
@@ -114,7 +114,7 @@
     <string name="chatgpt_fail_region">当前网络所在的地区不被 OpenAI 支持，换个网络再试。</string>
     <string name="chatgpt_fail_blocked">请求被 OpenAI 的防护拦下了，换个网络或稍后再试。</string>
     <string name="chatgpt_fail_id_token">核对不了你的 ChatGPT 账号，请再试一次。</string>
-    <string name="chatgpt_fail_no_plan">没有允许 Mika 使用你的 ChatGPT 套餐。请重新登录并允许使用套餐额度（需要 Go / Plus / Pro / Business）。ChatGPT Business 还需要工作区管理员允许在其他 App 里使用套餐（管理后台 › External access）。</string>
+    <string name="chatgpt_fail_no_plan">没有允许 Claire 使用你的 ChatGPT 套餐。请重新登录并允许使用套餐额度（需要 Go / Plus / Pro / Business）。ChatGPT Business 还需要工作区管理员允许在其他 App 里使用套餐（管理后台 › External access）。</string>
     <string name="chatgpt_fail_network">连不上 ChatGPT，请检查网络后再试。</string>
     <string name="chatgpt_page_title">Claire</string>
     <string name="chatgpt_page_done">登录成功，回到 Claire。</string>
@@ -206,10 +206,10 @@
     <string name="voice_speed">语速</string>
     <string name="voice_auto_read">每条回答自动朗读</string>
     <string name="voice_speak_tool">允许 Claire 主动说话</string>
-    <string name="read_aloud_hint">Mika 读回答时用哪个声音。</string>
-    <string name="read_aloud_off_note">Mika 不读回答，也不主动说话</string>
+    <string name="read_aloud_hint">Claire 读回答时用哪个声音。</string>
+    <string name="read_aloud_off_note">Claire 不读回答，也不主动说话</string>
     <string name="voice_system_tts">系统语音合成</string>
-    <string name="voice_speak_tool_note">Mika 觉得需要时自己说一句</string>
+    <string name="voice_speak_tool_note">Claire 觉得需要时自己说一句</string>
     <string name="read_aloud_when">什么时候读</string>
     <string name="voice_try_reading">在读…</string>
     <string name="voice_test">说一句测试</string>
@@ -226,9 +226,9 @@
     <string name="tool_share_audio">分享音频到 App</string>
     <string name="tool_audio_transcribe">转写音频</string>
     <string name="role_image">图片模型</string>
-    <string name="image_hint">选一个能出图的模型，Mika 就能在对话里生成图片。图片留在当前对话的工作区里。</string>
+    <string name="image_hint">选一个能出图的模型，Claire 就能在对话里生成图片。图片留在当前对话的工作区里。</string>
     <string name="image_none">不使用</string>
-    <string name="image_none_sub">Mika 不生成图片</string>
+    <string name="image_none_sub">Claire 不生成图片</string>
     <string name="image_service_delete">删除这个图片服务</string>
     <string name="image_test_failed">测试失败：%1$s</string>
     <string name="tool_image_generate">生成图片</string>
@@ -276,15 +276,15 @@
     <string name="models_group_delete_body">用这个组的用途会退回没选、不用或用主模型。</string>
     <string name="models_group_used_by">用作 %1$s</string>
     <string name="models_group_member_context">上下文</string>
-    <string name="model_not_chat_capable">Mika 不能用这个模型对话。</string>
+    <string name="model_not_chat_capable">Claire 不能用这个模型对话。</string>
     <string name="tool_video_frames">看视频</string>
     <string name="tool_video_info">查看视频信息</string>
     <string name="tool_video_save">保存视频</string>
     <string name="tool_share_video">分享视频到 App</string>
     <string name="role_video">视频模型</string>
-    <string name="video_hint">选一个能生成视频的模型，Mika 就能按你的描述生成短视频。时长、比例在对话里说就行；每段视频由服务商计费。</string>
+    <string name="video_hint">选一个能生成视频的模型，Claire 就能按你的描述生成短视频。时长、比例在对话里说就行；每段视频由服务商计费。</string>
     <string name="video_none">不使用</string>
-    <string name="video_none_sub">Mika 不生成视频</string>
+    <string name="video_none_sub">Claire 不生成视频</string>
     <string name="video_service_delete">删除这个视频服务</string>
     <string name="video_test_failed">测试失败：%1$s</string>
     <string name="video_test_no_key">没有可用的 API Key</string>
@@ -311,7 +311,7 @@
     <string name="models_advanced_sub">轻量模型、思考强度、备用模型等</string>
     <string name="models_advanced_run">模型怎么跑</string>
     <string name="models_advanced_failover">出错时换谁</string>
-    <string name="models_advanced_note">不改这里的设置，Mika 也能正常工作。</string>
+    <string name="models_advanced_note">不改这里的设置，Claire 也能正常工作。</string>
     <string name="models_advanced_reasoning">思考强度</string>
     <string name="models_group_web">上网</string>
     <string name="image_try">试画</string>
@@ -323,4 +323,12 @@
     <string name="image_none_connected">已接的服务商里还没有能出图的。</string>
     <string name="video_none_connected">已接的服务商里还没有能做视频的。</string>
     <string name="media_add_provider_sub">打开目录，已筛好「%1$s」</string>
+<string name="account_manage_opencode">打开 OpenCode Console</string>
+<string name="account_signed_in_note_opencode">正在用你的 OpenCode Go 订阅。额度和这个账号的其他客户端共用。登录信息只加密存在这台手机上。</string>
+<string name="account_signed_out_note_opencode">这台手机上已退出登录。你也可以在 OpenCode Console 移除这台设备。选好的模型都还在。</string>
+<string name="signin_opencode_body">用你的 OpenCode Go 订阅在 Claire 里用 OpenCode Go 的模型。登录在 OpenCode 的页面上完成；请求直接发给 OpenCode 的推理网关。</string>
+<string name="signin_opencode_code_body">已打开 OpenCode 的确认页。核对页面上的码和下面一样，然后点同意。</string>
+<string name="signin_opencode_note">这项登录使用 OpenCode 官方命令行工具的公开登录入口。登录信息只加密存在这台手机上，不会写进日志。</string>
+<string name="signin_opencode_starting">正在打开 OpenCode 的确认页…</string>
+<string name="signin_opencode_title">用 OpenCode Go 账号登录</string>
 </resources>

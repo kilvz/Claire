@@ -8,8 +8,8 @@ import com.wangzan101.mika.core.model.VideoCapabilities
 data class VideoProvider(val provider: Provider, val backend: VideoBackend)
 
 /**
- * 生成视频的那一家:已添加的服务商([provider] 不为 null,Key 和请求头取它),
- * 或在视频页添加的服务([provider] 为 null,Key 取 [VideoSettings.serviceKey])。
+ * The one that generates video: an added provider ([provider] is not null; key and headers come from it),
+ * or a service added on the video page ([provider] is null; key comes from [VideoSettings.serviceKey]).
  */
 data class VideoTarget(val id: String, val baseUrl: String, val backend: VideoBackend, val provider: Provider? = null) {
     companion object {
@@ -47,8 +47,8 @@ object VideoProviders {
         providers.mapNotNull { p -> VideoBackends.forBaseUrl(p.baseUrl)?.let { VideoProvider(p, it) } }
 
     /**
-     * [services] 是在视频页添加的服务:它们的地址不必是官方的,协议用用户选的那种;
-     * 已添加的服务商仍只认 [VideoBackend.serves] 写明的地址。
+     * [services] are services added on the video page: their URLs need not be official, and the protocol is the one the user chose;
+     * added providers still only accept the URLs listed in [VideoBackend.serves].
      */
     fun resolve(choice: VideoChoice?, providers: List<Provider>, services: List<VideoService> = emptyList()): VideoSelection {
         choice ?: return VideoSelection.None

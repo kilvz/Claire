@@ -98,7 +98,7 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
         brief = brief, preauthorizedCallNumber = preauthorizedCallNumber, miniappScope = miniappScope, miniappFeed = miniappFeed)
 }
 
-/** 群聊里起的任务(含群聊里建的定时计划到点起的)记成群聊:能力照旧收着,见 [RunProvenance.ownerTask]。 */
+/** Tasks started in a group chat (including scheduled tasks created in a group chat that fire when due) are marked as group chat: capabilities are still withheld as before, see [RunProvenance.ownerTask]. */
 private fun RunProvenance.inChat(peer: ChannelPeer?): RunProvenance = if (peer?.group != null) copy(groupChat = true) else this
 
 /**For the Run that the data comes from ([scope] is not null), see [TaskRun.feedTitle]; for other Runs that do not read the list, it is null.*/
@@ -272,7 +272,7 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         val draft = if (end == TaskState.Cancelled) run.draftText() else null
         val stopRunId = run.runId.value?.takeIf { end == TaskState.Cancelled && !run.conditionCheck && run.hasStopMaterial(draft) }
         stopRunId?.let { id -> taskState._summarizing.update { it + id } }
-        // 要补写交代的(停下有交代可写、没办成):收尾前登记,前台收到终态时就知道还有交代要来
+        // Ones that need a follow-up note (stopped with something to report, or failed): register before wrapping up, so the front desk knows a note is coming when it receives the terminal state
         val failNote = end is TaskState.Failed && !run.conditionCheck && run.runId.value != null
         if (stopRunId != null || failNote) taskState._closing.update { it + run.conversationId }
         run.mcpExternalId?.let { (application as com.wangzan101.mika.MikaApp).remoteTasks.ended(it, end, run.steers.value, run.runId.value, run.sharedFiles.value) }

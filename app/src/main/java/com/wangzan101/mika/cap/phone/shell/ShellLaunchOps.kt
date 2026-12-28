@@ -37,7 +37,7 @@ import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.sameCopy
  * True when the system accepted it (result >= 0); when refused, logs the result code ([what] says which launch) and returns false. Throws when the interface is unavailable, and the caller falls back to another route.
  */
 /**
- * Go to [displayId] to launch the ActivityOptions used. When the main screen is off, wake up Mika first in the group where this screen is located (see [DisplayAwake.beforeUse]),
+ * Go to [displayId] to launch the ActivityOptions used. When the main screen is off, wake up Claire first in the group where this screen is located (see [DisplayAwake.beforeUse]),
  *Otherwise, the app will fall on the sleeping screen and cannot be clicked after launching it.。
  */
 internal fun ShellService.launchOptions(displayId: Int): ActivityOptions {
@@ -45,15 +45,15 @@ internal fun ShellService.launchOptions(displayId: Int): ActivityOptions {
     return ActivityOptions.makeBasic().setLaunchDisplayId(displayId)
 }
 
-/** [ShellService.startActivityAsUser] 的参数:[count] 是那台系统上这个方法的参数个数(12 个的多一个 callingFeatureId)。 */
+/** Parameters of [ShellService.startActivityAsUser]: [count] is the number of parameters of this method on that system (12 means one extra callingFeatureId). */
 internal fun startAsUserArgs(count: Int, intent: Intent, resolvedType: String?, options: Bundle, userId: Int): Array<Any?> {
     val head = if (count == 12) arrayOf<Any?>(null, ShellContext.SHELL_PACKAGE, null) else arrayOf<Any?>(null, ShellContext.SHELL_PACKAGE)
     return arrayOf(*head, intent, resolvedType, null, null, 0, 0, null, options, userId)
 }
 
 internal fun ShellService.startAsShell(intent: Intent, resolvedType: String?, options: Bundle, userId: Int, what: String): Boolean {
-    // 安卓 11 起:(caller, callingPackage, callingFeatureId, intent, resolvedType, resultTo, resultWho,
-    //  requestCode, flags, profilerInfo, options, userId);更早没有 callingFeatureId
+    // Since Android 11: (caller, callingPackage, callingFeatureId, intent, resolvedType, resultTo, resultWho,
+    //  requestCode, flags, profilerInfo, options, userId); earlier versions have no callingFeatureId
     val result = startActivityAsUser.invoke(taskManager, *startAsUserArgs(startActivityAsUser.parameterTypes.size, intent, resolvedType, options, userId)) as Int
     if (result < 0) MikaLog.w(TAG, "startActivityAsUser($what) -> $result")
     return result >= 0
@@ -371,7 +371,7 @@ internal fun ShellService.launchSystemAction(displayId: Int, intent: Intent, asM
         asMika.send(context, 0, null, null, null, null, options.toBundle())
         START_OK
     } catch (t: Throwable) {
-        MikaLog.w(TAG, "sending ${intent.action} as Mika failed", t)
+        MikaLog.w(TAG, "sending ${intent.action} as Claire failed", t)
         START_ERROR
     }
 }

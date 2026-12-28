@@ -36,13 +36,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Foreground attachments brought into the subsession are listed below this line in the description.*/
 internal const val CARRIED_FILES = "The files previously sent by the user in the conversation have been placed in the workspace:"
 
-/** 接着上一件的结果派单时,上一件交给用户的文件(文档等)放进新任务工作区的那一行。 */
-internal const val CARRIED_RESULT_FILES = "上一件任务交给用户的文件,已放进工作区:"
+/** The line used when dispatching a follow-up task from the previous result: the files (documents, etc.) the previous task handed to the user are placed in the new task workspace. */
+internal const val CARRIED_RESULT_FILES = "The files handed to the user by the previous task have been placed in the workspace:"
 
 /** The task sent out has not been registered in the task service for so long (the service has not been started or has been blocked), so it is regarded as not starting.*/
 const val DESK_START_TIMEOUT_MS = 60_000L
 
-/** 收尾后等交代写好最多这么久(写交代要调一次模型);过了就不等,当作没有。 */
+/** After closing, wait at most this long for the handoff note to be written (writing it calls the model once); past that, stop waiting and treat it as absent. */
 const val DESK_CLOSING_TIMEOUT_MS = 120_000L
 
 /** A running or queued backend task as seen by the port; in production it wraps [com.wangzan101.mika.task.TaskRun]. */
@@ -52,7 +52,7 @@ interface DeskRun {
     val key: String
     val state: StateFlow<TaskState>
     val activities: Flow<List<RunEvent.Activity>> get() = emptyFlow()
-    /** 这次运行记进会话那一轮的编号([Turn.runId]);还没有时为 null。 */
+    /** The number of the turn in the conversation that this run is recorded under ([Turn.runId]); null when not yet available. */
     val runId: String? get() = null
 
     /** Add a line from the user; returns true when the task accepted it. */
@@ -89,13 +89,13 @@ class AppDeskTaskPort(
     private val startTimeoutMs: Long = DESK_START_TIMEOUT_MS,
     /** Copy the files sent by the user in the front-end session workspace into the sub-session and return the placed (sandbox path, number of bytes).*/
     private val carryFiles: (parent: String, child: String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
-    /** 把任务 resultOf 交给用户的文件复制进子会话,返回放好的 (沙箱路径, 字节数)。 */
+    /** Copy the files the task resultOf handed to the user into the child conversation; returns the placed (sandbox path, number of bytes). */
     private val carryResult: (resultOf: String, child: String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
-    /** 任务交给用户的文件(文字文档带全文)。 */
+    /** The files the task handed to the user (text documents include the full text). */
     private val documentsOf: (taskId: String) -> List<com.wangzan101.mika.core.frontdesk.DeskDocument> = { emptyList() },
     /** The project to which the foreground session belongs (bound or selected in the draft); child sessions follow it into the same project and use the same shared workspace.*/
     private val projectOf: (conversation: String) -> String? = conversations::projectId,
-    /** 收尾后还在补写交代的会话(见 [com.wangzan101.mika.task.TaskCenterState.closing])。 */
+    /** Conversations still writing their handoff note after closing (see [com.wangzan101.mika.task.TaskCenterState.closing]). */
     private val closing: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
     private val closingTimeoutMs: Long = DESK_CLOSING_TIMEOUT_MS,
     private val appLabel: (String) -> String = { it },
@@ -106,14 +106,14 @@ class AppDeskTaskPort(
         @Volatile var seen = false
         /** Which run is being followed (available only after registration in the task service); later runs opened in the child conversation are not it. */
         @Volatile var runKey: String? = null
-        /** 那次运行记进子会话那一轮的编号,收尾时记下;交代就补在这一轮上。 */
+        /** The number of the turn in the child conversation that run is recorded under, noted at closing; the handoff note is appended to this turn. */
         @Volatile var runId: String? = null
     }
 
     private val followed = HashMap<String, Followed>()
     private val labels = ToolLabels()
 
-    /** 派单时的名字记成子会话的标题(模型标记,用户改名照样优先);重开对话时 [DeskRegistry] 按它接回。 */
+    /** The name at dispatch time is recorded as the child conversation's title (a model marker; a user rename still takes priority); when the conversation is reopened, [DeskRegistry] reconnects by it. */
     override fun named(taskId: String, title: String) {
         conversations.setTitle(taskId, title)
     }
@@ -209,7 +209,7 @@ class AppDeskTaskPort(
     override fun followedTaskOf(runKey: String): String? = followed.entries.firstOrNull { it.value.runKey == runKey }?.key
 
     override fun actions(taskId: String): Flow<List<DeskStep>> = flow {
-        // 派单时卡片就出现了。等 mirror 认准这次运行,再订阅它到目前为止的全部动作。
+        // The card appears as soon as the task is dispatched. Wait for mirror to confirm this run, then subscribe to all its actions so far.
         state(taskId)?.first { it != TaskState.Idle }
         val run = live(taskId) ?: return@flow
         val apps = mutableMapOf<String, String>()
@@ -280,7 +280,7 @@ class AppDeskTaskPort(
             entry.runKey = run.key
             entry.seen = true
             run.state.transformWhile { emit(it); it !is TaskState.Terminal }.collect {
-                // 先记下这一轮的编号再发终态:前台收到终态就来要交代
+                // Record this turn's id before emitting the terminal state: the front desk asks for the closing note as soon as it receives it
                 if (it is TaskState.Terminal) entry.runId = run.runId
                 entry.state.value = it
             }
@@ -288,8 +288,8 @@ class AppDeskTaskPort(
     }
 
     /**
-     * 跟着的那次运行收尾后补写的交代:等它写好(最多 [closingTimeoutMs]),再从子会话里那一轮读出来。
-     * 停下的取补上的交代,没办成的取失败原因后面补的进度;这一轮没有交代、或根本没登记要写的,为 null。
+     * Closing note written after the followed run ends: wait for it to be written (at most [closingTimeoutMs]), then read it from that turn in the sub-conversation.
+     * For a stopped run take the note added afterwards; for a failed one take the progress appended after the failure reason; null if this turn has no note or none was registered to be written.
      */
     override suspend fun closingNote(taskId: String, end: TaskState.Terminal): String? {
         if (end !is TaskState.Cancelled && end !is TaskState.Failed) return null

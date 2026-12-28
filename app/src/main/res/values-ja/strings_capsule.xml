@@ -64,5 +64,5 @@
     <string name="region_capture_frozen">画面を固定しました</string>
     <string name="region_capture_rotated">画面が回転したため、範囲の切り取りを取り消しました</string>
     <string name="capsule_look_group">見た目</string>
-    <string name="capsule_assistant_group">カプセルなしで Mika を呼び出す</string>
+    <string name="capsule_assistant_group">カプセルなしで Claire を呼び出す</string>
 </resources>

@@ -8,7 +8,7 @@ import com.wangzan101.mika.core.workspace.SandboxPaths
 import java.util.UUID
 
 /**
- * 外部 MCP 工具的长结果和结果里的二进制(图片、音频、文件)写进当前任务工作区,模型可以用 read_file 等工具读。
+ * Long results from external MCP tools and binaries in results (images, audio, files) are written into the current task workspace; the model can read them with tools like read_file.
  * Only `mcp-results/` is written, and only safe characters are kept for server/tool in the file name.
  */
 class ConversationMcpResultStore(
@@ -43,7 +43,7 @@ class ConversationMcpResultStore(
             "text/plain" to "txt", "text/csv" to "csv", "text/html" to "html",
         )
 
-        /** 按 mime 给扩展名,让 read_file / 看图 / 播放这些工具认得出类型;不认识的用 bin。 */
+        /** Gives an extension by mime so tools like read_file / image viewing / playback can recognise the type; unknown types use bin. */
         internal fun extension(mimeType: String): String =
             EXTENSIONS[mimeType.substringBefore(';').trim().lowercase()] ?: "bin"
     }

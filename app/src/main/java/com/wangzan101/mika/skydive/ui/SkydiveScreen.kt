@@ -103,35 +103,35 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /**
- * Skydive 实时操控(聊天页右上角 ⋯ 进来;设计稿 docs/design/prototypes/2026-12-21-skydive-voice-v3.html)。
- * 白底,和 Mika 别的页一样。中间是 Mika 自己的一块虚拟屏:屏上除了 Skydive 的手指(一个小黑箭头)什么都不放,
- * 边框也不表示任何状态。你刚说的话(灰色小字)和它此刻在做什么(黑字)写在屏下面两行。
- * 底部黑色圆钮是整页唯一会动的东西:在听时音柱跟着声音跳,它干活时变方块、按了停。右边是暂停:真正断开 Skydive,不耗额度;
- * 一会儿没动静、Mika 退到后台也自动暂停(后者回来自动续上)。不进聊天记录;没登录时整页只做登录。
+ * Skydive live control (entered from ⋯ at the top right of the chat page; design doc docs/design/prototypes/2026-12-21-skydive-voice-v3.html).
+ * White background, like every other Claire page. In the middle is Claire's own virtual screen: nothing on it except Skydive's finger (a small black arrow),
+ * and the border doesn't indicate any state either. What you just said (small gray text) and what it's doing right now (black text) are written in two lines below the screen.
+ * The black round button at the bottom is the only thing on the page that moves: while listening the bars bounce with the voice, while it works it becomes a square, press to stop. On the right is pause: really disconnects Skydive, uses no quota;
+ * it also auto-pauses after a while of no activity or when Claire goes to the background (the latter resumes automatically on return). Not added to chat history; when not logged in the whole page only does login.
  */
 @Composable
 fun SkydiveScreen(
     onBack: () -> Unit,
-    /** 内置助手此刻的状态:从没配对过就不用干等,弄好(变成 Running)时自动再连。 */
+    /** Current state of the built-in assistant: if never paired, don't wait in vain; reconnects automatically once it's ready (becomes Running). */
     phoneHelper: BuiltinShellStatus = BuiltinShellStatus.Running,
-    /** 「手机操作没设置好」页上的按钮:去和对话页同一个手机操作引导 / 修复。 */
+    /** Button on the "phone control not set up" page: goes to the same phone control guide / repair as the chat page. */
     onPhoneSetup: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val c = MikaTheme.colors
     val phase by SkydiveController.phase.collectAsState()
     var menu by remember { mutableStateOf(false) }
-    // 全屏:虚拟屏铺满整页,顶部只留一条半透明胶囊
+    // Fullscreen: the virtual screen fills the page, only a translucent capsule left at the top
     var full by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { SkydiveController.enter(context, phoneReady = phoneHelper !is BuiltinShellStatus.NotPaired) }
-    // 去设置里弄好手机操作回来(或在别处连上了),还停在「没设置好」就自动再连,不用退出重进
+    // After fixing phone control in settings and coming back (or connecting elsewhere), if still on "not set up" it reconnects automatically, no need to exit and re-enter
     LaunchedEffect(phoneHelper) { if (phoneHelper == BuiltinShellStatus.Running && SkydiveController.phase.value == Phase.NoPhone) SkydiveController.connect(context) }
-    // 离开 Mika(回桌面、切到别的 App)就暂停,回来自动续上:连着就在耗额度
+    // Leaving Claire (home screen, switching to another app) pauses, returning resumes automatically: staying connected burns quota
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { SkydiveController.backgrounded() }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { SkydiveController.foregrounded(context) }
     val leave = { SkydiveController.leave(); onBack() }
     val live = phase == Phase.Connecting || phase == Phase.Live || phase == Phase.Paused
-    // 全屏时返回先退出全屏
+    // In fullscreen, back exits fullscreen first
     BackHandler { if (full && live) full = false else leave() }
 
     Box(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
@@ -147,7 +147,7 @@ fun SkydiveScreen(
             }
             Phase.Connecting, Phase.Live, Phase.Paused -> LiveBody(phase, full) { full = it }
         }
-        // 没有顶栏:返回和 ⋯ 是两颗小圆按钮,放在屏幕上方两侧的空白里;全屏时收起来
+        // No top bar: back and ⋯ are two small round buttons placed in the empty space at the top corners; hidden in fullscreen
         if (!(full && live)) {
             CornerButton(MikaIcons.Back, stringResource(R.string.back), "skydive-back", Modifier.align(Alignment.TopStart), onClick = leave)
             if (live || phase == Phase.Ended || phase == Phase.NoPlan) {
@@ -158,7 +158,7 @@ fun SkydiveScreen(
     if (menu) MoreSheet(onDismiss = { menu = false })
 }
 
-/** 角落里的小圆按钮(返回、⋯)。 */
+/** Small round button in the corner (back, ⋯). */
 @Composable
 private fun CornerButton(icon: ImageVector, label: String, tag: String, modifier: Modifier, onClick: () -> Unit) {
     val c = MikaTheme.colors
@@ -171,7 +171,7 @@ private fun CornerButton(icon: ImageVector, label: String, tag: String, modifier
     ) { Icon(icon, label, Modifier.size(18.dp), tint = c.ink) }
 }
 
-/** 一句话的空态:虚线小框、标题、说明、一个按钮。 */
+/** One-line empty state: dashed small box, title, description, one button. */
 @Composable
 private fun Empty(title: String?, body: String, button: String?, note: String? = null, busy: Boolean = false, onClick: () -> Unit) {
     val c = MikaTheme.colors
@@ -195,18 +195,18 @@ private fun Empty(title: String?, body: String, button: String?, note: String? =
 }
 
 /**
- * 连上以后。普通:虚拟屏(左右留出放角落按钮的空)、屏下两行状态、底部语音坞或打字条。
- * 全屏:虚拟屏铺满,顶部正中一条半透明胶囊(状态、主按钮、退出全屏),状态始终看得见。
+ * After connecting. Normal: virtual screen (with space left on both sides for the corner buttons), two status lines below the screen, voice dock or typing bar at the bottom.
+ * Fullscreen: virtual screen fills, a translucent capsule centered at the top (status, main button, exit fullscreen), status always visible.
  */
 @Composable
 private fun LiveBody(phase: Phase, full: Boolean, onFull: (Boolean) -> Unit) {
     val context = LocalContext.current
     val live by SkydiveController.live.collectAsState()
     val state = live?.state?.collectAsState()?.value
-    // 进来、每次连上都是语音页;打字发出一句后也回到语音页(在听就不用输入框)
+    // Entering and every connect starts on the voice page; after sending a typed line it returns to the voice page too (no input box while listening)
     var typing by remember { mutableStateOf(false) }
     LaunchedEffect(live) { typing = false }
-    // 「点中间暂停」只在前几次进来时教一下
+    // "Tap the middle to pause" is only taught the first few times you come in
     val teach = remember { SkydiveTeach.take(context) }
     val paused = phase == Phase.Paused
     val stage by SkydiveController.stage.collectAsState()
@@ -228,7 +228,7 @@ private fun LiveBody(phase: Phase, full: Boolean, onFull: (Boolean) -> Unit) {
     }
 }
 
-/** 虚拟屏:画面、它的手指和落指波纹。边框一直不变。用户碰一下就是自己在操作。 */
+/** Virtual screen: the picture, its finger and tap ripples. The border never changes. If the user touches it, they are operating it themselves. */
 @Composable
 private fun Stage(ratio: Float, state: SkydiveLive.State?, live: SkydiveLive?, full: Boolean) {
     val c = MikaTheme.colors
@@ -236,7 +236,7 @@ private fun Stage(ratio: Float, state: SkydiveLive.State?, live: SkydiveLive?, f
     val frame = stage?.frames?.collectAsState()?.value
     val pointer = live?.pointer?.collectAsState()?.value
     val shape = RoundedCornerShape(if (full) 0.dp else 22.dp)
-    // 波纹:(编号, 位置, 是不是用户自己点的)
+    // Ripples: (id, position, whether the user tapped it themselves)
     val ripples = remember { mutableStateListOf<Triple<Long, Offset, Boolean>>() }
     LaunchedEffect(live) { live?.taps?.collect { (x, y) -> ripples += Triple(System.nanoTime(), Offset(x, y), false) } }
     Box(
@@ -279,7 +279,7 @@ private fun Stage(ratio: Float, state: SkydiveLive.State?, live: SkydiveLive?, f
     }
 }
 
-/** 它的手指:一个小黑箭头,滑到下一处。 */
+/** Its finger: a small black arrow that slides to the next spot. */
 @Composable
 private fun Cursor(x: Float, y: Float) {
     var box by remember { mutableStateOf(IntSize.Zero) }
@@ -300,10 +300,10 @@ private fun Cursor(x: Float, y: Float) {
     }
 }
 
-/** 状态文字:[said] 是你刚说的一句(灰字,没有为空),[line] 是此刻的状态(黑字),[working] / [talking] 决定前面画黑点还是小声波。 */
+/** Status text: [said] is the sentence you just spoke (gray, empty if none), [line] is the current state (black), [working] / [talking] decide whether a black dot or a small sound wave is drawn in front. */
 private class StatusText(val said: String, val line: String, val working: Boolean, val talking: Boolean, val paused: Boolean, val giveBack: Boolean)
 
-/** 屏下那行和全屏胶囊共用的状态文字。 */
+/** Status text shared by the line under the screen and the full-screen capsule. */
 @Composable
 private fun statusText(state: SkydiveLive.State?, live: SkydiveLive?, paused: Boolean, typing: Boolean): StatusText {
     val said by SkydiveController.lastSaid.collectAsState()
@@ -314,7 +314,7 @@ private fun statusText(state: SkydiveLive.State?, live: SkydiveLive?, paused: Bo
         fresh = state is SkydiveLive.State.Idle && (state.done || state.stopped)
         if (fresh) { delay(3500); fresh = false }
     }
-    // 打字时不写「在听」那句:要打字就用不着它
+    // Don't show the "listening" line while typing: it isn't needed when typing
     val idle = if (typing) "" else if (micOn) stringResource(R.string.skydive_listening) else stringResource(R.string.skydive_hint)
     val reason by SkydiveController.pauseReason.collectAsState()
     val soundNote by SkydiveController.soundNote.collectAsState()
@@ -339,8 +339,8 @@ private fun statusText(state: SkydiveLive.State?, live: SkydiveLive?, paused: Bo
 }
 
 /**
- * 屏下两行,贴着下面的按钮:上面灰色小字是你刚说的一句,下面黑字是它此刻在做什么(在做时前面一个黑点)。
- * 前几次进来,在听时下面多一行灰字教「点中间暂停」;你在操作时下面一颗「交还」。
+ * Two lines under the screen, hugging the buttons below: the small gray line on top is the sentence you just spoke, the black line below is what it's doing right now (a black dot in front while working).
+ * On the first few visits, while listening an extra gray line below teaches "tap the middle to pause"; while you're operating, a "Give back" button sits below.
  */
 @Composable
 private fun Status(state: SkydiveLive.State?, t: StatusText, teach: Boolean) {
@@ -370,8 +370,8 @@ private fun Status(state: SkydiveLive.State?, t: StatusText, teach: Boolean) {
 }
 
 /**
- * 全屏时顶部正中的半透明胶囊(像灵动岛,压在 App 的状态栏那一条上,不挡底部导航):
- * 左边小圆钮和底部主按钮一样(看状态、点了暂停 / 停下 / 继续),中间一行状态(你刚说的话优先),右边退出全屏。
+ * Translucent capsule at top center in fullscreen (like Dynamic Island, sitting on the app's status bar strip, not blocking bottom navigation):
+ * Left small round button works like the bottom main button (shows state; tap to pause / stop / resume), middle is one status line (what you just said takes priority), right exits fullscreen.
  */
 @Composable
 private fun Island(state: SkydiveLive.State?, paused: Boolean, t: StatusText, modifier: Modifier, onExit: () -> Unit) {
@@ -418,7 +418,7 @@ private fun Island(state: SkydiveLive.State?, paused: Boolean, t: StatusText, mo
 
 private val Ink = Color(0xFF1C1C1E)
 
-/** Skydive 此刻在不在说话:放出来的声音超过阈值算在说,停下 0.7 秒才算说完(句中的停顿不闪)。 */
+/** Whether Skydive is speaking right now: output above the threshold counts as speaking, only 0.7s of silence counts as done (pauses mid-sentence don't flicker). */
 @Composable
 private fun skydiveTalking(): Boolean {
     val level by SkydiveController.speakLevel.collectAsState()
@@ -429,7 +429,7 @@ private fun skydiveTalking(): Boolean {
     return talking
 }
 
-/** 状态行前的小声波(Skydive 在说时)。 */
+/** Small waveform before the status line (while Skydive is speaking). */
 @Composable
 private fun Wave() {
     val c = MikaTheme.colors
@@ -452,9 +452,9 @@ private fun stepText(s: SkydiveLive.Step): String = when (s.kind) {
 }
 
 /**
- * 语音坞:左边切打字,中间一颗主按钮管整个会话。
- * 主按钮:在听时音柱跟着你的声音跳(Skydive 说话时换成浅色、跟着它的声音跳),点了暂停(断开、不耗额度);
- * 它在干活时是白方块,点了停下这件事;已暂停时是白底播放键,点了继续;还没给麦克风权限时是麦克风图标,点了去允许。
+ * Voice dock: left switches to typing, one main button in the middle controls the whole conversation.
+ * Main button: while listening the bars bounce with your voice (light-colored and bouncing with Skydive's voice when it speaks), tap to pause (disconnect, no quota used);
+ * While it's working it's a white square, tap to stop this; when paused it's a white play button, tap to resume; without mic permission it's a mic icon, tap to grant.
  */
 @Composable
 private fun Dock(state: SkydiveLive.State?, paused: Boolean, onKeyboard: () -> Unit, onFull: () -> Unit) {
@@ -475,12 +475,12 @@ private fun Dock(state: SkydiveLive.State?, paused: Boolean, onKeyboard: () -> U
         horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally)) {
         SideButton(MikaIcons.Keyboard, stringResource(R.string.skydive_input), "skydive-keyboard", onClick = onKeyboard)
         Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
-            // 声音大时外面一圈圈放大
+            // Rings expand outward when the sound is loud
             val ring = if (lv > 0.03f) 1f else 0f
             Box(Modifier.size(54.dp).scale(1f + lv * 0.6f).border(1.5.dp, c.ink.copy(alpha = 0.16f * ring), CircleShape))
             Box(Modifier.size(54.dp).scale(1f + lv * 0.3f).border(1.5.dp, c.ink.copy(alpha = 0.32f * ring), CircleShape))
             val solid = !paused && !connecting && !needMic
-            // 按住时:在听的话音柱换成暂停的两竖条,看图就知道这一下是暂停
+            // While pressed: if listening, the bars become two pause bars so you can see this tap pauses
             val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val pressed by press.collectIsPressedAsState()
             Box(
@@ -509,12 +509,12 @@ private fun Dock(state: SkydiveLive.State?, paused: Boolean, onKeyboard: () -> U
                 }
             }
         }
-        // 右边:全屏(Skydive 在这个模式下不开口说话,声音开关只放在右上角 ⋯ 里)
+        // Right side: fullscreen (Skydive doesn't speak in this mode; the sound toggle lives only in the top-right ⋯)
         SideButton(MikaIcons.Expand, stringResource(R.string.skydive_fullscreen), "skydive-fullscreen", onClick = onFull)
     }
 }
 
-/** 圆钮里的五根音柱;没声音时轻轻起伏。 */
+/** The five sound bars in the round button; they gently bob when there's no sound. */
 @Composable
 private fun Bars(level: Float, color: Color, still: Boolean = false) {
     val t = rememberInfiniteTransition(label = "bars")
@@ -539,7 +539,7 @@ private fun SideButton(icon: ImageVector, label: String, tag: String, dim: Boole
     ) { Icon(icon, label, Modifier.size(19.dp), tint = c.ink.copy(alpha = if (dim) 0.35f else 1f)) }
 }
 
-/** 打字条:白色输入框,麦克风回到语音,箭头发送。 */
+/** Type bar: white input field, microphone goes back to voice, arrow sends. */
 @Composable
 private fun TypeBar(enabled: Boolean, onVoice: () -> Unit, onSent: () -> Unit) {
     val c = MikaTheme.colors
@@ -580,7 +580,7 @@ private fun TypeBar(enabled: Boolean, onVoice: () -> Unit, onSent: () -> Unit) {
     }
 }
 
-/** 页面右上角 ⋯:极速、声音、账号、退出登录。 */
+/** Top-right ⋯ on the page: speed, sound, account, sign out. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun MoreSheet(onDismiss: () -> Unit) {

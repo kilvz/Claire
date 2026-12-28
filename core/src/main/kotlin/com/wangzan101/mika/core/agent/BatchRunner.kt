@@ -103,7 +103,7 @@ class BatchRunner(
             }
             // When the previous step's interface is still changing, the check reads a transitional frame and expect also misjudges
             if (i > 0) {
-                // 连续点按、上一步没有额外等待条件时,允许端口核对上次读屏后是否仍然稳定。
+                // For consecutive taps with no extra wait condition on the previous step, allow the port to check whether it is still stable after the last screen reading.
                 val consecutive = steps[i - 1].until == null && tools.verb(s.tool) == Verb.Tap && tools.surfaceOf(s.tool) == tools.surface
                 tools.settle(SETTLE_MS, if (consecutive) last?.stableRevision else null)
             }

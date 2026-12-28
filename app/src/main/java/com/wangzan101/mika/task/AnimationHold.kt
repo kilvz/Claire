@@ -37,8 +37,8 @@ class GlobalSettings(private val context: Context, private val shell: () -> IMik
 }
 
 /**
- * 旧版本任务期间把系统动画(窗口、过渡、动画时长)关成 0,改之前把原值写进 [store];现在任务不再关动画,
- * 这里只剩还原一侧:按记录把上一版本关掉、还没还原的动画写回去(进程被杀、助手断开时留下的)。
+ * Older versions set system animations (window, transition, animator duration) to 0 during tasks, writing the original values into [store] before changing them; tasks no longer disable animations,
+ * so only the restore side remains here: write back the animations that the previous version disabled and never restored (left behind when the process was killed or the assistant disconnected).
  */
 class AnimationHold(private val port: GlobalSettingPort, private val store: MarkerStore) {
     /**Press the record to restore; if it cannot be restored, leave it in the record and try again next time. No records are considered restored.*/

@@ -331,7 +331,7 @@ object ModelsCopy {
         ModelRole.Light -> tr(R.string.role_light_hint)
     }
 
-    /** 第四个用途「语音转文字」不在 [ModelRole] 里(它不是对话模型),卡片的图标、右边两行在这里。 */
+    /** The fourth use, "speech to text", is not in [ModelRole] (it is not a chat model); the card's icon and the two lines on the right live here. */
     val SPEECH_ICON: ImageVector get() = MikaIcons.Mic
 
     fun speechLine(ui: ModelSetupUi): RoleLine {
@@ -367,10 +367,10 @@ object ModelsCopy {
         return RoleLine(UNSET, tr(R.string.role_voice_what), unset = true)
     }
 
-    /** 图片模型入口的图标。 */
+    /** Icon for the image model entry. */
     val IMAGE_ICON: ImageVector get() = MikaIcons.Photo
 
-    /** 图片、视频模型一行右边的值:用的模型名;没选「未设置」。 */
+    /** Value on the right of the image/video model row: the model name in use; "Not set" if none chosen. */
     fun mediaModelValue(model: String?): String = if (model.isNullOrBlank()) UNSET else model
 
     /** "Video model": generates short videos and, likewise, is not in [ModelRole]. */

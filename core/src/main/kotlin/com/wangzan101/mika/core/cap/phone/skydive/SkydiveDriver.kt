@@ -10,16 +10,16 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
- * 把 Skydive 的桌面指令换成手机屏上的触摸(经 [ScreenPort],和 Mika 自己点屏走同一条路)。
+ * Translates Skydive's desktop commands into touches on the phone screen (via [ScreenPort], the same path Claire uses to tap the screen itself).
  *
- * 模型看到的是我们发过去的视频画面([videoW]×[videoH]),坐标都按画面像素给;屏幕是 [screenW]×[screenH],按比例换算。
- * 鼠标语义换成触屏:
- * - move 只挪光标;click = 在光标处点一下(带坐标时先挪过去);
- * - drag 按下、之后的 move 记路径、release 抬起 = 一笔滑动;从屏幕边上开始的拖动照样是一笔滑动,系统手势导航自己会认;
- * - scroll(dx, dy):手指从光标处往反方向划 (dx, dy),dy 为正是往下看(手指往上划);划不动(光标在画面边上还往外滚)时不发动作,回 [NO_MOVEMENT];
- * - text 打进当前输入框;press 按键(回车、退格、返回……),单个字符当文字打,带修饰键的字符是快捷键(见 [press]);
- * - hold 按住一个键直到 release:修饰键记着,和之后的 press 合成快捷键;
- * - sleep 等一会儿,wait 什么都不做,stop 由会话处理。
+ * The model sees the video frame we send ([videoW]×[videoH]) and gives coordinates in frame pixels; the screen is [screenW]×[screenH], so they are scaled proportionally.
+ * Mouse semantics mapped to touch:
+ * - move only moves the cursor; click = tap at the cursor (moves there first if coordinates are given);
+ * - drag presses down, later moves record the path, release lifts = one stroke; a drag starting at the screen edge is still one stroke, system gesture navigation recognises it on its own;
+ * - scroll(dx, dy): the finger swipes (dx, dy) in the opposite direction from the cursor, positive dy means looking down (finger swipes up); when it cannot move (cursor at the frame edge and still scrolling outward) no action is sent, returns [NO_MOVEMENT];
+ * - text types into the current input field; press presses a key (enter, backspace, back...), a single character is typed as text, a character with modifiers is a shortcut (see [press]);
+ * - hold holds a key until release: modifiers are remembered and combined with the following press into a shortcut;
+ * - sleep waits a while, wait does nothing, stop is handled by the conversation.
  */
 class SkydiveDriver(
     private val screen: ScreenPort,
@@ -32,26 +32,26 @@ class SkydiveDriver(
     val videoWidth: Int get() = videoW
     val videoHeight: Int get() = videoH
 
-    /** 光标,画面像素。 */
+    /** Cursor, in frame pixels. */
     var cursorX = videoW / 2.0
         private set
     var cursorY = videoH / 2.0
         private set
     private var drag: MutableList<Pair<Double, Double>>? = null
     private var dragStartedAt = 0L
-    /** 刚才那次松开放的是拖动,不是按住的键。 */
+    /** The last release let go of a drag, not a held key. */
     var releasedDrag = false
         private set
-    /** 正按住的修饰键。 */
+    /** Modifier keys currently held. */
     private var held = emptySet<KeyModifier>()
 
-    /** 按住的键和拖动都放开、不落笔:后面的指令不执行了,它的 release 可能永远不来,别让下一次按键变成快捷键。 */
+    /** Release held keys and any drag without committing: the following commands are not executed, their release may never arrive, so don't let the next key press become a shortcut. */
     fun letGo() {
         held = emptySet()
         drag = null
     }
 
-    /** 执行一条;成功为 null,失败给出回执里的错误代码。 */
+    /** Executes one command; null on success, otherwise the error code for the receipt. */
     suspend fun execute(c: Command, now: () -> Long = System::currentTimeMillis): String? = when (c) {
         is Command.Move -> {
             moveTo(c.x, c.y)
@@ -63,7 +63,7 @@ class SkydiveDriver(
             val (x, y) = toScreen(cursorX, cursorY)
             if (c.count < 2) screen.tapXY(x, y).code() else {
                 val r = screen.doubleTapXY(x, y)
-                // 屏幕那边不会双击:连点两下
+                // The screen side has no double tap: tap twice
                 if ((r as? ActionResult.Failed)?.reason != DOUBLE_TAP_UNSUPPORTED) r.code()
                 else screen.tapXY(x, y).code() ?: screen.tapXY(x, y).code()
             }
@@ -91,7 +91,7 @@ class SkydiveDriver(
             if (dx == 0.0 && dy == 0.0) null else {
                 val endX = (cursorX - dx).coerceIn(0.0, videoW - 1.0)
                 val endY = (cursorY - dy).coerceIn(0.0, videoH - 1.0)
-                // 光标已经在画面边上还往外滚、或滚的距离不到屏上一个像素:手指没处划。不发动作,照实回没滚动
+                // Cursor already at the frame edge and still scrolling outward, or the scroll is less than one screen pixel: nowhere for the finger to swipe. Send no action, report no movement truthfully
                 if (toScreen(cursorX, cursorY) == toScreen(endX, endY)) NO_MOVEMENT
                 else stroke(listOf(cursorX to cursorY, endX to endY), SCROLL_MS)
             }
@@ -102,7 +102,7 @@ class SkydiveDriver(
         }
         is Command.Text -> if (c.text.isEmpty()) null else screen.typeText(null, null, c.text).code()
         is Command.Press -> press(c.key)
-        // 手机上按住普通键没有另外的意思,按一下
+        // Holding a normal key has no extra meaning on a phone, just press it
         is Command.Hold -> {
             val m = MODIFIERS[c.key.trim().lowercase()]
             if (m == null) press(c.key) else { held = held + m; null }
@@ -111,7 +111,7 @@ class SkydiveDriver(
         is Command.Hotkey -> when (c.name.lowercase().filter { it.isLetterOrDigit() }) {
             "spotlight" -> showLauncher(search = true)
             "launchpad", "missioncontrol", "showdesktop" -> showLauncher(search = false)
-            // 别的名字当按键试,不认识就如实回
+            // Other names are tried as keys, unknown ones are reported truthfully
             else -> press(c.name)
         }
         is Command.LongPress -> {
@@ -125,14 +125,14 @@ class SkydiveDriver(
     }
 
     /**
-     * 按键。修饰键可以是先 [Command.Hold] 按住的,也可以写在一起(「cmd+a」「shift+a」)。它以为在用 Mac,Cmd 在安卓上就是 Ctrl:
-     * - Cmd/Ctrl+空格(Spotlight)和 home:这块屏自己的桌面页([launcher]),没有就如实回做不到;Cmd+[ 是返回;
-     * - 修饰键 + 字符:整个交给屏幕当快捷键按,按不了就回失败,绝不把那个字符当文字打进去;只带 Shift 的字母是大写字母;
-     * - 回车、方向键这些有名字的键:手机上没有带修饰键的说法,只按键本身。
+     * Press a key. Modifiers may be held earlier via [Command.Hold] or written together ("cmd+a", "shift+a"). It thinks it is on a Mac, so Cmd on Android is Ctrl:
+     * - Cmd/Ctrl+space (Spotlight) and home: this screen's own desktop page ([launcher]), if there is none report that it cannot be done; Cmd+[ is back;
+     * - modifier + character: handed to the screen as a shortcut key press, if it cannot be pressed return failure, never type that character as text; a letter with only Shift is an uppercase letter;
+     * - named keys like enter and arrows: a phone has no notion of modifiers with them, press the key itself only.
      */
     private suspend fun press(raw: String): String? {
         val spec = raw.trim()
-        // 「+」自己也是一个键
+        // "+" is itself a key
         val key = if (spec.endsWith("+")) "+" else spec.substringAfterLast('+').trim()
         val names = spec.dropLast(key.length).split('+').map { it.trim().lowercase() }.filter { it.isNotEmpty() }
         val mods = names.map { MODIFIERS[it] ?: return "unsupported_key" }.toSet() + held
@@ -157,9 +157,9 @@ class SkydiveDriver(
         if (launcher == null) "no_home_screen" else launcher.show(search).code()
 
     /**
-     * 一笔滑动。电脑上滚轮、拖动都没有惯性,滚多少走多少;手机上松手时手指还带着速度,列表会顺着惯性再甩出去一大段。
-     * 所以:按距离定时长(不再固定很短),越到终点越慢,到了终点再停一会儿才抬手,抬手时速度为零,停在哪就是哪。
-     * 全程落在屏上同一点时点一下:只有拖动会走到这里(按下、原地松开,鼠标上就是一次点击);滚动没处划时不进来。
+     * One stroke. On desktop, wheel and drag have no inertia — you move as much as you scroll; on a phone, the finger still carries speed when released, and the list flings on for a long stretch.
+     * So: set the duration by distance (no longer a fixed short one), slow down toward the end, pause at the end before lifting, so the velocity is zero on release and it stops exactly where it is.
+     * When the whole path lands on the same screen point, tap once: only drags get here (press and release in place, which is a click with a mouse); scrolling with nowhere to move doesn't come here.
      */
     private suspend fun stroke(path: List<Pair<Double, Double>>, durationMs: Long): String? {
         val pts = path.map { (x, y) -> toScreen(x, y) }
@@ -190,18 +190,18 @@ class SkydiveDriver(
 
     companion object {
         const val SCROLL_MS = 300L
-        /** 回执里的错误代码:这次滚动在屏上没有位移,什么都没发。 */
+        /** Error code in the receipt: this scroll had no movement on screen, nothing was sent. */
         const val NO_MOVEMENT = "no_movement"
-        /** 滑动速度上限(像素 / 毫秒):再快松手前就刹不住。 */
+        /** Stroke speed cap (pixels / ms): any faster and it can't brake before release. */
         const val STROKE_PX_PER_MS = 1.6
         const val MAX_MOVE_MS = 1200L
-        /** 到终点后停多久再抬手。 */
+        /** How long to hold at the end before lifting. */
         const val HOLD_MS = 120L
         private const val MOVE_POINTS = 16
 
         /**
-         * 把一条折线排成等时间间隔的点:前 [MOVE_POINTS] 个点沿路径走完(先快后慢),后面若干个点停在终点([HOLD_MS]),
-         * 一共不超过 32 个点。返回(点, 总时长)。按点均匀排时刻的注入方式下,停在终点的那几个点就是「停一会儿再抬手」。
+         * Lay a polyline out as evenly timed points: the first [MOVE_POINTS] points walk the path (fast then slow), the remaining points stay at the end ([HOLD_MS]),
+         * at most 32 points in total. Returns (points, total duration). With injection that spaces timestamps evenly per point, those points at the end are the "hold a moment before lifting".
          */
         fun settledStroke(pts: List<Pair<Int, Int>>, requestedMs: Long): Pair<List<Pair<Int, Int>>, Long> {
             val seg = pts.zipWithNext { a, b -> kotlin.math.hypot((b.first - a.first).toDouble(), (b.second - a.second).toDouble()) }
@@ -233,17 +233,17 @@ class SkydiveDriver(
         const val MAX_SLEEP_MS = 10_000L
         const val LONG_PRESS_MS = 800L
 
-        /** 修饰键的各种叫法;Mac 的 Cmd 换成安卓的 Ctrl。 */
+        /** The various names for modifier keys; Mac's Cmd becomes Android's Ctrl. */
         private val MODIFIERS = mapOf(
             "cmd" to KeyModifier.Control, "command" to KeyModifier.Control, "meta" to KeyModifier.Control, "super" to KeyModifier.Control,
             "ctrl" to KeyModifier.Control, "control" to KeyModifier.Control, "shift" to KeyModifier.Shift,
             "alt" to KeyModifier.Alt, "option" to KeyModifier.Alt, "opt" to KeyModifier.Alt,
         )
 
-        /** 当字符发来、其实是按键的几个。 */
+        /** Characters sent as text that are really keys. */
         private val CHARACTER_KEYS = mapOf(" " to "space", "\n" to "enter", "\r" to "enter", "\t" to "tab")
 
-        /** 按键名 → 安卓 KeyEvent 键码。 */
+        /** Key name → Android KeyEvent keycode. */
         private val KEYS = mapOf(
             "enter" to 66, "return" to 66, "backspace" to 67, "delete" to 67, "del" to 67,
             "tab" to 61, "space" to 62, "spacebar" to 62,

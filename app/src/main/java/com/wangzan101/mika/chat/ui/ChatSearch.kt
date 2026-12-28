@@ -61,8 +61,8 @@ data class DrawerSearch(
 )
 
 /**
- * 侧栏底部的搜索框:50 高的胶囊里放图标、输入框和清除钮;底色(玻璃或浅灰)由外面的 [modifier] 给。
- * 聚焦变化交给 [onFocusChange]:聚焦时侧栏进入搜索,键盘上是「搜索」。按压交给 [interactionSource],外面拿来做按下缩一下。
+ * Search field at the bottom of the drawer: a 50-high capsule holding an icon, a text field and a clear button; the background (glass or light gray) is supplied by the outer [modifier].
+ * Focus changes go to [onFocusChange]: on focus the drawer enters search, and the keyboard shows "Search". Presses go to [interactionSource], which the outside uses to shrink on press.
  */
 @Composable
 internal fun DrawerSearchField(
@@ -81,9 +81,9 @@ internal fun DrawerSearchField(
         modifier
             .height(DrawerBottomHeight)
             .keepsKeyboard()
-            // 点胶囊任何地方(图标、空白)都进输入框
+            // Tapping anywhere on the capsule (icon, empty space) enters the text field
             .clickable(interactionSource = source, indication = null) { requester.requestFocus() }
-            // 搜索框从 12 起:放大镜落在图标列,提示字落在第二条线
+            // The search field starts at 12: the magnifier sits in the icon column, the hint text on the second line
             .padding(start = DrawerRowInner, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DrawerIconGap),

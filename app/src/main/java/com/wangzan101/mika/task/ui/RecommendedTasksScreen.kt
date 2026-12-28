@@ -65,8 +65,8 @@ import kotlinx.coroutines.withContext
 import com.wangzan101.mika.chat.ui.ChatCopy
 
 /**
- * 常用任务页。平时点一条就是用它:交给 [onUse] 开新对话、填进输入框(带空要填的先弹填空框);
- * 改、删、调顺序在右上「编辑」里,编辑时点一条是改它。
+ * Frequently used tasks page. Normally tapping one uses it: hand to [onUse] to open a new conversation and fill the input box (if it has blanks to fill, show the fill-in dialog first);
+ * Edit, delete and reorder live in the top-right "Edit"; in edit mode tapping one edits it.
  */
 @Composable
 fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onUse: (String) -> Unit = {}) {
@@ -97,7 +97,7 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onUs
     )
 
     val c = MikaTheme.colors
-    // 平时点一条就用它;右上「编辑」后点一条是改它,还有删除的减号和拖动把手
+    // Normally tapping one uses it; after top-right "Edit" tapping one edits it, plus a minus to delete and a drag handle
     var editMode by rememberSaveable { mutableStateOf(false) }
     val canEdit = !unreadable && tasks.isNotEmpty()
     if (!canEdit && editMode) editMode = false
@@ -141,14 +141,14 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onUs
                                 }
                                 val delete = { if (!reorder.busy) { deleteError = null; deleting = task } }
                                 when {
-                                    // 编辑中:左边减号删,右边把手拖
+                                    // Editing: minus on the left deletes, handle on the right drags
                                     editMode -> Row(verticalAlignment = Alignment.CenterVertically) {
                                         MinusButton(delete)
                                         Box(Modifier.weight(1f)) {
                                             ListRow(null, task.title, preview.takeIf { it != task.title }, first = first, onClick = open) { dragHandle() }
                                         }
                                     }
-                                    // 平时:点一行开新对话、填进输入框
+                                    // Normal: tap a row to open a new conversation and fill the input box
                                     else -> ListRow(MikaIcons.Message, task.title, preview.takeIf { it != task.title }, first = first, onClick = open) {
                                         RowChevron()
                                     }
@@ -316,7 +316,7 @@ internal fun RecommendedTaskDialog(store: RecommendedTaskStore, initial: Recomme
 
 }
 
-/** 编辑模式里行首的删除:黑底圆里一道白横线。 */
+/** Delete at the start of a row in edit mode: a white horizontal line in a black circle. */
 @Composable
 private fun MinusButton(onClick: () -> Unit) {
     val c = MikaTheme.colors
@@ -343,7 +343,7 @@ private fun recommendationError(error: RecommendedTaskError): String = when (err
     RecommendedTaskError.Unreadable -> stringResource(R.string.recommendations_unreadable)
 }
 
-/** 列表里只露一行,避免一条长提示词把整页撑开;每次要填的空写成 [名字],不露花括号。 */
+/** Only one line is shown in the list so a long prompt doesn't stretch the whole page; each blank to fill is written as [name], without braces. */
 internal fun promptPreview(prompt: String): String {
     val flat = FillMarkers.plain(prompt).replace(Regex("\\s+"), " ").trim()
     val max = 60

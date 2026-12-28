@@ -20,13 +20,13 @@ import java.security.MessageDigest
 import java.util.UUID
 
 /**
- * 任务交给用户的文件,放在对话里:Mika 的私有目录 files/conversation-files/<对话>/<随机>/<名字>,
- * 经 [AttachFilesProvider] 的只读地址在对话的文件卡片、侧栏「文件」和查看页里打开。
- * 不进手机的「下载」文件夹;用户点「存到手机」或明说要存时才另外导出(见 [ShareExporter])。
- * 历史分支共用同一个只读地址；清理时还要保留远程任务回执仍可能读取的文件。
+ * Files a task hands to the user, kept in the conversation: Claire's private directory files/conversation-files/<conversation>/<random>/<name>,
+ * opened via [AttachFilesProvider]'s read-only URI in the conversation's file card, the sidebar "Files" and the viewer page.
+ * Not placed in the phone's "Downloads" folder; only exported separately when the user taps "Save to phone" or explicitly asks to save (see [ShareExporter]).
+ * History branches share the same read-only URI; cleanup must also keep files that remote task receipts may still read.
  */
 object KeptFiles {
-    /** 和 attach_files.xml 里的 name 一致。 */
+    /** Matches the name in attach_files.xml. */
     private const val PATH_NAME = "kept"
     private const val DIR = "conversation-files"
 
@@ -36,10 +36,10 @@ object KeptFiles {
 
     private fun dirOf(root: File, conversationId: String) = File(root, safe(conversationId))
 
-    /** 对话编号只当目录名用:去掉分隔符和点开头,不会跑到别的目录。 */
+    /** The conversation id is only used as a directory name: separators and leading dots are stripped, so it can't escape to another directory. */
     private fun safe(id: String) = id.replace(Regex("[^A-Za-z0-9_-]"), "_").ifEmpty { "_" }
 
-    /** 从已过关口核实的 [file](同一个句柄)复制一份进对话;返回的 [SharedFile] 没有 savedAs(没进「下载」)。 */
+    /** Copies the gate-verified [file] (same handle) into the conversation; the returned [SharedFile] has no savedAs (not in "Downloads"). */
     suspend fun keep(context: Context, conversationId: String, file: GatedFile, requestedName: String): SharedFile = withContext(Dispatchers.IO) {
         val name = FileNames.fit(requestedName)
         if (file.size > ShareRules.MAX_BYTES) throw FileTooLarge(file.size)
@@ -72,7 +72,7 @@ object KeptFiles {
 
     internal fun history(context: Context) = History(root(context), AttachFilesProvider.authority(context.packageName))
 
-    /** 只识别 FileProvider 在私有文件目录里生成的地址；清理时不跟随链接。 */
+    /** Only recognises URIs FileProvider generates in the private files directory; cleanup does not follow links. */
     internal class History(private val root: File, private val authority: String) {
         fun file(uri: String): File? {
             if (!uri.startsWith("content://$authority/")) return null
@@ -108,7 +108,7 @@ object KeptFiles {
             runCatching { UUID.fromString(name).toString() == name }.getOrDefault(false)
     }
 
-    /** [uri] 是不是放在对话里的文件(还没存到手机)。 */
+    /** Whether [uri] is a file kept in the conversation (not yet saved to the phone). */
     fun isKept(context: Context, uri: Uri): Boolean =
         uri.scheme == "content" && uri.authority == AttachFilesProvider.authority(context.packageName) &&
             uri.pathSegments.firstOrNull() == PATH_NAME

@@ -10,7 +10,7 @@ class CallRealtimeProviderValidationTest {
         var dials = 0
         val failure = runCatching {
             val provider = ProfileRealtimeProvider()
-            provider.validate(CallVoiceProfile(), "x".repeat(VolcRealtimeConfig.MAX_PROMPT_CHARS + 1))
+            provider.validate(CallVoiceProfile(), "x".repeat(16_384 + 1))
             startCallSession(CallDirection.OUTGOING, connect = { Unit }, awaitCarrier = { dials++ })
         }.exceptionOrNull()
         assertTrue(failure is IllegalArgumentException)

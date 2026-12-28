@@ -59,8 +59,8 @@ class RelayGateway(val url: HttpUrl, private val http: OkHttpClient) {
     }
 
     /**
-     * 网关拒绝配对时回 401/403 加 JSON 正文,`error` 说明原因:配对码无效 `invalid_pairing_code`、配对太频繁 `access_denied`。
-     * 中间设备拦下来的页面、空正文、别的错误码都不是网关对配对的说法,给 null。回复正文不进异常。
+     * When the gateway rejects pairing it returns 401/403 with a JSON body, `error` explains why: invalid pairing code `invalid_pairing_code`, pairing too frequent `access_denied`.
+     * Pages intercepted by intermediary devices, empty bodies and other error codes are not the gateway's word on pairing; return null. The response body does not go into the exception.
      */
     private fun gatewayError(response: Response): String? {
         if (response.code !in listOf(401, 403)) return null

@@ -45,7 +45,7 @@
     <string name="env_vars_overwrite_hint">A variable with this name already exists and will be replaced.</string>
     <string name="plugins_disclosure_title">What this plugin can do</string>
     <string name="plugins_disclosure_prompt">Rewrites the system prompt</string>
-    <string name="plugins_disclosure_reads">Its scripts run as Mika: they can read your conversations, memory and model keys, and change Mika\'s data and settings. Only keep it if you trust it.</string>
+    <string name="plugins_disclosure_reads">Its scripts run as Claire: they can read your conversations, memory and model keys, and change Claire\'s data and settings. Only keep it if you trust it.</string>
     <string name="plugins_rules">Prompt rules</string>
     <string name="plugins_rules_view">View</string>
     <string name="plugins_rules_restore">Restore default</string>

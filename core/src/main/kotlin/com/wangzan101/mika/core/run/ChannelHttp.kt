@@ -14,29 +14,29 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * 渠道接口出错算哪一类,四个渠道(微信、Telegram、Discord、Slack)共用:
- * - [CredentialRejected]:凭证被拒(撤销、作废、过期),重试不会好,要重新绑定;
- * - [RateLimited]:被限流,等服务端说的时间再发一次([ChannelHttp.retryRateLimited]);
- * - [Rejected]:服务端明确不收,重试也一样;
- * - [Retryable]:断网、超时、读响应出错、说不清的 HTTP 状态,稍后再试可能就好。
+ * Classifies channel API errors, shared by all four channels (WeChat, Telegram, Discord, Slack):
+ * - [CredentialRejected]: credentials rejected (revoked, invalidated, expired); retrying won't help, rebind needed;
+ * - [RateLimited]: rate limited; send again after the time the server says ([ChannelHttp.retryRateLimited]);
+ * - [Rejected]: the server explicitly refuses it; retrying is the same;
+ * - [Retryable]: network down, timeout, error reading response, unclear HTTP status; trying again later may work.
  */
 enum class ChannelFailure { CredentialRejected, RateLimited, Rejected, Retryable }
 
-/** 渠道接口抛的异常实现它,说明自己算哪一类;各渠道只写「怎么从响应读出错误码和等待时间」。 */
+/** Exceptions thrown by channel APIs implement it to say which class they are; each channel only writes "how to read the error code and wait time from the response". */
 interface ChannelHttpError {
     val failure: ChannelFailure
-    /** [ChannelFailure.RateLimited] 时等多久再发;各渠道按自己的上下限算好。 */
+    /** How long to wait before sending again on [ChannelFailure.RateLimited]; each channel computes it with its own bounds. */
     val retryAfterMs: Long get() = 0L
 }
 
-/** 这个异常算哪一类;不是渠道接口抛的(普通 IO 异常等)按 [ChannelFailure.Retryable]。 */
+/** Which class this exception is; anything not thrown by a channel API (plain IO exceptions etc.) counts as [ChannelFailure.Retryable]. */
 fun channelFailureOf(e: Throwable): ChannelFailure = (e as? ChannelHttpError)?.failure ?: ChannelFailure.Retryable
 
-/** 四个渠道协议客户端共用的 HTTP 出口:可取消地执行、被限流等一次重发、带上限读响应体。 */
+/** Shared HTTP exit for the four channel protocol clients: cancellable execution, one resend when rate limited, bounded response body read. */
 object ChannelHttp {
     /**
-     * 执行一次请求,[read] 在响应还开着时读它(在 OkHttp 的线程上)。调用协程取消时请求跟着取消(连接中、读响应体中都算),
-     * 响应在每条路径上都会关掉;[read] 抛的异常原样交给调用方。
+     * Executes one request; [read] reads the response while it is still open (on OkHttp's thread). When the calling coroutine is cancelled the request is cancelled too (both while connecting and while reading the body),
+     * the response is closed on every path; exceptions thrown by [read] are passed to the caller as-is.
      */
     suspend fun <T> await(client: OkHttpClient, request: Request, read: (Response) -> T): T =
         suspendCancellableCoroutine { continuation ->
@@ -62,8 +62,8 @@ object ChannelHttp {
         }
 
     /**
-     * 被限流([ChannelFailure.RateLimited])时按异常给的时间等一次、把同一个请求重发一次;别的错误、重发还被拒照旧抛。
-     * 长回复分片连着发时不等的话第二条起整份回复记成发送失败。OkHttp 的 Call 不能提交两次,所以 [attempt] 每次新建请求。
+     * When rate limited ([ChannelFailure.RateLimited]), wait once for the time given by the exception and resend the same request once; other errors, or a resend that is rejected again, are thrown as before.
+     * When a long reply is sent in consecutive chunks, without waiting the whole reply from the second chunk on is recorded as a send failure. OkHttp's Call cannot be submitted twice, so [attempt] creates a new request each time.
      */
     suspend fun <T> retryRateLimited(attempt: suspend () -> T): T =
         try {
@@ -74,7 +74,7 @@ object ChannelHttp {
             attempt()
         }
 
-    /** 读响应体,最多 [maxBytes] 字节;声明的长度或实际读到的超过上限就抛 [IOException]([what] 写进说明)。 */
+    /** Reads the response body, at most [maxBytes] bytes; if the declared length or the bytes actually read exceed the limit, throws [IOException] ([what] goes into the message). */
     fun readAtMost(body: ResponseBody, maxBytes: Long, what: String): ByteArray {
         val declared = body.contentLength()
         if (declared > maxBytes) throw IOException("$what exceeds limit ($declared > $maxBytes)")

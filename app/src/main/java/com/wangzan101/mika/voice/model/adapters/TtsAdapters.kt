@@ -129,7 +129,7 @@ internal fun withDefaultVoice(delegate: TtsModel, voice: String): TtsModel {
     }
 }
 
-/** OpenAI Realtime 朗读;地址按通话同一规则拼(没带 model 参数时补上本模型 id)。 */
+/** OpenAI Realtime speech; the URL is assembled by the same rule as calls (append this model's id when the model parameter is missing). */
 class OpenAiRealtimeSpeechTtsAdapter(
     private val http: OkHttpClient = ttsHttp,
 ) : TtsAdapter {

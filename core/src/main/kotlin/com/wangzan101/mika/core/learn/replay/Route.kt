@@ -48,7 +48,7 @@ data class Route(
     val successes: Int = 0,
     val consecutiveMisses: Int = 0,
     val missStep: Int? = null,
-    /** 同一步连续因为环境原因没能执行或判断([ReplayOutcome.Diverged.blocked])的次数和那一步;太多也停用(长期卡住的路线不再每次白跑)。 */
+    /** Number of times the same step consecutively failed to execute or be judged due to environment reasons ([ReplayOutcome.Diverged.blocked]) and that step; too many also disables it (a long-stuck route no longer runs in vain every time). */
     val consecutiveBlocked: Int = 0,
     val blockedStep: Int? = null,
     val disabled: Boolean = false,

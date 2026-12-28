@@ -36,7 +36,7 @@
     <string name="wechat_rebind">Tekrar bağla</string>
     <string name="wechat_unbind">Bağlantıyı kes</string>
     <string name="wechat_unbind_title">WeChat bağlantısı kesilsin mi?</string>
-    <string name="wechat_unbind_body">Mika yeni WeChat mesajları almayı bırakır ve kayıtlı bağlamayı bu telefondan kaldırır.</string>
+    <string name="wechat_unbind_body">Claire yeni WeChat mesajları almayı bırakır ve kayıtlı bağlamayı bu telefondan kaldırır.</string>
     <string name="wechat_capabilities">İlk sürüm</string>
     <string name="wechat_capability_text">Özel metin, görüntü ve gerçek görevler</string>
     <string name="wechat_capability_replies">Claire soruları, sonuçları ve bildirimleri</string>
@@ -46,5 +46,5 @@
     <string name="wechat_phone_only">Telefon</string>
     <string name="wechat_later">Daha sonra</string>
     <string name="wechat_footer">Claire\'nın aktarma sunucusu yok, ancak internet bağlantısı gerekir. Mesajlar yine de WeChat üzerinden geçer; bulut modelleri mevcut ağ ayarlarını kullanır. Bot kimlik bilgileri Android Keystore ile şifrelenir ve yalnızca bu telefonda saklanır.</string>
-    <string name="wechat_image_receive_failed">Mika görüntüleri alamadı, bu yüzden bu mesaj bir göreve iletilmedi. Bağlantıyı kontrol edin ve her biri en fazla 10 MiB olmak üzere en fazla 10 görüntüyü yeniden gönderin.</string>
+    <string name="wechat_image_receive_failed">Claire görüntüleri alamadı, bu yüzden bu mesaj bir göreve iletilmedi. Bağlantıyı kontrol edin ve her biri en fazla 10 MiB olmak üzere en fazla 10 görüntüyü yeniden gönderin.</string>
 </resources>

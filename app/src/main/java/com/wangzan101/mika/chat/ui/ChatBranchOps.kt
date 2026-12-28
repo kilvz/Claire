@@ -34,7 +34,7 @@ internal class ChatBranchOps(private val vm: ChatViewModel, private val session:
     private fun branchBlocked(): Boolean {
         val ui = _ui.value
         val id = ui.conversationId ?: return true
-        // 分支会带走历史里的子任务编号。刚派出时看任务板,切回对话还没接上任务板时看所属聊天。
+        // Branching carries subtask IDs from history. Right after dispatch, check the task board; when switching back to the conversation before the task board is connected, check the owning chat.
         if (ui.deskTasks.any { it.inProgress } || id in vm.runningByShown.value) return true
         return id in activeConversations.value || id in deleted.value || id in deleting || session.busy()
     }

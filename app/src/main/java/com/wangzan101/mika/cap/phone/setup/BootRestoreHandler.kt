@@ -7,7 +7,7 @@ import com.wangzan101.mika.cap.phone.PhoneServices
 import kotlinx.coroutines.launch
 
 /**
- *Start broadcasting. Only when the user has turned on "Automatic recovery after restart" and Mika still has the authorization to modify system settings.,
+ *Start broadcasting. Only when the user has turned on "Automatic recovery after restart" and Claire still has the authorization to modify system settings.,
  * In other cases, do nothing (judged in [BuiltinShellRecovery.restoreAfterBoot])。
  *App update ([Intent.ACTION_MY_PACKAGE_REPLACED]) will kill the process, disconnect the built-in assistant, and take the same recovery path as booting path。
  */

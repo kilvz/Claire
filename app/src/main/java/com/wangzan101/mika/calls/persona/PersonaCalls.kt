@@ -16,11 +16,11 @@ import com.wangzan101.mika.settings.DecisionSettings
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 把人设电话的预备台词接到这台手机的模型上。 */
+/** Wires the persona call's prepared lines to this phone's model. */
 internal object PersonaCalls {
     /**
-     * 外拨带任务的标准通话用的计划器:写台词用电话的思考模型(档位同电话),选句用决策服务。
-     * 决策服务没配或思考模型建不出来时为 null,电话照常现想。
+     * Planner for standard outbound calls with a task: lines are written by the call's thinking model (same tier as calls), line selection uses the decision service.
+     * Null when the decision service isn't configured or the thinking model can't be built; the call improvises as usual.
      */
     fun planner(context: Context, cfg: CallPersonaConfig, brief: CallTaskBrief): CallPlanner? {
         val app = context.applicationContext

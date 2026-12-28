@@ -18,7 +18,7 @@ internal sealed interface Handshake {
 private val JSON_TYPE = "application/json".toMediaType()
 private val JSON = Json { ignoreUnknownKeys = true }
 
-/** 握手:带 offer POST,拿回会话 id 和 answer;401 时刷新令牌再试一次;403 可能只是报的版本太旧,有更新的版本号就换上再试一次。读不出应答为 null。 */
+/** Handshake: POST with an offer, get back the conversation id and answer; on 401 refresh the token and retry once; 403 may just mean the reported version is too old, so if a newer version number exists swap it in and retry once. Returns null if the response can't be read. */
 internal suspend fun skydiveHandshake(port: SkydivePort, link: SkydiveLink, first: SkydiveCredentials, model: String, url: String): Handshake? {
     var creds = first
     var version = port.clientVersion
@@ -52,7 +52,7 @@ internal suspend fun skydiveHandshake(port: SkydivePort, link: SkydiveLink, firs
     }
 }
 
-/** 事件里有给人看/听的文字(transcript、text、delta)时取出来。 */
+/** Extract the text meant for a human to read/hear (transcript, text, delta) from the event. */
 internal fun skydiveSpokenText(raw: String): String? {
     val v = runCatching { JSON.parseToJsonElement(raw) as? JsonObject }.getOrNull() ?: return null
     for (k in listOf("transcript", "text", "delta")) {

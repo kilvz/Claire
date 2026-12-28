@@ -24,7 +24,7 @@
     <string name="about_follow">Ikuti di X</string>
     <string name="about_repo">Kode sumber</string>
     <string name="about_guide">Panduan</string>
-    <string name="about_data_note">Mika tidak punya server sendiri; yang Anda kirim hanya ke penyedia model yang Anda atur</string>
+    <string name="about_data_note">Claire tidak punya server sendiri; yang Anda kirim hanya ke penyedia model yang Anda atur</string>
     <string name="about_license_link">Lisensi Apache-2.0</string>
     <string name="about_author">Dibuat oleh Kilv · © 2026</string>
     <string name="about_license_title">Lisensi Apache-2.0</string>
@@ -97,11 +97,11 @@
     <string name="about_mirrors_testing">Menguji…</string>
     <string name="about_mirrors_test_ok">Berfungsi untuk pemeriksaan pembaruan.</string>
     <string name="about_mirrors_test_fail">Mirror ini tidak bisa dipakai untuk pemeriksaan pembaruan. Unduhan mungkin masih berfungsi.</string>
-    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) dan talloc (LGPL-3.0-or-later) dirilis dalam paket Mika sebagai program terpisah; Mika tidak menautkannya. Kode sumber lengkap, patch Mika, dan skrip build untuk setiap versi ada di halaman rilis Mika dengan nama mika-&lt;versi&gt;-gpl-sources.tar.gz. Folder tools/sandbox/ di repositori juga berisi alamat sumber, checksum, patch, dan skrip build sehingga Anda bisa membangunnya ulang sendiri.</string>
-    <string name="licenses_runtime_note">Sistem untuk menjalankan Python, Node, dan program lain dirilis dalam paket Mika. Sistem ini berasal dari Alpine Linux %1$s; paket dan lisensinya tercantum satu per satu di bawah. Kode sumber paket GPL, LGPL, dan MPL (resep build Alpine dan sumber asli) juga ada di mika-&lt;versi&gt;-gpl-sources.tar.gz.</string>
+    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) dan talloc (LGPL-3.0-or-later) dirilis dalam paket Claire sebagai program terpisah; Claire tidak menautkannya. Kode sumber lengkap, patch Claire, dan skrip build untuk setiap versi ada di halaman rilis Claire dengan nama mika-&lt;versi&gt;-gpl-sources.tar.gz. Folder tools/sandbox/ di repositori juga berisi alamat sumber, checksum, patch, dan skrip build sehingga Anda bisa membangunnya ulang sendiri.</string>
+    <string name="licenses_runtime_note">Sistem untuk menjalankan Python, Node, dan program lain dirilis dalam paket Claire. Sistem ini berasal dari Alpine Linux %1$s; paket dan lisensinya tercantum satu per satu di bawah. Kode sumber paket GPL, LGPL, dan MPL (resep build Alpine dan sumber asli) juga ada di mika-&lt;versi&gt;-gpl-sources.tar.gz.</string>
     <string name="licenses_alpine_license">Lisensi masing-masing paket</string>
     <string name="licenses_note_version">Versi %1$s. %2$s</string>
-    <string name="licenses_note_mika">Mika itu sendiri, termasuk peluncur lingkungan runtime, perintah mika di dalamnya, dan skrip keterampilan. Teks lengkap lisensi ada di bagian atas halaman ini.</string>
+    <string name="licenses_note_mika">Claire itu sendiri, termasuk peluncur lingkungan runtime, perintah mika di dalamnya, dan skrip keterampilan. Teks lengkap lisensi ada di bagian atas halaman ini.</string>
     <string name="licenses_note_proot">Lingkungan untuk menjalankan Python, Node, dan program lain, versi %1$s, dengan satu patch (semua proses anak berakhir saat PRoot keluar). %2$s</string>
     <string name="licenses_note_talloc">Versi %1$s, tanpa perubahan, ditautkan statis ke program PRoot. Dapat ditautkan ulang dengan sumber dan skrip di tools/sandbox/.</string>
     <string name="licenses_note_commons_compress">Membongkar runtime bawaan saat pertama kali dibuka. %1$s</string>

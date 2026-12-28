@@ -16,7 +16,7 @@
     <string name="hide">إخفاء</string>
     <string name="show">إظهار</string>
     <string name="model_setup_title">إعداد نموذج</string>
-    <string name="model_setup_lead">يفكر Mika بخدمة النماذج الخاصة بك. ابدأ بتوصيل مزوّد، وبعد توصيله يُختار النموذج الرئيسي تلقائيًا.</string>
+    <string name="model_setup_lead">يفكر Claire بخدمة النماذج الخاصة بك. ابدأ بتوصيل مزوّد، وبعد توصيله يُختار النموذج الرئيسي تلقائيًا.</string>
     <string name="model_setup_onboarding_note">النموذج الرئيسي وحده مطلوب؛ يمكن تأجيل نموذج الرؤية.</string>
     <string name="model_kind">نوع واجهة API</string>
     <string name="model_base_url">عنوان URL الأساسي</string>

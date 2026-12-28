@@ -137,7 +137,7 @@ class ActionExecutor(
             null -> Unit
         }
         val policy = origin.policy
-        // 执行前没有守卫结论(同一动作重复本身不算停滞,见 OperationGuards):守卫已叫停才不做
+        // No guard verdict before execution (repeating the same action is not itself stagnation, see OperationGuards): only skip if a guard has already stopped it
         val before = emptyList<GuardVerdict>()
         if (guards.stop != null) return refuse("guard_stopped", origin, before)
         val writing = tools.writesScreen(call.name)
@@ -159,8 +159,8 @@ class ActionExecutor(
         }
         // Without an available consent nothing is executed, and it does not count toward the failure circuit breaker
         var d = decision.judge(call.name, args, origin)
-        // 不在屏上、工具声明要问的一步(拨号、重置清空):调用方问得到人就当场问,同意了按这次同意再判一次;
-        // 问不到人(这次运行不能问、调用方不是模型单步)就不做,照被拦下记
+        // A step not on screen that the tool declares must ask (dialing, reset/clear): if the caller can reach a person, ask on the spot, and on consent judge once more with that consent;
+        // if no one can be reached (this run cannot ask, or the caller is not a model single step), skip it and record it as blocked
         val declared = if (d is Decision.Required || d is Decision.Denied) tools.approvalRisk(call.name, args) else null
         val ask = declared?.ask
         if (ask != null) {
@@ -268,7 +268,7 @@ class ActionExecutor(
         return finish(s, resolved, timer, durationMs, subVerdicts)
     }
 
-    /** 整轮都能独立读取才一起做。准入和收尾仍在循环协程里,守卫、证据和记录按调用顺序更新。 */
+    /** Only do them together if every read in the round can run independently. Admission and finalization still happen in the loop coroutine; guards, evidence and records are updated in call order. */
     internal suspend fun parallelReads(
         calls: List<Part.ToolCall>, origin: Origin.Model, followUp: FollowUp, onStart: () -> Unit,
     ): List<ActionOutcome.Ran>? {
@@ -395,7 +395,7 @@ class ActionExecutor(
 
     private suspend fun timed(s: Step, execute: suspend () -> ToolExecution): ToolExecution {
         val cap = s.origin.policy.actionCapMs
-        // 每个单步动作都有总时限(见 [OriginPolicy.actionCapMs]);容器里的动作各自有时限,外层不再套(见 [AgentTool.boundedInside])
+        // Every single-step action has an overall time limit (see [OriginPolicy.actionCapMs]); actions inside a container each have their own limit, so the outer layer does not wrap them again (see [AgentTool.boundedInside])
         if (tools.boundedInside(s.call.name)) return execute()
         return withTimeoutOrNull(cap) { execute() } ?: ToolExecution(buildJsonObject {
             put("ok", false); put("error", "action_timeout"); put("message", "the action did not finish within ${cap / 1000} s; read the screen before going on")

@@ -7,7 +7,7 @@ import java.io.File
 import java.io.IOException
 
 /**
- * 归纳出来的话题池,整份存成 `proactive/topics.bin`(明文,正式用 `PlainData.codec("mika-proactive-topics")`)。
+ * The summarized topic pool, stored as a whole in `proactive/topics.bin` (plaintext; production uses `PlainData.codec("mika-proactive-topics")`).
  * It holds only topic names, kinds, counts and times, never notification text. Following the approach of [com.wangzan101.mika.memory.EncryptedMemoryFile]:
  * write a temp file and then rename it atomically; if it is genuinely corrupt, rename it aside and start from empty; cases that cannot be read right now (keystore busy, key fetch error) are thrown as usual and the file is left untouched (see [StoreCodec] for what counts as corrupt).
  * The set-aside old file is not visible in the UI and cannot be read back; it is kept only as a fallback: it is deleted whenever the user deletes anything ([dropBroken]), and deleted in full on "clear all" ([wipe]).

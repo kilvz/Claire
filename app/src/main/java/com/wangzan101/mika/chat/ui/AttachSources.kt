@@ -208,7 +208,7 @@ object RecentPhotos {
 
     fun markAsked(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply()
 
-    /** 照片权限被拒过的记号:点「允许访问照片」时据此判断系统是不是不再弹框(见 [PermissionDenial])。 */
+    /** Marker that photo permission was denied: when tapping "Allow access to photos", used to tell whether the system will no longer show the dialog (see [PermissionDenial]). */
     internal val denial by lazy { PermissionDenial(PREFS, "photos_denied", *permissions()) }
 
     /** Photos most recently added to the media library, newest first; empty when they cannot be read (no permission). */

@@ -133,7 +133,7 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
                         MikaLog.snapshotLogcat()
                         val crashes = runCatching { CrashGuard.records(context.applicationContext as android.app.Application).list().map { it.file } }.getOrDefault(emptyList())
                         val dir = java.io.File(context.cacheDir, "report-share").apply { mkdirs() }
-                        val file = java.io.File(dir, "Mika-run-${vm.runId}.zip")
+                        val file = java.io.File(dir, "Claire-run-${vm.runId}.zip")
                         file.outputStream().use { vm.exportRecord(java.io.File(context.cacheDir, "run-export"), it, MikaLog.files(), crashes) }
                         FileProvider.getUriForFile(context, "${context.packageName}.reportfiles", file)
                     }.onFailure { MikaLog.w("MikaTimeline", "could not export run ${vm.runId}", it) }.getOrNull()
@@ -220,7 +220,7 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onShareRecord: () -> 
         }
         if (more) {
             h.metrics?.let { RunMetricsSummary(it) }
-            // 算得出价格才写费用(目前是 DeepSeek 官方 API);算不出不写这一行
+            // Only write the cost when it can be computed (currently the official DeepSeek API); omit this row otherwise
             h.metrics?.cost?.let(ChatTokensCopy::cost)?.let { cost ->
                 ListRow(null, stringResource(R.string.timeline_cost)) { RowValue(cost) }
             }

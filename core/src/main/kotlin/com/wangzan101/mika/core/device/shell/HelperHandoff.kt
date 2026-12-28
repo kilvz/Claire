@@ -63,7 +63,7 @@ object HelperHandoff {
 
     /**
      *When the assistant is running as root (uid 0), it must be downgraded to shell. Start again: Android builds virtual screen and other interfaces to check "the package name belongs to the caller uid". There is no package under the root name.;
-     *Mika's handover also only accepts shells. adbd is the assistant for wireless debugging when rooting, and the UserService starting from Shizuku's root mode all follow this guide.。
+     *Claire's handover also only accepts shells. adbd is the assistant for wireless debugging when rooting, and the UserService starting from Shizuku's root mode all follow this guide.。
      */
     fun mustDropRoot(uid: Int): Boolean = uid == ROOT_UID
 
@@ -90,7 +90,7 @@ object HelperHandoff {
     /**
      *The command to be run on the computer. [scriptPath] is the actual path of the script on the phone。
      *First `adb tcpip` open the local adb port (it will remain open until the next restart, adbd will take away the running assistant when it restarts), wait for adbd to come back, and then start the assistant;
-     *After the assistant gets up, Mika asks this port to recognize its key. After that, if the assistant stops and Mika is updated, it can start again by itself.。
+     *After the assistant gets up, Claire asks this port to recognize its key. After that, if the assistant stops and Claire is updated, it can start again by itself.。
      * When `adb tcpip` returns, adbd often has not restarted. `wait-for-device` will release it immediately. The next one hits "closed": stop for 3 seconds first.
      *(bash, zsh, and PowerShell all recognize `sleep 3`). `adb tcpip` If you can’t do it, don’t stop it: use a semicolon to connect it, or start an assistant as usual。
      */

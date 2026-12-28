@@ -20,15 +20,15 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * skydive_operate:把一段手机屏上的操作交给 ChatGPT Skydive。它看手机屏的实时画面,自己点、滑、打字,
- * 做完(或到时限)把做了什么交回来。之后照常读屏核对。
+ * skydive_operate: hand a stretch of phone-screen operation to ChatGPT Skydive. It watches the live phone screen and taps, swipes and types on its own,
+ * and when done (or out of time) reports back what it did. Afterwards read the screen to verify as usual.
  */
 internal object SkydiveOperate : AgentTool {
     override val capability: String get() = SKYDIVE
     override val verb = Verb.Skydive
-    override val label = "交给 Skydive 操作"
+    override val label = "Hand over to Skydive to operate"
     override val risk = Risk.Write
-    // 里面是另一个模型连着做很多步:不套单步动作的总时限
+    // Inside, another model does many steps in a row: no overall time limit for a single-step action
     override val boundedInside = true
     override val showsScreenAfter = true
     override val logged = true
@@ -40,7 +40,7 @@ internal object SkydiveOperate : AgentTool {
             "fast" to bool("Use Skydive's fastest model (lower latency, uses much more of the user's ChatGPT quota). Default false."),
         ), listOf("goal"))
 
-    /** 作用在手机屏上(分发器据此记下在操作哪块屏)。 */
+    /** Acts on the phone screen (the dispatcher uses this to record which screen is being operated). */
     override fun aimAt(o: JsonObject): String = PHONE_SURFACE
 
     override fun available(ctx: ToolContext) = ctx[SkydiveCapability.KEY] != null
@@ -57,8 +57,8 @@ internal object SkydiveOperate : AgentTool {
             SkydiveEnd.TimedOut -> "Time limit reached before Skydive finished. Read the screen; continue with phone tools or call again with what is left."
             SkydiveEnd.Closed -> "The Skydive session ended early. Read the screen; continue with phone tools."
             SkydiveEnd.Failed -> "Skydive failed (see error). If it looks temporary (network, http_5xx) you may call it once more; otherwise continue with phone tools."
-            SkydiveEnd.NotEligible -> "ChatGPT refused the Skydive connection (this account may not have Skydive access, or this version of Mika may be too old for it; see error for what ChatGPT said). Calling again now gives the same answer: continue with phone tools."
-            // Skydive 页在聊天页右上角的 ⋯ 菜单里,设置里没有入口
+            SkydiveEnd.NotEligible -> "ChatGPT refused the Skydive connection (this account may not have Skydive access, or this version of Claire may be too old for it; see error for what ChatGPT said). Calling again now gives the same answer: continue with phone tools."
+            // The Skydive page is in the ⋯ menu at the top right of the chat page; there is no entry in settings
             SkydiveEnd.SignInNeeded -> "Skydive sign-in expired. Tell the user to sign in again: open Skydive live control from the chat page's ⋯ menu (top right) and tap Sign in with ChatGPT; meanwhile use phone tools."
         }
         val content = okObj {

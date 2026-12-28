@@ -23,7 +23,7 @@ data class WebFacts(val base: ScreenFacts, val httpStatus: Int?, val frameUrls: 
 object WebBarrier {
     private val RISK_STATUS = setOf(403, 429, 503)
     private val RISK_WORDS = listOf("访问受限", "频繁", "异常", "blocked", "too many requests")
-    /** 中文、英文之外各语言里风控拦截的说法(词库 [UiWords],去掉空白比)。 */
+    /** How risk-control blocks are worded in languages other than Chinese and English (word list [UiWords], compared with whitespace removed). */
     private val BLOCKED_BEYOND = UiWords.compact(UiWords.beyond(UiWord.ACCESS_BLOCKED))
 
     /** Frame hosts of human-verification services (recognized by domain suffix). */
@@ -68,7 +68,7 @@ object WebBarrier {
         // When the phone's own rules already decided a human is needed (password field, captcha wording, payment), that verdict stands
         val base = ScreenDiagnosis.classify(f.base)
         if (base.state == ScreenState.NEEDS_HUMAN) return base
-        // 页面上的字先过 UiText.fold(繁体、全角、大小写都并掉)再和词表比
+        // Page text goes through UiText.fold first (folding traditional, full-width and case) before comparing with the word list
         val text = f.base.texts.joinToString("\n") { UiText.fold(it) }
         val compact = text.filterNot(Char::isWhitespace)
         val app = f.base.currentApp ?: f.host

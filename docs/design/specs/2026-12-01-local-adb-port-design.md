@@ -2,13 +2,13 @@
 
 ## Intention
 
-Mobile phone operation relies on the built-in assistant (`com.wangzan101.mika:helper`). The assistant is gone and has to be pulled up again. Now Mika has only one way to pull it up by himself: wireless debugging + pairing. Mobile phones without wireless debugging entrance (actually tested Nubia, mobile phones with Android 10 and below do not have this) can only use USB startup commands, so the assistant is stopped, Mika is updated, and the phone is restarted. Each time, the user has to plug in the cable and run `usb-start.sh` on the computer. This is too high a threshold for ordinary users.
+Mobile phone operation relies on the built-in assistant (`com.wangzan101.mika:helper`). The assistant is gone and has to be pulled up again. Now Claire has only one way to pull it up by himself: wireless debugging + pairing. Mobile phones without wireless debugging entrance (actually tested Nubia, mobile phones with Android 10 and below do not have this) can only use USB startup commands, so the assistant is stopped, Claire is updated, and the phone is restarted. Each time, the user has to plug in the cable and run `usb-start.sh` on the computer. This is too high a threshold for ordinary users.
 
-The goal is to reduce the number of plug-ins on these mobile phones to "at most once per boot": the assistant stops, Mika updates, Mika pulls it up in the background, and the user cannot feel it.
+The goal is to reduce the number of plug-ins on these mobile phones to "at most once per boot": the assistant stops, Claire updates, Claire pulls it up in the background, and the user cannot feel it.
 
 ## Goals / What not to do
 
-- Goal: The user plugs in once (after powering on), and then before the next restart, if the assistant is stopped or Mika is updated, Mika can restart the assistant without relying on the computer.
+- Goal: The user plugs in once (after powering on), and then before the next restart, if the assistant is stopped or Claire is updated, Claire can restart the assistant without relying on the computer.
 - Target: This is a mechanism that exists in the original version of Android (AOSP) and is a common approach that can be used by all Android phones; phones with wireless debugging will still give priority to the existing pairing route.
 - Do not do: No need to plug in the cable after powering on. After adbd restarts, it returns to only recognizing USB. To keep the listening port, root (`persist.adb.tcp.port`) is required. The existing "start with root" covers this situation.
 - DON'T DO: Change existing wireless debugging pairing, Shizuku, root routes.
@@ -21,7 +21,7 @@ In addition to USB, the original adbd for Android can also monitor on the TCP po
 2. The client uses its own RSA private key to sign back AUTH SIGNATURE; if the key is trusted, connect directly.
 3. When the client is not trusted, the client sends AUTH RAPUBLICKEY (public key + name), and the phone pops up "Allow USB debugging?". After the user checks "Always allow" and clicks "Allow", the key is recorded in the system's trust list and can be connected directly in the future.
 
-Mika's ready-made adb identity (`AdbIdentity`) is RSA-2048, and the public key format (`adbPublicKey`) has been used during pairing and can be reused directly here. Mika is connected to the local `127.0.0.1:5555`, which does not go through Wi-Fi and is not affected by AP isolation. It can be used even without Wi-Fi.
+Claire's ready-made adb identity (`AdbIdentity`) is RSA-2048, and the public key format (`adbPublicKey`) has been used during pairing and can be reused directly here. Claire is connected to the local `127.0.0.1:5555`, which does not go through Wi-Fi and is not affected by AP isolation. It can be used even without Wi-Fi.
 
 ## Practice
 
@@ -56,16 +56,16 @@ When the assistant from the computer is handed over (no pairing, no root, no Shi
 - `HelperRestart` Added `HelperRestart.LocalPort`: when the local port is authorized, the assistant can be restarted by it after it is stopped. The order is: after pairing and wireless debugging, go to `HelperRestart.Wireless`, then `HelperRestart.LocalPort`, and again `HelperRestart.UsbCommand`.
 - When the watchdog starts the assistant, the local port has been authorized and starts from 5555 (no Wi-Fi or wireless debugging required). `BuiltinShellManager.launchHelper` and the local port share the same exec/handover code, but the connection methods are different.
 - Unable to connect (the port is closed, most likely after a restart): If it is not paired, it will report `BuiltinShellFailure.UsbHelperStopped`, and the interface will still give the USB command; if the key is not recognized (UNAUTHORIZED), the authorization mark will be cleared. Once paired, continue wireless debugging.
-- `RecoveryPolicy` just booted and restored, no changes were made. After Mika was updated, the existing restart logic started the engine and naturally followed the above path.
+- `RecoveryPolicy` just booted and restored, no changes were made. After Claire was updated, the existing restart logic started the engine and naturally followed the above path.
 
 ### 5. Interface
 
-No new pages will be added. The success page and setting page give new instructions according to `HelperRestart.LocalPort` (13 languages): If the assistant is stopped before restarting, Mika will be restored automatically without plugging in the cable; after restarting, plug in the cable and run the command again. In other places, `HelperRestart.LocalPort` is treated as `HelperRestart.UsbCommand` (USB command card is displayed, wireless debugging step is skipped).
+No new pages will be added. The success page and setting page give new instructions according to `HelperRestart.LocalPort` (13 languages): If the assistant is stopped before restarting, Claire will be restored automatically without plugging in the cable; after restarting, plug in the cable and run the command again. In other places, `HelperRestart.LocalPort` is treated as `HelperRestart.UsbCommand` (USB command card is displayed, wireless debugging step is skipped).
 
 ### 6. What can be done in the future
 
 - For mobile phones that cannot recognize wireless debugging (Android 10 and below, the settings page cannot be opened, and manufacturers are known to have removed this item), put the USB command in front of the boot.
-- For aggressive system management in the background, the completion page prompts you to add Mika to the auto-start and power-saving whitelists.
+- For aggressive system management in the background, the completion page prompts you to add Claire to the auto-start and power-saving whitelists.
 
 ## Risk (only mentioned, without limitation)
 
@@ -76,9 +76,9 @@ No new pages will be added. The success page and setting page give new instructi
 
 - Single test: Old-fashioned authentication can be connected with a recognized key signature; for unrecognized keys, hand in the public key at `offerKey` and be allowed to connect, otherwise it will report UNAUTHORIZED; the engine will only ask for authorization once when handing over the assistant from the computer; when the assistant is started through the local port when authorized but not paired, `BuiltinShellFailure.UsbHelperStopped` will be reported when the port is not open.
 - Real device (Nubian, no wireless debugging), verified:
-1. After running the assistant, Mika hands over the public key via 127.0.0.1:5555, and the phone pops up "Allow USB debugging". After allowing, write down the authorization.
-2. Kill the helper process and Mika will bring it back up in a few seconds via the local port.
-3. Overwrite and install the new version of Mika. If Mika is not opened, the assistant will get up within 5 seconds.
+1. After running the assistant, Claire hands over the public key via 127.0.0.1:5555, and the phone pops up "Allow USB debugging". After allowing, write down the authorization.
+2. Kill the helper process and Claire will bring it back up in a few seconds via the local port.
+3. Overwrite and install the new version of Claire. If Claire is not opened, the assistant will get up within 5 seconds.
 4. Three minutes after unplugging and turning off the screen, the port and assistant are still there.
 - Real machine (Honor, USB): After confirming `adb tcpip`, `wait-for-device` will hit `closed` without pausing. After adding `sleep 3`, it will be normal.
 - Not verified yet: prompts and recovery after restarting the phone.

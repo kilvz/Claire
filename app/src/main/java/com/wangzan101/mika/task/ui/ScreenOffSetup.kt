@@ -43,10 +43,10 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 
 /**
- * 设置 › 手机操作里的「熄屏和锁屏时」一组:亮屏和解锁(所有来源共用一个开关,开关和锁屏凭据合一行,见 [DeviceAccessSection])。
- * 管的是熄屏、锁屏时 Mika 还能不能干活,所有任务共用,不只定时任务。电池、精确闹钟是系统权限,在设置 › 权限里开;
- * 这里只在受限、没开时出一行提示,点了 [onOpenPermission] 跳到权限页那一行。
- * 定时任务页只在有要处理的项时放一行 [ScreenOffSummaryRow],点了跳到这里。
+ * The "Screen off and locked" group in Settings › Phone actions: screen-on and unlock (all sources share one switch; the switch and lock-screen credentials share one row, see [DeviceAccessSection]).
+ * Controls whether Claire can still work while the screen is off or locked; shared by all tasks, not just scheduled tasks. Battery and exact alarms are system permissions, enabled in Settings › Permissions;
+ * here we only show a hint row when restricted or not enabled; tapping it calls [onOpenPermission] to jump to that row on the permissions page.
+ * The scheduled tasks page shows a [ScreenOffSummaryRow] only when there are items to handle; tapping it jumps here.
  */
 @Composable
 internal fun ScreenOffGroup(settings: DeviceAccessSettings, onOpenPermission: (String) -> Unit) {
@@ -70,7 +70,7 @@ internal fun ScreenOffGroup(settings: DeviceAccessSettings, onOpenPermission: (S
     }
 }
 
-/** 读三项条件;从系统设置回来时重读,刚改的权限、电池策略、锁屏方式要立刻反映出来。 */
+/** Reads the three conditions; re-reads when returning from system settings so freshly changed permissions, battery policy and lock method show up immediately. */
 @Composable
 private fun rememberScreenOffReadiness(settings: DeviceAccessSettings): ScreenOffReadiness {
     val context = LocalContext.current
@@ -88,7 +88,7 @@ private fun rememberScreenOffReadiness(settings: DeviceAccessSettings): ScreenOf
     )
 }
 
-/** 定时任务页底下的一行:熄屏时有几项要处理;都好了就不显示。点它跳到手机操作的 [ScreenOffGroup]。 */
+/** A row at the bottom of the scheduled tasks page: how many items need handling while the screen is off; hidden when all are fine. Tapping it jumps to [ScreenOffGroup] in Phone actions. */
 @Composable
 internal fun ScreenOffSummaryRow(settings: DeviceAccessSettings, onClick: () -> Unit) {
     val pending = rememberScreenOffReadiness(settings).pending

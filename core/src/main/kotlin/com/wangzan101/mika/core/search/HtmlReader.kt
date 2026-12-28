@@ -34,7 +34,7 @@ internal object HtmlReader {
         return Read(title, blocks.joinToString("\n\n"), links)
     }
 
-    /** [cell] 为真表示正走在表格单元格里(见 pre 那一支)。 */
+    /** [cell] being true means we are currently inside a table cell (see the pre branch). */
     private fun render(node: Node, out: StringBuilder, blocks: MutableList<String>, cell: Boolean = false) {
         when (node) {
             is TextNode -> out.append(node.text())
@@ -55,7 +55,7 @@ internal object HtmlReader {
                     tag == "pre" -> {
                         val pre = node.wholeText()
                         if (pre.isNotBlank()) {
-                            // 单元格里的 pre 是这一格的文字:接进正文流,后面的「 | 」才接得上;单独成块会把这一行拆散
+                            // A pre inside a cell is that cell's text: append it to the prose stream so the following " | " connects; a separate block would split this row apart
                             if (cell) out.append(pre)
                             else {
                                 flushProse(out, blocks)

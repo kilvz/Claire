@@ -166,7 +166,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
     }
 
     companion object {
-        /** v3 比 v2 多转发授权路径([RemoteOAuth.owns]);旧网关只会 v2,照样连得上,只是网页版 AI 连不进来。 */
+        /** v3 forwards one more path than v2 (the authorization path, [RemoteOAuth.owns]); old gateways only speak v2, so they still connect, only the web AI can't connect in. */
         const val PROTOCOL = "mika-relay.v3"
         const val PROTOCOL_V2 = "mika-relay.v2"
         const val MAX_BODY = 1_048_576

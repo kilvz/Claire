@@ -159,7 +159,7 @@ private fun CallVoiceProfileDialog(
         text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Gemini Live 从语音目录里选,旧档案库连不上它,这里不给入口。
+                    // Gemini Live is chosen from the voice catalog; the legacy profile store can't connect to it, so no entry here.
                     RealtimeProtocol.entries.filter { it != RealtimeProtocol.GeminiLive }.forEach { choice ->
                         val label = if (choice == RealtimeProtocol.OpenAiRealtime) "OpenAI Realtime" else "Doubao"
                         FilterChip(selected = protocol == choice, enabled = profile == null && !externalBusy,

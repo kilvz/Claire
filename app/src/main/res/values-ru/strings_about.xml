@@ -24,7 +24,7 @@
     <string name="about_follow">Подписаться в X</string>
     <string name="about_repo">Исходный код</string>
     <string name="about_guide">Руководство</string>
-    <string name="about_data_note">У Mika нет своих серверов; всё, что вы отправляете, уходит только выбранному вами поставщику модели</string>
+    <string name="about_data_note">У Claire нет своих серверов; всё, что вы отправляете, уходит только выбранному вами поставщику модели</string>
     <string name="about_license_link">Лицензия Apache-2.0</string>
     <string name="about_author">Автор: Kilv · © 2026</string>
     <string name="about_license_title">Лицензия Apache-2.0</string>
@@ -97,11 +97,11 @@
     <string name="about_mirrors_testing">Проверка…</string>
     <string name="about_mirrors_test_ok">Подходит для проверки обновлений.</string>
     <string name="about_mirrors_test_fail">Это зеркало не подходит для проверки обновлений. Загрузка может работать.</string>
-    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) и talloc (LGPL-3.0-or-later) входят в пакет Mika как отдельные программы; Mika не компонуется с ними. Полный исходный код, патчи Mika и сценарии сборки для каждой версии лежат на странице выпусков Mika в файле mika-&lt;версия&gt;-gpl-sources.tar.gz. В папке tools/sandbox/ репозитория также есть адреса исходников, контрольные суммы, патчи и сценарии сборки, так что их можно пересобрать самостоятельно.</string>
-    <string name="licenses_runtime_note">Система для запуска Python, Node и других программ входит в пакет Mika. Она основана на Alpine Linux %1$s; ниже по одному перечислены её пакеты и лицензии. Исходный код пакетов под GPL, LGPL и MPL (рецепты сборки Alpine и исходники проектов) также находится в mika-&lt;версия&gt;-gpl-sources.tar.gz.</string>
+    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) и talloc (LGPL-3.0-or-later) входят в пакет Claire как отдельные программы; Claire не компонуется с ними. Полный исходный код, патчи Claire и сценарии сборки для каждой версии лежат на странице выпусков Claire в файле mika-&lt;версия&gt;-gpl-sources.tar.gz. В папке tools/sandbox/ репозитория также есть адреса исходников, контрольные суммы, патчи и сценарии сборки, так что их можно пересобрать самостоятельно.</string>
+    <string name="licenses_runtime_note">Система для запуска Python, Node и других программ входит в пакет Claire. Она основана на Alpine Linux %1$s; ниже по одному перечислены её пакеты и лицензии. Исходный код пакетов под GPL, LGPL и MPL (рецепты сборки Alpine и исходники проектов) также находится в mika-&lt;версия&gt;-gpl-sources.tar.gz.</string>
     <string name="licenses_alpine_license">Собственная лицензия каждого пакета</string>
     <string name="licenses_note_version">Версия %1$s. %2$s</string>
-    <string name="licenses_note_mika">Сам Mika, включая загрузчик среды выполнения, команду mika в ней и сценарии навыков. Полный текст лицензии — вверху этой страницы.</string>
+    <string name="licenses_note_mika">Сам Claire, включая загрузчик среды выполнения, команду mika в ней и сценарии навыков. Полный текст лицензии — вверху этой страницы.</string>
     <string name="licenses_note_proot">Среда для запуска Python, Node и других программ, версия %1$s, с одним патчем (при выходе PRoot завершаются все дочерние процессы). %2$s</string>
     <string name="licenses_note_talloc">Версия %1$s, без изменений, статически скомпонована с программой PRoot. Её можно перекомпоновать с исходниками и сценариями из tools/sandbox/.</string>
     <string name="licenses_note_commons_compress">Распаковывает встроенную среду выполнения при первом запуске. %1$s</string>

@@ -18,15 +18,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 用户选的视频服务和模型;[providerId] 是已添加的服务商 id,或在视频页添加的 [VideoService.id]。
+ * The video service and model the user chose; [providerId] is an added provider id, or the [VideoService.id] added on the video page.
  * [backendId] is [com.wangzan101.mika.core.model.VideoBackend.id]: when the provider address later changes and no longer declares this protocol,
  * [VideoProviders.resolve] notices and does not send requests to the wrong place.
  */
 data class VideoChoice(val providerId: String, val model: String, val backendId: String)
 
 /**
- * 只为视频添加的服务:只做视频的服务、中转站。地址不必是官方的,协议由用户在表单里选([backendId])。
- * 不进对话服务商列表,Key 加密后单独存。
+ * Services added only for video: video-only services and relays. The address need not be official; the protocol is chosen by the user in the form ([backendId]).
+ * Not in the conversation provider list; the key is encrypted and stored separately.
  */
 data class VideoService(val id: String, val name: String, val baseUrl: String, val backendId: String) {
     companion object {
@@ -35,15 +35,15 @@ data class VideoService(val id: String, val name: String, val baseUrl: String, v
 }
 
 /**
- * 视频生成设置:选了服务、填了模型就提供 video_generate;[choice] 为 null 是「不使用」。
- * 时长、比例、清晰度由 Mika 每次按用户的话传给工具,没说时用这里的兜底值(模型不支持时工具退到它支持的值);
- * 每个任务最多 [MAX_PER_TASK] 个。这些都不再是设置。
+ * Video generation settings: once a service is chosen and a model filled in, video_generate is offered; [choice] null means "not used".
+ * Duration, aspect ratio and resolution are passed to the tool by Claire each time based on the user's words; when unspecified, the fallback values here are used (if the model doesn't support them, the tool falls back to the values it supports);
+ * At most [MAX_PER_TASK] per task. None of these are settings anymore.
  */
 data class VideoSettingsState(
     val choice: VideoChoice? = null,
     val services: List<VideoService> = emptyList(),
 ) {
-    /** 选了服务、填了模型。 */
+    /** A service is chosen and a model is filled in. */
     val active: Boolean get() = choice != null && choice.model.isNotBlank()
 
     companion object {
@@ -63,7 +63,7 @@ class VideoSettings(private val prefs: SharedPreferences, cipher: KeyCipher? = n
 
     fun service(id: String): VideoService? = _state.value.services.firstOrNull { it.id == id }
 
-    /** 新加一个视频服务并选中它;[model] 沿用页面上已经填的模型名。 */
+    /** Adds a new video service and selects it; [model] reuses the model name already filled in on the page. */
     fun addService(name: String, baseUrl: String, key: String?, backendId: String, model: String): VideoService {
         val service = VideoService(VideoService.ID_PREFIX + UUID.randomUUID(), name, baseUrl, backendId)
         keys.set(service.id, key)
@@ -126,7 +126,7 @@ class VideoSettings(private val prefs: SharedPreferences, cipher: KeyCipher? = n
 
     companion object {
         private const val KEY = "video_settings"
-        /** 「服务 id → Key 密文」的 JSON，备份按 [com.wangzan101.mika.backup.BackupPrefs] 的登记逐项解密、重加密。 */
+        /** JSON of "service id → encrypted key"; backup decrypts and re-encrypts each entry per the registry in [com.wangzan101.mika.backup.BackupPrefs]. */
         internal const val KEYS_KEY = "video_service_keys"
 
         fun get(context: Context) = VideoSettings(

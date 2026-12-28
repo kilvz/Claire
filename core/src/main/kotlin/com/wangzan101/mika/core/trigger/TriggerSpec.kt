@@ -3,9 +3,9 @@ package com.wangzan101.mika.core.trigger
 import java.time.ZoneId
 
 /**
- * 计划里用户定的那部分:做什么、按什么规则跑。编辑(计划页、模型的 edit、改时间、时区跟随)只产出新的配置,
- * 交给 [edited] 落到存储里的计划上;运行状态([TriggerState])不经过编辑器,所以不会在编辑里丢。
- * [TriggerDefinition] 的每个字段要么是归属(编号、对话、来源、小应用、渠道),要么在这里,要么在 [TriggerState]。
+ * The part of a plan the user defines: what to do and by what rules it runs. Editing (plan page, the model's edit, time change, zone following) only produces a new config,
+ * which [edited] applies to the stored plan; run state ([TriggerState]) never passes through the editor, so editing cannot lose it.
+ * Every field of [TriggerDefinition] is either ownership (id, conversation, source, mini app, channel), here, or in [TriggerState].
  */
 data class TriggerSpec(
     val goal: String,
@@ -25,7 +25,7 @@ data class TriggerSpec(
     val executionWindowFollowsDevice: Boolean? = null,
     val preauthorizedCallNumber: String? = null,
 ) {
-    /** 排期规则:按什么重复、当地钟点落在哪个时区、那个时区跟不跟设备。 */
+    /** Schedule rule: how it repeats, which zone the local clock time falls in, and whether that zone follows the device. */
     val schedule: ScheduleRule
         get() = ScheduleRule(intervalMs, calendarTime, calendarTimes, calendarZone, calendarDays, followsDevice)
 
@@ -34,21 +34,21 @@ data class TriggerSpec(
         calendarZone = rule.calendarZone, calendarDays = rule.calendarDays, followsDevice = rule.followsDevice,
     )
 
-    /** 自定义执行时段用的当地时区;没有时段、或用的是固定在 UTC 的 DeepSeek 低价时段时为 null。 */
+    /** Local zone used by custom execution windows; null when there are no windows, or when using the DeepSeek off-peak windows fixed at UTC. */
     val customWindowZone: String?
         get() = executionWindowZone.takeIf {
             executionWindows.isNotEmpty() &&
                 !(executionWindowZone == DEEPSEEK_OFF_PEAK_ZONE && executionWindows == DEEPSEEK_OFF_PEAK_WINDOWS)
         }
 
-    /** 检查规则和 [other] 是不是同一条:不是的话旧的检查结果不能再当新规则的比较基线。 */
+    /** Whether the check rule is the same as [other]'s: if not, old check results can no longer serve as the baseline for the new rule. */
     internal fun sameCheckAs(other: TriggerSpec): Boolean =
         conditionGoal == other.conditionGoal && notifyWhen == other.notifyWhen &&
             cooldownMs == other.cooldownMs && reminderText == other.reminderText
 
     /**
-     * 定下当地时区的那一刻判一次「跟不跟设备」,之后以存的为准:时区和 [previous] 一样就沿用它存的
-     * (旧数据没存过的仍留空,等 [TriggerEngine.rezone] 按旧猜法定一次);新定的或改过的,等于设备当前时区才算跟随。
+     * "Follows device" is decided once at the moment the local zone is set, then the stored value wins: if the zone is the same as [previous]'s, reuse what it stored
+     * (old data that never stored it stays null, waiting for [TriggerEngine.rezone] to decide once by the old heuristic); for a newly set or changed zone, it follows only if it equals the device's current zone.
      */
     fun withZoneFollowing(previous: TriggerSpec?, deviceZone: String = ZoneId.systemDefault().id): TriggerSpec {
         val calendar = calendarZone.takeIf { calendarTime != null }
@@ -73,7 +73,7 @@ data class ScheduleRule(
     val followsDevice: Boolean?,
 )
 
-/** 计划跑起来之后由调度和检查写的那部分;编辑不产出它,只有 [edited] 里写明的几条规则会动它。 */
+/** The part written by scheduling and checks once a plan runs; editing never produces it, only the few rules spelled out in [edited] touch it. */
 data class TriggerState(
     val nextAtMs: Long,
     val enabled: Boolean = true,
@@ -119,18 +119,18 @@ fun TriggerDefinition.withState(state: TriggerState): TriggerDefinition = copy(
 )
 
 /**
- * 一次编辑交给存储的全部内容:新的配置,加上这次编辑对时间的明确决定。
- * [startAtMs] 非空表示这次编辑定了下次时间(用户改了时间,或排期规则换了要重算);空表示没碰,存储里的下次时间原样保留。
- * [keepsSchedule] 表示编辑没碰排期规则:保存时沿用存储里现有的规则,编辑器开着期间别处改的排期不会被旧表单盖回去。
+ * Everything one edit hands to storage: the new config, plus this edit's explicit decision about time.
+ * A non-null [startAtMs] means this edit set the next time (the user changed the time, or the schedule rule changed and needs recomputing); null means untouched, and the stored next time is kept as is.
+ * [keepsSchedule] means the edit did not touch the schedule rule: saving keeps the rule currently in storage, so schedule changes made elsewhere while the editor was open are not overwritten by the stale form.
  */
 data class TriggerEdit(val spec: TriggerSpec, val startAtMs: Long? = null, val keepsSchedule: Boolean = false)
 
 /**
- * 所有编辑的唯一落点,在存储里最新的计划上调用:配置换成新的,运行状态原样保留。状态只在这三条上变:
- * - 编辑定了下次时间([TriggerEdit.startAtMs])就用它;
- * - 开关不归编辑管,用户暂停的仍暂停;只有跑完被认领时自动关掉的一次性计划(这次时段已记过账,见 [slotTaken])
- *   改了时间才重新打开,[windows] 是执行账本,用来区分这两种「关着」;
- * - 检查规则换了,旧的检查结果不再当比较基线。
+ * The single landing point for all edits, called on the latest stored plan: the config is replaced, run state is kept as is. State changes only in these three cases:
+ * - the edit set the next time ([TriggerEdit.startAtMs]), so use it;
+ * - the on/off switch is not the edit's business, a user-paused plan stays paused; only a one-shot plan auto-disabled when its run was claimed (this slot is already in the ledger, see [slotTaken])
+ *   is re-enabled when its time is changed; [windows] is the execution ledger, used to tell these two kinds of "off" apart;
+ * - the check rule changed, so old check results no longer serve as the comparison baseline.
  */
 fun TriggerDefinition.edited(edit: TriggerEdit, windows: List<TriggerWindow>): TriggerDefinition {
     val current = spec

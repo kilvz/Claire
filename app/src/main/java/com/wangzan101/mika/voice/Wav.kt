@@ -10,7 +10,7 @@ object Wav {
 
     /**
      * Extracts the PCM samples from a 16-bit mono WAV (little-endian). It scans chunks for `data`, so other chunks before it (LIST and the like) still read;
-     * 找不到 `data` 块时按标准 44 字节头之后的数据处理。不做重采样、不混音,格式要和 [encode] 一致。见 [Pcm16.rawSamples]。
+     * When no `data` chunk is found, treat the data after the standard 44-byte header as the samples. No resampling, no mixing; the format must match [encode]. See [Pcm16.rawSamples].
      */
     fun decode(wav: ByteArray): ShortArray = Pcm16.rawSamples(wav)
 

@@ -9,7 +9,7 @@ import com.wangzan101.mika.cap.phone.a11y.breadthFirst
 import com.wangzan101.mika.cap.phone.setup.SettingsPageDriver.Step
 import kotlinx.coroutines.delay
 
-/** Continues a phone setup explicitly started by the user in Mika. */
+/** Continues a phone setup explicitly started by the user in Claire. */
 internal object DeveloperOptionsNavigator {
     private const val TIMEOUT_MS = 60_000L
     private const val WINDOW_DELAY_MS = 350L
@@ -66,7 +66,7 @@ internal object DeveloperOptionsNavigator {
         return driver.look()?.page != null
     }
 
-    /** The callback for successful pairing may be closed before the system pop-up window is closed, and the settings page returns to focus before returning to Mika.*/
+    /** The callback for successful pairing may be closed before the system pop-up window is closed, and the settings page returns to focus before returning to Claire.*/
     suspend fun awaitSettingsAfterPairing(service: ScreenAccessibility): Boolean {
         val driver = SettingsPageDriver.of(service) ?: return false
         return onSettingsPages(driver, service.packageName, timeoutMs = 2_000L, alreadyInSettings = true) { Step.Done }
@@ -139,8 +139,8 @@ internal object DeveloperOptionsNavigator {
     }
 
     /**
-     * 每轮看一眼前台,停在设置页上就交给 [step]。用户切去了别的 App 算没成(刚发起、设置还没出来时 Mika 自己在前台不算);
-     * 系统确认框、输锁屏密码的页出现时只等着,并经 [onConfirmation] 请用户自己点。
+     * Each round, check the foreground once; if it is on a Settings page, hand off to [step]. If the user switched to another app, count it as failed (when just initiated and Settings has not appeared yet, Claire itself being in the foreground does not count);
+     * when a system confirmation dialog or a lock-screen password page appears, just wait, and ask the user to tap it themselves via [onConfirmation].
      */
     private suspend fun onSettingsPages(
         driver: SettingsPageDriver,

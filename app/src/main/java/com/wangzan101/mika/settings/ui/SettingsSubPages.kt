@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
 
 // ---------- Advanced ----------
 
-/** 设置 › 高级 › 文件与计算环境:允许脚本联网、已用空间(按对话清理工作区)、重置运行环境。 */
+/** Settings › Advanced › Files & compute environment: allow scripts to access the network, used space (clean workspace per conversation), reset runtime environment. */
 @Composable
 fun SandboxScreen(onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_sandbox), onBack) { AdvancedSettings() }
@@ -42,7 +42,7 @@ fun appearanceLabel(mode: ThemeMode): String = tr(
 )
 
 /**
- * 背景图片的调节:遮罩浓度、图片位置、模糊、强调色跟不跟图片(换回纯色在「背景图片」那一行下面)。
+ * Background image adjustments: scrim opacity, image position, blur, whether the accent color follows the image (switching back to a solid color is under the "Background image" row).
  * The image is the page background itself, so dragging shows the effect right away; settings are written only when the value changes (integer percentages, position in 5% steps), not every frame.
  */
 @Composable

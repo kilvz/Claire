@@ -18,6 +18,6 @@
     <string name="viewer_copied_part">Kopyalandı (yalnızca başlangıç)</string>
     <string name="viewer_copy_failed">Kopyalamak için çok büyük</string>
     <string name="viewer_save_to_phone">Telefona kaydet</string>
-    <string name="viewer_saved_to_phone">Download/Mika klasörüne kaydedildi</string>
+    <string name="viewer_saved_to_phone">Download/Claire klasörüne kaydedildi</string>
     <string name="viewer_save_failed">Telefona kaydedilemedi</string>
 </resources>

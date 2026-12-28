@@ -5,8 +5,8 @@ import com.wangzan101.mika.core.frontdesk.DeskPersona
 import com.wangzan101.mika.core.prompt.PersonaPrompt
 
 /**
- * 前台此刻用的人格,和后台任务取法一样(见 RunPrepStages):设置里选的在用的那一套,对所有对话一样;
- * 没选时是默认的称呼、没有人格层。聊天每一轮、通话每次接通时取一次。
+ * The persona the front desk uses right now, resolved the same way as background tasks (see RunPrepStages): the active one selected in settings, the same for all conversations;
+ * When none is selected, it's the default form of address with no persona layer. Resolved once per chat turn and once per call connection.
  */
 fun deskPersona(app: MikaApp): DeskPersona {
     val persona = app.personas.active()

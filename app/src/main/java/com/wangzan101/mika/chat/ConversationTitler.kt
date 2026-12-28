@@ -1,5 +1,6 @@
 package com.wangzan101.mika.chat
 
+import java.lang.Character.UnicodeScript
 import com.wangzan101.mika.core.model.RoleCall
 import com.wangzan101.mika.core.agent.AttachedPage
 import com.wangzan101.mika.core.agent.SystemPrompt
@@ -15,7 +16,7 @@ import com.wangzan101.mika.core.screen.user.UserScreenMessage
 
 /**
  * The conversation title: the model is asked once when the first message is sent, and it is never changed afterwards. The model only gets the text of the first message
- * 起不出来(没模型、出错、超时、回得不像标题,见 [clean])就换下一个模型,都不行就什么都不记,界面照旧用第一句话。
+ * If it can't produce one (no model, error, timeout, reply doesn't look like a title, see [clean]), try the next model; if none work, record nothing and the UI keeps using the first sentence.
  */
 object ConversationTitler {
     const val TIMEOUT_MS = 8_000L
@@ -60,6 +61,20 @@ object ConversationTitler {
 
     private val TAG = Regex("</?\\s*message\\s*>", RegexOption.IGNORE_CASE)
 
-    /** 回复当标题收不收,规则见 [ModelName]:超长(在回答、解释、拒绝而不是起标题)、空的为 null,不截一段凑数。 */
+    /** Whether a reply is accepted as a title, rules in [ModelName]: too long (answering, explaining, refusing instead of titling) or empty gives null; no truncating a chunk to make do. */
     fun clean(raw: String): String? = ModelName.accept(raw, ModelName.Title)
+
+    /** Identifies scripts by code point, including compatibility Han characters and Han characters outside the BMP. */
+    private fun hasCjk(text: String): Boolean {
+        var index = 0
+        while (index < text.length) {
+            val codePoint = Character.codePointAt(text, index)
+            when (UnicodeScript.of(codePoint)) {
+                UnicodeScript.HAN, UnicodeScript.HIRAGANA, UnicodeScript.KATAKANA, UnicodeScript.HANGUL -> return true
+                else -> Unit
+            }
+            index += Character.charCount(codePoint)
+        }
+        return false
+    }
 }

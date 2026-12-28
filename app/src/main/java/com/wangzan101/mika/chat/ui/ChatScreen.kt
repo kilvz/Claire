@@ -145,7 +145,7 @@ fun ChatScreen(
     openDeskRun: (taskId: String, phase: com.wangzan101.mika.core.frontdesk.DeskTaskPhase) -> Unit = { _, _ -> },
     /** "Call settings" in the ⋯ menu at the top right. */
     openCallSettings: () -> Unit = {},
-    /** 右上角 ⋯ 里的「Skydive 实时操控」;为 null 时不显示。 */
+    /** "Skydive live control" in the ⋯ menu at the top right; hidden when null. */
     onSkydive: (() -> Unit)? = null,
 ) {
     val recommendationStore = recommendations
@@ -241,7 +241,7 @@ fun ChatScreen(
     var voiceHolding by remember { mutableStateOf(false) }
     var editRequest by remember { mutableIntStateOf(0) }
     var composerHeight by rememberSaveable { mutableIntStateOf(0) }
-    // 输入框有没有焦点:空对话的示例跟它同步进退(收键盘的动画不用等)
+    // Whether the input box has focus: the empty-conversation examples follow it in and out (no need to wait for the keyboard-hide animation)
     var composerFocused by remember { mutableStateOf(false) }
     var topHeight by rememberSaveable { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -285,16 +285,16 @@ fun ChatScreen(
     // The target row is computed directly from the current UI state: layoutInfo still holds the previous frame's measurement results, so reading it right after sending would scroll to the old end.
     val last = ui.exchanges.lastOrNull()
     val setupRow = phoneSetupRow(phoneSetupNeed, ui.conversationId, ui.exchanges)
-    // 前台派出去的每件事挂在发起它那一轮下面一张卡片;找不到那一轮、此刻又在等你的几件:对话末尾各一张问题卡
+    // Each item dispatched by the front desk hangs as a card under the turn that started it; for items whose turn can't be found and that are currently waiting on you: one question card each at the end of the conversation
     val desk = remember(ui.exchanges, ui.deskTasks) { DeskCards.of(ui.exchanges, ui.deskTasks) }
-    // 没经前台直接开跑的第一件,卡片上用对话起好的标题(起标题在开跑之后,所以多做了一步、状态变了都再读一次)
+    // For the first item that started running without going through the front desk, the card uses the title generated from the conversation (titling happens after the run starts, so read again when an extra step is added or the state changes)
     val lastTurn = ui.exchanges.lastOrNull()
     val conversationTitle by produceState<String?>(null, ui.conversationId, ui.exchanges.size, lastTurn?.steps?.size, lastTurn?.status?.javaClass) {
         value = ui.conversationId?.let { id -> vm.deskTaskTitles(listOf(id))[id] }
     }
     val needs = ui.deskTasks.filter { it.need != null && it.taskId !in desk.carded }.map { it.taskId }
     val rowCount = chatItemCount(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs, desk)
-    // 此刻露在顶栏和输入栏之间的行;在办的事卡片不在里面时,输入栏上方出一行提示
+    // Rows currently visible between the top bar and the input bar; when the in-progress task card isn't among them, show a hint line above the input bar
     val visibleMarginPx = with(density) { 32.dp.roundToPx() }
     val visibleKeys by remember(listState, visibleMarginPx) {
         derivedStateOf {
@@ -318,7 +318,7 @@ fun ChatScreen(
         val view = ui.deskTasks.firstOrNull { it.taskId == id }
         openDeskRun(id, view?.state ?: DeskTaskPhase.Done)
     }
-    // 滚到前台派出的一件任务的卡片(找不到发起那一轮时是末尾的问题卡)并短暂高亮;两样都没有时返回 false
+    // Scroll to the card of a task dispatched by the front desk (or the question card at the end when the starting turn can't be found) and briefly highlight it; return false when neither exists
     val jumpToTask: (String) -> Boolean = { taskId ->
         val key = if (taskId in desk.carded) deskCardKey(taskId) else needCardKey(taskId)
         val index = chatItemKeys(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs, desk).indexOf(key)
@@ -326,7 +326,7 @@ fun ChatScreen(
         else {
             scrollToBottomJob?.cancel()
             followingTail = false
-            // 卡片停在屏幕约三分之一处,不贴着顶栏(右上角的小画面会挡住卡头的用时和「查看过程」)
+            // The card stops about a third of the way down the screen, not hugging the top bar (the small window in the top-right would cover the card header's elapsed time and "View process")
             val lower = -(listState.layoutInfo.viewportSize.height / 3)
             scope.launch { if (reduceMotion) listState.scrollToItem(index, lower) else listState.animateScrollToItem(index, lower) }
             cardFlash = CardFlash(ui.conversationId, key, System.nanoTime())
@@ -587,7 +587,7 @@ fun ChatScreen(
             },
             onEditQueued = { id -> vm.editQueued(id)?.let { editRequest++ } },
             onStartQueued = vm::startQueued,
-            // 「+」所有手机都有:不支持运行环境时面板里只是没有附图片和文件那几项
+            // "+" exists on every phone: when the runtime environment is unsupported, the panel simply lacks the attach image and file items
             onPlus = {
                 focusManager.clearFocus()
                 keyboardController?.hide()

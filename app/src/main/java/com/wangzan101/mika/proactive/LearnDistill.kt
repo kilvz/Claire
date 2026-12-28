@@ -48,7 +48,7 @@ internal fun LearnRunner.evaluateOrThrow() {
     if (inFlight != null) return publish(LearnStatus.Sending)
     // The digest failed to save last time: retry the save on every pass (without waiting for another digest to be due)
     if (digestUnsaved) digestPool?.let(::saveDigest)
-    // 通知日志里还没做过分段归纳的、该做当日归纳的那一天也是待办
+    // Days in the notification log not yet segment-summarized, and the day due for daily summarization, are also pending
     val notesPending = (loadedJournal()?.pendingCount ?: 0) > 0
     val now = clock()
     val dayDue = dayToDigest(now)
@@ -181,7 +181,7 @@ internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: 
     bump(packageName) { f ->
         val dropped = HashMap(f.dropped)
         result.dropped.forEach { (k, v) -> dropped[k] = (dropped[k] ?: 0) + v }
-        // 校验过了、池子却没收的(请求途中话题没了、引用的是敏感话题)也算丢弃
+        // Validated but not accepted by the pool (topic vanished mid-request, or referenced a sensitive topic) also counts as dropped
         if (applied.missing > 0) dropped[LearnDrop.NotApplied] = (dropped[LearnDrop.NotApplied] ?: 0) + applied.missing
         if (applied.blocked > 0) dropped[LearnDrop.Blocked] = (dropped[LearnDrop.Blocked] ?: 0) + applied.blocked
         val cd = HashMap(f.contactDropped)

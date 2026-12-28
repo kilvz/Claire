@@ -31,7 +31,7 @@ data class ExportContent(
 
 enum class RedactionLevel { Secrets, SecretsAndPii }
 
-/** 导出时没能照原样带上的东西;文档末尾按 [ExportLabels.line] 列给人看,JSON 和清单里写 [Code.wire]。 */
+/** Things that could not be carried over as-is during export; listed for humans at the end of the document by [ExportLabels.line], and written as [Code.wire] in JSON and the manifest. */
 data class ExportWarning(val code: Code, val detail: String) {
     enum class Code(val wire: String) {
         RunRecordMissing("run_record_missing"),

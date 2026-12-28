@@ -16,21 +16,21 @@ enum class ActionRisk { Read, Change, External, Irreversible, Unknown;
 }
 
 /**
- * [payment] 为 true 时这一步真要花钱(付款、下单,或屏上有应付金额时的确认):询问时先问用户。
- * [ask] 不为空时是不在屏上、工具按这次的参数声明要问的一步(拨号、重置清空),询问时也先问用户,
+ * When [payment] is true this step really spends money (payment, ordering, or confirmation when the screen shows an amount due): ask the user first when asking.
+ * When [ask] is non-null it is a step not on screen that the tool declared for these parameters as needing to ask (dialing, reset/clear): ask the user first when asking,
  *That’s it for users to see; agree to only release the verbatim step。
  */
 data class Risk(val level: ActionRisk, val payment: Boolean = false, val ask: ConfirmationRequest? = null) {
     /**
-     * 这类确认能不能「这次任务内同类都允许」:工具声明要问的([ask])、不花钱的一步都能(如拨号);
-     * 只有花钱的照旧每次都问。放行按同类(动作、App、对象)分,换对象照旧问。
+     * Whether this kind of confirmation can be "allow all of the same kind within this task": steps the tool declared as needing to ask ([ask]) and steps that don't spend money can (e.g. dialing);
+     * only money-spending ones still ask every time. Allowance is per same kind (action, app, target); a different target still asks.
      */
     val taskWide: Boolean get() = ask != null && !payment
 }
 
 /**
- * 用户在确认卡片上的选择:同意这一次,这次任务内同类都同意([Task],花钱的确认不给,见 [Risk.taskWide];
- * 同类见 [com.wangzan101.mika.core.safety.gate.ConfirmationGate.sameKind]),或不同意。
+ * The user's choice on the confirmation card: allow this once, allow all of the same kind within this task ([Task], not offered for money-spending confirmations, see [Risk.taskWide];
+ * same kind see [com.wangzan101.mika.core.safety.gate.ConfirmationGate.sameKind]), or deny.
  */
 enum class ConfirmChoice { Once, Task, Deny;
 
@@ -43,7 +43,7 @@ fun interface ApprovalSettings {
     fun autonomous(): Boolean
 
     companion object {
-        /** 询问(默认):付款和工具声明要问的那几步(拨号、重置清空,见 [Risk.ask])先问。 */
+        /** Ask (default): payments and the steps the tool declared as needing to ask (dialing, reset/clear, see [Risk.ask]) ask first. */
         val ASK = ApprovalSettings { false }
     }
 }
@@ -58,19 +58,19 @@ sealed interface Approval {
 }
 
 /**
- * 审批判定:纯函数。要问的只有三类:花钱(只在手机上问)、工具声明要问的(拨号、重置清空,见 [Risk.ask])。
- * 机主自己的任务([RunProvenance.ownerTask]:手机上、机主私聊渠道、定时)里不可逆的一步(发短信、删一条、挂电话)照做;
- * 要问的在手机上问,渠道里在那段私聊里问,定时任务问机主绑定的渠道(问不到就不做)。
- * 群聊、电脑交来的(MCP)、子任务照旧:花钱、要问的、不可逆的都不做。
+ * Approval decision: a pure function. Only three kinds need asking: spending money (only asked on the phone), steps the tool declared as needing to ask (dialing, reset/clear, see [Risk.ask]).
+ * In the owner's own tasks ([RunProvenance.ownerTask]: on the phone, the owner's private channel, scheduled) irreversible steps (sending an SMS, deleting one item, hanging up) are carried out;
+ * steps needing to ask are asked on the phone, in a channel they are asked in that private chat, scheduled tasks ask the owner's bound channel (if it can't be asked, don't do it).
+ * Group chats, tasks handed over from the computer (MCP), and subtasks as before: money-spending, needing-to-ask, and irreversible ones are not done.
  */
 object ApprovalPolicy {
     fun decide(risk: Risk, run: RunProvenance = RunProvenance()): Approval = when {
-        // 付款只在手机上、有人在时问
+        // payments are only asked on the phone and when someone is present
         risk.payment -> if (run.origin == RunOrigin.Ui && run.attendance != Attendance.Unattended) Approval.Ask else Approval.Deny
-        // 群聊、电脑、子任务:要问的、不可逆的都不做;只读、界面改动、对外但可撤销的照做
+        // group chat, computer, subtasks: needing-to-ask and irreversible are not done; read-only, UI changes, external but revocable are carried out
         !run.ownerTask -> if (risk.ask != null || risk.level == ActionRisk.Irreversible) Approval.Deny else Approval.Allow
         risk.ask == null -> Approval.Allow
-        // 手机上没人(无人值守的手机任务)问不到;定时任务问不问得到由问的那一侧看有没有绑定的渠道
+        // nobody on the phone (unattended phone task) so it can't be asked; for scheduled tasks the asking side checks whether a channel is bound
         run.origin == RunOrigin.Ui && run.attendance == Attendance.Unattended -> Approval.Deny
         else -> Approval.Ask
     }

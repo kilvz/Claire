@@ -114,8 +114,8 @@
         <item quantity="other">%1$d 件の対応が必要</item>
     </plurals>
     <string name="settings_permissions">権限</string>
-    <string name="perm_intro">Mika が動くためにオンにしておくシステム権限です。内蔵ヘルパーが接続中なら、オンにできるものは Mika が自分でオンにします。</string>
-    <string name="perm_group_work">Mika の動作に必要</string>
+    <string name="perm_intro">Claire が動くためにオンにしておくシステム権限です。内蔵ヘルパーが接続中なら、オンにできるものは Claire が自分でオンにします。</string>
+    <string name="perm_group_work">Claire の動作に必要</string>
     <string name="perm_group_features">機能で使うとき</string>
     <string name="perm_a11y_sub">画面を見てタップし、このスマホを操作</string>
     <string name="perm_notifications">通知</string>

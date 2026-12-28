@@ -111,9 +111,9 @@ data class AddForm(
     val name: String = "",
     val manual: Boolean = false,
     val nickname: String = "",
-    /** 选了「自定义地址」:还是这家预设,地址自己填(中转、代理)。 */
+    /** "Custom URL" selected: still this preset, but the address is filled in by the user (relay, proxy). */
     val customUrl: Boolean = false,
-    /** 测试进行到哪一步(给填 Key 页一步一步写出来);没在测试时为 null。 */
+    /** Which step the test is on (written out step by step on the key entry page); null when not testing. */
     val progress: TestProgress? = null,
 ) {
     /** Shows the "model name" field: no models were listed, or the user wants to type it. */
@@ -199,10 +199,10 @@ data class AddForm(
     }
 }
 
-/** 测试并保存进行到哪:[listed] 读到几个模型([fromCatalog] 为真时是内置清单),[trying] 正在试能不能当主模型的那个。 */
+/** How far test-and-save has got: [listed] models read ([fromCatalog] true means the built-in list), [trying] the one being tried as the main model. */
 data class TestProgress(val listed: Int? = null, val fromCatalog: Boolean = false, val trying: String? = null)
 
-/** 填 Key 页存好的那一家:页面留着给看结果(拿到哪些模型、主模型设成谁)。 */
+/** The provider saved on the key entry page: kept so the page can show the result (which models were obtained, which one was set as the main model). */
 data class SavedProvider(val id: String, val fromCatalog: Boolean)
 
 /**
@@ -220,7 +220,7 @@ data class ModelSetupUi(
     val keyed: Set<String> = emptySet(),
     val providerKeyMap: Map<String, List<String>> = emptyMap(),
     val providerHeaders: Map<String, List<ProviderHttpHeader>> = emptyMap(),
-    /** 各服务商池里被上游拒绝过(401/403)、这次运行里不再参与轮换的 Key,按服务商 id。 */
+    /** Keys in each provider's pool that the upstream rejected (401/403) and that no longer take part in rotation for this run, by provider id. */
     val rejectedProviderKeys: Map<String, Set<String>> = emptyMap(),
     val listing: Map<String, ListState> = emptyMap(),
     /** The ChatGPT provider's account; null when that provider does not exist. */
@@ -248,7 +248,7 @@ data class ModelSetupUi(
     val probeNote: String? = null,
     /** Id of the provider just saved whose suggested model failed its test: the UI offers an entry point to "choose main model"; cleared once one is chosen. */
     val pickToProbe: String? = null,
-    /** 填 Key 页刚存好的那一家(见 [SavedProvider]);关上表单时清掉。 */
+    /** The provider just saved on the Key entry page (see [SavedProvider]); cleared when the form is closed. */
     val saved: SavedProvider? = null,
     /**
      * Progress of saving a model from the picker or the "Use as" sheet, keyed by provider id. Setting the main model test-calls first (see [ModelSetupViewModel.pick]),
@@ -264,7 +264,7 @@ data class ModelSetupUi(
     val sttCatalog: VoiceCatalogSnapshot? = null,
     /** Id of the provider currently test-transcribing a short recording; null when none. */
     val speechTesting: String? = null,
-    /** 通话「想」单独保存的主选和备援,不属于全局用途。 */
+    /** Primary and fallback saved separately for call "Think"; not part of global roles. */
     val thinkConfigIds: Set<String> = emptySet(),
 ) {
     /** The form is always expanded while there are no providers. */
@@ -306,7 +306,7 @@ data class ModelSetupUi(
     /** Roles that actually use this provider. */
     fun rolesOf(p: Provider): List<ModelRole> = ModelRole.entries.filter { configFor(it)?.providerId == p.id }
 
-    /** 只有看图用途解析到具体模型时才隐含能看图,包括「用主模型」跟随单模型时。 */
+    /** Vision is implied only when the vision role resolves to a concrete model, including when "use main model" follows a single model. */
     fun usedForVision(providerId: String, model: String): Boolean {
         val id = roles.resolveConfig(ModelRole.Vision) ?: return false
         return configOf(id)?.let { it.providerId == providerId && it.model == model } == true

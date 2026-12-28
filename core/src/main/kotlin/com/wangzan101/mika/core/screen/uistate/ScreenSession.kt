@@ -303,7 +303,7 @@ internal class ScreenSession(
      * When the base or the latest full screen is no longer visible to the model, send a full read. If the screen cannot be read, return the action result as is.
      */
     suspend fun withScreen(r: ToolExecution, tap: Boolean): ToolExecution {
-        // 等待期间有新事件也保守地重等。读屏或截图中途的事件由下一步开始前再核对。
+        // If new events arrive during the wait, conservatively wait again. Events during screen reading or screenshot are re-checked before the next step starts.
         val revision = if (tap && surface.id == "phone" && r.changed == true) screenAttempt { screen.uiRevision() } else null
         val stable: Boolean
         val cur = try {
@@ -602,7 +602,7 @@ internal data class TreeRead(val tree: TreeCheck, val ocr: List<VisibleTextLine>
 /** The element text of a screen read, one per line; the first line is the foreground App. Empty string when there is no text. Text in password fields is not recorded. */
 internal fun screenText(s: ScreenSnapshot): String = (elementLines(s) + linkLines(s)).joinToString("\n").takeWhole(MAX_READ_CHARS)
 
-/** 这一屏的位置、网页标题 / 弹框和元素文字;什么文字都没有时为空。 */
+/** Position of this screen, web page title / dialog and element text; empty when there is no text at all. */
 private fun elementLines(s: ScreenSnapshot): List<String> {
     val names = s.elements.filter { it.meaningful && it.name.isNotBlank() && !it.secret }.map { it.name.replace('\n', ' ') }
     // The web page title is not in the elements, but it is also a fact of this screen (supplied by the page and, like element text, material to be verified); keep it even for web pages with no readable elements
@@ -613,16 +613,16 @@ private fun elementLines(s: ScreenSnapshot): List<String> {
     return listOfNotNull(where, title, dialog) + names
 }
 
-/** 模型读到的网页链接目标(视频号、商品编号常只在这里)也是这一屏的事实;总排在最后,放不下时先截掉它们。 */
+/** Web link targets read by the model (video channel IDs and product IDs often appear only here) are also facts of this screen; always placed last, and truncated first when space runs out. */
 private fun linkLines(s: ScreenSnapshot): List<String> {
     if (elementLines(s).isEmpty()) return emptyList()
-    return s.elements.mapNotNull { e -> e.href?.takeIf { !e.secret && it.isNotBlank() } }.distinct().map { "链接目标:$it" }
+    return s.elements.mapNotNull { e -> e.href?.takeIf { !e.secret && it.isNotBlank() } }.distinct().map { "Link target:$it" }
 }
 
-/** 无障碍文字仍是主证据；本机 OCR 只追加树里缺失的屏幕文字,排在链接目标前面。 */
+/** Accessibility text is still the primary evidence; local OCR only appends screen text missing from the tree, placed before link targets. */
 private fun observationText(s: ScreenSnapshot, ocr: List<VisibleTextLine>): String {
     if (ocr.isEmpty()) return screenText(s)
-    val ocrLines = listOf("屏幕可见文字(OCR):") + ocr.map { it.text }
+    val ocrLines = listOf("Visible screen text (OCR):") + ocr.map { it.text }
     return (elementLines(s) + ocrLines + linkLines(s)).joinToString("\n").takeWhole(MAX_READ_CHARS)
 }
 

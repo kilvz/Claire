@@ -44,7 +44,7 @@ class GeminiModel(
     /**The thinking gear selected by the user; null is not sent, `none` turns off thinking as much as possible, and the rest is sent as `thinkingConfig.thinkingLevel`.*/
     private val reasoningEffort: String? = null,
     private val keySupplier: (() -> String?)? = null,
-    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    /** Each key's result is reported to the key pool ledger: rejections (429/401/403) carry the HTTP status code, and a success reports once (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
 ) : ChatAdapter() {
     override val name: String get() = model
@@ -53,7 +53,7 @@ class GeminiModel(
     private val endpoint = "$base/v1beta/models/$model:generateContent"
     private val streamEndpoint = "$base/v1beta/models/$model:streamGenerateContent?alt=sse"
     private val maxOutputTokens = maxOutputTokens ?: OutputLimit.known(capabilities)
-    /** 回复上限可有可无:服务端点了它的名(数超过这个模型的上限)时去掉再发,之后按服务端默认(见 [OptionalFields])。 */
+    /** The reply limit is optional: when the server names it (the count exceeds this model's limit), drop it and resend, then follow the server default (see [OptionalFields]). */
     private val optional = OptionalFields()
 
     private fun resolveKey(): String = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
@@ -365,7 +365,7 @@ class GeminiModel(
 
 private const val MAX_OUTPUT_TOKENS = "maxOutputTokens"
 
-/** 回复上限这个可选字段:报错里两种写法(`maxOutputTokens`、`max_output_tokens`)都算点了它的名。 */
+/** The optional reply-limit field: both spellings in error messages (`maxOutputTokens`, `max_output_tokens`) count as naming it. */
 private val MAX_OUTPUT = OptionalFields.Field(MAX_OUTPUT_TOKENS, listOf(MAX_OUTPUT_TOKENS, "max_output_tokens"))
 
 private class GeminiStream(

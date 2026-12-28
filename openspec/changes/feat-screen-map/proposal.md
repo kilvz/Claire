@@ -2,7 +2,7 @@
 
 ## Why
 
-Mika can now record approaches that worked as "routes" and replay them step by step at the start of a task without calling the model (`core/learn/replay`). But routes are **flat, linear paths** one by one: each step's "before/after screen anchors" are computed and thrown away on the spot, and there is no "screen" concept that survives across tasks. Consequences:
+Claire can now record approaches that worked as "routes" and replay them step by step at the start of a task without calling the model (`core/learn/replay`). But routes are **flat, linear paths** one by one: each step's "before/after screen anchors" are computed and thrown away on the spot, and there is no "screen" concept that survives across tasks. Consequences:
 
 - Switching to a route not fully walked before, even if most of the screens in the middle have been walked, replans the whole thing from scratch.
 - When replay lands on the wrong screen it only reports "step N does not match", unable to say "which screen we are on now and how we can still move from this screen".

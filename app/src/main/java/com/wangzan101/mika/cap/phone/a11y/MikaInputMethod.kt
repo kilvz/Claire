@@ -24,8 +24,8 @@ internal class MikaInputMethod(private val service: ScreenAccessibility) : Input
         if (attribute.inputType == InputType.TYPE_NULL) return
         if (service.inputBlocked(pkg)) return
         val connection = currentInputConnection ?: return
-        // IMMS onStartInput 可能早于 AMS 刷新 windowsOnAllDisplays;
-        // 先在主线程 O(1) 保留待绑定会话,避免误丢有效连接或主线程跨包遍历,输入前在 IO 线程实时核实唯一归属后再绑定。
+        // IMMS onStartInput may run before AMS refreshes windowsOnAllDisplays;
+        // first keep the pending conversation in O(1) on the main thread to avoid dropping a valid connection or cross-package traversal on the main thread; before input, verify the unique owner in real time on the IO thread, then bind.
         service.editorState.startPending(pkg, attribute.inputType, object : EditorConnection {
             override fun surrounding(): EditorText? {
                 val value = connection.getSurroundingText(SURROUNDING_LIMIT, SURROUNDING_LIMIT, 0) ?: return null
@@ -54,7 +54,7 @@ internal fun ScreenAccessibility.inputBlocked(pkg: String?): Boolean {
 }
 
 internal fun ScreenAccessibility.matchesFieldId(fieldId: Int, owner: A11yInputEditorKey): Boolean {
-    // 有资源 ID 的原生框还要和 EditorInfo 对上。WebView 的虚拟子节点常常没有自己的资源 ID 或 fieldId=-1。
+    // Native fields with a resource ID must also match EditorInfo. WebView virtual child nodes often have no resource ID of their own or fieldId=-1.
     if (fieldId <= 0 || owner.resourceId == null) return true
     val name = runCatching {
         packageManager.getResourcesForApplication(owner.packageName).getResourceName(fieldId)
@@ -63,8 +63,8 @@ internal fun ScreenAccessibility.matchesFieldId(fieldId: Int, owner: A11yInputEd
 }
 
 /**
- * WebView / Chromium 场景下容器节点可能触发 TYPE_VIEW_FOCUSED,但其虚拟子编辑框仍保持焦点。
- * 仅当事件源是非可编辑祖先容器且当前绑定的子编辑框经 refresh 仍保持聚焦时,才保留现有会话。
+ * In WebView / Chromium, a container node may fire TYPE_VIEW_FOCUSED while its virtual child editor still holds focus.
+ * Keep the existing conversation only when the event source is a non-editable ancestor container and the currently bound child editor is still focused after refresh.
  */
 internal fun isContainerKeepingFocusedOwner(source: AccessibilityNodeInfo?, ownerNode: Any): Boolean {
     if (source == null || source == ownerNode) return false
@@ -116,9 +116,9 @@ private fun resolveWindowEditor(
 }
 
 /**
- * EditorInfo 没有窗口和屏号。Android 14+ 虚拟屏带 OWN_FOCUS | STEAL_TOP_FOCUS_DISABLED 时,
- * 主屏和虚拟屏会同时存在 isFocused 窗口且全局 findFocus 留在主屏。
- * 这里逐屏检查全部焦点窗口并按 [targetPackage] 解析唯一归属,同包在多屏同时获焦或存在不可读焦点应用窗口时 fail-closed。
+ * EditorInfo has no window or display id. On Android 14+, when a virtual screen has OWN_FOCUS | STEAL_TOP_FOCUS_DISABLED,
+ * the main screen and the virtual screen can both have isFocused windows while global findFocus stays on the main screen.
+ * Here we check all focused windows per screen and resolve the unique owner by [targetPackage]; fail-closed if the same package is focused on multiple screens at once or an unreadable focused app window exists.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun ScreenAccessibility.inputFocus(targetPackage: String): A11yInputEditorKey? {
@@ -148,7 +148,7 @@ private fun ScreenAccessibility.inputFocus(targetPackage: String): A11yInputEdit
     return resolveUniqueFocusedEditor(targetPackage, focused)
 }
 
-/** 任务侧独立指定目标。服务重连、交还用户、目标屏销毁或任一焦点变化时旧连接失效。 */
+/** The task side specifies the target independently. The old connection becomes invalid on service reconnect, hand-back to the user, target screen destruction, or any focus change. */
 internal fun AndroidScreen.inputEditor(node: AccessibilityNodeInfo): A11yInputMethodState.Editor? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
     val service = ScreenAccessibility.instance.value ?: return null
@@ -168,8 +168,8 @@ internal fun AndroidScreen.inputEditor(node: AccessibilityNodeInfo): A11yInputMe
 }
 
 /**
- * 在存在待绑定会话(IMMS 已回调但 AMS 尚未刷新 windowsOnAllDisplays)或刚触发聚焦时短等 AMS 追平,
- * 仍需通过完整唯一焦点与 fieldId 核实后才会绑定;冲突或失焦时保持 fail-closed。
+ * Briefly wait for AMS to catch up when there is a pending binding conversation (IMMS has called back but AMS has not yet refreshed windowsOnAllDisplays) or focus was just triggered,
+ * binding still requires verification through full unique focus and fieldId; stay fail-closed on conflict or focus loss.
  */
 internal suspend fun AndroidScreen.awaitInputEditor(
     node: AccessibilityNodeInfo,

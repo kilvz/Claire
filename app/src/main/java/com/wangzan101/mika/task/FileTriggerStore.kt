@@ -38,9 +38,9 @@ private data class ConditionPlanState(
     /**Plan for arranging data sources of mini-applications (Design Draft §9.1): Mini-applications and data sources; the old version does not recognize these two keys and can only be placed here.*/
     val miniappId: String? = null,
     val miniappFeed: String? = null,
-    /** 建计划的渠道;旧版不认识,只能放在这里。 */
+    /** Channel that created the plan; the old version doesn't recognize it, so it can only be placed here. */
     val channelPeer: com.wangzan101.mika.core.run.ChannelPeer? = null,
-    /** 当地钟点、自定义执行时段的时区跟不跟设备;旧文件没有这两个键,读成 null,第一次时区变化时定下。 */
+    /** Whether the local clock time and custom execution window time zones follow the device; old files lack these two keys, read as null, and are settled on the first time zone change. */
     val followsDevice: Boolean? = null,
     val executionWindowFollowsDevice: Boolean? = null,
 )

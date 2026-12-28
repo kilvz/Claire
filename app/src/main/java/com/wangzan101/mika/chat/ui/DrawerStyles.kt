@@ -35,23 +35,23 @@ internal class DrawerCardShape(private val progress: Float) : Shape {
 }
 internal val NavShape = MikaShapes.Chip
 
-// 侧栏的尺寸都从这里取。左边两条线:24 放图标列、段标题、普通对话;60 放导航文字、项目名、项目里的对话、搜索提示。
-// 右边一条线:离右边 24,齿轮、›、新建、+、时间都收在这里。
+// All drawer dimensions come from here. Two lines on the left: 24 for the icon column, section titles, normal conversations; 60 for nav text, project names, conversations inside projects, search hint.
+// One line on the right: 24 from the right edge; gear, ›, new, +, time all end here.
 internal val DrawerEdge = 24.dp
 internal val DrawerTextLine = 60.dp
-/** 图标列宽度;图标放在 [DrawerEdge] 起的这一列里,文字从 [DrawerTextLine] 起。 */
+/** Icon column width; icons sit in the column starting at [DrawerEdge], text starts at [DrawerTextLine]. */
 internal val DrawerIconColumn = 20.dp
 internal val DrawerIconGap = DrawerTextLine - DrawerEdge - DrawerIconColumn
-// 一行的浅灰底离侧栏边 12,里面再留 12,内容正好落在 24
+// A row's light gray background is 12 from the drawer edge, with 12 padding inside, so content lands exactly at 24
 internal val DrawerRowOuter = 12.dp
 internal val DrawerRowInner = DrawerEdge - DrawerRowOuter
-// 行内空白要明显小于段与段之间,一段才读成一块
+// Spacing within a row must be clearly smaller than between sections, so a section reads as one block
 internal val DrawerRowHeight = 36.dp
-// 功能区比对话行更紧凑:上紧下松,一眼分得开
+// Nav rows are tighter than conversation rows: tight top, loose bottom, distinguishable at a glance
 internal val DrawerNavRowHeight = 32.dp
 internal val DrawerSectionTop = 24.dp
 internal val DrawerBottomHeight = 48.dp
-/** 项目里的对话整行往右缩这么多,标题正好对齐项目名;「暂无对话」也对齐到这条线。 */
+/** Conversations inside a project are indented by this much, so the title aligns with the project name; "No conversations" aligns to this line too. */
 internal val ProjectRowIndent = DrawerTextLine - DrawerEdge
 internal val ProjectContentStart = DrawerTextLine
 internal val SectionText = MikaType.Hint.copy(fontWeight = FontWeight.Medium)

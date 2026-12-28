@@ -17,14 +17,14 @@ enum class ProactiveCall(val long: Boolean) {
 class TargetedModel(val target: TriageTarget, val model: ChatModel)
 
 /**
- * 这一次发给哪一家的哪个模型:读取通知开着时就是模型页里选好的那个(不另外问)。请求发出时记下,回来时对一下,
- * 中途换了模型或关了开关,这次的结果不用。
+ * Which provider's which model this time: when notification reading is on, it's the one chosen on the model page (no extra asking). Recorded when the request is sent, checked when it returns,
+ * if the model is switched or the toggle turned off midway, this result is discarded.
  */
 data class TriageConsent(val providerId: String, val model: String) {
-    /** 有模型可用就算数;没有模型时不算。 */
+    /** Counts as valid if a model is available; not valid when there is no model. */
     fun covers(target: TriageTarget?): Boolean = target != null
 
-    /** 记下的是不是正好这一家的这个模型(连不上时记下是谁连不上,换了就马上再试)。 */
+    /** Whether what was recorded is exactly this provider's this model (when connection fails, record who failed; if changed, retry right away). */
     fun isFor(target: TriageTarget?): Boolean = target != null && target.providerId == providerId && target.model == model
 
     companion object {
@@ -37,7 +37,7 @@ enum class TriageGate {
     Off,
     /** On, but no model configured. */
     NoModel,
-    /** 开着,但还没同意过(没配模型时打开的,配好之后在页面上确认)。 */
+    /** On, but not yet consented (turned on with no model configured; confirm on the page after configuring). */
     NeedsConsent,
     Ready;
 

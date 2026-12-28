@@ -36,9 +36,9 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import kotlinx.coroutines.CancellationException
 
 /**
- * 设置 › 模型 › 图片模型:已接服务商里能出图的,一家一组,合并内置推荐与服务商已拉取/可刷新的模型目录直接单选;
- * 选中的那一行右边「试画」。以前在这页单独加的图片服务照旧列成一组,能刷新模型、能选、能删,不再能新加(中转站在目录的「自定义接口」里接)。
- * 一家能出图的都没接时列「能做、还没接」的几家;最下面总是「添加服务商」。
+ * Settings › Models › Image models: among connected providers, those that can generate images, one group per provider, merging built-in recommendations with the provider's fetched/refreshable model catalog for direct single selection;
+ * the selected row has "Test draw" on the right. Image services added separately on this page before are still listed as a group, can refresh models, be selected and deleted, but can no longer be added (relay stations are connected under "Custom endpoint" in the catalog).
+ * When no provider that can generate images is connected, list the ones that "can do it, not yet connected"; at the very bottom is always "Add provider".
  * Not part of [com.wangzan101.mika.core.model.ModelRole]: image models take no part in chat, tool calls or context.
  */
 @Composable

@@ -1,38 +1,38 @@
-# 多段引用并批注：从一条长回复里划选多处、各自写一句批注，一次发回
+# Multi-segment quote with annotations: select multiple passages from one long reply, write a note on each, send back in one go
 
 ## Why
 
-Mika 的回复常常很长（分析、报告、多步骤方案）。用户在里面遇到好几处看不懂、想追问、想纠正的点时，现在只能：
+Claire's replies are often long (analyses, reports, multi-step plans). When the user runs into several spots they don't understand, want to follow up on, or want to correct, right now they can only:
 
-- 引用**整条**消息（左滑或长按菜单的「引用」），没法只圈出关心的那几句；
-- 输入框上方一次只能挂**一条**引用，没法把多处攒起来一次问；
-- 想对某一句说「这句啥意思」「这数据哪来的」，只能自己手打原文，费劲。
+- Quote the **entire** message (swipe left or "Quote" in the long-press menu), with no way to circle just the few sentences they care about;
+- Only **one** quote can be attached above the input box at a time, so multiple spots can't be collected and asked in one go;
+- To ask about a specific sentence ("what does this mean", "where did this data come from"), they have to type the original text by hand, which is tedious.
 
-结果是要么整条引用 + 一句笼统的话（模型抓不住到底想问哪几点），要么来回拆成好几轮。用户想要的是**像批改长文档一样：逐段划出、逐段批注、一次发回**。
+The result is either quoting the whole message plus one vague sentence (the model can't tell which points are being asked about), or splitting it into several back-and-forth turns. What users want is **like grading a long document: mark each passage, annotate each passage, send back in one go**.
 
-一句话：**长回复里的多个疑点，一次划选、一次批注、一次问清。**
+In one sentence: **multiple doubts in a long reply — select once, annotate once, ask once.**
 
 ## What Changes
 
-- 新增「**引用并批注**」入口：在「选择文字」模式下，选中一段文字后，系统选区工具栏多一个「引用并批注」动作，把选中片段送进输入框上方的**待发列表**（第一版限同一条消息内多段）。
-- 待发列表：每条 = 原文片段 + 可选的批注输入框 + 删除（✕）；顺序 = 划选顺序，不做拖拽排序。批注留空 = 纯引用。
-- 发送时，列表 + 输入框里用户补充的自由文本拼成**一条**消息：多段「引用 + 批注」用编号块文本表示，沿用现在的纯文本方式**原样存进 userText**，不加字段、不动缓存。
-- 现有的单条引用并入同一个列表：长按菜单「引用」+ #1436 的左滑手势（一并并入本特性，不再单独立项），单条 = 列表里一条、无批注，UI 不搞两套。
+- Add a "**Quote and annotate**" entry: in "Select text" mode, after selecting a passage, the system selection toolbar gains a "Quote and annotate" action that sends the selected fragment into the **pending list** above the input box (first version limited to multiple segments within the same message).
+- Pending list: each entry = original fragment + optional annotation input box + delete (✕); order = selection order, no drag-to-reorder. Empty annotation = plain quote.
+- On send, the list + the free text the user added in the input box are combined into **one** message: multiple "quote + annotation" segments are represented as numbered block text, stored **as-is in userText** using the current plain-text approach, with no new fields and no cache changes.
+- The existing single quote is merged into the same list: the long-press menu "Quote" + the #1436 swipe-left gesture (folded into this feature, no longer a separate item); a single quote = one entry in the list with no annotation, so the UI doesn't have two variants.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `annotated-quote`：多段引用并批注——从一条消息划选多段、每段附可选批注、拼成编号块文本随下一条消息发出。
+- `annotated-quote`: multi-segment quote with annotations — select multiple segments from one message, attach an optional annotation to each, and combine them into numbered block text sent with the next message.
 
 ### Modified Capabilities
 
-- `quote`（现有引用）：单条引用从「独占输入框上方一个小条」改为「待发列表里的一个条目」，数据模型从单条扩成列表，格式向后兼容（旧对话里已存的单条引用文本照常解析与显示）。
+- `quote` (existing quote): the single quote changes from "a lone bar above the input box" to "an entry in the pending list"; the data model expands from a single item to a list, and the format is backward compatible (single-quote text already stored in old conversations is parsed and displayed as before).
 
 ## Impact
 
-- core：`QuoteMessage` 增加多段类型与 `compose/parse`（编号块格式，向后兼容旧的单段格式）。
-- app：`ChatUi.quote` 从单条变列表；「选择文字」模式提供自定义选区工具栏（加「引用并批注」动作，读取选中文本）；输入框上方新增待发列表 UI（片段 + 批注 + 删除）；发送路径把列表拼进消息。
-- 行为变化：选文字后多一个动作；引用从「一条小条」变成「可多条、可批注的列表」；发送落库逻辑不变。
+- core: `QuoteMessage` gains a multi-segment type and `compose/parse` (numbered block format, backward compatible with the old single-segment format).
+- app: `ChatUi.quote` changes from a single item to a list; "Select text" mode provides a custom selection toolbar (adding the "Quote and annotate" action, which reads the selected text); a new pending list UI above the input box (fragment + annotation + delete); the send path combines the list into the message.
+- Behavior changes: one more action after selecting text; quotes go from "a single bar" to "a list that can hold multiple entries with annotations"; the send/persist logic is unchanged.
 
-Non-Goals 与反目标见 design。
+See design for Non-Goals and anti-goals.

@@ -17,7 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *AgentLoop calls [pass] before every tool that changes the screen. Check in order:
  *1. The mobile operation assistant is unavailable → pause, wait for it to resume and the user clicks "Continue";
  *2. The task is moved to the home screen (the user opened the App on the home screen) → paused, and the user clicks "Continue" before moving it back to the virtual screen;
- *Mika does not judge whether the user has finished using it, so as to avoid removing the app in front of the user's eyes. No one is waiting for "continue" when running unattended tasks such as scheduled tasks.:
+ *Claire does not judge whether the user has finished using it, so as to avoid removing the app in front of the user's eyes. No one is waiting for "continue" when running unattended tasks such as scheduled tasks.:
  * The maximum waiting time is [resumeTimeoutMs] (see [resumeTimeoutFor]), which ends with [UnattendedPauseException];
  *3. The screen turns off or locks → Scheduled tasks and separately authorized WeChat tasks try to wake up/unlock, and other tasks are waiting to be unlocked; the screen will automatically continue after turning on and unlocking.。
  *These three items are only checked when a mobile phone is used in this step (phone is true): steps on the web page and sandbox do not require an assistant and will not be moved to the home screen.,
@@ -32,7 +32,7 @@ class TaskGate(
     private val refreshLocked: (() -> Unit)? = null,
     /** Called when an unattended task hits the lock screen; returns the unlock status, and [locked] must be refreshed from the system state before returning. */
     private val unattendedUnlock: (suspend () -> String)? = null,
-    /** 解锁失败给用户看的一句;参数是解锁流程的状态码(不含凭据)。 */
+    /** One sentence shown to the user when unlock fails; the parameter is the unlock flow's status code (no credentials). */
     private val unlockFailureMessage: (String) -> String = { tr(R.string.device_local_unlock_failed) },
     /** For tasks on a local authorization (an unlock authorization stored on this device): after an unlock failure they may switch to waiting for the user to unlock manually instead of ending in failure. */
     private val recoverUnlockFailure: () -> Boolean = { false },
@@ -41,8 +41,8 @@ class TaskGate(
     /**How long to wait for "continue" at most (see [resumeTimeoutFor]); null No limit.*/
     private val resumeTimeoutMs: Long? = null,
     /**
-     * 这一步虽用了手机、但只读写 Mika 的隐藏虚拟屏、不碰主屏时,允许在手机锁着时照常进行(不唤醒、不物理解锁)。
-     * 开了「锁屏时在虚拟屏上办」开关(所有来源)才放行;默认 false(锁屏仍要等解锁)。
+     * When this step uses the phone but only reads/writes Claire's hidden virtual screen and never touches the main screen, allow it to proceed as usual while the phone is locked (no wake, no physical unlock).
+     * Only allowed when the 「handle on virtual screen while locked」 switch is on (all sources); default false (still waits for unlock when locked).
      */
     private val allowVirtualDisplayWhileLocked: () -> Boolean = { false },
     private val moveBack: suspend () -> Boolean,

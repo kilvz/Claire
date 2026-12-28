@@ -114,8 +114,8 @@
         <item quantity="other">%1$d mục cần xử lý</item>
     </plurals>
     <string name="settings_permissions">Quyền</string>
-    <string name="perm_intro">Các quyền hệ thống Mika cần luôn bật. Khi trợ lý tích hợp đang kết nối, Mika tự bật những quyền có thể bật.</string>
-    <string name="perm_group_work">Mika cần để làm việc</string>
+    <string name="perm_intro">Các quyền hệ thống Claire cần luôn bật. Khi trợ lý tích hợp đang kết nối, Claire tự bật những quyền có thể bật.</string>
+    <string name="perm_group_work">Claire cần để làm việc</string>
     <string name="perm_group_features">Tính năng dùng đến</string>
     <string name="perm_a11y_sub">Xem màn hình và chạm để điều khiển điện thoại này</string>
     <string name="perm_notifications">Thông báo</string>

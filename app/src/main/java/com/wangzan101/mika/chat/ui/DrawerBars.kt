@@ -105,7 +105,7 @@ internal fun ArchiveEntry(count: Int, onClick: () -> Unit) {
     }
 }
 
-/** 多选时显示计数、全选和删除；选中项归档状态一致时还可批量归档或取消归档。 */
+/** In multi-select mode, shows the count, select-all and delete; when the selected items share the same archive state, also allows batch archive or unarchive. */
 @Composable
 internal fun SelectBar(
     selectedCount: Int, allSelected: Boolean, onSelectAll: () -> Unit,
@@ -230,7 +230,7 @@ internal fun NavEntry(
     }
 }
 
-/** 有新版时在侧栏顶部的「新对话」左边:和设置/新对话同款的玻璃胶囊,写「更新」两个字;点开是新版说明和下载/安装,装上新版前一直在。 */
+/** When a new version exists, shown at the top of the sidebar to the left of "New conversation": a glass capsule like settings/new conversation, labelled "Update"; tapping it opens the release notes and download/install, and it stays until the new version is installed. */
 @Composable
 internal fun UpdateButton(haze: HazeState, onClick: () -> Unit) {
     val c = MikaTheme.colors
@@ -249,7 +249,7 @@ internal fun UpdateButton(haze: HazeState, onClick: () -> Unit) {
     }
 }
 
-/** 侧栏右上角的设置:玻璃圆按钮,和底部「新对话」同一种材质、上下对齐;有要处理的问题时右上角一个小红点(有新版走旁边的 [UpdateButton])。 */
+/** Settings at the top-right of the drawer: a glass round button, same material as the bottom "New chat", aligned vertically; when there's something to handle, a small red dot at the top-right (if there's a new version, use the adjacent [UpdateButton]). */
 @Composable
 internal fun SettingsButton(haze: HazeState, dot: Boolean, onClick: () -> Unit) {
     val c = MikaTheme.colors
@@ -274,7 +274,7 @@ internal fun SettingsButton(haze: HazeState, dot: Boolean, onClick: () -> Unit) 
     }
 }
 
-/** 顶部右边的新对话:和对话页顶栏的新对话在同一高度,和底部设置同材质。 */
+/** New chat at the top right: at the same height as the new chat in the conversation page top bar, same material as the bottom settings. */
 @Composable
 internal fun NewChatButton(haze: HazeState, onClick: () -> Unit) {
     val c = MikaTheme.colors
@@ -290,7 +290,7 @@ internal fun NewChatButton(haze: HazeState, onClick: () -> Unit) {
     }
 }
 
-// 段标题右边的小按钮(新建):按下的浅灰底里留 6,字的右边落在右线上
+// Small button to the right of the section title (new): inside the pressed light-gray background leave 6, the right edge of the text lands on the right line
 internal val SectionActionInner = 6.dp
 internal val SectionActionEnd = DrawerEdge - SectionActionInner
 

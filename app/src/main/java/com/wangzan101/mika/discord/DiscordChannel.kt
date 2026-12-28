@@ -21,8 +21,8 @@ import kotlinx.coroutines.CancellationException
 import java.io.IOException
 
 /**
- * Discord 机器人渠道:私信只收主人的;服务器频道里只收 @Mika 的消息,而且要群聊开关让收([DiscordStore.groups])。
- * 收件规则(提问编号、停止、图片收不下来)走共用的 [ChannelInbox],和微信、Telegram 一致。
+ * Discord bot channel: DMs only accept the owner's; in server channels only messages that @Claire are accepted, and only when the group chat switch allows it ([DiscordStore.groups]).
+ * Inbox rules (question numbering, stop, images that can't be fetched) go through the shared [ChannelInbox], consistent with WeChat and Telegram.
  */
 class DiscordChannel(
     private val api: DiscordApi,
@@ -62,13 +62,13 @@ class DiscordChannel(
                 MikaLog.w(TAG, "Skipping unverified outbound Discord image: ${image.uri}")
                 return@sendDelivery SendOutcome.Failed
             }
-            // 本地读图出错:肯定没发出去
+            // Local image read failed: definitely not sent
             val bytes = try { images.read(peer, image) } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 MikaLog.w(TAG, "Failed to read outbound Discord image", e)
                 return@sendDelivery SendOutcome.Failed
             }
-            // 和文字落在同一处:频道里那一轮的图片也引用 @Mika 的那条
+            // Lands in the same place as text: images for a channel turn also quote the @Claire message
             api.sendPhoto(account.botToken, targetOf(peer), bytes, outboundImageName(image), replyToMessageId = replyTo(peer))
             SendOutcome.Delivered
         },
@@ -82,25 +82,25 @@ class DiscordChannel(
         },
     )
 
-    /** 回复引用哪条消息:群里那一轮是 @Mika 的那条,私信是对方最近一条。 */
+    /** Which message the reply quotes: in a group turn it's the @Claire one, in a DM it's the other party's latest. */
     private fun replyTo(peer: ChannelPeer): String? = peer.replyReference ?: store.lastSource(peer)
 
-    /** 诊断日志只记没发成的(带异常)。 */
+    /** Diagnostic log only records failed sends (with the exception). */
     private fun logSend(message: String, error: Exception?) {
         if (error != null) MikaLog.w(TAG, "Discord $message", error)
     }
 
-    /** 发到哪个 Discord 频道:群里那一轮回到那个服务器频道,私聊回到私信频道。 */
+    /** Which Discord channel to send to: a group turn goes back to that server channel, a DM goes back to the DM channel. */
     private fun targetOf(peer: ChannelPeer): String = peer.group ?: peer.threadId
 
     /**
-     * 网关收到的一条消息。没开始接收(还没登记到网关)时不处理,也不标记,留给重连后的补发。
-     * 服务器频道里没 @Mika、或开关不让收的消息直接忽略:不落盘、不确认、不回话。
+     * A message received by the gateway. When not yet receiving (not registered with the gateway), don't process it and don't mark it, leaving it for replay after reconnect.
+     * Messages in server channels that don't @Claire, or that the switch disallows, are ignored outright: not persisted, not acknowledged, no reply.
      */
     suspend fun handleIncoming(message: DiscordMessage) {
         val input = sink ?: return
         if (message.author.bot) return
-        // 贴纸不在 attachments 里(协议放在 stickers):「@Mika + 一个贴纸」是带了收不了的东西,不当成只 @ 了一下忽略
+        // Stickers aren't in attachments (the protocol puts them in stickers): "@Claire + a sticker" carries something we can't receive, so don't ignore it as a bare @ mention
         val stickers = message.stickers.isNotEmpty()
         val peer: ChannelPeer
         val body: String
@@ -128,8 +128,8 @@ class DiscordChannel(
         val inbound = InboundMessage(
             message.id, peer, composePromptText(message, body),
             ownImages = ownImages,
-            // 回复的那条带着收不了的附件(文件、语音……)时,附件进不了任务:这条消息自己没带图,就和它自己带了收不了的附件一样回提示,
-            // 不丢下附件按那句话起任务(#1535 给微信修的同一形态)。自己带了图时图片本身就是内容,照常起任务
+            // When the quoted message carries attachments we can't receive (files, voice...), those attachments can't enter the task: if this message has no images of its own, reply with the same hint as if it carried unreceivable attachments itself,
+            // don't drop the attachments and start a task on that text (#1535, the same shape fixed for WeChat). When it has images of its own, the images are the content, so start the task as usual
             otherAttachments = stickers || message.attachments.any { !it.isImage() } || (!ownImages && quoted.any { !it.isImage() }),
             quotedImages = !ownImages && quoted.any { it.isImage() },
             quotesMessage = message.referencedMessage != null,
@@ -153,8 +153,8 @@ class DiscordChannel(
     }
 
     /**
-     * 重连后补收离线期间漏掉的主人消息:取上次收过的那条之后的私信历史,
-     * 走和实时消息同一个入口([handleIncoming]),按消息编号去重。
+     * After reconnecting, catch up on owner messages missed while offline: take the DM history after the last received one,
+     * going through the same entry point as live messages ([handleIncoming]), deduplicating by message ID.
      */
     suspend fun catchUp() {
         sink ?: return
@@ -178,7 +178,7 @@ class DiscordChannel(
     private suspend fun dispatch(pending: PendingChannelMessage, input: ChannelInputSink) =
         inbox.dispatch(pending, input, acknowledge = { store.acknowledge(pending.messageId) })
 
-    /** 服务器频道里的 [body] 是去掉 @Mika 之后的那段。 */
+    /** In server channels, [body] is the part left after removing @Claire. */
     private fun composePromptText(message: DiscordMessage, body: String = message.content.trim()): String {
         val quoted = message.referencedMessage?.content?.trim()?.takeIf { it.isNotEmpty() } ?: return body
         return if (body.isEmpty()) quoted else "> $quoted\n\n$body"

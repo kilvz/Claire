@@ -10,53 +10,53 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** 启动时的一件后台杂务:清上次进程留下的东西、做一次性的整理。在 [dispatcher] 上跑。 */
+/** A background chore at startup: clean up what the previous process left behind, do one-time tidying. Runs on [dispatcher]. */
 internal class StartupChore(val dispatcher: CoroutineDispatcher, val run: suspend () -> Unit)
 
-/** 在 [scope] 里各自起一个协程跑 [chores]:每件在自己的调度器上、互不等待,一件失败不影响别的。 */
+/** Launch a coroutine for each of [chores] in [scope]: each on its own dispatcher, not waiting on the others; one failing does not affect the rest. */
 internal fun runStartupChores(scope: CoroutineScope, chores: List<StartupChore>) {
     for (chore in chores) scope.launch(chore.dispatcher) { runCatching { chore.run() } }
 }
 
-/** 启动时要跑的杂务;每件各自起一个协程。 */
+/** Chores to run at startup; each gets its own coroutine. */
 internal fun MikaApp.startupChores(): List<StartupChore> {
     val io = Dispatchers.IO
     val default = Dispatchers.Default
     return listOf(
-        // 这几件原来就在同一个协程里先后做,保持在一起
+        // These used to run one after another in the same coroutine, so keep them together
         StartupChore(io) {
-            // 上次进程在复制或绑定分享草稿途中退出时留下的临时文件;目录至多保留一份有效草稿。正在导入的附件它会留着。
+            // Temp files left when the previous process exited mid-copy or mid-bind of a shared draft; the directory keeps at most one valid draft. Attachments being imported are left alone.
             runCatching { sharedDrafts.cleanup() }
-            // 放在后台做的一次性迁移(登记表见 Migrations)。现在只有一件:个人助手已退役,它的长期主对话搬成侧栏里一条普通对话
+            // One-time migrations done in the background (registry in Migrations). Currently only one: the personal assistant is retired, its long-term main conversation is moved to a regular conversation in the sidebar
             for (m in Migrations.at(Migrations.Stage.Chore)) runCatching { m.run!!(this) }
                 .onFailure { MikaLog.w("MikaImport", "Could not run ${m.name}", it) }
             runCatching { updateMirrors.ensureLoaded() }
             runCatching { com.wangzan101.mika.task.AndroidDeviceFiles.cleanupStaging(SandboxDirs(this)) }
                 .onFailure { MikaLog.w("MikaImport", "Could not clean device import staging", it) }
-            // 离线语音包:上次没下完的 staging、旧版本、清单里已没有的包
+            // Offline voice packs: staging left unfinished last time, old versions, packs no longer in the catalog
             runCatching {
-                // 和语音目录用同一份存放和清单(见 VoiceModelEnvironment)
+                // Uses the same storage and catalog as the voice directory (see VoiceModelEnvironment)
                 val voice = com.wangzan101.mika.voice.model.VoiceModelEnvironment.get(this)
                 val packs = voice.voicePacks
                 if (packs != null) {
                     val catalog = voice.voicePackCatalog!!()
                     packs.cleanup(catalog)
-                    // 上次在提交和写进语音目录之间被杀:文件装着、目录里没有模型,补上
+                    // Killed last time between commit and writing into the voice directory: files present, no model in the directory - restore it
                     com.wangzan101.mika.voice.ondevice.VoicePackInstaller.restoreInstalled(catalog, packs, voice.catalog)
                 }
             }.onFailure { MikaLog.w("MikaVoice", "Could not clean voice packs", it) }
         },
-        // 上次存下载、相册、音乐库、影片库、分享副本写到一半被杀留下的空壳条目
+        // Empty shell entries left when the previous process was killed mid-write of downloads, gallery, music library, video library, share copies
         StartupChore(default) { com.wangzan101.mika.media.MediaStoreWriter.cleanAllPending(this) },
-        // 上次进程留下的网页上传副本
+        // Web upload copies left by the previous process
         StartupChore(default) { WebFiles.clearStale(this, SandboxDirs(this).gate) },
-        // 上次进程留下的视频播放副本
+        // Video playback copies left by the previous process
         StartupChore(io) { File(cacheDir, ChatMedia.VIDEO_PLAY_DIR).deleteRecursively() },
-        // 上次进程下载到一半的生成视频
+        // Generated videos left half-downloaded by the previous process
         StartupChore(io) { File(cacheDir, com.wangzan101.mika.media.AndroidVideoGenerationPort.CACHE_DIR).deleteRecursively() },
-        // 上次通话中进程被杀留下的录音临时文件(两路原始音频未加密)
+        // Temp recording files left when the process was killed during a call last time (two raw audio tracks unencrypted)
         StartupChore(io) { com.wangzan101.mika.calls.CallRecordings.cleanupTemp(File(filesDir, "call-recordings")) },
-        // 更新已经装上后,关于页下好的安装包
+        // Installer packages downloaded on the About page after the update was already installed
         StartupChore(io) { apkUpdater.dropInstalled() },
     )
 }

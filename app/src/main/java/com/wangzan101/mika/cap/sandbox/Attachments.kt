@@ -22,8 +22,8 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * 附加进来的一批文件:[added] 是 (沙箱路径, 大小),[rejected] 是没收下的文件名(太大或读不了)。
- * [discard] 删掉这批新建的副本:消息最后没发出去(草稿留着、用户会再发)时调用。
+ * A batch of attached files: [added] is (sandbox path, size), [rejected] are the filenames not accepted (too large or unreadable).
+ * [discard] deletes the copies newly created in this batch: called when the message ends up not being sent (draft kept, user will send again).
  */
 data class ImportResult(
     val added: List<Pair<String, Long>>,
@@ -74,8 +74,8 @@ object Attachments {
     /**
    * Copy to inbox/ under [workspace]. If the name does not have an extension, add it according to the type (see [withExtension]); each file ≤ [AttachmentLimits.maxFileBytes] (exceeding ones will be deleted and recorded as rejected)。
    * Check the space before starting each file (also every 16 MB during copying): if the available space on the mobile phone is less than 500 MB, or the workspace exceeds [AttachmentLimits.workspaceMaxBytes], it will not accept。
-     * 经 [gate] 在 inbox/ 里新建(不覆盖、按句柄核实):inbox 被沙箱里的命令换成链接也写不出去;有任何文件被拒时,按句柄清理本批新建的副本。
-     * 全部收下时,结果的 [ImportResult.discard] 可在消息没发出去时删掉这批副本。
+     * Created in inbox/ via [gate] (no overwrite, verified by handle): even if inbox is swapped for a link by a command in the sandbox, nothing can be written; if any file is rejected, clean up this batch's newly created copies by handle.
+     * When all are accepted, the result's [ImportResult.discard] can delete this batch of copies if the message is not sent.
      */
     suspend fun importInto(
         context: Context, uris: List<Uri>, workspace: File, gate: WorkspaceFileGate, tree: SandboxTree,

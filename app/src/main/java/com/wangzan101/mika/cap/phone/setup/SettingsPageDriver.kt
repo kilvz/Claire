@@ -20,14 +20,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 在系统设置里替用户点东西的共用部分:认设置 App、取它当前语言的原文、读前台这一页、找某一行、点、往下翻、按间隔一轮轮看。
- * 各个导航器([DeveloperOptionsNavigator]、[WirelessPairingNavigator])只写自己的步骤:这一页该点哪一项、点完等什么。
- * 读无障碍树是跨进程调用,[poll] 把整轮放在后台线程上;落点手势由 [ScreenAccessibility.taps] 自己回主线程发。
+ * Shared part for tapping things in system settings on the user's behalf: identify the Settings app, fetch its strings in the current language, read the current foreground page, find a row, tap, scroll down, and poll round by round at an interval.
+ * Each navigator ([DeveloperOptionsNavigator], [WirelessPairingNavigator]) only writes its own steps: which item to tap on this page, and what to wait for after tapping.
+ * Reading the accessibility tree is a cross-process call, so [poll] runs the whole round on a background thread; tap gestures are dispatched on the main thread by [ScreenAccessibility.taps] itself.
  */
 internal class SettingsPageDriver(private val service: ScreenAccessibility, pm: PackageManager, val settings: String) {
     private val resources: Resources? by lazy { runCatching { pm.getResourcesForApplication(settings) }.getOrNull() }
 
-    /** 设置 App 里这些资源名在当前系统语言下的原文;厂商删改了资源名就没有,调用方另有内置的常见译名。 */
+    /** The original text of these resource names in the Settings app for the current system language; absent if the vendor removed or renamed them, and callers have built-in common translations as fallback. */
     @SuppressLint("DiscouragedApi")
     fun strings(vararg names: String): List<String> = names.mapNotNull { name ->
         val resources = resources ?: return@mapNotNull null
@@ -37,7 +37,7 @@ internal class SettingsPageDriver(private val service: ScreenAccessibility, pm: 
         }.getOrNull()
     }
 
-    /** 主屏上有焦点的 App 窗口;最上面那个不是 App 窗口(通知栏、输入法)时没有。 */
+    /** The focused app window on the main display; null when the topmost window is not an app window (notification shade, IME). */
     private fun focusedWindow(): AccessibilityWindowInfo? = runCatching {
         val window = service.windowsOn(Display.DEFAULT_DISPLAY)
             .filter { it.isActive || it.isFocused }
@@ -47,7 +47,7 @@ internal class SettingsPageDriver(private val service: ScreenAccessibility, pm: 
 
     fun focusedWindowId(): Int? = focusedWindow()?.id
 
-    /** 此刻的前台;读不到窗口或包名时为 null。 */
+    /** The current foreground; null when the window or package name cannot be read. */
     fun look(): SettingsFrame? = runCatching {
         val window = focusedWindow() ?: return@runCatching null
         val root = window.root ?: return@runCatching null
@@ -59,8 +59,8 @@ internal class SettingsPageDriver(private val service: ScreenAccessibility, pm: 
     }.getOrNull()
 
     /**
-     * 先等 [intervalMs],然后一轮轮跑 [step] 直到它说完成或放弃;超过 [timeoutMs] 或无障碍服务换了、断了算没成。
-     * 每轮之间等多久由 [step] 定([Step.Wait])。
+     * Wait [intervalMs] first, then run [step] round by round until it reports done or gives up; exceeding [timeoutMs], or the accessibility service changing or disconnecting, counts as failure.
+     * How long to wait between rounds is decided by [step] ([Step.Wait]).
      */
     suspend fun poll(timeoutMs: Long, intervalMs: Long, step: suspend () -> Step): Boolean = withContext(Dispatchers.Default) {
         withTimeoutOrNull(timeoutMs) {
@@ -76,17 +76,17 @@ internal class SettingsPageDriver(private val service: ScreenAccessibility, pm: 
         } ?: false
     }
 
-    /** 告诉引导页现在是不是在等用户自己点系统的确认;回调改的是界面状态,回主线程调。 */
+    /** Tell the setup page whether we are waiting for the user to tap the system confirmation themselves; the callback changes UI state, so call it on the main thread. */
     suspend fun report(onConfirmation: (Boolean) -> Unit, waiting: Boolean) =
         withContext(Dispatchers.Main.immediate) { onConfirmation(waiting) }
 
-    /** 按节点点。 */
+    /** Click by node. */
     fun click(node: AccessibilityNodeInfo): Boolean =
         runCatching { node.injectClick(Display.DEFAULT_DISPLAY) }.getOrDefault(false)
 
     /**
-     * 按坐标点 [node] 露在窗口里的那一块(有的设置页给了文字却不给行 ACTION_CLICK)。
-     * 点之前重新看一眼:还是同一个窗口、还是设置页、没被弹窗盖住、节点还在还可用,否则不点。
+     * Tap by coordinates the part of [node] visible in the window (some settings pages expose text but no ACTION_CLICK on the row).
+     * Re-check before tapping: still the same window, still a settings page, not covered by a dialog, and the node still exists and is usable; otherwise do not tap.
      */
     suspend fun tap(node: AccessibilityNodeInfo): Boolean {
         val bounds = runCatching {
@@ -107,27 +107,27 @@ internal class SettingsPageDriver(private val service: ScreenAccessibility, pm: 
     companion object {
         private const val MAX_NODES = 400
 
-        /** 系统弹确认框(允许调试、WLAN 提示)时前台所在的包。 */
+        /** Packages in the foreground when the system shows a confirmation dialog (allow debugging, WLAN prompt). */
         val systemPromptPackages = setOf("android", SystemPackages.SYSTEM_UI)
 
         fun of(service: ScreenAccessibility, pm: PackageManager = service.packageManager): SettingsPageDriver? =
             settingsPackage(pm)?.let { SettingsPageDriver(service, pm, it) }
 
-        /** 系统自带的设置 App;只认系统应用,免得别的 App 接了设置意图被当成设置。 */
+        /** The system's own Settings app; only system apps count, so another app handling the settings intent is not mistaken for Settings. */
         fun settingsPackage(pm: PackageManager): String? =
             systemPackageFor(pm, Intent(Settings.ACTION_SETTINGS), PackageManager.MATCH_DEFAULT_ONLY)
 
-        /** [intent] 由哪个系统应用接;没有系统应用接时为 null。 */
+        /** Which system app handles [intent]; null when no system app handles it. */
         fun systemPackageFor(pm: PackageManager, intent: Intent, flags: Int = 0): String? = runCatching {
             pm.resolveActivity(intent, PackageManager.MATCH_SYSTEM_ONLY or flags)?.activityInfo?.packageName
         }.getOrNull()
     }
 }
 
-/** 确认框的按钮和标题、输锁屏密码的页:出现时停手,等用户自己点完、输完。 */
+/** Buttons and title of confirmation dialogs, and the lock-screen password page: stop when they appear and wait for the user to finish tapping and typing. */
 private val modalIds = setOf("alertTitle", "button1", "button2", "password_entry", "pinEntry", "lockPattern", "lockPatternView", "lock_password")
 
-/** 一轮看到的前台窗口:[nodes] 是设置 App 里看得见的节点,前台不是设置时为空。 */
+/** The foreground window seen in one round: [nodes] are the visible nodes in the Settings app, empty when the foreground is not Settings. */
 internal class SettingsFrame(
     private val settings: String,
     val packageName: String,
@@ -138,16 +138,16 @@ internal class SettingsFrame(
 ) {
     val isSystemPrompt: Boolean get() = packageName in SettingsPageDriver.systemPromptPackages
 
-    /** 设置页和确认框在同一个窗口里(部分厂商这么放),或者是输锁屏密码的页。 */
+    /** The settings page and confirmation dialog are in the same window (some vendors do this), or this is the lock-screen password page. */
     val modal: Boolean = nodes.any { it.isPassword || it.viewIdResourceName?.substringAfterLast('/') in modalIds }
 
-    /** 可以去找、去点的设置页;前台不是设置、没读到内容、或被确认框盖着时没有。 */
+    /** The settings page that can be searched and tapped; null when the foreground is not Settings, nothing was read, or a confirmation dialog covers it. */
     val page: SettingsPage? = if (nodes.isEmpty() || modal) null else SettingsPage(settings, title, nodes)
 }
 
-/** 设置里能操作的一页。 */
+/** One operable page in Settings. */
 internal class SettingsPage(val pkg: String, val title: String?, val nodes: List<AccessibilityNodeInfo>) {
-    /** 这一页是不是 [labels] 里的某一页:窗口标题对上,或者页里有一处不能点的同名文字(页眉)。 */
+    /** Whether this page is one of [labels]: the window title matches, or the page has a non-clickable text with the same name (a header). */
     fun matchesHeading(labels: Set<String>): Boolean = runCatching {
         title.isLabel(labels) || nodes.any { node ->
             node.hasLabel(labels) && node.selfAndAncestors(3).none { it.isClickable || it.isCheckable }
@@ -155,8 +155,8 @@ internal class SettingsPage(val pkg: String, val title: String?, val nodes: List
     }.getOrDefault(false)
 
     /**
-     * 文字是 [labels] 之一或资源名在 [ids] 里的那一行:取它往上三层内第一个能点的;一页里对上两行就不认。
-     * [isToggle] 说哪些节点算开关(开关不当成行);[bareLabel] 为真时,行不给点击动作就退回文字本身,由调用方按坐标点。
+     * The row whose text is one of [labels] or whose resource name is in [ids]: take the first clickable one within three levels up; if two rows match on a page, reject it.
+     * [isToggle] says which nodes count as toggles (toggles are not treated as rows); when [bareLabel] is true, if the row offers no click action, fall back to the text itself and let the caller tap by coordinates.
      */
     fun findRow(
         labels: Set<String>,
@@ -173,11 +173,11 @@ internal class SettingsPage(val pkg: String, val title: String?, val nodes: List
             .distinct().take(2).toList().singleOrNull()
     }.getOrNull()
 
-    /** 页里唯一一处写着 [labels] 的文字。 */
+    /** The only text on the page that reads [labels]. */
     fun findLabel(labels: Set<String>): AccessibilityNodeInfo? =
         nodes.singleOrNull { it.className == "android.widget.TextView" && it.isEnabled && it.hasLabel(labels) }
 
-    /** 把列表往下翻一屏:翻了为 true,列表不肯翻为 false,这一页没有能往下翻的列表为 null。 */
+    /** Scroll the list down one screen: true if scrolled, false if the list refuses to scroll, null if this page has no list that can scroll down. */
     fun scrollForward(): Boolean? = runCatching {
         nodes.firstOrNull { node ->
             node.isEnabled && node.isScrollable && node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD }
@@ -188,7 +188,7 @@ internal class SettingsPage(val pkg: String, val title: String?, val nodes: List
 internal fun AccessibilityNodeInfo.clickableIn(pkg: String): Boolean =
     packageName?.toString() == pkg && isVisibleToUser && isEnabled && isClickable
 
-/** 节点的文字或朗读说明就是 [labels] 之一(去掉首尾空白,不分大小写)。 */
+/** The node's text or content description is one of [labels] (trimmed, case-insensitive). */
 internal fun AccessibilityNodeInfo.hasLabel(labels: Set<String>): Boolean = text.isLabel(labels) || contentDescription.isLabel(labels)
 
 internal fun CharSequence?.isLabel(labels: Set<String>): Boolean = this != null && labels.any { it.equals(trim().toString(), ignoreCase = true) }

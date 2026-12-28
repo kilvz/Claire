@@ -111,7 +111,7 @@ private const val SHIZUKU_SETUP_GUIDE_URL = "https://shizuku.rikka.app/guide/set
 
 /**
  * Settings page: overall status card + everyday / my data / other. Advanced & other adds only one more level, and each subpage returns to the page it came from.
- * 模型页由 [onOpenModels]、记忆页由 [onOpenMemory]、技能页由 [onOpenSkills]、关于页由 [onOpenAbout] 交给 Activity。
+ * The models page is delegated to the Activity via [onOpenModels], memory via [onOpenMemory], skills via [onOpenSkills], and about via [onOpenAbout].
  * Fix actions are delegated to the Activity through [onFix] (requesting permissions, jumping to system settings).
  */
 @Composable
@@ -131,25 +131,25 @@ fun SettingsScreen(
     /** The newer version number that was found; when present the "About Claire" row says "x available" with a red dot. */
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
-    /** 常用任务页点一条:开新对话、把它填进输入框。 */
+    /** Tapping an item on the saved tasks page: start a new conversation and fill it into the input box. */
     onUseSavedTask: (String) -> Unit = {},
-    /** 回到聊天页打开一段对话(「别的 AI 的对话」里点进去用)。 */
+    /** Go back to the chat page and open a conversation (used when tapping into one from "Other AI conversations"). */
     onOpenConversation: ((String) -> Unit)? = null,
     /**External MCP server settings (outbound); when empty, the entry will not be displayed.*/
     mcpServers: com.wangzan101.mika.settings.McpServerStore? = null,
     /** Persona settings; the entry is hidden when null. */
     onOpenPersonas: (() -> Unit)? = null,
     /**
-     * 别处要直接打开的子页(修复里的「去手机操作」、侧栏的「常用任务」)。
-     * 这样打开的页返回时回到原来的地方,不先退到设置首页;从它再点进去的下一层照常一层层返回。
+     * A subpage to open directly from elsewhere ("Go to phone operations" in fixes, "Saved tasks" in the sidebar).
+     * A page opened this way returns to where it came from instead of first going back to the settings home; pages opened from it still go back one level at a time.
      */
     openPage: SettingsPage? = null,
-    /** 和 [openPage] 一起:打开后亮出的那一行(SettingsFocusKey)。 */
+    /** Used with [openPage]: the row to highlight after opening (SettingsFocusKey). */
     openFocus: String? = null,
     onPageOpened: () -> Unit = {},
     /** Subpages under Models (usage, voice input, read-aloud, call mode, voice services, image/video models), opened by the Activity router. */
     onOpenModelRoute: ((SettingsModelRoute) -> Unit)? = null,
-    /** 打开流程某一步的执行对话(流程页的「查看执行对话」)。 */
+    /** Open the execution conversation of a flow step ("View execution conversation" on the flow page). */
 ) {
     val configs by store.configs.collectAsState()
     val roles by store.roles.collectAsState()
@@ -157,9 +157,9 @@ fun SettingsScreen(
     // The "vision verified" entry in developer options follows the vision model (when vision uses the main model it is the main model's config)
     val visionConfig = remember(configs, roles) { store.configFor(ModelRole.Vision) }
     var page by rememberSaveable { mutableStateOf(openPage ?: SettingsPage.Home) }
-    // 直接打开的那一页:在它上面返回就离开设置
+    // The page opened directly: going back from it leaves settings
     var entry by rememberSaveable { mutableStateOf(openPage) }
-    // 设置里跨分支跳到的那页和跳出的那页(见 SettingsJump);存成两个枚举,转屏后还在
+    // The page jumped to and the page jumped from across branches in settings (see SettingsJump); stored as two enums so they survive rotation
     var jumpFrom by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     var jumpTo by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     fun setJump(v: SettingsJump?) { jumpFrom = v?.from; jumpTo = v?.to }
@@ -180,12 +180,12 @@ fun SettingsScreen(
 
     fun fix(f: Fix) = when (f) {
         Fix.AddModel -> onOpenModels()
-        // Shizuku 待授权之类:到手机操作页,亮出 Shizuku 那一行
+        // Shizuku awaiting authorization, etc.: go to the phone operations page and highlight the Shizuku row
         Fix.OpenPhoneHelper -> { focusHost.request(SettingsFocusKey.SHIZUKU); page = SettingsPage.PhoneOps }
         else -> onFix(f)
     }
     val onProblem: (Problem) -> Unit = { p -> StatusCopy.directFix(p)?.let(::fix) ?: run { explaining = p } }
-    // 功能页缺权限时的提示:跳到权限页亮出那一行,返回回到功能页
+    // Prompt when a feature page lacks a permission: jump to the permissions page and highlight that row; going back returns to the feature page
     fun openPermission(from: SettingsPage, key: String) {
         setJump(SettingsJump(from, SettingsPage.Permissions))
         focusHost.request(key)
@@ -227,7 +227,7 @@ fun SettingsScreen(
     val searchSettings = remember { WebSearchSettings.get(context) }
     var webSearch by remember { mutableStateOf<WebSearchConfig?>(null) }
     LaunchedEffect(Unit) { webSearch = withContext(Dispatchers.IO) { searchSettings.get() } }
-    // 网页搜索页改了就存:一次一条按先后写,打字时后一次不会被前一次盖掉
+    // Save web search changes as they happen: write one at a time in order so typing doesn't let an earlier write overwrite a later one
     val searchWrites = remember { Dispatchers.IO.limitedParallelism(1) }
     val deviceDirectories = remember { com.wangzan101.mika.settings.DeviceDirectoryStore.get(context) }
     val envVars = remember { com.wangzan101.mika.settings.EnvVarStore.get(context) }
@@ -237,7 +237,7 @@ fun SettingsScreen(
     val mcpUsbOn by mcp.usb.enabled.collectAsState()
     val relayConfig by mcp.relaySettings.config.collectAsState()
     val tailscaleConfig by mcp.tailscaleSettings.config.collectAsState()
-    // 远程(Tailscale 或网关)开着也算开着
+    // Remote (Tailscale or gateway) being on also counts as on
     val mcpOn = mcpNetworkOn || mcpUsbOn || remember(relayConfig, tailscaleConfig) { mcp.remoteOn }
     val mcpClients by mcp.oauth.clients.collectAsState()
     val mcpTokenClients by mcp.tokenClients.clients.collectAsState()
@@ -362,7 +362,7 @@ fun SettingsScreen(
         SettingsPage.Discord -> com.wangzan101.mika.discord.ui.DiscordSettingsScreen(discord, onBack = back)
         SettingsPage.Slack -> com.wangzan101.mika.slack.ui.SlackSettingsScreen(slack, onBack = back)
         SettingsPage.PhoneOps -> {
-            // 打开这一页时把「用电脑启动」的脚本备好(助手不在时带新口令),和设置向导一样
+            // When opening this page, prepare the "start from computer" script (with a new passcode when the assistant is absent), same as the setup wizard
             LaunchedEffect(Unit) { shellManager.usbScript.refresh() }
             var folderRoots by remember { mutableStateOf<List<String>>(emptyList()) }
             LaunchedEffect(Unit) {
@@ -529,7 +529,7 @@ internal fun SettingsContent(
     onProblem: (Problem) -> Unit,
     onOpenModels: () -> Unit,
     onOpenPhoneOps: () -> Unit = {},
-    /** 「权限」一行右边写的(全部已开启 / 几项要处理);为空时不显示这一行。 */
+    /** Written at the right of the "Permissions" row (all enabled / a few need attention); when null the row is hidden. */
     permissions: Pair<String, ValueTone>? = null,
     onOpenPermissions: () -> Unit = {},
     onOpenMessagingChannels: () -> Unit = {},
@@ -537,21 +537,21 @@ internal fun SettingsContent(
     telegramState: ChannelConnectionState = ChannelConnectionState.NeedsBinding,
     discord: com.wangzan101.mika.discord.DiscordRuntime? = null,
     slack: com.wangzan101.mika.slack.SlackRuntime? = null,
-    /** 「读取通知」的入口,在「能力」里;[readNotices] 开着没有写在那一行右边。 */
+    /** Entry to "Read notifications", in "Capabilities"; [readNotices] on/off is not written at the right of that row. */
     onOpenProactive: () -> Unit = {},
     readNotices: Boolean = false,
-    /** 应用访问里禁用了几个 App;有才在那一行右边写。 */
-    /** 「连接电脑」开着没有,写在那一行右边;为空时不显示这一行。在「远程」里。 */
+    /** How many apps are disabled in app access; written at the right of that row only when present. */
+    /** Whether "Connect to computer" is on, written at the right of that row; when null the row is hidden. In "Remote". */
     computerAccess: Boolean? = null,
-    /** 经授权接入的 AI 有几个:开着、有的时候行尾写它,否则写开没开。 */
+    /** How many authorized AIs are connected: when on and present, write it at the row end; otherwise write whether it's on. */
     connectedAis: Int = 0,
     onOpenComputerAccess: () -> Unit = {},
-    /** 加了几个 MCP 服务器;为空时不显示这一行。在「能力」里。 */
+    /** How many MCP servers were added; when null the row is hidden. In "Capabilities". */
     mcpServersCount: Int? = null,
     onOpenMcpServers: () -> Unit = {},
-    /** 记忆和技能各几条、几条技能等你确认;为空(还没读出来)时行尾先不写。 */
+    /** How many memories and skills, and how many skills await your confirmation; when null (not loaded yet) nothing is written at the row end. */
     memorySummary: MemorySummary? = null,
-    /** 记忆页(「数据与隐私」第一行)、技能页(「能力」最后一行)的入口;为空时不显示那一行。 */
+    /** Entries to the memory page (first row of "Data & privacy") and the skills page (last row of "Capabilities"); when null the row is hidden. */
     onOpenMemory: (() -> Unit)? = null,
     onOpenSkills: (() -> Unit)? = null,
     /** The floating capsule's current choice, written at the right of the "Floating capsule" row. */
@@ -563,7 +563,7 @@ internal fun SettingsContent(
     onOpenBackup: (() -> Unit)? = null,
     onOpenPersonas: (() -> Unit)? = null,
     onOpenAdvanced: () -> Unit = {},
-    /** 网页搜索此刻的设置,写在「模型」组那一行右边;为空(还没读出来)时不显示这一行。 */
+    /** The current web search setting, written at the right of the "Model" group row; when null (not loaded yet) the row is hidden. */
     versionName: String = "",
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
@@ -589,24 +589,24 @@ internal fun SettingsContent(
 
         StatusSummary(check, onProblem)
 
-        // 首页不写组名:每一行的名字已经说清是什么,同类的放进一张卡,卡与卡之间留空(见 docs/dev/ui.md「其他页面」)
+        // The home page has no group titles: each row's name already says what it is; similar rows go in one card, with a gap between cards (see docs/dev/ui.md "Other pages")
         GroupCard {
             ListRow(MikaIcons.Spark, stringResource(R.string.settings_model), first = true, onClick = onOpenModels) {
                 RowValue(mainModel ?: stringResource(R.string.settings_not_set))
                 RowChevron()
             }
-            // 网页搜索的入口在「模型」页里(设置搜索照样能直接搜到)
+            // The web search entry lives in the "Model" page (settings search can still find it directly)
         }
 
-        // 侧栏放你打开来做事的入口(定时任务、小应用、文件……);Mika 在背后用、你偶尔来看和纠正的(记忆、技能、人格)在设置,见 docs/dev/ui.md「东西放哪」
-        // Mika 能做什么——操作手机(能碰哪些 App 在手机操作页里)、能读通知、能用 MCP 服务器的工具、学会的技能
+        // The sidebar holds entries you open to get things done (scheduled tasks, mini apps, files...); things Claire uses behind the scenes and you occasionally check and correct (memory, skills, personas) live in settings, see docs/dev/ui.md "Where things go"
+        // What Claire can do — operate the phone (which apps it can touch is in the phone ops page), read notifications, use MCP server tools, learned skills
         CardGap()
         GroupCard {
             ListRow(MikaIcons.Phone, stringResource(R.string.settings_phone_ops), first = true, onClick = onOpenPhoneOps) {
                 PhoneOpsPill(status)
                 RowChevron()
             }
-            // 一直要开着的系统权限归在这一页;功能页缺了只出提示,点了跳过来
+            // System permissions that must stay on live on this page; if a feature page is missing it only shows a hint, and tapping jumps here
             permissions?.let { (value, tone) ->
                 ListRow(MikaIcons.Shield, stringResource(R.string.settings_permissions), onClick = onOpenPermissions, modifier = Modifier.testTag("settings-permissions")) {
                     RowValue(value, tone); RowChevron()
@@ -620,7 +620,7 @@ internal fun SettingsContent(
                     RowValue(stringResource(R.string.mcp_servers_count, count)); RowChevron()
                 }
             }
-            // 技能是 Mika 会做的事:写有几个
+            // Skills are things Claire can do: write how many there are
             onOpenSkills?.let { open ->
                 ListRow(MikaIcons.Wrench, stringResource(R.string.memory_skills), onClick = open, modifier = Modifier.testTag("settings-skills")) {
                     memorySummary?.let { s -> RowValue(pluralStringResource(R.plurals.settings_skills_count, s.skills, s.skills)) }
@@ -629,7 +629,7 @@ internal fun SettingsContent(
             }
         }
 
-        // 在手机外面找 Mika——聊天软件里发任务、电脑上的 AI 把事交给手机
+        // Reach Claire from outside the phone — send tasks from chat apps, hand work from a computer AI to the phone
         CardGap()
         GroupCard {
             ListRow(MikaIcons.Chats, stringResource(R.string.messaging_channels_title), first = true, onClick = onOpenMessagingChannels) {
@@ -645,7 +645,7 @@ internal fun SettingsContent(
             }
         }
 
-        // Mika 是谁、记得什么:人格(行尾是现在在用的,主界面上没有别的地方显示它)、记忆
+        // Who Claire is and what it remembers: personas (the row end shows the one in use; nowhere else on the main screen shows it), memory
         if (onOpenPersonas != null || onOpenMemory != null) {
         CardGap()
         GroupCard {
@@ -668,7 +668,7 @@ internal fun SettingsContent(
         }
         }
 
-        // 界面:悬浮胶囊、语言与外观(通知开没开、弹不弹出在权限页「通知」一行)
+        // UI: floating capsule, language and appearance (whether notifications are on or pop up is in the "Notifications" row on the permissions page)
         CardGap()
         GroupCard {
             ListRow(MikaIcons.Ring, CapsuleSettingsCopy.TITLE, first = true, onClick = onOpenCapsule) {
@@ -689,7 +689,7 @@ internal fun SettingsContent(
             ListRow(MikaIcons.Sliders, stringResource(R.string.settings_advanced), first = onOpenBackup == null, onClick = onOpenAdvanced) { RowChevron() }
         }
 
-        // 关于不是设置(看版本、检查更新),单独一张卡放在最后
+        // About is not a setting (view version, check for updates), so it gets its own card at the end
         CardGap()
         GroupCard {
             ListRow(MikaIcons.Info, stringResource(R.string.settings_about), first = true, onClick = onOpenAbout) {
@@ -700,13 +700,13 @@ internal fun SettingsContent(
     }
 }
 
-/** 首页卡与卡之间的空:没有组名,只靠这段空分开(卡片自己底下已有 8dp)。 */
+/** Gap between cards on the home page: no group name, separated only by this gap (cards already have 8dp below them). */
 @Composable
 private fun CardGap() = Spacer(Modifier.height(12.dp))
 
 /**
- * 高级:只留真正高级的。扩展(插件、文件与计算环境、root)和其他(网络代理、开发者选项)。
- * 用户平时会找的都放回它该在的页:网页搜索在首页模型组,保持在线的开关和文件夹在手机操作,环境变量在插件。
+ * Advanced: only truly advanced things. Extensions (plugins, file and compute environment, root) and other (network proxy, developer options).
+ * Things users normally look for go back to the page they belong on: web search in the home model group, the stay-online switch and folders in phone actions, environment variables in plugins.
  */
 @Composable
 fun AdvancedSettingsContent(
@@ -783,13 +783,13 @@ private fun sandboxValue(s: SandboxStatus): String = when (s) {
 }
 
 /**
- * 页面顶上的总状态:有要先处理的问题时显示第一个([Prerequisites.Check.headline]),带修复按钮;否则不显示。
- * 通知、焦点这类不挡任务的提醒不占这里:通知在偏好里的「通知」一行和通知页,焦点在手机操作页的「系统版本」一行。
+ * Overall status at the top of the page: when there is a problem to handle first, show the first one ([Prerequisites.Check.headline]) with a fix button; otherwise show nothing.
+ * Reminders that don't block tasks, like notifications and focus, don't take space here: notifications are in the "Notifications" row in preferences and the notifications page, focus is in the "System version" row on the phone actions page.
  */
 @Composable
 private fun StatusSummary(check: Prerequisites.Check, onProblem: (Problem) -> Unit) {
     val problem = check.headline
-    // 一切正常时不占位置:那张卡点不了,只是多一行字;有事要处理时才出现。
+    // Takes no space when all is well: that card isn't clickable, just an extra line of text; it appears only when something needs handling.
     if (problem != null) {
         val copy = StatusCopy.banner(problem)
         StateCard(
@@ -803,8 +803,8 @@ private fun StatusSummary(check: Prerequisites.Check, onProblem: (Problem) -> Un
 }
 
 /**
- * 设置首页「通知」一行点了去哪(通知没有自己的页,都交给系统):关着时去授权;「需要你处理」或「任务结果」
- * 不会弹出时直接打开那一种通知的系统设置;其余打开系统里 Mika 的通知设置,几种通知都在那里。
+ * Where tapping the "Notifications" row on the settings home goes (notifications have no page of their own; all handed to the system): when off, go grant permission; "Needs your attention" or "Task results"
+ * when they won't pop up, open the system settings for that notification type directly; otherwise open Claire's notification settings in the system, where all notification types live.
  */
 internal fun notificationsFix(status: SystemStatus): Fix = when {
     !status.notificationsAllowed -> Fix.AllowNotifications

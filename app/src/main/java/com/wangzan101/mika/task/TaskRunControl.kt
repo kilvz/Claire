@@ -84,7 +84,7 @@ internal class TaskRunControl(
     suspend fun answerFromChannel(text: String, askId: String): Boolean =
         inbox.send(RunInput.Answer(text, askId)) == InputReceipt.Accepted
 
-    /** 渠道里机主回了等着的同意(「1」同意,别的不同意);提问编号已由渠道核对。 */
+    /** The owner replied in the channel to a pending confirmation ("1" approves, anything else declines); the ask id has already been verified by the channel. */
     suspend fun confirmFromChannel(choice: ConfirmChoice, askId: String): Boolean =
         inbox.send(RunInput.Confirm(choice, askId)) == InputReceipt.Accepted
 

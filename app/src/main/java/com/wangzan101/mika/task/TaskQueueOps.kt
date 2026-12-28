@@ -110,8 +110,8 @@ internal fun TaskService.channelFor(peer: ChannelPeer): Channel = when (peer.cha
 }
 
 /**
- * 在渠道里建的计划到点时带着建它的渠道;那个渠道现在还认这个主人和对话才发回去,
- * 否则(解绑、换了主人)退回今天的做法:结果留在本机。
+ * A plan created in a channel carries the channel that created it when it fires; send it back only if that channel still recognizes this owner and conversation,
+ * otherwise (unbound, owner changed) fall back to today's behavior: the result stays on this device.
  */
 internal fun TaskService.triggerChannelPeer(intent: android.content.Intent): ChannelPeer? {
     val id = intent.getStringExtra(TaskService.EXTRA_CHANNEL_ID) ?: return null
@@ -133,7 +133,7 @@ internal fun TaskService.acknowledgeChannel(peer: ChannelPeer?, messageId: Strin
  */
 internal fun TaskService.acceptChannel(run: TaskRun) {
     val peer = run.channelPeer ?: return
-    // 定时计划到点发回渠道的任务不是主人刚发的消息,不回「已收到」
+    // A task sent back to the channel when a scheduled plan fires is not a message the owner just sent, so don't reply 「Received」
     if (run.provenance.origin == com.wangzan101.mika.core.run.RunOrigin.Trigger) return
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
         outbox.deliver(channelFor(peer), peer,

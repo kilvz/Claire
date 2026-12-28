@@ -72,7 +72,7 @@ data class DrawerSections(
     val projects: List<DrawerProjectGroup> = emptyList(),
 )
 
-/** 多选范围跟随列表：搜索命中、独立归档列表，或普通侧栏。没有编号的行勾不了。 */
+/** Multi-select scope follows the list: search hits, the standalone archive list, or the normal drawer. Rows without an id cannot be checked. */
 fun drawerSelectableIds(
     sections: DrawerSections,
     archived: List<DrawerConversation>,
@@ -87,7 +87,7 @@ fun drawerSelectableIds(
     return rows.mapNotNull { it.id }.toSet()
 }
 
-/** 混选已归档和未归档的命中时，只提供适用于全部选中项的删除操作。 */
+/** When mixing archived and unarchived hits in the selection, only offer the delete action that applies to all selected items. */
 internal fun DrawerSearch.selectedArchiveState(selected: Set<String>, filter: SearchArchiveFilter): Boolean? {
     val states = hits.filter { it.id in selected }.map { it.archived }.toSet()
     return if (states.isEmpty()) filter == SearchArchiveFilter.Archived else states.singleOrNull()
@@ -95,7 +95,7 @@ internal fun DrawerSearch.selectedArchiveState(selected: Set<String>, filter: Se
 
 internal const val DRAWER_END_KEY = "end"
 
-/** 普通侧栏列表最上面一项的键;没有内容时只剩末尾占位。 */
+/** Key of the topmost item in the normal drawer list; when there is no content, only the end placeholder remains. */
 internal fun drawerNormalFirstKey(
     sections: DrawerSections,
     showProjectsSection: Boolean,
@@ -110,9 +110,9 @@ internal fun drawerNormalFirstKey(
 }
 
 /**
- * 普通列表顶部段键变化时是否该回到顶上:
- * 首次进入或从状态恢复时不强行回顶;从空列表首次加载出内容时必须回顶,避免按末尾占位键跳到底部;
- * 原本停在旧首项最顶上、而新段插在它前面时也回顶把新段露出来,已经往下翻则保持当前位置。
+ * Whether to scroll back to the top when the top section key of the normal list changes:
+ * Do not force a scroll to top on first entry or when restoring from state; when content first loads into an empty list it must scroll to top, to avoid jumping to the bottom via the end placeholder key;
+ * also scroll to top when we were sitting at the very top of the old first item and a new section is inserted before it, to reveal the new section; if already scrolled down, keep the current position.
  */
 internal fun shouldResetDrawerScrollToTop(
     previousFirstKey: String?,
@@ -153,8 +153,8 @@ internal data class SearchOutcome(
 
 /** How the current conversation looks in the drawer: whether a task is running, the title, and the subtitle (what it is doing). */
 /**
- * 前台派出去、在这条聊天 [id] 名下跑的事,侧栏行下面那句:一件写它在办什么,几件写「n 件在办」;没有为 null。
- * [byShown] 见 [ChatViewModel.runningByShown],[goal] 给出某个任务对话正在办的事。
+ * Work dispatched by the front desk running under this chat [id], the line under the drawer row: for one item it says what it is doing, for several it says 「n in progress」; null if none.
+ * [byShown] see [ChatViewModel.runningByShown], [goal] gives what a task conversation is doing.
  */
 fun deskWorkLine(id: String?, byShown: Map<String, List<String>>, goal: (String) -> String?): String? {
     val kids = id?.let(byShown::get)?.filter { it != id }.orEmpty()
@@ -168,9 +168,9 @@ fun deskWorkLine(id: String?, byShown: Map<String, List<String>>, goal: (String)
 data class CurrentConversation(val id: String?, val running: Boolean, val title: String, val subtitle: String)
 
 /**
- * 「进行中」是有任务在跑的对话和首条文字还没落盘的对话;「置顶」是其余置顶了的对话,最近置顶的在前;
- * 「最近」是剩下的对话,最近改过的在前。每个对话只出现在一段里:置顶的对话有任务在跑时列在进行中(带图钉),跑完回到置顶。
- * 归档的对话不进置顶和最近,但仍然在跑任务时列在进行中;当前正在看的那个即使归档了也留着,方便知道自己在哪。
+ * 「In progress」 are conversations with a running task and conversations whose first text has not been persisted yet; 「Pinned」 are the remaining pinned conversations, most recently pinned first;
+ * 「Recent」 are the rest, most recently modified first. Each conversation appears in only one section: a pinned conversation with a running task is listed under in progress (with a pin), and returns to pinned when done.
+ * Archived conversations do not enter pinned or recent, but are still listed under in progress while a task is running; the one currently being viewed is kept even if archived, so you know where you are.
  */
 fun drawerSections(
     all: List<ConversationSummary>,
@@ -224,7 +224,7 @@ fun drawerSections(
 }
 
 /** How a conversation looks in the drawer: shared by the drawer list and the search results so the rules in the two places cannot diverge. */
-/** 对话从哪来的那几个字(「经 Claude」「电脑交来」);在 Mika 里开的为 null。 */
+/** The few words for where the conversation came from (「via Claude」, 「handed over by computer」); null when opened in Claire. */
 internal fun originLabel(origin: ConversationSummary.Origin?): String? = when (origin) {
     is ConversationSummary.Origin.Via -> tr(R.string.chat_source_via, origin.name)
     ConversationSummary.Origin.Computer -> tr(R.string.chat_source_mcp)

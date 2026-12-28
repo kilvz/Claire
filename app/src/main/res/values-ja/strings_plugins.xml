@@ -43,7 +43,7 @@
     <string name="env_vars_overwrite_hint">同じ名前の変数がすでに存在するため、保存すると上書きされます。</string>
     <string name="plugins_disclosure_title">このプラグインができること</string>
     <string name="plugins_disclosure_prompt">システムプロンプトを書き換える</string>
-    <string name="plugins_disclosure_reads">このスクリプトは Mika として実行されます。会話・メモリ・モデルキーを読み取れ、Mika のデータや設定も変更できます。信頼できる場合だけ残してください。</string>
+    <string name="plugins_disclosure_reads">このスクリプトは Claire として実行されます。会話・メモリ・モデルキーを読み取れ、Claire のデータや設定も変更できます。信頼できる場合だけ残してください。</string>
     <string name="plugins_rules">プロンプト規則</string>
     <string name="plugins_rules_view">表示</string>
     <string name="plugins_rules_restore">既定に戻す</string>

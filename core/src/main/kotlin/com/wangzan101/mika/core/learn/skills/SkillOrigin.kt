@@ -22,7 +22,7 @@ data class SkillOrigin(
     val license: String? = null,
     /**Corrections made during import ([SkillDiscovery] correction code).*/
     val adapters: List<String> = emptyList(),
-    /**[FORMAT_STANDARD]: The standard skills of other companies, save them as they are and add notes when reading them; [FORMAT_MIKA]: They are originally in Mika's format.*/
+    /**[FORMAT_STANDARD]: The standard skills of other companies, save them as they are and add notes when reading them; [FORMAT_MIKA]: They are originally in Claire's format.*/
     val format: String = FORMAT_STANDARD,
     /**After importing, the user can modify it locally.*/
     val edited: Boolean = false,

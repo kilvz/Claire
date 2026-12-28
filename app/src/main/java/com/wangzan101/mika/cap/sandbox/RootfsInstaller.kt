@@ -54,8 +54,8 @@ internal val InstallStep.label: String get() = when (this) {
 }
 
 /**
- * apk 失败输出里表示网络、下载临时出问题的字样(apk-tools 2 的 `apk_error_str`,libfetch 的错误都映射到这些;
- * 最后几条是 musl `strerror` 直接给出的套接字错误)。出现这些就值得下次再试,其它失败(选不出包、文件冲突、安装脚本出错等)重试也不会好。
+ * Strings in apk failure output that indicate transient network or download problems (apk-tools 2's `apk_error_str`; libfetch errors all map to these;
+ * the last few are socket errors given directly by musl `strerror`). If these appear, it's worth retrying next time; other failures (no package selected, file conflicts, install script errors, etc.) won't improve on retry.
  */
 private val TRANSIENT_APK_ERRORS = listOf(
     "network connection aborted",
@@ -72,15 +72,15 @@ private val TRANSIENT_APK_ERRORS = listOf(
     "Network is down",
 )
 
-/** 这次 apk 失败是不是网络、下载这类下次可能就好的临时问题。 */
+/** Whether this apk failure is a transient network/download problem that may resolve next time. */
 internal fun isTransientApkFailure(output: String): Boolean =
     TRANSIENT_APK_ERRORS.any { output.contains(it, ignoreCase = true) }
 
 /**
  *Prepare the running environment: Check → Extract the built-in root file system → Configuration → Synchronization skills → Complete. Not connected。
  *The completion of each step is recorded in [SandboxState], and next time it starts from the next step of recording that step; when it fails, the status is Broken (reason) and throws。
- *If the version that comes with it has changed (Mika upgrade), re-unpack: unpack to the new directory, replace it after passing the verification, the workspace and home directory ([SandboxDirs.home]) are not the same;
- * 用户自己 `apk add` 过的包在允许联网时重装;下不到索引或下载失败(网络问题)就留着清单下次再试,其它原因装不上的包放弃。
+ *If the version that comes with it has changed (Claire upgrade), re-unpack: unpack to the new directory, replace it after passing the verification, the workspace and home directory ([SandboxDirs.home]) are not the same;
+ * Packages the user installed themselves via `apk add` are reinstalled when networking is allowed; if the index can't be fetched or the download fails (network problem), keep the list and retry next time; packages that fail for other reasons are dropped.
  *
  * Apart from [dirs], [state] and [bundle], the parameters are seams for tests; the defaults are the on-device behavior.
  */
@@ -234,7 +234,7 @@ class RootfsInstaller(
         reinstallUserPackages()
     }
 
-    /** 重装待重装清单里的包,只把还需要重试的包留给下次。 */
+    /** Reinstall the packages in the pending-reinstall list, leaving only the ones that still need a retry for next time. */
     private suspend fun reinstallUserPackages() {
         val apk = runApk?.takeIf { restoreDue } ?: return
         try {
@@ -250,9 +250,9 @@ class RootfsInstaller(
     }
 
     /**
-     * 先下索引:下不到算网络不通,整份留着。下到了先一起装(`apk add` 全有或全无);失败是网络、下载这类临时问题就整份留着下次再试,
-     * 否则逐个装:逐个失败也只有临时问题留下,其余(新版 Alpine 里没有了、改名了、文件冲突、安装脚本出错等)记日志放弃,
-     * 不让一个坏包拖住其他包、也不无限重试。
+     * Fetch the index first: if it can't be fetched, treat it as no network and keep the whole list. If it is fetched, install them all together (`apk add` is all-or-nothing); if the failure is a temporary issue like network or download, keep the whole list to retry next time,
+     * otherwise install one by one: on per-package failure only temporary issues are kept, the rest (gone in the new Alpine, renamed, file conflicts, install script errors, etc.) are logged and dropped,
+     * so one bad package doesn't hold up the others, and there is no infinite retry.
      */
     private suspend fun restore(apk: suspend (List<String>) -> Pair<Int, String>, packages: List<String>): List<String> {
         val (updated, updateOut) = apk(listOf("update", "-q"))

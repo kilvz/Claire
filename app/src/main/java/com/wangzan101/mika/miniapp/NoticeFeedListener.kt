@@ -13,7 +13,7 @@ import com.wangzan101.mika.settings.FeatureFlags
 /**
  *Notify the data source whether to notify the monitoring connection (Design Draft §9.2 "It does not depend on whether the active ability is turned on or not; the notification usage rights are the same")。
  *
- * 要：有一条开着的通知类数据来源。这时启用监听组件（[ListenerComponent]，
+ * Wanted: there is an enabled notification-type data source. In that case enable the listener component ([ListenerComponent],
  *When the active ability is running), please bind the system; ask [keepBound] on the active ability side, and if it is true, do not ask the system to unbind (it will be unbound when it is turned off and the screen is locked)，
  *It still doesn’t read itself (closes it, skips it when the screen is locked)。
  *No more: please unbind the system when the active capability is turned off (Android 14 and later has an interface to unbind by component name, and earlier systems will unbind the active capability the next time they are connected)；
@@ -38,7 +38,7 @@ object NoticeFeedListener {
     /**
      *Recalculate and align listening: enable the component if required, and ask the system to bind it (this request will do nothing if it is already tied)；
      *Please unbind the system when it changes from being necessary to not wanting it, and the active ability is turned off again. Read the market and make adjustments in the background; don’t throw out any mistakes。
-     * 开关数据来源、启动时可能同时调，一次只办一个（[wanted] 的先读后写不能交错）。
+     * Data source toggles and startup may call at the same time; handle one at a time ([wanted] read-then-write must not interleave).
      */
     @Synchronized
     fun sync(context: Context) {
@@ -60,8 +60,8 @@ object NoticeFeedListener {
     }
 
     /**
-     * 导入备份后关闭 Mika 时调（[com.wangzan101.mika.MikaRestart]）：主动能力关着、监听又为数据来源连着时请系统解绑——
-     * 主动能力开着时由它自己解绑。不读盘；什么错都不往外抛。下次启动时 [sync] 照常重新绑上。
+     * Called when Claire is shut down after importing a backup ([com.wangzan101.mika.MikaRestart]): when the active ability is off and the listener is still bound for a data source, ask the system to unbind—
+     * When the active ability is on, it unbinds itself. Does not read disk; throws no errors. On next startup [sync] rebinds as usual.
      */
     @Synchronized
     fun release(context: Context) {

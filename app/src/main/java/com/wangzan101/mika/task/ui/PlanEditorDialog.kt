@@ -176,7 +176,7 @@ fun PlanEditorDialog(
             currentZoneId = pickerZone.id,
             onDismiss = { pickingZone = false },
             onPicked = { zoneId ->
-                // 自定义运行时段跟着任务自己的时区
+                // Custom run window follows the task's own time zone
                 draft = draft.copy(zone = zoneId, executionZone = if (draft.executionWindow == PlanExecutionWindow.Custom) zoneId else draft.executionZone)
                 pickingZone = false
             },
@@ -407,7 +407,7 @@ fun PlanEditorDialog(
                             }
                         }
 
-                        // 什么时候运行:一句话,紧跟在时间下面
+                        // When it runs: one line, right below the time
                         preview?.let { plan ->
                             upcoming(plan, nowMs, 1).firstOrNull()?.let { firstAtMs ->
                                 val firstZdt = Instant.ofEpochMilli(firstAtMs).atZone(pickerZone)
@@ -421,7 +421,7 @@ fun PlanEditorDialog(
                             }
                         }
 
-                        // 少用的都收进「更多」:条件、运行时段、时区、空闲时再运行、允许直接拨打一个号码。用过的打开时直接展开
+                        // Rarely used options go into "More": condition, run window, time zone, run when idle, allow calling a number directly. Expand on open if already used
                         var callPreauthExpanded by remember(original) { mutableStateOf(draft.preauthorizedCallNumber.isNotBlank()) }
                         var moreOpen by remember(original?.id) {
                             mutableStateOf(conditionExpanded || callPreauthExpanded || draft.whenIdle ||
@@ -488,7 +488,7 @@ fun PlanEditorDialog(
                                         }
                                     }
                                 }
-                                // 运行时段:任意时间或自定义;自定义按这条任务自己的时区。半价时段只留给以前设过的任务显示
+                                // Run window: anytime or custom; custom uses this task's own time zone. Off-peak window is only shown for tasks that set it before
                                 val legacyOffPeak = draft.executionWindow == PlanExecutionWindow.DeepSeekOffPeak
                                 val windows = listOfNotNull(
                                     PlanExecutionWindow.Anytime,

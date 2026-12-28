@@ -76,7 +76,7 @@
     <string name="explain_focus">يُنصح بـ Android 14 أو أحدث</string>
     <string name="explain_focus_body">في Android 12–13، قد يؤثر العمل في الخلفية على تركيز شاشتك: عندما يفتح Claire تطبيقًا أو يمرر الشاشة الافتراضية، قد يفقد الحقل الذي تكتب فيه التركيز مؤقتًا ويحتاج إلى نقرة أخرى. ابتداءً من Android 14، للشاشة الافتراضية تركيزها الخاص. يعمل هذا الهاتف بنظام Android %1$s؛ وتظل المهام تعمل بشكل طبيعي.</string>
     <string name="explain_notif">السماح بالإشعارات</string>
-    <string name="explain_notif_body">بعد السماح بها، يظهر تقدّم المهام وتنبيهات «يتطلب انتباهك» في لوحة الإشعارات وعلى شاشة القفل. يعمل Mika من دونها، لكنك لن ترى هذه التنبيهات.</string>
+    <string name="explain_notif_body">بعد السماح بها، يظهر تقدّم المهام وتنبيهات «يتطلب انتباهك» في لوحة الإشعارات وعلى شاشة القفل. يعمل Claire من دونها، لكنك لن ترى هذه التنبيهات.</string>
     <string name="sandbox_command_prefix">"جارٍ العمل على الملفات: "</string>
     <string name="sandbox_script">جارٍ تشغيل نص برمجي</string>
     <string name="sandbox_online">متصل</string>

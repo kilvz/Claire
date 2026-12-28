@@ -68,5 +68,5 @@
     <string name="region_capture_frozen">Pantalla congelada</string>
     <string name="region_capture_rotated">La pantalla giró, así que se canceló esta captura de zona</string>
     <string name="capsule_look_group">Aspecto</string>
-    <string name="capsule_assistant_group">Llamar a Mika sin la cápsula</string>
+    <string name="capsule_assistant_group">Llamar a Claire sin la cápsula</string>
 </resources>

@@ -6,7 +6,7 @@ import java.net.URLEncoder
 internal object MarkdownText {
     private val SPECIAL = setOf('\\', '`', '*', '_', '[', ']', '<', '>', '|', '#', '!', '~')
 
-    /** 命名实体引用(&amp;、&copy;)会被渲染器解码;数字引用里的 # 已经转义,不用管。 */
+    /** Named entity references (&amp;, &copy;) are decoded by the renderer; the # in numeric references is already escaped, so no need to handle it. */
     private val NAMED_ENTITY = Regex("&[A-Za-z][A-Za-z0-9]*;")
 
     private fun needsEscape(text: String, i: Int): Boolean =

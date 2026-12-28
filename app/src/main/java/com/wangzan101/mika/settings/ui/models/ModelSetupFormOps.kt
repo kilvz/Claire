@@ -40,7 +40,7 @@ fun ModelSetupViewModel.closeForm() {
     _state.update { it.copy(formOpen = false, saved = null, form = AddForm.of(ProviderPresets.all.first())) }
 }
 
-/** 「自定义地址」:还是这家,地址从当前的改起(中转、代理)。 */
+/** "Custom URL": same provider, but start from the current URL (relay, proxy). */
 fun ModelSetupViewModel.useCustomUrl() = edit { it.copy(customUrl = true, noList = false) }
 
 fun ModelSetupViewModel.selectPreset(label: String) {
@@ -102,8 +102,8 @@ internal fun ModelSetupViewModel.edit(change: (AddForm) -> AddForm) {
 }
 
 /**
- * 测试并保存:列得出模型就存下这家服务商和列表。列不出(不提供列表、列表接口报错、列表是空的)时:
- * 没填模型名就请用户手填;手填了的就试调用填的那一个,通了照样存下(没通过说原因、不存),也可以 [saveWithoutTest] 先存下。
+ * Test and save: if models can be listed, save this provider and the list. If they can't be listed (no list offered, list API errors, list is empty):
+ * if no model name was entered, ask the user to type one; if one was typed, try calling that one and save it anyway if it passes (if it fails, explain why and don't save); [saveWithoutTest] can also save first.
  * When a main model already exists, only list the models and send no chat request. When there is no main model yet (first run, first provider), pick a candidate: use the manually entered model name if there is one,
  * otherwise follow [ModelOptions.defaultMain], and failing that use the first chat model (ones marked TTS excluded); make it call a tool once (see [verifyMain]) and
  * use it as the main model if that passes; if it fails, the provider is still saved without a main model, the reason is explained, and an entry point for "choose main model" is offered ([ModelSetupUi.pickToProbe]).
@@ -121,8 +121,8 @@ fun ModelSetupViewModel.testAndSave(stay: Boolean = false) {
         val models = (listed as? ModelListResult.Ok)?.models.orEmpty()
         val fromCatalog = (listed as? ModelListResult.Ok)?.fromCatalog == true
         if (models.isNotEmpty()) progress { TestProgress(listed = models.size, fromCatalog = fromCatalog) }
-        // 列不出模型:不提供列表、列表接口报错、列出来是空的,一视同仁。手填了模型名的不卡在列表上,
-        // 直接试调用填的这一个,通了照样存下(任何服务商列模型失败都能手动加);没填的停在这里请用户手填
+        // Models can't be listed: no list offered, list API error, empty list — all treated the same. A typed model name doesn't get stuck on the list,
+        // just try calling the typed one and save it if it passes (any provider whose model listing fails can be added manually); if none typed, stop here and ask the user to type one
         var typedProbe: ProbeOutcome? = null
         if (models.isEmpty()) {
             if (typed.isEmpty()) {
@@ -158,7 +158,7 @@ fun ModelSetupViewModel.testAndSave(stay: Boolean = false) {
         }
         var note: String? = null
         if (!store.roles.value.hasMain && typedProbe != null) {
-            // 列不出模型时手填的那个刚试过:会调用工具就当主模型,不再试第二次
+            // The typed model was just probed when listing failed: if it can call tools, use it as the main model without a second probe
             if (typedProbe == ProbeOutcome.Passed) {
                 val options = ModelOptions.ofProvider(saved, store.list())
                 withContext(io) { store.provider(saved.id)?.let { use(ModelRole.Main, it, typed, options) } }
@@ -182,7 +182,7 @@ fun ModelSetupViewModel.testAndSave(stay: Boolean = false) {
         }
         _state.update {
             snapshot(it.copy(
-                // 填 Key 页留着,给看存下了哪些模型;别处照旧收起表单
+                // Keep the key-entry page open so the saved models can be viewed; elsewhere collapse the form as usual
                 form = if (stay) it.form.copy(test = ListState.Idle, progress = null) else AddForm.of(ProviderPresets.all.first()),
                 formOpen = stay, saved = if (stay) SavedProvider(saved.id, fromCatalog) else null,
                 probeNote = note, pickToProbe = saved.id.takeIf { note != null },

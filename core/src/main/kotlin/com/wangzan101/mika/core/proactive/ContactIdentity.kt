@@ -3,7 +3,7 @@ package com.wangzan101.mika.core.proactive
 import com.wangzan101.mika.core.learn.memory.SensitiveFilter
 
 /**
- * 联系人身份怎么算。用的是 [Title];[KeyAndTitle] 留着,是为了认得出以前按它算出来的 id(存着的联系人、「不再记录」的名单)。
+ * How contact identity is computed. [Title] is used; [KeyAndTitle] is kept so ids computed with it before can still be recognized (stored contacts, the "no longer record" list).
  *
  * Why the notification key is not used: the key is decided by the app posting the notification and is not guaranteed to be one per conversation. Both kinds have been seen on real devices: some apps use one fixed key per conversation;
  * others increment the notification id, so the same group gets a different key after a while. There is no way to know which kind an untested app is, so it is not used to identify conversations.
@@ -84,8 +84,8 @@ object ContactIdentity {
         if (strategy == ContactIdStrategy.Title) of(packageName, "", name, strategy)?.id else null
 
     /**
-     * 显示名:按通知文字的办法清洗,截到 [LearnTuning.CONTACT_NAME_MAX]。空的为 null;过不了 [SensitiveFilter] 的
-     * (登录凭据一类)也为 null(对没截短的整段查)。只显示成电话号码的发件人照样记,号码就是它的名字。
+     * Display name: cleaned the same way as notification text, clipped to [LearnTuning.CONTACT_NAME_MAX]. Empty is null; ones that fail [SensitiveFilter]
+     * (login credentials and the like) are also null (checked against the full, unclipped text). Senders that only show a phone number are still recorded; the number is their name.
      */
     fun displayName(title: String): String? {
         val full = withoutUnreadCount(NoticeFilter.clean(title, 1_000))

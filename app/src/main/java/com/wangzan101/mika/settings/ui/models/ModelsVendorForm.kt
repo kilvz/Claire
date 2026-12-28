@@ -45,20 +45,20 @@ import com.wangzan101.mika.ui.openInBrowser
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 填 Key 页另外要的几个动作(和 [ModelSetupActions] 分开:只有这一页用)。 */
+/** Extra actions needed by the key entry page (separate from [ModelSetupActions]: only this page uses them). */
 internal class VendorFormActions(
     val useCustomUrl: () -> Unit,
-    /** 测试并保存,存好留在这一页看结果。 */
+    /** Test and save; after saving, stay on this page to see the result. */
     val testAndSave: () -> Unit,
-    /** 看完结果点「完成」。 */
+    /** Tap "Done" after viewing the result. */
     val done: () -> Unit,
 )
 
 /**
- * 填 Key 页,添加服务商都走这一页。从目录点一家进来时 [presets] 是这家的几个地址(预设),再加「自定义地址」;
- * 本地模型是 Ollama、LM Studio 两个,自定义接口、Cloudflare 各一个(只有一个时不显示胶囊)。
- * 下面一句说这个地址的 Key 能用来做什么;一张卡片里是接口地址(自定义时先选接口类型,Cloudflare 填 Account ID)→ API Key → 账号备注;
- * 然后「测试并保存」。存好后同一页换成结果:拿到哪些模型、主模型设成谁。
+ * Key entry page; adding a provider always goes through this page. When entering from the catalog by tapping a vendor, [presets] are that vendor's addresses (presets), plus "Custom URL";
+ * Local models are Ollama and LM Studio (two); custom endpoint and Cloudflare have one each (no capsule shown when there is only one).
+ * The line below says what the key for this address can be used for; one card holds the endpoint URL (for custom, pick the endpoint type first; Cloudflare takes an Account ID) → API Key → account note;
+ * Then "Test and save". After saving, the same page switches to the result: which models were fetched and which one is set as the primary model.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -67,7 +67,7 @@ internal fun VendorKeyForm(ui: ModelSetupUi, actions: ModelSetupActions, presets
     val c = MikaTheme.colors
     val f = ui.form
     var confirmUntested by remember { mutableStateOf(false) }
-    // 地址固定的服务商才给「自定义地址」(中转、代理);本地、自定义、Cloudflare 本来就自己填
+    // Only providers with a fixed URL get "Custom URL" (relays, proxies); local, custom and Cloudflare already fill it in themselves
     val customUrlChip = vendor != null && presets.none { AddForm.presetFor(it).let { p -> p.selfHosted || p.urlEditable } }
     if (presets.size > 1 || customUrlChip) FlowRow(
         Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -78,7 +78,7 @@ internal fun VendorKeyForm(ui: ModelSetupUi, actions: ModelSetupActions, presets
         }
         if (customUrlChip) SelectChip(stringResource(R.string.vendor_custom_url), f.customUrl, more.useCustomUrl, Modifier.testTag("preset-custom-url"))
     }
-    // 这个地址的 Key 能用来做什么:第一个是这家的正式地址,能做的都算;后面的是套餐地址,只能聊天
+    // What the key for this address can be used for: the first is the vendor's official URL, so everything counts; the rest are plan URLs, chat only
     val hint = when {
         f.customUrl -> stringResource(R.string.vendor_custom_url_hint)
         f.isCustom -> stringResource(R.string.vendor_custom_sub)
@@ -105,7 +105,7 @@ internal fun VendorKeyForm(ui: ModelSetupUi, actions: ModelSetupActions, presets
         }
         ApiKeyField(f, actions.setApiKey, topHairline = true, keySite = false)
         if (f.isCustom) {
-            // 可不填:提示里直接写出不填时用的名字(地址的主机名)
+            // Optional: the hint directly shows the name used when left blank (the URL's host name)
             InputRow(
                 ModelSetupCopy.NAME, f.name, actions.setName,
                 if (f.urlProblem == null) f.defaultName else ModelSetupCopy.NAME_HINT,
@@ -155,7 +155,7 @@ internal fun VendorKeyForm(ui: ModelSetupUi, actions: ModelSetupActions, presets
             ModelSetupCopy.failed(failed.message), Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).testTag("setup-test-failed"),
             style = MikaType.Caption, color = c.bad,
         )
-        // 测试没通过才给「不测试,直接保存」
+        // Only offer "Save without testing" when the test failed
         MikaButton(
             ModelSetupCopy.SAVE_UNTESTED, { confirmUntested = true },
             Modifier.fillMaxWidth().padding(top = 8.dp).testTag("setup-save-untested"),
@@ -178,7 +178,7 @@ internal fun VendorKeyForm(ui: ModelSetupUi, actions: ModelSetupActions, presets
     )
 }
 
-/** 测试进行到哪,一行一步:读模型列表,再(没主模型时)试一个能不能调工具。 */
+/** Where the test has got to, one step per line: read the model list, then (when there is no main model) try whether one can call tools. */
 @Composable
 private fun TestSteps(p: TestProgress?) {
     val c = MikaTheme.colors
@@ -197,7 +197,7 @@ private fun TestSteps(p: TestProgress?) {
     }
 }
 
-/** 存好之后:拿到几个模型、主模型设成谁;能聊天的和别的用途的分开列,各先露几个。 */
+/** After saving: how many models were found and which is set as the main model; chat-capable and other-purpose ones listed separately, showing a few of each first. */
 @Composable
 private fun VendorSaved(ui: ModelSetupUi, saved: SavedProvider, done: () -> Unit) {
     val c = MikaTheme.colors

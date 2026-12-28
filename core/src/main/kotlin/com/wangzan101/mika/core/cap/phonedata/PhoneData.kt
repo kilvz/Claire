@@ -16,7 +16,7 @@ import kotlinx.serialization.json.*
 
 /**
  *Mobile phone data capabilities: directly read and write text messages, call records, contacts, calendar, health, media, clipboard, system settings, App management, etc. without going through an interface。
- *Permissions are granted to Mika once by the built-in assistant (shell identity), and then use the standard interface; only the shell (background clipboard, some switches) are granted by the assistant each time。
+ *Permissions are granted to Claire once by the built-in assistant (shell identity), and then use the standard interface; only the shell (background clipboard, some switches) are granted by the assistant each time。
  *When permission is not obtained for a certain item, permission_missing will be reported truthfully. The original method of operating through the interface can still be used.。
  */
 const val PHONE_DATA = "phonedata"
@@ -31,9 +31,9 @@ object PhoneDataKinds {
         "sms_insert", "sms_mark_read", "sms_delete", "call_log_delete", "contact_save", "contact_delete",
         "calendar_save", "calendar_delete", "health_write", "clipboard", "system_setting", "toggle", "app", "screen",
     )
-    /** 删掉一条短信、通话记录、联系人、日程:收不回,但照做不问(审批记录里记下)。 */
+    /** Delete an SMS, call log, contact or calendar event: irreversible, but do it without asking (noted in the approval log). */
     val irreversible = setOf("sms_delete", "call_log_delete", "contact_delete", "calendar_delete")
-    /** 卸载、清空一个 App 的全部数据:重置、清空一类,每次先问用户。 */
+    /** Uninstall or clear all data of an app: reset/clear type, always ask the user first. */
     val resetAppOps = setOf("uninstall", "clear_data")
 }
 
@@ -168,7 +168,7 @@ internal object SmsSend : PhoneDataTool {
         "sim" to str("Optional SIM subscription id from phone_data_read kind=device_status; leave out for the default SIM."),
     ), listOf("to", "text"))
 
-    /** 发出去收不回,照做不问(审批记录里记下)。 */
+    /** Sent and cannot be recalled; do it without asking (recorded in the approval log). */
     override fun approvalRisk(args: JsonObject) = ApprovalRisk(ActionRisk.Irreversible)
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {

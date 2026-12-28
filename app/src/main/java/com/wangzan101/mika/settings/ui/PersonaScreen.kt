@@ -41,9 +41,9 @@ import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.settings.ui.models.pick
 
 /**
- * 设置 › 人格。一页到底,就是现在在用的那一套:选项点了就存,称呼和指令离开页面(或 App 退到后台)时存,
- * 从下一条消息起对所有对话生效。还没有在用的时页面显示全默认,第一次改才建一套(名称「我的风格」)并设为在用。
- * 只有一套:以前存过多套的,其余的留在存储里、不显示。
+ * Settings › Persona. One page, all the way down, editing the set currently in use: options save as soon as tapped, nickname and prompt save when leaving the page (or the app goes to background),
+ * and take effect for all conversations from the next message on. When nothing is in use yet the page shows all defaults; the first edit creates a set (named "My Style") and makes it active.
+ * Only one set: if several were saved before, the rest stay in storage and are not shown.
  */
 @Composable
 fun PersonaScreen(store: PersonaStore, onBack: () -> Unit) {
@@ -53,15 +53,15 @@ fun PersonaScreen(store: PersonaStore, onBack: () -> Unit) {
     val myStyle = stringResource(R.string.persona_my_style)
     val saveFailed = stringResource(R.string.persona_save_failed)
 
-    // 页面上的值:进页面时取一次,之后只由这一页改。不跟着存储重取:第一次改会新建一套、在用的 id 随之变化,
-    // 重取会换掉这几个状态,离开时存的就成了换掉之前的旧值
+    // Values on the page: read once on entry, then changed only by this page. Not re-read from storage: the first edit creates a new set and the active id changes with it,
+    // and re-reading would replace these states, so what gets saved on exit would be the old values from before the swap
     var style by remember { mutableStateOf(active?.style ?: PersonaStyle.DEFAULT) }
     var prompt by remember { mutableStateOf(active?.prompt.orEmpty()) }
     var nickname by remember { mutableStateOf(active?.nickname.orEmpty()) }
 
     val tooLong = prompt.length > PersonaPrompt.MAX_PROMPT_CHARS
     val nicknameOk = PersonaPrompt.nicknameAccepted(nickname)
-    // 存下页面上的值:指令太长或称呼不合规时,那一项先不存(照旧用存着的),页面上提示着
+    // Save the values on the page: if the prompt is too long or the nickname is invalid, that item is not saved (the stored one stays in use) and the page shows a hint
     fun persist() {
         val cur = store.personas.value.firstOrNull { it.id == store.activeId.value }
         val p = if (tooLong) cur?.prompt.orEmpty() else prompt.trim()
@@ -73,11 +73,11 @@ fun PersonaScreen(store: PersonaStore, onBack: () -> Unit) {
         }
     }
     val latestPersist by rememberUpdatedState(::persist)
-    // 离开页面或退到后台时存称呼和指令
+    // Save nickname and prompt when leaving the page or going to background
     LifecycleResumeEffect(Unit) { onPauseOrDispose { latestPersist() } }
 
     PageScaffold(stringResource(R.string.persona_title), onBack) {
-        //Title: Mika’s self-proclaimed name. If left blank, it will be Mika; only the characters that should be in the name will be accepted. Others will be prompted on the spot and will not be deleted quietly.
+        //Title: Claire’s self-proclaimed name. If left blank, it will be Claire; only the characters that should be in the name will be accepted. Others will be prompted on the spot and will not be deleted quietly.
         GroupCard(
             note = if (nicknameOk) stringResource(R.string.persona_nickname_about)
             else stringResource(R.string.persona_nickname_invalid, PersonaPrompt.MAX_NICKNAME),
@@ -100,7 +100,7 @@ fun PersonaScreen(store: PersonaStore, onBack: () -> Unit) {
             }
         }
 
-        // 三个程度:就地三档,点了就存
+        // Three levels: three tiers in place, save as soon as tapped
         GroupCard {
             levelOptions(style).forEachIndexed { i, o ->
                 ListRow(null, stringResource(o.title), first = i == 0)

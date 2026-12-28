@@ -48,7 +48,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.resume
 
-/** 媒体与文件索引、设备状态、位置、使用时长、App 存储占用、系统设置与开关、屏幕、剪贴板。 */
+/** Media and file index, device status, location, usage duration, app storage usage, system settings and toggles, screen, clipboard. */
 internal class DeviceData(private val context: Context, private val shell: ShellBroker) {
     private val resolver = context.contentResolver
     private val pm = context.packageManager
@@ -171,7 +171,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         val to = parseTimeEnd(args.s("to")) ?: System.currentTimeMillis()
         val from = parseTime(args.s("from")) ?: java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         val stats = usm.queryAndAggregateUsageStats(from, to)
-        if (stats.isEmpty()) throw SecurityException("Usage access is not granted to Mika.")
+        if (stats.isEmpty()) throw SecurityException("Usage access is not granted to Claire.")
         val only = args.s("key")
         val items = stats.values.filter { it.totalTimeInForeground > 0 && (only == null || it.packageName == only) }
             .sortedByDescending { it.totalTimeInForeground }.take(args.limit(30)).map { s -> buildJsonObject {
@@ -181,7 +181,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return okResult { put("from", iso(from)); put("to", iso(to)); put("apps", JsonArray(items)) }
     }
 
-    /** 按安装包和用户数据总量倒序列出应用;dataBytes 已包含 cacheBytes。 */
+    /** List apps in descending order by total install package and user data size; dataBytes already includes cacheBytes. */
     suspend fun storage(args: JsonObject): JsonObject {
         val manager = context.getSystemService(StorageStatsManager::class.java)
             ?: return failResult("storage_stats_unavailable", "Android StorageStatsManager is unavailable.")
@@ -193,7 +193,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         }
     }
 
-    /** 已装应用;只看得到 Mika 自己时抛 SecurityException(见 [requireOtherApps])。 */
+    /** Installed apps; throws SecurityException when only Claire itself is visible (see [requireOtherApps]). */
     private fun installedApps(): List<ApplicationInfo> = requireOtherApps(pm.getInstalledApplications(0), context.packageName) { it.packageName }
 
     private fun label(pkg: String) = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
@@ -201,7 +201,7 @@ internal class DeviceData(private val context: Context, private val shell: Shell
     fun apps(args: JsonObject): JsonObject {
         args.s("key")?.let { pkg ->
             val info = runCatching { pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS) }.getOrNull()
-                // 查不到可能是看不见别的应用,不是没装:看不见时抛 SecurityException 走补授权
+                // Not found may mean other apps are invisible, not that it isn't installed: when invisible, throw SecurityException to go through permission grant
                 ?: run { installedApps(); return failResult("not_found", "No installed package $pkg.") }
             val ai = info.applicationInfo
             return okResult {
@@ -380,13 +380,13 @@ internal class DeviceData(private val context: Context, private val shell: Shell
 
     suspend fun clipboard(): JsonObject {
         val text = clipNow()
-        return okResult { put("text", text); if (text == null) put("note", "The clipboard is empty or Android did not let Mika read it.") }
+        return okResult { put("text", text); if (text == null) put("note", "The clipboard is empty or Android did not let Claire read it.") }
     }
 
     suspend fun clipboardWrite(args: JsonObject): JsonObject {
         val text = args.s("value") ?: return failResult("missing_value", "value is the text to copy.")
         val before = clipNow()
-        withContext(Dispatchers.Main) { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Mika", text)) }
+        withContext(Dispatchers.Main) { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Claire", text)) }
         var after = clipNow()
         if (after != text) {
             shell.helper()?.let { runCatching { it.setClipText(text) } }
@@ -401,16 +401,16 @@ internal class DeviceData(private val context: Context, private val shell: Shell
     }
 }
 
-/** 一个应用的存储占用;[dataBytes] 已包含 [cacheBytes]。 */
+/** Storage usage of one app; [dataBytes] already includes [cacheBytes]. */
 internal data class StorageRow(val pkg: String, val app: String, val appBytes: Long, val dataBytes: Long, val cacheBytes: Long) {
     val totalBytes get() = appBytes + dataBytes
 }
 
 /**
- * 逐个查已安装应用的存储占用,按总量倒序取前 [limit] 项。
- * 没有「使用情况访问」时查别的应用抛 [SecurityException](查 Mika 自己同 uid 不需要权限,会成功):遇到第一个就直接抛出,
- * 交给 [AndroidPhoneData] 补授权再试,仍不行由工具报 permission_missing,不返回只有 Mika 一项的列表。
- * 别的失败记下来照常往下;几百个包各一次系统调用,每个之前看一眼任务是否已取消。
+ * Query storage usage of installed apps one by one, sorted by total descending, take the first [limit] entries.
+ * Without "usage access", querying other apps throws [SecurityException] (querying Claire itself, same uid, needs no permission and succeeds): throw on the first one encountered,
+ * let [AndroidPhoneData] grant permission and retry; if it still fails the tool reports permission_missing, rather than returning a list with only Claire in it.
+ * Other failures are recorded and processing continues; hundreds of packages mean one system call each, so before each one check whether the task has been cancelled.
  */
 internal suspend fun <T> storageReport(installed: List<T>, limit: Int, name: (T) -> String, query: (T) -> StorageRow): JsonObject {
     val rows = ArrayList<StorageRow>(installed.size)
@@ -450,7 +450,7 @@ internal suspend fun <T> storageReport(installed: List<T>, limit: Int, name: (T)
     }
 }
 
-/** 系统存储统计初始化期间,第一次查询包可能暂时失败,最多重试一次;没权限([SecurityException])重试也没用,直接抛出。 */
+/** During system storage stats initialization, the first package query may fail temporarily; retry at most once. Without permission ([SecurityException]) retrying is useless, so throw directly. */
 internal fun <T> retryStorageQuery(query: () -> T): T = try {
     query()
 } catch (e: CancellationException) {

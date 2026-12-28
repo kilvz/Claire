@@ -146,7 +146,7 @@ internal object ChatReduce {
         return out
     }
 
-    /** 活动对象给人看的说法:包名换成 App 名,网页只留域名(打开网页失败时对象可能是带查询参数的整条网址)。 */
+    /** Human-readable description of the activity target: package names become App names, web pages keep only the domain (when opening a web page fails, the target may be the whole URL with query parameters). */
     internal fun where(target: String, appLabel: (String) -> String): String? = when {
         target.isBlank() -> null
         RunEvent.isSitePlace(target) -> RunEvent.siteName(target)
@@ -165,7 +165,7 @@ internal object ChatReduce {
         }
         val status = when (t.status) {
             "succeeded" -> answerParts(t.outcome).let { (a, e) -> ExchangeStatus.Done(a, e) }
-            // 固定提醒的回执还未确认,正文已有待确认提示。它没有经过回答核查,不加「办完了」。
+            // The receipt for a fixed reminder is not yet confirmed; the body already carries a pending-confirmation hint. It has not gone through answer review, so do not add "done".
             "unverified" -> if (t.runId?.startsWith(REMINDER_RUN_PREFIX) == true) {
                 ExchangeStatus.Done(t.outcome, null, verified = false, reviewed = false)
             } else answerParts(t.outcome).let { (a, e) ->

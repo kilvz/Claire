@@ -13,7 +13,7 @@ import com.wangzan101.mika.core.model.OpenAiServiceTier
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * A model wiring: which provider it belongs to ([providerId]), the model name and its capabilities. The API type, address and name are copied from the owning provider (used when building the model);
+ * A model wiring: which provider it belongs to ([providerId]), the model name and its capabilities. The API type, address and name are taken from the owning provider (used when building the model);
  * the Key is stored on the provider. This is an internal storage layer: a config is created along with the user's choice of "which model for which role" or when a model is added to a group; it is deleted when nobody uses it and it is in no group.
  */
 data class ProviderConfig(
@@ -163,10 +163,10 @@ internal val MODEL_READ_TIMEOUT_SECONDS = 1..(Int.MAX_VALUE / 1_000)
 /**The global default read timeout for model requests (seconds); used when a single model does not have a read timeout.*/
 internal const val DEFAULT_MODEL_READ_TIMEOUT_SECONDS = 120
 
-/** 各用途备援链最长几位。 */
+/** Maximum length of the fallback chain for each purpose. */
 internal const val MAX_FALLBACKS = 8
 
-/** 所有模型都每 16 轮折一次历史(超出 keepRecent 后)。 */
+/** All models compact history once every 16 turns (after exceeding keepRecent). */
 internal const val COMPACTION_EVERY_ROUNDS = 16
 
 /** An empty window falls back to the selected model's config, an empty trigger point is computed automatically by the core, and an empty read timeout uses the global default (120 seconds). */
@@ -319,8 +319,8 @@ data class RoleChoices(
  *[maxOutputTokens] limits the reply length (for connection testing, short replies of active capabilities), null is the adapter default (the upper limit or default value specified in the model data, see [com.wangzan101.mika.core.model.OutputLimit]); [reasoningEffort] is the thinking intensity selected for this purpose;
  *[thinkingTypes] is a model list indicating the thinking methods accepted by this model (see [ListedModel.thinkingTypes]), if not null;
  *[readTimeoutSeconds] is a separate read timeout for this configuration. Slow local inference (#295) can be adjusted to a larger value. If null, use the global default (120 seconds).。
- * [promptCacheKey] 是这次请求所属对话的会话号([com.wangzan101.mika.core.model.ModelSession.id]),Chat Completions 和 Responses
- * 发作 `prompt_cache_key`,让同一段对话的请求落到同一处、命中提示词缓存;null 不发。
+ * [promptCacheKey] is the conversation id of the conversation this request belongs to ([com.wangzan101.mika.core.model.ModelSession.id]); Chat Completions and Responses
+ * send `prompt_cache_key`, so requests in the same conversation land in the same place and hit the prompt cache; null means don't send.
  */
 data class ClientSetup(
     val headers: Map<String, String> = emptyMap(),

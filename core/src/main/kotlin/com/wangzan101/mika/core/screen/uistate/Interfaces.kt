@@ -361,7 +361,7 @@ internal class Interfaces(
     /** The screen before the previous write was protected by the system against screenshots. */
     fun lastActionProtected(): Boolean = gateView.capture?.snapshot?.protected == true
 
-    /** 上一次写操作之后新出现的文字,用调用方已经读好的动作后一屏;不是写操作为 null。 */
+    /** Text that newly appeared after the last write operation, using the post-action screen the caller has already read; null if the last operation was not a write. */
     fun anchorsAfter(after: ScreenSnapshot): Anchors? = gateView.anchorsAfter(after)
 
     /** Re-reads the most recently operated surface right now, without registering an ID or changing the screen the model holds; null when the read fails. */

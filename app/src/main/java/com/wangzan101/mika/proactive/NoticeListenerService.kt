@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Notification listening shared by active capabilities and small application notification data sources. The component is disabled by default and is enabled when the active capability is turned on or the notification data source is enabled.
- *(See [ListenerComponent]; Mika is only available in the system "Notification Rights" list)。
+ *(See [ListenerComponent]; Claire is only available in the system "Notification Rights" list)。
  *Here only the system callback is transferred to [ProactiveRuntime]; the new notification is first handed over to the data source distribution of the small application (it does not depend on whether the active capability is turned on or not)。
  *Do not build it for these callbacks when the active capability is turned off and its runtime has not yet been built (see [runtimeOrNull])。
  */
@@ -72,7 +72,7 @@ class NoticeListenerService : NotificationListenerService() {
 
         /**
          *The one that is connected at the moment (when connected, it is recorded, when it is disconnected, it is clear). The running time of the active ability is later than the time it was built when it was connected and taken over from here.;
-         * 关闭 Mika 时没有运行时也能经它请系统解绑。
+         * When Claire is closed, the system can still be asked to unbind through it even without a runtime.
          */
         @Volatile var current: NoticeListenerService? = null
             private set

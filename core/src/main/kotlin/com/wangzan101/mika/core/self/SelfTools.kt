@@ -25,8 +25,8 @@ import kotlinx.serialization.json.putJsonArray
 /**
  * Self tools: read self status, open own pages/files, send notifications, write the clipboard.
  *
- * 这些工具不动屏幕(offScreen),不经过手机/网页那套屏幕关卡;只给手机上、有用户的 UI 主任务,
- * 敏感动作还要在 execute 里用 [com.wangzan101.mika.core.tool.AskPort] 当次问用户。
+ * These tools don't touch the screen (offScreen) and don't go through the phone/web screen gate; they are only for on-phone UI main tasks with a user,
+ * and sensitive actions must still ask the user on the spot via [com.wangzan101.mika.core.tool.AskPort] inside execute.
  * The phone tools still cannot touch Claire's own package (see ConfirmDecision.ownApp); this is not a bypass of that but another front door.
  */
 internal interface SelfTool : AgentTool {

@@ -103,7 +103,7 @@ internal object CallFarewellPolicy {
     private val zhSettledEnding = Regex(
         "(?:那|好|行)?(?:我[们們])?(?:就(?:先)?[这這][样樣]|先[这這][样樣]|(?:就|先)(?:到[这這][里裡]|聊到[这這][里裡]|[说說]到[这這][里裡]))(?:吧|了)?|" +
             "(?:那)?(?:我)?(?:就)?(?:先)?不打[扰擾](?:您|你)?了|祝您(?:[顺順]利|生活愉快)|" +
-            // 约好时间后的「那周五见」「到时候见」,以及句末单独一句「再见」,也是收尾
+            // After agreeing on a time, "see you Friday" / "see you then", and a lone "goodbye" at the end, also count as closing
             "(?:那|好|好的|好呀|行)?(?:咱[们們]|我[们們])?(?:就)?(?:$ZH_SEE_WHEN)[见見](?:啦|了|哈|呀)?|" +
             "(?:那|好|好的|好呀|行)?(?:$ZH_GOODBYE){1,2}",
     )

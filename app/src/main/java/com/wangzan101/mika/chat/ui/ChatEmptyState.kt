@@ -58,11 +58,11 @@ import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 /**
- * 空对话:顶栏和输入框之间上下左右居中,两行问候(按时段的「早上好」和「想让 Mika 做什么？」),下面三条示例。
- * 示例是细线框胶囊、灰色线条小图标,整页没有彩色;推广排前面,点过的以后让给案例库。
- * 键盘弹起时示例收起,输入框上方只剩问候。点示例把提示词填进输入框。
- * 有 [onSkydive] 时示例下面隔开一点,固定一条黑底白字的实心胶囊「在 Mika 里用 ChatGPT 的 Skydive」:
- * 和细线框的示例一眼分开,点了不填输入框,直接进 Skydive 页;第一次点之前带一个小「新」字。
+ * Empty conversation: centered horizontally and vertically between the top bar and the input field, two lines of greeting (time-based "Good morning" and "What would you like Claire to do?"), three examples below.
+ * Examples are thin-outlined capsules with small gray line icons, no color on the whole page; the promo comes first, and once tapped it gives way to the case library.
+ * When the keyboard rises the examples collapse, leaving only the greeting above the input field. Tapping an example fills the prompt into the input field.
+ * When [onSkydive] is present, a little below the examples sits a fixed solid capsule with white text on black, "Use ChatGPT's Skydive in Claire":
+ * visually distinct at a glance from the thin-outlined examples; tapping it does not fill the input field but goes straight to the Skydive page; before the first tap it carries a small "New" label.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -70,7 +70,7 @@ internal fun EmptyState(
     conversation: String?,
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = false,
-    /** 输入框此刻有焦点:失焦的那一刻示例就回来,不等收键盘的动画放完。 */
+    /** The input field currently has focus: the examples return the moment focus is lost, without waiting for the keyboard-hide animation to finish. */
     fieldFocused: Boolean = false,
     onSkydive: (() -> Unit)? = null,
     onPick: (RecommendedTask) -> Unit,
@@ -78,12 +78,12 @@ internal fun EmptyState(
     val c = MikaTheme.colors
     val context = LocalContext.current
     val hour = remember(conversation) { LocalTime.now().hour }
-    // 每次打开一个空对话换一组
+    // A new set each time an empty conversation is opened
     val seed = remember(conversation) { System.nanoTime() }
     val ideas by produceState(emptyList<Idea>(), seed) {
         value = withContext(Dispatchers.IO) { loadEmptyIdeas(context, kotlin.random.Random(seed)) }
     }
-    // 键盘动画的目标高度:开始收起时它先变 0(焦点还在),示例跟着这一刻回来,和收键盘的动画一起放
+    // Target height of the keyboard animation: when it starts hiding it drops to 0 first (focus still held), and the examples return at that moment, animating in together with the keyboard hiding
     val keyboardStaying = WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current) > 0
     val typing = fieldFocused && keyboardStaying
     Column(
@@ -122,7 +122,7 @@ internal fun EmptyState(
     }
 }
 
-/** 一条示例:细线框胶囊,左边灰色线条小图标,一行放不下就省略。 */
+/** One example: a thin-outlined capsule with a small gray line icon on the left, ellipsized if it doesn't fit on one line. */
 @Composable
 private fun IdeaChip(idea: Idea, onClick: () -> Unit) {
     val c = MikaTheme.colors
@@ -143,7 +143,7 @@ private fun IdeaChip(idea: Idea, onClick: () -> Unit) {
 
 private const val SKYDIVE_PROMO = "skydive-entry"
 
-/** Skydive 入口:黑底白字的实心胶囊,左边手指图标,没点过时末尾一个小「新」字。 */
+/** Skydive entry: a solid capsule with white text on black, a finger icon on the left, and a small "New" label at the end until tapped. */
 @Composable
 private fun SkydiveChip(fresh: Boolean, onClick: () -> Unit) {
     val c = MikaTheme.colors

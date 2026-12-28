@@ -165,7 +165,7 @@ class ToolDispatcher internal constructor(
 
     fun definitions(): List<ToolSpec> = registry.definitions()
 
-    /** 只有显式标为可并行、又不使用当前屏幕和审批流程的读工具才可同批执行。 */
+    /** Only read tools explicitly marked parallel-safe that do not use the current screen or the approval flow may run in the same batch. */
     internal fun parallelSafe(name: String, args: JsonObject = JsonObject(emptyMap())): Boolean {
         val tool = registry[name] ?: return false
         return tool.concurrency == Concurrency.ParallelSafe && tool.risk == Risk.Read && !tool.composite &&
@@ -200,7 +200,7 @@ class ToolDispatcher internal constructor(
     /** A tool that does not touch the screen itself, whose actions come back one by one through the execution entry (a page script). */
     fun composite(name: String): Boolean = registry.declared(name)?.composite == true
 
-    /** 见 [AgentTool.boundedInside]。 */
+    /** See [AgentTool.boundedInside]. */
     fun boundedInside(name: String): Boolean = registry.declared(name)?.boundedInside == true
 
     /** What the irreversible-action check looks at as this tool's target; only tools declared as External have it. */
@@ -320,7 +320,7 @@ class ToolDispatcher internal constructor(
         return execute(args)
     }
 
-    /** 只并发执行读取本身。工具组和证据账本由调用方按模型顺序逐一收尾。 */
+    /** Only the reads themselves run concurrently. Tool groups and the evidence ledger are finalized one by one by the caller in model order. */
     internal inner class ParallelRead internal constructor(private val call: Part.ToolCall) {
         private val local = ctx.forRead(call.id)
         private var args: Args? = null
@@ -461,7 +461,7 @@ class ToolDispatcher internal constructor(
     fun approvalRisk(name: String, args: JsonObject = JsonObject(emptyMap())): com.wangzan101.mika.core.action.Risk? =
         registry.declared(name)?.approvalRisk(args)
 
-    /** ask_user 拿到的用户回答:记成用户给的事实。 */
+    /** The user's answer from ask_user: recorded as a fact given by the user. */
     /** A screen sent by the user (the text on it) is evidence too: on-screen content mentioned in an answer comes from here. */
     fun noteUserScreen(screen: com.wangzan101.mika.core.screen.user.UserScreen) {
         if (screen.blocked || screen.lines.isEmpty()) return
@@ -474,17 +474,17 @@ class ToolDispatcher internal constructor(
     fun taskEnded() = capabilities.forEach { it.onTaskEnd(ctx) }
 
     fun noteUserAnswer(prompt: String, answer: String) {
-        evidenceLog.observe(Observation(ObsKind.UserSaid, "问用户「${prompt.takeWhole(200)}」,用户答:$answer", source = CORE_SOURCE))
+        evidenceLog.observe(Observation(ObsKind.UserSaid, "Asked the user 「${prompt.takeWhole(200)}」, user answered: $answer", source = CORE_SOURCE))
         capabilities.forEach { it.onUserAnswered(ctx) }
     }
 
     /**
-     * 本次任务此刻的证据:最近在用的那个能力再看一眼([Capability.freshLook],不影响模型手里的东西),加上本次任务的证据账本和动作清单。
-     * [withImage] 时连同一帧画面;防截屏页面不截。[fresh] 为 false 时不再看(只要账本时)。
+     * Evidence for this task right now: the most recently used capability takes another look ([Capability.freshLook], without affecting what the model holds), plus this task's evidence ledger and action list.
+     * With [withImage] a frame is included too; screen-protected pages are not captured. When [fresh] is false no look is taken (when only the ledger is wanted).
      */
     suspend fun evidence(withImage: Boolean = false, fresh: Boolean = true): Evidence {
         val e = evidenceLog
-        // 看不到此刻的样子也照样交出之前读到的
+        // Even if the current state can't be seen, hand over what was read earlier
         val look = if (fresh) capabilities.firstOrNull { it.id == surface }?.freshLook(ctx, withImage) else null
         return Evidence(look?.observations.orEmpty(), look?.image, e.ledger.copy(), e.actionLog.toList(), look?.protected == true, ctx.appOpened,
             e.takeovers.toList(), userFacts = e.userFacts.toList())
@@ -528,7 +528,7 @@ class ToolDispatcher internal constructor(
         capabilities.firstOrNull { it.id == surface }?.afterWrite(ctx, verb(tool), result)
     }
 
-    /** 接管的结局交回后才知道,由循环补记进动作清单(据此知道接管有没有真的发生)。 */
+    /** The takeover's outcome is only known after hand-back; the loop records it in the action list (so it knows whether the takeover really happened). */
     fun noteTakeover(reason: String, back: HandBack) {
         val effect = when (back.outcome) {
             HandBackOutcome.complete -> if (back.userFinished) "the user said they finished it themselves (unverified)" else "the user took it back (unverified)"
@@ -540,10 +540,10 @@ class ToolDispatcher internal constructor(
         if (back.outcome == HandBackOutcome.complete) capabilities.forEach { it.onUserAnswered(ctx) }
     }
 
-    /** 当前运行无法交给用户接管(无人值守、子任务或通道送达失败):不标记用户接手过,但记进证据以免误信那一步已办成。 */
+    /** The current run can't be handed to the user for takeover (unattended, subtask, or channel delivery failed): don't mark it as taken over by the user, but record it in the evidence so that step isn't wrongly trusted as done. */
     fun noteTakeoverUnavailable(reason: String) {
         val tool = ctx.tools.nameOf(Verb.HandToUser) ?: "hand_to_user"
-        evidenceLog.noteTakeover("${stepLabel()} $tool($reason) 无法接管,无人处理", handedOver = false)
+        evidenceLog.noteTakeover("${stepLabel()} $tool($reason) cannot be taken over, nobody handling it", handedOver = false)
     }
 
     /** "Step N" in the action log matches the loop's round (several steps in a batch belong to the same round); replay has no rounds. */

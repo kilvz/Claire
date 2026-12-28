@@ -78,7 +78,7 @@ object SandboxCopy {
         return if (w.projectId != null) "${tr(R.string.chat_project_shared)} · $name" else name
     }
 
-    /** 已用空间里分开列的几项;合计写在组名右边,各对话的工作区另成一组。 */
+    /** Items listed separately under used space; the total sits to the right of the group name, and each conversation's workspace is its own group. */
     fun usageRows(u: SandboxUsage): List<Pair<String, Long>> = listOf(
         tr(R.string.sandbox_usage_runtime) to u.runtime,
         tr(R.string.sandbox_usage_skills) to u.skills,
@@ -184,7 +184,7 @@ fun AdvancedSection(
     var clearing by remember { mutableStateOf<WorkspaceUsage?>(null) }
     var clearingAll by remember { mutableStateOf(false) }
 
-    // 从上往下:常用的开关 → 占了多少空间 → 很少用、会删东西的重置
+    // Top to bottom: frequently used switches → how much space is used → rarely used resets that delete things
     GroupCard {
         ListRow(
             MikaIcons.Link, SandboxCopy.NETWORK_TITLE, SandboxCopy.NETWORK_SUBTITLE, first = true,
@@ -251,8 +251,8 @@ private fun Note(text: String, color: Color) {
 }
 
 /**
- * 已用空间:组名右边写合计,下面是运行环境和技能;各对话的工作区另成一组(大的在前),
- * 点一行弹出它能做的事(打开终端、清理;有任务在跑的对话不能清),最后一行清空所有工作区。
+ * Used space: the total is shown to the right of the group name, with runtime environment and skills below; each conversation's workspace forms its own group (largest first),
+ * tapping a row pops up what can be done with it (open terminal, clean; conversations with running tasks cannot be cleaned), and the last row clears all workspaces.
  */
 @Composable
 private fun UsageGroup(

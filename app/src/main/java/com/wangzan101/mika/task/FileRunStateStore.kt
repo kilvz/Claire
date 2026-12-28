@@ -58,7 +58,7 @@ class FileRunStateStore(
 
     @Synchronized override fun save(record: StoredRun) {
         // Write to disk before updating memory (same as the delivery ledger): a failed write leaves memory consistent with disk
-        // 新登记的定时运行在同一次写盘里替下同时段没开始过的记录(见 RunStore.save)
+        // Newly registered scheduled runs replace records in the same slot that never started, within the same disk write (see RunStore.save)
         val next = LinkedHashMap(records).apply { putTakingOver(record) }
         //Unfinished records cannot be lost; only the most recent ones are retained in the final state, so that the ledger will not grow infinitely with use.
         val retained = retainRecent(next, maxEnded, listOf(record.id)) { it.phase.isTerminal() }

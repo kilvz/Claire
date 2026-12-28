@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 
-/** 把一张图片存到手机的「相册/Mika」(见 [MediaStoreWriter])。 */
+/** Saves an image to the phone's "Album/Claire" (see [MediaStoreWriter]). */
 class ImageExporter(private val context: Context) {
     /** [name] is the desired file name; the system appends a sequence number automatically on collisions. Returns the actual name in the album and the content URI. */
     suspend fun save(bytes: ByteArray, mime: String, name: String): SavedImage = withContext(Dispatchers.IO) {

@@ -14,9 +14,9 @@ import kotlinx.coroutines.CancellationException
  *A series of models arranged in order (the main one is in front, followed by backup; only one is fine), for the front desk (chat and call): they do not go through [ModelCaller],
  *It also doesn’t have model groups and health records like [GroupPool] does. Failures are handled in the same way as the task main loop: temporary failures (current limiting, 5xx, network, flow interruption, bad frames in the flow)
  *First press [retry] on the same model and try again (wait for as long as you want, and use [ModelRetry] for current limiting and cooling, which is the same as [ModelCaller]),
- * 放弃之后错误可转移的换下一个([FailoverPolicy.canFailover],组里没人可用也换)。每次调用都从主模型问起,
- * 主模型还在限流冷却、要等的超过换模型的门槛,而后面有不用等这么久的模型时,先问后面的([ModelRetry.skipCooling]);
- * 后面的都没答出来,再回头等跳过的模型冷却完问它。
+ * After giving up, if the error is failover-able, switch to the next one ([FailoverPolicy.canFailover]; also switch if nobody in the group is available). Every call starts by asking the main model,
+ * If the main model is still rate-limit cooling and the wait exceeds the model-switch threshold, while a later model doesn't need to wait that long, ask the later one first ([ModelRetry.skipCooling]);
+ * If none of the later ones answer, come back and wait for the skipped model to finish cooling, then ask it.
  *[RetryPolicy.taskWaitBudgetMs] manages the total time spent waiting for retries in a call。
  *
  *When changing models, remove the thinking content and tool call private fields of other models ([stripForeignPrivate]); words have been spoken in the stream, use onText("") to clear them before retrying or changing models.。
@@ -47,7 +47,7 @@ class RetryingChatModel(
 
     private suspend fun attempt(system: String, messages: List<Message>, tools: List<ToolSpec>, onText: ((String) -> Unit)?): ModelReply {
         var waited = 0L
-        // 在第 index 个模型上按 [ModelRetry] 重试;放弃时抛出它最后的错误
+        // Retry on the model at index per [ModelRetry]; when giving up, throw its last error
         suspend fun ask(index: Int): ModelReply {
             val model = models[index]
             //The main model looks as it is above; when it is switched to the backup model, it cannot read other people’s private fields, and it is often directly rejected when sent as it is.
@@ -70,7 +70,7 @@ class RetryingChatModel(
         var last: Throwable? = null
         val skipped = ArrayList<Int>()
         for (index in models.indices) {
-            // 这个模型还在限流冷却、要等的超过换模型的门槛,后面有不用等这么久的:先问后面的
+            // This model is still rate-limit cooling and the wait exceeds the switch threshold, while a later one doesn't wait that long: ask the later one first
             if (ModelRetry.skipCooling(models[index].name, models.drop(index + 1).map { it.name })) {
                 skipped += index
                 continue
@@ -84,7 +84,7 @@ class RetryingChatModel(
                 if (index == models.lastIndex || !canFailover(e)) break
             }
         }
-        // 后面的都没答出来:回头等跳过的模型冷却完再问,和没跳过时一样每个模型都问到
+        // None of the later ones answered: come back and wait for the skipped models to finish cooling, then ask them, so every model is asked as if none were skipped
         for (index in skipped) {
             try {
                 return ask(index)

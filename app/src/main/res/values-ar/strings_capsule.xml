@@ -74,5 +74,5 @@
     <string name="region_capture_frozen">الشاشة مجمّدة</string>
     <string name="region_capture_rotated">دارت الشاشة، فأُلغي التقاط المنطقة</string>
     <string name="capsule_look_group">الشكل</string>
-    <string name="capsule_assistant_group">استدعاء Mika بدون الكبسولة</string>
+    <string name="capsule_assistant_group">استدعاء Claire بدون الكبسولة</string>
 </resources>

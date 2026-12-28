@@ -21,6 +21,24 @@ object ProviderKeySites {
         "qianfan.baidubce.com" to "https://console.bce.baidu.com/qianfan/ais/console/apiKey",
         "openrouter.ai" to "https://openrouter.ai/settings/keys",
         "api.orcarouter.ai" to "https://www.orcarouter.ai/console/token",
+        "ai-gateway.vercel.sh" to "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&title=AI+Gateway+API+Keys",
+        "tokenharbor.ai" to "https://tokenharbor.ai/dashboard/api-keys",
+        "opencode.ai" to "https://opencode.ai/auth",
+        "api.cerebras.ai" to "https://cloud.cerebras.ai/?tab=api-keys",
+        "api.together.xyz" to "https://api.together.ai/settings/api-keys",
+        "api.fireworks.ai" to "https://fireworks.ai/account/api-keys",
+        "api.deepinfra.com" to "https://deepinfra.com/dash/api_keys",
+        "api.tokenfactory.nebius.com" to "https://tokenfactory.nebius.com/project/api-keys",
+        "api.sambanova.ai" to "https://cloud.sambanova.ai/apis",
+        "api.cohere.ai" to "https://dashboard.cohere.com/api-keys",
+        "api.hyperbolic.xyz" to "https://app.hyperbolic.xyz/settings",
+        "llm.chutes.ai" to "https://chutes.ai/account/access/",
+        "router.requesty.ai" to "https://app.requesty.ai/api-keys",
+        "integrate.api.nvidia.com" to "https://build.nvidia.com/settings/api-keys",
+        "api.z.ai" to "https://z.ai/manage-apikey/apikey-list",
+        "api.moonshot.ai" to "https://platform.moonshot.ai/console/api-keys",
+        "api.minimax.io" to "https://platform.minimax.io/user-center/basic-information/interface-key",
+        "inference.baseten.co" to "https://app.baseten.co/settings/api_keys",
         "api.anthropic.com" to "https://console.anthropic.com/settings/keys",
         "generativelanguage.googleapis.com" to "https://aistudio.google.com/app/apikey",
         "api.openai.com" to "https://platform.openai.com/api-keys",
@@ -31,15 +49,15 @@ object ProviderKeySites {
     )
 
     /**
-     * 同一主机上 Key 各不相同的几种接入(火山方舟按量计费和它的两种订阅套餐):按预设的地址认,先于主机名。
-     * Coding Plan 用方舟 API Key;Agent Plan 的专属 Key 在套餐页里拿。
+     * Several integrations on the same host that each use a different key (Volcano Ark pay-as-you-go and its two subscription plans): matched by preset URL, before hostname.
+     * Coding Plan uses the Ark API Key; the Agent Plan dedicated key is obtained on the plan page.
      */
     private val byPreset: Map<String, String> = mapOf(
         "https://ark.cn-beijing.volces.com/api/coding/v3" to "https://ark.volcengine.com/region:cn-beijing/apikey",
         "https://ark.cn-beijing.volces.com/api/plan/v3" to "https://ark.volcengine.com/region:cn-beijing/subscription/agent-plan",
     )
 
-    /** [baseUrl] 对得上的官方 Key 申请页:先按预设地址,再按主机名;认不出(含地址不合法)为 null。 */
+    /** Official key application page matching [baseUrl]: by preset URL first, then by hostname; null if unrecognized (including invalid URL). */
     fun forBaseUrl(baseUrl: String): String? =
         ProviderPresets.forBaseUrl(baseUrl)?.let { byPreset[it.baseUrl] } ?: byHost[baseUrl.trim().toHttpUrlOrNull()?.host]
 }

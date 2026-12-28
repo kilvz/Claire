@@ -113,7 +113,7 @@ fun toolDispatcher(
     onSandboxPreparing: () -> Unit = {},
     /** Called when a skill script starts running; when absent, reported via [onSandboxCommand]. */
     onSandboxScript: ((String) -> Unit)? = null,
-    /** 这个任务里沙箱命令累计最多跑多久;默认 [SANDBOX_BUDGET_MS]。 */
+    /** Maximum cumulative time sandbox commands may run in this task; defaults to [SANDBOX_BUDGET_MS]. */
     sandboxBudgetMs: Long = SANDBOX_BUDGET_MS,
     /** Used to encode images sent to the main model uniformly; when null, images are sent as-is. */
     imageOps: ImageOps? = vision?.ops,
@@ -169,9 +169,9 @@ fun toolDispatcher(
     webSearch: com.wangzan101.mika.core.search.WebSearch? = null,
     /**Do not open the browser to read the web page (directly fetch, go through Ollama first when Ollama is selected for web search); when it is empty, web_fetch is not provided, and the page can only be read with the browser.*/
     webFetch: com.wangzan101.mika.core.search.WebFetch? = null,
-    /**Read Mika's own status; only given to the UI main task of the user on the phone.*/
+    /**Read Claire's own status; only given to the UI main task of the user on the phone.*/
     self: com.wangzan101.mika.core.self.SelfPort? = null,
-    /** 操作 Mika 自己的界面/文件/通知/剪贴板;和 [self] 一样只对手机上、有用户的 UI 主任务给。 */
+    /** Operate Claire's own UI/files/notifications/clipboard; like [self], only given to the UI main task on the phone with a user. */
     selfOperate: com.wangzan101.mika.core.self.SelfPort? = null,
     phoneCalls: com.wangzan101.mika.core.calls.PhoneCallPort? = null,
     /**Directly read and write mobile phone data (text messages, call history, contacts, calendar, health, settings...); no registration will be performed when empty.*/
@@ -182,9 +182,9 @@ fun toolDispatcher(
     taskMemory: com.wangzan101.mika.core.learn.memory.TaskMemoryStore? = null,
     /** Raw notifications from the last two days plus stored daily, weekly, and monthly digests (accumulated by proactive capabilities and eligible to be brought into tasks); notices_read is offered only when supplied. */
     notices: com.wangzan101.mika.core.proactive.NoticeSource? = null,
-    /** 机主任务可访问的手机文件夹。 */
+    /** Phone folders accessible to the owner's task. */
     deviceFiles: com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort? = null,
-    /** 把任务结果投递到机主绑定渠道的出口;为空(任务没明确要发到渠道)时不提供 channel_send_owner。没绑定时出口照样在,发送照实回报不可用。 */
+    /** Outlet for delivering task results to the owner's bound channel; when empty (the task didn't explicitly ask to send to a channel) channel_send_owner is not offered. When unbound the outlet still exists, and sending honestly reports unavailable. */
     channelOwner: com.wangzan101.mika.core.cap.channel.ChannelOwnerPort? = null,
     /** Enabled plugin tools (names already composed as plugin_<id>_<name>); added to the task only when [pluginScriptRunner] is supplied. */
     pluginTools: List<PluginToolSpec> = emptyList(),
@@ -196,12 +196,12 @@ fun toolDispatcher(
     miniapps: com.wangzan101.mika.core.miniapp.MiniAppPort? = null,
     /**Download skills shared by others; provide skill_import only after giving.*/
     skillFetch: com.wangzan101.mika.core.learn.skills.SkillFetch? = null,
-    /** 登录了 ChatGPT Skydive 才给:提供 skydive_operate,把手机屏上的一段操作交给它。 */
+    /** Only given when logged in to ChatGPT Skydive: provides skydive_operate, handing a segment of operations on the phone screen to it. */
     skydive: com.wangzan101.mika.core.cap.phone.skydive.SkydivePort? = null,
-    /** 盯开屏广告计时用的时钟;测试给虚拟时间的。 */
+    /** Clock used to time splash ad watching; tests supply virtual time. */
     splashClock: kotlin.time.TimeSource = kotlin.time.TimeSource.Monotonic,
 ): ToolDispatcher {
-    // 设备文件、授权文件夹:机主自己的任务(手机上、私聊渠道、定时)都能用
+    // Device files, authorized folders: usable by the owner's own tasks (on the phone, private chat channel, scheduled)
     val phoneFiles = deviceFiles?.takeIf {
         runSpec.provenance.ownerTask && runSpec.provenance.origin != com.wangzan101.mika.core.run.RunOrigin.Child &&
             !runSpec.readOnly && (runSpec.capabilities == null || DEVICE_FILES in runSpec.capabilities)
@@ -230,7 +230,7 @@ fun toolDispatcher(
                 folderAccess = phoneFiles != null,
                 budgetMs = sandboxBudgetMs)
         },
-        // 端口为空时整个能力不进装配(任务没明确要发到渠道)
+        // When the port is empty the whole capability is not assembled (the task didn't explicitly ask to send to a channel)
         object : CapabilityProvider {
             override val id = com.wangzan101.mika.core.cap.channel.ChannelOwnerCapability.CHANNEL_OWNER
             override fun open(spec: RunSpec) =
@@ -351,6 +351,6 @@ fun knownTools(): ToolIndex = ToolIndex(allTools())
 /** All tool names Claire may offer (tool names mentioned in skill documents are validated against these). */
 fun knownToolNames(): Set<String> = knownTools().names + DO_STEPS_TOOL
 
-/** 网页一页一页看的停留:操作节奏全局「快」时不另停(只等页面加载完);慢一些的档位照旧补足停留。网站没有按应用覆盖。 */
+/** Dwell time for viewing web pages page by page: when the global operating pace is "Fast", no extra dwell (only wait for the page to finish loading); slower paces still add dwell as before. Websites have no per-app override. */
 fun com.wangzan101.mika.core.cap.phone.AppPacePlan.pagePacing(random: kotlin.random.Random = kotlin.random.Random.Default): PagePacing =
     if (global == com.wangzan101.mika.core.cap.phone.OperatingPace.FAST) PagePacing.Off else PagePacing.human(random)

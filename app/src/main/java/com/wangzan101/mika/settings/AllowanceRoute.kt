@@ -4,7 +4,7 @@ import com.wangzan101.mika.core.net.LocalHosts
 import com.wangzan101.mika.core.model.usage.AllowanceSource
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** 一家服务商的余额从哪里查:官方地址认得出、对方有查余额的接口时给 [source];本机、局域网里的服务记 [selfHosted]。 */
+/** Where a provider's balance can be queried: give [source] when the official address is recognized and the other side has a balance API; record [selfHosted] for services on this machine or the LAN. */
 internal data class AllowanceRoute(
     val source: AllowanceSource? = null,
     val selfHosted: Boolean = false,
@@ -24,7 +24,7 @@ internal data class AllowanceRoute(
             return when (label) {
                 "DeepSeek" -> AllowanceRoute(AllowanceSource.DeepSeek)
                 "Kimi" -> AllowanceRoute(AllowanceSource.Kimi)
-                "硅基流动" -> AllowanceRoute(AllowanceSource.SiliconFlow)
+                "SiliconFlow" -> AllowanceRoute(AllowanceSource.SiliconFlow)
                 "OpenRouter" -> AllowanceRoute(AllowanceSource.OpenRouter)
                 else -> AllowanceRoute()
             }

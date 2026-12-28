@@ -9,5 +9,5 @@
     <string name="dev_tools">Herramientas</string>
     <string name="dev_device_files">Importar archivos del dispositivo</string>
     <string name="dev_autonomy">Modo autónomo</string>
-    <string name="dev_autonomy_sub">Activado, Mika no pregunta antes de pagar, llamar ni desinstalar o restablecer apps</string>
+    <string name="dev_autonomy_sub">Activado, Claire no pregunta antes de pagar, llamar ni desinstalar o restablecer apps</string>
 </resources>

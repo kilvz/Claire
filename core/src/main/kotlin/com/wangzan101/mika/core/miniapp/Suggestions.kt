@@ -5,7 +5,7 @@ import com.wangzan101.mika.core.screen.observation.Untrusted
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- *Mika took the initiative to propose improvements (design draft §11.5): small applications and tools were used to record signals in tasks where the user was present (`rejected_params` parameters were rejected、
+ *Claire took the initiative to propose improvements (design draft §11.5): small applications and tools were used to record signals in tasks where the user was present (`rejected_params` parameters were rejected、
  *After `raw_sql` used read-only SQL), after handing in the answer, a lightweight model was used to draft a suggestion in the background. Just the rules here：
  *Which signals should be drafted, tips for the model, how to receive replies, and how many messages should be left in the registration。
  */

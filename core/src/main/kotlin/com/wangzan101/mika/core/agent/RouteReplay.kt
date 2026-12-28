@@ -91,8 +91,8 @@ internal class RouteReplay(
         update(choice.route.id) { r ->
             when (out) {
                 is ReplayOutcome.Diverged -> {
-                    // 因为环境原因没执行或没能判断的那一步(用户正用着这个 App、读不到屏……)不算对不上,单独计数:
-                    // 偶尔一次不影响;同一步连续卡住到 [ROUTE_BLOCKED_TO_DISABLE] 次(如页面一直在动、读屏一直失败)也停用
+                    // A step that didn't run or couldn't be judged for environment reasons (user is using this app, can't read the screen...) is not a miss; counted separately:
+                    // An occasional one doesn't matter; if the same step is blocked consecutively up to [ROUTE_BLOCKED_TO_DISABLE] times (e.g. the page keeps moving, screen reading keeps failing), also disable
                     if (out.blocked) {
                         val blocked = if (r.blockedStep == out.done) r.consecutiveBlocked + 1 else 1
                         val off = blocked >= ROUTE_BLOCKED_TO_DISABLE
@@ -108,7 +108,7 @@ internal class RouteReplay(
                 else -> r.copy(consecutiveBlocked = 0, blockedStep = null, lastUsedMs = clock())
             }
         }
-        // 刚被停用:记进运行记录(细节是路线的编号),结果卡片上据此告诉用户(见 [ROUTE_DISABLED_STATE])
+        // Just disabled: record it in the run log (the detail is the route id), the result card tells the user based on this (see [ROUTE_DISABLED_STATE])
         if (disabledNow) emit(RunEvent.State(clock(), ROUTE_DISABLED_STATE, choice.route.id))
         val steps = choice.route.steps
         val doneLines = steps.take(out.done).mapIndexed { i, st -> "${i + 1}. ${Replayer.describe(st, choice.slots)}" }.joinToString("\n")
@@ -172,7 +172,7 @@ internal class RouteReplay(
         const val REPLAY_NOTE = "Replaying the earlier approach"
         /** The route is disabled after this many consecutive misses at the same step. */
         const val ROUTE_MISSES_TO_DISABLE = 2
-        /** 同一步连续因为环境原因卡住这么多次也停用:环境偶发碰不到这么多次,长期卡住的路线不再每次白跑一遍。 */
+        /** The same step blocked this many times in a row for environment reasons also disables it: occasional environment issues never reach this count, and a long-blocked route no longer wastes a run every time. */
         const val ROUTE_BLOCKED_TO_DISABLE = 5
     }
 }

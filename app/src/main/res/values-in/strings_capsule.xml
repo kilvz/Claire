@@ -64,5 +64,5 @@
     <string name="region_capture_frozen">Layar dibekukan</string>
     <string name="region_capture_rotated">Layar berputar, jadi pengambilan area ini dibatalkan</string>
     <string name="capsule_look_group">Tampilan</string>
-    <string name="capsule_assistant_group">Panggil Mika tanpa kapsul</string>
+    <string name="capsule_assistant_group">Panggil Claire tanpa kapsul</string>
 </resources>

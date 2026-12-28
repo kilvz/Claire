@@ -19,13 +19,13 @@ interface MemoryPersistence {
     fun save(items: List<MemoryItem>)
 }
 
-/** [code]:`sensitive`(只有没让记的自动提取会碰到)|`too_long`|`memory_full`|`not_found`|`duplicate_id`|`unavailable`(记忆文件暂时读不出)。 */
+/** [code]:`sensitive`(only hit by auto-extraction the user didn't ask to remember)|`too_long`|`memory_full`|`not_found`|`duplicate_id`|`unavailable`(memory file temporarily unreadable). */
 class MemoryRejected(val code: String) : Exception(code)
 
 /**
- * 记忆的唯一写入口。所有写方法共用一把锁:并行任务的写入串行化。
- * 用户没开口让记的(自动提取)写入前过 [SensitiveFilter];用户亲口让记、让改的([userAsked])照存——用户的要求就是依据。
- * 每次变更整份落盘;撤销令牌只在内存里保留最近 [UNDO_KEEP] 个。
+ * The single write entry point for memory. All write methods share one lock: writes from parallel tasks are serialized.
+ * Anything the user didn't ask to remember (auto-extraction) passes through [SensitiveFilter] before writing; what the user explicitly asked to remember or change ([userAsked]) is stored as-is — the user's request is the authority.
+ * Every change persists the whole file; undo tokens are kept in memory only for the most recent [UNDO_KEEP] entries.
  */
 class MemoryStore(
     private val persistence: MemoryPersistence,
@@ -57,7 +57,7 @@ class MemoryStore(
         true
     }
 
-    // 做法(用户亲口要求「以后都这样做」)不再等批准:以前存成待批准的读进来就按生效处理
+    // Practices (the user explicitly asked "always do it this way") no longer wait for approval: anything previously stored as pending is treated as active when loaded
     private fun tryLoad(): List<MemoryItem>? = try {
         persistence.load().map { if (it.status == MemoryStatus.pending) it.copy(status = MemoryStatus.active) else it }.also { loaded = true }
     } catch (e: Exception) {
@@ -86,7 +86,7 @@ class MemoryStore(
     }
 
     /**
-     * [keywords]/[source] 为 null 时沿用原值;改了内容时 [MemoryItem.replaces] 记下改之前那份。[userAsked] 同 [add]。
+     * When [keywords]/[source] is null the original value is kept; when content changes, [MemoryItem.replaces] records the previous version. [userAsked] is the same as in [add].
      */
     fun update(id: String, content: String, keywords: List<String>?, source: MemorySource?, userAsked: Boolean = false): Result<Change.Updated> = synchronized(lock) {
         if (!reloadIfNeeded()) return Result.failure(MemoryRejected("unavailable"))
@@ -120,16 +120,16 @@ class MemoryStore(
     }
 
     /**
-     * 令牌未知、过期或已用过 → false。撤销只在条目仍是这次改后的样子时才做(之后又被改过/忘掉 → false),
-     * 免得把后来的改动一并抹掉;新增的撤销也一样,条目在新增之后被改过就不整条删掉。落盘失败时抛出,令牌保留可重试。
+     * Unknown, expired or already-used token → false. Undo only happens if the entry is still as this change left it (changed/forgotten since → false),
+     * so later changes aren't wiped out too; the same applies to undoing an add — if the entry was changed after being added, it isn't deleted outright. Throws if persisting fails; the token is kept so it can be retried.
      */
     fun undo(token: String): Boolean = synchronized(lock) {
         val change = undos[token] ?: return false
         val cur = _items.value
         val next = when (change) {
             is Change.Added -> {
-                // 新增之后又被改过(批准后又被模型改成待批准、用户在设置里改了内容)就不删:删了会把这些改动
-                // 连同原来批准过的做法一起抹掉;只看和 [Change.Updated] 同样的字段
+                // If it was changed after being added (the model set it back to pending after approval, the user edited the content in settings), don't delete: deleting would wipe those changes
+                // along with the originally approved practice; only the same fields as [Change.Updated] are checked
                 val now = cur.find { it.id == change.item.id }
                 if (now != null && (now.content != change.item.content || now.keywords != change.item.keywords || now.source != change.item.source)) return false
                 cur.filter { it.id != change.item.id }

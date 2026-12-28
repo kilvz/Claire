@@ -28,19 +28,19 @@ import java.net.NoRouteToHostException
 import java.net.UnknownHostException
 
 /**
- * OpenAI 的视频接口(`POST /v1/videos`,Sora 2 同款)。依据 OpenAI 文档(Video generation / Videos API):
- * - 提交:`model`、`prompt`、`seconds`("4" / "8" / "12")、`size`(宽x高:720x1280、1280x720;sora-2-pro 另有 1024x1792、1792x1024);
- *   带首帧时用 multipart,文件放 `input_reference`(图要和 size 同尺寸,服务商不合就拒,Mika 不裁)。
- * - 轮询 `GET /videos/{id}`:queued / in_progress / completed / failed;完成后 `GET /videos/{id}/content` 取 MP4。放弃时 `DELETE /videos/{id}`。
- * 认地址:只认 OpenAI 官方 `https://api.openai.com`。地址以 `/v1` 结尾的「OpenAI 兼容」服务商(Moonshot、Groq、Mistral、
- * xAI、OpenRouter 等)大多没有 `/videos`,按路径认会把它们都列成能生成视频、选了就 404;兼容网关要用,以后另加显式开关。
+ * OpenAI's video API (`POST /v1/videos`, same as Sora 2). Based on the OpenAI docs (Video generation / Videos API):
+ * - Submit: `model`, `prompt`, `seconds` ("4" / "8" / "12"), `size` (width x height: 720x1280, 1280x720; sora-2-pro also has 1024x1792, 1792x1024);
+ *   With a first frame use multipart, the file goes in `input_reference` (the image must match the size, providers reject mismatches, Claire does not crop).
+ * - Poll `GET /videos/{id}`: queued / in_progress / completed / failed; when done, `GET /videos/{id}/content` fetches the MP4. On giving up, `DELETE /videos/{id}`.
+ * Address matching: only the official OpenAI `https://api.openai.com`. "OpenAI-compatible" providers whose address ends with `/v1` (Moonshot, Groq, Mistral,
+ * xAI, OpenRouter, etc.) mostly have no `/videos`; matching by path would list them all as video-capable and 404 once selected; to use compatible gateways, add an explicit switch later.
  */
 object OpenAiVideos : VideoBackend {
     override val id = "openai-videos"
     override val modelHint = "sora-2"
     override val models = listOf("sora-2", "sora-2-pro")
 
-    /** 文档只收这三个时长;工具给的秒数按最近的一档发。 */
+    /** The docs accept only these three durations; the seconds given by the tool are sent as the nearest one. */
     internal val SECONDS = listOf(4, 8, 12)
 
     override fun serves(baseUrl: String): Boolean {
@@ -58,10 +58,10 @@ object OpenAiVideos : VideoBackend {
         supportsAudio = false,
     )
 
-    /** 最近的一档时长;一样近取长的。 */
+    /** Nearest duration; on a tie take the longer one. */
     internal fun seconds(requested: Int): Int = SECONDS.minByOrNull { kotlin.math.abs(it - requested) * 2 - (if (it > requested) 1 else 0) }!!
 
-    /** 「1080p」只对 pro 有,对应文档里的 1792x1024 / 1024x1792。 */
+    /** "1080p" exists only for pro, mapping to 1792x1024 / 1024x1792 in the docs. */
     internal fun size(aspect: String, resolution: String): String {
         val portrait = aspect == "9:16"
         return if (resolution == "1080p") (if (portrait) "1024x1792" else "1792x1024") else (if (portrait) "720x1280" else "1280x720")
@@ -74,8 +74,8 @@ object OpenAiVideos : VideoBackend {
 }
 
 /**
- * 计费安全照 [ArkSeedanceModel]:提交不自动重发,断线抛 [VideoModelError.Unconfirmed];放弃时尽力 DELETE。
- * 完成后返回里带链接(部分网关给 url / video_url)且不在同一主机时直接交给调用方下载,否则带 Key 取 `/videos/{id}/content`。
+ * Billing safety follows [ArkSeedanceModel]: submission is not auto-retried, a dropped connection throws [VideoModelError.Unconfirmed]; on giving up, best-effort DELETE.
+ * When the completed response carries a link (some gateways give url / video_url) on a different host, hand it to the caller to download; otherwise fetch `/videos/{id}/content` with the key.
  */
 class OpenAiVideosModel(
     baseUrl: String,
@@ -87,7 +87,7 @@ class OpenAiVideosModel(
     private val pollMs: Long = 5_000,
     private val timeoutMs: Long = 30 * 60_000,
     private val keySupplier: (() -> String?)? = null,
-    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    /** Each key's result is reported to the key pool ledger: rejections (429/401/403) with the HTTP status code, successes reported too (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
 ) : VideoModel {
     override val name: String get() = model
@@ -100,7 +100,7 @@ class OpenAiVideosModel(
     override suspend fun generate(request: VideoRequest, onProgress: suspend (VideoJobStage) -> Unit): VideoOutput {
         if (request.prompt.isBlank()) throw VideoModelError.Unsupported("prompt is empty")
         val seconds = OpenAiVideos.seconds(request.durationSec)
-        // 任务建好之后查询、下载、取消都用提交时那把密钥:换一把去查,服务商认的不是同一个任务
+        // After the job is created, polling, downloading and cancelling all use the key from submission: querying with another key, the provider won't recognise the same job
         val submitted = submit(request, seconds)
         val jobId = submitted.jobId
         val done = try {
@@ -119,13 +119,13 @@ class OpenAiVideosModel(
         val durationMs = seconds * 1000L
         val link = done.url?.let { absolute(it) }
         if (link != null && link.host != root.toHttpUrlOrNull()?.host) return VideoOutput(url = link.toString(), jobId = jobId, durationMs = durationMs)
-        // 同一网关的链接可能要鉴权:带 Key 自己下
+        // A link on the same gateway may need auth: download it ourselves with the key
         return VideoOutput(bytes = download(link?.toString() ?: "$root/videos/$jobId/content", submitted.key), jobId = jobId, durationMs = durationMs)
     }
 
     /**
-     * 提交:密钥池里的一把被拒(429/401/403)时记账并换下一把重发;网络断开、提交结果不确定([VideoModelError.Unconfirmed])
-     * 不是密钥的事,照旧抛,不让上层当作没提交而重发。
+     * Submit: when a key from the pool is rejected (429/401/403), record it and retry with the next key; a dropped network or uncertain submission result ([VideoModelError.Unconfirmed])
+     * is not a key issue, so throw as before, so the caller doesn't treat it as not submitted and resend.
      */
     private suspend fun submit(request: VideoRequest, seconds: Int): Submitted = withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
         val size = OpenAiVideos.size(request.aspect, request.resolution)
@@ -160,7 +160,7 @@ class OpenAiVideosModel(
         Submitted(str(o, "id") ?: throw VideoModelError.BadResponse("no video id"), key.orEmpty())
     }
 
-    /** 建好的任务和建它用的那把密钥。 */
+    /** The created task and the key used to create it. */
     private class Submitted(val jobId: String, val key: String)
 
     private class Done(val url: String?)

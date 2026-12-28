@@ -334,7 +334,7 @@
     <string name="recommendations_edit_list">Düzenle</string>
     <string name="drawer_nav_drag_hint">Sıralamak için basılı tut</string>
     <string name="drawer_update">Güncelle</string>
-    <string name="plus_no_attach">Bu telefon fotoğraf ve dosya gönderemez: Mika\'nın dosyalar için kullandığı çalışma zamanı yalnızca 64 bit ARM telefonları destekler.</string>
+    <string name="plus_no_attach">Bu telefon fotoğraf ve dosya gönderemez: Claire\'nın dosyalar için kullandığı çalışma zamanı yalnızca 64 bit ARM telefonları destekler.</string>
     <string name="chat_source_mcp">Bilgisayardan</string>
     <string name="chat_source_via">%1$s üzerinden</string>
     <string name="chat_source_channel">Kanaldan</string>

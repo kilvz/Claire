@@ -16,7 +16,7 @@
     <string name="hide">Ẩn</string>
     <string name="show">Hiện</string>
     <string name="model_setup_title">Thiết lập mô hình</string>
-    <string name="model_setup_lead">Mika suy nghĩ bằng dịch vụ mô hình của chính bạn. Kết nối một nhà cung cấp trước; khi đã kết nối, mô hình chính sẽ được chọn tự động.</string>
+    <string name="model_setup_lead">Claire suy nghĩ bằng dịch vụ mô hình của chính bạn. Kết nối một nhà cung cấp trước; khi đã kết nối, mô hình chính sẽ được chọn tự động.</string>
     <string name="model_setup_onboarding_note">Chỉ mô hình chính là bắt buộc; mô hình thị giác có thể để sau.</string>
     <string name="model_kind">Loại API</string>
     <string name="model_base_url">URL cơ sở</string>

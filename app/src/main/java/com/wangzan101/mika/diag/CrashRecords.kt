@@ -16,7 +16,7 @@ class CrashRecords(private val dir: File, private val clock: () -> Long = System
         Crash("crash", true),
         Anr("anr", true),
         Native("native", true),
-        /** The system memory was tight and was killed: it was not Mika's own fault, it was just recorded, not a continuous crash.*/
+        /** The system memory was tight and was killed: it was not Claire's own fault, it was just recorded, not a continuous crash.*/
         LowMemory("lowmemory", false),
     }
 

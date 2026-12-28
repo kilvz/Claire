@@ -28,8 +28,8 @@ class AppPacePlan(
         if (allFast) AppPacing.Off else AppPacing.human(random)
 
     /**
-     * 同一网站、App 里连着发送、提交之间的间隔:只在用户选了比「快」慢的档位的地方隔开;
-     * 「快」的地方两次之间不另等(只等屏幕稳下来)。网站没有按应用覆盖,跟随全局档位。
+     * Interval between consecutive sends/submits within the same website or app: only spaced out where the user chose a pace slower than "Fast";
+     * where it is "Fast", no extra wait between the two (only wait for the screen to settle). Websites have no per-app override and follow the global pace.
      */
     fun outwardPacing(random: kotlin.random.Random = kotlin.random.Random.Default): OutwardPacing =
         if (allFast) OutwardPacing.Off else OutwardPacing.human(random, pacedAt = { of(it) != OperatingPace.FAST })

@@ -50,12 +50,12 @@ import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 收件箱预览里每条通知下最多显示几段之前的文字。 */
+/** Maximum number of previous text segments shown under each notification in the inbox preview. */
 private const val HISTORY_SHOWN = 5
 
 /**
- * 开发者选项 › 读取通知诊断:监听状态、今天的计数和用量、值得提醒的反馈数、判定和归纳的状态、每个 App 的归纳计数、
- * 最近收到的通知和判定结果。排查问题时用,不放在读取通知页上。
+ * Developer options › Notification reading diagnostics: listener status, today's counts and usage, hint-worthy feedback count, triage and summarization status, per-app summarization counts,
+ * recently received notifications and triage results. For troubleshooting; not placed on the notification reading page.
  */
 @Composable
 fun ProactiveDiagScreen(onBack: () -> Unit) {
@@ -101,8 +101,8 @@ fun ProactiveDiagScreen(onBack: () -> Unit) {
 }
 
 /**
- * 诊断:监听状态、今天的计数、判定和归纳的状态、失败的再试一次、每个 App 的归纳计数、最近收到的通知和判定结果。
- * 排查问题时用,平时不用看。计数里不显示任何通知文字;「最近的通知」显示的是还在内存里的那些。
+ * Diagnostics: listener status, today's counts, triage and summarization status, retry for failures, per-app summarization counts, recently received notifications and triage results.
+ * For troubleshooting; no need to look at it normally. Counts show no notification text; "Recent notifications" shows those still in memory.
  */
 @Composable
 private fun Diagnostics(
@@ -117,9 +117,9 @@ private fun Diagnostics(
     budgetOut: Boolean,
     allowed: Set<String>,
     contacts: List<ObservedContact>,
-    /** 今天用了多少 Token、多少次请求(和上限)。 */
+    /** How many tokens and requests used today (and the limits). */
     usage: String,
-    /** 值得提醒:看过的和没看就处理了的条数。 */
+    /** Hint-worthy: counts of those seen and those handled without looking. */
     hintFeedback: String,
     label: (String) -> String,
     timeFormat: java.text.DateFormat,
@@ -147,7 +147,7 @@ private fun Diagnostics(
                 else -> counts
             }
             ListRow(null, line, counts.takeIf { it != line && triage.status != TriageStatus.Sending })
-            // 连不上而停着时也给这个入口:那一批没有记成失败(失败数是 0),不给的话用户只能干等
+            // Also offer this entry when stalled due to unreachable: that batch wasn't recorded as failed (failed count is 0); without it the user can only wait
             if (c.failed > 0 || triage.status == TriageStatus.Unreachable) {
                 ListRow(null, stringResource(R.string.proactive_triage_retry), onClick = { runtime.retryTriage() })
             }
@@ -166,7 +166,7 @@ private fun Diagnostics(
         }
     }
 
-    // 每个 App 归纳了多少(不显示名字):联系人比名字多很多,说明通知键不是一个会话一个
+    // How many summarizations per app (names not shown): far more contacts than names means the notification key isn't one per conversation
     val counted = allowed.filterNot(NoticeFilter::isSelf).sortedBy { label(it).lowercase() }
     if (counted.isNotEmpty()) {
         GroupLabel(stringResource(R.string.proactive_learn_apps))
@@ -198,7 +198,7 @@ private fun Diagnostics(
                     style = MikaType.Hint, color = MikaTheme.colors.ink3,
                 )
                 if (r.title.isNotBlank()) Text(r.title, style = MikaType.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                // 同一条通知重发前显示过的话(最后一段就是下面的正文,不重复);只显示最近 HISTORY_SHOWN 段,更早的给个数
+                // Text shown before the same notification was resent (the last segment is the body below, not repeated); only the most recent HISTORY_SHOWN segments are shown, earlier ones just get a count
                 val earlier = inbox.history[r.key].orEmpty().dropLast(1)
                 if (earlier.size > HISTORY_SHOWN) {
                     Text(stringResource(R.string.proactive_history_more, earlier.size - HISTORY_SHOWN), style = MikaType.Hint, color = MikaTheme.colors.ink3)
@@ -217,9 +217,9 @@ private fun Diagnostics(
 }
 
 /**
- * 一条通知的判定标签:判定 · 理由(或内置说明);失败的说失败;还没判的没有标签。理由按纯文字显示。
- * 判过(或判失败)之后又有新内容的(在冷却、或冷却过了在等再判),照旧显示上次的结果,紧跟一句「有新内容,稍后再判」
- * (放在理由前面,理由长了被截掉的也不是它)。
+ * Triage label for a notification: verdict · reason (or built-in note); failures say failed; untriaged ones have no label. The reason is shown as plain text.
+ * If new content arrives after triage (or a failed triage) (in cooldown, or cooldown passed and waiting to re-triage), still show the last result, followed by "new content, will triage later"
+ * (placed before the reason, so it is not what gets clipped when the reason is long).
  */
 @Composable
 private fun triageLabel(marks: Map<String, TriageMark>, r: NoticeRecord): String? {
@@ -235,7 +235,7 @@ private fun triageLabel(marks: Map<String, TriageMark>, r: NoticeRecord): String
     return verdictLabel((any as TriageMark.Done).verdict, null)
 }
 
-/** 判定 · [hint](有的话)· 理由(或内置说明)。 */
+/** Verdict · [hint] (if any) · reason (or built-in note). */
 @Composable
 private fun verdictLabel(v: TriageVerdict, hint: String?): String {
     val decision = stringResource(when (v.decision) {
@@ -251,5 +251,5 @@ private fun verdictLabel(v: TriageVerdict, hint: String?): String {
     return listOfNotNull(decision, hint, why.takeIf { it.isNotBlank() }).joinToString(" · ")
 }
 
-/** 显示完整数字，避免紧凑格式把预算四舍五入成另一个值。 */
+/** Show the full number so compact formatting doesn't round the budget to a different value. */
 private fun tokenBudgetNumber(value: Long): String = java.text.NumberFormat.getIntegerInstance().format(value)

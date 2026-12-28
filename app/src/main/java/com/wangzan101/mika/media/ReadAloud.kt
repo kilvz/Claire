@@ -8,8 +8,8 @@ import com.wangzan101.mika.voice.splitForSpeech
 import com.wangzan101.mika.voice.model.TtsSelectionController
 
 /**
- * 朗读入口:模型从目录解析、经同一控制器/注册表创建,音色、语速留在 [settings]。
- * 不限字数:整条回答按句子分段,一段一段读完。模型能流式、语速是 1.0 时边合成边读,不能时播放器退回整段合成。
+ * Read-aloud entry: the model is resolved from the catalog and created through the same controller/registry; voice and speed stay in [settings].
+ * No length limit: the whole reply is split into sentences and read one segment at a time. When the model supports streaming and the speed is 1.0, it synthesizes while reading; otherwise the player falls back to synthesizing whole segments.
  * Silently skips when no model is selected, the master switch is off, or the text is empty; resolution failures are thrown to the caller for display.
  */
 internal suspend fun readAloud(
@@ -29,12 +29,12 @@ internal suspend fun readAloud(
     play(model, speechRequests(text, state.voice, state.speed), streamable(state.speed))
 }
 
-/** 流式只在原速时用(边合成边读的接口不带语速);模型本身能不能流式由播放器判断。 */
+/** Streaming is only used at normal speed (the synthesize-while-reading interface takes no speed); whether the model itself can stream is decided by the player. */
 internal fun streamable(speed: Float): Boolean = speed == 1f
 
 /**
- * 每段都在服务商单次请求的长度以内,所以回答多长都能读完;第一段短,开口快。
- * 所有模型都分段:不能流式的模型由播放器在播这一段时先合成下一段。
+ * Each segment stays within the provider's single-request length, so any reply length can be read to the end; the first segment is short, so speech starts quickly.
+ * All models use segments: for models that cannot stream, the player synthesizes the next segment while playing the current one.
  */
 internal fun speechRequests(text: String, voice: String, speed: Float): List<TtsRequest> =
     splitForSpeech(text).map { segment -> TtsRequest(segment, voice.ifBlank { null }, speed, "wav") }

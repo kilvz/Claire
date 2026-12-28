@@ -60,7 +60,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # 具体命令见 tools/check.sh（本地同一份）。
+      # See tools/check.sh for the exact commands (the same script locally).
       - name: CLI contract and tool tests
         run: tools/check.sh cli
       - name: Upload test reports
@@ -88,7 +88,7 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools platforms;android-36 build-tools;35.0.0"
-      # 调试包里带「用 Tailscale」的子进程（companions/tailscale），构建时用 Go 现编。
+      # The debug build bundles the "Use Tailscale" subprocess (companions/tailscale), compiled on the fly with Go at build time.
       - uses: actions/setup-go@v7
         with:
           go-version-file: companions/tailscale/go.mod
@@ -97,7 +97,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # 单测、调试包、设备测试编译（不执行）和 Lint，命令见 tools/check.sh。
+      # Unit tests, debug build, device test compilation (not executed) and lint; see tools/check.sh for the commands.
       - name: Unit tests, debug build, device test compilation and lint
         run: tools/check.sh app
       - name: Upload test reports
@@ -130,7 +130,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # Go 单测和 Kotlin→网关→隧道全链路，命令见 tools/check.sh。
+      # Go unit tests and the full Kotlin→gateway→tunnel chain; see tools/check.sh for the commands.
       - name: Relay unit and integration tests
         run: tools/check.sh relay
       - name: Upload test reports

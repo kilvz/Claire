@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonElement
 /**Json used to read and write app.json: Unknown keys will directly report an error (typos in the list should be discovered early), and the default value will not be written.*/
 val MiniAppJson = Json { ignoreUnknownKeys = false; encodeDefaults = false }
 
-/**Additional capabilities that can be declared in uses: ai adjust lightweight models, net page networking, tasks sent to Mika, script script actions.*/
+/**Additional capabilities that can be declared in uses: ai adjust lightweight models, net page networking, tasks sent to Claire, script script actions.*/
 val KNOWN_USES = setOf("ai", "net", "task", "script")
 
 /**The manifest of the small application app.json (Design Draft §6.2). Whether it is legal or not is judged by [ManifestCheck], and only the shape is analyzed.*/
@@ -16,7 +16,7 @@ data class MiniAppManifest(
     val schema: Int = 1,
     val name: String,
     val description: String = "",
-    /**Show Mika "when to use it and how to use it", enter the opening index.*/
+    /**Show Claire "when to use it and how to use it", enter the opening index.*/
     val forMika: String = "",
     val tables: Map<String, TableDecl> = emptyMap(),
     val actions: Map<String, ActionDecl> = emptyMap(),
@@ -35,7 +35,7 @@ data class TableDecl(val columns: Map<String, ColumnDecl>)
 data class ColumnDecl(
     val type: ColType,
     val required: Boolean = false,
-    /** 缺省值；time 列可写 "now"、"today"，date 列可写 "today"（随写入时刻变，见 [Values.defaultDependsOnNow]）。 */
+    /** Default value; a time column may be "now" or "today", a date column may be "today" (varies with the write time, see [Values.defaultDependsOnNow]). */
     val default: JsonElement? = null,
     /**Enum column optional value.*/
     val values: List<String> = emptyList(),
@@ -69,7 +69,7 @@ data class ActionDecl(
     val avg: List<String> = emptyList(),
     val min: List<String> = emptyList(),
     val max: List<String> = emptyList(),
-    /**ask_mika Target template sent to Mika.*/
+    /**ask_mika Target template sent to Claire.*/
     val goal: String? = null,
     /**Prompt word template for ai action.*/
     val prompt: String? = null,

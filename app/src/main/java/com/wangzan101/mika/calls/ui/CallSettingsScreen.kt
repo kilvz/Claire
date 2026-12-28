@@ -60,7 +60,7 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
     initialHistoryCallId: String? = null,
     updateAvailable: Boolean = false, focusRequest: Int = 0, onOpenVoiceCatalog: () -> Unit = {},
     openStandbyChecklist: Boolean = false, onStandbyChecklistOpened: () -> Unit = {},
-    /** 缺电话、通知、电池这类系统权限时跳到设置 › 权限那一行(SettingsFocusKey)。 */
+    /** When system permissions such as phone, notifications or battery are missing, jump to the Settings › Permissions row (SettingsFocusKey). */
     onOpenPermission: ((String) -> Unit)? = null) {
     var instructionsOpen by rememberSaveable { mutableStateOf(false) }
     var templatesOpen by rememberSaveable { mutableStateOf(false) }
@@ -653,7 +653,7 @@ internal fun CallReceivePage(
     onResume: () -> Unit, onInstructions: () -> Unit, onStartStandby: () -> Unit,
     onPersona: (() -> Unit)? = null,
     personaSummary: String = "",
-    /** 在用的交代有几条(开着、没过期),写在「给 AI 交代」行尾;0 条不写。 */
+    /** How many active instructions (enabled, not expired) are in use, shown at the end of the "Instructions for AI" row; omit when 0. */
     instructionsCount: Int = 0,
 ) {
     // When everything is ready, stop taking up a card; only show what is missing at the top
@@ -668,7 +668,7 @@ internal fun CallReceivePage(
     val autoLabel = stringResource(R.string.calls_auto_answer)
     val canTurnOn = ready && state.phase == CallPhase.IDLE && config.hasIncomingSelection
     val paused = state.autoAnswerStage == CallAutoAnswerStage.PAUSED
-    // 默认接陌生号码要读通讯录:打开开关时顺手要权限,不用先进「接哪些来电」
+    // Answering strangers by default needs contacts: request permission when toggling on, no need to open "Which calls" first
     val contacts = if (config.incomingScope == IncomingScope.STRANGERS) rememberCallContacts(loadRows = false) else null
     GroupCard(Modifier.testTag("call-incoming-rules"), note = stringResource(R.string.calls_audio_check_note)) {
         ListRow(
@@ -695,7 +695,7 @@ internal fun CallReceivePage(
         if (config.autoAnswer && standbyStopped && (canStartStandby || standbyNeedsSetup)) {
             CallBackgroundStandbyRow(config, state, canStartStandby, onStartStandby, onSetup.takeIf { standbyNeedsSetup })
         }
-        // 接哪些、等几秒在同一个弹窗里改,这里合成一行
+        // Which calls and how many seconds to wait are edited in one dialog, merged into one row here
         ListRow(MikaIcons.Person, stringResource(R.string.calls_rule_scope),
             stringResource(R.string.calls_rule_delay_summary, config.autoAnswerDelaySeconds), onClick = onRules,
             modifier = Modifier.testTag("call-rules-scope")) { RowValue(rulesSummary(config)); RowChevron() }
@@ -709,7 +709,7 @@ internal fun CallReceivePage(
 
     GroupLabel(stringResource(R.string.calls_how_to_talk))
     GroupCard(note = stringResource(R.string.calls_privacy_note)) {
-        // 开场白直接写在下面,不用点开才知道说什么;留空时写「等对方先开口」
+        // The greeting is shown right below, no need to tap in to see it; when blank, show "Wait for the other side to speak first"
         ListRow(MikaIcons.Message, stringResource(R.string.calls_greeting),
             greetingText(config).ifBlank { stringResource(R.string.calls_greeting_empty) }, first = true,
             onClick = onProfile, modifier = Modifier.testTag("call-settings-profile")) { RowChevron() }
@@ -725,7 +725,7 @@ internal fun CallReceivePage(
     }
 }
 
-/** ⑭: 不常改的:通话语音、双卡时的默认拨号卡、记录,和停用 AI 电话。准备清单从顶上的「还差几步」进,不在这里常驻。 */
+/** ⑭: Rarely changed: call voice, default dial SIM for dual SIM, records, and disabling AI calls. The setup checklist is reached from "steps left" at the top, not kept here. */
 @Composable
 private fun CallPreferencesPage(
     config: CallConfig, state: CallRuntimeState, voiceNeedsChange: Boolean,
@@ -745,7 +745,7 @@ private fun CallPreferencesPage(
         }
     }
 
-    // 单卡手机没得选,不占一行
+    // Single-SIM phones have no choice, so don't take a row
     if (state.simOptions.size > 1) {
         Spacer(Modifier.height(12.dp))
         GroupCard {
@@ -810,7 +810,7 @@ internal fun callVoiceShort(summary: String): String = summary.substringBefore("
 
 @Composable
 private fun autoAnswerSummary(config: CallConfig, state: CallRuntimeState): String? = when (state.autoAnswerStage) {
-    // 只是关着时开关自己就说明了,不再写一遍
+    // When it's just off, the switch explains itself, so don't repeat it
     CallAutoAnswerStage.OFF -> when {
         !config.enabled -> stringResource(R.string.calls_system_default)
         !state.manualReady -> stringResource(R.string.calls_needs_setup)
@@ -874,13 +874,13 @@ private fun phaseLabel(phase: CallPhase): String = stringResource(when (phase) {
     CallPhase.IDLE -> R.string.calls_no_current
 })
 
-/** 界面上显示的开场白:存的是默认那句时按当前语言显示。 */
+/** Greeting shown in the UI: when the stored one is the default, show it in the current language. */
 @Composable
 private fun greetingText(config: CallConfig): String =
     if (CallPolicy.migrateDefaultGreeting(config.greeting) == CallPolicy.DEFAULT_GREETING) stringResource(R.string.calls_default_greeting)
     else config.greeting
 
-/** 开场白:只改接起来先说的这一句。 */
+/** Greeting: only changes the one line spoken first when the call connects. */
 @Composable
 private fun CallGreetingDialog(config: CallConfig, onDismiss: () -> Unit, onSave: suspend (String) -> Boolean) {
     val localizedDefaultGreeting = stringResource(R.string.calls_default_greeting)

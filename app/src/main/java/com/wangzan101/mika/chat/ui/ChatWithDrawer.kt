@@ -93,7 +93,7 @@ fun ChatWithDrawer(
     conversationTitle: (String) -> String? = { null },
     /** Index used for drawer search; when absent, no search box is shown in the drawer. */
     search: ConversationSearch? = null,
-    /** 侧栏功能列表里各功能点了做什么。 */
+    /** What each feature in the drawer's feature list does when tapped. */
     onPlans: () -> Unit = {},
     onMiniApps: () -> Unit = {},
     onFiles: () -> Unit = {},
@@ -105,7 +105,7 @@ fun ChatWithDrawer(
     onChannels: () -> Unit = {},
     onSettings: () -> Unit,
     onAbout: () -> Unit = {},
-    /** 有新版:侧栏顶部设置左边出「更新」按钮。 */
+    /** New version available: show an "Update" button at the top of the drawer, left of Settings. */
     onUpdate: (() -> Unit)? = null,
     /** A page entered from the drawer has just been exited: open the drawer immediately, back to how it was before entering. */
     reopen: Boolean = false,
@@ -179,7 +179,7 @@ fun ChatWithDrawer(
     /** Multi-select mode: once entered, every row can be checked and the bottom becomes a batch-delete action bar; it is exited when the drawer closes. */
     var selecting by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
-    // 多选期间保留长按时看到的命中，避免后台正文搜索重排或替换所选行。
+    // During multi-select, keep the hits seen at long-press time, to avoid background body search reordering or replacing the selected rows.
     var selectionSearch by remember { mutableStateOf<SearchOutcome?>(null) }
     fun exitSelection() {
         selecting = false
@@ -355,7 +355,7 @@ fun ChatWithDrawer(
                 }
                 val last = ui.exchanges.lastOrNull()
                 val busy = vm.busy()
-                // 前台派出去的事算在这条聊天名下:聊天本身闲着、派出去的事还在办,它也在「进行中」
+                // Work dispatched by the front desk counts under this chat: the chat itself is idle, but dispatched work is still running, so it is also "in progress"
                 val deskLine = deskWorkLine(ui.conversationId, runningByShown, vm::runningGoal)
                 val running = busy || deskLine != null
                 val current = CurrentConversation(
@@ -363,7 +363,7 @@ fun ChatWithDrawer(
                     stored ?: ChatCopy.title(ui.exchanges),
                     if (busy) ChatCopy.subtitle(last, last?.let(vm::livePlace))?.first.orEmpty() else deskLine.orEmpty(),
                 )
-                // 搜索候选:标题换成侧栏里显示的样子(去掉附件行、网页说明),和行上看到的一致;再按归档状态筛。
+                // Search candidates: titles use the form shown in the sidebar (attachment lines and web notes stripped), matching what the row shows; then filter by archive state.
                 val candidates = remember(all, deleted, searchFilter) { drawerSearchCandidates(all, deleted, searchFilter) }
                 val engine = search
                 LaunchedEffect(open, query, revision, candidates, engine) {
@@ -427,7 +427,7 @@ fun ChatWithDrawer(
                             )
                         }
                 }
-                // 别处删掉的对话会从列表和勾选里一起去掉。
+                // Conversations deleted elsewhere are removed from both the list and the selection.
                 val selectableIds = remember(sections, archivedRows, archivedView, searchView) {
                     drawerSelectableIds(sections, archivedRows, archivedView, searchView)
                 }

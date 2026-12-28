@@ -64,5 +64,5 @@
     <string name="region_capture_frozen">Màn hình đã đóng băng</string>
     <string name="region_capture_rotated">Màn hình xoay, nên lần chụp vùng này đã bị hủy</string>
     <string name="capsule_look_group">Hình thức</string>
-    <string name="capsule_assistant_group">Gọi Mika mà không cần viên nang</string>
+    <string name="capsule_assistant_group">Gọi Claire mà không cần viên nang</string>
 </resources>

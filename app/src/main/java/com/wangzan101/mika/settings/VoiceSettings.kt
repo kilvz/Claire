@@ -18,7 +18,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /**
- * 旧朗读选择落盘时协议用的名字。旧选择只有过这两种接口;类型已并进目录的 [TtsProtocol],这里只管按旧名字读写,文件格式不变。
+ * Names used by the wire protocol when the old read-aloud choice was persisted. The old choice only ever had these two interfaces; the types have been merged into the catalog's [TtsProtocol], so here we only read/write by the old names, keeping the file format unchanged.
  */
 private val LEGACY_TTS_WIRE = mapOf(
     /** OpenAI Speech:POST /audio/speech。 */
@@ -41,13 +41,13 @@ data class VoiceChoice(
 
 /**
  * Voice settings. Reading aloud is allowed by default (synthesis only happens when the user taps a button), but there is no automatic reading and no speak tool:
- * [enabled] 是总开关；[autoRead] 打开后完成的回答自动读；[speakTool] 打开后模型可以主动说一句。
- * 朗读不限字数（按句子分段读完），能流式的模型自动流式；生成的音频用户叫存就存，不另设开关。
+ * [enabled] is the master switch; when [autoRead] is on, completed answers are read aloud automatically; when [speakTool] is on, the model can speak a line on its own.
+ * Read-aloud has no length limit (it reads through sentence by sentence), and models that support streaming stream automatically; generated audio is saved when the user asks to save it, with no separate switch.
  */
 data class VoiceSettingsState(
     val enabled: Boolean = true,
     val choice: VoiceChoice? = null,
-    /** 迁移后的音色/语速使用偏好;模型选择在目录里,这里只留使用偏好。 */
+    /** Voice/speed usage preferences after migration; model selection lives in the catalog, so only usage preferences remain here. */
     val voice: String = "",
     val speed: Float = 1.0f,
     val autoRead: Boolean = false,
@@ -106,8 +106,8 @@ class VoiceSettings(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 按目录模型的协议给能力;单次请求的字数用默认上限(朗读按句子分段,每段都在上限以内)。
-     * OpenAI Speech 支持多种容器;其余协议(Gemini、系统朗读、各家自己的接口)都只出 WAV/PCM。
+     * Capabilities are given according to the catalog model's protocol; the per-request character limit uses the default cap (read-aloud goes sentence by sentence, each within the cap).
+     * OpenAI Speech supports multiple containers; other protocols (Gemini, system read-aloud, each provider's own interface) only output WAV/PCM.
      */
     fun capabilities(protocol: TtsProtocol): TtsCapabilities = TtsCapabilities(
         voices = null,

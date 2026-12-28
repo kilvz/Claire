@@ -8,10 +8,10 @@ import com.wangzan101.mika.memory.MemoryRuntime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 设置首页「记忆」「技能」两行行尾的数:记了几条(关于你、偏好、做法),有几个技能。 */
+/** Numbers at the end of the "Memory" and "Skills" rows on the settings home page: how many entries (about you, preferences, practices) and how many skills. */
 data class MemorySummary(val memories: Int, val skills: Int)
 
-/** 进页面时(和 [refresh] 变了时)在后台读一次;读出之前是 null。 */
+/** Read once in the background when entering the page (and when [refresh] changes); null until read. */
 @Composable
 fun rememberMemorySummary(runtime: MemoryRuntime, refresh: Any? = null): State<MemorySummary?> = produceState<MemorySummary?>(null, runtime, refresh) {
     value = withContext(Dispatchers.IO) { runCatching { runtime.summary() }.getOrNull() }

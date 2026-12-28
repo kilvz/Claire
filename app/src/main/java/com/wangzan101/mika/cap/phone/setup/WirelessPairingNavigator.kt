@@ -12,7 +12,7 @@ import com.wangzan101.mika.cap.phone.a11y.breadthFirst
 import com.wangzan101.mika.cap.phone.a11y.selfAndAncestors
 import com.wangzan101.mika.cap.phone.setup.SettingsPageDriver.Step
 
-/** After the user initiates pairing from Mika, the wireless debugging and pairing window opens. The system WLAN prompt is confirmed by the user.*/
+/** After the user initiates pairing from Claire, the wireless debugging and pairing window opens. The system WLAN prompt is confirmed by the user.*/
 internal object WirelessPairingNavigator {
     private const val TIMEOUT_MS = 60_000L
     private const val CHECK_INTERVAL_MS = 400L
@@ -38,7 +38,7 @@ internal object WirelessPairingNavigator {
         val pm = context.packageManager
         val driver = SettingsPageDriver.of(service, pm) ?: return false
         val settings = driver.settings
-        // 设置 App 里得有开发者选项这一页。
+        // The Settings app must have a Developer options page.
         SettingsPageDriver.systemPackageFor(pm, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).setPackage(settings)) ?: return false
         val developerLabels = developerTitles + driver.strings("development_settings_title")
         val wirelessLabels = wirelessTitles + driver.strings("enable_adb_wireless", "adb_wireless_settings")
@@ -55,7 +55,7 @@ internal object WirelessPairingNavigator {
             val frame = driver.look()
             if (settingsSeen && frame != null && frame.packageName != settings && !frame.isSystemPrompt) return@poll Step.GiveUp
             if (frame?.packageName == settings) settingsSeen = true
-            // 部分厂商把确认框和设置页放进同一窗口。等用户点完再继续找配对入口。
+            // Some vendors put the confirmation dialog and the Settings page in the same window. Wait for the user to finish tapping before looking for the pairing entry again.
             driver.report(
                 onConfirmation,
                 frame?.modal == true || frame?.isSystemPrompt == true || settingsSeen && wirelessSwitchTapped && frame?.nodes.isNullOrEmpty(),
@@ -97,7 +97,7 @@ internal object WirelessPairingNavigator {
             } else {
                 null
             }
-            // 开关变化期间设置页可能先刷新再弹出 WLAN 确认框。等配对入口稳定后再点。
+            // While the switch changes, the Settings page may refresh first and then show the WLAN confirmation dialog. Wait for the pairing entry to settle before tapping.
             if (pairingRow != null && pairingRowVisible) {
                 if (driver.click(pairingRow) || driver.tap(pairingRow)) return@poll Step.Done
                 if (++pairingAttempts == MAX_CLICK_ATTEMPTS) return@poll Step.GiveUp

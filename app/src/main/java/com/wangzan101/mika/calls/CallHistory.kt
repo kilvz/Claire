@@ -21,7 +21,7 @@ import kotlinx.serialization.json.Json
 data class CallTranscriptLine(
     val role: String,
     val text: String,
-    /** 这句记下的时刻(墙钟毫秒);旧记录没有这一项,是 0,不显示时间。 */
+    /** When this line was recorded (wall-clock ms); old records lack it, it is 0, and no time is shown. */
     val atMs: Long = 0L,
 ) {
     override fun toString(): String = "CallTranscriptLine(role=$role)"
@@ -68,10 +68,10 @@ data class CallRecord(
     val summaryStatus: SummaryStatus = SummaryStatus.NOT_REQUESTED,
     /** The call audio was cut off midway (bridging failed), see [CallAudioConflicts.oneWay].*/
     val audioFailed: Boolean = false,
-    /** 结局的码和参数,界面按它取当前语言;旧记录没有,只有中文 [result]。 */
+    /** Code and params of the outcome; the UI uses it to pick the current language; old records lack it and only have the Chinese [result]. */
     val resultText: CallText? = null,
 ) {
-    /** 给用户看的结局:新记录按码取当前语言,旧记录认得的中文换成码,其余原样。 */
+    /** Outcome shown to the user: new records pick the current language by code, recognized Chinese in old records is mapped to a code, the rest is left as is. */
     fun resultDisplay(): String = (resultText ?: CallText.legacy(result)).display()
 
     override fun toString(): String = "CallRecord(direction=$direction, result=$result)"

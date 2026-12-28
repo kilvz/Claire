@@ -4,9 +4,9 @@ Date: 2026-11-29 · Prototype: `docs/design/prototypes/2026-11-29-capsule-launch
 
 ## Why
 
-Now when you click on the capsule, you need to expand a chat card: a sentence at the top and an input box at the bottom. If you want to do other things, you must first recognize the small link in the card. Users feel this style is outdated. The capsule should be Mika's **quick entry** in other apps: click on it, and several frequently used things will be at hand, and you can click on them at once; when there is an emergency, it is no longer an entrance, but a reminder, click on it to deal with it directly.
+Now when you click on the capsule, you need to expand a chat card: a sentence at the top and an input box at the bottom. If you want to do other things, you must first recognize the small link in the card. Users feel this style is outdated. The capsule should be Claire's **quick entry** in other apps: click on it, and several frequently used things will be at hand, and you can click on them at once; when there is an emergency, it is no longer an entrance, but a reminder, click on it to deal with it directly.
 
-I have referred to the quarter-arc menu of fork (yangzhanyu1994/Mika): the direction is right, but there are overlapping buttons, rollback after crash, and each button has a floating layer window, which is risky in the barrier-free floating layer. We only use the shape of "fan shape" to determine the entrance and realization.
+I have referred to the quarter-arc menu of fork (yangzhanyu1994/Claire): the direction is right, but there are overlapping buttons, rollback after crash, and each button has a floating layer window, which is risky in the barrier-free floating layer. We only use the shape of "fan shape" to determine the entrance and realization.
 
 ## What it looks like now (confirmed by reading the code)
 
@@ -98,13 +98,13 @@ Another implementation comparison: each button has a floating window (fork's app
 - The lower sector of screen reading (TalkBack) is a set of buttons, which are read in order from top to bottom. Each button reads the full text of the label (including the task name and progress of the status entry).
 
 **Settings › Suspension Capsule › Entrance after clicking on the capsule** (Add a new page)
-- There are four fixed tasks that can be dragged and sorted, and each one can be replaced by one of the candidates: new conversation, voice call, teaching Mika, opening Mika, a certain common task (send that one directly).
+- There are four fixed tasks that can be dragged and sorted, and each one can be replaced by one of the candidates: new conversation, voice call, teaching Claire, opening Claire, a certain common task (send that one directly).
 - Status entry and hiding are marked as "auto-appear" and cannot be changed or deleted.
 - Switch "Long press the capsule to speak directly", which is enabled by default.
 
 ## Leave it to implementers
 
-- The fan-shaped motion curve, duration, and specific sizes of buttons and labels are based on Mika’s existing design.
+- The fan-shaped motion curve, duration, and specific sizes of buttons and labels are based on Claire’s existing design.
 - Whether to use the existing `panelWindow` for the sector window or open a new one, you can decide after reading the code, as long as the above "window" two conditions are met.
 - Whether the small list of common tasks uses cards or small pop-up layers next to the fan shape is determined according to the implementation cost, and the appearance refers to the prototype.
 - The progress number (3/7) of the status entry will be displayed as long as it can be obtained from the existing `CapsuleRun`. If it cannot be obtained, just write "See progress · <task name>".

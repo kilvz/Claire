@@ -15,7 +15,7 @@ internal interface CallPersonaBackend {
     fun write(value: String): Boolean
 }
 
-/** 通话人设与机主资料。和通话交代一样存在本机(明文,随系统备份换机带走,见 PlainData)。 */
+/** Call persona and owner profile. Stored on-device in plaintext like the call briefing (travels with system backup to a new phone, see PlainData). */
 class CallPersonaStore internal constructor(
     private val backend: CallPersonaBackend,
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -24,7 +24,7 @@ class CallPersonaStore internal constructor(
     private val mutable = MutableStateFlow(CallPersonaConfig())
     val state = mutable.asStateFlow()
     private val failed = MutableStateFlow(false)
-    /** 存的设置读不出来:不覆盖,界面提示一句;通话里当没开人设。 */
+    /** Stored settings unreadable: don't overwrite, show a hint in the UI; treat as persona off during calls. */
     val loadFailed = failed.asStateFlow()
     private var loaded = false
 
@@ -45,10 +45,10 @@ class CallPersonaStore internal constructor(
         }
     }
 
-    /** 通话开始时取一份;读不出时为 null(当没开人设)。 */
+    /** Take a copy when a call starts; null if unreadable (treated as persona off). */
     fun snapshot(): CallPersonaConfig? = if (load()) mutable.value else null
 
-    /** 改设置。整理后超限或无效时抛 [IllegalArgumentException],读不出旧数据时抛 [IllegalStateException]。 */
+    /** Change settings. Throws [IllegalArgumentException] if out of range or invalid after normalizing, [IllegalStateException] if old data can't be read. */
     @Synchronized fun update(change: (CallPersonaConfig) -> CallPersonaConfig) {
         check(load()) { "Call persona settings could not be read; not overwriting them." }
         val next = normalized(change(mutable.value))
@@ -58,17 +58,17 @@ class CallPersonaStore internal constructor(
         mutable.value = next
     }
 
-    /** 新建或改一张卡:id 空着为新建,加在末尾。 */
+    /** Create or update a card: blank id means create, appended at the end. */
     fun saveCard(card: PersonaCard) = update { c ->
         val row = card.copy(id = card.id.ifBlank(newId))
         if (c.personas.any { it.id == row.id }) c.copy(personas = c.personas.map { if (it.id == row.id) row else it })
         else c.copy(personas = c.personas + row)
     }
 
-    /** 删一张卡;最后一张不能删,删的是在用那张时改用第一张(见 [normalized])。 */
+    /** Delete a card; the last one can't be deleted, and deleting the active one switches to the first (see [normalized]). */
     fun deleteCard(id: String) = update { c -> if (c.personas.size <= 1) c else c.copy(personas = c.personas.filterNot { it.id == id }) }
 
-    /** [index] 为 null 时加在末尾。 */
+    /** Appended at the end when [index] is null. */
     fun saveOwner(index: Int?, item: OwnerItem) = update { c ->
         if (index == null || index !in c.owner.indices) c.copy(owner = c.owner + item)
         else c.copy(owner = c.owner.mapIndexed { i, o -> if (i == index) item else o })

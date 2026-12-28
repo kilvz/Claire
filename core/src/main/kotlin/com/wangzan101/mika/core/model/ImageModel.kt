@@ -172,7 +172,7 @@ internal fun extensionOf(mime: String): String = when (mime.substringAfter('/', 
     else -> "png"
 }
 
-/** 有的服务商返回链接:按 http(s)、大小、文件头校验后读进内存。 */
+/** Some providers return a link: validate http(s), size and file header, then read it into memory. */
 internal suspend fun downloadImageUrl(http: okhttp3.OkHttpClient, url: String, revisedPrompt: String? = null): GeneratedImage {
     val parsed = url.toHttpUrlOrNull() ?: throw ImageError.BadImage("image url is not http(s)")
     if (parsed.scheme != "http" && parsed.scheme != "https") throw ImageError.BadImage("image url is not http(s)")

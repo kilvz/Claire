@@ -15,7 +15,7 @@ import com.wangzan101.mika.task.TaskService
 /**
  *Keep-alive front-end service of remote channel: only keep the long connection of the channel in the foreground, and the task is still running in [TaskService]。
  *Each channel only gives the registration ID, notification number, closing action and three sentences of notification text; the start and stop rules are all here:
- * - 进不了前台、渠道没绑定或没打开([ChannelRuntime.sync] 为 false)时停下,返回 START_NOT_STICKY;
+ * - Stop when it cannot enter the foreground, or the channel is unbound or not enabled ([ChannelRuntime.sync] is false), returning START_NOT_STICKY;
  *- Notifications use the application’s unified small icon and task progress notification channel. Click the notification to return to the application.。
  */
 abstract class ChannelKeepAliveService : Service() {

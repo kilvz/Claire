@@ -6,15 +6,15 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 辅助角色(起标题、判结局、停止总结、归纳通知、看图……)向模型问一次的共用做法:不带工具调一次,取回复里的文字,
- * 交给调用方的 parse 读;这个模型出错、超时、回复读不出来就换下一个,都不行才算失败。
+ * Shared approach for auxiliary roles (titling, judging outcome, stop summary, summarizing notifications, image reading...) to ask the model once: call once without tools, take the text from the reply,
+ *  handed to the caller's parse to read; if this model errors, times out, or its reply can't be read, move to the next one, and only fail when none work.
  *
- * 失败不抛:调用方拿到的是 [Reply.Failed](或 [ask] 的 null),照自己的规矩退回去(不起标题、用规则总结……)。
- * 每一次失败都经 [log] 留一行(哪个角色、哪个模型、为什么),不再悄悄变成 null。
- * 调用方自己被取消时照常往外抛;模型内部冒出来的取消(连接被打断之类)算这一次失败。
+ * Failure doesn't throw: the caller gets [Reply.Failed] (or null from [ask]) and falls back by its own rules (no title, rule-based summary...).
+ * Every failure leaves one line via [log] (which role, which model, why), no longer silently becoming null.
+ * When the caller itself is cancelled it propagates as usual; cancellation arising inside the model (connection interrupted etc.) counts as a failure of this attempt.
  *
- * [timeoutMs] 是每个模型各自的时限;[sharedTimeout] 为 true 时是几个模型加起来的时限(用户在等的地方)。
- * [onSwitch] 在一个模型出错、换下一个之前叫一次。
+ * [timeoutMs] is the per-model limit; when [sharedTimeout] is true it is the combined limit across models (where the user is waiting).
+ * [onSwitch] is called once before switching to the next model after one fails.
  */
 class RoleCall(
     private val models: List<ChatModel>,
@@ -34,15 +34,15 @@ class RoleCall(
     enum class Why { Timeout, Error, Unreadable }
 
     sealed interface Reply<out T> {
-        /** [model] 是答出来的那个。 */
+        /** [model] is the one that answered. */
         class Ok<T>(val value: T, val model: ChatModel) : Reply<T>
-        /** 最后一个模型失败的原因;[error] 只在 [Why.Error] 时有。 */
+        /** Why the last model failed; [error] is only present for [Why.Error]. */
         class Failed(val why: Why, val error: Exception? = null) : Reply<Nothing>
     }
 
     /**
-     * [role] 只用来记日志。[parse] 读回复的文字,读不出来给 null(想让它算模型出错可以直接抛)。
-     * [reaskJson] 为 true 时,读不出来先在同一个模型上再问一次、明确只要 JSON(见 [ModelJson.completeParsed])。
+     * [role] is only used for logging. [parse] reads the reply text and returns null if unreadable (throw directly to count it as a model error).
+     * When [reaskJson] is true, if unreadable, ask the same model once more explicitly requesting JSON only (see [ModelJson.completeParsed]).
      */
     suspend fun <T : Any> call(
         role: String, system: String, messages: List<Message>, reaskJson: Boolean = false, parse: (String) -> T?,
@@ -52,7 +52,7 @@ class RoleCall(
             ?: Reply.Failed(Why.Timeout).also { log("role call $role failed: no answer within $timeoutMs ms") }
     }
 
-    /** 只有一段用户文字的问法;失败为 null。 */
+    /** Ask with a single user text; null on failure. */
     suspend fun <T : Any> ask(role: String, system: String, input: String, author: Author = Author.User, parse: (String) -> T?): T? =
         (call(role, system, listOf(Message(Role.User, listOf(Part.Text(input)), author)), parse = parse) as? Reply.Ok)?.value
 
@@ -88,20 +88,20 @@ class RoleCall(
         }
         if (perModelMs == null) asked() else withTimeoutOrNull(perModelMs) { asked() } ?: Reply.Failed(Why.Timeout)
     } catch (e: CancellationException) {
-        // 调用方自己被取消(或合计时限到了):照常往外抛
+        // The caller itself was cancelled (or the shared timeout hit): propagate as usual
         currentCoroutineContext().ensureActive()
         Reply.Failed(Why.Error, e)
     } catch (e: Exception) {
-        // 调用方被取消时,取消也可能以别的异常冒出来(连接被打断之类)
+        // When the caller is cancelled, cancellation may also surface as another exception (connection interrupted etc.)
         currentCoroutineContext().ensureActive()
         Reply.Failed(Why.Error, e)
     }
 
     companion object {
-        /** 失败记到哪里;App 启动时接上自己的日志。 */
+        /** Where failures are logged; the app hooks up its own log at startup. */
         @Volatile var log: (String) -> Unit = { System.err.println(it) }
     }
 }
 
-/** 回复里的文字,几段连在一起。 */
+/** The text in a reply, with several parts joined together. */
 fun ModelReply.text(): String = parts.filterIsInstance<Part.Text>().joinToString("") { it.text }

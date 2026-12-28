@@ -7,25 +7,25 @@ import kotlinx.serialization.json.contentOrNull
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 请求里可有可无的字段(回复上限、关并行工具调用、提示词缓存键、流式用量选项、加密思考…)被服务端拒了怎么办,
- * 四个对话适配器共用一套:服务端回 [statuses] 之一(默认 400,或 422,如 Mistral 不收多余字段)并点了某个这次带了的字段的名
- * (不认这个字段,或数超过这个模型的上限)时,去掉它再发,这个模型之后的请求都不带,按服务端默认;不会因为它们让请求失败,
- * 也不会每次请求先白挨一个 400。每个字段最多去一次。
+ * What if optional request fields (reply limit, disabling parallel tool calls, prompt cache key, streaming usage option, encrypted thinking...) are rejected by the server,
+ * all four conversation adapters share one set: when the server returns one of [statuses] (default 400, or 422, e.g. Mistral doesn't accept extra fields) and names a field that was sent this time
+ * (doesn't recognize the field, or the count exceeds this model's limit), drop it and resend; requests for this model won't carry it afterwards, using the server default; they won't make requests fail,
+ * nor will every request first take a pointless 400. Each field is dropped at most once.
  *
- * 每个任务建一个模型,子任务和它共用,可能几个协程同时用。
+ * Each task creates one model, shared with its subtasks, and several coroutines may use it at once.
  */
 internal class OptionalFields(private val statuses: Set<Int> = setOf(400, 422)) {
     /**
-     * 一个可选字段。[name] 是适配器发请求时认的名字;服务端的报错 `error.param` 是它,或内容里出现 [marks] 之一
-     * (默认就是 [name]),算点了它的名。
+     * An optional field. [name] is the name the adapter uses when sending the request; the server's error `error.param` is it, or one of [marks] appears in the content
+     * (default is [name]), which counts as naming it.
      */
     class Field(val name: String, val marks: List<String> = listOf(name))
 
     private val rejected: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /**
-     * 发一次;[sent] 是这次请求会带上的可选字段(已经被拒过的不用自己去掉),[send] 收到的是这次不发的字段名。
-     * 被点了名就记下、去掉再发,直到服务端不再点名。
+     * Send once; [sent] are the optional fields this request will carry (already rejected ones need not be removed by yourself), [send] receives the names of fields not sent this time.
+     * If named, record it, drop it and resend, until the server no longer names it.
      */
     suspend fun send(sent: List<Field>, send: suspend (omit: Set<String>) -> RawResponse): RawResponse {
         while (true) {

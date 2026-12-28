@@ -49,8 +49,8 @@ import com.wangzan101.mika.settings.ui.models.VendorDirectoryRequest
 import com.wangzan101.mika.media.streamable
 
 /**
- * 设置 › 模型 › 朗读回答:选哪个声音、音色和语速,什么时候读。
- * 语音目录迁移后是 [ReadAloudPage];还没迁移的旧安装留着原来那一页([VoiceModelContent])。
+ * Settings › Models › Read aloud: which voice, timbre and speed to use, and when to read.
+ * After the voice catalog migration it is [ReadAloudPage]; old installs not yet migrated keep the original page ([VoiceModelContent]).
  * It is not part of [com.wangzan101.mika.core.model.ModelRole]; like speech transcription and image models, it stands alone.
  */
 @Composable

@@ -73,4 +73,6 @@
     <string name="voice_catalog_service_name_required">مۇلازىمەت نامىنى تولدۇرۇڭ</string>
     <string name="voice_catalog_model_id_required">مودېل ID سىنى تولدۇرۇڭ</string>
     <string name="voice_catalog_delete_model_body">«%1$s» ۋە ئۇنىڭ بارلىق ئىقتىدارلىرى مۇشۇ ئۈسكۈنىدىن چىقىرىۋېتىلىدۇ، ئەسلىگە كەلتۈرگىلى بولمايدۇ.</string>
+    <string name="voice_catalog_protocol_stt_ondevice">مۇشۇ ئۈسكۈنىدە</string>
+    <string name="voice_catalog_save_failed">ئاۋاز تاللاشىنى ساقلاغىلى بولمىدى. ئالدىنقى تاللاش يەنىلا ئىشلەۋاتىدۇ.</string>
 </resources>

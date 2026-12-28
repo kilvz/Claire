@@ -4,9 +4,9 @@ import com.wangzan101.mika.core.action.ConfirmChoice
 import kotlinx.serialization.Serializable
 
 /**
- * 渠道里的一方。私聊:[peerId] 是对方、[threadId] 是这段对话。
- * 群聊里 @Mika 的一轮:[group] 是群(频道)的 id,回复发到那里;[peerId] 是发言人;[threadId] 按「群 + 发言人」分开,
- * 每个人的任务、提问、停止各在各的对话里,别人的消息答不了、停不了、也取消不了另一个人的。私聊时 [group] 为 null。
+ * One party in a channel. Private chat: [peerId] is the other party, [threadId] is this conversation.
+ * A turn of @Claire in a group chat: [group] is the group (channel) id, replies go there; [peerId] is the speaker; [threadId] is split by 「group + speaker」,
+ * each person's tasks, questions and stops stay in their own conversation; one person's message cannot answer, stop or cancel another's. In a private chat [group] is null.
  */
 @Serializable
 data class ChannelPeer(
@@ -15,12 +15,12 @@ data class ChannelPeer(
     val threadId: String,
     val group: String? = null,
     /**
-     * 群消息触发任务时确定的回复位置:Slack 消息列 ts 或 Discord 原消息 id。只属于这一次回复,不是「对方是谁」的一部分:
-     * 长期记下、以后反复用的地方(定时计划等)存 [withoutReplyReference],不然以后每次都回到当初那条消息下面。
+     * The reply location fixed when a group message triggers a task: Slack message ts or Discord original message id. It belongs only to this reply, not to 「who the other party is」:
+     * Places stored long-term and reused later (scheduled plans etc.) store [withoutReplyReference], otherwise every later reply lands under that original message again.
      */
     val replyReference: String? = null,
 ) {
-    /** 只剩「对方是谁、在哪段对话」:长期记下这一方、或比较是不是同一方时用。 */
+    /** Only 「who the other party is and in which conversation」: used when storing this party long-term or comparing whether two are the same. */
     fun withoutReplyReference(): ChannelPeer = if (replyReference == null) this else copy(replyReference = null)
 }
 

@@ -24,7 +24,7 @@
     <string name="gate_finish_unknown">Только что открытое приложение ждёт вас на экране. Нажмите «Продолжить», когда закончите</string>
     <string name="gate_moved_away">Вы открыли это приложение. Нажмите «Продолжить», когда закончите</string>
     <string name="gate_moved_away_gave_up">Вы открыли это приложение. Никто не нажал «Продолжить» за %1$d мин., поэтому задача остановлена.</string>
-    <string name="gate_move_back_failed">Не удалось вернуть приложение на экран Mika. Нажмите «Продолжить», чтобы повторить</string>
+    <string name="gate_move_back_failed">Не удалось вернуть приложение на экран Claire. Нажмите «Продолжить», чтобы повторить</string>
     <string name="gate_shell_down">Управление телефоном отключилось. Нажмите «Продолжить», когда оно подключится снова (или исправьте это в настройках)</string>
     <plurals name="queue_ahead">
         <item quantity="one">В очереди: перед вами %1$d задача</item>
@@ -42,7 +42,7 @@
     <string name="task_no_a11y">Служба специальных возможностей Claire выключена. Включите Claire в разделе «Специальные возможности» системных настроек.</string>
     <string name="task_a11y_not_running">Служба специальных возможностей Claire включена, но Android ещё не подключил её. Выключите Claire и включите снова в разделе «Специальные возможности» системных настроек. Если Android блокирует включение, сначала разрешите ограниченные настройки в сведениях о Claire.</string>
     <string name="task_error">Ошибка задачи: %1$s</string>
-    <string name="task_app_blocked">Приложение «%1$s» отключено, поэтому Mika не может его читать и использовать. Разрешите его в разделе «Настройки» › «Управление телефоном › Доступ к приложениям» и повторите попытку.</string>
+    <string name="task_app_blocked">Приложение «%1$s» отключено, поэтому Claire не может его читать и использовать. Разрешите его в разделе «Настройки» › «Управление телефоном › Доступ к приложениям» и повторите попытку.</string>
     <string name="task_app_this_app">Это приложение</string>
     <string name="task_app_protected">Этот экран нужно обработать самостоятельно; Claire не может автоматизировать его.</string>
     <string name="task_app_unverified">Не удалось подтвердить, какое приложение сейчас на переднем плане, поэтому больше ничего не сделано. Повторите попытку или сначала откройте нужное приложение.</string>
@@ -69,7 +69,7 @@
     <string name="task_running">Выполняется</string>
     <string name="chip_thinking">Думаю</string>
     <string name="chip_take_over">Ваш ход</string>
-    <string name="channel_task_accepted">Mika думает…</string>
+    <string name="channel_task_accepted">Claire думает…</string>
     <string name="task_step_note">Шаг %1$d: %2$s</string>
     <string name="task_wait_unlock">Ждём разблокировки</string>
     <string name="task_wait_unlock_body">Продолжим, как только вы разблокируете телефон</string>
@@ -90,5 +90,5 @@
     <string name="task_video_submitted">Задача видео отправлена</string>
     <string name="task_video_queued">Задача видео в очереди</string>
     <string name="task_video_running">Создаётся видео…</string>
-    <string name="skill_learned_trial">Mika выучила навык, пока на пробе: %1$s</string>
+    <string name="skill_learned_trial">Claire выучила навык, пока на пробе: %1$s</string>
 </resources>

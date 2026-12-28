@@ -50,11 +50,11 @@
     <string name="loading">Yükleniyor</string>
     <string name="clear">Temizle</string>
     <string name="net_proxy">Ağ proxy\'si</string>
-    <string name="net_proxy_hint">Mika\'nın model istekleri (sohbet, model listeleri, hesap oturumu), uygulama içi güncelleme indirmeleri, uygulama içi tarayıcı ve ağ erişimi açıkken Çalışma zamanındeki komutlar için kullanılır. Bu telefondaki veya yerel ağınızdaki adresler (localhost, 192.168.x.x, 10.x.x.x, .local ile biten adlar) her zaman doğrudan bağlanır, böylece yerel modeller çalışmaya devam eder. user:password@ içerebilir ve bu telefonda şifrelenmiş saklanır. Doğrudan bağlantı için boş bırakın.</string>
+    <string name="net_proxy_hint">Claire\'nın model istekleri (sohbet, model listeleri, hesap oturumu), uygulama içi güncelleme indirmeleri, uygulama içi tarayıcı ve ağ erişimi açıkken Çalışma zamanındeki komutlar için kullanılır. Bu telefondaki veya yerel ağınızdaki adresler (localhost, 192.168.x.x, 10.x.x.x, .local ile biten adlar) her zaman doğrudan bağlanır, böylece yerel modeller çalışmaya devam eder. user:password@ içerebilir ve bu telefonda şifrelenmiş saklanır. Doğrudan bağlantı için boş bırakın.</string>
     <string name="net_proxy_summary">Model istekleri, güncellemeler, uygulama içi tarayıcı ve dosya ortamı komutları bu proxy üzerinden geçer.</string>
     <string name="details">Ayrıntılar</string>
     <string name="net_proxy_invalid">http://host:port biçiminde yazın (socks5, socks5h ve https de çalışır), isteğe bağlı olarak host\'tan önce user:password@ ile.</string>
-    <string name="net_proxy_container_only">https:// proxy\'leri yalnızca Çalışma zamanındeki komutlar tarafından kullanılır; Mika\'nın kendi bağlantıları doğrudan kalır. Her şeyi kapsamak için http:// veya socks5:// kullanın.</string>
+    <string name="net_proxy_container_only">https:// proxy\'leri yalnızca Çalışma zamanındeki komutlar tarafından kullanılır; Claire\'nın kendi bağlantıları doğrudan kalır. Her şeyi kapsamak için http:// veya socks5:// kullanın.</string>
     <string name="net_proxy_browser_unsupported">Bu telefonun WebView\'i ayrı bir proxy kullanamaz, bu yüzden uygulama içi tarayıcı doğrudan bağlanır.</string>
     <string name="net_proxy_browser_socks_auth">Uygulama içi tarayıcı, kullanıcı adı ve parola gerektiren bir SOCKS proxy\'sini kullanamaz, bu yüzden doğrudan bağlanır.</string>
     <string name="net_proxy_unreachable">Ağ proxy\'sine ulaşılamadı veya isteği iletmedi. Proxy\'nin çalıştığını ve Ayarlar › Gelişmiş › Ağ proxy\'sindeki adresin doğru olduğunu kontrol edin.</string>
@@ -122,8 +122,8 @@
     <string name="mcp_servers_signing_in">Tarayıcı oturumu bekleniyor…</string>
     <string name="mcp_servers_sign_in_ok">Oturum açıldı. Araçları kontrol etmek için Kaydet ve test et\'i kullanın.</string>
     <string name="mcp_servers_sign_in_failed">Oturum açma başarısız: %1$s</string>
-    <string name="mcp_oauth_page_ok">Oturum açıldı. Mika\'ya dönebilirsiniz.</string>
-    <string name="mcp_oauth_page_failed">Oturum açma başarısız. Mika\'ya dönüp tekrar deneyin.</string>
+    <string name="mcp_oauth_page_ok">Oturum açıldı. Claire\'ya dönebilirsiniz.</string>
+    <string name="mcp_oauth_page_failed">Oturum açma başarısız. Claire\'ya dönüp tekrar deneyin.</string>
     <string name="mcp_servers_run_failed">MCP sunucuları kullanılamıyor: %1$s</string>
     <string name="mcp_servers_status_ok">Kullanılabilir · %1$d araç</string>
     <string name="mcp_servers_status_fail">Bağlantı başarısız: %1$s</string>
@@ -193,7 +193,7 @@
     <string name="settings_search_hint">Ayarlarda ara</string>
     <string name="settings_search_empty">Eşleşen ayar yok</string>
     <string name="settings_splash_skip">Açılış reklamlarını atla</string>
-    <string name="settings_splash_skip_sub">Bir uygulamayı kendiniz açtığınızda Mika «Geç»e dokunur</string>
+    <string name="settings_splash_skip_sub">Bir uygulamayı kendiniz açtığınızda Claire «Geç»e dokunur</string>
     <plurals name="settings_memory_count">
         <item quantity="one">%1$d öğe</item>
         <item quantity="other">%1$d öğe</item>
@@ -206,7 +206,7 @@
     <string name="mcp_servers_added">Eklenenler · %1$d</string>
     <string name="mcp_catalog_section">Hizmet dizini · %1$d</string>
     <string name="mcp_catalog_added">Eklendi</string>
-    <string name="settings_sandbox_sub">Mika\'nın dosyaları işleyip betik çalıştırdığı yer</string>
+    <string name="settings_sandbox_sub">Claire\'nın dosyaları işleyip betik çalıştırdığı yer</string>
     <string name="settings_sandbox_aliases">sandbox hesaplama ortamı</string>
     <string name="provider_custom_headers">Özel istek başlıkları</string>
     <string name="provider_custom_headers_hint">Her istekte kullanılan API anahtarını eklemek için değere {{apiKey}} yazın.</string>

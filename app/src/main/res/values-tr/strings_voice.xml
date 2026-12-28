@@ -34,7 +34,7 @@
     <string name="voice_unavailable_system_silent">Telefonun yerleşik konuşma tanıması yanıt vermedi, bu yüzden hiçbir kelime gelmedi. Ayarlar › Model › Sesle giriş\'te bir sağlayıcının konuşma modelini seçin, çalışacaktır.</string>
     <string name="voice_unavailable_system_failed">Telefonun yerleşik konuşma tanıması başlatılamadı. Tekrar deneyin ya da Ayarlar › Model › Sesle giriş\'te başka bir tanıma yöntemi seçin.</string>
     <string name="voice_service_permission_title">Telefonun konuşma tanıması henüz kaydedemiyor</string>
-    <string name="voice_service_permission_body">\“%1$s\” bu telefonda konuşma tanımayı yapan uygulamadır ve ses kaydetmesine izin verilmedi, bu yüzden sizi duyamıyor. Mika\'nın kendi mikrofon izni sorunsuz. Onun izin sayfasını açıp mikrofonu açın, sonra dönüp tekrar konuşmak için basılı tutun. Ayarlar › Model › Sesle giriş\'te başka bir tanıma yöntemi de seçebilirsiniz.</string>
+    <string name="voice_service_permission_body">\“%1$s\” bu telefonda konuşma tanımayı yapan uygulamadır ve ses kaydetmesine izin verilmedi, bu yüzden sizi duyamıyor. Claire\'nın kendi mikrofon izni sorunsuz. Onun izin sayfasını açıp mikrofonu açın, sonra dönüp tekrar konuşmak için basılı tutun. Ayarlar › Model › Sesle giriş\'te başka bir tanıma yöntemi de seçebilirsiniz.</string>
     <string name="voice_service_settings_failed">\“%1$s\” için ayarlar sayfası açılamadı. Sistemin uygulama listesinde bulun ve mikrofonu açın.</string>
     <string name="voice_unavailable_provider_gone">Seçilen konuşma modelinin sağlayıcısı kaldırıldı. Ayarlar › Model › Sesle giriş\'te başka bir tane seçin.</string>
     <string name="voice_unavailable_off">Konuşmadan yazıya kapalı. Ayarlar › Model › Sesle giriş\'te bir tane seçin.</string>
@@ -64,6 +64,6 @@
     <string name="capsule_voice_need_mic">Claire\'da mikrofona izin vermek için dokunun</string>
     <string name="capsule_voice_not_ready">Ses girişi hazır değil · dokunun</string>
     <string name="capsule_voice_service_need_mic">Konuşma tanıma henüz kaydedemiyor · dokunun</string>
-    <string name="capsule_voice_open">Mika\'yı aç</string>
+    <string name="capsule_voice_open">Claire\'yı aç</string>
     <string name="voice_tts_shut_down">%1$s sağlayıcı tarafından kullanımdan kaldırıldı. Sesli okuma artık sistem sesini kullanıyor; isterseniz aşağıdan başka bir model seçin.</string>
 </resources>

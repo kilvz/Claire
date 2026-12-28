@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * Language of the app UI: follow the system, or pick one of the options below. In resources English is the default (`values/`), Simplified Chinese is in `values-zh/`, Traditional Chinese is in `values-b+zh+Hant/`,
- * 维吾尔语按文字分两份:阿拉伯字母在 `values-ug/`、拉丁字母(ULY)在 `values-b+ug+Latn/`,阿拉伯语在 `values-ar/`,其他语言各在 `values-<语言>/`(印尼语沿用安卓的旧代码 `values-in/`)。安卓按语言和文字体系挑资源,
+ * Uyghur is split into two by script: Arabic script in `values-ug/`, Latin script (ULY) in `values-b+ug+Latn/`, Arabic in `values-ar/`, and other languages each in `values-<language>/` (Indonesian keeps Android's legacy code `values-in/`). Android picks resources by language and script,
  * so with "follow system" the system language is shown when it has a translation and English is shown otherwise; if a particular string is missing in a language, that string also falls back to English.
  *
  * From Android 13 on this is managed by the system "app language" (LocaleManager): the system remembers the choice, applies it to the whole process and recreates the UI,
@@ -77,9 +77,9 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
         }
 
         /**
-         * 电话、语音简报等「说话」场景用的语言标签:选定语言时给选定语言的标签;
-         * 跟随系统时直接给系统当前语言(而不是像 [resolved] 那样映射到有界面的那 15 种),
-         * 这样希伯来语等界面没有译文、但模型能说的语言也照说,不再落回英语。
+         * Language tag for "speaking" scenarios such as calls and voice briefings: when a language is chosen, give the chosen language's tag;
+         * when following the system, give the system's current language directly (rather than mapping to the 15 with UI like [resolved] does),
+         * so languages like Hebrew that have no UI translation but that the model can speak are still spoken, instead of falling back to English.
          */
         fun spokenTag(language: AppLanguage, system: Locale = Locale.getDefault()): String =
             if (language != System) language.tag ?: English.tag!!
@@ -90,7 +90,7 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
 
         /**
          * Chinese is split by script: Hant, whether written explicitly or supplied by [likelyScript], means Traditional Chinese, and any other Chinese is Simplified Chinese;
-         * 维吾尔语按文字体系分:写了 Latn 是拉丁维文,别的是阿拉伯维文;
+         * Uyghur is split by script: Latn means Uyghur Latin, anything else is Uyghur Arabic;
          * other languages are matched to one entry by language code (region is ignored), and a language with no match falls back to English. A zh-Hans tag saved by the old "Chinese" option still maps to Simplified Chinese.
          */
         internal fun fromTag(tag: String?, likelyScript: (String) -> String): AppLanguage {
@@ -98,7 +98,7 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             val l = Locale.forLanguageTag(tag)
             val code = modernCode(l.language)
             if (code == "zh") return if (l.script.ifEmpty { likelyScript(tag) } == "Hant") TraditionalChinese else SimplifiedChinese
-            // 维吾尔语只有明写 Latn 才是拉丁字母,别的都是阿拉伯字母
+            // For Uyghur, only an explicit Latn means Latin script; everything else is Arabic script
             if (code == "ug") return if (l.script == "Latn") UyghurLatin else Uyghur
             return entries.firstOrNull { it.tag != null && it.language == code } ?: English
         }

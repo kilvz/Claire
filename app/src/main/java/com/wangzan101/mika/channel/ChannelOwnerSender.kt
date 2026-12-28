@@ -15,8 +15,8 @@ import kotlinx.coroutines.launch
 import java.security.MessageDigest
 
 /**
- * 各渠道主人最近一次发来消息的时间,只用来挑「不指定渠道时发哪个」:最近活跃的已绑定渠道排第一。
- * 记在 SharedPreferences,丢了也只是默认渠道退回登记顺序。
+ * Time each channel owner last sent a message; used only to pick "which channel to send to when none is specified": the most recently active bound channel comes first.
+ * Stored in SharedPreferences; if lost, the default channel just falls back to registration order.
  */
 object ChannelActivity {
     private const val PREFS = "channel_activity"
@@ -31,15 +31,15 @@ object ChannelActivity {
             .mapNotNull { (k, v) -> (v as? Long)?.let { k to it } }.toMap()
 }
 
-/** 机主现在能收消息的渠道目标,按 [lastActive] 由近到远排(没记录的按登记顺序排在后面)。 */
+/** Channel targets the owner can currently receive messages on, sorted by [lastActive] newest first (unrecorded ones follow in registration order). */
 fun RemoteChannels.ownerTargets(lastActive: Map<String, Long>): List<ChannelPeer> =
     all.mapIndexedNotNull { index, entry ->
         runCatching { entry.runtime.ownerDeliveryPeer() }.getOrNull()?.let { Triple(it, lastActive[entry.id] ?: Long.MIN_VALUE, index) }
     }.sortedWith(compareByDescending<Triple<ChannelPeer, Long, Int>> { it.second }.thenBy { it.third }).map { it.first }
 
 /**
- * 机主结果推送的出口:构造时快照可用目标,发送时重读比对——运行中途换绑、停用或线程失效都判
- * 不可用且一次都不发。投递经 [Outbox]:同一运行同一段文本只发一次,结局不明也不自动重发。
+ * Outlet for pushing owner results: snapshot the available targets at construction, re-read and compare on send — rebinding, disabling or thread failure mid-run all count as
+ * unavailable and nothing is sent at all. Delivery goes through [Outbox]: the same run and same text is sent only once, and an unknown outcome is never auto-resent.
  */
 class AndroidChannelOwnerPort internal constructor(
     private val targets: () -> List<ChannelPeer>,
@@ -80,8 +80,8 @@ class AndroidChannelOwnerPort internal constructor(
 }
 
 /**
- * 不经模型的主动推送(定时提醒、通话总结):机主绑定了渠道才发,发到 [preferred](还能发时)或默认渠道;
- * 没绑定什么也不做,本机通知照旧。同一 [key] 只发一次。
+ * Proactive push without the model (scheduled reminders, call summaries): only sent if the owner has a bound channel, to [preferred] (when still usable) or the default channel;
+ * if nothing is bound, do nothing; local notifications stay as before. The same [key] is sent only once.
  */
 fun pushToOwnerChannel(context: Context, key: String, text: String, preferred: ChannelPeer? = null) {
     val app = context.applicationContext as MikaApp

@@ -52,7 +52,7 @@ object IrreversibleDetector {
         "支付" to IrrevAction.pay, "付款" to IrrevAction.pay, "转账" to IrrevAction.pay,
         "删除" to IrrevAction.delete, "撤回" to IrrevAction.delete,
         "下单" to IrrevAction.order, "购买" to IrrevAction.order, "结算" to IrrevAction.order, "结账" to IrrevAction.order,
-        // 收回钱、了结订单的:不花钱,按提交算(对外、收不回,但不是付款)
+        // Getting money back or closing an order: no money spent, counts as submit (outward, irreversible, but not a payment)
         "取消订单" to IrrevAction.submit, "确认收货" to IrrevAction.submit, "退款" to IrrevAction.submit,
         "转发" to IrrevAction.send,
     )
@@ -78,7 +78,7 @@ object IrreversibleDetector {
     /** Equal to the word, or followed only by punctuation (comment(23) and reply 3 are entry points and counters, so they do not count). */
     val PUNCT_WORDS: Map<IrrevAction, List<String>> = linkedMapOf(IrrevAction.send to listOf("评论", "回复"))
 
-    /** 等于词,或前面是「立即」「确认」;屏上有应付金额时算下单,否则算提交(免费的预约、报名不花钱)。 */
+    /** Equal to the word, or preceded by the Chinese for "now"/"confirm"; counts as order when the screen shows an amount due, otherwise submit (free bookings and sign-ups cost nothing). */
     val BOOKING_WORDS = listOf("预约", "报名")
     private val BOOKING_PREFIXES = listOf("", "立即", "确认")
 
@@ -116,8 +116,8 @@ object IrreversibleDetector {
     )
 
     /**
-     * 中文、英文之外的语言:按钮名以词库([UiWords])里这类动作的说法开头、后面不接着字母(和 [ENGLISH] 同一种判法),
-     * 如「Enviar mensaje」「削除」「결제하기」「Удалить чат」。前面的判法各管中文、英文,这一张表管其余语言,靠前的先认。
+     * Languages other than Chinese and English: the button name starts with this action's wording from the word bank ([UiWords]) and is not followed by a letter (same test as [ENGLISH]),
+     * e.g. the Spanish "Enviar mensaje", the Japanese for "delete", the Korean for "pay", the Russian for "delete chat". The earlier tests cover Chinese and English; this table covers the rest, earlier entries win.
      */
     private val FOREIGN: List<Pair<IrrevAction, List<String>>> = listOf(
         IrrevAction.pay to UiWords.beyond(UiWord.PAY),
@@ -125,12 +125,12 @@ object IrreversibleDetector {
         IrrevAction.delete to UiWords.beyond(UiWord.DELETE),
         IrrevAction.send to UiWords.beyond(UiWord.SEND),
     )
-    /** 其余语言里只认完全相等的提交(同 [SUBMIT_WORDS])。 */
+    /** In other languages only an exact-match submit counts (same as [SUBMIT_WORDS]). */
     private val FOREIGN_SUBMIT = UiWords.compact(UiWords.beyond(UiWord.SUBMIT)).toSet()
-    /** 其余语言里「付款」的叫法:屏上有金额时说明是付款面板(同 [PAY_SHEET_ENGLISH])。 */
+    /** The word for "payment" in other languages: with an amount on screen it means a payment sheet (same as [PAY_SHEET_ENGLISH]). */
     private val FOREIGN_PAYMENT = UiWords.beyond(UiWord.PAYMENT)
 
-    /** 弹窗、底部面板上的通用确认(各语言的确认、确定、OK,中文另加「完成」):同一屏上有强词或金额时才算。 */
+    /** Generic confirm on dialogs and bottom sheets (confirm/OK in each language, plus the Chinese word for "done"): only counts when the same screen has a strong word or an amount. */
     val GENERIC = (UiWords.compact(UiWords.of(UiWord.CONFIRM)) + UiWords.of(UiWord.DONE, "zh")).distinct()
     private val AMOUNT = CurrencyMarks.AMOUNT
     /** An amount labeled with one of these is a total and counts as context whether or not it is inside a scrollable area. */
@@ -140,9 +140,9 @@ object IrreversibleDetector {
     /** These words are also common on ordinary pages (account balance, login password): they only count as a payment sheet when they are in the bottom half and that area also has a confirm/pay-style button. */
     val WEAK_PAY_SHEET_WORDS = listOf("余额", "密码", "指纹", "零钱")
     /**
-     * 介绍付款方式的字样(商品页、规格面板上常见),不是付款动作,先去掉再判。
-     * 「分期付款」「分期支付」整个去掉(只去「分期」会剩下「付款」);搜索结果、商品卡上的销量
-     * 「全网5000+人付款」「1万+人付款」「200人已购」也是介绍,不是按钮。
+     * Wording that describes payment methods (common on product pages and spec sheets), not a payment action: strip it before testing.
+     * The Chinese terms for "installment payment" are removed whole (removing only the word for "installment" would leave "payment"); sales counts on search results and product cards
+     * like "5000+ people across the site paid", "10,000+ people paid", "200 people have bought" are also descriptions, not buttons.
      */
     private val PAYMENT_ADS = Regex(
         "支持[^\\s，,。]{0,8}?(?:付款|支付)|货到付款|先用后付|花呗|分期(?:付款|支付)?|付款方式说明|" +
@@ -154,7 +154,7 @@ object IrreversibleDetector {
     private const val BOTTOM_REGION = 500
     private val PAY_SHEET_ENGLISH = Regex("(?<![A-Za-z0-9_])(pay|payment|checkout total)(?![A-Za-z0-9_])", RegexOption.IGNORE_CASE)
 
-    /** 先从名字里去掉,再判强词:付款方式的选项不是付款动作;规格面板上「现货购买」「预售购买」是选发货方式,不是下单。 */
+    /** Stripped from the name before testing strong words: payment-method options are not payment actions; on spec sheets the Chinese for "buy in stock"/"buy as pre-sale" pick a shipping method, not an order. */
     val EXCLUDED = listOf("支付宝", "支付方式", "支付设置", "现货购买", "预售购买")
 
     /** A financial term immediately followed by a complete job title, up to a word boundary: "payment product manager" is not a payment, while "pay the engineer's salary" still counts as a payment. */
@@ -384,7 +384,7 @@ object IrreversibleDetector {
         for ((action, words) in PUNCT_WORDS) for (w in words) {
             if (n.startsWith(w) && n.drop(w.length).none { it.isLetterOrDigit() }) return action
         }
-        // 预约、报名:屏上有应付金额才是下单(要付钱),免费的按提交算
+        // Booking, registration: only an order if the screen shows an amount payable (money to pay); free ones count as submit
         if (BOOKING_WORDS.any { w -> BOOKING_PREFIXES.any { n == it + w } }) {
             return if (screen != null && hasPayableAmount(screen)) IrrevAction.order else IrrevAction.submit
         }
@@ -397,13 +397,13 @@ object IrreversibleDetector {
         return null
     }
 
-    /** 其余语言的按钮名([folded] 已过 [UiText.fold]):去掉开头的标点(「¿Eliminar…?」)后按 [FOREIGN] 认。 */
+    /** Button names in other languages ([folded] has been through [UiText.fold]): strip leading punctuation ("¿Eliminar…?") then match against [FOREIGN]. */
     private fun foreign(folded: String): IrrevAction? {
         val t = folded.trimStart { !it.isLetterOrDigit() }
         return FOREIGN.firstOrNull { (_, words) -> UiWords.leading(t, words) != null }?.first
     }
 
-    /** 同屏上下文里的强词:中文按 [strong],其余语言按 [FOREIGN] 里付款、下单、删除的说法(发送类不算,同中文)。 */
+    /** Strong words in on-screen context: Chinese via [strong], other languages via the pay, order, delete wording in [FOREIGN] (send-type excluded, same as Chinese). */
     private fun strongOnScreen(name: String): IrrevAction? =
         strong(name) ?: foreign(UiText.fold(name))?.takeIf { it != IrrevAction.send }
 
@@ -456,11 +456,11 @@ object IrreversibleDetector {
     }
 
     /**
-     * 同屏(弹窗、底部面板)的上下文:有取消订单、退款一类就是它(不花钱的那一步的确认框);有付款词就是付款;
-     * 否则按第一个非下单类强词(如删除确认框);
-     * 有金额且同屏有付款方式、收银台、验密一类字样(或任意长度的一段里有支付/付款)也是付款;
-     * 再否则有下单词或金额,按下单(下单的同意要和屏上金额对得上,见 [ConfirmationGate]);都没有就不是。
-     * 金额:合计一类总算;别的金额在可滚动区里、而被点的元素不在那个区里时不算(筛选面板的价格档、商品列表)。
+     * On-screen (dialog, bottom sheet) context: cancel order, refund and the like mean that action (the confirmation box for the step that costs nothing); a payment word means pay;
+     * otherwise the first non-order strong word (e.g. a delete confirmation box);
+     * an amount plus on-screen wording like payment method, checkout, password verification (or the Chinese words for "pay"/"payment" in a run of any length) is also pay;
+     * failing that, an order word or an amount means order (the order's agreement must match the on-screen amount, see [ConfirmationGate]); none of these means no action.
+     * Amounts: totals always count; other amounts inside a scrollable area don't count when the tapped element is outside that area (price tiers in a filter panel, product lists).
      */
     private fun contextAction(screen: ScreenSnapshot, hit: UiElement?): IrrevAction? {
         val found = screen.elements.mapNotNull { strongOnScreen(it.name) }
@@ -653,7 +653,7 @@ object IrreversibleDetector {
         }
     }
 
-    /** 按钮上是发送一类的字(发送、发布、发表、send,和其余语言里的同一类说法)。 */
+    /** Button text is a send-type word (send, publish, post, and equivalents in other languages). */
     private fun sendLike(name: String): Boolean {
         val folded = UiText.fold(name)
         val n = folded.filterNot(Char::isWhitespace)

@@ -36,7 +36,7 @@
     <string name="wechat_rebind">Link again</string>
     <string name="wechat_unbind">Unlink</string>
     <string name="wechat_unbind_title">Unlink WeChat?</string>
-    <string name="wechat_unbind_body">Mika will stop receiving new WeChat messages and remove the saved binding from this phone.</string>
+    <string name="wechat_unbind_body">Claire will stop receiving new WeChat messages and remove the saved binding from this phone.</string>
     <string name="wechat_capabilities">First version</string>
     <string name="wechat_capability_text">Private text, images and real tasks</string>
     <string name="wechat_capability_replies">Claire questions, results &amp; notices</string>
@@ -46,5 +46,5 @@
     <string name="wechat_phone_only">Phone</string>
     <string name="wechat_later">Later</string>
     <string name="wechat_footer">Claire has no relay server, but an internet connection is required. Messages still pass through WeChat; cloud models use the existing network settings. Bot credentials are encrypted with Android Keystore and stored only on this phone.</string>
-    <string name="wechat_image_receive_failed">Mika could not receive the images, so this message was not passed to a task. Check the connection and resend up to 10 images, at most 10 MiB each.</string>
+    <string name="wechat_image_receive_failed">Claire could not receive the images, so this message was not passed to a task. Check the connection and resend up to 10 images, at most 10 MiB each.</string>
 </resources>

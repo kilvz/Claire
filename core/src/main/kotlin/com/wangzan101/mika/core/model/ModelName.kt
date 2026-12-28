@@ -3,18 +3,18 @@ package com.wangzan101.mika.core.model
 import java.lang.Character.UnicodeScript
 
 /**
- * 模型给的名字(对话标题、派出去的任务名、个人助手的任务名……)都过这一关:不像名字就不收,绝不截一段凑数。
+ * Every name the model gives (conversation titles, dispatched task names, personal assistant task names...) goes through this gate: if it doesn't look like a name, reject it; never truncate a piece to make do.
  *
- * 模型偶尔不起名字,而是回答、解释或拒绝那句话(「抱歉，我无法直接打开您设备上的设置……」);把这种回复截到上限存下,
- * 名字就成了半句回答,还一直挂在列表、卡片上。所以:取第一行有字的,去掉两头的引号、「标题:」前缀和结尾标点,
- * 超过上限的不收(名字不会这么长,长成这样说明它没在起名字)。不收时由调用方退回:起标题换下一个模型、都不行就不记
- * (界面用第一句话);任务名退回用户的原话。
+ * Sometimes the model doesn't name anything but answers, explains or refuses ("Sorry, I can't directly open Settings on your device..."); storing such a reply truncated to the limit
+ * turns the name into half a reply, stuck on lists and cards forever. So: take the first non-empty line, strip quotes at both ends, the "Title:" prefix and trailing punctuation,
+ * reject anything over the limit (a name isn't this long; this long means it isn't naming). On rejection the caller falls back: for titles try the next model, if none work don't record it
+ * (the UI uses the first sentence); task names fall back to the user's own words.
  */
 object ModelName {
-    /** 对话标题:中日韩文 16 字,其余 40 字符(含任何中日韩文字就按 16)。 */
+    /** Conversation title: 16 chars for CJK, 40 characters otherwise (any CJK text counts as 16). */
     val Title = Limit(16, 40)
 
-    /** 派出去的一件事的名字:卡片、汇报上一行放得下。 */
+    /** Name of a dispatched task: fits on one line of a card or report. */
     val Task = Limit(24, 60)
 
     data class Limit(val cjk: Int, val alphabetic: Int) {
@@ -25,7 +25,7 @@ object ModelName {
     private val WRAP = "\"'“”‘’「」『』《》`*#".toSet()
     private val TAIL = "。.!！?？,，;；:：、 ".toSet()
 
-    /** 收下 [raw] 当名字;空的、超过 [limit] 的为 null。 */
+    /** Accept [raw] as a name; null if empty or over [limit]. */
     fun accept(raw: String?, limit: Limit): String? {
         var t = raw?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() } ?: return null
         t = t.replace(PREFIX, "")
@@ -34,7 +34,7 @@ object ModelName {
         return t
     }
 
-    /** 按码点认文字体系,含兼容汉字和基本多文种平面以外的汉字。 */
+    /** Detect script by code point, including compatibility ideographs and ideographs beyond the BMP. */
     private fun hasCjk(text: String): Boolean {
         var index = 0
         while (index < text.length) {

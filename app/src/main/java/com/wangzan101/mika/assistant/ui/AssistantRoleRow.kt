@@ -26,7 +26,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import kotlinx.coroutines.launch
 
 /**
- *In the "Set as Default Digital Assistant" group in the settings: Mika is the default digital assistant at this moment (recheck when you return to the page), click to go to the system;
+ *In the "Set as Default Digital Assistant" group in the settings: Claire is the default digital assistant at this moment (recheck when you return to the page), click to go to the system;
  * When the built-in assistant is connected and has not been set up yet, there is an extra line "Use the built-in assistant to set up with one click.」。
  */
 @Composable

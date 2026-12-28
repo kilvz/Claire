@@ -12,7 +12,7 @@ import com.wangzan101.mika.core.screen.words.UiWords
  * recognized by wording only, not per site or app.
  */
 object LimitNotice {
-    /** 比对时两边都过 [UiText.compact](去空白、不分大小写、繁简和全半角不分);中英文之外的说法在词库里。 */
+    /** Both sides are compared via [UiText.compact] (whitespace removed, case-insensitive, traditional/simplified and full/half-width treated alike); phrasings beyond Chinese and English live in the word list. */
     val WORDS = listOf(
         "次数已用完", "次数用完", "机会已用完", "额度已用完", "已达上限", "已达到上限", "达到上限", "超过上限", "超出上限",
         "明天再来", "明日再来", "明天再试", "明日再试", "操作过于频繁", "操作太频繁", "操作频繁", "请求过于频繁", "访问过于频繁",

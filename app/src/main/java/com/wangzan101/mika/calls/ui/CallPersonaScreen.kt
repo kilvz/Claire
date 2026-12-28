@@ -54,11 +54,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /*
- * 通话人设:总开关和两个说话方式开关、怎么称呼你、人设卡(选一张在用)、机主资料(逐项开关)。
- * 人设和资料只用于中文电话;卡和资料项的内容是给模型的中文提示词材料,界面文字走字符串资源。
+ * Call persona: master switch and two speaking-style switches, how to address you, persona cards (pick one in use), owner profile (per-item switches).
+ * Persona and profile are only used for Chinese calls; card and profile item contents are Chinese prompt material for the model, UI text uses string resources.
  */
 
-/** AI 电话接听页入口行的摘要:没用人设时写「不用人设」,用着时写在用的卡名。 */
+/** Summary for the AI call answering page entry row: shows "No persona" when no persona is used, otherwise the name of the card in use. */
 @Composable
 internal fun personaSummary(cfg: CallPersonaConfig): String =
     if (cfg.enabled) cfg.card.name else stringResource(R.string.call_persona_none)
@@ -86,7 +86,7 @@ internal fun CallPersonaScreen(store: CallPersonaStore, onBack: () -> Unit) {
         }
     }
 
-    /** 存一次;成功时 [done] 关掉对应的弹窗,失败时页面上提示。 */
+    /** Save once; on success [done] closes the matching dialog, on failure show a hint on the page. */
     fun run(done: () -> Unit = {}, action: () -> Unit) {
         saving = true
         error = null
@@ -112,7 +112,7 @@ internal fun CallPersonaScreen(store: CallPersonaStore, onBack: () -> Unit) {
                 modifier = Modifier.testTag("call-persona-owner-name")) { RowChevron() }
         }
 
-        // 选一张就是用它;第一张「不用人设」就是不按人设说话。改、删卡在每行右边
+        // Picking a card uses it; the first one, "No persona", means speaking without a persona. Edit and delete are on the right of each row
         GroupLabel(stringResource(R.string.call_persona_cards))
         GroupCard(Modifier.testTag("call-persona-cards"), note = stringResource(R.string.call_persona_honest)) {
             RadioRow(stringResource(R.string.call_persona_none), selected = !cfg.enabled, first = true, enabled = editable,

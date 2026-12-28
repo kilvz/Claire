@@ -50,11 +50,11 @@
     <string name="loading">불러오는 중</string>
     <string name="clear">지우기</string>
     <string name="net_proxy">네트워크 프록시</string>
-    <string name="net_proxy_hint">Mika의 모델 호출(대화, 모델 목록, 계정 로그인), 앱 안에서의 업데이트 다운로드, 내장 브라우저, 그리고 ‘런타임’의 명령(그곳에서 네트워크 접속이 켜져 있을 때)에 사용돼요. 이 휴대전화나 로컬 네트워크의 주소(localhost, 192.168.x.x, 10.x.x.x, .local로 끝나는 이름)는 항상 직접 연결하므로 로컬 모델도 그대로 쓸 수 있어요. user:password@를 포함할 수 있으며, 이 휴대전화에 암호화되어 저장돼요. 비워 두면 직접 연결해요.</string>
+    <string name="net_proxy_hint">Claire의 모델 호출(대화, 모델 목록, 계정 로그인), 앱 안에서의 업데이트 다운로드, 내장 브라우저, 그리고 ‘런타임’의 명령(그곳에서 네트워크 접속이 켜져 있을 때)에 사용돼요. 이 휴대전화나 로컬 네트워크의 주소(localhost, 192.168.x.x, 10.x.x.x, .local로 끝나는 이름)는 항상 직접 연결하므로 로컬 모델도 그대로 쓸 수 있어요. user:password@를 포함할 수 있으며, 이 휴대전화에 암호화되어 저장돼요. 비워 두면 직접 연결해요.</string>
     <string name="net_proxy_summary">모델 요청, 업데이트, 내장 브라우저, 파일 환경 명령이 이 프록시를 사용합니다.</string>
     <string name="details">자세히</string>
     <string name="net_proxy_invalid">http://host:port 형식으로 입력하세요(socks5, socks5h, https도 가능). 호스트 앞에 user:password@를 붙일 수도 있어요.</string>
-    <string name="net_proxy_container_only">https:// 프록시는 ‘런타임’의 명령에만 쓰이고, Mika 자체 연결은 계속 직접 연결해요. 모두 프록시를 거치게 하려면 http:// 또는 socks5://를 쓰세요.</string>
+    <string name="net_proxy_container_only">https:// 프록시는 ‘런타임’의 명령에만 쓰이고, Claire 자체 연결은 계속 직접 연결해요. 모두 프록시를 거치게 하려면 http:// 또는 socks5://를 쓰세요.</string>
     <string name="net_proxy_browser_unsupported">이 휴대전화의 WebView는 앱별 프록시를 지원하지 않아 내장 브라우저는 직접 연결해요.</string>
     <string name="net_proxy_browser_socks_auth">내장 브라우저는 사용자 이름과 비밀번호가 필요한 SOCKS 프록시를 쓸 수 없어 직접 연결해요.</string>
     <string name="net_proxy_unreachable">네트워크 프록시에 연결할 수 없거나 프록시가 요청을 전달하지 않았어요. 프록시가 켜져 있는지, 설정 › 고급 › 네트워크 프록시의 주소가 맞는지 확인하세요.</string>
@@ -122,8 +122,8 @@
     <string name="mcp_servers_signing_in">브라우저 로그인을 기다리는 중…</string>
     <string name="mcp_servers_sign_in_ok">로그인했습니다. 저장 및 테스트로 도구를 확인하세요.</string>
     <string name="mcp_servers_sign_in_failed">로그인 실패: %1$s</string>
-    <string name="mcp_oauth_page_ok">로그인했습니다. Mika로 돌아가도 됩니다.</string>
-    <string name="mcp_oauth_page_failed">로그인에 실패했습니다. Mika로 돌아가 다시 시도하세요.</string>
+    <string name="mcp_oauth_page_ok">로그인했습니다. Claire로 돌아가도 됩니다.</string>
+    <string name="mcp_oauth_page_failed">로그인에 실패했습니다. Claire로 돌아가 다시 시도하세요.</string>
     <string name="mcp_servers_run_failed">MCP 서버에 연결하지 못했습니다: %1$s</string>
     <string name="mcp_servers_status_ok">사용 가능 · 도구 %1$d개</string>
     <string name="mcp_servers_status_fail">연결 실패: %1$s</string>
@@ -203,7 +203,7 @@
     <string name="mcp_servers_added">추가됨 · %1$d</string>
     <string name="mcp_catalog_section">서비스 목록 · %1$d</string>
     <string name="mcp_catalog_added">추가됨</string>
-    <string name="settings_sandbox_sub">Mika가 파일을 처리하고 스크립트를 실행하는 곳</string>
+    <string name="settings_sandbox_sub">Claire가 파일을 처리하고 스크립트를 실행하는 곳</string>
     <string name="settings_sandbox_aliases">샌드박스 계산 환경</string>
     <string name="provider_custom_headers">사용자 지정 요청 헤더</string>
     <string name="provider_custom_headers_hint">값에 {{apiKey}}를 입력하면 요청마다 사용하는 API 키로 바뀝니다.</string>

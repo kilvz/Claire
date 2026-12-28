@@ -5,7 +5,7 @@ import okhttp3.OkHttpClient
 /**
  *The connection information required to build a video model: address, key, model name, and request header are all taken from the service provider selected by the user.。
  *The key is only placed here and handed over to the adapter. No logs or error text are entered.。
- * [nextKey] 不为 null 时适配器每次请求现取密钥池里的一把;[keyLedger] 是这把密钥被上游拒绝(429/401/403)或用成功时的记账。
+ * When [nextKey] is non-null the adapter fetches a key from the key pool on each request; [keyLedger] records when that key is rejected by upstream (429/401/403) or used successfully.
  */
 class VideoEndpoint(
     val baseUrl: String,
@@ -31,10 +31,10 @@ interface VideoBackend {
     /** Example for the model field on the settings page (a model ID from the official documentation). */
     val modelHint: String
 
-    /** 视频模型页直接列出来选的模型(官方文档里的模型 ID);列表外的用户可以手填。 */
+    /** Models listed directly for selection on the video model page (model IDs from the official docs); users can type in ones outside the list. */
     val models: List<String> get() = listOf(modelHint)
 
-    /** 只做视频、没有聊天接口的那几家(如可灵)的官方地址:视频页里单独接它时用;其余为 null。 */
+    /** Official address for providers that only do video and have no chat API (e.g. Kling): used when connecting to it separately on the video page; null for the rest. */
     val defaultBaseUrl: String? get() = null
 
     /** Whether this provider Base URL speaks this protocol. Only addresses stated in the official documentation are recognized; custom addresses and relays are never recognized. */

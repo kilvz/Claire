@@ -3,8 +3,8 @@
 Claire follows the same versioning scheme as Kai-custom: `a.b.c` with a
 recorded base version.
 
-- **Claire version:** 2.13.0 (versionCode 87)
-- **Base version:** upstream Mika, merged through commit `e45d4b0fb`
+- **Claire version:** 3.0.0 (versionCode 88)
+- **Base version:** upstream Mika, merged through commit `e128399ef` (26 December 2026)
 - **Package:** `com.kilv.claire` since 1.1.0 — installs alongside Mika
   (1.0.0 was still `com.wangzan101.mika` and could not install next
   to it).
@@ -19,6 +19,7 @@ recorded base version.
 
 ## Releases
 
+- 3.0.0: ported the latest upstream work (through 26 December 2026). ChatGPT Skydive live control opens from the chat menu so your own ChatGPT account can operate a live virtual screen in real time; in-app voice calls also work on Google Gemini Live. Read aloud plays or stops single messages, stops from the notification shade and can follow each conversation. Read-only tools marked parallel-safe run together in one round and the compatibility self-check runs independent checks in parallel. On Android 13+ Claire types through the native accessibility InputMethod channel with read-back, treats full-width and half-width text as one and retypes a wrong result. Providers gain encrypted custom HTTP headers with an {{apiKey}} placeholder, image and video models can be picked from an existing model list, OpenCode Go uses the documented /inference path, and new presets cover Vercel AI Gateway, Token Harbor, OpenCode Zen, Cerebras, Together AI, Fireworks AI, DeepInfra, Nebius Token Factory, SambaNova, Cohere, Hyperbolic, Chutes, Requesty, NVIDIA NIM, Z.ai, Moonshot AI, MiniMax International and Baseten (OrcaRouter kept). Calls follow the app language end to end, replies get quote annotations, the autonomy switch is back on by default, accessibility stays off once turned off by the user, and the whole tree is English-only with 15 UI languages (Uyghur added).
 - 1.0.0: first release (OrcaRouter, English by default).
 - 1.1.0: own applicationId `com.kilv.claire` + app label Claire, so
   it installs alongside Mika instead of conflicting with it.

@@ -57,7 +57,7 @@ internal fun Notification.Builder.alertQuietly(): Notification.Builder =
 private const val QUIET_GROUP = "com.wangzan101.mika.quiet"
 
 /**
- * 前台服务:在 Agent 虚拟屏上跑任务,单个任务的状态与执行在 [TaskRun],运行中的任务登记在 [TaskCenter]。
+ * Front desk service: runs tasks on the Agent virtual screen; a single task's state and execution live in [TaskRun], and running tasks are registered in [TaskCenter].
  * Tasks from different conversations can run at the same time; the total cap is in [TaskCapacity], and the excess queues (wherever they come from, none is lost);
  * the number of tasks using the phone at the same time is limited by phone seats ([TaskCenter.seats], seat count in [ParallelCapability]), each taking a virtual screen.
  * Each task has its own set of notifications (IDs and button request codes are separated by [TaskRun.slot], and the buttons carry the conversation ID),
@@ -101,14 +101,14 @@ class TaskService : Service() {
     /** The screen-on wake lock shared by several tasks. */
     internal val wakeLock by lazy { SharedWakeLock(ScreenWakeLock(this)) }
     /** CPU lock shared by several tasks (and workflow steps being dispatched): keeps running with the screen off and in Doze; each holds its own share, see [KeepAwake]. */
-    internal val cpuWake by lazy { SharedWakeLock(CpuWakeLock(this, "Mika:run")) }
+    internal val cpuWake by lazy { SharedWakeLock(CpuWakeLock(this, "Claire:run")) }
 
     internal fun reservePackage(pkg: String, runKey: String, stillUsed: () -> Boolean) = center.reserve(pkg, runKey, stillUsed)
     internal fun packageFree(pkg: String, runKey: String, stillUsed: () -> Boolean) = center.appFree(pkg, runKey, stillUsed)
     internal suspend fun awaitPackage(pkg: String, runKey: String, timeoutMs: Long, free: suspend () -> Boolean) =
         center.awaitApp(pkg, runKey, timeoutMs, free)
 
-    /** [source] 是机主的渠道对话时提问发到那里(确认类提问写明回「1」同意);没有时在手机上问。 */
+    /** When [source] is the owner's channel conversation, questions go there (confirmation questions say to reply "1" to agree); otherwise ask on the phone. */
     internal fun interaction(threadId: String, source: ChannelPeer? = null, runKey: String? = null): ChannelInteraction {
         val peer = source ?: ChannelPeer(LocalChannel.ID, "phone-owner", threadId)
         return ChannelInteraction(outbox, channelFor(peer), peer, runKey, remote = source != null,
@@ -176,7 +176,7 @@ class TaskService : Service() {
                 if (thread != null && text.isNotBlank()) queueFollowUp(thread, text, id, source)
             }
             ACTION_DRAIN_FOLLOWUPS -> drainReady(intent.getStringExtra(EXTRA_CONVERSATION))
-            // 开跑的任务当场拿上自己那份 CPU 锁([launch]);排队的也到此为止:派发时撑着的那把都可以放开
+            // Tasks that start running take their own CPU lock on the spot ([launch]); queued ones stop here too: the lock held at dispatch can be released
             ACTION_START_TRIGGER -> try {
                 begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
                     provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended),
@@ -229,7 +229,7 @@ class TaskService : Service() {
                     ACTION_APPROVE_TASK -> ConfirmChoice.Task
                     else -> ConfirmChoice.Deny
                 }
-                // 通知按钮由 SystemUI 直接派发,不经过应用内卡片的 confirm。
+                // Notification buttons are dispatched directly by SystemUI, bypassing the in-app card's confirm.
                 if (!SelfInputWindow.main.blocksConfirmation()) run?.confirm(choice, key)
             }
         }
@@ -260,10 +260,10 @@ class TaskService : Service() {
         keeper.close(KeptPageClose.AppExit)
         getSystemService(NotificationManager::class.java).cancel(ID_KEPT)
         if (center.runs().isNotEmpty()) {
-            // 这些任务等不到回答了:它们等用户时发的「需要你」通知一并撤掉
+            // These tasks will never get an answer: also cancel the "needs you" notifications they posted while waiting for the user
             clearStaleAttention(this)
             // After marking as interrupted, settle on the spot (trigger windows, re-delivery, notifications, writing into the conversation): the process is still alive, so do not wait for the next launch; use the app-level scope so it finishes even after the service is gone
-            // 还在排队、没开始的定时运行不标中断(见 RunStore.interruptUnfinished),下面 recoverAfterServiceStop 按排队重派或交代「未能启动」
+            // Scheduled runs still queued and not started are not marked interrupted (see RunStore.interruptUnfinished); recoverAfterServiceStop below re-dispatches them as queued or reports "failed to start"
             center.store.interruptUnfinished()
             val app = application as com.wangzan101.mika.MikaApp
             center.runs().forEach { r -> r.mcpExternalId?.let { app.remoteTasks.ended(it, TaskState.Failed(tr(R.string.task_interrupted), FailKind.Interrupted), r.steers.value, r.runId.value, r.sharedFiles.value) } }
@@ -290,9 +290,9 @@ class TaskService : Service() {
         }
 
         /**
-         * 进程或任务服务没了之后,把任务等用户时发的「需要你」通知撤掉:任务已经不在,通知上的「回复」「同意」等按钮点了没有反应,
-         * 留着会让人以为任务还在等自己。正常收尾时由任务自己撤(见运行结束时撤 `ID_ATTENTION` 的那一段),进程被杀就轮不到它。
-         * 同一频道上没按钮的不动:回锁提醒和「请手动解锁」的提示要一直留到用户处理。
+         * After the process or task service is gone, cancel the "needs you" notifications tasks posted while waiting for the user: the task is gone, so the "Reply", "Approve" and other buttons do nothing,
+         * and leaving them makes people think the task is still waiting for them. On normal shutdown the task cancels them itself (see the part that cancels `ID_ATTENTION` when a run ends); if the process is killed it never gets the chance.
+         * Notifications on the same channel without buttons are left alone: the re-lock reminder and the "please unlock manually" prompt must stay until the user handles them.
          */
         internal fun clearStaleAttention(context: Context) = runCatching {
             val nm = context.getSystemService(NotificationManager::class.java)
@@ -301,9 +301,9 @@ class TaskService : Service() {
         }
 
         /**
-         * 这条通知是不是任务等用户时发的「需要你」通知:按频道和按钮认,不按编号(各任务的编号不同,见 [SLOT_STRIDE])。
-         * **约定**:[CHANNEL_ATTENTION] 上带按钮的通知都属于某个在等用户的运行,进程重启(做运行善后时,见 [RunRecovery.recover])
-         * 或任务服务销毁时都被当成残留撤掉。要在这个频道上发跨进程也该留着的带按钮通知,得换频道或改这里的判断。
+         * Whether this notification is a "needs you" notification posted while a task waits for the user: identified by channel and buttons, not by id (ids differ per task, see [SLOT_STRIDE]).
+         * **Convention**: notifications with buttons on [CHANNEL_ATTENTION] all belong to a run waiting for the user; on process restart (during run cleanup, see [RunRecovery.recover])
+         * or when the task service is destroyed they are all cancelled as leftovers. To post a button notification on this channel that should survive across processes, use another channel or change this check.
          */
         internal fun staleAttention(channel: String?, hasActions: Boolean) = channel == CHANNEL_ATTENTION && hasActions
 
@@ -337,7 +337,7 @@ class TaskService : Service() {
                     .setAutoCancel(true)
                     .build())
                 is Delivery.Notice -> nm.notify(nextResultId(), Notification.Builder(context, CHANNEL_RESULT)
-                    .setSmallIcon(R.drawable.ic_notification).setContentTitle("Mika")
+                    .setSmallIcon(R.drawable.ic_notification).setContentTitle("Claire")
                     .setContentText(delivery.text).setContentIntent(openApp(context, delivery.threadId)).setAutoCancel(true)
                     .build())
                 is Delivery.Ask, is Delivery.Progress, is Delivery.Image -> {}
@@ -368,7 +368,7 @@ class TaskService : Service() {
         const val EXTRA_WAIT_KEY = "com.wangzan101.mika.task.WAIT_KEY"
         const val ACTION_ANSWER = "com.wangzan101.mika.task.ANSWER"
         const val ACTION_APPROVE = "com.wangzan101.mika.task.APPROVE"
-        /** 这次任务内同类都同意(只有能这样选的确认才有这个按钮,见 [TaskState.WaitingConfirmation.taskWide])。 */
+        /** Approve all of this kind within this task (only confirmations that can be chosen this way have this button, see [TaskState.WaitingConfirmation.taskWide]). */
         const val ACTION_APPROVE_TASK = "com.wangzan101.mika.task.APPROVE_TASK"
         /** Closes the page left in the background after the task ends (a button on the notification). */
         const val ACTION_CLOSE_KEPT_PAGE = "com.wangzan101.mika.task.CLOSE_KEPT_PAGE"
@@ -392,7 +392,7 @@ class TaskService : Service() {
         internal const val EXTRA_ATTENDANCE = "attendance"
         internal const val EXTRA_CHANNEL_ID = "channel_id"
         internal const val EXTRA_PEER_ID = "peer_id"
-        /** 群里那一轮的群 id(见 ChannelPeer.group);私聊不带。 */
+        /** The group id of that turn in the group (see ChannelPeer.group); not included for private chats. */
         internal const val EXTRA_PEER_GROUP = "peer_group"
         internal const val EXTRA_PEER_REPLY_REFERENCE = "peer_reply_reference"
         internal const val EXTRA_TRIGGER_CHANNEL_THREAD = "trigger_channel_thread"
@@ -446,7 +446,7 @@ class TaskService : Service() {
 
         /**
          *Start a task; queue when other conversations are busy. If messageId is not empty, it will be processed as an interrupt.。
-         *[goal] is the user's original words; [brief] is the supplementary explanation attached when the front desk dispatches tasks. Mika's explanation is used in the task context and should not be used as the user's original words.。
+         *[goal] is the user's original words; [brief] is the supplementary explanation attached when the front desk dispatches tasks. Claire's explanation is used in the task context and should not be used as the user's original words.。
          *The incoming words are not marked with the value of the mini-application page (the words pasted, shared, voice, and transferred from the front desk happen to have these two invisible characters and cannot be regarded as values filled in on the page);
          *Only the activity of the small application page ([startFromPage]) comes in with the tag。
          */
@@ -526,7 +526,7 @@ class TaskService : Service() {
                         }
                         if (miniappId != null) putExtra(EXTRA_MINIAPP, miniappId)
                         if (miniappId != null && miniappFeed != null) putExtra(EXTRA_MINIAPP_FEED, miniappFeed)
-                        // 条件检查那一轮不带渠道:只读检查,不该往渠道发;动作那一轮才发回建计划的渠道
+                        // The condition-check turn carries no channel: it is a read-only check and should not send to the channel; only the action turn sends back to the channel that created the plan
                         if (channelPeer != null && !checking) putExtra(EXTRA_CHANNEL_ID, channelPeer.channelId)
                             .putExtra(EXTRA_PEER_ID, channelPeer.peerId).putExtra(EXTRA_TRIGGER_CHANNEL_THREAD, channelPeer.threadId)
                             .putExtra(EXTRA_PEER_GROUP, channelPeer.group)
@@ -608,7 +608,7 @@ class TaskService : Service() {
         /** Approves the request numbered [key] ([ConfirmationNotifier.requestKey]); it does not count if a different request has already replaced it. */
         fun approve(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE, key, runKey)
 
-        /** 同意编号为 [key] 的那次申报,并且这次任务内同类的不再问。 */
+        /** Approves the request numbered [key], and stops asking again for the same kind within this task. */
         fun approveForTask(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE_TASK, key, runKey)
 
         /** Decline: the Agent stops trying this operation, reports the current situation and ends. */
@@ -654,7 +654,7 @@ class TaskService : Service() {
 
         /** Title and body for notifications; [appLabel] turns a package name into an app name. */
         internal fun describe(state: TaskState, appLabel: (String) -> String = { it }): Pair<String, String> = when (state) {
-            TaskState.Idle -> "Mika" to ""
+            TaskState.Idle -> "Claire" to ""
             is TaskState.Running -> tr(R.string.task_running) to (state.progress?.let(StatusCopy::progress) ?: when {
                 state.step == 0 -> state.note
                 else -> tr(R.string.task_step_note, state.step, state.note).trimEnd(':', ' ')

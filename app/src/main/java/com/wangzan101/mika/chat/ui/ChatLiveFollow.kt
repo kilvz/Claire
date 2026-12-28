@@ -247,7 +247,7 @@ internal class ChatLiveFollow(private val vm: ChatViewModel, private val session
 
     /**
      * The stored version of this conversation changed (a turn was saved from elsewhere, or one was edited): re-lay out the screen from the stored copy. Turns that were followed here are matched by run id
-     * (没有编号的按原话),用这里的那份(带步骤和用时),不重复;没存进去的文字回复按发言时刻插回去,正在跟的任务留在最后。
+     * (unnumbered ones matched by their text), use the copy from here (with steps and elapsed time), no duplicates; text replies that were not saved are inserted back at the time they were spoken, and the task being followed stays last.
      */
     fun syncSaved(conversationId: String) = syncSaved(conversationId, session.saved(conversationId))
 

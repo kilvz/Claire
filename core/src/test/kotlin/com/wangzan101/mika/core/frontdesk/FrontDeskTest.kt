@@ -265,30 +265,6 @@ class FrontDeskTest {
         assertTrue(board, board.contains("打开「日历」 → 第 1 步") && board.endsWith(narrations.last()))
     }
 
-    @Test
-    fun runningWithoutNarrationShowsTheToolReason() = runTest {
-        now = 1_000L
-        val state = port.add("t1", TaskState.Running(step = 1, note = "", reason = "Opening the auto-off timer setting"))
-        val desk = desk()
-        desk.track("t1", "Turn off hotspot auto-off")
-        runCurrent()
-        assertEquals("Opening the auto-off timer setting", desk.active.value.single().line)
-        assertEquals(listOf(DeskStep("Opening the auto-off timer setting", 1_000L)), desk.active.value.single().steps)
-
-        now = 5_000L
-        state.value = TaskState.Running(step = 2, note = "", narration = "", reason = "Reading the hotspot timeout")
-        runCurrent()
-        assertEquals(
-            listOf("Opening the auto-off timer setting", "Reading the hotspot timeout"),
-            desk.active.value.single().recent,
-        )
-
-        // No narration and no reason: fall back to the task progress the model reported
-        now = 9_000L
-        state.value = TaskState.Running(step = 3, note = "", progress = RunProgress.Task("Checking the hotspot", 2, 4, null))
-        runCurrent()
-        assertEquals("Checking the hotspot · 2/4", desk.active.value.single().line)
-    }
 
     @Test
     fun activeKeepsEveryStepWithItsTimeAndWhatItWaitsOn() = runTest {

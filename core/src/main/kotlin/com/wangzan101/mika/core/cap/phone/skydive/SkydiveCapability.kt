@@ -9,7 +9,7 @@ import com.wangzan101.mika.core.screen.uistate.ScreenPort
 import com.wangzan101.mika.core.tool.AgentTool
 import com.wangzan101.mika.core.tool.ToolContext
 
-/** 把手机屏上的一段操作整段交给 ChatGPT Skydive 做(用户登录了 Skydive 才装)。 */
+/** Hand a whole stretch of on-screen phone operations to ChatGPT Skydive (installed only when the user is logged in to Skydive). */
 const val SKYDIVE = "skydive"
 
 internal class SkydiveCapability(val port: SkydivePort, val screen: ScreenPort) : Capability {

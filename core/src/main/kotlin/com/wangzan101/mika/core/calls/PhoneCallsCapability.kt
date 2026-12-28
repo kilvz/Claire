@@ -40,8 +40,8 @@ internal class PhoneCallsCapability(
         private const val MAX_TEMPLATE_LABEL = 40
 
         /**
-         * 用户存的通话模板;一个都没有时不出这一段。用户点名用某个模板时,模型从模板任务出发、按用户这次说的改,
-         * 填进 task.goal,模板有类别就填 task.scene。号码只认用户这次说的,或用户点名的模板里预存的;拨号照常要用户确认。
+         * User-saved call templates; this section is omitted when there are none. When the user names a template, the model starts from the template task and adapts it to what the user says this time,
+         * filling task.goal, and task.scene if the template has a category. The number is only taken from what the user says this time or from the named template's stored number; dialing still requires user confirmation.
          */
         internal fun templatesSection(templates: List<PhoneCallTemplate>): String? {
             val list = templates.filter { it.name.isNotBlank() && it.task.isNotBlank() }.take(MAX_TEMPLATES)
@@ -109,9 +109,9 @@ private class CallAgentTool(
                     if (preauthorizedCallNumber != null && samePhoneNumber(number, preauthorizedCallNumber)) {
                         return ApprovalRisk(ActionRisk.External)
                     }
-                    // 对象是号码(「本次任务内都允许」按对象分类,拨给别的号码照旧问),SIM 写进内容
+                    // The object is the number ("allow for this task" is classified by object; calling other numbers still asks), SIM is written into the content
                     val content = buildString {
-                        append(label).append(' ').append(number).append("（SIM ").append(simId ?: "仅一张可用时自动选择").append('）')
+                        append(label).append(' ').append(number).append(" (SIM ").append(simId ?: "auto-select when only one is available").append('）')
                         if (task != null) {
                             append("\nGoal: ").append(task.goal)
                             if (task.constraints.isNotEmpty()) append("\nLimits: ").append(task.constraints)
@@ -121,7 +121,7 @@ private class CallAgentTool(
                     }
                     ConfirmationRequest(IrrevAction.other, number, content, null, capability)
                 }
-                // 接听、挂断照做不问(审批记录里记下);只有拨出去要先问
+                // Answer and hangup are done without asking (recorded in the approval log); only outgoing calls ask first
                 "answer", "hangup" -> return ApprovalRisk(ActionRisk.Irreversible)
                 else -> null
             }

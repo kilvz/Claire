@@ -30,7 +30,7 @@ data class DevSwitch(
 )
 
 /**
- * 开发者选项「实验」组里还没定下来的开关(默认关),值与存储见 [SpeedFlags]。
+ * Switches in the developer options "Experiments" group that are not settled yet (off by default); for values and storage see [SpeedFlags].
  */
 object DeveloperSwitches {
     fun experimental(flags: SpeedFlags): List<DevSwitch> = listOf(
@@ -48,10 +48,10 @@ object GroundingCopy {
 }
 
 /**
- * 设置 › 高级 › 开发者选项,按「是什么」分组:实验(直接打开页面;有看图模型时还有「看图定位已验证」,[grounding] 为 null 时不显示)、
- * 运行记录(详细 Trace、存储上限、运行统计、读取通知诊断)、工具(小应用库自检)。只在调试版和性能测试版出现。
- * 每个开关的说明压成标题下的一行,不在卡片底下堆段落。
- * [scrollState] 由切页的一方给进来,从「运行统计」回来才停在原来的位置。
+ * Settings › Advanced › Developer options, grouped by "what it is": Experiments (opens the page directly; with a vision model there is also "Vision grounding verified", hidden when [grounding] is null),
+ * Run records (detailed Trace, storage limit, run stats, read notification diagnostics), Tools (mini app library self-test). Only shown in debug and performance test builds.
+ * Each switch's description is squeezed into one line under the title, no paragraphs piled under the card.
+ * [scrollState] is passed in by whoever switches pages, so returning from "Run stats" stays at the original position.
  */
 @Composable
 fun DeveloperOptionsScreen(
@@ -61,7 +61,7 @@ fun DeveloperOptionsScreen(
     grounding: GroundingSetting? = null,
     onGrounding: (Boolean) -> Unit = {},
     onOpenRunStats: (() -> Unit)? = null,
-    /** 「读取通知诊断」;为 null 时不显示这一行。 */
+    /** "Read notification diagnostics"; hidden when null. */
     onOpenProactiveDiag: (() -> Unit)? = null,
     /**"Mini Application Library Self-Test": Returns failed items. If empty, it means all passed; if it is null, this line will not be displayed.*/
     onMiniAppSelfTest: (suspend () -> List<String>)? = null,
@@ -73,7 +73,7 @@ fun DeveloperOptionsScreen(
         GroupLabel(tr(R.string.dev_experiments))
         GroupCard {
             DeveloperSwitches.experimental(speed).forEachIndexed { i, s ->
-                // 整行都能点:开关小,行大
+                // The whole row is clickable: the switch is small, the row is big
                 ListRow(null, s.title, s.subtitle, first = i == 0, onClick = { onSpeed(s.change(!s.checked)) }) {
                     MikaSwitch(s.checked, { onSpeed(s.change(it)) }, Modifier.testTag("dev-${s.id}"))
                 }

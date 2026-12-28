@@ -4,8 +4,8 @@ import com.wangzan101.mika.core.action.ApprovalSettings
 import com.wangzan101.mika.core.safety.gate.ConfirmationGate
 
 /**
- * 一个任务自己的审批设置:自主与否是开工时取全局的,之后跟着手机操作里的「自主模式」变([set])。
- * 询问时付款、打电话、卸载或清空 App 先问;自主时这些也不问。
+ * A task's own approval settings: whether it is autonomous is taken from the global setting at start, then follows the "Autonomous mode" toggle in phone operations ([set]).
+ * When asking, payments, phone calls, uninstalling or clearing an app ask first; when autonomous, these are not asked either.
  */
 class RunApproval(startAutonomous: Boolean) : ApprovalSettings {
     /** It was autonomous when it started: this task has no confirmation gate and is not offered request_confirmation; turning autonomy off midway is left to the next task. */
@@ -23,16 +23,16 @@ class RunApproval(startAutonomous: Boolean) : ApprovalSettings {
 }
 
 /**
- * 询问 / 自主是一个全局开关,存在 [ApprovalStore.autonomous],默认自主。每个任务开工时拿一份自己的([start]);
+ * Ask / autonomous is a global switch, stored in [ApprovalStore.autonomous], autonomous by default. Each task takes its own copy at start ([start]);
  * flipping the switch ([setAutonomous]) stores it for later tasks, and running tasks switch with it (going from ask to autonomous, payments stop being asked about from the next step on).
  */
 class ApprovalControl(private val store: ApprovalStore) {
     private val runs = mutableSetOf<RunApproval>()
 
     /**
-     * [alwaysAsk] 为 true 的任务不管开关,一律按询问开工、也不跟着开关变(别人写的字不能让 Mika 不问就动手)。两种:
+     * Tasks with [alwaysAsk] true ignore the switch: they always start in ask mode and do not follow the switch (text written by others must not let Claire act without asking). Two kinds:
      * - Tasks submitted by a computer over MCP: the payment step is never performed in such tasks (the approval decision always rejects anything not initiated on the phone), and the remote side has no way to get it allowed.
-     * - 对话里有通知提醒的任务(见 [com.wangzan101.mika.core.agent.NoticeTurn]):对话里带着别人写的字,付款、打电话这些照样先问用户。
+     * - Tasks with a notice reminder in the conversation (see [com.wangzan101.mika.core.agent.NoticeTurn]): the conversation carries text written by others, so payments, phone calls and the like still ask the user first.
      */
     @Synchronized fun start(alwaysAsk: Boolean = false): RunApproval =
         if (alwaysAsk) RunApproval(false) else RunApproval(store.autonomous.value).also { runs += it }

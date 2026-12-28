@@ -45,12 +45,12 @@ internal class RunAssembly(
     // Virtual display, web display and the like: owned by it the moment they are built, all released together during wrap-up
     val resources = ResourceScope()
     val traceTicket = traces.ticket()
-    // 这次运行里经计量的模型请求(含旁路调用),收尾时记进运行记录;费用总是记,算得出价格时任务详情里写出来
+    // Metered model requests in this run (including side-channel calls), recorded into the run record at wrap-up; cost is always recorded, and written into task details when a price can be computed
     val tally = RunUsageTally(cost = RunCost())
     // The phone side (built-in helper, accessibility, virtual display) is attached on the first launch_app: tasks that only use web and sandbox do not need them
     var connection: com.wangzan101.mika.cap.phone.shell.ShellBinding? = null
     var watcher: DeviceStateWatcher? = null
-    // 询问 / 自主:开工时取一份,换「自主模式」时跟着变;收尾时交还
+    // Ask / autonomous: taken once at start, follows changes to 「autonomous mode」; handed back at wrap-up
     var approval: com.wangzan101.mika.settings.RunApproval? = null
     var mute: AudioMute? = null
     // What becomes of each app marked by the model when the task ends (on the phone port); handed to the built-in helper during wrap-up

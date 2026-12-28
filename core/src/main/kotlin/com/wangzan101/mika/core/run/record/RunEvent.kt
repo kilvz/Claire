@@ -27,8 +27,8 @@ sealed interface RunEvent {
     ) : RunEvent
 
     /**
-     * [origin] 是谁发起的这次运行(`RunOrigin` 的小写名);手机上发起的不写。[stepLimit] 不限制时为 null。
-     * [tokenBudget] 只为读旧记录留着(早先的任务级 Token 预算),现在不再写。
+     * [origin] who started this run (lowercase name of `RunOrigin`); omitted when started on the phone. [stepLimit] is null when unlimited.
+     * [tokenBudget] kept only for reading old records (the earlier task-level token budget); no longer written.
      */
     @Serializable @SerialName("task_started")
     data class TaskStarted(
@@ -196,13 +196,13 @@ sealed interface RunEvent {
 
     @Serializable @SerialName("state")
     data class State(override val atMs: Long, val name: String, val detail: String) : RunEvent {
-        /** 界面按名字跟着做事的几种状态(插话协调);其余名字只进记录和时间线。 */
+        /** States the UI acts on by name (steer coordination); other names only go into the record and timeline. */
         companion object {
-            /** 插话撤掉了正在说的回复;[detail] 是已经说出的那段。 */
+            /** Steer retracted the reply being spoken; [detail] is the part already spoken. */
             const val REPLY_INTERRUPTED = "reply_interrupted"
-            /** 插话到时回复已经说完;[detail] 是那段回复。 */
+            /** When the steer arrived the reply had already finished; [detail] is that reply. */
             const val REPLY_FINISHED_BEFORE_STEER = "reply_finished_before_steer"
-            /** 插话已交给模型;[detail] 是插话的消息编号。 */
+            /** Steer was handed to the model; [detail] is the steer's message id. */
             const val STEER_RECEIVED = "steer_received"
         }
     }
@@ -234,13 +234,13 @@ sealed interface RunEvent {
     data class Barrier(override val atMs: Long, val kind: String) : RunEvent
 
     /**
-     * 只在旧运行记录里有(现在的循环不再核对回答,留着读旧记录)。最终回答的字面核对(第 [step] 步的回答):[claims] 是回答里
-     * 可核对的事实数,[unmatched] 是在读到的材料里找不到的那几处;[outward] 表示那次任务做过对外或不可逆的事。
+     * Only in old run records (the current loop no longer checks answers; kept for reading old records). Literal check of the final answer (the answer of step [step]): [claims] is the number of
+     * checkable facts in the answer, [unmatched] are the ones not found in the material read; [outward] means that task did something external or irreversible.
      */
     @Serializable @SerialName("answer_check")
     data class AnswerCheck(override val atMs: Long, val step: Int, val claims: Int, val unmatched: List<String>, val outward: Boolean = false) : RunEvent
 
-    /** 只在旧运行记录里有:交出的回答里当时没对上、标成未确认的几处。 */
+    /** Only in old run records: the places in the delivered answer that did not match at the time and were marked unconfirmed. */
     @Serializable @SerialName("unconfirmed")
     data class Unconfirmed(override val atMs: Long, val step: Int, val items: List<String>) : RunEvent
 
@@ -248,7 +248,7 @@ sealed interface RunEvent {
     @Serializable @SerialName("sources")
     data class Sources(override val atMs: Long, val items: List<com.wangzan101.mika.core.safety.verify.AnswerSource>) : RunEvent
 
-    /** 只在旧运行记录里有:当时核查模型对最终回答的结论。[step]:核查的是哪一步的最终回答(更早的记录里是 finish 调用;这条事件可能记在那次回复之前,也可能在之后);更早的记录没有。 */
+    /** Only in old run records: the verifier model's verdict on the final answer at the time. [step]: which step's final answer was checked (in older records it is the finish call; this event may be recorded before or after that reply); absent in older records. */
     @Serializable @SerialName("verifier")
     data class Verifier(override val atMs: Long, val verdict: String, val detailJson: String, val step: Int? = null) : RunEvent
 
@@ -283,7 +283,7 @@ sealed interface RunEvent {
     data class ModelCalls(
         override val atMs: Long, val calls: Int, val unreported: Int, val inputTokens: Long, val outputTokens: Long, val cachedTokens: Long,
         val httpCalls: Int? = null, val httpUnreported: Int? = null,
-        /** 费用估算(见 [com.wangzan101.mika.core.model.usage.RunCost]);旧记录里叫 deepSeekCost,照旧读出。 */
+        /** Cost estimate (see [com.wangzan101.mika.core.model.usage.RunCost]); called deepSeekCost in old records, still read as before. */
         @kotlinx.serialization.json.JsonNames("deepSeekCost") val cost: TaskCost? = null,
     ) : RunEvent
 
@@ -311,10 +311,28 @@ sealed interface RunEvent {
         const val SITE_PREFIX = "site "
         const val LEGACY_SITE_PREFIX = "网站 "
 
-        fun clip(s: String): String = if (s.length <= MAX_FIELD) s else s.takeWhole(MAX_FIELD) + "…(已截短)"
+        /** Whether a place target carries the site marker (current English or legacy Chinese prefix). */
+        fun isSitePlace(target: String): Boolean = target.startsWith(SITE_PREFIX) || target.startsWith(LEGACY_SITE_PREFIX)
+
+        /** The site shown for a place target, without its marker. */
+        fun siteName(target: String): String = when {
+            target.startsWith(SITE_PREFIX) -> target.removePrefix(SITE_PREFIX).trim()
+            target.startsWith(LEGACY_SITE_PREFIX) -> target.removePrefix(LEGACY_SITE_PREFIX).trim()
+            else -> target.trim()
+        }
+
+        /** What the UI shows for a place target: the site marker is internal and never displayed. */
+        fun displayPlace(target: String?): String? = target?.let { if (isSitePlace(it)) siteName(it) else it }
+
+        /** The place written into run records: an app is its package name, a site is "site <domain>" (older records use the Chinese word for site followed by <domain>). */
+        fun placeLabel(p: Place?): String? = p?.let {
+            if (it.kind == com.wangzan101.mika.core.screen.observation.PlaceKind.Site) "$SITE_PREFIX${it.name}" else it.name
+        }
+
+        fun clip(s: String): String = if (s.length <= MAX_FIELD) s else s.takeWhole(MAX_FIELD) + "…(truncated)"
 
         fun clipResult(s: String): String =
-            if (s.length <= MAX_RESULT) s else s.takeWhole(MAX_RESULT) + "…(已截短,原长 ${s.length} 字)"
+            if (s.length <= MAX_RESULT) s else s.takeWhole(MAX_RESULT) + "…(truncated, was ${s.length} characters)"
     }
 }
 

@@ -108,7 +108,7 @@ class SkillImportFlow(
 
     /**
      *Shared zip: a directory named after the skill name, which contains SKILL.md and attachments. Claude, Codex and the like can be installed directly.。
-     *Mika's own skills move the header fields unique to Mika into `metadata`。
+     *Claire's own skills move the header fields unique to Claire into `metadata`。
      */
     fun exportZip(skill: PersonalSkill): ByteArray {
         val md = if (skill.standardImport) skill.markdown else SkillImport.standardMarkdown(SkillImport.shareable(skill.markdown))

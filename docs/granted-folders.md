@@ -1,22 +1,22 @@
-# 手机文件夹
+# Phone folders
 
-在「设置 › 手机操作 › 文件夹访问」点「添加文件夹」，用系统选择器授权内部存储、外置 SD 卡或网盘中的文件夹。Mika 可以浏览和搜索其中的子文件夹，把普通文件导入当前工作区。点文件夹可以查看位置、编辑或清空简介、重新选择和移除授权。移除后，已导入的工作区副本仍可用。
+In "Settings › Phone actions › Folder access", tap "Add folder" and use the system picker to grant access to a folder on internal storage, an external SD card or a cloud drive. Claire can browse and search its subfolders and import regular files into the current workspace. Tap a folder to view its location, edit or clear its description, re-select it or remove the grant. After removal, copies already imported into the workspace remain usable.
 
-每个文件夹的「允许写入」默认跟随系统授权。关闭后，通过该授权访问的文件夹及其子文件夹只能浏览、搜索、读取和导入，Mika 无法在里面新建、编辑或导出文本文件。重新选择同一授权仍保留只读设置。系统允许写入时，可以随时重新打开。
+Each folder's "Allow writes" follows the system grant by default. When turned off, the folder and its subfolders accessed through that grant can only be browsed, searched, read and imported; Claire cannot create, edit or export text files in them. Re-selecting the same grant keeps the read-only setting. When the system allows writes, it can be turned back on at any time.
 
-「读取下载目录里的文件」默认关闭。打开后，内置助手只读取直接保存在 Download 的普通文件。需要访问 Download/QQ 等子文件夹时，单独用系统选择器授权。助手断开时 Download 暂不可用，重新连接后恢复。系统授权文件夹始终使用各自的持久授权。升级时忽略旧版手填路径和简介，旧版添加的目录需要在设置里用系统选择器重新添加；「读取下载目录里的文件」保持默认关闭。
+"Read files in the Download directory" is off by default. When turned on, the built-in assistant only reads regular files saved directly in Download. To access subfolders such as Download/QQ, grant them separately with the system picker. When the assistant is disconnected, Download is temporarily unavailable and recovers after reconnecting. System-granted folders always use their own persistent grants. On upgrade, manually entered paths and descriptions from older versions are ignored; directories added in older versions must be re-added in Settings with the system picker; "Read files in the Download directory" stays off by default.
 
-手机端主任务、机主私聊和定时任务可以使用手机文件。群聊、MCP 和子任务没有该权限。设备不支持 Linux 沙箱时，任务仍可通过已开启的 Download 入口浏览和导入。
+Phone-side main tasks, owner private chats and scheduled tasks can use phone files. Group chats, MCP and subtasks do not have this permission. When the device does not support the Linux sandbox, tasks can still browse and import through the enabled Download entry.
 
 ## File tools
 
-- `list_device_files` 省略路径或传 `/folders` 列出可用根目录。按位置或提供方区分同名目录，后续操作使用返回的 `/folders/…` 标识。传入目录标识列出直接子项，用 `nextCursor` 继续翻页。
-- `update_device_directory_description` 修改与设置页共用的简介。空字符串可清空简介。简介仅帮助定位文件。
-- `search_device_files` 传 `path` 搜索一个目录，传 `paths` 搜索多个，省略时搜索本地目录。网盘等提供方须显式指定。各目录共用时间、访问条目和结果预算，返回已搜索、跳过和失败的目录及截断原因。
-- `copy_device_file` 将普通文件原样复制到当前工作区的 `/workspace/inbox/`，返回实际文件名和字节数。单文件大小受附件设置限制，同名文件另加编号。虚拟文档需要先由其提供方导出为普通文件。
-- `read_file`：接受系统授权目录中的 `/folders/…` 标识，按字节分页读取文本，同时返回整个文件的 SHA-256。
+- `list_device_files` omits the path or passes `/folders` to list the available root directories. Directories with the same name are distinguished by location or provider; subsequent operations use the returned `/folders/…` identifier. Pass a directory identifier to list its direct children, and use `nextCursor` to continue paging.
+- `update_device_directory_description` modifies the description shared with the Settings page. An empty string clears the description. The description only helps locate files.
+- `search_device_files` passes `path` to search one directory, `paths` to search several, and searches local directories when omitted. Providers such as cloud drives must be specified explicitly. All directories share the time, entry-access and result budgets; it returns the directories searched, skipped and failed, along with the truncation reason.
+- `copy_device_file` copies a regular file as-is into the current workspace's `/workspace/inbox/`, returning the actual file name and byte count. Single-file size is limited by the attachment setting; files with the same name get an added number. Virtual documents must first be exported as regular files by their provider.
+- `read_file`: accepts `/folders/…` identifiers in system-granted directories, reads text in byte-based pages, and also returns the SHA-256 of the whole file.
 - `write_file`: can create, replace or append text. Creation passes no version; an existing file must be passed the expectedSha256 returned by the previous read, and nothing is written if the version does not match.
-- `share_file`：将工作区生成的文本文件保存到 folderPath 指定的位置；已有目标同样要求 expectedSha256。不填 folderPath 时照常把文件交给用户(放进对话,要时存到下载目录)。
+- `share_file`: saves a text file generated in the workspace to the location specified by folderPath; an existing target likewise requires expectedSha256. When folderPath is omitted, the file is handed to the user as usual (placed in the conversation, and saved to the Download directory if requested).
 
 Scripts work on the `/workspace/…` copy returned after import. To read and write text directly in a granted directory, pass the `/folders/…` identifier returned by the list to the file tools. Each text read or written in place is at most 1 MiB.
 

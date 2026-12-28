@@ -48,9 +48,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 「让 AI 用 Mika」:别的 AI 经 MCP 用 Mika。路默认是远程连接(Tailscale),USB、Wi-Fi、自建网关收在「其他连接方式」。
- * 一层一页(见 ConnectAiPages):主页说能不能连、地址是什么;已接入的 AI、接一个新的 AI、其他连接方式各进一页。
- * 这里把 McpRuntime 的状态读成页面快照、把按钮接回 McpRuntime,连法和鉴权都不改。刷新仍只在本页,两秒一次。
+ * "Let AI use Claire": other AIs use Claire via MCP. The default path is a remote connection (Tailscale); USB, Wi-Fi and self-hosted gateway are under "Other connection methods".
+ * One level per page (see ConnectAiPages): the home page says whether it can connect and what the address is; connected AIs, connecting a new AI, and other connection methods each get their own page.
+ * Here McpRuntime's state is read into a page snapshot and buttons are wired back to McpRuntime; connection and auth are unchanged. Refresh stays on this page only, once every two seconds.
  */
 @Composable
 fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenConversation: ((String) -> Unit)? = null) {
@@ -59,7 +59,7 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenConversation: ((Str
     val conversationStore = remember { (context.applicationContext as com.wangzan101.mika.MikaApp).conversations }
     var conversations by remember { mutableStateOf<List<com.wangzan101.mika.chat.ConversationSummary>>(emptyList()) }
     LaunchedEffect(Unit) {
-        // 别的 AI 来过的对话:开着这页时也会有新的进来
+        // Conversations from other AIs: new ones can arrive while this page is open
         while (true) {
             conversations = withContext(Dispatchers.IO) {
                 runCatching { externalConversations(conversationStore.list(includeArchived = true)) }.getOrDefault(conversations)
@@ -80,13 +80,13 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenConversation: ((Str
     val remoteOn = remember(tailscaleConfig, relayConfig) { runtime.remoteOn }
     val state by runtime.state.collectAsState()
     var addresses by remember { mutableStateOf<List<String>>(emptyList()) }
-    // 下一次复制带出去的令牌:复制连接说明、请求头、配置、命令行令牌时记下来(一个 AI 一个),再换一个新的备着
+    // Token carried out by the next copy: recorded when copying the connection instructions, headers, config or CLI token (one per AI), then a fresh one is prepared
     var token by remember { mutableStateOf(runtime.tokenClients.newToken()) }
     fun issue(source: String) { val t = token; token = runtime.tokenClients.newToken(); scope.launch(Dispatchers.IO) { runtime.issueToken(t, source) } }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var editingPort by remember { mutableStateOf(false) }
-    // 点了「登录 Tailscale」、还在等登录网址:网址一到就替用户打开浏览器
+    // "Sign in to Tailscale" was tapped and we're waiting for the login URL: open the browser for the user as soon as it arrives
     var openLogin by rememberSaveable { mutableStateOf(false) }
     var stack by rememberSaveable { mutableStateOf(listOf(ConnectPage.Home.name)) }
     val page = ConnectPage.valueOf(stack.last())
@@ -121,8 +121,8 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenConversation: ((Str
         relayPaired = relayConfig.paired, relayEnabled = relayConfig.enabled, relayState = relayState,
         publicBase = publicBase, clients = clients, tokenClients = tokenClients, code = code, conversations = conversations.size,
         conversationList = conversations, selected = selected)
-    // 「在对话里发给它」那段说明一次给全:令牌反正要给它,不让它连到一半再回头要。
-    // 远程就绪时写明就连这台的公网地址(电脑上插着别的手机也不走数据线);没开远程时令牌给 Wi-Fi / 私有 VPN 用
+    // The "send it in the conversation" instructions are given all at once: the token has to be handed over anyway, so it doesn't have to come back for it mid-connection.
+    // When remote is ready, state the public address of this device (no cable even if another phone is plugged into the computer); when remote is off, the token is for Wi-Fi / private VPN
     val t = token
     val hint = when {
         ui0.remoteReady && publicBase != null -> " " + stringResource(R.string.mcp_cli_remote_hint, publicBase, t)
@@ -162,7 +162,7 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenConversation: ((Str
     if (editingPort) PortDialog(current = ui.port, onPick = { runtime.setPort(it); editingPort = false }, onDismiss = { editingPort = false })
 }
 
-/** 一页:标题、返回,和这一页的内容。自建网关页要 McpRuntime,由 [gateway] 给。 */
+/** One page: title, back, and this page's content. The self-hosted gateway page needs McpRuntime, supplied by [gateway]. */
 @Composable
 internal fun ConnectAiPage(page: ConnectPage, ui: ConnectAiUi, actions: ConnectActions, busy: Boolean = false,
     onBack: () -> Unit, gateway: @Composable () -> Unit = {}) {
@@ -220,5 +220,5 @@ private fun copy(context: Context, text: String) {
     Toast.makeText(context, context.getString(R.string.mcp_copied), Toast.LENGTH_SHORT).show()
 }
 
-/** 文档所在的目录。 */
-private const val DOCS_BASE = "https://github.com/wangzan101/Mika/blob/main/docs/"
+/** The directory where the docs live. */
+private const val DOCS_BASE = "https://github.com/kilvz/Claire/blob/main/docs/"

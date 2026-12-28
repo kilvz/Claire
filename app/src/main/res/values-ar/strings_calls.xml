@@ -136,7 +136,7 @@
     <string name="calls_closing_line">لقد أوشك وقتنا على الانتهاء، لنختتم المكالمة هنا. مع السلامة.</string>
     <string name="calls_audio_probe_ready">مسار الصوت جاهز</string>
     <string name="calls_audio_probe_unavailable">تعذّر على المساعد المدمج اكتشاف صوت المكالمة</string>
-    <string name="calls_audio_needs_shell">يجب أن يعمل صوت المكالمات بصلاحية shell، لكن المساعد يعمل بصلاحية root. شغّل Shizuku عبر التصحيح اللاسلكي بدلًا من root، أو اضبط «طريقة الاتصال» في Mika على «التصحيح اللاسلكي».</string>
+    <string name="calls_audio_needs_shell">يجب أن يعمل صوت المكالمات بصلاحية shell، لكن المساعد يعمل بصلاحية root. شغّل Shizuku عبر التصحيح اللاسلكي بدلًا من root، أو اضبط «طريقة الاتصال» في Claire على «التصحيح اللاسلكي».</string>
     <string name="calls_history_summary_updated">تم تحديث الملخص</string>
     <string name="calls_voice_briefing_left_foreground">تمت مغادرة الواجهة، لم يتم إجراء المكالمة</string>
     <string name="calls_voice_briefing_greeting">من فضلك أخبرني بالغرض من هذه المكالمة، أنا أستمع.</string>
@@ -157,9 +157,9 @@
     <string name="calls_audio_conflict_hint_xiaomi">في هواتف Xiaomi وRedmi وPOCO: من إعدادات تطبيق الهاتف، أوقف التسجيل التلقائي للمكالمات ومساعد المكالمات بالذكاء الاصطناعي (مكالمات Xiao Ai).</string>
     <string name="calls_voice_openai_key">مفتاح API OpenAI</string>
     <string name="calls_audio_check_title">هل سمع الطرفان بعضهما؟</string>
-    <string name="calls_audio_check_text">في مكالمة الذكاء الاصطناعي تلك، هل سمع Mika والطرف الآخر بعضهما؟ يوضح سجل المكالمة ما سُمع.</string>
+    <string name="calls_audio_check_text">في مكالمة الذكاء الاصطناعي تلك، هل سمع Claire والطرف الآخر بعضهما؟ يوضح سجل المكالمة ما سُمع.</string>
     <string name="calls_audio_check_ok">نعم</string>
     <string name="calls_audio_check_bad">لا</string>
     <string name="calls_audio_check_off">تم إيقاف الرد التلقائي. جرّب طريقة أخرى في «%1$s» ثم أعد تشغيله.</string>
-    <string name="calls_audio_check_note">بعد أول مكالمة للذكاء الاصطناعي يسألك Mika مرة واحدة هل سمع الطرفان بعضهما؛ وإن لم يحدث يتوقف الرد التلقائي.</string>
+    <string name="calls_audio_check_note">بعد أول مكالمة للذكاء الاصطناعي يسألك Claire مرة واحدة هل سمع الطرفان بعضهما؛ وإن لم يحدث يتوقف الرد التلقائي.</string>
 </resources>

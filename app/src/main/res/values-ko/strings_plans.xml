@@ -114,8 +114,8 @@
         <item quantity="other">처리할 항목 %1$d개</item>
     </plurals>
     <string name="settings_permissions">권한</string>
-    <string name="perm_intro">Mika가 일하는 데 계속 켜 두어야 하는 시스템 권한입니다. 내장 도우미가 연결되어 있으면 켤 수 있는 것은 Mika가 직접 켭니다.</string>
-    <string name="perm_group_work">Mika 작동에 필요</string>
+    <string name="perm_intro">Claire가 일하는 데 계속 켜 두어야 하는 시스템 권한입니다. 내장 도우미가 연결되어 있으면 켤 수 있는 것은 Claire가 직접 켭니다.</string>
+    <string name="perm_group_work">Claire 작동에 필요</string>
     <string name="perm_group_features">기능에서 사용할 때</string>
     <string name="perm_a11y_sub">화면을 보고 탭해서 이 휴대폰 조작</string>
     <string name="perm_notifications">알림</string>

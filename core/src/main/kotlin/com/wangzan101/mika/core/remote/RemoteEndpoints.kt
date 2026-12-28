@@ -6,14 +6,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * 和任务 API 挂在同一道门后的另一种协议入口(电脑用的 MCP,实现在 core/mcp)。remote 只按 [path] 转交,不认识协议本身;
- * 交给它的任务服务和手机工具与任务 API 用的是同一份。
+ * Another protocol entry behind the same gate as the task API (MCP for computers, implemented in core/mcp). remote only forwards by [path] and does not know the protocol itself;
+ * the task service and phone tools handed to it are the same ones used by the task API.
  */
 interface ProtocolEndpoint {
     val path: String
-    /** 门口([RemoteAccess])拒绝这条路径上的请求时,按这种协议的格式回错误。 */
+    /** When the gate ([RemoteAccess]) rejects a request on this path, return the error in this protocol's format. */
     fun rejected(status: Int, message: String, headers: Map<String, String>): HttpResponse
-    /** [desk]:别的 AI 交来的话进对话前台的那条路(手机没接时为 null);[onClient]:对方报上的客户端名,记进近期连接。 */
+    /** [desk]: the path for messages handed over by other AIs to enter the conversation front desk (null when the phone is not connected); [onClient]: the client name reported by the other side, recorded in recent connections. */
     fun handle(
         req: HttpRequest, service: RemoteTaskService, phone: PhoneTools, desk: ExternalDesk?, serverVersion: String, onClient: (String?) -> Unit,
     ): HttpResponse
@@ -38,16 +38,16 @@ class RemoteEndpoints(
     private val miniapps: () -> com.wangzan101.mika.core.miniapp.MiniAppPort? = { null },
     /**Install a .mikaapp (same path as the import page); when null, there is no mika_miniapp_import.*/
     private val miniappInstall: (suspend (com.wangzan101.mika.core.miniapp.PackageContent) -> com.wangzan101.mika.core.miniapp.InstallResult)? = null,
-    /** 并列的 MCP 入口;为 null 时只有任务 API。 */
+    /** Parallel MCP entry; when null, only the task API exists. */
     private val protocol: ProtocolEndpoint? = null,
-    /** 别的 AI 经 MCP 交来的话进对话前台;为 null 时 MCP 是旧的任务工具。 */
+    /** Messages handed over by other AIs via MCP enter the conversation front desk; when null, MCP is the legacy task tools. */
     private val desk: ExternalDesk? = null,
-    /** 凭访问令牌连进来的 AI 记在这(让 AI 用 Mika 页列出来);为 null 时不记。 */
+    /** AIs connecting with an access token are recorded here (so the AI page can list them); when null, nothing is recorded. */
     private val tokenClients: TokenClients? = null,
 ) {
     private val companionApi = companion?.let(::CompanionApi)
     private val clients = LinkedHashMap<String, Long>()
-    /** 每个客户端([HttpRequest.connection])最近报过的名字:老一代 MCP 只在握手时报,之后的请求靠它认回来。 */
+    /** The most recent name reported by each client ([HttpRequest.connection]): the older MCP only reports it at handshake, later requests are recognised by it. */
     private val names = LinkedHashMap<String, String>()
     private val mutable = MutableStateFlow(RemoteActivity())
     val activity = mutable.asStateFlow()
@@ -60,7 +60,7 @@ class RemoteEndpoints(
             log?.let { RemoteTaskLog.origin(req).let { (via, from) -> LoggedRemoteTasks(scoped, it, via, from) } } ?: scoped
         }
         val service = RemoteTaskService(scopedTasks, records = records?.scope(owner))
-        // 亮屏/通话/小应用:MCP 工具和 HTTP 接口用同一份
+        // Screen wake/calls/mini apps: MCP tools and HTTP endpoints share the same instance
         val phone = PhoneTools(device.takeIf { deviceAccess }, calls.takeIf { deviceAccess }, miniapps(), miniappInstall)
         if (protocol != null && req.path == protocol.path) return protocol.handle(req, service, phone, desk, serverVersion) { seen(req, it) }
         if (req.path == RemoteTaskApi.ROOT || req.path.startsWith("${RemoteTaskApi.ROOT}/")) {
@@ -72,7 +72,7 @@ class RemoteEndpoints(
         return RemoteTaskApi.error(404, "not_found", "No such endpoint")
     }
 
-    /** 近期连接按 [HttpRequest.connection] 记:优先认独立令牌,否则按来源和 User-Agent 区分。 */
+    /** Recent connections are recorded by [HttpRequest.connection]: prefer the individual token, otherwise distinguish by origin and User-Agent. */
     private fun seen(req: HttpRequest, name: String?) {
         val now = clock()
         val known = synchronized(this) {
@@ -85,10 +85,10 @@ class RemoteEndpoints(
             mutable.value = RemoteActivity(clients.size, now)
             known
         }
-        // 凭令牌来的(网页版 AI 的授权另有记录)记进「已接入的 AI」:自己的令牌按令牌记;
-        // 共用令牌、USB 的按名字记,名字还不知道的(手机重启后对方没再握手)这次不记
+        // Those arriving with a token (web AI authorisation is recorded separately) are recorded in "connected AIs": own tokens are recorded by token;
+        // shared tokens and USB are recorded by name; if the name is not yet known (the other side has not handshaken again after the phone restarted), skip this time
         if (req.accessClient == null && req.accessOwner != null)
-            // 自己的令牌本身就认得是哪个 AI:只用这次请求自己报的名字,不拿同一来源猜的名字覆盖它记下的
+            // An own token already identifies which AI it is: use only the name reported by this request itself, and do not overwrite what it recorded with a name guessed from the same origin
             tokenClients?.seen(if (req.accessGrant != null) name else known, RemoteTaskLog.origin(req).first, req.accessGrant,
                 usb = req.accessOwner == RemoteOwnership.USB)
     }

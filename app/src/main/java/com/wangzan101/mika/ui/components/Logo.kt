@@ -33,7 +33,7 @@ import com.wangzan101.mika.ui.theme.LogoImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**Mika's logo: icon drawing in a rounded square. By default, the rounded corners are 0.28 of the side length (36dp is about 10, 76dp is about 22). After the user changes the logo, a picture of the user is drawn.*/
+/**Claire's logo: icon drawing in a rounded square. By default, the rounded corners are 0.28 of the side length (36dp is about 10, 76dp is about 22). After the user changes the logo, a picture of the user is drawn.*/
 @Composable
 fun MikaLogo(size: Dp, modifier: Modifier = Modifier, corner: Dp = size * 0.28f, shape: Shape = RoundedCornerShape(corner)) {
     Image(
@@ -58,8 +58,8 @@ fun rememberMikaLogoPainter(): Painter {
 }
 
 /**
- * 超椭圆(|x|^5 + |y|^5 = 1):曲率连续变化,角比普通圆角饱满、边更挺,和系统图标一个语言。
- * 侧栏刊头的 logo 用它;用户换成自己的图也裁成这个形状。
+ * Superellipse (|x|^5 + |y|^5 = 1): curvature changes continuously, corners are fuller than ordinary rounded corners and edges straighter, the same language as system icons.
+ * Used by the sidebar masthead logo; user-supplied images are also clipped to this shape.
  */
 object SquircleShape : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {

@@ -11,16 +11,16 @@ No. Pairing wireless debugging is only needed to operate phone apps. Chat, the b
 Need not. Paired wireless debugging is only for operating the mobile app; it only chats, uses the built-in browser, and processes files in the sandbox. Once installed and connected to the model, it can be used. Android 10 and 11 are also available (the sandbox requires an arm64 phone).
 
 **Why recommend Android 14? Can the old system be used? **
-Mika operates the App on a separate background screen. Starting from Android 12, you can use the mobile phone's operating capabilities; operating the background screen on Android 12 and 13 may affect the focus of the main screen. Starting from Android 14, the background screen has its own focus, which does not affect your typing on the home screen, so it is more recommended. Just use web, sandbox and chat, and it also works on Android 10 and 11.
+Claire operates the App on a separate background screen. Starting from Android 12, you can use the mobile phone's operating capabilities; operating the background screen on Android 12 and 13 may affect the focus of the main screen. Starting from Android 14, the background screen has its own focus, which does not affect your typing on the home screen, so it is more recommended. Just use web, sandbox and chat, and it also works on Android 10 and 11.
 
 **Not sure if your mobile phone will work? **
-设置 › 手机操作 › 兼容性自检，一分钟跑完，结果可以一键用[设备报告](https://github.com/wangzan101/Mika/issues/new?template=device-report.yml)反馈给我们。
+Settings › Phone control › Compatibility self-check; it runs in a minute, and you can send the result back to us with one tap using the [device report](https://github.com/kilvz/Claire/issues/new?template=device-report.yml).
 
-**安装时被 Google Play Protect 或三星拦下，提示「可能有害」「疑似恶意应用」，只有一个「确定」？**
-这是系统对「从网页、聊天软件、文件管理器装的 App」的拦截，不代表 Mika 里有恶意代码。Mika 要用无障碍、通知读取这类敏感权限来操作手机，部分国家和地区的 Google 防诈骗保护，以及三星的「自动拦截」，会直接拦下申请这些权限的侧载 App，而且不给「仍要安装」。可以这样装：
-- 先确认 APK 来自本仓库的 [GitHub Releases](https://github.com/wangzan101/Mika/releases)。
-- 三星：设置 › 安全和隐私 › 自动拦截，关掉后再装，装好可以再打开。
-- 用电脑装：手机开 USB 调试，连上电脑后运行 `adb install Mika-xxx.apk`。电脑安装不在这类拦截的范围内（三星需先关掉「自动拦截」，它也会拦 USB 命令）。
+**Blocked by Google Play Protect or Samsung during installation, with a "may be harmful" / "suspected malicious app" warning and only an "OK" button?**
+This is the system blocking apps "installed from a web page, chat app or file manager"; it does not mean Claire contains malicious code. Claire needs sensitive permissions such as accessibility and notification reading to operate the phone, and Google's anti-fraud protection in some countries and regions, as well as Samsung's "Auto Blocker", will directly block sideloaded apps that request these permissions, without even offering "Install anyway". You can install it like this:
+- First confirm the APK comes from this repository's [GitHub Releases](https://github.com/kilvz/Claire/releases).
+- Samsung: Settings › Security and privacy › Auto Blocker; turn it off before installing, and you can turn it back on once installed.
+- Install from a computer: enable USB debugging on the phone, connect it to the computer, then run `adb install Claire-xxx.apk`. Installing from a computer is outside this kind of interception (on Samsung you must first turn off "Auto Blocker", which also blocks USB commands).
 
 ## Phone control
 
@@ -28,33 +28,33 @@ Mika operates the App on a separate background screen. Starting from Android 12,
 Stock Android turns off wireless debugging when Wi-Fi disconnects or the phone reboots. "Turn on Wireless debugging automatically" under "Recovery & repair" in Settings is on by default: when needed, Claire turns it on and reconnects (this requires allowing Claire to modify system settings). The first time on a given Wi-Fi network, the system asks for permission; turn it on manually once and check "Always allow on this network". If it still cannot connect, go back to the "Set up phone control" wizard in Settings and pair again.
 
 **Wireless debugging turned off by itself? **
-安卓原版在 Wi-Fi 断开、手机重启后会关掉无线调试。需要时 Mika 会自己打开它再连接（要你允许 Mika 修改系统设置）。第一次在某个 Wi-Fi 上，系统会问是否允许，请手动打开一次并勾选「始终允许使用此网络」。如果还是连不上，回到设置里的「设置手机操作」向导重新配对即可。
+Stock Android turns off wireless debugging when Wi-Fi disconnects or the phone reboots. When needed, Claire turns it on itself and reconnects (this requires you to allow Claire to modify system settings). The first time on a given Wi-Fi network, the system asks for permission; turn it on manually once and check "Always allow on this network". If it still cannot connect, go back to the "Set up phone control" wizard in Settings and pair again.
 
 **The accessibility service got turned off?**
 The system sometimes stops accessibility services (e.g. after the process is cleaned up). "Turn on accessibility for me" is on by default, so Claire turns it back on itself; if that fails, the Settings page prompts you to turn it on manually.
 
 **Some app screens cannot be read or captured?**
-系统有时会停掉无障碍服务（比如进程被清理后）。Mika 会自己把它重新打开；修不好时设置页会提示你手动打开。你自己在系统设置里关掉的不算：Mika 会记下是你关的，不再自动打开（这样临时用银行、支付类 App 就不会被检测到）；你自己再打开一次，就恢复自动修复。
+The system sometimes stops the accessibility service (e.g. after the process is cleaned up). Claire turns it back on itself; if that fails, the Settings page prompts you to turn it on manually. Turning it off yourself in system settings doesn't count: Claire records that you turned it off and will not turn it back on automatically (so that temporarily using banking or payment apps won't be detected); turn it on once yourself and automatic repair resumes.
 
 **Can scheduled tasks and remote tasks be automatically run when the screen is locked? **
-安卓 13 起可以：在 设置 › 手机操作 的「熄屏和锁屏时」里打开「亮屏和解锁」（默认打开，Mika 自己的任务、定时任务、聊天软件和电脑交来的任务共用这一个开关），在同一行存好锁屏 PIN 或密码，到点 Mika 会亮屏、解锁再操作。安卓 12 上系统不给后台屏「可信」身份，Mika 也没法在锁屏上输入 PIN 或密码，所以设了锁屏密码的手机锁屏时不能自动运行，设置页会直接写明、不让存用不上的凭据；手机步骤会等你手动解锁后再做，提醒、网页、沙箱步骤不受影响。滑动解锁或没设锁屏的手机不受此限。图案锁目前在各版本上都不能自动解锁。
+Available from Android 13: in Settings › Phone control, under "When screen is off and locked", turn on "Wake screen and unlock" (on by default; Claire's own tasks, scheduled tasks, chat apps and tasks handed over from a computer all share this one switch), and save the lock screen PIN or password on the same row; when the time comes, Claire wakes the screen, unlocks it and then operates. On Android 12 the system does not give the background screen a "trusted" identity, and Claire cannot enter a PIN or password on the lock screen either, so a phone with a lock screen password cannot run automatically while locked; the Settings page states this directly and does not let you save credentials that won't be used; phone steps wait for you to unlock manually before proceeding, while reminder, web and sandbox steps are unaffected. Phones with swipe unlock or no lock screen are not subject to this limit. Pattern lock cannot be unlocked automatically on any version at present.
 
 **Some App pages cannot be read or intercepted? **
-Screenshots are prohibited on some pages (such as payment, password input), Mika cannot see the screen, and will not recognize the words on it. This type of page requires you to take over the processing and return it to Mika after processing.
+Screenshots are prohibited on some pages (such as payment, password input), Claire cannot see the screen, and will not recognize the words on it. This type of page requires you to take over the processing and return it to Claire after processing.
 
-**When using Mika to operate WeChat, does WeChat prompt a security risk? **
-WeChat has its own risk control. When automatic operations are detected, it may prompt security risks or even restrict login. When using Mika to operate WeChat, control the frequency and do not perform a large number of operations continuously in a short period of time; use the main account and important accounts used daily with caution. When prompted, stop the automatic operation and follow the prompts on the WeChat page.
+**When using Claire to operate WeChat, does WeChat prompt a security risk? **
+WeChat has its own risk control. When automatic operations are detected, it may prompt security risks or even restrict login. When using Claire to operate WeChat, control the frequency and do not perform a large number of operations continuously in a short period of time; use the main account and important accounts used daily with caution. When prompted, stop the automatic operation and follow the prompts on the WeChat page.
 
 **Only one side of the AI ​​call can hear it? **
-手机自带的通话自动录音、AI 通话助手这类功能会先占住通话音频，Mika 就只能听到或只能说一个方向。关掉它们再试。小米、红米、POCO 手机：在系统「电话」的设置里关掉「通话录音」中的自动录音，以及「小爱通话」（AI 通话助手）。通话后说声音不正常时，AI 电话页顶上的准备清单里会多出「手机通话音频」一步，那一页和疑似单向的通话记录里也有这条提示。
+Built-in features such as automatic call recording and AI call assistants grab the call audio first, so Claire can only hear or only speak in one direction. Turn them off and try again. On Xiaomi, Redmi and POCO phones: in the system "Phone" settings, turn off automatic recording under "Call recording", and turn off "Xiao Ai Calls" (AI call assistant). When you report abnormal audio after a call, an extra "Phone call audio" step appears in the preparation checklist at the top of the AI call page, and the same hint also appears on that page and in call records suspected to be one-way.
 
 ## Model
 
 **Can I use Claire without an API key?**
 Yes, sign in with a ChatGPT (Plus / Pro), xAI / Grok, OpenCode Go or OpenRouter account; see [Models and sign-in](models.md#sign-in-with-an-account-no-key-needed).
 
-**没有 API Key 能用吗？**
-可以用 ChatGPT（Go / Plus / Pro / Business）、xAI / Grok、OpenRouter 账号登录，见[模型与登录](models.md#用账号登录不用填-key)。
+**Can I use it without an API key?**
+You can sign in with a ChatGPT (Go / Plus / Pro / Business), xAI / Grok or OpenRouter account; see [Models and sign-in](models.md#add-a-model).
 
 **Can I hand tasks to Claire from my computer?**
 Yes. AI tools on your computer can use either CLI + Skill or MCP; normally you pick one. See [Use Claire from a computer](computer.md).
@@ -65,9 +65,9 @@ Yes. AI tools on your computer can use either CLI + Skill or MCP; normally you p
 Yes. The app UI comes in 13 languages: English, Arabic, Persian, Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, Portuguese, Russian, Indonesian, Turkish and Vietnamese. It follows your system language (English when your system language isn't one of them), and can be switched in Settings › Language & appearance › Language. The built-in app and website knowledge is in English, and you can talk to Claire in your own language.
 
 **What languages is the App available in? **
-The interface is available in Simplified Chinese, Traditional Chinese, English and other languages. The complete list is in Settings › Language and Appearance › Language. It follows the system language by default (English is used when the system language is not among them), and you can also switch there. The built-in app and website knowledge are written in Chinese, which does not affect talking to Mika in other languages.
+The interface is available in Simplified Chinese, Traditional Chinese, English and other languages. The complete list is in Settings › Language and Appearance › Language. It follows the system language by default (English is used when the system language is not among them), and you can also switch there. The built-in app and website knowledge are written in Chinese, which does not affect talking to Claire in other languages.
 
-## 隐私
+## Privacy
 
-**我的数据发到哪？**
-没有 Mika 服务器：你的话、屏幕内容只发给你自己配置的模型服务商；API Key 加密保存在手机上，记忆、对话、运行记录只存在本机。详见[免责声明与数据隐私](disclaimer.md)。
+**Where is my data sent?**
+There is no Claire server: your words and screen content are sent only to the model provider you configured yourself; the API key is stored encrypted on the phone, and memory, conversations and run records exist only on this device. See [Disclaimer and data privacy](disclaimer.md).

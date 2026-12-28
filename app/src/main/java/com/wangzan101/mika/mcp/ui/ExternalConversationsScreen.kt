@@ -15,8 +15,8 @@ import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.PageScaffold
 
 /**
- * 「别的 AI 的对话」:别的 AI 说过话的对话(第一句经它说的),以及 CLI 开的老对话(`mcp-` 开头),新的在前。
- * 一行一段:标题,下面写经谁、什么时候;点一下回到聊天页打开它。对话本身就是记录,这里不另存流水。
+ * "Other AIs' conversations": conversations where another AI has spoken (the first message went through it), plus old conversations opened by the CLI (starting with `mcp-`), newest first.
+ * One row per conversation: title, with who it went through and when written below; tap to return to the chat page and open it. The conversation itself is the record; no separate log is stored here.
  */
 @Composable
 internal fun ExternalConversationsScreen(
@@ -41,6 +41,6 @@ internal fun ExternalConversationsScreen(
     }
 }
 
-/** 别的 AI(或 CLI)来过的对话,新的在前;归档的也算。 */
+/** Conversations that another AI (or the CLI) has been in, newest first; archived ones included. */
 internal fun externalConversations(all: List<ConversationSummary>): List<ConversationSummary> =
     all.filter { it.origin != null }.sortedByDescending { it.updatedAt }

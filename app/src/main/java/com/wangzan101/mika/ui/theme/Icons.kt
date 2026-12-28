@@ -52,7 +52,7 @@ object MikaIcons {
     val Trash = stroke("trash", "M4 7 h16 M9 7 V4.5 h6 V7", "M6.5 7 l1 13 h9 l1 -13")
     /** Speech to text: a microphone. */
     val Mic = stroke("mic", "M9 6 a3 3 0 0 1 6 0 v5 a3 3 0 0 1 -6 0 z", "M5 11 a7 7 0 0 0 14 0", "M12 18 v3")
-    /** 声波:和 Mika 语音聊天(听筒留给 AI 电话)。 */
+    /** Sound wave: voice chat with Claire (the handset is reserved for AI calls). */
     val Wave = stroke("wave", "M4 10 v4 M8 7 v10 M12 4 v16 M16 7 v10 M20 10 v4")
     /** Microphone off: a microphone with a diagonal slash (call muted). */
     val MicOff = stroke("mic-off", "M9 6 a3 3 0 0 1 6 0 v5 a3 3 0 0 1 -6 0 z", "M5 11 a7 7 0 0 0 14 0", "M12 18 v3", "M4 4 l16 16")
@@ -69,9 +69,9 @@ object MikaIcons {
     )
     /** Lightweight model: a leaf. */
     val Leaf = stroke("leaf", "M5 19 c0 -8 5 -13 14 -14 c0 9 -5 14 -13 14", "M5 19 l7 -7")
-    /** 拖动排序的把手:三道横线。 */
+    /** Drag-to-reorder handle: three horizontal lines. */
     val Grip = stroke("grip", "M5 8 h14", "M5 12 h14", "M5 16 h14")
-    /** 小应用:一个方块盒子。 */
+    /** Mini app: a cube box. */
     val Cube = stroke("cube", "M12 3 l8 4.5 v9 L12 21 l-8 -4.5 v-9 z", "M4 7.5 l8 4.5 l8 -4.5", "M12 12 v9")
     val Apps = stroke(
         "apps",
@@ -87,7 +87,7 @@ object MikaIcons {
     val Doc = stroke(
         "doc", "M14 3 H7 a2 2 0 0 0 -2 2 v14 a2 2 0 0 0 2 2 h10 a2 2 0 0 0 2 -2 V8 z", "M14 3 v5 h5 M9 13 h6 M9 17 h4",
     )
-    /** 数据:叠起的圆柱(手机数据)。 */
+    /** Data: stacked cylinders (mobile data). */
     val Data = stroke(
         "data", "M5 6 a7 2.8 0 1 0 14 0 a7 2.8 0 1 0 -14 0", "M5 6 v12 a7 2.8 0 0 0 14 0 v-12", "M5 12 a7 2.8 0 0 0 14 0",
     )
@@ -96,7 +96,7 @@ object MikaIcons {
         "folder",
         "M3.5 6.5 a2 2 0 0 1 2 -2 h4 l2 2.5 h7 a2 2 0 0 1 2 2 v8.5 a2 2 0 0 1 -2 2 h-13 a2 2 0 0 1 -2 -2 z",
     )
-    /** 带加号的文件夹:新建项目(项目在侧栏里是文件夹)。 */
+    /** Folder with a plus: new project (projects are folders in the sidebar). */
     val FolderPlus = stroke(
         "folder-plus",
         "M3.5 6.5 a2 2 0 0 1 2 -2 h4 l2 2.5 h7 a2 2 0 0 1 2 2 v8.5 a2 2 0 0 1 -2 2 h-13 a2 2 0 0 1 -2 -2 z",
@@ -133,7 +133,7 @@ object MikaIcons {
             "a1.7 1.7 0 0 0 1.8 -0.3 l0.1 -0.1 a2 2 0 1 1 2.8 2.8 l-0.1 0.1 a1.7 1.7 0 0 0 -0.3 1.8 V9 " +
             "a1.7 1.7 0 0 0 1.5 1 H21 a2 2 0 1 1 0 4 h-0.1 a1.7 1.7 0 0 0 -1.5 1 z",
     )
-    /** 调节:两根横杠各带一个圆钮,设置里的「高级」。不用三个点(像省略号、像「更多」),也不用齿轮(侧栏进设置就是齿轮)。 */
+    /** Adjust: two horizontal bars each with a knob, "Advanced" in settings. No three dots (looks like an ellipsis, like "more"), and no gear (the sidebar entry to settings is a gear). */
     val Sliders = stroke(
         "sliders", "M4 7 h9", "M17 7 h3", "M4 17 h3", "M11 17 h9",
         "M13 7 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0", "M7 17 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0",
@@ -273,26 +273,26 @@ object MikaIcons {
     )
     /** Star: frequently used sites. */
     val Star = stroke("star", "M12 4.5 l2.3 4.7 l5.2 0.8 l-3.8 3.6 l0.9 5.1 L12 16.3 l-4.6 2.4 l0.9 -5.1 L4.5 10 l5.2 -0.8 z")
-    /** 杯子:吃喝。 */
+    /** Cup: food and drink. */
     val Cup = stroke("cup", "M5 8.5 h11 v4.5 a5 5 0 0 1 -5 5 h-1 a5 5 0 0 1 -5 -5 z", "M16 10 h1.5 a2.5 2.5 0 0 1 0 5 H16", "M8 4 v2 M11 4 v2")
-    /** 小汽车:出行。 */
+    /** Car: travel. */
     val Car = stroke("car", "M5 16 v-5 l2 -4.5 h10 l2 4.5 v5", "M4 16 h16", "M7.5 19 v-3 M16.5 19 v-3", "M8 13 h0.1 M16 13 h0.1")
-    /** 购物袋:购物。 */
+    /** Shopping bag: shopping. */
     val Bag = stroke("bag", "M5.5 8 h13 l-1 12 h-11 z", "M9 8 v-1.5 a3 3 0 0 1 6 0 V8")
-    /** 方框里一个播放三角:看视频、听歌。 */
+    /** A play triangle inside a box: watch videos, listen to music. */
     val Video = stroke("video", "M6.5 5.5 h11 a3 3 0 0 1 3 3 v7 a3 3 0 0 1 -3 3 h-11 a3 3 0 0 1 -3 -3 v-7 a3 3 0 0 1 3 -3 z", "M10.5 9.5 l4 2.5 l-4 2.5 z")
     /** Bookmark: a V-shaped notch at the bottom. */
     val Bookmark = stroke("bookmark", "M7 4.5 h10 v15 l-5 -3.5 l-5 3.5 z")
     /** Desktop monitor: desktop version of a page. */
     val Desktop = stroke("desktop", "M5 5 h14 a1.5 1.5 0 0 1 1.5 1.5 v8 a1.5 1.5 0 0 1 -1.5 1.5 H5 a1.5 1.5 0 0 1 -1.5 -1.5 v-8 A1.5 1.5 0 0 1 5 5 z", "M9 20 h6 M12 16 v4")
-    /** USB 插头:经数据线连电脑。 */
+    /** USB plug: connect to a computer via data cable. */
     val Usb = stroke(
         "usb", "M12 20.5 V4.5", "M9.5 7 L12 4.5 L14.5 7", "M12 15 L8 12.5 V10", "M12 17.5 L16 15 V12.5",
         "M7 9 h2 v2 h-2 z", "M15 10.5 h2 v2 h-2 z",
     )
-    /** Wi-Fi 三道弧。 */
+    /** Wi-Fi: three arcs. */
     val Wifi = stroke("wifi", "M3 9.5 a13 13 0 0 1 18 0", "M6 13 a8.5 8.5 0 0 1 12 0", "M9 16.5 a4.2 4.2 0 0 1 6 0", "M12 19.6 v0.1")
-    /** 云:外网网关。 */
+    /** Cloud: external network gateway. */
     val Cloud = stroke("cloud", "M7 18.5 a4.5 4.5 0 0 1 -0.6 -9 a6 6 0 0 1 11.5 -0.4 a4.6 4.6 0 0 1 0.1 9.4 z")
     val Shield = stroke("shield", "M12 3 l7.5 3 v5.5 c0 4.6 -3.2 8.4 -7.5 9.5 c-4.3 -1.1 -7.5 -4.9 -7.5 -9.5 V6 z")
     /** Hand: accessibility. */
@@ -301,7 +301,7 @@ object MikaIcons {
         "M8.4 12 V5.4 a1.44 1.44 0 0 1 2.88 0 V10.8 m0 -5.4 v-1.2 a1.44 1.44 0 0 1 2.88 0 V10.8 m0 -4.2 a1.44 1.44 0 0 1 2.88 0 " +
             "V14.4 a6 6 0 0 1 -6 6 h-0.6 a5.4 5.4 0 0 1 -4.32 -2.16 L4.2 15 a1.56 1.56 0 0 1 2.4 -1.92 L8.4 14.4",
     )
-    /** 拳头伸出食指:操控虚拟屏。 */
+    /** Fist with index finger extended: control the virtual screen. */
     val TouchControl = stroke(
         "touch-control",
         "M9 14.5 V4.8 a1.6 1.6 0 0 1 3.2 0 V12.2 " +
@@ -325,9 +325,9 @@ object MikaIcons {
     )
     /** Filled: play (action replay). */
     val Play = filled("play", "M8 5 v14 l11 -7 z")
-    /** 全屏:两个斜向往外的箭头。 */
+    /** Fullscreen: two diagonal arrows pointing outward. */
     val Expand = stroke("expand", "M14 4 h6 v6", "M10 20 h-6 v-6", "M20 4 l-7 7", "M4 20 l7 -7")
-    /** 退出全屏:两个斜向往里的箭头。 */
+    /** Exit fullscreen: two diagonal arrows pointing inward. */
     val Collapse = stroke("collapse", "M20 10 h-6 v-6", "M4 14 h6 v6", "M14 10 l7 -7", "M10 14 l-7 7")
     /**Area screenshot: mark. Add an arrow to the rounded corner box, and the line width and rounded corners are consistent with the application grid icon.*/
     val Mark = stroke(
@@ -354,7 +354,7 @@ object MikaIcons {
         "exclaim", "M12 4.5 a1.5 1.5 0 0 1 1.5 1.5 v7.5 a1.5 1.5 0 0 1 -3 0 V6 A1.5 1.5 0 0 1 12 4.5 z",
         "M10.2 18.72 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0",
     )
-    /** GitHub 的章鱼猫(实心),「去点 Star」按钮用;16 视窗原样放。 */
+    /** GitHub's Octocat (filled), used by the "Go star" button; 16 viewport kept as-is. */
     val GitHub = ImageVector.Builder("github", MikaSize.TileIcon, MikaSize.TileIcon, 16f, 16f).apply {
         addPath(
             addPathNodes(

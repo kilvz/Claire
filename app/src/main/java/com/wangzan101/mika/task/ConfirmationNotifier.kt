@@ -51,10 +51,10 @@ object ConfirmationCopy {
     /** Big text on the expanded card and notification: one field per line, with the content shown in full (at most 200 characters). */
     fun detail(r: ConfirmationRequest, appName: String): String = fields(r, appName, if (root(r)) Int.MAX_VALUE else DETAIL_MAX).joinToString("\n")
 
-    /** 任务板给前台看的确认说明。工具自己申报时 app 是能力编号,不当作应用名。 */
+    /** Confirmation description the task board shows to the front desk. When a tool declares it itself, app is a capability id, not treated as an app name. */
     fun deskPrompt(r: ConfirmationRequest, appLabel: (String) -> String): String {
         if (r.app == "mika:$PHONE_DATA") {
-            // PhoneDataWrite 的对象是「app 操作 包名」。
+            // PhoneDataWrite's target is "app operation package name".
             val parts = r.target.split(' ', limit = 4)
             val pkg = parts.getOrNull(2)?.takeIf(PACKAGE_NAME_RE::matches)
             if (parts.first() == "app" && pkg != null) {
@@ -71,7 +71,7 @@ object ConfirmationCopy {
 
     private fun fields(r: ConfirmationRequest, appName: String?, contentMax: Int): List<String> {
         val content = plain(r.content).let { if (it.length > contentMax) it.takeWhole(contentMax) + "…" else it }
-        // 工具自己申报时 app 可能是能力编号(`mika:gallery` 这类,见 [deskPrompt]),不是应用名:appLabel 读不到显示名时原样给回来,这一项不写
+        // When a tool declares it itself, app may be a capability id (like `mika:gallery`, see [deskPrompt]), not an app name: when appLabel can't read a display name it returns it as-is, so skip this item
         val app = if (root(r)) tr(R.string.confirm_root_where) else appName?.takeUnless { CAPABILITY_ID.containsMatchIn(it) }?.let(::plain)
         return listOfNotNull(
             app?.let { tr(R.string.confirm_in_app, it) },
@@ -83,7 +83,7 @@ object ConfirmationCopy {
 
     private val INVISIBLE = Regex("[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]")
     private val SPACES = Regex("[\\s\\u2028\\u2029\\u0085\\u00A0\\u3000]+")
-    /** 工具申报的能力编号(`mika:gallery`、`mika:phonedata` 这类):不是应用名。 */
+    /** Capability ids declared by tools (like `mika:gallery`, `mika:phonedata`): not app names. */
     private val CAPABILITY_ID = Regex("^mika:")
 
     private fun plain(s: String) = s.replace(INVISIBLE, "").replace(SPACES, " ")
@@ -120,7 +120,7 @@ object ConfirmationNotifier {
         runExtra: Pair<String, String>? = null,
         /** Deliver normally but without sound or a heads-up banner (while the floating capsule is showing); see [alertQuietly]. */
         quiet: Boolean = false,
-        /** 给了而且这次确认能选「这次任务内同类都允许」([TaskState.WaitingConfirmation.taskWide])时多一个按钮。 */
+        /** When given and this confirmation can offer "allow all of this kind in this task" ([TaskState.WaitingConfirmation.taskWide]), adds one more button. */
         approveTaskAction: String? = null,
     ): Notification {
         val r = state.request

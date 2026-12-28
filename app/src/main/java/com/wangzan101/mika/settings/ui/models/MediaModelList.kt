@@ -66,34 +66,34 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 图片、视频模型页共用的列表:已接服务商里能做这件事的,一家一组,优先列出内置与已拉取的可选模型直接单选,
- * 模型多时支持搜索或按组展开全部目录;有可选模型时手动输入收成备用入口,没有可选列表时直接展开手填。
- * 选中的那一行右边是「试画 / 试生成」,结果写在这个按钮上,失败原因写在那一行下面。
+ * Shared list for the image and video model pages: among connected providers that can do this, one group per provider; prefer listing built-in and already-fetched selectable models for direct single selection,
+ * when there are many models, support search or expanding the full catalog per group; when selectable models exist, collapse manual input into a fallback entry; when there is no selectable list, expand manual input directly.
+ * To the right of the selected row is "Try draw / Try generate"; the result is written on this button, and the failure reason is written below that row.
  */
 internal class MediaGroup(
     val id: String,
     val name: String,
-    /** 内置预设与服务商目录合并后的候选模型。 */
+    /** Candidate models after merging built-in presets with the provider catalog. */
     val candidates: MediaModelCandidates,
-    /** 手填一行的示例。 */
+    /** Example for the manual input row. */
     val example: String,
-    /** 刷新这一家的模型列表;不支持列模型(如可灵)时为 null。 */
+    /** Refresh this provider's model list; null when listing models is unsupported (e.g. Kling). */
     val onRefresh: (() -> Unit)? = null,
-    /** 正在列模型或上次刷新失败的状态。 */
+    /** State of listing models in progress or the last refresh failure. */
     val listState: ListState? = null,
-    /** 列表为空时的说明(如服务商不提供模型列表、或跳过测试尚未拉取)。 */
+    /** Explanation when the list is empty (e.g. the provider offers no model list, or the test was skipped and nothing has been fetched yet). */
     val emptyHint: String? = null,
-    /** 以前在图片 / 视频页单独加的服务:组底下留一行删除。 */
+    /** Services added separately on the image / video page before: keep a delete row under the group. */
     val onDelete: (() -> Unit)? = null,
 )
 
-/** 按钮上的字:没试时的、正在试时的。 */
+/** Button labels: when idle and when running. */
 internal class MediaTryCopy(val idle: String, val running: String, val deleteService: String)
 
 /**
- * 图片、视频页共用的服务商模型列表拉取器:
- * - 已接服务商还没列过模型([Provider.models] 为 null)时自动拉一次并写回 [ProviderStore.rememberModels];
- * - 点刷新可重拉已接服务商或历史独立服务的模型列表;并发去重,失败原因收成 [ListState.Failed]。
+ * Shared provider model list fetcher for the image and video pages:
+ * - When a connected provider has not listed models yet ([Provider.models] is null), fetch once automatically and write back via [ProviderStore.rememberModels];
+ * - Tapping refresh re-fetches the model list for connected providers or legacy standalone services; concurrent calls are deduplicated, and failure reasons are collected into [ListState.Failed].
  */
 internal class MediaCatalogLoader(
     private val store: ProviderStore,
@@ -179,7 +179,7 @@ internal fun MediaModelGroups(
     test: MediaTest,
     onTest: () -> Unit,
     copy: MediaTryCopy,
-    /** 没试过时写在选中那一行下面的一句(视频:会计费、要几分钟)。 */
+    /** One line shown below the selected row when not tried yet (video: billed, takes a few minutes). */
     idleNote: String? = null,
 ) {
     val c = MikaTheme.colors
@@ -294,7 +294,7 @@ internal fun MediaModelGroups(
     }
 }
 
-/** 选中那一行右边的「试一下」:结果写在按钮上。[stoppable] 时试着的时候还能点(停下)。 */
+/** The "Try it" on the right of the selected row: the result is written on the button. When [stoppable], it can still be tapped while testing (stop). */
 @Composable
 internal fun MediaTryPill(test: MediaTest, idle: String, running: String, onTest: () -> Unit, stoppable: Boolean = false, tag: String = "media-try") {
     val c = MikaTheme.colors
@@ -323,7 +323,7 @@ internal fun MediaTryPill(test: MediaTest, idle: String, running: String, onTest
 }
 
 /**
- * 页面底部:一家能做的都没接时先列「能做、还没接」的几家,最后总是一行「添加服务商」(打开目录、按这件事筛好)。
+ * Page bottom: when none of the capable ones are connected, first list the "can do it, not yet connected" providers, and always end with a row "Add provider" (opens the catalog, filtered for this).
  */
 @Composable
 internal fun MediaAddProvider(

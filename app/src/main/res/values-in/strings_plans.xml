@@ -114,8 +114,8 @@
         <item quantity="other">%1$d hal perlu diurus</item>
     </plurals>
     <string name="settings_permissions">Izin</string>
-    <string name="perm_intro">Izin sistem yang perlu selalu aktif untuk Mika. Saat asisten bawaan terhubung, Mika mengaktifkan sendiri yang bisa.</string>
-    <string name="perm_group_work">Dibutuhkan Mika untuk bekerja</string>
+    <string name="perm_intro">Izin sistem yang perlu selalu aktif untuk Claire. Saat asisten bawaan terhubung, Claire mengaktifkan sendiri yang bisa.</string>
+    <string name="perm_group_work">Dibutuhkan Claire untuk bekerja</string>
     <string name="perm_group_features">Dipakai fitur</string>
     <string name="perm_a11y_sub">Melihat layar dan mengetuk untuk mengoperasikan ponsel ini</string>
     <string name="perm_notifications">Notifikasi</string>

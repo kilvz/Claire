@@ -69,7 +69,7 @@ internal class RemoteTaskReceipts(
             arrayOf<Any>(now - KEEP_MS, keep))
     }
 
-    /** 旧版按令牌摘要记的归属改成令牌位([RemoteOwnership.USB] / [RemoteOwnership.NETWORK])。 */
+    /** Migrate ownership recorded by token digest in older versions to the token slot ([RemoteOwnership.USB] / [RemoteOwnership.NETWORK]). */
     fun migrateOwner(previousOwner: String, slot: String) {
         writableDatabase.update("receipts", ContentValues().apply { put("owner", slot) },
             "owner=?", arrayOf(previousOwner))

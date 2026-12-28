@@ -18,7 +18,7 @@ interface RemoteRunIndex {
 }
 
 /**
- * 给任务 API 的运行记录出口:按任务编号或运行记录编号读 [RunRecordStore] 里已经落盘的 run.json 和 events.jsonl。
+ * Run record export for the task API: reads the already persisted run.json and events.jsonl from [RunRecordStore] by task ID or run record ID.
  * Runs started on the phone are not exported. Screenshot files are not read.
  */
 class RemoteRunExport(

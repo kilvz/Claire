@@ -25,7 +25,7 @@ fun deskModel(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-    /** 把每个用途最后的思考档位过一遍(AI 电话用 [phoneEffortCap]);自定模型、主模型、轻模型都生效。 */
+    /** Runs each role's final reasoning effort through a cap (AI phone uses [phoneEffortCap]); applies to custom models, main model and light model. */
     effortCap: ((String?) -> String?)? = null,
 ): ChatModel? {
     val selections = VoiceModelEnvironment.get(context).catalog.state.value.selections
@@ -34,8 +34,8 @@ fun deskModel(
 }
 
 /**
- * AI 电话的思考档位:对方在线上等着,一句回复想好几秒就冷场了。比 low 慢的档位(含没设档位、走服务商默认的)
- * 都按 low 请求,已经是 none / minimal / low 的不动;模型不认 low 时照旧不带档位。
+ * Reasoning effort for AI phone calls: the other party is waiting on the line, and a reply that takes several seconds goes cold. Efforts slower than low (including unset, provider default)
+ * are all requested as low; none / minimal / low are left alone; if the model doesn't accept low, no effort is sent as before.
  */
 val phoneEffortCap: (String?) -> String? = { effort -> if (effort in FAST_EFFORTS) effort else "low" }
 
@@ -62,11 +62,11 @@ internal fun resolveDeskModelList(
     effortCap: ((String?) -> String?)? = null,
 ): List<ChatModel> {
     val useChain = selections.thinkUseFallbackChain
-    // 自定模型照旧按全局主模型的档位建(不跟对话自己选的档位);有档位上限时按上限压
+    // Custom models are still built with the global main model's effort (not the conversation's own choice); capped when an effort cap is set
     val ownEffort = store.effectiveRoles(effortCap = effortCap).reasoningEffort(ModelRole.Main)
     return when (selections.think) {
         ThinkModel.Own -> {
-            // 旧目录的主选可能已经被删,和失效备援一样跳过。
+            // The old catalog's primary may have been deleted; skip it like invalid fallbacks.
             val backups = if (useChain) selections.thinkOwnFallbacks else emptyList()
             val ids = listOfNotNull(selections.thinkOwnConfigId) + backups
             ids.distinct().mapNotNull { store.modelForRoleConfig(ModelRole.Main, it, session, ownEffort) }

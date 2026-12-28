@@ -17,9 +17,9 @@ sealed interface Outcome {
     ) : Outcome
     data class Input(val prompt: String, val options: List<String>? = null) : Outcome
     /**
-     * 要用户同意的一步;[foregroundApp] 是申报时读到的前台包名,读不到为 null。
-     * [taskWide]:卡片多给「这次任务内同类都允许」(见 [com.wangzan101.mika.core.action.Risk.taskWide])。
-     * [payment]:模型申报的花钱的一步(只在手机上问);为 false 时是工具声明要问的一步(拨号、重置清空),渠道里也能问。
+     * A step requiring user consent; [foregroundApp] is the foreground package name read at declaration time, null if unavailable.
+     * [taskWide]: the card additionally offers "allow all of this kind within this task" (see [com.wangzan101.mika.core.action.Risk.taskWide]).
+     * [payment]: a money-spending step declared by the model (asked only on the phone); when false, it is a step the tool declares must be asked (dialing, reset/clear), which can also be asked in channels.
      */
     data class Confirm(val request: ConfirmationRequest, val foregroundApp: String?, val taskWide: Boolean = false, val payment: Boolean = true) : Outcome
 }
@@ -35,7 +35,7 @@ sealed interface Outcome {
  * [place]: where the task is after this call (given by the capability side from the result); null if not stated (the previous one carries over).
  * [waitMs]: time the capability deliberately paused within this call for pacing (the extra dwell added when a page is turned before it has been viewed long enough); the run log counts it as waiting.
  * [followUpTools]: actions made useful by this result; expose their tools for the next model turn.
- *[committed]: This call itself finalizes the changes in the user's data (save the mini-application, record or cancel a batch, save or change the memory, create or change the scheduled task, change Mika's own settings); the tool will declare the successful result.。
+ *[committed]: This call itself finalizes the changes in the user's data (save the mini-application, record or cancel a batch, save or change the memory, create or change the scheduled task, change Claire's own settings); the tool will declare the successful result.。
  *Running successfully does not mean changing to: command exit code 0, click success, and dispatching subtasks are not counted. The Agent loop determines based on this "it has just been changed and it is said that it is not done" (see end_not_done in AgentLoop)。
  */
 class ToolExecution(
@@ -54,7 +54,7 @@ class ToolExecution(
     val followUpTools: List<Verb> = emptyList(),
     val playback: com.wangzan101.mika.core.run.record.PlaybackCapture? = null,
     val committed: Boolean = false,
-    /** 动作后读屏已经等稳时的事件计数,只给同一批的下一步用,不写进工具结果。 */
+    /** Event count when screen reading has already settled after the action; only for the next step in the same batch, not written into the tool result. */
     internal val stableRevision: Long? = null,
 ) {
     val image: ByteArray? get() = images.firstOrNull()
@@ -115,7 +115,7 @@ data class HandBack(
     val appReturnFailure: String? = null,
 )
 
-/** 交回那一刻用户在主屏上做过的事:操作次数和停在哪个页面(取不到为 null)。[url] 是网页接管交回时的最终地址,App 接管为 null。 */
+/** What the user did on the home screen at the moment of handback: input count and which page they stopped at (null if unavailable). [url] is the final address when a web takeover hands back, null for app takeover. */
 data class HandoverActivity(val inputCount: Int, val stoppedAt: String?, val url: String? = null)
 
 

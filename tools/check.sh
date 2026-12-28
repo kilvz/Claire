@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# CI 和本地共用的检查命令：CI 的每个 job 调一段，本地不带参数跑全部。
-#   tools/check.sh            # 全部
-#   tools/check.sh core cli   # 只跑这几段：core | cli | app | relay
-# 需要：core、app 要 JDK 17；app 另要 Android SDK 和 Go（APK 里带 companions/tailscale 编出的程序）；cli 要 Python 3.10+；relay 要 Go。
+# Shared check commands for CI and local use: every CI job runs one section; locally, no arguments runs them all.
+#   tools/check.sh            # everything
+#   tools/check.sh core cli   # only these sections: core | cli | app | relay
+# Requires: JDK 17 for core and app; the app also needs the Android SDK and Go (the APK carries the program built from companions/tailscale); Python 3.10+ for cli; Go for relay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"
@@ -12,7 +12,7 @@ core() {
 }
 
 cli() {
-  # cliTest 先跑 cliContractTest（经真实子进程调 Python CLI），再跑 companions/mika/tests 下的 unittest。
+  # cliTest first runs cliContractTest (calling the Python CLI through a real subprocess), then the unittest suite under companions/mika/tests.
   ./gradlew :core:cliTest -PmikaPython="$PY" --stacktrace
   "$PY" -m unittest discover -s tools/i18n -v
   "$PY" tools/i18n/translations.py check
@@ -28,15 +28,15 @@ cli() {
 
 app() {
   (cd companions/tailscale && go vet ./... && go test ./...)
-  # assembleDebug 验证单测碰不到的打包路径；设备测试只编译、不运行。
+  # assembleDebug verifies the packaging paths unit tests cannot touch; device tests are compiled but not run.
   ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace
-  # 存量问题冻结在 app/lint-baseline.xml，只拦新增的错误级问题。
+  # Existing problems are frozen in app/lint-baseline.xml; only new error-level problems fail.
   ./gradlew :app:lintDebug --stacktrace
 }
 
 relay() {
   (cd companions/relay && go test ./...)
-  # relayTest 先 go build 出真实网关，再在回环上跑 Kotlin→网关→隧道全链路。
+  # relayTest first builds the real gateway with go build, then runs the full Kotlin -> gateway -> tunnel chain over loopback.
   ./gradlew :core:relayTest --stacktrace
 }
 

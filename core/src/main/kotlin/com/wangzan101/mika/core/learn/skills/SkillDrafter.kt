@@ -291,7 +291,7 @@ class SkillDrafter(private val model: ChatModel) {
                 fun runnable(path: String) = runnableScripts.any { it == path || it.endsWith("/$path") }
                 if (scripts.isEmpty() || !scripts.all(::runnable)) return "unrunnable_script"
             }
-            // 用户自己写、自己改、亲口让存的([userAsked])不查:用户的要求就是依据;自学、导入的草稿照查
+            // Drafts the user wrote, edited, or explicitly asked to save ([userAsked]) are not checked: the user's request is the basis; self-learned and imported drafts are still checked
             if (!userAsked && SensitiveFilter.hit(md) != null) return "sensitive"
             return null
         }

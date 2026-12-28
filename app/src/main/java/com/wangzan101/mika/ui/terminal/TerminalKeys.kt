@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** 修饰键（Ctrl / Alt）的保持状态：关闭、单次生效、长按锁定。 */
+/** Hold state of modifier keys (Ctrl / Alt): off, one-shot, long-press locked. */
 internal enum class ModifierState {
     Off,
     OneShot,
@@ -40,12 +40,12 @@ internal data class TerminalModifiers(
     fun consumeOneShot(): TerminalModifiers = copy(ctrl = ctrl.consumeOneShot(), alt = alt.consumeOneShot())
 }
 
-/** 快捷栏与扩展面板里的功能键与导航键。 */
+/** Function keys and navigation keys in the shortcut bar and extended panel. */
 internal enum class TerminalKey {
     Esc, Tab, Home, End, Up, Down, Left, Right, PgUp, PgDn, Ins, Del, Backspace, Enter
 }
 
-/** 「更多」面板里的一键组合键。 */
+/** One-tap combo keys in the "More" panel. */
 internal enum class TerminalCombo(val badge: String, val byte: Byte, val tag: String) {
     CtrlC("^C", 0x03, "ctrl-c"),
     CtrlD("^D", 0x04, "ctrl-d"),
@@ -60,7 +60,7 @@ internal enum class TerminalCombo(val badge: String, val byte: Byte, val tag: St
 
 internal data class TerminalSymbol(val text: String, val tag: String)
 
-/** 常用 Shell 符号（3×8 排列，覆盖管道、重定向、引号、括号等常用字符）。 */
+/** Common shell symbols (3×8 layout, covering pipes, redirects, quotes, brackets and other common characters). */
 internal val TerminalShellSymbols: List<TerminalSymbol> = listOf(
     TerminalSymbol("~", "tilde"),
     TerminalSymbol("`", "backtick"),
@@ -112,14 +112,14 @@ internal object TerminalKeyMapper {
     private val ESC_HOME = byteArrayOf(ESC, '['.code.toByte(), 'H'.code.toByte())
     private val ESC_END = byteArrayOf(ESC, '['.code.toByte(), 'F'.code.toByte())
 
-    /** 若输入恰好是单个可打印 ASCII 字符则返回该字符，否则返回 null（多字符词组、汉字、控制字符等均返回 null）。 */
+    /** Returns the character if the input is exactly one printable ASCII character, otherwise null (multi-character phrases, CJK characters, control characters, etc. all return null). */
     fun singlePrintableAsciiOrNull(text: CharSequence?): Char? {
         if (text == null || text.length != 1) return null
         val ch = text[0]
         return if (ch.code in 0x20..0x7E) ch else null
     }
 
-    /** 字符在 Ctrl 下的控制字节；无标准映射时返回 null。 */
+    /** Control byte of the character under Ctrl; returns null when there is no standard mapping. */
     fun ctrlByteFor(ch: Char): Byte? = when (ch) {
         in 'a'..'z' -> (ch.code - 'a'.code + 1).toByte()
         in 'A'..'Z' -> (ch.code - 'A'.code + 1).toByte()
@@ -133,7 +133,7 @@ internal object TerminalKeyMapper {
         else -> null
     }
 
-    /** CSI 修饰参数（xterm 规范：Alt=3, Ctrl=5, Ctrl+Alt=7，无修饰为 0）。 */
+    /** CSI modifier parameter (xterm spec: Alt=3, Ctrl=5, Ctrl+Alt=7, 0 when unmodified). */
     private fun csiModifierParam(ctrl: Boolean, alt: Boolean): Int {
         val bits = (if (alt) 2 else 0) or (if (ctrl) 4 else 0)
         return if (bits == 0) 0 else bits + 1
@@ -151,7 +151,7 @@ internal object TerminalKeyMapper {
         return seq.toByteArray(Charsets.US_ASCII)
     }
 
-    /** 按当前修饰键编码功能/导航键，并在发出后消耗单次修饰状态。 */
+    /** Encodes function/navigation keys per the current modifiers, and consumes one-shot modifier state after sending. */
     fun encodeKey(key: TerminalKey, modifiers: TerminalModifiers = TerminalModifiers()): TerminalKeyResult {
         val ctrl = modifiers.ctrlActive
         val alt = modifiers.altActive
@@ -177,7 +177,7 @@ internal object TerminalKeyMapper {
         return TerminalKeyResult(bytes, modifiers.consumeOneShot())
     }
 
-    /** 编码快捷键/符号键发出的单字符（如 /、-、~ 等）；ASCII 字符与当前 Ctrl/Alt 组合并消耗单次状态。 */
+    /** Encodes a single character from shortcut/symbol keys (e.g. /, -, ~); ASCII chars combine with the current Ctrl/Alt and consume one-shot state. */
     fun encodeChar(ch: Char, modifiers: TerminalModifiers = TerminalModifiers()): TerminalKeyResult {
         if (!modifiers.anyActive || ch.code !in 0x20..0x7E) {
             return TerminalKeyResult(ch.toString().toByteArray(Charsets.UTF_8), modifiers)
@@ -191,14 +191,14 @@ internal object TerminalKeyMapper {
         return TerminalKeyResult(bytes, modifiers.consumeOneShot())
     }
 
-    /** 一键组合键直接发固定控制字节，同时清掉残留的单次修饰状态。 */
+    /** One-tap combo keys send fixed control bytes directly and also clear leftover one-shot modifier state. */
     fun encodeCombo(combo: TerminalCombo, modifiers: TerminalModifiers = TerminalModifiers()): TerminalKeyResult =
         TerminalKeyResult(byteArrayOf(combo.byte), modifiers.consumeOneShot())
 
     /**
-     * 处理来自 WebView / 系统输入法的输入字节。
-     * 只有非粘贴、非组字、非替换词的单个 ASCII 按键或标准控制序列才会与 Ctrl/Alt 组合；
-     * 中文、拼音组字、联想词和粘贴文本原样透传，不被误转成控制字符。
+     * Handles input bytes from the WebView / system IME.
+     * Only single ASCII key presses or standard control sequences that are not paste, composition or replacement words are combined with Ctrl/Alt;
+     * Chinese, pinyin composition, suggestion words and pasted text pass through unchanged and are not mistakenly turned into control characters.
      */
     fun applyWebInput(
         bytes: ByteArray,
@@ -234,8 +234,8 @@ internal object TerminalKeyMapper {
 }
 
 /**
- * 管理单个终端会话的 Ctrl/Alt 状态，供 Compose 快捷栏与 WebView 输入桥共用。
- * WebView 的 @JavascriptInterface 回调在后台桥线程执行，所有状态读写经同步锁保持顺序一致。
+ * Manages the Ctrl/Alt state of a single terminal session, shared by the Compose shortcut bar and the WebView input bridge.
+ * WebView's @JavascriptInterface callbacks run on a background bridge thread, so all state reads/writes go through a sync lock to keep ordering consistent.
  */
 internal class TerminalModifierController {
     private val lock = Any()
@@ -272,7 +272,7 @@ internal class TerminalModifierController {
         result.bytes
     }
 
-    /** 若当前存在激活的 Ctrl/Alt，则原子地编码单个可打印 ASCII 字符并消耗单次状态；否则返回 null。 */
+    /** If Ctrl/Alt is currently active, atomically encodes a single printable ASCII character and consumes one-shot state; otherwise returns null. */
     fun applyDirectAsciiIfActive(ch: Char): TerminalKeyResult? = synchronized(lock) {
         val current = _state.value
         if (!current.anyActive || ch.code !in 0x20..0x7E) return null
@@ -282,15 +282,15 @@ internal class TerminalModifierController {
     }
 }
 
-/** 修饰键激活期间对 Android InputConnection 文本回调的拦截决策。 */
+/** Interception decision for Android InputConnection text callbacks while a modifier key is active. */
 internal sealed interface TerminalImeInterceptDecision {
-    /** 交给底层 WebView InputConnection 照常处理（中文、词组、粘贴、修饰键未激活等）。 */
+    /** Hand off to the underlying WebView InputConnection as usual (Chinese, phrases, paste, modifier not active, etc.). */
     data object PassThrough : TerminalImeInterceptDecision
 
     /**
-     * 直接按修饰键编码并写入终端。
-     * [resetImeComposition] 为 true 表示输入法忽略了 TYPE_NULL 仍通过 setComposingText 发送单字符，
-     * 且修饰键仍保持激活（锁定状态），需重启输入连接清掉输入法内部的组字缓冲，避免下一键拼成多字符。
+     * Encode directly with the modifier key and write to the terminal.
+     * [resetImeComposition] being true means the IME ignored TYPE_NULL and still sent a single character via setComposingText,
+     * and the modifier key remains active (locked), so the input connection must be restarted to clear the IME's internal composing buffer and avoid combining the next key into multiple characters.
      */
     data class SendDirect(
         val bytes: ByteArray,
@@ -306,9 +306,9 @@ internal sealed interface TerminalImeInterceptDecision {
 }
 
 /**
- * 修饰键激活期间的 IME 拦截状态机（纯逻辑，供 ModifierInputConnection 调用）。
- * 在输入法无视 TYPE_NULL 仍走 setComposingText / commitText 时，把单次按下的 ASCII 字符直接与 Ctrl/Alt 组合；
- * 同时放行非 ASCII、多字符词组，以及已经进入多字符透传组字的后续更新与提交，不误伤中文和联想词。
+ * IME interception state machine while a modifier key is active (pure logic, called by ModifierInputConnection).
+ * When the IME ignores TYPE_NULL and still goes through setComposingText / commitText, combine a single pressed ASCII character directly with Ctrl/Alt;
+ * meanwhile let non-ASCII, multi-character phrases, and subsequent updates and commits of already-started multi-character pass-through composition through, without harming Chinese or predictive words.
  */
 internal class TerminalImeModifierInterceptor(
     private val modifiers: TerminalModifierController,

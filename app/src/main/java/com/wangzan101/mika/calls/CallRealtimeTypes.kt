@@ -5,7 +5,7 @@ import com.wangzan101.mika.core.frontdesk.DeskPersona
 import java.io.IOException
 import kotlinx.serialization.json.JsonObject
 
-/** 实时通话两头的声音格式:送上去 16 kHz、收下来 24 kHz,单声道 s16le;各会话不另说就按这个。 */
+/** Audio format for both ends of a realtime call: 16 kHz up, 24 kHz down, mono s16le; each session uses this unless stated otherwise. */
 object RealtimeAudioFormat {
     const val INPUT_SAMPLE_RATE = 16_000
     const val OUTPUT_SAMPLE_RATE = 24_000
@@ -13,8 +13,8 @@ object RealtimeAudioFormat {
 }
 
 /**
- * 连一条实时会话用的凭据。只装值,不知道哪一家怎么用:只填 [apiKey] 的是一把钥匙的服务,
- * 否则是 [appId] + [accessKey] 一对;怎么放进握手请求由各家的协议实现决定。
+ * Credentials for connecting a realtime session. Holds values only, doesn't know how each vendor uses them: with only [apiKey] it's a single-key service,
+ * otherwise it's an [appId] + [accessKey] pair; how to put them into the handshake request is up to each vendor's protocol implementation.
  */
 class RealtimeCredentials(
     apiKey: String = "", appId: String = "", accessKey: String = "",
@@ -74,31 +74,31 @@ sealed interface RealtimeEvent {
 }
 
 /**
- * 一种实时会话能做什么。连接前从 [CallRealtimeProvider.capabilities] 读(提示词要按它写),连上以后会话自己也带着;
- * 调用方读这里,不按协议名、厂商名再判一遍。没声明的一律当不能。
+ * What a realtime session can do. Read from [CallRealtimeProvider.capabilities] before connecting (prompts are written against it), and the session carries it after connecting too;
+ * callers read here instead of checking protocol or vendor names again. Anything not declared is treated as unsupported.
  */
 data class RealtimeCapabilities(
-    /** 能把一条提示交给模型、让它用自己的话接着说([CallRealtimeSession.sendCue])。 */
+    /** Can hand a cue to the model and let it continue in its own words ([CallRealtimeSession.sendCue]). */
     val cue: Boolean = false,
-    /** 能把一条只当背景的提示加进上下文、不让模型为此开口([CallRealtimeSession.sendContext])。 */
+    /** Can add a background-only cue to the context without making the model speak for it ([CallRealtimeSession.sendContext]). */
     val context: Boolean = false,
-    /** 代码拼好的一句话能原样念出来([CallRealtimeSession.sendGreeting] 照念,不是模型听了以后自己回一句)。 */
+    /** A code-built sentence can be spoken verbatim ([CallRealtimeSession.sendGreeting] reads it aloud, not the model replying after hearing it). */
     val verbatimSpeech: Boolean = false,
 )
 
-/** 一条实时对话会话(事件协议那一类)的配置;默认值是通话的默认服务。 */
+/** Config for a realtime conversation session (the event-protocol kind); defaults are the call's default service. */
 data class RealtimeSessionConfig(
     val systemPrompt: String = "",
     val speaker: String = VolcRealtimeProtocol.DEFAULT_SPEAKER,
     val model: String = VolcRealtimeProtocol.MODEL,
     /** Tools are enabled only for an owned carrier call, never a briefing or connection test. */
     val enablePhoneDtmf: Boolean = false,
-    /** 应用内语音通话:模型当前台,带前台的用户工具(派单、补充、回答、取消),[systemPrompt] 只放开场时的任务板。 */
+    /** In-app voice call: the model is the front desk, with the front desk's user tools (dispatch, supplement, answer, cancel); [systemPrompt] only opens the task board at the start. */
     val agentTools: Boolean = false,
     val protocol: RealtimeProtocol = RealtimeProtocol.VolcDuplex,
-    /** [agentTools] 时前台说明用的人格(称呼和人格层),和聊天里的前台同一套。 */
+    /** Persona used for the front desk instructions when [agentTools] is on (form of address and persona layer), the same set as the chat front desk. */
     val deskPersona: DeskPersona = DeskPersona(),
-    /** [enablePhoneDtmf] 时电话工具说明用的语言,跟通话提示同一种;null 按中文(见 [CallPolicy.isChineseLanguage])。 */
+    /** Language used for the phone tool instructions when [enablePhoneDtmf] is on, same as the call prompt; null means Chinese (see [CallPolicy.isChineseLanguage]). */
     val languageTag: String? = null,
 ) {
     init {

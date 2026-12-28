@@ -31,7 +31,7 @@ import okio.ByteString.Companion.toByteString
 
 /**
  * One client shared by streaming ASR (Doubao, self-hosted Fun-ASR, Bailian), so there is only one connection pool.
- * 独立于对话模型的 client,同样走设置 › 网络代理:不跟随重定向(凭据只发往填的那个地址),读不设超时(说话时可能很久没有结果),不自动重试。
+ * A client independent of the conversation model, also going through Settings › Network proxy: no redirect following (credentials are only sent to the address entered), no read timeout (speech may go a long time without a result), no automatic retry.
  */
 internal val streamingAsrHttp: OkHttpClient = NetProxy.shared.client(
     OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS)
@@ -54,8 +54,8 @@ internal class AsrWebSocket<T>(val incoming: Channel<T>, private val socket: Web
 }
 
 /**
- * 连上就返回;握手失败时 401/403 报 [ModelError.Auth]、429 报 [ModelError.RateLimited],别的状态码(对方不是这种 WebSocket 服务)
- * 报 [ModelError.Server],根本没连上算网络错误;都不带服务端原话。
+ * Returns once connected; on handshake failure 401/403 reports [ModelError.Auth], 429 reports [ModelError.RateLimited], other status codes (the other side is not this kind of WebSocket service)
+ * report [ModelError.Server], failing to connect at all counts as a network error; none of them carry the server's own message.
  * Received messages go through [fromText]/[fromBytes] into [T] (which may throw IOException to reject them); a single message over 1 MiB ([size] measure) or a full buffer closes the connection.
  */
 internal suspend fun <T> openAsrWebSocket(
@@ -86,8 +86,8 @@ internal suspend fun <T> openAsrWebSocket(
             val error = when (val code = response?.code) {
                 401, 403 -> ModelError.Auth()
                 429 -> ModelError.RateLimited(null)
-                // 连上了、对方却不肯升级成 WebSocket(地址填成了 HTTPS 接口、路径不对、协议选错):报服务拒绝和状态码,
-                // 别说成网络不通,用户才知道该去核对地址和协议
+                // Connected, but the other side refuses to upgrade to WebSocket (address entered as an HTTPS endpoint, wrong path, wrong protocol): report server rejection and status code,
+                // don't call it a network failure, so the user knows to check the address and protocol
                 null -> ModelError.Network(t)
                 else -> ModelError.Server(code)
             }

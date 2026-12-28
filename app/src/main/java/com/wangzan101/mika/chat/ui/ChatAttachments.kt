@@ -128,7 +128,7 @@ internal class AttachLaunchers(
     val toggle: (PendingAttachment) -> Unit,
 )
 
-/** 相机权限被拒过的记号:点「拍照」时据此判断系统是不是不再弹框。 */
+/** Marker for a previously denied camera permission: when "Take photo" is tapped, use it to tell whether the system no longer shows the dialog. */
 private val CameraDenial = PermissionDenial("attach", "camera_denied", Manifest.permission.CAMERA)
 
 @Composable
@@ -146,7 +146,7 @@ internal fun rememberAttachLaunchers(
     }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         access = RecentPhotos.access(context)
-        // 只记下拒没拒;系统是不是不再弹框,等下次点「允许访问照片」时再判断(见 PermissionDenial)
+        // Only record whether it was denied; whether the system stops showing the dialog is decided next time "Allow photo access" is tapped (see PermissionDenial)
         RecentPhotos.denial.record(context, denied = access == PhotoAccess.None)
         refresh++
     }
@@ -188,8 +188,8 @@ internal fun rememberAttachLaunchers(
     }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         CameraDenial.record(context, denied = !granted)
-        // 拒绝时只说一声:这时还分不清是拒了、还是按返回取消了弹框,不当场甩去设置页;
-        // 下次点「拍照」时系统已不再弹框,才去 App 信息页(见 PermissionDenial)
+        // On denial just say a word: at this point we can't tell a denial from cancelling the dialog with back, so don't throw the user to settings right away;
+        // next time "Take photo" is tapped the system no longer shows the dialog, then go to the App info page (see PermissionDenial)
         if (granted) startCamera() else Toast.makeText(context, AttachCopy.CAMERA_DENIED, Toast.LENGTH_SHORT).show()
     }
     val album = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(AttachTray.LIMIT)) { uris ->
@@ -203,7 +203,7 @@ internal fun rememberAttachLaunchers(
         camera = {
             when {
                 ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> startCamera()
-                // 拒过而且系统不再弹框:只能去 App 信息里开
+                // Denied before and the system no longer shows the dialog: can only enable it in App info
                 CameraDenial.blocked(context) -> context.startActivity(appDetailsIntent(context))
                 else -> cameraPermission.launch(Manifest.permission.CAMERA)
             }
@@ -215,7 +215,7 @@ internal fun rememberAttachLaunchers(
         recent = recent,
         grant = {
             RecentPhotos.markAsked(context)
-            // 拒过而且系统不再弹框:只能去 App 信息里开
+            // Denied before and the system no longer shows the dialog: can only enable it in App info
             if (access == PhotoAccess.None && RecentPhotos.denial.blocked(context)) context.startActivity(appDetailsIntent(context))
             else permissions.launch(RecentPhotos.permissions())
         },

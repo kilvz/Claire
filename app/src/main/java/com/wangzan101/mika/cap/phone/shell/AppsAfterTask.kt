@@ -134,7 +134,7 @@ object AppsAfterTask {
 internal data class KeptTask(val key: String, val keptAt: Long) {
     /**
    * After leaving it, the user pulls it to the foreground (the last active time [lastActiveTime] recorded by the system is later than the leaving time) is the user's:
-   * When Mika opens this app again, she does not move it or close it again. If the last active time (null) cannot be read, it will still be counted. Mika stays。
+   * When Claire opens this app again, she does not move it or close it again. If the last active time (null) cannot be read, it will still be counted. Claire stays。
      */
     fun userTookOver(lastActiveTime: Long?): Boolean = lastActiveTime != null && lastActiveTime > keptAt
 }

@@ -117,10 +117,10 @@ class VoiceCallSession(
     /** Time (clockNanos) of the most recent new activity; the quiet timer counts from here. */
     @Volatile private var lastActivityNanos = 0L
 
-    /** 进入「在想」的时刻(clockNanos);模型每吐一个字、出一块音频或再调一次工具就重置,超过 [THINKING_TIMEOUT_MS] 没动静算断连。 */
+    /** When "thinking" started (clockNanos); reset on every model token, audio chunk or tool call; no activity for longer than [THINKING_TIMEOUT_MS] counts as a disconnect. */
     @Volatile private var thinkingSinceNanos = 0L
 
-    // 标准通话收到文字后会先中断上一轮播报。收到新音频前，旧播放不能结束这次等待。
+    // A standard call interrupts the previous playback after receiving text. Before new audio arrives, old playback must not end this wait.
     private var waitingForTypedReply = false
 
     /** "Are you still there" has been asked and no new sign of you or a task has arrived: while this is set, Claire's own speech does not restart the timer (that is just the reminder being read). */
@@ -476,7 +476,7 @@ class VoiceCallSession(
                     listen()
                 }
                 is RealtimeEvent.FunctionCall -> {
-                    thinkingSinceNanos = clockNanos() // 这轮思考还活着,调工具后重新计时
+                    thinkingSinceNanos = clockNanos() // this turn's thinking is still alive; restart the timer after a tool call
                     onFunctionCall(event)
                 }
                 is RealtimeEvent.ToolCallCancellation -> {
@@ -584,7 +584,7 @@ class VoiceCallSession(
         _turn.value = VoiceCallTurn.Thinking
     }
 
-    /** 模型进了「在想」却一直没吐字、没出音频、没再调工具:过 [THINKING_TIMEOUT_MS] 算断连,落失败给明确提示,不让人干等。 */
+    /** The model entered "thinking" but never produced text, audio, or another tool call: after [THINKING_TIMEOUT_MS] treat it as disconnected and report a failure with a clear message, so the user isn't left waiting. */
     private suspend fun watchThinking() {
         while (true) {
             delay(TURN_POLL_MS)
@@ -619,7 +619,7 @@ class VoiceCallSession(
         /** How long playback has been stopped before the turn is considered finished. */
         const val SPEAKING_IDLE_MS = 700L
         const val TURN_POLL_MS = 100L
-        /** 模型进了「在想」却没动静多久算断连(卡死/半断也照这个提示失败,不让人干等)。 */
+        /** How long the model can be in "thinking" with no activity before it counts as disconnected (stalls/half-disconnects also fail with this prompt, so nobody waits forever). */
         const val THINKING_TIMEOUT_MS = 90_000L
         /**When the rotation write has not yet arrived, the tool call will be delayed for this long at most before passing the gate.*/
         const val HELD_CALL_MS = 3_000L

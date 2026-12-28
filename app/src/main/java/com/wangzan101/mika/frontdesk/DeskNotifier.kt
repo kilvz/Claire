@@ -43,10 +43,10 @@ data class DeskNotice(val conversationId: String, val title: String, val text: S
  * [ReportPolicy.notifies] Defined (ending, the preconditions are not met; the start, queue, and progress are not posted; the task itself needs to answer, confirm, and take over
  * Notification reminder with button, will not be posted here anymore)。
  * Which lines to write: Only write the ending - if it is done, write the complete text of the result given by the backend, if it is not done, write "This: It was not done...". Start, queue, progress, if you want to handle it, don’t write it down
- * (聊天页的进度条和问题卡看的是任务的实时状态,不靠会话里的行)。写下的行带上那件任务最近一轮导出的文件、存和写过的小应用、生成的图和音视频([taskOutput]),
- * 打开会话时下面出文件卡片、小应用卡片、照片和音视频,和页面开着时写的一样。前台正跟着的那次运行收尾时任务不再自己发「任务完成」
+ * (The progress bar and question card on the chat page read the task's live state, not the rows in the conversation). The row written carries the files exported in the task's latest round, the mini apps saved and written to, and the generated images, audio and video ([taskOutput]),
+ * When the conversation is opened, file cards, mini app cards, photos and audio/video appear below, the same as when written while the page is open. When the run the front desk is following wraps up, the task no longer posts "Task complete" itself
  *([DeskRegistry.reportsEnding]), so there is only this one after completing a task。
- * It will only come here if there is no entrance to this conversation (the user is not looking at it), so it will be posted regardless of whether Mika is in the foreground or not.
+ * It will only come here if there is no entrance to this conversation (the user is not looking at it), so it will be posted regardless of whether Claire is in the foreground or not.
  */
 class DeskNotifier(
     private val conversations: ConversationStore,
@@ -77,22 +77,22 @@ class DeskNotifier(
         private const val TAG = "MikaDesk"
 
         /**
-         * 收尾的汇报写回会话的那一行:办好了是完整结果原文(结果为空时退回「这件:办好了」),停下的是补写的交代原文,没办成是「这件:…」一句再接上已做完的进度;
-         * 开始、排队、进度、要你处理不写行,为 null。
+         * The row the ending report writes back into the conversation: if done, the full original result text (falls back to "This: done" when the result is empty); if stopped, the original text of the added note; if not done, the "This: …" sentence followed by the progress already done;
+         * start, queue, progress and needs-your-attention write no row, returning null.
          */
         fun rowText(report: DeskReport): String? = when (val event = report.event) {
             is DeskEvent.Succeeded -> event.answer.trim().ifBlank { tr(R.string.desk_report_line, report.title, line(event)) }
-            // 停下的:有交代就写交代原文(停下前做到了哪)
+            // Stopped: if there is a note, write the note's original text (how far it got before stopping)
             is DeskEvent.Cancelled -> event.note ?: tr(R.string.desk_report_line, report.title, line(event))
-            // 没办成:那一句后面接上失败前已确认做完的进度
+            // Not done: append the progress confirmed complete before the failure after that sentence
             is DeskEvent.Failed -> listOfNotNull(tr(R.string.desk_report_line, report.title, line(event)), event.progress).joinToString("\n")
             else -> null
         }
 
         /**
          * Background task [taskId] (its child session) left behind in the latest round, what is drawn following the report line: the exported file (file card),
-         * 存的小应用和写进小应用的几批(小应用卡片、「已记进…」那一行),生成的图和音视频(照片格子、音视频卡片)。
-         * 汇报时就记进汇报那一轮,任务之后被续聊也不会变成新一轮的东西。没有、读不到时为空。要读盘,别在主线程调。
+         * the saved mini apps and the batches written into mini apps (mini app card, the "Recorded into…" row), the generated images, audio and video (photo grid, audio/video cards).
+         * Recorded into the report's round at report time, so continuing the task later won't turn it into a new round's stuff. Empty when there is none or it can't be read. Reads disk, don't call on the main thread.
          */
         fun taskOutput(conversations: ConversationStore, taskId: String): TaskOutput =
             runCatching { conversations.records(taskId).lastOrNull() }.getOrNull()

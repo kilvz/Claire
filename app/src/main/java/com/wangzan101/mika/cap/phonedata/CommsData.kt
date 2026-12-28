@@ -77,8 +77,8 @@ internal class CommsData(private val context: Context, private val shell: ShellB
     }
 
     /**
-     * 等验证码短信:先看最近 2 分钟(或 from 之后)收到的,没有就每秒看一次,最多等 seconds 秒(默认 60)。
-     * 返回最新一条带验证码的短信里的码、发件人和原文;query 只看正文或发件人里有这几个字的。
+     * Wait for a verification-code SMS: first check those received in the last 2 minutes (or after from); if none, check once per second, waiting at most seconds seconds (default 60).
+     * Returns the code, sender and raw text of the newest SMS containing a verification code; query only matches messages whose body or sender contains those characters.
      */
     suspend fun smsCode(args: JsonObject): JsonObject {
         val wait = (args.i("seconds") ?: 60).coerceIn(1, 600)

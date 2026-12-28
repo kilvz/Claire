@@ -55,7 +55,7 @@ interface BuiltinShellPlatform {
     fun shizukuState(): ShizukuPlatformState = ShizukuPlatformState.Unavailable
     /** Launches the helper via Shizuku (does not wait for handoff); returns null on success and the specific cause on failure. */
     suspend fun launchHelperViaShizuku(): BuiltinShellFailure? = BuiltinShellFailure.ShizukuNotRunning
-    /**Mika's key on the `adb tcpip` port of this machine has been trusted (the user clicked "Allow USB debugging"): Mika can start the assistant by itself when the port is open. Persistence.*/
+    /**Claire's key on the `adb tcpip` port of this machine has been trusted (the user clicked "Allow USB debugging"): Claire can start the assistant by itself when the port is open. Persistence.*/
     fun localPortAuthorized(): Boolean = false
     fun setLocalPortAuthorized(on: Boolean) {}
     /**Start the assistant through the local `adb tcpip` port (not waiting for handover); if it fails, [AdbConnectionException] will be thrown.*/
@@ -63,7 +63,7 @@ interface BuiltinShellPlatform {
         throw AdbConnectionException(AdbConnectionException.Reason.CONNECT_FAILED, "no local adb port")
     }
     /**
-     *When the `adb tcpip` port of this machine is open, let it remember Mika's key: the phone will pop up "Do you allow USB debugging?"。
+     *When the `adb tcpip` port of this machine is open, let it remember Claire's key: the phone will pop up "Do you allow USB debugging?"。
      *Returns true if confirmed; returns false if the port is not open or no one allows it。
      */
     suspend fun authorizeLocalPort(): Boolean = false
@@ -80,7 +80,7 @@ data class Backoff(val baseMs: Long = 2_000, val maxMs: Long = 60_000, val maxAt
 object BuiltinShellFailures {
     fun ofPairing(reason: AdbPairingException.Reason) = when (reason) {
         AdbPairingException.Reason.WRONG_CODE -> BuiltinShellFailure.WrongCode
-        // 所有配对端口都连不上:配对窗口可能已经关了(端口随窗口一起消失)
+        // None of the pairing ports are reachable: the pairing window may already be closed (ports vanish with the window)
         AdbPairingException.Reason.CONNECT_FAILED -> BuiltinShellFailure.PairingWindowClosed
         AdbPairingException.Reason.TLS_FAILED, AdbPairingException.Reason.PROTOCOL -> BuiltinShellFailure.Unknown
         AdbPairingException.Reason.NOT_LOCAL -> BuiltinShellFailure.NotLocal
@@ -152,18 +152,18 @@ class BuiltinShellEngine(
 
     override val rootStart: Boolean get() = platform.rootStart() == RootStart.Ready
 
-    /** Mika 自己起得来助手:Shizuku 就绪、su、已配对的无线调试或授权过的本机端口。 */
+    /** Claire can start the assistant on its own: Shizuku ready, su, paired wireless debugging, or an authorized local port. */
     private fun selfStart(): Boolean = platform.shizukuState().ready || rootStart || adbStart()
 
-    /**It can be found through adbd: it has been equipped with wireless debugging, or the `adb tcpip` port of this machine has recognized Mika's key.*/
+    /**It can be found through adbd: it has been equipped with wireless debugging, or the `adb tcpip` port of this machine has recognized Claire's key.*/
     private fun adbStart(): Boolean = platform.paired() || platform.localPortAuthorized()
 
     /**It is only accessed by the collection coroutine handed over by the assistant to prevent two handovers from requesting authorization at the same time.*/
     private var localPortAuthorization: Job? = null
 
     /**
-     *The assistant is started from the computer via USB (not paired, and the local port has not been authorized): when the local port is opened in the command, it can recognize Mika's key while the user is next to the phone.,
-     *In the future, if the assistant is stopped and Mika is updated, Mika can start the assistant by itself through this port. Do nothing if the port is not open。
+     *The assistant is started from the computer via USB (not paired, and the local port has not been authorized): when the local port is opened in the command, it can recognize Claire's key while the user is next to the phone.,
+     *In the future, if the assistant is stopped and Claire is updated, Claire can start the assistant by itself through this port. Do nothing if the port is not open。
      */
     private fun askLocalPort() {
         if (localPortAuthorization?.isCompleted == false || platform.paired() || platform.localPortAuthorized()) return
@@ -183,8 +183,8 @@ class BuiltinShellEngine(
     }
 
     /**
-     * Mika 自己起不来、手里也没有助手时的状态:未配对、没用 root、电脑也没起过而装了 Shizuku 时报 Shizuku 缺哪一步;
-     * 否则看 root、电脑启动或未配对。
+     * Status when Claire cannot start on its own and no assistant is at hand: when unpaired, no root, never started from a computer and Shizuku is installed, report which Shizuku step is missing;
+     * otherwise look at root, computer start, or unpaired.
      */
     private fun idleStatus(): BuiltinShellStatus =
         if (!platform.paired() && platform.rootStart() == RootStart.Off && !platform.usbStarted() && platform.shizukuState().installed) {
@@ -260,7 +260,7 @@ class BuiltinShellEngine(
         if (selfStart()) schedule(0) else _status.value = idleStatus()
     }
 
-    /** Shizuku 状态或授权变了:有助手就保持运行;否则按新状态马上试或照实改状态。 */
+    /** Shizuku state or authorization changed: keep running if a helper exists; otherwise try right away per the new state or update the state truthfully. */
     fun shizukuChanged() {
         synchronized(this) {
             failures = 0
@@ -277,7 +277,7 @@ class BuiltinShellEngine(
      * While Claire itself is writing this switch, do not follow it: the system may switch it back right away, and the writing side decides.
      */
     fun wirelessDebuggingChanged() {
-        // 经 su 起助手不看无线调试
+        // A helper started via su does not depend on wireless debugging
         if (helper.value != null || !platform.paired() || rootStart) return
         if (autoOn?.writing == true) return
         if (platform.wirelessDebugging() == false) {
@@ -338,13 +338,13 @@ class BuiltinShellEngine(
         }
     }
 
-    /** 起一次助手。整段持着 [launchLock]。 */
+    /** Start the helper once. Holds [launchLock] for the whole duration. */
     private suspend fun launchOnce(): Unit = launchLock.withLock { launchSteps() }
 
     private suspend fun launchSteps() {
         synchronized(this) { pendingImmediate = false }
         if (helper.value != null) return
-        // Shizuku 就绪就先走它;不行时还有 root 或 adbd 就接着往下走
+        // If Shizuku is ready, try it first; if that fails and root or adbd is available, keep going
         if (platform.shizukuState().ready) {
             _status.value = BuiltinShellStatus.Connecting
             val failure = attemptShizuku()
@@ -501,8 +501,8 @@ class BuiltinShellEngine(
     override fun startDiscovery() {
         synchronized(this) {
             if (pairingLock.isLocked) return
-            // 配对码填错后又回到配对这一步(引导页刷新、重开配对框):照常重新找,配对框重开过端口就换了;
-            // 找到之前先留着刚应答过的端口,通知里的输入框不消失,找到新的就换掉它
+            // After a wrong pairing code the user is back at the pairing step (guide page refreshed, pairing dialog reopened): search again as usual, since reopening the dialog changes the port;
+            // Keep the just-answered port until a new one is found so the input field in the notification doesn't disappear; replace it once a new one is found
             val answered = (_discovery.value as? PairingDiscovery.Found)
                 ?.takeIf { _status.value == BuiltinShellStatus.Failed(BuiltinShellFailure.WrongCode) }
             // Restart even if a search is running: the user is back on pairing, so the search deadline starts now
@@ -519,7 +519,7 @@ class BuiltinShellEngine(
         }
     }
 
-    // 等上一次搜寻注销系统监听后再查,包括配对时取消的后台搜寻。
+    // Wait for the previous search to unregister its system listener before searching, including background searches cancelled during pairing.
     private suspend fun findPairingPorts(timeoutMs: Long): List<Int> = discoveryLock.withLock {
         withContext(io) { platform.findPairingPorts(timeoutMs) }
     }
@@ -567,7 +567,7 @@ class BuiltinShellEngine(
 
     private class WrongCodeAtPort(val port: Int, val error: AdbPairingException) : Exception(error)
 
-    /** 依次试候选端口,都连不上再找一次配对端口;配不成就抛出。 */
+    /** Try candidate ports in order, search for pairing ports once more if none connect; throw if pairing fails. */
     private suspend fun pairWithFallback(code: String, candidates: List<Int>): Unit = withContext(io) {
         val tried = HashSet<Int>()
         var connectionFailure: AdbPairingException? = null

@@ -85,9 +85,9 @@ private val DESCRIBE_PROMPT: String get() = Prompts.role("describe")
  * otherwise have the vision model draw a box, then check the name and confirm it with a second look at a red-framed image. The found point is registered into [registry].
  * Frames of protected pages (system screenshot protection) are never handed to the vision model.
  *
- * 定位准度没验证过的模型还要一份佐证,按便宜到贵取第一个拿得到的:框中心的元素名字就是要找的字、
- * 框和树里一个能操作的控件互相咬住,都没有才再问一次看图模型。所以一次定位通常是两次看图调用,
- * 只有树里那一点上什么都没有时才到三次。
+ * For models whose locating accuracy is unverified, one more piece of corroboration is required, taking the first available from cheapest to most expensive: the name of the element at the box center is the text being looked for,
+ * the box and an actionable control in the tree interlock with each other, and only when neither holds is the vision model asked again. So one locate is usually two vision calls,
+ * and only reaches three when there is nothing at all at that point in the tree.
  */
 class Locator(private val screen: ScreenPort, private val vision: VisionService, private val registry: LocateRegistry, family: ScreenFamily) {
     private val m = LocateMessages(family)
@@ -95,7 +95,7 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
 
     suspend fun locate(target: String, text: String?): LocateResult {
         val first = capture().let { it as? Shot.Ok ?: return (it as Shot.Missing).asNotFound() }
-        // 没给原文时树里也查:精确匹配要原文才做,但框出来之后还要靠树里那一点上的控件作佐证(见 [visionOnce])
+        // Also check the tree when no original text is given: exact matching needs the original text, but after boxing we still rely on the control at that point in the tree as corroboration (see [visionOnce])
         val elements = readElements()
         val second = capture().let { it as? Shot.Ok ?: return (it as Shot.Missing).asNotFound() }
         val synced = elements != null && hamming(first.hash, second.hash) <= LOCATE_SCREEN_CHANGE
@@ -161,8 +161,8 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
         if (!confirmed) return LocateResult.NotFound("not_confirmed", "Something was marked, but a second look did not confirm it is the described element. ${m.notFoundNext}")
 
         val nameChecked = text != null && occupant != null && occupant.name.isNotBlank()
-        // 定位准度没验证过的模型:只靠看图的框要有佐证。佐证按便宜到贵取第一个拿得到的——
-        // 框中心的元素就是要找的字(上面已核过名字);框和一个能点、能填的控件互相咬住([coincide]);都没有才再问一次看图模型。
+        // For models whose locating accuracy is unverified: a box from vision alone needs corroboration. Take the first available from cheapest to most expensive—
+        // the element at the box center is the text being looked for (the name was already checked above); the box and a clickable, editable control interlock with each other ([coincide]); only when neither holds is the vision model asked again.
         // When the tree is unusable, or is missing a piece and what is wanted is not in the tree, there is nothing to compare against: hand it out anyway, marked as uncorroborated, and let the effect after tapping speak
         val corroborated = nameChecked || (occupant != null && occupant.actionable && coincide(box, occupant))
         val visionOnly = !located.groundingVerified && !corroborated && nothingToCheckAgainst(text)
@@ -194,8 +194,8 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
     }
 
     /**
-     * 同一张图再框一次:两次的框互相包住对方的中心、看到的字一致(都要有),才算佐证。
-     * 第一个框已经画红框复看确认过,第二个框又和它互相咬住,再复看一次问的是同一个东西,不再问。
+     * Box the same image again: corroborated only if the two boxes each contain the other's center and the text seen matches (both must have text).
+     * The first box was already confirmed by a red-framed second look, and the second box interlocks with it, so looking again would ask about the same thing; don't ask again.
      */
     private suspend fun secondLook(target: String, text: String?, first: Box, png: ByteArray, locatePrompt: String): Boolean {
         val box = parseBox(vision.ask(locatePrompt, if (text != null) "$target (label: \"$text\")" else target, listOf(png))) ?: return false
@@ -208,12 +208,12 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
     private fun contains(b: Box, x: Int, y: Int) = x in b.l..b.r && y in b.t..b.b
 
     /**
-     * 框和控件互相咬住:框中心在这个控件里([elementAt] 已保证),控件中心也在框里。
-     * 判两个框是不是同一个东西用的是同一条标准,只是对照物换成控件树里的实体元素——它不是看图模型说的,更算得上佐证。
+     * The box and the control interlock: the box center is inside this control ([elementAt] already guarantees it), and the control center is inside the box.
+     * The same criterion is used to judge whether two boxes are the same thing, only the reference is a real element from the control tree—it is not something the vision model said, so it counts even more as corroboration.
      */
     private fun coincide(b: Box, e: UiElement) = contains(b, mid(e.bounds[0], e.bounds[2]), mid(e.bounds[1], e.bounds[3]))
 
-    /** 能点、能填、能按住的才算控件;纯文字块落在框里不算佐证。 */
+    /** Only clickable, editable or long-clickable elements count as controls; a plain text block falling inside the box is not corroboration. */
     private val UiElement.actionable: Boolean get() = clickable || editable || longClickable
 
     /** Hands the current screenshot and "what I want to do now" to the vision model and returns its description as-is. Throws [ScreenUnavailable] when no frame can be obtained, ModelError when the model fails. */

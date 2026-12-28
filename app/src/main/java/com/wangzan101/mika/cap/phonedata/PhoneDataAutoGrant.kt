@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
- * 内置助手每次连上(变成运行中),就经它把手机数据的权限一次补齐,设置页写的「可以直接读」才是真的。
- * 平时用到某类数据时照旧先补再读([ShellBroker.ensure]),这里只是提前做完;补不上的不管,原来经界面的路照样走。
+ * Every time the built-in assistant connects (becomes running), this grants all phone data permissions at once, so what the settings page says — "can read directly" — is actually true.
+ * Normally, when a kind of data is used, it is still granted first and then read ([ShellBroker.ensure]); this just does it ahead of time. Whatever cannot be granted is left alone, and the original path through the UI still works.
  */
 internal object PhoneDataAutoGrant {
     suspend fun watch(status: Flow<BuiltinShellStatus>, grant: suspend () -> Unit) {

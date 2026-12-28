@@ -45,7 +45,7 @@
     <string name="env_vars_overwrite_hint">متغیری با این نام از قبل وجود دارد و جایگزین خواهد شد.</string>
     <string name="plugins_disclosure_title">این افزونه چه می‌کند</string>
     <string name="plugins_disclosure_prompt">پرامپت سیستم را بازنویسی می‌کند</string>
-    <string name="plugins_disclosure_reads">اسکریپت‌های آن به‌عنوان Mika اجرا می‌شوند: می‌توانند گفتگوها، حافظه و کلیدهای مدل شما را بخوانند و داده‌ها و تنظیمات Mika را تغییر دهند. فقط اگر به آن اعتماد دارید نگهش دارید.</string>
+    <string name="plugins_disclosure_reads">اسکریپت‌های آن به‌عنوان Claire اجرا می‌شوند: می‌توانند گفتگوها، حافظه و کلیدهای مدل شما را بخوانند و داده‌ها و تنظیمات Claire را تغییر دهند. فقط اگر به آن اعتماد دارید نگهش دارید.</string>
     <string name="plugins_rules">قوانین پرامپت</string>
     <string name="plugins_rules_view">مشاهده</string>
     <string name="plugins_rules_restore">بازگردانی پیش‌فرض</string>

@@ -58,7 +58,7 @@ class VoiceCallFeed(private val maxItems: Int = MAX_ITEMS) {
 
     fun onAssistantDraft(text: String) = said(VoiceCallFeedItem.Speaker.Mika, text, partial = true)
 
-    /** 助手一段话落定;被打断的也落定,说到哪算哪。 */
+    /** The assistant's utterance is finalized; interrupted ones are finalized too, keeping whatever was said. */
     fun onAssistant(text: String) = said(VoiceCallFeedItem.Speaker.Mika, text, partial = false)
 
     /**

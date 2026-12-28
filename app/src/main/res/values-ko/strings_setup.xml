@@ -16,7 +16,7 @@
     <string name="hide">숨기기</string>
     <string name="show">표시</string>
     <string name="model_setup_title">모델 설정</string>
-    <string name="model_setup_lead">Mika는 직접 연결한 모델 서비스로 생각해요. 먼저 제공업체를 연결하세요. 연결하면 기본 모델이 자동으로 정해져요.</string>
+    <string name="model_setup_lead">Claire는 직접 연결한 모델 서비스로 생각해요. 먼저 제공업체를 연결하세요. 연결하면 기본 모델이 자동으로 정해져요.</string>
     <string name="model_setup_onboarding_note">메인 모델만 필수예요. 비전 모델은 나중에 해도 돼요.</string>
     <string name="model_kind">API 유형</string>
     <string name="model_base_url">기본 URL</string>

@@ -121,10 +121,10 @@ class McpServerStore(
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
     private val _servers = MutableStateFlow(loadServers())
     val servers: StateFlow<List<McpServerConfig>> = _servers.asStateFlow()
-    // 启动时只取界面摘要。暂时读不到不妨碍打开设置,但空摘要绝不能拿来写回。
+    // At startup only load the UI summary. Failing to read it for now does not block opening settings, but an empty summary must never be written back.
     private val _savedTokenIds = MutableStateFlow(emptySet<String>())
     init {
-        try { loadSecrets() } catch (_: IOException) { /* 下次读取时再取摘要 */ }
+        try { loadSecrets() } catch (_: IOException) { /* Load the summary next time it is read */ }
     }
     /**The set of server ids for custom access tokens (excluding OAuth and default field secrets) are currently stored in local encrypted storage.*/
     val savedTokenIds: StateFlow<Set<String>> = _savedTokenIds.asStateFlow()
@@ -144,7 +144,7 @@ class McpServerStore(
         if (_servers.value.any { it.id == config.id }) return Result.failure(IllegalArgumentException("duplicate server id"))
         val next = _servers.value + config
         return try {
-            // 先写凭据,配置最后落盘。两份都成功后才让界面和任务看到新服务器。
+            // Write credentials first, persist config last. Only after both succeed do the UI and tasks see the new server.
             if (token.isNullOrBlank()) {
                 saveConfigs(next)
             } else {
@@ -154,7 +154,7 @@ class McpServerStore(
                 try {
                     saveConfigs(next)
                 } catch (failure: Exception) {
-                    // 回滚也失败时仍不发布配置,并保留两次错误供诊断。
+                    // If rollback also fails, still do not publish the config, and keep both errors for diagnosis.
                     try { writeSecrets(previous) } catch (rollback: Exception) { failure.addSuppressed(rollback) }
                     throw failure
                 }
@@ -446,7 +446,7 @@ class McpServerStore(
         workspace: String,
     ): Result<McpConnection> {
         val result = try {
-            // 已保存的旧配置也要逐个校验,避免连上后构造 McpConnection 时中断整组。
+            // Saved old configs must also be validated one by one, so constructing McpConnection after connecting doesn't abort the whole group.
             validate(config)?.let { throw IllegalArgumentException(it) }
             open(config, workspace)
         } catch (e: CancellationException) {
@@ -475,15 +475,15 @@ class McpServerStore(
     }
 
     /**
-     * 任务里用的连接:连接中途断了(SSE 流断、stdio 进程退出、会话 404)时下一次调用先重新连接握手,
-     * 不让之后每次调用都等满超时。
+     * Connection used in tasks: when the connection drops mid-way (SSE stream broken, stdio process exited, conversation 404), the next call reconnects and handshakes first,
+     * so subsequent calls don't each wait for the full timeout.
      */
     private suspend fun open(config: McpServerConfig, workspace: String): Result<McpEndpoint> =
         openOnce(config, workspace).map { first ->
             ResilientMcpEndpoint(first) { openOnce(config, workspace).getOrThrow() }
         }
 
-    /** 连一次;HTTP 两种传输的请求头(含 OAuth 令牌)每次请求时现取,过期按已有逻辑刷新。 */
+    /** Connect once; request headers for both HTTP transports (including the OAuth token) are fetched fresh on each request, and refreshed on expiry by the existing logic. */
     private suspend fun openOnce(
         config: McpServerConfig,
         workspace: String,
@@ -619,7 +619,7 @@ class McpServerStore(
     /**The page displayed in the browser after the callback is written in the interface language.*/
     internal fun oauthPage(ok: Boolean): String {
         val text = tr(if (ok) R.string.mcp_oauth_page_ok else R.string.mcp_oauth_page_failed)
-        return "<html><body><h3>Mika</h3><p>$text</p></body></html>"
+        return "<html><body><h3>Claire</h3><p>$text</p></body></html>"
     }
 
     private fun loadServers(): List<McpServerConfig> = runCatching {
@@ -629,12 +629,12 @@ class McpServerStore(
 
     private fun saveConfigs(configs: List<McpServerConfig>) = atomicWrite(file) { json.encodeToString(configs) }
 
-    /** 只有确认文件不存在才从空表开始。读取失败必须中止本次修改,下次操作重新读取。 */
+    /** Only start from an empty table when the file is confirmed not to exist. A read failure must abort this modification; the next operation re-reads. */
     private fun loadSecrets(): Map<String, String> {
         val secrets = try {
             if (Files.notExists(secretsFile.toPath())) emptyMap() else readSecrets()
         } catch (_: Exception) {
-            // 解析异常可能带有原始内容,不能把异常消息展示给用户。
+            // Parse exceptions may carry raw content; the exception message must not be shown to the user.
             throw IOException("Could not read MCP credentials. Please retry.")
         }
         _savedTokenIds.value = tokenIdsFrom(secrets)

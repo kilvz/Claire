@@ -33,10 +33,10 @@ import okhttp3.Request
  *
  * The reply upper limit is only sent when the upper limit is specified in the model data. `max_tokens` ([OutputLimit.known]) is sent. If not specified, the server defaults. Everyone has different opinions on it
  *(O series only recognizes `max_completion_tokens`, some service providers have their own upper limit). When the caller only executes one tool call per round ([SingleToolCall])
- * 带工具的请求发 `parallel_tool_calls: false`,不少非官方服务商不认。这类可有可无的字段服务端点了名时去掉再发,
- * 这个模型之后都不带(见 [OptionalFields]),不会因为它们让请求失败。
- * 给了 [promptCacheKey](对话的会话号)时发 `prompt_cache_key`,OpenAI 一系据此把同一段对话的请求路由到一处、命中提示词缓存;
- * 它也是可选字段,不认的服务商照上面去掉。
+ * Requests with tools send `parallel_tool_calls: false`, which many unofficial providers don't recognize. Such optional fields are dropped and resent when the server names them,
+ * and this model omits them from then on (see [OptionalFields]), so they never make requests fail.
+ * When [promptCacheKey] (the conversation's conversation id) is given, `prompt_cache_key` is sent; OpenAI-family endpoints use it to route requests of the same conversation to one place and hit the prompt cache;
+ * It is also an optional field; providers that don't recognize it drop it as above.
  */
 class OpenAiCompatModel(
     baseUrl: String,
@@ -50,9 +50,9 @@ class OpenAiCompatModel(
     /** The thinking effort selected by the user (`reasoning_effort`); null means it is not sent. */
     private val reasoningEffort: String? = null,
     private val keySupplier: (() -> String?)? = null,
-    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    /** Each key's result is reported to the key pool ledger: rejections (429/401/403) carry the HTTP status code, successes report once (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
-    /** 发作 `prompt_cache_key` 的对话会话号;null 不发。 */
+    /** The conversation id sent as `prompt_cache_key`; null means it is not sent. */
     private val promptCacheKey: String? = null,
 ) : ChatAdapter() {
     override val name: String get() = model
@@ -61,8 +61,8 @@ class OpenAiCompatModel(
     private val maxTokens = OutputLimit.known(capabilities)
     private val optional = OptionalFields()
     /**
-     * 这个端点的非流式回复认了「要调用工具」(`finishReason: tool_calls`)却给不出 `tool_calls`
-     * (AgentScope Platform 一类兼容端点的非流式通道转换有缺陷)。置位后所有请求都走流式,流式通道是完整的。
+     * This endpoint's non-streaming reply acknowledges "wants to call tools" (`finishReason: tool_calls`) but gives no `tool_calls`
+     * (the non-streaming channel conversion of compatible endpoints like AgentScope Platform is flawed). Once set, all requests go streaming, since the streaming channel is complete.
      */
     private val streamForToolCalls = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -76,15 +76,15 @@ class OpenAiCompatModel(
         const val MAX_TOKENS = "max_tokens"
         const val PARALLEL_TOOL_CALLS = "parallel_tool_calls"
         const val PROMPT_CACHE_KEY = "prompt_cache_key"
-        /** 流式请求里要用量的选项;一些兼容端点能流式生成,却不认它。 */
+        /** The usage option for streaming requests; some compatible endpoints can stream but don't recognize it. */
         const val STREAM_OPTIONS = "stream_options"
     }
 
     override suspend fun send(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-        // 这个端点认了「要调用工具」却不给 tool_calls(见 [streamForToolCalls]):流式通道是完整的,
-        // 改用流式重发一次,并把这点的请求都改走流式,之后不再浪费这一次非流式请求。
+        // This endpoint acknowledges "wants to call tools" but gives no tool_calls (see [streamForToolCalls]): the streaming channel is complete,
+        // so resend once via streaming and route this endpoint's requests through streaming from now on, not wasting another non-streaming request.
         if (streamForToolCalls.get()) return sendStreaming(system, messages, tools) {}
-        // 调用写在正文里漏出来的(见 [LeakedToolMarkup])先还原再判断:那是有调用的,不算「给不出 tool_calls」
+        // Tool calls leaked into the body text (see [LeakedToolMarkup]) are repaired first before judging: those do have calls, so they don't count as "no tool_calls"
         val reply = LeakedToolMarkup.repair(completeOnce(system, messages, tools))
         if (reply.stopReason == StopReason.ToolUse && reply.parts.none { it is Part.ToolCall }) {
             streamForToolCalls.set(true)
@@ -93,7 +93,7 @@ class OpenAiCompatModel(
         return reply
     }
 
-    /** 一次非流式请求;回复其实是 SSE 时按流读完再拼。 */
+    /** One non-streaming request; if the reply is actually SSE, read it as a stream and assemble it. */
     private suspend fun completeOnce(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
         val single = SingleToolCall.active()
         val response = requestWithKeyRotation(::resolveKey, keyLedger, ::mapError) { key ->
@@ -123,8 +123,8 @@ class OpenAiCompatModel(
         }
         val (status, retryAfter, text) = response
         if (status !in 200..299) {
-            // 不支持流式传输的兼容端点仍可按原接口完成任务;但已经因为非流式缺 tool_calls 改用流式的端点
-            // 两条路都不成,直接报错,别在两者之间来回重发
+            // Compatible endpoints that don't support streaming can still complete the task via the original API; but an endpoint already switched to streaming because non-streaming lacked tool_calls
+            // fails both ways, so report the error directly instead of resending back and forth between the two
             if (status == 400 && text.contains("stream", ignoreCase = true) && !streamForToolCalls.get()) {
                 return whole(send(system, messages, tools), onText)
             }
@@ -134,7 +134,7 @@ class OpenAiCompatModel(
         return stream.finish()
     }
 
-    /** 发一次,这次带了的可选字段被服务端点了名就去掉再发(见 [OptionalFields])。[send] 收到的是这次不发的字段。 */
+    /** Send once; if an optional field included this time is named by the server, drop it and resend (see [OptionalFields]). [send] receives the fields to omit this time. */
     private suspend fun withoutRejectedFields(
         tools: List<ToolSpec>, single: Boolean, stream: Boolean = false, send: suspend (omit: Set<String>) -> RawResponse,
     ): RawResponse = optional.send(listOfNotNull(
@@ -353,7 +353,7 @@ class OpenAiCompatModel(
 
     private fun parseUsage(el: JsonElement?): Usage? {
         val u = el as? JsonObject ?: return null
-        // snake_case 是 OpenAI 的写法,camelCase(AgentScope Platform 一类的非流式回复)一起认
+        // snake_case is OpenAI's style; also accept camelCase (non-streaming replies from AgentScope Platform and the like)
         fun int(o: JsonObject?, vararg keys: String): Int? =
             keys.firstNotNullOfOrNull { k -> (o?.get(k) as? JsonPrimitive)?.intOrNull }
         // Compatible APIs have two possible cache-hit field names; take whichever is present
@@ -370,11 +370,11 @@ class OpenAiCompatModel(
 }
 
 /**
- * Chat Completions 回复里的字段怎么认,整份回复(`message`)和流式的一帧(`delta`)共用:有的兼容端点
- * (AgentScope Platform 一类)用 camelCase 字段,两半都按这里认,不会只修一半。
+ * How fields in a Chat Completions reply are recognized, shared by the whole reply (`message`) and a streaming frame (`delta`): some compatible endpoints
+ * (AgentScope Platform and the like) use camelCase fields; both halves read them through here, so we never fix only one half.
  */
 private object ChatWire {
-    /** 正文:`content`;给的是空串(不是 null)或没有时取 `stringContent`。 */
+    /** Body text: `content`; when it's an empty string (not null) or missing, take `stringContent`. */
     fun content(msg: JsonObject): JsonElement? = when (val c = msg["content"]) {
         is JsonPrimitive -> c.takeIf { !it.contentOrNull.isNullOrEmpty() } ?: msg["stringContent"] ?: c
         else -> c ?: msg["stringContent"]
@@ -384,7 +384,7 @@ private object ChatWire {
 
     fun finishReason(choice: JsonObject): String? = ((choice["finish_reason"] ?: choice["finishReason"]) as? JsonPrimitive)?.contentOrNull
 
-    /** 结束原因;没给或不认得的,有工具调用就算要调用工具。 */
+    /** Stop reason; if missing or unrecognized, having tool calls counts as tool use. */
     fun stop(finish: String?, hasCalls: Boolean): StopReason = when (finish) {
         "stop" -> StopReason.EndTurn
         "tool_calls", "function_call" -> StopReason.ToolUse

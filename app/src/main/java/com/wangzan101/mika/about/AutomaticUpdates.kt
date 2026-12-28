@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
 internal class AutomaticUpdates(context: Context, private val updater: ApkUpdater) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val prefs = context.getSharedPreferences("automatic-updates", Context.MODE_PRIVATE)
-    // 默认开着:连着 Wi-Fi 时后台下好,装前照样问;自己关过的人存着 false,保持关闭
+    // On by default: downloads in the background on Wi-Fi, still asks before installing; those who turned it off store false and stay off
     private val _enabled = MutableStateFlow(prefs.getBoolean("enabled", true))
     val enabled = _enabled.asStateFlow()
     private val _ready = MutableStateFlow<ReleaseInfo?>(null)
@@ -35,7 +35,7 @@ internal class AutomaticUpdates(context: Context, private val updater: ApkUpdate
         if (!enabled) _ready.value = null
     }
 
-    /** 自动更新开着、这一版也没被删过:连上 Wi-Fi 会自己下。 */
+    /** Automatic updates are on and this version wasn't dismissed: it downloads on its own once Wi-Fi is connected. */
     fun willFetch(release: ReleaseInfo): Boolean = enabled.value && release.apkUrl != dismissedUrl
 
     fun dismiss(release: ReleaseInfo) {

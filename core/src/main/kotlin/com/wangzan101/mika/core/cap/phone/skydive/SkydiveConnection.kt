@@ -10,15 +10,15 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.Closeable
 
-/** 从连接上收到的一件事,已经按「要做什么」分好;用法不同的会话([SkydiveSession]、[SkydiveLive])只管各自怎么反应。 */
+/** One thing received from the connection, already sorted by "what to do"; sessions with different usage ([SkydiveSession], [SkydiveLive]) only decide how to react. */
 internal sealed interface Inbound {
     data class Commands(val commands: List<Pending>) : Inbound
     data class Said(val text: String) : Inbound
-    /** 连接到此为止。 */
+    /** The connection ends here. */
     data class Ended(val end: SkydiveEnd, val detail: String) : Inbound
-    /** 等了这么久没有消息。 */
+    /** No message after waiting this long. */
     data object Quiet : Inbound
-    /** 不用处理的消息(类型记在 [SkydiveConnection.otherEvents])。 */
+    /** Message that needs no handling (its type is recorded in [SkydiveConnection.otherEvents]). */
     data object Ignored : Inbound
 }
 
@@ -28,7 +28,7 @@ internal sealed interface Connected {
 }
 
 /**
- * 一条连好的 Skydive 连接:握手、收消息、执行指令并回执都在这里,任务里的一次性会话和实时操控页共用。
+ * A connected Skydive connection: handshake, receiving messages, executing commands and sending receipts all live here; shared by one-off sessions in tasks and the live control page.
  */
 internal class SkydiveConnection private constructor(
     val sessionId: String,
@@ -36,12 +36,12 @@ internal class SkydiveConnection private constructor(
     val driver: SkydiveDriver,
     private val now: () -> Long,
 ) : Closeable {
-    /** 收到过的、没处理的事件类型(看服务端还发了什么)。 */
+    /** Event types received but not handled (to see what else the server sends). */
     val otherEvents = linkedSetOf<String>()
 
     fun say(text: String): Boolean = link.send(SkydiveProtocol.textAppend(text))
 
-    /** [wake] 让实时会话在用户发话时重算等待时间,不取消正在执行的指令。 */
+    /** [wake] lets a live session recompute its wait time when the user speaks, without cancelling a command in progress. */
     suspend fun next(timeoutMs: Long? = null, wake: ReceiveChannel<Unit>? = null): Inbound {
         suspend fun receive(): String = if (wake == null) link.messages.receive() else select {
             wake.onReceive { "" }
@@ -74,8 +74,8 @@ internal class SkydiveConnection private constructor(
     }
 
     /**
-     * 按顺序执行一批指令并回执;返回这批里有没有「做完了」(computer.stop)。
-     * [skip] 每条执行前问一次:给出原因就不执行,原因写进回执。[before]、[after] 只对真的执行了的调。
+     * Execute a batch of commands in order and send receipts; returns whether this batch contained "done" (computer.stop).
+     * [skip] is asked once before each command: if it gives a reason, the command is not executed and the reason goes into the receipt. [before] and [after] are only called for commands actually executed.
      */
     suspend fun execute(
         commands: List<Pending>,
@@ -104,16 +104,16 @@ internal class SkydiveConnection private constructor(
 
     companion object {
         const val OPEN_TIMEOUT_MS = 15_000L
-        /** 额度用完一类:再等也不会好,会话到此为止。别的错误记下来接着跑。 */
+        /** Quota-exhausted kind: waiting won't help, the session ends here. Other errors are recorded and we keep going. */
         private val QUOTA_ERRORS = setOf("rate_limit_exceeded", "usage_limit_reached", "insufficient_quota")
 
-        /** 从取令牌到数据通道打开。没连上时连接已关掉,原因在 [Connected.Failed] 里;取消照常往外抛。 */
+        /** From fetching the token to opening the data channel. On failure the connection is already closed and the reason is in [Connected.Failed]; cancellation is rethrown as usual. */
         suspend fun open(port: SkydivePort, screen: ScreenPort, model: String, url: String, now: () -> Long): Connected {
             var link: SkydiveLink? = null
             var opened = false
             try {
                 val creds = port.credentials()
-                // 手机屏还没建时先建起来(任务第一步就用 Skydive 时会这样;peek 只看、不建),再读一次拿到屏幕大小
+                // Create the phone screen first if it doesn't exist yet (happens when a task uses Skydive as its first step; peek only looks, doesn't create), then read again to get the screen size
                 val ready = screen.ensureDisplay()
                 if (ready is ActionResult.Failed) return Connected.Failed(SkydiveEnd.Failed, ready.reason, screenFailure = ready)
                 val snap = screen.peek()

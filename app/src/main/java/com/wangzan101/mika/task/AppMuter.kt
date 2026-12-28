@@ -8,20 +8,20 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Keeps the apps on Claire's display silent during a task. PLAY_AUDIO is set per "package + user" ([AppAudioKey]), so the original instance and the other one (clone, work profile) are muted separately.
  *
- *- [beforeOpen]: When Mika wants to start an App, it will be silent before launching it. There will be no sound for the first few seconds. If this step fails, it will not report until it is actually opened and try again.。
- *- [opened]: An App pops up on Mika's screen (the target of activation, or clicked from another App, or another copy on top): If it is not silent, it will be silent. If it is not silent, it will be recorded as "may make noise"。
+ *- [beforeOpen]: When Claire wants to start an App, it will be silent before launching it. There will be no sound for the first few seconds. If this step fails, it will not report until it is actually opened and try again.。
+ *- [opened]: An App pops up on Claire's screen (the target of activation, or clicked from another App, or another copy on top): If it is not silent, it will be silent. If it is not silent, it will be recorded as "may make noise"。
  *- [notOpened]: The startup is refused (not installed, the user is using...), the one that has been silenced in advance but not started will be restored immediately to prevent it from being silent during the task.。
  *- [release]: Return the sound of this App when the user takes over; then [opened] will silence it again。
  *- [unmute]: The user explicitly restores the sound; it will no longer automatically mute it after this task, and the sound will remain even if it is taken over and handed back.。
  *- [muteAgain]: The user explicitly mutes again (the reverse of [unmute]); without automatic mute judgment, the home screen can be seen and still mute。
  *- [releaseShownOnMain]: The muted app is visible on the user's home screen (the user opens it, moves it, clicks on the notification): return the sound,
- *Regardless of whether the task is working, paused, or waiting for the user at the moment; when it comes back to Mika's screen [opened] it will still be open as usual。
- * - [check]:每隔几秒核对一次系统报告的「此刻真在出声」。静上了却连着两次都在出声的,是这台手机的 PLAY_AUDIO 没拦住它:
- *   先走第二条路(给它的播放器套静音曲线),还在出声就记成「可能出声」;Mika 屏上在出声、还没静过的别的 App 照常静。
- *   小窗的声音按钮看 [silenced](真静着的),不只看静音命令成没成。系统不报静音原因(安卓 14 以前)时不核对,照命令结果算。
+ *Regardless of whether the task is working, paused, or waiting for the user at the moment; when it comes back to Claire's screen [opened] it will still be open as usual。
+ * - [check]: every few seconds, check what the system reports as "actually producing sound right now". Muted yet still producing sound two checks in a row means this phone's PLAY_AUDIO didn't stop it:
+ *   first take the second path (apply a mute curve to its player); if it's still producing sound, record it as "may produce sound"; other apps producing sound on Claire's screen that haven't been muted yet are muted as usual.
+ *   The mini window's sound button looks at [silenced] (actually muted), not just whether the mute command succeeded. When the system doesn't report the mute reason (before Android 14), skip the check and go by the command result.
  *
  * Never touched: Claire itself; system packages with no launcher entry (system UI, chooser, permission dialogs and the like, where muting also silences system sounds);
- * 用户此刻在主屏上看得见的(静音按包作用,静了用户手上的也没声)。
+ * What the user can see on the home screen right now (muting works per package, so muting it would silence what's in the user's hands too).
  * At teardown everything is restored together by [AudioMute.restoreAll], including whatever was muted mid-task.
  */
 class AppMuter(
@@ -32,7 +32,7 @@ class AppMuter(
     private val onMainScreen: (packageName: String, user: Int?) -> Boolean,
     /** Should have been muted but wasn't: report "this app may produce sound" in the task progress. */
     private val failed: (packageName: String) -> Unit,
-    /** [keys] 和屏 [displayId] 上的 App 里此刻真在出声的键;分不清(系统不报静音原因、读不到)时为 null。 */
+    /** Keys among [keys] on screen [displayId] that are actually producing sound right now; null when it can't be told (system doesn't report the mute reason, or unreadable). */
     private val audible: (displayId: Int, keys: Set<String>) -> Set<String>? = { _, _ -> null },
 ) {
     /** Keys already muted (not yet restored) in this task. */
@@ -47,24 +47,24 @@ class AppMuter(
     /**The user explicitly mutes the key ([muteAgain]): the home screen is visible and will not be restored.*/
     private val forced = HashSet<String>()
 
-    /** 上一次 [check] 时在出声的键。 */
+    /** Keys that were producing sound at the last [check]. */
     private var heardBefore: Set<String> = emptySet()
 
-    /** 静上了、却连着两次 [check] 都在出声的键:PLAY_AUDIO 没拦住它。 */
+    /** Keys that were muted yet produced sound on two [check]s in a row: PLAY_AUDIO didn't stop them. */
     private val loud = HashSet<String>()
 
-    /** 已走过第二条路(给播放器套静音曲线)的键;声音还回去时外壳一并撤掉,这里也忘掉。 */
+    /** Keys that have taken the second path (mute curve applied to the player); when sound is restored the shell is removed too and they're forgotten here. */
     private val shaped = HashSet<String>()
 
-    /** 核对后提示过「可能出声」的键,不每次核对都提示。 */
+    /** Keys already warned as "may produce sound" after a check, so we don't warn on every check. */
     private val warned = HashSet<String>()
 
     private val _silenced = MutableStateFlow<Set<String>>(emptySet())
 
-    /** 此刻真静着的键:静上了,且核对下来没在出声。小窗的声音按钮按它显示。 */
+    /** Keys actually muted right now: muted, and the check found no sound. The mini window's sound button displays based on this. */
     val silenced: StateFlow<Set<String>> = _silenced.asStateFlow()
 
-    /** 用户明确恢复过声音、还没再静上的键(这次任务里不再自动静它)。 */
+    /** Keys the user explicitly unmuted and that haven't been muted again (not auto-muted again in this task). */
     private val _userUnmuted = MutableStateFlow<Set<String>>(emptySet())
     val userUnmuted: StateFlow<Set<String>> = _userUnmuted.asStateFlow()
 
@@ -151,7 +151,7 @@ class AppMuter(
         unmuted -= key
         muted += key
         forced += key
-        // 用户要它静:先按静上显示,之后的核对还听得到再照实改回来
+        // User wants it silent: show it as muted first; if later checks still hear it, correct it truthfully
         loud -= key
         _userUnmuted.value = unmuted.toSet()
         publish()
@@ -159,13 +159,13 @@ class AppMuter(
     }
 
     /**
-     * 核对一次(任务进行中每隔几秒;规则见类说明)。系统读数在锁外取,免得等外壳时挡住别的静音操作。
-     * 连着两次在出声才算数:刚静上、刚开始播的那一下,系统可能还没来得及记上静音原因。
+     * Check once (every few seconds while a task is running; rules in the class doc). System readings are taken outside the lock so waiting on the shell doesn't block other mute operations.
+     * Must be audible two checks in a row to count: right after muting or when playback just started, the system may not have recorded the mute reason yet.
      */
     fun check(displayId: Int) {
         val keys = synchronized(this) { muted.toSet() }
         val heard = audible(displayId, keys) ?: return
-        // Mika 屏上在出声、还没静过的别的 App(同一屏上不在最前面的那个):第一次听到时照常静
+        // Another app audible on Claire's screen that hasn't been muted yet (the one not in front on the same screen): mute it as usual the first time it's heard
         val newcomers = synchronized(this) { heard - muted - heardBefore }
         newcomers.forEach { key -> AppAudioKey.parse(key)?.let { (pkg, user) -> opened(pkg, user) } }
         synchronized(this) {
@@ -176,12 +176,12 @@ class AppMuter(
                 val twice = key in heardBefore
                 if (twice) confirmed += key
                 when {
-                    // 已套过静音曲线:新冒出来的播放器也套上;套过了还连着在出声,就是两条路都没拦住
+                    // Mute curve already applied: apply it to newly appearing players too; still audible after that means both paths failed
                     key in shaped -> {
                         audio.silence(key)
                         if (twice) warn(key, pkg)
                     }
-                    // PLAY_AUDIO 没拦住:走第二条路,下次核对再看;套不上就照实提示
+                    // PLAY_AUDIO didn't stop it: take the second path, check again next time; if it can't be applied, warn truthfully
                     twice -> {
                         shaped += key
                         if (!audio.silence(key)) warn(key, pkg)
@@ -199,7 +199,7 @@ class AppMuter(
         if (warned.add(key)) failed(packageName)
     }
 
-    /** 声音还回去了:不再算静着,也忘掉核对的结果(外壳恢复时已撤掉静音曲线)。 */
+    /** Sound is back: no longer counted as muted, and forget the check results (the mute curve was already removed when the shell recovered). */
     private fun forget(key: String) {
         muted -= key
         loud -= key

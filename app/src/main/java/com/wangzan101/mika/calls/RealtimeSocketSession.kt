@@ -23,40 +23,40 @@ import okhttp3.WebSocketListener
 import okio.ByteString
 
 /**
- * 各家在连接骨架上不一样的地方。骨架只有一份,差别都在这里写明;抽骨架时没有把它们统一成一个值,
- * 因为没法在真服务上验证哪一种差别是有意的。
+ * Where each provider differs on the connection skeleton. There is only one skeleton; the differences are spelled out here; when extracting the skeleton they were not unified into one value,
+ * because there was no way to verify against real services which difference is intentional.
  */
 internal data class RealtimeSocketRules(
-    /** 进了收尾(发了告别帧、或开始关 socket)以后最多再等对端这么久,到点直接断线。 */
+    /** Once ending (farewell frame sent, or socket closing started), wait at most this long for the peer; disconnect when it expires. */
     val closeTimeoutMs: Long,
     /**
-     * 握手没完成对端就关了连接:true 一律算连接失败(哪怕关闭码是 1000);
-     * false 只看关闭码,1000 当正常结束。
+     * Peer closed the connection before the handshake completed: true always counts as a connection failure (even if the close code is 1000);
+     * false only looks at the close code, treating 1000 as a normal end.
      */
     val closeDuringHandshakeFails: Boolean,
     /**
-     * 对端先发起正常关闭时:true 会话立刻进收尾(不再收发,看门狗开始计时);
-     * false 只回一个关闭帧,会话照常收发到 socket 真关上,不设看门狗。
+     * When the peer initiates a normal close: true makes the session start ending immediately (no more send/receive, watchdog starts);
+     * false only replies with a close frame; the session keeps sending and receiving until the socket actually closes, with no watchdog.
      */
     val peerCloseStartsEnding: Boolean,
-    /** 上层收得慢、事件缓冲满了:true 连已经缓冲的事件一起丢,只交出失败;false 缓冲里的照常交完再交失败。 */
+    /** Upper layer is slow and the event buffer is full: true drops even buffered events and only delivers the failure; false delivers the buffered ones as usual, then the failure. */
     val dropBufferedOnBackpressure: Boolean,
-    /** true 时 [RealtimeSocketSession.events] 只许收一次,第二个收集者直接报错。 */
+    /** When true, [RealtimeSocketSession.events] may only be collected once; a second collector errors immediately. */
     val singleCollector: Boolean,
 )
 
 /**
- * 一条 WebSocket 实时会话的连接骨架:连接阶段、发送队列上限、事件背压、关闭和关闭看门狗。
- * 各家协议继承它,只写握手和编解码([onOpened]、[onText]),用 [activate]、[send]、[publish] 和几个收尾动作驱动骨架。
+ * Connection skeleton for a WebSocket realtime session: connection phases, send queue limit, event backpressure, closing and the close watchdog.
+ * Each protocol inherits it and only writes the handshake and codec ([onOpened], [onText]), driving the skeleton with [activate], [send], [publish] and a few ending actions.
  *
- * 所有回调和子类的公开方法都在同一把锁(会话对象自己)里跑;子类的公开方法要标 `@Synchronized`。
+ * All callbacks and public methods of subclasses run under the same lock (the session object itself); public methods of subclasses must be marked `@Synchronized`.
  */
 abstract class RealtimeSocketSession internal constructor(
     private val rules: RealtimeSocketRules,
 ) : CallRealtimeSession {
     /**
-     * CONNECTING 等 socket 打开 → HANDSHAKING 协议握手 → ACTIVE 可以收发 →
-     * ENDING_SESSION 发了告别帧、等对端确认 → ENDING_SOCKET 在关 socket → ENDED。
+     * CONNECTING waiting for the socket to open → HANDSHAKING protocol handshake → ACTIVE can send and receive →
+     * ENDING_SESSION farewell frame sent, waiting for peer confirmation → ENDING_SOCKET closing the socket → ENDED.
      */
     protected enum class Phase { CONNECTING, HANDSHAKING, ACTIVE, ENDING_SESSION, ENDING_SOCKET, ENDED }
 
@@ -68,7 +68,7 @@ abstract class RealtimeSocketSession internal constructor(
     private val closed = CompletableDeferred<Unit>()
     private val output = Channel<RealtimeEvent>(EVENT_BUFFER)
     private val collecting = AtomicBoolean(false)
-    /** 之后缓冲里的事件都不再交给上层(本端已挂断,或背压时按规则丢弃)。 */
+    /** Buffered events are no longer delivered to the upper layer (we hung up, or dropped per rules on backpressure). */
     @Volatile protected var discardPending = false
         private set
     private var terminal: RealtimeEvent = RealtimeEvent.Closed
@@ -103,31 +103,31 @@ abstract class RealtimeSocketSession internal constructor(
         }
     }
 
-    // ---- 子类写的部分(都在锁里调用)
+    // ---- Parts written by subclasses (all called under the lock)
 
-    /** socket 刚打开,阶段已是 HANDSHAKING:发协议的第一帧(没有就什么也不做)。 */
+    /** Socket just opened, phase is already HANDSHAKING: send the protocol's first frame (do nothing if there is none). */
     protected abstract fun onOpened()
 
-    /** 收到一帧文字;会话还没结束才会调到。握手完成时调 [activate]。 */
+    /** A text frame was received; only called while the session has not ended. Call [activate] when the handshake completes. */
     protected abstract fun onText(text: String)
 
-    /** 收到一帧二进制;默认当成坏帧。 */
+    /** A binary frame was received; treated as a bad frame by default. */
     protected open fun onBinary(bytes: ByteString) = invalidFrame()
 
-    /** 事件交给上层之前再问一次还该不该交(在收集者的线程上,不在锁里)。 */
+    /** Asked once more whether the event should still be delivered before handing it to the upper layer (on the collector's thread, not under the lock). */
     protected open fun deliverable(event: RealtimeEvent): Boolean = true
 
-    /** 事件即将交给上层。 */
+    /** The event is about to be delivered to the upper layer. */
     protected open fun onDeliver(event: RealtimeEvent) {}
 
-    /** 会话刚结束(阶段已是 ENDED,socket 还没断):收拾子类自己挂着的东西。 */
+    /** The session just ended (phase is already ENDED, socket not yet closed): clean up whatever the subclass has hanging. */
     protected open fun onEnded() {}
 
-    // ---- 连接
+    // ---- Connection
 
     internal suspend fun awaitReady() = ready.await()
 
-    /** 等连接真的收完尾:对端确认了,或看门狗到点断了线。 */
+    /** Wait until the connection has really finished: the peer confirmed, or the watchdog timed out and disconnected. */
     override suspend fun awaitClosed() = closed.await()
 
     @Synchronized internal fun attach(webSocket: WebSocket) {
@@ -151,15 +151,15 @@ abstract class RealtimeSocketSession internal constructor(
         onBinary(bytes)
     }
 
-    /** 握手完成:可以收发了,[awaitReady] 返回。 */
+    /** Handshake complete: can send and receive, [awaitReady] returns. */
     protected fun activate() {
         phase = Phase.ACTIVE
         ready.complete(Unit)
     }
 
-    // ---- 发送和事件
+    // ---- Sending and events
 
-    /** 发一帧。socket 的待发队列超过上限算背压,发不出去算断线,两种都结束会话并返回 false。 */
+    /** Send one frame. If the socket's pending queue exceeds the limit it counts as backpressure; if it can't be sent it counts as a disconnect; both end the session and return false. */
     protected fun send(frame: String): Boolean {
         val connection = socket
         if (connection != null && connection.queueSize() + frame.length <= MAX_SEND_QUEUE_BYTES && connection.send(frame)) return true
@@ -170,43 +170,43 @@ abstract class RealtimeSocketSession internal constructor(
         return false
     }
 
-    /** 交一个事件给上层;只在 ACTIVE 时交。缓冲满了(上层收得慢)就结束会话,不把过时的声音留着以后补放。 */
+    /** Hand an event to the upper layer; only while ACTIVE. If the buffer is full (the upper layer is slow), end the session instead of keeping stale audio to play later. */
     protected fun publish(event: RealtimeEvent) {
         if (phase == Phase.ACTIVE && output.trySend(event).isFailure) {
             end(RealtimeException(RealtimeException.Kind.BACKPRESSURE), cancelSocket = true, dropMedia = rules.dropBufferedOnBackpressure)
         }
     }
 
-    /** 握手中或通话中收到看不懂的帧:按协议错误结束;别的阶段不理。 */
+    /** An unreadable frame during handshake or call: end with a protocol error; ignore in other phases. */
     protected fun invalidFrame() {
         if (phase == Phase.HANDSHAKING || phase == Phase.ACTIVE) abort(RealtimeException(RealtimeException.Kind.PROTOCOL))
     }
 
-    // ---- 收尾
+    // ---- Teardown
 
-    /** 出错了,立刻断线。本端已经挂断以后出的错不算错,按正常结束交给上层。 */
+    /** An error occurred: disconnect immediately. Errors after this side already hung up don't count as errors; deliver as a normal end to the upper layer. */
     @Synchronized internal fun abort(error: RealtimeException) {
         end(if (discardPending) null else error, cancelSocket = true)
     }
 
-    /** 本端挂断的第一步:从现在起缓冲里的事件不再交给上层。 */
+    /** First step of hanging up on this side: from now on buffered events are no longer delivered to the upper layer. */
     protected fun stopDelivering() {
         discardPending = true
     }
 
-    /** 协议有告别帧的:[farewell] 发出去以后等对端确认(子类收到确认再调 [closeSocket]),看门狗兜底。 */
+    /** For protocols with a farewell frame: after [farewell] is sent, wait for the peer's ack (the subclass calls [closeSocket] on ack), with the watchdog as fallback. */
     protected fun sayFarewell(farewell: () -> String) {
         phase = Phase.ENDING_SESSION
         if (send(farewell())) armCloseWatchdog()
     }
 
-    /** 走 WebSocket 的关闭握手,看门狗兜底;socket 已经关不了就直接断线结束。 */
+    /** Do the WebSocket close handshake, with the watchdog as fallback; if the socket can no longer be closed, disconnect and end directly. */
     protected fun closeSocket() {
         phase = Phase.ENDING_SOCKET
         if (socket?.close(1000, null) == true) armCloseWatchdog() else end(null, cancelSocket = true)
     }
 
-    /** 不等对端,立刻断线,按正常结束。 */
+    /** Don't wait for the peer: disconnect immediately and end normally. */
     protected fun hangUp() = end(null, cancelSocket = true)
 
     @Synchronized private fun closing(webSocket: WebSocket, code: Int) {
@@ -253,7 +253,7 @@ abstract class RealtimeSocketSession internal constructor(
         closed.complete(Unit)
     }
 
-    /** 看门狗和子类的定时收拾用的作用域;不属于哪一通电话。 */
+    /** Scope for the watchdog and the subclass's scheduled cleanup; not tied to any one call. */
     protected val background: CoroutineScope get() = cleanupScope
 
     internal companion object {
@@ -261,18 +261,18 @@ abstract class RealtimeSocketSession internal constructor(
         private const val MAX_SEND_QUEUE_BYTES = 32 * 1024 // Well below OkHttp's 16 MiB default WebSocket queue.
         private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-        /** 实时会话共用的连接参数:10 秒连上,15 秒一次 ping;和别的连服务商的请求一样走设置 › 网络代理。 */
+        /** Shared connection settings for realtime sessions: 10s connect, ping every 15s; goes through Settings › Network proxy like other provider requests. */
         val defaultHttp: OkHttpClient = NetProxy.shared.client(
             OkHttpClient.Builder()
                 .connectTimeout(10, TimeUnit.SECONDS)
                 .pingInterval(15, TimeUnit.SECONDS),
         )
 
-        /** 一条会话一条连接:不跟重定向,连不上不自动重试。 */
+        /** One connection per session: don't follow redirects, don't auto-retry on connection failure. */
         fun client(http: OkHttpClient): OkHttpClient = http.newBuilder().followRedirects(false).followSslRedirects(false)
             .retryOnConnectionFailure(false).build()
 
-        /** 开 socket 并等握手完成;[timeoutMs] 内没完成、中途出错或被取消,都先把会话断掉再抛。 */
+        /** Open the socket and wait for the handshake to complete; if it doesn't complete within [timeoutMs], errors midway, or is cancelled, tear down the session first and then throw. */
         suspend fun <S : RealtimeSocketSession> open(client: OkHttpClient, request: Request, session: S, timeoutMs: Long): S {
             try {
                 session.attach(client.newWebSocket(request, session.listener))

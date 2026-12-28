@@ -119,7 +119,7 @@ fun MikaSwitch(
     //In the simple list, it opens in black (the reverse is true in dark colors: light base, dark round buttons), no accent color required
     val plain = LocalPlainList.current
     val on = if (plain) c.ink else c.accent
-    // 关着时底色比一般的浅灰块深一倍:白圆钮在白卡片上也看得出是个关着的开关
+    // When off, the track is twice as dark as a normal light grey block: the white thumb still reads as an off switch on a white card
     val off = c.greySoft.copy(alpha = c.greySoft.alpha * 2f)
     val track by animateColorAsState(if (checked) on else off, MikaMotion.switch(reduce), label = "switch-track")
     val thumb = if (plain && c.isDark && checked) c.surface else c.thumb
@@ -142,7 +142,7 @@ fun MikaSwitch(
                 val w = r * 2 * thumbStretch
                 val h = r * 2
                 val thumbLeft = (center.x - w / 2).coerceIn(inset, size.width - inset - w)
-                // 圆钮下面一层很淡的投影,让它浮在底色上
+                // A very faint shadow under the thumb so it floats above the track
                 drawRoundRect(
                     color = c.floatShadow.copy(alpha = 0.10f),
                     topLeft = Offset(thumbLeft - 0.5.dp.toPx(), center.y - h / 2 + 0.8.dp.toPx()),
@@ -220,7 +220,7 @@ fun MikaButton(
     val shape = size.shape
     val interactionSource = remember { MutableInteractionSource() }
     val (targetBg, targetFg) = when (kind) {
-        // 按钮一律黑白:主按钮黑底白字(深色模式反过来),强调色只留给对话里的发送、选中和进度
+        // Buttons are always black and white: primary is black with white text (reversed in dark mode); accent is reserved for send, selection and progress in conversations
         ButtonKind.Primary -> c.ink to c.surface
         ButtonKind.Secondary -> c.surface to c.ink
         ButtonKind.Tonal -> c.fill to c.ink

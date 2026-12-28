@@ -2,7 +2,7 @@ package com.wangzan101.mika.cap.phone.skydive
 
 import android.content.Context
 
-/** 实时操控里最近在虚拟屏上打开过的 App(包名,新的在前,最多 [MAX] 个),桌面页最上面一行用它,不用另要权限。 */
+/** Apps recently opened on the virtual screen during live control (package names, newest first, at most [MAX]), used by the top row of the desktop page without needing extra permissions. */
 internal object SkydiveRecents {
     private const val PREFS = "skydive_recents"
     private const val KEY = "packages"

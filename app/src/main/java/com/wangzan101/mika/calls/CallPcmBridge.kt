@@ -42,8 +42,8 @@ internal class CallPcmBridge(
         onFinalTranscript: (String, String) -> Unit = { _, _ -> },
         playedOutputFrames: suspend () -> Long = { 0L },
         /**
-         * 播放轨在第 epoch 段(每次成对清空 +2,和 [CallFarewellFence] 同一计数)里真正播出去的帧数;
-         * 段号对不上(中途清空或重建过)、播放头不新鲜时为 null。给要校准播放进度的会话用([CallRealtimeSession.tracksPlayback])。
+         * Number of frames actually played out on the playback track in the epoch segment (incremented by 2 on each paired clear, same counter as [CallFarewellFence]);
+         * null when the segment number doesn't match (cleared or rebuilt midway) or the playback head is stale. For sessions that need to calibrate playback progress ([CallRealtimeSession.tracksPlayback]).
          */
         playedFramesInEpoch: (suspend (epoch: Long) -> Long?)? = null,
         awaitFarewellDrain: suspend (CallFarewellFence) -> Boolean = { false },
@@ -70,13 +70,13 @@ internal class CallPcmBridge(
             job.start()
             return job
         }
-        // 最近一次清空以来交给播放的字节数和清空段号;清空时先归零字节数再换段号,进度轮询前后段号一致才采信
+        // Bytes handed to playback since the last clear and the clear segment number; on clear, zero the bytes first then bump the segment, and progress polls are trusted only if the segment number matches before and after
         val outputSent = AtomicLong()
         val outputEpoch = AtomicLong()
         var farewellWaiter: Job? = null
         fun cancelFarewellWaiter() { farewellWaiter?.cancel(); farewellWaiter = null }
         fun checkFarewell() {
-            // 只有拨号键要等它按完;前台工具不挡自然挂断,它做完不会再来查一次
+            // Only the dial key needs to wait for it to finish; front desk tools don't block a natural hangup, and they won't check again after finishing
             if (dtmfToolJob != null) return
             val fence = farewell.takeFence() ?: return
             farewellWaiter = launch {
@@ -132,7 +132,7 @@ internal class CallPcmBridge(
                     }
                 }
             }
-            // 送出的声音还没播完时,每 100ms 把还剩多少没播告诉会话;播完一次就停,有新声音再接着报
+            // While sent audio hasn't finished playing, tell the session every 100ms how much is left unplayed; stop after one drain, resume reporting when new audio arrives
             val progress = playedFramesInEpoch?.takeIf { session.tracksPlayback }?.let { played ->
                 launch {
                     var drained = 0L
@@ -251,7 +251,7 @@ internal class CallPcmBridge(
                                 if (digits.isEmpty() || digits.length > 32 ||
                                     digits.any { it !in "0123456789*#" }) {
                                     reply(CallDtmfResult.rejected("invalid_digits"))
-                                } else if (dtmfToolJob != null) { // 被取消的那次还没停下来也算在按
+                                } else if (dtmfToolJob != null) { // the cancelled press hasn't stopped yet, so it still counts as pressing
                                     reply(CallDtmfResult.rejected("busy", digits.length))
                                 } else {
                                     val job = launchTool(event.callId) {

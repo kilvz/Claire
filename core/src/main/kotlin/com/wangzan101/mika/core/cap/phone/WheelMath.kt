@@ -142,9 +142,9 @@ object WheelMath {
     }
 
     /**
-     * 往滚轮中间那一格写了字以后,滚轮真的转过去了没有:转过去时上下的邻居会跟着换;中间变了、邻居一个没变,
-     * 就只是字写进了输入框、滚轮没采用。[before]、[after] 是前后看得到的几项,[i]、[j] 是中间那一格的下标。
-     * 中间没变、或邻居读不到时看不出来,按采用了算(调用方还会核对中间的值)。
+     * After writing text into the middle cell of the wheel, did the wheel actually move: when it moves, the neighbors above and below change too; if the middle changed but no neighbor changed,
+     * the text was only written into the input field and the wheel didn't adopt it. [before], [after] are the visible items before and after, [i], [j] are the indices of the middle cell.
+     * If the middle didn't change, or the neighbors can't be read, it can't be told, so count it as adopted (the caller also checks the middle value).
      */
     fun adopted(before: List<String>, i: Int, after: List<String>, j: Int): Boolean {
         val was = before.getOrNull(i) ?: return true
@@ -269,7 +269,7 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
     private var last: String? = null
     private var lastAct: Step.Act? = null
     private var reversals = 0
-    /** 一批滚几下;发现滚了几下却没走够格数(滚轮吞掉了连着来的)就改成一下一下来。 */
+    /** How many steps per batch; if it scrolls several steps but doesn't advance enough cells (the wheel swallowed consecutive ones), switch to one step at a time. */
     private var batch = burst
     private var scanForward = true
     private var scanReversed = false

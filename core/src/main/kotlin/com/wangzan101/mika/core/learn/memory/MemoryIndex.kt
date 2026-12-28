@@ -44,12 +44,12 @@ object Tokenize {
 }
 
 /**
- * content + keywords 建倒排,BM25 打分(k1=1.2,b=0.75;检索词 tf 计两倍)。
- * 记忆条数少时 IDF 按至少 [MIN_CORPUS] 条平滑,否则一两条记忆时什么都过不了阈值。
- * [search] 只返回「相关」的条目:检索词对上了,或至少两个不同的查询词(两字/单词)命中,
- * 或唯一命中的词只有这一条有、且是它的检索词。
- * 单字只参与打分,不算进这三条判断。
- * [lookup] 是用户主动查找:内容或检索词里包含查询词的都算,同一个词在好几条里都有也照样列出。
+ * Build an inverted index from content + keywords, BM25 scoring (k1=1.2, b=0.75; keyword tf counts double).
+ * With few memories, IDF is smoothed as if there were at least [MIN_CORPUS] docs; otherwise with one or two memories nothing passes the threshold.
+ * [search] only returns "relevant" items: a keyword matched, or at least two distinct query terms (two-char/word) hit,
+ * or the only hit term appears in this item alone and is one of its keywords.
+ * Single characters only contribute to scoring and do not count toward these three checks.
+ * [lookup] is an explicit user search: anything whose content or keywords contain the query terms counts, even if the same term appears in several items.
  */
 class MemoryIndex(private val items: List<MemoryItem>) {
     private val docs: List<Map<String, Int>> = items.map { item ->
@@ -68,10 +68,10 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         rank(query, limit, includePending, literal = false)
 
     /**
-     * 用户主动查找(设置页的搜索框、按用户的说法找要改要删的那一条):在 [search] 的基础上,
-     * 内容或检索词里包含查询词的也返回——同一个词在好几条里都有、或者这一条没把它列为检索词,都不影响。
-     * 查询按空白分词,每个词都要在内容或某个检索词里对上一处。
-     * 顺序按分数从高到低;切词对不上、只是文字里包含的(如英文词形变化)分数为 0,排在后面。
+     * Explicit user search (the search box in settings, finding the item to edit or delete by the user's own words): on top of [search],
+     * items whose content or keywords contain the query terms are also returned — whether the same term appears in several items or this item does not list it as a keyword makes no difference.
+     * The query is split on whitespace; every term must match somewhere in the content or in one of the keywords.
+     * Ordered by score descending; matches that only occur as substrings without tokenizing (e.g. English inflections) score 0 and come last.
      */
     fun lookup(query: String, limit: Int, includePending: Boolean = false): List<Pair<MemoryItem, Double>> =
         rank(query, limit, includePending, literal = true)
@@ -103,7 +103,7 @@ class MemoryIndex(private val items: List<MemoryItem>) {
             // word such as a generic time adverb does not count)
             val relevant = keywordHit || multi.size >= 2 ||
                 (multi.size == 1 && df.getValue(multi.single()) == 1 && multi.single() in keywordTerms[i])
-            // 主动查找时,内容或检索词里含着所搜词的也列出来,不管这个词稀不稀罕、是不是检索词
+            // On explicit lookup, also list items whose content or keywords contain the searched terms, regardless of rarity or whether it is a keyword
             val contains = words.isNotEmpty() && words.all { w ->
                 item.content.contains(w, ignoreCase = true) || item.keywords.any { it.contains(w, ignoreCase = true) }
             }
@@ -122,9 +122,9 @@ class MemoryIndex(private val items: List<MemoryItem>) {
         const val B = 0.75
         const val KEYWORD_TF = 2
         const val MIN_CORPUS = 50
-        // 查询按空白分词:中文输入法的全角空格和粘贴来的 NBSP 也算分隔
+        // Query is split on whitespace: full-width spaces from Chinese IMEs and pasted NBSP also count as separators
         val SPACE = Regex("[\\s\\u3000\\u00A0]+")
-        // 只作用于查询词:口头的虚词两字组合,几乎每句话都有,不能单凭它们算相关
+        // Applies to query terms only: two-character spoken function-word combos appear in almost every sentence and must not alone make an item relevant
         val STOP_TERMS = setOf(
             "帮我", "给我", "一下", "我的", "不要", "这个", "那个", "可以", "一个", "用户",
             "今天", "这次", "现在", "什么", "怎么", "我们", "一些", "看看",

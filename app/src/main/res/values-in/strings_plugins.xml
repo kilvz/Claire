@@ -43,7 +43,7 @@
     <string name="env_vars_overwrite_hint">Variabel dengan nama ini sudah ada dan akan diganti.</string>
     <string name="plugins_disclosure_title">Apa yang bisa dilakukan plugin ini</string>
     <string name="plugins_disclosure_prompt">Menulis ulang prompt sistem</string>
-    <string name="plugins_disclosure_reads">Skripnya berjalan sebagai Mika: bisa membaca percakapan, memori, dan kunci model Anda, serta mengubah data dan pengaturan Mika. Simpan hanya jika Anda memercayainya.</string>
+    <string name="plugins_disclosure_reads">Skripnya berjalan sebagai Claire: bisa membaca percakapan, memori, dan kunci model Anda, serta mengubah data dan pengaturan Claire. Simpan hanya jika Anda memercayainya.</string>
     <string name="plugins_rules">Aturan prompt</string>
     <string name="plugins_rules_view">Lihat</string>
     <string name="plugins_rules_restore">Pulihkan default</string>

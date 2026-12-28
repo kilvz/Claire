@@ -2,14 +2,14 @@
 
 Date: 2026-10-31. Based on main commit `65e82c0d01ac0f016db76cde4c76cb9a3c03183c` (0.1.16).
 
-> 后来的变化：远程和本机的解锁开关已合成 设置 › 手机操作 的「亮屏和解锁」一个开关，默认打开，锁屏凭据存在同一行；「连接电脑」页不再有「远程亮屏与解锁」，Tailscale、网关也不再单设唤醒解锁开关。下面保留当时的记录。
+> Later change: the remote and local unlock switches have been merged into a single "Screen on and unlock" switch under Settings › Phone operations, enabled by default, with the lock screen credentials on the same row; the "Connect to computer" page no longer has "Remote screen on and unlock", and Tailscale and the gateway no longer have separate wake/unlock switches. The record from that time is kept below.
 
 ## Scope and layering
 
 - On the phone side, remote wake/unlock is off by default, and credentials can only be configured locally on the computer connection settings page.
 - `core/device/DeviceAccess.kt` handles the serial preparation flow and actual state verification; platform input and recognition are provided by the Android adapter.
 - `app/settings/DeviceAccessSettings.kt` uses a separate Keystore key with encrypted atomic storage, keeps non-secret state, and does not cache decrypted credentials.
-- `DeviceTools` 提供状态、亮屏、解锁接口，拒绝所有参数，沿用原 MCP 认证；不进入模型工具目录或任务历史。
+- `DeviceTools` provides status, screen-on, and unlock interfaces, rejects all parameters, and reuses the original MCP authentication; it does not enter the model tool catalog or task history.
 - `TaskGate` keeps its original logic, letting things through automatically after a real unlock. Device management on the main screen is independent of the Agent's virtual screen.
 - The settings page uses the existing grouping, row, button and input components, with Chinese and English resources corresponding; old credentials are not restored or shown, and the no-screenshot flag is set while editing.
 

@@ -26,8 +26,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * 一组数据要的运行时权限和权限操作(appops);内置助手(shell)替 Mika 授。
- * [vendorPermissions] 是部分系统另加的权限(安卓原版没有):系统里定义了才算这一组要的,见 [ShellBroker.permissionsOf]。
+ * Runtime permissions and app ops required by a data group; the built-in assistant (shell) grants them for Claire.
+ * [vendorPermissions] are extra permissions added by some systems (not in stock Android): only counted as required by this group if defined on the system, see [ShellBroker.permissionsOf].
  */
 internal enum class Access(val permissions: List<String>, val appOps: List<String> = emptyList(), val vendorPermissions: List<String> = emptyList()) {
     Sms(listOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS), listOf("WRITE_SMS")),
@@ -41,7 +41,7 @@ internal enum class Access(val permissions: List<String>, val appOps: List<Strin
     ),
     Location(listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_BACKGROUND_LOCATION)),
     Usage(emptyList(), listOf("GET_USAGE_STATS"), APP_LIST_PERMISSIONS),
-    /** 已装应用列表:安卓原版靠清单里的 QUERY_ALL_PACKAGES;有的系统另要用户授「读取应用列表」。 */
+    /** Installed app list: stock Android relies on QUERY_ALL_PACKAGES in the manifest; some systems also require the user to grant "read app list". */
     Apps(emptyList(), vendorPermissions = APP_LIST_PERMISSIONS),
     Phone(listOf(Manifest.permission.READ_PHONE_STATE)),
     Settings(listOf(PermissionCommands.WRITE_SECURE_SETTINGS), listOf("WRITE_SETTINGS")),
@@ -49,16 +49,16 @@ internal enum class Access(val permissions: List<String>, val appOps: List<Strin
     None(emptyList());
 }
 
-/** 部分系统(如努比亚、小米)另加的「读取应用列表」运行时权限;没授时已装应用列表里只有 Mika 自己。 */
+/** The "read app list" runtime permission added by some systems (e.g. Nubia, Xiaomi); without it the installed app list only contains Claire itself. */
 internal const val GET_INSTALLED_APPS = "com.android.permission.GET_INSTALLED_APPS"
 private val APP_LIST_PERMISSIONS = listOf(GET_INSTALLED_APPS)
 
-/** 这一组在本机要的运行时权限:原版的都要,厂商另加的只算系统里定义了的。 */
+/** Runtime permissions this group needs on this device: all stock ones, plus vendor extras only if defined on the system. */
 internal fun Access.applicablePermissions(defined: (String) -> Boolean): List<String> = permissions + vendorPermissions.filter(defined)
 
 /**
- * 要跑的授权命令:缺的运行时权限各一条 `pm grant`;权限操作没设过,或 [recheck](调用方刚碰到 SecurityException,
- * 「设过了」的记录可能已过时:用户或系统又关掉了)时各一条 `appops set`。都不缺为空。
+ * Grant commands to run: one `pm grant` per missing runtime permission; one `appops set` per app op if not yet applied, or if [recheck] (the caller just hit a SecurityException,
+ * so the "already applied" record may be stale: the user or system turned it off again). Empty if nothing is missing.
  */
 internal fun grantCommands(pkg: String, user: Int, missing: List<String>, appOps: List<String>, opsApplied: Boolean, recheck: Boolean): List<String> {
     val ops = if (appOps.isNotEmpty() && (recheck || !opsApplied)) appOps else emptyList()
@@ -66,19 +66,19 @@ internal fun grantCommands(pkg: String, user: Int, missing: List<String>, appOps
 }
 
 /**
- * 已装应用列表只看得到 Mika 自己时不算读到:任何安卓上至少还有系统组件(android、系统界面等)。
- * 抛 SecurityException,交给补授权重试,仍不行工具报 permission_missing,不把只有自己的列表当结果。
+ * An installed app list that only shows Claire itself doesn't count as read: any Android has at least system components (android, System UI, etc.).
+ * Throws SecurityException so the caller can grant and retry; if it still fails the tool reports permission_missing instead of returning a self-only list.
  */
 internal fun <T> requireOtherApps(installed: List<T>, ownPackage: String, name: (T) -> String): List<T> {
     if (installed.none { name(it) != ownPackage }) throw SecurityException(
-        "Android lets Mika see only itself in the installed-apps list: reading the app list is not allowed " +
-            "(some phones have a separate 'read installed apps' permission in Mika's app permissions).",
+        "Android lets Claire see only itself in the installed-apps list: reading the app list is not allowed " +
+            "(some phones have a separate 'read installed apps' permission in Claire's app permissions).",
     )
     return installed
 }
 
 /**
- *Run commands through the built-in assistant (shell) and grant permissions to Mika. If the assistant is not present and the command fails, nothing will be changed. The caller will proceed as usual.:
+ *Run commands through the built-in assistant (shell) and grant permissions to Claire. If the assistant is not present and the command fails, nothing will be changed. The caller will proceed as usual.:
  *Reading and writing without permission will throw SecurityException, and the tool will report permission_missing truthfully. It turns out that it can still be accessed through the interface. Use。
  */
 internal class ShellBroker(
@@ -109,17 +109,17 @@ internal class ShellBroker(
 
     fun has(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-    /** 系统里有没有定义这项权限(厂商另加的权限只在它们的系统上有)。 */
+    /** Whether this permission is defined on the system (vendor extras only exist on their own systems). */
     private fun defined(permission: String) = definedPermissions.getOrPut(permission) {
         runCatching { context.packageManager.getPermissionInfo(permission, 0) }.isSuccess
     }
 
-    /** 这一组在本机要的运行时权限。 */
+    /** Runtime permissions this group needs on this device. */
     fun permissionsOf(access: Access) = access.applicablePermissions(::defined)
 
     /**
-     * 缺哪项补哪项;都有了就不碰助手。返回此刻运行时权限是否都有了(权限操作不核对,只尽力设)。
-     * 权限操作设过一次就记下,之后不再经助手;[recheck] 为真(刚碰到 SecurityException)时不信这个记录,再设一次。
+     * Grant only what's missing; if all are present the assistant isn't touched. Returns whether all runtime permissions are present now (app ops aren't verified, only set best-effort).
+     * App ops are recorded once applied and not routed through the assistant again; when [recheck] is true (just hit a SecurityException) the record is distrusted and they're set again.
      */
     suspend fun ensure(access: Access, recheck: Boolean = false): Boolean {
         val permissions = permissionsOf(access)
@@ -131,7 +131,7 @@ internal class ShellBroker(
         return permissions.all(::has)
     }
 
-    /** 内置助手连上时一次补齐([PhoneDataAutoGrant]):每一组都试一次,返回没授上的权限。 */
+    /** Top up all at once when the built-in assistant connects ([PhoneDataAutoGrant]): try every group, return the permissions not granted. */
     suspend fun ensureAll(): List<String> {
         Access.entries.forEach { ensure(it, recheck = true) }
         return Access.entries.flatMap(::permissionsOf).distinct().filterNot(::has)

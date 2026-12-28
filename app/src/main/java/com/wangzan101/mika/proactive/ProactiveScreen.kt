@@ -49,16 +49,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 设置 › 读取通知。只放要用户拿主意的:
- * 状态卡(总开关、一句现在的状态;没授权时一个「授权」按钮)→ 值得提醒(有没看的才出现)→ 读哪些 App(一行写几个;点进去在
- * [ProactiveAppsScreen] 里选)→ 页尾一句(发给谁、存多久)。打开就用模型页里选好的模型,不另外确认。
- * 归纳出的话题、联系人和各级归纳不在界面上,由 Mika 自己用(判定、任务里查通知);关掉开关时一起删。
- * 任务里一直可以问通知;敏感类推断不做;每日上限由 Mika 定;诊断在开发者选项([ProactiveDiagScreen])。
+ * Settings › Read notifications. Only what needs the user's decision:
+ * status card (master switch, one line of current status; a "Grant" button when unauthorized) → worth-notifying (only when there are unseen) → which apps to read (one row showing how many; tap to
+ * choose in [ProactiveAppsScreen]) → one footer line (who it's sent to, how long it's kept). Opens with the model chosen on the model page, no extra confirmation.
+ * Derived topics, contacts and summaries at each level are not shown in the UI; Claire uses them itself (triage, querying notifications in tasks); deleted together when the switch is turned off.
+ * Notifications can always be queried in tasks; no sensitive-category inference; the daily limit is set by Claire; diagnostics are in developer options ([ProactiveDiagScreen]).
  */
 @Composable
 fun ProactiveScreen(
     onBack: () -> Unit,
-    /** 没有通知使用权时跳到设置 › 权限那一行;为空时就地授权(内置助手或系统页)。 */
+    /** When notification access is missing, jump to the Settings › Permissions row; when null, grant in place (built-in assistant or system page). */
     onOpenPermission: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -76,18 +76,18 @@ fun ProactiveScreen(
     var target by remember { mutableStateOf<TriageTarget?>(null) }
     var targetRead by remember { mutableStateOf(0) }
     LaunchedEffect(enabled, targetRead) { target = if (enabled) runtime.triageTarget() else null }
-    // 打开就用选好的模型(没配模型先开着收,不发任何东西);关掉直接关,读过的一起删
+    // Turning on uses the chosen model (if no model is configured, it still collects but sends nothing); turning off just turns off and deletes what was read
     val toggle: (Boolean) -> Unit = { on -> runtime.setEnabled(on) }
     var authorized by remember { mutableStateOf(runtime.authorized()) }
-    // 可选的 App(包名 → 名字);读出来之前是 null
+    // Selectable apps (package name → name); null until loaded
     var apps by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
-    // 改「读不读」没存下来(存储满了之类):提示再选一次。只要名单还有没写成的「不读」就一直提示
-    // (上次运行留下的也算),不只看最近那一次——中间改别的 App 是成的,不能把提示带走
+    // Changing "read or not" wasn't saved (storage full, etc.): prompt to choose again. Keep prompting as long as the list still has an unwritten "don't read"
+    // (including ones left from the last run), not just the most recent one — changes to other apps in between succeeded, so they must not clear the prompt
     var unsaved by remember { mutableStateOf(runtime.allowed.dirty) }
     val setReading: (String, Boolean) -> Unit = { pkg, read ->
         unsaved = !runtime.setAppReading(pkg, read) || runtime.allowed.dirty
     }
-    // 「授权」:内置助手能用就由它替你打开通知使用权;用不了或没成,打开系统的通知使用权页。跑的时候转圈、不能再点
+    // "Grant": if the built-in assistant is usable, it turns on notification access for you; if not usable or it fails, open the system notification access page. Shows a spinner while running and can't be tapped again
     val phone = remember { PhoneServices.of(context) }
     val shellStatus by phone.shellControl.status.collectAsState()
     val helperShell by phone.hub.shell.collectAsState()
@@ -115,7 +115,7 @@ fun ProactiveScreen(
     }
     // After a timeout the command may still take effect: re-read authorization when the listener connects
     LaunchedEffect(connected) { authorized = runtime.authorized() }
-    // 从系统设置、模型页回来时重读授权和模型
+    // Re-read authorization and model when returning from system settings or the model page
     LifecycleResumeEffect(Unit) {
         authorized = runtime.authorized()
         targetRead++
@@ -136,7 +136,7 @@ fun ProactiveScreen(
     }
     val (tokens, calls) = remember(enabled, usageTick, triage, learnState) { if (enabled) runtime.triageUsage() else 0L to 0L }
     val budgetOut = enabled && ProactiveBudget.exhausted(tokens, calls, limit) != null
-    // 「读哪些 App」是下面一页;放在所有 remember 之后,回来时本页的状态还在
+    // "Which apps to read" is the next page; placed after all remembers so this page's state survives coming back
     var appsOpen by rememberSaveable { mutableStateOf(false) }
     if (appsOpen) return ProactiveAppsScreen(
         apps, allowed, auto = appsAuto, unreadable = !runtime.allowed.readable, unsaved = unsaved,
@@ -145,7 +145,7 @@ fun ProactiveScreen(
     val gate = TriageGate.of(true, target?.let(TriageConsent::of), target)
 
     PageScaffold(stringResource(R.string.proactive_title), onBack) {
-        // ---- 状态卡:开关,和一句现在的状态;没授权时一个按钮 ----
+        // ---- Status card: switch and one line of current status; a button when unauthorized ----
         GroupCard {
             ListRow(null, stringResource(R.string.proactive_switch), first = true, onClick = { toggle(!enabled) }) {
                 MikaSwitch(enabled, toggle, Modifier.testTag("proactive-switch"))
@@ -166,11 +166,11 @@ fun ProactiveScreen(
                 else -> ListRow(null, stringResource(R.string.proactive_status_working, inbox.received))
             }
         }
-        // 值得提醒的入口(胶囊显示不了时从这里进):有没看的才出现
+        // Entry to worth-notifying (used when the capsule can't show it): only appears when there are unseen
         val hints by runtime.hints.collectAsState()
         if (enabled && hints.unseen > 0) NoticeHintEntry(hints)
 
-        // ---- 读哪些 App:一行,写读几个;点进去选 ----
+        // ---- Which apps to read: one row showing how many; tap to choose ----
         val reading = allowed.filterNot(NoticeFilter::isSelf)
         Spacer(Modifier.height(12.dp))
         GroupCard {
@@ -184,7 +184,7 @@ fun ProactiveScreen(
         }
         if (!runtime.allowed.readable || unsaved) FooterNote(stringResource(if (unsaved) R.string.proactive_apps_unsaved else R.string.proactive_apps_unreadable))
 
-        // ---- 页尾:一句发给谁、存多久 ----
+        // ---- Footer: one line on who it is sent to and how long it is kept ----
         FooterNote(stringResource(R.string.proactive_footer))
     }
 }

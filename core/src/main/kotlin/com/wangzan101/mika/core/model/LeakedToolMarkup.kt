@@ -11,10 +11,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * 有的模型会把本该走工具调用通道的标记直接吐进正文:DeepSeek V3.2 / V4 的 DSML(`<｜DSML｜invoke name="…">…`),
- * 以及 Qwen 一类的 `<tool_call>{…}</tool_call>`。原样交给界面上就是一堆 `<｜｜DSML｜｜ calls>` 乱码,而且会被当成正文记进历史。
- * 这是模型的毛病,不是协议的毛病(同一个模型换一种兼容地址接照样犯),所以四个对话适配器的回复都从 [ChatAdapter] 经这里过一遍。
- * 认得哪些写法登记在 [FORMATS]:再见到一种新写法,加一条就对四种协议都生效。
+ * Some models emit markup that belongs in the tool-call channel straight into the body text: DeepSeek V3.2 / V4's DSML (`<｜DSML｜invoke name="…">…`),
+ * and Qwen-style `<tool_call>{…}</tool_call>`. Handed to the UI as-is it is just a pile of `<｜｜DSML｜｜ calls>` garbage, and it gets recorded into history as body text.
+ * This is the model's fault, not the protocol's (the same model behind a different compatible endpoint does it too), so replies from all four chat adapters pass through here from [ChatAdapter].
+ * The recognized forms are registered in [FORMATS]: when a new form shows up, add one entry and it applies to all four protocols.
  *
  * Two things happen here, in the order restore first, strip second:
  * 1. Anything that can be restored into a tool call is restored (arguments become strings or JSON values according to the `string` flag) and handed to the tool engine to run as usual;
@@ -62,8 +62,8 @@ object LeakedToolMarkup {
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
-     * 一种泄漏写法:[extract] 从正文里把这种标记去掉、把能还原的调用加进 calls,交回剩下的正文;没有这种标记时原样交回。
-     * [partialTail] 认流式里末尾还没收全的半个标记(最后一个 `<` 之后的那截),不用认的为 null。
+     * One leaked form: [extract] removes this markup from the body text, adds the restorable calls to calls, and returns the remaining text; if there is no such markup, returns it unchanged.
+     * [partialTail] recognizes a half-received markup at the end of a stream (the part after the last `<`); null if not needed.
      */
     private class Format(val partialTail: Regex? = null, val extract: (text: String, calls: MutableList<Invocation>) -> String)
 
@@ -73,7 +73,7 @@ object LeakedToolMarkup {
      */
     private val PARTIAL_TAIL = Regex("^/?" + B + "{1,2}\\s*(?:D(?:S(?:M(?:L.*)?)?)?)?$", RegexOption.DOT_MATCHES_ALL)
 
-    /** DSML:先按 invoke 整块抽出来,参数按 parameter 抽;还原不出调用的只把标记剥掉。 */
+    /** DSML: first pull out whole invoke blocks, then parameters by parameter; if no call can be restored, just strip the markup. */
     private fun extractDsml(text: String, calls: MutableList<Invocation>): String {
         if (!text.contains("DSML", ignoreCase = true)) return text
         val found = INVOKE.findAll(text).mapNotNull { m ->
@@ -83,10 +83,10 @@ object LeakedToolMarkup {
         return TAG.replace(if (found.isNotEmpty()) text.replace(INVOKE, " ") else text, " ")
     }
 
-    /** 认得的泄漏写法,按这个次序扫。 */
+    /** Recognized leaked forms, scanned in this order. */
     private val FORMATS = listOf(
         Format(PARTIAL_TAIL, ::extractDsml),
-        // <tool_call>{…}</tool_call>(里面是 JSON,可能是一个对象或一组),以及带竖线的写法
+        // <tool_call>{…}</tool_call> (JSON inside, either one object or an array), plus the pipe-delimited form
         Format { text, calls -> extractJsonBlocks(text, TOOL_CALL_BLOCK, calls) },
         Format { text, calls -> extractJsonBlocks(text, PIPE_TOOL_CALL_BLOCK, calls) },
     )
@@ -123,7 +123,7 @@ object LeakedToolMarkup {
         for (p in reply.parts) {
             if (p is Part.Thinking) {
                 // Markup leaking into the thinking text is only stripped, never treated as a call: calls are only recognized from the body text
-                // 没有标记的那一块原样留着(签名、收到它的位置都在上面,回传要用);剥过的文字和签名对不上了,不带
+                // A part with no markup is kept as-is (its signature and received position are on it, needed for sending back); stripped text no longer matches the signature, so it is not included
                 val cleaned = stripMarkup(p.text)
                 if (cleaned == p.text) out += p else {
                     changed = true

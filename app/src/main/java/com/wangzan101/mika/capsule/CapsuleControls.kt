@@ -41,7 +41,7 @@ object CapsuleEdge {
         else -> current.kind != CapsuleKind.Idle && current != previous
     }
 
-    /** 贴边半圆只在任务执行中(且没有要你处理的事项)显示动态光效;待机、等条件、结果等保持安静。 */
+    /** The edge-docked semicircle shows a running glow only while a task is running (and nothing needs your attention); idle, waiting for conditions, results, etc. stay quiet. */
     fun showsRunningGlow(kind: CapsuleKind, needs: Int = 0): Boolean =
         kind == CapsuleKind.Running && needs == 0
 

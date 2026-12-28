@@ -20,8 +20,8 @@ import kotlinx.serialization.json.contentOrNull
 enum class NoteKind { added, updated, forgot, pending }
 
 /**
- * 结果卡片下的一行。只带种类和编号,不带记忆内容:对话文件是明文,内容每次从加密的记忆里现取([text])。
- * [undoToken] 交给 [MemoryStore.undo]。[NoteKind.pending] 和 [pendingId] 是以前做法要批准时存下的,只为读旧对话留着,现在不再产生。
+ * One line under the result card. Carries only kind and id, not memory content: conversation files are plaintext, content is fetched fresh from encrypted memory each time ([text]).
+ * [undoToken] is handed to [MemoryStore.undo]. [NoteKind.pending] and [pendingId] were stored by the old flow when approval was needed, kept only for reading old conversations, and are no longer produced.
  */
 @kotlinx.serialization.Serializable
 data class MemoryNote(val kind: NoteKind, val memoryId: String, val undoToken: String?, val pendingId: String?) {
@@ -64,7 +64,7 @@ class MemoryExtractor(private val model: ChatModel) {
         val keywords = (o["keywords"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } ?: emptyList()
         val target = str("target")?.let { t -> labels[t] ?: labels["#$t"] }
         fun fromUser(content: String) = (listOf(content) + keywords).all { said.unsupportedSpecifics(it, quote).isEmpty() }
-        // 引的那句是用户让记的(「记住我家 wifi 密码是…」):用户的要求就是依据,不再过敏感信息那一关
+        // The quoted sentence is what the user asked to remember ("remember my home wifi password is..."): the user's request is the basis, so it skips the sensitive-info check
         val asked = said.quotedClauses(quote).any { clauses -> clauses.any(MemoryRequests::asksToRemember) }
         return when (str("op")) {
             "add" -> {

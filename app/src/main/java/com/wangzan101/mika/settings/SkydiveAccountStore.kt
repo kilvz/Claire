@@ -11,15 +11,15 @@ import com.wangzan101.mika.core.workspace.AtomicFiles
 import java.io.File
 
 /**
- * ChatGPT Skydive 的登录(聊天页右上角 ⋯ 菜单 › Skydive 实时操控):令牌整份加密存在 settings/skydive.bin。
- * 登录了任务里才有 skydive_operate;退出就删掉文件。
+ * ChatGPT Skydive login (chat page top-right ⋯ menu › Skydive live control): the whole token is encrypted and stored in settings/skydive.bin.
+ * skydive_operate is only available in tasks after login; logging out deletes the file.
  */
 class SkydiveAccountStore private constructor(dir: File) {
     private val file = File(dir, "skydive.bin")
     private val cipher = KeystoreKeyCipher("mika-skydive-account")
     val auth = SkydiveAuth(ProviderStore.shortHttp)
     private val _account = MutableStateFlow(read())
-    /** 当前登录的账号;没登录为 null。 */
+    /** Currently logged-in account; null when not logged in. */
     val account: StateFlow<SkydiveAccount?> = _account.asStateFlow()
     val tokens = SkydiveTokens(auth, load = { _account.value }, save = ::save)
 

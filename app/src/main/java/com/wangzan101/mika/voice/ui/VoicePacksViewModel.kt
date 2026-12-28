@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * 语音包页的一项。[progress] 只在下载中、或上次下载失败(还没装上)时有。
+ * One item on the voice pack page. [progress] is only present while downloading, or when the last download failed (not yet installed).
  */
 data class VoicePackCard(
     val entry: VoicePackEntry,
@@ -51,7 +51,7 @@ sealed interface VoicePackPrompt {
 sealed interface VoicePackNotice {
     data class NoSpace(val needed: Long, val free: Long) : VoicePackNotice
     data object Unsupported : VoicePackNotice
-    /** 已经在下载,或一个可用的来源都没有。 */
+    /** Already downloading, or no usable source at all. */
     data object NotStarted : VoicePackNotice
     data object DeleteFailed : VoicePackNotice
     /** The "download through mirrors" switch could not be saved. */

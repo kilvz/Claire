@@ -50,7 +50,7 @@ import kotlinx.serialization.json.put
 private fun JsonObjectBuilder.reminderWarning(saved: Scheduled) {
     if (!saved.reminderNotificationsBlocked) return
     put("localNotifications", false)
-    put("reminderWarning", "Tell the user Mika cannot post local reminder notifications. " +
+    put("reminderWarning", "Tell the user Claire cannot post local reminder notifications. " +
         "Without a connected messaging channel, the reminder will only appear in chat. Check notification settings.")
 }
 
@@ -131,12 +131,12 @@ internal object ScheduleTask : AgentTool {
                 val saved = edited.scheduled
                 return ToolExecution(committed = true, content = okObj {
                     put("changed", true); put("triggerId", id); put("enabled", updated.enabled)
-                    // 报出实际存下的内容,让模型能核对「改好了」是不是真的落了盘,而不是凭自己的回执臆断
+                    // Report what was actually saved so the model can verify the change really landed on disk, instead of assuming from its own receipt
                     put("goal", updated.goal)
                     updated.reminderText?.let { put("reminder", it) }
                     listOfNotNull(
                         stillOffNote(a.o["enabled"]?.takeIf { it !is JsonNull }?.let { a.bool("enabled", updated.enabled) }, updated.enabled),
-                        // 固定提醒的卡片按 reminderText 显示:只改 goal、没改 reminder 时,用户看到的文字不会变
+                        // A fixed reminder's card shows reminderText: if only goal changed and reminder did not, the text the user sees stays the same
                         if (updated.reminderText != null && a.o["goal"] != null && (a.o["reminder"] == null || a.o["reminder"] is JsonNull))
                             "This plan is a fixed reminder, so the text the user sees is its reminder, which was not changed. " +
                             "Pass reminder= to change what it delivers; goal alone does not change what the user sees."
@@ -165,7 +165,7 @@ internal object ScheduleTask : AgentTool {
             //Run once immediately (run_now) just makes the plan start running now, not changing the plan itself
             return ToolExecution(committed = changed && op != "run_now", content = okObj {
                 put("changed", changed)
-                // 改时间不一定动开关(用户暂停的仍暂停,跑完的一次性计划重新打开):和 edit 一样说清现在开着没有
+                // Rescheduling does not necessarily touch the switch (paused stays paused, a finished one-shot plan is re-enabled): like edit, state clearly whether it is on now
                 if (changed && op == "reschedule") admin.list(thread).firstOrNull { it.id == id }?.let { plan ->
                     put("enabled", plan.enabled)
                     stillOffNote(null, plan.enabled)?.let { put("note", it) }
@@ -249,9 +249,9 @@ internal object ScheduleTask : AgentTool {
     }
 
     /**
-     * 改完(edit / reschedule)计划仍关着时给模型的话:对话里先前的回复可能还说它开着(用户是在计划页暂停的),
-     * 光一个 enabled:false 会被当成自己改坏了、接着去 resume。[requested] 是模型在 edit 里带的 enabled(没带为 null),
-     * 和结果不一致时说明 edit 不管开关。开着且没带 enabled 时不说话。
+     * Note to the model when the plan is still off after edit / reschedule: an earlier reply in the conversation may still say it is on (the user paused it on the plans page),
+     * a bare enabled:false would be read as its own edit breaking it, and it would go on to resume. [requested] is the enabled the model passed in edit (null if omitted),
+     * and when it disagrees with the result, explain that edit does not control the switch. Say nothing when it is on and no enabled was passed.
      */
     private fun stillOffNote(requested: Boolean?, enabled: Boolean): String? = buildList {
         if (requested != null && requested != enabled) add("edit does not turn plans on or off, so enabled was not changed; " +
@@ -349,9 +349,9 @@ internal object ScheduleTask : AgentTool {
             weekdays = weekdays.toSet(),
             repeat = when { clocks.isNotEmpty() -> if (weekdays.isEmpty()) PlanRepeat.Daily else PlanRepeat.Weekly
                 interval != null -> PlanRepeat.Interval; else -> PlanRepeat.Once },
-            // 开关不归 edit 管:模型常按对话里过时的「已启用」把 enabled 一并带上,用户在计划页暂停的计划就被悄悄打开。
-            // 开 / 关只走 pause / resume:开关是运行状态,编辑产出的 TriggerEdit 里没有它。
-            // 跑完自动关掉的一次性计划改了时间要重新打开,由存储按执行账本判断(edited,和 reschedule 同一规则)
+            // The enabled switch is not edit's business: the model often carries enabled along based on a stale "enabled" from the conversation, silently turning on a plan the user paused on the plan page.
+            // On/off only goes through pause / resume: the switch is run state, and the TriggerEdit produced by editing does not contain it.
+            // A one-shot plan that auto-disables after running must be re-enabled when its time is changed; storage decides via the execution ledger (edited, same rule as reschedule)
             whenIdle = a.bool("whenIdle", original.idleOnly), notifyWhen = notify,
             cooldownMinutes = cooldown?.takeIf { it > 0 }?.toString() ?: if (cooldown == null) original.cooldownMs?.let { (it / 60_000).toString() }.orEmpty() else "",
             executionWindow = execution.mode, windowStart = execution.start, windowEnd = execution.end,
@@ -363,7 +363,7 @@ internal object ScheduleTask : AgentTool {
         } else now
         // The pre-authorized number was approved by the user for this task and this timing: changing the goal or condition voids it, and the user must re-enable it in the editor
         val keepsCallAuthorization = goal == original.goal && reminder == null && draft.condition.trim().ifEmpty { null } == original.conditionGoal
-        // 模型编辑根据是否提交了排期字段决定是否重算，显式的 at 可以把首次时段提前。
+        // Model edits decide whether to recompute based on whether schedule fields were submitted; an explicit at can move the first slot earlier.
         val edit = planEdit(draft, original, floor, preserveFutureCalendarStart = false)
         val spec = edit.spec.copy(
             goal = goal, reminderText = reminder,

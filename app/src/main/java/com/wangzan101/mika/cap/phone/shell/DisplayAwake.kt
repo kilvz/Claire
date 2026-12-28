@@ -3,7 +3,7 @@ package com.wangzan101.mika.cap.phone.shell
 import java.lang.reflect.Method
 
 /**
- *Keep Mika's virtual screen on. Screens created with OWN_DISPLAY_GROUP (trusted screens starting from Android 13) form a display group of their own and have their own screen settings.;
+ *Keep Claire's virtual screen on. Screens created with OWN_DISPLAY_GROUP (trusted screens starting from Android 13) form a display group of their own and have their own screen settings.;
  *The injected input does not count as a user operation, and if left alone, the screen will go to sleep when the screen time is up: the screen will no longer be combined, the screenshot will not change, and there will be no reflection on clicks. Should。
  *When the screen is on, it reports a user operation every [PERIOD_MS] (much shorter than the shortest screen-off time allowed by the system). When the screen is released,stop。
  *[poke] If the report cannot be reported (the system does not have an interface for reporting on the screen), do not try again, the screen will remain as usual. Use。

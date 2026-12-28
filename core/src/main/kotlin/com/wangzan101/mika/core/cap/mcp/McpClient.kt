@@ -65,11 +65,11 @@ data class McpResult(
     val text: String,
     val isError: Boolean = false,
     val costUnits: Long = 0,
-    /** 结果里的图片、音频、二进制资源;[text] 里对应位置是「attachment N」占位。 */
+    /** Images, audio and binary resources in the result; the corresponding position in [text] is an "attachment N" placeholder. */
     val attachments: List<McpAttachment> = emptyList(),
 )
 
-/** [kind] 是 image / audio / file。 */
+/** [kind] is image / audio / file. */
 class McpAttachment(val kind: String, val mimeType: String, val bytes: ByteArray)
 
 /** One entry of resources/list; v1 only shows uri/name/description to the model. */
@@ -96,15 +96,15 @@ data class McpPromptArgument(
 /** Configured independently per server; Restricted does not trust the read-only annotations a service claims for itself. */
 enum class McpTrust { Restricted, TrustAnnotations }
 
-/** 长结果的完整文本和结果里的二进制由宿主保存；返回的引用只含文件路径或资源 ID。 */
+/** The host stores the full text of long results and the binaries in results; the returned reference contains only a file path or resource ID. */
 fun interface McpResultStore {
     fun save(serverId: String, toolName: String, content: String): String
 
-    /** 存一份二进制(图片、音频、文件);不支持返回 null,结果里只留占位。 */
+    /** Stores a binary (image, audio, file); returns null if unsupported, leaving only a placeholder in the result. */
     fun saveBytes(serverId: String, toolName: String, bytes: ByteArray, mimeType: String): String? = null
 }
 
-/** 主循环看图通道收的格式;别的图片只落盘给路径。 */
+/** Formats accepted by the main loop's image-viewing channel; other images are only written to disk and given as a path. */
 private val MODEL_IMAGE_TYPES = setOf("image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif")
 private const val MODEL_IMAGE_MAX = 5L * 1024 * 1024
 
@@ -318,7 +318,7 @@ private fun mcpServerPrefix(serverId: String, displayName: String): String {
     val label = mcpSafe(displayName.trim().lowercase())
         .replace(Regex("_+"), "_")
         .trim('_')
-        .take(MCP_LABEL_MAX)
+        .takeWhole(MCP_LABEL_MAX)
         .ifEmpty { "server" }
     return "mcp_${label}_${mcpServerTag(serverId)}__"
 }
@@ -485,7 +485,7 @@ private suspend fun mcpExecution(
     } finally {
         finish?.invoke()
     }
-    // 二进制写进任务工作区,结果里给路径和 mime;能看图的模型同时直接看到图片
+    // Binary data is written into the task workspace; the result gives the path and mime; models that can see images also see the image directly
     val files = result.attachments.mapIndexed { i, a ->
         val path = runCatchingLogged("mcp result file write") { resultStore?.saveBytes(serverId, storeName, a.bytes, a.mimeType) }.getOrNull()
         Triple(i + 1, a, path)

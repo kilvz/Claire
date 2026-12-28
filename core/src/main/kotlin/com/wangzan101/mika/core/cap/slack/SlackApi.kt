@@ -67,26 +67,26 @@ data class SlackMessage(
     val files: List<SlackFile> = emptyList(),
 )
 
-/** `conversations.history` 一次拉回的顶层私信,加上这批消息里已有回复的消息列元数据。 */
+/** Top-level DMs fetched in one `conversations.history` call, plus thread metadata for messages in this batch that already have replies. */
 data class SlackHistoryBatch(
     val messages: List<SlackMessage>,
-    /** 顶层消息里查到已有回复的消息列:键为父消息 ts,值为 `latest_reply`(接口没给时为空串)。 */
+    /** Threads found among top-level messages that already have replies: key is the parent message ts, value is `latest_reply` (empty string if the API didn't provide it). */
     val activeThreads: Map<String, String> = emptyMap(),
-    /** 这次翻页见到的所有顶层消息 ts(含机器人消息),用于判断某条追问是否已由历史接口确认过。 */
+    /** All top-level message ts seen in this pagination (including bot messages), used to tell whether a follow-up has already been confirmed by the history API. */
     val inspectedParentTs: Set<String> = emptySet(),
 )
 
-/** 频道里 @机器人 的事件类型;转成的 [SlackMessage.channelType] 也记成它,和私信("im")分开。 */
+/** Event type for @bot mentions in a channel; the converted [SlackMessage.channelType] is also recorded as this, separate from DM ("im"). */
 const val SLACK_MENTION = "app_mention"
 
 /**
- * 私信里的一条消息(Socket 事件或 conversations.history 里的一项)转成 [SlackMessage]:
- * 只认普通消息和带文件的消息,机器人发的、编辑删除这类子类型都不要。两条来路同一套规则。
+ * Converts a DM message (a Socket event or an item from conversations.history) into [SlackMessage]:
+ * Only plain messages and messages with files are accepted; bot messages, edits, deletions and similar subtypes are ignored. Both sources use the same rules.
  */
 internal fun slackImMessageOf(json: Json, event: JsonObject, channelId: String, eventId: String?, teamId: String): SlackMessage? =
     slackMessageOf(json, event, channelId, eventId, teamId)
 
-/** [slackImMessageOf] 的规则,事件类型和记下的会话类型可换(频道里 @机器人 的事件见 [SLACK_MENTION])。 */
+/** Rules of [slackImMessageOf], with the event type and recorded conversation type swappable (see [SLACK_MENTION] for @bot events in a channel). */
 internal fun slackMessageOf(
     json: Json, event: JsonObject, channelId: String, eventId: String?, teamId: String,
     type: String = "message", channelType: String = "im",
@@ -113,7 +113,7 @@ internal fun slackMessageOf(
     )
 }
 
-/** Slack 的 ts("秒.微秒")按数值比先后。 */
+/** Slack ts ("seconds.microseconds") compared numerically. */
 fun slackTsAfter(ts: String, other: String): Boolean =
     (ts.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) > (other.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO)
 
@@ -131,7 +131,7 @@ class SlackAuthException(
     override val failure get() = ChannelFailure.CredentialRejected
 }
 
-/** HTTP 429:等 `Retry-After` 说的秒数(限在 1 到 15 秒,没说按 2 秒)重发一次;重发还是它就当普通 HTTP 错误(收没收到不确定)。 */
+/** HTTP 429: wait the seconds given by `Retry-After` (clamped to 1-15 seconds, 2 seconds if absent) and resend once; if it still returns 429, treat it as a normal HTTP error (delivery uncertain). */
 class SlackRateLimitException(raw: String, retryAfterSec: Long?) :
     IOException("Slack HTTP 429: ${raw.takeWhole(200)}"), ChannelHttpError {
     override val failure get() = ChannelFailure.RateLimited
@@ -177,7 +177,7 @@ class SlackApi(
             val payload = buildJsonObject {
                 put("channel", channelId)
                 put("text", chunk)
-                // 切成几条时每条都挂进同一个消息列,不让后面几条落到频道顶层
+                // When split into several messages, attach each to the same thread so later ones don't land at the channel top level
                 if (!threadTs.isNullOrBlank()) {
                     put("thread_ts", threadTs)
                 }
@@ -194,10 +194,10 @@ class SlackApi(
     }
 
     /**
-     * 私信 [channelId] 里 [oldestTs] 之后的消息(不含它),按时间从旧到新。离线期间漏掉的消息靠它补。
-     * 接口一次最多给 [limit] 条、从新到旧;还有更多(`has_more`)时把这一页最旧那条的 ts 当 `latest` 接着往前翻
-     * (时间边界不含那条自己),翻到没有更多为止。先取完再按从旧到新交给调用方,任务照用户发的先后起。
-     * 另外返回这批顶层消息(含机器人发的追问)里已有回复的消息列元数据,供重连补收追回列里的回复。
+     * Messages in DM [channelId] after [oldestTs] (exclusive), oldest to newest. Used to catch up on messages missed while offline.
+     * The API returns at most [limit] items per call, newest to oldest; when there are more (`has_more`), use the oldest ts of this page as `latest` to page further back
+     * (the time boundary excludes that message itself), until there are no more. Fetch everything first, then hand to the caller oldest to newest, so tasks start in the order the user sent them.
+     * Also returns metadata for the threads that already have replies among these top-level messages (including follow-up questions sent by the bot), so reconnection catch-up can recover replies in those threads.
      */
     suspend fun historyAfterWithThreads(
         rawBotToken: String,
@@ -243,13 +243,13 @@ class SlackApi(
                     slackImMessageOf(json, event, channelId, eventId = null, teamId = "")?.let { collected += it }
                 }
             }
-            // 没有更多、或者这一页没有能当边界的 ts,就到此为止
+            // No more pages, or this page has no ts usable as a boundary: stop here
             val oldest = messages?.mapNotNull { (it as? JsonObject)?.get("ts")?.jsonPrimitive?.contentOrNull }
                 ?.minWithOrNull(compareBy<String> { it.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO })
             if (body["has_more"]?.jsonPrimitive?.booleanOrNull != true || oldest == null) break
             val previous = latest
             latest = oldest
-            // 边界得往前走;没往前走就停,别让循环停不下来
+            // The boundary must move forward; stop if it doesn't, so the loop can't spin forever
             if (previous != null && !slackTsAfter(previous, oldest)) break
         }
         SlackHistoryBatch(
@@ -260,9 +260,9 @@ class SlackApi(
     }
 
     /**
-     * 私信 [channelId] 里消息列 [threadTs] 中 [oldestTs] 之后的回复(不含父消息 [threadTs] 自身和 [oldestTs]),
-     * 按时间从旧到新。`conversations.replies` 固定带回父消息本身,跨页时通过 `response_metadata.next_cursor`
-     * 传 `cursor` 续翻(页序可能从新到旧),全部取完后按 ts 去重并从旧到新排序。
+     * Replies in thread [threadTs] of DM [channelId] after [oldestTs] (excluding the parent message [threadTs] itself and [oldestTs]),
+     * oldest to newest. `conversations.replies` always includes the parent message itself; to page across, pass `response_metadata.next_cursor`
+     * as `cursor` to continue (pages may come newest to oldest); after fetching everything, dedupe by ts and sort oldest to newest.
      */
     suspend fun repliesAfter(
         rawBotToken: String,
@@ -328,7 +328,7 @@ class SlackApi(
         bytes: ByteArray,
         fileName: String,
         caption: String = "",
-        /** 有值时发到这个消息列里(和文字的 thread_ts 同一个值)。 */
+        /** When set, posts into this message thread (same value as thread_ts for text). */
         threadTs: String? = null,
     ) = withContext(Dispatchers.IO) {
         val token = sanitizeToken(rawBotToken)
@@ -393,7 +393,7 @@ class SlackApi(
         return executeSlackCall(req)
     }
 
-    /** 被限流(429)时等一次重发,见 [ChannelHttp.retryRateLimited];重发还是 429 就照普通的 HTTP 错误抛。 */
+    /** On rate limit (429), wait once and resend, see [ChannelHttp.retryRateLimited]; if the resend is still 429, throw as a normal HTTP error. */
     private suspend fun executeSlackCall(req: Request): String = ChannelHttp.retryRateLimited {
         ChannelHttp.await(http, req) { res ->
             if (res.code == 401) throw SlackAuthException("invalid_auth", "Slack HTTP 401")
@@ -449,7 +449,7 @@ class SlackApi(
         fun appManifestJson(): String = """
             {
               "display_information": {
-                "name": "Mika"
+                "name": "Claire"
               },
               "features": {
                 "app_home": {
@@ -458,7 +458,7 @@ class SlackApi(
                   "messages_tab_read_only_enabled": false
                 },
                 "bot_user": {
-                  "display_name": "Mika",
+                  "display_name": "Claire",
                   "always_online": true
                 }
               },

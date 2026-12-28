@@ -54,5 +54,5 @@
     <string name="skills_imported">İçe aktarıldı</string>
     <string name="skill_builtin_name">Yerleşik bir beceri zaten bu ada sahip. Yeniden adlandırıp tekrar deneyin.</string>
     <string name="skill_draft_pending">Bu ada sahip bir taslak zaten incelemeyi bekliyor. Önce onu ele alın.</string>
-    <string name="skills_teach_sub">Telefonda bir kez yapın, Mika bunu beceri olarak öğrensin</string>
+    <string name="skills_teach_sub">Telefonda bir kez yapın, Claire bunu beceri olarak öğrensin</string>
 </resources>

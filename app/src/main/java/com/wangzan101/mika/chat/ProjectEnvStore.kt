@@ -14,7 +14,7 @@ import java.nio.file.Files
 /**
  *Project-level environment variables: Each dialogue in the project, the tasks it dispatches, and the commands run by subtasks in the sandbox (one-time commands, background commands, MCP processes, terminals) have。
  * The value is mostly a key, and the entire copy is encrypted and stored in `files/projects/env/<project>.bin`; it only enters the sandbox through the process environment, without entering the command line or writing logs.
- *The name is verified according to [ProcRunner.isAllowedEnvName]. Those filled in by Mika (PATH, HOME, proxy...) cannot be changed。
+ *The name is verified according to [ProcRunner.isAllowedEnvName]. Those filled in by Claire (PATH, HOME, proxy...) cannot be changed。
  */
 class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
     private val cache = HashMap<String, Map<String, String>>()

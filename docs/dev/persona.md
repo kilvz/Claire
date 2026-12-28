@@ -44,7 +44,7 @@ A persona can carry a name (`Persona.nickname`): the assistant's self-designatio
 - When it is not Claire: the first sentence of `system/identity.md` uses the name (the file has a placeholder); it is immediately followed by a `persona/renamed.md` passage explaining that Claire is the name of the app it lives in, that "Claire" later in the text and in tool descriptions refers to this app and to itself, and that renaming does not change what it can do; the "You are still …" in the persona layer's fixed header also uses the name.
 - When only the name is changed and everything else is default, there is no persona layer, but the run record still notes which one was used this round.
 - "Claire" in the UI (the top bar, the top-left of the answer card, copy in Settings) does not follow the name: that is the app's name.
-- 工具说明、反馈文字和内部角色的提示词里的 Mika 不变；用新名字称呼它的消息在结局判定这些内部环节里是否同样顺利，没有测过。
+- Claire in tool descriptions, feedback text and internal role prompts is unchanged; whether messages addressing it by the new name work equally smoothly in internal stages such as outcome judging has not been tested.
 
 ## Fixed header/footer and escaping
 
@@ -78,10 +78,10 @@ A persona can carry a name (`Persona.nickname`): the assistant's self-designatio
 
 ## UI
 
-- 入口：设置 › 人格（和记忆同一张卡「Mika 是谁、记得什么」），行尾显示现在在用的：默认 / 基础风格的叫法 / 已调整（`personaSummaryValue`）。主界面没有人格入口。
-- 人格页（`PersonaScreen`）一页到底，打开就是在用的那一套，改了就生效：基础风格和三个三档选项点了就存（三档是卡片里每行下面的一组分段按钮，不弹单选对话框）；称呼和指令离开页面或 App 退到后台时存，没有保存按钮和「放弃修改？」确认框。最上面是称呼的输入行；基础风格是四个带说明的单选行；指令是页面上的多行输入框，卡片末尾一句说明，字数快到上限才显示计数。
-- 还没有在用的时页面显示全默认，第一次改才建一套（名称「我的风格」）并设为在用（`PersonaStore.editActive`）；页面上的值和原来一样时不写盘、不涨修订号。称呼不合规或指令太长时那一项先不存（照旧用存着的），页面上提示。
-- 只有一套：以前存过多套的，其余的留在存储里、不显示；没有「管理人格」页（新建、选用、改名、复制、删除、预览完整提示词都去掉了）。
+- Entry point: Settings › Persona (the same card as memory, "Who Claire is, what it remembers"), with the end of the row showing what is currently in use: Default / the base style's name / Adjusted (`personaSummaryValue`). The main screen has no persona entry point.
+- The persona page (`PersonaScreen`) is a single page; opening it shows the set currently in use, and changes take effect immediately: the base style and the three three-level options are saved as soon as they are tapped (the three levels are a group of segmented buttons under each row in the card, with no single-choice dialog); the name and instructions are saved when leaving the page or when the app goes to the background — there is no save button and no "Discard changes?" confirmation dialog. At the top is the name input row; the base style is four radio rows with descriptions; the instructions are a multi-line input box on the page, with a note at the end of the card, and the character count only appears when the length is close to the limit.
+- When nothing is in use yet, the page shows all defaults; the first change creates a set (named "My Style") and sets it as active (`PersonaStore.editActive`); when the values on the page are the same as before, nothing is written to disk and the revision number does not increase. If the name is invalid or the instructions are too long, that item is not saved for now (the stored one continues to be used), and the page shows a hint.
+- Only one set: if multiple sets were stored before, the rest stay in storage and are not displayed; there is no "Manage personas" page (create, select, rename, copy, delete and preview full prompt have all been removed).
 - Changes take effect for all conversations from the next task onward (including scheduled tasks, channels and tasks handed over from the computer); a task already running is unaffected.
 
 ## Tests

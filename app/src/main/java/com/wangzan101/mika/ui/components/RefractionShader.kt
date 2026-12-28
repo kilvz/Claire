@@ -1,7 +1,7 @@
 package com.wangzan101.mika.ui.components
 
-// 采样本地绘制层做折射：圆角边缘向内折射，RGB 取不同偏移；中心只做轻微放大。
-// hero 面（MikaGlass 的 GlassHeroMaterial）和更新页（UpdateGlassSurface）共用这一份 shader。
+// Sample the local drawing layer for refraction: rounded edges refract inward, RGB uses different offsets; the center only applies a slight magnification.
+// The hero surface (MikaGlass's GlassHeroMaterial) and the update page (UpdateGlassSurface) share this shader.
 internal const val GLASS_SHADER = """
     uniform shader image;
     uniform float2 extent;
@@ -35,7 +35,7 @@ internal const val GLASS_SHADER = """
         );
         half gray = dot(rgb, half3(0.2126, 0.7152, 0.0722));
         half3 filtered = clamp(mix(half3(gray), rgb, half(filter.x)) * half(filter.y), 0.0, 1.0);
-        // 用对应主题的底色保持可读性，并保留真实纹理和边缘折射。
+        // Use the base color of the matching theme to keep readability, while preserving real texture and edge refraction.
         return half4(mix(half3(backdropTone.rgb), filtered, half(backdropTone.a)), 1.0);
     }
 """

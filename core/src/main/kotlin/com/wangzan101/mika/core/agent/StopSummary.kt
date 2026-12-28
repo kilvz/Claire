@@ -46,7 +46,7 @@ class StopSummary(
         val systemPrompt = SystemPrompt.languageDirective(language)?.let {
             "$it\n\n$rolePrompt"
         } ?: rolePrompt
-        // 用户在等:两个模型合起来不超过时限
+        // The user is waiting: both models together must stay within the time limit
         val written = (RoleCall(listOfNotNull(writer, fallback?.takeUnless { it === writer }), timeoutMs, sharedTimeout = true)
             .call("stop_summary", systemPrompt, messages) { it.trim().ifBlank { null } } as? RoleCall.Reply.Ok)?.value?.clip(MAX_REPLY)
         return written ?: plain(goal, events, draft, label, appLabel, language)

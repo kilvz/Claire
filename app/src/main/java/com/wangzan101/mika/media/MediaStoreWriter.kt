@@ -15,20 +15,20 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * 往 MediaStore 的一个集合 [collection]、一个相对目录(如 `Pictures/Mika`)里写文件,不需要存储权限。
- * 存相册、存音乐库、存影片库、存下载、分享前的副本、浏览器下载都走这里,流程只有这一份:
- * 先建一条待发布(IS_PENDING)的记录,写完才发布,别的 App 看不到半个文件;写入失败或被取消就删掉这条记录;
- * 重名由系统加序号,实际名字用 [displayName] 取;写到一半进程被杀留下的空壳由 [cleanPending] 在下次启动时删。
+ * Writes files into a MediaStore collection [collection] and a relative directory (e.g. `Pictures/Claire`), no storage permission needed.
+ * Saving to gallery, music library, video library, downloads, pre-share copies and browser downloads all go through here; there is only this one flow:
+ * first create a pending (IS_PENDING) record and publish only after writing finishes, so other apps never see half a file; on write failure or cancellation delete the record;
+ * duplicate names get a sequence number from the system, the actual name is fetched via [displayName]; empty shells left when the process is killed mid-write are deleted by [cleanPending] on next start.
  */
 internal class MediaStoreWriter(context: Context, val collection: Uri, directory: String) {
-    /** 相对目录,不带首尾的「/」。 */
+    /** Relative directory, without leading or trailing "/". */
     val directory: String = directory.trim('/')
     val resolver: ContentResolver = context.contentResolver
     private val packageName: String = context.packageName
 
     class Written<T>(val uri: Uri, val result: T)
 
-    /** 建一条待发布的记录;系统不给建时为 null。 */
+    /** Create a pending record; null if the system refuses to create one. */
     fun create(name: String, mime: String?): Uri? = resolver.insert(collection, ContentValues().apply {
         put(MediaColumns.DISPLAY_NAME, name)
         put(MediaColumns.RELATIVE_PATH, "$directory/")
@@ -36,24 +36,24 @@ internal class MediaStoreWriter(context: Context, val collection: Uri, directory
         put(MediaColumns.IS_PENDING, 1)
     })
 
-    /** 写完后发布;返回是否正好更新了这一条。 */
+    /** Publish after writing; returns whether exactly this row was updated. */
     fun publish(uri: Uri): Boolean =
         resolver.update(uri, ContentValues().apply { put(MediaColumns.IS_PENDING, 0) }, null, null) == 1
 
-    /** 删掉一条没写成的记录。 */
+    /** Delete a record that was not written successfully. */
     fun discard(uri: Uri) {
         runCatching { resolver.delete(uri, null, null) }
     }
 
-    /** 这一条的实际名字(系统可能因重名改过)。 */
+    /** The actual name of this row (the system may have changed it due to a duplicate). */
     fun displayName(uri: Uri): String? =
         resolver.query(uri, arrayOf(MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
         }
 
     /**
-     * 建记录、让 [body] 往里写、发布;任何一步抛异常都删掉这条记录再往上抛。
-     * [requirePublished] 为 true 时发布没生效(记录已不在)也算失败。
+     * Create the record, let [body] write into it, publish; if any step throws, delete the record and rethrow.
+     * When [requirePublished] is true, a publish that did not take effect (the record is gone) also counts as failure.
      */
     inline fun <T> write(name: String, mime: String?, requirePublished: Boolean = false, body: (OutputStream) -> T): Written<T> {
         val uri = create(name, mime) ?: throw IllegalStateException("MediaStore insert failed")
@@ -68,8 +68,8 @@ internal class MediaStoreWriter(context: Context, val collection: Uri, directory
     }
 
     /**
-     * 把 [input] 边读边写进去,不把整个文件读进内存;块与块之间检查协程取消,取消时不留半个文件。
-     * 每读到一块先交给 [onChunk](限大小、算摘要),它抛异常同样中止并删掉记录。结果是写入的字节数。
+     * Read [input] and write it through without loading the whole file into memory; check coroutine cancellation between chunks, leaving no half file on cancellation.
+     * Each chunk read is first handed to [onChunk] (size limit, digest); if it throws, abort the same way and delete the record. The result is the number of bytes written.
      */
     suspend fun copy(
         input: InputStream,
@@ -92,7 +92,7 @@ internal class MediaStoreWriter(context: Context, val collection: Uri, directory
         size
     }
 
-    /** 删掉本 App 在这个目录(含子目录)里留下的、没写完的记录:写到一半进程被杀会留下 IS_PENDING 的空壳。 */
+    /** Delete unfinished records this app left in this directory (including subdirectories): a process killed mid-write leaves an IS_PENDING shell. */
     fun cleanPending() {
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION,
@@ -107,18 +107,18 @@ internal class MediaStoreWriter(context: Context, val collection: Uri, directory
     }
 
     companion object {
-        /** 「下载/Mika」:存到手机的文件。 */
-        fun downloads(context: Context) = MediaStoreWriter(context, MediaStore.Downloads.EXTERNAL_CONTENT_URI, "Download/Mika")
-        /** 「下载/Mika/share」:分享给别的 App 前复制出来的独立副本。 */
-        fun shareCopies(context: Context) = MediaStoreWriter(context, MediaStore.Downloads.EXTERNAL_CONTENT_URI, "Download/Mika/share")
-        /** 「相册/Mika」。 */
-        fun pictures(context: Context) = MediaStoreWriter(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "Pictures/Mika")
-        /** 「音乐/Mika」。 */
-        fun music(context: Context) = MediaStoreWriter(context, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "Music/Mika")
-        /** 「影片/Mika」。 */
-        fun movies(context: Context) = MediaStoreWriter(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "Movies/Mika")
+        /** "Download/Claire": files saved to the phone. */
+        fun downloads(context: Context) = MediaStoreWriter(context, MediaStore.Downloads.EXTERNAL_CONTENT_URI, "Download/Claire")
+        /** "Download/Claire/share": standalone copies made before sharing with other apps. */
+        fun shareCopies(context: Context) = MediaStoreWriter(context, MediaStore.Downloads.EXTERNAL_CONTENT_URI, "Download/Claire/share")
+        /** "Pictures/Claire". */
+        fun pictures(context: Context) = MediaStoreWriter(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "Pictures/Claire")
+        /** "Music/Claire". */
+        fun music(context: Context) = MediaStoreWriter(context, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "Music/Claire")
+        /** "Movies/Claire". */
+        fun movies(context: Context) = MediaStoreWriter(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "Movies/Claire")
 
-        /** 启动时清各个目录里上次没写完的空壳;「下载/Mika」连同它下面的分享副本一起清。一处失败不影响别处。 */
+        /** On startup clean the shells left unfinished last time in each directory; "Download/Claire" is cleaned together with the share copies under it. A failure in one place does not affect the others. */
         fun cleanAllPending(context: Context) {
             for (target in listOf(downloads(context), pictures(context), music(context), movies(context))) {
                 runCatching { target.cleanPending() }

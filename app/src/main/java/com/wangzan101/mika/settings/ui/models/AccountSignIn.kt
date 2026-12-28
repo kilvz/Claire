@@ -92,7 +92,7 @@ internal fun ModelSetupUi.signInState(kind: SignInKind): Triple<String?, Boolean
 }
 
 /**
- * 「用账号登录」面板里的三家:ChatGPT、xAI / Grok、OpenRouter 各一行。已登录的写「已登录」,点进服务商详情;
+ * The three providers in the "Sign in with account" panel: ChatGPT, xAI / Grok and OpenRouter, one row each. Signed-in ones say "Signed in" and open the provider details;
  * signed-out ones open the explanation panel ([onOpen]) and sign-in only starts from inside it. Rows with sign-in in progress show "Signing in…" and open to show progress.
  */
 @Composable
@@ -116,7 +116,7 @@ internal fun AccountSignInGroup(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, 
     }
 }
 
-/** 目录底部「用账号登录」点开的小面板:只列能登录的三家,点一家打开它的登录说明;已登录的打开详情。 */
+/** The small panel opened by "Sign in with account" at the bottom of the catalog: lists only the three that support sign-in; tapping one opens its sign-in explanation; signed-in ones open details. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AccountsSheet(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, openProvider: (String) -> Unit, dismiss: () -> Unit) {

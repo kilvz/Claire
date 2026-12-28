@@ -36,9 +36,9 @@ object DeveloperSettings {
 
     /**
      * Wireless debugging does not exist on this system. The stock system (Android 11 and later) always writes this setting as 0 or 1 according to its current state at boot, so both on and off are readable;
-     * 一直没有这一项,说明系统没带无线调试。华为 EMUI/HarmonyOS 保留了这一项,却把开发者选项里的入口和确认框一起删掉
-     * (写 1 会被系统拨回 0,logcat 里是 AdbDebuggingManager 找不到 WifiDebuggingActivity),关着时同样按没有算;
-     * 已经开着时照常当有。读的时候出错(系统不让读)不下结论,按有算。
+     * If this setting has never existed, the system does not ship wireless debugging. Huawei EMUI/HarmonyOS keeps this setting, but removes both the entry and the confirmation dialog from developer options
+     * (writing 1 gets flipped back to 0 by the system; logcat shows AdbDebuggingManager cannot find WifiDebuggingActivity), so when it is off it also counts as missing;
+     * when it is already on, it counts as present as usual. If reading fails (the system refuses to read it), draw no conclusion and count it as present.
      */
     fun wirelessDebuggingMissing(cr: ContentResolver): Boolean = runCatching {
         WirelessDebuggingAvailability.missing(

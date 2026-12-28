@@ -48,7 +48,7 @@ object MikaMotion {
     fun <T> switch(reduceMotion: Boolean): AnimationSpec<T> = if (reduceMotion) snap() else tween(SWITCH_MS, easing = Decelerate)
 }
 
-/**It is true when the system "remove animation" (the animation duration is scaled to 0); it does not count when Mika is temporarily turned off for work, and the user's original settings are used.*/
+/**It is true when the system "remove animation" (the animation duration is scaled to 0); it does not count when Claire is temporarily turned off for work, and the user's original settings are used.*/
 fun animationsOff(context: Context): Boolean =
     (com.wangzan101.mika.task.TaskRecovery.userAnimatorScale(context)
         ?: Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)) == 0f
@@ -123,7 +123,7 @@ fun MikaTheme(
     } else {
         LayoutDirection.Ltr
     }
-    // 全 app 共用的玻璃状态:PageBackground 把自己记成模糊源,各玻璃面就近取它,不用逐卡片传 haze
+    // Glass state shared across the whole app: PageBackground registers itself as the blur source; each glass surface picks it up locally, no need to pass haze per card
     val haze = remember { HazeState() }
     CompositionLocalProvider(
         LocalLayoutDirection provides layoutDirection,
@@ -138,8 +138,8 @@ fun MikaTheme(
 }
 
 /**
- * Material 的字号表换成 [MikaType]:没写 style 的 Text(默认取 bodyLarge)、Material 组件自带的字(按钮、菜单、输入框、日期选择)
- * 和直接取 `MaterialTheme.typography` 的页面都落到同一套字号上,不再出现 Material 默认的 16sp / 14sp。
+ * Material's type scale is replaced with [MikaType]: Text without a style (defaults to bodyLarge), Material components' own text (buttons, menus, text fields, date pickers)
+ * and pages that read `MaterialTheme.typography` directly all land on the same type scale; Material's default 16sp / 14sp no longer appears.
  */
 internal val MikaTypography = Typography(
     displayLarge = MikaType.Display,
@@ -162,7 +162,7 @@ internal val MikaTypography = Typography(
 private fun scheme(c: MikaColors): ColorScheme {
     val base = if (c.isDark) darkColorScheme() else lightColorScheme()
     return base.copy(
-        // Material 自带的按钮、滑块、输入框描边一律黑白;强调色只在对话里明写 c.accent 的地方用
+        // Material's built-in buttons, sliders and text field outlines are strictly black and white; the accent color is used only where the conversation explicitly writes c.accent
         primary = c.ink, onPrimary = c.surface, primaryContainer = c.fill, onPrimaryContainer = c.ink,
         secondary = c.ink, onSecondary = c.surface,
         background = c.bg, onBackground = c.ink,

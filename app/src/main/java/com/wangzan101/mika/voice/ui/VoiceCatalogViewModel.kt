@@ -178,8 +178,8 @@ class VoiceCatalogViewModel(
     fun probeFingerprint(ref: VoiceModelRef): String? = probeKey(ref)
 
     /**
-     * 测试状态的键:配置指纹;配置解析不出来(借用的对话账号不在了、目录读不出……)时用这条引用本身。
-     * 「保存并测试」在点按里同步开始测试,这里不能抛:解析失败照样开测,由后台那一步报出原因,界面显示失败而不是闪退。
+     * Key for test state: config fingerprint; when the config can't be resolved (the borrowed conversation account is gone, the catalog can't be read...), use this reference itself.
+     * "Save and test" starts the test synchronously inside the tap, so this must not throw: if resolution fails, still start the test, let the background step report the reason, and show failure in the UI instead of crashing.
      */
     private fun probeKey(ref: VoiceModelRef): String =
         runCatching { probe.connection(ref) }.getOrElse { "unresolved:${ref.serviceId}|${ref.modelId}|${ref.capability}" }

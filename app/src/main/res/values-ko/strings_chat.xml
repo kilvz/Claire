@@ -321,7 +321,7 @@
     <string name="recommendations_edit_list">편집</string>
     <string name="drawer_nav_drag_hint">길게 눌러 순서 변경</string>
     <string name="drawer_update">업데이트</string>
-    <string name="plus_no_attach">이 휴대폰에서는 사진과 파일을 보낼 수 없습니다(Mika가 파일을 처리하는 런타임은 64비트 ARM 휴대폰만 지원).</string>
+    <string name="plus_no_attach">이 휴대폰에서는 사진과 파일을 보낼 수 없습니다(Claire가 파일을 처리하는 런타임은 64비트 ARM 휴대폰만 지원).</string>
     <string name="chat_source_mcp">컴퓨터에서</string>
     <string name="chat_source_via">%1$s 경유</string>
     <string name="chat_source_channel">채널에서</string>

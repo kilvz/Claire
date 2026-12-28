@@ -41,7 +41,7 @@ import com.wangzan101.mika.ui.theme.MikaSize
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 聊天页右上角 ⋯:Skydive 实时操控、通话记录、这个对话里的事、自动朗读、通话设置、导出对话(对话里有消息时才有)。新对话在顶栏的笔和侧栏里,这里不重复。 */
+/** Top-right ⋯ on the chat page: Skydive live control, call history, things in this conversation, auto read-aloud, call settings, export conversation (only when the conversation has messages). New conversation is in the top bar's pen and the sidebar, not repeated here. */
 @Composable
 internal fun ChatMoreMenu(
     haze: HazeState?,
@@ -49,7 +49,7 @@ internal fun ChatMoreMenu(
     onTasks: () -> Unit,
     onCallSettings: () -> Unit,
     onExport: (() -> Unit)? = null,
-    /** 「Skydive 实时操控」:放在最上面;为 null 时不显示。 */
+    /** "Skydive live control": placed at the very top; hidden when null. */
     onSkydive: (() -> Unit)? = null,
     /** Put it in the shared glass block on the top bar: only draw the icon, without its own bottom.*/
     bare: Boolean = false,

@@ -15,32 +15,32 @@ import kotlin.math.floor
 enum class Severity(val wire: String) { Warn("warn"), Stop("stop") }
 
 /**
- * 守卫的码:发出方、叫停说明、卡住提醒、时间线标签都按它认。[wire] 是写进工具结果和运行记录的名字,不变。
+ * Guard codes: emitters, stop explanations, stuck nudges and timeline labels all identify by it. [wire] is the name written into tool results and run records; it never changes.
  */
 enum class GuardCode(val wire: String) {
-    /** 动作没有效果(动过之后界面不变)。 */
+    /** The action had no effect (the screen is unchanged after acting). */
     NoProgress("no_progress"),
-    /** 回到同一个界面状态。 */
+    /** Returned to the same screen state. */
     SameState("same_state"),
-    /** 在两三个界面状态之间兜圈。 */
+    /** Looping among two or three screen states. */
     StateCycle("state_cycle"),
-    /** 连续多个动作没到过新状态(只提醒,不叫停)。 */
+    /** Several consecutive actions never reached a new state (warn only, no stop). */
     NoNewState("no_new_state"),
-    /** 页面没变时反复读。 */
+    /** Repeated reads while the page is unchanged. */
     ReadLoop("read_loop"),
-    /** 工具连续失败。 */
+    /** The tool failed repeatedly. */
     TooManyFailures("too_many_failures"),
-    /** 沙箱里同一条命令原样重复仍失败(见 SandboxGuard)。 */
+    /** The same command repeated verbatim in the sandbox still fails (see SandboxGuard). */
     SandboxLoop("sandbox_loop");
 
     companion object {
-        /** 按 [wire] 认;不认得(更旧或更新版本写的)为 null。 */
+        /** Looked up by [wire]; unknown (written by an older or newer version) yields null. */
         fun of(wire: String?): GuardCode? = entries.firstOrNull { it.wire == wire }
     }
 }
 
 /**
- * 守卫的一条结论。提醒([Severity.Warn])带 [nudge]:说清卡在哪、给几条出路的一段话(发给模型);叫停的没有。
+ * One guard verdict. A warning ([Severity.Warn]) carries [nudge]: a paragraph sent to the model that says where it is stuck and offers a few ways out; a stop has none.
  */
 data class GuardVerdict(val code: GuardCode, val severity: Severity, val evidence: JsonObject, val nudge: String? = null) {
     fun toJson(): JsonObject = buildJsonObject {
@@ -311,7 +311,7 @@ class OperationGuards(private val stepBudget: Int? = null) {
         /** How many recent states to keep (enough to see the longest cycle safety net). */
         const val TRAIL_KEEP = 64
 
-        /** 各条提醒开头说卡在哪的那句(prompts/feedback/tools.md)。沙箱的守卫另管,不在这里。 */
+        /** The opening line of each reminder saying where it got stuck (prompts/feedback/tools.md). Sandbox guards are handled separately, not here. */
         val LEADS = mapOf(
             GuardCode.NoProgress to "guard.no_progress", GuardCode.SameState to "guard.same_state",
             GuardCode.StateCycle to "guard.state_cycle", GuardCode.NoNewState to "guard.no_new_state", GuardCode.ReadLoop to "guard.read_loop",
@@ -321,8 +321,8 @@ class OperationGuards(private val stepBudget: Int? = null) {
 }
 
 /**
- * 一段读的计数:读到过的结果指纹、又读了一遍没变的页面的次数。
- * [canStop] 为 false 时最多提醒,不叫停任务。读的计数在画面变了([OperationGuards.pageChanged])时作废重计。
+ * Counters for one reading session: fingerprints of results already seen, and how many times an unchanged page was read again.
+ * When [canStop] is false it only reminds at most, never stops the task. The read counters are discarded and recounted when the screen changes ([OperationGuards.pageChanged]).
  */
 class GuardScope(val canStop: Boolean) {
     internal val seen = HashSet<Long>()

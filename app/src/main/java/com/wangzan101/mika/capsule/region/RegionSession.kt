@@ -4,7 +4,7 @@ import kotlinx.coroutines.Job
 
 /**
  *An ongoing frame selection: running its coroutine and a freeze frame window spread out on the screen. Freeze frames are opened directly on the floating host and are not returned to several windows of the capsule.,
- *Therefore, when the capsule is put away or removed (the screen is locked, the screen is turned off, the full-screen app, Mika comes to the front desk, the capsule is closed, the service is changed), it must be closed together by [end] off:
+ *Therefore, when the capsule is put away or removed (the screen is locked, the screen is turned off, the full-screen app, Claire comes to the front desk, the capsule is closed, the service is changed), it must be closed together by [end] off:
  *Cancel the coroutine and select your own ending (restore the hidden floating layer, reset the screenshot mark), and then turn off the freeze frame。
  */
 internal class RegionSession {

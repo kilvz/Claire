@@ -16,12 +16,12 @@ import com.wangzan101.mika.core.tool.Verb
 /** Extracts the facts evaluation needs from one run's events. */
 object RunFacts {
     /**
-     * 从运行记录重建本次任务的证据账本:用的是运行时同一个 [EvidenceLedger](同样的脱敏、截短、去重和按回答挑选),
+     * Rebuild this task's evidence ledger from the run record: uses the same [EvidenceLedger] as at runtime (same redaction, truncation, dedup and per-answer selection),
      * and the fields recorded per tool are the same as at runtime (see [RecordedEvidence]).
      */
     fun ledger(events: List<RunEvent>, tools: ToolIndex): EvidenceLedger = RecordedEvidence.ledger(events, tools)
 
-    /** 评测核对回答用的证据:账本里按回答挑出的条目的全文,一次读的一处(和运行时找回答来源的挑法一样)。 */
+    /** Evidence used by evaluation to check the answer: full text of the entries picked per answer from the ledger, one place per read (same selection as runtime's answer-source lookup). */
     fun evidence(events: List<RunEvent>, tools: ToolIndex, goal: String, answer: String): List<String> =
         ledger(events, tools).forAnswer(goal, answer).map { it.text }
 

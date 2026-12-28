@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.map
 
 interface RealtimeAdapter {
     val protocol: RealtimeProtocol
-    /** 这种协议的连接实现本身,不绑定目录里的哪个模型:档案和凭据由调用方给,出的错也是原始的。 */
+    /** The connection implementation for this protocol itself, not bound to any model in the catalog: the profile and credentials are supplied by the caller, and errors are raw. */
     val provider: CallRealtimeProvider
     fun create(model: ResolvedVoiceModel): CallRealtimeProvider
 }

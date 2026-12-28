@@ -27,10 +27,10 @@ class RemoteHost(
     device: DeviceAccess? = null,
     history: RemoteHistory? = null,
     records: RunExportSource? = null,
-    /** 并列的 MCP 入口(core/mcp 的 McpEndpoint);为 null 时只有任务 API。传了 [endpoints] 时它也要带上同一个。 */
+    /** Parallel MCP entry point (McpEndpoint in core/mcp); when null, only the task API is available. When [endpoints] is passed, it must carry the same one. */
     protocol: ProtocolEndpoint? = null,
     private val endpoints: RemoteEndpoints = RemoteEndpoints(tasks, serverVersion, clock, device, history, records, protocol = protocol),
-    /** 发给每个 AI 的令牌([TokenClients.grantFor]);为 null 时只认 [token] 和 [loopbackToken]。 */
+    /** Token issued to each AI ([TokenClients.grantFor]); when null, only [token] and [loopbackToken] are accepted. */
     grants: ((String) -> String?)? = null,
 ) {
     private val access = RemoteAccess(token, clock, loopbackToken = loopbackToken, protocol = protocol, grants = grants)

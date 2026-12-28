@@ -5,23 +5,23 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 对话里虚拟屏小窗的输入口:用户在预览画面上点 / 滑 / 流式触摸,换算成虚拟屏逻辑坐标注入。
+ * Input port for the virtual screen mini window in conversation: user taps / swipes / streams touches on the preview image, converted to virtual screen logical coordinates and injected.
  * [fx] / [fy] are 0..1 coordinates relative to the preview image (top-left 0,0, bottom-right 1,1); implementations convert them using the virtual display's current logical width and height.
- * 通过 [ManualControl] 与任务自动操作互斥,只在接管进入 [ManualControl.State.Manual] 后注入。
+ * Mutually exclusive with automatic task operation via [ManualControl]; injects only after takeover enters [ManualControl.State.Manual].
  */
 interface PipInput {
-    /** 当前运行的人工控制状态;进入 [ManualControl.State.Manual] 后才放行画面输入。 */
+    /** Current manual control state at runtime; screen input is only allowed after entering [ManualControl.State.Manual]. */
     val controlState: StateFlow<ManualControl.State>
-    /** 手势开始时记录，交还或修改尺寸后拒绝仍在排队的旧触点。 */
+    /** Recorded when a gesture starts; after handback or resize, stale queued touches are rejected. */
     val controlVersion: Long
 
-    /** 申请接管虚拟屏控制权(排空当前原子屏幕动作后进入 [ManualControl.State.Manual])。 */
+    /** Request takeover of virtual screen control (enters [ManualControl.State.Manual] after draining current atomic screen actions). */
     suspend fun beginControl(session: ManualControl.Session): Boolean
 
-    /** 用户点击「继续 Mika」，交回控制权并继续任务。 */
+    /** User taps "Continue Claire", handing back control and resuming the task. */
     fun endControl(): Deferred<Unit>
 
-    /** 取消小窗的接管申请或交还这次取得的控制权，保留任务的待确认步骤。 */
+    /** Cancel the mini window's takeover request or hand back the control acquired this time, keeping the task's pending confirmation steps. */
     fun releaseControl(session: ManualControl.Session)
 
     /** Tap once at (fx, fy) on the preview image. */
@@ -34,9 +34,9 @@ interface PipInput {
     suspend fun back(version: Long)
 
     /**
-     * 实时流式注入一次单指或多指触摸事件([action] 为 [android.view.MotionEvent] 动作掩码与指针索引组合,
-     * [normXs]/[normYs] 为相对画面的 0..1 归一化坐标)。
-     * 返回 false 表示底层不支持实时流式注入(例如旧版助手进程)或当前无控制权,调用方自动回退或忽略。
+     * Inject one single-finger or multi-finger touch event in real-time streaming ([action] is a combination of [android.view.MotionEvent] action mask and pointer index,
+     * [normXs]/[normYs] are 0..1 normalized coordinates relative to the screen).
+     * Returning false means the underlying layer does not support real-time streaming injection (e.g. an old assistant process) or there is currently no control; the caller falls back or ignores automatically.
      */
     suspend fun injectTouch(
         version: Long,
@@ -48,9 +48,9 @@ interface PipInput {
         normYs: FloatArray,
     ): Boolean
 
-    /** 手势中断时只清理同一次按下留下的触点。 */
+    /** On gesture interruption, only clean up the touches left by the same press. */
     suspend fun cancelTouch(version: Long, downTime: Long)
 
-    /** 界面进入或退出实时触控状态,供底层动态切换高帧率高清预览(720p@30fps ↔ 后台省电档)。 */
+    /** UI enters or leaves interactive touch state, letting the underlying layer dynamically switch high-frame-rate HD preview (720p@30fps ↔ background power-saving mode). */
     fun onInteractiveChanged(interactive: Boolean)
 }

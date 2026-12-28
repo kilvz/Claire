@@ -7,7 +7,7 @@ Research basis: in-session research notes (a close read of the whole PR chain of
 ## Intent and why
 
 Talk to the assistant by realtime voice inside the app, **and get things done by voice**: full duplex, interruptible, hands-free, kept alive by a foreground service; what the user says goes through a strict safety gate into the existing task system, progress scrolls in the call panel, and the model restates the result; the call text is written back into the conversation.
-引擎层(`RealtimeDialogueClient`/`CallPlaybackQueue`/`CallInputPacer`/`PcmRecorder`/`PlaybackTickets`/`CallVoiceProfileStore`)本仓库已有且比参考实现更新——**不移植对方客户端**(那是我们旧引擎的分叉,移植等于降级);增量集中在壳、安全闸、路由与 UI,约 1,600–1,900 行新码 + 600–800 行测试。
+The engine layer (`RealtimeDialogueClient`/`CallPlaybackQueue`/`CallInputPacer`/`PcmRecorder`/`PlaybackTickets`/`CallVoiceProfileStore`) already exists in this repository and is newer than the reference implementation — **do not port the other side's client** (that is a fork of our old engine; porting it would be a downgrade); the additions are concentrated in the shell, safety gate, routing and UI, about 1,600–1,900 lines of new code + 600–800 lines of tests.
 The user has already decided: no phasing, do it all at once; execute in worktree isolation.
 
 ## Acceptance (all are gates)

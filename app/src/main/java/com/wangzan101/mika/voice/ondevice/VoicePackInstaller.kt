@@ -25,16 +25,16 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
- * 语音包的下载和删除,设置页的语音包行调它(本身没有界面)。
+ * Downloading and deleting voice packs; the voice pack row in settings calls it (it has no UI itself).
  *
- * - **同一个包同时只有一个下载**:第二个请求不排队,`download` 返回 false;[busy] 可以给界面判断。
- *   删除不算第二个请求:它先取消正在跑的下载,等任务彻底结束,再删。
- * - 下载经 [VoicePackStore] 建 staging、全部通过后 [VoicePackStore.commit] 一次生效,再把模型写进语音目录
+ * - **Only one download per pack at a time**: a second request is not queued and `download` returns false; [busy] lets the UI check.
+ *   Deletion does not count as a second request: it first cancels the running download, waits for the task to fully finish, then deletes.
+ * - Downloads go through [VoicePackStore] to create staging, and once everything passes, [VoicePackStore.commit] takes effect in one go, then the model is written into the voice directory
  *   ([VoiceCatalogStore.installVoicePack]). The catalog is written first, so a catalog that cannot be written fails the operation before any files move and the model stays listed as "Needs download" until a retry succeeds;
  *   failures and cancellations call [VoicePackStore.abandon] and leave no staging. `commit` can also throw while deleting old versions after the new one is renamed into place; check [VoicePackStore.installed] again then: if it is installed, count it as success
  *   (leftover old versions are removed by the next launch's `cleanup`).
  * - Downloads start only when the user taps ([download] is never called automatically); they use the app proxy and do not bind to Wi-Fi. The UI calls [preflight] first.
- * - 删除时的文件操作在 [io] 上。
+ * - File operations during deletion run on [io].
  */
 class VoicePackInstaller(
     private val catalog: VoicePackCatalog,
@@ -57,12 +57,12 @@ class VoicePackInstaller(
         data object UnsupportedDevice : Preflight
     }
 
-    /** 每个包一把锁:下载从开始到任务彻底结束、删除时都拿着它。 */
+    /** One lock per pack: held from the start of a download until the task fully ends, and during deletion. */
     private val locks = ConcurrentHashMap<String, Mutex>()
 
     private fun lock(entry: VoicePackEntry) = locks.getOrPut(entry.id) { Mutex() }
 
-    /** 这个包有下载在进行。 */
+    /** A download for this pack is in progress. */
     fun busy(entry: VoicePackEntry): Boolean = lock(entry).isLocked
 
     /**
@@ -92,7 +92,7 @@ class VoicePackInstaller(
     }
 
     /**
-     * 开始下载(用户点「下载」,[preflight] 之后)。这个包已经有下载在进行时什么都不做,返回 false;
+     * Starts a download (user taps "Download", after [preflight]). If a download for this pack is already running it does nothing and returns false;
      * also returns false when no source is usable. Watch [progress] for progress.
      *
      * On the caller's thread it only takes the pack lock and computes addresses (reading mirror settings the first time) and never touches staging: staging (which deletes previous leftovers) is created inside the download task
@@ -140,7 +140,7 @@ class VoicePackInstaller(
     fun cancel(entry: VoicePackEntry) = download.cancel(key(entry))
 
     /**
-     * 删掉这个包:有下载先取消并等它彻底停下;再释放加载的模型、删文件、从语音目录去掉
+     * Deletes this pack: if a download is running, cancel it and wait for it to fully stop; then release the loaded model, delete files, and remove it from the voice catalog
      * (if it was selected, voice input returns to "Auto"). If deleting files fails it is still removed from the catalog, and the error is rethrown.
      */
     suspend fun delete(entry: VoicePackEntry) {

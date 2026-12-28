@@ -5,14 +5,14 @@ import com.wangzan101.mika.core.device.access.AppAccessState
 import com.wangzan101.mika.core.model.takeWhole
 
 /**
- * 无障碍事件文本补盲缓存。
+ * Accessibility event text gap-filling cache.
  *
- * 部分定制控件（如系统计算器显示屏、自绘输入显示框）在无障碍节点上 `text` 与 `contentDescription` 始终为空，
- * 但会在文本变化或选区变化事件里上报真实文字：
- * - 事件回调线程只通过 [record] 存入轻量事件副本（有界队列），不调用 `event.source` 等跨进程查询；
- * - 读屏遇到空文本且无描述的非密码节点时，才在工作线程调用 [textFor] 懒解析积压事件并更新缓存；
- * - 密码事件、敏感界面与禁用包不入队也不入缓存；清空文本会覆盖清除旧值；
- * - 待解析队列溢出丢弃最旧事件时，立即作废对应窗口的旧缓存（未知窗口则全清），避免残留过时文本。
+ * Some custom controls (e.g. the system calculator display, self-drawn input display boxes) always have empty `text` and `contentDescription` on their accessibility nodes,
+ * but report the real text in text-changed or selection-changed events:
+ * - The event callback thread only stores a lightweight event copy via [record] (bounded queue) and never calls cross-process queries such as `event.source`;
+ * - Only when screen reading hits a non-password node with empty text and no description does the worker thread call [textFor] to lazily resolve backlogged events and update the cache;
+ * - Password events, sensitive screens and disabled packages are neither queued nor cached; clearing text overwrites and removes the old value;
+ * - When the pending queue overflows and drops the oldest event, the old cache of that window is invalidated immediately (all cleared if the window is unknown), avoiding stale text.
  */
 internal class EventTextCache<E, K : Any>(
     private val maxPending: Int = DEFAULT_MAX_PENDING,
@@ -27,7 +27,7 @@ internal class EventTextCache<E, K : Any>(
         require(maxWindowInvalidations > 0) { "maxWindowInvalidations must be positive" }
     }
 
-    /** 懒解析出的事件归属节点。 */
+    /** Node that a lazily resolved event belongs to. */
     data class ResolvedNode<K : Any>(
         val key: K,
         val windowId: Int,
@@ -36,7 +36,7 @@ internal class EventTextCache<E, K : Any>(
         val allowed: Boolean = true,
     )
 
-    /** 从事件文本列表提取出的更新语义。 */
+    /** Update semantics extracted from the event text list. */
     sealed interface Extraction {
         data class Update(val text: String) : Extraction
         data object Clear : Extraction
@@ -58,7 +58,7 @@ internal class EventTextCache<E, K : Any>(
         val seq: Long,
     )
 
-    // 锁序固定为 flushLock -> stateLock；主线程 record()/clear() 只拿 stateLock，绝不等待跨进程解析。
+    // Lock order is fixed as flushLock -> stateLock; the main thread's record()/clear() only take stateLock and never wait on cross-process resolution.
     private val flushLock = Any()
     private val stateLock = Any()
     private val pending = ArrayDeque<Pending<E>>()
@@ -71,11 +71,11 @@ internal class EventTextCache<E, K : Any>(
     @Volatile
     private var hasAnyData = false
 
-    /** O(1) 无锁快路径：待解析队列、已解析缓存及进行中的刷新均为空时为 true。 */
+    /** O(1) lock-free fast path: true when the pending queue, resolved cache and in-flight refresh are all empty. */
     val isEmpty: Boolean
         get() = !hasAnyData
 
-    /** 主线程轻量入队；[text] 为 null 表示文本已清空。队列满时丢弃最旧事件并作废其所属窗口的旧缓存。 */
+    /** Lightweight enqueue on the main thread; [text] being null means the text was cleared. When the queue is full, the oldest event is dropped and the old cache of its window is invalidated. */
     fun record(windowId: Int, packageName: String?, text: String?, event: E) {
         var dropped: Pending<E>? = null
         synchronized(stateLock) {
@@ -92,9 +92,9 @@ internal class EventTextCache<E, K : Any>(
     }
 
     /**
-     * 查询节点 [key] 的事件补盲文本。仅在存在目标窗口（[windowId]）或未知窗口的待解析事件时，
-     * 才在当前（工作）线程局部排空并懒解析，避免无关窗口（如用户主屏打字）触发跨进程源节点解析。
-     * [allowRead] 用于读取时复核敏感界面与禁用应用策略，避免策略收紧后仍返回历史缓存。
+     * Query the event gap-fill text for node [key]. Only when there are pending events for the target window ([windowId]) or an unknown window
+     * does it locally drain and lazily resolve on the current (worker) thread, avoiding cross-process source node resolution for unrelated windows (e.g. typing on the user's home screen).
+     * [allowRead] re-checks the sensitive screen and disabled app policies on read, so historical cache is not returned after policies tighten.
      */
     fun textFor(
         key: K,
@@ -117,7 +117,7 @@ internal class EventTextCache<E, K : Any>(
         }
     }
 
-    /** 清空待解析队列与已解析缓存（无障碍服务断开或重连时调用），并作废正在进行中的旧批次写回。 */
+    /** Clears the pending queue and resolved cache (called when the accessibility service disconnects or reconnects) and invalidates write-backs from an in-flight old batch. */
     fun clear() {
         val toDispose: List<Pending<E>>
         synchronized(stateLock) {
@@ -218,7 +218,7 @@ internal class EventTextCache<E, K : Any>(
                         if (item.seq <= globalInvalidatedSeq) continue
                         if (item.windowId != NO_WINDOW && item.seq <= (windowInvalidatedSeq[item.windowId] ?: 0L)) continue
                         if (node == null) {
-                            // 清空事件若未能解析出源节点，保守作废其所属窗口的旧缓存，避免残留陈旧文本
+                            // If a clear event fails to resolve its source node, conservatively invalidate the old cache of its window to avoid leaving stale text
                             if (item.text == null) {
                                 invalidateWindowLocked(item.windowId, item.seq)
                             }
@@ -244,7 +244,7 @@ internal class EventTextCache<E, K : Any>(
                             }
                         }
                     }
-                    // 仅清理严格小于剩余最早待解析序号的作废水位，避免误删未排空窗口的有效作废水位
+                    // Only prune invalidation watermarks strictly less than the earliest remaining pending sequence, to avoid wrongly deleting valid watermarks of windows not yet drained
                     val minPendingSeq = pending.firstOrNull()?.seq ?: Long.MAX_VALUE
                     windowInvalidatedSeq.entries.removeAll { it.value < minPendingSeq }
                 } finally {
@@ -286,7 +286,7 @@ internal class EventTextCache<E, K : Any>(
                 eventType == AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED
 
         /**
-         * 隐私与范围闸门：只放行文本/选区变化事件，跳过密码事件、敏感界面（含未知包名）及禁用应用。
+         * Privacy and scope gate: only allow text/selection change events; skip password events, sensitive screens (including unknown package names) and disabled apps.
          */
         fun shouldCapture(
             eventType: Int,
@@ -304,11 +304,11 @@ internal class EventTextCache<E, K : Any>(
         }
 
         /**
-         * 提取事件中的有效文字：
-         * - 有非空文字时返回 [Extraction.Update]（截断到 [MAX_TEXT_CHARS]）；
-         * - 文本变化事件文字为空时一律返回 [Extraction.Clear] 以覆盖旧缓存；
-         * - 选区变化事件若 `segments` 为空且 `itemCount > 0`，说明控件仍有文字但未随选区事件附带，返回 [Extraction.Ignore]；
-         *   其余空文本选区变化（含显式空串或 `itemCount <= 0`）返回 [Extraction.Clear]。
+         * Extract valid text from the event:
+         * - When non-empty text exists, return [Extraction.Update] (truncated to [MAX_TEXT_CHARS]);
+         * - For text change events with empty text, always return [Extraction.Clear] to overwrite the old cache;
+         * - For selection change events, if `segments` is empty and `itemCount > 0`, the view still has text but it was not attached to the selection event, so return [Extraction.Ignore];
+         *   other empty-text selection changes (including explicit empty string or `itemCount <= 0`) return [Extraction.Clear].
          */
         fun extractText(
             eventType: Int,

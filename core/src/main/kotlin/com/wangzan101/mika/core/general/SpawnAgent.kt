@@ -50,7 +50,7 @@ internal object SpawnAgent : AgentTool {
     override val verb = Verb.SpawnAgent
     override val risk = Risk.Write
     override val offScreen = true
-    /** 子任务自己跑完整的任务循环,步数有上限,每一步动作各有时限。 */
+    /** The subtask runs the full task loop itself; steps are capped, and each step's action has its own timeout. */
     override val boundedInside = true
     override val def = ToolDef("spawn_agent", Prompts.tool("spawn_agent",
         "steps" to DEFAULT_STEPS, "maxSteps" to MAX_STEPS, "chars" to DEFAULT_RESULT_CHARS, "maxChars" to MAX_RESULT_CHARS), mapOf(
@@ -83,7 +83,7 @@ internal object SpawnAgent : AgentTool {
                     }
                     catch (e: CancellationException) { throw e }
                     catch (e: Exception) {
-                        val message = Redactor.text("子任务起不来: ${e.message ?: e::class.simpleName}").takeWhole(limit)
+                        val message = Redactor.text("Subtask failed to start: ${e.message ?: e::class.simpleName}").takeWhole(limit)
                         ToolExecution(buildJsonObject {
                             put("ok", false)
                             put("goal", goal.takeWhole(200))
@@ -102,8 +102,8 @@ internal object SpawnAgent : AgentTool {
         val child = RunSpec(RunId(UUID.randomUUID().toString()), goal, parent.threadId,
             provenance = RunProvenance(RunOrigin.Child, Attendance.Unattended,
                 groupChat = parent.provenance.groupChat, ownerParent = parent.provenance.ownerTask),
-            // 和主任务一样能操作(点、滑、填、跑命令),确认照主任务那一套。一次只派一个时主任务在等它,手机屏借给它;
-            // 并排派的几个各开一个网页标签页,手机屏只有一块,不给。数据来源的 Run 派出的子任务也只能看它那一个小应用(设计稿 §10.1)
+            // Same capabilities as the main task (tap, swipe, fill, run commands), with the same confirmation as the main task. When only one is spawned at a time the main task waits for it, so the phone screen is lent to it;
+            // several spawned in parallel each open a web tab; there is only one phone screen, so it is not given. Subtasks spawned by a data-source Run can only see its one mini app (design doc §10.1)
             capabilities = if (parallelChild) setOf("web", "sandbox", MINIAPP) else setOf("phone", "web", "sandbox", MINIAPP),
             parent = parent.id, stepBudget = steps,
             parallelChild = parallelChild, miniappScope = parent.miniappScope)

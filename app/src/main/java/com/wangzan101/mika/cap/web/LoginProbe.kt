@@ -49,7 +49,7 @@ object LoginProbe {
     private val SIGN_IN = listOf("登录", "登入", "请登录", "立即登录", "登录/注册", "注册/登录", "登录 / 注册", "注册 / 登录", "log in", "login", "sign in", "signin", "sign in / register", "sign up / log in")
     private val ACCOUNT = listOf("个人中心", "我的账号", "我的账户", "账号设置", "账户设置", "my account", "your account", "account settings") +
         UiWords.beyond(UiWord.MY_ACCOUNT)
-    /** 其余语言的「退出登录」「登录」(词库 [UiWords]):整条文字就是它才算。 */
+    /** "Log out" / "Log in" in other languages (word list [UiWords]): counts only when the whole text is exactly that. */
     private val LOGOUT_BEYOND = UiWords.beyond(UiWord.SIGN_OUT).toSet()
     private val SIGN_IN_BEYOND = UiWords.beyond(UiWord.SIGN_IN).toSet()
     /** At most this many more characters may follow a "logout"-style word and still count (e.g. "log out >"; "Log out of Example" does not count, being too long and reading like a sentence). */

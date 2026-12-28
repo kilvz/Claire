@@ -63,7 +63,7 @@ internal interface SurfaceLayer {
     suspend fun mode(): String?
 }
 
-/** 一块屏都没装的任务(群里不是主人在说话、只聊天的那一轮):没有屏可看、可等,调用直接执行。 */
+/** A task with no screens installed (a turn in the group where the owner isn't speaking, just chatting): no screen to look at or wait for, calls execute directly. */
 internal object NoSurfaces : SurfaceLayer {
     override val current: String get() = ""
     override fun enter(id: String?) {}

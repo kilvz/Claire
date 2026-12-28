@@ -72,8 +72,8 @@ fun BackupScreen(onBack: () -> Unit) {
             status = null
             try {
                 withContext(Dispatchers.IO) {
-                    // 不先把整个压缩包读进内存：引擎边解压边查大小、逐个条目落盘。
-                    // 导入成功后引擎记下这个进程已恢复过备份，根界面据此只留「关闭 Mika」一个出口。
+                    // Don't read the whole archive into memory first: the engine checks sizes while extracting and writes entries to disk one by one.
+                    // After a successful import the engine records that this process has restored a backup; the root screen then leaves only "Close Claire" as an exit.
                     context.contentResolver.openInputStream(uri)?.use { engine.import(it, mode) }
                         ?: throw IOException("Could not open the backup file")
                 }
@@ -110,8 +110,8 @@ fun BackupScreen(onBack: () -> Unit) {
                     context.getString(R.string.backup_exported, manifest.entries.size)
                 }
             } catch (e: Exception) {
-                // 打开过就可能留下写了一半的 ZIP，删掉；没打开过时，用户新建的文件是文件选择器建好的 0 字节空文件，
-                // 也删掉，免得文件夹里留个空 .zip；非空的是用户选来覆盖的旧备份，原样留着
+                // If it was opened, a half-written ZIP may be left behind, so delete it; if it was never opened, the user's new file is a 0-byte empty file created by the file picker,
+                // delete that too, so no empty .zip is left in the folder; a non-empty one is an old backup the user chose to overwrite, keep it as is
                 withContext(Dispatchers.IO) {
                     if (destinationOpened || isEmptyDocument(context, uri)) {
                         runCatching { context.contentResolver.delete(uri, null, null) }
@@ -133,7 +133,7 @@ fun BackupScreen(onBack: () -> Unit) {
     }
 
     PageScaffold(stringResource(R.string.backup_title), onBack) {
-        // 一张卡:导出(不加密的提醒压成它下面一行)、导入、包含哪些内容;卸载前先导出写在脚注
+        // One card: export (the unencrypted warning is squeezed into the line below it), import, what's included; the export-before-uninstalling note goes in the footnote
         GroupCard(note = stringResource(R.string.backup_restart_note)) {
             ListRow(
                 MikaIcons.Share, stringResource(R.string.backup_export), stringResource(R.string.backup_export_sub),
@@ -198,7 +198,7 @@ fun BackupScreen(onBack: () -> Unit) {
 /**
  * Import done: show what came back, then close the app so the fresh data loads.
  *
- * Closing Mika is the only way out: there is no Cancel, and neither a tap outside nor the back button
+ * Closing Claire is the only way out: there is no Cancel, and neither a tap outside nor the back button
  * dismisses this dialog, because the process still holds the pre-import providers, chats and projects
  * (see [BackupRestoreGate]). Shown by the root above every page, so no page can be reached behind it.
  */
@@ -222,14 +222,14 @@ fun BackupRestoredDialog(manifest: BackupManifest, onCloseApp: () -> Unit) {
     )
 }
 
-/** 导入出错时给用户看的一句话：备份来自更新的 Mika、超过大小上限时给本地化提示，其余沿用引擎的说明。 */
+/** One-line message shown to the user when import fails: a localized hint when the backup comes from a newer Claire or exceeds the size limit, otherwise the engine's message. */
 private fun backupErrorText(context: android.content.Context, e: BackupException): String = when (e) {
     is BackupFromNewerAppException -> context.getString(R.string.backup_from_newer_app)
     is BackupTooLargeException -> context.getString(R.string.backup_import_too_large, e.limitBytes / (1024 * 1024))
     else -> e.message ?: context.getString(R.string.backup_import_failed)
 }
 
-/** [uri] 指向的文件是 0 字节（查不到大小时当作非空，不删）。 */
+/** The file [uri] points to is 0 bytes (if the size can't be determined, treat it as non-empty and don't delete). */
 private fun isEmptyDocument(context: android.content.Context, uri: Uri): Boolean =
     runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->

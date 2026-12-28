@@ -136,7 +136,7 @@
     <string name="calls_closing_line">時間差不多了，那我們先這樣吧</string>
     <string name="calls_audio_probe_ready">音訊路徑具備運作條件</string>
     <string name="calls_audio_probe_unavailable">內建助手無法偵測電話音訊</string>
-    <string name="calls_audio_needs_shell">通話音訊必須以 shell 身分執行，但內建助手正以 root 執行。請在 Shizuku 裡改用無線偵錯啟動（不要用 root 啟動）；或者在 Mika 裡把「連線方式」改成「無線偵錯」。</string>
+    <string name="calls_audio_needs_shell">通話音訊必須以 shell 身分執行，但內建助手正以 root 執行。請在 Shizuku 裡改用無線偵錯啟動（不要用 root 啟動）；或者在 Claire 裡把「連線方式」改成「無線偵錯」。</string>
     <string name="calls_history_summary_updated">摘要已更新</string>
     <string name="calls_voice_briefing_left_foreground">已離開前景，未撥號</string>
     <string name="calls_voice_briefing_greeting">請交代這通電話要辦的事，我在聽。</string>
@@ -157,7 +157,7 @@
     <string name="calls_audio_conflict_hint_xiaomi">小米、紅米、POCO 手機：在系統「電話」的設定裡關掉「通話錄音」中的自動錄音，以及「小愛通話」（AI 通話助理）。</string>
     <string name="calls_voice_openai_key">OpenAI API 金鑰</string>
     <string name="calls_audio_check_title">雙方聲音正常嗎？</string>
-    <string name="calls_audio_check_text">剛才那通 AI 電話，Mika 和對方都能聽到彼此嗎？不確定可以看看這通電話的記錄。</string>
+    <string name="calls_audio_check_text">剛才那通 AI 電話，Claire 和對方都能聽到彼此嗎？不確定可以看看這通電話的記錄。</string>
     <string name="calls_audio_check_ok">正常</string>
     <string name="calls_audio_check_bad">不正常</string>
     <string name="calls_audio_check_off">已關閉自動接聽。可以在「%1$s」裡換一種方式後再開啟。</string>

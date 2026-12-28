@@ -13,9 +13,9 @@ import com.wangzan101.mika.task.TaskService
 
 /**
  * Foreground service that runs while computer access is on: it only keeps the process alive in the background and the port open; incoming tasks are still handed to [TaskService] to run.
- * 任务服务没任务时会自己退出,所以监听不放在它里面。常驻通知只显示「Mika 正常运行」,不塞技术细节。
- * 被系统回收后会重建(START_STICKY);开关都关了就当场退出。清单里 stopWithTask=false:从最近任务滑掉
- * Mika 只结束界面,不跟着停掉监听(电脑连接要在后台一直可连,滑掉窗口不能等于关掉电脑连接)。
+ * The task service exits on its own when there are no tasks, so the listener is not placed inside it. The persistent notification only shows "Claire is running normally" and does not stuff in technical details.
+ * After being reclaimed by the system it is recreated (START_STICKY); if all switches are off it exits on the spot. In the manifest stopWithTask=false: swiping Claire away from recents
+ * only ends the UI and does not stop the listener along with it (the computer connection must stay reachable in the background; swiping away the window must not equal turning off the computer connection).
  *
  * Turning the USB mode on and off from the computer over USB debugging also starts this service: it is exported in the manifest, but the caller must hold
  * INTERACT_ACROSS_USERS_FULL. The shell has this permission, ordinary apps cannot get it (it is only granted to system signatures and the installer, and adb cannot grant it either),

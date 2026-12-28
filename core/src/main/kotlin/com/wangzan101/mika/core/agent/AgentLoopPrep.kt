@@ -43,9 +43,9 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
     val priorTurns = shots.collapse(rawPrior)
     // The notification-reminder turn has no user words, so it does not count as "what the user said in earlier turns"
     earlierGoals = priorTurns.filterNot(NoticeTurn::isNotice).map { it.userText }
-    // 之前几轮用户自己的话也算用户说过的:「记住刚才的地址」能引上一轮说的地址
+    // The user's own words in earlier turns also count as something the user said: "remember the address just mentioned" can refer to an address from the previous turn
     earlierGoals.forEach { utterances?.addEarlier(UserWords.said(it, tools)) }
-    // 前台派来的任务:用户是在前台对话里说的,那边的话同样算
+    // Tasks dispatched from the front desk: the user said it in the front desk conversation, so those words count too
     deskWords.forEach { utterances?.addEarlier(UserWords.said(it, tools)) }
     val context = Conversation.context(priorTurns)
     // Only "the user's explicit confirmation in the previous turn + the assistant's suggestion/question in the turn before that" may be referenced across turns by memory_save; earlier turns and the assistant's original text are not included.
@@ -118,7 +118,7 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
     return LoopHistory(history, labels)
 }
 
-/** 任务不是用户在对话里当场说的:电脑经 MCP 派来、自动化或定时触发的,说明一句;其余(对话里、聊天渠道里用户发的、子任务)不带。 */
+/** The task was not said by the user on the spot in the conversation: dispatched from the computer via MCP, or triggered by automation or a scheduled task — add a note; the rest (sent by the user in the conversation or a chat channel, subtasks) carry none. */
 internal fun taskSourceNote(origin: RunOrigin): String? = when (origin) {
     RunOrigin.Mcp -> Feedback["task_source.mcp"]
     RunOrigin.Trigger -> Feedback["task_source.trigger"]

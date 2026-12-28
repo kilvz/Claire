@@ -25,7 +25,7 @@ class RemoteTaskApi(
     private val device: DeviceAccess? = null,
     private val history: RemoteHistory? = null,
     private val companion: Boolean = false,
-    /** 亮屏/解锁、通话、小应用:和 MCP 同一份工具([PhoneTools.HTTP_ROUTES])。 */
+    /** Screen wake/unlock, calls, mini apps: same tools as MCP ([PhoneTools.HTTP_ROUTES]). */
     private val phone: PhoneTools? = null,
 ) {
     fun handle(req: HttpRequest): HttpResponse = try {
@@ -81,7 +81,7 @@ class RemoteTaskApi(
                     if (history != null) add("history")
                     if (companion) { add("conversations"); add("running") }
                 }
-                // 历史一直开着;字段留着给旧版电脑端看
+                // History is always on; field kept for older desktop clients
                 if (history != null) put("history_enabled", true)
                 putJsonObject("limits") {
                     put("max_wait_s", RemoteTaskService.MAX_WAIT_S)
@@ -237,7 +237,7 @@ class RemoteTaskApi(
         return ok(result)
     }
 
-    /** [allowed] 为 null:字段交给后面的工具自己核对(手机工具,和 MCP 同一套)。 */
+    /** [allowed] is null: fields are left for the later tool to verify itself (phone tools, same as MCP). */
     private fun body(req: HttpRequest, allowed: Set<String>?): JsonObject {
         if (req.header("content-type")?.substringBefore(';')?.trim()?.lowercase() != "application/json")
             throw ApiError(415, "unsupported_media_type", "Content-Type must be application/json")
@@ -286,12 +286,12 @@ class RemoteTaskApi(
         private val HISTORY_ID = Regex("[A-Za-z0-9_-]{1,80}")
         private val SPAN_ID = Regex("[a-f0-9]{16}")
 
-        /** 结果文件的一块:HTTP 和 MCP mika_download_file 同样的字段。 */
+        /** One chunk of a result file: same fields as HTTP and MCP mika_download_file. */
         fun fileChunk(c: RemoteFileChunk): JsonObject = buildJsonObject {
             put("offset", c.offset); put("data", Base64.getEncoder().encodeToString(c.bytes))
             put("size", c.size); put("next_offset", c.nextOffset?.let(::JsonPrimitive) ?: JsonNull)
         }
-        /** 导出的一块:HTTP `export?offset=` 和 MCP mika_export_task 的 offset 同样的字段。 */
+        /** One chunk of an export: same fields as HTTP `export?offset=` and MCP mika_export_task offset. */
         fun exportChunk(c: RemoteExportChunk): JsonObject = buildJsonObject {
             fileChunk(c.chunk).forEach { (k, v) -> put(k, v) }
             put("sha256", c.sha256)

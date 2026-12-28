@@ -29,7 +29,7 @@ enum class UsagePurpose(val key: String) {
 /** Whose model this is and which purpose it was built for: carried as-is when usage is recorded. [providerName] is the provider's name when the model was built (kept even after the provider is deleted). */
 data class UsageSource(
     val providerId: String, val providerName: String, val model: String, val purpose: UsagePurpose,
-    /** 这个模型走的服务商的计价(见 [Tariffs]);没有价目为 null。 */
+    /** The pricing of the provider this model goes through (see [Tariffs]); null if there is no price list. */
     val tariff: Tariff? = null,
 )
 

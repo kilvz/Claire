@@ -12,8 +12,8 @@ import kotlinx.serialization.json.put
 import okhttp3.Request
 
 /**
- * OpenAI Realtime(以及兼容它的服务):连上就有会话,只配一次;没有静音帧和告别帧;
- * 回复的开始、结束、工具调用都在 response.created / response.done 里;声音按 24 kHz 送,生成得比播放快。
+ * OpenAI Realtime (and services compatible with it): a conversation exists as soon as you connect, configured only once; no mute frame or farewell frame;
+ * Reply start, end and tool calls all come in response.created / response.done; audio is sent at 24 kHz, generated faster than playback.
  */
 internal class OpenAiRealtimeDialect(
     private val config: RealtimeSessionConfig,
@@ -33,7 +33,7 @@ internal class OpenAiRealtimeDialect(
     override fun audio(eventId: String, bytes: ByteArray, byteCount: Int) = OpenAiCallProtocol.audio(eventId, bytes, byteCount)
     override fun speak(text: String, eventId: () -> String) = OpenAiCallProtocol.greeting(text)
     override fun notice(noticeId: String, text: String) = OpenAiCallProtocol.greeting(text, noticeId)
-    /** 加一条 system 文字项,再请模型按现有上下文回一段。 */
+    /** Add a system text item, then ask the model to reply based on the existing context. */
     override fun cue(noticeId: String, text: String) = listOf(OpenAiCallProtocol.systemNote(text), OpenAiCallProtocol.respond(noticeId))
     override fun context(text: String) = OpenAiCallProtocol.systemNote(text)
     override fun mute(muted: Boolean, eventId: () -> String): String? = null
@@ -41,7 +41,7 @@ internal class OpenAiRealtimeDialect(
     override fun farewell(eventId: String): String = error("No farewell frame in this protocol")
     override fun truncate(itemId: String, contentIndex: Int, playedMs: Int) = OpenAiCallProtocol.truncate(itemId, contentIndex, playedMs)
 
-    /** 每个结果一项,最后请模型接着说。 */
+    /** One item per result, then ask the model to keep talking. */
     override fun toolResults(results: List<Pair<String, JsonObject>>, continueReply: Boolean, eventId: () -> String): List<String> =
         results.map { (id, result) -> OpenAiCallProtocol.toolResult(id, result) } +
             if (continueReply) listOf("""{"type":"response.create"}""") else emptyList()
@@ -92,7 +92,7 @@ internal class OpenAiRealtimeDialect(
         }
     }
 
-    /** 声音挂在对话项上(截断要用);兼容服务会把整段回复放进一帧,拆成播放端收得下的小段。 */
+    /** Audio hangs off the conversation item (needed for truncation); compatible services put a whole reply in one frame, so split it into chunks the player can take. */
     override fun audioEvents(frame: JsonObject, pcm: ByteArray): List<RealtimeEvent.Audio>? {
         val itemId = frame.string("item_id")
         val index = (frame["content_index"] as? JsonPrimitive)?.intOrNull

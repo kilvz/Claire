@@ -402,7 +402,7 @@ internal data class RegionFlow(
         } == true
         val settled = endTyping()
         val selection = settled.model.selection ?: return settled.copy(markMenu = false)
-        // 选中的标注先认把手：文字框的移动把手在框顶上方，贴近选区顶边时落在选区外
+        // For the selected annotation, check handles first: a text box's move handle sits above the box top, so near the selection's top edge it falls outside the selection
         settled.model.selected?.let { index ->
             val mark = settled.model.marks.getOrNull(index) ?: return@let
             val handle = hitMark(mark, map, vx, vy, handlePx) ?: return@let
@@ -900,7 +900,7 @@ private fun viewLarge(map: FrameMap, rect: PxRect): Boolean {
     return view.r - view.l >= MIN_SELECTION_VIEW && view.b - view.t >= MIN_SELECTION_VIEW
 }
 
-/** 整体移动不把手指限制在选区内，由 [transformRect] / [transformLabel] 把结果收在选区内。箭头整体移动没有这层收边，仍限制手指。 */
+/** Free move does not confine the finger to the selection; [transformRect] / [transformLabel] keep the result inside the selection. Arrow free move has no such clamping, so the finger is still confined. */
 private fun freeMove(handle: BoxHandle, mark: RegionMark?): Boolean =
     handle == BoxHandle.Move && mark != null && mark !is RegionMark.Arrow
 

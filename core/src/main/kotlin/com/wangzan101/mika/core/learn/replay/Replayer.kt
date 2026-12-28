@@ -41,7 +41,7 @@ sealed interface ReplayOutcome {
         override val done: Int, val expected: String, val seen: String, val executed: Boolean = false, val error: String? = null,
         /** Which screen it landed on and where one can go from that screen (provided when a screen graph exists; used in the hand-back message). */
         val screenMap: String? = null,
-        /** 这一步因为环境原因没执行或没能判断(用户正用着这个 App、别的任务占着、读不到屏、动作前的页面还在加载……):不说明路线本身对不上。 */
+        /** This step was not executed or could not be judged for environment reasons (the user is using this app, another task is occupying it, the screen cannot be read, the page before the action is still loading...): it does not mean the route itself does not match. */
         val blocked: Boolean = false,
     ) : ReplayOutcome
     /** The next step is an irreversible action (or cannot be judged), so stop before it and hand back to the model for the normal confirmation flow. */
@@ -88,14 +88,14 @@ class Replayer(
                 return diverged("could not restore the target app", e.message.orEmpty(), error = TargetAppRestoreFailed.CODE, blocked = true)
             }
             var snap = read() ?: return diverged("the screen could not be read", "", blocked = true)
-            // 读的时候页面还在变、核对又没对上:锚点、目标可能只是还没出来,等它稳定下来重读一次再核对
+            // The page was still changing during the read and the check did not match: the anchor and target may simply not have appeared yet; wait for it to settle, re-read once and check again
             if (snap.changedDuringRead && !fits(snap, step, choice.slots)) {
                 tools.settle(SETTLE_MS)
                 snap = read() ?: return diverged("the screen could not be read", "", blocked = true)
             }
             if (snap.protected) return diverged("the page is protected", PROTECTED_SEEN)
             val seen = summary(snap)
-            // 等过之后这一屏仍在变(动画、跑马灯、直播一类):核对不上说明不了路线对不上,按环境原因算(连续太多次也停用,见 RouteReplay)
+            // After waiting, this screen is still changing (animations, marquee, live stream, etc.): a mismatch does not prove the route is wrong, count it as an environment reason (too many in a row also disables it, see RouteReplay)
             val loading = snap.changedDuringRead
             step.before.packageName?.let { if (snap.packageName != it) return diverged("the foreground app is not $it", seen) }
             if (!anchored(snap, step)) return diverged("the page before the action does not match", seen, blocked = loading)
@@ -131,9 +131,9 @@ class Replayer(
                         "this run cannot get approval for a payment step", seen,
                         error = "approval_unavailable",
                     )
-                    // 用户中途接管、动了屏幕:这一步没做,说明不了路线对不对
+                    // The user took over mid-way and touched the screen: this step was not done, so it does not prove whether the route is right
                     ManualControl.CHANGED -> return diverged("the user took over the screen", seen, error = o.code, blocked = true)
-                    // 应用访问设置不让动这个 App(或认不出前台)、以及别的拒绝:这一步没做,把错误码交还模型
+                    // App access settings do not allow touching this app (or the foreground cannot be recognised), and other refusals: this step was not done, hand the error code back to the model
                     else -> return diverged("the action was refused", seen, error = o.code)
                 }
                 is ActionOutcome.Cancelled -> return diverged("cancelled", seen, blocked = true)
@@ -146,7 +146,7 @@ class Replayer(
             val now = fresh?.let { if (it.protected) PROTECTED_SEEN else summary(it) } ?: seen
             if (exec.outcome != null || exec.content["ok"] != JsonPrimitive(true)) {
                 val error = (exec.content["error"] as? JsonPrimitive)?.contentOrNull
-                // 执行前就被拒的(App 被占着一类):这一步没做,说明不了路线对不对
+                // Refused before execution (app occupied, etc.): this step was not done, so it does not prove whether the route is right
                 val executed = exec.outcome != null || error !in NOT_EXECUTED
                 return diverged("the action failed" + error?.let { ": $it" }.orEmpty(), now, executed = executed, error = error,
                     blocked = !executed && error in BLOCKED_BEFORE)
@@ -179,13 +179,13 @@ class Replayer(
         return ReplayOutcome.Completed(total)
     }
 
-    /** 动作前锚点:记录时的文字至少有两段(不足两段就全部)还在。 */
+    /** Anchor before the action: at least two of the texts recorded at record time (all of them if fewer than two) are still present. */
     private fun anchored(s: ScreenSnapshot, step: RouteStep): Boolean {
         val names = s.elements.map { it.name.trim() }.toSet()
         return step.before.texts.count { it in names } >= minOf(2, step.before.texts.size)
     }
 
-    /** 这一屏对得上这一步:前台 App、动作前锚点、目标元素(有的话)都对上。 */
+    /** This screen matches this step: foreground app, pre-action anchor, and target element (if any) all match. */
     private fun fits(s: ScreenSnapshot, step: RouteStep, slots: List<String>): Boolean =
         (step.before.packageName == null || s.packageName == step.before.packageName) && anchored(s, step) &&
             (step.target == null || find(s, step.target, slots) != null)
@@ -254,16 +254,16 @@ class Replayer(
         )
 
         /**
-         * 其中属于环境原因、说明不了路线本身对不上的:用户正在自己的屏幕上用这个 App、别的任务占着它(等了也没等到)、
-         * 动作前用户插了话。和「App 没装」「链接打不开」不同,过一会儿或换一次请求多半就好了。
-         * 用户中途接管(manual_control_changed)以拒绝返回,在执行那里单独认。
+         * Of these, the ones caused by the environment and that don't mean the route itself mismatches: the user is using this app on their own screen, another task is occupying it (waited but never got it),
+         * the user interjected before the action. Unlike "app not installed" or "link won't open", waiting a while or retrying the request usually fixes it.
+         * User takeover mid-way (manual_control_changed) is returned as a rejection and recognized separately in execution.
          */
         private val BLOCKED_BEFORE = setOf(
             "app_in_use_by_user", "app_in_use_by_other_task", "app_wait_would_deadlock", "app_wait_timed_out",
             SKIPPED_FOR_NEW_MESSAGE,
         )
 
-        /** 读屏时页面还在变:最多等这么久让它稳定再重读。 */
+        /** The page is still changing while reading the screen: wait at most this long for it to settle, then re-read. */
         private const val SETTLE_MS = 1_500L
 
         /** 15% of screen width (0–999 coordinates). */

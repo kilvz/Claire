@@ -1,11 +1,11 @@
 package com.wangzan101.mika.mcp.ui
 
-/** MCP 服务器页里的几层:[List] 是这一页的首页(服务目录也在这页),其余是引导连接、服务管理和自定义服务器。 */
+/** The layers of the MCP server page: [List] is this page's home (the service catalog is also here); the rest are guided connect, service management and custom server. */
 internal enum class McpRoute { List, Connect, Manage, Custom }
 
 /**
  * Returns to the previous layer. The top bar's back button and the system back key both follow this table; [List] returns null, meaning back leaves this page.
- * [customFrom] 是「自定义服务器」从哪一级进来的(首页或服务管理):返回时回到那里,不跳过一层。
+ * [customFrom] is the level the custom server was entered from (home or service management): back returns there without skipping a layer.
  */
 internal fun McpRoute.up(customFrom: McpRoute): McpRoute? = when (this) {
     McpRoute.List -> null

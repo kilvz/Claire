@@ -52,13 +52,13 @@ import com.wangzan101.mika.settings.ProviderStore.Companion.adapterFor
 import com.wangzan101.mika.settings.ProviderStore.Companion.get
 
 // Provider storage: proactive task metering, search grounding, speech and image models, probing and model listing
-/** 主动能力([proactiveTargeted])实际会用的服务商和模型(先轻量、后主模型);不建模型、不读 Key。界面据此请用户确认。 */
+/** The provider and model the proactive capability ([proactiveTargeted]) will actually use (lightweight first, then main model); does not build a model or read the key. The UI asks the user to confirm based on this. */
 fun ProviderStore.proactiveTarget(): TriageTarget? = proactiveConfig()?.let { (_, cfg) -> targetOf(cfg) }
 
 /**
- * 主动能力用的模型:轻量模型,没有时用主模型;用量记在 [UsagePurpose.Proactive] 名下。
- * 每次请求前只查主动能力自己的每日预算(见 [ProactiveBudget]),不查也不占服务商的每日预算。
- * 连同建它用的那条配置对应的服务商和模型一起给:两样出自同一次读配置。
+ * The model used by the proactive capability: the lightweight model, or the main model if there is none; usage is recorded under [UsagePurpose.Proactive].
+ * Before each request only the proactive capability's own daily budget is checked (see [ProactiveBudget]); the provider's daily budget is neither checked nor consumed.
+ * Returned together with the provider and model of the config used to build it: both come from the same config read.
  * Consent is checked against this target before a request is sent, so a model swapped in the meantime never receives notification text that was approved for a different one.
  * [call] is the kind of request being sent: the output limit follows it (see [ProactiveModelSetup]). It has no default: omitting it would silently apply the short limit to the kinds that reply at length.
  */
@@ -221,20 +221,20 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
 }
 
 /**
- * 这家服务商能不能出图。认得出是哪一家([Vendors.of])时照服务商表:表里写了出图才算(只能聊天的一家不会被当成能出图);
- * 认不出的自定义地址(中转、自建)可能转发出图,接口说 OpenAI / Gemini 的照旧给用户选。
+ * Whether this provider can generate images. When the vendor is recognized ([Vendors.of]), follow the vendor table: only if the table lists image generation (a chat-only vendor is not treated as able to generate images);
+ * Unrecognized custom endpoints (relays, self-hosted) may forward image generation; those whose API says OpenAI / Gemini still let the user choose.
  */
 fun Provider.canGenerateImages(): Boolean = Vendors.of(this)?.let { it.imageFor(this) != null }
     ?: (kind == ProviderConfig.Kind.OpenAiCompat || kind == ProviderConfig.Kind.Gemini || kind == ProviderConfig.Kind.OpenAiResponses)
 
-/** 已有服务商出图走哪种接口:服务商表写明的那种;自定义地址 Gemini 走 Gemini 图像,其他走 OpenAI Images。 */
+/** Which API an existing provider uses for image generation: the one the vendor table specifies; custom endpoints use Gemini image for Gemini, OpenAI Images otherwise. */
 fun Provider.imageProtocol(): ImageProtocol = Vendors.of(this)?.imageFor(this)?.protocol
     ?: if (kind == ProviderConfig.Kind.Gemini) ImageProtocol.GeminiImage else ImageProtocol.OpenAiImages
 
 /**
- * 图片生成用的模型。[choice] 指向用户在图片页添加的服务时，地址、Key 取那个服务([settings]);
- * 否则取已添加的服务商(地址、Key、请求头)。不套对话模型的计量(图片用量由调用方另记)。
- * 服务或模型缺失、服务商不能出图时为 null。图比一句话慢,读超时放到 180 秒。
+ * Model used for image generation. When [choice] points to a service the user added on the image page, the URL and Key come from that service ([settings]);
+ * otherwise from the added provider (URL, Key, request headers). No conversation model metering (image usage is recorded separately by the caller).
+ * Null when the service or model is missing, or the provider cannot generate images. Images are slower than a sentence, so the read timeout is 180 seconds.
  */
 fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilities, settings: ImageModelSettings? = null): ImageModel? {
     if (choice.model.isBlank()) return null
@@ -264,9 +264,9 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
 }
 
 /**
- * 视频生成用的模型:只有选择对得上一家能生成视频的服务([VideoProviders.resolve] 为 Ready)才建。
- * 已添加的服务商取它的地址、Key、请求头;在视频页添加的服务取 [settings] 里存的地址和 Key。
- * 协议和模型能力由选中的 [com.wangzan101.mika.core.model.VideoBackend] 决定。
+ * Model used for video generation: only built when the choice matches a service that can generate video ([VideoProviders.resolve] is Ready).
+ * An added provider uses its URL, Key and request headers; a service added on the video page uses the URL and Key stored in [settings].
+ * The protocol and model capabilities are determined by the selected [com.wangzan101.mika.core.model.VideoBackend].
  * No conversation model metering. Null without a Key or when the Key contains characters that cannot go into a request header. Submission and polling are short requests; results are downloaded separately.
  */
 fun ProviderStore.videoModel(choice: VideoChoice?, settings: VideoSettings? = null): VideoModel? {
@@ -321,7 +321,7 @@ suspend fun ProviderStore.listModels(
 ): ModelListResult {
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
     val listed = modelLister(kind, baseUrl, probeKey, headers(sessionHeader, ModelSession.fresh(), providerId))
-    // 这家不提供列表、或列出来是空的:用内置的这家模型清单。Key 不对、连不上这类失败照实说,不拿清单盖过去
+    // This vendor offers no list, or the list is empty: use the built-in model catalog for this vendor. Failures like a wrong Key or no connection are reported as-is, not papered over with the catalog
     val noList = (listed as? ModelListResult.Failed)?.reason == ListFailure.NotSupported || (listed as? ModelListResult.Ok)?.models?.isEmpty() == true
     if (!noList) return listed
     return com.wangzan101.mika.core.model.ModelFacts.listed(baseUrl)?.let { ModelListResult.Ok(it, fromCatalog = true) } ?: listed

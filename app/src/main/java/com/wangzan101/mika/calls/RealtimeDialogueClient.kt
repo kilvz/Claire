@@ -37,8 +37,8 @@ class RealtimeDialogueClient internal constructor(
 }
 
 /**
- * 实时对话事件协议的一条会话:谁在说话、哪段回复还算数、汇报念完没有、工具调用一批一批地回。
- * 连接骨架在 [RealtimeSocketSession],各家帧的写法和独有的事件在 [RealtimeDialect]。
+ * One conversation of the realtime dialogue event protocol: who is speaking, which reply still counts, whether the report has been read out, and tool calls answered batch by batch.
+ * The connection skeleton lives in [RealtimeSocketSession]; each provider's frame format and unique events live in [RealtimeDialect].
  */
 class RealtimeDialogueSession internal constructor(
     private val config: RealtimeSessionConfig,
@@ -55,7 +55,7 @@ class RealtimeDialogueSession internal constructor(
     internal constructor(config: RealtimeSessionConfig, closeTimeoutMs: Long, noticeMatchTimeoutMs: Long = 15_000) :
         this(config, RealtimeDialect.family(config.protocol).dialect(config), closeTimeoutMs, noticeMatchTimeoutMs)
 
-    /** 握手的第二步:会话建好了,配置帧发出去还没确认。 */
+    /** Second step of the handshake: the session is created, the config frame has been sent but not yet acknowledged. */
     private var configuring = false
     private var sequence = 0L
     override val capabilities get() = dialect.capabilities
@@ -131,8 +131,8 @@ class RealtimeDialogueSession internal constructor(
     }
 
     /**
-     * 给模型的提示,由它转述;说没说完和汇报一样跟踪。协议没有让模型接着回话的文字输入时
-     * ([RealtimeCapabilities.cue] 为 false)返回 false,电话前台据此改让模型再请示去取回复。
+     * A cue for the model, relayed by it; whether it finished speaking is tracked like a report. When the protocol has no text input that lets the model keep talking
+     * ([RealtimeCapabilities.cue] is false), returns false; the phone front desk then has the model ask again to fetch the reply.
      */
     @Synchronized override fun sendCue(text: String, ended: (spoken: Boolean) -> Unit): Boolean {
         if (!capabilities.cue || phase != Phase.ACTIVE || text.isBlank() || text.length > VolcRealtimeProtocol.MAX_TOOL_RESULT_CHARS) return false
@@ -142,7 +142,7 @@ class RealtimeDialogueSession internal constructor(
         return true
     }
 
-    /** 只当背景的提示,不请模型开口;协议没有这种输入时([RealtimeCapabilities.context] 为 false)返回 false。 */
+    /** A context-only cue that does not ask the model to speak; returns false when the protocol has no such input ([RealtimeCapabilities.context] is false). */
     @Synchronized override fun sendContext(text: String): Boolean {
         if (!capabilities.context || phase != Phase.ACTIVE || text.isBlank() || text.length > VolcRealtimeProtocol.MAX_TOOL_RESULT_CHARS) return false
         return send(dialect.context(text))
@@ -231,7 +231,7 @@ class RealtimeDialogueSession internal constructor(
     @Synchronized override fun close() {
         if (phase == Phase.ENDED) return
         stopDelivering()
-        // 没有告别帧的协议在任何阶段都直接关 socket(重复 close() 也一样)。
+        // Protocols without a farewell frame close the socket directly at any phase (same for repeated close()).
         if (!dialect.saysFarewell) { closeSocket(); return }
         when (phase) {
             Phase.ACTIVE, Phase.HANDSHAKING -> sayFarewell { dialect.farewell(nextId()) }
@@ -448,7 +448,7 @@ class RealtimeDialogueSession internal constructor(
         }
     }
 
-    /** 方言从自己独有的帧里解出来的消息,落到会话的状态上。 */
+    /** Messages decoded by the dialect from its own frames, applied to the conversation state. */
     private val replySignals = object : RealtimeReplySignals {
         override fun replyBound(noticeId: String?, responseId: String?) = bindNotice(noticeId, responseId)
         override fun replyStarted(responseId: String?) = acceptResponseIdentity(responseId)

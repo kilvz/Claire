@@ -39,8 +39,8 @@ fun ProviderStore.activeApiKey(providerId: String): String? {
 
 /**
  *Each time a request is made, a key is taken and given to the pool for rotation: if there are available keys in the pool, give them to the one in the pool. When they are cooled down/exhausted, they will fall back to the first key and report the error truthfully.。
- * 上游拒了这把(见 [com.wangzan101.mika.core.model.keyRejectionOf])时按状态记账(429 冷却、401/403 耗尽),
- * 用成功了把它恢复成可用(落回被标过的那把也算)。没存 Key 时为 null。
+ * When upstream rejects this key (see [com.wangzan101.mika.core.model.keyRejectionOf]), record it by status (429 cooldown, 401/403 exhausted),
+ * and on success restore it to available (falling back to a key that was marked counts too). null when no key is stored.
  *The dialogue model and non-dialogue capabilities (pictures, reading aloud, video, decision-making, search and grounding) all get the key here, so as not to send out the entire string connected by commas/line breaks as one。
  */
 fun ProviderStore.keyRotation(providerId: String): ProviderKeyRotation? {
@@ -51,7 +51,7 @@ fun ProviderStore.keyRotation(providerId: String): ProviderKeyRotation? {
     )
 }
 
-/** 一次请求按密钥池轮换用的两样:现取下一把密钥,和每把用下来的记账(被拒冷却/耗尽,用成功了恢复可用)。 */
+/** The two things a request needs for key pool rotation: fetch the next key now, and the ledger for each key used (rejected → cooldown/exhausted, success → restored to available). */
 class ProviderKeyRotation(
     val nextKey: () -> String?,
     val keyLedger: KeyLedger,
@@ -81,12 +81,12 @@ internal fun ProviderStore.matchesAllowanceConnection(provider: Provider, revisi
 fun ProviderStore.hasKey(providerId: String): Boolean = synchronized(this) { providerId in keys }
 
 /**
- * 各服务商池里被上游拒绝过(401/403)、这次运行里不再参与轮换的 Key(服务商 id → 被拒绝的 Key);
- * 重新保存这家的 Key 或重新启用后不再有。见 [KeyPoolManager.rejected]。
+ * Keys in each provider's pool that upstream rejected (401/403) and that no longer take part in rotation in this run (provider id → rejected keys);
+ * gone after re-saving this provider's key or re-enabling it. See [KeyPoolManager.rejected].
  */
 val ProviderStore.rejectedProviderKeys: StateFlow<Map<String, Set<String>>> get() = KeyPoolManager.shared.rejected
 
-/** 让这家服务商被拒绝过的 Key 重新参与轮换。 */
+/** Let this provider's rejected keys take part in rotation again. */
 fun ProviderStore.reactivateProviderKeys(providerId: String) = KeyPoolManager.shared.reactivate(providerId)
 
 internal fun ProviderStore.setKey(providerId: String, apiKey: String) {

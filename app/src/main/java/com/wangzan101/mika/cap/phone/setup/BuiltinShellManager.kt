@@ -240,7 +240,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             val bound = withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null } } ?: return
             val uid = runCatching { bound.identity()[0] }.getOrNull() ?: return
             if (!HelperHandoff.mustDropRoot(uid)) return
-            // 起一次内置助手(它自己再降成 shell);交接没等到就再起一次——第一次可能只是没来得及把 Binder 交上来。
+            // Start the built-in assistant once (it drops to shell itself); if the handoff doesn't arrive, start it again — the first one may just not have had time to hand over the Binder.
             repeat(HANDOFF_ATTEMPTS) { attempt ->
                 val started = runCatching {
                     bound.startShellHelper(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app), hub.issueLaunchNonce())
@@ -258,7 +258,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
                 }
                 MikaLog.w(TAG, "shell helper from shizuku root did not hand off (attempt ${attempt + 1})")
             }
-            // 两次都没交接到:诊断能看出是起不来还是交接超时,通话音讯页也能据此提示改用无线调试
+            // Neither attempt handed off: diagnostics can tell whether it failed to start or the handoff timed out, and the call/audio page can prompt to switch to wireless debugging
             launchStage("shizuku_root_shell_handoff_timeout")
             MikaLog.w(TAG, "shell helper from shizuku root did not hand off; keeping the root one")
         }
@@ -351,7 +351,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
 
         /** After getting a connection to adbd, start the assistant: wireless debugging is shared with the local adb tcpip port.*/
         private suspend fun launchOver(open: suspend () -> AdbConnection) {
-            // The assistant checks Mika's signature before each handover.
+            // The assistant checks Claire's signature before each handover.
             val command = HelperHandoff.command(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app))
             launchStage("adb_connecting")
             val connection = open()
@@ -427,7 +427,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         private const val LOCAL_PORT_TIMEOUT_MS = 3_000
         private const val PORT_RANGE_FILE = "/proc/sys/net/ipv4/ip_local_port_range"
         private const val HANDOFF_WAIT_MS = 15_000L
-        /** root 助手降成 shell 助手时最多起几次;没等到交接再起一次,规避一次性的慢。 */
+        /** Max number of times to start the helper when the root helper drops to a shell helper; start once more if the handoff wasn't received, to work around a one-off slow start. */
         private const val HANDOFF_ATTEMPTS = 2
         /** How long the watchdog waits for su to answer when starting the helper through it (already-authorized su answers at once; when a permission dialog must appear, give the user a moment). */
         private const val ROOT_ASK_MS = 45_000L

@@ -29,7 +29,7 @@ class ShareExporter(private val context: Context) {
         copyOut(file.input(), name)
     }
 
-    /** 用户点「存到手机」:把 Mika 里的一个文件(对话里放着的)复制进「下载/Mika」。 */
+    /** User taps "Save to phone": copy a file from Claire (attached in the conversation) into "Downloads/Claire". */
     suspend fun exportUri(uri: Uri, requestedName: String): SharedFile = withContext(Dispatchers.IO) {
         val name = FileNames.fit(requestedName.takeIf(ShareRules::plainName) ?: "file")
         val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException("cannot open $uri")
@@ -40,7 +40,7 @@ class ShareExporter(private val context: Context) {
         val writer = MediaStoreWriter.downloads(context)
         val digest = MessageDigest.getInstance("SHA-256")
         var size = 0L
-        // 会话关了(任务取消、命令结束)就不再写下去;检查之后文件又变大了:同样按上限算
+        // Once the conversation is closed (task cancelled, command finished) stop writing; if the file grew after the check, the same limit applies
         val uri = writer.copy(input, name, Mimes.ofName(name)) { buf, n ->
             size += n
             if (size > ShareRules.MAX_BYTES) throw FileTooLarge(size)

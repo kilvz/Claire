@@ -42,7 +42,7 @@ suspend fun CallRuntime.dial(
         })
     val sim = sims.single { it.info.id == picked.id }
     val ownerTask = ownerConversationId?.let { app.taskState.run(it)?.state }
-    // 前台派出的任务跑在藏起来的子会话里,前台会话还在时挂回前台,删掉后留在子会话本身
+    // Tasks dispatched by the front desk run in a hidden sub-conversation; if the front desk conversation still exists, attach back to it, otherwise stay in the sub-conversation itself
     val ownerConversation = ownerConversationId?.let { app.conversations.availableDeskParent(it) ?: it }
     val attempt = Work(CallDirection.OUTGOING, config, requestedNumber = normalized, sim = sim, task = taskSnapshot,
         ownerTask = ownerTask, ownerConversationId = ownerConversation)

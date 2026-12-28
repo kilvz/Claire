@@ -38,7 +38,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** 通常滑过 88dp 才引用。短回答贴着起始边时尽量留 8dp 松手。所有距离都按 dp 算。 */
+/** Usually swipe past 88dp to quote. When a short reply hugs the starting edge, leave 8dp for release as much as possible. All distances are in dp. */
 internal class QuoteSwipe(room: Float) {
     private val threshold = (room - 8f).coerceIn(36f, 88f)
     val travelAtThreshold = minOf(60f, threshold)
@@ -48,7 +48,7 @@ internal class QuoteSwipe(room: Float) {
         private set
     private var signalled = false
 
-    /** 拖回阈值内立即收回高亮,再越过仍可引用,但一次按下到松手只振一次。 */
+    /** Dragging back within the threshold immediately retracts the highlight; crossing again can still quote, but only one vibration per press-to-release. */
     fun update(distance: Float, released: Boolean): Boolean {
         progress = (distance / threshold).coerceIn(0f, 2f)
         shouldQuote = released && progress >= 1f
@@ -58,7 +58,7 @@ internal class QuoteSwipe(room: Float) {
     }
 }
 
-/** 和侧栏反向。只移动绘制内容,按下的位置、长按菜单的锚点都留在原处。 */
+/** Opposite direction from the sidebar. Only moves the drawn content; the press position and long-press menu anchor stay in place. */
 @Composable
 internal fun Modifier.swipeToQuote(
     host: MessageMenuHost,
@@ -74,7 +74,7 @@ internal fun Modifier.swipeToQuote(
     val reduceMotion = MikaTheme.reduceMotion
     val colors = MikaTheme.colors
     val icon = rememberVectorPainter(MikaIcons.Quote)
-    // 同一条消息重组时只更新松手回调,拖动和回弹接着走。换对话时行 key 会复用,由 host 区分。
+    // On recomposition of the same message only the release callback is updated; drag and rebound continue. Row keys are reused when switching conversations, distinguished by host.
     val latestQuote by rememberUpdatedState(onQuote)
     var progress by remember(host, key, direction, reduceMotion) { mutableFloatStateOf(0f) }
     var travel by remember { mutableFloatStateOf(0f) }
@@ -85,7 +85,7 @@ internal fun Modifier.swipeToQuote(
         coroutineScope {
             var rebound: Job? = null
             awaitEachGesture {
-                // 长按检测会消费按下。移动时仍让内层横滚的代码块、表格等先处理。
+                // Long-press detection consumes the down. While moving, still let inner horizontal-scrolling code blocks, tables, etc. handle it first.
                 val down = awaitFirstDown(requireUnconsumed = false)
                 if (down.type != PointerType.Touch) return@awaitEachGesture
                 val x = bounds.value.left + down.position.x
@@ -136,7 +136,7 @@ internal fun Modifier.swipeToQuote(
             drawContent()
             return@drawWithContent
         }
-        // 达标后只再让出一小段。长回答的箭头贴近落指处,不会跑到屏幕外。
+        // After reaching the threshold, yield only a little more. The arrow for long replies stays near the finger and won't run off screen.
         val shift = minOf(size.width, travel * minOf(p, 1f) + 12.dp.toPx() * maxOf(0f, p - 1f))
         val radius = minOf(16.dp.toPx(), size.height / 2)
         val x = if (sign < 0) size.width - shift / 2 else shift / 2

@@ -136,7 +136,7 @@
     <string name="calls_closing_line">Süremiz neredeyse doldu, burada bitirelim. Hoşça kalın.</string>
     <string name="calls_audio_probe_ready">Ses yolu hazır</string>
     <string name="calls_audio_probe_unavailable">Yerleşik yardımcı arama sesini algılayamadı</string>
-    <string name="calls_audio_needs_shell">Arama sesi shell olarak çalışmalı, ancak yardımcı root olarak çalışıyor. Shizuku\'yu root yerine kablosuz hata ayıklama ile başlatın ya da Mika\'da Bağlantı ayarını Kablosuz hata ayıklama yapın.</string>
+    <string name="calls_audio_needs_shell">Arama sesi shell olarak çalışmalı, ancak yardımcı root olarak çalışıyor. Shizuku\'yu root yerine kablosuz hata ayıklama ile başlatın ya da Claire\'da Bağlantı ayarını Kablosuz hata ayıklama yapın.</string>
     <string name="calls_history_summary_updated">Özet güncellendi</string>
     <string name="calls_voice_briefing_left_foreground">Ön plandan ayrılındı, arama yapılmadı</string>
     <string name="calls_voice_briefing_greeting">Lütfen bu aramanın ne için olduğunu anlatın, dinliyorum.</string>
@@ -157,9 +157,9 @@
     <string name="calls_audio_conflict_hint_xiaomi">Xiaomi, Redmi ve POCO telefonlarda: Telefon uygulamasının ayarlarında otomatik arama kaydını ve yapay zekâ arama asistanını (Xiao Ai aramaları) kapatın.</string>
     <string name="calls_voice_openai_key">OpenAI API anahtarı</string>
     <string name="calls_audio_check_title">İki taraf da birbirini duydu mu?</string>
-    <string name="calls_audio_check_text">O yapay zeka aramasında Mika ve karşı taraf birbirini duydu mu? Arama kaydında neyin duyulduğu görünür.</string>
+    <string name="calls_audio_check_text">O yapay zeka aramasında Claire ve karşı taraf birbirini duydu mu? Arama kaydında neyin duyulduğu görünür.</string>
     <string name="calls_audio_check_ok">Evet</string>
     <string name="calls_audio_check_bad">Hayır</string>
     <string name="calls_audio_check_off">Otomatik yanıt kapatıldı. “%1$s” bölümünde başka bir yol deneyip yeniden açın.</string>
-    <string name="calls_audio_check_note">İlk yapay zeka aramasından sonra Mika, iki tarafın birbirini duyup duymadığını bir kez sorar. Duymadıysa otomatik yanıt kapanır.</string>
+    <string name="calls_audio_check_note">İlk yapay zeka aramasından sonra Claire, iki tarafın birbirini duyup duymadığını bir kez sorar. Duymadıysa otomatik yanıt kapanır.</string>
 </resources>

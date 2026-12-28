@@ -1,44 +1,44 @@
 package com.wangzan101.mika.core.screen.words
 
-/** 界面上一类说法的语义键;各处按键取词,不自己列各语言的词。 */
+/** Semantic key for a class of UI wording; every site looks up words by key instead of listing each language's words itself. */
 enum class UiWord {
-    /** 把内容发给别人:发送、回复、发布。 */
+    /** Send content to others: send, reply, post. */
     SEND,
-    /** 付钱的按钮。 */
+    /** The button that pays. */
     PAY,
     DELETE,
-    /** 下单、立即购买、去结账。 */
+    /** Place order, buy now, go to checkout. */
     ORDER,
     SUBMIT,
-    /** 弹窗上的通用确认(确认、确定、OK)。 */
+    /** Generic confirm on dialogs (confirm, OK). */
     CONFIRM,
     DONE,
-    /** 同意、允许、是。 */
+    /** Agree, allow, yes. */
     AGREE,
-    /** 再点一次会点回去或重复发起的开关:关注、点赞、收藏、静音、接听、挂断。 */
+    /** Toggles where tapping again undoes or repeats the action: follow, like, favorite, mute, answer, hang up. */
     TOGGLE,
-    /** 输入框旁的清空键。 */
+    /** The clear button next to an input field. */
     CLEAR_FIELD,
     SEARCH,
-    /** 只当「像搜索入口」用的另外几种说法。 */
+    /** Other wordings used only as "looks like a search entry". */
     SEARCH_MORE,
     BACK,
-    /** 系统给工具栏返回箭头的描述(Navigate up)。 */
+    /** The system's description for the toolbar back arrow (Navigate up). */
     NAVIGATE_UP,
-    /** 开屏广告的跳过。 */
+    /** Skip on a splash ad. */
     SKIP,
     AD,
     CLOSE,
-    /** 「付款」这件事的叫法(付款方式、收银台上都会出现),用来认付款面板。 */
+    /** Wordings for the act of "paying" (payment method, checkout), used to recognise the payment panel. */
     PAYMENT,
-    /** 只在真要付钱的那一步出现的说法:确认支付、立即支付、支付密码。 */
+    /** Wordings that appear only at the step where money is actually paid: confirm payment, pay now, payment password. */
     PAY_NOW,
-    /** 人机验证页上的话。 */
+    /** Wording on a CAPTCHA page. */
     CAPTCHA,
     VERIFICATION_CODE,
-    /** 次数用完、太频繁、明天再来。 */
+    /** Out of attempts, too frequent, come back tomorrow. */
     LIMIT,
-    /** 网站风控拦截页的说法。 */
+    /** Wording on a site's risk-control block page. */
     ACCESS_BLOCKED,
     UNSUPPORTED_BROWSER,
     SIGN_IN,
@@ -48,23 +48,23 @@ enum class UiWord {
 }
 
 /**
- * 界面用语的词库:语义键 → 各语言的说法。App 的界面语言有十几种,别的 App 和网站更多,
- * 认按钮、认页面状态的各处都从这里取词;要多认一种语言、一种说法改这里,不在各处再列一份。
+ * Vocabulary of UI wording: semantic key → wordings in each language. Apps have a dozen-plus UI languages, other apps and sites more,
+ * Every place that recognises buttons or page states takes its words from here; to recognise another language or wording, change it here instead of listing it again everywhere.
  *
- * 中文、英文的词只登记各处判法相同的那些;付款闸里中英文按钮名各有自己的判法(前后缀、状态词、长度),
- * 那几张表留在 IrreversibleDetector,这里登记其余语言([beyond])。
- * 词取自 Mika 自己的各语言翻译和各系统通用的界面用语;拿不准的不收,宁可少认。
- * 取出来的词已经过 [UiText.fold],拿去比的字也要先过 [UiText.fold] 或 [UiText.compact]。
+ * Chinese and English words are registered only where every site judges them the same; the payment gate has its own rules for Chinese and English button names (prefix/suffix, state words, length),
+ * Those tables stay in IrreversibleDetector; the remaining languages are registered here ([beyond]).
+ * Words come from Claire's own translations and common system UI wording; anything uncertain is left out — better to recognise less.
+ * The words taken out have already been through [UiText.fold]; the text being compared must also go through [UiText.fold] or [UiText.compact] first.
  */
 object UiWords {
-    /** 语言代码同安卓的资源目录:zh en ja ko es pt ru tr vi id ar fa ug(维吾尔文的两种文字写在一起)。 */
+    /** Language codes match Android's resource folders: zh en ja ko es pt ru tr vi id ar fa ug (Uyghur in both scripts together). */
     private const val ZH = "zh"
     private const val EN = "en"
 
     private fun entry(vararg langs: Pair<String, String>): Map<String, List<String>> =
         langs.associate { (lang, words) -> lang to words.split('|') }
 
-    /** 登记时的原样写法。 */
+    /** The wordings as written when registered. */
     private val WRITTEN: Map<UiWord, Map<String, List<String>>> = mapOf(
         UiWord.SEND to entry(
             "ja" to "送信|送信する|送る|返信|返信する|投稿する|コメントする",
@@ -420,36 +420,36 @@ object UiWords {
         ),
     )
 
-    /** 规整过的写法,比对用。 */
+    /** Normalized forms, used for comparison. */
     private val TABLE: Map<UiWord, Map<String, List<String>>> =
         WRITTEN.mapValues { (_, entry) -> entry.mapValues { (_, words) -> words.map(UiText::fold).filter { it.isNotEmpty() } } }
 
-    /** [word] 在 [lang] 里的原样写法(没规整):交给系统按字查找控件时用,系统不认规整后的字母。 */
+    /** [word]'s original form in [lang] (not normalized): used when handing to the system to find controls by text, since the system doesn't recognize normalized letters. */
     fun written(word: UiWord, lang: String): List<String> = WRITTEN[word].orEmpty()[tag(lang)].orEmpty()
 
-    /** [word] 在 [langs] 这几种语言里的说法;不给语言就是全部。 */
+    /** [word]'s wording in the given [langs]; all languages if none given. */
     fun of(word: UiWord, vararg langs: String): List<String> {
         val entry = TABLE[word].orEmpty()
         val picked = if (langs.isEmpty()) entry.values else langs.map { entry[tag(it)].orEmpty() }
         return picked.flatten().distinct()
     }
 
-    /** 中文、英文之外各语言的说法(中英文在调用处另有判法时用)。 */
+    /** Wording in languages other than Chinese and English (for callers that handle Chinese/English separately). */
     fun beyond(word: UiWord): List<String> = TABLE[word].orEmpty().filterKeys { it != ZH && it != EN }.values.flatten().distinct()
 
-    /** 去掉空白的写法,和 [UiText.compact] 过的字比。 */
+    /** Whitespace-stripped forms, compared against [UiText.compact]ed text. */
     fun compact(words: List<String>): List<String> = words.map { it.filterNot(Char::isWhitespace) }.distinct()
 
-    /** 系统给的语言代码换成这里用的:印尼语新旧两种代码(id、in)算同一种。 */
+    /** Maps the system's language code to the one used here: the old and new Indonesian codes (id, in) count as one. */
     private fun tag(lang: String) = lang.lowercase().let { if (it == "in") "id" else it }
 
-    /** [folded](已过 [UiText.fold])以 [words] 里的哪个词开头,且词后面不接着字母(「Send message」算,「Sender」不算);没有为 null。 */
+    /** Which word in [words] [folded] (already through [UiText.fold]) starts with, with no letter following the word ("Send message" counts, "Sender" doesn't); null if none. */
     fun leading(folded: String, words: List<String>): String? =
         words.firstOrNull { folded.startsWith(it) && folded.getOrNull(it.length)?.isLetter() != true }
 
     /**
-     * [folded](已过 [UiText.fold])里出现了 [words] 里的哪个词;没有为 null。
-     * 用空格分词的文字按整词认(土耳其语的 ara 不在 karaoke 里),中日韩文字不分词,包含就算。
+     * Which word in [words] appears in [folded] (already through [UiText.fold]); null if none.
+     * Space-delimited scripts match whole words (Turkish ara is not in karaoke); CJK scripts aren't delimited, so containment counts.
      */
     fun mentioned(folded: String, words: List<String>): String? = words.firstOrNull { w ->
         var i = folded.indexOf(w)

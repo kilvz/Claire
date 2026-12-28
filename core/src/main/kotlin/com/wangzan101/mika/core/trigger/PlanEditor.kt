@@ -52,7 +52,7 @@ data class PlanDraft(
     val executionZone: String = zone,
     val weekdays: Set<Int> = emptySet(),
     val whenIdle: Boolean = false,
-    /** 只在新建和复制时用;编辑不动开关,开 / 关走 [TriggerEngine.setEnabled]。 */
+    /** Only used when creating and copying; editing does not touch the switch, on/off goes through [TriggerEngine.setEnabled]. */
     val enabled: Boolean = true,
     val notifyWhen: ConditionNotify = ConditionNotify.BecomesMet,
     val cooldownMinutes: String = "",
@@ -60,7 +60,7 @@ data class PlanDraft(
     val windowStart: String = "22:00",
     val windowEnd: String = "02:00",
     val preauthorizedCallNumber: String = "",
-    /** 复制的首次执行恰好是回拨后重复的钟点时，保留它的偏移；时间框文字和时区没改过就按这个精确时刻保存，跟重复方式无关。 */
+    /** When the copied first run falls exactly on a clock time repeated after a fall-back, keep its offset; if the time field text and time zone are unchanged, save this exact instant, regardless of the repeat mode. */
     val copiedFirstAt: ZonedDateTime? = null,
 )
 
@@ -141,13 +141,13 @@ fun TriggerDefinition.toPlanDraft(): PlanDraft {
 }
 
 fun TriggerDefinition.toCopyPlanDraft(nowMs: Long): PlanDraft {
-    // 编辑页没有启用开关:复制出来的新任务和新建的一样是开着的
+    // The edit page has no enabled switch: a copied new task is on, just like a newly created one
     val draft = toPlanDraft().copy(enabled = true)
     return when {
         draft.repeat == PlanRepeat.Daily || draft.repeat == PlanRepeat.Weekly -> draft
         nextAtMs > nowMs -> draft.withCopiedFirstAt(nextAtMs)
         intervalMs != null -> {
-            // 首次时间沿原排期递进，执行窗口只在计算实际执行时间时生效。
+            // The first time advances along the original schedule; execution windows only apply when computing the actual run time.
             val schedule = copy(executionWindowZone = null, executionWindows = emptyList())
             draft.withCopiedFirstAt(upcoming(schedule, nowMs + 1, 1).single())
         }
@@ -156,7 +156,7 @@ fun TriggerDefinition.toCopyPlanDraft(nowMs: Long): PlanDraft {
 }
 
 /**
- * 复制时把带秒的「首次执行」向上取整到下一分钟,
+ * When copying, round a "first run" that carries seconds up to the next minute,
  * so that truncating the seconds does not land before the current instant and get rejected at save time as "time is not in the future".
  */
 private fun roundedCopyFirstAt(atMs: Long, zone: String): ZonedDateTime {
@@ -165,9 +165,9 @@ private fun roundedCopyFirstAt(atMs: Long, zone: String): ZonedDateTime {
 }
 
 /**
- * 复制的首次执行时刻：下一次还在将来的(一次性和固定间隔)，和过期间隔的下一个班次，都从这里走。
- * 页面只写当地钟点；它恰好是回拨后重复的钟点时(那个钟点当天出现两次)，按钟点解析会落到早的那一次，
- * 早的那次已经过去就存不下来，所以记下它的偏移([PlanDraft.copiedFirstAt])，保存时照这个还原。
+ * The copied first-run instant: the next one still in the future (one-shot and fixed interval), and the next shift of an expired interval, all go through here.
+ * The page only writes the local clock time; when it is exactly a clock time repeated after a fall-back (that time occurs twice that day), parsing by clock time lands on the earlier one,
+ * and if the earlier one has already passed it cannot be saved, so record its offset ([PlanDraft.copiedFirstAt]) and restore it from that on save.
  */
 private fun PlanDraft.withCopiedFirstAt(atMs: Long): PlanDraft {
     val firstAt = roundedCopyFirstAt(atMs, zone)
@@ -179,8 +179,8 @@ private fun PlanDraft.withCopiedFirstAt(atMs: Long): PlanDraft {
 }
 
 /**
- * 表单保存的结果。新建、复制时 [plan] 就是要存的计划,[edit] 为 null;
- * 编辑时交给存储的是 [edit](由存储套到最新的计划上),[plan] 只是存下后的样子,用于预览。
+ * The result of saving the form. When creating or copying, [plan] is the plan to store and [edit] is null;
+ * when editing, what is handed to storage is [edit] (applied by storage onto the latest plan), and [plan] is just how it looks after saving, for preview.
  */
 data class PlanSave(val plan: TriggerDefinition, val edit: TriggerEdit?)
 
@@ -200,7 +200,7 @@ fun planSave(
     return PlanSave(plan.withState(plan.state.copy(enabled = draft.enabled)), null)
 }
 
-/** [planSave] 里存下后的计划:新建、复制用它存,编辑用它预览。 */
+/** The plan as saved by [planSave]: used for saving on create and copy, and for preview on edit. */
 fun editedTrigger(
     draft: PlanDraft,
     original: TriggerDefinition?,
@@ -212,8 +212,8 @@ fun editedTrigger(
 ): TriggerDefinition = planSave(draft, original, newId, newThreadId, nowMs, source, preserveFutureCalendarStart).plan
 
 /**
- * 编辑 [original] 的表单变成一次编辑:只有配置和「时间动没动」,不带运行状态(开关、下次时间的秒、检查结果都留在存储里)。
- * [preserveFutureCalendarStart] 为 false 时,钟点规则没变也从 [nowMs] 重算下次时间(模型提交了排期字段时用)。
+ * Turns the form editing [original] into an edit: only config and "whether the time moved", no run state (enabled flag, next-time seconds, check results all stay in storage).
+ * When [preserveFutureCalendarStart] is false, the next time is recomputed from [nowMs] even if the clock rule is unchanged (used when the model submits schedule fields).
  */
 fun planEdit(
     draft: PlanDraft,
@@ -222,7 +222,7 @@ fun planEdit(
     preserveFutureCalendarStart: Boolean = true,
 ): TriggerEdit = draftEdit(draft, original, nowMs, preserveFutureCalendarStart)
 
-/** 表单的校验与转换;预览、新建和编辑共用。新建时 [TriggerEdit.startAtMs] 一定有值。 */
+/** Validation and conversion of the form; shared by preview, create and edit. On create, [TriggerEdit.startAtMs] is always non-null. */
 private fun draftEdit(
     draft: PlanDraft,
     original: TriggerDefinition?,
@@ -248,9 +248,9 @@ private fun draftEdit(
             invalid(PlanValidation.InvalidExecutionWindow)
         }
     }
-    /** 这次编辑定下的下次时间;null 是没碰,存储里的原样保留。 */
+    /** The next time set by this edit; null means untouched, keep what is in storage as is. */
     val startAt: Long?
-    /** 排期规则(间隔、钟点、时区、星期)和打开编辑器时一样。 */
+    /** The schedule rule (interval, clock, time zone, days) is the same as when the editor was opened. */
     val sameRule: Boolean
     var intervalMs: Long? = null
     var calendarTime: String? = null
@@ -261,7 +261,7 @@ private fun draftEdit(
         PlanRepeat.Once, PlanRepeat.Interval -> {
             val firstAt = draft.firstAt.trim()
             val timed = original?.takeIf { it.calendarTime == null }
-            // 表单只显示到分钟:当地时间和时区没改就是没碰时间,不从文字重建。
+            // The form only shows down to the minute: if local time and time zone are unchanged, the time was untouched, don't rebuild from text.
             val untouched = timed != null && zone.id == timed.toPlanDraft().zone &&
                 firstAt == formatPlanEditorTime(timed.nextAtMs, zone.id)
             val copiedTime = draft.copiedFirstAt?.takeIf {
@@ -295,9 +295,9 @@ private fun draftEdit(
             } catch (e: Exception) {
                 invalid(PlanValidation.InvalidClock)
             }
-            // 日历计划认领时才推进排期:规则没变就不碰下次时间,还在等执行时段或等空闲的这一次照旧记账、照旧执行。
+            // Calendar plans only advance the schedule when claimed: if the rule is unchanged, don't touch the next time; this occurrence still waiting for its execution window or for idle is still recorded and still runs.
             sameRule = preserveFutureCalendarStart && original?.matchesCalendarRule(clocks, zone.id, days) == true
-            // 执行时段也是时间安排:已到点、还在等旧时段的这一次,时段改了就按新安排从现在重排。
+            // The execution window is also part of the timing: for this occurrence that is due and still waiting on the old window, if the window changed, reschedule from now per the new arrangement.
             val sameWindow = original?.executionWindowZone == execution?.first &&
                 original?.executionWindows == execution?.second.orEmpty()
             startAt = if (sameRule && (sameWindow || original!!.nextAtMs > nowMs)) null

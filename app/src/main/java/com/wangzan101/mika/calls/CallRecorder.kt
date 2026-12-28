@@ -271,7 +271,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
             dir.listFiles { f -> f.name.endsWith(".tmp") }?.forEach { it.delete() }
         }
 
-        /** 双声道 16 位 [OUT_RATE] 的 WAV 头,[frames] 帧(每帧 4 字节)。 */
+        /** WAV header for stereo 16-bit [OUT_RATE], [frames] frames (4 bytes per frame). */
         internal fun wavHeader(frames: Long): ByteArray = Pcm16.wavHeader((frames * 4).toInt(), OUT_RATE, 2)
     }
 }

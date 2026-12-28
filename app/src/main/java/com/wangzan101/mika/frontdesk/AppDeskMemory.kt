@@ -17,8 +17,8 @@ private const val DESK_MEMORY_ITEMS = 5
 const val DESK_MEMORY_TIMEOUT_MS = 3_000L
 
 /**
- * 前台每句用户原话的相关记忆:按这句话检索,一条一行,总长不超过 [DESK_MEMORY_MAX_CHARS];
- * 没检索到、或超过 [timeoutMs] 还没读出来时为 null。只读本机记忆,不联网。
+ * Relevant memories for each user utterance at the front desk: retrieved by that utterance, one per line, total length not exceeding [DESK_MEMORY_MAX_CHARS];
+ * null when nothing is retrieved or reading takes longer than [timeoutMs]. Reads local memory only, no network.
  */
 class AppDeskMemory(
     private val items: () -> List<MemoryItem>,

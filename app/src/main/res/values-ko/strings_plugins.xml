@@ -43,7 +43,7 @@
     <string name="env_vars_overwrite_hint">같은 이름의 변수가 이미 있어 저장하면 값이 대체됩니다.</string>
     <string name="plugins_disclosure_title">이 플러그인이 할 수 있는 일</string>
     <string name="plugins_disclosure_prompt">시스템 프롬프트를 다시 씀</string>
-    <string name="plugins_disclosure_reads">스크립트가 Mika로 실행됩니다. 대화, 메모리, 모델 키를 읽고 Mika의 데이터와 설정을 바꿀 수 있습니다. 신뢰할 때만 유지하세요.</string>
+    <string name="plugins_disclosure_reads">스크립트가 Claire로 실행됩니다. 대화, 메모리, 모델 키를 읽고 Claire의 데이터와 설정을 바꿀 수 있습니다. 신뢰할 때만 유지하세요.</string>
     <string name="plugins_rules">프롬프트 규칙</string>
     <string name="plugins_rules_view">보기</string>
     <string name="plugins_rules_restore">기본값 복원</string>

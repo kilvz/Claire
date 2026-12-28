@@ -8,25 +8,25 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * 发给任何模型的图片(主模型的读屏、截图、回看,看图模型)都按这一种编码:
+ * Images sent to any model (main model's screen reading, screenshots, look-back, vision model) all use this one encoding:
  * JPEG with the long side capped at [MAX_SIDE] and quality [QUALITY]. A full-resolution PNG costs thousands of tokens and megabytes in one image, whereas screen reads rely on the control tree,
- * 画面只要看得清版面和文字。JPEG 也是各家模型服务(含手机上跑的本地服务)都能解的格式;原图可能是 WebP、HEIC 等,
- * 不少服务解不开。哪些画面不能发(受保护页面、付款页)由调用方决定,这里只管编码。
+ * the image only needs to show layout and text clearly. JPEG is also a format every model service (including local services running on the phone) can decode; originals may be WebP, HEIC, etc.,
+ * many services cannot decode them. Which screens must not be sent (protected pages, payment pages) is decided by the caller; this only handles encoding.
  */
 object ModelImage {
     const val MAX_SIDE = 1280
     const val QUALITY = 80
 
     /**
-     * 进程里的图像处理实现,app 启动时装上。调用方没传 [ImageOps] 时用它:哪条路径(子代理、以后新加的)
-     * 漏传了都照样按 JPEG 发,不会把原图原样发出去。纯 JVM 环境(单元测试)里没装,为空。
+     * In-process image processing implementation, installed at app startup. Used when the caller doesn't pass [ImageOps]: whichever path (sub-agent, future additions)
+     * forgets to pass it still sends JPEG, never the original image as-is. Not installed in a pure JVM environment (unit tests), so it is null.
      */
     @Volatile var installed: ImageOps? = null
 
     /**
-     * 编码成发给模型的一张图;[ops] 为空时用 [installed]。[screenshotId]:是哪次读屏的画面;不是屏幕画面时为 null。
-     * 有编码器却解不开(损坏、系统不认的格式)时不发原图(按原格式发,服务常常整次请求报错),换成一句说明,让模型如实告诉用户。
-     * 两者都没有(单元测试)时原样发出,按文件头认 mime,尺寸能读出就带上。
+     * Encodes into one image to send to the model; uses [installed] when [ops] is null. [screenshotId]: which screen read the image came from; null when not a screen image.
+     * When an encoder exists but can't decode (corrupt, format the system doesn't recognize), don't send the original (sending in the original format often makes the service fail the whole request); send a note instead so the model can tell the user truthfully.
+     * When neither exists (unit tests), send as-is, detect mime from the file header, and include dimensions if readable.
      */
     fun part(img: ByteArray, ops: ImageOps?, screenshotId: Int? = null): Part {
         val encoder = ops ?: installed ?: return raw(img, screenshotId)

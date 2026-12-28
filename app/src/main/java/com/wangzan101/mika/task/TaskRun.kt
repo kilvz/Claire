@@ -161,7 +161,7 @@ class TaskRun(
         if (waitingTakeover) takeover?.handBack()
     }
 
-    /** 明确点击「继续」后由任务完成交还，收起小窗不会取消它。 */
+    /** Handed back by the task only after an explicit tap on "Continue"; collapsing the mini window does not cancel it. */
     internal fun continueAfterPipControl(): Deferred<Unit> {
         val session = manualControl.currentSession
         val waiting = takeover?.takeIf { it.stage.value == Takeover.Stage.Waiting }
@@ -171,7 +171,7 @@ class TaskRun(
         }
     }
 
-    /** 小窗退出只交还它取得的控制权，任务仍可等待用户确认接管结果。 */
+    /** Exiting the mini window only hands back the control it acquired; the task can still wait for the user to confirm the takeover result. */
     internal fun releaseScreenControl(session: ManualControl.Session) {
         scope.launch { endScreenControl(session) }
     }
@@ -179,7 +179,7 @@ class TaskRun(
     internal suspend fun pipTargetReady(displayId: Int): Boolean {
         val target = manualTarget ?: return false
         val current = manualTargetNow?.invoke() ?: return false
-        // 预览清晰度可以变化，触点仍按同一块屏的逻辑尺寸映射。
+        // Preview resolution may change, but touch points still map to the same screen's logical size.
         return current.identity == "phone:$displayId" && current.identity == target.identity &&
             current.inputWidth == target.inputWidth && current.inputHeight == target.inputHeight
     }
@@ -270,12 +270,12 @@ class TaskRun(
     /** Supplementary note attached when the front desk dispatches work; in the task context it is Claire's note, not the user's own words. Null when absent. */
     internal var brief: String? = null
     internal var channelPeer: ChannelPeer? = null
-    /** 这个任务向机主提问时发到的渠道对话(渠道任务就是它的对话;定时任务是机主绑定的私聊);在手机上问为 null。 */
+    /** The channel conversation this task sends its questions to the owner in (for a channel task it is its own conversation; for a scheduled task it is the owner's bound private chat); null when asking on the phone. */
     @Volatile internal var askThread: String? = null
     /**
-     * 群里不是主人的人 @Mika、主人又没让别人用手机的一轮(见 ChannelRuntime.allowsPhoneTasks):只聊天。
-     * 不装手机、浏览器、沙箱这些能力,不给碰主人数据的工具(RunSpec.guest),提示词里不放主人的记忆、资料卡、
-     * 个人技能和知识笔记,也不从这一轮学东西、记任务摘要。开跑时定下,中途不变。
+     * A turn where a non-owner in a group @-mentions Claire and the owner has not let others use the phone (see ChannelRuntime.allowsPhoneTasks): chat only.
+     * No phone, browser, sandbox or other capabilities are installed, no tools that touch the owner's data (RunSpec.guest), the prompt carries none of the owner's memory, profile card,
+     * personal skills or knowledge notes, and nothing is learned or recorded as a task summary from this turn. Fixed at run start, unchanged midway.
      */
     @Volatile internal var guest = false
     internal var channelMessageId: String? = null
@@ -511,7 +511,7 @@ class TaskRun(
 
     internal val audioSettings by lazy { com.wangzan101.mika.settings.VoiceSettings.get(service) }
 
-    /** 转写端口:目录与执行都按当前批量 STT 决定,配置失效只让转写工具不可用。 */
+    /** Transcription port: catalog and execution both follow the current batch STT; invalid config only makes the transcription tool unavailable. */
     internal val transcribePort: com.wangzan101.mika.core.cap.transcribe.TranscribePort?
         get() {
             if (!OriginCapabilities.of(provenance).media) return null
@@ -526,12 +526,12 @@ class TaskRun(
         }
 
     /**
-     * 本任务的音频端口:用户配置并打开了声音模型、且这是机主自己的任务(手机上、私聊渠道、定时)时才建。
-     * 群聊、电脑、子任务没有它,音频工具也就不会发给模型。
+     * This task's audio port: created only when the user configured and enabled a voice model, and this is the owner's own task (on phone, private channel, scheduled).
+     * Group chats, desktop and subtasks don't have it, so audio tools are not sent to the model either.
      */
     internal val imageSettings by lazy { com.wangzan101.mika.settings.ImageModelSettings.get(service) }
 
-    /** 本任务的图片端口:用户选了图片服务和模型、且这是机主自己的任务时才建。 */
+    /** This task's image port: created only when the user picked an image service and model, and this is the owner's own task. */
     internal val imagePort by lazy {
         val state = imageSettings.state.value
         val choice = state.choice
@@ -584,7 +584,7 @@ class TaskRun(
         }
     }
 
-    /** 本任务的视频端口:机主自己的任务才给。 */
+    /** This task's video port: only given to the owner's own tasks. */
     internal val videoPort by lazy {
         if (!OriginCapabilities.of(provenance).media) null
         else com.wangzan101.mika.media.AndroidVideoPort(service, conversationId)
@@ -593,8 +593,8 @@ class TaskRun(
     internal val videoSettings by lazy { com.wangzan101.mika.settings.VideoSettings.get(service) }
 
     /**
-     * 本任务的视频生成端口:用户选了视频服务和模型、选的服务现在仍能生成视频、且这是机主自己的任务时才建。
-     * 哪家、什么协议由 [com.wangzan101.mika.settings.videoModel] 按服务商的声明决定;选择对不上时不建,工具也就不出现。
+     * This task's video generation port: created only when the user picked a video service and model, the chosen service can still generate video, and this is the owner's own task.
+     * Which provider and protocol is decided by [com.wangzan101.mika.settings.videoModel] per the provider's declaration; if the choice doesn't match, it isn't created and the tool doesn't appear.
      */
     internal val videoGenerationPort by lazy {
         val state = videoSettings.state.value
@@ -714,7 +714,7 @@ class TaskRun(
                     val cost = c.tally.cost?.let { usage ->
                         val tables = usage.tariffsWithUsage().associateWith { id ->
                             withTimeoutOrNull(2_000L) { priceBook.table(id) }.also {
-                                if (it == null && BuildConfig.DEBUG) Log.d(TAG, "$id 价目表暂不可用")
+                                if (it == null && BuildConfig.DEBUG) Log.d(TAG, "$id price table temporarily unavailable")
                             }
                         }
                         usage.estimate(tables)
@@ -762,7 +762,7 @@ class TaskRun(
         )
         sideScope = a.side
         try {
-            // 开跑就按此刻的状态(准备中)拿上唤醒锁,而且是 execute 的第一件事:
+            // Acquire the wake lock as soon as the run starts, using the current state (preparing), and make it the first thing in execute:
             //The screen does not turn off during preparation and reasoning before the first steps of reading dialogue settings, opening models, reading knowledge, choosing routes, and judging intentions.
             //All preparations should be done after this. Don't move in front of the lock again.
             awake = KeepAwake(service.wakeLock.lease(), a.side).also { it.onState(runState._state.value) }

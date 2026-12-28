@@ -23,7 +23,7 @@ import kotlinx.serialization.json.Json
 import java.util.UUID
 
 /**
- * 旧档案文件里协议存的是旧名字(`VOLC_DUPLEX` 一类);类型已并进目录的 [RealtimeProtocol],这里只管按旧名字读写,文件格式不变。
+ * In legacy profile files the protocol is stored under old names (like `VOLC_DUPLEX`); the type has been merged into the catalog's [RealtimeProtocol], so this only reads and writes by old names, file format unchanged.
  */
 internal object LegacyRealtimeProtocolSerializer : KSerializer<RealtimeProtocol> {
     private val names = mapOf(
@@ -175,7 +175,7 @@ class CallVoiceProfileStore internal constructor(
 
     /**
      * Decrypts only for the immediate migration/projection handoff; no plaintext enters StateFlow or persistence.
-     * [strict](迁移用)时档案库读不出、凭据不全都算失败;不严格(运行时投影用)时读不出当没有档案,凭据不全的档案当没配凭据。
+     * When [strict] (for migration), an unreadable profile store or incomplete credentials count as failure; when not strict (for runtime projection), unreadable is treated as no profile, and a profile with incomplete credentials is treated as having no credentials configured.
      */
     @Synchronized
     internal fun legacySnapshot(activeProfileId: String?, strict: Boolean = true): LegacyRealtimeSnapshot {

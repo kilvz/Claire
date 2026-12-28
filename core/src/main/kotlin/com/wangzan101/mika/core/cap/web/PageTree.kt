@@ -20,8 +20,8 @@ import com.wangzan101.mika.core.screen.uistate.WebInfo
  * Page script output → ScreenSnapshot. The input looks like
  * `{"els":[{"r":"button","n":"Search","x":120,"y":40,"w":80,"h":32,"id":"go","c":1,"e":0,"s":0}],"vw":412,"vh":915,"dpr":2.625,"trunc":false,"mut":17}`,
  * coordinates in CSS pixels. center is converted to WebView pixels (first by viewportW / vw, otherwise by dpr) and clamped into the viewport; bounds are normalized by the viewport to 0–999, the same coordinate system as on the phone.
- * 另有可选标记:`ph`=name 是输入框的提示语(placeholder)而不是已填内容,`f`=有输入焦点;文件选择控件的 `r` 为 "file";
- * `st`=空格分开的状态([UiStates] 里的名字,别的丢掉),`u`=链接目标。
+ * Other optional markers: `ph`=name is the input's placeholder rather than filled content, `f`=has input focus; the file picker control's `r` is "file";
+ * `st`=space-separated states (names from [UiStates], others dropped), `u`=link target.
  * refs are numbered by array position: a broken entry still takes up a number, so they line up with the numbering table in the page script.
  * Broken input yields an empty list and throws no exception: a failed screen read should not crash the whole turn.
  */

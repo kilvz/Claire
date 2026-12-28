@@ -28,35 +28,35 @@ import kotlinx.coroutines.withContext
 internal const val MAX_STREAM_POINTERS = 5
 
 /**
- * 单指静止按压超过该阈值（毫秒）仍未抬手且未越过 `touchSlop` 时，立即向虚拟屏补发 `ACTION_DOWN`：
- * - 在共享焦点系统（Android 13 及以下或无 `OWN_FOCUS` 的虚拟屏）上，手指触碰主屏会在 `+24~44ms` 触发一次
- *   SurfaceFlinger -> InputDispatcher 焦点抢占（虚拟屏窗口收到 `FocusEvent(hasFocus=false)` 并执行
- *   `View.onWindowFocusChanged(false)` 清空 `PFLAG_PRESSED` / `PFLAG_PREPRESSED` / 长按回调）；
- * - `95ms` 晚于跨屏焦点切换窗口，同时与原生可滚动容器 `ViewConfiguration.getTapTimeout() (100ms)` 对齐，
- *   并为 `500ms` 原地长按留出充足余量，使慢按与原地长按均不会被焦点切换打断。
+ * When a single-finger stationary press exceeds this threshold (ms) without lifting or crossing `touchSlop`, immediately re-send `ACTION_DOWN` to the virtual screen:
+ * - On shared-focus systems (Android 13 and below, or virtual screens without `OWN_FOCUS`), a finger touching the main screen triggers a
+ *   SurfaceFlinger -> InputDispatcher focus steal at `+24~44ms` (the virtual screen window receives `FocusEvent(hasFocus=false)` and runs
+ *   `View.onWindowFocusChanged(false)`, clearing `PFLAG_PRESSED` / `PFLAG_PREPRESSED` / long-press callbacks);
+ * - `95ms` is later than the cross-screen focus switch window, and aligns with the native scrollable container `ViewConfiguration.getTapTimeout() (100ms)`,
+ *   while leaving ample margin for the `500ms` in-place long press, so neither slow presses nor in-place long presses are interrupted by focus switching.
  */
 internal const val HOLD_FLUSH_MS = 95L
 
 /**
- * 快速轻触（未越过 `touchSlop` 且在 [HOLD_FLUSH_MS] 前抬手）注入虚拟屏前的最短跨屏焦点稳定等待（毫秒）：
- * 确保主屏手指已抬起、且主屏引发的虚拟屏 `Focus leaving` 及其主线程 `MSG_WINDOW_FOCUS_CHANGED(false)` 已先处理完毕，
- * 再注入干净无干扰的 `ACTION_DOWN -> ACTION_UP` 点击对。
+ * Minimum cross-screen focus settle wait (ms) before injecting a quick tap (not crossing `touchSlop` and lifting before [HOLD_FLUSH_MS]) into the virtual screen:
+ * Ensures the main-screen finger has lifted and that the virtual screen's `Focus leaving` caused by the main screen, plus its main-thread `MSG_WINDOW_FOCUS_CHANGED(false)`, have been processed first,
+ * before injecting a clean, undisturbed `ACTION_DOWN -> ACTION_UP` tap pair.
  */
 internal const val FOCUS_SETTLE_MIN_MS = 65L
 
-/** 跨屏焦点稳定等待上限（毫秒），防止极端掉帧场景拖慢点击响应。 */
+/** Upper bound (ms) for the cross-screen focus settle wait, preventing extreme frame drops from slowing tap response. */
 internal const val FOCUS_SETTLE_MAX_MS = 110L
 
-/** 宿主窗口收到 `onWindowFocusChanged(true)` 后额外预留给虚拟屏目标进程消费配对失焦消息的余量（毫秒）。 */
+/** Extra margin (ms) reserved after the host window receives `onWindowFocusChanged(true)` for the virtual screen target process to consume the paired focus-loss message. */
 internal const val POST_FOCUS_GAIN_MARGIN_MS = 25L
 
-/** 虚拟屏点击注入的按压保持时长（毫秒），对齐 `ShellService` 与 `GesturePacing` 标准点击时序。 */
+/** Press hold duration (ms) for virtual screen tap injection, aligned with the standard tap timing of `ShellService` and `GesturePacing`. */
 internal const val TAP_HOLD_MS = 45L
 
-/** 连续两次手势之间的最小抬手—按下间隔（毫秒），兼容系统 `DOUBLE_TAP_MIN_TIME (40ms)` 双击识别。 */
+/** Minimum lift-to-press gap (ms) between two consecutive gestures, compatible with the system `DOUBLE_TAP_MIN_TIME (40ms)` double-tap recognition. */
 internal const val MIN_INTER_GESTURE_GAP_MS = 42L
 
-/** 已提前刷出 `ACTION_DOWN` 的静止点击在抬手时保证的最短按压时长（毫秒）。 */
+/** Minimum press duration (ms) guaranteed on lift for a stationary tap whose `ACTION_DOWN` was already flushed early. */
 internal const val MIN_TAP_DURATION_MS = 45L
 
 internal class TouchEventPacket(
@@ -86,15 +86,15 @@ internal class ActiveSlot(
 )
 
 /**
- * 焦点感知 + 触摸死区钳制状态机（Focus-Safe Deferred Down + Touch-Slop Deadzone Clamping）：
- * 1. **按下暂存（Pending Down）**：手指落到主屏时暂不立即向虚拟屏发 `ACTION_DOWN`，避开共享焦点系统上主屏抢焦点导致的
- *    虚拟屏窗口 `onWindowFocusChanged(false)` 清空点击/长按按下态；
- * 2. **滑动/多指零延迟解锁**：一旦按压期间越过 [touchSlop] 或落下第二根手指，立即补发初始点 `ACTION_DOWN` 并紧跟实时
- *    `ACTION_MOVE` / `ACTION_POINTER_DOWN`，保持 120Hz 跟手滑动与双指缩放零延迟；
- * 3. **原地长按定时刷出**：静止按压满 [HOLD_FLUSH_MS] 时由 [flushPendingDown] 补发 `ACTION_DOWN`，此时跨屏焦点已稳定，
- *    原生按下反馈与 500ms 长按稳定触发；
- * 4. **快速点击原子落定**：在 [HOLD_FLUSH_MS] 内未越过死区即抬手时，忽略抬手帧电容剥离漂移，输出 `isDeferredTap` 包，
- *    由后台协程在跨屏焦点稳定后注入坐标严丝合缝的 `ACTION_DOWN` + `ACTION_UP`。
+ * Focus-aware + touch deadzone clamping state machine (Focus-Safe Deferred Down + Touch-Slop Deadzone Clamping):
+ * 1. **Pending Down**: when a finger lands on the main screen, do not immediately send `ACTION_DOWN` to the virtual screen, avoiding the
+ *    virtual screen window's `onWindowFocusChanged(false)` clearing the tap/long-press pressed state caused by the main screen stealing focus on shared-focus systems;
+ * 2. **Zero-latency unlock on swipe/multi-finger**: once [touchSlop] is crossed during the press or a second finger lands, immediately re-send the initial `ACTION_DOWN` followed by real-time
+ *    `ACTION_MOVE` / `ACTION_POINTER_DOWN`, keeping 120Hz finger-following swipes and two-finger pinch zoom at zero latency;
+ * 3. **Timed flush for in-place long press**: when a stationary press reaches [HOLD_FLUSH_MS], [flushPendingDown] re-sends `ACTION_DOWN`; cross-screen focus is now stable,
+ *    so native press feedback and the 500ms long press trigger reliably;
+ * 4. **Atomic settle for quick taps**: when the finger lifts within [HOLD_FLUSH_MS] without crossing the deadzone, ignore capacitive lift-off drift on the lift frame and emit an `isDeferredTap` packet,
+ *    which a background coroutine injects as a precisely matched `ACTION_DOWN` + `ACTION_UP` after cross-screen focus settles.
  */
 internal class StreamTouchTracker(
     private val touchSlop: Float,
@@ -154,8 +154,8 @@ internal class StreamTouchTracker(
     }
 
     /**
-     * 静止按压达到 [HOLD_FLUSH_MS] 时刷出暂存的 `ACTION_DOWN`，并将手势 `downTime` 对齐到刷出时刻，
-     * 使后续长按计时（500ms）与抬手事件共享一致的基准时间。
+     * Flushes the pending `ACTION_DOWN` when a stationary press reaches [HOLD_FLUSH_MS], and aligns the gesture `downTime` to the flush moment,
+     * so subsequent long-press timing (500ms) and the lift event share a consistent base time.
      */
     fun flushPendingDown(flushTimeMs: Long): TouchEventPacket? {
         if (active.isEmpty() || downFlushed) return null
@@ -186,7 +186,7 @@ internal class StreamTouchTracker(
         }
         val out = ArrayList<TouchEventPacket>(4)
 
-        // 0) 判定是否解锁死区：多指按下立即解锁；单指仅在持续按压期间（pressed == true）越过 touchSlop 才解锁，忽略抬指瞬间的电容剥离漂移
+        // 0) Determine whether the dead zone is unlocked: multi-finger press unlocks immediately; a single finger unlocks only when it crosses touchSlop while held (pressed == true), ignoring capacitive lift-off drift at the moment of release
         if (!slopUnlocked) {
             if (changes.any { it.pressed && it.id !in active }) {
                 slopUnlocked = true
@@ -198,7 +198,7 @@ internal class StreamTouchTracker(
             }
         }
 
-        // 0.5) 一旦在按压期间解锁死区而 ACTION_DOWN 尚未发出，先在初始按下点补发 ACTION_DOWN，再紧跟后续移动或多指按下
+        // 0.5) Once the dead zone is unlocked during a press but ACTION_DOWN has not been sent yet, first send ACTION_DOWN at the initial press point, then follow with subsequent moves or multi-finger presses
         if (!downFlushed && slopUnlocked) {
             downFlushed = true
             val (dIds, dXs, dYs) = snapshotArrays()
@@ -214,7 +214,7 @@ internal class StreamTouchTracker(
             )
         }
 
-        // 1) 已解锁死区后同步在场触点的最新坐标；未解锁时保持按下时的初始坐标严格不变
+        // 1) After the dead zone is unlocked, sync the latest coordinates of present touch points; while locked, keep the initial press coordinates strictly unchanged
         var anyPressedPositionChanged = false
         if (slopUnlocked) {
             for (c in changes) {
@@ -231,7 +231,7 @@ internal class StreamTouchTracker(
             }
         }
 
-        // 2) 新按下的手指 -> ACTION_POINTER_DOWN
+        // 2) Newly pressed finger -> ACTION_POINTER_DOWN
         var emittedPointerDown = false
         for (c in changes) {
             if (c.pressed && c.id !in active) {
@@ -251,7 +251,7 @@ internal class StreamTouchTracker(
             }
         }
 
-        // 3) 移动事件 -> ACTION_MOVE（死区内不发；最后一指抬起帧不重复补发 0ms 间隔的冗余 MOVE）
+        // 3) Move event -> ACTION_MOVE (not sent inside the dead zone; no redundant 0ms-interval MOVE on the frame where the last finger lifts)
         val presentPressedIds = changes.filter { it.pressed }.mapTo(HashSet()) { it.id }
         if (downFlushed && slopUnlocked && anyPressedPositionChanged && !emittedPointerDown && presentPressedIds.isNotEmpty() && active.isNotEmpty()) {
             val (ids, xs, ys) = snapshotArrays()
@@ -267,7 +267,7 @@ internal class StreamTouchTracker(
             )
         }
 
-        // 4) 抬起或消失的手指 -> ACTION_POINTER_UP / ACTION_UP（若尚未发出 DOWN 且未越过死区，则作为原子延迟点击包发出）
+        // 4) Lifted or vanished finger -> ACTION_POINTER_UP / ACTION_UP (if DOWN has not been sent and the dead zone was not crossed, emit as an atomic delayed tap packet)
         val releasedIds = active.keys.filter { it !in presentPressedIds }
         for (rid in releasedIds) {
             val slotObj = active[rid] ?: continue
@@ -360,7 +360,7 @@ private suspend fun consumeTouchChannel(
             var packet = pending ?: channel.receiveCatching().getOrNull() ?: break
             pending = null
             val action = packet.action and MotionEvent.ACTION_MASK
-            // 只合并同一手势的 MOVE，保留按下、抬起和多指变更的顺序。
+            // Only merge MOVE events of the same gesture; keep the order of down, up and multi-pointer changes.
             if (action == MotionEvent.ACTION_MOVE) {
                 while (true) {
                     val next = channel.tryReceive().getOrNull() ?: break
@@ -375,7 +375,7 @@ private suspend fun consumeTouchChannel(
             if (packet.controlVersion != input.controlVersion) continue
 
             if (packet.isDeferredTap) {
-                // 给主屏焦点和连续轻触之间留出间隔。等待中焦点变更时再算一次。
+                // Leave a gap between main-screen focus and consecutive taps. Recompute if focus changes while waiting.
                 repeat(2) {
                     val focusGain = lastHostFocusGainUptimeMs()
                     val focusTarget = if (focusGain >= packet.downTime) {
@@ -456,13 +456,13 @@ private suspend fun consumeTouchChannel(
 }
 
 /**
- * 虚拟屏实时流式多指触摸修饰符（供展开态 [AgentPip] 使用）：
- * - 实时透传 `DOWN` / `POINTER_DOWN` / `MOVE` / `POINTER_UP` / `UP` 到 [PipInput.injectTouch]；
- * - 通过 [StreamTouchTracker] 结合宿主窗口焦点监听化解共享焦点系统上的跨屏焦点抢占，并执行触摸死区钳制，
- *   确保轻触点击稳定触发，同时保留零延迟滑动、原地长按与双指缩放；
- * - 单协程后台保序发送并自动合并积压的 `MOVE`，不阻塞 UI 主线程；
- * - 手势中断、协程取消或组件卸载时必补发 `ACTION_CANCEL`，杜绝虚拟屏残留按下态；
- * - 若底层助手尚未升级不支持流式注入，自动无感降级到 [PipInput.tap] / [PipInput.swipe]。
+ * Real-time streaming multi-touch modifier for the virtual screen (used by the expanded [AgentPip]):
+ * - Streams `DOWN` / `POINTER_DOWN` / `MOVE` / `POINTER_UP` / `UP` to [PipInput.injectTouch] in real time;
+ * - Uses [StreamTouchTracker] together with host window focus monitoring to resolve cross-screen focus stealing on shared-focus systems, and applies touch dead-zone clamping,
+ *   ensuring taps trigger reliably while preserving zero-latency swipes, in-place long presses and two-finger pinch zoom;
+ * - Sends in order from a single background coroutine and automatically merges backlogged `MOVE` events, without blocking the UI main thread;
+ * - Always sends `ACTION_CANCEL` on gesture interruption, coroutine cancellation or component unmount, so the virtual screen never keeps a stuck pressed state;
+ * - If the underlying assistant has not been upgraded and does not support streaming injection, silently falls back to [PipInput.tap] / [PipInput.swipe].
  */
 @Composable
 internal fun Modifier.virtualScreenTouch(input: PipInput): Modifier {

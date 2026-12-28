@@ -101,9 +101,9 @@ class ProviderPresetsTest {
      * 自定义里手填了哪个地址就建议对应的预设。
      */
     @Test fun arkPlansUseTheirOwnDocumentedEndpoints() {
-        val payg = preset("火山方舟")
-        val coding = preset("火山方舟 Coding Plan")
-        val agent = preset("火山方舟 Agent Plan")
+        val payg = preset("Volcengine Ark")
+        val coding = preset("Volcengine Ark Coding Plan")
+        val agent = preset("Volcengine Ark Agent Plan")
         assertEquals("https://ark.cn-beijing.volces.com/api/coding/v3", coding.baseUrl)
         assertEquals("https://ark.cn-beijing.volces.com/api/plan/v3", agent.baseUrl)
         assertEquals(ProviderConfig.Kind.OpenAiCompat, coding.kind)
@@ -143,8 +143,60 @@ class ProviderPresetsTest {
 
     @Test fun forBaseUrlNormalizesHostCaseAndDefaultPortAndRejectsQueryOrFragment() {
         val go = preset("OpenCode Go")
-        assertEquals(go, ProviderPresets.forBaseUrl("HTTPS://OPENCODE.AI:443/zen/go/v1/"))
+        assertEquals(go, ProviderPresets.forBaseUrl("HTTPS://OPENCODE.AI:443/inference/go/openai/v1/"))
         assertNull(ProviderPresets.forBaseUrl("https://api.deepseek.com?x=1"))
         assertNull(ProviderPresets.forBaseUrl("https://api.deepseek.com#x"))
+    }
+
+    /** The international gateways and open-model hosts keep their documented OpenAI-compatible endpoints and need the user's own key. */
+    @Test fun gatewayAndOpenModelPresetsUseTheirDocumentedEndpoints() {
+        val expected = mapOf(
+            "OrcaRouter" to "https://api.orcarouter.ai/v1",
+            "Vercel AI Gateway" to "https://ai-gateway.vercel.sh/v1",
+            "Token Harbor" to "https://tokenharbor.ai/v1",
+            "OpenCode Go" to "https://opencode.ai/inference/go/openai/v1",
+            "OpenCode Zen" to "https://opencode.ai/inference/openai/v1",
+            "Groq" to "https://api.groq.com/openai/v1",
+            "Cerebras" to "https://api.cerebras.ai/v1",
+            "Together AI" to "https://api.together.xyz/v1",
+            "Fireworks AI" to "https://api.fireworks.ai/inference/v1",
+            "DeepInfra" to "https://api.deepinfra.com/v1/openai",
+            "Nebius Token Factory" to "https://api.tokenfactory.nebius.com/v1",
+            "SambaNova" to "https://api.sambanova.ai/v1",
+            "Cohere" to "https://api.cohere.ai/compatibility/v1",
+            "Hyperbolic" to "https://api.hyperbolic.xyz/v1",
+            "Chutes" to "https://llm.chutes.ai/v1",
+            "Requesty" to "https://router.requesty.ai/v1",
+            "NVIDIA NIM" to "https://integrate.api.nvidia.com/v1",
+            "Z.ai" to "https://api.z.ai/api/paas/v4",
+            "Moonshot AI" to "https://api.moonshot.ai/v1",
+            "MiniMax International" to "https://api.minimax.io/v1",
+            "Baseten" to "https://inference.baseten.co/v1",
+        )
+        for ((label, url) in expected) {
+            val p = preset(label)
+            assertEquals(label, ProviderConfig.Kind.OpenAiCompat, p.kind)
+            assertEquals(label, url, p.baseUrl)
+            assertEquals(label, p, ProviderPresets.forHost(url))
+            val form = AddForm.of(p)
+            assertTrue(label, form.keyRequired)
+            assertFalse(label, form.canTest)
+            assertTrue(label, form.copy(apiKey = "test-key").canTest)
+        }
+        // The two OpenCode presets send the conversation session id in the header their gateway requires
+        assertEquals("x-opencode-session", preset("OpenCode Go").sessionHeader)
+        assertEquals("x-opencode-session", preset("OpenCode Zen").sessionHeader)
+    }
+
+    @Test fun orcarouterPresetUsesTheCompatibleEndpointAndRequiresTheUsersKey() {
+        val orca = preset("OrcaRouter")
+        assertEquals(ProviderConfig.Kind.OpenAiCompat, orca.kind)
+        assertEquals("https://api.orcarouter.ai/v1", orca.baseUrl)
+        assertTrue(orca.familyTokens.isEmpty())
+        assertEquals(orca, ProviderPresets.forHost("https://api.orcarouter.ai/v1/models"))
+        val form = AddForm.of(orca)
+        assertTrue(form.keyRequired)
+        assertFalse(form.canTest)
+        assertTrue(form.copy(apiKey = "test-key").canTest)
     }
 }

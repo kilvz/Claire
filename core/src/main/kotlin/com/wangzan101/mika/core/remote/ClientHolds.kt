@@ -8,10 +8,10 @@ import java.io.File
 import java.io.IOException
 
 /**
- * 别的 AI 的一次调用,手机最多攥着多久不回(等 Mika 回话、等有要紧的新进展):由手机定,按每个客户端实际学。
- * 各家客户端等一次调用的上限不同、它的模型也不知道,所以不让对方猜:没见过它放弃时用 [START_MS];
- * 见过它在多久时放弃(连接被关掉),之后就攥到那之前的 3/4,留出网络和转发的余量。放弃了也不丢东西:Mika 照常做,
- * 下一次看从游标接上。记在 [file] 里,换进程不用再学一遍;[file] 为 null 时只记在内存。
+ * How long the phone may hold back a single call from another AI (waiting for Claire's reply, waiting for important new progress): decided by the phone, learned per client.
+ * Each client has a different limit for a call, and its model doesn't know it either, so don't make the other side guess: use [START_MS] until it's seen giving up;
+ * once it's seen giving up after some time (connection closed), hold until 3/4 of that, leaving headroom for network and forwarding. Giving up loses nothing: Claire keeps working,
+ * the next look resumes from the cursor. Stored in [file], so a new process doesn't have to learn again; when [file] is null, kept in memory only.
  */
 class ClientHolds(private val file: File? = null) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -20,10 +20,10 @@ class ClientHolds(private val file: File? = null) {
         file?.takeIf { it.isFile }?.let { runCatching { json.decodeFromString(serializer, it.readText()).toMutableMap() }.getOrNull() } ?: mutableMapOf()
     }
 
-    /** 这个客户端([key] 认是谁)的一次调用最多攥多久。 */
+    /** How long a single call from this client ([key] identifies who) may be held at most. */
     @Synchronized fun holdMs(key: String): Long = gaveUpAfter[key]?.let { minOf(START_MS, it * 3 / 4) } ?: START_MS
 
-    /** 这个客户端在一次调用等了 [afterMs] 时放弃了:记下最近这次,之后攥得比它短。 */
+    /** This client gave up on a call after waiting [afterMs]: record the latest one, and hold shorter than that from now on. */
     @Synchronized fun gaveUp(key: String, afterMs: Long) {
         if (afterMs <= 0) return
         gaveUpAfter[key] = afterMs
@@ -36,7 +36,7 @@ class ClientHolds(private val file: File? = null) {
     }
 
     companion object {
-        /** 还没见过一个客户端放弃时攥多久:比常见客户端(30 秒起)的上限短,又够前台说完一句。 */
+        /** How long to hold when no client has been seen giving up yet: shorter than common clients' limits (30s and up), yet long enough for the front desk to finish a sentence. */
         const val START_MS = 20_000L
     }
 }

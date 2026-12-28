@@ -3,25 +3,25 @@ package com.wangzan101.mika.core.workspace
 import com.wangzan101.mika.core.model.takeWhole
 
 /**
- * 文件名的清洗、截短、重名加序号、补扩展名:别人给的名字(网页、渠道、分享进来的文件、模型)落成文件前都走这里。
- * 各处只说自己的上限和兜底名,规则只有这一套。
+ * Filename cleaning, truncation, numbering on duplicates and adding extensions: every name from outside (web pages, channels, shared files, models) goes through here before becoming a file.
+ * Each caller only states its own limit and fallback name; there is only this one set of rules.
  */
 object FileNames {
-    /** 文件名上限 255 字节(UTF-8);平时截到 240,留出加「 (n)」序号的余地。 */
+    /** Filename limit is 255 bytes (UTF-8); normally truncated to 240, leaving room for a " (n)" sequence number. */
     const val MAX_BYTES = 240
     const val FS_MAX_BYTES = 255
 
-    /** 名字里带路径分隔符时:[Drop] 去掉分隔符、各段连在一起;[LastSegment] 只留最后一段(名字本来就可能是一条路径,如下载)。 */
+    /** When a name contains path separators: [Drop] removes separators and joins the segments; [LastSegment] keeps only the last segment (a name may already be a path, e.g. a download). */
     enum class Separators { Drop, LastSegment }
 
-    /** 系统公共目录(FAT 规则)不认的字符。 */
+    /** Characters the system public directories (FAT rules) do not accept. */
     private const val RESERVED = ":*?\"<>|"
     private const val MAX_EXT_BYTES = 32
 
     /**
-     * 清洗成单个文件名:去掉路径分隔符、控制字符与格式字符(改写方向、零宽等,见 [SandboxPaths.hiddenChar]),
-     * 去掉首尾空白和首尾的点,中文、空格照留;[reserved] 为 true 时把 `:*?"<>|` 换成下划线(要进系统公共目录的名字)。
-     * 什么都不剩时用 [fallback]。长度另由 [fit] 管。
+     * Clean into a single filename: strip path separators, control characters and format characters (bidi overrides, zero-width, etc., see [SandboxPaths.hiddenChar]),
+     * strip leading/trailing whitespace and dots, keeping Chinese and spaces; when [reserved] is true, replace `:*?"<>|` with underscores (names going into system public directories).
+     * Use [fallback] when nothing is left. Length is handled separately by [fit].
      */
     fun clean(raw: String, fallback: String, separators: Separators = Separators.Drop, reserved: Boolean = false): String {
         val text = if (separators == Separators.LastSegment) raw.substringAfterLast('/').substringAfterLast('\\') else raw
@@ -37,8 +37,8 @@ object FileNames {
     }
 
     /**
-     * 按 UTF-8 字节数(和可选的字数,按码点算)截短,保留扩展名(扩展名本身太长时不保留),不劈开字符。
-     * [suffix] 接在扩展名之前(重名序号),给了就一定带上。
+     * Truncate by UTF-8 byte count (and optional character count, by code point), keeping the extension (dropped if the extension itself is too long), never splitting a character.
+     * [suffix] goes before the extension (duplicate sequence number); if given, it is always included.
      */
     fun fit(name: String, maxBytes: Int = MAX_BYTES, maxChars: Int = Int.MAX_VALUE, suffix: String = ""): String {
         if (suffix.isEmpty() && bytes(name) <= maxBytes && chars(name) <= maxChars) return name
@@ -50,19 +50,19 @@ object FileNames {
         val base = if (keepExt) name.substring(0, dot) else name
         val roomBytes = (maxBytes - bytes(tail)).coerceAtLeast(0)
         val roomChars = (if (maxChars == Int.MAX_VALUE) Int.MAX_VALUE else maxChars - chars(tail)).coerceAtLeast(0)
-        // 一个 UTF-16 单元至少 1 字节、一个码点至多 2 个单元:先一刀截到上界,再一格一格退到放得下
+        // A UTF-16 unit is at least 1 byte and a code point at most 2 units: cut to the upper bound first, then step back one unit at a time until it fits
         var cut = base.takeWhole(minOf(base.length.toLong(), roomBytes.toLong(), roomChars * 2L).toInt())
         while (cut.isNotEmpty() && (bytes(cut) > roomBytes || chars(cut) > roomChars)) cut = cut.takeWhole(cut.length - 1)
-        // takeWhole 在只剩一个单元时不退格:剩下的半个代理去掉
+        // takeWhole does not step back when only one unit remains: drop the leftover lone surrogate
         if (cut.isNotEmpty() && cut.last().isHighSurrogate()) cut = cut.dropLast(1)
         return (if (suffix.isEmpty()) cut else cut.trimEnd()) + tail
     }
 
-    /** 「a.csv」→「a (2).csv」,没有扩展名的直接加在后面;[n] 不大于 1 时原样返回。加了序号也不超过 [maxBytes]。 */
+    /** "a.csv" -> "a (2).csv"; names without an extension get it appended; returns as-is when [n] is not greater than 1. Stays within [maxBytes] even with the number. */
     fun numbered(name: String, n: Int, maxBytes: Int = FS_MAX_BYTES, maxChars: Int = Int.MAX_VALUE): String =
         if (n <= 1) name else fit(name, maxBytes, maxChars, suffix = " ($n)")
 
-    /** [name] 被占([taken])时依次试「name (2).ext」「name (3).ext」……,返回第一个没被占的。 */
+    /** When [name] is taken ([taken]), tries "name (2).ext", "name (3).ext", ... in order and returns the first free one. */
     fun unique(name: String, maxBytes: Int = FS_MAX_BYTES, maxChars: Int = Int.MAX_VALUE, taken: (String) -> Boolean): String {
         var n = 1
         while (true) {
@@ -72,7 +72,7 @@ object FileNames {
         }
     }
 
-    /** 名字里没有「.」时接上扩展名 [ext];已有扩展名或 [ext] 为空时原样返回。 */
+    /** Appends extension [ext] when the name has no '.'; returns as-is if it already has an extension or [ext] is empty. */
     fun withExtension(name: String, ext: String?): String = if ('.' in name || ext.isNullOrBlank()) name else "$name.$ext"
 
     private fun bytes(t: String) = t.toByteArray(Charsets.UTF_8).size

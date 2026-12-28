@@ -57,7 +57,7 @@ class NoticeFeedDispatcher(
     private val port: LocalMiniAppPort,
     private val extract: suspend (String) -> String?,
     private val scope: CoroutineScope,
-    /** Mika's own package name: notifications sent by yourself are not counted.*/
+    /** Claire's own package name: notifications sent by yourself are not counted.*/
     private val ownPackage: String? = null,
     private val log: (String) -> Unit = {},
     private val matchBudgetMs: Long = MATCH_BUDGET_MS,
@@ -129,7 +129,7 @@ class NoticeFeedDispatcher(
                 if (result is ActionResult.Rejected) log("notice feed ${feed.id} of $id rejected: ${result.code}")
             }
         }
-        // 没有一条数据来源命中的不记，免得占位
+        // Don't record when no data source matched, to avoid placeholders
         if (hit) remember(mark)
     }
 
@@ -237,7 +237,7 @@ class NoticeFeedDispatcher(
 
         /**
    * The one in the process. It is built without reading the disk (the structure of the mini-application runtime is just to lay out the objects). Reading the registration, list, and query model are all done in the background.。
-         * 总开关关着、没有开着的通知类数据来源时 [apps] 给空（设计稿：关掉时通知分发不写）；
+         * When the master switch is off or no notification-type data source is enabled, [apps] is empty (design: no notification dispatch writes when off);
    * Only small applications with open data sources are listed, and others are not read clearly.。
          */
         fun get(context: Context): NoticeFeedDispatcher = instance ?: synchronized(this) {

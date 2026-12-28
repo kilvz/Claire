@@ -115,8 +115,8 @@ internal interface AgentTool : ToolInfo {
     /** Does not touch the UI itself; the actions inside come back one at a time through the execution entry point (page scripts): skips the lock-screen gate and cannot be a read-only call. */
     val composite: Boolean get() = false
     /**
-     * 里面的动作各自经执行入口、各有时限(页面脚本、do_each、沙箱命令),或者里面是另一个完整的任务循环(子代理):
-     * 外层不再套单步动作总时限([com.wangzan101.mika.core.action.OriginPolicy.actionCapMs]),否则正常的长容器会被掐断。
+     * The actions inside each go through the execution entry point with their own time limits (page scripts, do_each, sandbox commands), or contain another full task loop (sub-agent):
+     * the outer layer does not apply the single-step action total time limit ([com.wangzan101.mika.core.action.OriginPolicy.actionCapMs]), otherwise normal long containers would be cut off.
      */
     val boundedInside: Boolean get() = composite
     /**

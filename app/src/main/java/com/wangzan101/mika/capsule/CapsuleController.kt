@@ -58,7 +58,7 @@ import kotlinx.coroutines.launch
 
 /**
  *The wiring of the suspended capsule: the status of each task ([TaskCenterState.runs] and the status of each [TaskRun], takeover phase, activity), start off、
- * Whether the Mika interface is in the foreground ([AppForeground]), whether the screen is on ([DeviceStateWatcher]), and whether the accessibility service is present is handed over to [CapsuleModel],
+ * Whether the Claire interface is in the foreground ([AppForeground]), whether the screen is on ([DeviceStateWatcher]), and whether the accessibility service is present is handed over to [CapsuleModel],
  * Click its results to add, move or remove the overlay window via [com.wangzan101.mika.cap.phone.a11y.OverlayHost].
  *Click one or the capsule will immediately expand a fan-shaped entrance along the edge where it stops (see [openArc], [ArcOverlay]: a floating layer window, covering only the fan-shaped piece; click the capsule again, click outside the button in the fan-shaped area or close it outside,
  *When the fan is open, keep one out of the way); when it is urgent and the App has been handed over to you, expand the card directly ([CapsuleLauncher.opensArc]); when the fan is open, close it when it becomes an emergency.。
@@ -79,7 +79,7 @@ import kotlinx.coroutines.launch
  *Expand, only **drag it out from the semicircle** and it will be in place directly from the first frame. Hand。
  *Center the card left and right (conversation cards have a fixed height, task cards are as high as the content, or at most the same height), drag up and down according to the title bar, and record the ratio of the upper part. When changing cards, the upper part will not change. move;
  * Conversation cards are read from [ConversationStore] (the same as the conversation page)),
- * 操作过的 App 从那一轮的运行记录([RunRecordStore])里读。
+ * Apps that were operated are read from that turn's run records ([RunRecordStore]).
  *When the floating layer cannot be drawn (the service has just been disconnected and the system refuses to allow it), the service instance will not be retried, the capsule will not appear, and the notification will remain the same. All in the main line。
  */
 class CapsuleController(
@@ -135,7 +135,7 @@ class CapsuleController(
    * Put it away ([resetCard]), start talking inside ([startIn], then the card will follow [follow] to see the answer), clear when the capsule becomes urgent。
      */
     internal var pinned: CardView.Chat? = null
-    /** 卡片里此刻是常用任务的小列表(扇形里点了「常用任务」,见 [SavedCard]);替掉卡片内容。 */
+    /** The card currently shows the small list of saved tasks ("Saved tasks" was tapped in the fan, see [SavedCard]); replaces the card content. */
     /** Pin the mini applications (number → name) in the four grids, read in the background ([refreshMiniApps]); if it has not been read yet, it is null, leave that grid as it is, and use "mini Apps" to find out.*/
     internal var miniAppNames: Map<String, String>? = null
     internal var savedList by mutableStateOf(false)
@@ -268,7 +268,7 @@ class CapsuleController(
                 // The number of items the proactive capability judged worth a notice and that are unseen (only the count is needed)
                 com.wangzan101.mika.proactive.NoticeHintList.unseenCount(context),
             ) { s, _, kept, notices -> s.copy(kept = kept, notices = notices) }
-                // Which conversation does the user have open in Mika: If the conversation that the user has completed is open, the result will be seen.
+                // Which conversation does the user have open in Claire: If the conversation that the user has completed is open, the result will be seen.
                 .combine(ConversationStore.shared(context).current) { s, current -> s.copy(viewing = (current as? CurrentChat.Open)?.id) }
                 .collect(::render)
         }
@@ -317,7 +317,7 @@ class CapsuleController(
         })
     }
 
-    /** 导入备份后关闭 Mika:马上拆掉浮层,不等进程结束([com.wangzan101.mika.MikaRestart])。 */
+    /** Close Claire after importing a backup: tear down the overlay immediately without waiting for the process to end ([com.wangzan101.mika.MikaRestart]). */
     fun stopNow() {
         hide(clearLastLook = true)
     }
@@ -340,7 +340,7 @@ class CapsuleController(
         val cardScale: CapsuleCardScale = CapsuleCardScale.DEFAULT,
         val hideAtEdge: Boolean = false,
         val fullscreen: Boolean = false,
-        /** The user's currently open conversation in Mika (see [CapsuleInputs.viewing]).*/
+        /** The user's currently open conversation in Claire (see [CapsuleInputs.viewing]).*/
         val viewing: String? = null,
     )
 

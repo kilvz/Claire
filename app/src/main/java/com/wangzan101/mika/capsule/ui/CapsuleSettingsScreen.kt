@@ -102,7 +102,7 @@ fun CapsuleScreen(
                 )
             }
         }
-        // 胶囊关着时,样式和行为的设置都收起来,只留「不用胶囊也能叫出 Mika」
+        // When the capsule is off, collapse style and behavior settings, leaving only "Call Claire without the capsule"
         if (mode != CapsuleMode.Off) {
             GroupCard {
                 ListRow(MikaIcons.More, stringResource(R.string.capsule_entries_title), first = true, onClick = onOpenEntries,
@@ -148,7 +148,7 @@ fun CapsuleScreen(
     }
 }
 
-/** 四档的滑块:名字和当前值在同一行,滑块在下面。 */
+/** Four-step slider: name and current value on the same row, slider below. */
 @Composable
 private fun StepSlider(title: String, value: String, index: Int, onStep: (Int) -> Unit, modifier: Modifier, tag: String) {
     val c = MikaTheme.colors

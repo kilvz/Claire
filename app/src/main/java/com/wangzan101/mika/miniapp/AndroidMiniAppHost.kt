@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 小应用端口要 App 办的事（设计稿 §7.5）：ask_mika 派进小应用绑定的对话
+ * Things the mini app port asks the App to do (design doc §7.5): ask_mika dispatches into the conversation bound to the mini app
  *(If it has not been tied, open a new one and bind it); ai adjusts the lightweight model (the main model is not configured); the script runs in the sandbox workspace `miniapp-<id>` dedicated to small applications, limited to 60 seconds。
  */
 class AndroidMiniAppHost(context: Context) : MiniAppHost {

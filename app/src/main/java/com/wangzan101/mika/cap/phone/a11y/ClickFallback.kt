@@ -23,7 +23,7 @@ internal object ClickFallback {
     const val MAX_HEIGHT_SHARE = 0.50
     private const val MAX_BUTTON_LABEL_LEN = 24
 
-    /** 各语言的确认、完成、同意(词库 [UiWords]),整个名字相等才算。 */
+    /** Confirm, done, agree in each language (word list [UiWords]); only counts when the whole name matches. */
     private val CONFIRM_WORDS =
         UiWords.compact(UiWords.of(UiWord.CONFIRM) + UiWords.of(UiWord.DONE) + UiWords.of(UiWord.AGREE)).toSet()
     private val OUTWARD_ID_WORDS = setOf(
@@ -38,15 +38,15 @@ internal object ClickFallback {
      */
     private val STATEFUL_CJK = UiWords.of(UiWord.TOGGLE, "zh").toSet()
     private val STATEFUL_EN = UiWords.of(UiWord.TOGGLE, "en").toSet()
-    /** 其余语言的开关词:整个名字相等,或以它开头、后面不接着字母(「좋아요 12」)。 */
+    /** Toggle words in other languages: whole name equal, or starts with it and not followed by a letter ("좋아요 12"). */
     private val STATEFUL_BEYOND = UiWords.beyond(UiWord.TOGGLE)
     private val ID_SPLIT = Regex("(?=[A-Z])|[/_\\-.:]+")
 
-    /** 点落在输入法窗口 [ime]([l, t, r, b] 像素,没有输入法为 null)里:触摸会打到键盘的键上。 */
+    /** The tap falls inside the IME window [ime] ([l, t, r, b] pixels, null when no IME): the touch would hit a keyboard key. */
     fun underKeyboard(ime: List<Int>?, x: Int, y: Int): Boolean =
         ime != null && x >= ime[0] && x < ime[2] && y >= ime[1] && y < ime[3]
 
-    /** 控件的框 [box] 去掉输入法 [ime] 盖住的部分,留最大的一块;整个被盖住时为 null。都是 [l, t, r, b] 像素。 */
+    /** The control's box [box] minus the part covered by the IME [ime], keeping the largest piece; null when fully covered. All in [l, t, r, b] pixels. */
     fun clearOfKeyboard(ime: List<Int>?, box: List<Int>): List<Int>? {
         val (l, t, r, b) = box
         if (ime == null || l >= ime[2] || ime[0] >= r || t >= ime[3] || ime[1] >= b) return box
@@ -55,7 +55,7 @@ internal object ClickFallback {
             .maxByOrNull { (it[2] - it[0]).toLong() * (it[3] - it[1]) }
     }
 
-    /** 包含一点的可点候选:[item] 调用方对象,[left]/[top]/[right]/[bottom] 为裁剪到屏幕内的像素边界。 */
+    /** A tappable candidate containing a point: [item] is the caller's object, [left]/[top]/[right]/[bottom] are pixel bounds clipped to the screen. */
     data class Candidate<T>(
         val item: T,
         val left: Int,
@@ -91,7 +91,7 @@ internal object ClickFallback {
         val trimmed = label?.trim().orEmpty()
         val short = trimmed.isNotEmpty() && trimmed.length <= MAX_BUTTON_LABEL_LEN
         if ((short || (clickable && trimmed.isNotEmpty())) && IrreversibleDetector.matchName(trimmed) != null) return true
-        // 确认词、英文开关词整串比,中文开关词按包含比(「点赞(12)」),其余语言的开关词按开头比;长段正文里容易出现,都只查短的
+        // Confirm words and English toggle words compare the whole string, Chinese toggle words compare by containment ("Like (12)"), other languages' toggle words compare by prefix; these show up in long body text, so only check short labels
         if (short) {
             val folded = UiText.fold(trimmed)
             val norm = folded.filterNot(Char::isWhitespace).trimEnd { !it.isLetterOrDigit() }

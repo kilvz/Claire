@@ -85,7 +85,7 @@ class ScreenTextLinksTest {
         val lines = screenText(s).lines()
         // 元素文字在前,链接目标排在最后(放不下时先截它们),同一目标只记一次
         assertEquals(listOf("狐主任唠幕后 40.7万", "下一页", "热门"), lines.subList(2, 5))
-        assertEquals(listOf("链接目标:https://www.bilibili.com/video/BV1bWst6oEsM/", "链接目标:/p/2"), lines.drop(5))
+        assertEquals(listOf("Link target:https://www.bilibili.com/video/BV1bWst6oEsM/", "Link target:/p/2"), lines.drop(5))
         // 回答里从链接目标读到的视频号有据可查
         assertTrue(com.wangzan101.mika.core.eval.Checks.grounded("视频号 BV1bWst6oEsM,播放 40.7万", listOf(screenText(s)), 2))
     }

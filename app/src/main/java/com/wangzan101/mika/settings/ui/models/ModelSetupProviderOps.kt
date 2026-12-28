@@ -156,7 +156,7 @@ fun ModelSetupViewModel.removeProviderKey(providerId: String, keyToRemove: Strin
     }
 }
 
-/** 让这家被上游拒绝过的 Key 重新参与轮换:不马上发请求,轮到它们时再试;池里的状态变了,界面跟着更新。 */
+/** Let keys of this provider that were rejected upstream rejoin rotation: no request is sent right away, they are tried when their turn comes; the pool state changes and the UI updates accordingly. */
 fun ModelSetupViewModel.reactivateProviderKeys(providerId: String) {
     store.reactivateProviderKeys(providerId)
     sync()

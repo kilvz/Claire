@@ -50,7 +50,7 @@ import com.wangzan101.mika.ui.theme.MikaType
 internal fun hasModelContextControl(ui: ModelSetupUi, role: ModelRole): Boolean =
     (ui.roles[role] is RoleChoice.Model || ui.roles[role] is RoleChoice.Group) && ui.configFor(role) != null
 
-/** 高级设置里某个用途的「上下文与压缩」一行,点开是同一个对话框。 */
+/** The "Context & compression" row for a purpose in advanced settings; tapping it opens the same dialog. */
 @Composable
 internal fun ModelContextRow(ui: ModelSetupUi, role: ModelRole, first: Boolean, onSave: (String, ModelContextSettings) -> Boolean) {
     // Both a concrete model and a group can be configured; for a group the first member is used, and per-member settings live on the group edit page

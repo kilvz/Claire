@@ -42,14 +42,14 @@ import kotlinx.coroutines.withContext
 
 // Run assembly: the Agent loop and takeover
 /**
- * 每一步动作前的关卡(主任务和它派的子任务共用):助手断开、被挪走、锁屏周期只在这一步用的是手机时才查。
- * [surface] 是这一步所在的屏(主任务、子任务各看自己的分发器)。
+ * Gate before each step's action (shared by the main task and the sub-tasks it spawns): assistant disconnected, moved away, and lock-screen cycle are only checked when this step uses the phone.
+ * [surface] is the screen this step is on (the main task and sub-tasks each look at their own dispatcher).
  */
 internal fun TaskRun.stepGate(ph: RunPhone, taskGate: TaskGate, surface: () -> String?): suspend ((com.wangzan101.mika.core.agent.TaskState?) -> Unit) -> Unit = { w ->
-    // 记下任务要动屏幕了:之后 Mika 屏上冒出来的 App 才算任务打开的(见 AndroidScreen.openedByUser)
+    // Record that the task is about to touch the screen: only apps that appear on the Claire screen afterwards count as opened by the task (see AndroidScreen.openedByUser)
     phone?.screen?.agentActAt = android.os.SystemClock.uptimeMillis()
     if (ph.phoneScreen.acquired && surface() != WEB) phone?.screen?.let { phoneRuntime.awaitUserPick(it, taskGate, w) }
-    // 等关卡期间发生过锁屏周期:按旧屏幕准备好的动作作废,执行入口换成说明结果喂回模型
+    // A lock-screen cycle happened while waiting at the gate: actions prepared for the old screen are voided, and the execution entry is replaced with an explanation of the result fed back to the model
     if (taskGate.pass({ ph.phoneScreen.acquired && surface() != WEB }, w))
         throw com.wangzan101.mika.core.safety.gate.ScreenRecoveryRequired()
 }
@@ -91,7 +91,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         }
     } else null
 
-    // 主模型的备援来自开局那一份快照；运行中改设置只影响下一次任务。
+    // The main model's fallbacks come from the snapshot taken at start; changing settings mid-run only affects the next task.
     val chainModels = m.mainFallbacks
     val agent = AgentLoop(
         model, tools,
@@ -99,7 +99,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         promptTransform = { promptHook.transform(it) },
         gate = stepGate(ph, taskGate) { dispatcher?.surface }, knowledge = knowledge, screenMaps = memoryRuntime.screenMaps(), sink = sink, trace = trace, installedApps = { apps },
         appKinds = com.wangzan101.mika.cap.phone.SystemAppKinds(service),
-        // 选渠道用的事实:装了哪些 App、在 Mika 里登录过哪些网站、有没有内置浏览器(不是主人在说话时不给)
+        // Facts used to pick a channel: which apps are installed, which websites are logged in inside Claire, whether there is a built-in browser (not given when the owner isn't speaking)
         channelFacts = if (guest) null else suspend {
             val registry = WebSites.registry(service)
             ChannelFacts(
@@ -111,7 +111,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         },
         maxSteps = env.evalHooks.maxSteps ?: runSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
         inputTimeoutMs = TaskService.INPUT_TIMEOUT_MS,
-        // 询问 / 自主:询问时付款、打电话、卸载清空先问(确认关卡和 request_confirmation);自主时这些也不问。
+        // Ask / autonomous: in ask mode, payment, calls, uninstall and clearing ask first (confirmation gate and request_confirmation); in autonomous mode these don't ask either.
         // Switching from ask to autonomous mid-run stops asking from the next step; when it started autonomous, switching to ask applies to the next task
         confirmations = t.runApproval.gate(),
         approvals = t.runApproval,
@@ -127,10 +127,10 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         confirmTimeoutMs = TaskService.CONFIRM_TIMEOUT_MS,
         selfPackage = service.packageName,
         flags = speed,
-        // 只在轻量模型能调工具且与主模型不是同一份配置或同一个模型组时生效
+        // Only takes effect when the light model can call tools and is not the same config or the same model group as the main model
         modelFallbacks = chainModels,
         router = routedLight?.let { ModelRouter(model, it, fallbacks = lightFallbacks) },
-        // 规划任务阶段用轻量模型(阶段只给手机上的 UI 任务),没配用主模型
+        // Task stage planning uses the light model (stages are only for UI tasks on the phone); falls back to the main model when not configured
         stagePlanner = light,
         // Route selection is an auxiliary judgement: use the light model, or the main model when none is configured
         routes = RouteMatcher(light ?: model, routeStore, knowledge, decision) { detail ->
@@ -143,14 +143,14 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         streamReplies = true,
         stages = chipStages.takeIf { Build.VERSION.SDK_INT >= 36 && provenance.origin == RunOrigin.Ui },
         userScreens = userScreens,
-        // 同一网站、App 里连着联系别人、提交:只在用户选了慢一些的操作节奏的地方隔一段随机的时间,「快」不另等
+        // Same website, contacting others repeatedly in an app, submitting: only where the user chose a slower operation pace, wait a random interval; "fast" doesn't wait extra
         outwardPacing = ph.pace.outwardPacing(),
         personaLabel = personaLabel,
     )
     loop = agent
     liveFeed = agent.events.subscribe(liveEvents)
     mcpExternalId?.let { mcpEvents = (service.application as MikaApp).remoteTasks.attach(it, agent.events) }
-    // 收尾和学习都是主循环之外的一次性调用:带上各自的备援链和重试
+    // Wrap-up and learning are one-off calls outside the main loop: each carries its own fallback chain and retries
     kit = LearnKit(switches, memory, utterances, tools, agent, catalog, knowledge,
         RetryingChatModel(listOf(model) + m.mainFallbacks), light?.let { RetryingChatModel(listOf(it) + lightFallbacks) },
         runRecords, priorTurns)
@@ -265,15 +265,15 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
 }
 
 /**
- * 向机主提问(拨号、重置清空的同意)发到哪:渠道任务问那段对话;定时任务问建计划的那段对话,没有就问机主绑定的渠道
- * (最近用过的那个);都没有、或是手机上的任务时为 null(在手机上问,定时任务这时问不到人)。
+ * Where questions to the owner (dialing, consent to reset/clear) are sent: channel tasks ask that conversation; scheduled tasks ask the conversation where the plan was created, and if none, ask the owner's bound channel
+ * (the most recently used one); null if neither exists, or for on-phone tasks (ask on the phone; a scheduled task can't reach anyone at this time).
  */
 internal fun TaskRun.askPeer(): com.wangzan101.mika.core.run.ChannelPeer? = channelPeer ?: if (provenance.origin == RunOrigin.Trigger) {
     val app = service.application as MikaApp
     runCatching { app.channels.ownerTargets(com.wangzan101.mika.channel.ChannelActivity.lastActive(app)).firstOrNull() }.getOrNull()
 } else null
 
-/** 网页接管界面的按钮 → 任务服务的动作,带着这次等待的编号和任务编号(多个任务同时跑时只作用于这一个)。 */
+/** Web takeover UI buttons → task service actions, carrying this wait's key and the task key (when multiple tasks run at once, only affects this one). */
 private fun webTakeoverActions(context: Context, waitKey: Int, runKey: String?): (WebHandover.Action) -> Unit = { action ->
     when (action) {
         WebHandover.Action.HandBack -> TaskService.handBack(context, waitKey, runKey)

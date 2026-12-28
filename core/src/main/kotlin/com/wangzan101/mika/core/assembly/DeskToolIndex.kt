@@ -33,9 +33,9 @@ object DeskToolIndex {
      *Ability id See the constants of each ability (mobile phone, web page, sandbox...), the core's own tools do not have ability id (null)。
      */
     private val LABELS: Map<String?, String> = mapOf(
-        null to "General (task basics: questions, memory, knowledge, web search, scheduling, Mika itself)",
+        null to "General (task basics: questions, memory, knowledge, web search, scheduling, Claire itself)",
         "phone" to "Phone (apps on the phone's virtual display)",
-        "web" to "Web (Mika's built-in browser)",
+        "web" to "Web (Claire's built-in browser)",
         "sandbox" to "Linux sandbox (shell, files, scripts)",
         "audio" to "Audio (speech and sound files)",
         "transcribe" to "Transcription",

@@ -23,7 +23,7 @@
     <string name="gate_finish_unknown">O app que acabou de abrir precisa de você na tela. Toque em Continuar quando terminar</string>
     <string name="gate_moved_away">Você abriu este app. Toque em Continuar quando terminar</string>
     <string name="gate_moved_away_gave_up">Você abriu este app. Ninguém tocou em Continuar por %1$d minutos, então a tarefa foi interrompida.</string>
-    <string name="gate_move_back_failed">Não foi possível devolver o app para a tela do Mika. Toque em Continuar para tentar de novo</string>
+    <string name="gate_move_back_failed">Não foi possível devolver o app para a tela do Claire. Toque em Continuar para tentar de novo</string>
     <string name="gate_shell_down">O controle do celular desconectou. Toque em Continuar quando ele reconectar (ou corrija em Configurações)</string>
     <plurals name="queue_ahead">
         <item quantity="one">Na fila: %1$d tarefa à frente</item>
@@ -40,7 +40,7 @@
     <string name="task_no_a11y">O serviço de acessibilidade do Claire está desativado. Ative o Claire em Acessibilidade nas configurações do sistema.</string>
     <string name="task_a11y_not_running">O serviço de acessibilidade do Claire está ativado, mas o Android ainda não se conectou a ele. Desative o Claire e ative-o novamente em Acessibilidade nas configurações do sistema. Se o Android impedir isso, permita primeiro as configurações restritas nas informações do Claire.</string>
     <string name="task_error">Erro na tarefa: %1$s</string>
-    <string name="task_app_blocked">“%1$s” está desativado, então o Mika não pode lê-lo nem operá-lo. Permita-o em Configurações › Controle do celular › Acesso a apps e tente de novo.</string>
+    <string name="task_app_blocked">“%1$s” está desativado, então o Claire não pode lê-lo nem operá-lo. Permita-o em Configurações › Controle do celular › Acesso a apps e tente de novo.</string>
     <string name="task_app_this_app">Este app</string>
     <string name="task_app_protected">Esta tela precisa que você mesmo cuide dela; o Claire não pode automatizá-la.</string>
     <string name="task_app_unverified">Não foi possível confirmar qual app está na frente, então nada mais foi feito. Tente de novo ou abra primeiro o app desejado.</string>
@@ -65,7 +65,7 @@
     <string name="task_running">Em execução</string>
     <string name="chip_thinking">Pensando</string>
     <string name="chip_take_over">Assuma o controle</string>
-    <string name="channel_task_accepted">Mika está pensando…</string>
+    <string name="channel_task_accepted">Claire está pensando…</string>
     <string name="task_step_note">Passo %1$d: %2$s</string>
     <string name="task_wait_unlock">Aguardando desbloqueio</string>
     <string name="task_wait_unlock_body">Continuará assim que você desbloquear o celular</string>
@@ -86,5 +86,5 @@
     <string name="task_video_submitted">Tarefa de vídeo enviada</string>
     <string name="task_video_queued">Tarefa de vídeo na fila</string>
     <string name="task_video_running">Gerando vídeo…</string>
-    <string name="skill_learned_trial">O Mika aprendeu uma habilidade, agora em teste: %1$s</string>
+    <string name="skill_learned_trial">O Claire aprendeu uma habilidade, agora em teste: %1$s</string>
 </resources>

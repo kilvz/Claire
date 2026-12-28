@@ -123,8 +123,8 @@ private val StepSetSaver = Saver<Set<SetupStep>, String>(
 
 /**
  *"Set up mobile phone operations" guide page: Connect to real-time status. Pressing the system switch at each step will automatically check the box. If it cannot be read or cannot be read on time, the user clicks "I have already opened it, next step";
- *Click on a previous step in the list to go back and redo it. Start looking for the pairing window when you stop at the pairing step: if accessibility is turned on, Mika will read the pairing code by herself, otherwise a notification with an input box will be sent.。
- *For Android 11 or above, when Mika recognizes the settings page of this phone, there is an additional layer of automatic assistance: move to the first step without any obstacles. After opening, Mika will click on the developer options for the user.、
+ *Click on a previous step in the list to go back and redo it. Start looking for the pairing window when you stop at the pairing step: if accessibility is turned on, Claire will read the pairing code by herself, otherwise a notification with an input box will be sent.。
+ *For Android 11 or above, when Claire recognizes the settings page of this phone, there is an additional layer of automatic assistance: move to the first step without any obstacles. After opening, Claire will click on the developer options for the user.、
  *USB debugging and pairing window. The manual button is always there; if the automatic operation fails halfway, just return to the original manual step and say something. [repair] comes in from the "repairing" of the settings page。
  */
 @Composable
@@ -149,9 +149,9 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
     var accessibilityFirst by rememberSaveable { mutableStateOf(false) }
     //The automatic operation failed: this time the rest of the boot is done manually.
     var assistFailed by rememberSaveable { mutableStateOf(false) }
-    // 用户自己选了手动设置(「⋯」里,或自动设置时点「停下」)
+    // The user chose manual setup themselves (in "⋯", or by tapping "Stop" during auto setup)
     var manualChosen by rememberSaveable { mutableStateOf(false) }
-    // Mika 正在系统设置里替用户点
+    // Claire is tapping through system settings on the user's behalf
     var assisting by remember { mutableStateOf(false) }
 
     var diagnosticsOpen by rememberSaveable { mutableStateOf(false) }
@@ -214,7 +214,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         if (!view.revisiting && assistAvailable) startAssistedSetup(service)
     }
 
-    /** 「开始自动设置」「再试一次自动设置」:无障碍开着就从头接着点,做过的几步会跳过。 */
+    /** "Start auto setup" / "Try auto setup again": if accessibility is on, tap through from the start, skipping steps already done. */
     fun startAssist() {
         val service = ScreenAccessibility.instance.value ?: return
         assistFailed = false
@@ -224,7 +224,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         startAssistedSetup(service)
     }
 
-    /** 改成手动设置:停下正在做的自动操作;还停在无障碍一步时和原来的「跳过」一样往下走。 */
+    /** Switch to manual setup: stop the running auto operation; if still on the accessibility step, continue like the original "Skip". */
     fun chooseManual() {
         navigation?.cancel()
         manualChosen = true
@@ -385,21 +385,21 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
     }
 }
 
-/** 引导页此刻画哪一屏,见 [SetupScreens.pick]。成功和「设置不了」看 [SetupPhase],不在这里。 */
+/** Which screen the onboarding page draws right now, see [SetupScreens.pick]. Success and "can't set up" are in [SetupPhase], not here. */
 enum class SetupScreen {
-    /** 开始:一句话,一个「打开无障碍」。 */
+    /** Start: one sentence, one "Turn on accessibility". */
     Start,
-    /** 无障碍开着,等用户点「开始自动设置」(刚开好无障碍回来,或自动设置中途回到了 Mika)。 */
+    /** Accessibility is on, waiting for the user to tap "Start auto setup" (just came back from enabling accessibility, or auto setup returned to Claire midway). */
     Ready,
-    /** Mika 正在系统设置里替用户点,或正在连接。 */
+    /** Claire is tapping in system settings on the user's behalf, or is connecting. */
     Running,
-    /** 系统里没有无线调试,开发者选项和 USB 调试已经开好:用电脑运行一次启动命令。 */
+    /** No wireless debugging in the system, developer options and USB debugging are already on: run the start command once from a computer. */
     Computer,
-    /** 手动设置:步骤清单。 */
+    /** Manual setup: step checklist. */
     Checklist,
 }
 
-/** 自动设置那一屏的进度:读到的几个开关;[computer] 为真是没有无线调试,最后一项是「用电脑启动」。 */
+/** Progress of the auto setup screen: the switches that were read; [computer] true means no wireless debugging, and the last item is "Start from computer". */
 data class AutoProgress(
     val developerOptions: Boolean = false,
     val usbDebugging: Boolean = false,
@@ -408,13 +408,13 @@ data class AutoProgress(
 )
 
 internal object SetupScreens {
-    /** 还停在这几步时,没有无线调试的手机也先把它们做完,再给电脑命令。 */
+    /** While still on these steps, a phone without wireless debugging finishes them first, then gets the computer command. */
     private val BEFORE_COMPUTER = setOf(SetupStep.Accessibility, SetupStep.DeveloperOptions, SetupStep.UsbDebugging)
 
     /**
-     * 用户只做一件事(打开无障碍),其余由 Mika 自动做;结果是成功、没成功(转手动清单)、没有无线调试(转电脑命令)三种之一。
-     * [auto] 是这台手机能自动设置、用户也没选手动;[assisting] 是 Mika 此刻正在系统设置里点。
-     * 没有无线调试([wirelessMissing])时,不管自动还是手动,前几步做完就换成电脑命令那一屏。
+     * The user does only one thing (turn on accessibility), the rest is done automatically by Claire; the result is one of three: success, not succeeded (go to manual checklist), no wireless debugging (go to computer command).
+     * [auto] means this phone can be set up automatically and the user didn't choose manual; [assisting] means Claire is tapping in system settings right now.
+     * When there is no wireless debugging ([wirelessMissing]), whether auto or manual, once the first steps are done it switches to the computer command screen.
      */
     fun pick(view: SetupView, wirelessMissing: Boolean, auto: Boolean, assisting: Boolean): SetupScreen = when {
         assisting && auto -> SetupScreen.Running
@@ -428,18 +428,18 @@ internal object SetupScreens {
 }
 
 /**
- * 不带状态的引导页,便于测试。[screen] 决定画哪一屏(见 [SetupScreen]):开始、确认、自动设置中、电脑命令是居中的一屏一件事,
- * 底部一个主按钮;[SetupScreen.Checklist] 是手动设置的步骤清单:做完的打勾写「已打开」,当前一步展开,后面的变灰,
- * 当前一步里一个主按钮,其余是浅灰底的次按钮;少见的情况收进「遇到问题?」。
+ * Stateless onboarding page, easy to test. [screen] decides which screen to draw (see [SetupScreen]): start, confirm, auto setup in progress, computer command are centered one-thing-per-screen,
+ * one primary button at the bottom; [SetupScreen.Checklist] is the manual setup step checklist: done ones are checked and say "Turned on", the current step is expanded, later ones are greyed out,
+ * the current step has one primary button, the rest are light-grey secondary buttons; rare cases are tucked into "Having trouble?".
  * Several steps of reading the switch are all [onConfirmStep]; the completed steps have arrows that can be clicked, [onRevisit] to go back and redo, and passing null means returning to the original step.
  *When [onboarding] is true, it is the last step of getting started for the first time, and there will be an extra row of pagination points at the bottom. [onSubmit] The received code has been verified to be a 6-digit number。
  *When the pairing step notification cannot be sent ([SetupView.needsNotifications]), the first notification is the main button: [onAllowNotifications] or [onOpenPairingChannel]。
- * 顶栏「…」里是「手动设置」([onManual],自动设置时才有)和「复制诊断信息」([onDiagnostics]);失败时出错的那一步里也有诊断。
- * 除了成功,哪个阶段都能离开(「稍后再说」或返回):不把用户困在这一页。
+ * The top bar "…" holds "Manual setup" ([onManual], only during auto setup) and "Copy diagnostics" ([onDiagnostics]); on failure the failing step also has diagnostics.
+ * Except for success, every phase can be left ("Later" or back): don't trap the user on this page.
  *When [scanning] is true, the connection step indicates that the machine is looking for a port; when it cannot be connected, [onConnectPort] receives the wireless debugging port filled in by the user (verified 1–65535)。
- * [usbCommand] 不为空时才有「改用电脑启动」:清单里只在无线调试一步有一条「找不到无线调试?」([onAskUsb]);
- * [SetupView.usbFallback] 为真时,在当前这一步里给命令和复制按钮([onCopyUsbCommand])。
- * [onRetryAssist] 不为空时,清单底部有「再试一次自动设置」。
+ * "Start from computer instead" only exists when [usbCommand] is non-null: in the checklist only the wireless debugging step has a "Can't find wireless debugging?" ([onAskUsb]);
+ * When [SetupView.usbFallback] is true, the current step shows the command and a copy button ([onCopyUsbCommand]).
+ * When [onRetryAssist] is non-null, the bottom of the checklist has "Try auto setup again".
  *[SetupPhase.Unavailable] When this environment is set up, the mobile phone operation cannot be set up: there is only an instruction card and "Got it", and no steps are listed.。
  */
 @Composable
@@ -479,7 +479,7 @@ fun PhoneSetupContent(
     fun revisitable(step: SetupStep) = canRevisit && step != view.current && step in PhoneSetupFlow.REVISITABLE &&
         view.marks.getValue(step) in setOf(StepMark.Done, StepMark.Skipped, StepMark.Failed)
     var moreOpen by remember { mutableStateOf(false) }
-    // 成功、设置不了时不分屏;电脑命令那一屏要有命令才画得出来
+    // No screen split on success or unavailable; the computer command screen can only be drawn when there is a command
     val shown = when {
         view.phase == SetupPhase.Success || view.phase == SetupPhase.Unavailable -> null
         screen == SetupScreen.Computer && usbCommand == null -> SetupScreen.Checklist
@@ -584,7 +584,7 @@ fun PhoneSetupContent(
                         view.phase == SetupPhase.Unavailable -> MikaButton(stringResource(R.string.ok_got_it), onClose, Modifier.fillMaxWidth().testTag("setup-got-it"))
                         shown == SetupScreen.Start -> {
                             MikaButton(stringResource(R.string.phone_hero_action), { onStepAction(SetupStep.Accessibility) }, Modifier.fillMaxWidth().testTag("setup-action"))
-                            // 没从应用商店装的 App,系统可能不让打开无障碍:先去应用信息里允许受限制的设置
+                            // Apps not installed from an app store may be blocked from enabling accessibility: first allow restricted settings in app info
                             if (view.showAppInfo) MikaButton(
                                 PhoneSetupCopy.APP_INFO, onAppInfo, Modifier.padding(top = 10.dp).fillMaxWidth().testTag("setup-app-info"), kind = ButtonKind.Tonal,
                             )
@@ -622,7 +622,7 @@ fun PhoneSetupContent(
     }
 }
 
-/** 一屏一件事时,内容在中间;放不下时能滚动。 */
+/** One thing per screen: content is centered; scrolls when it doesn't fit. */
 @Composable
 private fun Centered(modifier: Modifier, content: @Composable () -> Unit) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -630,7 +630,7 @@ private fun Centered(modifier: Modifier, content: @Composable () -> Unit) {
     }
 }
 
-/** 中间的大图、大标题和一句灰字。 */
+/** Big art, big title and one gray line in the center. */
 @Composable
 private fun Hero(art: @Composable () -> Unit, title: String, lead: String?, modifier: Modifier = Modifier) {
     val c = MikaTheme.colors
@@ -644,7 +644,7 @@ private fun Hero(art: @Composable () -> Unit, title: String, lead: String?, modi
 private val HeroTitle = MikaType.LargeTitle.copy(fontSize = 23.sp, lineHeight = 30.sp)
 private val ArtShape = RoundedCornerShape(32.dp)
 
-/** 圆角方块里一个图标:[dark] 是深底浅图标(做好了),否则白底。 */
+/** An icon in a rounded square: [dark] is a dark background with a light icon (done), otherwise white background. */
 @Composable
 private fun ArtTile(icon: ImageVector, dark: Boolean) {
     val c = MikaTheme.colors
@@ -653,7 +653,7 @@ private fun ArtTile(icon: ImageVector, dark: Boolean) {
     }
 }
 
-/** 自动设置时转着的圈,中间是手机。 */
+/** Spinning ring during auto setup, with a phone in the middle. */
 @Composable
 private fun Ring() {
     val c = MikaTheme.colors
@@ -663,7 +663,7 @@ private fun Ring() {
     }
 }
 
-/** 自动设置的几项:做好的打勾,正在做的转圈,后面的灰色。[connecting] 时只剩最后一项。 */
+/** Auto setup items: done ones get a check, the current one spins, later ones are gray. When [connecting], only the last item remains. */
 @Composable
 private fun RunList(p: AutoProgress, connecting: Boolean) {
     val c = MikaTheme.colors
@@ -694,7 +694,7 @@ private fun RunList(p: AutoProgress, connecting: Boolean) {
     }
 }
 
-/** 做好了:深色圆点里一个勾。 */
+/** Done: a check inside a dark dot. */
 @Composable
 private fun DoneDot(size: Dp) {
     val c = MikaTheme.colors
@@ -703,7 +703,7 @@ private fun DoneDot(size: Dp) {
     }
 }
 
-/** 底部一行:小圈加一句在等什么。 */
+/** Bottom row: a small ring plus a line saying what it's waiting for. */
 @Composable
 private fun WaitLine(text: String) {
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).testTag("setup-waiting"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -714,8 +714,8 @@ private fun WaitLine(text: String) {
 }
 
 /**
- * 没有无线调试的手机:开发者选项和 USB 调试已经开好,剩下的是用数据线连电脑运行一次启动命令。
- * 助手本来就是这样起的、现在停了([HelperRestart.UsbCommand])时,标题说「再运行一次」,上面写停的原因。
+ * Phones without wireless debugging: developer options and USB debugging are already on; all that's left is to connect to a computer with a cable and run the start command once.
+ * When the assistant was started this way and has now stopped ([HelperRestart.UsbCommand]), the title says "Run again" and the reason it stopped is shown above.
  */
 @Composable
 private fun ComputerStart(view: SetupView, command: String, onCopy: () -> Unit, modifier: Modifier) {
@@ -753,7 +753,7 @@ private fun ComputerStart(view: SetupView, command: String, onCopy: () -> Unit, 
     }
 }
 
-/** 深色底的命令,右下角「复制」。 */
+/** Command on a dark background, with "Copy" at the bottom right. */
 @Composable
 private fun CommandBlock(command: String, onCopy: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().background(CommandBg, MikaShapes.Chip).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 10.dp)) {
@@ -776,7 +776,7 @@ private val CommandInk = Color(0xFFD9D9DE)
 private val CommandButton = Color(0xFF2C2C30)
 
 /**
- * 清单里的另一条路:用电脑经 USB 数据线起助手。放在当前这一步里:标题、一句说明、命令和复制按钮。
+ * The other path in the checklist: start the assistant from a computer over a USB cable. Shown in the current step: title, one line of explanation, the command and a copy button.
  *When the assistant is started like this ([HelperRestart.UsbCommand]), the title says "Run again"。
  */
 @Composable
@@ -884,7 +884,7 @@ private fun CurrentStepBody(
     }
     val actions = mutableListOf<StepAction>()
     var manualOpen by rememberSaveable(step) { mutableStateOf(false) }
-    // 少见的情况:出错、要回前面哪一步、通知有问题。只在发生时出现,各是一块浅色底
+    // Rare cases: an error, needing to go back to an earlier step, a notification problem. Shown only when they occur, each as a light-tinted block
     view.failure?.let { f ->
         val fc = PhoneSetupCopy.failure(f.reason)
         Column(Modifier.padding(top = 8.dp).fillMaxWidth().background(c.badSoft, MikaShapes.Chip).padding(horizontal = 12.dp, vertical = 9.dp)) {
@@ -927,7 +927,7 @@ private fun CurrentStepBody(
         }
     }
 
-    //One sentence. One step of pairing: if barrier-free is turned on, ask Mika to read the code by itself; if it is not turned on, just three lines of "fill in the code in the notification"
+    //One sentence. One step of pairing: if barrier-free is turned on, ask Claire to read the code by itself; if it is not turned on, just three lines of "fill in the code in the notification"
     val assistedDeveloper = assistDeveloperOptions && step == SetupStep.DeveloperOptions
     val a11y = step == SetupStep.Accessibility
     when {
@@ -947,7 +947,7 @@ private fun CurrentStepBody(
     }
 
     //One main button, the rest are text links
-    //When automatic assistance is not available, it is the same as before: it is recommended to skip the barrier-free step. After pairing, Mika will open it by itself and will not be blocked by "restricted settings"
+    //When automatic assistance is not available, it is the same as before: it is recommended to skip the barrier-free step. After pairing, Claire will open it by itself and will not be blocked by "restricted settings"
     val skipFirst = a11y && !assistAccessibility
     if (skipFirst) actions += StepAction(PhoneSetupCopy.ACCESSIBILITY_SKIP, "setup-skip-a11y", true, onSkipAccessibility)
     if (view.failure == null && copy.action != null) {
@@ -1011,7 +1011,7 @@ private fun StepActions(actions: List<StepAction>) {
     }
 }
 
-/** 灰字加箭头的一行,点了展开另一条路。 */
+/** A line of gray text with an arrow; tapping it expands another path. */
 @Composable
 private fun AskLink(text: String, tag: String, onClick: () -> Unit) {
     val c = MikaTheme.colors

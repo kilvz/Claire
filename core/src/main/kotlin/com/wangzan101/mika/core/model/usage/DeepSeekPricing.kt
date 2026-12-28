@@ -14,7 +14,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
-/** DeepSeek 官方接口的计价:人民币;北京时间工作日的高峰时段可能按高峰价,时段记成 [PEAK]。 */
+/** Pricing for the official DeepSeek API: CNY; weekday peak hours in Beijing time may be billed at the peak rate, recorded as [PEAK]. */
 object DeepSeekTariff : Tariff {
     override val id = "deepseek"
     override val currency = "CNY"
@@ -27,7 +27,7 @@ object DeepSeekTariff : Tariff {
 
     override fun bucket(time: Instant): Int {
         val local = time.atZone(china)
-        // 工作日名义高峰也可能是法定假日，按两种价分别计算区间。
+        // Nominal weekday peak hours may also be public holidays, so compute the range for both rates separately.
         val peak = local.dayOfWeek.value <= 5 && peakWindows.any { (from, to) -> local.toLocalTime() >= from && local.toLocalTime() < to }
         return if (peak) PEAK else OFF_PEAK
     }
@@ -36,7 +36,7 @@ object DeepSeekTariff : Tariff {
 }
 
 class DeepSeekPriceTable private constructor(private val models: Map<String, Pair<Rates, Rates>>) : PriceTable {
-    /** 空闲时段只有空闲价;可能的高峰时段在空闲价与高峰价之间。 */
+    /** Off-peak buckets only have the off-peak rate; possible peak buckets range between the off-peak and peak rates. */
     override fun rates(model: String, bucket: Int): Pair<Rates, Rates>? = models[model]?.let { (offPeak, peak) ->
         if (bucket == DeepSeekTariff.PEAK) offPeak to peak else offPeak to offPeak
     }

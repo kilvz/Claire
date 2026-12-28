@@ -45,7 +45,7 @@
     <string name="env_vars_overwrite_hint">Bu adda bir değişken zaten var ve kaydedildiğinde değiştirilecek.</string>
     <string name="plugins_disclosure_title">Bu eklenti ne yapabilir</string>
     <string name="plugins_disclosure_prompt">Sistem istemini yeniden yazar</string>
-    <string name="plugins_disclosure_reads">Betikleri Mika olarak çalışır: konuşmalarınızı, belleğinizi ve model anahtarlarınızı okuyabilir, Mika\'nın verilerini ve ayarlarını değiştirebilir. Yalnızca güveniyorsanız tutun.</string>
+    <string name="plugins_disclosure_reads">Betikleri Claire olarak çalışır: konuşmalarınızı, belleğinizi ve model anahtarlarınızı okuyabilir, Claire\'nın verilerini ve ayarlarını değiştirebilir. Yalnızca güveniyorsanız tutun.</string>
     <string name="plugins_rules">İstem kuralları</string>
     <string name="plugins_rules_view">Görüntüle</string>
     <string name="plugins_rules_restore">Varsayılanı geri yükle</string>

@@ -37,9 +37,9 @@ import java.util.concurrent.atomic.AtomicLong
  * event giving the POST address; after that all JSON-RPC requests are POSTed to that address and responses
  * come back over the SSE stream.
  *
- * 只在用户明确选择旧版、或服务端只支持旧版时使用。和 [HttpMcpEndpoint] 一样:目录连接时冻结,
- * 已送达的 `tools/call` 不自动重试,关闭时取消 SSE 连接并让进行中的调用失败。
- * SSE 流断开后记成已断([McpLinkState]),之后的请求立即抛 [McpSessionLostException],由 [ResilientMcpEndpoint] 重连。
+ * Only used when the user explicitly chooses legacy, or the server only supports legacy. Same as [HttpMcpEndpoint]: frozen at catalog connect time,
+ * delivered `tools/call` is not retried automatically; on close the SSE connection is cancelled and in-flight calls fail.
+ * Once the SSE stream drops it is marked broken ([McpLinkState]); later requests immediately throw [McpSessionLostException], and [ResilientMcpEndpoint] reconnects.
  */
 class LegacySseMcpEndpoint private constructor(
     override val serverId: String,
@@ -67,7 +67,7 @@ class LegacySseMcpEndpoint private constructor(
         val deferred = CompletableDeferred<JsonObject>()
         pending[id] = deferred
         try {
-            // SSE 流已断就不发:回复永远回不来,干等只会等满超时
+            // Don't send if the SSE stream is already broken: the reply can never come back, waiting just burns the full timeout
             link.ensureAlive()
             val body = buildJsonObject {
                 put("jsonrpc", "2.0")
@@ -112,7 +112,7 @@ class LegacySseMcpEndpoint private constructor(
         ): Result<LegacySseMcpEndpoint> = runCatching {
             val parsed = url.toHttpUrlOrNull() ?: throw McpClientException("invalid MCP server URL")
             require(timeoutSec in 1..600) { "timeoutSec must be 1..600" }
-            // 请求头(含 OAuth 令牌)每次 POST 现取;SSE 流只在建立时用一次
+            // Headers (including the OAuth token) are fetched fresh on every POST; the SSE stream uses them only once at setup
             val source: suspend () -> Map<String, String> = headerSource ?: { headers }
             val streamHeaders = source()
             val client = http.newBuilder().followRedirects(false).followSslRedirects(false).build()
@@ -256,7 +256,7 @@ class LegacySseMcpEndpoint private constructor(
                 }
                 throw IOException("MCP SSE stream ended")
             } catch (e: Throwable) {
-                // 先记「已断」再让挂起中的请求失败:之后的请求不会再挂上去干等
+                // Mark lost first, then fail pending requests: later requests won't attach and wait in vain
                 link.markLost(e)
                 endpointUrl.completeExceptionally(e)
                 pending.values.forEach { it.completeExceptionally(e) }

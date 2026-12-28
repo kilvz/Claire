@@ -67,8 +67,8 @@ class McpRuntime(
     /** Remote task record: one for each task opened on the computer, view it on the "Computer Connection" page.*/
     val taskLog = RemoteTaskLog(File(context.filesDir, RemoteTaskLog.FILE))
     /**
-     * 凭令牌连进来的 AI(名字、经哪条路、什么时候用过),「让 AI 用 Mika」里列出来,一个一个能移除。
-     * 复制连接说明、配置时发给每个 AI 的令牌也在这,只存摘要;名字不是秘密,明文存。
+     * AI clients connected by token (name, which route, when last used), listed in "Let AI use Claire", each removable one by one.
+     * The copy-connection instructions and the tokens handed to each AI at setup are also here; only digests are stored. Names aren't secret, so they're stored in plain text.
      */
     val tokenClients = com.wangzan101.mika.core.remote.TokenClients(
         load = { File(context.filesDir, TOKEN_CLIENTS_FILE).takeIf { it.isFile }?.readText() },
@@ -85,9 +85,9 @@ class McpRuntime(
             com.wangzan101.mika.miniapp.MiniAppTransfer.install(context, content, com.wangzan101.mika.core.miniapp.AppOrigin.Imported)
         },
         protocol = McpEndpoint,
-        // 别的 AI 交来的话进对话的前台(和在 Mika 里打字同一条路);电脑交来的文件用任务接口那份分块上传
+        // Messages handed over by other AIs go to the conversation front desk (same path as typing in Claire); files from the computer use the task API's chunked upload
         desk = com.wangzan101.mika.frontdesk.ExternalDeskEntry(context.applicationContext as com.wangzan101.mika.MikaApp, tasks.fileAccess?.uploads))
-    /** 网页版 AI 的授权:授权码、已授权列表都在这;公网地址(Tailscale 给的或网关的)就是授权服务的地址。 */
+    /** Authorization for web-based AIs: authorization codes and the authorized list live here; the public address (from Tailscale or the gateway) is the authorization service's address. */
     val oauth = com.wangzan101.mika.core.remote.RemoteOAuth(
         issuer = { publicBase() },
         resourcePath = McpEndpoint.path,
@@ -95,7 +95,7 @@ class McpRuntime(
         save = { text -> oauthStore?.save(text) })
     private val relayAccess = RemoteAccess(token = { if (relaySettings.config.value.enabled) settings.token() else null }, oauth = oauth, protocol = McpEndpoint,
         grants = { t -> if (relaySettings.config.value.enabled) tokenClients.grantFor(t) else null })
-    // 亮屏和解锁只看手机操作里那一个开关(DeviceAccess 自己判断),不按连法另设
+    // Screen-on and unlock follow only the single switch in phone operations (DeviceAccess decides itself), not set per connection mode
     private val relay = RelayClient(CoroutineScope(SupervisorJob() + Dispatchers.IO), { req ->
         oauth.handle(req) ?: relayAccess.handle(req) { endpoints.handle(it) }
     })
@@ -104,7 +104,7 @@ class McpRuntime(
 
     private val tailscaleAccess = RemoteAccess(token = { if (tailscaleOn) settings.token() else null }, oauth = oauth, protocol = McpEndpoint,
         grants = { t -> if (tailscaleOn) tokenClients.grantFor(t) else null })
-    /** 「用 Tailscale」:这台手机的架构带了那个程序(arm64)才有,没有就只有自建网关。 */
+    /** "Use Tailscale": only available when this phone's architecture ships that binary (arm64); otherwise only the self-hosted gateway. */
     val tailscale: TailscaleNode? = File(context.applicationInfo.nativeLibraryDir, TailscaleNode.BINARY).takeIf { it.isFile }?.let { bin ->
         TailscaleNode(bin, File(context.noBackupFilesDir, "tailscale"), CoroutineScope(SupervisorJob() + Dispatchers.IO), { req ->
             oauth.handle(req) ?: tailscaleAccess.handle(req) { endpoints.handle(it) }
@@ -112,7 +112,7 @@ class McpRuntime(
     }
     private val tailscaleNetwork = TailscaleNetwork(context) { tailscale?.networkChanged(it) }
 
-    /** 远程页的「连法」:选过就按选的;没选过时已配对网关的按网关,别的按 Tailscale。 */
+    /** The remote page's "connection mode": use the chosen one if picked; otherwise gateway if a gateway is paired, else Tailscale. */
     val remoteMode: String get() = when {
         tailscale == null -> TailscaleSettings.GATEWAY
         else -> tailscaleSettings.config.value.mode ?: if (relaySettings.config.value.paired) TailscaleSettings.GATEWAY else TailscaleSettings.TAILSCALE
@@ -120,10 +120,10 @@ class McpRuntime(
     private val relayOn get() = remoteMode == TailscaleSettings.GATEWAY && relaySettings.config.value.enabled
     private val tailscaleOn get() = remoteMode == TailscaleSettings.TAILSCALE && tailscale != null && tailscaleSettings.config.value.on
     private val active get() = listen() != McpModes.Listen.Off || relayOn || tailscaleOn
-    /** 远程访问(按当前连法)开着:通知里说远程。 */
+    /** Remote access (per current connection mode) is on: the notification says remote. */
     internal val remoteOn get() = relayOn || tailscaleOn
 
-    /** 网页版 AI 连的公网地址(不带结尾斜杠):按当前连法;还没有(没配对、Tailscale 没就绪)时为 null。 */
+    /** Public address web AIs connect to (no trailing slash): per current connection mode; null when not yet available (not paired, Tailscale not ready). */
     fun publicBase(): String? = if (remoteMode == TailscaleSettings.TAILSCALE)
         (tailscale?.state?.value as? TailscaleNode.State.Ready)?.url
     else relaySettings.config.value.gateway?.let { g -> runCatching { RelayGateway.parse(g).toString().removeSuffix("/") }.getOrNull() }
@@ -139,7 +139,7 @@ class McpRuntime(
         if (on) apply()
     }
 
-    /** 退出 Tailscale:这台手机从用户的 Tailscale 网络里注销,远程访问关上;授权是对这个地址给的,一并撤销。 */
+    /** Log out of Tailscale: this phone leaves the user's Tailscale network, remote access turns off; authorizations were granted for this address, so revoke them too. */
     fun logoutTailscale() {
         tailscaleNetwork.stop()
         tailscale?.logout()
@@ -173,7 +173,7 @@ class McpRuntime(
         setRelayEnabled(false)
         relaySettings.pairing()?.let { RelayGateway(RelayGateway.parse(it.gateway), RelayGateway.http()).unpair(it.deviceToken) }
         relaySettings.clear()
-        // 授权是对这个网关给的,换网关不带过去
+        // Authorizations were granted for this gateway, so they don't carry over to another
         oauth.revokeAll()
     }
 
@@ -298,12 +298,12 @@ class McpRuntime(
         return "adb shell sh " + shortPath(path)
     }
 
-    /** 发一个新令牌给要接的 AI(复制连接说明、请求头、配置、命令行令牌时),[token] 由 [TokenClients.newToken] 来。 */
+    /** Issue a new token for the AI to connect (when copying connection instructions, request headers, config, command-line token); [token] comes from [TokenClients.newToken]. */
     fun issueToken(token: String, source: String) = tokenClients.issue(token, source)
 
     /**
-     * 移除一个凭令牌接入的 AI:它自己的令牌当场作废。用以前共用令牌的,换掉共用令牌,用它的一起断开(页上先说清)。
-     * 网页版 AI 的授权在 [oauth] 里移除。
+     * Remove an AI connected by token: its own token is invalidated on the spot. For those that previously shared a token, replace the shared token and disconnect them together (state this clearly on the page).
+     * Web-based AI authorization is removed in [oauth].
      */
     fun removeTokenClient(id: String) {
         val c = tokenClients.clients.value.firstOrNull { it.id == id } ?: return

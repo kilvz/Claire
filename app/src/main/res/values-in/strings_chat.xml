@@ -321,7 +321,7 @@
     <string name="recommendations_edit_list">Edit</string>
     <string name="drawer_nav_drag_hint">Tekan lama untuk mengurutkan</string>
     <string name="drawer_update">Perbarui</string>
-    <string name="plus_no_attach">Ponsel ini tidak bisa mengirim foto dan file: runtime yang dipakai Mika untuk file hanya mendukung ponsel ARM 64-bit.</string>
+    <string name="plus_no_attach">Ponsel ini tidak bisa mengirim foto dan file: runtime yang dipakai Claire untuk file hanya mendukung ponsel ARM 64-bit.</string>
     <string name="chat_source_mcp">Dari komputer</string>
     <string name="chat_source_via">lewat %1$s</string>
     <string name="chat_source_channel">Dari kanal</string>

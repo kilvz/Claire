@@ -64,7 +64,7 @@ internal suspend fun AndroidScreen.click(node: AccessibilityNodeInfo): Boolean {
 
 private fun AndroidScreen.imePixels(): List<Int>? = textInput.imeBounds()?.let { listOf(it.left, it.top, it.right, it.bottom) }
 
-/** 控件上触摸得到的那部分(键盘盖住的去掉);整个在键盘下面时为 null,这时按坐标触摸会打到键上。 */
+/** The part of the control that is touchable (excluding what the keyboard covers); null when entirely under the keyboard, in which case a coordinate touch would hit a key. */
 internal fun AndroidScreen.clearOfKeyboard(rect: Rect): Rect? =
     ClickFallback.clearOfKeyboard(imePixels(), listOf(rect.left, rect.top, rect.right, rect.bottom))?.let { (l, t, r, b) -> Rect(l, t, r, b) }
 
@@ -79,7 +79,7 @@ internal suspend fun AndroidScreen.tapAt(x: Int, y: Int): GestureDelivery = touc
 internal suspend fun AndroidScreen.holdAt(at: Pair<Int, Int>, holdMs: Long): GestureDelivery =
     drag(listOf(at, at), holdMs.coerceAtLeast(1), bow = false)
 
-/** 落指前的停顿之前记下 [points] 各落在哪个窗口;真要落指时还是那个窗口才点(见 [ScreenAccessibility.gestureWindow])。 */
+/** Before the pause prior to touching down, record which window each of [points] falls in; only tap if it is still that window when actually touching down (see [ScreenAccessibility.gestureWindow]). */
 internal fun AndroidScreen.gestureTarget(vararg points: Pair<Int, Int>): () -> Boolean {
     val id = displayId
     val current = a11y.gestureWindow(id, points.asList())

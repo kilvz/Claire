@@ -36,7 +36,7 @@ class DirectFetch(private val client: OkHttpClient = SearchHttp.shared) : WebFet
         val type = body.contentType()
         val mime = type?.let { "${it.type}/${it.subtype}".lowercase() }
         val source = body.source()
-        // 超过上限的只读前面这些:长页的正文大多在前面,整页报失败反而什么都拿不到;没读完的由 [WebPage.cut] 告诉模型
+        // For anything over the limit, read only the front part: long pages usually have their body up front, and failing the whole page would yield nothing; [WebPage.cut] tells the model what was left unread
         val cut = source.request(MAX_BYTES + 1)
         val bytes = source.buffer.readByteArray(minOf(source.buffer.size, MAX_BYTES))
         return when {

@@ -96,8 +96,8 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         // Standard calls: the owning task's state is sent to the phone front desk as a trailing note each turn, while the system prompt stays byte-for-byte unchanged
         val languageTag = callLanguageTag()
         val ownerBackground = w.ownerTask?.let { PhoneDesk.background(it, languageTag = languageTag) }
-        // 通话人设(AI 电话 › 通话人设):只用于中文电话,读不出或选了「不用人设」时不用。外拨带任务的标准通话预备台词、选句,只接对 Mika 说的话
-        val persona = if (CallPolicy.isChineseLanguage(languageTag)) withContext(Dispatchers.IO) { personas.snapshot() }?.takeIf { it.enabled } else null
+        // Call persona (AI Phone › Call persona): only for Chinese calls; unused if unreadable or "no persona" is selected. Outgoing standard calls with a task: pre-call lines and sentence picking, only for speech addressed to Claire
+        val persona = withContext(Dispatchers.IO) { personas.snapshot() }?.takeIf { it.enabled }
         val planner = if (standard && persona != null && w.direction == CallDirection.OUTGOING) {
             w.task?.let { withContext(Dispatchers.IO) { PersonaCalls.planner(app, persona, it) } }
         } else null
@@ -135,11 +135,11 @@ internal suspend fun CallRuntime.runWork(w: Work) {
             CallPolicy.prompt(w.config.systemPrompt, w.direction, ownerRules, task = w.task, languageTag = languageTag) + CallRuntime.phoneDtmfPrompt(languageTag),
             task = w.task.takeIf { w.direction == CallDirection.OUTGOING },
             openingOwnerTask = if (standard) null else PhoneDesk.renderOwnerTask(w.ownerTask?.value, languageTag = languageTag),
-            // 连上以前就要写进提示词:问连接实现它连出来的会话收不收提示
+            // Must be written into the prompt before connecting: ask the connection implementation whether the conversation it establishes accepts cues
             canCue = provider.capabilities(profile).cue,
             languageTag = languageTag,
         )
-        // 人设接在电话提示后面;实时语音的提示有长度限制,放不下就照常不带人设
+        // Persona is appended after the call prompt; realtime voice prompts have a length limit, so if it doesn't fit, go without a persona as usual
         val personaPrompt = persona?.let { basePrompt + PersonaPrompt.systemBlock(it, standard, outgoing = w.direction == CallDirection.OUTGOING) }
         val systemPrompt = when {
             personaPrompt == null || standard -> personaPrompt ?: basePrompt

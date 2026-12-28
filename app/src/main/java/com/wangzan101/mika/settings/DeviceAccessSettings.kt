@@ -16,10 +16,10 @@ import java.io.File
 import java.util.UUID
 
 /**
- * [enabled]:「手机操作 › 锁屏时 › 亮屏和解锁」,一个开关管所有来源(界面、定时、电脑和网页版 AI、聊天软件),默认开。
- * [virtualDisplayWhileLocked]:「锁屏时在虚拟屏上办」——不管哪个来源来的任务都不物理解锁、只在 Mika 的
- * 隐藏虚拟屏上读写,手机一直锁着、黑着(回归 0.1.62 之前的做法)。与 [enabled] 互不带动,默认开。
- * 两个占位还是各记各的:本机任务和远程来源的一次失败互不连累。
+ * [enabled]: "Phone operation › While locked › Wake screen and unlock", one switch governs all sources (UI, scheduled, desktop and web AI, chat apps), on by default.
+ * [virtualDisplayWhileLocked]: "Handle on virtual screen while locked" — tasks from any source never physically unlock, only read and write on Claire's
+ * hidden virtual screen; the phone stays locked and dark (reverting to the pre-0.1.62 approach). Independent of [enabled], on by default.
+ * The two flags are still tracked separately: a single failure of a local task and of a remote source don't affect each other.
  */
 data class DeviceAccessConfig(val enabled: Boolean = true,
     val virtualDisplayWhileLocked: Boolean = true,
@@ -71,7 +71,7 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
         return true
     }
 
-    /** 按键被系统拒绝、凭据一个键都没进锁屏:撤掉这次落的那个占位(落占位前它一定是开着的)。 */
+    /** The system rejected the key press and no credential key reached the lock screen: clear the placeholder set for this attempt (it was definitely on before the placeholder was set). */
     @Synchronized override fun releaseAttempt(local: Boolean) {
         update(if (local) config.value.copy(localBlocked = false) else config.value.copy(blocked = false))
     }
@@ -102,10 +102,10 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
         finally { chars?.fill('\u0000') }
         val revision = (o["revision"] as? JsonPrimitive)?.content.orEmpty()
         check(kind == null || revision.isNotEmpty())
-        // 旧文件是远程、本机两个开关:任一开着或存过锁屏密码就算开
+        // Old files had two switches, remote and local: on if either is on or a lock screen password was saved
         fun flag(key: String) = (o[key] as? JsonPrimitive)?.booleanOrNull == true
         val enabled = (o["unlock"] as? JsonPrimitive)?.booleanOrNull ?: (flag("enabled") || flag("local_enabled") || kind != null)
-        // 0.1.66 曾把「锁屏时在虚拟屏上办」默认关、并把 false 写进文件;现在默认开,没迁过标记的旧文件一律按开
+        // 0.1.66 defaulted "handle on virtual screen while locked" to off and wrote false to the file; it now defaults to on, so old files without the migration flag are treated as on
         val vdlRaw = (o["virtual_display_while_locked"] as? JsonPrimitive)?.booleanOrNull
         val vdlMigrated = (o["vdl_migrated"] as? JsonPrimitive)?.booleanOrNull == true
         return DeviceAccessConfig(enabled = enabled,

@@ -42,7 +42,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
      * Switch to a conversation (possible even while a task runs): load its history; when it has a running task, make the service display that task and attach to its current state.
      */
     fun switchTo(requested: String) {
-        // 子对话不给用户看:不管从哪里来的编号,都换成它所属的那条聊天
+        // Child conversations are not shown to the user: whatever the ID's origin, swap it for the chat it belongs to
         val conversationId = store.shownConversation(requested)
         if (conversationId == _ui.value.conversationId || conversationId in deleting) return
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
@@ -97,8 +97,8 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
             sharedDrafts?.clear(id)
             workspaceResolver?.setDraftProject(id, null)
             _deleted.update { it + id }
-            // 和删单条 / 批量一样:确认时就丢掉等回复的文字。删项目要先等项目里的任务收尾(最长 15 秒)才删到对话,
-            // 这段时间里排队的消息照旧会去请求模型、派任务。
+            // Same as deleting a single item / batch: discard pending text replies on confirmation. Deleting a project waits for its tasks to wrap up (up to 15s) before deleting conversations,
+            // and during that time queued messages still request the model and dispatch tasks.
             vm.desking?.discardTextReplies(id)
             if (id == _ui.value.conversationId) startOver(id) else vm.live.unpark(id)
         }
@@ -119,7 +119,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         }
     }
 
-    /** 切到某个对话;任务子对话的前台对话还在时,打开它所属的那条聊天。 */
+    /** Switch to a conversation; when a task child conversation's front desk conversation still exists, open the chat it belongs to. */
     fun openConversation(requested: String) {
         // The child conversation Claire uses for a task is not shown to the user (notifications, the small window and old links may point to it): open the chat it belongs to instead
         val id = store.shownConversation(requested)

@@ -132,7 +132,7 @@ internal class UserExchange(
         })
     }
 
-    /** 等用户交回;只有用户主动取消任务(aborted)时返回 null。无人在场、子任务或送达失败时返回结构化结果,让模型调整策略或说明阻塞。 */
+    /** Wait for the user to hand back; returns null only when the user actively cancels the task (aborted). When nobody is present, for subtasks, or on delivery failure, return a structured result so the model can adjust its strategy or explain the blocker. */
     suspend fun takeover(o: Outcome.Takeover, running: TaskState): ToolExecution? {
         if (provenance.attendance == Attendance.Unattended || provenance.origin == RunOrigin.Child) {
             return unavailableTakeover(o, running, UNATTENDED_TAKEOVER_MESSAGE, durationMs = 0L)
@@ -227,14 +227,14 @@ internal class UserExchange(
             DeclareResult.Unsupported -> return error("payment_requires_takeover", Refusals.PAYMENT_TAKEOVER, recoverable = true)
             DeclareResult.Pending -> Unit
         }
-        // 付款只在手机上、有人在时同意:渠道、定时、MCP 发起的任务不问
+        // Payment is only approved on the phone with someone present: tasks started from a channel, scheduled task, or MCP are not asked
         if (o.payment && (provenance.origin != RunOrigin.Ui || provenance.attendance == Attendance.Unattended)) {
             g.decide(ConfirmChoice.Deny, step)
             emit(event("declined_remote"))
             return error("confirmation_declined", CONFIRMATION_DECLINED, recoverable = false)
         }
-        // 工具声明要问的(拨号、重置清空):手机上问;机主私聊里的任务在那段私聊里问;定时任务问机主绑定的渠道。
-        // 问不到人(没有绑定渠道的定时任务、群聊、电脑、子任务)就不做,告诉模型这一步在等机主同意
+        // Tools that declare they need to ask (dialing, reset/clear): ask on the phone; tasks in the owner's private chat ask in that chat; scheduled tasks ask on the owner's bound channel.
+        // If nobody can be reached (scheduled task with no bound channel, group chat, computer, subtask), don't do it; tell the model this step is waiting for the owner's approval
         val reachable = provenance.ownerTask &&
             if (provenance.origin == RunOrigin.Ui) provenance.attendance != Attendance.Unattended else interaction.remote
         if (!reachable) {

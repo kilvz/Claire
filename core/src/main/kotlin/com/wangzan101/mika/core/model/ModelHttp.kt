@@ -24,22 +24,22 @@ object ModelHttp {
         HttpSupport.execute(http, request).let { Reply(it.status, it.retryAfter, it.body) }
 
     /**
-     * 四种对话协议(Chat Completions、Responses、Anthropic、Gemini)共用的错误映射:同一个网关换一种协议接,同一种错
-     * 分到同一类,压缩、重试、换 Key 的行为不跟着协议变。各协议只在它前后补自己特有的几条。认不出为 null,调用方接着
-     * 按自己的说法认,最后落到 [fallback]。
+     * Error mapping shared by the four conversation protocols (Chat Completions, Responses, Anthropic, Gemini): the same gateway
+     * reached over another protocol maps the same error to the same class, so compaction, retry and key rotation do not change with the protocol. Each protocol only adds its own few cases before or after it. Unrecognized is null, and the caller then
+     * recognizes it in its own way, finally falling back to [fallback].
      *
-     * 先看内容说的是不是「这个模型不行」([ModelAccessErrors])、思考强度被拒([reasoningEffortRejected]),再按状态和
-     * 内容认([statusError])。
+     * First check whether the content says "this model won't work" ([ModelAccessErrors]) or reasoning effort was rejected ([reasoningEffortRejected]), then recognize by status and
+     * content ([statusError]).
      */
     fun commonError(status: Int, retryAfter: String?, body: String, model: String, payloadIsContext: Boolean = true): ModelError? =
         ModelAccessErrors.of(status, body, model) ?: reasoningEffortRejected(status, body)
             ?: statusError(status, retryAfter, body, model, payloadIsContext)
 
     /**
-     * [commonError] 里按状态和内容认的那一半。次序有讲究:额度用完先于 429 和 403(403 / 429 带 `insufficient_quota` 是额度,
-     * 不是 Key 无效或限流),401 一律是 Key 的问题。
-     * [payloadIsContext]:HTTP 413 算不算上下文过长。对话请求的体积就是上下文,算;上传音频、图片的接口(转写、生图…)
-     * 的 413 是文件太大,不算。
+     * The half of [commonError] that recognizes by status and content. Order matters: quota exhausted comes before 429 and 403 (403 / 429 with `insufficient_quota` is quota,
+     * not an invalid key or rate limiting), and 401 is always a key problem.
+     * [payloadIsContext]: whether HTTP 413 counts as context too long. A conversation request's size is the context, so yes; for audio/image upload endpoints (transcription, image generation...)
+     * a 413 means the file is too large, so no.
      */
     fun statusError(status: Int, retryAfter: String?, body: String, model: String, payloadIsContext: Boolean = true): ModelError? = when {
         status == 400 && errorCode(body) in Refusal.ERROR_CODES -> ModelError.ContentRefused()
@@ -53,21 +53,21 @@ object ModelHttp {
         else -> null
     }
 
-    /** 对话适配器的错误映射:[commonError],认不出按 [fallback]。 */
+    /** Error mapping for conversation adapters: [commonError], unrecognized falls to [fallback]. */
     fun chatError(status: Int, retryAfter: String?, body: String, model: String): ModelError =
         commonError(status, retryAfter, body, model) ?: fallback(status, body)
 
     /**
-     * OpenAI 兼容的非对话接口(转写、朗读、生图、视频)的错误映射:和对话同一套([commonError]),只是 413 不算上下文过长。
-     * [model] 是请求的模型名。没有更具体说法的 HTTP 错误(>= 400)一律归 [ModelError.Server](MK-1 第 2 批:分类依状态码,
-     * 不依 body 能否解析,备援链接得住);只有 HTTP 200 的内容解析不了才是 [ModelError.BadResponse]。
+     * Error mapping for OpenAI-compatible non-conversation endpoints (transcription, speech, image generation, video): the same set as conversation ([commonError]), except 413 is not context too long.
+     * [model] is the requested model name. HTTP errors (>= 400) with no more specific meaning all map to [ModelError.Server] (MK-1 batch 2: classification by status code,
+     * not by whether the body parses, so the fallback chain holds); only unparseable content on HTTP 200 is [ModelError.BadResponse].
      */
     fun openAiError(status: Int, retryAfter: String?, body: String, model: String): ModelError =
         commonError(status, retryAfter, body, model, payloadIsContext = false) ?: fallback(status, body)
 
     /**
-     * 报错里的错误代码(HTTP 报错的 `error.code` / `error.type`,流里的错误帧)四种协议共用的认法;[message] 是服务端的原话。
-     * 只有某一家才有的代码(订阅额度、模型不存在要带模型名…)由那一家自己补。认不出为 null。
+     * Recognition of error codes in errors (HTTP error `error.code` / `error.type`, error frames in streams) shared by the four protocols; [message] is the server's own wording.
+     * Codes only one vendor has (subscription quota, model not found needing the model name...) are added by that vendor itself. Unrecognized is null.
      */
     fun codeError(code: String?, message: String? = null): ModelError? = when (code) {
         null -> null
@@ -76,14 +76,14 @@ object ModelHttp {
         "insufficient_quota" -> ModelError.QuotaExceeded()
         "rate_limit_error", "rate_limit_exceeded" -> ModelError.RateLimited(HttpSupport.retryAfterMs(null, message))
         OVERLOADED -> ModelError.Server(529, message)
-        // OpenAI 兼容的 server_error、Anthropic 的 api_error 都是偶发的上游故障,和 HTTP 5xx 一样可重试。
+        // OpenAI-compatible server_error and Anthropic api_error are both transient upstream failures, retryable like HTTP 5xx.
         "server_error", "api_error" -> ModelError.Server(500, message)
         else -> null
     }
 
-    /** 内容里说账号额度、余额用完的原话(OpenAI 一系的错误代码、Anthropic 的说法)。 */
+    /** Wording in content saying account quota or balance is used up (OpenAI-family error codes, Anthropic's phrasing). */
     private val QUOTA_USED_UP = listOf("insufficient_quota", "credit balance is too low")
-    /** Anthropic 说上下文过长的原话;兼容网关转接它的模型时照搬。 */
+    /** Anthropic's wording for context too long; compatible gateways relaying its models copy it verbatim. */
     private const val PROMPT_TOO_LONG = "prompt is too long"
     private const val OVERLOADED = "overloaded_error"
 
@@ -169,9 +169,9 @@ object ModelHttp {
         val st = (err?.get("status") as? JsonPrimitive)?.contentOrNull.orEmpty()
         val msg = (err?.get("message") as? JsonPrimitive)?.contentOrNull ?: body
         val lower = msg.lowercase()
-        // Gemini 特有的三条:失效的 Key 回的是 400 + API_KEY_INVALID,不是请求本身有问题,按鉴权失败处理,坏 Key 才会被耗尽并换下一把;
-        // 这个模型额度为零的 429 共用映射已认成用不了,其余 429 和 RESOURCE_EXHAUSTED 按可重试限流处理(其限流与额度文案混用,无法可靠区分);
-        // 上下文过长它说的是 token 数超了
+        // Three Gemini-specific cases: an invalid key returns 400 + API_KEY_INVALID, not a problem with the request itself, so treat it as an auth failure; only a bad key gets exhausted and swapped for the next one;
+        // the 429 for a model with zero quota is already mapped as unusable by the shared mapping; other 429s and RESOURCE_EXHAUSTED are treated as retryable rate limiting (its rate-limit and quota wording is mixed, so they cannot be reliably distinguished);
+        // for context too long it says the token count is exceeded
         return commonError(status, retryAfter, body, model) ?: when {
             isGeminiInvalidKey(status, body) -> ModelError.Auth()
             st == "RESOURCE_EXHAUSTED" -> ModelError.RateLimited(HttpSupport.retryAfterMs(retryAfter, msg))

@@ -112,4 +112,4 @@ assertEquals(localized, localizeCancelledHeader(localized, tag))
 
 ### Task 5: #808 unified compaction and input cap (dropped)
 
-Dropped on 2026-11-27: #808 was closed. Mika does not add 15-step periodic compaction or a fixed 100k input cap, because rewriting history every N steps changes the request prefix and defeats the provider's prompt cache. Size-triggered compaction and the existing per-config `compactionEveryRounds` folding stay as they are. See Spec §4.8.
+Dropped on 2026-11-27: #808 was closed. Claire does not add 15-step periodic compaction or a fixed 100k input cap, because rewriting history every N steps changes the request prefix and defeats the provider's prompt cache. Size-triggered compaction and the existing per-config `compactionEveryRounds` folding stay as they are. See Spec §4.8.

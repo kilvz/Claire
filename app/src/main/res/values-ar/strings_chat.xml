@@ -386,7 +386,7 @@
     <string name="recommendations_edit_list">تعديل</string>
     <string name="drawer_nav_drag_hint">اضغط مطولاً لإعادة الترتيب</string>
     <string name="drawer_update">تحديث</string>
-    <string name="plus_no_attach">لا يمكن لهذا الهاتف إرسال الصور والملفات: بيئة التشغيل التي يستخدمها Mika للملفات تدعم هواتف ARM بمعمارية 64 بت فقط.</string>
+    <string name="plus_no_attach">لا يمكن لهذا الهاتف إرسال الصور والملفات: بيئة التشغيل التي يستخدمها Claire للملفات تدعم هواتف ARM بمعمارية 64 بت فقط.</string>
     <string name="chat_source_mcp">من الكمبيوتر</string>
     <string name="chat_source_via">عبر %1$s</string>
     <string name="chat_source_channel">من قناة مراسلة</string>

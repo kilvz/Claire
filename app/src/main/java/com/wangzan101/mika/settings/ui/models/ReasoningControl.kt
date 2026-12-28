@@ -41,7 +41,7 @@ import androidx.compose.ui.draw.clip
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 高级设置里某个用途的思考强度一行:右边写当前档位,点开选。跟随主模型的用途、没有档位可选的模型不出这一行(见 [hasReasoningAction])。 */
+/** One row of thinking intensity for a given purpose in advanced settings: the current level is shown on the right, tap to choose. Purposes that follow the main model, and models with no selectable levels, do not show this row (see [hasReasoningAction]). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReasoningRow(ui: ModelSetupUi, role: ModelRole, first: Boolean, onSelect: (String?) -> Unit) {

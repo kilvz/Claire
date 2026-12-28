@@ -40,8 +40,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- *Import page (design draft §12.2): The small application given by others is shown here first - name, description, what data is recorded, what it can do (networking, AI, leave it to Mika、
- *Script, read notification), data source (always turn it off first), the original target text handed to Mika, with or without data and the number of items, and the size of the package - the user can only install it after clicking "Add"。
+ *Import page (design draft §12.2): The small application given by others is shown here first - name, description, what data is recorded, what it can do (networking, AI, leave it to Claire、
+ *Script, read notification), data source (always turn it off first), the original target text handed to Claire, with or without data and the number of items, and the size of the package - the user can only install it after clicking "Add"。
  *Reading packages and checking data are all in the background; the list check does not list problems out of date and cannot be added.。
  */
 @Composable
@@ -155,7 +155,7 @@ private fun Details(p: MiniAppTransfer.Preview, origin: AppOrigin) {
         GroupLabel(stringResource(R.string.miniapp_import_section_feeds))
         GroupCard {
             m.feeds.forEachIndexed { i, f ->
-                //The original text of the target is as published without any modification: what the user sees is what will be given to Mika
+                //The original text of the target is as published without any modification: what the user sees is what will be given to Claire
                 ListRow(null, f.title, describe(f, emptyList()), first = i == 0, detail = f.goal ?: f.on.notification?.match)
             }
         }

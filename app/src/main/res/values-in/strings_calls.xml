@@ -136,7 +136,7 @@
     <string name="calls_closing_line">Waktu kita hampir habis, mari kita akhiri di sini. Sampai jumpa.</string>
     <string name="calls_audio_probe_ready">Jalur audio siap</string>
     <string name="calls_audio_probe_unavailable">Asisten bawaan tidak dapat mendeteksi audio panggilan</string>
-    <string name="calls_audio_needs_shell">Audio panggilan harus berjalan sebagai shell, tetapi pembantu berjalan sebagai root. Mulai Shizuku lewat debugging nirkabel, bukan root; atau di Mika setel Koneksi ke Wireless debugging.</string>
+    <string name="calls_audio_needs_shell">Audio panggilan harus berjalan sebagai shell, tetapi pembantu berjalan sebagai root. Mulai Shizuku lewat debugging nirkabel, bukan root; atau di Claire setel Koneksi ke Wireless debugging.</string>
     <string name="calls_history_summary_updated">Ringkasan diperbarui</string>
     <string name="calls_voice_briefing_left_foreground">Meninggalkan layar depan, panggilan tidak dilakukan</string>
     <string name="calls_voice_briefing_greeting">Silakan sampaikan apa keperluan panggilan ini, saya mendengarkan.</string>
@@ -157,9 +157,9 @@
     <string name="calls_audio_conflict_hint_xiaomi">Di ponsel Xiaomi, Redmi, dan POCO: di setelan aplikasi Telepon, matikan perekaman panggilan otomatis dan asisten panggilan AI (panggilan Xiao Ai).</string>
     <string name="calls_voice_openai_key">Kunci API OpenAI</string>
     <string name="calls_audio_check_title">Apakah kedua pihak saling mendengar?</string>
-    <string name="calls_audio_check_text">Di panggilan AI tadi, apakah Mika dan lawan bicara saling mendengar? Catatan panggilan menunjukkan apa yang terdengar.</string>
+    <string name="calls_audio_check_text">Di panggilan AI tadi, apakah Claire dan lawan bicara saling mendengar? Catatan panggilan menunjukkan apa yang terdengar.</string>
     <string name="calls_audio_check_ok">Ya</string>
     <string name="calls_audio_check_bad">Tidak</string>
     <string name="calls_audio_check_off">Jawab otomatis dimatikan. Coba jalur lain di “%1$s”, lalu nyalakan lagi.</string>
-    <string name="calls_audio_check_note">Setelah panggilan AI pertama, Mika bertanya sekali apakah kedua pihak saling mendengar. Jika tidak, jawab otomatis dimatikan.</string>
+    <string name="calls_audio_check_note">Setelah panggilan AI pertama, Claire bertanya sekali apakah kedua pihak saling mendengar. Jika tidak, jawab otomatis dimatikan.</string>
 </resources>

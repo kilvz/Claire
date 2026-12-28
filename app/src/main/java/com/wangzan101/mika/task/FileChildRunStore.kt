@@ -25,7 +25,7 @@ class FileChildRunStore(
     }
 
     @Synchronized override fun save(record: ChildRecord) {
-        // 先写盘再改内存(和运行账本、送达账本一样):写失败时内存仍和盘上一致
+        // Write to disk first, then update memory (same as the run ledger and delivery ledger): if the write fails, memory still matches disk
         val next = LinkedHashMap(records).apply { put(record.id, record) }
         //Don’t throw away what’s in progress; keep only the most recent ones that have ended, so that the ledger won’t grow infinitely with use.
         val retained = retainRecent(next, maxEnded, listOf(record.id)) { it.phase != ChildPhase.Running }

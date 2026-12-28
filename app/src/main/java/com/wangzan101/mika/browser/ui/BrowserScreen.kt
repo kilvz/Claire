@@ -161,7 +161,7 @@ fun BrowserScreen(
     }
 
     // This browser page place: registered on entry, takes the web view over when back in the foreground (with two UI instances it is attached to
-    // 离开时交还;最后一处离开(不是转屏)时标签留着,只把视图摘下
+    // handed back on leaving; on the last departure (not a rotation) the tab is kept, only the view is detached
     val place = remember(browser, activity) { browser.newHost(activity ?: context.applicationContext) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(browser, place, lifecycle) {
@@ -190,7 +190,7 @@ fun BrowserScreen(
             LaunchedEffect(Unit) { moreOpen = false }
             BrowserStart(
                 sites = favorites, recent = recent, face = face,
-                // 和系统返回键同一个走法:起始页上的空标签先关掉再离开,标签面板里不会留下一个空白标签
+                // Same path as the system back key: an empty tab on the start page is closed first before leaving, so no blank tab is left in the tab panel
                 onBack = { if (!browser.systemBack(closeTab = false)) onBack() },
                 onSubmit = { input -> browser.submit(input)?.let(toast) },
                 onOpenUrl = { url -> browser.open(url)?.let(toast) },
@@ -454,7 +454,7 @@ private fun WebPermissionDialog(site: String, what: String, onAllow: () -> Unit,
     )
 }
 
-/** 网页想打开 App:说清是哪个 App(或去应用商店),用户点「打开」才交给系统。 */
+/** A web page wants to open an app: state which app (or go to the app store); only hand off to the system when the user taps "Open". */
 @Composable
 private fun AppLinkDialog(ask: AppLinkAsk, onOpen: () -> Unit, onCancel: () -> Unit) {
     MikaDialog(

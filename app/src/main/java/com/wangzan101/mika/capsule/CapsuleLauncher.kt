@@ -94,7 +94,7 @@ object CapsuleLauncher {
     }
 
     /**
-     * "What does clicking on the capsule do" read on the screen: there is a sentence flashing on the capsule, when you click it to open Mika, it means opening Mika; the fan-shaped shape ([opensArc]) is the expansion entrance;
+     * "What does clicking on the capsule do" read on the screen: there is a sentence flashing on the capsule, when you click it to open Claire, it means opening Claire; the fan-shaped shape ([opensArc]) is the expansion entrance;
    * When an urgent matter is handed over to you, I will still unfold it and look at it.。
      */
     fun tapLabel(kind: CapsuleKind, noteOpensMika: Boolean): String = when {
@@ -204,7 +204,7 @@ object CapsuleLauncher {
     private val EXTRA = listOf(LaunchEntry.NewChat, LaunchEntry.VoiceCall, LaunchEntry.Teach, LaunchEntry.OpenMika).map { LaunchSlot(it) }
 
     /**
-   * What can be changed when clicking on a grid in the settings: new conversation, voice call, teaching Mika, opening Mika, each common task ([saved]), the default four is not in the fourth grid at the moment。
+   * What can be changed when clicking on a grid in the settings: new conversation, voice call, teaching Claire, opening Claire, each common task ([saved]), the default four is not in the fourth grid at the moment。
    * Those already in the four cells (including the dotted cell) will not be listed, and they will not be compared with other cells if they are replaced.。
      */
     fun candidates(slots: List<LaunchSlot>, saved: List<RecommendedTask>): List<LaunchSlot> =

@@ -6,7 +6,7 @@ import com.wangzan101.mika.core.tool.ToolDispatcher
 
 /**
  *The user's own words in one sentence (the same caliber for opening, interjecting, answering follow-up questions, and checking orders at the front desk). The language prompt and answer language check only looks at the words he typed this time ([typed]);
- * 记忆、技能的引文、前台派单时核对的原话还认用户写的批注和引的自己说过的话([said]),引的 Mika 的回答不算。
+ * Quotes from memory and skills, and the original words checked when the front desk dispatches a task, also accept the user's own annotations and quotes of what he said ([said]); quotes of Claire's answers do not count.
  *The values ​​([PageValues]) filled in the dispatch target on the small application page are all removed here, and it is the same for any caller (in the task, in the front desk, in the self-introduction section)。
  */
 object UserWords {
@@ -16,7 +16,7 @@ object UserWords {
      */
     fun typed(text: String, tools: ToolDispatcher): String = typed(tools.userWords(text))
 
-    /** [typed] 之外,还认用户引的自己的话和亲手写的批注。旧批注和 Mika 原文的缩进行无法区分。 */
+    /** Besides [typed], also accepts the user's quotes of his own words and annotations he wrote by hand. Old annotations cannot be told apart from indented lines of Claire's original text. */
     fun said(text: String, tools: ToolDispatcher): String = said(tools.userWords(text))
 
     /**

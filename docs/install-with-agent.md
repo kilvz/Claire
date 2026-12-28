@@ -192,9 +192,9 @@ adb shell dumpsys package com.android.settings | grep -iE 'wireless.?debug|AdbWi
 If the user has not chosen a startup method, explain the difference:
 
 - **A. Pairing wireless debugging (recommended, one-time setting)**: Pair on the mobile phone; retain relevant authorization, wireless debugging and when network conditions are met, it can automatically resume after restarting without a computer.
-- **B. Start with USB**: Plug it in and run it once, no pairing is required; before the next restart, if the assistant stops or Mika is updated, Mika will restart it by itself; each time the phone restarts, it needs to be connected to the computer to run (unless A can automatically restore).
+- **B. Start with USB**: Plug it in and run it once, no pairing is required; before the next restart, if the assistant stops or Claire is updated, Claire will restart it by itself; each time the phone restarts, it needs to be connected to the computer to run (unless A can automatically restore).
 
-手机上已经装好并运行着 Shizuku 时，还有一条路：请用户在 设置 › 手机操作 的「连接方式」里点「Shizuku」一行给 Mika 授权（装好并授权后，Shizuku 就绪时 Mika 就用它）。这样不用配对、不用电脑，Wi-Fi 或移动数据下都能用；Mika 不会自己启动 Shizuku，手机重启后要用户再启动 Shizuku。用户没提 Shizuku 时不用主动推荐。
+When Shizuku is already installed and running on the phone, there is one more path: ask the user to tap the "Shizuku" row under "Connection method" in Settings › Mobile Operation to grant Claire authorization (once installed and authorized, Claire will use it whenever Shizuku is ready). This requires no pairing and no computer, and works over Wi-Fi or mobile data; Claire will not start Shizuku by itself, so after the phone restarts the user needs to start Shizuku again. If the user has not mentioned Shizuku, there is no need to recommend it proactively.
 
 You can use B first, then configure A for recovery. This pairing starts Claire's phone helper; it does not pair the computer for wireless ADB or enable computer access. Computer access is covered in step 10.
 
@@ -220,9 +220,9 @@ Success: the second command prints `granted=true`.
 
    Success: the second command prints `1`. The phone must be on Wi-Fi (internet access not required). If the phone asks "Allow wireless debugging on this network?", ask the user to tap "Allow" and tick "Always allow on this network". If it reads back `0`, the phone is probably not on Wi-Fi, or the user did not allow it in that prompt. If the switch turns on but no pairing code dialog appears, do not keep writing this setting; use B instead.
 
-2. 告诉用户：在 Mika 里打开 设置 › 手机操作，进入「设置手机操作」向导（第一次打开 Mika 时，设置模型之后也会进入它；向导没出现时，点设置页顶上状态卡片里的提示，或者在 设置 › 手机操作 的「连接方式」里点「无线调试」）。向导会自己检查开发者选项、USB 调试和无线调试，已经打开的会自动打勾。
+2. Tell the user: in Claire, open Settings › Mobile Operation and enter the "Set up mobile operation" wizard (when opening Claire for the first time, you also enter it after setting up a model; if the wizard does not appear, tap the prompt in the status card at the top of the settings page, or tap "Wireless debugging" under "Connection method" in Settings › Mobile Operation). The wizard checks developer options, USB debugging and wireless debugging by itself, and automatically ticks the ones already enabled.
 
-3. Pairing needs to be completed by the user on the mobile phone. You cannot pair for the user. You must wait until the user says the pairing is complete before continuing. For Android 11 and above, when Mika recognizes the settings page of this phone (including original Android), and accessibility has been turned on in step 5, the button in this step of the wizard is "Open Pairing Window": after the user clicks it, Mika opens the wireless debugging and pairing window by itself, reads out the pairing code to complete pairing, and the system pops up to confirm is still clicked by the user. In other cases, the user clicks "Use Pairing Code to Pair Device" on the system's "Wireless Debugging" page and fills in the 6-digit pairing code on the screen into Mika's notification.
+3. Pairing needs to be completed by the user on the mobile phone. You cannot pair for the user. You must wait until the user says the pairing is complete before continuing. For Android 11 and above, when Claire recognizes the settings page of this phone (including original Android), and accessibility has been turned on in step 5, the button in this step of the wizard is "Open Pairing Window": after the user clicks it, Claire opens the wireless debugging and pairing window by itself, reads out the pairing code to complete pairing, and the system pops up to confirm is still clicked by the user. In other cases, the user clicks "Use Pairing Code to Pair Device" on the system's "Wireless Debugging" page and fills in the 6-digit pairing code on the screen into Claire's notification.
 
 4. For where to tap at each step and what to do when stuck, point the user to the [phone control setup guide](setup-guide.md).
 
@@ -235,20 +235,20 @@ adb shell ls /sdcard/Android/data/com.kilv.claire/files/
 adb shell cat /sdcard/Android/data/com.kilv.claire/files/usb-start.sh
 ```
 
-There should be `usb-start.sh` in the file list. Run with the cable plugged in (the same one "copied" in the Mika wizard):
+There should be `usb-start.sh` in the file list. Run with the cable plugged in (the same one "copied" in the Claire wizard):
 
 ```
 adb tcpip 5555; sleep 3; adb wait-for-device; adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/usb-start.sh
 ```
 
-`adb tcpip 5555` allows the phone to open the adb port on the local machine and keep it open until the next restart. After the assistant starts, Mika asks the port to remember it through the phone's own `127.0.0.1:5555`. The phone will ask "Allow USB debugging?" once, and the user is asked to check "Always allow" and then click "Allow" (clicked by the user personally). From then on, before the next restart, if the assistant is stopped or Mika is updated, Mika will restart it by itself without having to connect it to the computer. `adb tcpip`'s failure does not affect the startup assistant, but it does not have automatic recovery.
+`adb tcpip 5555` allows the phone to open the adb port on the local machine and keep it open until the next restart. After the assistant starts, Claire asks the port to remember it through the phone's own `127.0.0.1:5555`. The phone will ask "Allow USB debugging?" once, and the user is asked to check "Always allow" and then click "Allow" (clicked by the user personally). From then on, before the next restart, if the assistant is stopped or Claire is updated, Claire will restart it by itself without having to connect it to the computer. `adb tcpip`'s failure does not affect the startup assistant, but it does not have automatic recovery.
 
-- Prompt that the file does not exist: first open Mika with the above command, wait a few seconds and try again. If it still doesn't, the Mika version on the phone may not have this function, so use A instead.
-- Tip for `Mika was updated or reinstalled`, `Mika helper did not start` or `is not running`: Open Mika once, let it regenerate the script according to the current APK, and then run the same command.
+- Prompt that the file does not exist: first open Claire with the above command, wait a few seconds and try again. If it still doesn't, the Claire version on the phone may not have this function, so use A instead.
+- Tip for `Claire was updated or reinstalled`, `Claire helper did not start` or `is not running`: Open Claire once, let it regenerate the script according to the current APK, and then run the same command.
 - After unplugging, refer to the assistant status in the phone; if the phone operation becomes not ready and does not recover by itself, reconnect to the computer and run this command, or use the paired A to recover.
-- The local port will be closed after restarting the phone: If A does not successfully restore the assistant, you need to connect to the computer and run this command again; open Mika first after restarting.
+- The local port will be closed after restarting the phone: If A does not successfully restore the assistant, you need to connect to the computer and run this command again; open Claire first after restarting.
 - Do not run `connect-computer.sh` in order to pair or launch the mobile assistant. It is used for computer access in step 10. It will start the local service and generate a token. It will only run when the user explicitly requests computer access.
-- The `adb tcpip 5555` in the command is for Mika to use on the mobile phone itself (`127.0.0.1`), not for the computer to connect to the mobile phone through the network. Don't run `adb connect <mobile phone IP>:5555` anymore, and don't use PC-to-phone network ADB as a replacement for the cost process: it can be affected by Wi-Fi AP isolation. Mika's own pairing and connection are all done through the phone's native `127.0.0.1`, which is not affected by AP isolation. There is no need to change the router settings for this.
+- The `adb tcpip 5555` in the command is for Claire to use on the mobile phone itself (`127.0.0.1`), not for the computer to connect to the mobile phone through the network. Don't run `adb connect <mobile phone IP>:5555` anymore, and don't use PC-to-phone network ADB as a replacement for the cost process: it can be affected by Wi-Fi AP isolation. Claire's own pairing and connection are all done through the phone's native `127.0.0.1`, which is not affected by AP isolation. There is no need to change the router settings for this.
 
 ### Check that it is running
 
@@ -258,11 +258,11 @@ You can use the process list as a supplementary check:
 adb shell ps -A -o USER,PID,NAME | grep -i claire
 ```
 
-You'll usually see `shell ... com.wangzan101.mika:helper`, as well as `u0_aXXX ... com.wangzan101.mika`. The existence of the process does not mean that the handover has been completed; finally, the user is asked to open Mika's settings and see that the "Mobile Operation" line shows "Available"; when the model is configured and there are no other problems, the top status card shows "Everything is ready." If the status card prompts a problem with mobile phone operation (such as "Mobile phone operation has not been set up" or "There is a problem with mobile phone operation"), follow the instructions on the card or redo the steps above, or see the "FAQ" below.
+You'll usually see `shell ... com.wangzan101.mika:helper`, as well as `u0_aXXX ... com.wangzan101.mika`. The existence of the process does not mean that the handover has been completed; finally, the user is asked to open Claire's settings and see that the "Mobile Operation" line shows "Available"; when the model is configured and there are no other problems, the top status card shows "Everything is ready." If the status card prompts a problem with mobile phone operation (such as "Mobile phone operation has not been set up" or "There is a problem with mobile phone operation"), follow the instructions on the card or redo the steps above, or see the "FAQ" below.
 
 ## Step 8: Add a model
 
-告诉用户：在 Mika 里打开 设置 › 模型，添加一个服务商并填入自己的 API Key，点「测试并保存」；或者在添加服务商目录上方点「用账号登录」→ ChatGPT →「使用 ChatGPT 继续」，用 ChatGPT 账号登录（需要 Go、Plus、Pro 或 Business；Business 要管理员允许在其他 App 使用套餐）。
+Tell the user: in Claire, open Settings › Models, add a provider and enter their own API Key, then tap "Test and save"; or tap "Sign in with account" above the add-provider list → ChatGPT → "Continue with ChatGPT" to sign in with a ChatGPT account (requires Go, Plus, Pro or Business; for Business, an admin must allow using the plan in other apps).
 
 **The user does this step entirely on the phone.** Do not ask for the key, and do not type or send it over adb.
 
@@ -344,7 +344,7 @@ Tell the user:
 
 - After unplugging and plugging the data cable (or restarting adb), run `adb forward tcp:8765 tcp:8765` again. The token remains unchanged.
 - After restarting the phone, the USB mode will be turned off, and the first command must be run again; at this time, the token will be replaced with a new one, and the token in the MCP configuration must also be replaced.
-- 关掉：`adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`，或者在 Mika 的 设置 › 让 AI 用 Mika › 其他连接方式 里关掉「经 USB 连接」。关掉后旧令牌立即作废。
+- To turn it off: `adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`, or turn off "Connect via USB" in Claire's Settings › Let AI use Claire › Other connection methods. Once turned off, the old token is immediately invalidated.
 
 ## Troubleshooting
 
@@ -353,12 +353,12 @@ Tell the user:
 | There is no mobile phone in `adb devices` | Change a cable that can transmit data; confirm that "USB debugging" is turned on on the mobile phone; select the USB purpose as "File Transfer"; unplug and plug it once. |
 | The status is `unauthorized` | Please click "Allow" in the "Allow USB debugging?" pop-up box on your phone. Didn't see the pop-up box: Unplug it once, or click "Revoke USB Debugging Authorization" in the developer options and plug it in again. |
 | Installation blocked | Please check if there is a confirmation box on the phone; turn on a switch such as "Install via USB" in the developer options (if there is one). For errors with different signatures, see step 3. Uninstallation is decided by the user. |
-| 无障碍过一会儿又关了 | 再做一次第 5 步。配对过无线调试的话，Mika 会自己把它重新打开。 |
-| 重启后手机助手没在运行 | 做过 A：连上 Wi-Fi 等一会儿，Mika 会自己恢复；不行就在 设置 › 手机操作 的「连接方式」里点「无线调试」重新配对。只做过 B：再连电脑运行一次第 7 步 B 的命令，或者改做 A。 |
-| Unable to connect to GitHub | Please open [Releases](https://github.com/wangzan101/Mika/releases/latest) in the browser and manually download the APK, then `adb install -r <APK file path>`. |
+| Accessibility turns off again after a while | Do step 5 again. If wireless debugging has been paired, Claire will turn it back on by itself. |
+| After a restart, the phone assistant is not running | If you did A: connect to Wi-Fi and wait a while, Claire will recover by itself; if that doesn't work, tap "Wireless debugging" in Settings › Phone operations › "Connection method" to pair again. If you only did B: connect to the computer and run the command from step 7 B again, or switch to A. |
+| Unable to connect to GitHub | Please open [Releases](https://github.com/kilvz/Claire/releases/latest) in the browser and manually download the APK, then `adb install -r <APK file path>`. |
 | Wireless debugging cannot be turned on | The mobile phone must be connected to Wi-Fi; allow wireless debugging on this network in the pop-up box. If that doesn't work, use B. |
-| MCP client cannot connect to Mika via USB (step 10) | Run `adb forward tcp:8765 tcp:8765` again (every time after unplugging and plugging in the data cable). If the phone has been restarted, run the command opened in step 10 again and replace it with a new token. |
-| MCP manually forwards the report `cannot bind`, or returns content that is not Mika (step 10) | Port 8765 on the computer is occupied by another program. Change to an idle port forwarding, such as `adb forward tcp:18765 tcp:8765`, and change the address in the configuration to `http://127.0.0.1:18765/mcp`; there is no need to change it on the mobile phone. |
+| MCP client cannot connect to Claire via USB (step 10) | Run `adb forward tcp:8765 tcp:8765` again (every time after unplugging and plugging in the data cable). If the phone has been restarted, run the command opened in step 10 again and replace it with a new token. |
+| MCP manually forwards the report `cannot bind`, or returns content that is not Claire (step 10) | Port 8765 on the computer is occupied by another program. Change to an idle port forwarding, such as `adb forward tcp:18765 tcp:8765`, and change the address in the configuration to `http://127.0.0.1:18765/mcp`; there is no need to change it on the mobile phone. |
 
 ## Finally: a short summary for the user
 

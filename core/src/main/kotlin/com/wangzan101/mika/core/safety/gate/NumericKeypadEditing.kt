@@ -7,12 +7,12 @@ import com.wangzan101.mika.core.screen.uistate.UiStates
 import kotlin.math.abs
 
 /**
- * 数字键盘上的「删除 / 确定」是在改输入框里的数,不是删东西、提交东西。只按结构认,不认某个 App 的字段名:
- * - 一副完整、排得整齐的十键盘(1–9 三行三列,下面一行小数点和 0,各只有一个),在屏幕下半部;
- * - 删除键在键盘右侧上两行,确定键在右侧下面,大小和数字键相当;
- * - 键盘上方有正在编辑的数(获得焦点或可编辑的输入框,或自己画的框里显示着数字);
- * - 不在付款页,屏上除了这把删除键也没有别的付款、下单、删除一类的控件。
- * 坐标都是读屏的归一化坐标(0–999)。
+ * 「Delete / Confirm」 on a numeric keypad edits the number in the input field; it does not delete or submit anything. Recognised by structure only, not by any App's field names:
+ * - a complete, neatly arranged ten-key pad (1–9 in three rows of three, a bottom row with decimal point and 0, one each), in the lower half of the screen;
+ * - the delete key is on the right side of the keypad's top two rows, the confirm key on the right side below, sized like the digit keys;
+ * - above the keypad there is a number being edited (a focused or editable input field, or a self-drawn box showing digits);
+ * - not on a payment page, and apart from this delete key there are no other payment, order or delete controls on screen.
+ * Coordinates are screen-reading normalized coordinates (0–999).
  */
 internal object NumericKeypadEditing {
     private val keyNames = (0..9).map(Int::toString) + "."
@@ -20,16 +20,16 @@ internal object NumericKeypadEditing {
     private val confirmNames = setOf("确定", "完成", "ok", "confirm")
     private val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"))
 
-    /** 同一行、同一列的键中心最多差这么多。 */
+    /** Keys in the same row or column differ in center by at most this much. */
     private const val ALIGN = 30
-    /** 相邻两列的键中心至少隔这么远。 */
+    /** Centers of adjacent columns are at least this far apart. */
     private const val MIN_COLUMN_GAP = 60
-    /** 相邻两行的键中心隔这么远。 */
+    /** Centers of adjacent rows are this far apart. */
     private val ROW_GAP = 30..200
-    /** 键盘的顶不高于屏幕中线,整副键盘不高于半屏。 */
+    /** The keypad's top is not above the screen midline, and the whole keypad is no taller than half a screen. */
     private const val KEYPAD_MIN_TOP = 500
     private const val KEYPAD_MAX_HEIGHT = 500
-    /** 删除、确定键最多比数字键宽两倍、高三倍(再大是一整块容器,不是一个键)。 */
+    /** Delete and confirm keys are at most twice as wide and three times as tall as digit keys (any bigger is a whole container, not a key). */
     private const val MAX_KEY_WIDTH_RATIO = 2
     private const val MAX_KEY_HEIGHT_RATIO = 3
 
@@ -71,7 +71,7 @@ internal object NumericKeypadEditing {
         if (y(target) !in (rowY.last() - ALIGN)..(y(zero) + ALIGN)) return false
         if (screen.elements.none { editingNumber(it, keypadTop) }) return false
         if (IrreversibleDetector.paymentPage(screen) != null) return false
-        // 屏上另有付款、下单、删除对象一类的控件时,确定键照常拦
+        // When the screen has other payment, order or delete-target controls, the confirm key is blocked as usual
         return screen.elements.none {
             it !== target && !(name(it) in backspaceNames && validButton(it) &&
                 it.resourceId?.let(IrreversibleDetector::matchResource) == null &&
@@ -81,7 +81,7 @@ internal object NumericKeypadEditing {
         }
     }
 
-    /** 键盘上方正在编辑的数:获得焦点或可编辑的输入框,或自己画的框里显示着数字。 */
+    /** The number being edited above the keypad: a focused or editable input field, or a self-drawn box showing digits. */
     private fun editingNumber(e: UiElement, keypadTop: Int): Boolean =
         e.bounds.size == 4 && e.bounds[3] < keypadTop && !e.secret &&
             (e.focused || e.editable || e.name.any(Char::isDigit))

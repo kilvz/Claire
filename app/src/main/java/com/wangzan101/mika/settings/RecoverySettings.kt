@@ -36,7 +36,7 @@ class RecoverySettings(private val prefs: SharedPreferences) : RecoveryConsentSt
         get() = prefs.getBoolean(A11Y_SEEN, false)
         set(v) { if (v != accessibilitySeen) prefs.edit().putBoolean(A11Y_SEEN, v).apply() }
 
-    /** 用户在系统设置里亲手关掉了 Mika 的无障碍服务:不再替他写回,直到他自己再打开(见 [AccessibilityRepair])。 */
+    /** The user manually turned off Claire's accessibility service in system settings: no longer write it back for them, until they turn it on again themselves (see [AccessibilityRepair]). */
     val accessibilityUserOff = object : AccessibilityRepair.UserOffStore {
         override var value: Boolean
             get() = prefs.getBoolean(A11Y_USER_OFF, false)
@@ -75,7 +75,7 @@ class RecoverySettings(private val prefs: SharedPreferences) : RecoveryConsentSt
 
     private fun read() = RecoveryConsent(
         applied = KEYS.filter { (_, key) -> prefs.getBoolean(key, false) }.keys,
-        // 设置里不再有这几项的开关:一律要,以前亲手关掉的也按要处理
+        // These items no longer have switches in settings: always required, and ones previously turned off by hand are treated as required too
         declined = emptySet(),
     )
 

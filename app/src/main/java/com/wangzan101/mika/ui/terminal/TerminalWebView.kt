@@ -44,7 +44,7 @@ import java.util.concurrent.Executors
 
 private const val TERMINAL_URL = "https://appassets.androidplatform.net/assets/terminal/index.html"
 
-/** 终端 WebView 的句柄:给外面的按键行发焦点/唤起键盘/复制请求。 */
+/** Handle for the terminal WebView: lets the outer key row send focus / show keyboard / copy requests. */
 internal class TerminalWebViewHandle internal constructor(
     val view: WebView,
     private val bridge: TerminalBridge,
@@ -73,7 +73,7 @@ internal class TerminalWebViewHandle internal constructor(
     }
 }
 
-/** 根据当前是否有 Ctrl/Alt 激活，计算汇报给系统输入法的 inputType。 */
+/** Computes the inputType reported to the system IME based on whether Ctrl/Alt is currently active. */
 internal fun resolveTerminalInputType(baseInputType: Int, modifierActive: Boolean): Int {
     if (modifierActive) return InputType.TYPE_NULL
     return if ((baseInputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
@@ -84,10 +84,10 @@ internal fun resolveTerminalInputType(baseInputType: Int, modifierActive: Boolea
 }
 
 /**
- * 终端专用 WebView:
- * - 平常保留 TYPE_CLASS_TEXT 并关掉自动纠错/建议，不阻碍中文/日文/韩文输入法正常组字；
- * - Ctrl/Alt 激活期间临时声明为 TYPE_NULL 逐键输入，并包裹 InputConnection 兜底拦截无视 TYPE_NULL 的单字符组字/提交，
- *   让搜狗英文单词模式、Gboard 等常见输入法按单键发出 Ctrl/Alt 组合而不被词联想替换。
+ * Terminal-dedicated WebView:
+ * - Normally keeps TYPE_CLASS_TEXT with autocorrect/suggestions off, so Chinese/Japanese/Korean IMEs can compose text normally;
+ * - While Ctrl/Alt is active, temporarily declares TYPE_NULL for per-key input and wraps the InputConnection to fallback-intercept single-character composition/commit that ignores TYPE_NULL,
+ *   so common IMEs like Sogou English word mode and Gboard send Ctrl/Alt combos per key without being replaced by word suggestions.
  */
 private class TerminalWebView(
     context: Context,
@@ -127,14 +127,14 @@ private class TerminalWebView(
     fun syncModifierInputMode(active: Boolean) {
         if (!isAttachedToWindow || !hasFocus()) return
         if (active) {
-            // 进入修饰键模式前先结束此前未上屏的组字，让它按普通文本发往终端，不被新激活的 Ctrl/Alt 误吞。
+            // Before entering modifier mode, finish any pending composition so it is sent to the terminal as plain text instead of being swallowed by the newly activated Ctrl/Alt.
             runCatching { lastBaseInputConnection?.get()?.finishComposingText() }
         }
         restartInputIfActive()
     }
 
     fun restartInputIfActive() {
-        // 只在 WebView 仍附着且持有焦点时重启输入连接，避免切换修饰键时把键盘焦点或软键盘弹回。
+        // Only restart the input connection while the WebView is still attached and focused, to avoid bouncing keyboard focus or the soft keyboard when toggling modifiers.
         if (!isAttachedToWindow || !hasFocus() || !hasWindowFocus()) return
         val imm = context.getSystemService(InputMethodManager::class.java) ?: return
         if (imm.isActive(this)) {

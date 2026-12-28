@@ -36,7 +36,7 @@ import kotlinx.serialization.json.put
 private const val MEMORY_SEARCH_LIMIT = 8
 
 /**
- * 按规矩不收(不是用户说的、没明确要改删):这是对这一条的答复,不是操作出了故障。不计入连续失败——
+ * Refused by rule (not said by the user, no explicit request to change or delete): this is the answer for this entry, not an operation failure. Not counted as consecutive failures—
  * when the user asks to save several entries at once, it is normal for some of them to be refused; stopping the whole task as "operations failed repeatedly" would then also count the entries already saved as failures.
  * It is still marked unrecoverable: do not retry the same entry. Real faults such as storage being full or unreadable data do not go through here.
  *
@@ -65,7 +65,7 @@ internal object MemorySearch : AgentTool {
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
         val q = a.str("query", max = 100)!!
-        // 查找,不是按相关性召回:同一个词在好几条记忆里都有也照样列出来,后面改、删才找得到用户指的那一条
+        // Lookup, not relevance recall: the same word appearing in several memories is still listed, so later edits and deletes can find the one the user means
         val found = MemoryIndex(ctx.config.memory!!.items.value).lookup(q, MEMORY_SEARCH_LIMIT)
         ctx.noteMemorySearch(found.map { (m, _) -> m.id })
         return ok {
@@ -135,8 +135,8 @@ internal object MemorySave : AgentTool {
                 return refused(ctx, a, "inference_not_requested", Feedback["memory.inference_not_requested"])
             }
         }
-        // 用户让记、内容又出自他自己的话:照存,密码、号码也一样(「记住我家 wifi 密码是 …」),用户的要求就是依据。
-        // Mika 自己归纳出来的(具体值不是用户说的)仍过敏感信息这一关
+        // The user asked to remember it and the content comes from their own words: save as is, passwords and numbers too ("remember my home wifi password is ..."), the user's request is the basis.
+        // What Claire inferred itself (the concrete value was not said by the user) still goes through the sensitive-information check
         val added = store.add(kind, content, keywords, MemorySource(if (inferred) MemoryContext.INFERRED else "user_said", quote.trim(),
             ctx.config.conversationId, store.clock(), ctx.config.runSpec?.provenance?.origin?.name), userAsked = !inferred)
         added.getOrNull()?.let(ctx::noteSaved)

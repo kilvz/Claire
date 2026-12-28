@@ -262,7 +262,7 @@ object UsageCopy {
  * Settings › Token usage. Choose the time range and view total usage plus three charts: usage trend (stacked by provider),
  * ranking by provider (tap one to select it, tap again to clear) and ranking by model (the provider can be switched). The selected provider only affects which series lights up in the chart and whose models are listed;
  * the total is always everything. Statistics are recomputed on every ledger entry ([UsageLedger.version]); the local time zone is converted during the computation.
- * 当前主模型那家的余额在对话的用量面板里看。
+ * The balance of the current main model's provider is shown in the usage panel in the conversation.
  */
 @Composable
 fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {

@@ -97,7 +97,7 @@ internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: 
                 }
             }
         }
-        // 花钱的操作每次只同意这一次;其余([ExchangeStatus.NeedsConfirmation.taskWide])还能这次任务内同类都同意
+        // Spending operations are approved only this once; others ([ExchangeStatus.NeedsConfirmation.taskWide]) can also approve all of the same kind within this task
         is ExchangeStatus.NeedsConfirmation -> NeedCard(status.title, status.body + "\n" + ConfirmationCopy.NOTE) {
             CardButton(stringResource(R.string.chat_refuse), onClick = { ops.decline(status.key) })
             if (status.taskWide) CardButton(stringResource(R.string.confirm_allow_task), onClick = { ops.approveForTask(status.key) })
@@ -122,9 +122,9 @@ fun takeoverReasonLabel(reason: String): Int? = when (reason) {
 }
 
 /**
- * 一轮直接开跑的任务办完后的回话(和前台的回话同一种灰块,没有头、没有尾部按钮,短的贴字宽):办好了是回答,
- * 没办成是原因,停下是补上的交代(还在写时一行小字)。在办时不画:进度和要你处理的事都在任务卡片里([TaskCard])。
- * 长按整块回答弹菜单;复制、引用的只是回答的字。
+ * The reply after a task that ran directly in one turn finishes (same gray block as front desk replies, no header, no trailing buttons, short ones hug the text width): done is an answer,
+ * not done is the reason, stopped is a follow-up explanation (a small line while still writing). Not drawn while in progress: progress and things needing your attention are all in the task card ([TaskCard]).
+ * Long-pressing the whole reply block pops up a menu; copy and quote only the reply's text.
  */
 @Composable
 internal fun TurnReply(
@@ -206,7 +206,7 @@ internal fun GeneratedAudioCards(audios: List<com.wangzan101.mika.core.agent.Gen
     }
 }
 
-/** 这一轮生成的视频:首帧封面、时长、点开用系统播放器。文件在 [owner] 那条对话的工作区里(null 为当前对话)。 */
+/** Videos generated in this turn: first-frame cover, duration, tap to open in the system player. Files are in the workspace of the conversation [owner] (null means the current conversation). */
 @Composable
 internal fun GeneratedVideoCards(videos: List<com.wangzan101.mika.core.agent.GeneratedVideo>, vm: ChatViewModel, owner: String? = null) {
     val c = MikaTheme.colors
@@ -254,7 +254,7 @@ private fun secondsLabel(ms: Long): String {
 
 /** After a terminal state the old run context has already been released: both buttons start a new run, and the only difference is whether the confirmed progress from the summary is carried over. */
 
-/** 为 true 时 [NeedCard] 画在任务卡里面:不再自带白卡,改成一块浅橙底([deskTaskCards] 里那件事自己在问)。 */
+/** When true, [NeedCard] is drawn inside the task card: no white card of its own, instead a light orange background (the item in [deskTaskCards] asking on its own). */
 internal val LocalNeedInline = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
@@ -309,7 +309,7 @@ internal fun TextLink(text: String, onClick: () -> Unit) {
     Text(text, Modifier.clip(MikaShapes.Pill).clickable(onClick = onClick).padding(4.dp), style = MikaType.Caption, color = MikaTheme.colors.ink3)
 }
 
-/** 任务交给用户的文件:小卡片,名字、大小,存到了手机的再写存放处;点了能看的在 App 里打开([FileViewer]),其余交给系统里能打开它的 App。 */
+/** Files the task hands to the user: small cards with name and size; if saved to the phone, also the location; those that can be viewed open in the app ([FileViewer]), the rest go to an app on the system that can open them. */
 @Composable
 internal fun FileCards(files: List<SharedFile>) {
     val context = LocalContext.current
@@ -329,7 +329,7 @@ internal fun FileCards(files: List<SharedFile>) {
                 Column(Modifier.weight(1f)) {
                     Text(f.name, style = FileName, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        // 放在对话里的(没存到手机)只写大小
+                        // Those in the conversation (not saved to the phone) only show the size
                         listOf(ChatViewModel.sizeLabel(f.size), f.savedAs.substringBeforeLast('/', "")).filter { it.isNotEmpty() }.joinToString(" · "),
                         style = FileMeta, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )

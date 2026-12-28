@@ -63,7 +63,7 @@ interface AudioPort {
     fun mode(packageName: String): String?
     fun mute(packageName: String): Boolean
     fun setMode(packageName: String, mode: String): Boolean
-    /** PLAY_AUDIO 拦不住时的第二条路:给它此刻在播的播放器套静音曲线;恢复模式时一并撤掉。套不上返回 false。 */
+    /** Second path when PLAY_AUDIO can't block it: apply a mute curve to whatever player is playing right now; removed together when the mode is restored. Returns false if it can't be applied. */
     fun silence(packageName: String): Boolean = false
 }
 
@@ -91,10 +91,10 @@ class ShellAudio(private val shell: IMikaShell) : AudioPort {
 }
 
 /**
- *Turn off the target app's sound during the task. Write the original mode into the persistent record before muting: the shell service ends together with the Mika process,
+ *Turn off the target app's sound during the task. Write the original mode into the persistent record before muting: the shell service ends together with the Claire process,
  *The original value in its memory will be lost, and only this record can be restored at the next startup.。
  *
- *When several tasks mute the same App (same key) one after another, they share the same original value: subsequent tasks do not read the current mode (it was already the mute value written by Mika),
+ *When several tasks mute the same App (same key) one after another, they share the same original value: subsequent tasks do not read the current mode (it was already the mute value written by Claire),
  *Instead, it copies the original value in the existing record ([priorElsewhere]); at the end, when other running tasks are still waiting for it ([heldElsewhere]), it only deletes its own record and does not write it back.,
  *The last task to let go is written back to its original value. When the user wants it to make a sound (take over, be visible on the home screen, restore explicitly), use the force of [restore], or write it back。
  */
@@ -117,7 +117,7 @@ class AudioMute(
         port.mute(packageName)
     }
 
-    /** 静上了却还在出声时的第二条路(见 [AudioPort.silence]);撤销随 [restore] 一起由外壳做。 */
+    /** Second path when it's muted but still making sound (see [AudioPort.silence]); the undo is done by the shell along with [restore]. */
     fun silence(packageName: String): Boolean = port.silence(packageName)
 
     /**
@@ -163,7 +163,7 @@ class ClipBackup(private val read: () -> String?, private val write: (String?) -
 }
 
 /**
- *System changes left after Mika exits abnormally (App mute, clipboard temporarily replaced during pasting, system animation turned off) will be restored the next time it is started.。
+ *System changes left after Claire exits abnormally (App mute, clipboard temporarily replaced during pasting, system animation turned off) will be restored the next time it is started.。
  *Silently record one copy of each task (press [TaskRun.key]). When several tasks are run at the same time, each package will be recorded.。
  *Changes during the task are completed by the task itself, and restoration only processes those that no one has completed: the records of tasks that are still running ([live]) are not moved,
  *The clipboard is not restored when a task is running (it may be pasting through the clipboard at that time)。
@@ -250,7 +250,7 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
         if (live.isNotEmpty()) return
         if (!runCatching { animations(shell).restore() }.getOrDefault(false)) MikaLog.w(TAG, "animations not restored yet")
         //The shell process will restore the original clipboard it remembers while the shell process is still there (it will not move when the clipboard has been replaced by the user);
-        //If the shell has also been killed, press Encrypt and leave the bottom to restore. In both steps, only change the clipboard when it is still Mika's.
+        //If the shell has also been killed, press Encrypt and leave the bottom to restore. In both steps, only change the clipboard when it is still Claire's.
         val inShell = shellCall("restoreClip", false) { shell.restoreClip() }
         val fromBackup = restoreClip(clipBackup()) { o, u -> shell.restoreClipText(o, u) }
         if (inShell && fromBackup) markClipHeld(false)
@@ -290,14 +290,14 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
         private const val CLIP_HELD = "clip_held"
         private const val CLIP_BACKUP = "clip_backup"
         private const val CLIP_KEY_ALIAS = "mika-clip-backup"
-        /** 旧版本关动画前记下的原值(见 [AnimationHold]),还原完就清掉。 */
+        /** Original values recorded by old versions before disabling animations (see [AnimationHold]); cleared once restored. */
         private const val ANIMATIONS = "animations"
         /**The mute record name of each task is muted_<task key>; the old version only has one copy, named muted, and it can still be restored.*/
         private const val MUTED = "muted"
 
         /**
-         *When Mika turns off the system animation for work, the user's original animation duration is scaled (if not set to 1); when it is not turned off, it is null。
-         *Mika's own interface decides whether to animate based on it, and does not follow Mika's temporary setting of 0.。
+         *When Claire turns off the system animation for work, the user's original animation duration is scaled (if not set to 1); when it is not turned off, it is null。
+         *Claire's own interface decides whether to animate based on it, and does not follow Claire's temporary setting of 0.。
          */
         fun userAnimatorScale(context: Context): Float? {
             val saved = PrefsMarker(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE), ANIMATIONS).load() ?: return null

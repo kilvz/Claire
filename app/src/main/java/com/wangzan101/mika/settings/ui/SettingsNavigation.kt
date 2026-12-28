@@ -1,6 +1,6 @@
 package com.wangzan101.mika.settings.ui
 
-/** 设置里能进入的子页面;[Home] 是设置首页,[Advanced] 只放扩展和排查、调试用的入口。 */
+/** Sub-pages reachable from settings; [Home] is the settings home page, [Advanced] only holds extension and troubleshooting/debugging entries. */
 enum class SettingsPage { Home, Advanced, AppAccess, PhoneOps, MessagingChannels, Wechat, Telegram, Discord, Slack, AppPace, Capsule, CapsuleEntries, Language, Recommendations, Sandbox, Plugins, EnvVars, SelfCheck, ComputerAccess, McpServers, Root, Developer, DeviceDirectories, RunStats, Proactive, ProactiveDiag, Backup, WebSearch, Permissions }
 
 /**
@@ -24,8 +24,8 @@ internal fun SettingsPage.parent(): SettingsPage = when (this) {
 }
 
 /**
- * 在这一页按返回去哪:[entry] 是从别处直接打开的那一页(见 SettingsScreen 的 openPage),在它上面返回就离开设置(null),
- * 回到打开它的地方;[jump] 是设置里跨分支跳过来的那一页,返回回到跳出的那页;其余的页照 [parent] 一层层回去。
+ * Where Back goes from this page: [entry] is the page opened directly from elsewhere (see SettingsScreen's openPage); going back on it leaves settings (null),
+ * returning to where it was opened from; [jump] is the page jumped to across branches inside settings, Back returns to the page it jumped from; other pages go back level by level via [parent].
  */
 internal fun SettingsPage.backTo(entry: SettingsPage?, jump: SettingsJump? = null): SettingsPage? = when {
     this == entry -> null
@@ -34,8 +34,8 @@ internal fun SettingsPage.backTo(entry: SettingsPage?, jump: SettingsJump? = nul
 }
 
 /**
- * 设置里从一页跳到另一棵子树里的页(比如 手机操作 › 内置助手 里点 root 去 高级 › root):
- * 在 [to] 上返回回到 [from],不按 [parent] 退到别的分支。
+ * Jumping from one page to a page in another subtree inside settings (e.g. tapping root in Phone Ops › Built-in Assistant to go to Advanced › root):
+ * Back on [to] returns to [from], not stepping to another branch via [parent].
  */
 internal data class SettingsJump(val from: SettingsPage, val to: SettingsPage)
 

@@ -153,7 +153,7 @@ private class Check(private val timeoutSec: Long, private val modelArg: String?,
 
     private fun callbackPage(failure: SignInException?): String {
         val text = if (failure != null) "Sign-in failed (${failure.reason}); check the terminal for the reason." else "Sign-in complete; you can close this page and check the result in the terminal."
-        return "<!doctype html><html><head><meta charset=\"utf-8\"><title>Mika</title></head>" +
+        return "<!doctype html><html><head><meta charset=\"utf-8\"><title>Claire</title></head>" +
             "<body style=\"font-family:system-ui;margin:3em\"><p>$text</p></body></html>"
     }
 
@@ -306,7 +306,7 @@ private class Check(private val timeoutSec: Long, private val modelArg: String?,
 private fun explain(e: Throwable): String = when (e) {
     is SignInException -> when (e.reason) {
         SignInFailure.Denied -> "The authorization page returned an error (${e.message?.substringAfter(": ", "")}): " +
-            "access_denied 是在授权页点了取消;授权页若写着「所需权限不可用」,说明这个账号的套餐不能给其他 App 用额度(需要 Go / Plus / Pro / Business;Business 还要工作区管理员在管理后台 › External access 里允许)"
+            "access_denied means Cancel was clicked on the authorization page; if the page says 「Required permissions unavailable」, this account's plan cannot share its allowance with other apps (needs Go / Plus / Pro / Business; Business also requires a workspace admin to allow it in the admin console › External access)"
         SignInFailure.StateMismatch -> "The state in the callback does not match the one sent by this run (not a callback for this sign-in)"
         SignInFailure.ClientMismatch -> "The client_id in the callback does not match the saved one: delete clientId from ~/.mika-dev/chatgpt-check/host.json and start over"
         SignInFailure.NoClientId -> "This was the first registration, but the callback did not include a client_id"
@@ -316,7 +316,7 @@ private fun explain(e: Throwable): String = when (e) {
         SignInFailure.Region -> "Token exchange rejected (${e.message?.substringAfter(": ", "")}): the region of the current network is not supported"
         SignInFailure.Blocked -> "Token exchange rejected (${e.message?.substringAfter(": ", "")}): the response was a web page instead of JSON, so the request was blocked by protection"
         SignInFailure.IdToken -> "The ID token failed verification (${e.message?.substringAfter(": ", "")})"
-        SignInFailure.NoPlanScope -> "没授予 ${ChatGptAuth.PLAN_SCOPE}:这个账号的套餐不能在其他 App 里用额度(需要 Go / Plus / Pro / Business;Business 还要工作区管理员允许),或授权时没勾选"
+        SignInFailure.NoPlanScope -> "${ChatGptAuth.PLAN_SCOPE} was not granted: this account's plan cannot use its allowance in other apps (needs Go / Plus / Pro / Business; Business also requires workspace admin approval), or it was not checked during authorization"
         SignInFailure.Network -> "Cannot reach the OpenAI sign-in service (${e.message?.substringAfter(": ", "")})"
     }
     is ModelError.ChatGptNotEligible -> "subscription_sharing_user_not_eligible: this account cannot use its ChatGPT allowance in other apps (not allowed by plan, region or account policy)" +

@@ -43,7 +43,7 @@ class TriageHooks(
 
 enum class TriageStatus {
     Off,
-    /** 判定开着,但主动能力没在看守:什么都不做。 */
+    /** Enabled, but the proactive capability isn't watching: do nothing. */
     Paused,
     NoModel,
     NeedsConsent,
@@ -124,7 +124,7 @@ internal class TriageRunner(
     internal val requestActive: Boolean get() = inFlight?.isActive == true
 
     /**
-     * 看守期间一直跑;被取消(锁屏不取消它,关掉功能、关闭 Mika 才取消)时计时和请求随之取消,正在发的那批照旧待判定。
+     * Runs continuously while watching; when cancelled (screen lock does not cancel it, only turning off the feature or closing Claire does), the timer and requests are cancelled with it, and the batch being sent still awaits triage.
      * [readLocked] reads the lock state from the system every time (it is also read once before sending a request, instead of trusting only the stale [locked] value).
      */
     suspend fun watch(locked: StateFlow<Boolean>, readLocked: () -> Boolean) {

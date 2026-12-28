@@ -46,9 +46,9 @@ import dev.chrisbanes.haze.hazeEffect
 private val PillShape = RoundedCornerShape(percent = 50)
 
 /**
- * 侧栏最底下的一条:搜索框和新对话两块玻璃,悬在对话列表上面,对话从下面滚过时透过玻璃模糊可见。
- * 正在搜索([searching])时键盘在下面,右边从「设置」换成「取消」,搜索框还是同一块玻璃,不换灰底。
- * 没有搜索索引([canSearch] 为假)时只留新对话,靠右。
+ * The bottom-most row of the drawer: two pieces of glass, the search box and new conversation, floating above the conversation list; conversations scrolling underneath show through the glass, blurred.
+ * While searching ([searching]) the keyboard is below, the right side switches from "Settings" to "Cancel"; the search box is still the same piece of glass, no grey background swap.
+ * When there is no search index ([canSearch] is false) only the new conversation remains, aligned right.
  */
 @Composable
 internal fun DrawerBottomBar(
@@ -65,7 +65,7 @@ internal fun DrawerBottomBar(
 ) {
     Row(
         modifier.fillMaxWidth()
-            // 搜索框和设置的外沿和当前对话的浅灰底一样宽
+            // The outer edges of the search box and settings are as wide as the current conversation's light grey background
             .padding(start = DrawerRowOuter, end = DrawerRowOuter, top = 8.dp, bottom = 12.dp)
             .testTag("drawer-bottom"),
         verticalAlignment = Alignment.CenterVertically,
@@ -83,13 +83,13 @@ internal fun DrawerBottomBar(
         if (searching) {
             DrawerSearchCancel(haze, onCancel)
         } else {
-            // 设置在右下角:用得最少,但习惯在底部找它
+            // Settings in the bottom-right corner: least used, but people look for it at the bottom
             SettingsButton(haze, dot = settingsDot, onClick = onSettings)
         }
     }
 }
 
-/** 搜索状态右侧的「取消」:和搜索框同材质的玻璃胶囊,里面是字,点一下退出搜索。 */
+/** The "Cancel" on the right in search state: a glass capsule of the same material as the search box, with text inside; tap to exit search. */
 @Composable
 private fun DrawerSearchCancel(haze: HazeState, onClick: () -> Unit) {
     val c = MikaTheme.colors
@@ -107,9 +107,9 @@ private fun DrawerSearchCancel(haze: HazeState, onClick: () -> Unit) {
 }
 
 /**
- * 一块玻璃:后面的内容模糊、提亮(安卓 12 起;更早的系统没有这种模糊,退回成几乎不透明的底)。
- * 浅色时玻璃带一点灰,不然白玻璃放在白底上分不出边;上边一道白高光、下边一圈极细的暗边,下面一层阴影让它浮起来。
- * 按下缩一点,松手带回弹。
+ * A piece of glass: content behind is blurred and brightened (Android 12+; older systems lack this blur, falling back to a nearly opaque background).
+ * In light mode the glass is slightly grey, otherwise white glass on a white background has no visible edge; a white highlight on top, an extremely thin dark edge at the bottom, and a shadow layer underneath to make it float.
+ * Shrinks a little when pressed, springs back on release.
  */
 @Composable
 internal fun Modifier.glass(haze: HazeState, shape: Shape, interaction: InteractionSource): Modifier {
@@ -120,7 +120,7 @@ internal fun Modifier.glass(haze: HazeState, shape: Shape, interaction: Interact
     val style = remember(c.bg, c.surface, dark) {
         HazeStyle(
             backgroundColor = c.bg,
-            // 浅色是白玻璃:不染灰,和白底分开靠一圈细线和两层轻影;模糊大一点,滚到后面的字只剩一片柔和的颜色
+            // Light mode is white glass: no grey tint, separated from the white background by a thin line and two light shadows; larger blur so text scrolled behind becomes just a soft wash of colour
             tints = listOf(HazeTint(if (dark) c.surface.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.78f))),
             blurRadius = 22.dp,
             noiseFactor = 0f,
@@ -137,7 +137,7 @@ internal fun Modifier.glass(haze: HazeState, shape: Shape, interaction: Interact
             if (dark) {
                 Modifier.shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.6f))
             } else {
-                // 一层大而淡的影给空气感,一层贴身的小影让它浮起来;都很轻,底部不被压灰
+                // One large, faint shadow for airiness, one tight small shadow to make it float; both very light, so the bottom isn't greyed out
                 Modifier
                     .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.03f), spotColor = Color.Black.copy(alpha = 0.10f))
                     .shadow(2.dp, shape, ambientColor = Color.Black.copy(alpha = 0.05f), spotColor = Color.Black.copy(alpha = 0.10f))
@@ -162,7 +162,7 @@ internal fun Modifier.glass(haze: HazeState, shape: Shape, interaction: Interact
                     shape,
                 )
             } else {
-                // 一圈均匀的浅灰细线,在白底上分界;和 Glass.kt 的浅色玻璃描边一致
+                // A uniform thin light-grey line to separate it on a white background; consistent with the light glass stroke in Glass.kt
                 Modifier.border(0.5.dp, Color.Black.copy(alpha = 0.12f), shape)
             },
         )

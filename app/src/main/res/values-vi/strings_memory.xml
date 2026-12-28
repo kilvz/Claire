@@ -54,5 +54,5 @@
     <string name="skills_imported">Đã nhập</string>
     <string name="skill_builtin_name">Một kỹ năng tích hợp sẵn đã có tên này. Hãy đổi tên và thử lại.</string>
     <string name="skill_draft_pending">Một bản nháp với tên này đã đang chờ xem xét. Hãy xử lý bản đó trước.</string>
-    <string name="skills_teach_sub">Bạn làm một lần trên điện thoại, Mika học thành kỹ năng</string>
+    <string name="skills_teach_sub">Bạn làm một lần trên điện thoại, Claire học thành kỹ năng</string>
 </resources>

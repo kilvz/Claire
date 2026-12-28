@@ -10,10 +10,10 @@ The developer docs are in English.
 | --- | --- |
 | [architecture.md](architecture.md) | The overall structure as the code stands, with class names and file paths: main loop, tools, phone control, browser, sandbox, computer access, knowledge and skills |
 | [roadmap.md](roadmap.md) | Done, next, known issues and deferred items |
-| [capabilities.md](capabilities.md) | 能力模块（architecture 第 6 节拆出）：手机、网页、沙箱、看图、视频、子任务、电脑连接 |
-| [ui.md](ui.md) | 界面与可见性（第 15 节拆出）：主题、导航、对话页、悬浮胶囊、诊断信息、界面语言等 |
-| [voice-input.md](voice-input.md) | 语音输入（第 16 节拆出）：语音目录、引擎选择、本机离线识别 |
-| [calls.md](calls.md) | AI 电话与语音通话（第 19 节拆出） |
+| [capabilities.md](capabilities.md) | Capability modules (split out of section 6 of architecture): phone, web, sandbox, image viewing, video, subtasks, computer connection |
+| [ui.md](ui.md) | UI and visibility (split out of section 15): themes, navigation, conversation page, floating capsule, diagnostics, UI language, etc. |
+| [voice-input.md](voice-input.md) | Voice input (split out of section 16): voice catalog, engine selection, on-device offline recognition |
+| [calls.md](calls.md) | AI phone calls and voice calls (split out of section 19) |
 
 ## Writing knowledge and skills
 
@@ -42,7 +42,7 @@ The developer docs are in English.
 | [doubao-asr.md](doubao-asr.md) | Doubao streaming speech recognition: credential configuration, real-time recognition path and cost boundary |
 | [live-asr.md](live-asr.md) | Qianwen real-time speech recognition: how to deploy self-built recognition services and connect to Alibaba Cloud Bailian |
 | [wechat-images.md](wechat-images.md) | Send and receive pictures in personal WeChat private chat channel |
-| [adb-logs.md](adb-logs.md) | Use the Mika Logs inspection package to read the complete run log on a USB-connected phone |
+| [adb-logs.md](adb-logs.md) | Use the Claire Logs inspection package to read the complete run log on a USB-connected phone |
 | [release.md](release.md) | Release: change version number, issue signature package, publish to GitHub; release key, key replacement certificate and backup |
 
 ## Record

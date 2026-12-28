@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Several lines in the conversation at the front desk (according to the prototype): the user's words (not reported in that round), the front desk's reply (the same light gray block as other answers, with a small tool label on the top)。
- * 前台这一轮派出去的事在回话下面各一张任务卡片([deskTaskCards]),进度、要你处理都在卡片里;汇报带着任务导出的文件时下面一行文件卡片。
+ * The tasks dispatched by the front desk in this turn each get a task card below the reply ([deskTaskCards]); progress and anything needing your attention are in the cards; when a report carries files exported by the task, a file card appears on the line below.
  *row key with [chatItemKeys] one consistent。
  */
 internal fun LazyListScope.deskExchange(
@@ -58,9 +58,9 @@ internal fun LazyListScope.deskExchange(
         JumpHighlight(highlightKey == "r$index", reduceMotion) { DeskReply(ex, "r$index", conversationId, reduceMotion, gapAbove) }
     }
     deskTaskCards(cards, highlightKey, reduceMotion, vm, onTaskDetail)
-    // Report the line with the file exported by the background task (saved to "Download/Mika"), and a file card will appear under the task card.
+    // Report the line with the file exported by the background task (saved to "Download/Claire"), and a file card will appear under the task card.
     // Report the row of small applications created and written with background tasks: The small application card and "Already recorded... · Undo" appear under the task card.
-    // 汇报里的图和音视频从任务子会话的工作区读。正文里已引用的图和视频不再画一遍。
+    // Images and audio/video in the report are read from the workspace of the task's sub-conversation. Images and videos already referenced in the body are not drawn again.
     val owner = ex.deskRef ?: conversationId
     if (ex.audios.isNotEmpty()) item("au$index") { GeneratedAudioCards(ex.audios, vm, owner) }
     val photos = ex.deskPhotos
@@ -79,7 +79,7 @@ internal fun LazyListScope.deskExchange(
  * If you reply from the front desk: light gray blocks, short ones with wide and long ones, add "I'm thinking" in three dots in the blocks when thinking, and say it while talking (with a cursor at the end));
  *After finishing speaking, the `/workspace/...` pictures and files (drawn pictures, made tables) cited in the reply are arranged under the block, and are the same as the answers to the task card.;
  *The report of that round (if there is no user) is the original result of the background task. The file is in the workspace of the sub-session of that task. Click it to go read。
- * 没说出话就收尾的那一轮(只派了单)整行不画;没回成的在下面写一句,再写原因([deskFailureReason])。
+ * A turn that ended without saying anything (only dispatched tasks) is not drawn at all; if the reply failed, write a line below with the reason ([deskFailureReason]).
  */
 @Composable
 private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, gapAbove: androidx.compose.ui.unit.Dp) {
@@ -149,7 +149,7 @@ private fun ThinkingDots(reduceMotion: Boolean) {
     }
 }
 
-/** 前台那一行下面画的图、视频:这一轮记着的,去掉回话正文里已经以 `/workspace/...` 引用过的(那些已在回话下面画出)。 */
+/** Images and videos drawn below the front desk row: those recorded in this turn, minus those already referenced as `/workspace/...` in the reply body (those are already drawn below the reply). */
 internal val Exchange.deskPhotos: List<com.wangzan101.mika.core.agent.GeneratedPhoto> get() = notInReply(photos, deskReply) { it.path }
 internal val Exchange.deskVideos: List<com.wangzan101.mika.core.agent.GeneratedVideo> get() = notInReply(videos, deskReply) { it.path }
 

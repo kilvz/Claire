@@ -6,127 +6,127 @@ Claire doesn't come with a model; it uses a model provider you choose. Enter an 
 
 Open "Models" in Settings (the app also walks you through this on first launch). Presets for many common providers are built in; the list is under "Supported model providers" in the [README](../README.md). For any other provider pick Custom, which takes any OpenAI-compatible, Anthropic, Gemini or OpenAI Responses endpoint.
 
-打开设置里的「模型」（第一次打开 App 时也会引导你）。内置了一批常见服务商的预设，清单见 [README](readme/README.zh-CN.md) 里「支持的模型服务商」；其他服务商用目录上方的「自定义接口」，OpenAI 兼容、Anthropic、Gemini、OpenAI Responses 接口都能接。
+Open "Models" in Settings (the app also walks you through this on first launch). Presets for many common providers are built in; the list is under "Supported model providers" in the [README](readme/README.zh-CN.md). For any other provider use "Custom endpoint" above the catalog; OpenAI-compatible, Anthropic, Gemini and OpenAI Responses endpoints can all be connected.
 
-1. 添加服务商：在目录里点一家，或点筛选下面的「本地模型」「自定义接口」（填接口地址），进入填 Key 页填 API Key。本地模型（Ollama、LM Studio）的地址预填了默认端口，改成那台机器的地址即可，Key 可不填；Cloudflare Workers AI 填 Account ID 代替地址。
-2. 点「测试并保存」，Mika 读取并保存服务商的模型列表。还没有主模型时（首次上手、连第一家），再让推荐的模型（手填了模型名的用它）试调用一次工具，通过才设为主模型；没通过时服务商照样保存，说明原因并给出「选主模型」。服务商不提供模型列表（或列出来是空的）时，用 Mika 内置的这家模型清单；内置清单里也没有这家时，可手填文档中的模型 ID。填 Key 页最上面是这家的几个地址（比如「智谱 / 智谱 Coding Plan」）和「自定义地址」（本地模型是 Ollama、LM Studio 两个），下面一张卡片依次是接口地址、API Key、账号备注（自定义接口先选接口类型，账号备注换成名字）；测试时一步步写出读到几个模型、在试哪个当主模型，存好后同一页列出拿到的全部模型（能聊天的和别的用途分开），点「完成」回到打开目录的那一页（服务商列表，或主模型、备用模型这些选择页，新的模型马上能选）；「不测试，直接保存」只在测试没通过时出现。之后选主模型时，Mika 先让选中的这一个模型试调用一次工具，通过才换，没通过原来的主模型不变；已经是主模型的不再重复测试；从「仅用于朗读」改回主模型时会重新测试。从列表里选看图、轻量模型和备援不试调用；手填的模型名（任何用途、任何备援，包括在服务商详情「用作」里手填的）都先试调用一次才生效，看图模型只回话也算通过；从跳过测试存下的服务商里选主模型的备援，也会先试调用。把模型组设为主模型、用账号登录时自动选主模型，不试调用。
-3. 主模型要支持工具调用。可选：看图模型（看懂界面、看图找按钮）、轻量模型（便宜快的即可，处理判断结局、提取记忆等小事）、语音转文字（见下文）。
+1. Add a provider: tap one in the catalog, or tap "Local models" / "Custom endpoint" (enter the endpoint URL) below the filters, then fill in the API Key on the key page. For local models (Ollama, LM Studio) the address is prefilled with the default port; change it to that machine's address, and the key can be left blank; for Cloudflare Workers AI enter the Account ID instead of the address.
+2. Tap "Test and save"; Claire reads and saves the provider's model list. When there is no main model yet (first setup, connecting the first provider), it also has the recommended model (or the one whose model name you typed in) try a tool call once, and only sets it as the main model if it passes; if it fails, the provider is still saved, the reason is explained, and "Choose main model" is offered. When the provider doesn't offer a model list (or the list is empty), Claire uses its built-in list for that provider; if the built-in list doesn't have it either, you can type the model ID from the docs. At the top of the key page are this provider's several addresses (e.g. "Zhipu / Zhipu Coding Plan") and "Custom address" (for local models, Ollama and LM Studio); below, one card lists in order the endpoint URL, API Key, and account note (for a custom endpoint, first choose the endpoint type, and the account note becomes a name); while testing it writes step by step how many models were read and which one is being tried as the main model; after saving, the same page lists all the models obtained (chat-capable ones and other uses listed separately); tap "Done" to return to the page you opened the catalog from (the provider list, or the main model, fallback model and other selection pages, where the new models are immediately selectable); "Save without testing" only appears when the test failed. Later, when choosing a main model, Claire first has the selected model try a tool call once and only switches if it passes; if it fails, the original main model stays; one that is already the main model is not tested again; switching back to main model from "Read aloud only" tests again. Vision, lightweight and fallback models chosen from the list are not test-called; a typed-in model name (for any use, any fallback, including one typed in under "Used as" in the provider details) is test-called once before taking effect, and for a vision model merely replying counts as passing; choosing a fallback for the main model from a provider saved by skipping the test also test-calls first. Setting a model group as the main model, or automatically choosing the main model when signing in with an account, does not test-call.
+3. The main model must support tool calling. Optional: vision model (understands the interface, finds buttons in images), lightweight model (a cheap and fast one is enough, handles small jobs such as judging outcomes and extracting memory), speech-to-text (see below).
 
-朗读用的模型不用在这里标记：到「设置 › 模型 › 朗读回答」里选手机自带的系统语音合成，或已接服务商里能朗读的模型，账号在「服务商」里添加（见下文「语音服务商」）。目录里写明只能朗读、不能对话的模型，在服务商详情里点开「用作」只会提示它不能对话。
+The model used for reading aloud doesn't need to be marked here: go to "Settings › Models › Read answers aloud" and choose the phone's built-in system text-to-speech, or a model from a connected provider that can read aloud; add the account under "Providers" (see "Speech providers" below). For models that the catalog states can only read aloud and cannot chat, opening "Used as" in the provider details only tells you it cannot chat.
 
-模型页上的用途是 **主模型**（办事，要支持工具调用）和 **看图模型**（描述界面、看图定位；新装默认不用，可选「用主模型」）；**轻量模型**（判断结局、提取记忆、理解意图等小事，默认用主模型）不设也照常工作，收在同一页的「高级设置」里。「测试并保存」具体怎么试、模型列表上的能力标签怎么来，见[贡献指南里的模型配置细节](../.github/CONTRIBUTING.zh-CN.md#模型配置细节)。
+The uses on the Models page are **Main model** (does the work, must support tool calling) and **Vision model** (describes the screen, locates things in images; off by default on a new install, with "Use main model" as an option); **Lightweight model** (judging outcomes, extracting memory, understanding intent and other small jobs, uses the main model by default) works fine without being set, and is grouped under "Advanced settings" on the same page. For how "Test and save" tests exactly, and where the capability tags on the model list come from, see [model configuration details in the contributing guide](../.github/CONTRIBUTING.md#model-configuration-details).
 
-模型能不能看图：服务商的模型列表写了就照它，没写（不少中转、自建服务都不写）按预设初值，自定义服务商默认当它看不了。在服务商详情里点一个模型，面板下面有「能看图」开关，你说了算，列表写了的也能改。主模型能看图时，截图直接附给它看，不必另调一次看图模型；看图模型选的就是主模型（或选「用主模型」）也算你说了主模型能看图，换走了就恢复。
+Whether a model can see images: if the provider's model list says so, follow it; if not (many relays and self-hosted services don't say), use the preset default, and custom providers are treated as unable to see images by default. Tap a model in the provider details; at the bottom of the panel there is a "Can see images" switch — your word is final, and you can change it even if the list says otherwise. When the main model can see images, screenshots are attached to it directly, with no separate vision model call; choosing the main model as the vision model (or choosing "Use main model") also counts as saying the main model can see images, and it reverts when you switch away.
 
-## 服务商：一处添加，按用途选
+## Providers: add in one place, choose by use
 
-所有服务商都在「设置 › 模型 › 服务商」里：聊天服务商、单独接的语音账号、填了 Key 的搜索服务都在这一页，每家一行，写着这把 Key 能用来做什么（聊天、出图、视频、听、说、实时、搜索）。最上面是「这台手机 · 免费」（手机自带的识别和朗读）。
+All providers are in "Settings › Models › Providers": chat providers, separately connected speech accounts, and search services with a key filled in are all on this page, one row each, stating what this key can be used for (chat, image generation, video, listening, speaking, realtime, search). At the top is "This phone · Free" (the phone's built-in recognition and reading aloud).
 
-「服务商」页的下面就是「添加服务商」目录：上面按名字搜，下面按能做什么筛（全部、聊天、出图、视频、语音、搜索）；已经接好的标「已接」，点了打开它的详情。点一家：能聊天的直接打开这一家的填 Key 页；只做语音的去语音账号页，只做搜索的去网页搜索页，只做视频的（可灵）去视频页里它自己的填 Key 页。筛选下面、服务商列表上面是一行三个小按钮：用账号登录、本地模型（Ollama、LM Studio）、自定义接口；筛「出图」时只留自定义接口（OpenAI 兼容的中转也能出图），筛视频、语音、搜索时这一行不出现。搜索时这一行收起，搜不到的话下面给一行「自定义接口」。主模型、看图模型、轻量模型、备用模型的选择页最下面也有「添加服务商」，打开的是服务商页（目录筛好「聊天」），添加成功后回到选择页；第一次上手时还没有服务商，「配置模型」页上直接就是这个目录（这时不放主模型卡，连好一家后主模型会自动选好，卡片出现在服务商下面）；不想现在配，点底部「稍后再说」也能先进 App，发消息时对话里会提示还缺模型，之后在「设置 › 模型」里接。一家服务商都没有时，服务商页写一句为什么要接，下面是「添加服务商」。有的一家某几样要另开账号（比如火山方舟的语音要豆包语音控制台的 App ID 和 Token），目录里写明「要单独接一次」。
+Below the "Providers" page is the "Add provider" catalog: search by name at the top, filter by what it can do below (All, Chat, Image, Video, Speech, Search); ones already connected are marked "Connected", and tapping them opens their details. Tap a provider: chat-capable ones open that provider's key page directly; speech-only ones go to the speech account page, search-only ones to the web search page, and video-only ones (Kling) to their own key page in the video page. Below the filters and above the provider list is a row of three small buttons: sign in with an account, local models (Ollama, LM Studio), custom endpoint; when filtering by "Image" only custom endpoint remains (OpenAI-compatible relays can generate images too), and when filtering by video, speech or search this row doesn't appear. While searching this row collapses, and if nothing is found a "Custom endpoint" row is offered below. The selection pages for main model, vision model, lightweight model and fallback models also have "Add provider" at the bottom, which opens the providers page (with the catalog filtered to "Chat") and returns to the selection page after a successful add; on first setup there is no provider yet, so the "Configure models" page shows this catalog directly (no main model card at this point; once one provider is connected the main model is chosen automatically and the card appears below the providers); if you don't want to configure now, tapping "Later" at the bottom also lets you into the app, and when you send a message the conversation will say a model is still missing, and you can connect one later in "Settings › Models". When there is not a single provider, the providers page says a sentence about why to connect one, with "Add provider" below. Some providers need a separate account for certain things (e.g. Volcengine Ark's speech needs the App ID and Token from the Doubao speech console); the catalog notes "needs a separate connection".
 
-图片、视频模型页只列真能做这件事的服务商：能不能出图、出视频看内置的服务商表，不按接口类型猜（只能聊天的 DeepSeek 不会出现在图片页里）。已接的服务商一家一组，合并内置推荐与服务商已拉取（并可刷新）的模型目录直接点选，候选较多时可按模型名搜索或展开查看该服务商的其余模型，手动填写模型名退为备用入口（服务商没有可选列表时直接展开手填）；选中的那一行右边是「试画」（视频页是「试生成」，会真的生成一段最短的视频、按服务商计费），结果写在这个按钮上：能用、没成功，失败原因写在那一行下面。一家能做的都没接时，列出「能做、还没接」的几家，点了直接去填 Key；最下面总有一行「添加服务商」，打开按出图或视频筛好的目录。
+The image and video model pages list only providers that can really do that job: whether they can generate images or video comes from the built-in provider table, not guessed from the endpoint type (DeepSeek, which can only chat, won't appear on the image page). Connected providers are grouped one per provider, merging built-in recommendations with the provider's fetched (and refreshable) model catalog for direct selection; when there are many candidates you can search by model name or expand to see the provider's remaining models, and typing a model name manually is demoted to a backup entry (expanded directly when the provider has no selectable list); to the right of the selected row is "Try drawing" (on the video page "Try generating", which really generates a shortest video and is billed by the provider), and the result is written on that button: works, or didn't succeed, with the failure reason written below that row. When none of the providers that can do it are connected, the ones that "can do it but aren't connected yet" are listed, and tapping one goes straight to filling in the key; at the very bottom there is always an "Add provider" row, which opens the catalog filtered to image or video.
 
-| 服务商 | 出图（先给的模型） | 视频 |
+| Provider | Image generation (models offered first) | Video |
 | --- | --- | --- |
-| 通义千问 · 阿里云百炼 | 万相 2.7、千问图像（wan2.7-image、qwen-image-2.0 等） | 万相文生、图生视频（wan2.7-t2v、wan2.7-i2v 等） |
-| 火山方舟 | Seedream（doubao-seedream-5-5-261028） | Seedance |
-| 智谱 | glm-image、cogview-4、cogview-3-flash | CogVideoX（cogvideox-3、cogvideox-flash） |
-| 硅基流动 | Qwen-Image、Kolors、Qwen-Image-Edit | 万相（Wan-AI/Wan2.2-T2V-A14B 等，720P） |
-| MiniMax | image-01 | 海螺（MiniMax-Hailuo-2.3 等，6 或 10 秒） |
+| Qwen · Alibaba Cloud Model Studio | Wan 2.7, Qwen-Image (wan2.7-image, qwen-image-2.0, etc.) | Wan text-to-video, image-to-video (wan2.7-t2v, wan2.7-i2v, etc.) |
+| Volcengine Ark | Seedream (doubao-seedream-5-5-261028) | Seedance |
+| Zhipu | glm-image, cogview-4, cogview-3-flash | CogVideoX (cogvideox-3, cogvideox-flash) |
+| SiliconFlow | Qwen-Image, Kolors, Qwen-Image-Edit | Wan (Wan-AI/Wan2.2-T2V-A14B, etc., 720P) |
+| MiniMax | image-01 | Hailuo (MiniMax-Hailuo-2.3, etc., 6 or 10 seconds) |
 | OpenAI | gpt-image-1 | Sora |
 | Google Gemini | gemini-2.5-flash-image | — |
 | xAI | grok-imagine-image-2.0 | — |
-| 可灵 | — | kling-4.0、kling-4.0-flash（在视频页填地址 `https://api-singapore.klingai.com` 和可灵控制台的 API Key） |
+| Kling | — | kling-4.0, kling-4.0-flash (enter the address `https://api-singapore.klingai.com` and the API Key from the Kling console on the video page) |
 
-出图、视频都用聊天那把 Key，只认官方地址：套餐地址（百炼 Token Plan、火山方舟 Coding / Agent Plan、智谱 Coding Plan）只能聊天，不列在图片、视频里。中转、自建的出图服务用目录上方的「自定义接口」接（OpenAI 兼容的中转也能出图）。只做视频的可灵在视频页有自己的填 Key 页（目录里点它、或视频页「能做、还没接」里点它），存好选中它的第一个模型。以前在图片、视频页单独加的服务照旧列成一组，能选、能删。
+Image and video generation both use the chat key, and only official addresses are accepted: plan addresses (Bailian Token Plan, Volcengine Ark Coding / Agent Plan, Zhipu Coding Plan) can only chat and are not listed under image or video. Relays and self-hosted image services are connected with "Custom endpoint" above the catalog (OpenAI-compatible relays can generate images too). Kling, which only does video, has its own key page in the video page (tap it in the catalog, or in "can do it but not connected yet" on the video page); once saved, its first model is selected. Services added separately on the image or video page before are still listed as a group, selectable and deletable.
 
 ## Check task cost
 
-用 DeepSeek 官方 API 时，任务结束后打开它的任务详情，在「更多详情」里能看到「费用」，是人民币估算，不用另外打开。其他服务商算不出价格，不显示这一行。Mika 按官方价目表和本轮已记录的模型用量计算，工作日可能的高峰时段会显示峰谷价区间。部分请求无法估算时，金额旁会标「部分」。实际扣费以 DeepSeek 账单为准。
+With the official DeepSeek API, after a task ends open its task details and you can see "Cost" under "More details" — an estimate in RMB, without opening anything else. Other providers can't be priced, so this row isn't shown. Claire calculates from the official price list and the model usage recorded for this run, and shows a peak/off-peak price range for possible peak hours on weekdays. When some requests can't be estimated, "Partial" is marked next to the amount. Actual charges are subject to the DeepSeek bill.
 
 ## Jev decision model (optional)
 
-在「设置 › 模型 › 高级设置 › 决策模型 · Jev」单独配置，默认关闭，不改变主模型、看图模型或轻量模型的选择。
+Configure separately in "Settings › Models › Advanced settings › Decision model · Jev"; off by default, and it doesn't change the choice of main model, vision model or lightweight model.
 
 | Provider | Complete request URL | Default model ID |
 |---|---|---|
 | TypeSafe | `https://api.typesafe.ai/v1/systemone` | `jev-1.14.0` |
 | OpenRouter | `https://openrouter.ai/api/v1/systemone` | `typesafe/jev-1.14` |
-| 阿里云百炼 Token Plan | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone` | `decision-model` |
-| 自定义 | 填完整的 System One 兼容接口地址 | 按服务商填写 |
+| Alibaba Cloud Model Studio Token Plan | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone` | `decision-model` |
+| Custom | Enter the full System One-compatible endpoint URL | Fill in per provider |
 
 When the phone has no usable built-in recognition and you do not want a provider's speech model, download an offline voice pack: recognition runs on the phone, push-to-talk works without a network, the audio never leaves the phone, and it uses no quota.
 
-开启后，Jev 用于已开启经验回放时的历史路线选择，会发送请求、候选路线模板及从原话提取的参数。API Key 与配置加密保存在手机上。主模型仍负责规划、文字生成和工具调用，Jev 不直接操作手机，也不替代确认关卡。
+Once enabled, Jev is used for historical route selection when experience replay is on, and sends the request, candidate route templates, and parameters extracted from the original words. The API Key and configuration are stored encrypted on the phone. The main model still handles planning, text generation and tool calling; Jev doesn't operate the phone directly and doesn't replace the confirmation gate.
 
-没有合适候选、参数无法唯一提取、概率不足、接口出错或超时，都会回到原有模型流程。Jev 明确选择不复用路线时，则跳过回放，由主模型继续规划。关闭并保存后，新任务不再调用 Jev；已开始的任务使用启动时的配置。用量页按模型名记录这些请求；运行记录中的 `jev_route` 标明采用了决策、跳过回放还是回退。此版本没有接入图片、Box 定位、逐步界面动作选择或记忆生成。
+When there is no suitable candidate, parameters can't be uniquely extracted, probability is insufficient, or the endpoint errors or times out, it falls back to the original model flow. When Jev explicitly chooses not to reuse a route, replay is skipped and the main model continues planning. After turning it off and saving, new tasks no longer call Jev; tasks already started use the configuration at startup. The usage page records these requests by model name; `jev_route` in the run record indicates whether the decision was adopted, replay was skipped, or it fell back. This version doesn't hook into images, Box localization, step-by-step UI action selection, or memory generation.
 
 At the top of "Add provider" is the group "Sign in with an account · no key needed". Tap one to read what happens, sign in in the browser, and come back to Claire to see the account and its models; you can set one as the main model right there.
 
-按住说话用的识别模型，在「设置 › 模型 › 语音 › 语音输入」里选。默认用手机自带的语音识别，边说边出字，不花钱。手机没有、或认不准时，可以选服务商的语音模型：说完再转成字，用你的额度；列表里只列名字像语音模型的；这一页没有手填模型名的地方，没列出来的到「语音服务」里接（见下文「语音服务商」）。选的时候会先试转一小段静音，通了才选上，不通当场说原因。手机自带的识别如果按住后一直没有反应，Mika 会提示你来这里选一个，不会自己换成要花钱的模型。
+The recognition model for push-to-talk is chosen in "Settings › Models › Speech › Speech input". By default it uses the phone's built-in speech recognition, which shows text as you speak and costs nothing. If the phone doesn't have it or doesn't recognize accurately, you can choose a provider's speech model: it converts to text after you finish speaking and uses your quota; the list only includes names that look like speech models; there is no place to type a model name on this page — for ones not listed, connect them in "Speech services" (see "Speech providers" below). When you choose one, it first tries transcribing a short piece of silence and only selects it if that works; if not, it says why on the spot. If the phone's built-in recognition never responds after you hold the button, Claire prompts you to choose one here, and won't switch to a paid model on its own.
 
-这一页和图片、视频模型页一个样子：最上面「不用」；「这台手机」一组是系统识别和下载好的语音包，每个写明边说边出字还是说完再出字、要不要联网、能听哪些语言，最后一行「语音包」进去下载、删除；已接服务商里能转文字的模型一家一组；选中的那一行右边「说一句试试」，说完按钮写「能用」或「没成功」，听到的话或失败原因写在那一行下面；最下面「添加服务商」打开按语音筛好的目录。出错时换用哪个（备援链）在「设置 › 模型 › 高级设置 › 备用模型」里。
+This page looks the same as the image and video model pages: at the top "None"; the "This phone" group is system recognition and downloaded voice packs, each stating whether it shows text as you speak or after you finish, whether it needs a network, and which languages it can hear, with a final "Voice packs" row to download and delete; connected providers with speech-to-text models are grouped one per provider; to the right of the selected row is "Say something", and after speaking the button says "Works" or "Didn't work", with what was heard or the failure reason written below that row; at the bottom "Add provider" opens the catalog filtered to speech. Which one to switch to on error (the fallback chain) is in "Settings › Models › Advanced settings › Fallback models".
 
 Signing out only clears the sign-in on this phone.
 
 ## Check current allowance
 
-- **在哪里**：「设置 › 模型 › 语音 › 语音输入 › 语音包」。每个语音包一行，写着能识别的语言和大小（下好的写「已下载」），右边一个按钮：下载、取消（带进度）、删除；有新版本时是「更新」和「删除」，文件坏了是「重新下载」。推荐给你界面语言的那个排在最前，标着「推荐」。只支持 64 位 ARM（arm64）手机，别的手机不显示这一行。下载好的语音包才出现在语音输入的「这台手机」里。
-- **下载**：点「下载」。来源依次是你在「关于」里设的 GitHub 镜像（开着时）、Mika 的发布页、模型的原始仓库（HuggingFace，固定版本）；走「设置 › 高级 › 网络代理」。用移动数据或热点时会先问一句、写明大小。可以随时取消，之后再下。下载没成功时按钮变成「重试」；连不上 GitHub 时打开页面最下面的「通过镜像下载」再试。
-- **每个文件都要和 App 里自带的大小、校验值对上**才会装上。
-- **占多少空间**：SenseVoice Small 约 240 MB，Dolphin Base 约 104 MB，Whisper Base 约 161 MB，Whisper Small 约 375 MB；下载前要多留 50 MB 左右的空余。语音包不进备份，换手机或从备份恢复后要重新下载，之前的选择会留着、标「需要下载」，下好就能直接用。
-- **怎么用上**：语音转文字选「自动」时，手机自带识别能用就仍然用它；用不了才用装好的语音包，先用推荐给这次识别语言的，没有就用装好的任意一个。也可以在「这台手机」里直接选它，或者在「备用模型」里把它放进语音输入备援链的最后，云端模型连不上时由它接手。离线识别是说完再出字，不会边说边出。
-- **通话里怎么用**：应用内通话和 AI 接打电话的「听」也能用语音包，但只认跟得上通话的（SenseVoice、Dolphin 这类一次出整句的），Whisper 这类逐字生成的太慢，通话用不了，也不在通话的列表里。语音包排在链头时，语音输入选的云端识别接在后面：本机加载失败、或一句没及时出字，这一句改走云端，电话不断。
-- **繁体中文**：选繁体中文时，识别出来的字目前是简体。
-- 删除语音包时先问一句；语音输入正选着它时，会回到「自动」（系统识别能用就用它，否则用别的语音包）。
+- **Where**: "Settings › Models › Speech › Speech input › Voice packs". One row per voice pack, stating the languages it can recognize and its size (downloaded ones say "Downloaded"), with one button on the right: download, cancel (with progress), delete; when there is a new version it's "Update" and "Delete", and when the file is corrupt it's "Download again". The one recommended for your UI language is listed first and marked "Recommended". Only 64-bit ARM (arm64) phones are supported; other phones don't show this row. Only downloaded voice packs appear under "This phone" in speech input.
+- **Download**: tap "Download". Sources in order are the GitHub mirror you set in "About" (when enabled), Claire's release page, and the model's original repository (HuggingFace, pinned version); it goes through "Settings › Advanced › Network proxy". On mobile data or hotspot it asks first and states the size. You can cancel at any time and download later. If the download fails the button becomes "Retry"; if GitHub is unreachable, open "Download via mirror" at the bottom of the page and try again.
+- **Every file must match the size and checksum built into the app** before it is installed.
+- **How much space**: SenseVoice Small about 240 MB, Dolphin Base about 104 MB, Whisper Base about 161 MB, Whisper Small about 375 MB; leave about 50 MB of extra free space before downloading. Voice packs are not included in backups; after switching phones or restoring from a backup you need to download them again — your previous choice is kept and marked "Needs download", and works as soon as it's downloaded.
+- **How it gets used**: when speech-to-text is set to "Auto", the phone's built-in recognition is still used if it works; only when it can't be used does it use an installed voice pack, first the one recommended for this recognition language, and if none, any installed one. You can also select it directly under "This phone", or put it last in the speech input fallback chain under "Fallback models", so it takes over when a cloud model can't be reached. Offline recognition shows text after you finish speaking, not as you speak.
+- **How it's used in calls**: in-app calls and the "listening" side of AI phone calls can also use voice packs, but only ones that keep up with a call (ones that output a whole sentence at a time like SenseVoice and Dolphin); word-by-word ones like Whisper are too slow, can't be used for calls, and aren't in the call list. When a voice pack is at the head of the chain, the cloud recognition selected in speech input comes after it: if loading on the device fails, or a sentence doesn't produce text in time, that sentence goes to the cloud instead and the call isn't dropped.
+- **Traditional Chinese**: when Traditional Chinese is selected, the recognized characters are currently Simplified.
+- Deleting a voice pack asks first; if speech input currently has it selected, it goes back to "Auto" (use system recognition if it works, otherwise another voice pack).
 
-## 语音服务商
+## Speech providers
 
-语音输入、朗读回答、语音通话用的模型的账号，都在「设置 › 模型 › 服务商」里添加（单独接的语音账号点开是原来的语音服务页）。一家服务商填一次 Key，它下面的识别、合成、实时模型就都能选了。
+Accounts for the models used by speech input, reading answers aloud, and voice calls are all added in "Settings › Models › Providers" (tapping a separately connected speech account opens the original speech services page). Fill in the key once per provider, and its recognition, synthesis and realtime models all become selectable.
 
-- **这台手机 · 免费**：手机自带的语音识别和系统朗读（TTS），不用填任何东西。
-- **来自聊天账号**：已经在「模型」里添加的聊天服务商，如果和某家语音服务商用的是同一把 Key，它的语音模型会自动列在这一组，标「自动」，选用时直接借聊天账号的 Key，不用再填。Key 不通用的不会列出来：火山方舟（文本）的 Key 和豆包语音控制台的 Key 是两套，智谱 Coding Plan 的 Key 不含语音；阿里云百炼 Token Plan 只能用于一次性识别。
-- **内置，填 Key 就能用**：
+- **This phone · Free**: the phone's built-in speech recognition and system reading aloud (TTS); nothing to fill in.
+- **From chat accounts**: chat providers already added under "Models" whose key is the same as a speech provider's automatically have their speech models listed in this group, marked "Automatic"; selecting one borrows the chat account's key directly, with nothing to fill in again. Ones whose keys aren't shared aren't listed: Volcengine Ark (text) keys and Doubao speech console keys are two different sets, Zhipu Coding Plan keys don't include speech, and Alibaba Cloud Model Studio Token Plan can only be used for one-shot recognition.
+- **Built in, works once you fill in the key**:
 
-| 服务商 | 能做什么 | 要填 |
+| Provider | What it can do | What to fill in |
 | --- | --- | --- |
-| 阿里云百炼 | 识别（含边说边出字）、朗读 | API Key，地域（北京 / 新加坡），业务空间（可不填） |
-| 火山引擎 | 豆包识别（边说边出字）、豆包朗读、豆包实时通话 | API Key，或 App ID 加 Access Token |
-| MiniMax | 朗读 | API Key，地域 |
-| 硅基流动 | 识别、朗读 | API Key |
-| 智谱 | 识别、朗读 | API Key |
-| 小米 MiMo | 朗读 | API Key |
-| 腾讯云 | 识别（含 8k 电话音质）、朗读 | SecretId、SecretKey |
-| 讯飞 | 识别、朗读 | App ID、API Key、APISecret |
-| OpenAI | 识别、朗读、实时通话 | API Key |
-| Google Gemini | 识别、朗读、实时通话 | API Key |
-| Azure Speech | 识别、朗读 | API Key，地域（如 eastasia） |
-| ElevenLabs | 识别、朗读 | API Key |
-| Deepgram | 识别、朗读 | API Key |
-| Groq | 识别、朗读 | API Key |
+| Alibaba Cloud Model Studio | Recognition (including text as you speak), reading aloud | API Key, region (Beijing / Singapore), workspace (optional) |
+| Volcengine | Doubao recognition (text as you speak), Doubao reading aloud, Doubao realtime calls | API Key, or App ID plus Access Token |
+| MiniMax | Reading aloud | API Key, region |
+| SiliconFlow | Recognition, reading aloud | API Key |
+| Zhipu | Recognition, reading aloud | API Key |
+| Xiaomi MiMo | Reading aloud | API Key |
+| Tencent Cloud | Recognition (including 8k phone-call audio), reading aloud | SecretId, SecretKey |
+| iFlytek | Recognition, reading aloud | App ID, API Key, APISecret |
+| OpenAI | Recognition, reading aloud, realtime calls | API Key |
+| Google Gemini | Recognition, reading aloud, realtime calls | API Key |
+| Azure Speech | Recognition, reading aloud | API Key, region (e.g. eastasia) |
+| ElevenLabs | Recognition, reading aloud | API Key |
+| Deepgram | Recognition, reading aloud | API Key |
+| Groq | Recognition, reading aloud | API Key |
 
-- 多数服务商能拉取完整的模型清单；不能拉取的用内置的模型，也可以手填模型名。
-- **高级**：「OpenAI 兼容服务」填地址和 Key，可用于识别、朗读和实时语音；「自建识别服务」是部署在你自己网络里的流式识别服务，只填地址，不需要账号；还可以「自定义」。
+- Most providers can fetch a full model list; for those that can't, the built-in models are used, and you can also type a model name.
+- **Advanced**: "OpenAI-compatible service" takes an address and key and can be used for recognition, reading aloud and realtime speech; "Self-hosted recognition service" is a streaming recognition service deployed in your own network — just an address, no account needed; there is also "Custom".
 
 DeepSeek, Kimi, and SiliconFlow show the account balance. OpenRouter shows how much the current key can still spend. Tap the row to see the account balance on OpenRouter. For providers such as ChatGPT, **Manage usage** opens the official site. Tap **Refresh** to check current allowances again.
 
-在「添加服务商」目录上方点「用账号登录」，弹出的面板里是能登录的三家，点一家先看说明，再去浏览器里登录，登录后回到 Mika，能看到账号、可用的模型，可以直接设为主模型。
+Tap "Sign in with an account" above the "Add provider" catalog; the panel that pops up shows the three that support sign-in. Tap one to read the explanation first, then sign in in the browser; after signing in, come back to Claire to see the account and available models, and you can set one as the main model directly.
 
-- **ChatGPT**（Go、Plus、Pro 或 Business，用你的套餐额度；Business 要工作区管理员在管理后台 › External access 里允许在其他 App 使用套餐。要换账号或工作区，先退出登录再登录）：点「使用 ChatGPT 继续」，在浏览器里登录。
-- **xAI / Grok**（SuperGrok 或 X Premium+ 订阅）：浏览器里打开 xAI 的确认页，核对手机上显示的短码后同意。这项登录借用 xAI 官方命令行工具的公开登录入口，不是 xAI 专门给 Mika 开的，xAI 可能限制这种用法；有的订阅档位登录后仍不能调用（提示 403），那时改用 xAI 的 API Key。
-- **OpenRouter**：OpenRouter 官方给第三方应用的授权。同意后 OpenRouter 给 Mika 一把属于你的 Key（名字是 Mika），用量从你的 OpenRouter 余额里扣；不想用了，在 OpenRouter 的 Keys 页面删掉它。
+- **ChatGPT** (Go, Plus, Pro or Business, using your plan's quota; for Business, a workspace admin must allow using the plan in other apps under Admin console › External access. To switch accounts or workspaces, sign out first and then sign in): tap "Continue with ChatGPT" and sign in in the browser.
+- **xAI / Grok** (SuperGrok or X Premium+ subscription): the browser opens xAI's confirmation page; check the short code shown on the phone and approve. This sign-in borrows the public login entry of xAI's official command-line tool; it isn't opened by xAI specifically for Claire, and xAI may restrict this usage; some subscription tiers still can't make calls after signing in (403), in which case use an xAI API Key instead.
+- **OpenRouter**: OpenRouter's official authorization for third-party apps. After you approve, OpenRouter gives Claire a key that belongs to you (named Claire), and usage is deducted from your OpenRouter balance; if you don't want it anymore, delete it on OpenRouter's Keys page.
 
 If you just want to change the intensity of a certain conversation, click "+" > "Thinking Level" in the conversation (only available if the current main model has a gear). It only affects the next mission of this conversation; selecting "Default" will follow the thinking intensity of the main model in the settings. "Change Model" on the same panel allows you to select the main model separately for this dialogue.
 
-## 查看余额和用量
+## Check balance and usage
 
-在对话里打开本对话的用量面板，「当前模型」一区显示这段对话用的主模型，以及它那家服务商的余额：DeepSeek、Kimi 和硅基流动显示账户余额，OpenRouter 显示当前 Key 剩余可支出金额；别的服务商查不到余额，去它的官网看。用 ChatGPT、xAI 账号登录的，在服务商详情里点「管理用量」打开官方页面。
+Open this conversation's usage panel in the conversation; the "Current model" section shows the main model used by this conversation and its provider's balance: DeepSeek, Kimi and SiliconFlow show the account balance, OpenRouter shows how much the current key can still spend; other providers' balances can't be checked, so look on their official sites. For those signed in with ChatGPT or xAI accounts, tap "Manage usage" in the provider details to open the official page.
 
-本机记录的历史 Token 用量在 **设置 › 模型 › Token 用量**，可以按日期查看。
+Historical token usage recorded on this phone is in **Settings › Models › Token usage**, viewable by date.
 
 Open **Context and compaction** under a role in **Settings › Models**. Leave the window blank to use the selected model’s window. Leave the trigger blank for automatic compaction, or enter an absolute token count. The trigger counts the whole request, including the system prompt, tools, and messages. A window of 1,000,000 tokens has an automatic trigger of 967,000. Enter 600,000 to compact earlier. Use digits only in the fields. The dialog shows the allowed range and effective values. After compaction, the request can grow by a margin before it triggers again.
 
-用 ChatGPT 登录、xAI 登录或 Responses 接口的模型，可在「设置 › 模型 › 高级设置」里按用途调整「思考强度」；OpenAI 兼容、Anthropic Messages、Gemini 接口的模型，服务商在模型列表里写明了这个模型的档位时也可以调。默认用服务商默认值；选「用主模型」时也跟随它的强度，明确选同一个模型则可分别设置。档位优先采用服务商报告的列表（Anthropic 的模型列表逐个写明支持哪些档位，只能按预算思考的模型没有档位）；没报告时只有 Responses 一类提供手动选项，实际支持情况以服务端为准，OpenAI 兼容、Anthropic、Gemini 不猜。更高强度通常更慢、消耗更多 token。
+Models using ChatGPT sign-in, xAI sign-in or the Responses endpoint can have their "Thinking level" adjusted per use in "Settings › Models › Advanced settings"; models on OpenAI-compatible, Anthropic Messages or Gemini endpoints can also be adjusted when the provider states this model's levels in its model list. By default the provider's default is used; choosing "Use main model" also follows its level, while explicitly choosing the same model allows setting it separately. Levels prefer the list reported by the provider (Anthropic's model list states which levels each model supports; models that can only think by budget have no levels); when nothing is reported, only the Responses family offers manual options, and actual support is subject to the server — OpenAI-compatible, Anthropic and Gemini are not guessed. Higher levels are usually slower and consume more tokens.
 
 ## Models on your own computer or LAN
 
@@ -136,60 +136,60 @@ When adding a provider choose "Custom"; the base URL may start with `http://`, e
 
 If you do not want to use a global VPN and need a proxy to reach the model service, enter an address under "Settings › Advanced › Network Proxy": `http://host:port` or `socks5://host:port` (`socks5h` is also accepted, with the domain resolved by the proxy). When the proxy needs an account, write `http://user:password@host:port`. The address is stored encrypted on the phone; the settings page shows only the protocol, host and port.
 
-在「设置 › 模型 › 高级设置」里按用途打开「上下文与压缩」。窗口留空时沿用所选模型的窗口，压缩触发点留空时自动计算；也可以分别填入 token 数。触发点按整份请求计，包含系统提示词、工具定义和消息。比如窗口填 1,000,000 时，自动触发点为 967,000，也可以手填 600,000 提前压缩。输入时只写数字。界面显示允许范围和实际生效值，压缩后会留出一段余量再触发。
+In "Settings › Models › Advanced settings", turn on "Context and compression" per use. When the window is left blank, the selected model's window is used; when the compression trigger point is left blank, it is calculated automatically; you can also fill in the token counts separately. The trigger point is counted against the whole request, including the system prompt, tool definitions and messages. For example, with the window set to 1,000,000, the automatic trigger point is 967,000, or you can enter 600,000 manually to compress earlier. Enter digits only. The interface shows the allowed range and the actual effective value; after compression, a margin is left before it triggers again.
 
 ## Automatic rotation of multiple API Keys
 
 The same service provider can fill in multiple Keys: separate them with commas, semicolons or newlines in the API Key input box, or click "Add API Key" in the service provider details.
 
-添加服务商时选「本地模型」或「自定义接口」，接口地址填 `http://` 开头的也行，比如 `http://192.168.1.10:11434/v1`（手机和那台电脑在同一个 Wi-Fi 下）。本机和局域网的地址不加提示；不加密又不在局域网里的地址会提醒一句：API Key 和对话内容可能被同一网络里的人看到，能用 `https://` 就用。
+When adding a provider, choose "Local models" or "Custom endpoint"; the endpoint URL may also start with `http://`, for example `http://192.168.1.10:11434/v1` (the phone and that computer are on the same Wi-Fi). Local and LAN addresses get no warning; an address that is neither encrypted nor on the LAN gets a reminder: the API Key and conversation content may be seen by others on the same network, so use `https://` if you can.
 
 ## Backup model
 
 Under the usage card of "Settings › Model", you can add backup models for the main model and other purposes, arrange them in order, and take over when the main model cannot be used.
 
-- 走这个代理的：调模型（对话、语音转文字、连接测试）、列模型、查询服务商额度、用账号登录时换令牌、在 App 里下载更新、内置浏览器，以及「运行环境」里的命令（那里允许联网时）。
-- 始终直连的：这台手机和局域网里的地址（localhost、127.x、10.x、172.16–31.x、192.168.x、100.64–127.x、`.local`、`.lan` 结尾的名字、不带点的机器名），所以 Ollama、LM Studio 这类本地模型不受影响。
-- 连不上代理、或代理拒了账号密码时，会直接说是代理的问题，不会说成 Key 或模型不对。
-- `https://` 开头的代理（先和代理本身建加密连接）只有「运行环境」里的命令用得上，Mika 自己的连接照旧直连；想全部走代理请用 `http://` 或 `socks5://`。
-- 内置浏览器要手机的 WebView 支持单独设代理才会走它；带账号密码的 SOCKS 代理浏览器用不了。这两种情况设置页那一行会写明浏览器直连。
+- Goes through this proxy: model calls (conversation, speech-to-text, connection test), listing models, querying provider quota, exchanging tokens when signing in with an account, downloading updates in the app, the built-in browser, and commands in the "Runtime environment" (when networking is allowed there).
+- Always direct: this phone and addresses on the LAN (localhost, 127.x, 10.x, 172.16–31.x, 192.168.x, 100.64–127.x, names ending in `.local` or `.lan`, machine names without dots), so local models such as Ollama and LM Studio are unaffected.
+- If the proxy cannot be reached, or the proxy rejects the username and password, the error says directly that the problem is the proxy, not that the key or model is wrong.
+- A proxy starting with `https://` (which first establishes an encrypted connection to the proxy itself) is only used by commands in the "Runtime environment"; Claire's own connections still go direct. To route everything through the proxy, use `http://` or `socks5://`.
+- The built-in browser only goes through the proxy if the phone's WebView supports setting a proxy separately; the browser cannot use a SOCKS proxy with a username and password. In both cases the line in the settings page states that the browser connects directly.
 
 ## ChatGPT prompts that the workspace does not have permission to access after changing accounts
 
 You can add multiple API keys for any provider by separating them with newlines, commas, or semicolons in the API key field, or using the "Add API Key" button under the provider's details page.
 
 - **Round-robin load balancing**: When multiple healthy keys are active, Claire rotates requests evenly across the pool, multiplying your rate limit and token throughput.
-- 某把 Key 被拒时，这次请求换下一把重发，每把最多试一次。`429`（限流）的那把先冷却一段时间（照服务商给的 `Retry-After`，没给就是 60 秒），冷却完自动回到轮换里；`401`、`403`（Key 无效或被封）的那把标为不可用，服务商详情里它显示为「被拒绝」，问题解决后点「重新启用」让它回到轮换，或把它移除后再添加。没有可用的 Key 时，之后的请求都会用第一把发出，只要有一次用成功了，它就自动恢复可用、回到轮换里；其他被拒的 Key 仍要手动点「重新启用」。
+- When a key is rejected, this request is resent with the next key, trying each key at most once. A key that gets `429` (rate limited) cools down for a while (following the provider's `Retry-After`, or 60 seconds if none is given) and automatically returns to rotation when the cooldown ends; a key that gets `401` or `403` (invalid or blocked key) is marked unavailable and shows as "Rejected" in the provider details. Once the problem is resolved, tap "Re-enable" to bring it back into rotation, or remove it and add it again. When no key is available, subsequent requests are all sent with the first key; as soon as one of them succeeds, that key automatically becomes available again and returns to rotation; other rejected keys still need a manual tap on "Re-enable".
 - **Auto-unfreeze**: Once a key's cooldown period ends, it automatically returns to active rotation.
 
 ## Multi-model waterfall and fallback
 
-在「设置 › 模型 › 高级设置 › 备用模型」里可以给主模型等用途加备援模型，按顺序排好，主模型不能用时接手。
+In "Settings › Models › Advanced settings › Backup models" you can add backup models for the main model and other purposes, arrange them in order, and have them take over when the main model cannot be used.
 
 - Claire supports configuring secondary and tertiary fallback models under each role.
-- 一次任务里换到备援后，这次任务余下的步骤都用它；下一次任务重新从主模型开始。主模型还在限流冷却时不一定先等它：还要等 5 秒以上、而后面的备援最多再等 5 秒，就先问备援；备援没答上来，再回头等主模型冷却完问它。
+- Once a task switches to a fallback, all remaining steps of that task use it; the next task starts again from the primary model. When the primary model is still in rate-limit cooldown, it does not necessarily wait for it first: if the wait would be more than 5 seconds while the later fallbacks would wait at most 5 seconds, it asks the fallback first; if the fallback does not answer, it goes back and waits for the primary model's cooldown to finish, then asks it.
 - Once primary keys recover from their cooldown, subsequent tasks automatically ascend back to your primary model.
 
-## 模型组
+## Model groups
 
-把几个模型（可以来自不同服务商）放进一个组，在选主模型、看图模型、轻量模型的地方，组和具体模型并列，可以直接选组。
+Put several models (which may come from different providers) into one group; wherever you choose the main model, vision model or light model, the group is listed alongside individual models, so you can select the group directly.
 
-- **在哪建**：「设置 › 模型 › 高级设置」里的「模型组」。新建时填名称（例如「主力 + 备用」）、选策略、添加成员；成员可以上移下移排优先级、单独停用、单独设上下文、移除。
-- **策略**：
-  - 按顺序切换（默认）：前一个失败才用下一个。
-  - 按对话轮流：新对话分给一个成员，之后固定在它上面。
-  - 近期最快：优先用近期成功率和延迟更好的成员。
-- **同一对话固定一个模型**：默认打开，只在失败时切换，避免频繁换前缀、保护缓存。
-- **失败时怎么换**：成员遇到限流、服务端出错、网络错误、Key 无效、额度用完、模型不可用、不支持工具、登录失效时，先在同一个模型上重试，再换组里的下一个；内容被拒、上下文超长、请求本身有错不换。组只在失败后才把请求发给另一个服务商，不会把同一个请求并行发给几家。组里都失败、而这个用途还配了备援模型时，再交给备援。
-- **要求**：主模型组里只能放支持工具调用的模型；看图组至少要有一个能看图的模型。
-- **隐私**：成员失败时，这次请求（包括截图）可能发给组内另一个服务商。
-- 删除一个组后，用它的用途会退回没选、不用或用主模型。
+- **Where to create it**: "Model groups" under "Settings › Models › Advanced settings". When creating one, enter a name (for example "Primary + Backup"), choose a strategy and add members; members can be moved up or down to set priority, disabled individually, given their own context setting, or removed.
+- **Strategies**:
+  - Switch in order (default): use the next one only when the previous one fails.
+  - Rotate per conversation: each new conversation is assigned to one member and then stays on it.
+  - Fastest recently: prefer the member with better recent success rate and latency.
+- **Pin one model per conversation**: on by default; switch only on failure, to avoid changing the prefix frequently and to protect the cache.
+- **How it switches on failure**: when a member hits rate limiting, a server error, a network error, an invalid key, exhausted quota, an unavailable model, unsupported tools or an expired sign-in, the request is first retried on the same model, then moved to the next member in the group; content rejection, an over-long context or a malformed request does not trigger a switch. The group only sends the request to another provider after a failure; it never sends the same request to several providers in parallel. If every member fails and this role also has backup models configured, the request is handed to the backup models.
+- **Requirements**: the main model group may contain only models that support tool calling; a vision group must contain at least one model that can see images.
+- **Privacy**: when a member fails, this request (including screenshots) may be sent to another provider in the group.
+- After a group is deleted, roles that used it fall back to unselected, none, or the main model.
 
 ## ChatGPT reports a workspace access error after switching accounts
 
 If the browser says the app is only available to members of its workspace and shows `3p_login_workspace_scope_denied`, first check that you selected the ChatGPT account and workspace originally used to authorize it. The error means the current sign-in does not meet the app registration's workspace scope; it does not by itself establish a wrong password or exhausted plan usage.
 
-Mika 的 ChatGPT“退出登录”会忘掉注册的 `client_id`，再登录时重新注册，可以换账号或工作区。遇到这个提示，先在 Mika 里退出登录，再用要用的账号／工作区重新登录；仍然被拒时可以重新建立连接：
+Signing out of ChatGPT in Claire forgets the registered `client_id` and registers again on the next sign-in, so you can switch accounts or workspaces. If you see this message, first sign out in Claire, then sign in again with the account/workspace you want to use; if you are still rejected, you can re-establish the connection:
 
 1. Return to Claire and cancel any pending sign-in.
 2. Note your main, vision and light model selections.

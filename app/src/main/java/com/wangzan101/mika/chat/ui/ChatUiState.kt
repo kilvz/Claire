@@ -73,15 +73,15 @@ sealed interface ExchangeStatus {
      * [title] reads "Needs your approval: <action>", and [body] has one field per line (app, target, full content, amount).
      * [key] is the id of this declaration, carried by the button, so tapping an older card does not count.
      */
-    /** [taskWide] 时卡片多给「这次任务内同类都允许」。 */
+    /** When [taskWide], the card also offers "allow all of this kind within this task". */
     data class NeedsConfirmation(val title: String, val body: String, val key: Int, val taskWide: Boolean = false) : ExchangeStatus
     /** Stopped and waiting; when [resumable], tapping "Continue" carries on, otherwise it resumes automatically once the condition is met (the card offers no "Continue"). */
     data class Paused(val why: String, val resumable: Boolean = true) : ExchangeStatus
     /** Not started yet, sitting in the start queue; it starts automatically when its turn comes, and can only be cancelled. */
     data class Queued(val why: String) : ExchangeStatus
     /**
-     * [verified] 为 false 表示办完了但没能核实,[note] 是原因;这时不打绿勾。[unconfirmed] 是回答里核对后仍没找到出处的几处,
-     * 卡片上逐条列出。[reviewed] 为 false 是什么也没核对(聊天、回答里没有可核对的值):不打任何标。[evidence] 只有旧记录里模型自己写的「依据:」段才有;新的回答来源从运行记录里取(见 [SourceScreen])。
+     * [verified] false means it was done but could not be verified, and [note] is the reason; no green check in that case. [unconfirmed] lists the spots in the answer that still had no source after checking,
+     * listed one by one on the card. [reviewed] false means nothing was checked at all (chat, or the answer has no checkable values): no mark at all. [evidence] only exists in old records where the model wrote its own "Basis:" section; new answer sources come from the run record (see [SourceScreen]).
      */
     data class Done(
         val answer: String, val evidence: String?, val verified: Boolean = true, val note: String? = null,
@@ -131,7 +131,7 @@ data class Exchange(
     val photos: List<com.wangzan101.mika.core.agent.GeneratedPhoto> = emptyList(),
     /** Video this turn generated and left in the workspace, shown as a video card. */
     val videos: List<com.wangzan101.mika.core.agent.GeneratedVideo> = emptyList(),
-    /** In this round, the mini-applications saved by Mika and the batches written into the mini-applications are displayed as mini-application cards and the line "Already recorded...".*/
+    /** In this round, the mini-applications saved by Claire and the batches written into the mini-applications are displayed as mini-application cards and the line "Already recorded...".*/
     val miniapps: List<com.wangzan101.mika.core.miniapp.MiniAppMark> = emptyList(),
     /** The time (in milliseconds) when the app started to follow after opening it this time; it is 0 if it is not known.*/
     val startedAt: Long = 0L,
@@ -166,15 +166,15 @@ data class Exchange(
     val callId: String? = null,
     /** When this turn was stored; null while not yet stored (still in progress). Silent calls are placed in the conversation by it. */
     val atMs: Long? = null,
-    /** 这一轮的话是经哪个 AI 说的([com.wangzan101.mika.core.agent.Turn.via]);在 Mika 里打的为 null。 */
+    /** Which AI this turn's words came through ([com.wangzan101.mika.core.agent.Turn.via]); null when typed in Claire. */
     val via: String? = null,
 )
 
 /**
- * 有运行记录可看的那次运行。通知提醒([NoticeTurn])、固定提醒,以及定时任务「未能启动」「结果待确认」的说明轮,都是 Mika 直接写进对话的,
- * 没跑过任务,它的编号只是用来认它的:界面上「查看过程」、来源、重新开始都按这个给,那一轮就都没有(不然点进去只会说「记录已过期」)。
- * 「任务中断」那一轮是 RunRecovery 补写的,编号前面挂着真实运行的编号:记录在,给那一次的。
- * 认轮次、和存下的那份对上([ChatViewModel] 里按 [Exchange.runId])照旧用原来的编号。
+ * The run that has a run record to view. Notification reminders ([NoticeTurn]), fixed reminders, and the explanation turns for scheduled tasks that "failed to start" or whose "result is pending confirmation" are all written into the conversation directly by Claire,
+ * no task was ever run, so its id is only used to identify it: "View process", sources and restart in the UI all go by it, and those turns have none (otherwise tapping in would only say "record expired").
+ * The "task interrupted" turn is written in by RunRecovery, with the real run's id prefixed to the id: the record exists, so give that one.
+ * Identifying turns and matching the stored copy (by [Exchange.runId] in [ChatViewModel]) still uses the original id.
  */
 val Exchange.recordedRun: String? get() = runId?.removePrefix(RunRecovery.INTERRUPTED_RUN_PREFIX)?.takeUnless {
     it.startsWith(NoticeTurn.RUN_PREFIX) || it.startsWith(DeskChatOps.RUN_PREFIX) || it.startsWith(REMINDER_RUN_PREFIX) ||
@@ -195,8 +195,8 @@ internal fun deskReplyShown(ex: Exchange): Boolean =
     ex.deskReply != null && (ex.status == ExchangeStatus.Working || ex.deskReply.isNotBlank() || ex.status is ExchangeStatus.Failed)
 
 /**
- * 前台没回成时写给用户看的原因;没失败、没记原因的为 null。
- * 带附件的一句不经前台模型,记下的是派单的内部原因(`files_not_ready` 一类),不给用户看。
+ * The reason shown to the user when the front desk could not reply; null when it did not fail or no reason was recorded.
+ * A message with attachments does not go through the front desk model; what is recorded is the internal dispatch reason (`files_not_ready` and the like), which is not shown to the user.
  */
 internal fun deskFailureReason(ex: Exchange): String? =
     (ex.status as? ExchangeStatus.Failed)?.reason?.takeIf { it.isNotBlank() && !AttachmentMessage.parse(ex.goal).hasAttachments }
@@ -289,7 +289,7 @@ data class ChatUi(
     val sharedDraft: SharedDraft? = null,
     /** When the current conversation already has a draft, a system share received in the background parks here first, awaiting the user's confirmation to replace it or cancel. */
     val pendingSharedDraft: SharedDraft? = null,
-    /** 输入框上方要随下一句话发出去的引用(滑动消息、长按选「引用」或选文字「引用并批注」);没有为 null。随会话草稿保留。 */
+    /** Quote to send along with the next message above the input box (swipe a message, long-press and choose "Quote", or select text and choose "Quote and annotate"); null if none. Kept with the conversation draft. */
     val quote: QuoteMessage.Quotes? = null,
     /** Active in-place edit session for a previously sent user message (`u<turn>`). */
     val editing: EditingMessage? = null,

@@ -99,7 +99,7 @@ internal fun readClipboardText(context: Context): String? {
 @Composable
 internal fun ChatPlusSheet(
     selected: List<PendingAttachment>,
-    /** 设备支持运行环境、能附图片和文件;不支持时第一块只留剪贴板,下面一句说明,也没有「手机文件」。 */
+    /** The device supports the runtime environment and can attach images and files; when unsupported, the first block keeps only the clipboard, with a note below, and there is no "phone files" either. */
     canAttach: Boolean = true,
     /** The first line of the second block is "Change model": the current model is written on the right side; this line does not appear when there is no model configured.*/
     mainModel: MainModelUi = MainModelUi(),
@@ -442,7 +442,7 @@ private fun PlusSkillsPage(skills: List<PlusSkill>?, onPick: (PlusSkill) -> Unit
     }
 }
 
-/** 「常用任务」的二级页:常用任务列表,点一条填进输入框,不自动发。 */
+/** Secondary page for "Frequent tasks": list of frequent tasks, tap one to fill the input box, does not send automatically. */
 @Composable
 private fun PlusReusePage(
     tasks: List<RecommendedTask>,

@@ -125,7 +125,7 @@ private suspend fun read(a: Args, ctx: ToolContext, among: Set<String>): ToolExe
         is GuideView.Failed -> fail(v.error, v.message)
         is GuideView.Found -> {
             //When scripts can be run, the scripts in this strip are listed and whether they can be run at this moment; scriptSource is the value to be filled in by source when running scripts.
-            //Mika's own personal skills only have text (imported skills from other companies have scripts, and the source is imported/<name>); plug-in skills use the plug-in's own tools
+            //Claire's own personal skills only have text (imported skills from other companies have scripts, and the source is imported/<name>); plug-in skills use the plug-in's own tools
             val dir = catalog.scriptSource(v.info)
             val scripts = if (ready && dir.isNotEmpty()) runner!!.scripts(dir) else emptyList()
             ok {

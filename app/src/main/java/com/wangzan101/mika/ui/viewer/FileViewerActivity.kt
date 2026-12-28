@@ -72,7 +72,7 @@ object FileViewer {
         start(context, Intent.createChooser(intent, name), tr(R.string.viewer_no_open_app))
     }
 
-    /**Share: Send files to other apps (with read authorization). [exclude] refers to targets that are not listed in the sharing panel (such as entries that Mika cannot close by herself).*/
+    /**Share: Send files to other apps (with read authorization). [exclude] refers to targets that are not listed in the sharing panel (such as entries that Claire cannot close by herself).*/
     fun share(context: Context, uri: Uri, name: String, exclude: List<ComponentName> = emptyList()) {
         val intent = Intent(Intent.ACTION_SEND).setType(mimeOf(context, uri)).putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -81,7 +81,7 @@ object FileViewer {
         start(context, chooser, tr(R.string.viewer_no_share_app))
     }
 
-    /** 存到手机:复制一份进「下载/Mika」,别的 App 也能打开;完了提示一句。 */
+    /** Save to phone: copy into "Download/Claire" so other apps can open it; show a toast when done. */
     fun saveToPhone(context: Context, uri: Uri, name: String) {
         val app = context.applicationContext
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main).launch {

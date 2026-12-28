@@ -6,14 +6,14 @@ import java.net.InetAddress
 import java.security.MessageDigest
 
 /**
- * 电脑连接的门口:每个请求先过这里,过了才交给协议层。顺序固定:
- * 浏览器来的(带 Origin)一律 403;同一地址认证失败太多次先 429;访问令牌不对 401。路由和错误序列化交给入口适配器。
- * 令牌按常量时间比较;失败次数按请求的来源([HttpRequest.source])记,[clock] 可换,测试里拨时间。
- * 冷却期间正确令牌也不放行:放行就等于告诉猜的人「这回猜对了」,冷却就挡不住猜令牌。
- * 经网关转发的请求按网关看到的调用方分开记,一个匿名调用方猜错只冷却它自己。
- * [token] 从哪里来的连接都认;[loopbackToken](经 USB 的电脑连接用的那个)只认本机回环来的连接。
- * [oauth] 给了时,它发出的访问令牌也认(网页版 AI 经网关连进来),归属和 [token] 一样;401 带上去哪授权的提示。
- * [grants] 给了时,复制连接说明、配置时发给每个 AI 的令牌也认,归属和 [token] 一样,请求上带着是哪个 AI 的。
+ * Gateway for computer connections: every request passes here first, and only then goes to the protocol layer. Fixed order:
+ * Requests from browsers (with Origin) always get 403; too many auth failures from the same address get 429 first; a wrong access token gets 401. Routing and error serialization are left to the entry adapter.
+ * Tokens are compared in constant time; failure counts are recorded per request source ([HttpRequest.source]); [clock] is swappable so tests can move time.
+ * During cooldown even a correct token is not let through: letting it through would tell the guesser "this time you got it right", and cooldown would no longer stop token guessing.
+ * Requests forwarded through a gateway are counted separately per caller as the gateway sees it; one anonymous caller guessing wrong only cools down itself.
+ * [token] is accepted from any connection; [loopbackToken] (the one used by computer connections over USB) is only accepted from local loopback connections.
+ * When [oauth] is given, access tokens it issued are also accepted (web AI connecting in through the gateway), with the same ownership as [token]; the 401 carries a hint on where to authorize.
+ * When [grants] is given, the tokens handed to each AI when copying connection instructions or configuring are also accepted, with the same ownership as [token], and the request carries which AI it is.
  */
 class RemoteAccess(
     private val token: () -> String?,
@@ -23,9 +23,9 @@ class RemoteAccess(
     private val lockMs: Long = 60_000,
     private val loopbackToken: () -> String? = { null },
     private val oauth: RemoteOAuth? = null,
-    /** 门后并列的 MCP 入口:拒绝它路径上的请求时按它的格式回错误。 */
+    /** MCP entry alongside the gate: when rejecting requests on its path, errors are returned in its format. */
     private val protocol: ProtocolEndpoint? = null,
-    /** 发给每个 AI 的令牌:对上了是哪个 AI 的编号,对不上为 null。 */
+    /** Tokens handed to each AI: returns the AI's id on a match, null otherwise. */
     private val grants: ((String) -> String?)? = null,
 ) {
     sealed interface Verdict {
@@ -62,7 +62,7 @@ class RemoteAccess(
         }
         synchronized(failures) { failures.remove(who) }
 
-        // 归属认令牌位,不认令牌值:换令牌后旧任务仍归这个令牌位([RemoteOwnership])。
+        // Ownership follows the token slot, not the token value: after a token change, old tasks still belong to this slot ([RemoteOwnership]).
         return Verdict.Pass(if (networkMatch || oauthMatch || grant != null) RemoteOwnership.NETWORK else RemoteOwnership.USB, client, grant)
     }
 

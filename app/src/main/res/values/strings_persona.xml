@@ -29,7 +29,7 @@
     <string name="persona_opt_progress_about">How much the line next to each step says while it works.</string>
     <string name="persona_my_style">My style</string>
     <string name="persona_adjusted">Adjusted</string>
-    <string name="persona_applies_note">Only changes how Mika talks; applies from the next message.</string>
+    <string name="persona_applies_note">Only changes how Claire talks; applies from the next message.</string>
     <string name="persona_nickname">Nickname</string>
     <string name="persona_nickname_about">The name Claire uses for itself. Leave empty for Claire. The app is still called Claire.</string>
     <string name="persona_nickname_invalid">Up to %1$d characters: letters, digits and spaces only.</string>

@@ -38,7 +38,7 @@ sealed interface Decision {
 
 /**
  * Irreversible detection, approval, and consent checking. This is the only place in the whole codebase that calls [IrreversibleDetector]'s detection and [ConfirmationGate.permits]
- * (有测试守着),各来源只在 [OriginPolicy] 里写明哪里不同;问不问由 [ApprovalPolicy.decide] 定(付款和工具声明要问的拨号、重置清空问)。
+ * (guarded by tests); each origin only states its differences in [OriginPolicy]; whether to ask is decided by [ApprovalPolicy.decide] (payment, and tool-declared asks such as dialing, reset/clear, ask).
  */
 class ConfirmDecision(
     private val tools: ToolDispatcher,
@@ -129,7 +129,7 @@ class ConfirmDecision(
         }
         val required = Decision.Required(asked, risk.ask)
         val gate = confirmations?.takeIf { policy.usesGrant } ?: return required.also { audit("required") }
-        // 用户这次任务里选过「同类都允许」的那类(只有 Risk.taskWide 的才可能有):不再问
+        // The kind the user chose 「allow all of this kind」 for in this task (only possible for Risk.taskWide): don't ask again
         if (risk.taskWide && risk.ask?.let(gate::allowsForTask) == true) return null.also { audit("allowed") }
         val permit = risk.ask?.let { gate.permitsExactly(it, origin.step) } ?: gate.permits(asked, screen, origin.step, typing, listOfNotNull(seen))
         return when (val p = permit) {

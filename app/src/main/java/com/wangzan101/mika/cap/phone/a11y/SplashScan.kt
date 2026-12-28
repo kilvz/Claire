@@ -25,7 +25,7 @@ internal class SplashScan(
     /** Click this control (or its clickable ancestor), and you cannot gesture-click its center.*/
     private val clickNode: suspend (AccessibilityNodeInfo) -> Boolean,
 ) {
-    /** Mika's own screen (the one where the app is opened in the task).*/
+    /** Claire's own screen (the one where the app is opened in the task).*/
     constructor(screen: AndroidScreen) : this(
         { if (screen.hasDisplay) screen.windows() else null },
         { screen.screenWidth to screen.screenHeight },
@@ -105,7 +105,7 @@ internal class SplashScan(
          */
         val TEXTS = listOf("跳过", "skip")
         val MORE_TEXTS = listOf("跳過", "关闭广告")
-        /** 系统语言里「跳过」的说法(词库 [UiWords]):App 多半跟着系统语言显示;中文、英文上面已经查了。 */
+        /** How the system language says the Chinese word for "skip" (word list [UiWords]): the App mostly follows the system language; Chinese and English are already checked above. */
         fun localeTexts(lang: String = java.util.Locale.getDefault().language): List<String> =
             if (lang == "zh" || lang == "en") emptyList() else UiWords.written(UiWord.SKIP, lang)
         /** Common advertising SDKs and App’s own skip button ids (skip buttons often have no words, only ids).*/

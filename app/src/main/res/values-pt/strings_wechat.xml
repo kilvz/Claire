@@ -36,7 +36,7 @@
     <string name="wechat_rebind">Vincular novamente</string>
     <string name="wechat_unbind">Desvincular</string>
     <string name="wechat_unbind_title">Desvincular o WeChat?</string>
-    <string name="wechat_unbind_body">O Mika para de receber novas mensagens do WeChat e remove a vinculação salva neste telefone.</string>
+    <string name="wechat_unbind_body">O Claire para de receber novas mensagens do WeChat e remove a vinculação salva neste telefone.</string>
     <string name="wechat_capabilities">Primeira versão</string>
     <string name="wechat_capability_text">Texto e imagens privados e tarefas reais</string>
     <string name="wechat_capability_replies">Perguntas, resultados e avisos do Claire</string>
@@ -46,5 +46,5 @@
     <string name="wechat_phone_only">Telefone</string>
     <string name="wechat_later">Depois</string>
     <string name="wechat_footer">O Claire não tem servidor de retransmissão, mas precisa de internet. As mensagens ainda passam pelo WeChat; os modelos na nuvem usam as configurações de rede atuais. As credenciais do bot são criptografadas com o Android Keystore e ficam somente neste telefone.</string>
-    <string name="wechat_image_receive_failed">O Mika não conseguiu receber as imagens, então esta mensagem não foi enviada a uma tarefa. Verifique a conexão e reenvie até 10 imagens, com no máximo 10 MiB cada.</string>
+    <string name="wechat_image_receive_failed">O Claire não conseguiu receber as imagens, então esta mensagem não foi enviada a uma tarefa. Verifique a conexão e reenvie até 10 imagens, com no máximo 10 MiB cada.</string>
 </resources>

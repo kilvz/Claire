@@ -116,8 +116,8 @@ object MiniAppTransfer {
     // ---- Import: Get the package ----
 
     /**
-   * The address given outside only accepts content://, and cannot be Mika's own content provider ([ownPackage] or an authorization starting with it）：
-   * Otherwise, other apps can use the import page to let Mika read their own attachments and small application files (borrowing the knife)）。
+   * The address given outside only accepts content://, and cannot be Claire's own content provider ([ownPackage] or an authorization starting with it）：
+   * Otherwise, other apps can use the import page to let Claire read their own attachments and small application files (borrowing the knife)）。
      */
     internal fun acceptsUri(scheme: String?, authority: String?, ownPackage: String): Boolean =
         scheme.equals(ContentResolver.SCHEME_CONTENT, ignoreCase = true) && !authority.isNullOrEmpty() &&

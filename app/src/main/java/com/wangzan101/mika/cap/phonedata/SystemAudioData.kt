@@ -14,8 +14,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Record the sound being played by the mobile phone: the built-in assistant records as shell (see ShellSystemAudio), here save the WAV into "Music/Mika"」,
- * 模型再用 copy_media_to_workspace 拷进工作区去转写。助手不在时如实报不可用,不影响别的。
+ * Record the sound being played by the mobile phone: the built-in assistant records as shell (see ShellSystemAudio), here save the WAV into "Music/Claire"」,
+ * The model then uses copy_media_to_workspace to copy it into the workspace for transcription. When the assistant is absent, report unavailable truthfully; nothing else is affected.
  */
 internal class SystemAudioData(private val context: Context, private val broker: ShellBroker) {
     suspend fun record(args: JsonObject): JsonObject = withContext(Dispatchers.IO) {
@@ -29,7 +29,7 @@ internal class SystemAudioData(private val context: Context, private val broker:
         val name = "system-audio-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".wav"
         val writer = MediaStoreWriter.music(context)
         val uri = writer.create(name, "audio/wav")
-            ?: return@withContext failResult("save_failed", "Could not create the audio file in Music/Mika.").also { fd.close() }
+            ?: return@withContext failResult("save_failed", "Could not create the audio file in Music/Claire.").also { fd.close() }
         val bytes = try {
             val copied = ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
                 writer.resolver.openOutputStream(uri)!!.use { out -> input.copyTo(out) }
@@ -37,7 +37,7 @@ internal class SystemAudioData(private val context: Context, private val broker:
             writer.publish(uri)
             copied
         } catch (e: Throwable) {
-            // 没写成的不留空壳
+            // Don't leave an empty shell if the write failed
             writer.discard(uri)
             throw e
         }

@@ -90,7 +90,7 @@ class SlackRuntime(
             val inbox = launch {
                 var replayPending = true
                 for (signal in wakeInbox) {
-                    // 每次连上的第一轮先补收离线期间的消息;补不到不挡实时收件
+                    // On the first round after each connect, catch up on messages missed while offline; failure does not block live receiving
                     if (replayPending) try { channel.catchUp(account, catchUpFrom) } catch (e: CancellationException) { throw e }
                         catch (e: Exception) { MikaLog.w(tag, "Slack catch-up failed", e) }
                     channel.drainIncoming(account, replayPending)
@@ -98,7 +98,7 @@ class SlackRuntime(
                 }
             }
             try {
-                // 群聊开关开着才收频道里 @Mika 的事件;开关一变就重连(setGroupPolicy)
+                // Only receive @Claire events in channels when the group chat switch is on; reconnect whenever the switch changes (setGroupPolicy)
                 socket.runSession(api.openSocketConnection(account.appToken),
                     includeMentions = groupPolicy.value.allowGroupMentions) { event ->
                     when (event) {
@@ -152,7 +152,7 @@ class SlackRuntime(
             botToken = botToken,
             appToken = appToken,
             botUserId = identity.userId,
-            botName = identity.user.ifBlank { "Mika" },
+            botName = identity.user.ifBlank { "Claire" },
             teamId = identity.teamId.ifBlank { message.teamId },
             teamName = identity.team,
             ownerUserId = message.userId,

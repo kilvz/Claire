@@ -65,9 +65,9 @@ internal class StoredWechatImages(
     private val tree: SandboxTree,
     private val room: (String) -> Boolean,
     private val openExport: (String) -> InputStream?,
-    /** 设置里的单张附件上限,和协议的 10 MiB 取小([ChannelImagePolicy])。 */
+    /** Per-attachment limit from settings, min'd with the protocol's 10 MiB ([ChannelImagePolicy]). */
     private val maxBytes: () -> Long = { WechatImages.MAX_BYTES.toLong() },
-    /** 任务交给用户、放在对话里的文件的地址前缀(见 KeptFiles);不给时只认存到「下载」的。 */
+    /** Authority prefix for files a task hands to the user in the conversation (see KeptFiles); when absent, only files saved to "Downloads" are recognized. */
     private val keptAuthority: String? = null,
 ) : WechatImageFiles {
     override suspend fun receive(peer: ChannelPeer, images: List<WechatImageSource>,

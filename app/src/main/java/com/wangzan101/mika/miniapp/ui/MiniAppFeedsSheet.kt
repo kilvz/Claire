@@ -208,7 +208,7 @@ private fun days(weekdays: List<Int>): String = weekdays.filter { it in 1..7 }.d
     .joinToString(", ") { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, uiLocale()) }
 
 /**
- *Mika has no notice of use. Ask the notification service directly (same judgment as ProactiveRuntime.authorized)，
+ *Claire has no notice of use. Ask the notification service directly (same judgment as ProactiveRuntime.authorized)，
  *Not by `MikaApp.proactive`: That would build the runtime of the active ability, just looking at the panel shouldn't have this side effect。
  */
 private fun listenerAccess(context: Context): Boolean = runCatching {
@@ -217,7 +217,7 @@ private fun listenerAccess(context: Context): Boolean = runCatching {
 }.getOrDefault(false)
 
 /**
- *Go to the system's notification rights page. First enable the listening component: it is disabled by default, and there is no Mika on that page when the active ability is not enabled. Enabling is just a change to the component state，
+ *Go to the system's notification rights page. First enable the listening component: it is disabled by default, and there is no Claire on that page when the active ability is not enabled. Enabling is just a change to the component state，
  *Do not read the disk, do it on the thread that clicks the button。
  */
 private fun openListenerSettings(context: Context) {
@@ -270,7 +270,7 @@ private fun AppPickerSheet(chosen: List<String>, onDismiss: () -> Unit, onDone: 
     }
 }
 
-/**The applications that can be opened on the desktop (excluding Mika himself) plus those in [chosen] are arranged by name.*/
+/**The applications that can be opened on the desktop (excluding Claire himself) plus those in [chosen] are arranged by name.*/
 private fun launcherApps(context: Context, chosen: List<String>): List<PickApp> {
     val pm = context.packageManager
     val launchable = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)

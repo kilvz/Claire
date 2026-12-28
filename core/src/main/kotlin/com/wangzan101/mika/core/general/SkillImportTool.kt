@@ -30,7 +30,7 @@ import java.io.IOException
 
 /**
  *Import other people's skills in one sentence in the conversation: Download the link (GitHub warehouse or directory, SKILL.md, zip) given by the user, and press [SkillDiscovery] to find the skill,
- * 原样放进「技能」里直接开始试用,用户可以在那里逐个关掉或删除。链接必须出自用户本次说的话(和 skill_save 引用户原话同一个规则),
+ * Put it into 「Skills」 as-is and start trying it out right away; the user can turn off or delete each one there. The link must come from what the user said this time (same rule as skill_save quoting the user's original words),
  *Links written in pages and files do not count。
  */
 internal object SkillImportTool : AgentTool {

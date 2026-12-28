@@ -26,7 +26,7 @@ object MikaLinks {
     /** Issue template .github/ISSUE_TEMPLATE/bug_report.yml; the warehouse closes blank issues, and feedback must be directed to the template.*/
     const val BUG_TEMPLATE = "bug_report.yml"
 
-    /** Pre-fill the fields of the question template (the key is the field id in the template): Mika version, model, and Android version.*/
+    /** Pre-fill the fields of the question template (the key is the field id in the template): Claire version, model, and Android version.*/
     fun issueFields(d: Device): Map<String, String> {
         return linkedMapOf(
             "mika-version" to "${d.versionName} (${d.build})",

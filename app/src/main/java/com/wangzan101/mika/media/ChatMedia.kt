@@ -14,11 +14,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 聊天页在本机放的东西:工作区里生成的音频、视频,朗读回答,视频卡片的封面。整个进程一份,由 [MikaApp.chatMedia] 持有。
+ * Things the chat page keeps on-device: audio and video generated in the workspace, spoken answers, video card covers. One instance per process, held by [MikaApp.chatMedia].
  */
 class ChatMedia(private val app: MikaApp) {
 
-    /** 播放工作区里的一段音频(生成结果);读不到时什么都不做。 */
+    /** Play an audio clip from the workspace (a generated result); does nothing if it can't be read. */
     suspend fun playWorkspaceAudio(conversationId: String, path: String) {
         val prefix = SandboxPaths.WORKSPACE + "/"
         if (!path.startsWith(prefix)) return
@@ -44,7 +44,7 @@ class ChatMedia(private val app: MikaApp) {
         app.voicePlayer.play(bytes, mime)
     }
 
-    /** 合成一句话并在本机播放;关闭或未配置时跳过,失败交给聊天页显示。 */
+    /** Synthesize a sentence and play it on-device; skipped when disabled or not configured, failures are left for the chat page to display. */
     suspend fun speak(
         text: String,
         synthesize: suspend (String) -> Unit = { words ->
@@ -59,8 +59,8 @@ class ChatMedia(private val app: MikaApp) {
     ) = synthesize(text)
 
     /**
-     * 在系统播放器里打开工作区的一段视频:经关口复制到缓存中转区再交出去,工作区本身不开放。
-     * 中转区只留最近一次的副本(换一段播放时删掉上一段),其余的启动时清掉。
+     * Open a workspace video in the system player: copied to a cache staging area through the gate before handing it off; the workspace itself is not exposed.
+     * The staging area keeps only the latest copy (the previous one is deleted when playing another), the rest is cleared at startup.
      */
     suspend fun playWorkspaceVideo(conversationId: String, path: String) {
         val dirs = SandboxDirs(app)
@@ -85,12 +85,12 @@ class ChatMedia(private val app: MikaApp) {
         runCatching { app.startActivity(intent) }
     }
 
-    /** 取工作区一段视频的首帧当聊天卡片封面(直接在闸门句柄上解码,不复制视频);读不出来返回 null。 */
+    /** Take the first frame of a workspace video as the chat card cover (decoded directly on the gate handle, without copying the video); returns null if it can't be read. */
     suspend fun videoPoster(conversationId: String, path: String): Bitmap? =
         AndroidVideoPort(app, conversationId).poster(path, maxSide = 320)
 
     companion object {
-        /** 聊天视频卡片点开时的播放副本目录(cacheDir 下);和 res/xml/video_playback_files.xml 对应。 */
+        /** Directory for the playback copy opened from a chat video card (under cacheDir); corresponds to res/xml/video_playback_files.xml. */
         const val VIDEO_PLAY_DIR = "videoplay"
     }
 }

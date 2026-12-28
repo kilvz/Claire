@@ -13,8 +13,8 @@ import kotlinx.serialization.json.contentOrNull
 internal data class StuckState(val warnings: Int = 0, val typed: Map<String, Int> = emptyMap())
 
 /**
- * 一个动作(单步,或批里的一个子步)交给卡住提醒的事实:守卫的结论(动过之后画面没变、一直没到新状态、页面没变时反复读),
- * 这次成功输入的明文([StuckAdvice.typedText],不是输入或是密码框为 null),当时在哪。
+ * Facts handed to the stuck reminder for one action (a single step, or one sub-step in a batch): the guard's verdicts (screen unchanged after acting, never reached a new state, repeated reads while the page didn't change),
+ * the plaintext of this successful input ([StuckAdvice.typedText], null if not an input or it was a password field), and where it happened.
  */
 internal data class StuckInput(val verdicts: List<GuardVerdict>, val typed: String?, val place: String?, val progressed: Boolean = false)
 

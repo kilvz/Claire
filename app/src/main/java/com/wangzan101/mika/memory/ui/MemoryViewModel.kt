@@ -39,7 +39,7 @@ data class Row(
     val pinned: Boolean, val pending: Boolean, val replaces: String?,
 )
 
-/** [message] 是一次性的提示(比如「这类信息我不会记」)。 */
+/** [message] is a one-time hint (e.g. "I won't remember this kind of information"). */
 data class MemoryUi(
     val query: String = "",
     val rows: List<Row> = emptyList(),
@@ -49,7 +49,7 @@ data class MemoryUi(
 )
 
 /**
- * 记忆页、技能页的状态:搜索(空查询按更新时间倒序)、编辑、置顶、删除、手写新增。技能见 [SkillsUi]。
+ * State of the memory page and skills page: search (empty query sorts by update time descending), edit, pin, delete, manual add. See [SkillsUi] for skills.
  */
 class MemoryViewModel(
     private val store: MemoryStore,
@@ -88,7 +88,7 @@ class MemoryViewModel(
     /** Add a new one by handwriting ([id] is null) or change one ([id] is given): if it is passed, null will be returned, if it is not passed, the reason for the return will be displayed in the input box itself (the box is still open, and the typed words will not be lost).*/
     fun save(id: String?, kind: MemoryKind, content: String, keywords: List<String>): String? {
         val source = MemorySource("manual", atMs = clock())
-        // 用户自己手写的:他写什么存什么
+        // Handwritten by the user: store whatever they write
         val result = if (id == null) store.add(kind, content, keywords, source, userAsked = true) else store.update(id, content, keywords, source, userAsked = true)
         return when ((result.exceptionOrNull() as? MemoryRejected)?.code) {
             null -> null
@@ -107,7 +107,7 @@ class MemoryViewModel(
 
     private fun filtered(items: List<MemoryItem>, query: String): List<MemoryItem> =
         if (query.isBlank()) items.sortedByDescending { it.updatedAt }
-        // 用户主动查找:内容或检索词里包含所搜词语的都列出来
+        // User-initiated search: list everything whose content or keywords contain the searched term
         else MemoryIndex(items).lookup(query, items.size.coerceAtLeast(1), includePending = true).map { it.first }
 
     private fun row(m: MemoryItem) = Row(m.id, m.kind, m.content, m.keywords, sourceLine(m.source), m.pinned, m.status == MemoryStatus.pending, m.replaces)
@@ -116,12 +116,12 @@ class MemoryViewModel(
     private fun skillsUi(): SkillsUi = skills?.let { SkillsUi.of(it) } ?: SkillsUi()
     private fun skillsChanged() = skillsVersion.update { it + 1 }
 
-    /** 「导入技能」页用的流程(找技能、加入试用、查更新、导出 zip)。 */
+    /** Flow used by the "Import skills" page (find skills, add to trial, check updates, export zip). */
     val importFlow: SkillImportFlow? by lazy {
         skills?.let { SkillImportFlow(it, builtinSkillNames, toolNames, scriptTool, runnableScripts, clock = clock) }
     }
 
-    /** 导入页加入了 [count] 份:刷新列表并说一声。 */
+    /** The import page added [count] items: refresh the list and say so. */
     fun importedSkills(count: Int) {
         skillsChanged()
         if (count > 0) local.update { it.copy(message = tr(R.string.skill_import_added, count)) }
@@ -198,7 +198,7 @@ class MemoryViewModel(
     }
 }
 
-/** 技能页的内容:已收下的个人技能(在用的在前)。 */
+/** Content of the skills page: accepted personal skills (in-use ones first). */
 data class SkillsUi(val installed: List<SkillRow> = emptyList()) {
     companion object {
         fun of(skills: PersonalSkills): SkillsUi =

@@ -11,8 +11,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * Apps currently open on the user's screen: By default, all its tasks will be moved to Mika's screen to continue (stop on the user's page and not reopen it));
- *When you can't move anymore, go back and open the same App on Mika's screen (as before). After finishing, move [present] back to the user's screen and put it on top。
+ * Apps currently open on the user's screen: By default, all its tasks will be moved to Claire's screen to continue (stop on the user's page and not reopen it));
+ *When you can't move anymore, go back and open the same App on Claire's screen (as before). After finishing, move [present] back to the user's screen and put it on top。
  */
 internal class UserAppHandoff(private val screen: AndroidScreen) {
     /** A task taken from the user's screen; [present] only moves it.*/
@@ -27,7 +27,7 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         val pkg = if (task >= 0) shellCall("packageOfTask", null) { shell.packageOfTask(task) } else null
         if (pkg == null || pkg == screen.a11y.packageName || pkg in launchers() || pkg == SystemPackages.SYSTEM_UI) {
             return@withContext ActionResult.Failed(NO_USER_APP,
-                "The user's screen shows no app right now (home screen, Mika itself, or nothing readable). Ask which app they mean, then open it with phone_launch_app.")
+                "The user's screen shows no app right now (home screen, Claire itself, or nothing readable). Ask which app they mean, then open it with phone_launch_app.")
         }
         if (screen.checkOtherTasks && !screen.reserve(pkg)) return@withContext AndroidScreen.IN_USE_BY_OTHER
         screen.ensureDisplay()
@@ -35,9 +35,9 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         screen.markEventClock()
         val moved = shellCall("moveTask", false) { shell.moveTask(task, id) }
         if (!moved) {
-            // Can’t move (the system won’t let you, the task just disappeared): Go back to what you did today and open the same App on Mika’s screen
+            // Can’t move (the system won’t let you, the task just disappeared): Go back to what you did today and open the same App on Claire’s screen
             return@withContext when (val r = screen.openApp(pkg, false)) {
-                is ActionResult.Ok -> r.copy(hint = "Could not take over the user's own window, so $pkg was opened fresh on Mika's screen; it may not be on the page the user was on.")
+                is ActionResult.Ok -> r.copy(hint = "Could not take over the user's own window, so $pkg was opened fresh on Claire's screen; it may not be on the page the user was on.")
                 else -> r
             }
         }
@@ -54,14 +54,14 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
     suspend fun present(): ActionResult = withContext(Dispatchers.IO) {
         val target = screen._target.value
         val task = target?.taskId?.takeIf { it >= 0 } ?: adopted.takeIf { it >= 0 }
-            ?: return@withContext ActionResult.Failed(NOTHING_TO_PRESENT, "No app is open on Mika's screen to hand over.")
+            ?: return@withContext ActionResult.Failed(NOTHING_TO_PRESENT, "No app is open on Claire's screen to hand over.")
         // Put down the target first, lest the "target was moved" guard pull it back again
         screen._target.value = null
         screen.targetPackage = null
         if (!shellCall("moveTask", false) { screen.shell.moveTask(task, Display.DEFAULT_DISPLAY) }) {
             screen._target.value = target
             screen.targetPackage = target?.packageName
-            return@withContext ActionResult.Failed(PRESENT_FAILED, "Android did not move the app to the user's screen. It stays on Mika's screen; tell the user to open it from recent apps.")
+            return@withContext ActionResult.Failed(PRESENT_FAILED, "Android did not move the app to the user's screen. It stays on Claire's screen; tell the user to open it from recent apps.")
         }
         adopted = -1
         ActionResult.Ok(changed = true, hint = "${target?.packageName ?: "The app"} is now in front on the user's screen. Further screen actions need phone_launch_app or phone_take_user_app again.")

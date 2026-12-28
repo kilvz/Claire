@@ -93,8 +93,8 @@ enum class HelperRestart {
      */
     UsbCommand,
     /**
-     *Used the USB boot command, and the command incidentally opened the `adb tcpip` port of the machine, and Mika's key was also recognized: until the next restart,
-     *The assistant is stopped and Mika is updated. Mika starts the assistant through this port by itself; after restarting, the port is closed and the command is run again.。
+     *Used the USB boot command, and the command incidentally opened the `adb tcpip` port of the machine, and Claire's key was also recognized: until the next restart,
+     *The assistant is stopped and Claire is updated. Claire starts the assistant through this port by itself; after restarting, the port is closed and the command is run again.。
      */
     LocalPort,
     /**Powered by Shizuku Assistant: No wireless debugging or computer commands required.*/
@@ -129,7 +129,7 @@ interface BuiltinShellControl {
     /** The user enabled "start with root" and it is usable right now: the watchdog starts the helper via su first (while the status is connecting, the UI says it is starting with root). */
     val rootStart: Boolean get() = false
 
-    /** 此刻优先走 Shizuku 起助手(Shizuku 已就绪)。 */
+    /** Prefer starting the helper via Shizuku right now (Shizuku is ready). */
     val shizukuStart: Boolean get() = false
 
     /** Starts looking for the pairing port (the user is on their way to open the pairing window). Calling it repeatedly is harmless: if a search is running, the timer restarts from now. */

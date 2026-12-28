@@ -36,23 +36,23 @@ interface DeviceAccessPort {
     suspend fun wake(): Boolean
     suspend fun dismiss(): Boolean
     /**
-     * 系统锁屏面板暴露显式的凭据导航动作时(AOSP 锁屏面板的无障碍上滚 = showPrimaryBouncer,不经触摸注入),
-     * 可在 dismiss 改变面板之前先尝试一次;认不出凭据页时在轮询里还会再试一次(dismiss 可能换成了只等指纹的页)。
-     * 返回 true 只说明动作发出去了,凭据页出没出来仍按扫描判断。
+     * When the system lock screen panel exposes an explicit credential navigation action (AOSP lock screen panel's accessibility scroll up = showPrimaryBouncer, without touch injection),
+     * it can be tried once before dismiss changes the panel; when the credential page is not recognized it is tried again in the poll (dismiss may have switched to a fingerprint-only page).
+     * Returning true only means the action was sent; whether the credential page appeared is still judged by scanning.
      */
     suspend fun revealCredentialFromLockscreen(afterWake: Boolean, authorized: () -> Boolean): Boolean = false
     /**When the security lock screen is still stuck on the notification/fingerprint page, try a general system navigation to expose the credentials page; the text is not recognized and the credentials are not entered.*/
     suspend fun revealCredential(): Boolean = false
     /** When the biometric-first page remains after swiping up and there is no credential field, does one generic fallback tap (tapping the largest tappable target); if no target is found it does nothing. */
     suspend fun revealCredentialFallback(): Boolean = false
-    /** 只读:锁屏上已经显示着能认出的凭据输入区(用户自己调出了密码页等)。这时不做任何导航,免得把它切走。 */
+    /** Read-only: a recognizable credential input area is already showing on the lock screen (the user brought up the password page themselves, etc.). No navigation is done then, so it is not switched away. */
     suspend fun credentialShowing(): Boolean = false
     /**Use the same scan to confirm the target and retain the identification results and diagnosis; return null when the screen or lock screen is no longer active.*/
     suspend fun probeCredential(kind: CredentialKind): CredentialProbe?
     suspend fun enter(credential: DeviceCredential): Boolean
     /**
-     * [enter] 刚失败之后问:是不是系统以缺权限拒绝了按键注入(一个键都没进锁屏)。
-     * 有的系统在开发者选项里另设调试安全开关,关着时 shell 没有注入按键的权限;这不是凭据输错,不该留「可能输错」的占位。
+     * Asked right after [enter] fails: did the system refuse key injection for lack of permission (not a single key reached the lock screen).
+     * Some systems have a separate debugging security switch in developer options; when it is off, the shell has no permission to inject keys; this is not a wrong credential, so no "possibly wrong" placeholder should be left.
      */
     suspend fun keysRefused(): Boolean = false
 }
@@ -69,7 +69,7 @@ interface DeviceAccessStore {
     /** Records its own placeholder before an on-device task types the credential; returns false when the switch is off or paused. */
     fun beginLocalAttempt(): Boolean = false
     fun completeAttempt(credential: DeviceCredential)
-    /** 占位之后一个键都没送进锁屏(按键被系统拒绝):撤掉这次落的占位,凭据没被试过。 */
+    /** After the placeholder, not a single key was sent to the lock screen (keys refused by the system): remove the placeholder placed this time; the credential was not tried. */
     fun releaseAttempt(local: Boolean) {}
 }
 
@@ -136,10 +136,10 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
         fun navigationDiagnostics() = steps.map { (name, step) ->
             "$name[sent=${step.sent},elapsed_ms=${step.elapsedMillis},attempts=${step.attempts}]"
         }
-        // 凭据页已经显示着(用户自己调出来的):面板动作和 dismiss 在有的系统上会把它切回只等生物识别的页,一步都不动。
+        // The credential page is already showing (the user brought it up): on some systems the panel action and dismiss switch it back to a biometric-only page, so do not navigate at all.
         val alreadyShowing = wasSecure && budget.hasTime() && allowed() &&
             navigate("credential_showing", port::credentialShowing)
-        // 面板动作「发出去了」不等于凭据页出来了:这时跳过的 dismiss 留到下面认不出凭据页时再补。
+        // The panel action being "sent" does not mean the credential page appeared: the dismiss skipped here is made up below when the credential page is not recognized.
         val panelRevealed = wasSecure && !alreadyShowing && budget.hasTime() && allowed() &&
             navigate("reveal_credential_from_lockscreen") {
                 port.revealCredentialFromLockscreen(woke) { budget.hasTime() && allowed() }
@@ -160,11 +160,11 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
         credential.use {
             if (!DeviceCredential.valid(it.kind, it.value)) return@withLock result("credential_unavailable", now)
             var targetReady = false
-            // 认不出凭据页时按顺序各试一次,每步之后给一个轮询周期再扫:
-            // 补上开头跳过的 dismiss → 不经触摸注入的面板动作(dismiss 在 AOSP 屏下指纹机上换成只等指纹的页,
-            // 它直接拉出密码页;锁屏把触摸同步给动态壁纸时定向触摸会被拒)→ 通用上滑 → 回退点击。
-            // 某步没发出去(找不到目标、注入被拒)就当场试下一步,不白等。
-            // 开头就认出了凭据页时一步都不导航:认不准焦点或类型时报原因,不把用户调出的页切走。
+            // When the credential page is not recognized, try each in order once, giving one poll cycle to scan again after each step:
+            // make up the dismiss skipped at the start → the panel action without touch injection (on AOSP under-display fingerprint devices dismiss switches to a fingerprint-only page,
+            // which pulls up the password page directly; targeted touches are refused when the lock screen syncs touches to a live wallpaper) → generic swipe up → fallback tap.
+            // If a step is not sent (no target found, injection refused), try the next step right away instead of waiting for nothing.
+            // When the credential page is recognized at the start, do not navigate at all: report the reason when focus or type cannot be determined, and do not switch away the page the user brought up.
             val navigation = ArrayDeque<Pair<String, suspend () -> Boolean>>()
             if (!alreadyShowing) navigation.apply {
                 if (panelRevealed) add("dismiss" to port::dismiss)
@@ -217,12 +217,12 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
             if (!allowed()) return@withLock result("disabled", read())
             val reserved = if (local) store.beginLocalAttempt() else store.beginAttempt(it)
             if (!reserved) return@withLock result("attempt_blocked", read())
-            // 从此刻起中断也保留占位,不重复输入。只有系统已解锁、或按键被系统拒绝(一个键都没进去)才清掉。
+            // From this point on, keep the reservation even if interrupted, so input isn't repeated. Clear it only when the system is already unlocked or the keys are refused by the system (not a single key got in).
             if (!allowed()) return@withLock result("disabled", read())
             if (!port.enter(it)) {
                 val after = read()
                 if (after?.ready == true) { store.completeAttempt(it); return@withLock result("unlocked", after) }
-                // 按键被系统拒绝:凭据没进锁屏,不算可能输错,撤掉占位;改好开发者选项里的开关后下次照常试
+                // Keys refused by the system: credentials never reached the lock screen, so it doesn't count as a possible wrong entry; release the reservation. After fixing the switch in developer options, the next attempt works as usual
                 if (port.keysRefused()) { store.releaseAttempt(local); return@withLock result(KEYS_REFUSED, after) }
                 return@withLock result("input_failed", after)
             }
@@ -278,7 +278,7 @@ class DeviceAccess(private val port: DeviceAccessPort, private val store: Device
             keyguardDiagnostics, performedUnlock)
 
     companion object {
-        /** 凭据页已就绪,但系统以缺权限拒绝了按键(一个键都没进锁屏);不留占位,下次照常试。 */
+        /** The credentials page is ready, but the system refused the keys for missing permission (not a single key reached the lock screen); keep no reservation, the next attempt works as usual. */
         const val KEYS_REFUSED = "key_inject_denied"
     }
 }

@@ -10,7 +10,7 @@ import java.security.SecureRandom
  * - password scalar = SHA-512(password) mod L, then add L, 2L, 4L according to the three low bits, making it a multiple of 8 (matching the historical fix on the device side);
  * - send P* = private key·B + password scalar·(M for Alice, N for Bob);
  * - shared key = SHA-512(each part prefixed with an 8-byte little-endian length: Alice's name, Bob's name, Alice's message, Bob's message, private key·(Q* − password scalar·the other side's constant), SHA-512(password)).
- * M and N are derived from public seed strings, see [SEED_M]/[SEED_N]; the test re-derives them and checks.
+ * M and N come from public seed strings, see [SEED_M]/[SEED_N]; the test re-derives them and checks.
  */
 class Spake2(
     private val role: Role,

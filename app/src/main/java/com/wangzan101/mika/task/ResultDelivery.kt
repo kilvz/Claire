@@ -40,7 +40,7 @@ internal object ResultDelivery {
         if (state != DeliveryState.Delivered) {
             val failed = state == DeliveryState.Failed
             val notice = if (failed) RunRecovery.failedNotice(result.id) else RunRecovery.uncertainNotice(result.id)
-            // 文字先发且已经到了:别把整份结果说成「送达失败」,如实说清是几张图片没发出去
+            // Text was sent first and already arrived: don't call the whole result "delivery failed"; state plainly that a few images weren't sent
             val failedImages = states.drop(1).count { it == DeliveryState.Failed }
             val textDelivered = states.first() == DeliveryState.Delivered
             val message = if (failed && textDelivered && failedImages > 0) {

@@ -329,7 +329,7 @@ internal class SandboxTools(
             }
         }
         ///opt/mika/skills can be written in the sandbox (the binding of PRoot can be written), so check the packaged copy byte by byte before running.
-        if (!sandbox.verifyScript(skillRel, rel)) return unavailable("$rel differs from the copy that comes with Mika and could not be restored, so it was not run.")
+        if (!sandbox.verifyScript(skillRel, rel)) return unavailable("$rel differs from the copy that comes with Claire and could not be restored, so it was not run.")
         (onScript ?: onCommand)((listOf("$skillRel/$rel") + args).joinToString(" "))
         return commandResult(sandbox.runWithPhone(ws, listOf(interpreter, path) + args, null, timeout * 1000L, onProgress,
             phoneHandler(callId, sub, tools)), ws)
@@ -790,7 +790,7 @@ internal class SandboxTools(
         }
         val download = a.bool("download", false)
         val saved = sandbox.share(f, name, download)
-        // 存到「下载」时回存到哪;放进对话时回对话里显示的名字。没有对话可放时 share 自己存到「下载」,路径照样回
+        // Where it is saved back when stored to 「Downloads」; the name shown in the conversation when put into a conversation. When there is no conversation to put it in, share saves it to 「Downloads」 itself, and the path is still returned
         return ToolExecution(okObj { if (download || saved.startsWith("Download/")) put("savedAs", saved) else put("shown", saved) })
     }
 

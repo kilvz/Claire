@@ -1,6 +1,6 @@
 # Read-only Web console: phone-side read-only endpoints (Claire Anywhere P0)
 
-This is the first stage of "Mika Anywhere". This article only talks about **mobile terminal**: three read-only interfaces for the web console. The browser page and gateway session are in the gateway (`companions/relay/console.go`), deployment and session details are in [QX1ZQ](../../companions/relay/CONSOLE.md) (English); design and staging discussions are in upstream issue #372.
+This is the first stage of "Claire Anywhere". This article only talks about **mobile terminal**: three read-only interfaces for the web console. The browser page and gateway session are in the gateway (`companions/relay/console.go`), deployment and session details are in [QX1ZQ](../../companions/relay/CONSOLE.md) (English); design and staging discussions are in upstream issue #372.
 
 Read-only — no dispatching work, no answering, no cancelling, and no touching any settings on the phone.
 

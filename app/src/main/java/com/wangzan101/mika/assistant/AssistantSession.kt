@@ -48,7 +48,7 @@ import kotlinx.coroutines.withContext
 
 /** What the panel looks like at the moment (Compose state, only changed in the main thread).*/
 internal class AssistantUi {
-    /** This screen has been captured and organized; if it is not captured (the front desk is Mika and the App cannot be recognized), it is null.*/
+    /** This screen has been captured and organized; if it is not captured (the front desk is Claire and the App cannot be recognized), it is null.*/
     class Screen(val shot: CapturedScreen, val thumb: ImageBitmap?)
 
     var draft by mutableStateOf("")
@@ -59,7 +59,7 @@ internal class AssistantUi {
     var attach by mutableStateOf(true)
     /** The apps on this screen are in the banned list: package name and name, waiting for the user to release them on the panel.*/
     var shareBlocked by mutableStateOf<Pair<String, String>?>(null)
-    /** There is a prompt on the panel (I didn’t hear it clearly, the voice can’t be used...); [noteOpensMika] Click it to open Mika.*/
+    /** There is a prompt on the panel (I didn’t hear it clearly, the voice can’t be used...); [noteOpensMika] Click it to open Claire.*/
     var note by mutableStateOf<String?>(null)
     var noteOpensMika by mutableStateOf(false)
 
@@ -75,9 +75,9 @@ internal class AssistantUi {
 }
 
 /**
- * When Mika is the default digital assistant, the user long presses the power button/home button and swipes from the bottom corner of the screen to call: Draw a small panel in the window provided by the system to the assistant
+ * When Claire is the default digital assistant, the user long presses the power button/home button and swipes from the bottom corner of the screen to call: Draw a small panel in the window provided by the system to the assistant
  * (Do not "display on top of other applications" or rely on floating capsules). Accept the front-end interface structure and screenshots handed over by the system and organize them into "this screen" ([AssistScreen]),
- * The user says a sentence (press and hold to speak, click dictation, the same set as the capsule [CapsuleTalk]) or type, and send it to Mika: it goes the same way as double-clicking the capsule to send the screen ([handIn])。
+ * The user says a sentence (press and hold to speak, click dictation, the same set as the capsule [CapsuleTalk]) or type, and send it to Claire: it goes the same way as double-clicking the capsule to send the screen ([handIn])。
  *After sending, the panel is retracted, and the answers are in capsule cards and conversations. See。
  */
 class AssistantSession(context: Context) : VoiceInteractionSession(context) {
@@ -197,7 +197,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
 
     /**
      * Send: Wait for this screen to be sorted out (use the one that has arrived first while waiting for the system), and then attach it after it is released; no words or screen will be sent.
-     * 教学中面板留着(提示由 [handIn] 给)。
+     * During teaching the panel stays (the hint is given by [handIn]).
      */
     private fun send(spoken: String?) {
         val words = (spoken ?: ui.draft).trim()
@@ -261,7 +261,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         ui.noteOpensMika = opensMika
     }
 
-    /** Open Mika (recording permissions and voice settings are handled there), and the panel is closed.*/
+    /** Open Claire (recording permissions and voice settings are handled there), and the panel is closed.*/
     private fun openMika() {
         context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
             runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

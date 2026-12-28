@@ -96,7 +96,7 @@ internal class NsdPortResolver {
     private var pending: CompletableDeferred<Int?>? = null
 
     suspend fun resolve(resolvePort: suspend (CompletableDeferred<Int?>) -> Int?): Int? = lock.withLock {
-        // 停止发现不会停止解析。给上一条回调一点时间，随后仍要发出新请求。
+        // Stopping discovery does not stop resolution. Give the previous callback some time, then still send a new request.
         withTimeoutOrNull(CALLBACK_GRACE_MS) { pending?.join() }
         val result = CompletableDeferred<Int?>()
         pending = result

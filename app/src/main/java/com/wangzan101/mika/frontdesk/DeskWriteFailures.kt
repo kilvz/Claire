@@ -11,19 +11,19 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * 外部入口的写入失败记录。失败按 (调用方, 对话, runId) 记；只保留最近 64 条编号，不记正文和异常详情。
+ * Write failure records for external entry points. Failures are keyed by (caller, conversation, runId); only the most recent 64 ids are kept, with no body text or exception details.
  *
- * 语义：
- * - send 等到了自己的任务结束：失败的 run 由 [Write.failed] 直接报告，并从共享表里清掉同 runId 的记录。
- * - send 等待超时后任务才失败：失败留在共享表里。下一次 read 领取该对话任一条，或下一次 send 在开始新
- *   run 前领取旧 run，谁先拿到谁报告；读取方发现失败就拒绝，不再把一轮没存下的对话当成保存成功。
- * - 同一对话的新 send 开始前先领取旧失败并拒绝，避免旧失败留到新对话成功之后才在 read 里冒出。
+ * Semantics:
+ * - send waited for its own task to finish: a failed run is reported directly by [Write.failed], and the record with the same runId is cleared from the shared table.
+ * - The task fails only after send's wait times out: the failure stays in the shared table. The next read takes any record for that conversation, or the next send takes the old run before starting a new
+ *   run; whoever gets it first reports it. A reader that finds a failure rejects, no longer treating a turn whose conversation was not saved as saved successfully.
+ * - Before a new send for the same conversation starts, it takes the old failure and rejects, so an old failure does not surface in read only after the new conversation succeeded.
  */
 internal class DeskWriteFailures {
     private data class Failure(val caller: String, val conversation: String, val run: String)
     private val failures = MutableStateFlow<List<Failure>>(emptyList())
 
-    /** 一次写入任务：[job] 等它结束，[failed] 是它自己的失败标记（不受共享表被其他调用先领取影响）。 */
+    /** One write task: [job] is awaited for completion, [failed] is its own failure flag (unaffected by the shared table being taken first by another caller). */
     class Write internal constructor(val job: Job, private val failedFlag: AtomicBoolean) {
         val failed: Boolean get() = failedFlag.get()
     }
@@ -43,7 +43,7 @@ internal class DeskWriteFailures {
         return Write(job, failed)
     }
 
-    /** 领取一条失败记录；[run] 为 null 时领取该调用方在该对话里的任意一条（按记录先后）。 */
+    /** Take one failure record; when [run] is null, take any record of that caller in that conversation (in record order). */
     fun take(caller: String, conversation: String, run: String? = null): Boolean {
         var taken = false
         failures.update { current ->

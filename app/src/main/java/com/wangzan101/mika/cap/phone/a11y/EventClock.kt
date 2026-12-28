@@ -9,8 +9,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * 某块屏上最近一次无障碍界面事件的持久时钟。
- * 持续记录该屏最近的活跃时刻,并在新事件到来时即时唤醒等待中的协程,不再靠定时轮询重头冷等。
+ * Persistent clock of the most recent accessibility UI event on a display.
+ * Continuously records the display's latest activity time and immediately wakes waiting coroutines when a new event arrives, instead of relying on timed polling to cold-wait from scratch.
  */
 internal class EventClock(
     private val now: () -> Long,
@@ -18,20 +18,20 @@ internal class EventClock(
     private val lastAt = AtomicLong(UNSET)
     private val version = MutableStateFlow(0L)
 
-    /** 记下此刻发生了一次界面事件或动作,并即时唤醒正在等安静的调用方。 */
+    /** Record that a UI event or action happened right now, and immediately wake callers waiting for quiet. */
     fun mark() {
         val t = now()
         lastAt.updateAndGet { prev -> if (prev == UNSET || t > prev) t else prev }
         version.update { it + 1L }
     }
 
-    /** 服务断开、重连或屏释放时清空历史时间戳,防止把失明期间误算成安静。 */
+    /** Clear the historical timestamp when the service disconnects, reconnects or a display is released, so a blind period is not mistaken for quiet. */
     fun reset() {
         lastAt.set(UNSET)
         version.update { it + 1L }
     }
 
-    /** 距最近一次事件过了多久;还没有观察基准时返回 0。 */
+    /** How long since the most recent event; returns 0 when there is no observation baseline yet. */
     fun quietForMs(): Long {
         val last = lastAt.get()
         if (last == UNSET) return 0L
@@ -39,8 +39,8 @@ internal class EventClock(
     }
 
     /**
-     * 等到连续 [quietMs] 没有新界面事件;[capMs] 内等到返回 true。
-     * [fromNow] 为 true 时至少从此刻起算(用于纯读屏二次观察等需要新窗口的场景),不改写持久时间戳。
+     * Wait until there are no new UI events for a continuous [quietMs]; returns true if that happens within [capMs].
+     * When [fromNow] is true, count at least from this moment (for scenarios needing a fresh window, such as a second screen-reading observation), without rewriting the persistent timestamp.
      */
     suspend fun awaitQuiet(quietMs: Long, capMs: Long, fromNow: Boolean = false): Boolean =
         StepTimer.settle { quiet(quietMs, capMs, fromNow) }
@@ -51,7 +51,7 @@ internal class EventClock(
         val cap = capMs.coerceAtLeast(0L)
         val start = now()
         while (true) {
-            // 先读 version 再读 lastAt:任何在此之后的 mark()/reset() 都会推进 version,避免唤醒丢失。
+            // Read version before lastAt: any mark()/reset() after this advances version, avoiding a lost wakeup.
             val seen = version.value
             val current = now()
             var last = lastAt.get()
@@ -78,49 +78,49 @@ internal class EventClock(
 }
 
 /**
- * 按屏号持久维护各自的 [EventClock]。
- * 不同屏互不串扰;没有活跃追踪的屏时不触发额外事件查询。
+ * Persistently maintains an [EventClock] per display id.
+ * Different displays do not interfere with each other; when no display is actively tracked, no extra event query is triggered.
  */
 internal class DisplayEventClocks(
     private val now: () -> Long,
 ) {
     private val clocks = ConcurrentHashMap<Int, EventClock>()
 
-    /** 是否存在正在追踪的屏。 */
+    /** Whether any display is being tracked. */
     fun hasActive(): Boolean = clocks.isNotEmpty()
 
-    /** 这块屏是不是正在追踪(Mika 正在它上面操作)。 */
+    /** Whether this display is being tracked (Claire is operating on it). */
     fun tracks(displayId: Int): Boolean = clocks.containsKey(displayId)
 
-    /** 返回 [displayId] 对应的持久时钟;无效屏号返回不登记的本地时钟。 */
+    /** Returns the persistent clock for [displayId]; an invalid display id returns an unregistered local clock. */
     fun clockFor(displayId: Int): EventClock {
         if (displayId < 0) return EventClock(now)
         return clocks.computeIfAbsent(displayId) { EventClock(now) }
     }
 
-    /** 记录 [displayId] 上到来的无障碍界面事件;未登记的屏忽略,不分配记录。 */
+    /** Records an incoming accessibility UI event on [displayId]; unregistered displays are ignored without allocating a record. */
     fun onEvent(displayId: Int) {
         if (displayId < 0) return
         clocks[displayId]?.mark()
     }
 
-    /** 屏释放时移除其时钟,并重置已持有的引用以防后续误判为安静。 */
+    /** Removes the display's clock when it is released, and resets held references so later checks are not mistaken for quiet. */
     fun release(displayId: Int) {
         if (displayId < 0) return
         clocks.remove(displayId)?.reset()
     }
 
-    /** 无障碍服务断开或重连时重置所有已登记屏的时钟,不丢弃引用以便重连后继续接收事件。 */
+    /** Resets the clocks of all registered displays when the accessibility service disconnects or reconnects, keeping references so events keep arriving after reconnect. */
     fun resetAll() {
         clocks.values.forEach(EventClock::reset)
     }
 }
 
 /**
- * API 33 以下用的 windowId → displayId 轻量缓存。
- * 窗口列表稳定期间高频内容事件直接命中内存映射,避免在无障碍主线程上反复做 Binder IPC;
- * 窗口变化、服务断开/重连或屏释放时整表失效。未命中的 windowId 在每次失效周期内受控刷新,
- * 未找到时记录无效屏号,避免已关闭窗口的残留事件反复触发 IPC。
+ * Lightweight windowId → displayId cache for API < 33.
+ * While the window list is stable, high-frequency content events hit the in-memory map directly, avoiding repeated Binder IPC on the accessibility main thread;
+ * the whole table is invalidated on window changes, service disconnect/reconnect or display release. Missed windowIds are refreshed in a controlled way once per invalidation cycle,
+ * and when not found, an invalid display id is recorded to avoid leftover events from closed windows repeatedly triggering IPC.
  */
 internal class WindowDisplayCache(
     private val invalidDisplay: Int = -1,

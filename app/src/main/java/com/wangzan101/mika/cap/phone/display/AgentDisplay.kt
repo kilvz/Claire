@@ -141,8 +141,8 @@ class AgentDisplay(
     }
 
     /**
-     * 动态切换交互高刷模式(720p @ ~30fps)与后台省电档:
-     * 用户展开小窗开启操控时升至高帧率与清晰预览,退出后立即回落到基础档(保留双栏 resize 后的 previewLimit)。
+     * Dynamically switch between interactive high-refresh mode (720p @ ~30fps) and the background power-saving tier:
+     * When the user expands the mini window to start controlling, raise to high frame rate and clear preview; after exiting, immediately fall back to the base tier (keeping previewLimit after two-pane resize).
      */
     fun setInteractiveQuality(interactive: Boolean) {
         val nextInterval = if (interactive) INTERACTIVE_FRAME_INTERVAL_MS else FRAME_INTERVAL_MS
@@ -208,13 +208,13 @@ class AgentDisplay(
         if (!hasFrame || bmp == null) null else uprightDisplayFrame(bmp, frameGeometry, paint = paint)
     }
 
-    /** 最新一帧转正后缩到宽 [width] 的副本(ChatGPT Skydive 推流用);还没有画面为 null。调用方负责 recycle。 */
+    /** Copy of the latest frame, rotated upright and scaled to width [width] (for ChatGPT Skydive streaming); null if there is no frame yet. Caller is responsible for recycle. */
     fun latestFrameScaled(width: Int): Bitmap? = synchronized(frameLock) {
         val bmp = fullFrame
         if (!hasFrame || bmp == null || released) null else uprightDisplayFrame(bmp, frameGeometry, width, paint)
     }
 
-    /** 静态页面未触发新帧时，直接从缓存整帧按当前清晰度重新发布缩略预览帧。 */
+    /** When a static page triggers no new frame, republish the thumbnail preview frame directly from the cached full frame at the current quality. */
     private fun refreshPreviewFrame(): Bitmap? = synchronized(frameLock) {
         val bmp = fullFrame
         if (released || !hasFrame || bmp == null) return null

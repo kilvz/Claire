@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- 手机数据能力(phonedata)读写短信、通话记录、联系人等,权限由内置助手(shell)授,
+    <!-- Phone data capability (phonedata) reads/writes SMS, call logs, contacts, etc.; permissions are granted by the built-in assistant (shell),
    When the grant is not granted, these tools report the missing permissions truthfully, and the original method through the interface can still be used.-->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_SMS" />
@@ -26,7 +26,7 @@
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <!-- 部分系统另加的「读取应用列表」运行时权限(原版安卓没有,声明了也无影响);声明了才授得上,见 phonedata 的 Access.Apps -->
+    <!-- Runtime permission for "read app list" added by some systems (not in stock Android; declaring it is harmless); it can only be granted if declared, see Access.Apps in phonedata -->
     <uses-permission android:name="com.android.permission.GET_INSTALLED_APPS" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
@@ -247,9 +247,9 @@
 
         <!-- Mini-app: Only accessed from within the app (sidebar, cards, and desktop shortcuts all pass the app's own intent), not exported. Each mini-application occupies its own space in Recent Tasks:
    Intent is distinguished by mini-application id (setIdentifier), documentLaunchMode allows the same mini-application to return to the existing grid; screen rotation and light and dark colors are not rebuilt-->
-        <!-- ChatGPT Skydive 实时操控页那块虚拟屏上的「桌面」:列出 App,点了在那块屏上打开。
-             只由内置助手(shell 身份的 am start)放到那块屏上,所以 exported;不进最近任务。
-             singleTask 保证虚拟屏上始终只有一个桌面实例,再次唤起(含进搜索)复用它并走 onNewIntent -->
+        <!-- The "desktop" on the virtual screen of the ChatGPT Skydive real-time control page: lists apps, tapping opens them on that screen.
+             Only placed on that screen by the built-in assistant (am start as shell identity), hence exported; not in recent tasks.
+             singleTask guarantees there is always only one desktop instance on the virtual screen; re-launching (including entering search) reuses it and goes through onNewIntent -->
         <activity
             android:name=".skydive.SkydiveHomeActivity"
             android:exported="true"
@@ -325,7 +325,7 @@
             android:taskAffinity=""
             android:windowSoftInputMode="stateHidden" />
 
-        <!-- 内置助手只在专用虚拟屏上打开的空白窗口,不接受普通应用启动。 -->
+        <!-- Blank window that the built-in assistant opens only on the dedicated virtual screen; does not accept normal app launches. -->
         <activity
             android:name=".cap.phone.shell.ScreenOffFocusActivity"
             android:excludeFromRecents="true"

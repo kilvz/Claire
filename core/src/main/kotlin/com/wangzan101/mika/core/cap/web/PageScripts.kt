@@ -56,7 +56,7 @@ object PageScriptProtocol {
 
     /**
      * Inputs whose value is not read: the same rule as the page screen-read script (page.js) - password fields, hidden fields,
-     * 以及 autocomplete 标着密码、银行卡的。验证码框(one-time-code)照常读值:验证码本来就要 Mika 看见、填进去。
+     * and those whose autocomplete marks password or bank card. Verification code fields (one-time-code) are read as usual: verification codes are meant for Claire to see and fill in.
      */
     val SECRET_AUTOCOMPLETE = listOf("current-password", "new-password", "cc-number", "cc-csc", "cc-exp", "cc-exp-month", "cc-exp-year")
     val SECRET_INPUT_TYPES = listOf("password", "hidden")

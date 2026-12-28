@@ -22,8 +22,8 @@ interface VoiceSource {
 
 /**
  * The voice input entry point: the conversation input box and the floating capsule get sessions only through here.
- * 一律由目录解析显式模型,不按服务商或模型名选择实现;旧设置没迁成时目录里是它的投影
- * (见 [VoiceModelEnvironment.projectLegacy]),这里不分。
+ * Always resolve the explicit model from the catalog; never choose an implementation by provider or model name; when legacy settings were not migrated, the catalog holds their projection
+ * (see [VoiceModelEnvironment.projectLegacy]); no distinction is made here.
  */
 class VoiceInput(
     context: Context,

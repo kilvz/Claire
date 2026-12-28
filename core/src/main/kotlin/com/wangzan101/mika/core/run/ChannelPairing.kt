@@ -5,30 +5,30 @@ import kotlin.random.Random
 import kotlin.random.asKotlinRandom
 
 /**
- * 消息渠道绑定机主时用的配对码和配对指令,各渠道共用一份:
- * - 码:从 [ALPHABET](去掉了易混的 I、O、0、1)里均匀取 [length] 个字符;Discord、Slack 6 位,Telegram 9 位(进 /start 深链)。
- * - Discord、Slack:设置页教用户私信 [command](`!pair 码`);收的时候 `!pair`、`/pair`、`pair` 带码或只发码都认([matches])。
- *   配对之后再收到这类指令([isPairingCommand])不当成任务。
- * - Telegram:用 `t.me/<bot>?start=码` 深链,机器人收到的是 `/start 码`([startPayload]);配对后再收到 `/start` 也不当成任务([isStartCommand])。
+ * Pairing code and pairing command used when a message channel binds the owner, shared by all channels:
+ * - Code: [length] characters drawn uniformly from [ALPHABET] (with confusing I, O, 0, 1 removed); 6 chars for Discord and Slack, 9 for Telegram (goes into the /start deep link).
+ * - Discord, Slack: the settings page tells the user to DM [command] (`!pair code`); on receipt, `!pair`, `/pair`, `pair` with a code or just the code alone are all accepted ([matches]).
+ *   After pairing, receiving such a command again ([isPairingCommand]) is not treated as a task.
+ * - Telegram: uses the `t.me/<bot>?start=code` deep link, the bot receives `/start code` ([startPayload]); after pairing, `/start` received again is also not treated as a task ([isStartCommand]).
  */
 object ChannelPairing {
     const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-    /** 设置页教用户发的指令前缀。 */
+    /** Command prefix the settings page tells the user to send. */
     const val COMMAND = "!pair"
-    /** 配对码长度:Discord、Slack 让用户手打,6 位;Telegram 放在深链里,9 位。 */
+    /** Pairing code length: 6 for Discord and Slack where the user types it by hand; 9 for Telegram where it goes in the deep link. */
     const val CODE_LENGTH = 6
     const val TELEGRAM_CODE_LENGTH = 9
     const val START = "/start"
 
-    /** 配对后仍按配对指令处理(不当任务)的前缀:设置页教的那个,和斜杠写法。 */
+    /** Prefixes still handled as pairing commands (not tasks) after pairing: the one the settings page teaches, and the slash form. */
     private val COMMAND_PREFIXES = listOf("$COMMAND ", "/pair ")
-    /** 收配对码时还认的不带符号的写法。 */
+    /** The bare form without a symbol that is also accepted when receiving a pairing code. */
     private const val BARE_PREFIX = "pair "
 
     fun generate(length: Int = CODE_LENGTH, random: Random = SecureRandom().asKotlinRandom()): String =
         buildString(length) { repeat(length) { append(ALPHABET[random.nextInt(ALPHABET.length)]) } }
 
-    /** 设置页显示、复制给用户的那句指令。 */
+    /** The command shown on the settings page and copied for the user. */
     fun command(code: String): String = "$COMMAND $code"
 
     fun isPairingCommand(text: String): Boolean {
@@ -36,7 +36,7 @@ object ChannelPairing {
         return COMMAND_PREFIXES.any { t.startsWith(it, ignoreCase = true) }
     }
 
-    /** 一条消息里的配对码:去掉指令前缀(`!pair`、`/pair`、`pair`),没有前缀就是整条;空消息为 null。 */
+    /** The pairing code in a message: strips the command prefix (`!pair`, `/pair`, `pair`), no prefix means the whole message; null for an empty message. */
     fun parse(text: String): String? {
         val t = text.trim()
         if (t.isEmpty()) return null
@@ -44,13 +44,13 @@ object ChannelPairing {
         return if (prefix == null) t else t.substring(prefix.length).trim()
     }
 
-    /** 这条消息带的是不是 [expected] 这个码(不分大小写)。 */
+    /** Whether this message carries the code [expected] (case-insensitive). */
     fun matches(text: String, expected: String): Boolean {
         if (expected.isBlank()) return false
         return parse(text)?.equals(expected.trim(), ignoreCase = true) == true
     }
 
-    /** Telegram `/start 码`(或 `/start@机器人 码`)里的码;不是 /start 或没带码为 null。 */
+    /** The code in Telegram `/start code` (or `/start@bot code`); null if not /start or no code. */
     fun startPayload(text: String): String? {
         val trimmed = text.trim()
         if (!trimmed.startsWith(START)) return null
@@ -60,6 +60,6 @@ object ChannelPairing {
         return parts.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
     }
 
-    /** 配对后收到的 Telegram `/start`(带不带码)是配对的回声,不当任务。 */
+    /** A Telegram `/start` (with or without a code) received after pairing is the pairing echo, not a task. */
     fun isStartCommand(text: String): Boolean = startPayload(text) != null || text == START
 }

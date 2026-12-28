@@ -35,9 +35,9 @@ fun ProviderStore.connectChatGpt(session: ChatGptSession, models: List<ListedMod
     connect(CHATGPT_NAME, ProviderConfig.Kind.ChatGpt, ChatGptAuth.API_BASE, session.toJson(), models) }
 
 /**
- * 退出登录:先在服务端注销刷新令牌(确认不了也照样清),再清掉本机的令牌,并忘掉注册到的 client_id。
- * client_id 绑定注册时的账号和工作区(个人空间、某个 Business 工作区),沿用它就换不了;忘掉后下次登录重新注册,
- * 授权页会重新让人选账号和工作区。返回服务端是否确认了注销。服务商和它的模型、用途都不动。
+ * Sign out: first revoke the refresh token on the server (clear local state even if that can't be confirmed), then clear this device's tokens and forget the registered client_id.
+ * The client_id is bound to the account and workspace used at registration (personal space, a particular Business workspace), so reusing it can't switch them; once forgotten, the next sign-in registers again,
+ * and the authorization page lets the user pick the account and workspace again. Returns whether the server confirmed the revocation. The provider, its models and its purposes are left untouched.
  */
 suspend fun ProviderStore.signOutChatGpt(providerId: String): Boolean {
     val s = chatGptSession(providerId) ?: return true
@@ -49,7 +49,7 @@ suspend fun ProviderStore.signOutChatGpt(providerId: String): Boolean {
 
 /**
  * This device's host identifier on ChatGPT's side and the client_id it registered. The identifier is generated on first use and never changes afterwards; the client_id is recorded once registered,
- * 登录失效后再登录沿用(同一个账号和工作区),退出登录或删掉 ChatGPT 服务商时忘掉。两者都不是密钥,明文存。
+ * Reused when signing in again after the session expires (same account and workspace); forgotten on sign-out or when the ChatGPT provider is deleted. Neither is a secret, so both are stored in plain text.
  */
 fun ProviderStore.chatGptRegistration(): Pair<String, String?> {
     return synchronized(this) {
@@ -63,7 +63,7 @@ fun ProviderStore.chatGptRegistration(): Pair<String, String?> {
     }
 }
 
-/** 忘掉注册到的 client_id,本机标识留着:下次登录重新注册,可以换账号或工作区。 */
+/** Forget the registered client_id but keep this device's identifier: the next sign-in registers again and can switch account or workspace. */
 fun ProviderStore.forgetChatGptClient() {
     synchronized(this) {
         writeAtomically(chatGptHostFile, buildJsonObject { put("hostId", chatGptRegistration().first) }.toString())

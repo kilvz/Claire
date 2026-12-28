@@ -88,15 +88,15 @@ internal object ScreenReader {
                 if (secret) password = true
                 val own = ownLabelWith(n, fallbackText, secret)
                 clip(rect, width, height)
-                // 裁到屏幕内后面积为 0 的节点(整个在屏幕外、或被裁掉)不在当前画面上:
-                // 它的字不进 texts、节点不进窗口树(子节点照常往下收),免得模型以为画面上有这些字
+                // Nodes whose area is 0 after clipping to the screen (entirely off-screen or clipped away) are not on the current screen:
+                // their text does not go into texts and the node does not go into the window tree (children are still collected as usual), so the model does not think these texts are on screen
                 onScreen = hasArea(rect.left, rect.top, rect.right, rect.bottom)
                 if (onScreen) own?.let(texts::add)
                 clippedBounds = listOf(normalize(rect.left, width), normalize(rect.top, height),
                     normalize(rect.right, width), normalize(rect.bottom, height))
                 val usable = rect.width() >= MIN_SIZE && rect.height() >= MIN_SIZE
-                // 只能长按的(列表里按住才出菜单的一行)也给编号,不然自己没字的行拿不到编号、长按无处下手;
-                // 它没名字也不可点,元素表靠 longClickable 留下它(ScreenJson),窗口树的节点上也标出来
+                // Long-press-only nodes (a row in a list whose menu only appears on hold) also get an index, otherwise a row with no text of its own gets no index and there is nothing to long-press;
+                // it has no name and is not clickable, so the element table keeps it via longClickable (ScreenJson), and it is also marked on the window tree node
                 val interactive = n.isClickable || n.isLongClickable || editable || n.isScrollable
                 if (usable && (own != null || interactive)) {
                     val label = if (secret) own.orEmpty() else labelOfWith(n, own, fallback)
@@ -223,7 +223,7 @@ internal object ScreenReader {
 
     private fun inList(n: AccessibilityNodeInfo): Boolean = n.ancestors(MAX_DEPTH).any(::isList)
 
-    /** 裁剪后的框还有面积(宽、高都大于 0)才算在当前画面上;元素表另外要求 [MIN_SIZE],不受这里影响。 */
+    /** A clipped rect counts as on the current screen only if it still has area (width and height both > 0); the element table additionally requires [MIN_SIZE], which is unaffected here. */
     internal fun hasArea(left: Int, top: Int, right: Int, bottom: Int): Boolean = right > left && bottom > top
 
     private fun clip(rect: Rect, width: Int, height: Int) {
@@ -298,7 +298,7 @@ internal object ScreenReader {
         return mixInt(h, n.textSelectionEnd)
     }
 
-    /** 仅当节点非密码、未显式处于提示语态且自身 `text` 与 `contentDescription` 均为空时，才查询事件补盲文本。 */
+    /** Only when the node is not a password, is not explicitly in hint-text state, and both its own `text` and `contentDescription` are empty, query the event fallback text. */
     internal fun resolveFallbackText(
         text: CharSequence?,
         description: CharSequence?,
@@ -346,7 +346,7 @@ internal object ScreenReader {
         secret: Boolean = n.secretEditor,
     ): String? = resolveFallbackText(n.text, n.contentDescription, secret, n.isShowingHintText) { fallback(n) }
 
-    /** 节点自己的名字:文字(提示语也算,输入框靠它说明用途),没有就用内容描述;两者皆空时再查事件文本补盲。 */
+    /** The node's own name: text (hint text counts too, input fields use it to state their purpose), else the content description; if both are empty, query event text as fallback. */
     fun ownLabel(n: AccessibilityNodeInfo): String? {
         val secret = n.secretEditor
         return ownLabelWith(n, fallbackTextOf(n, defaultFallback, secret), secret)
@@ -414,8 +414,8 @@ internal object ScreenReader {
                 if (!child.isVisibleToUser) continue
                 val childSecret = child.secretEditor
                 ownLabelWith(child, fallbackTextOf(child, fallback, childSecret), childSecret)?.let { if (it !in parts) parts += it }
-                // 可交互的子孙会自己成为一个元素(带自己的名字),不往下递归:否则外层可点容器会把它整段文字再抢一遍,
-                // 同一行变成 FrameLayout/ViewGroup/TextView 三个同名元素
+                // Interactive descendants become their own element (with their own name), so don't recurse: otherwise the outer clickable container would grab their whole text again,
+                // and the same row turns into three same-named elements: FrameLayout/ViewGroup/TextView
                 if (!child.isClickable && !child.isLongClickable && !child.isEditable && !child.isScrollable) {
                     walk(child, depth + 1)
                 }

@@ -110,7 +110,7 @@ internal object RecordedEvidence {
                 })
             }
             Verb.Capture -> if (ok) r.s("body")?.let { add(ObsKind.Read, "network response (${r.s("url")}, HTTP ${r.s("status")})\n$it", r.s("url")?.let(Place::page)) }
-            Verb.RunCommand -> r.s("output")?.let { add(ObsKind.Output, "退出码 ${r.s("exitCode")}:\n$it", Place.command("run_command「${a.s("command")?.takeWhole(200)}」"), a.s("command")) }
+            Verb.RunCommand -> r.s("output")?.let { add(ObsKind.Output, "exit code ${r.s("exitCode")}:\n$it", Place.command("run_command「${a.s("command")?.takeWhole(200)}」"), a.s("command")) }
             Verb.RunBundledScript -> r.s("output")?.let { add(ObsKind.Output, "exit code ${r.s("exitCode")}:\n$it", Place.command("run_bundled_script ${a.s("source") ?: a.s("skill")}/${a.s("script")}"), a["args"]?.toString()) }
             Verb.ReadFile -> if (ok && r.s("path") !in written) r.s("content")?.let { add(ObsKind.Output, it, Place.file("read_file ${r.s("path")}")) }
             Verb.WriteFile -> if (ok) {

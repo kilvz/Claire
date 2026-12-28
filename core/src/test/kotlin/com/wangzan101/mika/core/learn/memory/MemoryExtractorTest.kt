@@ -88,7 +88,7 @@ class MemoryExtractorTest {
         val a = changes.single() as Change.Added
         assertEquals(MemoryStatus.active, store.items.value.single().status)
         assertEquals(MemoryNote(NoteKind.added, a.item.id, a.undoToken, null), MemoryExtractor.notes(changes).single())
-        assertEquals("记住了:点外卖前先比较两家价格", MemoryExtractor.notes(changes).single().text(store.items.value.single()))
+        assertEquals("Remembered: 点外卖前先比较两家价格", MemoryExtractor.notes(changes).single().text(store.items.value.single()))
     }
 
     @Test fun atMostFiveOps() {

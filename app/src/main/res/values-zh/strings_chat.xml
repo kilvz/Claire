@@ -174,7 +174,7 @@
     <string name="attach_more">更多</string>
     <string name="attach_change">更改范围</string>
     <string name="attach_no_photos">还没有照片</string>
-    <string name="attach_need_access">在这里直接选照片，需要允许 Mika 访问照片</string>
+    <string name="attach_need_access">在这里直接选照片，需要允许 Claire 访问照片</string>
     <string name="attach_grant">允许访问照片</string>
     <string name="attach_grant_hint">不允许也可以点上面的「相册」，用系统的照片选择器</string>
     <string name="attach_full">一次最多 %1$d 个附件</string>
@@ -321,7 +321,7 @@
     <string name="recommendations_edit_list">编辑</string>
     <string name="drawer_nav_drag_hint">长按拖动排序</string>
     <string name="drawer_update">更新</string>
-    <string name="plus_no_attach">这台手机不能发图片和文件（Mika 处理文件的运行环境只支持 64 位 ARM 手机）。</string>
+    <string name="plus_no_attach">这台手机不能发图片和文件（Claire 处理文件的运行环境只支持 64 位 ARM 手机）。</string>
     <string name="chat_source_mcp">电脑交来</string>
     <string name="chat_source_via">经 %1$s</string>
     <string name="chat_source_channel">渠道发来</string>

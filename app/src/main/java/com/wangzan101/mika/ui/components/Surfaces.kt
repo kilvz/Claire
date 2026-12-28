@@ -78,12 +78,12 @@ fun PageBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.
     val haze = LocalGlassHaze.current
     val glassBackdrop = rememberGlassBackdrop()
     val c = MikaTheme.colors
-    // 顶部的环境光:纯黑白的极淡辉光,给纯色底一点明暗层次;无壁纸时画在纯色底上,
-    // 有壁纸时壁纸盖在光斑上,不影响壁纸观感。
+    // Ambient light at the top: a very faint pure black-and-white glow that gives the solid background some depth; with no wallpaper it is drawn on the solid background,
+    // with a wallpaper the wallpaper covers the glow, so the wallpaper's look is unaffected.
     val glow = if (c.isDark) Color(0xFF1F1F26) else Color(0xFFE6E6EC)
-    // 有没有图都是同一个结构:图是异步读的,换结构会让里面的页面整个重建、丢掉状态。
-    // 背景单独一层画在内容下面,并记成玻璃的模糊源:卡片/顶栏就近糊它,后面滚过的内容照旧走各自的 hazeSource。
-    // 同一层也记进 glassBackdrop,hero 面用它做真折射。
+    // Same structure with or without an image: the image is read asynchronously, and changing the structure would rebuild the pages inside and lose their state.
+    // The background is drawn on its own layer below the content and registered as the glass blur source: cards/top bar blur it nearby, and content scrolling behind still uses its own hazeSource.
+    // The same layer is also registered in glassBackdrop, which hero surfaces use for real refraction.
     Box(modifier.fillMaxSize()) {
         Box(
             Modifier.matchParentSize().background(c.bg)
@@ -134,7 +134,7 @@ fun Modifier.pageBackground(color: Color, fade: Brush? = null): Modifier = compo
     }
 }
 
-/** 卡片的底:有玻璃源且非简约列表时是磨砂玻璃,否则白底 + 黑 5% 描边 + 极淡阴影(深色下只有描边)。 */
+/** Card background: frosted glass when there is a glass source and it is not a plain list, otherwise white background + 5% black stroke + very faint shadow (in dark mode only the stroke). */
 fun Modifier.cardSurface(colors: MikaColors, shape: Shape = MikaShapes.Card): Modifier = composed {
     val haze = LocalGlassHaze.current
     if (haze != null && !LocalPlainList.current) {
@@ -154,14 +154,14 @@ fun Modifier.cardSurface(colors: MikaColors, shape: Shape = MikaShapes.Card): Mo
 fun Modifier.floatShadow(colors: MikaColors, shape: Shape): Modifier =
     shadow(14.dp, shape, clip = false, ambientColor = colors.floatShadow.copy(alpha = 0.3f), spotColor = colors.floatShadow.copy(alpha = 0.35f))
 
-/** 一张卡片,内容裁在圆角里(行的按压效果不出角)。玻璃化由 [cardSurface] 决定。 */
+/** A card whose content is clipped to the rounded corners (row press effects don't spill out). Glass is decided by [cardSurface]. */
 @Composable
 fun MikaCard(modifier: Modifier = Modifier, shape: Shape = if (LocalPlainList.current) PlainCardShape else MikaShapes.Card, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().cardSurface(MikaTheme.colors, shape).clip(shape), content = content)
 }
 
 /**
- * 分组卡片:一组 [ListRow]。下面自带 8dp 间距,和下一组的 [GroupLabel](上 6、字高 18、下 8)合起来,两张卡片之间是 40。
+ * Group card: a group of [ListRow]. It has an 8dp bottom padding built in, which together with the next group's [GroupLabel] (6 top, 18 text height, 8 bottom) makes 40 between two cards.
  *The dividing line between lines is drawn by the line itself, starting from the text。
  *[note] When it is not empty, a description tape is embedded at the bottom of the card, which is integrated with the rounded corners and strokes of the card.。
  */
@@ -179,8 +179,8 @@ fun GroupCard(
         }
         return
     }
-    // 简约列表:各行(ListRow / RadioRow)的说明收进 CardNotes,和 GroupCard 自己的 note 一起画在卡片底部。
-    // 各行是在 SideEffect 里交的,组合到这里时这一帧的还没到:脚注放到测量时再组合,第一帧就在,卡片不会下一帧再长高。
+    // Plain list: each row's (ListRow / RadioRow) note is collected into CardNotes and drawn at the bottom of the card together with GroupCard's own note.
+    // Rows submit in SideEffect, so at this point in composition this frame's submissions haven't arrived yet: the footnote is composed at measure time, so it's there on the first frame and the card doesn't grow taller on the next frame.
     val notes = remember { CardNotes() }
     MikaCard(modifier.padding(bottom = 8.dp)) {
         CompositionLocalProvider(LocalCardNotes provides notes) {
@@ -202,8 +202,8 @@ fun GroupCard(
 }
 
 /**
- * 测量时才组合 [content]:这时同一帧前面各行在 SideEffect 里交给 [CardNotes] 的东西都到了。
- * 按各行交上来的东西定的卡片内容放在这里组合,第一帧就是定下来的样子。
+ * Composes [content] at measure time: by then everything the rows above submitted to [CardNotes] in SideEffect this frame has arrived.
+ * Card content determined by what the rows submitted is composed here, so the first frame already has its final look.
  */
 @Composable
 private fun ComposedAfterRows(content: @Composable ColumnScope.() -> Unit) {
@@ -227,9 +227,9 @@ private fun AttachedCardNote(note: String, color: Color = Color.Unspecified) {
 }
 
 /**
- * 一张卡片里各行交上来的说明和图标。各行在 SideEffect 里交,同一帧组合的时候还没到齐:
- * 按它们定的东西(脚注、整组图标去留)只在测量、绘制时读(脚注见 [ComposedAfterRows],图标见 [rememberCardIcon]),
- * 不在组合里读,否则第一帧是没交齐时的样子,下一帧再变(图标闪一下、卡片突然长高)。
+ * Notes and icons submitted by the rows of a card. Rows submit them in SideEffect, so they are not all in place during the same composition frame:
+ * what they decide (footnotes, whether the whole icon group is kept) is only read during measure and draw (footnotes see [ComposedAfterRows], icons see [rememberCardIcon]),
+ * not read during composition, otherwise the first frame shows the incomplete state and the next frame changes (icons flash, the card suddenly grows taller).
  */
 class CardNotes {
     internal class Note(val title: String, val text: String, val selected: Boolean?)
@@ -270,7 +270,7 @@ internal fun rememberCardNote(title: String, note: String?, selected: Boolean? =
     return true
 }
 
-/** 状态卡:左边圆形图标,右边标题和说明。用于页面顶上的总状态;非简约列表时用 hero 折射玻璃。 */
+/** State card: circular icon on the left, title and description on the right. Used for the overall status at the top of a page; uses hero refractive glass when not in the compact list. */
 @Composable
 fun StateCard(
     icon: ImageVector,
@@ -317,7 +317,7 @@ fun StateCard(
     }
 }
 
-/** 页面顶部的说明:一行灰字,和页脚说明同一个样子,不另画底色、图标、竖条。 */
+/** Intro at the top of a page: one line of gray text, styled the same as the footer note, with no separate background, icon or vertical bar. */
 @Composable
 fun PageIntro(
     text: String,
@@ -389,8 +389,8 @@ fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier =
         }
 
 /**
- * 玻璃输入栏的外壳:Haze 背景模糊 + 镜面高光边 + 悬浮阴影,高至少 52。
- * [haze] 为 null(没有玻璃源、或系统 < Android 12)时退回不透明底。
+ * Shell for the glass input bar: Haze background blur + specular highlight edge + floating shadow, at least 52 tall.
+ * When [haze] is null (no glass source, or system < Android 12), falls back to an opaque background.
  */
 @Composable
 fun GlassBar(
@@ -410,8 +410,8 @@ fun GlassBar(
 }
 
 /**
- * 一小块悬浮磨砂玻璃:背景模糊 + 镜面高光边 + 悬浮阴影,尺寸随内容(顶栏的菜单/标题/新建按钮用)。
- * [haze] 为 null(没有玻璃源、或系统 < Android 12)时退回不透明底。
+ * A small floating frosted glass piece: background blur + specular highlight edge + floating shadow, sized to content (used by the top bar's menu/title/new button).
+ * When [haze] is null (no glass source, or system < Android 12), falls back to an opaque background.
  */
 @Composable
 fun GlassSurface(
@@ -442,8 +442,8 @@ fun PlainListTheme(content: @Composable () -> Unit) {
 }
 
 /**
- * 交上这一行的图标,返回「所在组让不让画图标」。组里的取舍([CardNotes.hideIcons])要等各行都交上来,
- * 返回的函数只在测量、绘制时调用;在组合里调用会先画出来、下一帧再整组收起。
+ * Submit this row's icon, returns "whether the group allows drawing icons". The group's decision ([CardNotes.hideIcons]) waits until every row has submitted,
+ * The returned function is only called during measure and draw; calling it in composition draws first, then collapses the whole group on the next frame.
  */
 @Composable
 internal fun rememberCardIcon(icon: androidx.compose.ui.graphics.vector.ImageVector?): () -> Boolean {

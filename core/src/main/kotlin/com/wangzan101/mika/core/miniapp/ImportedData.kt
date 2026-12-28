@@ -33,7 +33,7 @@ enum class DataProblem {
 sealed interface DataCheck {
     /**
      *It works; [rows] is the number of rows to be copied into each table in the list. [nulled] is the number of values in the column that do not match (leave blank and do not copy)，
-     *[skipped] is the number of rows where the values of the required columns do not match and the entire row is not copied - Mika will leave such old values when changing the structure (enumeration deletion options, text change date, etc.)。
+     *[skipped] is the number of rows where the values of the required columns do not match and the entire row is not copied - Claire will leave such old values when changing the structure (enumeration deletion options, text change date, etc.)。
      */
     data class Usable(val rows: Map<String, Int>, val nulled: Int = 0, val skipped: Int = 0) : DataCheck {
         val total: Int get() = rows.values.sum()
@@ -51,7 +51,7 @@ class ImportedDataException(val problem: DataProblem, detail: String) : IllegalA
  * I don’t believe it at all when importing: first [check] whether it is a complete SQLite, whether every table and column in the list is present, and then convert each value according to the same set of conversions when writing
  *([Values.fromStored]) Go through it. `_id` is not an integer of 1..[MAX_ID]. If there are duplicates, the whole number will not be used (the ref column and subsequent numbers all rely on it)；
  *If other values do not match (the enumeration is not in the options, bool is not 0/1, the date or JSON is written incorrectly, the file path is out of bounds, and the storage type is incorrect), leave it blank.，
- *If the values of the required columns do not match, skip that row, and both counts will be displayed to others - Mika will leave such old values in the library after changing the structure, and the entire data cannot be lost because of this.。
+ *If the values of the required columns do not match, skip that row, and both counts will be displayed to others - Claire will leave such old values in the library after changing the structure, and the entire data cannot be lost because of this.。
  *Out-of-bounds file paths are also left blank: if the value is not entered into the new library, nothing will parse it, which is as safe as rejecting the entire file.。
  *When [copy] is available, just copy the converted lines into the newly created library according to the list, and always write import as the source. Table structure, triggers and views of the source library、
  *The extra tables, columns, and internal tables are not brought over. The structure of the new library is always built only from the list.。

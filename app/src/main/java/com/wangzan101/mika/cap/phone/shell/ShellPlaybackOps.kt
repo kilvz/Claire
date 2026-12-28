@@ -8,13 +8,13 @@ import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.PER_USER_RANGE
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.TAG
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.TASK_INFO
 
-// 助手服务:核对静上的 App 是不是真没声;PLAY_AUDIO 拦不住时给它的播放器套静音曲线
+// Assistant service: check whether the silenced app is really silent; when PLAY_AUDIO can't stop it, apply a mute curve to its players
 
 private val CONFIG = AudioPlaybackConfiguration::class.java
 
 /**
- * 此刻的播放器(含静音原因,见 [AudiblePlayback])。先问音频服务(带 MODIFY_AUDIO_ROUTING 才给出 uid 和静音原因,
- * getMutedBy 安卓 14 起才有);uid 被隐去时改读 `dumpsys audio`。都读不到为 null。
+ * Players right now (including mute reason, see [AudiblePlayback]). Ask the audio service first (it only gives uid and mute reason with MODIFY_AUDIO_ROUTING,
+ * getMutedBy exists only from Android 14); when uid is hidden, read `dumpsys audio` instead. null if neither works.
  */
 internal fun ShellService.players(): List<AudiblePlayback.Player>? {
     val viaApi = runCatching {
@@ -27,7 +27,7 @@ internal fun ShellService.players(): List<AudiblePlayback.Player>? {
     return sh("dumpsys", "audio").takeIf { it.first == 0 }?.second?.let(AudiblePlayback::parseDumpsys)
 }
 
-/** [ShellService.audibleApps] 的实现:[keys] 和 Mika 的屏 [displayId] 上的 App 里此刻真在出声的键。 */
+/** Implementation of [ShellService.audibleApps]: the keys among [keys] and the apps on Claire's screen [displayId] that are actually making sound right now. */
 internal fun ShellService.audibleKeysOn(displayId: Int, keys: Array<String>?): Array<String>? {
     val uids = AudiblePlayback.audibleUids(players() ?: return null) ?: return null
     val candidates = LinkedHashMap<String, Pair<String, Int>>()
@@ -42,8 +42,8 @@ internal fun ShellService.audibleKeysOn(displayId: Int, keys: Array<String>?): A
 }
 
 /**
- * [ShellService.silencePlayers] 的实现:这份 App([user] 为空是本来那份)此刻在播的播放器,各套一条音量恒为 0 的
- * VolumeShaper(系统压低别的 App 声音走的也是这条路,和 PLAY_AUDIO 无关,App 自己调的音量不动)。套过的记下,[unsilence] 撤掉。
+ * Implementation of [ShellService.silencePlayers]: for each player this app ([user] null means the original one) is playing right now, apply a
+ * VolumeShaper with volume fixed at 0 (the system ducks other apps the same way, unrelated to PLAY_AUDIO, the app's own volume is untouched). Applied ones are recorded and removed by [unsilence].
  */
 internal fun ShellService.silenceApp(packageName: String, user: Int?): Boolean {
     val u = user ?: myUser
@@ -61,7 +61,7 @@ internal fun ShellService.silenceApp(packageName: String, user: Int?): Boolean {
     return done > 0
 }
 
-/** 撤掉给这份 App 套的静音曲线(换成音量恒为 1 的同一条,等于没有);没套过不动。 */
+/** Remove the mute curve applied to this app (replace it with the same one at volume 1, i.e. none); do nothing if none was applied. */
 internal fun ShellService.unsilence(packageName: String, user: Int?) {
     val piids = synchronized(silencedPlayers) { silencedPlayers.remove(AppAudioKey.of(packageName, user)) } ?: return
     runCatching { activeConfigs().filter { it.piid() in piids }.forEach { applyShaper(it, 1f) } }
@@ -79,8 +79,8 @@ private fun playerState(c: AudioPlaybackConfiguration): Int = CONFIG.getMethod("
 private fun AudioPlaybackConfiguration.piid(): Int = CONFIG.getMethod("getPlayerInterfaceId").invoke(this) as Int
 
 /**
- * 经 PlayerProxy 给播放器套一条音量恒为 [volume] 的 VolumeShaper,编号固定为 [SHAPER_ID](系统保留段里没被占用的一个),
- * 再套同一编号时替换前一条。接口拿不到、播放器已释放时返回 false。
+ * Apply a VolumeShaper with volume fixed at [volume] to the player via PlayerProxy, with fixed id [SHAPER_ID] (an unused one in the system's reserved range),
+ * applying the same id again replaces the previous one. Returns false if the interface is unavailable or the player has been released.
  */
 private fun applyShaper(c: AudioPlaybackConfiguration, volume: Float): Boolean = runCatching {
     val proxy = CONFIG.getMethod("getPlayerProxy").invoke(c) ?: return false
@@ -94,6 +94,6 @@ private fun applyShaper(c: AudioPlaybackConfiguration, volume: Float): Boolean =
     true
 }.onFailure { MikaLog.w(TAG, "cannot apply volume shaper", it) }.getOrDefault(false)
 
-/** 系统 VolumeShaper 编号是 0..15(1 压低别的 App、2 淡出、3、4 也有用处);取一个没用上的。 */
+/** System VolumeShaper ids are 0..15 (1 ducks other apps, 2 fades out, 3 and 4 are also in use); pick an unused one. */
 private const val SHAPER_ID = 13
 private const val SHAPER_MS = 50L

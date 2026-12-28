@@ -49,12 +49,12 @@ class VisionService(
         val messages = listOf(Message(Role.User, parts, Author.Mika))
         val call = RoleCall(chain, onSwitch = { from, to, e -> if (e is ModelError) onModelSwitch?.invoke(from, to, e) })
         val reply = call.call("vision", system, messages) { answer ->
-            if (answer.isBlank()) throw ModelError.BadResponse("视觉模型没有给出回答")
+            if (answer.isBlank()) throw ModelError.BadResponse("The vision model gave no answer")
             answer
         }
         return when (reply) {
             is RoleCall.Reply.Ok -> Answer(reply.value, reply.model.capabilities.groundingVerified)
-            is RoleCall.Reply.Failed -> throw reply.error ?: ModelError.BadResponse("视觉模型没有给出回答")
+            is RoleCall.Reply.Failed -> throw reply.error ?: ModelError.BadResponse("The vision model gave no answer")
         }
     }
 }

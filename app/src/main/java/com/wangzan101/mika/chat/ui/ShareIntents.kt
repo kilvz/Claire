@@ -49,7 +49,7 @@ internal fun <U> parseShareInput(
     malformedStream: Boolean,
     maxAttachments: Int = AttachTray.LIMIT,
 ): ParsedShare<U> {
-    // Shared words: remove the mark of the mini-application page value (words copied from Mika may be included, see PageValues) and cannot be regarded as values ​​filled in on the page.
+    // Shared words: remove the mark of the mini-application page value (words copied from Claire may be included, see PageValues) and cannot be regarded as values ​​filled in on the page.
     val words = PageValues.plain(text)
     val normalizedType = type?.substringBefore(';')?.trim()?.lowercase()
     if (words.length > SharedDraftStore.MAX_TEXT_CHARS) return ParsedShare.Rejected

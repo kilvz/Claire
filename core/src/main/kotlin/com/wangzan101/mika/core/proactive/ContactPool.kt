@@ -124,7 +124,7 @@ enum class ContactDrop {
  * The contact pool: pure logic, not thread-safe (used on the single serial coroutine of ProactiveRuntime).
  * Who counts as one contact is decided by [ContactIdentity], and the model only casts votes for type and relationship; a relationship is always a guess unless the user set it.
  * The type (person or group) is derived from how the notification is written when that is unambiguous ([LearnEvent.group], see [NoticeShapes]); the model's vote is used only when it is not.
- * 不定时整理:用上归纳结果时整理一遍([maintain])。
+ * Occasional tidying: tidy once when the induction results are used ([maintain]).
  */
 class ContactPool(data: ContactPoolData = ContactPoolData()) {
     private val contacts = LinkedHashMap<String, ObservedContact>().apply { data.contacts.forEach { put(it.id, it) } }
@@ -138,7 +138,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
 
     /**
      * Applies a batch of contact classifications to the pool. [events] is the batch in its current form (titles still present); identities are computed per [strategy].
-     * 一条归类引用的通知落在几个身份上,每个身份都记一票。「伴侣」属于敏感类,不推断:当不确定。
+     * A notification referenced by a classification lands on several identities; each identity records a vote. "Partner" is sensitive and not inferred: treat as uncertain.
      * [topicsByEvent] maps each notification in this batch to the topics it was classified into: for a notification belonging to a contact, its topics are linked to that contact (mechanically, not supplied by the model).
      *
      * One reply records at most one day per contact and casts at most one vote per type and relationship: several classifications landing on the same identity are merged and recorded on the day

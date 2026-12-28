@@ -49,7 +49,7 @@ internal fun AndroidScreen.unchanged(entry: NodeEntry): Boolean {
     return now == entry.locator.copy(context = null)
 }
 
-/** 没有名字的控件还是原来那个节点,只是挪了一小段(见 [nudged])。 */
+/** A nameless control is still the same node, just nudged a little (see [nudged]). */
 private fun AndroidScreen.moved(entry: NodeEntry): Boolean {
     val n = entry.node
     if (!n.refresh()) return false

@@ -19,9 +19,9 @@ import okhttp3.OkHttpClient
 import java.io.ByteArrayOutputStream
 
 /**
- * OpenAI 朗读走 Realtime(文字进、声音出):开一条 Realtime 连接,[OpenAiCallProtocol.speechSession] 设好声音和语速,
- * 每段文字发一次 [OpenAiCallProtocol.readAloud],把 `response.output_audio.delta` 的 24 kHz PCM 边收边交给播放。
- * 帧格式和通话共用 [OpenAiCallProtocol];[url] 是 [OpenAiCallProtocol.url] 拼好的连接地址。
+ * OpenAI read-aloud goes through Realtime (text in, audio out): open a Realtime connection, [OpenAiCallProtocol.speechSession] sets the voice and speed,
+ * send each text piece once via [OpenAiCallProtocol.readAloud], handing the 24 kHz PCM from `response.output_audio.delta` to playback as it arrives.
+ * Frame format is shared with calls via [OpenAiCallProtocol]; [url] is the connection address assembled by [OpenAiCallProtocol.url].
  */
 internal class OpenAiRealtimeSpeechModel(
     override val name: String,
@@ -67,14 +67,14 @@ internal class OpenAiRealtimeSpeechModel(
     }
 
     private companion object {
-        /** 一次回复念的字数;太长的回复会被输出上限截断,按句切开分几次念。 */
+        /** Characters read per reply; overly long replies get truncated by the output limit, so split by sentence and read in several passes. */
         const val PIECE_CHARS = 1000
-        /** 两帧之间最多等多久。 */
+        /** Maximum wait between two frames. */
         const val IDLE_MS = 30_000L
     }
 }
 
-/** Realtime 朗读收到的服务端事件:只认音频片段、回复结束和报错,其它(会话、文字稿)跳过。 */
+/** Server events received by Realtime read-aloud: only audio deltas, response done and errors are recognized; others (session, transcript) are skipped. */
 internal object OpenAiRealtimeSpeech {
     sealed interface Event {
         class Audio(val pcm: ByteArray) : Event
@@ -91,7 +91,7 @@ internal object OpenAiRealtimeSpeech {
             )
             "response.done" -> {
                 val response = frame["response"] as? JsonObject
-                // incomplete:念到输出上限停了,已收到的照播
+                // incomplete: stopped at the output limit; play what was already received
                 if (response?.string("status") in setOf("completed", "incomplete")) Event.Done
                 else throw error((response?.get("status_details") as? JsonObject)?.get("error") as? JsonObject)
             }

@@ -43,7 +43,7 @@
     <string name="env_vars_overwrite_hint">已有同名變數，儲存後會取代它的值。</string>
     <string name="plugins_disclosure_title">這個外掛能做什麼</string>
     <string name="plugins_disclosure_prompt">改寫系統提示詞</string>
-    <string name="plugins_disclosure_reads">它的腳本以 Mika 的身分執行：能讀到對話、記憶和模型金鑰，也能改動 Mika 的資料和設定。信得過再留著。</string>
+    <string name="plugins_disclosure_reads">它的腳本以 Claire 的身分執行：能讀到對話、記憶和模型金鑰，也能改動 Claire 的資料和設定。信得過再留著。</string>
     <string name="plugins_rules">提示詞規則</string>
     <string name="plugins_rules_view">查看</string>
     <string name="plugins_rules_restore">還原預設</string>

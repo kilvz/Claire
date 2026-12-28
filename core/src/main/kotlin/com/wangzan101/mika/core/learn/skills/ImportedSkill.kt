@@ -4,7 +4,7 @@ import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.workspace.SandboxPaths
 
 /**
- *A piece of information read from SKILL.md (standard format from other companies, but also Mika's own). The original text remains unchanged: missing names and descriptions will be filled in during reading according to the rules.,
+ *A piece of information read from SKILL.md (standard format from other companies, but also Claire's own). The original text remains unchanged: missing names and descriptions will be filled in during reading according to the rules.,
  *[SkillDiscovery] uses the same set of rules as when importing, so the saved original text will be read the same.。
  */
 data class SkillMeta(

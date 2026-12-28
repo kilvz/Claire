@@ -63,9 +63,9 @@ import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.ui.theme.WordmarkWeight
 
 /**
- * 侧栏:从起始边随聊天卡片一起滑出。顶部左边是标志,右边是设置(要处理的问题或有新版时带小红点);
- * 下面是功能列表(长按拖动排序,「更多」那一行是分界线),再下面是进行中、项目、置顶和最近的对话;
- * 最底下悬着搜索框和新对话两块玻璃,对话从它们下面滚过。点搜索框进入搜索:功能列表收起,只列结果,搜索栏跟着键盘上移。
+ * Side drawer: slides out from the start edge together with the chat card. Top left is the logo, right is settings (with a small red dot when there are issues to handle or a new version);
+ * Below is the feature list (long-press and drag to reorder; the "More" row is the divider), then in-progress, projects, pinned and recent conversations;
+ * At the very bottom float two glass pieces, the search field and new conversation; conversations scroll underneath them. Tapping the search field enters search: the feature list collapses, only results are listed, and the search bar moves up with the keyboard.
  * Opening and closing are managed by the drawer outside; this only lays out content and hands taps to callbacks.
  */
 @Composable
@@ -77,13 +77,13 @@ fun ChatDrawer(
     onQueryChange: (String) -> Unit = {},
     /** Results for the current query; [DrawerSearch.searching] is true while the search is still running. */
     search: DrawerSearch? = null,
-    /** 有搜索索引就显示搜索框;没有对话也一直显示。 */
+    /** Show the search field when there is a search index; it stays visible even with no conversations. */
     canSearch: Boolean = false,
     /** Archive filter for search results: all / only unarchived / only archived. */
     searchFilter: SearchArchiveFilter = SearchArchiveFilter.All,
     onSearchFilterChange: (SearchArchiveFilter) -> Unit = {},
     onNew: () -> Unit,
-    /** 功能列表里各功能点了做什么。 */
+    /** What each feature in the feature list does when tapped. */
     onPlans: () -> Unit = {},
     onMiniApps: () -> Unit = {},
     onFiles: () -> Unit = {},
@@ -91,13 +91,13 @@ fun ChatDrawer(
     onBrowser: () -> Unit = {},
     onTeach: () -> Unit = {},
     onCalls: () -> Unit = {},
-    /** 让 AI 用 Mika、消息渠道:和设置里进去的是同一页。 */
+    /** Let AI use Claire, messaging channels: the same page as entering from settings. */
     onConnectAi: () -> Unit = {},
     onChannels: () -> Unit = {},
     onSettings: () -> Unit,
     onOpen: (DrawerConversation) -> Unit,
     onAbout: () -> Unit = {},
-    /** 有新版:设置左边出「更新」按钮,点开新版说明。 */
+    /** New version available: an "Update" button appears left of settings; tapping it opens the release notes. */
     onUpdate: (() -> Unit)? = null,
     /** Long-press on a saved conversation: pop up the action menu (pin, rename, delete) in place; carries that row's position and size in the window. */
     onActions: (DrawerConversation, Rect) -> Unit = { _, _ -> },
@@ -108,9 +108,9 @@ fun ChatDrawer(
     onToggleSelect: (DrawerConversation) -> Unit = {},
     onSelectAll: () -> Unit = {},
     onDeleteSelected: () -> Unit = {},
-    /** 批量取消归档。 */
+    /** Batch unarchive. */
     onUnarchiveSelected: () -> Unit = {},
-    /** 批量归档。 */
+    /** Batch archive. */
     onArchiveSelected: () -> Unit = {},
     /** Progress and results of a batch delete; shown at the bottom and cleared from outside a few seconds after it finishes. */
     deleteBatch: DeleteBatch? = null,
@@ -145,7 +145,7 @@ fun ChatDrawer(
     }
     val selectedCount = selected.count { it in selectableIds }
     val allSelected = selectableIds.isNotEmpty() && selectedCount == selectableIds.size
-    // 点进搜索框就进入搜索:功能列表收起,底栏换成浅灰搜索框加「取消」;有字时列表换成结果(从搜索进多选时结果留着)
+    // Tapping into the search field enters search: the feature list collapses, the bottom bar becomes a light gray search field plus "Cancel"; with text, the list becomes results (results stay when entering multi-select from search)
     var searchFocused by remember { mutableStateOf(false) }
     val searchMode = canSearch && !selecting && !archivedView && (searchFocused || query.isNotBlank())
     val focusManager = LocalFocusManager.current
@@ -157,15 +157,15 @@ fun ChatDrawer(
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars))
             .testTag("drawer"),
     ) {
-        // 刊头:logo 和「Mika」是要看的,不加底,下面留空和功能列表分开;设置是要按的,做成玻璃圆,在底部「新对话」正上方
+        // Masthead: the logo and "Claire" are for looking at, no background, with space below to separate from the feature list; settings is for tapping, made a glass circle, directly above "New conversation" at the bottom
         Row(
             Modifier.fillMaxWidth().height(68.dp).padding(start = DrawerEdge, end = DrawerRowOuter),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MikaLogo(28.dp, shape = SquircleShape)
             Spacer(Modifier.width(10.dp))
-            // 系统字、中等字重:「Mika」只是署名,不抢下面的功能
-            Text("Mika", style = MikaType.Title.copy(fontSize = 20.sp, fontWeight = WordmarkWeight), color = c.ink)
+            // System font, medium weight: "Claire" is just a signature, not competing with the features below
+            Text("Claire", style = MikaType.Title.copy(fontSize = 20.sp, fontWeight = WordmarkWeight), color = c.ink)
             Spacer(Modifier.weight(1f))
             // Multi-select is entered from the long-press menu; once inside, this becomes "Cancel", and back also exits
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
@@ -175,25 +175,25 @@ fun ChatDrawer(
             }
         }
         Spacer(Modifier.height(10.dp))
-        // 用户自己的东西和常用功能;设置里只放配置
+        // The user's own things and common features; settings only holds configuration
         val entries = listOf(
-            // 在手机外面找 Mika:别的 AI 来用它、从聊天软件发任务;地球留给浏览器,这里用链接和对话气泡
+            // Reaching Claire from outside the phone: other AIs use it, tasks sent from chat apps; the globe is for the browser, so use a link and chat bubbles here
             DrawerEntry("connect", MikaIcons.Link, stringResource(R.string.mcp_title), "drawer-connect-ai", onConnectAi),
             DrawerEntry("channels", MikaIcons.Chats, stringResource(R.string.messaging_channels_title), "drawer-channels", onChannels),
             DrawerEntry("saved", MikaIcons.Star, stringResource(R.string.recommendations_title), "drawer-saved-tasks", onSavedTasks),
             DrawerEntry("plans", MikaIcons.Clock, stringResource(R.string.drawer_plans), "drawer-plans", onPlans),
-            // 文件夹留给项目,文件库用文档图标
+            // The folder is for projects; the file library uses a document icon
             DrawerEntry("files", MikaIcons.Doc, stringResource(R.string.file_library_title), "drawer-files", onFiles),
             DrawerEntry("browser", MikaIcons.Globe, stringResource(R.string.drawer_browser), "drawer-browser", onBrowser),
             DrawerEntry("mini", MikaIcons.Cube, stringResource(R.string.miniapp_flag_title), "drawer-miniapps", onMiniApps),
             DrawerEntry("calls", MikaIcons.Handset, stringResource(R.string.drawer_calls), "drawer-calls", onCalls),
             DrawerEntry("teach", MikaIcons.Hand, stringResource(R.string.teach_title), "drawer-teach", onTeach),
-            // 项目是进阶用法:还没有项目时新建入口排在这里(默认收在「更多」里);建了项目以后下面有「项目」段,标题旁的「+」就是入口,这里不再重复
+            // Projects are an advanced feature: with no projects yet, the new-project entry sits here (collapsed under "More" by default); once projects exist there is a "Projects" section below and the "+" next to its title is the entry, so it is not repeated here
             DrawerEntry("project", MikaIcons.FolderPlus, stringResource(R.string.drawer_new_project), "drawer-new-project", onNewProject),
         ).filter { it.key != "project" || !showProjectsSection }
         // While searching, the row below the field filters by archive state; the archive view has no search, so naturally no such row either
         if (searchActive && !selecting) SearchArchiveFilterRow(searchFilter, onSearchFilterChange)
-        // 普通列表的滚动位置在抽屉收起和切入搜索/归档期间保留;收起时不挂载 LazyColumn,避免空列表把位置夹回顶部
+        // The normal list's scroll position is preserved while the drawer collapses and while switching into search/archive; when collapsed the LazyColumn is not mounted, so an empty list doesn't clamp the position back to the top
         val normalList = rememberLazyListState()
         val normalFirst = drawerNormalFirstKey(sections, showProjectsSection, hasArchiveEntry = !selecting && archived.isNotEmpty())
         var lastNormalFirst by remember { mutableStateOf<String?>(null) }
@@ -227,15 +227,15 @@ fun ChatDrawer(
                 }
                 LazyColumn(
                     Modifier.fillMaxSize().hazeSource(haze), state = list,
-                    // 底下留出玻璃底栏的高度,最后一条也能滚上来露出
+                    // Leave room for the glass bottom bar so the last item can scroll up into view
                     contentPadding = PaddingValues(bottom = if (barShown) 84.dp else 12.dp),
                 ) {
                     if (searchActive) {
                         item("h-search") { SectionLabel(stringResource(R.string.drawer_search_results)) }
-                        // 扫正文期间一直提示;标题命中已经列出来时也提示,表示结果还会补全
+                        // Keep showing the hint while the body is being scanned; also show it when title hits are already listed, meaning results will still be filled in
                         if (search?.searching != false) item("searching") { SearchHint(stringResource(R.string.drawer_searching)) }
                         items(search?.hits.orEmpty(), key = { "s-${it.id}" }) {
-                            // 「只看已归档」时每一行都是归档的,不用再标;其余筛选用归档小图标把收起来的对话标出来
+                            // With "archived only" every row is archived, so no need to mark it; for other filters use the small archive icon to mark conversations that were put away
                             ConversationEntry(
                                 it, onOpen, onActions, terms,
                                 selecting = selecting, selected = it.id in selected, onToggleSelect = onToggleSelect,
@@ -261,7 +261,7 @@ fun ChatDrawer(
                             }
                         }
                     } else {
-                        // 功能列表一直占着第一项,搜索、多选时只是不画:整项拿掉再放回会让列表按下一项定位,回来时功能列表被滚到上面看不见
+                        // The nav list always occupies the first item and is merely not drawn during search or multi-select: removing the whole item and putting it back would make the list anchor on the next item, and on return the nav list would be scrolled off the top out of sight
                         item("nav") {
                             if (!searchMode && !selecting) {
                                 Column {
@@ -339,7 +339,7 @@ fun ChatDrawer(
             }
         }
         if (barShown) {
-            // 屏幕最底下一层淡淡的渐变,对话滑到玻璃附近慢慢变淡,不是一刀切断
+            // A faint gradient at the very bottom layer of the screen; the conversation fades out gradually as it scrolls near the glass, not cut off abruptly
             if (!searchMode) {
                 Box(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(72.dp)

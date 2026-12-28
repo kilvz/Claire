@@ -31,25 +31,25 @@ sealed interface Permit {
 }
 
 /**
- * 用户对一次要问的操作(花钱、拨号、重置清空)的同意:放行它给的那一个匹配操作。
+ * The user's approval for an operation that must ask (spending money, dialing, reset/clear): it lets through the one matching operation it was given.
  * The approval is bound to the declared content: the same foreground app, the same kind of action, the target shown on the screen (in the title bar for sends), the text to send equal to the declared one,
  * and the declared amount on screen within the payable context; prices, deals and ranges on ordinary pages are not payable amounts and take no part in the check;
- * 下一次要问的操作无论对不对得上都用掉它。中间点别处、滑动、返回都不作废它(同意的是那一步本身)。
- * 只能同意这一次;只在一次任务内有效,任务开始和结束时 [reset]。
- * 例外:能「这次任务内同类都允许」的确认(见 [com.wangzan101.mika.core.action.Risk.taskWide])用户这样选了之后,
- * 同类([sameKind])的下一步不再问([allowsForTask]),同样到任务结束为止。
+ * The next operation that must ask consumes it whether or not it matches. Tapping elsewhere, swiping or going back in between does not void it (the approval is for that step itself).
+ * It approves only this once; it is valid only within one task, and is [reset] at task start and end.
+ * Exception: for confirmations that can offer "allow all of this kind within this task" (see [com.wangzan101.mika.core.action.Risk.taskWide]), once the user chooses that,
+ * the next step of the same kind ([sameKind]) is not asked again ([allowsForTask]), likewise until the task ends.
  * The task loop and the UI answer may be on different threads, so all reads and writes are locked.
  */
 class ConfirmationGate {
     private var pending: ConfirmationRequest? = null
     private var grant: ConfirmationRequest? = null
     private val declined = mutableSetOf<Pair<IrrevAction, String>>()
-    /** 正在问的那次能不能选「这次任务内同类都允许」。 */
+    /** Whether the confirmation being asked can offer "allow all of this kind within this task". */
     private var pendingTaskWide = false
-    /** 这次任务内用户同意过「同类都允许」的那几类。 */
+    /** The kinds the user has approved as "allow all of this kind" within this task. */
     private val taskGrants = mutableSetOf<SameKind>()
 
-    /** [taskWide]:这次确认给不给「这次任务内同类都允许」(见 [com.wangzan101.mika.core.action.Risk.taskWide])。 */
+    /** [taskWide]: whether this confirmation offers "allow all of this kind within this task" (see [com.wangzan101.mika.core.action.Risk.taskWide]). */
     @Synchronized fun declare(req: ConfirmationRequest, foregroundApp: String?, taskWide: Boolean = false): DeclareResult {
         if (req.action == IrrevAction.pay) return DeclareResult.Unsupported
         if (req.action to req.app in declined) return DeclareResult.Declined
@@ -59,10 +59,10 @@ class ConfirmationGate {
         return DeclareResult.Pending
     }
 
-    /** 这一步(工具声明要问的申报)属于用户这次任务里已经同意过「同类都允许」的那类。 */
+    /** Whether this step (the declaration a tool made to ask) belongs to a kind the user already approved as "allow all of this kind" in this task. */
     @Synchronized fun allowsForTask(ask: ConfirmationRequest): Boolean = sameKind(ask) in taskGrants
 
-    /** [step] 是回答所在的步数(同意不按步数过期,参数只为调用方一致)。 */
+    /** [step] is the step number the answer belongs to (approvals do not expire by step; the parameter is only for caller consistency). */
     fun decide(approved: Boolean, step: Int = 0) {
         decide(if (approved) ConfirmChoice.Once else ConfirmChoice.Deny, step)
     }
@@ -75,7 +75,7 @@ class ConfirmationGate {
             declined += req.action to req.app
             return
         }
-        // 本任务内同类都允许:记成这一类,不另留一次性同意(否则这次放行没用掉它,会留到别的一步上对不上)
+        // Allow all of this kind within this task: record the kind and keep no one-time approval (otherwise this pass would not consume it and it would linger onto another step and not match)
         if (choice == ConfirmChoice.Task && pendingTaskWide) taskGrants += sameKind(req) else grant = req
     }
 
@@ -170,7 +170,7 @@ class ConfirmationGate {
     }
 
     /**
-     * 申报的金额只和屏上带币种(任何币种符号,或「元」,见 [CurrencyMarks])的数比:「已售25件」「满25减3」不算;输入框和提示语里的不算;
+     * The declared amount is only compared with numbers on screen that carry a currency (any currency symbol, or the Chinese yuan character, see [CurrencyMarks]): the Chinese "25 items sold" and "spend 25 get 3 off" do not count; numbers in input fields and hints do not count;
      * amounts immediately next to discount, minus, deduction, shipping, coupon, red packet or saved (or carrying a minus sign) do not count.
      * When there are total / paid / due / subtotal labels: every total outside scrollable areas must equal the declared amount; when they are all inside scrollable areas, the one nearest the button is used;
      * when a total label is present but the amount cannot be read (not even by joining the following pieces on the same row), it is not let through.
@@ -225,7 +225,7 @@ class ConfirmationGate {
 
     private fun norm(s: String) = s.filterNot { it.isWhitespace() }.lowercase()
 
-    /** 「同类」:同一种动作、同一个 App(或能力)、同一个对象;内容不算(每次存的文件名、发的字可以不同)。 */
+    /** "Same kind": same action, same app (or capability), same target; content does not count (the filename saved or the text sent may differ each time). */
     data class SameKind(val action: IrrevAction, val app: String, val target: String)
 
     companion object {

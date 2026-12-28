@@ -81,7 +81,7 @@
     <string name="call_think_use_fallback">Usar también su cadena de respaldo</string>
     <string name="call_think_use_fallback_count">%1$d modelos de respaldo configurados</string>
     <string name="call_think_use_fallback_empty">Aún no hay modelos de respaldo</string>
-    <string name="call_think_use_fallback_note">Al activarlo, si el modelo elegido falla, Mika probará sus respaldos en orden.</string>
+    <string name="call_think_use_fallback_note">Al activarlo, si el modelo elegido falla, Claire probará sus respaldos en orden.</string>
     <string name="call_think_manage_models">Gestionar en Modelos</string>
     <string name="call_think_test_section">Verificar</string>
     <string name="call_think_test">Probar modelo</string>

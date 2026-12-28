@@ -157,9 +157,9 @@
     <string name="calls_audio_conflict_hint_xiaomi">در گوشی‌های Xiaomi، Redmi و POCO: در تنظیمات برنامه تلفن، ضبط خودکار تماس و دستیار تماس هوش مصنوعی (تماس‌های Xiao Ai) را خاموش کنید.</string>
     <string name="calls_voice_openai_key">کلید API OpenAI</string>
     <string name="calls_audio_check_title">آیا دو طرف صدای هم را شنیدند؟</string>
-    <string name="calls_audio_check_text">در آن تماس هوش مصنوعی، Mika و طرف مقابل صدای هم را شنیدند؟ سابقهٔ تماس نشان می‌دهد چه شنیده شد.</string>
+    <string name="calls_audio_check_text">در آن تماس هوش مصنوعی، Claire و طرف مقابل صدای هم را شنیدند؟ سابقهٔ تماس نشان می‌دهد چه شنیده شد.</string>
     <string name="calls_audio_check_ok">بله</string>
     <string name="calls_audio_check_bad">نه</string>
     <string name="calls_audio_check_off">پاسخ خودکار خاموش شد. در «%1$s» روش دیگری را امتحان کنید و دوباره روشنش کنید.</string>
-    <string name="calls_audio_check_note">بعد از اولین تماس هوش مصنوعی، Mika یک بار می‌پرسد آیا دو طرف صدای هم را شنیدند؛ اگر نه، پاسخ خودکار خاموش می‌شود.</string>
+    <string name="calls_audio_check_note">بعد از اولین تماس هوش مصنوعی، Claire یک بار می‌پرسد آیا دو طرف صدای هم را شنیدند؛ اگر نه، پاسخ خودکار خاموش می‌شود.</string>
 </resources>

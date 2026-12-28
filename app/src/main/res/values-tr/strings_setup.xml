@@ -16,7 +16,7 @@
     <string name="hide">Gizle</string>
     <string name="show">Göster</string>
     <string name="model_setup_title">Bir model kurun</string>
-    <string name="model_setup_lead">Mika, kendi model hizmetinizle düşünür. Önce bir sağlayıcı bağlayın; bağlandığında ana model otomatik seçilir.</string>
+    <string name="model_setup_lead">Claire, kendi model hizmetinizle düşünür. Önce bir sağlayıcı bağlayın; bağlandığında ana model otomatik seçilir.</string>
     <string name="model_setup_onboarding_note">Yalnızca ana model gerekir; görüntü modeli bekleyebilir.</string>
     <string name="model_kind">API türü</string>
     <string name="model_base_url">Temel URL</string>

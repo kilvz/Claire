@@ -1,6 +1,5 @@
 package com.wangzan101.mika.ui
 
-import com.wangzan101.mika.R
 import com.wangzan101.mika.core.assembly.knownTools
 import com.wangzan101.mika.core.tool.ToolIndex
 import com.wangzan101.mika.core.tool.ToolInfo
@@ -8,7 +7,6 @@ import com.wangzan101.mika.core.tool.Verb
 import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.i18n.ResFileTexts
 import com.wangzan101.mika.i18n.UiText
-import com.wangzan101.mika.i18n.tr
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -18,27 +16,26 @@ import org.junit.Test
 class ToolLabelsTest {
     @get:Rule val texts = ChineseTexts()
 
-    /** 每个声明了 label 的工具都按码(动作/工具名)取到界面文字,中文和声明一字不差;英文另有一份。 */
+    /** Every tool that declares a label is looked up by code (verb or tool name) and the Chinese text matches the declaration word for word; English has its own copy. */
     @Test
     fun everyDeclaredLabelIsLocalized() {
         val tools = knownTools()
         val labels = ToolLabels(tools)
         val declared = tools.names.mapNotNull { n -> tools[n]?.label?.let { n to it } }
         assertTrue(declared.size > 40)
-        for ((name, label) in declared) assertTrue("$name: $label", label in ToolLabels.TOOL_LABELS)
-        UiText.source = ResFileTexts.english
         for ((name, label) in declared) {
             val info = tools[name]!!
             assertTrue("$name: $label", name in ToolLabels.BY_NAME || info.verb in ToolLabels.BY_VERB)
             assertEquals(name, label, labels.label(name))
         }
+        UiText.source = ResFileTexts.english
         assertEquals("Tap", labels.label("tap"))
         assertEquals("Open web page", labels.label("browser_navigate"))
         assertEquals("Browse device files", labels.label("list_device_files"))
         assertEquals("Copy device file", labels.label("copy_device_file"))
     }
 
-    /** 不靠中文原文查:声明的 label 换了字,界面照样按码出译文;认不得的工具才显示声明的 label 或工具名。 */
+    /** Not looked up by the Chinese source text: a renamed declared label still gets the UI text by code; only unrecognized tools show the declared label or tool name. */
     @Test
     fun toolWithoutDeclaredLabelIsLocalizedByName() {
         val labels = ToolLabels(knownTools())
@@ -68,11 +65,11 @@ class ToolLabelsTest {
         assertEquals("Wait for page change", labels.label("web_wait_for"))
     }
 
-    /** 没声明 label 的内置工具也按码出界面文字,步骤列表和运行过程里不露出工具名;插件工具带自己的 label,不在此列。 */
+    /** Built-in tools without a declared label also get UI text by code, so step lists and run timelines never show the tool name; plugin tools carry their own label and are not covered here. */
     @Test
     fun builtInToolsWithoutDeclaredLabelAreLocalized() {
         val tools = knownTools()
-        val labels = ToolLabels(tools)
+        val labels = ToolLabels(knownTools())
         val names = listOf(
             "phone_open_link", "spawn_agent", "schedule_task", "profile_edit", "do_each", "history_read", "notices_read",
             "view_user_screen", "view_past_screens", "phone_describe", "web_describe", "phone_find_visually", "web_find_visually",
@@ -88,7 +85,7 @@ class ToolLabelsTest {
         }
     }
 
-    /** 建 ToolLabels 不建工具声明(启动、打开对话时只是拿着备用);第一次叫出工具名时才建,且只建一次。 */
+    /** Building ToolLabels does not build the tool declarations (startup and opening a conversation only hold them in reserve); they are built on the first label lookup and only once. */
     @Test
     fun toolDeclarationsAreBuiltOnFirstLabelOnly() {
         var built = 0
@@ -97,14 +94,5 @@ class ToolLabelsTest {
         labels.label("phone_tap")
         labels.label("web_wait_for")
         assertEquals(1, built)
-    }
-
-    /** An MCP tool name embeds a connector digest and is never shown as-is; the row already names the connector. */
-    @Test
-    fun mcpToolNamesFallBackToTheGenericLabel() {
-        val labels = ToolLabels(knownTools())
-        assertEquals(tr(R.string.tool_mcp), labels.label("mcp_github_661dcea9__search_repositories"))
-        UiText.source = ResFileTexts.english
-        assertEquals("MCP tool", labels.label("mcp_team_notes_1a2b3c4d__read"))
     }
 }

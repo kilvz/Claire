@@ -280,8 +280,8 @@ class VoiceBriefingController internal constructor(
 }
 
 /**
- * 交代任务用的会话:连接实现按协议向登记处要。开场白是应用写好、要原样念出来的,所以只接声明了能照念的协议;
- * 别的协议不连,按连不上处理。
+ * Conversation used to hand off a task: the connection implementation is requested from the registry by protocol. The opening line is written by the app and must be read out verbatim, so only protocols that declare they can read it aloud are connected;
+ * other protocols are not connected and are treated as unreachable.
  */
 private suspend fun briefingSession(
     registry: VoiceAdapterRegistry,

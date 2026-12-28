@@ -116,8 +116,8 @@
         <item quantity="other">%1$d مورد باید رسیدگی شود</item>
     </plurals>
     <string name="settings_permissions">مجوزها</string>
-    <string name="perm_intro">مجوزهای سیستمی که Mika باید همیشه روشن داشته باشد. وقتی دستیار داخلی وصل است، Mika هرچه بتواند را خودش روشن می‌کند.</string>
-    <string name="perm_group_work">Mika برای کار لازم دارد</string>
+    <string name="perm_intro">مجوزهای سیستمی که Claire باید همیشه روشن داشته باشد. وقتی دستیار داخلی وصل است، Claire هرچه بتواند را خودش روشن می‌کند.</string>
+    <string name="perm_group_work">Claire برای کار لازم دارد</string>
     <string name="perm_group_features">ویژگی‌ها استفاده می‌کنند</string>
     <string name="perm_a11y_sub">دیدن صفحه و ضربه زدن برای کار با این گوشی</string>
     <string name="perm_notifications">اعلان‌ها</string>

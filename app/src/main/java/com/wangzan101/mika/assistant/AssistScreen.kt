@@ -26,7 +26,7 @@ import java.io.ByteArrayOutputStream
 /**
  * By default, when the digital assistant is called out, the front-end interface structure ([AssistState], one for each Activity) and screenshots handed over by the system are organized into the same type as the capsule screenshots [CapturedScreen]:
  *The screen is compiled into JPEG, and the words on the screen are read from the interface structure (the password box is not closed, and the position is changed to the center point of 0-999); when there are no words in the structure, it returns to the barrier-free reading tree and word recognition。
- * When the screenshot is null (the page is protected from screenshots, the user has turned off "Use Screenshot" in the system), only the app is recorded and the screenshot cannot be taken. If the front-end App cannot be recognized and the front-end is Mika herself, it will be nul.l。
+ * When the screenshot is null (the page is protected from screenshots, the user has turned off "Use Screenshot" in the system), only the app is recorded and the screenshot cannot be taken. If the front-end App cannot be recognized and the front-end is Claire herself, it will be nul.l。
  */
 internal object AssistScreen {
     private const val TAG = "MikaAssistScreen"

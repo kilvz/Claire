@@ -65,11 +65,11 @@
     <string name="loading">Loading</string>
     <string name="clear">Clear</string>
     <string name="net_proxy">Network proxy</string>
-    <string name="net_proxy_hint">Used for Mika’s model requests (chat, model lists, account sign-in), in-app update downloads, the in-app browser, and commands on the Runtime page while network access is on there. Addresses on this phone or your local network (localhost, 192.168.x.x, 10.x.x.x, names ending in .local) always connect directly, so local models keep working. It may include user:password@, stored encrypted on this phone. Leave empty for a direct connection.</string>
+    <string name="net_proxy_hint">Used for Claire’s model requests (chat, model lists, account sign-in), in-app update downloads, the in-app browser, and commands on the Runtime page while network access is on there. Addresses on this phone or your local network (localhost, 192.168.x.x, 10.x.x.x, names ending in .local) always connect directly, so local models keep working. It may include user:password@, stored encrypted on this phone. Leave empty for a direct connection.</string>
     <string name="net_proxy_summary">Model requests, updates, the in-app browser and file-environment commands go through this proxy.</string>
     <string name="details">Details</string>
     <string name="net_proxy_invalid">Write it as http://host:port (socks5, socks5h and https work too), optionally with user:password@ before the host.</string>
-    <string name="net_proxy_container_only">https:// proxies are only used by commands on the Runtime page; Mika’s own connections stay direct. Use http:// or socks5:// to cover everything.</string>
+    <string name="net_proxy_container_only">https:// proxies are only used by commands on the Runtime page; Claire’s own connections stay direct. Use http:// or socks5:// to cover everything.</string>
     <string name="net_proxy_browser_unsupported">This phone’s WebView can’t use a separate proxy, so the in-app browser connects directly.</string>
     <string name="net_proxy_browser_socks_auth">The in-app browser can’t use a SOCKS proxy that needs a user name and password, so it connects directly.</string>
     <string name="net_proxy_unreachable">Couldn’t reach the network proxy, or it didn’t pass the request on. Check that the proxy is running and that the address in Settings › Advanced › Network proxy is right.</string>
@@ -137,8 +137,8 @@
     <string name="mcp_servers_signing_in">Waiting for browser sign-in…</string>
     <string name="mcp_servers_sign_in_ok">Signed in. Use Save &amp; test to check tools.</string>
     <string name="mcp_servers_sign_in_failed">Sign-in failed: %1$s</string>
-    <string name="mcp_oauth_page_ok">Sign-in complete. You can return to Mika.</string>
-    <string name="mcp_oauth_page_failed">Sign-in failed. Return to Mika and try again.</string>
+    <string name="mcp_oauth_page_ok">Sign-in complete. You can return to Claire.</string>
+    <string name="mcp_oauth_page_failed">Sign-in failed. Return to Claire and try again.</string>
     <string name="mcp_servers_run_failed">MCP servers unavailable: %1$s</string>
     <string name="mcp_servers_status_ok">Available · %1$d tools</string>
     <string name="mcp_servers_status_fail">Connection failed: %1$s</string>
@@ -208,7 +208,7 @@
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_empty">No matching settings</string>
     <string name="settings_splash_skip">Skip splash ads</string>
-    <string name="settings_splash_skip_sub">When you open an app yourself, Mika taps Skip</string>
+    <string name="settings_splash_skip_sub">When you open an app yourself, Claire taps Skip</string>
     <plurals name="settings_memory_count">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
@@ -221,7 +221,7 @@
     <string name="mcp_servers_added">Added · %1$d</string>
     <string name="mcp_catalog_section">Service directory · %1$d</string>
     <string name="mcp_catalog_added">Added</string>
-    <string name="settings_sandbox_sub">Where Mika handles files and runs scripts</string>
+    <string name="settings_sandbox_sub">Where Claire handles files and runs scripts</string>
     <string name="settings_sandbox_aliases">sandbox computing environment</string>
     <string name="provider_custom_headers">Custom request headers</string>
     <string name="provider_custom_headers_hint">Use {{apiKey}} in a value to insert the API key used for each request.</string>

@@ -25,7 +25,7 @@ internal object CallStandbyPolicy {
      * The one rule for asking Android to (re)start the owner's incoming standby without a tap on the
      * standby button. Both triggers need the stored grant, a ready auto-answer setup, notifications
      * and nothing else in progress. Only how Android lets the start happen differs: [StandbyTrigger.Visible]
-     * needs Mika in the interactive foreground, [StandbyTrigger.Scheduled] needs Android to let a job
+     * needs Claire in the interactive foreground, [StandbyTrigger.Scheduled] needs Android to let a job
      * start a foreground service. Outgoing work is never restarted from here.
      */
     fun mayRequestIncomingStandby(s: StandbyStartSnapshot, trigger: StandbyTrigger): Boolean {

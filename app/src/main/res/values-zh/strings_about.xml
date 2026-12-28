@@ -24,7 +24,7 @@
     <string name="about_follow">在 X 上关注</string>
     <string name="about_repo">开源仓库</string>
     <string name="about_guide">使用说明</string>
-    <string name="about_data_note">Mika 没有自己的服务器\n你的话只发给你设置的模型服务商</string>
+    <string name="about_data_note">Claire 没有自己的服务器\n你的话只发给你设置的模型服务商</string>
     <string name="about_license_link">Apache-2.0 开源许可</string>
     <string name="about_author">由 Kilv 开发 · © 2026</string>
     <string name="about_license_title">Apache-2.0 许可证</string>
@@ -97,11 +97,11 @@
     <string name="about_mirrors_testing">正在测试…</string>
     <string name="about_mirrors_test_ok">可以用来检查更新。</string>
     <string name="about_mirrors_test_fail">检查更新用不了这个镜像；下载仍可能可用。</string>
-    <string name="licenses_gpl_source_offer">PRoot（GPL-2.0-or-later）与 talloc（LGPL-3.0-or-later）以独立程序的形式随 Mika 安装包发布，Mika 不链接它们。它们的完整源码、Mika 打的补丁和编译脚本随每个版本放在 Mika 的发布页，文件名 mika-&lt;版本&gt;-gpl-sources.tar.gz；源码仓库的 tools/sandbox/ 里也有源码地址、校验值、补丁与编译脚本，可以自己重新编译。</string>
-    <string name="licenses_runtime_note">运行 Python、Node 等程序用的系统随 Mika 安装包发布，来自 Alpine Linux %1$s，下面逐个列出其中的软件包与许可证。其中 GPL、LGPL、MPL 软件包的源码（Alpine 的构建配方与上游源码）同样放在 mika-&lt;版本&gt;-gpl-sources.tar.gz 里。</string>
+    <string name="licenses_gpl_source_offer">PRoot（GPL-2.0-or-later）与 talloc（LGPL-3.0-or-later）以独立程序的形式随 Claire 安装包发布，Claire 不链接它们。它们的完整源码、Claire 打的补丁和编译脚本随每个版本放在 Claire 的发布页，文件名 mika-&lt;版本&gt;-gpl-sources.tar.gz；源码仓库的 tools/sandbox/ 里也有源码地址、校验值、补丁与编译脚本，可以自己重新编译。</string>
+    <string name="licenses_runtime_note">运行 Python、Node 等程序用的系统随 Claire 安装包发布，来自 Alpine Linux %1$s，下面逐个列出其中的软件包与许可证。其中 GPL、LGPL、MPL 软件包的源码（Alpine 的构建配方与上游源码）同样放在 mika-&lt;版本&gt;-gpl-sources.tar.gz 里。</string>
     <string name="licenses_alpine_license">各软件包各自的许可证</string>
     <string name="licenses_note_version">版本 %1$s。%2$s</string>
-    <string name="licenses_note_mika">Mika 本身，包括运行环境的启动器、其中的 mika 命令与技能脚本。许可证全文见本页顶上。</string>
+    <string name="licenses_note_mika">Claire 本身，包括运行环境的启动器、其中的 mika 命令与技能脚本。许可证全文见本页顶上。</string>
     <string name="licenses_note_proot">运行 Python、Node 等程序用的环境，版本 %1$s，打了一个补丁（PRoot 退出时结束所有子进程）。%2$s</string>
     <string name="licenses_note_talloc">版本 %1$s，未修改，静态链接进 PRoot 程序。可用 tools/sandbox/ 的源码与脚本重新链接。</string>
     <string name="licenses_note_commons_compress">首次启动时解包自带的运行环境。%1$s</string>

@@ -54,7 +54,7 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.ui.openInBrowser
 
-/** 自定义接口的「接口类型」一行:四种接口,一行放不下时折到下一行。 */
+/** The "interface type" row for a custom endpoint: four kinds, wrapping to the next line when they don't fit. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun KindRow(f: AddForm, setKind: (ProviderConfig.Kind) -> Unit) {
@@ -70,7 +70,7 @@ internal fun KindRow(f: AddForm, setKind: (ProviderConfig.Kind) -> Unit) {
     }
 }
 
-/** Cloudflare 的 Account ID:地址里要带它,所以填它代替填地址。 */
+/** Cloudflare's Account ID: the URL needs it, so fill this in instead of the URL. */
 @Composable
 internal fun AccountIdField(f: AddForm, setAccountId: (String) -> Unit) {
     val c = MikaTheme.colors
@@ -93,7 +93,7 @@ internal fun AccountIdField(f: AddForm, setAccountId: (String) -> Unit) {
     }
 }
 
-/** API Key 一栏:多行大框(多把 Key 换行或逗号分开),显示 / 隐藏,下面是识别结果;[keySite] 时再给这家申请 Key 的链接。 */
+/** API Key field: a large multi-line box (multiple keys separated by newlines or commas), show / hide, recognition result below; when [keySite], also link to this provider's key application page. */
 @Composable
 internal fun ApiKeyField(f: AddForm, setApiKey: (String) -> Unit, topHairline: Boolean, keySite: Boolean = true) {
     val c = MikaTheme.colors
@@ -177,7 +177,7 @@ internal fun ApiKeyField(f: AddForm, setApiKey: (String) -> Unit, topHairline: B
                 style = MikaType.Caption, color = c.ok,
             )
         }
-        // 按地址认得出服务商时,给官方 Key 申请页的直达链接;认不出不显示
+        // When the provider is recognized from the URL, link directly to the official key application page; hide it otherwise
         if (keySite) ProviderKeySites.forBaseUrl(f.baseUrl)?.let { url ->
             val context = LocalContext.current
             Text(

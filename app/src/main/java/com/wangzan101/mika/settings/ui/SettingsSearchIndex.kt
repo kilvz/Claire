@@ -15,7 +15,7 @@ internal object SettingsSearchIndex {
     private val MODEL = R.string.settings_model
     private val PERMISSIONS = R.string.settings_permissions
     private val ADVANCED = R.string.settings_advanced
-    /** 侧栏功能列表里的功能不在设置里,搜索照样能找到,位置写「侧栏」。 */
+    /** Features in the sidebar feature list are not in settings, but search still finds them; the location reads "sidebar". */
     private val SIDEBAR = R.string.settings_path_sidebar
 
     private fun pageItem(
@@ -126,7 +126,7 @@ internal object SettingsSearchIndex {
 
         SettingsSearchEntry("about", SettingsDestination.About, R.string.settings_about, emptyList()),
 
-        // 侧栏功能列表里的功能,和侧栏默认顺序一样
+        // Features in the sidebar feature list, in the same order as the sidebar default
         SettingsSearchEntry("plans", SettingsDestination.Plans, R.string.drawer_plans, listOf(SIDEBAR)),
         SettingsSearchEntry("miniapps", SettingsDestination.MiniApps, R.string.miniapp_flag_title, listOf(SIDEBAR)),
         SettingsSearchEntry("files", SettingsDestination.Files, R.string.file_library_title, listOf(SIDEBAR)),

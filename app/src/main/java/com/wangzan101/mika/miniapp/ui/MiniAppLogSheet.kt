@@ -102,7 +102,7 @@ private const val LOG_LINES = 100
 
 /**
  *"Change Record" panel (Design Draft §7.3): The last 100 changes, one batch per row: action and summary, time and source。
- *Mika, data source, script, computer, import the written batch to "undo": withdraw once in the name of the user in the background, but the button cannot be clicked when withdrawing；
+ *Claire, data source, script, computer, import the written batch to "undo": withdraw once in the name of the user in the background, but the button cannot be clicked when withdrawing；
  *The results are told truthfully (partial withdrawals, already withdrawn, and nothing left to withdraw are not regarded as "withdrawn"). Automatically reread when data changes (written elsewhere, just revoked)。
  */
 @Composable

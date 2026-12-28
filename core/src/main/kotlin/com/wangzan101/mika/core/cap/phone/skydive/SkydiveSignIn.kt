@@ -19,9 +19,9 @@ import okhttp3.Request
 import java.util.Base64
 
 /**
- * 给 Skydive 用的 ChatGPT 登录。Skydive 没有开放给第三方的接口,这里用 Codex CLI 的公开 OAuth client
- * (和它一样:PKCE、回调固定 `http://localhost:1455/auth/callback`),拿到的是用户自己 ChatGPT 账号的令牌。
- * 和「用 ChatGPT 登录」(官方第三方通道,调模型用)是两份登录,互不影响。
+ * ChatGPT sign-in for Skydive. Skydive has no third-party API, so this uses the Codex CLI's public OAuth client
+ * (same as it: PKCE, callback fixed at `http://localhost:1455/auth/callback`); what you get is the user's own ChatGPT account token.
+ * Separate from "Sign in with ChatGPT" (the official third-party channel, used for model calls); the two do not affect each other.
  */
 @Serializable
 data class SkydiveAccount(
@@ -106,17 +106,17 @@ class SkydiveAuth(
 
     companion object {
         const val ISSUER = "https://auth.openai.com"
-        /** Codex CLI 的公开 client。 */
+        /** Public client of the Codex CLI. */
         const val CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
         const val SCOPE = "openid profile email offline_access"
-        /** 这个 client 只认这个回调端口。 */
+        /** This client only accepts this callback port. */
         const val CALLBACK_PORT = 1455
     }
 }
 
 /**
- * 走一遍登录:在 1455 上开本机回调 → [openBrowser] 打开授权页 → 等回调 → 换令牌。[page] 给浏览器回的结果页(null 是成功)。
- * 超时、用户没同意、换令牌失败都抛异常;取消照常往外抛。
+ * Run through sign-in: open local callback on 1455 → [openBrowser] opens the authorization page → wait for callback → exchange for token. [page] is the result page returned to the browser (null means success).
+ * Timeout, user denial and token exchange failure all throw; cancellation propagates as usual.
  */
 suspend fun signInForSkydive(
     auth: SkydiveAuth,
@@ -146,7 +146,7 @@ suspend fun signInForSkydive(
     return outcome!!.getOrThrow()
 }
 
-/** 调用时的令牌:快过期就先刷新;刷新失败要重新登录时清掉并抛 [SkydiveSignInNeeded]。同一时刻只有一个在刷新。 */
+/** Token used on calls: refresh first if about to expire; if refresh fails and re-sign-in is needed, clear it and throw [SkydiveSignInNeeded]. Only one refresh at a time. */
 class SkydiveTokens(
     private val auth: SkydiveAuth,
     private val load: () -> SkydiveAccount?,

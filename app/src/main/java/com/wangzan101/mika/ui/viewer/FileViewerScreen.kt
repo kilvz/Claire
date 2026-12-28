@@ -182,7 +182,7 @@ fun FileViewerScreen(uri: Uri, name: String, kind: ViewerKind?, onBack: () -> Un
                     })
                     BarIconButton(MikaIcons.Copy, stringResource(R.string.viewer_copy), { copyText(context, name, text, truncated) })
                 }
-                // 放在对话里的文件(还没进手机的「下载」):多一个「存到手机」
+                // Files kept in the conversation (not yet in the phone's "Downloads"): one extra "Save to phone"
                 if (com.wangzan101.mika.chat.KeptFiles.isKept(context, uri)) {
                     BarIconButton(MikaIcons.Download, stringResource(R.string.viewer_save_to_phone), { FileViewer.saveToPhone(context, uri, name) })
                 }

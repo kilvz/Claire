@@ -26,12 +26,12 @@ import java.util.concurrent.ConcurrentHashMap
  *The `signature` of the thinking block is stored in [Part.Thinking.opaque] together with the address from which it was received ([SignedThinking]),
  *The round with tool call is returned to the same address as it is (if it is not returned, it will be rejected by the server), and the order of the blocks remains unchanged as received.。
  * The signature is also bound to the system prompt word, tool, and previous message when it was generated; after these changes (expanding a set of tools, compressing history, etc.), the model starting from Claude 5.1 may
- * Refuse to return the thinking block ([STALE_THINKING]), then remove the thinking block according to the recovery method of the document and send it again (Mika will only use adaptive thinking on these models, the document says
+ * Refuse to return the thinking block ([STALE_THINKING]), then remove the thinking block according to the recovery method of the document and send it again (Claire will only use adaptive thinking on these models, the document says
  * Adaptive thinking does not require the assistant turn to start with a thinking block; here, all the ones brought this time are removed, see [dropStaleThinking]), and subsequent requests will no longer bring them
  *   ([staleThinking])。
  *- Merge adjacent messages of the same role (Anthropic requires user/assistant alternation)。
  *- When the caller only executes one tool call per round ([SingleToolCall]), the request with the tool is sent `tool_choice: {type: auto, disable_parallel_tool_use: true}`;
- *   兼容服务点了它的名时去掉再发,这个模型之后都不带(见 [OptionalFields])。
+ *   When a compatible service names it, drop it and resend; this model omits it from then on (see [OptionalFields]).
  */
 class AnthropicModel(
     baseUrl: String = "https://api.anthropic.com",
@@ -54,7 +54,7 @@ class AnthropicModel(
      */
     private val thinkingTypes: List<String>? = null,
     private val keySupplier: (() -> String?)? = null,
-    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    /** Each key's result is reported to the key pool ledger: rejections (429/401/403) carry the HTTP status code, successes report once (see [KeyLedger]). */
     private val keyLedger: KeyLedger? = null,
 ) : ChatAdapter() {
     override val name: String get() = model
@@ -110,6 +110,8 @@ class AnthropicModel(
      * The documented approach drops the block named in the error and the ones after it; here everything is dropped, so no position has to be found via `messages.N`, at the cost of no longer carrying earlier valid thinking either.
      * When no thinking blocks were carried this time, nothing is resent and the error is reported as usual.
      */
+    private fun resolveKey(): String = keySupplier?.invoke()?.takeIf { it.isNotBlank() } ?: apiKey
+
     private suspend fun dropStaleThinking(messages: List<Message>, send: suspend () -> RawResponse): RawResponse {
         val sent = messages.filter { it.role == Role.Assistant }.flatMap { it.parts }.filterIsInstance<Part.Thinking>()
             .filter(::replays).mapNotNull { it.opaque }
@@ -119,7 +121,7 @@ class AnthropicModel(
     }
 
     /**
-     * 发一次;这次带了 `disable_parallel_tool_use` 而服务端点了它(或 `tool_choice`)的名时,去掉再发,之后都不带(见 [OptionalFields])。
+     * Send once; if this request carried `disable_parallel_tool_use` and the server named it (or `tool_choice`), drop it and resend, and omit it from then on (see [OptionalFields]).
      *[send] I received the message, do you want to send it this time?。
      */
     private suspend fun withoutRejectedParallel(single: Boolean, send: suspend (serial: Boolean) -> RawResponse): RawResponse =
@@ -383,10 +385,10 @@ private const val STALE_THINKING = "bound to a different conversation"
 
 private const val DISABLE_PARALLEL = "disable_parallel_tool_use"
 
-/** 关并行工具调用这个可选字段:报错点 `tool_choice` 的名也算点了它。 */
+/** The optional field for disabling parallel tool calls: an error naming `tool_choice` also counts as naming it. */
 private val PARALLEL = OptionalFields.Field(DISABLE_PARALLEL, listOf(DISABLE_PARALLEL, "tool_choice"))
 
-/** `stop_reason`,整份回复和流式收尾同一个认法。 */
+/** `stop_reason`, recognized the same way for the whole reply and for stream finalization. */
 private fun anthropicStop(reason: String?): StopReason = when (reason) {
     "end_turn", "stop_sequence" -> StopReason.EndTurn
     "tool_use" -> StopReason.ToolUse

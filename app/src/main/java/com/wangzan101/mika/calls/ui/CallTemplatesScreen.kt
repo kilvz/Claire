@@ -49,12 +49,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /*
- * 通话模板:常打的那类电话各存一份任务,外拨页一键填进目标再按实际改;Agent 拨号时用户点名模板,模型照着填任务
- * (见 AndroidPhoneCallPort.callTemplates)。没有内置模板。模板可以带类别(PhoneCallScene),通话提示词会多一行
- * 「这类电话对方常问什么」(见 CallScenes)。
+ * Call templates: store one task for each kind of call you make often; the dial page fills it into the target in one tap, then edit as needed; when the Agent dials, the user names a template and the model fills the task from it
+ * (see AndroidPhoneCallPort.callTemplates). No built-in templates. A template can carry a scene (PhoneCallScene), and the call prompt gets one extra line
+ * "what the other side usually asks on this kind of call" (see CallScenes).
  */
 
-/** 模板存的号码怎么显示:「张三 138…」或只有号码;没存为空。 */
+/** How a template's stored number is displayed: "Zhang San 138…" or just the number; empty if none stored. */
 internal fun templateNumberLabel(t: CallTemplate): String =
     if (t.number.isBlank()) "" else listOf(t.contact, "\u2066${t.number}\u2069").filter { it.isNotBlank() }.joinToString(" ")
 
@@ -62,9 +62,9 @@ internal fun templateNumberLabel(t: CallTemplate): String =
 internal fun sceneLabel(scene: PhoneCallScene?): String =
     stringResource(scene?.let(CallScenes::label) ?: R.string.call_scene_none)
 
-// ---------------------------------------------------------------- 外拨页里的选择行
+// ---------------------------------------------------------------- Picker row on the dial page
 
-/** 外拨页目标下面一行:从模板里选一个,任务填进目标、类别随之带上;一个模板都没有时点它去新建。 */
+/** Row below the target on the dial page: pick a template to fill the task into the target and carry its scene along; with no templates, tapping it creates one. */
 @Composable
 internal fun CallTemplatePickerRow(store: CallTemplateStore, draft: CallTaskDraft, enabled: Boolean, onManage: () -> Unit) {
     val templates by store.items.collectAsState()
@@ -108,7 +108,7 @@ internal fun CallTemplatePickerRow(store: CallTemplateStore, draft: CallTaskDraf
     }
 }
 
-/** 套用前问一句:草稿里已经写了别的任务,或模板存的号码和已填的号码不同(多一个勾选「号码也换成…」,默认勾上)。 */
+/** Ask before applying: the draft already has another task, or the template's stored number differs from the filled number (adds an "also replace the number with…" checkbox, checked by default). */
 @Composable
 private fun TemplateReplaceDialog(t: CallTemplate, draft: CallTaskDraft, onConfirm: (Boolean) -> Unit, onDismiss: () -> Unit) {
     val askNumber = draft.templateNumberConflict(t)
@@ -140,7 +140,7 @@ private fun TemplateReplaceDialog(t: CallTemplate, draft: CallTaskDraft, onConfi
     )
 }
 
-// ---------------------------------------------------------------- 管理页
+// ---------------------------------------------------------------- Manage page
 
 @Composable
 internal fun CallTemplatesScreen(store: CallTemplateStore, onBack: () -> Unit) {

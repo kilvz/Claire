@@ -290,7 +290,7 @@ class MiniAppActivity : ComponentActivity() {
             val result = withContext(Dispatchers.IO) { runCatching { MiniAppTransfer.export(this@MiniAppActivity, appId, withData) } }
             exporting = false
             result.onSuccess { uri ->
-                // Mika's own "Add Mini Application" is not listed in the sharing panel: the exported files are in Mika's own content provider and will not be accepted there according to the design (to prevent borrowing)
+                // Claire's own "Add Mini Application" is not listed in the sharing panel: the exported files are in Claire's own content provider and will not be accepted there according to the design (to prevent borrowing)
                 val self = listOf(ComponentName(this@MiniAppActivity, MiniAppImportActivity::class.java))
                 FileViewer.share(this@MiniAppActivity, uri, uri.lastPathSegment.orEmpty(), exclude = self)
             }.onFailure { e ->
@@ -492,7 +492,7 @@ class MiniAppActivity : ComponentActivity() {
 
     // ---- Top bar and suggestion bar ----
 
-    /** "Ask Mika": Open a new conversation on the main interface, and the input box is prefilled with "About <name>:".*/
+    /** "Ask Claire": Open a new conversation on the main interface, and the input box is prefilled with "About <name>:".*/
     private fun askMika(name: String) {
         startActivity(
             Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_DRAFT_TEXT, getString(R.string.miniapp_ask_about, name)),
@@ -507,7 +507,7 @@ class MiniAppActivity : ComponentActivity() {
         }
     }
 
-    /** 建议的「好的」：在绑定的对话里把建议的目标当用户的话发出去，再打开那个对话；这条建议处理掉了。 */
+    /** Accept suggestion: in the bound conversation, send the suggestion's target as the user's message, then open that conversation; this suggestion is handled. */
     private fun acceptSuggestion(s: Suggestion) {
         lifecycleScope.launch {
             val conversation = withContext(Dispatchers.IO) {

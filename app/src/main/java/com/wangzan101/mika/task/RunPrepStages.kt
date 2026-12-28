@@ -49,7 +49,7 @@ internal suspend fun TaskRun.assembleModels(snapshot: TaskModelSnapshot): RunMod
     val lightFallbacks = snapshot.lightFallbacks
 
     val (knowledge, skills) = withContext(Dispatchers.IO) {
-        // 不是主人在说话:只用随 App 带的知识,学到的笔记不给
+        // Not the owner speaking: only use the knowledge bundled with the app; learned notes are not provided
         if (guest) return@withContext KnowledgeStore(KnowledgeStore.loadBundled()) to GuideCatalog.loadBundled()
         // In self-learned app knowledge, tool names written before the rename are replaced with the current ones
         val learnedNotes = legacyNames().let { legacy -> memoryRuntime.appKnowledge().notes().mapValues { it.value.copy(text = legacy.rewrite(it.value.text)) } }
@@ -91,11 +91,11 @@ internal suspend fun TaskRun.assembleMemory(m: RunModels, ph: RunPhone): RunMemo
     // Which apps are installed: read once per task, treated as none if it can't be read; used as reference material
     val apps = try { phoneScreen.listApps() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
     val speed = FeatureFlags.get(service).speedFlags()
-    // 记忆与个人技能:进程内同一份;记忆一直用,只有评测和访客按次关
+    // Memory and personal skills: one shared copy per process; memory is always used, only evaluation and guests turn it off per run
     val switches = MemorySwitches().let { sw ->
         sw.copy(learnSkills = env.evalHooks.learnSkills ?: sw.learnSkills, autoRemember = env.evalHooks.rememberMemory ?: sw.autoRemember)
     }.let { sw ->
-        // 不是主人在说话:和记忆总开关关着一样(不检索、不注入、不提取、没有记忆工具),也不学技能、不记任务摘要
+        // Not the owner speaking: same as the memory master switch being off (no retrieval, no injection, no extraction, no memory tools), and no skill learning or task summaries either
         if (guest) sw.copy(useMemory = false, autoRemember = false, learnSkills = false, rememberTasks = false) else sw
     }
     val memory = if (switches.useMemory) withContext(Dispatchers.IO) { memoryRuntime.store() } else null
@@ -197,7 +197,7 @@ internal suspend fun TaskRun.assemblePrompt(a: RunAssembly, priorTurns: List<Tur
     val personaLayer = persona?.let { PersonaPrompt.layer(it.name, it.prompt, it.style, assistant) }
     val appLang = AppLanguage.current(service)
     val promptWithPersona = SystemPrompt.withPersona(SystemPrompt.identity(assistant), personaLayer)
-    // 群里那一轮:告诉模型这是群聊、说话的是不是用户本人
+    // Group turn: tell the model this is a group chat and whether the speaker is the user themself
     val groupPeer = channelPeer?.takeIf { it.group != null }
     val withGroup = groupPeer?.let { peer ->
         val owner = (service.application as MikaApp).channels.runtimeFor(peer.channelId)?.isOwnerSender(peer) == true

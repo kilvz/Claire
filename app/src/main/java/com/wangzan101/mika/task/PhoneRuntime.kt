@@ -52,7 +52,7 @@ internal class PhoneSide(
     val display: LazyAgentDisplay, val audio: AppMuter,
 )
 
-/** 小窗输入和控制权切换共用同一把锁。切换前用最近送达的触点取消未结束的手势。 */
+/** Mini window input and control switching share the same lock. Before switching, cancel unfinished gestures using the most recently delivered touch point. */
 internal class PipInputImpl(
     private val shell: IMikaShell,
     private val display: AgentDisplay,
@@ -76,7 +76,7 @@ internal class PipInputImpl(
         )
     }
 
-    // 只在 ManualControl 的输入锁内读取和修改。
+    // Only read and modified inside ManualControl's input lock.
     private var activeTouch: Touch? = null
 
     override val controlState: StateFlow<ManualControl.State> get() = manualControl.state
@@ -134,7 +134,7 @@ internal class PipInputImpl(
         }
     }
 
-    /** 调用方持有输入锁，包括交还、改尺寸和关闭屏幕。 */
+    /** The caller holds the input lock, including handing back control, resizing and turning off the screen. */
     suspend fun cancelActiveTouch() {
         val touch = activeTouch ?: return
         activeTouch = null
@@ -219,7 +219,7 @@ internal class PhoneRuntime(
     private val setMuteFailedFor: (String?) -> Unit,
     private val workspaceKey: () -> WorkspaceKey = { WorkspaceKey.Conversation(conversationId) },
 ) {
-    /** 浮层上的声音开关:此刻有声的([pipSoundOn])按一次静上,真静着的按一次恢复(重复点击重试真实动作);没有手机侧或目标 App 时不动。 */
+    /** Sound switch on the overlay: if currently audible ([pipSoundOn]), one press silences it; if truly silent, one press restores it (repeated clicks retry the real action); does nothing when there is no phone side or target app. */
     fun togglePipSound() {
         scope.launch(Dispatchers.IO) {
             val soundOn = pipSoundOn()
@@ -243,8 +243,8 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 小窗当前目标此刻有声:接管中看交出去的包,否则看虚拟屏目标;键的取法与 unmute/muteAgain 一致。
-     * 只有真静着的([AppMuter.silenced]:静上了、核对下来没在出声)才算没声;用户恢复过的、没静成的、静了还在出声的都算有声。
+     * Whether the mini window's current target is audible right now: during takeover look at the handed-over package, otherwise the virtual screen target; keys are derived the same way as unmute/muteAgain.
+     * Only truly silenced ones ([AppMuter.silenced]: silenced and verified as not playing) count as silent; ones the user restored, ones that failed to silence, and ones still playing after silencing all count as audible.
      */
     fun pipSoundOn(): Boolean {
         val p = phone() ?: return false
@@ -316,9 +316,9 @@ internal class PhoneRuntime(
         side.launch(Dispatchers.IO) {
             p.screen.foregroundApps().collect { t ->
                 if (handoverRef()?.handedOver == true) return@collect
-                //The app that the user clicks on the notification and opens the icon on the home screen falls on the Mika screen (the system opens here when the focus is on this screen): it is moved back to the user's home screen and the task is not pushed away
+                //The app that the user clicks on the notification and opens the icon on the home screen falls on the Claire screen (the system opens here when the focus is on this screen): it is moved back to the user's home screen and the task is not pushed away
                 if (p.screen.openedByUser(t) && p.screen.sendToMain(t)) {
-                    Log.i(TAG, "user-opened ${t.packageName} moved off Mika's display")
+                    Log.i(TAG, "user-opened ${t.packageName} moved off Claire's display")
                     return@collect
                 }
                 p.audio.opened(t.packageName, copyUser(t.userId))
@@ -338,7 +338,7 @@ internal class PhoneRuntime(
                 state._pipSoundOn.value = pipSoundOn()
             }
         }
-        // 静上的是不是真没声:系统报告还在出声的照实提示、走第二条路,小窗跟着改(见 AppMuter.check)
+        // Whether silencing really made it silent: if the system reports it is still playing, report that honestly and take the second path, and the mini window follows (see AppMuter.check)
         side.launch(Dispatchers.IO) {
             while (true) {
                 delay(PLAYBACK_CHECK_MS)
@@ -414,7 +414,7 @@ internal class PhoneRuntime(
         const val FOREGROUND_GAP_MS = 300L
         /**After the window changes, check once on the home screen to see if there are any apps that have been silenced. There should be at least this much time between the two attempts.*/
         const val MAIN_CHECK_GAP_MS = 500L
-        /** 核对静上的 App 是否真没声的间隔;连着两次在出声才算数。 */
+        /** Interval for checking whether a silenced app is truly silent; it only counts if sound plays twice in a row. */
         const val PLAYBACK_CHECK_MS = 3_000L
     }
 }

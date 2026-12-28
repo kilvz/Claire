@@ -5,26 +5,26 @@ import com.wangzan101.mika.core.search.WebSearchProvider
 import com.wangzan101.mika.voice.model.VoiceVendor
 import com.wangzan101.mika.voice.model.VoiceVendors
 
-/** 一家服务商能拿来做的事。看图是模型的本事(同一家有的模型能看、有的不能),不在这里。 */
+/** What a provider can be used for. Image viewing is a model capability (some models from the same provider can see, some cannot), not listed here. */
 enum class Ability { Chat, Image, Video, Listen, Speak, Realtime, Search }
 
 /**
- * 这家出图走哪种接口、先给哪几个模型(照官方文档写)。[presets] 不为 null 时只有这几个聊天预设的地址能出图
- * (比如套餐地址只能聊天)。
+ * Which API this provider uses for images and which models to offer first (per the official docs). When [presets] is not null, only those chat presets' endpoints can generate images
+ * (e.g. a plan endpoint can only chat).
  */
 data class ImageLine(val protocol: ImageProtocol, val models: List<String>, val presets: List<String>? = null)
 
 /**
- * 一家服务商:名字、能做什么、每样怎么接。界面的「服务商」只认这张表:一家一行,写清这把 Key 能用来做什么;
- * 各用途(出图、视频、听、说、实时、搜索)只列表里写明能做这件事的服务商,不再按接口类型猜。
+ * A provider: name, what it can do, how each is connected. The "Providers" screen only trusts this table: one row per provider, stating what this key can be used for;
+ * each purpose (image, video, listen, speak, realtime, search) only lists providers that state they can do it, no longer guessing by API type.
  *
- * 数据不搬家:聊天服务商仍存在 [ProviderStore],语音账号在语音目录,搜索密钥在搜索设置;这里只把它们认成同一家。
- * - [presets]:这家的聊天预设(ProviderPresets 的 label);已添加的服务商按地址认出预设,再认出是哪一家。
- * - [voice]:这家的语音账号([VoiceVendors] 的 id)。语音账号和聊天是不是同一把 Key 看 [VoiceVendor.chatAccounts]。
- * - [image]、[video]:出图、视频的接口;视频是 [VideoBackends] 的 id。
- * - [search]:网页搜索服务。
- * - [separate]:要另开账号、单独填一次的那几样(比如火山的语音要 App ID 和 Token)。
- * - [keyUrl]:申请 Key 的页面。
+ * Data does not move: chat providers still live in [ProviderStore], voice accounts in the voice catalog, search keys in search settings; this only recognises them as the same provider.
+ * - [presets]: this provider's chat presets (ProviderPresets labels); an added provider is recognised by base URL to a preset, then to a provider.
+ * - [voice]: this provider's voice account ([VoiceVendors] id). Whether the voice account and chat share the same key: see [VoiceVendor.chatAccounts].
+ * - [image], [video]: image and video APIs; video is a [VideoBackends] id.
+ * - [search]: web search service.
+ * - [separate]: the ones needing a separate account and their own entry (e.g. Volcengine voice needs an App ID and Token).
+ * - [keyUrl]: the page to apply for a key.
  */
 data class Vendor(
     val id: String,
@@ -39,12 +39,12 @@ data class Vendor(
 ) {
     val voiceVendor: VoiceVendor? get() = voice?.let(VoiceVendors::byId)
 
-    /** 这个已添加的服务商能不能照 [image] 出图:套餐地址等不在 [ImageLine.presets] 里的不行。 */
+    /** Whether this added provider can generate images per [image]: plan endpoints etc. not in [ImageLine.presets] cannot. */
     fun imageFor(p: Provider): ImageLine? = image?.takeIf { line ->
         line.presets == null || ProviderPresets.forBaseUrl(p.baseUrl)?.label in line.presets
     }
 
-    /** 这家能做的事,按 [Ability] 的顺序。语音按语音账号里内置的模型算(有听的才算能听)。 */
+    /** What this provider can do, in [Ability] order. Voice is computed from the models built into the voice account (only with listen does it count as able to listen). */
     val abilities: List<Ability> by lazy {
         val v = voiceVendor?.preview.orEmpty()
         buildList {
@@ -60,7 +60,7 @@ data class Vendor(
 
     fun can(a: Ability) = a in abilities
 
-    /** 这一样和聊天用的是同一把 Key(加了聊天服务商就能用,不用再填)。没有聊天的一家,各样都算单独接。 */
+    /** Whether this shares the same key as chat (adding the chat provider is enough, no extra entry). A provider without chat counts every purpose as separate. */
     fun sharesKey(a: Ability): Boolean = presets.isNotEmpty() && a !in separate && when (a) {
         Ability.Listen, Ability.Speak, Ability.Realtime -> voiceVendor?.chatAccounts?.isNotEmpty() == true
         else -> true
@@ -79,30 +79,30 @@ object Vendors {
     val all: List<Vendor> = listOf(
         Vendor("deepseek", "DeepSeek", presets = listOf("DeepSeek"), search = WebSearchProvider.DeepSeek,
             keyUrl = "https://platform.deepseek.com/api_keys"),
-        Vendor("bailian", "通义千问 · 阿里云百炼", presets = listOf("通义千问", "阿里云百炼 Token Plan"), voice = "bailian",
-            image = ImageLine(ImageProtocol.DashScope, listOf("wan2.7-image", "wan2.7-image-pro", "qwen-image-2.0", "qwen-image-2.0-pro"), listOf("通义千问")),
+        Vendor("bailian", "Qwen · Alibaba Cloud Bailian", presets = listOf("Qwen", "Alibaba Cloud Bailian Token Plan"), voice = "bailian",
+            image = ImageLine(ImageProtocol.DashScope, listOf("wan2.7-image", "wan2.7-image-pro", "qwen-image-2.0", "qwen-image-2.0-pro"), listOf("Qwen")),
             video = listOf(DASHSCOPE_WAN),
             keyUrl = "https://bailian.console.aliyun.com/?tab=model#/api-key"),
-        Vendor("ark", "火山方舟", presets = listOf("火山方舟", "火山方舟 Coding Plan", "火山方舟 Agent Plan"), voice = "volc",
-            image = ImageLine(ImageProtocol.Seedream, listOf("doubao-seedream-5-5-261028"), listOf("火山方舟")),
+        Vendor("ark", "Volcengine Ark", presets = listOf("Volcengine Ark", "Volcengine Ark Coding Plan", "Volcengine Ark Agent Plan"), voice = "volc",
+            image = ImageLine(ImageProtocol.Seedream, listOf("doubao-seedream-5-5-261028"), listOf("Volcengine Ark")),
             video = listOf(ARK_SEEDANCE), separate = setOf(Ability.Listen, Ability.Speak, Ability.Realtime),
             keyUrl = "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey"),
-        Vendor("zhipu", "智谱", presets = listOf("智谱", "智谱 Coding Plan"), voice = "zhipu",
-            image = ImageLine(ImageProtocol.Zhipu, listOf("glm-image", "cogview-4-250304", "cogview-3-flash"), listOf("智谱")),
+        Vendor("zhipu", "Zhipu", presets = listOf("Zhipu", "Zhipu Coding Plan"), voice = "zhipu",
+            image = ImageLine(ImageProtocol.Zhipu, listOf("glm-image", "cogview-4-250304", "cogview-3-flash"), listOf("Zhipu")),
             video = listOf(ZHIPU_COGVIDEO),
             keyUrl = "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys"),
         Vendor("kimi", "Kimi", presets = listOf("Kimi"), keyUrl = "https://platform.moonshot.cn/console/api-keys"),
-        Vendor("siliconflow", "硅基流动", presets = listOf("硅基流动"), voice = "siliconflow",
+        Vendor("siliconflow", "SiliconFlow", presets = listOf("SiliconFlow"), voice = "siliconflow",
             image = ImageLine(ImageProtocol.SiliconFlow, listOf("Qwen/Qwen-Image", "Kwai-Kolors/Kolors", "Qwen/Qwen-Image-Edit-2509")),
             video = listOf(SILICONFLOW_VIDEO),
             keyUrl = "https://cloud.siliconflow.cn/account/ak"),
         Vendor("minimax", "MiniMax", presets = listOf("MiniMax"), voice = "minimax",
             image = ImageLine(ImageProtocol.MiniMax, listOf("image-01")), video = listOf(MINIMAX_HAILUO),
             keyUrl = "https://platform.minimaxi.com/user-center/basic-information/interface-key"),
-        Vendor("stepfun", "阶跃星辰", presets = listOf("阶跃星辰"), keyUrl = "https://platform.stepfun.com/interface-key"),
-        Vendor("hunyuan", "腾讯混元 · 腾讯云", presets = listOf("腾讯混元"), voice = "tencent",
+        Vendor("stepfun", "StepFun", presets = listOf("StepFun"), keyUrl = "https://platform.stepfun.com/interface-key"),
+        Vendor("hunyuan", "Tencent Hunyuan · Tencent Cloud", presets = listOf("Tencent Hunyuan"), voice = "tencent",
             separate = setOf(Ability.Listen, Ability.Speak, Ability.Realtime)),
-        Vendor("qianfan", "百度千帆", presets = listOf("百度千帆"), keyUrl = "https://console.bce.baidu.com/iam/#/iam/apikey/list"),
+        Vendor("qianfan", "Baidu Qianfan", presets = listOf("Baidu Qianfan"), keyUrl = "https://console.bce.baidu.com/iam/#/iam/apikey/list"),
         Vendor("openai", "OpenAI", presets = listOf("OpenAI"), voice = "openai",
             image = ImageLine(ImageProtocol.OpenAiImages, listOf("gpt-image-1", "gpt-image-1-mini")),
             video = listOf(OPENAI_VIDEOS), keyUrl = "https://platform.openai.com/api-keys"),
@@ -114,18 +114,36 @@ object Vendors {
         Vendor("mistral", "Mistral", presets = listOf("Mistral"), keyUrl = "https://console.mistral.ai/api-keys"),
         Vendor("groq", "Groq", presets = listOf("Groq"), voice = "groq", keyUrl = "https://console.groq.com/keys"),
         Vendor("openrouter", "OpenRouter", presets = listOf("OpenRouter"), keyUrl = "https://openrouter.ai/settings/keys"),
-        Vendor("opencode", "OpenCode Go", presets = listOf("OpenCode Go")),
+        Vendor("orcarouter", "OrcaRouter", presets = listOf("OrcaRouter"), keyUrl = "https://www.orcarouter.ai/console/token"),
+        Vendor("vercel", "Vercel AI Gateway", presets = listOf("Vercel AI Gateway"), keyUrl = "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys"),
+        Vendor("tokenharbor", "Token Harbor", presets = listOf("Token Harbor"), keyUrl = "https://tokenharbor.ai/dashboard/api-keys"),
+        Vendor("opencode", "OpenCode", presets = listOf("OpenCode Go", "OpenCode Zen"), keyUrl = "https://opencode.ai/auth"),
+        Vendor("cerebras", "Cerebras", presets = listOf("Cerebras"), keyUrl = "https://cloud.cerebras.ai/?tab=api-keys"),
+        Vendor("together", "Together AI", presets = listOf("Together AI"), keyUrl = "https://api.together.ai/settings/api-keys"),
+        Vendor("fireworks", "Fireworks AI", presets = listOf("Fireworks AI"), keyUrl = "https://fireworks.ai/account/api-keys"),
+        Vendor("deepinfra", "DeepInfra", presets = listOf("DeepInfra"), keyUrl = "https://deepinfra.com/dash/api_keys"),
+        Vendor("nebius", "Nebius Token Factory", presets = listOf("Nebius Token Factory"), keyUrl = "https://tokenfactory.nebius.com/project/api-keys"),
+        Vendor("sambanova", "SambaNova", presets = listOf("SambaNova"), keyUrl = "https://cloud.sambanova.ai/apis"),
+        Vendor("cohere", "Cohere", presets = listOf("Cohere"), keyUrl = "https://dashboard.cohere.com/api-keys"),
+        Vendor("hyperbolic", "Hyperbolic", presets = listOf("Hyperbolic"), keyUrl = "https://app.hyperbolic.xyz/settings"),
+        Vendor("chutes", "Chutes", presets = listOf("Chutes"), keyUrl = "https://chutes.ai/account/access/"),
+        Vendor("requesty", "Requesty", presets = listOf("Requesty"), keyUrl = "https://app.requesty.ai/api-keys"),
+        Vendor("nvidia", "NVIDIA NIM", presets = listOf("NVIDIA NIM"), keyUrl = "https://build.nvidia.com/settings/api-keys"),
+        Vendor("zai", "Z.ai", presets = listOf("Z.ai"), keyUrl = "https://z.ai/manage-apikey/apikey-list"),
+        Vendor("moonshot", "Moonshot AI", presets = listOf("Moonshot AI"), keyUrl = "https://platform.moonshot.ai/console/api-keys"),
+        Vendor("minimax-intl", "MiniMax International", presets = listOf("MiniMax International"), keyUrl = "https://platform.minimax.io/user-center/basic-information/interface-key"),
+        Vendor("baseten", "Baseten", presets = listOf("Baseten"), keyUrl = "https://app.baseten.co/settings/api_keys"),
         Vendor("cloudflare", "Cloudflare Workers AI", presets = listOf("Cloudflare Workers AI")),
         Vendor("mimo", VoiceVendors.byId("mimo")?.name ?: "MiMo", voice = "mimo"),
         Vendor("xfyun", VoiceVendors.byId("xfyun")?.name ?: "xfyun", voice = "xfyun"),
         Vendor("azure", VoiceVendors.byId("azure")?.name ?: "Azure", voice = "azure"),
         Vendor("elevenlabs", "ElevenLabs", voice = "elevenlabs"),
         Vendor("deepgram", "Deepgram", voice = "deepgram"),
-        Vendor("kling", "可灵", video = listOf(KLING), keyUrl = "https://app.klingai.com/global/dev/api-key"),
+        Vendor("kling", "Kling", video = listOf(KLING), keyUrl = "https://app.klingai.com/global/dev/api-key"),
         Vendor("you", "You.com", search = WebSearchProvider.You, keyUrl = "https://you.com/platform"),
         Vendor("exa", "Exa", search = WebSearchProvider.Exa, keyUrl = "https://dashboard.exa.ai/api-keys"),
         Vendor("jina", "Jina", search = WebSearchProvider.Jina, keyUrl = "https://jina.ai/api-dashboard"),
-        Vendor("ollama-cloud", "Ollama 网页搜索", search = WebSearchProvider.Ollama, keyUrl = "https://ollama.com/settings/keys"),
+        Vendor("ollama-cloud", "Ollama Web Search", search = WebSearchProvider.Ollama, keyUrl = "https://ollama.com/settings/keys"),
     )
 
     fun byId(id: String?): Vendor? = all.firstOrNull { it.id == id }
@@ -136,9 +154,9 @@ object Vendors {
 
     fun bySearch(p: WebSearchProvider?): Vendor? = all.firstOrNull { it.search != null && it.search == p }
 
-    /** 已添加的聊天服务商是哪一家:按地址认出预设。自定义地址(中转、自建)认不出,为 null。 */
+    /** Which chat provider has been added: recognize the preset by URL. Custom URLs (relay, self-hosted) can't be recognized, null. */
     fun of(provider: Provider): Vendor? = byPreset(ProviderPresets.forBaseUrl(provider.baseUrl)?.label)
 
-    /** 能做 [a] 的服务商。 */
+    /** Providers that can do [a]. */
     fun offering(a: Ability): List<Vendor> = all.filter { it.can(a) }
 }

@@ -24,7 +24,7 @@
     <string name="about_follow">تابِع على X</string>
     <string name="about_repo">الشيفرة المصدرية</string>
     <string name="about_guide">الدليل</string>
-    <string name="about_data_note">ليس لدى Mika خوادم خاصة؛ ما ترسله يذهب فقط إلى مزوّد النموذج الذي اخترته</string>
+    <string name="about_data_note">ليس لدى Claire خوادم خاصة؛ ما ترسله يذهب فقط إلى مزوّد النموذج الذي اخترته</string>
     <string name="about_license_link">ترخيص Apache-2.0</string>
     <string name="about_author">من إعداد Kilv · © 2026</string>
     <string name="about_license_title">ترخيص Apache-2.0</string>
@@ -97,11 +97,11 @@
     <string name="about_mirrors_testing">جارٍ الاختبار…</string>
     <string name="about_mirrors_test_ok">تعمل للتحقق من التحديثات.</string>
     <string name="about_mirrors_test_fail">لا يمكن استخدام هذه المرآة للتحقق من التحديثات. قد يعمل التنزيل.</string>
-    <string name="licenses_gpl_source_offer">يُوزَّع PRoot ‏(GPL-2.0-or-later) و talloc ‏(LGPL-3.0-or-later) ضمن حزمة Mika كبرنامجين مستقلين، ولا يرتبط Mika بهما. شيفرتهما المصدرية الكاملة وتصحيحات Mika وسكربتات البناء موجودة في صفحة إصدارات Mika لكل إصدار باسم mika-&lt;الإصدار&gt;-gpl-sources.tar.gz. ويحتوي المجلد tools/sandbox/ في المستودع أيضًا على عناوين المصادر وقيم التحقق والتصحيحات وسكربتات البناء، فيمكنك إعادة بنائهما بنفسك.</string>
-    <string name="licenses_runtime_note">النظام الذي يشغّل Python و Node وغيرها يُوزَّع ضمن حزمة Mika، وهو مأخوذ من Alpine Linux %1$s؛ وتُدرج حزمه وتراخيصها أدناه واحدة واحدة. وشيفرة حزم GPL و LGPL و MPL (وصفات بناء Alpine والمصادر الأصلية) موجودة أيضًا في mika-&lt;الإصدار&gt;-gpl-sources.tar.gz.</string>
+    <string name="licenses_gpl_source_offer">يُوزَّع PRoot ‏(GPL-2.0-or-later) و talloc ‏(LGPL-3.0-or-later) ضمن حزمة Claire كبرنامجين مستقلين، ولا يرتبط Claire بهما. شيفرتهما المصدرية الكاملة وتصحيحات Claire وسكربتات البناء موجودة في صفحة إصدارات Claire لكل إصدار باسم mika-&lt;الإصدار&gt;-gpl-sources.tar.gz. ويحتوي المجلد tools/sandbox/ في المستودع أيضًا على عناوين المصادر وقيم التحقق والتصحيحات وسكربتات البناء، فيمكنك إعادة بنائهما بنفسك.</string>
+    <string name="licenses_runtime_note">النظام الذي يشغّل Python و Node وغيرها يُوزَّع ضمن حزمة Claire، وهو مأخوذ من Alpine Linux %1$s؛ وتُدرج حزمه وتراخيصها أدناه واحدة واحدة. وشيفرة حزم GPL و LGPL و MPL (وصفات بناء Alpine والمصادر الأصلية) موجودة أيضًا في mika-&lt;الإصدار&gt;-gpl-sources.tar.gz.</string>
     <string name="licenses_alpine_license">ترخيص كل حزمة الخاص بها</string>
     <string name="licenses_note_version">الإصدار %1$s. %2$s</string>
-    <string name="licenses_note_mika">Mika نفسه، بما في ذلك مشغّل بيئة التشغيل وأمر mika وسكربتات المهارات. النص الكامل للترخيص في أعلى هذه الصفحة.</string>
+    <string name="licenses_note_mika">Claire نفسه، بما في ذلك مشغّل بيئة التشغيل وأمر mika وسكربتات المهارات. النص الكامل للترخيص في أعلى هذه الصفحة.</string>
     <string name="licenses_note_proot">البيئة التي تشغّل Python و Node وغيرها، الإصدار %1$s، مع تصحيح واحد (تنتهي كل العمليات الفرعية عند خروج PRoot). %2$s</string>
     <string name="licenses_note_talloc">الإصدار %1$s، دون تعديل، مربوط ربطًا ثابتًا في برنامج PRoot. يمكن إعادة ربطه بالمصادر والسكربتات في tools/sandbox/.</string>
     <string name="licenses_note_commons_compress">يفك حزمة بيئة التشغيل المضمّنة عند أول تشغيل. %1$s</string>

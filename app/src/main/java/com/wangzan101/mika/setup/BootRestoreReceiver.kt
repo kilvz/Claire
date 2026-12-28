@@ -20,7 +20,7 @@ class BootRestoreReceiver : BootRestoreHandler() {
         // Timezone changed: local-time schedules that follow the device timezone are immediately recomputed for the new timezone (the alarms are re-armed internally); those explicitly pinned to another timezone are left alone
         if (intent.action == Intent.ACTION_TIMEZONE_CHANGED) TriggerRuntime.syncTimeZone(context)
         //After booting or updating, re-monitor if the LAN type computer connection is open (USB type does not restart: after changing the boot number, it has been turned off here, and the last connection information is also cleared)
-        //Does not automatically pull up when the connection crashes (the interface will be replenished when the user opens Mika)
+        //Does not automatically pull up when the connection crashes (the interface will be replenished when the user opens Claire)
         if (restart && !com.wangzan101.mika.diag.CrashGuard.crashLoop) (context.applicationContext as com.wangzan101.mika.MikaApp).mcp.ensureRunning()
         //The AI phone has been set up before: pull up the call while it is running, and after the built-in assistant restores the connection, it will automatically redo the step that was lost after powering on.
         //The boot number will not be changed when updating: the settings already set for this boot must also be pulled up.

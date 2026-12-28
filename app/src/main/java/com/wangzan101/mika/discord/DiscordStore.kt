@@ -41,7 +41,7 @@ private data class DiscordState(
     fun with(ledger: ChannelLedger) = copy(pending = ledger.pending, acknowledgedMessages = ledger.acknowledged)
 }
 
-/** Discord 账号(加密)和收件箱记录(待处理 + 已确认的消息 id)。 */
+/** Discord account (encrypted) and inbox records (pending + acknowledged message ids). */
 class DiscordStore internal constructor(
     private val dir: File,
     private val cipher: KeyCipher,
@@ -56,7 +56,7 @@ class DiscordStore internal constructor(
 
     private var state = readState()
 
-    /** 群里 @Mika 的开关;主人是绑定的那个用户。 */
+    /** Switch for @Claire in groups; the owner is the bound user. */
     val groups = ChannelGroups(File(dir, "group_policy.json")) { _account.value?.ownerUserId }
 
     @Synchronized fun current(): DiscordAccount? = _account.value
@@ -81,7 +81,7 @@ class DiscordStore internal constructor(
         return acc.ownerUserId == userId && acc.dmChannelId == channelId
     }
 
-    /** 已绑定、打开着,且是主人的私信对话,或群聊开关还让收的群里那一方。 */
+    /** Bound, enabled, and either the owner's DM conversation or a group peer still allowed by the group switch. */
     @Synchronized fun accepts(peer: ChannelPeer): Boolean {
         val acc = _account.value ?: return false
         if (!acc.enabled || peer.channelId != DiscordChannel.ID) return false
@@ -92,7 +92,7 @@ class DiscordStore internal constructor(
         }
     }
 
-    /** 只有已绑定的主人在自己的私信对话里才行，群里的消息不算。 */
+    /** Only the bound owner in their own DM conversation; group messages don't count. */
     @Synchronized fun canUnlock(peer: ChannelPeer?): Boolean {
         if (peer == null || peer.group != null || !accepts(peer)) return false
         return isOwner(peer.peerId, peer.threadId)
@@ -106,7 +106,7 @@ class DiscordStore internal constructor(
 
     @Synchronized fun lastSource(peer: ChannelPeer): String? = state.recentSources[peerKey(peer)]
 
-    /** 同一消息只入站一次;这一方现在不收、或这条已经记过时不记,返回 false。 */
+    /** Each message is journaled only once; returns false if this peer isn't accepted now or the message was already recorded. */
     @Synchronized fun journal(entry: PendingChannelMessage): Boolean {
         if (!accepts(entry.peer) || hasMessage(entry.messageId)) return false
         val dmCursor = if (entry.peer.group == null) latestMessageId(state.dmHistoryCursor, entry.messageId) else state.dmHistoryCursor
@@ -116,7 +116,7 @@ class DiscordStore internal constructor(
 
     @Synchronized fun pending(): List<PendingChannelMessage> = state.pending
 
-    /** 主人私信里已落盘的最大消息编号,频道消息不会推进私信补收。 */
+    /** Largest persisted message id in the owner's DM; channel messages don't advance DM catch-up. */
     @Synchronized fun catchUpCursor(): String? = state.dmHistoryCursor
 
     @Synchronized fun acknowledge(messageId: String, privateMessage: Boolean = false) {
@@ -141,7 +141,7 @@ class DiscordStore internal constructor(
         val lastDm = _account.value?.let { saved.recentSources["${it.ownerUserId}:${it.dmChannelId}"] }
             ?.takeIf { it in saved.acknowledgedMessages }
         val privateIds = saved.pending.filter { it.peer.group == null }.map { it.messageId } + listOfNotNull(lastDm)
-        // 较旧的确认记录没有来源;找不到已落盘的私信时,保留旧的补收起点,避免重放任务。
+        // Older acknowledgements have no source; when no persisted DM is found, keep the old catch-up cursor to avoid replaying tasks.
         saved.copy(dmHistoryCursor = privateIds.maxWithOrNull(MESSAGE_ORDER)
             ?: (saved.acknowledgedMessages + saved.pending.map { it.messageId }).maxWithOrNull(MESSAGE_ORDER))
     }.getOrElse { DiscordState() }

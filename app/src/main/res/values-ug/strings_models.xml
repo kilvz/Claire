@@ -318,4 +318,13 @@
     <string name="image_none_connected">ئۇلانغان مۇلازىمەت تەمىنلىگۈچىلەر ئىچىدە رەسىم چىقىرالايدىغىنى تېخى يوق.</string>
     <string name="video_none_connected">ئۇلانغان مۇلازىمەت تەمىنلىگۈچىلەر ئىچىدە سىن ھاسىل قىلالايدىغىنى تېخى يوق.</string>
     <string name="media_add_provider_sub">مۇندەرىجىنى ئاچىدۇ، «%1$s» بويىچە سۈزۈلگەن</string>
+    <string name="signin_row_opencode">OpenCode Go مۇشتەرىلىكىنى ئىشلىتىش</string>
+    <string name="account_manage_opencode">OpenCode Console نى ئېچىش</string>
+    <string name="account_signed_in_note_opencode">سىزنىڭ OpenCode Go ئابۇنىتلىقىڭىز ئىشلىتىلىۋاتىدۇ. ئىشلىتىش مىقدارى بۇ ھېساباتتىكى باشقا خېرىدارلار بىلەن ئورتاق. كىرىش ئۇچۇرلىرى بۇ تېلېفوندا شىفىرلانغان ھالدا ساقلىنىدۇ.</string>
+    <string name="account_signed_out_note_opencode">بۇ تېلېفوندا چىقىپ كەتتىڭىز. OpenCode Console دا بۇ ئۈسكۈنىنى ئۆچۈرەلەيسىز. مودېل تاللاشلىرى ساقلىنىدۇ.</string>
+    <string name="signin_opencode_body">OpenCode Go ئابۇنىتلىقىڭىز بىلەن Claire دا OpenCode Go مودېللىرىنى ئىشلىتىڭ. كىرىش OpenCode نىڭ بېتىدە بولىدۇ؛ تەلەپلەر بىۋاسىتە OpenCode نىڭ چىقىرىش دەرۋازىسىغا يۆتكىلىدۇ.</string>
+    <string name="signin_opencode_code_body">OpenCode جەزملەش بېتى ئېچىلدى. ئۇ يەردىكى كودنىڭ تۆۋەندىكى بىلەن ماس كېلىشىنى تەكشۈرۈپ، ئاندىن جەزملەڭ.</string>
+    <string name="signin_opencode_note">بۇ OpenCode نىڭ ئاممىۋى بۇيرۇق قۇرى كىرىشىنى ئىشلىتىدۇ. كىرىش ئۇچۇرلىرى پەقەت بۇ تېلېفوندا شىفىرلانغان ھالدا ساقلىنىدۇ ۋە ھېچقاچان خاتىرىلەرگە يېزىلمايدۇ.</string>
+    <string name="signin_opencode_starting">OpenCode جەزملەش بېتى ئېچىلىۋاتىدۇ…</string>
+    <string name="signin_opencode_title">OpenCode Go بىلەن كىرىش</string>
 </resources>

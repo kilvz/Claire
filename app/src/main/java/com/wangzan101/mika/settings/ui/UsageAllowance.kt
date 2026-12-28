@@ -26,14 +26,14 @@ import kotlinx.coroutines.withContext
 
 private val allowanceClient by lazy { ProviderAllowanceClient(ProviderStore.modelHttp) }
 
-/** 一家服务商一次余额查询的状态:从加载中到有值(或查不到为 null)。 */
+/** State of one balance query for a provider: from loading to a value (or null if unavailable). */
 internal class AllowanceQuery internal constructor(source: AllowanceSource?) {
     var value: ProviderAllowance? by mutableStateOf(null)
     var loading: Boolean by mutableStateOf(source != null)
 }
 
 /**
- * 挂在组合上查一遍这家服务商的额度:打开所在界面才跑,Key 版本([revision])变了作废重来;列表和密钥可能已更新、界面还没来得及重组时,结果经 [ProviderStore.matchesAllowanceConnection]
+ * Hooks into composition to query this provider's allowance once: it only runs when the screen is opened, and is discarded and restarted when the key revision ([revision]) changes; when the list and key may already be updated but the UI has not yet recomposed, the result is checked via [ProviderStore.matchesAllowanceConnection]
  * With no query source ([source] is null) it does not run and loading stays false.
  */
 @Composable
@@ -48,10 +48,10 @@ internal fun rememberAllowanceQuery(
                     store.allowanceKey(provider, revision)?.takeIf { it.isNotBlank() }?.let { allowanceClient.query(source, it) }
                 }
             } catch (error: ModelError) {
-                MikaLog.w("MikaAllowance", "查询服务商额度失败（${source.name}，${error.javaClass.simpleName}）")
+                MikaLog.w("MikaAllowance", "Failed to query provider allowance (${source.name}, ${error.javaClass.simpleName})")
                 null
             } catch (_: IllegalArgumentException) {
-                MikaLog.w("MikaAllowance", "服务商额度请求无效（${source.name}）")
+                MikaLog.w("MikaAllowance", "Invalid provider allowance request (${source.name})")
                 null
             }
             // The list and key revision may already be updated, but the UI has not had time to recompose.

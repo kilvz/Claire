@@ -49,7 +49,7 @@ class WechatRuntime(
     override fun saveEnabled(enabled: Boolean) = store.setEnabled(enabled)
     override fun ownerPeer() = store.account()?.let { ChannelPeer(WechatChannel.ID, it.ownerId, "") }
     override fun clearBinding() = store.clear()
-    /** 微信要有主人最近一条消息留下的 context token 才能主动发。 */
+    /** WeChat needs the context token left by the owner's most recent message in order to send proactively. */
     override fun ownerDeliveryPeer() = store.boundOwnerPeer()
 
     override suspend fun runSession(connected: () -> Unit) {

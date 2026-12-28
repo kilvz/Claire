@@ -108,8 +108,8 @@ internal class RunTeardown(
     /**
      * Called after the result has been handed to the user (without slowing that down or changing the delivered answer): the answer is
      * judged against the user's request ([OutcomeJudge], light model preferred) and recorded in the run record and this turn of the conversation; only runs that succeeded ([LearnGate]) record a route, and the replayed route is marked successful.
-     * 放弃、失败、取消的直接返回 null。普通任务没动过手(见 [AgentLoop.handsOn])时也跳过。
-     * 判不成是 [RunOutcome.Unknown]。
+     * Abandoned, failed or cancelled runs return null directly. Ordinary tasks that never got hands-on (see [AgentLoop.handsOn]) are skipped too.
+     * If it can't be judged, it's [RunOutcome.Unknown].
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? {
         val k = kit() ?: return null
@@ -147,7 +147,7 @@ internal class RunTeardown(
             screenMaps = memoryRuntime.screenMaps(),
             routes = routeStore,
             ids = { UUID.randomUUID().toString() },
-            // 等手上没有在跑的任务再学:任务名单一变就看一眼(排队的不算,和 hasActiveRuns 同一个口径)
+            // Wait until no task is running before learning: look again whenever the task list changes (queued ones don't count, same rule as hasActiveRuns)
             yieldToForeground = { service.taskState.runs.first { !service.hasActiveRuns() } },
         )
         val notes = learning.learn(RunAftermath(
@@ -173,7 +173,7 @@ internal class RunTeardown(
      */
     private suspend fun rememberTask() {
         val runId = state._runId.value ?: return
-        // 这一轮开跑时定下的开关要开着:不是主人在说话的那一轮(TaskRun.guest)开跑时就关了,不进主人的任务摘要
+        // The switch decided when this run started must be on: a turn where the owner isn't speaking (TaskRun.guest) has it off from the start, so it stays out of the owner's task summary
         if (kit()?.switches?.taskMemoryEnabled == false) return
         val events = withContext(Dispatchers.IO) { runCatching { kit()?.runRecords?.events(runId) }.getOrNull() } ?: return
         val labels = ToolLabels()

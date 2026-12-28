@@ -3,17 +3,17 @@ package com.wangzan101.mika.core.tool
 
 /**
  * What open_link may open. Checked once by the dispatcher before execution and again by the shell service before it starts.
- * 设置页认任何 `android.settings.*` 动作(安卓公开的设置页动作都在这个前缀下;这台手机没有的页面打开时报 link_unresolved),
- * 可带 `package:<包名>` 指定是哪个 App 的页面(应用详情页必须带)。打开 Mika 自己的应用详情等页面由确认关卡按「作用在 Mika 自己身上」拦。
- * 链接拒绝文件与脚本类协议,网页链接必须指定 App(否则会落到浏览器里)。
+ * Settings pages accept any `android.settings.*` action (Android's public settings page actions all live under this prefix; opening a page this phone doesn't have reports link_unresolved),
+ * May carry `package:<package name>` to specify which app's page it is (required for the app details page). Opening Claire's own app details and similar pages is blocked by the confirmation gate as "acting on Claire itself".
+ * Links reject file and script schemes; web links must specify an app (otherwise they fall into the browser).
  */
 object LinkPolicy {
     const val APP_DETAILS = "android.settings.APPLICATION_DETAILS_SETTINGS"
 
-    /** 设置页动作的形状。 */
+    /** Shape of a settings page action. */
     private val SETTINGS_ACTION = Regex("^android\\.settings\\.[A-Z0-9_]+$")
 
-    /** 常用的设置页动作(写进工具说明当例子;能打开的不止这些,见 [SETTINGS_ACTION])。 */
+    /** Common settings page actions (written into the tool description as examples; more can be opened, see [SETTINGS_ACTION]). */
     val SETTINGS_ACTIONS: Set<String> = setOf(
         "android.settings.SETTINGS", "android.settings.WIFI_SETTINGS", "android.settings.BLUETOOTH_SETTINGS",
         "android.settings.DISPLAY_SETTINGS", "android.settings.SOUND_SETTINGS", "android.settings.BATTERY_SAVER_SETTINGS",

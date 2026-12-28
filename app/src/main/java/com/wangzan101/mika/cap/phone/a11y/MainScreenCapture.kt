@@ -19,7 +19,7 @@ import java.io.ByteArrayOutputStream
 /**
  * Captures the screen the user is currently looking at on the main display, along with the foreground app and the text on screen (see [UserScreenText]: read the accessibility tree first, and recognize text from the image when that is not enough).
  * When the screen has a screenshot-blocked window (the screenshot fails, or comes out almost entirely black while an app window is present), no image is kept; only which app it was and that it could not be captured is recorded.
- * Mika 自己的浮层要不要先藏起来由调用方定(见 [OverlayHost.conceal]);读树时浮层、输入法本来就不算。
+ * Whether Claire's own overlay should be hidden first is up to the caller (see [OverlayHost.conceal]); when reading the tree, overlays and the IME are not counted anyway.
  */
 internal object MainScreenCapture {
     private const val TAG = "MikaScreenCapture"
@@ -35,8 +35,8 @@ internal object MainScreenCapture {
     }
 
     /**
-     * 只查看窗口根的归属,不遍历文本。[strict](「应用访问」里禁用了 App)时有认不出归属的窗口就拒绝分享;
-     * 没禁用任何 App 时认不出的窗口(游戏、过场、弹窗)不碍事,只带认得出的。
+     * Only looks at the ownership of window roots, without traversing text. With [strict] (an app is disabled in "App access"), refuse to share if any window's ownership can't be recognized;
+     * when no app is disabled, unrecognized windows (games, transitions, popups) don't matter; only include the recognizable ones.
      */
     fun sourcePackages(service: ScreenAccessibility, strict: Boolean): Set<String>? {
         val windows = service.windowsOn(Display.DEFAULT_DISPLAY).filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }

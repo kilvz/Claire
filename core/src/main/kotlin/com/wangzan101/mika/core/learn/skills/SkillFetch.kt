@@ -17,7 +17,7 @@ import java.util.zip.ZipInputStream
  *Turn various sources into a file tree ([SkillTree]) and hand it over to [SkillDiscovery]:
  *GitHub(`owner/repo`, `owner/repo@tag`, `github.com/o/r`, `/tree/<ref>/<path>`, `/blob/<ref>/<path>`, raw link)
  *First ask the API to get the commit, and then download the zip of the entire warehouse from codeload; any https link can identify zip (including `.skill` exported by Claude), tar.gz, and single md by content.;
- * The locally selected file and the pasted full text are directly converted into a tree. [http] (with Mika's network proxy settings) given by the network caller.
+ * The locally selected file and the pasted full text are directly converted into a tree. [http] (with Claire's network proxy settings) given by the network caller.
  */
 class SkillFetch(private val http: OkHttpClient) {
     data class Fetched(val tree: Map<String, ByteArray>, val focus: String, val origin: SkillOrigin)
@@ -73,7 +73,7 @@ class SkillFetch(private val http: OkHttpClient) {
     private fun download(url: String, limit: Long): ByteArray = get(url, null, limit)
 
     private fun get(url: String, accept: String?, limit: Long): ByteArray {
-        val req = Request.Builder().url(url).header("User-Agent", "Mika").apply { accept?.let { header("Accept", it) } }.build()
+        val req = Request.Builder().url(url).header("User-Agent", "Claire").apply { accept?.let { header("Accept", it) } }.build()
         return http.newCall(req).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
             val src = r.body?.source() ?: throw IOException("empty response")

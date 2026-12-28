@@ -69,9 +69,9 @@ class ProactiveRuntime(
     context: Context,
     private val flags: FeatureFlags,
     val allowed: NoticeAllowStore,
-    /** 「应用访问」此刻的样子(见 [AppGate])。 */
+    /** What "app access" looks like right now (see [AppGate]). */
     private val access: () -> AppGate,
-    /** 「应用访问」变了就发一次(收集时先给现在的):禁用之后,已经收下的一并去掉。 */
+    /** Emits once whenever "app access" changes (collection gets the current value first): after disabling, anything already collected is dropped too. */
     private val accessChanges: Flow<AppGate>,
     /** The shell command channel used by "grant via the Claire assistant"; obtained only when the user taps the button, and phone capabilities are not touched while the feature is off. */
     private val shellRunner: () -> ShellCommandRunner,
@@ -101,10 +101,10 @@ class ProactiveRuntime(
     private val policy = ProactiveLockPolicy(prefs.lastLockedAtMs)
 
     private val _enabled = MutableStateFlow(false)
-    /** 总开关(在这个版本上能用、并且开着)。判定和归纳都只看它。 */
+    /** Master switch (available in this build and turned on). Both the decision pass and learning look only at this. */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
-    /** 开着就发给模型页里选好的那一家那个模型(有轻量模型用轻量模型),不另外问;关着什么都不发。 */
+    /** When on, sends to the provider and model chosen on the model page (uses the lightweight model if there is one), without asking again; when off, sends nothing. */
     private fun consentNow(): TriageConsent? = if (_enabled.value) triageHooks.target()?.let(TriageConsent::of) else null
     /** Shared by the decision pass and learning: only one proactive background request at a time. */
     private val requests = RequestSlot()
@@ -120,7 +120,7 @@ class ProactiveRuntime(
     val triageState = triage.state
 
     private val _appsAuto = MutableStateFlow(prefs.appsAuto)
-    /** 「读取这些 App」是打开时自动选的、用户还没改过。 */
+    /** "Read these apps" was auto-selected when turned on and the user hasn't changed it yet. */
     val appsAuto: StateFlow<Boolean> = _appsAuto.asStateFlow()
     private val learn = LearnRunner(
         triageHooks,
@@ -131,7 +131,7 @@ class ProactiveRuntime(
         eligible = { pkg -> BlockedApps.learnEligible(pkg, allowed.current(), access().blocked) },
         slot = requests,
         store = TopicPoolFile(app.filesDir, PlainData.codec(TopicPoolFile.KEY_ALIAS)),
-        // 任务里一直可以问通知:原文加密存在本机,最多两天
+        // Notifications can always be queried in tasks: the raw text is stored encrypted on-device, for at most two days
         journalStore = NoticeJournalFile(app.filesDir, KeystoreKeyCipher(NoticeJournalFile.KEY_ALIAS)),
         digestStore = DigestFile(app.filesDir, PlainData.codec(DigestFile.KEY_ALIAS)),
         appLabel = { com.wangzan101.mika.task.ConfirmationNotifier.appLabel(app, it) },
@@ -158,7 +158,7 @@ class ProactiveRuntime(
         }
     }
 
-    /** 在跑(功能开着)时才有的看守:锁屏广播与状态收集。 */
+    /** The watcher that exists only while running (feature on): lock-screen broadcasts and state collection. */
     private var watching: Job? = null
     private var receiver: BroadcastReceiver? = null
     /**If the main screen of other display groups is turned off when they are awake, there is no SCREEN_OFF: See the status changes of the main screen to make up for it.*/
@@ -169,7 +169,7 @@ class ProactiveRuntime(
     /** The master switch: the entry is on the settings home page, visible and switchable in every build. */
     private fun wanted(): Boolean = flags.proactive()
 
-    /** 功能开着时,进程起来时调一次(MikaApp 只在开关开着时调)。 */
+    /** Called once when the process starts if the feature is on (MikaApp only calls it when the switch is on). */
     fun start() {
         val on = wanted()
         _enabled.value = on
@@ -178,7 +178,7 @@ class ProactiveRuntime(
     }
 
     /**
-     * 导入备份后关闭 Mika 时调([com.wangzan101.mika.MikaRestart]):停下看守并请系统解绑,开关和白名单都不动。
+     * Called when Claire is shut down after importing a backup ([com.wangzan101.mika.MikaRestart]): stops the watcher and asks the system to unbind; the switch and whitelist are left untouched.
      */
     fun pause() {
         scope.launch {
@@ -188,8 +188,8 @@ class ProactiveRuntime(
     }
 
     /**
-     * 设置页的总开关:唯一改开关的入口。打开就用模型页里选好的模型(没配模型时先开着收,不发任何东西)。
-     * 关掉时读过的都不留:通知原文、内存里没处理完的,和归纳出的话题、联系人、各级归纳一起删。
+     * The master switch on the settings page: the only entry point that changes the switch. Turning it on uses the model chosen on the model page (with no model configured, it collects while on and sends nothing).
+     * Turning it off keeps nothing that was read: notification raw text, unfinished in-memory work, and the learned topics, contacts and summaries at every level are all deleted.
      */
     fun setEnabled(on: Boolean) {
         flags.setProactive(on)
@@ -264,11 +264,11 @@ class ProactiveRuntime(
     fun triageTarget(): TriageTarget? = triageHooks.target()
 
     /**
-     * 用户在页面上勾选、取消勾选一个 App:选了的读它的通知,也从它归纳。取消时它已收的事件、存着的原文、
-     * 各级归纳里依据过它的句子一并去掉——总开关关着时也照做。改过之后名单不再自动选。
+     * The user checks or unchecks an app on the page: checked apps have their notifications read and are also summarized. On unchecking, its already-received events, stored original text,
+     * and sentences in summaries at every level that relied on it are removed too — even when the master switch is off. After editing, the list is no longer auto-picked.
      *
-     * 返回名单存下来没有。没存下来(存储满了之类)时:要加进名单的不加,存着的东西都不动;
-     * 「不读」照样生效、该删的照删(这是用户要的,不看文件写没写成),并记下来重启后补做。页面据此提示再试一次。
+     * Returns whether the list was saved. If not saved (storage full, etc.): apps to be added are not added, and stored data is left untouched;
+     * "Don't read" still takes effect and deletions still happen (that's what the user wants, regardless of whether the file was written), and it is recorded to be completed after restart. The page uses this to prompt to try again.
      */
     fun setAppReading(packageName: String, read: Boolean): Boolean {
         prefs.appsEdited = true
@@ -280,7 +280,7 @@ class ProactiveRuntime(
         return saved
     }
 
-    /** 打开主动能力时:用户从没改过名单、名单还是空的,进入自动选,先选上默认短信 App(见 [AppAutoPick])。 */
+    /** When proactive capability is enabled: if the user has never edited the list and the list is still empty, enter auto-pick and first pick the default SMS app (see [AppAutoPick]). */
     private fun preselectApps() {
         val sms = runCatching { android.provider.Telephony.Sms.getDefaultSmsPackage(app) }.getOrNull()
         val picked = AppAutoPick.onEnable(prefs.appsEdited, allowed.current(), sms) ?: return
@@ -289,14 +289,14 @@ class ProactiveRuntime(
         picked.forEach { allowed.setAllowed(it, true) }
     }
 
-    /** 名单还是自动选的时候:这条通知是消息,就把它的 App 加进名单(见 [AppAutoPick])。 */
+    /** While the list is still auto-picked: if this notification is a message, add its app to the list (see [AppAutoPick]). */
     private fun autoPick(sbn: StatusBarNotification, pkg: String) {
         if (!_appsAuto.value || pkg in allowed.current()) return
         if (AppAutoPick.adds(true, pkg, allowed.current(), NoticeMapper.isMessage(sbn))) allowed.setAllowed(pkg, true)
     }
 
     /**
-     * 任务读这两天通知用的来源(notices_read 工具)。主动能力没开:null,工具就不出现。读的时候再按那一刻的开关和选了的 App 过滤一遍(任务跑着的时候用户可能改了设置)。
+     * Source used by tasks to read the last two days of notifications (notices_read tool). If proactive capability is off: null, and the tool does not appear. When reading, filter again by the switch and selected apps at that moment (the user may have changed settings while the task is running).
      */
     fun noticeSource(): NoticeSource? {
         if (!(_enabled.value && FeatureFlags.get(app).proactive())) return null
@@ -324,7 +324,7 @@ class ProactiveRuntime(
 
     fun usageVersion(): StateFlow<Long> = triageHooks.usageVersion()
 
-    /** 理由用界面的语言写。 */
+    /** Write the reason in the UI language. */
     private fun triageLanguage(): String {
         val tag = runCatching { AppLanguage.current(app).tag }.getOrNull()
         val locale = tag?.let(java.util.Locale::forLanguageTag) ?: app.resources.configuration.locales[0]
@@ -337,7 +337,7 @@ class ProactiveRuntime(
         service = s
         connected.value = true
         if (watching == null) {
-            // 功能关着,或没在看守:不读,请系统解绑
+            // Feature is off, or not watching: don't read, ask the system to unbind
             unbind()
             return@launch
         }
@@ -409,7 +409,7 @@ class ProactiveRuntime(
                     learn.poke()
                 }
             }
-            // 在「应用访问」里禁用了的 App,它已收的记录、待判定、待归纳的一并去掉,在发的请求取消
+            // Apps disabled in "App Access": their collected records, pending triage and pending learning are all removed, and in-flight requests are cancelled
             launch { accessChanges.collect { gate -> BlockedApps.accessChanged(gate, inbox, triage, learn) } }
             // The decision pass runs only while watching; it shares the same lock state as the watch
             launch { triage.watch(lock.locked) { readLocked() } }
@@ -547,7 +547,7 @@ class ProactiveRuntime(
     }
 
     /**
-     *The listening component in the list is disabled by default (for those who have not used this function, Mika is not in the system "Notification Rights" list); it is enabled when the function is turned on for the first time.,
+     *The listening component in the list is disabled by default (for those who have not used this function, Claire is not in the system "Notification Rights" list); it is enabled when the function is turned on for the first time.,
      *It will not be deactivated afterwards (deactivation will allow the system to take back usage rights, see [setEnabled]). Shared with the notification data source of the applet [ListenerComponent]。
      */
     private fun enableComponent() = ListenerComponent.enable(app)
@@ -626,8 +626,8 @@ class ProactiveRuntime(
 }
 
 /**
- * 让模型用界面的语言写理由:中文按文字体系分,和资源目录(values-zh / values-b+zh+Hant)一致;
- * 没写文字体系时台湾、香港、澳门按繁体。其他语言不看地区(如 en-HK 仍是英文)。
+ * Make the model write reasons in the UI language: Chinese is split by script, matching the resource directories (values-zh / values-b+zh+Hant);
+ * when no script is specified, Taiwan, Hong Kong and Macau use Traditional. Other languages ignore region (e.g. en-HK is still English).
  */
 internal fun classifierLanguage(locale: java.util.Locale): String = when {
     locale.language == "zh" && (locale.script == "Hant" || (locale.script.isEmpty() && locale.country in setOf("TW", "HK", "MO"))) ->

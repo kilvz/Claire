@@ -49,7 +49,7 @@
   - Register it in `licenses/THIRD_PARTY_NOTICES.md` and on the open-source licenses page in the app.
   - The recognition library sherpa-onnx is Apache-2.0.
 - **Release channel**:
-  - Speech packs live in a dedicated Release of the `wangzan101/Mika` repository.
+  - Speech packs live in a dedicated Release of the `wangzan101/Claire` repository.
   - This Release **must not become the "latest release"**: in-app updates read `/releases/latest` (`MikaLinks.LATEST_RELEASE_API`, `UpdateProbe`). Mark it as a pre-release, or set `make_latest=false` when publishing.
 - **Storage**:
   - Store it in the app-internal directory, not in backups. Right now `BackupEngine.excludedDirs` contains only `sandbox` and `library-attachments`; the speech pack directory must be added.
@@ -85,7 +85,7 @@ The table above has been revised according to the measurements in §8 (2026-11-2
 ```json
 {
   "schema": 1,                       // manifest schema version; a mismatch is a packaging error
-  "release": "https://github.com/wangzan101/Mika/releases/download/voice-models-v1/",  // Release download prefix shared by all packs
+  "release": "https://github.com/kilvz/Claire/releases/download/voice-models-v1/",  // Release download prefix shared by all packs
   "packs": [
     {
       "id": "sensevoice-small-int8",

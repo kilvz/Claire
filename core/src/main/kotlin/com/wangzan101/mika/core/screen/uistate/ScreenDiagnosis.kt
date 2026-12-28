@@ -60,10 +60,10 @@ object ScreenDiagnosis {
     /** Web: the site does not support the built-in browser (it demands another browser or an App download). */
     const val UNSUPPORTED_BROWSER = "unsupported_browser"
 
-    // 各语言的说法都在词库里;屏上的字和词都过 UiText.fold 再比
+    // Wordings for each language live in the word bank; screen text and words both go through UiText.fold before comparison
     private val CAPTCHA = UiWords.of(UiWord.CAPTCHA)
     private val PAYMENT = UiWords.of(UiWord.PAY_NOW)
-    /** 中文、英文认「获取/发送验证码」这类说法,其余语言认「验证码」的叫法。 */
+    /** Chinese and English recognise phrases like "get/send verification code"; other languages recognise the "verification code" wording. */
     private val SMS_CODE = listOf(
         "获取验证码", "发送验证码", "短信验证码", "get code", "send code", "verification code",
     ) + UiWords.beyond(UiWord.VERIFICATION_CODE)

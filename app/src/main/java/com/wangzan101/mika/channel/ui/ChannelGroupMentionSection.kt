@@ -158,8 +158,8 @@ internal fun ChannelGroupMentionSection(
 }
 
 /**
- * 渠道页最下面的「详情」:隐私说明、私聊规则、支持的能力这类不影响怎么配的话收在这里,点开才看。
- * [capabilities] 是「能力 — 支持情况」,排成一段列表放在最后。
+ * The "Details" section at the bottom of the channel page: privacy notes, private chat rules, supported capabilities — things that don't affect configuration live here, shown only when expanded.
+ * [capabilities] is "capability — support status", laid out as a list at the end.
  */
 @Composable
 internal fun ChannelDetails(paragraphs: List<String>, capabilitiesTitle: String, capabilities: List<Pair<String, String>>) {

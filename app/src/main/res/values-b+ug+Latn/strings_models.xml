@@ -318,4 +318,13 @@
     <string name="image_none_connected">Ulan\'ghan mulazimet teminligüchiler ichide resim chiqiralaydighini tëxi yoq.</string>
     <string name="video_none_connected">Ulan\'ghan mulazimet teminligüchiler ichide sin hasil qilalaydighini tëxi yoq.</string>
     <string name="media_add_provider_sub">Munderijini achidu, «%1$s» boyiche süzülgen</string>
+    <string name="signin_row_opencode">OpenCode Go mushterilikini ishlitish</string>
+    <string name="account_manage_opencode">OpenCode Console ni échish</string>
+    <string name="account_signed_in_note_opencode">Sizning OpenCode Go abunetliqingiz ishlitiliwatidu. Ishlitish miqdari bu hésabattiki bashqa xéridarlar bilen ortaq. Kirish uchurliri bu téléfonda shifirlanghan halda saqlanidu.</string>
+    <string name="account_signed_out_note_opencode">Bu téléfonda chiqip kettiniz. OpenCode Console da bu üskünini öchüreleysiz. Model tallashliri saqlanidu.</string>
+    <string name="signin_opencode_body">OpenCode Go abunetliqingiz bilen Claire da OpenCode Go modellirini ishliting. Kirish OpenCode ning bétide bolidu; telepler biwasite OpenCode ning chiqirish derwazisigha yötkilidu.</string>
+    <string name="signin_opencode_code_body">OpenCode jezmesh béti échildi. U yerdiki kodning töwendiki bilen mas kélishini tekshürüp, andin jezmeleng.</string>
+    <string name="signin_opencode_note">Bu OpenCode ning ammiwi buyruq quri kirishini ishlitidu. Kirish uchurliri peqet bu téléfonda shifirlanghan halda saqlanidu we héchqachan xatirilerge yézilmaydu.</string>
+    <string name="signin_opencode_starting">OpenCode jezmesh béti échiliwatidu…</string>
+    <string name="signin_opencode_title">OpenCode Go bilen kirish</string>
 </resources>

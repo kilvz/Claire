@@ -68,7 +68,7 @@ object SpeechServiceMic {
     /** The system's default recognition service; null when unset or unreadable. */
     fun defaultService(context: Context): ComponentName? = try {
         Settings.Secure.getString(context.contentResolver, DEFAULT_SERVICE)?.takeIf { it.isNotBlank() }?.let(ComponentName::unflattenFromString)
-            //When Mika is the default digital assistant, it defaults to its own placeholder service: this time it actually uses another named one. If you don’t recognize it, you won’t draw a conclusion.
+            //When Claire is the default digital assistant, it defaults to its own placeholder service: this time it actually uses another named one. If you don’t recognize it, you won’t draw a conclusion.
             ?.takeIf { it.packageName != context.packageName }
     } catch (_: Exception) {
         null

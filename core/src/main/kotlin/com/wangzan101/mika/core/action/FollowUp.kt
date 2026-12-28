@@ -18,7 +18,7 @@ interface FollowUp {
 
     /**
      * An off-screen step that the tool declares must be asked about ([request] is the declaration shown to the user): ask the user on the spot and return the user's decision (ok is true when approved,
-     * 同意已记进确认关卡);问不了人为 null(这一步就不做)。[taskWide] 时卡片多给「这次任务内同类都允许」(见 [Risk.taskWide])。
+     * approval is recorded in the confirmation gate); null if the user cannot be asked (the step is then skipped). With [taskWide], the card also offers "allow all of this kind for this task" (see [Risk.taskWide]).
      */
     suspend fun approve(request: ConfirmationRequest, taskWide: Boolean = false): ToolExecution? = null
 

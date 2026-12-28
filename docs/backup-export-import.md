@@ -1,63 +1,63 @@
-# 备份与数据（设置 › 备份与数据）
+# Backup & data (Settings › Backup & data)
 
-把全部数据导出成一个普通 ZIP 文件，或从这样的文件恢复。ZIP 有意不加密：它就是一个交给新安装的普通文件。
+Export all data into a plain ZIP file, or restore from such a file. The ZIP is intentionally unencrypted: it is just a plain file you hand to a new installation.
 
-## 为什么需要备份
+## Why a backup is needed
 
-密钥类数据（API Key、自定义请求头值、账号令牌、代理密码、解锁凭据等）用 AndroidKeyStore 的密钥做 AES-GCM 加密，卸载会让这些密钥失效，所以原样拷文件到签名不同的新安装上读不出来。导出只能在旧安装还在的时候做：只有它手里的 KeyStore 密钥能解开它们。
+Key-type data (API keys, custom request header values, account tokens, proxy passwords, unlock credentials, etc.) is encrypted with AES-GCM using AndroidKeyStore keys; uninstalling invalidates those keys, so copying the files as-is to a new installation with a different signature won't be readable. Export can only be done while the old installation still exists: only the KeyStore keys it holds can decrypt them.
 
-## 安卓系统备份和换机迁移
+## Android system backup and device migration
 
-不是秘密的数据（对话、记忆和用户画像、任务摘要、主动能力的话题、联系人和归纳、通话记录、通话人设、模板和规则、技能、设置等）明文存在本机，随安卓的系统备份和换机时的设备迁移一起带到新手机（`AndroidManifest.xml` 里 `allowBackup`，规则见 `res/xml/data_extraction_rules.xml`，安卓 11 及以下用 `res/xml/backup_rules.xml`）。这些数据以前也用 KeyStore 加密，升级后第一次启动时改写成明文、删掉旧密钥（`PlainData`）。
+Non-secret data (conversations, memory and user profile, task summaries, proactive capability topics, contacts and summaries, call records, call personas, templates and rules, skills, settings, etc.) is stored in plaintext on the device and travels to the new phone with Android's system backup and device migration when switching phones (`allowBackup` in `AndroidManifest.xml`, rules in `res/xml/data_extraction_rules.xml`, and `res/xml/backup_rules.xml` for Android 11 and below). This data used to be encrypted with KeyStore too; after the upgrade, on first launch it is rewritten as plaintext and the old keys are deleted (`PlainData`).
 
-系统备份不带：上面那些密钥类数据（换机后重新填）、通知原文（加密、最多留两天）、通话录音、Linux 沙箱、离线语音包、文件库附件、WebView 数据；云备份另外不带运行记录（有大小上限），设备迁移带。要连密钥一起带走，用下面的导出。
+System backup does not include: the key-type data above (re-enter after switching phones), notification text (encrypted, kept for at most two days), call recordings, the Linux sandbox, offline voice packs, library attachments, WebView data; cloud backup additionally excludes run records (there is a size limit), while device migration includes them. To take the keys with you, use the export below.
 
-## 做了什么
+## What it does
 
-`BackupEngine` 遍历 App 的 files 目录和 SharedPreferences，用各自的 KeyStore 密钥解开每个加密文件，把明文和一份 `manifest.json`（备份格式版本 1）打进一个 ZIP。导入先校验整个 ZIP（清单、版本、条目列表、路径），再用新安装的 KeyStore 密钥把每个密钥类数据重新加密。
+`BackupEngine` walks the app's files directory and SharedPreferences, decrypts each encrypted file with its own KeyStore key, and packs the plaintext plus a `manifest.json` (backup format version 1) into a ZIP. Import first validates the whole ZIP (manifest, version, entry list, paths), then re-encrypts each key-type item with the new installation's KeyStore keys.
 
-## 备份里有什么
+## What's in the backup
 
-files 目录和 SharedPreferences 里除下面列出的目录以外的全部内容，包括：
+Everything in the files directory and SharedPreferences except the directories listed below, including:
 
-- 服务商和模型密钥、聊天、人格、技能、记忆、任务运行记录（不含截图）、主动服务数据、定时计划。
-- 小应用及其数据（导出前先把每个小应用的数据库写回磁盘）。
-- 绑定的渠道账号：微信、Telegram、Discord、Slack。
-- 连接用的凭据：电脑连 Mika MCP 服务用的 token、中转配对、MCP 服务器的凭据、网络代理和容器代理设置。
-- 设备解锁凭据（设过的话，Mika 用来解锁手机的 PIN 或密码）和项目环境变量。
-- 设置，包括联网搜索/网页读取的密钥、语音账号、通话记录和通话设置、设备目录设置和 App 语言。
+- Provider and model keys, chats, personas, skills, memory, task run records (without screenshots), proactive service data, scheduled plans.
+- Mini apps and their data (each mini app's database is flushed to disk before export).
+- Bound channel accounts: WeChat, Telegram, Discord, Slack.
+- Connection credentials: the token the computer uses to connect to the Claire MCP service, relay pairing, MCP server credentials, network proxy and container proxy settings.
+- Device unlock credentials (if set, the PIN or password Claire uses to unlock the phone) and project environment variables.
+- Settings, including web search / web reading keys, voice accounts, call records and call settings, device directory settings, and the app language.
 
-以上内容在 ZIP 里都是明文。
+All of the above is plaintext inside the ZIP.
 
-## 备份里没有什么
+## What's not in the backup
 
-- 体积大或只对这台手机有意义、有意不备份的目录（`BackupEngine.excludedDirs`；导入时新安装上的这些目录也原样保留）：
-  - `sandbox`：沙箱工作区；
-  - `library-attachments`：文件库附件；
-  - `voice-models`：离线语音包（恢复后重新下载）；
-  - `call-recordings`：通话录音；
-  - `runs/*/screens`：每次任务运行存下的截图（运行记录本身会备份）。
-- 无线调试配对（不在 files 目录里；导入后重新配对）和无障碍服务开关（到 Android 设置里重新打开）。
-- 缓存和 WebView 数据（Cookie、网站存储）：它们不在 files 目录里。
+- Directories that are large or only meaningful to this phone and are intentionally not backed up (`BackupEngine.excludedDirs`; on import, these directories on the new installation are also kept as-is):
+  - `sandbox`: sandbox workspace;
+  - `library-attachments`: library attachments;
+  - `voice-models`: offline voice packs (download again after restore);
+  - `call-recordings`: call recordings;
+  - `runs/*/screens`: screenshots saved for each task run (the run records themselves are backed up).
+- Wireless debugging pairing (not in the files directory; pair again after import) and the accessibility service toggle (turn it back on in Android settings).
+- Caches and WebView data (cookies, website storage): they are not in the files directory.
 
-解不开的服务商密钥或加密的偏好值会被跳过（在清单里记成 `skippedProviderKeys` / `skippedPrefs`），导出照常完成，页面会说跳过了几项。其他加密文件解不开时整次导出失败。
+Provider keys or encrypted preference values that cannot be decrypted are skipped (recorded in the manifest as `skippedProviderKeys` / `skippedPrefs`); the export still completes, and the screen says how many items were skipped. If any other encrypted file cannot be decrypted, the whole export fails.
 
-## 限制
+## Limits
 
-- **128 MB 上限。** 导出的数据超过 128 MB 时报错停止；导入也拒绝内容超过 128 MB 的 ZIP（写入任何东西之前要把整个备份读进内存校验）。
-- **拒绝更新版本的备份。** 比当前安装更新的 Mika 导出的备份不导入，页面提示先升级 Mika。格式版本不认识的备份也拒绝。
-- **全部替换。** 这台安装上已有聊天或服务商时，导入要确认「全部替换」；备份里没有的文件会被删掉（上面不备份的目录除外）。
-- **覆盖同名文件。** 没有聊天和服务商，但备份里有文件会盖掉本机已有、内容不同的文件时（偏好按值比，其余文件按明文比），导入要确认「导入并覆盖」；只换备份里有的文件，本机独有的保留。本机损坏的偏好也算不同，可以确认后用备份恢复。App 自己也会写一些状态（时区、更新检查记录等），所以在用过的手机上、包括刚装好的新手机上恢复备份，通常会问这一次。
+- **128 MB limit.** If the exported data exceeds 128 MB, it stops with an error; import also rejects ZIPs whose contents exceed 128 MB (the whole backup must be read into memory for validation before anything is written).
+- **Newer-version backups are rejected.** A backup exported by a newer Claire than the current installation is not imported; the screen tells you to upgrade Claire first. Backups with an unrecognized format version are rejected too.
+- **Replace all.** If this installation already has chats or providers, import asks you to confirm "Replace all"; files not in the backup are deleted (except the directories not backed up above).
+- **Overwrite same-name files.** If there are no chats or providers, but files in the backup would overwrite existing local files with different content (preferences are compared by value, other files by plaintext), import asks you to confirm "Import and overwrite"; only files present in the backup are replaced, and files unique to this device are kept. Corrupted local preferences also count as different, so you can confirm and restore them from the backup. The app itself also writes some state (time zone, update check records, etc.), so restoring a backup on a phone that has been used — including a freshly installed one — will usually ask this once.
 
-ZIP 里所有密钥都是明文。页面提醒用户妥善保管、不要分享、导入后删除。不会上传到任何地方。
+All keys in the ZIP are plaintext. The screen reminds users to keep it safe, not share it, and delete it after import. Nothing is uploaded anywhere.
 
-## 导入之后
+## After import
 
-服务商、聊天和记忆在启动时读一次并缓存在内存里，所以恢复的数据要重启后才生效。导入对话框提供关闭 App 的按钮；用户重新打开 App、重新配对无线调试、重新打开无障碍服务。
+Providers, chats and memory are read once at startup and cached in memory, so restored data only takes effect after a restart. The import dialog offers a button to close the app; the user reopens the app, re-pairs wireless debugging, and turns the accessibility service back on.
 
-## 代码
+## Code
 
-- `app/src/main/java/com/wangzan101/mika/backup/BackupEngine.kt`：ZIP 引擎、不备份的目录、加密文件登记、大小上限和清单。纯 JVM，不用 Android API，单测用假的 `KeyCipher` 跑。
-- `app/src/main/java/com/wangzan101/mika/backup/BackupPrefs.kt`：以 base64 密文存的 SharedPreferences 值的唯一登记表（整个值是密文，或 JSON 对象里每个值是密文），以及导出时解密、导入时重新加密的 XML 转换。
-- `app/src/main/java/com/wangzan101/mika/backup/ui/BackupScreen.kt`：设置页（经系统文件选择器导出；导入时按引擎要求确认「全部替换」或「导入并覆盖」）。
-- `app/src/test/java/com/wangzan101/mika/backup/BackupEngineTest.kt`：两把不同密钥的往返、损坏的 ZIP、未来的格式版本、覆盖已有数据导入。
+- `app/src/main/java/com/wangzan101/mika/backup/BackupEngine.kt`: the ZIP engine, excluded directories, encrypted file registry, size limit and manifest. Pure JVM, no Android APIs; unit tests run with a fake `KeyCipher`.
+- `app/src/main/java/com/wangzan101/mika/backup/BackupPrefs.kt`: the single registry of SharedPreferences values stored as base64 ciphertext (either the whole value is ciphertext, or each value in a JSON object is ciphertext), plus the XML transformation that decrypts on export and re-encrypts on import.
+- `app/src/main/java/com/wangzan101/mika/backup/ui/BackupScreen.kt`: the settings screen (export via the system file picker; on import, confirm "Replace all" or "Import and overwrite" as the engine requires).
+- `app/src/test/java/com/wangzan101/mika/backup/BackupEngineTest.kt`: round trip with two different keys, corrupted ZIP, future format version, import overwriting existing data.

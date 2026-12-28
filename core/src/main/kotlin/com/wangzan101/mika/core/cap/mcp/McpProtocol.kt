@@ -7,10 +7,10 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
-/** 作为 MCP 客户端请求的协议版本:Streamable HTTP 与 stdio 共用。 */
+/** Protocol version requested as an MCP client: shared by Streamable HTTP and stdio. */
 internal const val MCP_PROTOCOL_VERSION = "2025-03-26"
 
-/** 旧版 HTTP+SSE 传输只有这一代协议。 */
+/** The legacy HTTP+SSE transport only has this one protocol generation. */
 internal const val MCP_LEGACY_SSE_PROTOCOL_VERSION = "2024-11-05"
 
 /** Unified parsing of server tool descriptions; both HTTP/SSE transports share the same risk-annotation reader. */
@@ -55,13 +55,13 @@ internal fun mcpPromptDescriptor(o: JsonObject): McpPromptDescriptor = McpPrompt
 )
 
 /**
- * 结果里的二进制(图片、音频、资源 blob)统一收集成附件,文字里只留带编号的占位;
- * 落盘、给模型看图由 mcpExecution 统一处理,不把 base64 塞进上下文。
+ * Binary data in results (images, audio, resource blobs) is collected uniformly as attachments; text keeps only numbered placeholders;
+ * Writing to disk and showing images to the model are handled uniformly by mcpExecution, so base64 is never stuffed into the context.
  */
 internal class McpAttachments {
     val list = mutableListOf<McpAttachment>()
 
-    /** 解出 base64 就登记一个附件并返回占位;没有数据或解不开返回 null,由调用方退回旧占位。 */
+    /** If base64 decodes, register an attachment and return a placeholder; if there is no data or it fails to decode, return null and let the caller fall back to the old placeholder. */
     fun add(kind: String, mime: String?, base64: String?): String? {
         val bytes = base64?.let { runCatching { java.util.Base64.getMimeDecoder().decode(it) }.getOrNull() } ?: return null
         val type = mime?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
@@ -69,7 +69,7 @@ internal class McpAttachments {
         return "[$kind: $type, attachment ${list.size}]"
     }
 
-    /** 嵌入资源:有 text 给文字,有 blob 按 mime 归成图片/音频/文件附件。 */
+    /** Embedded resource: text yields text; blob is classified by mime into an image/audio/file attachment. */
     fun resource(resource: JsonObject?): String? {
         (resource?.get("text") as? JsonPrimitive)?.contentOrNull?.let { return it }
         val mime = (resource?.get("mimeType") as? JsonPrimitive)?.contentOrNull
@@ -79,7 +79,7 @@ internal class McpAttachments {
     }
 }
 
-/** MIME 的类型部分(去掉 `; charset=…` 这类参数、去空白、转小写),和落盘时的扩展名解析同一个口径。 */
+/** The type part of a MIME (strip parameters like `; charset=…`, trim, lowercase), same rule as extension resolution when writing to disk. */
 internal fun mcpMediaType(mime: String): String = mime.substringBefore(';').trim().lowercase()
 
 internal fun mcpAttachmentKind(mime: String?): String {
@@ -91,7 +91,7 @@ internal fun mcpAttachmentKind(mime: String?): String {
     }
 }
 
-/** resources/read 的 contents[];blob 变成附件。 */
+/** contents[] of resources/read; blobs become attachments. */
 internal fun mcpResourceResult(result: JsonObject): McpResult {
     val contents = result["contents"] as? kotlinx.serialization.json.JsonArray
     val attachments = McpAttachments()

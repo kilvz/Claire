@@ -130,4 +130,5 @@
         <item quantity="one">%1$d ئاچقۇچ قوشۇش</item>
         <item quantity="other">%1$d ئاچقۇچ قوشۇش</item>
     </plurals>
+    <string name="model_example_opencode">مەسىلەن deepseek-v4.1-flash</string>
 </resources>

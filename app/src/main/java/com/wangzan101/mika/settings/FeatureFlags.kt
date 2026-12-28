@@ -21,16 +21,16 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** 功能开关。实验开关存成 [SpeedFlags.describe] 的格式,评测跑器可用参数覆盖。 */
+/** Feature flags. Experimental flags are stored in the [SpeedFlags.describe] format; the eval runner can override them with parameters. */
 class FeatureFlags(private val prefs: SharedPreferences) {
-    /**When the user opens the app, the opening screen advertisement will be automatically clicked (the app opened in the Mika task will always be clicked). On by default.*/
+    /**When the user opens the app, the opening screen advertisement will be automatically clicked (the app opened in the Claire task will always be clicked). On by default.*/
     fun splashSkip(): Boolean = prefs.getBoolean(SPLASH_SKIP, true)
 
     fun setSplashSkip(on: Boolean) {
         prefs.edit().putBoolean(SPLASH_SKIP, on).apply()
     }
 
-    /** 还在实验的开关(见 [SpeedFlags]);存着的已转正开关读到就略过。 */
+    /** Flags still under experiment (see [SpeedFlags]); stored flags that have graduated are skipped when read. */
     fun speedFlags(): SpeedFlags =
         prefs.getString(SPEED_FLAGS, null)?.let { runCatching { SpeedFlags.parse(it) }.getOrNull() } ?: SpeedFlags.OFF
 
@@ -163,7 +163,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     fun setCapsuleHideFullscreen(on: Boolean) { prefs.edit().putBoolean(CAPSULE_HIDE_FULLSCREEN, on).commit() }
     fun capsuleHideFullscreenChanges(): Flow<Boolean> = changes(setOf(CAPSULE_HIDE_FULLSCREEN), ::capsuleHideFullscreen)
 
-    /** [read] 的当前值,之后 [keys] 里任一项改动再发一次(清空全部设置时 key 为 null,也发)。 */
+    /** Current value of [read], re-emitted whenever any key in [keys] changes (also emitted when all settings are cleared, where key is null). */
     private fun <T> changes(keys: Set<String>, read: () -> T): Flow<T> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key in keys) trySend(read())

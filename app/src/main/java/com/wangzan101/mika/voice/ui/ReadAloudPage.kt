@@ -59,11 +59,11 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * 设置 › 模型 › 朗读回答(语音目录迁移后):和语音输入、图片、视频模型页一个样子。
- * 最上面「不用」(对话里不出现朗读按钮,即 [VoiceSettings] 的总开关关掉);「这台手机」一组是系统语音合成;
- * 已接服务商里能朗读的模型一家一组;选中的那一行右边「听一下」,结果写在按钮上,没成功的原因写在那一行下面,
- * 引擎(只有系统语音)、音色、语速挂在选中那一行下面;再下面「添加服务商」,最后「什么时候读」。
- * 出错时换用(备援链)在 模型 › 高级设置 › 备用模型 里;流式、存音频、字数都不再是设置。
+ * Settings › Model › Read aloud answers (after the voice catalog migration): same layout as the voice input, image and video model pages.
+ * At the top "Off" (no read-aloud button in conversations, i.e. the [VoiceSettings] master switch is off); the "This phone" group is system speech synthesis;
+ * each connected provider's read-aloud models form one group; on the right of the selected row is "Listen", the result is written on the button, the reason for failure is written below that row,
+ * engine (system speech only), voice and speed hang below the selected row; below that "Add provider", and finally "When to read".
+ * Fallback on error (fallback chain) is in Model › Advanced settings › Fallback models; streaming, saving audio and word count are no longer settings.
  */
 @Composable
 internal fun ReadAloudPage(
@@ -82,7 +82,7 @@ internal fun ReadAloudPage(
     val off = !state.enabled
     val selectedModel = selection?.let { ref -> catalog.models.firstOrNull { it.tts != null && it.serviceId == ref.serviceId && it.id == ref.modelId } }
 
-    // 音色面板里的试听:同一时间只播一条,面板关掉、换了模型、离开页面都停
+    // Audition in the voice panel: only one plays at a time; stops when the panel closes, the model changes or the page is left
     val player = remember { VoicePlayer(context) }
     val playback by player.state.collectAsState()
     var auditioningVoice by remember { mutableStateOf<String?>(null) }
@@ -136,7 +136,7 @@ internal fun ReadAloudPage(
     }
 
     Page(tr(R.string.voice_hub_tts), onBack) {
-        // 服务商到期停用的朗读模型已从目录去掉、朗读退回系统语音:提示一次,点掉清空
+        // Read-aloud models disabled because the provider expired were removed from the catalog and read-aloud fell back to system speech: show a notice once, cleared on dismiss
         if (catalog.shutDownNotice.isNotEmpty()) {
             GroupCard(Modifier.testTag("voice-tts-shut-down")) {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
@@ -178,7 +178,7 @@ internal fun ReadAloudPage(
                 },
             )
             if (selected && selectedModel != null) {
-                // 跟着选中的模型走的几行:缩进到和名字对齐
+                // Rows that follow the selected model: indented to align with the name
                 Column(Modifier.padding(start = 34.dp)) {
                     VoiceRows(
                         selectedModel, voiceModels, settings,
@@ -228,7 +228,7 @@ internal fun ReadAloudPage(
     }
 }
 
-/** 服务商模型副标题里的那几个字:马上开始读 / 整段生成后再读(按用量计费另外加)。 */
+/** The few words in the provider model subtitle: start reading right away / generate the whole segment then read (usage-based billing is added on top). */
 @Composable
 private fun traitText(trait: VoiceTrait): String? = when (trait) {
     VoiceTrait.StreamingRead -> tr(R.string.voice_trait_streaming_read)
@@ -236,7 +236,7 @@ private fun traitText(trait: VoiceTrait): String? = when (trait) {
     else -> null
 }
 
-/** 一行能选的朗读模型:名字、怎么读(副标题)、选中时右边「听一下」,没成功的原因写在下面。 */
+/** One selectable read-aloud model row: name, how it reads (subtitle), a "Listen" on the right when selected, and the reason it failed written below. */
 @Composable
 private fun TtsRow(
     title: String, subtitle: String, selected: Boolean, first: Boolean, mono: Boolean,
@@ -269,7 +269,7 @@ private fun TtsRow(
     }
 }
 
-/** 选中模型下面的几行:系统语音是引擎、音色、语速;服务商模型是音色、语速。 */
+/** The rows below the selected model: system voices have engine, voice and speed; provider models have voice and speed. */
 @Composable
 private fun VoiceRows(
     model: VoiceModel, voiceModels: VoiceModelEnvironment, settings: VoiceSettings,

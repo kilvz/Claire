@@ -73,9 +73,9 @@ interface SandboxPort {
     fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>?
 
     /**
-     * 把文件交给用户:默认放进这段对话(文件卡片,在 Mika 里打开),返回文件名;
-     * [download] 为真(用户要存到手机)时存到「下载/Mika」,返回 "Download/Mika/<名字>"。
-     * 没有对话可放(比如终端里)时也存到「下载/Mika」。
+     * Hand the file to the user: by default it goes into this conversation (file card, opened in Claire), returning the file name;
+     * when [download] is true (the user wants to save it to the phone) it is saved to the Chinese-named Downloads/Claire folder, returning "Download/Claire/<name>".
+     * When there is no conversation to put it in (e.g. in the terminal), it is also saved to the Chinese-named Downloads/Claire folder.
      */
     suspend fun share(file: File, name: String, download: Boolean = false): String
 

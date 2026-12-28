@@ -14,12 +14,12 @@ import kotlinx.coroutines.launch
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
 
 /**
- * 一直开着的 Skydive 会话(实时操控页用):连上以后用户一句一句说([say]),Skydive 发来的指令当场执行;
- * 「停下」([stop])之后它再发的指令不执行(回执写被用户停了),下一句话再接着做;用户自己碰屏([pause])时同样不执行,
- * 交还([resume])时告诉它从现在的画面接着做。
+ * A long-lived Skydive session (for the live control page): once connected the user speaks sentence by sentence ([say]), and commands from Skydive are executed on the spot;
+ * after "stop" ([stop]) any further commands it sends are not executed (the receipt says stopped by user), and the next sentence resumes; when the user touches the screen themselves ([pause]) commands are likewise not executed,
+ * and on hand-back ([resume]) it is told to continue from the current screen.
  *
- * 界面看 [state](连接中、等你说、在做、你在操作、结束)、[step](它这一步在做什么)、[pointer](它的手指,画面上的比例坐标)
- * 和 [taps](落指,画波纹)。
+ * The UI observes [state] (connecting, waiting for you, working, you are operating, ended), [step] (what it is doing in this step), [pointer] (its finger, as fractional coordinates on the screen)
+ * and [taps] (finger down, draws ripples).
  */
 class SkydiveLive(
     private val port: SkydivePort,
@@ -32,15 +32,15 @@ class SkydiveLive(
 ) {
     sealed interface State {
         data object Connecting : State
-        /** 等你说;[done] 是刚做完一件(它发了 stop)。 */
+        /** Waiting for you; [done] means it just finished one thing (it sent stop). */
         data class Idle(val done: Boolean = false, val stopped: Boolean = false) : State
         data object Working : State
-        /** 你自己在屏上操作,它在等。 */
+        /** You are operating on the screen yourself; it is waiting. */
         data object Paused : State
         data class Ended(val end: SkydiveEnd, val detail: String? = null) : State
     }
 
-    /** 它这一步做的事(界面按类别写成话)。 */
+    /** What it is doing in this step (the UI renders it as text by kind). */
     data class Step(val kind: Kind, val text: String? = null) {
         enum class Kind { Tap, Swipe, Scroll, Type, Key, LongPress, Wait }
     }
@@ -49,12 +49,12 @@ class SkydiveLive(
     val state: StateFlow<State> = _state.asStateFlow()
     private val _step = MutableStateFlow<Step?>(null)
     val step: StateFlow<Step?> = _step.asStateFlow()
-    /** 它的手指在画面上的位置(0–1 的比例);不在做时为 null。 */
+    /** Its finger position on the screen (0–1 fraction); null when not working. */
     private val _pointer = MutableStateFlow<Pair<Float, Float>?>(null)
     val pointer: StateFlow<Pair<Float, Float>?> = _pointer.asStateFlow()
     private val _taps = MutableSharedFlow<Pair<Float, Float>>(extraBufferCapacity = 8)
     val taps: SharedFlow<Pair<Float, Float>> = _taps.asSharedFlow()
-    /** 它最近说的一句(有文字的事件);没有为空。 */
+    /** The last sentence it said (an event with text); empty if none. */
     private val _said = MutableStateFlow("")
     val said: StateFlow<String> = _said.asStateFlow()
 
@@ -65,24 +65,24 @@ class SkydiveLive(
     @Volatile private var stopped = false
     @Volatile private var paused = false
 
-    /** 连上;失败时 [state] 是 [State.Ended],返回 false。 */
+    /** Connect; on failure [state] is [State.Ended] and it returns false. */
     suspend fun start(): Boolean {
         _state.value = State.Connecting
         val c = when (val r = SkydiveConnection.open(port, screen, model(), url, now)) {
             is Connected.Failed -> { end(r.end, r.detail); return false }
             is Connected.Ok -> r.connection
         }
-        // 连的时候页面已经关了
+        // The page was already closed while connecting
         if (closed) { c.close(); return false }
         conn = c
-        // 先说明手机和电脑不一样的地方
+        // First explain how the phone differs from a computer
         c.say(SkydiveProtocol.phonePrimer(port.launcher != null))
         _state.value = State.Idle()
         loop = scope.launch { receive(c) }
         return true
     }
 
-    /** 说一句(第一句是要做的事,之后是插话);停下、暂停都解除。 */
+    /** Say a sentence (the first is the task, later ones are interjections); clears stop and pause. */
     fun say(text: String) {
         val c = conn ?: return
         if (_state.value is State.Ended) return
@@ -94,11 +94,11 @@ class SkydiveLive(
             end(SkydiveEnd.Closed, "data_channel_not_open")
             return
         }
-        // 空闲时接收协程可能还在无限等待,插话时也要从这句话重新计时。
+        // When idle the receive coroutine may still be waiting indefinitely; an interjection must also restart the timer from this sentence.
         wake.trySend(Unit)
     }
 
-    /** 停下:它再发来的指令都不执行,直到下一句话。 */
+    /** Stop: no further commands it sends are executed until the next sentence. */
     fun stop() {
         if (_state.value is State.Ended) return
         stopped = true
@@ -108,7 +108,7 @@ class SkydiveLive(
         _state.value = State.Idle(stopped = true)
     }
 
-    /** 用户自己碰屏:暂停执行它的指令。 */
+    /** The user touches the screen themselves: pause executing its commands. */
     fun pause() {
         if (_state.value is State.Ended) return
         paused = true
@@ -117,7 +117,7 @@ class SkydiveLive(
         _state.value = State.Paused
     }
 
-    /** 交还:告诉它用户动过屏,从现在的画面接着做。 */
+    /** Hand back: tell it the user touched the screen, continue from the current screen. */
     fun resume(note: String) {
         if (!paused) return
         say(note)
@@ -140,7 +140,7 @@ class SkydiveLive(
 
     private suspend fun receive(c: SkydiveConnection) {
         while (true) {
-            // 在做时它停了一阵不发指令,就当这一轮做完了:它不一定发 computer.stop
+            // While working, if it goes quiet for a while without sending commands, treat the turn as done: it does not always send computer.stop
             when (val ev = c.next(if (_state.value is State.Working) quietMs else null, wake)) {
                 Inbound.Quiet -> if (_state.value is State.Working) finishedTurn()
                 is Inbound.Commands -> {
@@ -173,7 +173,7 @@ class SkydiveLive(
     }
 
     companion object {
-        /** 在做时这么久没有新指令,就当这一轮做完了。 */
+        /** If no new instruction arrives for this long while working, treat this round as done. */
         const val QUIET_MS = 5_000L
     }
 

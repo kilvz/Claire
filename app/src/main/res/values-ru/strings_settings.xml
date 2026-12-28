@@ -50,11 +50,11 @@
     <string name="loading">Загрузка</string>
     <string name="clear">Очистить</string>
     <string name="net_proxy">Сетевой прокси</string>
-    <string name="net_proxy_hint">Используется для обращений Mika к моделям (чат, списки моделей, вход через аккаунт), загрузки обновлений в приложении, встроенного браузера и команд в разделе «Среда выполнения», пока там включён доступ к сети. Адреса этого телефона и локальной сети (localhost, 192.168.x.x, 10.x.x.x, имена на .local) всегда подключаются напрямую, так что локальные модели продолжают работать. Может содержать user:password@ — хранится на этом телефоне в зашифрованном виде. Оставьте пустым для прямого подключения.</string>
+    <string name="net_proxy_hint">Используется для обращений Claire к моделям (чат, списки моделей, вход через аккаунт), загрузки обновлений в приложении, встроенного браузера и команд в разделе «Среда выполнения», пока там включён доступ к сети. Адреса этого телефона и локальной сети (localhost, 192.168.x.x, 10.x.x.x, имена на .local) всегда подключаются напрямую, так что локальные модели продолжают работать. Может содержать user:password@ — хранится на этом телефоне в зашифрованном виде. Оставьте пустым для прямого подключения.</string>
     <string name="net_proxy_summary">Запросы модели, обновления, встроенный браузер и команды файлового окружения идут через этот прокси.</string>
     <string name="details">Подробнее</string>
     <string name="net_proxy_invalid">Укажите в виде http://host:port (подойдут также socks5, socks5h и https), при необходимости с user:password@ перед хостом.</string>
-    <string name="net_proxy_container_only">Прокси https:// используются только командами в разделе «Среда выполнения»; собственные подключения Mika остаются прямыми. Чтобы охватить всё, используйте http:// или socks5://.</string>
+    <string name="net_proxy_container_only">Прокси https:// используются только командами в разделе «Среда выполнения»; собственные подключения Claire остаются прямыми. Чтобы охватить всё, используйте http:// или socks5://.</string>
     <string name="net_proxy_browser_unsupported">WebView на этом телефоне не поддерживает отдельный прокси для приложения, поэтому встроенный браузер подключается напрямую.</string>
     <string name="net_proxy_browser_socks_auth">Встроенный браузер не может использовать SOCKS-прокси с именем пользователя и паролем, поэтому подключается напрямую.</string>
     <string name="net_proxy_unreachable">Не удалось подключиться к сетевому прокси, или он не передал запрос дальше. Проверьте, что прокси запущен и адрес в «Настройки › Дополнительно › Сетевой прокси» указан верно.</string>
@@ -122,8 +122,8 @@
     <string name="mcp_servers_signing_in">Ожидание входа в браузере…</string>
     <string name="mcp_servers_sign_in_ok">Вход выполнен. Нажмите «Сохранить и проверить», чтобы проверить инструменты.</string>
     <string name="mcp_servers_sign_in_failed">Не удалось войти: %1$s</string>
-    <string name="mcp_oauth_page_ok">Вход выполнен. Можно вернуться в Mika.</string>
-    <string name="mcp_oauth_page_failed">Не удалось войти. Вернитесь в Mika и повторите попытку.</string>
+    <string name="mcp_oauth_page_ok">Вход выполнен. Можно вернуться в Claire.</string>
+    <string name="mcp_oauth_page_failed">Не удалось войти. Вернитесь в Claire и повторите попытку.</string>
     <string name="mcp_servers_run_failed">Серверы MCP недоступны: %1$s</string>
     <string name="mcp_servers_status_ok">Доступно · инструментов: %1$d</string>
     <string name="mcp_servers_status_fail">Ошибка подключения: %1$s</string>
@@ -195,7 +195,7 @@
     <string name="settings_search_hint">Поиск в настройках</string>
     <string name="settings_search_empty">Подходящие настройки не найдены</string>
     <string name="settings_splash_skip">Пропускать рекламу при запуске</string>
-    <string name="settings_splash_skip_sub">Когда вы сами открываете приложение, Mika нажимает «Пропустить»</string>
+    <string name="settings_splash_skip_sub">Когда вы сами открываете приложение, Claire нажимает «Пропустить»</string>
     <plurals name="settings_memory_count">
         <item quantity="one">%1$d запись</item>
         <item quantity="few">%1$d записи</item>
@@ -212,7 +212,7 @@
     <string name="mcp_servers_added">Добавлено · %1$d</string>
     <string name="mcp_catalog_section">Каталог сервисов · %1$d</string>
     <string name="mcp_catalog_added">Добавлен</string>
-    <string name="settings_sandbox_sub">Где Mika обрабатывает файлы и запускает скрипты</string>
+    <string name="settings_sandbox_sub">Где Claire обрабатывает файлы и запускает скрипты</string>
     <string name="settings_sandbox_aliases">песочница вычислительная среда</string>
     <string name="provider_custom_headers">Свои заголовки запросов</string>
     <string name="provider_custom_headers_hint">Вставьте {{apiKey}} в значение, чтобы подставить ключ API для каждого запроса.</string>

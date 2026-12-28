@@ -7,16 +7,16 @@ import com.wangzan101.mika.core.screen.user.UserScreenMessage
  * experience routes and their success counts, and promoting trial skills and App knowledge to permanent all ask this
  * one place.
  *
- * 看交出回答后判的结局([OutcomeJudge]):交出了回答([TaskState.Succeeded])、结局是 [RunOutcome.Done]。
- * 旧版本核对过却没对上的回答([TaskState.Succeeded.unconfirmed]、[TaskState.Succeeded.doubtful])照样挡住;现在的循环不再核对,交出的回答不带这两样。
+ * Looks at the outcome judged after the answer is handed over ([OutcomeJudge]): the answer was handed over ([TaskState.Succeeded]) and the outcome is [RunOutcome.Done].
+ * Answers that older versions checked but could not confirm ([TaskState.Succeeded.unconfirmed], [TaskState.Succeeded.doubtful]) are still blocked; the current loop no longer checks, so handed-over answers carry neither.
  */
 object LearnGate {
     fun done(end: TaskState, outcome: RunOutcome): Boolean =
         end is TaskState.Succeeded && outcome == RunOutcome.Done && end.unconfirmed.isEmpty() && !end.doubtful
 
     /**
-     * 这次运行记不记成经验路线:办成了([done])、有运行编号(路线从落盘的事件里取)。
-     * 目标带着用户屏幕的不记:意思在屏幕上,按字记的路线下次对不上。
+     * Whether this run is recorded as an experience route: it succeeded ([done]) and has a run id (the route is taken from the persisted events).
+     * Goals carrying the user's screen are not recorded: the meaning is on the screen, and a route recorded by text won't match next time.
      */
     fun shouldSaveRoute(end: TaskState, outcome: RunOutcome, runId: String?, goal: String): Boolean =
         done(end, outcome) && runId != null && !UserScreenMessage.has(goal)

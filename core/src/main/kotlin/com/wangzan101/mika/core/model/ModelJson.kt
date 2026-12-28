@@ -33,8 +33,8 @@ object ModelJson {
     }
 
     /**
-     * 回复里最后一个 [accept] 认的 JSON 对象:从结尾往前找,每个 `}` 配它前面的每个 `{` 试一遍。
-     * 给结论写在最后的回复用(判定者复述材料时带出的对象在前面);[accept] 不认的(读得成、但不是要的那个)接着往前找。
+     * The last JSON object in the reply that [accept] accepts: search backwards from the end, trying each `}` against every `{` before it.
+     * For replies that put the conclusion last (objects the judge drags in while restating the material come earlier); ones [accept] rejects (parseable, but not the wanted one) keep searching backwards.
      */
     fun <T : Any> lastObject(text: String, accept: (JsonObject) -> T?): T? {
         var end = text.lastIndexOf('}')
@@ -49,13 +49,13 @@ object ModelJson {
         return null
     }
 
-    /** 回复里第一个能读成 JSON 数组的、括号配平的片段(字符串里的括号不算);没有为 null。 */
+    /** The first bracket-balanced fragment in the reply that parses as a JSON array (brackets inside strings don't count); null if none. */
     fun firstArray(text: String): JsonArray? {
         var from = text.indexOf('[')
         while (from >= 0) {
             val end = balancedEnd(text, from, '[', ']')
             if (end > from) {
-                // 解析器会把没加引号的词也读成值,说明里的「[goal, label]」不算数组
+                // The parser reads unquoted words as values too, so "[goal, label]" in prose doesn't count as an array
                 val array = try { Json.parseToJsonElement(text.substring(from, end + 1)) as? JsonArray } catch (e: Exception) { null }
                 if (array != null && array.none(::bareWord)) return array
             }
@@ -64,19 +64,19 @@ object ModelJson {
         return null
     }
 
-    /** 没加引号、又不是数字 / true / false / null 的词。 */
+    /** A word that is unquoted and is not a number / true / false / null. */
     private fun bareWord(e: JsonElement): Boolean =
         e is JsonPrimitive && e !is JsonNull && !e.isString && e.booleanOrNull == null && e.doubleOrNull == null
 
     private val FENCE = Regex("```(?:json\\b|[A-Za-z0-9_-]*\\n)?([\\s\\S]*?)(?:```|\\z)")
 
     /**
-     * 去掉代码块标记:回复里有 ``` 围起来的一段(前后可以带话,结尾的 ``` 可以没写完)时取里面的字,没有时取整段;都去掉首尾空白。
-     * 给不按 JSON 读、自己用正则认的地方用(看图定位的框);按 JSON 读的用 [firstObject] / [firstArray]。
+     * Strip code fences: if the reply has a ```-delimited section (text may surround it, the closing ``` may be unfinished) take the text inside, otherwise take the whole thing; trim both.
+     * For places that don't parse JSON and match with their own regex (boxes located from an image); for JSON parsing use [firstObject] / [firstArray].
      */
     fun unfenced(text: String): String = FENCE.find(text)?.groupValues?.get(1)?.trim() ?: text.trim()
 
-    /** 从 [start] 的 [open] 起,配平的 [close] 的位置;配不平为 -1。 */
+    /** Position of the [close] balancing the [open] at [start]; -1 if unbalanced. */
     private fun balancedEnd(s: String, start: Int, open: Char = '{', close: Char = '}'): Int {
         var depth = 0
         var inString = false

@@ -30,7 +30,7 @@ class ManualControl(private val cancelManualTouch: suspend () -> Unit = {}) {
     class Observer { @Volatile internal var version = 0L }
     private val defaultObserver = Observer()
 
-    /** 一次接管申请。小窗退出时可取消这次申请，也可只交还由它取得的控制权。 */
+    /** A takeover request. When the small window exits, it can cancel this request, or only hand back the control it acquired. */
     class Session {
         internal val cancelled = MutableStateFlow(false)
         val isCancelled: Boolean get() = cancelled.value

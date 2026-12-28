@@ -15,10 +15,10 @@ import java.security.KeyStoreException
 import java.security.ProviderException
 
 /**
- * 整份记忆存成 `memory/memory.bin`,经 [cipher] 读写;正式用 `PlainData.codec("mika-memory")`:明文,随系统备份换机带走
- * (旧的密文读一次后改写成明文,见 [com.wangzan101.mika.backup.PlainData])。
- * 写临时文件后原子改名,文件要么是完整密文要么不变。
- * 解不开(密钥丢了)或内容坏了:不覆盖,改名另存,从空开始,[brokenNotice] 给界面提示用。
+ * The whole memory is stored as `memory/memory.bin`, read and written through [cipher]; production uses `PlainData.codec("mika-memory")`: plaintext, carried along with system backup to a new device
+ * (old ciphertext is read once and then rewritten as plaintext, see [com.wangzan101.mika.backup.PlainData]).
+ * Write to a temp file then atomically rename; the file is either complete ciphertext or unchanged.
+ * If it can't be decrypted (key lost) or the content is corrupt: don't overwrite, rename and save it aside, start empty; [brokenNotice] is for the UI hint.
  */
 class EncryptedMemoryFile(
     dir: File,

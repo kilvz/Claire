@@ -64,20 +64,20 @@ internal class CallTaskDraft {
     var questions by mutableStateOf("")
     var context by mutableStateOf("")
     var constraints by mutableStateOf("")
-    /** 这通电话的类别([PhoneCallScene.id]),套用带类别的通话模板时带上;空 = 没有。 */
+    /** Category of this call ([PhoneCallScene.id]), carried when applying a call template with a category; empty = none. */
     var scene by mutableStateOf("")
     var simOverride by mutableStateOf<String?>(null)
-    /** 号码是从通讯录或模板来的时,那个联系人名和当时的号码;号码改成别的就不再显示名字。只用来显示,不进拨号任务。 */
+    /** When the number came from contacts or a template, that contact name and the number at the time; if the number is changed the name is no longer shown. Display only, not passed to the dial task. */
     private var contact by mutableStateOf("")
     private var contactNumber by mutableStateOf("")
 
     val sceneKind: PhoneCallScene? get() = PhoneCallScene.of(scene)
 
-    /** 现在号码对应的联系人名(号码改过就为空)。 */
+    /** Contact name for the current number (empty if the number was changed). */
     val contactName: String
         get() = contact.takeIf { it.isNotBlank() && number.trim() == contactNumber }.orEmpty()
 
-    /** 填一个选来的号码(通讯录或模板),带上联系人名。 */
+    /** Fill in a picked number (contacts or template), along with the contact name. */
     fun putNumber(value: String, name: String) {
         number = value
         contact = name
@@ -89,15 +89,15 @@ internal class CallTaskDraft {
         get() = number.isNotEmpty() || goal.isNotEmpty() || questions.isNotEmpty() ||
             context.isNotEmpty() || constraints.isNotEmpty() || scene.isNotEmpty()
 
-    /** 套用 [t] 会不会换掉已经写的任务(号码不算)。 */
+    /** Whether applying [t] would replace the task already written (the number doesn't count). */
     fun wouldReplaceTask(t: CallTemplate): Boolean =
         (goal.isNotBlank() && goal.trim() != t.task.trim()) || questions.isNotBlank() || context.isNotBlank() || constraints.isNotBlank()
 
-    /** 模板存的号码和已填的号码不同:套用前要问一句号码换不换。 */
+    /** The template's stored number differs from the entered number: ask before applying whether to switch numbers. */
     fun templateNumberConflict(t: CallTemplate): Boolean =
         t.number.isNotBlank() && number.isNotBlank() && CallPolicy.outgoingNumber(number) != CallPolicy.outgoingNumber(t.number)
 
-    /** 套用通话模板:目标换成模板的任务、带上类别,补充交代清空,SIM 不动;[withNumber] 且模板存了号码时号码也换。 */
+    /** Apply a call template: goal becomes the template's task, category is carried over, extra notes are cleared, SIM is untouched; if [withNumber] and the template has a stored number, the number is replaced too. */
     fun useTemplate(t: CallTemplate, withNumber: Boolean = number.isBlank()) {
         goal = t.task
         scene = t.sceneKind?.id.orEmpty()
@@ -174,7 +174,7 @@ internal class ClearedCallTaskText(
 
 internal data class CallTaskSubmission(
     val number: String, val simId: String?, val simLabel: String, val voiceName: String, val brief: CallTaskBrief,
-    /** 号码对应的联系人名(通讯录或模板带来的),只在确认框里显示。 */
+    /** Contact name for the number (from contacts or a template), shown only in the confirmation dialog. */
     val contact: String = "",
 ) {
     override fun toString(): String = "CallTaskSubmission(redacted)"
@@ -188,7 +188,7 @@ internal fun CallTaskScreen(
     onConfirmLocked: (CallTaskSubmission) -> Unit,
     voiceSummary: String,
     voiceBriefing: VoiceBriefingLauncher? = null,
-    /** 通话模板;为 null 时(如锁屏拨号页)不出模板一行。 */
+    /** Call templates; when null (e.g. the lock-screen dial page) no template row is shown. */
     templates: CallTemplateStore? = null,
     onTemplates: () -> Unit = {},
 ) {
@@ -212,7 +212,7 @@ internal fun CallTaskScreen(
     val contextLength = draft.context.trim().length
     val constraintsLength = draft.constraints.trim().length
     val preferred = state.simOptions.firstOrNull { it.id == config.defaultOutgoingSimId }
-    // 单卡手机不出选卡一行,记着的卡换掉了也直接用这张
+    // Single-SIM phones don't show a SIM picker row; if the remembered SIM was swapped out, just use this one
     val sim = CallPolicy.chooseOutgoingSim(state.simOptions, draft.simOverride, config.defaultOutgoingSimId)
         ?: state.simOptions.singleOrNull()
     val missingSim = stringResource(R.string.calls_task_pick_sim)
@@ -222,7 +222,7 @@ internal fun CallTaskScreen(
 
     feedback?.let { CallFeedback(it) }
     val numberError = draft.number.isNotBlank() && number == null
-    // 从通讯录选号码(系统选择器,不要通讯录权限);选到拨不了的号码时在号码下面说一句
+    // Pick a number from contacts (system picker, no contacts permission); if the picked number can't be dialed, say so under the number field
     var pickProblem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(draft.number) { pickProblem = null }
     val noPicker = stringResource(R.string.calls_pick_contact_none)
@@ -310,7 +310,7 @@ internal fun CallTaskScreen(
         }
     }
 
-    // 通话语音在电话设置里;拨出卡只在双卡手机上要选
+    // Call voice settings live in phone settings; the outgoing SIM only needs picking on dual-SIM phones
     if (state.simOptions.size > 1) GroupCard(Modifier.padding(top = 12.dp)) {
         val simValue = when {
             sim != null -> sim.label
@@ -528,7 +528,7 @@ private fun CallFieldRow(
 private fun CallFieldRowFrame(
     icon: ImageVector, empty: Boolean, placeholder: String, single: Boolean, error: String?,
     trailing: (@Composable () -> Unit)? = null,
-    /** 输入框下面一行灰字(号码对应的联系人名);有错误时显示错误。 */
+    /** A line of gray text below the input field (the contact name for the number); shows the error when there is one. */
     note: String? = null,
     field: @Composable () -> Unit,
 ) {

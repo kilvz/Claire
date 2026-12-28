@@ -47,7 +47,7 @@
     <string name="env_vars_overwrite_hint">Já existe uma variável com este nome e ela será substituída.</string>
     <string name="plugins_disclosure_title">O que este complemento pode fazer</string>
     <string name="plugins_disclosure_prompt">Reescreve a instrução do sistema</string>
-    <string name="plugins_disclosure_reads">Os scripts dele são executados como o Mika: podem ler suas conversas, memória e chaves de modelo, e alterar os dados e configurações do Mika. Mantenha-o só se confiar nele.</string>
+    <string name="plugins_disclosure_reads">Os scripts dele são executados como o Claire: podem ler suas conversas, memória e chaves de modelo, e alterar os dados e configurações do Claire. Mantenha-o só se confiar nele.</string>
     <string name="plugins_rules">Regras de instrução</string>
     <string name="plugins_rules_view">Ver</string>
     <string name="plugins_rules_restore">Restaurar padrão</string>

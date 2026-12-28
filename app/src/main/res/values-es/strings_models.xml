@@ -97,7 +97,7 @@
 
     <!-- Sign in with ChatGPT -->
     <string name="chatgpt_use_plan_title">Usa tu plan de ChatGPT</string>
-    <string name="chatgpt_use_plan_body">Usa el uso incluido en tu plan ChatGPT Go / Plus / Pro / Business. Mika no cobra nada aparte.</string>
+    <string name="chatgpt_use_plan_body">Usa el uso incluido en tu plan ChatGPT Go / Plus / Pro / Business. Claire no cobra nada aparte.</string>
     <string name="chatgpt_continue">Continuar con ChatGPT</string>
     <string name="chatgpt_waiting">Termina de iniciar sesión en tu navegador y vuelve a Claire.</string>
     <string name="chatgpt_welcome_title">Estás usando tu plan de ChatGPT</string>
@@ -118,7 +118,7 @@
     <string name="chatgpt_fail_region">OpenAI no admite la región en la que está tu red. Prueba con otra red.</string>
     <string name="chatgpt_fail_blocked">La protección de OpenAI bloqueó la solicitud. Prueba con otra red o inténtalo más tarde.</string>
     <string name="chatgpt_fail_id_token">No se pudo verificar tu cuenta de ChatGPT. Inténtalo de nuevo.</string>
-    <string name="chatgpt_fail_no_plan">No se permitió a Mika usar tu plan de ChatGPT. Inicia sesión de nuevo y permite el uso del plan (requiere Go / Plus / Pro / Business). En ChatGPT Business, además, un administrador del espacio de trabajo debe permitir usar el plan en otras apps (consola de administración › External access).</string>
+    <string name="chatgpt_fail_no_plan">No se permitió a Claire usar tu plan de ChatGPT. Inicia sesión de nuevo y permite el uso del plan (requiere Go / Plus / Pro / Business). En ChatGPT Business, además, un administrador del espacio de trabajo debe permitir usar el plan en otras apps (consola de administración › External access).</string>
     <string name="chatgpt_fail_network">No se pudo acceder a ChatGPT. Comprueba tu red e inténtalo de nuevo.</string>
     <string name="chatgpt_page_title">Claire</string>
     <string name="chatgpt_page_done">Sesión iniciada. Vuelve a Claire.</string>
@@ -214,10 +214,10 @@
     <string name="voice_speed">Velocidad</string>
     <string name="voice_auto_read">Leer en voz alta todas las respuestas</string>
     <string name="voice_speak_tool">Permitir que Claire hable por su cuenta</string>
-    <string name="read_aloud_hint">La voz que usa Mika para leer las respuestas.</string>
-    <string name="read_aloud_off_note">Mika no lee las respuestas ni habla por su cuenta</string>
+    <string name="read_aloud_hint">La voz que usa Claire para leer las respuestas.</string>
+    <string name="read_aloud_off_note">Claire no lee las respuestas ni habla por su cuenta</string>
     <string name="voice_system_tts">Síntesis de voz del sistema</string>
-    <string name="voice_speak_tool_note">Mika habla cuando cree que hace falta</string>
+    <string name="voice_speak_tool_note">Claire habla cuando cree que hace falta</string>
     <string name="read_aloud_when">Cuándo leer</string>
     <string name="voice_try_reading">Leyendo…</string>
     <string name="voice_test">Decir una frase de prueba</string>
@@ -234,9 +234,9 @@
     <string name="tool_share_audio">Compartir audio con una app</string>
     <string name="tool_audio_transcribe">Transcribir audio</string>
     <string name="role_image">Modelo de imagen</string>
-    <string name="image_hint">Elige un modelo que cree imágenes y Mika podrá generarlas en la conversación. Las imágenes se quedan en el espacio de trabajo de esa conversación.</string>
+    <string name="image_hint">Elige un modelo que cree imágenes y Claire podrá generarlas en la conversación. Las imágenes se quedan en el espacio de trabajo de esa conversación.</string>
     <string name="image_none">No usar</string>
-    <string name="image_none_sub">Mika no creará imágenes</string>
+    <string name="image_none_sub">Claire no creará imágenes</string>
     <string name="image_service_delete">Eliminar este servicio de imágenes</string>
     <string name="image_test_failed">La prueba falló: %1$s</string>
     <string name="tool_image_generate">Generar imagen</string>
@@ -284,15 +284,15 @@
     <string name="models_group_delete_body">Los roles que lo usan volverán a sin definir, ninguno o el modelo principal.</string>
     <string name="models_group_used_by">Usado como %1$s</string>
     <string name="models_group_member_context">Contexto</string>
-    <string name="model_not_chat_capable">Mika no puede usar este modelo para chatear.</string>
+    <string name="model_not_chat_capable">Claire no puede usar este modelo para chatear.</string>
     <string name="tool_video_frames">Ver vídeo</string>
     <string name="tool_video_info">Información del vídeo</string>
     <string name="tool_video_save">Guardar vídeo</string>
     <string name="tool_share_video">Compartir vídeo con una app</string>
     <string name="role_video">Modelo de vídeo</string>
-    <string name="video_hint">Elige un modelo que cree vídeos y Mika podrá convertir tu descripción en un vídeo corto. Di la duración y la proporción en el chat; cada vídeo lo cobra el proveedor.</string>
+    <string name="video_hint">Elige un modelo que cree vídeos y Claire podrá convertir tu descripción en un vídeo corto. Di la duración y la proporción en el chat; cada vídeo lo cobra el proveedor.</string>
     <string name="video_none">No usar</string>
-    <string name="video_none_sub">Mika no creará vídeos</string>
+    <string name="video_none_sub">Claire no creará vídeos</string>
     <string name="video_service_delete">Eliminar este servicio de vídeo</string>
     <string name="video_test_failed">La prueba falló: %1$s</string>
     <string name="video_test_no_key">no hay una API Key válida</string>
@@ -319,7 +319,7 @@
     <string name="models_advanced_sub">Modelo ligero, nivel de razonamiento, modelos de respaldo y más</string>
     <string name="models_advanced_run">Cómo funcionan los modelos</string>
     <string name="models_advanced_failover">Si un modelo falla</string>
-    <string name="models_advanced_note">Mika funciona bien sin cambiar nada aquí.</string>
+    <string name="models_advanced_note">Claire funciona bien sin cambiar nada aquí.</string>
     <string name="models_advanced_reasoning">Nivel de razonamiento</string>
     <string name="models_group_web">Internet</string>
     <string name="image_try">Probar</string>
@@ -331,4 +331,13 @@
     <string name="image_none_connected">Ninguno de tus proveedores puede crear imágenes todavía.</string>
     <string name="video_none_connected">Ninguno de tus proveedores puede crear vídeos todavía.</string>
     <string name="media_add_provider_sub">Abre el directorio filtrado por «%1$s»</string>
+    <string name="signin_row_opencode">Utiliza tu suscripción a OpenCode Go</string>
+<string name="account_manage_opencode">Abra la consola OpenCode</string>
+<string name="account_signed_in_note_opencode">Usando su suscripción OpenCode Go. El uso se comparte con otros clientes en esta cuenta. Los datos de inicio de sesión se almacenan cifrados en este teléfono.</string>
+<string name="account_signed_out_note_opencode">Cerró sesión en este teléfono. También puede eliminar este dispositivo en OpenCode Console. Se mantienen las opciones de modelo.</string>
+<string name="signin_opencode_body">Utilice los modelos de OpenCode Go en Claire con su suscripción a OpenCode Go. El inicio de sesión se realiza en la página de OpenCode; las solicitudes van directamente a la puerta de enlace de inferencia de OpenCode.</string>
+<string name="signin_opencode_code_body">La página de confirmación de OpenCode está abierta. Verifique que el código allí coincida con el siguiente y luego apruebe.</string>
+<string name="signin_opencode_note">Esto utiliza el inicio de sesión público de la línea de comandos de OpenCode. Los detalles de inicio de sesión se almacenan cifrados únicamente en este teléfono y nunca se escriben en los registros.</string>
+<string name="signin_opencode_starting">Abriendo la página de confirmación de OpenCode…</string>
+<string name="signin_opencode_title">Iniciar sesión con OpenCode Go</string>
 </resources>

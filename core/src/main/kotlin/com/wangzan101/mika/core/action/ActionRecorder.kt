@@ -42,7 +42,7 @@ class ActionRecorder(
 
     /**
      * The evidence ledger position before the most recent state-changing action (a UI change, an outward action, an irreversible one, or a write inside the sandbox; one that reported failure and did not say the UI changed does not count);
-     * 之后没有重新读过,回答交出前先提醒模型读一下结果。还没有这样的动作为 null。
+     * If it has not been re-read since, remind the model to read the result before handing over the answer. null when there has been no such action yet.
      */
     var lastChangeMark: Int? = null
         private set

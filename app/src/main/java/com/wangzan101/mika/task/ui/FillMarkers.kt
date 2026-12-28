@@ -10,8 +10,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
 
 /**
- * 常用任务里「每次要填的空」存成 `{{名字}}`。给人看时不露花括号:
- * 列表里写成 `[名字]`,编辑框里只显示名字并标上强调色(存的文字不变)。
+ * In common tasks, "blanks to fill each time" are stored as `{{name}}`. Braces are hidden when shown to people:
+ * In lists they're written as `[name]`; the edit box shows only the name, highlighted (stored text unchanged).
  */
 internal object FillMarkers {
     private val marker = Regex("\\{\\{([^{}\\r\\n]{1,40})\\}\\}")
@@ -24,7 +24,7 @@ internal object FillMarkers {
         val raw = text.text
         val matches = marker.findAll(raw).toList()
         if (matches.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
-        // 原文每个位置对应显示里的位置;花括号本身映到名字的开头或结尾
+        // Each raw position maps to a shown position; the braces themselves map to the start or end of the name
         val toShown = IntArray(raw.length + 1)
         val toRaw = ArrayList<Int>(raw.length + 1)
         val shown = buildAnnotatedString {

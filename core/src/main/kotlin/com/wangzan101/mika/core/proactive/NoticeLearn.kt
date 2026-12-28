@@ -77,11 +77,11 @@ data class ExistingTopic(val id: String, val kind: TopicKind, val label: String)
  * - Notification text, and the names of existing topics (also learned earlier by the model from untrusted text), are wrapped in [Untrusted];
  *   the user's actions (opened, dismissed) are what we saw ourselves and go outside the untrusted block.
  * - The reply is strictly validated ([parse]): only this batch's notification ids, the topic ids given this time and a fixed set of kinds are accepted; new topic labels are cleaned and shortened,
- *   要过 [SensitiveFilter](网址、单号照留);最多认 [LearnTuning.SIGNALS_MAX] 条。
+ *   must pass [SensitiveFilter] (URLs and tracking numbers are kept); at most [LearnTuning.SIGNALS_MAX] entries are accepted.
  * - The model can only cite or create topics; it cannot rename, merge or delete, and the reply has no app field either — the caller decides which app the evidence is attributed to.
- * - 聊天 App(微信之类)也归纳(用户不想就不选它):提示词只许从对话里取「在聊什么」,
+ * - Chat apps (WeChat and the like) are also summarized (if the user doesn't want it, they just don't select it): the prompt may only take "what they are talking about" from the conversation,
  *   and what other people say to the user, ask for or instruct is never treated as fact about the user; private or group names must not be used as topic labels either.
- *   这两条机器查不出来(名字和普通名词分不开),只靠提示词;字面上能查的(登录凭据一类敏感信息)才在 [checkLabel] 里挡。
+ *   These two cannot be checked by machine (names are indistinguishable from ordinary nouns), so they rely on the prompt alone; only what can be checked literally (sensitive information such as login credentials) is blocked in [checkLabel].
  * - Contacts and relationships come in the same request ([contactsAllowed]): the model may only say "these notifications came from one person / one group, and this is the relationship to the user",
  *   never names; who counts as one contact and what they are called is derived from the notifications themselves by [ContactIdentity]. Kinds and relations are limited to a fixed set, at most [LearnTuning.CONTACTS_MAX] entries.
  *   Existing contacts and earlier classifications are not put into the request: each round's vote stands on its own.
@@ -104,9 +104,9 @@ class NoticeLearn(
             is RoleCall.Reply.Failed -> when (val e = reply.error) {
                 is ModelError.ProactiveBudgetExceeded -> LearnResult.BudgetExhausted
                 null -> if (reply.why == RoleCall.Why.Timeout) LearnResult.Failed() else LearnResult.Failed(unreadable = true)
-                // 模型内部的取消(超时之类)算这一批失败
+                // Cancellation inside the model (timeout and the like) counts as a failure of this batch
                 is CancellationException -> LearnResult.Failed()
-                // 连接没建起来(模型只在家里的网络上、出门了之类):请求没到模型那里,这批没有问题
+                // Connection was never established (the model is only reachable on the home network, the user went out, etc.): the request never reached the model, so this batch has no problem
                 else -> LearnResult.Failed(unreachable = e is ModelError.Network || e is ModelError.Proxy)
             }
         }
@@ -138,7 +138,7 @@ class NoticeLearn(
         ): String = buildString {
             appendLine("Language for labels: $language")
             appendLine("App package: $packageName")
-            // 模式由我们写,在不可信的块外面。敏感类(健康、财务等)一概不留:模型标了 sensitive 的丢掉
+            // The mode is written by us, outside the untrusted block. Sensitive categories (health, finance, etc.) are never kept: anything the model marks sensitive is dropped
             appendLine("Sensitive topics: not allowed")
             appendLine("Contacts: ${if (contactsAllowed) "on" else "off"}")
             appendLine()
@@ -238,7 +238,7 @@ class NoticeLearn(
                 if (valid.isEmpty()) return@forEachIndexed drop(ContactDrop.NoIds)
                 val type = ContactType.ofWire(wireOf(o, "type")) ?: return@forEachIndexed drop(ContactDrop.Malformed)
                 var relation = ContactRelation.ofWire(wireOf(o, "relation")) ?: ContactRelation.Unknown
-                // 「伴侣」属于敏感类,不推断:当不确定
+                // "Partner" is a sensitive category, don't infer: treat as unknown
                 if (relation == ContactRelation.Partner) relation = ContactRelation.Unknown
                 out += ContactSignal(valid, type, relation)
             }
@@ -265,8 +265,8 @@ class NoticeLearn(
         }
 
         /**
-         * 新话题名:按通知文字的办法清洗;过不了敏感信息关卡的不要(对没截短的整段查,截短藏不住);
-         * 再截到 [LearnTuning.LABEL_MAX];空的不要。
+         * New topic name: cleaned the same way as notification text; reject any that fail the sensitive-info gate (check the whole untruncated text, truncation can't hide it);
+         * then truncate to [LearnTuning.LABEL_MAX]; reject empty ones.
          */
         fun checkLabel(raw: String): LabelCheck {
             val full = NoticeFilter.clean(raw, 1_000)

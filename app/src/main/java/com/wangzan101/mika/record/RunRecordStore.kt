@@ -37,10 +37,10 @@ private const val JPEG_QUALITY = 70
 
 /**
  * Run records on disk: under `files/runs/<yyyyMMdd-HHmmss>-<6 chars>/` there are run.json (summary), events.jsonl (one event per line),
- * screens/NNNN.jpg(读屏画面)。保留 [keepDays] 天内的全部,且至少最近 [keep] 次;两者之外的删掉,
- * 再按总字节上限 [maxBytes] 从最旧的删起(和详细追踪同一套配额,见 [DirQuota])。写盘出错只记日志,不影响任务。
+ * screens/NNNN.jpg (screen reading frames). Keep everything within [keepDays] days, and at least the most recent [keep] runs; delete anything outside both,
+ * then delete from the oldest by the total byte cap [maxBytes] (same quota as detailed tracing, see [DirQuota]). Disk write errors are only logged and do not affect the task.
  * Per-run metrics ([RunMetrics]) are stored separately in `files/run-metrics.jsonl` ([metrics]) and are not removed along with the records.
- * 进程里只有一份(由 MikaApp 持有):在跑集合和目录体积缓存都记在这一份身上。
+ * Only one instance per process (held by MikaApp): both the live set and the directory size cache live on this instance.
  */
 class RunRecordStore internal constructor(
     filesDir: File,
@@ -63,7 +63,7 @@ class RunRecordStore internal constructor(
 
     private val root = File(filesDir, "runs")
 
-    /** 每个 runs/ 目录(内部一份、外部镜像一份)的在跑集合和目录大小缓存。 */
+    /** Live set and directory size cache for each runs/ directory (one internal, one external mirror). */
     private class DirState {
         val live = mutableSetOf<String>()
         val sizes = mutableMapOf<String, Long>()
@@ -170,7 +170,7 @@ class RunRecordStore internal constructor(
 
     fun screen(runId: String, id: Int): File? = dirOf(runId)?.let { File(it, screenPath(id)) }?.takeIf { it.isFile }
 
-    /** 复制到外部文件目录的 runs/ 下,便于拉到开发机(调试版和评测用);那边按同样的规则保留。 */
+    /** Copied to runs/ under the external files dir so it can be pulled to a dev machine (for debug builds and evaluation); retention there follows the same rules. */
     fun mirrorToExternal(runId: String) {
         val ext = File(externalDir() ?: return, "runs")
         if (copyTo(runId, File(ext, runId))) runCatching { prune(ext, dirsIn(ext)) }
@@ -188,7 +188,7 @@ class RunRecordStore internal constructor(
     private fun dirOf(runId: String): File? =
         File(root, runId).takeIf { ID_RE.matches(runId) && it.isDirectory }
 
-    /** 删掉所有运行记录里的读屏画面,事件和小结留着(关掉「保存操作截图」时用)。 */
+    /** Delete screen-reading frames from all run records, keeping events and summaries (used when "Save operation screenshots" is off). */
     fun clearScreens() {
         clearSizes(root)
         runDirs().forEach { File(it, "screens").deleteRecursively() }
@@ -206,11 +206,11 @@ class RunRecordStore internal constructor(
     private fun dirsIn(parent: File): List<File> =
         parent.listFiles { f -> f.isDirectory && ID_RE.matches(f.name) }.orEmpty().sortedBy { it.name }
 
-    /** 运行开始的时刻:取目录名里的时间戳(本地时间,和 [open] 起名一致);解析不出用目录时间。 */
+    /** Run start time: taken from the timestamp in the directory name (local time, same naming as [open]); falls back to the directory time if unparseable. */
     private fun startedAt(dir: File): Long =
         runCatching { SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).parse(dir.name.takeWhole(15))?.time }.getOrNull() ?: dir.lastModified()
 
-    /** [dirs] 从旧到新:先删既不在 [keepDays] 天内、也不在最近 [keep] 次里的;剩下的超过 [maxBytes] 再从最旧的删起。还在写的运行不删。 */
+    /** [dirs] oldest to newest: first delete those neither within [keepDays] days nor among the latest [keep] runs; then, if the rest exceed [maxBytes], delete from the oldest. Runs still being written are not deleted. */
     private fun prune(parent: File, dirs: List<File>) {
         val state = stateOf(parent)
         val running = synchronized(state.live) { state.live.toSet() }
@@ -241,7 +241,7 @@ class RunRecordStore internal constructor(
             "model_calls" to setOf("calls", "httpCalls", "unreported", "httpUnreported", "inputTokens", "cachedTokens", "outputTokens"),
             "task_ended" to setOf("outcome", "kind"),
         )
-        /** 至少保留这么多天内的全部运行记录。 */
+        /** Keep all run records for at least this many days. */
         const val KEEP_DAYS = 7
         private const val DAY_MS = 24L * 60 * 60 * 1000
         private const val ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"

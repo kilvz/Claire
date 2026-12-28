@@ -59,7 +59,7 @@ class McpDeskToolsTest {
         assertEquals(emptyList<String>(), attachments)
         // 等多久由手机定,不由对方填
         assertEquals(ClientHolds.START_MS, waitMs)
-        assertTrue(r.text().startsWith("User (via claude-ai): 帮我比较三款扫地机器人\nMika: 好的,我去查。"))
+        assertTrue(r.text().startsWith("User (via claude-ai): 帮我比较三款扫地机器人\nClaire: 好的,我去查。"))
         assertTrue(r.text().endsWith("conversation: c1 · cursor: cur1"))
         assertEquals("cur1", r["structuredContent"]!!.jsonObject["cursor"]!!.jsonPrimitive.content)
     }
@@ -81,7 +81,7 @@ class McpDeskToolsTest {
         assertEquals(listOf(ExternalDesk.Caller("mcp:claude-ai", "claude-ai"), "c1", "cur1", ClientHolds.START_MS), desk.reads.single())
         assertTrue(r.text().startsWith("(nothing new)"))
         val list = call("mika_read", "{}").text()
-        assertEquals("- c1 · 比较扫地机器人 · via Claude · in progress: - task_id t1 · 比较 · running\n- c2 · 早上的闹钟 · in Mika", list)
+        assertEquals("- c1 · 比较扫地机器人 · via Claude · in progress: - task_id t1 · 比较 · running\n- c2 · 早上的闹钟 · in Claire", list)
     }
 
     @Test fun imagesComeBackAsImagesOtherFilesAsChunks() {

@@ -15,7 +15,7 @@ internal val Part.ToolCall.isAction: Boolean get() = name != PROGRESS_CALL
 internal fun List<Part>.actionCalls(): List<Part.ToolCall> =
     filterIsInstance<Part.ToolCall>().filter { it.isAction }
 
-/** 保留提供方原有的调用顺序和 ID。误写成调用的进度走文字块的校验。 */
+/** Keep the provider's original call order and IDs. Progress mistakenly written as a call goes through the text block validation. */
 internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extracted) -> Boolean) {
     private val calls = parts.filterIsInstance<Part.ToolCall>()
     val actions = parts.actionCalls()
@@ -32,7 +32,7 @@ internal class ReplyCalls(parts: List<Part>, accept: (CompletionPlanBlock.Extrac
     }
 
     fun results(vararg executed: Part.ToolResult): Message {
-        // 执行的动作是全部或仅第一个。按位置回填,兼容提供方重复使用调用编号。
+        // Executed actions are all of them or only the first. Backfill by position, tolerating providers that reuse call IDs.
         var actionIndex = 0
         val results = calls.map { call ->
             if (call.name == PROGRESS_CALL) reports.getValue(call.id)

@@ -15,7 +15,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 
-/** 校验过的一句分段归纳:[entries] 是它依据的那几段通知(这一批里的下标,至少一个),[text] 是清洗过的那句话。 */
+/** A validated sentence-level summary: [entries] are the notifications it is based on (indices in this batch, at least one), [text] is the cleaned sentence. */
 data class NoteSignal(val entries: List<Int>, val text: String)
 
 /** Why a line was dropped (counting only, no content). */
@@ -45,7 +45,7 @@ sealed interface NotesResult {
  * and evidence makes them checkable later. Only new sentences are added; earlier ones are never rewritten (rewriting the same summary repeatedly spreads errors further). Pure logic, with the model supplied by the caller.
  *
  * Injection defence is the same as [NoticeLearn]: one request only, an empty tool list, a timeout; notification text sits in [Untrusted]; one batch is one app;
- * 回复只认结尾的那个 JSON 值([ReplyJson]),严格校验。句子里的网址、单号、电话照原样留着;
+ * The reply only accepts the trailing JSON value ([ReplyJson]), strictly validated. URLs, tracking numbers and phone numbers in sentences are kept as-is;
  * and whole sentences that fail [SensitiveFilter] are dropped.
  */
 class NoticeNotes(private val model: ChatModel, private val language: String, private val timeoutMs: Long = LearnTuning.TIMEOUT_MS) {
@@ -58,9 +58,9 @@ class NoticeNotes(private val model: ChatModel, private val language: String, pr
             is RoleCall.Reply.Failed -> when (val e = reply.error) {
                 is ModelError.ProactiveBudgetExceeded -> NotesResult.BudgetExhausted
                 null -> if (reply.why == RoleCall.Why.Timeout) NotesResult.Failed() else NotesResult.Failed()
-                // 模型内部的取消(超时之类)算这一批失败
+                // Cancellation inside the model (timeout and the like) counts as a failed batch
                 is CancellationException -> NotesResult.Failed()
-                // 连接没建起来(模型只在家里的网络上、出门了之类):请求没到模型那里,这批没有问题
+                // Connection never established (the model is only reachable on the home network, e.g. when out): the request never reached the model, so this batch is not at fault
                 else -> NotesResult.Failed(unreachable = e is ModelError.Network || e is ModelError.Proxy)
             }
         }
@@ -95,7 +95,7 @@ class NoticeNotes(private val model: ChatModel, private val language: String, pr
 
         /**
          * Reads the reply strictly: the trailing JSON value must be `{"notes":[…]}` or a plain array; other forms or an over-long reply are unreadable (null, and the batch counts as failed).
-         * 每句:要有至少一个这一批里的通知 id、要有文字;文字清洗、截到 [LearnTuning.NOTE_MAX]。
+         * Each sentence: must have at least one notification id from this batch and must have text; text is cleaned and clipped to [LearnTuning.NOTE_MAX].
          */
         fun parse(raw: String, entryCount: Int): NotesResult.Noted? =
             CitedLines.parse(raw, "notes", "e", entryCount, LearnTuning.NOTES_MAX, LearnTuning.NOTE_MAX)?.let { NotesResult.Noted(it.lines, it.dropped) }

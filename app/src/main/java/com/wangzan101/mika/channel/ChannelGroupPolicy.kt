@@ -10,10 +10,10 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
- * 群聊、服务器频道里 @Mika 的三个开关,默认全关(只收主人私信)。
- * - [allowGroupMentions]:群里 @Mika 时回复(只认主人);
- * - [allowAnyone]:群里别人 @Mika 也回复;
- * - [allowNonOwnerPhoneTasks]:别人也能让 Mika 用手机办事。关着时别人只能聊天,碰不到主人的手机和资料。
+ * Three switches for @Claire in group chats and server channels, all off by default (only owner DMs).
+ * - [allowGroupMentions]: reply when @Claire in a group (owner only);
+ * - [allowAnyone]: others in the group can also @Claire and get a reply;
+ * - [allowNonOwnerPhoneTasks]: others can also have Claire use the phone to do things. When off, others can only chat and cannot touch the owner's phone or data.
  */
 @Serializable
 data class ChannelGroupPolicy(
@@ -21,15 +21,15 @@ data class ChannelGroupPolicy(
     val allowAnyone: Boolean = false,
     val allowNonOwnerPhoneTasks: Boolean = false,
 ) {
-    /** 群里这条 @Mika 的消息收不收。 */
+    /** Whether to accept this @Claire message in a group. */
     fun allowsGroupMessage(isOwner: Boolean): Boolean =
         allowGroupMentions && (isOwner || allowAnyone)
 
-    /** 群里这个人能不能让 Mika 用手机和主人的资料办事;不能时只聊天。 */
+    /** Whether this person in a group can have Claire use the phone and the owner's data to do things; if not, they can only chat. */
     fun allowsPhoneTasks(isOwner: Boolean): Boolean =
         isOwner || (allowGroupMentions && allowAnyone && allowNonOwnerPhoneTasks)
 
-    /** 上层开关关了,下层跟着关。 */
+    /** If an upper switch is off, lower switches follow. */
     fun normalized(): ChannelGroupPolicy = when {
         !allowGroupMentions -> ChannelGroupPolicy()
         !allowAnyone -> copy(allowNonOwnerPhoneTasks = false)
@@ -38,8 +38,8 @@ data class ChannelGroupPolicy(
 }
 
 /**
- * 一个渠道的群聊开关和群里的身份判定,Telegram、Discord、Slack 共用。开关存在渠道目录下的 [file],
- * 读不出来按全关算。[ownerId] 是已绑定主人在这个平台上的用户 id。
+ * Group chat switches and in-group identity checks for a channel, shared by Telegram, Discord, Slack. Switches are stored in [file] under the channel directory,
+ * if unreadable, treated as all off. [ownerId] is the bound owner's user id on this platform.
  */
 class ChannelGroups(private val file: File, private val ownerId: () -> String?) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -58,16 +58,16 @@ class ChannelGroups(private val file: File, private val ownerId: () -> String?) 
         _policy.value = ChannelGroupPolicy()
     }
 
-    /** 这一方是不是主人:私聊一律算(私聊的主人由各渠道自己核对),群里看发言人是不是绑定的那个人。 */
+    /** Whether this peer is the owner: DMs always count (each channel verifies the DM owner itself), in groups check whether the sender is the bound person. */
     fun isOwner(peer: ChannelPeer): Boolean = peer.group == null || peer.peerId == ownerId()
 
-    /** 群里的这一方现在还收不收(开关随时可能被关掉)。私聊不归这里管,返回 false。 */
+    /** Whether this peer in a group is still accepted (switches can be turned off at any time). DMs are not handled here, returns false. */
     fun accepts(peer: ChannelPeer): Boolean = peer.group != null && _policy.value.allowsGroupMessage(isOwner(peer))
 
-    /** 能不能用手机和主人的资料办事;私聊(主人)一律能。 */
+    /** Whether they can use the phone and the owner's data to do things; DMs (owner) always can. */
     fun allowsPhoneTasks(peer: ChannelPeer): Boolean = peer.group == null || _policy.value.allowsPhoneTasks(isOwner(peer))
 
-    /** 群里 [senderId] 在 [groupId] 里 @Mika 的那一方;开关不让收时为 null。 */
+    /** The peer for [senderId] @Claire in [groupId]; null when the switches disallow accepting. */
     fun peer(channelId: String, senderId: String, groupId: String): ChannelPeer? =
         groupPeer(channelId, senderId, groupId).takeIf(::accepts)
 
@@ -77,22 +77,22 @@ class ChannelGroups(private val file: File, private val ownerId: () -> String?) 
     }.getOrDefault(ChannelGroupPolicy())
 }
 
-/** 群里一个人 @Mika 的那一方:回复发到群里,对话按「群 + 发言人」分开(见 [ChannelPeer])。 */
+/** The peer for a person @Claire in a group: replies go to the group, conversations are separated by "group + sender" (see [ChannelPeer]). */
 fun groupPeer(channelId: String, senderId: String, groupId: String): ChannelPeer =
     ChannelPeer(channelId, senderId, "$channelId-group_${groupId}_$senderId", group = groupId)
 
-/** 认出群里叫 Mika 的消息,去掉 @ 标记后剩下的才是要办的事。 */
+/** Recognises messages in a group that call Claire, the remaining text after removing the @ marker is the task to do. */
 object ChannelGroupMentions {
     /**
-     * 群里只 @ 了一下、什么也没带:去掉标记后没有文字,没带图或文件,也没引用别的消息。
-     * 这不是要办的事,各渠道都直接忽略:不落盘、不回话,也不回「暂不支持」。
+     * Only @'d in a group with nothing else: after removing the marker there is no text, no image or file, and no quoted message.
+     * This is not a task to do; all channels ignore it directly: no persistence, no reply, and no "not supported yet" reply.
      */
     fun isBareMention(body: String, hasAttachments: Boolean, quotesMessage: Boolean): Boolean =
         body.isBlank() && !hasAttachments && !quotesMessage
 
     /**
-     * Discord、Slack 的 `<@机器人id>`(Discord 还有 `<@!id>`):没 @ 到时为 null;
-     * @ 到了就去掉标记返回其余文字,只 @ 了一下、只带了图时为空串。
+     * Discord, Slack's `<@bot id>` (Discord also has `<@!id>`): null when not @'d;
+     * when @'d, remove the marker and return the rest of the text; empty string if only @'d or only an image was attached.
      */
     fun extractUserIdMention(text: String, botUserId: String?): String? {
         val id = botUserId?.trim()?.takeIf { it.isNotEmpty() } ?: return null
@@ -103,8 +103,8 @@ object ChannelGroupMentions {
     }
 
     /**
-     * Telegram 群里的 `@机器人用户名`,或者是在回复机器人的消息:都不是时为 null;
-     * 是的话返回去掉 @ 之后的文字(可能为空串)。
+     * Telegram group's `@bot username`, or a reply to the bot's message: null when neither;
+     * if so, return the text after removing @ (may be an empty string).
      */
     fun extractTelegramGroupText(text: String, botUsername: String?, isReplyToBot: Boolean): String? {
         val username = botUsername?.trim()?.removePrefix("@")?.takeIf { it.isNotEmpty() }
@@ -140,12 +140,12 @@ object ChannelGroupMentions {
     private fun isIdentChar(c: Char): Boolean =
         c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c == '_'
 
-    /** 一行里面(前面是非空白)连续的空格、制表符;行首的缩进不在这里面。 */
+    /** Consecutive spaces/tabs within a line (preceded by non-whitespace); leading indentation is not included here. */
     private val innerSpaces = Regex("(?<=\\S)[ \\t]{2,}")
 
     /**
-     * 去掉标记后收拾空格:首尾的空白去掉,正文里一行之内连续的空格、制表符并成一个;换行照留,分行写的要求不被压成一行。
-     * 代码块(三个反引号围栏之间)里和每行开头的缩进不动:群里贴的代码、堆栈靠它们表意。
+     * Tidy up spaces after removing markers: trim leading/trailing whitespace, collapse consecutive spaces/tabs within a line into one; keep newlines, so requirements written on separate lines aren't squashed into one line.
+     * Indentation inside code blocks (between triple-backtick fences) and at the start of each line is left untouched: code and stack traces pasted in the group rely on it for meaning.
      */
     private fun collapseWhitespace(raw: String): String {
         val out = StringBuilder(raw.length)

@@ -5,7 +5,7 @@ import java.util.UUID
 
 /**
  * The external session ID of a conversation: every request of the same conversation (main model, vision, lightweight, title generation, verification, intent detection, the explanation after a stop) uses the same one,
- * so the provider routes the requests to one place and reuses prompt caches. Derived from the conversation id (UUID v3, irreversible); the conversation id itself is never sent.
+ * so the provider routes the requests to one place and reuses prompt caches. Computed from the conversation id (UUID v3, irreversible); the conversation id itself is never sent.
  * Requests that belong to no conversation (connection tests, model listing) use a new ID from [fresh] each time.
  */
 @JvmInline

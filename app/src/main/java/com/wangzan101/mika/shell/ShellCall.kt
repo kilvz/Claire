@@ -6,13 +6,13 @@ import com.wangzan101.mika.core.workspace.FailureLog
 import com.wangzan101.mika.diag.MikaLog
 import java.util.concurrent.ConcurrentHashMap
 
-/** 一次助手调用为什么没成:助手进程没了、系统拒绝、别的。调用方照旧拿到默认值,这里只负责分清原因、留一行日志。 */
+/** Why an assistant call failed: helper process gone, system refused, something else. Callers still get the default value; this only distinguishes the cause and leaves one log line. */
 enum class ShellFailure(val code: String) {
-    /** Binder 断了:助手进程已经不在。 */
+    /** Binder is broken: the helper process is gone. */
     HelperLost("helper_lost"),
-    /** 系统不让做(权限、策略)。 */
+    /** The system won't allow it (permissions, policy). */
     Refused("refused"),
-    /** 助手还在,这次调用在它那边出了错。 */
+    /** The helper is still alive; this call errored on its side. */
     Remote("remote_error"),
     Other("error"),
     ;
@@ -28,8 +28,8 @@ enum class ShellFailure(val code: String) {
 }
 
 /**
- * 调一次内置助手:成了给结果,失败给 [default](和原来的 `runCatching { shell.xxx }.getOrDefault(default)` 一样),
- * 同时记下是哪个调用、哪一类失败([ShellFailure])、什么异常。[name] 写助手接口的方法名。
+ * Call the built-in assistant once: returns the result on success, [default] on failure (same as the old `runCatching { shell.xxx }.getOrDefault(default)`),
+ * and records which call, which kind of failure ([ShellFailure]), and what exception. [name] is the helper interface's method name.
  */
 inline fun <T> shellCall(name: String, default: T, block: () -> T): T =
     try {
@@ -41,7 +41,7 @@ inline fun <T> shellCall(name: String, default: T, block: () -> T): T =
 
 object ShellCalls {
     private const val TAG = "MikaShell"
-    /** 同一个调用、同一类失败在这段时间里只记一行:助手没了以后轮询里的每一次都会失败。 */
+    /** The same call with the same failure kind logs only one line in this window: once the helper is gone, every poll fails. */
     private const val QUIET_MS = 10_000L
 
     private val last = ConcurrentHashMap<String, Long>()

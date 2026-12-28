@@ -9,34 +9,34 @@ import com.wangzan101.mika.diag.MikaLog
 
 /**
  *The running time of a remote channel (WeChat, Telegram...) in the app: the sending and receiving interface, the front-end service used to keep alive, whether it can be remotely unlocked, and started。
- * 各渠道自己管绑定、长轮询和连接状态;任务服务、解锁判定、启动恢复和关闭只经 [RemoteChannels] 找它们。
+ * Each channel manages its own binding, long polling and connection state; the task service, unlock decisions, startup recovery and shutdown only reach them via [RemoteChannels].
  */
 interface ChannelRuntime {
     val channel: Channel
     /** Channel name (string resource), used for prompt copywriting.*/
     val titleRes: Int
-    /** 保活长连接的前台服务;导入备份后关闭 Mika 时按它停掉。 */
+    /** Foreground service that keeps the long connection alive; stopped via this when closing Claire after importing a backup. */
     val service: Class<out Service>
-    /** 这个渠道的任务能否自动亮屏解锁(还要「手机操作 › 亮屏和解锁」开着,并按 [canUnlock] 认人)。 */
+    /** Whether tasks from this channel can auto wake the screen and unlock (also requires "Phone operation › Wake screen and unlock" to be on, and identifies the person via [canUnlock]). */
     val remoteUnlock: Boolean get() = false
-    /** 实际解锁时每次复核:当前绑定、主人与私聊线程都对得上才行。 */
+    /** Re-checked on every actual unlock: the current binding, owner and private chat thread must all match. */
     fun canUnlock(peer: ChannelPeer): Boolean = false
     /**
-     * 这一方能不能让 Mika 用手机和主人的资料(记忆、资料卡、技能……)办事。私聊的主人一律能;
-     * 群里别人 @Mika 而主人没打开「别人也能用手机」时不能,那一轮只聊天(见 RunSpec.guest)。
+     * Whether this party can let Claire use the phone and the owner's data (memory, profile card, skills...) to do things. The owner in private chat always can;
+     * in a group, when someone else @Claire and the owner hasn't enabled "Others can use the phone", they can't; that turn is chat only (see RunSpec.guest).
      */
     fun allowsPhoneTasks(peer: ChannelPeer): Boolean = peer.group == null
-    /** 发这条消息的是不是主人:私聊一律是;群里看发言人是不是绑定的那个人。 */
+    /** Whether the sender of this message is the owner: always yes in private chat; in a group, check whether the speaker is the bound person. */
     fun isOwnerSender(peer: ChannelPeer): Boolean = peer.group == null
-    /** 已绑定并打开时拉起保活服务。 */
+    /** Start the keep-alive service when bound and enabled. */
     fun ensureRunning()
-    /** 保活服务每次启动时调:已绑定且打开就开始(或继续)监听并返回 true,否则返回 false 让服务停下。 */
+    /** Called on every start of the keep-alive service: if bound and enabled, start (or continue) monitoring and return true; otherwise return false so the service stops. */
     fun sync(): Boolean
     /** The user's receiving switch ("off" on the settings page, notifications). Stop monitoring and stop services when turned off.*/
     fun setEnabled(enabled: Boolean)
     /** Stop monitoring and remove gateway registration; do not change user bindings and switches.*/
     fun stop()
-    /** 主动发给主人(推送结果、提醒、通话总结)的目标;没绑定、没打开或还没法发时为 null。 */
+    /** Target for proactively sending to the owner (pushed results, reminders, call summaries); null when not bound, not enabled, or not yet able to send. */
     fun ownerDeliveryPeer(): ChannelPeer? = null
 }
 
@@ -47,7 +47,7 @@ class RemoteChannel(val id: String, runtime: () -> ChannelRuntime) {
 
 /**
  *Registration form (`MikaApp.channels`) for all remote channels in the app. New channels only add one to the registration office,
- * 按渠道 id 找收发接口、问能否解锁、启动时拉起、关闭时停下都遍历这里,不再逐个写死。
+ * Looking up the send/receive interface by channel id, asking whether it can unlock, starting on launch and stopping on shutdown all iterate here, no longer hardcoded one by one.
  */
 class RemoteChannels(val all: List<RemoteChannel>) {
     private fun find(id: String) = all.firstOrNull { it.id == id }
@@ -68,7 +68,7 @@ class RemoteChannels(val all: List<RemoteChannel>) {
         runCatching { entry.runtime.ensureRunning() }.onFailure { MikaLog.w("MikaChannel", "${entry.id} could not start", it) }
     }
 
-    /** 导入备份后关闭 Mika:每个渠道停下监听,再停掉它的前台服务。 */
+    /** Closing Claire after importing a backup: each channel stops monitoring, then its foreground service is stopped. */
     fun stopAll(stopService: (Class<out Service>) -> Unit) = all.forEach {
         runCatching { it.runtime.stop() }
         runCatching { stopService(it.runtime.service) }

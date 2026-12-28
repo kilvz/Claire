@@ -114,8 +114,8 @@
         <item quantity="other">%1$d 項要處理</item>
     </plurals>
     <string name="settings_permissions">權限</string>
-    <string name="perm_intro">Mika 工作時要一直開著的系統權限。內建助手連著時，能開的 Mika 會自己開。</string>
-    <string name="perm_group_work">Mika 工作要用</string>
+    <string name="perm_intro">Claire 工作時要一直開著的系統權限。內建助手連著時，能開的 Claire 會自己開。</string>
+    <string name="perm_group_work">Claire 工作要用</string>
     <string name="perm_group_features">功能用到時</string>
     <string name="perm_a11y_sub">看螢幕、點按，操作這台手機</string>
     <string name="perm_notifications">通知</string>

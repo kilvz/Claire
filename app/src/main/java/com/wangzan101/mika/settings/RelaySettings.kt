@@ -13,7 +13,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** 经网关来的请求能不能亮屏和解锁不在这里设:只看「手机操作 › 锁屏时」那一个开关。 */
+/** Whether requests coming through the gateway can wake the screen and unlock is not configured here: only the single switch under 「Phone operation › When locked」 is checked. */
 data class RelayConfig(val enabled: Boolean = false, val gateway: String? = null) {
     val paired get() = gateway != null
 }

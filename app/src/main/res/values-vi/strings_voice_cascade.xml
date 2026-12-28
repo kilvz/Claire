@@ -81,7 +81,7 @@
     <string name="call_think_use_fallback">Dùng cả chuỗi dự phòng</string>
     <string name="call_think_use_fallback_count">Đã cấu hình %1$d mô hình dự phòng</string>
     <string name="call_think_use_fallback_empty">Chưa có mô hình dự phòng</string>
-    <string name="call_think_use_fallback_note">Khi bật, nếu mô hình đã chọn lỗi, Mika sẽ thử các mô hình dự phòng theo thứ tự.</string>
+    <string name="call_think_use_fallback_note">Khi bật, nếu mô hình đã chọn lỗi, Claire sẽ thử các mô hình dự phòng theo thứ tự.</string>
     <string name="call_think_manage_models">Quản lý trong Mô hình</string>
     <string name="call_think_test_section">Kiểm tra</string>
     <string name="call_think_test">Thử mô hình</string>
