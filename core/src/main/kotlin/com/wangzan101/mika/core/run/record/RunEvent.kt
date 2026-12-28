@@ -2,7 +2,8 @@ package com.wangzan101.mika.core.run.record
 
 import com.wangzan101.mika.core.learn.replay.Anchors
 import com.wangzan101.mika.core.learn.replay.Selector
-import com.wangzan101.mika.core.model.usage.DeepSeekCost
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.core.model.usage.TaskCost
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -25,7 +26,10 @@ sealed interface RunEvent {
         val succeeded: Boolean = true, val source: String = "model",
     ) : RunEvent
 
-    /** [origin] is who started this run (lowercase name of `RunOrigin`); not written for runs started on the phone. Both budgets are null when unlimited. */
+    /**
+     * [origin] 是谁发起的这次运行(`RunOrigin` 的小写名);手机上发起的不写。[stepLimit] 不限制时为 null。
+     * [tokenBudget] 只为读旧记录留着(早先的任务级 Token 预算),现在不再写。
+     */
     @Serializable @SerialName("task_started")
     data class TaskStarted(
         override val atMs: Long, val goal: String, val model: String,
@@ -191,7 +195,17 @@ sealed interface RunEvent {
     ) : RunEvent
 
     @Serializable @SerialName("state")
-    data class State(override val atMs: Long, val name: String, val detail: String) : RunEvent
+    data class State(override val atMs: Long, val name: String, val detail: String) : RunEvent {
+        /** 界面按名字跟着做事的几种状态(插话协调);其余名字只进记录和时间线。 */
+        companion object {
+            /** 插话撤掉了正在说的回复;[detail] 是已经说出的那段。 */
+            const val REPLY_INTERRUPTED = "reply_interrupted"
+            /** 插话到时回复已经说完;[detail] 是那段回复。 */
+            const val REPLY_FINISHED_BEFORE_STEER = "reply_finished_before_steer"
+            /** 插话已交给模型;[detail] 是插话的消息编号。 */
+            const val STEER_RECEIVED = "steer_received"
+        }
+    }
 
     @Serializable @SerialName("confirmation")
     data class Confirmation(
@@ -220,13 +234,13 @@ sealed interface RunEvent {
     data class Barrier(override val atMs: Long, val kind: String) : RunEvent
 
     /**
-     * Literal check of the final answer (the answer of step [step]): [claims] is the number of checkable facts in the answer, and [unmatched] are the ones not found in the material that was read;
-     * [outward] means this task did something outward or irreversible (and a verification model was therefore called in separately).
+     * 只在旧运行记录里有(现在的循环不再核对回答,留着读旧记录)。最终回答的字面核对(第 [step] 步的回答):[claims] 是回答里
+     * 可核对的事实数,[unmatched] 是在读到的材料里找不到的那几处;[outward] 表示那次任务做过对外或不可逆的事。
      */
     @Serializable @SerialName("answer_check")
     data class AnswerCheck(override val atMs: Long, val step: Int, val claims: Int, val unmatched: List<String>, val outward: Boolean = false) : RunEvent
 
-    /** The few spots in the handed-over answer that still did not match after being returned once and were marked unconfirmed. */
+    /** 只在旧运行记录里有:交出的回答里当时没对上、标成未确认的几处。 */
     @Serializable @SerialName("unconfirmed")
     data class Unconfirmed(override val atMs: Long, val step: Int, val items: List<String>) : RunEvent
 
@@ -234,7 +248,7 @@ sealed interface RunEvent {
     @Serializable @SerialName("sources")
     data class Sources(override val atMs: Long, val items: List<com.wangzan101.mika.core.safety.verify.AnswerSource>) : RunEvent
 
-    /** [step]: which step's final answer was verified (in old records this was the finish call; this event may be recorded before or after that reply); absent in old records. */
+    /** 只在旧运行记录里有:当时核查模型对最终回答的结论。[step]:核查的是哪一步的最终回答(更早的记录里是 finish 调用;这条事件可能记在那次回复之前,也可能在之后);更早的记录没有。 */
     @Serializable @SerialName("verifier")
     data class Verifier(override val atMs: Long, val verdict: String, val detailJson: String, val step: Int? = null) : RunEvent
 
@@ -264,11 +278,13 @@ sealed interface RunEvent {
      * [unreported] / [httpUnreported] are, respectively, the number of logical calls with no reported usage and the number of actual requests with no corresponding final usage; tokens for failed requests are not estimated.
      * One is recorded at wrap-up, after [TaskEnded]; judging the outcome after the answer was handed over and memory extraction are not included (the Token Usage page counts them both).
      */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @Serializable @SerialName("model_calls")
     data class ModelCalls(
         override val atMs: Long, val calls: Int, val unreported: Int, val inputTokens: Long, val outputTokens: Long, val cachedTokens: Long,
         val httpCalls: Int? = null, val httpUnreported: Int? = null,
-        val deepSeekCost: DeepSeekCost? = null,
+        /** 费用估算(见 [com.wangzan101.mika.core.model.usage.RunCost]);旧记录里叫 deepSeekCost,照旧读出。 */
+        @kotlinx.serialization.json.JsonNames("deepSeekCost") val cost: TaskCost? = null,
     ) : RunEvent
 
     /**
@@ -295,28 +311,10 @@ sealed interface RunEvent {
         const val SITE_PREFIX = "site "
         const val LEGACY_SITE_PREFIX = "网站 "
 
-        /** Whether a run-record target was written for a web page rather than an app or a free-form value. */
-        fun isSitePlace(target: String?): Boolean =
-            target != null && (target.startsWith(SITE_PREFIX) || target.startsWith(LEGACY_SITE_PREFIX))
-
-        /** The domain of a site target, without the internal marker (legacy markers included). */
-        fun siteName(target: String): String = when {
-            target.startsWith(SITE_PREFIX) -> target.removePrefix(SITE_PREFIX).trim()
-            target.startsWith(LEGACY_SITE_PREFIX) -> target.removePrefix(LEGACY_SITE_PREFIX).trim()
-            else -> target.trim()
-        }
-
-        /** What the UI shows for a place target: the site marker is internal and never displayed. */
-        fun displayPlace(target: String?): String? = target?.let { if (isSitePlace(it)) siteName(it) else it }
-
-        fun placeLabel(p: Place?): String? = p?.let {
-            if (it.kind == com.wangzan101.mika.core.screen.observation.PlaceKind.Site) "$SITE_PREFIX${it.name}" else it.name
-        }
-
-        fun clip(s: String): String = if (s.length <= MAX_FIELD) s else s.take(MAX_FIELD) + "…(truncated)"
+        fun clip(s: String): String = if (s.length <= MAX_FIELD) s else s.takeWhole(MAX_FIELD) + "…(已截短)"
 
         fun clipResult(s: String): String =
-            if (s.length <= MAX_RESULT) s else s.take(MAX_RESULT) + "…(truncated, was ${s.length} characters)"
+            if (s.length <= MAX_RESULT) s else s.takeWhole(MAX_RESULT) + "…(已截短,原长 ${s.length} 字)"
     }
 }
 

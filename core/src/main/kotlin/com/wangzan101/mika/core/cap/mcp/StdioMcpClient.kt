@@ -44,8 +44,8 @@ fun interface McpStdioLauncher {
  * server is a third-party program installed by the user and should not get read access to the App's private
  * directories (tokens, conversations). The [McpStdioLauncher] here is implemented by the App's sandbox.
  *
- * Like the other transports: the catalog is frozen at connect time, `tools/call` is never retried automatically,
- * and closing kills the whole process tree.
+ * 和别的传输一样:目录在连接时冻结,已送达的 `tools/call` 不自动重试,关闭时杀掉整条进程树。
+ * 进程输出关闭后记成已断([McpLinkState]),之后的请求立即抛 [McpSessionLostException],由 [ResilientMcpEndpoint] 重连。
  */
 class StdioMcpEndpoint private constructor(
     override val serverId: String,
@@ -53,58 +53,27 @@ class StdioMcpEndpoint private constructor(
     private val pending: ConcurrentHashMap<Long, CompletableDeferred<JsonObject>>,
     private val ids: AtomicLong,
     private val scope: CoroutineScope,
+    private val link: McpLinkState,
     private val tools: List<McpToolDescriptor>,
     private val resources: List<McpResourceDescriptor>,
     private val prompts: List<McpPromptDescriptor>,
     private val timeoutSec: Int,
     val serverName: String?,
     override val instructions: String?,
-) : McpEndpoint, Closeable {
+) : McpRpcEndpoint {
 
+    override val alive: Boolean get() = link.alive
     override fun tools(): List<McpToolDescriptor> = tools
     override fun resources(): List<McpResourceDescriptor> = resources
     override fun prompts(): List<McpPromptDescriptor> = prompts
 
-    override suspend fun call(name: String, arguments: JsonObject): McpResult {
-        if (tools.none { it.name == name }) return McpResult("unknown MCP tool: $name", isError = true)
-        val result = try {
-            rpc("tools/call", buildJsonObject {
-                put("name", name)
-                put("arguments", arguments)
-            })
-        } catch (e: McpClientException) {
-            return McpResult(e.message.orEmpty(), isError = true)
-        } catch (e: IOException) {
-            return McpResult("MCP server request failed: ${e.message ?: e.javaClass.simpleName}", isError = true)
-        }
-        return runCatching { mcpToolResult(result) }
-            .getOrElse { McpResult("MCP server returned an unreadable result: ${it.message ?: it.javaClass.simpleName}", isError = true) }
-    }
-
-    override suspend fun readResource(uri: String): McpResult = try {
-        mcpResourceResult(rpc("resources/read", buildJsonObject { put("uri", uri) }))
-    } catch (e: McpClientException) {
-        McpResult(e.message.orEmpty(), isError = true)
-    } catch (e: IOException) {
-        McpResult("MCP server request failed: ${e.message ?: e.javaClass.simpleName}", isError = true)
-    }
-
-    override suspend fun getPrompt(name: String, arguments: JsonObject): McpResult = try {
-        mcpPromptResult(rpc("prompts/get", buildJsonObject {
-            put("name", name)
-            put("arguments", arguments)
-        }))
-    } catch (e: McpClientException) {
-        McpResult(e.message.orEmpty(), isError = true)
-    } catch (e: IOException) {
-        McpResult("MCP server request failed: ${e.message ?: e.javaClass.simpleName}", isError = true)
-    }
-
-    private suspend fun rpc(method: String, params: JsonObject): JsonObject {
+    override suspend fun rpc(method: String, params: JsonObject): JsonObject {
         val id = ids.incrementAndGet()
         val deferred = CompletableDeferred<JsonObject>()
         pending[id] = deferred
         try {
+            // 进程输出已关(进程退出)就不发:回复永远回不来,干等只会等满超时
+            link.ensureAlive()
             write(buildJsonObject {
                 put("jsonrpc", "2.0")
                 put("id", id)
@@ -132,15 +101,15 @@ class StdioMcpEndpoint private constructor(
     }
 
     override fun close() {
+        val error = IOException("MCP stdio connection closed")
+        link.markLost(error)
         scope.cancel()
         runCatching { process.close() }
-        val error = IOException("MCP stdio connection closed")
         pending.values.forEach { it.completeExceptionally(error) }
         pending.clear()
     }
 
     companion object {
-        const val PROTOCOL_VERSION = "2025-03-26"
         private const val MAX_LINE_CHARS = 4 * 1024 * 1024
         private val json = Json { ignoreUnknownKeys = true }
 
@@ -158,7 +127,7 @@ class StdioMcpEndpoint private constructor(
             timeoutSec: Int = 60,
             clientName: String = "Claire",
             clientVersion: String = "1",
-            protocolVersion: String = PROTOCOL_VERSION,
+            protocolVersion: String = MCP_PROTOCOL_VERSION,
         ): Result<StdioMcpEndpoint> {
             require(command.isNotEmpty()) { "stdio command is empty" }
             require(timeoutSec in 1..3600) { "timeoutSec must be 1..3600" }
@@ -185,7 +154,8 @@ class StdioMcpEndpoint private constructor(
             val process = launcher.launch(workspace, command, environment)
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             val pending = ConcurrentHashMap<Long, CompletableDeferred<JsonObject>>()
-            scope.launch { readMessages(process.stdout, pending) }
+            val link = McpLinkState()
+            scope.launch { readMessages(process.stdout, pending, link) }
             scope.launch { drainQuietly(process.stderr) }
             try {
                 val ids = AtomicLong(0)
@@ -204,6 +174,7 @@ class StdioMcpEndpoint private constructor(
                     val deferred = CompletableDeferred<JsonObject>()
                     pending[id] = deferred
                     try {
+                        link.ensureAlive()
                         write(buildJsonObject {
                             put("jsonrpc", "2.0")
                             put("id", id)
@@ -240,6 +211,7 @@ class StdioMcpEndpoint private constructor(
                     pending = pending,
                     ids = ids,
                     scope = scope,
+                    link = link,
                     tools = handshake.tools,
                     resources = handshake.resources,
                     prompts = handshake.prompts,
@@ -254,7 +226,11 @@ class StdioMcpEndpoint private constructor(
             }
         }
 
-        private suspend fun readMessages(input: InputStream, pending: ConcurrentHashMap<Long, CompletableDeferred<JsonObject>>) {
+        private suspend fun readMessages(
+            input: InputStream,
+            pending: ConcurrentHashMap<Long, CompletableDeferred<JsonObject>>,
+            link: McpLinkState,
+        ) {
             try {
                 val reader = input.bufferedReader(Charsets.UTF_8)
                 while (true) {
@@ -268,6 +244,8 @@ class StdioMcpEndpoint private constructor(
                 }
                 throw McpClientException("MCP stdio server closed its output")
             } catch (e: Throwable) {
+                // 先记「已断」再让挂起中的请求失败:之后的请求不会再挂上去干等
+                link.markLost(e)
                 pending.values.forEach { it.completeExceptionally(e) }
                 pending.clear()
             }

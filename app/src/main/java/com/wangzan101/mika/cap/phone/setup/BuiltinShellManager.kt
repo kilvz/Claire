@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.setup
 
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
@@ -32,14 +33,12 @@ import com.wangzan101.mika.core.device.shell.RecoveryCapability
 import com.wangzan101.mika.core.device.shell.RecoveryConsent
 import com.wangzan101.mika.core.device.shell.WirelessDebuggingAutoOn
 import com.wangzan101.mika.core.device.shell.ShellCommandRunner
-import com.wangzan101.mika.core.device.shell.ShellTransport
 import com.wangzan101.mika.core.device.shell.ShizukuPlatformState
 import com.wangzan101.mika.core.device.shell.SuAnswer
 import com.wangzan101.mika.core.device.shell.SuProbe
 import com.wangzan101.mika.cap.phone.shell.HelperHub
 import com.wangzan101.mika.cap.phone.shell.adb.AndroidAdb
 import com.wangzan101.mika.cap.phone.shell.adb.NsdAdbServiceFinder
-import com.wangzan101.mika.settings.MikaPause
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,7 +51,6 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import java.io.IOException
 import java.net.Inet4Address
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -77,17 +75,11 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
     val root = RootControl(app, scope) { engine.rootChanged() }
 
     /** The official Shizuku API channel: checks installation / running / authorization and binds the UserService. */
-    val shizuku = ShizukuController(app, hub, scope) { engine.shizukuChanged() }
-
-    private val _transport = MutableStateFlow(
-        ShellTransport.parse(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TRANSPORT, null)),
-    )
-    val transport: StateFlow<ShellTransport> = _transport.asStateFlow()
+    val shizuku = ShizukuController(app, hub) { engine.shizukuChanged() }
 
     private val platform: AndroidPlatform by lazy {
         AndroidPlatform(
             app, hub, root, shizuku, scope,
-            { _transport.value = it },
             { lastConnectCandidates = it },
             { _scanningPorts.value = it },
             { lastHelperLaunchStage = it },
@@ -107,9 +99,9 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         WirelessDebuggingAutoOn(
             wants = { consent().wants(RecoveryCapability.AutoWirelessDebugging) },
             canWrite = { app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED },
+            usable = { !DeveloperSettings.wirelessDebuggingMissing(app.contentResolver) },
             read = platform::wirelessDebugging,
             write = { DeveloperSettings.writeWirelessDebuggingOn(app.contentResolver) },
-            writeOff = { DeveloperSettings.turnOffWirelessDebugging(app.contentResolver) },
         )
     }
 
@@ -117,7 +109,6 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
     val engine: BuiltinShellEngine by lazy {
         BuiltinShellEngine(
             platform, hub.shell, scope, Dispatchers.IO, autoOn = wirelessAutoOn,
-            pausedFlag = MikaPause.get(app)::paused,
         )
     }
 
@@ -134,8 +125,6 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             val running = hub.shell.value
             if (running != null) {
                 running.runCommand(command)?.getString("output").orEmpty()
-            } else if (engine.transport == ShellTransport.Shizuku) {
-                throw IOException("Shizuku helper is not running")
             } else {
                 platform.connect().use { it.exec(command).readText() }
             }
@@ -205,7 +194,6 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         private val root: RootControl,
         private val shizuku: ShizukuController,
         private val scope: CoroutineScope,
-        private val onTransportChanged: (ShellTransport) -> Unit,
         private val candidates: (ConnectCandidates) -> Unit,
         private val scanning: (Boolean) -> Unit,
         private val launchStage: (String) -> Unit,
@@ -235,14 +223,6 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             return true
         }
 
-        override fun transport(): ShellTransport =
-            ShellTransport.parse(prefs.getString(KEY_TRANSPORT, null))
-
-        override fun setTransport(transport: ShellTransport) {
-            prefs.edit().putString(KEY_TRANSPORT, transport.name).apply()
-            onTransportChanged(transport)
-        }
-
         override fun shizukuState(): ShizukuPlatformState = shizuku.state.value
 
         override suspend fun launchHelperViaShizuku(): BuiltinShellFailure? {
@@ -260,19 +240,27 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             val bound = withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null } } ?: return
             val uid = runCatching { bound.identity()[0] }.getOrNull() ?: return
             if (!HelperHandoff.mustDropRoot(uid)) return
-            val started = runCatching {
-                bound.startShellHelper(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app), hub.issueLaunchNonce())
-            }.getOrDefault(false)
-            if (!started) {
-                Log.w(TAG, "shizuku runs as root and could not start a shell helper; keeping the root one")
-                return
+            // 起一次内置助手(它自己再降成 shell);交接没等到就再起一次——第一次可能只是没来得及把 Binder 交上来。
+            repeat(HANDOFF_ATTEMPTS) { attempt ->
+                val started = runCatching {
+                    bound.startShellHelper(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app), hub.issueLaunchNonce())
+                }.getOrDefault(false)
+                if (!started) {
+                    MikaLog.w(TAG, "shizuku runs as root and could not start a shell helper; keeping the root one")
+                    launchStage("shizuku_root_shell_start_failed")
+                    return
+                }
+                if (withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null && it !== bound } } != null) {
+                    Log.i(TAG, "shizuku runs as root: switched to a shell helper")
+                    launchStage("shizuku_root_shell_switched")
+                    shizuku.stopHelper()
+                    return
+                }
+                MikaLog.w(TAG, "shell helper from shizuku root did not hand off (attempt ${attempt + 1})")
             }
-            if (withTimeoutOrNull(HANDOFF_WAIT_MS) { hub.shell.first { it != null && it !== bound } } == null) {
-                Log.w(TAG, "shell helper from shizuku root did not hand off; keeping the root one")
-                return
-            }
-            Log.i(TAG, "shizuku runs as root: switched to a shell helper")
-            shizuku.stopHelper()
+            // 两次都没交接到:诊断能看出是起不来还是交接超时,通话音讯页也能据此提示改用无线调试
+            launchStage("shizuku_root_shell_handoff_timeout")
+            MikaLog.w(TAG, "shell helper from shizuku root did not hand off; keeping the root one")
         }
 
         /**
@@ -347,9 +335,9 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
         }.getOrDefault(true)
 
-        override suspend fun findPairingPort(timeoutMs: Long): Int? =
-            finder.findPorts(AdbServiceTypes.PAIRING, timeoutMs).firstOrNull()
-                .also { Log.i(PAIRING_TAG, if (it != null) "found the pairing window on port $it" else "no pairing window within $timeoutMs ms") }
+        override suspend fun findPairingPorts(timeoutMs: Long): List<Int> =
+            finder.findPorts(AdbServiceTypes.PAIRING, timeoutMs)
+                .also { Log.i(PAIRING_TAG, if (it.isNotEmpty()) "found pairing ports $it" else "no pairing window within $timeoutMs ms") }
 
         override fun pair(port: Int, code: String) {
             AdbPairing(AndroidAdb.tls(AndroidAdb.pairingIdentity(app))).pair(LOCALHOST, port, code)
@@ -428,7 +416,6 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         /** The built-in helper is enabled from Android 12 on; older systems use a compatibility path without the newer screen flags. */
         const val MIN_SDK = Build.VERSION_CODES.S
         private const val PREFS = "builtin_shell"
-        private const val KEY_TRANSPORT = "transport"
         private const val SHIZUKU_COMMAND_WAIT_MS = 5_000L
         /** The same tag as the other pairing sites (PairingCoordinator, PairingCodeReader), so one command shows the whole pairing history. */
         private const val PAIRING_TAG = "MikaPairing"
@@ -440,6 +427,8 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         private const val LOCAL_PORT_TIMEOUT_MS = 3_000
         private const val PORT_RANGE_FILE = "/proc/sys/net/ipv4/ip_local_port_range"
         private const val HANDOFF_WAIT_MS = 15_000L
+        /** root 助手降成 shell 助手时最多起几次;没等到交接再起一次,规避一次性的慢。 */
+        private const val HANDOFF_ATTEMPTS = 2
         /** How long the watchdog waits for su to answer when starting the helper through it (already-authorized su answers at once; when a permission dialog must appear, give the user a moment). */
         private const val ROOT_ASK_MS = 45_000L
     }

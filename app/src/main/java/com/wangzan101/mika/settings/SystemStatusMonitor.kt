@@ -60,7 +60,6 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
         shell.status.onEach { _status.value = read() }.launchIn(s)
         val manager = PhoneServices.of(app).shellManager
         manager.shizuku.state.onEach { _status.value = read() }.launchIn(s)
-        manager.transport.onEach { _status.value = read() }.launchIn(s)
         refresh()
     }
 
@@ -88,9 +87,6 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
             resultLowered = channelLowered(TaskService.CHANNEL_RESULT),
             // Create the channel up front: before pairing it can already be seen whether it is disabled or lowered, and its settings page can be opened directly
             pairingChannel = PairingNotifier.ensureChannel(app).health,
-            attentionImportance = channelImportance(TaskService.CHANNEL_ATTENTION),
-            resultImportance = channelImportance(TaskService.CHANNEL_RESULT),
-            progressImportance = channelImportance(TaskService.CHANNEL_PROGRESS),
             developerOptions = DeveloperSettings.developerOptions(app.contentResolver),
             wirelessDebugging = DeveloperSettings.wirelessDebugging(app.contentResolver),
             wirelessDebuggingMissing = DeveloperSettings.wirelessDebuggingMissing(app.contentResolver),
@@ -99,15 +95,11 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
             restrictedSettings = restrictedSettings(),
             helperRestart = shell.restart,
             rootStart = shell.rootStart,
-            shellTransport = shell.transport,
             shizuku = shizukuState,
             wirelessPaired = shell.paired,
             shizukuStart = shell.shizukuStart,
         )
     }
-
-    private fun channelImportance(id: String): Int? =
-        app.getSystemService(NotificationManager::class.java).getNotificationChannel(id)?.importance
 
     /** The channel exists but its importance is below "pop up" (lowered by the user or the system, which the app cannot change back). */
     private fun channelLowered(id: String) = app.getSystemService(NotificationManager::class.java).getNotificationChannel(id)

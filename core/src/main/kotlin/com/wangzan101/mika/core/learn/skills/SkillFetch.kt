@@ -48,12 +48,6 @@ class SkillFetch(private val http: OkHttpClient) {
     fun fromFolder(name: String, files: Map<String, ByteArray>, now: Long): Fetched =
         Fetched(files.filterKeys(SkillTree::safe), "", SkillOrigin(kind = SkillOrigin.KIND_FOLDER, url = name, importedAt = now))
 
-    /**The current commit of the upstream (used for checking updates); if it is not a GitHub source or cannot be found, it is null.*/
-    fun latestCommit(origin: SkillOrigin): String? {
-        val g = origin.url?.let(::github) ?: return null
-        return runCatching { commitOf(g.owner, g.repo, origin.ref ?: defaultBranch(g.owner, g.repo)) }.getOrNull()
-    }
-
     private fun fetchGitHub(g: GitHubRef, now: Long, kind: String?): Fetched {
         val ref = g.ref ?: runCatching { defaultBranch(g.owner, g.repo) }.getOrNull()
         val commit = runCatching { commitOf(g.owner, g.repo, ref ?: "HEAD") }.getOrNull()

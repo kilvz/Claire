@@ -1,6 +1,6 @@
 # Signing in with an account
 
-At the top of "Add provider" is a "Sign in with an account · no key needed" group: ChatGPT, xAI / Grok, OpenCode Go, OpenRouter. Tapping one first opens an explanation panel (what will happen, what to watch out for), and sign-in only starts after that; after signing in successfully, that provider's details open: account, status, available models (refreshable), set as main model, sign out (clears this device only).
+「添加服务商」目录上方的「用账号登录」打开一个小面板，列 ChatGPT、xAI / Grok、OpenRouter 三家。点一家先弹出说明面板（会发生什么、要注意什么），点了才开始登录；登录成功后打开这一家的详情：账号、状态、可用的模型（可刷新）、设为主模型、退出登录（只清本机）。
 
 "Sign in with ChatGPT" stays as it is (`core/model/chatgpt/`, authorization code + PKCE, local callback). This document covers the other account sign-ins, and the reasons for what is deliberately not done. The local callback (`core/model/oauth/LoopbackCallback.kt`) and PKCE (`core/model/oauth/Pkce.kt`) are shared by ChatGPT and OpenRouter.
 

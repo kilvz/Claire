@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.learn.skills.SkillDiscovery
 import com.wangzan101.mika.core.learn.skills.SkillImporter
 import com.wangzan101.mika.core.learn.skills.SkillOrigin
 import com.wangzan101.mika.core.learn.skills.SkillStatus
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.tool.AgentTool
 import com.wangzan101.mika.core.tool.Args
@@ -26,11 +27,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.IOException
-import java.util.UUID
 
 /**
  *Import other people's skills in one sentence in the conversation: Download the link (GitHub warehouse or directory, SKILL.md, zip) given by the user, and press [SkillDiscovery] to find the skill,
- *Put it into "Memory and Skills › Pending Confirmation" as it is, and the user will see it there and click to accept it before using it. The link must come from what the user said this time (the same rule as skill_save quoting the user's original words),
+ * 原样放进「技能」里直接开始试用,用户可以在那里逐个关掉或删除。链接必须出自用户本次说的话(和 skill_save 引用户原话同一个规则),
  *Links written in pages and files do not count。
  */
 internal object SkillImportTool : AgentTool {
@@ -71,9 +71,9 @@ internal object SkillImportTool : AgentTool {
         if (chosen.isEmpty()) return fail("not_found", "None of ${picks.joinToString()} is in '$source'. Skills there: ${found.take(100).joinToString { it.name }}.")
         if (chosen.size > MAX_AT_ONCE) return ok {
             put("imported", JsonArray(emptyList()))
-            put("available", JsonArray(found.take(200).map { c -> buildJsonObject { put("name", c.name); put("description", c.meta.description.take(160)) } }))
+            put("available", JsonArray(found.take(200).map { c -> buildJsonObject { put("name", c.name); put("description", c.meta.description.takeWhole(160)) } }))
             put("note", "There are ${found.size} skills here. Ask the user which ones they want, then call skill_import again with skills, " +
-                "or tell them they can pick from the full list in Settings › Memory & skills › Import skills.")
+                "or tell them they can pick from the full list in Settings › Skills › Import a skill.")
         }
         val builtin = catalog.items.filter { it.kind != com.wangzan101.mika.core.learn.knowledge.PERSONAL_KIND }.map { it.name }.toSet()
         val scriptTool = ctx.tools.nameOf(Verb.RunBundledScript)
@@ -83,10 +83,10 @@ internal object SkillImportTool : AgentTool {
             val place = SkillImporter.place(c, fetched.origin, store, builtin, reserved)
             reserved += place.name
             val mika = SkillImporter.isMikaFormat(c, ctx.tools.names + DO_STEPS_TOOL, scriptTool, catalog.runnableScripts())
-            val (skill, files) = SkillImporter.build(c, fetched.origin, place.name, SkillStatus.pending, now, mika)
-            store.putImported(skill, files, pendingId = UUID.randomUUID().toString())
+            val (skill, files) = SkillImporter.build(c, fetched.origin, place.name, SkillStatus.trial, now, mika)
+            store.putImported(skill, files)
             buildJsonObject {
-                put("name", place.name); put("display", c.display); put("description", c.meta.description.take(300))
+                put("name", place.name); put("display", c.display); put("description", c.meta.description.takeWhole(300))
                 if (c.warnings.isNotEmpty()) put("warnings", JsonArray(c.warnings.map(::JsonPrimitive)))
                 val needs = SkillDeps.needs(c.markdown, c.files, emptySet()).map(SkillDeps::display)
                 if (needs.isNotEmpty()) put("installsOnFirstRun", JsonArray(needs.map(::JsonPrimitive)))
@@ -95,7 +95,7 @@ internal object SkillImportTool : AgentTool {
         return ok {
             put("imported", JsonArray(imported))
             put("from", fetched.origin.label())
-            put("note", "Waiting in Settings › Memory & skills › Pending; each one is used only after the user adds it there. Tell the user that.")
+            put("note", "Added to the user's skills on trial (Settings › Skills); the user can turn each one off or delete it there. Tell the user that.")
         }
     }
 }

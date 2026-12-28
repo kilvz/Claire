@@ -1,7 +1,6 @@
 package com.wangzan101.mika.voice.model
 
 import com.wangzan101.mika.calls.OpenAiCallProtocol
-import com.wangzan101.mika.calls.VolcRealtimeConfig
 import com.wangzan101.mika.calls.VolcRealtimeProtocol
 import com.wangzan101.mika.voice.AsrLanguage
 import com.wangzan101.mika.voice.BailianProtocol
@@ -9,7 +8,6 @@ import com.wangzan101.mika.voice.BailianRegion
 import com.wangzan101.mika.voice.DoubaoProtocol
 import com.wangzan101.mika.voice.FunAsrProtocol
 import java.net.URI
-import java.security.MessageDigest
 
 /**
  * A known kind of voice service and only the fields it needs. [VoicePresets.plan] turns it into ordinary catalog
@@ -76,7 +74,6 @@ object VoicePresets {
     const val VOLC_SERVICE = "volc"
     const val VOLC_STT_MODEL = "doubao-streaming"
     private val HTTP_SCHEMES = setOf("http", "https")
-    private val SECRET_ID_UNSAFE = Regex("[^A-Za-z0-9._:-]")
 
     /** Builds the catalog entries; throws [VoiceModelError.IncompleteConfig] naming what is missing. */
     fun plan(preset: VoicePreset): VoicePresetPlan = when (preset) {
@@ -122,8 +119,8 @@ object VoicePresets {
             )
             if (p.realtime) add(
                 VoiceModel(
-                    VOLC_SERVICE, VolcRealtimeConfig.MODEL, "Doubao Realtime",
-                    realtime = RealtimeBinding(RealtimeProtocol.VolcDuplex, VolcRealtimeProtocol.ENDPOINT, VolcRealtimeConfig.DEFAULT_SPEAKER),
+                    VOLC_SERVICE, VolcRealtimeProtocol.MODEL, "Doubao Realtime",
+                    realtime = RealtimeBinding(RealtimeProtocol.VolcDuplex, VolcRealtimeProtocol.ENDPOINT, VolcRealtimeProtocol.DEFAULT_SPEAKER),
                 ),
             )
         }
@@ -187,13 +184,7 @@ object VoicePresets {
      * those that can be used directly stay as they are (previously stored Keys are still found); for the rest, other characters are replaced with `_`, truncated, and a digest of the service id appended,
      * so two addresses never map to the same id.
      */
-    internal fun secretId(serviceId: String): String {
-        val plain = "preset:$serviceId"
-        if (VoiceCredentialStore.validSecretId(plain)) return plain
-        val digest = MessageDigest.getInstance("SHA-256").digest(serviceId.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }.take(12)
-        return "preset:" + serviceId.replace(SECRET_ID_UNSAFE, "_").take(120) + "." + digest
-    }
+    internal fun secretId(serviceId: String): String = VoiceCredentialStore.secretIdFor(serviceId, prefix = "preset:")
 
     /** The OpenAI realtime socket lives next to the REST API: same host and path, `wss` and `/realtime`. */
     internal fun realtimeEndpoint(base: URI): String =

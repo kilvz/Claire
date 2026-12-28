@@ -30,11 +30,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * One model call: history is append-only and is compacted once only when the estimate crosses the trigger point
- * ([ContextCompressor], the full history stays untouched); transient primary-model failures are retried per [retry];
- * when the context is too long it compacts harder and sends once more; with lightSteps on, work is split between the
- * large and light models via [router] (the light model's failures are not retried — this step asks the primary model
- * directly). [reset] at the start of every task.
+ * 一次模型调用:历史只追加,估算越过触发点才压缩一次([ContextCompressor],完整历史不动)、主模型一时的故障按 [retry] 重试、上下文超长时压得更狠再发一次,
+ * 有 [router] 时在大小模型之间分工(轻量模型出错不重试,这一步直接改问主模型)。每个任务开始时 [reset]。
  *
  * Both the primary and light models may be model groups ([ModelPool]): a call picks one member by member capability
  * and policy, and on failure moves to the next per [FailoverPolicy]; each member has its own compaction state and
@@ -44,7 +41,6 @@ internal class ModelCaller(
     private val model: ChatModel,
     private val tools: ToolDispatcher,
     private val router: ModelRouter?,
-    private val flags: SpeedFlags,
     private val retry: RetryPolicy,
     private val emit: (RunEvent) -> Unit,
     private val now: () -> Long,
@@ -52,13 +48,19 @@ internal class ModelCaller(
     private val trace: RunTrace? = null,
     /** Fallbacks for the primary model (item 3): when the primary model fails this step and [Failover] says to switch, they take over in order; none by default, behavior as before. */
     private val fallbacks: List<ChatModel> = emptyList(),
-    /** Provider IDs parallel to the primary model chain, used to judge whether the daily budget applies to a fallback. */
-    private val chainProviderIds: List<String?> = emptyList(),
 ) {
+    /**
+     * 这次请求放不放开并行工具调用,按这次发出去的工具定:里面有作用在屏幕上的工具(手机、网页)就保持每轮一个调用——
+     * 主循环对屏幕动作每轮只执行第一个,其余回 parallel_tool_call_skipped,放开了模型会一次写好几个动作、白写还以为做了;
+     * 没有屏幕工具、又有可并行的只读工具时才放开,让模型一轮里并发查资料、读文件。
+     */
+    internal fun parallelToolCalls(specs: List<ToolSpec>): Boolean =
+        specs.none { tools.surfaceOf(it.name) != null } && specs.any { tools.parallelSafe(it.name) }
+
     /** One compaction state per model: its own context and its own sent history, so a light-model compaction does not disturb the primary model's request prefix. */
     private val compressors = java.util.IdentityHashMap<ChatModel, ContextCompressor>()
     private fun compressorFor(m: ChatModel) =
-        compressors.getOrPut(m) { ContextCompressor(tools.index, structured = flags.structuredCompaction,
+        compressors.getOrPut(m) { ContextCompressor(tools.index,
             diffScreens = tools.inlineScreen, triggerOverride = m.capabilities.compactionTriggerTokens,
             foldEvery = m.capabilities.compactionEveryRounds, maxOutput = m.capabilities.maxOutputTokens) }
     private val compactions = java.util.IdentityHashMap<ChatModel, CompactionState>()
@@ -72,6 +74,8 @@ internal class ModelCaller(
     /** The primary model's original error in this task, and the first error each chain model hit (used for the message when the whole chain fails, MK-1 batch 2); [reset] clears them. */
     private var headError: ModelError? = null
     private val trialLog = ArrayList<Pair<Int, ModelError>>()
+    /** 本任务里因限流冷却先跳过、还没回头问的链上下标([ModelRetry.skipCooling]);[reset] 清空。 */
+    private val skippedCooling = ArrayList<Int>()
 
     /** Model actually used by the most recent primary-model call: the fallback after a switch; [routed] records against it. */
     var lastMainUsed: ChatModel = model
@@ -102,6 +106,7 @@ internal class ModelCaller(
         chainIndex = 0
         headError = null
         trialLog.clear()
+        skippedCooling.clear()
         lastMainUsed = model
         compressors.values.forEach { it.forget() }
         producers.clear()
@@ -120,11 +125,11 @@ internal class ModelCaller(
     private fun requestTokens(messages: List<Message>, using: ChatModel, overhead: Int, scale: Double): Int =
         UsageMeter.of(messages, overhead, scale) { m -> anchors[m]?.takeIf { it.first === using }?.second }
 
-    /** Whether routing is in effect in this task: the switch is on, the light model can take phone steps, and it has not been disabled by an unrecoverable error. */
-    private val routing: Boolean get() = flags.lightSteps && router?.active == true
+    /** 本任务里分工是否在起作用:轻量模型能接手机步、没因不可恢复的错误停用。 */
+    private val routing: Boolean get() = router?.active == true
 
-    /** When routing is on, record the model and role of every call in the run log (still recorded after disabling, for comparison). */
-    val recordRoles: Boolean get() = flags.lightSteps && router != null
+    /** 有分工就在运行记录里记每次调用的模型和角色(停用之后也记,便于对比)。 */
+    val recordRoles: Boolean get() = router != null
 
     fun roleOf(m: ChatModel) = if (router?.isLight(m) == true) ROLE_LIGHT else ROLE_MAIN
 
@@ -156,30 +161,28 @@ internal class ModelCaller(
             complete(history, specs, picked.asPool(), RetryPolicy.NONE, step, onText)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: ModelError.TaskBudgetExceeded) {
-            // The whole run shares one budget; after a light-model failure it cannot hand off to the primary model again.
-            throw e
         } catch (e: Exception) {
             // Key, quota, model name, or the request itself is wrong: retrying is useless, so the rest of this task's steps use the primary model
-            if (e is ModelError.Auth || e is ModelError.IllegalHeader || e is ModelError.QuotaExceeded || e is ModelError.DailyBudgetExceeded || e is ModelError.ModelNotFound ||
+            if (e is ModelError.Auth || e is ModelError.IllegalHeader || e is ModelError.QuotaExceeded || e is ModelError.ModelNotFound ||
                 e is ModelError.ModelNotAvailable || e is ModelError.ToolsUnsupported ||
                 e is ModelError.ChatGptLimitReached || e is ModelError.ChatGptNotEligible || e is ModelError.SignInExpired || e is ModelError.AccountPlanNotAllowed ||
                 e is ModelError.GroupUnavailable || e is ModelError.GroupExhausted ||
                 (e is ModelError.Server && e.status in 400..499)) r.disable()
             null
         }
-        val first = light?.first?.parts?.firstActionCall()
-        if (light != null && first != null && !needsMain(first)) return light
+        val actions = light?.first?.parts?.actionCalls().orEmpty()
+        val blocked = actions.firstOrNull(::needsMain)
+        if (light != null && actions.isNotEmpty() && blocked == null) return light
         r.noteTrouble()
         val reply = light?.first
         val used = light?.second
         val text = reply?.parts?.filterIsInstance<Part.Text>()?.joinToString("") { it.text }?.trim().orEmpty()
         emit(RunEvent.ModelReply(
-            now(), step, RunEvent.clip(Redactor.text(text)), first?.name, first?.let { Redactor.args(tools.verb(it.name), it.argsJson, secretField = true) },
+            now(), step, RunEvent.clip(Redactor.text(text)), blocked?.name, blocked?.let { Redactor.args(tools.verb(it.name), it.argsJson, secretField = true) },
             reply?.usage?.inputTokens, reply?.usage?.outputTokens, reply?.usage?.cachedInputTokens, now() - asked,
             used?.name ?: picked.name, ROLE_LIGHT_REJECTED, group = r.groupOf(picked),
         ))
-        emit(RunEvent.State(now(), "light_to_main", first?.name ?: if (light == null) "light_error" else "no_tool"))
+        emit(RunEvent.State(now(), "light_to_main", blocked?.name ?: if (light == null) "light_error" else "no_tool"))
         onText?.invoke("")
         restarted(now())
         return askRouted(history, specs, step, onText = onText)
@@ -196,12 +199,10 @@ internal class ModelCaller(
             (!autonomous && ConfirmDecision.mayBeIrreversible(tools, call.name, parseArgs(call.argsJson)))
 
     /**
-     * Asks [using] (the primary model by default): what is sent is a compacted copy of the history as that model sees
-     * it ([viewFor]).
-     * Asking the primary model goes through the primary chain: when [complete] gives up (retries exhausted or not
-     * retryable) and [Failover] says to switch, the next model on the chain is asked; when the chain is exhausted, or
-     * [Failover] says not to switch, the error is rethrown as-is with the same failure message as without fallbacks.
-     * Asking any other model is still a single send.
+     * 问 [using](默认主模型):发出的是给它看的那份历史([viewFor])压缩后的副本。
+     * 问主模型时走主模型链:[complete] 放弃(重试耗尽或不可重试)且 [Failover] 说换,就换链上下一个再问;
+     * 链用完、或 [Failover] 说不换,原样抛出,失败说法和没有备援时一样。问别的模型照旧单发。
+     * 链上的模型还在限流冷却时先跳过、问后面的,规则和前台 [RetryingChatModel] 共用 [ModelRetry.skipCooling]。
      */
     suspend fun ask(history: List<Message>, specs: List<ToolSpec>, step: Int, using: ChatModel = model, onText: ((String) -> Unit)? = null): ModelReply =
         askRouted(history, specs, step, using, onText).first
@@ -218,6 +219,15 @@ internal class ModelCaller(
         // record can reconstruct the whole-chain message.
         while (true) {
             val current = chain[chainIndex]
+            // 和前台同一条规则([ModelRetry.skipCooling]):它还在限流冷却、要等的超过换模型的门槛,
+            // 后面还没问过的里有不用等这么久的,先问后面的;后面的都没答出来再回头问它
+            val untried = (chainIndex + 1 until chain.size).filter { i -> trialLog.none { it.first == i } }
+            if (ModelRetry.skipCooling(current.name, untried.map { chain[it].name })) {
+                skippedCooling += chainIndex
+                emit(RunEvent.State(now(), "model_switch", "${current.name} -> ${chain[untried.first()].name} cooling"))
+                chainIndex = untried.first()
+                continue
+            }
             try {
                 val result = complete(
                     viewFor(history, current), specs, current.asPool(), retry, step, onText,
@@ -228,7 +238,11 @@ internal class ModelCaller(
             } catch (e: ModelError) {
                 if (trialLog.none { it.first == chainIndex }) trialLog += chainIndex to e
                 if (chainIndex == 0 && headError == null) headError = e
-                val next = Failover.nextIndex(e, chainIndex, chainProviderIds, chain.size) ?: throw terminalError(e)
+                val next = Failover.nextIndex(e, chainIndex, chain.size)
+                    // 链走到头:回头问因冷却跳过的,这个错误允许换到它才换
+                    ?: skippedCooling.firstOrNull { Failover.nextIndex(e, it - 1, it + 1) == it }
+                        ?.also { skippedCooling.remove(it) }
+                    ?: throw terminalError(e)
                 onText?.invoke("")
                 emit(RunEvent.State(now(), "model_switch", "${current.name} -> ${chain[next].name} ${RetryPolicy.label(e)}"))
                 chainIndex = next
@@ -236,13 +250,8 @@ internal class ModelCaller(
         }
     }
 
-    /** No more switching on the chain: decides which error to hand out — budget errors as-is; a single tried model as-is; the whole chain wrapped as [ModelError.ChainFailed]. */
+    /** 链上不再换了,决定交出哪个错误:只试过一个模型原样;试过整条链包成 [ModelError.ChainFailed]。 */
     private fun terminalError(e: ModelError): ModelError {
-        // When the current error is itself a budget error it wins; otherwise an earlier budget error on the chain takes precedence over wrapping (review T-1112-74a8f2 D1): budget errors are not wrapped in ChainFailed, but handed out as-is
-        if (e is ModelError.TaskBudgetExceeded || e is ModelError.DailyBudgetExceeded) return e
-        trialLog.map { it.second }.firstOrNull {
-            it is ModelError.TaskBudgetExceeded || it is ModelError.DailyBudgetExceeded
-        }?.let { return it }
         return if (trialLog.size < 2) e
         else ModelError.ChainFailed(headError ?: e, trialLog.map { (index, err) -> chain[index].name to err })
     }
@@ -357,8 +366,8 @@ internal class ModelCaller(
                 val sentAt = now()
                 lastRetryWaitMs = clock.firstAttemptAt?.let { sentAt - it } ?: 0L
                 if (clock.firstAttemptAt == null) clock.firstAttemptAt = sentAt
-                //The main loop only executes the first tool call in each round (the rest are returned to parallel_tool_call_skipped): please ask the adapter to turn off parallel calls on supported protocols
-                suspend fun invokeModel(): ModelReply = withContext(SingleToolCall()) {
+                val mode = if (parallelToolCalls(specs)) kotlin.coroutines.EmptyCoroutineContext else SingleToolCall()
+                suspend fun invokeModel(): ModelReply = withContext(mode) {
                     val prompt = promptTransform?.invoke(systemPrompt) ?: systemPrompt
                     if (onText == null) using.complete(prompt, sent.messages, specs)
                     else if (using is StreamingChatModel) using.completeStreaming(prompt, sent.messages, specs, onText)

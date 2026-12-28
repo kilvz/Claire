@@ -7,16 +7,11 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Summarized contacts, encrypted in their entirety into `proactive/contacts.bin` (AES-GCM, production uses
- * `KeystoreKeyCipher("mika-proactive-contacts")`),
- * stored separately from the topic pool ([TopicPoolFile]) with its own key. It holds other people's display names
- * (notification titles), votes on type and relationship, dates, linked topic ids,
- * and the identity ids of deleted ones marked "don't record again"; no message bodies. Following the approach of
- * [com.wangzan101.mika.memory.EncryptedMemoryFile]:
- * write to a temporary file then rename atomically; if it is genuinely corrupt, rename it aside and start from empty;
- * if it cannot be read right now (keystore busy, key retrieval error), throw as usual and leave the file alone (see
- * [StoreCodec] for what counts as corrupt).
- * Files moved aside are, like those of [TopicPoolFile], deleted along with everything else when the user deletes data.
+ * 归纳出来的联系人,整份存成 `proactive/contacts.bin`(明文,正式用 `PlainData.codec("mika-proactive-contacts")`),
+ * 和话题池([TopicPoolFile])分开放、各用各的密钥。里面有别人的显示名(通知标题)、类型和关系的票、日子、连着的话题 id,
+ * 还有删掉后「不再记录」的身份 id;没有消息原文。照 [com.wangzan101.mika.memory.EncryptedMemoryFile] 的做法:
+ * 写临时文件后原子改名;确实坏了就改名另存,从空开始;这会儿读不了的(密钥库忙、取钥出错)照常抛出,文件不动(哪些算坏见 [StoreCodec])。
+ * 另存的旧文件和 [TopicPoolFile] 的一样,用户删东西时一并删掉。
  */
 class ContactPoolFile(dir: File, private val cipher: KeyCipher, private val clock: () -> Long = System::currentTimeMillis) : ContactPoolStore {
     private val poolDir = File(dir, "proactive")

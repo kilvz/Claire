@@ -1,5 +1,6 @@
 package com.wangzan101.mika.files.ui
 
+import com.wangzan101.mika.core.workspace.FileNames
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -8,7 +9,7 @@ import androidx.core.content.FileProvider
 import com.wangzan101.mika.R
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.chat.AttachFilesProvider
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.chat.SharedDraftCopy
 import com.wangzan101.mika.chat.WorkspaceResolver
 import com.wangzan101.mika.core.cap.sandbox.ShareRules
@@ -95,7 +96,7 @@ object LibraryFileActions {
                 }
                 is LibraryFileHandle.Exported -> {
                     val uri = Uri.parse(source.file.uri)
-                    require(uri.scheme == "content" && uri.authority == "media")
+                    require(uri.scheme == "content" && (uri.authority == "media" || com.wangzan101.mika.chat.KeptFiles.isKept(context, uri)))
                     requireNotNull(context.contentResolver.openInputStream(uri)).use { it.read() }
                 }
             }
@@ -307,7 +308,7 @@ object LibraryFileActions {
      * keeping the extension and never splitting a character (both draft insertion and preview identify the type by extension); this is the same function used for export and imported attachments.
      */
     internal fun copyName(raw: String): String =
-        ShareRules.fitName(raw.replace(Regex("[\\\\/\\u0000-\\u001f]"), "_"))
+        FileNames.fit(raw.replace(Regex("[\\\\/\\u0000-\\u001f]"), "_"))
             .takeUnless { it.isBlank() || it == "." || it == ".." } ?: "attachment"
 
     private data class Copy(val file: File, val attachment: PendingAttachment)
@@ -340,7 +341,7 @@ object LibraryFileActions {
                     }
                     is LibraryFileHandle.Exported -> {
                         val uri = Uri.parse(source.file.uri)
-                        require(uri.scheme == "content" && uri.authority == "media")
+                        require(uri.scheme == "content" && (uri.authority == "media" || com.wangzan101.mika.chat.KeptFiles.isKept(context, uri)))
                         requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
                             SharedDraftCopy.copy(input, tmp, file) { dir.usableSpace }
                         }

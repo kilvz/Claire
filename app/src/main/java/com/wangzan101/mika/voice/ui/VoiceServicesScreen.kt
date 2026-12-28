@@ -360,7 +360,7 @@ private fun VendorDetail(
                 }
                 if (cap in templated) ListRow(
                     MikaIcons.Plus, stringResource(R.string.voice_add_model_id), first = all.isEmpty(),
-                    titleColor = c.accent, onClick = { adding = cap },
+                    titleColor = c.ink, onClick = { adding = cap },
                     modifier = Modifier.testTag("vendor-add-${cap.name.lowercase()}"),
                 )
             }
@@ -581,7 +581,7 @@ private fun PresetForm(kind: PresetKind, onBack: () -> Unit, onSave: (VoicePrese
                 }
                 GroupLabel(stringResource(R.string.voice_cap_tts))
                 GroupCard {
-                    InputRow(modelLabel, ttsModel, { ttsModel = it }, VoiceVendors.OPENAI_TTS.first(), first = true, modifier = Modifier.testTag("preset-tts-model"))
+                    InputRow(modelLabel, ttsModel, { ttsModel = it }, "tts-1", first = true, modifier = Modifier.testTag("preset-tts-model"))
                     InputRow(voiceLabel, ttsVoice, { ttsVoice = it }, "alloy", modifier = Modifier.testTag("preset-tts-voice"))
                 }
                 GroupLabel(stringResource(R.string.voice_cap_realtime))

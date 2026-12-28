@@ -6,7 +6,7 @@ Single-model configuration stays as it is. Groups are only used when you want ba
 
 ## Configuration
 
-- Settings › Models › Model groups: create, edit, delete.
+- 设置 › 模型 › 高级设置 › 模型组：新建、编辑、删除。
 - Each group has a name, a policy and a member list; members can be enabled/disabled and moved up or down.
 - A group can be selected for any of the three uses, shown alongside concrete models on the use selection page.
 - The main model group requires all enabled members to support tool calling; the vision group requires at least one member that can see images. The light group has no requirement; members that do not support tools are skipped when tools are needed.
@@ -62,7 +62,7 @@ Changing members occurs before the request is started. If you want to change peo
 
 `ModelCaller` already stores compaction state and usage anchors per model; groups just let it pick by member within a single call. Once a member is chosen, the compaction window, compaction trigger point and image limit all use that member's own capabilities. The main model group's `vision` capability comes from the frontmost member: if the main member cannot see images, screenshots are not taken, avoiding a situation where the first image enters history and permanently excludes the main member; requests that actually carry images are still sent only to the members that can see them.
 
-Thinking content and tool-call private fields from different providers must not be sent to another provider. `ModelCaller` records which provider gave each assistant message, and when switching members it strips other providers' `Part.Thinking` and `Part.ToolCall.opaque`. One-off calls that do not go through `ModelCaller` (titling, classification, review, image viewing) go through `GroupPool.complete`, and these fields are stripped uniformly only when a failover happens.
+不同服务商的思考内容和工具调用私有字段不能发给别家。`ModelCaller` 记下每条 assistant 消息是谁给的，换成员时去掉别家的 `Part.Thinking` 和 `Part.ToolCall.opaque`。不经过 `ModelCaller` 的一次性调用（起标题、分类、看图）走 `GroupPool.complete`，只在发生转移时统一剥掉这些字段。
 
 ## Health and cooldown
 

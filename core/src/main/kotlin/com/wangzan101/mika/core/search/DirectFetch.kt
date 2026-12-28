@@ -1,6 +1,5 @@
 package com.wangzan101.mika.core.search
 
-import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.net.awaitBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -13,7 +12,7 @@ import java.io.IOException
  *Not running scripts: non-2xx, content that is not a web page, and content that requires running a script (or is blocked) are not retrieved. Web_fetch allows the model to use the browser instead.。
  *The short text itself does not count: static pages that are already short will be given as usual, see [needsScripts]。
  */
-class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) : WebFetch {
+class DirectFetch(private val client: OkHttpClient = SearchHttp.shared) : WebFetch {
     override suspend fun fetch(url: String): WebFetchResult {
         val target = WebFetch.parseUrl(url)
             ?: return WebFetchResult.Failure("invalid_url", "Enter an HTTP or HTTPS address.")
@@ -37,7 +36,8 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
         val type = body.contentType()
         val mime = type?.let { "${it.type}/${it.subtype}".lowercase() }
         val source = body.source()
-        source.request(MAX_BYTES)
+        // 超过上限的只读前面这些:长页的正文大多在前面,整页报失败反而什么都拿不到;没读完的由 [WebPage.cut] 告诉模型
+        val cut = source.request(MAX_BYTES + 1)
         val bytes = source.buffer.readByteArray(minOf(source.buffer.size, MAX_BYTES))
         return when {
             mime == null || mime == "text/html" || mime == "application/xhtml+xml" -> {
@@ -52,13 +52,13 @@ class DirectFetch(private val client: OkHttpClient = NetProxy.shared.client()) :
                             "the page probably needs JavaScript, a sign-in, or blocks plain fetches.",
                     )
                 } else {
-                    WebFetchResult.Success(WebPage(requested, final, page.title, page.text, page.links))
+                    WebFetchResult.Success(WebPage(requested, final, page.title, page.text, page.links, cut))
                 }
             }
             mime.startsWith("text/") || mime.endsWith("/json") || mime.endsWith("+json") || mime.endsWith("/xml") || mime.endsWith("+xml") -> {
                 val text = String(bytes, type.charset() ?: Charsets.UTF_8).trim()
                 if (text.isEmpty()) WebFetchResult.Failure("no_text", "The page returned no text.")
-                else WebFetchResult.Success(WebPage(requested, final, "", text))
+                else WebFetchResult.Success(WebPage(requested, final, "", text, cut = cut))
             }
             else -> WebFetchResult.Failure("unsupported_content", "The address returned $mime, not a readable page.")
         }

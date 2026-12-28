@@ -3,11 +3,9 @@ package com.wangzan101.mika.chat.ui
 import com.wangzan101.mika.R
 import com.wangzan101.mika.chat.BranchWorkspace
 import com.wangzan101.mika.chat.RetryAttachmentStatus
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.Turn
-import com.wangzan101.mika.core.agent.UserWords
-import com.wangzan101.mika.core.frontdesk.DESK_RESULT_MAX_CHARS
 import com.wangzan101.mika.core.frontdesk.DeskBrain
 import com.wangzan101.mika.core.frontdesk.DeskEvent
 import com.wangzan101.mika.core.frontdesk.DeskPromise
@@ -17,8 +15,10 @@ import com.wangzan101.mika.core.frontdesk.DeskToolExecutor
 import com.wangzan101.mika.core.frontdesk.DeskTools
 import com.wangzan101.mika.core.frontdesk.DeskWords
 import com.wangzan101.mika.core.frontdesk.FrontDesk
-import com.wangzan101.mika.core.frontdesk.ReplyContext
+import com.wangzan101.mika.frontdesk.DeskLine
 import com.wangzan101.mika.frontdesk.DeskNotifier
+import com.wangzan101.mika.frontdesk.DeskTurnSink
+import com.wangzan101.mika.frontdesk.DeskTurns
 import com.wangzan101.mika.frontdesk.TaskOutput
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.ModelChoice
@@ -31,6 +31,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -47,7 +48,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArrayList
 
 /** The three things the chat page needs to attach to the front desk, wired up by the app and replaced with fakes in tests. */
 class DeskChatDeps(
@@ -62,6 +62,8 @@ class DeskChatDeps(
     val brain: (conversationId: String, mainOverride: ModelChoice?) -> DeskBrain?,
     /** Gives a conversation that has no title yet and has not stored a turn a title from its first sentence (see [com.wangzan101.mika.chat.ConversationTitler.ensure]). */
     val title: suspend (conversationId: String, first: String) -> Unit = { _, _ -> },
+    /** 和外部入口共用的前台一轮(同一段对话一个回话队列);为 null 时聊天页按上面几样自己建一份(测试用)。 */
+    val turns: DeskTurns? = null,
 )
 
 /**
@@ -70,7 +72,10 @@ class DeskChatDeps(
  */
 internal class ChatDesk(private val vm: ChatViewModel, private val session: ChatSession, private val deps: DeskChatDeps) {
     private val _ui = session._ui
+    private val turns = deps.turns ?: DeskTurns(vm.store, deps.executor, deps.title, vm.scope, vm.io)
     private val lines = HashMap<String, DeskChatOps>()
+    private val _pendingTitles = MutableStateFlow<Map<String, String>>(emptyMap())
+    val pendingTitles = _pendingTitles.asStateFlow()
     private val shown = MutableStateFlow(false)
     private val children = ConcurrentHashMap<String, Boolean>()
 
@@ -90,9 +95,47 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
     fun handles(conversationId: String?): Boolean =
         conversationId == null || !children.getOrPut(conversationId) { vm.store.deskParent(conversationId) != null }
 
-    /** The front desk entry for this conversation; always the same one for a given conversation (it remembers what this conversation's front desk has said). */
-    fun line(conversationId: String): DeskChatOps = synchronized(lines) {
-        lines.getOrPut(conversationId) { DeskChatOps(conversationId, vm, session, deps, this) }
+    /** 同一代会话共用一个入口。删后复用编号时,即使删除通知还没到,也不接着用旧入口。 */
+    fun line(conversationId: String): DeskChatOps {
+        val epoch = vm.store.epoch(conversationId)
+        return synchronized(lines) {
+            lines[conversationId]?.takeIf { it.epoch == epoch }
+                ?: DeskChatOps(conversationId, vm, session, deps, this, turns.line(conversationId)).also {
+                    lines[conversationId] = it
+                    _pendingTitles.update { titles -> titles - conversationId }
+                }
+        }
+    }
+
+    /** 侧栏用第一条待回复的原话认出还没落盘的聊天。旧代次的收尾不能改它。 */
+    fun pendingTitleChanged(conversationId: String, line: DeskChatOps, title: String?) = synchronized(lines) {
+        if (lines[conversationId] === line) {
+            _pendingTitles.update { if (title == null) it - conversationId else it + (conversationId to title) }
+        }
+    }
+
+    /** 确认删除时就丢掉等回复的文字，批量删除也不等轮到它清理文件。 */
+    fun discardTextReplies(conversationId: String) {
+        val line = synchronized(lines) { lines[conversationId] }
+        line?.discardTextReplies()
+    }
+
+    /** 接上还没写进历史的文字回复（含排队消息）；[tracked] 是屏上其余尚未匹配到历史的行。 */
+    fun withPendingReplies(conversationId: String, saved: List<Exchange>, tracked: List<Exchange> = emptyList()): List<Exchange> {
+        val line = synchronized(lines) { lines[conversationId] } ?: return saved + tracked
+        val pending = line.pendingReplies()
+        if (pending.isEmpty() || line.epoch != vm.store.epoch(conversationId)) return saved + tracked
+        // 写完后回话协程才退出，重读历史时可能同时拿到两份。
+        val savedIds = saved.mapTo(HashSet()) { it.runId }
+        val pendingIds = pending.mapTo(HashSet()) { it.runId }
+        val merged = saved.toMutableList()
+        for (reply in pending) {
+            if (reply.runId in savedIds) continue
+            // 和落盘一样按发言时刻插回去，同一时刻保留已在列表里的顺序。
+            val after = merged.indexOfLast { (it.timeMs ?: Long.MIN_VALUE) <= reply.startedAt }
+            merged.add(after + 1, reply)
+        }
+        return merged + tracked.filterNot { it.runId in pendingIds }
     }
 
     /** An option was tapped on a question card: the words go straight back to task [taskId] dispatched by the conversation on screen, bypassing the front desk model. */
@@ -120,8 +163,22 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
                 .distinctUntilChanged()
                 .collectLatest { (id, s) -> if (id != null) follow(id, s) }
         }
-        // The conversation was deleted: drop its front desk entry too (the front desk itself is released by the front desk registry; background tasks are untouched)
-        vm.scope.launch { vm.store.deletions.collect { id -> synchronized(lines) { lines.remove(id) }; children.remove(id) } }
+        // 只丢掉旧入口,别把复用编号的新回话和它的停止键断开。后台任务不碰。
+        vm.scope.launch(vm.io) {
+            vm.store.deletions.collect { id ->
+                children.remove(id)
+                val line = synchronized(lines) { lines[id] }
+                if (line != null && line.epoch != vm.store.epoch(id)) {
+                    synchronized(lines) {
+                        if (lines[id] === line) {
+                            lines.remove(id)
+                            _pendingTitles.update { it - id }
+                        }
+                    }
+                    line.discardTextReplies()
+                }
+            }
+        }
     }
 
     private suspend fun follow(id: String, attach: Boolean) = coroutineScope {
@@ -144,16 +201,11 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
 }
 
 /**
- * The front desk of one conversation on the chat page: the user's typed words go to this conversation's text front desk, and its reply streams turn by turn into that question-and-answer ([Exchange.deskReply]),
- * with dispatched tasks hanging as cards under the same turn ([Exchange.deskTasks]); every turn is stored as a turn with `status = desk` carrying the tasks dispatched in it.
+ * 聊天页里一条会话的前台:用户打的字交给这条会话的前台一轮([DeskLine],和外部入口共用),它的回话一段一段流进那一问一答
+ * ([Exchange.deskReply]),派出的任务挂成同一轮下面的卡片([Exchange.deskTasks])。
  * When the backend has something worth saying and the page is showing this conversation, the front desk says it and it is stored as a `desk_report` row; when the page is not open this returns false and the fallback takes over.
  *
- * Replies and reports go one at a time (the next only after the previous reply finishes): the input bar can still send while the front desk is replying, and what is sent queues behind it, so dispatches are not lost to interruptions.
- * Words the front desk hands to the backend are verified: they only count if the user said them in this conversation (in this message or an earlier one, whole or in part), and the whole message is what the backend receives;
- * cancellation only recognizes the message the user is currently replying to. A report turn was not opened by the user, so the front desk's tools never accept words there (it can only tell the user about things).
- *
- * The front desk follows the conversation: every turn builds a fresh front desk from the current model, seeded with the turns stored for this conversation (the same path as opening a call),
- * so turns written during a call, reports written by the fallback while the page was away, and a model changed in settings are all taken into account on the next message; words said during a call also count as the user's own words.
+ * 回话和汇报一条一条来(前一句回完才回下一句,见 [DeskLine.queue]):前台还在回的时候输入框照样能发,发出去的排在后面,派单不会因为抢话丢掉。
  * A message with attachments bypasses the front desk model and is dispatched directly as a new task ([sendFiles]).
  */
 internal class DeskChatOps(
@@ -162,27 +214,39 @@ internal class DeskChatOps(
     session: ChatSession,
     private val deps: DeskChatDeps,
     private val page: ChatDesk,
+    private val line: DeskLine,
 ) : DeskSurface {
     private val _ui = session._ui
-    private val turns = Mutex()
-    private var executor: DeskToolExecutor? = null
 
-    /** The executor used for a report turn: it accepts no words at all (see [DeskWords.None]). */
-    private var reportExecutor: DeskToolExecutor? = null
-
-    /** Words the user has said in this conversation: the stored ones (re-read before every turn, including those said during calls) and those sent since this opening. */
-    private val said = CopyOnWriteArrayList<String>()
-
-    /** The message the front desk is currently replying to (the part the user said themselves); null when not replying. Cancellation only recognizes it. */
-    @Volatile private var current: String? = null
+    /** 这条入口所用前台一轮的对话代次;删后复用编号时换新入口([ChatDesk.line])。 */
+    val epoch: Long get() = line.epoch
 
     /** Replies not yet finished (including reports and queued replies) and attachment dispatch; the input field's stop key stops them all. */
     private val replies = java.util.concurrent.ConcurrentHashMap.newKeySet<Job>()
+    private val textReplies = ConcurrentHashMap.newKeySet<Job>()
+
+    /** 文字发送按发送顺序留在这一代对话的入口，切走时继续收回复片段，等回话协程收尾后释放。 */
+    private val pendingText = linkedMapOf<String, Exchange>()
+
+    fun pendingReplies(): List<Exchange> = synchronized(pendingText) { pendingText.values.toList() }
 
     private class Stopped : CancellationException("Chat stopped")
 
     /** Stops this conversation's desk work, without cancelling the resident desk report-delivery loop. */
     fun stopReplies() { replies.toList().forEach { it.cancel(Stopped()) } }
+
+    /** 先让排队轮次失效，再取消模型；已经派出的任务仍由原来的删除流程处理。 */
+    fun discardTextReplies() {
+        synchronized(pendingText) {
+            pendingText.clear()
+            page.pendingTitleChanged(conversationId, this, null)
+        }
+        // 回复可能同时收尾；toList 会在读到大小为 1 后直接取首项。
+        textReplies.toTypedArray().forEach { it.cancel() }
+    }
+
+    private fun acceptsReply(runId: String): Boolean =
+        synchronized(pendingText) { runId in pendingText } && epoch == vm.store.epoch(conversationId)
 
     private fun <T : Job> tracked(job: T): T = job.also {
         replies += job
@@ -191,19 +255,6 @@ internal class DeskChatOps(
 
     /** Attachments still importing into the current conversation, not yet dispatched to a subtask, also belong to this send. */
     fun trackAttachmentImport(job: Job) { tracked(job) }
-
-    /** Whether title generation has already run through this entry point. */
-    @Volatile private var named = false
-
-    /** The chat page checks the original words of the executor: which sentence the user said falls within it (first look at the sentence being replied, then press [DeskWords.matches] from near to far), and hand over the entire sentence.*/
-    private val words = object : DeskWords {
-        override fun said(fragment: String): String? {
-            current?.takeIf { DeskWords.matches(it, fragment) }?.let { return it }
-            return said.lastOrNull { DeskWords.matches(it, fragment) }
-        }
-
-        override fun saidNow(fragment: String): String? = current?.takeIf { DeskWords.matches(it, fragment) }
-    }
 
     /**
      * Hand [text](with quote) to the front desk: immediately add a line of user bubbles and "thinking", and the replies will flow in in the background.
@@ -221,9 +272,9 @@ internal class DeskChatOps(
             return false
         }
         if (beforeSend?.invoke() == false) return false
-        remember(text)
+        line.remember(text)
         vm.flushPendingMainModel(conversationId)
-        name(text)
+        line.name(text)
         val runId = newRunId()
         val startedAt = vm.clock()
         val row = Exchange(
@@ -236,6 +287,10 @@ internal class DeskChatOps(
             deskReply = "",
             editHistory = editHistory,
         )
+        synchronized(pendingText) {
+            pendingText[runId] = row
+            if (pendingText.size == 1) page.pendingTitleChanged(conversationId, this, text)
+        }
         _ui.update {
             if (it.conversationId != null && it.conversationId != conversationId) it
             else it.copy(conversationId = conversationId, exchanges = it.exchanges + row, blocked = null)
@@ -244,17 +299,19 @@ internal class DeskChatOps(
             val replyContext = currentCoroutineContext()
             // Queue in send order first; stop only cancels the reply, not the slot waiting to be persisted.
             withContext(NonCancellable) {
-                turns.withLock {
+                line.queue.withLock {
                     var answering = false
                     try {
                         // The model still runs in the original cancellable context.
                         withContext(replyContext) {
-                            answering = true
-                            answer(brain, text, runId, startedAt)
+                            if (acceptsReply(runId)) {
+                                answering = true
+                                answer(brain, text, runId, startedAt)
+                            }
                         }
                     } catch (e: CancellationException) {
-                        if (!answering) {
-                            persist(Turn(text, "", DeskTurn.STATUS, runId = runId, atMs = startedAt))
+                        if (!answering && acceptsReply(runId)) {
+                            line.persist(Turn(text, "", DeskTurn.STATUS, runId = runId, atMs = startedAt))
                         }
                         throw e
                     }
@@ -262,10 +319,16 @@ internal class DeskChatOps(
             }
         }
         replies += job
+        textReplies += job
         job.invokeOnCompletion { cause ->
             replies -= job
+            textReplies -= job
             // A queued reply that has not started: close out this round too instead of spinning forever
             if (cause != null) update(runId) { if (it.status == ExchangeStatus.Working) it.copy(status = ExchangeStatus.Done(it.deskReply.orEmpty(), null)) else it }
+            synchronized(pendingText) {
+                pendingText.remove(runId)
+                page.pendingTitleChanged(conversationId, this, pendingText.values.firstOrNull()?.goal)
+            }
         }
         return true
     }
@@ -276,9 +339,9 @@ internal class DeskChatOps(
      * Whether or not a task is running it works the same, and the input bar does not become busy because of it. [title] is the title on the card.
      */
     fun sendFiles(text: String, goal: String, files: List<Pair<String, Long>>, title: String, editHistory: List<String> = emptyList()) {
-        val typed = remember(text)
+        val typed = line.remember(text)
         vm.flushPendingMainModel(conversationId)
-        name(text)
+        line.name(text)
         val runId = newRunId()
         val startedAt = vm.clock()
         val row = Exchange(goal, emptyList(), ExchangeStatus.Working, live = true, runId = runId, startedAt = startedAt, deskReply = "",
@@ -293,22 +356,14 @@ internal class DeskChatOps(
             var failure: String? = null
             try {
                 currentCoroutineContext().ensureActive()
-                val result = try {
-                    executor(words).dispatchWithFiles(typed, title) { child -> copyFiles(child, files)?.let { ChatReduce.withAttachments(text, it) } }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    null
-                }
-                val status = result?.string("status")
-                val taskId = result?.string("task_id")?.takeIf { status == "started" || status == "queued" }
-                failure = if (taskId == null) result?.string("reason") ?: status ?: "dispatch_error" else null
-                tasks = listOfNotNull(taskId)
+                val (dispatched, reason) = line.dispatchFiles(typed, title) { child -> copyFiles(child, files)?.let { ChatReduce.withAttachments(text, it) } }
+                failure = reason
+                tasks = dispatched
             } finally {
                 withContext(NonCancellable) {
                     update(runId) { it.copy(deskTasks = tasks, status = failure?.let(ExchangeStatus::Failed) ?: ExchangeStatus.Done("", null)) }
                     // Stopping attachment preparation must also finish up; a dispatched task id must not be lost while waiting for the reply lock.
-                    turns.withLock { persist(Turn(goal, "", DeskTurn.STATUS, note = failure, runId = runId, atMs = startedAt, deskTasks = tasks)) }
+                    line.queue.withLock { line.persist(Turn(goal, "", DeskTurn.STATUS, note = failure, runId = runId, atMs = startedAt, deskTasks = tasks)) }
                 }
             }
         })
@@ -328,7 +383,7 @@ internal class DeskChatOps(
 
     /**
      * Says one report while the page is showing this conversation. Started, queued and progress are visible live in the progress bar, and needs-your-attention appears as a question card in the conversation, so no extra sentence for those;
-     * on success, write the background's full result verbatim as a one-line report, without the desk model restating it; on failure the desk says it (reason and next step), written as a one-line report.
+     * 办好了把后台的完整结果原文写成一行汇报,停下的把任务补写的交代原文写成一行,都不经前台模型转述;没办成由前台说(原因、已做到哪、下一步),写成一行汇报。
      * Returns false when the page is not open, no model is configured, or the desk said nothing (hand over to the fallback); when the desk says failure, drop this line, throw, and also hand over to the fallback.
      * The stop key only stops the sentence the desk says: a partly spoken one is written down, one with nothing said goes to the fallback; a successful result is verbatim and does not go through the model, so it is not cancelled by stop.
      */
@@ -338,7 +393,9 @@ internal class DeskChatOps(
             is DeskEvent.Started, is DeskEvent.Queued, is DeskEvent.Progress,
             is DeskEvent.NeedsAnswer, is DeskEvent.NeedsAction -> return true
             // Being stopped while waiting for the reply lock would leave the result neither in the conversation nor in the fallback, so it does not go into [replies]
-            is DeskEvent.Succeeded -> return turns.withLock { result(event.taskId, DeskNotifier.rowText(report).orEmpty()) }
+            is DeskEvent.Succeeded -> return line.queue.withLock { result(event.taskId, DeskNotifier.rowText(report).orEmpty()) }
+            // 停下的:任务补写的交代原文写成一行,和办好了一样不经前台模型转述
+            is DeskEvent.Cancelled -> return event.note?.let { note -> line.queue.withLock { result(event.taskId, note) } } ?: true
             else -> Unit
         }
         return supervisorScope {
@@ -354,10 +411,10 @@ internal class DeskChatOps(
         }
     }
 
-    /** On failure or cancellation the desk says one sentence; when stopped, a partly spoken one is written down and [kept] is called. */
+    /** 没办成由前台说一句;停止时说出一部分就写下并调 [kept]。 */
     private suspend fun notice(report: DeskReport, kept: () -> Unit): Boolean {
         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId)) ?: return false
-        return turns.withLock {
+        return line.queue.withLock {
             if (!page.showing(conversationId)) return@withLock false
             val taskId = report.event.taskId
             val runId = newRunId()
@@ -369,18 +426,20 @@ internal class DeskChatOps(
             }
             val reply = StringBuilder()
             val tasks = mutableListOf(taskId)
+            suspend fun finishNotice(text: String, stopped: Boolean) = withContext(NonCancellable) {
+                val output = line.taskOutput(taskId)
+                update(runId) { it.copy(deskReply = text, status = ExchangeStatus.Done(text, null), files = output.files, miniapps = output.miniapps,
+                    photos = output.photos, videos = output.videos, audios = output.audios) }
+                if (!stopped) autoRead(runId)
+                line.persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = startedAt, deskTasks = tasks, miniapps = output.miniapps,
+                    photos = output.photos, videos = output.videos, audios = output.audios), output.files)
+            }
             try {
-                prepare(brain)
-                withContext(vm.store.meter(conversationId)) {
-                    brain.notice(noticeText(report), context(runId, reply, tasks, executor(DeskWords.None)))
-                }
+                line.notice(brain, noticeText(report), taskId, reply, tasks, sink(runId))
             } catch (e: CancellationException) {
                 val text = reply.toString()
                 if (e is Stopped && text.isNotBlank()) {
-                    withContext(NonCancellable) {
-                        update(runId) { it.copy(deskReply = text, status = ExchangeStatus.Done(text, null)) }
-                        persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = startedAt, deskTasks = tasks))
-                    }
+                    finishNotice(text, stopped = true)
                     kept()
                 } else remove(runId)
                 throw e
@@ -394,12 +453,7 @@ internal class DeskChatOps(
                 return@withLock false
             }
             kept()
-            withContext(NonCancellable) {
-                val output = taskOutput(taskId)
-                update(runId) { it.copy(deskReply = text, status = ExchangeStatus.Done(text, null), files = output.files, miniapps = output.miniapps) }
-                autoRead(runId)
-                persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = startedAt, deskTasks = tasks, miniapps = output.miniapps), output.files)
-            }
+            finishNotice(text, stopped = false)
             true
         }
     }
@@ -416,121 +470,48 @@ internal class DeskChatOps(
         }
         autoRead(runId)
         withContext(NonCancellable) {
-            // File cards and small application cards are supplemented: IO is used to read sub-sessions, and cannot be blocked in front of the original text of the results, nor are they discarded when stopped.
-            val output = taskOutput(taskId)
-            if (output.files.isNotEmpty() || output.miniapps.isNotEmpty()) update(runId) { it.copy(files = output.files, miniapps = output.miniapps) }
-            persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = at, deskTasks = listOf(taskId), miniapps = output.miniapps), output.files)
+            // 文件卡片、小应用卡片、照片和音视频后补:读子会话要走 IO,不能挡在结果原文前面,也不随停止丢掉
+            val output = line.taskOutput(taskId)
+            if (output != TaskOutput()) update(runId) {
+                it.copy(files = output.files, miniapps = output.miniapps, photos = output.photos, videos = output.videos, audios = output.audios)
+            }
+            line.persist(Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, atMs = at, deskTasks = listOf(taskId), miniapps = output.miniapps,
+                photos = output.photos, videos = output.videos, audios = output.audios), output.files)
         }
         return true
     }
 
     private suspend fun answer(brain: DeskBrain, text: String, runId: String, startedAt: Long) {
-        val reply = StringBuilder()
-        val tasks = mutableListOf<String>()
-        var failure: String? = null
-        var acted = false
-        try {
-            prepare(brain)
-            current = UserWords.saidToDesk(text).ifBlank { null }
-            withContext(vm.store.meter(conversationId)) {
-                brain.reply(text, context(runId, reply, tasks, executor(words)) { acted = true })
-            }
-            // A reply can promise work ("On it, I'll …") without any tool taking effect; nothing runs, and the user
-            // only sees the promise. Give the model one silent turn in which only starting or changing work counts.
-            if (!acted && DeskPromise.pending(reply)) {
-                try {
-                    withContext(vm.store.meter(conversationId)) {
-                        brain.check(DeskPromise.CHECK_NOTE,
-                            context(runId, StringBuilder(), tasks, executor(words), silent = true) { acted = true })
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // The reply already went out; a failed correction leaves the promise as it was.
-                }
-            }
-        } catch (e: CancellationException) {
-            current = null
-            // Stopped: keep what has already been said and close out this round
-            val spoken = reply.toString()
-            update(runId) { it.copy(deskReply = spoken, status = ExchangeStatus.Done(spoken, null)) }
-            // Dispatched tasks must be recorded in this round so they can be picked up again when the conversation is reopened
-            withContext(NonCancellable) { persist(Turn(text, reply.toString(), DeskTurn.STATUS, runId = runId, atMs = startedAt, deskTasks = tasks)) }
-            throw e
-        } catch (e: Exception) {
-            failure = (e as? com.wangzan101.mika.core.model.ModelError)?.let { com.wangzan101.mika.core.agent.FailureTexts.text(com.wangzan101.mika.core.agent.FailureCode.of(it)) }
-                ?: e.message ?: e::class.simpleName ?: "error"
-        }
-        current = null
-        val spoken = reply.toString()
-        update(runId) {
-            it.copy(deskReply = spoken, status = failure?.let(ExchangeStatus::Failed) ?: ExchangeStatus.Done(spoken, null))
-        }
-        autoRead(runId)
-        persist(Turn(text, spoken, DeskTurn.STATUS, note = failure, runId = runId, atMs = startedAt, deskTasks = tasks))
+        line.reply(brain, text, runId, startedAt, sink(runId))
     }
 
-    private fun context(
-        runId: String,
-        reply: StringBuilder,
-        tasks: MutableList<String>,
-        exec: DeskToolExecutor,
-        silent: Boolean = false,
-        onTool: () -> Unit = {},
-    ) = object : ReplyContext {
-        override suspend fun say(delta: String) {
-            if (silent) return
-            reply.append(delta)
-            val now = reply.toString()
+    /** 前台这一轮说到哪、派了什么,画进 [runId] 那一问一答。 */
+    private fun sink(runId: String) = object : DeskTurnSink {
+        override suspend fun said(now: String) {
             update(runId) { it.copy(deskReply = now) }
         }
 
-        override suspend fun callTool(name: String, arguments: JsonObject): JsonObject {
-            val result = exec.execute(name, arguments)
-            val status = result.string("status").orEmpty()
-            val taskId = result.string("task_id")
-            if (name == DeskTools.DISPATCH && taskId != null && (status == "started" || status == "queued")) {
-                tasks += taskId
-                update(runId) { it.copy(deskTasks = it.deskTasks + taskId) }
-            } else if (name != DeskTools.DISPATCH && status == "ok") {
-                toolLabel(name, arguments.string("task_id"))?.let { label -> update(runId) { it.copy(deskTool = label) } }
-            }
-            // Only a call that actually took effect counts as having done something: a rejected or failed dispatch
-            // still leaves a promise with nothing behind it.
-            if (status in TAKEN) onTool()
-            return result
+        override fun dispatched(taskId: String) {
+            update(runId) { it.copy(deskTasks = it.deskTasks + taskId) }
+        }
+
+        override fun handled(tool: String, taskId: String?) {
+            toolLabel(tool, taskId)?.let { label -> update(runId) { it.copy(deskTool = label) } }
+        }
+
+        override fun finished(spoken: String, failure: String?, stopped: Boolean) {
+            update(runId) { it.copy(deskReply = spoken, status = failure?.let(ExchangeStatus::Failed) ?: ExchangeStatus.Done(spoken, null)) }
+            if (!stopped) autoRead(runId)
         }
     }
-
-    /**
-     * Before every reply and report turn: re-read the turns stored for this conversation (including ones written by other entry points), seed them into the freshly built front desk, and record the words the user said among them.
-     */
-    private suspend fun prepare(brain: DeskBrain) {
-        val prior = withContext(vm.io) { runCatching { vm.store.turns(conversationId) }.getOrDefault(emptyList()) }
-        said.addAllAbsent(prior.map { UserWords.saidToDesk(it.userText) }.filter { it.isNotBlank() })
-        brain.seed(prior)
-    }
-
-    /** The tool executor shared with the front desk: [check] is [words] for a turn the user opened, or [DeskWords.None] for a report turn; one is built for each. */
-    private suspend fun executor(check: DeskWords): DeskToolExecutor {
-        val report = check === DeskWords.None
-        synchronized(this) { if (report) reportExecutor else executor }?.let { return it }
-        val made = withContext(vm.io) { deps.executor(conversationId, check) }
-        return synchronized(this) {
-            if (report) reportExecutor ?: made.also { reportExecutor = it } else executor ?: made.also { executor = it }
-        }
-    }
-
-    /**
-     * Record what the user themselves said in this message ([UserWords.saidToDesk]): a quoted Claire answer, screen and page descriptions, and attachment lines are not recorded,
-     * because the front desk cannot verify dispatches from them. Returns what was recorded (possibly empty).
-     */
-    private fun remember(text: String): String =
-        UserWords.saidToDesk(text).also { if (it.isNotBlank()) said += it }
 
     /** A report to the front desk: it carries the task id (for continuing the conversation or adding notes) followed by what changed for this task. */
-    private fun noticeText(report: DeskReport) =
-        "task_id ${report.event.taskId} · " + tr(R.string.desk_report_line, report.title, DeskNotifier.line(report.event).take(DESK_RESULT_MAX_CHARS))
+    private fun noticeText(report: DeskReport): String {
+        val head = "task_id ${report.event.taskId} · " + tr(R.string.desk_report_line, report.title, DeskNotifier.line(report.event))
+        // 没办成:失败前已确认做完的进度一起交给前台,它才说得出做到了哪一步
+        val progress = (report.event as? DeskEvent.Failed)?.progress ?: return head
+        return head + "\n" + progress
+    }
 
     /** The small tag on that row after the front desk adds a note to, replies to, or cancels an existing task. */
     private fun toolLabel(name: String, taskId: String?): String? {
@@ -543,9 +524,12 @@ internal class DeskChatOps(
         }
     }
 
-    private fun update(runId: String, change: (Exchange) -> Exchange) = _ui.update { ui ->
-        if (ui.conversationId != conversationId) ui
-        else ui.copy(exchanges = ui.exchanges.map { if (it.runId == runId) change(it) else it })
+    private fun update(runId: String, change: (Exchange) -> Exchange) {
+        synchronized(pendingText) { pendingText[runId]?.let { pendingText[runId] = change(it) } }
+        _ui.update { ui ->
+            if (ui.conversationId != conversationId) ui
+            else ui.copy(exchanges = ui.exchanges.map { if (it.runId == runId) change(it) else it })
+        }
     }
 
     /**
@@ -565,35 +549,7 @@ internal class DeskChatOps(
         if (ui.conversationId != conversationId) ui else ui.copy(exchanges = ui.exchanges.filterNot { it.runId == runId })
     }
 
-    /**
-     * The first message sent through this entry point: ask the model to title the conversation (ensure skips it itself when the conversation already has a title or stored turns).
-     * It runs in parallel with the reply; "no turn stored yet" was already checked before this turn was persisted, and it is only tried once, so later messages do not trigger it.
-     */
-    private fun name(first: String) {
-        if (named) return
-        named = true
-        vm.scope.launch(vm.io) {
-            try {
-                deps.title(conversationId, first)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // If no title can be generated, record nothing and keep using the first message in the UI
-            }
-        }
-    }
-
-    private suspend fun persist(turn: Turn, files: List<SharedFile> = emptyList()) {
-        withContext(vm.io) { runCatching { vm.store.append(conversationId, turn, files) } }
-    }
-
-    /** Background tasks [taskId] (its sub-session)’s latest round of files and small applications: The line reporting is followed by file cards and small application cards, which are the same as those seen in the sub-session. */
-    private suspend fun taskOutput(taskId: String): TaskOutput =
-        withContext(vm.io) { DeskNotifier.taskOutput(vm.store, taskId) }
-
     private fun newRunId() = DeskTurn.RUN_PREFIX + UUID.randomUUID()
-
-    private fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
 
     companion object {
         /** The run id prefix for a front desk turn (see [DeskTurn.RUN_PREFIX]): used only to identify this turn; there is no run record to view. */

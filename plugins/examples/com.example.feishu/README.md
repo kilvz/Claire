@@ -1,8 +1,8 @@
 # Feishu messages (capability pack example)
 
 ```
-manifest.json         P1a: skills only, can be installed directly
-manifest.full.json    P1b: adds the send tool (webhook), currently rejected with only_skills_supported
+manifest.json         只带技能，可以直接安装
+manifest.full.json    加 send 工具（webhook）；早期形状，现行校验会拒收（脚本要 .sh、权限要 run-scripts，见上一级 README）
 skills/feishu/SKILL.md
 scripts/send.py       tool script: POST to the Feishu custom bot webhook
 build.py              builds the zip (Python standard library only)
@@ -20,20 +20,16 @@ Zip entries always use `/` and contain only the manifest, `skills/` and (for the
 
 ## Behaviour after installation
 
-### P1a (skills)
+### 技能
 
 - The plugin skill name is `com.example.feishu/feishu`, and `skill_read` can take `plugin:com.example.feishu/feishu`.
 - After the plugin is disabled it cannot be found in the next task; uninstalling deletes the skill.
 
-### P1b (tools)
+### 工具（改成现行形状之后）
 
-- `send` in the manifest becomes `mcp_com_example_feishu__send`, and its risk goes through the existing approval as `external`.
-- Script convention: P1b writes the argument JSON to the temporary file pointed to by `MIKA_PLUGIN_ARGS`, and the script's last line outputs JSON.
-- Without the `network` permission it cannot go online; with the permission it goes through Mika's global proxy.
-
-### P3 (secret)
-
-- Proper usage should put the webhook/secret into plugin settings (`secrets.bin`), with the script reading it from `MIKA_PLUGIN_SECRETS`, instead of putting the webhook in the tool parameters every time. The current parameter form is only a transition for the P1b stage.
+- manifest 里的 `send` 变成 `plugin_com_example_feishu_send`（`plugin_<id 的点换成下划线>_<工具名>`），风险按 `external` 走现有审批。
+- 脚本在 App 进程里用 `/system/bin/sh <脚本> <参数文件>` 跑，参数 JSON 在 `$MIKA_ARGS_FILE`（也作第一个参数传入），脚本最后一行输出 JSON；App 进程里没有 python3。
+- 没有插件设置和插件 secret：webhook/secret 现在从工具参数读；不想让它进对话，就像 `mika.translate` 那样放进「环境变量」页，脚本从环境变量读。
 
 ## Manually verifying the tool script
 

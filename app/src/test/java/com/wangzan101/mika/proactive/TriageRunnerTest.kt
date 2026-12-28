@@ -294,53 +294,14 @@ class TriageRunnerTest {
         assertEquals(TriageStatus.CallsUsedUp, e.runner.state.value.status)
     }
 
-    @Test fun consentMismatchStopsTriage() = runTest {
+    // 同意过一次就算数:换了模型照常判定,不停下来重新问
+    @Test fun modelChangeKeepsTriaging() = runTest {
         val e = Env(this)
+        e.model.reply = { ok("n1") }
         e.effective = target.copy(model = "m2")
         e.post("a")
-        wait(TriagePlanner.WINDOW_MS * 3)
-        assertEquals(TriageStatus.NeedsConsent, e.runner.state.value.status)
-        assertEquals(0, e.models)
-        // Only sent after the consent is confirmed again
-        e.consent = TriageConsent.of(e.effective!!)
-        e.runner.poke()
-        runCurrent()
-        assertEquals(1, e.model.calls.size)
-    }
-
-    // The consent gate saw the consented model, but by the time the model was built the configuration had been switched to another one: nothing is sent, the items stay pending and wait for the user to confirm again
-    @Test fun targetChangedBetweenTheGateAndTheBuildSendsNothing() = runTest {
-        val e = Env(this)
-        e.model.reply = { ok("n1") }
-        e.built = target.copy(model = "m2")
-        e.post("a")
-        wait(TriagePlanner.WINDOW_MS)
-        assertEquals(1, e.models)
-        assertTrue("the text was never sent", e.model.calls.isEmpty())
-        assertFalse(e.runner.requestActive)
-        assertEquals(TriageStatus.NeedsConsent, e.runner.state.value.status)
-        assertEquals(1, e.runner.state.value.counts.pending)
-        assertTrue(e.runner.state.value.marks.isEmpty())
-        // The configuration is back to the consented one: it sends as usual
-        e.built = null
-        e.runner.poke()
-        runCurrent()
-        assertEquals(1, e.model.calls.size)
-        assertTrue(e.runner.state.value.marks.getValue("a") is TriageMark.Done)
-    }
-
-    @Test fun consentChangedDuringRequestDropsTheResult() = runTest {
-        val e = Env(this)
-        e.model.gate = CompletableDeferred()
-        e.model.reply = { ok("n1") }
-        e.post("a")
         wait(TriagePlanner.WINDOW_MS)
         assertEquals(1, e.model.calls.size)
-        e.effective = target.copy(providerId = "p2")
-        e.model.gate!!.complete(Unit)
-        runCurrent()
-        assertNull("provider changed: the returned result is not recorded", e.runner.state.value.marks["a"])
-        assertEquals(TriageStatus.NeedsConsent, e.runner.state.value.status)
     }
 
     @Test fun noModelSendsNothing() = runTest {
@@ -531,7 +492,7 @@ class TriageRunnerTest {
         assertEquals(1, e.runner.state.value.counts.judged)
     }
 
-    @Test fun triageStopsAtItsShareOfTokensAndResumesWhenTheLimitIsRaised() = runTest {
+    @Test fun triageStopsAtItsShareOfTokens() = runTest {
         val e = Env(this)
         e.model.reply = { ok("n1") }
         e.tokens = ProactiveBudget.triageShare(e.limit) - 1
@@ -544,11 +505,6 @@ class TriageRunnerTest {
         assertEquals("stops at the judged portion (20% of the whole budget left)", 1, e.model.calls.size)
         assertEquals(TriageStatus.TokensUsedUp, e.runner.state.value.status)
         assertFalse(e.runner.timerActive)
-        // The user raises the limit: triage carries on
-        e.limit = 2 * ProactiveBudget.DEFAULT_DAILY_LIMIT
-        e.runner.budgetChanged()
-        runCurrent()
-        assertEquals(2, e.model.calls.size)
     }
 
     @Test fun triageStopsAtItsShareOfRequests() = runTest {

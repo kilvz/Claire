@@ -1,7 +1,6 @@
 package com.wangzan101.mika.cap.sandbox
 
-import com.wangzan101.mika.chat.ConversationSummary
-import com.wangzan101.mika.chat.Project
+import com.wangzan101.mika.core.workspace.runSuspendCatching
 import java.nio.file.Files
 
 /**
@@ -17,6 +16,12 @@ data class WorkspaceUsage(
     val projectId: String? = null,
 )
 
+/** 工作区所属的对话:编号、标题、所属项目(独立对话为 null)。 */
+data class WorkspaceConversation(val id: String, val title: String, val projectId: String? = null)
+
+/** 工作区所属的项目:编号和名字。 */
+data class WorkspaceProject(val id: String, val name: String)
+
 /** Space taken by files and the compute environment: runtime, skills, and each workspace (largest first). */
 data class SandboxUsage(val runtime: Long, val skills: Long, val workspaces: List<WorkspaceUsage>) {
     val workspacesTotal: Long get() = workspaces.sumOf { it.bytes }
@@ -31,11 +36,11 @@ data class SandboxUsage(val runtime: Long, val skills: Long, val workspaces: Lis
 class SandboxUsageReader(
     private val dirs: SandboxDirs,
     /** Stored conversations (ID, title and owning project). */
-    private val conversations: () -> List<ConversationSummary>,
+    private val conversations: () -> List<WorkspaceConversation>,
     /** Conversations that have a task running or queued. */
     private val active: () -> Collection<String>,
     /** Stored project list (ID and name). */
-    private val projects: () -> List<Project> = { emptyList() },
+    private val projects: () -> List<WorkspaceProject> = { emptyList() },
     private val resolveWorkspace: ((String) -> WorkspaceKey)? = null,
 ) {
     /** Scan the disk once; workspaces may contain many files, so call this on a background thread. */
@@ -75,13 +80,13 @@ class SandboxUsageReader(
         for (name in names) {
             // Deleting earlier workspaces can take a long time: re-check before deleting each workspace.
             if (name in busyDirs()) busy++
-            else runCatching { dirs.deleteWorkDir(name) }
+            else runSuspendCatching { dirs.deleteWorkDir(name) }
         }
         busy
     }
 
     private fun busyDirs(
-        convList: List<ConversationSummary> = conversations(),
+        convList: List<WorkspaceConversation> = conversations(),
         projIds: Set<String> = projects().map { it.id }.toSet(),
     ): Set<String> {
         val resolver = resolveWorkspace

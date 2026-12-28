@@ -51,11 +51,18 @@ internal fun callSetupMissing(
         CallSetupStep.Phone -> !config.enabled || !device.phoneAllowed || !device.callNotificationsAllowed ||
             !state.prepared
         CallSetupStep.Helper -> !state.shellConnected
-        CallSetupStep.Audio -> !config.audioVerified
+        // 只有声音检查说不正常时才出现:换一种接法
+        CallSetupStep.Audio -> config.audioCheckFailed
         CallSetupStep.Standby -> config.autoAnswer &&
             (!device.standbyNotificationsAllowed || device.batteryPolicy == CallBatteryPolicy.Restricted)
     }
 }
+
+/** 后台设置卡片脚注:非启动中且存在受阻原因时把它拼在锁屏说明前面。 */
+internal fun callBackgroundStandbyNote(state: CallRuntimeState, lockScreenNote: String): String = listOfNotNull(
+    state.backgroundStandbyBlockedReason?.takeIf { !state.backgroundStandbyStarting }?.display(),
+    lockScreenNote,
+).joinToString("\n")
 
 private fun CallSetupStep.icon() = when (this) {
     CallSetupStep.Voice -> MikaIcons.Mic
@@ -69,7 +76,7 @@ private fun CallSetupStep.title(): Int = when (this) {
     CallSetupStep.Voice -> R.string.calls_step_voice
     CallSetupStep.Phone -> R.string.calls_step_phone
     CallSetupStep.Helper -> R.string.calls_helper_name
-    CallSetupStep.Audio -> R.string.calls_step_audio
+    CallSetupStep.Audio -> R.string.calls_audio_title
     CallSetupStep.Standby -> R.string.calls_step_standby
 }
 
@@ -113,14 +120,15 @@ internal fun CallReadyCard(missing: List<CallSetupStep>, config: CallConfig, sta
 internal fun CallChecklistPage(
     missing: List<CallSetupStep>, config: CallConfig, state: CallRuntimeState, device: CallDeviceControls,
     voiceSummary: String, canConfigure: Boolean, canStartStandby: Boolean,
-    onBack: () -> Unit, onVoice: () -> Unit, onPrepare: () -> Unit, onHelper: () -> Unit, onAudio: () -> Unit,
-    onStartStandby: () -> Unit,
+    onBack: () -> Unit, onVoice: () -> Unit, onPrepare: () -> Unit, onHelper: () -> Unit,
+    onStartStandby: () -> Unit, onAudio: () -> Unit = {},
 ) {
     val checks = device.readiness
     Page(stringResource(R.string.calls_checklist_title), onBack) {
         PageIntro(stringResource(R.string.calls_checklist_lead))
-        GroupCard(Modifier.testTag("call-checklist"), note = stringResource(R.string.calls_checklist_note)) {
-            CallSetupStep.entries.forEachIndexed { index, step ->
+        GroupCard(Modifier.testTag("call-checklist")) {
+            // 手机通话音频平时不列,声音检查说不正常时才是一步
+            CallSetupStep.entries.filter { it != CallSetupStep.Audio || it in missing }.forEachIndexed { index, step ->
                 val todo = step in missing
                 val subtitle = when (step) {
                     CallSetupStep.Voice -> if (todo) stringResource(R.string.calls_step_voice_missing) else voiceSummary
@@ -147,8 +155,7 @@ internal fun CallChecklistPage(
                     }
                 }?.takeIf { canConfigure }
                 val label = when {
-                    !todo -> if (step == CallSetupStep.Voice || step == CallSetupStep.Audio) R.string.calls_step_change else null
-                    step == CallSetupStep.Audio -> R.string.calls_step_test
+                    !todo -> if (step == CallSetupStep.Voice) R.string.calls_step_change else null
                     else -> R.string.calls_step_go
                 }
                 ListRow(
@@ -165,17 +172,9 @@ internal fun CallChecklistPage(
         }
         if (config.enabled) {
             GroupLabel(stringResource(R.string.calls_background_settings))
-            val bgNote = listOfNotNull(
-                state.backgroundStandbyBlockedReason?.takeIf { !state.backgroundStandbyStarting },
-                stringResource(R.string.calls_background_lock_screen_note),
-            ).joinToString("\n")
+            val bgNote = callBackgroundStandbyNote(state, stringResource(R.string.calls_background_lock_screen_note))
             GroupCard(note = bgNote) {
                 if (config.autoAnswer) CallBackgroundStandbyRow(config, state, canStartStandby, onStartStandby)
-                CallBatterySettingsRow(device, canConfigure)
-                if (checks.callNotificationsAllowed) ListRow(
-                    MikaIcons.Bell, stringResource(R.string.calls_notification_settings),
-                    onClick = device.callChannelAction.takeIf { canConfigure },
-                )
             }
         }
     }

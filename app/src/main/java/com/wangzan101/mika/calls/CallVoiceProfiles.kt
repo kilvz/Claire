@@ -1,7 +1,7 @@
 package com.wangzan101.mika.calls
 
+import com.wangzan101.mika.voice.model.RealtimeProtocol
 import android.content.Context
-import android.os.Build
 import com.wangzan101.mika.settings.KeyCipher
 import java.util.Base64
 import com.wangzan101.mika.settings.KeystoreKeyCipher
@@ -10,20 +10,33 @@ import com.wangzan101.mika.voice.model.LegacyRealtimeSnapshot
 import com.wangzan101.mika.voice.model.VoiceCredentials
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.UUID
 
-@Serializable
-enum class CallVoiceProtocol {
-    VOLC_DUPLEX,
-    OPENAI_REALTIME,
-    ;
-
-    /** The in-app call needs a bidirectional realtime dialogue with tool calls; both protocols carry one. */
-    val supportsInAppCall: Boolean get() = when (this) {
-        VOLC_DUPLEX, OPENAI_REALTIME -> true
+/**
+ * 旧档案文件里协议存的是旧名字(`VOLC_DUPLEX` 一类);类型已并进目录的 [RealtimeProtocol],这里只管按旧名字读写,文件格式不变。
+ */
+internal object LegacyRealtimeProtocolSerializer : KSerializer<RealtimeProtocol> {
+    private val names = mapOf(
+        RealtimeProtocol.VolcDuplex to "VOLC_DUPLEX",
+        RealtimeProtocol.OpenAiRealtime to "OPENAI_REALTIME",
+        RealtimeProtocol.GeminiLive to "GEMINI_LIVE",
+    )
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("CallVoiceProtocol", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: RealtimeProtocol) = encoder.encodeString(names.getValue(value))
+    override fun deserialize(decoder: Decoder): RealtimeProtocol {
+        val name = decoder.decodeString()
+        return names.entries.firstOrNull { it.value == name }?.key
+            ?: throw SerializationException("Unknown realtime protocol: $name")
     }
 }
 
@@ -31,10 +44,11 @@ enum class CallVoiceProtocol {
 data class CallVoiceProfile(
     val id: String = "",
     val name: String = "",
-    val protocol: CallVoiceProtocol = CallVoiceProtocol.VOLC_DUPLEX,
+    @Serializable(with = LegacyRealtimeProtocolSerializer::class)
+    val protocol: RealtimeProtocol = RealtimeProtocol.VolcDuplex,
     val endpoint: String = VolcRealtimeProtocol.ENDPOINT,
-    val model: String = VolcRealtimeConfig.MODEL,
-    val speaker: String = VolcRealtimeConfig.DEFAULT_SPEAKER,
+    val model: String = VolcRealtimeProtocol.MODEL,
+    val speaker: String = VolcRealtimeProtocol.DEFAULT_SPEAKER,
     val credentialsConfigured: Boolean = false,
     val connectionTested: Boolean = false,
     val audioVerifications: Set<String> = emptySet(),
@@ -107,25 +121,25 @@ class CallVoiceProfileStore internal constructor(
     }
 
     @Synchronized
-    fun save(profile: CallVoiceProfile, credentials: VolcRealtimeCredentials? = null): CallVoiceProfile {
-        check(load()) { "Unable to read the realtime voice configuration" }
-        require(credentials == null || credentials.valid) { "The realtime voice credentials are incomplete" }
+    fun save(profile: CallVoiceProfile, credentials: RealtimeCredentials? = null): CallVoiceProfile {
+        checkCall(load()) { CallMsg.PROFILES_UNREADABLE() }
+        requireCall(credentials == null || credentials.valid) { CallMsg.CREDENTIALS_INCOMPLETE() }
         val id = profile.id.ifBlank(newId)
         val existing = stored.profiles.firstOrNull { it.id == id }
-        require(existing == null || existing.protocol == profile.protocol) { "Create a new profile for a different provider" }
-        if (profile.protocol == CallVoiceProtocol.OPENAI_REALTIME) {
-            require(credentials == null || credentials.apiKey.isNotBlank()) { "Enter an OpenAI API Key" }
+        requireCall(existing == null || existing.protocol == profile.protocol) { CallMsg.NEW_PROFILE_FOR_PROVIDER() }
+        if (profile.protocol == RealtimeProtocol.OpenAiRealtime) {
+            requireCall(credentials == null || credentials.apiKey.isNotBlank()) { CallMsg.OPENAI_KEY_REQUIRED() }
         }
         val normalized = profile.copy(id = id, name = profile.name.trim(), endpoint = profile.endpoint.trim(),
-            model = profile.model.trim(), speaker = profile.speaker.trim().ifBlank { if (profile.protocol == CallVoiceProtocol.OPENAI_REALTIME) OpenAiCallProtocol.VOICE else VolcRealtimeConfig.DEFAULT_SPEAKER })
+            model = profile.model.trim(), speaker = profile.speaker.trim().ifBlank { if (profile.protocol == RealtimeProtocol.OpenAiRealtime) OpenAiCallProtocol.VOICE else VolcRealtimeProtocol.DEFAULT_SPEAKER })
         validate(normalized)
-        require(stored.profiles.size < CallVoiceProfile.MAX_PROFILES || existing != null) { "You can save at most ${CallVoiceProfile.MAX_PROFILES} realtime voice profiles" }
+        requireCall(stored.profiles.size < CallVoiceProfile.MAX_PROFILES || existing != null) { CallMsg.PROFILES_MAX(CallVoiceProfile.MAX_PROFILES) }
         val serviceChanged = existing != null && (existing.protocol != normalized.protocol || existing.endpoint != normalized.endpoint || existing.model != normalized.model)
         val savedCredentials = credentials?.let {
             StoredVoiceCredentials(it.apiKey, it.appId, it.accessKey)
         } ?: stored.credentials[id]
         val configured = savedCredentials?.let {
-            VolcRealtimeCredentials(it.apiKey, it.appId, it.accessKey).valid
+            RealtimeCredentials(it.apiKey, it.appId, it.accessKey).valid
         } == true
         val next = normalized.copy(
             credentialsConfigured = configured,
@@ -141,9 +155,9 @@ class CallVoiceProfileStore internal constructor(
 
     @Synchronized
     fun delete(id: String, activeId: String) {
-        check(load()) { "Unable to read the realtime voice configuration" }
-        require(id != activeId) { "Select another profile as the default first" }
-        require(stored.profiles.any { it.id == id }) { "The realtime voice profile does not exist" }
+        checkCall(load()) { CallMsg.PROFILES_UNREADABLE() }
+        requireCall(id != activeId) { CallMsg.PICK_ANOTHER_DEFAULT() }
+        requireCall(stored.profiles.any { it.id == id }) { CallMsg.VOICE_PROFILE_MISSING() }
         persist(StoredVoiceProfiles(stored.profiles.filterNot { it.id == id }, stored.credentials - id))
     }
 
@@ -153,36 +167,30 @@ class CallVoiceProfileStore internal constructor(
     }
 
     @Synchronized
-    fun markAudioVerified(id: String, mode: CallAudioMode, verified: Boolean, fingerprint: String = Build.FINGERPRINT ?: "unknown") {
-        val key = verificationKey(mode, fingerprint)
-        edit(id) { profile ->
-            profile.copy(audioVerifications = if (verified) profile.audioVerifications + key else profile.audioVerifications - key)
-        }
-    }
-
-    @Synchronized
-    fun isAudioVerified(id: String, mode: CallAudioMode, fingerprint: String = Build.FINGERPRINT ?: "unknown"): Boolean =
-        get(id)?.audioVerifications?.contains(verificationKey(mode, fingerprint)) == true
-
-    @Synchronized
-    fun credentials(id: String): VolcRealtimeCredentials? {
+    fun credentials(id: String): RealtimeCredentials? {
         if (!load()) return null
         val storedCredentials = stored.credentials[id] ?: return null
-        return VolcRealtimeCredentials(storedCredentials.apiKey, storedCredentials.appId, storedCredentials.accessKey).takeIf { it.valid }
+        return RealtimeCredentials(storedCredentials.apiKey, storedCredentials.appId, storedCredentials.accessKey).takeIf { it.valid }
     }
 
-    /** Decrypts only for the immediate migration handoff; no plaintext enters StateFlow or persistence. */
+    /**
+     * Decrypts only for the immediate migration/projection handoff; no plaintext enters StateFlow or persistence.
+     * [strict](迁移用)时档案库读不出、凭据不全都算失败;不严格(运行时投影用)时读不出当没有档案,凭据不全的档案当没配凭据。
+     */
     @Synchronized
-    internal fun legacySnapshot(activeProfileId: String?): LegacyRealtimeSnapshot {
-        check(load()) { "Legacy realtime voice configuration is unreadable" }
+    internal fun legacySnapshot(activeProfileId: String?, strict: Boolean = true): LegacyRealtimeSnapshot {
+        if (!load()) {
+            check(!strict) { "Legacy realtime voice configuration is unreadable" }
+            return LegacyRealtimeSnapshot(activeProfileId = activeProfileId)
+        }
         return LegacyRealtimeSnapshot(
             profiles = stored.profiles.map { profile ->
                 val storedCredentials = stored.credentials[profile.id]
                 val credentials = storedCredentials?.let {
-                    VolcRealtimeCredentials(it.apiKey, it.appId, it.accessKey).takeIf { it.valid }
+                    RealtimeCredentials(it.apiKey, it.appId, it.accessKey).takeIf { it.valid }
                 }
-                check(storedCredentials == null || credentials != null) { "Legacy realtime credentials are incomplete" }
-                check(!profile.credentialsConfigured || credentials != null) { "Legacy realtime credentials are missing" }
+                check(!strict || storedCredentials == null || credentials != null) { "Legacy realtime credentials are incomplete" }
+                check(!strict || !profile.credentialsConfigured || credentials != null) { "Legacy realtime credentials are missing" }
                 LegacyRealtimeProfileSnapshot(
                     profile = profile,
                     credentials = credentials?.let { VoiceCredentials(it.apiKey, it.appId, it.accessKey) },
@@ -193,7 +201,7 @@ class CallVoiceProfileStore internal constructor(
     }
 
     @Synchronized
-    internal fun migrateLegacy(config: CallConfig, readCredentials: () -> VolcRealtimeCredentials?): Boolean {
+    internal fun migrateLegacy(config: CallConfig, readCredentials: () -> RealtimeCredentials?): Boolean {
         if (!load()) return false
         val default = CallVoiceProfile(
             id = CallVoiceProfile.DEFAULT_ID,
@@ -212,8 +220,6 @@ class CallVoiceProfileStore internal constructor(
         val profile = (existing ?: default).copy(
             credentialsConfigured = credentials != null,
             connectionTested = credentials != null,
-            audioVerifications = existing?.audioVerifications.orEmpty() +
-                if (config.audioVerified) setOf(verificationKey(config.audioMode, Build.FINGERPRINT ?: "unknown")) else emptySet(),
         )
         validate(profile)
         val profiles = if (existing == null) listOf(profile) else stored.profiles.map { if (it.id == profile.id) profile else it }
@@ -224,7 +230,7 @@ class CallVoiceProfileStore internal constructor(
     }
 
     private fun edit(id: String, change: (CallVoiceProfile) -> CallVoiceProfile) {
-        check(load()) { "Unable to read the realtime voice configuration" }
+        checkCall(load()) { CallMsg.PROFILES_UNREADABLE() }
         val current = stored.profiles.firstOrNull { it.id == id } ?: return
         persist(stored.copy(profiles = stored.profiles.map { if (it.id == id) change(current) else it }))
     }
@@ -238,23 +244,21 @@ class CallVoiceProfileStore internal constructor(
         } finally {
             plain.fill(0)
         }
-        check(backend.write(encoded)) { "Unable to save the realtime voice configuration" }
+        checkCall(backend.write(encoded)) { CallMsg.PROFILES_SAVE_FAILED() }
         stored = next
         mutable.value = next.profiles
         revision.value++
     }
 
     private fun validate(profile: CallVoiceProfile) {
-        require(Regex("[A-Za-z0-9_-]{1,100}").matches(profile.id)) { "配置编号无效" }
-        require(profile.name.isNotBlank() && profile.name.length <= CallVoiceProfile.MAX_NAME) { "配置名称需为 1–${CallVoiceProfile.MAX_NAME} 字" }
-        require(profile.endpoint.length <= CallVoiceProfile.MAX_ENDPOINT) { "接口地址过长" }
+        requireCall(Regex("[A-Za-z0-9_-]{1,100}").matches(profile.id)) { CallMsg.PROFILE_ID_INVALID() }
+        requireCall(profile.name.isNotBlank() && profile.name.length <= CallVoiceProfile.MAX_NAME) { CallMsg.PROFILE_NAME_LENGTH(CallVoiceProfile.MAX_NAME) }
+        requireCall(profile.endpoint.length <= CallVoiceProfile.MAX_ENDPOINT) { CallMsg.ENDPOINT_TOO_LONG() }
         val uri = runCatching { java.net.URI(profile.endpoint) }.getOrNull()
-        require(uri != null && uri.scheme == "wss" && !uri.host.isNullOrBlank() && uri.userInfo == null) { "The endpoint must be a valid wss address" }
-        require(profile.model.isNotBlank() && profile.model.length <= CallVoiceProfile.MAX_MODEL && profile.model.all { it.code in 33..126 }) { "Invalid realtime model name" }
-        require(profile.speaker.length <= CallPolicy.MAX_SPEAKER_CHARS && profile.speaker.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in "_-" }) { "Invalid voice ID" }
+        requireCall(uri != null && uri.scheme == "wss" && !uri.host.isNullOrBlank() && uri.userInfo == null) { CallMsg.ENDPOINT_INVALID() }
+        requireCall(profile.model.isNotBlank() && profile.model.length <= CallVoiceProfile.MAX_MODEL && profile.model.all { it.code in 33..126 }) { CallMsg.MODEL_NAME_INVALID() }
+        requireCall(profile.speaker.length <= CallPolicy.MAX_SPEAKER_CHARS && profile.speaker.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in "_-" }) { CallMsg.SPEAKER_INVALID() }
     }
-
-    private fun verificationKey(mode: CallAudioMode, fingerprint: String) = "${mode.name}:$fingerprint"
 
     companion object {
         private const val MAX_STORAGE_CHARS = 500_000

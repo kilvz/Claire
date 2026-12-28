@@ -7,15 +7,18 @@ import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.core.device.shell.BuiltinShellFix
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
-import com.wangzan101.mika.settings.MikaPause
-import com.wangzan101.mika.ui.MainActivity
+import com.wangzan101.mika.cap.phone.shell.SystemIntents
 
-/** The results of automatic assistance: [Done] Finished or no need to do it; [Stopped] The user paused, left the settings or the accessibility was interrupted, and did not click; [Failed] The key point was not found in the middle of the click.*/
-internal enum class AssistOutcome { Done, Stopped, Failed }
+/**
+ * 自动协助的结果:[Done] 做完或不用做;[Stopped] 用户离开了设置或无障碍断了,没去点;[Failed] 点到一半没找到要点的地方;
+ * [NeedsComputer] 系统里没有无线调试:开发者选项和 USB 调试已经打开,剩下的要用电脑运行一次启动命令。
+ */
+internal enum class AssistOutcome { Done, Stopped, Failed, NeedsComputer }
 
 /**
  *The user clicks on automatic assistance once: the developer options, USB debugging and pairing windows are opened for the user, and the confirmation that the system pops up is still by the user.。
- *When it fails ([AssistOutcome.Failed]), if it is still stuck in the system settings, Mika will be called back to the front desk, and the boot page will return to the manual step.。
+ * 系统里没有无线调试时开完 USB 调试就停([AssistOutcome.NeedsComputer]),引导页换成用电脑启动。
+ * 中途没成([AssistOutcome.Failed])或要用电脑时,如果还停在系统设置里,就把 Mika 叫回前台。
  */
 internal suspend fun runAssistedDeveloperSetup(
     phone: PhoneServices,
@@ -24,8 +27,8 @@ internal suspend fun runAssistedDeveloperSetup(
     profile: DeveloperOptionsProfile,
 ): AssistOutcome {
     val outcome = assist(phone, source, service, profile)
-    if (outcome == AssistOutcome.Failed && DeveloperOptionsNavigator.hasForegroundSettings(service)) {
-        runCatching { service.startActivity(Intent(service, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    if ((outcome == AssistOutcome.Failed || outcome == AssistOutcome.NeedsComputer) && DeveloperOptionsNavigator.hasForegroundSettings(service)) {
+        runCatching { service.startActivity(Intent().setClassName(service, SystemIntents.MAIN_PAGE_CLASS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
     return outcome
 }
@@ -38,8 +41,7 @@ private suspend fun assist(
 ): AssistOutcome {
     val app = service.applicationContext
     val resolver = app.contentResolver
-    val pause = MikaPause.get(app)
-    fun canContinue(from: Context) = !pause.paused() && ScreenAccessibility.instance.value === service &&
+    fun canContinue(from: Context) = ScreenAccessibility.instance.value === service &&
         (from !== service || DeveloperOptionsNavigator.hasForegroundSettings(service))
 
     var from = source
@@ -69,6 +71,8 @@ private suspend fun assist(
             from = service
         }
         if (!needsPairing()) return AssistOutcome.Done
+        // 没有无线调试的系统:配对这条路走不通,剩下的交给电脑
+        if (DeveloperSettings.wirelessDebuggingMissing(resolver)) return AssistOutcome.NeedsComputer
         if (!canContinue(from)) return AssistOutcome.Stopped
         if (!openSetupSettings(from, DeveloperSettings.wirelessDebuggingPage())) return AssistOutcome.Failed
         phone.pairing.begin()

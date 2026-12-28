@@ -9,6 +9,7 @@ import com.wangzan101.mika.core.screen.uistate.AppWait
 import com.wangzan101.mika.core.screen.uistate.LaunchChooser
 import com.wangzan101.mika.cap.phone.shell.ShellService
 import com.wangzan101.mika.media.ShareableFile
+import com.wangzan101.mika.shell.shellCall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -45,7 +46,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
 
     /** This package (the [user] copy) is currently open on another Claire display (held by another task). */
     internal fun onOtherDisplay(packageName: String, user: Int?): Boolean {
-        val other = runCatching { if (user == null) screen.shell.displayOfPackage(packageName) else screen.shell.displayOfPackageInUser(packageName, user) }.getOrDefault(-1)
+        val other = shellCall("displayOfPackage", -1) { if (user == null) screen.shell.displayOfPackage(packageName) else screen.shell.displayOfPackageInUser(packageName, user) }
         return other >= 0 && other != screen.display.current?.displayId
     }
 
@@ -62,10 +63,13 @@ internal class AppOpening(private val screen: AndroidScreen) {
         // Frame freshness starts from this launch: later screenshots and text recognition only accept frames that arrive after it (see FrameFreshness)
         val startedAt = System.nanoTime()
         screen.beforeOpen(packageName, user)
-        fun launch() = when {
-            user != null -> screen.shell.startAppInUser(id, packageName, user, cold)
-            cold -> screen.shell.restartApp(id, packageName)
-            else -> screen.shell.startApp(id, packageName)
+        fun launch(): Int {
+            screen.markEventClock()
+            return when {
+                user != null -> screen.shell.startAppInUser(id, packageName, user, cold)
+                cold -> screen.shell.restartApp(id, packageName)
+                else -> screen.shell.startApp(id, packageName)
+            }
         }
         var code = launch()
         val retryUntil = SystemClock.uptimeMillis() + AndroidScreen.IN_USE_RETRY_MS
@@ -95,7 +99,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
      */
     suspend fun shareText(packageName: String, text: String): ActionResult = withContext(Dispatchers.IO) {
         if (screen.checkOtherTasks) {
-            val other = runCatching { screen.shell.displayOfPackage(packageName) }.getOrDefault(-1)
+            val other = shellCall("displayOfPackage", -1) { screen.shell.displayOfPackage(packageName) }
             if (other >= 0 && other != screen.display.current?.displayId) return@withContext AndroidScreen.IN_USE_BY_OTHER
             if (!screen.reserve(packageName)) return@withContext AndroidScreen.IN_USE_BY_OTHER
         }
@@ -103,7 +107,8 @@ internal class AppOpening(private val screen: AndroidScreen) {
         val id = screen.display.get().displayId
         val startedAt = System.nanoTime()
         screen.beforeOpen(packageName, null)
-        val code = runCatching { screen.shell.startShare(id, packageName, text) }.getOrDefault(ShellService.START_ERROR)
+        screen.markEventClock()
+        val code = shellCall("startShare", ShellService.START_ERROR) { screen.shell.startShare(id, packageName, text) }
         if (code != ShellService.START_OK) screen.notOpened(packageName, null)
         when (code) {
             ShellService.START_OK -> Unit
@@ -140,7 +145,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
     ): ActionResult = withContext(Dispatchers.IO) {
         val share = resolve?.invoke(path) ?: return@withContext ActionResult.Failed("unsupported")
         if (screen.checkOtherTasks) {
-            val other = runCatching { screen.shell.displayOfPackage(packageName) }.getOrDefault(-1)
+            val other = shellCall("displayOfPackage", -1) { screen.shell.displayOfPackage(packageName) }
             if (other >= 0 && other != screen.display.current?.displayId) return@withContext AndroidScreen.IN_USE_BY_OTHER
             if (!screen.reserve(packageName)) return@withContext AndroidScreen.IN_USE_BY_OTHER
         }
@@ -148,8 +153,8 @@ internal class AppOpening(private val screen: AndroidScreen) {
         val id = screen.display.get().displayId
         val startedAt = System.nanoTime()
         screen.beforeOpen(packageName, null)
-        val code = runCatching { screen.shell.startShareFile(id, packageName, share.uri.toString(), share.mime, text.orEmpty()) }
-            .getOrDefault(ShellService.START_ERROR)
+        screen.markEventClock()
+        val code = shellCall("startShareFile", ShellService.START_ERROR) { screen.shell.startShareFile(id, packageName, share.uri.toString(), share.mime, text.orEmpty()) }
         if (code != ShellService.START_OK) screen.notOpened(packageName, null)
         when (code) {
             ShellService.START_OK -> Unit
@@ -172,7 +177,8 @@ internal class AppOpening(private val screen: AndroidScreen) {
         val before = if (screen.hasDisplay) screen.topWindowPackage().takeIf { it != screen.chooserPackage } else null
         val id = screen.display.get().displayId
         val startedAt = System.nanoTime()
-        when (runCatching { screen.shell.startSystemAction(id, intent, null) }.getOrDefault(ShellService.START_ERROR)) {
+        screen.markEventClock()
+        when (shellCall("startSystemAction", ShellService.START_ERROR) { screen.shell.startSystemAction(id, intent, null) }) {
             ShellService.START_OK -> Unit
             ShellService.START_INVALID_LINK -> return@withContext ActionResult.Failed("own_page_not_allowed")
             else -> return@withContext ActionResult.Failed("launch_failed")
@@ -203,12 +209,12 @@ internal class AppOpening(private val screen: AndroidScreen) {
         }
         // Opened: it is the top task on Claire's display (when the task cannot be queried, fall back to the top window read through accessibility); when a specific copy was requested, the task must also belong to that user
         fun launched(): Boolean = (screen.foregroundTaskPackage()?.let { it == packageName } ?: (ScreenReader.topPackage(screen.windows()) == packageName)) &&
-            (user == null || screen.userOf(runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)).let { it < 0 || it == user })
+            (user == null || screen.userOf(shellCall("topTaskId", -1) { screen.shell.topTaskId(screen.displayId) }).let { it < 0 || it == user })
         fun picker(): String? = if (sharing) screen.systemPickerOf(packageName, before) else null
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
         // When the system asks which to open first, the app will not come to the foreground by itself: stop waiting idly as soon as the chooser is seen
         while (!launched() && screen.chooserOf(packageName, before) == null && picker() == null && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
-        screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
+        screen.settleOpened()
         val onTop = launched()
         val task = if (onTop) screen.shell.topTaskId(screen.displayId) else -1
         screen._target.value = AndroidScreen.TargetApp(packageName, task, if (task >= 0) screen.userOf(task) else user ?: -1)
@@ -217,7 +223,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
             if (chooserTargets(packageName, before) != null) return resolveCopyChooser(packageName, user, before, hint)
                 .also { if (it is ActionResult.Failed) clearGuardIfUnchanged() }
             // What opened directly is the other copy of this app: fail truthfully rather than treat it as the requested copy
-            if (screen.foregroundTaskPackage() == packageName) return copyNotOpened(user, screen.userOf(runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)))
+            if (screen.foregroundTaskPackage() == packageName) return copyNotOpened(user, screen.userOf(shellCall("topTaskId", -1) { screen.shell.topTaskId(screen.displayId) }))
                 .also { clearGuardIfUnchanged() }
         }
         // The system is asking which to open (the app is installed twice, etc.): count it as opened and let the model choose; once chosen and the app reaches the foreground, later actions treat it as the target as usual.
@@ -258,7 +264,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
      * copy_not_opened and say which copy did open; never treat the wrong copy as success.
      */
     internal suspend fun resolveCopyChooser(packageName: String, user: Int, before: String?, hint: String?): ActionResult {
-        fun topTask() = runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
+        fun topTask() = shellCall("topTaskId", -1) { screen.shell.topTaskId(screen.displayId) }
         suspend fun opened(): ActionResult? {
             if (screen.foregroundTaskPackage() != packageName) return null
             val task = topTask()
@@ -272,18 +278,19 @@ internal class AppOpening(private val screen: AndroidScreen) {
             val targets = chooserTargets(packageName, before) ?: break
             if (tried >= targets.size) break
             val (x, y) = targets[tried++]
-            if (!runCatching { screen.shell.injectTap(screen.displayId, x, y) }.getOrDefault(false)) break
+            screen.markEventClock()
+            if (!shellCall("injectTap", false) { screen.shell.injectTap(screen.displayId, x, y) }) break
             val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
             while (screen.foregroundTaskPackage() != packageName && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
-            screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
+            screen.settleOpened()
             if (screen.foregroundTaskPackage() != packageName) break
             opened()?.let { return it }
             shown = screen.userOf(topTask())
             Log.i(AndroidScreen.TAG, "chooser option $tried opened user $shown, not the requested $user")
-            runCatching { screen.shell.injectKey(screen.displayId, KeyEvent.KEYCODE_BACK) }
-            screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
+            screen.injectKey(KeyEvent.KEYCODE_BACK)
+            screen.settleOpened()
             if (tried >= targets.size) break
-            if (runCatching { screen.shell.startAppInUser(screen.displayId, packageName, user, false) }.getOrDefault(ShellService.START_ERROR) != ShellService.START_OK) break
+            if (shellCall("startAppInUser", ShellService.START_ERROR) { screen.shell.startAppInUser(screen.displayId, packageName, user, false) } != ShellService.START_OK) break
             val until = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
             while (chooserTargets(packageName, before) == null && SystemClock.uptimeMillis() < until) {
                 // This time the requested copy opened directly

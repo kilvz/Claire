@@ -14,7 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.snapshotFlow
 import android.graphics.Rect
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import com.wangzan101.mika.cap.web.KeptPage
 import com.wangzan101.mika.core.cap.web.KeptPageClose
 import com.wangzan101.mika.chat.ConversationStore
@@ -27,7 +27,6 @@ import com.wangzan101.mika.cap.phone.a11y.OverlayPlacement
 import com.wangzan101.mika.cap.phone.a11y.OverlayWindow
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.core.agent.TaskState
-import com.wangzan101.mika.core.assembly.knownTools
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.task.DeviceStateWatcher
@@ -80,7 +79,7 @@ import kotlinx.coroutines.launch
  *Expand, only **drag it out from the semicircle** and it will be in place directly from the first frame. Hand。
  *Center the card left and right (conversation cards have a fixed height, task cards are as high as the content, or at most the same height), drag up and down according to the title bar, and record the ratio of the upper part. When changing cards, the upper part will not change. move;
  * Conversation cards are read from [ConversationStore] (the same as the conversation page)),
- *The operated App is read from that round of running records ([RunStore])。
+ * 操作过的 App 从那一轮的运行记录([RunRecordStore])里读。
  *When the floating layer cannot be drawn (the service has just been disconnected and the system refuses to allow it), the service instance will not be retried, the capsule will not appear, and the notification will remain the same. All in the main line。
  */
 class CapsuleController(
@@ -95,7 +94,7 @@ class CapsuleController(
     internal val flags = FeatureFlags.get(context)
     /** The page left running in the background after the task ended (with no task, the capsule talks about it and the card can show its screen and close it). */
     internal val keeper get() = (context.applicationContext as MikaApp).pageKeeper
-    internal val toolLabels by lazy { ToolLabels(knownTools()) }
+    internal val toolLabels by lazy { ToolLabels() }
     internal val appLabels = HashMap<String, String>()
     /** How each task's current exchange looks right now, derived the same way as on the chat page (steps, what it needs from you, result). */
     internal val exchanges = HashMap<String, Exchange>()
@@ -136,14 +135,12 @@ class CapsuleController(
    * Put it away ([resetCard]), start talking inside ([startIn], then the card will follow [follow] to see the answer), clear when the capsule becomes urgent。
      */
     internal var pinned: CardView.Chat? = null
-    /** The card now contains a small list of frequently used tasks ("Common Tasks" is clicked in the sector, see [SavedCard]); the same as [quitConfirm] replaces the card content.*/
+    /** 卡片里此刻是常用任务的小列表(扇形里点了「常用任务」,见 [SavedCard]);替掉卡片内容。 */
     /** Pin the mini applications (number → name) in the four grids, read in the background ([refreshMiniApps]); if it has not been read yet, it is null, leave that grid as it is, and use "mini Apps" to find out.*/
     internal var miniAppNames: Map<String, String>? = null
     internal var savedList by mutableStateOf(false)
     /** The card is currently filling in the space for a common task (see [FillCard]). Fill it out and send it to [pinned]; just like [savedList], replace the card content and clear it together.*/
     internal var savedFill by mutableStateOf<SavedFill?>(null)
-    /** The power button in the card title bar was clicked: the card was replaced with a confirmation of "Complete Exit", and the card was not logged out immediately.*/
-    internal var quitConfirm by mutableStateOf(false)
 
     /** Hold-to-talk; [talkIdle] is the most recent conversation read when talking starts from the idle icon (what is said is sent to it). */
     internal val talk = CapsuleTalk(context, { (context.applicationContext as MikaApp).voice }, scope, ::spoken)
@@ -169,7 +166,7 @@ class CapsuleController(
     internal var threadMark: Any? = null
     internal var threadJob: Job? = null
     internal val placesOf = HashMap<String, List<String>>()
-    internal val runStore by lazy { RunStore(context) }
+    internal val runRecords: RunRecordStore get() = (context.applicationContext as com.wangzan101.mika.MikaApp).runRecords
 
     /** The card's maximum visible height (pixels, derived from the screen and the IME); 0 means it has not been placed yet. [cardFraction] is the card's top ratio, recorded in [FeatureFlags]. */
     internal var cardHeight by mutableIntStateOf(0)
@@ -247,8 +244,7 @@ class CapsuleController(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start() {
         val screen = DeviceStateWatcher(context) { -1 }
-        // The user tapped "quit completely": treat it as the switch being off until the user opens Claire again (nothing reappears until [resume] clears the flag)
-        val mode = combine(flags.capsuleModeChanges(), flags.quitChanges()) { m, quit -> if (quit) CapsuleMode.Off else m }
+        val mode = flags.capsuleModeChanges()
         val fullscreen = combine(flags.capsuleHideFullscreenChanges(), ScreenAccessibility.instance, mode) { enabled, service, m ->
             service.takeIf { enabled && m != CapsuleMode.Off }
         }.flatMapLatest { service -> service?.overlays()?.fullscreenChanges() ?: flowOf(false) }
@@ -321,16 +317,9 @@ class CapsuleController(
         })
     }
 
-    /** The user tapped "quit completely": tear down the overlay right away. The process may be restarted by the accessibility service, in which case the quit flag keeps it from drawing (see [start]). */
+    /** 导入备份后关闭 Mika:马上拆掉浮层,不等进程结束([com.wangzan101.mika.MikaRestart])。 */
     fun stopNow() {
-        quitConfirm = false
         hide(clearLastLook = true)
-    }
-
-    /** The user opened Claire again: the quit flag has been cleared, so draw again from the current state (used when the process was not killed and comes back to the foreground). */
-    fun resume() {
-        quitConfirm = false
-        refresh()
     }
 
     internal data class RenderSettings(
@@ -521,6 +510,7 @@ class CapsuleController(
         override fun resume(runKey: String) = TaskService.resume(context, runKey)
         override fun answer(runKey: String, text: String) = TaskService.answer(context, text, runKey)
         override fun approve(runKey: String, requestKey: Int) = TaskService.approve(context, requestKey, runKey)
+        override fun approveForTask(runKey: String, requestKey: Int) = TaskService.approveForTask(context, requestKey, runKey)
         override fun decline(runKey: String, requestKey: Int) = TaskService.decline(context, requestKey, runKey)
         override fun openMika(conversationId: String) {
             open(conversationId)
@@ -541,19 +531,6 @@ class CapsuleController(
         }
         override fun setFollowUpMode(mode: FollowUpMode) {
             inputUi = inputUi.copy(followUpMode = mode)
-        }
-        override fun askQuit() {
-            closeInput()
-            // The confirmation card has no title bar of its own to drag, so do not use the previous card's position as the handle
-            cardHandle = null
-            applyDrag()
-            quitConfirm = true
-        }
-        override fun cancelQuit() {
-            quitConfirm = false
-        }
-        override fun quit() {
-            com.wangzan101.mika.MikaQuit.quit(context)
         }
         override fun closeKeptPage() {
             keeper.close(KeptPageClose.User)

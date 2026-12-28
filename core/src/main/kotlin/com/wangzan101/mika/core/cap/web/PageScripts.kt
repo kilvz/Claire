@@ -56,9 +56,9 @@ object PageScriptProtocol {
 
     /**
      * Inputs whose value is not read: the same rule as the page screen-read script (page.js) - password fields, hidden fields,
-     * and those whose autocomplete marks them as a password, a bank card or a one-time code.
+     * 以及 autocomplete 标着密码、银行卡的。验证码框(one-time-code)照常读值:验证码本来就要 Mika 看见、填进去。
      */
-    val SECRET_AUTOCOMPLETE = listOf("current-password", "new-password", "cc-number", "cc-csc", "cc-exp", "cc-exp-month", "cc-exp-year", "one-time-code")
+    val SECRET_AUTOCOMPLETE = listOf("current-password", "new-password", "cc-number", "cc-csc", "cc-exp", "cc-exp-month", "cc-exp-year")
     val SECRET_INPUT_TYPES = listOf("password", "hidden")
 
     /** Global names available in model code: only ECMAScript's own values and functions, none of which can reach the DOM or the global object. */

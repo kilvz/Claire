@@ -11,7 +11,8 @@ import java.util.concurrent.TimeUnit
 /**
  * In-process ring log: warnings and errors are entered into logcat as usual, while keeping the most recent [CAPACITY] entries in memory; periodically, when crashing, when receiving diagnostic information or exporting records
  *Landed `files/logs/recent.log`. When the process starts up, rename the last recent.log to previous.log, and keep the period before the crash.live。
- * Do not replace all Log calls: If you want a warning to be brought out with the diagnosis, just replace `Log.w` / `Log.e` with [w] / [e] (the parameters are the same)。
+ * App 里的警告和错误都经这里([w] / [e],参数和 `Log.w` / `Log.e` 一样),不直接调 `android.util.Log.w/e`(LogRuleTest 守着);
+ * `Log.i` / `Log.d` 只进 logcat,不经这里。
  */
 object MikaLog {
     const val CAPACITY = 300

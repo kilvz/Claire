@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.screen.uistate
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.tool.StepTimer
 import com.wangzan101.mika.core.tool.ToolDispatcher
 import com.wangzan101.mika.core.screen.visual.FrameDiff
@@ -301,9 +302,12 @@ internal class ScreenSession(
      * After a successful write operation: wait for the interface to settle (at most [INLINE_SETTLE_MS]), read one screen, compare it with the screen the model received last, and put the diff into the screen field.
      * When the base or the latest full screen is no longer visible to the model, send a full read. If the screen cannot be read, return the action result as is.
      */
-    suspend fun withScreen(r: ToolExecution): ToolExecution {
+    suspend fun withScreen(r: ToolExecution, tap: Boolean): ToolExecution {
+        // 等待期间有新事件也保守地重等。读屏或截图中途的事件由下一步开始前再核对。
+        val revision = if (tap && surface.id == "phone" && r.changed == true) screenAttempt { screen.uiRevision() } else null
+        val stable: Boolean
         val cur = try {
-            StepTimer.settle { screen.waitStable(INLINE_SETTLE_MS) }
+            stable = StepTimer.settle { screen.waitStable(INLINE_SETTLE_MS) }
             snapshot()
             stabilizer!!.latest!!
         } catch (e: CancellationException) {
@@ -360,6 +364,7 @@ internal class ScreenSession(
         val attach = kept?.takeIf { sendImage && r.images.isEmpty() }
         val shownDiff = if (imageReason == null) diff else JsonObject(diff + ("imageReason" to JsonPrimitive(imageReason)))
         return r.with(content = JsonObject(r.content + ("screen" to onSurface(shownDiff))),
+            stableRevision = revision?.takeIf { stable && !s.changedDuringRead },
             frame = r.frame ?: png?.takeIf { recordFrames }, images = attach?.let { listOf(it) } ?: r.images,
             screenElements = ScreenJson.elements(s, modelElementsLimit).first, imageIds = if (attach != null) listOf(shotId) else r.imageIds).observing(read)
     }
@@ -462,14 +467,14 @@ internal class ScreenSession(
         } ?: return r
         if ("screen" !in c && e.kind != EffectKind.NoEffect) stale = true
         val changed = e.kind != EffectKind.NoEffect
-        val hint = listOfNotNull(limit?.let { Feedback.format("effect.limit_reached", "text" to it.take(LIMIT_TEXT_MAX)) },
+        val hint = listOfNotNull(limit?.let { Feedback.format("effect.limit_reached", "text" to it.takeWhole(LIMIT_TEXT_MAX)) },
             EffectFeedback.hint(e, verb, portSwitched = "app_switched" in c || opened != null),
             Feedback["effect.stale"].takeIf { stale && e.kind != EffectKind.SmallChange }, (c["hint"] as? JsonPrimitive)?.content)
         val content = JsonObject(c - "hint" + ("effect" to e.toJson()) +
             (if ("changed" in c) mapOf("changed" to JsonPrimitive(changed)) else emptyMap()) +
             (if (verb == Verb.Scroll && e.kind == EffectKind.NoEffect) mapOf("atEnd" to JsonPrimitive(true)) else emptyMap()) +
             (if (stale) mapOf("interfaceStale" to JsonPrimitive(true)) else emptyMap()) +
-            (limit?.let { mapOf("limitReached" to JsonPrimitive(it.take(LIMIT_TEXT_MAX))) } ?: emptyMap()) +
+            (limit?.let { mapOf("limitReached" to JsonPrimitive(it.takeWhole(LIMIT_TEXT_MAX))) } ?: emptyMap()) +
             (if (hint.isNotEmpty()) mapOf("hint" to JsonPrimitive(hint.joinToString(" "))) else emptyMap()))
         return r.with(content = content, changed = changed)
     }
@@ -595,22 +600,30 @@ internal class InputFields(val names: List<String>, val focused: String?)
 internal data class TreeRead(val tree: TreeCheck, val ocr: List<VisibleTextLine>?, val ocrStatus: String?)
 
 /** The element text of a screen read, one per line; the first line is the foreground App. Empty string when there is no text. Text in password fields is not recorded. */
-internal fun screenText(s: ScreenSnapshot): String {
+internal fun screenText(s: ScreenSnapshot): String = (elementLines(s) + linkLines(s)).joinToString("\n").takeWhole(MAX_READ_CHARS)
+
+/** 这一屏的位置、网页标题 / 弹框和元素文字;什么文字都没有时为空。 */
+private fun elementLines(s: ScreenSnapshot): List<String> {
     val names = s.elements.filter { it.meaningful && it.name.isNotBlank() && !it.secret }.map { it.name.replace('\n', ' ') }
     // The web page title is not in the elements, but it is also a fact of this screen (supplied by the page and, like element text, material to be verified); keep it even for web pages with no readable elements
     val title = s.web?.title?.takeIf { it.isNotBlank() }?.let { "Page title: ${it.replace('\n', ' ')}" }
     val dialog = s.web?.dialog?.let { "Page dialog (${it.kind}): ${it.message.replace('\n', ' ')}" }
-    if (names.isEmpty() && title == null && dialog == null) return ""
+    if (names.isEmpty() && title == null && dialog == null) return emptyList()
     val where = s.web?.let { "Current page: ${it.url}" } ?: "Current app: ${s.packageName ?: "unknown"}"
-    return (listOfNotNull(where, title, dialog) + names).joinToString("\n").take(MAX_READ_CHARS)
+    return listOfNotNull(where, title, dialog) + names
 }
 
-/** Accessibility text is still the primary evidence; local OCR only appends on-screen text missing from the tree. */
+/** 模型读到的网页链接目标(视频号、商品编号常只在这里)也是这一屏的事实;总排在最后,放不下时先截掉它们。 */
+private fun linkLines(s: ScreenSnapshot): List<String> {
+    if (elementLines(s).isEmpty()) return emptyList()
+    return s.elements.mapNotNull { e -> e.href?.takeIf { !e.secret && it.isNotBlank() } }.distinct().map { "链接目标:$it" }
+}
+
+/** 无障碍文字仍是主证据；本机 OCR 只追加树里缺失的屏幕文字,排在链接目标前面。 */
 private fun observationText(s: ScreenSnapshot, ocr: List<VisibleTextLine>): String {
-    val tree = screenText(s)
-    if (ocr.isEmpty()) return tree
-    return listOf(tree, "Visible on-screen text (OCR):", ocr.joinToString("\n") { it.text }).filter(String::isNotEmpty)
-        .joinToString("\n").take(MAX_READ_CHARS)
+    if (ocr.isEmpty()) return screenText(s)
+    val ocrLines = listOf("屏幕可见文字(OCR):") + ocr.map { it.text }
+    return (elementLines(s) + ocrLines + linkLines(s)).joinToString("\n").takeWhole(MAX_READ_CHARS)
 }
 
 internal fun toPx(n: Int, size: Int) = (n * (size - 1) / 999.0).roundToInt()
@@ -618,7 +631,7 @@ internal fun toPx(n: Int, size: Int) = (n * (size - 1) / 999.0).roundToInt()
 /** A page dialog in a screen-read result: the model must first reply via web_interact's dialog before the page continues running. */
 internal fun dialogJson(d: PageDialog): JsonObject = buildJsonObject {
     put("kind", d.kind)
-    put("message", d.message.take(PageDialog.MAX_MESSAGE))
-    d.defaultText?.let { put("defaultText", it.take(PageDialog.MAX_MESSAGE)) }
+    put("message", d.message.takeWhole(PageDialog.MAX_MESSAGE))
+    d.defaultText?.let { put("defaultText", it.takeWhole(PageDialog.MAX_MESSAGE)) }
     put("hint", Feedback["page_dialog"])
 }

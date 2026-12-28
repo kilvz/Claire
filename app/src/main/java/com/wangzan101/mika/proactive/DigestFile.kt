@@ -7,13 +7,10 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The sentences accumulated by the daily message digest (see [com.wangzan101.mika.core.proactive.DigestPool]) are
- * encrypted in their entirety into `proactive/digest.bin`
- * (AES-GCM, production uses `KeystoreKeyCipher("mika-proactive-digest")`). The sentences are written by the model based
- * on notifications and describe what other people sent:
- * as with the notification log, a genuinely corrupt file is simply deleted, not renamed aside; if it cannot be read
- * right now (keystore busy, key retrieval error), throw as usual and leave the file alone —
- * see [StoreCodec] for what counts as corrupt.
+ * 当日消息归纳攒下的句子(见 [com.wangzan101.mika.core.proactive.DigestPool])整份存成 `proactive/digest.bin`
+ * (明文,正式用 `PlainData.codec("mika-proactive-digest")`,随系统备份换机带走)。句子是模型照着通知写的,说的是别人发来的事:
+ * 和通知日志一样,确实坏了的文件直接删掉,不改名另存;这会儿读不了的(密钥库忙、取钥出错)照常抛出,文件不动——
+ * 哪些算坏见 [StoreCodec]。
  */
 class DigestFile(dir: File, private val cipher: KeyCipher) : DigestStore {
     private val poolDir = File(dir, "proactive")

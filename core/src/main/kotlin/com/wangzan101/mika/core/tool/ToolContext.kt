@@ -11,6 +11,7 @@ import com.wangzan101.mika.core.screen.vision.VisionService
 import com.wangzan101.mika.core.screen.visual.Shots
 import com.wangzan101.mika.core.capability.CapabilityKey
 import com.wangzan101.mika.core.learn.knowledge.BundledScripts
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.trigger.Scheduled
 import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.ScheduleAdmin
@@ -40,7 +41,7 @@ internal class ToolConfig(
     val userScreens: com.wangzan101.mika.core.screen.user.UserScreenSource? = null,
     /** The user's personal skills; skill_save is offered only when this is given (and there is a skill catalog and something the user said this time). */
     val personalSkills: com.wangzan101.mika.core.learn.skills.PersonalSkills? = null,
-    /** Allowlisted entry for changing Claire's own settings; when empty (the user has not allowed it), settings_list and settings_set are not offered. */
+    /** 改 Mika 自己设置的白名单入口;为空时不提供 settings_list、settings_set。 */
     val selfConfig: com.wangzan101.mika.core.self.SelfConfig? = null,
     /** Stored run records; history_read is offered when this is given and this conversation has earlier rounds with recorded runs. */
     val runRecords: com.wangzan101.mika.core.run.record.RunRecords? = null,
@@ -48,7 +49,7 @@ internal class ToolConfig(
     val webSearch: com.wangzan101.mika.core.search.WebSearch? = null,
     /** Reads Claire's own state; given only to a main UI task on the phone that has a user. */
     val self: com.wangzan101.mika.core.self.SelfPort? = null,
-    /** Operates Claire's own screens / files / notifications / clipboard; given only when the user turns on "allow Claire to operate its own UI". */
+    /** 操作 Mika 自己的界面/文件/通知/剪贴板;和 [self] 一样只对手机上、有用户的 UI 主任务给。 */
     val selfOperate: com.wangzan101.mika.core.self.SelfPort? = null,
     /** Save a captured PNG in this task's workspace; screen tools do not depend on the sandbox capability. */
     val saveScreenshot: (suspend (String, ByteArray) -> String)? = null,
@@ -80,6 +81,12 @@ internal class ToolContext(
 ) {
     private val parts = HashMap<CapabilityKey<*>, Any>()
 
+    /** 同轮读取共用端口和已有截图,调用编号、记忆候选等各存一份。 */
+    fun forRead(id: String) = ToolContext(config, EvidenceLog(), tools, scripts, shots).also {
+        it.parts.putAll(parts)
+        it.callId = id
+    }
+
     /** What a capability put in at task start; null when nothing was put in. */
     @Suppress("UNCHECKED_CAST")
     operator fun <T : Any> get(key: CapabilityKey<T>): T? = parts[key] as T?
@@ -88,7 +95,7 @@ internal class ToolContext(
 
     /** The most recently rejected payment declaration; when taking over the payment it supplies the item and amount the model did not write. */
     var refusedPay: ConfirmationRequest? = null
-    /** Whether an app has been opened successfully in this task; when not, the verifier knows there is no screen to compare against. */
+    /** 本次任务有没有成功打开过 App。 */
     var appOpened = false
     /** This call's id; actions inside page scripts are numbered from it. */
     var callId = ""
@@ -103,7 +110,6 @@ internal class ToolContext(
     /** How many self notifications this task has already sent (capped at 3 per task). */
     var selfNotifies = 0
     /** How many user-browser actions this task has already done (open / search / sign-in on the user's behalf, capped at 5 per task). */
-    var selfBrowserOps = 0
     /** The round this call belongs to (the loop's "step N"). */
     var currentStep: Int
         get() = shots.step
@@ -148,4 +154,4 @@ internal class ToolContext(
 }
 
 /** Truncate a declaration field written by the model so it fits where the UI shows it verbatim. */
-internal fun capField(s: String): String = s.trim().let { if (it.length <= CONFIRM_FIELD_MAX) it else it.take(CONFIRM_FIELD_MAX - 1) + "…" }
+internal fun capField(s: String): String = s.trim().let { if (it.length <= CONFIRM_FIELD_MAX) it else it.takeWhole(CONFIRM_FIELD_MAX - 1) + "…" }

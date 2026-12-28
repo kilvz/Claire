@@ -101,7 +101,7 @@ object ModelAccessErrors {
 
     /** Trim surrounding whitespace; when longer than [DETAIL_MAX] characters, clip it and append "…" so it shows there is more. */
     internal fun clip(text: String): String =
-        text.trim().let { if (it.length <= DETAIL_MAX) it else it.take(DETAIL_MAX).trimEnd() + "…" }
+        text.trim().let { if (it.length <= DETAIL_MAX) it else it.takeWhole(DETAIL_MAX).trimEnd() + "…" }
 
     /** `error.message`, `error` (when it is a string), `message`, `msg`, `detail` in the JSON object (some services return an array, take the first one); null when none of them exist. */
     private fun said(body: String): String? {

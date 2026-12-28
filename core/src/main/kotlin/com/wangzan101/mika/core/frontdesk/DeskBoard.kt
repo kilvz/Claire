@@ -11,19 +11,19 @@ object DeskBoard {
         listOfNotNull("- task_id ${view.taskId}", view.title, state, progress(view), need(view.need)).joinToString(" · ")
     }
 
-    /**
-     *The thing waiting for the user is listed in the original text (problem, what needs to be done, and the prerequisites that need to be done first; when options are included, options are included): the quotation marks are stripped off the progress line and cut to 40 words.,
-     *The button names and names mentioned in the question such as "turn on" are exactly what the user should do. Without the front desk, you can only guess and paraphrase (real machine 27e: said to go to the system settings to open)。
-     */
+    /** 等用户的那件事原文照列(问题、要接手做的、要先办的前提;带选项时连选项)。 */
     private fun need(need: DeskNeed?): String? {
-        val prompt = need?.prompt?.take(DESK_RESULT_MAX_CHARS) ?: return null
+        val prompt = need?.prompt ?: return null
         val options = need.options?.takeIf { it.isNotEmpty() }?.joinToString(" | ", " (options: ", ")").orEmpty()
         return "waiting on the user for: $prompt$options"
     }
 
-    /** Running and needs-you tasks list their latest progress lines (oldest first); other states list only the current line. */
+    /**
+     * 在做、要你处理的列出走过的每一步(旧的在前,一步不丢);其余状态只列当前一句。
+     * 任务板是每次请求末尾的附注、不进对话历史,所以每次都给全程,不按「上次看到哪」只给新的。
+     */
     private fun progress(view: DeskTaskView): String? = when (view.state) {
-        DeskTaskPhase.Running, DeskTaskPhase.NeedsYou -> view.recent.takeIf { it.isNotEmpty() }?.joinToString(" → ") ?: view.line
+        DeskTaskPhase.Running, DeskTaskPhase.NeedsYou -> view.steps.takeIf { it.isNotEmpty() }?.joinToString(" → ") { it.text } ?: view.line
         else -> view.line
     }
 

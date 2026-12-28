@@ -1,5 +1,9 @@
 package com.wangzan101.mika.core.screen.uistate
 
+import com.wangzan101.mika.core.screen.words.UiText
+import com.wangzan101.mika.core.screen.words.UiWord
+import com.wangzan101.mika.core.screen.words.UiWords
+
 /**
  * The "limit reached" wording that newly appears in the UI after an action: today's quota used up, doing that too
  * often, come back tomorrow and the like.
@@ -8,13 +12,13 @@ package com.wangzan101.mika.core.screen.uistate
  * recognized by wording only, not per site or app.
  */
 object LimitNotice {
-    /** Whitespace is stripped and case ignored when comparing. */
+    /** 比对时两边都过 [UiText.compact](去空白、不分大小写、繁简和全半角不分);中英文之外的说法在词库里。 */
     val WORDS = listOf(
         "次数已用完", "次数用完", "机会已用完", "额度已用完", "已达上限", "已达到上限", "达到上限", "超过上限", "超出上限",
         "明天再来", "明日再来", "明天再试", "明日再试", "操作过于频繁", "操作太频繁", "操作频繁", "请求过于频繁", "访问过于频繁",
         "limitreached", "reachedthelimit", "reachedyourlimit", "reachedthedailylimit", "reachedyourdailylimit", "dailylimit",
         "tryagaintomorrow", "comebacktomorrow", "toomanyrequests", "doingthattoooften",
-    )
+    ) + UiWords.compact(UiWords.beyond(UiWord.LIMIT))
 
     /** Wording with a few characters in between, such as "communication limit reached" or "exceeded the daily delivery limit". */
     private val REACHED = Regex("(已达|达到|超过|超出)[^，,。.!！?？]{0,6}上限")
@@ -35,5 +39,5 @@ object LimitNotice {
     private fun texts(s: ScreenSnapshot): List<String> =
         s.elements.filter { !it.editable && !it.hint && it.name.isNotBlank() }.map { it.name } + listOfNotNull(s.web?.dialog?.message)
 
-    private fun compact(t: String) = t.filterNot(Char::isWhitespace).lowercase()
+    private fun compact(t: String) = UiText.compact(t)
 }

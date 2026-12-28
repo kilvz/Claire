@@ -5,7 +5,7 @@ The main interface and the standalone file viewer lay out according to the windo
 | Window | Layout |
 | --- | --- |
 | Available width under 640dp or height under 480dp | Use the original single-column page and chat drawer |
-| Available width ≥ 640dp, height ≥ 480dp | Conversation list on the left, chat or the scheduled task, memory and skills, or browser selected in the sidebar on the right. The middle line is draggable, the left side at least 280dp, the right side at least 320dp |
+| 可用宽度 ≥ 640dp、高度 ≥ 480dp | 左侧为会话列表，右侧为聊天或侧栏选中的定时任务、浏览器。中线可拖动，左侧至少 280dp，右侧至少 320dp |
 | One vertical separating hinge, at least 280dp and 360dp on the left and right respectively, height ≥ 480dp | Use the hinge as a fixed divider, including a zero-width fold |
 | Horizontal half-fold, multiple hinges, or one side of the hinge too narrow | Lay out within the largest complete area |
 

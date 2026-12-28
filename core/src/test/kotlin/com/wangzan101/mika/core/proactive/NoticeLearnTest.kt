@@ -239,13 +239,9 @@ class NoticeLearnTest {
     @Test fun badLabelsAreDropped() {
         fun one(label: String) = parse("""{"signals":[{"ids":["n1"],"new":{"kind":"interest","label":${kotlinx.serialization.json.JsonPrimitive(label)}}}]}""")!!
         assertEquals(mapOf(LearnDrop.BadLabel to 1), one("  ​ ").dropped)
-        assertEquals(mapOf(LearnDrop.UrlLike to 1), one("see https://x.y").dropped)
-        assertEquals(mapOf(LearnDrop.UrlLike to 1), one("shop.example.com deals").dropped)
-        assertEquals(mapOf(LearnDrop.UrlLike to 1), one("www.foo").dropped)
-        // the whole label is checked before truncation: a URL hidden after 24 characters is blocked too
-        assertEquals(mapOf(LearnDrop.UrlLike to 1), one("a".repeat(30) + " t.cn/abc").dropped)
-        assertEquals(mapOf(LearnDrop.LongDigits to 1), one("order 123456").dropped)
-        assertEquals(mapOf(LearnDrop.LongDigits to 1), one("单号１２３４５６").dropped) // full-width digits
+        // 网址、单号照留
+        assertEquals(emptyMap<LearnDrop, Int>(), one("shop.example.com deals").dropped)
+        assertEquals(emptyMap<LearnDrop, Int>(), one("order 123456").dropped)
         assertEquals(mapOf(LearnDrop.Sensitive to 1), one("验证码 4821").dropped)
         // phrasings the main filter does not recognise are blocked too (numbers of at most 5 digits would otherwise pass the long-digit-run rule)
         assertEquals(mapOf(LearnDrop.Sensitive to 1), one("登录码 4821").dropped)
@@ -266,67 +262,56 @@ class NoticeLearnTest {
     }
 
     @Test fun inputStatesTheSensitiveModeOutsideUntrusted() = runTest {
-        for (allowed in listOf(false, true)) {
-            val m = Fake { """{"signals":[]}""" }
-            NoticeLearn(m, "English", sensitiveAllowed = allowed).learn("com.shop", events(1), emptyList())
-            val outside = m.input().replace(Regex("<untrusted>\\n[\\s\\S]*?\\n</untrusted>"), "")
-            assertTrue(outside.contains("\nSensitive topics: ${if (allowed) "allowed" else "not allowed"}\n"))
-        }
+        val m = Fake { """{"signals":[]}""" }
+        NoticeLearn(m, "English").learn("com.shop", events(1), emptyList())
+        val outside = m.input().replace(Regex("<untrusted>\\n[\\s\\S]*?\\n</untrusted>"), "")
+        assertTrue(outside.contains("\nSensitive topics: not allowed\n"))
         val p = Prompts.role("notice_learn")
         assertTrue(p.contains("Sensitive topics: not"))
         assertTrue(p.contains("\"sensitive\": true"))
         assertTrue(p.contains("never output passwords, verification codes, card"))
     }
 
-    @Test fun flaggedNewTopicsAreDroppedWhenSensitiveIsOff() {
+    @Test fun flaggedNewTopicsAreDropped() {
         val raw = """{"signals":[{"ids":["n1"],"new":{"kind":"interest","label":"Diabetes","sensitive":true}},
             {"ids":["n2"],"new":{"kind":"interest","label":"Tea","sensitive":"true"}}]}"""
-        // "true" written as a string is also flagged: not accepted when the switch is off, stored as sensitive when it is on
+        // 写成字符串的 "true" 也是标了:一样不收
         val off = parse(raw)!!
         assertTrue(off.signals.isEmpty())
         assertEquals(mapOf(LearnDrop.SensitiveOff to 2), off.dropped)
-        val on = NoticeLearn.parse(raw, 3, emptyList(), sensitiveAllowed = true)!!
-        assertEquals(listOf(true, true), on.signals.map { it.sensitive })
-        // even when on, verification codes and the like are blocked
-        val code = NoticeLearn.parse("""{"signals":[{"ids":["n1"],"new":{"kind":"routine","label":"验证码 4821","sensitive":true}}]}""", 1, emptyList(), true)!!
-        assertEquals(mapOf(LearnDrop.Sensitive to 1), code.dropped)
     }
 
     // the many spellings of the "sensitive" flag: absent, null, false (including as a string) mean unmarked; true (including as a string, any case, with surrounding whitespace) means marked;
-    // an unrecognisable spelling rejects the whole entry instead of being accepted as unmarked — whether or not the switch is on
+    // 认不出来的写法整条不要,不当成没标收下
     @Test fun sensitiveFlagSpellings() {
-        fun one(flag: String?, allowed: Boolean): LearnResult.Learned {
+        fun one(flag: String?): LearnResult.Learned {
             val field = flag?.let { ""","sensitive":$it""" }.orEmpty()
-            return NoticeLearn.parse("""{"signals":[{"ids":["n1"],"new":{"kind":"interest","label":"Tea"$field}}]}""", 1, emptyList(), sensitiveAllowed = allowed)!!
+            return NoticeLearn.parse("""{"signals":[{"ids":["n1"],"new":{"kind":"interest","label":"Tea"$field}}]}""", 1, emptyList())!!
         }
         for (plain in listOf(null, "null", "false", "\"false\"", "\"False\"")) {
-            assertEquals(plain, listOf(false), one(plain, allowed = false).signals.map { it.sensitive })
+            assertEquals(plain, listOf(false), one(plain).signals.map { it.sensitive })
         }
         for (marked in listOf("true", "\"true\"", "\"TRUE\"", "\" true \"")) {
-            assertEquals(marked, mapOf(LearnDrop.SensitiveOff to 1), one(marked, allowed = false).dropped)
-            assertEquals(marked, listOf(true), one(marked, allowed = true).signals.map { it.sensitive })
+            assertEquals(marked, mapOf(LearnDrop.SensitiveOff to 1), one(marked).dropped)
         }
         for (bad in listOf("\"yes\"", "1", "0", "\"\"", "[true]", "{\"v\":true}")) {
-            for (allowed in listOf(false, true)) {
-                val r = one(bad, allowed)
-                assertTrue(bad, r.signals.isEmpty())
-                assertEquals(bad, mapOf(LearnDrop.Malformed to 1), r.dropped)
-            }
+            val r = one(bad)
+            assertTrue(bad, r.signals.isEmpty())
+            assertEquals(bad, mapOf(LearnDrop.Malformed to 1), r.dropped)
         }
     }
 
     // a flag written one level outside `new` counts too: a mark anywhere means marked, and an unreadable value anywhere rejects the whole entry
     @Test fun sensitiveFlagBesideNewCounts() {
-        fun one(outer: String, inner: String = "", allowed: Boolean = false) = NoticeLearn.parse(
-            """{"signals":[{"ids":["n1"],"sensitive":$outer,"new":{"kind":"interest","label":"Tea"$inner}}]}""", 1, emptyList(), sensitiveAllowed = allowed)!!
+        fun one(outer: String, inner: String = "") = NoticeLearn.parse(
+            """{"signals":[{"ids":["n1"],"sensitive":$outer,"new":{"kind":"interest","label":"Tea"$inner}}]}""", 1, emptyList())!!
         assertEquals(mapOf(LearnDrop.SensitiveOff to 1), one("true").dropped)
         assertEquals(mapOf(LearnDrop.SensitiveOff to 1), one("\"true\"").dropped)
-        assertEquals(listOf(true), one("true", allowed = true).signals.map { it.sensitive })
         // the inside and the outside disagree: the place that marked it wins
         assertEquals(mapOf(LearnDrop.SensitiveOff to 1), one("false", ""","sensitive":true""").dropped)
         assertEquals(mapOf(LearnDrop.SensitiveOff to 1), one("true", ""","sensitive":false""").dropped)
         assertEquals(listOf(false), one("false").signals.map { it.sensitive })
-        assertEquals(mapOf(LearnDrop.Malformed to 1), one("\"maybe\"", allowed = true).dropped)
+        assertEquals(mapOf(LearnDrop.Malformed to 1), one("\"maybe\"").dropped)
     }
 
     @Test fun duplicateIdsInOneSignalCountOnce() {
@@ -335,8 +320,8 @@ class NoticeLearnTest {
 
     // ---- contacts and relations ----
 
-    private fun parseC(raw: String, n: Int = 3, sensitive: Boolean = false, on: Boolean = true) =
-        NoticeLearn.parse(raw, n, listOf("k7", "k9"), sensitiveAllowed = sensitive, contactsAllowed = on)
+    private fun parseC(raw: String, n: Int = 3, on: Boolean = true) =
+        NoticeLearn.parse(raw, n, listOf("k7", "k9"), contactsAllowed = on)
 
     private val sig = LearnSignal(listOf(0), topicId = "k7")
     private val alice = ContactSignal(listOf(1, 2), ContactType.Person, ContactRelation.Friend)
@@ -414,10 +399,9 @@ class NoticeLearnTest {
         assertFalse(r.toString().contains("Mallory"))
     }
 
-    @Test fun partnerNeedsTheSensitiveSwitch() {
+    @Test fun partnerIsReadAsUnknown() {
         val raw = """{"contacts":[{"ids":["n1"],"type":"person","relation":"partner"}]}"""
         assertEquals(ContactRelation.Unknown, parseC(raw)!!.contacts.single().relation)
-        assertEquals(ContactRelation.Partner, parseC(raw, sensitive = true)!!.contacts.single().relation)
     }
 
     @Test fun contactsOffDropsEveryEntry() {

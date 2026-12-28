@@ -54,7 +54,14 @@ internal object ListApps : PhoneTool {
                     if (p in access.blocked) put("blocked", true)
                     if (p in access.shareAllowed) put("screenShareAllowed", true)
                 }) +
-                    copies[p].orEmpty().map { c -> buildJsonObject { put("package", p); put("label", c.label(l)); put("user", c.userId) } }
+                    copies[p].orEmpty().map { c ->
+                        buildJsonObject {
+                            put("package", p); put("label", c.label(l)); put("user", c.userId)
+                            // 权限按包名记:副本和本来那份的状态相同,也一样只在 true 时写
+                            if (p in access.blocked) put("blocked", true)
+                            if (p in access.shareAllowed) put("screenShareAllowed", true)
+                        }
+                    }
             }))
         }
     }
@@ -245,11 +252,11 @@ private fun withHint(r: ToolExecution, hint: String): ToolExecution {
 private suspend fun skipSplashAd(ctx: ToolContext, p: String, opened: ActionResult, r: ToolExecution): ToolExecution {
     val ok = opened as? ActionResult.Ok ?: return r
     if (ok.chooser != null || ok.opened != null || ok.coveredBy != null) return r
-    val tapped = SplashAdSkipper.run(ctx.phone.screen, p).tapped
+    val tapped = SplashAdSkipper.run(ctx.phone.screen, p, ctx.phone.clock).tapped
     //The ads that come late (will not be played until after the homepage comes out) are handed over to the backend to keep an eye on; when they are clicked, the screen in the model’s hand is marked as outdated.
     ctx.phone.splashWatch?.cancel()
     val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.currentCoroutineContext().minusKey(kotlinx.coroutines.Job) + kotlinx.coroutines.SupervisorJob())
-    ctx.phone.splashWatch = SplashAdSkipper.watch(scope, ctx.phone.screen, p) { ctx.sessions[ctx.phone.id]?.movedByMika() }
+    ctx.phone.splashWatch = SplashAdSkipper.watch(scope, ctx.phone.screen, p, ctx.phone.clock) { ctx.sessions[ctx.phone.id]?.movedByMika() }
     if (tapped.isEmpty()) return r
     return ToolExecution(JsonObject(r.content + ("splashAdSkipped" to JsonPrimitive(tapped.size))), changed = r.changed)
 }

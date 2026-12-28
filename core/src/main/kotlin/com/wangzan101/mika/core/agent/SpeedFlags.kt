@@ -1,24 +1,11 @@
 package com.wangzan101.mika.core.agent
 
-/** The explicit all-off value for the speed flags; the App's initial defaults are decided by FeatureFlags. */
+/** 还在实验的开关,默认全关。已转正的提速(分级读屏、连续操作、按需看图、经验回放、大小模型分工、元素表)一直开,不在这里。 */
 data class SpeedFlags(
-    val inlineScreen: Boolean = false,
-    val batchSteps: Boolean = false,
-    val replay: Boolean = false,
+    /** 直接打开页面(网页链接深链)。 */
     val deepLinks: Boolean = false,
-    val lightSteps: Boolean = false,
-    /** During compaction, write the summary as four structured sections and calibrate the estimate with real usage (changes what the model sees; decide after an evaluation comparison). */
-    val structuredCompaction: Boolean = false,
-    /** Elements first; give the primary model screen frames only when reading is unclear or the model explicitly asks. */
-    val adaptiveVision: Boolean = false,
-    val tablesAtBirth: Boolean = false,
 ) {
-    private fun on(): Map<String, Boolean> = mapOf(
-        "inlineScreen" to inlineScreen, "batchSteps" to batchSteps,
-        "replay" to replay, "deepLinks" to deepLinks, "lightSteps" to lightSteps,
-        "structuredCompaction" to structuredCompaction,
-        "adaptiveVision" to adaptiveVision, "tablesAtBirth" to tablesAtBirth,
-    )
+    private fun on(): Map<String, Boolean> = mapOf("deepLinks" to deepLinks)
 
     /** Names of the enabled flags joined by commas in alphabetical order; "none" when all are off. [parse] can read it back. */
     fun describe(): String = on().filterValues { it }.keys.sorted().joinToString(",").ifEmpty { NONE }
@@ -28,7 +15,10 @@ data class SpeedFlags(
         val OFF = SpeedFlags()
         private val KEYS = OFF.on().keys
         /** Flags that were promoted or removed: stored settings and evaluation parameters may still contain them, so they are skipped when read. */
-        private val RETIRED = setOf("cacheFriendlyPrune", "parallelTasks")
+        private val RETIRED = setOf(
+            "cacheFriendlyPrune", "parallelTasks", "structuredCompaction",
+            "inlineScreen", "batchSteps", "replay", "lightSteps", "adaptiveVision", "tablesAtBirth",
+        )
 
         /** "none" (or empty) = all off; otherwise comma-separated `key=on|off`, or just the key name (= on). An unknown key or value throws [IllegalArgumentException]. */
         fun parse(spec: String): SpeedFlags {
@@ -46,8 +36,7 @@ data class SpeedFlags(
                     else -> throw IllegalArgumentException("speed flag $key must be on or off, got $value")
                 }
             }
-            fun f(k: String) = set[k] ?: false
-            return SpeedFlags(f("inlineScreen"), f("batchSteps"), f("replay"), f("deepLinks"), f("lightSteps"), f("structuredCompaction"), f("adaptiveVision"), f("tablesAtBirth"))
+            return SpeedFlags(deepLinks = set["deepLinks"] ?: false)
         }
     }
 }

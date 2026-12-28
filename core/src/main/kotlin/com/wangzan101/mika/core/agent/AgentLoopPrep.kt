@@ -3,6 +3,7 @@ package com.wangzan101.mika.core.agent
 import com.wangzan101.mika.core.screen.observation.Place
 import com.wangzan101.mika.core.screen.observation.PlaceKind
 import com.wangzan101.mika.core.prompt.Feedback
+import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.learn.knowledge.AppCandidates
 import com.wangzan101.mika.core.learn.knowledge.ChannelAdvisor
@@ -42,6 +43,10 @@ internal suspend fun AgentLoop.prepareOpening(raw: String, rawPrior: List<Turn>)
     val priorTurns = shots.collapse(rawPrior)
     // The notification-reminder turn has no user words, so it does not count as "what the user said in earlier turns"
     earlierGoals = priorTurns.filterNot(NoticeTurn::isNotice).map { it.userText }
+    // 之前几轮用户自己的话也算用户说过的:「记住刚才的地址」能引上一轮说的地址
+    earlierGoals.forEach { utterances?.addEarlier(UserWords.said(it, tools)) }
+    // 前台派来的任务:用户是在前台对话里说的,那边的话同样算
+    deskWords.forEach { utterances?.addEarlier(UserWords.said(it, tools)) }
     val context = Conversation.context(priorTurns)
     // Only "the user's explicit confirmation in the previous turn + the assistant's suggestion/question in the turn before that" may be referenced across turns by memory_save; earlier turns and the assistant's original text are not included.
     val confirmation = rawPrior.lastOrNull()
@@ -96,6 +101,7 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
         memory = listOfNotNull(ProfileContext.render(profileSnapshot), opening.memoryMessage).takeIf { it.isNotEmpty() }?.joinToString("\n\n"),
         observed = observed,
         deskNote = deskNote,
+        taskSource = taskSourceNote(provenance.origin),
         channel = listOfNotNull(if (knowledge != null) channelLine(matched) else null, AppCandidates.line(candidates)).joinToString("\n").ifEmpty { null },
         knowledge = matched, knowledgeNote = toolsNote(tools.scriptsOffered()), withLinks = flags.deepLinks,
         miniapps = miniapps,
@@ -110,6 +116,13 @@ internal suspend fun AgentLoop.prepareHistory(opening: LoopOpening): LoopHistory
     //Links are only given when open_link is available, and only those copies that are really given to the model are released.
     if (flags.deepLinks) start.knowledge.forEach { tools.allowLinks(it) }
     return LoopHistory(history, labels)
+}
+
+/** 任务不是用户在对话里当场说的:电脑经 MCP 派来、自动化或定时触发的,说明一句;其余(对话里、聊天渠道里用户发的、子任务)不带。 */
+internal fun taskSourceNote(origin: RunOrigin): String? = when (origin) {
+    RunOrigin.Mcp -> Feedback["task_source.mcp"]
+    RunOrigin.Trigger -> Feedback["task_source.trigger"]
+    RunOrigin.Ui, RunOrigin.Channel, RunOrigin.Child -> null
 }
 
 /** Add the reference material for the foreground app/site to the history (deterministically, without guessing from keywords); skills are all listed at the opening, so nothing is added here. For apps with screen maps, a section of the page structure is appended along with APP.md. */
@@ -178,7 +191,7 @@ internal suspend fun AgentLoop.appendSteers(history: MutableList<Message>, updat
         history += Message(Role.User, listOf(Part.Text("$STEER_MARKER\n${shown?.said ?: update.text}")) + shown?.images.orEmpty(), Author.User)
         shown?.details?.forEach { (source, body) -> history += ctx.userScreen(source, body) }
         utterances?.add(UserWords.said(shown?.words ?: update.text, tools))
-        emit(RunEvent.State(now(), "steer_received", RunEvent.clip(Redactor.text(update.messageId))))
+        emit(RunEvent.State(now(), RunEvent.State.STEER_RECEIVED, RunEvent.clip(Redactor.text(update.messageId))))
     }
     return updates.isNotEmpty()
 }

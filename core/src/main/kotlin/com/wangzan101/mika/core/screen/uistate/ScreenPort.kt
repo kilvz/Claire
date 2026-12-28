@@ -11,6 +11,8 @@ import kotlin.math.roundToInt
 
 const val DOUBLE_TAP_UNSUPPORTED = "double_tap_unsupported"
 
+const val CHORD_UNSUPPORTED = "key_chord_unsupported"
+
 const val LONG_PRESS_UNSUPPORTED = "long_press_unsupported"
 
 /**The interval between two clicks: short enough to be recognized as a double click (Android's double-click time limit is 300 milliseconds).*/
@@ -26,14 +28,14 @@ fun normalize(p: Int, size: Int): Int {
 }
 
 /**
- * An element on the screen. ref looks like "@e3"; center is in pixels (used inside the port, converted to 0–999 before
- * being handed to the model); bounds is [l,t,r,b], already normalized to 0–999.
- * [hint]: what is shown in the input field is a hint/prefilled word (name is that), not content already typed.
- * [focused]: has input focus (Enter and Space act on it).
- * [secret]: a password field.
- * [placeholder]: the input field's own hint text (still there after typing, unrelated to the currently displayed [name]); null if none.
- * [searchField]: the control is a search box by its own semantics (web type=search, role=searchbox, a key labeled search; Android search box controls).
- * [states]: the states the control currently has ([UiStates] names: checked, selected, expanded, pressed, disabled); flipping a switch shows up immediately when judging action effects.
+ * 屏幕上的一个元素。ref 形如 "@e3";center 为像素(端口内部用,交给模型前换成 0–999);bounds 为 [l,t,r,b],已归一到 0–999。
+ * [hint]:输入框里显示的是提示语/预置词(name 就是它),不是已经输入的内容。
+ * [focused]:有输入焦点(回车、空格作用在它上面)。
+ * [secret]:密码框。
+ * [placeholder]:输入框自己的提示语(打了字之后也还在,和此刻显示的 [name] 无关);没有为 null。
+ * [searchField]:控件按自己的语义就是搜索框(网页的 type=search、role=searchbox、回车键标成搜索;安卓的搜索框控件)。
+ * [states]:控件此刻为真的状态([UiStates] 里的名字:选中、勾上、展开、按下、不可用);判动作效果时开关一拨就看得出。
+ * [href]:网页链接的目标(和当前页同一来源的只有路径,以 / 开头);手机和不是链接的为 null。
  */
 data class UiElement(
     val ref: String,
@@ -54,6 +56,9 @@ data class UiElement(
     val placeholder: String? = null,
     val searchField: Boolean = false,
     val states: Set<String> = emptySet(),
+    val href: String? = null,
+    /** 只能长按(按住才出菜单的列表行):能当长按的目标,点了常常没反应,所以不算 [clickable]。 */
+    val longClickable: Boolean = false,
 ) {
     /** A node with no name and no interaction carries no information for the model. */
     val meaningful: Boolean get() = name.isNotBlank() || clickable || editable || scrollable
@@ -226,6 +231,9 @@ interface ScreenPort {
     /** Only check window ownership, without reading screen contents. Allowed for a blank screen; rejected when there is a window but its owner is unknown. */
     suspend fun checkAppAccess() {}
 
+    /** 确保底层屏幕已就绪(如惰性虚拟屏按需建好);无需建屏的端口默认已就绪。 */
+    suspend fun ensureDisplay(): ActionResult = ActionResult.Ok()
+
     suspend fun snapshot(): ScreenSnapshot
 
     /** Read one screen without registering refs (the refs the model holds are unaffected); used for irreversibility checks. */
@@ -271,6 +279,9 @@ interface ScreenPort {
     suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = ActionResult.Failed("unsupported")
     suspend fun back(): ActionResult
     suspend fun pressKey(keyCode: Int): ActionResult
+
+    /** 快捷键:按住 [modifiers] 按 [keyCode](如 Ctrl+A 全选)。按不了这个组合的端口返回 [CHORD_UNSUPPORTED]。 */
+    suspend fun pressChord(modifiers: Set<KeyModifier>, keyCode: Int): ActionResult = ActionResult.Failed(CHORD_UNSUPPORTED)
     suspend fun openApp(packageName: String, cold: Boolean = false): ActionResult
 
     /**
@@ -343,6 +354,8 @@ interface ScreenPort {
      */
     suspend fun setWheel(ref: String, snapshotId: String, value: String): WheelOutcome =
         WheelOutcome(false, null, null, 0, "none", error = "unsupported")
+    /** 界面事件计数,只用来判断两次读数之间有没有新事件。无法跟踪的端口返回 null。 */
+    suspend fun uiRevision(): Long? = null
     suspend fun waitStable(timeoutMs: Long): Boolean
     /**
      * Wait for this screen's next interface change, at most [timeoutMs]; returns true when one occurs. Event-driven ports wake up on interface events (accessibility events, page mutations);

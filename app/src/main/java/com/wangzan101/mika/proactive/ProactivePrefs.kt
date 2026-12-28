@@ -1,16 +1,12 @@
 package com.wangzan101.mika.proactive
 
 import android.content.SharedPreferences
-import com.wangzan101.mika.core.proactive.TriageConsent
 
 /**
- * A few small pieces of proactive state: when the feature was turned on, the last lock time, the dedup table (only notification-key hashes and
- * times, no notification content and no raw keys), the provider id and model name the user consented to; the sub-switches and each App's source
- * tier; the deletes in learning that have not been persisted ([LearnPurges]: package names, the "sensitive category" marker, and the single
- * deletes — random ids for topics and sentences, the day of a given day/week/month, contact identity ids, which are hashes computed from the App
- * and conversation name, the same kind of thing as the notification-key hashes in the dedup table: not the name itself, but not random); which
- * reminder chat is today's (chat id and day). The inbox and the decision results are never persisted; notification text is only written into
- * that chat when the user opens a reminder (see [NoticeTalks]), never here.
+ * 主动能力的几项小状态:打开功能的时间、上次锁屏的时间、去重表(只有通知键的哈希和时间,不含通知内容,也没有原始的键)、
+ * App 名单是不是自动选的;归纳里还没落盘的删除([LearnPurges]:包名和几种记号,只有编号、日子、哈希,没有内容);
+ * 今天的提醒对话是哪一个(对话 id 和日子)。收件箱、判定结果都不落盘;
+ * 通知文字只在用户点开提醒时写进那个对话(见 [NoticeTalks]),不在这里。
  */
 class ProactivePrefs(private val prefs: SharedPreferences) : LearnPurges, AllowRevokes {
     var enabledAtMs: Long
@@ -27,51 +23,18 @@ class ProactivePrefs(private val prefs: SharedPreferences) : LearnPurges, AllowR
 
     fun clearDedup() { prefs.edit().remove(DEDUP).apply() }
 
-    /**
-     * Which provider's which model the user consented to send notification text to (used by both the decision pass and learning); null before
-     * consent, or after the master switch is turned off. Without it, nothing is sent.
-     */
-    var consent: TriageConsent?
-        get() {
-            val provider = prefs.getString(CONSENT_PROVIDER, null) ?: return null
-            val model = prefs.getString(CONSENT_MODEL, null) ?: return null
-            return TriageConsent(provider, model)
-        }
-        set(v) {
-            val e = prefs.edit()
-            if (v == null) e.remove(CONSENT_PROVIDER).remove(CONSENT_MODEL)
-            else e.putString(CONSENT_PROVIDER, v.providerId).putString(CONSENT_MODEL, v.model)
-            e.commit()
-        }
+    /** 以前打开时要确认发给哪个模型,记在这两项里;现在开着就用选好的模型,旧记录动开关时删掉。 */
+    fun clearOldConsent() { prefs.edit().remove(CONSENT_PROVIDER).remove(CONSENT_MODEL).apply() }
 
-    /** "Sensitive-category inference" (health, finances, religion, politics, sexual orientation); off by default. */
-    var learnSensitive: Boolean
-        get() = prefs.getBoolean(LEARN_SENSITIVE, false)
-        set(v) { prefs.edit().putBoolean(LEARN_SENSITIVE, v).commit() }
+    /** 用户自己改过「读取这些 App」没有;改过就不再自动选。 */
+    var appsEdited: Boolean
+        get() = prefs.getBoolean(APPS_EDITED, false)
+        set(v) { prefs.edit().putBoolean(APPS_EDITED, v).apply() }
 
-    /**
-     * "Daily notification digest": off by default. While on, the raw notifications of learned Apps are stored encrypted on this device (at most
-     * two days, see [NoticeJournalFile]); turning it off deletes the stored raw text too (sentences already digested and the digests at each
-     * level are kept). It has its own disclosure and does not turn on automatically with the master switch's consent.
-     */
-    var learnDigest: Boolean
-        get() = prefs.getBoolean(LEARN_DIGEST, false)
-        set(v) { prefs.edit().putBoolean(LEARN_DIGEST, v).commit() }
-
-    /** Aggressiveness (see [com.wangzan101.mika.core.proactive.LearnLevel]); its name is stored, defaulting to the most conservative level. */
-    var learnLevel: String?
-        get() = prefs.getString(LEARN_LEVEL, null)
-        set(v) { prefs.edit().putString(LEARN_LEVEL, v).commit() }
-
-    /** Apps whose source tier is set to "high" (package names only); "low" ones are in [learnOptOut], and read ones in neither are "medium". */
-    var learnHigh: Set<String>
-        get() = prefs.getStringSet(LEARN_HIGH, null)?.toSet().orEmpty()
-        set(v) { prefs.edit().putStringSet(LEARN_HIGH, HashSet(v)).commit() }
-
-    /** Apps whose source tier is "low" (package names only): their notifications, decisions and reminders are read, but nothing is learned from them. Empty by default. */
-    var learnOptOut: Set<String>
-        get() = prefs.getStringSet(LEARN_OPT_OUT, null)?.toSet().orEmpty()
-        set(v) { prefs.edit().putStringSet(LEARN_OPT_OUT, HashSet(v)).commit() }
+    /** 名单是打开时自动选的、用户还没改过:这时收到消息类通知的 App 自动加进名单。 */
+    var appsAuto: Boolean
+        get() = prefs.getBoolean(APPS_AUTO, false)
+        set(v) { prefs.edit().putBoolean(APPS_AUTO, v).apply() }
 
     /** Today's reminder chat (see [NoticeTalks]): chat id, and the day it was opened on (epoch day of the local date). Null when none was opened. */
     var hintTalk: Pair<String, Long>?
@@ -94,14 +57,6 @@ class ProactivePrefs(private val prefs: SharedPreferences) : LearnPurges, AllowR
     override var contactPurges: Set<String>
         get() = ordered(LEARN_PURGE_CONTACTS)
         set(v) { prefs.edit().putOrdered(LEARN_PURGE_CONTACTS, v).commit() }
-
-    /** Persist both in one write: if the process dies in between, only half is never recorded. */
-    override fun addToTopicsAndContacts(mark: String) {
-        prefs.edit()
-            .putOrdered(LEARN_PURGE_TOPICS, topicPurges - mark + mark)
-            .putOrdered(LEARN_PURGE_CONTACTS, contactPurges - mark + mark)
-            .commit()
-    }
 
     /**
      * Read them out in the order recorded. A string set in preferences does not preserve order, so the order is stored separately as one entry
@@ -140,11 +95,8 @@ class ProactivePrefs(private val prefs: SharedPreferences) : LearnPurges, AllowR
         // The key names only mention the decision pass, but what is stored is the consent shared by the decision pass and learning
         private const val CONSENT_PROVIDER = "triage_consent_provider"
         private const val CONSENT_MODEL = "triage_consent_model"
-        private const val LEARN_OPT_OUT = "learn_opt_out"
-        private const val LEARN_SENSITIVE = "learn_sensitive"
-        private const val LEARN_DIGEST = "learn_digest"
-        private const val LEARN_LEVEL = "learn_level"
-        private const val LEARN_HIGH = "learn_high"
+        private const val APPS_EDITED = "apps_edited"
+        private const val APPS_AUTO = "apps_auto"
         private const val LEARN_PURGE_TOPICS = "learn_purge_topics"
         /** The order of the recorded entries (see [ordered]): the key name is the set's key plus this. */
         private const val ORDER = "_order"

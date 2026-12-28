@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.cap.web.cdp
 
+import com.wangzan101.mika.core.workspace.runSuspendCatching
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
@@ -245,7 +246,7 @@ suspend fun InputTrack.wheelInPlace(x: Double, y: Double, distance: Double) {
  * and once the drag data arrives, dragEnter/dragOver/drop are sent at the destination. Returns whether the native drag-and-drop path was taken.
  */
 suspend fun InputTrack.mouseDrag(fromX: Double, fromY: Double, toX: Double, toY: Double, steps: Int, stepDelayMs: Long = 16): Boolean = coroutineScope {
-    val intercept = runCatching { query("Input.setInterceptDrags", buildJsonObject { put("enabled", true) }) }.isSuccess
+    val intercept = runSuspendCatching { query("Input.setInterceptDrags", buildJsonObject { put("enabled", true) }) }.isSuccess
     val intercepted = if (intercept) async(start = CoroutineStart.UNDISPATCHED) { session.events.first { it.method == "Input.dragIntercepted" } } else null
     try {
         approach(fromX, fromY)
@@ -401,7 +402,7 @@ private fun callResult(r: JsonObject): JsonObject {
  * Only when the arrow keys cannot get there (the page intercepts keys, a multi-select) is the value set by script and input/change fired manually. Focusing, key presses and scripted setting all count as events that change the page.
  */
 suspend fun InputTrack.selectOptionAt(x: Double, y: Double, wanted: String): SelectOutcome {
-    runCatching { query("DOM.enable") }
+    runSuspendCatching { query("DOM.enable") }
     val loc = query(
         "DOM.getNodeForLocation",
         buildJsonObject { put("x", x.toInt()); put("y", y.toInt()); put("includeUserAgentShadowDOM", false); put("ignorePointerEventsNone", true) },

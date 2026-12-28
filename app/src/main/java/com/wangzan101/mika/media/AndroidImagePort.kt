@@ -16,6 +16,7 @@ import com.wangzan101.mika.core.model.ImageModel
 import com.wangzan101.mika.core.model.ImageReference
 import com.wangzan101.mika.core.model.ImageRequest
 import com.wangzan101.mika.core.model.ImageResponse
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.workspace.SandboxPaths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -103,7 +104,7 @@ class AndroidImagePort(
 
     /** Filename hint: strips dangerous characters such as path separators, and appends an extension based on the image type when there is none. */
     private fun baseName(hint: String?, prompt: String, mime: String): String {
-        val raw = hint?.takeIf { it.isNotBlank() } ?: prompt.lineSequence().firstOrNull().orEmpty().take(24)
+        val raw = hint?.takeIf { it.isNotBlank() } ?: prompt.lineSequence().firstOrNull().orEmpty().takeWhole(24)
         val safe = Attachments.safeName(raw).ifBlank { "image" }
         return if (safe.substringAfterLast('.', "").isEmpty()) "$safe.${extensionOf(mime)}" else safe
     }

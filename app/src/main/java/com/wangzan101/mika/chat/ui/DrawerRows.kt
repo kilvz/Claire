@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.ui.components.KeyboardDismissArea
 import androidx.compose.ui.geometry.Rect
@@ -84,6 +85,8 @@ internal fun ConversationEntry(
     showArchivedMark: Boolean = true,
     /** In lists that are not grouped by project (running/search/archived), mark the owning project with a small folder. */
     showProjectMark: Boolean = false,
+    /** 整行往右缩进;项目分组里的对话用 [ProjectRowIndent],和项目名对齐。浅灰底、勾选圈跟着一起缩。 */
+    indent: Dp = 0.dp,
 ) {
     val c = MikaTheme.colors
     val deletable = item.id != null
@@ -93,7 +96,7 @@ internal fun ConversationEntry(
     val bounds = remember { mutableStateOf(Rect.Zero) }
     val row: @Composable () -> Unit = {
         Column(
-            Modifier.padding(horizontal = 12.dp).fillMaxWidth()
+            Modifier.padding(start = DrawerRowOuter + indent, end = DrawerRowOuter).fillMaxWidth()
                 .onGloballyPositioned { bounds.value = Rect(it.positionInWindow(), it.size.toSize()) }
                 // When swiping sideways, the foreground must cover the archive layer underneath, so the buttons cannot show through the title and time.
                 .background(c.bg, NavShape)
@@ -117,7 +120,8 @@ internal fun ConversationEntry(
                 )
                 .testTag("conversation-row")
                 .alpha(if (item.enabled || selectable) 1f else 0.45f)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                // 单行正好 [DrawerRowHeight]:标题行高 22,上下各 7
+                .padding(horizontal = DrawerRowInner, vertical = (DrawerRowHeight - 22.dp) / 2),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (selectable) SelectMark(selected)
@@ -227,6 +231,10 @@ internal fun RenameConversationDialog(title: String, onSave: (String) -> Unit, o
     )
 }
 
+/** 删对话确认框的第一句:项目里的对话用的是项目的共享工作区,删对话不删它,不说「里面的文件都会删掉」。 */
+internal fun deleteBodyRes(impact: DeleteImpact): Int =
+    if (impact.sharedWorkspace) R.string.drawer_delete_body_project else R.string.drawer_delete_body
+
 /**
  *Confirmation before deleting a conversation: indicate which dialogue is to be deleted; if there are tasks running, it will be stopped; if it is tied to a scheduled task, it will indicate that the plan will be retained; if it is a sub-dialogue that is dispatched, it will indicate that they will remain.。
  * The confirmation for deleting something is the same as elsewhere: the red word "Delete" on the right, "Cancel" on the left」。
@@ -234,7 +242,7 @@ internal fun RenameConversationDialog(title: String, onSave: (String) -> Unit, o
 @Composable
 internal fun DeleteConversationDialog(title: String, impact: DeleteImpact, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val body = listOfNotNull(
-        stringResource(R.string.drawer_delete_body, title),
+        stringResource(deleteBodyRes(impact), title),
         if (impact.runningTask) stringResource(R.string.drawer_delete_running) else null,
         if (impact.schedules > 0) trPlural(R.plurals.drawer_delete_schedules, impact.schedules) else null,
         if (impact.keptChildren > 0) trPlural(R.plurals.drawer_delete_children, impact.keptChildren, impact.keptChildren) else null,
@@ -262,9 +270,12 @@ internal fun DeleteManyConversationsDialog(
     count: Int, runningTasks: Int, schedules: Int,
     onConfirm: () -> Unit, onDismiss: () -> Unit,
     keptChildren: Int = 0,
+    projectFilesKept: Boolean = false,
 ) {
     val body = listOfNotNull(
         trPlural(R.plurals.drawer_delete_many_body, count, count),
+        // 选中的里有项目里的对话:它们的文件不随对话删,照实补一行
+        if (projectFilesKept) stringResource(R.string.drawer_delete_many_project_files_kept) else null,
         if (runningTasks > 0) trPlural(R.plurals.drawer_delete_many_running, runningTasks, runningTasks) else null,
         if (schedules > 0) trPlural(R.plurals.drawer_delete_many_schedules, schedules, schedules) else null,
         if (keptChildren > 0) trPlural(R.plurals.drawer_delete_many_children, keptChildren, keptChildren) else null,

@@ -7,7 +7,7 @@ import org.junit.Test
 import java.time.LocalDate
 
 /**
- * The three kinds of correct answers the fallback wrongly rejected (the original wording from real-device records and the page text read), plus a counterexample for each: evidence only vouches for what it can, and wrong answers are always blocked.
+ * 字面核对误拒对的回答的三类(真机记录里的原话和读到的网页文字),以及各自的反例:证据只证它证得了的,错的回答一律拦下。
  * - Run clock: the goal or the evidence says "tomorrow" or "Tuesday", and the day is worked out from the clock;
  * - Simple arithmetic: the computation the answer spells out (a op b = c), with both a and b matched in the evidence; and rounding when an approximation is stated (about, ≈);
  * - Truncation: the answer itself omits part of a quote with …, while that line on screen is complete, so it does not count as truncation.
@@ -134,30 +134,6 @@ class GroundingRecordedRunsTest {
     // Numbers in the goal are recognized by value: the goal says 1000.0 and the answer says 1000, which is not treated as a value to look for on screen
     @Test fun goalNumbersAreKnownByValue() {
         assertEquals(true, Grounding.check("用计算器算 1000.0 除以 8", "1000 除以 8 等于 125.0\n依据:计算器屏上「125」", listOf("125")).found)
-    }
-
-    private val trainRows = listOf(
-        "预订G7541次车05:52从上海虹桥出发，06:51到杭州东,当日到达历时00:59的车票",
-        "预订G1321次车06:07从上海虹桥出发，06:56到杭州东,当日到达历时00:49的车票",
-        "预订G7331次车06:13从上海虹桥出发，07:07到杭州东,当日到达历时00:54的车票",
-    ).joinToString("\n")
-    private val trainAnswer = "明天(2026-10-25)上海到杭州的高铁车次:\n\n| G7541 | 上海虹桥 05:52 | 杭州东 06:51 |\n| G1321 | 上海虹桥 06:07 | 杭州东 06:56 |\n\n" +
-        "依据:12306 官网余票页查询结果列表,页面元素逐条显示\"预订G7541次车05:52从上海虹桥出发,06:51到杭州东…\"\"预订G1321次车06:07从上海虹桥出发,06:56到杭州东…\"等车次信息。"
-
-    // Observed in web-12306-trains: the answer itself shortened the second half of the quote with …, while those lines on screen were complete, and it was judged as truncated evidence
-    @Test fun agentEllipsisOnCompleteLineIsNotTruncation() {
-        assertFalse(Grounding.builtOnTruncated(trainAnswer, listOf(trainRows)))
-        val pass = Verification(Verdict.Pass, listOf(CriterionCheck("列出至少三个车次号", "met", "预订G7541次车05:52从上海虹桥出发")), "屏上有")
-        assertEquals(Verdict.Pass, Verifier.backstop(pass, "在 12306 上查明天上海到杭州的高铁", trainAnswer, listOf(trainRows), imageSent = false, today).verdict)
-    }
-
-    @Test fun truncatedScreenLineIsStillTruncation() {
-        // That line on screen is itself truncated (ends in …) and the answer's quote runs right up to the cut: only part was seen
-        val cut = "预订G7541次车05:52从上海虹桥出发，06:51到杭州东…\n预订G1321次车06:07从上海虹桥出发，06:56到杭州东…"
-        assertTrue(Grounding.builtOnTruncated(trainAnswer, listOf(cut)))
-        // The quote starts with … and the first half of that line was cut off on screen
-        assertTrue(Grounding.builtOnTruncated("标题是「…到杭州东,当日到达」", listOf("…到杭州东,当日到达")))
-        assertFalse(Grounding.builtOnTruncated("标题是「…到杭州东,当日到达」", listOf(trainRows)))
     }
 
     // ---------- Literal only: a correct answer is not blocked by wording (real-device record emu-web-smoke-2), wrong ones are still blocked ----------

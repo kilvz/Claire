@@ -1,30 +1,24 @@
 package com.wangzan101.mika.core.safety.verify
 
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.core.safety.gate.CurrencyMarks
+
 /**
- * Code backstop: after the verifier judges pass, re-check the textual evidence with a model-independent rule. The code only
- * checks what it can check accurately — whether something appears literally — and does not judge whether a value belongs to
- * the thing the answer names (that is the verifier model's job, see the verifier prompt). In the answer body (before the
- * "basis:" section):
- * - Quoted text (「…」『…』“…”"…"‘…’, except text already present in the goal) must be found somewhere in the material;
- *   a letter inside quotes standing for a number the answer itself wrote ("today +N" meaning "today +2,271" in the body) is
- *   describing the answer's own wording, not on-screen text;
- * - Numbers with a unit, currency, percent sign or magnitude word (ten-thousand / hundred-million / thousand), decimals,
- *   integers of three or more digits, and ids embedded in letters must be found as whole words somewhere in the material;
- * - Dates and times (October 23, 2026-10-23, 14:05) must likewise be found.
- * In the "basis:" section only quotations are checked: every quotation must be found somewhere in the material (a … inside
- * it splits it into pieces, and every piece must be in the same place); the rest of the basis (source, URL, read time,
- * counts in the narrative) is not a fact to verify — matching it can help locate, but not matching it does not veto.
- * Integers of up to two digits without a unit are never required anywhere. Numbers and quoted text from the goal are taken as
- * known.
- * Two other sources also count as known, each proving only what it can: the day computed from the runtime clock when the goal
- * or the evidence says "tomorrow" or "Tuesday"; and the result of an arithmetic expression written in the answer (a operator
- * b = c, with a and b both matched in the evidence), plus rounding explicitly marked as approximate (about, ≈).
- * Before comparing, both sides are normalized: full-width/half-width (NFKC), zero-width characters, citation markers and
- * footnotes, thousands separators, ten-thousand/hundred-million scaling, punctuation and whitespace; both sides are compared
- * line by line, so one answer line is not joined with the next (leading list numbers are stripped per line) and the material
- * is not joined into one long string; the "current app:" line does not count as on-screen text.
- * Citation boundaries use explicit lookarounds rather than \b: Java's \b treats Chinese characters as word characters, so the
- * 46 in "@e46" followed directly by Chinese text would be taken as a number in the answer.
+ * 字面核对:用一条与模型无关的规则,对一遍回答里的事实在读到的文字材料里有没有。代码只核它核得准的——字面上有没有,
+ * 不判断一个值是不是属于回答说的那个东西。回答的来源([AnswerSources]、[EvidenceLedger.forAnswer])和评测的核对
+ * ([com.wangzan101.mika.core.eval.Checks])用它。回答正文(「依据:」之前)里:
+ * - 引号里的原文(「…」『…』“…”"…"‘…’,题目里本来就有的除外)要在某一处材料里找到;
+ *   引号里用一个字母代替回答自己写过的数(「今日 +N」指正文里的「今日 +2,271」),是在说回答自己的写法,不是屏上的字;
+ * - 带单位、货币、百分号或数量级(万/亿/千)的数,小数,三位以上的整数,夹在字母里的编号,要按整个词在某处材料里找到;
+ * - 日期和时刻(10月23日、2026-10-23、14:05)同样要找到。
+ * 「依据:」里只核引文:每段引文都要在某一处材料里找到(引文里的 … 把它分成几段,各段都要在同一处);
+ * 依据里其余的字(来源、网址、读取时间、叙述里的计数)不是要核对的事实,对上了可以帮着定位,对不上也不否决。
+ * 两位以内、不带单位的整数无论在哪都不要求。题目里的数和原文视为已知。
+ * 另外两种来源也算已知,各自只证它证得了的:题目或证据里写了「明天」「周二」,按运行时钟换算出的那一天;
+ * 回答里写明的算式(a 运算符 b = c,a、b 都在证据里对上)的结果,和明说是约数(约、≈)的取整。
+ * 比对前两边统一写法:全角半角(NFKC)、零宽字符、引用编号与脚注、千分位、万/亿折算、标点与空白;两边都按行比,
+ * 回答的一行不和下一行拼起来(行首的列表编号按行去掉),材料不拼成一整串;「当前 App:」这一行不算屏上文字。
+ * 引用编号的边界用显式的前后断言,不用 \b:Java 的 \b 把汉字当作单词字符,「@e46显示」里的 46 会被当成回答里的数。
  */
 internal object Grounding {
     private val QUOTED = Regex("「([^」]*)」|『([^』]*)』|“([^”]*)”|\"([^\"]*)\"|‘([^’]*)’")
@@ -58,7 +52,7 @@ internal object Grounding {
         "^\\s*(?:%|‰|元|块|角|美元|欧元|日元|港元|英镑|℃|°|度|公里|千米|米|厘米|毫米|公斤|千克|斤|克|吨|小时|分钟|秒|毫秒|岁|英寸|寸|折|星" +
             "|(?:km|cm|mm|kg|mAh|GB|MB|KB|TB|Hz|ms|[kKwWmgGM])(?![A-Za-z]))",
     )
-    private val CURRENCY_BEFORE = Regex("[¥$€£]\\s*$")
+    private val CURRENCY_BEFORE = Regex(CurrencyMarks.SYMBOL + "\\s*$")
     private val ZERO_WIDTH = Regex("[\\u200B\\u200C\\u200D\\uFEFF\\u2060]")
     /** Emphasis and code markers in the answer (**bold**, __bold__, ~~strike~~, `code`) are only formatting, not content; a single * may be a multiplication sign and is left alone. */
     private val MARKUP = Regex("\\*\\*|__|~~|`")
@@ -92,10 +86,8 @@ internal object Grounding {
     /** [Token]: an id embedded in English letters (G7541, a3f899c), compared as a whole word rather than as a number. [Quote] covers quotations in the basis. */
     enum class Kind { Quote, Number, Date, Token }
 
-    /** One concrete fact in the answer. Numbers and dates are values that can be written as text; only quotations without digits can exist only on screen (such as a radio button's selected state). */
-    data class Claim(val kind: Kind, val text: String) {
-        val visualOnly: Boolean get() = kind == Kind.Quote && text.none(Char::isDigit)
-    }
+    /** 回答里的一条具体事实。 */
+    data class Claim(val kind: Kind, val text: String)
 
     /**
      * The backstop result. [unmatched] are the facts found in no evidence source; [anchored] means at least one fact or one
@@ -110,52 +102,14 @@ internal object Grounding {
 
     /** After NFKC, … is already ... . */
     private const val CUT = "..."
-    /** The text right before ... in the answer (compared once it has at least a few characters). */
-    private val BEFORE_CUT = Regex("([^\\n.「」『』“”\"]{2,20})\\.\\.\\.")
-
-    private fun isCut(line: String) = line.trimEnd().endsWith(CUT)
-
-    /**
-     * Whether the answer is built on truncated text: the text right before ... in the answer, or the quoted text (with a
-     * leading or trailing ... removed), appears on screen only in truncated lines and runs all the way to the truncation
-     * point. Truncated text is only part of a value and cannot be verified as the whole value.
-     * Only on-screen truncation counts: if the answer itself uses ... to omit the rest of a quotation while that on-screen
-     * line is complete, it does not count as truncated.
-     */
-    fun builtOnTruncated(answer: String, screens: List<String>): Boolean {
-        val a = canon(answer)
-        val raw = screens.flatMap { canon(it).lines() }.filter { it.isNotBlank() && !it.startsWith(APP_HEADER) }
-        fun onlyOnCutLines(piece: String): Boolean {
-            val p = norm(piece)
-            if (p.length < 2) return false
-            val hits = raw.filter { p in norm(it) }
-            return hits.isNotEmpty() && hits.all { l -> isCut(l) && norm(l.trimEnd().removeSuffix(CUT)).endsWith(p) }
-        }
-        // The quotation starts with ... (the beginning of that on-screen line was cut off): this text only appears in lines starting with ...
-        fun onlyOnHeadCutLines(piece: String): Boolean {
-            val p = norm(piece)
-            if (p.length < 2) return false
-            val hits = raw.filter { p in norm(it) }
-            return hits.isNotEmpty() && hits.all { l -> l.trimStart().startsWith(CUT) && norm(l.trimStart().removePrefix(CUT)).startsWith(p) }
-        }
-        val quoted = quotes(a).map(String::trim)
-        if (quoted.any { q -> q.endsWith(CUT) && onlyOnCutLines(q.removeSuffix(CUT)) }) return true
-        if (quoted.any { q -> q.startsWith(CUT) && onlyOnHeadCutLines(q.removePrefix(CUT).removeSuffix(CUT)) }) return true
-        if (quoted.any(::onlyOnCutLines)) return true
-        // The text right before ... may be preceded by the answer's own words ("requires Kotlin + Jetpack..."): take the longest tail that appears on screen for comparison
-        return BEFORE_CUT.findAll(a).any { m ->
-            val cap = m.groupValues[1]
-            val tail = cap.indices.map { cap.substring(it) }.firstOrNull { t -> norm(t).length >= 2 && raw.any { norm(t) in norm(it) } }
-            tail != null && onlyOnCutLines(tail)
-        }
-    }
-
     /** Strip citation markers and footnotes (they are not answer content). */
     fun stripRefs(s: String): String = s.replace(REF_CITATION, " ").replace(FOOTNOTE, " ")
 
+    /** 去掉零宽字符和排版标记(**粗**、`码` 这类),剩下读者看到的字。 */
+    fun plain(s: String): String = s.replace(ZERO_WIDTH, "").replace(MARKUP, "")
+
     /** Normalize both sides before comparing: full-width/half-width (NFKC), zero-width characters, formatting markers, citation markers and footnotes. */
-    private fun canon(s: String): String =
-        stripRefs(java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC).replace(ZERO_WIDTH, "").replace(MARKUP, ""))
+    private fun canon(s: String): String = stripRefs(plain(java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKC)))
 
     private fun norm(s: String) = s.filter { it.isLetterOrDigit() }
 
@@ -202,32 +156,6 @@ internal object Grounding {
         return i == end || i == s.length || s[i] !in '0'..'9'
     }
 
-    /**
-     * Which lines of [text] (by [text]'s line numbers) match facts in the answer: when showing excerpts to the verifier
-     * model, these lines are always kept ([EvidenceLedger.excerpt]). Not a verification rule.
-     */
-    fun hitLines(goal: String, answer: String, text: String, today: java.time.LocalDate? = null): Set<Int> {
-        val r = check(goal, answer, listOf(text), today)
-        val ok = r.claims.filter { it !in r.unmatched }
-        if (ok.isEmpty()) return emptySet()
-        val pieces = ok.filter { it.kind == Kind.Quote }.flatMap { q -> q.text.split(CUT).flatMap { it.split(PIECE_BREAK) } }.map(::norm).filter { it.length >= 2 }
-        val raw = canon(text).lines()
-        return raw.indices.filter { i ->
-            val l = raw[i]
-            if (l.isBlank() || l.startsWith(APP_HEADER)) return@filter false
-            val line = lines(listOf(l)).single()
-            pieces.any { it in line.text } || ok.any { c ->
-                when (c.kind) {
-                    Kind.Quote -> false
-                    Kind.Number -> numbers(c.text).firstOrNull()?.let { n -> line.nums.any(n::matches) } == true
-                    Kind.Date -> components(c.text).let { v -> v.isNotEmpty() && line.digits.windowed(v.size).any { it == v } } ||
-                        components(c.text).drop(1).let { v -> v.size == 2 && line.digits.windowed(2).any { it == v } }
-                    Kind.Token -> c.text.lowercase() in line.tokens
-                }
-            }
-        }.toSet()
-    }
-
     /** The complete numbers in one on-screen line (see [wholeToken]). */
     private fun screenNumbers(s: String): List<Num> = NUMBER.findAll(s).mapNotNull { m ->
         val n = num(m)
@@ -266,12 +194,6 @@ internal object Grounding {
 
     private fun lines(screens: List<String>) = screens.flatMap { canon(it).lines() }
         .filter { it.isNotBlank() && !it.startsWith(APP_HEADER) }.map { Line(norm(it), screenNumbers(it), screenComponents(it), alnumRuns(it)) }
-
-    /** At least one line of the quotation (which may span several lines) can be found in one of the on-screen lines. */
-    fun quoteInReads(quote: String, screens: List<String>): Boolean {
-        val ls = lines(screens)
-        return canon(quote).lines().map(::norm).filter { it.length >= 2 }.any { q -> ls.any { q in it.text } }
-    }
 
     /** true when it matches, false when it does not; null when the answer has nothing checkable. */
     fun found(goal: String, answer: String, screens: List<String>): Boolean? = check(goal, answer, screens).found
@@ -358,7 +280,7 @@ internal object Grounding {
 
     /** The standard unit recognized from the currency symbol and the characters after the number; null when none is recognized (treated as no unit written). */
     private fun unitOf(before: String, after: String): Unit? =
-        UNITS.firstOrNull { (k, _) -> before == k }?.second ?: UNITS.firstOrNull { (k, _) -> after.startsWith(k, ignoreCase = k.all { it.isAsciiLetter() }) && !after.drop(k.length).take(1).any { it.isAsciiLetter() } }?.second
+        UNITS.firstOrNull { (k, _) -> before == k }?.second ?: UNITS.firstOrNull { (k, _) -> after.startsWith(k, ignoreCase = k.all { it.isAsciiLetter() }) && !after.drop(k.length).takeWhole(1).any { it.isAsciiLetter() } }?.second
 
     /** The unit of an operand in a calculation: units in the table use the standard unit; anything not in the table (dollar sign, mile, …) becomes its own dimension and only matches itself. */
     private fun operandUnit(before: String, after: String): Unit? =

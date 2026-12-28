@@ -224,10 +224,6 @@ class PhoneDeskTest {
         assertFalse(cue.contains(PhoneDesk.RELAY_BY_ASKING))
         assertTrue(noCue.contains(PhoneDesk.RELAY_BY_ASKING))
         assertFalse(noCue.contains(PhoneDesk.RELAY_BY_CUE))
-        // Which protocols can receive cues: standard calls and realtime protocols that allow a system text item can; duplex conversation protocols only have read-aloud text input and cannot
-        assertTrue(PhoneDesk.canCue(standard = true, protocol = CallVoiceProtocol.VOLC_DUPLEX))
-        assertTrue(PhoneDesk.canCue(standard = false, protocol = CallVoiceProtocol.OPENAI_REALTIME))
-        assertFalse(PhoneDesk.canCue(standard = false, protocol = CallVoiceProtocol.VOLC_DUPLEX))
     }
 
     @Test fun ownerTaskStateIsRenderedForTheDeskContext() = runBlocking {

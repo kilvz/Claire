@@ -6,6 +6,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import com.wangzan101.mika.core.device.VendorFamily
+import com.wangzan101.mika.core.device.shell.WirelessDebuggingAvailability
+import com.wangzan101.mika.device.DeviceProfiles
 
 /**
  * The system switches the guide checks, and the Intents that jump to the matching settings pages.
@@ -33,10 +36,16 @@ object DeveloperSettings {
 
     /**
      * Wireless debugging does not exist on this system. The stock system (Android 11 and later) always writes this setting as 0 or 1 according to its current state at boot, so both on and off are readable;
-     * if the key is never present, the system does not ship wireless debugging. An error while reading (the system forbids reading) draws no conclusion and counts as present.
+     * 一直没有这一项,说明系统没带无线调试。华为 EMUI/HarmonyOS 保留了这一项,却把开发者选项里的入口和确认框一起删掉
+     * (写 1 会被系统拨回 0,logcat 里是 AdbDebuggingManager 找不到 WifiDebuggingActivity),关着时同样按没有算;
+     * 已经开着时照常当有。读的时候出错(系统不让读)不下结论,按有算。
      */
-    fun wirelessDebuggingMissing(cr: ContentResolver): Boolean =
-        runCatching { Settings.Global.getString(cr, ADB_WIFI_ENABLED) == null }.getOrDefault(false)
+    fun wirelessDebuggingMissing(cr: ContentResolver): Boolean = runCatching {
+        WirelessDebuggingAvailability.missing(
+            Settings.Global.getString(cr, ADB_WIFI_ENABLED),
+            vendorRemovesIt = DeviceProfiles.family == VendorFamily.Huawei,
+        )
+    }.getOrDefault(false)
 
     /**
      * The "Developer options" page cannot be opened on this system: no activity handles the jump Intent (some runtime environments do not ship Android's system settings).
@@ -53,14 +62,6 @@ object DeveloperSettings {
 
     /** Same as [turnOnWirelessDebugging], except that an exception is thrown when writing is rejected, so that the reasons given by the system can be brought to the interface.*/
     fun writeWirelessDebuggingOn(cr: ContentResolver): Boolean = Settings.Global.putInt(cr, ADB_WIFI_ENABLED, 1)
-
-    /**
-     * Writes the wireless debugging switch to off (requires the grant to modify system settings, the same path as turning it on).
-     * Only turns the switch off, does not unpair: the pairing key, port cache and system authorization records all remain,
-     * so turning it on again reconnects directly with the paired connection, without pairing again. Returns false when the write is rejected.
-     */
-    fun turnOffWirelessDebugging(cr: ContentResolver): Boolean =
-        runCatching { Settings.Global.putInt(cr, ADB_WIFI_ENABLED, 0) }.getOrDefault(false)
 
     fun usbDebugging(cr: ContentResolver): Boolean = Settings.Global.getInt(cr, Settings.Global.ADB_ENABLED, 0) == 1
 

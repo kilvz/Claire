@@ -38,7 +38,7 @@ class VoiceBriefingAudioGateTest {
             }
             submitted = true
         } catch (failure: VoiceBriefingFailure) {
-            reason = failure.safeMessage
+            reason = failure.safeMessage.model
         }
         assertFalse(submitted)
         assertEquals("The voice briefing has stopped; no call was placed", reason)

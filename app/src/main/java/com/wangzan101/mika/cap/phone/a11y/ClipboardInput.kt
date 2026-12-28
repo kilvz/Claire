@@ -9,6 +9,7 @@ import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.POLL_MS
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.WEB_VIEW
 import com.wangzan101.mika.cap.phone.shell.AsciiTextKeys
 import com.wangzan101.mika.cap.phone.shell.ShellService
+import com.wangzan101.mika.shell.shellCall
 
 // Write text into an input field: SET_TEXT directly, or select the existing content and paste via the clipboard. All extensions on [AndroidScreen], same package.
 
@@ -24,21 +25,27 @@ internal fun AndroidScreen.inWebView(node: AccessibilityNodeInfo) = ancestorOrSe
  */
 internal fun AndroidScreen.inputText(node: AccessibilityNodeInfo, text: String): Int? {
     if (!node.refresh() || !visibleInputTarget(node)) return AsciiTextKeys.NOT_SENT
-    val before = node.text?.toString().orEmpty()
+    val secret = node.secretEditor
+    if (secret && text.isNotEmpty()) return AsciiTextKeys.NOT_SENT
+    // 清空密码框只需要选区长度,不取出密码字符串。
+    val before = if (secret) null else node.text?.toString().orEmpty()
+    val length = before?.length ?: (node.text?.length ?: 0)
     fun selectAll(): Boolean {
-        if (!node.refresh() || !visibleInputTarget(node) || node.text?.toString().orEmpty() != before) return false
-        if (before.isEmpty()) return true
+        if (!node.refresh() || !visibleInputTarget(node) || node.secretEditor != secret) return false
+        if (secret && (node.text?.length ?: 0) != length) return false
+        if (!secret && node.text?.toString().orEmpty() != before) return false
+        if (length == 0) return true
         val range = Bundle().apply {
             putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 0)
-            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, before.length)
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, length)
         }
         return node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, range)
     }
     if (text.isEmpty()) {
-        if (before.isEmpty()) return AsciiTextKeys.DISPATCHED
+        if (length == 0) return AsciiTextKeys.DISPATCHED
         if (!selectAll()) return AsciiTextKeys.NOT_SENT
         if (!node.refresh() || !visibleInputTarget(node)) return AsciiTextKeys.NOT_SENT
-        return if (shell.injectKey(displayId, KeyEvent.KEYCODE_DEL)) AsciiTextKeys.DISPATCHED else AsciiTextKeys.UNCONFIRMED
+        return if (injectKey(KeyEvent.KEYCODE_DEL)) AsciiTextKeys.DISPATCHED else AsciiTextKeys.UNCONFIRMED
     }
     return withClipboardText(text) {
         if (!selectAll()) return@withClipboardText AsciiTextKeys.NOT_SENT
@@ -60,12 +67,12 @@ internal fun AndroidScreen.withClipboardText(text: String, action: () -> Int): I
     clipLock.lock()
     try {
         clipHeld(true)
-        val set = runCatching { shell.setClipText(text) }.getOrDefault(ShellService.CLIP_FAILED)
-        runCatching { shell.savedClipText() }.getOrNull()?.let { clipSaved(it, text) }
+        val set = shellCall("setClipText", ShellService.CLIP_FAILED) { shell.setClipText(text) }
+        shellCall("savedClipText", null) { shell.savedClipText() }?.let { clipSaved(it, text) }
         if (set != ShellService.CLIP_SET) return null
         return action()
     } finally {
-        val restored = runCatching { shell.restoreClip() }.getOrDefault(false)
+        val restored = shellCall("restoreClip", false) { shell.restoreClip() }
         try {
             if (restored) clipHeld(false)
         } finally {

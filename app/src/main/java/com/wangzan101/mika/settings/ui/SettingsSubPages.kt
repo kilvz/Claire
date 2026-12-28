@@ -1,17 +1,11 @@
 package com.wangzan101.mika.settings.ui
 
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.R
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.ThemeAccent
 import com.wangzan101.mika.settings.ThemeMode
 import com.wangzan101.mika.ui.components.SegmentedControl
@@ -20,63 +14,22 @@ import com.wangzan101.mika.settings.SkinSpec
 import com.wangzan101.mika.ui.components.MikaSwitch
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.PageScaffold
-import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.RowValue
-import com.wangzan101.mika.ui.theme.MikaIcons
-import com.wangzan101.mika.ui.theme.MikaTheme
 import kotlin.math.roundToInt
-import com.wangzan101.mika.browser.ui.WebSitesSection
-import com.wangzan101.mika.browser.ui.WebSitesState
-import com.wangzan101.mika.ui.Route
-import com.wangzan101.mika.ui.MainActivity
 
 // ---------- Phone control ----------
 
-/** Settings › Website logins. */
-@Composable
-fun WebSitesScreen(state: WebSitesState, onBack: () -> Unit) {
-    PageScaffold(stringResource(R.string.settings_web_logins), onBack) { WebSitesSection(state, labeled = false) }
-}
-
 // ---------- Advanced ----------
 
-/** Settings › Files & compute environment: allow scripts to go online, network proxy, space used (clean the workspace per conversation), reset the runtime environment. */
+/** 设置 › 高级 › 文件与计算环境:允许脚本联网、已用空间(按对话清理工作区)、重置运行环境。 */
 @Composable
 fun SandboxScreen(onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_sandbox), onBack) { AdvancedSettings() }
-}
-
-/**Settings › Recovery and Repair: There are several authorization switches for mobile phone operation. Below is the entrance to the compatibility self-check; [scrollState] is entered from the side of the page cutter, and stops at the original position after returning from the self-check.*/
-@Composable
-fun RecoveryScreen(onBack: () -> Unit, onOpenSelfCheck: () -> Unit = {}, scrollState: ScrollState = rememberScrollState()) {
-    val activity = LocalContext.current.mainActivity()
-    PageScaffold(stringResource(R.string.settings_recovery), onBack, scrollState = scrollState) {
-        if (activity != null) {
-            val flags = remember { FeatureFlags.get(activity) }
-            RecentsExclusionSection(flags.excludeFromRecents(), activity.recentsExclusion::set)
-        }
-        RecoverySwitches()
-        GroupCard {
-            ListRow(
-                MikaIcons.Bug, stringResource(R.string.selfcheck_title), first = true,
-                onClick = onOpenSelfCheck,
-            ) { RowChevron() }
-        }
-    }
-}
-
-private tailrec fun Context.mainActivity(): MainActivity? = when (this) {
-    is MainActivity -> this
-    is ContextWrapper -> baseContext.mainActivity()
-    else -> null
 }
 
 /** What the appearance is currently called (used by the settings page and this row). */
@@ -89,11 +42,11 @@ fun appearanceLabel(mode: ThemeMode): String = tr(
 )
 
 /**
- * Background image adjustments: scrim strength, image position, blur, whether the accent color follows the image, and switching back to a solid color.
+ * 背景图片的调节:遮罩浓度、图片位置、模糊、强调色跟不跟图片(换回纯色在「背景图片」那一行下面)。
  * The image is the page background itself, so dragging shows the effect right away; settings are written only when the value changes (integer percentages, position in 5% steps), not every frame.
  */
 @Composable
-internal fun SkinControls(skin: SkinSpec, onChange: (SkinSpec) -> Unit, onClear: () -> Unit) {
+internal fun SkinControls(skin: SkinSpec, onChange: (SkinSpec) -> Unit) {
     val scrimLabel = stringResource(R.string.skin_scrim)
     ListRow(null, scrimLabel) { RowValue("${skin.scrim}%") }
     Slider(
@@ -123,7 +76,6 @@ internal fun SkinControls(skin: SkinSpec, onChange: (SkinSpec) -> Unit, onClear:
     ) {
         MikaSwitch(skin.accentFromImage, { onChange(skin.copy(accentFromImage = it)) }, Modifier.testTag("skin-accent-follow"))
     }
-    ListRow(null, stringResource(R.string.skin_clear), onClick = onClear)
 }
 
 fun accentLabel(accent: ThemeAccent): String = tr(

@@ -28,7 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- *The icon of a small application (shared by cards in sidebars, list pages, and conversations): If the current version has icon.png, use it. If not, it will be the first character of the name on an accent color background.。
+ * 一个小应用的图标(侧栏、列表页、对话里的卡片共用):当前版本有 icon.png 就用它,没有时是黑底(深色模式白底)上名字的第一个字。
  *The icon is read in the background; [version] has changed (a new version is saved) and reread。
  */
 @Composable
@@ -39,10 +39,10 @@ fun MiniAppIcon(id: String, name: String, version: Int, size: Dp, modifier: Modi
     }
     val c = MikaTheme.colors
     val shape = RoundedCornerShape(size * 0.28f)
-    Box(modifier.size(size).clip(shape).background(c.accent), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).clip(shape).background(c.ink), contentAlignment = Alignment.Center) {
         val img = image
         if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Text(MiniAppShortcuts.letter(name), color = c.onAccent, style = TextStyle(fontSize = (size.value * 0.42f).sp))
+        else Text(MiniAppShortcuts.letter(name), color = c.surface, style = TextStyle(fontSize = (size.value * 0.42f).sp))
     }
 }
 

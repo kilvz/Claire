@@ -3,16 +3,13 @@ package com.wangzan101.mika.core.model
 import java.net.SocketTimeoutException
 
 /**
- * Counts the streaming read timeout in terms of data, covering a stall the socket read timeout cannot see
- * (see [HttpSupport.stream]). The socket read timeout only looks at whether bytes arrive: while a server
- * (or a gateway along the way) waits for upstream it periodically sends SSE comment keep-alives, so bytes keep
- * coming and the timeout never fires. This records when the last `data:` line arrived and compares that against
- * the following non-data lines (comments, blank lines, event / id / retry): past [limitMs] it returns the same
- * exception as a socket read timeout, which callers treat as a network timeout (retry, fail over).
- * [limitMs] is twice the read timeout rather than once: gateways also keep alive while the model is thinking
- * (OpenRouter's comments exist precisely to stop clients timing out), so long-thinking reasoning models behind
- * such gateways must not be cut off. A read timeout of 0 (unset) also makes [limitMs] 0, so nothing is checked.
- * Pure logic: the clock is supplied by [now] (monotonic, milliseconds); tests swap in a fixed value.
+ * 流式回复的读超时按数据计,补上套接字读超时管不到的一种停滞(见 [HttpSupport.stream])。
+ * 套接字的读超时只看有没有字节到:服务端(或途中的网关)在等上游时定时发 SSE 注释保活,字节一直在来,它就永远不触发。
+ * 这里记最近一行带内容的 `data:` 的时刻;之后再来别的行(注释、空行、event / id / retry、数据为空白的事件)时对照,
+ * 超过 [limitMs] 就报和套接字读超时同一个异常,由调用方按网络超时处理(重试、换备援)。
+ * [limitMs] 取两倍读超时而不是一倍:网关在模型思考期间也会保活(OpenRouter 的注释就是为了让客户端别超时),
+ * 经这类网关用思考久的推理模型不能掐。读超时为 0(不设)时 [limitMs] 也是 0,不查。
+ * 纯逻辑:时刻由 [now] 给(单调,毫秒),测试里换成定值。
  */
 internal class SseStallWatch(
     readTimeoutMs: Long,
@@ -22,7 +19,7 @@ internal class SseStallWatch(
     private val readTimeoutSec = readTimeoutMs / 1000
     private var lastDataAt = now()
 
-    /** Call after reading a data line. */
+    /** 读到一行带内容的 `data:` 之后调。 */
     fun onData() {
         lastDataAt = now()
     }

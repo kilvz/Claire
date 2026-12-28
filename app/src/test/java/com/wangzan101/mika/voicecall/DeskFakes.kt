@@ -1,7 +1,7 @@
 package com.wangzan101.mika.voicecall
 
 import com.wangzan101.mika.calls.CallRealtimeSession
-import com.wangzan101.mika.calls.VolcRealtimeEvent
+import com.wangzan101.mika.calls.RealtimeEvent
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.frontdesk.DeskReport
 import com.wangzan101.mika.core.frontdesk.DeskSink
@@ -23,7 +23,7 @@ internal class FakeDeskPort : DeskTaskPort {
     val cancels = mutableListOf<String>()
 
     @Synchronized
-    override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome {
+    override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome {
         dispatched += Triple(words, note, parentConversation)
         val id = "t${dispatched.size}"
         states[id] = MutableStateFlow(TaskState.Running(1, "开始"))
@@ -44,14 +44,14 @@ internal class FakeDeskSink : DeskSink {
 
 /** Fake call session: events are fed by the test; records tool results and notices to be spoken. */
 internal class FakeDeskRealtime : CallRealtimeSession {
-    private val incoming = Channel<VolcRealtimeEvent>(Channel.UNLIMITED)
-    override val events: Flow<VolcRealtimeEvent> = flow { for (event in incoming) emit(event) }
+    private val incoming = Channel<RealtimeEvent>(Channel.UNLIMITED)
+    override val events: Flow<RealtimeEvent> = flow { for (event in incoming) emit(event) }
     val toolResults = mutableListOf<Pair<String, JsonObject>>()
     val notices = mutableListOf<String>()
     val typed = mutableListOf<String>()
     var acceptsTyped = false
 
-    fun emit(event: VolcRealtimeEvent) { check(incoming.trySend(event).isSuccess) }
+    fun emit(event: RealtimeEvent) { check(incoming.trySend(event).isSuccess) }
     override fun sendPcm16(bytes: ByteArray, byteCount: Int) = true
     override fun sendGreeting(text: String) = true
     override fun setMuted(muted: Boolean) = true

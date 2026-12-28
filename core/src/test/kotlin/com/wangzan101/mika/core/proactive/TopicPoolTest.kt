@@ -19,6 +19,9 @@ class TopicPoolTest {
     private fun new(vararg idx: Int, kind: TopicKind = TopicKind.Shopping, label: String = "running shoes") =
         LearnSignal(idx.toList(), newKind = kind, newLabel = label)
 
+    private operator fun TopicPool.get(id: String) = all().firstOrNull { it.id == id }
+    private val TopicPool.blockedCount get() = data().blocked.size
+
     @Test fun evidenceIsPerAppAndDayNotPerEvent() {
         val p = TopicPool()
         // ten notifications from the same app on the same day count as one
@@ -161,29 +164,25 @@ class TopicPoolTest {
         assertEquals(setOf("com.mall"), p.all().single().evidence.keys)
     }
 
-    @Test fun sensitiveTopicsFollowTheSwitch() {
-        val p = TopicPool()
+    // 敏感类不留:标了敏感的新话题不收;以前存下的敏感话题不加证据、不补点开划掉、不给模型看
+    @Test fun sensitiveTopicsAreNeitherLearnedNorBuiltOn() {
         val flagged = LearnSignal(listOf(0), newKind = TopicKind.Interest, newLabel = "diabetes", sensitive = true)
-        // switch off: a new topic flagged sensitive is not accepted
-        assertEquals(1, p.apply("com.health", listOf(ev(0)), listOf(flagged), t0, zone).missing)
-        assertTrue(p.all().isEmpty())
-        // switch on: it is accepted and carries the flag
-        p.apply("com.health", listOf(ev(0)), listOf(flagged), t0, zone, allowSensitive = true)
-        val t = p.all().single()
-        assertTrue(t.sensitive)
-        // with the switch off, neither referencing it nor creating a same-named new topic adds evidence
+        val fresh = TopicPool()
+        assertEquals(1, fresh.apply("com.health", listOf(ev(0)), listOf(flagged), t0, zone).missing)
+        assertTrue(fresh.all().isEmpty())
+        // 旧版本存下的一个敏感话题
+        val t = ObservedTopic("k1", TopicKind.Interest, "diabetes", t0, t0, mapOf("com.health" to listOf(20_000L)), sensitive = true)
+        val p = TopicPool(TopicPoolData(topics = listOf(t)))
+        // 引用它、或起同名的新话题,都不加证据
         val r = p.apply("com.health", listOf(ev(0, at = t0 + day)),
             listOf(LearnSignal(listOf(0), topicId = t.id), new(0, kind = TopicKind.Interest, label = "Diabetes")), t0 + day, zone)
         assertEquals(2, r.missing)
         assertEquals(1, p[t.id]!!.evidenceCount)
-        // with the switch off, an open/dismiss that arrives later is not credited to a sensitive topic either
+        // 后来才到的点开/划掉也不往敏感话题上补
         assertFalse(p.addOutcome(setOf(t.id), LearnOutcome.Opened))
         assertEquals(0, p[t.id]!!.opened)
-        assertTrue(p.addOutcome(setOf(t.id), LearnOutcome.Opened, allowSensitive = true))
-        assertEquals(1, p[t.id]!!.opened)
-        // with the switch off it is not shown to the model either
+        // 也不给模型看
         assertTrue(p.strongest(t0).isEmpty())
-        assertEquals(1, p.strongest(t0, includeSensitive = true).size)
         p.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0, zone)
         assertEquals(setOf(t.id), p.deleteSensitive())
         assertEquals(listOf("running shoes"), p.all().map { it.label })
@@ -309,11 +308,6 @@ class TopicPoolTest {
         val back = TopicPool(data)
         back.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0 + 2, zone)
         assertEquals(listOf("trail shoes"), back.all().map { it.label })
-        // after allowing again it can be learned once more
-        assertTrue(back.allowAgain())
-        assertFalse(back.allowAgain())
-        back.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0 + 3, zone)
-        assertEquals(listOf("trail shoes", "running shoes"), back.all().map { it.label })
     }
 
     // a kept topic with the same name keeps working as usual: existing topics are matched first, and only when starting a new one is a deleted name checked
@@ -340,8 +334,8 @@ class TopicPoolTest {
         val byApp = TopicPool()
         byApp.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0, zone)
         assertEquals(1, byApp.clearApp("com.shop").size)
-        val sensitive = TopicPool()
-        sensitive.apply("com.shop", listOf(ev(0)), listOf(new(0).copy(sensitive = true)), t0, zone, allowSensitive = true)
+        val sensitive = TopicPool(TopicPoolData(topics = listOf(
+            ObservedTopic("k1", TopicKind.Shopping, "running shoes", t0, t0, mapOf("com.shop" to listOf(20_000L)), sensitive = true))))
         assertEquals(1, sensitive.deleteSensitive().size)
         val faded = TopicPool()
         faded.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0, zone)
@@ -349,7 +343,7 @@ class TopicPoolTest {
         for (p in listOf(cleared, byApp, sensitive, faded)) {
             assertEquals(0, p.blockedCount)
             assertTrue(p.all().isEmpty())
-            p.apply("com.shop", listOf(ev(0, at = t0 + 400 * day)), listOf(new(0)), t0 + 400 * day, zone, allowSensitive = true)
+            p.apply("com.shop", listOf(ev(0, at = t0 + 400 * day)), listOf(new(0)), t0 + 400 * day, zone)
             assertEquals(1, p.all().size)
         }
         // clearing everything starts over, but names deleted individually before are still remembered
@@ -457,10 +451,6 @@ class TopicPoolTest {
         assertEquals(3, r.blocked)
         assertEquals(1, r.applied)
         assertEquals(listOf(d), p.all().map { it.id })
-        // after allowing again it can be learned once more (the alias is gone, so this is a new topic)
-        assertTrue(p.allowAgain())
-        p.apply("com.shop", listOf(ev(0)), listOf(new(0, label = "a")), t0 + day, zone)
-        assertEquals(listOf("d", "a"), p.all().map { it.label })
     }
 
     // "never record again" and merged-away are two decisions about the same name, and the later one wins; if the topic merged into was cleared rather than deleted individually, the name can be learned again
@@ -509,14 +499,15 @@ class TopicPoolTest {
 
     // if either one is sensitive the result is sensitive (it can only become stricter); the per-app day cap and the per-topic app cap still apply
     @Test fun mergingKeepsTheStricterFlagAndTheCaps() {
-        val p = TopicPool()
         val diabetes = new(0, kind = TopicKind.Interest, label = "Diabetes")
-        p.apply("com.health", listOf(ev(0, pkg = "com.health")), listOf(diabetes.copy(sensitive = true)), t0, zone, allowSensitive = true)
+        // 旧版本存下的一个敏感话题
+        val p = TopicPool(TopicPoolData(topics = listOf(
+            ObservedTopic("k1", TopicKind.Interest, "Diabetes", t0, t0, mapOf("com.health" to listOf(20_000L)), sensitive = true))))
         p.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0, zone)
         val (sensitive, plain) = p.all().map { it.id }
         assertTrue(p.merge(sensitive, plain))
         assertTrue(p[plain]!!.sensitive)
-        // with "infer sensitive topics" off, the merged-away name coming back adds no evidence (the topic it went into is sensitive now)
+        // 并掉的那个名字再来也不加证据(并进去的那个是敏感的了)
         val r = p.apply("com.health", listOf(ev(0, at = t0 + day, pkg = "com.health")), listOf(diabetes), t0 + day, zone)
         assertEquals(1, r.missing)
         assertEquals(2, p[plain]!!.evidenceCount)
@@ -535,22 +526,6 @@ class TopicPoolTest {
         // the 5 oldest of from's 19 make room
         assertTrue((0 until 5).none { "com.a$it" in e })
         assertTrue((5 until cap - 1).all { "com.a$it" in e })
-    }
-
-    // the other topics listed when choosing where to merge: similar names come first, the rest by strength
-    @Test fun lookAlikeNamesComeFirstWhenPickingWhereToMerge() {
-        val p = TopicPool()
-        p.apply("com.shop", listOf(ev(0), ev(1), ev(2), ev(3)),
-            listOf(new(0, label = "AI 编程工具"), new(1, label = "露营装备"), new(2, label = "ai编程助手"), new(3, label = "编程")), t0, zone)
-        // the "camping gear" topic has one more day of evidence (the strongest), but its name is not similar, so it still comes after the similar ones
-        p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(new(0, label = "露营装备")), t0 + day, zone)
-        val all = p.all()
-        val of = all.first { it.label == "AI 编程工具" }
-        assertEquals(listOf("ai编程助手", "编程", "露营装备"), TopicPool.mergeCandidates(of, all, t0 + day).map { it.label })
-        // none of them similar: by strength
-        val camping = all.first { it.label == "露营装备" }
-        assertEquals(3, TopicPool.mergeCandidates(camping, all, t0 + day).size)
-        assertFalse(camping in TopicPool.mergeCandidates(camping, all, t0 + day))
     }
 
     @Test fun olderTopicFilesStillDecode() {

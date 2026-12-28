@@ -1,5 +1,6 @@
 package com.wangzan101.mika.calls
 
+import com.wangzan101.mika.voice.model.RealtimeProtocol
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -9,6 +10,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
@@ -17,6 +19,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -44,7 +47,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class CallPcmBridgeTest {
     @Test fun `idle speech and duplicate interruption do not flush or stop following spoken replies`() = runBlocking {
-        val session = VolcRealtimeSession(VolcRealtimeConfig(), closeTimeoutMs = 100L)
+        val session = RealtimeDialogueSession(RealtimeSessionConfig(), closeTimeoutMs = 100L)
         val socket = FakeSocket()
         val playback = Channel<ByteArray>(8)
         val capture = BlockingCapture()
@@ -101,7 +104,7 @@ class CallPcmBridgeTest {
     }
 
     @Test fun `OpenAI interruption truncates only the unheard part using playback head before flush`() = runBlocking {
-        val session = VolcRealtimeSession(VolcRealtimeConfig(protocol = CallVoiceProtocol.OPENAI_REALTIME), 100)
+        val session = RealtimeDialogueSession(RealtimeSessionConfig(protocol = RealtimeProtocol.OpenAiRealtime), 100)
         val truncated = CompletableDeferred<String>()
         val socket = FakeSocket { text ->
             if (text.contains("conversation.item.truncate")) truncated.complete(text)
@@ -141,9 +144,81 @@ class CallPcmBridgeTest {
         }
     }
 
+    @Test fun `sessions that track playback hear how much sent audio is still unplayed`() = runBlocking {
+        val events = Channel<RealtimeEvent>(Channel.UNLIMITED)
+        val reported = Channel<Long>(Channel.UNLIMITED)
+        val session = object : CallRealtimeSession {
+            override val events = events.receiveAsFlow()
+            override val tracksPlayback = true
+            override fun playbackPending(ms: Long) { reported.trySend(ms) }
+            override fun sendPcm16(bytes: ByteArray, byteCount: Int) = true
+            override fun sendGreeting(text: String) = true
+            override fun setMuted(muted: Boolean) = true
+            override fun close() {}
+        }
+        val played = java.util.concurrent.atomic.AtomicReference<Long?>(0L)
+        val bridge = CallPcmBridge(BlockingCapture(), OutputStream.nullOutputStream()) { true }
+        val running = launch(Dispatchers.Default) {
+            bridge.run(session, "", null, { _, _ -> }, playedFramesInEpoch = { epoch -> assertEquals(0L, epoch); played.get() })
+        }
+        try {
+            withTimeout(4_000L) {
+                events.send(RealtimeEvent.Audio(ByteArray(48_000))) // 1 s at 24 kHz
+                assertEquals(1_000L, reported.receive())
+                // 播放头不新鲜(或段号对不上)时不报
+                played.set(null)
+                delay(300)
+                while (reported.tryReceive().isSuccess) Unit
+                played.set(18_000L)
+                assertEquals(250L, reported.receive())
+                played.set(24_000L)
+                while (reported.receive() != 0L) Unit
+            }
+            delay(300)
+            assertTrue("drained playback stops reporting until new audio", reported.tryReceive().isFailure)
+        } finally {
+            running.cancelAndJoin()
+        }
+    }
+
+    @Test fun `tool cancellation cancels the matching desk job`() = runBlocking {
+        val events = Channel<RealtimeEvent>(Channel.UNLIMITED)
+        val started = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Unit>()
+        val session = object : CallRealtimeSession {
+            override val events = events.receiveAsFlow()
+            override fun sendPcm16(bytes: ByteArray, byteCount: Int) = true
+            override fun sendGreeting(text: String) = true
+            override fun setMuted(muted: Boolean) = true
+            override fun sendToolResult(callId: String, result: kotlinx.serialization.json.JsonObject) = true
+            override fun close() {}
+        }
+        val bridge = CallPcmBridge(BlockingCapture(), OutputStream.nullOutputStream()) { true }
+        val running = launch(start = CoroutineStart.UNDISPATCHED) {
+            bridge.run(session, "", null, { _, _ -> }, desk = { _, _ ->
+                started.complete(Unit)
+                try {
+                    awaitCancellation()
+                } catch (cancelledException: CancellationException) {
+                    cancelled.complete(Unit)
+                    throw cancelledException
+                }
+                error("unreachable")
+            })
+        }
+        try {
+            events.send(RealtimeEvent.FunctionCall("c1", "dispatch_task", kotlinx.serialization.json.buildJsonObject {}))
+            withTimeout(1_000) { started.await() }
+            events.send(RealtimeEvent.ToolCallCancellation(setOf("c1")))
+            withTimeout(1_000) { cancelled.await() }
+        } finally {
+            running.cancelAndJoin()
+        }
+    }
+
     @Test fun `late history is archived but known unfinished input prevents premature hangup`() = runBlocking {
       for (knownPrior in listOf(false, true)) {
-        val session = VolcRealtimeSession(VolcRealtimeConfig(), closeTimeoutMs = 100L)
+        val session = RealtimeDialogueSession(RealtimeSessionConfig(), closeTimeoutMs = 100L)
         val socket = FakeSocket()
         val queryStarted = CompletableDeferred<Unit>()
         val queryAnswer = CompletableDeferred<Boolean>()

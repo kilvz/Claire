@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.core.remote.RemoteOwnership
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,11 +21,14 @@ import java.util.Base64
  * the access token is encrypted with [KeyCipher] like provider keys and stored in a separate file, generated the first time it is needed.
  * Off by default.
  */
-class McpSettings(private val dir: File, private val cipher: KeyCipher, private val random: SecureRandom = SecureRandom()) {
+class McpSettings(
+    private val dir: File, private val cipher: KeyCipher, private val random: SecureRandom = SecureRandom(),
+    /** 旧版按令牌摘要记任务归属:启动时把当前令牌的摘要交出去,迁到网络令牌位(同 [McpUsbSettings])。 */
+    migrateTaskOwner: (String) -> Unit = {},
+) {
     private val file = File(dir, "mcp.json")
     private val tokenFile = File(dir, "mcp-token.bin")
     private val _enabled: MutableStateFlow<Boolean>
-    private val _historyEnabled: MutableStateFlow<Boolean>
     @Volatile private var cachedToken: String? = null
 
     /** The port to listen on; [DEFAULT_PORT] is used when the file does not specify one. */
@@ -35,8 +39,8 @@ class McpSettings(private val dir: File, private val cipher: KeyCipher, private 
     init {
         val o = runCatching { Json.parseToJsonElement(file.readText()) as? JsonObject }.getOrNull()
         _enabled = MutableStateFlow((o?.get("enabled") as? JsonPrimitive)?.booleanOrNull ?: false)
-        _historyEnabled = MutableStateFlow((o?.get("historyEnabled") as? JsonPrimitive)?.booleanOrNull ?: false)
         portValue = (o?.get("port") as? JsonPrimitive)?.intOrNull?.takeIf { it in PORT_RANGE } ?: DEFAULT_PORT
+        if (tokenFile.isFile) runCatching { token() }.getOrNull()?.let { migrateTaskOwner(RemoteOwnership.of(it)) }
     }
 
     /** Changes the listening port (while computer connections are on, the caller rebinds and rewrites the connection info); [port] must be within [PORT_RANGE]. */
@@ -48,13 +52,6 @@ class McpSettings(private val dir: File, private val cipher: KeyCipher, private 
     }
 
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
-    val historyEnabled: StateFlow<Boolean> = _historyEnabled.asStateFlow()
-
-    /** Applies to authenticated USB and private-network clients; older settings grant no history access. */
-    @Synchronized fun setHistoryEnabled(on: Boolean) {
-        _historyEnabled.value = on
-        save()
-    }
 
     @Synchronized fun setEnabled(on: Boolean) {
         _enabled.value = on
@@ -68,7 +65,7 @@ class McpSettings(private val dir: File, private val cipher: KeyCipher, private 
         return stored?.takeIf { it.length >= MIN_TOKEN }?.also { cachedToken = it } ?: regenerate()
     }
 
-    /** Issues a new token: the old one stops working immediately, and connected computers must adopt the new one before they can be used again. */
+    /** 换一个新令牌:旧的当场失效,连着的电脑要换上新的才能再用;已交的任务仍归网络令牌位,新令牌照样看得到。 */
     @Synchronized fun regenerate(): String {
         val bytes = ByteArray(32).also(random::nextBytes)
         val token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
@@ -81,7 +78,7 @@ class McpSettings(private val dir: File, private val cipher: KeyCipher, private 
     @Synchronized private fun save() {
         dir.mkdirs()
         AtomicFiles.write(file, buildJsonObject {
-            put("enabled", _enabled.value); put("port", port); put("historyEnabled", _historyEnabled.value)
+            put("enabled", _enabled.value); put("port", port)
         }.toString(), durable = false)
     }
 

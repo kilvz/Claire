@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.screen.uistate.tools
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.screen.uistate.ScreenFamily
 import com.wangzan101.mika.core.safety.gate.GateTarget
 import com.wangzan101.mika.core.prompt.Feedback
@@ -152,7 +153,7 @@ internal class TypeText(f: ScreenFamily) : ScreenTool(f, "type_text") {
 
     // Write out the typed text only when the port explicitly says it is not a password field
     override fun logTyped(o: JsonObject, r: ToolExecution) =
-        o.argStr("text")?.takeIf { r.content["secret"] == JsonPrimitive(false) }?.let { "「${it.take(40)}」" }
+        o.argStr("text")?.takeIf { r.content["secret"] == JsonPrimitive(false) }?.let { "「${it.takeWhole(40)}」" }
 }
 
 internal class ClearText(f: ScreenFamily) : ScreenTool(f, "clear_text") {

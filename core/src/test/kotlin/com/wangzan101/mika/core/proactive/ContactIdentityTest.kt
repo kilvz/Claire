@@ -65,17 +65,6 @@ class ContactIdentityTest {
         assertNotEquals(id("k1", "Alice", old), id("k2", "Alice", old))
     }
 
-    @Test fun keyStrategyIgnoresTheTitle() {
-        val s = ContactIdStrategy.Key
-        // Same key, title changed: still the same contact, and the display name takes the new one
-        assertEquals(id("k1", "Alice", s), id("k1", "Alice 🌸", s))
-        assertEquals("Alice 🌸", ContactIdentity.of(pkg, "k1", "Alice 🌸", s)!!.name)
-        // Different keys, same title: different contacts (a stranger switching to the same nickname doesn't merge in)
-        assertNotEquals(id("k1", "妈妈", s), id("k2", "妈妈", s))
-        // An empty title still has an identity, it just yields no display name
-        assertNull(ContactIdentity.of(pkg, "k1", "  ", s)!!.name)
-    }
-
     @Test fun titleStrategyIgnoresTheKey() {
         val s = ContactIdStrategy.Title
         assertEquals(id("k1", "Alice", s), id("k2", "ａｌｉｃｅ ", s))
@@ -93,9 +82,9 @@ class ContactIdentityTest {
 
     @Test fun idsAreHashesPrefixedByStrategyAndScopedToTheApp() {
         val ids = ContactIdStrategy.entries.map { id("k1", "Alice", it) }
-        assertEquals(3, ids.toSet().size)
+        assertEquals(2, ids.toSet().size)
         ids.forEach { assertFalse(it.contains("Alice") || it.contains("k1")) }
-        assertTrue(ids[0].startsWith("k") && ids[1].startsWith("t") && ids[2].startsWith("b"))
+        assertTrue(ids[0].startsWith("t") && ids[1].startsWith("b"))
         assertNotEquals(id("k1", "Alice", ContactIdStrategy.Title), ContactIdentity.of("com.other", "k1", "Alice", ContactIdStrategy.Title)!!.id)
     }
 
@@ -107,20 +96,11 @@ class ContactIdentityTest {
         assertNull(ContactIdentity.displayName("登录码 4829"))
     }
 
-    // Senders whose title is just a number, and pushes carrying an order number or a URL: kept out of names (the same two checks as for new topic names); the identity is still computed
-    @Test fun displayNameIsNotAPhoneNumberAnOrderNumberOrAUrl() {
-        assertNull(ContactIdentity.displayName("13812345678"))
-        assertNull(ContactIdentity.displayName("+86 138-1234-5678".replace("-", "")))
-        assertNull(ContactIdentity.displayName("１３８１２３４５６７８")) // Full-width digits are the same
-        assertNull(ContactIdentity.displayName("订单 2026111012345 已发货"))
-        assertNull(ContactIdentity.displayName("领券 example.com/x"))
-        assertNull(ContactIdentity.displayName("https://t.cn/abc"))
-        // Short numbers and ordinary names pass as usual
-        assertEquals("10086", ContactIdentity.displayName("10086"))
+    // 标题就是号码的发件人:号码就是它的名字,照样记下
+    @Test fun aPhoneNumberTitleIsKeptAsTheName() {
+        assertEquals("13812345678", ContactIdentity.displayName("13812345678"))
         assertEquals("三年2班家长群", ContactIdentity.displayName("三年2班家长群"))
-        assertEquals("Node.js 交流", ContactIdentity.displayName("Node.js 交流"))
-        val id = ContactIdentity.of(pkg, "k1", "13812345678", ContactIdStrategy.KeyAndTitle)!!
-        assertNull(id.name)
+        assertEquals("13812345678", ContactIdentity.of(pkg, "k1", "13812345678", ContactIdStrategy.KeyAndTitle)!!.name)
     }
 
     // Seen on a real device: QQ puts the unread count after the title ("Group (2 new messages)"). Left in, each extra message would turn the same conversation into another contact,

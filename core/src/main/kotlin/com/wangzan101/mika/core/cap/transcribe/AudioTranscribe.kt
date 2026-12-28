@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.cap.transcribe
 
 import com.wangzan101.mika.core.model.ModelError
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.screen.observation.ObsKind
 import com.wangzan101.mika.core.screen.observation.Observation
 import com.wangzan101.mika.core.screen.observation.Place
@@ -73,7 +74,7 @@ private fun failure(e: Throwable): ToolExecution = when (e) {
     is TranscribeError.Unsupported -> fail("transcribe_unsupported", e.message ?: "No file transcription model is configured.")
     is TranscribeError.TooLarge -> fail("transcribe_too_large", "The audio is larger than 25 MB; split it into parts first.")
     is TranscribeError.BadAudio -> fail("transcribe_bad_audio", e.message ?: "The file is not an audio file Claire can read.")
-    is ModelError.Auth -> fail("transcribe_auth_failed", "The transcription service rejected the API key. Check Settings › Speech to text.", recoverable = false)
+    is ModelError.Auth -> fail("transcribe_auth_failed", "The transcription service rejected the API key. Check Settings › Model › Voice input.", recoverable = false)
     is ModelError.QuotaExceeded -> fail("transcribe_quota_exceeded", "The transcription service's quota is used up. Tell the user; do not retry.", recoverable = false)
     is ModelError.RateLimited -> fail("transcribe_rate_limited", "The transcription service is rate limiting. Wait a little, then try once more.")
     is ModelError.ContentRefused -> fail("transcribe_refused", "The transcription service refused this audio.")
@@ -82,5 +83,5 @@ private fun failure(e: Throwable): ToolExecution = when (e) {
     is ModelError.Network, is ModelError.Proxy -> fail("transcribe_network_failed", "Could not reach the transcription service. Check the network or proxy.")
     is ModelError.Server -> fail("transcribe_server_error", "The transcription service had a server error. Try again later.")
     is ModelError.BadResponse -> fail("transcribe_bad_response", "The transcription service returned something unreadable.")
-    else -> fail("transcribe_failed", e.message?.take(300) ?: "Transcription failed.")
+    else -> fail("transcribe_failed", e.message?.takeWhole(300) ?: "Transcription failed.")
 }

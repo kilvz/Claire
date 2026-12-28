@@ -1,8 +1,8 @@
 package com.wangzan101.mika.voicecall
 
 import com.wangzan101.mika.R
-import com.wangzan101.mika.core.frontdesk.DESK_RESULT_MAX_CHARS
 import com.wangzan101.mika.core.frontdesk.DeskReport
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.frontdesk.DeskNotifier
 import com.wangzan101.mika.i18n.tr
 import kotlinx.serialization.json.JsonObject
@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonPrimitive
 fun voiceCallErrorText(error: VoiceCallError): String = tr(
     when (error) {
         VoiceCallError.Auth -> R.string.voicecall_error_auth
+        VoiceCallError.ModelUnavailable -> R.string.voicecall_error_model_unavailable
         VoiceCallError.ConnectTimeout -> R.string.voicecall_error_timeout
         VoiceCallError.Disconnected -> R.string.voicecall_error_disconnected
         VoiceCallError.RateLimited -> R.string.voicecall_error_rate_limited
@@ -54,9 +55,12 @@ fun voiceCallStatusText(state: VoiceCallState): String = when (state) {
     is VoiceCallState.Failed -> voiceCallErrorText(state.error)
 }
 
-/** What the front desk report says during a call: "That job of yours is done: ..."; the body is capped at [DESK_RESULT_MAX_CHARS] characters. */
+/** 实时通话协议帧对一段文字的长度有限制,汇报正文给通话时最多这么多字(只在通话里,聊天和前台都不截)。 */
+private const val VOICE_REPORT_MAX_CHARS = 1_800
+
+/** 前台汇报在通话里说的那句:「某某那件,办好了:……」;正文最多 [VOICE_REPORT_MAX_CHARS] 字。 */
 fun deskReportSpeech(report: DeskReport): String =
-    tr(R.string.voicecall_desk_report, report.title, DeskNotifier.line(report.event).take(DESK_RESULT_MAX_CHARS))
+    tr(R.string.voicecall_desk_report, report.title, DeskNotifier.line(report.event).takeWhole(VOICE_REPORT_MAX_CHARS))
 
 /** The result of a directly dispatched typed message comes back locally: on dispatch say "Working on it" (later progress is reported by the front desk as usual), on failure say "That did not work". */
 fun typedDeskResult(result: JsonObject): String =

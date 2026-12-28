@@ -5,7 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        In Mika, open **Settings › Recovery & repair › Compatibility self-check** and tap "Start" (about 1 minute). When it finishes, "Report on GitHub" copies the report and opens this page; paste it into "Self-check report" below.
+        在 Mika 里打开 **设置 › 手机操作 › 兼容性自检**,点「开始自检」,大约 1 分钟。跑完点「去 GitHub 反馈」会复制报告并打开这一页,把报告粘贴到下面的「自检报告」里。
+        In Mika, open **Settings › Phone control › Compatibility self-check** and tap "Start" (about 1 minute). When it finishes, "Report on GitHub" copies the report and opens this page; paste it into "Self-check report" below.
         The report only has the phone model, system version and the result of each check, with no accounts, app lists or your content. Please read it before posting.
   - type: input
     id: model

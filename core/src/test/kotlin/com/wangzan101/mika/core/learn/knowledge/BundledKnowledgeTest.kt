@@ -1,9 +1,5 @@
 package com.wangzan101.mika.core.learn.knowledge
 
-import com.wangzan101.mika.core.agent.KNOWLEDGE_BODY_LIMIT
-import com.wangzan101.mika.core.model.TokenEstimate
-import com.wangzan101.mika.core.agent.KNOWLEDGE_TRUNCATED_HINT
-import com.wangzan101.mika.core.agent.clipKnowledge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,7 +19,7 @@ class BundledKnowledgeTest {
     @Test fun bundledTreesPassValidationAndIndexIsCurrent() {
         val r = KnowledgeIndex.build(resources)
         assertTrue(r.errors.joinToString("\n"), r.errors.isEmpty())
-        assertEquals(mapOf("app" to 49, "site" to 29, "skill" to 8), r.entries.groupingBy { it.kind }.eachCount())
+        assertEquals(mapOf("app" to 50, "site" to 29, "skill" to 8), r.entries.groupingBy { it.kind }.eachCount())
         // 类路径上的索引就是按当前文件生成的那份
         assertEquals(r.entries, catalog.rows)
     }
@@ -58,7 +54,7 @@ class BundledKnowledgeTest {
     }
 
     @Test fun everyEntryHasABody() {
-        assertEquals(78, bundled.size)
+        assertEquals(79, bundled.size)
         assertTrue(bundled.all { !it.body.isNullOrBlank() && it.body!!.length <= KnowledgeIndex.BODY_LIMIT })
         assertTrue(bundled.map { it.name }.containsAll(listOf("wechat", "xianyu", "android-settings", "github.com", "zhihu.com", "weixin.sogou.com")))
     }
@@ -69,21 +65,6 @@ class BundledKnowledgeTest {
         assertTrue(others.toString(), others.all { it.parentFile.name == "scripts" && File(it.parentFile, "manifest.json").isFile })
         // English copies are no longer bundled with the app
         assertTrue(roots.none { r -> r.walkTopDown().any { it.name.endsWith(".en.md") } })
-    }
-
-    @Test fun aliasMapsToItsOwnPackage() {
-        val store = KnowledgeStore(bundled)
-        assertEquals("com.taobao.idlefish", store.packageFor("闲鱼"))
-        assertEquals("com.tencent.mm", store.packageFor("微信"))
-    }
-
-    @Test fun longBodyTruncatedWithHint() {
-        // The limit is in tokens: after clipping, including the truncation note, it stays within the limit and nearly fills it
-        val clipped = clipKnowledge("字".repeat(KNOWLEDGE_BODY_LIMIT * 2))
-        assertTrue(clipped.startsWith("字".repeat(KNOWLEDGE_BODY_LIMIT)))
-        assertTrue(clipped.endsWith("\n" + KNOWLEDGE_TRUNCATED_HINT))
-        assertTrue("${TokenEstimate.of(clipped)}", TokenEstimate.of(clipped) in KNOWLEDGE_BODY_LIMIT - 5..KNOWLEDGE_BODY_LIMIT)
-        assertEquals("短", clipKnowledge("短"))
     }
 
     @Test fun findSkillsMatchesTaskSkill() {

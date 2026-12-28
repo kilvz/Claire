@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task.ui
 
+import com.wangzan101.mika.core.safety.guard.GuardCode
 import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.core.safety.guard.GuardVerdict
 import com.wangzan101.mika.core.safety.guard.Severity
@@ -8,7 +9,7 @@ import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.learn.replay.Anchors
 import com.wangzan101.mika.core.learn.replay.Selector
 import com.wangzan101.mika.record.RunHandle
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,7 +32,7 @@ class RunTimelineViewModelTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private var clock = 1_760_000_000_000L
-    private val store by lazy { RunStore(tmp.root.resolve("files"), { null }, 30, { clock }) { it } }
+    private val store by lazy { RunRecordStore(tmp.root.resolve("files"), { null }, 30, { clock }) { it } }
 
     private fun run(goal: String, block: RunHandle.() -> Unit): String {
         val h = store.open(goal)
@@ -108,16 +109,15 @@ class RunTimelineViewModelTest {
         assertNull(ready(unlimited).header.stepLimit)
     }
 
-    @Test fun headerCarriesTheTokenBudgetAndUsesAllMeteredCallsWhenAvailable() {
+    @Test fun headerUsesAllMeteredCallsWhenAvailable() {
         val id = run("查天气") {
-            event(RunEvent.TaskStarted(clock, "查天气", "m1", tokenBudget = 500_000))
+            event(RunEvent.TaskStarted(clock, "查天气", "m1"))
             event(RunEvent.ModelReply(clock + 1_000, 1, "", null, null, 100, 20, 0, 900, repliedAtMs = clock + 1_000))
             event(RunEvent.ModelCalls(clock + 2_000, calls = 3, unreported = 0,
                 inputTokens = 300, outputTokens = 80, cachedTokens = 40, httpCalls = 3, httpUnreported = 0))
             event(RunEvent.TaskEnded(clock + 3_000, "succeeded", "晴"))
         }
         val header = ready(id).header
-        assertEquals(500_000L, header.tokenBudget)
         assertEquals("main loop and side calls together; cached input is not added again", 380L, header.tokensUsed)
 
         val legacy = run("旧记录") {
@@ -175,7 +175,7 @@ class RunTimelineViewModelTest {
         assertEquals(1, look.screenshotId)
         assertTrue(store.screen(id, 1)!!.isFile)
         assertEquals("没变化", tap.result)
-        assertEquals("出错:界面已经变了,要重新看屏幕", stale.result)
+        assertEquals("出错：界面已经变了，要重新看屏幕", stale.result)
         assertNull(launch.screenshotId)
 
         val h = ui.header
@@ -201,7 +201,7 @@ class RunTimelineViewModelTest {
     /** 这一步出错的说明按单元截到 240 个（不带省略号）:切点落在 emoji 中间时退一格,不以半个代理结尾。 */
     @Test fun anErrorMessageIsNotCutInsideAnEmoji() {
         val message = "字".repeat(239) + "🎉还有"
-        assertEquals("出错:" + "字".repeat(239), RunTimelineViewModel.failureLabel("""{"ok":false,"error":"odd_code","message":"$message"}"""))
+        assertEquals("出错：" + "字".repeat(239), RunTimelineViewModel.failureLabel("""{"ok":false,"error":"odd_code","message":"$message"}"""))
     }
 
     @Test fun rejectedLightReplyCountsAsCallButNotStep() {
@@ -284,22 +284,26 @@ class RunTimelineViewModelTest {
         assertEquals("已调用 Team notes MCP", rows[1].label)
     }
 
-    /** The internal site marker is never shown, and records written before the marker changed still parse. */
-    @Test fun siteTargetsLoseTheInternalMarkerInBothFormats() {
-        val id = run("查网页") {
-            event(RunEvent.Activity(clock, 1, "act", "web_tap", "site example.com", "changed", callId = "a1"))
-            event(RunEvent.Activity(clock, 2, "act", "web_tap", "网站 legacy.example.com", "changed", callId = "a2"))
+    /** 接管那一步的标签:真问了人才是「请你接手」;无人在场、子任务或没送达时(`outcome = unavailable`)谁都没被问到,照实说没能问。 */
+    @Test fun aTakeoverNobodyWasAskedAboutDoesNotSayAsked() {
+        val id = run("定时买票") {
+            event(RunEvent.Activity(clock, 1, "act", "hand_to_user", "付款"))
+            event(RunEvent.Takeover(clock, "pay", "unavailable", 0, null))
+            event(RunEvent.Activity(clock, 2, "act", "hand_to_user", "登录"))
+            event(RunEvent.Takeover(clock, "login", "user_finished", 30_000, 4))
+            event(RunEvent.TaskEnded(clock, "succeeded", "买好了"))
         }
-        val rows = ready(id).steps.flatMap { it.activities }
-        assertEquals(listOf("example.com", "legacy.example.com"), rows.map { it.target })
+        val ui = ready(id)
+        assertEquals(listOf(Tag("没能请你接手", TagTone.Warn)), ui.steps.single { it.step == 1 }.tags)
+        assertEquals(listOf(Tag("请你接手", TagTone.Warn)), ui.steps.single { it.step == 2 }.tags)
     }
 
     @Test fun showsVerifierAndGuardTags() {
         // Build the result from the guard's own serialization, the same way AgentLoop does
         fun withGuard(vararg v: GuardVerdict) =
             JsonObject(mapOf("ok" to JsonPrimitive(true), "guard" to JsonArray(v.map { it.toJson() }))).toString()
-        val warn = withGuard(GuardVerdict("no_progress", Severity.Warn, buildJsonObject { put("same", 3) }))
-        val stop = withGuard(GuardVerdict("repeating_action", Severity.Stop, buildJsonObject { put("code", "x"); put("n", 3) }))
+        val warn = withGuard(GuardVerdict(GuardCode.NoProgress, Severity.Warn, buildJsonObject { put("same", 3) }))
+        val stop = withGuard(GuardVerdict(GuardCode.TooManyFailures, Severity.Stop, buildJsonObject { put("code", "x"); put("n", 3) }))
         // Recognized even with a different key order
         val reordered = """{"ok":true,"guard":[{"evidence":{"a":1},"severity":"warn","code":"too_many_failures"},{"severity":"warn","code":"brand_new"}]}"""
         val id = run("发消息") {
@@ -323,14 +327,14 @@ class RunTimelineViewModelTest {
         }
         val ui = ready(id)
         assertEquals(listOf(Tag("守卫提醒:画面一直没变化", TagTone.Warn)), ui.steps[0].tags)
-        assertEquals(listOf(Tag("守卫停止:同一个操作反复做", TagTone.Bad)), ui.steps[1].tags)
+        assertEquals(listOf(Tag("守卫停止:操作连续失败", TagTone.Bad)), ui.steps[1].tags)
         assertEquals(listOf(Tag("核查没通过", TagTone.Bad)), ui.steps.single { it.step == 3 }.tags)
         val four = ui.steps.single { it.step == 4 }
         assertEquals(listOf(Tag("守卫提醒:操作连续失败", TagTone.Warn), Tag("守卫提醒", TagTone.Warn)), four.tags)
         assertEquals("出错了", ui.steps.single { it.step == 5 }.result)
         // Declines by policy do not count as errors: they carry no "error" (the UI marks a step failed based on that prefix) and state what was declined plus the reason; the tool uses its UI name
         val declined = ui.steps.single { it.step == 6 }
-        assertEquals("不是你亲口说的,没有写入", declined.result)
+        assertEquals("不是你亲口说的，没有写入", declined.result)
         assertEquals("写入记忆", declined.tool)
         // Same error code, but a result that does not declare itself as counting toward failure (skill save) still counts as an error
         assertEquals("出错了", ui.steps.single { it.step == 7 }.result)

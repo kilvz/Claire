@@ -12,7 +12,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.webkit.MimeTypeMap
+import com.wangzan101.mika.media.Mimes
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.widget.Toast
@@ -66,6 +66,7 @@ import com.wangzan101.mika.browser.RecentPages
 import com.wangzan101.mika.browser.SiteLooks
 import com.wangzan101.mika.browser.StartPageModel
 import com.wangzan101.mika.browser.UserBrowser
+import com.wangzan101.mika.browser.AppLinkAsk
 import com.wangzan101.mika.core.cap.web.WebUrlPolicy
 import com.wangzan101.mika.core.screen.uistate.PageDialog
 import com.wangzan101.mika.ui.components.PageBackground
@@ -119,6 +120,7 @@ fun BrowserScreen(
     val filePick by browser.filePick.collectAsState()
     val pagePermission by browser.pagePermission.collectAsState()
     val geoPermission by browser.geoPermission.collectAsState()
+    val appLink by browser.appLink.collectAsState()
     val registry by browser.sites.entries.collectAsState()
     val recentPages by browser.recent.entries.collectAsState()
     val edits by browser.favorites.edits.collectAsState()
@@ -159,7 +161,7 @@ fun BrowserScreen(
     }
 
     // This browser page place: registered on entry, takes the web view over when back in the foreground (with two UI instances it is attached to
-    // the visible one), and hands it back on leaving; the page is closed only when the last place leaves (and it is not a rotation)
+    // 离开时交还;最后一处离开(不是转屏)时标签留着,只把视图摘下
     val place = remember(browser, activity) { browser.newHost(activity ?: context.applicationContext) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(browser, place, lifecycle) {
@@ -172,9 +174,7 @@ fun BrowserScreen(
         }
     }
     BackHandler(enabled = page != null || tabs.isNotEmpty()) {
-        val leave = returnOnClose && !browser.canGoBackInTab()
-        browser.systemBack()
-        if (leave) onBack()
+        if (!browser.systemBack(closeTab = returnOnClose)) onBack()
     }
     BackHandler(enabled = find.active) { browser.stopFind() }
     LaunchedEffect(notice) {
@@ -190,7 +190,8 @@ fun BrowserScreen(
             LaunchedEffect(Unit) { moreOpen = false }
             BrowserStart(
                 sites = favorites, recent = recent, face = face,
-                onBack = onBack,
+                // 和系统返回键同一个走法:起始页上的空标签先关掉再离开,标签面板里不会留下一个空白标签
+                onBack = { if (!browser.systemBack(closeTab = false)) onBack() },
                 onSubmit = { input -> browser.submit(input)?.let(toast) },
                 onOpenUrl = { url -> browser.open(url)?.let(toast) },
                 onOpenSite = { site -> browser.openFavorite(site)?.let(toast) },
@@ -347,6 +348,9 @@ fun BrowserScreen(
             onDeny = { browser.answerGeolocation(req.id, false) },
         )
     }
+    appLink?.let { ask ->
+        AppLinkDialog(ask, onOpen = { browser.answerAppLink(ask.id, true) }, onCancel = { browser.answerAppLink(ask.id, false) })
+    }
     if (menuOpen) {
         BrowserMenuSheet(
             tabsCount = tabs.size,
@@ -432,7 +436,7 @@ private fun mediaPermissionText(resources: Array<String>): String = when {
 
 /** Converts the file types given by the page into MIME types the system chooser understands; extensions are looked up in the system table, falling back to all types when absent. */
 private fun chooserMimeTypes(params: WebChromeClient.FileChooserParams): Array<String> =
-    ChooserMimeTypes.of(params.acceptTypes.toList()) { MimeTypeMap.getSingleton().getMimeTypeFromExtension(it) }.toTypedArray()
+    ChooserMimeTypes.of(params.acceptTypes.toList()) { Mimes.ofExtension(it) }.toTypedArray()
 
 @Composable
 private fun WebPermissionDialog(site: String, what: String, onAllow: () -> Unit, onDeny: () -> Unit) {
@@ -447,6 +451,18 @@ private fun WebPermissionDialog(site: String, what: String, onAllow: () -> Unit,
         },
         confirmButton = { TextButton(onClick = onAllow) { Text(tr(R.string.browser_permission_allow)) } },
         dismissButton = { TextButton(onClick = onDeny) { Text(tr(R.string.browser_permission_block)) } },
+    )
+}
+
+/** 网页想打开 App:说清是哪个 App(或去应用商店),用户点「打开」才交给系统。 */
+@Composable
+private fun AppLinkDialog(ask: AppLinkAsk, onOpen: () -> Unit, onCancel: () -> Unit) {
+    MikaDialog(
+        onDismissRequest = onCancel,
+        title = { Text(ask.appName?.let { tr(R.string.browser_app_link_ask_named, it) } ?: tr(R.string.browser_app_link_ask_any)) },
+        text = { Text(tr(if (ask.store) R.string.browser_app_link_store_body else R.string.browser_app_link_body)) },
+        confirmButton = { TextButton(onClick = onOpen) { Text(tr(R.string.browser_app_link_open)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(tr(R.string.cancel)) } },
     )
 }
 

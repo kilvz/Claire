@@ -1,5 +1,6 @@
 package com.wangzan101.mika.selfcheck
 
+import com.wangzan101.mika.core.model.digitsToAscii
 import java.util.Locale
 
 /**
@@ -14,12 +15,7 @@ internal object SelfCheckText {
      * Normalises any decimal digit variant into ASCII digits: Arabic-Indic digits (٠-٩), extended Arabic-Indic digits (۰-۹), full-width digits and so on.
      * In languages such as Arabic the text supplied by screen reading reports digits in the local form, while the page templates and other code assume ASCII digits, so without normalising they cannot be recognised.
      */
-    fun digitsToAscii(s: String): String = buildString(s.length) {
-        for (c in s) {
-            val d = Character.digit(c, 10)
-            append(if (d >= 0) ('0' + d) else c)
-        }
-    }
+    fun digitsToAscii(s: String): String = s.digitsToAscii()
 
     fun normalize(s: String): String = digitsToAscii(s).replace(SPACES, " ").trim().uppercase(Locale.ROOT).lowercase(Locale.ROOT)
 

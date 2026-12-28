@@ -1,8 +1,12 @@
 package com.wangzan101.mika.calls.briefing
 
+import com.wangzan101.mika.calls.CallMsg
+import com.wangzan101.mika.calls.CallText
+import com.wangzan101.mika.calls.CallTextError
+
 import com.wangzan101.mika.calls.CallPolicy
 import com.wangzan101.mika.calls.CallTaskBrief
-import com.wangzan101.mika.calls.VolcRealtimeEvent
+import com.wangzan101.mika.calls.RealtimeEvent
 
 /** Control is recognized only from a complete current owner turn, never model text. */
 internal object VoiceBriefingAuthorization {
@@ -11,7 +15,7 @@ internal object VoiceBriefingAuthorization {
     private val zhPattern = Regex("我说完了[，,、\\s]*你去打[。.!！]?")
     // Speech recognition often puts a period between the two clauses (I'm done. Make the call.), so like the Chinese pattern only whitespace and punctuation between them are allowed.
     private val enPattern = Regex("(?i)(?:i['’]?m|i am)?\\s*done[,.!;\\s]+(?:make the call|(?:go ahead and|you can|please) (?:call|dial))(?: now)?[.!]?")
-    fun matches(event: VolcRealtimeEvent.UserTranscript): Boolean {
+    fun matches(event: RealtimeEvent.UserTranscript): Boolean {
         if (!event.isFinal || !event.isCompleteFinal || !event.isCurrentTurn) return false
         // Ignore only ordinary whitespace and punctuation separating these two exact clauses.
         // Quotes, extra words, negation, conditional statements and quoted examples all fail closed.
@@ -28,15 +32,15 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
     val ownerTranscript: String get() = turns.joinToString("\n")
 
     /** A null return means keep listening. A snapshot can be returned at most once. */
-    fun accept(event: VolcRealtimeEvent.UserTranscript): CallTaskBrief? {
+    fun accept(event: RealtimeEvent.UserTranscript): CallTaskBrief? {
         if (terminal || !event.isFinal) return null
-        if (!event.isCompleteFinal) throw VoiceBriefingFailure("That sentence was not recognized completely; please give the briefing again")
+        if (!event.isCompleteFinal) throw VoiceBriefingFailure(CallMsg.BRIEF_NOT_FULLY_RECOGNIZED())
         // The shared provider event deliberately has no turn identity/sequence. Never reorder
         // a late correction by arrival time, or silently lose it by discarding it.
-        if (!event.isCurrentTurn) throw VoiceBriefingFailure("The order of the spoken briefing changed, so no call was placed; please give the full briefing again")
+        if (!event.isCurrentTurn) throw VoiceBriefingFailure(CallMsg.BRIEF_ORDER_CHANGED())
         if (VoiceBriefingAuthorization.matches(event)) {
             if (event.hasUnresolvedPriorTurn) {
-                throw VoiceBriefingFailure("The earlier briefing was not fully recognized, so no call was placed; please give the full briefing again")
+                throw VoiceBriefingFailure(CallMsg.BRIEF_EARLIER_INCOMPLETE())
             }
             val brief = snapshot()
             terminal = true
@@ -46,7 +50,7 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
         // instruction and cannot consume the task capacity twice.
         if (event.text.isNotBlank() && event.text.trim() != turns.lastOrNull()) turns.add(event.text.trim())
         if (ownerTranscript.length > CallTaskBrief.MAX_CONTEXT_CHARS) {
-            throw VoiceBriefingFailure("The briefing is longer than can be saved completely; please shorten it and start again. No call will be placed this time")
+            throw VoiceBriefingFailure(CallMsg.BRIEF_TOO_LONG())
         }
         return null
     }
@@ -54,7 +58,7 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
     fun cancel() { terminal = true }
 
     private fun snapshot(): CallTaskBrief {
-        if (turns.isEmpty()) return initial ?: throw VoiceBriefingFailure("I have not heard the task for this call yet; please say what needs to be done first")
+        if (turns.isEmpty()) return initial ?: throw VoiceBriefingFailure(CallMsg.BRIEF_NOTHING_HEARD())
         val original = initial?.let {
             buildString {
                 append("Existing briefing:\nGoal: ").append(it.goal)
@@ -66,7 +70,7 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
         }.orEmpty()
         val full = original + ownerTranscript
         if (full.length > CallTaskBrief.MAX_CONTEXT_CHARS) {
-            throw VoiceBriefingFailure("The briefing is longer than can be saved completely; please shorten it and start again. No call will be placed this time")
+            throw VoiceBriefingFailure(CallMsg.BRIEF_TOO_LONG())
         }
         // Keep every owner instruction verbatim, including corrections and boundaries. Model
         // clarifications never enter the task as if they were owner-confirmed facts.
@@ -99,4 +103,6 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
     }
 }
 
-internal class VoiceBriefingFailure(val safeMessage: String) : Exception(safeMessage)
+internal class VoiceBriefingFailure(val safeMessage: CallText) : Exception(safeMessage.model), CallTextError {
+    override val text: CallText get() = safeMessage
+}

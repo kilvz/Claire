@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.screen.vision
 
+import com.wangzan101.mika.core.model.ModelJson
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.screen.uistate.ScreenFamily
 import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.prompt.Feedback
@@ -51,7 +53,8 @@ private class LocateMessages(f: ScreenFamily) {
         "Wait a moment and try again, or use $dump."
     val checkSeen = "Check that seen is what you want before tapping; if it is not, do not tap it."
     val uncorroborated = "Something was marked by sight, but this vision model's boxes are not verified and nothing backed this one up " +
-        "(no on-screen label under it matching the text, and a second look did not mark the same element), so it was not used. " +
+        "(no on-screen label under it matching the text, no control in the element list where it was marked, " +
+        "and a second look did not mark the same element), so it was not used. " +
         "Use $describe to look at the screen, then tap by coordinates with a target; or pass the exact on-screen label as text."
     val visionOnly = "Marked by sight alone: this screen's element list cannot back the mark up, so it was not cross-checked. " +
         "Check that seen is what you want, tap it, then read the result's effect: if it is no_effect, the mark missed; do not tap it again, " +
@@ -81,6 +84,10 @@ private val DESCRIBE_PROMPT: String get() = Prompts.role("describe")
  * Finds an element on screen: when an exact label is given and the control tree is in sync with the frame, first look for a unique exact match in the control tree;
  * otherwise have the vision model draw a box, then check the name and confirm it with a second look at a red-framed image. The found point is registered into [registry].
  * Frames of protected pages (system screenshot protection) are never handed to the vision model.
+ *
+ * 定位准度没验证过的模型还要一份佐证,按便宜到贵取第一个拿得到的:框中心的元素名字就是要找的字、
+ * 框和树里一个能操作的控件互相咬住,都没有才再问一次看图模型。所以一次定位通常是两次看图调用,
+ * 只有树里那一点上什么都没有时才到三次。
  */
 class Locator(private val screen: ScreenPort, private val vision: VisionService, private val registry: LocateRegistry, family: ScreenFamily) {
     private val m = LocateMessages(family)
@@ -88,7 +95,8 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
 
     suspend fun locate(target: String, text: String?): LocateResult {
         val first = capture().let { it as? Shot.Ok ?: return (it as Shot.Missing).asNotFound() }
-        val elements = if (text != null) readElements() else null
+        // 没给原文时树里也查:精确匹配要原文才做,但框出来之后还要靠树里那一点上的控件作佐证(见 [visionOnce])
+        val elements = readElements()
         val second = capture().let { it as? Shot.Ok ?: return (it as Shot.Missing).asNotFound() }
         val synced = elements != null && hamming(first.hash, second.hash) <= LOCATE_SCREEN_CHANGE
 
@@ -135,12 +143,12 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
             ?: return LocateResult.NotFound("not_found", "The described element was not found on the screen. ${m.notFoundNext}")
 
         if (text != null && box.seen != null && disagree(box.seen, text)) {
-            return LocateResult.NotFound("name_mismatch", "The closest match reads \"${box.seen.take(40)}\", not \"$text\", so it was not used. ${m.notFoundNext}")
+            return LocateResult.NotFound("name_mismatch", "The closest match reads \"${box.seen.takeWhole(40)}\", not \"$text\", so it was not used. ${m.notFoundNext}")
         }
         val x = mid(box.l, box.r); val y = mid(box.t, box.b)
-        val occupant = if (text != null && synced) elementAt(elements!!, x, y) else null
-        if (occupant != null && occupant.name.isNotBlank() && disagree(occupant.name, text!!)) {
-            return LocateResult.NotFound("name_mismatch", "The spot that looked like it is labelled \"${occupant.name.take(40)}\", not \"$text\", so it was not used. ${m.notFoundNext}")
+        val occupant = if (synced) elementAt(elements!!, x, y) else null
+        if (text != null && occupant != null && occupant.name.isNotBlank() && disagree(occupant.name, text)) {
+            return LocateResult.NotFound("name_mismatch", "The spot that looked like it is labelled \"${occupant.name.takeWhole(40)}\", not \"$text\", so it was not used. ${m.notFoundNext}")
         }
 
         val boxArr = intArrayOf(box.l, box.t, box.r, box.b)
@@ -152,13 +160,15 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
         }
         if (!confirmed) return LocateResult.NotFound("not_confirmed", "Something was marked, but a second look did not confirm it is the described element. ${m.notFoundNext}")
 
-        val nameChecked = occupant != null && occupant.name.isNotBlank()
-        // For a model whose grounding is not verified, a sight-only box needs corroboration: the element at the box center is the wanted label (the name was already checked above), or a second box plus two confirmations agree and the text seen matches.
+        val nameChecked = text != null && occupant != null && occupant.name.isNotBlank()
+        // 定位准度没验证过的模型:只靠看图的框要有佐证。佐证按便宜到贵取第一个拿得到的——
+        // 框中心的元素就是要找的字(上面已核过名字);框和一个能点、能填的控件互相咬住([coincide]);都没有才再问一次看图模型。
         // When the tree is unusable, or is missing a piece and what is wanted is not in the tree, there is nothing to compare against: hand it out anyway, marked as uncorroborated, and let the effect after tapping speak
-        val visionOnly = !located.groundingVerified && !nameChecked && nothingToCheckAgainst(text)
-        if (!located.groundingVerified && !nameChecked && !visionOnly) {
+        val corroborated = nameChecked || (occupant != null && occupant.actionable && coincide(box, occupant))
+        val visionOnly = !located.groundingVerified && !corroborated && nothingToCheckAgainst(text)
+        if (!located.groundingVerified && !corroborated && !visionOnly) {
             val again = try {
-                secondLook(target, text, box, shot.png, locatePrompt, confirmPrompt)
+                secondLook(target, text, box, shot.png, locatePrompt)
             } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 return LocateResult.NotFound("vision_unavailable", "Locating by sight failed this time. ${m.notFoundNext}")
             }
@@ -184,19 +194,27 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
     }
 
     /**
-     * Boxes the same image again: only if each box contains the other's center, the text seen agrees (both must have some), and the second box also passes a red-framed second-look confirmation does it count as corroboration.
+     * 同一张图再框一次:两次的框互相包住对方的中心、看到的字一致(都要有),才算佐证。
+     * 第一个框已经画红框复看确认过,第二个框又和它互相咬住,再复看一次问的是同一个东西,不再问。
      */
-    private suspend fun secondLook(target: String, text: String?, first: Box, png: ByteArray, locatePrompt: String, confirmPrompt: String): Boolean {
+    private suspend fun secondLook(target: String, text: String?, first: Box, png: ByteArray, locatePrompt: String): Boolean {
         val box = parseBox(vision.ask(locatePrompt, if (text != null) "$target (label: \"$text\")" else target, listOf(png))) ?: return false
         val seenA = first.seen ?: return false
         val seenB = box.seen ?: return false
         if (disagree(seenA, seenB) || (text != null && disagree(seenB, text))) return false
-        if (!contains(first, mid(box.l, box.r), mid(box.t, box.b)) || !contains(box, mid(first.l, first.r), mid(first.t, first.b))) return false
-        val framed = vision.ops.drawFrame(png, intArrayOf(box.l, box.t, box.r, box.b))
-        return YES.containsMatchIn(vision.ask(confirmPrompt.replace("{target}", target), "Yes or no?", listOf(framed)).trim())
+        return contains(first, mid(box.l, box.r), mid(box.t, box.b)) && contains(box, mid(first.l, first.r), mid(first.t, first.b))
     }
 
     private fun contains(b: Box, x: Int, y: Int) = x in b.l..b.r && y in b.t..b.b
+
+    /**
+     * 框和控件互相咬住:框中心在这个控件里([elementAt] 已保证),控件中心也在框里。
+     * 判两个框是不是同一个东西用的是同一条标准,只是对照物换成控件树里的实体元素——它不是看图模型说的,更算得上佐证。
+     */
+    private fun coincide(b: Box, e: UiElement) = contains(b, mid(e.bounds[0], e.bounds[2]), mid(e.bounds[1], e.bounds[3]))
+
+    /** 能点、能填、能按住的才算控件;纯文字块落在框里不算佐证。 */
+    private val UiElement.actionable: Boolean get() = clickable || editable || longClickable
 
     /** Hands the current screenshot and "what I want to do now" to the vision model and returns its description as-is. Throws [ScreenUnavailable] when no frame can be obtained, ModelError when the model fails. */
     suspend fun describe(task: String): String {
@@ -271,7 +289,7 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
     }.minByOrNull(::area)
 
     private fun parseBox(reply: String): Box? {
-        val t = reply.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+        val t = ModelJson.unfenced(reply)
         if (t == "null") return null
         if (Regex("bbox_2d").findAll(t).count() > 1 || FOUR_NUMBERS.findAll(t).count() > 1) return null
         val m = BBOX_2D.find(t) ?: BARE_BOX.find(t) ?: return null
@@ -280,7 +298,7 @@ class Locator(private val screen: ScreenPort, private val vision: VisionService,
         // A fractional 0–1 box is a different coordinate convention, so converting it is unreliable
         if (maxOf(x1, y1, x2, y2) <= 1) return null
         fun scale(v: Double) = (v * 999 / 1000).roundToInt()
-        val seen = SEEN.find(t)?.groupValues?.get(1)?.let(::unescape)?.trim()?.take(MAX_SEEN)?.ifEmpty { null }
+        val seen = SEEN.find(t)?.groupValues?.get(1)?.let(::unescape)?.trim()?.takeWhole(MAX_SEEN)?.ifEmpty { null }
         return Box(scale(x1), scale(y1), scale(x2), scale(y2), seen)
     }
 

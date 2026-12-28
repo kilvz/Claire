@@ -72,8 +72,12 @@ interface SandboxPort {
     /** Normalized sandbox path → (host root directory, path relative to that root), handed to [files]; skill directories are read-only, out-of-bounds is null. Creates the workspace directory if it does not exist. */
     fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>?
 
-    /** Saves to "Downloads/Claire" on the phone and returns "Download/Claire/<name>". */
-    suspend fun share(file: File, name: String): String
+    /**
+     * 把文件交给用户:默认放进这段对话(文件卡片,在 Mika 里打开),返回文件名;
+     * [download] 为真(用户要存到手机)时存到「下载/Mika」,返回 "Download/Mika/<名字>"。
+     * 没有对话可放(比如终端里)时也存到「下载/Mika」。
+     */
+    suspend fun share(file: File, name: String, download: Boolean = false): String
 
     fun freeBytes(): Long
     fun workspaceBytes(workspace: String): Long

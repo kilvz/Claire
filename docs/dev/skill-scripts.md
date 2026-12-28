@@ -17,7 +17,7 @@ They are saved as they are, without a self-written list. Mika generates one for 
 
 - The interpreter is by extension. If there is no extension, look at shebang (python, node, bash, sh), and write it in `interpreter` of the list item.
 - Scan dependencies from the script: Python's import (remove the modules that come with the standard library and skills, replace common import names with pip names, such as `PIL` → `pillow`), `requirements.txt`, `package.json` dependencies, JS's `require` / `import`, and the commands mentioned in the text (such as `markitdown`, `bash`). Written as `apk:<package>`, `py:<pip name>=<import name>`, `npm:<package>`.
-- When running any script of this skill for the first time, add: `apk add`. If Alpine has one corresponding to `py3-<name>`, use it first, and the rest `pip install --break-system-packages`; npm package is in `/opt/mika/node_modules`, which can be found in the skill directory. The installed files are recorded in the process and will not be installed during this run. If they cannot be installed, they will say that something is missing. Installing things requires an Internet connection, which has nothing to do with "allowing scripts to connect to the Internet".
+- 头一次跑这份技能的任一脚本时补装:`apk add`,Alpine 有对应 `py3-<名>` 的优先用它,其余 `pip install --break-system-packages`;npm 包装在 `/opt/mika/node_modules`,技能目录往上找得到。装好的记在进程里,这次运行内不再装;装不上就说缺了什么。装东西要联网,和别的命令一样受「允许脚本联网」管(默认打开);关着时装不上,会提示去打开。
 
 
 There is currently one script in the repository:
@@ -42,7 +42,7 @@ Each directory with scripts has a `scripts/manifest.json`, an array with one ent
 - `runnable`: whether it can run in the sandbox. A script with `false` only serves to say what is missing, and `run_bundled_script` refuses it.
 - `reason`: optional, the reason given when `runnable` is `false`.
 - `needs`: dependency list. `apk:<package>` means this Alpine package is required (must be in `SANDBOX_PACKAGES`); `net` means network access is required.
-- `network`: whether network access is needed. When it is `true` and "Allow scripts to use the network" under Settings → Advanced is off (off by default), `run_bundled_script` refuses to run and prompts you to turn it on.
+- `network`:是否需要联网。为 `true` 而用户在设置 → 高级 → 运行环境里关了「允许脚本联网」(默认打开)时,`run_bundled_script` 会拒绝运行并提示去打开。
 
 Parsing and the "can it run right now" judgment are in `core/.../knowledge/ScriptManifest.kt`; whether the manifest, the scripts mentioned in the docs and the script files all line up is checked by `BundledScriptsManifestTest`.
 

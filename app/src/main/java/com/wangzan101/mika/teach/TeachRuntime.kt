@@ -1,6 +1,7 @@
 package com.wangzan101.mika.teach
 
 import android.content.Context
+import android.view.Display
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.core.assembly.knownToolNames
@@ -25,6 +26,7 @@ import com.wangzan101.mika.core.learn.teach.TeachTrace
 import com.wangzan101.mika.core.learn.teach.TeachWatch
 import com.wangzan101.mika.core.learn.teach.teachGoalAccepted
 import com.wangzan101.mika.core.tool.Verb
+import com.wangzan101.mika.core.workspace.runCatchingLogged
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.modelFor
 import com.wangzan101.mika.task.TaskCenterState
@@ -78,6 +80,12 @@ class TeachRuntime(
     val ui: StateFlow<TeachUi> = _ui.asStateFlow()
 
     init {
+        ScreenAccessibility.addEventListener { service, event ->
+            if (wantsEvents()) {
+                val displayId = service.displayOf(event)
+                if (displayId != Display.INVALID_DISPLAY) TeachEvents.capture(event, displayId)?.let(::offer)
+            }
+        }
         scope.launch {
             ScreenAccessibility.instance.collect { connected ->
                 if (connected == null) interrupt()
@@ -386,7 +394,7 @@ class TeachRuntime(
             if (cur?.id != snapshot.id || cur.phase != TeachPhase.Drafting) return
             session = cur.copy(phase = TeachPhase.Reviewing, updatedAt = System.currentTimeMillis())
             // Even if saving to disk fails, still show the "no draft could be written, you can start over" page; don't throw again and take the process down with it
-            runCatching { files.save(session!!) }
+            runCatchingLogged("teach session write") { files.save(session!!) }
             publish(notice)
         }
     }

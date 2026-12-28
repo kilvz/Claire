@@ -3,8 +3,9 @@ package com.wangzan101.mika.calls
 import android.content.Context
 import android.util.Base64
 import com.wangzan101.mika.core.workspace.AtomicFiles
+import com.wangzan101.mika.core.workspace.runCatchingLogged
 import java.io.File
-import com.wangzan101.mika.settings.KeystoreKeyCipher
+import com.wangzan101.mika.backup.PlainData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +18,12 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 @Serializable
-data class CallTranscriptLine(val role: String, val text: String) {
+data class CallTranscriptLine(
+    val role: String,
+    val text: String,
+    /** 这句记下的时刻(墙钟毫秒);旧记录没有这一项,是 0,不显示时间。 */
+    val atMs: Long = 0L,
+) {
     override fun toString(): String = "CallTranscriptLine(role=$role)"
 
     companion object {
@@ -26,7 +32,7 @@ data class CallTranscriptLine(val role: String, val text: String) {
     }
 }
 
-/** Structured post-call information is stored with the encrypted call record. */
+/** Structured post-call information is stored with the call record. */
 @Serializable
 data class CallSummary(
     val purpose: String? = null,
@@ -62,7 +68,12 @@ data class CallRecord(
     val summaryStatus: SummaryStatus = SummaryStatus.NOT_REQUESTED,
     /** The call audio was cut off midway (bridging failed), see [CallAudioConflicts.oneWay].*/
     val audioFailed: Boolean = false,
+    /** 结局的码和参数,界面按它取当前语言;旧记录没有,只有中文 [result]。 */
+    val resultText: CallText? = null,
 ) {
+    /** 给用户看的结局:新记录按码取当前语言,旧记录认得的中文换成码,其余原样。 */
+    fun resultDisplay(): String = (resultText ?: CallText.legacy(result)).display()
+
     override fun toString(): String = "CallRecord(direction=$direction, result=$result)"
 }
 
@@ -200,7 +211,7 @@ internal class CallHistory(private val storage: Storage, internal val recordings
         }
 
     private fun persist(records: List<CallRecord>): Result {
-        val saved = runCatching { storage.write(records) }.getOrDefault(false)
+        val saved = runCatchingLogged("call history write") { storage.write(records) }.getOrDefault(false)
         failed.value = !saved
         if (!saved) return Result.WRITE_FAILED
         mutable.value = records
@@ -222,7 +233,7 @@ internal class CallHistory(private val storage: Storage, internal val recordings
 
     private class EncryptedStorage(context: Context) : Storage {
         private val prefs = context.getSharedPreferences("mika_call_history", Context.MODE_PRIVATE)
-        private val cipher = KeystoreKeyCipher("mika-call-history")
+        private val cipher = PlainData.codec("mika-call-history")
         private val file = File(context.filesDir, "call-history-v2.enc")
 
         override fun read(): List<CallRecord> {
@@ -261,10 +272,10 @@ internal class CallHistory(private val storage: Storage, internal val recordings
     companion object {
         const val MAX_DRAFT_LENGTH = 600
         const val MAX_CALLS = 50
-        // Preserve substantially longer calls; history now uses a bounded encrypted file.
+        // Preserve substantially longer calls; history now uses a bounded plain file (see PlainData).
         const val MAX_LINES = 128
         const val MAX_LINE_LENGTH = 600
-        // This encrypted file is bounded independently from the small legacy SharedPreferences record.
+        // This file is bounded independently from the small legacy SharedPreferences record.
         private const val MAX_ENCODED_BYTES = 24_000_000L
         private const val MAX_LEGACY_ENCODED_CHARS = 5_000_000
         private const val KEY = "encrypted_calls_v1"

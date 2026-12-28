@@ -1,51 +1,14 @@
 package com.wangzan101.mika.chat.ui
 
-import com.wangzan101.mika.R
-import com.wangzan101.mika.i18n.tr
-import com.wangzan101.mika.i18n.trPlural
-import com.wangzan101.mika.core.run.record.RunEvent
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-
 /**
- * The answer and evidence text on result cards comes only from here. New answers carry no evidence section (code finds the source from the evidence ledger, see [evidenceSource]);
+ * 结果卡片上的回答和依据文字,只从这里取。新的回答不带依据段(来源由代码从证据账本里找,见 [SourceScreen]);
  * in old run records and conversation files the model's own trailing "Evidence:" section is still split out as before. When [evidence] is given it is used directly.
  */
 fun answerParts(answer: String, evidence: String? = null): Pair<String, String?> =
     evidence?.trim()?.takeIf { it.isNotEmpty() }?.let { answer.trim() to it } ?: splitEvidence(answer)
 
-/**
- * Source of the answer: the app or website it is in ([place], null when unknown), the related screenshot ids, and a per-item description ([items], "step 3 · 12306 · train search").
- * Taken from the run record: when there is a source recorded by code (a sources event) it is used; old records use the step where screenshots were last saved.
- */
-data class EvidenceSource(val place: String?, val screenshots: List<Int>, val items: List<String> = emptyList())
-
-/** See [EvidenceSource]; [appLabel] turns package names into app names, and websites and URLs show their domain. */
-fun evidenceSource(events: List<RunEvent>, appLabel: (String) -> String = { it }): EvidenceSource {
-    events.filterIsInstance<RunEvent.Sources>().lastOrNull()?.items?.takeIf { it.isNotEmpty() }?.let { list ->
-        fun where(p: String?) = p?.let { placeLabel(it, appLabel) }
-        val items = list.map { s -> listOfNotNull(tr(R.string.step_number, s.step), where(s.place), s.title).joinToString(" · ") }
-        return EvidenceSource(list.asReversed().firstNotNullOfOrNull { where(it.place) }, list.flatMap { it.mediaIds }.distinct(), items)
-    }
-    val shots = events.filterIsInstance<RunEvent.Media>()
-    val lastStep = shots.maxOfOrNull { it.step } ?: return EvidenceSource(null, emptyList())
-    val final = shots.filter { it.step == lastStep }
-    val place = shots.lastOrNull { it.place != null }?.place?.let { if (RunEvent.isSitePlace(it)) RunEvent.siteName(it) else appLabel(it) }
-    return EvidenceSource(place, final.map { it.mediaId }.distinct())
-}
-
-/** The place in a source: site targets show their domain, package names become app names, and anything else (commands, files) stays as is. */
-private fun placeLabel(place: String, appLabel: (String) -> String): String = when {
-    RunEvent.isSitePlace(place) -> RunEvent.siteName(place)
-    place.startsWith("http://") || place.startsWith("https://") -> runCatching { java.net.URI(place).host }.getOrNull() ?: place
-    com.wangzan101.mika.core.tool.PACKAGE_NAME_RE.matches(place) -> appLabel(place)
-    else -> place
-}
-
-/** The "source" line: "Source · 12306 · 2 screenshots"; a part is omitted when there is no place or no screenshot. */
-fun sourceLabel(source: EvidenceSource?): String = listOfNotNull(
-    tr(R.string.source_label), source?.place, source?.screenshots?.size?.takeIf { it > 0 }?.let { trPlural(R.plurals.screenshots, it) },
-).joinToString(" · ")
+/** 运行记录里网页那一屏的「地方」写成「网站 <域名>」。 */
+internal const val SITE_PREFIX = "网站 "
 
 /**
  * Splits an answer into "conclusion" and "evidence". In old run records and conversation files the answer's last section starts with "Evidence:";

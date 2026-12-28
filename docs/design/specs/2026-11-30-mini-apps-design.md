@@ -69,8 +69,8 @@ Anti-target (technically, being able to run is considered a failure)
 - **Untrusted Content**: Foreign text is included in `<untrusted>` (`core/screen/observation/Untrusted.kt`).
 - **Web page**: `app/ui/terminal/TerminalWebView.kt` has used `WebViewAssetLoader` to map built-in resources to https addresses; `androidx.webkit` is already in the dependency.
 - **Plug-in** (`app/plugin/`): zip installation, `PluginInstaller` verification, `PluginDisclosure` pre-installation display; list `PluginManifest` reserves `pages` but refuses to install.
-- **Skills Market** (`app/skills/ui/SkillMarketScreen.kt`, `app/skills/SkillImportFlow.kt`): When writing this article, it is the index.json + hash verification of the public GitHub repository; main later merged it into "Import Skills", and now it is a remembered source (GitHub repository, directory link or zip link), and reading, selecting, previewing, and adding all follow the same import process. The small application directory (`MiniAppMarket`) is still implemented by itself based on index.json + hash verification.
-- **PC side** (`core/mcp/McpTaskTools.kt`): The tool list of the MCP server has been divided into blocks according to `McpDeviceTools` and `McpCallTools`.
+- **技能市场**（`app/skills/SkillImportFlow.kt`）：写本稿时是公开 GitHub 仓库的 index.json + 哈希校验；main 后来把它并进「导入技能」，之后去掉了单独的市场页，仓库、目录链接或 zip 链接直接粘进「导入技能」，读取、挑选、预览、加入都走同一条流程。小应用目录（`MiniAppMarket`）仍按 index.json + 哈希校验自己实现。
+- **电脑端**（当时 MCP 服务端的任务工具表；后来 MCP 只留三件对话工具 `McpDeskTools`，这些工具只在 HTTP 接口上）：MCP 服务端的工具表，已按 `DeviceTools`、`CallTools`(现在在 core/remote)分块挂。
 - **Sandbox** (`core/cap/sandbox/SandboxPort.kt`): `run(workspace, argv, cwd, timeoutMs, onProgress)`, only available on arm64.
 - **Backup** (`app/backup/BackupEngine.kt`): Traverse `files/` and zip.
 - **SQLite**: The system SQLite (`app/task/RemoteTaskReceipts.kt`) is used directly in the App without citing Room. The core module is pure JVM, and Android SQLite cannot be used for single testing.

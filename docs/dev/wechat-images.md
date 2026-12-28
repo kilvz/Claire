@@ -10,13 +10,13 @@ The host `StoredWechatImages` stages the images one by one and, after Android de
 
 After the whole batch imports successfully, first write atomically to the WeChat pending ledger, then hand it to the task, and finally advance the cursor. Replaying pending items uses the original workspace paths and does not download again; the message is acknowledged only after the task is persistently registered. A download or import failure writes a separate failure notification, and the message does not degrade into a text task missing its images. Old imports during pause, rebinding or stop are rolled back for the files in that batch.
 
-Claire's local resource limits: at most 8 images per message and at most 10 MiB per downloaded image; these are client limits, not limits of the WeChat server. Inbound images must be decodable by Android, with at most 64 MiPixels of original pixels and bounded sampling during decode; images handed to the task are at most 5 MiB with a longest edge of 4096 pixels. Plain PNG/JPEG/WebP keeps its original bytes when no adjustment is needed; GIF is imported as a static image. WeChat media references and keys are not written into the task prompt, and CDN requests carry no Bot authentication.
+Mika 的本地资源限额：每条消息最多 10 张图片，每张下载图片最多 10 MiB（附件大小上限更小时按它，规则见 `ChannelImagePolicy`，四个渠道共用）；这是客户端限额，不是微信服务端的限制。入站图片需可由 Android 解码，原始像素最多 64 MiPixels，解码时有界采样；交给任务的图片最多 5 MiB、最长边 4096 像素。普通 PNG/JPEG/WebP 在无需调整时保留原字节；GIF 作为静态图片导入。微信媒体引用和密钥不写入任务提示词，CDN 请求不带 Bot 鉴权。
 
 ## Replying
 
-Screenshots the user asks to be sent back can be saved as PNG files in the workspace using the `savePath` of `phone_screenshot` / `web_screenshot`, and then exported by calling the existing `share_file`. A main model without vision can also save screenshots; screenshot protection and screen access gating are the same as for the original tools.
+用户要求回传的截图可用 `phone_screenshot` / `web_screenshot` 的 `savePath` 保存为工作区内的 PNG，再调用 `share_file` 交给用户。无视觉能力的主模型也可保存截图；截图保护和屏幕访问门禁与原工具一致。
 
-`TaskService` picks images from the real `SharedFile` export records of this run and does not parse arbitrary file paths out of the final answer. `ResultDelivery` first persists the text and a separate delivery record for each image, then sends them item by item. `WechatChannel` only reads MediaStore export URIs, verifies the size and existing SHA-256, then calls `getuploadurl`, uploads the encrypted images, revalidates the binding state, and sends `image_item` through `sendmessage`.
+`TaskService` 从本次运行真实的 `SharedFile` 导出记录中挑选图片，不解析最终回答中的任意文件路径。`ResultDelivery` 先持久化文字和每张图片的独立送达记录，再逐项发送。`WechatChannel` 只读取 MediaStore 导出 URI 或放在对话里的文件地址(`attachfiles` 提供方的 `/kept/` 下)，核对大小和已有 SHA-256，随后调用 `getuploadurl`、上传加密图片、重新验证绑定状态，并通过 `sendmessage` 发送 `image_item`。
 
 A failed upload is recorded as Failed; when the image message has already been sent but the response is uncertain, it is recorded as Uncertain. Recovery sends only Pending items and does not resend Delivered or Uncertain items; a failure or uncertainty on any image never marks the whole batch result as fully delivered. Each image itself is at most 10 MiB; valid image formats are checked by content signature.
 

@@ -8,6 +8,7 @@ import android.os.Process
 import android.provider.Settings
 import android.telecom.TelecomManager
 import com.wangzan101.mika.shell.IMikaShell
+import com.wangzan101.mika.shell.shellCall
 
 /** Manages Claire's own Telecom registration and ongoing-call permission. */
 internal class CallTelecomAccess(private val context: Context) {
@@ -41,15 +42,15 @@ internal class CallTelecomAccess(private val context: Context) {
     private fun packageManagePermission(): Boolean =
         context.checkSelfPermission(Manifest.permission.MANAGE_ONGOING_CALLS) == PackageManager.PERMISSION_GRANTED
 
-    fun prepare(shell: IMikaShell): String? {
-        if (!supported) return "Phone companion mode requires Android 12 or later, the primary user, and carrier calling support"
-        if (!hasPhonePermissions()) return "Allow phone permissions in Claire's system permissions"
-        val original = readOp(shell) ?: return "Could not read back the phone permission state"
+    fun prepare(shell: IMikaShell): CallText? {
+        if (!supported) return CallMsg.COMPANION_UNSUPPORTED()
+        if (!hasPhonePermissions()) return CallMsg.ALLOW_PHONE_PERMISSION_SYSTEM()
+        val original = readOp(shell) ?: return CallMsg.CANNOT_READ_PERMISSION()
         val systemDialer = runCatching { telecom?.defaultDialerPackage }.getOrNull()
-            ?: return "Could not read back the system default dialer"
+            ?: return CallMsg.CANNOT_READ_DIALER()
         val restoreOp = journal.getString(PREVIOUS_OP, null)
         if (original != "allow") {
-            if (!journal.edit().putString(PREVIOUS_OP, original).commit()) return "Could not save the phone permission restore information"
+            if (!journal.edit().putString(PREVIOUS_OP, original).commit()) return CallMsg.CANNOT_SAVE_PERMISSION_RESTORE()
             val change = command(shell, "cmd appops set --user $user $pkg MANAGE_ONGOING_CALLS allow")
             val readBack = if (change == CallTelecomCommandOutcome.OK) readOp(shell) else null
             val failure = if (original == "default" && readBack == "default") {
@@ -62,40 +63,40 @@ internal class CallTelecomAccess(private val context: Context) {
                 return failure
             }
         } else if (!managePermission()) {
-            return "This system does not allow Claire to manage carrier calls"
+            return CallMsg.SYSTEM_DISALLOWS_MANAGE()
         }
         // No public API lists this test override. Reuse external setup when the allow was
         // already granted independently; only remove a registration made by this runtime.
         if (original != "allow" || restoreOp != null || journal.getBoolean(COMPANION, false)) {
             if (!journal.edit().putBoolean(COMPANION, true).commit()) {
                 rollback(shell)
-                return "Could not save the phone companion restore information"
+                return CallMsg.CANNOT_SAVE_COMPANION_RESTORE()
             }
             if (command(shell, "cmd telecom add-or-remove-call-companion-app $pkg 1") != CallTelecomCommandOutcome.OK) {
                 rollback(shell)
-                return "This system did not accept the phone companion registration"
+                return CallMsg.COMPANION_REJECTED()
             }
         }
         if (runCatching { telecom?.defaultDialerPackage }.getOrNull() != systemDialer) {
             rollback(shell)
-            return "The system default dialer changed; setup stopped"
+            return CallMsg.DIALER_CHANGED()
         }
         if (!journal.edit().putString(PREPARED, boot).commit()) {
             rollback(shell)
-            return "Could not save the phone companion configuration"
+            return CallMsg.CANNOT_SAVE_COMPANION()
         }
         currentBootPrepared = true
         return null
     }
 
-    private fun prepareDefaultPermission(shell: IMikaShell): String? {
+    private fun prepareDefaultPermission(shell: IMikaShell): CallText? {
         // In default mode Android can use the package's grant. Some builds keep the app-op
         // at default after appops set while accepting the grant through Package Manager.
         if (!packageManagePermission()) {
-            if (!journal.edit().putBoolean(OWNS_PACKAGE_PERMISSION, true).commit()) return "Could not save the phone permission restore information"
+            if (!journal.edit().putBoolean(OWNS_PACKAGE_PERMISSION, true).commit()) return CallMsg.CANNOT_SAVE_PERMISSION_RESTORE()
             if (command(shell, "pm grant --user $user $pkg ${Manifest.permission.MANAGE_ONGOING_CALLS}") !=
                 CallTelecomCommandOutcome.OK
-            ) return "The system did not accept the direct grant of the call-management permission"
+            ) return CallMsg.DIRECT_GRANT_REJECTED()
         }
         return CallTelecomCommandOutcome.OK.verificationFailure("default", managePermission())
     }
@@ -134,12 +135,12 @@ internal class CallTelecomAccess(private val context: Context) {
     }
 
     private fun readOp(shell: IMikaShell): String? =
-        runCatching { shell.runCommand("cmd appops get --user $user $pkg MANAGE_ONGOING_CALLS") }
-            .getOrNull()?.takeIf { it.getInt("exitCode", -1) == 0 }?.getString("output")
+        shellCall("runCommand", null) { shell.runCommand("cmd appops get --user $user $pkg MANAGE_ONGOING_CALLS") }
+            ?.takeIf { it.getInt("exitCode", -1) == 0 }?.getString("output")
             ?.let(CallPolicy::previousAppOpMode)
 
     private fun command(shell: IMikaShell, command: String): CallTelecomCommandOutcome {
-        val result = runCatching { shell.runCommand(command) }.getOrNull() ?: return CallTelecomCommandOutcome.FAILED
+        val result = shellCall("runCommand", null) { shell.runCommand(command) } ?: return CallTelecomCommandOutcome.FAILED
         return CallTelecomCommandOutcome.classify(result.getInt("exitCode", -1), result.getString("output").orEmpty())
     }
 
@@ -157,20 +158,20 @@ internal enum class CallTelecomCommandOutcome {
     FAILED,
     SHELL_APP_OPS_DENIED;
 
-    val appOpsFailureMessage: String
+    val appOpsFailureMessage: CallText
         get() = when (this) {
-            SHELL_APP_OPS_DENIED -> "The system blocks ADB from changing the call-management permission (MANAGE_APP_OPS_MODES is missing), so phone companion mode cannot be enabled"
-            else -> "The system did not grant the call-management permission"
+            SHELL_APP_OPS_DENIED -> CallMsg.ADB_APPOPS_DENIED()
+            else -> CallMsg.MANAGE_NOT_GRANTED()
         }
 
     /** Report the verified post-command state, never raw shell output or a guessed permission. */
-    fun verificationFailure(readBack: String?, telecomGranted: Boolean): String? = when {
+    fun verificationFailure(readBack: String?, telecomGranted: Boolean): CallText? = when {
         this != OK -> appOpsFailureMessage
         readBack == "default" && telecomGranted -> null
         readBack in setOf("default", "ignore", "deny", "errored", "foreground") ->
-            "A grant was attempted, but the system still reads back the call-management permission as $readBack, so phone companion mode cannot be enabled"
-        readBack != "allow" -> "The grant command ran, but the call-management permission state could not be read back; try again"
-        !telecomGranted -> "The call-management permission reads back as allow, but the system call service is still not authorized, so phone companion mode cannot be enabled"
+            CallMsg.READBACK_MISMATCH(readBack.orEmpty())
+        readBack != "allow" -> CallMsg.READBACK_FAILED()
+        !telecomGranted -> CallMsg.TELECOM_NOT_GRANTED()
         else -> null
     }
 

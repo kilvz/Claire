@@ -10,36 +10,50 @@ import com.wangzan101.mika.i18n.trPlural
 
 /** Texts the conversation page derives from state; it touches no UI and is unit-tested directly. */
 object ChatCopy {
-    /** Greeting for an empty conversation, by time of day. */
-    fun greeting(hour: Int): String = when (hour) {
-        in 5..10 -> tr(R.string.chat_greeting_morning)
-        in 11..12 -> tr(R.string.chat_greeting_noon)
-        in 13..17 -> tr(R.string.chat_greeting_afternoon)
-        in 18..22 -> tr(R.string.chat_greeting_evening)
-        else -> tr(R.string.chat_greeting_night)
+    /** Which wording of a greeting this app launch shows, when a language gives several. */
+    private val turn = (System.currentTimeMillis() % 9973).toInt()
+
+    /** 空对话的问候,按时段。译文可以用 `|` 分隔几种说法,每次启动只显示其中一种;见 [greetingVariant]。 */
+    fun greeting(hour: Int, turn: Int = this.turn): String = greetingVariant(
+        when (hour) {
+            in 5..10 -> tr(R.string.chat_greeting_morning)
+            in 11..12 -> tr(R.string.chat_greeting_noon)
+            in 13..17 -> tr(R.string.chat_greeting_afternoon)
+            in 18..22 -> tr(R.string.chat_greeting_evening)
+            else -> tr(R.string.chat_greeting_night)
+        },
+        turn,
+    )
+
+    /** Picks one non-blank `|`-separated greeting wording; keeps the text unchanged when there is only one. */
+    internal fun greetingVariant(text: String, turn: Int): String {
+        val variants = text.split('|').filter { it.isNotBlank() }
+        return when {
+            variants.isEmpty() -> text
+            variants.size == 1 -> variants.single()
+            else -> variants[Math.floorMod(turn, variants.size)]
+        }
     }
 
     val EMPTY_PROMPT get() = tr(R.string.chat_empty_prompt)
-    /** A value statement for the empty conversation: explains what Claire can do. */
-    val EMPTY_VALUE get() = tr(R.string.chat_empty_value)
 
-    /** The kind of built-in example, which decides which app icon appears on the card. */
+    /** 内置示例的类型,决定示例前面用哪个图标。 */
     enum class ExampleKind { Web, Follow, GroupChat, Share, Alarm, Schedule }
-    data class Example(val kind: ExampleKind, val title: String, val prompt: String, val blurb: String? = null)
+    data class Example(val kind: ExampleKind, val title: String, val prompt: String)
 
     /** Whether the UI is Chinese. Chinese UI promo cards use Chinese apps (Xiaohongshu, WeChat), other languages use international ones. */
     private fun chineseUi(): Boolean = uiLocale().language == "zh"
 
     /**
-     * Promo cards at the top of the empty chat, hardcoded here, selected by the current UI language each time; tapping one fills in text in that language too.
+     * 空对话问候下面排最前的推广,写死在这里,每次按当前界面语言取,点了填进去的也是当前语言。
      * Chinese: GitHub star, follow on Xiaohongshu, WeChat group summary; other languages: GitHub star, follow on X, share Claire with a friend.
      * Tasks the user added themselves are not here; they live in the composer's plus panel.
      */
     val promos get() = listOf(
-        Example(ExampleKind.Web, tr(R.string.chat_example_github_star_title), tr(R.string.chat_example_github_star), tr(R.string.chat_example_github_star_blurb)),
-        Example(ExampleKind.Follow, tr(R.string.chat_example_follow_title), tr(R.string.chat_example_follow), tr(R.string.chat_example_follow_blurb)),
-        if (chineseUi()) Example(ExampleKind.GroupChat, tr(R.string.chat_example_group_summary_title), tr(R.string.chat_example_group_summary), tr(R.string.chat_example_group_summary_blurb))
-        else Example(ExampleKind.Share, tr(R.string.chat_example_share_title), tr(R.string.chat_example_share), tr(R.string.chat_example_share_blurb)),
+        Example(ExampleKind.Web, tr(R.string.chat_example_github_star_title), tr(R.string.chat_example_github_star)),
+        Example(ExampleKind.Follow, tr(R.string.chat_example_follow_title), tr(R.string.chat_example_follow)),
+        if (chineseUi()) Example(ExampleKind.GroupChat, tr(R.string.chat_example_group_summary_title), tr(R.string.chat_example_group_summary))
+        else Example(ExampleKind.Share, tr(R.string.chat_example_share_title), tr(R.string.chat_example_share)),
     )
 
     /**
@@ -104,8 +118,6 @@ object ChatCopy {
 
     enum class Tone { Accent, Warn, Ok }
 
-    /** Top bar subtitle: this conversation keeps a page running in the background (when no task is running). */
-    val KEPT_PAGE: String get() = tr(R.string.kept_chat_sub)
 
     /** Top bar subtitle: what it is doing (accent color) or waiting for you (orange); null when no task is running. [place] is the app or website being operated. */
     fun subtitle(ex: Exchange?, place: String?): Pair<String, Tone>? = when (ex?.status) {
@@ -118,15 +130,6 @@ object ChatCopy {
         else -> null
     }
 
-    /** The progress line: the current progress while running, and "Paused" when it has stopped to wait for you. */
-    fun progressLine(ex: Exchange): String =
-        if (paused(ex.status)) tr(R.string.chat_paused) else liveLine(ex) ?: tr(R.string.chat_working)
-
-    /** The task has stopped and waits for you (needs you to act, answer, approve, unlock or tap continue). */
-    fun paused(status: ExchangeStatus): Boolean =
-        status is ExchangeStatus.NeedsTakeover || status is ExchangeStatus.NeedsInput ||
-            status is ExchangeStatus.NeedsConfirmation || status is ExchangeStatus.Paused || status == ExchangeStatus.WaitingUnlock
-
     /** Elapsed time on the right of the progress line: "0:24", "12:05", "1:02:03". */
     fun clock(ms: Long): String {
         val s = (ms / 1000).coerceAtLeast(0)
@@ -135,14 +138,6 @@ object ChatCopy {
         val sec = s % 60
         return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
     }
-
-    /** While running, only the most recent steps are listed; earlier ones collapse into a single line "n earlier steps" that expands to show all. */
-    const val VISIBLE_STEPS = 5
-
-    fun earlierSteps(n: Int) = trPlural(R.plurals.chat_earlier_steps, n)
-
-    /** The small line below the steps while operating the phone in the background. */
-    val BACKGROUND_NOTE get() = tr(R.string.chat_background_note)
 
     /**
      * The outcome of one action (the effect code in the record → a sentence for people to read). Error codes only mean something to developers,
@@ -168,10 +163,6 @@ object ChatCopy {
         "edit_not_requested" -> tr(R.string.step_declined_not_asked)
         else -> null
     }
-
-    /** One line per action after expanding a step: what was done · on what · the outcome (omitted when the outcome is empty). */
-    fun actionLine(a: StepAction): String =
-        listOfNotNull(a.label, a.target?.takeIf(String::isNotBlank), effectLabel(a.effect).takeIf(String::isNotBlank)).joinToString(" · ")
 
     fun placeholder(mode: ComposerMode, hasHistory: Boolean): String = when (mode) {
         ComposerMode.Busy -> tr(R.string.chat_placeholder_busy)

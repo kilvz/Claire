@@ -55,10 +55,9 @@ class TriagePlanner(
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val windowMs: Long = WINDOW_MS,
     private val batchMax: Int = NoticeTriage.MAX_BATCH,
-    surfaceCap: Int = SURFACE_CAP_PER_APP,
+    /** 每个 App 每天最多提醒几个不同的会话;默认 [SURFACE_CAP_PER_APP]。 */
+    private val surfaceCap: Int = SURFACE_CAP_PER_APP,
 ) {
-    /** How many distinct conversations per app may be surfaced each day; varies with aggressiveness ([LearnLevel.surfaceCap]) and is set by the scheduler before applying results. */
-    var surfaceCap: Int = surfaceCap
 
     private val marks = HashMap<String, TriageMark>()
     /** Cooldowns for judged or failed keys (failures pause too), kept separately from [marks]; keys gone from the inbox are dropped along with them. */
@@ -211,11 +210,6 @@ class TriagePlanner(
         budgetOutDay = dayOf(nowMs)
     }
 
-    /** The user changed the budget: stop treating "used up today" as true and recompute from the ledger. */
-    fun clearBudgetLatch() {
-        budgetOutDay = null
-    }
-
     fun budgetLatched(nowMs: Long): Boolean = budgetOutDay == dayOf(nowMs)
 
     /**
@@ -295,7 +289,7 @@ class TriagePlanner(
         /** How long an app may wait to accumulate a batch after its first pending item. */
         const val WINDOW_MS = 20_000L
         /** How many conversations (distinct notification keys) per app may be judged "worth surfacing" each day. */
-        const val SURFACE_CAP_PER_APP = 10
+        const val SURFACE_CAP_PER_APP = 20
 
         private const val MINUTE_MS = 60_000L
         /** The cooldown after a "worth surfacing" verdict: it has already been surfaced, and the user sees the newest text themselves. */

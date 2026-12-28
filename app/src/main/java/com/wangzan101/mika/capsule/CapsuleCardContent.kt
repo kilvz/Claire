@@ -67,6 +67,7 @@ object CardCopy {
     val TAKE_OVER: String get() = tr(R.string.action_take_over)
     val RESUME: String get() = tr(R.string.chat_continue)
     val APPROVE_ONCE_ONLY: String get() = tr(R.string.card_approve_once)
+    val APPROVE_FOR_TASK: String get() = tr(R.string.confirm_allow_task)
     val DECLINE: String get() = tr(R.string.action_decline)
     val SEE_PROCESS: String get() = tr(R.string.card_see_process)
     val BACK_TO_MIKA: String get() = tr(R.string.card_back_to_mika)
@@ -95,6 +96,8 @@ interface CardActions {
     fun resume(runKey: String)
     fun answer(runKey: String, text: String)
     fun approve(runKey: String, requestKey: Int)
+    /** 同意,并且这次任务内同类的不再问;默认同 [approve]。 */
+    fun approveForTask(runKey: String, requestKey: Int) = approve(runKey, requestKey)
     fun decline(runKey: String, requestKey: Int)
     fun openMika(conversationId: String)
     fun zoom(on: Boolean)
@@ -123,12 +126,6 @@ interface CardActions {
     fun voiceChat() {}
     /** Switches between "steer / queue" inside the capsule card. */
     fun setFollowUpMode(mode: FollowUpMode) {}
-    /** The power button in the title bar: replaces the card with the "quit completely" confirmation instead of quitting right away. */
-    fun askQuit() {}
-    /** "Cancel" in the quit confirmation: returns to the previous card. */
-    fun cancelQuit() {}
-    /** "Quit" in the quit confirmation: actually quits Claire completely. */
-    fun quit() {}
 }
 
 /** A captured screen attached above the input field waiting to be sent: [thumb] is the thumbnail (absent for pages that do not allow screenshots). */

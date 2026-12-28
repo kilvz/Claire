@@ -84,6 +84,10 @@ internal class TaskRunControl(
     suspend fun answerFromChannel(text: String, askId: String): Boolean =
         inbox.send(RunInput.Answer(text, askId)) == InputReceipt.Accepted
 
+    /** 渠道里机主回了等着的同意(「1」同意,别的不同意);提问编号已由渠道核对。 */
+    suspend fun confirmFromChannel(choice: ConfirmChoice, askId: String): Boolean =
+        inbox.send(RunInput.Confirm(choice, askId)) == InputReceipt.Accepted
+
     /** A new instruction supersedes an ordinary question that hasn't been answered yet; the old task tears down as cancelled and the queued new instruction runs afterwards. */
     fun cancelAsk(askId: String): Boolean = loop()?.cancelInput(askId) == true
 

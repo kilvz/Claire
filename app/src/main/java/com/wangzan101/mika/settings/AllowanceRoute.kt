@@ -1,23 +1,16 @@
 package com.wangzan101.mika.settings
 
-import com.wangzan101.mika.core.model.chatgpt.ChatGptAuth
 import com.wangzan101.mika.core.net.LocalHosts
 import com.wangzan101.mika.core.model.usage.AllowanceSource
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
+/** 一家服务商的余额从哪里查:官方地址认得出、对方有查余额的接口时给 [source];本机、局域网里的服务记 [selfHosted]。 */
 internal data class AllowanceRoute(
     val source: AllowanceSource? = null,
-    val dashboard: String? = null,
     val selfHosted: Boolean = false,
 ) {
     companion object {
         fun forProvider(provider: Provider): AllowanceRoute {
-            when (provider.kind) {
-                ProviderConfig.Kind.ChatGpt -> return AllowanceRoute(dashboard = ChatGptAuth.USAGE_URL)
-                ProviderConfig.Kind.Xai -> return AllowanceRoute(dashboard = "https://grok.com/?_s=usage")
-                ProviderConfig.Kind.OpenCodeGo -> return AllowanceRoute(dashboard = "https://opencode.ai/console")
-                else -> Unit
-            }
             val url = provider.baseUrl.trim().toHttpUrlOrNull() ?: return AllowanceRoute()
             if (url.username.isNotEmpty() || url.password.isNotEmpty() || url.query != null || url.fragment != null) {
                 return AllowanceRoute()
@@ -29,30 +22,10 @@ internal data class AllowanceRoute(
             // DeepSeek lists both the address without /v1 and the one with /v1 as its official endpoint.
             val label = if (url.toString().trimEnd('/') == "https://api.deepseek.com/v1") "DeepSeek" else preset?.label
             return when (label) {
-                "DeepSeek" -> AllowanceRoute(AllowanceSource.DeepSeek, "https://platform.deepseek.com/usage")
-                "Kimi" -> AllowanceRoute(AllowanceSource.Kimi, "https://platform.kimi.com/console/account")
-                "SiliconFlow" -> AllowanceRoute(AllowanceSource.SiliconFlow, "https://cloud.siliconflow.cn/expensebill")
-                "OpenRouter" -> AllowanceRoute(AllowanceSource.OpenRouter, "https://openrouter.ai/settings/credits")
-                "OrcaRouter" -> AllowanceRoute(dashboard = "https://www.orcarouter.ai/console")
-                "OpenDesign Go" -> AllowanceRoute(dashboard = "https://open-design.ai/cloud/dashboard")
-                "Qwen" -> AllowanceRoute(dashboard = "https://bailian.console.aliyun.com/")
-                //Personal version usage page; there is no interface to check the remaining balance
-                "Alibaba Cloud Bailian Token Plan" -> AllowanceRoute(dashboard = "https://bailian.console.aliyun.com/cn-beijing/subscription/token-plan/personal/usage-detail")
-                "Zhipu" -> AllowanceRoute(dashboard = "https://bigmodel.cn/finance/overview")
-                "Zhipu Coding Plan" -> AllowanceRoute(dashboard = "https://www.bigmodel.cn/usercenter/glm-coding/usage")
-                "Volcengine Ark" -> AllowanceRoute(dashboard = "https://console.volcengine.com/finance/overview")
-                "MiniMax" -> AllowanceRoute(dashboard = "https://platform.minimax.cn/user-center/payment/balance")
-                "StepFun" -> AllowanceRoute(dashboard = "https://platform.stepfun.com/")
-                "Tencent Hunyuan" -> AllowanceRoute(dashboard = "https://console.cloud.tencent.com/tokenhub")
-                "Baidu Qianfan" -> AllowanceRoute(dashboard = "https://console.bce.baidu.com/finance/")
-                "OpenCode Go" -> AllowanceRoute(dashboard = "https://opencode.ai/console")
-                "Anthropic" -> AllowanceRoute(dashboard = "https://platform.claude.com/cost")
-                "Gemini" -> AllowanceRoute(dashboard = "https://aistudio.google.com/usage")
-                "OpenAI" -> AllowanceRoute(dashboard = "https://platform.openai.com/settings/organization/billing/overview")
-                "xAI" -> AllowanceRoute(dashboard = "https://console.x.ai/")
-                "Mistral" -> AllowanceRoute(dashboard = "https://admin.mistral.ai/organization/usage")
-                "Groq" -> AllowanceRoute(dashboard = "https://console.groq.com/settings/billing")
-                "Cloudflare Workers AI" -> AllowanceRoute(dashboard = "https://dash.cloudflare.com/")
+                "DeepSeek" -> AllowanceRoute(AllowanceSource.DeepSeek)
+                "Kimi" -> AllowanceRoute(AllowanceSource.Kimi)
+                "硅基流动" -> AllowanceRoute(AllowanceSource.SiliconFlow)
+                "OpenRouter" -> AllowanceRoute(AllowanceSource.OpenRouter)
                 else -> AllowanceRoute()
             }
         }

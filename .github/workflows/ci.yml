@@ -32,7 +32,7 @@ jobs:
         with:
           cache-provider: basic
       - name: Unit tests
-        run: ./gradlew :core:test --stacktrace
+        run: tools/check.sh core
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -60,25 +60,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # cliTest first runs cliContractTest (invoking the Python CLI through a real subprocess), then the unittest suite under companions/mika/tests.
-      - name: CLI tests
-        run: ./gradlew :core:cliTest -PmikaPython=python3 --stacktrace
-      - name: Translation tool tests
-        run: python3 -m unittest discover -s tools/i18n -v
-      - name: Translation resource checks
-        run: python3 tools/i18n/translations.py check
-      - name: English-only checks
-        run: python3 tools/english/check.py
-      - name: Log export tool tests
-        run: python3 -m unittest discover -s tools -p 'test_pull_logs.py' -v
-      - name: Voice pack tool tests
-        run: python3 -m unittest discover -s tools/voice-models -v
-      - name: Plugin, MCP catalog, sandbox runtime and release tool tests
-        run: |
-          python3 -m unittest discover -s plugins -p 'test_*.py' -v
-          python3 -m unittest discover -s tools/mcp/tests -p 'test_*.py' -v
-          python3 -m unittest discover -s tools/sandbox -p 'test_*.py' -v
-          python3 -m unittest discover -s tools/release -p 'test_*.py' -v
+      # 具体命令见 tools/check.sh（本地同一份）。
+      - name: CLI contract and tool tests
+        run: tools/check.sh cli
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -104,16 +88,18 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools platforms;android-36 build-tools;35.0.0"
+      # 调试包里带「用 Tailscale」的子进程（companions/tailscale），构建时用 Go 现编。
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: companions/tailscale/go.mod
+          cache: true
+          cache-dependency-path: companions/tailscale/go.sum
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      #assembleDebug verifies the packaging paths that the single test cannot touch: rootfs of about 60MB, jniLibs old-style decompression, AIDL, and Compose.
-      #Compile device tests to check for regression cases such as setup interactions; here no device is connected and no instrumentation is performed.
-      - name: Unit tests, debug build, and device test compilation
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace
-      #The existing problems are frozen in app/lint-baseline.xml, and only new error-level problems are blocked here.
-      - name: Lint
-        run: ./gradlew :app:lintDebug --stacktrace
+      # 单测、调试包、设备测试编译（不执行）和 Lint，命令见 tools/check.sh。
+      - name: Unit tests, debug build, device test compilation and lint
+        run: tools/check.sh app
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -144,12 +130,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      - name: Relay Go unit tests
-        working-directory: companions/relay
-        run: go test ./...
-      # relayTest first runs go build for the real relay, then exercises the full Kotlin→relay→tunnel path over loopback.
-      - name: Relay integration test
-        run: ./gradlew :core:relayTest --stacktrace
+      # Go 单测和 Kotlin→网关→隧道全链路，命令见 tools/check.sh。
+      - name: Relay unit and integration tests
+        run: tools/check.sh relay
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7

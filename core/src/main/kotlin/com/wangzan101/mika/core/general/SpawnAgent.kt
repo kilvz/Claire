@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.general
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.run.ChildPhase
 import com.wangzan101.mika.core.run.ChildRunHost
 import com.wangzan101.mika.core.screen.observation.ObsKind
@@ -49,6 +50,8 @@ internal object SpawnAgent : AgentTool {
     override val verb = Verb.SpawnAgent
     override val risk = Risk.Write
     override val offScreen = true
+    /** 子任务自己跑完整的任务循环,步数有上限,每一步动作各有时限。 */
+    override val boundedInside = true
     override val def = ToolDef("spawn_agent", Prompts.tool("spawn_agent",
         "steps" to DEFAULT_STEPS, "maxSteps" to MAX_STEPS, "chars" to DEFAULT_RESULT_CHARS, "maxChars" to MAX_RESULT_CHARS), mapOf(
         "goal" to str("One bounded research question, for a single child agent. Use tasks instead to run several at once."),
@@ -80,10 +83,10 @@ internal object SpawnAgent : AgentTool {
                     }
                     catch (e: CancellationException) { throw e }
                     catch (e: Exception) {
-                        val message = Redactor.text("the subtask could not start: ${e.message ?: e::class.simpleName}").take(limit)
+                        val message = Redactor.text("子任务起不来: ${e.message ?: e::class.simpleName}").takeWhole(limit)
                         ToolExecution(buildJsonObject {
                             put("ok", false)
-                            put("goal", goal.take(200))
+                            put("goal", goal.takeWhole(200))
                             put("status", "failed")
                             put("error", Untrusted.wrap(message))
                         })
@@ -97,15 +100,18 @@ internal object SpawnAgent : AgentTool {
     private suspend fun runOne(goal: String, parent: RunSpec, host: ChildRunHost,
                                format: String?, steps: Int, limit: Int, parallelChild: Boolean = false): ToolExecution {
         val child = RunSpec(RunId(UUID.randomUUID().toString()), goal, parent.threadId,
-            provenance = RunProvenance(RunOrigin.Child, Attendance.Unattended),
-            //Mini applications are read-only (only miniapp_open and miniapp_query are left); the subtasks dispatched by Run from the data source can only read that mini application (design draft §10.1)
-            capabilities = setOf("web", "sandbox", MINIAPP), readOnly = true, parent = parent.id, stepBudget = steps,
+            provenance = RunProvenance(RunOrigin.Child, Attendance.Unattended,
+                groupChat = parent.provenance.groupChat, ownerParent = parent.provenance.ownerTask),
+            // 和主任务一样能操作(点、滑、填、跑命令),确认照主任务那一套。一次只派一个时主任务在等它,手机屏借给它;
+            // 并排派的几个各开一个网页标签页,手机屏只有一块,不给。数据来源的 Run 派出的子任务也只能看它那一个小应用(设计稿 §10.1)
+            capabilities = if (parallelChild) setOf("web", "sandbox", MINIAPP) else setOf("phone", "web", "sandbox", MINIAPP),
+            parent = parent.id, stepBudget = steps,
             parallelChild = parallelChild, miniappScope = parent.miniappScope)
         val result = host.spawn(child, format)
-        val text = result.text.take(limit)
+        val text = result.text.takeWhole(limit)
         return ToolExecution(buildJsonObject {
             put("ok", result.phase == ChildPhase.Completed)
-            put("goal", goal.take(200))
+            put("goal", goal.takeWhole(200))
             put("childRunId", result.id.value)
             put("status", result.phase.name.lowercase())
             put("maxSteps", steps)
@@ -121,7 +127,7 @@ internal object SpawnAgent : AgentTool {
     private fun merge(results: List<Pair<String, ToolExecution>>): ToolExecution {
         val okAll = results.all { (_, r) -> r.content["ok"] == JsonPrimitive(true) }
         val text = results.joinToString("\n\n") { (goal, r) ->
-            "### ${goal.take(200)}\n${r.observations.firstOrNull()?.text.orEmpty()}"
+            "### ${goal.takeWhole(200)}\n${r.observations.firstOrNull()?.text.orEmpty()}"
         }
         return ToolExecution(buildJsonObject {
             put("ok", okAll)

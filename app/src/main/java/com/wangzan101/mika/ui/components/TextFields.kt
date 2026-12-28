@@ -29,6 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.ParentDataModifier
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.ParentDataModifierNode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
@@ -132,14 +135,15 @@ fun MikaTextField(
     val labelColor by animateColorAsState(if (isError) c.bad else c.ink2, MikaMotion.switch(reduce), label = "tf-label")
     val supportColor by animateColorAsState(if (isError) c.bad else c.ink3, MikaMotion.switch(reduce), label = "tf-support")
     val base = MikaType.Body.merge(textStyle).let { it.copy(color = it.color.takeOrElse { c.ink }) }
-    Column(Modifier.alpha(if (enabled) 1f else 0.5f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val (outer, field) = remember(modifier) { modifier.splitParentData() }
+    Column(outer.alpha(if (enabled) 1f else 0.5f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (label != null) {
             CompositionLocalProvider(LocalContentColor provides labelColor, LocalTextStyle provides MikaType.Label) {
                 Box(Modifier.padding(start = 4.dp)) { label() }
             }
         }
         BasicTextField(
-            value, onValueChange, modifier.fillMaxWidth(),
+            value, onValueChange, field.fillMaxWidth(),
             enabled = enabled, readOnly = readOnly, textStyle = base,
             keyboardOptions = keyboard, keyboardActions = keyboardActions,
             singleLine = singleLine, maxLines = maxLines, minLines = minLines,
@@ -179,6 +183,17 @@ fun MikaTextField(
         }
     }
 }
+
+/**
+ * 父布局读的修饰符(Row/Column 的 weight、align,Box 的 align,layoutId…)只对父布局直接测量的那一层有效,
+ * 挂到外层 Column;其余(testTag、焦点、高度…)照旧挂在输入框本身。
+ * 否则 `Modifier.weight(1f)` 会被内层 Column 读成纵向权重,把所在列的剩余高度全部吃掉。
+ */
+private fun Modifier.splitParentData(): Pair<Modifier, Modifier> =
+    foldIn(Modifier as Modifier to Modifier as Modifier) { (outer, field), e ->
+        if (e is ParentDataModifier || (e as? ModifierNodeElement<*>)?.create() is ParentDataModifierNode) outer.then(e) to field
+        else outer to field.then(e)
+    }
 
 /**
  *The little eye at the end of the key/password input box: click to switch between dots and plain text. [MikaTextField] `secret` comes with it,

@@ -1,5 +1,7 @@
 package com.wangzan101.mika.cap.web
 
+import com.wangzan101.mika.diag.MikaLog
+import com.wangzan101.mika.core.tool.HandoverActivity
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import android.content.Context
 import com.wangzan101.mika.core.cap.web.WebUrlPolicy
@@ -7,7 +9,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.webkit.WebViewAssetLoader
 import com.wangzan101.mika.core.run.ResourceScope
-import com.wangzan101.mika.takeover.HandoverActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -178,11 +179,11 @@ class WebStack private constructor(
      * this display is handed to [keeper] to keep running in the background (so the display is not closed); if it cannot be handed off (the page was closed, crashed) everything is closed as usual.
      */
     fun close() {
-        runCatching { returnFromTakeover(loggedIn = false) }.onFailure { Log.w(TAG, "takeover not returned cleanly", it) }
+        runCatching { returnFromTakeover(loggedIn = false) }.onFailure { MikaLog.w(TAG, "takeover not returned cleanly", it) }
         // Take the page to keep out of the pool first, so closing other tabs cannot attach another page to the display and displace it
-        val kept = runCatching { pool.closeKeeping(taskId, screen.keepMark?.tabId) }.onFailure { Log.w(TAG, "kept page not released", it) }.getOrNull()
+        val kept = runCatching { pool.closeKeeping(taskId, screen.keepMark?.tabId) }.onFailure { MikaLog.w(TAG, "kept page not released", it) }.getOrNull()
         runCatching { pool.close() }
-        val handed = kept != null && runCatching { handOff(kept) }.onFailure { Log.w(TAG, "kept page not handed off", it) }.getOrDefault(false)
+        val handed = kept != null && runCatching { handOff(kept) }.onFailure { MikaLog.w(TAG, "kept page not handed off", it) }.getOrDefault(false)
         if (kept != null && !handed) runCatching { kept.destroy() }
         if (!handed) runCatching { host.close() }
         runCatching { files?.close() }

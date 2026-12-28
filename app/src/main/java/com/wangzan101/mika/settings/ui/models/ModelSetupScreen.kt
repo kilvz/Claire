@@ -49,8 +49,12 @@ import com.wangzan101.mika.voice.model.VoiceCatalogSnapshot
 import com.wangzan101.mika.settings.VoiceSettings
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
+import com.wangzan101.mika.ui.components.RowValue
+import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.RowChevron
+import com.wangzan101.mika.ui.components.ButtonKind
+import com.wangzan101.mika.ui.components.ButtonSize
 import com.wangzan101.mika.ui.components.MikaButton
 import com.wangzan101.mika.ui.components.PageBackground
 import com.wangzan101.mika.ui.components.PageIntro
@@ -60,7 +64,6 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.settings.ui.JevSettingsScreen
-import com.wangzan101.mika.settings.ui.UsageAllowanceCard
 import com.wangzan101.mika.settings.ui.UsageCopy
 import com.wangzan101.mika.setup.ui.Onboarding
 import com.wangzan101.mika.setup.ui.OnboardingStep
@@ -74,7 +77,8 @@ import com.wangzan101.mika.voice.ui.voiceState
 /**
  * Model setup: two blocks, roles (main model, vision model, light model) and providers. During first-time onboarding [onboarding] is true
  * (providers come first and the bottom has progress dots and "Next"); Settings › Models ([ModelsScreen]) is this same page with a different title and lead text and no bottom button.
- * Role selection, provider details and a provider's all-models list are sub-pages of this page. During onboarding "Next" is only enabled once the main model is chosen, and tapping it calls [onDone].
+ * 选用途、服务商详情、服务商的全部模型是这一页里的子页面。上手时「下一步」选好主模型才可点,点了调 [onDone];
+ * 「稍后再说」一直能点,同样调 [onDone],没配模型也能进 App。
  */
 @Composable
 fun ModelSetupScreen(
@@ -93,6 +97,8 @@ fun ModelSetupScreen(
     onOpenVoiceCatalog: (() -> Unit)? = null,
     /** In settings, open the "Voice call" picker; the onboarding flow does not pass it. */
     onOpenCallMode: (() -> Unit)? = null,
+    /** 打开「网页搜索」;为 null 时模型页不显示这一行(上手流程)。 */
+    onOpenWebSearch: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -129,7 +135,55 @@ fun ModelSetupScreen(
     var openProvider by rememberSaveable { mutableStateOf<String?>(null) }
     var allModels by rememberSaveable { mutableStateOf(false) }
     var openDecision by rememberSaveable { mutableStateOf(false) }
+    var fallbacksOpen by rememberSaveable { mutableStateOf(false) }
     var showProviders by rememberSaveable { mutableStateOf(false) }
+    // 「服务商」页里摊开的「添加服务商」目录按哪一样筛好;从别的页带着用途进来时用
+    var providersFilter by rememberSaveable { mutableStateOf<VendorFilter?>(null) }
+    var formOnly by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    // 打开填 Key 页,只给这几个预设(一家的几个地址;本地模型两个;自定义一个),先选好 [preset]
+    fun openKeyForm(presets: List<String>, preset: String) {
+        formOnly = presets
+        vm.selectPreset(preset)
+        vm.openForm()
+    }
+    // 「用账号登录」:目录底部点开的小面板,列三家
+    var accountsSheet by rememberSaveable { mutableStateOf(false) }
+    // 别的页(图片、视频)要求打开目录并筛好:直接到服务商页的目录
+    val requested by VendorDirectoryRequest.pending.collectAsState()
+    LaunchedEffect(requested) {
+        val ask = requested ?: return@LaunchedEffect
+        VendorDirectoryRequest.pending.value = null
+        if (onOpenImage == null) return@LaunchedEffect
+        showProviders = true
+        val v = com.wangzan101.mika.settings.Vendors.byId(ask.vendor)
+        if (v != null && v.presets.isNotEmpty()) {
+            providersFilter = null
+            openKeyForm(v.presets, v.presets.first())
+        } else {
+            providersFilter = VendorFilter.of(ask.ability)
+        }
+    }
+    // 从服务商页的目录添加成功(服务商多了一家):在选择页/上手流程里打开的服务商页收起来,回到原来那页;
+    // 从设置里进的留在服务商页看新加的这家
+    var providerCount by remember { mutableStateOf(ui.providers.size) }
+    LaunchedEffect(ui.providers.size, ui.formOpen) {
+        // 填 Key 页存好后留着看结果,那时不收(看完点「完成」再收)
+        if (!ui.formOpen) {
+            if (ui.providers.size > providerCount && showProviders &&
+                (onboarding || picking != null || pickingFallbackSlot != null)
+            ) {
+                showProviders = false
+                providersFilter = null
+            }
+            providerCount = ui.providers.size
+        }
+    }
+    // 表单关上(存好或返回)时忘掉「只给这一家」
+    var formWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(ui.formOpen) { if (formWasOpen && !ui.formOpen) formOnly = null; formWasOpen = ui.formOpen }
+    val searchSettings = remember { if (onOpenWebSearch != null) com.wangzan101.mika.settings.WebSearchSettings.get(context) else null }
+    // 「高级设置」开着时,从它进去的各页返回落回它
+    var advancedOpen by rememberSaveable { mutableStateOf(false) }
     // Account sign-in panel: it can be opened from both the add form and provider details, and closing it mid sign-in does not interrupt the sign-in
     var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
 
@@ -141,6 +195,10 @@ fun ModelSetupScreen(
             openProvider = id
             allModels = false
             showProviders = false
+            providersFilter = null
+        } else if (showProviders) {
+            showProviders = false
+            providersFilter = null
         }
         vm.signedInShown()
     }
@@ -151,6 +209,23 @@ fun ModelSetupScreen(
 
     val provider = openProvider?.let { id -> ui.providers.firstOrNull { it.id == id } }
     val role = picking
+    // 目录里点了一家去哪:已经接了的开详情;有聊天预设的去填 Key 页(目录留着,返回落回目录);
+    // 只有语音的去语音账号,只有搜索的去网页搜索,只做视频的(可灵)去视频页
+    val directoryActions = VendorDirectoryActions(
+        pick = { v ->
+            val connected = ui.providers.firstOrNull { com.wangzan101.mika.settings.Vendors.of(it) == v }
+            when {
+                connected != null -> { openProvider = connected.id; allModels = false }
+                v.presets.isNotEmpty() -> openKeyForm(v.presets, v.presets.first())
+                v.voice != null -> onOpenVoiceCatalog?.invoke()
+                v.search != null -> onOpenWebSearch?.invoke()
+                else -> { VideoVendorRequest.pending.value = v.id; onOpenVideo?.invoke() }
+            }
+        },
+        signIn = { accountsSheet = true },
+        local = { openKeyForm(LOCAL_PRESETS, LOCAL_PRESETS.first()) },
+        custom = { com.wangzan101.mika.settings.ProviderPresets.custom.label.let { openKeyForm(listOf(it), it) } },
+    )
     val actions = ModelSetupActions(
         selectPreset = vm::selectPreset, setKind = vm::setKind, setBaseUrl = vm::setBaseUrl, setAccountId = vm::setAccountId, setApiKey = vm::setApiKey,
         setModel = vm::setModel, setManual = vm::setManual, setName = vm::setName, setNickname = vm::setNickname,
@@ -163,42 +238,76 @@ fun ModelSetupScreen(
             openProvider = it
             allModels = false
         }, pickRole = { picking = it },
+        openDirectory = { providersFilter = it; showProviders = true },
+        directory = directoryActions.takeIf { onboarding },
         pickFallback = { pickingFallbackRole = ModelRole.Main; pickingFallbackSlot = it },
         pickRoleFallback = { r, s -> pickingFallbackRole = r; pickingFallbackSlot = s },
         clearFallback = vm::clearFallback,
         moveFallback = vm::moveFallback,
-        openProviders = { showProviders = true },
+        openProviders = { providersFilter = null; showProviders = true },
         openGroups = { groupsOpen = true },
+        openFallbacks = { fallbacksOpen = true },
         next = onDone, openSpeech = onOpenSpeech,
         openVoice = onOpenVoice, openImage = onOpenImage, openVideo = onOpenVideo, openUsage = onOpenUsage,
         openVoiceCatalog = onOpenVoiceCatalog, openCallMode = onOpenCallMode,
         openDecision = { openDecision = true }, openSignIn = { signInSheet = it },
+        openAdvanced = { advancedOpen = true }, openWebSearch = onOpenWebSearch,
         setReasoningEffort = vm::setReasoningEffort, setModelContext = vm::setModelContext,
     )
     // Internal sub-pages: stable identity (data changes do not replay the animation) and a depth level (which decides the slide direction)
+    // 服务商页、详情叠在打开它的那一页上面,深一层
+    val base: ModelSubPage = when {
+        pickingFallbackSlot != null -> ModelSubPage.FallbackPick(pickingFallbackRole ?: ModelRole.Main, pickingFallbackSlot!!, fallbacksOpen)
+        fallbacksOpen -> ModelSubPage.Fallbacks
+        role != null -> ModelSubPage.RolePick(role)
+        advancedOpen -> ModelSubPage.Advanced
+        else -> ModelSubPage.Main
+    }
+    val under: ModelSubPage = if (showProviders) ModelSubPage.Providers(base.depth + 1) else base
     val origin: ModelSubPage = when {
         openDecision -> ModelSubPage.Decision
         groupEditing != null -> ModelSubPage.GroupEdit(groupEditing ?: "")
         groupsOpen -> ModelSubPage.Groups
-        provider != null && allModels -> ModelSubPage.AllModels(provider.id, showProviders)
-        provider != null -> ModelSubPage.Detail(provider.id, showProviders)
-        showProviders -> ModelSubPage.Providers
-        pickingFallbackSlot != null -> ModelSubPage.FallbackPick(pickingFallbackRole ?: ModelRole.Main, pickingFallbackSlot!!)
-        role != null -> ModelSubPage.RolePick(role)
-        else -> ModelSubPage.Main
+        provider != null && allModels -> ModelSubPage.AllModels(provider.id, under.depth + 2)
+        provider != null -> ModelSubPage.Detail(provider.id, under.depth + 1)
+        else -> under
     }
-    val subPage = if (ui.formOpen) ModelSubPage.AddProvider(origin.depth + 1) else origin
+    // 「只给哪几个预设」跟着页面走:表单关上时会清掉,滑出去的那一页照着自己的画完
+    val subPage = if (ui.formOpen) ModelSubPage.AddProvider(origin.depth + 1, formOnly) else origin
     // The old page still renders during the page-change animation: when a provider was just deleted, the details page can still draw from cached data and then exit
     var heldProviders by remember { mutableStateOf(ui.providers) }
     if (ui.providers.isNotEmpty()) heldProviders = ui.providers
+    // 填 Key 页同理:返回时表单马上清空,滑出的那几帧用关上前最后的样子,不闪出别的表单
+    var heldUi by remember { mutableStateOf(ui) }
+    if (ui.formOpen) heldUi = ui
     // Scroll positions and so on for subpages: restored as-is when returning to the parent, and dropped when a subpage exits (rules in PageStates)
     val pageStates = rememberPageStates()
     NavSlide(subPage, depth = { it.depth }, states = pageStates) { page ->
     when (page) {
         is ModelSubPage.AddProvider -> {
-            BackHandler(onBack = vm::closeForm)
-            Page(ModelsCopy.ADD_PROVIDER, onBack = vm::closeForm) {
-                AddProviderForm(ui, actions, standalone = true)
+            val shown = if (ui.formOpen) ui else heldUi
+            // 存好看完结果再关:从选择页/上手流程进来的,服务商页也一起收起,回到原来那页
+            val close = {
+                if (ui.saved != null && showProviders && (onboarding || picking != null || pickingFallbackSlot != null)) {
+                    showProviders = false
+                    providersFilter = null
+                }
+                vm.closeForm()
+            }
+            BackHandler(onBack = close)
+            // 标题写这一家;本地模型、自定义接口用目录里那一行的名字
+            val presets = page.only ?: listOf(shown.form.preset)
+            val vendor = com.wangzan101.mika.settings.Vendors.byPreset(presets.first())
+            val title = when {
+                vendor != null -> vendor.name
+                presets.all { AddForm.presetFor(it).selfHosted } -> stringResource(R.string.vendor_local)
+                presets == listOf(com.wangzan101.mika.settings.ProviderPresets.custom.label) -> stringResource(R.string.vendor_custom)
+                else -> ModelsCopy.ADD_PROVIDER
+            }
+            Page(title, onBack = close) {
+                VendorKeyForm(shown, actions, presets, vendor, VendorFormActions(
+                    useCustomUrl = vm::useCustomUrl, testAndSave = { vm.testAndSave(stay = true) }, done = close,
+                ))
             }
         }
         is ModelSubPage.Decision -> JevSettingsScreen(remember { DecisionSettings.get(context) }, onBack = { openDecision = false })
@@ -217,6 +326,7 @@ fun ModelSetupScreen(
                     refresh = { vm.refresh(p.id) }, changeKey = { vm.changeKey(p.id, it) },
                     addKey = { vm.addProviderKey(p.id, it) },
                     removeKey = { vm.removeProviderKey(p.id, it) },
+                    reactivateKeys = { vm.reactivateProviderKeys(p.id) },
                     remove = { vm.removeProvider(p.id); openProvider = null; allModels = false },
                     use = { r, model, done -> vm.useFromProvider(r, p.id, model, done) },
                     clearPick = vm::clearManualPick,
@@ -237,9 +347,9 @@ fun ModelSetupScreen(
                         })
                     },
                     useAsMain = { vm.useAsMain(p.id) },
-                    setDailyBudget = { vm.setDailyTokenBudget(p.id, it) },
                     rename = { vm.renameProvider(p.id, it) },
                     updateBaseUrl = { vm.updateBaseUrl(p.id, it) },
+                    saveHeaders = { headers, done -> vm.saveProviderHeaders(p.id, headers, done) },
                 )
                 if (page is ModelSubPage.AllModels) {
                     BackHandler { allModels = false }
@@ -247,6 +357,30 @@ fun ModelSetupScreen(
                 } else {
                     BackHandler { openProvider = null }
                     ProviderDetailContent(ui, p, detailActions, onBack = { openProvider = null })
+                }
+            }
+        }
+        is ModelSubPage.Advanced -> {
+            BackHandler { advancedOpen = false }
+            Page(stringResource(R.string.models_advanced), onBack = { advancedOpen = false }) {
+                AdvancedModelsContent(ui, actions)
+            }
+        }
+        is ModelSubPage.Fallbacks -> {
+            BackHandler { fallbacksOpen = false }
+            Page(stringResource(R.string.models_fallbacks), onBack = { fallbacksOpen = false }) {
+                for (r in ModelRole.entries) FallbackSection(ui, r, actions.pickRoleFallback, actions.clearFallback, actions.moveFallback)
+                // 语音输入、朗读出错时换用的模型也放在这里(两个用途页只管选哪个)
+                (liveVoiceCatalog?.takeIf { it.legacyMigrationComplete } ?: ui.sttCatalog)?.let { voiceCatalog ->
+                    val voiceVm = com.wangzan101.mika.voice.ui.rememberVoiceCatalogViewModel(
+                        remember { com.wangzan101.mika.voice.model.VoiceModelEnvironment.get(context) },
+                    )
+                    com.wangzan101.mika.voice.ui.VoiceFallbackSection(
+                        com.wangzan101.mika.voice.model.VoiceCapability.STT, voiceCatalog, ui.providers, voiceVm,
+                    )
+                    com.wangzan101.mika.voice.ui.VoiceFallbackSection(
+                        com.wangzan101.mika.voice.model.VoiceCapability.TTS, voiceCatalog, ui.providers, voiceVm,
+                    )
                 }
             }
         }
@@ -270,11 +404,11 @@ fun ModelSetupScreen(
             )
         }
         is ModelSubPage.Providers -> {
-            BackHandler { showProviders = false }
-            Page(ModelsCopy.PROVIDERS, onBack = { showProviders = false }) {
-                ProvidersSection(ui, actions)
-                // Each provider's current allowance travels with the provider and is not put on the Token usage page
-                UsageAllowanceCard(ui.providers, store, onOpenUrl = { openInBrowser(context, it) })
+            val close = { showProviders = false; providersFilter = null }
+            BackHandler(onBack = close)
+            Page(ModelsCopy.PROVIDERS, onBack = close) {
+                val added = AddedVendors(ui.providers, liveVoiceCatalog, remember(ui.providers) { searchSettings?.get() })
+                VendorProvidersSection(ui, actions, added, directoryActions, providersFilter ?: VendorFilter.All)
             }
         }
         is ModelSubPage.FallbackPick -> {
@@ -297,7 +431,7 @@ fun ModelSetupScreen(
                             pickingFallbackRole = null
                         }
                     },
-                    addProvider = vm::openForm,
+                    addProvider = { providersFilter = VendorFilter.Chat; showProviders = true },
                 ),
                 onBack = { pickingFallbackSlot = null; pickingFallbackRole = null },
                 titleOverride = ModelsCopy.fallbackLabel(role, slot),
@@ -326,7 +460,7 @@ fun ModelSetupScreen(
                     choose = { vm.choose(role, it); picking = null },
                     chooseGroup = { vm.chooseGroup(role, it); picking = null },
                     manageGroups = { picking = null; groupsOpen = true },
-                    addProvider = vm::openForm,
+                    addProvider = { providersFilter = VendorFilter.Chat; showProviders = true },
                 ),
                 onBack = { picking = null },
             )
@@ -340,16 +474,23 @@ fun ModelSetupScreen(
     }
     }
 
+    if (accountsSheet) AccountsSheet(
+        ui, onOpen = { accountsSheet = false; signInSheet = it },
+        openProvider = { accountsSheet = false; openProvider = it; allModels = false },
+        dismiss = { accountsSheet = false },
+    )
     signInSheet?.let { kind ->
         SignInSheet(
             ui, kind,
             SignInSheetActions(
                 start = { k -> k.account?.let(vm::signInWithAccount) ?: vm.signInWithChatGpt() },
                 cancel = { k -> if (k.account != null) vm.cancelAccountSignIn() else vm.cancelChatGptSignIn() },
+                // 改用 API Key:去这一家自己的填 Key 页
                 useApiKey = { k ->
                     signInSheet = null
-                    vm.openForm()
-                    k.keyPreset?.let(vm::selectPreset)
+                    k.keyPreset?.let { preset ->
+                        openKeyForm(com.wangzan101.mika.settings.Vendors.byPreset(preset)?.presets ?: listOf(preset), preset)
+                    }
                 },
                 dismiss = {
                     signInSheet = null
@@ -361,22 +502,31 @@ fun ModelSetupScreen(
     }
 }
 
+/** 本地模型的两个预设。 */
+private val LOCAL_PRESETS = listOf("Ollama", "LM Studio")
+
 /**
  * Sub-pages inside the model page: identity uses stable values (provider id, role, slot) so data changes do not replay the page-change animation;
  * [depth] decides the slide direction — main page 0, provider list and the pickers 1, details 1 (entered directly from the main page) or 2 (entered from the provider list), and all models one level deeper.
  */
 private sealed class ModelSubPage(val depth: Int) {
     data object Main : ModelSubPage(0)
-    data object Decision : ModelSubPage(1)
-    data object Providers : ModelSubPage(1)
-    data object Groups : ModelSubPage(1)
+    /** 「高级设置」:轻量模型、思考强度、上下文、备用模型、模型组、决策模型的入口。 */
+    data object Advanced : ModelSubPage(1)
+    data object Decision : ModelSubPage(2)
+    /** 「服务商」页(含下面摊开的「添加服务商」目录):比打开它的那一页深一层。 */
+    data class Providers(val level: Int) : ModelSubPage(level)
+    data object Groups : ModelSubPage(2)
     /** An empty id means creating a new group. */
-    data class GroupEdit(val id: String) : ModelSubPage(2)
-    data class AddProvider(val level: Int) : ModelSubPage(level)
-    data class Detail(val id: String, val fromProviders: Boolean) : ModelSubPage(if (fromProviders) 2 else 1)
-    data class AllModels(val id: String, val fromProviders: Boolean) : ModelSubPage(if (fromProviders) 3 else 2)
-    data class FallbackPick(val role: ModelRole, val slot: Int) : ModelSubPage(1)
-    data class RolePick(val role: ModelRole) : ModelSubPage(1)
+    data class GroupEdit(val id: String) : ModelSubPage(3)
+    data class AddProvider(val level: Int, val only: List<String>? = null) : ModelSubPage(level)
+    data class Detail(val id: String, val level: Int) : ModelSubPage(level)
+    data class AllModels(val id: String, val level: Int) : ModelSubPage(level)
+    /** 「备用模型」:各用途的故障转移链。 */
+    data object Fallbacks : ModelSubPage(2)
+    data class FallbackPick(val role: ModelRole, val slot: Int, val fromFallbacks: Boolean = false) : ModelSubPage(if (fromFallbacks) 3 else 1)
+    /** 轻量模型从「高级设置」里选,比主页直进的两个用途深一层。 */
+    data class RolePick(val role: ModelRole) : ModelSubPage(if (role == ModelRole.Light) 2 else 1)
 }
 
 /** All actions available on the main page. */
@@ -405,6 +555,10 @@ class ModelSetupActions(
     val moveFallback: (ModelRole, Int, Int) -> Unit = { _, _, _ -> },
     /** Open the "Providers" page (connected providers + add form). */
     val openProviders: () -> Unit = {},
+    /** 打开「添加服务商」目录,按这一样筛好。 */
+    val openDirectory: (VendorFilter) -> Unit = {},
+    /** 上手时还没有服务商:目录直接摊在页面上,点一家的去向。设置里不用。 */
+    val directory: VendorDirectoryActions? = null,
     /** Open the "Speech to text" picker; when null this card is not shown (onboarding flow). */
     val openSpeech: (() -> Unit)? = null,
     /** Open the "Voice model" settings page; when null this card is not shown (onboarding flow). */
@@ -413,6 +567,8 @@ class ModelSetupActions(
     val openImage: (() -> Unit)? = null,
     /** Open the "Video model" settings page; when null this card is not shown (onboarding flow). */
     val openVideo: (() -> Unit)? = null,
+    /** 打开「备用模型」子页(各用途的故障转移链)。 */
+    val openFallbacks: () -> Unit = {},
     /** Open Token usage; when null the entry is not shown (onboarding flow). */
     val openUsage: (() -> Unit)? = null,
     /** Open the unified voice model catalog; when null the entry point is not shown (onboarding flow). */
@@ -426,6 +582,10 @@ class ModelSetupActions(
     val openSignIn: (SignInKind) -> Unit = {},
     /** Open the model group management page; the onboarding flow does not show the entry point. */
     val openGroups: () -> Unit = {},
+    /** 打开「高级设置」子页。 */
+    val openAdvanced: () -> Unit = {},
+    /** 打开「网页搜索」;为 null 时不显示这一行(上手流程)。 */
+    val openWebSearch: (() -> Unit)? = null,
     val setReasoningEffort: (ModelRole, String?) -> Unit = { _, _ -> },
     val setModelContext: (String, ModelContextSettings) -> Boolean = { _, _ -> false },
 )
@@ -458,23 +618,25 @@ fun ModelSetupContent(
                 // Onboarding connects providers before choosing models; settings shows roles first
                 if (onboarding) {
                     ProvidersSection(ui, actions)
-                    // "Context and compaction" is not offered during onboarding; adjust it in settings later
-                    RolesSection(ui, onPick, actions.setReasoningEffort)
-                    FooterNote(ModelSetupCopy.ONBOARDING_NOTE)
+                    // 还没服务商时主模型选不了:不放这张卡,页面只做「选一家」;连好后紧跟在服务商下面
+                    if (ui.providers.isNotEmpty()) {
+                        RolesSection(ui, onPick)
+                        FooterNote(ModelSetupCopy.ONBOARDING_NOTE)
+                    }
                 } else {
                     // Subtitle of the provider entry: state the provider count, plus the Key count when the pool has multiple Keys
                     val providerSubtitle = KeyPoolCopy.providersSubtitle(
                         ui.providers.size,
                         ui.providers.sumOf { p -> ui.providerKeyMap[p.id]?.size ?: 0 },
                     )
+                    // 服务商和 Token 用量放一张卡;服务商数写在右边
                     GroupCard {
-                        ListRow(MikaIcons.Key, ModelsCopy.PROVIDERS, providerSubtitle, first = true, onClick = actions.openProviders) {
+                        ListRow(MikaIcons.Key, ModelsCopy.PROVIDERS, first = true, onClick = actions.openProviders) {
+                            RowValue(providerSubtitle)
                             RowChevron()
                         }
-                    }
-                    actions.openUsage?.let { openUsage ->
-                        GroupCard {
-                            ListRow(MikaIcons.Chart, UsageCopy.TITLE, first = true, onClick = openUsage) { RowChevron() }
+                        actions.openUsage?.let { openUsage ->
+                            ListRow(MikaIcons.Chart, UsageCopy.TITLE, onClick = openUsage) { RowChevron() }
                         }
                     }
                     // Note for when the provider was saved but the suggested model failed its test, plus "choose main model" (below the providers group during onboarding)
@@ -485,33 +647,25 @@ fun ModelSetupContent(
                     val hubOpen = voiceCatalog != null && actions.openSpeech != null && actions.openVoice != null &&
                         actions.openCallMode != null && actions.openVoiceCatalog != null
                     if (voiceCatalog != null && hubOpen) {
-                        RolesSection(ui, onPick, actions.setReasoningEffort, actions.setModelContext)
-                        ImageModelSection(ui, actions.openImage)
-                        VideoModelSection(actions.openVideo)
+                        RolesSection(ui, onPick)
+                        GenerateSection(actions.openImage, actions.openVideo)
                         VoiceHubSection(
                             voiceCatalog, ui.providers, readAloudOn,
                             onStt = actions.openSpeech!!, onTts = actions.openVoice!!,
-                            onCallMode = actions.openCallMode!!, onServices = actions.openVoiceCatalog!!,
+                            onCallMode = actions.openCallMode!!,
                         )
                     } else {
-                        RolesSection(ui, onPick, actions.setReasoningEffort, actions.setModelContext, actions.openVoice, voiceChoice)
+                        RolesSection(ui, onPick, actions.openVoice, voiceChoice)
                         SpeechSection(ui, actions.openSpeech)
-                        ImageModelSection(ui, actions.openImage)
-                        VideoModelSection(actions.openVideo)
+                        GenerateSection(actions.openImage, actions.openVideo)
                         VoiceCatalogSection(actions.openVoiceCatalog)
                     }
-                    GroupCard(Modifier.padding(top = 8.dp)) {
-                        ListRow(MikaIcons.Leaf, ModelsCopy.GROUPS, first = true, onClick = actions.openGroups) { RowChevron() }
+                    WebSearchSection(actions.openWebSearch)
+                    // 不设也能正常用的调法(轻量模型、思考强度、上下文、备用模型、模型组、决策模型)收在一页里
+                    GroupCard {
+                        ListRow(MikaIcons.Sliders, stringResource(R.string.models_advanced), stringResource(R.string.models_advanced_sub),
+                            first = true, onClick = actions.openAdvanced, modifier = Modifier.testTag("models-advanced")) { RowChevron() }
                     }
-                    actions.openDecision?.let { openDecision ->
-                        GroupCard {
-                            ListRow(MikaIcons.Route, stringResource(R.string.jev_title),
-                                first = true, onClick = openDecision) { RowChevron() }
-                        }
-                    }
-                    FallbackSection(ui, ModelRole.Main, actions.pickRoleFallback, actions.clearFallback, actions.moveFallback)
-                    FallbackSection(ui, ModelRole.Vision, actions.pickRoleFallback, actions.clearFallback, actions.moveFallback)
-                    FallbackSection(ui, ModelRole.Light, actions.pickRoleFallback, actions.clearFallback, actions.moveFallback)
                 }
                 Spacer(Modifier.height(16.dp))
             }
@@ -520,6 +674,11 @@ fun ModelSetupContent(
                 Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)) {
                     ProgressDots(Onboarding.DOTS, Onboarding.dot(OnboardingStep.Model), Modifier.padding(bottom = 14.dp))
                     MikaButton(ModelSetupCopy.NEXT, actions.next, Modifier.fillMaxWidth().testTag("setup-next"), enabled = ui.canNext)
+                    // 没有 Key、不想登录也能先进 App:和「下一步」一样往后走,和手机操作那一步的「稍后再说」一个样子
+                    MikaButton(
+                        stringResource(R.string.phone_later), actions.next, Modifier.fillMaxWidth().testTag("setup-later"),
+                        kind = ButtonKind.Text, size = ButtonSize.Medium,
+                    )
                 }
             }
         }
@@ -537,7 +696,6 @@ object ModelSetupCopy {
     val NAME: String get() = tr(R.string.model_provider_name)
     val NAME_HINT: String get() = tr(R.string.model_provider_name_hint)
     const val API_KEY = "API Key"
-    val KEY_HINT: String get() = tr(R.string.model_key_hint)
     val KEY_OPTIONAL: String get() = tr(R.string.model_key_optional)
     /** The large Key input: several keys can be pasted at once, separated by commas or newlines, and they rotate automatically. */
     val KEY_POOL_HINT: String get() = tr(R.string.model_key_pool_hint)

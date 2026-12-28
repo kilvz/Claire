@@ -1,9 +1,9 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.i18n.tr
-import android.util.Log
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Delivery
 import com.wangzan101.mika.core.run.DeliveryRecord
@@ -24,6 +24,8 @@ class FileOutboxStore(
     private val file: File,
     /**The maximum number of records that have results (delivered, failed, unknown) to be retained; those that are pending and being sent are all retained.*/
     private val maxEnded: Int = LEDGER_MAX_ENDED,
+    /** 裁剪时无论如何都留着的记录：还没了结的运行善后时要查的那些（见 [RunRecovery.receiptsToKeep]）。 */
+    private val kept: () -> Set<String> = { emptySet() },
 ) : OutboxStore {
     private val records = linkedMapOf<String, DeliveryRecord>()
 
@@ -34,7 +36,8 @@ class FileOutboxStore(
                 val id = o.getValue("id").jsonPrimitive.content
                 val threadId = o.getValue("threadId").jsonPrimitive.content
                 val peer = ChannelPeer(o.getValue("channelId").jsonPrimitive.content,
-                    o.getValue("peerId").jsonPrimitive.content, threadId)
+                    o.getValue("peerId").jsonPrimitive.content, threadId, o["group"]?.jsonPrimitive?.contentOrNull,
+                    o["replyReference"]?.jsonPrimitive?.contentOrNull)
                 val text = o["text"]?.jsonPrimitive?.contentOrNull.orEmpty()
                 val delivery: Delivery = when (o.getValue("kind").jsonPrimitive.content) {
                     "ask" -> Delivery.Ask(id, threadId, o.getValue("askId").jsonPrimitive.content,
@@ -50,7 +53,7 @@ class FileOutboxStore(
                 records[id] = DeliveryRecord(peer, delivery, DeliveryState.valueOf(o.getValue("state").jsonPrimitive.content))
             }
         }.onFailure {
-            Log.e("MikaOutbox", "outbox could not be read; preserving damaged file", it)
+            MikaLog.e("MikaOutbox", "outbox could not be read; preserving damaged file", it)
             AtomicFiles.quarantine(file, AtomicFiles.Quarantine.CopyCorrupt)
             records.clear()
         }
@@ -66,7 +69,7 @@ class FileOutboxStore(
         val merged = LinkedHashMap(this.records)
         records.forEach { merged[it.delivery.id] = it }
         //Those waiting to be sent and those being sent cannot be lost (recovery depends on them); only the most recent ones with results will be kept, so that the ledger will not grow infinitely with use.
-        val next = retainRecent(merged, maxEnded, records.map { it.delivery.id }) {
+        val next = retainRecent(merged, maxEnded, records.map { it.delivery.id } + kept()) {
             it.state != DeliveryState.Pending && it.state != DeliveryState.Attempting
         }
         file.parentFile?.mkdirs()
@@ -74,6 +77,8 @@ class FileOutboxStore(
             val d = r.delivery
             put("id", d.id); put("threadId", d.threadId)
             put("channelId", r.peer.channelId); put("peerId", r.peer.peerId)
+            r.peer.group?.let { put("group", it) }
+            r.peer.replyReference?.let { put("replyReference", it) }
             put("state", r.state.name)
             when (d) {
                 is Delivery.Ask -> {

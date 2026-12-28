@@ -5,6 +5,7 @@ import com.wangzan101.mika.core.learn.teach.TeachSession
 import com.wangzan101.mika.core.learn.teach.TeachSkill
 import com.wangzan101.mika.core.learn.teach.TeachTrace
 import com.wangzan101.mika.core.workspace.AtomicFiles
+import com.wangzan101.mika.core.workspace.runCatchingLogged
 import java.io.File
 
 /** A demo trace that keeps only the merged steps. The whole directory is deleted after discard, reject, delete, or accept. */
@@ -31,7 +32,7 @@ class TeachFiles(dir: File) {
             return null
         }
         val redacted = TeachTrace.redactStored(session)
-        if (redacted != session) runCatching { save(redacted) }
+        if (redacted != session) runCatchingLogged("teach session write") { save(redacted) }
         return redacted
     }
 

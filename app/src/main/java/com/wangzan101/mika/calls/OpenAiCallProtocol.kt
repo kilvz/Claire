@@ -18,6 +18,58 @@ internal object OpenAiCallProtocol {
     const val TRANSCRIBE_MODEL = "gpt-transcribe"
     const val VOICE = "marin"
 
+    // Self-hosted OpenAI-compatible servers (LocalAI) send a whole reply in one delta and repeat it in response.done.
+    const val MAX_FRAME_CHARS = 16 * 1024 * 1024
+    const val MAX_OUTPUT_BYTES = 24_000 * 2 * 300
+    // OpenAI-protocol servers generate audio faster than real time (LocalAI: whole reply at once), so a reply piles up ahead of playback.
+    const val MAX_PENDING_BYTES = MAX_OUTPUT_BYTES
+
+    /**
+     * 朗读(文字进、声音出)用的模型。OpenAI 的 `/v1/audio/speech` 模型(gpt-4o-mini-tts、tts-1 一族)2027-01-06 下线,
+     * 官方替代 gpt-realtime-2.1-mini 只走 Realtime:https://developers.openai.com/api/docs/guides/text-to-speech
+     */
+    const val SPEECH_MODEL = "gpt-realtime-2.1-mini"
+    const val SPEECH_RATE = 24000
+
+    /** Realtime 的内置声音;`/audio/speech` 才有的 fable、nova、onyx 不在里面。 */
+    val SPEECH_VOICES = listOf("marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse")
+
+    /** `/audio/speech` 才有、Realtime 没有的声音换成默认声音;别的(自定义声音、兼容服务自己的)原样。 */
+    fun speechVoice(voice: String): String = voice.trim().let { if (it.isEmpty() || it in SPEECH_ONLY_VOICES) VOICE else it }
+
+    private val SPEECH_ONLY_VOICES = setOf("fable", "nova", "onyx")
+
+    private const val READ_ALOUD = "You are a text-to-speech voice. Read the given text aloud exactly as written, word for word, " +
+        "in the language it is written in. Do not answer it, comment on it, translate it or add anything."
+
+    /** 朗读会话:只出声音,24 kHz PCM;语速只能在会话上设(0.25–1.5)。 */
+    fun speechSession(voice: String, speed: Float) = buildJsonObject {
+        put("type", "session.update")
+        putJsonObject("session") {
+            put("type", "realtime")
+            put("instructions", READ_ALOUD)
+            put("output_modalities", JsonArray(listOf(JsonPrimitive("audio"))))
+            putJsonObject("audio") {
+                putJsonObject("output") {
+                    putJsonObject("format") { put("type", "audio/pcm"); put("rate", SPEECH_RATE) }
+                    put("voice", voice)
+                    put("speed", speed.coerceIn(0.25f, 1.5f))
+                }
+            }
+        }
+    }.toString()
+
+    /** 照念 [text] 的一次回复;不进对话(`conversation: none`),同一会话里念下一段不受前一段影响。 */
+    fun readAloud(text: String) = buildJsonObject {
+        put("type", "response.create")
+        putJsonObject("response") {
+            put("conversation", "none")
+            put("input", JsonArray(emptyList()))
+            put("output_modalities", JsonArray(listOf(JsonPrimitive("audio"))))
+            put("instructions", "$READ_ALOUD\n\nSay exactly the following text:\n\n$text")
+        }
+    }.toString()
+
     /** Compatible servers (e.g. LocalAI) would try to load OpenAI's STT name; let them keep their own. */
     fun transcriptionModel(url: okhttp3.HttpUrl): String? = TRANSCRIBE_MODEL.takeIf { url.host == "api.openai.com" }
 
@@ -27,14 +79,14 @@ internal object OpenAiCallProtocol {
      */
     fun url(endpoint: String, model: String): okhttp3.HttpUrl {
         val base = endpoint.trim().ifEmpty { ENDPOINT }
-        require(base.startsWith("wss://")) { "The interface address must be a valid wss address" }
-        val parsed = requireNotNull(("https://" + base.removePrefix("wss://")).toHttpUrlOrNull()) { "The interface address must be a valid wss address" }
+        requireCall(base.startsWith("wss://")) { CallMsg.ENDPOINT_INVALID() }
+        val parsed = (("https://" + base.removePrefix("wss://")).toHttpUrlOrNull() ?: throw CallInvalid(CallMsg.ENDPOINT_INVALID()))
         return if (parsed.queryParameter("model") != null) parsed
         else parsed.newBuilder()
             .addQueryParameter("model", RetiredVoiceModels.current(parsed.host, VoiceCapability.REALTIME, model)).build()
     }
 
-    fun configure(config: VolcRealtimeConfig, transcriptionModel: String? = TRANSCRIBE_MODEL) = buildJsonObject {
+    fun configure(config: RealtimeSessionConfig, transcriptionModel: String? = TRANSCRIBE_MODEL) = buildJsonObject {
         put("type", "session.update")
         putJsonObject("session") {
             put("type", "realtime")
@@ -57,16 +109,23 @@ internal object OpenAiCallProtocol {
     }.toString()
 
     /** In-app call makes the model the front desk, so the spoken desk prompt leads the instructions. */
-    private fun instructions(config: VolcRealtimeConfig): String = if (config.agentTools) {
+    private fun instructions(config: RealtimeSessionConfig): String = if (config.agentTools) {
         listOf(DeskPrompt.user(spoken = true, persona = config.deskPersona, toolIndex = DeskToolIndex.text), config.systemPrompt)
             .filter { it.isNotBlank() }.joinToString("\n\n")
     } else config.systemPrompt
 
-    fun errorKind(error: JsonObject?): VolcRealtimeException.Kind = when (error?.string("code")) {
-        "invalid_api_key", "insufficient_permissions" -> VolcRealtimeException.Kind.AUTH
-        "rate_limit_exceeded", "insufficient_quota" -> VolcRealtimeException.Kind.RATE_LIMITED
-        else -> VolcRealtimeException.Kind.PROVIDER
+    fun errorKind(error: JsonObject?): RealtimeException.Kind = when (error?.string("code")) {
+        "invalid_api_key", "insufficient_permissions" -> RealtimeException.Kind.AUTH
+        "rate_limit_exceeded", "insufficient_quota" -> RealtimeException.Kind.RATE_LIMITED
+        else -> RealtimeException.Kind.PROVIDER
     }
+
+    /** 送上去的一小段声音(base64 PCM),带会话的帧编号。 */
+    fun audio(eventId: String, bytes: ByteArray, count: Int) = buildJsonObject {
+        put("type", "input_audio_buffer.append")
+        put("event_id", eventId)
+        put("audio", java.util.Base64.getEncoder().encodeToString(if (bytes.size == count) bytes else bytes.copyOf(count)))
+    }.toString()
 
     fun truncate(itemId: String, index: Int, playedMs: Int) = buildJsonObject {
         put("type", "conversation.item.truncate")
@@ -111,32 +170,4 @@ internal object OpenAiCallProtocol {
             put("output", result.toString())
         }
     }.toString()
-}
-
-/** Stateful linear interpolation, three output samples per two input samples. */
-internal class CallPcm16To24 {
-    private var previous = 0
-    private var first: Int? = null
-
-    fun convert(bytes: ByteArray, count: Int): ByteArray {
-        val pairs = (count / 2 + if (first == null) 0 else 1) / 2
-        val output = ByteArray(pairs * 6)
-        var offset = 0
-        fun write(value: Int) {
-            output[offset++] = value.toByte()
-            output[offset++] = (value shr 8).toByte()
-        }
-        for (i in 0 until count step 2) {
-            val sample = (bytes[i].toInt() and 255) or (bytes[i + 1].toInt() shl 8)
-            val a = first
-            if (a == null) first = sample else {
-                write((previous * 2 + a) / 3)
-                write(a)
-                write((a + 2 * sample) / 3)
-                previous = sample
-                first = null
-            }
-        }
-        return output
-    }
 }

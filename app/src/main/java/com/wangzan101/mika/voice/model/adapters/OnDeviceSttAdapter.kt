@@ -1,6 +1,7 @@
 package com.wangzan101.mika.voice.model.adapters
 
 import android.content.Context
+import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.voice.FailedSession
 import com.wangzan101.mika.voice.PcmRecorder
 import com.wangzan101.mika.voice.ProviderSpeech
@@ -14,12 +15,14 @@ import com.wangzan101.mika.voice.model.VoiceCapability
 import com.wangzan101.mika.voice.model.VoiceModelError
 import com.wangzan101.mika.voice.ondevice.InstalledVoicePack
 import com.wangzan101.mika.voice.ondevice.OnDeviceBackends
+import com.wangzan101.mika.voice.ondevice.OnDeviceCatalog
 import com.wangzan101.mika.voice.ondevice.OnDeviceEngines
 import com.wangzan101.mika.voice.ondevice.OnDeviceLanguage
 import com.wangzan101.mika.voice.ondevice.OnDeviceSpeechSession
 import com.wangzan101.mika.voice.ondevice.OnDeviceSttException
 import com.wangzan101.mika.voice.ondevice.OnDeviceSttStream
 import com.wangzan101.mika.voice.ondevice.OnDeviceTimeout
+import com.wangzan101.mika.voice.ondevice.UyghurSpeechText
 import com.wangzan101.mika.voice.ondevice.VoicePackCatalog
 import com.wangzan101.mika.voice.ondevice.VoicePackEntry
 import com.wangzan101.mika.voice.ondevice.VoicePackStore
@@ -57,11 +60,11 @@ class OnDeviceSttAdapter(
 
     override fun start(context: Context, model: ResolvedVoiceModel, language: String?, hooks: SttHooks): SpeechSession {
         spec(model)
-        // Call audio arrives from outside; the first version of calls does not use on-device packs (too slow to produce text)
-        if (hooks.recorder != null) return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.OnDeviceUnsupported))
-        val packId = packId(model)
-        val entry = entry(packId)
-        val pack = installed(entry)
+        // 通话的声音从外面送进来;只有一次出整句的模型族够快(见 OnDeviceCatalog.CALL_FAMILIES),Whisper 这类通话不用
+        val recorder = hooks.recorder
+        if (recorder != null && entry(packId(model)).family !in OnDeviceCatalog.CALL_FAMILIES) {
+            return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.OnDeviceUnsupported))
+        }
         prewarm(model)
         if (entry.streaming) {
             // Live pack: the recorder feeds the transducer while the user speaks; the model may still be loading (the recorder queues audio)
@@ -79,7 +82,7 @@ class OnDeviceSttAdapter(
         }
         val transcribe = utterance(context, model, languageTag(context, language))
         // The transcription limit is computed by utterance from the clip length, not the 30 s used for whole-clip upload (hitting that would look like a connection failure)
-        return categorizedSession { ProviderSpeech(PcmRecorder(), transcribe, timeoutMs = Long.MAX_VALUE) }
+        return categorizedSession { ProviderSpeech(recorder ?: PcmRecorder(), transcribe, timeoutMs = Long.MAX_VALUE) }
     }
 
     /** Starts loading the model in the background on press-to-talk, alongside recording; errors surface later at transcription. */
@@ -101,9 +104,12 @@ class OnDeviceSttAdapter(
                 val engine = engines.engine(pack)
                 val budget = budgetMs(pcm.size)
                 // Native decoding runs separately in OnDeviceEngines, so this returns as soon as time is up without waiting for it
-                withTimeoutOrNull(budget) { engine.transcribe(pcm, code) }
+                val text = withTimeoutOrNull(budget) { engine.transcribe(pcm, code) }
                     // Count as an on-device failure, not a network timeout: a slow device must not show "cannot connect"
                     ?: throw VoiceModelError.OnDeviceFailed("On-device recognition took longer than $budget ms")
+                // the models write Uyghur in the Arabic script; the Latin interface (including system-following ug-Latn) gets Latin letters
+                val shown = runCatching { AppLanguage.resolved(context) }.getOrNull()
+                if (shouldTransliterateUyghur(code, shown)) UyghurSpeechText.toLatin(text) else text
             } catch (e: OnDeviceSttException) {
                 throw mapped(e, entry)
             } catch (e: VoiceModelError) {
@@ -160,3 +166,7 @@ class OnDeviceSttAdapter(
     private fun installed(entry: VoicePackEntry): InstalledVoicePack =
         store.installedAny(entry) ?: throw VoiceModelError.PackMissing(entry.id)
 }
+
+/** Whether recognition output for [code] is Arabic-script Uyghur while the effective interface language is Latin Uyghur. */
+internal fun shouldTransliterateUyghur(code: String?, language: AppLanguage?): Boolean =
+    code == "ug" && language == AppLanguage.UyghurLatin

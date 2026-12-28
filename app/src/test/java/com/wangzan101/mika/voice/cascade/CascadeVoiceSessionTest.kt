@@ -1,12 +1,14 @@
 package com.wangzan101.mika.voice.cascade
 
-import com.wangzan101.mika.calls.VolcRealtimeEvent
+import com.wangzan101.mika.calls.RealtimeEvent
+import com.wangzan101.mika.calls.RealtimeException
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.frontdesk.DeskBrain
 import com.wangzan101.mika.core.frontdesk.LlmBrain
 import com.wangzan101.mika.core.frontdesk.ReplyContext
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.Message
+import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.StopReason
@@ -19,8 +21,9 @@ import com.wangzan101.mika.core.model.usage.UsagePurpose
 import com.wangzan101.mika.core.model.usage.UsageSink
 import com.wangzan101.mika.core.model.usage.UsageSource
 import com.wangzan101.mika.core.model.usage.metered
-import com.wangzan101.mika.voice.Pcm16
+import com.wangzan101.mika.core.model.Pcm16
 import com.wangzan101.mika.voice.SpeechEvent
+import com.wangzan101.mika.voice.SpeechFailure
 import com.wangzan101.mika.voice.SpeechSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -85,6 +88,23 @@ class CascadeVoiceSessionTest {
         }
     }
 
+    private class FailingListen(private val error: Exception) : (FeedRecorder) -> SpeechSession {
+        override fun invoke(feed: FeedRecorder): SpeechSession {
+            feed.start()
+            return object : SpeechSession {
+                private val out = Channel<SpeechEvent>(Channel.UNLIMITED)
+                override val events: Flow<SpeechEvent> = out.receiveAsFlow()
+                override val live = false
+                override fun release() {
+                    feed.stop()
+                    out.trySend(SpeechEvent.Failed(SpeechFailure.Provider(error)))
+                    out.close()
+                }
+                override fun cancel() { feed.cancel(); out.close() }
+            }
+        }
+    }
+
     private class ScriptBrain(val onReply: suspend (String, ReplyContext) -> Unit) : DeskBrain {
         val late = mutableListOf<JsonObject>()
         val remembered = mutableListOf<String>()
@@ -108,7 +128,8 @@ class CascadeVoiceSessionTest {
         bargeIn: Boolean = true,
         secondsPerPiece: Int = 1,
         synthMs: Long = 0,
-    ): Pair<CascadeVoiceSession, MutableList<VolcRealtimeEvent>> {
+        echoTailMs: Long = 0,
+    ): Pair<CascadeVoiceSession, MutableList<RealtimeEvent>> {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val session = CascadeVoiceSession(
             brain = brain,
@@ -121,8 +142,9 @@ class CascadeVoiceSessionTest {
             bargeIn = bargeIn,
             dispatcher = dispatcher,
             clock = { testScheduler.currentTime },
+            echoTailMs = echoTailMs,
         )
-        val events = mutableListOf<VolcRealtimeEvent>()
+        val events = mutableListOf<RealtimeEvent>()
         // Collected in the test's own scope so the test clock runs it; close() ends the flow.
         launch(dispatcher) { session.events.collect { events += it } }
         return session to events
@@ -133,7 +155,7 @@ class CascadeVoiceSessionTest {
         pcm.toList().chunked(640).forEach { sendPcm16(it.toByteArray()) }
     }
 
-    private fun List<VolcRealtimeEvent>.kinds() = filterNot { it is VolcRealtimeEvent.Audio }.map { it::class.simpleName }
+    private fun List<RealtimeEvent>.kinds() = filterNot { it is RealtimeEvent.Audio }.map { it::class.simpleName }
 
     @Test
     fun `an utterance becomes a transcript, a reply and paced audio`() = runTest {
@@ -147,15 +169,30 @@ class CascadeVoiceSessionTest {
             ),
             events.kinds(),
         )
-        val transcript = events.filterIsInstance<VolcRealtimeEvent.UserTranscript>().single()
+        val transcript = events.filterIsInstance<RealtimeEvent.UserTranscript>().single()
         assertEquals("hello", transcript.text)
         assertTrue(transcript.isCompleteFinal && transcript.isCurrentTurn)
         assertEquals(
             listOf("You said hello.", "Anything else?"),
-            events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta },
+            events.filterIsInstance<RealtimeEvent.AssistantTranscript>().map { it.delta },
         )
         // Two one-second pieces at 24 kHz, 16-bit.
-        assertEquals(2 * 24_000 * 2, events.filterIsInstance<VolcRealtimeEvent.Audio>().sumOf { it.pcm.size })
+        assertEquals(2 * 24_000 * 2, events.filterIsInstance<RealtimeEvent.Audio>().sumOf { it.pcm.size })
+        session.close()
+    }
+
+    @Test
+    fun `an unavailable listen model is reported separately from auth`() = runTest {
+        val (session, events) = session(
+            ScriptBrain { _, _ -> },
+            FailingListen(ModelError.ModelNotFound("gemini-2.5-flash")),
+        )
+        session.talk(400)
+        advanceUntilIdle()
+        assertEquals(
+            RealtimeException.Kind.MODEL_UNAVAILABLE,
+            events.filterIsInstance<RealtimeEvent.Failed>().single().error.kind,
+        )
         session.close()
     }
 
@@ -166,14 +203,14 @@ class CascadeVoiceSessionTest {
         )
         session.talk(400)
         advanceUntilIdle()
-        assertTrue(events.any { it is VolcRealtimeEvent.AssistantAudioStarted })
+        assertTrue(events.any { it is RealtimeEvent.AssistantAudioStarted })
         events.clear()
         session.talk(600)
         advanceUntilIdle()
         val kinds = events.kinds()
         assertEquals("AssistantInterrupted", kinds.first())
         assertTrue(kinds.indexOf("UserSpeaking") > 0)
-        assertEquals("second", events.filterIsInstance<VolcRealtimeEvent.UserTranscript>().single().text)
+        assertEquals("second", events.filterIsInstance<RealtimeEvent.UserTranscript>().single().text)
         session.close()
     }
 
@@ -188,8 +225,44 @@ class CascadeVoiceSessionTest {
         events.clear()
         session.talk(600)
         advanceUntilIdle()
-        assertFalse(events.any { it is VolcRealtimeEvent.UserSpeaking || it is VolcRealtimeEvent.AssistantInterrupted })
+        assertFalse(events.any { it is RealtimeEvent.UserSpeaking || it is RealtimeEvent.AssistantInterrupted })
         assertEquals(1, listen.started)
+        session.close()
+    }
+
+    @Test
+    fun `input stays the assistant's echo until playback really ends plus the line echo tail`() = runTest {
+        val listen = FakeListen("first", "second")
+        val (session, _) = session(ScriptBrain { _, ctx -> ctx.say("One.") }, listen, bargeIn = false, echoTailMs = 600)
+        session.talk(400)
+        advanceUntilIdle()
+        // 按送出时长估的已经播完,播放端说还有 1 秒没播出去
+        advanceTimeBy(2_000)
+        session.playbackPending(1_000)
+        session.talk(600)
+        runCurrent()
+        assertEquals(1, listen.started)
+        // 真正播完、再过回声尾巴:对方开口照常听
+        advanceTimeBy(1_000 + 600 + 1)
+        session.talk(600)
+        runCurrent()
+        assertEquals(2, listen.started)
+        session.close()
+    }
+
+    @Test
+    fun `the echo tail only shapes input and never reports a finished reply as interrupted`() = runTest {
+        val listen = FakeListen("first", "second")
+        val (session, events) = session(ScriptBrain { _, ctx -> ctx.say("One.") }, listen, echoTailMs = 600)
+        session.talk(400)
+        advanceUntilIdle()
+        advanceTimeBy(1_200) // 1 秒的回复已播完,还在回声尾巴里
+        events.clear()
+        session.talk(600)
+        runCurrent()
+        assertEquals(2, listen.started)
+        assertTrue(events.any { it is RealtimeEvent.UserSpeaking })
+        assertFalse(events.any { it is RealtimeEvent.AssistantInterrupted })
         session.close()
     }
 
@@ -202,12 +275,12 @@ class CascadeVoiceSessionTest {
         val (session, events) = session(brain, FakeListen("open the camera"))
         session.talk(400)
         advanceUntilIdle()
-        val call = events.filterIsInstance<VolcRealtimeEvent.FunctionCall>().single()
+        val call = events.filterIsInstance<RealtimeEvent.FunctionCall>().single()
         assertEquals("mika_request", call.name)
         assertEquals("open the camera", call.arguments["utterance"]?.jsonPrimitive?.content)
         assertTrue(session.sendToolResult(call.callId, JsonObject(mapOf("result" to JsonPrimitive("opened")))))
         advanceUntilIdle()
-        assertEquals("Result: opened.", events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().single().delta)
+        assertEquals("Result: opened.", events.filterIsInstance<RealtimeEvent.AssistantTranscript>().single().delta)
         session.close()
     }
 
@@ -223,13 +296,13 @@ class CascadeVoiceSessionTest {
         val (session, events) = session(brain, FakeListen("start a task", "thanks"))
         session.talk(400)
         advanceUntilIdle()
-        val call = events.filterIsInstance<VolcRealtimeEvent.FunctionCall>().single()
+        val call = events.filterIsInstance<RealtimeEvent.FunctionCall>().single()
         session.talk(400)
         advanceUntilIdle()
         assertTrue(session.sendToolResult(call.callId, JsonObject(mapOf("result" to JsonPrimitive("done")))))
         advanceUntilIdle()
         assertEquals(1, brain.late.size)
-        assertEquals("Late: done.", events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().last().delta)
+        assertEquals("Late: done.", events.filterIsInstance<RealtimeEvent.AssistantTranscript>().last().delta)
         session.close()
     }
 
@@ -240,7 +313,7 @@ class CascadeVoiceSessionTest {
         assertTrue(session.sendGreeting("Hello, this is Mika."))
         advanceUntilIdle()
         assertEquals(listOf("Hello, this is Mika."), brain.remembered)
-        assertEquals("Hello, this is Mika.", events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().single().delta)
+        assertEquals("Hello, this is Mika.", events.filterIsInstance<RealtimeEvent.AssistantTranscript>().single().delta)
         session.close()
     }
 
@@ -252,8 +325,8 @@ class CascadeVoiceSessionTest {
         runCurrent()
         session.talk(400)
         advanceUntilIdle()
-        assertFalse(events.any { it is VolcRealtimeEvent.AssistantInterrupted })
-        val said = events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta }
+        assertFalse(events.any { it is RealtimeEvent.AssistantInterrupted })
+        val said = events.filterIsInstance<RealtimeEvent.AssistantTranscript>().map { it.delta }
         // 开场白照常说完,回复排在后面
         assertEquals(listOf("Hello, this is Mika.", "Reply."), said)
         session.close()
@@ -269,15 +342,15 @@ class CascadeVoiceSessionTest {
         session.talk(400)
         advanceTimeBy(1_500)
         // 开场白 4 秒的声音已经全部送出,才播了半秒;这时才听出对方那句话
-        assertTrue(events.any { it is VolcRealtimeEvent.AssistantAudioEnded })
+        assertTrue(events.any { it is RealtimeEvent.AssistantAudioEnded })
         listen.deliver()
         advanceUntilIdle()
-        assertEquals("喂", events.filterIsInstance<VolcRealtimeEvent.UserTranscript>().single().text)
+        assertEquals("喂", events.filterIsInstance<RealtimeEvent.UserTranscript>().single().text)
         assertFalse(
             "the reply must not interrupt the greeting that is still playing",
-            events.any { it is VolcRealtimeEvent.AssistantInterrupted },
+            events.any { it is RealtimeEvent.AssistantInterrupted },
         )
-        val said = events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta }
+        val said = events.filterIsInstance<RealtimeEvent.AssistantTranscript>().map { it.delta }
         assertEquals(listOf("Hello, this is Mika.", "Reply."), said)
         // 对方这时再插话,照旧停下
         events.clear()
@@ -293,14 +366,14 @@ class CascadeVoiceSessionTest {
         val (session, events) = session(brain, FakeListen("等一下"), secondsPerPiece = 4)
         assertTrue(session.sendGreeting("Hello, this is Mika."))
         advanceTimeBy(1_000)
-        assertTrue(events.any { it is VolcRealtimeEvent.AssistantAudioEnded })
+        assertTrue(events.any { it is RealtimeEvent.AssistantAudioEnded })
         events.clear()
         session.talk(600)
         advanceUntilIdle()
         val kinds = events.kinds()
         assertEquals("AssistantInterrupted", kinds.first())
         assertTrue(kinds.indexOf("UserSpeaking") > 0)
-        assertEquals("等一下", events.filterIsInstance<VolcRealtimeEvent.UserTranscript>().single().text)
+        assertEquals("等一下", events.filterIsInstance<RealtimeEvent.UserTranscript>().single().text)
         session.close()
     }
 
@@ -336,11 +409,11 @@ class CascadeVoiceSessionTest {
         assertTrue(brain.notices.isEmpty())
         resume.complete(Unit)
         advanceUntilIdle()
-        assertFalse(events.any { it is VolcRealtimeEvent.AssistantInterrupted })
+        assertFalse(events.any { it is RealtimeEvent.AssistantInterrupted })
         assertEquals(listOf("The booking is done."), brain.notices)
         assertEquals(
             listOf("One.", "Two.", "Update: The booking is done."),
-            events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta.trim() },
+            events.filterIsInstance<RealtimeEvent.AssistantTranscript>().map { it.delta.trim() },
         )
         session.close()
     }
@@ -352,7 +425,7 @@ class CascadeVoiceSessionTest {
         assertTrue(session.sendCue("Owner replied seven."))
         advanceUntilIdle()
         assertEquals(listOf("Owner replied seven."), brain.notices)
-        assertEquals("Update: Owner replied seven.", events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().joinToString("") { it.delta }.trim())
+        assertEquals("Update: Owner replied seven.", events.filterIsInstance<RealtimeEvent.AssistantTranscript>().joinToString("") { it.delta }.trim())
         session.close()
     }
 
@@ -362,7 +435,7 @@ class CascadeVoiceSessionTest {
         val (session, events) = session(brain, FakeListen())
         assertTrue(session.sendNotice("Started."))
         advanceUntilIdle()
-        assertEquals("Update: Started.", events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().single().delta)
+        assertEquals("Update: Started.", events.filterIsInstance<RealtimeEvent.AssistantTranscript>().single().delta)
         session.close()
     }
 
@@ -381,7 +454,7 @@ class CascadeVoiceSessionTest {
         advanceUntilIdle()
         assertEquals(
             listOf("You said hello.", "Update: The booking is done."),
-            events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta.trim() },
+            events.filterIsInstance<RealtimeEvent.AssistantTranscript>().map { it.delta.trim() },
         )
         session.close()
     }
@@ -400,6 +473,56 @@ class CascadeVoiceSessionTest {
         session.talk(600)
         advanceUntilIdle()
         assertEquals(listOf("first" to false, "later" to true), ends)
+        session.close()
+    }
+
+    @Test
+    fun `a greeting prepared ahead is played without synthesizing again`() = runTest {
+        val synthesized = mutableListOf<String>()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val session = CascadeVoiceSession(
+            brain = ScriptBrain { _, _ -> }, listen = FakeListen(),
+            speak = { synthesized += it; CascadeVoiceSession.PcmAudioOut(ByteArray(16_000 * 2), 16_000) },
+            silenceMs = 500, bargeIn = true, dispatcher = dispatcher, clock = { testScheduler.currentTime },
+        )
+        val events = mutableListOf<RealtimeEvent>()
+        launch(dispatcher) { session.events.collect { events += it } }
+        session.prepareSpeech("Hello. Is now a good time?")
+        advanceUntilIdle()
+        assertEquals(listOf("Hello.", "Is now a good time?"), synthesized)
+        assertTrue(session.sendGreeting("Hello. Is now a good time?"))
+        advanceUntilIdle()
+        assertEquals(2, synthesized.size)
+        assertEquals(listOf("Hello.", "Is now a good time?"), events.filterIsInstance<RealtimeEvent.AssistantTranscript>().map { it.delta })
+        assertEquals(2 * 24_000 * 2, events.filterIsInstance<RealtimeEvent.Audio>().sumOf { it.pcm.size })
+        session.close()
+    }
+
+    @Test
+    fun `with streaming speech the first piece streams and the rest are synthesized ahead`() = runTest {
+        val streamed = mutableListOf<String>()
+        val synthesized = mutableListOf<String>()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val session = CascadeVoiceSession(
+            brain = ScriptBrain { _, ctx -> ctx.say("One. Two. Three.") }, listen = FakeListen("hi"),
+            speak = { synthesized += it; CascadeVoiceSession.PcmAudioOut(ByteArray(16_000 * 2), 16_000) },
+            silenceMs = 500, bargeIn = true, dispatcher = dispatcher, clock = { testScheduler.currentTime },
+            speakStream = { piece ->
+                kotlinx.coroutines.flow.flow {
+                    streamed += piece
+                    repeat(2) { emit(CascadeVoiceSession.PcmAudioOut(ByteArray(16_000), 16_000)) }
+                }
+            },
+        )
+        val events = mutableListOf<RealtimeEvent>()
+        launch(dispatcher) { session.events.collect { events += it } }
+        session.talk(400)
+        advanceUntilIdle()
+        assertEquals(listOf("One."), streamed)
+        assertEquals(listOf("Two.", "Three."), synthesized)
+        // 流式的那句分两块到,文字只出一次
+        assertEquals(listOf("One.", "Two.", "Three."), events.filterIsInstance<RealtimeEvent.AssistantTranscript>().map { it.delta })
+        assertEquals(3 * 24_000 * 2, events.filterIsInstance<RealtimeEvent.Audio>().sumOf { it.pcm.size })
         session.close()
     }
 
@@ -433,7 +556,7 @@ class CascadeVoiceSessionTest {
         val (session, events) = session(brain, FakeListen())
         assertTrue(session.sendUserText("hello"))
         advanceUntilIdle()
-        assertEquals("You typed hello.", events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().single().delta)
+        assertEquals("You typed hello.", events.filterIsInstance<RealtimeEvent.AssistantTranscript>().single().delta)
         session.close()
     }
 

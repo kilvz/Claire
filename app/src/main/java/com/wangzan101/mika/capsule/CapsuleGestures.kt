@@ -1,6 +1,6 @@
 package com.wangzan101.mika.capsule
 
-import android.util.Log
+import com.wangzan101.mika.diag.MikaLog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
@@ -89,14 +89,14 @@ internal fun CapsuleController.open() {
 /** Return to the conversation in Claire (the same entry point as tapping a notification). */
 internal fun CapsuleController.open(conversationId: String?) {
     runCatching { context.startActivity(TaskService.openAppIntent(context, conversationId)) }
-        .onFailure { Log.w(TAG, "could not open Claire from capsule", it) }
+        .onFailure { MikaLog.w(TAG, "could not open Mika from capsule", it) }
 }
 
 /** Open Mika's "Teach Mika"; [hint] is to bring the past target (the word that is not issued in the card input box), and it will not be brought when there is no.*/
 internal fun CapsuleController.openTeach(hint: String? = null) {
     val intent = TaskService.openAppIntent(context).putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_OPEN_TEACH, true)
     if (hint != null) intent.putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_TEACH_GOAL, hint)
-    runCatching { context.startActivity(intent) }.onFailure { Log.w(TAG, "could not open teaching from capsule", it) }
+    runCatching { context.startActivity(intent) }.onFailure { MikaLog.w(TAG, "could not open teaching from capsule", it) }
 }
 
 /** Click outside the window: first close the enlarged screen, and then close the card; the normally displayed one closes the border (the same path as when it is idle).*/

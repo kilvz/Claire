@@ -39,8 +39,8 @@ class OpenAiImagesModel(
     /** Headers sent with every request (client identification, the provider's session id, etc., see [ClientHeaders]); the key header is added here. */
     private val headers: Map<String, String> = emptyMap(),
     private val keySupplier: (() -> String?)? = null,
-    /**When the key is rejected by the upstream (429/401/403), an HTTP status code callback is provided; the wiring department determines cooling (429) or exhaustion (401/403) based on the status.*/
-    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    private val keyLedger: KeyLedger? = null,
 ) : ImageModel {
     override val name: String get() = model
     private val root = baseUrl.trimEnd('/')
@@ -50,7 +50,7 @@ class OpenAiImagesModel(
 
     override suspend fun generate(request: ImageRequest): ImageResponse {
         checkRequest(request)
-        return withKeyRotationOnFailure(::resolveKey, onKeyRejected) { key ->
+        return withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
             val req = if (request.references.isEmpty()) generationRequest(request, key) else editRequest(request, key)
             val response = HttpSupport.execute(http, req)
             if (response.status !in 200..299) {
@@ -84,10 +84,8 @@ class OpenAiImagesModel(
             openAiSize(request.aspect)?.let { put("size", it) }
         }
         return Request.Builder().url("$root/images/generations")
-            .withHeaders(headers)
-            .apply { if (!key.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $key") }
             .postInference(InferenceProtocol.Chat, payload)
-            .build()
+            .build().withHeaders(headers, key)
     }
 
     private fun editRequest(request: ImageRequest, key: String?): Request {
@@ -102,10 +100,8 @@ class OpenAiImagesModel(
             body.addFormDataPart(field, "reference-${i + 1}.${extensionOf(ref.mime)}", ref.bytes.toRequestBody(type))
         }
         return Request.Builder().url("$root/images/edits")
-            .withHeaders(headers)
-            .apply { if (!key.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $key") }
             .post(body.build())
-            .build()
+            .build().withHeaders(headers, key)
     }
 
     /** OpenAI's size enum; the three standard tiers. An aspect that is not in the model's capabilities never reaches here anyway. */
@@ -118,7 +114,7 @@ class OpenAiImagesModel(
 
     private suspend fun parse(body: String): ImageResponse {
         val rootJson = try { json.parseToJsonElement(body).jsonObject } catch (e: Exception) {
-            throw ModelError.BadResponse(e.message.orEmpty().take(200), e)
+            throw ModelError.BadResponse(e.message.orEmpty().takeWhole(200), e)
         }
         val data = rootJson["data"]?.jsonArray ?: throw ModelError.BadResponse("missing data")
         val images = data.mapNotNull { el ->
@@ -136,38 +132,7 @@ class OpenAiImagesModel(
         return ImageResponse(images, usageOf(rootJson["usage"] as? JsonObject))
     }
 
-    /** Some providers return links: validate http(s), size and file header, then read them into memory. */
-    private suspend fun downloadImage(url: String, revisedPrompt: String?): GeneratedImage {
-        val parsed = url.toHttpUrlOrNull() ?: throw ImageError.BadImage("image url is not http(s)")
-        if (parsed.scheme != "http" && parsed.scheme != "https") throw ImageError.BadImage("image url is not http(s)")
-        val req = Request.Builder().url(parsed).get().build()
-        return try {
-            withContext(Dispatchers.IO) {
-                http.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) throw ModelError.Server(resp.code)
-                    val body = resp.body ?: throw ImageError.BadImage("empty image response")
-                    val declared = body.contentLength()
-                    if (declared > MAX_IMAGE_BYTES) throw ImageError.TooLarge(declared)
-                    val out = ByteArrayOutputStream()
-                    body.byteStream().use { input ->
-                        val buf = ByteArray(64 * 1024)
-                        var total = 0L
-                        while (true) {
-                            currentCoroutineContext().ensureActive()
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            total += n
-                            if (total > MAX_IMAGE_BYTES) throw ImageError.TooLarge(total)
-                            out.write(buf, 0, n)
-                        }
-                    }
-                    decodeImage(out.toByteArray(), revisedPrompt)
-                }
-            }
-        } catch (e: IOException) {
-            throw HttpSupport.networkError(http, req, e)
-        }
-    }
+    private suspend fun downloadImage(url: String, revisedPrompt: String?): GeneratedImage = downloadImageUrl(http, url, revisedPrompt)
 
     /** Providers do not all report usage the same way: OpenAI uses input/output_tokens, compatible services sometimes use prompt/completion_tokens. */
     private fun usageOf(el: JsonObject?): Usage? {

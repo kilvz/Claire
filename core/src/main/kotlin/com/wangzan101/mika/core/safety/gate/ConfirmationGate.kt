@@ -1,13 +1,13 @@
 package com.wangzan101.mika.core.safety.gate
 
 import com.wangzan101.mika.core.action.ConfirmChoice
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.safety.gate.IrrevAction
 import com.wangzan101.mika.core.screen.uistate.Hant
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
 import com.wangzan101.mika.core.screen.uistate.UiElement
 import java.math.BigDecimal
 import kotlin.math.abs
-import com.wangzan101.mika.core.tool.Verb
 
 /** A money-spending operation declared by the model; fields are trimmed and truncated, and the UI displays them as they are. [app] is the package name. */
 data class ConfirmationRequest(val action: IrrevAction, val target: String, val content: String, val amount: String?, val app: String)
@@ -31,29 +31,38 @@ sealed interface Permit {
 }
 
 /**
- * The user's approval for one money-spending operation (when asking, only payments are asked about): it lets through only the one matching operation that immediately follows.
+ * 用户对一次要问的操作(花钱、拨号、重置清空)的同意:放行它给的那一个匹配操作。
  * The approval is bound to the declared content: the same foreground app, the same kind of action, the target shown on the screen (in the title bar for sends), the text to send equal to the declared one,
  * and the declared amount on screen within the payable context; prices, deals and ranges on ordinary pages are not payable amounts and take no part in the check;
- * the next irreversible operation that hits consumes it whether it matches or not. If a write operation other than typing happens in between (including back and opening an app),
- * or more than [MAX_STEPS] steps pass, the approval is void. Only this single occurrence can be approved; it is valid only within one task, and is [reset] at task start and end.
+ * 下一次要问的操作无论对不对得上都用掉它。中间点别处、滑动、返回都不作废它(同意的是那一步本身)。
+ * 只能同意这一次;只在一次任务内有效,任务开始和结束时 [reset]。
+ * 例外:能「这次任务内同类都允许」的确认(见 [com.wangzan101.mika.core.action.Risk.taskWide])用户这样选了之后,
+ * 同类([sameKind])的下一步不再问([allowsForTask]),同样到任务结束为止。
  * The task loop and the UI answer may be on different threads, so all reads and writes are locked.
  */
 class ConfirmationGate {
-    private class Grant(val request: ConfirmationRequest, val step: Int)
-
     private var pending: ConfirmationRequest? = null
-    private var grant: Grant? = null
+    private var grant: ConfirmationRequest? = null
     private val declined = mutableSetOf<Pair<IrrevAction, String>>()
+    /** 正在问的那次能不能选「这次任务内同类都允许」。 */
+    private var pendingTaskWide = false
+    /** 这次任务内用户同意过「同类都允许」的那几类。 */
+    private val taskGrants = mutableSetOf<SameKind>()
 
-    @Synchronized fun declare(req: ConfirmationRequest, foregroundApp: String?): DeclareResult {
+    /** [taskWide]:这次确认给不给「这次任务内同类都允许」(见 [com.wangzan101.mika.core.action.Risk.taskWide])。 */
+    @Synchronized fun declare(req: ConfirmationRequest, foregroundApp: String?, taskWide: Boolean = false): DeclareResult {
         if (req.action == IrrevAction.pay) return DeclareResult.Unsupported
         if (req.action to req.app in declined) return DeclareResult.Declined
         if (foregroundApp == null || foregroundApp != req.app) return DeclareResult.Mismatch
         pending = req
+        pendingTaskWide = taskWide
         return DeclareResult.Pending
     }
 
-    /** [step] is the step number the reply belongs to; expiry is computed from it. */
+    /** 这一步(工具声明要问的申报)属于用户这次任务里已经同意过「同类都允许」的那类。 */
+    @Synchronized fun allowsForTask(ask: ConfirmationRequest): Boolean = sameKind(ask) in taskGrants
+
+    /** [step] 是回答所在的步数(同意不按步数过期,参数只为调用方一致)。 */
     fun decide(approved: Boolean, step: Int = 0) {
         decide(if (approved) ConfirmChoice.Once else ConfirmChoice.Deny, step)
     }
@@ -66,7 +75,8 @@ class ConfirmationGate {
             declined += req.action to req.app
             return
         }
-        grant = Grant(req, step)
+        // 本任务内同类都允许:记成这一类,不另留一次性同意(否则这次放行没用掉它,会留到别的一步上对不上)
+        if (choice == ConfirmChoice.Task && pendingTaskWide) taskGrants += sameKind(req) else grant = req
     }
 
     /**
@@ -77,10 +87,9 @@ class ConfirmationGate {
     @Synchronized fun permits(hit: Irreversible, screen: ScreenSnapshot?, step: Int, typing: String? = null, seen: List<String> = emptyList()): Permit {
         val g = grant ?: return Permit.NoGrant
         grant = null
-        val r = g.request
+        val r = g
         val reason = when {
             hit.action == IrrevAction.pay -> "payment is never approved here"
-            step - g.step > MAX_STEPS -> "the approval expired ($MAX_STEPS steps)"
             hit.action != r.action -> "approved ${r.action.name} but this step is ${hit.action.name}"
             screen?.packageName == null || screen.packageName != r.app -> "approved in ${r.app} but the screen shows ${screen?.packageName ?: "unknown"}"
             !targetShown(r, screen) && !(textless(screen) && seenShows(r, seen)) -> "the target \"${r.target}\" is not shown " + (if (r.action == IrrevAction.send) "in the title area" else "on the screen")
@@ -99,8 +108,7 @@ class ConfirmationGate {
         val g = grant ?: return Permit.NoGrant
         grant = null
         return when {
-            step - g.step > MAX_STEPS -> Permit.Mismatch("the approval expired ($MAX_STEPS steps)")
-            g.request != ask -> Permit.Mismatch("approved a different action than this one")
+            g != ask -> Permit.Mismatch("approved a different action than this one")
             else -> Permit.Allowed
         }
     }
@@ -110,26 +118,21 @@ class ConfirmationGate {
 
     /** The declared target appears in the visible text that re-inspection confirmed (at least two characters). */
     private fun seenShows(r: ConfirmationRequest, seen: List<String>): Boolean {
-        val t = norm(r.target).take(MATCH_CHARS)
+        val t = norm(r.target).takeWhole(MATCH_CHARS)
         return t.length >= 2 && seen.any { t in norm(it) }
     }
 
-    /** A write operation was executed: typing and clearing input fields do not affect the approval, everything else (tapping elsewhere, swiping, back, opening an app) voids it. */
     /** There is an approved operation that has not been consumed yet. */
     val hasGrant: Boolean @Synchronized get() = grant != null
 
     /** The operation the user approved and that has not been consumed yet; null when there is none. */
-    val granted: ConfirmationRequest? @Synchronized get() = grant?.request
-
-    /** [verb]: the action of the write operation just executed; typing and clearing do not void the approval (the approval is for the step that is about to type). */
-    @Synchronized fun noteWrite(verb: Verb?) {
-        if (verb !in KEEPS_GRANT) grant = null
-    }
+    val granted: ConfirmationRequest? @Synchronized get() = grant
 
     @Synchronized fun reset() {
         pending = null
         grant = null
         declined.clear()
+        taskGrants.clear()
     }
 
     /**
@@ -137,7 +140,7 @@ class ConfirmationGate {
      * for sends only the title bar at the top of the screen counts (that is where the chat partner's name is), while for other actions anywhere on the screen will do.
      */
     private fun targetShown(r: ConfirmationRequest, s: ScreenSnapshot): Boolean {
-        val t = norm(r.target).take(MATCH_CHARS)
+        val t = norm(r.target).takeWhole(MATCH_CHARS)
         if (t.length < 2) return false
         return s.elements.any { e ->
             !e.editable && t in norm(e.name) && (r.action != IrrevAction.send || (e.bounds.size == 4 && e.bounds[1] <= TITLE_BAND))
@@ -167,7 +170,7 @@ class ConfirmationGate {
     }
 
     /**
-     * The declared amount is compared only with numbers on the screen that carry a currency (¥, ￥, $, or a trailing yuan unit): "25 sold", "spend 25, save 3" do not count; neither does what is in input fields or hints;
+     * 申报的金额只和屏上带币种(任何币种符号,或「元」,见 [CurrencyMarks])的数比:「已售25件」「满25减3」不算;输入框和提示语里的不算;
      * amounts immediately next to discount, minus, deduction, shipping, coupon, red packet or saved (or carrying a minus sign) do not count.
      * When there are total / paid / due / subtotal labels: every total outside scrollable areas must equal the declared amount; when they are all inside scrollable areas, the one nearest the button is used;
      * when a total label is present but the amount cannot be read (not even by joining the following pieces on the same row), it is not let through.
@@ -205,10 +208,10 @@ class ConfirmationGate {
     /** Currency amounts, excluding those immediately preceded by discount-type words or carrying a minus sign. */
     private fun amounts(name: String): List<BigDecimal> {
         val t = currencyFree(Hant.fold(name))
-        return CURRENCY.findAll(t).filter { m ->
+        return CurrencyMarks.AMOUNT.findAll(t).filter { m ->
             val before = t.substring(maxOf(0, m.range.first - DISCOUNT_WINDOW), m.range.first)
             DISCOUNTS.none { it in before } && !before.trimEnd().endsWith("-")
-        }.mapNotNull { m -> m.groupValues[1].ifEmpty { m.groupValues[2] }.toBigDecimalOrNull() }.toList()
+        }.mapNotNull { m -> CurrencyMarks.value(m).toBigDecimalOrNull() }.toList()
     }
 
     private fun top(e: UiElement) = if (e.bounds.size == 4) e.bounds[1] else 0
@@ -222,18 +225,19 @@ class ConfirmationGate {
 
     private fun norm(s: String) = s.filterNot { it.isWhitespace() }.lowercase()
 
+    /** 「同类」:同一种动作、同一个 App(或能力)、同一个对象;内容不算(每次存的文件名、发的字可以不同)。 */
+    data class SameKind(val action: IrrevAction, val app: String, val target: String)
+
     companion object {
-        /** The approval is void if it is not used within this many steps after approval. */
-        const val MAX_STEPS = 3
+        fun sameKind(r: ConfirmationRequest) = SameKind(r.action, r.app, r.target.trim())
+
         const val MATCH_CHARS = 20
         /** The send target must be above this line (0–999): the title bar in roughly the top 15% of the screen. */
         const val TITLE_BAND = 150
         private val NUMBER = Regex("\\d+(\\.\\d+)?")
-        private val CURRENCY = Regex("[¥￥$＄]\\s*(\\d+(?:\\.\\d+)?)|(\\d+(?:\\.\\d+)?)\\s*元")
         private val THOUSANDS = Regex("(?<=\\d),(?=\\d{3}(?!\\d))")
         private val TOTAL_LABELS = IrreversibleDetector.TOTAL_LABELS
         private val DISCOUNTS = listOf("优惠", "减", "抵扣", "运费", "券", "红包", "已省")
         private const val DISCOUNT_WINDOW = 4
-        private val KEEPS_GRANT = setOf(Verb.TypeText, Verb.ClearText)
     }
 }

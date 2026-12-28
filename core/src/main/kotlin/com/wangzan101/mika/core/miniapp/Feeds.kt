@@ -182,12 +182,12 @@ object Feeds {
     }
 
     /**The named group in the regular expression is `(?<name>`; the group name in Java can only be alphanumeric characters starting with a letter. `\(` preceded by a backslash is a literal bracket and does not count.*/
-    private fun groupNames(pattern: String): List<String> = GROUP_NAME.findAll(pattern).map { it.groupValues[1] }.distinct().toList()
+    internal fun groupNames(pattern: String): List<String> = GROUP_NAME.findAll(pattern).map { it.groupValues[1] }.distinct().toList()
 
     private val GROUP_NAME = Regex("(?<!\\\\)\\(\\?<([a-zA-Z][a-zA-Z0-9]*)>")
 
     /**Which columns are included in the write action: insert and update are params (columns of the entire table when not written), and delete does not include columns.*/
-    private fun acceptedColumns(action: ActionDecl, manifest: MiniAppManifest): List<String> = when (action.kind) {
+    internal fun acceptedColumns(action: ActionDecl, manifest: MiniAppManifest): List<String> = when (action.kind) {
         ActionKind.insert, ActionKind.update ->
             action.params ?: action.table?.let { manifest.tables[it] }?.columns?.keys?.toList().orEmpty()
         else -> emptyList()
@@ -197,14 +197,14 @@ object Feeds {
      *The parameters that will be rejected if not given are consistent with the action engine: insert is a required column in the table and has no default value, update and delete require `_id`；
      *Other types of write actions are not accessible to the data source. There is no。
      */
-    private fun requiredParams(action: ActionDecl, manifest: MiniAppManifest): List<String> = when (action.kind) {
+    internal fun requiredParams(action: ActionDecl, manifest: MiniAppManifest): List<String> = when (action.kind) {
         ActionKind.insert -> action.table?.let { manifest.tables[it] }?.columns.orEmpty()
             .filter { (_, d) -> d.required && d.default == null }.keys.toList()
         ActionKind.update, ActionKind.delete -> listOf("_id")
         else -> emptyList()
     }
 
-    private fun present(v: JsonElement?): Boolean = when (v) {
+    internal fun present(v: JsonElement?): Boolean = when (v) {
         null, JsonNull -> false
         is JsonPrimitive -> !v.isString || v.content.isNotBlank()
         else -> true

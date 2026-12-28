@@ -18,6 +18,7 @@ import com.wangzan101.mika.core.device.DeviceAccess
 import com.wangzan101.mika.core.device.DeviceAccessPort
 import com.wangzan101.mika.core.device.DeviceCredential
 import com.wangzan101.mika.core.device.DeviceState
+import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.settings.DeviceAccessSettings
 import com.wangzan101.mika.settings.KeystoreKeyCipher
 import com.wangzan101.mika.shell.IMikaShell
@@ -55,8 +56,10 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     override suspend fun dismiss(): Boolean = withContext(Dispatchers.IO) { runCatching { helper()?.dismissDeviceKeyguard() == true }.getOrDefault(false) }
 
     /**
-   * The lock screen panel can directly display the credentials page through accessible actions. Systems with live wallpapers that also receive touches will reject directional touches.,
-   * Therefore, try its explicit action first before dismissing the panel. Credential keys are still thrown by the assistant only to SystemUI。
+     * 锁屏面板可通过无障碍动作直接显示凭据页:AOSP 锁屏面板(`notification_panel`)的上滚/前滚动作就是
+     * showPrimaryBouncer,直接拉出密码页,不经屏下指纹的「只等指纹」页,也不经触摸注入(动态壁纸也接收触摸的
+     * 系统会拒绝定向触摸)。在所有可读的 SystemUI 锁屏窗口里找,不只看焦点窗口:只等指纹的页盖在上面拿走焦点时
+     * 面板还在下面。凭据按键仍由助手只投给 SystemUI。
      */
     override suspend fun revealCredentialFromLockscreen(afterWake: Boolean, authorized: () -> Boolean): Boolean =
         withContext(Dispatchers.IO) {
@@ -64,29 +67,40 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
             val service = ScreenAccessibility.instance.value ?: return@withContext false
             val deadline = SystemClock.elapsedRealtime() + if (afterWake) PANEL_WAIT_MS else 0
             fun active() = mainScreen.on && keyguard.isKeyguardLocked && keyguard.isDeviceLocked && keyguard.isDeviceSecure
-            val action = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id
-            do {
+            var last = false
+            while (!last) {
                 if (!authorized() || !active()) return@withContext false
-                val panel = runCatching {
-                    val window = service.windowsOn(Display.DEFAULT_DISPLAY).singleOrNull { it.isFocused }
-                        ?: return@runCatching null
-                    val root = window.root?.takeIf { it.packageName?.toString() == SYSTEM_UI }
-                    root?.findAccessibilityNodeInfosByViewId(NOTIFICATION_PANEL)?.singleOrNull { node ->
-                        node.packageName?.toString() == SYSTEM_UI && node.viewIdResourceName == NOTIFICATION_PANEL &&
-                            node.windowId == window.id && node.isVisibleToUser && node.isEnabled &&
-                            node.actionList.any { it.id == action }
-                    }
-                }.getOrNull()
+                // 刚亮屏时先等焦点窗口里的面板(锁屏准备好了);等到点或屏本来就亮着时,不在焦点窗口里的面板也认
+                last = SystemClock.elapsedRealtime() >= deadline
+                val panel = runCatching { lockscreenPanel(service, focusedOnly = !last) }.getOrNull()
                 if (panel != null) {
+                    val (node, action) = panel
                     return@withContext authorized() && active() &&
-                        runCatching { panel.performAction(action) }.getOrDefault(false)
+                        runCatching { node.performAction(action) }.getOrDefault(false)
                 }
-                val remaining = deadline - SystemClock.elapsedRealtime()
-                if (remaining <= 0) return@withContext false
-                delay(minOf(PANEL_POLL_MS, remaining))
-            } while (SystemClock.elapsedRealtime() < deadline)
+                if (!last) delay(minOf(PANEL_POLL_MS, (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0)))
+            }
             false
         }
+
+    /** SystemUI 锁屏窗口里唯一可见、可用、带上滚或前滚动作的锁屏面板,以及要发的动作。 */
+    private fun lockscreenPanel(service: ScreenAccessibility, focusedOnly: Boolean): Pair<AccessibilityNodeInfo, Int>? {
+        val panels = keyguardRoots(service).roots.filter { !focusedOnly || it.focused }.flatMap { keyguardRoot ->
+            keyguardRoot.root.findAccessibilityNodeInfosByViewId(NOTIFICATION_PANEL).orEmpty().filter { node ->
+                node.packageName?.toString() == SystemPackages.SYSTEM_UI && node.viewIdResourceName == NOTIFICATION_PANEL &&
+                    (keyguardRoot.window == null || node.windowId == keyguardRoot.window.id) &&
+                    node.isVisibleToUser && node.isEnabled
+            }
+        }
+        val node = panels.singleOrNull() ?: return null
+        val action = PANEL_ACTIONS.firstOrNull { id -> node.actionList.any { it.id == id } } ?: return null
+        return node to action
+    }
+
+    /** 已经显示着能认出的凭据输入区(密码框或完整数字键盘),不管类型。只读,不聚焦。 */
+    override suspend fun credentialShowing(): Boolean = withContext(Dispatchers.IO) {
+        scanCredentialFields()?.targets?.isNotEmpty() == true
+    }
 
     override suspend fun revealCredential(): Boolean = withContext(Dispatchers.IO) {
         runCatching { helper()?.revealDeviceCredential() == true }.getOrDefault(false)
@@ -95,6 +109,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     /**
      * When, after the swipe-up, it is still the biometric-first page and there is no credential field, tap the largest clickable non-digit target in SystemUI once (a big button such as "unlock with PIN").
      * Only large-area targets are accepted; small text links such as "cancel" and "emergency call" are excluded; if nothing qualifies, nothing is tapped.
+     * 先定向点击;被系统拒绝时(没有事件落下)改用无障碍点击同一节点,不会点两次。
      */
     override suspend fun revealCredentialFallback(): Boolean = withContext(Dispatchers.IO) {
         if (!CredentialUnlock.supported()) return@withContext false
@@ -104,6 +119,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
             val root = keyguardRoot.root
             val windowBounds = keyguardRoot.bounds
             val candidates = mutableListOf<KeyguardReveal.Candidate>()
+            val nodes = mutableListOf<AccessibilityNodeInfo>()
             fun visit(n: AccessibilityNodeInfo, depth: Int) {
                 if (depth > 40) return
                 val sim = "sim" in n.viewIdResourceName.orEmpty().lowercase()
@@ -112,17 +128,20 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
                     val b = Rect().also(n::getBoundsInScreen)
                     candidates += KeyguardReveal.Candidate(
                         KeyguardReveal.Bounds(b.left, b.top, b.right, b.bottom), clickable = true, digit = digit)
+                    nodes += n
                 }
                 for (i in 0 until n.childCount) n.getChild(i)?.let { visit(it, depth + 1) }
             }
             visit(root, 0)
-            val target = KeyguardReveal.fallbackTarget(candidates,
+            val index = KeyguardReveal.fallbackIndex(candidates,
                 KeyguardReveal.Bounds(windowBounds.left, windowBounds.top, windowBounds.right, windowBounds.bottom),
                 MIN_FALLBACK_AREA_FRACTION)
-            if (target != null) {
-                val (cx, cy) = KeyguardReveal.center(target)
-                val ok = runCatching { helper()?.revealDeviceCredentialTap(cx, cy) == true }.getOrDefault(false)
-                return@withContext ok
+            if (index != null) {
+                val (cx, cy) = KeyguardReveal.center(candidates[index].bounds)
+                if (runCatching { helper()?.revealDeviceCredentialTap(cx, cy) == true }.getOrDefault(false)) return@withContext true
+                // 定向点击被拒(锁屏把触摸同步给动态壁纸等,一个事件都没投出去):改用无障碍点击同一个目标
+                return@withContext mainScreen.on && keyguard.isKeyguardLocked && keyguard.isDeviceLocked &&
+                    runCatching { nodes[index].performAction(AccessibilityNodeInfo.ACTION_CLICK) }.getOrDefault(false)
             }
         }
         false
@@ -181,7 +200,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
                     KeyguardRoot(runCatching { root.window }.getOrNull(), root)
                 }
             },
-            systemUi = { it.root.packageName?.toString() == SYSTEM_UI },
+            systemUi = { it.root.packageName?.toString() == SystemPackages.SYSTEM_UI },
         )
         val diagnostic = KeyguardDiagnostics.source(pick.source.tag, displayIds, legacyCount, activePackage)
         if (pick.source != KeyguardRoots.Source.Display) Log.i(TAG, "keyguard: $diagnostic")
@@ -273,6 +292,11 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
         }
     }
 
+    /** 刚才输入时按键被系统拒绝(助手缺 INJECT_EVENTS,见 [KeyInjection]);问不到助手时当作没被拒。 */
+    override suspend fun keysRefused(): Boolean = withContext(Dispatchers.IO) {
+        runCatching { helper()?.keyInjectState() }.getOrNull() == KeyInjection.DENIED
+    }
+
     /** When the credential field already has input, backspace as many times as its current length; an empty field (the most common case, and also the biometric-first page) is not cleared, so a DEL on an empty field cannot dismiss the password page. */
     private fun residualClear(kind: CredentialKind): Int {
         val target = scanCredentialFields()?.targets?.singleOrNull { it.kind == kind } ?: return 0
@@ -283,8 +307,10 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
 
     private companion object {
         const val TAG = "MikaDeviceAccess"
-        const val SYSTEM_UI = "com.android.systemui"
-        const val NOTIFICATION_PANEL = "$SYSTEM_UI:id/notification_panel"
+        const val NOTIFICATION_PANEL = "${SystemPackages.SYSTEM_UI}:id/notification_panel"
+        /** AOSP 锁屏面板对这两个动作都调 showPrimaryBouncer;优先上滚。 */
+        val PANEL_ACTIONS = listOf(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD.id)
         const val PANEL_WAIT_MS = 750L
         const val PANEL_POLL_MS = 100L
         const val MAX_WINDOW_DIAGNOSTICS = 6

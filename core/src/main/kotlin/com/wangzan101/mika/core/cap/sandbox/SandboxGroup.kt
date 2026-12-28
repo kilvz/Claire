@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.cap.sandbox
 
 import com.wangzan101.mika.core.model.ModelError
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.tool.Entry
 import com.wangzan101.mika.core.screen.observation.ObsKind
 import com.wangzan101.mika.core.screen.observation.Observation
@@ -71,7 +72,7 @@ internal object RunCommand : SandboxTool {
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = o.argStr("command")
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) =
         // The command was written by the assistant itself: it goes in the provenance and is not treated as evidence; lines in the output that are verbatim text from the command (echo echoes) do not count either
-        listOfNotNull(res(r, "output")?.let { output("Exit code ${res(r, "exitCode")}:\n$it", Place.command("run_command \"${o.argStr("command")?.take(200)}\""), o.argStr("command")) })
+        listOfNotNull(res(r, "output")?.let { output("退出码 ${res(r, "exitCode")}:\n$it", Place.command("run_command「${o.argStr("command")?.takeWhole(200)}」"), o.argStr("command")) })
 }
 
 internal object RunBundledScript : SandboxTool {
@@ -104,7 +105,7 @@ internal object ReadFile : SandboxTool {
     override val def = ToolDef("read_file",
         Prompts.tool("read_file"),
         mapOf(
-            "path" to str("Workspace/skill path, or a /folders file returned by list_folder_files."),
+            "path" to str("Workspace/skill path, or a /folders file returned by list_device_files."),
             "offset" to int("Byte offset to start at (default 0).", 0),
             "limit" to int("Bytes to read, 1-262144 (default 65536).", 1, MAX_READ_BYTES),
             "startLine" to int("Read by lines instead of bytes: first line to return, 1-based. Not for /folders paths.", 1),
@@ -126,7 +127,7 @@ internal object WriteFile : SandboxTool {
     override val def = ToolDef("write_file",
         Prompts.tool("write_file"),
         mapOf(
-            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_folder_files."),
+            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_device_files."),
             "content" to str("The text to write, at most 1 MB."),
             "append" to bool("Append instead of replacing (default false)."),
             "expectedSha256" to str("sha256 from the file's latest read_file result; the write is refused if the file changed since. Required for an existing /folders file; omit only to create a new file there."),
@@ -150,7 +151,7 @@ internal object EditFile : SandboxTool {
     override val def = ToolDef("edit_file",
         Prompts.tool("edit_file"),
         mapOf(
-            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_folder_files."),
+            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_device_files."),
             "old" to str("The exact text to replace, including whitespace and line breaks."),
             "new" to str("The replacement text (may be empty to delete)."),
             "count" to int("How many times old must occur; all of them are replaced (default 1).", 1, 10_000),
@@ -245,13 +246,13 @@ internal object SearchFiles : SandboxTool {
         return listOfNotNull((r.content["matches"] as? JsonArray)?.joinToString("\n") { m ->
             val mo = m as? JsonObject
             "${(mo?.get("file") as? JsonPrimitive)?.contentOrNull}:${(mo?.get("line") as? JsonPrimitive)?.contentOrNull}: ${(mo?.get("text") as? JsonPrimitive)?.contentOrNull}"
-        }?.let { output(it, Place.command("search_files \"${o.argStr("pattern")?.take(100)}\"")) })
+        }?.let { output(it, Place.command("search_files「${o.argStr("pattern")?.takeWhole(100)}」")) })
     }
 }
 
 internal object ShareFile : SandboxTool {
     override val verb = Verb.ShareFile
-    override val label = "Export file"
+    override val label = "交文件"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -260,14 +261,15 @@ internal object ShareFile : SandboxTool {
         mapOf(
             "path" to str("Sandbox path of the file under /workspace."),
             "name" to str("Optional file name to save as (default: the file's own name)."),
-            "folderPath" to str("Optional destination /folders path for a UTF-8 text file up to 1 MiB; otherwise saves to Downloads."),
+            "download" to bool("true only when the user asks to save the file to the phone's Download/Mika folder (default false: it goes into this conversation)."),
+            "folderPath" to str("Optional destination /folders path for a UTF-8 text file up to 1 MiB, instead of handing the file over."),
             "expectedSha256" to str("Required when folderPath already exists; use sha256 from its latest read_file result."),
         ), listOf("path"))
 
     override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { ws, _ -> shareFile(a, ws) }
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = o.argStr("path")
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) =
-        listOfNotNull(if (ok(r)) output("share_file saved to ${res(r, "savedAs")}") else null)
+        listOfNotNull(if (ok(r)) output(res(r, "savedAs")?.let { "share_file 已存到 $it" } ?: "share_file 已交给用户:${res(r, "shown")}") else null)
 }
 
 /** An observation produced by the sandbox: command output, file contents, paths written and exported. [authored] is a command the assistant wrote itself (echoes in the output are not recorded). */
@@ -311,21 +313,7 @@ internal object ViewImage : SandboxTool {
     private val ROLE: String get() = Prompts.role("view_image")
 }
 
-internal object ListFolderFiles : SandboxTool {
-    override val verb = Verb.ListFolderFiles
-    override val label = "Browse allowed folders"
-    override val risk = Risk.Read
-    override val entry = Entry.Opens
-    override val def = ToolDef("list_folder_files", Prompts.tool("list_folder_files"), mapOf(
-        "path" to str("Directory path from a previous listing; omit to list user-granted folders."),
-    ), emptyList())
-    override fun available(ctx: ToolContext) = ctx.sandboxRunner?.foldersAvailable == true
-    override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { _, _ ->
-        withContext(Dispatchers.IO) { listFolders(a) }
-    }
-}
-
 internal object SandboxGroup {
-    val tools: List<AgentTool> = listOf(RunCommand, RunBundledScript, ReadFile, WriteFile, EditFile, ListFiles, SearchFiles, ShareFile, ViewImage, ListFolderFiles,
+    val tools: List<AgentTool> = listOf(RunCommand, RunBundledScript, ReadFile, WriteFile, EditFile, ListFiles, SearchFiles, ShareFile, ViewImage,
         JobStatus, JobOutput, JobStop)
 }

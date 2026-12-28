@@ -2,9 +2,8 @@ package com.wangzan101.mika.core.cap.video
 
 import com.wangzan101.mika.core.action.ActionRisk
 import com.wangzan101.mika.core.action.Risk as ApprovalRisk
-import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.prompt.Prompts
-import com.wangzan101.mika.core.safety.gate.IrrevAction
 import com.wangzan101.mika.core.tool.AgentTool
 import com.wangzan101.mika.core.tool.ArgError
 import com.wangzan101.mika.core.tool.Args
@@ -29,7 +28,6 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-private const val MOVIES_CONFIRM_APP = "mika:movies"
 
 internal object VideoFrames : AgentTool {
     override val capability: String get() = VIDEO
@@ -108,7 +106,7 @@ internal object VideoInfoTool : AgentTool {
         (o["path"] as? JsonPrimitive)?.content
 }
 
-internal class VideoSave(private val ask: Boolean) : AgentTool {
+internal object VideoSave : AgentTool {
     override val capability: String get() = VIDEO
     override val verb = Verb.VideoSave
     override val label = "Save video"
@@ -124,13 +122,7 @@ internal class VideoSave(private val ask: Boolean) : AgentTool {
 
     override fun available(ctx: ToolContext) = ctx[VideoCapability.KEY]?.port != null
 
-    override fun approvalRisk(args: JsonObject): ApprovalRisk = if (ask) {
-        ApprovalRisk(ActionRisk.Change, ask = ConfirmationRequest(
-            IrrevAction.other, "", "Save video to the gallery: ${nameOf(args)}", null, MOVIES_CONFIRM_APP,
-        ))
-    } else {
-        ApprovalRisk(ActionRisk.Change)
-    }
+    override fun approvalRisk(args: JsonObject) = ApprovalRisk(ActionRisk.Change)
 
     override suspend fun execute(a: Args, ctx: ToolContext): ToolExecution {
         val port = ctx[VideoCapability.KEY]?.port ?: return fail("video_unavailable", "Video support is not available.")
@@ -152,11 +144,6 @@ internal class VideoSave(private val ask: Boolean) : AgentTool {
 
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? =
         (o["path"] as? JsonPrimitive)?.content
-
-    private fun nameOf(args: JsonObject): String =
-        ((args["name"] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
-            ?: (args["path"] as? JsonPrimitive)?.content?.substringAfterLast('/')
-            ?: "video").take(120)
 }
 
 private fun workspacePath(path: String): String {
@@ -172,7 +159,7 @@ private fun failure(e: Throwable): ToolExecution = when (e) {
     is VideoError.Unsupported -> fail("video_unsupported", e.message ?: "This video cannot be read.")
     is VideoError.TooLarge -> fail("video_too_large", "The video is too large; use a shorter clip or compress it first.")
     is VideoError.BadVideo -> fail("video_bad_media", e.message ?: "The file is not a video Mika can decode.")
-    else -> fail("video_failed", e.message?.take(300) ?: "Video operation failed.")
+    else -> fail("video_failed", e.message?.takeWhole(300) ?: "Video operation failed.")
 }
 
 /** Generate a video; not provided by default, only after the user configures and enables a video model. */
@@ -191,7 +178,7 @@ internal object VideoGenerate : AgentTool {
             "prompt" to str("What the video should show, 1-4000 characters."),
             "durationSec" to int("Duration in seconds; the model's capability range applies.", 1, 60),
             "aspect" to str("Aspect ratio, e.g. 16:9 or 9:16.", listOf("16:9", "9:16", "1:1", "4:3", "3:4", "21:9")),
-            "resolution" to str("Resolution, e.g. 480p, 720p or 1080p.", listOf("480p", "720p", "1080p", "4k")),
+            "resolution" to str("Resolution, e.g. 480p, 720p or 1080p.", listOf("480p", "720p", "768p", "1080p", "4k")),
             "first_frame_path" to str("Optional workspace image path to use as the first frame."),
             "name" to str("Optional file name to suggest, without a path."),
         ), listOf("prompt"))
@@ -204,12 +191,13 @@ internal object VideoGenerate : AgentTool {
         val prompt = a.str("prompt", max = 4000)!!.trim()
         val caps = port.capabilities
         // Use the defaults from settings when not specified; if this model does not support a configured value, fall back to one it supports, so the default does not cause an error every time
-        val duration = a.int("durationSec", 1, 60) ?: cap.defaultDuration.coerceIn(caps.durations.first, caps.durations.last)
         val aspect = a.str("aspect") ?: cap.defaultAspect.takeIf { it in caps.aspects } ?: caps.aspects.first()
         val resolution = a.str("resolution") ?: cap.defaultResolution.takeIf { it in caps.resolutions } ?: caps.resolutions.first()
-        if (duration !in port.capabilities.durations) throw ArgError("durationSec", "this model supports ${port.capabilities.durations.first}-${port.capabilities.durations.last}s")
         if (aspect !in port.capabilities.aspects) throw ArgError("aspect", "this model does not support $aspect")
-        if (resolution !in port.capabilities.resolutions) throw ArgError("resolution", "this model does not support $resolution")
+        if (resolution !in caps.resolutions) throw ArgError("resolution", "choose one of ${caps.resolutions.joinToString()}")
+        val durations = caps.durationsFor(resolution)
+        val duration = a.int("durationSec", 1, 60) ?: durations.minBy { kotlin.math.abs(it - cap.defaultDuration) }
+        if (duration !in durations) throw ArgError("durationSec", "at $resolution choose seconds from ${durations.joinToString()}")
         if (!cap.reserve()) {
             return fail("task_video_limit_reached", "This task already used its video allowance (${cap.used()}/${cap.maxPerTask}).")
         }
@@ -238,7 +226,7 @@ internal object VideoGenerate : AgentTool {
     }
 
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext): String? =
-        (o["prompt"] as? JsonPrimitive)?.content?.take(200)
+        (o["prompt"] as? JsonPrimitive)?.content?.takeWhole(200)
 }
 
 private fun videoFailure(e: Throwable): ToolExecution = when (e) {
@@ -258,9 +246,9 @@ private fun videoFailure(e: Throwable): ToolExecution = when (e) {
     is com.wangzan101.mika.core.model.ModelError.Network, is com.wangzan101.mika.core.model.ModelError.Proxy ->
         fail("video_network_failed", "Could not reach the video service.")
     is com.wangzan101.mika.core.model.ModelError.Server ->
-        if (e.status in 400..499) fail("video_request_rejected", e.message?.take(300) ?: "The video service rejected the request.")
+        if (e.status in 400..499) fail("video_request_rejected", e.message?.takeWhole(300) ?: "The video service rejected the request.")
         else fail("video_server_error", "The video service had a server error.")
     is com.wangzan101.mika.core.model.ModelError.ModelNotFound, is com.wangzan101.mika.core.model.ModelError.ModelNotAvailable ->
         fail("video_model_unavailable", e.message ?: "This account cannot use the video model.", recoverable = false)
-    else -> fail("video_failed", e.message?.take(300) ?: "Video generation failed.")
+    else -> fail("video_failed", e.message?.takeWhole(300) ?: "Video generation failed.")
 }

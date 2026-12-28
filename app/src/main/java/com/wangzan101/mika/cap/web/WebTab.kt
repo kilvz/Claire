@@ -1,5 +1,7 @@
 package com.wangzan101.mika.cap.web
 
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -65,8 +67,6 @@ class WebTab(
         fun onExternalLink(tab: WebTab, link: ExternalLink) {}
         /** The page wants to open a new window; return true to accept it (hand the new tab's WebView to [resultMsg]). */
         fun onCreateWindow(tab: WebTab, isUserGesture: Boolean, resultMsg: Message): Boolean = false
-        /** A new popup tab is about to go to a different site for the first time: the tab pool closes it. */
-        fun onPopupRefused(tab: WebTab, url: String) {}
         /** The page wants to close its own window (window.close()). */
         fun onCloseWindow(tab: WebTab) {}
         /** The page triggered a download (save only; never open or install it). */
@@ -107,18 +107,13 @@ class WebTab(
     var ownerTaskId: String = ownerTaskId
         internal set
 
-    val view: WebView = WebView(context)
+    val view: TabWebView = TabWebView(context).also { it.finger = FingerMouse(this, context) }
 
     /** Page dialogs waiting for a reply on this tab. */
     val dialogs = PageDialogs()
 
     var listener: Listener? = null
 
-    /** When opened by a page, the address of the page that opened it. A popup tab can only ever navigate within this site. */
-    var popupOpener: String? = null
-
-    // The popup tab has already started loading a same-site page: later attempts to reach another site only cancel that navigation, without closing the tab
-    private var popupCommitted = false
     /** Proxy authentication retry budget for the current main document (touched on the main thread only). */
     private val proxyAuth = WebProxyAuth()
 
@@ -201,7 +196,6 @@ class WebTab(
 
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
-                if (request.isForMainFrame && refusePopup(url)) return true
                 // App-jump links (intent:, custom schemes, app stores) are not followed; only main-frame ones are reported to the tab pool (sub-frame ones are blocked silently)
                 WebUrlPolicy.external(url)?.let { link ->
                     if (request.isForMainFrame) {
@@ -214,11 +208,6 @@ class WebTab(
             }
 
             override fun onPageStarted(v: WebView, url: String?, favicon: Bitmap?) {
-                // A popup's first navigation does not always go through shouldOverrideUrlLoading: check again here
-                if (url != null && refusePopup(url)) {
-                    v.stopLoading()
-                    return
-                }
                 proxyAuth.onPageStarted()
                 loading = true
                 armed = true
@@ -233,11 +222,6 @@ class WebTab(
 
             override fun doUpdateVisitedHistory(v: WebView, url: String?, isReload: Boolean) {
                 listener?.onPageChanged(this@WebTab)
-            }
-
-            // Check the popup's site once more when the page starts showing (the last line of defence should either earlier check be bypassed)
-            override fun onPageCommitVisible(v: WebView, url: String?) {
-                if (url != null && refusePopup(url)) v.stopLoading()
             }
 
             override fun onPageFinished(v: WebView, url: String?) {
@@ -283,7 +267,7 @@ class WebTab(
 
             // Returning true is required so the whole App is not killed along with it; the tab is dead and the tab pool destroys it
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
-                Log.w(TAG, "renderer gone for tab $id crashed=${detail.didCrash()}")
+                MikaLog.w(TAG, "renderer gone for tab $id crashed=${detail.didCrash()}")
                 crashed = true
                 reclaimed = !detail.didCrash()
                 loading = false
@@ -378,7 +362,7 @@ class WebTab(
         // Downloads go to the tab pool (landing in the workspace); files are never opened or installed
         view.setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
             val l = listener
-            if (l == null) Log.i(TAG, "download ignored on tab $id: ${url.take(80)}")
+            if (l == null) Log.i(TAG, "download ignored on tab $id: ${url.takeWhole(80)}")
             else l.onDownload(this, url, userAgent.orEmpty(), contentDisposition, mimetype)
             // The navigation being awaited turned into a download: the page will not load, so there is no need to wait for the timeout
             if (pending != null) {
@@ -391,8 +375,8 @@ class WebTab(
 
     /** Records a page dialog; the reply is passed to the browser on the main thread (a JsResult can only be answered once). */
     private fun held(kind: String, message: String?, defaultText: String?, result: JsResult): Boolean {
-        val text = message.orEmpty().take(PageDialog.MAX_MESSAGE)
-        dialogs.open(PageDialog(kind, text, defaultText?.take(PageDialog.MAX_MESSAGE)), object : DialogReply {
+        val text = message.orEmpty().takeWhole(PageDialog.MAX_MESSAGE)
+        dialogs.open(PageDialog(kind, text, defaultText?.takeWhole(PageDialog.MAX_MESSAGE)), object : DialogReply {
             override fun accept(text: String?) {
                 view.post { if (result is JsPromptResult && text != null) result.confirm(text) else result.confirm() }
             }
@@ -407,21 +391,6 @@ class WebTab(
         return true
     }
 
-    /**
-     * A popup tab wants to navigate to a different site than the page that opened it (other than about:blank): block it. If it has not yet loaded a same-site page,
-     * hand it to the tab pool to close; afterwards only that navigation is blocked.
-     */
-    private fun refusePopup(url: String): Boolean {
-        val opener = popupOpener ?: return false
-        if (url == "about:blank" || WebUrlPolicy.sameSite(opener, url)) {
-            if (url != "about:blank") popupCommitted = true
-            return false
-        }
-        if (!popupCommitted) listener?.onPopupRefused(this, url)
-        else Log.i(TAG, "popup tab $id kept on its site, refused ${url.take(80)}")
-        return true
-    }
-
     private fun finish(ok: Boolean) {
         pending?.complete(ok)
         pending = null
@@ -432,7 +401,7 @@ class WebTab(
     suspend fun load(url: String, timeoutMs: Long = 20_000): Boolean = withContext(Dispatchers.Main) {
         if (crashed) return@withContext false
         WebUrlPolicy.checkNavigable(url)?.let {
-            Log.w(TAG, "refused to load a non-web address on tab $id: $it")
+            MikaLog.w(TAG, "refused to load a non-web address on tab $id: $it")
             lastLoadFinished = false
             return@withContext false
         }
@@ -460,6 +429,15 @@ class WebTab(
         ok ?: false
     }
 
+    /**
+     * 让页面里的视频、音频暂停:主文档和同源 iframe 里的都暂停(跨源的 iframe 进不去它的文档)。
+     * 标签还留着、界面上却没有地方关它的声音时用(离开浏览器页);回来后不会自己接着播,要用户再点。主线程调用。
+     */
+    fun pauseMedia() {
+        if (destroyed) return
+        view.evaluateJavascript(PAUSE_MEDIA, null)
+    }
+
     fun destroy() {
         if (destroyed) return
         destroyed = true
@@ -475,6 +453,11 @@ class WebTab(
     companion object {
         private const val TAG = "MikaWebTab"
         private const val PROFILE = "mika"
+        /** 让页面里的视频、音频暂停:主文档和同源 iframe,至多往下 4 层;跨源的读 document 会抛,接住就回来。 */
+        private const val PAUSE_MEDIA = "(function(){function p(w,d){var m,i,f;try{m=w.document.querySelectorAll('video,audio')}catch(e){return}" +
+            "for(i=0;i<m.length;i++){try{m[i].pause()}catch(e){}}if(d<=0)return;" +
+            "f=w.document.querySelectorAll('iframe');for(i=0;i<f.length;i++){try{if(f[i].contentWindow)p(f[i].contentWindow,d-1)}catch(e){}}}" +
+            "p(window,4)})()"
         private val REVALIDATE = mapOf("Cache-Control" to "max-age=0")
 
         /**

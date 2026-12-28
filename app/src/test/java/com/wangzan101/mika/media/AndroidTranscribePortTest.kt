@@ -2,6 +2,7 @@ package com.wangzan101.mika.media
 
 import android.content.ContextWrapper
 import com.wangzan101.mika.core.cap.transcribe.TranscribeError
+import com.wangzan101.mika.core.model.KeyLedger
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.voice.SpeechChoice
@@ -66,7 +67,6 @@ class AndroidTranscribePortTest {
                 val port = AndroidTranscribePort(
                     context = ContextWrapper(null),
                     conversationId = "conversation",
-                    choice = null,
                     stt = controller,
                     readFile = { path ->
                         assertEquals("/workspace/audio.wav", path)
@@ -102,7 +102,7 @@ class AndroidTranscribePortTest {
             val controller = voiceTestEnvironment(catalog, FakeVoiceProviderAccountSource(provider)).stt
             controller.select(audioRef)
             val port = AndroidTranscribePort(
-                ContextWrapper(null), "conversation", null, controller,
+                ContextWrapper(null), "conversation", controller,
                 readFile = { byteArrayOf(1, 2, 3) },
             )
 
@@ -136,12 +136,12 @@ class AndroidTranscribePortTest {
                 override fun keyRevision(id: String): Long = 0L
                 override fun headers(provider: Provider): Map<String, String> = mapOf("User-Agent" to "Mika/test")
                 override fun keyCount(id: String): Int = keys.size
-                override fun rejectKey(id: String, key: String, status: Int, retryAfterMs: Long?) { keys.remove(key) }
+                override fun keyLedger(id: String) = KeyLedger { key, _, _ -> keys.remove(key) }
             }
             val controller = voiceTestEnvironment(catalog, source).stt
             controller.select(ref)
             val port = AndroidTranscribePort(
-                ContextWrapper(null), "conversation", null, controller,
+                ContextWrapper(null), "conversation", controller,
                 readFile = { byteArrayOf(1, 2, 3) },
             )
 
@@ -169,7 +169,7 @@ class AndroidTranscribePortTest {
         val controller = voiceTestEnvironment(catalog).stt
         var reads = 0
         val port = AndroidTranscribePort(
-            ContextWrapper(null), "conversation", null, controller,
+            ContextWrapper(null), "conversation", controller,
             readFile = { reads++; byteArrayOf(1) },
         )
         val selections = listOf(

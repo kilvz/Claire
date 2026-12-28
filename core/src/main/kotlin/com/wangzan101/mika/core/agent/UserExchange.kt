@@ -132,19 +132,25 @@ internal class UserExchange(
         })
     }
 
-    /** Waits for the user to hand back; returns null when the task is aborted. The wait never times out, so the task context is not lost while the user still needs to act. */
+    /** 等用户交回;只有用户主动取消任务(aborted)时返回 null。无人在场、子任务或送达失败时返回结构化结果,让模型调整策略或说明阻塞。 */
     suspend fun takeover(o: Outcome.Takeover, running: TaskState): ToolExecution? {
-        if (provenance.attendance == Attendance.Unattended || provenance.origin == RunOrigin.Child) return null
+        if (provenance.attendance == Attendance.Unattended || provenance.origin == RunOrigin.Child) {
+            return unavailableTakeover(o, running, UNATTENDED_TAKEOVER_MESSAGE, durationMs = 0L)
+        }
         val pending = CompletableDeferred<HandBack>().also { takeoverReply = it }
         val ask = ask(Delivery.Ask.Kind.Takeover, o.message)
         activeAsk = ask
         setState(TaskState.WaitingTakeover(o.reason, o.message, o.item, o.amount, o.address))
-        emit(RunEvent.State(now(), "waiting_takeover", detail(o.message)))
         val since = now()
         val back = try {
-            if (announce(ask) == DeliveryState.Failed) return null
-            pending.await()
-        } finally { takeoverReply = null; resolve(ask) } ?: return null
+            if (announce(ask) == DeliveryState.Failed) null
+            else {
+                emit(RunEvent.State(now(), "waiting_takeover", detail(o.message)))
+                pending.await()
+            }
+        } finally { takeoverReply = null; resolve(ask) } ?: return unavailableTakeover(
+            o, running, TAKEOVER_DELIVERY_FAILED_MESSAGE, durationMs = now() - since,
+        )
         back.note?.let { utterances()?.add(it) }
         tools.noteTakeover(o.reason, back)
         val outcome = if (back.userFinished && back.outcome == HandBackOutcome.complete) "user_finished" else back.outcome.name
@@ -177,6 +183,22 @@ internal class UserExchange(
         })
     }
 
+    private fun unavailableTakeover(o: Outcome.Takeover, running: TaskState, message: String, durationMs: Long): ToolExecution {
+        tools.noteTakeoverUnavailable(o.reason)
+        emit(RunEvent.Takeover(now(), o.reason, "unavailable", durationMs, null))
+        setState(running)
+        return ToolExecution(buildJsonObject {
+            put("ok", false)
+            put("outcome", "unavailable")
+            put("error", TAKEOVER_UNAVAILABLE)
+            put("reason", TAKEOVER_UNAVAILABLE)
+            put("message", message)
+            put("recoverable", false)
+            put("counts_as_failure", false)
+            put("note", NO_HANDBACK_NOTE)
+        })
+    }
+
     /** If the declaration matches the foreground app, wait for the user's answer (on timeout it counts as declined; cancellable); the tool result is the user's decision. */
     suspend fun confirm(o: Outcome.Confirm, step: Int, running: TaskState): ToolExecution {
         val g = confirmations ?: return ToolExecution(buildJsonObject {
@@ -189,7 +211,7 @@ internal class UserExchange(
             put("ok", false); put("error", code); put("message", message)
             put("recoverable", recoverable); put("counts_as_failure", false)
         })
-        when (g.declare(r, o.foregroundApp)) {
+        when (g.declare(r, o.foregroundApp, o.taskWide)) {
             DeclareResult.Mismatch -> {
                 emit(event("mismatch"))
                 return ToolExecution(buildJsonObject {
@@ -205,24 +227,29 @@ internal class UserExchange(
             DeclareResult.Unsupported -> return error("payment_requires_takeover", Refusals.PAYMENT_TAKEOVER, recoverable = true)
             DeclareResult.Pending -> Unit
         }
-        if (provenance.attendance == Attendance.Unattended || provenance.origin == RunOrigin.Child) {
-            g.decide(ConfirmChoice.Deny, step)
-            emit(event("declined_unattended"))
-            return error("confirmation_declined", CONFIRMATION_DECLINED, recoverable = false)
-        }
-        // Payments are approved only on the phone: tasks started from a channel, a schedule, or MCP are not asked
-        if (provenance.origin != RunOrigin.Ui) {
+        // 付款只在手机上、有人在时同意:渠道、定时、MCP 发起的任务不问
+        if (o.payment && (provenance.origin != RunOrigin.Ui || provenance.attendance == Attendance.Unattended)) {
             g.decide(ConfirmChoice.Deny, step)
             emit(event("declined_remote"))
             return error("confirmation_declined", CONFIRMATION_DECLINED, recoverable = false)
         }
+        // 工具声明要问的(拨号、重置清空):手机上问;机主私聊里的任务在那段私聊里问;定时任务问机主绑定的渠道。
+        // 问不到人(没有绑定渠道的定时任务、群聊、电脑、子任务)就不做,告诉模型这一步在等机主同意
+        val reachable = provenance.ownerTask &&
+            if (provenance.origin == RunOrigin.Ui) provenance.attendance != Attendance.Unattended else interaction.remote
+        if (!reachable) {
+            g.decide(ConfirmChoice.Deny, step)
+            emit(event("unreachable"))
+            return ToolExecution(Refusals.unavailable())
+        }
         val pending = CompletableDeferred<ConfirmChoice>().also { confirmationReply = it }
-        val ask = ask(Delivery.Ask.Kind.Confirm, "${r.action.name}: ${r.target} ${r.content}")
+        val ask = ask(Delivery.Ask.Kind.Confirm, listOfNotNull(r.target.takeIf { it.isNotBlank() && it !in r.content }, r.content, r.amount)
+            .joinToString(" "))
         activeAsk = ask
-        setState(TaskState.WaitingConfirmation(r))
+        setState(TaskState.WaitingConfirmation(r, o.taskWide))
         emit(event(null))
         // With no answer (user not near the phone) it counts as declined; never auto-approve
-        val timeout = if (provenance.attendance == Attendance.Reachable) confirmTimeoutMs ?: 15 * 60_000L else confirmTimeoutMs
+        val timeout = if (provenance.attendance == Attendance.Reachable || interaction.remote) confirmTimeoutMs ?: 15 * 60_000L else confirmTimeoutMs
         val answer = try {
             if (announce(ask) == DeliveryState.Failed) null
             else if (timeout == null) pending.await() else withTimeoutOrNull(timeout) { pending.await() }
@@ -232,6 +259,7 @@ internal class UserExchange(
         setState(running)
         emit(event(when {
             answer == null -> "timed_out"
+            choice == ConfirmChoice.Task && o.taskWide -> "approved_for_task"
             choice.approved -> "approved"
             else -> "declined"
         }))
@@ -248,5 +276,10 @@ internal class UserExchange(
         val USER_FINISHED_PROMPT: String get() = Feedback["user_finished_prompt"]
         val CONFIRMATION_DECLINED: String get() = Feedback["confirmation_declined"]
         val CONFIRMATION_APPROVED: String get() = Feedback["confirmation_approved"]
+        internal const val TAKEOVER_UNAVAILABLE = "takeover_unavailable"
+        internal const val UNATTENDED_TAKEOVER_MESSAGE =
+            "This run cannot hand control to the user because no user is present. Try another way, or call end_not_done explaining what blocked the task."
+        internal const val TAKEOVER_DELIVERY_FAILED_MESSAGE =
+            "Could not deliver the takeover request to the user. Try another way, or call end_not_done explaining what blocked the task."
     }
 }

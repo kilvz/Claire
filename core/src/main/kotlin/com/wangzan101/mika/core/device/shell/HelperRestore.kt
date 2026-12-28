@@ -20,7 +20,6 @@ data class RestoreWish(val revive: Boolean, val accessibility: Boolean) {
         /**
          * On an abnormal death, restore the capabilities the user was still using: the capsule is always shown, a task is running, or the accessibility service is already on.
          * The last one also restores the service permission; it must not be fixed only when the persistent capsule is present or a task is running.
-         * After the user explicitly exits (including clearing recent tasks), [userExited] makes the wish empty until Claire is opened manually next time.
          * The accessibility service is only written back when the user has not turned off "turn on accessibility for me" inside Claire ([accessibilityWanted])
          * and Claire is actually in the system list right now ([accessibilityOn]): if the user turned it off in the system settings while Claire was alive, it is not turned back on for them.
          */
@@ -29,9 +28,7 @@ data class RestoreWish(val revive: Boolean, val accessibility: Boolean) {
             taskRunning: Boolean,
             accessibilityWanted: Boolean,
             accessibilityOn: Boolean,
-            userExited: Boolean = false,
         ): RestoreWish {
-            if (userExited) return NONE
             val revive = capsuleAlways || taskRunning || accessibilityOn
             return RestoreWish(revive, revive && accessibilityWanted && accessibilityOn)
         }

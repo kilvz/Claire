@@ -1,7 +1,9 @@
 package com.wangzan101.mika.chat
 
 import android.content.Context
+import com.wangzan101.mika.cap.sandbox.WorkspaceKey
 import com.wangzan101.mika.core.workspace.AtomicFiles
+import com.wangzan101.mika.core.workspace.runCatchingLogged
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -78,7 +80,7 @@ class ProjectStore(
     fun delete(id: String): Boolean {
         val existing = get(id) ?: return false
         val next = _projects.value.filterNot { it.id == existing.id }
-        return runCatching { save(next); _deletions.tryEmit(existing.id); true }.getOrDefault(false)
+        return runCatchingLogged("project delete write") { save(next); _deletions.tryEmit(existing.id); true }.getOrDefault(false)
     }
 
     private fun normalizeName(raw: String): String = raw.trim().also {
@@ -116,8 +118,6 @@ class ProjectStore(
 
     companion object {
         const val MAX_NAME = 80
-        private val ID = Regex("[A-Za-z0-9_-]{1,64}")
-
-        fun isValidId(id: String?): Boolean = id != null && ID.matches(id)
+        fun isValidId(id: String?): Boolean = WorkspaceKey.isValidProjectId(id)
     }
 }

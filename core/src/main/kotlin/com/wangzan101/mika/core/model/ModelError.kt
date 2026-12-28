@@ -11,12 +11,6 @@ sealed class ModelError(message: String, cause: Throwable? = null) : Exception(m
      */
     class IllegalHeader(val header: String) : ModelError("The request header contains characters that cannot be used")
     class QuotaExceeded : ModelError("Quota exhausted")
-    /** Reported usage for this task reached the budget; no more cleanup or retry requests are made. */
-    class TaskBudgetExceeded(val limit: Long, val used: Long) : ModelError("The Token budget for this task is exhausted")
-    /** Reported usage for this provider today, locally, reached the budget; [providerName] is only used to tell the user which provider it is. */
-    class DailyBudgetExceeded(
-        val providerName: String, val limit: Long, val used: Long, val providerId: String? = null,
-    ) : ModelError("The provider's Token budget for today is exhausted")
     /**
      * Reported usage of the proactive capabilities today (local calendar day, summed across providers) reached their own budget; no request is sent.
      * When [byCalls] is true the limit reached is the request count and [limit], [used] are counts; otherwise they are tokens.
@@ -61,7 +55,7 @@ sealed class ModelError(message: String, cause: Throwable? = null) : Exception(m
     class StreamCut : ModelError("The connection was closed before the reply finished")
     /** [detail] preserves the provider's original error wording: the classification is Server so failover proceeds, and the wording is for diagnostic scenarios such as connection probes (MK-1 batch 2). */
     class Server(val status: Int, val detail: String? = null) : ModelError(
-        "Model service error (HTTP $status)" + (detail?.takeIf { it.isNotBlank() }?.let { ":" + it.take(200) } ?: ""),
+        "模型服务出错(HTTP $status)" + (detail?.takeIf { it.isNotBlank() }?.let { ":" + it.takeWhole(200) } ?: ""),
     )
     class ContentRefused : ModelError("The model refused to process this content")
     /** The server explicitly rejected the reasoning effort parameter: keep the server's wording and steer the user to change the level, never misreport it as a URL or API error. */

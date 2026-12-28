@@ -10,6 +10,10 @@ The developer docs are in English.
 | --- | --- |
 | [architecture.md](architecture.md) | The overall structure as the code stands, with class names and file paths: main loop, tools, phone control, browser, sandbox, computer access, knowledge and skills |
 | [roadmap.md](roadmap.md) | Done, next, known issues and deferred items |
+| [capabilities.md](capabilities.md) | 能力模块（architecture 第 6 节拆出）：手机、网页、沙箱、看图、视频、子任务、电脑连接 |
+| [ui.md](ui.md) | 界面与可见性（第 15 节拆出）：主题、导航、对话页、悬浮胶囊、诊断信息、界面语言等 |
+| [voice-input.md](voice-input.md) | 语音输入（第 16 节拆出）：语音目录、引擎选择、本机离线识别 |
+| [calls.md](calls.md) | AI 电话与语音通话（第 19 节拆出） |
 
 ## Writing knowledge and skills
 
@@ -22,7 +26,6 @@ The developer docs are in English.
 
 | Doc | What it covers |
 | --- | --- |
-| [sms-login.md](sms-login.md) | User-controllable SMS verification code login, permissions and privacy boundaries |
 | [phone-data.md](phone-data.md) | Direct reading and writing of mobile phone data: SMS, calls, contacts, calendar, health, settings, switches, App management, notifications, system sounds |
 | [main-screen.md](main-screen.md) | Take over the App on the user's screen and put it back on the user's screen after finishing |
 | [app-access.md](app-access.md) | Application access rules, active sharing authorization and restriction boundaries of standard mobile tools |
@@ -30,7 +33,6 @@ The developer docs are in English.
 | [persona.md](persona.md) | Personality (nameable custom instructions): prompt word location, storage, dialogue binding and safety boundaries |
 | [account-signin.md](account-signin.md) | The design of logging in to the model service provider with an account (without filling in the Key), and the parts that are clearly not to be done |
 | [chatgpt-signin-check.md](chatgpt-signin-check.md) | Before using the mobile phone, use the same set of App codes on the computer to go through "Log in with ChatGPT" |
-| [personal-agent.md](personal-agent.md) | Long-term personal master session, independent task delegation and result reflow |
 | [remote-mcp.md](remote-mcp.md) | Deployment, phone authentication and disconnection semantics of self-hosted remote CLI/MCP; [English deployment instructions](../../companions/relay/README.md) |
 | [teach-mika.md](teach-mika.md) | Manual demonstration on how to harvest the knowledge-based skills to be confirmed |
 | [anywhere.md](anywhere.md) | Mobile endpoint for read-only web console: Contracts for conversation and runtime, security boundaries, known limitations, and validation; see [CONSOLE.md](../../companions/relay/CONSOLE.md) for gateway side (English) |

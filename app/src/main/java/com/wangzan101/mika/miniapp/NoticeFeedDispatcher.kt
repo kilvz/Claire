@@ -1,5 +1,7 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.diag.MikaLog
 import android.app.Notification
 import android.content.Context
 import android.os.Bundle
@@ -18,7 +20,6 @@ import com.wangzan101.mika.core.model.Message
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
-import com.wangzan101.mika.settings.MikaPause
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.modelFor
 import kotlinx.coroutines.CancellationException
@@ -45,7 +46,6 @@ import java.util.concurrent.TimeoutException
  *Source: `feed:<data source id>`, ask_mik is not alloweda。
  *
  *- [apps]: (small application id, current list, registration); empty when exited and no notification data source is open. Only look at the data of [FeedState.enabled] source。
- *- [paused]: Don't write anything during "Pause Mika", and don't ask the model; this item will not be recorded as done, and the same item will be taken again after recovery. write。
  *- The same notification (same key plus the same text) will only be processed once; the most recent [SEEN_MAX] messages will be remembered and only stored in memory.。
  * - The notification text is written by another app: first cut off to [MAX_TEXT] words; the regular expressions are limited to [matchBudgetMs] according to the rules (the regular expressions in the list may be catastrophically backtracked, see [match]），
  *If it times out, it will be treated as a miss; if it asks for the model time limit [extractTimeoutMs], it will be treated as if it has not been retrieved if it times out, does not receive a reply, or if the reply is not JSON: if the required fields are not complete, this item will not be written.write。
@@ -56,7 +56,6 @@ class NoticeFeedDispatcher(
     private val apps: () -> List<Triple<String, MiniAppManifest, MiniAppEntry>>,
     private val port: LocalMiniAppPort,
     private val extract: suspend (String) -> String?,
-    private val paused: () -> Boolean,
     private val scope: CoroutineScope,
     /** Mika's own package name: notifications sent by yourself are not counted.*/
     private val ownPackage: String? = null,
@@ -108,12 +107,10 @@ class NoticeFeedDispatcher(
     }
 
     private suspend fun handle(p: Pending) {
-        if (paused()) return
-        val text = p.text()?.take(MAX_TEXT)?.takeIf { it.isNotBlank() } ?: return
+        val text = p.text()?.takeWhole(MAX_TEXT)?.takeIf { it.isNotBlank() } ?: return
         val mark = p.key + "\u0000" + sha1(text)
         if (mark in seen) return
         var hit = false
-        var wrote = false
         for ((id, manifest, entry) in apps()) {
             val feeds = manifest.feeds.mapNotNull { f ->
                 entry.feeds[f.id]?.takeIf { it.enabled && f.on.notification != null }?.let { f to it }
@@ -127,19 +124,12 @@ class NoticeFeedDispatcher(
                     }
                 ) continue
                 hit = true
-                // Ask the model for time, and it may have been paused when you come back. Some data sources have already written about this, and this one has been recorded:
-                // After recovery, come back to the same item and don’t write it again (the items that haven’t had your turn will be missed, it’s better to leave them out than to repeat them)
                 val full = complete(h, manifest, text) ?: continue
-                if (paused()) {
-                    if (wrote) remember(mark)
-                    return
-                }
                 val result = port.runNoticeFeed(id, entry.version, state, full)
                 if (result is ActionResult.Rejected) log("notice feed ${feed.id} of $id rejected: ${result.code}")
-                if (result != null) wrote = true
             }
         }
-        // If you return from a pause and write nothing, don’t write it down: After resuming, write the same thing again. If there is no data source hit, it will not be recorded to avoid occupying space.
+        // 没有一条数据来源命中的不记，免得占位
         if (hit) remember(mark)
     }
 
@@ -247,7 +237,7 @@ class NoticeFeedDispatcher(
 
         /**
    * The one in the process. It is built without reading the disk (the structure of the mini-application runtime is just to lay out the objects). Reading the registration, list, and query model are all done in the background.。
-   * When the main switch is turned off, during complete exit, and there is no open notification data source, [apps] is left empty (design draft: notification distribution is not written when turned off）；
+         * 总开关关着、没有开着的通知类数据来源时 [apps] 给空（设计稿：关掉时通知分发不写）；
    * Only small applications with open data sources are listed, and others are not read clearly.。
          */
         fun get(context: Context): NoticeFeedDispatcher = instance ?: synchronized(this) {
@@ -257,11 +247,10 @@ class NoticeFeedDispatcher(
                     apps = { feedApps(app) },
                     port = MiniApps.get(app).port,
                     extract = { prompt -> extractWithLightModel(app, prompt) },
-                    paused = { MikaPause.get(app).paused() },
                     scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
                     ownPackage = app.packageName,
                     log = { Log.i(TAG, it) },
-                    warn = { Log.w(TAG, it) },
+                    warn = { MikaLog.w(TAG, it) },
                 )
             }.also { instance = it }
         }

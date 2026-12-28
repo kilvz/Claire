@@ -5,15 +5,20 @@ import com.wangzan101.mika.core.device.adb.AdbKeyUnreadableException
 import com.wangzan101.mika.core.device.adb.AdbPairingException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,8 +31,13 @@ class BuiltinShellEngineTest {
         var pairedFlag = false
         var wireless: Boolean? = true
         var wifi = true
-        var pairingPort: Int? = 37000
+        var pairingPorts = listOf(37000)
+        val pairingSearches = mutableListOf<Long>()
+        var discoverPairing: suspend (Long) -> List<Int> = { timeoutMs ->
+            pairingPorts.ifEmpty { delay(timeoutMs); emptyList() }
+        }
         var pairError: AdbPairingException.Reason? = null
+        val pairErrors = mutableMapOf<Int, AdbPairingException.Reason>()
         /** Outcome of each helper launch: null = succeeded and handed off, anything else throws that exception; once the queue is empty, launches keep succeeding. */
         val launchResults = ArrayDeque<AdbConnectionException.Reason?>()
         var deliverOnLaunch = true
@@ -38,11 +48,13 @@ class BuiltinShellEngineTest {
         override fun setPaired(paired: Boolean) { pairedFlag = paired; calls += "paired=$paired" }
         override fun wirelessDebugging() = wireless
         override fun wifiConnected() = wifi
-        /** When the pairing window is not open ([pairingPort] is null), search for the full timeout before reporting that nothing was found. */
-        override suspend fun findPairingPort(timeoutMs: Long) = pairingPort ?: run { delay(timeoutMs); null }
+        override suspend fun findPairingPorts(timeoutMs: Long): List<Int> {
+            pairingSearches += timeoutMs
+            return discoverPairing(timeoutMs)
+        }
         override fun pair(port: Int, code: String) {
             calls += "pair $port $code"
-            pairError?.let { throw AdbPairingException(it, "x") }
+            (pairErrors[port] ?: pairError)?.let { throw AdbPairingException(it, "x") }
         }
         override suspend fun launchHelper() {
             calls += "launch"
@@ -95,16 +107,10 @@ class BuiltinShellEngineTest {
             return true
         }
 
-        var transportMode: ShellTransport = ShellTransport.Auto
         var shizuku = ShizukuPlatformState.Unavailable
         val shizukuResults = ArrayDeque<BuiltinShellFailure?>()
         var deliverOnShizukuLaunch = true
 
-        override fun transport() = transportMode
-        override fun setTransport(transport: ShellTransport) {
-            transportMode = transport
-            calls += "transport=$transport"
-        }
         override fun shizukuState() = shizuku
         override suspend fun launchHelperViaShizuku(): BuiltinShellFailure? {
             calls += "shizuku"
@@ -190,9 +196,170 @@ class BuiltinShellEngineTest {
         e.startPairing("123456", 40000)
         assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.WrongCode), e.status.value)
         assertEquals(false, platform.pairedFlag)
-        platform.pairingPort = null
+        platform.pairingPorts = emptyList()
+        platform.pairErrors[40000] = AdbPairingException.Reason.CONNECT_FAILED
         e.startPairing("123456", null)
         assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.PairingWindowClosed), e.status.value)
+    }
+
+    @Test
+    fun pairingTriesOtherPortsFromTheSameDiscovery() = runTest {
+        val e = engine()
+        platform.pairingPorts = listOf(37000, 38000)
+        platform.pairErrors[37000] = AdbPairingException.Reason.CONNECT_FAILED
+        e.startDiscovery()
+        runCurrent()
+        e.startPairing("123456", 37000)
+
+        assertEquals(listOf(600_000L), platform.pairingSearches)
+        assertEquals(listOf("pair 37000 123456", "pair 38000 123456", "paired=true", "launch"), platform.calls)
+        assertEquals(PairingDiscovery.Idle, e.pairingDiscovery.value)
+        assertEquals(BuiltinShellStatus.Running, e.status.value)
+    }
+
+    @Test
+    fun staleCachedAndSuppliedPortsTriggerFreshDiscovery() = runTest {
+        val e = engine()
+        platform.pairErrors[36000] = AdbPairingException.Reason.CONNECT_FAILED
+        platform.pairErrors[37000] = AdbPairingException.Reason.CONNECT_FAILED
+        e.startDiscovery()
+        runCurrent()
+        platform.pairingPorts = listOf(36000, 37000, 38000)
+        e.startPairing("123456", 36000)
+
+        assertEquals(listOf(600_000L, 5_000L), platform.pairingSearches)
+        assertEquals(listOf("pair 36000 123456", "pair 37000 123456", "pair 38000 123456", "paired=true", "launch"), platform.calls)
+        assertEquals(BuiltinShellStatus.Running, e.status.value)
+    }
+
+    @Test
+    fun wrongCodeKeepsOnlyTheRespondingPortWithoutTryingAnother() = runTest {
+        val e = engine()
+        platform.pairingPorts = listOf(37000, 38000, 39000)
+        platform.pairErrors[37000] = AdbPairingException.Reason.CONNECT_FAILED
+        platform.pairErrors[38000] = AdbPairingException.Reason.WRONG_CODE
+        e.startPairing("123456", null)
+
+        assertEquals(listOf(5_000L), platform.pairingSearches)
+        assertEquals(listOf("pair 37000 123456", "pair 38000 123456"), platform.calls)
+        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.WrongCode), e.status.value)
+        assertEquals(PairingDiscovery.Found(38000), e.pairingDiscovery.value)
+        assertFalse(platform.pairedFlag)
+    }
+
+    /**
+     * 填错码后关掉配对框再重开(端口换了):回到配对这一步时照常重新找。找到之前留着刚应答过的端口(通知里的输入框不消失),
+     * 找到新端口就换掉它,下一次提交直接用新端口,不先在旧端口上白等。
+     */
+    @Test
+    fun afterAWrongCodeReturningToPairingFindsTheReopenedDialogsPort() = runTest {
+        val e = engine()
+        platform.pairingPorts = listOf(38000)
+        platform.pairErrors[38000] = AdbPairingException.Reason.WRONG_CODE
+        e.startPairing("111111", null)
+        assertEquals(PairingDiscovery.Found(38000), e.pairingDiscovery.value)
+
+        val reopened = CompletableDeferred<List<Int>>()
+        platform.discoverPairing = { reopened.await() }
+        e.startDiscovery()
+        runCurrent()
+        assertEquals(PairingDiscovery.Found(38000), e.pairingDiscovery.value)
+        reopened.complete(listOf(40000))
+        runCurrent()
+        assertEquals(PairingDiscovery.Found(40000), e.pairingDiscovery.value)
+
+        e.startPairing("222222", null)
+        assertEquals(listOf("pair 38000 111111", "pair 40000 222222", "paired=true", "launch"), platform.calls)
+        assertEquals(BuiltinShellStatus.Running, e.status.value)
+    }
+
+    @Test
+    fun nonLocalRejectionDoesNotTryAnotherPortOrDiscover() = runTest {
+        val e = engine()
+        platform.pairingPorts = listOf(37000, 38000)
+        platform.pairErrors[36000] = AdbPairingException.Reason.NOT_LOCAL
+        e.startDiscovery()
+        runCurrent()
+        e.startPairing("123456", 36000)
+
+        assertEquals(listOf(600_000L), platform.pairingSearches)
+        assertEquals(listOf("pair 36000 123456"), platform.calls)
+        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.NotLocal), e.status.value)
+        assertEquals(PairingDiscovery.Idle, e.pairingDiscovery.value)
+    }
+
+    @Test
+    fun failedPairingClearsStaleDiscoveryBeforeTheNextSubmission() = runTest {
+        val e = engine()
+        platform.pairErrors[37000] = AdbPairingException.Reason.CONNECT_FAILED
+        e.startDiscovery()
+        runCurrent()
+        e.startPairing("123456")
+
+        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.PairingWindowClosed), e.status.value)
+        assertEquals(PairingDiscovery.Idle, e.pairingDiscovery.value)
+        assertFalse(platform.pairedFlag)
+
+        platform.pairingPorts = listOf(38000)
+        e.startDiscovery()
+        runCurrent()
+        assertEquals(PairingDiscovery.Found(38000), e.pairingDiscovery.value)
+        e.startPairing("654321")
+        assertEquals(listOf(600_000L, 5_000L, 600_000L), platform.pairingSearches)
+        assertEquals(listOf("pair 37000 123456", "pair 38000 654321", "paired=true", "launch"), platform.calls)
+        assertEquals(BuiltinShellStatus.Running, e.status.value)
+    }
+
+    @Test
+    fun pairingWaitsForBackgroundDiscoveryCleanup() = runTest {
+        val e = engine()
+        val cleaningUp = CompletableDeferred<Unit>()
+        val cleanedUp = CompletableDeferred<Unit>()
+        platform.discoverPairing = { timeoutMs ->
+            if (timeoutMs == 5_000L) {
+                assertTrue(cleanedUp.isCompleted)
+                listOf(38000)
+            } else {
+                try {
+                    awaitCancellation()
+                } finally {
+                    withContext(NonCancellable) {
+                        cleaningUp.complete(Unit)
+                        cleanedUp.await()
+                    }
+                }
+            }
+        }
+        e.startDiscovery()
+        runCurrent()
+        val pair = launch { e.startPairing("123456") }
+        cleaningUp.await()
+        e.startDiscovery()
+        assertEquals(listOf(600_000L), platform.pairingSearches)
+        cleanedUp.complete(Unit)
+        pair.join()
+
+        assertEquals(listOf(600_000L, 5_000L), platform.pairingSearches)
+        assertEquals(listOf("pair 38000 123456", "paired=true", "launch"), platform.calls)
+        assertEquals(PairingDiscovery.Idle, e.pairingDiscovery.value)
+    }
+
+    @Test
+    fun cancellationDuringRediscoveryRestoresThePairingStatus() = runTest {
+        val e = engine()
+        val searching = CompletableDeferred<Unit>()
+        platform.pairErrors[37000] = AdbPairingException.Reason.CONNECT_FAILED
+        platform.discoverPairing = {
+            searching.complete(Unit)
+            awaitCancellation()
+        }
+        val pair = launch { e.startPairing("123456", 37000) }
+        searching.await()
+        pair.cancelAndJoin()
+
+        assertEquals(listOf("pair 37000 123456"), platform.calls)
+        assertEquals(PairingDiscovery.Idle, e.pairingDiscovery.value)
+        assertEquals(BuiltinShellStatus.NotPaired, e.status.value)
     }
 
     /** Most recent error used for diagnostics: exception type, reason and description; cleared once connected. */
@@ -691,7 +858,7 @@ class BuiltinShellEngineTest {
     @Test
     fun startingDiscoveryAgainRestartsTheSearchTime() = runTest {
         val e = engine()
-        platform.pairingPort = null
+        platform.pairingPorts = emptyList()
         e.startDiscovery()
         advanceTimeBy(9 * 60_000L)
         e.startDiscovery()
@@ -860,18 +1027,7 @@ class BuiltinShellEngineTest {
         assertEquals(1, suCalls())
     }
 
-    // ---- Shizuku transport and switching ----
-
-    @Test
-    fun shellTransportParseDefaultsToAuto() {
-        assertEquals(ShellTransport.Auto, ShellTransport.parse(null))
-        assertEquals(ShellTransport.Auto, ShellTransport.parse(""))
-        assertEquals(ShellTransport.Auto, ShellTransport.parse("unknown"))
-        assertEquals(ShellTransport.Auto, ShellTransport.parse("auto"))
-        assertEquals(ShellTransport.WirelessDebugging, ShellTransport.parse("WirelessDebugging"))
-        assertEquals(ShellTransport.WirelessDebugging, ShellTransport.parse("wirelessdebugging"))
-        assertEquals(ShellTransport.Shizuku, ShellTransport.parse(" shizuku "))
-    }
+    // ---- Shizuku ----
 
     @Test
     fun shizukuPlatformStateMapsReadyAndFailures() {
@@ -901,7 +1057,6 @@ class BuiltinShellEngineTest {
         platform.pairedFlag = false
         platform.shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = true)
         val e = engine()
-        assertEquals(ShellTransport.Auto, e.transport)
         assertTrue(e.shizukuStart)
         assertEquals(HelperRestart.Shizuku, e.restart)
         assertEquals(BuiltinShellStatus.Connecting, e.status.value)
@@ -1002,121 +1157,5 @@ class BuiltinShellEngineTest {
         advanceUntilIdle()
         assertEquals(2, shizukuCalls())
         assertEquals(BuiltinShellStatus.Running, e.status.value)
-    }
-
-    @Test
-    fun shizukuModeReportsAllShizukuFailuresWithoutWirelessOrRootFallback() = runTest {
-        platform.transportMode = ShellTransport.Shizuku
-        platform.pairedFlag = true
-        platform.enableRoot()
-
-        platform.shizuku = ShizukuPlatformState.Unavailable
-        val notInstalled = engine()
-        assertEquals(HelperRestart.Shizuku, notInstalled.restart)
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuNotInstalled), notInstalled.status.value)
-        notInstalled.start()
-        advanceUntilIdle()
-        notInstalled.retry()
-        advanceUntilIdle()
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuNotInstalled), notInstalled.status.value)
-        assertEquals(0, launches())
-        assertEquals(0, suCalls())
-        assertEquals(0, shizukuCalls())
-
-        platform.shizuku = ShizukuPlatformState(installed = true, running = false, permissionGranted = false)
-        val notRunning = engine()
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuNotRunning), notRunning.status.value)
-
-        platform.shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = false)
-        val noPerm = engine()
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuPermissionNeeded), noPerm.status.value)
-
-        platform.shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = true)
-        platform.shizukuResults += List(10) { BuiltinShellFailure.ShizukuBindFailed }
-        val bindFailed = engine()
-        bindFailed.start()
-        advanceUntilIdle()
-        assertEquals(3, shizukuCalls())
-        assertEquals(0, launches())
-        assertEquals(0, suCalls())
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuBindFailed), bindFailed.status.value)
-        assertEquals("shizuku: ShizukuBindFailed", bindFailed.lastError)
-
-        // When the launch returns null and no handoff ever arrives, the timeout reports ShizukuBindFailed
-        platform.calls.clear()
-        platform.shizukuResults.clear()
-        platform.deliverOnShizukuLaunch = false
-        val handoffTimeout = engine(backoff = Backoff(maxAttempts = 1))
-        handoffTimeout.retry()
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuBindFailed), handoffTimeout.status.value)
-        assertEquals("helper handoff timed out (shizuku)", handoffTimeout.lastError)
-        assertEquals(0, launches())
-        assertEquals(0, suCalls())
-    }
-
-    @Test
-    fun wirelessDebuggingModeIgnoresReadyShizuku() = runTest {
-        platform.transportMode = ShellTransport.WirelessDebugging
-        platform.shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = true)
-        platform.pairedFlag = false
-        val unpaired = engine()
-        assertEquals(ShellTransport.WirelessDebugging, unpaired.transport)
-        assertFalse(unpaired.shizukuStart)
-        assertEquals(HelperRestart.None, unpaired.restart)
-        unpaired.start()
-        advanceUntilIdle()
-        assertEquals(BuiltinShellStatus.NotPaired, unpaired.status.value)
-        unpaired.shizukuChanged()
-        advanceUntilIdle()
-        assertEquals(BuiltinShellStatus.NotPaired, unpaired.status.value)
-        assertEquals(0, shizukuCalls())
-
-        platform.pairedFlag = true
-        val paired = engine()
-        assertFalse(paired.shizukuStart)
-        assertEquals(HelperRestart.Wireless, paired.restart)
-        paired.start()
-        advanceUntilIdle()
-        assertEquals(0, shizukuCalls())
-        assertEquals(1, launches())
-        assertEquals(BuiltinShellStatus.Running, paired.status.value)
-    }
-
-    @Test
-    fun selectTransportSwitchesBetweenShizukuAndWirelessDebugging() = runTest {
-        platform.pairedFlag = true
-        platform.shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = true)
-        val e = engine()
-        e.start()
-        advanceUntilIdle()
-        assertEquals(BuiltinShellStatus.Running, e.status.value)
-        assertEquals("shizuku", helper.value)
-        assertEquals(1, shizukuCalls())
-
-        // Switching to the same transport does not restart the helper
-        e.selectTransport(ShellTransport.Auto)
-        advanceUntilIdle()
-        assertEquals(0, platform.calls.count { it == "stop" })
-
-        // Switching to wireless-debugging only: stop the Shizuku-started helper and restart it immediately over wireless debugging
-        e.selectTransport(ShellTransport.WirelessDebugging)
-        runCurrent()
-        assertEquals(1, launches())
-        assertEquals("binder", helper.value)
-        assertEquals(BuiltinShellStatus.Running, e.status.value)
-
-        // Switching to Shizuku only: stop the wireless-debugging helper and restart it immediately through Shizuku
-        e.selectTransport(ShellTransport.Shizuku)
-        runCurrent()
-        assertEquals(2, shizukuCalls())
-        assertEquals("shizuku", helper.value)
-        assertEquals(BuiltinShellStatus.Running, e.status.value)
-
-        // Switching to wireless-debugging only when not paired: stop the helper and return to NotPaired
-        platform.pairedFlag = false
-        e.selectTransport(ShellTransport.WirelessDebugging)
-        advanceUntilIdle()
-        assertEquals(null, helper.value)
-        assertEquals(BuiltinShellStatus.NotPaired, e.status.value)
     }
 }

@@ -4,7 +4,7 @@ For the agent taking over. You can continue from these notes without rereading e
 
 ## 1. Where and how far
 
-- **Working directory**: `/Users/bolyn/coding-projects/Claire/.claude/worktrees/front-desk` (git worktree, branch `front-desk`, branched from local main `2e33e150b`). All work happens here. **Do not touch main, other branches or other worktrees; do not push or merge** unless the user asks in person.
+- **工作目录**：`front-desk` worktree（git worktree，分支 `front-desk`，从本地 main `2e33e150b` 拉出）。所有活都在这里干。**不要动 main、其他分支和其他 worktree，不要 push、不要 merge**，除非用户亲口要求。
 - **Three files to read** (all committed on this branch):
   - Design (highest authority): `docs/design/specs/2026-11-23-front-desk-design.md`
   - Implementation plan (11 tasks + inserted 3b): `docs/design/plans/2026-11-23-front-desk.md`
@@ -33,7 +33,7 @@ For the agent taking over. You can continue from these notes without rereading e
 
 Use the superpowers `subagent-driven-development` skill. For each task: dispatch an implementation subagent → dispatch a review subagent → send any Critical/Important findings back to the original implementer to fix → after it passes, update the ledger → next. Do not stop between tasks to ask the user.
 
-**Scripts** (skill directory `/Users/bolyn/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/subagent-driven-development/scripts/`, run from the worktree root):
+**脚本**（技能目录 superpowers 插件的 `skills/subagent-driven-development/scripts/`，在 worktree 根目录下跑）：
 - Generate the task brief: `bash <dir>/task-brief $PWD/docs/design/plans/2026-11-23-front-desk.md N` → writes `task-N-brief.md` (**briefs for 8/9/10/11 are already generated**, directly in `.superpowers/sdd/2026-11-23-front-desk/`)
 - Generate the review package: `bash <dir>/review-package $PWD/docs/design/plans/2026-11-23-front-desk.md <BASE> HEAD`. BASE is the HEAD recorded before dispatching the implementer; **do not use HEAD~1**
 
@@ -74,8 +74,8 @@ The ledger has the original text; here are the ones later tasks will use:
 
 ## 5. Other notes
 
-- The main repository `/Users/bolyn/coding-projects/Claire` still has untracked old copies of these three documents from before the worktree was created (`docs/superpowers/{specs,plans,prototypes}/2026-11-23-front-desk*`). The official versions are on the branch (moved to `docs/design/` along with main's directory layering); delete the old copies at merge time and leave them alone for now.
+- 主仓库里还有这三份文档建 worktree 之前留下的未跟踪旧副本（`docs/superpowers/{specs,plans,prototypes}/2026-11-23-front-desk*`）。正式版本在分支上（已随 main 的目录分层移到 `docs/design/`），旧副本等合并时删掉，现在别动。
 - main's perf package (0.1.51, versionCode 52, `a85b8a7be`) is already installed on the test phone for the user to try and is unrelated to this branch.
-- Project rules are in `CLAUDE.md` at the repository root and the user memory directory `/Users/bolyn/.claude/projects/-Users-bolyn-coding-projects-Claire/memory/MEMORY.md` (generic Android, do not add niche providers, fix by root cause, prototype new UI first, etc.).
+- 项目规矩见仓库根目录的 `CLAUDE.md` 和维护者的 Claude 记忆（通用安卓、不加小众服务商、按根因修、新界面先原型等）。
 - After finishing each task, append a line to the ledger: `Task N: complete (commits a..b, review clean)`; record minor issues as `Task N: minor (deferred): …`.
 - Use Chinese for code and comments, following the surrounding style; write commit messages as given in the task brief.

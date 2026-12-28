@@ -1,6 +1,7 @@
 package com.wangzan101.mika.device
 
 import android.os.Build
+import com.wangzan101.mika.core.device.DeviceIdentity
 import com.wangzan101.mika.core.device.DeviceProfile
 import com.wangzan101.mika.core.device.VendorFamily
 import java.util.concurrent.TimeUnit
@@ -15,6 +16,11 @@ object DeviceProfiles {
     /** A complete file with system skin and version; for the first time, you need to start the getprop process and retrieve it in the background thread.*/
     val current: DeviceProfile by lazy {
         DeviceProfile.resolve(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT, Build.DISPLAY, Build.VERSION.INCREMENTAL, ::readProperty)
+    }
+
+    /** 厂商、型号、系统版本、ABI:反馈模板、诊断信息、兼容性自检共用这一份。 */
+    val identity: DeviceIdentity by lazy {
+        DeviceIdentity(Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.toList())
     }
 
     private fun readProperty(name: String): String? = runCatching {

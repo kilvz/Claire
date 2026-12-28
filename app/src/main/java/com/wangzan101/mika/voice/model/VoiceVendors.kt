@@ -1,12 +1,15 @@
 package com.wangzan101.mika.voice.model
 
 import com.wangzan101.mika.calls.OpenAiCallProtocol
-import com.wangzan101.mika.calls.VolcRealtimeConfig
 import com.wangzan101.mika.calls.VolcRealtimeProtocol
+import com.wangzan101.mika.settings.Provider
+import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.voice.BailianProtocol
 import com.wangzan101.mika.voice.BailianRegion
 import com.wangzan101.mika.voice.DoubaoProtocol
+import com.wangzan101.mika.voice.vendors.GeminiLiveProtocol
 import com.wangzan101.mika.voice.vendors.VendorModelLists
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** One field a vendor asks for. Labels live in the UI, keyed by [key]. */
 data class VendorField(
@@ -16,6 +19,27 @@ data class VendorField(
     /** Fixed choices (region); empty means free text. */
     val choices: List<String> = emptyList(),
 )
+
+/**
+ * 一个文本服务商账号和这家语音账号是同一把 Key:聊天账号的地址在 [host](路径以 [pathPrefix] 开头)、
+ * 接口类型在 [kinds] 里时,这家的语音模型直接借那个账号用(见 [ProviderVoiceOffers])。
+ * [variant] 是这家语音账号里对应的服务 id(带地区的厂商靠它分地区);null 即厂商 id。
+ */
+data class ChatAccountLink(
+    val host: String,
+    val pathPrefix: String = "",
+    val kinds: Set<ProviderConfig.Kind> = OPENAI_LIKE_KINDS,
+    val variant: String? = null,
+) {
+    fun matches(provider: Provider): Boolean {
+        val url = provider.baseUrl.trim().toHttpUrlOrNull() ?: return false
+        return url.isHttps && url.host == host && url.encodedPath.startsWith(pathPrefix) && provider.kind in kinds
+    }
+
+    companion object {
+        val OPENAI_LIKE_KINDS = setOf(ProviderConfig.Kind.OpenAiCompat, ProviderConfig.Kind.OpenAiResponses)
+    }
+}
 
 /**
  * A built-in voice vendor: one account (the [fields]) and every listen / speak / realtime model it brings.
@@ -36,7 +60,15 @@ data class VoiceVendor(
     val legacyIds: List<String> = emptyList(),
     /** The vendor's built-in models as they would be under [serviceId]; region-bound vendors derive the region from the id. */
     private val builtins: ((String) -> List<VoiceModel>)? = null,
+    /** 和这家语音同一把 Key 的文本服务商账号地址;空表示文本那边没有通用的账号。 */
+    val chatAccounts: List<ChatAccountLink> = emptyList(),
 ) {
+    /** [provider] 这个聊天账号的 Key 能直接用的本家语音模型(挂在 [serviceId] 下);对不上为空。 */
+    fun chatModels(provider: Provider, serviceId: String): List<VoiceModel> {
+        val link = chatAccounts.firstOrNull { it.matches(provider) } ?: return emptyList()
+        return models(link.variant ?: id).map { it.copy(serviceId = serviceId) }
+    }
+
     /** This vendor's built-in models for one of its services, whose bindings models it lacks can borrow. */
     fun models(serviceId: String): List<VoiceModel> = builtins?.invoke(serviceId) ?: preview.map { it.copy(serviceId = serviceId) }
 
@@ -73,14 +105,11 @@ object VoiceVendors {
 
     //Default model shared by default and chat account derivation ([ProviderVoiceOffers]), only defined here
     const val OPENAI_STT = "gpt-transcribe"
-    val OPENAI_TTS = listOf("gpt-4o-mini-tts", "tts-1")
+    const val OPENAI_TTS = OpenAiCallProtocol.SPEECH_MODEL
     const val OPENAI_REALTIME = "gpt-realtime-2.1"
-    const val GEMINI_STT = "gemini-2.5-flash"
+    const val GEMINI_STT = "gemini-flash-latest"
     val GEMINI_TTS = listOf("gemini-3.8-flash-tts" to "Gemini 3.8 Flash TTS", "gemini-3.8-flash-lite-tts" to "Gemini 3.8 Flash Lite TTS")
-
-    /**OpenAI Recital has not been disabled until today (see [RetiredVoiceModels.shutdowns]).*/
-    fun openAiTts(): List<String> =
-        RetiredVoiceModels.available(RetiredVoiceModels.OPENAI_HOST, VoiceCapability.TTS, OPENAI_TTS)
+    const val GEMINI_REALTIME = "gemini-3.8-live"
 
     /**MiMo TTS built-in voices; `mimo_default` is Bingtang on the China cluster and Mia elsewhere.*/
     val MIMO_VOICES = listOf("mimo_default", "冰糖", "茉莉", "苏打", "白桦", "Mia", "Chloe", "Milo", "Dean")
@@ -89,6 +118,9 @@ object VoiceVendors {
     const val QWEN_TTS_BEIJING = "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
     const val BAILIAN_CN = "https://dashscope.aliyuncs.com"
     const val BAILIAN_INTL = "https://dashscope-intl.aliyuncs.com"
+    const val TOKEN_PLAN_BASE = "https://token-plan.cn-beijing.maas.aliyuncs.com"
+    const val TOKEN_PLAN_ASR = "qwen-audio-3.0-asr-flash"
+    private const val TOKEN_PLAN = "tokenplan"
     const val QWEN_TTS_SINGAPORE = "https://dashscope-intl.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
 
     const val REGION_CN = "cn"
@@ -109,11 +141,12 @@ object VoiceVendors {
     /** A vendor whose account is one API key and whose models do not depend on a region. */
     private fun keyOnly(
         id: String, name: String, lister: VoiceModelLister? = null, retarget: (VoiceModel) -> VoiceModel = { it },
+        chatAccounts: List<ChatAccountLink> = emptyList(),
         models: (String) -> List<VoiceModel>,
     ) = VoiceVendor(
         id = id, name = name, fields = listOf(key), preview = models(id),
         build = { values -> VoicePresetPlan(owned(id, name), VoiceCredentials(apiKey = need(values, F_API_KEY)), models(id)) },
-        lister = lister, retarget = retarget, builtins = models,
+        lister = lister, retarget = retarget, builtins = models, chatAccounts = chatAccounts,
     )
 
     // ---- Volcano Engine ----
@@ -126,8 +159,8 @@ object VoiceVendors {
             TtsBinding(TtsProtocol.VolcSpeech, VOLC_TTS_ENDPOINT, region = VOLC_TTS_RESOURCE, voice = "zh_female_vv_uranus_bigtts")),
         tts(service, "seed-tts-1.0", "Doubao TTS 1.0",
             TtsBinding(TtsProtocol.VolcSpeech, VOLC_TTS_ENDPOINT, region = "seed-tts-1.0", voice = "zh_female_cancan_mars_bigtts")),
-        VoiceModel(service, VolcRealtimeConfig.MODEL, "Doubao Realtime",
-            realtime = RealtimeBinding(RealtimeProtocol.VolcDuplex, VolcRealtimeProtocol.ENDPOINT, VolcRealtimeConfig.DEFAULT_SPEAKER)),
+        VoiceModel(service, VolcRealtimeProtocol.MODEL, "Doubao Realtime",
+            realtime = RealtimeBinding(RealtimeProtocol.VolcDuplex, VolcRealtimeProtocol.ENDPOINT, VolcRealtimeProtocol.DEFAULT_SPEAKER)),
     )
 
     private val volc = VoiceVendor(
@@ -153,6 +186,7 @@ object VoiceVendors {
         retarget = { m -> m.tts?.let { m.copy(tts = it.copy(region = m.id)) } ?: m },
         legacyIds = listOf("stt-doubao"),
         builtins = ::volcModels,
+        // 火山方舟(文本)的 Key 和豆包语音控制台的 Key 是两套,不能借
     )
 
     // ---- Alibaba Cloud Bailian ----
@@ -165,6 +199,11 @@ object VoiceVendors {
     ) + tts(service, "qwen3-tts-flash", "Qwen TTS Flash",
         TtsBinding(TtsProtocol.BailianQwenTts, if (region == BailianRegion.Singapore) QWEN_TTS_SINGAPORE else QWEN_TTS_BEIJING,
             voice = "Cherry"))
+
+    // 百炼 Token Plan(订阅套餐,sk-sp- Key):只有一次性识别和按量的 Key 同一接口形状;流式识别和合成接口不同,不给
+    private fun tokenPlanModels(service: String) = listOf(
+        stt(service, TOKEN_PLAN_ASR, "Qwen-Audio ASR Flash", SttBinding(SttProtocol.BailianQwenAsr, TOKEN_PLAN_BASE)),
+    )
 
     private val bailian = VoiceVendor(
         id = "bailian", name = "Alibaba Cloud Bailian",
@@ -184,7 +223,18 @@ object VoiceVendors {
             VendorModelLists.bailian(host).list(service, credentials, models)
         },
         legacyIds = listOf("stt-bailian"),
-        builtins = { id -> bailianModels(id, if (id.endsWith(REGION_SINGAPORE)) BailianRegion.Singapore else BailianRegion.Beijing, "") },
+        builtins = { id ->
+            when {
+                id.endsWith(TOKEN_PLAN) -> tokenPlanModels(id)
+                else -> bailianModels(id, if (id.endsWith(REGION_SINGAPORE)) BailianRegion.Singapore else BailianRegion.Beijing, "")
+            }
+        },
+        // 通义千问(按量计费的 DashScope Key)、百炼 Token Plan 的文本账号,同一把 Key 就能用这家的语音
+        chatAccounts = listOf(
+            ChatAccountLink("dashscope.aliyuncs.com", variant = "bailian:$REGION_BEIJING"),
+            ChatAccountLink("dashscope-intl.aliyuncs.com", variant = "bailian:$REGION_SINGAPORE"),
+            ChatAccountLink(TOKEN_PLAN_BASE.removePrefix("https://"), variant = "bailian:$TOKEN_PLAN"),
+        ),
     )
 
     // ---- MiniMax ----
@@ -212,29 +262,35 @@ object VoiceVendors {
                 miniMaxModels(id, if (intl) MINIMAX_INTL else MINIMAX_CN))
         },
         lister = VendorModelLists.miniMax(),
+        builtins = { id -> miniMaxModels(id, if (id.endsWith(REGION_INTL)) MINIMAX_INTL else MINIMAX_CN) },
+        chatAccounts = listOf("api.minimax.cn", "api.minimaxi.com", "api.minimax.chat").map {
+            ChatAccountLink(it, variant = "minimax:$REGION_CN")
+        } + ChatAccountLink("api.minimax.io", variant = "minimax:$REGION_INTL"),
     )
 
     // ---- OpenAI-shaped vendors ----
 
-    private val openAi = keyOnly("openai", "OpenAI", VendorModelLists.openAi(OPENAI_BASE)) { s ->
-        val voices = VoiceVoices.tts(TtsProtocol.OpenAiSpeech)
+    private val openAi = keyOnly("openai", "OpenAI", VendorModelLists.openAi(OPENAI_BASE),
+        chatAccounts = listOf(ChatAccountLink(RetiredVoiceModels.OPENAI_HOST))) { s ->
         listOf(OPENAI_STT).map {
             stt(s, it, it, SttBinding(SttProtocol.AudioTranscriptions, endpoint = OPENAI_BASE))
-        } + openAiTts().map {
-            tts(s, it, it, TtsBinding(TtsProtocol.OpenAiSpeech, OPENAI_BASE, voice = "alloy", voices = voices))
-        } + VoiceModel(s, OPENAI_REALTIME, OPENAI_REALTIME,
+        } + tts(s, OPENAI_TTS, OPENAI_TTS, TtsBinding(TtsProtocol.OpenAiRealtimeSpeech, OpenAiCallProtocol.ENDPOINT,
+            voice = OpenAiCallProtocol.VOICE, voices = VoiceVoices.tts(TtsProtocol.OpenAiRealtimeSpeech))) + VoiceModel(s, OPENAI_REALTIME, OPENAI_REALTIME,
             realtime = RealtimeBinding(RealtimeProtocol.OpenAiRealtime, OpenAiCallProtocol.ENDPOINT, OpenAiCallProtocol.VOICE))
     }
 
-    private val gemini = keyOnly("gemini", "Google Gemini", VendorModelLists.gemini(GEMINI_BASE)) { s ->
-        listOf(stt(s, GEMINI_STT, "Gemini 2.5 Flash", SttBinding(SttProtocol.GeminiInline, endpoint = GEMINI_BASE))) +
+    private val gemini = keyOnly("gemini", "Google Gemini", VendorModelLists.gemini(GEMINI_BASE),
+        chatAccounts = listOf(ChatAccountLink("generativelanguage.googleapis.com", kinds = setOf(ProviderConfig.Kind.Gemini)))) { s ->
+        listOf(stt(s, GEMINI_STT, "Gemini Flash Latest", SttBinding(SttProtocol.GeminiInline, endpoint = GEMINI_BASE))) +
             GEMINI_TTS.map { (id, name) ->
                 tts(s, id, name, TtsBinding(TtsProtocol.GeminiTts, GEMINI_BASE, voice = "Kore"))
-            }
+            } + VoiceModel(s, GEMINI_REALTIME, "Gemini 3.8 Live",
+            realtime = RealtimeBinding(RealtimeProtocol.GeminiLive, GeminiLiveProtocol.ENDPOINT, "Kore"))
     }
 
     // The system's voices are written as "model:name", so a derived speak model switches to its own prefix
-    private val siliconFlow = keyOnly("siliconflow", "SiliconFlow", VendorModelLists.siliconFlow(SILICONFLOW_BASE), retarget = { m ->
+    private val siliconFlow = keyOnly("siliconflow", "SiliconFlow", VendorModelLists.siliconFlow(SILICONFLOW_BASE),
+        chatAccounts = listOf(ChatAccountLink("api.siliconflow.cn")), retarget = { m ->
         m.tts?.takeIf { it.voices.all { v -> !v.startsWith("${m.id}:") } }?.let { b ->
             val (voices, names) = VendorModelLists.siliconFlowModelVoices(m.id, emptyList())
             m.copy(tts = b.copy(voice = voices.first(), voices = voices, voiceNames = names))
@@ -248,7 +304,8 @@ object VoiceVendors {
         )
     }
 
-    private val zhipu = keyOnly("zhipu", "Zhipu") { s ->
+    // Coding Plan(/api/coding/…)的 Key 只管编程套餐,不含语音
+    private val zhipu = keyOnly("zhipu", "Zhipu", chatAccounts = listOf(ChatAccountLink("open.bigmodel.cn", pathPrefix = "/api/paas/"))) { s ->
         val voices = listOf("tongtong", "chuichui", "xiaochen", "jam", "kazi", "douji", "luodo")
         listOf(
             stt(s, "glm-asr-2512", "GLM-ASR-2512", SttBinding(SttProtocol.AudioTranscriptions, endpoint = ZHIPU_BASE)),
@@ -257,7 +314,7 @@ object VoiceVendors {
         )
     }
 
-    private val groq = keyOnly("groq", "Groq", VendorModelLists.groq(GROQ_BASE)) { s ->
+    private val groq = keyOnly("groq", "Groq", VendorModelLists.groq(GROQ_BASE), chatAccounts = listOf(ChatAccountLink("api.groq.com"))) { s ->
         val voices = listOf("autumn", "diana", "hannah", "austin", "daniel", "troy")
         listOf("whisper-large-v3-turbo", "whisper-large-v3").map {
             stt(s, it, it, SttBinding(SttProtocol.AudioTranscriptions, endpoint = GROQ_BASE))
@@ -266,7 +323,7 @@ object VoiceVendors {
     }
 
     //Xiaomi MiMo's synthesis chat/completions: the words to be read are placed in the assistant message, and the base64 wav is included in the reply.
-    private val mimo = keyOnly("mimo", "Xiaomi MiMo") { s ->
+    private val mimo = keyOnly("mimo", "Xiaomi MiMo", chatAccounts = listOf(ChatAccountLink("api.xiaomimimo.com"))) { s ->
         listOf(tts(s, MIMO_TTS, "MiMo V2.5 TTS",
             TtsBinding(TtsProtocol.ChatCompletionsAudio, MIMO_BASE, voice = MIMO_VOICES.first(), voices = MIMO_VOICES)))
     }
@@ -350,6 +407,8 @@ object VoiceVendors {
                 xfyunModels("xfyun"))
         },
     )
+
+    // 腾讯云(SecretId/SecretKey)、讯飞、Azure、ElevenLabs、Deepgram:文本服务商那边没有同一把 Key 的账号,不声明 chatAccounts
 
     /** Display order: domestic first, then global. */
     val all: List<VoiceVendor> = listOf(

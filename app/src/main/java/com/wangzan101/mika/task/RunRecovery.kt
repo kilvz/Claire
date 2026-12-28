@@ -2,6 +2,7 @@ package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.R
+import com.wangzan101.mika.core.workspace.runSuspendCatching
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.core.agent.StopSummary
@@ -35,6 +36,8 @@ interface TriggerOutcomes {
  * "run interrupted" and write it into the conversation. Two entry points: [recover] after a process restart (called on both App start and
  * task-service start, runs only once per process with later calls doing nothing; the App comes up before any service in the process,
  * so on the first call no run newly started by this process can be misjudged), and [settleInterrupted] when the task service is destroyed but the process is still alive. **Never resumes a run mid-way**: the screen state can't be restored.
+ * [recover] 第一次调用时还会撤掉上一个进程留在通知栏、已经没人接的通知([clearStaleNotices],见 `TaskService.clearStaleAttention`):
+ * 不管是 App 启动还是任务服务启动,进程里做运行善后都经过这里,以后加新入口也不会漏。
  *
  * "Already told" needs no separate field: it is read from the delivery ledger. A run without a reply has a notice recorded under `interrupted:<run>`, and a run in an unknown state or with a failed delivery has the corresponding notice;
  * once a record exists it is skipped. A run whose reply was delivered moves straight to Ended. So both entry points and repeated calls only report once.
@@ -50,7 +53,7 @@ class RunRecovery(
     private val label: (String) -> String = { it },
     private val appLabel: (String) -> String = { it },
     private val languageTag: () -> String? = { null },
-    private val scheduledLocalChannel: Channel? = null,
+    private val clearStaleNotices: () -> Unit = {},
 ) {
     private val done = AtomicBoolean(false)
     private val lock = Mutex()
@@ -58,7 +61,10 @@ class RunRecovery(
     /** The marking is done synchronously here (runs started afterwards are not touched); the cleanup then runs slowly in [scope]. Returns the runs marked as interrupted this time, empty when it isn't the first call. */
     fun recover(live: Set<RunId> = emptySet()): List<StoredRun> {
         if (!done.compareAndSet(false, true)) return emptyList()
+        // 定时任务还在排队、一次都没开始执行的不算中断(见 RunStore.interruptUnfinished),也不写「中断」「结果待确认」的提示;
+        // 定时一侧会把它的时段重新派发(见 TriggerRuntime 的窗口恢复)。
         val interrupted = store.interruptUnfinished(live)
+        runCatching(clearStaleNotices)
         settleInterrupted()
         return interrupted
     }
@@ -71,7 +77,7 @@ class RunRecovery(
         scope.launch {
             lock.withLock {
                 store.all().filter { it.phase == RunPhase.Interrupted && !told(it) }
-                    .forEach { run -> runCatching { settle(run) } }
+                    .forEach { run -> runSuspendCatching { settle(run) } }
             }
         }
     }
@@ -79,19 +85,17 @@ class RunRecovery(
     private fun resultId(run: StoredRun) = run.deliveryId ?: "result:${run.id.value}"
         .takeIf { run.channelPeer != null && outbox.get(it)?.delivery is Delivery.Result }
 
-    private fun noticeIds(run: StoredRun) =
-        if (resultId(run) != null) listOf("uncertain:${resultId(run)}", "failed:${resultId(run)}")
-        else listOf("interrupted:${run.id.value}")
+    private fun noticeIds(run: StoredRun): List<String> {
+        val result = resultId(run)
+        return if (result != null) listOf(uncertainNotice(result), failedNotice(result)) else listOf(interruptedNotice(run.id.value))
+    }
 
     private fun told(run: StoredRun) = noticeIds(run).any { outbox.get(it) != null }
 
     private suspend fun settle(run: StoredRun) {
         run.triggerWindowKey?.let { triggers.interrupted(it, "run interrupted before the result was confirmed") }
         val peer = run.channelPeer ?: ChannelPeer(LocalChannel.ID, "phone-owner", run.threadId)
-        val scheduledChannel = scheduledLocalChannel.takeIf {
-            peer.channelId == LocalChannel.ID && run.triggerWindowKey != null
-        }
-        val channel = scheduledChannel ?: channels(peer.channelId) ?: return
+        val channel = channels(peer.channelId) ?: return
         val deliveryId = resultId(run)
         val prior = deliveryId?.let(outbox::get)
         val reply = run.reply ?: (prior?.delivery as? Delivery.Result)?.text
@@ -105,8 +109,8 @@ class RunRecovery(
             }
         } else {
             val said = run.userText ?: run.goal
-            val turnId = "interrupted:${run.id.value}"
-            if (conversations.turns(run.threadId).none { it.runId == turnId }) {
+            val turnId = interruptedNotice(run.id.value)
+            if (!conversations.hasRun(run.threadId, turnId)) {
                 val reason = tr(R.string.recover_interrupted_turn)
                 val summary = interruptedSummary(run, said)
                 //Bring the dialogue generation when running the creation: if the dialogue has been deleted (the generation has been increased by one), it will not be written back this time.
@@ -140,7 +144,25 @@ class RunRecovery(
         }
     }
 
-    private companion object {
-        const val RECOVERY_SUMMARY_CHARS = 2_400
+    companion object {
+        private const val RECOVERY_SUMMARY_CHARS = 2_400
+
+        internal fun uncertainNotice(resultId: String) = "uncertain:$resultId"
+        internal fun failedNotice(resultId: String) = "failed:$resultId"
+        internal const val INTERRUPTED_RUN_PREFIX = "interrupted:"
+        internal fun interruptedNotice(runId: String) = INTERRUPTED_RUN_PREFIX + runId
+
+        /** [run] 善后时可能要查的送达记录：结果本身（两种编号）和三种提示。 */
+        internal fun receiptsOf(run: StoredRun): Set<String> {
+            val result = run.deliveryId ?: "result:${run.id.value}"
+            return setOf(result, "result:${run.id.value}", uncertainNotice(result), failedNotice(result), interruptedNotice(run.id.value))
+        }
+
+        /**
+         * 送达账本只留最近的有结果的记录；还没了结（不是 [RunPhase.Ended]）的运行善后时要查的记录不能跟着被裁掉，
+         * 否则下一次善后以为还没告知过，把结果不明的结果再发一遍。账本裁剪时留着这些。
+         */
+        fun receiptsToKeep(runs: List<StoredRun>): Set<String> =
+            runs.filter { it.phase != RunPhase.Ended }.flatMapTo(mutableSetOf()) { receiptsOf(it) }
     }
 }

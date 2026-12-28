@@ -30,6 +30,16 @@ object ProviderKeySites {
         "api.cloudflare.com" to "https://dash.cloudflare.com/profile/api-tokens",
     )
 
-    /** The official key request page whose host matches [baseUrl]; null when unrecognized (including an invalid address). */
-    fun forBaseUrl(baseUrl: String): String? = byHost[baseUrl.trim().toHttpUrlOrNull()?.host]
+    /**
+     * 同一主机上 Key 各不相同的几种接入(火山方舟按量计费和它的两种订阅套餐):按预设的地址认,先于主机名。
+     * Coding Plan 用方舟 API Key;Agent Plan 的专属 Key 在套餐页里拿。
+     */
+    private val byPreset: Map<String, String> = mapOf(
+        "https://ark.cn-beijing.volces.com/api/coding/v3" to "https://ark.volcengine.com/region:cn-beijing/apikey",
+        "https://ark.cn-beijing.volces.com/api/plan/v3" to "https://ark.volcengine.com/region:cn-beijing/subscription/agent-plan",
+    )
+
+    /** [baseUrl] 对得上的官方 Key 申请页:先按预设地址,再按主机名;认不出(含地址不合法)为 null。 */
+    fun forBaseUrl(baseUrl: String): String? =
+        ProviderPresets.forBaseUrl(baseUrl)?.let { byPreset[it.baseUrl] } ?: byHost[baseUrl.trim().toHttpUrlOrNull()?.host]
 }

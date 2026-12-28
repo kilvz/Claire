@@ -2,6 +2,7 @@ package com.wangzan101.mika.task
 
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.core.device.DeviceAccess
 import com.wangzan101.mika.core.cap.phone.AppPacePlan
 import com.wangzan101.mika.core.device.shell.AccessibilityRepair
 import com.wangzan101.mika.core.device.shell.HelperRestart
@@ -20,6 +21,7 @@ import com.wangzan101.mika.cap.phone.a11y.LazyPhoneScreen
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.cap.phone.a11y.PhoneUnavailable
 import com.wangzan101.mika.cap.phone.a11y.launchableApps
+import com.wangzan101.mika.shell.shellCall
 import com.wangzan101.mika.task.ConfirmationNotifier
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.chat.ConversationStore
@@ -60,10 +62,9 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
     var watcher by a::watcher
     var afterTask by a::afterTask
     var accessGuard by a::accessGuard
-    var smsPrivacy by a::smsPrivacy
     val appAccess = (service.application as MikaApp).appAccess
     val metrics = phoneRuntime.mainScreenMetrics()
-    // In-app interaction pace (Settings › Task run; apps without an override follow the global one; evals and
+    // 在 App 里操作的节奏(设置 › 手机操作 › 操作节奏,未覆盖的 App 跟随全局;评测、真机验收按钩子覆盖,
     // on-device acceptance runs override it via hooks, and when a hook sets a pace, per-app overrides are ignored — evals need determinism)
     val hooked = env.evalHooks.operatingPace
     val pace = AppPacePlan(hooked ?: FeatureFlags.get(service).operatingPace(), if (hooked == null) FeatureFlags.get(service).appPaceOverrides() else emptyMap())
@@ -86,6 +87,8 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
         calendarBulkWriter = { events ->
             withContext(Dispatchers.IO) { CalendarBulkWriter.insert(service, events) }
         },
+        // 音量、媒体键交给系统音频服务:整机生效,不用先打开 App
+        deviceKey = com.wangzan101.mika.cap.phone.DeviceKeys(service)::press,
     ) { connectPhone(a, appAccess, metrics, pace, shellUp, states) }
     val accessedPhone = com.wangzan101.mika.core.screen.uistate.AppAccessScreenPort(
         phoneScreen, appAccess,
@@ -93,9 +96,8 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
         protectedUi = { appAccess.sensitiveUi }, ownPackage = service.packageName,
         windowToken = { ScreenAccessibility.windowGeneration() },
     ).also { accessGuard = it }
-    val privatePhone = com.wangzan101.mika.core.cap.phone.sms.SmsPrivateScreen(accessedPhone).also { smsPrivacy = it }
     afterTask = phoneScreen.afterTask
-    return RunPhone(appAccess, metrics, pace, shellUp, states, phoneScreen, accessedPhone, privatePhone)
+    return RunPhone(appAccess, metrics, pace, shellUp, states, phoneScreen, accessedPhone)
 }
 
 /**
@@ -146,7 +148,6 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     val a11y = AccessibilityRepair.awaitService(ScreenAccessibility.instance, phoneServices.recovery.accessibilityRepair.phase, A11Y_WAIT_MS)
         ?: throw PhoneUnavailable(StatusCopy.accessibilityUnavailable(phoneServices.recovery.accessibility.value.enabled))
     recovery.beginRun(shell, key)
-    if (FeatureFlags.get(service).animationsOffInTasks()) recovery.holdAnimations(shell)
     //Only the tasks of using the mobile phone will depend on the life and death of the shell: the shell is gone, and the virtual screen is gone together with the App on it.
     shellDeath = IBinder.DeathRecipient {
         shellDied = true
@@ -169,7 +170,15 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
         }.also { d ->
             activePhoneDisplay = d
             runState._displayId.value = d.displayId
-            runState._pipInput.value = PipInputImpl(shell, d)
+            runState._pipInput.value = PipInputImpl(
+                shell,
+                d,
+                manualControl,
+                ::beginScreenControl,
+                ::continueAfterPipControl,
+                ::releaseScreenControl,
+                { pipTargetReady(d.displayId) },
+            )
             side.launch {
                 combine(d.frames, runState._appShown.flow) { frame, shown -> frame to shown }.collect { (frame, shown) ->
                     if (dispatcher?.surface != WEB) {
@@ -196,7 +205,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     // Names in the claim registry: the copy in another user profile is claimed separately so it doesn't block the original; whether the holding task still uses it is asked of the built-in helper
     fun claimKey(pkg: String, user: Int?) = if (user == null) pkg else "$pkg@$user"
     fun stillUsed(pkg: String, user: Int?): () -> Boolean = {
-        runCatching { if (user == null) shell.displayOfPackage(pkg) else shell.displayOfPackageInUser(pkg, user) }.getOrDefault(-1) >= 0
+        shellCall("displayOfPackage", -1) { if (user == null) shell.displayOfPackage(pkg) else shell.displayOfPackageInUser(pkg, user) } >= 0
     }
     val screen = AndroidScreen(
         a11y, shell, agentDisplay, { recovery.markClipHeld(it) },
@@ -229,7 +238,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     // After moving back to the virtual display, wait for the window to appear so the Agent can read the screen next
     internal suspend fun TaskRun.moveTask(taskId: Int, to: Int): Boolean {
         val p = phone ?: return false
-        val moved = withContext(Dispatchers.IO) { runCatching { p.shell.moveTask(taskId, to) }.getOrDefault(false) }
+        val moved = withContext(Dispatchers.IO) { shellCall("moveTask", false) { p.shell.moveTask(taskId, to) } }
         if (moved && to == p.display.current?.displayId) p.screen.awaitContent()
         return moved
     }
@@ -261,18 +270,24 @@ internal suspend fun TaskRun.moveBackTarget(ph: RunPhone, fromMainOnly: Boolean 
     }
 }
 
+/**
+ * 解锁失败给用户看的一句,都指向「手机操作 › 亮屏和解锁」。这条分流的自动解锁已暂停([paused]:输入凭据后没解开,
+ * 存着「可能输错」的占位)时补上恢复办法——开关和凭据看着都正常,只有重新保存凭据才恢复。按存储的占位判断、不看状态码:
+ * 落下占位的是第一次失败(unlock_failed / input_failed 等),attempt_blocked 只是之后每次被挡。
+ */
+internal fun unlockFailureLine(paused: Boolean): String =
+    tr(R.string.device_local_unlock_failed) + if (paused) " " + tr(R.string.device_local_unlock_paused) else ""
+
 internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     val shellUp = ph.shellUp
     val states = ph.states
     val app = service.application as MikaApp
-    //The remote channels each declare whether they can be unlocked and use independent authorization of the current bound session; the Channel source and original confirmation/takeover rules are still retained.
-    //The interface tasks follow the local switch, and the computer tasks follow the remote switch (the judgment is rechecked each time); any one of the two remote/local switches for scheduled tasks can be used.
+    // 「亮屏和解锁」一个开关管所有来源(判定每次重查);渠道任务另要渠道认得是绑定的本人。
     val unlockAuthorized = taskUnlockAuthorization(provenance.origin, channelPeer,
-        localUnlockEnabled = { app.deviceAccess.settings.localEnabled },
-        remoteUnlockEnabled = { app.deviceAccess.settings.enabled }, channelUnlock = app.channels::unlockCheck)
-    //Local tasks (interface/timing) will be distributed locally when the local switch is on; remote sources will always be distributed remotely.
+        unlockEnabled = { app.deviceAccess.settings.enabled }, channelUnlock = app.channels::unlockCheck)
+    // 本机任务(界面/定时)走本机那个占位;远程来源走远程占位,一次失败互不连累
     fun useLocalUnlock() = (provenance.origin == RunOrigin.Ui || provenance.origin == RunOrigin.Trigger) &&
-        app.deviceAccess.settings.localEnabled
+        app.deviceAccess.settings.enabled
     var unlockWasLocal = false
     val taskGate = TaskGate(states.locked, shellUp,
         refreshLocked = states::refresh,
@@ -313,16 +328,19 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
         // A task running on a local authorization (one stored on this device) is not killed after an unlock failure: it waits for the user to unlock manually instead
         recoverUnlockFailure = { unlockAuthorized != null },
         onRecoveryFailure = { status -> service.notifyUnlockRecoveryNeeded(conversationId, status) },
-        unlockFailureMessage = {
-            //Channel tasks are routed according to the channel that initiated it (each channel has its own unlock authorization in the settings)
-            val channelTitle = channelPeer?.takeIf { provenance.origin == RunOrigin.Channel }
-                ?.let { app.channels.titleRes(it.channelId) }
+        unlockFailureMessage = { status ->
+            // 界面任务只有本机分流;定时任务按这次实际走的分流;渠道和电脑任务走远程分流
+            val local = provenance.origin == RunOrigin.Ui || unlockWasLocal
+            val config = app.deviceAccess.settings.config.value
             when {
-                channelTitle != null -> tr(R.string.channel_unlock_failed, tr(channelTitle))
-                //Interface tasks are only diverted to the local machine; scheduled tasks are guided according to the actual division this time.
-                provenance.origin == RunOrigin.Ui || unlockWasLocal -> tr(R.string.device_local_unlock_failed)
-                else -> tr(R.string.trigger_unlock_failed)
+                // 按键被系统拒绝:不是开关或凭据的事,按厂商点名开发者选项里的那个开关(占位已撤掉,没有暂停)
+                status == DeviceAccess.KEYS_REFUSED -> unlockKeysRefusedMessage()
+                else -> unlockFailureLine(paused = if (local) config.localBlocked else config.blocked)
             }
+        },
+        // 开了「锁屏时在虚拟屏上办」:锁屏不挡任何来源,只在隐藏虚拟屏上读写、不物理解锁
+        allowVirtualDisplayWhileLocked = {
+            app.deviceAccess.settings.config.value.virtualDisplayWhileLocked
         },
     ) {
         moveBackTarget(ph)

@@ -3,7 +3,7 @@ package com.wangzan101.mika.calls
 import android.app.KeyguardManager
 import android.os.UserManager
 import androidx.annotation.MainThread
-import com.wangzan101.mika.settings.FeatureFlags
+import com.wangzan101.mika.core.workspace.runCatchingLogged
 import com.wangzan101.mika.device.MainScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -18,16 +18,16 @@ import com.wangzan101.mika.calls.CallRuntime.Companion.STANDBY_START_MS
 /** Initial authorization comes only from this explicit action in the unlocked phone UI. */
 suspend fun CallRuntime.startBackgroundStandby(): CallActionResult = onMain {
     val config = settings.state.value
-    if (!interactiveForeground() || !userUnlocked()) return@onMain fail("Unlock the phone and start background standby on the Phone screen")
-    if (!CallStandbyPolicy.optedIn(config, userUnlocked())) return@onMain fail("Turn on auto-answer and finish the call setup first")
+    if (!interactiveForeground() || !userUnlocked()) return@onMain fail(CallMsg.STANDBY_UNLOCK_TO_START())
+    if (!CallStandbyPolicy.optedIn(config, userUnlocked())) return@onMain fail(CallMsg.STANDBY_ENABLE_AUTO_FIRST())
     autoAnswerBlocker(config)?.let { return@onMain fail(it) }
-    if (!CallStandbyService.notificationsAvailable(app, create = true)) return@onMain fail("Allow background standby notifications")
-    if (isIncomingStandbyRunning()) return@onMain ok("Background standby started")
-    if (standbyStarting) return@onMain fail("Android is starting background standby")
-    if (!settings.authorizeBackgroundStandby()) return@onMain fail("Could not save the background answering authorization; try again")
-    if (!requestCallForegroundService(incoming = true)) return@onMain fail(standbyStartError ?: "Background standby did not start")
+    if (!CallStandbyService.notificationsAvailable(app, create = true)) return@onMain fail(CallMsg.STANDBY_ALLOW_NOTIFICATIONS())
+    if (isIncomingStandbyRunning()) return@onMain ok(CallMsg.STANDBY_STARTED())
+    if (standbyStarting) return@onMain fail(CallMsg.STANDBY_STARTING_ANDROID())
+    if (!settings.authorizeBackgroundStandby()) return@onMain fail(CallMsg.STANDBY_AUTH_SAVE_FAILED())
+    if (!requestCallForegroundService(incoming = true)) return@onMain fail(standbyStartError ?: CallMsg.STANDBY_NOT_STARTED())
     state.first { !it.backgroundStandbyStarting }
-    if (isIncomingStandbyRunning()) ok("Background standby started") else fail(standbyStartError ?: "Background standby did not start")
+    if (isIncomingStandbyRunning()) ok(CallMsg.STANDBY_STARTED()) else fail(standbyStartError ?: CallMsg.STANDBY_NOT_STARTED())
 }
 
 internal fun CallRuntime.requestCallForegroundService(incoming: Boolean): Boolean {
@@ -42,7 +42,7 @@ internal fun CallRuntime.requestCallForegroundService(incoming: Boolean): Boolea
         val intent = CallStandbyService.startIntent(app, startId)
         if (standbyService != null) app.startService(intent) else app.startForegroundService(intent)
     }.getOrNull() == null) {
-        onStandbyStartFailed("Android did not allow background standby to start; try again in the app")
+        onStandbyStartFailed(CallMsg.STANDBY_ANDROID_DENIED())
         return false
     }
     // This deadline belongs to the runtime, even if the initiating screen is dismissed.
@@ -50,7 +50,7 @@ internal fun CallRuntime.requestCallForegroundService(incoming: Boolean): Boolea
         delay(STANDBY_START_MS)
         if (standbyStarting) {
             standbyStartTimeout = null
-            onStandbyStartFailed("Android has not confirmed that background standby started; try again")
+            onStandbyStartFailed(CallMsg.STANDBY_ANDROID_UNCONFIRMED())
         }
     }
     return true
@@ -58,9 +58,8 @@ internal fun CallRuntime.requestCallForegroundService(incoming: Boolean): Boolea
 
 internal fun CallRuntime.isStandbyOptedIn(): Boolean = CallStandbyPolicy.optedIn(settings.state.value, userUnlocked())
 
-/** A full exit withdraws the grant until the owner opens Mika again, so nothing revives standby meanwhile. */
 internal fun CallRuntime.hasAuthorizedIncomingStandby(): Boolean = isStandbyOptedIn() &&
-    settings.state.value.backgroundStandbyAuthorized && !FeatureFlags.get(app).quitRequested()
+    settings.state.value.backgroundStandbyAuthorized
 
 /** Schedules or cancels the periodic recovery check to match the current grant. */
 @MainThread
@@ -119,14 +118,14 @@ internal fun CallRuntime.onStandbyStarted(service: CallStandbyService) {
     publish()
 }
 
-internal fun CallRuntime.onStandbyStartFailed(reason: String) {
+internal fun CallRuntime.onStandbyStartFailed(reason: CallText) {
     standbyStartTimeout?.cancel()
     standbyStartTimeout = null
     standbyStarting = false
     standbyIncomingRequested = false
     standbyStartId = null
     standbyStartError = reason
-    lockedDial?.let { finishLockedDial(it, "The background phone service did not start; the locked-screen dial was not performed") }
+    lockedDial?.let { finishLockedDial(it, CallMsg.LOCKED_SERVICE_NOT_STARTED()) }
     publish()
 }
 
@@ -134,9 +133,9 @@ internal fun CallRuntime.onStandbyStopped(service: CallStandbyService) {
     if (standbyService !== service) return
     standbyService = null
     standbyRunning.value = false
-    lockedDial?.let { finishLockedDial(it, "The background phone service stopped; the locked-screen dial was not performed") }
+    lockedDial?.let { finishLockedDial(it, CallMsg.LOCKED_SERVICE_STOPPED()) }
     if (work?.let { (it.direction == CallDirection.OUTGOING) || (it.automatic && it.answerSent && !interactiveForeground()) } == true) {
-        cancelWork("The background phone service stopped; the system is handling the call")
+        cancelWork(CallMsg.SERVICE_STOPPED())
     }
     cancelPendingIfStandbyLost()
     publish()
@@ -166,7 +165,7 @@ internal fun CallRuntime.stopBackgroundStandbyIfUnneeded() {
 
 internal fun CallRuntime.cancelPendingIfStandbyLost() {
     if (!canAutomaticallyAnswerHere() && work?.let { it.automatic && !it.answerSent && it.stopReason.value == null } == true) {
-        cancelWork("Background standby is unavailable; the system phone app is handling this incoming call")
+        cancelWork(CallMsg.STANDBY_UNAVAILABLE_SYSTEM_HANDLES())
     }
 }
 
@@ -192,18 +191,18 @@ internal fun CallRuntime.canAutomaticallyAnswerHere(): Boolean = CallStandbyPoli
 suspend fun CallRuntime.resumeAutoAnswer(): CallActionResult = onMain { saveAutoPause(null) }
 
 internal suspend fun CallRuntime.saveAutoPause(until: Long?): CallActionResult {
-    if (autoPauseWriting) return fail("Auto-answer settings are being saved")
+    if (autoPauseWriting) return fail(CallMsg.AUTO_ANSWER_SAVING())
     autoPauseWriting = true
     if (until != null) {
         // Existing calls handled by AI stay connected; a pending auto-answer is left alone.
         if (work?.let { it.automatic && !it.answerSent } == true) {
-            cancelWork("Auto-answer is paused; the system phone app is handling this incoming call")
+            cancelWork(CallMsg.AUTO_PAUSED_SYSTEM_HANDLES())
         }
         liveCalls().filter { it.phase == CallPhase.RINGING }.forEach { it.autoTried = true }
     }
     val saved = try {
         withContext(NonCancellable + Dispatchers.IO) {
-            runCatching {
+            runCatchingLogged("call settings write") {
                 synchronized(settings) {
                     settings.save(settings.state.value.copy(autoAnswerPausedUntilMs = until))
                 }
@@ -213,6 +212,6 @@ internal suspend fun CallRuntime.saveAutoPause(until: Long?): CallActionResult {
         autoPauseWriting = false
         publish()
     }
-    return if (!saved) fail("Could not save the auto-answer pause setting")
-    else ok(if (until == null) "Auto-answer settings restored" else "Auto-answer paused")
+    return if (!saved) fail(CallMsg.AUTO_PAUSE_SAVE_FAILED())
+    else ok(if (until == null) CallMsg.AUTO_ANSWER_RESUMED() else CallMsg.AUTO_ANSWER_PAUSED_DONE())
 }

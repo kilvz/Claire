@@ -15,6 +15,7 @@ import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.Closeable
 import java.io.InputStream
@@ -145,6 +146,9 @@ class LegacySseMcpClientTest {
             out.flush()
         }
 
+        /** 服务端掐断 SSE 流。 */
+        fun dropStream() { runCatching { sseSocket?.close() } }
+
         override fun close() {
             runCatching { server.close() }
             runCatching { sseSocket?.close() }
@@ -166,6 +170,20 @@ class LegacySseMcpClientTest {
             assertFalse(result.isError)
             assertEquals("found", result.text)
             endpoint.close()
+        }
+    }
+
+    @Test(timeout = 20_000) fun droppedStreamFailsLaterCallsAtOnce() = runBlocking {
+        SseServer().use { server ->
+            val endpoint = LegacySseMcpEndpoint.connect("legacy", server.url("/mcp"),
+                OkHttpClient(), timeoutSec = 600).getOrThrow()
+            try {
+                server.dropStream()
+                while (endpoint.alive) delay(10)
+                // 流断了:不等满 600 秒,立即失败,交给上层重连
+                val result = endpoint.call("search", buildJsonObject {})
+                assertTrue(result.isError)
+            } finally { endpoint.close() }
         }
     }
 

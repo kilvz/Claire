@@ -1,5 +1,6 @@
 package com.wangzan101.mika.calls
 
+import com.wangzan101.mika.voice.model.RealtimeProtocol
 import com.wangzan101.mika.settings.KeyCipher
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -18,11 +19,11 @@ class CallVoiceProfileStoreTest {
     }
 
     private fun store(backend: Backend) = CallVoiceProfileStore(backend, newId = { "profile-new" })
-    private fun credentials(key: String) = VolcRealtimeCredentials(apiKey = key)
+    private fun credentials(key: String) = RealtimeCredentials(apiKey = key)
 
-    @Test fun legacyConfigurationMigratesWithoutLosingCredentialsOrAudioVerification() {
+    @Test fun legacyConfigurationMigratesWithoutLosingCredentials() {
         val backend = Backend()
-        val config = CallConfig(enabled = true, audioVerified = true, audioMode = CallAudioMode.REDIRECT)
+        val config = CallConfig(enabled = true, audioMode = CallAudioMode.REDIRECT)
         store(backend).migrateLegacy(config) { credentials("legacy-secret") }
 
         val reopened = store(backend)
@@ -30,15 +31,13 @@ class CallVoiceProfileStoreTest {
         assertNotNull(profile)
         assertTrue(profile!!.credentialsConfigured)
         assertTrue(profile.connectionTested)
-        assertTrue(profile.audioVerifications.isNotEmpty())
-        assertFalse(reopened.isAudioVerified(profile.id, CallAudioMode.DIRECT, "build-fingerprint"))
         assertEquals("legacy-secret", reopened.credentials(profile.id)?.apiKey)
         assertFalse(profile.toString().contains("legacy-secret"))
     }
 
     @Test fun temporaryLegacyReadFailureCanBeRetriedAfterReopen() {
         val backend = Backend()
-        val config = CallConfig(enabled = true, audioVerified = true)
+        val config = CallConfig(enabled = true)
         val first = store(backend)
         assertTrue(runCatching {
             first.migrateLegacy(config) { throw java.security.KeyStoreException("temporarily unavailable") }
@@ -61,7 +60,7 @@ class CallVoiceProfileStoreTest {
         assertEquals("restored-secret", reopened.credentials(CallVoiceProfile.DEFAULT_ID)?.apiKey)
     }
 
-    @Test fun profilesKeepIndependentCredentialsTestsAndAudioVerification() {
+    @Test fun profilesKeepIndependentCredentialsAndConnectionTests() {
         val backend = Backend()
         val store = store(backend)
         val first = store.save(CallVoiceProfile(id = "first", name = "First"), credentials("first-secret"))
@@ -69,12 +68,6 @@ class CallVoiceProfileStoreTest {
 
         store.markConnectionTested(first.id, true)
         store.markConnectionTested(second.id, true)
-        store.markAudioVerified(first.id, CallAudioMode.DIRECT, true, "device-build")
-        store.markAudioVerified(second.id, CallAudioMode.REDIRECT, true, "device-build")
-
-        assertTrue(store.isAudioVerified(first.id, CallAudioMode.DIRECT, "device-build"))
-        assertFalse(store.isAudioVerified(second.id, CallAudioMode.DIRECT, "device-build"))
-        assertTrue(store.isAudioVerified(second.id, CallAudioMode.REDIRECT, "device-build"))
         assertEquals("first-secret", store.credentials(first.id)?.apiKey)
         assertEquals("second-secret", store.credentials(second.id)?.apiKey)
 
@@ -84,7 +77,6 @@ class CallVoiceProfileStoreTest {
 
         val changed = store.save(second.copy(endpoint = "wss://voice.example.com/v2"))
         assertFalse(changed.connectionTested)
-        assertTrue(store.isAudioVerified(second.id, CallAudioMode.REDIRECT, "device-build"))
         val reopened = store(backend)
         assertTrue(reopened.load())
         assertEquals(2, reopened.state.value.size)
@@ -94,15 +86,15 @@ class CallVoiceProfileStoreTest {
         val backend = Backend()
         val store = store(backend)
         val volc = store.save(CallVoiceProfile(id = "original", name = "Doubao"), credentials("volc-test"))
-        val openAi = CallVoiceProfile(id = "openai", name = "OpenAI", protocol = CallVoiceProtocol.OPENAI_REALTIME,
+        val openAi = CallVoiceProfile(id = "openai", name = "OpenAI", protocol = RealtimeProtocol.OpenAiRealtime,
             model = OpenAiCallProtocol.MODEL, endpoint = OpenAiCallProtocol.ENDPOINT, speaker = "")
         assertTrue(runCatching { store.save(openAi.copy(id = volc.id)) }.isFailure)
-        assertTrue(runCatching { store.save(openAi, VolcRealtimeCredentials(appId = "app", accessKey = "legacy")) }.isFailure)
+        assertTrue(runCatching { store.save(openAi, RealtimeCredentials(appId = "app", accessKey = "legacy")) }.isFailure)
         val saved = store.save(openAi, credentials("openai-test"))
         // 兼容 OpenAI Realtime 的服务(如阿里云 Token Plan)可以填自己的 wss 地址
         assertEquals("wss://voice.example.com", store.save(saved.copy(endpoint = "wss://voice.example.com")).endpoint)
         val reopened = store(backend)
-        assertEquals(CallVoiceProtocol.VOLC_DUPLEX, reopened.get(volc.id)?.protocol)
+        assertEquals(RealtimeProtocol.VolcDuplex, reopened.get(volc.id)?.protocol)
         assertEquals(OpenAiCallProtocol.VOICE, reopened.get(saved.id)?.speaker)
         assertEquals("openai-test", reopened.credentials(saved.id)?.apiKey)
         assertEquals("volc-test", reopened.credentials(volc.id)?.apiKey)
@@ -120,7 +112,7 @@ class CallVoiceProfileStoreTest {
         assertTrue(runCatching {
             store.save(CallVoiceProfile(id = "bad", name = "Bad", endpoint = "https://voice.example.com"))
         }.isFailure)
-        assertEquals(VolcRealtimeConfig.DEFAULT_SPEAKER,
+        assertEquals(VolcRealtimeProtocol.DEFAULT_SPEAKER,
             store.save(CallVoiceProfile(id = "blank-voice", name = "Blank voice", speaker = "")).speaker)
     }
 
@@ -162,7 +154,7 @@ class CallVoiceProfileStoreTest {
     }
 
     @Test fun protocolUsesTheSelectedRealtimeModel() {
-        val frame = Json.parseToJsonElement(VolcRealtimeProtocol.create("event", VolcRealtimeConfig(model = "custom-realtime"))).jsonObject
+        val frame = Json.parseToJsonElement(VolcRealtimeProtocol.create("event", RealtimeSessionConfig(model = "custom-realtime"))).jsonObject
         assertEquals("custom-realtime", frame.getValue("session").jsonObject.getValue("model").jsonPrimitive.content)
     }
 }

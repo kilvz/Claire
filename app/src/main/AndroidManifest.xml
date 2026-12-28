@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Use RECEIVE_SMS to receive text messages and log in; the mobile phone data capability (phonedata) can read and write text messages, call records, contacts, etc., and permissions are granted by the built-in assistant (shell).
+    <!-- 手机数据能力(phonedata)读写短信、通话记录、联系人等,权限由内置助手(shell)授,
    When the grant is not granted, these tools report the missing permissions truthfully, and the original method through the interface can still be used.-->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_SMS" />
@@ -26,6 +26,8 @@
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
+    <!-- 部分系统另加的「读取应用列表」运行时权限(原版安卓没有,声明了也无影响);声明了才授得上,见 phonedata 的 Access.Apps -->
+    <uses-permission android:name="com.android.permission.GET_INSTALLED_APPS" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
@@ -50,6 +52,7 @@
     <!-- Read the current network's DNS servers when the sandbox goes online -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- Voice calls: hold the microphone in the background during a call via a microphone-type foreground service; on Android 12 and below, switching to speaker requires changing the audio route (normal permission, granted at install). -->
@@ -166,7 +169,9 @@
 
     <application
         android:name=".MikaApp"
-        android:allowBackup="false"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:label="@string/app_name"
@@ -242,6 +247,18 @@
 
         <!-- Mini-app: Only accessed from within the app (sidebar, cards, and desktop shortcuts all pass the app's own intent), not exported. Each mini-application occupies its own space in Recent Tasks:
    Intent is distinguished by mini-application id (setIdentifier), documentLaunchMode allows the same mini-application to return to the existing grid; screen rotation and light and dark colors are not rebuilt-->
+        <!-- ChatGPT Skydive 实时操控页那块虚拟屏上的「桌面」:列出 App,点了在那块屏上打开。
+             只由内置助手(shell 身份的 am start)放到那块屏上,所以 exported;不进最近任务。
+             singleTask 保证虚拟屏上始终只有一个桌面实例,再次唤起(含进搜索)复用它并走 onNewIntent -->
+        <activity
+            android:name=".skydive.SkydiveHomeActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.skydive"
+            android:resizeableActivity="true"
+            android:theme="@style/Theme.Mika" />
+
         <activity
             android:name=".miniapp.MiniAppActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
@@ -307,6 +324,15 @@
             android:launchMode="singleInstance"
             android:taskAffinity=""
             android:windowSoftInputMode="stateHidden" />
+
+        <!-- 内置助手只在专用虚拟屏上打开的空白窗口,不接受普通应用启动。 -->
+        <activity
+            android:name=".cap.phone.shell.ScreenOffFocusActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
         <!-- Android Quick Settings binds this service; ordinary apps cannot toggle the capsule through it. -->
         <service android:name=".capsule.CapsuleTileService"
@@ -433,6 +459,11 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <service
+            android:name=".media.ReadAloudService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".media.StopReadingReceiver" android:exported="false" />
         <receiver android:name=".calls.CallNotificationAction" android:exported="false" />
         <!-- Ask the owner from within an AI call: the landing point for replying directly in the notification; not exported (the PendingIntent names this component) -->
         <receiver android:name=".calls.OwnerReplyReceiver" android:exported="false" />
@@ -488,6 +519,7 @@
             android:name=".mcp.McpService"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
+            android:stopWithTask="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
@@ -614,14 +646,6 @@
         </receiver>
         <receiver android:name=".task.TriggerAlarmReceiver" android:exported="false" />
 
-        <!-- Broadcast entry point for external scripts to create tasks: exported (no permission), guarded by the "allow external scripts to create tasks" switch + per-minute rate limit + source tag -->
-        <receiver
-            android:name=".task.ExternalScheduleReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.wangzan101.mika.SCHEDULE" />
-            </intent-filter>
-        </receiver>
         <receiver android:name=".teach.TeachReceiver" android:exported="false" />
     </application>
 

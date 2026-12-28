@@ -62,4 +62,28 @@ class DisplayWakeTest {
     @Test fun failedCallReturnsFalse() {
         assertFalse(DisplayWake.wake(Broken(), DisplayWake.method(Broken::class.java), "com.android.shell", 1L, 7))
     }
+
+    // 带屏号的唤醒没报错、主屏却没亮(厂商这条路没接上):退回旧的全局唤醒,不能因此一直黑屏解不了锁
+    @Test fun perDisplayWakeThatLeavesTheMainScreenOffFallsBackToLegacy() {
+        var legacy = 0
+        var slept = 0L
+        assertTrue(DisplayWake.wakeMain({ true }, { false }, { legacy++; true }, { slept += it }, settleMs = 100, pollMs = 50))
+        assertEquals(1, legacy)
+        assertEquals(100L, slept)
+    }
+
+    @Test fun perDisplayWakeThatLitTheMainScreenSkipsLegacy() {
+        var legacy = 0
+        var checks = 0
+        assertTrue(DisplayWake.wakeMain({ true }, { ++checks >= 2 }, { legacy++; true }, {}, settleMs = 100, pollMs = 50))
+        assertEquals(0, legacy)
+    }
+
+    @Test fun missingPerDisplayWakeGoesStraightToLegacy() {
+        var legacy = 0
+        var slept = 0L
+        assertFalse(DisplayWake.wakeMain({ false }, { false }, { legacy++; false }, { slept += it }))
+        assertEquals(1, legacy)
+        assertEquals(0L, slept)
+    }
 }

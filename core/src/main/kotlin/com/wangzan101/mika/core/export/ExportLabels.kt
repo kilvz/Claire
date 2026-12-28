@@ -1,5 +1,10 @@
 package com.wangzan101.mika.core.export
 
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
 /**
  * Human-readable text in the exported document. core cannot access Android resources, so the app builds it in the current language and passes it in;
  * JSON backends avoid these labels where possible, keeping stable machine-readable English keys.
@@ -29,7 +34,20 @@ data class ExportLabels(
     val toolError: String,
     val step: String,
 ) {
+    /** 文档末尾警告列表里的一行;Markdown、HTML 共用。 */
+    fun line(warning: ExportWarning): String = when (warning.code) {
+        ExportWarning.Code.RunRecordMissing -> runRecordMissing
+        ExportWarning.Code.AssetMissing, ExportWarning.Code.AssetUnreadable -> missingAsset.format(warning.detail)
+        ExportWarning.Code.AssetTooLarge, ExportWarning.Code.AssetTotalTooLarge -> tooLarge.format(warning.detail)
+        ExportWarning.Code.TimestampUnknown -> "$unknown: ${warning.detail}"
+    }
+
+    /** 文档里给人看的时间:本机时区,精确到分钟。 */
+    fun time(ms: Long): String = TIME.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
+
     companion object {
+        private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
+
         /** English fallback for tests and when there is no localization. */
         val English = ExportLabels(
             user = "User", mika = "Claire", steer = "Message during the task", answer = "Answer",

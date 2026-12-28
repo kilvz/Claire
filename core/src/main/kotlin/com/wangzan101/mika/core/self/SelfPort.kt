@@ -54,12 +54,6 @@ interface SelfPort {
 
     /** Favourite sites: list / add / remove; [host] is required for add/remove. Returns the list after the change. */
     suspend fun favorites(op: String, host: String?): List<SelfFavorite> = emptyList()
-
-    /** Consent text for opening a link (in the app's current language); when [query] is not null it is a search. */
-    fun browserConsent(url: String, query: String?, replaces: Boolean): SelfConsent = SelfConsent("", "", "")
-
-    /** Consent text for signing in on the user's behalf. */
-    fun loginConsent(host: String, replaces: Boolean): SelfConsent = SelfConsent("", "", "")
 }
 
 /** What the user's browser looks like right now; no history. */
@@ -80,8 +74,6 @@ data class SelfSite(val host: String, val loggedIn: Boolean, val challenged: Boo
 /** One favourite site entry. */
 data class SelfFavorite(val host: String, val loggedIn: Boolean)
 
-/** The text of one consent and its two options (already written in the app's language). */
-data class SelfConsent(val prompt: String, val allow: String, val deny: String)
 
 /** Claire's own top-level pages; only these are offered, no advanced sub-pages such as permissions/root/developer. */
 enum class SelfScreen(val wire: String) {
@@ -92,7 +84,6 @@ enum class SelfScreen(val wire: String) {
     Browser("browser"),
     Models("models"),
     Usage("usage"),
-    Screens("screens"),
     About("about"),
     ;
 
@@ -131,8 +122,6 @@ data class SelfStatus(
     val appBuild: String = "",
     val beta: Boolean = false,
     val sdk: Int = 0,
-    val selfOperate: Boolean = false,
-    val selfConfigure: Boolean = false,
     val foreground: Boolean = false,
     val mainModel: String? = null,
     val accessibility: String = "",
@@ -141,7 +130,7 @@ data class SelfStatus(
     val batteryUnrestricted: Boolean? = null,
     val browserAvailable: Boolean = false,
     val webSearchConfigured: Boolean = false,
-    /** Host of the site the user's browser is on right now (only given while "operate self" is on). */
+    /** 用户浏览器此刻的站点主机名。 */
     val userPageHost: String? = null,
     val userPageTitle: String? = null,
     val keptPages: Int = 0,
@@ -169,8 +158,6 @@ fun SelfStatus.toJson(): JsonObject = buildJsonObject {
         put("sdk", sdk)
     }
     putJsonObject("self") {
-        put("operate", selfOperate)
-        put("configure", selfConfigure)
         put("foreground", foreground)
     }
     putJsonObject("model") {

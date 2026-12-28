@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.learn.replay
 
+import com.wangzan101.mika.core.safety.gate.CurrencyMarks
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
 import com.wangzan101.mika.core.screen.uistate.UiElement
 import kotlinx.serialization.Serializable
@@ -47,6 +48,9 @@ data class Route(
     val successes: Int = 0,
     val consecutiveMisses: Int = 0,
     val missStep: Int? = null,
+    /** 同一步连续因为环境原因没能执行或判断([ReplayOutcome.Diverged.blocked])的次数和那一步;太多也停用(长期卡住的路线不再每次白跑)。 */
+    val consecutiveBlocked: Int = 0,
+    val blockedStep: Int? = null,
     val disabled: Boolean = false,
     val lastUsedMs: Long,
     /**The name for others to see: when importing, take the title in the share (with a number when saving a copy); if you have not learned it yourself, the interface will display the original word of the template. Fingerprints are not taken.*/
@@ -81,7 +85,7 @@ object RouteAnchors {
     const val MAX = 3
     private const val MAX_LEN = 12
     /** Numbers, times, amounts and the like can change every time, so they are not used as anchors. */
-    private val VOLATILE = Regex("[0-9０-９¥￥$€£%]")
+    private val VOLATILE = Regex("[0-9０-９" + CurrencyMarks.SYMBOL + "%]")
     private val LIST_ROLES = setOf("list", "grid", "recycler", "scroll")
 
     fun stable(text: String): Boolean {

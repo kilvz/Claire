@@ -1,82 +1,28 @@
 package com.wangzan101.mika.cap.image
 
-import android.content.ContentResolver
-import android.content.ContentUris
-import android.content.ContentValues
 import android.content.Context
-import android.net.Uri
-import android.os.Bundle
-import android.provider.MediaStore
 import com.wangzan101.mika.core.cap.image.SavedImage
+import com.wangzan101.mika.core.workspace.FileNames
+import com.wangzan101.mika.media.MediaStoreWriter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 
-/** Saves an image to "Pictures/Claire" on the phone (MediaStore, no storage permission required). */
+/** 把一张图片存到手机的「相册/Mika」(见 [MediaStoreWriter])。 */
 class ImageExporter(private val context: Context) {
     /** [name] is the desired file name; the system appends a sequence number automatically on collisions. Returns the actual name in the album and the content URI. */
     suspend fun save(bytes: ByteArray, mime: String, name: String): SavedImage = withContext(Dispatchers.IO) {
-        val resolver = context.contentResolver
-        val display = if (name.substringAfterLast('.', "").isEmpty()) "$name.${extensionOf(mime)}" else name
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, display)
-            put(MediaStore.Images.Media.RELATIVE_PATH, "$DIRECTORY/")
-            put(MediaStore.Images.Media.MIME_TYPE, mime)
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-            ?: throw IllegalStateException("MediaStore insert failed")
-        try {
-            resolver.openOutputStream(uri)?.use { out ->
-                ByteArrayInputStream(bytes).use { input ->
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                    }
-                }
-            } ?: throw IllegalStateException("MediaStore openOutputStream failed")
-            resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
-        } catch (e: Throwable) {
-            runCatching { resolver.delete(uri, null, null) }
-            throw e
-        }
-        val actual = displayName(resolver, uri) ?: display
-        SavedImage("$DIRECTORY/$actual", uri.toString(), bytes.size.toLong())
+        val writer = MediaStoreWriter.pictures(context)
+        val display = FileNames.withExtension(name, extensionOf(mime))
+        val uri = writer.copy(ByteArrayInputStream(bytes), display, mime).uri
+        val actual = writer.displayName(uri) ?: display
+        SavedImage("${writer.directory}/$actual", uri.toString(), bytes.size.toLong())
     }
-
-    /** Deletes unfinished entries this app left behind in "Pictures/Claire" (a process killed mid-write leaves an IS_PENDING shell behind). Called on startup. */
-    fun cleanPending() {
-        val resolver = context.contentResolver
-        val args = Bundle().apply {
-            putString(ContentResolver.QUERY_ARG_SQL_SELECTION,
-                "${MediaStore.MediaColumns.IS_PENDING} = 1 AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? AND ${MediaStore.MediaColumns.OWNER_PACKAGE_NAME} = ?")
-            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf("$DIRECTORY/%", context.packageName))
-            putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
-        }
-        val ids = resolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID), args, null)?.use { c ->
-            buildList { while (c.moveToNext()) add(c.getLong(0)) }
-        }.orEmpty()
-        for (id in ids) runCatching { resolver.delete(ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id), null, null) }
-    }
-
-    private fun displayName(resolver: ContentResolver, uri: Uri): String? =
-        resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-            if (c.moveToFirst()) c.getString(0) else null
-        }
 
     private fun extensionOf(mime: String): String = when (mime.substringAfter('/', "").lowercase()) {
         "jpeg", "jpg" -> "jpg"
         "webp" -> "webp"
         "gif" -> "gif"
         else -> "png"
-    }
-
-    private companion object {
-        const val DIRECTORY = "Pictures/Claire"
     }
 }

@@ -6,6 +6,9 @@ import com.wangzan101.mika.core.screen.uistate.SkipScan
 import com.wangzan101.mika.core.screen.uistate.SplashMemory
 import com.wangzan101.mika.core.screen.uistate.VisibleTextLine
 import com.wangzan101.mika.core.screen.uistate.screenAttempt
+import com.wangzan101.mika.core.screen.words.UiText
+import com.wangzan101.mika.core.screen.words.UiWord
+import com.wangzan101.mika.core.screen.words.UiWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
@@ -19,13 +22,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.TimeSource
 
 /**
  *Open-screen ads: The "skip" button on the screen during the first few seconds after the app is opened. After opening the App and before handing over the interface to the model, recognize it locally and click it directly.,
  *Save one step of model calling and advertising countdown. Only watch during the period when you first open it. "Skip" elsewhere (guide page, video title) is not under its control.。
  *
  *Search method (general to Android, regardless of brand): Do not read the entire tree, let the system perform a directed search by word and control id ([ScreenPort.skipScan]), and only get back a few hit controls。
- *Recognition: The text or description is "Skip", "Skip 3", "3s skip", "Skip Ad" or "Close Ad"; or there is no text or a small button with skip in the ID.。
+ * 认法:文字或描述是「跳过」「跳过 3」「3s 跳过」「Skip Ad」「关闭广告」一类(各语言的说法在词库 [UiWords] 里);或者没文字、id 里带 skip 的小按钮。
  *The buttons should be small (less than half the screen width and one-eighth of the screen height), and there should not be many elements on the entire page (only a few on the opening page)。
  *When the control tree cannot be read (the advertisement is painted on the canvas or on the web page) and there is almost nothing on the entire page, use native literacy to find the same word and click on the position.。
  */
@@ -33,11 +37,16 @@ object SplashAd {
     /**One important point to "skip": pixel coordinates, [how] is the way to recognize it (tree / ocr).*/
     data class Target(val x: Int, val y: Int, val label: String, val how: String)
 
-    private val SKIP_WORD = "(跳过|跳過|skip)"
+    /** 词库里一类说法拼成的正则分支;字先过 [UiText.compact](繁体、全角、大小写都并掉),词也取去掉空白的写法。 */
+    private fun words(w: UiWord) = UiWords.compact(UiWords.of(w)).joinToString("|", "(", ")") { Regex.escape(it) }
+    private val SKIP_WORD = words(UiWord.SKIP)
     private val COUNT = "(\\d{1,2}(s|秒|sec)?)"
-    private val AD_WORD = "(广告|廣告|ads?)"
-    private val SKIP_TEXT = Regex("^$COUNT?$SKIP_WORD$AD_WORD?$COUNT?$", RegexOption.IGNORE_CASE)
-    private val CLOSE_AD_TEXT = Regex("^$COUNT?(关闭|關閉|close)$AD_WORD$COUNT?$|^$COUNT(关闭|關閉|close)$", RegexOption.IGNORE_CASE)
+    private val AD_WORD = words(UiWord.AD)
+    private val CLOSE_WORD = words(UiWord.CLOSE)
+    private val SKIP_TEXT = Regex("^$COUNT?$SKIP_WORD$AD_WORD?$COUNT?$")
+    private val CLOSE_AD_TEXT = Regex("^$COUNT?$CLOSE_WORD$AD_WORD$COUNT?$|^$COUNT$CLOSE_WORD$")
+    /** 去掉标点和空白后的字数上限:最长的说法(「Пропустить рекламу」)加倒计时。 */
+    private const val MAX_CHARS = 20
     private val PUNCT = Regex("[\\s|｜/()（）\\[\\]【】<>《》·•:：,，.。>»›-]+")
     private val SKIP_ID = Regex("skip|splash_?close|ad_?close|close_?ad", RegexOption.IGNORE_CASE)
 
@@ -45,8 +54,8 @@ object SplashAd {
     const val OCR_PAGE_ELEMENTS = 10
 
     fun isSkipText(raw: String): Boolean {
-        val t = raw.replace(PUNCT, "").lowercase()
-        if (t.isEmpty() || t.length > 12) return false
+        val t = UiText.compact(raw).replace(PUNCT, "")
+        if (t.isEmpty() || t.length > MAX_CHARS) return false
         return SKIP_TEXT.matches(t) || CLOSE_AD_TEXT.matches(t)
     }
 
@@ -78,6 +87,7 @@ object SplashAd {
  *Open [pkg] and run it again: when the interface changes, check it once in a direction (cheap, do not read the whole tree; check every [POLL_MS] when there is no change), click "skip" if there is one, and click the second one in succession.;
  *It is already a normal page, or it will stop after waiting enough. Ports without directed search are returned directly.。
  *Literacy (more than one second) is placed aside and does not block search and clicks; errors in literacy are treated as not being recognized and are not counted as opening failures.。
+ * 各处的 clock 是计时用的时钟,默认系统的单调时钟;测试给虚拟时间的时钟,和 delay 走同一条时间线。
  */
 object SplashAdSkipper {
     /**Before the interface changes, check it once every so long at most (when the App first starts with a white screen, almost no events are sent, and it only takes a few milliseconds to check).*/
@@ -122,7 +132,8 @@ object SplashAdSkipper {
         suspend fun skipScan(thorough: Boolean, ids: List<String>): SkipScan?
         val memory: SplashMemory
         suspend fun clickSkip(key: Int): Boolean
-        suspend fun tap(x: Int, y: Int)
+        /** 按坐标点一下;手势未发出时返回 false,本轮不记为已点并继续观察。 */
+        suspend fun tap(x: Int, y: Int): Boolean
         suspend fun settle(ms: Long)
         /**A signal that the interface has changed.*/
         fun changes(): Flow<Unit>
@@ -132,10 +143,9 @@ object SplashAdSkipper {
      *Waiting for the next time to check: wake up as soon as the interface changes (make up when [MIN_GAP_MS] cannot be found since the last time), if it has not changed, wait until [maxMs]。
      *It has been listened to since it was built, and changes made during the search period will not be missed.。
      */
-    class Waker(scope: CoroutineScope, changes: Flow<Unit>) {
+    class Waker(scope: CoroutineScope, changes: Flow<Unit>, private val clock: TimeSource = TimeSource.Monotonic) {
         private val ch = Channel<Unit>(Channel.CONFLATED)
         private val job = scope.launch(start = CoroutineStart.UNDISPATCHED) { changes.collect { ch.trySend(Unit) } }
-        private val clock = kotlin.time.TimeSource.Monotonic
         private var last = clock.markNow()
 
         suspend fun next(maxMs: Long) {
@@ -172,25 +182,28 @@ object SplashAdSkipper {
         override suspend fun skipScan(thorough: Boolean, ids: List<String>) = screen.skipScan(thorough, ids)
         override val memory get() = screen.splashMemory
         override suspend fun clickSkip(key: Int) = screen.clickSkip(key)
-        override suspend fun tap(x: Int, y: Int) { screen.tapSkip(x, y) }
+        override suspend fun tap(x: Int, y: Int) = screen.tapSkip(x, y)
         override suspend fun settle(ms: Long) { screen.awaitChange(ms) }
         override fun changes() = screen.uiChanges()
     }
 
-    fun watch(scope: CoroutineScope, screen: ScreenPort, pkg: String, onTap: (SplashAd.Target) -> Unit = {}): Job =
-        watch(scope, port(screen), pkg, WATCH_MS, onTap)
+    fun watch(
+        scope: CoroutineScope, screen: ScreenPort, pkg: String, clock: TimeSource = TimeSource.Monotonic, onTap: (SplashAd.Target) -> Unit = {},
+    ): Job = watch(scope, port(screen), pkg, WATCH_MS, clock, onTap)
 
     /**
      *Tap [ms] in [scope]: Once the interface changes, do a cheap directional search, click "Skip" when "Skip" appears, and click [onTap]。
      *It will stop when you switch to another app, the screen is gone, you clicked enough, or there is a port error when searching or clicking (for example, the front desk is changed to an app disabled by the user). The model may also be operating when it is on Mika's screen. If the advertisement is covered on the page, it cannot be clicked elsewhere.。
      */
-    fun watch(scope: CoroutineScope, port: Port, pkg: String, ms: Long, onTap: (SplashAd.Target) -> Unit = {}): Job = scope.launch {
-        val clock = kotlin.time.TimeSource.Monotonic.markNow()
+    fun watch(
+        scope: CoroutineScope, port: Port, pkg: String, ms: Long, clock: TimeSource = TimeSource.Monotonic, onTap: (SplashAd.Target) -> Unit = {},
+    ): Job = scope.launch {
+        val started = clock.markNow()
         var round = 0
         val tapped = mutableListOf<SplashAd.Target>()
-        val wake = Waker(this, port.changes())
+        val wake = Waker(this, port.changes(), clock)
         val recall = Recall(port.memory, pkg)
-        try { while (clock.elapsedNow().inWholeMilliseconds < ms && tapped.size < WATCH_TAPS) {
+        try { while (started.elapsedNow().inWholeMilliseconds < ms && tapped.size < WATCH_TAPS) {
             val scan = port.skipScan(thorough = round++ % THOROUGH_EVERY == 0, ids = recall.ids()) ?: break
             recall.seen(scan)
             if (scan.packageName != null && scan.packageName != pkg) break
@@ -198,9 +211,10 @@ object SplashAdSkipper {
             if (node == null) { wake.next(WATCH_POLL_MS); continue }
             val t = SplashAd.Target(node.centerX, node.centerY, node.text.ifBlank { node.id.orEmpty() }, "watch")
             //Use barrier-free clicks for the first time, and use real gestures for the second time at the same place.
-            if (tapped.none { it.x == t.x && it.y == t.y }) {
-                if (!port.clickSkip(node.key)) port.tap(t.x, t.y)
+            val hit = if (tapped.none { it.x == t.x && it.y == t.y }) {
+                port.clickSkip(node.key) || port.tap(t.x, t.y)
             } else port.tap(t.x, t.y)
+            if (!hit) { wake.next(WATCH_POLL_MS); continue }
             recall.tapped(node)
             tapped += t
             onTap(t)
@@ -212,20 +226,20 @@ object SplashAdSkipper {
         } finally { wake.close() }
     }
 
-    suspend fun run(screen: ScreenPort, pkg: String, log: ((String) -> Unit)? = null): Result {
+    suspend fun run(screen: ScreenPort, pkg: String, clock: TimeSource = TimeSource.Monotonic, log: ((String) -> Unit)? = null): Result {
         //The literacy next to it will not wait after this call: even if you cancel it, you have to wait for it to finish reading, and you can't let the ending be delayed by it.
         val side = CoroutineScope(currentCoroutineContext().minusKey(Job) + SupervisorJob())
         try {
-            return skip(screen, pkg, side, log)
+            return skip(screen, pkg, side, clock, log)
         } finally {
             side.cancel()
         }
     }
 
-    private suspend fun skip(screen: ScreenPort, pkg: String, side: CoroutineScope, log: ((String) -> Unit)?): Result {
+    private suspend fun skip(screen: ScreenPort, pkg: String, side: CoroutineScope, clock: TimeSource, log: ((String) -> Unit)?): Result {
         val tapped = mutableListOf<SplashAd.Target>()
-        val clock = kotlin.time.TimeSource.Monotonic.markNow()
-        fun now() = clock.elapsedNow().inWholeMilliseconds
+        val started = clock.markNow()
+        fun now() = started.elapsedNow().inWholeMilliseconds
         //The number of full-page controls counted in the previous round; not yet counted is -1
         var n = -1
         var ocr: Deferred<List<VisibleTextLine>?>? = null
@@ -234,7 +248,7 @@ object SplashAdSkipper {
         var sparseSince: Long? = null
         var round = 0
         var loadedAt: Long? = null
-        val wake = Waker(side, screen.uiChanges())
+        val wake = Waker(side, screen.uiChanges(), clock)
         val recall = Recall(screen.splashMemory, pkg)
         while (tapped.size < MAX_TAPS && now() < MAX_MS && now() < waitUntil) {
             val at = now()

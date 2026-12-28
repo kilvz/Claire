@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.cap.phone
 
+import com.wangzan101.mika.core.action.OutwardPacing
+
 /**
  * The "operating pace" resolved at the start of a task: the global tier plus the per-app override list from
  * settings (Apps without an override follow the global tier).
@@ -24,4 +26,11 @@ class AppPacePlan(
     /** The pacing for step-by-step operation inside Apps during this task: with overrides present the whole thing cannot be morphed according to the global tier, so a single pair of limits is used and fast/slow is decided per App. */
     fun appPacing(random: kotlin.random.Random = kotlin.random.Random.Default): AppPacing =
         if (allFast) AppPacing.Off else AppPacing.human(random)
+
+    /**
+     * 同一网站、App 里连着发送、提交之间的间隔:只在用户选了比「快」慢的档位的地方隔开;
+     * 「快」的地方两次之间不另等(只等屏幕稳下来)。网站没有按应用覆盖,跟随全局档位。
+     */
+    fun outwardPacing(random: kotlin.random.Random = kotlin.random.Random.Default): OutwardPacing =
+        if (allFast) OutwardPacing.Off else OutwardPacing.human(random, pacedAt = { of(it) != OperatingPace.FAST })
 }

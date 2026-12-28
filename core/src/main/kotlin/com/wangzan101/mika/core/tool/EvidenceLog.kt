@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.tool
 
+import com.wangzan101.mika.core.model.takeLastWhole
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.screen.observation.ObsForm
 import com.wangzan101.mika.core.screen.observation.ObsKind
 import com.wangzan101.mika.core.screen.observation.Observation
@@ -15,7 +17,7 @@ private const val USER_FACTS = 6
 private const val USER_FACT_CHARS = EvidenceLedger.OUTPUT_CHARS
 
 /**
- * The material handed to the verifier before completion. Everything read counts as an observation ([Observation]: screens and web pages that were read, sandbox output and files that were read,
+ * 本次任务的证据。读到的东西都是观察([Observation]:读到的界面与网页、沙箱输出与读到的文件、
  * facts inside tool results), supplied by a capability in the tool result and recorded by the dispatcher into the evidence ledger [ledger] through [observe], together with the step number and the time;
  * what the user said ([ObsKind.UserSaid]: memory search results, answers to questions) is recorded separately in [userFacts]. There is also the action log and the outcome of each takeover.
  * Each tool decides what it has read ([AgentTool.observations]) and what goes into the action log ([AgentTool.logTarget]).
@@ -56,12 +58,12 @@ internal class EvidenceLog(private val clock: () -> Long = System::currentTimeMi
     fun noteTyped(text: String) = ledger.noteTyped(text)
 
     private fun noteUserFact(text: String) {
-        userFacts.addLast(if (text.length <= USER_FACT_CHARS) text else text.take(USER_FACT_CHARS * 3 / 4) + "\n…(omitted in the middle)…\n" + text.takeLast(USER_FACT_CHARS / 4))
+        userFacts.addLast(if (text.length <= USER_FACT_CHARS) text else text.takeWhole(USER_FACT_CHARS * 3 / 4) + "\n…(中间省略)…\n" + text.takeLastWhole(USER_FACT_CHARS / 4))
         while (userFacts.size > USER_FACTS) userFacts.removeFirst()
     }
 
-    fun noteTakeover(line: String) {
-        ledger.noteTakeover()
+    fun noteTakeover(line: String, handedOver: Boolean = true) {
+        if (handedOver) ledger.noteTakeover()
         takeovers += line
         actionLog.addLast(line)
         while (actionLog.size > MAX_ACTION_LOG) actionLog.removeFirst()
@@ -78,7 +80,7 @@ internal class EvidenceLog(private val clock: () -> Long = System::currentTimeMi
             r.changed == false -> "no visible change"
             else -> "applied"
         }
-        val what = listOfNotNull(target?.take(if (wide) 120 else 40), typed).joinToString(" ")
+        val what = listOfNotNull(target?.takeWhole(if (wide) 120 else 40), typed).joinToString(" ")
         actionLog.addLast("$label $name($what) $effect")
         while (actionLog.size > MAX_ACTION_LOG) actionLog.removeFirst()
     }

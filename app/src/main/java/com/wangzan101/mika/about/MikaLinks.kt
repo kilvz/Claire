@@ -5,7 +5,6 @@ import java.net.URLEncoder
 /** Every external address Claire uses lives here: repository, issues, and the two sources used to check for updates. Changing an address happens only in this one place. */
 object MikaLinks {
     const val REPO = "https://github.com/kilvz/Claire"
-    const val REPO_LABEL = "github.com/kilvz/Claire"
     const val README = "$REPO#readme"
     const val RELEASES = "$REPO/releases"
     const val NEW_ISSUE = "$REPO/issues/new"
@@ -29,10 +28,9 @@ object MikaLinks {
 
     /** Pre-fill the fields of the question template (the key is the field id in the template): Mika version, model, and Android version.*/
     fun issueFields(d: Device): Map<String, String> {
-        val model = if (d.model.startsWith(d.manufacturer, ignoreCase = true)) d.model else "${d.manufacturer} ${d.model}"
         return linkedMapOf(
             "mika-version" to "${d.versionName} (${d.build})",
-            "model" to model.trim(),
+            "model" to com.wangzan101.mika.core.device.DeviceIdentity.modelName(d.manufacturer, d.model),
             "system" to "${d.androidRelease} (SDK ${d.sdk})",
         )
     }

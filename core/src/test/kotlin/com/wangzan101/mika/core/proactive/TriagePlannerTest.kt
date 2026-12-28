@@ -15,7 +15,8 @@ class TriagePlannerTest {
 
     private fun snap(vararg r: NoticeRecord) = NoticeInbox.Snapshot(r.toList(), 0, 0, 0)
 
-    private fun planner() = TriagePlanner(zone = { ZoneOffset.UTC })
+    /** 这些用例按每个 App 每天 10 个名额写的(默认是 [TriagePlanner.SURFACE_CAP_PER_APP])。 */
+    private fun planner() = TriagePlanner(zone = { ZoneOffset.UTC }, surfaceCap = 10)
 
     private val send = { pkg: String -> TriagePlan.Send(pkg) }
 
@@ -59,7 +60,7 @@ class TriagePlannerTest {
     }
 
     @Test fun surfaceIsCappedPerAppPerDay() {
-        assertEquals(10, TriagePlanner.SURFACE_CAP_PER_APP)
+        assertEquals(20, TriagePlanner.SURFACE_CAP_PER_APP)
         val p = planner()
         val a = (1..11).map { rec("a$it", "com.a", t0 + it) }
         val b = listOf(rec("b1", "com.b", t0))
@@ -489,8 +490,6 @@ class TriagePlannerTest {
         assertTrue(p.budgetLatched(later))
         assertFalse(p.budgetLatched(t0 + day))
         assertEquals(TriagePlan.Send("com.a"), p.plan(true, false, true, t0 + day))
-        p.clearBudgetLatch()
-        assertEquals(TriagePlan.Send("com.a"), p.plan(true, false, true, later))
     }
 
     @Test fun lockedWithPendingIsLocked() {
@@ -499,37 +498,18 @@ class TriagePlannerTest {
         assertEquals(TriagePlan.Idle(TriagePlan.Why.Locked), p.plan(false, false, true, t0 + day))
     }
 
-    // consent follows the master switch: turning it off clears the consent (even if a model to confirm was supplied at the same time); when turning it on with a consent, that provider is recorded; when turning it on with nothing to confirm, nothing changes
-    @Test fun consentFollowsTheMasterSwitch() {
-        val t = TriageTarget("p1", "Provider", "m1")
-        val had = TriageConsent("p0", "m0")
-        assertEquals(null, TriageConsent.afterSwitch(on = false, confirmed = null, current = had))
-        assertEquals(null, TriageConsent.afterSwitch(on = false, confirmed = t, current = had))
-        assertEquals(TriageConsent("p1", "m1"), TriageConsent.afterSwitch(on = true, confirmed = t, current = null))
-        // confirming again with a different provider: the new one is recorded and the old one is not kept
-        assertEquals(TriageConsent("p1", "m1"), TriageConsent.afterSwitch(on = true, confirmed = t, current = had))
-        // turned on with no model configured: there is no consent, so the gate stays at "needs consent", and it will not let anything through by itself once a model is configured
-        val none = TriageConsent.afterSwitch(on = true, confirmed = null, current = null)
-        assertEquals(null, none)
-        assertEquals(TriageGate.NoModel, TriageGate.of(true, none, null))
-        assertEquals(TriageGate.NeedsConsent, TriageGate.of(true, none, t))
-        // turned off and then on again without confirming this time: the earlier consent was already cleared and is not reused
-        val reopened = TriageConsent.afterSwitch(on = true, confirmed = null, current = TriageConsent.afterSwitch(false, null, had))
-        assertEquals(TriageGate.NeedsConsent, TriageGate.of(true, reopened, t))
-    }
-
-    @Test fun consentMatchesProviderAndModel() {
+    @Test fun consentOnceCoversAnyModel() {
         val t = TriageTarget("p1", "Provider", "m1")
         val c = TriageConsent.of(t)
         assertTrue(c.covers(t))
         assertTrue("a rename is not a switch", c.covers(t.copy(providerName = "Renamed")))
-        assertFalse(c.covers(t.copy(model = "m2")))
-        assertFalse(c.covers(t.copy(providerId = "p2")))
+        assertTrue("换模型不用重新同意", c.covers(t.copy(model = "m2")))
+        assertTrue("换服务商不用重新同意", c.covers(t.copy(providerId = "p2")))
         assertFalse(c.covers(null))
         assertEquals(TriageGate.Off, TriageGate.of(false, c, t))
         assertEquals(TriageGate.NoModel, TriageGate.of(true, c, null))
         assertEquals(TriageGate.NeedsConsent, TriageGate.of(true, null, t))
-        assertEquals(TriageGate.NeedsConsent, TriageGate.of(true, c, t.copy(model = "m2")))
+        assertEquals(TriageGate.Ready, TriageGate.of(true, c, t.copy(model = "m2")))
         assertEquals(TriageGate.Ready, TriageGate.of(true, c, t))
     }
 }

@@ -1,5 +1,5 @@
 package com.wangzan101.mika.chat.ui
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.task.SteerNote
@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.wangzan101.mika.chat.ui.ChatReduce.actionsOf
 import com.wangzan101.mika.chat.ui.ChatReduce.active
 import com.wangzan101.mika.chat.ui.ChatReduce.needsUser
 import com.wangzan101.mika.chat.ui.ChatReduce.reduce
@@ -55,11 +54,12 @@ internal class ChatLiveFollow(private val vm: ChatViewModel, private val session
 
     /** When automatic reading is turned on, a completed answer is read; the same answer is only read once. The front desk path goes here after finishing a sentence (see [DeskChatOps]).*/
     internal fun maybeAutoRead(ex: Exchange) {
-        if (!autoRead.value) return
         val status = ex.status as? ExchangeStatus.Done ?: return
-        val key = ex.runId ?: "${ex.startedAt}-${status.answer.hashCode()}"
+        if (status.answer.isBlank()) return
+        val key = ex.runId ?: "${_ui.value.conversationId}-${ex.startedAt}-${status.answer.hashCode()}"
         if (key == autoReadKey) return
         autoReadKey = key
+        if (!vm.conversationSettings().shouldAutoRead(vm.canSpeak.value, autoRead.value)) return
         vm.speak(status.answer)
     }
 
@@ -94,10 +94,7 @@ internal class ChatLiveFollow(private val vm: ChatViewModel, private val session
             val exchanges = ui.exchanges.toMutableList()
             if (liveIndex in exchanges.indices) {
                 val ex = exchanges[liveIndex].copy(activities = list)
-                exchanges[liveIndex] = ex.copy(
-                    steps = rows(ex, toolLabels::label, appLabel),
-                    stepActions = actionsOf(list, appLabel, toolLabels::label),
-                )
+                exchanges[liveIndex] = ex.copy(steps = rows(ex, toolLabels::label, appLabel))
             }
             ui.copy(exchanges = exchanges)
         }
@@ -250,7 +247,7 @@ internal class ChatLiveFollow(private val vm: ChatViewModel, private val session
 
     /**
      * The stored version of this conversation changed (a turn was saved from elsewhere, or one was edited): re-lay out the screen from the stored copy. Turns that were followed here are matched by run id
-     * (by original message when there is no id), the copy from here (with steps and elapsed time) is used instead of duplicating them; turns not saved yet are appended; the followed pair stays last.
+     * (没有编号的按原话),用这里的那份(带步骤和用时),不重复;没存进去的文字回复按发言时刻插回去,正在跟的任务留在最后。
      */
     fun syncSaved(conversationId: String) = syncSaved(conversationId, session.saved(conversationId))
 
@@ -271,7 +268,7 @@ internal class ChatLiveFollow(private val vm: ChatViewModel, private val session
                 val k = if (s.keptPage != null) m.copy(keptPage = s.keptPage, keptPageClosed = s.keptPageClosed) else m
                 if (k.goal.isEmpty()) k.copy(goal = s.goal) else k
             }.asReversed()
-            val exchanges = merged + tracked + listOfNotNull(live)
+            val exchanges = (vm.desking?.withPendingReplies(conversationId, merged, tracked) ?: (merged + tracked)) + listOfNotNull(live)
             if (exchanges == ui.exchanges) return@update ui
             liveIndex = if (live != null) exchanges.lastIndex else -1
             ui.copy(exchanges = exchanges)

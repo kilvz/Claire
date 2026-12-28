@@ -52,15 +52,14 @@ class VoiceCallFeed(private val maxItems: Int = MAX_ITEMS) {
     private var ignored: Set<String>? = null
     // recent holds only 3 items, so a collector merging dropped middle snapshots scrolls past intermediate steps; the full steps in each snapshot are the complete record.
     private fun steps(view: DeskTaskView) =
-        (view.steps.map { it.text } + view.recent + listOfNotNull(view.line)).distinct()
+        (view.steps.map { it.text } + listOfNotNull(view.line)).distinct()
 
     fun onUser(text: String, isFinal: Boolean) = said(VoiceCallFeedItem.Speaker.User, text, partial = !isFinal)
 
     fun onAssistantDraft(text: String) = said(VoiceCallFeedItem.Speaker.Mika, text, partial = true)
 
-    /** Settle one stretch of assistant speech; interrupted ones (isFinal=false) are settled too, keeping whatever was said. */
-    @Suppress("UNUSED_PARAMETER")
-    fun onAssistant(text: String, isFinal: Boolean) = said(VoiceCallFeedItem.Speaker.Mika, text, partial = false)
+    /** 助手一段话落定;被打断的也落定,说到哪算哪。 */
+    fun onAssistant(text: String) = said(VoiceCallFeedItem.Speaker.Mika, text, partial = false)
 
     /**
      * This conversation's task board for the call: one card per task (by task id), appended to the end of the feed when it first appears,

@@ -1,6 +1,6 @@
 package com.wangzan101.mika.cap.phone.shell
 
-import android.util.Log
+import com.wangzan101.mika.diag.MikaLog
 import java.lang.reflect.Method
 
 /**
@@ -28,6 +28,26 @@ internal object DisplayWake {
         it.name == "wakeUpWithDisplayId" && it.parameterTypes.contentEquals(SIGNATURE)
     }
 
+    /**
+     * 解锁前点亮主屏:先走带屏号的唤醒,但它不抛异常不等于屏亮了(厂商的旧 wakeUp 里可能另有处理,带屏号的这条没接上)。
+     * 在 [settleMs] 内按 [mainOn] 看主屏真亮了才算;没亮就照旧走 [legacy](WakeLock 等全局唤醒,屏已亮时无副作用)。
+     */
+    fun wakeMain(perDisplay: () -> Boolean, mainOn: () -> Boolean, legacy: () -> Boolean,
+        sleep: (Long) -> Unit, settleMs: Long = MAIN_SETTLE_MS, pollMs: Long = MAIN_POLL_MS): Boolean {
+        if (perDisplay()) {
+            var waited = 0L
+            while (true) {
+                if (mainOn()) return true
+                if (waited >= settleMs) break
+                sleep(pollMs); waited += pollMs
+            }
+        }
+        return legacy()
+    }
+
+    const val MAIN_SETTLE_MS = 400L
+    const val MAIN_POLL_MS = 50L
+
     /** Use [method] to wake up the group where [displayId] is located; true if successful, false if there is no such method or if the call fails (no other wake-up will be returned).*/
     fun wake(power: Any?, method: Method?, opPackageName: String, now: Long, displayId: Int): Boolean {
         if (power == null || method == null) return false
@@ -35,7 +55,7 @@ internal object DisplayWake {
             method.invoke(power, now, WAKE_REASON_APPLICATION, "mika:wake", opPackageName, displayId)
             true
         } catch (t: Throwable) {
-            Log.w(TAG, "wakeUpWithDisplayId($displayId) failed", t)
+            MikaLog.w(TAG, "wakeUpWithDisplayId($displayId) failed", t)
             false
         }
     }

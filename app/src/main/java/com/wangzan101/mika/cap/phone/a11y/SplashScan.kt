@@ -1,5 +1,7 @@
 package com.wangzan101.mika.cap.phone.a11y
 
+import com.wangzan101.mika.core.screen.words.UiWord
+import com.wangzan101.mika.core.screen.words.UiWords
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -55,7 +57,7 @@ internal class SplashScan(
             if (pkg != null) for (root in mine) {
                 TEXTS.forEach { hits += root.findAccessibilityNodeInfosByText(it).orEmpty() }
                 if (thorough) {
-                    MORE_TEXTS.forEach { hits += root.findAccessibilityNodeInfosByText(it).orEmpty() }
+                    (MORE_TEXTS + localeTexts()).forEach { hits += root.findAccessibilityNodeInfosByText(it).orEmpty() }
                     IDS.map { "$pkg:id/$it" }.filter { it !in ids }.forEach { hits += root.findAccessibilityNodeInfosByViewId(it).orEmpty() }
                 }
             }
@@ -103,6 +105,9 @@ internal class SplashScan(
          */
         val TEXTS = listOf("跳过", "skip")
         val MORE_TEXTS = listOf("跳過", "关闭广告")
+        /** 系统语言里「跳过」的说法(词库 [UiWords]):App 多半跟着系统语言显示;中文、英文上面已经查了。 */
+        fun localeTexts(lang: String = java.util.Locale.getDefault().language): List<String> =
+            if (lang == "zh" || lang == "en") emptyList() else UiWords.written(UiWord.SKIP, lang)
         /** Common advertising SDKs and App’s own skip button ids (skip buttons often have no words, only ids).*/
         val IDS = listOf("tt_splash_skip_btn", "skip", "skip_view", "skip_btn", "btn_skip", "tv_skip", "splash_skip", "ksad_splash_skip_view")
         /** If the tree of the open screen page is small, it will be completed after dozens of nodes; if the number of large pages reaches the upper limit, or it will stop after reaching this many nodes.*/

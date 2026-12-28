@@ -22,8 +22,6 @@ import kotlinx.serialization.json.putJsonArray
  *
  * What can be changed is decided by the app: **the model and Key, and deleting data, are never offered** — the former amounts to letting the model swap out its own brain and spend the user's money,
  * the latter is irreversible. Everything offered is a reversible preference.
- *
- * When the user has not enabled "allow Claire to change its own settings", this tool is not offered at all, so the model cannot reach it.
  */
 interface SelfConfig {
     /** Which items can be changed right now, and what each one's value is. */
@@ -40,7 +38,7 @@ const val SETTINGS_LIST = "settings_list"
 const val SETTINGS_SET = "settings_set"
 
 private fun port(ctx: ToolContext): SelfConfig =
-    ctx.config.selfConfig ?: error("settings tools are only offered when the user allows it")
+    ctx.config.selfConfig ?: error("settings tools are not offered in this run")
 
 /** List the settings Claire can change itself: keys, human-readable names, current values, selectable values. Read-only. */
 internal object SettingsList : AgentTool {

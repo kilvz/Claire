@@ -1,10 +1,12 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.RunPhase
 import com.wangzan101.mika.core.run.RunStore
 import com.wangzan101.mika.core.run.StoredRun
+import com.wangzan101.mika.core.run.putTakingOver
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -16,7 +18,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.File
-import android.util.Log
 
 /**The running ledger in the App's private directory; atomic replacement after each stage transition, and abnormal restarts will not treat half of the JSON as a record.*/
 class FileRunStateStore(
@@ -49,7 +50,7 @@ class FileRunStateStore(
                 )
             }
         }.onFailure {
-            Log.e("MikaRunStore", "run store could not be read; preserving damaged file", it)
+            MikaLog.e("MikaRunStore", "run store could not be read; preserving damaged file", it)
             AtomicFiles.quarantine(file, AtomicFiles.Quarantine.CopyCorrupt)
             records.clear()
         }
@@ -57,7 +58,8 @@ class FileRunStateStore(
 
     @Synchronized override fun save(record: StoredRun) {
         // Write to disk before updating memory (same as the delivery ledger): a failed write leaves memory consistent with disk
-        val next = LinkedHashMap(records).apply { put(record.id, record) }
+        // 新登记的定时运行在同一次写盘里替下同时段没开始过的记录(见 RunStore.save)
+        val next = LinkedHashMap(records).apply { putTakingOver(record) }
         //Unfinished records cannot be lost; only the most recent ones are retained in the final state, so that the ledger will not grow infinitely with use.
         val retained = retainRecent(next, maxEnded, listOf(record.id)) { it.phase.isTerminal() }
         file.parentFile?.mkdirs()
@@ -70,6 +72,8 @@ class FileRunStateStore(
             put("runSucceeded", r.runSucceeded)
             r.channelPeer?.let { peer -> put("channelPeer", buildJsonObject {
                 put("channelId", peer.channelId); put("peerId", peer.peerId); put("threadId", peer.threadId)
+                peer.group?.let { put("group", it) }
+                peer.replyReference?.let { put("replyReference", it) }
             }) }
             put("channelMessageId", r.channelMessageId)
             put("userText", r.userText)
@@ -90,7 +94,8 @@ class FileRunStateStore(
         val peer = o["channelPeer"] as? JsonObject ?: return null
         return runCatching {
             ChannelPeer(peer.getValue("channelId").jsonPrimitive.content,
-                peer.getValue("peerId").jsonPrimitive.content, peer.getValue("threadId").jsonPrimitive.content)
+                peer.getValue("peerId").jsonPrimitive.content, peer.getValue("threadId").jsonPrimitive.content,
+                peer["group"]?.jsonPrimitive?.contentOrNull, peer["replyReference"]?.jsonPrimitive?.contentOrNull)
         }.getOrNull()
     }
 

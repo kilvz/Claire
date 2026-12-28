@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.safety.guard.GuardCode
 import com.wangzan101.mika.core.screen.observation.Place
 import com.wangzan101.mika.core.tool.placeAfter
 import com.wangzan101.mika.core.safety.guard.GuardVerdict
@@ -21,7 +22,7 @@ import org.junit.Test
 
 /** The main loop's policies: they only look at the snapshot passed in and return a decision. */
 class LoopPoliciesTest {
-    private fun warn(code: String) = GuardVerdict(code, Severity.Warn, JsonObject(emptyMap()))
+    private fun warn(code: String) = GuardVerdict(GuardCode.of(code)!!, Severity.Warn, JsonObject(emptyMap()))
 
     // ---- Turns ----
 
@@ -43,12 +44,6 @@ class LoopPoliciesTest {
         assertEquals(FailKind.Model, StopRules.noAnswer().kind)
     }
 
-    @Test fun unconfirmedNudgeListsTheItems() {
-        val n = TurnPolicy.unconfirmed(listOf("¥89", "「已发送」"))
-        assertEquals(Feedback["unconfirmed_source"], n.source)
-        assertTrue(n.text, "- ¥89\n- 「已发送」" in n.text)
-    }
-
     @Test fun languageNudgeNamesBothSidesAndTheRules() {
         val n = TurnPolicy.language(ReplyLanguage.Mismatch(ReplyLanguage.CHINESE, ReplyLanguage.Family("Latin script")))
         assertEquals(Feedback["language_source"], n.source)
@@ -66,7 +61,7 @@ class LoopPoliciesTest {
     // ---- Stopping ----
 
     @Test fun giveUpEndsBeforeGuardStop() {
-        val stop = GuardVerdict("no_progress", Severity.Stop, JsonObject(emptyMap()))
+        val stop = GuardVerdict(GuardCode.NoProgress, Severity.Stop, JsonObject(emptyMap()))
         assertEquals(FailKind.GaveUp, (StopRules.afterAction(Outcome.Failure("x"), stop) as TaskState.Failed).kind)
         assertEquals(FailKind.Guard, (StopRules.afterAction(null, stop) as TaskState.Failed).kind)
         assertNull(StopRules.afterAction(null, null))
@@ -80,12 +75,7 @@ class LoopPoliciesTest {
     @Test fun modelFailureReasons() {
         assertTrue("503" in StopRules.modelFailed(ModelError.Server(503)).reason)
         assertEquals("Model call failed: boom", StopRules.modelFailed(IllegalStateException("boom")).reason)
-        val task = StopRules.modelFailed(ModelError.TaskBudgetExceeded(5, 5)) as TaskState.Failed
-        assertEquals(FailKind.TokenLimit, task.kind)
-        assertTrue(task.reason.contains("5"))
-        val daily = StopRules.modelFailed(ModelError.DailyBudgetExceeded("服务商甲", 10_000, 10_000)) as TaskState.Failed
-        assertEquals(FailKind.TokenLimit, daily.kind)
-        assertTrue(daily.reason.contains("服务商甲") && daily.reason.contains("local date"))
+        assertEquals(FailKind.TokenLimit, StopRules.modelFailed(ModelError.ProactiveBudgetExceeded(5, 5)).kind)
     }
 
     // ---- Stuck advice ----

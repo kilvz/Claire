@@ -17,29 +17,22 @@ interface TaskActions {
     /** When this conversation is opened, take the next queued item under it and start it if no task is running. */
     fun drainFollowUps(conversationId: String) {}
     fun withdrawSteer(conversationId: String, messageId: String): Boolean = false
-    fun cancel()
-    fun resume()
-    fun takeOver()
-    fun handBack()
-    fun finishedMyself()
-    fun skip()
-    fun answer(text: String)
-    /** [key] identifies the approval request the card belongs to. */
-    fun approve(key: Int)
-    fun decline(key: Int)
     /** With parallel tasks, makes the service display this conversation's task (display only: the outward state stream follows it). */
     fun show(conversationId: String) {}
 
-    // With parallel tasks, in-app buttons carry the conversation on screen and act only on that conversation's task; a no-op once it has no task. By default they match the versions without a conversation.
-    fun cancelIn(conversationId: String) = cancel()
-    fun resumeIn(conversationId: String) = resume()
-    fun takeOverIn(conversationId: String) = takeOver()
-    fun handBackIn(conversationId: String) = handBack()
-    fun finishedMyselfIn(conversationId: String) = finishedMyself()
-    fun skipIn(conversationId: String) = skip()
-    fun answerIn(conversationId: String, text: String) = answer(text)
-    fun approveIn(conversationId: String, key: Int) = approve(key)
-    fun declineIn(conversationId: String, key: Int) = decline(key)
+    // 应用内的按钮带着屏上的对话,只作用于该对话的任务;它已经没有任务就作废。
+    fun cancelIn(conversationId: String)
+    fun resumeIn(conversationId: String)
+    fun takeOverIn(conversationId: String)
+    fun handBackIn(conversationId: String)
+    fun finishedMyselfIn(conversationId: String)
+    fun skipIn(conversationId: String)
+    fun answerIn(conversationId: String, text: String)
+    /** [key] 是卡片所属的那次申报。 */
+    fun approveIn(conversationId: String, key: Int)
+    fun declineIn(conversationId: String, key: Int)
+    /** 同意,并且这次任务内同类的不再问;默认同 [approveIn]。 */
+    fun approveForTaskIn(conversationId: String, key: Int) = approveIn(conversationId, key)
     /** Toggles the sound of the current app of this conversation's task (restore / mute again); does nothing when there is no task. */
     fun togglePipSoundIn(conversationId: String) {}
 }
@@ -47,9 +40,6 @@ interface TaskActions {
 /** Buttons of the memory and skill prompts on result cards; implemented by the memory store and personal skills on a real device (reads and writes on a background thread), replaced by call recording in tests. */
 interface LearningActions {
     suspend fun undo(token: String): Boolean
-    suspend fun approve(pendingId: String): Boolean
-    /** When the undo token is no longer valid (after a restart), "No" deletes the pending practice directly. */
-    suspend fun forget(memoryId: String): Boolean
     fun viewSkill(draftId: String)
     suspend fun restoreSkill(name: String)
     suspend fun deleteSkill(name: String)

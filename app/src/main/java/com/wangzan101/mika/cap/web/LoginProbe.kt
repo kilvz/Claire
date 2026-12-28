@@ -1,5 +1,8 @@
 package com.wangzan101.mika.cap.web
 
+import com.wangzan101.mika.core.screen.words.UiText
+import com.wangzan101.mika.core.screen.words.UiWord
+import com.wangzan101.mika.core.screen.words.UiWords
 import android.util.Log
 import com.wangzan101.mika.core.cap.web.WebUrlPolicy
 import kotlinx.serialization.json.Json
@@ -44,7 +47,11 @@ object LoginProbe {
     /** Text containing any of these is not a logout link (descriptions of account deletion, help pages). */
     private val NOT_LOGOUT = listOf("说明", "帮助", "须知", "协议", "账号注销", "注销账号", "注销账户", "help", "how to", "delete account")
     private val SIGN_IN = listOf("登录", "登入", "请登录", "立即登录", "登录/注册", "注册/登录", "登录 / 注册", "注册 / 登录", "log in", "login", "sign in", "signin", "sign in / register", "sign up / log in")
-    private val ACCOUNT = listOf("个人中心", "我的账号", "我的账户", "账号设置", "账户设置", "my account", "your account", "account settings")
+    private val ACCOUNT = listOf("个人中心", "我的账号", "我的账户", "账号设置", "账户设置", "my account", "your account", "account settings") +
+        UiWords.beyond(UiWord.MY_ACCOUNT)
+    /** 其余语言的「退出登录」「登录」(词库 [UiWords]):整条文字就是它才算。 */
+    private val LOGOUT_BEYOND = UiWords.beyond(UiWord.SIGN_OUT).toSet()
+    private val SIGN_IN_BEYOND = UiWords.beyond(UiWord.SIGN_IN).toSet()
     /** At most this many more characters may follow a "logout"-style word and still count (e.g. "log out >"; "Log out of Example" does not count, being too long and reading like a sentence). */
     private const val LOGOUT_SLACK = 4
 
@@ -52,7 +59,7 @@ object LoginProbe {
         val texts = s.account.map(::norm)
         val logout = texts.any(::isLogout)
         val account = texts.any { t -> ACCOUNT.any { t == it || t.startsWith(it) } }
-        val signIn = texts.any { it in SIGN_IN }
+        val signIn = texts.any { it in SIGN_IN || it in SIGN_IN_BEYOND }
         // Login, SSO and authorization pages are mostly mid-redirect: draw no conclusion, leave the registry untouched
         if (loginUrl(s.url)) return LoginState.Unknown
         if (s.passwordVisible && !logout) return LoginState.SignedOut
@@ -63,7 +70,7 @@ object LoginProbe {
 
     private fun isLogout(t: String) =
         NOT_LOGOUT.none { t.contains(it) } &&
-            (t in LOGOUT_EXACT || LOGOUT.any { w -> t == w || (t.startsWith(w) && t.length <= w.length + LOGOUT_SLACK) })
+            (t in LOGOUT_EXACT || t in LOGOUT_BEYOND || LOGOUT.any { w -> t == w || (t.startsWith(w) && t.length <= w.length + LOGOUT_SLACK) })
 
     /** The address is a login, SSO or authorization page: judged by the path (a login mentioned in the query string does not count). */
     fun loginUrl(url: String?): Boolean {
@@ -71,7 +78,7 @@ object LoginProbe {
         return LOGIN_PATH.containsMatchIn(path)
     }
 
-    private fun norm(t: String) = t.trim().lowercase().replace(Regex("\\s+"), " ")
+    private fun norm(t: String) = UiText.fold(t)
 
     /** Parses the result [SCRIPT] returns through evaluateJavascript (a JSON string literal); null if it cannot be read. */
     fun parse(raw: String?): LoginSignals? {

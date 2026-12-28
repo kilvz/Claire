@@ -29,19 +29,6 @@ const val CONDITION_PLAN_EDITED = "plan_edited"
 /**The user has paused the conditional plan: no action will be dispatched after the current check is completed.*/
 const val CONDITION_PLAN_DISABLED = "plan_disabled"
 
-/** The edit screen may have been open for a long time; keep the latest check state from storage unless the user changed the check rules. */
-internal fun TriggerDefinition.withConditionHistoryFrom(previous: TriggerDefinition): TriggerDefinition {
-    val sameCondition = conditionGoal == previous.conditionGoal && notifyWhen == previous.notifyWhen &&
-        cooldownMs == previous.cooldownMs && reminderText == previous.reminderText
-    return copy(
-        lastConditionMet = previous.lastConditionMet.takeIf { sameCondition },
-        lastValue = previous.lastValue.takeIf { sameCondition },
-        baselineValue = previous.baselineValue.takeIf { sameCondition },
-        baselineAtMs = previous.baselineAtMs.takeIf { sameCondition },
-        lastFiredAtMs = previous.lastFiredAtMs.takeIf { sameCondition },
-    )
-}
-
 /**
  * What to do after a valid check. It wants to fire when the condition is met and either it fires on every match or the previous check was not met.
  * The cooldown counts from the scheduled time of the check that last performed the action ([slotMs]), so how fast or slow checks run does not matter;

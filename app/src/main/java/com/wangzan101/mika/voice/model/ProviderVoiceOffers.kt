@@ -1,40 +1,21 @@
 package com.wangzan101.mika.voice.model
 
 import com.wangzan101.mika.settings.Provider
-import com.wangzan101.mika.settings.ProviderConfig
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** A voice model a connected chat account can provide but that is not in the voice catalog yet. */
 data class ProviderVoiceOffer(val provider: Provider, val model: VoiceModel)
 
 /**
- * Voice models a chat account provides by itself, so users never register the same account twice.
- * Only official hosts with a published audio API are matched; anything else goes through the custom form.
+ * Voice models a chat account provides by itself, so users never register the same key twice.
+ * Data-driven: every [VoiceVendor] declares which chat accounts share its key ([VoiceVendor.chatAccounts]);
+ * a chat account matching a declaration gets all of that vendor's built-in voice models. Anything else goes through the custom form.
  */
 object ProviderVoiceOffers {
     fun serviceId(providerId: String) = "provider:$providerId"
 
     fun offers(provider: Provider): List<VoiceModel> {
-        val url = provider.baseUrl.toHttpUrlOrNull() ?: return emptyList()
-        if (!url.isHttps) return emptyList()
         val service = serviceId(provider.id)
-        return when {
-            url.host == OPENAI_HOST && provider.kind in OPENAI_KINDS -> listOfNotNull(
-                VoiceModel(service, VoiceVendors.OPENAI_STT, VoiceVendors.OPENAI_STT, stt = SttBinding(SttProtocol.AudioTranscriptions)),
-                VoiceVendors.openAiTts().firstOrNull()?.let { VoiceModel(service, it, it, tts = TtsBinding(TtsProtocol.OpenAiSpeech)) },
-                VoiceModel(service, VoiceVendors.OPENAI_REALTIME, VoiceVendors.OPENAI_REALTIME,
-                    realtime = RealtimeBinding(RealtimeProtocol.OpenAiRealtime)),
-            )
-            url.host == GEMINI_HOST && provider.kind == ProviderConfig.Kind.Gemini -> listOf(
-                VoiceModel(service, VoiceVendors.GEMINI_STT, VoiceVendors.GEMINI_STT, stt = SttBinding(SttProtocol.GeminiInline)),
-                VoiceVendors.GEMINI_TTS.first().first.let { VoiceModel(service, it, it, tts = TtsBinding(TtsProtocol.GeminiTts)) },
-            )
-            url.host == MIMO_HOST && provider.kind == ProviderConfig.Kind.OpenAiCompat -> listOf(
-                VoiceModel(service, VoiceVendors.MIMO_TTS, VoiceVendors.MIMO_TTS, tts = TtsBinding(TtsProtocol.ChatCompletionsAudio,
-                    voice = VoiceVendors.MIMO_VOICES.first(), voices = VoiceVendors.MIMO_VOICES)),
-            )
-            else -> emptyList()
-        }
+        return VoiceVendors.all.flatMap { it.chatModels(provider, service) }.distinctBy { it.id }
     }
 
     /** Offers from [providers] whose capability is not already in the catalog for that model. */
@@ -66,9 +47,4 @@ object ProviderVoiceOffers {
         if (merged != existing) catalog.upsertModel(merged)
         return VoiceModelRef(service, offer.id, capability)
     }
-
-    private const val OPENAI_HOST = RetiredVoiceModels.OPENAI_HOST
-    private const val GEMINI_HOST = "generativelanguage.googleapis.com"
-    private const val MIMO_HOST = "api.xiaomimimo.com"
-    private val OPENAI_KINDS = setOf(ProviderConfig.Kind.OpenAiCompat, ProviderConfig.Kind.OpenAiResponses)
 }

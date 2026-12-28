@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import com.wangzan101.mika.cap.phone.PhoneServices
-import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
+import com.wangzan101.mika.core.workspace.runSuspendCatching
 
 /**
  *Is Mika the default digital assistant on Android (the "assistant" role in the system), and where to set it up. This role cannot be applied by yourself through ordinary apps. Please,
@@ -24,14 +24,11 @@ object AssistantRole {
         .map { Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         .first { it.resolveActivity(context.packageManager) != null || it.action == Settings.ACTION_SETTINGS }
 
-    /** The built-in assistant is now connected and can be configured for the user.*/
-    fun shellReady(context: Context): Boolean = PhoneServices.of(context).shellControl.status.value == BuiltinShellStatus.Running
-
     fun command(packageName: String) = "cmd role add-role-holder ${RoleManager.ROLE_ASSISTANT} $packageName"
 
     /** Set as the default digital assistant through the built-in assistant; return whether it is set or not.*/
     suspend fun setByShell(context: Context): Boolean {
-        runCatching { PhoneServices.of(context).shellManager.commandRunner.exec(command(context.packageName)) }
+        runSuspendCatching { PhoneServices.of(context).shellManager.commandRunner.exec(command(context.packageName)) }
         return held(context)
     }
 }

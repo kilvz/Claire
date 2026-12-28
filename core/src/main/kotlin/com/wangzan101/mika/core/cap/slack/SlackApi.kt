@@ -1,8 +1,12 @@
 package com.wangzan101.mika.core.cap.slack
 
-import kotlinx.coroutines.CancellationException
+import com.wangzan101.mika.core.run.ChannelFailure
+import com.wangzan101.mika.core.run.ChannelHttp
+import com.wangzan101.mika.core.run.ChannelHttpError
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.core.run.ChannelMarkup
+import com.wangzan101.mika.core.run.ChannelText
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -13,13 +17,13 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 @Serializable
@@ -63,15 +67,76 @@ data class SlackMessage(
     val files: List<SlackFile> = emptyList(),
 )
 
+/** `conversations.history` 一次拉回的顶层私信,加上这批消息里已有回复的消息列元数据。 */
+data class SlackHistoryBatch(
+    val messages: List<SlackMessage>,
+    /** 顶层消息里查到已有回复的消息列:键为父消息 ts,值为 `latest_reply`(接口没给时为空串)。 */
+    val activeThreads: Map<String, String> = emptyMap(),
+    /** 这次翻页见到的所有顶层消息 ts(含机器人消息),用于判断某条追问是否已由历史接口确认过。 */
+    val inspectedParentTs: Set<String> = emptySet(),
+)
+
+/** 频道里 @机器人 的事件类型;转成的 [SlackMessage.channelType] 也记成它,和私信("im")分开。 */
+const val SLACK_MENTION = "app_mention"
+
+/**
+ * 私信里的一条消息(Socket 事件或 conversations.history 里的一项)转成 [SlackMessage]:
+ * 只认普通消息和带文件的消息,机器人发的、编辑删除这类子类型都不要。两条来路同一套规则。
+ */
+internal fun slackImMessageOf(json: Json, event: JsonObject, channelId: String, eventId: String?, teamId: String): SlackMessage? =
+    slackMessageOf(json, event, channelId, eventId, teamId)
+
+/** [slackImMessageOf] 的规则,事件类型和记下的会话类型可换(频道里 @机器人 的事件见 [SLACK_MENTION])。 */
+internal fun slackMessageOf(
+    json: Json, event: JsonObject, channelId: String, eventId: String?, teamId: String,
+    type: String = "message", channelType: String = "im",
+): SlackMessage? {
+    if (event["type"]?.jsonPrimitive?.contentOrNull != type) return null
+    val subtype = event["subtype"]?.jsonPrimitive?.contentOrNull
+    if (subtype != null && subtype != "file_share") return null
+    if (event["bot_id"]?.jsonPrimitive?.contentOrNull != null) return null
+    val userId = event["user"]?.jsonPrimitive?.contentOrNull ?: return null
+    val ts = event["ts"]?.jsonPrimitive?.contentOrNull.orEmpty()
+    val files = (event["files"] as? JsonArray)?.mapNotNull {
+        runCatching { json.decodeFromJsonElement(SlackFile.serializer(), it) }.getOrNull()
+    }.orEmpty()
+    return SlackMessage(
+        eventId = eventId ?: event["client_msg_id"]?.jsonPrimitive?.contentOrNull ?: "$channelId:$ts",
+        channelId = channelId,
+        channelType = channelType,
+        userId = userId,
+        teamId = teamId,
+        text = event["text"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+        ts = ts,
+        threadTs = event["thread_ts"]?.jsonPrimitive?.contentOrNull,
+        files = files,
+    )
+}
+
+/** Slack 的 ts("秒.微秒")按数值比先后。 */
+fun slackTsAfter(ts: String, other: String): Boolean =
+    (ts.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO) > (other.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO)
+
 class SlackApiException(
     val errorCode: String,
     override val message: String,
-) : IOException(message), com.wangzan101.mika.core.run.ChannelRejection
+) : IOException(message), com.wangzan101.mika.core.run.ChannelRejection, ChannelHttpError {
+    override val failure get() = ChannelFailure.Rejected
+}
 
 class SlackAuthException(
     val errorCode: String,
     message: String,
-) : IOException(message), com.wangzan101.mika.core.run.ChannelRejection
+) : IOException(message), com.wangzan101.mika.core.run.ChannelRejection, ChannelHttpError {
+    override val failure get() = ChannelFailure.CredentialRejected
+}
+
+/** HTTP 429:等 `Retry-After` 说的秒数(限在 1 到 15 秒,没说按 2 秒)重发一次;重发还是它就当普通 HTTP 错误(收没收到不确定)。 */
+class SlackRateLimitException(raw: String, retryAfterSec: Long?) :
+    IOException("Slack HTTP 429: ${raw.takeWhole(200)}"), ChannelHttpError {
+    override val failure get() = ChannelFailure.RateLimited
+    override val retryAfterMs: Long = (retryAfterSec?.coerceIn(1L, 15L) ?: 2L) * 1000L
+}
 
 class SlackSocketDisabledException(message: String) : IOException(message)
 
@@ -106,13 +171,14 @@ class SlackApi(
         threadTs: String? = null,
     ): String? = withContext(Dispatchers.IO) {
         val token = sanitizeToken(rawBotToken)
-        val chunks = splitSlackText(text)
+        val chunks = ChannelText.prepare(text, ChannelMarkup.SlackMrkdwn, MAX_MESSAGE_CHARS).ifEmpty { listOf(" ") }
         var firstTs: String? = null
         chunks.forEachIndexed { idx, chunk ->
             val payload = buildJsonObject {
                 put("channel", channelId)
                 put("text", chunk)
-                if (idx == 0 && !threadTs.isNullOrBlank()) {
+                // 切成几条时每条都挂进同一个消息列,不让后面几条落到频道顶层
+                if (!threadTs.isNullOrBlank()) {
                     put("thread_ts", threadTs)
                 }
             }.toString()
@@ -125,6 +191,126 @@ class SlackApi(
             }
         }
         firstTs
+    }
+
+    /**
+     * 私信 [channelId] 里 [oldestTs] 之后的消息(不含它),按时间从旧到新。离线期间漏掉的消息靠它补。
+     * 接口一次最多给 [limit] 条、从新到旧;还有更多(`has_more`)时把这一页最旧那条的 ts 当 `latest` 接着往前翻
+     * (时间边界不含那条自己),翻到没有更多为止。先取完再按从旧到新交给调用方,任务照用户发的先后起。
+     * 另外返回这批顶层消息(含机器人发的追问)里已有回复的消息列元数据,供重连补收追回列里的回复。
+     */
+    suspend fun historyAfterWithThreads(
+        rawBotToken: String,
+        channelId: String,
+        oldestTs: String,
+        limit: Int = 100,
+    ): SlackHistoryBatch = withContext(Dispatchers.IO) {
+        val token = sanitizeToken(rawBotToken)
+        val collected = mutableListOf<SlackMessage>()
+        val activeThreads = linkedMapOf<String, String>()
+        val inspectedParents = linkedSetOf<String>()
+        var latest: String? = null
+        while (true) {
+            val body = json.parseToJsonElement(
+                executeSlackCall(
+                    Request.Builder()
+                        .url(buildString {
+                            append("$baseUrl/conversations.history?channel=${urlEncode(channelId)}&oldest=${urlEncode(oldestTs)}&limit=$limit")
+                            latest?.let { append("&latest=${urlEncode(it)}") }
+                        })
+                        .header("Authorization", "Bearer $token")
+                        .get()
+                        .build(),
+                ),
+            ) as? JsonObject ?: break
+            val messages = body["messages"] as? JsonArray
+            if (messages != null) {
+                for (item in messages) {
+                    val event = item as? JsonObject ?: continue
+                    val rawTs = event["ts"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    if (rawTs != null) {
+                        inspectedParents += rawTs
+                        val replyCount = event["reply_count"]?.jsonPrimitive?.intOrNull ?: 0
+                        val latestReply = event["latest_reply"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        if (replyCount > 0 || latestReply != null) {
+                            val rootTs = event["thread_ts"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: rawTs
+                            val prev = activeThreads[rootTs]
+                            if (prev == null || (latestReply != null && (prev.isEmpty() || slackTsAfter(latestReply, prev)))) {
+                                activeThreads[rootTs] = latestReply.orEmpty()
+                            }
+                        }
+                    }
+                    slackImMessageOf(json, event, channelId, eventId = null, teamId = "")?.let { collected += it }
+                }
+            }
+            // 没有更多、或者这一页没有能当边界的 ts,就到此为止
+            val oldest = messages?.mapNotNull { (it as? JsonObject)?.get("ts")?.jsonPrimitive?.contentOrNull }
+                ?.minWithOrNull(compareBy<String> { it.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO })
+            if (body["has_more"]?.jsonPrimitive?.booleanOrNull != true || oldest == null) break
+            val previous = latest
+            latest = oldest
+            // 边界得往前走;没往前走就停,别让循环停不下来
+            if (previous != null && !slackTsAfter(previous, oldest)) break
+        }
+        SlackHistoryBatch(
+            messages = collected.filter { slackTsAfter(it.ts, oldestTs) }.sortedBy { it.ts.toBigDecimalOrNull() },
+            activeThreads = activeThreads,
+            inspectedParentTs = inspectedParents,
+        )
+    }
+
+    /**
+     * 私信 [channelId] 里消息列 [threadTs] 中 [oldestTs] 之后的回复(不含父消息 [threadTs] 自身和 [oldestTs]),
+     * 按时间从旧到新。`conversations.replies` 固定带回父消息本身,跨页时通过 `response_metadata.next_cursor`
+     * 传 `cursor` 续翻(页序可能从新到旧),全部取完后按 ts 去重并从旧到新排序。
+     */
+    suspend fun repliesAfter(
+        rawBotToken: String,
+        channelId: String,
+        threadTs: String,
+        oldestTs: String,
+        limit: Int = 100,
+    ): List<SlackMessage> = withContext(Dispatchers.IO) {
+        val token = sanitizeToken(rawBotToken)
+        val collected = linkedMapOf<String, SlackMessage>()
+        val seenCursors = hashSetOf<String>()
+        var cursor: String? = null
+        var pages = 0
+        while (pages < MAX_REPLIES_PAGES) {
+            pages++
+            val body = json.parseToJsonElement(
+                executeSlackCall(
+                    Request.Builder()
+                        .url(buildString {
+                            append("$baseUrl/conversations.replies?channel=${urlEncode(channelId)}")
+                            append("&ts=${urlEncode(threadTs)}&oldest=${urlEncode(oldestTs)}&limit=$limit")
+                            cursor?.let { append("&cursor=${urlEncode(it)}") }
+                        })
+                        .header("Authorization", "Bearer $token")
+                        .get()
+                        .build(),
+                ),
+            ) as? JsonObject ?: break
+            val messages = body["messages"] as? JsonArray
+            if (messages != null) {
+                for (item in messages) {
+                    val event = item as? JsonObject ?: continue
+                    val rawTs = event["ts"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: continue
+                    if (rawTs == threadTs) continue
+                    val parsed = slackImMessageOf(json, event, channelId, eventId = null, teamId = "") ?: continue
+                    if (slackTsAfter(parsed.ts, oldestTs) && parsed.ts !in collected) {
+                        collected[parsed.ts] = parsed.copy(threadTs = parsed.threadTs ?: threadTs)
+                    }
+                }
+            }
+            if (body["has_more"]?.jsonPrimitive?.booleanOrNull != true) break
+            val nextCursor = (body["response_metadata"] as? JsonObject)
+                ?.get("next_cursor")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                ?: break
+            if (!seenCursors.add(nextCursor)) break
+            cursor = nextCursor
+        }
+        collected.values.sortedBy { it.ts.toBigDecimalOrNull() }
     }
 
     suspend fun deleteMessage(rawBotToken: String, channelId: String, ts: String): Unit = withContext(Dispatchers.IO) {
@@ -142,6 +328,8 @@ class SlackApi(
         bytes: ByteArray,
         fileName: String,
         caption: String = "",
+        /** 有值时发到这个消息列里(和文字的 thread_ts 同一个值)。 */
+        threadTs: String? = null,
     ) = withContext(Dispatchers.IO) {
         val token = sanitizeToken(rawBotToken)
         val safeName = fileName.ifBlank { "image.jpg" }
@@ -161,7 +349,7 @@ class SlackApi(
             .url(uploadUrl)
             .post(bytes.toRequestBody(octetMedia))
             .build()
-        http.newCall(req2).execute().use { r ->
+        ChannelHttp.await(http, req2) { r ->
             if (!r.isSuccessful) throw IOException("Slack binary upload failed (${r.code})")
         }
 
@@ -173,7 +361,8 @@ class SlackApi(
                 })
             })
             put("channel_id", channelId)
-            if (caption.isNotBlank()) put("initial_comment", caption.take(MAX_MESSAGE_CHARS))
+            if (!threadTs.isNullOrBlank()) put("thread_ts", threadTs)
+            if (caption.isNotBlank()) put("initial_comment", ChannelText.format(caption, ChannelMarkup.SlackMrkdwn).takeWhole(MAX_MESSAGE_CHARS))
         }.toString()
         postJson("$baseUrl/files.completeUploadExternal", token, completePayload)
     }
@@ -189,24 +378,9 @@ class SlackApi(
             .header("Authorization", "Bearer $token")
             .get()
             .build()
-        http.newCall(req).execute().use { res ->
+        ChannelHttp.await(http, req) { res ->
             if (!res.isSuccessful) throw IOException("Slack file download failed (${res.code})")
-            val body = res.body ?: throw IOException("Empty Slack file body")
-            val len = body.contentLength()
-            if (len > maxBytes) throw IOException("Slack file exceeds limit ($len > $maxBytes)")
-            val out = ByteArrayOutputStream()
-            val buf = ByteArray(16 * 1024)
-            var total = 0L
-            body.byteStream().use { input ->
-                while (true) {
-                    val n = input.read(buf)
-                    if (n <= 0) break
-                    total += n
-                    if (total > maxBytes) throw IOException("Slack file exceeds limit ($total > $maxBytes)")
-                    out.write(buf, 0, n)
-                }
-            }
-            out.toByteArray()
+            ChannelHttp.readAtMost(res.body ?: throw IOException("Empty Slack file body"), maxBytes, "Slack file")
         }
     }
 
@@ -219,33 +393,23 @@ class SlackApi(
         return executeSlackCall(req)
     }
 
-    private suspend fun executeSlackCall(req: Request): String {
-        for (attempt in 0..1) {
-            try {
-                http.newCall(req).execute().use { res ->
-                    if (res.code == 429 && attempt == 0) {
-                        val waitSec = res.header("Retry-After")?.toLongOrNull()?.coerceIn(1L, 15L) ?: 2L
-                        delay(waitSec * 1000L)
-                        return@use
-                    }
-                    if (res.code == 401) throw SlackAuthException("invalid_auth", "Slack HTTP 401")
-                    val raw = res.body?.string().orEmpty()
-                    if (!res.isSuccessful) throw IOException("Slack HTTP ${res.code}: ${raw.take(200)}")
-                    val obj = json.parseToJsonElement(raw) as? JsonObject
-                        ?: throw IOException("Invalid Slack JSON response")
-                    val ok = obj["ok"]?.jsonPrimitive?.booleanOrNull == true
-                    if (!ok) {
-                        val err = obj["error"]?.jsonPrimitive?.contentOrNull ?: "unknown_error"
-                        if (err in AUTH_ERRORS) throw SlackAuthException(err, "Slack auth error: $err")
-                        throw SlackApiException(err, "Slack API error: $err")
-                    }
-                    return raw
-                }
-            } catch (e: CancellationException) {
-                throw e
+    /** 被限流(429)时等一次重发,见 [ChannelHttp.retryRateLimited];重发还是 429 就照普通的 HTTP 错误抛。 */
+    private suspend fun executeSlackCall(req: Request): String = ChannelHttp.retryRateLimited {
+        ChannelHttp.await(http, req) { res ->
+            if (res.code == 401) throw SlackAuthException("invalid_auth", "Slack HTTP 401")
+            val raw = res.body?.string().orEmpty()
+            if (res.code == 429) throw SlackRateLimitException(raw, res.header("Retry-After")?.toLongOrNull())
+            if (!res.isSuccessful) throw IOException("Slack HTTP ${res.code}: ${raw.takeWhole(200)}")
+            val obj = json.parseToJsonElement(raw) as? JsonObject
+                ?: throw IOException("Invalid Slack JSON response")
+            val ok = obj["ok"]?.jsonPrimitive?.booleanOrNull == true
+            if (!ok) {
+                val err = obj["error"]?.jsonPrimitive?.contentOrNull ?: "unknown_error"
+                if (err in AUTH_ERRORS) throw SlackAuthException(err, "Slack auth error: $err")
+                throw SlackApiException(err, "Slack API error: $err")
             }
+            raw
         }
-        throw IOException("Slack request exhausted retries")
     }
 
     private fun urlEncode(value: String): String =
@@ -256,6 +420,7 @@ class SlackApi(
         const val APPS_PORTAL_URL = "https://api.slack.com/apps"
         const val MAX_MESSAGE_CHARS = 3900
         const val MAX_DOWNLOAD_BYTES = 20L * 1024L * 1024L
+        private const val MAX_REPLIES_PAGES = 50
         /**The token is rejected, revoked, expired, or the account/workspace is deactivated: Trying again will not help, and you need to rebind it.*/
         val AUTH_ERRORS = setOf(
             "invalid_auth", "not_authed", "token_revoked", "token_expired", "account_inactive",
@@ -281,18 +446,6 @@ class SlackApi(
             if (teamId.isNotBlank()) "https://slack.com/app_redirect?channel=${botUserId.trim()}&team=${teamId.trim()}"
             else "https://slack.com/app_redirect?channel=${botUserId.trim()}"
 
-        fun extractPairCode(text: String, expectedCode: String): Boolean {
-            val trimmed = text.trim()
-            if (trimmed.isEmpty() || expectedCode.isBlank()) return false
-            val normalized = when {
-                trimmed.startsWith("!pair ", ignoreCase = true) -> trimmed.substring(6).trim()
-                trimmed.startsWith("/pair ", ignoreCase = true) -> trimmed.substring(6).trim()
-                trimmed.startsWith("pair ", ignoreCase = true) -> trimmed.substring(5).trim()
-                else -> trimmed
-            }
-            return normalized.equals(expectedCode.trim(), ignoreCase = true)
-        }
-
         fun appManifestJson(): String = """
             {
               "display_information": {
@@ -312,6 +465,7 @@ class SlackApi(
               "oauth_config": {
                 "scopes": {
                   "bot": [
+                    "app_mentions:read",
                     "chat:write",
                     "im:history",
                     "files:read",
@@ -322,6 +476,7 @@ class SlackApi(
               "settings": {
                 "event_subscriptions": {
                   "bot_events": [
+                    "app_mention",
                     "message.im"
                   ]
                 },
@@ -334,30 +489,5 @@ class SlackApi(
               }
             }
         """.trimIndent()
-
-        fun splitSlackText(text: String, maxLen: Int = MAX_MESSAGE_CHARS): List<String> {
-            val normalized = text.trim()
-            if (normalized.isEmpty()) return listOf(" ")
-            if (normalized.length <= maxLen) return listOf(normalized)
-            val out = mutableListOf<String>()
-            var pos = 0
-            while (pos < normalized.length) {
-                val end = (pos + maxLen).coerceAtMost(normalized.length)
-                if (end == normalized.length) {
-                    out += normalized.substring(pos)
-                    break
-                }
-                val slice = normalized.substring(pos, end)
-                val breakAt = slice.lastIndexOf("\n\n").takeIf { it > maxLen / 3 }
-                    ?: slice.lastIndexOf('\n').takeIf { it > maxLen / 3 }
-                    ?: slice.lastIndexOf(' ').takeIf { it > maxLen / 3 }
-                    // Hard cut: don't split a surrogate pair across two messages
-                    ?: if (normalized[pos + maxLen - 1].isHighSurrogate() && maxLen > 1) maxLen - 1 else maxLen
-                out += normalized.substring(pos, pos + breakAt).trimEnd()
-                pos += breakAt
-                while (pos < normalized.length && (normalized[pos] == '\n' || normalized[pos] == ' ')) pos++
-            }
-            return out.filter { it.isNotEmpty() }
-        }
     }
 }

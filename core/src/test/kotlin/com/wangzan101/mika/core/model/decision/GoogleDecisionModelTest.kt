@@ -1,7 +1,5 @@
 package com.wangzan101.mika.core.model.decision
 
-import com.wangzan101.mika.core.agent.IntentGate
-import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.model.Message
@@ -341,7 +339,7 @@ class GoogleDecisionModelTest {
         val decision = GoogleDecisionModel(
             server.url("/v1beta/decisions").toString(), key, DecisionConfig.GOOGLE_MODEL, client,
             keySupplier = { if (seen++ == 0) "AIza-bad" else "AIza-good" },
-            onKeyRejected = { bad, _, status -> rejected += bad to status },
+            keyLedger = { bad, _, status -> rejected += bad to status },
         )
         enqueue(
             """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}""",
@@ -354,6 +352,67 @@ class GoogleDecisionModelTest {
         assertEquals(2, server.requestCount)
         assertEquals("AIza-bad", server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("x-goog-api-key"))
         assertEquals("AIza-good", server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("x-goog-api-key"))
+    }
+
+    private fun noAccessBody() =
+        """{"error":{"code":403,"message":"Your project does not have access to the model gemini-decision-1.","status":"PERMISSION_DENIED"}}"""
+
+    private fun pooled(rejected: MutableList<Pair<String, Int>>): GoogleDecisionModel {
+        var seen = 0
+        val client = OkHttpClient().also { clients += it }
+        return GoogleDecisionModel(
+            server.url("/v1beta/decisions").toString(), key, DecisionConfig.GOOGLE_MODEL, client,
+            keySupplier = { if (seen++ == 0) "AIza-first" else "AIza-second" },
+            keyLedger = { bad, _, status -> rejected += bad to status },
+        )
+    }
+
+    /**
+     * 403 说的是「这个账号用不了这个模型」(多把 Key 常来自不同账号,有的没开通决策模型):这次换下一把就成,
+     * 第一把不记账——借用的是 Gemini 服务商的池,记成鉴权失败会把对话、生图还能用的 Key 标成耗尽。和对话、搜索接地同一条判定。
+     */
+    @Test fun http403ModelNotAvailableSwitchesKeyWithoutMarkingIt() = runBlocking {
+        val rejected = mutableListOf<Pair<String, Int>>()
+        val decision = pooled(rejected)
+        enqueue(noAccessBody(), 403)
+        enqueue(choiceResponse())
+
+        assertEquals(DecisionChoice("open", 0.9), decision.choose(state, "Choose", options, null))
+        assertTrue("不该记账:$rejected", rejected.isEmpty())
+        assertEquals(2, server.requestCount)
+        assertEquals("AIza-first", server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("x-goog-api-key"))
+        assertEquals("AIza-second", server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("x-goog-api-key"))
+    }
+
+    /** 池里每把都没开通决策模型:每把试一次,报最后一个错误(账号用不了模型,不是鉴权失败),都不记账。 */
+    @Test fun http403ModelNotAvailableOnEveryKeyIsReportedWithoutMarkingAny() = runBlocking {
+        val rejected = mutableListOf<Pair<String, Int>>()
+        val decision = pooled(rejected)
+        repeat(2) { enqueue(noAccessBody(), 403) }
+
+        val error = failure { decision.choose(state, "Choose", options, null) }
+        assertTrue("期望 ModelNotAvailable,实际 $error", error is ModelError.ModelNotAvailable)
+        assertEquals(403, (error as ModelError.ModelNotAvailable).status)
+        assertTrue("不该记账:$rejected", rejected.isEmpty())
+        assertEquals(2, server.requestCount)
+        noSecrets(error)
+    }
+
+    /** 403 说的是 Key 本身的问题(这种 Key 不能走这个接口):照旧当鉴权失败,标耗尽并换下一把。 */
+    @Test fun http403AboutTheKeyStillExhaustsThatPoolKeyAndRotates() = runBlocking {
+        val rejected = mutableListOf<Pair<String, Int>>()
+        val decision = pooled(rejected)
+        enqueue(
+            """{"error":{"code":403,"message":"API keys are not supported by this API. Expected OAuth2 access token or other supported authentication credentials.","status":"PERMISSION_DENIED"}}""",
+            403,
+        )
+        enqueue(choiceResponse())
+
+        assertEquals(DecisionChoice("open", 0.9), decision.choose(state, "Choose", options, null))
+        assertEquals(listOf("AIza-first" to 401), rejected)
+        assertEquals(2, server.requestCount)
+        assertEquals("AIza-first", server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("x-goog-api-key"))
+        assertEquals("AIza-second", server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("x-goog-api-key"))
     }
 
     @Test fun recordsGoogleTokenUsageFallbacksAndRunUsageTally() = runBlocking {
@@ -424,29 +483,6 @@ class GoogleDecisionModelTest {
         pending.cancelAndJoin()
         assertTrue(failure { pending.await() } is CancellationException)
         assertTrue(stopped.await(2, TimeUnit.SECONDS))
-    }
-
-    @Test fun integratesWithIntentGateAndFallsBackOnFailure() = runBlocking {
-        enqueue(
-            """{
-                "answers":{"choice":{"type":"choice","choice":"DISCUSS","probabilities":{"DISCUSS":0.92,"READ":0.05,"ACT":0.03},"confidence":0.9}},
-                "usage":{"total_input_tokens":90,"total_output_tokens":0}
-            }""",
-        )
-        val untouchedJudge = StubChatModel()
-        val traces = mutableListOf<String>()
-        val gate = IntentGate(untouchedJudge, decision = model(), onDecision = traces::add)
-        assertEquals(IntentGate.Intent.Discuss, gate.assess("Can we plan this for later?", listOf(Turn("Hello", "Hi", "succeeded"))))
-        assertEquals(0, untouchedJudge.calls)
-        assertEquals(listOf("selected:Discuss"), traces)
-
-        enqueue("""{"error":"upstream"}""", 500)
-        val fallbackJudge = StubChatModel("READ")
-        val fallbackTraces = mutableListOf<String>()
-        val fallbackGate = IntentGate(fallbackJudge, decision = model(), onDecision = fallbackTraces::add)
-        assertEquals(IntentGate.Intent.Read, fallbackGate.assess("Check order status", emptyList()))
-        assertEquals(1, fallbackJudge.calls)
-        assertEquals(listOf("fallback"), fallbackTraces)
     }
 
     @Test fun integratesWithRouteMatcherAndFallsBackOnFailure() = runBlocking {

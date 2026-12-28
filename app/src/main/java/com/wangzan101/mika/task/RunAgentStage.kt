@@ -1,14 +1,16 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.core.agent.RetryingChatModel
 import com.wangzan101.mika.diag.MikaLog
+import android.content.Context
 import android.os.Build
 import android.util.Log
 import android.view.Display
 import com.wangzan101.mika.MikaApp
+import com.wangzan101.mika.channel.ownerTargets
 import com.wangzan101.mika.cap.web.LazyWebPort
 import com.wangzan101.mika.cap.web.WebHandover
 import com.wangzan101.mika.cap.web.WebSites
-import com.wangzan101.mika.core.action.OutwardPacing
 import com.wangzan101.mika.core.agent.AgentLoop
 import com.wangzan101.mika.core.agent.ModelRouter
 import com.wangzan101.mika.core.agent.TaskState
@@ -21,7 +23,7 @@ import com.wangzan101.mika.core.run.RunInput
 import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.core.tool.HandBack
 import com.wangzan101.mika.settings.FeatureFlags
-import com.wangzan101.mika.takeover.HandoverActivity
+import com.wangzan101.mika.core.tool.HandoverActivity
 import com.wangzan101.mika.takeover.HandoverActivityCounter
 import com.wangzan101.mika.takeover.Takeover
 import com.wangzan101.mika.takeover.TakeoverPort
@@ -39,8 +41,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // Run assembly: the Agent loop and takeover
+/**
+ * 每一步动作前的关卡(主任务和它派的子任务共用):助手断开、被挪走、锁屏周期只在这一步用的是手机时才查。
+ * [surface] 是这一步所在的屏(主任务、子任务各看自己的分发器)。
+ */
+internal fun TaskRun.stepGate(ph: RunPhone, taskGate: TaskGate, surface: () -> String?): suspend ((com.wangzan101.mika.core.agent.TaskState?) -> Unit) -> Unit = { w ->
+    // 记下任务要动屏幕了:之后 Mika 屏上冒出来的 App 才算任务打开的(见 AndroidScreen.openedByUser)
+    phone?.screen?.agentActAt = android.os.SystemClock.uptimeMillis()
+    if (ph.phoneScreen.acquired && surface() != WEB) phone?.screen?.let { phoneRuntime.awaitUserPick(it, taskGate, w) }
+    // 等关卡期间发生过锁屏周期:按旧屏幕准备好的动作作废,执行入口换成说明结果喂回模型
+    if (taskGate.pass({ ph.phoneScreen.acquired && surface() != WEB }, w))
+        throw com.wangzan101.mika.core.safety.gate.ScreenRecoveryRequired()
+}
+
 internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: RunPhone, taskGate: TaskGate, mem: RunMemory, rec: RunRecord, pr: RunPrompt, web: LazyWebPort?, t: RunTools, priorTurns: List<Turn>): AgentLoop {
-    var runStore by a::runStore
+    var runRecords by a::runRecords
     var dispatcher by a::dispatcher
     var mcpEvents by a::mcpEvents
     var liveFeed by a::liveFeed
@@ -64,21 +79,8 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
     val basePrompt = pr.basePrompt
     val personaLabel = pr.personaLabel
     val runSpec = pr.runSpec
-    val runApproval = t.runApproval
     val promptHook = t.promptHook
     val tools = t.tools
-    // The segment the proactive capability gathered from notifications and deemed eligible to carry into a task: only for tasks the user started on the phone (not for scheduled, channel or desktop-submitted ones, nor for condition checks and subtasks);
-    // when the proactive capability is off, do not touch it (not even create the object)
-    val observed = if (provenance.origin == RunOrigin.Ui && !conditionCheck && FeatureFlags.get(service).proactive()) {
-        try {
-            (service.application as MikaApp).proactive.observedForTasks()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            MikaLog.w(TAG, "could not read what was gathered from notifications: ${e.javaClass.simpleName}")
-            null
-        }
-    } else null
 
     //The index of the small application at the beginning (design draft §10.2): All the sources where the user is present are listed, and the Run data source only lists its own one; the conversation to which the small application is bound is followed by its business card.
     //Timing and condition checks are not provided (the loop of the subtask is created separately in RunToolStage, and it is not provided); if it cannot be read out, it is treated as if there is none, and the task is not blocked.
@@ -89,25 +91,16 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         }
     } else null
 
-    //The main model and backup service provider are all from the snapshot taken at the start of the process; changing the settings during operation will only affect the next task.
+    // 主模型的备援来自开局那一份快照；运行中改设置只影响下一次任务。
     val chainModels = m.mainFallbacks
-    val chainProviderIds = m.mainProviderIds
     val agent = AgentLoop(
         model, tools,
         basePrompt,
         promptTransform = { promptHook.transform(it) },
-        // Helper disconnection or being moved away is only checked when this step uses the phone
-        gate = { w ->
-            //Note that the task needs to move the screen: only the App that pops up on Mika's screen will be considered as the task is open (see AndroidScreen.openedByUser)
-            phone?.screen?.agentActAt = android.os.SystemClock.uptimeMillis()
-            if (phoneScreen.acquired && dispatcher?.surface != WEB) phone?.screen?.let { phoneRuntime.awaitUserPick(it, taskGate, w) }
-            // A lock-screen cycle happened while waiting at the gate: actions prepared for the old screen are void, and the execution entry is replaced by feeding the outcome back to the model
-            if (taskGate.pass({ phoneScreen.acquired && dispatcher?.surface != WEB }, w))
-                throw com.wangzan101.mika.core.safety.gate.ScreenRecoveryRequired()
-        }, knowledge = knowledge, screenMaps = memoryRuntime.screenMaps(), sink = sink, trace = trace, installedApps = { apps },
+        gate = stepGate(ph, taskGate) { dispatcher?.surface }, knowledge = knowledge, screenMaps = memoryRuntime.screenMaps(), sink = sink, trace = trace, installedApps = { apps },
         appKinds = com.wangzan101.mika.cap.phone.SystemAppKinds(service),
-        //Facts to use when choosing channels: Which apps are installed, which websites have been logged into Mika, and whether there is a built-in browser
-        channelFacts = {
+        // 选渠道用的事实:装了哪些 App、在 Mika 里登录过哪些网站、有没有内置浏览器(不是主人在说话时不给)
+        channelFacts = if (guest) null else suspend {
             val registry = WebSites.registry(service)
             ChannelFacts(
                 installed = apps.map { it.first }.toSet(),
@@ -117,43 +110,50 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
             )
         },
         maxSteps = env.evalHooks.maxSteps ?: runSpec.stepBudget ?: AgentLoop.UNLIMITED_STEPS,
-        reviewFinalAnswer = false,
         inputTimeoutMs = TaskService.INPUT_TIMEOUT_MS,
-        // Ask / autonomous: when asking, only steps that spend money are asked about first (there is a confirmation gate and request_confirmation); when autonomous, not even payments are asked about.
+        // 询问 / 自主:询问时付款、打电话、卸载清空先问(确认关卡和 request_confirmation);自主时这些也不问。
         // Switching from ask to autonomous mid-run stops asking from the next step; when it started autonomous, switching to ask applies to the next task
-        confirmations = runApproval.gate(),
-        approvals = runApproval,
-        autonomous = runApproval.startedAutonomous,
-        observed = observed,
+        confirmations = t.runApproval.gate(),
+        approvals = t.runApproval,
+        autonomous = t.runApproval.startedAutonomous,
         deskNote = brief,
+        deskWords = withContext(Dispatchers.IO) {
+            val store = com.wangzan101.mika.chat.ConversationStore.shared(service)
+            store.deskParent(conversationId)?.let { parent ->
+                store.turns(parent).filterNot(com.wangzan101.mika.core.agent.NoticeTurn::isNotice).map { it.userText }
+            }.orEmpty()
+        },
         miniapps = miniAppIndex,
         confirmTimeoutMs = TaskService.CONFIRM_TIMEOUT_MS,
         selfPackage = service.packageName,
         flags = speed,
-        // Only applies when lightSteps is on, the light model can call tools, and it is not the same config or model group as the main model
-        modelFallbacks = chainModels, modelChainProviderIds = chainProviderIds,
+        // 只在轻量模型能调工具且与主模型不是同一份配置或同一个模型组时生效
+        modelFallbacks = chainModels,
         router = routedLight?.let { ModelRouter(model, it, fallbacks = lightFallbacks) },
-        intentJudge = if (provenance.origin == RunOrigin.Ui) light ?: model else null,
-        intentDecision = if (provenance.origin == RunOrigin.Ui) decision else null,
+        // 规划任务阶段用轻量模型(阶段只给手机上的 UI 任务),没配用主模型
+        stagePlanner = light,
         // Route selection is an auxiliary judgement: use the light model, or the main model when none is configured
-        routes = if (speed.replay) RouteMatcher(light ?: model, routeStore, knowledge, decision) { detail ->
+        routes = RouteMatcher(light ?: model, routeStore, knowledge, decision) { detail ->
             sink.event(RunEvent.State(System.currentTimeMillis(), "jev_route", detail))
-        } else null,
+        },
         skills = catalog,
         memory = memory,
-        interaction = service.interaction(conversationId, channelPeer, key),
+        interaction = service.interaction(conversationId, askPeer().also { askThread = it?.threadId }, key),
         profileSnapshot = profileSnapshot,
         streamReplies = true,
         stages = chipStages.takeIf { Build.VERSION.SDK_INT >= 36 && provenance.origin == RunOrigin.Ui },
         userScreens = userScreens,
-        // Contacting people or submitting repeatedly within the same site or app: leave a random interval between two consecutive actions
-        outwardPacing = OutwardPacing.human(),
+        // 同一网站、App 里连着联系别人、提交:只在用户选了慢一些的操作节奏的地方隔一段随机的时间,「快」不另等
+        outwardPacing = ph.pace.outwardPacing(),
         personaLabel = personaLabel,
     )
     loop = agent
     liveFeed = agent.events.subscribe(liveEvents)
     mcpExternalId?.let { mcpEvents = (service.application as MikaApp).remoteTasks.attach(it, agent.events) }
-    kit = LearnKit(switches, memory, utterances, tools, agent, catalog, knowledge, model, light, runStore, agent.flags.replay, priorTurns)
+    // 收尾和学习都是主循环之外的一次性调用:带上各自的备援链和重试
+    kit = LearnKit(switches, memory, utterances, tools, agent, catalog, knowledge,
+        RetryingChatModel(listOf(model) + m.mainFallbacks), light?.let { RetryingChatModel(listOf(it) + lightFallbacks) },
+        runRecords, priorTurns)
     return agent
 }
 
@@ -227,11 +227,9 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
             if (tools.surface != WEB) return null
             val message = takeoverMessage(runState._state.value)
             return withContext(Dispatchers.Main) {
-                w.showForTakeover(reason, message, key, WebHandover.taskActions(service, key, this@assembleTakeover.key)) { takeover?.waitKey }
+                w.showForTakeover(reason, message, key, webTakeoverActions(service, key, this@assembleTakeover.key)) { takeover?.waitKey }
             }
         }
-
-        override fun webBusy() = WebHandover.loginOpen
 
         override suspend fun returnWeb(loggedIn: Boolean): HandoverActivity? =
             webStack?.let { w -> withContext(Dispatchers.Main) { w.returnFromTakeover(loggedIn) } }
@@ -263,5 +261,24 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
             runState._takeoverStage.value = it
             service.refreshNotifications(this@assembleTakeover)
         }
+    }
+}
+
+/**
+ * 向机主提问(拨号、重置清空的同意)发到哪:渠道任务问那段对话;定时任务问建计划的那段对话,没有就问机主绑定的渠道
+ * (最近用过的那个);都没有、或是手机上的任务时为 null(在手机上问,定时任务这时问不到人)。
+ */
+internal fun TaskRun.askPeer(): com.wangzan101.mika.core.run.ChannelPeer? = channelPeer ?: if (provenance.origin == RunOrigin.Trigger) {
+    val app = service.application as MikaApp
+    runCatching { app.channels.ownerTargets(com.wangzan101.mika.channel.ChannelActivity.lastActive(app)).firstOrNull() }.getOrNull()
+} else null
+
+/** 网页接管界面的按钮 → 任务服务的动作,带着这次等待的编号和任务编号(多个任务同时跑时只作用于这一个)。 */
+private fun webTakeoverActions(context: Context, waitKey: Int, runKey: String?): (WebHandover.Action) -> Unit = { action ->
+    when (action) {
+        WebHandover.Action.HandBack -> TaskService.handBack(context, waitKey, runKey)
+        WebHandover.Action.FinishedMyself -> TaskService.finishedMyself(context, waitKey, runKey)
+        WebHandover.Action.Cancel -> TaskService.cancel(context, runKey)
+        WebHandover.Action.PutAside -> TaskService.putAside(context, waitKey, runKey)
     }
 }

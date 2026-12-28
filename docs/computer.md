@@ -10,26 +10,28 @@ Prerequisites for the mobile version: install the APK ([Releases](https://github
 
 Both entry points reach the same task service on the phone. **Normally one is enough**; you can use both if you need to connect different clients.
 
-| Your situation | Pick | Read |
-| --- | --- | --- |
-| Your computer agent can run commands and supports Skills | **Skill**: includes its own CLI script, so no separate CLI install and no MCP configuration | [Install the Skill](computer-install.md#skill-install) |
-| You want to submit tasks from a terminal or script | **CLI**: the `mika` command | [Install the CLI](computer-install.md#cli-install), [connection and task commands](cli.md) |
-| You use a client that speaks MCP | **MCP**: Claire acts as an MCP server | [Computer access (MCP)](mcp.md) |
+**通常选一种就够了**；要同时接入不同的客户端时，也可以并用。两种入口不一样：经 MCP，电脑上的 AI 像你一样跟 Mika 说话，和你在手机上用 Mika 是同一段对话、同样的能力；CLI 直接开任务、查状态，适合脚本。
 
-Not sure? If your agent supports Skills, use the Skill; otherwise use MCP.
+| 你的情况 | 选 | 去看 |
+| --- | --- | --- |
+| 用的是支持 MCP 的客户端（Claude Code、claude.ai、ChatGPT 等） | **MCP**：Mika 当 MCP 服务器 | [电脑连接（MCP）](mcp.md) |
+| 电脑上的 Agent 加不了 MCP，但能执行命令、支持 Skill | **Skill**：自带 CLI 脚本，不用另装 CLI | [安装 Skill](computer-install.md#skill安装) |
+| You want to submit tasks from a terminal or script | **CLI**: the `mika` command | [Install the CLI](computer-install.md#cli-install), [connection and task commands](cli.md) |
+
+拿不准时：能加 MCP 就用 MCP，否则用 Skill。
 
 ## Step 2: pick a connection (USB or Wi-Fi / VPN)
 
-These two connection methods can be used for both entrances. In the phone's Settings › Advanced › Connect to Computer, "CLI/Skill" and "MCP" share the same connection method selection.
+两种入口都能用这两种连法。最省事的是在手机 设置 › 让 AI 用 Mika › 接一个新的 AI 的「发一段话，让它自己连」里复制连接说明，发给电脑上的 AI，让它自己选、自己连；自己动手时照下面的步骤做。
 
 | | USB (recommended) | Wi-Fi / private VPN |
 | --- | --- | --- |
 | When to use | The mobile phone is connected to the computer with a data cable | Don’t want to plug in the wire, or no one is near the mobile phone (remote use) |
-| How to open | A command on the computer without touching the phone; CLI `connect` will open it for you | Turn on "Network Access" in the phone's Settings › Advanced › Connect to Computer, it is off by default |
+| 怎么打开 | 电脑上一条命令，不用碰手机；CLI 的 `connect` 会替你打开 | 在手机 设置 › 让 AI 用 Mika › 其他连接方式 里打开「经 Wi-Fi 连接」，默认关着 |
 | The computer must have | adb (Android platform-tools), the mobile phone will be displayed as `device` in `adb devices` | Be in the same Wi-Fi or the same private VPN network as the mobile phone |
 | Where to monitor | Only on the mobile phone, not connected to Wi-Fi | Only accept addresses of LAN and private VPN networks, public network and mobile data are not accepted |
 
-Each connection has its own switch and token, and both can be on at once. The connection is plain HTTP, so use it only on networks you trust, and don't share the token. Payments and anything that needs your consent can only be handled on the phone; tasks from the computer never approve them for you.
+两种连法各有自己的开关和令牌，可以都开。电脑或网页版 AI 不在同一网络时，在 让 AI 用 Mika 页顶部的卡片上打开远程连接（Tailscale 或自建网关），见[电脑连接（MCP）](mcp.md#远程连接)。连接是明文 HTTP，只在自己信任的网络里用；令牌别发给别人。付款、需要你同意的操作只能在手机上处理，电脑交来的任务不会替你点。
 
 ## Step 3: follow the guide
 
@@ -44,7 +46,7 @@ When you don’t want to type commands, connect your phone and run `mika ui`, an
 
 To get alerts while working in another window, open the phone connection details at the bottom left, turn on **Desktop notifications** and allow notifications in your browser. The desk alerts you when a task needs an answer or a phone takeover, finishes or fails. Click a notification to open the exact turn. Existing states and ordinary progress updates stay quiet.
 
-After turning on "Allow computer to view history" in "Settings → Advanced → Connect to Computer → Advanced Settings" on your phone, conversations saved on your phone will also be listed on the left, including conversations initiated directly on your phone. Use "Load more conversations" and "Load earlier rounds" to continue scrolling. Tasks initiated by the mobile phone can be viewed here, and continued or handled on the mobile phone. This switch is turned off by default. The authorization scope includes all conversations, running records, and recorded Trace text. The USB and private network connections are shared.
+左侧还会列出手机保存的对话，包括直接在手机上发起的对话。用「加载更多对话」和「加载更早的轮次」继续翻阅。手机发起的任务可在这里查看，在手机上继续或处理追问。不用在手机上另开，连上的电脑都能只读地查看所有对话、运行记录和已录制的 Trace 正文，各种连接方式都一样。
 
 The sidebar groups the latest 50 remote tasks by conversation. Read each turn in the center and use the composer to continue after a turn ends. Select **View process** to expand the phone’s report and the updates observed in this tab above that turn’s reply. Select **Hide process** to collapse it. The composer keeps your current draft. Select **New chat** to start a separate conversation.
 

@@ -18,7 +18,7 @@ import kotlinx.serialization.json.intOrNull
 class NewerStoreVersion(val found: Int, val known: Int) : IOException("store written by a newer version: $found > $known")
 
 /**
- * The shared read path for the four encrypted proactive stores (topics, contacts, notification text, summarization at each level): it tells "the file is genuinely corrupt" apart from "it cannot be read right now".
+ * 主动能力四份存盘(话题、联系人、通知原文、各级归纳;只有通知原文还加密,别的明文,见 PlainData)共用的读法:分清「文件确实坏了」和「这会儿读不了」。
  *
  * Only cases with evidence count as corrupt: failed authentication (the ciphertext was modified, or the key changed and it can never be decrypted again), or too short to be a ciphertext.
  * Any other error counts as "cannot be read right now": it is thrown as usual and the file is left untouched:

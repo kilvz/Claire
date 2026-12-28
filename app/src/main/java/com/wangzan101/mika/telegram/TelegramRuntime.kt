@@ -1,62 +1,36 @@
 package com.wangzan101.mika.telegram
 
 import android.content.Context
-import android.content.Intent
-import android.util.Log
-import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
-import com.wangzan101.mika.channel.ChannelNetworkWatch
-import com.wangzan101.mika.channel.ChannelRuntime
-import com.wangzan101.mika.channel.channelTaskGateway
-import com.wangzan101.mika.channel.startChannelService
+import com.wangzan101.mika.channel.ChannelLinkRuntime
 import com.wangzan101.mika.core.cap.telegram.TelegramAccount
 import com.wangzan101.mika.core.cap.telegram.TelegramApi
 import com.wangzan101.mika.core.cap.telegram.TelegramApiException
 import com.wangzan101.mika.core.cap.telegram.TelegramBotInfo
-import com.wangzan101.mika.core.cap.telegram.isRevokedToken
+import com.wangzan101.mika.core.run.ChannelPairing
 import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.run.ChannelPeer
-import com.wangzan101.mika.core.run.Delivery
-import com.wangzan101.mika.core.run.MemoryOwnerIdentity
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.i18n.tr
-import com.wangzan101.mika.settings.FeatureFlags
+import com.wangzan101.mika.cap.sandbox.Attachments
 import com.wangzan101.mika.task.TaskService
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
-import kotlin.math.min
-
-sealed interface TelegramConnectionState {
-    data object Off : TelegramConnectionState
-    data object NeedsBinding : TelegramConnectionState
-    data object Connecting : TelegramConnectionState
-    data object Connected : TelegramConnectionState
-    data class Failed(val message: String) : TelegramConnectionState
-}
 
 /**
  * Single-account, private-DM Telegram bot runtime. Foreground keep-alive runs in [TelegramService];
  * task scheduling and execution run through [TaskService].
  */
 class TelegramRuntime(
-    private val context: Context,
+    context: Context,
     val store: TelegramStore,
     client: OkHttpClient? = null,
-) : ChannelRuntime {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+) : ChannelLinkRuntime(context) {
     private val http = client ?: NetProxy.shared.client(
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
@@ -64,94 +38,51 @@ class TelegramRuntime(
             .readTimeout(45, TimeUnit.SECONDS),
     )
     private val api = TelegramApi(http)
-    private val owners = MemoryOwnerIdentity()
-    private val app get() = context.applicationContext as MikaApp
-    private val gateway = channelTaskGateway(context, owners) { channel }
 
     override val channel = TelegramChannel(
         store,
         api,
-        activeAsk = { threadId -> app.taskState.run(threadId)?.activeAsk },
-        imageFiles = androidTelegramImages(context, api),
+        activeAsk = ::activeAsk,
+        imageFiles = androidTelegramImages(context, api) { Attachments.MAX_BYTES },
         imageFailureText = { tr(R.string.telegram_image_receive_failed) },
-        reportImageFailure = ::reportImageFailure,
+        reportImageFailure = ::reportNotice,
     )
-
-    private suspend fun reportImageFailure(peer: ChannelPeer, notice: Delivery.Notice) {
-        app.outbox.deliver(channel, peer, notice)
-    }
-
-    private var registration: AutoCloseable? = null
-    private var monitor: Job? = null
-    private val network = ChannelNetworkWatch(context) { restartMonitor() }
-    private val _state = MutableStateFlow<TelegramConnectionState>(
-        if (store.account() == null) TelegramConnectionState.NeedsBinding else TelegramConnectionState.Off,
-    )
-    val state: StateFlow<TelegramConnectionState> = _state.asStateFlow()
-    val allowUnlock: StateFlow<Boolean> = store.allowUnlock
 
     override val service = TelegramService::class.java
     override val remoteUnlock = true
-    override val titleRes = com.wangzan101.mika.R.string.telegram_title
+    override val titleRes = R.string.telegram_title
     override fun canUnlock(peer: ChannelPeer) = store.canUnlock(peer)
+    override val groups get() = store.groups
     fun acknowledge(messageId: String) = store.acknowledge(messageId)
 
-    @Synchronized override fun sync(): Boolean {
-        if (FeatureFlags.get(context).quitRequested()) return false
-        val account = store.account()
-        if (!store.enabled() || account == null) {
-            _state.value = TelegramConnectionState.NeedsBinding.takeIf { account == null } ?: TelegramConnectionState.Off
-            return false
-        }
-        if (registration == null) {
-            owners.bind(ChannelPeer(TelegramChannel.ID, account.ownerUserId.toString(), ""))
-            registration = gateway.start(channel)
-        }
-        network.start()
-        if (monitor?.isActive != true) {
-            _state.value = TelegramConnectionState.Connecting
-            monitor = scope.launch { monitorLoop() }
-        }
-        return true
+    override val tag = TAG
+    override fun isBound() = store.account() != null
+    override fun isEnabled() = store.enabled() && store.account() != null
+    override fun saveEnabled(enabled: Boolean) = store.setEnabled(enabled)
+    override fun ownerPeer() = store.account()?.let { ChannelPeer(TelegramChannel.ID, it.ownerUserId.toString(), "") }
+    override fun clearBinding() = store.clear()
+    override fun ownerDeliveryPeer() = store.account()?.let(store::messagePeer)
+
+    @Volatile private var verifiedConnection = false
+
+    override fun onMonitorStart() {
+        verifiedConnection = false
     }
 
-    @Synchronized override fun stop() {
-        network.stop()
-        monitor?.cancel()
-        monitor = null
-        registration?.close()
-        registration = null
-        //When the token expires, it has been changed to "requires rebinding"; the service is then destroyed and transferred here, do not cover it back to "closed"
-        _state.value = if (store.account() == null || _state.value == TelegramConnectionState.NeedsBinding)
-            TelegramConnectionState.NeedsBinding else TelegramConnectionState.Off
-    }
-
-    @Synchronized override fun ensureRunning() {
-        //The status when it is not opened is determined by stop()/sync(). It will not be changed here: the "requires rebinding" after the token expires will not be overwritten by startup recovery.
-        if (FeatureFlags.get(context).quitRequested() || store.account() == null || !store.enabled()) return
-        if (monitor?.isActive == true && registration != null) return
-        context.startChannelService(service) {
-            _state.value = TelegramConnectionState.Failed(it.message ?: it::class.simpleName.orEmpty())
+    override suspend fun runSession(connected: () -> Unit) {
+        val timeout = if (verifiedConnection) TelegramApi.DEFAULT_POLL_TIMEOUT_SEC else 0
+        if (channel.pollOnce(timeout) != null) {
+            verifiedConnection = true
+            connected()
         }
     }
 
-    override fun setEnabled(enabled: Boolean) {
-        store.setEnabled(enabled)
-        if (!enabled) {
-            stop()
-            context.stopService(Intent(context, TelegramService::class.java))
-        } else {
-            ensureRunning()
+    override suspend fun onSessionFailure(e: Exception) {
+        verifiedConnection = false
+        if (e is TelegramApiException && e.code == 409) {
+            val token = store.account()?.botToken
+            if (token != null) runCatching { api.deleteWebhook(token) }
         }
-    }
-
-    fun setUnlockAllowed(allowed: Boolean) = store.setUnlockAllowed(allowed)
-
-    fun unbind() {
-        stop()
-        store.clear()
-        context.stopService(Intent(context, TelegramService::class.java))
-        _state.value = TelegramConnectionState.NeedsBinding
     }
 
     suspend fun verifyBotToken(rawToken: String): TelegramBotInfo = withContext(Dispatchers.IO) {
@@ -162,12 +93,7 @@ class TelegramRuntime(
         info
     }
 
-    fun generatePairCode(): String {
-        val bytes = ByteArray(9)
-        SecureRandom().nextBytes(bytes)
-        val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-        return bytes.joinToString("") { b -> alphabet[(b.toInt() and 0xFF) % alphabet.length].toString() }
-    }
+    fun generatePairCode(): String = ChannelPairing.generate(ChannelPairing.TELEGRAM_CODE_LENGTH)
 
     suspend fun awaitPairing(
         rawToken: String,
@@ -185,7 +111,7 @@ class TelegramRuntime(
                 if (msg.chat.type != "private") continue
                 val sender = msg.from ?: continue
                 if (sender.isBot) continue
-                val payload = TelegramApi.extractStartPayload(msg.userText()) ?: continue
+                val payload = ChannelPairing.startPayload(msg.userText()) ?: continue
                 if (payload != pairCode) continue
 
                 val account = TelegramAccount(
@@ -202,6 +128,7 @@ class TelegramRuntime(
                 store.saveAccount(account, initialOffset = offset)
                 store.setEnabled(true)
                 runCatching { api.sendMessage(token, msg.chat.id, welcomeMessage) }
+                    .onFailure { MikaLog.w(TAG, "pairing confirmation not sent", it) }
                 ensureRunning()
                 return@withContext account
             }
@@ -212,45 +139,6 @@ class TelegramRuntime(
     suspend fun sendTestMessage(text: String) = withContext(Dispatchers.IO) {
         val account = checkNotNull(store.account()) { "Telegram not paired" }
         api.sendMessage(account.botToken, account.ownerChatId, text)
-    }
-
-    @Synchronized private fun restartMonitor() {
-        val account = store.account()
-        if (!store.enabled() || account == null || monitor?.isActive != true) return
-        monitor?.cancel()
-        _state.value = TelegramConnectionState.Connecting
-        monitor = scope.launch { monitorLoop() }
-    }
-
-    private suspend fun monitorLoop() {
-        var backoffMs = 1_000L
-        while (currentCoroutineContext().isActive && store.enabled()) {
-            try {
-                if (channel.pollOnce() != null) {
-                    _state.value = TelegramConnectionState.Connected
-                    backoffMs = 1_000L
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (e.isRevokedToken()) {
-                    //The token was revoked or invalidated: retrying will not help. Just like WeChat, turn off reception, change it to "requires rebinding", and stop the keep-alive service.
-                    Log.w(TAG, "Telegram bot token rejected: ${e.message}")
-                    store.setEnabled(false)
-                    _state.value = TelegramConnectionState.NeedsBinding
-                    context.stopService(Intent(context, service))
-                    return
-                }
-                if (e is TelegramApiException && e.code == 409) {
-                    val token = store.account()?.botToken
-                    if (token != null) runCatching { api.deleteWebhook(token) }
-                }
-                Log.w(TAG, "Telegram poll failed", e)
-                _state.value = TelegramConnectionState.Failed(e.message ?: e::class.simpleName.orEmpty())
-                delay(backoffMs)
-                backoffMs = min(backoffMs * 2, 60_000L)
-            }
-        }
     }
 
     companion object {

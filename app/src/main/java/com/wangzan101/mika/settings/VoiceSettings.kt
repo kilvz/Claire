@@ -3,6 +3,7 @@ package com.wangzan101.mika.settings
 import android.content.Context
 import android.content.SharedPreferences
 import com.wangzan101.mika.core.model.TtsCapabilities
+import com.wangzan101.mika.voice.model.TtsProtocol
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,26 +13,19 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** Interface shape of a speech service. Stored by name: entries may only be appended, never renamed or removed. */
-enum class TtsProtocol(val wire: String) {
+/**
+ * 旧朗读选择落盘时协议用的名字。旧选择只有过这两种接口;类型已并进目录的 [TtsProtocol],这里只管按旧名字读写,文件格式不变。
+ */
+private val LEGACY_TTS_WIRE = mapOf(
     /** OpenAI Speech:POST /audio/speech。 */
-    OpenAiSpeech("openai-speech"),
-
+    TtsProtocol.OpenAiSpeech to "openai-speech",
     /** Gemini TTS:generateContent + responseModalities AUDIO。 */
-    GeminiTts("gemini-tts"),
-
-    /** Built-in Android system speech synthesis; used only for catalog capability hints, and the legacy choice never settles on it. */
-    AndroidSystem("android-system");
-
-    companion object {
-        fun of(wire: String?): TtsProtocol? = entries.firstOrNull { it.wire == wire }
-    }
-}
+    TtsProtocol.GeminiTts to "gemini-tts",
+)
 
 internal fun normalizeVoiceSpeed(value: Float): Float =
     if (value.isFinite()) value.coerceIn(0.25f, 4f) else 1f
@@ -43,34 +37,22 @@ data class VoiceChoice(
     val protocol: TtsProtocol,
     val voice: String = "",
     val speed: Float = 1.0f,
-    val streaming: Boolean = false,
 )
 
 /**
  * Voice settings. Reading aloud is allowed by default (synthesis only happens when the user taps a button), but there is no automatic reading and no speak tool:
- * [enabled] is the master switch; with [autoRead] on, finished answers are read aloud automatically; with [speakTool] on, the model may speak a sentence on its own;
- * [maxCharsPerSpeak] is the character limit for a single reading, preventing a whole long text from being read out by mistake and burning money.
+ * [enabled] 是总开关；[autoRead] 打开后完成的回答自动读；[speakTool] 打开后模型可以主动说一句。
+ * 朗读不限字数（按句子分段读完），能流式的模型自动流式；生成的音频用户叫存就存，不另设开关。
  */
 data class VoiceSettingsState(
     val enabled: Boolean = true,
     val choice: VoiceChoice? = null,
-    /** Voice/speed/streaming usage preferences after migration; the model choice lives in the catalog, so only usage preferences remain here. */
+    /** 迁移后的音色/语速使用偏好;模型选择在目录里,这里只留使用偏好。 */
     val voice: String = "",
     val speed: Float = 1.0f,
-    val streaming: Boolean = false,
     val autoRead: Boolean = false,
     val speakTool: Boolean = false,
-    /** Allow saving generated audio into the phone's music library; off by default. */
-    val saveEnabled: Boolean = false,
-    /** Whether to ask the user before every save; asks by default. */
-    val askBeforeSave: Boolean = true,
-    val maxCharsPerSpeak: Int = DEFAULT_MAX_CHARS,
-) {
-    companion object {
-        const val DEFAULT_MAX_CHARS = 2000
-        const val MAX_CHARS_LIMIT = 20_000
-    }
-}
+)
 
 class VoiceSettings(private val prefs: SharedPreferences) {
     interface Owner {
@@ -98,15 +80,11 @@ class VoiceSettings(private val prefs: SharedPreferences) {
     fun setEnabled(on: Boolean) = update { copy(enabled = on) }
 
     fun setChoice(choice: VoiceChoice?) = update {
-        val normalized = choice?.copy(
-            speed = normalizeVoiceSpeed(choice.speed),
-            streaming = choice.streaming && choice.protocol == TtsProtocol.OpenAiSpeech,
-        )
+        val normalized = choice?.copy(speed = normalizeVoiceSpeed(choice.speed))
         copy(
             choice = normalized,
             voice = normalized?.voice.orEmpty(),
             speed = normalized?.speed ?: 1f,
-            streaming = normalized?.streaming ?: false,
         )
     }
 
@@ -117,19 +95,9 @@ class VoiceSettings(private val prefs: SharedPreferences) {
         copy(speed = normalized, choice = choice?.copy(speed = normalized))
     }
 
-    fun setStreaming(on: Boolean) = update {
-        copy(streaming = on, choice = choice?.copy(streaming = on && choice.protocol == TtsProtocol.OpenAiSpeech))
-    }
-
     fun setAutoRead(on: Boolean) = update { copy(autoRead = on) }
 
     fun setSpeakTool(on: Boolean) = update { copy(speakTool = on) }
-
-    fun setSaveEnabled(on: Boolean) = update { copy(saveEnabled = on) }
-
-    fun setAskBeforeSave(on: Boolean) = update { copy(askBeforeSave = on) }
-
-    fun setMaxChars(n: Int) = update { copy(maxCharsPerSpeak = n.coerceIn(1, VoiceSettingsState.MAX_CHARS_LIMIT)) }
 
     /** Capabilities for the current protocol. Voices are unrestricted (validated by the provider); OpenAI supports several containers, while Gemini is normalized back to WAV here. */
     fun capabilities(): TtsCapabilities? {
@@ -137,24 +105,14 @@ class VoiceSettings(private val prefs: SharedPreferences) {
         return capabilities(choice.protocol)
     }
 
-    /** After migration, capabilities follow the catalog model's protocol; the character limit still comes from the usage preference here. */
-    fun capabilities(protocol: TtsProtocol): TtsCapabilities = when (protocol) {
-        TtsProtocol.OpenAiSpeech -> TtsCapabilities(
-            voices = null,
-            maxChars = _state.value.maxCharsPerSpeak,
-            formats = setOf("wav", "mp3", "opus", "aac", "flac", "pcm"),
-        )
-        TtsProtocol.GeminiTts -> TtsCapabilities(
-            voices = null,
-            maxChars = _state.value.maxCharsPerSpeak,
-            formats = setOf("wav"),
-        )
-        TtsProtocol.AndroidSystem -> TtsCapabilities(
-            voices = null,
-            maxChars = _state.value.maxCharsPerSpeak,
-            formats = setOf("wav"),
-        )
-    }
+    /**
+     * 按目录模型的协议给能力;单次请求的字数用默认上限(朗读按句子分段,每段都在上限以内)。
+     * OpenAI Speech 支持多种容器;其余协议(Gemini、系统朗读、各家自己的接口)都只出 WAV/PCM。
+     */
+    fun capabilities(protocol: TtsProtocol): TtsCapabilities = TtsCapabilities(
+        voices = null,
+        formats = if (protocol == TtsProtocol.OpenAiSpeech) setOf("wav", "mp3", "opus", "aac", "flac", "pcm") else setOf("wav"),
+    )
 
     private fun update(block: VoiceSettingsState.() -> VoiceSettingsState) {
         val next = _state.value.block()
@@ -171,16 +129,12 @@ class VoiceSettings(private val prefs: SharedPreferences) {
         put("enabled", state.enabled)
         put("autoRead", state.autoRead)
         put("speakTool", state.speakTool)
-        put("saveEnabled", state.saveEnabled)
-        put("askBeforeSave", state.askBeforeSave)
-        put("maxCharsPerSpeak", state.maxCharsPerSpeak)
         put("voice", state.voice)
         put("speed", state.speed)
-        put("streaming", state.streaming)
         state.choice?.let { c ->
             put("providerId", c.providerId)
             put("model", c.model)
-            put("protocol", c.protocol.wire)
+            LEGACY_TTS_WIRE[c.protocol]?.let { put("protocol", it) }
         }
     }
 
@@ -188,10 +142,10 @@ class VoiceSettings(private val prefs: SharedPreferences) {
         fun bool(key: String, fallback: Boolean) = (obj[key] as? JsonPrimitive)?.booleanOrNull ?: fallback
         val providerId = (obj["providerId"] as? JsonPrimitive)?.contentOrNull
         val model = (obj["model"] as? JsonPrimitive)?.contentOrNull
-        val protocol = TtsProtocol.of((obj["protocol"] as? JsonPrimitive)?.contentOrNull)
+        val wire = (obj["protocol"] as? JsonPrimitive)?.contentOrNull
+        val protocol = LEGACY_TTS_WIRE.entries.firstOrNull { it.value == wire }?.key
         val voice = (obj["voice"] as? JsonPrimitive)?.contentOrNull.orEmpty()
         val speed = normalizeVoiceSpeed((obj["speed"] as? JsonPrimitive)?.contentOrNull?.toFloatOrNull() ?: 1f)
-        val streaming = bool("streaming", false)
         val choice = if (providerId.isNullOrBlank() || model.isNullOrBlank() || protocol == null) null
         else VoiceChoice(
             providerId = providerId,
@@ -199,20 +153,14 @@ class VoiceSettings(private val prefs: SharedPreferences) {
             protocol = protocol,
             voice = voice,
             speed = speed,
-            streaming = protocol == TtsProtocol.OpenAiSpeech && streaming,
         )
         return VoiceSettingsState(
             enabled = bool("enabled", true),
             choice = choice,
             voice = voice,
             speed = speed,
-            streaming = streaming,
             autoRead = bool("autoRead", false),
             speakTool = bool("speakTool", false),
-            saveEnabled = bool("saveEnabled", false),
-            askBeforeSave = bool("askBeforeSave", true),
-            maxCharsPerSpeak = ((obj["maxCharsPerSpeak"] as? JsonPrimitive)?.intOrNull ?: VoiceSettingsState.DEFAULT_MAX_CHARS)
-                .coerceIn(1, VoiceSettingsState.MAX_CHARS_LIMIT),
         )
     }
 

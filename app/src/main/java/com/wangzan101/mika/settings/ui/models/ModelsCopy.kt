@@ -3,6 +3,7 @@ package com.wangzan101.mika.settings.ui.models
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.model.oauth.AccountSignInException
 import com.wangzan101.mika.core.model.oauth.AccountSignInFailure
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.trPlural
 import androidx.compose.foundation.layout.size
@@ -30,8 +31,6 @@ import com.wangzan101.mika.chat.ui.Exchange
 /** Text for the model pages (roles, picker, provider details, all models) as pure functions, for easy testing. The wording of the three roles lives only here in the whole app. */
 object ModelsCopy {
     val TITLE: String get() = tr(R.string.settings_model)
-    val LEAD: String get() = tr(R.string.models_lead)
-    val ROLES: String get() = tr(R.string.models_roles)
     val PROVIDERS: String get() = tr(R.string.models_providers)
     val ADD_PROVIDER: String get() = tr(R.string.models_add_provider)
     val KEY_NOTE: String get() = tr(R.string.models_key_note)
@@ -56,14 +55,8 @@ object ModelsCopy {
     val STATUS: String get() = tr(R.string.models_status)
     val CONNECTED: String get() = tr(R.string.phone_connected)
     val LIST_FAILED: String get() = tr(R.string.models_list_failed)
-    val KIND: String get() = tr(R.string.model_kind)
     val BASE_URL: String get() = tr(R.string.models_url)
-    const val API_KEY = "API Key"
-    val KEY_SAVED: String get() = tr(R.string.models_key_saved)
-    val KEY_NONE: String get() = tr(R.string.models_key_none)
-    val CHANGE: String get() = tr(R.string.models_change)
     val CHANGE_KEY: String get() = tr(R.string.models_change_key)
-    val NEW_KEY_HINT: String get() = tr(R.string.models_new_key_hint)
     val SAVE: String get() = tr(R.string.save)
     val MODELS: String get() = tr(R.string.models_models)
     val MODELS_NOTE: String get() = tr(R.string.models_models_note)
@@ -145,7 +138,6 @@ object ModelsCopy {
     val CHATGPT_CONTINUE: String get() = tr(R.string.chatgpt_continue)
     val CHATGPT_WAITING: String get() = tr(R.string.chatgpt_waiting)
     val CHATGPT_WELCOME_TITLE: String get() = tr(R.string.chatgpt_welcome_title)
-    val CHATGPT_WELCOME_BODY: String get() = tr(R.string.chatgpt_welcome_body)
     val CHATGPT_GOT_IT: String get() = tr(R.string.chatgpt_got_it)
     val CHATGPT_ACCOUNT: String get() = tr(R.string.chatgpt_account)
     val CHATGPT_SIGNED_IN: String get() = tr(R.string.chatgpt_signed_in)
@@ -153,7 +145,6 @@ object ModelsCopy {
     val CHATGPT_SIGN_OUT: String get() = tr(R.string.chatgpt_sign_out)
     val CHATGPT_MANAGE_USAGE: String get() = tr(R.string.chatgpt_manage_usage)
     val CHATGPT_PLAN_NOTE: String get() = tr(R.string.chatgpt_plan_note)
-    val CHATGPT_SIGNED_OUT_NOTE: String get() = tr(R.string.chatgpt_signed_out_note)
     val CHATGPT_REVOKE_UNCONFIRMED: String get() = tr(R.string.chatgpt_revoke_unconfirmed)
 
     /**
@@ -198,8 +189,6 @@ object ModelsCopy {
 
     // ---------- Sign in with an account (xAI, OpenRouter; ChatGPT is above) ----------
 
-    val SIGN_IN_GROUP: String get() = tr(R.string.signin_group)
-    val KEY_GROUP: String get() = tr(R.string.signin_key_group)
     val SIGN_IN_RUNNING: String get() = tr(R.string.signin_running)
     val SIGN_IN_USE_KEY: String get() = tr(R.string.signin_use_key)
     val SIGN_IN_BUSY: String get() = tr(R.string.signin_busy)
@@ -215,7 +204,7 @@ object ModelsCopy {
         if (p.name == "Cloudflare Workers AI" && p.baseUrl.contains("/accounts/")) {
             val acc = p.baseUrl.substringAfter("/accounts/").substringBefore("/").trim()
             if (acc.isNotEmpty() && !acc.contains("{")) {
-                val shortId = if (acc.length >= 8) "${acc.take(4)}…${acc.takeLast(4)}" else acc
+                val shortId = if (acc.length >= 8) "${acc.takeWhole(4)}…${acc.takeLast(4)}" else acc
                 return tr(R.string.provider_name_with_note, base, shortId)
             }
         }
@@ -226,6 +215,7 @@ object ModelsCopy {
     val XAI_CODE_COPY_REOPEN: String get() = tr(R.string.signin_xai_code_copy_reopen)
     val XAI_CODE_WAITING: String get() = tr(R.string.signin_xai_code_waiting)
     val XAI_403_NOTE: String get() = tr(R.string.signin_xai_403_note)
+    val XAI_403_LINK: String get() = tr(R.string.signin_xai_403_link)
     val SET_MAIN: String get() = tr(R.string.signin_set_main)
     val SET_MAIN_NOTE: String get() = tr(R.string.signin_set_main_note)
     val SIGN_OUT_NOTE: String get() = tr(R.string.signin_sign_out_note)
@@ -341,8 +331,7 @@ object ModelsCopy {
         ModelRole.Light -> tr(R.string.role_light_hint)
     }
 
-    /** The fourth role, "speech to text", is not in [ModelRole] (it is not a chat model); its card name, icon and two right-hand lines live here. */
-    val SPEECH_LABEL: String get() = "${tr(R.string.role_speech)} · ${tr(R.string.role_speech_what)}"
+    /** 第四个用途「语音转文字」不在 [ModelRole] 里(它不是对话模型),卡片的图标、右边两行在这里。 */
     val SPEECH_ICON: ImageVector get() = MikaIcons.Mic
 
     fun speechLine(ui: ModelSetupUi): RoleLine {
@@ -378,16 +367,14 @@ object ModelsCopy {
         return RoleLine(UNSET, tr(R.string.role_voice_what), unset = true)
     }
 
-    /** Entry label and icon for the image model. */
-    val IMAGE_LABEL: String get() = "${tr(R.string.role_image)} · ${tr(R.string.role_image_what)}"
+    /** 图片模型入口的图标。 */
     val IMAGE_ICON: ImageVector get() = MikaIcons.Photo
 
-    fun imageLine(ui: ModelSetupUi): RoleLine = RoleLine(tr(R.string.role_image), tr(R.string.role_image_what), unset = true)
+    /** 图片、视频模型一行右边的值:用的模型名;没选「未设置」。 */
+    fun mediaModelValue(model: String?): String = if (model.isNullOrBlank()) UNSET else model
 
     /** "Video model": generates short videos and, likewise, is not in [ModelRole]. */
     val VIDEO_ICON: ImageVector get() = MikaIcons.Camera
-
-    fun videoLine(): RoleLine = RoleLine(tr(R.string.role_video), tr(R.string.role_video_what), unset = true)
 
     fun roleIcon(role: ModelRole): ImageVector = when (role) {
         ModelRole.Main -> MikaIcons.Spark
@@ -424,10 +411,16 @@ object ModelsCopy {
     fun deleteTitle(name: String) = tr(R.string.models_delete_title, name)
 
     /** Before deleting, spell out which roles and which voice models are affected. */
-    fun deleteBody(roles: List<ModelRole>, voiceModels: List<VoiceModelRef> = emptyList()) =
-        tr(R.string.models_delete_body) +
-            if (roles.isEmpty()) tr(R.string.models_delete_unused) else tr(R.string.models_delete_used, roleNames(roles)) +
-            if (voiceModels.isEmpty()) "" else tr(R.string.models_delete_voice, voiceModelNames(voiceModels))
+    fun deleteBody(roles: List<ModelRole>, voiceModels: List<VoiceModelRef> = emptyList(), usedForThink: Boolean = false) = buildString {
+        append(tr(R.string.models_delete_body))
+        if (roles.isEmpty() && !usedForThink && voiceModels.isEmpty()) append(tr(R.string.models_delete_unused))
+        if (roles.isNotEmpty()) append(tr(R.string.models_delete_used, roleNames(roles)))
+        if (usedForThink) {
+            val path = listOf(tr(R.string.voice_hub_call_mode), tr(R.string.call_mode_think), tr(R.string.call_think_source_own))
+            append("\n").append(tr(R.string.models_used_by, path.joinToString(" › ")))
+        }
+        if (voiceModels.isNotEmpty()) append("\n").append(tr(R.string.models_delete_voice, voiceModelNames(voiceModels)))
+    }
 
     private fun voiceModelNames(refs: List<VoiceModelRef>) =
         refs.map { it.modelId }.distinct().joinToString(tr(R.string.list_sep))
@@ -462,7 +455,11 @@ object ModelsCopy {
     }
 
     /** Note on a provider row: connected · N models · which roles use it; explains when refreshing failed. */
-    fun providerLine(p: Provider, state: ListState?, roles: List<ModelRole>): String =
-        if (state is ListState.Failed) LIST_FAILED
-        else listOfNotNull(CONNECTED, modelCount(p), roles.takeIf { it.isNotEmpty() }?.let { tr(R.string.models_used_by, roleNames(it)) }).joinToString(" · ")
+    fun providerLine(p: Provider, ui: ModelSetupUi): String {
+        if (ui.listing[p.id] is ListState.Failed) return LIST_FAILED
+        val uses = ui.rolesOf(p).mapTo(mutableListOf(), ::roleName)
+        if (ui.usedForThink(p.id)) uses.add(tr(R.string.call_mode_think))
+        val usage = uses.takeIf { it.isNotEmpty() }?.let { tr(R.string.models_used_by, it.joinToString(tr(R.string.list_sep))) }
+        return listOfNotNull(CONNECTED, modelCount(p), usage).joinToString(" · ")
+    }
 }

@@ -1,25 +1,28 @@
 package com.wangzan101.mika.core.cap.telegram
 
-import kotlinx.coroutines.suspendCancellableCoroutine
+import com.wangzan101.mika.core.run.ChannelFailure
+import com.wangzan101.mika.core.run.ChannelHttp
+import com.wangzan101.mika.core.run.ChannelHttpError
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.core.run.ChannelMarkup
+import com.wangzan101.mika.core.run.ChannelText
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
-import okhttp3.Call
-import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
 import java.io.IOException
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 private const val DEFAULT_BASE_URL = "https://api.telegram.org"
+/** 被限流(429)后最多等多久;服务端没说等多久时按这个数。 */
+private const val RATE_LIMIT_MAX_SEC = 15
+private const val RATE_LIMIT_DEFAULT_SEC = 2
 private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 private val OCTET_MEDIA = "application/octet-stream".toMediaType()
 private val TOKEN_REGEX = Regex("""^\d{5,16}:[A-Za-z0-9_-]{20,}$""")
@@ -91,6 +94,8 @@ data class TelegramMessage(
     val caption: String? = null,
     val photo: List<TelegramPhotoSize>? = null,
     val document: TelegramDocument? = null,
+    /** 一次相册(多选图片一起发)的几条消息共用它;单发一条时为 null。Bot API 里是字符串。 */
+    @SerialName("media_group_id") val mediaGroupId: String? = null,
     @SerialName("reply_to_message") val replyToMessage: TelegramMessage? = null,
     //Mika cannot accept the following types. It only checks whether they are available, but does not analyze the content.
     val voice: JsonElement? = null,
@@ -127,7 +132,12 @@ private data class TelegramEnvelope<T>(
     val result: T? = null,
     @SerialName("error_code") val errorCode: Int? = null,
     val description: String? = null,
+    /** 被限流(429)时才带。 */
+    val parameters: TelegramErrorParameters? = null,
 )
+
+@Serializable
+private data class TelegramErrorParameters(@SerialName("retry_after") val retryAfter: Int? = null)
 
 @Serializable
 private data class GetUpdatesRequest(
@@ -159,17 +169,25 @@ private data class SendChatActionRequest(
     val action: String,
 )
 
-class TelegramApiException(val code: Int, message: String) : IOException(message), com.wangzan101.mika.core.run.ChannelRejection
-class TelegramHttpException(val httpCode: Int) : IOException("Telegram HTTP $httpCode")
+/** [retryAfterSec]:被限流(429)时服务端让等多少秒;别的错误、它没说时为 null。 */
+class TelegramApiException(val code: Int, message: String, val retryAfterSec: Int? = null) :
+    IOException(message), com.wangzan101.mika.core.run.ChannelRejection, ChannelHttpError {
+    override val failure get() = when (code) {
+        401, 404 -> ChannelFailure.CredentialRejected
+        429 -> ChannelFailure.RateLimited
+        else -> ChannelFailure.Rejected
+    }
+    override val retryAfterMs get() = telegramRetryDelayMs(retryAfterSec)
+}
 
-/**
- *Bot API rejected this token (401 Revoked, 404 Invalid): Retrying will not work and the user will be required to rebind.。
- *When the error body can be parsed, it is [TelegramApiException]. When it cannot be parsed, it is [TelegramHttpException]. Both are considered.。
- */
-fun Throwable.isRevokedToken(): Boolean = when (this) {
-    is TelegramApiException -> code == 401 || code == 404
-    is TelegramHttpException -> httpCode == 401 || httpCode == 404
-    else -> false
+/** 被限流后等多久:服务端说了按它说的秒数,限在 1 到 [RATE_LIMIT_MAX_SEC] 秒;没说按 [RATE_LIMIT_DEFAULT_SEC] 秒(和 Slack 那边同一个取值)。 */
+internal fun telegramRetryDelayMs(retryAfterSec: Int?): Long =
+    (retryAfterSec ?: RATE_LIMIT_DEFAULT_SEC).coerceIn(1, RATE_LIMIT_MAX_SEC) * 1_000L
+
+/** 错误体解析不了时的 HTTP 状态:不知道服务端收没收,除了 token 被拒都算可重试(这种 429 没有等待时间,不进限流重发)。 */
+class TelegramHttpException(val httpCode: Int) : IOException("Telegram HTTP $httpCode"), ChannelHttpError {
+    override val failure get() =
+        if (httpCode == 401 || httpCode == 404) ChannelFailure.CredentialRejected else ChannelFailure.Retryable
 }
 
 /**
@@ -222,7 +240,7 @@ class TelegramApi(
 
     suspend fun sendMessage(botToken: String, chatId: Long, text: String): Long? {
         var firstMessageId: Long? = null
-        for (chunk in splitTelegramText(text)) {
+        for (chunk in ChannelText.prepare(text, ChannelMarkup.Plain, MAX_MESSAGE_CHARS)) {
             val payload = json.encodeToString(SendMessageRequest.serializer(), SendMessageRequest(chatId, chunk))
             val body = executePostJson(botToken, "sendMessage", payload)
             val env = json.decodeFromString(
@@ -265,13 +283,13 @@ class TelegramApi(
             .addFormDataPart("chat_id", chatId.toString())
             .addFormDataPart("photo", filename, bytes.toRequestBody(OCTET_MEDIA))
         if (!caption.isNullOrBlank()) {
-            multipart.addFormDataPart("caption", caption.take(MAX_CAPTION_CHARS))
+            multipart.addFormDataPart("caption", ChannelText.format(caption, ChannelMarkup.Plain).takeWhole(MAX_CAPTION_CHARS))
         }
         val request = Request.Builder()
             .url("${baseUrl.trimEnd('/')}/bot$botToken/sendPhoto")
             .post(multipart.build())
             .build()
-        val body = executeCall(http.newCall(request))
+        val body = executeCall(request)
         val env = json.decodeFromString(TelegramEnvelope.serializer(TelegramMessage.serializer()), body)
         if (!env.ok) {
             throw TelegramApiException(env.errorCode ?: -1, env.description ?: "Telegram sendPhoto failed")
@@ -296,7 +314,7 @@ class TelegramApi(
             .url("${baseUrl.trimEnd('/')}/file/bot$botToken/$cleanPath")
             .get()
             .build()
-        return executeBytesCall(http.newCall(request), maxBytes)
+        return executeBytesCall(request, maxBytes)
     }
 
     private suspend fun executeGet(botToken: String, path: String): String {
@@ -304,7 +322,7 @@ class TelegramApi(
             .url("${baseUrl.trimEnd('/')}/bot$botToken/$path")
             .get()
             .build()
-        return executeCall(http.newCall(request))
+        return executeCall(request)
     }
 
     private suspend fun executePostJson(botToken: String, method: String, jsonBody: String): String {
@@ -312,7 +330,7 @@ class TelegramApi(
             .url("${baseUrl.trimEnd('/')}/bot$botToken/$method")
             .post(jsonBody.toRequestBody(JSON_MEDIA))
             .build()
-        return executeCall(http.newCall(request))
+        return executeCall(request)
     }
 
     private suspend fun executePostJsonCancellable(botToken: String, method: String, jsonBody: String): String {
@@ -320,80 +338,30 @@ class TelegramApi(
             .url("${baseUrl.trimEnd('/')}/bot$botToken/$method")
             .post(jsonBody.toRequestBody(JSON_MEDIA))
             .build()
-        return executeCall(http.newCall(request))
+        return executeCall(request)
     }
 
-    private suspend fun executeCall(call: Call): String = suspendCancellableCoroutine { cont ->
-        cont.invokeOnCancellation { call.cancel() }
-        call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                if (cont.isActive) cont.resumeWithException(e)
-            }
+    /** 被限流(HTTP 429 且带结构化错误体)时等一次重发,见 [ChannelHttp.retryRateLimited];等多久见 [telegramRetryDelayMs]。 */
+    private suspend fun executeCall(request: Request): String = ChannelHttp.retryRateLimited { executeOnce(request) }
 
-            override fun onResponse(call: Call, response: Response) {
-                response.use { res ->
-                    val raw = res.body?.string().orEmpty()
-                    if (!res.isSuccessful) {
-                        val parsed = runCatching {
-                            json.decodeFromString(
-                                TelegramEnvelope.serializer(kotlinx.serialization.json.JsonElement.serializer()),
-                                raw,
-                            )
-                        }.getOrNull()
-                        val err = if (parsed?.errorCode != null && !parsed.description.isNullOrBlank()) {
-                            TelegramApiException(parsed.errorCode, parsed.description)
-                        } else {
-                            TelegramHttpException(res.code)
-                        }
-                        if (cont.isActive) cont.resumeWithException(err)
-                        return
-                    }
-                    if (cont.isActive) cont.resume(raw)
-                }
+    private suspend fun executeOnce(request: Request): String = ChannelHttp.await(http, request) { res ->
+        val raw = res.body?.string().orEmpty()
+        if (!res.isSuccessful) {
+            val parsed = runCatching {
+                json.decodeFromString(TelegramEnvelope.serializer(JsonElement.serializer()), raw)
+            }.getOrNull()
+            throw if (parsed?.errorCode != null && !parsed.description.isNullOrBlank()) {
+                TelegramApiException(parsed.errorCode, parsed.description, parsed.parameters?.retryAfter)
+            } else {
+                TelegramHttpException(res.code)
             }
-        })
+        }
+        raw
     }
 
-    private suspend fun executeBytesCall(call: Call, maxBytes: Long): ByteArray = suspendCancellableCoroutine { cont ->
-        cont.invokeOnCancellation { call.cancel() }
-        call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                if (cont.isActive) cont.resumeWithException(e)
-            }
-
-            override fun onResponse(call: Call, response: Response) {
-                response.use { res ->
-                    if (!res.isSuccessful) {
-                        if (cont.isActive) cont.resumeWithException(TelegramHttpException(res.code))
-                        return
-                    }
-                    val len = res.body?.contentLength() ?: -1L
-                    if (len > maxBytes) {
-                        if (cont.isActive) cont.resumeWithException(IOException("Telegram file exceeds max size ($len bytes)"))
-                        return
-                    }
-                    val stream = res.body?.byteStream()
-                    if (stream == null) {
-                        if (cont.isActive) cont.resume(ByteArray(0))
-                        return
-                    }
-                    val out = java.io.ByteArrayOutputStream()
-                    val buf = ByteArray(8192)
-                    var total = 0L
-                    while (true) {
-                        val read = stream.read(buf)
-                        if (read < 0) break
-                        total += read
-                        if (total > maxBytes) {
-                            if (cont.isActive) cont.resumeWithException(IOException("Telegram file exceeds max size"))
-                            return
-                        }
-                        out.write(buf, 0, read)
-                    }
-                    if (cont.isActive) cont.resume(out.toByteArray())
-                }
-            }
-        })
+    private suspend fun executeBytesCall(request: Request, maxBytes: Long): ByteArray = ChannelHttp.await(http, request) { res ->
+        if (!res.isSuccessful) throw TelegramHttpException(res.code)
+        res.body?.let { ChannelHttp.readAtMost(it, maxBytes, "Telegram file") } ?: ByteArray(0)
     }
 
     companion object {
@@ -401,6 +369,8 @@ class TelegramApi(
         const val MAX_CAPTION_CHARS = 1024
         const val MAX_DOWNLOAD_BYTES = 20L * 1024 * 1024
         const val DEFAULT_POLL_TIMEOUT_SEC = 30
+        /** Telegram getUpdates 默认和最大分页大小。 */
+        const val MAX_UPDATE_PAGE_SIZE = 100
 
         fun sanitizeToken(raw: String): String {
             val trimmed = raw.trim()
@@ -412,41 +382,5 @@ class TelegramApi(
         }
 
         fun isValidTokenFormat(raw: String): Boolean = TOKEN_REGEX.matches(sanitizeToken(raw))
-
-        /** Extracts the payload from `/start <code>` or `/start@botname <code>`. */
-        fun extractStartPayload(text: String): String? {
-            val trimmed = text.trim()
-            if (!trimmed.startsWith("/start")) return null
-            val parts = trimmed.split(Regex("\\s+"), limit = 2)
-            val cmd = parts[0]
-            if (cmd != "/start" && !cmd.startsWith("/start@")) return null
-            return parts.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
-        }
-
-        /** Splits long replies at newline or whitespace boundaries within Telegram's 4096-char limit. */
-        fun splitTelegramText(text: String, maxLen: Int = MAX_MESSAGE_CHARS): List<String> {
-            if (text.isEmpty()) return emptyList()
-            if (text.length <= maxLen) return listOf(text)
-            val chunks = mutableListOf<String>()
-            var start = 0
-            while (start < text.length) {
-                val end = (start + maxLen).coerceAtMost(text.length)
-                if (end == text.length) {
-                    chunks.add(text.substring(start, end))
-                    break
-                }
-                val slice = text.substring(start, end)
-                val splitAt = slice.lastIndexOf('\n').takeIf { it > maxLen / 2 }
-                    ?: slice.lastIndexOf(' ').takeIf { it > maxLen / 2 }
-                    // Hard cut: don't split a surrogate pair across two messages
-                    ?: if (text[start + maxLen - 1].isHighSurrogate() && maxLen > 1) maxLen - 1 else maxLen
-                chunks.add(text.substring(start, start + splitAt).trimEnd())
-                start += splitAt
-                while (start < text.length && (text[start] == '\n' || text[start] == ' ')) {
-                    start++
-                }
-            }
-            return chunks.filter { it.isNotEmpty() }
-        }
     }
 }

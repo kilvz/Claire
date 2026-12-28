@@ -45,7 +45,7 @@ internal fun LazyListScope.deskNeedRows(
  * without jumping to another page. When the task's state cannot be read for the moment, only "Stop this task" is offered.
  */
 @Composable
-private fun DeskNeedCard(view: DeskTaskView, key: String, onAnswer: (String) -> Unit, onCancel: () -> Unit, vm: ChatViewModel) {
+internal fun DeskNeedCard(view: DeskTaskView, key: String, onAnswer: (String) -> Unit, onCancel: () -> Unit, vm: ChatViewModel) {
     val need = view.need ?: return
     if (need.action != null) {
         val idle = remember { MutableStateFlow<TaskState>(TaskState.Idle) }

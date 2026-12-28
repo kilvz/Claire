@@ -42,6 +42,10 @@ internal object RateLimitGovernor {
         }
     }
 
+    /** 这个 key 的冷却还剩多少毫秒；不在冷却为 0。 */
+    fun remainingMs(providerKey: String): Long =
+        states[providerKey]?.let { (it.cooldownUntilMs - nowMs()).coerceAtLeast(0) } ?: 0L
+
     /** Hit a 429: record the absolute cooldown deadline and return this round's wait (ms). With a Retry-After, follow it (capped at [RETRY_AFTER_CAP], and the backoff chain resets to zero); without one, back off exponentially by consecutive 429 count. */
     fun reportRateLimited(providerKey: String, retryAfterMs: Long?): Long {
         val s = states.computeIfAbsent(providerKey) { State() }

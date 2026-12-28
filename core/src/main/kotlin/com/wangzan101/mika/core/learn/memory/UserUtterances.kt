@@ -3,14 +3,14 @@ package com.wangzan101.mika.core.learn.memory
 import java.text.Normalizer
 
 /**
- * Things the user himself said during this task: his own words in the opening message, in interjections and in answers
- * to follow-up questions (attached screen and browser-page descriptions, quoted replies from Claire and attachment lines
- * do not count; quotes of his own earlier words do count), and remarks typed when taking back control.
- * A memory's `quote` must be a substring of one of those sentences (compared after unifying full-width/half-width forms
- * and trimming) — text from screens, web pages or tool results does not count.
+ * 用户本人说的话:这次任务里开局、插话和追问的回答里他自己的话(带的屏幕、浏览器页的页面说明、引的 Mika 的回答和附件行不算,
+ * 引的他自己说过的话算)、接管交回时的备注;再加上同一个对话之前几轮里他自己的话([addEarlier])。
+ * 记忆、技能的 `quote` 和具体值必须出自其中(全半角统一、去首尾空白后比较)——屏幕、网页、工具结果里的字不算。
  */
 class UserUtterances {
     private val texts = mutableListOf<String>()
+    /** 同一个对话之前几轮里用户自己的话:「记住刚才的地址」时可以引;不进 [all],自动提取和任务摘要不重复收。 */
+    private val earlier = mutableListOf<String>()
     /** The only utterance that may be quoted across turns: the user in the previous turn explicitly confirmed the assistant's proposal/question from the turn before that. */
     private var previousConfirmation: String? = null
 
@@ -18,7 +18,13 @@ class UserUtterances {
         if (text.isNotBlank()) texts += text
     }
 
-    /** The user's words in this turn; automatic extraction uses only these too, and does not treat the previous turn's confirmation as having been said again this turn. */
+    @Synchronized fun addEarlier(text: String) {
+        if (text.isNotBlank()) earlier += text
+    }
+
+    private fun said(): List<String> = texts + earlier
+
+    /** 本轮用户的话;自动提取也只用它,不把之前几轮和上一轮确认当成这轮又说了一遍。 */
     val all: List<String> @Synchronized get() = texts.toList()
 
     /**
@@ -37,6 +43,7 @@ class UserUtterances {
     /** Cleared at the start of every task: words from the previous task do not count for this one, and a cross-turn confirmation must be registered again against this run's context. */
     @Synchronized fun clear() {
         texts.clear()
+        earlier.clear()
         previousConfirmation = null
     }
 
@@ -57,7 +64,7 @@ class UserUtterances {
      * recognized (e.g. "send it to Wang Xiaoming"); these rely on the prompt and on the user reviewing the result card.
      */
     @Synchronized fun unsupportedSpecifics(content: String, quote: String): List<String> =
-        unsupportedSpecifics(content, quote, texts)
+        unsupportedSpecifics(content, quote, said())
 
     /**
      * Used when editing a memory: the same as [unsupportedSpecifics], except that values present in [known] (that
@@ -65,14 +72,12 @@ class UserUtterances {
      * the user says "make that one more concise", they will not repeat the address or numbers in it.
      */
     @Synchronized fun unsupportedEditSpecifics(content: String, quote: String, known: List<String>): List<String> =
-        unsupportedSpecifics(content, quote, texts + known)
+        unsupportedSpecifics(content, quote, said() + known)
 
-    /**
-     * For memory_save, that utterance takes part in the specific-value check only when the quote itself comes from the
-     * previous turn's confirmation; ordinary writes in the current turn keep the original validation.
-     */
+    /** memory_save 只有引文本身来自上一轮确认时才让那段话参与具体值核对;其余按用户说过的话核对。 */
     @Synchronized fun unsupportedMemorySpecifics(content: String, quote: String): List<String> {
-        val sources = if (matches(quote, texts)) texts else texts + listOfNotNull(previousConfirmation)
+        val base = said()
+        val sources = if (matches(quote, base)) base else base + listOfNotNull(previousConfirmation)
         return unsupportedSpecifics(content, quote, sources)
     }
 
@@ -103,7 +108,7 @@ class UserUtterances {
     }
 
     /** Quotes shorter than 2 characters do not count: one or two characters can be found in any sentence. Ordinary writes only accept the current turn. */
-    @Synchronized fun contains(quote: String): Boolean = matches(quote, texts)
+    @Synchronized fun contains(quote: String): Boolean = matches(quote, said())
 
     /** Used when editing or deleting a memory: checks the quote's context against the full original utterance, for example a negation preceding the quote. */
     @Synchronized internal fun matchingCurrentMessages(quote: String): List<String> =
@@ -118,7 +123,7 @@ class UserUtterances {
     @Synchronized internal fun quotedClauses(quote: String): List<List<String>> {
         val q = norm(quote)
         if (q.length < MIN_QUOTE) return emptyList()
-        return texts.map(::norm).mapNotNull { m ->
+        return said().map(::norm).mapNotNull { m ->
             val hits = generateSequence(m.indexOf(q)) { at -> m.indexOf(q, at + 1) }.takeWhile { it >= 0 }.toList()
             if (hits.isEmpty()) null
             else clauses(m).filter { c -> hits.any { at -> c.first < at + q.length && at <= c.last } }.map { m.substring(it.first, it.last + 1) }
@@ -138,7 +143,7 @@ class UserUtterances {
 
     /** memory_save additionally accepts a registered explicit confirmation from the previous turn; the assistant's proposal itself is never a quotable user utterance. */
     @Synchronized fun containsMemoryQuote(quote: String): Boolean =
-        matches(quote, texts + listOfNotNull(previousConfirmation))
+        matches(quote, said() + listOfNotNull(previousConfirmation))
 
     private fun matches(quote: String, sources: List<String>): Boolean = matchingMessages(quote, sources).any()
 

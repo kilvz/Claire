@@ -46,6 +46,12 @@ object TokenEstimate {
     /** Estimates a piece of text with the same convention, for fixed overhead not present in the messages (base prompt, tool definitions). */
     fun of(text: String): Int = ceil(chars(text)).toInt()
 
+    /**
+     * 与 [of] 同一口径、但未取整的成本:按行累加后再 [ceil],和整段 [of] 的结果一致。
+     * 用于一段文字常常只变一行时(例如历史开头截掉后折成的摘要),不必每次把整段重新估一遍。
+     */
+    internal fun cost(text: String): Double = chars(text)
+
     /** Cuts to the longest prefix of at most [maxTokens] tokens, appending [hint] at the end; used only for the context budget. */
     fun clip(text: String, maxTokens: Int, hint: String = "…"): String {
         if (maxTokens <= 0 || text.isEmpty()) return ""

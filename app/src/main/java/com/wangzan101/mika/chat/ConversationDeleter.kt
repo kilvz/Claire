@@ -12,7 +12,9 @@ import kotlin.coroutines.CoroutineContext
  * What will happen if you delete a conversation: are there any running or queued tasks (which will be stopped), how many scheduled tasks are tied to it (will be retained)),
  * It is a foreground dialogue. There are several active sub-dialogues (which will be retained and returned to the dialogue list after deletion).)。
  */
-data class DeleteImpact(val runningTask: Boolean, val schedules: Int, val keptChildren: Int = 0)
+data class DeleteImpact(val runningTask: Boolean, val schedules: Int, val keptChildren: Int = 0,
+    /** 它在项目里、用的是项目的共享工作区:删对话不删工作区,里面的文件留着。 */
+    val sharedWorkspace: Boolean = false)
 
 /** Progress of one batch delete: [total] in all, [done] already processed, of which [failed] could not be deleted. */
 data class DeleteBatch(val total: Int, val done: Int, val failed: Int) {
@@ -46,7 +48,8 @@ class ConversationDeleter(
 ) {
     fun impact(conversationId: String): DeleteImpact =
         DeleteImpact(conversationId in active.value, runCatching { schedulesOf(conversationId).size }.getOrDefault(0),
-            runCatching { store.deskChildren(conversationId).size }.getOrDefault(0))
+            runCatching { store.deskChildren(conversationId).size }.getOrDefault(0),
+            sharedWorkspace = isSharedWorkspace(conversationId))
 
     suspend fun delete(conversationId: String) {
         if (conversationId in active.value) {

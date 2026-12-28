@@ -1,5 +1,6 @@
 package com.wangzan101.mika.takeover
 
+import com.wangzan101.mika.core.tool.HandoverActivity
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.safety.gate.TargetAppRestoreFailed
 import com.wangzan101.mika.core.tool.HandBack
@@ -51,9 +52,6 @@ interface TakeoverPort {
 
     /** Puts the web tab back into the background and returns the action count and page title from the takeover; when [loggedIn], records the current site as "logged in by the user". */
     suspend fun returnWeb(loggedIn: Boolean): HandoverActivity? = null
-
-    /** The web screen on the main screen is occupied at the moment (website login from the settings page is open): when [showWeb] fails, this is used to tell the user "finish that first" rather than "move failed". */
-    fun webBusy(): Boolean = false
 }
 
 /**
@@ -109,7 +107,7 @@ class Takeover(
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     enum class Stage { None, Waiting, HandedOver }
-    enum class Problem { MoveToMainFailed, MoveBackFailed, WebBusy }
+    enum class Problem { MoveToMainFailed, MoveBackFailed }
 
     private val _stage = MutableStateFlow(Stage.None)
     val stage: StateFlow<Stage> = _stage.asStateFlow()
@@ -179,7 +177,7 @@ class Takeover(
             }
             false -> {
                 _stage.value = Stage.Waiting
-                _problem.value = if (port.webBusy()) Problem.WebBusy else Problem.MoveToMainFailed
+                _problem.value = Problem.MoveToMainFailed
                 return false
             }
             null -> Unit

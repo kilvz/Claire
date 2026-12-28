@@ -49,6 +49,17 @@ enum class SelfCheck(val key: String, val timeoutMs: Long) {
             MAIN_SCREEN -> listOf(VIRTUAL_DISPLAY)
             APP_COPIES -> listOf(HELPER)
         }
+
+    /**
+     * 只排先后、不要求通过的项:等这些项跑完(不管结果)再开始。几项可以并行跑,但共用同一块虚拟屏的
+     * 动作和观察不能同时来;要不要跳过仍只看 [needs]。
+     */
+    val after: List<SelfCheck>
+        get() = when (this) {
+            STAYS_ALIVE -> listOf(ACTIONS)
+            MAIN_SCREEN -> listOf(APP_LAUNCH, STAYS_ALIVE)
+            else -> emptyList()
+        }
 }
 
 enum class CheckStatus {
@@ -99,6 +110,8 @@ enum class Advice {
     BlankFrames,
     /** Tapping, typing, scrolling or going back had no effect. */
     ActionFailed,
+    /** 返回等按键被系统拒绝:内置助手缺注入按键的权限(开发者选项里的调试安全开关关着,#1107)。界面附上按厂商的改法。 */
+    KeyInjectDenied,
     /** The virtual display's frames stop after a while. */
     FramesStopped,
     /** The topmost task on the main screen changed. */
@@ -188,7 +201,7 @@ data class DeviceFacts(
     val rom: String? = null,
 ) {
     /** Model name: only the model when the model string already contains the manufacturer name. */
-    val modelName: String get() = if (model.startsWith(manufacturer, ignoreCase = true)) model.trim() else "$manufacturer $model".trim()
+    val modelName: String get() = com.wangzan101.mika.core.device.DeviceIdentity.modelName(manufacturer, model)
 
     val arm64: Boolean get() = ARM64 in abis
 

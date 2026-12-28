@@ -103,6 +103,10 @@ class ActionEffectTest {
         // Nothing went in
         val nothing = classify(Verb.TypeText, before, before, target = field, typed = "咖啡豆")
         assertEquals(EffectKind.NoEffect, nothing.kind)
+        // 输入法把半角显示成全角:和端口那边的读回核对同一种比较,不算「不是想打的字」
+        val widened = classify(Verb.TypeText, before, screen("com.shop", el("ＷＬＡＮ", f, "edit", editable = true, focused = true, id = "q")), target = field, typed = "WLAN")
+        assertEquals(EffectKind.Done, widened.kind)
+        assertTrue(widened.readback!!.matches)
         // Spaces from phone-number grouping do not count as a mismatch
         val spaced = classify(Verb.TypeText, before, screen("com.shop", el("138 0000 0000", f, "edit", editable = true, focused = true, id = "q")), target = field, typed = "13800000000")
         assertTrue(spaced.readback!!.matches)

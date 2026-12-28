@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.safety.guard.GuardCode
 import com.wangzan101.mika.core.learn.memory.MemoryItem
 import com.wangzan101.mika.core.learn.memory.MemoryPersistence
 import com.wangzan101.mika.core.learn.memory.MemoryStore
@@ -160,20 +161,18 @@ internal object PromptSurfaceFeedback {
         }
         val empty = TurnPolicy.afterEmpty(already = false, truncated = false)!!
         val truncated = TurnPolicy.afterEmpty(already = false, truncated = true)!!
-        val unconfirmed = TurnPolicy.unconfirmed(listOf("¥89", "「已发送」"))
         val language = TurnPolicy.language(ReplyLanguage.Mismatch(ReplyLanguage.CHINESE, ReplyLanguage.Family("Latin script")))
         val leaked = TurnPolicy.leakedToolCall("ask_user")
         val progress = TurnPolicy.beforeStep(TurnSnapshot(11, 20))!!
         val final = TurnPolicy.finalTurn()
         val completed = TurnPolicy.closeout(Closeout.Completed)
         val noNewData = TurnPolicy.closeout(Closeout.NoNewData, RunProgress.Task("已收集", 12, null, "2026-10-31"))
-        val stuck = GuardVerdict("no_progress", Severity.Warn, JsonObject(emptyMap()))
+        val stuck = GuardVerdict(GuardCode.NoProgress, Severity.Warn, JsonObject(emptyMap()))
         val giveUp = StuckAdvice.next(StuckState(warnings = 1), StuckInput(listOf(stuck), null, null)).second!!
         val typedAgain = StuckAdvice.next(StuckState(typed = mapOf("null\u0000外卖" to 2)), StuckInput(listOf(stuck), "外卖", null)).second!!
         val items = listOf(
             "empty_reply" to empty.text,
             "truncated_reply" to truncated.text,
-            "unconfirmed_nudge" to unconfirmed.text,
             "language_nudge" to language.text,
             "leaked_call_nudge" to leaked.text,
             "answer_or_failure" to ANSWER_OR_FAILURE,
@@ -189,7 +188,6 @@ internal object PromptSurfaceFeedback {
             "batch_view_note" to fileCall("AgentLoopKt", "batchViewNote", ""),
             "recalled_note" to NoticePolicy.imageNote(Verb.ViewPastScreens, offScreen = false),
             "nudge_source" to empty.source,
-            "unconfirmed_source" to unconfirmed.source,
             "language_source" to language.source,
             "leaked_call_source" to leaked.source,
             "progress_source" to progress.source,

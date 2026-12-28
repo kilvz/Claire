@@ -3,6 +3,8 @@ package com.wangzan101.mika.cap.web
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.wangzan101.mika.core.cap.web.PageDigest
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.core.workspace.runSuspendCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -201,12 +203,12 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
 
     /**
      * Readable text of the whole page (the PageText JSON). When [scroll] is true, scroll down up to 5 screens before reading the first page to trigger lazy loading, then restore;
-     * pass false when verifying results, so the page's scroll position is left untouched.
+     * 核实结果时用 false,不碰页面的滚动位置。[whole] 为真时读整个 body,不只主内容区。
      */
-    suspend fun readPage(maxChars: Int, offset: Int, scroll: Boolean = true): String {
+    suspend fun readPage(maxChars: Int, offset: Int, scroll: Boolean = true, whole: Boolean = false): String {
         val token = nextToken()
         val max = maxChars.coerceIn(1, MAX_READ_CHARS)
-        if (call("startRead(${quote(token)},$max,${offset.coerceAtLeast(0)},$scroll)") == null) return error("read_failed", "page script unavailable")
+        if (call("startRead(${quote(token)},$max,${offset.coerceAtLeast(0)},$scroll,$whole)") == null) return error("read_failed", "page script unavailable")
         val r = poll(token, READ_TIMEOUT_MS)
         if (r == null) {
             call("discard(${quote(token)})")
@@ -214,6 +216,10 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         }
         return r.toString()
     }
+
+    /** 在页面内匹配整页可见文字;读不到时返回 null。 */
+    suspend fun containsText(value: String): Boolean? =
+        (call("containsText(${quote(value)})") as? JsonPrimitive)?.booleanOrNull
 
     /** Whole-page read for web_read_page (segments, foldable list blocks, quality signs; format in PageDigest), no scrolling; null if unreadable. */
     suspend fun digest(): JsonObject? {
@@ -225,7 +231,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     }
 
     /** The body's (length, digest), used to judge whether the body is stable; null if unreadable. */
-    suspend fun contentSample(): Pair<Int, Int>? = runCatching { pair(call("contentSample()")) }.getOrNull()
+    suspend fun contentSample(): Pair<Int, Int>? = runSuspendCatching { pair(call("contentSample()")) }.getOrNull()
 
     /**
      * Scrolls down a few screens to trigger lazy loading and returns only after scrolling finishes; [endLazy] must then be called to restore the scroll position. Returns a token; null when the page script is missing.
@@ -297,7 +303,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     private fun quote(s: String) = JsonPrimitive(s).toString()
 
     companion object {
-        private fun newBridgeName() = "_" + UUID.randomUUID().toString().replace("-", "").take(16)
+        private fun newBridgeName() = "_" + UUID.randomUUID().toString().replace("-", "").takeWhole(16)
         private const val ASSET = "web/page.js"
         private const val MAX_NAMED_URL_CHARS = 100_000
         /** The ref table used by the page script when no snapshot id is specified. */

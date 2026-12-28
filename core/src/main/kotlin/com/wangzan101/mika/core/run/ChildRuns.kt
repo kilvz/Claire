@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.run
 
 import com.wangzan101.mika.core.agent.AgentLoop
 import com.wangzan101.mika.core.agent.TaskState
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.run.ResourceScope
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.RunInbox
@@ -23,13 +24,6 @@ interface ChildRunStore {
     fun save(record: ChildRecord)
     fun get(id: String): ChildRecord?
     fun all(): List<ChildRecord>
-}
-
-class MemoryChildRunStore : ChildRunStore {
-    private val records = linkedMapOf<String, ChildRecord>()
-    @Synchronized override fun save(record: ChildRecord) { records[record.id] = record }
-    @Synchronized override fun get(id: String) = records[id]
-    @Synchronized override fun all() = records.values.toList()
 }
 
 data class ChildResult(val id: RunId, val phase: ChildPhase, val text: String)
@@ -65,7 +59,7 @@ class ChildAgentRunner(
         require(spec.parent != null && spec.provenance.origin == com.wangzan101.mika.core.run.RunOrigin.Child)
         val parent = spec.parent
         val agent = create(spec, resources)
-        val goal = spec.goal.take(200)
+        val goal = spec.goal.takeWhole(200)
         synchronized(active) { active.getOrPut(parent) { mutableSetOf() } += agent }
         try {
             store.save(ChildRecord(spec.id.value, parent.value, ChildPhase.Running, atMs = clock(), goal = goal))
@@ -86,7 +80,7 @@ class ChildAgentRunner(
             val checked = if (format == "json" && runCatching { Json.parseToJsonElement(raw) }.isFailure)
                 "$raw\n(the child run's JSON did not pass validation; the original text is kept)" else raw
             // Only the stored preview is truncated; the original text handed back to the parent Run is truncated by spawn_agent according to this request's budget, with the original length reported.
-            val preview = checked.take(MAX_RESULT_CHARS)
+            val preview = checked.takeWhole(MAX_RESULT_CHARS)
             store.save(ChildRecord(spec.id.value, parent.value, phase, preview, clock(), goal = goal))
             if (!ownerAlive(parent)) {
                 store.save(ChildRecord(spec.id.value, parent.value, ChildPhase.Unknown, preview, clock(), goal = goal))

@@ -32,13 +32,19 @@ class TaskGate(
     private val refreshLocked: (() -> Unit)? = null,
     /** Called when an unattended task hits the lock screen; returns the unlock status, and [locked] must be refreshed from the system state before returning. */
     private val unattendedUnlock: (suspend () -> String)? = null,
-    private val unlockFailureMessage: () -> String = { tr(R.string.trigger_unlock_failed) },
+    /** 解锁失败给用户看的一句;参数是解锁流程的状态码(不含凭据)。 */
+    private val unlockFailureMessage: (String) -> String = { tr(R.string.device_local_unlock_failed) },
     /** For tasks on a local authorization (an unlock authorization stored on this device): after an unlock failure they may switch to waiting for the user to unlock manually instead of ending in failure. */
     private val recoverUnlockFailure: () -> Boolean = { false },
     /** A line to report when switching to waiting for a manual unlock (with a credential-free status code), so a reminder can be sent. */
     private val onRecoveryFailure: (String) -> Unit = {},
     /**How long to wait for "continue" at most (see [resumeTimeoutFor]); null No limit.*/
     private val resumeTimeoutMs: Long? = null,
+    /**
+     * 这一步虽用了手机、但只读写 Mika 的隐藏虚拟屏、不碰主屏时,允许在手机锁着时照常进行(不唤醒、不物理解锁)。
+     * 开了「锁屏时在虚拟屏上办」开关(所有来源)才放行;默认 false(锁屏仍要等解锁)。
+     */
+    private val allowVirtualDisplayWhileLocked: () -> Boolean = { false },
     private val moveBack: suspend () -> Boolean,
 ) {
     private val movedAway = MutableStateFlow(false)
@@ -102,7 +108,7 @@ class TaskGate(
                     }
                     if (shellAvailable.value) movedAway.value = false
                 }
-                onPhone && locked.value -> {
+                onPhone && locked.value && !allowVirtualDisplayWhileLocked() -> {
                     recoveredMidRun = recoveredMidRun || hasPassed
                     setWaiting(TaskState.Held(LOCKED))
                     if (unattendedUnlock == null) {
@@ -114,7 +120,7 @@ class TaskGate(
                         // Unattended runs can't wait indefinitely for the user to unlock; trust only the refreshed system state, not the flow claiming success.
                         if (locked.value) {
                             // A local-authorization task that has already started is neither killed nor injected with credentials again: instead it waits for the user to unlock manually
-                            if (!hasPassed || !recoverUnlockFailure()) throw UnattendedLockException(unlockFailureMessage(), status)
+                            if (!hasPassed || !recoverUnlockFailure()) throw UnattendedLockException(unlockFailureMessage(status), status)
                             onRecoveryFailure(status)
                             locked.first { !it }
                         }

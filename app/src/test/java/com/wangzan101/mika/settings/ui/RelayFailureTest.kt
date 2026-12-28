@@ -28,4 +28,13 @@ class RelayFailureTest {
         assertEquals(RelayFailure.Generic, relayFailure(pairing = false, unreachable))
         assertEquals(RelayFailure.Generic, relayFailure(pairing = false, other))
     }
+
+    /** 网关限流时该做的是等一分钟:单独一种原因,不落到让人去查地址、网络和配对码的通用提示上。 */
+    @Test fun rateLimitedPairingIsItsOwnReason() {
+        assertEquals(RelayFailure.PairingRateLimited, relayFailure(pairing = true, RelayGateway.Failure(rateLimited = true)))
+    }
+
+    @Test fun rateLimitingIsOnlyReportedWhilePairing() {
+        assertEquals(RelayFailure.Generic, relayFailure(pairing = false, RelayGateway.Failure(rateLimited = true)))
+    }
 }

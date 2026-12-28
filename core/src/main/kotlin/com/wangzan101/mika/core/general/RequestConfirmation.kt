@@ -25,7 +25,7 @@ import com.wangzan101.mika.core.screen.uistate.lastSnapshot
 import com.wangzan101.mika.core.screen.uistate.session
 
 /**
- * Asks the user to agree before the step that spends money (placing an order, submitting when the screen shows an amount due, etc.); this is the only thing to ask for. Paying itself is not here: it is left for the user to do by hand.
+ * 真付钱的那一步(下单、结账、屏上有应付金额时的提交等)前请用户同意;屏上的动作只有这一种要问。付款本身不在这里,交给用户亲手付。
  * The foreground check of what is declared uses a screen re-read at this moment (no ID is registered, and the refs held by the model are left untouched).
  */
 internal object RequestConfirmation : SurfaceAware {
@@ -35,7 +35,7 @@ internal object RequestConfirmation : SurfaceAware {
     override val def = ToolDef("request_confirmation",
         Prompts.tool("request_confirmation"),
         mapOf(
-            "action" to str("Kind of action that spends the money (order for placing an order or booking).", CONFIRM_ACTIONS),
+            "action" to str("Kind of action that pays the money (order for placing an order or checking out).", CONFIRM_ACTIONS),
             "target" to str("Who or where the money goes (shop, seller, service), as shown on screen. At most $CONFIRM_FIELD_MAX characters."),
             "content" to str("What is bought: item, spec, quantity. At most $CONFIRM_FIELD_MAX characters."),
             "amount" to str("Amount and currency the user will pay, as shown on screen."),
@@ -65,7 +65,7 @@ internal object RequestConfirmation : SurfaceAware {
         }
         // Only spending money needs asking: an action with no amount needs no approval, so just do it
         if (a.str("amount")?.any(Char::isDigit) != true) throw ArgError("amount",
-            "required: the total the user will pay, as shown on screen. An action that spends no money needs no approval: do it directly")
+            "required: the total the user will pay, as shown on screen. An action that pays no money (a free booking or sign-up, a cancellation, a refund) needs no approval: do it directly")
         val app = ctx.confirmTarget(a.str("app")!!.trim())
         val req = ConfirmationRequest(
             kind, capField(a.str("target", max = 10000)!!), capField(a.str("content", max = 10000)!!),

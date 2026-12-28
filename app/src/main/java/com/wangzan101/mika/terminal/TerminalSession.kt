@@ -87,9 +87,6 @@ class TerminalSession internal constructor(
     /** Lines the user has entered in this session; memory only, never written to disk. */
     val history = ArrayDeque<String>()
 
-    /** The PTY echoes by itself, so the UI must not draw the input again. */
-    val echoInput = false
-
     private val shellClosed = AtomicBoolean()
     /** See [writeBytes]; created before [lifecycle], which has to shut this thread down when it wraps up. */
     private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "mika-terminal-write").apply { isDaemon = true } }

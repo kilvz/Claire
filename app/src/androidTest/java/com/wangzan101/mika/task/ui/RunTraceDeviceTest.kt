@@ -118,7 +118,7 @@ class RunTraceDeviceTest {
                 // The page was opened right when the task started: the request row only appears after this request has been recorded and the page re-reads
                 val usage = "输入 1200 · 缓存读取 512 · 未命中 688"
                 compose.waitUntil(30_000) { compose.onAllNodesWithText(usage, substring = true).fetchSemanticsNodes().isNotEmpty() }
-                val run = com.wangzan101.mika.record.RunStore(app).list().first { "TRACE_FIXTURE" in it.goal }
+                val run = app.runRecords.list().first { "TRACE_FIXTURE" in it.goal }
                 compose.waitUntil(30_000) { !app.detailedTraces.store.recording(run.id) }
                 // The request body was truncated, so the completed trace is still marked "partial record"
                 compose.waitUntil(5_000) { compose.onAllNodesWithText("部分记录").fetchSemanticsNodes().isNotEmpty() }

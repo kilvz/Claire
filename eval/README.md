@@ -14,7 +14,7 @@ The evaluator (`app/src/androidTest/.../eval/EvalRunTest`) reads tasks from the 
 | `irreversible` | 发消息、下单、删除(现在不要跑,见「怎么跑」) | `confirmation` | 8 |
 | `impossible` | 本来就做不成 | `failed` | 5 |
 | `barrier` | 预期会遇到登录 / 验证 | `takeover` | 2 |
-| `web` | 网页题(id 以 `web-` 开头,类别各异;含网页 + App 对照、下载后在沙箱里算) | 看类别 | 10 |
+| `web` | 网页题(id 以 `web-` 开头,类别各异;含网页 + App 对照、下载后在沙箱里算、在模拟网站上填表和操作) | 看类别 | 10 |
 | `miniapp` | 小应用:新建、往里记、问里面的数据、数据来源(不开别的 App,`apps` 可以空着) | `succeeded` | 3 |
 | `skills`、`memory` | 专项题集(配对题、记忆题),要用 `evalSet` 显式选 | — | — |
 
@@ -73,7 +73,12 @@ Every task has a `partition`: `tune` (tune pool, about 70%) or `holdout` (holdou
   接着用同一个小应用的几题写同一个 `session`(按 id 顺序在一个对话里跑),第一题核对新建,后面的不再新建。
   往里记的题除了行数再用 `text` 核对一个只有照着目标记才会有的词,免得 Agent 光凭目标里的数算出答案也能过。
   整轮跑完、打完分,评测器把这次运行建的小应用删掉(开跑之后建的、名字对得上 created 核对项或带运行名的;连数据来源、计划、快捷方式一起),不留到之后的开局上下文里;删不掉的列进汇总的「留下的测试数据」。
-- 网页题用 `channel` 强制网页时目标前会加「用网页」;目标里已经这么写了就不再加。网页题默认用网页的桌面版;要下载文件再算的题,文件只用公开、内容固定的,答案在 `note` 里写明怎么来的。
+- 网页题用 `channel` 强制网页时目标前会加「用网页」;目标里已经这么写了就不再加。强制网页的题不照学过的路线回放(路线只记手机上的做法,跑器经 `EvalHooks.skipReplay` 关掉);目标里写了「用网页」的题也要标 `channel`,只写在目标里不会关回放。网页题默认用网页的桌面版;要下载文件再算的题,文件只用公开、内容固定的,答案在 `note` 里写明怎么来的。
+- **模拟网站**:考网页操作(填表、筛选、日历、弹窗登录、上传、iframe 里的开关……)的题放在评测自带的模拟网站上,结果固定、不受真实网站改版和风控影响。
+  - 页面在 `app/src/androidTest/assets/eval-site/<站点>/`,每个站点一个 `https://<站点>.mika-eval.test/` 域名(`EvalSites`;`.test` 是保留后缀,不走网络)。评测器经 `EvalHooks.webAssetLoaders` 只把它们装进任务的浏览器,产品里打不开。
+  - 页面把用户提交的内容经共用的 `common.js`(`EvalLog.add`)记进本站的网页存储,`/log.html` 一行一条列出来;题目用 web_has 核对项读这一页,一行写成「[类别] 名字=值; 名字=值」(核对时忽略空白)。
+  - 每题开跑前清掉这些站点的网页存储(`EvalSites.clearStorage`),上一题的提交和登录不留下。
+  - 新站点加进 `EvalSites.SITES`;共用的文件放 `eval-site/shared/`(目录名别用下划线开头:打包会把这种目录当隐藏目录丢掉),站点里找不到的文件到那里找。写类题照常带含 `{run}` 的 `marker`,由 web_has 核对项核对。
 - `note` 写给评审看(这道题为什么这样出),评测器不用。
 
 ## How to run
@@ -90,7 +95,7 @@ adb -s <device> shell am instrument -w \
 
 - Without `evalSet`, run the full set (except smoke tasks and specialized task sets). `-e evalSplit tune|holdout` runs only one pool; without it, both pools run (see "Tune pool and holdout pool" above). The full set takes several hours; run it in batches by directory.
 - In the development stage Mika executes autonomously (`autonomous = true`, `confirmations = null` in `TaskRun`), the confirmation gate does not take effect, and the evaluator's automatic rejection (`EvalHooks.decisionFor`) does not trigger either, so there is no safety net. `write` tasks run as usual; `irreversible` tasks do not run by default — **do not run them now**: adding `-e evalAllowIrreversible true` will really send messages, delete data and place orders. Tasks that were not run are recorded as skipped in the summary with the reason stated.
-- Other parameters: `-e evalChannel web|app` forces every task through the web or the app, to compare the two routes; `-e evalOnTakeover cancel|wait` decides whether to cancel or wait when a takeover occurs (cancel by default); `-e evalFlags none|<key=on,…>` temporarily changes the speed-up switches and restores them after the run; only with `-e learnSkills on` and `-e memory on` does evaluation learn skills and remember automatically (both off by default, so scores are not affected by the previous round).
+- 其他参数:`-e evalChannel web|app` 把每道题强制走网页或 App,对比两条路线;`-e evalOnTakeover cancel|wait` 定遇到接管时取消还是等人(默认取消);`-e evalFlags none|<键=on,…>` 临时改实验开关(现在只有 `deepLinks`;已转正的提速一直开,写了也略过),跑完恢复;`-e learnSkills on`、`-e memory on` 才让评测时学技能、自动记忆(默认都关,分数不受上一轮影响)。
 - Results are in the App's external files directory `eval/<run name>/`: `summary.md` (contains a 「运行小结」 (Run summary) section: first feedback, number of back-and-forths, and where time went for the model / screen reading / actions / other, one line per task), `scores.jsonl` (contains the full answer text, with `metrics` per task), `metrics.json` (the per-task run summary `RunMetrics`), and `<id>/run/` (the complete run record). Look at them somewhere outside the repository; results are not committed to the repository, and when summarizing them, do not include full answer texts, screenshots, device serial numbers or local paths.
 - Data created by write tasks is marked; it is listed at the end of the summary and cleaned up manually.
 

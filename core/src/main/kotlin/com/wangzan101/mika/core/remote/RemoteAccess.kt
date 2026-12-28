@@ -1,22 +1,19 @@
 package com.wangzan101.mika.core.remote
 
-import com.wangzan101.mika.core.mcp.McpRpc
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.security.MessageDigest
 
 /**
- * The gateway for computer connections: every request passes through here first, and only then is handed to the protocol layer. The order is fixed:
- * requests from a browser (carrying Origin) always get 403; too many authentication failures from the same address get 429 first; a wrong access
- * token gets 401. Routing and error serialization are left to the entry adapters.
- * Tokens are compared in constant time; failure counts are recorded per request source ([HttpRequest.source]), and [clock] is replaceable so tests
- * can advance the time. During the cooldown even a correct token is not let through: letting it through would amount to telling the guesser "you
- * got it right this time", and then the cooldown could not stop token guessing.
- * Requests forwarded through the gateway are recorded separately per caller as seen by the gateway, so one anonymous caller guessing wrong only
- * cools down itself.
- * [token] is accepted from any connection; [loopbackToken] (the one used by computer connections over USB) is only accepted from connections
- * arriving on the local loopback.
+ * 电脑连接的门口:每个请求先过这里,过了才交给协议层。顺序固定:
+ * 浏览器来的(带 Origin)一律 403;同一地址认证失败太多次先 429;访问令牌不对 401。路由和错误序列化交给入口适配器。
+ * 令牌按常量时间比较;失败次数按请求的来源([HttpRequest.source])记,[clock] 可换,测试里拨时间。
+ * 冷却期间正确令牌也不放行:放行就等于告诉猜的人「这回猜对了」,冷却就挡不住猜令牌。
+ * 经网关转发的请求按网关看到的调用方分开记,一个匿名调用方猜错只冷却它自己。
+ * [token] 从哪里来的连接都认;[loopbackToken](经 USB 的电脑连接用的那个)只认本机回环来的连接。
+ * [oauth] 给了时,它发出的访问令牌也认(网页版 AI 经网关连进来),归属和 [token] 一样;401 带上去哪授权的提示。
+ * [grants] 给了时,复制连接说明、配置时发给每个 AI 的令牌也认,归属和 [token] 一样,请求上带着是哪个 AI 的。
  */
 class RemoteAccess(
     private val token: () -> String?,
@@ -25,9 +22,14 @@ class RemoteAccess(
     private val windowMs: Long = 60_000,
     private val lockMs: Long = 60_000,
     private val loopbackToken: () -> String? = { null },
+    private val oauth: RemoteOAuth? = null,
+    /** 门后并列的 MCP 入口:拒绝它路径上的请求时按它的格式回错误。 */
+    private val protocol: ProtocolEndpoint? = null,
+    /** 发给每个 AI 的令牌:对上了是哪个 AI 的编号,对不上为 null。 */
+    private val grants: ((String) -> String?)? = null,
 ) {
     sealed interface Verdict {
-        data class Pass(val owner: String) : Verdict
+        data class Pass(val owner: String, val client: RemoteOAuth.ClientRef? = null, val grant: String? = null) : Verdict
         data class Reject(val status: Int, val message: String, val headers: Map<String, String> = emptyMap()) : Verdict
     }
 
@@ -51,21 +53,25 @@ class RemoteAccess(
         // Compare both, without skipping a comparison just because the first one matched.
         val networkMatch = given != null && matches(given, token())
         val usbMatch = given != null && matches(given, loopback)
-        if (given == null || !(networkMatch || usbMatch)) {
+        val grant = if (given != null && !networkMatch && !usbMatch) grants?.invoke(given) else null
+        val client = if (given != null && !networkMatch && !usbMatch && grant == null) oauth?.clientFor(given) else null
+        val oauthMatch = client != null
+        if (given == null || !(networkMatch || usbMatch || grant != null || oauthMatch)) {
             fail(who, now)
-            return Verdict.Reject(401, "Missing or wrong access token", mapOf("WWW-Authenticate" to "Bearer"))
+            return Verdict.Reject(401, "Missing or wrong access token", mapOf("WWW-Authenticate" to (oauth?.challenge() ?: "Bearer")))
         }
         synchronized(failures) { failures.remove(who) }
 
-        return Verdict.Pass(if (networkMatch) RemoteOwnership.of(given) else RemoteOwnership.USB)
+        // 归属认令牌位,不认令牌值:换令牌后旧任务仍归这个令牌位([RemoteOwnership])。
+        return Verdict.Pass(if (networkMatch || oauthMatch || grant != null) RemoteOwnership.NETWORK else RemoteOwnership.USB, client, grant)
     }
 
     /** Local listening and remote forwarding share authentication and protocol errors; only after passing does a request enter the task layer. */
     fun handle(req: HttpRequest, next: (HttpRequest) -> HttpResponse): HttpResponse = when (val verdict = check(req)) {
-        is Verdict.Reject -> if (req.path == McpRpc.PATH)
-            McpRpc.transportError(verdict.status, verdict.message, verdict.headers)
+        is Verdict.Reject -> if (protocol != null && req.path == protocol.path)
+            protocol.rejected(verdict.status, verdict.message, verdict.headers)
         else RemoteTaskApi.error(verdict.status, "access_denied", verdict.message, verdict.headers)
-        is Verdict.Pass -> next(req.ownedBy(verdict.owner))
+        is Verdict.Pass -> next(req.ownedBy(verdict.owner, verdict.client, verdict.grant))
     }
 
     private fun presented(req: HttpRequest) = req.header("authorization")?.let { h ->

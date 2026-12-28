@@ -1,22 +1,10 @@
 package com.wangzan101.mika.proactive
 
-import com.wangzan101.mika.core.proactive.ContactPool
-import com.wangzan101.mika.core.proactive.ContactType
-import com.wangzan101.mika.core.proactive.DigestNote
-import com.wangzan101.mika.core.proactive.DigestPool
-import com.wangzan101.mika.core.proactive.LearnTuning
 import com.wangzan101.mika.core.proactive.NoticeJournal
-import com.wangzan101.mika.core.proactive.LearnLevel
-import com.wangzan101.mika.core.proactive.ObservedContext
-import com.wangzan101.mika.core.proactive.SourceTier
 import com.wangzan101.mika.core.proactive.NoticeView
-import com.wangzan101.mika.core.proactive.SpanKind
-import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import com.wangzan101.mika.proactive.LearnRunner.Companion.MARK_ALL
 import com.wangzan101.mika.proactive.LearnRunner.Companion.LIVE_WINDOW_MS
-import com.wangzan101.mika.proactive.LearnRunner.Companion.OBSERVED_TOPICS
-import com.wangzan101.mika.proactive.LearnRunner.Companion.OBSERVED_PEOPLE
 
 // Learning: reading/writing the notification journal and the raw observed data
 /** Read once if it is not loaded yet (with no file, start recording from now on); null when it cannot be read (keystore temporarily unavailable, IO), retried next time, and nothing is recorded or saved meanwhile. */
@@ -33,7 +21,7 @@ internal fun LearnRunner.loadedJournal(): NoticeJournal? {
                 for (w in pending) keyIn(w)?.let { (keyId, since) -> it.removeKey(keyId, since, since + LIVE_WINDOW_MS) }
                 journalPurgesApplied = journalPurgesApplied + pending
             }
-            // Some were already expired when loaded: gone from memory but still on disk — save right away (saving also refreshes the numbers on the page)
+            // 读进来时就有过期的:内存里已经去掉了,文件里还在——马上存一次(存里面会刷新诊断页上的数)
             if (it.expiredOnLoad || pending.isNotEmpty()) saveJournal() else publish(status)
         }
     } catch (e: CancellationException) {
@@ -44,9 +32,9 @@ internal fun LearnRunner.loadedJournal(): NoticeJournal? {
     }
 }
 
-/** Delete expired entries, and save if anything changed or is unsaved. Does nothing while "daily notification digest" is off or the journal has never been used. */
+/** 到期的删掉,有改动或有没存的就存上。总开关关着时什么都不做。 */
 internal fun LearnRunner.tendJournal() {
-    if (!on() || !digest()) return
+    if (!on()) return
     val j = loadedJournal() ?: return
     if (j.expire() || journalUnsaved > 0) saveJournal()
 }
@@ -114,64 +102,12 @@ internal fun LearnRunner.journalRemove(packages: Set<String>) {
 }
 
 /**
- * The "derived from notifications" section this task should carry (see [ObservedContext]): picks the eligible ones by aggressiveness [level]
- * and each App's source tier [tier], lays them out as one section and caps its length. Null while learning is off, at the most conservative
- * level, or when nothing qualifies. Does not call the model; call on the serial coroutine.
- *
- * Eligible: those whose source tier is in [LearnLevel.intoTasks] and whose App is still being learned —
- * - in the daily digest, today's (up to now) and yesterday's sentences: only carried if every App a sentence is based on qualifies;
- * - topics: count only the days confirmed by eligible Apps, at least [LearnLevel.topicDays] days;
- * - contacts: established ones.
- * Sensitive topics and contacts are only carried when "sensitive-category inference" is on.
+ * 任务读通知用([NoticeSource]):[fromMs] 到 [toMs] 之间、选了的 App 的通知原文和分段归纳。用户在任务里要的。
+ * 总开关关着、日志读不出来时为 null。在串行协程上调。
  */
-internal fun LearnRunner.observed(level: LearnLevel, tier: (String) -> SourceTier): String? {
-    if (!on() || suspended() || level.intoTasks.isEmpty()) return null
-    val ok: (String) -> Boolean = { eligible(it) && tier(it) in level.intoTasks }
-    val now = clock()
-    val today = dayOf(now)
-    val digests = if (digest()) freshDigest() else null
-    fun linesOf(day: Long): List<String> =
-        digests?.day(day)?.lines.orEmpty().filter { it.apps.isNotEmpty() && it.apps.all(ok) }.map { it.text }
-    val allowSensitive = sensitive()
-    // Things that should fade (retention below FORGET_BELOW) are not carried: they are only really removed from the pool on the next
-    // tidy-up, which happens only when new digests are accepted or the content page is opened — with no new digests for a long time and
-    // the page never opened, topics and contacts long due to be forgotten would still sit in the pool. This only skips them; it does not modify the pool or save on the task path. Contacts whose relation the user set themselves do not fade (same as ContactPool.maintain)
-    val topics = loadedPool()?.all().orEmpty()
-        .filter { (allowSensitive || !it.sensitive) && it.retention(now) >= LearnTuning.FORGET_BELOW && ObservedContext.qualifiedTopic(it, level, ok) }
-        .sortedByDescending { it.score(now) }.take(OBSERVED_TOPICS)
-    val people = loadedContacts()?.all().orEmpty()
-        .filter { ok(it.packageName) && it.established && (allowSensitive || !it.sensitive) }
-        .filter { it.userSet || it.retention(now) >= LearnTuning.FORGET_BELOW }
-        .sortedByDescending { it.score(now) }.take(OBSERVED_PEOPLE)
-        .map { ObservedContext.Person(it.name, it.type == ContactType.Group, it.relation, it.userSet) }
-    val asOf = digests?.day(today)?.let { java.time.Instant.ofEpochMilli(it.madeAtMs).atZone(zone()).toLocalTime() }
-        ?.let { "%02d:%02d".format(java.util.Locale.ENGLISH, it.hour, it.minute) }
-    // The week and month that just ended: only carry the complete one (an "up to now" one is not treated as last week or last month)
-    fun earlier(kind: SpanKind, key: Long, days: LongRange): ObservedContext.Earlier? =
-        digests?.span(kind, key)?.takeIf { !it.partial }?.lines.orEmpty()
-            .filter { it.apps.isNotEmpty() && it.apps.all(ok) }.map { it.text }
-            .takeIf { it.isNotEmpty() }?.let { ObservedContext.Earlier(days.first, days.last, it, digests?.span(kind, key)?.leftOut ?: 0) }
-    val lastWeek = DigestPool.weekOf(today) - 7
-    val lastMonth = DigestPool.monthOf(DigestPool.monthOf(today) - 1)
-    return ObservedContext.render(
-        linesOf(today), linesOf(today - 1), topics, people, asOf,
-        lastWeek = earlier(SpanKind.Week, lastWeek, lastWeek..lastWeek + 6),
-        // A month digest covers the weeks that end in that month: the heading states the days it actually covers
-        lastMonth = earlier(SpanKind.Month, lastMonth, DigestPool.monthCover(lastMonth)),
-        // Whether those two days' daily digests had sentences that did not fit: if so, say it in the heading
-        todayLeftOut = digests?.day(today)?.leftOut ?: 0,
-        yesterdayLeftOut = digests?.day(today - 1)?.leftOut ?: 0,
-    )
-}
-
-/**
- * For the task to read notifications ([NoticeSource]): raw notifications and segmented digests of Apps whose source tier qualifies, between
- * [fromMs] and [toMs]. Null while learning or "daily notification digest" is off, at the most conservative level, or when the journal cannot
- * be read. Call on the serial coroutine.
- */
-internal fun LearnRunner.notices(fromMs: Long, toMs: Long, level: LearnLevel, tier: (String) -> SourceTier): NoticeView? {
-    if (!on() || suspended() || !digest() || level.intoTasks.isEmpty()) return null
-    val ok: (String) -> Boolean = { eligible(it) && tier(it) in level.intoTasks }
+internal fun LearnRunner.notices(fromMs: Long, toMs: Long): NoticeView? {
+    if (!on()) return null
+    val ok: (String) -> Boolean = { eligible(it) }
     val j = loadedJournal() ?: return null
     // Expire first: the reader should not see anything past its retention
     if (j.expire()) saveJournal()
@@ -180,19 +116,7 @@ internal fun LearnRunner.notices(fromMs: Long, toMs: Long, level: LearnLevel, ti
     val notes = pool?.all().orEmpty()
         .filter { ok(it.packageName) && it.toMs in fromMs until toMs }.sortedBy { it.fromMs }
     val (given, rest) = j.between(fromMs, toMs).partition { ok(it.packageName) }
-    // How many Apps were withheld because their tier does not qualify (count only): the reader can then say "there are still several Apps' worth not looked at" instead of "there is nothing else today"
+    // 没给的 App 有几个(只给个数):读的人据此说「还有几个 App 的没看」,而不是「今天没别的了」
     val withheld = rest.filter { eligible(it.packageName) }.mapTo(HashSet()) { it.packageName }.size
     return NoticeView(j.completeSinceMs, given, notes, withheld, notesUnavailable = pool == null)
-}
-
-/**
- * For the page: which notifications the segmented digest sentence [note] was written from (see [NoticeJournal.around]; for the user to see,
- * source tiers are not filtered). Expire first, then return. Call on the serial coroutine.
- */
-internal fun LearnRunner.rawFor(note: DigestNote): RawNotices {
-    if (!on() || !digest()) return RawNotices.Off
-    if (suspended()) return RawNotices.Unavailable
-    val j = loadedJournal() ?: return RawNotices.Unavailable
-    if (j.expire()) saveJournal()
-    return RawNotices.Found(j.around(note.packageName, note.title, note.fromMs, note.toMs))
 }

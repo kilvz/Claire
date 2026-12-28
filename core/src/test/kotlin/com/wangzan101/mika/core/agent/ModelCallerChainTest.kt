@@ -34,9 +34,9 @@ class ModelCallerChainTest {
 
     private val history = listOf(Message(Role.User, listOf(Part.Text("你好")), Author.User))
 
-    private fun caller(main: ChatModel, fallbacks: List<ChatModel>, tags: List<String?> = emptyList()) =
-        ModelCaller(main, toolDispatcher(FakeScreen()), null, SpeedFlags.OFF, RetryPolicy.NONE, {}, { 0 },
-            fallbacks = fallbacks, chainProviderIds = tags).also { it.reset("") }
+    private fun caller(main: ChatModel, fallbacks: List<ChatModel>) =
+        ModelCaller(main, toolDispatcher(FakeScreen()), null, RetryPolicy.NONE, {}, { 0 },
+            fallbacks = fallbacks).also { it.reset("") }
 
     @Test fun quotaFallsToFallbackAndSticks() = runTest {
         val main = Scripted("main", ModelError.QuotaExceeded())
@@ -50,16 +50,6 @@ class ModelCallerChainTest {
         caller.ask(history, emptyList(), step = 2)
         assertEquals(1, main.calls)
         assertEquals(2, backup.calls)
-    }
-
-    @Test fun taskBudgetDoesNotSwitch() = runTest {
-        val main = Scripted("main", ModelError.TaskBudgetExceeded(100, 100))
-        val backup = Scripted("backup", null)
-        val caller = caller(main, listOf(backup))
-        var thrown: Throwable? = null
-        try { caller.ask(history, emptyList(), step = 1) } catch (e: ModelError) { thrown = e }
-        assertEquals(true, thrown is ModelError.TaskBudgetExceeded)
-        assertEquals(0, backup.calls)
     }
 
     @Test fun noFallbackBehavesLikeBefore() = runTest {
@@ -86,7 +76,7 @@ class ModelCallerChainTest {
         val main = Scripted("main-rate-limit-fallback", ModelError.RateLimited(30_000L))
         val backup = Scripted("backup-rate-limit-fallback", null)
         val retry = RetryPolicy(maxRetries = 3, jitter = { 0.0 })
-        val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null, SpeedFlags.OFF, retry, {}, { 0 }, fallbacks = listOf(backup))
+        val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null, retry, {}, { 0 }, fallbacks = listOf(backup))
             .also { it.reset("") }
         caller.ask(history, emptyList(), step = 1)
         assertEquals(1, main.calls)
@@ -99,13 +89,39 @@ class ModelCallerChainTest {
         val err = ModelError.RateLimited(1L)
         val main = Scripted("main-rate-limit-single", err)
         val retry = RetryPolicy(maxRetries = 3, jitter = { 0.0 })
-        val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null, SpeedFlags.OFF, retry, {}, { 0 })
+        val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null, retry, {}, { 0 })
             .also { it.reset("") }
         var thrown: Throwable? = null
         try { caller.ask(history, emptyList(), step = 1) } catch (e: ModelError) { thrown = e }
         RateLimitGovernor.reset()
         assertSame(err, thrown)
         assertEquals(4, main.calls)
+    }
+
+    /** 任务主循环和前台同一条规则:主模型在别处撞了限流还在冷却,新任务先问备援、不干等;备援答不出再回头等主模型。 */
+    @Test fun coolingPrimaryIsSkippedForBackupThenRevisited() = runTest {
+        RateLimitGovernor.reset { testScheduler.currentTime }
+        try {
+            RateLimitGovernor.reportRateLimited("main-cooling", 30_000L)
+            val main = Scripted("main-cooling", null)
+            val backup = Scripted("backup-cooling", null)
+            val caller = caller(main, listOf(backup))
+            caller.ask(history, emptyList(), step = 1)
+            assertEquals(0L, testScheduler.currentTime)
+            assertEquals(0, main.calls)
+            assertSame(backup, caller.lastMainUsed)
+
+            // 备援答不出:回头等主模型冷却完再问它
+            caller.reset("")
+            backup.fail = ModelError.QuotaExceeded()
+            caller.ask(history, emptyList(), step = 1)
+            assertEquals(2, backup.calls)
+            assertEquals(1, main.calls)
+            assertSame(main, caller.lastMainUsed)
+            assertEquals(30_000L, testScheduler.currentTime)
+        } finally {
+            RateLimitGovernor.reset()
+        }
     }
 
     @Test fun chainExhaustionSurfacesPrimaryError() = runTest {
@@ -161,43 +177,11 @@ class ModelCallerChainTest {
         assertSame(err, thrown)
     }
 
-    @Test fun primaryBudgetErrorSurfacesOverFallbackFailure() = runTest {
-        val budget = ModelError.DailyBudgetExceeded("Gateway", 100, 100, providerId = "primary-id")
-        val main = Scripted("main", budget)
-        val backup = Scripted("backup", ModelError.BadResponse("bad"))
-        val caller = caller(main, listOf(backup), tags = listOf("primary-id", "backup-id"))
-        var thrown: Throwable? = null
-        try { caller.ask(history, emptyList(), step = 1) } catch (e: ModelError) { thrown = e }
-        assertSame(budget, thrown)
-        assertEquals(1, backup.calls)
-    }
-
-    @Test fun currentBudgetErrorWinsOverEarlierDailyBudget() = runTest {
-        val main = Scripted("main", ModelError.DailyBudgetExceeded("Gateway", 100, 100, providerId = "primary-id"))
-        val taskBudget = ModelError.TaskBudgetExceeded(100, 100)
-        val backup = Scripted("backup", taskBudget)
-        val caller = caller(main, listOf(backup), tags = listOf("primary-id", "backup-id"))
-        var thrown: Throwable? = null
-        try { caller.ask(history, emptyList(), step = 1) } catch (e: ModelError) { thrown = e }
-        assertSame(taskBudget, thrown)
-    }
-
-    @Test fun fallbackBudgetErrorPropagatesAsItself() = runTest {
-        // The fallback reports a task-level budget: it concerns the whole task, so it is delivered as-is and is not overridden by the main model's error.
-        val budgetErr = ModelError.TaskBudgetExceeded(100, 100)
-        val main = Scripted("main", ModelError.QuotaExceeded())
-        val backup = Scripted("backup", budgetErr)
-        val caller = caller(main, listOf(backup))
-        var thrown: Throwable? = null
-        try { caller.ask(history, emptyList(), step = 1) } catch (e: ModelError) { thrown = e }
-        assertSame(budgetErr, thrown)
-    }
-
     @Test fun server4xxSwitchesWithoutSameModelRetry() = runTest {
         // A 4xx means this request itself was rejected: retrying the same provider is useless, so switch to the next provider directly (MK-1 A-D1, point 1).
         val main = Scripted("main", ModelError.Server(400))
         val backup = Scripted("backup", null)
-        val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null, SpeedFlags.OFF,
+        val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null,
             RetryPolicy(maxRetries = 3, jitter = { 0.0 }), {}, { 0 }, fallbacks = listOf(backup)).also { it.reset("") }
         caller.ask(history, emptyList(), step = 1)
         assertEquals(1, main.calls)
@@ -209,23 +193,12 @@ class ModelCallerChainTest {
         // A 5xx is a transient failure: exhaust retries on the same provider first, then switch to the fallback.
         val main = Scripted("main", ModelError.Server(500))
         val backup = Scripted("backup", null)
-        val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null, SpeedFlags.OFF,
+        val caller = ModelCaller(main, toolDispatcher(FakeScreen()), null,
             RetryPolicy(maxRetries = 3, jitter = { 0.0 }), {}, { 0 }, fallbacks = listOf(backup)).also { it.reset("") }
         caller.ask(history, emptyList(), step = 1)
         assertEquals(4, main.calls)
         assertEquals(1, backup.calls)
         assertSame(backup, caller.lastMainUsed)
-    }
-
-    @Test fun dailyBudgetSkipsSameProvider() = runTest {
-        val main = Scripted("main", ModelError.DailyBudgetExceeded("Gateway", 100, 100, providerId = "primary-id"))
-        val same = Scripted("same", null)
-        val other = Scripted("other", null)
-        val caller = caller(main, listOf(same, other), tags = listOf("primary-id", "primary-id", "backup-id"))
-        caller.ask(history, emptyList(), step = 1)
-        assertSame(other, caller.lastMainUsed)
-        assertEquals(0, same.calls)
-        assertEquals(1, other.calls)
     }
 
     @Test fun nonSwitchableErrorPropagates() = runTest {
@@ -318,8 +291,7 @@ class ModelCallerChainTest {
         // its private fields must still be stripped; do not send it through verbatim just because the map is empty (review T-1112-b649d2 round 2 D1).
         val main = Recorder("main", null, null)
         val light = Recorder("light", null, null)
-        val caller = ModelCaller(main, toolDispatcher(FakeScreen()), ModelRouter(main, light),
-            SpeedFlags.OFF, RetryPolicy.NONE, {}, { 0 }).also { it.reset("") }
+        val caller = ModelCaller(main, toolDispatcher(FakeScreen()), ModelRouter(main, light), RetryPolicy.NONE, {}, { 0 }).also { it.reset("") }
         val h = history + Message(Role.Assistant, richReply.parts, Author.Mika)
         caller.ask(h, emptyList(), step = 1, using = light)
         val sent = light.seen.single { it.role == Role.Assistant }

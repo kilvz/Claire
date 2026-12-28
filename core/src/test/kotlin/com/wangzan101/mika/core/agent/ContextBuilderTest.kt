@@ -95,9 +95,10 @@ class ContextBuilderTest {
         val long = "字".repeat(KNOWLEDGE_BODY_LIMIT * 2)
         val s = ContextBuilder().start("t", knowledge = listOf(app("a", body = long)))
         val body = ContextBuilder.bodyOf(s.messages[1])!!
-        assertEquals(clipKnowledge(long), body)
-        assertTrue(body.endsWith(KNOWLEDGE_TRUNCATED_HINT))
-        assertTrue(TokenEstimate.of(body) <= KNOWLEDGE_BODY_LIMIT)
+        // 截后连同截断说明不超过上限,且几乎用满
+        assertTrue(body.startsWith("字".repeat(KNOWLEDGE_BODY_LIMIT)))
+        assertTrue(body.endsWith("\n" + KNOWLEDGE_TRUNCATED_HINT))
+        assertTrue("${TokenEstimate.of(body)}", TokenEstimate.of(body) in KNOWLEDGE_BODY_LIMIT - 5..KNOWLEDGE_BODY_LIMIT)
     }
 
     @Test fun layerBudgetClipsThenDrops() {
@@ -213,6 +214,19 @@ class ContextBuilderTest {
         val piece = s.messages.single { ContextBuilder.kindOf(it) == ContextKind.Observed }
         assertEquals(observed, ContextBuilder.bodyOf(piece))
         assertTrue(ContextBuilder.bodyOf(piece)!!.endsWith("</untrusted>"))
+    }
+
+    // 任务不是用户当场说的(电脑派来、自动化触发):原文前一段 Mika 的来源说明,和原文一起留着,压缩不折掉
+    @Test fun taskSourceIsPinnedMikaPieceRightBeforeTheTask() {
+        val s = ContextBuilder(zone = utc).start("读包,没有包就自己判断", memory = "只按电脑给的包做", taskSource = "sent by a program", channel = "可用渠道:…")
+        assertEquals(listOf(ContextKind.Memory, ContextKind.TaskSource, null, ContextKind.Channel), s.messages.map { ContextBuilder.kindOf(it) })
+        val note = s.messages[1]
+        assertTrue(text(note).startsWith("<context kind=\"task_source\""))
+        assertTrue(Trust.Mika.label in text(note))
+        assertEquals(Author.Mika, note.author)
+        assertEquals("读包,没有包就自己判断", text(s.messages[2]))
+        assertTrue(ContextKind.TaskSource.pinned)
+        assertTrue(ContextBuilder().start("帮我订票").messages.none { ContextBuilder.kindOf(it) == ContextKind.TaskSource })
     }
 
     // The front desk's supplementary note: written by Claire and wrapped in its own shell (not the user's own words), placed after the notifications block and before the user's words; kept when compression folds old steps

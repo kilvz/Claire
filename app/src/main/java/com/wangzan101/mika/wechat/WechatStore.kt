@@ -1,12 +1,10 @@
 package com.wangzan101.mika.wechat
 
+import com.wangzan101.mika.channel.ChannelFiles
+import com.wangzan101.mika.channel.ChannelLedger
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.cap.wechat.WechatAccount
-import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.settings.KeyCipher
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -30,96 +28,54 @@ private data class WechatState(
     val recentSources: List<IndexedWechatMessage> = emptyList(),
     /** Keeps the most recent window in acknowledgement order, so a cursor rollback or process restart never registers the same message again. */
     val acknowledgedMessages: List<String> = emptyList(),
-)
-
-@Serializable
-private data class WechatUnlockGrant(
-    val ownerId: String = "",
-    val botId: String = "",
-    val allowed: Boolean = false,
-)
+) {
+    fun ledger() = ChannelLedger(pending, acknowledgedMessages)
+    fun with(ledger: ChannelLedger) = copy(pending = ledger.pending, acknowledgedMessages = ledger.acknowledged)
+}
 
 /** Credentials and runtime state are stored separately: the token is encrypted, while the cursor and messages not yet handed to tasks are written to disk atomically. */
 class WechatStore(
     private val dir: File,
     private val cipher: KeyCipher,
-    private val unlockFile: File = File(dir, "unlock.json"),
 ) {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
-    private val credentials = File(dir, "account.enc")
-    private val stateFile = File(dir, "state.json")
-    @Volatile private var account: WechatAccount? = readAccount()
+    private val files = ChannelFiles(dir, cipher, json)
+    @Volatile private var account: WechatAccount? = files.readAccount(WechatAccount.serializer())
     private var state = readState()
-    private val _allowUnlock = MutableStateFlow(readUnlockAllowed())
-    // The switch reports the durable grant. Block local use immediately while a failed revocation can be retried.
-    private var revocationPending = false
-    val allowUnlock: StateFlow<Boolean> = _allowUnlock.asStateFlow()
 
     @Synchronized fun account(): WechatAccount? = account
 
     @Synchronized fun saveAccount(value: WechatAccount) {
-        // Revoke the separate unlock grant before touching credentials or the ledger; a subsequent write failure or process restart must not restore the old grant.
-        setUnlockAllowed(false)
         val sameAccount = account?.let { it.ownerId == value.ownerId && it.botId == value.botId } == true
         if (!sameAccount) {
             // Clear the old account's cursor and ledger first; rebinding the same account keeps the existing message state.
             state = WechatState()
             saveState()
         }
-        writeAtomic(credentials, cipher.encrypt(json.encodeToString(WechatAccount.serializer(), value).toByteArray()))
+        files.writeAccount(WechatAccount.serializer(), value)
         account = value
     }
 
     @Synchronized fun clear() {
-        setUnlockAllowed(false)
         account = null
         state = WechatState()
-        credentials.delete()
+        files.deleteAccount()
         saveState()
     }
 
     @Synchronized fun enabled() = state.enabled
     @Synchronized fun setEnabled(value: Boolean) {
         val next = state.copy(enabled = value)
+        // 关闭时先在内存里生效，落盘失败也立刻停止接收和解锁
         if (!value) state = next
-        try {
-            saveState(next)
-        } catch (failure: Exception) {
-            // If persisting the disable failed, the old enabled=true is still on disk; revoke the separate unlock grant so that a restart cannot unlock.
-            if (!value) try { setUnlockAllowed(false) } catch (revokeFailure: Exception) {
-                failure.addSuppressed(revokeFailure)
-            }
-            throw failure
-        }
+        saveState(next)
         state = next
     }
 
-    @Synchronized fun unlockAllowed() = _allowUnlock.value && !revocationPending
-
-    /** Prefer atomically replacing the grant record; if it cannot be written, revocation can still be completed by removing the existing record. */
-    @Synchronized fun setUnlockAllowed(value: Boolean) {
-        if (!value) {
-            revocationPending = true
-            try {
-                writeAtomic(unlockFile, json.encodeToString(WechatUnlockGrant.serializer(), WechatUnlockGrant()).toByteArray())
-            } catch (failure: Exception) {
-                if (!unlockFile.delete() && unlockFile.exists()) throw failure
-            }
-            _allowUnlock.value = false
-            revocationPending = false
-            return
-        }
-        val current = checkNotNull(account) { "Bind WeChat before allowing unlock" }
-        val grant = WechatUnlockGrant(current.ownerId, current.botId, allowed = true)
-        writeAtomic(unlockFile, json.encodeToString(WechatUnlockGrant.serializer(), grant).toByteArray())
-        revocationPending = false
-        _allowUnlock.value = true
-    }
-
-    /** Re-verify the source before every actual unlock: an old account, an old thread, or another channel cannot reuse the grant. */
+    /** 每次实际解锁前重验来源：只有已绑定的机主在自己的私聊线程里才行。 */
     @Synchronized fun canUnlock(peer: ChannelPeer?): Boolean {
         val current = account ?: return false
-        return state.enabled && unlockAllowed() && peer != null &&
+        return state.enabled && peer != null &&
             peer.channelId == WechatChannel.ID && peer.peerId == current.ownerId &&
             state.threads[current.ownerId] == peer.threadId
     }
@@ -140,8 +96,7 @@ class WechatStore(
             state.threads[peer.peerId] == peer.threadId
     }
 
-    @Synchronized fun hasMessage(messageId: String) =
-        messageId in state.acknowledgedMessages || state.pending.any { it.messageId == messageId }
+    @Synchronized fun hasMessage(messageId: String) = state.ledger().has(messageId)
 
     @Synchronized fun rememberContext(peerId: String, token: String?, expectedAccount: WechatAccount? = null) {
         if (expectedAccount != null && (account != expectedAccount || !state.enabled || expectedAccount.ownerId != peerId)) return
@@ -175,15 +130,14 @@ class WechatStore(
     }
 
     /** The same message enters only once; unacknowledged ones are re-submitted from [pending] on the next start. */
-    @Synchronized fun journal(messageId: String, peer: ChannelPeer, text: String, replyToAskId: String? = null,
-        noticeOnly: Boolean = false, expectedAccount: WechatAccount? = null, requireMatchingAsk: Boolean? = null,
+    @Synchronized fun journal(entry: PendingWechatMessage, expectedAccount: WechatAccount? = null,
         sourceImages: List<SavedWechatImage>? = null): Boolean {
-        if (expectedAccount != null && !accepts(peer, expectedAccount)) return false
-        if (hasMessage(messageId)) return false
+        if (expectedAccount != null && !accepts(entry.peer, expectedAccount)) return false
+        if (hasMessage(entry.messageId)) return false
         val sources = if (sourceImages == null) state.recentSources else
-            (state.recentSources + IndexedWechatMessage(peer.threadId, messageId, sourceImages)).takeLast(MAX_ACKNOWLEDGED_MESSAGES)
-        val next = state.copy(recentSources = sources, pending = state.pending +
-            PendingWechatMessage(messageId, peer, text, replyToAskId, noticeOnly, requireMatchingAsk))
+            (state.recentSources + IndexedWechatMessage(entry.peer.threadId, entry.messageId, sourceImages))
+                .takeLast(ChannelLedger.MAX_ACKNOWLEDGED)
+        val next = state.copy(recentSources = sources).with(state.ledger().journal(entry))
         saveState(next)
         state = next
         return true
@@ -198,12 +152,9 @@ class WechatStore(
 
     @Synchronized fun acknowledge(messageId: String, expectedAccount: WechatAccount? = null) {
         if (expectedAccount != null && account != expectedAccount) return
-        if (messageId in state.acknowledgedMessages && state.pending.none { it.messageId == messageId }) return
-        val next = state.copy(
-            pending = state.pending.filterNot { it.messageId == messageId },
-            acknowledgedMessages = (state.acknowledgedMessages.filterNot { it == messageId } + messageId)
-                .takeLast(MAX_ACKNOWLEDGED_MESSAGES),
-        )
+        val ledger = state.ledger()
+        if (ledger.settled(listOf(messageId))) return
+        val next = state.with(ledger.acknowledge(listOf(messageId)))
         saveState(next)
         state = next
     }
@@ -217,32 +168,9 @@ class WechatStore(
         return ChannelPeer(WechatChannel.ID, current.ownerId, thread)
     }
 
-    private fun readState(): WechatState = if (stateFile.isFile) runCatching {
-        json.decodeFromString(WechatState.serializer(), stateFile.readText())
-    }.getOrElse { WechatState() } else WechatState()
+    private fun readState(): WechatState = runCatching {
+        files.stateText()?.let { json.decodeFromString(WechatState.serializer(), it) }
+    }.getOrNull() ?: WechatState()
 
-    private fun readAccount(): WechatAccount? = if (credentials.isFile) runCatching {
-        json.decodeFromString(WechatAccount.serializer(), cipher.decrypt(credentials.readBytes()).decodeToString())
-    }.getOrNull() else null
-
-    private fun readUnlockAllowed(): Boolean {
-        val current = account ?: return false
-        if (!unlockFile.isFile) return false
-        return runCatching {
-            val grant = json.decodeFromString(WechatUnlockGrant.serializer(), unlockFile.readText())
-            grant.allowed && grant.ownerId == current.ownerId && grant.botId == current.botId
-        }.getOrDefault(false)
-    }
-
-    private fun saveState(value: WechatState = state) =
-        writeAtomic(stateFile, json.encodeToString(WechatState.serializer(), value).toByteArray())
-
-    private fun writeAtomic(file: File, bytes: ByteArray) {
-        file.parentFile?.mkdirs()
-        AtomicFiles.write(file, bytes, durable = true)
-    }
-
-    companion object {
-        internal const val MAX_ACKNOWLEDGED_MESSAGES = 512
-    }
+    private fun saveState(value: WechatState = state) = files.writeState(WechatState.serializer(), value)
 }

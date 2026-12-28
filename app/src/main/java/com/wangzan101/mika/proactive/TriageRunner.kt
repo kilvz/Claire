@@ -43,12 +43,10 @@ class TriageHooks(
 
 enum class TriageStatus {
     Off,
-    /** Triage is on, but the proactive feature is not watching (while the app is fully exited): do nothing. */
+    /** 判定开着,但主动能力没在看守:什么都不做。 */
     Paused,
     NoModel,
     NeedsConsent,
-    /** The "app access" settings cannot be read: it is unknown which apps are off-limits, so it is paused; items pending triage are kept. */
-    Suspended,
     /** The model cannot be reached (or it never answered before the timeout), so everything pauses for a while and then retries; items pending triage are kept. */
     Unreachable,
     Locked,
@@ -93,10 +91,6 @@ internal class TriageRunner(
     private val clock: () -> Long = System::currentTimeMillis,
     private val planner: TriagePlanner = TriagePlanner(),
     private val log: (String) -> Unit = {},
-    /** How many different conversations may be surfaced per app per day (varies with the aggressiveness level). */
-    private val surfaceCap: () -> Int = { TriagePlanner.SURFACE_CAP_PER_APP },
-    /** "App access" cannot be read: it stays paused and sends no requests; items pending triage are kept and triaged once it can be read again. */
-    private val suspended: () -> Boolean = { false },
     /** The request slot shared with summarization (only one background request at a time); if not supplied, it gets its own. */
     private val slot: RequestSlot = RequestSlot(),
 ) {
@@ -130,7 +124,7 @@ internal class TriageRunner(
     internal val requestActive: Boolean get() = inFlight?.isActive == true
 
     /**
-     * Runs throughout the watching period; when it is cancelled (locking the device does not cancel it; turning the feature off or fully exiting does), the timer and request are cancelled with it, and the batch being sent stays pending triage.
+     * 看守期间一直跑;被取消(锁屏不取消它,关掉功能、关闭 Mika 才取消)时计时和请求随之取消,正在发的那批照旧待判定。
      * [readLocked] reads the lock state from the system every time (it is also read once before sending a request, instead of trusting only the stale [locked] value).
      */
     suspend fun watch(locked: StateFlow<Boolean>, readLocked: () -> Boolean) {
@@ -194,12 +188,6 @@ internal class TriageRunner(
         poke()
     }
 
-    /** The user changed the budget: today's rejection at request time is no longer honoured, and it is recomputed from the ledger. */
-    fun budgetChanged() {
-        planner.clearBudgetLatch()
-        poke()
-    }
-
     /** When the proactive feature is turned off: results are cleared along with it (they live and die together with the inbox). */
     fun clear() {
         stopRequest()
@@ -236,7 +224,6 @@ internal class TriageRunner(
         val now = clock()
         planner.sync(inbox.state.value, now)
         if (!on()) return stopAndPublish(TriageStatus.Off)
-        if (suspended()) return stopAndPublish(TriageStatus.Suspended)
         if (readLocked()) return stopAndPublish(TriageStatus.Locked)
         when (TriageGate.of(true, consent(), hooks.target())) {
             TriageGate.NoModel -> return stopAndPublish(TriageStatus.NoModel)
@@ -244,7 +231,7 @@ internal class TriageRunner(
             else -> {}
         }
         // Unreachable and currently pausing: look again when it is due (ignore a clock that was wound back, or a remaining time longer than the longest tier; a changed provider or model no longer pauses)
-        if (unreachable > 0 && unreachableTarget?.covers(hooks.target()) != true) reachableAgain()
+        if (unreachable > 0 && unreachableTarget?.isFor(hooks.target()) != true) reachableAgain()
         val offlineFor = unreachableUntilMs - now
         if (unreachable > 0 && offlineFor > 0 && offlineFor <= TriagePlanner.BACKOFF_MS.last()) {
             timer = scope.launch {
@@ -326,7 +313,6 @@ internal class TriageRunner(
                     log("triage result dropped: consent or switch changed")
                 } else when (result) {
                     is TriageResult.Judged -> {
-                        planner.surfaceCap = surfaceCap()
                         planner.finish(result.verdicts, now)
                         reachableAgain()
                     }

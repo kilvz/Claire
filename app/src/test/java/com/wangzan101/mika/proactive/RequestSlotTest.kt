@@ -89,7 +89,7 @@ class RequestSlotTest {
         val learn = LearnRunner(
             hooks(distil), on = { true }, consent = { TriageConsent.of(target) },
             budgetLimit = { ProactiveBudget.DEFAULT_DAILY_LIMIT }, language = { "English" },
-            eligible = { true }, slot = if (shared) slot else RequestSlot(), sensitive = { false }, store = MemStore(),
+            eligible = { true }, slot = if (shared) slot else RequestSlot(), store = MemStore(),
             clock = { scope.testScheduler.currentTime }, zone = { ZoneOffset.UTC },
         )
 
@@ -104,7 +104,7 @@ class RequestSlotTest {
             scope.runCurrent()
         }
 
-        /** Stop watching (feature switched off, app fully exited). */
+        /** 停止看守(关掉功能、关闭 Mika)。 */
         fun stop() {
             watches.forEach { it.cancel() }
             scope.runCurrent()
@@ -217,7 +217,7 @@ class RequestSlotTest {
         assertEquals(1, e.gauge.most)
     }
 
-    // When the watch stops (feature off, app fully exited) with triage sending and distillation waiting: both are reined in and no extra request is slipped in; starting the watch again, each side takes its turn as usual
+    // 看守停下(关掉功能、关闭 Mika)时判定在发、归纳等着:两边都收住,不趁机多发一个;再开始看守,两边照常各轮一次
     @Test fun stoppingAndRestartingTheWatchKeepsOneAtATime() = runTest {
         val e = Env(this)
         val batch = (1..LearnTuning.DUE_COUNT).map { e.record() }

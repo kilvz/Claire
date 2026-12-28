@@ -1,6 +1,7 @@
 package com.wangzan101.mika.voice.model.adapters
 
 import android.content.Context
+import com.wangzan101.mika.calls.OpenAiCallProtocol
 import com.wangzan101.mika.core.model.GeminiTtsModel
 import com.wangzan101.mika.core.model.OpenAiSpeechModel
 import com.wangzan101.mika.core.model.StreamingTtsModel
@@ -10,13 +11,13 @@ import com.wangzan101.mika.core.model.TtsModel
 import com.wangzan101.mika.core.model.TtsRequest
 import com.wangzan101.mika.core.model.TtsResponse
 import com.wangzan101.mika.settings.ProviderStore
-import com.wangzan101.mika.voice.model.ResolvedAccount
 import com.wangzan101.mika.voice.model.ResolvedVoiceModel
 import com.wangzan101.mika.voice.model.TtsBinding
 import com.wangzan101.mika.voice.model.TtsProtocol
 import com.wangzan101.mika.voice.model.VoiceCapability
 import com.wangzan101.mika.voice.model.VoiceModelError
 import com.wangzan101.mika.voice.model.VoiceVoices
+import com.wangzan101.mika.voice.vendors.OpenAiRealtimeSpeechModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -98,7 +99,7 @@ class OpenAiSpeechTtsAdapter(
                 model = model.model.id,
                 capabilities = capabilities,
                 http = http,
-                headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers.orEmpty(),
+                headers = model.providerHeaders,
             )
         }
         return categorized(withDefaultVoice(delegate, binding.voice))
@@ -128,6 +129,31 @@ internal fun withDefaultVoice(delegate: TtsModel, voice: String): TtsModel {
     }
 }
 
+/** OpenAI Realtime 朗读;地址按通话同一规则拼(没带 model 参数时补上本模型 id)。 */
+class OpenAiRealtimeSpeechTtsAdapter(
+    private val http: OkHttpClient = ttsHttp,
+) : TtsAdapter {
+    override val protocol = TtsProtocol.OpenAiRealtimeSpeech
+
+    override fun create(context: Context, model: ResolvedVoiceModel, capabilities: TtsCapabilities): TtsModel {
+        val binding = model.ttsBinding(protocol)
+        val key = model.account.credentials.apiKey
+        if (key.isBlank()) throw VoiceModelError.MissingCredentials()
+        val delegate = categorizedCreation {
+            OpenAiRealtimeSpeechModel(
+                name = model.model.id,
+                capabilities = capabilities.copy(voices = null, formats = setOf("wav")),
+                url = OpenAiCallProtocol.url(binding.endpoint, model.model.id).toString(),
+                headers = model.providerHeaders,
+                apiKey = key,
+                defaultVoice = binding.voice.ifBlank { OpenAiCallProtocol.VOICE },
+                http = http,
+            )
+        }
+        return categorized(delegate)
+    }
+}
+
 class GeminiTtsAdapter(
     private val http: OkHttpClient = ttsHttp,
 ) : TtsAdapter {
@@ -145,7 +171,7 @@ class GeminiTtsAdapter(
                 model = model.model.id,
                 capabilities = capabilities,
                 http = http,
-                headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers.orEmpty(),
+                headers = model.providerHeaders,
             )
         }
         // Requests on this protocol must carry a voice. When the model remembers none (connected from a chat account), use the first entry in its voice table

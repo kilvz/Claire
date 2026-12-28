@@ -365,6 +365,23 @@ class ToolDispatcherWebTest {
         assertEquals("upload @e2 /workspace/ok.jpg", web.calls.last())
     }
 
+    @Test fun uploadThroughThePagesOwnButton() = runTest {
+        // 真正的文件输入框常藏着,点页面自己的「选择文件」按钮弹出选择框:不按角色拦
+        val web = FakeWebPort(); val t = d(web = web)
+        t.go(); val sid = t.execute(call("web_observe")).content.s("snapshotId")
+        assertEquals("true", t.execute(call("web_upload", """{"ref":"@e1","snapshotId":"$sid","paths":["/workspace/ok.jpg"]}""")).content.s("ok"))
+        assertEquals("upload @e1 /workspace/ok.jpg", web.calls.last())
+    }
+
+    @Test fun defaultScrollGoesThroughThePortCoordinatesSwipe() = runTest {
+        val web = FakeWebPort(); val t = d(web = web); t.go()
+        t.execute(call("web_scroll", """{"direction":"down"}"""))
+        assertTrue(web.calls.toString(), "scroll" in web.calls && "swipe" !in web.calls)
+        web.calls.clear()
+        t.execute(call("web_scroll", """{"direction":"down","x":500,"y":300}"""))
+        assertTrue(web.calls.toString(), "swipe" in web.calls && "scroll" !in web.calls)
+    }
+
     @Test fun uploadMissingFileRejected() = runTest {
         val web = FakeWebPort()
         val t = d(web = web, ws = { if (it.endsWith("gone.pdf")) WorkspacePathCheck.NotFound else WorkspacePathCheck.Ok })
@@ -433,13 +450,6 @@ class ToolDispatcherWebTest {
     private suspend fun ToolDispatcher.webSid(): String { go(); return execute(call("web_observe")).content.s("snapshotId") }
     private fun upload(sid: String, ref: String, vararg paths: String) =
         call("web_upload", """{"ref":"$ref","snapshotId":"$sid","paths":[${paths.joinToString(",") { "\"$it\"" }}]}""")
-
-    @Test fun uploadNeedsFileControl() = runTest {
-        val web = FakeWebPort(); val t = d(web = web); val sid = t.webSid()
-        val r = t.execute(upload(sid, "@e1", "/workspace/a.jpg")).content
-        assertEquals("invalid_arguments", r.s("error")); assertTrue(r.s("message"), "file control" in r.s("message"))
-        assertEquals("true", t.execute(upload(sid, "@e2", "/workspace/a.jpg")).content.s("ok"))
-    }
 
     @Test fun uploadTranslatesStableRefsToThePortPair() = runTest {
         val web = FakeWebPort()

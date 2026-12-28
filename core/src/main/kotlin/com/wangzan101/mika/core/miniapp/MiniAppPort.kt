@@ -20,9 +20,6 @@ data class IndexApp(
  *The port cannot do it by itself, it needs to be done by the host (App). The core only recognizes this interface and implements it on the App side; use a fake one in the test。
  */
 interface MiniAppHost {
-    /**"Pause Mika" is on: ask_mika, ai, and script will not run (Design Draft §13).*/
-    fun paused(): Boolean
-
     /**Can this phone run script actions (sandbox installed, arm64).*/
     fun scriptsAvailable(): Boolean
 

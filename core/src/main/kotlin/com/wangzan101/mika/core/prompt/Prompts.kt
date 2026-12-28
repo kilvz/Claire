@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.prompt
 
+import com.wangzan101.mika.core.model.takeWhole
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -41,7 +42,7 @@ object Prompts {
     /** Single pass: values (on-screen text, user words) keep any {{...}} they contain verbatim. */
     fun fill(template: String, vars: Map<String, Any?>): String = PLACEHOLDER.replace(template) { m ->
         val k = m.groupValues[1]
-        check(k in vars) { "unfilled placeholder {{$k}} in: ${template.take(80)}" }
+        check(k in vars) { "unfilled placeholder {{$k}} in: ${template.takeWhole(80)}" }
         vars[k].toString()
     }
 

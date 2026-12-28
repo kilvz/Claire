@@ -71,6 +71,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.wangzan101.mika.chat.ui.isActive
 import com.wangzan101.mika.ui.openInBrowser
+import com.wangzan101.mika.cap.phone.setup.ShellGrantHints
 
 /** Text of the compatibility self-check page (pure functions, so they are easy to test): each item's name, its status, and the plain-language sentence below it. */
 object SelfCheckCopy {
@@ -116,7 +117,13 @@ object SelfCheckCopy {
         )
     }
 
-    fun advice(a: Advice): String = tr(
+    fun advice(a: Advice): String = when (a) {
+        // 按厂商点名开发者选项里的那个开关,认不出的机型给通用说法
+        Advice.KeyInjectDenied -> tr(R.string.selfcheck_advice_key_denied) + " " + tr(ShellGrantHints.hintFor())
+        else -> tr(adviceText(a))
+    }
+
+    private fun adviceText(a: Advice): Int =
         when (a) {
             Advice.PhoneTooOld -> R.string.selfcheck_advice_too_old
             Advice.NoWirelessDebugging -> R.string.selfcheck_advice_no_wireless
@@ -135,6 +142,7 @@ object SelfCheckCopy {
             Advice.ReadFailed -> R.string.selfcheck_advice_read
             Advice.BlankFrames -> R.string.selfcheck_advice_blank
             Advice.ActionFailed -> R.string.selfcheck_advice_action
+            Advice.KeyInjectDenied -> R.string.selfcheck_advice_key_denied
             Advice.FramesStopped -> R.string.selfcheck_advice_frames
             Advice.MainScreenChanged -> R.string.selfcheck_advice_main
             Advice.NoWebView -> R.string.selfcheck_advice_no_webview
@@ -146,14 +154,13 @@ object SelfCheckCopy {
             Advice.Error -> R.string.selfcheck_advice_error
             Advice.OutOfTime -> R.string.selfcheck_advice_out_of_time
             Advice.Cancelled -> R.string.selfcheck_advice_cancelled
-        },
-    )
+        }
 }
 
 /**
  * Settings › Recovery and repair › Compatibility self-check: hooked up to the real self-check. Leaving this page cancels it, and cancelling releases the virtual display, the self-check page and the web tabs on the spot.
  * It cannot be started while a task is running (the two would compete for attention on the same main screen). [status] is the system status at this moment.
- * There is also a manual screen-off self-check: after the main screen is off and locked it verifies whether the stack the tasks use still works; the steps are explained on the page before it starts.
+ * 另有一段手动的熄屏自检:主屏熄屏(有安全锁时还要锁定)后验证任务用的那一套还灵不灵;开始之前先在页面上说明步骤。
  */
 @Composable
 fun SelfCheckScreen(status: SystemStatus, onBack: () -> Unit) {

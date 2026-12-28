@@ -3,67 +3,40 @@ package com.wangzan101.mika.chat.ui
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.Settings
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.uiLocale
-import kotlin.math.max
-import kotlin.random.Random
 import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.ui.theme.MikaIcons
+import kotlin.random.Random
 
 /**
- * An example in the empty chat: tapping fills the prompt from [task] into the composer; [app] is the icon of the matching app on the phone,
- * when absent, use [site] (the website's own mark), and if that is absent too, [fallback].
+ * 空对话里的一条示例:点了把 [task] 的提示词填进输入框,胶囊上写 [task] 的标题;[icon] 是灰色线条小图标。
+ * [scene] 用来把同类错开;[promoId] 不为空的是推广,点过以后不再排前面。
  */
-internal data class Idea(val task: RecommendedTask, val app: ImageBitmap?, val fallback: ImageVector, val site: Int? = null, val blurb: String? = null)
+internal data class Idea(val task: RecommendedTask, val icon: ImageVector, val scene: String? = null, val promoId: String? = null)
 
-/** A point in the nebula: icon, main color taken from the icon; [idea] is an example of its facade, some will be hit by the light, and only the background will be empty.*/
-internal data class NebulaApp(val key: String, val icon: ImageBitmap, val tint: Color, val idea: Idea?)
+/** 空对话最多放几条示例。 */
+internal const val EMPTY_IDEAS = 3
 
-/** Promotion: Fixed at the top of the line below the greeting. [appKey] is the corresponding point in the nebula. If there is no point (such as "Share Mika"), no light will be emitted.*/
-internal data class Promo(val id: String, val idea: Idea, val appKey: String?)
-
-/** Built-in inspiration examples: text + what kind of system action to use to find the app that picks it up. Apps not found are not displayed.*/
-private class Seed(val id: String, val text: Int, val intent: () -> Intent, val fallback: ImageVector)
+/** 案例库凑不够时补位的示例:文字 + 用哪类系统动作找到接它的 App,任何安卓手机都有。找不到 App 的不用。 */
+private class Seed(val id: String, val text: Int, val intent: () -> Intent, val icon: ImageVector)
 
 private val seeds = listOf(
-    Seed("maps", R.string.chat_idea_maps, { Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=coffee")) }, MikaIcons.Globe),
+    Seed("maps", R.string.chat_idea_maps, { Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=coffee")) }, MikaIcons.Car),
     Seed("camera", R.string.chat_idea_camera, { Intent(MediaStore.ACTION_IMAGE_CAPTURE) }, MikaIcons.Camera),
     Seed("sms", R.string.chat_idea_sms, { Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")) }, MikaIcons.Message),
     Seed("news", R.string.chat_idea_news, { Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")) }, MikaIcons.Search),
     Seed("dark", R.string.chat_idea_dark, { Intent(Settings.ACTION_SETTINGS) }, MikaIcons.Moon),
-    Seed("music", R.string.chat_idea_music, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC) }, MikaIcons.Spark),
+    Seed("music", R.string.chat_idea_music, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC) }, MikaIcons.Video),
     Seed("email", R.string.chat_idea_email, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL) }, MikaIcons.Message),
     Seed("screenshot", R.string.chat_idea_screenshot, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY) }, MikaIcons.Photo),
     Seed("meeting", R.string.chat_idea_meeting, { Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR) }, MikaIcons.Calendar),
 )
-
-/** There are less than this number installed on the mobile phone in the case library, so I will fill it in with examples of system actions.*/
-private const val MIN_LIBRARY = 8
-
-/** There can be no more than this many points in the nebula; no more can be squeezed in.*/
-internal const val NEBULA_MAX = 24
-
-private const val ICON_PX = 128
-
-/**
- *The content of the empty dialogue: the dots in the nebula, the first promotion under the greeting, and the row of information after clicking on the input boxExample。
- * Nebula is listed in order: promote the corresponding apps → those with facade examples → other installed ones in the case library → common apps in the list (only for background)。
- */
-internal data class EmptyIdeas(val apps: List<NebulaApp>, val promos: List<Promo>, val suggestions: List<Idea>)
-
 
 /** Promotions that users click on are recorded here and will no longer be ranked at the top in the future.*/
 internal object PromoSeen {
@@ -76,152 +49,76 @@ internal object PromoSeen {
     }
 }
 
-/** Read the PackageManager, draw the icon, and call it on the background thread.*/
-internal fun loadEmptyIdeas(context: Context, random: Random): EmptyIdeas {
-    val pm = context.packageManager
-    fun iconOf(pkg: String): ImageBitmap? = icons.getOrPut(pkg) {
-        runCatching { renderIcon(pm.getApplicationIcon(pkg)).asImageBitmap() }.getOrNull() ?: return null
+/**
+ * 排出空对话的示例:没点过的推广在前;剩下的位置从案例库里随机挑,尽量每条场景不同;
+ * 案例库凑不够(手机上没装那些 App)再用系统动作的示例补。
+ */
+internal fun pickIdeas(promos: List<Idea>, library: List<Idea>, random: Random, filler: () -> List<Idea>): List<Idea> {
+    val out = promos.take(EMPTY_IDEAS).toMutableList()
+    val pool = library.shuffled(random).toMutableList()
+    while (out.size < EMPTY_IDEAS && pool.isNotEmpty()) {
+        val used = out.mapNotNullTo(HashSet()) { it.scene }
+        val next = pool.firstOrNull { it.scene !in used } ?: pool.first()
+        out += next
+        pool -= next
     }
+    if (out.size < EMPTY_IDEAS) out += filler().shuffled(random).take(EMPTY_IDEAS - out.size)
+    return out
+}
+
+/** 读 PackageManager,放在后台线程调用。 */
+internal fun loadEmptyIdeas(context: Context, random: Random): List<Idea> {
+    val pm = context.packageManager
     fun installed(pkg: String) = runCatching { pm.getApplicationInfo(pkg, 0); true }.getOrDefault(false)
     fun handler(intent: Intent): String? = runCatching {
         pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
             .map { it.activityInfo.packageName }.firstOrNull { it != "android" && !isOwn(context, it) }
     }.getOrNull()
 
-    val nodes = LinkedHashMap<String, NebulaApp>()
-    fun addNode(key: String, icon: ImageBitmap, idea: Idea?) {
-        val old = nodes[key]
-        if (old == null) nodes[key] = NebulaApp(key, icon, tintOf(key, icon), idea)
-        else if (old.idea == null && idea != null) nodes[key] = old.copy(idea = idea)
-    }
-
-    // Promotion: Use the GitHub logo as a point in Nebula for the web page; follow bloggers and read Xiaohongshu (overseas it is
+    // 推广:关注博主在中文界面要装了小红书,总结群聊要装了微信;GitHub star 和分享哪台手机都能做
     val zh = uiLocale().language == "zh"
-    val promos = ChatCopy.promos.mapIndexedNotNull { i, p ->
-        val task = RecommendedTask("promo-$i", p.title, p.prompt)
-        val (key, icon) = when (p.kind) {
-            ChatCopy.ExampleKind.Web -> "site:github" to siteTile(context, R.drawable.ic_site_github)
-            ChatCopy.ExampleKind.Follow -> when {
-                zh -> "com.xingin.xhs".let { k -> k to (iconOf(k) ?: return@mapIndexedNotNull null) }
-                installed("com.twitter.android") -> "com.twitter.android".let { k -> k to iconOf(k) }
-                else -> "site:x" to siteTile(context, R.drawable.ic_site_x)
-            }
-            ChatCopy.ExampleKind.GroupChat -> "com.tencent.mm".let { k -> k to (iconOf(k) ?: return@mapIndexedNotNull null) }
-            ChatCopy.ExampleKind.Share -> null to iconOf(context.packageName)
-            else -> null to null
-        }
-        Promo(p.kind.name, Idea(task, icon, fallbackFor(p.kind), blurb = p.blurb), key)
-    }
-    promos.forEach { p -> if (p.appKey != null && p.idea.app != null) addNode(p.appKey, p.idea.app, null) }
-
-    val library = IdeaLibrary.load(context, uiLocale()).mapIndexedNotNull { i, e ->
-        val pkg = e.packages.firstOrNull { iconOf(it) != null } ?: return@mapIndexedNotNull null
-        Triple(e, pkg, Idea(RecommendedTask("idea-lib-$i", e.text, e.text), iconOf(pkg), MikaIcons.Spark))
-    }
-    val filler = if (library.size >= MIN_LIBRARY) emptyList() else seeds.mapNotNull { seed ->
-        val pkg = handler(seed.intent()) ?: return@mapNotNull null
-        val text = tr(seed.text)
-        pkg to Idea(RecommendedTask("idea-${seed.id}", text, text), iconOf(pkg), seed.fallback)
-    }
-    val heroes = library.filter { IdeaLibrary.isHero(it.first) }.map { it.second to it.third } + filler
-    heroes.shuffled(random).forEach { (pkg, idea) -> idea.app?.let { addNode(pkg, it, idea) } }
-    library.forEach { (_, pkg, idea) -> idea.app?.let { addNode(pkg, it, null) } }
-    IdeaLibrary.knownPackages(context).shuffled(random).forEach { pkg ->
-        if (nodes.size < NEBULA_MAX && pkg !in nodes && !isOwn(context, pkg)) iconOf(pkg)?.let { addNode(pkg, it, null) }
-    }
-
-    // Click the row after the input box: stagger similar items, take the first few
-    val rows = IdeaLibrary.arrange(library.map { it.first.scene to it.third } + filler.map { "system" to it.second }, { it.first }, random)
-    val suggestions = (0 until (rows.maxOfOrNull { it.size } ?: 0)).flatMap { i -> rows.mapNotNull { it.getOrNull(i)?.second } }.take(8)
     val seen = PromoSeen.all(context)
-    return EmptyIdeas(nodes.values.take(NEBULA_MAX), promos.filter { it.id !in seen }, suggestions)
-}
-
-/**
- *Draw the App icon as a square pattern, and cut the nebula into the same kind of circles.corner。
- *The adaptive icon directly draws the foreground and background layers (the outer circle is originally used for the system to cut the shape, so it is cropped); the old-fashioned icon removes the surrounding transparent left white。
- */
-private fun renderIcon(d: android.graphics.drawable.Drawable): Bitmap {
-    val bmp = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
-    if (d is android.graphics.drawable.AdaptiveIconDrawable && (d.background != null || d.foreground != null)) {
-        // The two layers are 108dp, and the visible one is 72dp in the middle: 18/72 = 25% more on each side
-        val pad = ICON_PX / 4
-        listOf(d.background, d.foreground).forEach { layer ->
-            layer ?: return@forEach
-            layer.setBounds(-pad, -pad, ICON_PX + pad, ICON_PX + pad)
-            layer.draw(canvas)
+    val promos = ChatCopy.promos.mapIndexedNotNull { i, p ->
+        val needs = when (p.kind) {
+            ChatCopy.ExampleKind.Follow -> "com.xingin.xhs".takeIf { zh }
+            ChatCopy.ExampleKind.GroupChat -> "com.tencent.mm"
+            else -> null
         }
-        return bmp
+        if (p.kind.name in seen || (needs != null && !installed(needs))) return@mapIndexedNotNull null
+        Idea(RecommendedTask("promo-$i", p.title, p.prompt), promoIcon(p.kind), promoId = p.kind.name)
     }
-    val raw = d.toBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
-    val px = IntArray(ICON_PX * ICON_PX).also { raw.getPixels(it, 0, ICON_PX, 0, 0, ICON_PX, ICON_PX) }
-    var l = ICON_PX; var t = ICON_PX; var r = -1; var b = -1
-    for (y in 0 until ICON_PX) for (x in 0 until ICON_PX) if ((px[y * ICON_PX + x] ushr 24) > 24) {
-        if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y
+    val library = IdeaLibrary.load(context, uiLocale()).mapIndexedNotNull { i, e ->
+        if (e.packages.none(::installed)) return@mapIndexedNotNull null
+        Idea(RecommendedTask("idea-lib-$i", e.text, e.text), sceneIcon(e.scene), e.scene)
     }
-    if (r < l || b < t) return raw
-    val side = max(r - l, b - t) + 1
-    val cx = (l + r) / 2; val cy = (t + b) / 2
-    val src = android.graphics.Rect(cx - side / 2, cy - side / 2, cx - side / 2 + side, cy - side / 2 + side)
-    canvas.drawBitmap(raw, src, android.graphics.Rect(0, 0, ICON_PX, ICON_PX), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
-    return bmp
+    return pickIdeas(promos, library, random) {
+        seeds.mapNotNull { seed ->
+            handler(seed.intent()) ?: return@mapNotNull null
+            val text = tr(seed.text)
+            Idea(RecommendedTask("idea-${seed.id}", text, text), seed.icon)
+        }
+    }
 }
 
-/** If Mika herself (and the development version and beta version) does not enter Nebula, it will already be in the middle.*/
+/** Mika 自己(以及开发版、测试版)不算接示例的 App。 */
 private fun isOwn(context: Context, pkg: String) = pkg == context.packageName || pkg.startsWith("com.wangzan101.mika")
 
-/** The website logo is drawn as a square icon with a dark background and placed into the nebula together with the App icon.*/
-private fun siteTile(context: Context, res: Int): ImageBitmap = icons.getOrPut("site:$res") {
-    val bmp = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
-    canvas.drawColor(0xFF181717.toInt())
-    val mark = ContextCompat.getDrawable(context, res)!!.mutate().apply { setTint(0xFFFFFFFF.toInt()) }
-    val inset = (ICON_PX * 0.2f).toInt()
-    mark.setBounds(inset, inset, ICON_PX - inset, ICON_PX - inset)
-    mark.draw(canvas)
-    bmp.asImageBitmap()
-}
-
-/** Colors for light and halo: The website logo uses a fixed brand color, and the App takes it from the icon.*/
-private fun tintOf(key: String, icon: ImageBitmap): Color = when (key) {
-    "site:github" -> Color(0xFF2F81F7)
-    "site:x" -> Color(0xFF8A8A8A)
-    else -> {
-        val small = Bitmap.createScaledBitmap(icon.asAndroidBitmap(), 24, 24, true)
-        val px = IntArray(24 * 24).also { small.getPixels(it, 0, 24, 0, 0, 24, 24) }
-        Color(dominantColor(px))
-    }
-}
-
-/**
- *The main color of the icon: average the pixels that are bright enough; if there are too few bright colors (black and white icons), use the average color of all opaque pixels.。
- *When the result is too dark, brighten it a little to prevent the light from being visible on the dark background. See。
- */
-internal fun dominantColor(argb: IntArray): Int {
-    fun ch(px: Int) = intArrayOf((px shr 16) and 0xFF, (px shr 8) and 0xFF, px and 0xFF)
-    val opaque = argb.filter { (it ushr 24) > 200 }
-    if (opaque.isEmpty()) return 0xFF8A8A8A.toInt()
-    val vivid = opaque.filter { px ->
-        val c = ch(px); val max = c.max(); val min = c.min()
-        max > 64 && (max - min).toFloat() / max > 0.35f
-    }
-    val src = if (vivid.size > opaque.size * 0.08) vivid else opaque
-    val avg = IntArray(3) { k -> src.sumOf { ch(it)[k] } / src.size }
-    val max = avg.max()
-    val lift = if (max in 1 until 115) 115f / max else 1f
-    val (r, g, b) = avg.map { (it * lift).toInt().coerceAtMost(255) }
-    return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
-}
-
-/** App icons already drawn, keyed by package name; an app changing its icon only updates after a process restart, which is good enough. */
-private val icons = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
-
-private fun fallbackFor(kind: ChatCopy.ExampleKind): ImageVector = when (kind) {
-    ChatCopy.ExampleKind.Web -> MikaIcons.Globe
+private fun promoIcon(kind: ChatCopy.ExampleKind): ImageVector = when (kind) {
+    ChatCopy.ExampleKind.Web -> MikaIcons.Star
     ChatCopy.ExampleKind.Follow -> MikaIcons.Person
     ChatCopy.ExampleKind.GroupChat -> MikaIcons.Message
     ChatCopy.ExampleKind.Share -> MikaIcons.Share
     ChatCopy.ExampleKind.Alarm -> MikaIcons.Alarm
     ChatCopy.ExampleKind.Schedule -> MikaIcons.Calendar
+}
+
+/** 案例库的场景 → 图标。 */
+internal fun sceneIcon(scene: String): ImageVector = when (scene) {
+    "food" -> MikaIcons.Cup
+    "shop" -> MikaIcons.Bag
+    "go" -> MikaIcons.Car
+    "fun" -> MikaIcons.Video
+    "social" -> MikaIcons.Message
+    "news" -> MikaIcons.Search
+    else -> MikaIcons.Spark
 }

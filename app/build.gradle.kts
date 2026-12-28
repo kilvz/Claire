@@ -25,8 +25,8 @@ android {
         applicationId = "com.kilv.claire"
         minSdk = 29
         targetSdk = 35
-        versionCode = 87
-        versionName = "2.13.0"
+        versionCode = 74
+        versionName = "0.1.73"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         // Beta badge after the version number on the About screen; set to false for a stable release
@@ -42,6 +42,12 @@ android {
             // Offline recognition (the sherpa-onnx AAR) only uses arm64-v8a; the other architectures in the AAR are left out of the APK, and other devices show "This device does not support offline recognition".
             // Exclude by file-name prefix (sherpa/onnxruntime libraries added in later versions are excluded too); do not exclude whole directories, so other libraries such as ML Kit keep those architectures
             excludes += listOf("armeabi-v7a", "x86", "x86_64").flatMap { abi -> listOf("lib/$abi/libsherpa-onnx*.so", "lib/$abi/libonnxruntime*.so") }
+            // Tesseract4Android (Arabic-script screen reading) likewise ships arm64-v8a only
+            excludes += listOf("armeabi-v7a", "x86", "x86_64").flatMap { abi ->
+                listOf("libtesseract.so", "libleptonica.so", "libpngx.so", "libjpeg.so").map { "lib/$abi/$it" }
+            }
+            // ChatGPT Skydive 的 WebRTC 库(每种架构约 12 MB)同样只带 arm64-v8a;别的架构上加载不了就不提供 Skydive
+            excludes += listOf("armeabi-v7a", "x86", "x86_64").map { abi -> "lib/$abi/libjingle_peerconnection_so.so" }
         }
     }
 
@@ -65,6 +71,8 @@ android {
     // After writing this item, the default rules of aapt will no longer be applied. The previous ones will copy the defaults (hidden files, repository directories, backup files)
     androidResources {
         noCompress += "xz"
+        // Tesseract assets.openFd() requires an uncompressed entry; traineddata is already compressed
+        noCompress += "traineddata"
         ignoreAssetsPatterns += listOf(
             "!.svn", "!.git", "!.ds_store", "!*.scc", ".*", "<dir>_*", "!CVS", "!thumbs.db", "!picasa.ini", "!*~",
             "!test.html",
@@ -78,6 +86,9 @@ android {
 
     // Evaluation task set (repo-root eval/tasks) is packed into the test APK's assets; the on-device evaluation runner reads the tasks from there
     sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("eval/tasks"))
+    // 「用 Tailscale」远程连接的子进程(companions/tailscale,Go 写的):构建时现编成 arm64 的 libmikats.so 放进 APK,
+    // 和沙箱程序一样从 nativeLibraryDir 直接执行。别的架构不带,远程页只给自建网关。
+    sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/tailscale/jniLibs"))
 
     // Permanent release signing (Kilv 2026-11-23): 1.2.0 failed to install
     // over 1.1.0 because both were debug-signed and GitHub runners generate
@@ -149,12 +160,32 @@ android {
     lint {
         baseline = file("lint-baseline.xml")
         lintConfig = file("lint.xml")
+        // 只查进 APK 的代码;单测和设备测试的源码不分析(占 lint 一大半时间)
+        ignoreTestSources = true
     }
 }
 
 kotlin {
     jvmToolchain(17)
 }
+
+// 测试大量用协程测试库的实验 API(advanceUntilIdle、runCurrent……):整个测试源码集一次 opt-in,不让同一条警告淹掉别的
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    if (name.endsWith("TestKotlin")) compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
+}
+
+val tailscaleBinary = tasks.register<Exec>("tailscaleBinary") {
+    description = "Cross-compiles companions/tailscale into jniLibs/arm64-v8a/libmikats.so (needs Go)"
+    val output = layout.buildDirectory.file("generated/tailscale/jniLibs/arm64-v8a/libmikats.so")
+    workingDir(rootProject.file("companions/tailscale"))
+    inputs.files(fileTree(rootProject.file("companions/tailscale")) { include("*.go", "go.mod", "go.sum"); exclude("*_test.go") })
+    outputs.file(output)
+    environment("GOOS", "android"); environment("GOARCH", "arm64"); environment("CGO_ENABLED", "0")
+    environment("GOCACHE", rootProject.layout.buildDirectory.dir("go-cache").get().asFile.absolutePath)
+    doFirst { output.get().asFile.parentFile.mkdirs() }
+    commandLine("go", "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w", "-o", output.get().asFile.absolutePath, ".")
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach { dependsOn(tailscaleBinary) }
 
 dependencies {
     implementation(project(":core"))
@@ -173,6 +204,7 @@ dependencies {
     // Sherpa-ONNX model downloads are .tar.bz2 archives unpacked in-app.
     implementation(libs.commons.compress)
     implementation(libs.commonmark)
+    implementation(libs.haze)
     implementation(libs.commonmark.ext.gfm.tables)
     implementation(libs.commonmark.ext.gfm.strikethrough)
     // Both recognition models ship inside the APK; first use does not depend on a Play services download.
@@ -185,10 +217,14 @@ dependencies {
     implementation(libs.camera.view)
     // The WeChat binding QR code is encoded on-device only; no online image service is called.
     implementation(libs.zxing.core)
+    // ChatGPT Skydive:手机屏画面经 WebRTC 推给 Skydive
+    implementation(libs.webrtc)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     // Offline speech recognition: sherpa-onnx 2.0.3 (statically linked onnxruntime), not on Maven, kept in app/libs; see app/libs/README.md for checksums
     implementation(files("libs/sherpa-onnx-2.0.3-static.aar"))
+    // 认屏上的阿拉伯字母维吾尔文(ML Kit 自带模型不认):Tesseract4Android 4.9.0,只在 JitPack 上,放在 app/libs
+    implementation(files("libs/tesseract4android-4.9.0.aar"))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

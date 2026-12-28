@@ -21,11 +21,6 @@ import java.time.format.DateTimeFormatter
 internal const val KNOWLEDGE_BODY_LIMIT = 2_000
 internal const val KNOWLEDGE_TRUNCATED_HINT = "…(truncated; use knowledge_read for the full text)"
 
-internal fun clipBody(body: String, limit: Int, hint: String): String =
-    if (TokenEstimate.of(body) <= limit) body else TokenEstimate.clip(body, limit, "\n$hint")
-
-internal fun clipKnowledge(body: String): String = clipBody(body, KNOWLEDGE_BODY_LIMIT, KNOWLEDGE_TRUNCATED_HINT)
-
 /** Context layers. Budget trimming priority: [Task] (L5) > [Knowledge] (L2) > [Skills] (L4); [Runtime] is very short and does not enter the budget. */
 enum class ContextLayer { Task, Knowledge, Skills, Runtime }
 
@@ -51,6 +46,8 @@ enum class ContextKind(val wire: String, val layer: ContextLayer, val trust: Tru
     Observed("observed", ContextLayer.Task, Trust.Observed, pinned = true),
     /** Background and tidying written by the front desk when dispatching (a front-desk note): a note from Claire to the model, not the user's words; kept during compaction. */
     DeskNote("desk_note", ContextLayer.Task, Trust.Claire, pinned = true),
+    /** 任务不是用户在对话里当场打的(电脑经 MCP 派来、自动化或定时触发):说一句它从哪来,模型据此知道原文不能推翻用户存下的禁令;压缩时保留。 */
+    TaskSource("task_source", ContextLayer.Task, Trust.Mika, pinned = true),
     AppKnowledge("app_knowledge", ContextLayer.Knowledge, Trust.Reference, pinned = true),
     SiteKnowledge("site_knowledge", ContextLayer.Knowledge, Trust.Reference, pinned = true),
     /** The screen map of an app (page structure, see [com.wangzan101.mika.core.screenmap]); reference material like APP.md, kept when folding. */
@@ -130,6 +127,8 @@ class ContextBuilder(
         observed: String? = null,
         /** Extra context attached when the front desk dispatches; not the user's words, wrapped in Claire's note shell. Omitted when absent. */
         deskNote: String? = null,
+        /** 任务从哪来的一句说明(见 [ContextKind.TaskSource]);用户当场说的不带。 */
+        taskSource: String? = null,
         channel: String? = null,
         knowledge: List<KnowledgeEntry> = emptyList(),
         knowledgeNote: String = "",
@@ -148,6 +147,7 @@ class ContextBuilder(
         observed?.let { pieces += Piece(ContextKind.Observed, "notifications", body = it) }
         // The front desk's explanation and the task's own words together are this piece of work, passed in whole by the task layer without clipping
         deskNote?.let { pieces += Piece(ContextKind.DeskNote, "Claire's notes", body = it) }
+        taskSource?.let { pieces += Piece(ContextKind.TaskSource, "how this task arrived", body = it) }
         channel?.let { pieces += Piece(ContextKind.Channel, "installed apps and websites", body = it) }
         val fresh = knowledge.filter { it.body != null && injected.size < budget.maxKnowledge && injected.add(it.name to it.surface) }
         fresh.forEach { pieces += knowledgePiece(it, knowledgeNote, withLinks) }
@@ -156,7 +156,7 @@ class ContextBuilder(
         skillsIndex?.let { pieces += Piece(ContextKind.SkillsIndex, "knowledge and skills index", body = it) }
 
         val kept = fit(pieces)
-        // The task's original words are the user's, so no shell; placed after earlier turns, memory, notices and the front-desk note, before the rest of the context
+        // 任务原话不进外壳;放在之前几轮、记忆、通知、前台说明、来源说明之后,其余上下文之前
         val at = kept.indexOfFirst { it.kind !in BEFORE_TASK }
             .let { if (it < 0) kept.size else it }
         val messages = kept.map { it.message() }.toMutableList()
@@ -289,8 +289,8 @@ class ContextBuilder(
         private const val OPEN = "<context kind=\""
         private const val CLOSE = "</context>"
         private val PRIORITY = listOf(ContextLayer.Task, ContextLayer.Knowledge, ContextLayer.Skills)
-        private val BEFORE_TASK = setOf(ContextKind.PriorTurns, ContextKind.Memory, ContextKind.Observed, ContextKind.DeskNote)
-        private val RANK = listOf(ContextKind.Memory, ContextKind.PriorTurns, ContextKind.Observed, ContextKind.DeskNote, ContextKind.MiniApps,
+        private val BEFORE_TASK = setOf(ContextKind.PriorTurns, ContextKind.Memory, ContextKind.Observed, ContextKind.DeskNote, ContextKind.TaskSource)
+        private val RANK = listOf(ContextKind.Memory, ContextKind.PriorTurns, ContextKind.Observed, ContextKind.DeskNote, ContextKind.TaskSource, ContextKind.MiniApps,
             ContextKind.AppKnowledge, ContextKind.SiteKnowledge, ContextKind.SkillsIndex)
         private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
         private const val EXCERPT_CHARS = 60
@@ -315,7 +315,9 @@ class ContextBuilder(
         /**Unified shell. The closing tag in the text is escaped, and the shell will not be closed in advance by the text.*/
         fun envelope(kind: ContextKind, source: String, body: String): String =
             "$OPEN${kind.wire}\" source=\"${attr(source)}\" trust=\"${kind.trust.label}\">\n" +
-                body.replace(CLOSE, "<\\/context>") + "\n$CLOSE"
+                escapeBody(body) + "\n$CLOSE"
+
+        internal fun escapeBody(body: String): String = body.replace(CLOSE, "<\\/context>")
 
         /** Which kind of context this message is; the user's own words, tool results and the like are not context, so null is returned. */
         fun kindOf(m: Message): ContextKind? {

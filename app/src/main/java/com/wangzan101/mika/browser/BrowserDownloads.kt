@@ -1,13 +1,16 @@
 package com.wangzan101.mika.browser
 
+import com.wangzan101.mika.core.workspace.FileNames
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.webkit.URLUtil
 import com.wangzan101.mika.cap.web.DataUrl
+import com.wangzan101.mika.cap.web.WebDownloads
 import com.wangzan101.mika.cap.web.WebTab
 import com.wangzan101.mika.core.workspace.AtomicFiles
+import com.wangzan101.mika.core.workspace.runCatchingLogged
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -51,7 +54,7 @@ class BrowserDownloads(context: Context, dir: File) {
         // Unify the upper and lower case of the protocol name before determining the type, checking the cookie, and handing it over to the system for downloading (see [PageDownloads.normalized])
         val target = PageDownloads.normalized(url)
         if (PageDownloads.kind(target) != PageDownloads.Kind.WEB) return null
-        val suggested = DownloadNames.sanitize(URLUtil.guessFileName(target, contentDisposition, mime))
+        val suggested = WebDownloads.cleanName(URLUtil.guessFileName(target, contentDisposition, mime))
         val needsCookies = withContext(Dispatchers.Main.immediate) {
             runCatching { !WebTab.cookieManager().getCookie(target).isNullOrBlank() }.getOrNull()
         } ?: return null
@@ -191,7 +194,7 @@ internal class DownloadIds(private val file: File, private val limit: Int = 200)
     fun all(): LongArray = ids.toLongArray()
 
     private fun save() {
-        runCatching {
+        runCatchingLogged("browser downloads list write") {
             file.parentFile?.mkdirs()
             // Write a temp file first, then rename it, so a kill halfway through does not leave half a file
             AtomicFiles.write(file, ids.joinToString("\n"), durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
@@ -199,35 +202,7 @@ internal class DownloadIds(private val file: File, private val limit: Int = 200)
     }
 }
 
-/** Download file names: strips path separators and characters the system rejects, truncates when too long (keeping the extension); appends " (2)" on name collisions. */
+/** 下载文件名重名时加「 (2)」;名字本身的清洗见 [WebDownloads.cleanName]。 */
 object DownloadNames {
-    private const val MAX = 100
-    private const val BAD = "/\\:*?\"<>|"
-
-    fun sanitize(raw: String): String {
-        val cleaned = raw.map { if (it.isISOControl() || it in BAD) '_' else it }.joinToString("").trim().trimEnd('.')
-        val name = cleaned.ifEmpty { "download" }
-        return truncate(name)
-    }
-
-    fun unique(name: String, taken: Set<String>): String {
-        if (name !in taken) return name
-        val dot = name.lastIndexOf('.')
-        val ext = if (dot > 0) name.substring(dot) else ""
-        val base = if (ext.isEmpty()) name else name.dropLast(ext.length)
-        var i = 2
-        while (true) {
-            val candidate = "$base ($i)$ext"
-            if (candidate !in taken) return candidate
-            i++
-        }
-    }
-
-    private fun truncate(name: String): String {
-        if (name.length <= MAX) return name
-        val dot = name.lastIndexOf('.')
-        val ext = if (dot in 1 until name.length && name.length - dot <= 10) name.substring(dot) else ""
-        val base = if (ext.isEmpty()) name else name.dropLast(ext.length)
-        return base.take(MAX - ext.length) + ext
-    }
+    fun unique(name: String, taken: Set<String>): String = FileNames.unique(name) { it in taken }
 }

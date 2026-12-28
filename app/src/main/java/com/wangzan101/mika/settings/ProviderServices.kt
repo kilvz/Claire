@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.voice.model.TtsProtocol
 import com.wangzan101.mika.core.model.ApiKeyText
 import com.wangzan101.mika.core.model.KeyPoolManager
 import com.wangzan101.mika.core.model.Capabilities
@@ -32,7 +33,7 @@ import com.wangzan101.mika.core.model.usage.ProactiveBudget
 import com.wangzan101.mika.core.proactive.ProactiveCall
 import com.wangzan101.mika.core.proactive.TargetedModel
 import com.wangzan101.mika.core.proactive.TriageTarget
-import com.wangzan101.mika.core.model.usage.DeepSeekPriceTable
+import com.wangzan101.mika.core.model.usage.Tariffs
 import com.wangzan101.mika.core.model.usage.UsagePurpose
 import com.wangzan101.mika.core.model.usage.UsageSource
 import com.wangzan101.mika.core.model.usage.metered
@@ -51,24 +52,19 @@ import com.wangzan101.mika.settings.ProviderStore.Companion.adapterFor
 import com.wangzan101.mika.settings.ProviderStore.Companion.get
 
 // Provider storage: proactive task metering, search grounding, speech and image models, probing and model listing
-/**
- * The model used for proactive features: the light model, or the main model when there is none; usage is recorded under [UsagePurpose.Proactive].
- * Before every request only the proactive feature's own daily budget is checked (see [ProactiveBudget]); the provider's daily budget is neither checked nor consumed.
- */
-fun ProviderStore.proactiveModel(session: ModelSession = ModelSession.fresh(), call: ProactiveCall = ProactiveCall.Triage): ChatModel? =
-    proactiveTargeted(call, session)?.model
-
-/** The provider and model that [proactiveModel] will actually use (likewise light first, then main); no model is built and no Key is read. The UI uses this to ask the user for confirmation. */
+/** 主动能力([proactiveTargeted])实际会用的服务商和模型(先轻量、后主模型);不建模型、不读 Key。界面据此请用户确认。 */
 fun ProviderStore.proactiveTarget(): TriageTarget? = proactiveConfig()?.let { (_, cfg) -> targetOf(cfg) }
 
 /**
- * The proactive model (same as [proactiveModel]) together with the provider and model of the config it is built from: both come from a single read of the config.
+ * 主动能力用的模型:轻量模型,没有时用主模型;用量记在 [UsagePurpose.Proactive] 名下。
+ * 每次请求前只查主动能力自己的每日预算(见 [ProactiveBudget]),不查也不占服务商的每日预算。
+ * 连同建它用的那条配置对应的服务商和模型一起给:两样出自同一次读配置。
  * Consent is checked against this target before a request is sent, so a model swapped in the meantime never receives notification text that was approved for a different one.
  * [call] is the kind of request being sent: the output limit follows it (see [ProactiveModelSetup]). It has no default: omitting it would silently apply the short limit to the kinds that reply at length.
  */
 fun ProviderStore.proactiveTargeted(call: ProactiveCall, session: ModelSession = ModelSession.fresh()): TargetedModel? =
     proactiveConfig()?.let { (role, cfg) ->
-        TargetedModel(targetOf(cfg), meteredWith(cfg, role, session, UsagePurpose.Proactive, ::checkProactiveBudget, call, ::checkProactiveRetry))
+        TargetedModel(targetOf(cfg), meteredWith(cfg, role, session, UsagePurpose.Proactive, { checkProactiveBudget() }, call, { _, started -> checkProactiveRetry(started) }))
     }
 
 /** The config used for proactive features and its role: the light model, or the main model when there is none. Reads the config only once. */
@@ -88,24 +84,26 @@ internal fun ProviderStore.meteredWith(
     val p = provider(cfg.providerId)
     val listed = listedOf(cfg)
     val source = UsageSource(cfg.providerId, p?.name ?: cfg.name, cfg.model, purpose,
-        deepSeekDirect = DeepSeekPriceTable.isOfficialEndpoint(adapterFor(cfg, listed?.endpoint).second))
+        tariff = Tariffs.forEndpoint(adapterFor(cfg, listed?.endpoint).second))
     val settings = p?.contextSettings?.get(cfg.model)
     val configured = if (settings == null) cfg.copy(capabilities = cfg.capabilities.copy(
-        compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
+        compactionEveryRounds = COMPACTION_EVERY_ROUNDS,
     )) else cfg.copy(capabilities = cfg.capabilities.copy(
         contextTokens = settings.windowTokens ?: cfg.capabilities.contextTokens,
         compactionTriggerTokens = settings.triggerTokens,
-        compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
+        compactionEveryRounds = COMPACTION_EVERY_ROUNDS,
     ))
     val roleEffort = if (useRoleEffort) effortOverride ?: _roles.value.reasoningEffort(role) else effortOverride
     // Proactive capability: thinking uses the lowest level the provider states; the two short-reply requests get a separate cap (see ProactiveModelSetup)
     val (effort, cap) = if (purpose == UsagePurpose.Proactive) {
         ProactiveModelSetup.of(adapterFor(cfg, listed?.endpoint).first, ReasoningOptions.of(cfg, listed), roleEffort, call)
     } else roleEffort to null
-    return modelFactory(configured, apiKey(cfg.id), listed?.endpoint, ClientSetup(
-        headers(p?.sessionHeader, session), maxOutputTokens = cap, reasoningEffort = effort,
+    val key = apiKey(cfg.id)
+    return modelFactory(configured, key, listed?.endpoint, ClientSetup(
+        headers(p?.sessionHeader, session, p?.id), maxOutputTokens = cap, reasoningEffort = effort,
         thinkingTypes = listed?.thinkingTypes, readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(cfg.model, listed?.endpoint),
+        promptCacheKey = session.id,
     )).metered(source, usage, beforeRetry = beforeRetry, beforeCall = beforeCall)
 }
 
@@ -113,15 +111,13 @@ internal fun ProviderStore.meteredWith(
  * Calls to proactive features check only their own daily budget: the full hard limits (the token limit, and the request-count limit derived from it, see [ProactiveBudget.check]).
  * Enforcing only part of it is handled by [com.wangzan101.mika.proactive.TriageRunner] stopping early on its own, not here.
  */
-@Suppress("UNUSED_PARAMETER")
-internal fun ProviderStore.checkProactiveBudget(source: UsageSource) = ProactiveBudget.check(proactiveUsage(), proactiveLimit(), proactiveCalls())
+internal fun ProviderStore.checkProactiveBudget() = ProactiveBudget.check(proactiveUsage(), proactiveLimit(), proactiveCalls())
 
 /**
  * Before sending another request within the same call: the [started] requests already issued by this call are not yet recorded in the ledger, so they are added to the check.
  * Otherwise, when only the last request's quota remains, a compatibility retry within one call would push past the request limit.
  */
-@Suppress("UNUSED_PARAMETER")
-internal fun ProviderStore.checkProactiveRetry(source: UsageSource, started: Int) =
+internal fun ProviderStore.checkProactiveRetry(started: Int) =
     ProactiveBudget.check(proactiveUsage(), proactiveLimit(), proactiveCalls() + started)
 
 /** Returns a stored Gemini Developer API key (`Kind.Gemini` only). */
@@ -195,9 +191,9 @@ fun ProviderStore.googleGroundingSearch(session: ModelSession = ModelSession.fre
                 apiKey = target.apiKey,
                 model = target.model,
                 client = http,
-                headers = headers(target.sessionHeader, session),
+                headers = headers(target.sessionHeader, session, target.providerId),
                 keySupplier = pool?.nextKey,
-                onKeyRejected = pool?.onKeyRejected,
+                keyLedger = pool?.keyLedger,
             )
         }
     }
@@ -211,53 +207,79 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
     val model = choice.model.trim()
     if (p.baseUrl.trim().toHttpUrlOrNull() == null) return null
     val client = modelHttp.newBuilder().readTimeout(120, TimeUnit.SECONDS).build()
-    val header = headers(p.sessionHeader, ModelSession.fresh())
     //When the service provider stores multiple keys, one will be synthesized into the cash withdrawal pool each time. If rejected (429/401/403), the account will be replaced with the next one.
     val pool = keyRotation(p.id)
     val key = pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
+    val header = headers(p.sessionHeader, ModelSession.fresh(), p.id)
     return when (choice.protocol) {
         TtsProtocol.OpenAiSpeech -> OpenAiSpeechModel(p.baseUrl, key, model, capabilities, client, header,
-            keySupplier = pool?.nextKey, onKeyRejected = pool?.onKeyRejected)
+            keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
         TtsProtocol.GeminiTts -> GeminiTtsModel(p.baseUrl, key.orEmpty(), model, capabilities, client, header,
-            keySupplier = pool?.nextKey, onKeyRejected = pool?.onKeyRejected)
-        TtsProtocol.AndroidSystem -> null
+            keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
+        else -> null
     }
 }
 
 /**
- * Model used for image generation: the address, Key and headers all come from this provider; chat-model metering is not applied (the caller records image usage separately).
- * Null when the provider, model or protocol is missing. Images take longer than a single sentence, so the read timeout is raised to 180 seconds.
+ * 这家服务商能不能出图。认得出是哪一家([Vendors.of])时照服务商表:表里写了出图才算(只能聊天的一家不会被当成能出图);
+ * 认不出的自定义地址(中转、自建)可能转发出图,接口说 OpenAI / Gemini 的照旧给用户选。
  */
-fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilities): ImageModel? {
-    val p = provider(choice.providerId) ?: return null
+fun Provider.canGenerateImages(): Boolean = Vendors.of(this)?.let { it.imageFor(this) != null }
+    ?: (kind == ProviderConfig.Kind.OpenAiCompat || kind == ProviderConfig.Kind.Gemini || kind == ProviderConfig.Kind.OpenAiResponses)
+
+/** 已有服务商出图走哪种接口:服务商表写明的那种;自定义地址 Gemini 走 Gemini 图像,其他走 OpenAI Images。 */
+fun Provider.imageProtocol(): ImageProtocol = Vendors.of(this)?.imageFor(this)?.protocol
+    ?: if (kind == ProviderConfig.Kind.Gemini) ImageProtocol.GeminiImage else ImageProtocol.OpenAiImages
+
+/**
+ * 图片生成用的模型。[choice] 指向用户在图片页添加的服务时，地址、Key 取那个服务([settings]);
+ * 否则取已添加的服务商(地址、Key、请求头)。不套对话模型的计量(图片用量由调用方另记)。
+ * 服务或模型缺失、服务商不能出图时为 null。图比一句话慢,读超时放到 180 秒。
+ */
+fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilities, settings: ImageModelSettings? = null): ImageModel? {
     if (choice.model.isBlank()) return null
     val client = modelHttp.newBuilder().readTimeout(180, TimeUnit.SECONDS).build()
-    val header = headers(p.sessionHeader, ModelSession.fresh())
+    settings?.service(choice.providerId)?.let { service ->
+        val key = settings.serviceKey(service.id)
+        val header = headers(null, ModelSession.fresh())
+        return when (service.protocol) {
+            ImageProtocol.OpenAiImages -> OpenAiImagesModel(service.baseUrl, key, choice.model, capabilities, client, header)
+            ImageProtocol.GeminiImage -> GeminiImageModel(service.baseUrl, key.orEmpty(), choice.model, capabilities, client, header)
+            else -> com.wangzan101.mika.core.model.VendorImageModel(service.protocol.dialect!!, service.baseUrl, key, choice.model, capabilities, client, header)
+        }
+    }
+    val p = provider(choice.providerId)?.takeIf { it.canGenerateImages() } ?: return null
     //When the service provider stores multiple keys, each time one key is generated in the withdrawal pool, and if it is rejected (429/401/403), it will be accounted for and replaced with the next one; the entire series of connected keys will never be sent out as one key.
     val pool = keyRotation(p.id)
     val key = pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
-    return when (choice.protocol) {
+    val header = headers(p.sessionHeader, ModelSession.fresh(), p.id)
+    return when (p.imageProtocol()) {
         ImageProtocol.OpenAiImages -> OpenAiImagesModel(p.baseUrl, key, choice.model, capabilities, client, header,
-            keySupplier = pool?.nextKey, onKeyRejected = pool?.onKeyRejected)
+            keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
         ImageProtocol.GeminiImage -> GeminiImageModel(p.baseUrl, key.orEmpty(), choice.model, capabilities, client, header,
-            keySupplier = pool?.nextKey, onKeyRejected = pool?.onKeyRejected)
+            keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
+        else -> com.wangzan101.mika.core.model.VendorImageModel(p.imageProtocol().dialect!!, p.baseUrl, key, choice.model, capabilities, client, header,
+            keySupplier = pool?.nextKey, keyLedger = pool?.keyLedger)
     }
 }
 
 /**
- * Model for video generation: built only when the choice matches a provider that can generate video ([VideoProviders.resolve] is Ready);
- * address, Key and request headers come from this provider, and the protocol and model capabilities are determined by its [com.wangzan101.mika.core.model.VideoBackend].
+ * 视频生成用的模型:只有选择对得上一家能生成视频的服务([VideoProviders.resolve] 为 Ready)才建。
+ * 已添加的服务商取它的地址、Key、请求头;在视频页添加的服务取 [settings] 里存的地址和 Key。
+ * 协议和模型能力由选中的 [com.wangzan101.mika.core.model.VideoBackend] 决定。
  * No conversation model metering. Null without a Key or when the Key contains characters that cannot go into a request header. Submission and polling are short requests; results are downloaded separately.
  */
-fun ProviderStore.videoModel(choice: VideoChoice?): VideoModel? {
-    val ready = VideoProviders.resolve(choice, providers.value) as? VideoSelection.Ready ?: return null
-    val p = ready.target.provider
-    val pool = keyRotation(p.id)
-    val key = (pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull())
-        ?.trim()?.takeIf { it.isNotEmpty() && ApiKeyText.isHeaderLegal(it) } ?: return null
+fun ProviderStore.videoModel(choice: VideoChoice?, settings: VideoSettings? = null): VideoModel? {
+    val ready = VideoProviders.resolve(choice, providers.value, settings?.state?.value?.services.orEmpty())
+        as? VideoSelection.Ready ?: return null
+    val target = ready.target
+    val p = target.provider
+    val pool = p?.let { keyRotation(it.id) }
+    val raw = if (p == null) settings?.serviceKey(target.id) else pool?.nextKey?.invoke() ?: providerKeys(p.id).firstOrNull()
+    val key = raw?.trim()?.takeIf { it.isNotEmpty() && ApiKeyText.isHeaderLegal(it) } ?: return null
     val client = modelHttp.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
-    val header = headers(p.sessionHeader, ModelSession.fresh())
-    return ready.target.backend.create(VideoEndpoint(p.baseUrl.trim(), key, ready.model, client, header, pool?.nextKey, pool?.onKeyRejected))
+    val header = headers(p?.sessionHeader, ModelSession.fresh(), p?.id)
+    return target.backend.create(VideoEndpoint(target.baseUrl.trim(), key, ready.model, client, header, pool?.nextKey, pool?.keyLedger))
 }
 
 /**
@@ -273,7 +295,10 @@ suspend fun ProviderStore.probe(
 ): ProbeResult {
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
     val cfg = ProviderConfig(PROBE_ID, kind, baseUrl, model, caps.copy(toolCalls = true), providerId = providerId)
-    val m = modelFactory(cfg, probeKey, endpoint, ClientSetup(headers(sessionHeader, ModelSession.fresh()), PROBE_MAX_TOKENS))
+    val session = ModelSession.fresh()
+    val m = modelFactory(cfg, probeKey, endpoint, ClientSetup(
+        headers(sessionHeader, session, providerId), PROBE_MAX_TOKENS, promptCacheKey = session.id,
+    ))
     return try {
         val reply = m.complete(PROBE_SYSTEM, listOf(Message(Role.User, listOf(Part.Text(PROBE_TEXT)), Author.Mika)), listOf(PROBE_TOOL))
         if (reply.parts.any { it is Part.ToolCall }) ProbeResult.ToolCalled else ProbeResult.NoToolCall
@@ -291,16 +316,22 @@ internal fun ProviderStore.listedOf(cfg: ProviderConfig): ListedModel? =
     provider(cfg.providerId)?.models?.firstOrNull { it.id == cfg.model }
 
 /** List the models available for this provider (see [ModelCatalog]); this belongs to no conversation, so a fresh session ID is used when a session header is declared. */
-suspend fun ProviderStore.listModels(kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, sessionHeader: String? = null): ModelListResult {
+suspend fun ProviderStore.listModels(
+    kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, sessionHeader: String? = null, providerId: String? = null,
+): ModelListResult {
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
-    return modelLister(kind, baseUrl, probeKey, headers(sessionHeader, ModelSession.fresh()))
+    val listed = modelLister(kind, baseUrl, probeKey, headers(sessionHeader, ModelSession.fresh(), providerId))
+    // 这家不提供列表、或列出来是空的:用内置的这家模型清单。Key 不对、连不上这类失败照实说,不拿清单盖过去
+    val noList = (listed as? ModelListResult.Failed)?.reason == ListFailure.NotSupported || (listed as? ModelListResult.Ok)?.models?.isEmpty() == true
+    if (!noList) return listed
+    return com.wangzan101.mika.core.model.ModelFacts.listed(baseUrl)?.let { ModelListResult.Ok(it, fromCatalog = true) } ?: listed
 }
 
 /** Re-list the models of a connected provider: uses the stored Key; for subscription sign-in it uses the access token (refreshed first when close to expiry). */
 suspend fun ProviderStore.listModels(p: Provider): ModelListResult {
     if (p.kind != ProviderConfig.Kind.ChatGpt && p.kind != ProviderConfig.Kind.Xai) {
         val key = activeApiKey(p.id) ?: providerKeys(p.id).firstOrNull()
-        return listModels(p.kind, p.baseUrl, key, p.sessionHeader)
+        return listModels(p.kind, p.baseUrl, key, p.sessionHeader, p.id)
     }
     val token = try {
         if (p.kind == ProviderConfig.Kind.ChatGpt) tokensFor(p.id).get(fresh = false) else accountTokensFor(p.id).get(fresh = false)
@@ -312,5 +343,5 @@ suspend fun ProviderStore.listModels(p: Provider): ModelListResult {
         return ModelListResult.Failed(if (e is ModelError.Network || e is ModelError.Proxy) ListFailure.of(e) else ListFailure.Server)
     }
     val base = provider(p.id)?.baseUrl ?: p.baseUrl
-    return listModels(p.kind, base, token, p.sessionHeader)
+    return listModels(p.kind, base, token, p.sessionHeader, p.id)
 }

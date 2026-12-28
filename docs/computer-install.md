@@ -75,7 +75,7 @@ mika connect --device SERIAL --json
 mika doctor --device SERIAL --json
 ```
 
-Directly via Wi-Fi/private network (first enable network access in your phone's Settings › Advanced › Connect to computer):
+直接经 Wi-Fi／私有网络（先在手机 设置 › 让 AI 用 Mika › 其他连接方式 里打开「经 Wi-Fi 连接」）：
 
 ```bash
 mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --json
@@ -90,6 +90,7 @@ mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --j
 | `device_selection` | More than one phone is online; find the serial with `mika devices` and add `--device SERIAL`. |
 | `connection_info` | Claire's connection information could not be read (the phone is locked, Claire hasn't been opened yet, and so on): unlock the phone, open Claire once, then run `connect` again. |
 | `adb` / `adb_unavailable` | Make sure adb is on PATH and the phone shows as `device` in `adb devices`, open Claire once on the phone, then run `connect` again. |
+| `device_frozen` | 安卓把 Mika 冻结了。请用户唤醒手机、打开一次 Mika，再查已有任务的状态；熄屏时反复出现的话，检查 Mika 的后台耗电限制。 |
 | The agent does not see the Skill | Check for an extra nested folder and that `scripts/` was copied too, then start a new session. |
 
-Uninstalling the PC tool will not delete the phone data, nor will it close the computer connection on the phone. To stop remote access, turn off the corresponding switch in Settings › Advanced › Connect to Computer on your phone.
+卸载电脑端工具不会删除手机数据，也不会关闭手机上的电脑连接。要停止访问，在手机的 设置 › 让 AI 用 Mika 里关：经 USB、经 Wi-Fi 的开关在「其他连接方式」里；远程连接在「远程连接」页点「退出 Tailscale」，用自建网关时在「自建网关」页关掉「允许远程访问」。

@@ -8,17 +8,8 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class ProactiveBudgetTest {
-    @Test fun defaultIsAValidBudget() {
+    @Test fun theDailyLimitIsFixed() {
         assertEquals(200_000L, ProactiveBudget.DEFAULT_DAILY_LIMIT)
-        assertTrue(TokenBudgetLimits.valid(ProactiveBudget.DEFAULT_DAILY_LIMIT))
-    }
-
-    @Test fun missingOrInvalidStoredLimitFallsBackToDefaultNeverUnlimited() {
-        for (bad in listOf(null, 0L, -1L, TokenBudgetLimits.MIN - 1, TokenBudgetLimits.MAX + 1)) {
-            assertEquals("$bad", ProactiveBudget.DEFAULT_DAILY_LIMIT, ProactiveBudget.limitOf(bad))
-        }
-        assertEquals(TokenBudgetLimits.MIN, ProactiveBudget.limitOf(TokenBudgetLimits.MIN))
-        assertEquals(TokenBudgetLimits.MAX, ProactiveBudget.limitOf(TokenBudgetLimits.MAX))
     }
 
     @Test fun stopsOnceUsageReachesTheLimit() {
@@ -52,13 +43,13 @@ class ProactiveBudgetTest {
     }
 
     @Test fun callLimitFollowsTheTokenLimitWithAFloor() {
-        assertEquals("floor", 200L, ProactiveBudget.callLimit(TokenBudgetLimits.MIN))
+        assertEquals("下限", 200L, ProactiveBudget.callLimit(10_000L))
         assertEquals("floor", 200L, ProactiveBudget.callLimit(50_000))
         assertEquals(200L, ProactiveBudget.callLimit(50_249))
         assertEquals("scales proportionally above the floor", 201L, ProactiveBudget.callLimit(50_250))
         assertEquals("default 200k", 800L, ProactiveBudget.callLimit(ProactiveBudget.DEFAULT_DAILY_LIMIT))
         assertEquals(8_000L, ProactiveBudget.callLimit(2_000_000))
-        assertEquals(400_000L, ProactiveBudget.callLimit(TokenBudgetLimits.MAX))
+        assertEquals(400_000L, ProactiveBudget.callLimit(100_000_000L))
         // At about 500 tokens per call, the token limit is reached first
         assertTrue(ProactiveBudget.callLimit(ProactiveBudget.DEFAULT_DAILY_LIMIT) * 500 > ProactiveBudget.DEFAULT_DAILY_LIMIT)
     }

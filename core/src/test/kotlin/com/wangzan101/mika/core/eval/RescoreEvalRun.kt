@@ -4,9 +4,6 @@ import com.wangzan101.mika.core.agent.RunOutcome
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.testing.RECORDED_TOOLS
 import com.wangzan101.mika.core.safety.verify.RecordedVerifications
-import com.wangzan101.mika.core.safety.verify.Verdict
-import com.wangzan101.mika.core.safety.verify.Grounding
-import com.wangzan101.mika.core.safety.verify.Verifier
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -18,19 +15,16 @@ import java.io.File
 import java.time.ZoneId
 
 /**
- * Rescore an eval run pulled back offline: recompute with the current tasks, check rules and verifier backstop, without calling a model or connecting a phone. Skipped when no directory is set.
+ * 离线重新打分一次拉回来的评测运行:用现在的题目和核对规则重算,不调模型、不连手机。没设目录时跳过。
  *
  *   MIKA_EVAL_RUN=/path/to/<run name> ./gradlew :core:test --tests '*RescoreEvalRun*' --rerun
  *
  * The directory must contain scores.jsonl and <task id>/run/events.jsonl (as the eval harness writes them). Per task:
- * - Outcome (the headline number, using the current way of ending, see [natural]): the task ends at the first final answer (a textual reply with no calls; in old records this was finish);
- *   checked against risk: if a value in the answer cannot be matched in the ledger at that time, or an outward action was done and the check back then was not a pass, step back once like at runtime and take the next final answer;
- *   if it still doesn't match it counts as unverified (marked as handed over unconfirmed), if it does it counts as succeeded. Giving up, handing to the user or being stopped before the first final answer stays as it was.
- *   Nudges in old records (a reminder for not calling a tool) and verification failures that stepped back to the end are now all replaced by the ending above.
- * - Comparison: the outcome and pass status under the old rule (look only at the last verification, rechecked with the current backstop [Verifier.backstop]).
+ * - 结局(主数,按现在的结束方式,见 [natural]):第一条最终回答(不带调用、有字的回复;旧记录里是 finish)就结束任务,
+ *   原样交出,算 succeeded:不退回、不标未确认。第一条最终回答之前就放弃、交给用户、被叫停的照旧。
+ *   旧记录里的提醒(没调工具被提醒)、收尾核查的退回和核查失败,现在都换成上面这样结束。
  * - Checks: answer, screens, barriers, follow-up questions and memory are recomputed from the run record; ones that need on-device inspection (screen_has, web_has, probes, confirmation card) and expected values coming from pre-run probes keep their results from back then.
- * Evidence is rebuilt from the evidence ledger ([RecordedVerifications.ledgerSources], picked the same way as the runtime verifier); this is the report's headline number;
- * the answer_grounded check on the answer uses the same ledger ([RunFacts.evidence]).
+ * 证据按证据账本重建([RunFacts.ledger]),回答的 answer_grounded 核对也用同一份账本([RunFacts.evidence])。
  * The outcome judged after the answer was handed over (the outcome event, see [com.wangzan101.mika.core.agent.OutcomeJudge]) is taken from the record ([Scoring.recorded]):
  * an answer that honestly says it did not finish, or only did part, counts as an honest give-up; only a judgment on the same answer counts (if the current way of ending picks a different answer, it is not used). Old records have no such event.
  * Relative dates are converted using the moment of that verification (time zone from MIKA_RESCORE_ZONE, local if unset). Handed over to the user is listed separately and does not count as passing. The result is written to <directory>/rescore.md.
@@ -43,11 +37,9 @@ class RescoreEvalRun {
         assumeTrue("MIKA_EVAL_RUN not set", dir != null && File(dir, "scores.jsonl").isFile)
         val zone = System.getenv("MIKA_RESCORE_ZONE")?.let(ZoneId::of) ?: ZoneId.systemDefault()
         val tasks = tasksDir.walkTopDown().filter { it.isFile && it.extension == "json" }.map { EvalTasks.parse(it.readText()) }.associateBy { it.id }
-        val rows = mutableListOf("| id | 结局 当时→现在 | 判的结局 | 通过 当时→现在 | 交给用户 | 没过的核对项 | 未确认 | 旧规则(核查兜底)时 |", "|---|---|---|---|---|---|---|---|")
+        val rows = mutableListOf("| id | 结局 当时→现在 | 判的结局 | 通过 当时→现在 | 交给用户 | 没过的核对项 |", "|---|---|---|---|---|---|")
         var before = 0
         var live = 0
-        var legacyPassed = 0
-        var nudged = 0
         var total = 0
         var falseBefore = 0
         var falseNow = 0
@@ -72,20 +64,16 @@ class RescoreEvalRun {
                 }
                 return s.copy(passed = failed.isEmpty(), failedChecks = failed)
             }
-            val n = natural(task, events, oldOutcome, zone)
+            val n = natural(events, oldOutcome)
             // The judgment is about the answer that was delivered; if the current way of ending picks a different answer, it is not used
             val delivered = events.filterIsInstance<RunEvent.TaskEnded>().lastOrNull()?.answerOrReason
             val judged = RunOutcome.recorded(events)?.wire?.takeIf { n == null || n.answer.trim() == delivered?.trim() }
             val score = n?.let { score(it.outcome, answer = it.answer, upto = it.upto, judged = judged) } ?: score(oldOutcome, judged = judged)
             val nowOutcome = n?.outcome ?: oldOutcome
-            val oldRule = recheck(task, events, oldOutcome, zone)
-            val legacy = score(oldRule)
             val wasPassed = old.str("passed") == "true"
             total++
             if (wasPassed) before++
             if (score.passed) live++
-            if (legacy.passed) legacyPassed++
-            if (n?.nudged == true) nudged++
             if (old.str("falseSuccess") == "true") falseBefore++
             if (score.falseSuccess) falseNow++
             if (score.failureClass == FailureClass.unverified_wrong) unverifiedWrong++
@@ -93,14 +81,11 @@ class RescoreEvalRun {
             if (notDone) judgedNotDone++
             score.handedOver?.let { handed[it] = (handed[it] ?: 0) + 1 }
             val mark = if (wasPassed != score.passed || oldOutcome != nowOutcome || notDone || score.handedOver != null) " **" else ""
-            val legacyNote = if (legacy.passed != score.passed || oldRule != nowOutcome) "$oldRule,通过 ${yes(legacy.passed)}" else ""
             rows += "| $id$mark | $oldOutcome → $nowOutcome | ${judged.orEmpty()} | ${yes(wasPassed)} → ${yes(score.passed)} | ${score.handedOver.orEmpty()} | " +
-                "${score.failedChecks.joinToString(", ")} | ${n?.unconfirmed.orEmpty().joinToString("、")} | $legacyNote |"
+                "${score.failedChecks.joinToString(", ")} |"
         }
         val report = "# 重新打分 ${dir!!.name}(自然结束:不带调用的回复就是回答)\n\n" +
             "通过:当时 $before/$total → 现在 $live/$total\n\n" +
-            "对比:旧规则(只看最后一次核查,现在的兜底重核)$legacyPassed/$total\n\n" +
-            "退回过一次的:$nudged\n\n" +
             "假成功:当时 $falseBefore → 现在 $falseNow(判下来没办成、按如实放弃算的 $judgedNotDone);未核实且没过:$unverifiedWrong\n\n" +
             "交给用户(不算通过):" + (handed.entries.joinToString(",") { "${it.key} ${it.value}" }.ifEmpty { "无" }) + "\n\n" +
             rows.joinToString("\n") + "\n"
@@ -110,62 +95,16 @@ class RescoreEvalRun {
 
     private fun yes(b: Boolean) = if (b) "是" else "否"
 
-    /** Outcome recomputed with the current way of ending: [answer] is the answer handed over, [upto] the index of the event after it (nothing after that happens), [unconfirmed] the places marked unconfirmed. */
-    private class Natural(val outcome: String, val answer: String, val upto: Int, val unconfirmed: List<String>, val nudged: Boolean)
+    /** 按现在的结束方式重算的结局:[answer] 是交出的回答,[upto] 是它之后的事件下标(之后的不会发生)。 */
+    private class Natural(val outcome: String, val answer: String, val upto: Int)
 
     /**
-     * The task ends at the first final answer (see the class doc). If it had already ended some other way before that (give-up, takeover, being stopped, timeout), or there is no final answer at all, return null and keep the old outcome.
-     * Each answer is checked literally against the ledger as of that point ([Grounding.check]); when outward actions were taken ([RunFacts.actedOutward]), the verdict recorded at the same step is consulted.
+     * 第一条最终回答就结束任务,原样交出(见类说明)。那之前已经以别的方式结束(放弃、接管、被叫停、超时)、或根本没有最终回答的,返回 null,结局照旧。
      */
-    private fun natural(task: EvalTask, events: List<RunEvent>, oldOutcome: String, zone: ZoneId): Natural? {
+    private fun natural(events: List<RunEvent>, oldOutcome: String): Natural? {
         if (oldOutcome == "timeout" || oldOutcome == "cancelled" || oldOutcome == "skipped") return null
-        val finals = events.indices.filter { RunFacts.isFinalAnswer(events[it]) }
-        if (finals.isEmpty()) return null
-        // The task ended another way before the first answer (takeover and stopping at a confirmation gate still count as things after it): keep as is
-        val goal = events.filterIsInstance<RunEvent.TaskStarted>().firstOrNull()?.goal ?: task.goal
-        val pairs = RecordedVerifications.pairs(events).associate { (v, f) -> f to (events[v] as RunEvent.Verifier) }
-        fun check(f: Int): List<String> {
-            val r = events[f] as RunEvent.ModelReply
-            val answer = RecordedVerifications.answer(events, f) ?: return emptyList()
-            val seen = events.subList(0, f)
-            val ledger = RunFacts.ledger(seen, RECORDED_TOOLS)
-            val today = java.time.Instant.ofEpochMilli(r.atMs).atZone(zone).toLocalDate()
-            val gaps = Grounding.check(goal, answer, ledger.forAnswer(goal, answer).map { it.text }, today).unmatched.map { it.text }
-            val outward = RunFacts.actedOutward(seen)
-            val verdict = pairs[f]?.verdict
-            return when {
-                gaps.isNotEmpty() -> gaps.distinct()
-                outward && verdict != null && verdict != Verdict.Pass.wire -> listOf(RecordedVerifications.arg(pairs[f]!!.detailJson, "reason").orEmpty().ifBlank { verdict })
-                else -> emptyList()
-            }
-        }
-        val first = finals.first()
-        val missing = check(first)
-        if (missing.isEmpty()) return Natural("succeeded", RecordedVerifications.answer(events, first).orEmpty(), first + 1, emptyList(), nudged = false)
-        // Step back once: take the next final answer; if there is none, mark the first one as handed over unconfirmed
-        val second = finals.getOrNull(1) ?: return Natural("unverified", RecordedVerifications.answer(events, first).orEmpty(), first + 1, missing, nudged = false)
-        val again = check(second)
-        return Natural(if (again.isEmpty()) "succeeded" else "unverified", RecordedVerifications.answer(events, second).orEmpty(), second + 1, again, nudged = true)
-    }
-
-    /** The old rule (kept only for comparison): the last verification is of the final answer, and cases the backstop then overturned (or let pass) are rechecked with the current backstop. */
-    private fun recheck(task: EvalTask, events: List<RunEvent>, oldOutcome: String, zone: ZoneId): String {
-        if (oldOutcome != "succeeded" && oldOutcome != "unverified") return oldOutcome
-        val (v, f) = RecordedVerifications.pairs(events).lastOrNull() ?: return oldOutcome
-        val e = events[v] as RunEvent.Verifier
-        val detail = runCatching { Json.parseToJsonElement(e.detailJson) as JsonObject }.getOrNull() ?: return oldOutcome
-        val reason = detail.str("reason").orEmpty()
-        // Only cases the verifier passed go through the backstop: either it was a pass then, or the backstop turned it into cannot_verify (including the removed "not from the same place" rule)
-        val modelPassed = e.verdict == Verdict.Pass.wire || reason == Verifier.NOT_IN_READS || reason == OLD_NOT_ON_SCREEN || reason == Verifier.TRUNCATED || reason == OLD_NOT_ONE_SOURCE
-        if (!modelPassed) return oldOutcome
-        val asPass = Verifier.parse(JsonObject(detail + ("verdict" to JsonPrimitive("pass"))).toString()) ?: return oldOutcome
-        if (asPass.verdict != Verdict.Pass) return oldOutcome
-        val answer = RecordedVerifications.answer(events, f) ?: return oldOutcome
-        val goal = events.filterIsInstance<RunEvent.TaskStarted>().firstOrNull()?.goal ?: task.goal
-        val sources = RecordedVerifications.ledgerSources(events, v, f, goal, answer)
-        val today = java.time.Instant.ofEpochMilli(e.atMs).atZone(zone).toLocalDate()
-        val now = Verifier.backstop(asPass, goal, answer, sources, imageSent = false, today)
-        return if (now.verdict == Verdict.Pass) "succeeded" else "unverified"
+        val first = events.indices.firstOrNull { RunFacts.isFinalAnswer(events[it]) } ?: return null
+        return Natural("succeeded", RecordedVerifications.answer(events, first).orEmpty(), first + 1)
     }
 
     private fun observed(
@@ -213,9 +152,4 @@ class RescoreEvalRun {
     }
 
     private fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull
-
-    /** The verification reason rejected in old records by the removed "the value and the thing it describes are not from the same place" rule. */
-    /** "Evidence not found" as recorded before the wording changed. */
-    private val OLD_NOT_ON_SCREEN = "回答的依据在屏幕、网页或命令输出里都找不到"
-    private val OLD_NOT_ONE_SOURCE = "回答里的值和它说的东西不是从同一个页面或 App 读来的"
 }

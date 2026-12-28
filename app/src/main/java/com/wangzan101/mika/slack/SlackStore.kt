@@ -1,11 +1,13 @@
 package com.wangzan101.mika.slack
 
 import android.content.Context
-import android.util.Log
+import com.wangzan101.mika.channel.ChannelFiles
+import com.wangzan101.mika.channel.ChannelGroups
+import com.wangzan101.mika.channel.ChannelLedger
 import com.wangzan101.mika.channel.PendingChannelMessage
 import com.wangzan101.mika.core.cap.slack.SlackMessage
+import com.wangzan101.mika.core.cap.slack.slackTsAfter
 import com.wangzan101.mika.core.run.ChannelPeer
-import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.settings.KeyCipher
 import com.wangzan101.mika.settings.KeystoreKeyCipher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 
 @Serializable
@@ -31,6 +34,17 @@ data class SlackAccount(
 @Serializable
 internal data class SlackIncoming(val message: SlackMessage, val askId: String?)
 
+internal data class SlackCatchUpState(
+    val dmCursor: String?,
+    val threadCursors: Map<String, String> = emptyMap(),
+    val lastDmThread: String? = null,
+    val activeAskId: String? = null,
+    val activeAskThreadTs: String? = null,
+) {
+    fun threadCursor(threadTs: String): String? = threadCursors[threadTs]
+    fun askThread(askId: String?): String? = if (askId != null && askId == activeAskId) activeAskThreadTs else null
+}
+
 @Serializable
 private data class SlackState(
     /**The message column (thread_ts) where the latest user message of each conversation is located: replies are hung under the same column; if they are not in the column, they are empty.*/
@@ -38,16 +52,21 @@ private data class SlackState(
     val pending: List<PendingChannelMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
     val incoming: List<SlackIncoming> = emptyList(),
-)
+    /** Socket 事件和历史接口按 ts 去重。 */
+    val seenTs: List<String> = emptyList(),
+    /** conversations.history 只补主人的顶层私信,游标也只跟这些消息走。 */
+    val dmHistoryCursor: String? = null,
+    /** 私信里各个消息列收过的最大回复 ts:重连补收 replies 时只取这之后的,避免反复拉旧回复。 */
+    val dmThreadCursors: Map<String, String> = emptyMap(),
+    /** 私信里最近发出追问的编号和所在消息列(顶层追问记它自己的 ts),断线补收据此追回列里的回复。 */
+    val activeAskId: String? = null,
+    val activeAskThreadTs: String? = null,
+) {
+    fun ledger() = ChannelLedger(pending, acknowledgedMessages)
+    fun with(ledger: ChannelLedger) = copy(pending = ledger.pending, acknowledgedMessages = ledger.acknowledged)
+}
 
-@Serializable
-private data class SlackUnlockGrant(
-    val allowed: Boolean = false,
-    val ownerUserId: String = "",
-    val dmChannelId: String = "",
-)
-
-/**Slack account (encrypted), inbox history (pending + confirmed event id) and remote unlock authorization.*/
+/** Slack 账号(加密)和收件箱记录(待处理 + 已确认的事件 id)。 */
 class SlackStore internal constructor(
     private val dir: File,
     private val cipher: KeyCipher,
@@ -55,17 +74,15 @@ class SlackStore internal constructor(
     constructor(context: Context) : this(File(context.filesDir, "slack"), KeystoreKeyCipher("mika-slack-account"))
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-    private val accountFile get() = File(dir, "account.enc")
-    private val stateFile get() = File(dir, "state.json")
-    private val unlockFile get() = File(dir, "unlock.json")
+    private val files = ChannelFiles(dir, cipher, json)
 
-    private val _account = MutableStateFlow(readAccount())
+    private val _account = MutableStateFlow(files.readAccount(SlackAccount.serializer()))
     val account: StateFlow<SlackAccount?> = _account.asStateFlow()
 
-    private val _unlockAllowed = MutableStateFlow(readUnlock()?.allowed == true)
-    val unlockAllowed: StateFlow<Boolean> = _unlockAllowed.asStateFlow()
-
     private var state = readState()
+
+    /** 群里 @Mika 的开关;主人是绑定的那个用户。 */
+    val groups = ChannelGroups(File(dir, "group_policy.json")) { _account.value?.ownerUserId }
 
     @Synchronized fun current(): SlackAccount? = _account.value
 
@@ -74,11 +91,8 @@ class SlackStore internal constructor(
         val previous = _account.value
         if (previous == null || previous.ownerUserId != account.ownerUserId || previous.botUserId != account.botUserId) {
             writeState(SlackState())
-            setUnlockAllowed(false)
         }
-        dir.mkdirs()
-        val raw = json.encodeToString(SlackAccount.serializer(), account).encodeToByteArray()
-        AtomicFiles.write(accountFile, cipher.encrypt(raw), durable = true)
+        files.writeAccount(SlackAccount.serializer(), account)
         _account.value = account
     }
 
@@ -92,39 +106,93 @@ class SlackStore internal constructor(
         return acc.ownerUserId == userId && acc.dmChannelId == channelId
     }
 
-    /**It is bound, open, and is the owner's private message conversation.*/
+    /** 已绑定、打开着,且是主人的私信对话,或群聊开关还让收的群里那一方。 */
     @Synchronized fun accepts(peer: ChannelPeer): Boolean {
         val acc = _account.value ?: return false
-        return acc.enabled && peer.channelId == SlackChannel.ID && isOwner(peer.peerId, peer.threadId)
-    }
-
-    @Synchronized fun setUnlockAllowed(allowed: Boolean) {
-        dir.mkdirs()
-        val acc = _account.value
-        val grant = if (allowed && acc != null) {
-            SlackUnlockGrant(allowed = true, ownerUserId = acc.ownerUserId, dmChannelId = acc.dmChannelId)
+        if (!acc.enabled || peer.channelId != SlackChannel.ID) return false
+        return if (peer.group != null) {
+            groups.accepts(peer)
         } else {
-            SlackUnlockGrant(allowed = false)
+            isOwner(peer.peerId, peer.threadId)
         }
-        AtomicFiles.write(unlockFile, json.encodeToString(SlackUnlockGrant.serializer(), grant), durable = true)
-        _unlockAllowed.value = grant.allowed
     }
 
+    /** 只有已绑定的主人在自己的私信对话里才行，群里的消息不算。 */
     @Synchronized fun canUnlock(peer: ChannelPeer?): Boolean {
-        if (peer == null || !accepts(peer)) return false
-        val grant = readUnlock()?.takeIf { it.allowed } ?: return false
-        return peer.peerId == grant.ownerUserId && peer.threadId == grant.dmChannelId
+        if (peer == null || peer.group != null || !accepts(peer)) return false
+        return isOwner(peer.peerId, peer.threadId)
     }
 
     @Synchronized fun hasMessage(messageId: String): Boolean =
-        messageId in state.acknowledgedMessages || state.pending.any { it.messageId == messageId } ||
-            state.incoming.any { it.message.eventId == messageId }
+        state.ledger().has(messageId) || state.incoming.any { it.message.eventId == messageId }
 
     /**Write a snapshot first when receiving an event. After the Socket is confirmed and restarted, downloading and delivery can continue from here.*/
     @Synchronized internal fun stage(incoming: SlackIncoming, peer: ChannelPeer, account: SlackAccount): Boolean {
         if (current() != account || !accepts(peer) || hasMessage(incoming.message.eventId)) return false
-        writeState(state.copy(incoming = state.incoming + incoming))
+        val ts = incoming.message.ts
+        if (ts.isNotBlank() && ts in state.seenTs) return false
+        val seen = if (ts.isBlank()) state.seenTs else (state.seenTs + ts).takeLast(ChannelLedger.MAX_ACKNOWLEDGED)
+        val previous = state.dmHistoryCursor
+        val threadTs = incoming.message.threadTs?.takeIf { it.isNotBlank() }
+        val dmCursor = if (peer.group == null && (threadTs == null || threadTs == ts) && ts.isNotBlank() &&
+            (previous == null || slackTsAfter(ts, previous))) ts else previous
+        val threadCursors = if (peer.group == null && threadTs != null && threadTs != ts && ts.isNotBlank()) {
+            putThreadCursor(state.dmThreadCursors, threadTs, ts)
+        } else {
+            state.dmThreadCursors
+        }
+        writeState(
+            state.copy(
+                incoming = state.incoming + incoming,
+                seenTs = seen,
+                dmHistoryCursor = dmCursor,
+                dmThreadCursors = threadCursors,
+            ),
+        )
         return true
+    }
+
+    /** 离线补收从这条之后开始;还没收过消息(刚配对)时为空,不补。 */
+    @Synchronized internal fun catchUpCursor(): String? = state.dmHistoryCursor
+
+    /** 重连前拍下补收起点(顶层游标、各消息列游标、最近私信列和当前追问列),避免刚连上时的实时事件盖掉漏收窗口。 */
+    @Synchronized internal fun catchUpState(account: SlackAccount? = _account.value): SlackCatchUpState {
+        val lastThread = account?.let { state.recentThreads[peerKey(ChannelPeer(SlackChannel.ID, it.ownerUserId, it.dmChannelId))] }
+        return SlackCatchUpState(
+            dmCursor = state.dmHistoryCursor,
+            threadCursors = state.dmThreadCursors,
+            lastDmThread = lastThread,
+            activeAskId = state.activeAskId,
+            activeAskThreadTs = state.activeAskThreadTs,
+        )
+    }
+
+    /** 记下私信追问所在的父消息 ts(在列里发追问记列父 ts,顶层追问记它自己的 ts)。 */
+    @Synchronized internal fun recordDmAskThread(askId: String, threadTs: String, account: SlackAccount) {
+        if (current() != account || askId.isBlank() || threadTs.isBlank()) return
+        if (state.activeAskId == askId && state.activeAskThreadTs == threadTs) return
+        writeState(state.copy(activeAskId = askId, activeAskThreadTs = threadTs))
+    }
+
+    @Synchronized internal fun askThread(askId: String?): String? =
+        if (askId != null && askId == state.activeAskId) state.activeAskThreadTs else null
+
+    /** Slack 明确报消息列已不存在(原消息被删)时清掉失效引用与列游标,避免每次重连重复请求或残留无效键。 */
+    @Synchronized internal fun clearStaleThread(threadTs: String, account: SlackAccount) {
+        if (current() != account || threadTs.isBlank()) return
+        val key = peerKey(ChannelPeer(SlackChannel.ID, account.ownerUserId, account.dmChannelId))
+        val nextRecent = if (state.recentThreads[key] == threadTs) state.recentThreads - key else state.recentThreads
+        val nextCursors = if (threadTs in state.dmThreadCursors) state.dmThreadCursors - threadTs else state.dmThreadCursors
+        val clearAsk = state.activeAskThreadTs == threadTs
+        if (nextRecent == state.recentThreads && nextCursors == state.dmThreadCursors && !clearAsk) return
+        writeState(
+            state.copy(
+                recentThreads = nextRecent,
+                dmThreadCursors = nextCursors,
+                activeAskId = if (clearAsk) null else state.activeAskId,
+                activeAskThreadTs = if (clearAsk) null else state.activeAskThreadTs,
+            ),
+        )
     }
 
     @Synchronized internal fun incoming(): List<SlackIncoming> = state.incoming
@@ -133,9 +201,10 @@ class SlackStore internal constructor(
     @Synchronized internal fun prepare(incoming: SlackIncoming, pending: PendingChannelMessage, account: SlackAccount): Boolean {
         if (current() != account || !accepts(pending.peer) || incoming !in state.incoming) return false
         val key = peerKey(pending.peer)
-        val threadTs = incoming.message.threadTs
+        // 频道里的回复挂在 @Mika 那条消息的消息列里,不刷屏
+        val threadTs = incoming.message.threadTs ?: incoming.message.ts.takeIf { pending.peer.group != null && it.isNotBlank() }
         val threads = if (threadTs.isNullOrBlank()) state.recentThreads - key else state.recentThreads + (key to threadTs)
-        writeState(state.copy(incoming = state.incoming - incoming, pending = state.pending + pending, recentThreads = threads))
+        writeState(state.copy(incoming = state.incoming - incoming, recentThreads = threads).with(state.ledger().journal(pending)))
         return true
     }
 
@@ -148,52 +217,52 @@ class SlackStore internal constructor(
     }
 
     @Synchronized fun acknowledge(messageId: String) {
-        if (messageId in state.acknowledgedMessages && state.pending.none { it.messageId == messageId } &&
-            state.incoming.none { it.message.eventId == messageId }
-        ) return
+        val ledger = state.ledger()
+        if (ledger.settled(listOf(messageId)) && state.incoming.none { it.message.eventId == messageId }) return
         writeState(
-            state.copy(
-                pending = state.pending.filterNot { it.messageId == messageId },
-                incoming = state.incoming.filterNot { it.message.eventId == messageId },
-                acknowledgedMessages = (state.acknowledgedMessages.filterNot { it == messageId } + messageId)
-                    .takeLast(MAX_ACKNOWLEDGED_MESSAGES),
-            ),
+            state.copy(incoming = state.incoming.filterNot { it.message.eventId == messageId })
+                .with(ledger.acknowledge(listOf(messageId))),
         )
     }
 
     @Synchronized fun clear() {
-        accountFile.delete()
-        stateFile.delete()
-        unlockFile.delete()
+        files.deleteAccount()
+        files.deleteState()
         state = SlackState()
         _account.value = null
-        _unlockAllowed.value = false
     }
 
-    private fun readAccount(): SlackAccount? = runCatching {
-        if (!accountFile.isFile) return@runCatching null
-        json.decodeFromString(SlackAccount.serializer(), cipher.decrypt(accountFile.readBytes()).decodeToString())
-    }.onFailure { Log.w(TAG, "Failed to read slack account", it) }.getOrNull()
-
     private fun readState(): SlackState = runCatching {
-        if (!stateFile.isFile) SlackState() else json.decodeFromString(SlackState.serializer(), stateFile.readText())
+        val text = files.stateText() ?: return@runCatching SlackState()
+        val raw = json.parseToJsonElement(text).jsonObject
+        val saved = json.decodeFromJsonElement(SlackState.serializer(), raw)
+        if ("dmHistoryCursor" in raw) return@runCatching saved
+        val dm = saved.incoming.map { it.message }.filter {
+            it.channelId == _account.value?.dmChannelId && (it.threadTs == null || it.threadTs == it.ts) && it.ts.isNotBlank()
+        }.map { it.ts }.reduceOrNull { a, b -> if (slackTsAfter(b, a)) b else a }
+        // 旧账本已处理的 ts 没存来源,沿用原来的补收起点,避免重放历史任务。
+        saved.copy(dmHistoryCursor = dm ?: saved.seenTs.reduceOrNull { a, b -> if (slackTsAfter(b, a)) b else a })
     }.getOrElse { SlackState() }
 
     private fun writeState(next: SlackState) {
-        dir.mkdirs()
-        AtomicFiles.write(stateFile, json.encodeToString(SlackState.serializer(), next), durable = true)
+        files.writeState(SlackState.serializer(), next)
         state = next
     }
 
-    private fun readUnlock(): SlackUnlockGrant? = runCatching {
-        if (!unlockFile.isFile) return@runCatching null
-        json.decodeFromString(SlackUnlockGrant.serializer(), unlockFile.readText())
-    }.getOrNull()
+    private fun putThreadCursor(current: Map<String, String>, threadTs: String, ts: String): Map<String, String> {
+        val prev = current[threadTs]
+        if (prev != null && !slackTsAfter(ts, prev)) return current
+        val updated = current + (threadTs to ts)
+        if (updated.size <= MAX_THREAD_CURSORS) return updated
+        return updated.entries
+            .sortedBy { it.value.toBigDecimalOrNull() }
+            .takeLast(MAX_THREAD_CURSORS)
+            .associate { it.key to it.value }
+    }
 
     private fun peerKey(peer: ChannelPeer) = "${peer.peerId}:${peer.threadId}"
 
     companion object {
-        private const val TAG = "SlackStore"
-        internal const val MAX_ACKNOWLEDGED_MESSAGES = 512
+        private const val MAX_THREAD_CURSORS = 64
     }
 }

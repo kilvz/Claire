@@ -1,5 +1,6 @@
 package com.wangzan101.mika.chat.ui
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.ui.components.DirectionalIcon
 import android.content.Context
 import android.net.Uri
@@ -40,7 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.task.ConfirmationCopy
 import com.wangzan101.mika.takeover.Takeover
 import com.wangzan101.mika.task.TaskService
@@ -67,9 +68,11 @@ import com.wangzan101.mika.ui.MarkdownText
 internal class NeedOps(
     val cancel: () -> Unit, val resume: () -> Unit, val takeOver: () -> Unit, val handBack: () -> Unit,
     val finishedMyself: () -> Unit, val skip: () -> Unit, val approve: (Int) -> Unit, val decline: (Int) -> Unit,
+    val approveForTask: (Int) -> Unit = approve,
 ) {
     companion object {
-        fun of(vm: ChatViewModel) = NeedOps(vm::cancel, vm::resume, vm::takeOver, vm::handBack, vm::finishedMyself, vm::skip, vm::approve, vm::decline)
+        fun of(vm: ChatViewModel) = NeedOps(vm::cancel, vm::resume, vm::takeOver, vm::handBack, vm::finishedMyself, vm::skip, vm::approve, vm::decline,
+            vm::approveForTask)
     }
 }
 
@@ -94,9 +97,10 @@ internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: 
                 }
             }
         }
-        // Only actions that spend money need your approval, and each approval covers only this one time
+        // 花钱的操作每次只同意这一次;其余([ExchangeStatus.NeedsConfirmation.taskWide])还能这次任务内同类都同意
         is ExchangeStatus.NeedsConfirmation -> NeedCard(status.title, status.body + "\n" + ConfirmationCopy.NOTE) {
             CardButton(stringResource(R.string.chat_refuse), onClick = { ops.decline(status.key) })
+            if (status.taskWide) CardButton(stringResource(R.string.confirm_allow_task), onClick = { ops.approveForTask(status.key) })
             CardButton(stringResource(R.string.chat_allow_once), primary = true, onClick = { ops.approve(status.key) })
         }
         is ExchangeStatus.Paused -> NeedCard(title ?: stringResource(if (status.resumable) R.string.chat_paused else R.string.chat_waiting_for_you), status.why) {
@@ -117,94 +121,59 @@ fun takeoverReasonLabel(reason: String): Int? = when (reason) {
     else -> null
 }
 
-/** The current state of one question-and-answer exchange: what it needs from you is a white card ([NeedCard]), while results are laid out directly on the background. */
+/**
+ * 一轮直接开跑的任务办完后的回话(和前台的回话同一种灰块,没有头、没有尾部按钮,短的贴字宽):办好了是回答,
+ * 没办成是原因,停下是补上的交代(还在写时一行小字)。在办时不画:进度和要你处理的事都在任务卡片里([TaskCard])。
+ * 长按整块回答弹菜单;复制、引用的只是回答的字。
+ */
 @Composable
-internal fun StatusCard(
-    status: ExchangeStatus, stage: Takeover.Stage, vm: ChatViewModel, runId: String?,
+internal fun TurnReply(
+    status: ExchangeStatus,
     /** Used by the answer's long-press menu to identify this entry (see [MessageArea]). */
     key: String,
     /** Opening a /workspace reference card in the answer must go through this conversation's workspace. */
     conversationId: String?,
-    recover: (Boolean) -> Unit = {},
 ) {
+    val text = when (status) {
+        is ExchangeStatus.Done -> status.answer
+        is ExchangeStatus.Failed -> status.reason
+        is ExchangeStatus.Cancelled -> status.summary
+        else -> null
+    }
+    if (status is ExchangeStatus.Cancelled && status.summarizing && text == null) {
+        Text(
+            StatusCopy.STOP_SUMMARIZING, Modifier.padding(start = 2.dp, bottom = ReplyGap),
+            style = MikaType.Caption, color = MikaTheme.colors.ink3,
+        )
+        return
+    }
+    if (text.isNullOrBlank()) return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    when (status) {
-        ExchangeStatus.Working -> Unit
-        ExchangeStatus.WaitingUnlock -> NeedCard(stringResource(R.string.chat_wait_unlock), stringResource(R.string.chat_unlock_body))
-        is ExchangeStatus.NeedsTakeover -> NeedStatusCard(status, stage, NeedOps.of(vm))
-        is ExchangeStatus.NeedsInput -> {
-            val options = status.options.orEmpty()
-            val note = stringResource(R.string.no_answer_note, TaskService.INPUT_TIMEOUT_MINUTES)
-            NeedCard(
-                stringResource(R.string.input_title), stringResource(R.string.chat_input_body, status.prompt, note),
-                options = if (options.isEmpty()) null else ({
-                    options.forEach { o -> MikaButton(o, { vm.answer(o) }, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal, size = ButtonSize.Medium) }
-                }),
-            ) {
-                if (options.isEmpty()) CardButton(stringResource(R.string.action_cancel_task), onClick = vm::cancel)
-            }
-        }
-        is ExchangeStatus.NeedsConfirmation, is ExchangeStatus.Paused -> NeedStatusCard(status, stage, NeedOps.of(vm))
-        // Queued and waiting to start: it starts automatically when its turn comes, and continue cannot jump the queue, so only cancel is offered
-        is ExchangeStatus.Queued -> NeedCard(stringResource(R.string.chat_queued), status.why) {
-            CardButton(stringResource(R.string.action_cancel_task), onClick = vm::cancel)
-        }
-        // Long-pressing the whole answer opens a menu; copy and quote take only the answer text, without the notice above it. Same grey block as the front desk's replies: no header, no tail buttons, short ones wrap to the text width
-        is ExchangeStatus.Done -> Box(Modifier.padding(bottom = ReplyGap)) {
-            AnswerArea(key, status.answer, Modifier.answerSurface()) {
-                Column {
-                    status.unverifiedLine?.let { line ->
-                        Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(18.dp).background(MikaTheme.colors.warnSoft, CircleShape), contentAlignment = Alignment.Center) {
-                                Icon(MikaIcons.Exclaim, null, Modifier.size(11.dp), tint = MikaTheme.colors.warn)
-                            }
-                            Text(line, style = MikaType.Caption, fontWeight = FontWeight.SemiBold, color = MikaTheme.colors.ink2)
+    Box(Modifier.padding(bottom = ReplyGap)) {
+        AnswerArea(key, text, Modifier.answerSurface()) {
+            Column {
+                (status as? ExchangeStatus.Done)?.unverifiedLine?.let { line ->
+                    Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(18.dp).background(MikaTheme.colors.warnSoft, CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(MikaIcons.Exclaim, null, Modifier.size(11.dp), tint = MikaTheme.colors.warn)
                         }
-                    }
-                    MarkdownText(status.answer, AnswerText.copy(color = MikaTheme.colors.ink))
-                    OutputRefs(status.answer, conversationId) { item ->
-                        val id = conversationId ?: return@OutputRefs
-                        scope.launch { if (!AttachFiles.openSent(context, id, item.path)) Toast.makeText(context, AttachCopy.GONE, Toast.LENGTH_SHORT).show() }
+                        Text(line, style = MikaType.Caption, fontWeight = FontWeight.SemiBold, color = MikaTheme.colors.ink2)
                     }
                 }
-            }
-        }
-        is ExchangeStatus.Failed -> Column(Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, bottom = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(8.dp).background(MikaTheme.colors.bad, CircleShape))
-                Text(stringResource(R.string.chat_not_done), style = MikaType.BodyStrong, color = MikaTheme.colors.ink)
-            }
-            MarkdownText(status.reason, AnswerText.copy(color = MikaTheme.colors.ink), Modifier.padding(top = 6.dp).answerSurface())
-            RecoveryActions(runId, recover)
-        }
-        // The wrap-up added after stopping is treated as this turn's answer and is placed below "Stopped"; while it is still being written, a single line of small text is shown
-        is ExchangeStatus.Cancelled -> Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-            Text(stringResource(R.string.chat_stopped), Modifier.padding(start = 2.dp), style = MikaType.Body, color = MikaTheme.colors.ink2)
-            if (status.summarizing) Text(
-                StatusCopy.STOP_SUMMARIZING, Modifier.padding(start = 2.dp, top = 4.dp), style = MikaType.Caption, color = MikaTheme.colors.ink3,
-            )
-            status.summary?.let { summary ->
-                Box(Modifier.padding(top = 8.dp)) {
-                    AnswerArea(key, summary, Modifier.answerSurface()) {
-                        Column {
-                            MarkdownText(summary, AnswerText.copy(color = MikaTheme.colors.ink))
-                            OutputRefs(summary, conversationId) { item ->
-                                val id = conversationId ?: return@OutputRefs
-                                scope.launch { if (!AttachFiles.openSent(context, id, item.path)) Toast.makeText(context, AttachCopy.GONE, Toast.LENGTH_SHORT).show() }
-                            }
-                        }
-                    }
+                MarkdownText(text, AnswerText.copy(color = MikaTheme.colors.ink))
+                OutputRefs(text, conversationId) { item ->
+                    val id = conversationId ?: return@OutputRefs
+                    scope.launch { if (!AttachFiles.openSent(context, id, item.path)) Toast.makeText(context, AttachCopy.GONE, Toast.LENGTH_SHORT).show() }
                 }
             }
-            RecoveryActions(runId, recover)
         }
     }
 }
 
 /** Audio generated in this turn: name/start of the script, duration, play/stop; tapping the whole card plays it, tapping again stops. */
 @Composable
-internal fun GeneratedAudioCards(audios: List<com.wangzan101.mika.core.agent.GeneratedAudio>, vm: ChatViewModel) {
+internal fun GeneratedAudioCards(audios: List<com.wangzan101.mika.core.agent.GeneratedAudio>, vm: ChatViewModel, owner: String? = null) {
     val playback by vm.voice.collectAsState()
     val playing = playback is VoicePlayback.Playing || playback is VoicePlayback.Loading
     val c = MikaTheme.colors
@@ -212,7 +181,7 @@ internal fun GeneratedAudioCards(audios: List<com.wangzan101.mika.core.agent.Gen
         audios.forEach { a ->
             Row(
                 Modifier.fillMaxWidth().cardSurface(c, MikaShapes.Card).clip(MikaShapes.Card)
-                    .clickable(role = Role.Button) { if (playing) vm.stopSpeaking() else vm.playAudio(a.path) }
+                    .clickable(role = Role.Button) { if (playing) vm.stopSpeaking() else vm.playAudio(a.path, owner) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -221,7 +190,7 @@ internal fun GeneratedAudioCards(audios: List<com.wangzan101.mika.core.agent.Gen
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        a.text?.lineSequence()?.firstOrNull()?.take(80)?.takeIf { it.isNotBlank() } ?: stringResource(R.string.chat_audio),
+                        a.text?.lineSequence()?.firstOrNull()?.takeWhole(80)?.takeIf { it.isNotBlank() } ?: stringResource(R.string.chat_audio),
                         style = FileName, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
@@ -237,16 +206,16 @@ internal fun GeneratedAudioCards(audios: List<com.wangzan101.mika.core.agent.Gen
     }
 }
 
-/** The video generated in this turn: first-frame cover, duration, opens in the system player. */
+/** 这一轮生成的视频:首帧封面、时长、点开用系统播放器。文件在 [owner] 那条对话的工作区里(null 为当前对话)。 */
 @Composable
-internal fun GeneratedVideoCards(videos: List<com.wangzan101.mika.core.agent.GeneratedVideo>, vm: ChatViewModel) {
+internal fun GeneratedVideoCards(videos: List<com.wangzan101.mika.core.agent.GeneratedVideo>, vm: ChatViewModel, owner: String? = null) {
     val c = MikaTheme.colors
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         videos.forEach { v ->
-            val poster by produceState<android.graphics.Bitmap?>(null, v.path) { value = vm.loadVideoPoster(v.path) }
+            val poster by produceState<android.graphics.Bitmap?>(null, v.path, owner) { value = vm.loadVideoPoster(v.path, owner) }
             Row(
                 Modifier.fillMaxWidth().cardSurface(c, MikaShapes.Card).clip(MikaShapes.Card)
-                    .clickable(role = Role.Button) { vm.playVideo(v.path) }
+                    .clickable(role = Role.Button) { vm.playVideo(v.path, owner) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -260,7 +229,7 @@ internal fun GeneratedVideoCards(videos: List<com.wangzan101.mika.core.agent.Gen
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        v.prompt?.lineSequence()?.firstOrNull()?.take(80)?.takeIf { it.isNotBlank() }
+                        v.prompt?.lineSequence()?.firstOrNull()?.takeWhole(80)?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.chat_video),
                         style = FileName, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
@@ -284,17 +253,9 @@ private fun secondsLabel(ms: Long): String {
 }
 
 /** After a terminal state the old run context has already been released: both buttons start a new run, and the only difference is whether the confirmed progress from the summary is carried over. */
-@Composable
-private fun RecoveryActions(runId: String?, recover: (Boolean) -> Unit) {
-    if (runId == null) return
-    Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        CardButton(stringResource(R.string.chat_restart_task), onClick = { recover(false) })
-        CardButton(stringResource(R.string.chat_resume_checkpoint), primary = true, onClick = { recover(true) })
-    }
-}
+
+/** 为 true 时 [NeedCard] 画在任务卡里面:不再自带白卡,改成一块浅橙底([deskTaskCards] 里那件事自己在问)。 */
+internal val LocalNeedInline = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**
  * The "needs you" card (needs your attention, question, confirmation, pause, lock screen, blocked): a white card with an orange dot before the title and the explanation below;
@@ -309,8 +270,13 @@ internal fun NeedCard(
     buttons: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val c = MikaTheme.colors
-    MikaCard(Modifier.padding(top = 8.dp, bottom = 12.dp)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+    val inline = LocalNeedInline.current
+    val container: @Composable (@Composable () -> Unit) -> Unit = { body ->
+        if (inline) Box(Modifier.fillMaxWidth().background(c.warnSoft, MikaShapes.Tile)) { body() }
+        else MikaCard(Modifier.padding(top = 8.dp, bottom = 12.dp)) { body() }
+    }
+    container {
+        Column(Modifier.padding(horizontal = if (inline) 12.dp else 16.dp, vertical = if (inline) 12.dp else 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(8.dp).background(c.warnSolid, CircleShape))
                 Text(title, style = NeedTitle, color = c.ink)
@@ -343,7 +309,7 @@ internal fun TextLink(text: String, onClick: () -> Unit) {
     Text(text, Modifier.clip(MikaShapes.Pill).clickable(onClick = onClick).padding(4.dp), style = MikaType.Caption, color = MikaTheme.colors.ink3)
 }
 
-/** A file exported to "Downloads/Claire": a small card with name, size and location; tapping opens it in the app when viewable ([FileViewer]), otherwise it is handed to a system app that can open it. */
+/** 任务交给用户的文件:小卡片,名字、大小,存到了手机的再写存放处;点了能看的在 App 里打开([FileViewer]),其余交给系统里能打开它的 App。 */
 @Composable
 internal fun FileCards(files: List<SharedFile>) {
     val context = LocalContext.current
@@ -363,7 +329,8 @@ internal fun FileCards(files: List<SharedFile>) {
                 Column(Modifier.weight(1f)) {
                     Text(f.name, style = FileName, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        "${ChatViewModel.sizeLabel(f.size)} · ${f.savedAs.substringBeforeLast('/')}",
+                        // 放在对话里的(没存到手机)只写大小
+                        listOf(ChatViewModel.sizeLabel(f.size), f.savedAs.substringBeforeLast('/', "")).filter { it.isNotEmpty() }.joinToString(" · "),
                         style = FileMeta, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }

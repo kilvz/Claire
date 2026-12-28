@@ -15,11 +15,10 @@ import java.security.KeyStoreException
 import java.security.ProviderException
 
 /**
- * Encrypts the entire memory into `memory/memory.bin` (AES-GCM; the key is supplied by the caller, production uses
- * `KeystoreKeyCipher("mika-memory")`).
- * Writes to a temporary file and then renames atomically, so the file is either complete ciphertext or unchanged.
- * If decryption fails (key lost) or the content is corrupt: do not overwrite, rename it aside, start from empty;
- * [brokenNotice] is used to notify the UI.
+ * 整份记忆存成 `memory/memory.bin`,经 [cipher] 读写;正式用 `PlainData.codec("mika-memory")`:明文,随系统备份换机带走
+ * (旧的密文读一次后改写成明文,见 [com.wangzan101.mika.backup.PlainData])。
+ * 写临时文件后原子改名,文件要么是完整密文要么不变。
+ * 解不开(密钥丢了)或内容坏了:不覆盖,改名另存,从空开始,[brokenNotice] 给界面提示用。
  */
 class EncryptedMemoryFile(
     dir: File,

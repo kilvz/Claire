@@ -1,5 +1,8 @@
 package com.wangzan101.mika.calls.briefing
 
+import com.wangzan101.mika.calls.CallMsg
+import com.wangzan101.mika.calls.CallText
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -7,14 +10,17 @@ import android.telecom.TelecomManager
 import com.wangzan101.mika.R
 import com.wangzan101.mika.calls.CallPlaybackTruncation
 import com.wangzan101.mika.calls.CallTaskBrief
-import com.wangzan101.mika.calls.VolcRealtimeClient
-import com.wangzan101.mika.calls.VolcRealtimeConfig
-import com.wangzan101.mika.calls.VolcRealtimeCredentials
-import com.wangzan101.mika.calls.VolcRealtimeEvent
-import com.wangzan101.mika.calls.VolcRealtimeSession
-import com.wangzan101.mika.calls.VolcRealtimeProtocol
+import com.wangzan101.mika.calls.CallRealtimeSession
+import com.wangzan101.mika.calls.CallVoiceProfile
+import com.wangzan101.mika.calls.RealtimeSessionConfig
+import com.wangzan101.mika.calls.RealtimeCredentials
+import com.wangzan101.mika.calls.RealtimeEvent
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.voice.model.VoiceAdapterRegistry
+import com.wangzan101.mika.voice.model.VoiceCapability
+import com.wangzan101.mika.voice.model.VoiceModelEnvironment
+import com.wangzan101.mika.voice.model.VoiceModelError
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +48,7 @@ data class VoiceBriefingState(
     val ownerTranscript: String = "",
     val ownerPartial: String = "",
     val assistantTranscript: String = "",
-    val message: String? = null,
+    val message: CallText? = null,
 ) {
     val active: Boolean get() = activity in setOf(
         VoiceBriefingActivity.CONNECTING, VoiceBriefingActivity.LISTENING, VoiceBriefingActivity.CLOSING,
@@ -51,7 +57,7 @@ data class VoiceBriefingState(
 
 internal interface VoiceBriefingConnection {
     val playbackTruncation: CallPlaybackTruncation? get() = null
-    val events: Flow<VolcRealtimeEvent>
+    val events: Flow<RealtimeEvent>
     fun send(bytes: ByteArray): Boolean
     fun greet(text: String): Boolean
     suspend fun closeAndAwait()
@@ -62,7 +68,7 @@ internal interface VoiceBriefingAudio {
         scope: CoroutineScope,
         mayUseAudio: () -> Boolean,
         send: (ByteArray) -> Boolean,
-        onFailure: (String) -> Unit,
+        onFailure: (CallText) -> Unit,
     )
     fun enqueue(pcm: ByteArray)
     fun interrupt(): Long
@@ -76,7 +82,7 @@ internal interface VoiceBriefingAudio {
  */
 class VoiceBriefingController internal constructor(
     private val scope: CoroutineScope,
-    private val connect: suspend (VolcRealtimeCredentials, VolcRealtimeConfig) -> VoiceBriefingConnection,
+    private val connect: suspend (RealtimeCredentials, RealtimeSessionConfig) -> VoiceBriefingConnection,
     private val newAudio: () -> VoiceBriefingAudio,
     private val localGate: () -> Boolean,
     private val maxSessionMillis: Long = 180_000,
@@ -85,16 +91,16 @@ class VoiceBriefingController internal constructor(
     /** The greeting the app speaks, following the UI language. */
     private val greetingText: () -> String = { VoiceBriefingConversation.GREETING },
 ) : AutoCloseable {
-    constructor(context: Context, scope: CoroutineScope, endpoint: String = VolcRealtimeProtocol.ENDPOINT) : this(
+    constructor(context: Context, scope: CoroutineScope, endpoint: String) : this(
         scope,
-        { credentials, config -> ProviderConnection(VolcRealtimeClient(endpoint).connect(credentials, config)) },
+        { credentials, config -> ProviderConnection(briefingSession(VoiceModelEnvironment.get(context).registry, endpoint, credentials, config)) },
         { AndroidVoiceBriefingAudio(context.applicationContext) },
         {
             context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
                 kotlin.runCatching { context.getSystemService(TelecomManager::class.java)?.isInCall == false }
                     .getOrDefault(false)
         },
-        languageTag = { AppLanguage.resolved(context).tag },
+        languageTag = { AppLanguage.spokenTag(AppLanguage.current(context)) },
         greetingText = { tr(R.string.calls_voice_briefing_greeting) },
     )
 
@@ -107,20 +113,20 @@ class VoiceBriefingController internal constructor(
 
     fun start(
         targetKey: String,
-        credentials: VolcRealtimeCredentials,
-        config: VolcRealtimeConfig,
+        credentials: RealtimeCredentials,
+        config: RealtimeSessionConfig,
         initialBrief: CallTaskBrief? = null,
         canContinue: () -> Boolean,
         onAuthorized: (CallTaskBrief) -> Unit,
     ): Boolean {
         if (closed || operation != null) return false
         if (targetKey.isBlank() || !credentials.valid || !safeGate(canContinue)) {
-            mutable.value = VoiceBriefingState(message = "Check the number, microphone permission and that the phone is free, then try again")
+            mutable.value = VoiceBriefingState(message = CallMsg.BRIEF_CHECK_AND_RETRY())
             return false
         }
         val conversation = try { VoiceBriefingConversation(initialBrief) }
         catch (_: IllegalArgumentException) {
-            mutable.value = VoiceBriefingState(message = "The existing briefing cannot be saved in full; please edit it first")
+            mutable.value = VoiceBriefingState(message = CallMsg.BRIEF_EXISTING_INVALID())
             return false
         }
         val token = ++generation
@@ -132,17 +138,17 @@ class VoiceBriefingController internal constructor(
             var localAudio: VoiceBriefingAudio? = null
             var authorized: CallTaskBrief? = null
             var cleanlyClosed = false
-            var failure: String? = null
+            var failure: CallText? = null
             // Audio callbacks can run off the UI thread. Latch failure before cancellation so
             // even an already buffered final, or a callback after device cleanup, cannot dial.
-            val audioFailure = AtomicReference<String?>(null)
+            val audioFailure = AtomicReference<CallText?>(null)
             val valid = { audioFailure.get() == null && token == generation && !closed && safeGate(canContinue) }
             try {
                 withTimeout(maxSessionMillis) {
                     coroutineScope {
                         val watcher = launch {
                             while (true) {
-                                if (!valid()) throw VoiceBriefingFailure("The voice briefing has stopped; no call was placed")
+                                if (!valid()) throw VoiceBriefingFailure(CallMsg.BRIEF_STOPPED())
                                 delay(50)
                             }
                         }
@@ -150,7 +156,7 @@ class VoiceBriefingController internal constructor(
                             val prompt = VoiceBriefingConversation.promptFor(languageTag, greeting) +
                                 initialBrief?.let { VoiceBriefingConversation.briefContext(it, languageTag) }.orEmpty()
                             provider = connect(credentials, config.copy(systemPrompt = prompt, enablePhoneDtmf = false))
-                            if (!valid()) throw VoiceBriefingFailure("The voice briefing has stopped; no call was placed")
+                            if (!valid()) throw VoiceBriefingFailure(CallMsg.BRIEF_STOPPED())
                             localAudio = newAudio().also { audio = it }
                             localAudio!!.start(this, valid,
                                 send = { bytes -> valid() && provider!!.send(bytes) },
@@ -159,47 +165,47 @@ class VoiceBriefingController internal constructor(
                                     this@coroutineScope.cancel(CancellationException("Local briefing audio ended"))
                                 },
                             )
-                            if (!valid() || !provider!!.greet(greeting)) throw VoiceBriefingFailure("The voice connection was interrupted; please try again")
+                            if (!valid() || !provider!!.greet(greeting)) throw VoiceBriefingFailure(CallMsg.BRIEF_CONNECTION_INTERRUPTED())
                             mutable.value = mutable.value.copy(activity = VoiceBriefingActivity.LISTENING)
                             provider!!.events.firstOrNull { event ->
-                                if (!valid()) throw VoiceBriefingFailure("The voice briefing has stopped; no call was placed")
+                                if (!valid()) throw VoiceBriefingFailure(CallMsg.BRIEF_STOPPED())
                                 when (event) {
-                                    VolcRealtimeEvent.UserSpeaking, VolcRealtimeEvent.AssistantInterrupted -> {
+                                    RealtimeEvent.UserSpeaking, RealtimeEvent.AssistantInterrupted -> {
                                         val heardFrames = localAudio!!.interrupt()
                                         if (provider!!.playbackTruncation?.interrupt(heardFrames) == false) {
-                                            throw VoiceBriefingFailure("Unable to sync the audio already played; no call was placed")
+                                            throw VoiceBriefingFailure(CallMsg.BRIEF_SYNC_FAILED())
                                         }
                                     }
-                                    is VolcRealtimeEvent.Audio -> localAudio!!.enqueue(event.pcm)
-                                    is VolcRealtimeEvent.UserTranscript -> {
+                                    is RealtimeEvent.Audio -> localAudio!!.enqueue(event.pcm)
+                                    is RealtimeEvent.UserTranscript -> {
                                         authorized = conversation.accept(event)
                                         mutable.value = mutable.value.copy(
                                             ownerTranscript = conversation.ownerTranscript,
                                             ownerPartial = if (event.isFinal) "" else event.text,
                                         )
                                     }
-                                    is VolcRealtimeEvent.AssistantTranscript -> {
+                                    is RealtimeEvent.AssistantTranscript -> {
                                         val full = mutable.value.assistantTranscript + event.delta
-                                        if (full.length > 16_384) throw VoiceBriefingFailure("The conversation reached its length limit; please start again")
+                                        if (full.length > 16_384) throw VoiceBriefingFailure(CallMsg.BRIEF_TOO_LONG_CONVERSATION())
                                         mutable.value = mutable.value.copy(assistantTranscript = full)
                                     }
-                                    is VolcRealtimeEvent.Failed, VolcRealtimeEvent.Closed ->
-                                        throw VoiceBriefingFailure("The voice connection ended; no call was placed. Please start again")
+                                    is RealtimeEvent.Failed, RealtimeEvent.Closed ->
+                                        throw VoiceBriefingFailure(CallMsg.BRIEF_CONNECTION_ENDED_RESTART())
                                     // Blank recognition without prior text can be ordinary silence.
                                     // An unfinished partial may contain a constraint: never drop it
                                     // and then authorize from a later, unrelated complete final.
-                                    VolcRealtimeEvent.UserTranscriptionEmpty -> {
+                                    RealtimeEvent.UserTranscriptionEmpty -> {
                                         if (mutable.value.ownerPartial.isNotBlank()) {
-                                            throw VoiceBriefingFailure("That sentence was not recognized completely; no call was placed. Please give the full briefing again")
+                                            throw VoiceBriefingFailure(CallMsg.BRIEF_INCOMPLETE_UTTERANCE())
                                         }
                                     }
-                                    VolcRealtimeEvent.UserTranscriptionFailed, VolcRealtimeEvent.PriorUserTranscriptionFailed ->
-                                        throw VoiceBriefingFailure("This sentence could not be recognized completely; no call was placed. Please give the briefing again")
+                                    RealtimeEvent.UserTranscriptionFailed, RealtimeEvent.PriorUserTranscriptionFailed ->
+                                        throw VoiceBriefingFailure(CallMsg.BRIEF_SENTENCE_INCOMPLETE())
                                     else -> Unit
                                 }
                                 authorized != null
                             }
-                            if (authorized == null) throw VoiceBriefingFailure("The voice connection ended; no call was placed")
+                            if (authorized == null) throw VoiceBriefingFailure(CallMsg.BRIEF_CONNECTION_ENDED())
                         } finally {
                             watcher.cancel()
                             localAudio?.stopImmediately()
@@ -209,11 +215,11 @@ class VoiceBriefingController internal constructor(
                     }
                 }
             } catch (error: CancellationException) {
-                failure = if (token == generation) audioFailure.get() ?: "The voice briefing reached its time limit or was cancelled; no call was placed" else null
+                failure = if (token == generation) audioFailure.get() ?: CallMsg.BRIEF_TIMED_OUT() else null
             } catch (error: VoiceBriefingFailure) {
                 failure = error.safeMessage
             } catch (_: Exception) {
-                failure = "The voice briefing was interrupted; no call was placed. Check permissions or the connection and try again"
+                failure = CallMsg.BRIEF_INTERRUPTED()
             } finally {
                 conversation.cancel()
                 if (token == generation) mutable.value = mutable.value.copy(
@@ -240,7 +246,7 @@ class VoiceBriefingController internal constructor(
                 onAuthorized(brief.validatedSnapshot())
             } else {
                 mutable.value = mutable.value.copy(activity = VoiceBriefingActivity.IDLE,
-                    message = audioFailure.get() ?: failure ?: "The voice briefing has stopped; no call was placed")
+                    message = audioFailure.get() ?: failure ?: CallMsg.BRIEF_STOPPED())
             }
         }
         operation = job
@@ -251,7 +257,7 @@ class VoiceBriefingController internal constructor(
                 operation = null
                 if (job.isCancelled) mutable.value = mutable.value.copy(
                     activity = VoiceBriefingActivity.IDLE,
-                    message = mutable.value.message ?: "The voice briefing was cancelled; no call was placed",
+                    message = mutable.value.message ?: CallMsg.BRIEF_CANCELED(),
                 )
             }
         }
@@ -259,7 +265,7 @@ class VoiceBriefingController internal constructor(
         return true
     }
 
-    fun cancel(message: String? = null) {
+    fun cancel(message: CallText? = null) {
         generation++
         audio?.stopImmediately()
         operation?.cancel()
@@ -273,7 +279,23 @@ class VoiceBriefingController internal constructor(
     private fun safeGate(caller: () -> Boolean): Boolean = runCatching { localGate() && caller() }.getOrDefault(false)
 }
 
-private class ProviderConnection(private val session: VolcRealtimeSession) : VoiceBriefingConnection {
+/**
+ * 交代任务用的会话:连接实现按协议向登记处要。开场白是应用写好、要原样念出来的,所以只接声明了能照念的协议;
+ * 别的协议不连,按连不上处理。
+ */
+private suspend fun briefingSession(
+    registry: VoiceAdapterRegistry,
+    endpoint: String,
+    credentials: RealtimeCredentials,
+    config: RealtimeSessionConfig,
+): CallRealtimeSession {
+    val profile = CallVoiceProfile(protocol = config.protocol, endpoint = endpoint, model = config.model, speaker = config.speaker)
+    val provider = registry.realtimeProvider(config.protocol)
+    if (!provider.capabilities(profile).verbatimSpeech) throw VoiceModelError.Unsupported(VoiceCapability.REALTIME, config.protocol.name)
+    return provider.connect(profile, credentials, config.systemPrompt, config.enablePhoneDtmf, config.languageTag)
+}
+
+private class ProviderConnection(private val session: CallRealtimeSession) : VoiceBriefingConnection {
     override val playbackTruncation get() = session.playbackTruncation
     override val events get() = session.events
     override fun send(bytes: ByteArray) = session.sendPcm16(bytes)

@@ -20,7 +20,6 @@
     <string name="usage_others">Lainnya</string>
     <string name="usage_deleted">" (dihapus)"</string>
     <string name="usage_change_dates">Ubah tanggal</string>
-    <string name="usage_last_7d">%1$s dalam 7 hari</string>
     <plurals name="usage_missing">
         <item quantity="other">%1$d panggilan tidak dilaporkan penggunaannya oleh penyedia dan tidak dihitung.</item>
     </plurals>
@@ -34,17 +33,14 @@
     <string name="usage_input">Masukan</string>
     <string name="usage_output">Keluaran</string>
     <string name="usage_calls">Panggilan</string>
-    <string name="usage_allowance_title">Kuota saat ini</string>
     <string name="usage_allowance_loading">Memeriksa kuota…</string>
     <string name="usage_allowance_unavailable">Untuk sementara tidak tersedia</string>
     <string name="usage_allowance_balance">Saldo akun: %1$s</string>
     <string name="usage_allowance_key_limit">Sisa batas pengeluaran kunci: %1$s</string>
     <string name="usage_allowance_no_key_limit">Tidak ada batas pengeluaran untuk kunci ini</string>
-    <string name="usage_allowance_view_balance">Lihat saldo akun</string>
     <string name="usage_allowance_reset_daily">Disetel ulang setiap hari</string>
     <string name="usage_allowance_reset_weekly">Disetel ulang setiap minggu</string>
     <string name="usage_allowance_reset_monthly">Disetel ulang setiap bulan</string>
-    <string name="usage_allowance_updated">Terakhir diperbarui %1$s</string>
     <string name="usage_allowance_self_hosted">Koneksi yang dihosting sendiri</string>
     <string name="usage_allowance_unsupported">Kuota tidak dapat diperiksa untuk koneksi ini</string>
     <string name="chat_usage_title">Penggunaan dan konteks percakapan</string>

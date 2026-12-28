@@ -41,49 +41,32 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     /**
      * Switch to a conversation (possible even while a task runs): load its history; when it has a running task, make the service display that task and attach to its current state.
      */
-    fun switchTo(conversationId: String) {
-        if (conversationId == _ui.value.conversationId) return
+    fun switchTo(requested: String) {
+        // 子对话不给用户看:不管从哪里来的编号,都换成它所属的那条聊天
+        val conversationId = store.shownConversation(requested)
+        if (conversationId == _ui.value.conversationId || conversationId in deleting) return
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
         vm.drafting.cancelPendingSharedDraft()
         session.keepDraft()
         lingerJob?.cancel()
         if (conversationId != _ui.value.conversationId) vm.live.parkLive()
         val past = session.saved(conversationId)
+        val exchanges = vm.desking?.withPendingReplies(conversationId, past) ?: past
         liveIndex = -1
         // A conversation without a task does not carry another task's takeover progress; the input restores only the target conversation's own draft.
-        _ui.update { session.restoreDraft(it.rebuildForConversation(conversationId = conversationId, exchanges = past, projectId = session.projectFor(conversationId))) }
+        _ui.update { session.restoreDraft(it.rebuildForConversation(conversationId = conversationId, exchanges = exchanges, projectId = session.projectFor(conversationId))) }
         vm.refreshMainModel()
         session.markCurrent(CurrentChat.Open(conversationId))
         if (conversationId !in activeConversations.value) { vm.live.unpark(conversationId); actions.drainFollowUps(conversationId); return }
         vm.live.follow(conversationId, vm.live.unpark(conversationId))
     }
 
-    /** Open a conversation owned by the personal assistant or a workflow: switch the display only, do not start another job, and keep the user's draft. */
-    fun openWorkflowConversation(conversationId: String) {
-        if (conversationId == _ui.value.conversationId) { vm.live.refresh(); return }
-        if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
-        vm.drafting.cancelPendingSharedDraft()
-        session.keepDraft()
-        lingerJob?.cancel()
-        vm.live.parkLive()
-        val past = session.saved(conversationId)
-        liveIndex = -1
-        _ui.update { session.restoreDraft(it.rebuildForConversation(conversationId = conversationId, exchanges = past, projectId = session.projectFor(conversationId))) }
-        vm.refreshMainModel()
-        session.markCurrent(CurrentChat.Open(conversationId))
-        if (conversationId !in activeConversations.value) { vm.live.unpark(conversationId); return }
-        vm.live.follow(conversationId, vm.live.unpark(conversationId))
-    }
-
-    fun openPersonalTask(conversationId: String) {
-        openWorkflowConversation(conversationId)
-    }
-
     /**
      * Open a conversation and jump to a given message. When already in this conversation, only the jump is set and nothing is reloaded;
      * when it cannot be opened (for example, the conversation is being deleted) the jump is not kept either, and callers can check [ChatUi.conversationId] to see whether it succeeded.
      */
-    fun openConversationAt(id: String, target: ChatTarget) {
+    fun openConversationAt(requested: String, target: ChatTarget) {
+        val id = store.shownConversation(requested)
         if (_ui.value.conversationId != id) openConversation(id)
         if (_ui.value.conversationId == id) _jump.value = ChatJump(id, target, ++jumpSerial)
     }
@@ -103,7 +86,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
 
     /** Delete a project together with all its member conversations and its shared workspace `p-<projectId>`. */
     fun deleteProject(projectId: String) {
-        val members = store.list(includeArchived = true).filter { it.projectId == projectId }.map { it.id }
+        val members = store.projectConversationIds(projectId, activeConversations.value)
         val draftMembers = drafts.value.filterValues { it.projectId == projectId }.keys
         val openMember = _ui.value.conversationId?.takeIf {
             _ui.value.projectId == projectId || store.projectId(it) == projectId
@@ -114,6 +97,9 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
             sharedDrafts?.clear(id)
             workspaceResolver?.setDraftProject(id, null)
             _deleted.update { it + id }
+            // 和删单条 / 批量一样:确认时就丢掉等回复的文字。删项目要先等项目里的任务收尾(最长 15 秒)才删到对话,
+            // 这段时间里排队的消息照旧会去请求模型、派任务。
+            vm.desking?.discardTextReplies(id)
             if (id == _ui.value.conversationId) startOver(id) else vm.live.unpark(id)
         }
         if (_ui.value.conversationId == null && _ui.value.projectId == projectId) {
@@ -133,10 +119,10 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
         }
     }
 
-    /** Switch to a conversation; the child conversation Claire uses for a task becomes the chat it belongs to. */
+    /** 切到某个对话;任务子对话的前台对话还在时,打开它所属的那条聊天。 */
     fun openConversation(requested: String) {
         // The child conversation Claire uses for a task is not shown to the user (notifications, the small window and old links may point to it): open the chat it belongs to instead
-        val id = store.deskParent(requested) ?: requested
+        val id = store.shownConversation(requested)
         if (_ui.value.conversationId == id) return
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
         switchTo(id)
@@ -192,6 +178,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
             drafts.update { it - id }
             sharedDrafts?.clear(id)
             _deleted.update { it + id }
+            vm.desking?.discardTextReplies(id)
             if (id == _ui.value.conversationId) startOver(id) else vm.live.unpark(id)
         }
         session.releaseUnusedLibraryCopies()

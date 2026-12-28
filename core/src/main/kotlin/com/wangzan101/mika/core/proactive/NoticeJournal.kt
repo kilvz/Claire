@@ -125,15 +125,6 @@ class NoticeJournal(
     /** Entries between [fromMs] (inclusive) and [toMs] (exclusive), oldest to newest. */
     fun between(fromMs: Long, toMs: Long): List<NoticeEntry> = entries.filter { it.atMs in fromMs until toMs }.sortedBy { it.atMs }
 
-    /**
-     * Which notifications a segmented note ([DigestNote]) was written from: it only recorded the app, the chat name and the start and end times, not which pieces — so what is returned is
-     * this app's notifications between [fromMs] and [toMs] (both inclusive); when [title] is not null only that conversation's are returned (comparing chat names derived from titles the same way as when the sentence was stored,
-     * see [ContactIdentity.displayName]). It may include a few more pieces than were actually used (ones not cited within that span). Oldest to newest.
-     */
-    fun around(packageName: String, title: String?, fromMs: Long, toMs: Long): List<NoticeEntry> = entries
-        .filter { it.packageName == packageName && it.atMs in fromMs..toMs && (title == null || ContactIdentity.displayName(it.title) == title) }
-        .sortedBy { it.atMs }
-
     // ---- For segmented notes (level 1): which pieces have not been noted yet ----
 
     /** How many pieces have not been noted yet. */
@@ -190,9 +181,6 @@ class NoticeJournal(
      */
     fun removeKey(keyId: String, sinceMs: Long, untilMs: Long = Long.MAX_VALUE): Boolean =
         entries.removeAll { it.keyId == keyId && !it.noted && it.atMs in sinceMs..untilMs }
-
-    /** Which apps' notification originals are currently held (package names only, no content). */
-    fun packages(): Set<String> = entries.mapTo(LinkedHashSet()) { it.packageName }
 
     /** Clears everything and starts recording again from now. */
     fun clear() {

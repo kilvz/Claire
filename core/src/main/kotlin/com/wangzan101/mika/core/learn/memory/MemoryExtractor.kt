@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.learn.memory
 
+import com.wangzan101.mika.core.model.RoleCall
+import com.wangzan101.mika.core.general.MemoryRequests
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.model.Message
@@ -8,7 +10,6 @@ import com.wangzan101.mika.core.model.ModelJson.field
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.prompt.Prompts
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -19,11 +20,10 @@ import kotlinx.serialization.json.contentOrNull
 enum class NoteKind { added, updated, forgot, pending }
 
 /**
- * One line under the result card. It carries only the kind and the ID, not the memory content: the conversation file
- * is plaintext, so the content is fetched fresh from the encrypted memory each time ([text]).
- * [undoToken] is handed to [MemoryStore.undo]; [pendingId] is the pending-approval procedure ("OK" = approve,
- * "no" = undo or delete).
+ * 结果卡片下的一行。只带种类和编号,不带记忆内容:对话文件是明文,内容每次从加密的记忆里现取([text])。
+ * [undoToken] 交给 [MemoryStore.undo]。[NoteKind.pending] 和 [pendingId] 是以前做法要批准时存下的,只为读旧对话留着,现在不再产生。
  */
+@kotlinx.serialization.Serializable
 data class MemoryNote(val kind: NoteKind, val memoryId: String, val undoToken: String?, val pendingId: String?) {
     /** [item] is the item [memoryId] refers to at this moment; when it is already gone (deleted, cleared) it writes [DELETED]. */
     fun text(item: MemoryItem?): String {
@@ -51,13 +51,9 @@ class MemoryExtractor(private val model: ChatModel) {
     suspend fun extract(utterances: List<String>, related: List<MemoryItem>, store: MemoryStore, source: (String) -> MemorySource): List<Change> {
         if (utterances.none { it.isNotBlank() }) return emptyList()
         val labels = related.take(MAX_RELATED).mapIndexed { i, m -> "#${i + 1}" to m }.toMap()
-        val ops = try {
-            ModelJson.completeParsed(model, PROMPT, listOf(Message(Role.User, listOf(Part.Text(request(utterances, labels))), Author.Mika)), ::parse)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        } ?: return emptyList()
+        val messages = listOf(Message(Role.User, listOf(Part.Text(request(utterances, labels))), Author.Mika))
+        val ops = (RoleCall(model).call("memory_extract", PROMPT, messages, reaskJson = true, parse = ::parse) as? RoleCall.Reply.Ok)?.value
+            ?: return emptyList()
         val said = UserUtterances().apply { utterances.forEach(::add) }
         return ops.take(MAX_OPS).mapNotNull { apply(it, labels, said, store, source) }
     }
@@ -68,18 +64,20 @@ class MemoryExtractor(private val model: ChatModel) {
         val keywords = (o["keywords"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } ?: emptyList()
         val target = str("target")?.let { t -> labels[t] ?: labels["#$t"] }
         fun fromUser(content: String) = (listOf(content) + keywords).all { said.unsupportedSpecifics(it, quote).isEmpty() }
+        // 引的那句是用户让记的(「记住我家 wifi 密码是…」):用户的要求就是依据,不再过敏感信息那一关
+        val asked = said.quotedClauses(quote).any { clauses -> clauses.any(MemoryRequests::asksToRemember) }
         return when (str("op")) {
             "add" -> {
                 val kind = MemoryKind.entries.find { it.name == str("kind") } ?: return null
                 val content = str("content")?.takeIf(::fromUser) ?: return null
-                store.add(kind, content, keywords, source(quote)).getOrNull()
+                store.add(kind, content, keywords, source(quote), userAsked = asked).getOrNull()
             }
             "update" -> {
                 val t = target ?: return null
                 // a one-off parameter must not change a long-term preference
                 if (ONE_OFF.containsMatchIn(quote)) return null
                 val content = str("content")?.takeIf(::fromUser) ?: return null
-                store.update(t.id, content, keywords.takeIf { it.isNotEmpty() }, source(quote)).getOrNull()
+                store.update(t.id, content, keywords.takeIf { it.isNotEmpty() }, source(quote), userAsked = asked).getOrNull()
             }
             "forget" -> {
                 val t = target ?: return null
@@ -116,12 +114,8 @@ class MemoryExtractor(private val model: ChatModel) {
         /** Turns changes into hint lines under the result card. */
         fun notes(changes: List<Change>): List<MemoryNote> = changes.map { c ->
             when (c) {
-                is Change.Added ->
-                    if (c.item.status == MemoryStatus.pending) MemoryNote(NoteKind.pending, c.item.id, c.undoToken, c.item.id)
-                    else MemoryNote(NoteKind.added, c.item.id, c.undoToken, null)
-                is Change.Updated ->
-                    if (c.item.status == MemoryStatus.pending) MemoryNote(NoteKind.pending, c.item.id, c.undoToken, c.item.id)
-                    else MemoryNote(NoteKind.updated, c.item.id, c.undoToken, null)
+                is Change.Added -> MemoryNote(NoteKind.added, c.item.id, c.undoToken, null)
+                is Change.Updated -> MemoryNote(NoteKind.updated, c.item.id, c.undoToken, null)
                 is Change.Forgot -> MemoryNote(NoteKind.forgot, c.before.id, c.undoToken, null)
             }
         }

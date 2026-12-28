@@ -39,23 +39,36 @@ import kotlinx.coroutines.launch
 
 /**
  * Several lines in the conversation at the front desk (according to the prototype): the user's words (not reported in that round), the front desk's reply (the same light gray block as other answers, with a small tool label on the top)。
- *For tasks sent by the front desk, do not draw a card in the dialogue, look at the progress bar above the input box; when you are asked to handle it, there is a question card at the end of the dialogue; when reporting a file exported with a task, there is a file card in the line below。
+ * 前台这一轮派出去的事在回话下面各一张任务卡片([deskTaskCards]),进度、要你处理都在卡片里;汇报带着任务导出的文件时下面一行文件卡片。
  *row key with [chatItemKeys] one consistent。
  */
 internal fun LazyListScope.deskExchange(
     index: Int, ex: Exchange, conversationId: String?, reduceMotion: Boolean, highlightKey: String?,
-    joinedAbove: Boolean = false, joinedBelow: Boolean = false,
+    gapAbove: androidx.compose.ui.unit.Dp, vm: ChatViewModel,
+    cards: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(), onTaskDetail: (String) -> Unit = {},
+    via: String? = null,
 ) {
     if (ex.goal.isNotEmpty()) item("u$index") {
         JumpHighlight(highlightKey == "u$index", reduceMotion) {
-            UserBubble(ex.goal, conversationId, key = "u$index", edited = ex.edited, editHistory = ex.editHistory, turnIndex = index)
+            UserBubble(ex.goal, conversationId, key = "u$index", edited = ex.edited, editHistory = ex.editHistory, turnIndex = index,
+                source = via?.let { stringResource(R.string.chat_source_via, it) })
         }
     }
     item("r$index") {
-        JumpHighlight(highlightKey == "r$index", reduceMotion) { DeskReply(ex, "r$index", conversationId, reduceMotion, joinedAbove, joinedBelow) }
+        JumpHighlight(highlightKey == "r$index", reduceMotion) { DeskReply(ex, "r$index", conversationId, reduceMotion, gapAbove) }
     }
+    deskTaskCards(cards, highlightKey, reduceMotion, vm, onTaskDetail)
     // Report the line with the file exported by the background task (saved to "Download/Mika"), and a file card will appear under the task card.
     // Report the row of small applications created and written with background tasks: The small application card and "Already recorded... · Undo" appear under the task card.
+    // 汇报里的图和音视频从任务子会话的工作区读。正文里已引用的图和视频不再画一遍。
+    val owner = ex.deskRef ?: conversationId
+    if (ex.audios.isNotEmpty()) item("au$index") { GeneratedAudioCards(ex.audios, vm, owner) }
+    val photos = ex.deskPhotos
+    val videos = ex.deskVideos
+    if (photos.isNotEmpty()) item("p$index") {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { GeneratedPhotos(photos, owner, 292.dp) }
+    }
+    if (videos.isNotEmpty()) item("vi$index") { GeneratedVideoCards(videos, vm, owner) }
     if (ex.miniapps.isNotEmpty()) item("ma$index") { com.wangzan101.mika.miniapp.ui.MiniAppCards(ex.miniapps) }
     if (ex.files.isNotEmpty()) item("f$index") {
         JumpHighlight(highlightKey == "f$index", reduceMotion) { FileCards(ex.files) }
@@ -66,17 +79,17 @@ internal fun LazyListScope.deskExchange(
  * If you reply from the front desk: light gray blocks, short ones with wide and long ones, add "I'm thinking" in three dots in the blocks when thinking, and say it while talking (with a cursor at the end));
  *After finishing speaking, the `/workspace/...` pictures and files (drawn pictures, made tables) cited in the reply are arranged under the block, and are the same as the answers to the task card.;
  *The report of that round (if there is no user) is the original result of the background task. The file is in the workspace of the sub-session of that task. Click it to go read。
- *The round that ended without saying a word (only orders were placed) made the whole business unfavorable.draw。
+ * 没说出话就收尾的那一轮(只派了单)整行不画;没回成的在下面写一句,再写原因([deskFailureReason])。
  */
 @Composable
-private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, joinedAbove: Boolean, joinedBelow: Boolean) {
+private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, gapAbove: androidx.compose.ui.unit.Dp) {
     if (!deskReplyShown(ex)) return
     val c = MikaTheme.colors
     val text = ex.deskReply.orEmpty()
     val working = ex.status == ExchangeStatus.Working
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxWidth().padding(bottom = if (joinedBelow) JoinedReplyGap else ReplyGap).testTag("desk-reply")) {
+    Column(Modifier.fillMaxWidth().padding(top = gapAbove, bottom = ReplyGap).testTag("desk-reply")) {
         ex.deskTool?.let { tool ->
             Text(
                 tool, Modifier.padding(bottom = 4.dp).background(c.fill, MikaShapes.Chip).padding(horizontal = 8.dp, vertical = 1.dp),
@@ -84,8 +97,8 @@ private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduce
             )
         }
         when {
-            text.isNotBlank() && working -> MarkdownText(text, AnswerText.copy(color = c.ink), Modifier.answerSurface(joinedAbove), streaming = true)
-            text.isNotBlank() -> AnswerArea(key, text, Modifier.answerSurface(joinedAbove)) { MarkdownText(text, AnswerText.copy(color = c.ink)) }
+            text.isNotBlank() && working -> MarkdownText(text, AnswerText.copy(color = c.ink), Modifier.answerSurface(), streaming = true)
+            text.isNotBlank() -> AnswerArea(key, text, Modifier.answerSurface()) { MarkdownText(text, AnswerText.copy(color = c.ink)) }
             working -> Thinking(reduceMotion)
         }
         if (!working && remember(text) { outputRefsParsed(text).hasAttachments }) Box(Modifier.padding(top = 6.dp)) {
@@ -97,6 +110,7 @@ private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduce
         }
         if (ex.status is ExchangeStatus.Failed) {
             Text(stringResource(R.string.desk_reply_failed), Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3)
+            deskFailureReason(ex)?.let { Text(it, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3) }
         }
     }
 }
@@ -133,4 +147,16 @@ private fun ThinkingDots(reduceMotion: Boolean) {
             )
         }
     }
+}
+
+/** 前台那一行下面画的图、视频:这一轮记着的,去掉回话正文里已经以 `/workspace/...` 引用过的(那些已在回话下面画出)。 */
+internal val Exchange.deskPhotos: List<com.wangzan101.mika.core.agent.GeneratedPhoto> get() = notInReply(photos, deskReply) { it.path }
+internal val Exchange.deskVideos: List<com.wangzan101.mika.core.agent.GeneratedVideo> get() = notInReply(videos, deskReply) { it.path }
+
+private fun <T> notInReply(items: List<T>, reply: String?, path: (T) -> String): List<T> {
+    if (items.isEmpty() || reply.isNullOrBlank()) return items
+    val refs = com.wangzan101.mika.ui.MarkdownModel.workspaceRefs(reply)
+        .mapNotNull { com.wangzan101.mika.core.workspace.SandboxPaths.normalize(it) }.toSet()
+    if (refs.isEmpty()) return items
+    return items.filterNot { (com.wangzan101.mika.core.workspace.SandboxPaths.normalize(path(it)) ?: path(it)) in refs }
 }

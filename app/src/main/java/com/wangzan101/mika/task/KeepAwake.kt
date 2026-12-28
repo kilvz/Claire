@@ -64,6 +64,8 @@ class KeepAwake(
             pendingRelease = scope.launch {
                 delay(GRACE_MS)
                 synchronized(this@KeepAwake) {
+                    // delay 已返回时取消协程不能阻止它进入同步块，只允许当前计时器放锁。
+                    if (pendingRelease !== coroutineContext[Job]) return@synchronized
                     pendingRelease = null
                     release()
                 }
@@ -106,8 +108,10 @@ class SharedWakeLock(private val lock: WakeLockPort) {
         override fun acquire() {
             synchronized(this@SharedWakeLock) {
                 if (held) return
+                // Publish ownership only after acquisition succeeds.
+                if (count == 0) lock.acquire()
+                count++
                 held = true
-                if (count++ == 0) lock.acquire()
             }
         }
 
@@ -167,7 +171,7 @@ class CpuWakeLock(context: Context, tag: String) : WakeLockPort {
 /**
  * CPU wake held between scheduled dispatch and the task service taking over. After the alarm broadcast ends the system stops holding the CPU for the app,
  * and the foreground service's onStartCommand and the task acquiring its own CPU lock both happen after that: the dispatcher ([TaskService.startTrigger]) acquires it first,
- * and releases it once the service has handled this start (start, queue, or not start due to pause/exit); if the service does not come up it is released automatically after [HANDOFF_MS].
+ * 服务处理完这次启动(开跑、排队或因退出不开)就放开;服务没起来时到 [HANDOFF_MS] 自动放开。
  * Only this one dispatch window needs holding, so there is a single process-wide lock without counting: two in a row just push the deadline back.
  */
 internal object TriggerHandoffWake {

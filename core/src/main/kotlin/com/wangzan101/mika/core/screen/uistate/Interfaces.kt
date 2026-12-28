@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.screen.uistate
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.net.UrlHost
 import com.wangzan101.mika.core.prompt.Feedback
 import com.wangzan101.mika.core.learn.replay.Anchors
@@ -200,7 +201,7 @@ internal class Interfaces(
         val readsAtAction = session.reads
         var result = raw
         val ok = result.content["ok"] == JsonPrimitive(true)
-        if (inlineScreen && tool.showsScreenAfter && ok) result = session.withScreen(result)
+        if (inlineScreen && tool.showsScreenAfter && ok) result = session.withScreen(result, tap = tool.verb == Verb.Tap)
         // In legacy mode the visual main model looks at the post-action frame directly; tiered mode adds the image only when the UI difference or the next observe needs it.
         if (tool.showsScreenAfter && ok && !config.adaptiveVision && result.images.isEmpty() && "screen" !in result.content) result = session.withFrame(result)
         val probe = prep.probe
@@ -279,7 +280,7 @@ internal class Interfaces(
             return Described.Failed(failCode(DIALOG_OPEN_CODE))
         }
         val observe = session.surface.family.tool("observe")
-        val shown = text.trim().take(80)
+        val shown = text.trim().takeWhole(80)
         val m = DescribedTarget.match(snap.elements, ElementQuery(text, role, field = verb == Verb.TypeText))
         if (m !is DescribedMatch.Found) session.clearPrimed()
         return when (m) {
@@ -288,15 +289,15 @@ internal class Interfaces(
                     mapOf("ref" to JsonPrimitive(m.element.ref), "snapshotId" to JsonPrimitive(snap.snapshotId))),
                 m.element,
                 // Not an exactly identical name: state honestly which element the description matched
-                if (m.exact) null else JsonObject(mapOf("resolvedFrom" to JsonPrimitive(shown), "matched" to JsonPrimitive(m.element.name.take(80)),
+                if (m.exact) null else JsonObject(mapOf("resolvedFrom" to JsonPrimitive(shown), "matched" to JsonPrimitive(m.element.name.takeWhole(80)),
                     "matchedRef" to JsonPrimitive(m.element.ref), "snapshotId" to JsonPrimitive(snap.snapshotId))),
             )
             is DescribedMatch.Ambiguous -> Described.Failed(fail("element_ambiguous", Feedback.format("described.ambiguous",
                 "text" to shown, "count" to m.candidates.size, "snapshot" to snap.snapshotId,
                 "candidates" to m.candidates.take(DESCRIBED_LISTED).joinToString("; ") { e ->
-                    val near = DescribedTarget.neighbour(e, snap.elements)?.let { " near 「${it.take(30)}」" }.orEmpty()
+                    val near = DescribedTarget.neighbour(e, snap.elements)?.let { " near 「${it.takeWhole(30)}」" }.orEmpty()
                     val off = if (DescribedTarget.usable(e, verb == Verb.TypeText)) "" else " (not actionable)"
-                    "${e.ref} ${e.role} 「${e.name.take(40)}」 at ${e.bounds}$near$off"
+                    "${e.ref} ${e.role} 「${e.name.takeWhole(40)}」 at ${e.bounds}$near$off"
                 })))
             DescribedMatch.None -> {
                 // Typing and this screen's tree is missing a part or unusable: not matching in the tree does not mean it is not on screen, so locate the field visually instead
@@ -360,21 +361,17 @@ internal class Interfaces(
     /** The screen before the previous write was protected by the system against screenshots. */
     fun lastActionProtected(): Boolean = gateView.capture?.snapshot?.protected == true
 
-    /** Reads a screen right now after the previous write (without registering an ID) and takes the text that newly appeared after the action; null when it was not a write or the read fails. */
-    suspend fun actionAfter(): Anchors? {
-        if (gateView.capture == null) return null
-        return peek()?.let(::anchorsAfter)
-    }
-
-    /** Same as above, using the post-action screen the caller has already read. */
+    /** 上一次写操作之后新出现的文字,用调用方已经读好的动作后一屏;不是写操作为 null。 */
     fun anchorsAfter(after: ScreenSnapshot): Anchors? = gateView.anchorsAfter(after)
 
     /** Re-reads the most recently operated surface right now, without registering an ID or changing the screen the model holds; null when the read fails. */
     suspend fun peek(): ScreenSnapshot? = session.peek()
 
     /** Waits for the most recently operated surface to settle, at most [timeoutMs]; returns normally even when the state cannot be read. */
-    override suspend fun settle(timeoutMs: Long) {
-        screenAttempt { session.screen.waitStable(timeoutMs) }
+    override suspend fun settle(timeoutMs: Long, stableRevision: Long?) {
+        val screen = session.screen
+        if (stableRevision != null && screenAttempt { screen.uiRevision() } == stableRevision) return
+        screenAttempt { screen.waitStable(timeoutMs) }
     }
 
     /** A frame (original image) of the most recently operated surface right now and its frame ID, registered for review; protected pages and payment pages are not captured, and null when nothing can be captured. */

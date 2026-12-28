@@ -19,7 +19,7 @@ internal class UserScreenTurns(
     private val seesImages: Boolean,
     /** Note in the details that a vision model can be asked (view_user_screen exists, a vision model is available, and the main model cannot see images). */
     private val canAskVision: Boolean,
-    private val image: (ByteArray) -> Part.Image,
+    private val image: (ByteArray) -> Part,
     /** A screen given in full for this utterance (recorded in the evidence ledger). */
     private val seen: (UserScreen) -> Unit = {},
 ) {

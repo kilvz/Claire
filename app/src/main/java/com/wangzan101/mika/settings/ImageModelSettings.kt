@@ -8,12 +8,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -24,71 +25,89 @@ enum class ImageProtocol(val wire: String) {
     OpenAiImages("openai-images"),
 
     /** Gemini image models: generateContent + responseModalities. */
-    GeminiImage("gemini-image");
+    GeminiImage("gemini-image"),
+
+    /** 各家自己写法的出图接口,见 [com.wangzan101.mika.core.model.ImageDialect]。 */
+    DashScope("dashscope-image"),
+    Seedream("ark-seedream"),
+    Zhipu("zhipu-images"),
+    SiliconFlow("siliconflow-images"),
+    MiniMax("minimax-image"),
+    Xai("xai-images");
+
+    /** 不是 OpenAI / Gemini 的那几种,由 [com.wangzan101.mika.core.model.VendorImageModel] 发。 */
+    val dialect: com.wangzan101.mika.core.model.ImageDialect?
+        get() = when (this) {
+            OpenAiImages, GeminiImage -> null
+            DashScope -> com.wangzan101.mika.core.model.ImageDialect.DashScope
+            Seedream -> com.wangzan101.mika.core.model.ImageDialect.Seedream
+            Zhipu -> com.wangzan101.mika.core.model.ImageDialect.Zhipu
+            SiliconFlow -> com.wangzan101.mika.core.model.ImageDialect.SiliconFlow
+            MiniMax -> com.wangzan101.mika.core.model.ImageDialect.MiniMax
+            Xai -> com.wangzan101.mika.core.model.ImageDialect.Xai
+        }
 
     companion object {
         fun of(wire: String?): ImageProtocol? = entries.firstOrNull { it.wire == wire }
     }
 }
 
-/** The provider, model and protocol the user chose for image generation; keys are still stored per provider by [ProviderStore] and not copied here. */
+/** 用户为图片生成选的服务和模型。[providerId] 是已添加的服务商 id，或以前在图片页自己添加的 [ImageService.id]。 */
 data class ImageChoice(val providerId: String, val model: String, val protocol: ImageProtocol)
 
 /**
+ * 以前只为图片添加的服务：只做生图的服务、中转站。不进对话服务商列表，Key 加密后单独存。
+ * 现在不再新加，老数据照样读、能删；id 以 `image-service-` 开头，和服务商 id 分得开。
+ */
+data class ImageService(val id: String, val name: String, val baseUrl: String, val protocol: ImageProtocol)
+
+/**
  * Image-related settings, stored in the [FeatureFlags] preferences as one key holding one JSON blob; anything unreadable falls back to the defaults.
- * [enabled] is the master switch, off by default; when no model is selected the tools are not offered either. Saving to the album has its own switch, off by default;
- * [askBeforeSave] is on by default, so every save goes through the existing approval card; [askBeforeGenerate] is off by default, to avoid interrupting for every image.
+ * 选了服务、填了模型就会生成图片；[choice] 为 null 是「不使用」。
+ * 改图一直提供、每个任务最多 [MAX_PER_TASK] 张、存相册由用户在对话里说，都不再是设置。
  */
 data class ImageSettingsState(
-    val enabled: Boolean = false,
     val choice: ImageChoice? = null,
-    val maxPerTask: Int = DEFAULT_MAX_PER_TASK,
-    val saveEnabled: Boolean = false,
-    val askBeforeSave: Boolean = true,
-    val askBeforeGenerate: Boolean = false,
-    /** Turned off by the user in settings when the provider/model cannot edit images; once off, image_edit is not sent to the model. */
-    val supportsEdit: Boolean = true,
+    val services: List<ImageService> = emptyList(),
 ) {
+    /** 选了服务、填了模型。 */
+    val active: Boolean get() = choice != null && choice.model.isNotBlank()
+
     companion object {
-        const val DEFAULT_MAX_PER_TASK = 8
-        const val MAX_PER_TASK_LIMIT = 50
+        const val MAX_PER_TASK = 8
     }
 }
 
-class ImageModelSettings(private val prefs: SharedPreferences) {
+class ImageModelSettings(private val prefs: SharedPreferences, private val cipher: KeyCipher? = null) {
+    private val keys = MediaServiceKeys(prefs, KEYS_KEY, cipher)
     private val _state = MutableStateFlow(read())
     val state: StateFlow<ImageSettingsState> = _state.asStateFlow()
 
-    fun setEnabled(on: Boolean) = update { copy(enabled = on) }
-
     fun setChoice(choice: ImageChoice?) = update { copy(choice = choice) }
 
-    fun setMaxPerTask(n: Int) = update {
-        copy(maxPerTask = n.coerceIn(1, ImageSettingsState.MAX_PER_TASK_LIMIT))
+    fun service(id: String): ImageService? = _state.value.services.firstOrNull { it.id == id }
+
+    fun removeService(id: String) {
+        keys.set(id, null)
+        update { copy(services = services.filterNot { it.id == id }, choice = choice?.takeIf { it.providerId != id }) }
     }
 
-    fun setSaveEnabled(on: Boolean) = update { copy(saveEnabled = on) }
+    fun serviceKey(id: String): String? = keys.get(id)
 
-    fun setAskBeforeSave(on: Boolean) = update { copy(askBeforeSave = on) }
-
-    fun setAskBeforeGenerate(on: Boolean) = update { copy(askBeforeGenerate = on) }
-
-    fun setSupportsEdit(on: Boolean) = update { copy(supportsEdit = on) }
-
-    /** What the currently selected provider/model can do. Capabilities are initialized from the protocol, and the user can additionally turn editing off. */
+    /** 这次选的服务/模型能做什么：按接口给，改图一直提供。 */
     fun capabilities(): ImageCapabilities? {
         val choice = _state.value.choice ?: return null
-        val base = when (choice.protocol) {
+        choice.protocol.dialect?.let { return it.capabilities(choice.model) }
+        return when (choice.protocol) {
             ImageProtocol.OpenAiImages -> ImageCapabilities(
                 supportsEdit = true, maxReferences = 4, maxCount = 4,
                 aspects = setOf(ImageAspect.Square, ImageAspect.Portrait, ImageAspect.Landscape),
             )
-            ImageProtocol.GeminiImage -> ImageCapabilities(
+            else -> ImageCapabilities(
                 supportsEdit = true, maxReferences = 4, maxCount = 4,
                 aspects = ImageAspect.entries.toSet(),
             )
         }
-        return if (_state.value.supportsEdit) base else base.copy(supportsEdit = false, maxReferences = 0)
     }
 
     private fun update(block: ImageSettingsState.() -> ImageSettingsState) {
@@ -103,43 +122,48 @@ class ImageModelSettings(private val prefs: SharedPreferences) {
     }
 
     private fun encode(state: ImageSettingsState): JsonObject = buildJsonObject {
-        put("enabled", state.enabled)
-        put("maxPerTask", state.maxPerTask)
-        put("saveEnabled", state.saveEnabled)
-        put("askBeforeSave", state.askBeforeSave)
-        put("askBeforeGenerate", state.askBeforeGenerate)
-        put("supportsEdit", state.supportsEdit)
         state.choice?.let { choice ->
             put("providerId", choice.providerId)
             put("model", choice.model)
             put("protocol", choice.protocol.wire)
         }
+        put("services", buildJsonArray {
+            state.services.forEach { s ->
+                add(buildJsonObject {
+                    put("id", s.id)
+                    put("name", s.name)
+                    put("baseUrl", s.baseUrl)
+                    put("protocol", s.protocol.wire)
+                })
+            }
+        })
     }
 
     private fun decode(obj: JsonObject): ImageSettingsState {
-        fun bool(key: String, fallback: Boolean) = (obj[key] as? JsonPrimitive)?.booleanOrNull ?: fallback
-        val providerId = (obj["providerId"] as? JsonPrimitive)?.contentOrNull
-        val model = (obj["model"] as? JsonPrimitive)?.contentOrNull
-        val protocol = ImageProtocol.of((obj["protocol"] as? JsonPrimitive)?.contentOrNull)
-        val choice = if (providerId.isNullOrBlank() || model.isNullOrBlank() || protocol == null) null
+        fun str(o: JsonObject, key: String) = (o[key] as? JsonPrimitive)?.contentOrNull
+        val providerId = str(obj, "providerId")
+        val model = str(obj, "model")
+        val protocol = ImageProtocol.of(str(obj, "protocol"))
+        val choice = if (providerId.isNullOrBlank() || model == null || protocol == null) null
         else ImageChoice(providerId, model, protocol)
-        return ImageSettingsState(
-            enabled = bool("enabled", false),
-            choice = choice,
-            maxPerTask = ((obj["maxPerTask"] as? JsonPrimitive)?.intOrNull ?: ImageSettingsState.DEFAULT_MAX_PER_TASK)
-                .coerceIn(1, ImageSettingsState.MAX_PER_TASK_LIMIT),
-            saveEnabled = bool("saveEnabled", false),
-            askBeforeSave = bool("askBeforeSave", true),
-            askBeforeGenerate = bool("askBeforeGenerate", false),
-            supportsEdit = bool("supportsEdit", true),
-        )
+        val services = (obj["services"] as? JsonArray).orEmpty().mapNotNull { e ->
+            val o = e as? JsonObject ?: return@mapNotNull null
+            val id = str(o, "id") ?: return@mapNotNull null
+            val url = str(o, "baseUrl") ?: return@mapNotNull null
+            val p = ImageProtocol.of(str(o, "protocol")) ?: return@mapNotNull null
+            ImageService(id, str(o, "name").orEmpty(), url, p)
+        }
+        return ImageSettingsState(choice = choice, services = services)
     }
 
     companion object {
         private const val KEY = "image_settings"
+        /** 「服务 id → Key 密文」的 JSON，备份按 [com.wangzan101.mika.backup.BackupPrefs] 的登记逐项解密、重加密。 */
+        internal const val KEYS_KEY = "image_service_keys"
 
         fun get(context: Context) = ImageModelSettings(
             context.applicationContext.getSharedPreferences(FeatureFlags.PREFS, Context.MODE_PRIVATE),
+            KeystoreKeyCipher(),
         )
     }
 }

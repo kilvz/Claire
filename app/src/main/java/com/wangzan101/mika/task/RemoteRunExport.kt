@@ -5,7 +5,7 @@ import com.wangzan101.mika.core.remote.RunExportRecord
 import com.wangzan101.mika.core.remote.RunExportSource
 import com.wangzan101.mika.core.remote.RunRecordExport
 import com.wangzan101.mika.core.remote.RemoteTask
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 
 /** How a desktop task id corresponds to its run record. Only tasks registered in [RemoteTaskHub] are recognized. */
 interface RemoteRunIndex {
@@ -18,12 +18,12 @@ interface RemoteRunIndex {
 }
 
 /**
- * Run record export for the task API: reads the already persisted run.json and events.jsonl in [RunStore], by task id or run record id.
+ * 给任务 API 的运行记录出口:按任务编号或运行记录编号读 [RunRecordStore] 里已经落盘的 run.json 和 events.jsonl。
  * Runs started on the phone are not exported. Screenshot files are not read.
  */
 class RemoteRunExport(
     private val index: RemoteRunIndex,
-    private val store: () -> RunStore,
+    private val store: () -> RunRecordStore,
 ) : RunExportSource {
     override fun scope(owner: String): RunExportSource = RemoteRunExport(index.scopeIndex(owner), store)
 

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.assembly
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.tool.AgentTool
 
@@ -45,7 +46,8 @@ object DeskToolIndex {
         "calls" to "Phone calls",
         "phonedata" to "Phone data (SMS, contacts, calendar, health, files)",
         "device_files" to "Device folders (folders the user granted)",
-        "wechat_owner" to "WeChat (only when the task is asked to send to the user)",
+        "channel_owner" to "Owner chat push: WeChat / Telegram / Discord / Slack (only when the task is asked to send to the user)",
+        "skydive" to "ChatGPT Skydive (hands phone-screen work to the user's ChatGPT Skydive; only when signed in)",
     )
 
     /**The entire index; generated when it is used for the first time, and will be the same byte by byte thereafter. It is used by other modules, so it is public.*/
@@ -81,7 +83,7 @@ object DeskToolIndex {
         val sentence = SENTENCE.find(text)?.groupValues?.get(1) ?: text
         val line = sentence.replace(WHITESPACE, " ").trim()
         if (line.length <= MAX_LINE_CHARS) return line
-        val cut = line.take(MAX_LINE_CHARS)
+        val cut = line.takeWhole(MAX_LINE_CHARS)
         return cut.substringBeforeLast(' ', cut).trimEnd() + "…"
     }
 

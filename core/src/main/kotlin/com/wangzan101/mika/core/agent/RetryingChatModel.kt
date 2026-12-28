@@ -14,7 +14,9 @@ import kotlinx.coroutines.CancellationException
  *A series of models arranged in order (the main one is in front, followed by backup; only one is fine), for the front desk (chat and call): they do not go through [ModelCaller],
  *It also doesn’t have model groups and health records like [GroupPool] does. Failures are handled in the same way as the task main loop: temporary failures (current limiting, 5xx, network, flow interruption, bad frames in the flow)
  *First press [retry] on the same model and try again (wait for as long as you want, and use [ModelRetry] for current limiting and cooling, which is the same as [ModelCaller]),
- *After giving up, the error can be transferred to the next one ([FailoverPolicy.canFailover], even if no one in the group is available)。
+ * 放弃之后错误可转移的换下一个([FailoverPolicy.canFailover],组里没人可用也换)。每次调用都从主模型问起,
+ * 主模型还在限流冷却、要等的超过换模型的门槛,而后面有不用等这么久的模型时,先问后面的([ModelRetry.skipCooling]);
+ * 后面的都没答出来,再回头等跳过的模型冷却完问它。
  *[RetryPolicy.taskWaitBudgetMs] manages the total time spent waiting for retries in a call。
  *
  *When changing models, remove the thinking content and tool call private fields of other models ([stripForeignPrivate]); words have been spoken in the stream, use onText("") to clear them before retrying or changing models.。
@@ -44,9 +46,10 @@ class RetryingChatModel(
     ): ModelReply = attempt(system, messages, tools, onText)
 
     private suspend fun attempt(system: String, messages: List<Message>, tools: List<ToolSpec>, onText: ((String) -> Unit)?): ModelReply {
-        var last: Throwable? = null
         var waited = 0L
-        for ((index, model) in models.withIndex()) {
+        // 在第 index 个模型上按 [ModelRetry] 重试;放弃时抛出它最后的错误
+        suspend fun ask(index: Int): ModelReply {
+            val model = models[index]
             //The main model looks as it is above; when it is switched to the backup model, it cannot read other people’s private fields, and it is often directly rejected when sent as it is.
             val view = if (index == 0) messages else stripForeignPrivate(messages)
             val again = ModelRetry(retry, hasNext = index < models.lastIndex)
@@ -57,17 +60,39 @@ class RetryingChatModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    last = e
                     onText?.invoke("")
-                    val wait = (e as? ModelError)?.let { again.waitAfter(it, model.name, waited) }
-                    if (wait != null) {
-                        waited += wait
-                        again.pause(e as ModelError, wait)
-                        continue
-                    }
-                    if (index == models.lastIndex || !canFailover(e)) throw e
-                    break
+                    val wait = (e as? ModelError)?.let { again.waitAfter(it, model.name, waited) } ?: throw e
+                    waited += wait
+                    again.pause(e as ModelError, wait)
                 }
+            }
+        }
+        var last: Throwable? = null
+        val skipped = ArrayList<Int>()
+        for (index in models.indices) {
+            // 这个模型还在限流冷却、要等的超过换模型的门槛,后面有不用等这么久的:先问后面的
+            if (ModelRetry.skipCooling(models[index].name, models.drop(index + 1).map { it.name })) {
+                skipped += index
+                continue
+            }
+            try {
+                return ask(index)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                last = e
+                if (index == models.lastIndex || !canFailover(e)) break
+            }
+        }
+        // 后面的都没答出来:回头等跳过的模型冷却完再问,和没跳过时一样每个模型都问到
+        for (index in skipped) {
+            try {
+                return ask(index)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                last = e
+                if (!canFailover(e)) break
             }
         }
         throw last ?: IllegalStateException("RetryingChatModel has no models")

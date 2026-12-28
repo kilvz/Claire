@@ -17,7 +17,7 @@ internal val ANSWER_OR_FAILURE: String get() = Feedback["answer_or_failure"]
 internal enum class Closeout { StepLimit, Completed, NoNewData }
 
 /**
- * Turn policy: whether to remind at the start of each step (mid-run self-check), whether to remind or end when the reply is empty (or truncated by the output limit), how to remind when verification does not match,
+ * 回合策略:每步开头要不要先提醒(中途自查)、回复是空的(或被输出上限截断)时提醒还是结束、
  * what to say in the final turn after steps run out, and which tools to offer. Pure functions that look only at what is passed in.
  * A reply without calls is itself the answer and is not handled here; only empty replies get a reminder, and only once.
  */
@@ -43,17 +43,6 @@ internal object TurnPolicy {
      */
     fun afterEmpty(already: Boolean, truncated: Boolean): Notice? =
         if (already) null else Notice(Feedback["nudge_source"], Feedback[if (truncated) "truncated_reply" else "empty_reply"])
-
-    /**
-     * The reminder used when answer verification fails and the answer is sent back once: [gaps] are the spots not found in the material that was read, and [objections] are the verifier model's reasons for judging it not done; they are stated separately.
-     */
-    fun unconfirmed(gaps: List<String>, objections: List<String> = emptyList()): Notice {
-        val findings = listOfNotNull(
-            gaps.takeIf { it.isNotEmpty() }?.let { Feedback.format("unconfirmed_gaps", "items" to it.joinToString("\n") { g -> "- $g" }) },
-            objections.takeIf { it.isNotEmpty() }?.let { Feedback.format("unconfirmed_objection", "reasons" to it.joinToString("\n") { o -> "- $o" }) },
-        ).joinToString("\n")
-        return Notice(Feedback["unconfirmed_source"], Feedback.format("unconfirmed_nudge", "findings" to findings))
-    }
 
     /** The answer body is not in the language of the user's utterance ([m] is the language family on both sides, see [ReplyLanguage]): send it back once to rewrite the whole passage in the user's language. */
     fun language(m: ReplyLanguage.Mismatch): Notice =

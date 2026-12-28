@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.calls.CallActionResult
+import com.wangzan101.mika.calls.CallText
+import com.wangzan101.mika.calls.callText
 import com.wangzan101.mika.calls.CallAudioMode
 import com.wangzan101.mika.calls.CallConfig
 import com.wangzan101.mika.calls.CallRuntime
@@ -102,7 +104,7 @@ internal fun CallVoiceScreen(runtime: CallRuntime, onBack: () -> Unit, onOpenSer
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                feedback = CallActionResult(false, e.message ?: failureText)
+                feedback = CallActionResult(false, e.callText() ?: CallText.raw(failureText))
             } finally {
                 busy = false
             }
@@ -154,7 +156,7 @@ internal fun CallVoiceScreen(runtime: CallRuntime, onBack: () -> Unit, onOpenSer
                 val speak = s.callTts ?: s.tts
                 GroupLabel(stringResource(R.string.call_mode_speak))
                 VoiceOptionList(
-                    voiceOptions(VoiceCapability.TTS, snapshot, providers).filter { it.ref != TtsSelectionController.SYSTEM_TTS_REF },
+                    voiceOptions(VoiceCapability.TTS, snapshot, providers, s.callTts).filter { it.ref != TtsSelectionController.SYSTEM_TTS_REF },
                     speak, stringResource(R.string.voice_try_tts), viewModel,
                     onPick = { option -> run { runtime.selectPhoneVoice(CallEngine.Standard, s.callStt, viewModel.ensureInCatalog(option), "") } },
                     onTest = { option -> viewModel.tryChoice(option, sample) },
@@ -212,7 +214,7 @@ private fun RealtimeForCalls(
     val effective = own ?: s.realtime
     GroupLabel(stringResource(R.string.call_mode_realtime_model))
     VoiceOptionList(
-        voiceOptions(VoiceCapability.REALTIME, snapshot, providers), effective, stringResource(R.string.voice_try_realtime), viewModel,
+        voiceOptions(VoiceCapability.REALTIME, snapshot, providers, own), effective, stringResource(R.string.voice_try_realtime), viewModel,
         onPick = { option -> run { runtime.selectCallVoice(viewModel.ensureInCatalog(option)) } },
         onTest = { option -> viewModel.tryChoice(option, "") },
         pickable = { !busy },
@@ -262,20 +264,18 @@ internal fun callVoiceSummary(runtime: CallRuntime): String {
     }
 }
 
-/**
- * "Phone call audio": how call audio reaches Claire on this phone, and the user's confirmation that both directions work.
- * Auto-answer stays blocked until that confirmation, for the route in use.
- */
+/** 「手机通话音频」: how call audio reaches Mika on this phone. Phones differ, so the user picks the route that works. */
 @Composable
 internal fun CallAudioScreen(
-    config: CallConfig, audioDetail: String?, canConfigure: Boolean, canVerify: Boolean,
-    onMode: (CallAudioMode) -> Unit, onVerify: (Boolean) -> Unit, onBack: () -> Unit,
+    config: CallConfig, audioDetail: String?, canConfigure: Boolean,
+    onMode: (CallAudioMode) -> Unit, onBack: () -> Unit,
 ) {
-    val c = MikaTheme.colors
+    val context = LocalContext.current
+    val audioNote = listOfNotNull(audioDetail, CallAudioConflicts.hint(context)).joinToString("\n")
     PageScaffold(stringResource(R.string.calls_audio_title), onBack, Modifier.testTag("call-audio")) {
         PageIntro(stringResource(R.string.calls_audio_lead))
         GroupLabel(stringResource(R.string.calls_audio_route))
-        GroupCard {
+        GroupCard(note = audioNote) {
             CallAudioMode.entries.forEachIndexed { i, mode ->
                 RadioRow(
                     stringResource(if (mode == CallAudioMode.DIRECT) R.string.calls_audio_direct else R.string.calls_audio_redirect),
@@ -286,27 +286,5 @@ internal fun CallAudioScreen(
                 )
             }
         }
-        GroupLabel(stringResource(R.string.calls_audio_check))
-        val context = LocalContext.current
-        val audioNote = listOfNotNull(audioDetail, stringResource(R.string.calls_audio_footer), CallAudioConflicts.hint(context)).joinToString("\n")
-        GroupCard(note = audioNote) {
-            Row(
-                Modifier.fillMaxWidth().toggleable(config.audioVerified, enabled = canVerify, role = Role.Checkbox, onValueChange = onVerify)
-                    .padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 48.dp).testTag("call-audio-verified"),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(config.audioVerified, onCheckedChange = null, enabled = canVerify)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.calls_audio_verified), style = MikaType.Body)
-                    Text(stringResource(R.string.calls_verify_note), style = MikaType.Hint, color = c.ink3)
-                }
-            }
-        }
     }
 }
-
-/** The status shown on the audio row. */
-@Composable
-internal fun callAudioSummary(config: CallConfig): String = stringResource(
-    if (config.audioMode == CallAudioMode.DIRECT) R.string.calls_audio_direct else R.string.calls_audio_redirect,
-) + " · " + stringResource(if (config.audioVerified) R.string.calls_audio_checked else R.string.calls_audio_unchecked)

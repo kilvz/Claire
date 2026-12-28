@@ -4,10 +4,9 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.uiLocale
 import com.wangzan101.mika.chat.SharedDraft
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.cap.sandbox.AttachmentFailure
 import com.wangzan101.mika.core.agent.QuoteMessage
-import com.wangzan101.mika.core.agent.GoalChecklist
 import com.wangzan101.mika.core.agent.NoticeTurn
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.learn.memory.MemoryNote
@@ -15,6 +14,10 @@ import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.learn.skills.SkillNote
 import com.wangzan101.mika.settings.Problem
 import com.wangzan101.mika.takeover.Takeover
+import com.wangzan101.mika.task.REMINDER_RUN_PREFIX
+import com.wangzan101.mika.task.RunRecovery
+import com.wangzan101.mika.task.SCHEDULE_FAILED_RUN_PREFIX
+import com.wangzan101.mika.task.SCHEDULE_UNCERTAIN_RUN_PREFIX
 import com.wangzan101.mika.task.SteerNote
 import com.wangzan101.mika.task.SteerState
 import com.wangzan101.mika.task.QueuedFollowUp
@@ -29,7 +32,6 @@ enum class StepState { Ok, Run, Wait, Dim }
  * Expanding the step lists them one by one — the row title is a summary; to see exactly what it tapped and what characters
  * it typed, look here.
  */
-data class StepAction(val label: String, val target: String?, val effect: String?, val failed: Boolean)
 
 /**
  * A row in the execution process, sourced from things actually done (activities in the run events): [title] is what was
@@ -71,17 +73,15 @@ sealed interface ExchangeStatus {
      * [title] reads "Needs your approval: <action>", and [body] has one field per line (app, target, full content, amount).
      * [key] is the id of this declaration, carried by the button, so tapping an older card does not count.
      */
-    data class NeedsConfirmation(val title: String, val body: String, val key: Int) : ExchangeStatus
+    /** [taskWide] 时卡片多给「这次任务内同类都允许」。 */
+    data class NeedsConfirmation(val title: String, val body: String, val key: Int, val taskWide: Boolean = false) : ExchangeStatus
     /** Stopped and waiting; when [resumable], tapping "Continue" carries on, otherwise it resumes automatically once the condition is met (the card offers no "Continue"). */
     data class Paused(val why: String, val resumable: Boolean = true) : ExchangeStatus
     /** Not started yet, sitting in the start queue; it starts automatically when its turn comes, and can only be cancelled. */
     data class Queued(val why: String) : ExchangeStatus
     /**
-     * [verified] false means it finished but could not be verified, with [note] as the reason; no green check is shown
-     * then. [unconfirmed] holds the passages in the answer that still had no source after checking, listed one by one on
-     * the card. [reviewed] false means nothing was checked at all (chats, or answers with no checkable values): no mark is
-     * shown. [evidence] only exists for old records that have a model-written "Evidence:" section; new answers take their
-     * sources from the run log (see [evidenceSource]).
+     * [verified] 为 false 表示办完了但没能核实,[note] 是原因;这时不打绿勾。[unconfirmed] 是回答里核对后仍没找到出处的几处,
+     * 卡片上逐条列出。[reviewed] 为 false 是什么也没核对(聊天、回答里没有可核对的值):不打任何标。[evidence] 只有旧记录里模型自己写的「依据:」段才有;新的回答来源从运行记录里取(见 [SourceScreen])。
      */
     data class Done(
         val answer: String, val evidence: String?, val verified: Boolean = true, val note: String? = null,
@@ -153,9 +153,6 @@ data class Exchange(
     val keptPageClosed: String? = null,
     val edited: Boolean = false,
     val editHistory: List<String> = emptyList(),
-    /** The actual actions performed at each step (by step number): The title is a summary, click on a step to see the details here.*/
-    val stepActions: Map<Int, List<StepAction>> = emptyMap(),
-    val goals: GoalChecklist? = null,
     /**
      * The front desk's reply for this turn (when chat goes through the front desk): non-null means this row is a front desk question-and-answer, drawn as a front desk bubble with no task card;
      * an empty string means it is still thinking (three dots). When it finished but the front desk said nothing (only dispatched tasks), no empty bubble is drawn.
@@ -169,15 +166,20 @@ data class Exchange(
     val callId: String? = null,
     /** When this turn was stored; null while not yet stored (still in progress). Silent calls are placed in the conversation by it. */
     val atMs: Long? = null,
+    /** 这一轮的话是经哪个 AI 说的([com.wangzan101.mika.core.agent.Turn.via]);在 Mika 里打的为 null。 */
+    val via: String? = null,
 )
 
 /**
- * The run that has a viewable run record. A notification reminder turn ([NoticeTurn]) is written straight into the
- * conversation by Claire without running a task, and its id exists only to identify it: "view process", sources and restart
- * are all gated on this, so that turn has none of them (otherwise tapping through would only say "the record has expired").
- * Identifying a turn and matching it against the saved copy (by [Exchange.runId] in [ChatViewModel]) still uses the original id.
+ * 有运行记录可看的那次运行。通知提醒([NoticeTurn])、固定提醒,以及定时任务「未能启动」「结果待确认」的说明轮,都是 Mika 直接写进对话的,
+ * 没跑过任务,它的编号只是用来认它的:界面上「查看过程」、来源、重新开始都按这个给,那一轮就都没有(不然点进去只会说「记录已过期」)。
+ * 「任务中断」那一轮是 RunRecovery 补写的,编号前面挂着真实运行的编号:记录在,给那一次的。
+ * 认轮次、和存下的那份对上([ChatViewModel] 里按 [Exchange.runId])照旧用原来的编号。
  */
-val Exchange.recordedRun: String? get() = runId?.takeUnless { it.startsWith(NoticeTurn.RUN_PREFIX) || it.startsWith(DeskChatOps.RUN_PREFIX) }
+val Exchange.recordedRun: String? get() = runId?.removePrefix(RunRecovery.INTERRUPTED_RUN_PREFIX)?.takeUnless {
+    it.startsWith(NoticeTurn.RUN_PREFIX) || it.startsWith(DeskChatOps.RUN_PREFIX) || it.startsWith(REMINDER_RUN_PREFIX) ||
+        it.startsWith(SCHEDULE_FAILED_RUN_PREFIX) || it.startsWith(SCHEDULE_UNCERTAIN_RUN_PREFIX)
+}
 
 /**
  * Tasks newly dispatched in this turn. The first item of a front desk report row (which has no user words) is the one being reported on ([deskRef]) and does not count as new;
@@ -192,18 +194,12 @@ val Exchange.deskRef: String? get() = if (goal.isEmpty()) deskTasks.firstOrNull(
 internal fun deskReplyShown(ex: Exchange): Boolean =
     ex.deskReply != null && (ex.status == ExchangeStatus.Working || ex.deskReply.isNotBlank() || ex.status is ExchangeStatus.Failed)
 
-/** The single line of progress while running: what it is waiting for when waiting on you; only a neutral status while a model request is in flight; otherwise this step's wording, or the latest thing done when there is none. */
-fun liveLine(ex: Exchange): String? {
-    when (ex.status) {
-        is ExchangeStatus.NeedsTakeover -> return tr(R.string.takeover_title)
-        is ExchangeStatus.NeedsInput -> return tr(R.string.chat_wait_answer)
-        is ExchangeStatus.NeedsConfirmation -> return tr(R.string.chat_wait_approval)
-        is ExchangeStatus.Queued -> return tr(R.string.chat_queued)
-        else -> Unit
-    }
-    if (ex.waitingForModel) return tr(R.string.chat_working)
-    return ex.line.ifEmpty { null } ?: ex.steps.lastOrNull()?.text
-}
+/**
+ * 前台没回成时写给用户看的原因;没失败、没记原因的为 null。
+ * 带附件的一句不经前台模型,记下的是派单的内部原因(`files_not_ready` 一类),不给用户看。
+ */
+internal fun deskFailureReason(ex: Exchange): String? =
+    (ex.status as? ExchangeStatus.Failed)?.reason?.takeIf { it.isNotBlank() && !AttachmentMessage.parse(ex.goal).hasAttachments }
 
 /** The small line under a steer; left out while it has no destination yet. With [paused], the task is waiting for the user, so it notes that this only takes effect after continuing. */
 fun steerLabel(state: SteerState, paused: Boolean = false): String? = when (state) {
@@ -293,20 +289,16 @@ data class ChatUi(
     val sharedDraft: SharedDraft? = null,
     /** When the current conversation already has a draft, a system share received in the background parks here first, awaiting the user's confirmation to replace it or cancel. */
     val pendingSharedDraft: SharedDraft? = null,
-    /** The quote above the input field to be sent with the next message (long-press a message and choose "Quote"); null when there is none. Kept with the conversation draft. */
-    val quote: QuoteMessage.Quote? = null,
+    /** 输入框上方要随下一句话发出去的引用(滑动消息、长按选「引用」或选文字「引用并批注」);没有为 null。随会话草稿保留。 */
+    val quote: QuoteMessage.Quotes? = null,
     /** Active in-place edit session for a previously sent user message (`u<turn>`). */
     val editing: EditingMessage? = null,
-) {
-    /** The task is currently operating on the background virtual screen (the hint above the input field): the screen was opened, it is working, and it is not waiting for you or for an unlock. */
-    val operatingPhone: Boolean
-        get() = pip.visible && pip.mode == PipMode.Running && exchanges.lastOrNull()?.status == ExchangeStatus.Working
-}
+)
 
 data class ComposerDraft(
     val input: String = "",
     val attachments: List<PendingAttachment> = emptyList(),
-    val quote: QuoteMessage.Quote? = null,
+    val quote: QuoteMessage.Quotes? = null,
     val sharedDraft: SharedDraft? = null,
     val importing: Boolean = false,
     val rejected: List<AttachmentFailure> = emptyList(),

@@ -1,6 +1,7 @@
 package com.wangzan101.mika.voice
 
 import com.wangzan101.mika.core.model.ModelError
+import com.wangzan101.mika.core.net.NetProxy
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -30,11 +31,13 @@ import okio.ByteString.Companion.toByteString
 
 /**
  * One client shared by streaming ASR (Doubao, self-hosted Fun-ASR, Bailian), so there is only one connection pool.
- * Separate from the chat model client: no redirects (credentials only go to the configured address), no read timeout (speech may take a long time to produce a result), no automatic retries.
+ * 独立于对话模型的 client,同样走设置 › 网络代理:不跟随重定向(凭据只发往填的那个地址),读不设超时(说话时可能很久没有结果),不自动重试。
  */
-internal val streamingAsrHttp: OkHttpClient = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS)
-    .readTimeout(0, TimeUnit.MILLISECONDS).followRedirects(false).followSslRedirects(false)
-    .retryOnConnectionFailure(false).build()
+internal val streamingAsrHttp: OkHttpClient = NetProxy.shared.client(
+    OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(0, TimeUnit.MILLISECONDS).followRedirects(false).followSslRedirects(false)
+        .retryOnConnectionFailure(false),
+)
 
 /** Established ASR WebSocket: server messages go into the bounded [incoming], and the connection closes when it drops (carrying the reason on abnormal disconnects). */
 internal class AsrWebSocket<T>(val incoming: Channel<T>, private val socket: WebSocket) {
@@ -51,7 +54,8 @@ internal class AsrWebSocket<T>(val incoming: Channel<T>, private val socket: Web
 }
 
 /**
- * Returns once connected; on handshake failure, 401/403 report [ModelError.Auth] and 429 reports [ModelError.RateLimited]; anything else counts as a network error. None of them include the server's own wording.
+ * 连上就返回;握手失败时 401/403 报 [ModelError.Auth]、429 报 [ModelError.RateLimited],别的状态码(对方不是这种 WebSocket 服务)
+ * 报 [ModelError.Server],根本没连上算网络错误;都不带服务端原话。
  * Received messages go through [fromText]/[fromBytes] into [T] (which may throw IOException to reject them); a single message over 1 MiB ([size] measure) or a full buffer closes the connection.
  */
 internal suspend fun <T> openAsrWebSocket(
@@ -79,10 +83,13 @@ internal suspend fun <T> openAsrWebSocket(
         }
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { messages.close() }
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            val error = when (response?.code) {
+            val error = when (val code = response?.code) {
                 401, 403 -> ModelError.Auth()
                 429 -> ModelError.RateLimited(null)
-                else -> ModelError.Network()
+                // 连上了、对方却不肯升级成 WebSocket(地址填成了 HTTPS 接口、路径不对、协议选错):报服务拒绝和状态码,
+                // 别说成网络不通,用户才知道该去核对地址和协议
+                null -> ModelError.Network(t)
+                else -> ModelError.Server(code)
             }
             response?.close()
             ready.completeExceptionally(error)

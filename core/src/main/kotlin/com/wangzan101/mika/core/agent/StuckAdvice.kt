@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.safety.guard.GuardCode
 import com.wangzan101.mika.core.safety.guard.GuardVerdict
 import com.wangzan101.mika.core.safety.guard.Severity
 import com.wangzan101.mika.core.prompt.Feedback
@@ -12,10 +13,8 @@ import kotlinx.serialization.json.contentOrNull
 internal data class StuckState(val warnings: Int = 0, val typed: Map<String, Int> = emptyMap())
 
 /**
- * The facts one action (a single step, or one sub-step in a batch) contributes to stuck warnings: the guards' verdicts
- * (repeated action + target, screen unchanged after acting, repeated reads while the page stays unchanged), the plain
- * text successfully typed this time ([StuckAdvice.typedText], null when it is not a typing action or the field is a
- * password box), and where it happened.
+ * 一个动作(单步,或批里的一个子步)交给卡住提醒的事实:守卫的结论(动过之后画面没变、一直没到新状态、页面没变时反复读),
+ * 这次成功输入的明文([StuckAdvice.typedText],不是输入或是密码框为 null),当时在哪。
  */
 internal data class StuckInput(val verdicts: List<GuardVerdict>, val typed: String?, val place: String?, val progressed: Boolean = false)
 
@@ -26,7 +25,7 @@ internal data class StuckInput(val verdicts: List<GuardVerdict>, val typed: Stri
  * many times it has already been typed. Single steps and sub-steps in a batch use the same logic. Pure functions.
  */
 internal object StuckAdvice {
-    private val STUCK_CODES = setOf("no_progress", "no_new_state", "read_loop")
+    private val STUCK_CODES = setOf(GuardCode.NoProgress, GuardCode.NoNewState, GuardCode.ReadLoop)
 
     /** The bookkeeping after this call and the advice to give (null when there is none). */
     fun next(s: StuckState, input: StuckInput): Pair<StuckState, String?> {

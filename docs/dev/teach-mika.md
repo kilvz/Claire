@@ -8,7 +8,7 @@ Kept separate from "learning from completed tasks". `RunLearning` / `LearnGate` 
 
 The name is "Teach Claire".
 
-- "Teach Mika" in a row of three blocks "Browser, Teach Mika, AI Phone" at the top of the sidebar.
+- 侧栏功能列表里的「教 Mika」（默认收在「更多」里）。
 - In the panel opened by "+" in the dialogue input field.
 - On the idle card after the suspension capsule is expanded. The entrance is in the arrow above the input field, which is closed by default; click the arrow to display "Teach Mika", and click to close it again. The "Learning" floating layer during learning is not here, and the pause and end will not be put away.
 - The fan-shaped entrance of the floating capsule: In "Settings › Suspension Capsule › Entrance after clicking on the capsule", replace one of the four fixed grids with "Teach Mika".

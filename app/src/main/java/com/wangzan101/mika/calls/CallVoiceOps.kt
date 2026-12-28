@@ -1,10 +1,10 @@
 package com.wangzan101.mika.calls
 
 import com.wangzan101.mika.R
+import com.wangzan101.mika.core.workspace.runCatchingLogged
 import com.wangzan101.mika.voice.cascade.CallUse
 import com.wangzan101.mika.voice.model.CallEngine
 import com.wangzan101.mika.voice.model.RealtimeSelectionController
-import com.wangzan101.mika.voice.model.VoiceErrorCategory
 import com.wangzan101.mika.voice.model.VoiceModelError
 import com.wangzan101.mika.voice.model.VoiceModelRef
 import kotlinx.coroutines.CancellationException
@@ -19,115 +19,103 @@ fun CallRuntime.activeVoiceProfile(): CallVoiceProfile {
         val ready = cascade.blocker(CallUse.Phone) == null
         return CallVoiceProfile(id = STANDARD_PROFILE_ID, name = STANDARD_PROFILE_ID, credentialsConfigured = ready, connectionTested = ready)
     }
-    if (realtimeController.migrated) {
-        val ref = realtimeController.callCurrent()
-        if (ref != null) {
-            return runCatching { realtimeController.callProfile() }.getOrElse {
-                CallVoiceProfile(id = ref.modelId, name = ref.modelId, credentialsConfigured = false, connectionTested = false)
-            }
+    val ref = realtimeController.callCurrent()
+    if (ref != null) {
+        return runCatching { realtimeController.callProfile() }.getOrElse {
+            CallVoiceProfile(id = ref.modelId, name = ref.modelId, credentialsConfigured = false, connectionTested = false)
         }
-        return CallVoiceProfile(id = config.activeVoiceProfileId, name = app.getString(R.string.calls_voice_default_name), credentialsConfigured = false, connectionTested = false)
     }
-    return voiceProfiles.get(config.activeVoiceProfileId) ?: CallVoiceProfile(
-        id = config.activeVoiceProfileId,
-        name = app.getString(R.string.calls_voice_default_name),
-        speaker = config.speaker,
-        credentialsConfigured = config.credentialsConfigured,
-        connectionTested = config.credentialsConfigured,
-    )
+    return CallVoiceProfile(id = config.activeVoiceProfileId, name = app.getString(R.string.calls_voice_default_name), credentialsConfigured = false, connectionTested = false)
 }
+
+/**
+ * 「语音交代任务」(AI 电话 › 任务页的麦克风)连实时语音用的凭据:按电话实际选用的目录模型取,和主通话
+ * (`CallWorkRun.kt` 里取凭据那一段)同一条路。[CallRuntime.activeVoiceProfile] 给的档案编号是目录里的模型编号,
+ * 不拿它去旧档案库里查。
+ */
+internal fun briefingCredentials(catalog: () -> RealtimeCredentials?): RealtimeCredentials? =
+    // 目录那头没选模型时抛 VoiceModelError:收成 null,界面照旧提示先去配置
+    try { catalog() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+
+/** 标准通话没有实时语音模型,它的档案是占位的:没有凭据可给。 */
+internal fun CallRuntime.briefingCredentials(): RealtimeCredentials? =
+    if (standardCalls) null else briefingCredentials { realtimeController.callCredentials() }
 
 internal suspend fun CallRuntime.loadVoiceProfiles() {
-    if (realtimeController.migrated) {
-        syncRealtimeState()
-        return
-    }
-    val migrated = withContext(Dispatchers.IO) {
-        try {
-            voiceProfiles.migrateLegacy(settings.state.value, settings::readLegacyCredentials)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            false
+    if (!realtimeController.migrated) {
+        // 旧档案库自己的一次性迁移(单份凭据 → 默认档案);做完让目录按新的旧档案重新投影
+        withContext(Dispatchers.IO) {
+            try {
+                voiceProfiles.migrateLegacy(settings.state.value, settings::readLegacyCredentials)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
         }
+        legacyVoiceChanged()
     }
-    if (!migrated) return
-    val config = settings.state.value
-    val profile = voiceProfiles.get(config.activeVoiceProfileId)
-    val next = config.copy(
-        credentialsConfigured = profile?.credentialsConfigured == true,
-        audioVerified = profile != null && voiceProfiles.isAudioVerified(profile.id, config.audioMode),
-    )
-    if (next != config) runCatching { settings.save(next) }
+    syncRealtimeState()
 }
 
-/** Mirrors the catalog verification state into [CallSettings] so every gate reads one source. */
-internal fun CallRuntime.syncRealtimeState(mode: CallAudioMode = settings.state.value.audioMode) {
+/** 旧档案库(只在旧设置没迁进目录时还能改)变了:目录按它重新投影,通话接着从目录解析。 */
+internal fun CallRuntime.legacyVoiceChanged() {
+    runCatchingLogged("legacy voice projection") { voiceModels.projectLegacy() }
+}
+
+/** Mirrors whether the call voice has credentials into [CallSettings] so every gate reads one source. */
+internal fun CallRuntime.syncRealtimeState() {
     val ref = callVoiceRef()
     runCatching {
         synchronized(settings) {
             settings.mirrorRealtimeState(
                 credentialsConfigured = if (standardCalls) cascade.blocker(CallUse.Phone) == null
                 else ref?.let { realtimeController.credentialsConfigured(it) } ?: false,
-                audioVerified = ref?.let { realtimeController.isAudioVerified(it, mode) } ?: false,
             )
         }
     }
 }
 
-/** Legacy connection path uses the plain provider; after migration the catalog creates it. */
-internal fun CallRuntime.realtimeProvider(): CallRealtimeProvider =
-    if (realtimeController.migrated) realtimeController.callProvider() else ProfileRealtimeProvider()
-
 suspend fun CallRuntime.selectVoiceProfile(id: String): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("End the current call or cancel the locked-screen dial first")
+    if (work != null || lockedDial != null) return@onMain fail(CallMsg.END_CALL_FIRST())
     if (realtimeController.migrated) {
-        val profile = voiceProfiles.get(id) ?: return@onMain fail("The realtime voice configuration does not exist")
+        val profile = voiceProfiles.get(id) ?: return@onMain fail(CallMsg.VOICE_PROFILE_MISSING())
         val ref = RealtimeSelectionController.legacyProfileRef(id, profile.model)
         realtimeController.select(ref)
-        val config = settings.state.value
-        settings.save(config.copy(
-            credentialsConfigured = realtimeController.credentialsConfigured(ref),
-            audioVerified = realtimeController.isAudioVerified(ref, config.audioMode),
-            autoAnswer = false,
-        ))
+        settings.save(settings.state.value.copy(credentialsConfigured = realtimeController.credentialsConfigured(ref)))
         publish()
-        return@onMain ok("Selected ${profile.name}; auto-answer must be turned on again")
+        return@onMain ok(CallMsg.VOICE_PROFILE_SELECTED(profile.name))
     }
-    val profile = voiceProfiles.get(id) ?: return@onMain fail("The realtime voice configuration does not exist")
+    val profile = voiceProfiles.get(id) ?: return@onMain fail(CallMsg.VOICE_PROFILE_MISSING())
     settings.save(settings.state.value.copy(
         activeVoiceProfileId = profile.id,
         speaker = profile.speaker,
         credentialsConfigured = profile.credentialsConfigured,
-        audioVerified = voiceProfiles.isAudioVerified(profile.id, settings.state.value.audioMode),
-        autoAnswer = false,
     ))
+    legacyVoiceChanged()
     publish()
-    ok("Selected ${profile.name}; auto-answer must be turned on again")
+    ok(CallMsg.VOICE_PROFILE_SELECTED(profile.name))
 }
 
 /**
  * Selects the realtime voice used for phone calls after migration: when [ref] is null it follows "voice calls", otherwise phone calls use [ref] on their own (optionally with a phone-only voice [speaker]).
- * Auto-answer is turned off whenever the model actually in use changes, so the user has to confirm again on the new model; credentials and verification mirroring are synced from the catalog.
+ * 凭据镜像由目录同步;换模型不影响自动接听。
  */
 suspend fun CallRuntime.selectCallVoice(ref: VoiceModelRef?, speaker: String = ""): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("End the current call or cancel the locked-screen dial first")
-    if (!realtimeController.migrated) return@onMain fail("The realtime voice configuration has not been migrated yet")
+    if (work != null || lockedDial != null) return@onMain fail(CallMsg.END_CALL_FIRST())
+    if (!realtimeController.migrated) return@onMain fail(CallMsg.VOICE_NOT_MIGRATED())
     val before = realtimeController.callCurrent()
     try {
         realtimeController.selectForCalls(ref, speaker)
     } catch (_: VoiceModelError) {
-        return@onMain fail("The realtime voice model does not exist")
+        return@onMain fail(CallMsg.VOICE_MODEL_MISSING())
     }
     val now = realtimeController.callCurrent()
-    val config = settings.state.value
-    settings.save(config.copy(
+    settings.save(settings.state.value.copy(
         credentialsConfigured = now?.let { realtimeController.credentialsConfigured(it) } ?: false,
-        audioVerified = now?.let { realtimeController.isAudioVerified(it, config.audioMode) } ?: false,
-        autoAnswer = config.autoAnswer && now == before,
     ))
     publish()
-    ok(if (now == before) "Call voice saved" else "Call voice changed; auto-answer must be turned on again")
+    ok(if (now == before) CallMsg.PHONE_VOICE_SAVED() else CallMsg.PHONE_VOICE_CHANGED())
 }
 
 /**
@@ -135,120 +123,89 @@ suspend fun CallRuntime.selectCallVoice(ref: VoiceModelRef?, speaker: String = "
  * a null [engine] with no models makes phone calls follow the voice settings again, realtime choice included.
  */
 suspend fun CallRuntime.selectPhoneVoice(engine: CallEngine?, stt: VoiceModelRef?, tts: VoiceModelRef?, ttsVoice: String = ""): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("End the current call or cancel the locked-screen dial first")
-    if (!realtimeController.migrated) return@onMain fail("The realtime voice configuration has not been migrated yet")
+    if (work != null || lockedDial != null) return@onMain fail(CallMsg.END_CALL_FIRST())
+    if (!realtimeController.migrated) return@onMain fail(CallMsg.VOICE_NOT_MIGRATED())
     val before = standardCalls to callVoiceRef()
     realtimeController.catalog.setPhoneVoice(engine, stt, tts, ttsVoice)
     if (engine == null && stt == null && tts == null) realtimeController.selectForCalls(null)
     syncRealtimeState()
     val changed = (standardCalls to callVoiceRef()) != before
-    if (changed) settings.save(settings.state.value.copy(autoAnswer = false))
     publish()
-    ok(if (changed) "Call voice changed; auto-answer must be turned on again" else "Call voice saved")
+    ok(if (changed) CallMsg.PHONE_VOICE_CHANGED() else CallMsg.PHONE_VOICE_SAVED())
 }
 
-suspend fun CallRuntime.saveVoiceProfile(profile: CallVoiceProfile, credentials: VolcRealtimeCredentials? = null): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("End the current call or cancel the locked-screen dial first")
+suspend fun CallRuntime.saveVoiceProfile(profile: CallVoiceProfile, credentials: RealtimeCredentials? = null): CallActionResult = onMain {
+    if (work != null || lockedDial != null) return@onMain fail(CallMsg.END_CALL_FIRST())
     if (realtimeController.migrated) {
-        val ref = realtimeController.callCurrent() ?: return@onMain fail("Select a realtime voice model first")
+        val ref = realtimeController.callCurrent() ?: return@onMain fail(CallMsg.PICK_REALTIME_MODEL())
         val model = runCatching { realtimeController.model(ref) }.getOrNull()
-            ?: return@onMain fail("The realtime voice model does not exist")
-        val binding = model.realtime ?: return@onMain fail("The realtime voice model does not support calls")
+            ?: return@onMain fail(CallMsg.VOICE_MODEL_MISSING())
+        val binding = model.realtime ?: return@onMain fail(CallMsg.REALTIME_NO_CALL_SUPPORT())
         if (binding.speaker != profile.speaker) {
             realtimeController.catalog.upsertModel(model.copy(realtime = binding.copy(speaker = profile.speaker)))
         }
         publish()
-        return@onMain ok("Realtime voice configuration saved")
+        return@onMain ok(CallMsg.VOICE_PROFILE_SAVED())
     }
-    val previous = voiceProfiles.get(profile.id)
     val saved = withContext(Dispatchers.IO) { voiceProfiles.save(profile, credentials) }
     if (settings.state.value.activeVoiceProfileId == saved.id) {
-        val serviceChanged = credentials != null || previous != null &&
-            (previous.protocol != saved.protocol || previous.endpoint != saved.endpoint || previous.model != saved.model)
-        settings.save(settings.state.value.copy(
-            speaker = saved.speaker,
-            credentialsConfigured = saved.credentialsConfigured,
-            audioVerified = voiceProfiles.isAudioVerified(saved.id, settings.state.value.audioMode),
-            autoAnswer = if (serviceChanged) false else settings.state.value.autoAnswer,
-        ))
+        settings.save(settings.state.value.copy(speaker = saved.speaker, credentialsConfigured = saved.credentialsConfigured))
     }
+    legacyVoiceChanged()
     publish()
-    ok("Realtime voice configuration saved")
+    ok(CallMsg.VOICE_PROFILE_SAVED())
 }
 
 suspend fun CallRuntime.deleteVoiceProfile(id: String): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("End the current call or cancel the locked-screen dial first")
-    if (realtimeController.migrated) return@onMain fail("Delete the realtime model from the voice model catalog")
+    if (work != null || lockedDial != null) return@onMain fail(CallMsg.END_CALL_FIRST())
+    if (realtimeController.migrated) return@onMain fail(CallMsg.DELETE_IN_CATALOG())
     withContext(Dispatchers.IO) { voiceProfiles.delete(id, settings.state.value.activeVoiceProfileId) }
+    legacyVoiceChanged()
     publish()
-    ok("Realtime voice configuration deleted")
+    ok(CallMsg.VOICE_PROFILE_DELETED())
 }
 
 suspend fun CallRuntime.testVoiceProfile(id: String): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("End the current call or cancel the locked-screen dial first")
+    if (work != null || lockedDial != null) return@onMain fail(CallMsg.END_CALL_FIRST())
     if (realtimeController.migrated) {
-        val legacy = voiceProfiles.get(id) ?: return@onMain fail("The realtime voice configuration does not exist")
+        val legacy = voiceProfiles.get(id) ?: return@onMain fail(CallMsg.VOICE_PROFILE_MISSING())
         val ref = RealtimeSelectionController.legacyProfileRef(id, legacy.model)
         val provider = try {
             realtimeController.provider(ref)
         } catch (e: VoiceModelError) {
-            return@onMain fail("The realtime voice configuration is unavailable; check the credentials")
+            return@onMain fail(CallMsg.VOICE_PROFILE_UNAVAILABLE_CHECK())
         }
         realtimeController.markConnectionTested(ref, false)
         publish()
         val result = try {
-            val session = provider.connect(CallVoiceProfile(), VolcRealtimeCredentials(), "Connection test. Do not generate speech.")
+            val session = provider.connect(CallVoiceProfile(), RealtimeCredentials(), "连接测试。不要生成语音。")
             session.close()
             realtimeController.markConnectionTested(ref, true)
             if (realtimeController.callCurrent() == ref) publish()
-            ok("Connected to the realtime voice service; two-way phone audio still requires a test call to verify")
+            ok(CallMsg.VOICE_CONNECTED())
         } catch (error: Exception) {
             if (error is CancellationException) throw error
-            val reason = when ((error as? VoiceModelError)?.category) {
-                VoiceErrorCategory.AUTH_FAILED -> "Credentials or service permissions are invalid"
-                VoiceErrorCategory.RATE_LIMITED -> "The realtime voice service is receiving too many requests"
-                VoiceErrorCategory.TIMEOUT -> "The realtime voice service connection timed out"
-                else -> "Could not connect to the realtime voice service"
-            }
+            val reason = (error as? VoiceModelError)?.category?.let { voiceTestFailure(it) } ?: CallMsg.VOICE_CONNECT_FAILED()
             fail(reason)
         }
         return@onMain result
     }
-    val profile = voiceProfiles.get(id) ?: return@onMain fail("The realtime voice configuration does not exist")
-    val credentials = voiceProfiles.credentials(id) ?: return@onMain fail("Configure realtime voice credentials first")
+    val profile = voiceProfiles.get(id) ?: return@onMain fail(CallMsg.VOICE_PROFILE_MISSING())
+    val credentials = voiceProfiles.credentials(id) ?: return@onMain fail(CallMsg.CONFIGURE_CREDENTIALS_FIRST())
     voiceProfiles.markConnectionTested(id, false)
+    legacyVoiceChanged()
     publish()
     try {
-        val session = realtimeProvider().connect(profile, credentials, "Connection test. Do not generate speech.")
+        // 测的是旧档案页上点的那一份(不一定是通话在用的),按它的协议直接连
+        val session = voiceModels.registry.realtimeProvider(profile.protocol).connect(profile, credentials, "连接测试。不要生成语音。")
         session.close()
         voiceProfiles.markConnectionTested(id, true)
+        legacyVoiceChanged()
         if (settings.state.value.activeVoiceProfileId == id) publish()
-        ok("Connected to the realtime voice service; two-way phone audio still requires a test call to verify")
+        ok(CallMsg.VOICE_CONNECTED())
     } catch (error: Exception) {
         if (error is CancellationException) throw error
-        val reason = when ((error as? VolcRealtimeException)?.kind) {
-            VolcRealtimeException.Kind.AUTH -> "Credentials or service permissions are invalid"
-            VolcRealtimeException.Kind.RATE_LIMITED -> "The realtime voice service is receiving too many requests"
-            VolcRealtimeException.Kind.TIMEOUT -> "The realtime voice service connection timed out"
-            else -> "Could not connect to the realtime voice service"
-        }
+        val reason = (error as? RealtimeException)?.kind?.let { voiceTestFailure(it) } ?: CallMsg.VOICE_CONNECT_FAILED()
         fail(reason)
     }
-}
-
-suspend fun CallRuntime.setAudioVerified(verified: Boolean): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("End the current call or cancel the locked-screen dial first")
-    val config = settings.state.value
-    if (realtimeController.migrated) {
-        val ref = callVoiceRef() ?: return@onMain fail(if (standardCalls) "Select a transcription model for calls first" else "Select a realtime voice model first")
-        realtimeController.markAudioVerified(ref, config.audioMode, verified)
-        settings.save(config.copy(audioVerified = verified, autoAnswer = verified && config.autoAnswer))
-        publish()
-        return@onMain ok(if (verified) "Two-way audio verified on this device" else "Two-way audio verification cleared; auto-answer is off")
-    }
-    val id = config.activeVoiceProfileId
-    withContext(Dispatchers.IO) { voiceProfiles.markAudioVerified(id, config.audioMode, verified) }
-    settings.save(config.copy(audioVerified = verified, autoAnswer = verified && config.autoAnswer))
-    publish()
-    ok(if (verified) "Two-way audio verified on this device" else "Two-way audio verification cleared; auto-answer is off")
 }

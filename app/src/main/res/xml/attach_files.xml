@@ -6,6 +6,8 @@
     <files-path name="library" path="library-attachments/" />
     <cache-path name="library-viewing" path="library-viewing/" />
     <files-path name="shared" path="shared-drafts/" />
+    <!-- 任务交给用户的文件,放在对话里(见 KeptFiles);只读 -->
+    <files-path name="kept" path="conversation-files/" />
     <!-- The one that is temporarily written when sharing skills into a zip file-->
     <cache-path name="skill-share" path="skill-share/" />
 </paths>

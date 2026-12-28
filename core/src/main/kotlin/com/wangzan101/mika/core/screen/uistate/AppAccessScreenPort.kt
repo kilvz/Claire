@@ -35,7 +35,6 @@ class AppAccessScreenPort(
 
     override suspend fun checkAppAccess() {
         val state = appAccess.current()
-        if (!state.available) throw AppAccessDenied("app_access_unavailable", null)
         val guarded = protectedUi()
         if (state.blocked.isEmpty() && !guarded) return
         if (stillVerified(state, guarded)) return
@@ -61,7 +60,6 @@ class AppAccessScreenPort(
             targets = packages()
             s = appAccess.current()
         }
-        if (!s.available) throw AppAccessDenied("app_access_unavailable", null)
         for (pkg in targets) {
             if (guarded && ownPackage != null && pkg == ownPackage) throw AppAccessDenied("app_access_protected", pkg)
             s.denial(pkg)?.let { throw it }
@@ -72,7 +70,6 @@ class AppAccessScreenPort(
     /** Reads one screen: what is read carries its window ownership, which is then used for the check; when the port provides no windows, it falls back to asking for them. */
     private suspend fun observed(read: suspend () -> ScreenSnapshot): ScreenSnapshot {
         val state = appAccess.current()
-        if (!state.available) throw AppAccessDenied("app_access_unavailable", null)
         val guarded = protectedUi()
         if (state.blocked.isEmpty() && !guarded) return read()
         // Take the counter first: if the window changes during the read, the next check will not reuse this result
@@ -94,6 +91,7 @@ class AppAccessScreenPort(
     }
 
     // ---------- Screen reads ----------
+    override suspend fun ensureDisplay() = checked { inner.ensureDisplay() }
     override suspend fun snapshot() = observed { inner.snapshot() }
     override suspend fun peek() = observed { inner.peek() }
     override suspend fun screenshotPng() = checked { inner.screenshotPng() }
@@ -125,9 +123,11 @@ class AppAccessScreenPort(
     override suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long) = checked { inner.gesture(paths, durationMs) }
     override suspend fun back() = checked { inner.back() }
     override suspend fun pressKey(keyCode: Int) = checked { inner.pressKey(keyCode) }
+    override suspend fun pressChord(modifiers: Set<KeyModifier>, keyCode: Int) = checked { inner.pressChord(modifiers, keyCode) }
     override suspend fun setWheel(ref: String, snapshotId: String, value: String) = checked { inner.setWheel(ref, snapshotId, value) }
 
     // ---------- Waiting and events ----------
+    override suspend fun uiRevision(): Long? = checked { inner.uiRevision() }
     override suspend fun waitStable(timeoutMs: Long) = checked { inner.waitStable(timeoutMs) }
     override suspend fun awaitChange(timeoutMs: Long) = checked { inner.awaitChange(timeoutMs) }
     override suspend fun waitFor(condition: String, value: String?, timeoutMs: Long) = checked { inner.waitFor(condition, value, timeoutMs) }

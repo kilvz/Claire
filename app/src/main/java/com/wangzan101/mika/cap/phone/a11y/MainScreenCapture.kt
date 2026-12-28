@@ -1,7 +1,7 @@
 package com.wangzan101.mika.cap.phone.a11y
 
+import com.wangzan101.mika.diag.MikaLog
 import android.graphics.Bitmap
-import android.util.Log
 import android.view.Display
 import android.view.accessibility.AccessibilityWindowInfo
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
@@ -19,7 +19,7 @@ import java.io.ByteArrayOutputStream
 /**
  * Captures the screen the user is currently looking at on the main display, along with the foreground app and the text on screen (see [UserScreenText]: read the accessibility tree first, and recognize text from the image when that is not enough).
  * When the screen has a screenshot-blocked window (the screenshot fails, or comes out almost entirely black while an app window is present), no image is kept; only which app it was and that it could not be captured is recorded.
- * Whether to hide Claire's own overlays first is up to the caller (see [OverlayWindow.hiddenWhile]); overlays and the IME are never counted when reading the tree anyway.
+ * Mika 自己的浮层要不要先藏起来由调用方定(见 [OverlayHost.conceal]);读树时浮层、输入法本来就不算。
  */
 internal object MainScreenCapture {
     private const val TAG = "MikaScreenCapture"
@@ -34,13 +34,16 @@ internal object MainScreenCapture {
         data object Unavailable : Result
     }
 
-    /** Only inspects the ownership of window roots without traversing text; refuses to share when any ownership is unknown. */
-    fun sourcePackages(service: ScreenAccessibility): Set<String>? {
+    /**
+     * 只查看窗口根的归属,不遍历文本。[strict](「应用访问」里禁用了 App)时有认不出归属的窗口就拒绝分享;
+     * 没禁用任何 App 时认不出的窗口(游戏、过场、弹窗)不碍事,只带认得出的。
+     */
+    fun sourcePackages(service: ScreenAccessibility, strict: Boolean): Set<String>? {
         val windows = service.windowsOn(Display.DEFAULT_DISPLAY).filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
         if (windows.isEmpty()) return null
         val packages = windows.map { it.root?.packageName?.toString() }
-        if (packages.any { it.isNullOrBlank() }) return null
-        return packages.filterNotNull().toSet()
+        if (strict && packages.any { it.isNullOrBlank() }) return null
+        return packages.filterNot { it.isNullOrBlank() }.filterNotNull().toSet()
     }
 
     /** Takes a screenshot (the caller has already hidden overlays). The tree must be read at the same moment as the screenshot: read it right after capturing. */
@@ -67,7 +70,7 @@ internal object MainScreenCapture {
         val label = pkg?.let(appLabel)
         when (shot) {
             is ScreenAccessibility.MainShot.Failed -> {
-                Log.w(TAG, "screenshot failed: ${shot.code}")
+                MikaLog.w(TAG, "screenshot failed: ${shot.code}")
                 Result.Unavailable
             }
             ScreenAccessibility.MainShot.Secure -> Result.Captured(CapturedScreen(null, UserScreen("", now, pkg, label, blocked = true)))
@@ -112,7 +115,7 @@ internal object MainScreenCapture {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Log.w(TAG, "text recognition failed", e)
+        MikaLog.w(TAG, "text recognition failed", e)
         null
     }
 }

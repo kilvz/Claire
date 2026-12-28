@@ -27,30 +27,6 @@ class DiscordApiTest {
         assertFalse(DiscordApi.isValidTokenFormat("short.seg.tiny"))
     }
 
-    @Test fun pairCodeExtractionHandlesPrefixesAndCase() {
-        assertTrue(DiscordApi.extractPairCode("!pair ab23cd", "AB23CD"))
-        assertTrue(DiscordApi.extractPairCode("/pair AB23CD", "AB23CD"))
-        assertTrue(DiscordApi.extractPairCode("AB23CD", "AB23CD"))
-        assertFalse(DiscordApi.extractPairCode("!pair WRONG1", "AB23CD"))
-        assertFalse(DiscordApi.extractPairCode("", "AB23CD"))
-    }
-
-    @Test fun splitDiscordTextRespectsMaxLength() {
-        val para1 = "a".repeat(1200)
-        val para2 = "b".repeat(1200)
-        val chunks = DiscordApi.splitDiscordText("$para1\n\n$para2", maxLen = 2000)
-        assertEquals(2, chunks.size)
-        assertEquals(para1, chunks[0])
-        assertEquals(para2, chunks[1])
-    }
-
-    @Test fun splitDiscordTextKeepsSurrogatePairTogether() {
-        // No newline or space to break at, and the emoji straddles the hard cut at maxLen.
-        val text = "中".repeat(1999) + "😀" + "文"
-        val chunks = DiscordApi.splitDiscordText(text, maxLen = 2000)
-        assertEquals(listOf("中".repeat(1999), "😀文"), chunks)
-    }
-
     @Test fun verifyBotAndSendMessageWithRateLimitRetry() = runTest {
         val server = MockWebServer()
         server.start()
@@ -130,6 +106,94 @@ class DiscordApiTest {
         }
     }
 
+    /** 消息回调在等补收、下载图片时,心跳回执照样算数:不因为回执排在回调后面就被当成漏收而断开。 */
+    @Test fun heartbeatAckCountsWhileTheEventCallbackIsBusy() = runTest {
+        val server = MockWebServer()
+        server.start()
+        val beats = java.util.concurrent.atomic.AtomicInteger()
+        var closeCode = 0
+        try {
+            server.enqueue(
+                MockResponse().withWebSocketUpgrade(
+                    object : WebSocketListener() {
+                        override fun onOpen(webSocket: WebSocket, response: Response) {
+                            webSocket.send("""{"op":10,"d":{"heartbeat_interval":300}}""")
+                        }
+
+                        override fun onMessage(webSocket: WebSocket, text: String) {
+                            if (text.contains("\"op\":2")) {
+                                webSocket.send("""{"op":0,"s":1,"t":"READY","d":{"session_id":"sess1","resume_gateway_url":"${server.url("/")}"}}""")
+                            } else if (text.contains("\"op\":1")) {
+                                webSocket.send("""{"op":11}""")
+                                if (beats.incrementAndGet() == 4) webSocket.close(1000, "done")
+                            }
+                        }
+
+                        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                            closeCode = code
+                            webSocket.close(code, reason)
+                        }
+                    },
+                ),
+            )
+            val wsUrl = server.url("/").toString().replace("http://", "ws://")
+            DiscordGateway(OkHttpClient()).runSession(wsUrl, "token") {
+                // 回调占住串行队列,跨过好几个心跳周期
+                if (it is DiscordGateway.Event.Connected) Thread.sleep(1_500)
+            }
+            assertTrue("heartbeats: ${beats.get()}", beats.get() >= 4)
+            assertTrue("closed with $closeCode", closeCode != 4000)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /**
+     * 订了服务器消息(群聊开关打开)时,服务器频道里的消息也要交给调用方:渠道那一层再去掉 @ 标记、按开关决定收不收。
+     * 网关自己只拦机器人账号发的。
+     */
+    @Test fun gatewayPassesGuildMessagesWhenSubscribed() = runTest {
+        val server = MockWebServer()
+        server.start()
+        var identify = ""
+        try {
+            server.enqueue(
+                MockResponse().withWebSocketUpgrade(
+                    object : WebSocketListener() {
+                        override fun onOpen(webSocket: WebSocket, response: Response) {
+                            webSocket.send("""{"op":10,"d":{"heartbeat_interval":60000}}""")
+                        }
+
+                        override fun onMessage(webSocket: WebSocket, text: String) {
+                            if (text.contains("\"op\":2")) {
+                                identify = text
+                                webSocket.send("""{"op":0,"s":1,"t":"READY","d":{"session_id":"sess1","resume_gateway_url":"${server.url("/")}"}}""")
+                                // 服务器频道里 @ 机器人的消息
+                                webSocket.send("""{"op":0,"s":2,"t":"MESSAGE_CREATE","d":{"id":"m_guild","channel_id":"c1","guild_id":"g1","author":{"id":"u1","username":"alice"},"content":"<@bot1> check battery"}}""")
+                                // 机器人自己在频道里发的,不交
+                                webSocket.send("""{"op":0,"s":3,"t":"MESSAGE_CREATE","d":{"id":"m_bot","channel_id":"c1","guild_id":"g1","author":{"id":"bot1","username":"bot","bot":true},"content":"done"}}""")
+                                // 私信照旧
+                                webSocket.send("""{"op":0,"s":4,"t":"MESSAGE_CREATE","d":{"id":"m_dm","channel_id":"dm1","author":{"id":"u1","username":"alice"},"content":"hello mika"}}""")
+                                webSocket.close(1000, "done")
+                            }
+                        }
+                    },
+                ),
+            )
+            val gateway = DiscordGateway(OkHttpClient())
+            val events = mutableListOf<DiscordGateway.Event>()
+            val wsUrl = server.url("/").toString().replace("http://", "ws://")
+            gateway.runSession(wsUrl, "token", includeGuilds = true) { events += it }
+
+            val msgs = events.filterIsInstance<DiscordGateway.Event.Message>()
+            assertEquals(listOf("m_guild", "m_dm"), msgs.map { it.message.id })
+            // 服务器消息(1 shl 9)和私信(1 shl 12)一起申请
+            assertTrue(identify, identify.contains("\"intents\":4608"))
+        } finally {
+            server.shutdown()
+        }
+    }
+
     @Test fun sendMessageReturnsIdAndDeleteMessageDeletes() = runTest {
         val server = MockWebServer()
         server.start()
@@ -145,6 +209,49 @@ class DiscordApiTest {
             val req = server.takeRequest()
             assertEquals("DELETE", req.method)
             assertEquals("/api/v10/channels/c1/messages/msg-901", req.path)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** 长回复被切成几条时每一条都引用同一条消息：只给第一条带的话，后面几条是频道里的普通消息。 */
+    @Test fun longReplyReferencesTheSameMessageFromEveryPart() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(MockResponse().setBody("""{"id":"msg-1"}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"msg-2"}"""))
+            val api = DiscordApi(OkHttpClient(), baseUrl = server.url("/api/v10").toString().trimEnd('/'))
+
+            val first = api.sendMessage("Bot token", "c1", "a".repeat(2000) + "\n\n" + "b".repeat(100), replyToMessageId = "m-mention")
+
+            assertEquals("msg-1", first)
+            assertEquals(2, server.requestCount)
+            repeat(2) {
+                val body = server.takeRequest().body.readUtf8()
+                assertTrue(body, body.contains("\"message_reference\":{\"message_id\":\"m-mention\""))
+            }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** 不带引用的长回复照旧是普通消息。 */
+    @Test fun longReplyWithoutAReferenceStaysPlain() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            server.enqueue(MockResponse().setBody("""{"id":"msg-1"}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"msg-2"}"""))
+            val api = DiscordApi(OkHttpClient(), baseUrl = server.url("/api/v10").toString().trimEnd('/'))
+
+            assertEquals("msg-1", api.sendMessage("Bot token", "c1", "a".repeat(2000) + "\n\n" + "b".repeat(100)))
+
+            assertEquals(2, server.requestCount)
+            repeat(2) {
+                val body = server.takeRequest().body.readUtf8()
+                assertFalse(body, body.contains("message_reference"))
+            }
         } finally {
             server.shutdown()
         }

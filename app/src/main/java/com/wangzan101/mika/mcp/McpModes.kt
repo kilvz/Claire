@@ -26,13 +26,14 @@ object McpModes {
     }
 
     /** Which switch the action received by the service flips; any other action (including none) changes nothing and the current switch state applies as is. */
-    fun apply(action: String?, network: McpSettings, usb: McpUsbSettings, relay: RelaySettings? = null) {
+    fun apply(action: String?, network: McpSettings, usb: McpUsbSettings, relay: RelaySettings? = null,
+        tailscale: com.wangzan101.mika.settings.TailscaleSettings? = null) {
         when (action) {
             ACTION_USB_ON -> usb.enable()
             ACTION_USB_OFF -> usb.disable()
             ACTION_TURN_OFF -> {
                 try { network.setEnabled(false) }
-                finally { try { usb.disable() } finally { relay?.setEnabled(false) } }
+                finally { try { usb.disable() } finally { try { relay?.setEnabled(false) } finally { if (tailscale?.config?.value?.on == true) tailscale.setEnabled(false) } } }
             }
         }
     }

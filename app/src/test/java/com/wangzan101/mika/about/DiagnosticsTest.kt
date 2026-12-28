@@ -4,6 +4,7 @@ import com.wangzan101.mika.core.device.adb.ConnectCandidates
 import com.wangzan101.mika.core.device.shell.BuiltinShellFailure
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.device.shell.HelperRestart
+import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.core.device.shell.PairingChannelHealth
 import com.wangzan101.mika.core.device.shell.PairingDiscovery
 import com.wangzan101.mika.core.device.shell.RecoveryCapability
@@ -71,6 +72,18 @@ class DiagnosticsTest {
         runs = runs,
         update = DiagnosticsSnapshot.Update("Done", "0.1.8", "0.1.8"),
     )
+
+    @Test
+    fun coldStartShowsTotalAndSlowestSteps() {
+        val startup = com.wangzan101.mika.diag.StartupReport(
+            640, 900,
+            listOf("log init" to 3L, "capsule" to 210L, "run recovery" to 95L, "channels" to 150L).map { (n, ms) ->
+                com.wangzan101.mika.diag.StartupReport.Step(n, ms)
+            },
+        )
+        val t = Diagnostics.render(snapshot().copy(startup = startup))
+        assertTrue(t, t.contains("[Cold start]\nonCreate: 640 ms\nsince process start: 900 ms\nslowest steps: capsule 210 ms, channels 150 ms, run recovery 95 ms, log init 3 ms"))
+    }
 
     @Test
     fun sectionsInStableOrderAndShort() {
@@ -141,6 +154,18 @@ class DiagnosticsTest {
         assertTrue(rejected, rejected.contains("helper handoff rejection: StaleApk"))
         val shizukuRestart = Diagnostics.render(snap.copy(setup = snap.setup.copy(restart = HelperRestart.Shizuku)))
         assertTrue(shizukuRestart, shizukuRestart.contains("helper restart: Shizuku"))
+    }
+
+    /** 按键被系统以缺注入权限拒绝(#1107):诊断信息里有一行写明;助手没连着时如实说问不到。 */
+    @Test
+    fun keyInjectionDenialShowsInPhoneControl() {
+        val snap = snapshot()
+        val denied = Diagnostics.render(snap.copy(phone = snap.phone.copy(keyInjection = KeyInjection.diagnostics(KeyInjection.DENIED))))
+        assertTrue(denied, denied.contains("key injection: DENIED by Android (helper lacks INJECT_EVENTS"))
+        val offline = Diagnostics.render(snap.copy(phone = snap.phone.copy(keyInjection = KeyInjection.diagnostics(null))))
+        assertTrue(offline, offline.contains("key injection: unknown (helper not connected)"))
+        assertTrue(KeyInjection.diagnostics(KeyInjection.NOT_GRANTED).contains("lacks INJECT_EVENTS"))
+        assertEquals("ok", KeyInjection.diagnostics(KeyInjection.OK))
     }
 
     /** This device has been scanned and the user has filled in a port: write only the counts and whether it was filled in, never the port number. */

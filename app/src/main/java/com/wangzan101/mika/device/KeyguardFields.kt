@@ -1,6 +1,7 @@
 package com.wangzan101.mika.device
 
 import com.wangzan101.mika.core.device.CredentialKind
+import com.wangzan101.mika.core.model.digitsToAscii
 
 /**
  * General rule: only accept input fields in SystemUI that carry a password flag; edit boxes distinguish PIN (numeric) from password (non-numeric) by input type.
@@ -11,8 +12,8 @@ import com.wangzan101.mika.core.device.CredentialKind
 internal object KeyguardFields {
     fun matches(kind: CredentialKind, id: String, className: String, password: Boolean, editable: Boolean, numeric: Boolean,
         untyped: Boolean = false, digitPad: Boolean = false): Boolean {
-        if (!password || !id.startsWith("com.android.systemui:id/") || "sim" in id.lowercase()) return false
-        val pinView = id == "com.android.systemui:id/pinEntry" &&
+        if (!password || !id.startsWith("${SystemPackages.SYSTEM_UI}:id/") || "sim" in id.lowercase()) return false
+        val pinView = id == "${SystemPackages.SYSTEM_UI}:id/pinEntry" &&
             (className == "com.android.keyguard.PasswordTextView" || digitPad && (editable || untyped))
         val pinField = numeric || untyped && digitPad
         return when (kind) {
@@ -22,10 +23,10 @@ internal object KeyguardFields {
         }
     }
 
-    /** When the control's text or description is a single digit (optionally with letter hints, e.g. "2 ABC"), returns that digit; used to recognize keypad keys. */
+    /** 控件的文字或描述是一位数字(可带字母注音,如「2 ABC」)时返回这位数字,用来认数字键盘的键。键上按本地写法写的数字(٢、۲)也认,返回的一律是 ASCII 数字。 */
     fun digitKey(text: String?, description: String?): Char? =
         listOfNotNull(text, description).firstNotNullOfOrNull { s ->
-            s.trim().takeIf { it.isNotEmpty() && it[0] in '0'..'9' && (it.length == 1 || !it[1].isLetterOrDigit()) }?.get(0)
+            s.trim().digitsToAscii().takeIf { it.isNotEmpty() && it[0] in '0'..'9' && (it.length == 1 || !it[1].isLetterOrDigit()) }?.get(0)
         }
 
     /** Only counts as a numeric keypad when all of 0–9 have keys. */

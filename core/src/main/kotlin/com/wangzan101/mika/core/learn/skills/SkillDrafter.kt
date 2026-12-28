@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.learn.skills
 
+import com.wangzan101.mika.core.model.RoleCall
 import com.wangzan101.mika.core.net.jsonObjectOrNull
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.learn.knowledge.FrontMatter
@@ -15,7 +16,6 @@ import com.wangzan101.mika.core.screen.observation.ObsKind
 import com.wangzan101.mika.core.screen.observation.PlaceKind
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.safety.verify.AnswerSource
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -192,14 +192,8 @@ class SkillDrafter(private val model: ChatModel) {
         val keepDigits = catalogDigits(catalog)
         // Existing skill names are given as-is (replacing digits would break the match); they are the user's own skills, not this run's values
         val request = SkillRedactor.scrubNumbers(SkillRedactor.redact(request(input), literals), keepDigits) + "\n" + existingSkills(existing)
-        val reply = try {
-            model.complete(PROMPT, listOf(Message(Role.User, listOf(Part.Text(request)), Author.Mika)), emptyList())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return DraftResult.Dropped("model_error")
-        }
-        val redacted = SkillRedactor.redact(stripFence(reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }), literals)
+        val reply = RoleCall(model).ask("skill_draft", PROMPT, request, Author.Mika) { it } ?: return DraftResult.Dropped("model_error")
+        val redacted = SkillRedactor.redact(stripFence(reply), literals)
         // Check it as-is first: if the draft contains passwords, card numbers and the like, drafting went off track, and it is rejected even after numbers are replaced
         if (SensitiveFilter.hit(redacted) != null) return DraftResult.Dropped("sensitive")
         // Read which one it updates before replacing numbers: digits in a skill name are part of the name
@@ -282,7 +276,7 @@ class SkillDrafter(private val model: ChatModel) {
          * the name is valid, there is a description, all five sections are present, no more than [MAX_CHARS] characters, every tool name in backticks is in [toolNames], and the sensitive filter does not match;
          * when the skill-script tool ([scriptTool]) is mentioned, the text must contain at least one script path and all of them must be in [runnableScripts] (marked runnable in the catalog).
          */
-        fun validate(md: String, toolNames: Set<String>, scriptTool: String?, runnableScripts: Set<String> = emptySet()): String? {
+        fun validate(md: String, toolNames: Set<String>, scriptTool: String?, runnableScripts: Set<String> = emptySet(), userAsked: Boolean = false): String? {
             val (meta, body) = FrontMatter.parse(md)
             val name = meta["name"] as? String
             if (name == null || !PersonalSkills.NAME.matches(name)) return "invalid_name"
@@ -297,7 +291,8 @@ class SkillDrafter(private val model: ChatModel) {
                 fun runnable(path: String) = runnableScripts.any { it == path || it.endsWith("/$path") }
                 if (scripts.isEmpty() || !scripts.all(::runnable)) return "unrunnable_script"
             }
-            if (SensitiveFilter.hit(md) != null) return "sensitive"
+            // 用户自己写、自己改、亲口让存的([userAsked])不查:用户的要求就是依据;自学、导入的草稿照查
+            if (!userAsked && SensitiveFilter.hit(md) != null) return "sensitive"
             return null
         }
         /** The five sections of a skill document, in the order the model writes them. */

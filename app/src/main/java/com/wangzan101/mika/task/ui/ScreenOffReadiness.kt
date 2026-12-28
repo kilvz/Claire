@@ -27,18 +27,26 @@ internal data class ScreenOffReadiness(
     val exactAlarm: Boolean,
     val battery: PlanBatteryPolicy,
     val unlock: PlanUnlockReadiness,
-)
+    val virtualDisplayWhileLocked: Boolean,
+) {
+    /** 要用户去处理的几项:精确闹钟没开、电池受限、解锁要补凭据或被停用。用户自己没开解锁、系统不支持的不算。 */
+    val pending: Int get() = listOf(
+        !exactAlarm,
+        battery == PlanBatteryPolicy.Restricted,
+        // 与 TaskGate 一致:在虚拟屏上办时不尝试解锁实体屏。
+        !virtualDisplayWhileLocked && (unlock == PlanUnlockReadiness.NeedsCredential || unlock == PlanUnlockReadiness.Blocked),
+    ).count { it }
+}
 
 /**
- *Judging by the actual diversion when the task is running: the local switch is turned on, otherwise the remote switch (see RunPhoneStage.assembleGate)。
+ * 定时任务走本机那个占位(见 RunPhoneStage.assembleGate),所以看本机的停用标记。
  *[credentialUnlock] is whether the system supports entering credentials on the lock screen (see CredentialUnlock); if it is not supported and a lock screen password is set, it cannot be unlocked no matter how you turn on the switch.。
  */
 internal fun unlockReadiness(config: DeviceAccessConfig, deviceSecure: Boolean, credentialUnlock: Boolean = true): PlanUnlockReadiness {
     if (deviceSecure && !credentialUnlock) return PlanUnlockReadiness.Unsupported
-    if (!config.localEnabled && !config.enabled) return PlanUnlockReadiness.Off
-    val blocked = if (config.localEnabled) config.localBlocked else config.blocked
+    if (!config.enabled) return PlanUnlockReadiness.Off
     return when {
-        blocked -> PlanUnlockReadiness.Blocked
+        config.localBlocked -> PlanUnlockReadiness.Blocked
         deviceSecure && config.kind == null -> PlanUnlockReadiness.NeedsCredential
         else -> PlanUnlockReadiness.Ready
     }

@@ -15,7 +15,7 @@ The `{{name}}` placeholders in the text are filled in by the code that reads the
 | `tools/` | P3 A description for each tool (description in the tool definition): how to use, parameters, and how to process the results; when several tools share a template, write it in the tool `promptFile` | Tool definition | Tool itself |
 | `entries/` | A short description of the entry tool when it is closed in its group (one or two sentences: what it does, what tools will be available after calling it); after expansion, it returns to the full text of `tools/`, with unchanged parameters | Tool definition | `ToolRegistry` |
 | `feedback/` | Tool results and feedback from the main loop to the model: prompts, error descriptions (`failure.<error code>`), reminders, reference source tags; one key for each | Tool results, contextual messages | Tools, `AgentLoop` |
-| `roles/` | Prompt words for internal roles: verification, description screen, positioning, memory retrieval, route matching, skill draft, demonstration organized into skills, App knowledge supplement, ending judgment after handing in the answer, small application's AI action, small application data source extracting parameters from notifications, drafting improvement suggestions for the small application | Each role's own request | Each role |
+| `roles/` | 内部角色的提示词:描述屏幕、定位、记忆提取、路线匹配、技能草稿、示范整理成技能、App 知识补充、交出回答后的结局判定、小应用的 ai 动作、小应用数据来源从通知里抽参数、给小应用起草改进建议 | 各角色自己的请求 | 各角色 |
 
 App and site knowledge and skills are not here; see `knowledge/` and `skills/`.
 

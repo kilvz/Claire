@@ -4,7 +4,7 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.core.run.record.PlaybackMark
 import com.wangzan101.mika.core.run.record.RunEvent
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import com.wangzan101.mika.core.model.takeWhole
 import java.io.File
 import kotlinx.serialization.json.Json
@@ -35,7 +35,7 @@ data class TaskReport(
 )
 
 /** Reads run records only; holds no tool dispatcher, device port or task execution entry point. */
-class TaskReportViewModel(private val store: RunStore, val runId: String) {
+class TaskReportViewModel(private val store: RunRecordStore, val runId: String) {
     fun load(): TaskReport? {
         val timeline = RunTimelineViewModel(store, runId).load() as? TimelineUi.Ready ?: return null
         val events = store.events(runId)

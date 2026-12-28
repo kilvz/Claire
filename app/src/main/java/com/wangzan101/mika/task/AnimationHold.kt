@@ -37,21 +37,10 @@ class GlobalSettings(private val context: Context, private val shell: () -> IMik
 }
 
 /**
- *During the task, the system animation (window, transition, animation duration) is turned off to 0. There is no need to wait for the animation to finish when switching pages; the user's original values are restored after the task is completed.。
- * Before changing, write the original value into [store] (synchronous disk transfer): even if the process is killed or the assistant is disconnected, it can be restored during the next recovery.
- *When there is already a record (another task is closed, or it was not restored last time), the original value will no longer be overwritten. The user is originally turned off and does not remember or move.。
+ * 旧版本任务期间把系统动画(窗口、过渡、动画时长)关成 0,改之前把原值写进 [store];现在任务不再关动画,
+ * 这里只剩还原一侧:按记录把上一版本关掉、还没还原的动画写回去(进程被杀、助手断开时留下的)。
  */
 class AnimationHold(private val port: GlobalSettingPort, private val store: MarkerStore) {
-    @Synchronized
-    fun hold(): Boolean {
-        if (store.load() == null) {
-            val original = KEYS.associateWith { port.read(it) }
-            if (original.values.all { it.isOff() }) return true
-            store.save(original)
-        }
-        return KEYS.map { port.write(it, OFF) }.all { it }
-    }
-
     /**Press the record to restore; if it cannot be restored, leave it in the record and try again next time. No records are considered restored.*/
     @Synchronized
     fun restore(): Boolean {
@@ -65,13 +54,6 @@ class AnimationHold(private val port: GlobalSettingPort, private val store: Mark
     val holding: Boolean get() = store.load() != null
 
     companion object {
-        val KEYS = listOf(
-            Settings.Global.WINDOW_ANIMATION_SCALE,
-            Settings.Global.TRANSITION_ANIMATION_SCALE,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-        )
-        const val OFF = "0"
-
         private fun String?.isOff() = this?.toFloatOrNull() == 0f
     }
 }

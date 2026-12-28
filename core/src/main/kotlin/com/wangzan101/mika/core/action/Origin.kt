@@ -18,14 +18,14 @@ data class OriginPolicy(
     val judgeWithoutGate: Boolean,
     /** Which element is tapped cannot be determined: true means not executed; false means allowed but with a trace left. */
     val refuseUnresolved: Boolean,
-    /** Do not execute as soon as a guard flags anything (replay follows the route, so any anomaly is handed back to the model). */
-    val stopOnGuardWarning: Boolean,
     /** The caller already waited at the locked-screen gate before reading the screen (replay must verify against the screen from after that wait), so do not wait again before executing. */
     val gatedByCaller: Boolean,
     /** Reads are counted only within the call they belong to; at most a reminder, never stopping the task (polling reads inside a page script). */
     val isolatedReads: Boolean,
-    /** When non-null: once an action starts it is completed and recorded (not cancellable), waiting at most this long. */
-    val actionCapMs: Long?,
+    /** 一个动作最多等这么久,到点按 action_timeout 交回(动作没做完,让调用方先读屏再接着做)。 */
+    val actionCapMs: Long,
+    /** 动作一旦开始就做完并记下(不可取消):页面脚本超时、任务取消都不能把它掐在半中间。 */
+    val finishOnceStarted: Boolean = false,
     val frames: Frames,
     /** The target element and before/after anchors the route needs (when replay is enabled). */
     val routeTargets: Boolean,
@@ -68,37 +68,39 @@ sealed interface Origin {
     companion object {
         /** The cap for one page-script action: loading a URL waits at most 20 seconds, with headroom left for the page to settle. */
         const val SCRIPT_ACTION_CAP_MS = 40_000L
+        /**
+         * 其余来源一个动作的总时限:只兜住卡死、自己又没有时限的动作。要比自带时限最长的工具(沙箱命令 timeoutSec 最多 600 秒、
+         * 等别的任务放开 App 最多 180 秒)更长,不替它们提前掐断;追问、接管、确认等用户的时间不在动作里,不受它限。
+         */
+        const val ACTION_CAP_MS = 11 * 60_000L
 
         // Only a model single step can let a payment through with user approval; other origins stop on a payment and hand it back
         private val MODEL = OriginPolicy(
-            "model", usesGrant = true, judgeWithoutGate = false, refuseUnresolved = false, stopOnGuardWarning = false,
-            gatedByCaller = false, isolatedReads = false, actionCapMs = null, frames = Frames.Caller, routeTargets = true,
+            "model", usesGrant = true, judgeWithoutGate = false, refuseUnresolved = false,
+            gatedByCaller = false, isolatedReads = false, actionCapMs = ACTION_CAP_MS, frames = Frames.Caller, routeTargets = true,
             recordsRefusal = true, refusals = RefusalStyle.Model,
         )
         private val BATCH = OriginPolicy(
-            "batch", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true, stopOnGuardWarning = false,
-            gatedByCaller = false, isolatedReads = false, actionCapMs = null, frames = Frames.WhenChanged, routeTargets = true,
+            "batch", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true,
+            gatedByCaller = false, isolatedReads = false, actionCapMs = ACTION_CAP_MS, frames = Frames.WhenChanged, routeTargets = true,
             recordsRefusal = false, refusals = RefusalStyle.Code,
         )
         // A script is a program on a web page and cannot be replayed as a step of a route
         private val SCRIPT = OriginPolicy(
-            "script", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true, stopOnGuardWarning = false,
-            gatedByCaller = false, isolatedReads = true, actionCapMs = SCRIPT_ACTION_CAP_MS, frames = Frames.WhenChanged, routeTargets = false,
+            "script", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true,
+            gatedByCaller = false, isolatedReads = true, actionCapMs = SCRIPT_ACTION_CAP_MS, finishOnceStarted = true, frames = Frames.WhenChanged, routeTargets = false,
             recordsRefusal = false, refusals = RefusalStyle.Script,
         )
         // Replay matches the model single step: no judgment when no confirmation gate is configured
         private val REPLAY = OriginPolicy(
-            "replay", usesGrant = false, judgeWithoutGate = false, refuseUnresolved = true, stopOnGuardWarning = true,
-            gatedByCaller = true, isolatedReads = false, actionCapMs = null, frames = Frames.None, routeTargets = true,
+            "replay", usesGrant = false, judgeWithoutGate = false, refuseUnresolved = true,
+            gatedByCaller = true, isolatedReads = false, actionCapMs = ACTION_CAP_MS, frames = Frames.None, routeTargets = true,
             recordsRefusal = false, refusals = RefusalStyle.Code,
         )
         private val MCP_TOOL = OriginPolicy(
-            "mcp_tool", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true, stopOnGuardWarning = true,
-            gatedByCaller = false, isolatedReads = false, actionCapMs = null, frames = Frames.None, routeTargets = false,
+            "mcp_tool", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true,
+            gatedByCaller = false, isolatedReads = false, actionCapMs = ACTION_CAP_MS, frames = Frames.None, routeTargets = false,
             recordsRefusal = true, refusals = RefusalStyle.Code,
         )
     }
 }
-
-/** Who initiated the action. Origin is kept as the name older callers use; RunOrigin only says where this run came from. */
-typealias Invoker = Origin

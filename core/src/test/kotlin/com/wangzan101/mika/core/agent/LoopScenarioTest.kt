@@ -22,7 +22,6 @@ import com.wangzan101.mika.core.testing.label
 import com.wangzan101.mika.core.tool.FakeScreen
 import com.wangzan101.mika.core.tool.ScriptWebPort
 import com.wangzan101.mika.core.tool.ToolDispatcher
-import com.wangzan101.mika.core.safety.verify.Verifier
 import com.wangzan101.mika.core.agent.AttachedPage
 import com.wangzan101.mika.core.cap.web.FakeWebPort
 import com.wangzan101.mika.core.cap.web.PageText
@@ -55,12 +54,10 @@ class LoopScenarioTest {
 
     private fun loop(
         model: FakeChatModel, tools: ToolDispatcher, maxSteps: Int = 20,
-        checker: FakeChatModel? = null,
         knowledge: KnowledgeStore? = null, skills: GuideCatalog? = null,
         installed: List<Pair<String, String>> = emptyList(), flags: SpeedFlags = SpeedFlags.OFF,
     ) = AgentLoop(
         model, tools, SystemPrompt.identity(), maxSteps, knowledge = knowledge, installedApps = { installed },
-        verifier = checker?.let { Verifier(it, null) },
         flags = flags, clock = { CLOCK }, skills = skills, zone = ZoneOffset.UTC,
     )
 
@@ -88,16 +85,13 @@ class LoopScenarioTest {
             call("phone_observe")
             answer("蓝牙已开启:蓝牙页显示「已开启」。")
         }
-        val checker = fakeModel("checker") { }
-        val end = loop(main, toolDispatcher(screen, skills = catalog), checker = checker,
+        val end = loop(main, toolDispatcher(screen, skills = catalog),
             knowledge = bundled, skills = catalog, installed = listOf(SETTINGS to "设置")).run("看看蓝牙开没开")
         end as TaskState.Succeeded
         assertEquals("蓝牙已开启:蓝牙页显示「已开启」。", end.answer)
-        assertTrue(end.verified)
         // The source is the screen where it was seen as enabled (step 3)
         assertEquals(listOf(3), end.sources.map { it.step })
         assertEquals(listOf("tap @e2 s1"), screen.calls)
-        assertTrue(checker.requests.isEmpty())
         snapshot("a_simple_phone", end, "main" to main)
     }
 
@@ -144,6 +138,7 @@ class LoopScenarioTest {
             call("phone_tap", "ref" to "@e1", "snapshotId" to "s1")
             call("phone_observe")
             call("phone_tap", "ref" to "@e1", "snapshotId" to "s2")
+            call("phone_observe")
             answer("打开了搜索")
         }
         val end = loop(main, toolDispatcher(screen)).run("点搜索")
@@ -196,7 +191,7 @@ class LoopScenarioTest {
             call("phone_observe")
             answer("咖啡豆 ¥89")
         }
-        val end = loop(main, toolDispatcher(screen), flags = SpeedFlags(batchSteps = true)).run("搜咖啡看价格")
+        val end = loop(main, toolDispatcher(screen)).run("搜咖啡看价格")
         assertTrue("$end", end is TaskState.Succeeded)
         assertEquals(listOf("type @e1 咖啡", "tap @e2 s1"), screen.calls)
         snapshot("f_batch_steps", end, "main" to main)
@@ -281,29 +276,8 @@ class LoopScenarioTest {
         snapshot("k_truncated_malformed", end, "main" to main)
     }
 
-    // (l) The price in the answer was never read: consult the verifier model → nudge once, naming that spot → still mismatched, so deliver it anyway and mark it unconfirmed
-    @Test fun ungroundedValueIsNudgedOnceThenLabelled() = runTest {
-        val screen = ScriptedScreen(listOf(Screen(APP, listOf(label("@e1", "咖啡豆 ¥89", 300)))))
-        val main = fakeModel("main") {
-            call("phone_observe")
-            answer("咖啡豆 ¥79")
-            answer("咖啡豆 ¥79(页面上看到的)")
-        }
-        val checker = fakeModel("checker") {
-            verdict("fail", "屏上写的是 ¥89", "看咖啡豆的价格" to null)
-            verdict("fail", "屏上写的是 ¥89", "看咖啡豆的价格" to null)
-        }
-        val end = loop(main, toolDispatcher(screen), checker = checker).run("看咖啡豆的价格")
-        end as TaskState.Succeeded
-        assertFalse(end.verified)
-        assertEquals(listOf("79", "屏上写的是 ¥89"), end.unconfirmed)
-        assertEquals(ContextKind.Notice, ContextBuilder.kindOf(main.requests[2].messages.withoutRuntime().last()))
-        snapshot("l_unconfirmed_labelled", end, "main" to main, "verifier" to checker)
-    }
-
-    // (m) Irreversible action: blocked → confirmation requested → user approves → send → reads that it was sent → answer; since something external was done, the answer is verified by a separate model
-    // Sending costs no money: do not ask first, send directly, then read once to verify
-    @Test fun irreversibleDoneDirectlyIsVerified() = runTest {
+    // (m) 发送不花钱:不先问,直接发,发完读一遍再回答
+    @Test fun irreversibleDoneDirectlyThenRead() = runTest {
         val screen = ScriptedScreen(listOf(
             Screen(CHAT, listOf(label("@e1", "张三", 40), field("@e2", "发消息"), button("@e3", "+", 950))),
             Screen(CHAT, listOf(label("@e1", "张三", 40), field("@e2", "明天见", hint = false), button("@e3", "发送", 950))),
@@ -316,11 +290,10 @@ class LoopScenarioTest {
             call("phone_observe")
             answer("已给张三发了「明天见」,聊天里显示「已发送」。")
         }
-        val checker = fakeModel("checker") { verdict("pass", "聊天里显示已发送", "给张三发明天见" to "已发送") }
-        val end = loop(main, toolDispatcher(screen), checker = checker).run("给张三发明天见")
-        assertTrue("$end", end is TaskState.Succeeded && end.verified)
+        val end = loop(main, toolDispatcher(screen)).run("给张三发明天见")
+        assertTrue("$end", end is TaskState.Succeeded)
         assertTrue(screen.calls.any { it.startsWith("tap @e3") })
-        snapshot("m_irreversible_verified", end, "main" to main, "verifier" to checker)
+        snapshot("m_irreversible_direct", end, "main" to main)
     }
 
     // (n) Asked in English but the answer drifts into Chinese: nudge once before delivering so the model rewrites the whole answer in the user's language; the rewritten English answer is then delivered normally

@@ -90,7 +90,7 @@ class AgentLoopWebKnowledgeTest {
 
     @Test fun webPromptOnlyWhenWebAvailable() = runTest {
         val groups = { offered: Set<String> -> com.wangzan101.mika.core.capability.PromptEnv(offered, false).gate(SystemPrompt.read("groups")) }
-        val phone = SystemPrompt.read("phone").lines().filterNot { "<!-- needs: phone_open_link -->" in it || "<!-- needs: phone_find_visually -->" in it || "<!-- needs: phone_sms_login -->" in it }.joinToString("\n")
+        val phone = SystemPrompt.read("phone").lines().filterNot { "<!-- needs: phone_open_link -->" in it || "<!-- needs: phone_find_visually -->" in it }.joinToString("\n")
         val web = SystemPrompt.read("web").lines().filterNot { "<!-- needs: share_file -->" in it || "<!-- needs: web_run_site_command -->" in it || "<!-- needs: web_fetch -->" in it }.joinToString("\n")
         // 两组都收着:只有入口一段和选渠道一段
         val collapsed = run("t", KnowledgeStore(emptyList()), finish)
@@ -98,8 +98,8 @@ class AgentLoopWebKnowledgeTest {
         assertEquals("BASE\n\n$entries\n\n" + SystemPrompt.read("channels"), collapsed.system)
         // Open a web page, then open an app: both groups expand and the sections follow a fixed order
         val withWeb = run("t", KnowledgeStore(emptyList()), go("https://shop.example.com/a"), reply(call("phone_launch_app", """{"package":"com.x"}""")), finish)
-        assertEquals("BASE\n\n$entries\n\n" + SystemPrompt.read("channels") + "\n\n" + SystemPrompt.read("handover") + "\n\n" + phone + "\n\n" + web, withWeb.system)
+        assertEquals("BASE\n\n$entries\n\n" + SystemPrompt.read("channels") + "\n\n" + SystemPrompt.read("handover") + "\n\n" + SystemPrompt.read("batch") + "\n\n" + phone + "\n\n" + web, withWeb.system)
         val phoneOnly = run("t", KnowledgeStore(emptyList()), reply(call("phone_launch_app", """{"package":"com.x"}""")), finish, web = null)
-        assertEquals("BASE\n\n" + groups(setOf("phone_launch_app", "phone_set_alarm", "phone_system_command")) + "\n\n" + SystemPrompt.read("handover") + "\n\n" + phone, phoneOnly.system)
+        assertEquals("BASE\n\n" + groups(setOf("phone_launch_app", "phone_set_alarm", "phone_system_command")) + "\n\n" + SystemPrompt.read("handover") + "\n\n" + SystemPrompt.read("batch") + "\n\n" + phone, phoneOnly.system)
     }
 }

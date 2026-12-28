@@ -1,12 +1,12 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.diag.MikaLog
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
-import android.util.Log
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.enterForeground
@@ -37,11 +37,10 @@ class ChatGptSignInService : Service() {
         // After startForegroundService we must enter the foreground quickly, even if we are about to stop; when that fails, stop here and sign-in proceeds (just without this protection)
         val foreground = enterForeground(
             NOTIFICATION_ID,
-            onFailure = { Log.w(TAG, "sign-in service could not enter the foreground", it) },
+            onFailure = { MikaLog.w(TAG, "sign-in service could not enter the foreground", it) },
         ) { notification() }
         if (intent?.action == ACTION_CANCEL) signIns.cancel()
-        if (FeatureFlags.get(this).quitRequested()) signIns.cancel()
-        if (!foreground || FeatureFlags.get(this).quitRequested()) {
+        if (!foreground) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -82,7 +81,6 @@ class ChatGptSignInService : Service() {
 
         /** Called when a sign-in starts (the user has just tapped sign-in, Claire is in the foreground, so a foreground service may be started); if it cannot start it throws, and the caller records that. */
         fun start(context: Context) {
-            if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, ChatGptSignInService::class.java))
         }
     }

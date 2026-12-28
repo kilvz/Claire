@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.model.usage
 
 import com.wangzan101.mika.core.model.Usage
 import com.wangzan101.mika.core.workspace.AtomicFiles
+import com.wangzan101.mika.core.workspace.runCatchingLogged
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -128,7 +129,7 @@ class UsageLedger(
             !flushQueued.also { flushQueued = true }
         }
         _version.update { it + 1 }
-        if (queue) writer.schedule({ runCatching { flush() } }, flushDelayMs, TimeUnit.MILLISECONDS)
+        if (queue) writer.schedule({ runCatchingLogged("usage ledger write") { flush() } }, flushDelayMs, TimeUnit.MILLISECONDS)
     }
 
     fun snapshot(): UsageSnapshot = synchronized(lock) {
@@ -136,10 +137,6 @@ class UsageLedger(
             .fold(UsageCounts()) { total, entry -> total + entry.value }
         UsageSnapshot(hours.map { (c, n) -> UsageRow(c.hour, c.key, n) }, HashMap(names))
     }
-
-    /** Reported input plus output for this provider on the current local calendar day; proactive usage has its own budget and is not included. */
-    fun providerTokensToday(providerId: String): Long =
-        tokensToday { it.providerId == providerId && it.purpose != UsagePurpose.Proactive }
 
     /** Reported input plus output for proactive capabilities on the current local calendar day, summed across providers. */
     fun proactiveTokensToday(): Long = tokensToday { it.purpose == UsagePurpose.Proactive }

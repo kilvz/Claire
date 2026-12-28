@@ -23,6 +23,17 @@ class ProviderKeySitesTest {
     }
 
     @Test
+    fun `同一主机上 Key 不同的接入按地址给各自的申请页`() {
+        // 火山方舟按量计费、Coding Plan、Agent Plan 同一个主机,Agent Plan 的专属 Key 在套餐页里拿
+        assertEquals("https://ark.volcengine.com/region:cn-beijing/openManagement?advancedActiveKey=model",
+            ProviderKeySites.forBaseUrl("https://ark.cn-beijing.volces.com/api/v3"))
+        assertEquals("https://ark.volcengine.com/region:cn-beijing/apikey",
+            ProviderKeySites.forBaseUrl("https://ark.cn-beijing.volces.com/api/coding/v3/"))
+        assertEquals("https://ark.volcengine.com/region:cn-beijing/subscription/agent-plan",
+            ProviderKeySites.forBaseUrl("https://ark.cn-beijing.volces.com/api/plan/v3"))
+    }
+
+    @Test
     fun `unrecognized addresses get no link`() {
         assertNull(ProviderKeySites.forBaseUrl("https://llm.example.com/v1"))
         assertNull(ProviderKeySites.forBaseUrl("http://127.0.0.1:11434/v1"))
@@ -33,7 +44,7 @@ class ProviderKeySitesTest {
     @Test
     fun `every cloud provider preset resolves to a signup page`() {
         // Presets whose official key page is not confirmed yet: exempted explicitly; once confirmed, add the mapping and remove them from here
-        val unmapped = setOf("OpenDesign Go", "OpenCode Go")
+        val unmapped = setOf("OpenCode Go")
         // Self-hosted (local address) and custom (empty address) presets are not included; the mapping follows the preset list, so a missing entry fails
         val missing = ProviderPresets.all
             .filter { !it.selfHosted && it.baseUrl.isNotEmpty() }

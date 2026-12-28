@@ -14,13 +14,10 @@ internal sealed interface SettingsDestination {
     data object Plans : SettingsDestination
     data object Files : SettingsDestination
     data object MiniApps : SettingsDestination
-    data object Personal : SettingsDestination
     data object Personas : SettingsDestination
     data object Memory : SettingsDestination
-    data object AutoArchive : SettingsDestination
+    data object Skills : SettingsDestination
     data object Proxy : SettingsDestination
-    data object WebSearch : SettingsDestination
-    data object Quit : SettingsDestination
     data object About : SettingsDestination
 }
 
@@ -37,13 +34,11 @@ internal enum class SettingsRequirement {
     /** Developer options present only in debug and performance-test builds. */
     Developer,
     /** "Personal assistant as home screen" is on. */
-    PersonalStart,
     Personas,
+    /** 记忆页、技能页接进来了。 */
     Memory,
     /** Subpage routes under Models are wired in. */
     ModelSubPages,
-    /** Live task notifications on Android 16+. */
-    LiveTaskUpdates,
 }
 
 /**
@@ -59,7 +54,7 @@ internal data class SettingsSearchEntry(
     val aliases: List<Int> = emptyList(),
 )
 
-/** One entry rendered in the current language: [path] is the "group › parent page" line. */
+/** 一条条目换成当前语言后的样子:[path] 是上级页连起来的一行(首页不写组名,首页上的一行没有路径)。 */
 internal data class SettingsSearchItem(
     val entry: SettingsSearchEntry,
     val title: String,

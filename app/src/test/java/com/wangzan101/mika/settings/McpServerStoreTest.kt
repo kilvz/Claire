@@ -211,6 +211,33 @@ class McpServerStoreTest {
         }
     }
 
+    @Test fun zeroPreviewIsRejectedBeforeSavingOrTesting() = runBlocking {
+        val s = McpServerStore(tmp.root, ReverseCipher(), OkHttpClient(), stdio = stdioLauncher())
+        val good = McpServerConfig(name = "local", url = "", transport = "stdio", command = "fake-server", previewChars = 1)
+        val bad = good.copy(previewChars = 0)
+        assertTrue(s.test(bad).isFailure)
+        assertTrue(s.add(bad).isFailure)
+        s.add(good).getOrThrow()
+        assertTrue(s.update(bad).isFailure)
+        assertEquals(1, s.servers.value.single().previewChars)
+    }
+
+    @Test fun invalidSavedPreviewSkipsOnlyThatServer() = runBlocking {
+        File(tmp.root, "mcp-servers.json").writeText("""
+            [{"id":"bad","name":"bad","url":"","transport":"stdio","command":"fake-server","previewChars":0},
+             {"id":"ok","name":"ok","url":"","transport":"stdio","command":"fake-server"}]
+        """.trimIndent())
+        val s = McpServerStore(tmp.root, ReverseCipher(), OkHttpClient(), stdio = stdioLauncher())
+        val group = s.connections()
+        try {
+            assertEquals(listOf("bad"), group.failures.map { it.first })
+            assertEquals(listOf("ok"), group.connections.map { it.displayName })
+            assertEquals(false, s.health.value["bad"]?.ok)
+        } finally {
+            group.close()
+        }
+    }
+
     @Test fun stdioConnectionsGoThroughTheSandboxLauncher() = runBlocking {
         val s = McpServerStore(tmp.root, ReverseCipher(), OkHttpClient(), stdio = stdioLauncher())
         s.add(McpServerConfig(name = "local", url = "", transport = "stdio", command = "fake-server")).getOrThrow()
@@ -316,9 +343,10 @@ class McpServerStoreTest {
             s.update(cf.copy(url = fast.url("/mcp").newBuilder().host("127.0.0.1").build().toString(), allowLocalHttp = true)).getOrThrow()
             val cs = s.add(McpServerConfig(name = "silent", url = "", transport = "stdio", command = "silent", timeoutSec = 600)).getOrThrow()
             val started = System.nanoTime()
-            val connections = s.connections(budgetMs = 1_500)
+            // 时限要宽到忙的机器上快的那个也一定连得上(它和时限是真实时间赛跑);上界只证明没等慢的那个
+            val connections = s.connections(budgetMs = 3_000)
             val tookMs = (System.nanoTime() - started) / 1_000_000
-            assertTrue("took $tookMs ms", tookMs < 5_000)
+            assertTrue("took $tookMs ms", tookMs < 15_000)
             assertEquals(listOf(cf.id), connections.connections.map { it.endpoint.serverId })
             assertEquals(listOf(cs.id), connections.failures.map { it.first })
             assertFalse(s.health.value.getValue(cs.id).ok)

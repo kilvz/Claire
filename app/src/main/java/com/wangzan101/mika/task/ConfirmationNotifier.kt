@@ -1,6 +1,7 @@
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.core.cap.phonedata.PHONE_DATA
 import com.wangzan101.mika.core.cap.root.ROOT_CONFIRM_APP
 import com.wangzan101.mika.i18n.tr
 import android.app.Notification
@@ -15,6 +16,7 @@ import com.wangzan101.mika.task.alertQuietly
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
 import com.wangzan101.mika.core.safety.gate.IrrevAction
+import com.wangzan101.mika.core.tool.PACKAGE_NAME_RE
 
 /**
  * Text on the confirmation card and notification. The fields are all written by the model: treat them purely as plain text (parse no markup at all);
@@ -49,10 +51,30 @@ object ConfirmationCopy {
     /** Big text on the expanded card and notification: one field per line, with the content shown in full (at most 200 characters). */
     fun detail(r: ConfirmationRequest, appName: String): String = fields(r, appName, if (root(r)) Int.MAX_VALUE else DETAIL_MAX).joinToString("\n")
 
-    private fun fields(r: ConfirmationRequest, appName: String, contentMax: Int): List<String> {
+    /** 任务板给前台看的确认说明。工具自己申报时 app 是能力编号,不当作应用名。 */
+    fun deskPrompt(r: ConfirmationRequest, appLabel: (String) -> String): String {
+        if (r.app == "mika:$PHONE_DATA") {
+            // PhoneDataWrite 的对象是「app 操作 包名」。
+            val parts = r.target.split(' ', limit = 4)
+            val pkg = parts.getOrNull(2)?.takeIf(PACKAGE_NAME_RE::matches)
+            if (parts.first() == "app" && pkg != null) {
+                val name = plain(appLabel(pkg))
+                when (parts[1]) {
+                    "clear_data" -> return tr(R.string.confirm_clear_app_data, name)
+                    "uninstall" -> return tr(R.string.confirm_uninstall_app, name)
+                }
+            }
+        }
+        val name = r.app.takeIf(PACKAGE_NAME_RE::matches)?.let(appLabel)?.takeUnless { it == r.app }
+        return (listOf(title(r)) + fields(r, name, DETAIL_MAX)).joinToString(" · ")
+    }
+
+    private fun fields(r: ConfirmationRequest, appName: String?, contentMax: Int): List<String> {
         val content = plain(r.content).let { if (it.length > contentMax) it.takeWhole(contentMax) + "…" else it }
+        // 工具自己申报时 app 可能是能力编号(`mika:gallery` 这类,见 [deskPrompt]),不是应用名:appLabel 读不到显示名时原样给回来,这一项不写
+        val app = if (root(r)) tr(R.string.confirm_root_where) else appName?.takeUnless { CAPABILITY_ID.containsMatchIn(it) }?.let(::plain)
         return listOfNotNull(
-            tr(R.string.confirm_in_app, if (root(r)) tr(R.string.confirm_root_where) else plain(appName)),
+            app?.let { tr(R.string.confirm_in_app, it) },
             plain(r.target).takeIf { it.isNotEmpty() }?.let { tr(R.string.confirm_target, it) },
             content.takeIf { it.isNotEmpty() }?.let { tr(R.string.confirm_content, it) },
             r.amount?.let(::plain)?.takeIf { it.isNotEmpty() }?.let { tr(R.string.payment_amount, it) },
@@ -61,6 +83,8 @@ object ConfirmationCopy {
 
     private val INVISIBLE = Regex("[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]")
     private val SPACES = Regex("[\\s\\u2028\\u2029\\u0085\\u00A0\\u3000]+")
+    /** 工具申报的能力编号(`mika:gallery`、`mika:phonedata` 这类):不是应用名。 */
+    private val CAPABILITY_ID = Regex("^mika:")
 
     private fun plain(s: String) = s.replace(INVISIBLE, "").replace(SPACES, " ")
         .filterNot { Character.isISOControl(it) }
@@ -85,7 +109,8 @@ object ConfirmationNotifier {
     fun requestKey(state: TaskState.WaitingConfirmation): Int = System.identityHashCode(state)
 
     /** The data of the button Intent: distinct per request and per button, so the system never swaps a stale notification's button for a new request. */
-    fun intentData(key: Int, approve: Boolean) = "mika-confirm://request/$key/" + if (approve) "approve" else "decline"
+    fun intentData(key: Int, approve: Boolean, forTask: Boolean = false) =
+        "mika-confirm://request/$key/" + if (!approve) "decline" else if (forTask) "approve-task" else "approve"
 
     fun build(
         context: Context, channel: String, state: TaskState.WaitingConfirmation, service: Class<*>, approveAction: String, declineAction: String,
@@ -95,14 +120,16 @@ object ConfirmationNotifier {
         runExtra: Pair<String, String>? = null,
         /** Deliver normally but without sound or a heads-up banner (while the floating capsule is showing); see [alertQuietly]. */
         quiet: Boolean = false,
+        /** 给了而且这次确认能选「这次任务内同类都允许」([TaskState.WaitingConfirmation.taskWide])时多一个按钮。 */
+        approveTaskAction: String? = null,
     ): Notification {
         val r = state.request
         val key = requestKey(state)
         val app = appLabel(context, r.app)
-        fun button(title: Int, action: String, approve: Boolean, code: Int): Notification.Action {
+        fun button(title: Int, action: String, approve: Boolean, code: Int, forTask: Boolean = false): Notification.Action {
             val pi = PendingIntent.getService(
                 context, code + codeOffset,
-                Intent(context, service).setAction(action).setData(Uri.parse(intentData(key, approve))).putExtra(EXTRA_REQUEST, key)
+                Intent(context, service).setAction(action).setData(Uri.parse(intentData(key, approve, forTask))).putExtra(EXTRA_REQUEST, key)
                     .apply { runExtra?.let { (k, v) -> putExtra(k, v) } },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT,
             )
@@ -128,6 +155,7 @@ object ConfirmationNotifier {
             .setOnlyAlertOnce(true)
             .setContentIntent(contentIntent)
             .addAction(button(R.string.action_approve, approveAction, true, 20))
+            .apply { if (state.taskWide && approveTaskAction != null) addAction(button(R.string.confirm_allow_task, approveTaskAction, true, 22, forTask = true)) }
             .addAction(button(R.string.action_decline, declineAction, false, 21))
             .apply { if (quiet) alertQuietly() }
             .build()

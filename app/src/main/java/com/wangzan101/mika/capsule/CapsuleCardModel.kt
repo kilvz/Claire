@@ -74,7 +74,8 @@ sealed interface CardContent {
     data class Takeover(val need: String, val body: String, val queueLine: String?, val canTakeOver: Boolean) : CardContent
 
     /** Ask you to approve a single paid action (approval covers this one time only): same wording and identifier [key] as the confirmation card on the chat page. */
-    data class Confirm(val title: String, val body: String, val key: Int) : CardContent
+    /** [taskWide] 时多给「这次任务内同类都允许」。 */
+    data class Confirm(val title: String, val body: String, val key: Int, val taskWide: Boolean = false) : CardContent
 
     /** Claire asks you something: if [options] are given they are listed as buttons; answering without options means typing inside Claire (input in the card is a later step). */
     data class Question(val prompt: String, val options: List<String>) : CardContent
@@ -176,11 +177,11 @@ object CapsuleCards {
                 canTakeOver = r.ahead == 0 && r.kind == CapsuleKind.NeedTakeover,
             )
             is TaskState.WaitingConfirmation -> (ex?.status as? ExchangeStatus.NeedsConfirmation)
-                ?.let { CardContent.Confirm(it.title, it.body, it.key) }
+                ?.let { CardContent.Confirm(it.title, it.body, it.key, it.taskWide) }
                 // Before this exchange has been derived (right after following starts), use the package name instead of the app name
                 ?: CardContent.Confirm(
                     ConfirmationCopy.title(s.request), ConfirmationCopy.detail(s.request, s.request.app),
-                    ConfirmationNotifier.requestKey(s),
+                    ConfirmationNotifier.requestKey(s), s.taskWide,
                 )
             is TaskState.WaitingInput -> CardContent.Question(s.prompt.trim(), s.options.orEmpty().filter(String::isNotBlank))
             is TaskState.Held -> CardContent.Held(s.reason.why.trim().ifEmpty { tr(R.string.capsule_hold) }, s.reason.resumable)

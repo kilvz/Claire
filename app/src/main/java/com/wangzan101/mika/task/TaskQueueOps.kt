@@ -1,6 +1,7 @@
 package com.wangzan101.mika.task
 
-import android.util.Log
+import com.wangzan101.mika.core.workspace.runSuspendCatching
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.i18n.tr
 import android.os.Build
@@ -13,8 +14,6 @@ import com.wangzan101.mika.core.run.Channel
 import com.wangzan101.mika.core.run.Delivery
 import com.wangzan101.mika.core.run.RunDeliveryIds
 import com.wangzan101.mika.core.run.SendOutcome
-import com.wangzan101.mika.settings.FeatureFlags
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -25,7 +24,7 @@ import com.wangzan101.mika.task.TaskService.Companion.notifyDelivery
 import com.wangzan101.mika.task.TaskService.Companion.start
 
 // Task service: concurrency slots, follow-up queueing and channel receipts
-internal fun TaskService.localDeliveryChannel(scheduled: Boolean) = LocalChannel { _, delivery ->
+internal fun TaskService.localDeliveryChannel() = LocalChannel { _, delivery ->
     if (delivery is Delivery.Ask) {
         center.byConversation(delivery.threadId)?.let(::refreshNotifications)
         SendOutcome.Delivered
@@ -34,7 +33,7 @@ internal fun TaskService.localDeliveryChannel(scheduled: Boolean) = LocalChannel
         val resultId = nextResultId()
         val own = delivery !is Delivery.Result ||
             ownResultNotice(delivery, run?.key, run?.state?.value ?: TaskState.Idle, (application as MikaApp).deskReportsEnding)
-        notifyDelivery(this, delivery, resultId, scheduled, ownResult = own)
+        notifyDelivery(this, delivery, resultId, ownResult = own)
     }
 }
 
@@ -62,7 +61,7 @@ internal fun TaskService.limit(): ParallelLimit =
  * does no blocking I/O and takes no other locks.
  */
 internal fun TaskService.seatLimit(): ParallelLimit =
-    ParallelCapability.detect(Build.VERSION.SDK_INT, lowRam, FeatureFlags.get(this).parallelMax())
+    ParallelCapability.detect(Build.VERSION.SDK_INT, lowRam, ParallelCapability.DEFAULT_MAX)
 
 /** The lowest slot nobody uses in the registry; only called under the registry lock. */
 internal fun TaskService.freeSlot(): Int {
@@ -72,8 +71,6 @@ internal fun TaskService.freeSlot(): Int {
 
 /** If this conversation is idle, start right away; if it still has a task, leave it in the persistent queue and hand it out when that task finishes ([onRunEnded]). The check and the queueing happen under the same lock. */
 internal fun TaskService.deferMessage(threadId: String, text: String, messageId: String) {
-    // Do not leave it for the next item when paused: it must not start by itself after resume
-    if (pausedBlocks()) return
     val item = QueuedFollowUp(messageId, threadId, text, System.currentTimeMillis(), QueuedSource.Fallback)
     if (center.deferOrStart(threadId, text, messageId, QueuedSource.Fallback)) startFollowUp(item)
     else keepForeground()
@@ -81,12 +78,6 @@ internal fun TaskService.deferMessage(threadId: String, text: String, messageId:
 
 /** The user explicitly chose "queue": if this conversation still has a task, write it into the persistent queue; if it just became idle, start it right away. */
 internal fun TaskService.queueFollowUp(threadId: String, text: String, messageId: String, source: QueuedSource) {
-    // Do not queue while paused: once queued it would start by itself after resume. Also remove the item the caller wrote
-    if (pausedBlocks()) {
-        center.followUps.remove(messageId)
-        finishPausedStart(com.wangzan101.mika.core.run.RunProvenance(), null, null, null, null, null, followUp = null)
-        return
-    }
     val item = QueuedFollowUp(messageId, threadId, text, System.currentTimeMillis(), source)
     if (center.deferOrStart(threadId, text, messageId, source)) {
         // This conversation just went idle: skip enqueueing and go straight to startNew; if another task arrives in between, tryStart atomically puts it back into the queue
@@ -98,7 +89,7 @@ internal fun TaskService.queueFollowUp(threadId: String, text: String, messageId
 
 /** Take the next item for this conversation; only one is taken, and startNew either registers it or puts it back. */
 internal fun TaskService.drainReady(conversationId: String?) {
-    if (pausedBlocks() || teachingBlocks()) return
+    if (teachingBlocks()) return
     center.takeReady(conversationId).forEach(::startFollowUp)
 }
 
@@ -111,21 +102,23 @@ internal fun TaskService.startFollowUp(item: QueuedFollowUp) {
     }.onFailure { center.followUps.add(item) }
 }
 
-/**
- * The built-in messaging channel for [id], looked up in both WeChat and Telegram: checking only one of them made every
- * task from the other channel fail with "unknown channel" on its first acknowledgement.
- */
-internal fun channelForId(
-    id: String,
-    wechat: (String) -> Channel?,
-    telegram: (String) -> Channel?,
-): Channel? = wechat(id) ?: telegram(id)
-
-internal fun TaskService.channelFor(peer: ChannelPeer, scheduled: Boolean = false): Channel = when (peer.channelId) {
-    LocalChannel.ID -> if (scheduled) scheduledLocalChannel else localChannel
+internal fun TaskService.channelFor(peer: ChannelPeer): Channel = when (peer.channelId) {
+    LocalChannel.ID -> localChannel
     else -> checkNotNull((application as com.wangzan101.mika.MikaApp).channels.channelFor(peer.channelId)) {
         "unknown channel ${peer.channelId}"
     }
+}
+
+/**
+ * 在渠道里建的计划到点时带着建它的渠道;那个渠道现在还认这个主人和对话才发回去,
+ * 否则(解绑、换了主人)退回今天的做法:结果留在本机。
+ */
+internal fun TaskService.triggerChannelPeer(intent: android.content.Intent): ChannelPeer? {
+    val id = intent.getStringExtra(TaskService.EXTRA_CHANNEL_ID) ?: return null
+    val peer = ChannelPeer(id, intent.getStringExtra(TaskService.EXTRA_PEER_ID).orEmpty(),
+        intent.getStringExtra(TaskService.EXTRA_TRIGGER_CHANNEL_THREAD).orEmpty(), intent.getStringExtra(TaskService.EXTRA_PEER_GROUP))
+    val channel = (application as com.wangzan101.mika.MikaApp).channels.channelFor(id) ?: return null
+    return peer.takeIf { runCatching { channel.isAlive(it) }.getOrDefault(false) }
 }
 
 internal fun TaskService.acknowledgeChannel(peer: ChannelPeer?, messageId: String?) {
@@ -140,7 +133,8 @@ internal fun TaskService.acknowledgeChannel(peer: ChannelPeer?, messageId: Strin
  */
 internal fun TaskService.acceptChannel(run: TaskRun) {
     val peer = run.channelPeer ?: return
-    val channel = channelFor(peer)
+    // 定时计划到点发回渠道的任务不是主人刚发的消息,不回「已收到」
+    if (run.provenance.origin == com.wangzan101.mika.core.run.RunOrigin.Trigger) return
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
         outbox.deliver(channelFor(peer), peer,
             Delivery.Notice(RunDeliveryIds.accepted(run.key), peer.threadId, tr(R.string.channel_task_accepted)))
@@ -151,9 +145,6 @@ internal fun TaskService.acceptChannel(run: TaskRun) {
 internal fun TaskService.cancelQueued(run: TaskRun) {
     run.handoffUnconsumed(cancelled = true)
     run.mcpExternalId?.let { (application as com.wangzan101.mika.MikaApp).remoteTasks.ended(it, TaskState.Cancelled, run.steers.value, run.runId.value, run.sharedFiles.value) }
-    run.workflowAttemptId?.let { attempt ->
-        (application as com.wangzan101.mika.MikaApp).workflowInterrupted(attempt)
-    }
     run.triggerWindowKey?.let { key ->
         TriggerRuntime.actionFailed(this, key, Conversation.CANCELLED_OUTCOME)
     }
@@ -173,7 +164,7 @@ internal fun TaskService.cancelQueued(run: TaskRun) {
 internal fun TaskService.tellChannelCancelledWhileQueued(run: TaskRun) {
     val peer = run.channelPeer ?: return
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
-        runCatching { outbox.deliver(channelFor(peer), peer, queuedCancelDelivery(peer, run.key, run.conversationId)) }
-            .onFailure { Log.w(TAG, "queued cancel notice failed", it) }
+        runSuspendCatching { outbox.deliver(channelFor(peer), peer, queuedCancelDelivery(peer, run.key, run.conversationId)) }
+            .onFailure { MikaLog.w(TAG, "queued cancel notice failed", it) }
     }
 }

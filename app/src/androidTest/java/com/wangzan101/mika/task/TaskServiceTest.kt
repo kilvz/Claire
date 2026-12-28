@@ -27,7 +27,6 @@ import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.StopReason
 import com.wangzan101.mika.core.model.ToolSpec
-import com.wangzan101.mika.core.personal.PersonalTask
 import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.TriggerWindowState
 import com.wangzan101.mika.settings.FeatureFlags
@@ -129,26 +128,9 @@ class TaskServiceTest {
     private fun mikaScreenLock(): String? =
         sh("dumpsys power").lines().map { it.trim() }.firstOrNull { "'Claire:task'" in it }
 
-    /**
-     * On the product path the answer is not separately verified (the task runs with reviewFinalAnswer = false): the model's answer is handed over as-is, with the outcome done and unreviewed;
-     * neither the main model nor the light model receives a verification request. The rules of verification itself are covered by the core unit tests.
-     */
+    /** 回答不另请核查:模型给的回答原样交出,结局是办成、未经核查。 */
     @Test
     fun answerHandedOverWithoutReview() {
-        val lightChecks = AtomicInteger()
-        testTasks.lightModelFactory = { _, _ ->
-            object : ChatModel {
-                override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8_000, reasoning = false)
-                override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-                    // 配了轻量模型时,判意图、起标题先问它;别的只可能是核查,数下来
-                    if (SideCalls.isRole(system, "intent_gate") || SideCalls.isRole(system, "conversation_title"))
-                        return ModelReply(listOf(Part.Text(SideCalls.reply(system))), StopReason.EndTurn, null)
-                    if (SideCalls.isRole(system, "verifier")) lightChecks.incrementAndGet()
-                    return ModelReply(listOf(Part.Text(ScriptedModel.CANNOT_VERIFY)), StopReason.EndTurn, null)
-                }
-            }
-        }
-        model.verdict = ScriptedModel.CANNOT_VERIFY
         start("测试任务")
         assertEquals(1, model.awaitCall().number)
         model.feed("phone_observe")
@@ -156,8 +138,6 @@ class TaskServiceTest {
         model.answer("电量是 9731 毫安时")
         val end = pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
         assertTrue("$end", end is TaskState.Succeeded && end.answer == "电量是 9731 毫安时" && !end.reviewed && end.unconfirmed.isEmpty())
-        assertEquals(0, lightChecks.get())
-        assertEquals(0, model.verifierRequests.get())
         pollUntil(10_000) { DeviceTaskState.busy.value.takeIf { !it } }
     }
 
@@ -196,30 +176,6 @@ class TaskServiceTest {
         finishAndAwait()
         assertEquals(-1, testTasks.agentDisplayId.value)
         assertEquals(null, run.phoneFrames.value)
-    }
-
-    @Test
-    fun personalReplayKeepsAFrameFromTheTaskDisplay() {
-        val personal = (context.applicationContext as MikaApp).personal
-        val id = UUID.randomUUID().toString()
-        val task = PersonalTask(id, id, "打开设置", "打开设置", "test", System.currentTimeMillis())
-        personal.store.update { it.copy(tasks = it.tasks + task) }
-        try {
-            started++
-            TaskService.start(context, task.goal, task.conversationId)
-            assertEquals(1, model.awaitCall().number)
-            model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
-            assertEquals(2, model.awaitCall().number)
-            val replay = pollUntil(8_000) { runBlocking { personal.replayFrames(id).firstOrNull() } }
-            assertNotNull(replay)
-            requireNotNull(BitmapFactory.decodeFile(replay!!.file.path)).recycle()
-            finishAndAwait()
-            assertTrue(replay.file.isFile)
-        } finally {
-            personal.store.update {
-                it.copy(tasks = it.tasks.filterNot { t -> t.id == id }, messages = it.messages.filterNot { m -> m.taskId == id })
-            }
-        }
     }
 
     @Test
@@ -376,7 +332,7 @@ class TaskServiceTest {
 
             model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
             val end = awaitState { it is TaskState.Failed } as TaskState.Failed
-            val expected = context.getString(com.wangzan101.mika.R.string.trigger_unlock_failed) + " [disabled]"
+            val expected = context.getString(com.wangzan101.mika.R.string.device_local_unlock_failed) + " [disabled]"
             assertEquals(expected, end.reason)
             assertEquals(FailKind.Environment, end.kind)
 
@@ -404,9 +360,6 @@ class TaskServiceTest {
         }
         started++
         testTasks.lightModelFactory = { _, _ -> judge }
-        val flags = FeatureFlags.get(context)
-        val oldQuit = flags.quitRequested()
-        flags.setQuitRequested(false)
         try {
             TriggerRuntime.schedule(context, plan)
             TriggerRuntime.runNow(context, id)
@@ -425,7 +378,6 @@ class TaskServiceTest {
         } finally {
             TriggerRuntime.remove(context, id)
             testTasks.lightModelFactory = TaskEnvironment.defaultLightModelFactory
-            flags.setQuitRequested(oldQuit)
         }
     }
 

@@ -1,7 +1,7 @@
 package com.wangzan101.mika.files.ui
 
 import com.wangzan101.mika.chat.FileSource
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 
 /** File library multi-select: the key is determined only by the source identity, so it still matches after the index is refreshed. */
 internal object LibrarySelection {

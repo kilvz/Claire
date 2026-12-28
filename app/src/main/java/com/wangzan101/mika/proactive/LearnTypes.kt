@@ -5,20 +5,16 @@ import com.wangzan101.mika.core.proactive.ContactPoolData
 import com.wangzan101.mika.core.proactive.DigestData
 import com.wangzan101.mika.core.proactive.LearnDrop
 import com.wangzan101.mika.core.proactive.LearnTuning
-import com.wangzan101.mika.core.proactive.NoticeEntry
 import com.wangzan101.mika.core.proactive.NoticeJournal
 import com.wangzan101.mika.core.proactive.NoticeJournalData
-import com.wangzan101.mika.core.proactive.ObservedContact
 import com.wangzan101.mika.core.proactive.TopicPoolData
 
 enum class LearnStatus {
     Off,
-    /** Learning is on, but the proactive capability is not watching (while fully exited). */
+    /** 归纳开着,但主动能力没在看守。 */
     Paused,
     NoModel,
     NeedsConsent,
-    /** The "App access" settings cannot be read: we do not know which Apps must not be touched, so it stays suspended; nothing accumulated is touched. */
-    Suspended,
     Locked,
     /** A task is running; wait for it to finish. */
     Busy,
@@ -50,30 +46,15 @@ data class LearnFeed(
     val contactDroppedTotal: Int get() = contactDropped.values.sum()
 }
 
-/** Contacts as shown to the page: who they are, and how many are in "no longer recorded" (the count only). */
-data class ContactsView(val contacts: List<ObservedContact> = emptyList(), val blocked: Int = 0)
-
 data class LearnState(
     val status: LearnStatus = LearnStatus.Off,
     val buffered: Int = 0,
     val pending: Int = 0,
     val lastDistilledAtMs: Long? = null,
     val feed: Map<String, LearnFeed> = emptyMap(),
-    /** How many raw notifications the journal currently holds (0 while "daily notification digest" is off). */
+    /** 通知日志里现在留着几段通知原文。 */
     val journal: Int = 0,
-    /** Which Apps the kept raw notifications come from (package names only): Apps with nothing digested yet must also be clearable on their own, see "clear what came from it". */
-    val journalApps: Set<String> = emptySet(),
 )
-
-/** Tapping a segmented digest sentence on the page to see which notifications it was written from ([LearnRunner.rawFor]). */
-sealed interface RawNotices {
-    /** The entries still kept (possibly none: past their retention, or cleared). */
-    data class Found(val entries: List<NoticeEntry>) : RawNotices
-    /** The master switch or "daily notification digest" is off: the raw notifications were deleted at that point. */
-    data object Off : RawNotices
-    /** Cannot be read right now (storage or "App access" cannot be read). */
-    data object Unavailable : RawNotices
-}
 
 /**
  * Where the topic pool lives and how it is read and written: [TopicPoolFile] in production, an in-memory one in tests. Read, write and
@@ -82,16 +63,15 @@ sealed interface RawNotices {
 interface TopicPoolStore {
     fun load(): TopicPoolData
     fun save(data: TopicPoolData)
-    /** Delete the old files saved aside when the store could not be read: the user deleted something, and those invisible copies may still hold it. */
+    /** 删掉读不出来时另存下来的旧文件:清空之后,那些看不到的副本里可能还有。 */
     fun dropBroken()
     /** Delete everything (the file, temp files, old files saved aside): so "clear all" works even when the store cannot be read. */
     fun wipe()
 }
 
 /**
- * Where contacts live and how they are read and written: [ContactPoolFile] in production. Stored separately from the topic pool: contacts
- * being unreadable does not hold up topic digesting, and contact actions on the page do not have to wait for the topic pool. The reverse does
- * not hold: when the topic pool cannot be read, the batch is not sent (contacts ride on the same request).
+ * 联系人放在哪、怎么读写:正式用 [ContactPoolFile]。和话题池分开放:联系人读不出来不耽误归纳话题。
+ * 反过来不成立:话题池读不出来时这一批不发(联系人是搭在同一个请求上的)。
  */
 interface ContactPoolStore {
     fun load(): ContactPoolData
@@ -122,38 +102,22 @@ interface DigestStore {
 }
 
 /**
- * Deletes not yet persisted: the user asked to delete something (turn off "sensitive-category inference" and delete, clear one App's data,
- * delete a single topic or contact, one sentence, one day's/week's/month's digest), but that part could not be read at the time, or the
- * delete was not saved. They are recorded and redone first both when the store becomes readable and on the next start, and cleared only once
- * saved. Without recording, a delete that was not saved plus a process death would leave the file holding the old data, and the deleted
- * things would come back on the next start.
+ * 还没落盘的删除:该删的时候(关掉主动能力时清空、取消勾选一个 App、认出一条状态显示)那一份却读不出来,或者删了却没存上。
+ * 记下来:读得出来时、下次启动时先补做,存上了才划掉。不记的话,删了没存上、进程又没了,文件里还是旧的,
+ * 删掉的东西下次启动又回来了。
  *
- * [ProactivePrefs] in production (survives process death). It holds package names (clear this App's data) and markers starting with a colon
- * (package names contain no colon): [LearnRunner.PURGE_SENSITIVE] plus the single deletes (only ids and days, no content; topic and sentence
- * ids are random, contact ids are hashes computed from the App and conversation name — the preferences file is not encrypted, so this entry
- * sits in it for a while before being saved). Recording it is best effort: a failed disk write usually means storage is full, in which case
- * the preferences usually cannot be written either.
+ * 正式用 [ProactivePrefs](进程没了也还记着)。里面是包名(去掉这个 App 的),和以冒号开头的记号(包名里不会有冒号,
+ * 见 [LearnRunner.Companion]);记号里只有编号、日子、哈希,没有内容。记这一笔是尽力而为:
+ * 存盘写不下去多半是存储满了,那时偏好多半也写不下去。
  *
- * The topic and contact lists are ordered by the order recorded (a set iterates in that order), and the redo follows that order: for the
- * same topic name, "delete" and "merge into another" count in the order they were done, and a merge target must exist before the step that
- * merges into it. Implementations must persist that order along with the entries.
+ * 话题、联系人这两份是按记下的先后排着的(集合的遍历顺序就是先后),补做时照这个先后做:旧版本记下的「删掉」和「并进别的」
+ * 在同一个话题名上是后做的算数。实现要把先后一起存下来。
  */
 interface LearnPurges {
     /** Not yet persisted on the topic pool, in the order recorded. */
     var topicPurges: Set<String>
     /** Not yet persisted on contacts, in the order recorded. */
     var contactPurges: Set<String>
-
-    /**
-     * Record the same marker at the end of both the topic and the contact lists (a merge changes both). The production implementation
-     * ([ProactivePrefs]) persists both in one write: if written in two steps and the process died in between, only half would be recorded,
-     * and the redo would merge the topics while the contact links lagged behind. The default here writes in two steps (contacts first) and is
-     * only for test doubles.
-     */
-    fun addToTopicsAndContacts(mark: String) {
-        contactPurges = contactPurges - mark + mark
-        topicPurges = topicPurges - mark + mark
-    }
     /** Not yet persisted on the segmented digest sentences and the digests at each level. */
     var digestPurges: Set<String>
     /** Not yet persisted on the raw notification journal: package names whose raw notifications are all to be removed, and markers for "a notification key's entries in one burst" (only the key's hash and time). */

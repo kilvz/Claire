@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import androidx.webkit.WebViewAssetLoader
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
 import com.wangzan101.mika.core.cap.phone.OperatingPace
@@ -18,14 +19,15 @@ class EvalHooks {
     /** Step cap per item; null uses the Agent's default. */
     @Volatile var maxSteps: Int? = null
 
+    /** 不照学过的路线回放(题目强制网页渠道时:路线只记手机上的做法);产品里恒为 false。 */
+    @Volatile var skipReplay: Boolean = false
+
     /**
      * Auto-answer for the confirmation gate; when non-null the user is not awaited and its result is used directly (always false in evaluations: never really send, delete, or place an order).
      * The gate still records events as usual, and the card content is left for the evaluation to verify.
      */
     @Volatile var autoDecideConfirmation: ((ConfirmationRequest) -> Boolean)? = null
 
-    /** Accept drafted skill drafts directly (the training round of evaluations). */
-    @Volatile var autoApproveSkillDrafts: Boolean = false
 
     /** Overrides the "learn skills from completed tasks" switch; null uses the one in settings. Off by default in evaluations (EvalRunTest sets false), and only enabled in training rounds. */
     @Volatile var learnSkills: Boolean? = null
@@ -36,14 +38,18 @@ class EvalHooks {
     /** Overrides the operating pace from settings; null uses the one in settings. Evaluations and real-device acceptance default to "fast", and only switch to another pace when a parameter says so. */
     @Volatile var operatingPace: OperatingPace? = null
 
+    /** 任务的后台浏览器额外能打开的本地网站(评测的模拟网站,打进测试包);产品里为空。 */
+    @Volatile var webAssetLoaders: List<WebViewAssetLoader> = emptyList()
+
     fun reset() {
+        webAssetLoaders = emptyList()
         operatingPace = null
-        autoApproveSkillDrafts = false
         learnSkills = null
         rememberMemory = null
         autoAnswer = null
         onTakeover = "cancel"
         maxSteps = null
+        skipReplay = false
         autoDecideConfirmation = null
     }
 

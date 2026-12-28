@@ -57,6 +57,7 @@ class LazyWebPort(private val create: suspend () -> WebPort) : WebPort {
 
     override val appAccess: AppAccessPolicy get() = port?.appAccess ?: AppAccessPolicy.ALLOW
     override suspend fun checkAppAccess() { port?.checkAppAccess() }
+    override suspend fun ensureDisplay(): ActionResult = port?.ensureDisplay() ?: ActionResult.Ok()
 
     /** Build it right now (when a task needs the web from the start, e.g. it borrowed the page the user is looking at); returns false if it cannot be built, and the next use retries. */
     suspend fun prepare(): Boolean = try {

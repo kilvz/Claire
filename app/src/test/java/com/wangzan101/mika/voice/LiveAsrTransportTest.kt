@@ -1,6 +1,7 @@
 package com.wangzan101.mika.voice
 
 import com.wangzan101.mika.core.model.ModelError
+import com.wangzan101.mika.core.net.NetProxy
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
@@ -14,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 /** WebSocket connection: the request carries only the headers handed to it, text and binary replies are both read as text, and a rejected handshake does not surface the server's own wording. Connects only to a local MockWebServer. */
@@ -23,6 +25,10 @@ class LiveAsrTransportTest {
         try { block(server, client) } finally {
             client.dispatcher.executorService.shutdownNow(); client.connectionPool.evictAll(); server.shutdown()
         }
+    }
+
+    @Test fun theSharedClientGoesThroughTheAppProxySettings() {
+        assertSame(NetProxy.shared, NetProxy.of(streamingAsrHttp))
     }
 
     @Test fun sendsHeadersTextAndAudioAndReadsBothFrameKinds() = withServer { server, client ->

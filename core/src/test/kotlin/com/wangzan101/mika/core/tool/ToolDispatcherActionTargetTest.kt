@@ -105,6 +105,6 @@ class ToolDispatcherActionTargetTest {
             el("@e10", "button", "完成", listOf(800, 0, 999, 60), clickable = true),
         )
         // Text in an input field is content, not interface, so it is not used as an anchor
-        assertEquals(Anchors("com.notes", listOf("新笔记", "完成")), d.interfaces.actionAfter())
+        assertEquals(Anchors("com.notes", listOf("新笔记", "完成")), d.interfaces.peek()?.let(d.interfaces::anchorsAfter))
     }
 }

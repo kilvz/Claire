@@ -13,7 +13,8 @@ import kotlinx.serialization.json.Json
 
 /**
  * The sign-in of one ChatGPT account: the [clientId] returned by registration, the verified identity ([sub], [email]) and the tokens.
- * The whole thing is stored encrypted like an API Key. After signing out the tokens are cleared ([signedIn] is false), the registration and identity are kept, and signing in again reuses the same client_id.
+ * 整份按 API Key 的方式加密保存。退出登录、登录过期后令牌清空([signedIn] 为假),身份留着;再登录用哪个 client_id
+ * 看 App 存的注册(App 退出登录时把它忘掉、下次重新注册,登录过期时沿用)。
  */
 @Serializable
 data class ChatGptSession(

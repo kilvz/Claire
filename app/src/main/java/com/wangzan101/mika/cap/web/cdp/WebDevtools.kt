@@ -1,5 +1,7 @@
 package com.wangzan101.mika.cap.web.cdp
 
+import com.wangzan101.mika.core.workspace.runSuspendCatching
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.icu.util.ULocale
 import android.os.Process
@@ -208,7 +210,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             link.identityScript = null
         } else if (link.identityScript == null) {
             link.identityScript = runCatching { WebViewCompat.addDocumentStartJavaScript(link.tab.view, DesktopProfile.identityScript(), setOf("*")) }
-                .onFailure { Log.w(TAG, "identity script on tab ${link.tab.id}: ${it.message}") }.getOrNull()
+                .onFailure { MikaLog.w(TAG, "identity script on tab ${link.tab.id}: ${it.message}") }.getOrNull()
         }
     }
 
@@ -217,7 +219,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         val s = link.session?.takeIf { !it.closed.value } ?: return
         scope.launch {
             link.lock.withLock {
-                if (link.session === s && !link.mobile) runCatching { configure(link, s) }.onFailure { Log.w(TAG, "re-fit tab ${link.tab.id}: ${it.message}") }
+                if (link.session === s && !link.mobile) runSuspendCatching { configure(link, s) }.onFailure { MikaLog.w(TAG, "re-fit tab ${link.tab.id}: ${it.message}") }
             }
         }
     }
@@ -376,7 +378,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "attach tab ${tab.id}: ${e.message}")
+            MikaLog.w(TAG, "attach tab ${tab.id}: ${e.message}")
             null
         }
         if (s == null) {
@@ -391,7 +393,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         // There is no emulation on a new session (WebView has reverted it on disconnect)
         link.metricsSet = false
         link.sessionScriptId = null
-        runCatching { configure(link, s) }.onFailure { Log.w(TAG, "emulation on tab ${tab.id}: ${it.message}") }
+        runSuspendCatching { configure(link, s) }.onFailure { MikaLog.w(TAG, "emulation on tab ${tab.id}: ${it.message}") }
         if (!link.everAttached && link.loadedBeforeAttach && (!link.mobile || link.acceptLanguage != null)) {
             // The page loaded before emulation was set up (a popped-up tab, the first page not waiting for the session, etc.): reload once in desktop mode or with the chosen language.
             // WebView settings have no language entry, and only emulation can change request headers, so mobile mode with a chosen language must reload too
@@ -426,10 +428,10 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             desktop?.let { s.send("Emulation.setUserAgentOverride", PageLanguage.withLanguage(it, link.acceptLanguage), timeoutMs = CALL_TIMEOUT_MS) }
             // Touch, pointer and hover: each is sent separately, so one the engine does not accept does not affect the others
             for ((m, p) in DesktopProfile.emulationCalls()) {
-                runCatching { s.send(m, p, timeoutMs = CALL_TIMEOUT_MS) }.onFailure { Log.i(TAG, "$m not applied on tab ${link.tab.id}: ${it.message}") }
+                runSuspendCatching { s.send(m, p, timeoutMs = CALL_TIMEOUT_MS) }.onFailure { Log.i(TAG, "$m not applied on tab ${link.tab.id}: ${it.message}") }
             }
             if (link.sessionScriptId == null && !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-                link.sessionScriptId = runCatching {
+                link.sessionScriptId = runSuspendCatching {
                     s.send("Page.addScriptToEvaluateOnNewDocument", buildJsonObject { put("source", DesktopProfile.identityScript()) }, timeoutMs = CALL_TIMEOUT_MS)["identifier"]
                         ?.jsonPrimitive?.contentOrNull
                 }.getOrNull()
@@ -471,7 +473,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         return v
     }
 
-    private suspend fun readDpr(s: CdpSession): Double? = runCatching {
+    private suspend fun readDpr(s: CdpSession): Double? = runSuspendCatching {
         s.evaluate("devicePixelRatio", timeoutMs = CALL_TIMEOUT_MS)["value"]?.jsonPrimitive?.contentOrNull?.toDouble()
     }.getOrNull()
 
@@ -483,7 +485,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             link.session = null
             // One reconnect per disconnect; if that fails the tab is degraded and retried later
             delay(RECONNECT_BACKOFF_MS)
-            if (attach(link) == null) Log.w(TAG, "tab ${tab.id} lost its devtools session and could not reconnect: degraded")
+            if (attach(link) == null) MikaLog.w(TAG, "tab ${tab.id} lost its devtools session and could not reconnect: degraded")
         }
     }
 
@@ -513,7 +515,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             }
             s.close()
         }
-        Log.w(TAG, "no devtools target carries tab ${tab.id}'s marker (${candidates.size} candidates)")
+        MikaLog.w(TAG, "no devtools target carries tab ${tab.id}'s marker (${candidates.size} candidates)")
         return null
     }
 
@@ -524,7 +526,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "devtools connect via ${p.route}: ${e.message}")
+            MikaLog.w(TAG, "devtools connect via ${p.route}: ${e.message}")
             null
         }
 
@@ -573,7 +575,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     }
 
     private suspend fun probe(t: CdpTransport): Boolean =
-        runCatching { CdpDiscovery.version(t, socketName, timeoutMs = PROBE_TIMEOUT_MS) }.isSuccess
+        runSuspendCatching { CdpDiscovery.version(t, socketName, timeoutMs = PROBE_TIMEOUT_MS) }.isSuccess
 
     companion object {
         private const val TAG = "MikaDevtools"

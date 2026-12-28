@@ -1,7 +1,9 @@
 package com.wangzan101.mika.cap.web
 
+import com.wangzan101.mika.core.workspace.FileNames
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.core.workspace.SandboxTree
-import android.util.Log
 import com.wangzan101.mika.core.workspace.GatedFile
 import com.wangzan101.mika.core.workspace.SandboxError
 import com.wangzan101.mika.core.workspace.WorkspaceFileGate
@@ -29,8 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * A workspace is only a folder inside the app's private directory, so downloads do not depend on the sandbox. Downloaded files are only saved, never opened or installed (APKs included).
  *
  * - The name comes from Content-Disposition (preferring filename*), otherwise from the name the page gave the link (`<a download>`, obtained by asking the page script), otherwise the last segment of the URL
- *   (blob:/data: URLs do not count); path separators, control characters, bidi control characters, and leading dots are removed,
- *   at most 80 characters, truncated by bytes (keeping the extension); an empty name becomes download and duplicates get " (2)". The name comes from the web page, so it is marked as web data when handed to the model.
+ *   (blob:/data: 的网址不算);名字的清洗见 [cleanName](内置浏览器的下载也用这一套),重名加「 (2)」。名字是网页给的,交给模型时标明是网页数据。
  * - Writing to disk goes through [gate]: create a new file in downloads/ (never overwriting an existing name), verify by handle, then write on the same handle; on failure only that file itself is deleted.
  *   If downloads/ is replaced by a link (a command in the sandbox can do that), refuse and mark unsafe_path.
  * - Requests carry the Cookie for that URL (fetched for the post-redirect address on each hop), the UA, and the referer; only http/https is fetched.
@@ -133,7 +134,7 @@ class WebDownloads(
                 fail(entry, "cancelled")
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "download failed", e)
+                MikaLog.w(TAG, "download failed", e)
                 networkError(e)
             }
             if (unreached != null) fallBack(entry, url, unreached, viaPage)
@@ -187,7 +188,7 @@ class WebDownloads(
             } catch (e: BlobRefused) {
                 fail(entry, e.reason)
             } catch (e: Exception) {
-                Log.w(TAG, "blob download failed", e)
+                MikaLog.w(TAG, "blob download failed", e)
                 fail(entry, "unreadable")
             }
         }
@@ -298,7 +299,7 @@ class WebDownloads(
     private fun networkError(e: Throwable): String {
         val chain = generateSequence(e) { it.cause }.toList()
         val root = chain.last()
-        val detail = root.message?.lineSequence()?.firstOrNull()?.take(MAX_ERROR_DETAIL)?.let { ": $it" }.orEmpty()
+        val detail = root.message?.lineSequence()?.firstOrNull()?.takeWhole(MAX_ERROR_DETAIL)?.let { ": $it" }.orEmpty()
         val kind = if (chain.any { it is javax.net.ssl.SSLException }) TLS_ERROR else NETWORK_ERROR
         return "$kind (${root.javaClass.simpleName}$detail)"
     }
@@ -311,7 +312,6 @@ class WebDownloads(
         if (files >= maxFiles) return failedEntry(name, mime, DOWNLOAD_LIMIT)
         // The gate refuses (downloads/ was replaced by a link, etc.) or the file cannot be created: record unsafe_path
         val opened = try {
-            workspaceDir.mkdirs()
             gate.createNumbered(workspaceDir, DIR, name, MAX_SAME_NAME)
         } catch (e: SandboxError) {
             null
@@ -386,15 +386,12 @@ class WebDownloads(
         private const val BUFFER = 64 * 1024
         private const val MAX_SAME_NAME = 999
         private const val MAX_NAME_BYTES = 200
-        private const val MAX_EXT_BYTES = 20
         private const val FALLBACK = "download"
         private const val NAMING_POLL_MS = 20L
 
         private val FILENAME_STAR = Regex("""filename\*\s*=\s*([^']*)'[^']*'([^;]+)""", RegexOption.IGNORE_CASE)
         private val FILENAME_QUOTED = Regex("""filename\s*=\s*"((?:[^"\\]|\\.)*)"""", RegexOption.IGNORE_CASE)
         private val FILENAME_TOKEN = Regex("""filename\s*=\s*([^;\s]+)""", RegexOption.IGNORE_CASE)
-        /** Control characters, bidi control characters, and zero-width characters: they can make "exe" display as "pdf" and the like. */
-        private val UNSAFE_CHARS = Regex("[\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]")
         private val MIME_EXT = mapOf(
             "application/pdf" to "pdf", "text/csv" to "csv", "text/plain" to "txt", "application/json" to "json",
             "application/zip" to "zip", "image/png" to "png", "image/jpeg" to "jpg", "image/gif" to "gif", "image/webp" to "webp",
@@ -419,22 +416,16 @@ class WebDownloads(
             return fitBytes(name)
         }
 
-        private fun clean(raw: String): String {
-            // Keep only the last segment: both forward and backward slashes count as separators
-            val last = raw.substringAfterLast('/').substringAfterLast('\\')
-            return last.replace(UNSAFE_CHARS, "").trim().trimStart('.').trim().takeUnless { it == "." || it == ".." }.orEmpty()
-        }
+        /**
+         * 下载文件名的清洗,Agent 下载、网页里点的下载、内置浏览器交给系统下载的都用这一套:
+         * 只留最后一段路径,去掉控制字符、双向控制符与零宽字符,系统公共目录不认的 `:*?"<>|` 换成下划线,
+         * 去掉首尾空白、开头和结尾的点;至多 [MAX_NAME_CHARS] 字、按字节截短(保留扩展名),空名用 download。
+         */
+        fun cleanName(raw: String): String = fitBytes(clean(raw).ifEmpty { FALLBACK })
 
-        private fun fitBytes(name: String): String {
-            fun chars(t: String) = t.codePointCount(0, t.length)
-            if (name.toByteArray().size <= MAX_NAME_BYTES && chars(name) <= MAX_NAME_CHARS) return name
-            val ext = name.substringAfterLast('.', "").takeIf { it.isNotEmpty() && it.toByteArray().size <= MAX_EXT_BYTES }?.let { ".$it" }.orEmpty()
-            var base = name.removeSuffix(ext)
-            // Truncate by code point so surrogate pairs are not split
-            while (((base + ext).toByteArray().size > MAX_NAME_BYTES || chars(base + ext) > MAX_NAME_CHARS) && base.isNotEmpty()) {
-                base = base.substring(0, base.offsetByCodePoints(base.length, -1))
-            }
-            return (base + ext).ifEmpty { FALLBACK }
-        }
+        private fun clean(raw: String): String =
+            FileNames.clean(raw, fallback = "", separators = FileNames.Separators.LastSegment, reserved = true)
+
+        private fun fitBytes(name: String): String = FileNames.fit(name, MAX_NAME_BYTES, MAX_NAME_CHARS).ifEmpty { FALLBACK }
     }
 }

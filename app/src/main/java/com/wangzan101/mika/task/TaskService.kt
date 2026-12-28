@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.i18n.tr
 import android.app.ActivityManager
@@ -12,7 +13,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
-import android.util.Log
+import com.wangzan101.mika.cap.phone.a11y.SelfInputWindow
 import com.wangzan101.mika.core.action.ConfirmChoice
 import com.wangzan101.mika.R
 import com.wangzan101.mika.chat.ConversationStore
@@ -30,8 +31,6 @@ import com.wangzan101.mika.core.run.ChannelInteraction
 import com.wangzan101.mika.core.run.RunProvenance
 import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.core.run.Attendance
-import com.wangzan101.mika.settings.FeatureFlags
-import com.wangzan101.mika.settings.MikaPause
 import com.wangzan101.mika.takeover.Takeover
 import com.wangzan101.mika.ui.MainActivity
 import com.wangzan101.mika.settings.ui.StatusCopy
@@ -45,7 +44,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
-import java.time.LocalTime
 import com.wangzan101.mika.core.cap.web.KeptPageClose
 
 /**
@@ -55,13 +53,11 @@ import com.wangzan101.mika.core.cap.web.KeptPageClose
 internal fun Notification.Builder.alertQuietly(): Notification.Builder =
     setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
 
-internal fun Notification.Builder.applyScheduledQuietHours(context: Context): Notification.Builder =
-    if (FeatureFlags.get(context).scheduledQuietHours().isQuietAt(LocalTime.now())) alertQuietly() else this
 
 private const val QUIET_GROUP = "com.wangzan101.mika.quiet"
 
 /**
- * Foreground service: runs tasks on the Agent virtual screen; a single task's state and execution are in [TaskRun], and running tasks are registered in [TaskRegistry].
+ * 前台服务:在 Agent 虚拟屏上跑任务,单个任务的状态与执行在 [TaskRun],运行中的任务登记在 [TaskCenter]。
  * Tasks from different conversations can run at the same time; the total cap is in [TaskCapacity], and the excess queues (wherever they come from, none is lost);
  * the number of tasks using the phone at the same time is limited by phone seats ([TaskCenter.seats], seat count in [ParallelCapability]), each taking a virtual screen.
  * Each task has its own set of notifications (IDs and button request codes are separated by [TaskRun.slot], and the buttons carry the conversation ID),
@@ -92,13 +88,11 @@ class TaskService : Service() {
         }
     }
     internal val outbox get() = (application as com.wangzan101.mika.MikaApp).outbox
-    internal val localChannel by lazy { localDeliveryChannel(scheduled = false) }
-    internal val scheduledLocalChannel by lazy { localDeliveryChannel(scheduled = true) }
+    internal val localChannel by lazy { localDeliveryChannel() }
 
     /** Which task the foreground permanent notification belongs to; kept after teardown until it is switched to another task. */
     @Volatile internal var foreground: TaskRun? = null
     internal val notifyLock = Any()
-    internal val workflowStarts = AtomicInteger()
     @Volatile internal var lastStartId = 0
 
     internal val clipLock get() = center.clipLock
@@ -114,9 +108,11 @@ class TaskService : Service() {
     internal suspend fun awaitPackage(pkg: String, runKey: String, timeoutMs: Long, free: suspend () -> Boolean) =
         center.awaitApp(pkg, runKey, timeoutMs, free)
 
+    /** [source] 是机主的渠道对话时提问发到那里(确认类提问写明回「1」同意);没有时在手机上问。 */
     internal fun interaction(threadId: String, source: ChannelPeer? = null, runKey: String? = null): ChannelInteraction {
         val peer = source ?: ChannelPeer(LocalChannel.ID, "phone-owner", threadId)
-        return ChannelInteraction(outbox, channelFor(peer), peer, runKey)
+        return ChannelInteraction(outbox, channelFor(peer), peer, runKey, remote = source != null,
+            confirmText = { tr(R.string.channel_confirm_ask, it) })
     }
 
     /** The page left in the background after the task ends (see [com.wangzan101.mika.cap.web.PageKeeper]): while it is kept the service does not stop, and the foreground notification is switched to it. */
@@ -159,21 +155,13 @@ class TaskService : Service() {
             }
         }
         // Unfinished runs were already handled when the app started; this adds one more pass (done only once per process), excluding the runs that are running right now
-        if (!FeatureFlags.get(this).quitRequested()) {
-            (application as com.wangzan101.mika.MikaApp).runRecovery.recover(center.runs().map { RunId(it.key) }.toSet())
-        }
+        (application as com.wangzan101.mika.MikaApp).runRecovery.recover(center.runs().map { RunId(it.key) }.toSet())
     }
 
     internal fun waitKeyOf(intent: Intent) = intent.getIntExtra(EXTRA_WAIT_KEY, -1).takeIf { it >= 0 }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStartId = startId
-        // The system re-delivering an old start request, a notification button or an external entry point may all land here after a full quit: do not handle the action and do not keep the service resident
-        if (FeatureFlags.get(this).quitRequested()) {
-            if (intent?.action == ACTION_START_TRIGGER) TriggerHandoffWake.release()
-            stopSelf(startId)
-            return START_NOT_STICKY
-        }
         // Notification buttons carry a task ID and act only on that task (no effect once it has ended); in-app buttons act on the shown task
         val run = if (intent?.hasExtra(EXTRA_RUN) == true) intent.getStringExtra(EXTRA_RUN)?.let(center::byKey) else taskState.shownRun
         when (intent?.action) {
@@ -188,7 +176,7 @@ class TaskService : Service() {
                 if (thread != null && text.isNotBlank()) queueFollowUp(thread, text, id, source)
             }
             ACTION_DRAIN_FOLLOWUPS -> drainReady(intent.getStringExtra(EXTRA_CONVERSATION))
-            // A starting task immediately takes its own CPU lock ([launch]); queued tasks and those not starting due to pause stop here too: the one held during dispatch can be released
+            // 开跑的任务当场拿上自己那份 CPU 锁([launch]);排队的也到此为止:派发时撑着的那把都可以放开
             ACTION_START_TRIGGER -> try {
                 begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
                     provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended),
@@ -198,41 +186,9 @@ class TaskService : Service() {
                     triggerCondition = intent.getStringExtra(EXTRA_TRIGGER_CONDITION),
                     preauthorizedCallNumber = intent.getStringExtra(EXTRA_PREAUTHORIZED_CALL_NUMBER),
                     miniappScope = intent.getStringExtra(EXTRA_MINIAPP),
-                    miniappFeed = intent.getStringExtra(EXTRA_MINIAPP_FEED))
+                    miniappFeed = intent.getStringExtra(EXTRA_MINIAPP_FEED),
+                    channelPeer = triggerChannelPeer(intent))
             } finally { TriggerHandoffWake.release() }
-            ACTION_START_WORKFLOW -> {
-                workflowStarts.incrementAndGet()
-                keepForeground()
-                // Do not sleep with the screen off between claiming a step and handing it to the task; once the step starts, the task's own lock keeps holding
-                val cpu = cpuWake.lease().also { it.acquire() }
-                scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    val workflows = (application as com.wangzan101.mika.MikaApp).workflows
-                    val attemptId = intent.getStringExtra(EXTRA_WORKFLOW_ATTEMPT).orEmpty()
-                    try {
-                        val dispatch = withContext(Dispatchers.IO) {
-                            workflows.store.claim(attemptId)?.also {
-                                ConversationStore.shared(this@TaskService).setTitle(it.conversationId, it.step.title)
-                            }
-                        }
-                        if (dispatch != null) {
-                            if (teachingBlocks()) withContext(Dispatchers.IO) { workflows.complete(attemptId, false, "", "start_failed") }
-                            else withContext(Dispatchers.Main) {
-                                begin(getString(R.string.workflow_step_prompt, dispatch.step.instruction, dispatch.input, dispatch.previous),
-                                    dispatch.conversationId, workflowAttemptId = dispatch.attemptId)
-                            }
-                        }
-                    } catch (e: CancellationException) {
-                        (application as com.wangzan101.mika.MikaApp).workflowInterrupted(attemptId)
-                        throw e
-                    } catch (e: Exception) {
-                        withContext(Dispatchers.IO) { workflows.complete(attemptId, false, "", "start_failed") }
-                    } finally {
-                        cpu.release()
-                        if (workflowStarts.decrementAndGet() == 0 && !taskState._busy.value && keeper.page.value == null) stopSelf(lastStartId)
-                    }
-                }
-                return START_NOT_STICKY
-            }
             ACTION_START_MCP -> intent.getStringExtra(EXTRA_MCP_ID)?.let { id ->
                 if ((application as com.wangzan101.mika.MikaApp).remoteTasks.claimStart(id)) {
                     begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
@@ -243,7 +199,8 @@ class TaskService : Service() {
             }
             ACTION_START_CHANNEL -> {
                 val peer = ChannelPeer(intent.getStringExtra(EXTRA_CHANNEL_ID).orEmpty(),
-                    intent.getStringExtra(EXTRA_PEER_ID).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION).orEmpty())
+                    intent.getStringExtra(EXTRA_PEER_ID).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION).orEmpty(),
+                    intent.getStringExtra(EXTRA_PEER_GROUP), intent.getStringExtra(EXTRA_PEER_REPLY_REFERENCE))
                 begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), peer.threadId,
                     provenance = RunProvenance(RunOrigin.Channel, Attendance.Reachable),
                     channelPeer = peer, channelMessageId = intent.getStringExtra(EXTRA_CHANNEL_MESSAGE_ID))
@@ -251,7 +208,6 @@ class TaskService : Service() {
             ACTION_CANCEL_MCP -> intent.getStringExtra(EXTRA_MCP_ID)?.let { id -> center.runs().firstOrNull { it.mcpExternalId == id } }
                 ?.let { r -> if (center.cancelIfQueued(r)) cancelQueued(r) else r.cancel() }
             ACTION_CANCEL -> if (run != null && center.cancelIfQueued(run)) cancelQueued(run) else run?.cancel()
-            ACTION_PAUSE_ALL -> stopForPause()
             ACTION_STOP_CHANNEL_THREAD -> stopChannelThread(intent.getStringExtra(EXTRA_CHANNEL_ID).orEmpty(),
                 intent.getStringExtra(EXTRA_CONVERSATION).orEmpty())
             ACTION_RESUME -> run?.resume()
@@ -266,12 +222,18 @@ class TaskService : Service() {
                 if (!text.isNullOrBlank()) run?.answer(text.trim(), ::answerTooLate)
             }
             ACTION_CLOSE_KEPT_PAGE -> keeper.close(KeptPageClose.User)
-            ACTION_APPROVE, ACTION_DECLINE -> {
+            ACTION_APPROVE, ACTION_APPROVE_TASK, ACTION_DECLINE -> {
                 val key = if (intent.hasExtra(ConfirmationNotifier.EXTRA_REQUEST)) intent.getIntExtra(ConfirmationNotifier.EXTRA_REQUEST, 0) else null
-                run?.confirm(if (intent.action == ACTION_APPROVE) ConfirmChoice.Once else ConfirmChoice.Deny, key)
+                val choice = when (intent.action) {
+                    ACTION_APPROVE -> ConfirmChoice.Once
+                    ACTION_APPROVE_TASK -> ConfirmChoice.Task
+                    else -> ConfirmChoice.Deny
+                }
+                // 通知按钮由 SystemUI 直接派发,不经过应用内卡片的 confirm。
+                if (!SelfInputWindow.main.blocksConfirmation()) run?.confirm(choice, key)
             }
         }
-        if (workflowStarts.get() == 0 && !taskState._busy.value && keeper.page.value == null) stopSelf(startId)
+        if (!taskState._busy.value && keeper.page.value == null) stopSelf(startId)
         return START_NOT_STICKY
     }
 
@@ -298,10 +260,12 @@ class TaskService : Service() {
         keeper.close(KeptPageClose.AppExit)
         getSystemService(NotificationManager::class.java).cancel(ID_KEPT)
         if (center.runs().isNotEmpty()) {
+            // 这些任务等不到回答了:它们等用户时发的「需要你」通知一并撤掉
+            clearStaleAttention(this)
             // After marking as interrupted, settle on the spot (trigger windows, re-delivery, notifications, writing into the conversation): the process is still alive, so do not wait for the next launch; use the app-level scope so it finishes even after the service is gone
+            // 还在排队、没开始的定时运行不标中断(见 RunStore.interruptUnfinished),下面 recoverAfterServiceStop 按排队重派或交代「未能启动」
             center.store.interruptUnfinished()
             val app = application as com.wangzan101.mika.MikaApp
-            center.runs().forEach { r -> r.workflowAttemptId?.let(app::workflowInterrupted) }
             center.runs().forEach { r -> r.mcpExternalId?.let { app.remoteTasks.ended(it, TaskState.Failed(tr(R.string.task_interrupted), FailKind.Interrupted), r.steers.value, r.runId.value, r.sharedFiles.value) } }
             (application as com.wangzan101.mika.MikaApp).runRecovery.settleInterrupted()
             taskState._state.value = TaskState.Failed(tr(R.string.task_interrupted), FailKind.Interrupted)
@@ -311,7 +275,7 @@ class TaskService : Service() {
         }
         taskState._busy.value = false // Even if teardown is cancelled, this must not keep blocking new tasks
         runCatching { TriggerRuntime.recoverAfterServiceStop(this) }
-            .onFailure { Log.w(TAG, "could not recover trigger windows after service stop", it) }
+            .onFailure { MikaLog.w(TAG, "could not recover trigger windows after service stop", it) }
         super.onDestroy()
     }
 
@@ -324,6 +288,24 @@ class TaskService : Service() {
             nm.deleteNotificationChannel(OLD_CHANNEL_RESULT)
             CHANNEL_IMPORTANCE.forEach { (id, importance) -> nm.createNotificationChannel(NotificationChannel(id, names.getValue(id), importance)) }
         }
+
+        /**
+         * 进程或任务服务没了之后,把任务等用户时发的「需要你」通知撤掉:任务已经不在,通知上的「回复」「同意」等按钮点了没有反应,
+         * 留着会让人以为任务还在等自己。正常收尾时由任务自己撤(见运行结束时撤 `ID_ATTENTION` 的那一段),进程被杀就轮不到它。
+         * 同一频道上没按钮的不动:回锁提醒和「请手动解锁」的提示要一直留到用户处理。
+         */
+        internal fun clearStaleAttention(context: Context) = runCatching {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.activeNotifications.filter { staleAttention(it.notification.channelId, it.notification.actions?.isNotEmpty() == true) }
+                .forEach { nm.cancel(it.tag, it.id) }
+        }
+
+        /**
+         * 这条通知是不是任务等用户时发的「需要你」通知:按频道和按钮认,不按编号(各任务的编号不同,见 [SLOT_STRIDE])。
+         * **约定**:[CHANNEL_ATTENTION] 上带按钮的通知都属于某个在等用户的运行,进程重启(做运行善后时,见 [RunRecovery.recover])
+         * 或任务服务销毁时都被当成残留撤掉。要在这个频道上发跨进程也该留着的带按钮通知,得换频道或改这里的判断。
+         */
+        internal fun staleAttention(channel: String?, hasActions: Boolean) = channel == CHANNEL_ATTENTION && hasActions
 
         internal fun openApp(context: Context, threadId: String? = null): PendingIntent = PendingIntent.getActivity(
             context, threadId?.hashCode() ?: 0, openAppIntent(context, threadId),
@@ -342,7 +324,7 @@ class TaskService : Service() {
          * Send results and prompts as notifications (shared by the service and by app-start recovery); [resultId] is the result notification's id.
          * When [ownResult] is false the result is not notified: the front desk is following this run and reports it (see [ownResultNotice]).
          */
-        internal fun notifyDelivery(context: Context, delivery: Delivery, resultId: Int, scheduled: Boolean = false, ownResult: Boolean = true): SendOutcome {
+        internal fun notifyDelivery(context: Context, delivery: Delivery, resultId: Int, ownResult: Boolean = true): SendOutcome {
             val nm = context.getSystemService(NotificationManager::class.java)
             when (delivery) {
                 // While Claire is in the foreground (the user is looking at the chat page) do not pop a task-complete notification; show the result in-app only and keep the notification for when the user switches to another app (#731).
@@ -353,12 +335,10 @@ class TaskService : Service() {
                     .setStyle(Notification.BigTextStyle().bigText(delivery.text))
                     .setContentIntent(openApp(context, delivery.threadId))
                     .setAutoCancel(true)
-                    .apply { if (scheduled) applyScheduledQuietHours(context) }
                     .build())
                 is Delivery.Notice -> nm.notify(nextResultId(), Notification.Builder(context, CHANNEL_RESULT)
                     .setSmallIcon(R.drawable.ic_notification).setContentTitle("Mika")
                     .setContentText(delivery.text).setContentIntent(openApp(context, delivery.threadId)).setAutoCancel(true)
-                    .apply { if (scheduled) applyScheduledQuietHours(context) }
                     .build())
                 is Delivery.Ask, is Delivery.Progress, is Delivery.Image -> {}
             }
@@ -372,13 +352,10 @@ class TaskService : Service() {
         const val ACTION_ENQUEUE_FOLLOWUP = "com.wangzan101.mika.task.ENQUEUE_FOLLOWUP"
         const val ACTION_DRAIN_FOLLOWUPS = "com.wangzan101.mika.task.DRAIN_FOLLOWUPS"
         const val ACTION_START_TRIGGER = "com.wangzan101.mika.task.START_TRIGGER"
-        internal const val ACTION_START_WORKFLOW = "com.wangzan101.mika.task.START_WORKFLOW"
-        internal const val EXTRA_WORKFLOW_ATTEMPT = "workflow_attempt"
         const val ACTION_START_MCP = "com.wangzan101.mika.task.START_MCP"
         const val ACTION_START_CHANNEL = "com.wangzan101.mika.task.START_CHANNEL"
         const val ACTION_CANCEL_MCP = "com.wangzan101.mika.task.CANCEL_MCP"
         const val ACTION_CANCEL = "com.wangzan101.mika.task.CANCEL"
-        internal const val ACTION_PAUSE_ALL = "com.wangzan101.mika.task.PAUSE_ALL"
         internal const val ACTION_STOP_CHANNEL_THREAD = "com.wangzan101.mika.task.STOP_CHANNEL_THREAD"
         const val ACTION_RESUME = "com.wangzan101.mika.task.RESUME"
         const val ACTION_TAKE_OVER = "com.wangzan101.mika.task.TAKE_OVER"
@@ -391,6 +368,8 @@ class TaskService : Service() {
         const val EXTRA_WAIT_KEY = "com.wangzan101.mika.task.WAIT_KEY"
         const val ACTION_ANSWER = "com.wangzan101.mika.task.ANSWER"
         const val ACTION_APPROVE = "com.wangzan101.mika.task.APPROVE"
+        /** 这次任务内同类都同意(只有能这样选的确认才有这个按钮,见 [TaskState.WaitingConfirmation.taskWide])。 */
+        const val ACTION_APPROVE_TASK = "com.wangzan101.mika.task.APPROVE_TASK"
         /** Closes the page left in the background after the task ends (a button on the notification). */
         const val ACTION_CLOSE_KEPT_PAGE = "com.wangzan101.mika.task.CLOSE_KEPT_PAGE"
         const val ACTION_DECLINE = "com.wangzan101.mika.task.DECLINE"
@@ -413,6 +392,10 @@ class TaskService : Service() {
         internal const val EXTRA_ATTENDANCE = "attendance"
         internal const val EXTRA_CHANNEL_ID = "channel_id"
         internal const val EXTRA_PEER_ID = "peer_id"
+        /** 群里那一轮的群 id(见 ChannelPeer.group);私聊不带。 */
+        internal const val EXTRA_PEER_GROUP = "peer_group"
+        internal const val EXTRA_PEER_REPLY_REFERENCE = "peer_reply_reference"
+        internal const val EXTRA_TRIGGER_CHANNEL_THREAD = "trigger_channel_thread"
         internal const val EXTRA_CHANNEL_MESSAGE_ID = "channel_message_id"
         internal const val EXTRA_ANSWER = "answer"
         /** The ID of the task a notification button belongs to ([TaskRun.key]). */
@@ -460,12 +443,6 @@ class TaskService : Service() {
         /** Which of the loop's states may be written out by publishing. */
         internal fun loopMayPublish(state: TaskState) = state.isActive()
 
-        /** Starts only the persisted, claimable workflow attempt named by this ID. */
-        fun startWorkflow(context: Context, attemptId: String) {
-            check(!FeatureFlags.get(context).quitRequested())
-            context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_WORKFLOW)
-                .putExtra(EXTRA_WORKFLOW_ATTEMPT, attemptId))
-        }
 
         /**
          *Start a task; queue when other conversations are busy. If messageId is not empty, it will be processed as an interrupt.。
@@ -481,7 +458,6 @@ class TaskService : Service() {
             send(context, startExtras(goal, conversationId, null, null, fromPage = true))
 
         private fun send(context: Context, extras: List<Pair<String, String>>) {
-            if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(
                 Intent(context, TaskService::class.java).setAction(ACTION_START)
                     .apply { extras.forEach { (k, v) -> putExtra(k, v) } },
@@ -503,7 +479,7 @@ class TaskService : Service() {
             source: QueuedSource = QueuedSource.Explicit, startIfIdle: Boolean = true): Boolean {
             //If the user is queued in: remove the mark of the mini-application page value (see [start])
             val text = PageValues.plain(said)
-            if (text.isBlank() || FeatureFlags.get(context).quitRequested() || MikaPause.get(context).paused()) return false
+            if (text.isBlank()) return false
             val app = context.applicationContext as? com.wangzan101.mika.MikaApp ?: return false
             val item = QueuedFollowUp(messageId, conversationId, text, System.currentTimeMillis(), source)
             if (!app.followUpQueue.add(item)) return false
@@ -519,7 +495,6 @@ class TaskService : Service() {
 
         /** When a conversation is opened: if it still has a queued next item and no task is running, have the service take one and start it. */
         fun drainFollowUps(context: Context, conversationId: String) {
-            if (FeatureFlags.get(context).quitRequested() || MikaPause.get(context).paused()) return
             val app = context.applicationContext as? com.wangzan101.mika.MikaApp ?: return
             if (!app.followUpQueue.contains(conversationId)) return
             runCatching {
@@ -536,8 +511,7 @@ class TaskService : Service() {
          */
         fun startTrigger(context: Context, goal: String, threadId: String, windowKey: String,
             checkGoal: String? = null, condition: String? = null, preauthorizedCallNumber: String? = null,
-            miniappId: String? = null, miniappFeed: String? = null) {
-            if (FeatureFlags.get(context).quitRequested()) return
+            miniappId: String? = null, miniappFeed: String? = null, channelPeer: ChannelPeer? = null) {
             val checking = checkGoal != null
             // Once the alarm broadcast ends the system no longer holds the CPU: hold it until the service finishes handling this start (see [TriggerHandoffWake])
             TriggerHandoffWake.hold(context)
@@ -552,6 +526,10 @@ class TaskService : Service() {
                         }
                         if (miniappId != null) putExtra(EXTRA_MINIAPP, miniappId)
                         if (miniappId != null && miniappFeed != null) putExtra(EXTRA_MINIAPP_FEED, miniappFeed)
+                        // 条件检查那一轮不带渠道:只读检查,不该往渠道发;动作那一轮才发回建计划的渠道
+                        if (channelPeer != null && !checking) putExtra(EXTRA_CHANNEL_ID, channelPeer.channelId)
+                            .putExtra(EXTRA_PEER_ID, channelPeer.peerId).putExtra(EXTRA_TRIGGER_CHANNEL_THREAD, channelPeer.threadId)
+                            .putExtra(EXTRA_PEER_GROUP, channelPeer.group)
                     })
             } catch (e: Exception) {
                 TriggerHandoffWake.release()
@@ -561,16 +539,14 @@ class TaskService : Service() {
 
         /** Tasks submitted from a channel keep their reply address; the message ID is persisted by the registry for de-duplication. */
         fun startChannel(context: Context, peer: ChannelPeer, messageId: String, goal: String) {
-            if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_CHANNEL)
                 .putExtra(EXTRA_GOAL, PageValues.plain(goal)).putExtra(EXTRA_CONVERSATION, peer.threadId)
-                .putExtra(EXTRA_CHANNEL_ID, peer.channelId).putExtra(EXTRA_PEER_ID, peer.peerId)
-                .putExtra(EXTRA_CHANNEL_MESSAGE_ID, messageId))
+                .putExtra(EXTRA_CHANNEL_ID, peer.channelId).putExtra(EXTRA_PEER_ID, peer.peerId).putExtra(EXTRA_PEER_GROUP, peer.group)
+                .putExtra(EXTRA_PEER_REPLY_REFERENCE, peer.replyReference).putExtra(EXTRA_CHANNEL_MESSAGE_ID, messageId))
         }
 
         /** A task submitted from a computer ([RemoteTaskHub]): recorded in the [conversation] conversation, with the origin recorded as MCP. */
         fun startMcp(context: Context, goal: String, conversation: String, externalId: String, attendance: Attendance) {
-            if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_MCP)
                 .putExtra(EXTRA_GOAL, PageValues.plain(goal)).putExtra(EXTRA_CONVERSATION, conversation)
                 .putExtra(EXTRA_MCP_ID, externalId).putExtra(EXTRA_ATTENDANCE, attendance.name))
@@ -581,17 +557,6 @@ class TaskService : Service() {
             if (state.runs.value.none { it.mcpExternalId == externalId }) return
             context.startService(Intent(context, TaskService::class.java).setAction(ACTION_CANCEL_MCP)
                 .putExtra(EXTRA_MCP_ID, externalId))
-        }
-
-        /**
-         * The user just paused Claire (the flag is already written): clear the persistent queue; if the service still has tasks (running or queued), stop them all.
-         * Afterwards [pausedBlocks] at the service door blocks every new start.
-         */
-        fun pauseAll(context: Context) {
-            val app = context.applicationContext as? com.wangzan101.mika.MikaApp ?: return
-            app.followUpQueue.clear()
-            if (app.taskState.runs.value.isEmpty()) return
-            runCatching { context.startService(Intent(context, TaskService::class.java).setAction(ACTION_PAUSE_ALL)) }
         }
 
         /**
@@ -643,10 +608,14 @@ class TaskService : Service() {
         /** Approves the request numbered [key] ([ConfirmationNotifier.requestKey]); it does not count if a different request has already replaced it. */
         fun approve(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE, key, runKey)
 
+        /** 同意编号为 [key] 的那次申报,并且这次任务内同类的不再问。 */
+        fun approveForTask(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE_TASK, key, runKey)
+
         /** Decline: the Agent stops trying this operation, reports the current situation and ends. */
         fun decline(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_DECLINE, key, runKey)
 
         internal fun confirm(context: Context, action: String, key: Int, runKey: String?) {
+            if (SelfInputWindow.main.blocksConfirmation()) return
             if (!stateFor(context, runKey).isActive()) return
             context.startService(
                 Intent(context, TaskService::class.java).setAction(action).putExtra(ConfirmationNotifier.EXTRA_REQUEST, key)

@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** Settings › Network proxy: it may carry a username and password, so it is encrypted into a file and never written in plaintext; the address is validated before saving; the display form omits the credentials; the copy that older versions saved for container use only is still picked up. */
+/** 设置 › 网络代理:可能带账号密码,加密存成文件、不落明文;地址先核对再存;给人看的写法不带账号密码。 */
 class NetProxyStoreTest {
     private val dir: File = Files.createTempDirectory("proxy").toFile()
 
@@ -59,44 +59,5 @@ class NetProxyStoreTest {
     @Test fun displayLeavesOutCredentials() {
         assertEquals("http://10.0.0.2:8080", NetProxyStore.display("http://alice:s3cret@10.0.0.2:8080"))
         assertEquals("socks5://127.0.0.1:1080", NetProxyStore.display("socks5://127.0.0.1:1080"))
-    }
-
-    /** A different "key": adds one to every byte, so it cannot decrypt what [cipher] produced. */
-    private val legacyCipher = object : KeyCipher {
-        override fun encrypt(plain: ByteArray) = ByteArray(plain.size) { (plain[it] + 1).toByte() }
-        override fun decrypt(data: ByteArray) = ByteArray(data.size) { (data[it] - 1).toByte() }
-    }
-
-    /** The proxy that older versions saved for container use only: after the upgrade it is still readable, re-saved into the new file while the old one is deleted, and only the new one is honoured from then on. */
-    @Test fun containerOnlySettingIsCarriedOver() {
-        val old = File(dir, "container-proxy.bin")
-        old.writeBytes(legacyCipher.encrypt("socks5://bob:pw@10.0.0.9:1080".toByteArray()))
-        var changes = 0
-        val store = NetProxyStore(dir, cipher, legacyCipher) { changes++ }
-        assertEquals("socks5://bob:pw@10.0.0.9:1080", store.get())
-        assertFalse(old.exists())
-        assertTrue(File(dir, "net-proxy.bin").isFile)
-        assertEquals("reading does not count as changing settings", 0, changes)
-        // After a restart (the old file is gone) it is still this same one
-        assertEquals("socks5://bob:pw@10.0.0.9:1080", NetProxyStore(dir, cipher, legacyCipher).get())
-        store.set("http://127.0.0.1:7890")
-        assertEquals(1, changes)
-    }
-
-    /** A new setting already exists: the old file does not overwrite it. */
-    @Test fun newSettingWinsOverLeftoverLegacyFile() {
-        NetProxyStore(dir, cipher).set("http://10.0.0.2:8080")
-        File(dir, "container-proxy.bin").writeBytes(legacyCipher.encrypt("http://old:1".toByteArray()))
-        assertEquals("http://10.0.0.2:8080", NetProxyStore(dir, cipher, legacyCipher).get())
-    }
-
-    /** The old file cannot be decrypted: counts as not set and does not raise an error. */
-    @Test fun unreadableLegacyFileCountsAsNotSet() {
-        File(dir, "container-proxy.bin").writeBytes(byteArrayOf(9, 9))
-        val broken = object : KeyCipher {
-            override fun encrypt(plain: ByteArray) = plain
-            override fun decrypt(data: ByteArray): ByteArray = throw IllegalStateException("key gone")
-        }
-        assertEquals("", NetProxyStore(dir, cipher, broken).get())
     }
 }

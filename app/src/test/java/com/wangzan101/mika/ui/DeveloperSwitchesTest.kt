@@ -12,40 +12,17 @@ import com.wangzan101.mika.settings.ui.DeveloperSwitches
 class DeveloperSwitchesTest {
     @get:Rule val texts = ChineseTexts()
 
-    private val speed by lazy { DeveloperSwitches.speed(SpeedFlags.OFF) }
-    private val experimental by lazy { DeveloperSwitches.experimental(SpeedFlags.OFF) }
-
-    /** The switches from the original "Speed" section: each appears in only one group, and ids are unique. */
+    /** 已转正的提速不再有开关,实验组只剩还没定下来的直接打开页面。 */
     @Test
-    fun switchesInTwoGroups() {
-        assertEquals(
-            listOf("adaptive-vision", "inline-screen", "batch-steps", "deep-links", "light-steps"),
-            speed.map { it.id },
-        )
-        assertEquals(listOf("replay", "structured-compaction", "tables-at-birth"), experimental.map { it.id })
-        assertEquals(8, (speed + experimental).map { it.id }.toSet().size)
-    }
-
-    /** Toggling one switch changes only its own entry; everything else keeps its original value. */
-    @Test
-    fun toggleChangesOnlyItsOwnFlag() {
-        val base = SpeedFlags(replay = true, deepLinks = true)
-        (DeveloperSwitches.speed(base) + DeveloperSwitches.experimental(base)).forEach { sw ->
-            val after = sw.change(!sw.checked)
-            val changed = listOf(
-                base.adaptiveVision != after.adaptiveVision, base.inlineScreen != after.inlineScreen,
-                base.batchSteps != after.batchSteps, base.deepLinks != after.deepLinks, base.lightSteps != after.lightSteps,
-                base.replay != after.replay,
-                base.structuredCompaction != after.structuredCompaction, base.tablesAtBirth != after.tablesAtBirth,
-            )
-            assertEquals("${sw.id} should change exactly one flag", 1, changed.count { it })
-        }
+    fun onlyUnsettledSwitchesRemain() {
+        assertEquals(listOf("deep-links"), DeveloperSwitches.experimental(SpeedFlags.OFF).map { it.id })
     }
 
     @Test
-    fun checkedFollowsFlags() {
-        assertTrue(DeveloperSwitches.experimental(SpeedFlags(replay = true)).first { it.id == "replay" }.checked)
-        assertFalse(DeveloperSwitches.experimental(SpeedFlags.OFF).any { it.checked })
-        assertFalse(DeveloperSwitches.speed(SpeedFlags.OFF).any { it.checked })
+    fun toggleFlipsItsFlag() {
+        val sw = DeveloperSwitches.experimental(SpeedFlags.OFF).single()
+        assertFalse(sw.checked)
+        assertEquals(SpeedFlags(deepLinks = true), sw.change(true))
+        assertTrue(DeveloperSwitches.experimental(SpeedFlags(deepLinks = true)).single().checked)
     }
 }

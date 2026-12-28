@@ -1,5 +1,6 @@
 package com.wangzan101.mika.proactive
 
+import com.wangzan101.mika.diag.MikaLog
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
@@ -13,6 +14,7 @@ import android.service.notification.StatusBarNotification
 import android.text.format.DateUtils
 import android.util.Log
 import com.wangzan101.mika.R
+import com.wangzan101.mika.core.model.usage.ProactiveBudget
 import com.wangzan101.mika.core.proactive.CatchUp
 import com.wangzan101.mika.device.MainScreen
 import com.wangzan101.mika.core.proactive.GrantResult
@@ -22,8 +24,6 @@ import com.wangzan101.mika.core.proactive.NoticeDedup
 import com.wangzan101.mika.core.proactive.NoticeFilter
 import com.wangzan101.mika.core.proactive.NoticeHints
 import com.wangzan101.mika.core.proactive.NoticeInbox
-import com.wangzan101.mika.core.proactive.LearnLevel
-import com.wangzan101.mika.core.proactive.SourceTier
 import com.wangzan101.mika.core.proactive.NoticeRecord
 import com.wangzan101.mika.core.proactive.NoticeShapes
 import com.wangzan101.mika.core.proactive.NoticeView
@@ -35,8 +35,8 @@ import com.wangzan101.mika.core.device.shell.ShellCommandRunner
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.FeatureFlags
+import com.wangzan101.mika.backup.PlainData
 import com.wangzan101.mika.settings.KeystoreKeyCipher
-import com.wangzan101.mika.settings.ui.classifierLanguage
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,8 +49,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -71,9 +69,9 @@ class ProactiveRuntime(
     context: Context,
     private val flags: FeatureFlags,
     val allowed: NoticeAllowStore,
-    /** The current state of "App access"; when it cannot be read the whole proactive capability is suspended (see [AppGate]). */
+    /** 「应用访问」此刻的样子(见 [AppGate])。 */
     private val access: () -> AppGate,
-    /** Emits once whenever "App access" changes (the current value is given first on collection): after a disable, what was already captured is dropped too; when it goes from unreadable to readable, everything is re-checked. */
+    /** 「应用访问」变了就发一次(收集时先给现在的):禁用之后,已经收下的一并去掉。 */
     private val accessChanges: Flow<AppGate>,
     /** The shell command channel used by "grant via the Claire assistant"; obtained only when the user taps the button, and phone capabilities are not touched while the feature is off. */
     private val shellRunner: () -> ShellCommandRunner,
@@ -103,75 +101,46 @@ class ProactiveRuntime(
     private val policy = ProactiveLockPolicy(prefs.lastLockedAtMs)
 
     private val _enabled = MutableStateFlow(false)
-    /** The master switch (available in this build and turned on). The decision pass and learning look only at it and [consent]. */
+    /** 总开关(在这个版本上能用、并且开着)。判定和归纳都只看它。 */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
-    private val _consent = MutableStateFlow(prefs.consent)
-    /** The provider and model the user consented to send notification text to (shared by the decision pass and learning); without it nothing is sent. */
-    val consent: StateFlow<TriageConsent?> = _consent.asStateFlow()
-    private val _triageLimit = MutableStateFlow(flags.proactiveDailyTokenBudget())
-    /** The proactive capability's daily token limit. */
-    val triageLimit: StateFlow<Long> = _triageLimit.asStateFlow()
+
+    /** 开着就发给模型页里选好的那一家那个模型(有轻量模型用轻量模型),不另外问;关着什么都不发。 */
+    private fun consentNow(): TriageConsent? = if (_enabled.value) triageHooks.target()?.let(TriageConsent::of) else null
     /** Shared by the decision pass and learning: only one proactive background request at a time. */
     private val requests = RequestSlot()
     private val triage = TriageRunner(
         inbox, triageHooks,
         on = { _enabled.value },
-        consent = { _consent.value },
-        budgetLimit = flags::proactiveDailyTokenBudget,
+        consent = ::consentNow,
+        budgetLimit = { ProactiveBudget.DEFAULT_DAILY_LIMIT },
         language = ::triageLanguage,
         log = { Log.i(TAG, it) },
-        surfaceCap = { _learnLevel.value.surfaceCap },
-        suspended = { !access().known },
         slot = requests,
     )
     val triageState = triage.state
 
-    private val _learnOptOut = MutableStateFlow(prefs.learnOptOut)
-    /** Apps whose source tier is "low": their notifications are read, but nothing is learned from them. */
-    val learnOptOut: StateFlow<Set<String>> = _learnOptOut.asStateFlow()
-    private val _learnSensitive = MutableStateFlow(prefs.learnSensitive)
-    /** The "sensitive-category inference" switch; off by default. */
-    val learnSensitive: StateFlow<Boolean> = _learnSensitive.asStateFlow()
-    private val _learnLevel = MutableStateFlow(LearnLevel.ofWire(prefs.learnLevel))
-    /** Aggressiveness (the most conservative level by default). */
-    val learnLevel: StateFlow<LearnLevel> = _learnLevel.asStateFlow()
-    private val _learnHigh = MutableStateFlow(prefs.learnHigh)
-    /** Apps whose source tier is set to "high". */
-    val learnHigh: StateFlow<Set<String>> = _learnHigh.asStateFlow()
-    private val _learnDigest = MutableStateFlow(prefs.learnDigest)
-    /** The "daily notification digest" switch (off by default): while on, raw notifications are stored encrypted on this device for at most two days. */
-    val learnDigest: StateFlow<Boolean> = _learnDigest.asStateFlow()
+    private val _appsAuto = MutableStateFlow(prefs.appsAuto)
+    /** 「读取这些 App」是打开时自动选的、用户还没改过。 */
+    val appsAuto: StateFlow<Boolean> = _appsAuto.asStateFlow()
     private val learn = LearnRunner(
         triageHooks,
         on = { _enabled.value },
-        consent = { _consent.value },
-        budgetLimit = flags::proactiveDailyTokenBudget,
+        consent = ::consentNow,
+        budgetLimit = { ProactiveBudget.DEFAULT_DAILY_LIMIT },
         language = ::triageLanguage,
-        eligible = { pkg -> BlockedApps.learnEligible(pkg, allowed.current(), _learnOptOut.value, access().blocked) },
-        suspended = { !access().known },
+        eligible = { pkg -> BlockedApps.learnEligible(pkg, allowed.current(), access().blocked) },
         slot = requests,
-        sensitive = { _learnSensitive.value },
-        store = TopicPoolFile(app.filesDir, KeystoreKeyCipher(TopicPoolFile.KEY_ALIAS)),
-        digest = { _learnDigest.value },
+        store = TopicPoolFile(app.filesDir, PlainData.codec(TopicPoolFile.KEY_ALIAS)),
+        // 任务里一直可以问通知:原文加密存在本机,最多两天
         journalStore = NoticeJournalFile(app.filesDir, KeystoreKeyCipher(NoticeJournalFile.KEY_ALIAS)),
-        digestStore = DigestFile(app.filesDir, KeystoreKeyCipher(DigestFile.KEY_ALIAS)),
+        digestStore = DigestFile(app.filesDir, PlainData.codec(DigestFile.KEY_ALIAS)),
         appLabel = { com.wangzan101.mika.task.ConfirmationNotifier.appLabel(app, it) },
-        contactStore = ContactPoolFile(app.filesDir, KeystoreKeyCipher(ContactPoolFile.KEY_ALIAS)),
+        contactStore = ContactPoolFile(app.filesDir, PlainData.codec(ContactPoolFile.KEY_ALIAS)),
         purges = prefs,
         log = { Log.i(TAG, it) },
     )
     val learnState = learn.state
-    val learnTopics = learn.topics
-    val learnTopicsBlocked = learn.topicsBlocked
-    val learnDigestRemoved = learn.digestRemoved
-    val learnDigestRemovedDays = learn.digestRemovedDays
-    val learnContactsView = learn.contactsView
-    /** The sentences accumulated by the daily notification digest (segmented digests). */
-    val learnDigestNotes = learn.digestNotes
-    /** The daily digests, newest first. */
-    val learnDigestDays = learn.digestDays
-    val learnDigestWeeks = learn.digestWeeks
-    val learnDigestMonths = learn.digestMonths
+    val learnContacts = learn.contacts
 
     @Volatile private var service: NoticeListenerService? = null
 
@@ -189,10 +158,7 @@ class ProactiveRuntime(
         }
     }
 
-    /**The "Application Access" setting can be read or not (the status card of the settings page is used; it is also accurate when not being watched). When it cannot be read out, the active ability is completely stopped.*/
-    val accessKnown: Flow<Boolean> = accessChanges.map { it.known }.distinctUntilChanged()
-    fun accessKnownNow(): Boolean = access().known
-    /** The watch that only exists while running (feature on and not in "fully exited"): lock broadcasts and state collection. */
+    /** 在跑(功能开着)时才有的看守:锁屏广播与状态收集。 */
     private var watching: Job? = null
     private var receiver: BroadcastReceiver? = null
     /**If the main screen of other display groups is turned off when they are awake, there is no SCREEN_OFF: See the status changes of the main screen to make up for it.*/
@@ -203,21 +169,16 @@ class ProactiveRuntime(
     /** The master switch: the entry is on the settings home page, visible and switchable in every build. */
     private fun wanted(): Boolean = flags.proactive()
 
-    /**
-     * Called once when the feature is on and the process starts, or the user returns from "fully exited" (MikaApp calls it only while the
-     * switch is on). With [paused] true (during a full exit) it only aligns the component state with the switch and does not start watching.
-     */
-    fun start(paused: Boolean) {
+    /** 功能开着时,进程起来时调一次(MikaApp 只在开关开着时调)。 */
+    fun start() {
         val on = wanted()
         _enabled.value = on
         if (on) enableComponent()
-        if (on && !paused) scope.launch { begin() }
+        if (on) scope.launch { begin() }
     }
 
     /**
-     * Called on "full exit": stop watching and ask the system to unbind; the switch and the whitelist are untouched. If the system later starts
-     * the process for another service and binds the listener again, [onConnected] sees there is no watch and unbinds again; when the user
-     * reopens Claire, [start] restores it.
+     * 导入备份后关闭 Mika 时调([com.wangzan101.mika.MikaRestart]):停下看守并请系统解绑,开关和白名单都不动。
      */
     fun pause() {
         scope.launch {
@@ -227,15 +188,13 @@ class ProactiveRuntime(
     }
 
     /**
-     * The master switch on the settings page: the only way the switch is changed. On turning on, [target] is the provider and model shown to
-     * the user in the confirmation dialog, and consent is recorded against it (null when no model is configured: start capturing with the
-     * switch on, send nothing, and confirm on the page once a model is configured). On turning off, consent is cleared as well: turning it on
-     * again requires a new confirmation. Turning it off does not delete what has been digested (topics, contacts, digests at each level): the
-     * user clears those; raw notifications and unprocessed in-memory items are cleared.
+     * 设置页的总开关:唯一改开关的入口。打开就用模型页里选好的模型(没配模型时先开着收,不发任何东西)。
+     * 关掉时读过的都不留:通知原文、内存里没处理完的,和归纳出的话题、联系人、各级归纳一起删。
      */
-    fun setEnabled(on: Boolean, target: TriageTarget? = null) {
+    fun setEnabled(on: Boolean) {
         flags.setProactive(on)
-        setConsent(TriageConsent.afterSwitch(on, target, _consent.value))
+        prefs.clearOldConsent()
+        if (on) preselectApps()
         _enabled.value = on
         scope.launch {
             if (on) {
@@ -252,6 +211,7 @@ class ProactiveRuntime(
                 inbox.clear()
                 triage.clear()
                 learn.clear()
+                learn.clearAll()
                 dedup.clear()
                 live.clear()
                 prefs.clearDedup()
@@ -304,123 +264,59 @@ class ProactiveRuntime(
     fun triageTarget(): TriageTarget? = triageHooks.target()
 
     /**
-     * The user confirmed in the dialog that notifications may be sent to [target] (master switch on but not yet consented, or after the
-     * provider or model changed): consent is recorded against it, and the decision pass and learning carry on.
-     */
-    fun confirmModel(target: TriageTarget) {
-        setConsent(TriageConsent.of(target))
-        scope.launch { triage.poke(); learn.poke() }
-    }
-
-    private fun setConsent(consent: TriageConsent?) {
-        prefs.consent = consent
-        _consent.value = consent
-    }
-
-    /**
-     * Whether this App's notifications are read and, if so, at which tier: [tier] null means do not read (remove it from the list and reset
-     * its tier); otherwise add it to the list and set this tier. When it is not read, or set to "low", its captured events, stored raw
-     * notifications and the sentences in digests at each level that were based on it are removed too — this also runs while the master switch is off.
+     * 用户在页面上勾选、取消勾选一个 App:选了的读它的通知,也从它归纳。取消时它已收的事件、存着的原文、
+     * 各级归纳里依据过它的句子一并去掉——总开关关着时也照做。改过之后名单不再自动选。
      *
-     * Returns whether the list was saved. When it was not saved (storage full or the like): additions are not added, and tiers and stored data
-     * are untouched; "do not read" still takes effect and the deletions still happen (that is what the user asked for, regardless of whether the
-     * file was written), and it is recorded to be redone after a restart. The page uses this to ask the user to try again.
+     * 返回名单存下来没有。没存下来(存储满了之类)时:要加进名单的不加,存着的东西都不动;
+     * 「不读」照样生效、该删的照删(这是用户要的,不看文件写没写成),并记下来重启后补做。页面据此提示再试一次。
      */
-    fun setAppReading(packageName: String, tier: SourceTier?): Boolean {
-        val saved = AllowEdits.set(allowed, prefs, packageName, tier != null)
-        if (!saved && tier != null) return false
-        storeTier(packageName, tier ?: SourceTier.Mid)
-        scope.launch { if (tier == null || tier == SourceTier.Low) learn.forgetApps(setOf(packageName)) else learn.poke() }
+    fun setAppReading(packageName: String, read: Boolean): Boolean {
+        prefs.appsEdited = true
+        prefs.appsAuto = false
+        _appsAuto.value = false
+        val saved = AllowEdits.set(allowed, prefs, packageName, read)
+        if (!saved && read) return false
+        scope.launch { if (!read) learn.forgetApps(setOf(packageName)) else learn.poke() }
         return saved
     }
 
-    /** The "sensitive-category inference" switch; when turning it off, [deleteExisting] true deletes the sensitive topics already stored (otherwise they are kept but no more are added). */
-    fun setLearnSensitive(on: Boolean, deleteExisting: Boolean = false) {
-        prefs.learnSensitive = on
-        _learnSensitive.value = on
-        scope.launch { if (!on && deleteExisting) learn.deleteSensitive() }
+    /** 打开主动能力时:用户从没改过名单、名单还是空的,进入自动选,先选上默认短信 App(见 [AppAutoPick])。 */
+    private fun preselectApps() {
+        val sms = runCatching { android.provider.Telephony.Sms.getDefaultSmsPackage(app) }.getOrNull()
+        val picked = AppAutoPick.onEnable(prefs.appsEdited, allowed.current(), sms) ?: return
+        prefs.appsAuto = true
+        _appsAuto.value = true
+        picked.forEach { allowed.setAllowed(it, true) }
+    }
+
+    /** 名单还是自动选的时候:这条通知是消息,就把它的 App 加进名单(见 [AppAutoPick])。 */
+    private fun autoPick(sbn: StatusBarNotification, pkg: String) {
+        if (!_appsAuto.value || pkg in allowed.current()) return
+        if (AppAutoPick.adds(true, pkg, allowed.current(), NoticeMapper.isMessage(sbn))) allowed.setAllowed(pkg, true)
     }
 
     /**
-     * The "derived from notifications" section this task should carry (the daily digest and what is known about the user, where eligible);
-     * null while the proactive capability or learning is off, at the most conservative level, or when nothing qualifies. It reads what has been
-     * accumulated and does not call the model; read on the serial coroutine.
-     */
-    suspend fun observedForTasks(): String? {
-        if (!FeatureFlags.get(app).proactive()) return null
-        // Starting a task must not be held up by the proactive serial coroutine: if it is busy (reading or writing files), wait a moment, and if it does not come back in time, carry nothing this time
-        return kotlinx.coroutines.withTimeoutOrNull(OBSERVED_WAIT_MS) { scope.async { learn.observed(_learnLevel.value, ::learnTier) }.await() }
-    }
-
-    /**
-     * The source tasks use to read the last two days of notifications (the notices_read tool). If any of the proactive capability, learning or
-     * "daily notification digest" is off, or the aggressiveness is the most conservative level: null, and the tool does not appear. Reading
-     * filters again by the switches and tiers as of that moment (the user may have changed settings while the task is running).
+     * 任务读这两天通知用的来源(notices_read 工具)。主动能力没开:null,工具就不出现。读的时候再按那一刻的开关和选了的 App 过滤一遍(任务跑着的时候用户可能改了设置)。
      */
     fun noticeSource(): NoticeSource? {
-        if (!tasksMayReadNotices(_enabled.value && FeatureFlags.get(app).proactive(), _learnDigest.value, _learnLevel.value)) return null
+        if (!(_enabled.value && FeatureFlags.get(app).proactive())) return null
         return object : NoticeSource {
             override val zone: java.time.ZoneId get() = java.time.ZoneId.systemDefault()
             override fun appLabel(packageName: String) = com.wangzan101.mika.task.ConfirmationNotifier.appLabel(app, packageName)
             // Waited too long, the stored copy cannot be read, or it was turned off while the task runs: null, and the tool reports a read failure (not "nothing was received")
             override suspend fun read(fromMs: Long, toMs: Long): NoticeView? =
                 kotlinx.coroutines.withTimeoutOrNull(NOTICES_WAIT_MS) {
-                    scope.async { learn.notices(fromMs, toMs, _learnLevel.value, ::learnTier) }.await()
+                    scope.async { learn.notices(fromMs, toMs) }.await()
                 }
             override suspend fun digests(level: com.wangzan101.mika.core.proactive.DigestLevel): com.wangzan101.mika.core.proactive.DigestsView? =
                 kotlinx.coroutines.withTimeoutOrNull(NOTICES_WAIT_MS) {
-                    scope.async { learn.digests(level, _learnLevel.value, ::learnTier) }.await()
+                    scope.async { learn.digests(level) }.await()
                 }
         }
     }
 
-    /** Aggressiveness: this only swaps a set of thresholds; what has been accumulated is untouched. */
-    fun setLearnLevel(level: LearnLevel) {
-        prefs.learnLevel = level.wire
-        _learnLevel.value = level
-    }
-
-    /** This App's source tier: "low" when in "do not learn from it", "high" when raised, "medium" otherwise. */
-    fun learnTier(packageName: String): SourceTier = when (packageName) {
-        in _learnOptOut.value -> SourceTier.Low
-        in _learnHigh.value -> SourceTier.High
-        else -> SourceTier.Mid
-    }
-
-    /** Records the tier (the state flow changes first; the serial coroutine catches up afterwards and reads the updated value). */
-    private fun storeTier(packageName: String, tier: SourceTier) {
-        val high = if (tier == SourceTier.High) _learnHigh.value + packageName else _learnHigh.value - packageName
-        prefs.learnHigh = high
-        _learnHigh.value = high
-        val low = if (tier == SourceTier.Low) _learnOptOut.value + packageName else _learnOptOut.value - packageName
-        prefs.learnOptOut = low
-        _learnOptOut.value = low
-    }
-
-    /** The "daily notification digest" switch; turning it off deletes the stored raw notifications too (sentences already digested and the digests at each level are kept); done on the serial coroutine. */
-    fun setLearnDigest(on: Boolean) {
-        prefs.learnDigest = on
-        _learnDigest.value = on
-        scope.launch { learn.poke() }
-    }
-
-    /** Actions from the learning page (loading the topic pool, deleting a topic and the like) are handed to the serial coroutine. */
-    internal fun onLearn(block: LearnRunner.() -> Unit) {
-        scope.launch { learn.block() }
-    }
-
-    /** For the page: which notifications a segmented digest sentence was written from. Waiting too long (the serial coroutine is busy reading or writing files) counts as unreadable. */
-    internal suspend fun learnRaw(note: com.wangzan101.mika.core.proactive.DigestNote): RawNotices =
-        kotlinx.coroutines.withTimeoutOrNull(NOTICES_WAIT_MS) { scope.async { learn.rawFor(note) }.await() } ?: RawNotices.Unavailable
-
     fun retryTriage() {
         scope.launch { triage.retryFailed() }
-    }
-
-    fun setTriageBudget(limit: Long) {
-        flags.setProactiveDailyTokenBudget(limit)
-        _triageLimit.value = flags.proactiveDailyTokenBudget()
-        scope.launch { triage.budgetChanged(); learn.budgetChanged() }
     }
 
     /** Tokens used and requests made by the proactive capability today. */
@@ -428,7 +324,7 @@ class ProactiveRuntime(
 
     fun usageVersion(): StateFlow<Long> = triageHooks.usageVersion()
 
-    /** Reasons are written in the UI language (the same wording as App classification). */
+    /** 理由用界面的语言写。 */
     private fun triageLanguage(): String {
         val tag = runCatching { AppLanguage.current(app).tag }.getOrNull()
         val locale = tag?.let(java.util.Locale::forLanguageTag) ?: app.resources.configuration.locales[0]
@@ -441,7 +337,7 @@ class ProactiveRuntime(
         service = s
         connected.value = true
         if (watching == null) {
-            // The feature is off, or the system started the process during a full exit: do not read, ask the system to unbind
+            // 功能关着,或没在看守:不读,请系统解绑
             unbind()
             return@launch
         }
@@ -513,9 +409,7 @@ class ProactiveRuntime(
                     learn.poke()
                 }
             }
-            // For an App disabled under "App access", its captured records, pending decisions and pending learning are removed and the request
-            // in flight cancelled. When those settings cannot be read nothing is deleted (we do not know what is disabled); the decision pass and
-            // learning are only re-evaluated: they stop the request in flight and wait
+            // 在「应用访问」里禁用了的 App,它已收的记录、待判定、待归纳的一并去掉,在发的请求取消
             launch { accessChanges.collect { gate -> BlockedApps.accessChanged(gate, inbox, triage, learn) } }
             // The decision pass runs only while watching; it shares the same lock state as the watch
             launch { triage.watch(lock.locked) { readLocked() } }
@@ -622,6 +516,7 @@ class ProactiveRuntime(
     /** The package-name gate comes before reading notification content: anything not on the whitelist (or Claire itself, or disabled by App access) is not even read. */
     private fun gatedRecord(sbn: StatusBarNotification): NoticeRecord? {
         val pkg = sbn.packageName ?: return null
+        autoPick(sbn, pkg)
         if (!BlockedApps.readable(pkg, allowed.current(), access())) return null
         return NoticeMapper.read(sbn)?.copy(importance = service?.importanceOf(sbn.key))?.toRecord()
     }
@@ -684,7 +579,7 @@ class ProactiveRuntime(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "could not open the notice talk: ${e.javaClass.simpleName}")
+            MikaLog.w(TAG, "could not open the notice talk: ${e.javaClass.simpleName}")
             null
         }
     }
@@ -712,14 +607,9 @@ class ProactiveRuntime(
     }
 
     companion object {
-        /** How long starting a task waits at most for the "derived from notifications" section. */
-        private const val OBSERVED_WAIT_MS = 2_000L
         /** How long reading notifications for a task waits at most (file reads and decryption happen on the proactive coroutine). */
         private const val NOTICES_WAIT_MS = 5_000L
 
-        /** Whether a task may have the read-notifications tool: the proactive capability and "daily notification digest" are both on, and the aggressiveness is not the most conservative level. */
-        internal fun tasksMayReadNotices(proactive: Boolean, digest: Boolean, level: LearnLevel): Boolean =
-            proactive && digest && level.intoTasks.isNotEmpty()
         private const val TAG = "MikaProactive"
         private const val CATCH_UP_SLACK_MS = 5_000L
 
@@ -733,4 +623,15 @@ class ProactiveRuntime(
             keepBound,
         )
     }
+}
+
+/**
+ * 让模型用界面的语言写理由:中文按文字体系分,和资源目录(values-zh / values-b+zh+Hant)一致;
+ * 没写文字体系时台湾、香港、澳门按繁体。其他语言不看地区(如 en-HK 仍是英文)。
+ */
+internal fun classifierLanguage(locale: java.util.Locale): String = when {
+    locale.language == "zh" && (locale.script == "Hant" || (locale.script.isEmpty() && locale.country in setOf("TW", "HK", "MO"))) ->
+        "Traditional Chinese"
+    locale.language == "zh" -> "Simplified Chinese"
+    else -> locale.getDisplayLanguage(java.util.Locale.ENGLISH)
 }

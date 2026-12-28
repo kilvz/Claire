@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.shell
 
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.AttributionSource
@@ -47,7 +48,7 @@ object HelperProcess {
     @Suppress("DEPRECATION") // A standalone app_process has no main looper; this is the only way to create one.
     fun main(args: Array<String>) {
         if (args.size < 3) {
-            Log.e(TAG, "usage: HelperMain <package> <uid> <cert-sha256> (nonce on stdin)")
+            MikaLog.e(TAG, "usage: HelperMain <package> <uid> <cert-sha256> (nonce on stdin)")
             exitProcess(2)
         }
         val packageName = args[0]
@@ -57,7 +58,7 @@ object HelperProcess {
         val launchNonce = runCatching { System.`in`.bufferedReader().readLine()?.trim() }.getOrNull()
         runCatching { System.`in`.close() }
         if (launchNonce.isNullOrEmpty()) {
-            Log.e(TAG, "no nonce on stdin")
+            MikaLog.e(TAG, "no nonce on stdin")
             exitProcess(2)
         }
         if (HelperHandoff.mustDropRoot(Process.myUid())) relaunchAsShell(packageName, appUid, certPin, launchNonce)
@@ -85,7 +86,7 @@ object HelperProcess {
                 .start()
             child.outputStream.use { it.write(HelperHandoff.stdinLine(nonce)) }
         } catch (t: Throwable) {
-            Log.e(TAG, "could not relaunch the helper as shell", t)
+            MikaLog.e(TAG, "could not relaunch the helper as shell", t)
             exitProcess(1)
         }
         exitProcess(0)
@@ -143,7 +144,7 @@ object HelperProcess {
             if (n == null) return Outcome.Rejected
             // The package name and uid may have been taken over by another app after a reinstall: if the signature does not match, do not hand over the Binder; revert the changes and exit
             if (!signedAsPinned()) {
-                Log.e(TAG, "$packageName is missing or not signed with the pinned certificate; exiting")
+                MikaLog.e(TAG, "$packageName is missing or not signed with the pinned certificate; exiting")
                 runCatching { service.releaseAll() }
                 exitProcess(0)
             }
@@ -155,14 +156,14 @@ object HelperProcess {
                     IBinder::class.java, String::class.java,
                 ).invoke(am, authority, userId, token, TAG)
             } catch (t: Throwable) {
-                Log.w(TAG, "getContentProviderExternal failed", t)
+                MikaLog.w(TAG, "getContentProviderExternal failed", t)
                 return Outcome.Failed
             } ?: return Outcome.Failed
             try {
                 // An authority with the same name can belong to only one package; verify it anyway, so the Binder is not given to an app other than Claire
                 val info = holder.javaClass.getField("info").get(holder) as? ProviderInfo
                 if (info == null || info.packageName != packageName || info.applicationInfo?.uid != appUid) {
-                    Log.e(TAG, "provider $authority does not belong to $packageName/$appUid")
+                    MikaLog.e(TAG, "provider $authority does not belong to $packageName/$appUid")
                     return Outcome.Rejected
                 }
                 val provider = holder.javaClass.getField("provider").get(holder)!!
@@ -180,7 +181,7 @@ object HelperProcess {
                 }
                 // Provider calls with AttributionSource exist from Android 12; earlier versions cannot hand over
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                    Log.w(TAG, "handoff needs Android 12+")
+                    MikaLog.w(TAG, "handoff needs Android 12+")
                     return Outcome.Failed
                 }
                 val call = provider.javaClass.methods.first {
@@ -189,7 +190,7 @@ object HelperProcess {
                 val caller = AttributionSource.Builder(Process.myUid()).setPackageName(ShellContext.SHELL_PACKAGE).build()
                 val result = call.invoke(provider, caller, authority, HelperHandoff.METHOD_ATTACH, null, extras) as Bundle?
                 if (result?.getBoolean(HelperHandoff.KEY_ACCEPTED) != true) {
-                    Log.w(TAG, "handoff rejected: ${result?.getString(HelperHandoff.KEY_REASON)}")
+                    MikaLog.w(TAG, "handoff rejected: ${result?.getString(HelperHandoff.KEY_REASON)}")
                     return Outcome.Rejected
                 }
                 val appBinder = result.getBinder(HelperHandoff.KEY_TOKEN) ?: return Outcome.Rejected
@@ -203,7 +204,7 @@ object HelperProcess {
                 Log.i(TAG, "handed off to $packageName")
                 return Outcome.Accepted
             } catch (t: Throwable) {
-                Log.w(TAG, "handoff failed", t)
+                MikaLog.w(TAG, "handoff failed", t)
                 return Outcome.Failed
             } finally {
                 runCatching {
@@ -218,7 +219,7 @@ object HelperProcess {
         private fun onAppDied(token: IBinder) {
             if (appToken !== token) return
             appToken = null
-            runCatching { service.releaseAll() }.onFailure { Log.w(TAG, "cleanup failed", it) }
+            runCatching { service.releaseAll() }.onFailure { MikaLog.w(TAG, "cleanup failed", it) }
             if (!installed()) {
                 Log.i(TAG, "$packageName is gone; exiting")
                 exitProcess(0)
@@ -257,7 +258,7 @@ object HelperProcess {
             val info = context.packageManager.getApplicationInfo(packageName, 0)
             info.flags and android.content.pm.ApplicationInfo.FLAG_STOPPED != 0
         }.getOrElse { t ->
-            Log.w(TAG, "cannot read stopped state of $packageName", t)
+            MikaLog.w(TAG, "cannot read stopped state of $packageName", t)
             false
         }
 
@@ -268,7 +269,7 @@ object HelperProcess {
             for (cmd in RestoreCommands.accessibility(current, me)) {
                 val r = service.runCommand(cmd)
                 if (r.getInt("exitCode", -1) != 0) {
-                    Log.w(TAG, "restore accessibility: '$cmd' failed: ${r.getString("output")?.trim()}")
+                    MikaLog.w(TAG, "restore accessibility: '$cmd' failed: ${r.getString("output")?.trim()}")
                     return
                 }
             }
@@ -311,7 +312,7 @@ object HelperProcess {
                 }
                 ActivityManager::class.java.getMethod("addOnUidImportanceListener", listenerClass, Int::class.javaPrimitiveType)
                     .invoke(manager, listener, ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED)
-            }.onFailure { Log.w(TAG, "cannot watch $packageName; relying on the app to restart the helper", it) }
+            }.onFailure { MikaLog.w(TAG, "cannot watch $packageName; relying on the app to restart the helper", it) }
         }
 
         private fun onUidImportance(uid: Int, importance: Int) {
@@ -344,7 +345,7 @@ object HelperProcess {
             val signers = info.signingInfo?.apkContentsSigners?.map { it.toByteArray() }
             info.applicationInfo?.uid == appUid && HelperHandoff.certPin(signers) == certPin
         }.getOrElse { t ->
-            Log.w(TAG, "cannot read signing info of $packageName", t)
+            MikaLog.w(TAG, "cannot read signing info of $packageName", t)
             false
         }
 

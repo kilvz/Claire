@@ -1,5 +1,6 @@
 package com.wangzan101.mika.takeover
 
+import com.wangzan101.mika.core.tool.HandoverActivity
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.tool.HandBackOutcome
 import com.wangzan101.mika.task.restorePipSound
@@ -17,8 +18,6 @@ import org.junit.Test
 class TakeoverWebTest {
     private class WebFake(val base: TakeoverControllerTest.FakePort = TakeoverControllerTest.FakePort()) : TakeoverPort by base {
         var web: Boolean? = true
-        var busy = false
-        override fun webBusy() = busy
         var counts = HandoverActivity(3, "登录 - 示例商城")
         val log get() = base.log
         val results get() = base.results
@@ -136,16 +135,6 @@ class TakeoverWebTest {
         assertFalse(takeover.handOver())
         assertEquals(Takeover.Stage.Waiting, takeover.stage.value)
         assertEquals(Takeover.Problem.MoveToMainFailed, takeover.problem.value)
-    }
-
-    @Test
-    fun busyLoginScreenIsReportedAsBusyNotAsAFailedMove() = test {
-        port.web = false
-        port.busy = true
-        takeover.onState(waiting)
-        assertFalse(takeover.handOver())
-        assertEquals(Takeover.Stage.Waiting, takeover.stage.value)
-        assertEquals(Takeover.Problem.WebBusy, takeover.problem.value)
     }
 
     @Test

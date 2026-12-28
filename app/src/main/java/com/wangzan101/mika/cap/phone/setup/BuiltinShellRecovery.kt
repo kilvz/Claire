@@ -30,9 +30,6 @@ import com.wangzan101.mika.core.device.shell.RecoveryPermissions
 import com.wangzan101.mika.core.device.shell.RecoveryPolicy
 import com.wangzan101.mika.core.device.shell.RestoreOutcome
 import com.wangzan101.mika.core.device.shell.ShellCommandRunner
-import com.wangzan101.mika.core.device.shell.ShellTransport
-import com.wangzan101.mika.settings.MikaPause
-import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.RecoverySettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,8 +62,7 @@ class BuiltinShellRecovery(
 
     val permissions: RecoveryPermissions by lazy {
         // If the helper is running (however it was started) or pairing has happened, commands have a path
-        RecoveryPermissions({ runner.takeIf { control.status.value == BuiltinShellStatus.Running || control.paired } }, settings, app.packageName,
-            paused = MikaPause.get(app)::paused)
+        RecoveryPermissions({ runner.takeIf { control.status.value == BuiltinShellStatus.Running || control.paired } }, settings, app.packageName)
     }
 
     /**
@@ -77,8 +73,7 @@ class BuiltinShellRecovery(
         restart = { gap -> if (canWriteSecure()) restartDirectly(gap) else permissions.restartAccessibility(gap) },
         consent = { settings.consent.value },
         direct = ::canWriteSecure,
-        allowed = { !FeatureFlags.get(app).quitRequested() },
-        paused = MikaPause.get(app)::paused,
+        userOff = settings.accessibilityUserOff,
     )
 
     private fun canWriteSecure() =
@@ -99,8 +94,6 @@ class BuiltinShellRecovery(
                 write(AccessibilityList.without(current, me))
                 withContext(NonCancellable) {
                     delay(gapMs)
-                    // The user paused Claire after removal and before adding back: do not add back, since pause requires accessibility to stay off
-                    if (MikaPause.get(app).paused()) return@withContext
                     // If adding back fails, write the original list (together with the master switch) back so Claire does not disappear from the list; still report this as an add-back failure
                     try {
                         write(AccessibilityList.with(read(), me))
@@ -110,10 +103,9 @@ class BuiltinShellRecovery(
                     }
                 }
             } else {
-                if (MikaPause.get(app).paused()) return@withContext PermissionResult.Failed("paused")
                 write(AccessibilityList.with(current, me))
             }
-            if (MikaPause.get(app).paused()) PermissionResult.Failed("paused") else PermissionResult.Done
+            PermissionResult.Done
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -130,9 +122,7 @@ class BuiltinShellRecovery(
     fun start() {
         if (started) return
         started = true
-        // Do not touch system settings while Claire is fully quit or paused; on resume these two flows re-evaluate
-        val active = combine(FeatureFlags.get(app).quitChanges(), MikaPause.get(app).state) { quit, paused -> !quit && !paused }
-        scope.launch { permissions.applyWhenRunning(control.status, active) }
+        scope.launch { permissions.applyWhenRunning(control.status) }
         val service = accessibility
         // Look once at startup: after a force-stop the system removes the service from the list, or leaves it listed but never binds it; record that for diagnostics
         val initial = service.value
@@ -144,7 +134,7 @@ class BuiltinShellRecovery(
             }
         }
         scope.launch { service.collect { if (it.connected) settings.accessibilitySeen = true } }
-        scope.launch { accessibilityRepair.watch(service, control.status, userUnlocked, active) }
+        scope.launch { accessibilityRepair.watch(service, control.status, userUnlocked) }
     }
 
     /**
@@ -184,24 +174,11 @@ class BuiltinShellRecovery(
             .stateIn(scope, SharingStarted.Eagerly, A11yObservation(enabled(), ScreenAccessibility.instance.value != null))
     }
 
-    /** Unpair: revoke the authorizations while the connection is still there, then remove the pairing. */
-    suspend fun unpair() {
-        val a11yApplied = settings.consent.value.isApplied(RecoveryCapability.Accessibility)
-        val result = permissions.revokeAll()
-        // With the connection already gone, the accessibility service can at least disable itself; the battery allowlist and the modify-system-settings permission can only be revoked through the connection
-        if (result != PermissionResult.Done && a11yApplied) {
-            runCatching { ScreenAccessibility.instance.value?.disableSelf() }
-        }
-        control.unpair()
-    }
-
     /** After boot, following the active "restore automatically after reboot", turn wireless debugging back on and restart the helper; returns null when nothing needs doing. */
     suspend fun restoreAfterBoot(): RestoreOutcome? {
-        // The user paused Claire: do not enable wireless debugging or restart the helper on boot either
-        if (MikaPause.get(app).paused()) return null
         // Never paired (the helper was started by a computer over USB): Claire cannot start the helper itself, so do not touch wireless debugging;
-        // Also do not touch wireless debugging when started with root, in Shizuku mode, or when Shizuku is ready
-        if (!control.paired || control.rootStart || control.shizukuStart || control.transport == ShellTransport.Shizuku) return null
+        // 用 root 启动或 Shizuku 已就绪时,也不去动无线调试
+        if (!control.paired || control.rootStart || control.shizukuStart) return null
         val holds = app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         when (BootRestore.gate(Build.VERSION.SDK_INT, settings.consent.value, holds)) {
             BootRestore.Gate.Skip -> return null

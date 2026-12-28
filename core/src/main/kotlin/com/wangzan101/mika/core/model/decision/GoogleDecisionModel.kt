@@ -1,6 +1,8 @@
 package com.wangzan101.mika.core.model.decision
 
 import com.wangzan101.mika.core.model.HttpSupport
+import com.wangzan101.mika.core.model.ModelAccessErrors
+import com.wangzan101.mika.core.model.KeyLedger
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelHttp
 import com.wangzan101.mika.core.model.Usage
@@ -77,8 +79,8 @@ class GoogleDecisionModel(
     http: OkHttpClient = NetProxy.shared.client(),
     private val onUsage: (Usage?, Int) -> Unit = { _, _ -> },
     private val keySupplier: (() -> String?)? = null,
-    /**When the key is rejected by the upstream (429/401/403), an HTTP status code callback is provided; the wiring department determines cooling (429) or exhaustion (401/403) based on the status.*/
-    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    private val keyLedger: KeyLedger? = null,
 ) : DecisionModel {
     private val url = DecisionConfig.endpointUrl(endpoint)
         ?.takeUnless { DecisionConfig.isAiPlatformEndpoint(endpoint) || it.host.endsWith("aiplatform.googleapis.com") }
@@ -134,7 +136,7 @@ class GoogleDecisionModel(
             context.ensureActive()
             validateQuestions(questions, minCriteria)
             val payload = buildPayload(input, questions)
-            val root = withKeyRotationOnFailure(::resolveKey, onKeyRejected) { key ->
+            val root = withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
                 val request = Request.Builder().url(url)
                     .headerOrReject("x-goog-api-key", key.orEmpty())
                     .header("Accept", "application/json")
@@ -159,6 +161,8 @@ class GoogleDecisionModel(
             throw error
         } catch (error: ModelError.RateLimited) {
             throw error
+        } catch (error: ModelError.ModelNotAvailable) {
+            throw error
         } catch (error: ModelError.Proxy) {
             throw ModelError.Proxy(error.failure)
         } catch (_: Exception) {
@@ -176,9 +180,13 @@ class GoogleDecisionModel(
      * HTTP failures are classified according to Gemini: Invalid Key (Gemini's reply to it is 400 + API_KEY_INVALID) and
      *401/403 also means authentication failure; 402 means quota; 429 means current limit. These three categories use a common [ModelError], and the key pool will cool down or exhaust this one and replace it with the next one accordingly.;
      *The remaining 5xx etc. are still recorded as HTTP failures.。
+     * 403 也可能说的是「这个账号用不了这个模型」(没开通、没权限):那不是 Key 的问题,和对话、搜索接地一样认成模型用不了,
+     * [com.wangzan101.mika.core.model.keyRejectionOf] 对它只换这一把、不在池里记账——借用的 Gemini 服务商密钥池,
+     * 记账会把对话、生图还能用的 Key 标成耗尽。
      */
     private fun httpFailure(reply: ModelHttp.Reply): Exception = when {
-        reply.status == 401 || reply.status == 403 -> ModelError.Auth()
+        reply.status == 403 -> (ModelAccessErrors.of(reply.status, reply.body, modelName) as? ModelError.ModelNotAvailable) ?: ModelError.Auth()
+        reply.status == 401 -> ModelError.Auth()
         reply.status == 402 -> ModelError.QuotaExceeded()
         reply.status == 429 -> ModelError.RateLimited(HttpSupport.retryAfterMs(reply.retryAfter, reply.body))
         ModelHttp.isGeminiInvalidKey(reply.status, reply.body) -> ModelError.Auth()

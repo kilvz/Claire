@@ -4,7 +4,6 @@ import com.wangzan101.mika.core.model.ModelGroup
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.OpenAiServiceTier
-import com.wangzan101.mika.core.model.usage.TokenBudgetLimits
 import kotlinx.serialization.json.add
 import java.io.IOException
 
@@ -104,9 +103,6 @@ fun ProviderStore.setFallback(role: ModelRole, slot: Int, configId: String?): Bo
     }
 }
 
-/** Keeps the legacy method signature fully compatible */
-fun ProviderStore.setMainFallback(slot: Int, configId: String?): Boolean = synchronized(this) { setFallback(ModelRole.Main, slot, configId) }
-
 /**
  * Move position [from] of a fallback chain to position [to], keeping the rest in their original order; out of range is
  * null, and an unchanged position returns the same chain. Pure function used by [ProviderStore.moveFallback], the voice
@@ -145,11 +141,13 @@ fun ProviderStore.groupFor(role: ModelRole): ModelGroup? = _roles.value.resolveG
  * An empty group, or one whose members point to configs that no longer exist, counts as unusable.
  */
 fun ProviderStore.groupUsable(groupId: String, role: ModelRole): Boolean =
-    group(groupId)?.usableFor(role) { id -> _configs.value.firstOrNull { it.id == id }?.capabilities } == true
+    group(groupId)?.let { groupUsable(it, role) } == true
 
 /** Whether a group can be used for a role; the UI uses this to badge the group list. */
 fun ProviderStore.groupUsable(group: ModelGroup, role: ModelRole): Boolean =
-    group.usableFor(role) { id -> _configs.value.firstOrNull { it.id == id }?.capabilities }
+    group.usableFor(role) { id ->
+        configById(id)?.let { cfg -> cfg.withEffectiveVision(provider(cfg.providerId)).capabilities }
+    }
 
 /**
  * Add a group, or replace the group with the same id. Every config referenced by a member must still exist; a main-model group needs all members to support tools, and a vision group needs at least one member with vision.
@@ -163,7 +161,7 @@ fun ProviderStore.saveGroup(group: ModelGroup): Boolean {
         if (group.members.any { m -> m.configId !in before && configById(m.configId)?.canUseForChat() != true }) return false
         // Only explicitly bound roles are considered; Vision/Light in "same as main" mode does not count as using this group and must not block saving
         val usedRoles = ModelRole.entries.filter { role -> (_roles.value[role] as? RoleChoice.Group)?.groupId == group.id }
-        if (usedRoles.any { role -> !group.usableFor(role) { id -> _configs.value.firstOrNull { it.id == id }?.capabilities } }) return false
+        if (usedRoles.any { role -> !groupUsable(group, role) }) return false
         val i = _groups.value.indexOfFirst { it.id == group.id }
         _groups.value = if (i >= 0) _groups.value.toMutableList().also { it[i] = group } else _groups.value + group
         repairGroupRoles()
@@ -253,15 +251,6 @@ fun ProviderStore.setModelServiceTier(providerId: String, model: String, tier: O
     }
 }
 
-/** Update this provider's daily token budget; on a failed write both the in-memory and the on-disk values are kept. */
-fun ProviderStore.setDailyTokenBudget(providerId: String, limit: Long?): Boolean {
-    return synchronized(this) {
-        if (limit != null && !TokenBudgetLimits.valid(limit)) return false
-        val p = provider(providerId) ?: return false
-        return saveProviderSettings(p.copy(dailyTokenBudget = limit))
-    }
-}
-
 internal fun ProviderStore.saveProviderSettings(p: Provider): Boolean {
     val updated = _providers.value.map { if (it.id == p.id) p else it }
     try {
@@ -278,6 +267,7 @@ fun ProviderStore.setModelVision(providerId: String, model: String, sees: Boolea
     return synchronized(this) {
         val p = provider(providerId) ?: return false
         _providers.value = _providers.value.map { if (it.id == p.id) p.copy(visionOverrides = p.visionOverrides + (model to sees)) else it }
+        repairGroupRoles()
         writeConfig()
         return true
     }

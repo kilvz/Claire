@@ -29,12 +29,10 @@ internal class SandboxCapability(
     folderAccess: Boolean = false,
     /** How long sandbox commands may accumulate in this task (settings › the working tier); 30 minutes by default. */
     private val budgetMs: Long = SANDBOX_BUDGET_MS,
-    folderFileImporter: FolderFileImporter? = null,
-    private val folderTools: List<AgentTool> = emptyList(),
 ) : Capability {
     override val id = SANDBOX
 
-    val runner = port?.let { SandboxTools(it, workspace, visionEnabled, onCommand = onCommand, onProgress = onProgress, onPreparing = onPreparing, onScript = onScript, folderAccess = folderAccess, folderFileImporter = folderFileImporter) }
+    val runner = port?.let { SandboxTools(it, workspace, visionEnabled, onCommand = onCommand, onProgress = onProgress, onPreparing = onPreparing, onScript = onScript, folderAccess = folderAccess) }
 
     /** The device supports the sandbox (tools are already provided, and it may still be preparing). */
     fun available(): Boolean = runner?.available() == true
@@ -50,7 +48,7 @@ internal class SandboxCapability(
         is SandboxStatus.Broken -> CapabilityStatus.Unavailable(s.reason)
     }
 
-    override fun tools(): List<AgentTool> = if (runner?.foldersAvailable == true) SandboxGroup.tools + folderTools else SandboxGroup.tools
+    override fun tools(): List<AgentTool> = SandboxGroup.tools
 
     /** This message carries files from the workspace (the attachment line gives a path under /workspace/): expand the sandbox group right away. */
     override fun preload(task: String): Boolean = available() && "${SandboxPaths.WORKSPACE}/" in task

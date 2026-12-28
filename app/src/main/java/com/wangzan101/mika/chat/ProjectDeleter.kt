@@ -61,12 +61,6 @@ class ProjectDeleter(
         try { onDeleted(projectId, deletedIds) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
     }
 
-    /**
-     * The conversations in the project: those whose first turn is stored and whose sidecar file points to this project, plus those with a running or queued task whose first turn is not stored yet.
-     * A new conversation writes its `.project` sidecar file when the first message is sent, but the first turn is only written into the conversation file when the task winds down, so it is not yet in
-     * [ConversationStore.list]; missing it would mean its task is not stopped when the project is deleted, and winding down would write the conversation back.
-     */
     fun memberConversationIds(projectId: String): List<String> =
-        (conversations.list(includeArchived = true).filter { it.projectId == projectId }.map { it.id } +
-            active.value.filter { conversations.projectId(it) == projectId }).distinct()
+        conversations.projectConversationIds(projectId, active.value)
 }

@@ -46,8 +46,8 @@ class ArkSeedanceModel(
     private val pollMs: Long = 5_000,
     private val timeoutMs: Long = 30 * 60_000,
     private val keySupplier: (() -> String?)? = null,
-    /**When the key is rejected by the upstream (429/401/403), an HTTP status code callback is provided; the wiring department determines cooling (429) or exhaustion (401/403) based on the status.*/
-    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    private val keyLedger: KeyLedger? = null,
 ) : VideoModel {
     override val name: String get() = model
     private val root = baseUrl.trimEnd('/')
@@ -111,12 +111,10 @@ class ArkSeedanceModel(
      *Submit: When one key in the key pool is rejected (429/401/403), it will be recorded and replaced with the next one and resent; the network is disconnected and the submission result is uncertain ([VideoModelError.Unconfirmed])
      *It is not a matter of the key, so throw it away as usual, so that the upper layer will not treat it as not submitted and resend it.。
      */
-    private suspend fun submit(request: VideoRequest): Submitted = withKeyRotationOnFailure(::resolveKey, onKeyRejected) { key ->
+    private suspend fun submit(request: VideoRequest): Submitted = withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
         val req = Request.Builder().url("$root/contents/generations/tasks")
-            .withHeaders(headers)
-            .headerOrReject("Authorization", "Bearer ${key.orEmpty()}")
             .post(submitBody(request).toString().toRequestBody(jsonType))
-            .build()
+            .build().withHeaders(headers, key)
         val submitted = try {
             HttpSupport.execute(submitHttp, req)
         } catch (e: ModelError.Network) {
@@ -139,7 +137,7 @@ class ArkSeedanceModel(
         while (true) {
             delay(pollMs)
             val r = try {
-                HttpSupport.execute(http, task(jobId, key).get().build())
+                HttpSupport.execute(http, task(jobId).get().build().withHeaders(headers, key))
             } catch (e: ModelError) {
                 if (e.isTransient() && ++errors <= MAX_POLL_ERRORS) continue
                 throw e
@@ -174,13 +172,11 @@ class ArkSeedanceModel(
     /**Try your best to cancel: don’t wait too long, don’t be interrupted by cancellation, and don’t throw away if you fail.*/
     private suspend fun abandon(jobId: String, key: String) {
         withContext(NonCancellable) {
-            withTimeoutOrNull(CANCEL_TIMEOUT_MS) { runCatching { HttpSupport.execute(http, task(jobId, key).delete().build()) } }
+            withTimeoutOrNull(CANCEL_TIMEOUT_MS) { runCatching { HttpSupport.execute(http, task(jobId).delete().build().withHeaders(headers, key)) } }
         }
     }
 
-    private fun task(jobId: String, key: String): Request.Builder = Request.Builder().url("$root/contents/generations/tasks/$jobId")
-        .withHeaders(headers)
-        .headerOrReject("Authorization", "Bearer $key")
+    private fun task(jobId: String): Request.Builder = Request.Builder().url("$root/contents/generations/tasks/$jobId")
 
     private fun check(request: VideoRequest) {
         if (request.prompt.isBlank()) throw VideoModelError.Unsupported("prompt is empty")
@@ -202,7 +198,7 @@ class ArkSeedanceModel(
         val error = task["error"] as? JsonObject
         val message = (error?.get("message") as? JsonPrimitive)?.contentOrNull
         val code = (error?.get("code") as? JsonPrimitive)?.contentOrNull
-        return listOfNotNull(code, message).joinToString(": ").take(300).ifBlank { "video task failed" }
+        return listOfNotNull(code, message).joinToString(": ").takeWhole(300).ifBlank { "video task failed" }
     }
 
     companion object {

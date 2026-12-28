@@ -29,6 +29,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.wangzan101.mika.R
 import com.wangzan101.mika.calls.instructions.CallInstruction
 import com.wangzan101.mika.calls.instructions.CallInstructionStore
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.ui.components.*
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaShapes
@@ -93,7 +94,7 @@ internal fun CallInstructionsScreen(store: CallInstructionStore, onBack: () -> U
     PageScaffold(stringResource(R.string.call_instructions_title), onBack,
         Modifier.testTag("call-instructions").imePadding()) {
         PageIntro(stringResource(R.string.call_instructions_intro))
-        storageError?.let { NoticeBanner(it, Modifier.padding(bottom = 12.dp)) }
+        storageError?.let { NoticeBanner(it.display(), Modifier.padding(bottom = 12.dp)) }
         MikaButton(stringResource(R.string.call_instructions_add), { open(CallInstruction("", "", "", "")) },
             Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("call-instruction-add"))
         if (storageError == null) feedback?.let {
@@ -176,7 +177,7 @@ private fun RuleCard(rule: CallInstruction, onToggle: (Boolean) -> Unit, onEdit:
         Hairline(start = 0.dp)
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onEdit, Modifier.testTag("call-instruction-edit-${rule.id}")) {
-                Text(stringResource(R.string.call_instructions_edit), style = action, color = c.accent)
+                Text(stringResource(R.string.call_instructions_edit), style = action, color = c.ink)
             }
             TextButton(onDelete, Modifier.testTag("call-instruction-delete-${rule.id}")) {
                 Text(stringResource(R.string.call_instructions_delete), style = action, color = c.bad)
@@ -226,9 +227,9 @@ private fun InstructionEditor(
                 keyboard?.show()
             }
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                MikaTextField(title, { title = it.take(64); onChange() }, Modifier.focusRequester(titleFocus).testTag("call-instruction-title-input"),
+                MikaTextField(title, { title = it.takeWhole(64); onChange() }, Modifier.focusRequester(titleFocus).testTag("call-instruction-title-input"),
                     enabled = !saving, label = { Text(stringResource(R.string.call_instructions_heading)) }, singleLine = true)
-                MikaTextField(situation, { situation = it.take(200); onChange() }, Modifier.testTag("call-instruction-situation-input"),
+                MikaTextField(situation, { situation = it.takeWhole(200); onChange() }, Modifier.testTag("call-instruction-situation-input"),
                     enabled = !saving, label = { Text(stringResource(R.string.call_instructions_situation)) }, maxLines = 3)
                 MikaTextField(response, { response = it; onChange() }, Modifier.testTag("call-instruction-response-input"),
                     enabled = !saving, label = { Text(stringResource(R.string.call_instructions_response)) },

@@ -6,6 +6,7 @@ import com.wangzan101.mika.cap.sandbox.AndroidSandbox
 import com.wangzan101.mika.cap.sandbox.Attachments
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.cap.sandbox.SandboxState
+import com.wangzan101.mika.channel.ChannelImagePolicy
 import com.wangzan101.mika.channel.PreparedInboundImage
 import com.wangzan101.mika.channel.prepareInboundImage
 import com.wangzan101.mika.chat.WorkspaceResolver
@@ -40,19 +41,22 @@ interface TelegramImageFiles {
     suspend fun read(image: Delivery.Image): ByteArray
 }
 
-internal fun androidTelegramImages(context: Context, api: TelegramApi): TelegramImageFiles {
+internal fun androidTelegramImages(context: Context, api: TelegramApi, maxBytes: () -> Long): TelegramImageFiles {
     val dirs = SandboxDirs(context)
     val sandbox = AndroidSandbox(context, SandboxState.get(context))
     return StoredTelegramImages(
         tempDir = File(context.cacheDir, "telegram-images"),
-        download = { token, fileId -> api.downloadFile(token, fileId) },
+        download = { token, fileId -> api.downloadFile(token, fileId, limit(maxBytes())) },
         workspace = { thread -> dirs.workspace(WorkspaceResolver.resolveFor(context, thread)) },
         gate = dirs.gate,
         tree = dirs.tree,
         room = { thread -> sandbox.hasRoom(WorkspaceResolver.resolveFor(context, thread)) },
         openExport = { uri -> context.contentResolver.openInputStream(Uri.parse(uri)) },
+        maxBytes = maxBytes,
     )
 }
+
+private fun limit(settingBytes: Long) = ChannelImagePolicy.byteLimit(settingBytes, TelegramApi.MAX_DOWNLOAD_BYTES)
 
 internal class StoredTelegramImages(
     private val tempDir: File,
@@ -64,6 +68,8 @@ internal class StoredTelegramImages(
     private val openExport: (String) -> InputStream?,
     /**Shrink it to the image budget of read_file (5 MiB) before storing it in the database, and take the first frame of GIF.*/
     private val prepare: (ByteArray, String) -> PreparedInboundImage = ::prepareInboundImage,
+    /** 设置里的单张附件上限,和 Bot API 的下载上限取小([ChannelImagePolicy])。 */
+    private val maxBytes: () -> Long = { TelegramApi.MAX_DOWNLOAD_BYTES },
 ) : TelegramImageFiles {
 
     override suspend fun receive(
@@ -72,7 +78,7 @@ internal class StoredTelegramImages(
         images: List<TelegramImageSource>,
         accept: (List<SavedTelegramImage>) -> Boolean,
     ): Boolean = withContext(Dispatchers.IO) {
-        if (images.isEmpty() || images.size > MAX_IMAGES) throw IOException("Image count limit exceeded")
+        ChannelImagePolicy.checkCount(images.size)
         val downloads = images.filterIsInstance<DownloadTelegramImage>()
         if (downloads.isEmpty()) return@withContext tree.shared {
             val stored = images.filterIsInstance<SavedTelegramImage>()
@@ -88,6 +94,7 @@ internal class StoredTelegramImages(
                 currentCoroutineContext().ensureActive()
                 if (!room(peer.threadId)) throw IOException("Not enough space for images")
                 val bytes = download(botToken, source.fileId)
+                ChannelImagePolicy.checkBytes(bytes, limit(maxBytes()))
                 currentCoroutineContext().ensureActive()
                 val prepared = prepare(bytes, detectImageExt(bytes, source.extensionHint))
                 currentCoroutineContext().ensureActive()
@@ -177,7 +184,6 @@ internal class StoredTelegramImages(
     private class DiscardedBatch : IOException()
 
     companion object {
-        const val MAX_IMAGES = 10
         private val ALLOWED_EXT = setOf("jpg", "jpeg", "png", "gif", "webp")
     }
 }

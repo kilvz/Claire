@@ -35,7 +35,7 @@ data class TableDecl(val columns: Map<String, ColumnDecl>)
 data class ColumnDecl(
     val type: ColType,
     val required: Boolean = false,
-    /**Default value; the time column can be written as "now".*/
+    /** 缺省值；time 列可写 "now"、"today"，date 列可写 "today"（随写入时刻变，见 [Values.defaultDependsOnNow]）。 */
     val default: JsonElement? = null,
     /**Enum column optional value.*/
     val values: List<String> = emptyList(),

@@ -222,8 +222,8 @@ const form = add(body, new HTMLElement('form'));
 const pw = add(form, new HTMLInputElement('input', { type: 'password', value: 'hunter2' }));
 add(form, new HTMLInputElement('input', { type: 'hidden', name: 'csrf', value: 'tok-123' }));
 const query = add(form, new HTMLInputElement('input', { type: 'text', name: 'q', value: 'shoes' }));
-add(form, new HTMLInputElement('input', { type: 'number', name: 'otp', autocomplete: 'one-time-code', value: '482913' }));
-add(form, new HTMLTextAreaElement('textarea', { name: 'code', autocomplete: 'one-time-code' }, 'otp-in-textarea'));
+add(form, new HTMLInputElement('input', { type: 'number', name: 'otp', autocomplete: 'cc-number', value: '482913' }));
+add(form, new HTMLTextAreaElement('textarea', { name: 'code', autocomplete: 'cc-number' }, 'otp-in-textarea'));
 const note = add(form, new HTMLTextAreaElement('textarea', { name: 'note' }, 'leave at door'));
 add(form, new XCard('x-card', {}, 'card'));
 // Hidden field inside a template: not in the document tree, innerHTML still writes it out
@@ -237,20 +237,20 @@ const frameForm = add(frameBody, new frame.HTMLElement('form'));
 add(frameForm, new frame.HTMLInputElement('input', { type: 'password', name: 'password' }))._value = 'typed-in-frame';
 add(frameForm, new frame.HTMLInputElement('input', { type: 'hidden', name: 'csrf', value: 'tok-frame' }));
 add(frameForm, new frame.HTMLInputElement('input', { type: 'text', name: 'q', value: 'frame-q' }));
-add(frameForm, new frame.HTMLTextAreaElement('textarea', { autocomplete: 'one-time-code' }, 'frame-otp'))._cdata = true;
+add(frameForm, new frame.HTMLTextAreaElement('textarea', { autocomplete: 'cc-number' }, 'frame-otp'))._cdata = true;
 add(body, new HTMLIFrameElement('iframe'))._doc = frameDoc;
 // Open shadow root: nodes inside are not in the document tree
 const host = add(body, new HTMLElement('div'));
 host._shadow = new ShadowRoot(host);
 add(host._shadow, new HTMLInputElement('input', { type: 'password', value: 'shadow-default' }));
 add(host._shadow, new HTMLInputElement('input', { type: 'hidden', value: 'shadow-token' }));
-const shadowCode = add(host._shadow, new HTMLTextAreaElement('textarea', { autocomplete: 'one-time-code' }, 'shadow-otp'));
+const shadowCode = add(host._shadow, new HTMLTextAreaElement('textarea', { autocomplete: 'cc-number' }, 'shadow-otp'));
 // SVG also has an element named template: it has no content, and its child nodes are in the document tree
 add(add(add(body, new Element('svg')), new Element('template')), new Element('circle'));
 // Secret textareas in a link and an option (placed there by page scripts): the text of a, option, etc. follows descendants' text; the page has selected the second item
 const link = add(body, new HTMLAnchorElement('a'));
 add(link, new HTMLElement('span', {}, 'Link '));
-add(link, new HTMLTextAreaElement('textarea', { autocomplete: 'one-time-code' }, 'otp-in-link'));
+add(link, new HTMLTextAreaElement('textarea', { autocomplete: 'cc-number' }, 'otp-in-link'));
 const select = add(body, new HTMLSelectElement('select'));
 add(select, new HTMLOptionElement('option', {}, 'One'));
 const option = add(select, new HTMLOptionElement('option'));
@@ -261,16 +261,16 @@ select._selected = 1;
 select._shown = 'One\nCard 4111-in-option';
 const shown = add(body, new HTMLElement('p'));
 add(shown, new HTMLElement('span', {}, 'Code: '));
-add(shown, new HTMLTextAreaElement('textarea', { autocomplete: 'one-time-code' }, 'otp-in-p'));
+add(shown, new HTMLTextAreaElement('textarea', { autocomplete: 'cc-number' }, 'otp-in-p'));
 shown._shown = 'Code: ';
 // When an option has a value attribute, value is the attribute; output's value and defaultValue follow descendants' text
 const select2 = add(body, new HTMLSelectElement('select'));
 const valued = add(select2, new HTMLOptionElement('option', { value: 'v-attr' }));
 add(valued, new HTMLElement('span', {}, 'Pick '));
-add(valued, new HTMLTextAreaElement('textarea', { autocomplete: 'one-time-code' }, 'otp-in-valued'));
+add(valued, new HTMLTextAreaElement('textarea', { autocomplete: 'cc-number' }, 'otp-in-valued'));
 const output = add(body, new HTMLOutputElement('output'));
 add(output, new HTMLElement('span', {}, 'Out '));
-add(output, new HTMLTextAreaElement('textarea', { autocomplete: 'one-time-code' }, 'otp-in-output'));
+add(output, new HTMLTextAreaElement('textarea', { autocomplete: 'cc-number' }, 'otp-in-output'));
 
 // A case's page: what the page itself does before the run (page scripts in the browser), returning how to restore afterwards
 const pageActions = {
@@ -289,7 +289,7 @@ const pageActions = {
   // The box only becomes secret later: add autocomplete, change it to a password box, write text into the node the model holds, then replace the text and remove the value attribute (the node detaches)
   lateSecret: () => {
     const n = note._textNode(), a = query._attrNode('value'), text = note._text, value = query._attrs.value;
-    note._attrs.autocomplete = 'one-time-code'; n._data = 'late-otp'; note._text = 'later'; note._textNode();
+    note._attrs.autocomplete = 'cc-number'; n._data = 'late-otp'; note._text = 'later'; note._textNode();
     query._attrs.type = 'password'; query._attrs.value = 'late-pw';
     a._kept = query._attrs.value; a._owner = null; delete query._attrs.value; delete query._attrNodes.value;
     return () => { delete note._attrs.autocomplete; note._text = text; note._textNode(); query._attrs.type = 'text'; query._attrs.value = value; };

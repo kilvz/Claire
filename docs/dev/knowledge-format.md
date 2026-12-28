@@ -132,14 +132,10 @@ Knowledge (apps and websites) and skills each have a pair of "search / read" too
 | `knowledge_read` | Read an App or website knowledge, or its attachment | `name` (can be written as `app:<id>`, `site:<domain name>`); optional `file_path` (attachment in `references/`) |
 | `skill_search` | Skills, built-in and user's personal skills are checked together, up to 10 items | `query` |
 | `skill_read` | Read the full text of a skill, or its attachment | `name` (can be written as `skill:<id>`, personal skill `personal:<id>`); optional `file_path` |
-| `skill_import` | Import skills from elsewhere from the link given by the user and put them in "to be confirmed" | `source` (link in the user's original message or `owner/repo`); optional `skills` |
+| `skill_import` | 从用户给的链接导入别处的技能,直接放进「我的技能」试用 | `source`(用户原话里的链接或 `owner/repo`);可选 `skills` |
 
 - When entering an App or website, its knowledge text has been automatically given to the model. `knowledge_read` is mainly used to read attachments or read Apps/websites that have not yet been entered.
 - `knowledge_read`, `skill_read` results will list runnable scripts and their `scriptSource`; use `run_bundled_script` (`source`, `script`, `args`) to run in a sandbox, see `docs/dev/skill-scripts.md`.
 - The site command of the website is run by name using `web_run_site_command`, which is read-only like `web_evaluate_js`.
 - The tool name appearing in the knowledge, skills, and prompt words must be the currently registered tool and will be checked by the test.
 
-- When Claire enters an app or website, the body of its knowledge has already been given to the model; `knowledge_read` is mainly for reading attachments, or for apps and websites it hasn't entered yet.
-- The results of `knowledge_read` and `skill_read` list runnable scripts and their `scriptSource`; run them in the sandbox with `run_bundled_script` (`source`, `script`, `args`), see `docs/dev/skill-scripts.md`.
-- A website's site commands run by name with `web_run_site_command`, read-only like `web_evaluate_js`.
-- Tool names that appear in knowledge, skills and prompts must be currently registered tools; a test checks this.

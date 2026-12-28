@@ -19,9 +19,9 @@ internal class McpHandshakeInfo(
 )
 
 /**
- * initialize → notifications/initialized → tools/list → resources/list, prompts/list.
- * Shared only by transports that use a long-lived JSON-RPC connection (legacy SSE, stdio); resources/prompts are
- * optional capabilities, and if the server claims support but errors out they degrade to empty.
+ * initialize → notifications/initialized → tools/list → resources/list、prompts/list。
+ * 三种传输(Streamable HTTP、旧版 SSE、stdio)共用,各自只提供「发一个请求、等它的回复」和「发一条通知」;
+ * resources/prompts 是可选能力,自称支持却报错时降级为空。
  */
 internal suspend fun mcpHandshake(
     requestedProtocol: String,

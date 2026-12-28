@@ -3,6 +3,7 @@ package com.wangzan101.mika.core.tool
 import com.wangzan101.mika.core.learn.knowledge.Link
 import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.core.learn.knowledge.KnowledgeEntry
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.screen.observation.CORE_SOURCE
 import com.wangzan101.mika.core.screen.observation.ObsKind
 import com.wangzan101.mika.core.screen.observation.Observation
@@ -164,6 +165,14 @@ class ToolDispatcher internal constructor(
 
     fun definitions(): List<ToolSpec> = registry.definitions()
 
+    /** 只有显式标为可并行、又不使用当前屏幕和审批流程的读工具才可同批执行。 */
+    internal fun parallelSafe(name: String, args: JsonObject = JsonObject(emptyMap())): Boolean {
+        val tool = registry[name] ?: return false
+        return tool.concurrency == Concurrency.ParallelSafe && tool.risk == Risk.Read && !tool.composite &&
+            (tool.offScreen || tool.readOnly(args)) && tool.approvalRisk(args) == null && surfaces.surfaceOf(tool) == null &&
+            !tool.routable && !tool.showsScreenAfter && !tool.reportsEffect
+    }
+
     /** Whether it changes the screen or page state (and must pass the lock-screen/pause gates): derived from the risk the tool declares. */
     fun writesScreen(name: String): Boolean = registry.declared(name)?.writesScreen == true
 
@@ -190,6 +199,9 @@ class ToolDispatcher internal constructor(
 
     /** A tool that does not touch the screen itself, whose actions come back one by one through the execution entry (a page script). */
     fun composite(name: String): Boolean = registry.declared(name)?.composite == true
+
+    /** 见 [AgentTool.boundedInside]。 */
+    fun boundedInside(name: String): Boolean = registry.declared(name)?.boundedInside == true
 
     /** What the irreversible-action check looks at as this tool's target; only tools declared as External have it. */
     fun gateTarget(name: String): GateTarget? = registry.declared(name)?.takeIf { it.risk == Risk.External }?.gateTarget
@@ -259,6 +271,10 @@ class ToolDispatcher internal constructor(
     private suspend fun dispatchAutomatic(call: Part.ToolCall, step: Int?, sub: SubActions?): ToolExecution {
         surfaces.skip()
         val tool = registry[call.name] ?: return unknown(call.name, parseArgs(call.argsJson))
+        return withGroup(tool) { dispatchTool(tool, call, step, sub) }
+    }
+
+    private suspend inline fun withGroup(tool: AgentTool, execute: suspend () -> ToolExecution): ToolExecution {
         // A tool from a folded group (an entry, or one the model called from memory without being shown it) executes as usual; its group is expanded by this, a line in the result says so, and the whole group is visible from the next call on
         val group = groupOf(tool)
         if (group != null && group != ToolGroups.SCREENS && tool.entry != Entry.Alone) usedGroups += group
@@ -267,7 +283,7 @@ class ToolDispatcher internal constructor(
             group == ToolGroups.SCREENS -> surfaces.current.takeIf { it in screenGroups }
             else -> group
         }?.takeIf(::expand)
-        val result = dispatchTool(tool, call, step, sub)
+        val result = execute()
         val nextGroups = result.followUpTools.mapNotNull { verb ->
             ctx.tools.nameOf(verb)?.let { registry[it] }?.let(::groupOf)
         }.distinct().filter(::expand)
@@ -279,6 +295,18 @@ class ToolDispatcher internal constructor(
     }
 
     private suspend fun dispatchTool(tool: AgentTool, call: Part.ToolCall, step: Int?, sub: SubActions?): ToolExecution {
+        return validated(tool, call) { args ->
+            aim(call.name, args.o)
+            var ok = false
+            try {
+                run(tool, args, call, step, sub).also { ok = it.content["ok"] == JsonPrimitive(true) }
+            } finally {
+                release(ok)
+            }
+        }
+    }
+
+    private suspend inline fun validated(tool: AgentTool, call: Part.ToolCall, execute: suspend (Args) -> ToolExecution): ToolExecution {
         val args = try {
             val el = if (call.argsJson.isBlank()) JsonObject(emptyMap()) else Json.parseToJsonElement(call.argsJson)
             Args(tool.def(ctx), el as? JsonObject ?: throw ArgError("arguments", "must be a JSON object"))
@@ -289,13 +317,46 @@ class ToolDispatcher internal constructor(
         }
         shots.idAsSnapshot(args.o)?.let { return it }
         misaimed(call.name, args.o)?.let { return it }
-        aim(call.name, args.o)
-        var ok = false
-        try {
-            return run(tool, args, call, step, sub).also { ok = it.content["ok"] == JsonPrimitive(true) }
-        } finally {
-            release(ok)
+        return execute(args)
+    }
+
+    /** 只并发执行读取本身。工具组和证据账本由调用方按模型顺序逐一收尾。 */
+    internal inner class ParallelRead internal constructor(private val call: Part.ToolCall) {
+        private val local = ctx.forRead(call.id)
+        private var args: Args? = null
+        private var tool: AgentTool? = null
+
+        suspend fun execute(): ToolExecution = try {
+            withScreenControl(call.name, successful = { it: ToolExecution -> it.content["ok"] != JsonPrimitive(false) }) {
+                val current = registry[call.name] ?: return@withScreenControl unknown(call.name, parseArgs(call.argsJson))
+                tool = current
+                validated(current, call) { a ->
+                    args = a
+                    invokeTool(current, a, local)
+                }
+            }
+        } catch (e: com.wangzan101.mika.core.run.ManualControl.Interrupted) {
+            fail(com.wangzan101.mika.core.run.ManualControl.CHANGED, e.message.orEmpty(), recoverable = true)
         }
+
+        suspend fun finish(result: ToolExecution): ToolExecution {
+            val current = tool ?: return result
+            return withGroup(current) {
+                val a = args ?: return@withGroup result
+                executed++
+                local.memorySearchCandidates()?.let(ctx::noteMemorySearch)
+                finishTool(current, a, result, local.pacedWaitMs, local.idleScrolls, local.mcpConnector)
+            }
+        }
+    }
+
+    @Suppress("UNUSED_PARAMETER")
+    internal fun prepareRead(call: Part.ToolCall, pass: ActionPass, step: Int): ParallelRead {
+        require(parallelSafe(call.name, parseArgs(call.argsJson)))
+        surfaces.skip()
+        ctx.currentStep = step
+        evidenceLog.step = step
+        return ParallelRead(call)
     }
 
     private suspend fun run(tool: AgentTool, args: Args, call: Part.ToolCall, step: Int?, sub: SubActions?): ToolExecution {
@@ -317,16 +378,7 @@ class ToolDispatcher internal constructor(
             ctx.mcpConnector = null
             ctx.reportsEffect = reportsEffect
             try {
-                if (!tool.yieldsToSteer) tool.execute(args, ctx)
-                else waitOrSteer { tool.execute(args, ctx) } ?: failCode(SKIPPED_FOR_NEW_MESSAGE)
-            } catch (e: com.wangzan101.mika.core.device.access.AppAccessDenied) {
-                throw e
-            } catch (e: ArgError) {
-                invalid(e)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                fail("operation_failed", Feedback.format("operation_failed", "tool" to tool.name, "error" to (e.message ?: e::class.simpleName)))
+                invokeTool(tool, args, ctx)
             } finally {
                 ctx.reportsEffect = false
                 mcpConnector = ctx.mcpConnector
@@ -337,6 +389,23 @@ class ToolDispatcher internal constructor(
         ctx.pacedWaitMs = outerWait + waited
         val idled = ctx.idleScrolls
         ctx.idleScrolls = outerIdle + idled
+        return finishTool(tool, args, result, waited, idled, mcpConnector)
+    }
+
+    private suspend fun invokeTool(tool: AgentTool, args: Args, ctx: ToolContext): ToolExecution = try {
+        if (!tool.yieldsToSteer) tool.execute(args, ctx)
+        else waitOrSteer { tool.execute(args, ctx) } ?: failCode(SKIPPED_FOR_NEW_MESSAGE)
+    } catch (e: com.wangzan101.mika.core.device.access.AppAccessDenied) {
+        throw e
+    } catch (e: ArgError) {
+        invalid(e)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        fail("operation_failed", Feedback.format("operation_failed", "tool" to tool.name, "error" to (e.message ?: e::class.simpleName)))
+    }
+
+    private fun finishTool(tool: AgentTool, args: Args, result: ToolExecution, waited: Long, idled: Int, mcpConnector: String?): ToolExecution {
         val ok = result.content["ok"] == JsonPrimitive(true)
         if (tool.logged) evidenceLog.logAction(stepLabel(), tool.name, tool.logTarget(args.o, result, ctx), tool.logTyped(args.o, result), result, tool.wideTarget)
         // What was read (given by the capability in the result, plus what the tool adds from the result) is recorded into the ledger, and the result is replaced with those ledger entries
@@ -392,7 +461,7 @@ class ToolDispatcher internal constructor(
     fun approvalRisk(name: String, args: JsonObject = JsonObject(emptyMap())): com.wangzan101.mika.core.action.Risk? =
         registry.declared(name)?.approvalRisk(args)
 
-    /** The user's answer obtained by ask_user; the verifier compares it against the facts the user supplied. */
+    /** ask_user 拿到的用户回答:记成用户给的事实。 */
     /** A screen sent by the user (the text on it) is evidence too: on-screen content mentioned in an answer comes from here. */
     fun noteUserScreen(screen: com.wangzan101.mika.core.screen.user.UserScreen) {
         if (screen.blocked || screen.lines.isEmpty()) return
@@ -405,17 +474,17 @@ class ToolDispatcher internal constructor(
     fun taskEnded() = capabilities.forEach { it.onTaskEnd(ctx) }
 
     fun noteUserAnswer(prompt: String, answer: String) {
-        evidenceLog.observe(Observation(ObsKind.UserSaid, "Asked the user \"${prompt.take(200)}\"; the user answered: $answer", source = CORE_SOURCE))
+        evidenceLog.observe(Observation(ObsKind.UserSaid, "问用户「${prompt.takeWhole(200)}」,用户答:$answer", source = CORE_SOURCE))
         capabilities.forEach { it.onUserAnswered(ctx) }
     }
 
     /**
-     * Evidence for the verifier: a fresh look through the most recently used capability ([Capability.freshLook], without affecting what the model holds), plus this task's evidence ledger and action log.
-     * With [withImage] a frame is included too; screens protected against capture are not captured. With [fresh] false no fresh look is taken (when only a literal check against the ledger is needed).
+     * 本次任务此刻的证据:最近在用的那个能力再看一眼([Capability.freshLook],不影响模型手里的东西),加上本次任务的证据账本和动作清单。
+     * [withImage] 时连同一帧画面;防截屏页面不截。[fresh] 为 false 时不再看(只要账本时)。
      */
     suspend fun evidence(withImage: Boolean = false, fresh: Boolean = true): Evidence {
         val e = evidenceLog
-        // Even without a view of the current state, hand over what was read before and let the verifier judge
+        // 看不到此刻的样子也照样交出之前读到的
         val look = if (fresh) capabilities.firstOrNull { it.id == surface }?.freshLook(ctx, withImage) else null
         return Evidence(look?.observations.orEmpty(), look?.image, e.ledger.copy(), e.actionLog.toList(), look?.protected == true, ctx.appOpened,
             e.takeovers.toList(), userFacts = e.userFacts.toList())
@@ -430,7 +499,7 @@ class ToolDispatcher internal constructor(
     fun portRecord(tool: String, args: JsonObject): JsonObject = surfaces.portRecord(registry.declared(tool), args)
 
     /** Wait for the place currently in use to settle, at most [timeoutMs]; returns normally even when the state cannot be read. */
-    suspend fun settle(timeoutMs: Long) = surfaces.settle(timeoutMs)
+    suspend fun settle(timeoutMs: Long, stableRevision: Long? = null) = surfaces.settle(timeoutMs, stableRevision)
 
     /** The text visible right now at the place in use (one entry per element, registering no ids and not changing what the model holds); empty when it cannot be read. */
     suspend fun visibleText(): List<String> = surfaces.visibleText()
@@ -459,7 +528,7 @@ class ToolDispatcher internal constructor(
         capabilities.firstOrNull { it.id == surface }?.afterWrite(ctx, verb(tool), result)
     }
 
-    /** The takeover's outcome is known only after it is handed back, so the loop adds it to the action log (this is how the verifier knows whether the takeover really happened). */
+    /** 接管的结局交回后才知道,由循环补记进动作清单(据此知道接管有没有真的发生)。 */
     fun noteTakeover(reason: String, back: HandBack) {
         val effect = when (back.outcome) {
             HandBackOutcome.complete -> if (back.userFinished) "the user said they finished it themselves (unverified)" else "the user took it back (unverified)"
@@ -471,11 +540,17 @@ class ToolDispatcher internal constructor(
         if (back.outcome == HandBackOutcome.complete) capabilities.forEach { it.onUserAnswered(ctx) }
     }
 
+    /** 当前运行无法交给用户接管(无人值守、子任务或通道送达失败):不标记用户接手过,但记进证据以免误信那一步已办成。 */
+    fun noteTakeoverUnavailable(reason: String) {
+        val tool = ctx.tools.nameOf(Verb.HandToUser) ?: "hand_to_user"
+        evidenceLog.noteTakeover("${stepLabel()} $tool($reason) 无法接管,无人处理", handedOver = false)
+    }
+
     /** "Step N" in the action log matches the loop's round (several steps in a batch belong to the same round); replay has no rounds. */
     private fun stepLabel() = if (ctx.currentStep > 0) "Step ${ctx.currentStep}" else "Replay"
 
     /** An image sent to the main model, encoded uniformly via [ModelImage]; [screenshotId] is the recall id of the screen image. */
-    fun modelImage(img: ByteArray, screenshotId: Int?): Part.Image = ModelImage.part(img, imageOps, screenshotId)
+    fun modelImage(img: ByteArray, screenshotId: Int?): Part = ModelImage.part(img, imageOps, screenshotId)
 
     /**
      * When the main model can see images, the current frame of the place in use and its id (recallable); not given for protected pages or payment pages, and null when nothing is open yet or it cannot be obtained.

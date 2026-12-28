@@ -18,13 +18,6 @@ sealed interface BuiltinShellStatus {
 
     data object Running : BuiltinShellStatus
 
-    /**
-     * The user manually paused Claire: the helper has stopped, and the watchdog will not start it again.
-     * Pairing is not removed (the key and port cache are still there); on resume, reconnect through the existing paired connection without pairing again.
-     * [BuiltinShellControl.paired] is still true, so this is not [NotPaired].
-     */
-    data object Paused : BuiltinShellStatus
-
     /** Something failed: [reason] says which kind, and [fix] says which one-tap repair path to take. */
     data class Failed(val reason: BuiltinShellFailure, val fix: BuiltinShellFix = reason.defaultFix) : BuiltinShellStatus
 }
@@ -112,7 +105,7 @@ enum class HelperRestart {
 sealed interface PairingDiscovery {
     data object Idle : PairingDiscovery
     data object Searching : PairingDiscovery
-    data class Found(val port: Int) : PairingDiscovery
+    data class Found(val port: Int, internal val otherPorts: List<Int> = emptyList()) : PairingDiscovery
 }
 
 /**
@@ -136,14 +129,8 @@ interface BuiltinShellControl {
     /** The user enabled "start with root" and it is usable right now: the watchdog starts the helper via su first (while the status is connecting, the UI says it is starting with root). */
     val rootStart: Boolean get() = false
 
-    /** Prefer starting the helper via Shizuku right now (not in wireless-debugging-only mode and Shizuku is ready). */
+    /** 此刻优先走 Shizuku 起助手(Shizuku 已就绪)。 */
     val shizukuStart: Boolean get() = false
-
-    /** Currently selected launch transport. */
-    val transport: ShellTransport get() = ShellTransport.Auto
-
-    /** Switches the launch transport. */
-    fun selectTransport(transport: ShellTransport) {}
 
     /** Starts looking for the pairing port (the user is on their way to open the pairing window). Calling it repeatedly is harmless: if a search is running, the timer restarts from now. */
     fun startDiscovery()
@@ -157,15 +144,6 @@ interface BuiltinShellControl {
 
     /** Deletes the pairing key, stops the helper and revokes the helper's authorization for Claire; the status is then [BuiltinShellStatus.NotPaired]. */
     suspend fun unpair()
-
-    /** Whether the user paused Claire (reads the persisted pause flag, keeps no copy): while paused the watchdog does not restart the helper, and [status] is [BuiltinShellStatus.Paused]. */
-    val paused: Boolean get() = false
-
-    /**
-     * The pause flag just changed; re-project the state from it: on pause, stop the helper and cancel retries and pairing discovery; on resume, reconnect through the existing pairing.
-     * Pairing is not removed; the key and port cache are kept. Calling this repeatedly is harmless.
-     */
-    fun pauseChanged() {}
 }
 
 /** Pairing code: 6 digits. The user may include spaces, dashes or full-width digits, which are all normalized away; returns null when it is not 6 digits. */

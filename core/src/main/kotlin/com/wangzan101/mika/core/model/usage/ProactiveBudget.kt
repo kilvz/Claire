@@ -3,11 +3,9 @@ package com.wangzan101.mika.core.model.usage
 import com.wangzan101.mika.core.model.ModelError
 
 /**
- * The daily token budget for proactive capabilities (cheap calls Claire makes on her own in the background, such as
- * notification triage): summed across providers, per local calendar day, and independent of each provider's daily budget —
- * proactive usage does not count toward a provider's, and a provider's does not block proactive capabilities.
- * There is no "unlimited": unset or invalid values use [DEFAULT_DAILY_LIMIT]. When it is used up, callers should stop quietly
- * without disturbing the user.
+ * 主动能力(后台自己发的便宜调用,如给通知分拣)的每日 Token 预算:各服务商合计,按本地日历日算,
+ * 和服务商的每日预算互不相干——主动能力的用量不算进服务商的,服务商的也不挡主动能力。
+ * 上限由 Mika 内部定([DEFAULT_DAILY_LIMIT]),不给用户调。用完后调用方应安静停下,不打扰用户。
  *
  * There is also a request-count limit ([callLimit], tied to the token limit): some providers report no usage and failed
  * requests have no usage either, so the token count stays 0 and a token-only limit would be no limit at all; background calls
@@ -59,9 +57,6 @@ object ProactiveBudget {
         !allowed(callsToday, triageShare(callLimit(tokenLimit))) -> Limit.Calls
         else -> null
     }
-
-    /** The value stored in settings; anything outside the [TokenBudgetLimits] range (including unset) falls back to the default. */
-    fun limitOf(stored: Long?): Long = stored?.takeIf(TokenBudgetLimits::valid) ?: DEFAULT_DAILY_LIMIT
 
     /** Whether one more request may be sent given [usedToday]; it stops at the limit, by the same measure as the provider's daily budget. */
     fun allowed(usedToday: Long, limit: Long): Boolean = usedToday < limit

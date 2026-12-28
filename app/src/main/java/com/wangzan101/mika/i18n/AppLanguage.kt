@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * Language of the app UI: follow the system, or pick one of the options below. In resources English is the default (`values/`), Simplified Chinese is in `values-zh/`, Traditional Chinese is in `values-b+zh+Hant/`,
- * Arabic is in `values-ar/`, and every other language is in `values-<language>/` (Indonesian keeps Android's legacy code `values-in/`). Android selects resources by language and script,
+ * 维吾尔语按文字分两份:阿拉伯字母在 `values-ug/`、拉丁字母(ULY)在 `values-b+ug+Latn/`,阿拉伯语在 `values-ar/`,其他语言各在 `values-<语言>/`(印尼语沿用安卓的旧代码 `values-in/`)。安卓按语言和文字体系挑资源,
  * so with "follow system" the system language is shown when it has a translation and English is shown otherwise; if a particular string is missing in a language, that string also falls back to English.
  *
  * From Android 13 on this is managed by the system "app language" (LocaleManager): the system remembers the choice, applies it to the whole process and recreates the UI,
@@ -24,6 +24,8 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
     System(null, null),
     SimplifiedChinese("zh-Hans", "zh-CN"),
     TraditionalChinese("zh-Hant", "zh-TW"),
+    Uyghur("ug", "ug-CN"),
+    UyghurLatin("ug-Latn", "ug-CN"),
     Arabic("ar", "ar-MA"),
     Persian("fa", "fa-IR"),
     English("en", "en-US"),
@@ -42,16 +44,6 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
     companion object {
         private const val PREFS = "app_language"
         private const val KEY_TAG = "tag"
-        private const val KEY_PROMPTED = "language_prompted"
-
-        /** Whether the first-run/after-update language selection prompt has already been shown to the user. */
-        fun hasPrompted(context: Context): Boolean =
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PROMPTED, false)
-
-        /** Marks the prompt as shown or the language as set, so it is not offered proactively again. */
-        fun markPrompted(context: Context) {
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PROMPTED, true).apply()
-        }
 
         /** Language selected on Android 12 and earlier; null means follow the system. Read once per process and updated when changed. */
         @Volatile
@@ -84,11 +76,21 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             return fromTag(Locale.getDefault().toLanguageTag())
         }
 
+        /**
+         * 电话、语音简报等「说话」场景用的语言标签:选定语言时给选定语言的标签;
+         * 跟随系统时直接给系统当前语言(而不是像 [resolved] 那样映射到有界面的那 15 种),
+         * 这样希伯来语等界面没有译文、但模型能说的语言也照说,不再落回英语。
+         */
+        fun spokenTag(language: AppLanguage, system: Locale = Locale.getDefault()): String =
+            if (language != System) language.tag ?: English.tag!!
+            else system.toLanguageTag().takeIf { it.isNotBlank() } ?: English.tag!!
+
         /** Which entry a language tag maps to: see [fromTag]; when the tag does not specify a script, it is filled in with ICU's likely script. */
         fun fromTag(tag: String?): AppLanguage = fromTag(tag) { ULocale.addLikelySubtags(ULocale.forLanguageTag(it)).script }
 
         /**
          * Chinese is split by script: Hant, whether written explicitly or supplied by [likelyScript], means Traditional Chinese, and any other Chinese is Simplified Chinese;
+         * 维吾尔语按文字体系分:写了 Latn 是拉丁维文,别的是阿拉伯维文;
          * other languages are matched to one entry by language code (region is ignored), and a language with no match falls back to English. A zh-Hans tag saved by the old "Chinese" option still maps to Simplified Chinese.
          */
         internal fun fromTag(tag: String?, likelyScript: (String) -> String): AppLanguage {
@@ -96,6 +98,8 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             val l = Locale.forLanguageTag(tag)
             val code = modernCode(l.language)
             if (code == "zh") return if (l.script.ifEmpty { likelyScript(tag) } == "Hant") TraditionalChinese else SimplifiedChinese
+            // 维吾尔语只有明写 Latn 才是拉丁字母,别的都是阿拉伯字母
+            if (code == "ug") return if (l.script == "Latn") UyghurLatin else Uyghur
             return entries.firstOrNull { it.tag != null && it.language == code } ?: English
         }
 
@@ -109,7 +113,6 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
 
         /** Changes the language and recreates the UI. From Android 13 on this is handed to the system (which recreates it itself); before that the choice is stored locally and the UI hosting [context] is recreated. */
         fun set(context: Context, language: AppLanguage) {
-            markPrompted(context)
             if (systemManaged) {
                 context.getSystemService(LocaleManager::class.java).applicationLocales =
                     language.tag?.let(LocaleList::forLanguageTags) ?: LocaleList.getEmptyLocaleList()

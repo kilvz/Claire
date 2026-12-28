@@ -190,16 +190,17 @@ class ToolGroupsTest {
     }
 
     @Test fun childAndScheduledRunsUseTheSameLayers() = runTest {
-        // A child task has only web and the (read-only) sandbox: web likewise gets entries only and expands on use; the read-only sandbox has no entry (running commands is not offered), so that group starts expanded
+        // 并排派的子任务有网页和沙箱(没有手机屏):和主任务一样只给入口,用到才展开
         val child = toolDispatcher(FakeScreen(), web = FakeWebPort(), sandbox = FakeSandbox(), workspace = { "w" },
-            runSpec = RunSpec(RunId("c"), "查", "t", provenance = RunProvenance(RunOrigin.Child, Attendance.Unattended)))
+            runSpec = RunSpec(RunId("c"), "查", "t", provenance = RunProvenance(RunOrigin.Child, Attendance.Unattended),
+                capabilities = setOf("web", "sandbox"), parallelChild = true))
         val start = names(child.offeredNow())
         assertEquals(listOf("web_navigate", "web_read_page"), start.filter { it.startsWith("web_") || it.startsWith("phone_") })
-        assertTrue("read_file" in start && "search_files" in start && "run_command" !in start)
-        assertEquals(setOf("sandbox"), child.expanded)
+        assertTrue("run_command" in start)
+        assertTrue(child.expanded.isEmpty())
         child.execute(call("web_navigate", """{"url":"https://example.com"}"""))
-        assertEquals(setOf("sandbox", "web"), child.expanded)
-        assertTrue("web_observe" in names(child.offeredNow()))
+        assertEquals(setOf("web"), child.expanded)
+        assertTrue("web_observe" in names(child.offeredNow()) && "web_tap" in names(child.offeredNow()))
         // A trigger-scheduled task (nobody present): hand_to_user is not offered, the rest is layered the same way
         val scheduled = toolDispatcher(FakeScreen(), web = FakeWebPort(), runSpec = RunSpec(RunId("s"), "查", "t",
             provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended)))

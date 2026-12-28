@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.remote
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.serialization.Serializable
@@ -58,7 +59,7 @@ class RemoteTaskLog(private val file: File, private val max: Int = MAX, private 
 
         fun summary(goal: String): String {
             val clean = Redactor.text(goal).replace(Regex("\\s+"), " ").trim()
-            return if (clean.length <= SUMMARY_CHARS) clean else clean.take(SUMMARY_CHARS) + "…"
+            return if (clean.length <= SUMMARY_CHARS) clean else clean.takeWhole(SUMMARY_CHARS) + "…"
         }
 
         /**Identify the route via the request: there is no real peer address (0.0.0.0) via the gateway, the USB ownership is the loopback token, and the rest are LAN/private networks.*/

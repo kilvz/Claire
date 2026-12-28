@@ -31,7 +31,6 @@ import com.wangzan101.mika.web.WebTakeoverActivity
 /**
  * Web takeover UI: full screen on the main display, with a "Claire is waiting for you: <reason>" bar and buttons at the top, and the **same** WebView below (moved over from the background host).
  * Task takeover: "Hand back", "I finished it myself", "Cancel task"; the system back key = leave it for now (the task is still waiting for takeover and the notification remains).
- * Settings-page login: only "Done", and the back key closes it directly.
  * When the takeover ends ([WebHandover.end]) the UI closes itself and the view goes back to the background host.
  */
 open class WebTakeoverPage : Activity() {
@@ -92,7 +91,7 @@ open class WebTakeoverPage : Activity() {
             setBackgroundColor(Color.rgb(242, 242, 247))
         }
         bar.addView(TextView(this).apply {
-            text = if (s.loginMode) tr(R.string.web_takeover_login) else tr(R.string.web_takeover_waiting, reasonLabel(s.reason))
+            text = tr(R.string.web_takeover_waiting, reasonLabel(s.reason))
             textSize = 15f
             setTextColor(Color.BLACK)
         })
@@ -112,13 +111,9 @@ open class WebTakeoverPage : Activity() {
             isAllCaps = false
             setOnClickListener { act(action) }
         })
-        if (s.loginMode) {
-            add(tr(R.string.done), WebHandover.Action.Done)
-        } else {
-            add(tr(R.string.action_hand_back), WebHandover.Action.HandBack)
-            add(tr(R.string.action_finished_myself), WebHandover.Action.FinishedMyself)
-            add(tr(R.string.action_cancel_task), WebHandover.Action.Cancel)
-        }
+        add(tr(R.string.action_hand_back), WebHandover.Action.HandBack)
+        add(tr(R.string.action_finished_myself), WebHandover.Action.FinishedMyself)
+        add(tr(R.string.action_cancel_task), WebHandover.Action.Cancel)
         bar.addView(buttons)
         return bar
     }
@@ -145,15 +140,12 @@ open class WebTakeoverPage : Activity() {
         return super.dispatchKeyEvent(event)
     }
 
-    /** System back key: task takeover = leave it for now; settings-page login = close. */
-    private fun back() {
-        val s = session
-        if (s == null) {
-            finish()
-            return
-        }
+    /** 系统返回键 = 先放着。 */
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        val s = session ?: return super.onBackPressed()
         record()
-        if (s.loginMode) s.onAction(WebHandover.Action.Cancel) else s.onAction(WebHandover.Action.PutAside)
+        s.onAction(WebHandover.Action.PutAside)
     }
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
@@ -179,10 +171,10 @@ open class WebTakeoverPage : Activity() {
         scope.cancel()
         // The view must not be destroyed along with this UI: detach it first, and WebHandover puts it back into the background host
         if (::container.isInitialized) container.removeAllViews()
-        // The UI was swiped away while the takeover has not ended: task takeover is treated as "leave it for now", settings-page login ends outright
+        // 界面被划掉、而接管还没结束:按「先放着」处理
         session?.let { s ->
             if (WebHandover.session.value === s && isFinishing && !isChangingConfigurations) {
-                if (s.loginMode) WebHandover.end() else s.onAction(WebHandover.Action.PutAside)
+                s.onAction(WebHandover.Action.PutAside)
             }
         }
         super.onDestroy()
@@ -196,7 +188,7 @@ open class WebTakeoverPage : Activity() {
         fun intent(context: Context): Intent =
             Intent(context, WebTakeoverActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
-        private fun reasonLabel(reason: String?) = when (reason) {
+        private fun reasonLabel(reason: String) = when (reason) {
             "login" -> tr(R.string.takeover_reason_login)
             "captcha" -> tr(R.string.takeover_reason_captcha)
             "access_blocked" -> tr(R.string.web_reason_security)

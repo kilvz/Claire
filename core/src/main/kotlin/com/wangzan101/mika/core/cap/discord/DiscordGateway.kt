@@ -34,7 +34,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Discord Gateway v10 WebSocket session with Heartbeat, Identify, Resume, and DM MESSAGE_CREATE dispatch.
+ * Discord Gateway v10 WebSocket session with Heartbeat, Identify, Resume, and MESSAGE_CREATE dispatch
+ * (DMs always; server channels only when [runSession] is called with `includeGuilds`).
  */
 class DiscordGateway(
     /**The caller provides: NetProxy proxy settings, readTimeout set to 0, with ping (long connection).*/
@@ -57,6 +58,7 @@ class DiscordGateway(
         gatewayUrl: String,
         rawToken: String,
         resume: ResumeState = ResumeState(),
+        includeGuilds: Boolean = false,
         onEvent: suspend (Event) -> Unit,
     ): ResumeState = withContext(Dispatchers.IO) {
         val token = DiscordApi.sanitizeToken(rawToken)
@@ -75,8 +77,11 @@ class DiscordGateway(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                runCatching { json.decodeFromString(GatewayFrame.serializer(), text) }
-                    .onSuccess { frames.trySend(it) }
+                runCatching { json.decodeFromString(GatewayFrame.serializer(), text) }.onSuccess {
+                    // 心跳回执一到就记下,不排进下面的串行队列:消息回调在等补收或下载图片时,排在后面的回执要等它处理完,
+                    // 等过一个心跳周期就会被当成漏收而断开重连
+                    if (it.op == OP_HEARTBEAT_ACK) ackPending.set(false) else frames.trySend(it)
+                }
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -129,11 +134,9 @@ class DiscordGateway(
                         if (!sessionId.isNullOrBlank() && seq.get() != null) {
                             ws.send(buildResumePayload(token, sessionId!!, seq.get()!!))
                         } else {
-                            ws.send(buildIdentifyPayload(token))
+                            ws.send(buildIdentifyPayload(token, includeGuilds))
                         }
                     }
-
-                    OP_HEARTBEAT_ACK -> ackPending.set(false)
 
                     OP_HEARTBEAT -> {
                         val beat = buildJsonObject {
@@ -158,7 +161,7 @@ class DiscordGateway(
                         }
                         delay(1_500L)
                         if (!resumable) {
-                            ws.send(buildIdentifyPayload(token))
+                            ws.send(buildIdentifyPayload(token, includeGuilds))
                         } else {
                             ws.close(4000, "Invalid resumable session")
                             break
@@ -181,7 +184,8 @@ class DiscordGateway(
                             "MESSAGE_CREATE" -> {
                                 val d = frame.d ?: continue
                                 val msg = runCatching { json.decodeFromJsonElement(DiscordMessage.serializer(), d) }.getOrNull() ?: continue
-                                if (!msg.author.bot && msg.guildId == null) {
+                                // 没订服务器消息时只交私信;订了(群聊开关打开)服务器频道里的也交,收不收由渠道按 @ 标记和开关决定
+                                if (!msg.author.bot && (msg.guildId == null || includeGuilds)) {
                                     onEvent(Event.Message(msg))
                                 }
                             }
@@ -203,11 +207,11 @@ class DiscordGateway(
         ResumeState(sessionId, resumeUrl, seq.get())
     }
 
-    private fun buildIdentifyPayload(token: String): String = buildJsonObject {
+    private fun buildIdentifyPayload(token: String, includeGuilds: Boolean = false): String = buildJsonObject {
         put("op", OP_IDENTIFY)
         put("d", buildJsonObject {
             put("token", token)
-            put("intents", GATEWAY_INTENTS)
+            put("intents", if (includeGuilds) GATEWAY_INTENTS or INTENT_GUILD_MESSAGES else GATEWAY_INTENTS)
             put("properties", buildJsonObject {
                 put("os", "android")
                 put("browser", "mika")
@@ -250,5 +254,6 @@ class DiscordGateway(
          *There is no need for users to go to the developer backend to open it; applying for unopened privileged intents will instead be disconnected by the gateway with 4014。
          */
         const val GATEWAY_INTENTS = 1 shl 12
+        const val INTENT_GUILD_MESSAGES = 1 shl 9
     }
 }

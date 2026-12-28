@@ -5,6 +5,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.wangzan101.mika.core.learn.teach.TeachEventKind
 import com.wangzan101.mika.core.learn.teach.TeachObservation
+import com.wangzan101.mika.core.model.takeWhole
 
 /** Copies one accessibility event into plain data. It keeps no nodes and writes no logs here. */
 object TeachEvents {
@@ -24,7 +25,7 @@ object TeachEvents {
         }
         return try {
             val password = event.isPassword || source?.isPassword == true
-            val raw = if (password) null else event.text?.joinToString(" ")?.take(200)?.takeIf { it.isNotBlank() }
+            val raw = if (password) null else event.text?.joinToString(" ")?.takeWhole(200)?.takeIf { it.isNotBlank() }
             TeachObservation(
                 atMs = event.eventTime,
                 kind = kind,

@@ -179,18 +179,6 @@ class LearnBufferTest {
         assertTrue(b.outcome("z", LearnOutcome.Opened).isEmpty())
     }
 
-    // A topic the user merged into another: notifications assigned to it that are opened/dismissed afterwards count toward the one it went into
-    @Test fun eventsOfAMergedTopicPointAtTheTopicItWentInto() {
-        val b = LearnBuffer()
-        b.capture(rec("a")); b.capture(rec("z"))
-        val (a, z) = b.begin("com.shop")
-        b.finish(mapOf(a.seq to setOf("k1", "k2"), z.seq to setOf("k3")))
-        b.remapTopic("k1", "k2")
-        b.remapTopic("k3", "k4")
-        assertEquals(setOf("k2"), b.outcome("a", LearnOutcome.Opened))
-        assertEquals(setOf("k4"), b.outcome("z", LearnOutcome.Dismissed))
-    }
-
     // The "title is the speaker" mark travels with the event (contact recognition looks at it)
     @Test fun theSpeakerTitleMarkTravelsWithTheEvent() {
         val b = LearnBuffer()

@@ -26,6 +26,7 @@ class UsageLedgerTest {
     private val main = UsageSource("p1", "服务商甲", "m1", UsagePurpose.Main)
     private val light = UsageSource("p1", "服务商甲", "m1", UsagePurpose.Light)
     private val other = UsageSource("p2", "服务商乙", "m9", UsagePurpose.Vision)
+    private val proactive = main.copy(purpose = UsagePurpose.Proactive)
 
     private fun UsageLedger.row(h: Long, s: UsageSource): UsageCounts? =
         snapshot().rows.firstOrNull { it.hour == h && it.key == UsageKey(s.providerId, s.model, s.purpose) }?.counts
@@ -64,26 +65,7 @@ class UsageLedgerTest {
         assertEquals(mapOf("p1" to "服务商甲", "p2" to "服务商乙"), l.snapshot().providerNames)
     }
 
-    @Test fun providerBudgetTotalsAllModelsAndPurposesOnTheLocalCalendarDay() {
-        val utc = ZoneId.of("UTC")
-        clock = Instant.parse("2026-11-09T12:00:00Z").toEpochMilli()
-        val l = UsageLedger(file, now = { clock }, zone = { utc })
-        l.record(main, Usage(100, 20, cachedInputTokens = 60))
-        l.record(light.copy(model = "m2"), Usage(50, 5))
-        l.record(other, Usage(999, 999))
-        assertEquals("same provider across models and purposes adds up, cached input is not double counted", 175L, l.providerTokensToday("p1"))
-        assertEquals(1_998L, l.providerTokensToday("p2"))
-        assertEquals(0L, l.providerTokensToday("missing"))
-
-        clock = Instant.parse("2026-11-09T23:59:59Z").toEpochMilli()
-        assertEquals(175L, l.providerTokensToday("p1"))
-        clock = Instant.parse("2026-11-10T00:00:00Z").toEpochMilli()
-        assertEquals("recounts after the local date changes", 0L, l.providerTokensToday("p1"))
-        l.record(light, Usage(7, 3))
-        assertEquals(10L, l.providerTokensToday("p1"))
-    }
-
-    @Test fun proactiveUsageIsLeftOutOfProviderBudgetAndSummedAcrossProvidersOnTheLocalDay() {
+    @Test fun proactiveUsageIsSummedAcrossProvidersOnTheLocalDay() {
         val zone = ZoneId.of("Asia/Shanghai")
         // Local 2026-11-10 23:30
         clock = Instant.parse("2026-11-10T15:30:00Z").toEpochMilli()
@@ -91,8 +73,6 @@ class UsageLedgerTest {
         l.record(main, Usage(100, 20))
         l.record(main.copy(purpose = UsagePurpose.Proactive), Usage(40, 2))
         l.record(other.copy(purpose = UsagePurpose.Proactive), Usage(7, 1))
-        assertEquals("proactive work does not use up the provider daily budget", 120L, l.providerTokensToday("p1"))
-        assertEquals(0L, l.providerTokensToday("p2"))
         assertEquals("total across providers", 50L, l.proactiveTokensToday())
         assertEquals("still counted in the totals", 170L, l.snapshot().rows.sumOf { it.counts.input + it.counts.output })
 
@@ -101,12 +81,10 @@ class UsageLedgerTest {
         assertEquals(0L, l.proactiveTokensToday())
         l.record(main.copy(purpose = UsagePurpose.Proactive), Usage(5, 5))
         assertEquals(10L, l.proactiveTokensToday())
-        assertEquals(0L, l.providerTokensToday("p1"))
 
         l.flush()
         val reopened = UsageLedger(file, now = { clock }, zone = { zone })
         assertEquals("purpose is written to the file and reads back as proactive work", 10L, reopened.proactiveTokensToday())
-        assertEquals(0L, reopened.providerTokensToday("p1"))
     }
 
     @Test fun proactivePurposeKeyRoundTripsAndUnknownKeysStayOther() {
@@ -127,35 +105,35 @@ class UsageLedgerTest {
         val zone = ZoneId.of("Asia/Kolkata")
         clock = Instant.parse("2026-11-10T18:25:00Z").toEpochMilli()
         val l = UsageLedger(file, now = { clock }, zone = { zone }, flushDelayMs = 60_000)
-        l.record(main, Usage(100, 10))
+        l.record(proactive, Usage(100, 10))
         clock = Instant.parse("2026-11-10T18:40:00Z").toEpochMilli()
-        assertEquals(0L, l.providerTokensToday("p1"))
-        l.record(main, Usage(10_000, 10))
-        assertEquals(10_010L, l.providerTokensToday("p1"))
+        assertEquals(0L, l.proactiveTokensToday())
+        l.record(proactive, Usage(10_000, 10))
+        assertEquals(10_010L, l.proactiveTokensToday())
         assertEquals(10_120L, l.snapshot().rows.single().counts.let { it.input + it.output })
         l.flush()
         val reopened = UsageLedger(file, now = { clock }, zone = { zone })
-        assertEquals(10_010L, reopened.providerTokensToday("p1"))
+        assertEquals(10_010L, reopened.proactiveTokensToday())
         assertEquals(l.snapshot().rows, reopened.snapshot().rows)
     }
 
-    @Test fun dailyBudgetFollowsTheTimeZoneChangedWhileRunning() {
+    @Test fun todayFollowsTheTimeZoneChangedWhileRunning() {
         // The phone's time zone changed while the process kept running (the system updates the process default zone): "today" and the hour buckets follow the new zone, not the one at ledger creation
         val before = TimeZone.getDefault()
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("Asia/Shanghai"))
             clock = Instant.parse("2026-11-10T15:30:00Z").toEpochMilli()
             val l = ledger()
-            l.record(main, Usage(100, 10))
+            l.record(proactive, Usage(100, 10))
             clock = Instant.parse("2026-11-10T17:00:00Z").toEpochMilli()
-            assertEquals("midnight has passed in Shanghai", 0L, l.providerTokensToday("p1"))
+            assertEquals("上海已过午夜", 0L, l.proactiveTokensToday())
             TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"))
-            assertEquals("still November 10 in Kolkata, the 15:30Z entry counts as today", 110L, l.providerTokensToday("p1"))
+            assertEquals("加尔各答还是 11 月 10 日,15:30Z 那笔算今天", 110L, l.proactiveTokensToday())
             clock = Instant.parse("2026-11-10T18:25:00Z").toEpochMilli()
-            l.record(main, Usage(1_000, 0))
+            l.record(proactive, Usage(1_000, 0))
             clock = Instant.parse("2026-11-10T18:40:00Z").toEpochMilli()
-            l.record(main, Usage(5, 5))
-            assertEquals("this hour splits at Kolkata midnight, 18:30Z", 10L, l.providerTokensToday("p1"))
+            l.record(proactive, Usage(5, 5))
+            assertEquals("这个整点按加尔各答的午夜 18:30Z 拆开", 10L, l.proactiveTokensToday())
         } finally {
             TimeZone.setDefault(before)
         }

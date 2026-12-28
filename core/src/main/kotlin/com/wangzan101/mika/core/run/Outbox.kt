@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.run
 
+import com.wangzan101.mika.core.workspace.FailureLog
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.CancellationException
@@ -60,11 +61,13 @@ class Outbox(private val store: OutboxStore = MemoryOutboxStore()) {
                 SendOutcome.Uncertain -> DeliveryState.Uncertain
             }
         } catch (e: CancellationException) { throw e }
-        catch (_: Throwable) { DeliveryState.Uncertain }
+        catch (e: Throwable) {
+            FailureLog.note("${channel.id} delivery", e)
+            DeliveryState.Uncertain
+        }
         pending.copy(state = state).also(store::save)
     }
 
-    fun pendingRecovery(): List<DeliveryRecord> = store.all().filter { it.state == DeliveryState.Pending }
     fun uncertain(): List<DeliveryRecord> = store.all().filter { it.state == DeliveryState.Attempting || it.state == DeliveryState.Uncertain }
     fun get(id: String): DeliveryRecord? = store.get(id)
     fun records(): List<DeliveryRecord> = store.all()

@@ -1,6 +1,5 @@
 package com.wangzan101.mika.core.model.usage
 
-import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.Usage
 import com.wangzan101.mika.core.run.record.RunEvent
 import java.util.concurrent.atomic.AtomicInteger
@@ -16,10 +15,8 @@ import kotlin.coroutines.CoroutineContext
  * the answer is handed over, memory extraction) do not count, though the token usage page still records them all. Accumulated in
  * memory only; safe across threads.
  */
-class RunUsageTally(val tokenBudget: Long? = null, val deepSeekCost: DeepSeekRunCost? = null) : AbstractCoroutineContextElement(Key) {
+class RunUsageTally(val cost: RunCost? = null) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<RunUsageTally>
-
-    init { require(tokenBudget == null || tokenBudget > 0) }
 
     private val logicalCalls = AtomicInteger()
     private val calls = AtomicInteger()
@@ -42,18 +39,8 @@ class RunUsageTally(val tokenBudget: Long? = null, val deepSeekCost: DeepSeekRun
         cached.addAndGet(usage.cachedInputTokens.toLong())
     }
 
-    /** Reported input plus output; cache hits are already included in input and must not be added again. */
-    fun totalTokens(): Long = input.get() + output.get()
-
-    /** Called before the next actual request; once the budget is reached, no wrapping up, retry or bypass call may keep consuming. */
-    fun checkBudget() {
-        val limit = tokenBudget ?: return
-        val used = totalTokens()
-        if (used >= limit) throw ModelError.TaskBudgetExceeded(limit, used)
-    }
-
     /** The totals at this moment, as one [RunEvent.ModelCalls] entry in the run record. */
-    fun event(atMs: Long, cost: DeepSeekCost? = null) = RunEvent.ModelCalls(
-        atMs, logicalCalls.get(), unreported.get(), input.get(), output.get(), cached.get(), calls.get(), httpUnreported.get(), deepSeekCost = cost,
+    fun event(atMs: Long, cost: TaskCost? = null) = RunEvent.ModelCalls(
+        atMs, logicalCalls.get(), unreported.get(), input.get(), output.get(), cached.get(), calls.get(), httpUnreported.get(), cost = cost,
     )
 }

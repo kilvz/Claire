@@ -1,11 +1,12 @@
 package com.wangzan101.mika.cap.phone.shell.adb
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.net.ssl.SSLSockets
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Log
+import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.core.device.adb.AdbIdentity
 import com.wangzan101.mika.core.device.adb.AdbIdentitySource
 import com.wangzan101.mika.core.device.adb.AdbKeyStore
@@ -17,6 +18,11 @@ import java.security.KeyStore
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.net.ssl.SSLException
+
+internal fun adbPairingName(applicationId: String, model: String): String {
+    val suffix = applicationId.substringAfter("com.wangzan101.mika.", "")
+    return if (suffix.isEmpty()) "mika@$model" else "mika-$suffix@$model"
+}
 
 /** adb identity and TLS on Android: the key is wrapped with an AES key from the Keystore and kept in the app's private directory; keying material export goes through platform TLS. */
 object AndroidAdb {
@@ -35,7 +41,9 @@ object AndroidAdb {
 
     /** The single identity source for this process: both pairing and connecting take it from here, so they get the same key. */
     fun identities(context: Context): AdbIdentitySource = source ?: synchronized(this) {
-        source ?: AdbIdentitySource(keyStore(context), { "claire@${Build.MODEL}" }) { msg, e -> Log.w(TAG, msg, e) }.also { source = it }
+        source ?: AdbIdentitySource(keyStore(context), { adbPairingName(BuildConfig.APPLICATION_ID, Build.MODEL) }) { msg, e ->
+            MikaLog.w(TAG, msg, e)
+        }.also { source = it }
     }
 
     /** Identity used for connecting; throws [com.wangzan101.mika.core.device.adb.AdbKeyUnreadableException] when the stored key cannot be read. */

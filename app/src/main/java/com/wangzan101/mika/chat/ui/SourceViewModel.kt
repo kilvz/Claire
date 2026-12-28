@@ -1,7 +1,7 @@
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.core.run.record.RunEvent
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import java.io.File
 
 data class SourceEntry(
@@ -16,7 +16,7 @@ data class SourceUi(val legacyText: String?, val entries: List<SourceEntry>)
 
 /** Restores the sources of an answer from the saved run record; when an old record has no Sources, the last set of screenshots is kept. */
 class SourceViewModel(
-    private val store: RunStore,
+    private val store: RunRecordStore,
     private val runId: String?,
     private val legacyText: String?,
     private val appLabel: (String) -> String = { it },

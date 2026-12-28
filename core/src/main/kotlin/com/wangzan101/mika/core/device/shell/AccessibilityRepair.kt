@@ -1,7 +1,6 @@
 package com.wangzan101.mika.core.device.shell
 
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -9,7 +8,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Claire's accessibility service as the App sees it: whether it is in the system list ([enabled]) and whether the service instance is connected ([connected]). */
@@ -43,7 +41,9 @@ data class RepairOutcome(val restarted: Boolean, val atMillis: Long, val attempt
  * When the App itself holds the permission to modify system settings ([direct]) it writes directly, without waiting for the helper (repair also works with wireless debugging off).
  * Only three inputs are watched: the service ([A11yObservation]), the built-in helper, and whether the user has unlocked; any change triggers a fresh decision, with no polling.
  *
- * - Repair whenever it is not running; only a user turning off "turn on accessibility for me" in Claire makes it leave it alone.
+ * - 只要没在运行就修;用户在 Mika 里关掉了「替我打开无障碍」、或在系统设置里亲手关掉了 Mika 的服务([userOff])才不管。
+ *   亲手关掉是看得出来的:Mika 开着时看着它从系统列表里没了,过了 [GRACE_MS] 还没回来。强行停止时进程先被杀,
+ *   看不到这一下,下次启动照旧当被拿掉来修;自己去掉再加回只停一两秒,也不会被当成亲手关掉。用户再打开(系统设置里或 Mika 的修复按钮)就清掉。
  * - Before the user has unlocked once since boot (the credential-encrypted storage is not yet unlocked), services that do not support direct start cannot be bound anyway: no repair then,
  *   and once the user unlocks (unlocked of [watch] becomes true) it decides again and repairs when needed.
  * - When it first gets stuck, wait [GRACE_MS] first: right after the process starts the system usually connects at once, so no action is needed.
@@ -55,12 +55,17 @@ class AccessibilityRepair(
     private val consent: () -> RecoveryConsent,
     /** True when the App itself can write system settings (it holds the permission to modify system settings): then the built-in helper is not waited for. */
     private val direct: () -> Boolean = { false },
+    /** 用户亲手在系统设置里关掉了 Mika 的服务(要跨进程记着:关掉后 Mika 被杀再起来也不能写回)。 */
+    private val userOff: UserOffStore = UserOffStore.InMemory(),
     private val now: () -> Long = System::currentTimeMillis,
-    /** False after an explicit exit: nothing is written back for accessibility; when it is turned on manually next time, the active flow of [watch] decides again. */
-    private val allowed: () -> Boolean = { true },
-    /** True when the user paused Claire (reads the persisted pause flag): do not turn accessibility on automatically even if the helper status has not caught up. */
-    private val paused: () -> Boolean = { false },
 ) {
+    /** 记「用户亲手关掉了」;App 存在偏好里,测试用内存的。 */
+    interface UserOffStore {
+        var value: Boolean
+
+        class InMemory(override var value: Boolean = false) : UserOffStore
+    }
+
     private val _last = MutableStateFlow<RepairOutcome?>(null)
     val last: StateFlow<RepairOutcome?> = _last.asStateFlow()
 
@@ -73,23 +78,27 @@ class AccessibilityRepair(
         val service: A11yObservation,
         val helper: BuiltinShellStatus,
         val unlocked: Boolean,
-        val active: Boolean,
     )
 
     /**
      * Watches continuously until cancelled. Changes of state during a repair (including its own removal and re-adding) cause one more decision on the latest state.
      * [unlocked] is whether the user has unlocked since boot; nothing is repaired while it is false, and its change on unlock makes this decide again.
-     * [active] is true when there has been no explicit exit; changes from exiting and from turning on manually also make this decide again.
      */
     suspend fun watch(
         service: StateFlow<A11yObservation>,
         helper: StateFlow<BuiltinShellStatus>,
         unlocked: StateFlow<Boolean> = MutableStateFlow(true),
-        active: Flow<Boolean> = flowOf(true),
     ) {
         var exhausted = false
-        combine(service, helper, unlocked, active, ::WatchInputs).conflate().collect { (s, h, u, activeNow) ->
-            if (!activeNow) return@collect
+        var wasEnabled: Boolean? = null
+        // 这个进程亲眼看到它从列表里没了(可能是用户在系统设置里关掉的);回到列表才清掉。
+        // 没了和断开常常分两次到,要一直记着,不能只看相邻两次
+        var removedWhileWatching = false
+        combine(service, helper, unlocked, ::WatchInputs).conflate().collect { (s, h, u) ->
+            if (wasEnabled == true && !s.enabled) removedWhileWatching = true
+            if (s.enabled) removedWhileWatching = false
+            wasEnabled = s.enabled
+            if (s.enabled && userOff.value) userOff.value = false
             if (s.connected) {
                 exhausted = false
                 return@collect
@@ -98,6 +107,11 @@ class AccessibilityRepair(
             try {
                 _phase.value = RepairPhase.Pending
                 delay(GRACE_MS)
+                // 之前看到没了、或等的这段时间里没了(先断开、后出列表),过了等待时间还没回来:当亲手关掉,记下来不再写回
+                if ((removedWhileWatching || s.enabled) && !service.value.enabled) {
+                    userOff.value = true
+                    return@collect
+                }
                 if (!eligible(service.value, helper.value, unlocked.value)) return@collect
                 _phase.value = RepairPhase.Repairing
                 exhausted = repair(service, helper, unlocked) == Result.GaveUp
@@ -108,10 +122,8 @@ class AccessibilityRepair(
     }
 
     private fun eligible(s: A11yObservation, h: BuiltinShellStatus, unlocked: Boolean) =
-        // Never turn accessibility on automatically while paused: pausing turns it off itself, so repairing it automatically would cancel the pause.
-        // After resuming, repair as usual; if repair fails, the recovery page asks the user to turn it on in system settings.
-        allowed() && !paused() && s.stuck && unlocked && h != BuiltinShellStatus.Paused &&
-            (direct() || h == BuiltinShellStatus.Running) && consent().wants(RecoveryCapability.Accessibility)
+        s.stuck && unlocked &&
+            (direct() || h == BuiltinShellStatus.Running) && consent().wants(RecoveryCapability.Accessibility) && !userOff.value
 
     private suspend fun repair(
         service: StateFlow<A11yObservation>,

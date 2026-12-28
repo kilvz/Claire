@@ -3,16 +3,7 @@ package com.wangzan101.mika.voice
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import com.wangzan101.mika.R
-import com.wangzan101.mika.core.model.ModelError
-import com.wangzan101.mika.core.model.withKeyRotationOnFailure
 import com.wangzan101.mika.i18n.AppLanguage
-import com.wangzan101.mika.i18n.tr
-import com.wangzan101.mika.settings.Provider
-import com.wangzan101.mika.settings.ProviderStore
-import com.wangzan101.mika.settings.clientHeaders
-import com.wangzan101.mika.settings.keyRotation
-import com.wangzan101.mika.settings.providerKeys
 import com.wangzan101.mika.voice.model.SttProtocol
 import com.wangzan101.mika.voice.model.SttSelection
 import com.wangzan101.mika.voice.model.SttSelectionController
@@ -31,13 +22,12 @@ interface VoiceSource {
 
 /**
  * The voice input entry point: the conversation input box and the floating capsule get sessions only through here.
- * Before migration the old choice is used; after migration the same catalog resolves the explicit model, and the implementation is no longer chosen by provider or model name.
+ * 一律由目录解析显式模型,不按服务商或模型名选择实现;旧设置没迁成时目录里是它的投影
+ * (见 [VoiceModelEnvironment.projectLegacy]),这里不分。
  */
 class VoiceInput(
     context: Context,
     private val settings: SpeechSettings,
-    private val providers: ProviderStore,
-    private val transcriber: (Provider) -> Transcriber = { p -> Transcriber(ProviderStore.modelHttp, providers.clientHeaders(p)) },
     private val voiceModels: VoiceModelEnvironment = VoiceModelEnvironment.get(context),
     private val systemCapability: () -> SystemCapability = {
         SystemSpeech.capability(context, settings.systemSilent.value)
@@ -51,13 +41,10 @@ class VoiceInput(
     private val context = context.applicationContext
 
     /** The UI asks first whether it can be used and which one is used (the small label at the top of the card). */
-    override fun spec(): SpeechEngineSpec {
-        if (!voiceModels.stt.migrated) return legacySpec()
-        return try {
-            migratedSpec(appSpeechTag)
-        } catch (error: VoiceModelError) {
-            SpeechEngineSpec.Unavailable(onDeviceWhy(error) ?: SpeechEngineSpec.Why.ProviderGone)
-        }
+    override fun spec(): SpeechEngineSpec = try {
+        catalogSpec(appSpeechTag)
+    } catch (error: VoiceModelError) {
+        SpeechEngineSpec.Unavailable(onDeviceWhy(error) ?: SpeechEngineSpec.Why.ProviderGone)
     }
 
     /**
@@ -71,12 +58,9 @@ class VoiceInput(
         else -> null
     }
 
-    private fun legacySpec(): SpeechEngineSpec =
-        SpeechResolver.resolve(settings.choice.value, systemCapability(), providers.providers.value)
-
     /** [speechTag] is read only when "Auto" must pick a pack (reading the UI language touches the system). */
-    private fun migratedSpec(speechTag: () -> String?): SpeechEngineSpec {
-        if (voiceModels.stt.catalog.state.value.error != null) {
+    private fun catalogSpec(speechTag: () -> String?): SpeechEngineSpec {
+        if (!voiceModels.stt.catalog.state.value.usable) {
             throw VoiceModelError.IncompleteConfig("Voice catalog is not readable")
         }
         return when (val selection = voiceModels.stt.current()) {
@@ -101,13 +85,10 @@ class VoiceInput(
      * on the service). Without recording permission or when the engine is unusable, returns a session that only emits
      * Failed, which the UI handles the same way.
      */
-    override fun start(language: String?): SpeechSession =
-        if (voiceModels.stt.migrated) startMigrated(language) else startLegacy(language)
-
-    private fun startMigrated(language: String?): SpeechSession {
+    override fun start(language: String?): SpeechSession {
         val tag by lazy { language ?: appSpeechTag() }
         val spec = try {
-            migratedSpec { tag }
+            catalogSpec { tag }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -146,61 +127,6 @@ class VoiceInput(
             throw error
         } catch (error: Exception) {
             FailedSession(SpeechFailure.Provider(VoiceModelError.from(error)))
-        }
-    }
-
-    private fun startLegacy(language: String?): SpeechSession {
-        val spec = legacySpec()
-        if (spec is SpeechEngineSpec.Unavailable) return FailedSession(SpeechFailure.Unavailable(spec.why))
-        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            return FailedSession(SpeechFailure.NoPermission)
-        }
-        val tag = language ?: SystemSpeech.speechTag(AppLanguage.current(context))
-        return when (spec) {
-            is SpeechEngineSpec.Doubao -> {
-                val credentials = settings.doubaoCredentials()
-                    ?: return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.DoubaoNotConfigured))
-                DoubaoSpeech(PcmRecorder(streaming = true), { DoubaoTransport().connect(credentials, spec.resourceId) })
-            }
-            is SpeechEngineSpec.FunAsr -> LiveSpeech(PcmRecorder(streaming = true, unbounded = true), FunAsrProtocol(spec.language), { LiveAsrTransport().connect(spec.url) })
-            is SpeechEngineSpec.Bailian -> {
-                val key = settings.bailianKey(spec.region)
-                    ?: return FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.BailianNotConfigured))
-                LiveSpeech(PcmRecorder(streaming = true, unbounded = true), BailianProtocol(spec.model, spec.language), {
-                    LiveAsrTransport().connect(spec.region.endpoint(spec.workspace), mapOf("Authorization" to "Bearer $key"))
-                })
-            }
-            is SpeechEngineSpec.System -> {
-                val compatibility = SystemSpeech.serviceCompatibility()
-                val capability = systemCapability()
-                SystemSpeechSession(
-                    context, spec.onDevice, tag,
-                    onNoResponse = settings::noteSystemSilent, onAnswered = settings::noteSystemAnswered,
-                    attempts = SystemSpeech.attempts(context, settings.systemService, compatibility),
-                    compatibility = compatibility,
-                    serviceWithoutMic = { named, onDevice -> SpeechServiceMic.missing(context, named, onDevice) },
-                )
-            }
-            is SpeechEngineSpec.Provider -> {
-                val iso = SystemSpeech.isoCode(tag)
-                ProviderSpeech(PcmRecorder(), { wav ->
-                    val provider = providers.provider(spec.provider.id)
-                        ?: throw ModelError.BadResponse(tr(R.string.voice_unavailable_provider_gone))
-                    //When the service provider has multiple keys in storage, it will only issue one in the pool. If it is rejected (429/401/403), it will be recorded and replaced with the next one;
-                    //The entire string of commas/line breaks cannot be sent out as a handful.
-                    val pool = providers.keyRotation(provider.id)
-                    withKeyRotationOnFailure(
-                        pool?.nextKey ?: { providers.providerKeys(provider.id).firstOrNull() },
-                        pool?.onKeyRejected,
-                    ) { key ->
-                        transcriber(provider).transcribe(provider, key, spec.model, spec.method, wav, iso)
-                    }
-                })
-            }
-            is SpeechEngineSpec.Unavailable -> FailedSession(SpeechFailure.Unavailable(spec.why))
-            // Vendor and on-device recognition exist only in the catalog path; the legacy path never resolves to them.
-            is SpeechEngineSpec.Vendor, is SpeechEngineSpec.OnDevice ->
-                FailedSession(SpeechFailure.Unavailable(SpeechEngineSpec.Why.SystemGone))
         }
     }
 }

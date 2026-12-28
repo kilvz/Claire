@@ -31,8 +31,8 @@ class GeminiImageModel(
     /** Headers sent with every request (see [ClientHeaders]); key headers are added here. */
     private val headers: Map<String, String> = emptyMap(),
     private val keySupplier: (() -> String?)? = null,
-    /**When the key is rejected by the upstream (429/401/403), an HTTP status code callback is provided; the wiring department determines cooling (429) or exhaustion (401/403) based on the status.*/
-    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    private val keyLedger: KeyLedger? = null,
 ) : ImageModel {
     override val name: String get() = model
     //Remove the /v1beta at the end of the address to avoid spelling it like /v1beta/v1beta/models/…
@@ -43,12 +43,10 @@ class GeminiImageModel(
 
     override suspend fun generate(request: ImageRequest): ImageResponse {
         checkRequest(request)
-        return withKeyRotationOnFailure(::resolveKey, onKeyRejected) { key ->
+        return withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
             val req = Request.Builder().url(endpoint)
-                .withHeaders(headers)
-                .headerOrReject("x-goog-api-key", key.orEmpty())
                 .postInference(InferenceProtocol.Gemini, payloadOf(request))
-                .build()
+                .build().withHeaders(headers, key, "x-goog-api-key")
             val response = HttpSupport.execute(http, req)
             if (response.status !in 200..299) {
                 throw ModelHttp.geminiError(response.status, response.retryAfter, response.body, model)
@@ -102,7 +100,7 @@ class GeminiImageModel(
 
     private fun parse(body: String): ImageResponse {
         val root = try { json.parseToJsonElement(body).jsonObject } catch (e: Exception) {
-            throw ModelError.BadResponse(e.message.orEmpty().take(200), e)
+            throw ModelError.BadResponse(e.message.orEmpty().takeWhole(200), e)
         }
         Refusal.check(Refusal.geminiBlocked(root))
         val candidates = root["candidates"] as? JsonArray ?: throw ModelError.BadResponse("missing candidates")

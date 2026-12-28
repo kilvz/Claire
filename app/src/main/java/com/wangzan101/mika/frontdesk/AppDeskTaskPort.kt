@@ -1,39 +1,49 @@
 package com.wangzan101.mika.frontdesk
 
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.chat.ui.deskActionSteps
 import com.wangzan101.mika.core.agent.AttachmentLines
+import com.wangzan101.mika.core.agent.Conversation
 import com.wangzan101.mika.core.agent.FailKind
+import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
+import com.wangzan101.mika.core.frontdesk.DeskStep
 import com.wangzan101.mika.core.frontdesk.DeskTaskPort
 import com.wangzan101.mika.core.frontdesk.DispatchOutcome
+import com.wangzan101.mika.core.frontdesk.deskLine
+import com.wangzan101.mika.core.run.record.RunEvent
+import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
+import com.wangzan101.mika.settings.ui.StatusCopy
+import com.wangzan101.mika.task.ConfirmationCopy
+import com.wangzan101.mika.ui.ToolLabels
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-
-/** Maximum number of characters in the note the front desk hands to the backend; longer notes are truncated (the note is supplementary and should not be far longer than the user's own words). */
-const val DESK_NOTE_MAX_CHARS = 1_000
 
 /** Foreground attachments brought into the subsession are listed below this line in the description.*/
 internal const val CARRIED_FILES = "The files previously sent by the user in the conversation have been placed in the workspace:"
 
+/** 接着上一件的结果派单时,上一件交给用户的文件(文档等)放进新任务工作区的那一行。 */
+internal const val CARRIED_RESULT_FILES = "上一件任务交给用户的文件,已放进工作区:"
+
 /** The task sent out has not been registered in the task service for so long (the service has not been started or has been blocked), so it is regarded as not starting.*/
 const val DESK_START_TIMEOUT_MS = 60_000L
 
-/** Take the first [max] chars without splitting a character in half (emoji and similar take two chars). */
-internal fun String.takeWhole(max: Int): String {
-    if (length <= max) return this
-    val end = if (max > 0 && this[max - 1].isHighSurrogate() && this[max].isLowSurrogate()) max - 1 else max
-    return substring(0, end)
-}
+/** 收尾后等交代写好最多这么久(写交代要调一次模型);过了就不等,当作没有。 */
+const val DESK_CLOSING_TIMEOUT_MS = 120_000L
 
 /** A running or queued backend task as seen by the port; in production it wraps [com.wangzan101.mika.task.TaskRun]. */
 interface DeskRun {
@@ -41,6 +51,9 @@ interface DeskRun {
     /** This run's id in the task service; successive runs opened in the same child conversation each have a different one. */
     val key: String
     val state: StateFlow<TaskState>
+    val activities: Flow<List<RunEvent.Activity>> get() = emptyFlow()
+    /** 这次运行记进会话那一轮的编号([Turn.runId]);还没有时为 null。 */
+    val runId: String? get() = null
 
     /** Add a line from the user; returns true when the task accepted it. */
     fun steer(words: String): Boolean
@@ -76,8 +89,16 @@ class AppDeskTaskPort(
     private val startTimeoutMs: Long = DESK_START_TIMEOUT_MS,
     /** Copy the files sent by the user in the front-end session workspace into the sub-session and return the placed (sandbox path, number of bytes).*/
     private val carryFiles: (parent: String, child: String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
+    /** 把任务 resultOf 交给用户的文件复制进子会话,返回放好的 (沙箱路径, 字节数)。 */
+    private val carryResult: (resultOf: String, child: String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
+    /** 任务交给用户的文件(文字文档带全文)。 */
+    private val documentsOf: (taskId: String) -> List<com.wangzan101.mika.core.frontdesk.DeskDocument> = { emptyList() },
     /** The project to which the foreground session belongs (bound or selected in the draft); child sessions follow it into the same project and use the same shared workspace.*/
     private val projectOf: (conversation: String) -> String? = conversations::projectId,
+    /** 收尾后还在补写交代的会话(见 [com.wangzan101.mika.task.TaskCenterState.closing])。 */
+    private val closing: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
+    private val closingTimeoutMs: Long = DESK_CLOSING_TIMEOUT_MS,
+    private val appLabel: (String) -> String = { it },
 ) : DeskTaskPort {
     /** [adopted]: not dispatched here but reattached when a conversation was reopened; whether it is in the service is judged only by the service's copy, and it is not treated as a fresh dispatch placeholder. */
     private class Followed(val state: MutableStateFlow<TaskState>, val queuedAt: Int?, val adopted: Boolean = false) {
@@ -85,16 +106,27 @@ class AppDeskTaskPort(
         @Volatile var seen = false
         /** Which run is being followed (available only after registration in the task service); later runs opened in the child conversation are not it. */
         @Volatile var runKey: String? = null
+        /** 那次运行记进子会话那一轮的编号,收尾时记下;交代就补在这一轮上。 */
+        @Volatile var runId: String? = null
     }
 
     private val followed = HashMap<String, Followed>()
+    private val labels = ToolLabels()
+
+    /** 派单时的名字记成子会话的标题(模型标记,用户改名照样优先);重开对话时 [DeskRegistry] 按它接回。 */
+    override fun named(taskId: String, title: String) {
+        conversations.setTitle(taskId, title)
+    }
 
     /** Files previously sent by the user in the foreground session are put into the sub-session and listed after the description, and the background task can be opened directly.*/
-    override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome {
+    override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome {
         val child = openChild(parentConversation)
         val files = runCatching { carryFiles(parentConversation, child) }.getOrDefault(emptyList())
-        return startIn(child, words, note, files)
+        val results = resultOf?.let { runCatching { carryResult(it, child) }.getOrDefault(emptyList()) }.orEmpty()
+        return startIn(child, words, note, files, results)
     }
+
+    override fun documents(taskId: String) = runCatching { documentsOf(taskId) }.getOrDefault(emptyList())
 
     /** While files are being placed into the child conversation's workspace this lock is not held (copying may take a while); only once they are in place does it start or queue based on the parallelism at that moment. */
     override suspend fun dispatchWithFiles(parentConversation: String, prepare: suspend (child: String) -> String?): DispatchOutcome {
@@ -127,13 +159,17 @@ class AppDeskTaskPort(
 
     /** Start (or queue) this job in the child conversation [child]; delete the child conversation if it was not handed to the task service. */
     @Synchronized
-    private fun startIn(child: String, words: String, note: String, files: List<Pair<String, Long>> = emptyList()): DispatchOutcome {
+    private fun startIn(
+        child: String, words: String, note: String,
+        files: List<Pair<String, Long>> = emptyList(), results: List<Pair<String, Long>> = emptyList(),
+    ): DispatchOutcome {
         val outcome = predict(child)
         val entry = Followed(MutableStateFlow(TaskState.Idle), (outcome as? DispatchOutcome.Queued)?.position)
         followed[child] = entry
         try {
             val carried = if (files.isEmpty()) "" else AttachmentLines.composeBytes(CARRIED_FILES, files)
-            start(words, child, listOf(note.trim().takeWhole(DESK_NOTE_MAX_CHARS), carried).filter { it.isNotBlank() }.joinToString("\n\n").ifBlank { null })
+            val fromResult = if (results.isEmpty()) "" else AttachmentLines.composeBytes(CARRIED_RESULT_FILES, results)
+            start(words, child, listOf(note.trim(), carried, fromResult).filter { it.isNotBlank() }.joinToString("\n\n").ifBlank { null })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -171,6 +207,26 @@ class AppDeskTaskPort(
 
     @Synchronized
     override fun followedTaskOf(runKey: String): String? = followed.entries.firstOrNull { it.value.runKey == runKey }?.key
+
+    override fun actions(taskId: String): Flow<List<DeskStep>> = flow {
+        // 派单时卡片就出现了。等 mirror 认准这次运行,再订阅它到目前为止的全部动作。
+        state(taskId)?.first { it != TaskState.Idle }
+        val run = live(taskId) ?: return@flow
+        val apps = mutableMapOf<String, String>()
+        run.activities.collect { activities ->
+            emit(deskActionSteps(activities, labels::label) { pkg -> apps.getOrPut(pkg) { appLabel(pkg) } })
+        }
+    }
+
+    override fun runningLine(state: TaskState.Running): String? {
+        deskLine(state.mcpConnector)?.let { return StatusCopy.callingMcp(it) }
+        val progress = state.progress
+        if (progress != null && progress !is RunProgress.Task) return StatusCopy.progress(progress)
+        return super.runningLine(state)
+            ?: state.tool?.let { tool -> labels.label(tool).takeUnless { it == tool } }
+    }
+
+    override fun confirmationPrompt(request: ConfirmationRequest) = ConfirmationCopy.deskPrompt(request, appLabel)
 
     override fun queuePosition(taskId: String): Int? {
         val live = current()
@@ -223,7 +279,27 @@ class AppDeskTaskPort(
             }
             entry.runKey = run.key
             entry.seen = true
-            run.state.transformWhile { emit(it); it !is TaskState.Terminal }.collect { entry.state.value = it }
+            run.state.transformWhile { emit(it); it !is TaskState.Terminal }.collect {
+                // 先记下这一轮的编号再发终态:前台收到终态就来要交代
+                if (it is TaskState.Terminal) entry.runId = run.runId
+                entry.state.value = it
+            }
+        }
+    }
+
+    /**
+     * 跟着的那次运行收尾后补写的交代:等它写好(最多 [closingTimeoutMs]),再从子会话里那一轮读出来。
+     * 停下的取补上的交代,没办成的取失败原因后面补的进度;这一轮没有交代、或根本没登记要写的,为 null。
+     */
+    override suspend fun closingNote(taskId: String, end: TaskState.Terminal): String? {
+        if (end !is TaskState.Cancelled && end !is TaskState.Failed) return null
+        val runId = synchronized(this) { followed[taskId]?.runId } ?: return null
+        withTimeoutOrNull(closingTimeoutMs) { closing.first { taskId !in it } }
+        val turn = withContext(Dispatchers.IO) { conversations.turns(taskId).lastOrNull { it.runId == runId } } ?: return null
+        return when (end) {
+            TaskState.Cancelled -> Conversation.stopSummary(turn)
+            is TaskState.Failed -> turn.outcome.trim().removePrefix(end.reason.trim()).trim().takeIf { it.isNotEmpty() && it != turn.outcome.trim() }
+            else -> null
         }
     }
 

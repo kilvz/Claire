@@ -72,7 +72,7 @@ class NoticeListenerService : NotificationListenerService() {
 
         /**
          *The one that is connected at the moment (when connected, it is recorded, when it is disconnected, it is clear). The running time of the active ability is later than the time it was built when it was connected and taken over from here.;
-         *When "Complete Exit" is not running, you can also ask the system to unbind it through it.。
+         * 关闭 Mika 时没有运行时也能经它请系统解绑。
          */
         @Volatile var current: NoticeListenerService? = null
             private set

@@ -25,6 +25,7 @@ data class BranchCopyResult(
     val skipped: Int = 0,
     /** The limit was exceeded and the copy was aborted. */
     val truncated: Boolean = false,
+    val missingHistoryFiles: List<String> = emptyList(),
 )
 
 /** When retrying, the outcome of each requested attachment in this copy. */

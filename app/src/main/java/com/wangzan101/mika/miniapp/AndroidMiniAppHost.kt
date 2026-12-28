@@ -15,7 +15,6 @@ import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.workspace.SandboxPaths
-import com.wangzan101.mika.settings.MikaPause
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.modelFor
 import com.wangzan101.mika.settings.readTimeoutMsFor
@@ -25,13 +24,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * What the small application port requires the App to do (design draft §7.5, §13): Pause to watch [MikaPause]; ask_mika is sent into the dialogue bound to the small application
+ * 小应用端口要 App 办的事（设计稿 §7.5）：ask_mika 派进小应用绑定的对话
  *(If it has not been tied, open a new one and bind it); ai adjusts the lightweight model (the main model is not configured); the script runs in the sandbox workspace `miniapp-<id>` dedicated to small applications, limited to 60 seconds。
  */
 class AndroidMiniAppHost(context: Context) : MiniAppHost {
     private val app = context.applicationContext
-
-    override fun paused(): Boolean = MikaPause.get(app).paused()
 
     override fun scriptsAvailable(): Boolean = SandboxState.get(app).status.value !is SandboxStatus.Unsupported
 

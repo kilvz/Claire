@@ -26,10 +26,11 @@ object DeskTools {
     /** The user's words, used verbatim. */
     private const val WORDS_DESCRIPTION = "What the user actually said, copied word for word; do not rephrase"
 
-    /**Parameters that pass the complete results of a completed task together (see [DeskToolExecutor]).*/
+    /** 把一件已办完的任务的结果和它交给用户的文件一并交过去的参数(见 [DeskToolExecutor])。 */
     const val RESULT_OF = "result_of"
-    private const val RESULT_OF_DESCRIPTION = "Optional. The task id of a finished task whose full result this work needs " +
-        "(to continue from it or act on it). Its complete result is attached as is; never paste it into words or note."
+    private const val RESULT_OF_DESCRIPTION = "Optional. The task id of a finished task whose result this work needs " +
+        "(to continue from it or act on it). Its result goes along as is, and the files it handed to the user (documents and " +
+        "the like) are put into the new work's files; never paste them into words or note."
 
     /**
      *What the mission sent out can actually do. The front desk only has these tools. If it is not specified, the model will think that the entire environment has no execution capabilities (#1131)。
@@ -48,12 +49,13 @@ object DeskTools {
         DISPATCH,
         "Start doing something for the user. Use it for every request that needs anything done, never only talked about. " +
             "$WORK_CAN Not having a tool for it here never means it cannot be done: start it. " +
-            "Never claim it is done until it reports finished.",
+            "One message is one call, even when it asks for several things: the work gets the user's whole message " +
+            "and does all of it. Never claim it is done until it reports finished.",
         required = listOf("words", "title"),
     ) {
         string("words", WORDS_DESCRIPTION)
         string("note", "Your own context for the task (what you understood, details agreed earlier). Kept apart from the user's words.")
-        string("title", "A short label for the task, a few words, in the user's language.")
+        string("title", "A short label for the task, a few words, in the user's language: at most 24 characters if it has Chinese, Japanese or Korean, otherwise 60. Just the label, never a sentence or a reply.")
         string(RESULT_OF, RESULT_OF_DESCRIPTION)
     }
 
@@ -69,7 +71,8 @@ object DeskTools {
 
     private fun answer() = tool(
         ANSWER,
-        "Answer the question a task is waiting on, with the user's reply.",
+        "Answer the question a task is waiting on, with the user's reply. While a task is waiting on the user, " +
+            "their next message is that reply, even when it reads like a new request; use this, not dispatch_task.",
         required = listOf("task_id", "words"),
     ) {
         string("task_id", "The task id of the task that asked.")
@@ -87,12 +90,11 @@ object DeskTools {
 
     private fun readResult() = tool(
         READ_RESULT,
-        "Read a finished task's full result, a part at a time. A result shown to you cut short ends with a [truncated: …] " +
-            "line that gives the offset to read on from.",
+        "Read a finished task's whole result together with the files it handed to the user: text documents come in full, " +
+            "other files by name. Use it when the user asks about details that are not in what you see.",
         required = listOf("task_id"),
     ) {
         string("task_id", "The task id of the finished task.")
-        string("offset", "Where to start reading, as a number of characters from the start; 0 or empty reads from the beginning.")
     }
 
     private fun askOwner() = tool(

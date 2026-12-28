@@ -12,16 +12,9 @@ kotlin {
     jvmToolchain(17)
 }
 
-// Test code uses the experimental coroutine test scheduler; keep the opt-in out of production sources.
+// 测试大量用协程测试库的实验 API(advanceUntilIdle、runCurrent……):整个测试源码集一次 opt-in,不让同一条警告淹掉别的
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    if (name.contains("Test")) {
-        compilerOptions.optIn.set(
-            listOf(
-                "kotlinx.coroutines.ExperimentalCoroutinesApi",
-                "kotlinx.serialization.ExperimentalSerializationApi",
-            ),
-        )
-    }
+    if (name.endsWith("TestKotlin")) compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
 }
 
 val traceSchemas by configurations.creating { isTransitive = false }
@@ -115,8 +108,10 @@ val chatgptSignInCheck by tasks.registering(JavaExec::class) {
 // when only app or docs change, the rest of core's tests stay UP-TO-DATE instead of rerunning the whole suite. test depends on this task, so ./gradlew :core:test still runs everything.
 val repoTestClasses = listOf(
     "**/core/DocsConsistencyTest*",
+    "**/core/RepoRulesTest*",
     "**/docs/ReadmeSectionsTest*",
     "**/docs/ReadmeTranslationsTest*",
+    "**/docs/UiPagesDocumentedTest*",
     "**/capability/PackageDependencyTest*",
     "**/action/SingleEntryTest*",
     "**/prompt/RegexPortabilityTest*",
@@ -134,10 +129,17 @@ val repoTest by tasks.registering(Test::class) {
     include(repoTestClasses)
     // TaskSetTest reads the eval task set at the repo root
     inputs.dir(rootProject.file("eval")).withPropertyName("evalTasks")
-    // DocsConsistencyTest and ReadmeTranslationsTest read the repository documentation (README.md in the root, and the per-language translations under docs/readme/ which live in docs) and compare it against the app sources; a change to the documentation or app sources requires a rerun
+    // DocsConsistencyTest、ReadmeTranslationsTest、UiPagesDocumentedTest 读仓库的文档(根目录 README.md,docs/readme/ 下各语言的译文在 docs 里),并对照 app 的源码和清单;文档或 app 源码变了要重跑
     inputs.files(rootProject.file("README.md"), rootProject.file("tools/sandbox/README.md")).withPropertyName("docsFiles")
     inputs.dir(rootProject.file("docs")).withPropertyName("docsDir")
     inputs.dir(rootProject.file("app/src")).withPropertyName("appSources")
+    // RepoRulesTest 还读 core 源码、app 的命名空间、第三方署名、配套程序与工具目录,以及受 git 管的文件清单
+    inputs.dir(file("src/main/kotlin")).withPropertyName("coreSources")
+    inputs.file(rootProject.file("app/build.gradle.kts")).withPropertyName("appBuildScript")
+    inputs.dir(rootProject.file("licenses")).withPropertyName("licenses")
+    inputs.files(fileTree(rootProject.projectDir) { include("companions/**", "tools/**", "plugins/**"); exclude("**/build/**", "**/node_modules/**", "**/__pycache__/**") })
+        .withPropertyName("otherSources")
+    rootProject.file(".git/index").takeIf { it.isFile }?.let { inputs.file(it).withPropertyName("gitIndex") }
     // updateReadme rewrites README first, so tests in the same build read the rewritten version
     mustRunAfter(updateReadme)
 }
@@ -196,6 +198,7 @@ val cliContractTest by tasks.registering(Test::class) {
     classpath = sourceSets.main.get().output + sourceSets.test.get().runtimeClasspath
     include("**/RemoteCliContractTest*")
     inputs.dir(rootProject.file("companions/mika/scripts"))
+    inputs.dir(rootProject.file("companions/mika-feishu/src"))
     systemProperty("mika.python", providers.gradleProperty("mikaPython").getOrElse("python3"))
 }
 

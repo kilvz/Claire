@@ -86,12 +86,10 @@ object MikaShapes {
     val Sheet = RoundedCornerShape(MikaRadius.Sheet)
     /** Bottom sheet: the top two corners are rounded and the bottom ones are square. */
     val SheetTop = RoundedCornerShape(topStart = MikaRadius.Bubble, topEnd = MikaRadius.Bubble)
-    /** User message bubble: the tail corner is at the bottom right. */
-    val UserBubble = RoundedCornerShape(MikaRadius.ChatBubble, MikaRadius.ChatBubble, MikaRadius.BubbleTail, MikaRadius.ChatBubble)
-    /** Claire's answer: the tail corner is at the bottom left, symmetric with the user bubble. */
-    val AnswerBubble = RoundedCornerShape(MikaRadius.ChatBubble, MikaRadius.ChatBubble, MikaRadius.ChatBubble, MikaRadius.BubbleTail)
-    /** The later replies when Claire sends several in a row: the top-left corner joining the previous one is also tightened. */
-    val AnswerBubbleJoined = RoundedCornerShape(MikaRadius.BubbleTail, MikaRadius.ChatBubble, MikaRadius.ChatBubble, MikaRadius.BubbleTail)
+    /** 用户消息气泡:四角一样,和卡片同一种圆角;谁说的靠颜色和左右分。 */
+    val UserBubble = RoundedCornerShape(MikaRadius.ChatBubble)
+    /** Mika 的回答:四角一样,和用户气泡、下面的任务卡片、文件卡片一致。 */
+    val AnswerBubble = RoundedCornerShape(MikaRadius.ChatBubble)
     val Button = RoundedCornerShape(MikaRadius.Button)
     val Tile = RoundedCornerShape(MikaRadius.Tile)
     /** Composer shell: a fixed radius that doesn't change when the input is multiline (unlike [Pill], which gets rounder with height). */

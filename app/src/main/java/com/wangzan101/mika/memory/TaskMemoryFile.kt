@@ -15,11 +15,9 @@ import java.security.KeyStoreException
 import java.security.ProviderException
 
 /**
- * Encrypts cross-session task summaries into `task_memory/task_memory.bin` (AES-GCM; the key is supplied by the caller,
- * production uses `KeystoreKeyCipher("mika-memory")`).
- * Same approach as the memory file: write to a temporary file then rename atomically; if decryption fails (key lost) or
- * the content is corrupt, do not overwrite — rename it aside and start from empty.
- * This is a machine-written experience cache, so if it is corrupted start silently from empty without showing a prompt.
+ * 跨会话任务摘要存成 `task_memory/task_memory.bin`,经 [cipher] 读写;正式用 `PlainData.codec("mika-memory")`(明文)。
+ * 和记忆文件同一套做法:写临时文件后原子改名,解不开(密钥丢了)或内容坏了不覆盖、改名另存、从空开始。
+ * 这是机器写的经验缓存,坏了静默从空开始,不弹提示。
  */
 class TaskMemoryFile(
     dir: File,

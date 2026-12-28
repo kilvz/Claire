@@ -20,6 +20,13 @@ internal fun canRetryAt(exchanges: List<Exchange>, turn: Int, blocked: Boolean):
 private fun turnOf(key: String, prefix: String): Int? =
     if (key.startsWith(prefix)) key.removePrefix(prefix).toIntOrNull() else null
 
+/** 只认这条回答自己的完成状态，后面还有任务在跑也能读。 */
+internal fun readableReply(exchanges: List<Exchange>, key: String): Boolean {
+    val turn = turnOf(key, "r") ?: return false
+    val done = exchanges.getOrNull(turn)?.status as? ExchangeStatus.Done ?: return false
+    return done.answer.isNotBlank()
+}
+
 /**
  * Whether the long-pressed message can be a branch point: returns the turn only for a Claire reply (`r<turn>`) when [canBranchAt] holds, otherwise null.
  * The user's own messages, steers, status cards and progress lines do not count.
@@ -66,7 +73,7 @@ internal fun needsReattach(raw: String): Boolean {
  */
 internal data class EditableMessageParts(
     val page: AttachedPage.Page?,
-    val quote: QuoteMessage.Quote?,
+    val quote: QuoteMessage.Quotes?,
     val files: List<Pair<String, String>>,
     val screens: List<String>,
     val words: String,
@@ -76,11 +83,14 @@ internal data class EditableMessageParts(
 
     fun canSave(newWords: String): Boolean = newWords.trim().isNotEmpty() || hasNonTextPayload
 
-    /** After modification, the web page, quotation, attachment, and screen will be spelled back as they are; the modified words will be the same as the input box and the mark of the page value of the mini-application will be removed (see [PageValues]).*/
-    fun compose(newWords: String, newQuote: QuoteMessage.Quote?): String {
+    /**
+     * 编辑界面把引用放在待发列表里(可以写批注、可以有多段):按 [QuoteMessage.compose] 的多段写法拼回,
+     * 存下的话才读得回来;只有一段、没有批注时和单条的写法逐字节一致。
+     */
+    fun compose(newWords: String, newQuotes: QuoteMessage.Quotes?): String {
         var body = screens.foldRight(PageValues.plain(newWords).trim()) { id, acc -> UserScreenMessage.compose(id, acc) }
         if (files.isNotEmpty()) body = com.wangzan101.mika.core.agent.AttachmentLines.compose(body, files)
-        body = QuoteMessage.compose(newQuote, body)
+        body = if (newQuotes != null) QuoteMessage.compose(newQuotes, body) else body
         if (page != null) body = AttachedPage.compose(page, body)
         return body
     }
@@ -93,12 +103,12 @@ internal data class EditableMessageParts(
 
         fun parse(raw: String): EditableMessageParts {
             val paged = AttachedPage.parse(raw)
-            val quoted = QuoteMessage.parse(paged.words)
+            val quoted = QuoteMessage.parseQuotes(paged.words)
             val attached = com.wangzan101.mika.core.agent.AttachmentLines.parse(quoted.words)
             val screened = UserScreenMessage.parse(attached.words)
             return EditableMessageParts(
                 page = paged.page,
-                quote = quoted.quote,
+                quote = quoted.quotes,
                 files = attached.files,
                 screens = screened.screens,
                 words = PageValues.plain(screened.words),

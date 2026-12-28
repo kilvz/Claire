@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.learn.skills
 
+import com.wangzan101.mika.core.model.takeWhole
+
 /** pending: a draft; trial: accepted but nothing has been got done with it yet; active: something has been got done with it (see LearnGate); suspended: has not been working lately. */
 @Suppress("EnumEntryName")
 enum class SkillStatus { active, pending, suspended, trial }
@@ -81,7 +83,7 @@ interface PersonalSkills {
 
     companion object {
         /** Version string shown to the model: the first 12 characters of the text fingerprint (read, then edit, passing it along when editing; a mismatch means it was changed in between). */
-        fun version(markdown: String): String = fingerprint(markdown).take(12)
+        fun version(markdown: String): String = fingerprint(markdown).takeWhole(12)
         fun fingerprint(markdown: String): String = java.security.MessageDigest.getInstance("SHA-256")
             .digest(markdown.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
         /** Skill name: lowercase letters, digits and hyphens; it is also the directory name. */

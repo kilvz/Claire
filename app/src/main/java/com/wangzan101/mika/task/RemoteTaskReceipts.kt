@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.remote.RemoteSteer
@@ -69,20 +69,14 @@ internal class RemoteTaskReceipts(
             arrayOf<Any>(now - KEEP_MS, keep))
     }
 
-    /** v1 has no notion of tokens. The first authorized desktop that reads a legacy task claims it; after that, another token can neither read nor export it. */
-    private fun claimLegacy(owner: String?) {
-        if (owner != null) writableDatabase.update("receipts", ContentValues().apply { put("owner", owner) },
-            "owner IS NULL", null)
-    }
-
-    fun migrateUsbOwner(previousOwner: String) {
-        writableDatabase.update("receipts", ContentValues().apply { put("owner", RemoteOwnership.USB) },
+    /** 旧版按令牌摘要记的归属改成令牌位([RemoteOwnership.USB] / [RemoteOwnership.NETWORK])。 */
+    fun migrateOwner(previousOwner: String, slot: String) {
+        writableDatabase.update("receipts", ContentValues().apply { put("owner", slot) },
             "owner=?", arrayOf(previousOwner))
     }
 
     fun find(id: String, goal: String? = null, requestedChat: String? = null, fileRequest: String? = null,
         owner: String? = null): RemoteTask? {
-        claimLegacy(owner)
         val where = if (owner == null) "id=?" else "id=? AND owner=?"
         val args = if (owner == null) arrayOf(id) else arrayOf(id, owner)
         return readableDatabase.rawQuery("SELECT $columns FROM receipts WHERE $where", args).use { cursor ->
@@ -104,7 +98,6 @@ internal class RemoteTaskReceipts(
         find(id, goal = null, requestedChat, fileRequest, owner)
 
     fun recent(limit: Int, owner: String? = null): List<RemoteTask> {
-        claimLegacy(owner)
         val where = if (owner == null) "goal IS NOT NULL" else "goal IS NOT NULL AND owner=?"
         val args = if (owner == null) arrayOf(limit.toString()) else arrayOf(owner, limit.toString())
         return readableDatabase.rawQuery("SELECT $columns FROM receipts WHERE $where ORDER BY rowid DESC LIMIT ?", args)
@@ -113,7 +106,6 @@ internal class RemoteTaskReceipts(
 
     /** The rowid cursor only moves toward older records; equal timestamps and tasks inserted while paging can neither duplicate nor skip records. */
     fun page(limit: Int, before: String?, owner: String): RemoteTaskPage {
-        claimLegacy(owner)
         val cursor = before?.toLongOrNull()?.takeIf { it > 0 }
         if (before != null && cursor == null)
             throw RemoteTaskError.General(RemoteTaskError.Code.INVALID_ARGUMENT, "Invalid pagination cursor")
@@ -129,7 +121,6 @@ internal class RemoteTaskReceipts(
     }
 
     fun conversationAvailable(conversation: String, owner: String): Boolean {
-        claimLegacy(owner)
         return readableDatabase.rawQuery("SELECT 1 FROM receipts WHERE conversation=? AND goal IS NOT NULL AND owner<>? LIMIT 1",
             arrayOf(conversation, owner)).use { !it.moveToFirst() }
     }
@@ -171,7 +162,6 @@ internal class RemoteTaskReceipts(
     }
 
     fun runId(taskId: String, owner: String? = null): String? {
-        claimLegacy(owner)
         val where = if (owner == null) "id=? AND goal IS NOT NULL" else "id=? AND goal IS NOT NULL AND owner=?"
         val args = if (owner == null) arrayOf(taskId) else arrayOf(taskId, owner)
         return readableDatabase.rawQuery("SELECT run_id FROM receipts WHERE $where", args)
@@ -179,7 +169,6 @@ internal class RemoteTaskReceipts(
     }
 
     fun taskIdForRun(runId: String, owner: String? = null): String? {
-        claimLegacy(owner)
         val where = if (owner == null) "run_id=? AND goal IS NOT NULL" else "run_id=? AND goal IS NOT NULL AND owner=?"
         val args = if (owner == null) arrayOf(runId) else arrayOf(runId, owner)
         return readableDatabase.rawQuery("SELECT id FROM receipts WHERE $where", args)

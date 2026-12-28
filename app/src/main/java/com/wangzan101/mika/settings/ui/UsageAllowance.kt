@@ -1,23 +1,12 @@
 package com.wangzan101.mika.settings.ui
 
-import android.util.Log
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.wangzan101.mika.diag.MikaLog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.usage.AllowanceMoney
@@ -27,123 +16,52 @@ import com.wangzan101.mika.core.model.usage.ProviderAllowanceClient
 import com.wangzan101.mika.core.model.usage.ResetPeriod
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.uiLocale
-import com.wangzan101.mika.settings.AllowanceRoute
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.allowanceKey
 import com.wangzan101.mika.settings.matchesAllowanceConnection
-import com.wangzan101.mika.ui.components.GroupCard
-import com.wangzan101.mika.ui.components.ListRow
-import com.wangzan101.mika.ui.components.RowChevron
-import com.wangzan101.mika.ui.theme.MikaTheme
-import com.wangzan101.mika.ui.theme.MikaType
 import java.text.NumberFormat
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.wangzan101.mika.settings.ui.models.refresh
 
 private val allowanceClient by lazy { ProviderAllowanceClient(ProviderStore.modelHttp) }
 
-/**
- * State of one allowance query for a provider: from loading to a value (or null when it cannot be fetched).
- * [updated] is the time of the last successful fetch, kept across manual refreshes (still shows the previous time while refreshing or after a failed refresh), and cleared only when the Key changes.
- */
-internal class AllowanceQuery internal constructor(source: AllowanceSource?, lastUpdated: MutableState<Instant?>) {
+/** 一家服务商一次余额查询的状态:从加载中到有值(或查不到为 null)。 */
+internal class AllowanceQuery internal constructor(source: AllowanceSource?) {
     var value: ProviderAllowance? by mutableStateOf(null)
-    var updated: Instant? by lastUpdated
     var loading: Boolean by mutableStateOf(source != null)
 }
 
 /**
- * Query this provider's allowance as part of composition: runs only when the containing screen opens, and starts over when the Key revision ([revision]) or a manual [refresh]
- * changes; when the list and keys may already be updated but the UI has not recomposed, the result lands only after being checked via [ProviderStore.matchesAllowanceConnection].
+ * 挂在组合上查一遍这家服务商的额度:打开所在界面才跑,Key 版本([revision])变了作废重来;列表和密钥可能已更新、界面还没来得及重组时,结果经 [ProviderStore.matchesAllowanceConnection]
  * With no query source ([source] is null) it does not run and loading stays false.
  */
 @Composable
 internal fun rememberAllowanceQuery(
-    provider: Provider, source: AllowanceSource?, store: ProviderStore, revision: Long, refresh: Int = 0,
+    provider: Provider, source: AllowanceSource?, store: ProviderStore, revision: Long,
 ): AllowanceQuery {
-    val lastUpdated = remember(provider.baseUrl, source, revision) { mutableStateOf<Instant?>(null) }
-    val query = remember(provider.baseUrl, source, revision, refresh) { AllowanceQuery(source, lastUpdated) }
+    val query = remember(provider.baseUrl, source, revision) { AllowanceQuery(source) }
     if (source != null) {
-        LaunchedEffect(provider.baseUrl, source, revision, refresh) {
+        LaunchedEffect(provider.baseUrl, source, revision) {
             val result = try {
                 withContext(Dispatchers.IO) {
                     store.allowanceKey(provider, revision)?.takeIf { it.isNotBlank() }?.let { allowanceClient.query(source, it) }
                 }
             } catch (error: ModelError) {
-                Log.w("MikaAllowance", "Provider allowance query failed (${source.name}, ${error.javaClass.simpleName})")
+                MikaLog.w("MikaAllowance", "查询服务商额度失败（${source.name}，${error.javaClass.simpleName}）")
                 null
             } catch (_: IllegalArgumentException) {
-                Log.w("MikaAllowance", "Provider allowance request was invalid (${source.name})")
+                MikaLog.w("MikaAllowance", "服务商额度请求无效（${source.name}）")
                 null
             }
             // The list and key revision may already be updated, but the UI has not had time to recompose.
             if (store.matchesAllowanceConnection(provider, revision)) {
                 query.value = result
-                if (result != null) query.updated = Instant.now()
                 query.loading = false
             }
         }
     }
     return query
-}
-
-@Composable
-internal fun UsageAllowanceCard(providers: List<Provider>, store: ProviderStore, onOpenUrl: (String) -> Unit) {
-    if (providers.isEmpty()) return
-    val routes = remember(providers) { providers.map { it to AllowanceRoute.forProvider(it) } }
-    val revisions by store.providerKeyRevisions.collectAsState()
-    var refresh by remember { mutableIntStateOf(0) }
-    GroupCard {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(tr(R.string.usage_allowance_title), Modifier.weight(1f).padding(vertical = 12.dp),
-                style = MikaType.Body, color = MikaTheme.colors.ink)
-            if (routes.any { (_, route) -> route.source != null }) {
-                TextButton(onClick = { refresh++ }) { Text(tr(R.string.refresh)) }
-            }
-        }
-        routes.forEachIndexed { index, (provider, route) ->
-            key(provider.id) {
-                AllowanceRow(provider, route, store, revisions[provider.id] ?: 0L, refresh, index == 0, onOpenUrl)
-            }
-        }
-    }
-}
-
-@Composable
-private fun AllowanceRow(
-    provider: Provider, route: AllowanceRoute, store: ProviderStore, revision: Long,
-    refresh: Int, first: Boolean, onOpenUrl: (String) -> Unit,
-) {
-    val source = route.source
-    val query = rememberAllowanceQuery(provider, source, store, revision, refresh)
-    val link = route.dashboard?.let {
-        val label = if (source == AllowanceSource.OpenRouter) R.string.usage_allowance_view_balance else R.string.chatgpt_manage_usage
-        tr(label)
-    }
-    val current = query.value
-    val subtitle = when {
-        query.loading -> tr(R.string.usage_allowance_loading)
-        current != null -> allowanceText(current)
-        source != null -> tr(R.string.usage_allowance_unavailable)
-        route.selfHosted -> tr(R.string.usage_allowance_self_hosted)
-        link != null -> link
-        else -> tr(R.string.usage_allowance_unsupported)
-    }
-    val lastUpdated = query.updated?.let {
-        val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(uiLocale()).withZone(ZoneId.systemDefault())
-        tr(R.string.usage_allowance_updated, formatter.format(it))
-    }
-    val detail = listOfNotNull(lastUpdated, link?.takeIf { source != null }).joinToString("\n")
-    ListRow(icon = null, title = provider.name, subtitle = subtitle, detail = detail, first = first,
-        onClick = route.dashboard?.let { url -> { onOpenUrl(url) } }) {
-        if (route.dashboard != null) RowChevron()
-    }
 }
 
 internal fun allowanceText(value: ProviderAllowance): String = when (value) {

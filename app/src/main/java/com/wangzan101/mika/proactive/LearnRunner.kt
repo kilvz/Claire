@@ -3,20 +3,17 @@ package com.wangzan101.mika.proactive
 import android.service.notification.NotificationListenerService
 import com.wangzan101.mika.core.proactive.ContactPool
 import com.wangzan101.mika.core.proactive.ContactPoolData
-import com.wangzan101.mika.core.proactive.DayDigest
 import com.wangzan101.mika.core.proactive.DigestData
-import com.wangzan101.mika.core.proactive.DigestNote
 import com.wangzan101.mika.core.proactive.DigestPool
 import com.wangzan101.mika.core.proactive.LearnBuffer
 import com.wangzan101.mika.core.proactive.LearnOutcome
 import com.wangzan101.mika.core.proactive.LearnTuning
 import com.wangzan101.mika.core.proactive.NoticeJournal
 import com.wangzan101.mika.core.proactive.NoticeJournalData
-import com.wangzan101.mika.core.proactive.SpanDigest
 import com.wangzan101.mika.core.proactive.SpanKind
 import com.wangzan101.mika.core.proactive.NoticeMessage
 import com.wangzan101.mika.core.proactive.NoticeRecord
-import com.wangzan101.mika.core.proactive.ObservedTopic
+import com.wangzan101.mika.core.proactive.ObservedContact
 import com.wangzan101.mika.core.proactive.TopicPool
 import com.wangzan101.mika.core.proactive.TriageConsent
 import java.time.ZoneId
@@ -48,10 +45,9 @@ import kotlinx.coroutines.launch
  * made. When applying the result, identities are computed from this batch's events (titles still present) and then topics are linked; after
  * that titles and bodies are cleared as usual.
  *
- * Switches and stored data: [on] is the master switch, [digest] is "daily notification digest". Turning either off only stops capturing and
- * sending, and deletes the raw notifications; what has already been digested (topics, contacts, segmented sentences, digests at each level)
- * is kept, to be deleted by the user or on expiry. So the clearing, deleting and expiry paths still run while a switch is off — one must not
- * assume that "off means nothing is stored".
+ * 开关和存着的东西:[on] 是总开关;开着就把通知原文记进日志(任务里可以问通知,见 [notices])、做各级归纳。
+ * 关掉只是不再收、不再发,并把通知原文删掉;已经归纳出的(话题、联系人、分段归纳的句子、各级归纳)由 [clearAll] 一起清,
+ * 或到期删。所以清除、到期这几条路在开关关着时也照做,不能假定「关着就什么都没存」。
  */
 internal class LearnRunner(
     internal val hooks: TriageHooks,
@@ -60,26 +56,15 @@ internal class LearnRunner(
     internal val budgetLimit: () -> Long,
     internal val language: () -> String,
     /**
-     * Whether this App can be learned from right now: it is checked and not marked "do not learn from it". Used only to decide whether to
-     * capture or send; not used to delete stored data (when the roster cannot be read, every App is "ineligible", and that is not the user
-     * cancelling) — deletion is done by name via [forgetApps].
+     * 这个 App 现在能不能归纳:勾选了、没在「应用访问」里禁用。只用来决定收不收、发不发;
+     * 不拿它去删存着的东西(名单读不出来时每个 App 都「不够格」,那不是用户取消的)——删由 [forgetApps] 点名来做。
      */
     internal val eligible: (String) -> Boolean,
-    /**
-     * "App access" cannot be read: we do not know which Apps must not be touched, so everything is suspended — no capturing, no sending, no
-     * carrying into tasks; nothing accumulated is deleted, and work resumes once it can be read. (Not folded into [on] and [eligible]: when
-     * those are false, raw notifications get deleted and pending events cleared.)
-     */
-    internal val suspended: () -> Boolean = { false },
     /** The request slot shared with the decision pass (only one background request at a time); if not given, this gets its own. */
     internal val slot: RequestSlot = RequestSlot(),
-    /** Whether "sensitive-category inference" is on (off by default). */
-    internal val sensitive: () -> Boolean,
     internal val store: TopicPoolStore,
     internal val contactStore: ContactPoolStore = NoContacts,
     internal val purges: LearnPurges = MemoryPurges(),
-    /** Whether "daily notification digest" is on (off by default): only then are raw notifications recorded in the journal and saved. */
-    internal val digest: () -> Boolean = { false },
     internal val journalStore: NoticeJournalStore = NoJournal,
     internal val digestStore: DigestStore = NoDigest,
     /** The App's name (read from the system by package name): used in the daily digest input so the model can say "in WeChat". */
@@ -118,53 +103,24 @@ internal class LearnRunner(
     internal var notesApp: String? = null
     /** Which day the daily digest being made belongs to (null when none); it also occupies [inFlight]. */
     internal var dayInFlight: Long? = null
-    /** The user tapped "digest today so far" and it has not been done yet. */
-    internal var todayWanted = false
     /** How many times each day's daily digest has been tried in this process (so an unreadable reply is not retried forever). */
     internal val dayTries = HashMap<Long, Int>()
     /**
-     * How many times the "up to now" one (automatic or user-tapped) failed in this process, counted separately: it must not go into
-     * [dayTries] — otherwise, if today's automatic attempts were all unreadable, tomorrow's complete digest of today would never be tried,
-     * and the following days would queue up behind it too.
+     * 「到现在为止」的那一份(自动做的)在这个进程里失败过几次,另记:不能算进 [dayTries]——
+     * 不然今天自动做的几次都读不懂,明天该做今天完整的那一份时就不试了,后面的日子也跟着等在它后面。
      */
     internal val partialTries = HashMap<Long, Int>()
-    internal val daysFlow = MutableStateFlow<List<DayDigest>>(emptyList())
-    /** The daily digests, newest first. */
-    val digestDays: StateFlow<List<DayDigest>> = daysFlow.asStateFlow()
     /** Which week (month) the weekly (monthly) digest being made belongs to (null when none); it also occupies [inFlight]. */
     internal var spanInFlight: Pair<SpanKind, Long>? = null
-    /** The user tapped "digest this week (this month) so far" and it has not been done yet. */
-    internal var weekWanted = false
-    internal var monthWanted = false
     /** How many times each week's/month's digest has been tried in this process. */
     internal val spanTries = HashMap<Pair<SpanKind, Long>, Int>()
-    internal val weeksFlow = MutableStateFlow<List<SpanDigest>>(emptyList())
-    internal val monthsFlow = MutableStateFlow<List<SpanDigest>>(emptyList())
-    /** The weekly and monthly digests, newest first. */
-    val digestWeeks: StateFlow<List<SpanDigest>> = weeksFlow.asStateFlow()
-    val digestMonths: StateFlow<List<SpanDigest>> = monthsFlow.asStateFlow()
-    internal val removedFlow = MutableStateFlow<Set<Pair<SpanKind, Long>>>(emptySet())
-    /** Weekly (monthly) digests deleted by the user that are no longer made automatically. */
-    val digestRemoved: StateFlow<Set<Pair<SpanKind, Long>>> = removedFlow.asStateFlow()
-    internal val removedDaysFlow = MutableStateFlow<Set<Long>>(emptySet())
-    /** The days (epoch days) whose daily digest the user deleted: it will not be made automatically again, and the page should say so. */
-    val digestRemovedDays: StateFlow<Set<Long>> = removedDaysFlow.asStateFlow()
-    internal val topicsBlockedFlow = MutableStateFlow(0)
-    /** How many topics are no longer recorded because the user deleted them. */
-    val topicsBlocked: StateFlow<Int> = topicsBlockedFlow.asStateFlow()
-    internal val notesFlow = MutableStateFlow<List<DigestNote>>(emptyList())
-    /** The accumulated segmented digests (empty while "daily notification digest" is off or they have not been read yet). */
-    val digestNotes: StateFlow<List<DigestNote>> = notesFlow.asStateFlow()
     internal var status = LearnStatus.Off
 
     internal val mutable = MutableStateFlow(LearnState())
     val state: StateFlow<LearnState> = mutable.asStateFlow()
-    internal val topicsFlow = MutableStateFlow<List<ObservedTopic>>(emptyList())
-    /** The topic pool as it is now; empty before the page is opened ([open]) or when it cannot be read. */
-    val topics: StateFlow<List<ObservedTopic>> = topicsFlow.asStateFlow()
-    internal val contactsFlow = MutableStateFlow(ContactsView())
-    /** Contacts as they are now; empty before the page is opened or when they cannot be read. */
-    val contactsView: StateFlow<ContactsView> = contactsFlow.asStateFlow()
+    internal val contactsFlow = MutableStateFlow<List<ObservedContact>>(emptyList())
+    /** 联系人现在的样子(诊断页用);还没读出来、或读不出来时是空的。 */
+    val contacts: StateFlow<List<ObservedContact>> = contactsFlow.asStateFlow()
 
     internal var host: CoroutineScope? = null
     internal var readLocked: () -> Boolean = { true }
@@ -202,8 +158,8 @@ internal class LearnRunner(
                 notesApp = null
                 dayInFlight = null
                 spanInFlight = null
-                // No longer watching (full exit): save whatever is unsaved in the journal
-                if (on() && digest()) saveJournal()
+                // 不再看守(关闭 Mika):日志里没存的存上
+                if (on()) saveJournal()
                 buffer.abort()
                 publish(if (on()) LearnStatus.Paused else LearnStatus.Off)
                 slot.unlisten(this)
@@ -220,9 +176,9 @@ internal class LearnRunner(
      * If consent was given and only the provider or model changed, pending re-confirmation, capture as usual: learning resumes after confirmation.
      */
     fun capture(record: NoticeRecord, newMessages: List<NoticeMessage> = emptyList()) {
-        if (!on() || suspended() || consent() == null || !eligible(record.packageName)) return
-        // The journal only takes what learning takes, and "daily notification digest" must be on
-        if (digest()) record(record)
+        if (!on() || consent() == null || !eligible(record.packageName)) return
+        // 通知日志只收归纳收的那些
+        record(record)
         if (buffer.capture(record, newMessages)) bump(record.packageName) { it.copy(captured = it.captured + 1) }
     }
 
@@ -240,7 +196,7 @@ internal class LearnRunner(
         val stopped = notesApp == packageName || buffer.sending().any { it.key == key && it.postedAtMs >= sinceMs }
         if (stopped) stopRequest()
         buffer.forgetKey(key, sinceMs)
-        if (on() && digest()) {
+        if (on()) {
             // The raw notification journal: record it first like a per-App delete (see [LearnPurges.journalPurges]). Ones unreadable right now,
             // or removed without being saved, are redone once readable — otherwise they would still count as undigested and be sent to the model again with the next segmented digest
             val keyId = com.wangzan101.mika.core.proactive.NoticeDedup.idOf(key)
@@ -280,55 +236,45 @@ internal class LearnRunner(
         val late = buffer.outcome(key, outcome)
         if (late.isEmpty()) return
         val p = loadedPool() ?: return
-        if (p.addOutcome(late, outcome, allowSensitive = sensitive())) save(p)
+        if (p.addOutcome(late, outcome)) save(p)
     }
 
     /**
-     * These Apps are no longer learned from (the user unchecked them, set them to "low", or disabled them under "App access"): their stored
-     * raw notifications and segmented digest sentences, and the sentences in digests at every level that were based on them, are removed;
-     * topics and contacts are untouched (use "clear what came from it" to delete those). This also runs while the master switch is off.
-     * Deletion is by name, not "delete everything currently ineligible": when the App roster cannot be read, no App is eligible, and that
-     * would wipe out everything accumulated. If the digest cannot be read right now, record it and redo it once readable. Call on the serial coroutine.
+     * 这几个 App 不再归纳了(用户取消勾选,或在「应用访问」里禁用):它们存着的通知原文、分段归纳的句子,
+     * 和各级归纳里依据过它们的句子去掉;话题和联系人不动。总开关关着时也照做。
+     * 点名删,不按「现在不够格的都删」:读哪些 App 的名单读不出来时,没有一个 App 够格,那样会把攒下的全删光。
+     * 归纳那份这时读不出来的,记下来,读得出来时补做。要在串行协程上调。
      */
     fun forgetApps(packages: Set<String>) {
         if (packages.isNotEmpty()) {
-            if (on() && digest()) journalRemove(packages)
+            if (on()) journalRemove(packages)
             // The daily (weekly, monthly) digest being made may contain sentences from the App just removed: cancel it, then redo it from what is left
             digestRemove(packages, stopRequests = true)
         }
         poke()
     }
 
-    /** Switches, consent, budget or excluded Apps changed: drop the events of Apps no longer captured, stop the request in flight if it should stop, and re-evaluate. Call on the serial coroutine. */
+    /** 开关、同意、不归纳的 App 变了:不再收的 App 的事件去掉,在发的请求该停的停,重新看一遍。要在串行协程上调。 */
     fun poke() {
         val sending = buffer.sending().firstOrNull()?.packageName
         if (sending != null && (!on() || !eligible(sending))) stopRequest()
-        notesApp?.let { if (!on() || !digest() || !eligible(it)) stopRequest() }
-        if ((dayInFlight != null || spanInFlight != null) && (!on() || !digest())) stopRequest()
+        notesApp?.let { if (!on() || !eligible(it)) stopRequest() }
+        if ((dayInFlight != null || spanInFlight != null) && !on()) stopRequest()
         buffer.purge(eligible)
-        // Raw notifications: if the master switch or "daily notification digest" is off, delete the whole journal. Sentences already
-        // digested and the digests at each level are not deleted along with the switches; when an App stops being learned from, forgetApps
-        // removes its stored data by name — here nothing is deleted based on eligibility
-        if (!on() || !digest()) dropJournal()
+        // 通知原文:总开关关了就整份删掉。已经归纳出的句子和各级归纳不在这里删;
+        // 某个 App 不再归纳时它存着的东西由 forgetApps 点名去掉,这里不按够不够格去删
+        if (!on()) dropJournal()
         if (host != null) evaluate() else publish(if (on()) LearnStatus.Paused else LearnStatus.Off)
     }
 
-    fun budgetChanged() {
-        budgetOutDay = null
-        poke()
-    }
-
     /**
-     * Turn proactive capability off: the request is cancelled, and unprocessed events, raw notifications and counters are cleared. What has
-     * already been digested (topics, contacts, sentences, digests at each level) stays, to be deleted by the user.
+     * 关掉主动能力:请求取消,没处理完的事件、通知原文和计数清掉。已经归纳出的(话题、联系人、句子、各级归纳)
+     * 由 [clearAll] 清。
      */
     fun clear() {
         stopRequest()
         buffer.clear()
         dropJournal()
-        todayWanted = false
-        weekWanted = false
-        monthWanted = false
         feed.clear()
         lastDistilledAtMs = null
         failures = 0
@@ -336,40 +282,15 @@ internal class LearnRunner(
         publish(if (on()) LearnStatus.Paused else LearnStatus.Off)
     }
 
-    // ---- Page actions (call on the serial coroutine) ----
-
-    /**
-     * When the page opens: load the topic pool and contacts and tidy them up (drop faded ones, cut links pointing at gone topics); save if
-     * anything changed. A pause after a failure no longer applies (the user is on this page, most likely having just changed a setting and
-     * wanting to see the result): anything due is retried once, and a further failure keeps extending the pause as usual.
-     */
-    fun open() {
-        holdUntilMs = 0L
-        val p = loadedPool()
-        if (p != null) {
-            val dropped = p.maintain(clock())
-            if (dropped.isNotEmpty()) {
-                buffer.forgetTopics(dropped)
-                save(p)
-            } else {
-                topicsFlow.value = p.all()
-        topicsBlockedFlow.value = p.blockedCount
-            }
-        }
-        loadedContacts()?.let { c -> if (c.maintain(clock(), p?.all()?.map { it.id }?.toSet())) saveContacts(c) }
-        // Expired digests are deleted whether or not the switches are on (while off the data is kept, but retention still applies)
-        freshDigest()
-        // Load the journal too: "clear what came from it" on the page must list Apps that only have raw notifications and nothing digested yet (it has not been read while not watching)
-        if (on() && digest()) loadedJournal()
-        if (p == null) publish(LearnStatus.StoreUnavailable) else if (host != null) evaluate()
-    }
-
     companion object {
-        /** The entry among recorded deletes that means "sensitive category"; anything not starting with a colon is a package name (package names contain no colon). */
-        const val PURGE_SENSITIVE = ":sensitive"
-        /** A recorded single delete: followed by an id (topic, contact, segmented digest sentence) or an epoch day (the first day of a day's, week's or month's digest). */
         /** A recorded "wipe all": the whole thing could not be deleted (cannot save, the file cannot be deleted either); once readable, clear everything inside it. */
         internal const val MARK_ALL = ":all"
+        // [PURGE_SENSITIVE]、[MARK_TOPIC]、[MARK_CONTACT]、[MARK_MERGE]、[MARK_NOTE]、[MARK_DAY]、[MARK_WEEK]、[MARK_MONTH]
+        // 现在没有哪条路会再记:是以前「Mika 知道了什么」页上的删除、合并留下的,只在读出旧版本记着、还没落盘的那些时
+        // 照着补做(见 purgeTopics、purgeContacts、applyDigestPurges)。不以冒号开头的都是包名(包名里不会有冒号)。
+        /** 「删掉敏感类」。 */
+        internal const val PURGE_SENSITIVE = ":sensitive"
+        /** 单删:后面跟着编号(话题、联系人、一句分段归纳)或纪元日(某天、某周、某个月的归纳的起头那天)。 */
         internal const val MARK_TOPIC = ":topic:"
         internal const val MARK_CONTACT = ":contact:"
         /** On the raw notification journal: the entries of a notification key for one burst. Followed by the key's hash, [KEY_SINCE], and since when (ms). */
@@ -393,11 +314,8 @@ internal class LearnRunner(
             override fun wipe() {}
         }
 
-        /** How many topics and how many contacts the section carried into a task may hold at most (taken by strength; the whole section has its own token cap). */
         /** How many "nothing to merge" weekly (monthly) digests may be recorded directly in a row (a guard against a bug that never terminates). */
         internal const val AUTO_SPANS_MAX = 64
-        const val OBSERVED_TOPICS = 40
-        const val OBSERVED_PEOPLE = 20
 
         /** Save the journal once this many unsaved entries have piled up. */
         const val JOURNAL_FLUSH_EVERY = 20

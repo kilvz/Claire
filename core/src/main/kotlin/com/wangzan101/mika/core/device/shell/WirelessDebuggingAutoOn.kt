@@ -28,6 +28,8 @@ enum class AutoOnSkip {
     Declined,
     /** Claire does not hold the permission to modify system settings. */
     NoPermission,
+    /** 这台手机没有无线调试(华为 EMUI/HarmonyOS 删了入口,写也开不了)。 */
+    Unsupported,
     /** Not connected to Wi-Fi: the system does not turn wireless debugging on without Wi-Fi (a write would be switched back anyway). */
     NoWifi,
     /** It has already stopped, see [AutoOnBlock]. */
@@ -60,8 +62,8 @@ class WirelessDebuggingAutoOn(
     private val read: () -> Boolean?,
     /** Writes the wireless debugging switch as on; returns false or throws when the system does not allow the write. */
     private val write: () -> Boolean,
-    /** Write the wireless debugging switch off: if it was turned on for the user when starting the helper and the user then paused Claire, turn it back off. Returns false when the write is not possible. */
-    private val writeOff: () -> Boolean = { false },
+    /** 这台手机有没有无线调试(见 [WirelessDebuggingAvailability])。 */
+    private val usable: () -> Boolean = { true },
     private val now: () -> Long = System::currentTimeMillis,
     private val settleMs: Long = SETTLE_MS,
     private val pollMs: Long = POLL_MS,
@@ -84,7 +86,7 @@ class WirelessDebuggingAutoOn(
     @Synchronized
     fun gate(wifi: Boolean): AutoOnGate {
         if (_blocked.value == null && writes >= MAX_WRITES) _blocked.value = AutoOnBlock.GaveUp
-        return decide(wants(), canWrite(), wifi, _blocked.value, writes, now() - lastWriteAt)
+        return decide(wants(), canWrite(), wifi, _blocked.value, writes, now() - lastWriteAt, usable())
     }
 
     /** Writes it on and waits for the system to settle. Returns true if the switch stays on; returns false when it was refused or switched back, recording the reason and stopping. */
@@ -111,9 +113,6 @@ class WirelessDebuggingAutoOn(
         }
     }
 
-    /** Turn wireless debugging back off after turning it on for the user (the user paused Claire during connection). */
-    fun turnOff(): Boolean = canWrite() && runCatching(writeOff).getOrDefault(false)
-
     /** Wi-Fi changed, the user turned wireless debugging on by hand or tapped retry, or the helper started: start counting from scratch. */
     @Synchronized
     fun reset() {
@@ -139,9 +138,10 @@ class WirelessDebuggingAutoOn(
         fun gapAfter(writes: Int): Long =
             if (writes <= 0) 0L else (BASE_GAP_MS shl (writes - 1).coerceAtMost(20)).coerceAtMost(MAX_GAP_MS)
 
-        fun decide(wants: Boolean, canWrite: Boolean, wifi: Boolean, blocked: AutoOnBlock?, writes: Int, sinceLastMs: Long): AutoOnGate {
+        fun decide(wants: Boolean, canWrite: Boolean, wifi: Boolean, blocked: AutoOnBlock?, writes: Int, sinceLastMs: Long, usable: Boolean = true): AutoOnGate {
             if (!wants) return AutoOnGate.Skip(AutoOnSkip.Declined)
             if (!canWrite) return AutoOnGate.Skip(AutoOnSkip.NoPermission)
+            if (!usable) return AutoOnGate.Skip(AutoOnSkip.Unsupported)
             if (blocked != null || writes >= MAX_WRITES) return AutoOnGate.Skip(AutoOnSkip.Blocked)
             if (!wifi) return AutoOnGate.Skip(AutoOnSkip.NoWifi)
             val gap = gapAfter(writes)

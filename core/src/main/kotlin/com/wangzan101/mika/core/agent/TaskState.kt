@@ -56,14 +56,14 @@ sealed interface TaskState {
     ) : TaskState
     data class WaitingInput(val prompt: String, val options: List<String>? = null) : TaskState
     /**
-     * Waits for the user to approve a single operation that spends money (approval covers this one time only); answered via [AgentLoop.answerConfirmation], waiting for an answer, a cancellation, or a timeout (a timeout counts as declined).
+     * 等用户同意一次要花钱或工具声明要问的操作;用 [AgentLoop.answerConfirmation] 回答,等到回答、取消或超时(超时按不同意)。
+     * [taskWide] 时卡片多给「这次任务内同类都允许」(见 [com.wangzan101.mika.core.action.Risk.taskWide]),否则只能同意这一次。
      */
-    data class WaitingConfirmation(val request: ConfirmationRequest) : TaskState
+    data class WaitingConfirmation(val request: ConfirmationRequest, val taskWide: Boolean = false) : TaskState
     /**
-     * A model reply without tool calls is the [answer] (shown to the user as-is). Verification has three outcomes:
-     * [reviewed] false means nothing was verified at all (chat, no verifiable values in the answer, no verifier model requested), in which case [verified] is also false and the UI shows no badge;
-     * [verified] is true when verification ran and everything matched; [verified] is false when verification ran but could not confirm, with [note] giving the reason.
-     * [unconfirmed] holds the spots that still failed to match after one retry (the answer is delivered anyway, with those spots marked unconfirmed).
+     * 模型不带工具调用的回复就是 [answer](原样给用户看)。回答交出前不另作核对:循环交出的 [reviewed]、[verified] 都是 false,界面不打标。
+     * [verified]、[note]、[unconfirmed] 留着读旧对话:以前的版本会核对回答,核实了的 [verified] 为 true,
+     * 没能核实的 [note] 是原因,[unconfirmed] 是当时没对上、标成未确认的那几处。
      * [sources] are the reads that the code found in the evidence ledger as supporting the answer (the model does not write the basis).
      * Learning (experience routes, personal skills, app knowledge) looks at the validated outcome, not at this verification; see [LearnGate].
      */

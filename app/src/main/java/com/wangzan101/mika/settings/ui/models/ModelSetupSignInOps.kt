@@ -65,7 +65,7 @@ fun ModelSetupViewModel.signInWithChatGpt() {
                     val options = ModelOptions.ofProvider(p, store.list())
                     (ModelOptions.defaultMain(options) ?: options.firstOrNull()?.id)?.let { m -> use(ModelRole.Main, p, m, options) }
                 }
-                (listed as? ModelListResult.Failed)?.let(ModelsCopy::listFailure) to (clientId == null)
+                (listed as? ModelListResult.Failed)?.let(ModelsCopy::listFailure) to (existing == null)
             }
         } catch (e: CancellationException) {
             throw e

@@ -1,9 +1,10 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.diag.MikaLog
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.core.miniapp.AppOrigin
 import com.wangzan101.mika.core.miniapp.DataCheck
@@ -110,7 +111,7 @@ object MiniAppTransfer {
 
     /** Shared file name: The name of the mini application only contains letters, numbers and a few punctuation marks.*/
     private fun fileName(name: String): String =
-        name.replace(UNSAFE_NAME, "_").trim('.', '_', ' ').take(60).ifEmpty { "mini-app" } + ".mikaapp"
+        name.replace(UNSAFE_NAME, "_").trim('.', '_', ' ').takeWhole(60).ifEmpty { "mini-app" } + ".mikaapp"
 
     // ---- Import: Get the package ----
 
@@ -183,7 +184,7 @@ object MiniAppTransfer {
     suspend fun preview(context: Context, bytes: ByteArray): Result<Preview> = withContext(Dispatchers.IO) {
         previewOf(bytes) { d, m -> withDataFile(context, d) { ImportedData.check(it, m, AndroidSqlOpener) } }.onSuccess { p ->
             // The interface only shows the broad categories of reasons, and the English details are left in the log.
-            (p.data as? DataCheck.Unusable)?.let { Log.w(TAG, "data not usable (${it.problem}): ${it.detail}") }
+            (p.data as? DataCheck.Unusable)?.let { MikaLog.w(TAG, "data not usable (${it.problem}): ${it.detail}") }
         }
     }
 
@@ -204,7 +205,7 @@ object MiniAppTransfer {
      */
     suspend fun install(context: Context, content: PackageContent, origin: AppOrigin): InstallResult = withContext(Dispatchers.IO) {
         val mini = MiniApps.get(context)
-        installWith(content, origin, mini::install, onDataError = { id, e -> Log.w(TAG, "data of $id not imported", e) }) { id, data ->
+        installWith(content, origin, mini::install, onDataError = { id, e -> MikaLog.w(TAG, "data of $id not imported", e) }) { id, data ->
             withDataFile(context, data) { mini.store.importData(id, it) }
         }
     }
@@ -219,7 +220,7 @@ object MiniAppTransfer {
         importData: (String, ByteArray) -> Int): InstallResult {
         require(origin != AppOrigin.Own) { "imported mini apps are never own" }
         val m = MiniAppPackage.stripBindings(content.manifest)
-        val outcome = save(m, content.files, origin, content.meta.note.take(MAX_NOTE))
+        val outcome = save(m, content.files, origin, content.meta.note.takeWhole(MAX_NOTE))
         val saved = outcome as? SaveOutcome.Saved ?: return InstallResult(outcome)
         val data = content.data ?: return InstallResult(outcome)
         return try {

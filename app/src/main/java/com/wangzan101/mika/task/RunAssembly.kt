@@ -21,14 +21,13 @@ import com.wangzan101.mika.core.run.record.RunSink
 import com.wangzan101.mika.core.run.ResourceScope
 import com.wangzan101.mika.core.run.trace.RunTrace
 import com.wangzan101.mika.core.model.usage.RunUsageTally
-import com.wangzan101.mika.core.model.usage.DeepSeekRunCost
+import com.wangzan101.mika.core.model.usage.RunCost
 import com.wangzan101.mika.core.run.RunSpec
 import com.wangzan101.mika.core.tool.ToolDispatcher
 import com.wangzan101.mika.core.screen.user.UserScreenSource
 import com.wangzan101.mika.record.DetailedTraces
 import com.wangzan101.mika.record.RunHandle
-import com.wangzan101.mika.record.RunStore
-import com.wangzan101.mika.settings.RunApproval
+import com.wangzan101.mika.record.RunRecordStore
 import com.wangzan101.mika.settings.MemorySwitches
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -40,43 +39,36 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 internal class RunAssembly(
     val traces: DetailedTraces,
-    // The whole run shares one reported token budget; subtasks inherit the one in the coroutine context and do not open a separate allowance.
-    val tokenBudget: Long?,
-    showCost: Boolean,
-    // Ask / autonomous: taken once when the run starts, and follows the developer-option switch when it is toggled; handed back during wrap-up
-    val approvalControl: com.wangzan101.mika.settings.ApprovalControl,
     // Side coroutines for the duration of the task (helper connection state, muting and moved-away monitoring, state publishing); all cancelled when the task ends
     val side: CoroutineScope,
 ) {
     // Virtual display, web display and the like: owned by it the moment they are built, all released together during wrap-up
     val resources = ResourceScope()
     val traceTicket = traces.ticket()
-    // Metered model requests in this run (including side-channel calls), recorded into the run record during wrap-up
-    val tally = RunUsageTally(tokenBudget, if (showCost) DeepSeekRunCost() else null)
+    // 这次运行里经计量的模型请求(含旁路调用),收尾时记进运行记录;费用总是记,算得出价格时任务详情里写出来
+    val tally = RunUsageTally(cost = RunCost())
     // The phone side (built-in helper, accessibility, virtual display) is attached on the first launch_app: tasks that only use web and sandbox do not need them
     var connection: com.wangzan101.mika.cap.phone.shell.ShellBinding? = null
-    var smsLogin: com.wangzan101.mika.cap.phone.sms.AndroidSmsLogin? = null
     var watcher: DeviceStateWatcher? = null
+    // 询问 / 自主:开工时取一份,换「自主模式」时跟着变;收尾时交还
+    var approval: com.wangzan101.mika.settings.RunApproval? = null
     var mute: AudioMute? = null
     // What becomes of each app marked by the model when the task ends (on the phone port); handed to the built-in helper during wrap-up
     var afterTask: com.wangzan101.mika.core.screen.uistate.AfterTaskMarks? = null
     var shellDeath: IBinder.DeathRecipient? = null
     var shellBinder: IBinder? = null
     var record: RunHandle? = null
-    var runStore: RunStore? = null
+    var runRecords: RunRecordStore? = null
     // Created only on the first URL opening; if it was never created, there is nothing to close
     var webStack: WebStack? = null
     // The current surface (phone/web) needs the dispatcher; the picture-in-picture frame source switches along with it
     var dispatcher: ToolDispatcher? = null
     var mcpEvents: AutoCloseable? = null
     var liveFeed: AutoCloseable? = null
-    var approval: RunApproval? = null
     // App access boundary: shared by tools and the preview (built when the phone port is attached); when the window has not changed the check result is reused, so the preview need not query the window every frame
     var accessGuard: com.wangzan101.mika.core.screen.uistate.AppAccessScreenPort? = null
-    var smsPrivacy: com.wangzan101.mika.core.cap.phone.sms.SmsPrivateScreen? = null
 
     suspend fun previewAllowed(): Boolean {
-        if (smsPrivacy?.imagesPrivate == true) return false
         val guard = accessGuard ?: return false
         return try {
             guard.checkAppAccess()
@@ -97,7 +89,6 @@ internal class RunModels(
     val visionFallbacks: List<ChatModel>,
     val lightFallbacks: List<ChatModel>,
     val mainFallbacks: List<ChatModel>,
-    val mainProviderIds: List<String?>,
     val knowledge: KnowledgeStore,
     val skills: GuideCatalog,
 )
@@ -110,7 +101,6 @@ internal class RunPhone(
     val states: DeviceStateWatcher,
     val phoneScreen: LazyPhoneScreen,
     val accessedPhone: com.wangzan101.mika.core.screen.uistate.AppAccessScreenPort,
-    val privatePhone: com.wangzan101.mika.core.cap.phone.sms.SmsPrivateScreen,
 )
 
 internal class RunRecord(val sink: RunSink, val trace: RunTrace?)
@@ -128,4 +118,4 @@ internal class RunMemory(
 
 internal class RunPrompt(val userScreens: UserScreenSource, val basePrompt: String, val personaLabel: String?, val runSpec: RunSpec)
 
-internal class RunTools(val runApproval: RunApproval, val promptHook: com.wangzan101.mika.plugin.PluginPromptHook, val tools: ToolDispatcher)
+internal class RunTools(val runApproval: com.wangzan101.mika.settings.RunApproval, val promptHook: com.wangzan101.mika.plugin.PluginPromptHook, val tools: ToolDispatcher)

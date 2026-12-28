@@ -1,8 +1,6 @@
 package com.wangzan101.mika.voice.model
 
-import com.wangzan101.mika.calls.CallAudioMode
 import com.wangzan101.mika.calls.CallVoiceProfile
-import com.wangzan101.mika.calls.VolcRealtimeCredentials
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -66,14 +64,14 @@ class RealtimeSelectionControllerTest {
         val volc = controller.profile(volcRef)
         assertEquals("volc-model", volc.id)
         assertEquals("Volc profile", volc.name)
-        assertEquals(com.wangzan101.mika.calls.CallVoiceProtocol.VOLC_DUPLEX, volc.protocol)
+        assertEquals(com.wangzan101.mika.voice.model.RealtimeProtocol.VolcDuplex, volc.protocol)
         assertEquals("wss://volc.example/ws", volc.endpoint)
         assertEquals("volc-model", volc.model)
         assertEquals("speaker_a", volc.speaker)
         assertTrue(volc.credentialsConfigured)
 
         val openAi = controller.profile(openAiRef)
-        assertEquals(com.wangzan101.mika.calls.CallVoiceProtocol.OPENAI_REALTIME, openAi.protocol)
+        assertEquals(com.wangzan101.mika.voice.model.RealtimeProtocol.OpenAiRealtime, openAi.protocol)
         assertEquals(com.wangzan101.mika.calls.OpenAiCallProtocol.ENDPOINT, openAi.endpoint)
         assertEquals("gpt-realtime-test", openAi.model)
         assertEquals("alloy", openAi.speaker)
@@ -90,7 +88,7 @@ class RealtimeSelectionControllerTest {
 
         val profile = controller.profile(VoiceModelRef("realtime:p", "m", VoiceCapability.REALTIME))
         assertEquals(com.wangzan101.mika.calls.VolcRealtimeProtocol.ENDPOINT, profile.endpoint)
-        assertEquals(com.wangzan101.mika.calls.VolcRealtimeConfig.DEFAULT_SPEAKER, profile.speaker)
+        assertEquals(com.wangzan101.mika.calls.VolcRealtimeProtocol.DEFAULT_SPEAKER, profile.speaker)
     }
 
     @Test
@@ -129,34 +127,6 @@ class RealtimeSelectionControllerTest {
 
         controller.markConnectionTested(volcRef, false)
         assertFalse(controller.connectionTested(volcRef))
-    }
-
-    @Test
-    fun `audio verification is read and written per device and mode scope`() {
-        val catalog = migratedCatalog()
-        val controller = voiceTestEnvironment(catalog).realtime
-
-        assertFalse(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
-        assertFalse(controller.isAudioVerified(volcRef, CallAudioMode.REDIRECT, "device-two"))
-        assertFalse(controller.isAudioVerified(openAiRef, CallAudioMode.DIRECT, "device-one"))
-
-        controller.markAudioVerified(volcRef, CallAudioMode.DIRECT, true, "device-one")
-        controller.markAudioVerified(volcRef, CallAudioMode.REDIRECT, true, "device-two")
-        controller.markAudioVerified(openAiRef, CallAudioMode.DIRECT, true, "device-one")
-
-        assertTrue(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
-        assertTrue(controller.isAudioVerified(volcRef, CallAudioMode.REDIRECT, "device-two"))
-        assertTrue(controller.isAudioVerified(openAiRef, CallAudioMode.DIRECT, "device-one"))
-
-        // Every scope survives for exactly its own ref; a different device stays unverified.
-        assertFalse(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-two"))
-        assertFalse(controller.isAudioVerified(openAiRef, CallAudioMode.REDIRECT, "device-two"))
-
-        // Removing one scope must not remove the others.
-        controller.markAudioVerified(volcRef, CallAudioMode.DIRECT, false, "device-one")
-        assertFalse(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
-        assertTrue(controller.isAudioVerified(volcRef, CallAudioMode.REDIRECT, "device-two"))
-        assertTrue(controller.isAudioVerified(openAiRef, CallAudioMode.DIRECT, "device-one"))
     }
 
     @Test
@@ -208,35 +178,30 @@ class RealtimeSelectionControllerTest {
     }
 
     @Test
-    fun `speaker-only edit preserves connection and audio verification records`() {
+    fun `speaker-only edit preserves the connection verification record`() {
         val catalog = migratedCatalog()
         val controller = voiceTestEnvironment(catalog).realtime
         controller.select(volcRef)
         controller.markConnectionTested(volcRef, true)
-        controller.markAudioVerified(volcRef, CallAudioMode.DIRECT, true, "device-one")
         assertTrue(controller.connectionTested(volcRef))
-        assertTrue(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
 
         val model = controller.model(volcRef)
         catalog.upsertModel(model.copy(realtime = model.realtime!!.copy(speaker = "speaker_b")))
 
         assertTrue(controller.connectionTested(volcRef))
-        assertTrue(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
     }
 
     @Test
-    fun `endpoint change invalidates connection and audio verification records`() {
+    fun `endpoint change invalidates the connection verification record`() {
         val catalog = migratedCatalog()
         val controller = voiceTestEnvironment(catalog).realtime
         controller.select(volcRef)
         controller.markConnectionTested(volcRef, true)
-        controller.markAudioVerified(volcRef, CallAudioMode.DIRECT, true, "device-one")
 
         val model = controller.model(volcRef)
         catalog.upsertModel(model.copy(realtime = model.realtime!!.copy(endpoint = "wss://volc.example/other")))
 
         assertFalse(controller.connectionTested(volcRef))
-        assertFalse(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
     }
 
     @Test

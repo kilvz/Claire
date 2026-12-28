@@ -1,23 +1,24 @@
 package com.wangzan101.mika.cap.web
 
 import android.content.Context
-import android.webkit.WebViewDatabase
+import android.webkit.WebView
 
-/** Settings-page operations for the site registry; the registry is the single process-wide instance (provided by the App, shared by the settings page and the tab pool). */
+/** 站点登记表和网页缓存;登记表是进程里那一份(App 给出,浏览器和标签池共用)。 */
 object WebSites {
     fun registry(context: Context): SiteRegistry = WebOwner.of(context).webSites
 
-    /** Logout operations used by the settings page: cookies and web storage of the mika web profile. Call on the main thread. */
-    fun login(context: Context): WebLogin = WebLogin(WebTab.cookieManager(), WebTab.webStorage(), registry(context))
-
     /**
-     * The settings page's "log out everywhere and clear web data": the cache has to be cleared even with no tabs open, so a temporary
-     * invisible tab with the same profile is opened to do the clearing and closed as soon as it is done. Call on the main thread.
+     * 清掉 mika 网页配置的缓存。缓存是整个配置共用的,给一个视图就清掉全部:[open] 里有开着的就用它,
+     * 没有时临时开一个同配置的看不见的标签来清,用完即关。主线程调用。
      */
-    fun logoutAll(context: Context) {
+    fun clearCache(context: Context, open: List<WebView> = emptyList()) {
+        open.firstOrNull()?.let {
+            runCatching { it.clearCache(true) }
+            return
+        }
         val tmp = WebTab(context.applicationContext, "clear", "settings")
         try {
-            login(context).logoutAll(listOf(tmp.view), WebViewDatabase.getInstance(context))
+            runCatching { tmp.view.clearCache(true) }
         } finally {
             tmp.destroy()
         }

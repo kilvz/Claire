@@ -1,15 +1,14 @@
 package com.wangzan101.mika.core.search
 
 import com.wangzan101.mika.core.model.ApiKeyText
+import com.wangzan101.mika.core.model.KeyLedger
 import com.wangzan101.mika.core.model.HttpSupport
 import com.wangzan101.mika.core.model.KeyRejection
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelHttp
-import com.wangzan101.mika.core.model.headerOrReject
 import com.wangzan101.mika.core.model.keyRejectionOf
 import com.wangzan101.mika.core.model.withHeaders
 import com.wangzan101.mika.core.model.withKeyRotation
-import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.net.awaitBody
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -40,7 +39,7 @@ class GoogleGroundingSearch private constructor(
     private val client: OkHttpClient,
     private val headers: Map<String, String>,
     private val keySupplier: (() -> String?)? = null,
-    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    private val keyLedger: KeyLedger? = null,
 ) : WebSearch {
     private sealed interface HttpOutcome {
         data object TooLarge : HttpOutcome
@@ -99,7 +98,7 @@ class GoogleGroundingSearch private constructor(
         val url = (baseUrl.trim().trimEnd('/').removeSuffix("/v1beta") + "/v1beta/models/$cleanModel:generateContent").toHttpUrlOrNull()
             ?: return ExecuteResult.Failure(WebSearchResult.Failure("invalid_config", "The Gemini search endpoint URL is invalid."))
         //When a key in the key pool is rejected, it will be recorded and replaced with the next key and reissued. The same set of judgments and rotations as the dialogue model (see [withKeyRotation], [keyRejectionOf])
-        return withKeyRotation(::resolveKey, onKeyRejected, { (it as? ExecuteResult.Failure)?.rejection }) { key ->
+        return withKeyRotation(::resolveKey, keyLedger, { (it as? ExecuteResult.Failure)?.rejection }, { it !is ExecuteResult.Failure }) { key ->
             execute(url, payload, cleanModel, key.orEmpty())
         }
     }
@@ -115,9 +114,8 @@ class GoogleGroundingSearch private constructor(
         }
         val request = try {
             baseRequestBuilder(url)
-                .headerOrReject("x-goog-api-key", key)
                 .post(SearchHttp.json(payload))
-                .build()
+                .build().withHeaders(headers, key, "x-goog-api-key")
         } catch (_: ModelError.IllegalHeader) {
             return ExecuteResult.Failure(
                 WebSearchResult.Failure("authentication_failed", "The configured request header contains unusable characters."),
@@ -129,7 +127,6 @@ class GoogleGroundingSearch private constructor(
     private fun baseRequestBuilder(url: HttpUrl): Request.Builder {
         val builder = Request.Builder()
             .url(url)
-            .withHeaders(headers)
             .header("Accept", "application/json")
         if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
             builder.header("User-Agent", DEFAULT_USER_AGENT)
@@ -348,10 +345,10 @@ class GoogleGroundingSearch private constructor(
             baseUrl: String = "https://generativelanguage.googleapis.com",
             apiKey: String,
             model: String,
-            client: OkHttpClient = NetProxy.shared.client(),
+            client: OkHttpClient = SearchHttp.shared,
             headers: Map<String, String> = emptyMap(),
             keySupplier: (() -> String?)? = null,
-            onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+            keyLedger: KeyLedger? = null,
         ): GoogleGroundingSearch = GoogleGroundingSearch(
             baseUrl = baseUrl,
             apiKey = apiKey,
@@ -359,7 +356,7 @@ class GoogleGroundingSearch private constructor(
             client = client,
             headers = headers,
             keySupplier = keySupplier,
-            onKeyRejected = onKeyRejected,
+            keyLedger = keyLedger,
         )
     }
 }

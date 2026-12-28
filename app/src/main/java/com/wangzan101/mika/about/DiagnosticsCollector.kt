@@ -20,12 +20,12 @@ import com.wangzan101.mika.cap.phone.shell.adb.AndroidAdb
 import com.wangzan101.mika.cap.sandbox.SandboxState
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.model.ModelRole
+import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.core.device.shell.PairingDiscovery
 import com.wangzan101.mika.core.device.shell.PermissionCommands
 import com.wangzan101.mika.core.device.shell.SetupInputs
 import com.wangzan101.mika.core.device.shell.SetupStep
 import com.wangzan101.mika.i18n.AppLanguage
-import com.wangzan101.mika.record.RunStore
 import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.SystemStatus
 import com.wangzan101.mika.settings.chatGptProvider
@@ -73,11 +73,11 @@ object DiagnosticsCollector {
         return DiagnosticsSnapshot(
             generatedAtMs = System.currentTimeMillis(),
             app = DiagnosticsSnapshot.App(BuildConfig.VERSION_NAME, BuildConfig.GIT_HASH, installer(app), language(app)),
-            device = DiagnosticsSnapshot.Device(
-                Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.toList(),
+            device = com.wangzan101.mika.device.DeviceProfiles.identity.let { d -> DiagnosticsSnapshot.Device(
+                d.manufacturer, d.model, d.androidRelease, d.sdk, d.abis,
                 sandbox(SandboxState.get(app).status.value),
                 rom = com.wangzan101.mika.device.DeviceProfiles.current.rom,
-            ),
+            ) },
             setup = inputs,
             phone = DiagnosticsSnapshot.Phone(
                 accessibility = status.accessibility,
@@ -94,6 +94,7 @@ object DiagnosticsCollector {
                 appsAfterTask = com.wangzan101.mika.task.AppsAfterTaskEnd.lastLine,
                 helperLaunchStage = phone.shellManager.lastHelperLaunchStage,
                 helperHandoffRejection = phone.hub.lastHandoffRejection,
+                keyInjection = KeyInjection.diagnostics(phone.hub.shell.value?.let { runCatching { it.keyInjectState() }.getOrNull() }),
             ),
             recovery = DiagnosticsSnapshot.Recovery(
                 consent = phone.recoverySettings.consent.value,
@@ -120,6 +121,7 @@ object DiagnosticsCollector {
             crashLoop = com.wangzan101.mika.diag.CrashGuard.crashLoop,
             // Download the disk once when collecting the diagnosis, and take the same copy with you when exporting the records.
             recentLog = com.wangzan101.mika.diag.MikaLog.recent().takeLast(RECENT_LOG).also { com.wangzan101.mika.diag.MikaLog.flush() },
+            startup = com.wangzan101.mika.diag.StartupReport.last,
         )
     }
 
@@ -225,7 +227,7 @@ object DiagnosticsCollector {
 
     /** The last few runs: the ending and number of steps are summarized, and the model is summarized; the goals, answers, and original words of failure are not taken.*/
     private fun runs(app: MikaApp): List<DiagnosticsSnapshot.Run> = runCatching {
-        val store = RunStore(app)
+        val store = app.runRecords
         val models = store.list().take(RECENT_RUNS * 2).associate { it.id to it.model }
         store.metrics.recent(RECENT_RUNS).reversed().map { m ->
             DiagnosticsSnapshot.Run(m.startedAtMs, m.outcome, m.failKind, m.judged, m.steps, models[m.runId])

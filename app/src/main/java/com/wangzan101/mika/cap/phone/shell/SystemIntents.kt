@@ -20,6 +20,9 @@ object SystemIntents {
     /** Claire's compatibility self-check page: when the built-in helper recognizes this component it opens it on Claire's display as shell, bypassing [allowed]. */
     const val OWN_PAGE_CLASS = "com.wangzan101.mika.selfcheck.SelfCheckTargetActivity"
 
+    /** Mika 的主界面:能力层按组件名打开它,不引用界面层的类。 */
+    const val MAIN_PAGE_CLASS = "com.wangzan101.mika.ui.MainActivity"
+
     /** One page that can handle this intent; [system] means the app ships with the system. */
     data class Handler(val packageName: String, val className: String, val system: Boolean)
 

@@ -1,12 +1,12 @@
 package com.wangzan101.mika.calls.briefing
 
 import com.wangzan101.mika.calls.CallTaskBrief
-import com.wangzan101.mika.calls.VolcRealtimeEvent
+import com.wangzan101.mika.calls.RealtimeEvent
 import org.junit.Assert.*
 import org.junit.Test
 
 class VoiceBriefingConversationTest {
-    private fun final(text: String) = VolcRealtimeEvent.UserTranscript(text, true)
+    private fun final(text: String) = RealtimeEvent.UserTranscript(text, true)
 
     @Test fun `only exact standalone owner finalized authorization is accepted`() {
         listOf("我说完了，你去打", "我说完了你去打。", " 我说完了,你去打！ ", "我说完了， 你去打").forEach {
@@ -48,7 +48,7 @@ class VoiceBriefingConversationTest {
             conversation.accept(final("我说完了，你去打").copy(hasUnresolvedPriorTurn = true))
             fail("must not authorize with an unresolved earlier restriction")
         } catch (failure: VoiceBriefingFailure) {
-            assertEquals("The earlier briefing was not fully recognized, so no call was placed; please give the full briefing again", failure.safeMessage)
+            assertEquals("之前的交代尚未完整识别，未拨号；请重新完整交代", failure.safeMessage.model)
         }
     }
 

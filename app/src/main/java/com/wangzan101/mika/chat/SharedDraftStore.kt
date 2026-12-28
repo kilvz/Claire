@@ -1,6 +1,6 @@
 package com.wangzan101.mika.chat
 
-import com.wangzan101.mika.settings.FeatureFlags
+import com.wangzan101.mika.core.workspace.runCatchingLogged
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -190,7 +190,7 @@ class SharedDraftStore(private val dir: File) {
                 pending?.let { put("pending", encodeDraft(it)) }
             }.toString()
             val tmp = File(dir, "$METADATA.tmp")
-            val written = runCatching {
+            val written = runCatchingLogged("shared draft write") {
                 tmp.writeText(json)
                 Files.move(tmp.toPath(), metadata.toPath(), StandardCopyOption.REPLACE_EXISTING)
                 metadata.isFile && metadata.readText() == json
@@ -275,8 +275,8 @@ class SharedDraftStore(private val dir: File) {
     }
 
     companion object {
-        // New imports are checked against the current tier; saved drafts are validated against the highest supported tier so lowering the setting does not lose attachments.
-        private val MAX_ATTACHMENT_BYTES = FeatureFlags.ATTACHMENT_FILE_LIMIT_MB.max().toLong() shl 20
+        // 新导入按当前上限检查;已保存草稿按以前设置里能选的最高一档(2048 MB)校验,以前调高时存下的附件也不丢。
+        private const val MAX_ATTACHMENT_BYTES = 2048L shl 20
         const val MAX_TEXT_CHARS = 100_000
         const val MAX_ATTACHMENTS = 9
         private const val METADATA = "draft.json"

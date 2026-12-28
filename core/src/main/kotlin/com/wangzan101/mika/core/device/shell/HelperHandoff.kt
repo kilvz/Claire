@@ -201,8 +201,6 @@ object HelperHandoff {
         BadNonce,
         /** The process holding the Binder is not the one handing off. */
         BinderElsewhere,
-        /** The user paused Claire: accept no helper (including ones started before the pause or handed in late); a rejected helper exits by itself. */
-        Paused,
     }
 
     /** Checks that can be done without touching the Binder; returns null when they pass. The nonce is verified separately by [HandoffNonces]. */

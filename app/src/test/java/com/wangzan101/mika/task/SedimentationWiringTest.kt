@@ -11,12 +11,16 @@ import com.wangzan101.mika.core.screen.observation.Place
 import com.wangzan101.mika.core.learn.skills.PersonalSkill
 import com.wangzan101.mika.core.learn.skills.SkillDrafter
 import com.wangzan101.mika.core.learn.skills.SkillStatus
+import com.wangzan101.mika.core.learn.replay.ROUTE_DISABLED_STATE
+import com.wangzan101.mika.core.learn.replay.Route
+import com.wangzan101.mika.core.learn.replay.RouteStore
 import com.wangzan101.mika.settings.MemorySwitches
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,8 +55,8 @@ class SedimentationWiringTest {
         return ev
     }
 
-    private fun learning(skills: MapSkills, learn: Boolean, autoApprove: Boolean = false, model: TextModel = TextModel(draftMd)) =
-        RunLearning(MemorySwitches(learnSkills = learn), null, skills, GuideCatalog.withPersonal(catalog, skills), null, SkillDrafter(model), { "draft-1" }, autoApprove)
+    private fun learning(skills: MapSkills, learn: Boolean, model: TextModel = TextModel(draftMd), routes: RouteStore? = null) =
+        RunLearning(MemorySwitches(learnSkills = learn), null, skills, GuideCatalog.withPersonal(catalog, skills), null, SkillDrafter(model), { "draft-1" }, routes = routes)
 
     private fun after(ev: List<RunEvent>, end: TaskState = TaskState.Succeeded("ok"), outcome: RunOutcome = RunOutcome.Done) = RunAftermath(
         "c1", "run-1", "给老妈发微信", end, emptyList(), emptyList(), emptyList(), tools, knownTools(), events = { ev }, outcome = outcome,
@@ -62,33 +66,36 @@ class SedimentationWiringTest {
         val off = MapSkills()
         val offModel = TextModel(draftMd)
         runBlocking { learning(off, learn = false, model = offModel).learn(after(events())) }
-        assertTrue(off.drafts.isEmpty() && offModel.requests.isEmpty())
+        assertTrue(off.drafted.isEmpty() && offModel.requests.isEmpty())
 
         // Learning looks at the outcome, not the verification: no verification run but judged done still drafts; verification that ran without passing does not draft
         val unreviewed = MapSkills()
         runBlocking { learning(unreviewed, learn = true).learn(after(events(), end = TaskState.Succeeded("ok", verified = false, reviewed = false))) }
-        assertEquals(listOf("draft-1"), unreviewed.drafts.keys.toList())
+        assertEquals(listOf("draft-1"), unreviewed.drafted.toList())
         val doubtful = MapSkills()
         runBlocking { learning(doubtful, learn = true).learn(after(events(), end = TaskState.Succeeded("ok", verified = false, note = "x"))) }
-        assertTrue(doubtful.drafts.isEmpty())
+        assertTrue(doubtful.drafted.isEmpty())
 
         // The answer was verified, but the outcome is partial, not possible, or unknown: no draft
         for (o in listOf(RunOutcome.Partial, RunOutcome.NotPossible, RunOutcome.Unknown)) {
             val notDone = MapSkills()
             val model = TextModel(draftMd)
             runBlocking { learning(notDone, learn = true, model = model).learn(after(events(), outcome = o)) }
-            assertTrue(o.wire, notDone.drafts.isEmpty() && model.requests.isEmpty())
+            assertTrue(o.wire, notDone.drafted.isEmpty() && model.requests.isEmpty())
         }
 
         // This took the replay route: no further drafting
         val replayed = MapSkills()
         runBlocking { learning(replayed, learn = true).learn(after(events(extra = listOf(RunEvent.Replay(50, "r", 1, 3, true, ""))))) }
-        assertTrue(replayed.drafts.isEmpty())
+        assertTrue(replayed.drafted.isEmpty())
 
         val on = MapSkills()
         val notes = runBlocking { learning(on, learn = true).learn(after(events())) }
-        assertEquals(listOf("draft-1"), on.drafts.keys.toList())
-        assertEquals("Claire 学会了一项技能:给指定联系人发一条微信消息", notes.skillNotes.single().text)
+        assertEquals(listOf("draft-1"), on.drafted.toList())
+        // 起草好直接收下进试用,结果卡片只说一声
+        assertTrue(on.drafts.isEmpty())
+        assertNotNull(on.get("send-wechat-message"))
+        assertEquals("Mika 学会了一项技能，先试用：给指定联系人发一条微信消息", notes.skillNotes.single().text)
         assertEquals("draft-1", notes.skillNotes.single().draftId)
     }
 
@@ -98,17 +105,9 @@ class SedimentationWiringTest {
         skills.putPending("draft-0", PersonalSkill("send-wechat-message", draftMd, SkillStatus.pending, "r0", null, 0, emptyList()))
         val updated = draftMd.replace("source: learned", "updates: send-wechat-message\nsource: learned")
         val notes = runBlocking { learning(skills, learn = true, model = TextModel(updated)).learn(after(events())) }
-        assertEquals(listOf("draft-0"), skills.drafts.keys.toList())
-        assertEquals("run-1", skills.drafts.getValue("draft-0").learnedFrom)
+        assertEquals(listOf("draft-0"), skills.drafted.toList())
+        assertEquals("run-1", skills.get("send-wechat-message")!!.learnedFrom)
         assertEquals("draft-0", notes.skillNotes.single().draftId)
-    }
-
-    @Test fun evalAutoApproveHook() {
-        val skills = MapSkills()
-        val notes = runBlocking { learning(skills, learn = true, autoApprove = true).learn(after(events())) }
-        assertTrue(skills.drafts.isEmpty())
-        assertEquals(SkillStatus.active, skills.get("send-wechat-message")!!.status)
-        assertTrue(notes.skillNotes.isEmpty())
     }
 
     @Test fun draftingRunsAfterResultNotification() = runTest {
@@ -133,7 +132,7 @@ class SedimentationWiringTest {
         val ok = MapSkills(skill)
         runBlocking { learning(ok, learn = true).learn(after(events(extra = used))) }
         assertEquals(listOf("verified"), ok.get("wechat-msg")!!.outcomes)
-        assertTrue(ok.drafts.isEmpty())
+        assertTrue(ok.drafted.isEmpty())
         // No verification ran but the outcome is done: this also counts as done by following the skill
         val unreviewed = MapSkills(skill)
         runBlocking { learning(unreviewed, learn = true).learn(after(events(extra = used), TaskState.Succeeded("ok", verified = false, reviewed = false))) }
@@ -197,7 +196,7 @@ class SedimentationWiringTest {
         val skills = MapSkills(skill)
         runBlocking { learning(skills, learn = true).learn(after(events(extra = listOf(RunEvent.SkillUsed(41, "wechat-msg", "viewed")), app = "com.ss.android.ugc.aweme"))) }
         assertEquals(emptyList<String>(), skills.get("wechat-msg")!!.outcomes)
-        assertEquals(listOf("draft-1"), skills.drafts.keys.toList())
+        assertEquals(listOf("draft-1"), skills.drafted.toList())
     }
 
     // Two skills were read but only one skill's declared app was entered: that is the one followed, so the result is recorded against it
@@ -219,7 +218,7 @@ class SedimentationWiringTest {
         runBlocking { learning(skills, learn = true).learn(after(events(extra = listOf(RunEvent.SkillUsed(41, "wechat-msg", "viewed"))))) }
         assertEquals(SkillStatus.active, skills.get("wechat-msg")!!.status)
         assertEquals(listOf("verified"), skills.get("wechat-msg")!!.outcomes)
-        assertTrue(skills.drafts.isEmpty())
+        assertTrue(skills.drafted.isEmpty())
     }
 
     // injected in old run records (the full text used to be injected at the start) is still read, and the result is recorded as if it had been viewed
@@ -231,5 +230,23 @@ class SedimentationWiringTest {
         assertEquals(listOf("verifier_rejected"), skills.get("wechat-msg")!!.outcomes)
         assertEquals(SkillStatus.suspended, skills.get("wechat-msg")!!.status)
         assertEquals("wechat-msg", notes.skillNotes.single().suspended)
+    }
+
+    /** 一条办成过、已停用的路线,放在内存里的仓库。 */
+    private class SavedRoutes(vararg routes: Route) : RouteStore {
+        private val saved = routes.associateBy { it.id }.toMutableMap()
+        override fun all(): List<Route> = saved.values.toList()
+        override fun put(route: Route) { saved[route.id] = route }
+        override fun remove(id: String) { saved.remove(id) }
+        override fun clear() = Unit
+        override fun count() = saved.size
+    }
+
+    // 回放时路线被停用了:Mika 自己管,结果卡片上不提
+    @Test fun disabledRouteIsNotNotedOnTheResultCard() {
+        val route = Route("r1", "在备忘录里写{1}", 1, listOf("com.notes"), emptyMap(), emptyList(), disabled = true, lastUsedMs = 0, title = "写备忘录")
+        val stated = listOf(RunEvent.State(60, ROUTE_DISABLED_STATE, "r1"))
+        val notes = runBlocking { learning(MapSkills(), learn = false, routes = SavedRoutes(route)).learn(after(events(extra = stated))) }
+        assertTrue(notes.skillNotes.isEmpty())
     }
 }

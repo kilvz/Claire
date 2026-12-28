@@ -66,9 +66,7 @@ class BlockedAppsTest {
     private inner class Env(val scope: TestScope) {
         val allowed = setOf("com.chat", "com.other")
         val blocked = HashSet<String>()
-        /** Whether "App access" can be read. */
-        var known = true
-        val gate get() = AppGate(known, blocked.toSet())
+        val gate get() = AppGate(blocked.toSet())
         val locked = MutableStateFlow(false)
         val busy = MutableStateFlow(false)
         val inbox = NoticeInbox(clock = { scope.testScheduler.currentTime }, zone = { ZoneOffset.UTC })
@@ -83,14 +81,12 @@ class BlockedAppsTest {
             inbox, hooks(judge), on = { true }, consent = { TriageConsent.of(target) },
             budgetLimit = { ProactiveBudget.DEFAULT_DAILY_LIMIT }, language = { "English" },
             clock = { scope.testScheduler.currentTime }, planner = TriagePlanner(zone = { ZoneOffset.UTC }),
-            suspended = { !known },
         )
         val learn = LearnRunner(
             hooks(distil), on = { true }, consent = { TriageConsent.of(target) },
             budgetLimit = { ProactiveBudget.DEFAULT_DAILY_LIMIT }, language = { "English" },
-            eligible = { BlockedApps.learnEligible(it, allowed, emptySet(), blocked) },
-            suspended = { !known },
-            sensitive = { false }, store = MemStore(),
+            eligible = { BlockedApps.learnEligible(it, allowed, blocked) },
+            store = MemStore(),
             clock = { scope.testScheduler.currentTime }, zone = { ZoneOffset.UTC },
         )
 
@@ -119,12 +115,6 @@ class BlockedAppsTest {
             changed()
         }
 
-        /** "App access" has become unreadable / readable again. */
-        fun access(known: Boolean) {
-            this.known = known
-            changed()
-        }
-
         /** Do what ProactiveRuntime does on receiving "App access changed". */
         private fun changed() {
             BlockedApps.accessChanged(gate, inbox, triage, learn)
@@ -138,11 +128,10 @@ class BlockedAppsTest {
     }
 
     @Test fun learnEligibilityHonoursTheBlockedSet() {
-        assertTrue(BlockedApps.learnEligible("com.chat", setOf("com.chat"), emptySet(), emptySet()))
-        assertFalse(BlockedApps.learnEligible("com.chat", setOf("com.chat"), emptySet(), setOf("com.chat")))
-        assertFalse(BlockedApps.learnEligible("com.chat", setOf("com.chat"), setOf("com.chat"), emptySet()))
-        assertFalse(BlockedApps.learnEligible("com.chat", emptySet(), emptySet(), emptySet()))
-        assertFalse(BlockedApps.learnEligible("com.wangzan101.mika", setOf("com.wangzan101.mika"), emptySet(), emptySet()))
+        assertTrue(BlockedApps.learnEligible("com.chat", setOf("com.chat"), emptySet()))
+        assertFalse(BlockedApps.learnEligible("com.chat", setOf("com.chat"), setOf("com.chat")))
+        assertFalse(BlockedApps.learnEligible("com.chat", emptySet(), emptySet()))
+        assertFalse(BlockedApps.learnEligible("com.wangzan101.mika", setOf("com.wangzan101.mika"), emptySet()))
     }
 
     @Test fun blockingPurgesQueuedRecordsHintsAndEvents() = runTest {
@@ -209,97 +198,25 @@ class BlockedAppsTest {
         assertEquals(1, e.triage.state.value.marks.size)
     }
 
-    // ---- The "App access" settings cannot be read: which Apps must not be touched is unknown, so everything stays suspended and what has accumulated is left as is ----
+    // ---- 「应用访问」那份设置读不出来:名单按空的算,照常读 ----
 
     @get:org.junit.Rule val tmp = org.junit.rules.TemporaryFolder()
 
-    @Test fun unreadableAppAccessReadsNoNotifications() {
+    @Test fun unreadableAppAccessKeepsReadingNotifications() {
         val broken = java.io.File(tmp.root, "broken.json").apply { writeText("{broken") }
         val state = com.wangzan101.mika.settings.AppAccessStore(broken).current()
         assertFalse(state.available)
-        // When it cannot be read, the "blocked" set is empty: relying on it alone would look like nothing is blocked
+        // 读不出来时名单按空的算,照常读(和任务一致)
         assertTrue(state.blocked.isEmpty())
         val unknown = AppGate.of(state)
-        assertFalse(unknown.known)
         val r = NoticeRecord("k", "com.chat", 1L, "title", "text")
-        assertFalse(BlockedApps.readable("com.chat", setOf("com.chat"), unknown))
-        assertFalse(BlockedApps.admits(r, setOf("com.chat"), unknown))
+        assertTrue(BlockedApps.readable("com.chat", setOf("com.chat"), unknown))
+        assertTrue(BlockedApps.admits(r, setOf("com.chat"), unknown))
         // A missing file is readable (nothing is blocked)
         val fresh = com.wangzan101.mika.settings.AppAccessStore(java.io.File(tmp.root, "none.json")).current()
         val known = AppGate.of(fresh)
-        assertTrue(known.known)
         assertTrue(BlockedApps.readable("com.chat", setOf("com.chat"), known))
         assertTrue(BlockedApps.admits(r, setOf("com.chat"), known))
         assertFalse(BlockedApps.readable("com.chat", setOf("com.chat"), known.copy(blocked = setOf("com.chat"))))
-    }
-
-    @Test fun unreadableAppAccessStopsRequestsAndKeepsWhatIsQueued() = runTest {
-        val e = Env(this)
-        // This batch has DUE_COUNT records: the triage reply gives every one of them a verdict (the default fake reply only judges the first two, and the rest count as failed and are sent again)
-        e.judge.reply = (1..LearnTuning.DUE_COUNT).joinToString(",", """{"items":[""", "]}") { """{"id":"n$it","decision":"ignore","reason":"r"}""" }
-        e.judge.gate = CompletableDeferred()
-        e.distil.gate = CompletableDeferred()
-        repeat(LearnTuning.DUE_COUNT) { e.post("com.chat") }
-        wait(TriagePlanner.WINDOW_MS)
-        assertTrue(e.triage.requestActive)
-        assertTrue(e.learn.requestActive)
-        val records = e.inbox.state.value.records.size
-        assertEquals(LearnTuning.DUE_COUNT, records)
-        val buffered = e.learn.state.value.buffered
-
-        e.access(known = false)
-        // Both requests in flight have stopped; not a single inbox record or item awaiting learning is lost
-        assertFalse(e.triage.requestActive)
-        assertFalse(e.learn.requestActive)
-        assertEquals(1, e.judge.cancelled)
-        assertEquals(1, e.distil.cancelled)
-        assertEquals(TriageStatus.Suspended, e.triage.state.value.status)
-        assertEquals(LearnStatus.Suspended, e.learn.state.value.status)
-        assertEquals(records, e.inbox.state.value.records.size)
-        assertEquals(buffered, e.learn.state.value.buffered)
-        assertEquals(buffered, e.learn.state.value.pending)
-        // Notifications arriving meanwhile are not accepted; nothing is sent no matter how long it waits
-        e.post("com.chat"); e.post("com.other")
-        wait(24 * 3_600_000L)
-        assertEquals(records, e.inbox.state.value.records.size)
-        assertEquals(buffered, e.learn.state.value.buffered)
-        assertEquals(1, e.judge.packages.size)
-        assertEquals(1, e.distil.packages.size)
-
-        // Readable again: work resumes and the earlier records are sent again
-        e.judge.gate = null
-        e.distil.gate = null
-        e.access(known = true)
-        wait(TriagePlanner.WINDOW_MS)
-        // The suspended attempt does not count as a failure, and there is no other resend: learning resends its batch; triage takes at most MAX_BATCH per batch, so these go out in two batches
-        assertTrue(LearnTuning.DUE_COUNT in NoticeTriage.MAX_BATCH + 1..2 * NoticeTriage.MAX_BATCH)
-        assertEquals(listOf("com.chat", "com.chat", "com.chat"), e.judge.packages)
-        assertEquals(listOf("com.chat", "com.chat"), e.distil.packages)
-        val c = e.triage.state.value.counts
-        assertEquals(0, c.pending)
-        assertEquals(0, c.failed)
-        assertEquals(records, c.judged)
-        assertEquals(0, e.learn.state.value.pending)
-        assertEquals(0, e.learn.state.value.feed.getValue("com.chat").failed)
-    }
-
-    // While it was unreadable the user reset it and blocked one App: once readable, that App is purged first and work resumes, so nothing from it is sent
-    @Test fun whenAppAccessComesBackTheBlockedAppIsPurgedBeforeAnythingIsSent() = runTest {
-        val e = Env(this)
-        // No full batch yet and nothing due: everything is queued
-        e.post("com.chat"); e.post("com.chat"); e.post("com.other")
-        e.access(known = false)
-        wait(24 * 3_600_000L)
-        assertTrue(e.judge.packages.isEmpty())
-        assertTrue(e.distil.packages.isEmpty())
-        assertEquals(3, e.inbox.state.value.records.size)
-        e.blocked += "com.chat"
-        e.access(known = true)
-        wait(TriagePlanner.WINDOW_MS)
-        wait(LearnTuning.DUE_AGE_MS)
-        e.post("com.other")
-        assertTrue(e.inbox.state.value.records.none { it.packageName == "com.chat" })
-        assertEquals(listOf("com.other"), e.judge.packages.distinct())
-        assertEquals(listOf("com.other"), e.distil.packages.distinct())
     }
 }

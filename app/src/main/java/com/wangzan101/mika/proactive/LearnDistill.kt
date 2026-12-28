@@ -39,7 +39,6 @@ internal fun LearnRunner.unlockedForSure(): Boolean =
 internal fun LearnRunner.evaluateOrThrow() {
     val scope = host ?: return
     if (!on()) return stopAndPublish(LearnStatus.Off)
-    if (suspended()) return stopAndPublish(LearnStatus.Suspended)
     if (readLocked()) return stopAndPublish(LearnStatus.Locked)
     when (TriageGate.of(true, consent(), hooks.target())) {
         TriageGate.NoModel -> return stopAndPublish(LearnStatus.NoModel)
@@ -49,8 +48,8 @@ internal fun LearnRunner.evaluateOrThrow() {
     if (inFlight != null) return publish(LearnStatus.Sending)
     // The digest failed to save last time: retry the save on every pass (without waiting for another digest to be due)
     if (digestUnsaved) digestPool?.let(::saveDigest)
-    // While "daily notification digest" is on, notifications in the journal that have not been segmented yet, and the day whose daily digest is due, are also pending work
-    val notesPending = digest() && (loadedJournal()?.pendingCount ?: 0) > 0
+    // 通知日志里还没做过分段归纳的、该做当日归纳的那一天也是待办
+    val notesPending = (loadedJournal()?.pendingCount ?: 0) > 0
     val now = clock()
     val dayDue = dayToDigest(now)
     // Week and month digests queue up behind the daily digest: if some day is due, do that day first
@@ -69,7 +68,7 @@ internal fun LearnRunner.evaluateOrThrow() {
         journal?.due(now, eligible, LearnTuning.NOTES_DUE_COUNT, LearnTuning.NOTES_DUE_AGE_MS)?.let { return sendNotes(scope, it) }
     }
     dayDue?.let { (day, partial) -> return sendDay(scope, day, partial) }
-    spanDue?.let { (kind, start, partial) -> return sendSpan(scope, kind, start, partial) }
+    spanDue?.let { (kind, start) -> return sendSpan(scope, kind, start) }
     publish(LearnStatus.Waiting)
 }
 
@@ -99,9 +98,8 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
     val model = built.model
     val now = clock()
     // The topics shown to the model map one-to-one to t1… in its reply; topics deleted mid-request are dropped when applying
-    val allowSensitive = sensitive()
     // Topics this App has confirmed itself come first: it is probably still pushing those subjects, and the model can only reference them if it sees them
-    val shown = p.strongest(now, includeSensitive = allowSensitive, packageName = packageName).map { ExistingTopic(it.id, it.kind, it.label) }
+    val shown = p.strongest(now, packageName = packageName).map { ExistingTopic(it.id, it.kind, it.label) }
     // When contacts cannot be read, do not ask the model for them (they could not be saved anyway)
     val contactsOn = loadedContacts() != null
     val lang = language()
@@ -111,7 +109,7 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
     val job = scope.launch(start = CoroutineStart.LAZY) {
         // Throwing from here would take down the whole watchman (the lock watcher and the decision pass live in it): an unexpected error while reading the reply only counts as this batch failing
         val result = try {
-            NoticeLearn(model, lang, allowSensitive, contactsOn).learn(packageName, events, shown)
+            NoticeLearn(model, lang, contactsOn).learn(packageName, events, shown)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -163,8 +161,7 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
 internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: LearnResult.Learned) {
     val events = buffer.sending()
     val now = clock()
-    // Sensitive categories follow the switch as of the moment of applying: if it was turned off mid-request, entries marked sensitive are not accepted this time either
-    val applied = p.apply(packageName, events, result.signals, now, zone(), allowSensitive = sensitive())
+    val applied = p.apply(packageName, events, result.signals, now, zone())
     // Save topics first, then contacts: when the topics linked from contacts are persisted, they must already exist in the topic pool (so a process death mid-way never leaves links pointing at nothing)
     save(p)
     // Contacts: identity needs the title, so this must run before finish clears the titles
@@ -174,7 +171,7 @@ internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: 
     if (c == null) {
         if (result.contacts.isNotEmpty()) contactDropped[ContactDrop.Off] = (contactDropped[ContactDrop.Off] ?: 0) + result.contacts.size
     } else {
-        val r = c.apply(events, result.contacts, applied.byEvent, now, zone(), allowSensitive = sensitive())
+        val r = c.apply(events, result.contacts, applied.byEvent, now, zone())
         r.dropped.forEach { (k, v) -> contactDropped[k] = (contactDropped[k] ?: 0) + v }
         contactsAccepted = r.accepted
         if (c.maintain(now, p.all().map { it.id }.toSet()) || r.changed) saveContacts(c)
@@ -184,7 +181,7 @@ internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: 
     bump(packageName) { f ->
         val dropped = HashMap(f.dropped)
         result.dropped.forEach { (k, v) -> dropped[k] = (dropped[k] ?: 0) + v }
-        // Validated but not taken by the pool (topic deleted mid-request, sensitive category turned off mid-way) also counts as dropped
+        // 校验过了、池子却没收的(请求途中话题没了、引用的是敏感话题)也算丢弃
         if (applied.missing > 0) dropped[LearnDrop.NotApplied] = (dropped[LearnDrop.NotApplied] ?: 0) + applied.missing
         if (applied.blocked > 0) dropped[LearnDrop.Blocked] = (dropped[LearnDrop.Blocked] ?: 0) + applied.blocked
         val cd = HashMap(f.contactDropped)

@@ -55,9 +55,17 @@ class PairingNoticeTest {
         assertTrue(closed.error!!.endsWith("拿新的码，再填一次"))
         // Failures after pairing ask the user to go back to Claire
         assertEquals(
-            PairingNotice.Problem("连上了,但没能准备好"),
+            PairingNotice.Problem("连上了，但没能准备好"),
             PairingNotice.of(BuiltinShellStatus.Failed(BuiltinShellFailure.HelperStartFailed), PairingDiscovery.Found(5)),
         )
+    }
+
+    @Test
+    fun discoveryAfterAClosedWindowUpdatesTheNoticeOnlyWhenANewPortIsFound() {
+        val failure = BuiltinShellStatus.Failed(BuiltinShellFailure.PairingWindowClosed)
+        val retry = PairingNotice.of(failure, PairingDiscovery.Idle) as PairingNotice.EnterCode
+        assertEquals(retry, PairingNotice.of(failure, PairingDiscovery.Searching))
+        assertEquals(retry.copy(port = 38000), PairingNotice.of(failure, PairingDiscovery.Found(38000)))
     }
 
     /** Pairing revoked: the guide page makes the user re-pair; once the pairing window is found it offers the input exactly as when not paired, and while still searching it quietly prepares one the same way; when not searching it still asks the user to go back to Claire. */
@@ -196,15 +204,6 @@ class PairingNoticeTest {
                     ChannelSnapshot(new, NotificationManager.IMPORTANCE_HIGH, userSet = false),
                 ),
             ),
-        )
-    }
-
-    @Test
-    fun pausedFlagAndPausedStatusSuppressPairingNotices() {
-        assertNull(PairingNotice.of(BuiltinShellStatus.Paused, PairingDiscovery.Found(37001)))
-        assertEquals(
-            null to true,
-            PairingNotice.follow(BuiltinShellStatus.NotPaired, PairingDiscovery.Found(37001), repairing = false, submitted = false, paused = true),
         )
     }
 }

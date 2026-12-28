@@ -4,7 +4,6 @@ import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.selection.selectable
@@ -15,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -23,13 +21,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.ui.components.*
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
@@ -40,10 +40,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import com.wangzan101.mika.chat.ui.sourceLabel
 import com.wangzan101.mika.memory.ui.Row
-
-internal val LibraryTitleStyle = MikaType.LargeTitle.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)
 
 /** File library top bar: like other pages, back on the left, centered title, "Select" on the right. */
 @Composable
@@ -115,9 +112,9 @@ internal fun LibrarySelectionTopBar(
     }
 }
 
-/** Filter pill: outlined rounded corners at content width; when expanded it floats a rounded menu in which the selected item is marked with the accent color and a check. */
+/** 整列可点,长标题只省略文字,保留下拉箭头。 */
 @Composable
-internal fun LibraryFilterPill(
+internal fun LibraryFilter(
     label: String,
     active: Boolean,
     expanded: Boolean,
@@ -127,27 +124,32 @@ internal fun LibraryFilterPill(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = MikaTheme.colors
-    val shape = RoundedCornerShape(MikaRadius.Bubble)
-    Box(modifier) {
+    val highlighted = active || expanded
+    Box(
+        modifier.heightIn(min = 48.dp).clip(MikaShapes.Chip)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics { selected = active }
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         Row(
-            Modifier.heightIn(min = 40.dp).clip(shape)
-                // No outline: the selected (or expanded) background is one level deeper, everything else is white
-                .background(if (active || expanded) (if (c.isDark) c.ink.copy(alpha = 0.2f) else c.greySoft) else c.surface)
-                .clickable(role = Role.Button, onClick = onToggle)
-                .padding(start = 14.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 label, Modifier.weight(1f, fill = false),
-                style = if (active) MikaType.Caption.copy(fontWeight = FontWeight.Medium) else MikaType.Caption, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = if (highlighted) MikaType.Label else MikaType.Caption,
+                color = if (highlighted) c.accent else c.ink2,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Icon(MikaIcons.Chevron, null, Modifier.size(13.dp).rotate(90f), tint = if (active) c.ink else c.ink3)
+            Icon(
+                MikaIcons.Chevron, null, Modifier.size(14.dp).rotate(if (expanded) -90f else 90f),
+                tint = if (highlighted) c.accent else c.ink3,
+            )
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismiss,
-            offset = DpOffset(0.dp, 6.dp),
             shape = MikaShapes.Card,
             containerColor = c.surface,
             tonalElevation = 0.dp,
@@ -173,7 +175,7 @@ internal fun FilterMenuItem(label: String, selected: Boolean, onClick: () -> Uni
     ) {
         Text(
             label, Modifier.weight(1f), style = MikaType.Body,
-            color = if (selected) c.accent else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = if (selected) c.accent else c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         if (selected) Icon(MikaIcons.Check, null, Modifier.size(16.dp), tint = c.accent)
         else Spacer(Modifier.size(16.dp))
@@ -289,7 +291,7 @@ internal fun LibraryFileRow(
                     Modifier.width(56.dp).height(48.dp).clip(MikaShapes.Tile).clickable(enabled = !working, onClick = onOpen),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(R.string.file_library_preview), style = MikaType.Label, color = c.accent)
+                    Text(stringResource(R.string.file_library_preview), style = MikaType.Label, color = c.ink)
                 }
             } else {
                 Box(
@@ -346,7 +348,7 @@ internal fun fileBadge(name: String): Pair<ImageVector, String> {
         "XML", "YAML", "YML", "TOML", "GO", "RS", "RB", "C", "CPP", "H" -> MikaIcons.Code
         else -> MikaIcons.Doc
     }
-    return icon to ext.take(4).ifBlank { "FILE" }
+    return icon to ext.takeWhole(4).ifBlank { "FILE" }
 }
 
 /** Multi-select bottom action bar: the secondary button shares, the primary button adds the selection to the pending bar; progress is shown while running. */

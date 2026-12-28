@@ -9,7 +9,7 @@ terms: ["设置", "配置", "快一点", "慢一点", "静音", "外观", "深�
 
 First call `settings_list`. It lists every item that can be changed at this moment: the key, the human-readable name, the current value, and (when there are only a few choices) all the available values.
 
-**Use only the keys and values given in the list**; do not guess a word yourself. When what the user says does not match what you see (for example, the user says "don't mute", while the list calls it "mute_apps"), pick that item by name and read its `label` back to the user to confirm that it is this one.
+**只用列表里给出的键和值**,不要自己猜一个词。用户说的和你看到的对不上时(比如用户说「换成黑的」,列表里叫「appearance」),按名字挑出那一项,把 `label` 念给用户听确认是这个。
 
 ## Steps
 
@@ -21,7 +21,9 @@ Most changes take effect starting with the next task; appearance (dark/light) ch
 
 ## Common pitfalls
 
-- **Do not change things the user did not mention.** When changing several items at once, state each one.
+- **模型、API Key、登录**:不在列表里。用户要这些时,告诉他去「设置 › 模型」,你说不了这一步。
+- **删数据**(清工作区、重置运行环境、删对话):也不在列表里,同样请他自己做。
+- **容器的联网与代理**:不在列表里。这两项会让数据离开手机,要用户自己去「设置 › 高级 › 运行环境」里开「允许脚本联网」、在「设置 › 高级 › 网络代理」里填,你不要替他改。
 
 ## How success is verified
 

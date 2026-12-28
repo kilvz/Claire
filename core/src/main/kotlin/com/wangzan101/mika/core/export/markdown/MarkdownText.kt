@@ -6,6 +6,12 @@ import java.net.URLEncoder
 internal object MarkdownText {
     private val SPECIAL = setOf('\\', '`', '*', '_', '[', ']', '<', '>', '|', '#', '!', '~')
 
+    /** 命名实体引用(&amp;、&copy;)会被渲染器解码;数字引用里的 # 已经转义,不用管。 */
+    private val NAMED_ENTITY = Regex("&[A-Za-z][A-Za-z0-9]*;")
+
+    private fun needsEscape(text: String, i: Int): Boolean =
+        text[i] in SPECIAL || (text[i] == '&' && NAMED_ENTITY.matchesAt(text, i))
+
     /**
      * Plain text such as user wording, titles and captions: escapes characters Markdown would interpret as structure or HTML.
      * Paired ~~ would be read as strikethrough, so the whole character set is escaped. Line starts have their own whole-line structure:
@@ -50,7 +56,7 @@ internal object MarkdownText {
                                 continue
                             }
                         }
-                        if (markerChar in SPECIAL) append('\\')
+                        if (needsEscape(text, i)) append('\\')
                         append(markerChar)
                         i++
                         if (markerChar == '\n' || markerChar == '\r') lineStart = true
@@ -59,7 +65,7 @@ internal object MarkdownText {
                     continue
                 }
             }
-            if (ch in SPECIAL) append('\\')
+            if (needsEscape(text, i)) append('\\')
             append(ch)
             i++
         }

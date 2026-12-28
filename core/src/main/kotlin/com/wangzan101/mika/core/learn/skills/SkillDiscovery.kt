@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.learn.skills
 
 import com.wangzan101.mika.core.learn.memory.SensitiveFilter
+import com.wangzan101.mika.core.model.takeWhole
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -115,7 +116,7 @@ object SkillDiscovery {
         val seen = HashMap<String, Int>()
         return list.map { c ->
             val n = seen.merge(c.name, 1, Int::plus)!!
-            if (n == 1) c else c.copy(name = "${c.name.take(60)}-$n", fixes = c.fixes + "name_deduplicated")
+            if (n == 1) c else c.copy(name = "${c.name.takeWhole(60)}-$n", fixes = c.fixes + "name_deduplicated")
         }
     }
 
@@ -230,7 +231,7 @@ object SkillDiscovery {
         val original = meta.name
         val fromName = original?.let(::normalizeName)?.takeIf { it.isNotEmpty() }
         val name = fromName ?: normalizeName(base).takeIf { it.isNotEmpty() && !it.equals("readme", true) }
-            ?: "skill-" + SkillTree.hash(mapOf("" to markdown.toByteArray())).take(8)
+            ?: "skill-" + SkillTree.hash(mapOf("" to markdown.toByteArray())).takeWhole(8)
         when {
             original == null -> fixes += "name_from_path"
             fromName == null -> fixes += "name_from_path"
@@ -287,5 +288,5 @@ object SkillDiscovery {
 
     /**Lowercase letters, numbers, and hyphens; those that do not contain ASCII letters and numbers (Chinese name) are empty strings and will be returned to the directory name by the caller.*/
     fun normalizeName(raw: String): String =
-        raw.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(64).trim('-')
+        raw.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').takeWhole(64).trim('-')
 }

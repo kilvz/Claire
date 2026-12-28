@@ -1,10 +1,10 @@
 package com.wangzan101.mika.browser.ui
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import android.content.Context
 import android.graphics.Rect
-import android.util.Log
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuItem
@@ -64,7 +64,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.MikaApp
-import com.wangzan101.mika.core.assembly.knownTools
 import com.wangzan101.mika.browser.PageAskMode
 import com.wangzan101.mika.browser.PageAskModel
 import com.wangzan101.mika.browser.PageConversations
@@ -156,7 +155,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
     private val app = context.applicationContext as MikaApp
     private val store = ConversationStore.shared(context)
     private val model = CapsuleModel()
-    private val toolLabels by lazy { ToolLabels(knownTools()) }
+    private val toolLabels by lazy { ToolLabels() }
     private val appLabels = HashMap<String, String>()
 
     var conversationId by mutableStateOf<String?>(null)
@@ -358,10 +357,11 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         override fun resume(runKey: String) = TaskService.resume(context, runKey)
         override fun answer(runKey: String, text: String) = TaskService.answer(context, text, runKey)
         override fun approve(runKey: String, requestKey: Int) = TaskService.approve(context, requestKey, runKey)
+        override fun approveForTask(runKey: String, requestKey: Int) = TaskService.approveForTask(context, requestKey, runKey)
         override fun decline(runKey: String, requestKey: Int) = TaskService.decline(context, requestKey, runKey)
         override fun openMika(conversationId: String) {
             runCatching { context.startActivity(TaskService.openAppIntent(context, conversationId)) }
-                .onFailure { Log.w(TAG, "could not open the conversation", it) }
+                .onFailure { MikaLog.w(TAG, "could not open the conversation", it) }
         }
         override fun zoom(on: Boolean) = Unit
         override fun openInput() = Unit

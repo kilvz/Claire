@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.learn.skills
 
 import com.wangzan101.mika.core.learn.knowledge.FrontMatter
+import com.wangzan101.mika.core.model.takeWhole
 
 /**
  * A SKILL.md shared by someone else becomes a draft awaiting acceptance (#165). It does not go through the model and does not go straight into trial: the user must review it under "pending confirmation" and accept it before it is used.
@@ -73,14 +74,14 @@ object SkillImporter {
     fun place(c: ImportCandidate, origin: SkillOrigin, store: PersonalSkills, builtinNames: Set<String>, reserved: Set<String> = emptySet()): Placement {
         var base = c.name
         var renamed = false
-        if (base in builtinNames) { base = "${base.take(55)}-imported"; renamed = true }
+        if (base in builtinNames) { base = "${base.takeWhole(55)}-imported"; renamed = true }
         val existing = store.get(base)
         if (existing != null && base !in reserved && existing.origin?.url != null &&
             existing.origin.url == origin.url && existing.origin.path == c.path) return Placement(base, replaces = true, renamed = renamed)
         if (existing == null && base !in reserved && store.pending().none { it.name == base }) return Placement(base, replaces = false, renamed = renamed)
         var i = 2
         while (true) {
-            val n = "${base.take(60)}-$i"
+            val n = "${base.takeWhole(60)}-$i"
             if (store.get(n) == null && n !in reserved && n !in builtinNames && store.pending().none { it.name == n }) return Placement(n, replaces = false, renamed = true)
             i++
         }

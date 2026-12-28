@@ -95,7 +95,6 @@ internal fun Header(title: String, sub: String, actions: CardActions, handle: Mo
             Text(title, style = Title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sub, style = Sub, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        IconButton(MikaIcons.Power, tr(R.string.quit_title), actions::askQuit)
         IconButton(MikaIcons.Close, CardCopy.COLLAPSE, actions::collapse)
     }
 }
@@ -120,7 +119,6 @@ internal fun IdleHeader(card: CardView.Chat, actions: CardActions, handle: Modif
                 TextLink(if (continuing) CardCopy.NEW_CHAT else CardCopy.CONTINUE_LAST) { actions.freshChat(continuing) }
             }
         }
-        IconButton(MikaIcons.Power, tr(R.string.quit_title), actions::askQuit)
         IconButton(MikaIcons.Close, CardCopy.COLLAPSE, actions::collapse)
     }
 }
@@ -137,39 +135,7 @@ private fun IconButton(icon: ImageVector, label: String, onClick: () -> Unit) {
 }
 
 /**
- * The "quit completely" confirmation: after the power button in the title bar is tapped it replaces the card content. It spells out what will happen: background tasks stop, the capsule and the notification go away,
- * and Claire comes back the next time it is opened. "Cancel" returns to the previous card, "Quit" is handed to [CardActions.quit].
- * The card is sized to content: at least as tall as a task card and no taller than [height].
- */
-@Composable
-internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
-    val c = MikaTheme.colors
-    val quitLabel = tr(R.string.quit_title)
-    CardFrame(height, fixed = false) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MikaLogo(28.dp, corner = 14.dp)
-            Text(tr(R.string.quit_title), Modifier.weight(1f), style = Title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(MikaIcons.Close, CardCopy.COLLAPSE, actions::collapse)
-        }
-        Text(tr(R.string.quit_confirm_body), Modifier.padding(top = 10.dp), style = Body, color = c.ink2)
-        Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                Modifier.weight(1f).height(40.dp).testTag("capsule-quit-cancel").clip(MikaShapes.Pill).background(c.fill)
-                    .clickable(role = Role.Button, onClickLabel = tr(R.string.cancel)) { actions.cancelQuit() },
-                contentAlignment = Alignment.Center,
-            ) { Text(tr(R.string.cancel), style = Strong, color = c.ink) }
-            // Same as "Close page": pale red background with red text, kept apart from the other actions
-            Box(
-                Modifier.weight(1f).height(40.dp).testTag("capsule-quit").clip(MikaShapes.Pill).background(c.badSoft)
-                    .clickable(role = Role.Button, onClickLabel = quitLabel) { actions.quit() },
-                contentAlignment = Alignment.Center,
-            ) { Text(tr(R.string.quit_confirm_action), style = Strong, color = c.bad) }
-        }
-    }
-}
-
-/**
- *A small list of frequently used tasks (click "Common Tasks" in the fan): replace the card content like [QuitCard], according to the content height and highest [height], if it cannot be placed, the list will be itself scroll。
+ * 常用任务的小列表(扇形里点了「常用任务」):替掉卡片内容,按内容高、最高 [height],放不下时列表自己滚。
  * Each line is the task title. What will happen if you write a dot on the right ("Send directly" or "Fill in first and then send", see [CapsuleLauncher.savedAction]), click on a line and give it to [onPick];
  *If there is no one, say something and provide an entry ([onManage]) to add in Mika. Each line under the reading screen is a button, read the title and the one on the right sentence。
  */
@@ -375,6 +341,7 @@ internal fun Pinned(content: CardContent?, key: String, actions: CardActions) {
             is CardContent.Confirm -> {
                 Spacer(Modifier.height(0.dp))
                 Action(CardCopy.APPROVE_ONCE_ONLY, ButtonKind.Primary) { actions.approve(key, content.key) }
+                if (content.taskWide) Action(CardCopy.APPROVE_FOR_TASK, ButtonKind.Tonal) { actions.approveForTask(key, content.key) }
                 Action(CardCopy.DECLINE, ButtonKind.Tonal) { actions.decline(key, content.key) }
             }
             is CardContent.Question -> if (content.options.isNotEmpty()) {

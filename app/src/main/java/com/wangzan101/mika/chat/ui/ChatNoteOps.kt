@@ -26,24 +26,6 @@ internal class ChatNoteOps(private val vm: ChatViewModel, private val session: C
         }
     }
 
-    /** The practice: "Yes" approves it. */
-    fun approveNote(runId: String, note: MemoryNote) {
-        val id = note.pendingId ?: return
-        scope.launch {
-            learning?.approve(id)
-            editNotes(runId) { ex -> ex.copy(memoryNotes = ex.memoryNotes - note) }
-        }
-    }
-
-    /** The practice: "No" undoes this addition; when the token is gone the entry is deleted directly. */
-    fun rejectNote(runId: String, note: MemoryNote) {
-        scope.launch {
-            val undone = note.undoToken?.let { learning?.undo(it) } ?: false
-            if (!undone) note.pendingId?.let { learning?.forget(it) }
-            editNotes(runId) { ex -> ex.copy(memoryNotes = ex.memoryNotes - note) }
-        }
-    }
-
     /** The content shown when "n memories used" is expanded; deleted ones are not listed. */
     fun usedMemoryTexts(ids: List<String>): List<String> {
         val byId = memoryItems.value.associateBy { it.id }

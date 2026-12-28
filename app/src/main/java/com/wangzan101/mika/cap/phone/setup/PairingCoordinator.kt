@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.setup
 
+import com.wangzan101.mika.diag.MikaLog
 import android.app.RemoteInput
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -9,10 +10,11 @@ import android.util.Log
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.cap.phone.PhoneServices
 import com.wangzan101.mika.core.device.shell.BuiltinShellControl
+import com.wangzan101.mika.core.device.shell.BuiltinShellFailure
+import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.device.shell.PairingCode
-import com.wangzan101.mika.settings.MikaPause
-import com.wangzan101.mika.settings.ui.PhoneSetupCopy
-import com.wangzan101.mika.ui.MainActivity
+import com.wangzan101.mika.core.device.shell.PairingDiscovery
+import com.wangzan101.mika.cap.phone.shell.SystemIntents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineStart
@@ -49,8 +51,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
     val repairing: StateFlow<Boolean> = _repairing
     /**
      * A code was submitted but pairing has not started yet (from [submit] until [pair] sets the status to "pairing"): during this window the notification is always "pairing".
-     * [begin] inside [submit] makes the discovery state return to "searching" on the spot; otherwise the notification would compute another one from the pre-submit state
-     * ("pairing expired" when pairing has expired, or an input field that rings again when re-entering after a wrong code). Notifications that follow status updates do not end at this point either, see [PairingNotice.follow].
+     * 通知不再按填码前的状态弹出错误或输入框,也不在这时结束跟踪,见 [PairingNotice.follow]。
      */
     @Volatile private var submitted = false
     /** Distinguish between the actual pairing by the wizard and the paired assistant reconnecting on its own.*/
@@ -68,17 +69,26 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
         _repairing.value = false
         submitted = false
         job.join()
+        resumeDiscoveryAfterClosedWindow()
     }
 
-    /** Start watching for pairing; if already watching, recount the deadline as [WINDOW_MS] from now rather than starting over (so the notification does not pop up from scratch again). */
     @Synchronized
-    fun begin() {
-        if (MikaPause.get(app).paused()) {
-            end()
-            return
+    private fun resumeDiscoveryAfterClosedWindow() {
+        if (watch?.isActive == true &&
+            control.status.value == BuiltinShellStatus.Failed(BuiltinShellFailure.PairingWindowClosed) &&
+            control.pairingDiscovery.value == PairingDiscovery.Idle
+        ) {
+            control.startDiscovery()
         }
+    }
+
+    /** 开始看着配对;已经在看就把时限从现在起重新算 [WINDOW_MS],不重来一遍(免得通知又从头弹)。 */
+    fun begin() = begin(discover = true)
+
+    @Synchronized
+    private fun begin(discover: Boolean) {
         deadline.extend()
-        control.startDiscovery()
+        if (discover) control.startDiscovery()
         if (watch?.isActive == true) {
             Log.i(TAG, "already watching; deadline extended")
             return
@@ -89,13 +99,14 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
             val reader = launch { PairingCodeReader.run(app, control, this@PairingCoordinator) }
             val notices = launch {
                 // Each of the three is fed into combine by its own coroutine, and arrival order need not match change order (an earlier "pairing" change may arrive later): always compute from the values at this moment.
-                // Reading in reverse write order, seeing the later write guarantees the earlier one is visible too: submit writes submitted before making discovery return to "searching",
-                // and pair writes "pairing" before clearing repairing and submitted
+                // 按写入的反序读:pair 先写「正在配对」再清 repairing 和 submitted
                 combine(control.status, control.pairingDiscovery, _repairing) { _, _, _ ->
-                    val d = control.pairingDiscovery.value
                     val pending = submitted
                     val r = _repairing.value
-                    PairingNotice.follow(control.status.value, d, r, pending, paused = MikaPause.get(app).paused())
+                    val status = control.status.value
+                    // 配对码错误的状态发布前,引擎先保留收到答复的端口。
+                    val discovery = control.pairingDiscovery.value
+                    PairingNotice.follow(status, discovery, r, pending)
                 }
                     .distinctUntilChanged()
                     .onEach { (notice, done) -> Log.i(TAG, "notice ${notice?.let { it::class.simpleName } ?: "none"} (discovery ${control.pairingDiscovery.value}, status ${control.status.value})${if (done) "; done" else ""}") }
@@ -121,8 +132,8 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
         val service = ScreenAccessibility.instance.value ?: return@withContext
         if (!DeveloperOptionsNavigator.awaitSettingsAfterPairing(service)) return@withContext
         runCatching {
-            service.startActivity(Intent(service, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.onFailure { Log.w(TAG, "could not return to Mika after pairing", it) }
+            service.startActivity(Intent().setClassName(service, SystemIntents.MAIN_PAGE_CLASS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { MikaLog.w(TAG, "could not return to Mika after pairing", it) }
     }
 
     /** Send [notice]; if no one responds, it will play again after a while. There is an upper limit on the number of times.*/
@@ -171,7 +182,7 @@ class PairingCoordinator(context: Context, private val control: BuiltinShellCont
             return null
         }
         submitted = true
-        begin()
+        begin(discover = false)
         show(PairingNotice.Working)
         return scope.launch { pair(code, port) }
     }

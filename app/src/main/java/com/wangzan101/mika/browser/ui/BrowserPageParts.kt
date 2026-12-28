@@ -1,6 +1,7 @@
 package com.wangzan101.mika.browser.ui
 
 import com.wangzan101.mika.R
+import com.wangzan101.mika.ui.components.MikaSheet
 import com.wangzan101.mika.i18n.tr
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -33,11 +34,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.wangzan101.mika.ui.components.MikaTextField
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -102,7 +101,7 @@ internal val MiniShape = MikaShapes.Tile
 internal val InitialSmall = MikaType.Caption.copy(fontWeight = FontWeight.Bold)
 
 /**
- * A site tile: when a stored site icon exists it is drawn on a white background; otherwise the background is the color derived from the host name with the first character of the name on it.
+ * 网站的方块:有存下的网站图标就画在白底上;没有时是灰底上名字的第一个字。
  * Icon files are read in the background, and icons already read stay in a small in-process cache (keyed by file and stored time).
  */
 @Composable
@@ -114,8 +113,9 @@ fun SiteTile(face: SiteFace, size: Dp, shape: Shape, initialStyle: TextStyle) {
             Image(icon, null, Modifier.size(size * 0.62f))
         }
     } else {
-        Box(Modifier.size(size).background(Color(face.color), shape), contentAlignment = Alignment.Center) {
-            Text(face.initial, style = initialStyle, color = Color.White, maxLines = 1)
+        // 没有图标时是灰底灰字的首字,不按主机名上彩色
+        Box(Modifier.size(size).background(c.fill, shape), contentAlignment = Alignment.Center) {
+            Text(face.initial, style = initialStyle, color = c.ink2, maxLines = 1)
         }
     }
 }
@@ -313,7 +313,7 @@ fun BrowserMoreSheet(
     onClearData: () -> Unit = {},
 ) {
     val c = MikaTheme.colors
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surface, shape = MikaShapes.SheetTop) {
+    MikaSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp).testTag("browser-more")) {
             if (face != null && host != null) {
                 Row(
@@ -377,11 +377,8 @@ fun BookmarksSheet(
     val c = MikaTheme.colors
     var editing by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<PageBookmark?>(null) }
-    ModalBottomSheet(
+    MikaSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = c.surface,
-        shape = MikaShapes.SheetTop,
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp).testTag("browser-bookmarks")) {
             Row(

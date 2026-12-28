@@ -3,6 +3,7 @@ package com.wangzan101.mika.core.cap.web
 import com.wangzan101.mika.core.net.str
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
 import com.wangzan101.mika.core.screen.uistate.UiElement
+import com.wangzan101.mika.core.screen.uistate.UiStates
 import com.wangzan101.mika.core.screen.uistate.normalize
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -19,7 +20,8 @@ import com.wangzan101.mika.core.screen.uistate.WebInfo
  * Page script output → ScreenSnapshot. The input looks like
  * `{"els":[{"r":"button","n":"Search","x":120,"y":40,"w":80,"h":32,"id":"go","c":1,"e":0,"s":0}],"vw":412,"vh":915,"dpr":2.625,"trunc":false,"mut":17}`,
  * coordinates in CSS pixels. center is converted to WebView pixels (first by viewportW / vw, otherwise by dpr) and clamped into the viewport; bounds are normalized by the viewport to 0–999, the same coordinate system as on the phone.
- * There are also optional flags: `ph`=name is the input's placeholder rather than its entered content, `f`=it holds input focus; a file picker's `r` is "file".
+ * 另有可选标记:`ph`=name 是输入框的提示语(placeholder)而不是已填内容,`f`=有输入焦点;文件选择控件的 `r` 为 "file";
+ * `st`=空格分开的状态([UiStates] 里的名字,别的丢掉),`u`=链接目标。
  * refs are numbered by array position: a broken entry still takes up a number, so they line up with the numbering table in the page script.
  * Broken input yields an empty list and throws no exception: a failed screen read should not crash the whole turn.
  */
@@ -65,6 +67,8 @@ object PageTree {
             placeholder = o.str("ph")?.takeIf { it.isNotBlank() },
             searchField = o.flag("sr"),
             keyShortcuts = o.str("k")?.split(' ')?.filter(String::isNotBlank)?.take(MAX_SHORTCUTS).orEmpty(),
+            states = o.str("st")?.split(' ')?.filter { it in UiStates.ALL }?.toSet().orEmpty(),
+            href = o.str("u")?.takeIf { it.isNotBlank() },
         )
     }
 

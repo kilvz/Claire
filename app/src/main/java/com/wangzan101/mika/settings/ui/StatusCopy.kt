@@ -1,35 +1,29 @@
 package com.wangzan101.mika.settings.ui
 
+import com.wangzan101.mika.cap.phone.setup.PhoneSetupCopy
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.trPlural
 import com.wangzan101.mika.core.agent.GoalChecklist
 import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.settings.AccessibilityState
-import com.wangzan101.mika.settings.ChannelLevel
-import com.wangzan101.mika.settings.ChannelRow
-import com.wangzan101.mika.settings.NotificationSummary
 import com.wangzan101.mika.settings.Problem
 import com.wangzan101.mika.core.device.shell.BuiltinShellFailure
 import com.wangzan101.mika.core.device.shell.BuiltinShellFix
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
-import com.wangzan101.mika.ui.components.ValueTone
 
 /** Fix actions the settings page can carry out directly. */
 enum class Fix {
     OpenAccessibility, AllowNotifications, AddModel,
     /** Open the settings page of the "Needs you" / "Task results" / "Task progress" channel directly and turn on "Pops up"; if that cannot be opened, fall back to the app's notification overview page. */
-    OpenAttentionChannel, OpenResultChannel, OpenProgressChannel,
-    OpenLiveTaskSettings,
+    OpenAttentionChannel, OpenResultChannel,
     /** Settings page of the "Pairing" notification channel: the pairing code has to be entered in that kind of notification. */
     OpenPairingChannel,
     /** This app's "App info" page: when the system blocks turning on accessibility, allow restricted settings there. */
     OpenAppInfo,
     // Built-in helper
-    OpenPhoneSetup, RepairPhoneHelper, RetryPhoneHelper, UnpairPhoneHelper, OpenPhoneOps,
+    OpenPhoneSetup, RepairPhoneHelper, RetryPhoneHelper, OpenPhoneHelper,
     OpenAboutPhone, OpenDeveloperOptions, OpenUsbDebugging, OpenWirelessDebugging, OpenWifi,
-    /** Open the settings page ("Pause Claire" has an entry on the settings home): this is what the banner taps when Claire is paused. */
-    OpenPause,
 }
 
 /** One line of text for the top banner plus the link on its right. */
@@ -77,12 +71,6 @@ object StatusCopy {
     fun accessibilityUnavailable(enabled: Boolean): String =
         tr(if (enabled) R.string.task_a11y_not_running else R.string.task_no_a11y)
 
-    fun accessibilityValue(s: AccessibilityState): Pair<String, ValueTone> = when (s) {
-        AccessibilityState.On -> tr(R.string.state_on) to ValueTone.Ok
-        AccessibilityState.Off -> tr(R.string.state_off) to ValueTone.Bad
-        AccessibilityState.EnabledNotRunning -> tr(R.string.state_not_running) to ValueTone.Bad
-    }
-
     /** Problems that are fixed directly on tap, with no explanation needed. */
     fun directFix(p: Problem): Fix? = when (p) {
         Problem.NotificationsOff -> Fix.AllowNotifications
@@ -90,11 +78,9 @@ object StatusCopy {
         Problem.NoModel -> Fix.AddModel
         // The onboarding page explains every step, so no explanation is popped up again
         is Problem.PhoneHelper -> when {
-            // Claire is paused: not a failure, the user asked for it, so go to the page where it can be resumed.
-            p.status == BuiltinShellStatus.Paused -> Fix.OpenPause
             PhoneSetupCopy.canReconnect(p.status) -> Fix.RetryPhoneHelper
             (p.status as? BuiltinShellStatus.Failed)?.reason == BuiltinShellFailure.ShizukuNotInstalled ||
-                (p.status as? BuiltinShellStatus.Failed)?.reason == BuiltinShellFailure.ShizukuPermissionNeeded -> Fix.OpenPhoneOps
+                (p.status as? BuiltinShellStatus.Failed)?.reason == BuiltinShellFailure.ShizukuPermissionNeeded -> Fix.OpenPhoneHelper
             // Wireless debugging is not allowed on this Wi-Fi yet: go turn it on by hand once (the system will ask whether to allow it)
             (p.status as? BuiltinShellStatus.Failed)?.fix == BuiltinShellFix.OpenWirelessDebugging -> Fix.OpenWirelessDebugging
             else -> Fix.OpenPhoneSetup
@@ -105,27 +91,6 @@ object StatusCopy {
     // ---- Settings › Notifications ----
     /** The small line shown after stopping, while the summary has not been written yet (same on the chat page and the floating card). */
     val STOP_SUMMARIZING: String get() = tr(R.string.stop_summarizing)
-    val NOTIFICATIONS: String get() = tr(R.string.notifications_title)
-    val PROGRESS_CHANNEL: String get() = tr(R.string.channel_progress)
-
-    fun notificationSummary(s: NotificationSummary): Pair<String, ValueTone> = when (s) {
-        NotificationSummary.Normal -> tr(R.string.notif_normal) to ValueTone.Ok
-        is NotificationSummary.Lowered -> trPlural(R.plurals.notif_lowered, s.count) to ValueTone.Warn
-        NotificationSummary.AllOff -> tr(R.string.state_turned_off) to ValueTone.Bad
-    }
-
-    fun channelLevelValue(row: ChannelRow): Pair<String, ValueTone> = when (row.level) {
-        ChannelLevel.Off -> tr(R.string.state_turned_off) to if (row.warn) ValueTone.Warn else ValueTone.Plain
-        ChannelLevel.HeadsUp -> tr(R.string.notif_heads_up) to ValueTone.Ok
-        ChannelLevel.Quiet -> tr(R.string.notif_quiet) to if (row.warn) ValueTone.Warn else ValueTone.Plain
-    }
-
-    val NOTIF_APP_SUBTITLE_ON: String get() = tr(R.string.notif_app_on)
-    val NOTIF_APP_SUBTITLE_OFF: String get() = tr(R.string.notif_app_off)
-    val NOTIF_ATTENTION_WHEN: String get() = tr(R.string.notif_attention_when)
-    val NOTIF_RESULT_WHEN: String get() = tr(R.string.notif_result_when)
-    val NOTIF_PROGRESS_WHEN: String get() = tr(R.string.notif_progress_when)
-    val NOTIF_FOOTER: String get() = tr(R.string.notif_footer)
 
     val ATTENTION_CHANNEL: String get() = tr(R.string.channel_attention)
     val RESULT_CHANNEL: String get() = tr(R.string.channel_result)
@@ -174,12 +139,6 @@ object StatusCopy {
                     tr(R.string.banner_failed), PhoneSetupCopy.failure(st.reason).title,
                     if (PhoneSetupCopy.canReconnect(st)) PhoneSetupCopy.RECONNECT else tr(R.string.fix_it),
                 )
-            // Claire is paused: the title says it is paused and the line below says what was stopped.
-            BuiltinShellStatus.Paused -> BannerCopy(
-                tr(R.string.pause_paused_title),
-                tr(R.string.pause_paused_body),
-                tr(R.string.view),
-            )
             BuiltinShellStatus.Running -> error("not a problem")
         }
         is Problem.Accessibility -> when (p.state) {

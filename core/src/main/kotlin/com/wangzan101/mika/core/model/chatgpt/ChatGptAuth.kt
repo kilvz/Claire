@@ -65,7 +65,7 @@ class SignInException(val reason: SignInFailure, detail: String = "", cause: Thr
 /**
  * "Sign in with ChatGPT" and call models using the user's ChatGPT plan quota (the path OpenAI offers to open-source, locally run apps):
  * public client, no secret, authorization code + PKCE (S256). The first time it registers with `dynamic_agent_client` and the callback returns the client_id
- * specific to this account, used afterwards for token exchange, refresh and later sign-ins. The host identifier ([hostId], `urn:uuid:…`) is generated once per device and reused forever.
+ * client_id,之后换令牌、刷新、登录过期后的再登录都用它(App 里退出登录会把注册忘掉,下次重新注册)。本机标识([hostId],`urn:uuid:…`)每台设备生成一次、一直用。
  * The callback address can only be `http://127.0.0.1:<port>/auth/callback` (the port is variable).
  *
  * The ID token is verified against the published JWKS (RS256), checking issuer, audience (= client_id), expiry and this attempt's nonce;

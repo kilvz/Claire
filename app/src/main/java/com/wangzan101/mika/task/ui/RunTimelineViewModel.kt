@@ -1,11 +1,12 @@
 package com.wangzan101.mika.task.ui
 
+import com.wangzan101.mika.core.safety.guard.GuardCode
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunMetrics
 import com.wangzan101.mika.core.model.takeWhole
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -13,7 +14,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.io.File
-import com.wangzan101.mika.core.assembly.knownTools
 import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.chat.ui.ChatCopy
 import com.wangzan101.mika.settings.ui.StatusCopy
@@ -82,8 +82,6 @@ data class TimelineHeader(
     val persona: String? = null,
     /** How many steps were used (shown together with [stepLimit]); the final wrap-up round after the steps run out is recorded as limit plus one and is not counted as a step, so the limit is never exceeded. */
     val stepsUsed: Int = 0,
-    /** The reported-token budget shared by the whole run; null for old records or when unlimited. */
-    val tokenBudget: Long? = null,
     /** Reported input plus output across all metered calls; while running, before there is a totals event, the main loop's usage is shown first. */
     val tokensUsed: Long = 0,
     val usedMemory: List<String> = emptyList(),
@@ -105,8 +103,8 @@ sealed interface TimelineUi {
 
 /** Read-only timeline of one run. [load] reads from disk and must be called on a background thread. */
 class RunTimelineViewModel(
-    private val store: RunStore, val runId: String,
-    private val toolLabels: ToolLabels = ToolLabels(knownTools()),
+    private val store: RunRecordStore, val runId: String,
+    private val toolLabels: ToolLabels = ToolLabels(),
     private val resolveMemory: (List<String>) -> List<String> = { emptyList() },
     /**
      * The task of this run is still running right now. A run with no end record whose task is also gone (the process was killed, the record was half written) counts as ended,
@@ -142,7 +140,6 @@ class RunTimelineViewModel(
             stepLimit = started?.stepLimit,
             persona = events.filterIsInstance<RunEvent.State>().lastOrNull { it.name == "persona" }?.detail,
             stepsUsed = metrics?.steps?.let { n -> started?.stepLimit?.let { minOf(n, it) } ?: n } ?: 0,
-            tokenBudget = started?.tokenBudget,
             tokensUsed = metrics?.let { m ->
                 if (m.allInputTokens != null || m.allOutputTokens != null) (m.allInputTokens ?: 0) + (m.allOutputTokens ?: 0) else m.tokens
             } ?: 0,
@@ -223,12 +220,13 @@ class RunTimelineViewModel(
                 is RunEvent.Verifier -> tag(verifierTag(e.verdict))
                 is RunEvent.Confirmation -> tag(
                     when (e.decision) {
-                        "approved" -> Tag(tr(R.string.tag_approved), TagTone.Ok)
+                        "approved", "approved_for_task" -> Tag(tr(R.string.tag_approved), TagTone.Ok)
                         "declined", "declined_before" -> Tag(tr(R.string.tag_declined), TagTone.Bad)
                         else -> Tag(tr(R.string.tag_needs_ok), TagTone.Warn)
                     },
                 )
-                is RunEvent.Takeover -> tag(Tag(tr(R.string.tag_takeover), TagTone.Warn))
+                // 真问了人才是「请你接手」;无人在场、子任务或没送达的接管(#1543 的 unavailable)谁都没被问到
+                is RunEvent.Takeover -> tag(Tag(tr(if (e.outcome == "unavailable") R.string.tag_takeover_unavailable else R.string.tag_takeover), TagTone.Warn))
                 is RunEvent.Barrier -> tag(Tag(tr(R.string.tag_barrier), TagTone.Warn))
                 else -> Unit
             }
@@ -322,7 +320,7 @@ class RunTimelineViewModel(
                 ?: ERROR.find(json)?.groupValues?.get(1)
             val message = (parsed?.get("message") as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
             val reason = ERROR_LABELS[code] ?: message?.let { com.wangzan101.mika.core.run.record.Redactor.text(it).takeWhole(240) }
-                ?: code?.takeIf { it.isNotBlank() }?.take(100)
+                ?: code?.takeIf { it.isNotBlank() }?.takeWhole(100)
             return reason?.let { tr(R.string.result_error_detail, it) }
         }
 
@@ -340,7 +338,7 @@ class RunTimelineViewModel(
 
         private fun guardTags(json: String): List<Tag> = guardObjects(json).mapNotNull { o ->
             val severity = (o["severity"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-            val what = (o["code"] as? JsonPrimitive)?.contentOrNull?.let { GUARD_LABELS[it] }
+            val what = GuardCode.of((o["code"] as? JsonPrimitive)?.contentOrNull)?.let { GUARD_LABELS[it] }
             val head = if (severity == "stop") tr(R.string.guard_stop) else tr(R.string.guard_warn)
             Tag(if (what == null) head else tr(R.string.guard_with_what, head, what), if (severity == "stop") TagTone.Bad else TagTone.Warn)
         }
@@ -380,9 +378,8 @@ class RunTimelineViewModel(
         }
 
         private val GUARD_LABELS get() = mapOf(
-            "repeating_action" to tr(R.string.guard_repeating),
-            "no_progress" to tr(R.string.guard_no_progress),
-            "too_many_failures" to tr(R.string.guard_failures),
+            GuardCode.NoProgress to tr(R.string.guard_no_progress),
+            GuardCode.TooManyFailures to tr(R.string.guard_failures),
         )
 
         private val ERROR_LABELS get() = mapOf(
@@ -406,7 +403,6 @@ class RunTimelineViewModel(
             "double_click_unsupported" to tr(R.string.err_double_click),
             "app_blocked" to tr(R.string.err_app_blocked),
             "app_access_unverified" to tr(R.string.err_app_unverified),
-            "app_access_unavailable" to tr(R.string.err_app_unavailable),
             "app_access_protected" to tr(R.string.err_app_protected),
         )
 

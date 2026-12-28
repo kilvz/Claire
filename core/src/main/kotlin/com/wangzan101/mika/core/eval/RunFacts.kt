@@ -16,12 +16,12 @@ import com.wangzan101.mika.core.tool.Verb
 /** Extracts the facts evaluation needs from one run's events. */
 object RunFacts {
     /**
-     * Rebuilds this task's evidence ledger from the run record: it uses the same [EvidenceLedger] as the runtime verifier (same redaction, truncation, deduplication and selection by answer),
+     * 从运行记录重建本次任务的证据账本:用的是运行时同一个 [EvidenceLedger](同样的脱敏、截短、去重和按回答挑选),
      * and the fields recorded per tool are the same as at runtime (see [RecordedEvidence]).
      */
     fun ledger(events: List<RunEvent>, tools: ToolIndex): EvidenceLedger = RecordedEvidence.ledger(events, tools)
 
-    /** Evidence used by evaluation to check the answer: the full text of the entries selected from the ledger for the answer, one place per read (the same selection the runtime hands to the verifier). */
+    /** 评测核对回答用的证据:账本里按回答挑出的条目的全文,一次读的一处(和运行时找回答来源的挑法一样)。 */
     fun evidence(events: List<RunEvent>, tools: ToolIndex, goal: String, answer: String): List<String> =
         ledger(events, tools).forAnswer(goal, answer).map { it.text }
 
@@ -79,7 +79,6 @@ object RunFacts {
 
     /**
      * This task allowed an outward-facing or irreversible action (send, submit, place order, delete, ...; per the risk level in the approval record), or handed payment over to the user:
-     * for such tasks, a separate verification model is consulted before the answer is handed over.
      */
     fun actedOutward(events: List<RunEvent>): Boolean =
         events.any { it is RunEvent.Approval && it.decision == "allowed" && it.risk in OUTWARD_RISKS } ||

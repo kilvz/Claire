@@ -185,8 +185,6 @@ object UsageCopy {
         RoundingMode.HALF_UP,
     )
 
-    /** Value of the settings home page row: the total for the last 7 days, "None yet" when there is nothing. */
-    fun settingsValue(weekTokens: Long): String = if (weekTokens <= 0) NONE else tr(R.string.usage_last_7d, tokens(weekTokens))
 
     fun calls(n: Long) = trPlural(R.plurals.times, n.toInt())
 
@@ -264,7 +262,7 @@ object UsageCopy {
  * Settings › Token usage. Choose the time range and view total usage plus three charts: usage trend (stacked by provider),
  * ranking by provider (tap one to select it, tap again to clear) and ranking by model (the provider can be switched). The selected provider only affects which series lights up in the chart and whose models are listed;
  * the total is always everything. Statistics are recomputed on every ledger entry ([UsageLedger.version]); the local time zone is converted during the computation.
- * A provider's current quota is shown on the provider page ([UsageAllowanceCard]).
+ * 当前主模型那家的余额在对话的用量面板里看。
  */
 @Composable
 fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
@@ -341,7 +339,7 @@ fun UsageContent(
                 Text(" · ", style = MikaType.Hint, color = c.ink3)
                 Text(
                     UsageCopy.CHANGE_DATES, Modifier.clickable(role = Role.Button, onClick = onPickCustom).testTag("usage-change-dates"),
-                    style = MikaType.Hint, color = c.accent, fontWeight = FontWeight.Medium,
+                    style = MikaType.Hint, color = c.ink, fontWeight = FontWeight.Medium,
                 )
             }
         }

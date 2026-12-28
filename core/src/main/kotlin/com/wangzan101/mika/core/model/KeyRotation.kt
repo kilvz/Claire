@@ -9,23 +9,39 @@ import kotlinx.coroutines.CancellationException
 data class KeyRejection(val status: Int, val retryAfterMs: Long?, val record: Boolean = true)
 
 /**
- *A logical request is rotated according to the key pool: When the result of [send] is judged as "this key is rejected" by [rejectionOf], the accounting ([KeyRejection.record]) must be handed in first [rejected]
+ * 一次请求里每把密钥用下来的结果交给密钥池记账,所有轮换入口(见 [withKeyRotation]、[withKeyRotationOnFailure])都经这里报:
+ * 被上游拒了报 [rejected](429 冷却、401/403 耗尽),用成功了报 [accepted](之前被标成被拒绝/冷却的这把恢复成可用)。
+ * 池只靠失败记账、不听成功时,一把被标耗尽的密钥哪怕后来落回它并用成功了也一直挂着「被拒绝」。
+ */
+fun interface KeyLedger {
+    fun rejected(key: String, retryAfterMs: Long?, status: Int)
+    fun accepted(key: String) {}
+}
+
+/**
+ * 一次逻辑请求按密钥池轮换:[send] 的结果经 [rejectionOf] 判为「这把密钥被拒」时,要记账的([KeyRejection.record])先交 [ledger]
  *(The wiring area records the status code 429 Cooling or 401/403 Exhausted), then ask [nextKey] for the next key and resend it; each key can be tried once at most,
- *If there are no other keys available in the pool, the last result will be returned unchanged. Budgets, cancellations and network errors are not handled here。
+ * 池里没有别的可用密钥就把最后一次的结果原样交回。[succeeded] 判为成功的结果把这把记成用成功了([KeyLedger.accepted])。
+ * 预算、取消与网络错误不在这里处理。
  */
 suspend fun <T> withKeyRotation(
     nextKey: suspend () -> String?,
-    rejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)?,
+    ledger: KeyLedger?,
     rejectionOf: (T) -> KeyRejection?,
+    succeeded: (T) -> Boolean,
     send: suspend (String?) -> T,
 ): T {
     var key = nextKey()
     val attempted = mutableSetOf(key)
     while (true) {
         val result = send(key)
-        val rejection = rejectionOf(result) ?: return result
-        if (key == null || rejected == null) return result
-        if (rejection.record) rejected(key, rejection.retryAfterMs, rejection.status)
+        val rejection = rejectionOf(result)
+        if (rejection == null) {
+            if (key != null && succeeded(result)) ledger?.accepted(key)
+            return result
+        }
+        if (key == null || ledger == null) return result
+        if (rejection.record) ledger.rejected(key, rejection.retryAfterMs, rejection.status)
         val next = nextKey()
         if (next.isNullOrBlank() || !attempted.add(next)) return result
         key = next
@@ -38,14 +54,14 @@ suspend fun <T> withKeyRotation(
  */
 internal suspend fun requestWithKeyRotation(
     nextKey: suspend () -> String?,
-    rejected: ((String, Long?, Int) -> Unit)?,
+    ledger: KeyLedger?,
     mapError: (status: Int, retryAfter: String?, body: String) -> ModelError,
     send: suspend (String?) -> RawResponse,
-): RawResponse = withKeyRotation(nextKey, rejected, { response ->
+): RawResponse = withKeyRotation(nextKey, ledger, { response ->
     if (response.status in 200..299) null
     else keyRejectionOf(mapError(response.status, response.retryAfter, response.body))
         ?.let { if (it.status == 429) it else it.copy(status = response.status) }
-}, send)
+}, { it.status in 200..299 }, send)
 
 /**
  *The only judgment of "this key is rejected and should be replaced with the next one", all rotation entrances (dialogue adapter, picture/reading/video/decision/transcription, search grounding) go through here。
@@ -80,13 +96,14 @@ private const val MAX_CAUSE_DEPTH = 8
 
 /**
  *Without [RawResponse], calls that directly throw out failures (pictures, readings, decisions, videos, etc.) are rotated according to the key pool:
- *When the exception thrown by [send] is judged as "this key is rejected" by [keyRejectionOf], first submit [rejected] for accounting, and then ask [nextKey] for the next key to be reissued.;
+ * [send] 抛出的异常经 [keyRejectionOf] 判为「这把密钥被拒」时,先交 [ledger] 记账,再向 [nextKey] 要下一把重发;
+ * [send] 正常返回就把这把记成用成功了([KeyLedger.accepted]);
  *Each key is tried at most once. If there is no other available key in the pool, the last exception will be thrown back unchanged. Other exceptions (budget, cancellation, network, parameters) are thrown as usual。
  *When [mayRetry] is false (for example, the voice has been handed over during streaming reading), the key will not be changed and resent, and the exception will be thrown as is.。
  */
 suspend fun <T> withKeyRotationOnFailure(
     nextKey: () -> String?,
-    rejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)?,
+    ledger: KeyLedger?,
     mayRetry: () -> Boolean = { true },
     send: suspend (String?) -> T,
 ): T {
@@ -94,15 +111,17 @@ suspend fun <T> withKeyRotationOnFailure(
     val attempted = mutableSetOf(key)
     while (true) {
         val failure = try {
-            return send(key)
+            val result = send(key)
+            key?.let { ledger?.accepted(it) }
+            return result
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             e
         }
         val rejection = keyRejectionOf(failure)
-        if (rejection == null || key == null || rejected == null || !mayRetry()) throw failure
-        if (rejection.record) rejected(key, rejection.retryAfterMs, rejection.status)
+        if (rejection == null || key == null || ledger == null || !mayRetry()) throw failure
+        if (rejection.record) ledger.rejected(key, rejection.retryAfterMs, rejection.status)
         val next = nextKey()
         if (next.isNullOrBlank() || !attempted.add(next)) throw failure
         key = next

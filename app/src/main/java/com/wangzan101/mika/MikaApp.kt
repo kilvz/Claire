@@ -3,37 +3,30 @@ package com.wangzan101.mika
 import com.wangzan101.mika.diag.MikaLog
 import android.app.Application
 import android.content.ComponentCallbacks2
-import android.net.Uri
 import android.util.Log
 import com.wangzan101.mika.R
 import com.wangzan101.mika.voice.ondevice.OnDeviceEngines
 import com.wangzan101.mika.cap.phone.PhoneServices
 import com.wangzan101.mika.cap.sandbox.AndroidSandbox
-import com.wangzan101.mika.cap.sandbox.AttachmentLimits
-import com.wangzan101.mika.cap.sandbox.Attachments
 import com.wangzan101.mika.cap.sandbox.RuntimePreparer
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.cap.sandbox.SandboxOwner
 import com.wangzan101.mika.cap.sandbox.SandboxState
-import com.wangzan101.mika.cap.sandbox.ShareExporter
 import com.wangzan101.mika.cap.sandbox.SkillsSync
 import com.wangzan101.mika.cap.sandbox.WorkspaceKey
 import com.wangzan101.mika.cap.web.SiteRegistry
-import com.wangzan101.mika.cap.web.WebFiles
 import com.wangzan101.mika.cap.web.WebOwner
 import com.wangzan101.mika.cap.web.cdp.WebDevtools
 import com.wangzan101.mika.capsule.AppForeground
 import com.wangzan101.mika.capsule.CapsuleController
-import com.wangzan101.mika.chat.AndroidBranchWorkspace
-import com.wangzan101.mika.chat.AutoArchive
 import com.wangzan101.mika.chat.ConversationDeleter
 import com.wangzan101.mika.chat.ConversationStore
-import com.wangzan101.mika.chat.CurrentChat
 import com.wangzan101.mika.chat.ProjectDeleter
 import com.wangzan101.mika.chat.ProjectEnvStore
 import com.wangzan101.mika.chat.ProjectStore
 import com.wangzan101.mika.chat.SharedDraftStore
 import com.wangzan101.mika.chat.WorkspaceResolver
+import com.wangzan101.mika.chat.chatViewModel
 import com.wangzan101.mika.frontdesk.DeskRegistry
 import com.wangzan101.mika.task.ConfirmationNotifier
 import com.wangzan101.mika.core.agent.TaskState
@@ -47,17 +40,14 @@ import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.i18n.ResourceTexts
 import com.wangzan101.mika.i18n.UiText
 import com.wangzan101.mika.i18n.tr
-import com.wangzan101.mika.memory.AppLearningActions
 import com.wangzan101.mika.memory.MemoryRuntime
 import com.wangzan101.mika.record.DetailedTraces
+import com.wangzan101.mika.record.RunRecordStore
 import com.wangzan101.mika.knowledge.FileRouteStore
-import com.wangzan101.mika.settings.ApprovalControl
-import com.wangzan101.mika.settings.ApprovalStore
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.proactiveTarget
 import com.wangzan101.mika.settings.proactiveTargeted
-import com.wangzan101.mika.settings.ttsModel
 import com.wangzan101.mika.task.FileChildRunStore
 import com.wangzan101.mika.task.FileOutboxStore
 import com.wangzan101.mika.task.FileRunStateStore
@@ -72,19 +62,14 @@ import com.wangzan101.mika.task.TaskService
 import com.wangzan101.mika.task.TriggerOutcomes
 import com.wangzan101.mika.task.TriggerRuntime
 import com.wangzan101.mika.teach.TeachRuntime
-import com.wangzan101.mika.chat.ui.AttachFiles
-import com.wangzan101.mika.chat.ui.ChatCopy
 import com.wangzan101.mika.chat.ui.ChatViewModel
-import com.wangzan101.mika.chat.ui.TaskActions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -111,29 +96,15 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val resources = ResourceScheduler()
     val detailedTraces by lazy { DetailedTraces(this) }
 
+    /** 运行记录(`files/runs/`):整个进程一份,在跑集合和目录大小缓存都记在它身上。 */
+    val runRecords: RunRecordStore by lazy { RunRecordStore(this) }
+
     val remoteTasks by lazy { RemoteTaskHub(this) }
-    internal fun workflowInterrupted(attemptId: String) {
-        scope.launch(Dispatchers.IO) { workflows.complete(attemptId, false, "", "interrupted") }
-    }
-    /** The user paused Claire just as this step reached the task service: record a failure, leave the flow awaiting confirmation, and let the user decide after resuming. */
-    internal fun workflowPaused(attemptId: String) {
-        scope.launch(Dispatchers.IO) { workflows.complete(attemptId, false, "", com.wangzan101.mika.core.run.PauseFlag.REASON) }
-    }
-    val workflows by lazy {
-        com.wangzan101.mika.workflow.WorkflowRuntime(
-            com.wangzan101.mika.workflow.WorkflowStore(
-                java.io.File(filesDir, com.wangzan101.mika.workflow.WorkflowStore.FILE),
-                com.wangzan101.mika.settings.KeystoreKeyCipher("mika-workflows"),
-            ),
-            com.wangzan101.mika.settings.MikaPause.get(this),
-        ) { dispatch -> TaskService.startWorkflow(this, dispatch.attemptId) }
-    }
 
 
     /** Call feature: the settings page owns the switch and credentials; CallRuntime hosts local state and real-time voice, and AndroidPhoneCallPort is the tool entry point given to the model. */
     private val callRuntime = lazy { com.wangzan101.mika.calls.CallRuntime(this) }
     val calls by callRuntime
-    internal val runningCalls get() = if (callRuntime.isInitialized()) calls else null
     val callPort by lazy { com.wangzan101.mika.calls.AndroidPhoneCallPort(calls) }
 
     /** App-side implementation of mobile phone data tools (text messages, call logs, contacts, calendar, health, settings...).*/
@@ -168,7 +139,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val slack by lazy { com.wangzan101.mika.slack.SlackRuntime(this) }
 
     /**
-   * Remote channel registration form: Use this to find a channel by ID, ask if it can be unlocked, pull up when starting, and stop when completely exiting.。
+     * 远程渠道登记表:按 id 找渠道、问能否解锁、启动时拉起、关闭时停下都走这里。
    * Add a line here for the new channel (plus one line each for the settings page entry, the service in the list, and the encrypted file in the backup list))。
      */
     val channels by lazy {
@@ -191,19 +162,25 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
      */
     val mcp by lazy {
         val settingsDir = java.io.File(filesDir, "settings")
-        val settings = com.wangzan101.mika.settings.McpSettings(settingsDir, com.wangzan101.mika.settings.KeystoreKeyCipher("mika-mcp-token"))
-        val history = com.wangzan101.mika.task.PhoneHistory(conversations, com.wangzan101.mika.record.RunStore(this), detailedTraces.store,
-            allowed = { settings.historyEnabled.value }, live = { remoteTasks.list(100) })
+        val settings = com.wangzan101.mika.settings.McpSettings(settingsDir, com.wangzan101.mika.settings.KeystoreKeyCipher("mika-mcp-token"),
+            migrateTaskOwner = { remoteTasks.migrateOwner(it, com.wangzan101.mika.core.remote.RemoteOwnership.NETWORK) })
+        val history = com.wangzan101.mika.task.PhoneHistory(conversations, runRecords, detailedTraces.store,
+            live = { remoteTasks.list(100) })
         com.wangzan101.mika.mcp.McpRuntime(this, settings,
             com.wangzan101.mika.settings.McpUsbSettings(settingsDir,
                 bootId = { android.provider.Settings.Global.getString(contentResolver, android.provider.Settings.Global.BOOT_COUNT) ?: "null" },
                 infoFile = { getExternalFilesDir(null)?.let { java.io.File(it, com.wangzan101.mika.core.mcp.McpUsb.INFO_FILE) } },
-                migrateTaskOwner = remoteTasks::migrateUsbOwner),
+                migrateTaskOwner = { remoteTasks.migrateOwner(it, com.wangzan101.mika.core.remote.RemoteOwnership.USB) }),
             remoteTasks, deviceAccess,
             com.wangzan101.mika.settings.RelaySettings(settingsDir, com.wangzan101.mika.settings.KeystoreKeyCipher("mika-remote-relay")),
-            history, callPort, remoteCompanion)
+            history, callPort, remoteCompanion,
+            com.wangzan101.mika.settings.RelayOAuthStore(settingsDir, com.wangzan101.mika.settings.KeystoreKeyCipher("mika-remote-oauth")))
     }
     val childRuns by lazy { FileChildRunStore(java.io.File(filesDir, "children-v3.json")) }
+    /** 询问 / 自主(默认自主);手机操作「做事时」里的「自主模式」经 [approvalControl] 改。 */
+    val approvals: com.wangzan101.mika.settings.ApprovalStore by lazy { com.wangzan101.mika.settings.ApprovalStore(java.io.File(filesDir, "approvals.json")) }
+    /** 全局的询问 / 自主和各任务自己的那一份。 */
+    val approvalControl: com.wangzan101.mika.settings.ApprovalControl by lazy { com.wangzan101.mika.settings.ApprovalControl(approvals) }
 
     /** Settings for external MCP servers (separate from the inbound settings of "Connect computer"). */
     val mcpServers by lazy {
@@ -255,8 +232,8 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
 
     /** Model configuration and keys; every model built is wrapped with metering that records into [usage]. */
     override val providers: ProviderStore by lazy {
-        ProviderStore.create(this, usage, "Claire/${BuildConfig.VERSION_NAME}", usage::providerTokensToday,
-            proactiveUsage = usage::proactiveTokensToday, proactiveLimit = { FeatureFlags.get(this).proactiveDailyTokenBudget() },
+        ProviderStore.create(this, usage, "Mika/${BuildConfig.VERSION_NAME}",
+            proactiveUsage = usage::proactiveTokensToday,
             proactiveCalls = usage::proactiveCallsToday,
             externalConfigReferences = {
                 conversations.referencedModelConfigIds() +
@@ -274,7 +251,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val speech: com.wangzan101.mika.voice.SpeechSettings by lazy { com.wangzan101.mika.voice.SpeechSettings.get(this) }
 
     /** Entry point for voice input, shared by the input field and the floating capsule. */
-    val voice: com.wangzan101.mika.voice.VoiceInput by lazy { com.wangzan101.mika.voice.VoiceInput(this, speech, providers) }
+    val voice: com.wangzan101.mika.voice.VoiceInput by lazy { com.wangzan101.mika.voice.VoiceInput(this, speech) }
 
     /** Sign in with ChatGPT: runs in the App's scope, keeping the process alive with a foreground service during that time (see [com.wangzan101.mika.settings.ChatGptSignIns]). */
     val chatGptSignIn by lazy {
@@ -291,7 +268,10 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
 
     /** Run ledger and delivery ledger: one per process, shared by the task service and startup recovery (the same file must not have two instances). */
     val runStore: RunStore by lazy { FileRunStateStore(java.io.File(filesDir, "runs-v3.json")) }
-    val outbox: Outbox by lazy { Outbox(FileOutboxStore(java.io.File(filesDir, "outbox-v3.json"))) }
+    // 送达账本裁剪时留着还没了结的运行善后要查的回执(见 RunRecovery.receiptsToKeep)
+    val outbox: Outbox by lazy {
+        Outbox(FileOutboxStore(java.io.File(filesDir, "outbox-v3.json"), kept = { RunRecovery.receiptsToKeep(runStore.all()) }))
+    }
 
     /** Persistent queue for the next task in the same conversation: both user-commanded queuing and steering fallback live here, shared by the task service and the UI. */
     val followUpQueue: com.wangzan101.mika.task.FollowUpQueue by lazy {
@@ -303,20 +283,20 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     /** Cleanup of unfinished runs (mark interrupted, redeliver, notify): done only once per process, called from both App startup and task service startup. */
     val runRecovery: RunRecovery by lazy {
         val app = this
-        fun localChannel(scheduled: Boolean) = LocalChannel { _, delivery ->
+        val local = LocalChannel { _, delivery ->
             TaskService.ensureChannels(app)
-            TaskService.notifyDelivery(app, delivery, TaskService.nextResultId(), scheduled)
+            TaskService.notifyDelivery(app, delivery, TaskService.nextResultId())
         }
-        val local = localChannel(scheduled = false)
-        val labels = com.wangzan101.mika.ui.ToolLabels(com.wangzan101.mika.core.assembly.knownTools())
+        val labels = com.wangzan101.mika.ui.ToolLabels()
         RunRecovery(runStore, outbox, { id -> if (id == LocalChannel.ID) local else channels.channelFor(id) }, object : TriggerOutcomes {
             override fun interrupted(key: String, reason: String) = TriggerRuntime.interrupted(app, key, reason)
             override fun delivered(key: String) = TriggerRuntime.delivered(app, key)
             override fun actionFailed(key: String, reason: String) = TriggerRuntime.actionFailed(app, key, reason)
-        }, conversations, scope, records = com.wangzan101.mika.record.RunStore(app).reader(), label = labels::label,
+        }, conversations, scope, records = runRecords.reader(), label = labels::label,
             appLabel = { com.wangzan101.mika.task.ConfirmationNotifier.appLabel(app, it) },
             languageTag = { com.wangzan101.mika.i18n.AppLanguage.resolved(app).tag },
-            scheduledLocalChannel = localChannel(scheduled = true))
+            // 上个进程里任务等用户时发的「需要你」通知:任务已经不在,一并撤掉
+            clearStaleNotices = { TaskService.clearStaleAttention(app) })
     }
 
     /** Site registry (websites logged into, etc.): shared by the settings page and the tab pools. */
@@ -402,6 +382,18 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     /** One resident front desk per conversation: chat page, voice call and other entry points get the same front desk, its tool executor and background from here. */
     val desks: DeskRegistry by deskRegistry
 
+    /** 前台的一轮(回话队列、原话核对、存下这一轮):聊天页和外部入口(别的 AI)共用,同一段对话只有一个回话队列。 */
+    val deskTurns: com.wangzan101.mika.frontdesk.DeskTurns by lazy {
+        val app = this
+        com.wangzan101.mika.frontdesk.DeskTurns(
+            conversations,
+            { id, words -> desks.executor(id, words) },
+            { id, first -> com.wangzan101.mika.frontdesk.titleDeskConversation(app, id, first) },
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default),
+            kotlinx.coroutines.Dispatchers.IO,
+        )
+    }
+
     /**
      * Asked by the task service: when run runKey ends with end, is a front desk following this run and about to speak
      * the ending (see [DeskRegistry.reportsEnding]); if so the task no longer posts its own "task complete". Does not
@@ -426,16 +418,16 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 SandboxDirs(app).deleteWorkspace(WorkspaceKey.Conversation(id))
             },
             isSharedWorkspace = { id -> workspaceResolver.isShared(id) },
-            onDeleted = { id -> com.wangzan101.mika.task.DeviceImportStore.get(app).removeConversation(id) },
+            onDeleted = { id ->
+                com.wangzan101.mika.task.DeviceImportStore.get(app).removeConversation(id)
+            },
         )
     }
 
     /** Screens sent by the user (stored in each conversation's workspace). */
     val userScreens: com.wangzan101.mika.chat.UserScreenFiles by lazy { com.wangzan101.mika.chat.UserScreenFiles(this) }
 
-    /** Global ask / autonomous: one per process, shared by the settings page and all tasks. */
-    val approvals: ApprovalStore by lazy { ApprovalStore(java.io.File(filesDir, "approvals.json")) }
-
+    /** 应用访问(禁用了哪些 App):整个进程一份,设置页和各任务共用。 */
     val appAccess: com.wangzan101.mika.settings.AppAccessStore by lazy {
         com.wangzan101.mika.settings.AppAccessStore(java.io.File(filesDir, "app-access.json"))
     }
@@ -466,23 +458,10 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         com.wangzan101.mika.settings.RecommendedTaskStore(java.io.File(filesDir, com.wangzan101.mika.settings.RecommendedTaskStore.FILE))
     }
 
-    val savedChecklists by lazy {
-        com.wangzan101.mika.chat.SavedChecklistStore(
-            java.io.File(filesDir, com.wangzan101.mika.chat.SavedChecklistStore.FILE),
-            com.wangzan101.mika.settings.KeystoreKeyCipher("mika-saved-checklists"),
-        )
-    }
-
-    /** The global ask / autonomous setting and each task's own copy; the "autonomous mode" in developer options is changed through this. */
-    val approvalControl: ApprovalControl by lazy { ApprovalControl(approvals) }
-
     /** The queue and display status of each Run follow the App process, and the same copy will continue to be used when the Service is rebuilt.*/
     val taskState: TaskCenterState by lazy {
         TaskCenterState(getSystemService(android.app.ActivityManager::class.java).isLowRamDevice)
     }
-
-    /** The long-lived personal main conversation and its independent tasks, held by the process. */
-    val personal by lazy { com.wangzan101.mika.personal.PersonalRuntime(this) }
 
     /** Whether Claire's own UI is visible right now. */
     val foreground = AppForeground()
@@ -491,6 +470,17 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val selfUi = com.wangzan101.mika.self.SelfUi()
 
     /** Update mirrors: the user can add, delete, edit and reorder them; both the update check and the download follow them, with the official GitHub always as a fallback. */
+    /** Skydive 握手报的客户端版本;官方地址问不到时走和检查更新同一份镜像。 */
+    val skydiveVersions: com.wangzan101.mika.core.cap.phone.skydive.SkydiveClientVersions by lazy {
+        val prefs = getSharedPreferences("skydive_client", MODE_PRIVATE)
+        val official = com.wangzan101.mika.core.cap.phone.skydive.SkydiveProtocol.CLIENT_VERSION_URL
+        com.wangzan101.mika.core.cap.phone.skydive.SkydiveClientVersions(
+            ProviderStore.shortHttp,
+            urls = { (listOf(official) + com.wangzan101.mika.about.UpdateMirrors.candidates(official, updateMirrors.snapshot())).distinct() },
+            load = { prefs.getString("version", null) },
+            save = { prefs.edit().putString("version", it).apply() },
+        )
+    }
     val updateMirrors: com.wangzan101.mika.about.UpdateMirrorStore by lazy {
         com.wangzan101.mika.about.UpdateMirrorStore(java.io.File(filesDir, com.wangzan101.mika.about.UpdateMirrorStore.FILE))
     }
@@ -499,7 +489,7 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
     val updates: com.wangzan101.mika.about.UpdateChecker by lazy {
         com.wangzan101.mika.about.UpdateChecker(java.io.File(filesDir, "update-v1.json"), BuildConfig.VERSION_NAME,
             mirrorSettings = updateMirrors::snapshot,
-            deviceAbis = android.os.Build.SUPPORTED_ABIS.toList())
+            deviceAbis = com.wangzan101.mika.device.DeviceProfiles.identity.abis)
     }
 
     internal val apkUpdater by lazy {
@@ -516,249 +506,16 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         com.wangzan101.mika.settings.VoiceSettings(getSharedPreferences(FeatureFlags.PREFS, MODE_PRIVATE))
     }
 
-    /** Plays a piece of audio in the workspace (a generation result); does nothing if it cannot be read. */
-    private suspend fun playWorkspaceAudio(conversationId: String, path: String) {
-        val prefix = com.wangzan101.mika.core.workspace.SandboxPaths.WORKSPACE + "/"
-        if (!path.startsWith(prefix)) return
-        val rel = path.removePrefix(prefix)
-        if (rel.isEmpty() || rel.split('/').any { it.isEmpty() || it == "." || it == ".." }) return
-        val dirs = com.wangzan101.mika.cap.sandbox.SandboxDirs(this)
-        val key = workspaceResolver.resolve(conversationId)
-        val bytes = dirs.tree.shared {
-            dirs.gate.openRead(dirs.workspace(key), rel).use { g ->
-                if (g.size > 20L * 1024 * 1024) null else g.read(0, g.size.toInt())
-            }
-        } ?: return
-        val mime = android.webkit.MimeTypeMap.getSingleton()
-            .getMimeTypeFromExtension(path.substringAfterLast('.', "").lowercase())
-            ?.takeIf { it.startsWith("audio/") } ?: "audio/wav"
-        voicePlayer.play(bytes, mime)
-    }
-
-    /** Synthesizes a sentence and plays it on the device; skipped when turned off or unconfigured, and failures are left to the chat page to display. */
-    internal suspend fun speak(
-        text: String,
-        synthesize: suspend (String) -> Unit = { words ->
-            val voiceModels = com.wangzan101.mika.voice.model.VoiceModelEnvironment.get(this)
-            if (voiceModels.tts.migrated) {
-                com.wangzan101.mika.media.readAloudMigrated(
-                    words,
-                    voiceSettings,
-                    this,
-                    voiceModels.tts,
-                    play = { model, requests, streaming -> voicePlayer.playRequests(model, requests, streaming) },
-                )
-            } else {
-                com.wangzan101.mika.media.readAloud(
-                    words,
-                    voiceSettings,
-                    model = { choice, caps -> ProviderStore.get(this).ttsModel(choice, caps) },
-                    play = { model, requests, streaming -> voicePlayer.playRequests(model, requests, streaming) },
-                )
-            }
-        },
-    ) = synthesize(text)
-
-    /**
-     * Opens a workspace video in the system player: it is copied into a cache relay area through the gate before being handed over, so the workspace itself is never exposed.
-     * The relay area keeps only the latest copy (the previous one is deleted when another is played); the rest is cleared at startup.
-     */
-    private suspend fun playWorkspaceVideo(conversationId: String, path: String) {
-        val dirs = com.wangzan101.mika.cap.sandbox.SandboxDirs(this)
-        val root = java.io.File(cacheDir, VIDEO_PLAY_DIR)
-        val staging = com.wangzan101.mika.cap.web.UploadStaging(
-            root,
-            dirs.gate,
-            maxFileBytes = com.wangzan101.mika.media.AndroidVideoPort.MAX_BYTES,
-            maxTotalBytes = com.wangzan101.mika.media.AndroidVideoPort.MAX_BYTES,
-        )
-        val staged = dirs.tree.shared {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                root.listFiles()?.forEach { it.deleteRecursively() }
-                staging.stage(dirs.workspace(workspaceResolver.resolve(conversationId)), listOf(path))
-            }
-        }
-        val file = (staged as? com.wangzan101.mika.cap.web.UploadStaging.Result.Ok)?.staged?.files?.firstOrNull() ?: return
-        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.videoplay", file)
-        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
-            .setDataAndType(uri, "video/*")
-            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { startActivity(intent) }
-    }
-
-    /** Takes the first frame of a workspace video as the chat card cover (decoded directly on the gate handle without copying the video); null when it cannot be read. */
-    private suspend fun videoPoster(conversationId: String, path: String): android.graphics.Bitmap? =
-        com.wangzan101.mika.media.AndroidVideoPort(this, conversationId).poster(path, maxSide = 320)
+    /** 聊天页在本机放的音频、视频、朗读和视频封面。 */
+    val chatMedia by lazy { com.wangzan101.mika.media.ChatMedia(this) }
 
     /** Manual demonstration. Built in onCreate; accessibility events before that are not collected. */
     lateinit var teach: TeachRuntime
         private set
     val teachReady: Boolean get() = ::teach.isInitialized
 
-    /** The conversation page's state follows the process: after closing and reopening the UI, the steps of a running task are still there. */
-    val chat: ChatViewModel by lazy {
-        val app = this
-        ChatViewModel(
-            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-            taskState.state,
-            taskState.takeoverStage,
-            object : TaskActions {
-                override fun start(goal: String, conversationId: String) = TaskService.start(app, goal, conversationId)
-                override fun steer(conversationId: String, messageId: String, text: String) = TaskService.start(app, text, conversationId, messageId)
-                override fun enqueueFollowUp(conversationId: String, messageId: String, text: String, startIfIdle: Boolean) =
-                    TaskService.enqueueFollowUp(app, conversationId, messageId, text, startIfIdle = startIfIdle)
-                override fun cancelFollowUp(conversationId: String, messageId: String): Boolean =
-                    app.followUpQueue.cancel(messageId) != null
-                override fun drainFollowUps(conversationId: String) = TaskService.drainFollowUps(app, conversationId)
-                override fun withdrawSteer(conversationId: String, messageId: String) = taskState.run(conversationId)?.withdrawSteer(messageId) ?: false
-                override fun cancel() = TaskService.cancel(app)
-                override fun resume() = TaskService.resume(app)
-                override fun takeOver() = TaskService.takeOver(app)
-                override fun handBack() = TaskService.handBack(app)
-                override fun finishedMyself() = TaskService.finishedMyself(app)
-                override fun skip() = TaskService.skip(app)
-                override fun answer(text: String) = TaskService.answer(app, text)
-                override fun approve(key: Int) = TaskService.approve(app, key)
-                override fun decline(key: Int) = TaskService.decline(app, key)
-                override fun show(conversationId: String) = taskState.show(conversationId)
-
-                // Switch to that conversation's task id at the moment of the press: afterwards, if the conversation is
-                // switched or that task is replaced, the action still does not land on another task
-                private fun key(conversationId: String) = taskState.run(conversationId)?.key
-                override fun cancelIn(conversationId: String) { key(conversationId)?.let { TaskService.cancel(app, it) } }
-                override fun resumeIn(conversationId: String) { key(conversationId)?.let { TaskService.resume(app, it) } }
-                override fun takeOverIn(conversationId: String) { key(conversationId)?.let { TaskService.takeOver(app, runKey = it) } }
-                override fun handBackIn(conversationId: String) { key(conversationId)?.let { TaskService.handBack(app, runKey = it) } }
-                override fun finishedMyselfIn(conversationId: String) { key(conversationId)?.let { TaskService.finishedMyself(app, runKey = it) } }
-                override fun skipIn(conversationId: String) { key(conversationId)?.let { TaskService.skip(app, runKey = it) } }
-                override fun answerIn(conversationId: String, text: String) { key(conversationId)?.let { TaskService.answer(app, text, it) } }
-                override fun approveIn(conversationId: String, key: Int) { key(conversationId)?.let { TaskService.approve(app, key, it) } }
-                override fun declineIn(conversationId: String, key: Int) { key(conversationId)?.let { TaskService.decline(app, key, it) } }
-                override fun togglePipSoundIn(conversationId: String) { taskState.run(conversationId)?.togglePipSound() }
-            },
-            conversations,
-            mainModels = com.wangzan101.mika.chat.ui.ProviderMainModelCatalog(providers),
-            // While a call waits for the owner to reply, the next line in this conversation is the reply
-            ownerAnswer = { id, text -> ownerQuestions.answerIn(id, text) },
-            followUps = followUpQueue.changes,
-            appLabel = { ConfirmationNotifier.appLabel(app, it) },
-            // An app was opened on the virtual screen, or the built-in browser is in use: only then does picture-in-picture
-            // have anything to show (an empty screen that was merely created does not count)
-            screenOpen = tasks.previewOpen
-                .stateIn(scope, SharingStarted.Eagerly, tasks.agentAppShown.value || tasks.webScreenOpen.value),
-            endedRunId = taskState.endedRunId,
-            // Take the task belonging to that conversation, not the one the service exposes (during parallel runs that is
-            // another task, the one being displayed)
-            liveRunId = { taskState.run(it)?.runId?.value },
-            endedRunIds = taskState.endedRunIds,
-            shownTask = taskState.shownTask,
-            activeConversations = taskState.activeConversations,
-            // The sentence for people to see (see TaskRun.shownGoal): the Run of the data source displays its name, the condition check displays the original text of the condition, and the other displays the goal
-            runGoal = { taskState.run(it)?.shownGoal },
-            runState = { taskState.run(it)?.state },
-            runStage = { taskState.run(it)?.takeoverStage },
-            runNotes = memory.notes,
-            learning = AppLearningActions(app, memory),
-            memoryItems = memory.items(),
-            // Attachments go into the conversation's workspace and do not need the runtime environment ready: offer the
-            // attachment button whenever the device supports it
-            sandboxReady = SandboxState.get(app).status.map { it !is SandboxStatus.Unsupported }
-                .stateIn(scope, SharingStarted.Eagerly, SandboxState.get(app).status.value !is SandboxStatus.Unsupported),
-            sharedFiles = taskState.sharedFiles,
-            generatedAudios = taskState.audios,
-            generatedVideos = taskState.videos,
-            generatedMiniApps = taskState.miniapps,
-            playAudio = { id, path -> playWorkspaceAudio(id, path) },
-            generatedPhotos = taskState.photos,
-            playVideo = { id, path -> playWorkspaceVideo(id, path) },
-            videoPosterLoader = { id, path -> videoPoster(id, path) },
-            activities = taskState.activities,
-            steers = taskState.steers,
-            summarizing = taskState.summarizing,
-            importAttachments = { id, uris ->
-                val sandbox = AndroidSandbox(app, SandboxState.get(app))
-                val dirs = SandboxDirs(app)
-                val key = workspaceResolver.resolve(id)
-                val flags = FeatureFlags.get(app)
-                Attachments.importInto(app, uris.map(Uri::parse), dirs.workspace(key), dirs.gate, dirs.tree,
-                    freeBytes = sandbox::freeBytes, workspaceBytes = { sandbox.workspaceBytes(key) },
-                    limits = AttachmentLimits(flags.attachmentMaxBytes(), flags.workspaceMaxBytes()))
-            },
-            describeAttachments = { uris -> AttachFiles.describe(app, uris) },
-            deletionImpact = conversationDeleter::impact,
-            removeConversation = { id -> followUpQueue.dropConversation(id); conversationDeleter.delete(id) },
-            keptPage = pageKeeper.page,
-            closeKept = { pageKeeper.close(com.wangzan101.mika.core.cap.web.KeptPageClose.User) },
-            branchWorkspace = AndroidBranchWorkspace(app),
-            // Append the "branch" suffix in the current UI language after the title; if the source title is too long,
-            // shorten it first and keep the suffix
-            branchTitle = { base -> ChatCopy.branchTitle(base, tr(R.string.chat_branch_title_suffix)) },
-            sharedDrafts = sharedDrafts,
-            sharedDraftUri = { attachment ->
-                sharedDrafts.attachmentFile(attachment.fileName)?.let { file ->
-                    androidx.core.content.FileProvider.getUriForFile(
-                        app, com.wangzan101.mika.chat.AttachFilesProvider.authority(app.packageName), file, attachment.name,
-                    ).toString()
-                }.orEmpty()
-            },
-            paused = com.wangzan101.mika.settings.MikaPause.get(app)::paused,
-            onPausedBlocked = {
-                android.widget.Toast.makeText(app, tr(R.string.pause_blocked_task), android.widget.Toast.LENGTH_LONG).show()
-            },
-            teaching = { teach.blocksTasks() },
-            onTeachingBlocked = {
-                android.widget.Toast.makeText(app, tr(R.string.teach_blocked_task), android.widget.Toast.LENGTH_LONG).show()
-            },
-            voiceReady = voiceSettings.state.map { it.enabled && it.choice != null }
-                .stateIn(scope, SharingStarted.Eagerly, voiceSettings.state.value.enabled && voiceSettings.state.value.choice != null),
-            autoRead = voiceSettings.state.map { it.enabled && it.autoRead }
-                .stateIn(scope, SharingStarted.Eagerly, voiceSettings.state.value.let { it.enabled && it.autoRead }),
-            voicePlayback = voicePlayer.state,
-            speakText = { text -> speak(text) },
-            stopVoice = { voicePlayer.stop() },
-            voiceFailed = voicePlayer::fail,
-            projectStore = projects,
-            projectDeletionImpact = projectDeleter::impact,
-            removeProject = { pid ->
-                projectDeleter.memberConversationIds(pid).forEach(followUpQueue::dropConversation)
-                projectDeleter.delete(pid)
-            },
-            workspaceResolver = workspaceResolver,
-            // Chat goes through the front desk: shares this conversation's front desk and ledger with calls; null when no thinking model is configured, and sending will guide the user to settings
-            desk = com.wangzan101.mika.chat.ui.DeskChatDeps(
-                desk = { id -> desks.desk(id) },
-                executor = { id, words -> desks.executor(id, words) },
-                brain = { id, mainOverride ->
-                    com.wangzan101.mika.frontdesk.deskModel(app,
-                        com.wangzan101.mika.core.model.ModelSession.of(id), mainOverride,
-                        conversations.runReasoningEffort(id))?.let { model ->
-                        com.wangzan101.mika.core.frontdesk.LlmBrain(
-                            model,
-                            com.wangzan101.mika.core.frontdesk.DeskPrompt.user(
-                                spoken = false, persona = com.wangzan101.mika.frontdesk.deskPersona(app),
-                                toolIndex = com.wangzan101.mika.core.assembly.DeskToolIndex.text,
-                            ),
-                            com.wangzan101.mika.core.frontdesk.DeskTools.specs(com.wangzan101.mika.core.frontdesk.DeskToolSet.User)
-                                .map(com.wangzan101.mika.core.frontdesk.LlmBrain::toolSpec),
-                            background = desks.background(id),
-                            log = { MikaLog.w("MikaDesk", it) },
-                        )
-                    }
-                },
-                // New conversations taken by the front desk do not get a title from the task side, so generate one here from the first sentence; light model first, main model as fallback, usage recorded on this conversation
-                title = { id, first ->
-                    kotlinx.coroutines.withContext(conversations.meter(id)) {
-                        com.wangzan101.mika.chat.ConversationTitler.ensure(conversations, id, first, {
-                            val session = com.wangzan101.mika.core.model.ModelSession.of(id)
-                            val models = tasks.modelSnapshot(session = session, context = this@MikaApp,
-                                mainOverride = conversations.settings(id).main)
-                            listOfNotNull(models.light, models.main)
-                        }, language = AppLanguage.resolved(this@MikaApp).tag)
-                    }
-                },
-            ),
-        )
-    }
+    /** 对话页的状态跟进程走:界面关了再打开,正在跑的任务的步骤还在。装配见 [chatViewModel]。 */
+    val chat: ChatViewModel by lazy { chatViewModel(this) }
 
     /**
      * Releases on-device recognition models (hundreds of MB) when system memory is tight, loading them again on next use. The UI just going to the background (UI_HIDDEN) does not count:
@@ -768,14 +525,20 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         super.onTrimMemory(level)
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             OnDeviceEngines.shared.release()
+            com.wangzan101.mika.cap.phone.a11y.PhoneOcr.arabicScript?.release()
         }
     }
 
     override fun onCreate() {
         super.onCreate()
+        // 冷启动度量:主线程上每一步的耗时,走完记进诊断信息(见 StartupTimer)
+        val t = com.wangzan101.mika.diag.StartupTimer()
         // Install it first: subsequent startup errors are also recorded; by the way, make a note of the last exit (ANR, native crash, low memory) recorded by the system, and count whether there are consecutive crashes.
-        MikaLog.init(filesDir)
-        com.wangzan101.mika.diag.CrashGuard.install(this)
+        t.step("log init") { MikaLog.init(filesDir) }
+        t.step("crash guard") { com.wangzan101.mika.diag.CrashGuard.install(this) }
+        // 发给模型的图一律转 JPEG:哪条路径没传编码器也用这一个(见 ModelImage.installed)
+        com.wangzan101.mika.core.screen.vision.ModelImage.installed = com.wangzan101.mika.media.BitmapImageOps
+        com.wangzan101.mika.cap.phone.a11y.PhoneOcr.arabicScript = com.wangzan101.mika.cap.phone.a11y.ArabicScriptOcr(this)
         // The ring log is posted regularly (if there is no new one, it will not be written)
         scope.launch(Dispatchers.IO) {
             while (true) {
@@ -783,109 +546,71 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
                 MikaLog.flush()
             }
         }
-        // One-time legacy voice migration before any migrated consumer is initialized; a failure retains legacy behavior.
-        runCatching { migrateLegacyVoice() }
-        // Temporary files left behind when the process exited during copying or binding shared drafts last time; at most one valid draft is kept in the directory.
-        runCatching { sharedDrafts.cleanup() }
-        scope.launch(Dispatchers.IO) {
-            runCatching { updateMirrors.ensureLoaded() }
-            runCatching { com.wangzan101.mika.task.AndroidDeviceFiles.cleanupStaging(SandboxDirs(this@MikaApp)) }
-                .onFailure { MikaLog.w("MikaImport", "Could not clean device import staging", it) }
-            // Offline voice packages: staging that was not downloaded last time, old versions, packages that are no longer in the list
-            runCatching {
-                // Same store and manifest as the voice catalog (see VoiceModelEnvironment)
-                val voice = com.wangzan101.mika.voice.model.VoiceModelEnvironment.get(this@MikaApp)
-                val packs = voice.voicePacks
-                if (packs != null) {
-                    val catalog = voice.voicePackCatalog!!()
-                    packs.cleanup(catalog)
-                    // Killed last time between commit and writing the voice catalog: files are installed but no model is listed, so add it
-                    com.wangzan101.mika.voice.ondevice.VoicePackInstaller.restoreInstalled(catalog, packs, voice.catalog) { entry ->
-                        voice.voicePackBackends?.find(entry.backend)
-                            ?.let { it.supports(entry.family) && it.abiSupported() } == true
-                    }
-                }
-            }.onFailure { MikaLog.w("MikaVoice", "Could not clean voice packs", it) }
-        }
+        // 一次性迁移(登记表见 Migrations),按表里的顺序:先是旧语音设置搬进语音目录,要在用到目录的各处初始化之前,失败就继续走旧路径;
+        // 再是以前加密存的非秘密数据(工作流、记忆、人设……)改写成明文,换手机时随系统备份带走,要在这些存储读写之前
+        for (m in Migrations.at(Migrations.Stage.Startup)) t.step(m.name) { runCatching { m.run!!(this) } }
+        // 清上次进程留下的东西、一次性整理:后台各自跑,一件失败不影响别的(清单见 StartupChores)
+        runStartupChores(scope, startupChores())
         // Outside-the-UI text (notifications, services, floating capsule) follows the app language.
-        AppLanguage.applyDefaultLocale(this)
-        // Prompts sent to the model are always English, whatever the UI language.
+        t.step("app language") { AppLanguage.applyDefaultLocale(this) }
         UiText.source = ResourceTexts { AppLanguage.resources(this) }
         // The task failure and stop reasons of core are obtained according to the failure code and the copywriting in the current language is obtained.
         com.wangzan101.mika.core.agent.FailureTexts.localized = { com.wangzan101.mika.task.failureText(it) }
+        // 辅助模型调用(起标题、判结局、归纳……)失败的原因记进日志
+        com.wangzan101.mika.core.model.RoleCall.log = { MikaLog.w("MikaRole", it) }
+        // core 里被接住不往外抛的失败(写盘、渠道投递……)记进日志
+        com.wangzan101.mika.core.workspace.FailureLog.sink = { MikaLog.w("MikaFail", it) }
         com.wangzan101.mika.i18n.ClockFormat.uses24Hour = { android.text.format.DateFormat.is24HourFormat(this) }
-        teach = TeachRuntime(this, taskState)
-        teach.recover()
+        t.step("teach recover") {
+            teach = TeachRuntime(this, taskState)
+            teach.recover()
+        }
         registerActivityLifecycleCallbacks(foreground)
-        val flags = FeatureFlags.get(this)
-        // The user tapped "Quit completely": the process may be pulled back up by the accessibility service. The capsule
-        // is still wired up (the switch counts as off after quitting, see CapsuleController),
-        // but runtime environment preparation and cleanup of unfinished runs are skipped for now, so no notification
-        // pops up right after quitting; they are made up next time the user opens Claire (see [resumeAfterQuit]).
-        val quit = flags.quitRequested()
-        // Settings › Network proxy: Claire's own connections follow it from the very first request; the SOCKS proxy's
-        // username and password are supplied through the process-wide authenticator
-        com.wangzan101.mika.settings.NetProxyStore.get(this)
-        com.wangzan101.mika.core.net.NetProxy.shared.installSocksAuth()
-        // Built-in browser: set it on the WebView only when a proxy is configured (reading settings requires decryption,
-        // so do it in the background; WebView is not loaded just for this when no proxy is set)
+        val flags = t.step("feature flags") { FeatureFlags.get(this) }
+        // 设置 › 网络代理:Mika 自己的连接从第一个请求起就按它走;SOCKS 代理的账号密码经全进程的认证器给
+        t.step("net proxy") {
+            com.wangzan101.mika.settings.NetProxyStore.get(this)
+            com.wangzan101.mika.core.net.NetProxy.shared.installSocksAuth()
+        }
+        // 内置浏览器:设了代理才给 WebView 设上(读设置要解密,放到后台;没设代理不为此加载 WebView)
         scope.launch(Dispatchers.IO) { runCatching { com.wangzan101.mika.cap.web.WebProxy.apply(this@MikaApp) } }
-        capsule.start()
-        // The real implementation of the built-in assistant, and start watching the assistant (once the Claire process
-        // is up, a still-alive assistant hands over the Binder by itself)
-        phone.shellManager.start()
+        // 设备档案要起 getprop 读系统属性:在后台先读好,按话筒(识别兼容路径)等主线程用到时不用等
+        scope.launch(Dispatchers.IO) { com.wangzan101.mika.device.DeviceProfiles.current }
+        t.step("capsule") { capsule.start() }
+        // 内置助手的真实现,并开始看着助手(Mika 进程起来后,还活着的助手会自己交接 Binder)
+        t.step("shell manager") { phone.shellManager.start() }
         // Fill in the capabilities that are on by default as soon as the connection is available
-        phone.recovery.start()
-        // Tell the built-in assistant whether to bring Claire back after it is killed (needed only when the capsule is
-        // always shown or a task is running; never during a quit)
-        com.wangzan101.mika.cap.phone.setup.RestoreWishSync(
-            phone.hub, flags.capsuleModeChanges(), taskState.busy, phone.recoverySettings.consent,
-            phone.recovery.accessibility,
-            // Fully quit or paused Claire: never let the assistant bring Claire back up
-            kotlinx.coroutines.flow.combine(flags.quitChanges(), com.wangzan101.mika.settings.MikaPause.get(this).state) { q, p -> q || p },
-        ).start()
+        t.step("phone recovery") { phone.recovery.start() }
+        // 内置助手每次连上,就把手机数据的权限一次补齐
+        scope.launch(Dispatchers.IO) {
+            com.wangzan101.mika.cap.phonedata.PhoneDataAutoGrant.watch(phone.shellControl.status) { phoneData.grantAll() }
+        }
+        // 告诉内置助手:Mika 被杀后要不要把它拉起来(胶囊一直显示或有任务在跑时才要)
+        t.step("restore wish") {
+            com.wangzan101.mika.cap.phone.setup.RestoreWishSync(
+                phone.hub, flags.capsuleModeChanges().map { it == com.wangzan101.mika.capsule.CapsuleMode.Always }, taskState.busy, phone.recoverySettings.consent,
+                phone.recovery.accessibility,
+            ).start()
+        }
         // Changes left behind by the previous abnormal exit (App muted) are restored here
         scope.launch { taskRecovery.recover() }
         // The operation that was not completed when the last process was killed: mark it as interrupted now and notify it, and wait until the task is served.
-        if (!quit) runRecovery.recover().let { if (it.isNotEmpty()) MikaLog.w("MikaTask", "${it.size} runs interrupted by process restart") }
-        // Monitoring is resumed when the user has bound and opened the WeChat channel; during the complete exit period, all operating entrances will uniformly refuse to re-start.
+        t.step("run recovery") { runRecovery.recover() }.let { if (it.isNotEmpty()) MikaLog.w("MikaTask", "${it.size} runs interrupted by process restart") }
+        // 用户已绑定并打开的渠道恢复监听
         // Continuous crashes in a short period of time: do not automatically pull up channels and active abilities first (they are often the link that is pulled up and then crash); make up for it when the user opens Mika by hand (see [resumeSkippedAutoStart])
         if (com.wangzan101.mika.diag.CrashGuard.crashLoop) skippedAutoStart = true
         else {
-            channels.ensureRunning()
-            if (flags.proactive()) proactive.start(paused = quit)
+            t.step("channels") { channels.ensureRunning() }
+            if (flags.proactive()) t.step("proactive") { proactive.start() }
         }
-        // Enable monitoring when the notification data source of the mini application is open, please bind it to the system (regardless of the active ability); do not bind it during exit, and check again when reopening
-        if (!quit) scope.launch(Dispatchers.IO) { com.wangzan101.mika.miniapp.NoticeFeedListener.sync(this@MikaApp) }
-        // Check the device time zone first; the alarm will not be scheduled during exit and will be rescheduled when reopening.
-        if (!quit) scope.launch(Dispatchers.IO) { runCatching { TriggerRuntime.syncTimeZone(this@MikaApp); TriggerRuntime.rearm(this@MikaApp) } }
-        // Auto archive: move conversations with no new messages for too long into the archive (runs only when enabled in settings); during a quit, catch up next time Claire is opened
-        if (!quit) autoArchiveNow()
+        // 小应用的通知数据来源开着时启用监听、请系统绑上(不看主动能力)
+        scope.launch(Dispatchers.IO) { com.wangzan101.mika.miniapp.NoticeFeedListener.sync(this@MikaApp) }
+        // 先对一下设备时区,再排闹钟
+        scope.launch(Dispatchers.IO) { runCatching { TriggerRuntime.syncTimeZone(this@MikaApp); TriggerRuntime.rearm(this@MikaApp) } }
         // A "Connect via USB" script that runs on the computer; by the way, it clears the USB connection information left behind by the last boot.
         scope.launch(Dispatchers.IO) { runCatching { mcp.writeUsbScript() }.onFailure { MikaLog.w("MikaMcp", "cannot write USB script", it) } }
-        // Empty shell entries left behind by being killed halfway through the last export.
-        scope.launch { runCatching { ShareExporter(this@MikaApp).cleanPending() } }
-        // Empty shell entries left by the previous music library save that was killed halfway
-        scope.launch { runCatching { com.wangzan101.mika.cap.audio.AudioExporter(this@MikaApp).cleanPending() } }
-        scope.launch { runCatching { com.wangzan101.mika.media.AudioShareExporter(this@MikaApp).cleanPending() } }
-        // Empty shell entries left by the previous album save that was killed halfway
-        scope.launch { runCatching { com.wangzan101.mika.cap.image.ImageExporter(this@MikaApp).cleanPending() } }
-        // Empty entries left when a shared image or video copy was killed midway last time
-        scope.launch { runCatching { com.wangzan101.mika.media.ShareFileExporter(this@MikaApp).cleanPending() } }
-        // Empty entries left when a video-library save was killed midway last time
-        scope.launch { runCatching { com.wangzan101.mika.media.VideoExporter(this@MikaApp).cleanPending() } }
-        // Web upload copies left by a previous process
-        scope.launch { runCatching { WebFiles.clearStale(this@MikaApp, SandboxDirs(this@MikaApp).gate) } }
-        // Video playback copies left by a previous process
-        scope.launch(Dispatchers.IO) { runCatching { java.io.File(cacheDir, VIDEO_PLAY_DIR).deleteRecursively() } }
-        // Generated videos left half-downloaded by a previous process
-        scope.launch(Dispatchers.IO) { runCatching { java.io.File(cacheDir, com.wangzan101.mika.media.AndroidVideoGenerationPort.CACHE_DIR).deleteRecursively() } }
-        // Temporary recording files left by the process being killed during the last call (the two original audio channels are not encrypted)
-        scope.launch(Dispatchers.IO) { runCatching { com.wangzan101.mika.calls.CallRecordings.cleanupTemp(java.io.File(filesDir, "call-recordings")) } }
-        // After the update has been installed, click the installation package under the About page.
-        scope.launch(Dispatchers.IO) { runCatching { apkUpdater.dropInstalled() } }
         // If the runtime environment is not ready (first launch, after a Claire upgrade), prepare it in the background: no network access, invisible to the user
-        if (!quit) RuntimePreparer.ensure(this)
+        t.step("runtime preparer") { RuntimePreparer.ensure(this) }
         // The imported skill files are synchronized into the sandbox together with the packaged scripts.
         SkillsSync.imported = { memory.skills().importedFiles() }
         // When the sandbox is ready (ready at startup, or just installed), check the skill directory: the scripts brought by the App update will be available immediately.
@@ -894,42 +619,38 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
             val state = SandboxState.get(this@MikaApp)
             runCatching { SkillsSync.sync(SandboxDirs(this@MikaApp)) { state.status.value is SandboxStatus.Ready } }
         }
-    }
-
-    /**
-     * Moves conversations with no new messages for too long into the archive according to settings: runs once at
-     * startup, and again when the number of days is changed in settings.
-     * Conversations currently running a task and the conversation the user is viewing are left alone; once a new turn
-     * is written afterwards, the archiving is cancelled automatically.
-     */
-    fun autoArchiveNow() {
-        val days = FeatureFlags.get(this).autoArchiveDays()
-        if (days <= 0) return
-        scope.launch(Dispatchers.IO) {
-            runCatching {
-                AutoArchive.run(
-                    conversations, days,
-                    running = taskState.activeConversations.value,
-                    currentId = (conversations.currentChat() as? CurrentChat.Open)?.id,
-                    isRunning = { it in taskState.activeConversations.value },
-                )
-            }.onFailure { MikaLog.w("MikaChat", "could not auto archive conversations", it) }
-        }
+        val sinceProcessStart = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
+        com.wangzan101.mika.diag.StartupReport.last = t.finish(sinceProcessStart).also { android.util.Log.i("MikaStartup", it.summary()) }
     }
 
     /** One-time legacy voice migration; builds the read-only snapshot without initializing [calls]. */
-    private fun migrateLegacyVoice() {
+    internal fun migrateLegacyVoice() {
         val environment = com.wangzan101.mika.voice.model.VoiceModelEnvironment.get(this)
-        val source = com.wangzan101.mika.voice.model.LegacyVoiceSnapshotSource {
-            val profileStore = com.wangzan101.mika.calls.CallVoiceProfileStore.create(this)
-            val activeProfileId = com.wangzan101.mika.calls.CallSettings.create(this).state.value.activeVoiceProfileId
-            com.wangzan101.mika.voice.model.LegacyVoiceSnapshot(
-                speech = speech.legacySnapshot(),
-                tts = voiceSettings.legacySnapshot(),
-                realtime = profileStore.legacySnapshot(activeProfileId),
-            )
+        val app = this
+        val source = object : com.wangzan101.mika.voice.model.LegacyVoiceSnapshotSource {
+            override fun readSnapshot() = read(strict = true)
+            override fun readForProjection() = read(strict = false)
+
+            private fun read(strict: Boolean): com.wangzan101.mika.voice.model.LegacyVoiceSnapshot {
+                val profileStore = com.wangzan101.mika.calls.CallVoiceProfileStore.create(app)
+                val activeProfileId = com.wangzan101.mika.calls.CallSettings.create(app).state.value.activeVoiceProfileId
+                return com.wangzan101.mika.voice.model.LegacyVoiceSnapshot(
+                    speech = speech.legacySnapshot(strict),
+                    tts = voiceSettings.legacySnapshot(),
+                    realtime = profileStore.legacySnapshot(activeProfileId, strict),
+                )
+            }
         }
         environment.migrateLegacy(source)
+        // 没迁成时设置页还在改旧设置:旧的听写、朗读选择一变,目录里的投影跟着重算(通话的旧档案由 CallRuntime 自己通知)
+        if (!environment.catalog.state.value.legacyMigrationComplete) {
+            scope.launch {
+                kotlinx.coroutines.flow.merge(
+                    speech.choice.drop(1).map { },
+                    voiceSettings.state.map { it.choice }.distinctUntilChanged().drop(1).map { },
+                ).collect { runCatching { environment.projectLegacy() } }
+            }
+        }
     }
 
     /** This time when the process was started, it was automatically pulled up due to continuous crashes; the user opened Mika manually and used [resumeSkippedAutoStart] to make up for it.*/
@@ -940,29 +661,9 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         if (!skippedAutoStart) return
         skippedAutoStart = false
         val flags = FeatureFlags.get(this)
-        if (flags.proactive()) proactive.start(paused = flags.quitRequested())
-    }
-
-    /** The user reopens Mika: make up for the startup work that was skipped when exiting (see [com.wangzan101.mika.MikaQuit]).*/
-    fun resumeAfterQuit() {
-        runRecovery.recover()
-        RuntimePreparer.ensure(this)
-        autoArchiveNow()
-        mcp.ensureRunning()
-        channels.ensureRunning()
-        if (FeatureFlags.get(this).proactive()) proactive.start(paused = false)
-        scope.launch(Dispatchers.IO) { com.wangzan101.mika.miniapp.NoticeFeedListener.sync(this@MikaApp) }
-        scope.launch(Dispatchers.IO) {
-            runCatching {
-                TriggerRuntime.syncTimeZone(this@MikaApp)
-                TriggerRuntime.rearm(this@MikaApp)
-            }.onFailure { MikaLog.w("MikaTrigger", "could not restore schedules after quit", it) }
-        }
+        if (flags.proactive()) proactive.start()
     }
 }
-
-/** Playback copy directory for an opened chat video card (under cacheDir); matches res/xml/video_playback_files.xml. */
-private const val VIDEO_PLAY_DIR = "videoplay"
 
 /** How often the circular log is dropped.*/
 private const val LOG_FLUSH_MS = 5 * 60_000L

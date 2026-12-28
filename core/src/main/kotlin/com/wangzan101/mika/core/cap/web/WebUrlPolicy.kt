@@ -15,6 +15,9 @@ object WebUrlPolicy {
 
     private val SCHEME_RE = Regex("^[A-Za-z][A-Za-z0-9+.-]*$")
 
+    /** 号码类协议:冒号后面就是号码,全是数字(tel:10086)也不是「主机:端口」。 */
+    private val NUMBER_SCHEMES = setOf("tel", "sms", "smsto", "mms", "mmsto", "callto", "fax", "wtai")
+
     /** Web addresses of app stores (host, path prefix): opening them is meant to install or open an App. */
     private val STORE_PAGES = listOf(
         "play.google.com" to "/store/apps",
@@ -55,31 +58,28 @@ object WebUrlPolicy {
         return if (scheme in BROWSER_SCHEMES) null else ExternalLink(u, null)
     }
 
+    /**
+     * 跳 App 的链接没有 App 接时改去的网页:intent: 里网站给的 S.browser_fallback_url;只认 http(s),没有为 null。
+     * 应用商店的网页地址没有:在浏览器里打开它又会被认成跳 App。
+     */
+    fun fallbackUrl(link: ExternalLink): String? {
+        val u = link.url.trim()
+        val raw = when (scheme(u)) {
+            "intent" -> u.substringAfter("#Intent;", "").split(';')
+                .firstOrNull { it.startsWith("S.browser_fallback_url=") }?.removePrefix("S.browser_fallback_url=")
+                ?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+            else -> null
+        }?.trim() ?: return null
+        return raw.takeIf { scheme(it) in WEB_SCHEMES && host(it) != null }
+    }
+
+    private val WEB_SCHEMES = setOf("http", "https")
+
     /** Lowercase ASCII domain (internationalized domains are converted to the xn-- form), with the port and any leading www. removed; null when it cannot be parsed. */
     fun host(url: String): String? = UrlHost.of(url)
 
-    /** Whether two addresses are the same site; see [UrlHost.sameSite]. */
-    fun sameSite(a: String, b: String): Boolean = UrlHost.sameSite(a, b)
-
     /** The registrable domain; see [UrlHost.registrable]. */
     fun registrable(host: String): String? = UrlHost.registrable(host)
-
-    /** Same origin: scheme, host name, and port all match (a missing port is filled in from the scheme). */
-    fun sameOrigin(a: String, b: String): Boolean {
-        val oa = origin(a) ?: return false
-        return oa == origin(b)
-    }
-
-    private fun origin(url: String): Triple<String, String, Int>? {
-        val u = runCatching { URI(url.trim()) }.getOrNull() ?: return null
-        val scheme = u.scheme?.lowercase() ?: return null
-        val h = UrlHost.raw(url) ?: return null
-        val port = u.port.takeIf { it >= 0 } ?: portOf(u.rawAuthority) ?: when (scheme) { "http" -> 80; "https" -> 443; else -> -1 }
-        return Triple(scheme, h, port)
-    }
-
-    private fun portOf(authority: String?): Int? =
-        authority?.substringAfterLast('@')?.substringAfterLast(']')?.substringAfter(':', "")?.toIntOrNull()
 
     private fun validPackage(raw: String?): String? {
         val p = raw?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrNull() }?.trim() ?: return null
@@ -93,7 +93,8 @@ object WebUrlPolicy {
         val s = url.substring(0, i)
         if (!SCHEME_RE.matches(s) || !s.all { it.code < 128 }) return null
         val rest = url.substring(i + 1)
-        if ('.' in s || (rest.isNotEmpty() && rest.takeWhile { it != '/' }.all(Char::isDigit) && rest.first().isDigit())) return null
+        val portLike = rest.isNotEmpty() && rest.takeWhile { it != '/' }.all(Char::isDigit) && rest.first().isDigit()
+        if ('.' in s || (portLike && s.lowercase() !in NUMBER_SCHEMES)) return null
         return s.lowercase()
     }
 

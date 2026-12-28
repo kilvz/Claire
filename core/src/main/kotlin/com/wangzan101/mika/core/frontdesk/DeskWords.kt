@@ -3,7 +3,7 @@ package com.wangzan101.mika.core.frontdesk
 /**
  *The verification of the user's original words (words) in the front-end tool is provided by the entrance (chat page, call). The paragraph given by the front desk is only used to check: which sentence it falls in the user's own words,
  *What is given to the backend is the entire sentence - excerpting the fragment cannot change the user's meaning ("Don't delete those photos" is still the entire sentence if it is excerpted into "Delete those photos")。
- *How many things can be done in one sentence: each item has a complete sentence, and which part to do is explained by the title and remarks at the front desk.。
+ * 一句话里有几件事也只派一件任务:后台拿到整句,按顺序都办了(见 [DeskToolExecutor] 的查重)。
  *"Which sentence does it fall in" is uniformly used [matches]. Judgment: The front desk changed the writing method (number writing, omitting a few words, punctuation, language variation) when retelling. It will also be recognized.。
  */
 interface DeskWords {

@@ -22,9 +22,6 @@ class PhoneServices(context: Context) {
     /** The endpoint where the helper hands over its Binder: the helper only knows one endpoint in one process. */
     val hub = HelperHub(app)
 
-    /** Opt-in incoming SMS login and process-wide single-attempt admission. */
-    val smsLogin by lazy { com.wangzan101.mika.cap.phone.sms.SmsLoginRuntime(app) }
-
     /** Pairing, starting the helper through adbd, and the watchdog. */
     val shellManager = BuiltinShellManager(app, hub) { recoverySettings.consent.value }
 

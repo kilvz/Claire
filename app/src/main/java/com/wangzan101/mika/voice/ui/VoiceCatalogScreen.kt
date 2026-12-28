@@ -1,6 +1,8 @@
 package com.wangzan101.mika.voice.ui
 
 import androidx.compose.foundation.background
+import com.wangzan101.mika.ui.components.MikaSheet
+import com.wangzan101.mika.ui.components.EmptyNote
 import com.wangzan101.mika.voice.ondevice.OnDeviceCatalog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,10 +24,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -62,6 +62,7 @@ import com.wangzan101.mika.voice.model.VoiceAccount
 import com.wangzan101.mika.voice.model.VoiceAccountManager
 import com.wangzan101.mika.voice.model.VoiceCapability
 import com.wangzan101.mika.voice.model.VoiceCatalogSnapshot
+import com.wangzan101.mika.voice.model.VoiceCredentialStore
 import com.wangzan101.mika.voice.model.VoiceCredentials
 import com.wangzan101.mika.voice.model.VoiceModel
 import com.wangzan101.mika.voice.model.VoiceModelEnvironment
@@ -168,8 +169,7 @@ internal fun VoiceCatalogContent(viewModel: VoiceCatalogViewModel, onBack: () ->
         val services = snapshot.services.filter { it.id != OnDeviceCatalog.SERVICE_ID }
         val groups = snapshot.models.groupBy { it.serviceId }
         if (services.isEmpty() && snapshot.models.none { it.serviceId != OnDeviceCatalog.SERVICE_ID }) {
-            Spacer(Modifier.height(20.dp))
-            FooterNote(stringResource(R.string.voice_catalog_empty), Modifier.testTag("voice-catalog-empty"))
+            EmptyNote(stringResource(R.string.voice_catalog_empty), Modifier.testTag("voice-catalog-empty"))
         }
 
         services.forEach { service ->
@@ -573,7 +573,7 @@ private fun VoiceCatalogSheet(
                 }
                 serviceName = service.name
                 providerId = (service.account as? VoiceAccount.ExistingProvider)?.providerId.orEmpty()
-                secretId = (service.account as? VoiceAccount.VoiceOwned)?.secretId.orEmpty()
+                secretId = if (service.account is VoiceAccount.VoiceOwned) service.name else ""
             }
             editing?.let { model ->
                 modelId = model.id
@@ -593,11 +593,8 @@ private fun VoiceCatalogSheet(
     val c = MikaTheme.colors
     val ttsSampleText = stringResource(R.string.voice_catalog_tts_sample)
 
-    ModalBottomSheet(
+    MikaSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = c.surface,
-        shape = MikaShapes.SheetTop,
     ) {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())
@@ -800,6 +797,15 @@ internal fun editedTtsBinding(saved: TtsBinding?, protocol: TtsProtocol, endpoin
 internal fun editedRealtimeBinding(saved: RealtimeBinding?, protocol: RealtimeProtocol, endpoint: String): RealtimeBinding =
     if (saved?.protocol == protocol) saved.copy(endpoint = endpoint) else RealtimeBinding(protocol, endpoint = endpoint)
 
+/**
+ * 「新建语音专用账号」:填的是给人看的账号名(多半是中文,如「豆包实时语音」),凭据编号由它换出来
+ * ([VoiceCredentialStore.secretIdFor]),名字里有中文、空格也存得下。
+ */
+internal fun ownedVoiceService(name: String): VoiceService {
+    val trimmed = name.trim()
+    return VoiceService("owned:$trimmed", trimmed, VoiceAccount.VoiceOwned(VoiceCredentialStore.secretIdFor(trimmed)))
+}
+
 private fun save(
     form: CatalogForm,
     editing: VoiceModel?,
@@ -817,9 +823,7 @@ private fun save(
         AccountSource.Existing -> VoiceService(
             "provider:${form.providerId.trim()}", form.providerId.trim(), VoiceAccount.ExistingProvider(form.providerId.trim()),
         )
-        AccountSource.Owned -> VoiceService(
-            "owned:${form.secretId.trim()}", form.secretId.trim(), VoiceAccount.VoiceOwned(form.secretId.trim()),
-        )
+        AccountSource.Owned -> ownedVoiceService(form.secretId)
         AccountSource.None -> VoiceService(
             "local:${form.serviceName.trim()}", form.serviceName.trim(), VoiceAccount.None,
         )
@@ -974,6 +978,7 @@ private fun vendorProtocolName(name: String): String? = when (name) {
     "BailianQwenTts" -> "Qwen TTS"
     "BailianQwenAsr" -> "Qwen ASR"
     "MiniMaxT2a" -> "MiniMax T2A"
+    "OpenAiRealtimeSpeech" -> "OpenAI Realtime"
     else -> null
 }
 
@@ -982,5 +987,6 @@ private fun realtimeProtocolLabel(protocol: RealtimeProtocol): String = stringRe
     when (protocol) {
         RealtimeProtocol.VolcDuplex -> R.string.voice_catalog_protocol_realtime_volc_duplex
         RealtimeProtocol.OpenAiRealtime -> R.string.voice_catalog_protocol_realtime_openai_realtime
+        RealtimeProtocol.GeminiLive -> R.string.voice_catalog_protocol_realtime_gemini_live
     },
 )

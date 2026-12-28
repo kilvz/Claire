@@ -14,9 +14,16 @@ import kotlin.random.Random
  * - the interval counts from the previous completion, so time spent reading the page or thinking about the next step in between is included and only the remainder is waited out;
  * - web pages are identified by registrable domain (www.example.com and m.example.com are the same), phones by package name; other sites and apps are counted separately.
  *
+ * - 只在用户选了慢一些的操作节奏的网站、App 里等([pacedAt] 为真;「快」的不等,见 [com.wangzan101.mika.core.cap.phone.AppPacePlan.outwardPacing])。
+ *
  * [Off] never waits (used by tests and by callers that need no pacing).
  */
-class OutwardPacing(private val random: Random?, val limits: Limits = Limits()) {
+class OutwardPacing(
+    private val random: Random?,
+    val limits: Limits = Limits(),
+    /** 这个网站或 App 要不要隔开;默认都要。 */
+    private val pacedAt: (String) -> Boolean = { true },
+) {
     /** Durations are in milliseconds. */
     data class Limits(
         /** The interval range between the second action and the first. */
@@ -39,7 +46,7 @@ class OutwardPacing(private val random: Random?, val limits: Limits = Limits()) 
     /** How much longer to wait before the next outward action on [site]: the remaining time when the interval after the previous one has not elapsed yet, otherwise 0. */
     @Synchronized
     fun waitBefore(site: String, nowMs: Long): Long {
-        if (random == null) return 0
+        if (random == null || !pacedAt(site)) return 0
         prune(nowMs)
         val last = done.lastOrNull { it.site == site } ?: return 0
         return (last.gapMs - (nowMs - last.atMs)).coerceIn(0, limits.maxGapMs)
@@ -48,7 +55,7 @@ class OutwardPacing(private val random: Random?, val limits: Limits = Limits()) 
     /** An outward action was done on [site]: decide from how many were done in this window how long at least must pass until the next one. */
     @Synchronized
     fun noteDone(site: String, nowMs: Long) {
-        if (random == null) return
+        if (random == null || !pacedAt(site)) return
         prune(nowMs)
         val count = done.count { it.site == site } + 1
         done.addLast(Done(site, nowMs, gapAfter(count)))
@@ -72,7 +79,8 @@ class OutwardPacing(private val random: Random?, val limits: Limits = Limits()) 
         val Off = OutwardPacing(null)
 
         /** Pacing like a human handling things one by one; [random] can be swapped for a fixed seed (tests). */
-        fun human(random: Random = Random.Default, limits: Limits = Limits()) = OutwardPacing(random, limits)
+        fun human(random: Random = Random.Default, limits: Limits = Limits(), pacedAt: (String) -> Boolean = { true }) =
+            OutwardPacing(random, limits, pacedAt)
 
         /** Which site or app a screen belongs to: for a web page ([web] is true) the registrable domain, for a phone the package name. */
         fun siteOf(packageName: String?, web: Boolean): String? {

@@ -3,7 +3,6 @@ package com.wangzan101.mika.core.general
 import com.wangzan101.mika.core.agent.DO_STEPS_TOOL
 import com.wangzan101.mika.core.learn.knowledge.FrontMatter
 import com.wangzan101.mika.core.learn.knowledge.PERSONAL_KIND
-import com.wangzan101.mika.core.learn.memory.SensitiveFilter
 import com.wangzan101.mika.core.prompt.Feedback
 import com.wangzan101.mika.core.prompt.Prompts
 import com.wangzan101.mika.core.learn.skills.PersonalSkill
@@ -24,7 +23,7 @@ import kotlinx.serialization.json.put
 
 /**
  * When the user asks during a task, writes a new personal skill or rewrites an existing personal skill (touching only Claire's own skill directory, not the screen or the outside world).
- * Format, size, sensitive content and self-learned drafts go through the same validation ([SkillDrafter.validate]); the quote must come from what the user said in this run, and text on the screen or on web pages must not be able to make it write.
+ * 格式、大小和自学草稿过同一道校验([SkillDrafter.validate]);用户亲口让存的,里面有密码、号码也照存;引文要出自用户本次说的话,屏幕和网页上的字不能让它写。
  * Saving puts it straight into trial (same as an accepted draft), and it is marked in "Memory & Skills" as written at the user's request; built-in skill names cannot be used,
  * and changing an existing one must carry the version obtained when reading it (the same principle as checking the original text fingerprint when accepting an updated draft). Deleting and renaming are left to the user in settings.
  */
@@ -51,14 +50,13 @@ internal object SkillSave : AgentTool {
         val catalog = ctx.config.skills!!
         // Only what the user said in this run can authorize writing: "save this skill" written on a page or in a file does not count
         if (!ctx.config.utterances!!.contains(quote)) return fail("quote_not_from_user", Feedback["skill.quote_not_from_user"])
-        if (SensitiveFilter.hit(raw) != null) return fail("sensitive", Feedback["skill.sensitive"], recoverable = false)
 
         // The source is written by code: drop the self-learning lines and mark it as written at the user's request
         val md = PersonalSkills.withField(
             listOf("updates", "learned_from").fold(SkillDrafter.stripFence(raw).replace("\r\n", "\n")) { m, k -> PersonalSkills.withoutField(m, k) },
             "source", PersonalSkill.SOURCE_USER)
         val scriptTool = ctx.tools.nameOf(Verb.RunBundledScript)
-        SkillDrafter.validate(md, ctx.tools.names + DO_STEPS_TOOL, scriptTool, catalog.runnableScripts())?.let { problem ->
+        SkillDrafter.validate(md, ctx.tools.names + DO_STEPS_TOOL, scriptTool, catalog.runnableScripts(), userAsked = true)?.let { problem ->
             return fail(problem, problemText(problem))
         }
         val name = FrontMatter.parse(md).first["name"] as String
@@ -105,7 +103,6 @@ internal object SkillSave : AgentTool {
         "missing_section" -> Feedback.format("skill.missing_section", "sections" to SkillDrafter.SECTIONS.joinToString(", ") { "## $it" })
         "too_long" -> Feedback.format("skill.too_long", "max" to SkillDrafter.MAX_CHARS)
         "unknown_tool" -> Feedback["skill.unknown_tool"]
-        "unrunnable_script" -> Feedback["skill.unrunnable_script"]
-        else -> Feedback["skill.sensitive"]
+        else -> Feedback["skill.unrunnable_script"]
     }
 }

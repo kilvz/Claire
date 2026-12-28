@@ -122,7 +122,7 @@ Relaying a `WaitingInput` answer follows the same rule: what is handed back must
 ### 4.7 Prompts
 
 - Add a front desk role layer following the existing layering (new under `prompts/roles/`). Content: Claire's identity; the front desk's responsibility boundary (only communicate, do no work: answer from context what it can, dispatch anything needing tools, and do not state results on the background's behalf); how to write a complete goal when dispatching; how to pick out the important points when reporting progress. In voice scenarios, layer `SPOKEN_STYLE` on top.
-- Once the front desk decides "answer myself or dispatch", the background task's `IntentGate` becomes redundant. This round leaves it unchanged and evaluates whether to turn it off once the front desk is stable.
+- 前台判断「自己答还是派出去」之后，后台任务的意图判断就重复了。本次保留不动，等前台稳定后再评估要不要关掉。（2026-12 已撤掉：派出来的任务直接做。）
 
 ## 5. Scope (settled by the user: no phasing, done in one go)
 

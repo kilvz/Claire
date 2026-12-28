@@ -1,16 +1,15 @@
 package com.wangzan101.mika.mcp.ui
 
-/** Layers of the MCP servers page: [List] is the page home, the rest are the service catalog, guided connection, service management and custom servers. */
-internal enum class McpRoute { List, Catalog, Connect, Manage, Custom }
+/** MCP 服务器页里的几层:[List] 是这一页的首页(服务目录也在这页),其余是引导连接、服务管理和自定义服务器。 */
+internal enum class McpRoute { List, Connect, Manage, Custom }
 
 /**
  * Returns to the previous layer. The top bar's back button and the system back key both follow this table; [List] returns null, meaning back leaves this page.
- * [customFrom] records which layer (list or catalog) opened "Custom server": back returns there without skipping a layer.
+ * [customFrom] 是「自定义服务器」从哪一级进来的(首页或服务管理):返回时回到那里,不跳过一层。
  */
 internal fun McpRoute.up(customFrom: McpRoute): McpRoute? = when (this) {
     McpRoute.List -> null
-    McpRoute.Catalog -> McpRoute.List
-    McpRoute.Connect -> McpRoute.Catalog
+    McpRoute.Connect -> McpRoute.List
     McpRoute.Manage -> McpRoute.List
     McpRoute.Custom -> customFrom
 }
@@ -18,7 +17,6 @@ internal fun McpRoute.up(customFrom: McpRoute): McpRoute? = when (this) {
 /** Provides [com.wangzan101.mika.ui.NavSlide] to determine the depth of the stack or to push it back.*/
 internal fun McpRoute.depth(customFrom: McpRoute): Int = when (this) {
     McpRoute.List -> 0
-    McpRoute.Catalog, McpRoute.Manage -> 1
-    McpRoute.Connect -> 2
+    McpRoute.Connect, McpRoute.Manage -> 1
     McpRoute.Custom -> if (customFrom == McpRoute.List) 1 else 2
 }

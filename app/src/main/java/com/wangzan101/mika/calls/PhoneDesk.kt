@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.frontdesk.DeskPrompt
 import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
 import com.wangzan101.mika.core.frontdesk.DeskTools
 import com.wangzan101.mika.core.frontdesk.deskPhaseOf
+import com.wangzan101.mika.core.model.takeWhole
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -47,7 +48,7 @@ class PhoneDesk(
     private val ask: OwnerAsk,
     private val cue: (text: String, ended: (spoken: Boolean) -> Unit) -> Boolean = { _, _ -> false },
     private val context: (text: String) -> Boolean = { false },
-    /** Whether this call's protocol can accept cues ([cue]); when it cannot, replies do not arrive by themselves and the model must ask again to collect them. See [canCue]. */
+    /** 这条通话能不能收提示([cue]),由会话自己声明([RealtimeCapabilities.cue]);不能时回复不会自己到,让模型再请示一次去取。 */
     private val canCue: Boolean = true,
     private val languageTag: String? = null,
     private val unrelayed: (reply: String) -> Unit = {},
@@ -62,7 +63,7 @@ class PhoneDesk(
     suspend fun execute(name: String, args: JsonObject): JsonObject {
         if (name != DeskTools.ASK_OWNER) return status("unsupported")
         val question = (args["question"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
-            ?.take(MAX_QUESTION_CHARS)
+            ?.takeWhole(MAX_QUESTION_CHARS)
         if (question.isNullOrEmpty()) return status("invalid_arguments")
         synchronized(lock) {
             if (closed) return unavailable()
@@ -222,14 +223,9 @@ class PhoneDesk(
 
         private const val POLICY = "Follow the call rules and authorization boundaries above; where anything conflicts with them, apply the stricter reading."
 
-        /**
-         * Whether this call can hand a note to the model to continue speaking: standard calls (recorded as a model history turn) and realtime protocols that can add system text items (add one, then ask it to reply) can;
-         * the duplex conversation protocol only accepts verbatim `speech_text_buffer` text, so it cannot. Kept consistent with each session's sendCue.
-         */
-        fun canCue(standard: Boolean, protocol: CallVoiceProtocol): Boolean = standard || protocol == CallVoiceProtocol.OPENAI_REALTIME
-
-        /** Calls that accept cues: replies arrive by themselves. */
-        const val RELAY_BY_CUE = "The owner's reply will arrive here as a note starting with \"[A note from Claire...]\": relay it to the other party in your own words; do not read the note out."
+        /** 能收提示的通话:回复会自己送到。 */
+        const val RELAY_BY_CUE = "主人的回复会以「[Mika 给你的提示…]」开头的提示送到你这里：用你自己的话转告对方，不要照念提示。"
+        const val RELAY_BY_CUE_EN = "The owner's reply will arrive as a hint starting with \"[Mika hint for you...]\"; relay it in your own words without reading the hint verbatim."
 
         /** Calls that cannot accept cues: replies do not arrive by themselves, so ask again to collect them. */
         const val RELAY_BY_ASKING = "The owner's reply will NOT arrive here by itself: after asking, once the other party is waiting or after a short while, " +

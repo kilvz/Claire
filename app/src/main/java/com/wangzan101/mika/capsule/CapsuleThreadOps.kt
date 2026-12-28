@@ -37,7 +37,7 @@ internal suspend fun CapsuleController.loadIdle(): CardView.Chat = withContext(D
         val recent = store.list().firstOrNull()?.let { CardView.Chat(it.id, title = it.title?.let(ScreenCopy::plain)) }
         CapsuleIdle.chat(store.currentChat(), recent) { id ->
             // Same as the sidebar: the user-given name or the first sentence
-            (store.title(id) ?: store.turns(id).firstOrNull()?.userText)?.let(ScreenCopy::plain)
+            (store.title(id) ?: store.firstWords(id)?.text)?.let(ScreenCopy::plain)
         }
     }.getOrElse { CardView.Chat(null) }
 }
@@ -102,7 +102,7 @@ internal fun CapsuleController.loadPast(id: String) {
 
 /** The apps and sites that run operated; empty when the record has been cleared or cannot be read (treated as pure chat). Call on a background thread. */
 internal fun CapsuleController.placesIn(runId: String): List<String> = runCatching {
-    CapsuleThreads.places(runStore.events(runId).filterIsInstance<RunEvent.Activity>()) { ConfirmationNotifier.appLabel(context, it) }
+    CapsuleThreads.places(runRecords.events(runId).filterIsInstance<RunEvent.Activity>()) { ConfirmationNotifier.appLabel(context, it) }
 }.getOrDefault(emptyList())
 
 /** Scrolled to the top: lay out [CapsuleThreads.PAGE] more turns backwards (reading the apps they operated first). */

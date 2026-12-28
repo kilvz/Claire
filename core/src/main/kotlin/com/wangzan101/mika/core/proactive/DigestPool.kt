@@ -1,12 +1,13 @@
 package com.wangzan101.mika.core.proactive
 
+import com.wangzan101.mika.core.model.takeWhole
 import java.time.ZoneId
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
 /**
  * One chunk-summary sentence (level 1): which app, which day (epoch day of the local date, taken from the newest of the notifications it is based on), the time span of the notifications it is based on,
- * and how many chunks; [title] is the conversation name shared by those chunks (present only when they all match, taken from the notifications themselves rather than supplied by the model); [text] is the sentence the model wrote (validated and masked).
+ * 有几段;[title] 是这几段共同的会话名(都一样时才有,取自通知本身,不是模型给的);[text] 是模型写的那句话(校验过)。
  * The original notification text is not stored.
  */
 @Serializable
@@ -113,7 +114,7 @@ data class DigestData(
  * The marker is treated as absent by everyone: readers ([days], [day], [spans], [span]) do not see it, and the upper level neither uses it as input nor is redone because of it.
  * The marker is kept as long as that level's summaries; clearing everything clears it too.
  */
-class DigestPool(data: DigestData = DigestData(), private val newId: () -> String = { "d" + UUID.randomUUID().toString().replace("-", "").take(12) }) {
+class DigestPool(data: DigestData = DigestData(), private val newId: () -> String = { "d" + UUID.randomUUID().toString().replace("-", "").takeWhole(12) }) {
     private val notes = ArrayList<DigestNote>(data.notes)
     private val days = LinkedHashMap<Long, DayDigest>().apply { data.days.forEach { put(it.day, it) } }
     private val weeks = LinkedHashMap<Long, SpanDigest>().apply { data.weeks.forEach { put(it.start, it) } }
@@ -128,15 +129,6 @@ class DigestPool(data: DigestData = DigestData(), private val newId: () -> Strin
     fun days(): List<DayDigest> = days.values.filter { !it.removed }.sortedByDescending { it.day }
 
     fun day(day: Long): DayDigest? = days[day]?.takeIf { !it.removed }
-
-    /** Which days have had their daily summary deleted by the user (the page must state clearly "deleted, will not be generated automatically again"). */
-    fun removedDays(): Set<Long> = days.values.filter { it.removed }.mapTo(HashSet()) { it.day }
-
-    /** Whether this day's daily summary was deleted by the user (and will not be generated automatically again). */
-    fun dayRemoved(day: Long): Boolean = days[day]?.removed == true
-
-    /** Which weekly (monthly) summaries were deleted by the user (the page must state clearly "deleted, will not be generated automatically again"). */
-    fun removedSpans(kind: SpanKind): Set<Long> = store(kind).values.filter { it.removed }.mapTo(HashSet()) { it.start }
 
     /**
      * Which day should get a daily summary: the earliest day before [today] that has chunk summaries and that [settled] accepts, provided it has no complete daily summary yet,
@@ -262,7 +254,6 @@ class DigestPool(data: DigestData = DigestData(), private val newId: () -> Strin
         }
     }
 
-    /** Whether today's daily summary should be (re)done first before summarizing upward: today has sentences but no daily summary, or new sentences arrived after it was made. */
     /**
      * Whether an "up to now" daily summary for today should be generated automatically (thresholds in the [LearnTuning.TODAY_AUTO_MIN_NOTES] group).
      * If today's was deleted by the user, it is not restored automatically.
@@ -274,13 +265,6 @@ class DigestPool(data: DigestData = DigestData(), private val newId: () -> Strin
         val fresh = notes.filter { it.day == today && (d == null || it.madeAtMs > d.madeAtMs) }
         if (fresh.size < LearnTuning.TODAY_AUTO_MIN_NOTES) return false
         return fresh.size >= LearnTuning.TODAY_AUTO_READY_NOTES || nowMs - fresh.minOf { it.madeAtMs } >= LearnTuning.TODAY_AUTO_WAIT_MS
-    }
-
-    fun todayStale(today: Long): Boolean {
-        val d = days[today]
-        // today's was deleted by the user: asking for this week's and this month's does not bring it back as a side effect
-        if (d?.removed == true) return false
-        return notes.any { it.day == today && (d == null || it.madeAtMs > d.madeAtMs) }
     }
 
     /**

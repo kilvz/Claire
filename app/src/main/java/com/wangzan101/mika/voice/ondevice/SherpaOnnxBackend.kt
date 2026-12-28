@@ -33,14 +33,20 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
         }
         val config = OfflineRecognizerConfig(featConfig = FeatureConfig(sampleRate = Wav.RATE, featureDim = 80), modelConfig = model)
         // When the native side cannot get the model it only returns a null pointer (require throws IllegalArgumentException); OnDeviceEngines records that as corrupt files
-        return Engine(OfflineRecognizer(assetManager = null, config = config), config, pack.entry.family)
+        val bias = pack.entry.files.firstOrNull { it.vocabBias != null }
+        val script = bias?.let { Script(File(pack.dir, it.name), it.vocabBias!!, pack.file("tokens")) }
+        return Engine(OfflineRecognizer(assetManager = null, config = config), config, pack.entry.family, script)
     }
 
     /** One loaded recognizer. Decoding and release exclude each other, so the native object is never released mid-decode. */
+    /** Where [CtcScript] limits this pack's model to one language's letters. */
+    private class Script(val model: File, val offset: Long, val tokens: File)
+
     private class Engine(
-        private val recognizer: OfflineRecognizer,
+        private var recognizer: OfflineRecognizer?,
         private val config: OfflineRecognizerConfig,
         private val family: String,
+        private val script: Script?,
     ) : OnDeviceSttEngine {
         private val lock = Any()
         private var closed = false
@@ -51,14 +57,23 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
 
         private fun decode(pcm: ShortArray, language: String): String {
             if (closed) throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "recognizer released")
+            val active = recognizer ?: throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "recognizer released")
+            // a multilingual CTC model cannot be told the language; its letters are limited in the file, then it is reloaded
+            if (script != null && CtcScript.apply(script.model, script.offset, script.tokens, language)) {
+                active.release()
+                // Keep the engine without a recognizer if construction fails, so a freed native object is never reused.
+                recognizer = null
+                recognizer = OfflineRecognizer(assetManager = null, config = config)
+            }
+            val current = recognizer ?: throw OnDeviceSttException(OnDeviceSttException.Kind.Missing, "recognizer released")
             // SenseVoice's language lives only in the recognizer config (read at decode time), so changing it rewrites the config; an empty string means auto
             if (family == SENSE_VOICE && language != senseVoiceLanguage) {
-                recognizer.setConfig(
+                current.setConfig(
                     config.copy(modelConfig = config.modelConfig.copy(senseVoice = config.modelConfig.senseVoice.copy(language = language))),
                 )
                 senseVoiceLanguage = language
             }
-            val stream = recognizer.createStream()
+            val stream = current.createStream()
             try {
                 if (family == WHISPER) {
                     // Whisper takes the language per segment, with an empty string for auto; the default cap is 6 tokens per second of audio, which truncates fast speech, so raise it to 25
@@ -66,8 +81,8 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
                     stream.setOption("max_tokens_per_second", "25")
                 }
                 stream.acceptWaveform(toFloat(pcm), Wav.RATE)
-                recognizer.decode(stream)
-                return recognizer.getResult(stream).text.trim()
+                current.decode(stream)
+                return current.getResult(stream).text.trim()
             } finally {
                 stream.release()
             }
@@ -76,7 +91,8 @@ class SherpaOnnxBackend : OnDeviceSttBackend {
         override fun close() = synchronized(lock) {
             if (!closed) {
                 closed = true
-                recognizer.release()
+                recognizer?.release()
+                recognizer = null
             }
         }
     }

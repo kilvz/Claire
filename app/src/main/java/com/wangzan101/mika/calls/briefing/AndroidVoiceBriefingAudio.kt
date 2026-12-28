@@ -1,5 +1,9 @@
 package com.wangzan101.mika.calls.briefing
 
+import com.wangzan101.mika.calls.RealtimeAudioFormat
+import com.wangzan101.mika.calls.CallMsg
+import com.wangzan101.mika.calls.CallText
+
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioAttributes
@@ -13,7 +17,6 @@ import android.media.audiofx.AcousticEchoCanceler
 import android.os.SystemClock
 import com.wangzan101.mika.calls.CallPlaybackQueue
 import com.wangzan101.mika.calls.CallInputPacer
-import com.wangzan101.mika.calls.VolcRealtimeClient
 import com.wangzan101.mika.voice.pcm16MinBuffer
 import com.wangzan101.mika.voice.pcm16Track
 import java.util.concurrent.atomic.AtomicBoolean
@@ -32,7 +35,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
     private val stopped = AtomicBoolean(false)
     private val audioFailed = AtomicBoolean(false)
     private val abandoningFocus = AtomicBoolean(false)
-    @Volatile private var failureCallback: ((String) -> Unit)? = null
+    @Volatile private var failureCallback: ((CallText) -> Unit)? = null
     private val lock = Any()
     private var recorder: AudioRecord? = null
     private var player: AudioTrack? = null
@@ -47,7 +50,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
         scope: CoroutineScope,
         mayUseAudio: () -> Boolean,
         send: (ByteArray) -> Boolean,
-        onFailure: (String) -> Unit,
+        onFailure: (CallText) -> Unit,
     ) {
         failureCallback = onFailure
         withContext(Dispatchers.IO) {
@@ -59,23 +62,23 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                 .setAcceptsDelayedFocusGain(false)
                 .setOnAudioFocusChangeListener { change ->
                     if (change != AudioManager.AUDIOFOCUS_GAIN && !abandoningFocus.get()) {
-                        failAudio("Other audio interrupted the voice briefing; no call was placed. Please give the briefing again")
+                        failAudio(CallMsg.BRIEF_AUDIO_INTERRUPTED())
                     }
                 }.build()
             focus = requestedFocus
             if (manager?.requestAudioFocus(requestedFocus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                throw VoiceBriefingFailure("The microphone and speaker are not available right now; no call was placed")
+                throw VoiceBriefingFailure(CallMsg.BRIEF_AUDIO_BUSY())
             }
             synchronized(lock) {
                 checkGate(mayUseAudio)
                 val minInput = AudioRecord.getMinBufferSize(INPUT_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
                 val minOutput = pcm16MinBuffer(OUTPUT_RATE)
-                if (minInput <= 0 || minOutput <= 0) throw VoiceBriefingFailure("Voice input or output is unavailable on this device; no call was placed")
+                if (minInput <= 0 || minOutput <= 0) throw VoiceBriefingFailure(CallMsg.BRIEF_AUDIO_UNAVAILABLE())
                 recorder = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, INPUT_RATE,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minInput, CHUNK_BYTES * 4))
                 player = pcm16Track(attributes, OUTPUT_RATE, maxOf(minOutput, 9_600))
                 if (recorder!!.state != AudioRecord.STATE_INITIALIZED || player!!.state != AudioTrack.STATE_INITIALIZED) {
-                    throw VoiceBriefingFailure("Voice input or output failed to start on this device; no call was placed")
+                    throw VoiceBriefingFailure(CallMsg.BRIEF_AUDIO_START_FAILED())
                 }
                 if (AcousticEchoCanceler.isAvailable()) {
                     echo = AcousticEchoCanceler.create(recorder!!.audioSessionId)?.also { it.enabled = true }
@@ -84,7 +87,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                 recorder!!.startRecording()
                 player!!.play()
                 if (recorder!!.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
-                    throw VoiceBriefingFailure("The microphone failed to start recording; no call was placed")
+                    throw VoiceBriefingFailure(CallMsg.BRIEF_MIC_NOT_RECORDING())
                 }
             }
         }
@@ -100,14 +103,14 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                     val count = synchronized(lock) {
                         checkGate(mayUseAudio)
                         if (recorder!!.activeRecordingConfiguration?.isClientSilenced == true) {
-                            throw VoiceBriefingFailure("The system stopped providing microphone audio; no call was placed")
+                            throw VoiceBriefingFailure(CallMsg.BRIEF_MIC_SILENCED())
                         }
                         recorder!!.read(frame, filled, frame.size - filled, AudioRecord.READ_NON_BLOCKING)
                     }
                     checkGate(mayUseAudio)
-                    if (count < 0 || count % 2 != 0) throw VoiceBriefingFailure("Microphone capture failed; no call was placed")
+                    if (count < 0 || count % 2 != 0) throw VoiceBriefingFailure(CallMsg.BRIEF_MIC_FAILED())
                     if (count == 0) {
-                        if (SystemClock.elapsedRealtime() - lastFrame > 1_500) throw VoiceBriefingFailure("Microphone capture stopped; no call was placed")
+                        if (SystemClock.elapsedRealtime() - lastFrame > 1_500) throw VoiceBriefingFailure(CallMsg.BRIEF_MIC_STOPPED())
                         delay(5)
                         continue
                     }
@@ -119,7 +122,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                     if (!pacer.send {
                             checkGate(mayUseAudio)
                             send(frame)
-                        }) throw VoiceBriefingFailure("Sending voice failed; no call was placed")
+                        }) throw VoiceBriefingFailure(CallMsg.BRIEF_SEND_FAILED())
                     lastFrame = SystemClock.elapsedRealtime()
                     filled = 0
                 }
@@ -148,7 +151,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                         } else {
                             val count = player!!.write(pcm, offset, current.byteCount - offset, AudioTrack.WRITE_NON_BLOCKING)
                             checkGate(mayUseAudio)
-                            if (count < 0 || count % 2 != 0) throw VoiceBriefingFailure("Voice playback failed; no call was placed")
+                            if (count < 0 || count % 2 != 0) throw VoiceBriefingFailure(CallMsg.BRIEF_PLAYBACK_FAILED())
                             if (count > 0) {
                                 lastProgress = SystemClock.elapsedRealtime()
                                 offset += count
@@ -158,7 +161,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                                     block = null
                                 }
                             } else if (SystemClock.elapsedRealtime() - lastProgress > 2_000) {
-                                throw VoiceBriefingFailure("Voice playback stopped responding; no call was placed")
+                                throw VoiceBriefingFailure(CallMsg.BRIEF_PLAYBACK_STUCK())
                             }
                         }
                     }
@@ -175,7 +178,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
         if (stopped.get()) return@synchronized
         // Bound actual PCM duration (including the writer's in-flight block), not the
         // provider's packet count. Short replies can arrive much faster than real-time.
-        if (playbackQueue.offer(pcm) == null) throw VoiceBriefingFailure("The voice playback buffer is full; no call was placed")
+        if (playbackQueue.offer(pcm) == null) throw VoiceBriefingFailure(CallMsg.BRIEF_PLAYBACK_FULL())
     }
 
     override fun interrupt(): Long = synchronized(lock) {
@@ -223,7 +226,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
         requireVoiceBriefingAudioActive(stopped.get(), gate)
     }
 
-    private fun failAudio(message: String) {
+    private fun failAudio(message: CallText) {
         if (!audioFailed.compareAndSet(false, true)) return
         try {
             failureCallback?.invoke(message)
@@ -233,12 +236,12 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
     }
 
     private companion object {
-        const val INPUT_RATE = VolcRealtimeClient.INPUT_SAMPLE_RATE
-        const val OUTPUT_RATE = VolcRealtimeClient.OUTPUT_SAMPLE_RATE
-        const val CHUNK_BYTES = VolcRealtimeClient.INPUT_CHUNK_BYTES
+        const val INPUT_RATE = RealtimeAudioFormat.INPUT_SAMPLE_RATE
+        const val OUTPUT_RATE = RealtimeAudioFormat.OUTPUT_SAMPLE_RATE
+        const val CHUNK_BYTES = RealtimeAudioFormat.INPUT_CHUNK_BYTES
     }
 }
 
 // A bounded 576 KB accommodates ordinary model replies delivered in a burst. The shared
 // queue includes in-flight PCM in this budget and invalidates old blocks on interruption.
-internal const val VOICE_BRIEFING_MAX_PENDING_BYTES = VolcRealtimeClient.OUTPUT_SAMPLE_RATE * 2 * 12
+internal const val VOICE_BRIEFING_MAX_PENDING_BYTES = RealtimeAudioFormat.OUTPUT_SAMPLE_RATE * 2 * 12

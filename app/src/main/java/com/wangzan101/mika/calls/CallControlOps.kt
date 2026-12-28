@@ -18,32 +18,32 @@ suspend fun CallRuntime.dial(
     val taskSnapshot = try {
         task?.validatedSnapshot()
     } catch (e: IllegalArgumentException) {
-        return@onMain report(e.message ?: "These call instructions are invalid")
+        return@onMain report(e.callText() ?: CallMsg.TASK_INVALID())
     }
     prerequisite()?.let { return@onMain report(it) }
-    if (lockedDial != null) return@onMain report("Cancel the scheduled locked-screen dial first")
-    val normalized = CallPolicy.outgoingNumber(number) ?: return@onMain report("Only regular numbers are supported; emergency numbers, short codes and control codes are not")
-    if (isEmergency(normalized) != false) return@onMain report("Emergency numbers, or numbers that cannot be confirmed safe, cannot be dialed")
+    if (lockedDial != null) return@onMain report(CallMsg.CANCEL_LOCKED_DIAL_FIRST())
+    val normalized = CallPolicy.outgoingNumber(number) ?: return@onMain report(CallMsg.NUMBER_NOT_ALLOWED())
+    if (isEmergency(normalized) != false) return@onMain report(CallMsg.NUMBER_UNSAFE())
     if (liveCalls().isNotEmpty() || work != null || managedCallPresent() != false) {
-        return@onMain report("There is already a call, or the line could not be confirmed idle; no call was placed")
+        return@onMain report(CallMsg.BUSY_NOT_DIALED())
     }
     readSims()
     prerequisite()?.let { return@onMain report(it) }
-    if (lockedDial != null) return@onMain report("Cancel the scheduled locked-screen dial first")
+    if (lockedDial != null) return@onMain report(CallMsg.CANCEL_LOCKED_DIAL_FIRST())
     if (liveCalls().isNotEmpty() || work != null || managedCallPresent() != false) {
-        return@onMain report("There is already a call, or the line could not be confirmed idle; no call was placed")
+        return@onMain report(CallMsg.BUSY_NOT_DIALED())
     }
     val config = settings.state.value
     val picked = CallPolicy.chooseOutgoingSim(sims.map { it.info }, simId, config.defaultOutgoingSimId)
         ?: return@onMain report(when {
-            simId == null && config.defaultOutgoingSimId != null -> "The saved default dialing SIM is no longer available; select another"
-            sims.isEmpty() -> "No SIM is available for carrier calls"
-            else -> "Select a valid SIM, or explicitly choose the system default SIM"
+            simId == null && config.defaultOutgoingSimId != null -> CallMsg.DEFAULT_SIM_GONE()
+            sims.isEmpty() -> CallMsg.NO_CARRIER_SIM()
+            else -> CallMsg.PICK_SIM()
         })
     val sim = sims.single { it.info.id == picked.id }
     val ownerTask = ownerConversationId?.let { app.taskState.run(it)?.state }
-    // Tasks dispatched by the front desk run in a hidden child conversation; the owner sees its front desk conversation
-    val ownerConversation = ownerConversationId?.let { app.conversations.deskParent(it) ?: it }
+    // 前台派出的任务跑在藏起来的子会话里,前台会话还在时挂回前台,删掉后留在子会话本身
+    val ownerConversation = ownerConversationId?.let { app.conversations.availableDeskParent(it) ?: it }
     val attempt = Work(CallDirection.OUTGOING, config, requestedNumber = normalized, sim = sim, task = taskSnapshot,
         ownerTask = ownerTask, ownerConversationId = ownerConversation)
     startWork(attempt)
@@ -56,7 +56,7 @@ suspend fun CallRuntime.answer(expectedCallId: String? = null): CallActionResult
     if (expectedCallId != null && call?.id != expectedCallId) return@onMain report(CALL_CHANGED)
     if (call == null || call.direction != CallDirection.INCOMING || call.phase != CallPhase.RINGING ||
         call.suppressed || !carrierCall(call.call)) {
-        return@onMain report("There is no single carrier incoming call to answer")
+        return@onMain report(CallMsg.NO_ANSWERABLE_CALL())
     }
     work?.let {
         if (it.track === call && it.direction == CallDirection.INCOMING && it.stopReason.value == null) {
@@ -65,12 +65,12 @@ suspend fun CallRuntime.answer(expectedCallId: String? = null): CallActionResult
                 it.manualAnswerRequested = true
                 it.autoDelayEndsAt = null
                 it.skipAutoDelay.complete(Unit)
-                detail = app.getString(R.string.calls_notification_answer_preparing)
+                detail = CallText.raw(app.getString(R.string.calls_notification_answer_preparing))
                 publish()
             }
             return@onMain awaitResult(it)
         }
-        return@onMain report("An AI call is already in progress")
+        return@onMain report(CallMsg.AI_CALL_IN_PROGRESS())
     }
     val attempt = Work(CallDirection.INCOMING, settings.state.value, track = call, expectedCallId = expectedCallId)
     startWork(attempt)
@@ -97,53 +97,53 @@ internal suspend fun CallRuntime.sendCallDtmf(target: Tracked, digits: String, o
             stop = { target.call.stopDtmfTone() },
             budget = if (owner != null) target.dtmfBudget else null)
     } catch (cancelled: CancellationException) {
-        recordDtmfStatus(target, owner, "Keypad sending stopped")
+        recordDtmfStatus(target, owner, CallMsg.DTMF_STOPPED())
         throw cancelled
     }
     recordDtmfStatus(target, owner, dtmfMessage(result))
     return result
 }
 
-internal fun CallRuntime.recordDtmfStatus(target: Tracked, owner: Work?, message: String) {
+internal fun CallRuntime.recordDtmfStatus(target: Tracked, owner: Work?, message: CallText) {
     // Deliberately keep the keys out of transcript, history, notifications and logs.
-    owner?.let { appendTranscript(it.transcript, "system", message) }
+    owner?.let { appendTranscript(it.transcript, "system", message.model) }
     if (tracked[target.call] === target && liveCalls().singleOrNull() === target) {
-        if (liveTranscriptCallId == target.id) appendTranscript(liveTranscript, "system", message)
+        if (liveTranscriptCallId == target.id) appendTranscript(liveTranscript, "system", message.model)
         if (target.phase == CallPhase.ACTIVE) detail = message
         publish()
     }
 }
 
-internal fun CallRuntime.dtmfMessage(result: CallDtmfResult): String = when (result.status) {
-    "submitted" -> "Sent ${result.sentDigits} keypresses; waiting for the other party to respond"
-    "partial" -> "Sent ${result.sentDigits} of ${result.requestedDigits} keypresses; sending was interrupted"
-    "invalid_digits" -> "Enter 1 to 32 keypresses using only 0–9, * and #"
-    "busy" -> "Keypresses are being sent; try again shortly"
-    "budget_exceeded" -> "This AI call has reached its keypress limit; take over manually to use the keypad"
-    "unavailable" -> "The call or AI control changed; keypress sending stopped"
-    else -> "Keypress sending did not complete; wait for the other party to respond before trying again"
+internal fun CallRuntime.dtmfMessage(result: CallDtmfResult): CallText = when (result.status) {
+    "submitted" -> CallMsg.DTMF_SUBMITTED(result.sentDigits)
+    "partial" -> CallMsg.DTMF_PARTIAL(result.sentDigits, result.requestedDigits)
+    "invalid_digits" -> CallMsg.DTMF_INVALID()
+    "busy" -> CallMsg.DTMF_BUSY()
+    "budget_exceeded" -> CallMsg.DTMF_BUDGET()
+    "unavailable" -> CallMsg.DTMF_UNAVAILABLE()
+    else -> CallMsg.DTMF_FAILED()
 }
 
 suspend fun CallRuntime.hangup(expectedCallId: String? = null): CallActionResult = onMain {
-    if (!settings.state.value.enabled || !armed) return@onMain report("AI calling is not ready")
+    if (!settings.state.value.enabled || !armed) return@onMain report(CallMsg.NOT_READY())
     val call = liveCalls().singleOrNull()
     if (expectedCallId != null && call?.id != expectedCallId) return@onMain report(CALL_CHANGED)
     if (call == null || call.phase == CallPhase.DISCONNECTING || !carrierCall(call.call)) {
-        return@onMain report("There is no single carrier call to hang up")
+        return@onMain report(CallMsg.NO_HANGUP_CALL())
     }
     // Shared by local and validated remote hangup; stop keys before waiting for AI cleanup.
     dtmf.cancelPending()
     call.suppressed = true
-    val active = cancelWork(CallEndText.USER_HANGUP)
+    val active = cancelWork(CallMsg.USER_HANGUP())
     val cleaned = awaitCleanup(active)
-    val endedMessage = if (cleaned) CallEndText.ANDROID_CONFIRMED else CallEndText.ANDROID_CONFIRMED + "; audio restoration is not yet confirmed"
+    val endedMessage = if (cleaned) CallMsg.ANDROID_CONFIRMED() else CallMsg.AUDIO_RESTORE_UNCONFIRMED(CallMsg.ANDROID_CONFIRMED())
     if (confirmedEnded(call)) return@onMain ok(endedMessage)
     if (!isCurrentCall(call, expectedCallId) || call.phase == CallPhase.DISCONNECTING) return@onMain report(CALL_CHANGED)
     if (runCatching {
             if (call.phase == CallPhase.RINGING) call.call.reject(false, null) else call.call.disconnect()
-        }.isFailure) return@onMain report("Android could not send the hang-up request")
+        }.isFailure) return@onMain report(CallMsg.HANGUP_NOT_SENT())
     val ended = waitFor(CallPolicy.CONTROL_TIMEOUT_MS) { confirmedEnded(call) } || confirmedEnded(call)
-    if (ended) ok(endedMessage) else report("Android has not confirmed the call ended; check the system call screen")
+    if (ended) ok(endedMessage) else report(CallMsg.HANGUP_UNCONFIRMED())
 }
 
 suspend fun CallRuntime.cancelAutoAnswer(expectedCallId: String? = null): CallActionResult = onMain {
@@ -151,22 +151,22 @@ suspend fun CallRuntime.cancelAutoAnswer(expectedCallId: String? = null): CallAc
     val target = current?.track
     if (current == null || target == null || !isPendingAutoAnswer(current, target) ||
         !isCurrentCall(target, expectedCallId)) {
-        return@onMain fail("There is no auto-answer to cancel for this call")
+        return@onMain fail(CallMsg.NO_AUTO_ANSWER_TO_CANCEL())
     }
-    val active = cancelWork(CallEndText.ANSWER_CANCELED)
-    if (!awaitCleanup(active)) return@onMain fail("AI answering has been cancelled, cleaning has not been confirmed yet")
-    if (isCurrentCall(target, expectedCallId) && target.phase == CallPhase.RINGING) ok("AI answering has been canceled and the phone continues to ring")
-    else ok(CallEndText.ANSWER_CANCELED)
+    val active = cancelWork(CallMsg.ANSWER_CANCELED())
+    if (!awaitCleanup(active)) return@onMain fail(CallMsg.ANSWER_CANCELED_CLEANUP_PENDING())
+    if (isCurrentCall(target, expectedCallId) && target.phase == CallPhase.RINGING) ok(CallMsg.ANSWER_CANCELED_STILL_RINGING())
+    else ok(CallMsg.ANSWER_CANCELED())
 }
 
 suspend fun CallRuntime.takeover(): CallActionResult = takeover(null)
 
 internal suspend fun CallRuntime.takeover(callId: String?): CallActionResult = onMain {
     val current = work
-    if (current == null || (callId != null && callId != current.id)) return@onMain fail("This AI call has ended")
+    if (current == null || (callId != null && callId != current.id)) return@onMain fail(CallMsg.AI_CALL_ENDED())
     dtmf.cancelPending()
     current.track?.suppressed = true
-    val active = cancelWork(if (current.pendingRing) CallEndText.ANSWER_CANCELED else CallEndText.HANDED_OFF_TO_DIALER)
-    if (awaitCleanup(active)) ok(detail ?: "Stopped AI")
-    else report("AI has stopped, call audio recovery has not been confirmed, please check the system phone interface")
+    val active = cancelWork(if (current.pendingRing) CallMsg.ANSWER_CANCELED() else CallMsg.HANDED_OFF_TO_DIALER())
+    if (awaitCleanup(active)) ok(detail ?: CallMsg.AI_STOPPED())
+    else report(CallMsg.AI_STOPPED_AUDIO_UNCONFIRMED())
 }

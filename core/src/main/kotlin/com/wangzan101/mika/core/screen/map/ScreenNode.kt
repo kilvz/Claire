@@ -2,7 +2,6 @@ package com.wangzan101.mika.core.screen.map
 
 import java.security.MessageDigest
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Where one action took the map: changed screens / same screen with a state change / unchanged / jumped to another app / unknown. */
 enum class TransitionEffect { NAVIGATED, STATE_CHANGED, NONE, LEFT_APP, UNKNOWN }
@@ -52,10 +51,4 @@ object ScreenId {
 
     /** Skeleton anchor signature: stable skeleton texts deduplicated, sorted and joined. Map building and self-checks share the same definition. */
     fun signature(texts: List<String>): String = texts.distinct().sorted().joinToString("\u0000")
-}
-
-object ScreenNodeCodec {
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-    fun encode(n: ScreenNode): String = json.encodeToString(ScreenNode.serializer(), n)
-    fun decode(s: String): ScreenNode = json.decodeFromString(ScreenNode.serializer(), s)
 }

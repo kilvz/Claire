@@ -22,13 +22,9 @@ class ScriptedModel : ChatModel {
     private val calls = Channel<Call>(Channel.UNLIMITED)
     private val replies = Channel<List<Part>>(Channel.UNLIMITED)
     private val n = AtomicInteger()
-    /** Number of pre-completion verification requests received. */
-    val verifierRequests = AtomicInteger()
     /** Number of requests to write the post-stop summary; answers with [stopSummary] (blank by default, since the summary is assembled straight from the record), which neither consumes scripted steps nor counts as a call. */
     val summaryRequests = AtomicInteger()
     @Volatile var stopSummary: String = ""
-    /** Fixed answer for verification; passes by default. */
-    @Volatile var verdict: String = PASS
     /**
      * When a task started from the UI proposes its first tool call, it asks the model once more whether the user is discussing, wants to read, or wants to act; with no light model configured, this model is the one asked.
      * It answers ACT by default (the test scripts are all action tasks), which neither consumes scripted steps nor counts as a call; set it to READ / DISCUSS to test other judgments,
@@ -37,11 +33,10 @@ class ScriptedModel : ChatModel {
     @Volatile var intent: String? = "ACT"
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-        // 后台另问的一次(起标题、写交代、判意图、核查、判分、任务阶段……)不占脚本,见 [SideCalls]
+        // 后台另问的一次(起标题、写交代、判意图、判分、任务阶段……)不占脚本,见 [SideCalls]
         if (!SideCalls.isMain(system)) {
             fun text(t: String) = ModelReply(listOf(Part.Text(t)), StopReason.EndTurn, null)
             when {
-                SideCalls.isRole(system, "verifier") -> { verifierRequests.incrementAndGet(); return text(verdict) }
                 SideCalls.isRole(system, "stop_summary") -> { summaryRequests.incrementAndGet(); return text(stopSummary) }
                 // intent 设为 null 时判意图那一问交给测试来喂
                 SideCalls.isRole(system, "intent_gate") -> intent?.let { return text(it) }
@@ -57,13 +52,8 @@ class ScriptedModel : ChatModel {
     fun feed(name: String, args: String = "{}", say: String? = null) =
         replies.trySend(listOfNotNull(say?.let { Part.Text(it) }, Part.ToolCall("c${n.get()}", name, args)))
 
-    /** A reply with no tool call: the final answer handed to the user, which ends the task (it is sent back once if the verification does not match). */
+    /** 不带调用的回复:交给用户的最终回答,任务就此结束。 */
     fun answer(text: String) = replies.trySend(listOf(Part.Text(text)))
-
-    companion object {
-        const val PASS = """{"checks": [{"criterion": "屏幕上显示了要的结果", "status": "met", "quote": null}], "verdict": "pass", "reason": "脚本"}"""
-        const val CANNOT_VERIFY = """{"checks": [{"criterion": "屏幕上显示了要的结果", "status": "unknown", "quote": null}], "verdict": "cannot_verify", "reason": "脚本:看不到结果"}"""
-    }
 
     fun awaitCall(): Call = runBlocking {
         withTimeoutOrNull(30_000) { calls.receive() } ?: error("model not called; task state ${DeviceTaskState.state.value}")

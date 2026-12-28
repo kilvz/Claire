@@ -23,7 +23,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
     /** Read: a regular file with exactly one hard link; when [under] is given, the file must sit directly inside `<root>/<under>/`. */
     fun openRead(root: File, rel: String, under: String? = null): GatedFile = open(root, rel, under, OpenHow.READ, createDirs = false)
 
-    /** Create new (an existing name reports file_exists; never overwrites); missing directories are created segment by segment. */
+    /** 新建(已有同名的报 file_exists,从不覆盖);缺的目录(包括根目录本身)逐段建。 */
     fun createNew(root: File, rel: String, under: String? = null): GatedFile = open(root, rel, under, OpenHow.CREATE_NEW, createDirs = true)
 
     /** Write: create if absent; an existing file is truncated only after verification (appends when [append]), so truncation cannot reach another file that was linked in. */
@@ -36,7 +36,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
     /** Creates [name] inside `<root>/<dir>/`; on a name clash it tries "name (2).ext" and so on, at most [max] times. Returns the actual name and the handle. */
     fun createNumbered(root: File, dir: String, name: String, max: Int = 999): Pair<String, GatedFile> {
         for (n in 1..max) {
-            val candidate = numbered(name, n)
+            val candidate = FileNames.numbered(name, n)
             try {
                 return candidate to createNew(root, "$dir/$candidate", under = dir)
             } catch (e: SandboxError) {
@@ -134,7 +134,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
         val segs = segments(rel)
         if (segs.isEmpty()) throw notAFile()
         if (under != null && segs.dropLast(1) != segments(under)) throw outside()
-        val rootFd = openRoot(root)
+        val rootFd = openRoot(root, createDirs)
         val rootReal: String
         val dir: OpenFd
         try {
@@ -176,7 +176,7 @@ class WorkspaceFileGate(private val sys: FdSys) {
     }
 
     private fun <T> anchored(root: File, segs: List<String>, create: Boolean, block: (String, OpenFd) -> T): T {
-        val rootFd = openRoot(root)
+        val rootFd = openRoot(root, create)
         try {
             val rootReal = rootFd.realPath()
             val dir = walk(rootFd, segs, create)
@@ -191,7 +191,11 @@ class WorkspaceFileGate(private val sys: FdSys) {
         }
     }
 
-    private fun openRoot(root: File): OpenFd = try { sys.openRoot(root) } catch (e: FdSysException) { throw map(e, dirStep = true) }
+    /** 打开根目录;[create] 时根目录自己还不存在就先建(根目录是宿主给的路径,不在沙箱里)。 */
+    private fun openRoot(root: File, create: Boolean): OpenFd {
+        if (create) root.mkdirs()
+        return try { sys.openRoot(root) } catch (e: FdSysException) { throw map(e, dirStep = true) }
+    }
 
     private fun file(dir: OpenFd, name: String, how: OpenHow): OpenFd =
         try { sys.openFile(dir, name, how) } catch (e: FdSysException) { throw map(e, dirStep = false) }
@@ -233,13 +237,6 @@ class WorkspaceFileGate(private val sys: FdSys) {
             return rel.split('/').filter { it.isNotEmpty() && it != "." }.onEach {
                 if (it == "..") throw SandboxError(OUTSIDE, "The path is not allowed.", recoverable = true)
             }
-        }
-
-        /** "a.csv" → "a (2).csv"; a name without an extension simply gets the counter appended. */
-        fun numbered(name: String, n: Int): String {
-            if (n <= 1) return name
-            val dot = name.lastIndexOf('.')
-            return if (dot > 0) "${name.substring(0, dot)} ($n)${name.substring(dot)}" else "$name ($n)"
         }
 
         internal fun inside(path: String, root: String): Boolean = path == root || path.startsWith(root.trimEnd('/') + "/")

@@ -1,8 +1,7 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.core.workspace.runSuspendCatching
 import com.wangzan101.mika.diag.MikaLog
-import com.wangzan101.mika.core.run.RunOrigin
-import com.wangzan101.mika.core.trigger.TriggerWindowState
 import android.app.Service.STOP_FOREGROUND_REMOVE
 
 import com.wangzan101.mika.i18n.tr
@@ -14,7 +13,7 @@ import android.util.Log
 import com.wangzan101.mika.R
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.memory.MemoryRuntime
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.agent.Conversation
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
@@ -43,13 +42,14 @@ import com.wangzan101.mika.task.TaskService.Companion.answer
 internal fun TaskService.summarizeStop(run: TaskRun, runId: String, draft: String?, store: ConversationStore) {
     MemoryRuntime.of(this).scope.launch(store.meter(run.conversationId)) {
         try {
-            val text = runCatching { run.stopSummary(draft) }.onFailure { MikaLog.w(TAG, "stop summary failed", it) }.getOrNull()
+            val text = runSuspendCatching { run.stopSummary(draft) }.onFailure { MikaLog.w(TAG, "stop summary failed", it) }.getOrNull()
             if (text != null) withContext(Dispatchers.IO) {
                 runCatching { store.updateTurn(run.conversationId, runId) { it.copy(outcome = text, outcomeSystemType = null) } }
                     .onFailure { MikaLog.w(TAG, "could not save stop summary", it) }
             }
         } finally {
             taskState._summarizing.update { it - runId }
+            taskState._closing.update { it - run.conversationId }
         }
     }
 }
@@ -57,11 +57,15 @@ internal fun TaskService.summarizeStop(run: TaskRun, runId: String, draft: Strin
 /** The failure notification still gives only the short reason; the conversation gets the confirmed progress appended, so the next "continue" doesn't treat it as never done. */
 internal fun TaskService.summarizeFailure(run: TaskRun, runId: String, reason: String, store: ConversationStore) {
     MemoryRuntime.of(this).scope.launch {
-        val text = runCatching { run.checkpointSummary() }
-            .onFailure { if (it is CancellationException) throw it; MikaLog.w(TAG, "failure summary failed", it) }.getOrNull()
-        if (text != null) withContext(Dispatchers.IO) {
-            runCatching { store.updateTurn(run.conversationId, runId) { it.copy(outcome = reason + "\n" + text) } }
-                .onFailure { MikaLog.w(TAG, "could not save failure summary", it) }
+        try {
+            val text = runCatching { run.checkpointSummary() }
+                .onFailure { if (it is CancellationException) throw it; MikaLog.w(TAG, "failure summary failed", it) }.getOrNull()
+            if (text != null) withContext(Dispatchers.IO) {
+                runCatching { store.updateTurn(run.conversationId, runId) { it.copy(outcome = reason + "\n" + text) } }
+                    .onFailure { MikaLog.w(TAG, "could not save failure summary", it) }
+            }
+        } finally {
+            taskState._closing.update { it - run.conversationId }
         }
     }
 }
@@ -95,22 +99,11 @@ internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
             taskState._busy.value = false
             return
         }
-        if (workflowStarts.get() > 0) {
-            foreground = null
-            taskState._busy.value = false
-            keepForeground()
-            return
-        }
         stopForeground(STOP_FOREGROUND_REMOVE)
         // Take the ID before releasing: a new task arriving after the release brings a newer ID, so this stopSelf won't stop it
         val id = lastStartId
         taskState._busy.value = false
         stopSelf(id)
-        //The scheduled task has finished running, there are no other tasks, and the Mika interface is not in the foreground: the user will exit after turning on "Exit after finishing" (the alarm clock is scheduled, #962); if the condition check dispatches the action, wait for the action to finish running.
-        val app = application as com.wangzan101.mika.MikaApp
-        val flags = com.wangzan101.mika.settings.FeatureFlags.get(app)
-        if (exitsAfterScheduledRun(run.provenance.origin, run.conditionCheck, flags.exitAfterScheduled(), flags.quitRequested(),
-                app.foreground.visible.value) { windowState(app, run.triggerWindowKey) }) com.wangzan101.mika.MikaQuit.exitAfterSchedule(app)
         return
     }
     // Switch to "preparing" first: a released task may take over the foreground right away, and the notification must not still say queued
@@ -130,19 +123,6 @@ internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
 }
 
 /**
- *Whether to automatically exit the scheduled task after running (#962). When the condition check is completed and the action is just dispatched (it is recorded as [TriggerWindowState.ActionDispatched]), it will not return.:
- *The action's startup request may not have been served yet, and exiting will block the action; wait until the action's round is completed before pressing here to make a judgment. If the conditions are not met or the check fails, you will be refunded as usual.。
- *[windowState] is only read when the condition is checked and the previous items are allowed to exit (the scheduled ledger needs to be read)。
- */
-internal fun exitsAfterScheduledRun(origin: RunOrigin, conditionCheck: Boolean, exitAfterScheduled: Boolean, quitRequested: Boolean,
-    visible: Boolean, windowState: () -> TriggerWindowState?): Boolean =
-    origin == RunOrigin.Trigger && exitAfterScheduled && !quitRequested && !visible &&
-        !(conditionCheck && windowState() == TriggerWindowState.ActionDispatched)
-
-private fun windowState(app: com.wangzan101.mika.MikaApp, key: String?): TriggerWindowState? =
-    key?.let { k -> TriggerRuntime.snapshot(app).windows.firstOrNull { it.key == k }?.state }
-
-/**
  *The remaining page has changed: if it is still there, send (or change) its permanent notification - when there is no task running, it will be the foreground notification; if it is turned off, remove the notification,
  *If there is no task at this time, exit the front desk and stop the service.。
  */
@@ -155,7 +135,7 @@ internal fun TaskService.onKeptPage(page: com.wangzan101.mika.cap.web.KeptPage?)
             return
         }
         nm.cancel(ID_KEPT)
-        if (!idle || taskState._busy.value || workflowStarts.get() > 0) return
+        if (!idle || taskState._busy.value) return
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf(lastStartId)
     }

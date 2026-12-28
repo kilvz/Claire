@@ -149,7 +149,7 @@ class SystemPromptTest {
 
     @Test fun barriersReportedAndClassified() {
         val p = rules()
-        assertTrue("use available signed-in or autofill options first" in p && "call handle_obstacle and hand over that step" in p)
+        assertTrue("use available signed-in, one-tap or autofill options" in p && "read it yourself" in p && "Hand over (handle_obstacle) only for a password" in p)
         // The four faces of a login wall
         assertTrue("will not\n  close" in p && "redirect to a sign-in page" in p && "while signed\n  out" in p && "covered by a sign-in prompt" in p)
         assertTrue("do not call a risk-control page" in p && "arbitrary popup a CAPTCHA" in p)
@@ -203,7 +203,7 @@ class SystemPromptAssemblyTest {
 
     private val combos: Map<String, () -> Pair<ToolDispatcher, SpeedFlags>> = linkedMapOf(
         "phone" to { toolDispatcher(FakeScreen()) to SpeedFlags.OFF },
-        "phone-inline-batch" to { toolDispatcher(FakeScreen(), inlineScreen = true) to SpeedFlags(inlineScreen = true, batchSteps = true) },
+        "phone-inline-batch" to { toolDispatcher(FakeScreen(), inlineScreen = true) to SpeedFlags.OFF },
         "phone-web" to { toolDispatcher(FakeScreen(), web = FakeWebPort()) to SpeedFlags.OFF },
         "phone-sandbox-offline" to { toolDispatcher(FakeScreen(), sandbox = FakeSandbox(), workspace = { "w" }) to SpeedFlags.OFF },
         "phone-web-sandbox-online" to {
@@ -253,7 +253,7 @@ class SystemPromptAssemblyTest {
         assertFalse(promptOf(toolDispatcher(FakeScreen())).contains(rule))
         assertFalse(promptOf(toolDispatcher(accessScreen(AppAccessState()))).contains(rule))
         assertTrue(promptOf(toolDispatcher(accessScreen(AppAccessState(blocked = setOf("com.bank"))))).contains(rule))
-        assertTrue(promptOf(toolDispatcher(accessScreen(AppAccessState(available = false)))).contains(rule))
+        assertFalse(promptOf(toolDispatcher(accessScreen(AppAccessState(available = false)))).contains(rule))
     }
 
     @Test fun sandboxSectionFollowsToolAvailability() {

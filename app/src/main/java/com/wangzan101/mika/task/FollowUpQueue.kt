@@ -5,6 +5,7 @@ import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.core.run.RunProvenance
 import com.wangzan101.mika.core.workspace.AtomicFiles
+import com.wangzan101.mika.core.workspace.runCatchingLogged
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -103,6 +104,8 @@ class FileFollowUpQueueStore(private val file: File) : FollowUpQueueStore {
                     put("channelId", peer.channelId)
                     put("peerId", peer.peerId)
                     put("threadId", peer.threadId)
+                    peer.group?.let { put("group", it) }
+                    peer.replyReference?.let { put("replyReference", it) }
                 }) }
                 put("channelMessageId", q.channelMessageId)
             }
@@ -130,6 +133,8 @@ class FileFollowUpQueueStore(private val file: File) : FollowUpQueueStore {
                 peer.getValue("channelId").jsonPrimitive.content,
                 peer.getValue("peerId").jsonPrimitive.content,
                 peer.getValue("threadId").jsonPrimitive.content,
+                peer["group"]?.jsonPrimitive?.contentOrNull,
+                peer["replyReference"]?.jsonPrimitive?.contentOrNull,
             )
         }.getOrNull()
     }
@@ -222,7 +227,7 @@ class FollowUpQueue(private val store: FollowUpQueueStore = MemoryFollowUpQueueS
     /** Persist first, then publish the in-memory state; if writing to disk fails, the caller must not report this item as persistently queued. */
     private fun publish(items: List<QueuedFollowUp>): Boolean {
         val next = items.toList()
-        return runCatching {
+        return runCatchingLogged("follow-up queue write") {
             store.save(next)
             _changes.value = next
         }.isSuccess

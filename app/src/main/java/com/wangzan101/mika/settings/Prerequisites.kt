@@ -3,7 +3,6 @@ package com.wangzan101.mika.settings
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.device.shell.HelperRestart
 import com.wangzan101.mika.core.device.shell.PairingChannelHealth
-import com.wangzan101.mika.core.device.shell.ShellTransport
 import com.wangzan101.mika.core.device.shell.ShizukuPlatformState
 
 enum class AccessibilityState {
@@ -25,10 +24,6 @@ data class SystemStatus(
     val resultLowered: Boolean = false,
     /** The "pairing" notification channel: the pairing code is entered there, so the onboarding page must say so when the channel is off or set not to pop up. */
     val pairingChannel: PairingChannelHealth = PairingChannelHealth.Ready,
-    /** Current importance of the three task notification channels; null means the channel has not been created yet. The notifications page displays based on these. */
-    val attentionImportance: Int? = null,
-    val resultImportance: Int? = null,
-    val progressImportance: Int? = null,
     /** The system's "Developer options" are on. */
     val developerOptions: Boolean = false,
     /** The system's "Wireless debugging" is on. */
@@ -47,8 +42,6 @@ data class SystemStatus(
     val helperRestart: HelperRestart = HelperRestart.None,
     /** The user has not unlocked once since boot ([android.os.UserManager.isUserUnlocked] is false): the accessibility service could not be bound at this point anyway. */
     val userLocked: Boolean = false,
-    /** The currently selected helper start channel. */
-    val shellTransport: ShellTransport = ShellTransport.Auto,
     /** Shizuku's install, running and authorization state. */
     val shizuku: ShizukuPlatformState = ShizukuPlatformState.Unavailable,
     /** Whether wireless debugging has been paired; null means [builtinShell] is used instead. */
@@ -57,9 +50,6 @@ data class SystemStatus(
     val shizukuStart: Boolean = false,
 )
 
-fun SystemStatus.notificationOverview() = NotificationOverview.of(
-    notificationsAllowed, attentionImportance, resultImportance, progressImportance,
-)
 
 sealed interface Problem {
     /** Claire's phone-operation capability is not available below Android 12. */
@@ -91,6 +81,11 @@ object Prerequisites {
         val canStartTask: Boolean get() = blockers.isEmpty()
         /** Phone apps can be operated. */
         val phoneReady: Boolean get() = problems.none(::phoneOnly)
+        /**
+         * 设置首页顶上提示的那一个:只挑要先处理才能用的问题。通知、焦点这类不挡任务的提醒是偏好,
+         * 在各自那一行和页面里说,不占顶上。
+         */
+        val headline: Problem? get() = problems.firstOrNull { !isWarning(it) }
     }
 
     private fun phoneOnly(p: Problem) = p is Problem.SystemTooOld || p is Problem.PhoneHelper || p is Problem.Accessibility

@@ -72,9 +72,6 @@ class CapsuleCardContentTest {
         override fun dropScreen() { calls += "drop" }
         override fun hideCapsule() { calls += "hide" }
         override fun setFollowUpMode(mode: com.wangzan101.mika.chat.ui.FollowUpMode) { calls += "mode:$mode" }
-        override fun askQuit() { calls += "askQuit" }
-        override fun cancelQuit() { calls += "cancelQuit" }
-        override fun quit() { calls += "quit" }
         override fun teach() { calls += "teach" }
         override fun voiceChat() { calls += "voiceChat" }
     }
@@ -619,24 +616,6 @@ class CapsuleCardContentTest {
         compose.onNodeWithTag("capsule-queued").assertIsDisplayed().performClick()
         compose.onNodeWithText("排队中 · 2 件", substring = true).assertIsDisplayed()
         compose.runOnIdle { assertEquals(listOf("openQueued"), calls) }
-    }
-
-    /** The power button in the header only asks once and does not quit directly; inside the confirmation card "quit" and "cancel" each take their own path. */
-    @Test fun quitIsConfirmedInsideTheCard() {
-        show(detail(run("a", TaskState.Running(1, "n"), CapsuleKind.Running, "在搜")))
-        compose.onNodeWithContentDescription("完全退出 Claire").performClick()
-        compose.runOnIdle { assertEquals(listOf("askQuit"), calls) }
-    }
-
-    @Test fun quitCardOffersQuitAndCancel() {
-        compose.setContent {
-            MikaTheme(dark = false, reduceMotion = true) { QuitCard(actions, 420.dp) }
-        }
-        compose.onNodeWithText("完全退出 Claire").assertIsDisplayed()
-        compose.onNodeWithText("下次打开 Claire 就回来。", substring = true).assertIsDisplayed()
-        compose.onNodeWithTag("capsule-quit").performClick()
-        compose.onNodeWithTag("capsule-quit-cancel").performClick()
-        compose.runOnIdle { assertEquals(listOf("quit", "cancelQuit"), calls) }
     }
 
     @Test fun chatThreadShowsScrollToBottomWhenAwayFromTailAndReturnsOnClick() {

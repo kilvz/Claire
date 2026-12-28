@@ -39,7 +39,8 @@ internal class PhoneCapability(
     appTempo: (String) -> AppTempo = { AppTempo.NORMAL },
     appCapped: (String) -> Boolean = { false },
     idle: IdleScroll? = null,
-    val smsLogin: com.wangzan101.mika.core.cap.phone.sms.SmsLoginPort? = null,
+    /** 盯开屏广告计时用的时钟(见 [SplashAdSkipper]);测试给虚拟时间的。 */
+    val clock: kotlin.time.TimeSource = kotlin.time.TimeSource.Monotonic,
 ) : Capability {
     val dwell = AppDwell(pacing, appTempo, appCapped, idle)
 
@@ -68,7 +69,7 @@ internal class PhoneCapability(
         val access = screen.appAccess.current()
         return listOfNotNull(
             env.gate(Prompts.capability(PHONE)),
-            Prompts.capability(APP_ACCESS).takeIf { !access.available || access.blocked.isNotEmpty() },
+            Prompts.capability(APP_ACCESS).takeIf { access.blocked.isNotEmpty() },
         )
     }
 

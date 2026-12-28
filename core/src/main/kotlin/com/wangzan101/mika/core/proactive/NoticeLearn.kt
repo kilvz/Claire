@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.proactive
 
+import com.wangzan101.mika.core.model.RoleCall
 import com.wangzan101.mika.core.learn.memory.SensitiveFilter
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.ChatModel
@@ -11,9 +12,6 @@ import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.screen.observation.Untrusted
 import com.wangzan101.mika.core.prompt.Prompts
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -36,10 +34,6 @@ enum class LearnDrop {
     BadKind,
     /** The new topic's label is empty. */
     BadLabel,
-    /** The label looks like it contains a URL. */
-    UrlLike,
-    /** The label contains a long run of digits. */
-    LongDigits,
     /** The label fails the sensitive-information check. */
     Sensitive,
     /** "Sensitive inference" is off, yet the model supplied a new topic marked sensitive. */
@@ -83,11 +77,11 @@ data class ExistingTopic(val id: String, val kind: TopicKind, val label: String)
  * - Notification text, and the names of existing topics (also learned earlier by the model from untrusted text), are wrapped in [Untrusted];
  *   the user's actions (opened, dismissed) are what we saw ourselves and go outside the untrusted block.
  * - The reply is strictly validated ([parse]): only this batch's notification ids, the topic ids given this time and a fixed set of kinds are accepted; new topic labels are cleaned and shortened,
- *   must not look like URLs, must not contain long digit runs and must pass [SensitiveFilter]; at most [LearnTuning.SIGNALS_MAX] are accepted.
+ *   要过 [SensitiveFilter](网址、单号照留);最多认 [LearnTuning.SIGNALS_MAX] 条。
  * - The model can only cite or create topics; it cannot rename, merge or delete, and the reply has no app field either — the caller decides which app the evidence is attributed to.
- * - Chat apps (WeChat and the like) are learned from too (the user excludes them by setting the source tier to "low"): the prompt only allows taking "what is being talked about" from the conversation,
+ * - 聊天 App(微信之类)也归纳(用户不想就不选它):提示词只许从对话里取「在聊什么」,
  *   and what other people say to the user, ask for or instruct is never treated as fact about the user; private or group names must not be used as topic labels either.
- *   Those two cannot be checked by machine (a name is indistinguishable from an ordinary noun) and rely on the prompt alone; only what is checkable literally (URLs, long digit runs, sensitive information) is blocked in [checkLabel].
+ *   这两条机器查不出来(名字和普通名词分不开),只靠提示词;字面上能查的(登录凭据一类敏感信息)才在 [checkLabel] 里挡。
  * - Contacts and relationships come in the same request ([contactsAllowed]): the model may only say "these notifications came from one person / one group, and this is the relationship to the user",
  *   never names; who counts as one contact and what they are called is derived from the notifications themselves by [ContactIdentity]. Kinds and relations are limited to a fixed set, at most [LearnTuning.CONTACTS_MAX] entries.
  *   Existing contacts and earlier classifications are not put into the request: each round's vote stands on its own.
@@ -95,8 +89,6 @@ data class ExistingTopic(val id: String, val kind: TopicKind, val label: String)
 class NoticeLearn(
     private val model: ChatModel,
     private val language: String,
-    /** "Sensitive inference" is on: the model may produce health, finance and similar topics, but new topics must be marked sensitive. When off, anything marked is dropped. */
-    private val sensitiveAllowed: Boolean = false,
     /** "Learn contacts and relationships" is on: the model may classify contacts; when off the request says not to, and anything supplied in the reply is dropped. */
     private val contactsAllowed: Boolean = false,
     private val timeoutMs: Long = LearnTuning.TIMEOUT_MS,
@@ -105,25 +97,19 @@ class NoticeLearn(
         require(events.isNotEmpty() && events.size <= LearnTuning.BATCH_MAX) { "batch size ${events.size}" }
         require(events.all { it.packageName == packageName }) { "one app per batch" }
         val shown = existing.take(LearnTuning.EXISTING_MAX)
-        val input = buildInput(packageName, events, shown, language, sensitiveAllowed, contactsAllowed)
+        val input = buildInput(packageName, events, shown, language, contactsAllowed)
         val messages = listOf(Message(Role.User, listOf(Part.Text(input)), Author.Mika))
-        val reply = try {
-            withTimeoutOrNull(timeoutMs) { model.complete(Prompts.role(PROMPT), messages, emptyList()) }
-                ?: return LearnResult.Failed()
-        } catch (e: ModelError.ProactiveBudgetExceeded) {
-            return LearnResult.BudgetExhausted
-        } catch (e: CancellationException) {
-            // only throw when the caller itself was cancelled (screen locked, feature turned off); timeouts and the like inside the model count as failure
-            currentCoroutineContext().ensureActive()
-            return LearnResult.Failed()
-        } catch (e: Exception) {
-            // when the caller is cancelled, the cancellation can surface as another exception (connection interrupted, for instance): that is not a failure of this batch
-            currentCoroutineContext().ensureActive()
-            // the connection was never established (the model is only reachable on the home network, and the user is out, for example): the request never reached the model, so this batch is fine
-            return LearnResult.Failed(unreachable = e is ModelError.Network || e is ModelError.Proxy)
+        return when (val reply = RoleCall(model, timeoutMs = timeoutMs).call(PROMPT, Prompts.role(PROMPT), messages) { parse(it, events.size, shown.map { s -> s.id }, contactsAllowed) }) {
+            is RoleCall.Reply.Ok -> reply.value
+            is RoleCall.Reply.Failed -> when (val e = reply.error) {
+                is ModelError.ProactiveBudgetExceeded -> LearnResult.BudgetExhausted
+                null -> if (reply.why == RoleCall.Why.Timeout) LearnResult.Failed() else LearnResult.Failed(unreadable = true)
+                // 模型内部的取消(超时之类)算这一批失败
+                is CancellationException -> LearnResult.Failed()
+                // 连接没建起来(模型只在家里的网络上、出门了之类):请求没到模型那里,这批没有问题
+                else -> LearnResult.Failed(unreachable = e is ModelError.Network || e is ModelError.Proxy)
+            }
         }
-        val text = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
-        return parse(text, events.size, shown.map { it.id }, sensitiveAllowed, contactsAllowed) ?: LearnResult.Failed(unreadable = true)
     }
 
     companion object {
@@ -148,13 +134,12 @@ class NoticeLearn(
             events: List<LearnEvent>,
             existing: List<ExistingTopic>,
             language: String,
-            sensitiveAllowed: Boolean = false,
             contactsAllowed: Boolean = false,
         ): String = buildString {
             appendLine("Language for labels: $language")
             appendLine("App package: $packageName")
-            // the mode is written by us, outside the untrusted block
-            appendLine("Sensitive topics: ${if (sensitiveAllowed) "allowed" else "not allowed"}")
+            // 模式由我们写,在不可信的块外面。敏感类(健康、财务等)一概不留:模型标了 sensitive 的丢掉
+            appendLine("Sensitive topics: not allowed")
             appendLine("Contacts: ${if (contactsAllowed) "on" else "off"}")
             appendLine()
             if (existing.isEmpty()) {
@@ -189,7 +174,6 @@ class NoticeLearn(
             raw: String,
             eventCount: Int,
             topicIds: List<String>,
-            sensitiveAllowed: Boolean = false,
             contactsAllowed: Boolean = false,
         ): LearnResult.Learned? {
             val (signalItems, contactItems) = itemsOf(raw) ?: return null
@@ -222,16 +206,15 @@ class NoticeLearn(
                     // it belongs inside new; the outer level (next to ids) is accepted too, and a mark in either place counts as marked
                     val inner = flag(n.field("sensitive")) ?: return@forEachIndexed drop(LearnDrop.Malformed)
                     val outer = flag(o.field("sensitive")) ?: return@forEachIndexed drop(LearnDrop.Malformed)
-                    val sensitive = inner || outer
-                    if (sensitive && !sensitiveAllowed) return@forEachIndexed drop(LearnDrop.SensitiveOff)
+                    if (inner || outer) return@forEachIndexed drop(LearnDrop.SensitiveOff)
                     val rawLabel = (n.field("label") as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
                     when (val r = checkLabel(rawLabel)) {
-                        is LabelCheck.Ok -> out += LearnSignal(valid, newKind = kind, newLabel = r.label, sensitive = sensitive)
+                        is LabelCheck.Ok -> out += LearnSignal(valid, newKind = kind, newLabel = r.label)
                         is LabelCheck.Bad -> drop(r.why)
                     }
                 }
             }
-            val (contacts, contactDropped) = parseContacts(contactItems, eventCount, sensitiveAllowed, contactsAllowed)
+            val (contacts, contactDropped) = parseContacts(contactItems, eventCount, contactsAllowed)
             return LearnResult.Learned(out, dropped, contacts, contactDropped)
         }
 
@@ -239,7 +222,6 @@ class NoticeLearn(
         private fun parseContacts(
             items: List<JsonElement>,
             eventCount: Int,
-            sensitiveAllowed: Boolean,
             contactsAllowed: Boolean,
         ): Pair<List<ContactSignal>, Map<ContactDrop, Int>> {
             val dropped = LinkedHashMap<ContactDrop, Int>()
@@ -256,8 +238,8 @@ class NoticeLearn(
                 if (valid.isEmpty()) return@forEachIndexed drop(ContactDrop.NoIds)
                 val type = ContactType.ofWire(wireOf(o, "type")) ?: return@forEachIndexed drop(ContactDrop.Malformed)
                 var relation = ContactRelation.ofWire(wireOf(o, "relation")) ?: ContactRelation.Unknown
-                // with "sensitive inference" off, "partner" becomes unsure
-                if (relation == ContactRelation.Partner && !sensitiveAllowed) relation = ContactRelation.Unknown
+                // 「伴侣」属于敏感类,不推断:当不确定
+                if (relation == ContactRelation.Partner) relation = ContactRelation.Unknown
                 out += ContactSignal(valid, type, relation)
             }
             return out to dropped
@@ -283,15 +265,12 @@ class NoticeLearn(
         }
 
         /**
-         * A new topic label: cleaned the same way as notification text; ones that look like URLs, contain a long digit run or fail the sensitive-information check are rejected (these are checked against the untruncated full text,
-         * so truncation cannot hide them); then cut to [LearnTuning.LABEL_MAX]; empty ones are rejected.
+         * 新话题名:按通知文字的办法清洗;过不了敏感信息关卡的不要(对没截短的整段查,截短藏不住);
+         * 再截到 [LearnTuning.LABEL_MAX];空的不要。
          */
         fun checkLabel(raw: String): LabelCheck {
             val full = NoticeFilter.clean(raw, 1_000)
             if (full.isEmpty()) return LabelCheck.Bad(LearnDrop.BadLabel)
-            val normalized = LearnText.nfkc(full)
-            if (LearnText.urlLike(normalized)) return LabelCheck.Bad(LearnDrop.UrlLike)
-            if (LearnText.longDigits(normalized)) return LabelCheck.Bad(LearnDrop.LongDigits)
             if (LearnText.sensitive(full)) return LabelCheck.Bad(LearnDrop.Sensitive) // the main app's check, plus other names for things like login codes
             val label = NoticeFilter.cap(full, LearnTuning.LABEL_MAX).trim()
             return if (label.isEmpty()) LabelCheck.Bad(LearnDrop.BadLabel) else LabelCheck.Ok(label)

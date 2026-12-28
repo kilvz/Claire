@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.provider.Settings
+import com.wangzan101.mika.core.model.takeWhole
 
 /** Whether the app hosting a recognition service has the recording permission. It and Claire are two separate apps, each with its own permissions. */
 enum class ServiceMic {
@@ -88,5 +89,5 @@ object SpeechServiceMic {
         packageName
     }
 
-    internal fun clean(label: String): String = label.replace(Regex("\\s+"), " ").trim().take(LABEL_MAX)
+    internal fun clean(label: String): String = label.replace(Regex("\\s+"), " ").trim().takeWhole(LABEL_MAX)
 }

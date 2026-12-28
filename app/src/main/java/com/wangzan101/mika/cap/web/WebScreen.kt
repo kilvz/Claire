@@ -79,19 +79,17 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The web port: implements the same screen reading and actions as the phone, on the current tab.
- * Taps, swipes, typing and key presses all go through real input, then verify honestly afterwards. When the tab has a DevTools session, taps, keys and inserted text go through
- * its mouse and keyboard (desktop pages need real mouse semantics); when there is no session or the call fails, they fall back to [WebInput]'s native touches and keys; scrolling
- * always uses native swipes (the DevTools wheel deadlocks page input in background tabs). Verification:
- * "did it change" compares the URL, the page mutation count and the element-tree fingerprint, and waits for the page to go quiet (500 ms with no change and the main document not
- * loading), for at most 3 seconds; when the tab has a DevTools session, requests issued by this action that are still in flight are also awaited, up to 5 seconds in total ([settle]),
- * and if that is not reached settled=false is recorded in the result; a changed host is recorded in appSwitched; typing is read back and compared as a whole after collapsing
- * whitespace, and password fields are not read back (UNKNOWN).
- * Numbering: snapshotId looks like w<tab>-<n>, and page scripts keep a numbering table per snapshot number; when an element is gone, the unique match is found in the new tree by
- * role, name and position. The tab is provided by [currentTab] (once the tab pool takes over, it is the current tab of the current task).
- * When the current tab is borrowed (the one the user is watching on the browser page, see [WebTabPool.attachExternal]): it is not on the web display, so screenshots draw this view
- * directly; before reading, the user's pinch zoom is zoomed back out to the whole page (numbered coordinates are based on the full page); no light scroll while idle; opening a URL
- * uses a new tab and does not replace the user's page. Read scripts (web_evaluate_js, site commands) run read-only in the current tab's read world, one [ReadScriptRunner] per tab.
+ * 网页端口:在当前标签上实现和手机同一套读屏与动作。
+ * 点击、滑动、打字、按键都走真实输入,事后诚实核实。标签有 DevTools 会话时点击、按键、插入文字走它的鼠标键盘(桌面版网页要真实鼠标语义),
+ * 没有或调用失败时走 [WebInput] 的原生触摸和按键;滚动([scroll])在桌面版且标签正在显示时用滚轮,否则用原生滑动。核实:
+ * 「变了没有」比较地址、页面变动计数和元素树指纹,等页面安静(连续 500 毫秒无变动且主文档不在加载)、至多 3 秒;
+ * 标签有 DevTools 会话时,本次动作发出的请求还在途就再等它们、合计至多 5 秒([settle]),等不到在结果里记 settled=false;
+ * 换了主机名记在 appSwitched;打字后回读,折叠空白后整段比较,密码框不读值(UNKNOWN)。
+ * 编号:snapshotId 形如 w<标签>-<n>,页面脚本按快照号保留编号表;元素已不在时按角色、名字、位置在新树里找唯一对应者。
+ * 标签由 [currentTab] 提供(标签池接手后是当前任务的当前标签)。
+ * 当前标签是借来的(用户在浏览器页上看着的那一个,见 [WebTabPool.attachExternal])时:它不在网页显示上,截图直接画这个视图;
+ * 读屏前把用户的双指放大缩回整页(编号的坐标按整页算);停留时不轻滚;打开网址另开新标签,不把用户的这一页换走。
+ * 读脚本(web_evaluate_js、站点命令)在当前标签的读取世界里只读地跑,每个标签一个 [ReadScriptRunner]。
  */
 class WebScreen(
     internal val currentTab: () -> WebTab?,
@@ -183,6 +181,7 @@ class WebScreen(
 
     override suspend fun snapshot(): ScreenSnapshot {
         val tab = currentTab()?.takeIf { !it.crashed } ?: return emptySnapshot(currentTab())
+        attachFirst(tab)
         if (borrowed(tab)) unzoom(tab)
         val id = "w${tab.id}-${nextId()}"
         val snap = read(tab, id, id, fuse = true)
@@ -682,6 +681,23 @@ class WebScreen(
         )
     }
 
+    /**
+     * 这个标签还没连过 DevTools(页面弹出的窗口、内存回收后重新加载的、从浏览器页借来或收下的):先连上、等页面安静,再读、再操作。
+     * 页面在连上之前已按退路加载过时,第一次连上会为换成桌面版(或选定的语言)重新加载一次;不先等完,
+     * 读到的编号、发出的点击就落在正在重新加载的页面上(点击落空)。连不上(这台手机没有 DevTools)立刻返回。
+     */
+    internal suspend fun attachFirst(tab: WebTab) {
+        if (tab.devtools.targetId(tab) != null) return
+        if (tab.devtools.awaitSession(tab) != null && !tab.crashed && !tab.destroyed) settle(tab)
+    }
+
+    /** 本任务此刻的标签;不是任务的网页端口(没有标签池)为 null。 */
+    internal suspend fun tabsNow(): List<TabInfo>? {
+        val p = pool ?: return null
+        val t = taskId ?: return null
+        return withContext(Dispatchers.Main) { p.list(t) }
+    }
+
     override suspend fun tabs(): List<TabInfo> {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         return withContext(Dispatchers.Main) { pool.list(taskId!!) }
@@ -692,10 +708,9 @@ class WebScreen(
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         // The current page is in the user's hands: do not switch away (switching would swap it out of the takeover UI)
         pool.current(taskId!!)?.takeIf { pool.isLocked(it.id) }?.let { throw WebTabHandedOver(it.id) }
-        return withContext(Dispatchers.Main) {
-            pool.switchTo(taskId!!, tabId) ?: return@withContext null
-            pool.list(taskId).firstOrNull { it.tabId == tabId }
-        }
+        val tab = withContext(Dispatchers.Main) { pool.switchTo(taskId!!, tabId) } ?: return null
+        attachFirst(tab)
+        return withContext(Dispatchers.Main) { pool.list(taskId!!).firstOrNull { it.tabId == tabId } }
     }
 
     /** Only tabs of this task can be closed. */
@@ -767,7 +782,6 @@ class WebScreen(
             val met = n.awaitIdle(timeoutMs - (clock() - start))
             return WaitOutcome(met, clock() - start, url(tab))
         }
-        val want = collapse(value.orEmpty())
         val deadline = start + timeoutMs
         while (true) {
             if (tab.crashed) throw WebTabCrashed(tab.id)
@@ -775,9 +789,7 @@ class WebScreen(
                 WaitKind.URL_CONTAINS -> url(tab).orEmpty().contains(value.orEmpty(), ignoreCase = true)
                 else -> {
                     dialogGuard(tab)
-                    val raw = script(tab).readPage(WAIT_TEXT_CHARS, 0, scroll = false)
-                    val text = (runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()?.get("text") as? JsonPrimitive)?.content.orEmpty()
-                    collapse(text).contains(want, ignoreCase = true) == (kind == WaitKind.TEXT_PRESENT)
+                    script(tab).containsText(value.orEmpty()) == (kind == WaitKind.TEXT_PRESENT)
                 }
             }
             if (met || clock() >= deadline) return WaitOutcome(met, clock() - start, url(tab))
@@ -904,7 +916,6 @@ class WebScreen(
         const val BACKGROUND_CRASHED = "the page crashed while loading"
         const val BACKGROUND_DOWNLOAD = "the address is a file download, not a page"
         const val BACKGROUND_DIALOG = "the page opened a JavaScript dialog while loading"
-        const val WAIT_TEXT_CHARS = 200_000
         /** Asking the page for a download name is one script round trip, usually tens of milliseconds; a stuck page must not hold up the action result for it. */
         const val DOWNLOAD_NAMING_CAP_MS = 1_500L
         const val POLL_MS = 100L

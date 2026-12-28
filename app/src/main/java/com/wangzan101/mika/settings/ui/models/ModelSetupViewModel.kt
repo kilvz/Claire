@@ -11,6 +11,8 @@ import com.wangzan101.mika.settings.hasKey
 import com.wangzan101.mika.settings.openRouterAccount
 import com.wangzan101.mika.settings.openCodeProvider
 import com.wangzan101.mika.settings.providerKeys
+import com.wangzan101.mika.settings.providerHeaders
+import com.wangzan101.mika.settings.rejectedProviderKeys
 import com.wangzan101.mika.settings.xaiProvider
 import com.wangzan101.mika.voice.SpeechChoice
 import com.wangzan101.mika.voice.SpeechSettings
@@ -60,9 +62,10 @@ class ModelSetupViewModel(
 
     init {
         // Follow the store when it is changed elsewhere (developer options, etc.)
-        scope.launch { merge(store.providers, store.configs, store.roles, store.groups).collect { sync() } }
+        scope.launch { merge(store.providers, store.configs, store.roles, store.groups, store.rejectedProviderKeys).collect { sync() } }
         speech?.let { s -> scope.launch { s.choice.collect { sync() } } }
         stt?.let { controller -> scope.launch { controller.catalog.state.collect { sync() } } }
+        voiceAccounts?.let { accounts -> scope.launch { accounts.catalogState.collect { sync() } } }
         // Sign-in ended elsewhere (cancelled from the notification) or started before a UI rebuild: follow its progress
         scope.launch {
             signIns.running.collect { running ->
@@ -119,8 +122,11 @@ class ModelSetupViewModel(
         val providers = store.providers.value
         return ui.copy(
             providers = providers, configs = store.configs.value, roles = store.roles.value, groups = store.groups.value,
+            thinkConfigIds = voiceAccounts?.catalogState?.value?.selections?.referencedProviderConfigIds().orEmpty(),
             keyed = providers.filter { store.hasKey(it.id) }.map { it.id }.toSet(),
             providerKeyMap = providers.associate { it.id to store.providerKeys(it.id) },
+            providerHeaders = providers.associate { it.id to store.providerHeaders(it.id) },
+            rejectedProviderKeys = store.rejectedProviderKeys.value,
             chatGptAccount = store.chatGptProvider()?.let { p ->
                 store.chatGptSession(p.id).let { ChatGptAccount(it?.email.orEmpty(), it?.signedIn == true) }
             },

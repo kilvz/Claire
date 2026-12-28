@@ -1,9 +1,13 @@
 package com.wangzan101.mika.core.frontdesk
 
+import com.wangzan101.mika.core.model.ModelName
 import com.wangzan101.mika.core.net.scalar
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.core.agent.TaskState
-import com.wangzan101.mika.core.model.wholeEnd
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -13,17 +17,19 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
-/** Dispatching the same words again within this time counts as a duplicate and returns the first task. */
+/** 同一句原话(核对后的整句)在这么久内再派一次,当成重复,回第一次的任务。 */
 const val DISPATCH_DEDUPE_MS = 30_000L
 
 /**
  * Execute front-end tool calls. All four tools carry the user’s original words (words), go through [words] (the code checks that this is indeed what the user said) first, and reject if they don’t match;
- *What is handed over to the backend and recorded in the ledger is the entire sentence in which this paragraph is located, not the fragments picked up by the frontend. Cancel to only recognize the user’s original words for this round。
+ * 交给后台、记进账本的是这段所在的整句,不是前台摘的片段。所以一句话只派一件:后台拿到整句,会把里面的事都办了,
+ * 同一句再派一件(哪怕前台摘的是另一段、标题不同)也只会把整句重做一遍,回第一件。取消只认用户这一轮的原话。
  *The task number only recognizes those sent in this conversation in [ledger]. The dispatched task is hung under [conversationId] and handed over to [onDispatched] after being started or queued. [DeskTools.ASK_OWNER] is handled by the phone adaptation layer itself and is not accepted here.;
  *All other unknown tool names (including removed query tools) will be returned as unsupported。
  *
- * The task results seen at the front desk are truncated ([clipForDesk]): [DeskTools.READ_RESULT] Read the full text section by section according to the offset; bring orders and supplementary messages with you
- *[DeskTools.RESULT_OF], the complete result of that task is submitted as the quoted "your previous answer" in front of the original sentence without being copied by the front desk.。
+ * 任务结果不截断:前台看到的是任务写给用户的回答(结论和要点),长材料在它交给用户的文档里;[DeskTools.READ_RESULT]
+ * 整篇给出结果和文档。派单、补话带上 [DeskTools.RESULT_OF] 时,那件任务的结果作为引用的「你之前的回答」放在原话前面
+ * 交过去,不经前台转抄;派单时它交给用户的文件也放进新任务的工作区。
  */
 class DeskToolExecutor(
     private val tasks: DeskTaskPort,
@@ -48,26 +54,18 @@ class DeskToolExecutor(
         else -> status("unsupported")
     }
 
-    /**
-   *The result of a completed task, a period starting from offset: together with JSON packaging, no more than [DESK_RESULT_MAX_CHARS](real-time call has total length limit on tool results),
-     *Give next_offset when reading is not finished. The offset and truncation marks are the same as what is written (both are calculated as the full text with the leading and trailing blanks removed)。
-     */
-    private fun readResult(args: JsonObject): JsonObject {
+    /** 一件已办完的任务的完整结果和它交给用户的文件(文字文档带全文),整篇给,不分段。 */
+    private suspend fun readResult(args: JsonObject): JsonObject {
         val id = knownTask(args) ?: return status("unknown_task")
-        val full = result(id) ?: return status("no_result")
-        val offset = args.scalar("offset")?.trim()?.toIntOrNull()?.coerceIn(0, full.length) ?: 0
-        var end = full.wholeEnd(offset, DESK_RESULT_MAX_CHARS)
-        while (true) {
-            val part = buildJsonObject {
-                put("status", "ok")
-                put("total_chars", full.length)
-                put("offset", offset)
-                put("text", full.substring(offset, end))
-                if (end < full.length) put("next_offset", end)
-            }
-            val over = part.toString().length - DESK_RESULT_MAX_CHARS
-            if (over <= 0 || end <= offset + 1) return part
-            end = full.wholeEnd(offset, (end - offset - over).coerceAtLeast(1))
+        val full = result(id)
+        val documents = withContext(Dispatchers.IO) { tasks.documents(id) }
+        if (full == null && documents.isEmpty()) return status("no_result")
+        return buildJsonObject {
+            put("status", "ok")
+            full?.let { put("text", it) }
+            if (documents.isNotEmpty()) put("documents", buildJsonArray {
+                documents.forEach { d -> add(buildJsonObject { put("name", d.name); d.text?.let { put("text", it) } }) }
+            })
         }
     }
 
@@ -92,18 +90,18 @@ class DeskToolExecutor(
         val fragment = args.scalar("words").orEmpty()
         val words = verifiedWords(args) ?: return wordsRejected()
         val note = args.scalar("note").orEmpty()
-        val title = args.scalar("title")?.ifBlank { null } ?: fragment.take(DESK_LINE_MAX_CHARS)
-        // Dedupe looks at which task the front desk means (the pick, note and title): one message can dispatch several tasks, each carrying the same whole sentence
-        val asked = listOf(fragment.trim(), note.trim(), title.trim()).joinToString("\n")
+        // 名字按 [ModelName] 收:不像名字(超长,在回答或解释)就不收,退回用户的原话,不截一段模型的话凑数
+        val title = ModelName.accept(args.scalar("title"), ModelName.Task) ?: fragment.trim()
         return dispatching.withLock {
             val now = clock()
-            // When the previous identical task has ended (or the port no longer knows it), it is not a duplicate and is dispatched as new.
-            ledger.find(asked, since = now - DISPATCH_DEDUPE_MS)?.takeIf { isUnfinished(it.taskId) }?.let {
+            // 查重看交给后台的整句:同一句已有一件在办,它已经在办整句里的每件事。
+            // 上一件已经结束(或端口已不认识它)时不算重复,当新任务派。
+            ledger.find(words, since = now - DISPATCH_DEDUPE_MS)?.takeIf { isUnfinished(it.taskId) }?.let {
                 return@withLock buildJsonObject { put("status", "already_dispatched"); put("task_id", it.taskId) }
             }
             val passed = withResult(words, args)
             val outcome = try {
-                tasks.dispatch(passed.first, note, conversationId)
+                tasks.dispatch(passed.first, note, conversationId, resultOf = args.scalar(DeskTools.RESULT_OF)?.trim()?.takeIf { passed.second == "attached" })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -111,11 +109,11 @@ class DeskToolExecutor(
             }
             when (outcome) {
                 is DispatchOutcome.Started -> {
-                    record(DeskTaskEntry(outcome.taskId, title, words, now), asked)
+                    record(DeskTaskEntry(outcome.taskId, title, words, now))
                     withResultStatus(buildJsonObject { put("status", "started"); put("task_id", outcome.taskId) }, passed.second)
                 }
                 is DispatchOutcome.Queued -> {
-                    record(DeskTaskEntry(outcome.taskId, title, words, now), asked)
+                    record(DeskTaskEntry(outcome.taskId, title, words, now))
                     withResultStatus(buildJsonObject { put("status", "queued"); put("task_id", outcome.taskId); put("position", outcome.position) }, passed.second)
                 }
                 is DispatchOutcome.Failed -> buildJsonObject { put("status", "failed"); put("reason", outcome.reason) }
@@ -137,7 +135,7 @@ class DeskToolExecutor(
         } catch (e: Exception) {
             DispatchOutcome.Failed(e.message ?: e::class.simpleName ?: "dispatch_error")
         }
-        val name = title.trim().ifBlank { words }.take(DESK_LINE_MAX_CHARS)
+        val name = title.trim().ifBlank { words }
         return when (outcome) {
             is DispatchOutcome.Started -> {
                 record(DeskTaskEntry(outcome.taskId, name, words, clock()))
@@ -151,8 +149,10 @@ class DeskToolExecutor(
         }
     }
 
-    private fun record(entry: DeskTaskEntry, asked: String = entry.words) {
-        ledger.add(entry, asked)
+    private fun record(entry: DeskTaskEntry) {
+        ledger.add(entry)
+        // 派单时的名字存下来:重开对话、重启之后这件事还叫这个名字,不再另起一个
+        tasks.named(entry.taskId, entry.title)
         onDispatched(entry)
     }
 

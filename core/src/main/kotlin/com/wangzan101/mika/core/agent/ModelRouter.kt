@@ -20,10 +20,9 @@ data class StepContext(
 )
 
 /**
- * Division of labor for the experimental switch lightSteps: simple steps go to the light model, the rest to the
- * primary model. When no light model is configured, or it does not support tool calls, the primary model is always
- * used. After a step errors, raises a guard hint, or leaves the screen unchanged, the next [TROUBLE_STEPS] steps are
- * forced to the primary model. A step where the user just spoke ([StepContext.userSpoke]) also goes to the primary model.
+ * 大小模型分工:简单步给轻量模型,其余给主模型。
+ * 轻量模型没配、不支持工具调用时恒用主模型。一步出了错误、守卫提示或画面没变,接下来 [TROUBLE_STEPS] 步强制主模型。
+ * 用户刚插了话的那一步([StepContext.userSpoke])也给主模型。
  *
  * The light side keeps the multi-level Light Waterfall Chain: when the current light model is unavailable, switch to
  * the next one in turn, and only fall back to the primary model when all are exhausted.
@@ -47,7 +46,7 @@ class ModelRouter(
     val currentLight: ChatModel? get() = lightChain.getOrNull(lightIndex)
     private val currentPool: ModelPool? get() = lightPools.getOrNull(lightIndex)
 
-    /** Whether the light model can take phone steps; when it cannot, lightSteps has no effect. One member in the group supporting tools is enough; each step is then filtered by need. */
+    /** 轻量模型能不能接手机步;不能时不分工。组里只要有一个支持工具的成员就行,具体到每一步再按 need 过滤。 */
     val active: Boolean get() = !disabled && currentPool?.members?.any { it.model.capabilities.toolCalls } == true
 
     /**
@@ -105,7 +104,7 @@ class ModelRouter(
             // What runs as root is a command written by the model: like phone_system_command, only the primary model may write it
             Verb.RootCommand) +
             //The commands written by the model are run in the sandbox: only the main model is allowed to write
-            setOf(Verb.RunCommand, Verb.RunBundledScript, Verb.ReadFile, Verb.WriteFile, Verb.SearchFiles, Verb.ShareFile, Verb.ViewImage, Verb.ListFolderFiles,
+            setOf(Verb.RunCommand, Verb.RunBundledScript, Verb.ReadFile, Verb.WriteFile, Verb.SearchFiles, Verb.ShareFile, Verb.ViewImage,
                 Verb.EditFile, Verb.ListFiles, Verb.JobStatus, Verb.JobOutput, Verb.JobStop)
         /**Calls that can only be given by the main model ([name] is the tool name, [verb] is the action it does).*/
         fun mainOnly(name: String, verb: Verb?): Boolean = name == DO_STEPS_TOOL || verb in MAIN_ONLY_VERBS

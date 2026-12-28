@@ -63,7 +63,7 @@ class NoticeTalks(
 
     /** Today's reminder chat; null when none was opened, it is already yesterday's, or it was deleted. */
     @Synchronized fun today(nowMs: Long): String? =
-        prefs.hintTalk?.takeIf { (id, day) -> day == dayOf(nowMs) && store.turns(id).isNotEmpty() }?.first
+        prefs.hintTalk?.takeIf { (id, day) -> day == dayOf(nowMs) && store.turnCount(id) > 0 }?.first
 
     /**
      * Write [message] as a turn from Claire in the reminder chat (with no user utterance), and make this chat the current chat; [title] is

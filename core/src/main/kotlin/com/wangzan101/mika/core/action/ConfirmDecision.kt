@@ -38,7 +38,7 @@ sealed interface Decision {
 
 /**
  * Irreversible detection, approval, and consent checking. This is the only place in the whole codebase that calls [IrreversibleDetector]'s detection and [ConfirmationGate.permits]
- * (guarded by tests); each origin only states where it differs in [OriginPolicy]; whether to ask is decided by [ApprovalPolicy.decide] (payments and what tools declare must be asked are asked).
+ * (有测试守着),各来源只在 [OriginPolicy] 里写明哪里不同;问不问由 [ApprovalPolicy.decide] 定(付款和工具声明要问的拨号、重置清空问)。
  */
 class ConfirmDecision(
     private val tools: ToolDispatcher,
@@ -129,17 +129,14 @@ class ConfirmDecision(
         }
         val required = Decision.Required(asked, risk.ask)
         val gate = confirmations?.takeIf { policy.usesGrant } ?: return required.also { audit("required") }
+        // 用户这次任务里选过「同类都允许」的那类(只有 Risk.taskWide 的才可能有):不再问
+        if (risk.taskWide && risk.ask?.let(gate::allowsForTask) == true) return null.also { audit("allowed") }
         val permit = risk.ask?.let { gate.permitsExactly(it, origin.step) } ?: gate.permits(asked, screen, origin.step, typing, listOfNotNull(seen))
         return when (val p = permit) {
             Permit.Allowed -> null.also { audit("allowed") }
             Permit.NoGrant -> required.also { audit("required") }
             is Permit.Mismatch -> Decision.Mismatch(asked, p.reason).also { audit("mismatch") }
         }
-    }
-
-    /** A write operation was executed: the approval is voided or kept according to its rules. */
-    fun noteWrite(tool: String) {
-        confirmations?.noteWrite(tools.verb(tool))
     }
 
     /** Leftover trace: which id was tapped and how long ago that screen was read, or the tapped coordinates. */

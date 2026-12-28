@@ -19,7 +19,7 @@ import com.wangzan101.mika.core.run.StoredRun
 import com.wangzan101.mika.core.run.DeliveryRecord
 import com.wangzan101.mika.core.run.DeliveryState
 import com.wangzan101.mika.core.run.MemoryOutboxStore
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -62,6 +62,17 @@ class RunRecoveryTest {
     }
 
     private fun run(id: String, phase: RunPhase = RunPhase.Running) = StoredRun(RunId(id), "thread-$id", "目标 $id", phase)
+
+    // 进程里第一次做运行善后时撤掉上个进程留下的「需要你」通知:没有没结束的运行也撤(不管走哪个入口),之后的调用不再撤
+    @Test fun firstRecoveryClearsStaleNoticesOnce() = runTest(UnconfinedTestDispatcher()) {
+        val rig = Rig(this)
+        var cleared = 0
+        val recovery = RunRecovery(rig.store, rig.outbox, { rig.channel }, NoTriggers, rig.conversations, this,
+            clearStaleNotices = { cleared++ })
+        recovery.recover()
+        recovery.recover(setOf(RunId("live")))
+        assertEquals(1, cleared)
+    }
 
     @Test fun pendingImageSurvivesAnAlreadyDeliveredTextResult() = runTest(UnconfinedTestDispatcher()) {
         val rig = Rig(this, "wechat")
@@ -158,24 +169,6 @@ class RunRecoveryTest {
         assertEquals(RunPhase.Ended, rig.store.get(RunId("a"))?.phase)
     }
 
-    @Test fun recoveredScheduledResultUsesTheScheduledLocalChannel() = runTest(UnconfinedTestDispatcher()) {
-        val rig = Rig(this)
-        val scheduled = RecordingChannel()
-        val recovery = RunRecovery(rig.store, rig.outbox, { rig.channel }, NoTriggers, rig.conversations, this,
-            scheduledLocalChannel = scheduled)
-        rig.store.save(run("scheduled", RunPhase.Finishing).copy(
-            reply = "scheduled result", deliveryId = "result:scheduled", triggerWindowKey = "plan:1",
-        ))
-        rig.store.save(run("manual", RunPhase.Finishing).copy(
-            reply = "manual result", deliveryId = "result:manual",
-        ))
-
-        recovery.recover()
-
-        assertEquals(listOf("result:scheduled"), scheduled.sent.map { it.id })
-        assertEquals(listOf("result:manual"), rig.channel.sent.map { it.id })
-    }
-
     @Test fun interruptedChannelRunRecoversToItsOriginalPeer() = runTest(UnconfinedTestDispatcher()) {
         val rig = Rig(this, "wechat")
         val peer = ChannelPeer("wechat", "owner", "thread-a")
@@ -214,6 +207,32 @@ class RunRecoveryTest {
 
         assertEquals(listOf("interrupted:a"), rig.channel.sent.map { it.id })
         assertEquals(RunPhase.Interrupted, rig.store.get(RunId("a"))?.phase)
+    }
+
+    // 定时任务还在排队、一次都没开始执行时进程被回收:它什么都没做过,不算中断,也不写「中断」「结果待确认」的提示
+    @Test fun queuedScheduledRunIsNotInterruptedOrReported() = runTest(UnconfinedTestDispatcher()) {
+        val rig = Rig(this)
+        rig.store.save(run("q", RunPhase.Queued).copy(triggerWindowKey = "plan:1"))
+
+        val interrupted = rig.recovery.recover()
+
+        assertTrue(interrupted.isEmpty())
+        assertEquals(RunPhase.Queued, rig.store.get(RunId("q"))?.phase)
+        assertTrue(rig.channel.sent.isEmpty())
+        assertTrue(rig.conversations.turns("thread-q").isEmpty())
+    }
+
+    // 对照:真正执行过的定时运行照旧按中断交代;没有定时窗口的排队运行没有可重新派发的时段,也照旧
+    @Test fun startedScheduledRunAndQueuedChatRunStillReportInterruption() = runTest(UnconfinedTestDispatcher()) {
+        val rig = Rig(this)
+        rig.store.save(run("started", RunPhase.Running).copy(triggerWindowKey = "plan:2"))
+        rig.store.save(run("chat", RunPhase.Queued))
+
+        val interrupted = rig.recovery.recover()
+
+        assertEquals(setOf(RunId("started"), RunId("chat")), interrupted.map { it.id }.toSet())
+        assertEquals(RunPhase.Interrupted, rig.store.get(RunId("started"))?.phase)
+        assertEquals(RunPhase.Interrupted, rig.store.get(RunId("chat"))?.phase)
     }
 
     // An interrupted run already reported earlier is not reported again
@@ -330,5 +349,56 @@ class RunRecoveryTest {
 
         assertEquals("明天会下雨吗", rig.conversations.turns("thread-c").single().userText)
         assertTrue(rig.channel.sent.none { it.toString().contains("<untrusted>") || it.toString().contains("Baseline") })
+    }
+
+    // 送达账本只留最近几条有结果的记录:还没了结的运行善后时要查的回执不能被裁掉,否则重启后把结果不明的旧结果再发一遍
+    @Test fun trimmedOutboxDoesNotMakeAnUncertainResultSendAgain() = runTest(UnconfinedTestDispatcher()) {
+        val dir = tmp.newFolder()
+        val runsFile = dir.resolve("runs.json")
+        val outboxFile = dir.resolve("outbox.json")
+        val conversations = ConversationStore(dir.resolve("conversations"))
+        val peer = ChannelPeer("wechat", "owner", "thread-a")
+        val result = Delivery.Result("result:a", peer.threadId, "付款已完成")
+        // 结果发到一半进程被杀
+        FileRunStateStore(runsFile).save(run("a", RunPhase.Finishing).copy(reply = result.text, deliveryId = result.id, channelPeer = peer))
+        FileOutboxStore(outboxFile, maxEnded = 2).save(DeliveryRecord(peer, result, DeliveryState.Attempting))
+        val channel = RecordingChannel("wechat")
+        fun outboxStore() = FileOutboxStore(outboxFile, maxEnded = 2, kept = { RunRecovery.receiptsToKeep(FileRunStateStore(runsFile).all()) })
+        fun restart(scope: TestScope) = RunRecovery(FileRunStateStore(runsFile), Outbox(outboxStore()), { channel }, NoTriggers, conversations, scope)
+
+        // 第一次善后:结果不明,不重发,只发提示
+        restart(this).recover()
+        assertEquals(listOf("uncertain:result:a"), channel.sent.map { it.id })
+
+        // 之后别的任务送出两条,账本只留两条有结果的记录
+        outboxStore().saveAll(listOf(
+            DeliveryRecord(peer, Delivery.Notice("later-1", "thread-b", "一"), DeliveryState.Delivered),
+            DeliveryRecord(peer, Delivery.Notice("later-2", "thread-b", "二"), DeliveryState.Delivered)))
+
+        channel.sent.clear()
+        restart(this).recover()
+        assertEquals(emptyList<Delivery>(), channel.sent)
+    }
+
+    // 没有回复的旧运行:中断提示被裁掉后,不再向渠道发第二条「运行中断」
+    @Test fun trimmedOutboxDoesNotTellAnInterruptedRunTwice() = runTest(UnconfinedTestDispatcher()) {
+        val dir = tmp.newFolder()
+        val runsFile = dir.resolve("runs.json")
+        val outboxFile = dir.resolve("outbox.json")
+        val conversations = ConversationStore(dir.resolve("conversations"))
+        val peer = ChannelPeer("wechat", "owner", "thread-b")
+        FileRunStateStore(runsFile).save(run("b").copy(channelPeer = peer))
+        val channel = RecordingChannel("wechat")
+        fun outboxStore() = FileOutboxStore(outboxFile, maxEnded = 1, kept = { RunRecovery.receiptsToKeep(FileRunStateStore(runsFile).all()) })
+        fun restart(scope: TestScope) = RunRecovery(FileRunStateStore(runsFile), Outbox(outboxStore()), { channel }, NoTriggers, conversations, scope)
+
+        restart(this).recover()
+        assertEquals(listOf("interrupted:b"), channel.sent.map { it.id })
+
+        outboxStore().save(DeliveryRecord(peer, Delivery.Notice("later", "thread-c", "一"), DeliveryState.Delivered))
+
+        channel.sent.clear()
+        restart(this).recover()
+        assertEquals(emptyList<Delivery>(), channel.sent)
     }
 }

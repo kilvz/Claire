@@ -9,6 +9,7 @@ import com.wangzan101.mika.core.learn.skills.SkillOrigin
 import com.wangzan101.mika.core.learn.skills.SkillTree
 import com.wangzan101.mika.core.learn.skills.SkillStatus
 import com.wangzan101.mika.core.learn.skills.SkillRevision
+import com.wangzan101.mika.core.learn.teach.TeachSkill
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -20,6 +21,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 /**
@@ -29,10 +31,23 @@ import java.util.UUID
  *The files of these skills in use and trial are synchronized into the sandbox `/opt/mika/skills/imported/<name>/` through [importedFiles]。
  */
 class PersonalSkillFiles(dir: File) : PersonalSkills {
-    private val personalDir = File(dir, "skills/personal")
-    private val pendingDir = File(dir, "skills/pending")
-    private val archiveDir = File(dir, "skills/archive")
-    private val journal = File(dir, "skills/changes.jsonl")
+    private val root = File(dir, "skills")
+    private val personalDir = File(root, "personal")
+    private val pendingDir = File(root, "pending")
+    private val archiveDir = File(root, "archive")
+    private val journal = File(root, "changes.jsonl")
+
+    private val restoreDir = File(root, "restore-staging")
+
+    init {
+        restoreDir.listFiles().orEmpty()
+            .filter { it.isDirectory && PersonalSkills.NAME.matches(it.name) }
+            .forEach { finishRestore(it) }
+        // 以前的版本把 Mika 自己起草的技能留着等用户在技能页收下,那一页现在没有了:照新规矩收下进试用。留着的话它不注入、
+        // 技能页上看不到,还占着名字(保存、再起草遇到同名都让开)。示范教学的草稿有自己的审阅界面,不动。
+        // 对着旧版本起草、原技能已经改过的更新草稿收不了:按「不要」收走,别让它继续占着名字。
+        drafts().forEach { (id, draft) -> if (!TeachSkill.isDemonstrated(draft)) approve(id) ?: reject(id) }
+    }
 
     @Synchronized override fun list(): List<PersonalSkill> = readAll(personalDir)
 
@@ -131,7 +146,13 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         }.filter { ID.matches(it.id) && File(archiveDir, it.id).isDirectory }.toList() }?.asReversed() ?: emptyList()
     }
 
-    @Synchronized override fun restore(revision: String): Boolean {
+    @Synchronized override fun restore(revision: String): Boolean = try {
+        restoreRevision(revision)
+    } catch (_: IOException) {
+        false
+    }
+
+    private fun restoreRevision(revision: String): Boolean {
         if (!ID.matches(revision)) return false
         val row = journal.takeIf { it.exists() }?.useLines { lines -> lines.mapNotNull {
             runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull()
@@ -141,13 +162,41 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         val before = File(archiveDir, revision)
         if (!before.isDirectory || read(before, name) == null) return false
         val target = File(personalDir, name)
-        //Before restoring, save the current copy, and then copy the old version back - "undo restore" relies on this copy; it is recorded in the "restore" line
-        val undo = UUID.randomUUID().toString()
-        if (target.isDirectory) target.copyRecursively(File(archiveDir, undo), overwrite = true)
-        log(undo, "restore", name, target.isDirectory, protect = revision)
-        before.copyRecursively(target, overwrite = true)
+        val stage = File(restoreDir, name)
+        if (!finishRestore(stage)) return false
+        try {
+            val next = File(stage, "next")
+            if (!before.copyRecursively(next)) return false
+            val existed = target.exists()
+            val undo = UUID.randomUUID().toString()
+            if (existed && !target.copyRecursively(File(archiveDir, undo))) return false
+            log(undo, "restore", name, existed, protect = revision)
+
+            personalDir.mkdirs()
+            if (existed && !target.renameTo(File(stage, "previous"))) return false
+            if (!next.renameTo(target)) return false
+            changed()
+            return true
+        } finally {
+            finishRestore(stage)
+        }
+    }
+
+    /** 如果替换未完成(包括进程中途退出),把挪开的版本放回去。 */
+    private fun finishRestore(stage: File): Boolean {
+        val previous = File(stage, "previous")
+        val target = File(personalDir, stage.name)
+        if (previous.exists() && !target.exists() && !previous.renameTo(target)) return false
+        return stage.deleteRecursively()
+    }
+
+    /**
+     * 「全部清除」:整个技能目录(技能、草稿、归档、改动日志,以及「恢复上一版」中途留下的暂存)都删掉。
+     * 放进了缓存的导入技能文件([importedFiles])一并作废,沙箱里 `/opt/mika/skills/imported/` 的那份下次同步时跟着没了。
+     */
+    @Synchronized fun clearAll() {
+        root.deleteRecursively()
         changed()
-        return true
     }
 
     @Synchronized override fun files(name: String): List<String> =

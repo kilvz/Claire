@@ -194,7 +194,7 @@ If the user has not chosen a startup method, explain the difference:
 - **A. Pairing wireless debugging (recommended, one-time setting)**: Pair on the mobile phone; retain relevant authorization, wireless debugging and when network conditions are met, it can automatically resume after restarting without a computer.
 - **B. Start with USB**: Plug it in and run it once, no pairing is required; before the next restart, if the assistant stops or Mika is updated, Mika will restart it by itself; each time the phone restarts, it needs to be connected to the computer to run (unless A can automatically restore).
 
-When Shizuku is already installed and running on the phone, there is another way: please select "Shizuku" in "Shell Transfer" in Settings > Phone Operations (or keep "Auto" to give priority to Shizuku when it is ready), and authorize Mika in "Shizuku" on the same page. This way, no pairing or computer is required, and it can be used under Wi-Fi or mobile data; Mika will not start Shizuku by itself, and the user must restart Shizuku after the phone is restarted. There is no need to actively recommend Shizuku when the user has not mentioned it.
+手机上已经装好并运行着 Shizuku 时，还有一条路：请用户在 设置 › 手机操作 的「连接方式」里点「Shizuku」一行给 Mika 授权（装好并授权后，Shizuku 就绪时 Mika 就用它）。这样不用配对、不用电脑，Wi-Fi 或移动数据下都能用；Mika 不会自己启动 Shizuku，手机重启后要用户再启动 Shizuku。用户没提 Shizuku 时不用主动推荐。
 
 You can use B first, then configure A for recovery. This pairing starts Claire's phone helper; it does not pair the computer for wireless ADB or enable computer access. Computer access is covered in step 10.
 
@@ -220,7 +220,7 @@ Success: the second command prints `granted=true`.
 
    Success: the second command prints `1`. The phone must be on Wi-Fi (internet access not required). If the phone asks "Allow wireless debugging on this network?", ask the user to tap "Allow" and tick "Always allow on this network". If it reads back `0`, the phone is probably not on Wi-Fi, or the user did not allow it in that prompt. If the switch turns on but no pairing code dialog appears, do not keep writing this setting; use B instead.
 
-2. Tell the user: in Claire, open Settings › Phone control to reach the "Set up phone control" wizard. (It also opens on first launch after the model setup. If it does not show up, tap the notice in the status card at the top of Settings, or tap Settings › Phone control › Pair again.) The wizard checks Developer options, USB debugging and Wireless debugging by itself and ticks the steps that are already done.
+2. 告诉用户：在 Mika 里打开 设置 › 手机操作，进入「设置手机操作」向导（第一次打开 Mika 时，设置模型之后也会进入它；向导没出现时，点设置页顶上状态卡片里的提示，或者在 设置 › 手机操作 的「连接方式」里点「无线调试」）。向导会自己检查开发者选项、USB 调试和无线调试，已经打开的会自动打勾。
 
 3. Pairing needs to be completed by the user on the mobile phone. You cannot pair for the user. You must wait until the user says the pairing is complete before continuing. For Android 11 and above, when Mika recognizes the settings page of this phone (including original Android), and accessibility has been turned on in step 5, the button in this step of the wizard is "Open Pairing Window": after the user clicks it, Mika opens the wireless debugging and pairing window by itself, reads out the pairing code to complete pairing, and the system pops up to confirm is still clicked by the user. In other cases, the user clicks "Use Pairing Code to Pair Device" on the system's "Wireless Debugging" page and fills in the 6-digit pairing code on the screen into Mika's notification.
 
@@ -262,7 +262,7 @@ You'll usually see `shell ... com.wangzan101.mika:helper`, as well as `u0_aXXX .
 
 ## Step 8: Add a model
 
-Tell the user: in Claire, open Settings › Model, add a provider, enter their own API key and tap "Test and save"; or, when adding a provider, tap "Continue with ChatGPT" and sign in with a ChatGPT account (Plus or Pro required).
+告诉用户：在 Mika 里打开 设置 › 模型，添加一个服务商并填入自己的 API Key，点「测试并保存」；或者在添加服务商目录上方点「用账号登录」→ ChatGPT →「使用 ChatGPT 继续」，用 ChatGPT 账号登录（需要 Go、Plus、Pro 或 Business；Business 要管理员允许在其他 App 使用套餐）。
 
 **The user does this step entirely on the phone.** Do not ask for the key, and do not type or send it over adb.
 
@@ -344,7 +344,7 @@ Tell the user:
 
 - After unplugging and plugging the data cable (or restarting adb), run `adb forward tcp:8765 tcp:8765` again. The token remains unchanged.
 - After restarting the phone, the USB mode will be turned off, and the first command must be run again; at this time, the token will be replaced with a new one, and the token in the MCP configuration must also be replaced.
-- Turn off: `adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`, or turn it off in Mika's Settings › Advanced › Connect Computer › Advanced Settings, or click "Turn off" on the notification. The old token will be invalidated immediately after closing.
+- 关掉：`adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`，或者在 Mika 的 设置 › 让 AI 用 Mika › 其他连接方式 里关掉「经 USB 连接」。关掉后旧令牌立即作废。
 
 ## Troubleshooting
 
@@ -353,8 +353,8 @@ Tell the user:
 | There is no mobile phone in `adb devices` | Change a cable that can transmit data; confirm that "USB debugging" is turned on on the mobile phone; select the USB purpose as "File Transfer"; unplug and plug it once. |
 | The status is `unauthorized` | Please click "Allow" in the "Allow USB debugging?" pop-up box on your phone. Didn't see the pop-up box: Unplug it once, or click "Revoke USB Debugging Authorization" in the developer options and plug it in again. |
 | Installation blocked | Please check if there is a confirmation box on the phone; turn on a switch such as "Install via USB" in the developer options (if there is one). For errors with different signatures, see step 3. Uninstallation is decided by the user. |
-| Accessibility turns off again after a while | Do step 5 again. If wireless debugging has been paired, Mika will turn it back on by itself (it is turned on by default in Settings › Advanced › Recovery and Repair). |
-| Phone Assistant is not running after restarting | Tried A: Connect to Wi-Fi and wait for a while, Mika will recover on its own; if not, click "Repair" in Settings › Phone Operations. Only did B: Connect to the computer and run the command in Step 7 B again, or do A instead. |
+| 无障碍过一会儿又关了 | 再做一次第 5 步。配对过无线调试的话，Mika 会自己把它重新打开。 |
+| 重启后手机助手没在运行 | 做过 A：连上 Wi-Fi 等一会儿，Mika 会自己恢复；不行就在 设置 › 手机操作 的「连接方式」里点「无线调试」重新配对。只做过 B：再连电脑运行一次第 7 步 B 的命令，或者改做 A。 |
 | Unable to connect to GitHub | Please open [Releases](https://github.com/wangzan101/Mika/releases/latest) in the browser and manually download the APK, then `adb install -r <APK file path>`. |
 | Wireless debugging cannot be turned on | The mobile phone must be connected to Wi-Fi; allow wireless debugging on this network in the pop-up box. If that doesn't work, use B. |
 | MCP client cannot connect to Mika via USB (step 10) | Run `adb forward tcp:8765 tcp:8765` again (every time after unplugging and plugging in the data cable). If the phone has been restarted, run the command opened in step 10 again and replace it with a new token. |

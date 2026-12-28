@@ -4,8 +4,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -144,8 +142,6 @@ class RecoveryPermissions(
     private val runner: () -> ShellCommandRunner?,
     private val store: RecoveryConsentStore,
     private val packageName: String,
-    /** The user paused Claire (reads the persisted pause flag): while paused, do not turn on any item automatically or add accessibility back. */
-    private val paused: () -> Boolean = { false },
 ) {
     private val lock = Mutex()
     private val _autoFailed = MutableStateFlow<Map<RecoveryCapability, String>>(emptyMap())
@@ -179,7 +175,6 @@ class RecoveryPermissions(
      * and retried the next time a connection is available. Without a connection it does nothing.
      */
     suspend fun applyPending(): PermissionResult = lock.withLock {
-        if (paused()) return@withLock PermissionResult.Failed(PAUSED)
         val shell = runner() ?: return@withLock PermissionResult.NoRunner
         var failure: PermissionResult? = null
         for (c in store.consent.value.pending) {
@@ -191,10 +186,10 @@ class RecoveryPermissions(
         failure ?: PermissionResult.Done
     }
 
-    /** Keeps watching the built-in helper's status: every time it becomes running (a connection has just become available) it calls [applyPending]; system settings are left alone while the user has explicitly exited. */
-    suspend fun applyWhenRunning(status: Flow<BuiltinShellStatus>, active: Flow<Boolean> = flowOf(true)) {
-        combine(status, active, ::Pair).collect { (state, allowed) ->
-            if (allowed && state == BuiltinShellStatus.Running) applyPending()
+    /** 一直看着内置助手的状态:每次变成运行中(连接刚可用)就 [applyPending]。 */
+    suspend fun applyWhenRunning(status: Flow<BuiltinShellStatus>) {
+        status.collect { state ->
+            if (state == BuiltinShellStatus.Running) applyPending()
         }
     }
 
@@ -216,10 +211,9 @@ class RecoveryPermissions(
     /**
      * Restart Claire's accessibility service (used when the service is not running; see [AccessibilityRepair]) without touching any other service:
      * If Claire is not in the list, add it directly; if it is present but not bound, remove it first, wait [gapMs] for the system to process, then re-read the list and add it back.
-     * After removal it is always added back, even if cancelled midway, so the service is not left off (only a pause by the user during this window prevents it); if adding back fails, write the original list back and still report failure. Do not change [RecoveryConsent]: this is not turning a capability on or revoking it.
+     * 去掉之后一定会加回去,中途被取消也一样,免得把服务留在关着的状态;加回失败时写回原来的列表,仍报失败。不改 [RecoveryConsent]:这不是打开或收回能力。
      */
     suspend fun restartAccessibility(gapMs: Long): PermissionResult = lock.withLock {
-        if (paused()) return@withLock PermissionResult.Failed(PAUSED)
         val shell = runner() ?: return@withLock PermissionResult.NoRunner
         val me = PermissionCommands.accessibilityService(packageName)
         try {
@@ -230,8 +224,6 @@ class RecoveryPermissions(
             if (removed != PermissionResult.Done) return@withLock removed
             withContext(NonCancellable) {
                 delay(gapMs)
-                // The user paused Claire after removal and before adding back: do not add back; a pause requires accessibility to stay off
-                if (paused()) return@withContext PermissionResult.Failed(PAUSED)
                 val now = shell.exec(PermissionCommands.READ_ACCESSIBILITY)
                 val back = runAll(shell, PermissionCommands.writeAccessibility(AccessibilityList.with(now, me)))
                 // When adding back fails, write the original list back (along with the master switch): better to return to "present but unbound" than to let Claire disappear from the list;
@@ -245,10 +237,6 @@ class RecoveryPermissions(
         } catch (e: Exception) {
             PermissionResult.Failed(e.message ?: e.javaClass.simpleName)
         }
-    }
-
-    private companion object {
-        const val PAUSED = "paused"
     }
 
     /** Each item runs separately; one failure does not block the rest. Returns the first failure. */

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.shell
 
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.os.Build
@@ -20,6 +21,7 @@ import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.TASK_INFO
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.VIRTUAL_KEYBOARD
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.injectMode
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.sendPair
+import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.core.screen.uistate.PressKeys
 
 // Assistant service: injecting keys and touches into a given display
@@ -35,11 +37,23 @@ internal fun ShellService.inject(event: InputEvent, displayId: Int, waitForFinis
     awake.beforeUse(displayId)
     event.javaClass.getMethod("setDisplayId", Int::class.java).invoke(event, displayId)
     val manager = inputManager()
-    manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java)
-        .invoke(manager, event, injectMode(event is KeyEvent, waitForFinish)) as Boolean
+    (manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java)
+        .invoke(manager, event, injectMode(event is KeyEvent, waitForFinish)) as Boolean)
+        .also { if (it) keyInjected(event) }
 } catch (t: Throwable) {
-    Log.w(TAG, "injectInputEvent failed", t)
+    MikaLog.w(TAG, "injectInputEvent failed", t)
+    keyRefused(event, t)
     false
+}
+
+/** 按键投递成功:记下,Mika 问起按键为什么失败时据此回答([KeyInjection])。 */
+internal fun ShellService.keyInjected(event: InputEvent) {
+    if (event is KeyEvent) keyInjectResult = KeyInjection.OK
+}
+
+/** 按键被系统以缺权限拒绝(没有 INJECT_EVENTS,#1107):记下。别的失败(焦点不对、事件无效)不改记录。 */
+internal fun ShellService.keyRefused(event: InputEvent, t: Throwable) {
+    if (event is KeyEvent && ShellService.deniedByPermission(t)) keyInjectResult = KeyInjection.DENIED
 }
 
 /**
@@ -54,10 +68,12 @@ internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid:
     awake.beforeUse(displayId)
     event.javaClass.getMethod("setDisplayId", Int::class.java).invoke(event, displayId)
     val manager = inputManager()
-    manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java, Int::class.java)
-        .invoke(manager, event, INJECT_MODE_WAIT_FOR_FINISH, targetUid) as Boolean
+    (manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java, Int::class.java)
+        .invoke(manager, event, INJECT_MODE_WAIT_FOR_FINISH, targetUid) as Boolean)
+        .also { if (it) keyInjected(event) }
 } catch (t: Throwable) {
-    Log.w(TAG, "targeted injectInputEvent failed: ${(t.cause ?: t).javaClass.simpleName}")
+    MikaLog.w(TAG, "targeted injectInputEvent failed: ${(t.cause ?: t).javaClass.simpleName}")
+    keyRefused(event, t)
     false
 }
 
@@ -70,7 +86,7 @@ internal fun ShellService.inputManager(): Any = runCatching {
 internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
     // Same allowlist as press_key: even if the caller is wrong, never send whole-device keys like volume, power or Home from here
     if (!PressKeys.isAllowed(keyCode)) {
-        Log.w(TAG, "refused key $keyCode")
+        MikaLog.w(TAG, "refused key $keyCode")
         return false
     }
     val now = SystemClock.uptimeMillis()
@@ -86,25 +102,37 @@ internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
             channel = "nontargeted"
             injectPair(down, up, displayId) {
                 channel = "shell"
-                exec("input", "-d", "$displayId", "keyevent", "$keyCode") == 0
+                inputKeyevent(displayId, keyCode)
             }
         }
     } else {
         injectPair(down, up, displayId) {
             channel = "shell"
-            exec("input", "-d", "$displayId", "keyevent", "$keyCode") == 0
+            inputKeyevent(displayId, keyCode)
         }
     }
     if (keyCode == KeyEvent.KEYCODE_BACK) {
-        Log.i(TAG, "injectKey BACK display=$displayId uid=$uid channel=$channel ok=$ok")
+        Log.i(TAG, "injectKey BACK display=$displayId uid=$uid channel=$channel ok=$ok state=$keyInjectResult")
     }
     return ok
+}
+
+/** 最后一级:`input keyevent` 子进程。它同样要 INJECT_EVENTS,被拒时输出里带 SecurityException。 */
+internal fun ShellService.inputKeyevent(displayId: Int, keyCode: Int): Boolean {
+    val (code, output) = sh("input", "-d", "$displayId", "keyevent", "$keyCode")
+    // 有的版本被拒时退出码仍是 0,先看输出
+    if (output.contains("SecurityException") || output.contains("INJECT_EVENTS")) {
+        keyInjectResult = KeyInjection.DENIED
+        return false
+    }
+    if (code == 0) keyInjectResult = KeyInjection.OK
+    return code == 0
 }
 
 internal fun ShellService.sendCtrlKey(displayId: Int, keyCode: Int): Int {
     if (!ownDisplay(displayId)) return AsciiTextKeys.NOT_SENT
     if (keyCode != KeyEvent.KEYCODE_A && keyCode != KeyEvent.KEYCODE_V) {
-        Log.w(TAG, "refused ctrl key $keyCode")
+        MikaLog.w(TAG, "refused ctrl key $keyCode")
         return AsciiTextKeys.NOT_SENT
     }
     val now = SystemClock.uptimeMillis()
@@ -124,7 +152,7 @@ internal fun ShellService.sendCtrlKey(displayId: Int, keyCode: Int): Int {
         if (modifierDown) {
             val up = event(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.ACTION_UP, 0)
             if (ownDisplay(displayId) && !inject(up, displayId) && !inject(up, displayId)) {
-                Log.w(TAG, "could not release Ctrl on display $displayId")
+                MikaLog.w(TAG, "could not release Ctrl on display $displayId")
             }
         }
     }
@@ -172,7 +200,10 @@ internal fun ShellService.sendTap(displayId: Int, x: Int, y: Int): Boolean {
     return try {
         down.source = InputDevice.SOURCE_TOUCHSCREEN
         up.source = InputDevice.SOURCE_TOUCHSCREEN
-        injectPair(down, up, displayId) { exec("input", "-d", "$displayId", "tap", "$x", "$y") == 0 }
+        if (!inject(down, displayId)) return exec("input", "-d", "$displayId", "tap", "$x", "$y") == 0
+        // Boolean 接口只有按下前的拒收能报 false。按下后丢了抬起,交给调用方按结果未知处理。
+        check(inject(up, displayId) || inject(up, displayId)) { "Tap release unconfirmed" }
+        true
     } finally {
         down.recycle()
         up.recycle()
@@ -199,5 +230,85 @@ internal fun ShellService.sendStroke(displayId: Int, xs: IntArray, ys: IntArray,
     }
     if (!send(0, MotionEvent.ACTION_DOWN)) return false
     for (i in 1 until n) send(i, MotionEvent.ACTION_MOVE)
-    return send(n - 1, MotionEvent.ACTION_UP) || send(n - 1, MotionEvent.ACTION_UP)
+    check(send(n - 1, MotionEvent.ACTION_UP) || send(n - 1, MotionEvent.ACTION_UP)) { "Stroke release unconfirmed" }
+    return true
+}
+
+private const val TOUCH_MAX_POINTERS = 10
+private val ALLOWED_TOUCH_ACTIONS = setOf(
+    MotionEvent.ACTION_DOWN,
+    MotionEvent.ACTION_UP,
+    MotionEvent.ACTION_MOVE,
+    MotionEvent.ACTION_CANCEL,
+    MotionEvent.ACTION_POINTER_DOWN,
+    MotionEvent.ACTION_POINTER_UP,
+)
+
+internal fun ShellService.sendTouchEvent(
+    displayId: Int,
+    action: Int,
+    downTime: Long,
+    eventTime: Long,
+    pointerIds: IntArray?,
+    xs: FloatArray?,
+    ys: FloatArray?,
+): Boolean {
+    if (!ownDisplay(displayId)) return false
+    val ids = pointerIds ?: return false
+    val px = xs ?: return false
+    val py = ys ?: return false
+    val n = ids.size
+    if (n !in 1..TOUCH_MAX_POINTERS || px.size != n || py.size != n) return false
+    if (ids.any { it !in 0..31 } || ids.toSet().size != n || px.any { !it.isFinite() } || py.any { !it.isFinite() }) return false
+    val masked = action and MotionEvent.ACTION_MASK
+    if (masked !in ALLOWED_TOUCH_ACTIONS ||
+        action and (MotionEvent.ACTION_MASK or MotionEvent.ACTION_POINTER_INDEX_MASK).inv() != 0) return false
+    val actionIndex = (action and MotionEvent.ACTION_POINTER_INDEX_MASK) ushr MotionEvent.ACTION_POINTER_INDEX_SHIFT
+    val validPointers = when (masked) {
+        MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP -> n == 1 && actionIndex == 0
+        MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> n >= 2 && actionIndex < n
+        else -> actionIndex == 0
+    }
+    if (!validPointers) return false
+    val now = SystemClock.uptimeMillis()
+    val safeEventTime = if (eventTime > 0L) eventTime.coerceAtMost(now) else now
+    val safeDownTime = if (downTime > 0L) downTime.coerceAtMost(safeEventTime) else safeEventTime
+    val props = Array(n) { i ->
+        MotionEvent.PointerProperties().apply {
+            id = ids[i]
+            toolType = MotionEvent.TOOL_TYPE_FINGER
+        }
+    }
+    val coords = Array(n) { i ->
+        val released = masked == MotionEvent.ACTION_UP || masked == MotionEvent.ACTION_CANCEL ||
+            (masked == MotionEvent.ACTION_POINTER_UP && i == actionIndex)
+        MotionEvent.PointerCoords().apply {
+            x = px[i]
+            y = py[i]
+            pressure = if (released) 0f else 1f
+            size = 1f
+        }
+    }
+    val ev = MotionEvent.obtain(
+        safeDownTime,
+        safeEventTime,
+        action,
+        n,
+        props,
+        coords,
+        0,
+        0,
+        1f,
+        1f,
+        0,
+        0,
+        InputDevice.SOURCE_TOUCHSCREEN,
+        0,
+    ) ?: return false
+    return try {
+        // 抬手和取消在交还前处理完，移动事件继续异步投递。
+        inject(ev, displayId, waitForFinish = masked == MotionEvent.ACTION_UP || masked == MotionEvent.ACTION_CANCEL)
+    } finally {
+        ev.recycle()
+    }
 }

@@ -60,6 +60,7 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.chat.ui.ChatCopy
 import com.wangzan101.mika.chat.ui.Spinner
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.voice.ui.VoiceCopy
 import com.wangzan101.mika.voice.ui.VoiceWave
 import com.wangzan101.mika.ui.theme.MikaIcons
@@ -102,7 +103,7 @@ object CapsuleVoice {
 
     /** The line on the capsule after sending: steered, answered, or sent, followed by the first characters of what was said. */
     fun sent(kind: CardInputKind, text: String): String {
-        val head = text.trim().let { if (it.length > SENT_CHARS) it.take(SENT_CHARS) + "…" else it }
+        val head = text.trim().let { if (it.length > SENT_CHARS) it.takeWhole(SENT_CHARS) + "…" else it }
         return when (kind) {
             CardInputKind.Steer -> tr(R.string.capsule_voice_steered, head)
             CardInputKind.Answer -> tr(R.string.capsule_voice_answered, head)

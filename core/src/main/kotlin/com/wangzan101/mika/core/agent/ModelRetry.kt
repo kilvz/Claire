@@ -9,7 +9,8 @@ import kotlinx.coroutines.delay
  *Don't write each one。
  *
  *- The current limit (429) is recorded in the process-level cooling ([RateLimitGovernor]), and other tasks, front desks, and subagents wait together; [beforeSend] waits until the next time it is sent, and does not sleep at the same time.。
- *Only one chance will be given when there are members or backups that can be exchanged later ([hasNext]). If the Retry-After exceeds [RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS], it will be exchanged directly.。
+ *   后面还有成员或备援可换([hasNext])时只给一次机会,Retry-After 超过 [RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS] 就直接交出去换;
+ *   下一次调用开头这个模型还要冷却这么久、后面有不用等这么久的,也先换([skipCooling])。
  *- For other temporary failures (5xx, network, stream interruption, bad frames in the stream, proxy failure), press [RetryPolicy.delayFor] to retreat, followed by [pause], etc.。
  *- All controlled by [RetryPolicy.taskWaitBudgetMs]: the caller passes in how long it has waited for this round。
  */
@@ -47,6 +48,14 @@ internal class ModelRetry(
         private const val RATE_LIMIT_FAILOVER_RETRIES = 1
         /**When there are group members or backups that can be replaced later, the Retry-After section will be switched directly.*/
         private const val RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS = 5_000L
+
+        /**
+         * [model] 的冷却还要等超过 [RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS],而它后面的 [later] 里有冷却不超过这段的:先不等它,问后面的。
+         * 后面的冷却都更久时不跳过,免得改去等更久的那个。
+         */
+        fun skipCooling(model: String, later: List<String>): Boolean =
+            RateLimitGovernor.remainingMs(model) > RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS &&
+                later.any { RateLimitGovernor.remainingMs(it) <= RATE_LIMIT_FAILOVER_WAIT_BUDGET_MS }
 
         /**Before sending a request: If this model hits 429, wait for the global cooling window to pass (return immediately if not cooled down).*/
         suspend fun beforeSend(model: String) = RateLimitGovernor.awaitClear(model)

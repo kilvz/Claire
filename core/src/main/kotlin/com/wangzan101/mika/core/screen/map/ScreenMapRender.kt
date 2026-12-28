@@ -1,5 +1,7 @@
 package com.wangzan101.mika.core.screen.map
 
+import com.wangzan101.mika.core.model.takeWhole
+
 /**
  * Render the screen map as compact map text for the model (design D8). Screens have no semantic name (D3), so their name is
  * the skeleton anchors describing themselves; when the map is too long only the screen list is truncated, never squeezing out
@@ -48,9 +50,9 @@ object ScreenMapRender {
             }
         }
         val out = lines.joinToString("\n")
-        return if (out.length <= maxChars) out else out.take(maxChars)
+        return if (out.length <= maxChars) out else out.takeWhole(maxChars)
     }
 
     private fun label(node: ScreenNode): String =
-        node.anchors.keys.sorted().joinToString("、").ifEmpty { node.id.take(8) }
+        node.anchors.keys.sorted().joinToString("、").ifEmpty { node.id.takeWhole(8) }
 }

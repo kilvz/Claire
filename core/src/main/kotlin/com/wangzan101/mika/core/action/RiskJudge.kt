@@ -18,7 +18,7 @@ fun interface RiskJudge {
     fun assess(verb: Verb?, hit: Irreversible?, screen: () -> ScreenSnapshot?): Risk
 }
 
-/** Grades by the existing irreversible detection and screen-read signals; whether it costs money is determined by the action type and the amount on screen, not by the app. */
+/** 按现有的不可逆判定和读屏信号分级;花不花钱按动作类别和屏上的应付金额认,不按 App。 */
 object ClassifiedRisk : RiskJudge {
     /** Actions that change things in the UI; the other write operations (back, swipe, open app, open URL) only move between screens. */
     private val CHANGE_VERBS = setOf(Verb.Tap, Verb.TypeText, Verb.ClearText, Verb.PressKey, Verb.Upload, Verb.Interact)
@@ -34,11 +34,13 @@ object ClassifiedRisk : RiskJudge {
             IrrevAction.other -> ActionRisk.Unknown
         }
         if (hit == null) return Risk(level)
-        // An amount is page content and does not mean this step costs money. Explicit payment/order always blocks; other actions need payable context such as a total or a payment panel.
+        // 只有真把钱付出去的才算付款:付款类(支付、转账、充值、红包)和下单类(下单、提交订单、结账)始终算;
+        // 看不清的确认要这一屏上有应付金额(合计、付款面板)才算;发送、提交(含免费的预约报名、取消订单、退款)、
+        // 删除(含从购物车删一件)从不花钱,不算。
         val payment = when (hit.action) {
             IrrevAction.pay, IrrevAction.order -> true
-            IrrevAction.send, IrrevAction.submit -> false
-            else -> screen()?.let(IrreversibleDetector::hasPayableAmount) == true
+            IrrevAction.send, IrrevAction.submit, IrrevAction.delete -> false
+            IrrevAction.other -> screen()?.let(IrreversibleDetector::hasPayableAmount) == true
         }
         return Risk(level, payment)
     }

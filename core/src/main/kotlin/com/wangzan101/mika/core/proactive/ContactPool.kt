@@ -124,7 +124,7 @@ enum class ContactDrop {
  * The contact pool: pure logic, not thread-safe (used on the single serial coroutine of ProactiveRuntime).
  * Who counts as one contact is decided by [ContactIdentity], and the model only casts votes for type and relationship; a relationship is always a guess unless the user set it.
  * The type (person or group) is derived from how the notification is written when that is unambiguous ([LearnEvent.group], see [NoticeShapes]); the model's vote is used only when it is not.
- * There is no periodic maintenance: it is tidied once ([maintain]) when summarization results are applied or a page is opened.
+ * 不定时整理:用上归纳结果时整理一遍([maintain])。
  */
 class ContactPool(data: ContactPoolData = ContactPoolData()) {
     private val contacts = LinkedHashMap<String, ObservedContact>().apply { data.contacts.forEach { put(it.id, it) } }
@@ -134,15 +134,11 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
 
     fun all(): List<ObservedContact> = contacts.values.toList()
 
-    operator fun get(id: String): ObservedContact? = contacts[id]
-
-    val blockedCount: Int get() = blocked.size
-
     data class Applied(val accepted: Int, val dropped: Map<ContactDrop, Int>, val changed: Boolean)
 
     /**
      * Applies a batch of contact classifications to the pool. [events] is the batch in its current form (titles still present); identities are computed per [strategy].
-     * When one classification's referenced notifications land on several identities, each identity gets one vote. While "sensitive inference" is off ([allowSensitive] is false), "partner" counts as unknown.
+     * 一条归类引用的通知落在几个身份上,每个身份都记一票。「伴侣」属于敏感类,不推断:当不确定。
      * [topicsByEvent] maps each notification in this batch to the topics it was classified into: for a notification belonging to a contact, its topics are linked to that contact (mechanically, not supplied by the model).
      *
      * One reply records at most one day per contact and casts at most one vote per type and relationship: several classifications landing on the same identity are merged and recorded on the day
@@ -154,7 +150,6 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         topicsByEvent: Map<Int, Set<String>>,
         nowMs: Long,
         zone: ZoneId,
-        allowSensitive: Boolean = false,
         strategy: ContactIdStrategy = LearnTuning.CONTACT_ID,
     ): Applied {
         // when the title is the speaker rather than the conversation name (group chats without a conversation name), the conversation cannot be identified: not recorded
@@ -189,7 +184,7 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         var accepted = 0
         for (s in signals) {
             val cited = s.events.distinct().filter { it in events.indices }
-            val relation = if (!allowSensitive && s.relation == ContactRelation.Partner) ContactRelation.Unknown else s.relation
+            val relation = if (s.relation == ContactRelation.Partner) ContactRelation.Unknown else s.relation
             var used = false
             for ((id, idx) in cited.groupBy { ids[it]?.id }) {
                 if (id == null) { drop(ContactDrop.NoIdentity); continue }
@@ -270,14 +265,6 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         return changed
     }
 
-    /** The user sets a relationship; null hands it back to guessing from votes. */
-    fun setRelation(id: String, relation: ContactRelation?): Boolean {
-        val c = contacts[id] ?: return false
-        if (c.userRelation == relation) return false
-        contacts[id] = c.copy(userRelation = relation)
-        return true
-    }
-
     /**
      * The user deletes one: the same conversation is no longer recorded afterwards either (only the id is kept). When the deleted entry was stored under the previous algorithm (making up for a deletion that was not saved before),
      * the id it would have under the current algorithm is recorded as well — the identically named entries are about to merge into one ([adoptIdentities]), and it must not come back by way of the algorithm change.
@@ -326,13 +313,6 @@ class ContactPool(data: ContactPoolData = ContactPoolData()) {
         }
         contacts.clear()
         contacts.putAll(out)
-        return true
-    }
-
-    /** Allows deleted contacts again (all of them at once). */
-    fun allowAgain(): Boolean {
-        if (blocked.isEmpty()) return false
-        blocked.clear()
         return true
     }
 

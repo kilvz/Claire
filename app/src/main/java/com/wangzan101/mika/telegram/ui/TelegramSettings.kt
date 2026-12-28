@@ -33,14 +33,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.channel.ui.ChannelDetails
+import com.wangzan101.mika.channel.ui.ChannelGroupMentionSection
 import com.wangzan101.mika.core.cap.telegram.TelegramApi
 import com.wangzan101.mika.core.cap.telegram.TelegramBotInfo
-import com.wangzan101.mika.telegram.TelegramConnectionState
+import com.wangzan101.mika.channel.ChannelConnectionState
 import com.wangzan101.mika.telegram.TelegramRuntime
 import com.wangzan101.mika.ui.QrCodeImage
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.ButtonSize
-import com.wangzan101.mika.ui.components.CapabilityTag
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
@@ -51,7 +52,6 @@ import com.wangzan101.mika.ui.components.MikaButton
 import com.wangzan101.mika.ui.components.MikaCard
 import com.wangzan101.mika.ui.components.MikaDialog
 import com.wangzan101.mika.ui.components.MikaSwitch
-import com.wangzan101.mika.ui.components.PageIntro
 import com.wangzan101.mika.ui.components.PageScaffold
 import com.wangzan101.mika.ui.components.PillTone
 import com.wangzan101.mika.ui.components.RowActions
@@ -69,13 +69,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun TelegramEntryStatus(state: TelegramConnectionState, bound: Boolean) {
+internal fun TelegramEntryStatus(state: ChannelConnectionState, bound: Boolean) {
     val (text, tone) = when (state) {
-        TelegramConnectionState.Connected -> R.string.telegram_status_connected to PillTone.Ok
-        TelegramConnectionState.Connecting -> R.string.telegram_status_connecting to PillTone.Accent
-        TelegramConnectionState.Off -> R.string.telegram_status_paused to PillTone.Neutral
-        is TelegramConnectionState.Failed -> R.string.telegram_status_failed to PillTone.Warn
-        TelegramConnectionState.NeedsBinding -> if (bound) {
+        ChannelConnectionState.Connected -> R.string.telegram_status_connected to PillTone.Ok
+        ChannelConnectionState.Connecting -> R.string.telegram_status_connecting to PillTone.Accent
+        ChannelConnectionState.Off -> R.string.telegram_status_paused to PillTone.Neutral
+        is ChannelConnectionState.Failed -> R.string.telegram_status_failed to PillTone.Warn
+        ChannelConnectionState.NeedsBinding -> if (bound) {
             R.string.telegram_status_rebind to PillTone.Warn
         } else {
             R.string.telegram_status_disconnected to PillTone.Neutral
@@ -97,7 +97,6 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val state by runtime.state.collectAsState()
-    val allowUnlock by runtime.allowUnlock.collectAsState()
     val scope = rememberCoroutineScope()
     val c = MikaTheme.colors
 
@@ -182,23 +181,6 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
         }
     }
 
-    fun changeUnlockAllowed(allowed: Boolean) {
-        if (actionBusy || verifying || pairing != null) return
-        actionBusy = true
-        actionFeedback = null
-        scope.launch {
-            try {
-                withContext(Dispatchers.IO) { runtime.setUnlockAllowed(allowed) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                actionFeedback = actionFailedText to false
-            } finally {
-                actionBusy = false
-            }
-        }
-    }
-
     fun openUrl(url: String) {
         runCatching {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -208,36 +190,35 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
     val bound = account != null
 
     PageScaffold(stringResource(R.string.telegram_title), onBack, Modifier.imePadding()) {
-        PageIntro(stringResource(R.string.telegram_intro))
 
         val (statusTitle, statusSub, statusIcon, statusTone) = when (val s = state) {
-            TelegramConnectionState.Connected -> Quad(
+            ChannelConnectionState.Connected -> Quad(
                 stringResource(R.string.telegram_state_connected),
                 account?.let { "@${it.botUsername}" }.orEmpty(),
                 MikaIcons.Check,
                 TileTone.Ok,
             )
-            TelegramConnectionState.Connecting -> Quad(
+            ChannelConnectionState.Connecting -> Quad(
                 stringResource(R.string.telegram_state_connecting),
                 stringResource(R.string.telegram_state_connecting_sub),
                 MikaIcons.Refresh,
                 TileTone.Accent,
             )
-            TelegramConnectionState.Off -> Quad(
+            ChannelConnectionState.Off -> Quad(
                 stringResource(R.string.telegram_state_paused),
                 stringResource(R.string.telegram_state_paused_sub),
                 MikaIcons.Chats,
                 TileTone.Neutral,
             )
-            is TelegramConnectionState.Failed -> Quad(
+            is ChannelConnectionState.Failed -> Quad(
                 stringResource(R.string.telegram_state_failed),
                 s.message,
                 MikaIcons.Exclaim,
                 TileTone.Warn,
             )
-            TelegramConnectionState.NeedsBinding -> Quad(
+            ChannelConnectionState.NeedsBinding -> Quad(
                 stringResource(R.string.telegram_state_unbound),
-                stringResource(R.string.telegram_state_unbound_sub),
+                "",
                 MikaIcons.Chats,
                 TileTone.Neutral,
             )
@@ -299,7 +280,7 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
             }
         } else if (!bound) {
             GroupLabel(stringResource(R.string.telegram_setup_guide_label))
-            GroupCard(note = stringResource(R.string.telegram_setup_guide_note)) {
+            GroupCard {
                 val openBotFather = {
                     clipboard.setText(AnnotatedString("/newbot"))
                     openUrl("https://t.me/BotFather")
@@ -327,7 +308,7 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
             }
 
             GroupLabel(stringResource(R.string.telegram_token_label))
-            GroupCard(note = stringResource(R.string.telegram_token_privacy_note)) {
+            GroupCard {
                 InputRow(
                     label = stringResource(R.string.telegram_bot_token),
                     value = tokenInput,
@@ -363,15 +344,8 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
         } else {
             val boundAccount = account!!
             GroupLabel(stringResource(R.string.telegram_connection))
-            GroupCard(
-                note = stringResource(
-                    R.string.telegram_allow_unlock_foot,
-                    stringResource(R.string.mcp_title),
-                    stringResource(R.string.mcp_advanced),
-                    stringResource(R.string.device_access_title),
-                ),
-            ) {
-                val receiving = state !is TelegramConnectionState.Off && state !is TelegramConnectionState.NeedsBinding
+            GroupCard {
+                val receiving = state !is ChannelConnectionState.Off && state !is ChannelConnectionState.NeedsBinding
                 ListRow(
                     MikaIcons.Message,
                     stringResource(R.string.telegram_receive),
@@ -394,18 +368,6 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
                     }),
                 ) {
                     MikaSwitch(receiving, null, Modifier.testTag("telegram-enabled"), enabled = !actionBusy)
-                }
-                ListRow(
-                    MikaIcons.Key,
-                    stringResource(R.string.telegram_allow_unlock),
-                    note = stringResource(R.string.telegram_allow_unlock_sub),
-                ) {
-                    MikaSwitch(
-                        allowUnlock,
-                        ::changeUnlockAllowed,
-                        Modifier.testTag("telegram-allow-unlock"),
-                        enabled = !actionBusy,
-                    )
                 }
                 ListRow(MikaIcons.Spark, stringResource(R.string.telegram_bot_label)) {
                     RowValue("@${boundAccount.botUsername}")
@@ -458,27 +420,39 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
             ) {
                 Text(stringResource(R.string.telegram_unbind), color = c.bad)
             }
+
+            val groupPolicy by runtime.groupPolicy.collectAsState()
+            ChannelGroupMentionSection(
+                policy = groupPolicy,
+                onPolicyChange = { next ->
+                    scope.launch { withContext(Dispatchers.IO) { runtime.setGroupPolicy(next) } }
+                },
+                setupSteps = listOf(
+                    stringResource(R.string.telegram_group_step1_title) to stringResource(R.string.telegram_group_step1_sub),
+                    stringResource(R.string.telegram_group_step2_title) to stringResource(R.string.telegram_group_step2_sub),
+                    stringResource(R.string.telegram_group_step3_title) to stringResource(R.string.telegram_group_step3_sub),
+                ),
+                enabled = !actionBusy,
+            )
         }
 
         actionFeedback?.let { (msg, ok) ->
             FooterNote(msg, color = if (ok) c.ok else c.bad)
         }
 
-        GroupLabel(stringResource(R.string.telegram_capabilities))
-        GroupCard(note = stringResource(R.string.telegram_footer)) {
-            ListRow(null, stringResource(R.string.telegram_cap_text), first = true) {
-                CapabilityTag(stringResource(R.string.telegram_supported))
-            }
-            ListRow(null, stringResource(R.string.telegram_cap_images)) {
-                CapabilityTag(stringResource(R.string.telegram_supported))
-            }
-            ListRow(null, stringResource(R.string.telegram_cap_long_replies)) {
-                CapabilityTag(stringResource(R.string.telegram_supported))
-            }
-            ListRow(null, stringResource(R.string.telegram_cap_phone)) {
-                CapabilityTag(stringResource(R.string.telegram_supported))
-            }
-        }
+        val supported = stringResource(R.string.telegram_supported)
+        ChannelDetails(
+            listOf(
+                stringResource(R.string.telegram_setup_guide_note),
+                stringResource(R.string.telegram_token_privacy_note),
+                stringResource(R.string.telegram_footer),
+                stringResource(R.string.telegram_group_admin_alt),
+            ),
+            stringResource(R.string.telegram_capabilities),
+            listOf(
+                R.string.telegram_cap_text, R.string.telegram_cap_images, R.string.telegram_cap_long_replies, R.string.telegram_cap_phone,
+            ).map { stringResource(it) to supported },
+        )
     }
 
     if (confirmUnbind) {

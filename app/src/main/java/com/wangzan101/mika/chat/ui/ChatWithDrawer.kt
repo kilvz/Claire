@@ -93,17 +93,20 @@ fun ChatWithDrawer(
     conversationTitle: (String) -> String? = { null },
     /** Index used for drawer search; when absent, no search box is shown in the drawer. */
     search: ConversationSearch? = null,
-    onPersonal: () -> Unit = {},
+    /** 侧栏功能列表里各功能点了做什么。 */
     onPlans: () -> Unit = {},
-    onMemory: () -> Unit = {},
+    onMiniApps: () -> Unit = {},
+    onFiles: () -> Unit = {},
+    onSavedTasks: () -> Unit = {},
     onBrowser: () -> Unit = {},
     onTeach: () -> Unit = {},
     onCalls: () -> Unit = {},
-    onScreens: () -> Unit = {},
+    onConnectAi: () -> Unit = {},
+    onChannels: () -> Unit = {},
     onSettings: () -> Unit,
     onAbout: () -> Unit = {},
-    /** A new version is available: "About Claire" in the drawer carries a small red dot. */
-    updateAvailable: Boolean = false,
+    /** 有新版:侧栏顶部设置左边出「更新」按钮。 */
+    onUpdate: (() -> Unit)? = null,
     /** A page entered from the drawer has just been exited: open the drawer immediately, back to how it was before entering. */
     reopen: Boolean = false,
     onReopened: () -> Unit = {},
@@ -141,6 +144,7 @@ fun ChatWithDrawer(
         }
     }
     val others by vm.otherRunning.collectAsState()
+    val runningByShown by vm.runningByShown.collectAsState()
     fun close(then: () -> Unit = {}) {
         scope.launch {
             if (reduceMotion) drawer.snapTo(DrawerValue.Closed) else drawer.close()
@@ -175,6 +179,13 @@ fun ChatWithDrawer(
     /** Multi-select mode: once entered, every row can be checked and the bottom becomes a batch-delete action bar; it is exited when the drawer closes. */
     var selecting by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // 多选期间保留长按时看到的命中，避免后台正文搜索重排或替换所选行。
+    var selectionSearch by remember { mutableStateOf<SearchOutcome?>(null) }
+    fun exitSelection() {
+        selecting = false
+        selected = emptySet()
+        selectionSearch = null
+    }
     /** Archive view: the list switches to the put-away conversations; it is exited when the drawer closes. */
     var archivedView by remember { mutableStateOf(false) }
     /** A batch delete awaiting the user's confirmation (conversation ids). */
@@ -213,8 +224,7 @@ fun ChatWithDrawer(
             query = ""
             searchOutcome = null
             searchFilter = SearchArchiveFilter.All
-            selecting = false
-            selected = emptySet()
+            exitSelection()
             archivedView = false
             archiveBatch = null
             archiveUndo = null
@@ -229,10 +239,7 @@ fun ChatWithDrawer(
     val nestedDrawerView = selecting || archivedView || query.isNotEmpty()
     BackHandler(enabled = open && nestedDrawerView) {
         when {
-            selecting -> {
-                selecting = false
-                selected = emptySet()
-            }
+            selecting -> exitSelection()
             archivedView -> archivedView = false
             query.isNotEmpty() -> query = ""
             else -> close()
@@ -257,7 +264,7 @@ fun ChatWithDrawer(
     LaunchedEffect(conversationChanges) { conversationChanges.collect { revision++ } }
     val deleted by vm.deleted.collectAsState()
     /** The long-pressed item and its position in the window; the menu is open (cleared only after the collapse animation finishes). */
-    var acting by remember { mutableStateOf<Pair<DrawerConversation, Rect>?>(null) }
+    var acting by remember { mutableStateOf<DrawerConversationAction?>(null) }
     var actingProject by remember { mutableStateOf<Pair<Project, Rect>?>(null) }
     var creatingProject by remember { mutableStateOf(false) }
     var renamingProject by remember { mutableStateOf<Project?>(null) }
@@ -300,8 +307,7 @@ fun ChatWithDrawer(
             confirmingProject = null
             renaming = null
             confirming = null
-            selecting = false
-            selected = emptySet()
+            exitSelection()
             archivedView = false
             confirmingMany = null
             archiveBatch = null
@@ -348,16 +354,16 @@ fun ChatWithDrawer(
                     value = if (open && id != null) withContext(Dispatchers.IO) { readTitle(id) } else null
                 }
                 val last = ui.exchanges.lastOrNull()
-                val running = vm.busy()
+                val busy = vm.busy()
+                // 前台派出去的事算在这条聊天名下:聊天本身闲着、派出去的事还在办,它也在「进行中」
+                val deskLine = deskWorkLine(ui.conversationId, runningByShown, vm::runningGoal)
+                val running = busy || deskLine != null
                 val current = CurrentConversation(
                     ui.conversationId, running,
                     stored ?: ChatCopy.title(ui.exchanges),
-                    if (running) ChatCopy.subtitle(last, last?.let(vm::livePlace))?.first.orEmpty() else "",
+                    if (busy) ChatCopy.subtitle(last, last?.let(vm::livePlace))?.first.orEmpty() else deskLine.orEmpty(),
                 )
-                // Search candidates: titles converted to what the drawer displays (attachment lines and page notes stripped),
-                // matching what the row shows; then filtered by archive state.
-                // Whether there is anything searchable looks at everything, not the current filter — when the filter yields nothing the search box and filter row must stay, otherwise there is no way back
-                val searchable = remember(all, deleted) { all.any { it.id !in deleted } }
+                // 搜索候选:标题换成侧栏里显示的样子(去掉附件行、网页说明),和行上看到的一致;再按归档状态筛。
                 val candidates = remember(all, deleted, searchFilter) { drawerSearchCandidates(all, deleted, searchFilter) }
                 val engine = search
                 LaunchedEffect(open, query, revision, candidates, engine) {
@@ -383,7 +389,9 @@ fun ChatWithDrawer(
                     (others + listOfNotNull(ui.conversationId?.takeIf { running })).toSet()
                 }
                 val projectNames = remember(projects) { projects.associate { it.id to it.name } }
-                val searchView = searchOutcome?.takeIf { it.query == query.trim() }?.let { outcome ->
+                val visibleSearch = (selectionSearch ?: searchOutcome)
+                    ?.takeIf { !archivedView && query.isNotBlank() && it.query == query.trim() }
+                val searchView = visibleSearch?.let { outcome ->
                     DrawerSearch(
                         outcome.hits.mapNotNull { hit ->
                             val s = byId[hit.id] ?: return@mapNotNull null
@@ -394,13 +402,16 @@ fun ChatWithDrawer(
                                 projectName = s.projectId?.let(projectNames::get),
                             )
                         },
-                        outcome.searching,
+                        outcome.searching && selectionSearch == null,
                         outcome.truncated,
                     )
                 }
                 // Deleted conversations are not listed right away; there is no waiting for the background delete to finish
-                val sections = remember(all, current, others, deleted, projects) {
-                    drawerSections(all.filter { it.id !in deleted }, current, others.filter { it !in deleted }, vm::runningGoal, System.currentTimeMillis(), projects = projects)
+                val pendingReplyTitles by vm.pendingReplyTitles.collectAsState()
+                val sections = remember(all, current, others, runningByShown, deleted, projects, pendingReplyTitles) {
+                    drawerSections(all.filter { it.id !in deleted }, current, others.filter { it !in deleted }, vm::runningGoal, System.currentTimeMillis(), projects = projects,
+                        pendingReplyTitles = pendingReplyTitles.filterKeys { it !in deleted },
+                        otherSubtitle = { id -> deskWorkLine(id, runningByShown, vm::runningGoal) })
                 }
                 // Rows in the archive view: newest archive time first, most recently put away at the top; the subtitle states the owning project and how long ago it was archived
                 val archivedRows = remember(all, current, deleted, runningIds, projectNames) {
@@ -416,15 +427,14 @@ fun ChatWithDrawer(
                             )
                         }
                 }
-                // Only the conversations listed in the drawer right now can be checked; when the list changes or something is deleted elsewhere, selections that no longer exist are dropped immediately. In the archive view this becomes the archived conversations
-                val selectableIds = remember(sections, archivedRows, archivedView) {
-                    drawerSelectableIds(sections, archivedRows, archivedView)
+                // 别处删掉的对话会从列表和勾选里一起去掉。
+                val selectableIds = remember(sections, archivedRows, archivedView, searchView) {
+                    drawerSelectableIds(sections, archivedRows, archivedView, searchView)
                 }
                 LaunchedEffect(selectableIds) { selected = selected intersect selectableIds }
                 // Switching between the normal drawer and the archive view does not carry the selection over
                 LaunchedEffect(archivedView) {
-                    selecting = false
-                    selected = emptySet()
+                    exitSelection()
                 }
                 ChatDrawer(
                     check, sections,
@@ -436,25 +446,30 @@ fun ChatWithDrawer(
                     // Share the background with the outer layer so the shadow outside the chat card's top and bottom corners shows completely.
                     containerColor = Color.Transparent,
                     permanent = permanent,
+                    open = open,
                     onShowScreen = if (screenAvailable) ({ preferConversations = false; vm.expandPip() }) else null,
-                    onPersonal = { leave(onPersonal) },
                     onPlans = { leave(onPlans) },
-                    onMemory = { leave(onMemory) },
+                    onMiniApps = { leave(onMiniApps) },
+                    onFiles = { leave(onFiles) },
+                    onSavedTasks = { leave(onSavedTasks) },
                     onBrowser = { leave(onBrowser) },
                     onTeach = { leave(onTeach) },
                     onCalls = { leave(onCalls) },
+                    onConnectAi = { leave(onConnectAi) },
+                    onChannels = { leave(onChannels) },
                     query = query,
                     onQueryChange = { query = it },
                     search = searchView,
-                    canSearch = searchable,
+                    canSearch = search != null,
                     searchFilter = searchFilter,
                     onSearchFilterChange = { searchFilter = it },
                     onNew = { close { vm.newConversation(); onRegularChat() } },
                     onSettings = { leave(onSettings) },
-                    onScreens = { leave(onScreens) },
                     onAbout = { leave(onAbout) },
-                    aboutDot = updateAvailable,
-                    onActions = { item, bounds -> if (item.id != null) acting = item to bounds },
+                    onUpdate = onUpdate,
+                    onActions = { item, bounds ->
+                        if (item.id != null) acting = DrawerConversationAction(item, bounds, visibleSearch)
+                    },
                     onOpen = { item ->
                         close {
                             onRegularChat()
@@ -470,10 +485,7 @@ fun ChatWithDrawer(
                     },
                     selecting = selecting,
                     selected = selected,
-                    onExitSelect = {
-                        selecting = false
-                        selected = emptySet()
-                    },
+                    onExitSelect = ::exitSelection,
                     onToggleSelect = { item ->
                         item.id?.let { id -> selected = if (id in selected) selected - id else selected + id }
                     },
@@ -487,16 +499,14 @@ fun ChatWithDrawer(
                     onUnarchiveSelected = {
                         val ids = selectableIds.filter { it in selected }
                         if (ids.isNotEmpty()) {
-                            selecting = false
-                            selected = emptySet()
+                            exitSelection()
                             vm.unarchiveConversations(ids)
                         }
                     },
                     onArchiveSelected = {
                         val ids = selectableIds.filter { it in selected }
                         if (ids.isNotEmpty()) {
-                            selecting = false
-                            selected = emptySet()
+                            exitSelection()
                             val archived = vm.archiveConversations(ids)
                             archiveBatch = ArchiveBatch(archived, ids.size - archived)
                         }
@@ -514,10 +524,9 @@ fun ChatWithDrawer(
                     onOpenArchive = { archivedView = true },
                     onExitArchive = {
                         archivedView = false
-                        selecting = false
-                        selected = emptySet()
+                        exitSelection()
                     },
-                    showProjectsSection = true,
+                    showProjectsSection = projects.isNotEmpty(),
                     collapsedProjects = collapsedProjects,
                     onToggleProject = vm::toggleProjectCollapsed,
                     onNewProject = { creatingProject = true },
@@ -603,7 +612,7 @@ fun ChatWithDrawer(
                 })
             }
         }
-        acting?.let { (item, bounds) ->
+        acting?.let { (item, bounds, searchAtLongPress) ->
             val id = item.id ?: return@let
             ConversationMenu(
                 item, bounds, progress = { lift.value },
@@ -614,7 +623,18 @@ fun ChatWithDrawer(
                 onTerminal = { closeMenu { activity?.let { a -> com.wangzan101.mika.ui.terminal.TerminalLauncher.open(a, id, item.title) } } },
                 onExport = { closeMenu { exporting = item } },
                 onDelete = { closeMenu { confirming = item to vm.deleteImpact(id) } },
-                onSelect = { closeMenu { archiveUndo = null; selecting = true; selected = setOf(id) } },
+                onSelect = {
+                    closeMenu {
+                        archiveUndo = null
+                        selectionSearch = searchAtLongPress
+                        selected = setOf(id)
+                        selecting = true
+                        if (searchAtLongPress != null) {
+                            focus.clearFocus()
+                            keyboard?.hide()
+                        }
+                    }
+                },
                 onDismiss = { closeMenu() },
             )
         }
@@ -641,6 +661,8 @@ fun ChatWithDrawer(
             title = stringResource(R.string.drawer_project_new_title),
             initial = "",
             confirmTag = "confirm-create-project",
+            description = stringResource(R.string.drawer_project_new_desc),
+            placeholder = stringResource(R.string.drawer_project_name_example),
             onSave = { name ->
                 creatingProject = false
                 vm.createProject(name)?.getOrNull()?.let { p ->
@@ -706,10 +728,10 @@ fun ChatWithDrawer(
             runningTasks = impacts.count { it.runningTask },
             schedules = impacts.sumOf { it.schedules },
             keptChildren = impacts.sumOf { it.keptChildren },
+            projectFilesKept = impacts.any { it.sharedWorkspace },
             onConfirm = {
                 confirmingMany = null
-                selecting = false
-                selected = emptySet()
+                exitSelection()
                 vm.deleteConversations(ids)
             },
             onDismiss = { confirmingMany = null },
@@ -720,3 +742,9 @@ fun ChatWithDrawer(
     }
 }
 }
+
+private data class DrawerConversationAction(
+    val item: DrawerConversation,
+    val bounds: Rect,
+    val search: SearchOutcome?,
+)

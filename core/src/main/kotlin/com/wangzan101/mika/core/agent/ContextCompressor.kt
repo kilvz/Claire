@@ -2,13 +2,14 @@ package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.model.TokenEstimate
-import com.wangzan101.mika.core.agent.StepSummary
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.Message
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -36,14 +37,14 @@ data class Compressed(
  * Round trips are deleted as whole blocks, so call/result pairing always stays complete.
  * Only a copy is returned; the caller's full history is unchanged. One instance per task; state is recorded separately for each context size.
  *
- * [structured]: the summary is written as "goal / confirmed facts / progress / next step" ([StepSummary]).
+ * 摘要里每折一步写一行「动作 → 结局」,下面跟着这一步模型说的话和读到的要点(工具结果里的文字摘录),
+ * 要点合起来不超过按上下文大小定的总预算([noteBudget]),逐页收集、比价这类长任务折叠后仍看得到读过的内容。
  * [diffScreens]: action results carry a diff screen (inlineScreen).
  */
 class ContextCompressor(
     /** Looks up the action performed by a called tool name. */
     private val tools: ToolIndex,
     private val keepRecent: Int = 12,
-    private val structured: Boolean = false,
     private val diffScreens: Boolean = false,
     private val triggerOverride: Int? = null,
     /** Trigger by round count: when live tool round trips exceed [keepRecent] + [foldEvery], fold the earliest into the summary (null = not by round count, by size only, i.e. the current behavior). */
@@ -108,7 +109,7 @@ class ContextCompressor(
         // size/overflow still follow the ladder below. After compacting, the history is back to keepRecent rounds and then only grows by appending, until it has accumulated foldEvery more rounds before folding again (sawtooth, not compacting every step).
         val roundOver = foldEvery != null && toolRounds(sent) > keepRecent + foldEvery
         if (!compact && !roundOver) return Compressed(HistoryPruner.limitImages(sent, maxImages), view?.folded ?: 0)
-        val next = if (compact) compact(history, limits, fixedOverhead, aggressive) else foldToRecent(history)
+        val next = if (compact) compact(history, limits, fixedOverhead, aggressive) else foldToRecent(history, limits)
         views[contextTokens] = next
         return Compressed(HistoryPruner.limitImages(next.base, maxImages), next.folded, rewritten = true)
     }
@@ -143,14 +144,15 @@ class ContextCompressor(
         val overhead = UsageMeter.estimate(fixedOverhead, scale)
         val target = limits.target - overhead
         val window = limits.usable - overhead
+        val notes = noteBudget(limits)
         val ladder = sequence {
             if (!aggressive) {
                 val pruned = HistoryPruner.prune(history, tools, HistoryPruner.Cut(keepRecent))
                 yield(Compressed(pruned, 0))
-                yield(fold(pruned, keepRecent, false))
+                yield(fold(pruned, history, keepRecent, false, notes))
             }
             val last = HistoryPruner.prune(history, tools, HistoryPruner.LAST)
-            for (keep in listOfNotNull(keepRecent.takeUnless { aggressive }, AGGRESSIVE_KEEP, 1).distinct()) yield(fold(last, keep, aggressive))
+            for (keep in listOfNotNull(keepRecent.takeUnless { aggressive }, AGGRESSIVE_KEEP, 1).distinct()) yield(fold(last, history, keep, aggressive, notes))
         }
         var chosen = Compressed(history, 0)
         for (c in ladder) {
@@ -163,16 +165,20 @@ class ContextCompressor(
     }
 
     /** Only to control round count: the size is not over and the model has not reported an overflow, so fold the earliest excess round trips into the summary and keep the most recent [keepRecent] as-is (no target-driven whole-block shortening, and no switching to a heavier level). */
-    private fun foldToRecent(history: List<Message>): View {
+    private fun foldToRecent(history: List<Message>, limits: ContextLimits): View {
         val pruned = HistoryPruner.prune(history, tools, HistoryPruner.Cut(keepRecent))
-        val folded = fold(pruned, keepRecent, aggressive = false)
+        val folded = fold(pruned, history, keepRecent, aggressive = false, noteBudget(limits))
         return View(history.toList(), folded.messages.toList(), folded.foldedSteps, aggressive = false)
     }
 
     /** The number of round trips in a stretch of messages in which the model initiated tool calls (the folded summary has no tool calls and is not counted). */
     private fun toolRounds(ms: List<Message>) = ms.count { it.role == Role.Assistant && it.parts.any { p -> p is Part.ToolCall } }
 
-    private fun fold(pruned: List<Message>, keep: Int, aggressive: Boolean): Compressed {
+    /** 折叠摘要里「读到的要点」的总字符预算:随压缩目标走(只占它的一小部分,压缩照样压得下来),大窗口也有上限。 */
+    private fun noteBudget(limits: ContextLimits) = (limits.target / NOTE_TARGET_SHARE).coerceIn(0, NOTE_BUDGET_MAX)
+
+    /** [full]:未缩短的完整历史(与 [pruned] 逐条对应),要点从这里取;[notes]:要点的总字符预算。 */
+    private fun fold(pruned: List<Message>, full: List<Message>, keep: Int, aggressive: Boolean, notes: Int): Compressed {
         // One round trip = one assistant message plus the messages after it up to the next assistant message; what comes before that is the head (task's own words, criteria, etc.)
         val starts = pruned.indices.filter { pruned[it].role == Role.Assistant }
         if (starts.isEmpty()) return Compressed(pruned, 0)
@@ -188,23 +194,36 @@ class ContextCompressor(
             else (0 until before).lastOrNull { screenRounds[it] == ScreenKind.FULL } ?: -1
 
         val out = ArrayList<Message>(pruned.subList(0, starts.first()))
-        // Each run of consecutive folded round trips gets its own summary, placed where that run was; the round trips kept in between separate the runs.
-        // In structured mode there is only one summary, placed at the position of the first run, and the steps of each run are merged into it in order
+        // 要点预算平分给折叠的各步;步数多到每步分不到 [NOTE_STEP_MIN] 时,只给最近的那些步写要点
+        val calls = (0 until before).count { rounds[it].first().parts.actionCalls().isNotEmpty() }
+        val perStep = if (calls == 0) 0 else (notes / calls).coerceIn(NOTE_STEP_MIN, NOTE_STEP_MAX)
+        val noted = if (calls == 0) 0 else minOf(calls, notes / perStep)
+        var ordinal = 0
+        // 最近一次 phone_collect 那一轮折叠时原样保留(从未缩短的完整历史取):它读完的整张列表压缩后还在,模型不必重读;
+        // 只留最近一次;模型报超长的狠压缩照旧折
+        val lastCollect = if (aggressive || full.size != pruned.size) -1 else (0 until before).lastOrNull { k ->
+            tools.verb(rounds[k].first().parts.actionCalls().firstOrNull()?.name) == Verb.Collect
+        } ?: -1
+        // 每段连续折叠的往返各得一条摘要,放在这一段原来的位置;中间保留的往返把段隔开
         var block: MutableList<String>? = null
         var blockAt = 0
         var folded = 0
-        var steps: StepSummary? = null
-        var stepsAt = 0
         fun closeBlock() {
-            if (!structured) block?.takeIf { it.isNotEmpty() }?.let { out.add(blockAt, summary(it)) }
+            block?.takeIf { it.isNotEmpty() }?.let { out.add(blockAt, summary(it)) }
             block = null
         }
         starts.takeWhile { it < cut }.forEachIndexed { k, start ->
             val end = starts.getOrElse(k + 1) { pruned.size }
             val round = pruned.subList(start, end)
-            // A round executes at most one action, but a mistakenly written task_progress call may come before it:
-            // decide whether to keep the round by the action actually executed, otherwise the round would be folded together with the user's answer.
-            val call = round.first().parts.firstActionCall()
+            // 进度可能在动作之前,混合回复里首个动作以外的调用会被跳过。
+            val actions = round.first().parts.actionCalls()
+            val call = actions.firstOrNull()
+            val withNote = call != null && ordinal++ >= calls - noted
+            if (k == lastCollect) {
+                closeBlock()
+                out += full.subList(start, end)
+                return@forEachIndexed
+            }
             if (tools.verb(call?.name) in PINNED_VERBS || (anchor >= 0 && k >= anchor && screenRounds[k] != ScreenKind.NONE)) {
                 closeBlock()
                 out += round
@@ -213,16 +232,20 @@ class ContextCompressor(
             val lines = block ?: mutableListOf<String>().also { block = it; blockAt = out.size }
             out += round.filter { isPinnedContext(it) || it.author == Author.User }.map(ContextBuilder::withoutRuntimeState)
             if (call != null) {
-                lines += line(k + 1, call, round)
-                folded++
-                if (structured) {
-                    if (steps == null) stepsAt = blockAt
-                    steps = (steps ?: StepSummary(goal(pruned.subList(0, starts.first())))).next(lines.last(), okResults(round), said(round))
+                // 同一个编号可能出现多次。按 ReplyCalls.results 的顺序逐个消费,进度也占一个结果。
+                val results = round.flatMap { it.parts }.filterIsInstance<Part.ToolResult>()
+                    .groupBy { it.callId }.mapValues { ArrayDeque(it.value) }
+                for (action in round.first().parts.filterIsInstance<Part.ToolCall>()) {
+                    val result = results[action.id]?.removeFirstOrNull()
+                    if (!action.isAction) continue
+                    if (result?.isError == true && parse(result.content)?.get("error") == JsonPrimitive("parallel_tool_call_skipped")) continue
+                    lines += line(k + 1, action, result)
                 }
+                if (withNote) lines += note(full.subList(start, end), perStep)
+                folded++
             }
         }
         closeBlock()
-        steps?.let { out.add(stepsAt, notice(it.render(HEADER))) }
         out += pruned.subList(cut, pruned.size)
         return Compressed(out, folded)
     }
@@ -267,28 +290,56 @@ class ContextCompressor(
 
     private fun notice(text: String) = Message(Role.User, listOf(Part.Text(ContextBuilder.envelope(ContextKind.Notice, SUMMARY_SOURCE, text))), Author.Mika)
 
-    /** The user's own words in the head (the one not inside a context envelope). */
-    private fun goal(head: List<Message>): String = head.firstOrNull { it.author == Author.User }
-        ?.parts?.filterIsInstance<Part.Text>()?.firstOrNull()?.text?.replace('\n', ' ')?.trim()?.let { if (it.length <= GOAL_LIMIT) it else it.takeWhole(GOAL_LIMIT) + "…" }
-        .orEmpty()
-
-    /** The successful tool results of this round. */
-    private fun okResults(round: List<Message>): List<JsonObject> = round.flatMap { it.parts }.filterIsInstance<Part.ToolResult>()
-        .filter { !it.isError }.mapNotNull { parse(it.content) }.filter { (it["ok"] as? JsonPrimitive)?.booleanOrNull != false }
-
     /** What the model said in this round. */
     private fun said(round: List<Message>): String? =
-        round.first().parts.filterIsInstance<Part.Text>().joinToString(" ") { it.text }.trim().takeIf { it.isNotEmpty() }
+        round.first().parts.filterIsInstance<Part.Text>().joinToString(" ") { it.text }.replace('\n', ' ').trim().takeIf { it.isNotEmpty() }
+
+    /**
+     * 一步折叠后留下的要点(不超过 [budget] 个字符):模型这一步说的话,和这一步成功的工具结果里读到的文字
+     * (页面正文、屏幕上的文字、命令输出……;编号、坐标这类定位字段不算)。都没有时为空。
+     */
+    private fun note(round: List<Message>, budget: Int): List<String> {
+        val out = ArrayList<String>(2)
+        var left = budget
+        said(round)?.let { s ->
+            val t = cut(s, minOf(SAID_LIMIT, budget / 2))
+            out += "  said: $t"
+            left -= t.length
+        }
+        val read = LinkedHashSet<String>()
+        for (r in round.flatMap { it.parts }.filterIsInstance<Part.ToolResult>()) {
+            if (r.isError) continue
+            val obj = parse(r.content)
+            if (obj == null) r.content.replace('\n', ' ').trim().takeIf { it.isNotEmpty() }?.let(read::add)
+            else if ((obj["ok"] as? JsonPrimitive)?.booleanOrNull != false) collectText(obj, null, read)
+        }
+        if (read.isNotEmpty() && left > 0) out += "  read: " + cut(read.joinToString(" | "), left)
+        return out
+    }
+
+    private fun collectText(e: JsonElement, key: String?, out: MutableSet<String>) {
+        if (key in NOTE_SKIP_KEYS) return
+        when (e) {
+            is JsonPrimitive -> if (e.isString) e.content.replace('\n', ' ').trim().takeIf { t -> t.length >= 2 && t.any(Char::isLetterOrDigit) }?.let(out::add)
+            is JsonArray -> e.forEach { collectText(it, key, out) }
+            is JsonObject -> {
+                // 屏幕的元素表([ScreenElementTable]):按列名认字段
+                val columns = (e["columns"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull }
+                val rows = e["rows"] as? JsonArray
+                if (columns != null && rows != null) rows.forEach { row -> (row as? JsonArray)?.forEachIndexed { i, v -> collectText(v, columns.getOrNull(i), out) } }
+                else e.forEach { (k, v) -> collectText(v, k, out) }
+            }
+        }
+    }
+
+    private fun cut(s: String, limit: Int) = if (s.length <= limit) s else s.takeWhole(limit) + "…"
 
     /** Context kept along with the rounds when folding (reference material, skills, etc., see [ContextKind.pinned]). */
     private fun isPinnedContext(m: Message) = ContextBuilder.kindOf(m)?.pinned == true
 
 
-    private fun line(step: Int, call: Part.ToolCall, round: List<Message>): String {
+    private fun line(step: Int, call: Part.ToolCall, result: Part.ToolResult?): String {
         val target = target(parse(call.argsJson))?.let { "(${clip(it)})" }.orEmpty()
-        val result = round.firstNotNullOfOrNull { m ->
-            m.parts.firstNotNullOfOrNull { (it as? Part.ToolResult)?.takeIf { r -> r.callId == call.id } }
-        }
         // A screen read leaves a screenshot id, so it can still be recalled with view_past_screens after folding
         // A write operation's result may also carry a screen with a screenshot id; when there is no screen, the image id attached after the action is at the top level of the result
         val shot = result?.let { parse(it.content) }?.let { o -> if (tools.verb(call.name) in OBSERVATIONS) o["screenshotId"] else (o["screen"] as? JsonObject)?.get("screenshotId") ?: o["screenshotId"] }
@@ -346,7 +397,18 @@ class ContextCompressor(
         private const val FAILED = "failed"
         private const val NO_RESULT = "no result"
         private const val TARGET_LIMIT = 20
-        private const val GOAL_LIMIT = 120
+        /** 要点总预算(字符)= 压缩目标(token)除以它,最多 [NOTE_BUDGET_MAX]。 */
+        private const val NOTE_TARGET_SHARE = 10
+        private const val NOTE_BUDGET_MAX = 12_000
+        /** 每步要点的上下限(字符)。 */
+        private const val NOTE_STEP_MIN = 80
+        private const val NOTE_STEP_MAX = 600
+        private const val SAID_LIMIT = 200
+        /** 定位、编号、结局这类字段:不是读到的内容,不进要点。 */
+        private val NOTE_SKIP_KEYS = setOf(
+            "ok", "changed", "error", "reason", "recoverable", "exitCode", "snapshotId", "screenshotId", "base", "full",
+            "ref", "id", "resourceId", "bounds", "class", "className", "role", "columns", "nextOffset", "imageId",
+        )
         private val CODE = Regex("[a-z][a-z0-9_:]{0,63}")
         /** The results of hand-back, follow-up and confirmation (regardless of whether the answer is a tool result or a subsequent user message) are kept in full. */
         private val OBSERVATIONS = setOf(Verb.Observe, Verb.ListElements)

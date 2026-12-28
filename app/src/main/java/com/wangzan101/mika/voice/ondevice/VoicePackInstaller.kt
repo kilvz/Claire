@@ -13,34 +13,28 @@ import com.wangzan101.mika.download.DownloadUrls
 import com.wangzan101.mika.download.VerifiedDownload
 import com.wangzan101.mika.voice.model.VoiceCatalogStore
 import com.wangzan101.mika.voice.model.VoiceModelEnvironment
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipInputStream
-import kotlin.coroutines.coroutineContext
 
 /**
- * Downloading, manual import and deletion of voice packs, called by the voice-pack cards in settings (it has no UI of its own).
+ * 语音包的下载和删除,设置页的语音包行调它(本身没有界面)。
  *
- * - **One operation per pack at a time**: downloads and imports exclude each other; a second request does not queue, `download` returns false and `import` returns [ImportResult.Busy];
- *   [busy] lets the UI check. Deletion is not a second request: it cancels a running download first, waits for that task to end completely (or for a running import to finish), then deletes.
- * - Downloads and imports both create staging through [VoicePackStore] and call [VoicePackStore.commit] once everything passes, then write the model into the voice catalog
+ * - **同一个包同时只有一个下载**:第二个请求不排队,`download` 返回 false;[busy] 可以给界面判断。
+ *   删除不算第二个请求:它先取消正在跑的下载,等任务彻底结束,再删。
+ * - 下载经 [VoicePackStore] 建 staging、全部通过后 [VoicePackStore.commit] 一次生效,再把模型写进语音目录
  *   ([VoiceCatalogStore.installVoicePack]). The catalog is written first, so a catalog that cannot be written fails the operation before any files move and the model stays listed as "Needs download" until a retry succeeds;
  *   failures and cancellations call [VoicePackStore.abandon] and leave no staging. `commit` can also throw while deleting old versions after the new one is renamed into place; check [VoicePackStore.installed] again then: if it is installed, count it as success
  *   (leftover old versions are removed by the next launch's `cleanup`).
  * - Downloads start only when the user taps ([download] is never called automatically); they use the app proxy and do not bind to Wi-Fi. The UI calls [preflight] first.
- * - Hashing and file I/O run on [io].
+ * - 删除时的文件操作在 [io] 上。
  */
 class VoicePackInstaller(
     private val catalog: VoicePackCatalog,
@@ -63,29 +57,12 @@ class VoicePackInstaller(
         data object UnsupportedDevice : Preflight
     }
 
-    /** One import input: a file the user picked (a single model file or a full zip). [name] is the display name; [open] reads from the start each time. */
-    data class ImportInput(val name: String, val open: () -> InputStream)
-
-    sealed interface ImportResult {
-        data object Installed : ImportResult
-        /** The picked files do not contain these files from the manifest. */
-        data class Missing(val files: List<String>) : ImportResult
-        /** This file's size or SHA-256 does not match the manifest. */
-        data class Mismatch(val file: String) : ImportResult
-        /** This pack is downloading or importing. */
-        data object Busy : ImportResult
-        data class NoSpace(val needed: Long, val free: Long) : ImportResult
-        data object UnsupportedDevice : ImportResult
-        /** Cannot read (file unreadable, corrupt zip) or cannot write. */
-        data class Failed(val error: Throwable) : ImportResult
-    }
-
-    /** One lock per pack, held from the start of a download until the task ends completely, for a whole import, and while deleting. */
+    /** 每个包一把锁:下载从开始到任务彻底结束、删除时都拿着它。 */
     private val locks = ConcurrentHashMap<String, Mutex>()
 
     private fun lock(entry: VoicePackEntry) = locks.getOrPut(entry.id) { Mutex() }
 
-    /** A download or import is running for this pack. */
+    /** 这个包有下载在进行。 */
     fun busy(entry: VoicePackEntry): Boolean = lock(entry).isLocked
 
     /**
@@ -107,9 +84,6 @@ class VoicePackInstaller(
         }.map { it.first }.distinct()
     }
 
-    /** "Copy download address": the official release address of each file, one per line. */
-    fun downloadUrls(entry: VoicePackEntry): String = entry.files.joinToString("\n") { catalog.releaseUrl(entry, it) }
-
     fun preflight(entry: VoicePackEntry): Preflight {
         if (!supported(entry)) return Preflight.UnsupportedDevice
         space(entry)?.let { (needed, free) -> return Preflight.NoSpace(needed, free) }
@@ -118,7 +92,7 @@ class VoicePackInstaller(
     }
 
     /**
-     * Starts a download (after [preflight], when the user taps "Download"). If the pack is already downloading or importing, does nothing and returns false;
+     * 开始下载(用户点「下载」,[preflight] 之后)。这个包已经有下载在进行时什么都不做,返回 false;
      * also returns false when no source is usable. Watch [progress] for progress.
      *
      * On the caller's thread it only takes the pack lock and computes addresses (reading mirror settings the first time) and never touches staging: staging (which deletes previous leftovers) is created inside the download task
@@ -166,38 +140,7 @@ class VoicePackInstaller(
     fun cancel(entry: VoicePackEntry) = download.cancel(key(entry))
 
     /**
-     * Imports from files the user picked: [inputs] can be individual files or zips (entries may include one `<packId>/` directory), or a mix.
-     * Names are matched by manifest name; release asset names `<packId>--<fileName>` are also accepted; files not in the manifest are ignored.
-     * Zip entries are accepted only as "file name" or "`<packId>/`file name"; `..`, absolute paths and other subdirectories are always skipped, so only manifest file names inside staging are ever written.
-     * Each file is written at most up to its manifest size and then stops with [ImportResult.Mismatch] (zip-bomb guard). It commits only when every size and SHA-256 matches.
-     */
-    suspend fun import(entry: VoicePackEntry, inputs: List<ImportInput>): ImportResult {
-        val lock = lock(entry)
-        if (!lock.tryLock()) return ImportResult.Busy
-        try {
-            if (!supported(entry)) return ImportResult.UnsupportedDevice
-            return withContext(io) {
-                space(entry)?.let { (needed, free) -> return@withContext ImportResult.NoSpace(needed, free) }
-                try {
-                    val staging = store.stagingDir(entry)
-                    importInto(entry, staging, inputs)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // Cannot open (file gone, no permission), corrupt zip, bad entry-name encoding, or cannot write
-                    ImportResult.Failed(e)
-                } finally {
-                    // On success staging has been renamed away and this does nothing
-                    runCatching { store.abandon(entry) }
-                }
-            }
-        } finally {
-            lock.unlock()
-        }
-    }
-
-    /**
-     * Deletes this pack: cancels a running download and waits for it to stop completely, and waits for an import to finish; then releases loaded models, deletes files and removes it from the voice catalog
+     * 删掉这个包:有下载先取消并等它彻底停下;再释放加载的模型、删文件、从语音目录去掉
      * (if it was selected, voice input returns to "Auto"). If deleting files fails it is still removed from the catalog, and the error is rethrown.
      */
     suspend fun delete(entry: VoicePackEntry) {
@@ -222,49 +165,6 @@ class VoicePackInstaller(
         }
     }
 
-    private suspend fun importInto(entry: VoicePackEntry, staging: File, inputs: List<ImportInput>): ImportResult {
-        val manifest = entry.files.associateBy { it.name }
-        val written = HashSet<String>()
-        val mismatched = HashSet<String>()
-
-        /** Writes a stream as the manifest's [file]; skips it when an already matching copy exists. */
-        fun accept(file: VoicePackFile, input: InputStream) {
-            if (file.name in written) return
-            val target = File(staging, file.name)
-            if (copyVerified(input, target, file)) {
-                written += file.name
-                mismatched -= file.name
-            } else {
-                target.delete()
-                mismatched += file.name
-            }
-        }
-
-        for (input in inputs) {
-            coroutineContext.ensureActive()
-            val direct = packFileName(input.name, entry.id, allowDir = false)?.let(manifest::get)
-            if (direct != null) {
-                input.open().use { accept(direct, it) }
-                continue
-            }
-            if (!isZip(input)) continue
-            ZipInputStream(input.open().buffered()).use { zip ->
-                while (true) {
-                    coroutineContext.ensureActive()
-                    val item = zip.nextEntry ?: break
-                    if (item.isDirectory) continue
-                    val file = packFileName(item.name, entry.id, allowDir = true)?.let(manifest::get) ?: continue
-                    accept(file, zip)
-                }
-            }
-        }
-        entry.files.firstOrNull { it.name in mismatched }?.let { return ImportResult.Mismatch(it.name) }
-        val missing = entry.files.map { it.name }.filter { it !in written }
-        if (missing.isNotEmpty()) return ImportResult.Missing(missing)
-        install(entry, staging)
-        return ImportResult.Installed
-    }
-
     /**
      * Lists the model in the voice catalog first, then commits staging, then releases the pack's loaded model (so an old model does not stay in memory after a version change; the next use loads the new one).
      * Listing first means a catalog that cannot be written fails the download before any files are renamed into place, instead of leaving a finished pack that never shows up in the voice lists;
@@ -283,36 +183,6 @@ class VoicePackInstaller(
         engines.release(entry.id)
     }
 
-    /** Writes the stream into [target], stopping at the manifest size plus one byte; returns true when size and SHA-256 match. */
-    private fun copyVerified(input: InputStream, target: File, file: VoicePackFile): Boolean {
-        val sha = MessageDigest.getInstance("SHA-256")
-        var total = 0L
-        target.outputStream().use { out ->
-            val buf = ByteArray(64 * 1024)
-            while (true) {
-                val room = (file.size - total + 1).coerceAtMost(buf.size.toLong()).toInt()
-                val n = input.read(buf, 0, room)
-                if (n < 0) break
-                total += n
-                if (total > file.size) return false
-                out.write(buf, 0, n)
-                sha.update(buf, 0, n)
-            }
-        }
-        return total == file.size && sha.digest().joinToString("") { "%02x".format(it) }.equals(file.sha256, ignoreCase = true)
-    }
-
-    private fun isZip(input: ImportInput): Boolean = input.open().use { s ->
-        val head = ByteArray(4)
-        var read = 0
-        while (read < 4) {
-            val n = s.read(head, read, 4 - read)
-            if (n < 0) break
-            read += n
-        }
-        read == 4 && head.contentEquals(ZIP_MAGIC)
-    }
-
     private fun verify(file: File, manifest: VoicePackFile) = ApkIntegrity.verify(file, manifest.size, "sha256:" + manifest.sha256)
 
     private fun supported(entry: VoicePackEntry): Boolean =
@@ -326,24 +196,7 @@ class VoicePackInstaller(
     }
 
     companion object {
-        private val ZIP_MAGIC = byteArrayOf(0x50, 0x4b, 0x03, 0x04)
-
         fun key(entry: VoicePackEntry) = "voice-pack:${entry.id}"
-
-        /**
-         * Which manifest file name a user-provided name maps to: strips one `<packId>/` directory ([allowDir], only for zip entries) or a release asset's
-         * `<packId>--` prefix. Any other path (`..`, absolute, deeper directories, backslashes) returns null.
-         */
-        internal fun packFileName(name: String, id: String, allowDir: Boolean): String? {
-            val parts = name.split('/')
-            val base = when {
-                parts.size == 1 -> parts[0]
-                allowDir && parts.size == 2 && parts[0] == id -> parts[1]
-                else -> return null
-            }
-            val plain = base.removePrefix("$id--")
-            return plain.takeIf { VoicePackCatalog.isSafeName(it) }
-        }
 
         /**
          * Called at app start, after [VoicePackStore.cleanup] (on a background thread): registers packs whose files are present (any version) but which have no model in the voice catalog.

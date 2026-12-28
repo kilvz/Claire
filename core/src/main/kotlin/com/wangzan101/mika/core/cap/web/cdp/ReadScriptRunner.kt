@@ -4,6 +4,7 @@ import com.wangzan101.mika.core.cap.web.DEVTOOLS_UNAVAILABLE
 import com.wangzan101.mika.core.cap.web.EVAL_RESULT_MAX_CHARS
 import com.wangzan101.mika.core.cap.web.EvalJs
 import com.wangzan101.mika.core.cap.web.ReadScriptProtocol
+import com.wangzan101.mika.core.model.takeWhole
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
@@ -64,7 +65,7 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
                         "Page.frameRequestedNavigation" -> if (running.get() && (p["frameId"] as? JsonPrimitive)?.contentOrNull == w.frameId) {
                             stopNavigation.set(true) //Sent in the closing: The newly started coroutine will be canceled by the closing cancelChildren, and may not be sent at all.
                             outcome.complete(EvalJs.Failed(BLOCKED_NAVIGATION,
-                                "the page tried to navigate to ${(p["url"] as? JsonPrimitive)?.contentOrNull.orEmpty().take(200)} while the read script ran; it was stopped. Read scripts cannot navigate: use web_navigate or web_tap"))
+                                "the page tried to navigate to ${(p["url"] as? JsonPrimitive)?.contentOrNull.orEmpty().takeWhole(200)} while the read script ran; it was stopped. Read scripts cannot navigate: use web_navigate or web_tap"))
                         }
                     }
                 }

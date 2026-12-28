@@ -1,5 +1,6 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.os.Build
 import android.service.notification.NotificationListenerService
@@ -12,7 +13,7 @@ import com.wangzan101.mika.settings.FeatureFlags
 /**
  *Notify the data source whether to notify the monitoring connection (Design Draft §9.2 "It does not depend on whether the active ability is turned on or not; the notification usage rights are the same")。
  *
- *Important: Not in "Complete Exit", there is an open notification data source. Now enable the listening component ([ListenerComponent]，
+ * 要：有一条开着的通知类数据来源。这时启用监听组件（[ListenerComponent]，
  *When the active ability is running), please bind the system; ask [keepBound] on the active ability side, and if it is true, do not ask the system to unbind (it will be unbound when it is turned off and the screen is locked)，
  *It still doesn’t read itself (closes it, skips it when the screen is locked)。
  *No more: please unbind the system when the active capability is turned off (Android 14 and later has an interface to unbind by component name, and earlier systems will unbind the active capability the next time they are connected)；
@@ -31,14 +32,13 @@ object NoticeFeedListener {
     /**Do you want to notify the monitoring connection at this time (ask before unbinding the active ability). Read the registration once when you first ask.*/
     fun keepBound(context: Context): Boolean {
         val app = context.applicationContext
-        if (FeatureFlags.get(app).quitRequested()) return false
         return feedsOn ?: recompute(app)
     }
 
     /**
      *Recalculate and align listening: enable the component if required, and ask the system to bind it (this request will do nothing if it is already tied)；
      *Please unbind the system when it changes from being necessary to not wanting it, and the active ability is turned off again. Read the market and make adjustments in the background; don’t throw out any mistakes。
-     *Switching data sources and exiting back may be adjusted at the same time, only one at a time ([wanted]'s read first and then write cannot be interleaved)。
+     * 开关数据来源、启动时可能同时调，一次只办一个（[wanted] 的先读后写不能交错）。
      */
     @Synchronized
     fun sync(context: Context) {
@@ -56,12 +56,12 @@ object NoticeFeedListener {
                 runCatching { NotificationListenerService.requestUnbind(ListenerComponent.of(app)) }
                     .onFailure { Log.i(TAG, "unbind refused: ${it.javaClass.simpleName}") }
             }
-        }.onFailure { Log.w(TAG, "could not sync the notification listener", it) }
+        }.onFailure { MikaLog.w(TAG, "could not sync the notification listener", it) }
     }
 
     /**
-     *"Complete exit" time adjustment ([keepBound] is already false at this time): When the active ability is turned off and the monitoring is connected to the data source, please unbind the system -—
-     *It unbinds itself when the active ability is on. Don’t read the tape; don’t throw out any mistakes. When you come back [sync] reconnect as usual。
+     * 导入备份后关闭 Mika 时调（[com.wangzan101.mika.MikaRestart]）：主动能力关着、监听又为数据来源连着时请系统解绑——
+     * 主动能力开着时由它自己解绑。不读盘；什么错都不往外抛。下次启动时 [sync] 照常重新绑上。
      */
     @Synchronized
     fun release(context: Context) {
@@ -73,7 +73,7 @@ object NoticeFeedListener {
                 runCatching { NotificationListenerService.requestUnbind(ListenerComponent.of(app)) }
                     .onFailure { Log.i(TAG, "unbind refused: ${it.javaClass.simpleName}") }
             }
-        }.onFailure { Log.w(TAG, "could not release the notification listener", it) }
+        }.onFailure { MikaLog.w(TAG, "could not release the notification listener", it) }
     }
 
     private fun recompute(app: Context): Boolean =

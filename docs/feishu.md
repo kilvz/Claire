@@ -13,7 +13,7 @@ pipx install ./companions/mika-feishu
 mika-feishu setup
 ```
 
-Open "Settings › Advanced › Connect to Computer" on your phone, select "Wi-Fi/VPN" and click "Turn on network access", then "Copy Token" in "Advanced Settings". Enter the mobile phone's private network address, such as `http://100.64.1.2:8765`, and the port will be displayed on the mobile phone. USB-specific tokens, model API keys, and Tailscale Auth Keys cannot replace it. This version is directly connected through a private network and is not responsible for USB/ADB booting.
+手机打开「设置 › 让 AI 用 Mika › 其他连接方式」，打开「经 Wi-Fi 连接」；再回到 让 AI 用 Mika 页，在「接一个新的 AI」的「填地址和令牌」里复制「请求头的值」，`Bearer ` 后面那串就是令牌（每次复制是一个新令牌，接上后在「已接入的 AI」里单独移除）。地址填手机私网地址，例如 `http://100.64.1.2:8765`，端口以手机显示为准。USB 专用令牌、模型 API Key、Tailscale Auth Key 都不能代替它。本版通过私网直连，不负责 USB/ADB 启动。
 
 ## Choose how to add a bot
 
@@ -77,7 +77,7 @@ SQLite state, grouped by app and phone address, stores the paired user, message 
 
 Updates to the connector do not replace configuration or require modifying/rebuilding Claire. After updating the checkout, run `pipx install --force ./companions/mika-feishu`, then `doctor` and a read-only task. Before every write, the adapter checks public API version 1 and capabilities. Additive response fields are tolerated; unknown API versions/statuses or missing capabilities stop the corresponding operation. Future incompatible API changes need an adapter update, not a silent fallback.
 
-Message ID persistence is deduplicated. When the mobile phone write operation response is lost, it will not be automatically resent. A crash during processing will prevent new writes until the owner checks the mobile phone and sends `/reset checked`. The task interface of the mobile phone already supports using `"request_id"` to retrieve submissions with lost receipts. The completed tasks will also be retained for 30 days and can still be found after the mobile phone is restarted. However, this version of the connector does not include `"request_id"` when submitting, so it does not promise that the entire link will be executed exactly once. When the old task cannot be found (for example, the retention period has expired, the conversation has been deleted, or the mobile phone version is older), it will only prompt you and the task will not be re-created. Notifications use the determined Feishu UUID to reduce duplicate replies.
+消息 ID 持久化去重，手机写操作响应丢失时**不自动重发**；处理中崩溃会阻止新写入，直到主人核对手机并发送 `/reset checked`。只有手机上的写入结果不确定时才阻止新写入：飞书回复或通知发送失败只是回执没送到，不算写入不确定，任务照常进行，之后的消息、回答和指令仍正常处理。手机的任务接口已支持用 `"request_id"` 找回丢了回执的提交，已收尾的任务也会保留 30 天、手机重启后仍能查到；但本版连接器提交时还不带 `"request_id"`，因此不承诺整个链路恰好执行一次。旧任务查不到时（比如超出保留期、对话已删除或手机版本较旧）只提示，不重新创建任务。通知使用确定的飞书 UUID 减少重复回复。
 
 ## Troubleshooting
 

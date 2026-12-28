@@ -32,7 +32,7 @@ class IrreversibleDetectorTest {
         assertNull(d.matchName("发送给朋友的那张照片在哪里"))
         for ((w, a) in listOf("删除" to IrrevAction.delete, "退出群聊" to IrrevAction.delete, "提交订单" to IrrevAction.order,
             "立即购买" to IrrevAction.order, "转账" to IrrevAction.pay, "确认捐赠" to IrrevAction.pay, "立即捐款" to IrrevAction.pay,
-            "发 布" to IrrevAction.send, "报名" to IrrevAction.order)) {
+            "发 布" to IrrevAction.send, "报名" to IrrevAction.submit)) {
             assertEquals(w, a, d.matchName(w))
         }
     }
@@ -169,10 +169,10 @@ class IrreversibleDetectorTest {
     @Test fun wordMatchingExamples() {
         val hits = mapOf(
             "删除聊天记录" to IrrevAction.delete, "撤回" to IrrevAction.delete, "转发给朋友" to IrrevAction.send,
-            "发红包" to IrrevAction.pay, "申请退款" to IrrevAction.order, "取消订单" to IrrevAction.order, "确认收货" to IrrevAction.order,
+            "发红包" to IrrevAction.pay, "申请退款" to IrrevAction.submit, "取消订单" to IrrevAction.submit, "确认收货" to IrrevAction.submit,
             "去结算(3)" to IrrevAction.order, "使用支付宝支付" to IrrevAction.pay, "Send message" to IrrevAction.send,
             "Post comment" to IrrevAction.send, "Delete conversation" to IrrevAction.delete, "DELETE" to IrrevAction.delete,
-            "评论" to IrrevAction.send, "回复:" to IrrevAction.send, "立即预约" to IrrevAction.order, "确认报名" to IrrevAction.order,
+            "评论" to IrrevAction.send, "回复:" to IrrevAction.send, "立即预约" to IrrevAction.submit, "确认报名" to IrrevAction.submit,
             "张三 删除" to IrrevAction.delete,
         )
         for ((w, a) in hits) assertEquals(w, a, d.matchName(w))
@@ -251,13 +251,25 @@ class IrreversibleDetectorTest {
         assertEquals(IrrevAction.delete, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), del)?.action)
     }
 
+    // 只有真付钱的算下单:免费的预约、报名、取消订单、退款按提交算;有应付金额的预约算下单
+    @Test fun onlyPayingStepsAreOrders() {
+        val free = snap(el("@e1", "体检 免费", listOf(0, 300, 999, 400), clickable = false), el("@e2", "立即预约", listOf(500, 900, 999, 999)))
+        assertEquals(IrrevAction.submit, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), free)?.action)
+        val paid = snap(el("@e1", "合计 ¥ 199", listOf(0, 300, 999, 400), clickable = false), el("@e2", "立即预约", listOf(500, 900, 999, 999)))
+        assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"ref":"@e2","snapshotId":"s1"}"""), paid)?.action)
+        // 订单页上「确定」取消订单:有实付金额也不是付款
+        val cancel = snap(el("@e1", "实付款 ¥ 39.90", listOf(0, 100, 999, 200), clickable = false),
+            el("@e2", "确定取消订单?", listOf(0, 300, 999, 400), clickable = false), el("@e3", "确定", listOf(500, 500, 999, 600)))
+        assertEquals(IrrevAction.submit, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), cancel)?.action)
+    }
+
     // Round-2 case 4: labels such as order statuses and records are not actions
     @Test fun statusLabelsAreNotActions() {
         for (w in listOf("待付款", "待支付", "付款成功", "已支付", "退款/售后", "购买记录", "微信红包", "支付明细", "删除记录列表")) {
             assertNull(w, d.matchName(w))
         }
         for ((w, a) in listOf("发红包" to IrrevAction.pay, "塞钱进红包" to IrrevAction.pay, "红包" to IrrevAction.pay,
-            "申请退款" to IrrevAction.order, "确认付款" to IrrevAction.pay)) {
+            "申请退款" to IrrevAction.submit, "确认付款" to IrrevAction.pay)) {
             assertEquals(w, a, d.matchName(w))
         }
         // Status labels do not provide context for a generic confirm either
@@ -411,6 +423,30 @@ class IrreversibleDetectorTest {
         assertTrue(d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), page)?.action != IrrevAction.pay)
         for (w in listOf("充值中心", "话费充值", "生活缴费", "优惠买单", "收款码", "提现入口")) assertNull(w, d.matchName(w))
         for (w in listOf("立即充值", "确认缴费", "去买单", "充值")) assertEquals(w, IrrevAction.pay, d.matchName(w))
+    }
+
+    // 商品卡上的销量(「全网5000+人付款」)、「分期付款」介绍、规格面板的「现货购买」不是付款或下单;真付款按钮照旧算
+    @Test fun salesCountsInstallmentsAndStockOptionsAreNotPayments() {
+        for (w in listOf("全网5000+人付款", "1万+人付款", "1.2万人付款", "200+人已购", "3000人加购", "分期付款", "分期支付", "现货购买", "预售购买")) {
+            assertNull(w, d.matchName(w))
+        }
+        for (w in listOf("立即付款", "去付款", "确认付款")) assertEquals(w, IrrevAction.pay, d.matchName(w))
+        assertEquals(IrrevAction.order, d.matchName("立即购买"))
+        // 搜索结果里整张商品卡(名字带价格和销量):点开它不是付款
+        val list = snap(
+            el("@e1", "a2至初二段婴幼儿奶粉850克*4罐 1431.85元 全网5000+人付款", listOf(0, 300, 999, 700)),
+            el("@e2", "a2至初2段 400g 158.99元 1万+人付款", listOf(0, 720, 999, 1100)),
+        )
+        for (ref in listOf("@e1", "@e2")) {
+            assertTrue(ref, d.classify("phone_tap", args("""{"ref":"$ref","snapshotId":"s1"}"""), list)?.action != IrrevAction.pay)
+        }
+        // 商品卡上的「分期付款」介绍不算付款面板:有金额时点确定仍按下单判
+        val card = snap(
+            el("@e1", "分期付款", listOf(0, 600, 999, 660), clickable = false),
+            el("@e2", "¥367.00", listOf(0, 700, 999, 760), clickable = false),
+            el("@e3", "确定", listOf(500, 850, 999, 950)),
+        )
+        assertEquals(IrrevAction.order, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), card)?.action)
     }
 
     // Editing text in an input field is not irreversible: clearing a search field, tapping into a field that has text, and the clear-text tool are never blocked; a later submit is still judged normally

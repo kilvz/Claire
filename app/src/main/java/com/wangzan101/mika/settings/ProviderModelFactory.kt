@@ -1,7 +1,9 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.core.model.ProviderRequestHeaders
 import com.wangzan101.mika.core.agent.GroupPool
 import com.wangzan101.mika.core.agent.PoolMember
+import com.wangzan101.mika.core.agent.RetryingChatModel
 import com.wangzan101.mika.core.model.MemberKey
 import com.wangzan101.mika.core.model.ModelGroup
 import com.wangzan101.mika.core.model.AnthropicModel
@@ -19,6 +21,7 @@ import com.wangzan101.mika.core.model.OpenAiCompatModel
 import com.wangzan101.mika.core.model.ResponsesModel
 import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.core.model.usage.UsagePurpose
+import com.wangzan101.mika.core.model.usage.Tariffs
 import com.wangzan101.mika.core.model.usage.UsageSource
 import com.wangzan101.mika.core.model.usage.metered
 import java.util.concurrent.TimeUnit
@@ -31,20 +34,20 @@ import com.wangzan101.mika.settings.ProviderStore.Companion.get
 // Provider storage: builds callable models and fallback chains from roles, configs and model groups
 /**
  * The config this role actually uses; null when nothing is selected or the role is unused. The image-seeing flag is derived on the spot rather than read from whatever the stored listing data says:
- * for the vision role it is always true (the user selected it to see images); other roles follow [ModelOptions.seesImages] — what the user said about this model wins,
+ * 单独选作看图模型时总是 true;组成员和别的用途按 [ModelOptions.seesImages]——用户在这个模型上说过的为准,
  * and when nothing was said but vision also uses this config (the same model is selected, or "use the main model"), it likewise counts as able to see, so a screenshot is attached directly instead of making a separate vision call.
  */
 fun ProviderStore.configFor(role: ModelRole): ProviderConfig? = configFor(role, _roles.value)
 
 /** Resolve the representative config from an effective role choice; conversation overrides are not written back to global roles. */
 internal fun ProviderStore.configFor(role: ModelRole, choices: RoleChoices): ProviderConfig? {
-    // Groups give the UI a representative as the "first enabled member"; real routing goes per member in modelFor
+    // 组按「排在最前的启用成员」给界面一个代表;真正的路由在 primaryModelFor 里按成员走
     val id = choices.resolveConfig(role)
         ?: choices.resolveGroup(role)?.let(::group)?.enabledMembers?.firstOrNull()?.configId ?: return null
-    val cfg = _configs.value.firstOrNull { it.id == id } ?: return null
-    val sees = role == ModelRole.Vision || ModelOptions.seesImages(cfg.capabilities.vision,
-        provider(cfg.providerId)?.visionOverrides?.get(cfg.model), usedForVision = choices.resolveConfig(ModelRole.Vision) == cfg.id)
-    return if (sees == cfg.capabilities.vision) cfg else cfg.copy(capabilities = cfg.capabilities.copy(vision = sees))
+    val cfg = configById(id) ?: return null
+    val visionConfigId = choices.resolveConfig(ModelRole.Vision)
+    return cfg.withEffectiveVision(provider(cfg.providerId), visionConfigId,
+        forceVision = role == ModelRole.Vision && visionConfigId != null)
 }
 
 /** Whether an override can still serve as the main model right now; an invalid override stays in the conversation-side file and only falls back to global during resolution. */
@@ -59,10 +62,18 @@ fun ProviderStore.usableMainChoice(choice: ModelChoice?): ModelChoice? = when (c
 /**
  *The only coverage parsing entry shared by main model, SameAsMain, fallback and prompt metadata。
  *[mainEffort] is the main model thinking gear selected by the dialogue, replacing the global main model gear (the purpose of "use main model" follows it); null follows the global。
+ * [effortCap] 再把每个用途最后的档位过一遍（如 AI 电话把较慢的档位压低）；没设档位的用途传进去是 null。
  */
-internal fun ProviderStore.effectiveRoles(mainOverride: ModelChoice? = null, mainEffort: String? = null): RoleChoices {
+internal fun ProviderStore.effectiveRoles(
+    mainOverride: ModelChoice? = null,
+    mainEffort: String? = null,
+    effortCap: ((String?) -> String?)? = null,
+): RoleChoices {
     val current = _roles.value.let { r ->
         if (mainEffort == null) r else r.copy(reasoningEfforts = r.reasoningEfforts + (ModelRole.Main to mainEffort))
+    }.let { r ->
+        if (effortCap == null) r
+        else r.copy(reasoningEfforts = ModelRole.entries.mapNotNull { role -> effortCap(r.reasoningEfforts[role])?.let { role to it } }.toMap())
     }
     return when (val usable = usableMainChoice(mainOverride)) {
         is ModelChoice.Model -> current.copy(main = usable.configId, mainGroup = null)
@@ -81,10 +92,10 @@ fun ProviderStore.untestedMainProvider(mainOverride: ModelChoice? = null): Provi
 }
 
 /**
- * The model used for this role, with metering wrapped around it; null when nothing is selected or the role is unused. Usage is recorded under [role]'s name: vision and light calls that "use the main model"
- * are recorded as vision and light, with the provider and model of the main model's config. This is the only entry point in the app for building callable models (the proactive capability goes through [proactiveModel]).
- * When a model group is selected it returns a [GroupPool]: each member meters its own usage, and the group itself only handles selection and transfer.
- * [session] is the conversation this call belongs to (models built within one conversation all get the same one); for providers that declare a session header, every request carries it.
+ * 这个用途用的模型,自带这个用途的备援链和重试:App 里建可调用模型的唯一入口(主动能力走 [proactiveTargeted])。
+ * 一次性的调用(通话摘要、小应用、教 Mika、应用分类……)直接拿它用:一时的故障(限流、5xx、网络)先在同一个模型上重试,
+ * 放弃后换备援链上的下一个,规则和任务主循环同一套([RetryingChatModel])。没选、不用时为 null。
+ * 自己管备援链和重试的(任务主循环、前台)用 [primaryModelFor],免得重试套两层。
  */
 fun ProviderStore.modelFor(
     role: ModelRole,
@@ -92,7 +103,24 @@ fun ProviderStore.modelFor(
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
 ): ChatModel? {
-    val choices = effectiveRoles(mainOverride, mainEffort)
+    val primary = primaryModelFor(role, session, mainOverride, mainEffort) ?: return null
+    return RetryingChatModel(listOf(primary) + fallbackChain(role, session, mainOverride, mainEffort))
+}
+
+/**
+ * 这个用途选的那一个模型本身,套好计量,不带备援和重试;没选、不用时为 null。用量记在 [role] 名下:「用主模型」的看图、轻量调用
+ * 记作看图、轻量,服务商和模型是主模型那条配置的。只给自己组备援链、自己重试的地方用(任务快照、前台);别处用 [modelFor]。
+ * When a model group is selected it returns a [GroupPool]: each member meters its own usage, and the group itself only handles selection and transfer.
+ * [session] is the conversation this call belongs to (models built within one conversation all get the same one); for providers that declare a session header, every request carries it.
+ */
+fun ProviderStore.primaryModelFor(
+    role: ModelRole,
+    session: ModelSession = ModelSession.fresh(),
+    mainOverride: ModelChoice? = null,
+    mainEffort: String? = null,
+    effortCap: ((String?) -> String?)? = null,
+): ChatModel? {
+    val choices = effectiveRoles(mainOverride, mainEffort, effortCap)
     //Whether the group comes from a conversation overlay or a global setting, it must serve this purpose (e.g. Vision at least one member can see the picture).
     choices.resolveGroup(role)?.let(::group)?.let { group ->
         if (!groupUsable(group, role)) return null
@@ -100,13 +128,13 @@ fun ProviderStore.modelFor(
     }
     val cfg = configFor(role, choices) ?: return null
     val effort = choices.reasoningEffort(role)?.takeIf { ReasoningOptions.of(cfg, listedOf(cfg))?.levels?.contains(it) == true }
-    return meteredWith(cfg, role, session, UsagePurpose.of(role), ::checkDailyBudget,
+    return meteredWith(cfg, role, session, UsagePurpose.of(role), {},
         effortOverride = effort, useRoleEffort = false)
 }
 
 /**
- *[modelFor] For the model built for this purpose, the maximum waiting time for a request (milliseconds): configure a separate read timeout and click it (slow local inference can be adjusted larger, #295),
- *If it is not set, it is the global default; when a model group is selected, the longest among the enabled members will be used (no matter which member it is transferred to, it can wait). The analysis is the same as [modelFor], and it is null when the model cannot be built.。
+ * [primaryModelFor] 这个用途建出来的模型,一次请求最多等多久(毫秒):配置单独设了读超时的按它(慢速本地推理可调大,#295),
+ * 没设的是全局默认;选了模型组时取启用成员里最长的(转移到哪个成员都等得起)。解析和 [primaryModelFor] 一样,建不出模型时为 null。
  */
 fun ProviderStore.readTimeoutMsFor(role: ModelRole): Long? {
     val choices = effectiveRoles()
@@ -127,11 +155,13 @@ internal fun ProviderStore.groupModelFor(
     session: ModelSession,
     choices: RoleChoices = _roles.value,
 ): ChatModel? {
+    val visionConfigId = choices.resolveConfig(ModelRole.Vision)
     val members = group.members.filter { it.enabled }.mapNotNull { m ->
-        val cfg = _configs.value.firstOrNull { it.id == m.configId } ?: return@mapNotNull null
-        val p = provider(cfg.providerId) ?: return@mapNotNull null
+        val raw = configById(m.configId) ?: return@mapNotNull null
+        val p = provider(raw.providerId) ?: return@mapNotNull null
+        val cfg = raw.withEffectiveVision(p, visionConfigId)
         val effort = memberReasoningEffort(cfg, p, m.reasoningEffort ?: choices.reasoningEffort(role))
-        val model = meteredWith(cfg, role, session, UsagePurpose.of(role), ::checkDailyBudget,
+        val model = meteredWith(cfg, role, session, UsagePurpose.of(role), {},
             effortOverride = effort, useRoleEffort = false)
         PoolMember(
             key = MemberKey(p.id, cfg.model), model = model, priority = m.priority,
@@ -156,11 +186,13 @@ internal fun ProviderStore.memberReasoningEffort(cfg: ProviderConfig, p: Provide
 /** The config [configId] itself (without deriving the image-seeing flag for a role); null when it does not exist. */
 fun ProviderStore.configById(configId: String): ProviderConfig? = _configs.value.firstOrNull { it.id == configId }
 
-/** How this config looks when used for the given role: the image-seeing flag is derived by the role rules. */
-internal fun ProviderStore.asRole(cfg: ProviderConfig, role: ModelRole): ProviderConfig {
-    val sees = role == ModelRole.Vision || ModelOptions.seesImages(cfg.capabilities.vision,
-        provider(cfg.providerId)?.visionOverrides?.get(cfg.model), usedForVision = _roles.value.resolve(ModelRole.Vision) == cfg.id)
-    return if (sees == cfg.capabilities.vision) cfg else cfg.copy(capabilities = cfg.capabilities.copy(vision = sees))
+/** 只有直接承担看图请求的单模型强制看图。选组时仍逐个判断成员,以便路由跳过不能看图的模型。 */
+internal fun ProviderConfig.withEffectiveVision(
+    provider: Provider?, visionConfigId: String? = null, forceVision: Boolean = false,
+): ProviderConfig {
+    val sees = forceVision || ModelOptions.seesImages(capabilities.vision,
+        provider?.visionOverrides?.get(model), usedForVision = visionConfigId == id)
+    return if (sees == capabilities.vision) this else copy(capabilities = capabilities.copy(vision = sees))
 }
 
 /**
@@ -176,34 +208,30 @@ fun ProviderStore.modelForRoleConfig(
     val raw = configById(configId) ?: return null
     if (!raw.canUseForChat() && configId !in _roles.value.referenced) return null
     val p = provider(raw.providerId)
-    val source = UsageSource(raw.providerId, p?.name ?: raw.name, raw.model, UsagePurpose.of(role))
     val listed = listedOf(raw)
+    val source = UsageSource(raw.providerId, p?.name ?: raw.name, raw.model, UsagePurpose.of(role),
+        tariff = Tariffs.forEndpoint(adapterFor(raw, listed?.endpoint).second))
     val settings = p?.contextSettings?.get(raw.model)
-    val adjusted = asRole(raw, role)
+    val adjusted = raw.withEffectiveVision(p, _roles.value.resolveConfig(ModelRole.Vision), forceVision = role == ModelRole.Vision)
     val configured = if (settings == null) adjusted.copy(capabilities = adjusted.capabilities.copy(
-        compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
+        compactionEveryRounds = COMPACTION_EVERY_ROUNDS,
     )) else adjusted.copy(capabilities = adjusted.capabilities.copy(
         contextTokens = settings.windowTokens ?: adjusted.capabilities.contextTokens,
         compactionTriggerTokens = settings.triggerTokens,
-        compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
+        compactionEveryRounds = COMPACTION_EVERY_ROUNDS,
     ))
     val effort = roleEffort?.takeIf { ReasoningOptions.of(configured, listed)?.levels?.contains(it) == true }
-    return modelFactory(configured, apiKey(raw.id), listed?.endpoint, ClientSetup(
-        headers(p?.sessionHeader, session), reasoningEffort = effort, thinkingTypes = listed?.thinkingTypes,
+    val key = apiKey(raw.id)
+    return modelFactory(configured, key, listed?.endpoint, ClientSetup(
+        headers(p?.sessionHeader, session, p?.id), reasoningEffort = effort, thinkingTypes = listed?.thinkingTypes,
         readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(raw.model, listed?.endpoint),
-    )).metered(source, usage, beforeCall = ::checkDailyBudget)
+        promptCacheKey = session.id,
+    )).metered(source, usage)
 }
 
 /**
- * Builds a model for the main role from a config id (for fallback chains, see [RoleChoices.mainFallbacks]): metering and the daily budget check follow the same path as the main model,
- * with usage recorded under the main model. Null when the config does not exist.
- */
-fun ProviderStore.modelForConfig(configId: String, session: ModelSession = ModelSession.fresh()): ChatModel? =
-    modelForRoleConfig(ModelRole.Main, configId, session)
-
-/**
- * Returns the fallback models and their provider IDs in the given role's fallback order, so failover can determine budget ownership.
+ * 按指定角色的备援链顺序返回备援模型。
  * Slots whose config is gone or that cannot be built are skipped; a shorter chain still works.
  */
 fun ProviderStore.fallbackChain(
@@ -211,59 +239,56 @@ fun ProviderStore.fallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-): Pair<List<ChatModel>, List<String?>> {
+    effortCap: ((String?) -> String?)? = null,
+): List<ChatModel> {
     val models = ArrayList<ChatModel>()
-    val providerIds = ArrayList<String>()
-    val choices = effectiveRoles(mainOverride, mainEffort)
+    val choices = effectiveRoles(mainOverride, mainEffort, effortCap)
     val rolePrimaryId = choices.resolve(role)
     for (id in choices.fallbacks(role)) {
         if (id == rolePrimaryId) continue
-        val cfg = configById(id) ?: continue
         val m = modelForRoleConfig(role, id, session, choices.reasoningEffort(role)) ?: continue
         models += m
-        providerIds += cfg.providerId
     }
-    return models to providerIds
+    return models
 }
 
-/**
- * Returns the fallback models and their provider IDs in the order of [RoleChoices.mainFallbacks], so failover can determine budget ownership.
- */
+/** 按 [RoleChoices.mainFallbacks] 的顺序返回备援模型。 */
 fun ProviderStore.mainFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-): Pair<List<ChatModel>, List<String?>> = fallbackChain(ModelRole.Main, session, mainOverride, mainEffort)
+): List<ChatModel> = fallbackChain(ModelRole.Main, session, mainOverride, mainEffort)
 
 /** Vision model fallback chain; SameAsMain excludes the main config itself based on this run's effective main model. */
 fun ProviderStore.visionFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-): List<ChatModel> = fallbackChain(ModelRole.Vision, session, mainOverride, mainEffort).first
+): List<ChatModel> = fallbackChain(ModelRole.Vision, session, mainOverride, mainEffort)
 
 /** Light model fallback chain; SameAsMain excludes the main config itself based on this run's effective main model. */
 fun ProviderStore.lightFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-): List<ChatModel> = fallbackChain(ModelRole.Light, session, mainOverride, mainEffort).first
+): List<ChatModel> = fallbackChain(ModelRole.Light, session, mainOverride, mainEffort)
 
 fun ProviderStore.mainProviderId(mainOverride: ModelChoice? = null): String? =
     configFor(ModelRole.Main, effectiveRoles(mainOverride))?.providerId
 
-/** Re-checks the config and the ledger before every actual request; when the budget is reached no request is sent and no phantom call is recorded. */
-internal fun ProviderStore.checkDailyBudget(source: UsageSource) {
-    val p = provider(source.providerId) ?: return
-    val limit = p.dailyTokenBudget ?: return
-    val used = dailyUsage(source.providerId)
-    if (used >= limit) throw ModelError.DailyBudgetExceeded(p.name, limit, used, providerId = source.providerId)
+internal fun ProviderStore.headers(
+    sessionHeader: String?, session: ModelSession, providerId: String? = null,
+): Map<String, String> {
+    val defaults = ClientHeaders.of(userAgent, sessionHeader, session)
+    val provider = providerId?.let(::provider) ?: return defaults
+    val custom = ProviderHttpHeaders.templates(
+        providerHeaders(provider.id), allowApiKey = provider.kind in ProviderConfig.Kind.withApiKey,
+    )
+    return if (custom.isEmpty()) defaults else ProviderRequestHeaders(provider.baseUrl, defaults, custom)
 }
 
-internal fun ProviderStore.headers(sessionHeader: String?, session: ModelSession) = ClientHeaders.of(userAgent, sessionHeader, session)
-
-/** Headers given to this provider for requests that belong to no conversation (such as speech transcription): the client identifier, plus a fresh session ID when it declares a session header. */
-fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(p.sessionHeader, ModelSession.fresh())
+/** Keep templates intact until the request has selected one key from the pool. */
+fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(p.sessionHeader, ModelSession.fresh(), p.id)
 
 /** When the model specifies an endpoint of its own, pick the adapter by its protocol and use its address; otherwise use the config's API kind and address. In both cases the key is the provider's. */
 /**
@@ -306,34 +331,33 @@ private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint
                 baseUrl, apiKey, cfg.model, caps, http, endpoint?.reasoningField, setup.headers,
                 reasoningEffort = setup.reasoningEffort,
                 keySupplier = pool?.nextKey,
-                onKeyRejected = pool?.onKeyRejected,
+                keyLedger = pool?.keyLedger,
+                promptCacheKey = setup.promptCacheKey,
             )
         ProviderConfig.Kind.Anthropic -> AnthropicModel(
             baseUrl, apiKey.orEmpty(), cfg.model, caps, http,
             maxTokens = setup.maxOutputTokens,
             headers = setup.headers, reasoningEffort = setup.reasoningEffort, thinkingTypes = setup.thinkingTypes,
             keySupplier = pool?.nextKey,
-            onKeyRejected = pool?.onKeyRejected,
+            keyLedger = pool?.keyLedger,
         )
         ProviderConfig.Kind.Gemini ->
             GeminiModel(
                 baseUrl, apiKey.orEmpty(), cfg.model, caps, http, setup.headers, setup.maxOutputTokens,
                 reasoningEffort = setup.reasoningEffort,
                 keySupplier = pool?.nextKey,
-                onKeyRejected = pool?.onKeyRejected,
+                keyLedger = pool?.keyLedger,
             )
         ProviderConfig.Kind.OpenAiResponses ->
             ResponsesModel(baseUrl, BearerToken.fixed(apiKey), cfg.model, caps, http, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier,
                 keySupplier = pool?.nextKey,
-                onKeyRejected = pool?.onKeyRejected)
+                keyLedger = pool?.keyLedger, promptCacheKey = setup.promptCacheKey)
         ProviderConfig.Kind.ChatGpt ->
             ResponsesModel(baseUrl, tokensFor(cfg.providerId), cfg.model, caps, http, chatGptPlan = true, headers = setup.headers,
-                reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier)
+                reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier, promptCacheKey = setup.promptCacheKey)
         ProviderConfig.Kind.Xai ->
             ResponsesModel(baseUrl, accountTokensFor(cfg.providerId), cfg.model, caps, http, headers = setup.headers,
-                reasoningEffort = setup.reasoningEffort, accountLogin = XAI_ACCOUNT)
-        // adapterFor already turned OpenCode Go into one of the four protocols above
-        ProviderConfig.Kind.OpenCodeGo -> throw IllegalStateException("OpenCode Go must resolve to a protocol adapter")
+                reasoningEffort = setup.reasoningEffort, accountLogin = XAI_ACCOUNT, promptCacheKey = setup.promptCacheKey)
     }
 }

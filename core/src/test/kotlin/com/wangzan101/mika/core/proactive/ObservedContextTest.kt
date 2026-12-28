@@ -113,27 +113,12 @@ class ObservedContextTest {
         assertTrue("Last week (2026-11-02 to 2026-11-08; 3 notes did not fit when this was written, so it is not everything):" in text)
     }
 
-    // whether a topic qualifies: only days corroborated by apps of a high enough tier count
+    // 话题够不够格:只数还在归纳的 App 印证过的日子,满 [LearnTuning.ESTABLISHED_DAYS] 天
     @Test fun topicQualifiesOnlyOnDaysFromQualifyingApps() {
-        val t = topic("徒步", evidence = mapOf("com.high" to listOf(1L), "com.mid" to listOf(1L, 2L, 3L)))
-        val high: (String) -> Boolean = { it == "com.high" }
-        assertFalse(ObservedContext.qualifiedTopic(t, LearnLevel.Balanced, high))
-        assertTrue(ObservedContext.qualifiedTopic(t, LearnLevel.Aggressive, high))
-        assertTrue(ObservedContext.qualifiedTopic(t, LearnLevel.Balanced) { true })
-        assertFalse(ObservedContext.qualifiedTopic(t, LearnLevel.Aggressive) { false })
-    }
-
-    @Test fun levels() {
-        assertEquals(LearnLevel.Conservative, LearnLevel.ofWire(null))
-        assertEquals(LearnLevel.Conservative, LearnLevel.ofWire("nonsense"))
-        assertEquals(LearnLevel.Aggressive, LearnLevel.ofWire("aggressive"))
-        assertTrue(LearnLevel.Conservative.intoTasks.isEmpty())
-        assertEquals(setOf(SourceTier.High), LearnLevel.Balanced.intoTasks)
-        assertEquals(setOf(SourceTier.Mid, SourceTier.High), LearnLevel.Aggressive.intoTasks)
-        assertTrue(LearnLevel.Aggressive.established(topic("x", evidence = mapOf("a" to listOf(1L)))))
-        assertFalse(LearnLevel.Balanced.established(topic("x", evidence = mapOf("a" to listOf(1L)))))
-        assertEquals(SourceTier.High, SourceTier.ofWire("high"))
-        assertNull(SourceTier.ofWire("?"))
+        val t = topic("徒步", evidence = mapOf("com.a" to listOf(1L), "com.b" to listOf(1L, 2L, 3L)))
+        assertFalse(ObservedContext.qualifiedTopic(t) { it == "com.a" })
+        assertTrue(ObservedContext.qualifiedTopic(t) { true })
+        assertFalse(ObservedContext.qualifiedTopic(t) { false })
     }
 
     // last week's and last month's digests come last, and the dates in their titles are written by us; the lines are still inside untrusted markers

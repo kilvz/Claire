@@ -1,6 +1,7 @@
 package com.wangzan101.mika.about
 
 import com.wangzan101.mika.core.device.adb.ConnectCandidates
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.run.record.Redactor
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.device.shell.PairingDiscovery
@@ -41,6 +42,8 @@ data class DiagnosticsSnapshot(
     val crashLoop: Boolean = false,
     /** The most recent warnings and errors in the ring log (oldest first).*/
     val recentLog: List<String> = emptyList(),
+    /** 这个进程的冷启动耗时(主线程上各步);旧的调用处不给就不写这一段。 */
+    val startup: com.wangzan101.mika.diag.StartupReport? = null,
 ) {
     /** A crash: time, category (crash, anr, native, lowmemory), which process, one-line title (exception class name and message).*/
     data class Crash(val atMs: Long, val kind: String, val process: String, val headline: String)
@@ -84,6 +87,8 @@ data class DiagnosticsSnapshot(
         val helperLaunchStage: String? = null,
         /** Binder handoff rejection of this start attempt; NotShell carries only a fixed caller category, no concrete UID. */
         val helperHandoffRejection: String? = null,
+        /** 内置助手注入按键的状况([com.wangzan101.mika.core.device.shell.KeyInjection.diagnostics]);旧的调用处不给就不写。 */
+        val keyInjection: String? = null,
     )
 
     data class Recovery(
@@ -160,7 +165,7 @@ object Diagnostics {
 
         section("Device")
         val d = s.device
-        line("model", if (d.model.startsWith(d.manufacturer, ignoreCase = true)) d.model else "${d.manufacturer} ${d.model}")
+        line("model", com.wangzan101.mika.core.device.DeviceIdentity.modelName(d.manufacturer, d.model))
         line("android", "${d.androidRelease} (SDK ${d.sdk})")
         d.rom?.let { line("rom", it) }
         line("abi", d.abis.joinToString(", ").ifEmpty { "unknown" })
@@ -172,7 +177,7 @@ object Diagnostics {
         section("Recovery")
         val r = s.recovery
         for (c in RecoveryCapability.entries) {
-            line(capability(c), consent(r.consent, c) + r.autoFailures[c]?.let { " — failed: ${it.take(MAX_ERROR)}" }.orEmpty())
+            line(capability(c), consent(r.consent, c) + r.autoFailures[c]?.let { " — failed: ${it.takeWhole(MAX_ERROR)}" }.orEmpty())
         }
         line("write secure settings", if (r.writeSecureSettings) "granted" else "not granted")
         line("battery optimization", when (r.ignoringBatteryOptimizations) { true -> "unrestricted"; false -> "restricted"; null -> "unreadable" })
@@ -183,9 +188,9 @@ object Diagnostics {
         } ?: "never")
         r.lastRepair?.let { o ->
             line("accessibility auto restart", (if (o.restarted) "ok" else "failed") + " ${ago(s.generatedAtMs - o.atMillis)}, ${o.attempts} attempts" +
-                o.error?.let { " — ${it.take(MAX_ERROR)}" }.orEmpty())
+                o.error?.let { " — ${it.takeWhole(MAX_ERROR)}" }.orEmpty())
         }
-        r.autoOnBlocked?.let { line("auto wireless debugging stopped", it.take(MAX_ERROR)) }
+        r.autoOnBlocked?.let { line("auto wireless debugging stopped", it.takeWhole(MAX_ERROR)) }
         line("accessibility on start", r.lastA11yLoss?.let { "${it.loss.name.lowercase()} ${ago(s.generatedAtMs - it.atMs)}" } ?: "ok")
 
         section("Models")
@@ -198,11 +203,11 @@ object Diagnostics {
         line("ChatGPT sign-in", yes(m.chatGptSignedIn))
         m.chatGptLastFailure?.let { f ->
             line("ChatGPT last sign-in failure", "${ago(s.generatedAtMs - f.atMs)}: ${f.kind}" +
-                (f.code?.let { " (code $it)" } ?: "") + f.detail.takeIf { it.isNotBlank() }?.let { " — ${it.take(MAX_ERROR)}" }.orEmpty())
+                (f.code?.let { " (code $it)" } ?: "") + f.detail.takeIf { it.isNotBlank() }?.let { " — ${it.takeWhole(MAX_ERROR)}" }.orEmpty())
         }
         m.accountLastFailure?.let { f ->
             line("account last sign-in failure", "${ago(s.generatedAtMs - f.atMs)}: ${f.kind}" +
-                (f.code?.let { " (code $it)" } ?: "") + f.detail.takeIf { it.isNotBlank() }?.let { " — ${it.take(MAX_ERROR)}" }.orEmpty())
+                (f.code?.let { " (code $it)" } ?: "") + f.detail.takeIf { it.isNotBlank() }?.let { " — ${it.takeWhole(MAX_ERROR)}" }.orEmpty())
         }
 
         s.speech?.let { v ->
@@ -230,12 +235,19 @@ object Diagnostics {
         if (s.crashes.isEmpty()) appendLine("none recorded")
         s.crashes.forEach { c ->
             appendLine("- ${ago(s.generatedAtMs - c.atMs)}: ${c.kind}" + (c.process.takeIf { it.isNotBlank() }?.let { " [$it]" }.orEmpty()) +
-                c.headline.takeIf { it.isNotBlank() }?.let { " — ${it.take(MAX_ERROR)}" }.orEmpty())
+                c.headline.takeIf { it.isNotBlank() }?.let { " — ${it.takeWhole(MAX_ERROR)}" }.orEmpty())
+        }
+
+        s.startup?.let { st ->
+            section("Cold start")
+            line("onCreate", "${st.onCreateMs} ms")
+            st.sinceProcessStartMs?.let { line("since process start", "$it ms") }
+            line("slowest steps", st.slowest().joinToString { "${it.name} ${it.ms} ms" }.ifEmpty { "none" })
         }
 
         section("Recent warnings")
         if (s.recentLog.isEmpty()) appendLine("none")
-        s.recentLog.forEach { appendLine(it.take(MAX_LOG_LINE)) }
+        s.recentLog.forEach { appendLine(it.takeWhole(MAX_LOG_LINE)) }
 
         section("Update")
         line("last check", s.update.status)
@@ -289,9 +301,10 @@ object Diagnostics {
         view.notifyIssue?.let { line("pairing notification issue", it.name) }
         line("attention channel", importance(p.attentionChannelImportance))
         line("Wi-Fi", when (p.wifiConnected) { true -> "connected"; false -> "not connected"; null -> "unknown" })
-        line("last error", p.lastError?.takeIf { it.isNotBlank() }?.take(MAX_ERROR) ?: "none")
+        line("last error", p.lastError?.takeIf { it.isNotBlank() }?.takeWhole(MAX_ERROR) ?: "none")
         line("helper launch stage", p.helperLaunchStage ?: "not tried in this session")
         line("helper handoff rejection", p.helperHandoffRejection ?: "none")
+        p.keyInjection?.let { line("key injection", it) }
         line("adb key status", p.adbKey ?: "unknown")
         line("app copies", p.appCopies ?: "unknown")
         p.appsAfterTask?.let { line("apps after task", it) }

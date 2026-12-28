@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.run.record
 
-import com.wangzan101.mika.core.model.usage.DeepSeekCost
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.core.model.usage.TaskCost
 import kotlinx.serialization.Serializable
 
 /**
@@ -28,6 +29,7 @@ import kotlinx.serialization.Serializable
  *- [steps]: Which round does the main loop go to (the largest step number in the response that is actually executed); [observeCalls] / [actCalls] is how many times the reading and operation have been performed (including sub-steps)。
  *- [outcome]:[RunEvent.TaskEnded.outcome], unfinished if not ended; [failKind] is the category of failure; [judged] is the outcome of another judgment after handing in the answer。
  */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 data class RunMetrics(
     val runId: String = "",
@@ -64,7 +66,7 @@ data class RunMetrics(
     val outcome: String = UNFINISHED,
     val failKind: String? = null,
     val judged: String? = null,
-    val deepSeekCost: DeepSeekCost? = null,
+    @kotlinx.serialization.json.JsonNames("deepSeekCost") val cost: TaskCost? = null,
 ) {
     val otherMs: Long get() = (totalMs - modelMs - observeMs - actMs).coerceAtLeast(0)
 
@@ -105,7 +107,7 @@ data class RunMetrics(
         fun add(e: RunEvent) {
             last = maxOf(last, e.atMs)
             when (e) {
-                is RunEvent.TaskStarted -> if (started == null) { started = e.atMs; goal = e.goal.take(GOAL_MAX) }
+                is RunEvent.TaskStarted -> if (started == null) { started = e.atMs; goal = e.goal.takeWhole(GOAL_MAX) }
                 is RunEvent.ModelReply -> {
                     calls++
                     if (e.role == ROLE_LIGHT || !e.acted) light++
@@ -197,7 +199,7 @@ data class RunMetrics(
                 outcome = end?.outcome ?: UNFINISHED,
                 failKind = end?.kind,
                 judged = judged,
-                deepSeekCost = all?.deepSeekCost,
+                cost = all?.cost,
             )
         }
     }

@@ -32,8 +32,8 @@ class OpenAiSpeechModel(
     private val http: OkHttpClient,
     private val headers: Map<String, String> = emptyMap(),
     private val keySupplier: (() -> String?)? = null,
-    /**When the key is rejected by the upstream (429/401/403), an HTTP status code callback is provided; the wiring department determines cooling (429) or exhaustion (401/403) based on the status.*/
-    private val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
+    private val keyLedger: KeyLedger? = null,
 ) : StreamingTtsModel {
     override val name: String get() = model
     /** Null when the address is invalid: construction does not throw and the reason is reported at request time (see [endpointOf]). */
@@ -44,7 +44,7 @@ class OpenAiSpeechModel(
 
     override suspend fun synthesize(request: TtsRequest): TtsResponse {
         val format = request.format.lowercase()
-        return withKeyRotationOnFailure(::resolveKey, onKeyRejected) { key ->
+        return withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
             executeCancellable(speechRequest(request, format, key = key)) { response ->
                 if (!response.isSuccessful) {
                     throw ModelHttp.openAiError(response.code, response.header("retry-after"), response.body?.string().orEmpty(), model)
@@ -58,7 +58,7 @@ class OpenAiSpeechModel(
         if ("pcm" in capabilities.formats && (request.speed == null || request.speed == 1f)) {
             //Streaming reading: Change the key and resend only before any sound is handed over; once the sound starts, an error will be reported as usual
             var emitted = false
-            val streamed = withKeyRotationOnFailure(::resolveKey, onKeyRejected, mayRetry = { !emitted }) { key ->
+            val streamed = withKeyRotationOnFailure(::resolveKey, keyLedger, mayRetry = { !emitted }) { key ->
                 executeCancellable(speechRequest(request, "pcm", streaming = true, key = key)) { response ->
                     response.readPlayback { part -> emitted = true; send(part) }
                 }
@@ -76,7 +76,7 @@ class OpenAiSpeechModel(
         if (source.request(MAX_TTS_BYTES.toLong() + 1)) throw TtsError.TooLarge(source.buffer.size)
         val bytes = source.readByteArray()
         if (format == "pcm") {
-            return TtsResponse(wrapPcm16Wav(bytes, 24_000), "audio/wav", 24_000)
+            return TtsResponse(Pcm16.wav(bytes, 24_000), "audio/wav", 24_000)
         }
         val mime = audioMimeOrBad(bytes, header("Content-Type"))
         if (mime == "audio/wav") finalizeStreamingWavHeader(bytes)
@@ -124,10 +124,8 @@ class OpenAiSpeechModel(
             request.speed?.let { put("speed", it) }
         }
         return Request.Builder().url(endpoint)
-            .withHeaders(headers)
-            .apply { if (!key.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $key") }
             .post(payload.toString().toRequestBody(json))
-            .build()
+            .build().withHeaders(headers, key)
     }
 
     /** When it returns false, no audio has been delivered yet, so it can fall back to an ordinary synthesis request. */

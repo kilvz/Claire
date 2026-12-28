@@ -17,7 +17,7 @@ class ListenerReconnectTest {
     // The screen locked during the wait: it should not be connected while locked anyway
     @Test fun lockedIsLeftAlone() = assertEquals(Step.None, next(locked = true))
 
-    // The feature was turned off, or the app fully exited
+    // 功能关了、或关闭了 Mika
     @Test fun notWatchingIsLeftAlone() = assertEquals(Step.None, next(watching = false))
 
     // Notification access is gone: the user must grant it, and re-registering cannot fix that

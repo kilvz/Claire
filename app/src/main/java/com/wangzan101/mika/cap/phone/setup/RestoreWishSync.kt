@@ -1,8 +1,7 @@
 package com.wangzan101.mika.cap.phone.setup
 
-import android.util.Log
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.cap.phone.shell.HelperHub
-import com.wangzan101.mika.capsule.CapsuleMode
 import com.wangzan101.mika.core.device.shell.A11yObservation
 import com.wangzan101.mika.core.device.shell.RecoveryCapability
 import com.wangzan101.mika.core.device.shell.RecoveryConsent
@@ -23,22 +22,21 @@ import kotlinx.coroutines.launch
 
 /**
  * Hands "should Claire be started again after it is killed" ([RestoreWish]) to the built-in helper: whenever the capsule mode, whether a task is running, "turn on accessibility for me",
- * whether Claire's accessibility service is in the system list, or whether the user chose a full quit changes, or the helper changes, hand it over again through [IMikaShell.setRestoreWish].
+ * 系统列表里有没有 Mika 的无障碍服务,任一变了、或换了助手,就经 [IMikaShell.setRestoreWish] 再交一次。
  * The helper cannot read Claire's settings and, once Claire is dead, acts only on the copy handed over last.
  */
 class RestoreWishSync(
     private val hub: HelperHub,
-    private val capsuleMode: Flow<CapsuleMode>,
+    /** 胶囊设成了一直显示。 */
+    private val capsuleAlways: Flow<Boolean>,
     private val taskRunning: Flow<Boolean>,
     private val consent: Flow<RecoveryConsent>,
     private val accessibility: Flow<A11yObservation>,
-    /** The user chose "fully quit": even if the capsule is set to "always show" and a task is still running, the helper must not start Claire again. */
-    private val quit: Flow<Boolean>,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val sender = RestoreWishSender<IMikaShell> { shell, wish ->
         runCatching { shell.setRestoreWish(wish.flags) }
-            .onFailure { Log.w(TAG, "cannot hand the restore wish to the helper", it) }
+            .onFailure { MikaLog.w(TAG, "cannot hand the restore wish to the helper", it) }
             .isSuccess
     }
 
@@ -52,8 +50,8 @@ class RestoreWishSync(
             lastOn = on
             on
         }
-        val wishes = combine(capsuleMode, taskRunning, consent, accessibilityOn, quit) { mode, busy, c, on, quit ->
-            RestoreWish.of(mode == CapsuleMode.Always && !quit, busy && !quit, c.wants(RecoveryCapability.Accessibility), on, quit)
+        val wishes = combine(capsuleAlways, taskRunning, consent, accessibilityOn) { always, busy, c, on ->
+            RestoreWish.of(always, busy, c.wants(RecoveryCapability.Accessibility), on)
         }.distinctUntilChanged()
         scope.launch { combine(hub.shell, wishes, ::Pair).collect { (shell, wish) -> sender.update(shell, wish) } }
     }

@@ -42,19 +42,14 @@ class ActionRecorder(
 
     /**
      * The evidence ledger position before the most recent state-changing action (a UI change, an outward action, an irreversible one, or a write inside the sandbox; one that reported failure and did not say the UI changed does not count);
-     * if nothing has been re-read since, a review must be requested separately before the answer is handed over (see AnswerReview). Null while there has been no such action yet.
+     * 之后没有重新读过,回答交出前先提醒模型读一下结果。还没有这样的动作为 null。
      */
     var lastChangeMark: Int? = null
         private set
 
     fun noteChange(ledgerMark: Int) { lastChangeMark = ledgerMark }
 
-    /** How many outward or irreversible actions were let through in this task (send, submit, order, delete, …); before the answer is handed over this decides whether to ask the review model. */
-    var outwardActs = 0
-        private set
-
     fun approval(origin: Origin, tool: String, hit: Irreversible, risk: Risk, decision: String) {
-        if (decision == "allowed" && risk.level.outward) outwardActs++
         event(RunEvent.Approval(clock(), origin.step, origin.policy.source, tool, hit.action.name, RunEvent.clip(Redactor.text(hit.matched)),
             risk.level.name, risk.payment, decision))
     }

@@ -3,9 +3,6 @@ package com.wangzan101.mika.takeover
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 
-/** What the user did on the main screen at the moment of hand-back: the action count and which page they stopped on (null when unavailable). [url] is the final address when a web takeover is handed back, and null for an app takeover. */
-data class HandoverActivity(val inputCount: Int, val stoppedAt: String?, val url: String? = null)
-
 /**
  * Counts the user's taps, typing and scrolling on [packageName] on the main screen during takeover; one swipe fires many scroll events in a row,
  * and those less than [MERGE_MS] apart count as a single one; the same applies to consecutive text changes in the same input field. A burst counts for at most [BURST_CAP_MS],

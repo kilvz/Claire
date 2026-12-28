@@ -13,19 +13,17 @@ import java.io.File
  * Scope: README.md, every .md under docs/ (including the per-language READMEs in docs/readme/), eval/README.md, tools/sandbox/README.md.
  * Also, these same docs must not hard-code counts of things that change (how many built-in knowledge entries, tools, providers or eval tasks), see [docsDoNotHardCodeCounts].
  *
- * Only the form "the whole backticked span is one identifier" is checked; none of the following are checked (these are rules, not a whitelist):
- *  - fenced code blocks (```) are skipped as a whole; an inline backticked span containing whitespace is a command or code fragment;
- *  - spans containing < > * … { } ( ) = : " ' $ , ; | # are placeholders, wildcards, calls, key/value pairs or example values;
- *  - spans starting with / or ~ are device or system paths, and ones containing :// are URLs;
- *  - paths: for ones containing /, only check when the first segment is a directory or file that really exists at the repo root (`files/sandbox/rootfs`, `read/system` and the like are runtime artifacts or category names);
- *    for ones without /, only check code-like extensions (kt, py, xml, etc.); json, md, txt and the like are usually runtime artifacts;
- *    when checking: it exists directly under the root, or it is the "module/package path/file" shorthand (`app/task/X.kt`), or the middle is elided with ... (`core/.../X.kt`), or the short file name appears anywhere in the repo;
- *  - class names: upper camel case with at least two uppercase letters (a word like `Claire` does not count as a class); the core and app sources (tests included) must have a class/object/interface/typealias
- *    declaration, a top-level function declaration, or a file of the same name; classes imported from packages outside this repo (Android, JDK, library classes) are not this repo's concern;
- *    a display name that appears as a string literal in the sources (such as the provider name `DeepSeek`) is not a class either, see [displayNames];
- *  - tool names: only check snake_case whose first segment is the first segment of an existing tool name (parameter names like `max_seconds` are not checked), against [knownToolNames],
- *    which is the list at the tool registry, not a golden snapshot; Android string resource names (`R.string.*`, such as `settings_all_ready_detail`)
- *    look like tool names but are not tools, see [stringResourceNames], not checked.
+ * 只检查「整段反引号内容就是一个标识符」的写法;下面这些一律不查(规则,不是白名单):
+ *  - 围栏代码块(```)整块不看;行内反引号里含空白的是命令或代码片段;
+ *  - 含 < > * … { } ( ) = : " ' $ , ; | # 的是占位、通配、调用、键值、示例值;
+ *  - 以 / ~ 开头的是设备或系统路径,含 :// 的是网址;
+ *  - 路径:带 / 的,只有第一段是仓库根下真有的目录或文件才查(`files/sandbox/rootfs`、`read/system` 这类是运行时产物或分类名);
+ *    不带 / 的,只有代码类扩展名(kt、py、xml 等)才查,json、md、txt 这类常是运行时产物;
+ *    查的时候:根目录下直接存在,或「模块/包路径/文件」的简写(`app/task/X.kt`),或中间用 ... 省略(`core/.../X.kt`),或短文件名在仓库任意位置;
+ *  - 类名:大驼峰且至少两个大写字母(`Mika` 这样的单词不当类名);在 core、app 的源码(含测试)里有 class/object/interface/typealias
+ *    或 fun/val 声明、或同名文件;源码里从本仓库以外的包导入过的(安卓、JDK、库的类)不归本仓库管;
+ *  - 工具名:只查「第一段是现有工具名的第一段」的 snake_case(`max_seconds` 这样的参数名不查),对照 [knownToolNames],
+ *    那是工具注册处的名单,不是金样快照。
  */
 class DocsConsistencyTest {
     private val root = File("..").canonicalFile
@@ -48,9 +46,9 @@ class DocsConsistencyTest {
     private val sourceText: String by lazy { sourceFiles.joinToString("\n") { it.readText() } }
     private val sourceNames: Set<String> by lazy { sourceFiles.map { it.nameWithoutExtension }.toSet() }
 
-    /** 源码里 class/object/interface/typealias 声明过的名字。先扫一遍成集合,不为每个类名重扫整份源码。 */
+    /** 源码里 class/object/interface/typealias 或 fun/val 声明过的名字。先扫一遍成集合,不为每个类名重扫整份源码。 */
     private val declaredNames: Set<String> by lazy {
-        Regex("""\b(?:class|object|interface|typealias)\s+(\w+)\b""").findAll(sourceText).map { it.groupValues[1] }.toSet()
+        Regex("""\b(?:class|object|interface|typealias|fun|val)\s+(\w+)\b""").findAll(sourceText).map { it.groupValues[1] }.toSet()
     }
 
     /** 从本仓库以外的包导入过的名字:`import a.b.C.D` 里第一段以后的每一段(C、D)。 */
@@ -95,9 +93,10 @@ class DocsConsistencyTest {
      * Names of the computer/remote API, not tool names exposed to the model. `mika_` is now the prefix of our own tools,
      * so these remote call names in the docs can no longer pass automatically by "unknown prefix"; list them one by one.
      */
-    /** 电脑经 MCP 调的工具名:从 core/mcp 源码里的 `"mika_…"` 字面量取,新增工具不用再回来登记。 */
+    /** 电脑经 MCP / HTTP 调的工具名:从 core/mcp、core/remote 源码里的 `"mika_…"` 字面量取,新增工具不用再回来登记。 */
     private val mcpToolNames: Set<String> by lazy {
-        File(root, "core/src/main/kotlin/com/wangzan101/mika/core/mcp").walkTopDown().filter { it.extension == "kt" }
+        listOf("mcp", "remote").asSequence().flatMap { File(root, "core/src/main/kotlin/com/wangzan101/mika/core/$it").walkTopDown() }
+            .filter { it.extension == "kt" }
             .flatMap { Regex("\"(mika_[a-z_]+)\"").findAll(it.readText()).map { m -> m.groupValues[1] } }.toSet()
     }
 
@@ -105,6 +104,7 @@ class DocsConsistencyTest {
         mcpToolNames + setOf(
             // 电脑侧控制 API 的名字(不是发给模型的工具);`task_` 因 task_memory_* 成了工具前缀后也要逐个列出。
             "task_steer", "task_id", "task_recovery", "task_files", "task_interrupted", "task_result_v2",
+            "miniapp_import", "run_export_chunks",
         )
     }
 

@@ -1,7 +1,9 @@
 package com.wangzan101.mika.core.agent
 
 import com.wangzan101.mika.core.model.ModelError
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.net.ProxyFailure
+import com.wangzan101.mika.core.safety.guard.GuardCode
 
 /**
  *The reason why the program-generated task failed and stopped: structured code plus parameters, the interface gets the localized copy (`localizeTaskFailure` of the app) according to the code。
@@ -17,14 +19,12 @@ sealed interface FailureCode {
     data object ToolCallAsText : FailureCode
     /**The model call exception is not [ModelError]; [detail] is the original text of the exception.*/
     data class ModelException(val detail: String) : FailureCode
-    /**The guard calls to stop; [code] is the guard's code (displayed as it is), and [why] is the explanation.*/
-    data class GuardStop(val code: String, val why: GuardWhy) : FailureCode
+    /** 守卫叫停;[code] 是守卫的码(显示它的 wire 名),[why] 是说明。 */
+    data class GuardStop(val code: GuardCode, val why: GuardWhy) : FailureCode
 
     data object ModelAuth : FailureCode
     data object IllegalHeader : FailureCode
     data object QuotaExceeded : FailureCode
-    data class TaskBudget(val limit: Long) : FailureCode
-    data class DailyBudget(val provider: String, val limit: Long) : FailureCode
     data object ProactiveBudget : FailureCode
     /**[detail] is the original words of the server (the period at the end has been removed), if not empty; [model] is not known to be empty.*/
     data class ModelNotFound(val model: String, val detail: String) : FailureCode
@@ -62,8 +62,6 @@ sealed interface FailureCode {
             is ModelError.Auth -> ModelAuth
             is ModelError.IllegalHeader -> IllegalHeader
             is ModelError.QuotaExceeded -> QuotaExceeded
-            is ModelError.TaskBudgetExceeded -> TaskBudget(e.limit)
-            is ModelError.DailyBudgetExceeded -> DailyBudget(e.providerName, e.limit)
             is ModelError.ProactiveBudgetExceeded -> ProactiveBudget
             is ModelError.ModelNotFound -> ModelNotFound(e.model, if (e.detail.isEmpty()) "" else quoted(e.detail))
             is ModelError.ModelNotAvailable -> ModelNotAvailable(e.model)
@@ -86,7 +84,7 @@ sealed interface FailureCode {
             is ModelError.SignInExpired -> SignInExpired(e.account)
             is ModelError.AccountPlanNotAllowed -> AccountPlanNotAllowed(e.account, if (e.detail.isEmpty()) "" else quoted(e.detail))
             is ModelError.ChainFailed -> ChainFailed(of(e.primary), e.entries.map { (name, err) ->
-                ChainLink(name, chainErrorTag(err), err.message.orEmpty().lineSequence().firstOrNull().orEmpty().take(80))
+                ChainLink(name, chainErrorTag(err), err.message.orEmpty().lineSequence().firstOrNull().orEmpty().takeWhole(80))
             })
             is ModelError.GroupUnavailable -> GroupUnavailable(e.group, e.detail)
             is ModelError.GroupExhausted -> GroupExhausted(e.group, e.detail)
@@ -98,7 +96,7 @@ sealed interface FailureCode {
 data class ChainLink(val name: String, val tag: String, val summary: String)
 
 /**Instructions for the guard to stop.*/
-enum class GuardWhy { RepeatingAction, NoProgressUnresponsive, NoProgress, ReadLoop, TooManyFailures, SandboxLoop, Other }
+enum class GuardWhy { NoProgressUnresponsive, NoProgress, Circling, ReadLoop, TooManyFailures, SandboxLoop }
 
 /** Failure code → text. [localized] (get resources according to interface language) is installed when the interface is started; Chinese [fallback] is used when it is not installed. */
 object FailureTexts {
@@ -117,13 +115,10 @@ object FailureTexts {
         FailureCode.NoAnswer -> "The model stopped acting without giving an answer."
         FailureCode.ToolCallAsText -> "The model's tool call was not recognized by the server and came back as plain text, so it could not be executed."
         is FailureCode.ModelException -> "Model call failed: ${code.detail}"
-        is FailureCode.GuardStop -> "Stopped safely (${code.code}): ${guardWhy(code.why)}."
+        is FailureCode.GuardStop -> "已安全停止(${code.code.wire}):${guardWhy(code.why)}。"
         FailureCode.ModelAuth -> "The model service rejected the request: the API Key is invalid or unauthorized. Check in Settings that the API Key is entered correctly and is allowed to use this model."
         FailureCode.IllegalHeader -> "The API Key contains characters that cannot be used. Go to Settings › Models and paste only the key itself, without explanatory text, line breaks or emoji."
         FailureCode.QuotaExceeded -> "The model account quota is used up. Check the provider account's balance or plan."
-        is FailureCode.TaskBudget -> "This task reached its budget limit of ${code.limit} tokens; the task was not completed."
-        is FailureCode.DailyBudget ->
-            "Provider \"${code.provider}\" has reached its budget limit of ${code.limit} tokens for today; the task was not completed. It recovers automatically when the local date changes."
         FailureCode.ProactiveBudget -> "Proactive capabilities have reached today's budget limit. It recovers automatically when the local date changes."
         is FailureCode.ModelNotFound -> {
             val check = if (code.model.isEmpty()) "Go to Settings › Models and check that the model name and Base URL are correct."
@@ -166,7 +161,7 @@ object FailureTexts {
         FailureCode.ChatGptLimitReached ->
             "The ChatGPT quota is used up. Try again later. Usage can be seen in ChatGPT settings › Usage (chatgpt.com/settings/usage); the Plus quota per 5 hours is shared with other apps that sign in with ChatGPT. You can also switch to another model for now."
         is FailureCode.ChatGptNotEligible ->
-            "This account cannot use ChatGPT quota in other apps (it needs Plus or Pro, and a region and account settings that allow it). ${if (code.detail.isEmpty()) "" else "The server said: ${code.detail}. "}You can switch to another model."
+            "这个账号不能在其他 App 里用 ChatGPT 额度(需要 Go / Plus / Pro / Business,并且所在地区和账号设置允许;Business 还要工作区管理员在管理后台 › External access 里允许)。${if (code.detail.isEmpty()) "" else "服务端说明:${code.detail}。"}可以换一个模型。"
         is FailureCode.SignInExpired -> "${code.account} sign-in has expired. Sign in again with ${code.account} in Settings › Models."
         is FailureCode.AccountPlanNotAllowed ->
             "Your ${code.account} subscription plan cannot use this API (HTTP 403). ${if (code.detail.isEmpty()) "" else "The server said: ${code.detail}. "}You can use an ${code.account} API Key instead, or switch to another model in Settings › Models."
@@ -183,13 +178,12 @@ object FailureTexts {
     }
 
     private fun guardWhy(why: GuardWhy): String = when (why) {
-        GuardWhy.RepeatingAction -> "the same action was repeated with no effect"
         GuardWhy.NoProgressUnresponsive -> "the controls on this screen cannot be read, and taps and swipes have no effect; this app may not respond to Claire's automation"
         GuardWhy.NoProgress -> "the screen did not change after several actions"
+        GuardWhy.Circling -> "反复回到同样几个界面,一直没有新进展"
         GuardWhy.ReadLoop -> "the page did not change, and repeated reads did not find what was needed"
         GuardWhy.TooManyFailures -> "actions failed repeatedly"
         GuardWhy.SandboxLoop -> "the same command was repeated verbatim and still failed"
-        GuardWhy.Other -> "an operation guard was triggered"
     }
 }
 

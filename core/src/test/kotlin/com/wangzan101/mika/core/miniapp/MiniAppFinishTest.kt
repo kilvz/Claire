@@ -40,7 +40,6 @@ class MiniAppFinishTest {
     @After fun closeAll() = store.list().forEach { store.delete(it.id) }
 
     private object NoHost : MiniAppHost {
-        override fun paused() = false
         override fun scriptsAvailable() = false
         override suspend fun askMika(appId: String, goal: String) = error("not used")
         override suspend fun ai(appId: String, prompt: String) = error("not used")
@@ -74,7 +73,7 @@ class MiniAppFinishTest {
 
     @Test fun endNotDoneRightAfterAWriteIsQuestionedOnceAndTheAnswerStands() {
         val app = ledger()
-        val (model, end) = run(add("c1", app), endNotDone("c2", "任务已完成，无需结束失败。"), answerReply("记进账本了：午饭 32 元"))
+        val (model, end) = run(add("c1", app), endNotDone("c2", "任务已完成，无需结束失败。"), answerReply("记进账本了：午饭 32 元"), answerReply("记进账本了：午饭 32 元"))
         assertTrue("提醒了一次", nudged(model, 2))
         assertTrue(end.toString(), end is TaskState.Succeeded)
         assertEquals("记进账本了：午饭 32 元", (end as TaskState.Succeeded).answer)

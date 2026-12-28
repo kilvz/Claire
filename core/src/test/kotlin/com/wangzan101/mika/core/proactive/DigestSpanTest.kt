@@ -17,6 +17,10 @@ class DigestSpanTest {
     private fun pool(data: DigestData = DigestData()) = DigestPool(data) { "d${++n}" }
     private fun day(y: Int, m: Int, d: Int) = LocalDate.of(y, m, d).toEpochDay()
 
+    private fun DigestPool.dayRemoved(day: Long) = data().days.any { it.day == day && it.removed }
+    private fun DigestPool.removedSpans(kind: SpanKind) =
+        (if (kind == SpanKind.Week) data().weeks else data().months).filter { it.removed }.mapTo(HashSet()) { it.start }
+
     // 2024-09-30 is a Monday; this week runs to 10-06 (Sunday) and counts as October
     private val mon = day(2024, 9, 30)
     private val nextMon = mon + 7
@@ -282,18 +286,6 @@ class DigestSpanTest {
         assertTrue(p.spans(SpanKind.Month).isEmpty())
     }
 
-    // Before summarizing upward, whether today's digest must be (re)made first: today has notes but no digest, or new notes arrived after it was made
-    @Test fun todayIsStaleWhenNotesCameAfterItsDigest() {
-        val p = pool()
-        assertFalse(p.todayStale(mon))
-        notes(p, mon, "早上的事", madeAt = 100)
-        assertTrue(p.todayStale(mon))
-        p.setDay(mon, p.dayInput(mon), listOf(NoteSignal(listOf(0), "到现在的")), 200, partial = true)
-        assertFalse(p.todayStale(mon))
-        notes(p, mon, "下午的事", madeAt = 300)
-        assertTrue(p.todayStale(mon))
-    }
-
     // Saved by an older version (no weeks or months, no days/weeks on lines): still decodes
     @Test fun olderFilesStillDecode() {
         val old = """{"version":1,"notes":[],"days":[{"day":$mon,"madeAtMs":5,"lines":[{"text":"旧的一句","notes":["d1"],"apps":["com.chat"]}],"noteCount":1}]}"""
@@ -447,13 +439,12 @@ class DigestSpanTest {
         assertTrue(p.spans(SpanKind.Month).isEmpty())
     }
 
-    // Today's digest was deleted: asking for this week's or this month's so-far digest doesn't bring it back along the way; the marker lives as long as its level and is cleared with clear-all
+    // 删掉的记号和那一级留得一样久,清空全部时一起清掉
     @Test fun deletedMarkersDoNotDragTodayBackAndExpireWithTheirLevel() {
         val p = pool()
         dayWith(p, mon, "今天的事", partial = true)
         p.deleteDay(mon)
         notes(p, mon, "后来的", madeAt = mon * dayMs + 23 * 3_600_000L + 5)
-        assertFalse(p.todayStale(mon))
         assertTrue(p.dayRemoved(mon))
         assertTrue(p.expire(mon + LearnTuning.DAYS_KEEP + 1))
         assertFalse(p.dayRemoved(mon))

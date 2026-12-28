@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.core.model.redactProviderHeaderErrors
 import android.content.Context
 import com.wangzan101.mika.core.agent.GroupWeights
 import com.wangzan101.mika.core.agent.ModelHealthRegistry
@@ -9,6 +10,7 @@ import com.wangzan101.mika.core.model.chatgpt.ChatGptTokens
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.model.ClientHeaders
+import com.wangzan101.mika.core.model.providerHeadersRedirectInterceptor
 import com.wangzan101.mika.core.model.ModelCatalog
 import com.wangzan101.mika.core.model.ModelEndpoint
 import com.wangzan101.mika.core.model.ModelGroup
@@ -45,8 +47,7 @@ import okhttp3.OkHttpClient
  * (see [prune]; Keys are stored per provider, so deleting a config leaves the Key alone). Selecting a concrete model sets the corresponding capability flags to true (see [choose]).
  *
  * Legacy files: when they only hold model configs and Keys stored by config id, reading them groups them into providers by [ProviderConnection.keyOf],
- * takes the Key from any entry in that group, and clears the old per-config-id Keys (see [migrate]); roles only recorded explicit selections,
- * so on load the assignment actually in effect back then is written out once (see [migrateRoles]). Already-migrated data is left alone; running it repeatedly has no side effects.
+ * Key 取那组里任一条的,原来按配置 id 存的 Key 清掉(见 [migrate])。已迁移好的不再动,重复执行没有副作用。
  *
  * Models used for calls only leave through [modelFor], always with metering applied (see [metered]), recording every call to [usage]:
  * so no caller has to account for its own calls or their counts.
@@ -55,8 +56,6 @@ class ProviderStore(
     dir: File,
     internal val cipher: KeyCipher,
     internal val usage: UsageSink = UsageSink { _, _ -> },
-    /** Queried live before each request for this provider's reported tokens for the current local day; the daily limit is disabled by default. */
-    internal val dailyUsage: (String) -> Long = { 0L },
     internal val newId: () -> String = { UUID.randomUUID().toString() },
     /** The User-Agent sent to model services; the app sends `Claire/<version>`. */
     internal val userAgent: String = "Claire",
@@ -89,6 +88,7 @@ class ProviderStore(
     internal val accountTokens = mutableMapOf<String, AccountTokens>()
     internal val configFile = File(dir, CONFIG_FILE)
     internal val keyFile = File(dir, KEY_FILE)
+    internal val headerFile = File(dir, HEADER_FILE)
     internal val chatGptHostFile = File(dir, CHATGPT_HOST_FILE)
     internal val json = Json { ignoreUnknownKeys = true }
 
@@ -120,9 +120,11 @@ class ProviderStore(
 
     /** Provider id → encrypted Key. */
     internal var keys: Map<String, String> = emptyMap()
+    internal val headerSecrets = ProviderHeaderSecrets(headerFile, cipher)
 
     init {
         dir.mkdirs()
+        headerSecrets.load()
         load()
     }
 
@@ -150,7 +152,6 @@ class ProviderStore(
 
     internal fun JsonObject.str(k: String) = this[k]!!.jsonPrimitive.content
     internal fun JsonObject.positiveInt(k: String) = (this[k] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 }
-    internal fun JsonObject.positiveLong(k: String) = (this[k] as? JsonPrimitive)?.longOrNull?.takeIf { it > 0 }
 
     /** The Application that provides the process-wide instance. */
     interface Owner {
@@ -181,25 +182,36 @@ class ProviderStore(
     companion object {
         internal const val CONFIG_FILE = "providers.json"
         internal const val KEY_FILE = "provider-keys.json"
+        internal const val HEADER_FILE = "provider-headers.json"
         internal const val CHATGPT_HOST_FILE = "chatgpt-host.json"
 
-        /** The legacy context default the presets used; after a preset changes its default, configs still holding this value are updated by [repairStaleContextDefaults]. */
-        internal const val LEGACY_DEFAULT_CONTEXT_TOKENS = 64_000
-
-        /** The `use` of each role in `uses`: a concrete model (with `config` stored separately), a model group (with `group` stored separately), same as main, or none. Legacy files only contain `roles`. */
+        /** `uses` 里每个用途的 `use`:具体模型(另记 `config`)、模型组(另记 `group`)、用主模型、不用。 */
         internal const val USE_MODEL = "model"
         internal const val USE_GROUP = "group"
         internal const val USE_MAIN = "main"
         internal const val USE_NONE = "none"
 
         //Even the service provider's client is built through NetProxy: Go to Settings › Network proxy, local machine, LAN address (local model) direct connection
-        internal val http by lazy { NetProxy.shared.client(OkHttpClient.Builder().readTimeout(DEFAULT_MODEL_READ_TIMEOUT_SECONDS.toLong(), TimeUnit.SECONDS)) }
+        internal val http by lazy {
+            NetProxy.shared.client(
+                OkHttpClient.Builder()
+                    .readTimeout(DEFAULT_MODEL_READ_TIMEOUT_SECONDS.toLong(), TimeUnit.SECONDS)
+                    .addInterceptor { chain -> redactProviderHeaderErrors(chain) }
+                    .addNetworkInterceptor { chain -> providerHeadersRedirectInterceptor(chain) },
+            )
+        }
 
         /** Connection pool shared with chat models; other requests to the same provider (such as speech transcription) use it too. */
         val modelHttp: OkHttpClient get() = http
 
         /** Used for model listing and account sign-in token exchange: a shorter read timeout, likewise routed through the network proxy. */
-        internal val shortHttp by lazy { NetProxy.shared.client(OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS)) }
+        internal val shortHttp by lazy {
+            NetProxy.shared.client(
+                OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS)
+                    .addInterceptor { chain -> redactProviderHeaderErrors(chain) }
+                    .addNetworkInterceptor { chain -> providerHeadersRedirectInterceptor(chain) },
+            )
+        }
 
         internal val catalog by lazy { ModelCatalog(shortHttp) }
 
@@ -260,12 +272,12 @@ class ProviderStore(
 
         /** The production instance (created by the app): the config lives under files/settings, Keys are encrypted with the Android keystore, and usage is recorded to [usage]. */
         fun create(
-            context: Context, usage: UsageSink, userAgent: String, dailyUsage: (String) -> Long = { 0L },
+            context: Context, usage: UsageSink, userAgent: String,
             proactiveUsage: () -> Long = { 0L }, proactiveLimit: () -> Long = { ProactiveBudget.DEFAULT_DAILY_LIMIT },
             proactiveCalls: () -> Long = { 0L }, externalConfigReferences: () -> Set<String> = { emptySet() },
         ): ProviderStore =
             ProviderStore(File(context.applicationContext.filesDir, "settings"), KeystoreKeyCipher(), usage,
-                dailyUsage = dailyUsage, userAgent = userAgent, proactiveUsage = proactiveUsage, proactiveLimit = proactiveLimit,
+                userAgent = userAgent, proactiveUsage = proactiveUsage, proactiveLimit = proactiveLimit,
                 proactiveCalls = proactiveCalls, externalConfigReferences = externalConfigReferences)
 
         /** The instance shared within the app (provided through [Owner]). */

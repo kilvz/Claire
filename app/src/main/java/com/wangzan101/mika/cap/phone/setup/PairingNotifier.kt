@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.setup
 
+import com.wangzan101.mika.diag.MikaLog
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -15,8 +16,7 @@ import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.device.shell.PairingChannelHealth
 import com.wangzan101.mika.core.device.shell.PairingDiscovery
 import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
-import com.wangzan101.mika.ui.MainActivity
-import com.wangzan101.mika.settings.ui.PhoneSetupCopy
+import com.wangzan101.mika.cap.phone.shell.SystemIntents
 import com.wangzan101.mika.setup.PairingCodeReceiver
 
 /** What the pairing notification should show right now. */
@@ -44,8 +44,6 @@ sealed interface PairingNotice {
             return when (status) {
                 BuiltinShellStatus.Running -> Done
                 BuiltinShellStatus.Connecting -> Working
-                // The user paused Claire: do not show the pairing-code notification.
-                BuiltinShellStatus.Paused -> null
                 is BuiltinShellStatus.Failed -> when {
                     status.reason.duringPairing -> EnterCode(port, PhoneSetupCopy.notifyRetry(status.reason))
                     status.fix == BuiltinShellFix.RePair && port != null -> EnterCode(port)
@@ -83,10 +81,8 @@ sealed interface PairingNotice {
             discovery: PairingDiscovery,
             repairing: Boolean,
             submitted: Boolean,
-            paused: Boolean = false,
         ): Pair<PairingNotice?, Boolean> =
-            if (paused) null to true
-            else if (submitted) Working to false
+            if (submitted) Working to false
             else of(PhoneSetupFlow.effectiveStatus(status, repairing), discovery) to (status == BuiltinShellStatus.Running && !repairing)
     }
 }
@@ -173,7 +169,7 @@ object PairingNotifier {
         val nm = context.getSystemService(NotificationManager::class.java)
         val channel = ensureChannel(context).id
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            context, 0, Intent().setClassName(context, SystemIntents.MAIN_PAGE_CLASS).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val b = Notification.Builder(context, channel)
@@ -215,9 +211,9 @@ object PairingNotifier {
         // The quiet one: place it in the notification shade without sound or pop-up (even on a high-importance channel; minSdk 29 has no setSilent)
         if (notice is PairingNotice.EnterCode && notice.quiet) b.setOnlyAlertOnce(true).setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
         // Without notification permission the system drops it; the guide page asks the user to allow it first at the pairing step
-        runCatching { nm.notify(ID, b.build()) }.onFailure { Log.w(TAG, "pairing notification not posted", it) }
+        runCatching { nm.notify(ID, b.build()) }.onFailure { MikaLog.w(TAG, "pairing notification not posted", it) }
         // It may be posted and still not pop up: log both the master switch and the channel importance (vendor-specific "floating notification" switches cannot be read)
-        if (!nm.areNotificationsEnabled()) Log.w(TAG, "notifications are off for Claire; the pairing notice is dropped")
+        if (!nm.areNotificationsEnabled()) MikaLog.w(TAG, "notifications are off for Mika; the pairing notice is dropped")
         else nm.getNotificationChannel(channel)?.let { if (it.importance < NotificationManager.IMPORTANCE_HIGH) Log.i(TAG, "pairing channel importance ${it.importance}; it won't pop up") }
     }
 

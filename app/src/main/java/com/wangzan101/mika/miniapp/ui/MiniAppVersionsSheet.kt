@@ -1,6 +1,6 @@
 package com.wangzan101.mika.miniapp.ui
 
-import android.util.Log
+import com.wangzan101.mika.diag.MikaLog
 import android.widget.Toast
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,7 +72,7 @@ fun MiniAppVersionsSheet(appId: String, onDismiss: () -> Unit) {
             //The data source is rearranged in MiniApps.rollback, and failures are logged separately: if the rollback is successful, it will be reported successfully.
             val result = withContext(Dispatchers.IO) {
                 runCatching { mini.rollback(appId, version, useSnapshot) }
-                    .onFailure { if (it is CancellationException) throw it; Log.w(TAG, "rollback $appId to $version", it) }.getOrNull()
+                    .onFailure { if (it is CancellationException) throw it; MikaLog.w(TAG, "rollback $appId to $version", it) }.getOrNull()
             }
             busy = false
             when (result) {

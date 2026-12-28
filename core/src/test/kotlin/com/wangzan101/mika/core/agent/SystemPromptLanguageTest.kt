@@ -51,6 +51,8 @@ class SystemPromptLanguageTest {
             "ru" to "final replies in Russian",
             "ar" to "final replies in Arabic",
             "fa" to "final replies in Persian",
+            "ug" to "ئۇيغۇرچە (ئەرەب يېزىقىدا)",
+            "ug-Latn" to "Uyghur Latin Yëziqi (ULY)",
             "id" to "final replies in Indonesian",
             "tr" to "final replies in Turkish",
         )

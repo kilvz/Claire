@@ -1,10 +1,8 @@
 package com.wangzan101.mika.core.safety.guard
 
 /**
- * Decision rules for the operation guards. Every rule looks at the same kinds of facts: which action was performed and which
- * target it acted on (the two combine into the action signature [actionSignature]), the action's actual effect (effect), and
- * which interface state it arrived at afterwards; [OperationGuards] keeps the counts from these facts and this object only
- * turns counts into the level to report. Pure functions.
+ * 操作守卫的判定规则。每条规则看的都是同一种事实:动作的实际效果(effect)、读到的内容是不是新的、工具成没成,
+ * 以及之后界面到了哪个状态;[OperationGuards] 按这些事实记计数,这里只把计数换成该给的级别。纯函数。
  *
  * When it runs into a dead end it first nudges: state clearly where it is stuck and give three ways out (take a clearly
  * different route, ask the user, hand over what is already there and say what is missing). Only the last rung of each ladder
@@ -13,8 +11,6 @@ package com.wangzan101.mika.core.safety.guard
  *
  * | Signal | Nudge | Stop (safety net) |
  * |---|---|---|
- * | Same action + same target repeated (within the latest [LOOP_WINDOW] actions) | 3, 6 | 12 |
- * | Same as above, for diagnostic interface-viewing tools (counted per tool) | 6, 9 | 15 |
  * | Action had no effect (effect is no_effect, or the interface did not change after acting), consecutive | 3, 6, 9 | 12 |
  * | Read again while the page was unchanged, with no new content | 5, 8 | 12 |
  * | Consecutive failures (ways out added from the 4th on) | 2, 4 | 8 |
@@ -29,14 +25,8 @@ internal object GuardRules {
     /** Which rung of the ladder the count has reached: [threshold] is this rung's threshold. */
     data class Rung(val threshold: Int, val severity: Severity)
 
-    /** Repeated actions are counted over the latest this many actions. */
-    const val LOOP_WINDOW = 16
-
     /** Used when the task's step budget is unknown. */
     const val DEFAULT_BUDGET = 60
-
-    /** Ladder for repeated actions: nudge, nudge again, stop. Diagnostic interface-viewing tools repeat a lot by nature, so their thresholds are higher. */
-    fun repeatLadder(diagnostic: Boolean): List<Int> = if (diagnostic) listOf(6, 9, 15) else listOf(3, 6, 12)
 
     /** Ladder for actions with no effect. */
     val NO_EFFECT_LADDER = listOf(3, 6, 9, 12)

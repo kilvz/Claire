@@ -1,5 +1,7 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.core.model.takeWhole
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.util.Log
 import com.wangzan101.mika.MikaApp
@@ -33,7 +35,6 @@ import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.memory.MemoryRuntime
 import com.wangzan101.mika.settings.FeatureFlags
-import com.wangzan101.mika.settings.MikaPause
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.modelFor
 import com.wangzan101.mika.voice.SpeechChoice
@@ -134,8 +135,8 @@ class MiniApps private constructor(context: Context) {
     /**Open data sources will be rearranged according to the current version, and those that do not have the current version will be closed; failures will only be logged.*/
     private fun resyncFeeds(id: String) {
         runCatching { MiniAppFeeds.resync(app, id) }
-            .onSuccess { if (it.isNotEmpty()) Log.w(TAG, "feeds of $id not re-planned for the new version: $it") }
-            .onFailure { Log.w(TAG, "re-plan feeds of $id", it) }
+            .onSuccess { if (it.isNotEmpty()) MikaLog.w(TAG, "feeds of $id not re-planned for the new version: $it") }
+            .onFailure { MikaLog.w(TAG, "re-plan feeds of $id", it) }
     }
 
     /**
@@ -155,13 +156,13 @@ class MiniApps private constructor(context: Context) {
                 if (next != slots) flags.setCapsuleSlots(next)
             },
             deleteStore = { store.delete(id) },
-        )?.let { Log.w(TAG, "unpin $id from the capsule", it) }
+        )?.let { MikaLog.w(TAG, "unpin $id from the capsule", it) }
     }
 
     /**Write the WAL of each small application library back to the main library (before backup and export); the failure of one does not block the others.*/
     fun checkpointAll() {
         store.list().forEach { e ->
-            runCatching { store.db(e.id).checkpoint() }.onFailure { Log.w(TAG, "checkpoint ${e.id} failed", it) }
+            runCatching { store.db(e.id).checkpoint() }.onFailure { MikaLog.w(TAG, "checkpoint ${e.id} failed", it) }
         }
     }
 
@@ -202,18 +203,18 @@ class MiniApps private constructor(context: Context) {
     private val deskApps by lazy { DeskApps(store) }
 
     /**
-     *Improve Signals (Design Draft §11.5): Draft a suggestion in the background after handing in your answer. Pause and don’t do anything; if you fail, just log it.。
+     * 改进信号（设计稿 §11.5）：交出回答之后在后台起草一条建议。失败只记日志。
      *If there is no user in the signal this time, the user's words in the prompt will be empty (the core [com.wangzan101.mika.core.miniapp.MiniAppPort.signals] only passes the id and signal)。
      */
     private fun onSignals(id: String, signals: Set<String>) {
-        if (signals.isEmpty() || MikaPause.get(app).paused()) return
+        if (signals.isEmpty()) return
         MemoryRuntime.of(app).scope.launch(Dispatchers.IO) {
             try {
                 drafting.withLock { draft(id, signals) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "drafting a suggestion for $id failed", e)
+                MikaLog.w(TAG, "drafting a suggestion for $id failed", e)
             }
         }
     }
@@ -231,14 +232,14 @@ class MiniApps private constructor(context: Context) {
             //The business card and the user's words have been included in the prompt, and the entire paragraph is sent as a message.
             model.complete("", listOf(Message(Role.User, listOf(Part.Text(prompt)), Author.Mika)), emptyList())
         } ?: run {
-            Log.w(TAG, "drafting a suggestion for $id timed out")
+            MikaLog.w(TAG, "drafting a suggestion for $id timed out")
             return
         }
         val text = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
         val primary = PRIMARY.firstOrNull { it in todo } ?: todo.first()
-        val suggestion = Suggestions.parse(text, primary, now, "s-" + UUID.randomUUID().toString().take(8))
+        val suggestion = Suggestions.parse(text, primary, now, "s-" + UUID.randomUUID().toString().takeWhole(8))
             ?: run {
-                Log.w(TAG, "the suggestion reply for $id was unusable")
+                MikaLog.w(TAG, "the suggestion reply for $id was unusable")
                 return
             }
         store.update(id) { e ->
@@ -249,44 +250,6 @@ class MiniApps private constructor(context: Context) {
 
     /**Run the library contract [SqlDbChecks] on [AndroidSqlOpener] on the real machine (developer menu "Small Application Library Self-Check"); return failure items.*/
     internal fun selfTest(): List<String> = SqlDbChecks.run(AndroidSqlOpener, File(app.cacheDir, SELF_TEST_DIR))
-
-    /**
-     *Developer menu "Load sample applet": save the three examples in the skill (core resource `skills/miniapp-authoring/examples/`) through [port]，
-     *If the same name already exists, skip it; in the newly created ledger, put several lines of data from different sources (recorded by Mika, recorded automatically, imported), and only the source mark and "undo this" on the line can be seen.。
-     *Returns the id of the ledger; if it cannot be saved, it will be thrown. The message is the original words of the saved result.。
-     */
-    internal suspend fun installSamples(): String {
-        val existing = store.list().associateBy { it.name }
-        var ledger: String? = null
-        SAMPLES.forEach { name ->
-            val path = "$SAMPLES_DIR/$name.json"
-            val text = MiniApps::class.java.classLoader?.getResourceAsStream(path)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                ?: error("missing resource $path")
-            val example = Json.parseToJsonElement(text).jsonObject
-            val manifest = example.getValue("manifest").jsonObject
-            val appName = manifest.getValue("name").jsonPrimitive.content
-            val id = existing[appName]?.id ?: run {
-                val files = example.getValue("files").jsonArray.map { MiniAppJson.decodeFromJsonElement(FileChange.serializer(), it) }
-                val note = (example["note"] as? JsonPrimitive)?.content.orEmpty()
-                val req = SaveRequest(null, null, manifest, null, files, note, confirmDestructive = false, conversationId = null)
-                when (val r = port.save(req)) {
-                    is SaveOutcome.Saved -> r.entry.id.also { if (name == LEDGER) seedLedger(it) }
-                    else -> error("$name: $r")
-                }
-            }
-            if (name == LEDGER) ledger = id
-        }
-        return ledger ?: error("no ledger sample")
-    }
-
-    private fun seedLedger(id: String) {
-        val engine = store.engine(id, zone)
-        listOf(
-            "mika:ask" to """{"amount": 18.5, "category": "Have a meal", "note": "lunch"}""",
-            "feed:bank" to """{"amount": 42, "category": "Shopping", "note": "Bank Debit"}""",
-            "import" to """{"amount": 6, "category": "transportation", "note": "subway"}""",
-        ).forEach { (source, params) -> engine.run("add", Json.parseToJsonElement(params).jsonObject, source) }
-    }
 
     /**
      *Trial run self-test: a page with a console.error, a form that references a non-existent column, a picture that does not declare net but needs to be connected to the Internet, and a WebSocket，
@@ -420,9 +383,6 @@ class MiniApps private constructor(context: Context) {
         private const val TAMPER_THREW = "tampered case threw"
         private const val MOVE_THREW = "moved case threw"
         private const val DRAFT_TIMEOUT_MS = 60_000L
-        private const val SAMPLES_DIR = "skills/miniapp-authoring/examples"
-        private const val LEDGER = "ledger"
-        private val SAMPLES = listOf(LEDGER, "price-watch", "parcel-codes")
 
         /**Signal when drafting: parameter rejection takes precedence over read-only SQL.*/
         private val PRIMARY = listOf("rejected_params", "raw_sql")

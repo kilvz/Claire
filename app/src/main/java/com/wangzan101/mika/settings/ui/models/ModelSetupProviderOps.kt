@@ -5,13 +5,16 @@ import com.wangzan101.mika.core.model.ListedModel
 import com.wangzan101.mika.core.model.ModelListResult
 import com.wangzan101.mika.settings.BaseUrlUpdate
 import com.wangzan101.mika.settings.Provider
+import com.wangzan101.mika.settings.ProviderHttpHeader
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.accountSession
 import com.wangzan101.mika.settings.addProviderKey
 import com.wangzan101.mika.settings.chatGptSession
+import com.wangzan101.mika.settings.configById
 import com.wangzan101.mika.settings.hasKey
 import com.wangzan101.mika.settings.listModels
 import com.wangzan101.mika.settings.rememberModels
+import com.wangzan101.mika.settings.reactivateProviderKeys
 import com.wangzan101.mika.settings.removeProvider
 import com.wangzan101.mika.settings.removeProviderKey
 import com.wangzan101.mika.settings.setProviderNickname
@@ -19,6 +22,7 @@ import com.wangzan101.mika.settings.signOutAccount
 import com.wangzan101.mika.settings.signOutChatGpt
 import com.wangzan101.mika.settings.updateProviderBaseUrl
 import com.wangzan101.mika.settings.updateProviderKey
+import com.wangzan101.mika.settings.setProviderHeaders
 import com.wangzan101.mika.voice.model.VoiceModelRef
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
@@ -31,6 +35,29 @@ import com.wangzan101.mika.chat.ui.isActive
 fun ModelSetupViewModel.renameProvider(providerId: String, nickname: String?) {
     store.setProviderNickname(providerId, nickname)
     sync()
+}
+
+fun ModelSetupViewModel.saveProviderHeaders(
+    providerId: String, headers: List<ProviderHttpHeader>, onResult: (Boolean) -> Unit,
+) {
+    scope.launch {
+        try {
+            withContext(io) { store.setProviderHeaders(providerId, headers) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            onResult(false)
+            return@launch
+        }
+        refreshJobs.remove(providerId)?.cancel()
+        _state.update { ui ->
+            snapshot(ui.copy(
+                listing = ui.listing - providerId,
+                retest = ui.retest.filterKeys { it.first != providerId },
+            ))
+        }
+        onResult(true)
+    }
 }
 
 /**Modify the interface address of this company on the spot; after the modification, cancel the old list request and pull it again according to the new address.*/
@@ -129,6 +156,12 @@ fun ModelSetupViewModel.removeProviderKey(providerId: String, keyToRemove: Strin
     }
 }
 
+/** 让这家被上游拒绝过的 Key 重新参与轮换:不马上发请求,轮到它们时再试;池里的状态变了,界面跟着更新。 */
+fun ModelSetupViewModel.reactivateProviderKeys(providerId: String) {
+    store.reactivateProviderKeys(providerId)
+    sync()
+}
+
 /** Preview the voice-model capability references under this provider before deleting it; the delete panel uses it to spell out the impact. */
 fun ModelSetupViewModel.providerVoiceUsage(providerId: String): List<com.wangzan101.mika.voice.model.VoiceModelRef> =
     voiceAccounts?.providerVoiceUsage(providerId) ?: emptyList()
@@ -145,7 +178,7 @@ fun ModelSetupViewModel.removeProvider(providerId: String) {
             }
             // A Key obtained through OpenRouter authorization is deleted along with the provider; the Key on OpenRouter's side must be deleted by the user on the Keys page
             store.removeProvider(providerId)
-            voiceAccounts?.deleteProviderWithVoiceUsage(providerId)
+            voiceAccounts?.deleteProviderWithVoiceUsage(providerId) { store.configById(it) != null }
         }
         _state.update { snapshot(it.copy(listing = it.listing - providerId)) }
     }

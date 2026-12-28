@@ -1,12 +1,12 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.screen.observation.Place
 import com.wangzan101.mika.core.prompt.Feedback
 import com.wangzan101.mika.core.action.ActionRecorder
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.model.Message
-import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
@@ -20,8 +20,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
-import com.wangzan101.mika.core.agent.AgentLoop.Companion.VERIFYING_NOTE
-import com.wangzan101.mika.core.agent.AgentLoop.Companion.UNCONFIRMED_NOTE
+import com.wangzan101.mika.core.safety.verify.AnswerSources
 
 // Agent loop: finishing, interruption, redirection, and the closeout turn
 /**
@@ -36,7 +35,7 @@ internal suspend fun AgentLoop.keepFinished(history: MutableList<Message>, inbox
     val shown = current?.preview?.trim()
     if (current?.preview != null) _state.value = current.copy(preview = null)
     // Do not truncate: this is a complete answer, and the UI must show the full text as it would without an interjection (the length is already bounded by the model output limit)
-    if (!shown.isNullOrEmpty()) emit(RunEvent.State(now(), "reply_finished_before_steer", Redactor.text(shown)))
+    if (!shown.isNullOrEmpty()) emit(RunEvent.State(now(), RunEvent.State.REPLY_FINISHED_BEFORE_STEER, Redactor.text(shown)))
     appendSteers(history, steers)
     return true
 }
@@ -72,7 +71,7 @@ internal suspend fun AgentLoop.keepInterrupted(history: MutableList<Message>, in
     if (current?.preview != null) _state.value = current.copy(preview = null)
     if (!partial.isNullOrEmpty() && steers.isNotEmpty()) {
         history += Message(Role.Assistant, listOf(Part.Text(partial)), Author.Mika)
-        emit(RunEvent.State(now(), "reply_interrupted", RunEvent.clip(Redactor.text(partial))))
+        emit(RunEvent.State(now(), RunEvent.State.REPLY_INTERRUPTED, RunEvent.clip(Redactor.text(partial))))
     }
     appendSteers(history, steers)
 }
@@ -86,43 +85,27 @@ internal fun AgentLoop.owedFollowUp(answered: String?): String? {
         val what = listOfNotNull(r.action.name, r.target.takeIf(String::isNotBlank), r.content.takeIf(String::isNotBlank)?.let { "「$it」" }).joinToString(" ")
         return Feedback.format("followup_approved", "action" to what)
     }
-    return answered?.let { Feedback.format("followup_answered", "prompt" to it.take(200)) }
+    return answered?.let { Feedback.format("followup_answered", "prompt" to it.takeWhole(200)) }
 }
 
 /**
- * The reply at step [step] made no tool calls, so the text [answer] is the final answer: review it by risk ([AnswerReview]), with sources found by code.
- * If the review does not match: when a retry is possible ([history] is non-null and this task has not retried yet), remind the model once and return null to keep going;
- * otherwise hand it over as is, marking the mismatched points as unconfirmed. [facts] is the task situation the review looks at (see [ReviewFacts]).
+ * 回复没调工具,文字 [reply] 就是最终回答:原样交出,不另作核对;来源由代码从证据账本里找([AnswerSources])。
  */
-internal suspend fun AgentLoop.conclude(task: String, answer: String, step: Int, facts: ReviewFacts, history: MutableList<Message>?): TaskState? {
-    if (!reviewFinalAnswer) {
-        val sources = review.sourcesOnly(task, answer, media)
-        if (sources.isNotEmpty()) emit(RunEvent.Sources(now(), sources))
-        return TaskState.Succeeded(answer, verified = false, sources = sources, reviewed = false)
-    }
-    val r = review.review(task, answer, step, facts, earlierGoals, media) {
-        _state.value = TaskState.Running(step, VERIFYING_NOTE, reason = VERIFYING_NOTE,
-            preview = (_state.value as? TaskState.Running)?.preview)
-    }
-    val missing = r.unconfirmed
-    if (missing.isNotEmpty() && history != null && !gapsNudged) {
-        gapsNudged = true
-        TurnPolicy.unconfirmed(r.gaps, r.objections).let { history += ctx.notice(it.source, it.text) }
-        return null
-    }
-    if (missing.isNotEmpty()) emit(RunEvent.Unconfirmed(now(), step, missing.map(::detail)))
-    if (r.sources.isNotEmpty()) emit(RunEvent.Sources(now(), r.sources))
-    return if (missing.isEmpty()) TaskState.Succeeded(answer, r.verified, r.note, r.sources, reviewed = r.reviewed)
-    else TaskState.Succeeded(answer, verified = false, note = UNCONFIRMED_NOTE + missing.joinToString("、"), sources = r.sources, unconfirmed = missing)
+internal suspend fun AgentLoop.conclude(task: String, reply: String): TaskState {
+    // 正文写在了上一次调用旁边、回答里只剩一句「如上」:接回来一起交出(见 [AnswerCarry])
+    val answer = AnswerCarry.merge(carriedBody, reply)
+    val sources = AnswerSources.of(tools.evidence(fresh = false).ledger, task, answer, media)
+    if (sources.isNotEmpty()) emit(RunEvent.Sources(now(), sources))
+    return TaskState.Succeeded(answer, verified = false, sources = sources, reviewed = false)
 }
 
 /**
- * One last turn after the step budget is used up, with only end_not_done left among the tools: if the task is done, answer in text (still reviewed, but no more retries; mismatches are marked unconfirmed);
+ * 步数用完后最后给一轮,工具只剩 end_not_done:做完了就用文字回答,
  * if not, state truthfully what was checked. If this turn produces nothing (or is truncated), the step budget still counts as used up.
  */
 internal suspend fun AgentLoop.finalTurn(
     task: String, history: MutableList<Message>, specs: List<ToolSpec>, step: Int, labels: Map<String, String>, place: Place?, recorder: ActionRecorder,
-    facts: ReviewFacts, inbox: RunInbox?, progress: TaskProgressTracker, closeout: Closeout = Closeout.StepLimit,
+    inbox: RunInbox?, progress: TaskProgressTracker, closeout: Closeout = Closeout.StepLimit,
 ): TaskState {
     fun acceptProgress(parsed: CompletionPlanBlock.Extracted) = progress.acceptParsed(parsed, step)
     TurnPolicy.closeout(closeout, progress.state(step)).let { history += ctx.notice(it.source, it.text) }
@@ -135,10 +118,6 @@ internal suspend fun AgentLoop.finalTurn(
             caller.askRouted(history, TurnPolicy.finalTools(specs, tools::verb), step, onText = previewFor(step))
         } catch (e: CancellationException) {
             throw e
-        } catch (e: ModelError.TaskBudgetExceeded) {
-            return StopRules.modelFailed(e)
-        } catch (e: ModelError.DailyBudgetExceeded) {
-            return StopRules.modelFailed(e)
         } catch (e: Exception) {
             return StopRules.closeoutFailed(closeout, maxSteps)
         }
@@ -171,7 +150,7 @@ internal suspend fun AgentLoop.finalTurn(
                 return@repeat
             }
             if (calls.action != null || text.isEmpty() || reply.stopReason == StopReason.MaxTokens) return StopRules.closeoutFailed(closeout, maxSteps)
-            return conclude(task, text, step, facts, history = null)!!
+            return conclude(task, text)
         }
         val started = now()
         // Only giving up is left; the phone is not changed

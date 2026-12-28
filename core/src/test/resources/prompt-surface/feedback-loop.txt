@@ -2,12 +2,6 @@
 Your reply was empty. Continue the task with your tools, or reply with your final answer to the user in text.
 ### truncated_reply
 Your reply was cut off by the output limit before it was complete. Continue the task with your tools, or reply again with a shorter final answer.
-### unconfirmed_nudge
-Before this answer goes to the user:
-These items in your answer do not appear in anything you read during this task:
-- ¥89
-- 「已发送」
-Check this: read the place again if you can, then reply with your corrected final answer. Anything you still cannot confirm, say plainly in the answer that you could not confirm it instead of stating it as fact. This check happens once; your next answer goes to the user.
 ### language_nudge
 Before this answer goes to the user: it is written mostly in Chinese, but the user's latest message is in Latin script. Rewrite the whole answer in the language of the user's latest message. Translate what you read; keep the original only for proper names, or for labels the user must find on the screen, written as "translation (original)". Do not change any value: numbers, dates, amounts, units and names stay exactly as read. This check happens once; your next answer goes to the user.
 ### leaked_call_nudge
@@ -25,7 +19,7 @@ You are out of steps; no more phone actions are possible. If the task is done, r
 ### completed_closeout
 Your acceptance criteria are satisfied or the confirmed count has reached its total. Do not do more work, repeat checks or prove the result again. Reply to the user now with the confirmed result. If the progress report was wrong, call end_not_done with what is actually missing; do not call any other tool.
 ### no_new_data_closeout
-The last 3 data-collection results contained no new content. Stop scrolling, rereading and collecting. Reply with the requested result if the collected data is complete. Otherwise call end_not_done with the confirmed partial result, the latest boundary reached, and what is still missing. Do not call any other tool.
+The last 5 data-collection results contained no new content. Stop scrolling, rereading and collecting. Reply with the requested result if the collected data is complete. Otherwise call end_not_done with the confirmed partial result, the latest boundary reached, and what is still missing. Do not call any other tool.
 Latest confirmed progress: 已收集 · 12 · 2026-10-31
 ### screenshot_note
 Current screenshot for the observation above.
@@ -40,8 +34,6 @@ screen:
 Recalled earlier screenshots, in the order of the view_past_screens result entries marked imageAttached. They show past screens, not the current one.
 ### nudge_source
 no answer given
-### unconfirmed_source
-answer check
 ### language_source
 answer language
 ### leaked_call_source
@@ -63,7 +55,7 @@ The current screen could not be read: observe first, then continue.
 ### confirmation_declined
 The user did not approve. Do not try this action again; report where things stand, then end.
 ### confirmation_approved
-The user approved this once. Do this one action right away, without tapping anything else, scrolling, going back or switching apps in between (typing is fine). The approval is valid for 3 steps; the next matching action uses it up whether it succeeds or not, and doing it again needs a new request.
+The user approved this once. Do this action next; tapping, scrolling or going back on the way does not cancel the approval. The next matching action uses it up whether it succeeds or not, and doing it again needs a new request.
 ### no_answer_message
 No answer came within the time limit.
 ### handback_note

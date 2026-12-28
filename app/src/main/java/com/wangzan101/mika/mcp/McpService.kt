@@ -1,22 +1,21 @@
 package com.wangzan101.mika.mcp
 
+import com.wangzan101.mika.diag.MikaLog
 import android.app.Notification
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
-import android.util.Log
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.enterForeground
 import com.wangzan101.mika.i18n.tr
-import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.task.TaskService
 
 /**
  * Foreground service that runs while computer access is on: it only keeps the process alive in the background and the port open; incoming tasks are still handed to [TaskService] to run.
- * The task service exits by itself when it has no tasks, so listening does not live inside it. The ongoing notification can turn computer access off directly (turning both kinds off).
- * It is recreated after being reclaimed by the system (START_STICKY); when all switches are off it exits on the spot.
+ * 任务服务没任务时会自己退出,所以监听不放在它里面。常驻通知只显示「Mika 正常运行」,不塞技术细节。
+ * 被系统回收后会重建(START_STICKY);开关都关了就当场退出。清单里 stopWithTask=false:从最近任务滑掉
+ * Mika 只结束界面,不跟着停掉监听(电脑连接要在后台一直可连,滑掉窗口不能等于关掉电脑连接)。
  *
  * Turning the USB mode on and off from the computer over USB debugging also starts this service: it is exported in the manifest, but the caller must hold
  * INTERACT_ACROSS_USERS_FULL. The shell has this permission, ordinary apps cannot get it (it is only granted to system signatures and the installer, and adb cannot grant it either),
@@ -30,16 +29,15 @@ class McpService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         TaskService.ensureChannels(this)
-        val quitting = FeatureFlags.get(this).quitRequested()
-        val applied = !quitting && runCatching { McpModes.apply(intent?.action, runtime.settings, runtime.usb, runtime.relaySettings) }
-            .onFailure { Log.w("MikaMcp", "could not update computer access settings", it) }.isSuccess
+        val applied = runCatching { McpModes.apply(intent?.action, runtime.settings, runtime.usb, runtime.relaySettings, runtime.tailscaleSettings) }
+            .onFailure { MikaLog.w("MikaMcp", "could not update computer access settings", it) }.isSuccess
         // After startForegroundService we must enter the foreground quickly, even if we are about to exit; when the system refuses, exit here instead of crashing the process
         val foreground = enterForeground(
             NOTIFICATION_ID,
-            onFailure = { Log.w("MikaMcp", "computer access service could not enter the foreground", it) },
+            onFailure = { MikaLog.w("MikaMcp", "computer access service could not enter the foreground", it) },
         ) { notification() }
-        val ready = foreground && !FeatureFlags.get(this).quitRequested() && applied && runCatching { runtime.sync() }
-            .onFailure { Log.w("MikaMcp", "could not start computer access", it) }.getOrDefault(false)
+        val ready = foreground && applied && runCatching { runtime.sync() }
+            .onFailure { MikaLog.w("MikaMcp", "could not start computer access", it) }.getOrDefault(false)
         if (!ready) {
             runtime.stopServer()
             runtime.usb.unpublish()
@@ -56,24 +54,13 @@ class McpService : Service() {
     }
 
     private fun notification(): Notification {
-        val port = runtime.settings.port
-        val body = when {
-            runtime.relaySettings.config.value.enabled -> R.string.relay_notif_body
-            runtime.settings.enabled.value && runtime.usb.enabled.value -> R.string.mcp_notif_body_both
-            runtime.usb.enabled.value -> R.string.mcp_notif_body_usb
-            else -> R.string.mcp_notif_body
-        }
         val open = TaskService.openApp(this)
-        val off = PendingIntent.getService(this, 1, Intent(this, McpService::class.java).setAction(McpModes.ACTION_TURN_OFF),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return Notification.Builder(this, TaskService.CHANNEL_COMPUTER)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(tr(R.string.mcp_notif_title))
-            .setContentText(tr(body, port))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, tr(R.string.mcp_turn_off), off).build())
             .build()
     }
 

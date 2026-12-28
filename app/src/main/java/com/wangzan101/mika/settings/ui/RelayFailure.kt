@@ -2,12 +2,19 @@ package com.wangzan101.mika.settings.ui
 
 import com.wangzan101.mika.core.remote.RelayGateway
 
-/**Reason for pairing failure: The gateway rejected the pairing code, or it was not connected to the gateway at all.*/
-enum class RelayFailure { PairingRejected, Generic }
+/** 配对失败的原因:网关拒绝了配对码、网关限流,还是别的(没连上、网关返回别的错)。 */
+enum class RelayFailure { PairingRejected, PairingRateLimited, Generic }
 
 /**
- *Only when the gateway explicitly rejects (401/403) in the "pairing" step is the pairing code problem considered; if the connection cannot be connected, the gateway returns other errors, or the returned content is incorrect, it will fail as a general failure.。
- *When operations such as switching on and off and unpairing fail, the general prompt will be displayed and will not be affected.。
+ * 「配对」这一步里网关明说的原因各有各的提示:401/403 加 invalid_pairing_code 是配对码被拒,access_denied 是配对太频繁;
+ * 连不上、网关返回别的错、返回内容不对都按通用失败。开关、解除配对这些操作失败时一律走通用提示,不受影响。
  */
-internal fun relayFailure(pairing: Boolean, e: Throwable): RelayFailure =
-    if (pairing && e is RelayGateway.Failure && e.unauthorized) RelayFailure.PairingRejected else RelayFailure.Generic
+internal fun relayFailure(pairing: Boolean, e: Throwable): RelayFailure {
+    val failure = e as? RelayGateway.Failure ?: return RelayFailure.Generic
+    return when {
+        !pairing -> RelayFailure.Generic
+        failure.unauthorized -> RelayFailure.PairingRejected
+        failure.rateLimited -> RelayFailure.PairingRateLimited
+        else -> RelayFailure.Generic
+    }
+}

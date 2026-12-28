@@ -3,14 +3,12 @@ package com.wangzan101.mika.core.proactive
 import com.wangzan101.mika.core.learn.memory.SensitiveFilter
 
 /**
- * How contact identity is computed. [Title] is used; the other two are kept so that ids computed by them in the past (stored contacts, the "do not record again" list) can still be recognized.
+ * 联系人身份怎么算。用的是 [Title];[KeyAndTitle] 留着,是为了认得出以前按它算出来的 id(存着的联系人、「不再记录」的名单)。
  *
  * Why the notification key is not used: the key is decided by the app posting the notification and is not guaranteed to be one per conversation. Both kinds have been seen on real devices: some apps use one fixed key per conversation;
  * others increment the notification id, so the same group gets a different key after a while. There is no way to know which kind an untested app is, so it is not used to identify conversations.
  */
 enum class ContactIdStrategy(val prefix: String) {
-    /** Key only (no longer used): this requires one key per conversation, which does not hold. */
-    Key("k"),
     /**
      * Conversation name only (currently used): within the same app, identical names mean the same contact. The name is the conversation name the notification provides with the unread count removed
      * (group chats with a conversation style use the conversation name the system provides separately, see [NoticeShapes]).
@@ -73,7 +71,6 @@ object ContactIdentity {
     fun of(packageName: String, key: String, title: String, strategy: ContactIdStrategy = LearnTuning.CONTACT_ID): Identity? {
         val name = displayName(title)
         val material = when (strategy) {
-            ContactIdStrategy.Key -> key
             ContactIdStrategy.Title -> identityName(title).ifEmpty { return null }
             // the previous algorithm is kept as is: ids computed by it still exist on the "do not record again" list
             ContactIdStrategy.KeyAndTitle -> key + "\n" +
@@ -87,15 +84,13 @@ object ContactIdentity {
         if (strategy == ContactIdStrategy.Title) of(packageName, "", name, strategy)?.id else null
 
     /**
-     * Display name: cleaned the way notification text is, truncated to [LearnTuning.CONTACT_NAME_MAX]. Empty yields null; as with new topic names, values that look like a URL, contain a long digit run,
-     * or fail [SensitiveFilter] also yield null (checked against the untruncated whole): a sender whose title is just a phone number, or a push notification carrying a tracking number, is not stored as a name.
-     * Therefore a sender that only displays as a number never becomes a contact (one that yields no name on first sight is not recorded).
+     * 显示名:按通知文字的办法清洗,截到 [LearnTuning.CONTACT_NAME_MAX]。空的为 null;过不了 [SensitiveFilter] 的
+     * (登录凭据一类)也为 null(对没截短的整段查)。只显示成电话号码的发件人照样记,号码就是它的名字。
      */
     fun displayName(title: String): String? {
         val full = withoutUnreadCount(NoticeFilter.clean(title, 1_000))
         if (full.isEmpty()) return null
-        val normalized = LearnText.nfkc(full)
-        if (LearnText.urlLike(normalized) || LearnText.longDigits(normalized) || LearnText.sensitive(full)) return null
+        if (LearnText.sensitive(full)) return null
         return conversationName(title).ifEmpty { null }
     }
 }

@@ -21,6 +21,7 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.R
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.cap.phone.PhoneServices
@@ -49,6 +50,7 @@ import com.wangzan101.mika.core.selfcheck.SelfCheck
 import com.wangzan101.mika.core.selfcheck.SelfCheckDiagnostics
 import com.wangzan101.mika.core.selfcheck.SelfCheckPort
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
+import com.wangzan101.mika.core.device.shell.KeyInjection
 import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.screen.uistate.ScreenSnapshot
@@ -57,6 +59,7 @@ import com.wangzan101.mika.core.screen.uistate.UiTreeNode
 import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.SystemStatus
 import com.wangzan101.mika.shell.IMikaShell
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +69,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+
+/** 没有安全锁的设备即使显示了滑动锁屏,isDeviceLocked 也一直为 false。 */
+internal fun screenOffReady(screenOn: Boolean, secure: Boolean, deviceLocked: Boolean): Boolean =
+    !screenOn && (!secure || deviceLocked)
 
 /**
  * The Android implementation of the compatibility self-check. On the phone these checks use the same stack the tasks use: the assistant connection shared within the process ([PhoneServices.sharedShell]),
@@ -84,9 +91,9 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
     @Volatile private var screen: AndroidScreen? = null
     @Volatile private var web: Web? = null
 
-    /** The top task on the main screen when the run starts; it is checked again at every stage, and stages where it changed are recorded. */
-    private var mainBefore: Int? = null
-    private val mainChanged = mutableListOf<String>()
+    /** 开跑时主屏最上面的任务;之后每到一个节点再看一次,变了的节点记下来。几项并行跑,这几处会在不同线程上读写。 */
+    @Volatile private var mainBefore: Int? = null
+    private val mainChanged = CopyOnWriteArrayList<String>()
     /** The virtual display has no focus of its own: when the main screen is touched, report partial support for this known limitation. */
     @Volatile private var focusShared = false
 
@@ -104,8 +111,9 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val st = status()
         val devPageMissing = DeveloperSettings.developerOptionsPageMissing(app.packageManager)
         val wirelessMissing = DeveloperSettings.wirelessDebuggingMissing(app.contentResolver)
+        val d = com.wangzan101.mika.device.DeviceProfiles.identity
         DeviceFacts(
-            Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.toList(),
+            d.manufacturer, d.model, d.androidRelease, d.sdk, d.abis,
             mem.totalMem, m.widthPixels, m.heightPixels,
             wirelessDebugging = !wirelessMissing,
             appVersion = BuildConfig.VERSION_NAME, appBuild = BuildConfig.GIT_HASH,
@@ -133,7 +141,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
     // ---------- screen-off self-check (manual diagnosis) ----------
 
     /**
-     * Manual diagnosis: whether the stack the tasks use (built-in assistant, virtual display, opening system settings, reading the tree, screenshots, tapping) still works after the main screen is off and locked.
+     * 手动诊断:主屏熄屏(设了安全锁时还要锁定)之后,任务用的那一套(内置助手、虚拟屏、打开系统设置、读树、截图、点按)还能不能工作。
      * It uses the real-device ports, but holds a PARTIAL wake lock: it does not turn the main screen on and does not use the task unlock path. Once the monitors are armed, if the main screen turns on, the user comes back to the phone,
      * or a task starts, this self-check is void and honestly reported as "interrupted". Each stage's result is handed to the UI via [report].
      */
@@ -142,25 +150,26 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val power = app.getSystemService(PowerManager::class.java)
         val keyguard = app.getSystemService(KeyguardManager::class.java)
         val mainScreen = MainScreen(app)
-        fun screenOff() = !mainScreen.on
-        fun lockedAndOff() = screenOff() && keyguard.isDeviceLocked
+        val secure = keyguard.isDeviceSecure
+        fun readyForCheck() = screenOffReady(mainScreen.on, secure, keyguard.isDeviceLocked)
         val armed = AtomicBoolean()
         val invalidated = AtomicBoolean()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (armed.get()) invalidated.set(true)
+                // 新建虚拟屏也会发全局 SCREEN_ON。按主屏的实际状态判断,用户已返回则始终中断。
+                if (armed.get() && (intent.action == Intent.ACTION_USER_PRESENT || !readyForCheck())) invalidated.set(true)
             }
         }
         val listener = object : DisplayManager.DisplayListener {
             override fun onDisplayAdded(displayId: Int) = Unit
             override fun onDisplayRemoved(displayId: Int) = Unit
             override fun onDisplayChanged(displayId: Int) {
-                if (displayId == Display.DEFAULT_DISPLAY && armed.get() && !lockedAndOff()) invalidated.set(true)
+                if (displayId == Display.DEFAULT_DISPLAY && armed.get() && !readyForCheck()) invalidated.set(true)
             }
         }
         val lock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Claire:ScreenOffSelfCheck")
-        fun valid() = !invalidated.get() && !taskBusy() && lockedAndOff()
-        val waitStage = R.string.selfcheck_screen_off_lock
+        fun valid() = !invalidated.get() && !taskBusy() && readyForCheck()
+        val waitStage = if (secure) R.string.selfcheck_screen_off_lock else R.string.selfcheck_screen_off_no_lock
         val finalStage = R.string.selfcheck_screen_off_start
         var stage = waitStage
         var registeredReceiver = false
@@ -180,9 +189,9 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             displays.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
             registeredListener = true
             lock.acquire(SCREEN_OFF_WAKE_LOCK_MS)
-            // Wait for the user to turn the screen off with the power button and lock the device; if a task starts meanwhile, do not begin
+            // 等用户按电源键熄屏,设了安全锁还要等锁定;期间有任务开跑就不开始
             val ready = withTimeoutOrNull(SCREEN_OFF_READY_MS) {
-                while (!lockedAndOff() && !taskBusy()) delay(POLL_MS)
+                while (!readyForCheck() && !taskBusy()) delay(POLL_MS)
                 !taskBusy()
             }
             if (ready != true) {
@@ -309,10 +318,14 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         return step(R.string.selfcheck_check_actions) {
             val window = selfCheckWindowContent(s.snapshot(), pkg)
                 ?: return@step CheckOutcome.fail("Settings window is no longer readable", Advice.ReadFailed)
+            // vivo 设置把点击交给与搜索框同名的外层容器。
+            val searchLabel = window.elements.firstOrNull {
+                it.editable && !it.secret && it.resourceId == VIVO_SEARCH_EDIT && it.name.isNotBlank()
+            }?.name
             val search = window.elements.firstOrNull { element ->
                 element.clickable && !element.editable && !element.secret &&
                     (element.resourceId?.substringAfterLast('/') in SETTINGS_SEARCH_IDS ||
-                        element.name in SETTINGS_SEARCH_LABELS)
+                        element.name in SETTINGS_SEARCH_LABELS || element.name == searchLabel)
             } ?: return@step CheckOutcome.partial("Settings search button not identified", Advice.ActionFailed)
             verifyLock()
             if (s.tapRef(search.ref, window.snapshotId) !is ActionResult.Ok) {
@@ -323,9 +336,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
                 val target = topPackage(sh, d.displayId)
                 target != null && systemPackage(target) &&
                     selfCheckWindowContent(s.peek(), target)?.elements.orEmpty().any { element ->
-                        element.editable && !element.secret &&
-                            (element.searchField || element.focused) &&
-                            window.elements.none { old -> old.editable && old.resourceId == element.resourceId && old.name == element.name }
+                        settingsSearchActivated(window.elements, element)
                     }
             }
             if (changed) CheckOutcome.pass("Tapping Settings search opened a search field")
@@ -358,7 +369,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
 
     // ---------- 3 built-in assistant ----------
 
-    private var helperUid = -1
+    @Volatile private var helperUid = -1
 
     private suspend fun helper(): CheckOutcome {
         val st = status().builtinShell
@@ -544,11 +555,16 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         mark("back", gone)
         sampleMain(sh, "actions")
 
-        val detail = (ok.map { "$it ok" } + bad.map { "$it failed" }).joinToString(", ")
+        // 按键(返回、删除、全选)被系统以缺注入权限拒绝时照实说原因,界面给出去开发者选项里改哪个开关(#1107)
+        val keyDenied = bad.isNotEmpty() &&
+            withContext(Dispatchers.IO) { runCatching { sh.keyInjectState() }.getOrNull() } == KeyInjection.DENIED
+        val detail = (ok.map { "$it ok" } + bad.map { "$it failed" }).joinToString(", ") +
+            if (keyDenied) "; key presses refused by Android: helper lacks INJECT_EVENTS" else ""
+        val advice = if (keyDenied) Advice.KeyInjectDenied else Advice.ActionFailed
         return when {
             bad.isEmpty() -> CheckOutcome.pass(detail)
-            bad == listOf("type Chinese") -> CheckOutcome.partial(detail, Advice.ActionFailed)
-            else -> CheckOutcome.fail(detail, Advice.ActionFailed)
+            bad == listOf("type Chinese") -> CheckOutcome.partial(detail, advice)
+            else -> CheckOutcome.fail(detail, advice)
         }
     }
 
@@ -796,9 +812,9 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val n = snap.elements.size
         val first = snap.elements.take(SEEN_ELEMENTS)
         return when {
-            pkg == app.packageName -> "saw Claire, $n elements: " + first.joinToString { (it.resourceId ?: it.name).take(SEEN_CHARS) }
+            pkg == app.packageName -> "saw Mika, $n elements: " + first.joinToString { (it.resourceId ?: it.name).takeWhole(SEEN_CHARS) }
             pkg == null -> "saw no readable window, $n elements"
-            systemPackage(pkg) -> "saw $pkg, $n elements: " + first.joinToString { (it.resourceId ?: it.role).take(SEEN_CHARS) }
+            systemPackage(pkg) -> "saw $pkg, $n elements: " + first.joinToString { (it.resourceId ?: it.role).takeWhole(SEEN_CHARS) }
             else -> "saw another app, $n elements"
         }
     }
@@ -845,7 +861,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         const val SETTINGS_ON_MAIN = "Settings opened on the main screen"
         /** Recognising the system settings search entry: by the last segment of the resource id, or by the entry's name (Chinese and English). */
         val SETTINGS_SEARCH_IDS = setOf("search", "search_icon", "search_action_bar_title", "search_button")
-        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "搜索", "搜索设置", "搜尋", "搜尋設定")
+        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "Search Settings", "搜索", "搜索设置", "搜尋", "搜尋設定")
         /** Screen-off self-check: the wake lock limit (the main screen is not turned on), the timeout for waiting until the screen is off and locked, and the total budget for the stages. */
         const val SCREEN_OFF_WAKE_LOCK_MS = 90_000L
         const val SCREEN_OFF_READY_MS = 45_000L
@@ -906,6 +922,16 @@ internal fun readSelfCheckWindow(
         else -> topTaskPackage != packageName
     }
     return SelfCheckWindowRead(content, missing, wrongApp)
+}
+
+private const val VIVO_SEARCH_EDIT = "vigour_search_edit"
+
+/** 有的设置首页已含搜索框。点按后要看到新框,或原有搜索框确实获得了焦点。 */
+internal fun settingsSearchActivated(before: List<UiElement>, field: UiElement): Boolean {
+    if (!field.editable || field.secret || !(field.searchField || field.focused)) return false
+    val previous = before.filter { it.editable && it.resourceId == field.resourceId && it.name == field.name }
+    return previous.isEmpty() || (field.focused && field.resourceId == VIVO_SEARCH_EDIT &&
+        previous.none { it.focused || it.secret })
 }
 
 /** The original snapshot's ids stay unchanged; only the elements and the window tree are narrowed to the given app's application windows. */

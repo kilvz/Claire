@@ -12,6 +12,19 @@ import org.junit.Test
 
 /** Self-check screen reading attributes controls by window and does not conflate merged nodes with the package name of the topmost window. */
 class SelfCheckWindowTest {
+    @Test fun settingsSearchRequiresANewFieldOrARealFocusChange() {
+        val box = UiElement("@e1", "EditText", "搜索设置项", 1, 1, listOf(0, 0, 2, 2),
+            "vigour_search_edit", clickable = true, editable = true, scrollable = false)
+        val focused = box.copy(focused = true)
+        assertTrue(settingsSearchActivated(listOf(box), focused))
+        assertFalse(settingsSearchActivated(listOf(box), box))
+        assertFalse(settingsSearchActivated(listOf(focused), focused))
+        assertFalse(settingsSearchActivated(listOf(box), focused.copy(secret = true)))
+        assertTrue(settingsSearchActivated(emptyList(), box.copy(resourceId = "search", searchField = true)))
+        val other = box.copy(resourceId = "other")
+        assertFalse(settingsSearchActivated(listOf(other), other.copy(focused = true)))
+    }
+
     @Test
     fun systemWindowAboveCompleteMikaContentIsReady() {
         val mika = window(1, MIKA, layer = 1, controls = EXPECTED.map { "mika-$it" to it })

@@ -3,8 +3,8 @@ package com.wangzan101.mika.export
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import android.webkit.MimeTypeMap
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.media.Mimes
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.chat.WorkspaceResolver
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.export.AssetKind
@@ -15,7 +15,6 @@ import com.wangzan101.mika.core.export.ExportFileRef
 import com.wangzan101.mika.core.export.ExportRunRecord
 import com.wangzan101.mika.core.export.ExportSource
 import com.wangzan101.mika.core.export.ExportTurnRecord
-import com.wangzan101.mika.record.RunStore
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.core.workspace.GatedFile
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +29,7 @@ class ConversationExportSource(
     internal val records: List<Pair<Turn, List<SharedFile>>>,
 ) : ExportSource, ExportAssetReader {
     private val app = context.applicationContext
-    private val runs = RunStore(app)
+    private val runs = (app as com.wangzan101.mika.MikaApp).runRecords
     private val dirs = SandboxDirs(app)
 
     override suspend fun turns(conversationId: String): List<ExportTurnRecord> {
@@ -130,12 +129,5 @@ class ConversationExportSource(
 
     private fun nameOf(rel: String) = rel.substringAfterLast('/')
 
-    private fun mimeOf(name: String): String {
-        val ext = name.substringAfterLast('.', "").lowercase()
-        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: when (ext) {
-            "md" -> "text/markdown"
-            "json" -> "application/json"
-            else -> "application/octet-stream"
-        }
-    }
+    private fun mimeOf(name: String): String = Mimes.ofName(name) ?: "application/octet-stream"
 }

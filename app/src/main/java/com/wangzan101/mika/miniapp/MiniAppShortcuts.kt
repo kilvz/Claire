@@ -1,5 +1,6 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -10,7 +11,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.Icon
-import android.util.Log
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.miniapp.MiniAppEntry
 import com.wangzan101.mika.core.miniapp.MiniAppStore
@@ -49,7 +49,7 @@ object MiniAppShortcuts {
             val sample = sampleSize(bounds.outWidth, bounds.outHeight) ?: return@let null
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
         }
-    }.onFailure { Log.w(TAG, "icon of $appId", it) }.getOrNull()
+    }.onFailure { MikaLog.w(TAG, "icon of $appId", it) }.getOrNull()
 
     /** The upper limit of the icon side length: it is incomprehensible if it exceeds it (a few hundred pixels for normal icons).*/
     internal const val MAX_ICON_SIDE = 4096
@@ -89,14 +89,14 @@ object MiniAppShortcuts {
             // The one that has been let go (still enabled): update the name and icon, and the one on the desktop will change accordingly.
             if (manager.pinnedShortcuts.any { it.id == info.id && it.isEnabled }) manager.updateShortcuts(listOf(info))
             manager.requestPinShortcut(info, null)
-        }.onFailure { Log.w(TAG, "pin ${entry.id}", it) }.getOrDefault(false)
+        }.onFailure { MikaLog.w(TAG, "pin ${entry.id}", it) }.getOrDefault(false)
     }
 
     /** The small application is deleted: The shortcut on the desktop is deactivated (clicking on it prompts "This small application is no longer available"), and nothing is done until it is released.*/
     fun remove(context: Context, appId: String) {
         val manager = context.getSystemService(ShortcutManager::class.java) ?: return
         runCatching { manager.disableShortcuts(listOf(shortcutId(appId)), context.getString(R.string.miniapp_unavailable)) }
-            .onFailure { Log.w(TAG, "disable $appId", it) }
+            .onFailure { MikaLog.w(TAG, "disable $appId", it) }
     }
 
     /** The first character of the name is painted on the background of the accent color (accent of the light theme); the desktop is cut according to its own shape.*/

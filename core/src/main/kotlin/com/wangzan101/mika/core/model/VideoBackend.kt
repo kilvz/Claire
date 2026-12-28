@@ -5,7 +5,7 @@ import okhttp3.OkHttpClient
 /**
  *The connection information required to build a video model: address, key, model name, and request header are all taken from the service provider selected by the user.。
  *The key is only placed here and handed over to the adapter. No logs or error text are entered.。
- *When [nextKey] is not null, the adapter requests a key from the key pool each time; [onKeyRejected] is the accounting callback when the key is rejected by the upstream (429/401/403)。
+ * [nextKey] 不为 null 时适配器每次请求现取密钥池里的一把;[keyLedger] 是这把密钥被上游拒绝(429/401/403)或用成功时的记账。
  */
 class VideoEndpoint(
     val baseUrl: String,
@@ -14,7 +14,7 @@ class VideoEndpoint(
     val http: OkHttpClient,
     val headers: Map<String, String> = emptyMap(),
     val nextKey: (() -> String?)? = null,
-    val onKeyRejected: ((key: String, retryAfterMs: Long?, status: Int) -> Unit)? = null,
+    val keyLedger: KeyLedger? = null,
 )
 
 /**
@@ -31,6 +31,12 @@ interface VideoBackend {
     /** Example for the model field on the settings page (a model ID from the official documentation). */
     val modelHint: String
 
+    /** 视频模型页直接列出来选的模型(官方文档里的模型 ID);列表外的用户可以手填。 */
+    val models: List<String> get() = listOf(modelHint)
+
+    /** 只做视频、没有聊天接口的那几家(如可灵)的官方地址:视频页里单独接它时用;其余为 null。 */
+    val defaultBaseUrl: String? get() = null
+
     /** Whether this provider Base URL speaks this protocol. Only addresses stated in the official documentation are recognized; custom addresses and relays are never recognized. */
     fun serves(baseUrl: String): Boolean
 
@@ -42,7 +48,7 @@ interface VideoBackend {
 
 /** Video generation protocols that are integrated. */
 object VideoBackends {
-    val all: List<VideoBackend> = listOf(ArkSeedance)
+    val all: List<VideoBackend> = listOf(ArkSeedance, OpenAiVideos, DashScopeWan, MiniMaxHailuo, ZhipuCogVideo, SiliconFlowVideo, KlingVideo)
 
     fun of(id: String?): VideoBackend? = all.firstOrNull { it.id == id }
 

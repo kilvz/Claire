@@ -131,6 +131,27 @@ class OllamaAndDirectFetchTest {
         assertEquals("just text", (DirectFetch(client).fetch(server.url("/t.txt").toString()) as WebFetchResult.Success).page.text)
     }
 
+    /** 超过读取上限的响应照常给前面那部分,并标明没读完;正好等于上限的不算。没有 Content-Length 的分块响应也一样。 */
+    @Test fun directFetchKeepsTheBeginningOfOversizedBodiesAndSaysSo() = runTest {
+        val atLimit = "x".repeat(3 * 1024 * 1024)
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/plain").setBody(atLimit))
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/plain").setChunkedBody(atLimit + "y", 8192))
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/html").setChunkedBody("<p>${"word ".repeat(700_000)}</p><p>tail</p>", 8192))
+            val fetch = DirectFetch(client)
+            val exact = (fetch.fetch(server.url("/exact").toString()) as WebFetchResult.Success).page
+            assertEquals(atLimit.length, exact.text.length)
+            assertFalse(exact.cut)
+            val oversized = (fetch.fetch(server.url("/oversized").toString()) as WebFetchResult.Success).page
+            assertEquals(atLimit, oversized.text)
+            assertTrue(oversized.cut)
+            val html = (fetch.fetch(server.url("/long.html").toString()) as WebFetchResult.Success).page
+            assertTrue(html.text.startsWith("word word"))
+            assertFalse(html.text.contains("tail"))
+            assertTrue(html.cut)
+        }
+    }
+
     @Test fun directFetchFailsWhereOnlyTheBrowserCanRead() = withServer(
         html("Forbidden", 403),
         html("""<html><body><div id="app"></div><script src="/app.js"></script><noscript>Enable JavaScript</noscript></body></html>"""),

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.proactive
 
+import com.wangzan101.mika.core.model.takeWhole
 import java.text.Normalizer
 import java.time.Instant
 import java.time.ZoneId
@@ -97,9 +98,9 @@ data class LearnSignal(
 
 /**
  * The topic pool: pure logic and not thread-safe (it runs on the single serial coroutine in ProactiveRuntime).
- * The model can only "add a topic" or "cite a topic"; renaming, merging and deleting are for the user alone. The one exception is deliberate: when a new topic the model created is marked sensitive
- * and has the same label as an existing one, the existing one is marked sensitive too (this only tightens, never loosens, and can make up for earlier misses).
- * No periodic upkeep: tidying ([maintain]) happens every time learning results are applied or that page is opened.
+ * 模型只能「加一个话题」或「引用一个话题」,不能改名、合并、删除。敏感类(健康、财务、宗教、政治、性取向之类)不留:
+ * 模型标了敏感的不收,以前存下的敏感话题不给模型看、不再往上加东西。
+ * 不定时整理:每次用上归纳结果时整理一遍([maintain])。
  *
  * A topic the user deleted on its own is never learned back: a fingerprint of its label is recorded, and a topic the model later creates with the same label (of any kind) is not accepted.
  * Only the label is matched, so a differently worded one gets through. "Clear all", "clear one app's", "delete the sensitive ones" and old ones forgotten on their own are separate matters and are not recorded.
@@ -122,12 +123,7 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
     fun data(): TopicPoolData =
         TopicPoolData(topics = topics.values.toList(), blocked = blocked.toList(), merged = aliases.filterValues { it in topics })
 
-    /** How many topics the user deleted and asked not to record again. */
-    val blockedCount: Int get() = blocked.size
-
     fun all(): List<ObservedTopic> = topics.values.toList()
-
-    operator fun get(id: String): ObservedTopic? = topics[id]
 
     /**
      * The existing topics shown to the model, [limit] in total, all picked by strength × retention from high to low: first the ones [packageName] (this batch's app) corroborated, taking at most two-thirds of the slots;
@@ -139,10 +135,9 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
     fun strongest(
         nowMs: Long,
         limit: Int = LearnTuning.EXISTING_MAX,
-        includeSensitive: Boolean = false,
         packageName: String? = null,
     ): List<ObservedTopic> {
-        val byScore = topics.values.filter { includeSensitive || !it.sensitive }.sortedByDescending { it.score(nowMs) }
+        val byScore = topics.values.filter { !it.sensitive }.sortedByDescending { it.score(nowMs) }
         val own = if (packageName == null) emptyList() else byScore.filter { packageName in it.evidence }.take(limit * 2 / 3)
         val ownIds = own.mapTo(HashSet()) { it.id }
         return own + byScore.filter { it.id !in ownIds }.take(limit - own.size)
@@ -167,30 +162,27 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         signals: List<LearnSignal>,
         nowMs: Long,
         zone: ZoneId,
-        allowSensitive: Boolean = false,
     ): Applied {
-        // for this round, the notifications (indices) citing each topic, and whether any of them marked it sensitive
+        // 这一次里每个话题被引用到的通知(下标)
         val cites = LinkedHashMap<String, LinkedHashSet<Int>>()
-        val flagged = HashSet<String>()
         var applied = 0
         var missing = 0
         var refused = 0
         for (s in signals) {
             val cited = s.events.distinct().filter { it in events.indices }
             if (cited.isEmpty()) continue
-            // with "sensitive inference" off: new topics marked sensitive are not accepted, and existing sensitive topics get no evidence (this uses the switch as of the moment results are applied)
-            if (!allowSensitive && s.sensitive) { missing++; continue }
+            // 标了敏感的新话题不收,已有的敏感话题不加证据
+            if (s.sensitive) { missing++; continue }
             val id = when {
                 s.topicId != null -> (moved[s.topicId] ?: s.topicId).takeIf { it in topics }
                 // first match an existing topic with the same label (still kept, still used), then a label the user merged away; only when creating does it check whether the user deleted this label
                 s.newKind != null && s.newLabel != null -> findSame(s.newKind, s.newLabel)?.id
                     ?: aliases[fingerprint(s.newLabel)]?.takeIf { it in topics }
-                    ?: if (fingerprint(s.newLabel) in blocked) { refused++; continue } else create(s.newKind, s.newLabel, s.sensitive, nowMs)
+                    ?: if (fingerprint(s.newLabel) in blocked) { refused++; continue } else create(s.newKind, s.newLabel, nowMs)
                 else -> null
             }
-            if (id == null || (!allowSensitive && topics.getValue(id).sensitive)) { missing++; continue }
+            if (id == null || topics.getValue(id).sensitive) { missing++; continue }
             cites.getOrPut(id) { LinkedHashSet() } += cited
-            if (s.sensitive) flagged += id
             applied++
         }
         val byEvent = HashMap<Int, MutableSet<String>>()
@@ -202,7 +194,6 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
                 lastSeenMs = maxOf(t.lastSeenMs, seen),
                 opened = t.opened + cited.count { events[it].outcome == LearnOutcome.Opened },
                 dismissed = t.dismissed + cited.count { events[it].outcome == LearnOutcome.Dismissed },
-                sensitive = t.sensitive || id in flagged,
             )
             cited.forEach { byEvent.getOrPut(it) { HashSet() } += id }
         }
@@ -212,14 +203,13 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
     }
 
     /**
-     * A notification that was learned from but only opened/swiped away later: the outcome is added to the topic it was assigned to. Returns true if anything changed.
-     * With "sensitive inference" off ([allowSensitive] false) sensitive topics are left alone: off means nothing more is added to them at all.
+     * 归纳过的通知后来才被点开/划掉:补到它归到的话题上。有改动返回 true。敏感话题不动:不再往上加任何东西。
      */
-    fun addOutcome(ids: Set<String>, outcome: LearnOutcome, allowSensitive: Boolean = false): Boolean {
+    fun addOutcome(ids: Set<String>, outcome: LearnOutcome): Boolean {
         var changed = false
         for (id in ids) {
             val t = topics[id] ?: continue
-            if (t.sensitive && !allowSensitive) continue
+            if (t.sensitive) continue
             topics[id] = when (outcome) {
                 LearnOutcome.Opened -> t.copy(opened = t.opened + 1)
                 LearnOutcome.Dismissed -> t.copy(dismissed = t.dismissed + 1)
@@ -298,13 +288,6 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         return true
     }
 
-    /** Allows deleted topics again (all of them at once). */
-    fun allowAgain(): Boolean {
-        if (blocked.isEmpty()) return false
-        blocked.clear()
-        return true
-    }
-
     /** Clear everything: this is a fresh start and does not go into "do not record again" (what is already recorded stays); merged-away labels are no longer remembered either. */
     fun clear() {
         topics.clear()
@@ -340,33 +323,21 @@ class TopicPool(data: TopicPoolData = TopicPoolData(), private val newId: () -> 
         return topics.values.firstOrNull { it.kind == kind && normalize(it.label) == n }
     }
 
-    private fun create(kind: TopicKind, label: String, sensitive: Boolean, nowMs: Long): String {
+    private fun create(kind: TopicKind, label: String, nowMs: Long): String {
         var id = newId()
         while (id in topics) id = newId()
-        topics[id] = ObservedTopic(id, kind, label, firstSeenMs = nowMs, lastSeenMs = nowMs, sensitive = sensitive)
+        topics[id] = ObservedTopic(id, kind, label, firstSeenMs = nowMs, lastSeenMs = nowMs)
         return id
     }
 
     companion object {
         /** A new topic id: `k` followed by 12 random hex digits. */
-        fun randomId(): String = "k" + UUID.randomUUID().toString().replace("-", "").take(12)
+        fun randomId(): String = "k" + UUID.randomUUID().toString().replace("-", "").takeWhole(12)
 
         private val SPACES = Regex("[\\s\\p{Z}\\u200B\\uFEFF]+")
 
         /** A topic label's fingerprint: computed from the label after [normalize], independent of kind. The fingerprint is stored instead of the label: what the user deleted should not be kept verbatim. */
         fun fingerprint(label: String): String = NoticeDedup.idOf("topic:" + normalize(label))
-
-        /**
-         * The other topics offered to the user when merging: ones whose label is similar to [of] come first (the more shared adjacent character pairs, the earlier; what is being merged is usually the similarly worded one,
-         * and with many topics the user should not have to scroll from the top), with the rest ordered by strength × retention from high to low.
-         */
-        fun mergeCandidates(of: ObservedTopic, all: List<ObservedTopic>, nowMs: Long): List<ObservedTopic> {
-            val pairs = pairsOf(of.label)
-            return all.filter { it.id != of.id }
-                .sortedWith(compareByDescending<ObservedTopic> { t -> pairsOf(t.label).count { it in pairs } }.thenByDescending { it.score(nowMs) })
-        }
-
-        private fun pairsOf(label: String): Set<String> = normalize(label).windowed(2).toSet()
 
         /** For comparing topic labels: full/half width and compatibility characters unified, case-insensitive and whitespace-insensitive. */
         fun normalize(label: String): String =

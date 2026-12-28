@@ -1,9 +1,6 @@
 package com.wangzan101.mika.channel
 
-/**
- *The connection status of the robot channel (Discord, and later Slack), click it on the settings page to display。
- *WeChat and Telegram each have the same five status types, which are still used.。
- */
+/** 远程渠道(微信、Telegram、Discord、Slack)的连接状态,由 [ChannelLinkRuntime] 维护,设置页按它显示。 */
 sealed interface ChannelConnectionState {
     data object Off : ChannelConnectionState
     /** Not bound, or the certificate has been revoked/invalidated: You must rebind to receive messages again.*/

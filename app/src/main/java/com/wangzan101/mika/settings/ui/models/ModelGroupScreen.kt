@@ -115,7 +115,7 @@ fun ModelGroupsScreen(
                 Hairline(start = 16.dp)
                 ListRow(
                     MikaIcons.Plus, ModelsCopy.NEW_GROUP, first = true,
-                    titleColor = c.accent, tone = TileTone.Accent,
+                    titleColor = c.ink, tone = TileTone.Accent,
                     modifier = Modifier.testTag("groups-new"), onClick = onNew,
                 )
             }
@@ -140,7 +140,7 @@ fun ModelGroupsScreen(
             GroupCard(note = ModelsCopy.groupFooter) {
                 ListRow(
                     MikaIcons.Plus, ModelsCopy.NEW_GROUP, first = true,
-                    titleColor = c.accent, tone = TileTone.Accent,
+                    titleColor = c.ink, tone = TileTone.Accent,
                     modifier = Modifier.testTag("groups-new"), onClick = onNew,
                 )
             }
@@ -182,8 +182,8 @@ fun ModelGroupEditorScreen(
         raceReadOnly = existing?.raceReadOnly ?: false,
         limits = existing?.limits ?: GroupLimits(),
     )
-    val validMain = group.usableFor(ModelRole.Main) { id -> ui.configOf(id)?.capabilities }
-    val validVision = group.usableFor(ModelRole.Vision) { id -> ui.configOf(id)?.capabilities }
+    val validMain = ui.usable(group, ModelRole.Main)
+    val validVision = ui.usable(group, ModelRole.Vision)
     //The group that has been used as the main model cannot lose tool support; the picture viewing/lightweight group is not subject to this restriction
     val usedForMain = existing != null && ui.roles.resolveGroup(ModelRole.Main) == existing.id
     val canSave = name.isNotBlank() && members.isNotEmpty() && !saving && (!usedForMain || validMain)
@@ -241,7 +241,7 @@ fun ModelGroupEditorScreen(
             Hairline(start = 16.dp)
             ListRow(
                 MikaIcons.Plus, ModelsCopy.GROUP_ADD_MEMBER, first = true,
-                titleColor = c.accent, tone = TileTone.Accent,
+                titleColor = c.ink, tone = TileTone.Accent,
                 modifier = Modifier.testTag("group-add-member"), onClick = { adding = true },
             )
         }

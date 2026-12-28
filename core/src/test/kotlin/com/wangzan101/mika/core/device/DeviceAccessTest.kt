@@ -39,6 +39,7 @@ class DeviceAccessTest {
             return true
         }
         override fun completeAttempt(credential: DeviceCredential) { attemptBlocked = false; localBlocked = false }
+        override fun releaseAttempt(local: Boolean) { if (local) localBlocked = false else attemptBlocked = false }
     }
     private class Port : DeviceAccessPort {
         var current = DeviceState(false, true, true, true, true, true)
@@ -55,6 +56,10 @@ class DeviceAccessTest {
         var wakeHook: () -> Unit = {}
         var targetHook: () -> Unit = {}
         var panelReveal: suspend (Boolean, () -> Boolean) -> Boolean = { _, _ -> false }
+        var panels = 0
+        var showing = false
+        var revealSent = true
+        var dismissHook: () -> Unit = {}
         var dismissDelay = 0L
         var scanDelay = 0L
         var revealDelay = 0L
@@ -81,12 +86,14 @@ class DeviceAccessTest {
         override suspend fun dismiss(): Boolean {
             dismisses++
             delay(dismissDelay)
+            dismissHook()
             if (!current.secure) current = current.copy(keyguardShowing = false, deviceLocked = false)
             return true
         }
         override suspend fun revealCredentialFromLockscreen(afterWake: Boolean, authorized: () -> Boolean) =
-            panelReveal(afterWake, authorized)
-        override suspend fun revealCredential(): Boolean { reveals++; delay(revealDelay); return true }
+            panelReveal(afterWake, authorized).also { panels++ }
+        override suspend fun credentialShowing() = showing
+        override suspend fun revealCredential(): Boolean { reveals++; delay(revealDelay); return revealSent }
         override suspend fun revealCredentialFallback(): Boolean { fallbacks++; return true }
         override suspend fun probeCredential(kind: CredentialKind): CredentialProbe? {
             scans++
@@ -100,9 +107,13 @@ class DeviceAccessTest {
             entries++
             if (suspendInput) awaitCancellation()
             delay(20)
+            if (refusesKeys) return false
             if (inputWorks) current = current.copy(keyguardShowing = false, deviceLocked = false)
             return true
         }
+        /** 系统以缺权限拒绝按键:enter 失败,一个键都没进锁屏。 */
+        var refusesKeys = false
+        override suspend fun keysRefused() = refusesKeys
     }
 
     @Test fun disabledAndUnavailableNeverSendInput() = runTest {
@@ -328,6 +339,32 @@ class DeviceAccessTest {
         assertEquals("attempt_blocked", d.unlock().status)
         assertEquals(1, p.entries)
         assertTrue(s.attemptBlocked)
+    }
+
+    // 按键被系统拒绝(调试安全开关关着,助手缺注入权限):凭据没进锁屏,不留「可能输错」的占位,两条分流都一样;
+    // 开关打开后下一次照常输入。普通的输入失败照旧留占位。
+    @Test fun refusedKeysReleaseTheAttemptInsteadOfLatchingIt() = runTest {
+        for (local in listOf(false, true)) {
+            val p = Port().apply { refusesKeys = true }
+            val s = Store().apply { localEnabled = true }
+            val d = access(p, s, 10, 30)
+            suspend fun go() = if (local) d.unlockLocal() else d.unlock()
+            assertEquals(DeviceAccess.KEYS_REFUSED, go().status)
+            assertFalse(s.attemptBlocked); assertFalse(s.localBlocked)
+            assertEquals(DeviceAccess.KEYS_REFUSED, go().status)
+            assertEquals(2, p.entries)
+            p.refusesKeys = false
+            assertEquals("unlocked", go().status)
+            assertEquals(3, p.entries)
+        }
+        // 对照:按键没被拒、只是输入没成(焦点被抢等),照旧留占位、不重试
+        val p = Port().apply { refusesKeys = true }
+        val s = Store()
+        val d = access(object : DeviceAccessPort by p { override suspend fun keysRefused() = false }, s, 10, 30)
+        assertEquals("input_failed", d.unlock().status)
+        assertTrue(s.attemptBlocked)
+        assertEquals("attempt_blocked", d.unlock().status)
+        assertEquals(1, p.entries)
     }
 
     @Test fun unknownTargetAndMissingCredentialNeverEnter() = runTest {
@@ -556,9 +593,71 @@ class DeviceAccessTest {
         val store = Store()
         val result = access(p, store, 10, 50).unlock()
         assertEquals("unsupported_keyguard", result.status)
-        assertEquals(0, p.dismisses + p.entries)
+        assertEquals(0, p.entries)
         assertFalse(store.attemptBlocked)
-        assertTrue("reveal_credential_from_lockscreen[sent=true,elapsed_ms=0,attempts=1]" in result.keyguardDiagnostics)
+        assertTrue("reveal_credential_from_lockscreen[sent=true,elapsed_ms=0,attempts=2]" in result.keyguardDiagnostics)
+    }
+
+    // 面板动作「发出去了」但凭据页没出来(厂商改了锁屏):开头跳过的 dismiss 要补上,不能就此卡住。
+    @Test fun panelActionThatRevealsNothingStillGetsTheSkippedDismiss() = runTest {
+        val p = Port().apply {
+            readyTarget = false
+            panelReveal = { _, _ -> true }
+            dismissHook = { readyTarget = true }
+        }
+        val result = access(p, Store(), 10, 50).unlock()
+        assertEquals("unlocked", result.status)
+        assertEquals(1, p.dismisses)
+        assertEquals(0, p.reveals + p.fallbacks)
+        assertEquals(1, p.entries)
+    }
+
+    // 用户自己调出了密码页:不做面板动作、不 dismiss、不滑不点,直接认框输入。
+    @Test fun credentialPageAlreadyShowingIsTypedWithoutAnyNavigation() = runTest {
+        val p = Port().apply {
+            current = current.copy(interactive = true)
+            showing = true
+        }
+        assertEquals("unlocked", access(p, Store(), 10, 50).unlock().status)
+        assertEquals(0, p.panels + p.dismisses + p.reveals + p.fallbacks)
+        assertEquals(1, p.entries)
+        // 认出了但没就绪(焦点、类型):照样不导航,报原因,不把用户调出的页切走
+        val unready = Port().apply {
+            current = current.copy(interactive = true)
+            showing = true
+            readyTarget = false
+        }
+        assertEquals("unsupported_keyguard", access(unready, Store(), 10, 50).unlock().status)
+        assertEquals(0, unready.panels + unready.dismisses + unready.reveals + unready.fallbacks + unready.entries)
+    }
+
+    // dismiss 换成了只等指纹的页:先试不经触摸注入的面板动作(AOSP 直接拉出密码页),它奏效就不再上滑或点击。
+    @Test fun fingerprintOnlyPageAfterDismissGetsThePanelActionBeforeAnyTouch() = runTest {
+        val p = Port().apply {
+            readyTarget = false
+            panelReveal = { afterWake, _ ->
+                if (afterWake) false else { readyTarget = true; true }
+            }
+        }
+        val result = access(p, Store(), 10, 50).unlock()
+        assertEquals("unlocked", result.status)
+        assertEquals(1, p.dismisses)
+        assertEquals(2, p.panels)
+        assertEquals(0, p.reveals + p.fallbacks)
+    }
+
+    // 定向触摸被拒(锁屏把触摸同步给动态壁纸)时上滑没发出去:当场换下一步,不白等一个周期。
+    @Test fun navigationStepThatWasNotSentMovesOnToTheNextStepAtOnce() = runTest {
+        val p = Port().apply {
+            readyTarget = false
+            revealSent = false
+            targetHook = { if (fallbacks > 0) readyTarget = true }
+        }
+        val result = access(p, Store(), 10, 30).unlock()
+        assertEquals("unlocked", result.status)
+        assertEquals(1, p.reveals)
+        assertEquals(1, p.fallbacks)
+        assertEquals(1, p.entries)
     }
 
     @Test fun unavailableLockscreenPanelFallsBackToDismiss() = runTest {

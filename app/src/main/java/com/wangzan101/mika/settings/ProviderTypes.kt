@@ -97,8 +97,6 @@ data class Provider(
     val contextSettings: Map<String, ModelContextSettings> = emptyMap(),
     /** Whether the user says a given model can see images (by model name): takes precedence over both the listing and the preset defaults, see [ModelOptions.seesImages]. */
     val visionOverrides: Map<String, Boolean> = emptyMap(),
-    /** This provider's daily budget of reported tokens summed over all models and roles; null means unlimited. */
-    val dailyTokenBudget: Long? = null,
     /** Speed tiers for direct OpenAI and ChatGPT sign-in, stored by model name. */
     val serviceTiers: Map<String, OpenAiServiceTier> = emptyMap(),
     /** Model names the user marked as TTS, independent of chat roles and the provider's model listing. */
@@ -165,15 +163,11 @@ internal val MODEL_READ_TIMEOUT_SECONDS = 1..(Int.MAX_VALUE / 1_000)
 /**The global default read timeout for model requests (seconds); used when a single model does not have a read timeout.*/
 internal const val DEFAULT_MODEL_READ_TIMEOUT_SECONDS = 120
 
-/**The longest number of backup chains for each purpose. Supports up to 8 levels of waterfall cascade.*/
-internal const val MAX_MAIN_FALLBACKS = 8
+/** 各用途备援链最长几位。 */
 internal const val MAX_FALLBACKS = 8
 
-/**
- * Temporary: until it is verified on a real device that tasks can still be completed after folding, fold the history for every model once every 16 rounds (after exceeding keepRecent);
- * once verified, turn it into a setting or a per-model value and then delete this constant.
- */
-internal const val TEMP_COMPACTION_EVERY_ROUNDS = 16
+/** 所有模型都每 16 轮折一次历史(超出 keepRecent 后)。 */
+internal const val COMPACTION_EVERY_ROUNDS = 16
 
 /** An empty window falls back to the selected model's config, an empty trigger point is computed automatically by the core, and an empty read timeout uses the global default (120 seconds). */
 data class ModelContextSettings(val windowTokens: Int? = null, val triggerTokens: Int? = null, val readTimeoutSeconds: Int? = null) {
@@ -325,6 +319,8 @@ data class RoleChoices(
  *[maxOutputTokens] limits the reply length (for connection testing, short replies of active capabilities), null is the adapter default (the upper limit or default value specified in the model data, see [com.wangzan101.mika.core.model.OutputLimit]); [reasoningEffort] is the thinking intensity selected for this purpose;
  *[thinkingTypes] is a model list indicating the thinking methods accepted by this model (see [ListedModel.thinkingTypes]), if not null;
  *[readTimeoutSeconds] is a separate read timeout for this configuration. Slow local inference (#295) can be adjusted to a larger value. If null, use the global default (120 seconds).。
+ * [promptCacheKey] 是这次请求所属对话的会话号([com.wangzan101.mika.core.model.ModelSession.id]),Chat Completions 和 Responses
+ * 发作 `prompt_cache_key`,让同一段对话的请求落到同一处、命中提示词缓存;null 不发。
  */
 data class ClientSetup(
     val headers: Map<String, String> = emptyMap(),
@@ -333,6 +329,7 @@ data class ClientSetup(
     val thinkingTypes: List<String>? = null,
     val readTimeoutSeconds: Int? = null,
     val serviceTier: OpenAiServiceTier? = null,
+    val promptCacheKey: String? = null,
 )
 
 /** The result of the "test and save" trial call (see [ProviderStore.probe]). */

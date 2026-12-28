@@ -36,8 +36,6 @@ object Feedback {
 
     fun format(key: String, vararg vars: Pair<String, Any?>): String = Prompts.fill(raw(key), vars.toMap())
 
-    fun has(key: String): Boolean = key in entries
-
     /** The entries whose key starts with [prefix], with the prefix removed from the key (e.g. explanations given per error code). */
     fun section(prefix: String): Map<String, String> =
         entries.filterKeys { it.startsWith(prefix) }.mapKeys { it.key.removePrefix(prefix) }

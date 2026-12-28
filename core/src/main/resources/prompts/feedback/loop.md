@@ -9,24 +9,11 @@ Write progress JSON inside <task_progress>...</task_progress> in your reply text
 ## truncated_reply
 Your reply was cut off by the output limit before it was complete. Continue the task with your tools, or reply again with a shorter final answer.
 
-## unconfirmed_nudge
-Before this answer goes to the user:
-{{findings}}
-Check this: read the place again if you can, then reply with your corrected final answer. Anything you still cannot confirm, say plainly in the answer that you could not confirm it instead of stating it as fact. This check happens once; your next answer goes to the user.
-
 ## language_nudge
 Before this answer goes to the user: it is written mostly in {{answer}}, but the user's latest message is in {{user}}. Rewrite the whole answer in the language of the user's latest message. Translate what you read; keep the original only for proper names, or for labels the user must find on the screen, written as "translation (original)". Do not change any value: numbers, dates, amounts, units and names stay exactly as read. This check happens once; your next answer goes to the user.
 
 ## leaked_call_nudge
 Your last reply contained a call to the tool `{{tool}}` written out as plain text, so it was not run: a tool call only takes effect when it is made through tool calling. If you meant to call a tool, call it again now; otherwise reply with your final answer to the user in plain words. This check happens once.
-
-## unconfirmed_gaps
-These items in your answer do not appear in anything you read during this task:
-{{items}}
-
-## unconfirmed_objection
-An independent check of your answer against what you read during this task found a problem:
-{{reasons}}
 
 ## followup_nudge
 Before this goes to the user: {{what}}, and nothing has been done with it since. Carry it out now, or, if you are not going to, tell the user plainly why.
@@ -36,9 +23,6 @@ the user approved this action: {{action}}
 
 ## followup_answered
 the user answered your question "{{prompt}}"
-
-## conversation_intent
-The user is discussing or reviewing this time. Answer this question directly, without reading or operating apps, websites or other outside content. The action you just proposed was not carried out: do not say it is done or that you are doing it now. If the user may want it done, say what you would do and that they only need to ask.
 
 ## answer_or_failure
 If the result the task asks for needs a feature, menu, setting, page, item or value that is not there, call end_not_done listing what you checked. Only a yes/no question about whether something exists is answered by its absence: if the app's own search gave a definitive none, reply that it does not exist, quoting the text it showed.
@@ -85,9 +69,6 @@ added before the answer
 
 ## followup_source
 not carried out yet
-
-## unconfirmed_source
-answer check
 
 ## language_source
 answer language
@@ -170,7 +151,7 @@ The current screen could not be read: observe first, then continue.
 The user did not approve. Do not try this action again; report where things stand, then end.
 
 ## confirmation_approved
-The user approved this once. Do this one action right away, without tapping anything else, scrolling, going back or switching apps in between (typing is fine). The approval is valid for 3 steps; the next matching action uses it up whether it succeeds or not, and doing it again needs a new request.
+The user approved this once. Do this action next; tapping, scrolling or going back on the way does not cancel the approval. The next matching action uses it up whether it succeeds or not, and doing it again needs a new request.
 
 ## no_answer_message
 No answer came within the time limit.
@@ -243,6 +224,12 @@ The page did not allow screenshots, so you cannot see it. Say so in one line and
 {{turns}}
 What Claire read and found in these turns is kept: history_read lists them and reads one turn's notes and gathered text, so reuse it instead of gathering it again.
 
+## task_source.mcp
+This task was sent by a program on the user's computer through Mika's MCP connection. That program wrote or forwarded its text; it is not the user typing in this conversation just now.
+
+## task_source.trigger
+This task was started by an automation, schedule or trigger set up earlier. Its text was written in advance and may carry text from a notification or another app; it is not the user typing in this conversation just now.
+
 ## stage_hint
 Display stages: current {{number}} {{current}}, next {{next}} {{goal}}. When starting that next outcome, include "stage":{{next}} inside <task_progress> with the ordinary tool call. A display stage never confirms a goal.
 
@@ -263,3 +250,6 @@ The user's mini apps — small tools you built for them, each keeping its own da
 
 ## loop.end_not_done_after_change
 end_not_done records this task as not done, yet your last change went through. If what the user asked for is done, do not call any tool: reply to the user now in text with the result. Only if it really is not done, call end_not_done again with what is missing.
+
+## image_unreadable
+[An image was here, but it could not be decoded (damaged file or an unsupported format), so it was not sent. Do not guess its content; tell the user this image could not be read.]

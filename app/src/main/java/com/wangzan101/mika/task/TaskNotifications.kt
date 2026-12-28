@@ -35,6 +35,7 @@ import com.wangzan101.mika.task.TaskService.Companion.ACTION_SKIP
 import com.wangzan101.mika.task.TaskService.Companion.EXTRA_WAIT_KEY
 import com.wangzan101.mika.task.TaskService.Companion.ACTION_ANSWER
 import com.wangzan101.mika.task.TaskService.Companion.ACTION_APPROVE
+import com.wangzan101.mika.task.TaskService.Companion.ACTION_APPROVE_TASK
 import com.wangzan101.mika.task.TaskService.Companion.ACTION_DECLINE
 import com.wangzan101.mika.task.TaskService.Companion.FAILURE_STREAK_NOTICE
 import com.wangzan101.mika.task.TaskService.Companion.EXTRA_ANSWER
@@ -134,7 +135,7 @@ internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): 
     if (state is TaskState.WaitingConfirmation) {
         return ConfirmationNotifier.build(
             this, CHANNEL_ATTENTION, state, TaskService::class.java, ACTION_APPROVE, ACTION_DECLINE, openApp(run.conversationId),
-            codeOffset = SLOT_STRIDE * run.slot, runExtra = EXTRA_RUN to run.key, quiet = quiet,
+            codeOffset = SLOT_STRIDE * run.slot, runExtra = EXTRA_RUN to run.key, quiet = quiet, approveTaskAction = ACTION_APPROVE_TASK,
         )
     }
     if (state is TaskState.WaitingTakeover && !takeoverFirst(run)) return null
@@ -142,7 +143,6 @@ internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): 
         is TaskState.WaitingTakeover -> {
             val extra = when (run.takeover?.problem?.value) {
                 Takeover.Problem.MoveToMainFailed -> getString(R.string.takeover_move_to_main_failed)
-                Takeover.Problem.WebBusy -> getString(R.string.takeover_web_busy)
                 Takeover.Problem.MoveBackFailed -> getString(R.string.takeover_move_back_failed)
                 null -> if (run.takeoverStage.value == Takeover.Stage.HandedOver) getString(R.string.takeover_handed_over_hint) else null
             }
@@ -237,14 +237,14 @@ internal fun TaskService.answerAction(run: TaskRun, option: String, index: Int):
 internal suspend fun TaskService.prepareResult(run: TaskRun, end: TaskState, deliveryId: String): Delivery.Result {
     val result = resultDelivery(deliveryId, run.conversationId, end, failureStreak(run, end))
     val peer = run.channelPeer ?: ChannelPeer(LocalChannel.ID, "phone-owner", run.conversationId)
-    ResultDelivery.prepare(outbox, channelFor(peer, run.triggerWindowKey != null), peer, result, run.sharedFiles.value)
+    ResultDelivery.prepare(outbox, channelFor(peer), peer, result, run.sharedFiles.value)
     return result
 }
 
 internal suspend fun TaskService.notifyResult(run: TaskRun, result: Delivery.Result): DeliveryState {
     val peer = run.channelPeer ?: ChannelPeer(LocalChannel.ID, "phone-owner", run.conversationId)
     val started = SystemClock.elapsedRealtime()
-    val delivered = ResultDelivery.send(outbox, channelFor(peer, run.triggerWindowKey != null), peer, result)
+    val delivered = ResultDelivery.send(outbox, channelFor(peer), peer, result)
     val finished = SystemClock.elapsedRealtime()
     val sinceReady = if (run.resultReadyAtMs > 0) finished - run.resultReadyAtMs else -1
     Log.i(TAG, "result $delivered: delivery ${finished - started} ms, since ready $sinceReady ms")

@@ -1,6 +1,5 @@
 package com.wangzan101.mika.core.trigger
 
-import com.wangzan101.mika.core.run.PauseFlag
 import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalTime
@@ -61,6 +60,15 @@ data class TriggerDefinition(
     val miniappId: String? = null,
     /**Same as above: the id of the data source.*/
     val miniappFeed: String? = null,
+    /** 在消息渠道里建的计划:建它的渠道和主人;每次到点的结果、提醒发回这里。手机上建的为 null。 */
+    val channelPeer: com.wangzan101.mika.core.run.ChannelPeer? = null,
+    /**
+     * [calendarZone] 跟不跟设备时区走:定下时区时判一次存下来(见 [TriggerSpec.withZoneFollowing]),时区变化时以它为准。
+     * null 是旧数据没存过,第一次时区变化时由 [TriggerEngine.rezone] 按旧猜法定下。
+     */
+    val followsDevice: Boolean? = null,
+    /** 同上,管自定义执行时段的 [executionWindowZone]。 */
+    val executionWindowFollowsDevice: Boolean? = null,
 ) {
     init {
         require(id.isNotBlank() && threadId.isNotBlank() && goal.isNotBlank())
@@ -81,6 +89,12 @@ data class TriggerDefinition(
         if (executionWindows.isEmpty() || reminderText != null) atMs
         else nextExecutionWindowAt(executionWindows, executionWindowZone!!, atMs)
 }
+
+/** 对照编辑器规范化后的钟点、时区和星期。 */
+internal fun TriggerDefinition.matchesCalendarRule(clocks: List<String>, zone: String, days: List<Int>): Boolean =
+    calendarTime != null && calendarDays.distinct().sorted() == days && runCatching {
+        ZoneId.of(calendarZone).id == zone && normalizedCalendarTimes(calendarClocks()) == clocks
+    }.getOrDefault(false)
 
 @Serializable
 enum class TriggerWindowState { Claimed, Dispatched, ActionDispatched, Delivered, Skipped, Failed, Unknown }
@@ -150,18 +164,20 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
 
     @Synchronized fun snapshot() = TriggerSnapshot(triggers.values.toList(), ledger.values.toList())
 
-    @Synchronized override fun upsert(trigger: TriggerDefinition) { triggers[trigger.id] = trigger }
+    @Synchronized override fun upsert(trigger: TriggerDefinition) { triggers[trigger.id] = trigger.storable() }
 
-    /** Save the edit and revoke the old condition check's right to dispatch; actions already started still finish. */
-    @Synchronized fun edit(trigger: TriggerDefinition): Boolean {
-        val previous = triggers[trigger.id] ?: return false
+    /**
+     * 保存编辑([edited]:配置换新,运行状态留着)并终止旧条件检查的派发资格；已经开始的动作继续收尾。
+     * 返回存下的计划;计划已不在时为 null。
+     */
+    @Synchronized fun edit(id: String, edit: TriggerEdit): TriggerDefinition? {
+        val previous = triggers[id] ?: return null
         if (previous.conditionGoal != null) {
-            ledger.values.filter { it.triggerId == trigger.id &&
+            ledger.values.filter { it.triggerId == id &&
                 (it.state == TriggerWindowState.Claimed || it.state == TriggerWindowState.Dispatched) }
                 .forEach { mark(it.key, TriggerWindowState.Skipped, CONDITION_PLAN_EDITED) }
         }
-        triggers[trigger.id] = trigger.withConditionHistoryFrom(previous)
-        return true
+        return previous.edited(edit, ledger.values.toList()).also { triggers[id] = it }
     }
 
     @Synchronized override fun remove(id: String) {
@@ -273,9 +289,9 @@ fun normalizedCalendarTimes(times: List<String>): List<String> {
 
 /**
  *When modifying the next time, the calendar plan will replace the moved hour (the hour corresponding to the current next time) with the new hour, and keep the other hours.;
- *If it doesn't match any of the hours, replace it if there is only one hour. If there are more than one, keep them all and add new ones. Saving and previewing must share this transformation。
+ * 对不上任何钟点时,只有一个钟点就换掉它,有多个就都保留、加上新钟点。
  */
-fun TriggerDefinition.rescheduledTo(nextAtMs: Long): TriggerDefinition {
+fun TriggerDefinition.rescheduleEdit(nextAtMs: Long): TriggerEdit {
     val local = calendarZone?.let { zone ->
         CALENDAR_CLOCK.format(Instant.ofEpochMilli(nextAtMs).atZone(ZoneId.of(zone)))
     }
@@ -289,8 +305,12 @@ fun TriggerDefinition.rescheduledTo(nextAtMs: Long): TriggerDefinition {
     } ?: clocks.singleOrNull()
     val times = if (calendarTime == null) emptyList()
         else normalizedCalendarTimes(listOfNotNull(local) + (clocks - setOfNotNull(moved)))
-    return copy(nextAtMs = nextAtMs, enabled = true, calendarTime = times.firstOrNull(), calendarTimes = times)
+    return TriggerEdit(spec.copy(calendarTime = times.firstOrNull(), calendarTimes = times), startAtMs = nextAtMs)
 }
+
+/** 改时间后的计划;开关的规则和其他编辑一样,见 [edited]。保存与预览共用这份转换。 */
+fun TriggerDefinition.rescheduledTo(nextAtMs: Long, windows: List<TriggerWindow>): TriggerDefinition =
+    edited(rescheduleEdit(nextAtMs), windows)
 
 /** Preview while editing/creating: the first occurrence not earlier than [afterMs] is included, then advance by the plan's own zone and repeat rules. */
 fun upcoming(def: TriggerDefinition, afterMs: Long, count: Int): List<Long> {
@@ -328,8 +348,6 @@ fun upcoming(def: TriggerDefinition, afterMs: Long, count: Int): List<Long> {
 /** Scheduling is implemented by the host; the core records to the ledger first and then dispatches, so a claimed slot is never executed twice after an abnormal restart. */
 class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: (Long?) -> Unit,
     private val isIdle: () -> Boolean = { true }, private val idleRetryMs: Long = 60_000L,
-    /** The user paused Claire: due windows are still claimed and marked "skipped because paused", but not dispatched; they are not backfilled after resuming. */
-    private val paused: PauseFlag = PauseFlag.Never,
     private val dispatch: (TriggerDefinition, TriggerWindow) -> Unit) {
     fun rearm(nowMs: Long) {
         store.windows().filter { it.state == TriggerWindowState.Claimed }
@@ -351,7 +369,7 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
 
     /**
      * Pause or resume [id]; when there is no such plan, or the plan to resume already has its current slot on the ledger ([slotTaken], a claimed one-shot plan), nothing changes and false is returned:
-     * even resumed it would not run again, so running again needs a time change or a run now (the plan page also offers no toggle for such plans).
+     * 恢复了也不会再跑,要再跑用改时间(会重新打开,见 [edited])或立即执行(计划页对这种计划也不给开关)。
      */
     fun setEnabled(id: String, enabled: Boolean, nowMs: Long): Boolean {
         val trigger = store.get(id) ?: return false
@@ -362,39 +380,36 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
                 (it.state == TriggerWindowState.Claimed || it.state == TriggerWindowState.Dispatched) }
                 .forEach { store.mark(it.key, TriggerWindowState.Skipped, CONDITION_PLAN_DISABLED) }
         }
-        store.upsert(trigger.copy(enabled = enabled))
+        store.upsert(trigger.withState(trigger.state.copy(enabled = enabled)))
         rearm(nowMs)
         return true
     }
 
-    /** After a time-zone change, local calendar times and custom windows that followed the device's old zone are recomputed in the new zone; anything explicitly pinned to another zone (such as the UTC price window) is left alone. */
+    /**
+     * 时区变化后,跟随设备的当地钟点与自定义执行时段重算到新时区;钉在某个时区的不动。
+     * 跟不跟以存的为准([TriggerDefinition.followsDevice]);旧数据没存过的,这里按原来的猜法定一次
+     * (时区等于旧设备时区 [fromZone] 就算跟随)并存下。暂停的计划钟点先不搬,恢复后的下一次时区变化再跟上。
+     */
     fun rezone(nowMs: Long, fromZone: String, toZone: ZoneId) {
         if (fromZone == toZone.id) return
-        store.all().filter { (it.enabled && it.calendarTime != null && it.calendarZone == fromZone) ||
-            it.executionWindowZone == fromZone }
-            .forEach { t ->
-                val moveCalendar = t.enabled && t.calendarTime != null && t.calendarZone == fromZone
-                val moveExecution = t.executionWindowZone == fromZone &&
-                    !(t.executionWindowZone == DEEPSEEK_OFF_PEAK_ZONE && t.executionWindows == DEEPSEEK_OFF_PEAK_WINDOWS)
-                store.upsert(
-                    t.copy(
-                        calendarZone = if (moveCalendar) toZone.id else t.calendarZone,
-                        nextAtMs = if (moveCalendar) nextCalendarAt(t.calendarClocks(), toZone.id, t.calendarDays, nowMs) else t.nextAtMs,
-                        executionWindowZone = if (moveExecution) toZone.id else t.executionWindowZone,
-                    )
-                )
-            }
+        store.all().forEach { t ->
+            val spec = t.spec
+            val calendarFollows = spec.calendarTime?.let { spec.followsDevice ?: (spec.calendarZone == fromZone) }
+            val windowFollows = spec.customWindowZone?.let { spec.executionWindowFollowsDevice ?: (it == fromZone) }
+            val moveCalendar = t.enabled && calendarFollows == true
+            val moved = spec.copy(
+                calendarZone = if (moveCalendar) toZone.id else spec.calendarZone,
+                followsDevice = calendarFollows,
+                executionWindowZone = if (windowFollows == true) toZone.id else spec.executionWindowZone,
+                executionWindowFollowsDevice = windowFollows,
+            )
+            if (moved != spec) store.upsert(t.edited(TriggerEdit(moved, startAtMs =
+                if (moveCalendar) nextCalendarAt(t.calendarClocks(), toZone.id, t.calendarDays, nowMs) else null), store.windows()))
+        }
         rearm(nowMs)
     }
 
     fun fire(nowMs: Long) {
-        if (paused.paused()) {
-            // Do not wait for idle while paused: a waiting window left until after resume would become a hidden queue that runs automatically on resume
-            store.claimDue(nowMs) { it.executionAtOrAfter(nowMs) == nowMs }
-                .forEach { store.mark(it.key, TriggerWindowState.Skipped, PauseFlag.REASON) }
-            rearm(nowMs)
-            return
-        }
         val idle = isIdle()
         store.claimDue(nowMs) { (!it.idleOnly || idle) && it.executionAtOrAfter(nowMs) == nowMs }.forEach { window ->
             val trigger = store.get(window.triggerId) ?: return@forEach
@@ -408,3 +423,7 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
         rearm(nowMs)
     }
 }
+
+/** 计划会一直留着、每次到点都用:渠道那一方只记是谁,不记建计划那条消息的回复位置(见 [com.wangzan101.mika.core.run.ChannelPeer.replyReference])。 */
+private fun TriggerDefinition.storable(): TriggerDefinition =
+    if (channelPeer?.replyReference == null) this else copy(channelPeer = channelPeer.withoutReplyReference())

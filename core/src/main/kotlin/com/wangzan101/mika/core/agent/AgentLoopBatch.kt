@@ -53,11 +53,11 @@ internal suspend fun AgentLoop.batch(
     }
     val durationMs = now() - started
     val isError = exec.content["ok"] != JsonPrimitive(true)
-    history += calls.results(Part.ToolResult(first.id, ScreenElementTable.text(exec.content, flags.tablesAtBirth && !isError), isError, exec.observations.map { it.tag }))
+    history += calls.results(Part.ToolResult(first.id, if (isError) exec.content.toString() else ScreenElementTable.text(exec.content), isError, exec.observations.map { it.tag }))
     // After the batch finishes (or stops), give the model a current element table; attach a frame only when the element information is insufficient.
     if (steps != null && ranAnyStep(exec.content)) {
         tools.lookNow()?.let { v ->
-            history += Message(Role.User, listOfNotNull(Part.Text(batchViewNote(ScreenElementTable.text(v.content, flags.tablesAtBirth))), v.image?.let { tools.modelImage(it, v.imageId) }), Author.Mika)
+            history += Message(Role.User, listOfNotNull(Part.Text(batchViewNote(ScreenElementTable.text(v.content))), v.image?.let { tools.modelImage(it, v.imageId) }), Author.Mika)
         }
     }
     recordReply(BatchRunner.redactArgs(first.argsJson))

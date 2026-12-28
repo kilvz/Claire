@@ -17,7 +17,7 @@ import com.wangzan101.mika.chat.ProjectStore
 import com.wangzan101.mika.chat.SharedDraft
 import com.wangzan101.mika.chat.SharedDraftAttachment
 import com.wangzan101.mika.chat.SharedDraftStore
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.chat.WorkspaceResolver
 import com.wangzan101.mika.cap.sandbox.AttachmentFailure
 import com.wangzan101.mika.cap.sandbox.ImportResult
@@ -49,7 +49,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.wangzan101.mika.core.assembly.knownTools
 import kotlin.coroutines.CoroutineContext
 import com.wangzan101.mika.chat.ui.ChatReduce.active
 import com.wangzan101.mika.chat.ui.ChatReduce.reduce
@@ -107,6 +106,8 @@ class ChatViewModel(
     internal val runState: (String) -> StateFlow<TaskState>? = { null },
     /** The takeover progress of the running task in this conversation; used by the main chat's question card when drawing takeover buttons for a running task. */
     internal val runStage: (String) -> StateFlow<Takeover.Stage>? = { null },
+    /** 运行记录里记下的发起方(`RunOrigin` 小写名,手机上发起的为 null);对话页按它在气泡上方写来源。在 IO 线程上读。 */
+    internal val runOrigin: suspend (runId: String) -> String? = { null },
     /** Memory and skill notes added after a task ends, by run id. */
     internal val runNotes: StateFlow<Map<String, RunNotes>> = MutableStateFlow(emptyMap()),
     internal val learning: LearningActions? = null,
@@ -129,7 +130,7 @@ class ChatViewModel(
     /** Reads the name, size and whether it is a photo for the selected files (content URI strings); the caller moves disk work onto a background thread. */
     internal val describeAttachments: suspend (uris: List<String>) -> List<PendingAttachment> = { uris -> uris.map { PendingAttachment(it, it.substringAfterLast('/'), 0L) } },
     /** The tool wording used in step rows. */
-    internal val toolLabels: ToolLabels = ToolLabels(knownTools()),
+    internal val toolLabels: ToolLabels = ToolLabels(),
     /** What the shown task has actually done (activities in the run events). */
     internal val activities: StateFlow<List<RunEvent.Activity>> = MutableStateFlow(emptyList()),
     /** Steers the shown task has received, and where they went. */
@@ -162,15 +163,13 @@ class ChatViewModel(
     /** While learning from the user, do not start a separate task, nor record this sentence as already started. */
     internal val teaching: () -> Boolean = { false },
     internal val onTeachingBlocked: () -> Unit = {},
-    /** The user paused Claire: do not send this text (neither to the desk nor as a task), say so. */
-    internal val paused: () -> Boolean = { false },
-    internal val onPausedBlocked: () -> Unit = {},
     /** Reads one reply aloud; does nothing when no voice model is configured. */
     private val speakText: suspend (String) -> Unit = {},
     private val stopVoice: () -> Unit = {},
     private val voicePlayback: StateFlow<com.wangzan101.mika.voice.VoicePlayback> =
         MutableStateFlow(com.wangzan101.mika.voice.VoicePlayback.Idle),
     private val voiceReady: StateFlow<Boolean> = MutableStateFlow(false),
+    val reading: StateFlow<Boolean> = MutableStateFlow(false),
     /** Automatically read out every completed answer; off by default. */
     internal val autoRead: StateFlow<Boolean> = MutableStateFlow(false),
     /** Plays an audio clip in the workspace (conversation id, path); does nothing by default. */
@@ -199,10 +198,10 @@ class ChatViewModel(
     internal val sending = ChatSendOps(this, session)
     internal val noting = ChatNoteOps(this, session)
     internal val desking: ChatDesk? = desk?.let { ChatDesk(this, session, it) }
+    internal val pendingReplyTitles: StateFlow<Map<String, String>> = desking?.pendingTitles ?: MutableStateFlow(emptyMap())
 
     /** The front desk attached to this conversation; null when none is attached or this is a child-task conversation dispatched by the front desk (talk to the task directly as before, see [ChatDesk.handles]). */
     internal fun deskFor(conversationId: String?): ChatDesk? = desking?.takeIf { it.handles(conversationId) }
-    private var autoReadKey by session::autoReadKey
     private val _ui = session._ui
     private val _jump = session._jump
     private val drafts = session.drafts
@@ -223,16 +222,18 @@ class ChatViewModel(
     /** The user closes the page kept in the background from the chat page. */
     fun closeKeptPage() = closeKept()
 
-    /** Speaking state; the "read aloud / stop" control under an answer is shown according to it. */
+    /** 共享播放器的状态，含工作区音频。 */
     val voice: StateFlow<com.wangzan101.mika.voice.VoicePlayback> get() = voicePlayback
 
     /** Whether a usable voice model is available; when not, no read-aloud entry is shown. */
     val canSpeak: StateFlow<Boolean> get() = voiceReady
 
-    fun speak(text: String) {
+    fun speak(text: String) = launchPlayback { speakText(text) }
+
+    private fun launchPlayback(play: suspend () -> Unit) {
         scope.launch {
             try {
-                speakText(text)
+                play()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -243,21 +244,21 @@ class ChatViewModel(
 
     fun stopSpeaking() = stopVoice()
 
-    /** Plays an audio clip generated in this turn; does nothing when there is no conversation id. */
-    fun playAudio(path: String) {
-        val id = _ui.value.conversationId ?: return
-        scope.launch { playAudio(id, path) }
+    /** 播放这一轮生成的音频;前台汇报时从任务子会话 [owner] 的工作区读。 */
+    fun playAudio(path: String, owner: String? = null) {
+        val id = owner ?: _ui.value.conversationId ?: return
+        launchPlayback { playAudio.invoke(id, path) }
     }
 
-    /** Opens a video generated in this turn with the system player; does nothing when there is no conversation id. */
-    fun playVideo(path: String) {
-        val id = _ui.value.conversationId ?: return
-        scope.launch { playVideo(id, path) }
+    /** 用系统播放器打开这一轮生成的一段视频;文件在 [owner] 那条对话(前台汇报时是任务子会话)的工作区,null 为当前对话。 */
+    fun playVideo(path: String, owner: String? = null) {
+        val id = owner ?: _ui.value.conversationId ?: return
+        scope.launch { playVideo.invoke(id, path) }
     }
 
     /** The cover (first frame) of the video card; null when unavailable. */
-    suspend fun loadVideoPoster(path: String): android.graphics.Bitmap? {
-        val id = _ui.value.conversationId ?: return null
+    suspend fun loadVideoPoster(path: String, owner: String? = null): android.graphics.Bitmap? {
+        val id = owner ?: _ui.value.conversationId ?: return null
         return videoPosterLoader(id, path)
     }
 
@@ -267,24 +268,24 @@ class ChatViewModel(
     /** Choices for an unmaterialised conversation are kept by the process-level [ConversationStore]; only when the first message is accepted are they written to the sidecar file. */
     private val materializedMainChoices = mutableSetOf<String>()
 
+    internal fun conversationSettings(): ConversationSettings {
+        val id = _ui.value.conversationId
+        store.pendingSettings(id)?.let { return it }
+        return if (id != null && (id in materializedMainChoices || store.exists(id))) store.settings(id)
+        else ConversationSettings()
+    }
+
+    fun chooseAutoRead(value: Boolean?) = updateSettings { it.copy(autoRead = value) }
+
     internal fun refreshMainModel() {
         val catalog = mainModels
         if (catalog == null) {
             _ui.update { it.copy(mainModel = MainModelUi()) }
             return
         }
-        val id = _ui.value.conversationId
-        val saved = when {
-            store.hasPendingMainChoice(id) -> store.pendingMainChoice(id)
-            id != null && (id in materializedMainChoices || store.exists(id)) -> runCatching { store.settings(id).main }.getOrNull()
-            else -> null
-        }
+        val settings = conversationSettings()
+        val saved = settings.main
         val usable = catalog.usable(saved)
-        val effort = when {
-            store.hasPendingMainChoice(id) -> store.pendingSettings(id)?.effort
-            id != null && (id in materializedMainChoices || store.exists(id)) -> runCatching { store.settings(id).effort }.getOrNull()
-            else -> null
-        }
         val global = catalog.globalLabel()
         val options = catalog.options()
         val model = MainModelUi(
@@ -295,7 +296,7 @@ class ChatViewModel(
             fallback = saved != null && usable == null,
             globalLabel = global,
             options = options,
-            effort = effort,
+            effort = settings.effort,
             globalEffort = catalog.globalReasoningEffort(),
             efforts = catalog.reasoningLevels(usable),
         )
@@ -306,7 +307,6 @@ class ChatViewModel(
     fun chooseMainModel(choice: ModelChoice?) {
         val catalog = mainModels ?: return
         if (choice != null && catalog.usable(choice) == null) return
-        val id = _ui.value.conversationId
         updateSettings { it.copy(main = choice) }
     }
 
@@ -362,9 +362,17 @@ class ChatViewModel(
     val deleted: StateFlow<Set<String>> = _deleted.asStateFlow()
     val branchCopy: StateFlow<BranchCopyResult?> = _branchCopy.asStateFlow()
 
+    /**
+     * 有任务在跑或排队的、给用户看的对话 → 在它名下跑的任务所在的对话。前台派出去的子对话算在它所属的那条聊天名下,
+     * 子对话本身不出现在侧栏和顶部提示里(见 [ConversationStore.shownConversation])。
+     */
+    val runningByShown: StateFlow<Map<String, List<String>>> = activeConversations.map { active ->
+        active.groupBy(store::shownConversation)
+    }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
     /** Conversations other than the one on screen that have a running or queued task (the "n other tasks in progress" at the top). */
-    val otherRunning: StateFlow<List<String>> = combine(activeConversations, _ui.map { it.conversationId }.distinctUntilChanged()) { active, current ->
-        active.filter { it != current }
+    val otherRunning: StateFlow<List<String>> = combine(runningByShown, _ui.map { it.conversationId }.distinctUntilChanged()) { byShown, current ->
+        byShown.keys.filter { it != current }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     init {
@@ -391,7 +399,7 @@ class ChatViewModel(
                     }
                 }
                 // Someone stored into a deleted conversation again: list it again
-                if (id in _deleted.value && id !in deleting && store.turns(id).isNotEmpty()) _deleted.update { it - id }
+                if (id in _deleted.value && id !in deleting && store.turnCount(id) > 0) _deleted.update { it - id }
             }
         }
         // In parallel mode, only accept takeover progress from the task of the conversation on screen
@@ -403,7 +411,6 @@ class ChatViewModel(
         scope.launch { screenOpen.collect { if (it && session.ownTask()) live.onScreenOpened() } }
         scope.launch { sandboxReady.collect { r -> _ui.update { it.copy(attachEnabled = r) } } }
         scope.launch { sharedFiles.collect { if (session.ownTask()) live.onSharedFiles(it) } }
-        scope.launch { autoRead.collect { if (!it) autoReadKey = null } }
         scope.launch { generatedAudios.collect { if (session.ownTask()) live.onAudios(it) } }
         scope.launch { generatedPhotos.collect { if (session.ownTask()) live.onPhotos(it) } }
         scope.launch { generatedVideos.collect { if (session.ownTask()) live.onVideos(it) } }
@@ -447,8 +454,6 @@ class ChatViewModel(
 
     // ChatConversationOps
     fun switchTo(conversationId: String) = chats.switchTo(conversationId)
-    fun openWorkflowConversation(conversationId: String) = chats.openWorkflowConversation(conversationId)
-    fun openPersonalTask(conversationId: String) = chats.openPersonalTask(conversationId)
     fun openConversationAt(id: String, target: ChatTarget) = chats.openConversationAt(id, target)
 
     /** The voice call records of this conversation (used by the chat page to draw call start/end lines); empty when there is no conversation. */
@@ -513,6 +518,9 @@ class ChatViewModel(
 
     // ChatSendOps
     fun quote(from: QuoteMessage.From, text: String) = sending.quote(from, text)
+    fun addAnnotated(from: QuoteMessage.From, text: String, note: String = "") = sending.addAnnotated(from, text, note)
+    fun removeQuote(index: Int) = sending.removeQuote(index)
+    fun updateNote(index: Int, note: String) = sending.updateNote(index, note)
     fun clearQuote() = sending.clearQuote()
     fun send(text: String, check: Prerequisites.Check): Boolean = sending.send(text, check)
     fun startQueued() = sending.startQueued()
@@ -536,6 +544,7 @@ class ChatViewModel(
     fun skip() = sending.skip()
     fun answer(text: String) = sending.answer(text)
     fun approve(key: Int) = sending.approve(key)
+    fun approveForTask(key: Int) = sending.approveForTask(key)
     fun decline(key: Int) = sending.decline(key)
     fun expandPip() = sending.expandPip()
     fun attendPip() = sending.attendPip()
@@ -571,13 +580,12 @@ class ChatViewModel(
         cancel = { cancelDeskTask(taskId) }, resume = { actions.resumeIn(taskId) }, takeOver = { actions.takeOverIn(taskId) },
         handBack = { actions.handBackIn(taskId) }, finishedMyself = { actions.finishedMyselfIn(taskId) }, skip = { actions.skipIn(taskId) },
         approve = { actions.approveIn(taskId, it) }, decline = { actions.declineIn(taskId, it) },
+        approveForTask = { actions.approveForTaskIn(taskId, it) },
     )
 
     // ChatNoteOps
     fun noteText(note: MemoryNote): String = noting.noteText(note)
     fun undoNote(runId: String, note: MemoryNote) = noting.undoNote(runId, note)
-    fun approveNote(runId: String, note: MemoryNote) = noting.approveNote(runId, note)
-    fun rejectNote(runId: String, note: MemoryNote) = noting.rejectNote(runId, note)
     fun usedMemoryTexts(ids: List<String>): List<String> = noting.usedMemoryTexts(ids)
     fun viewSkill(note: SkillNote) = noting.viewSkill(note)
     fun restoreSkill(runId: String, note: SkillNote) = noting.restoreSkill(runId, note)

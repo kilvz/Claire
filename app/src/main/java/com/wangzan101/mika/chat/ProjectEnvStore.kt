@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.nio.file.Files
 
 /**
  *Project-level environment variables: Each dialogue in the project, the tasks it dispatches, and the commands run by subtasks in the sandbox (one-time commands, background commands, MCP processes, terminals) have。
@@ -41,7 +42,7 @@ class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
         }
         val f = file(projectId)
         if (vars.isEmpty()) {
-            f.delete()
+            Files.deleteIfExists(f.toPath())
         } else {
             dir.mkdirs()
             val plain = JsonObject(vars.mapValues { JsonPrimitive(it.value) }).toString().toByteArray(Charsets.UTF_8)

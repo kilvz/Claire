@@ -65,19 +65,7 @@ class WebSearchSettings(
         val enabled = prefs.getBoolean(ENABLED, false)
         val saved = WebSearchProvider.of(prefs.getString(PROVIDER, null))
         if (saved != null) return WebSearchConfig(enabled, saved, stored, grounding)
-        // Legacy settings from before the upgrade: back then there was only one "search endpoint URL + optional key". If the URL is Exa's or Jina's official endpoint it is assigned to that provider and the key follows it
-        // (they do not accept the old request style, so this makes search work right after upgrading). Other URLs have no matching provider: they are mapped to You.com but left disabled and the old key is dropped,
-        // so the user does not unknowingly send their search queries to a different provider and leak a key meant for another one. The next save rewrites everything in the new shape and the two old keys are removed along the way.
-        val legacyEndpoint = prefs.getString(LEGACY_ENDPOINT, null).orEmpty()
-        val official = legacyOfficial(legacyEndpoint)
         return when {
-            official != null -> WebSearchConfig(
-                enabled,
-                official,
-                stored + (official to WebSearchEntry(apiKey = decrypt(prefs.getString(LEGACY_API_KEY, null)))),
-                grounding,
-            )
-            legacyEndpoint.isNotBlank() -> WebSearchConfig(false, WebSearchProvider.You, stored, grounding)
             grounding.available -> WebSearchConfig(false, WebSearchProvider.Google, stored, grounding)
             else -> WebSearchConfig(enabled, WebSearchProvider.You, stored, grounding)
         }
@@ -87,7 +75,6 @@ class WebSearchSettings(
     fun set(config: WebSearchConfig) {
         require(config.problem == null) { "Invalid web search configuration: ${config.problem}" }
         val edit = prefs.edit().putBoolean(ENABLED, config.enabled).putString(PROVIDER, config.provider.wire)
-            .remove(LEGACY_ENDPOINT).remove(LEGACY_API_KEY)
         for (p in WebSearchProvider.entries) {
             val entry = config.entries[p] ?: continue
             if (p.needsEndpoint) edit.putString(endpointKey(p), entry.endpoint.trim())
@@ -100,13 +87,19 @@ class WebSearchSettings(
         check(edit.commit()) { "Cannot save web search settings" }
     }
 
+    /** 网页搜索此刻配没配好([service] 会不会给出服务);只读设置,不建服务。 */
+    fun configured(): Boolean = get().usable
+
+    private val WebSearchConfig.usable: Boolean
+        get() = enabled && problem == null && (provider != WebSearchProvider.Google || grounding.available)
+
     /** Rereads the settings for every task; returns null when disabled, incomplete, or the config is corrupt, in which case the task only uses the browser. */
     fun service(): WebSearch? {
         val config = get()
-        if (!config.enabled || config.problem != null) return null
+        if (!config.usable) return null
         val entry = config.current
         return when (config.provider) {
-            WebSearchProvider.Google -> if (config.grounding.available) googleSearch() else null
+            WebSearchProvider.Google -> googleSearch()
             WebSearchProvider.You -> YouSearch(entry.apiKey)
             WebSearchProvider.Jina -> JinaSearch(entry.apiKey)
             WebSearchProvider.Exa -> ExaSearch(entry.apiKey)
@@ -127,13 +120,6 @@ class WebSearchSettings(
         return FallbackFetch(OllamaFetch(config.current.apiKey), direct)
     }
 
-    /**Is the URL filled in before upgrading the official interface of Exa and Jina?*/
-    private fun legacyOfficial(endpoint: String): WebSearchProvider? = when (WebSearch.parseEndpoint(endpoint)?.host) {
-        "api.exa.ai" -> WebSearchProvider.Exa
-        "s.jina.ai" -> WebSearchProvider.Jina
-        else -> null
-    }
-
     private fun decrypt(encoded: String?): String = encoded?.let {
         runCatching { String(cipher.decrypt(Base64.getDecoder().decode(it)), Charsets.UTF_8) }.getOrDefault("")
     }.orEmpty()
@@ -142,9 +128,6 @@ class WebSearchSettings(
         private const val PREFS = "web_search"
         private const val ENABLED = "enabled"
         private const val PROVIDER = "provider"
-        // Before the upgrade there was only one endpoint URL and one key; these are read only during migration and removed on save
-        private const val LEGACY_ENDPOINT = "endpoint"
-        private const val LEGACY_API_KEY = "api_key_encrypted"
 
         private fun endpointKey(p: WebSearchProvider) = "endpoint_${p.wire}"
         private fun apiKeyKey(p: WebSearchProvider) = "api_key_encrypted_${p.wire}"

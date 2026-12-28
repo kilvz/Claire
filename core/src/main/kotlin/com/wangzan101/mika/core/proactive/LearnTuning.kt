@@ -44,8 +44,6 @@ object LearnTuning {
     const val SIGNALS_MAX = 8
     /** Maximum topic name length (UTF-16 units). */
     const val LABEL_MAX = 24
-    /** A topic name may not contain a digit run this long (order numbers, phone numbers, verification codes and the like). */
-    const val DIGIT_RUN_MAX = 5
 
     // ---- topic pool ----
     /** Maximum number of distinct days recorded per app (only the most recent are kept). */
@@ -103,8 +101,6 @@ object LearnTuning {
     const val NOTES_MAX = 10
     /** Maximum length of one sentence (UTF-16 units). On real devices 120 was too short: a group discussion came down to just "talking about so-and-so", and it must be long enough to keep who said what and what the conclusion was. */
     const val NOTE_MAX = 240
-    /** A digit run longer than this inside a sentence is replaced with "…" (tracking numbers, card numbers, phone numbers; amounts and dates are short and are kept). */
-    const val NOTE_DIGIT_RUN_MAX = 6
     /** How many days chunk summaries are kept (needed until the weekly summary is done). */
     const val NOTES_KEEP_DAYS = 8L
 

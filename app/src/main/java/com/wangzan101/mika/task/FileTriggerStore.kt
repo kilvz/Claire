@@ -5,6 +5,7 @@ import com.wangzan101.mika.core.trigger.ExecutionWindow
 import com.wangzan101.mika.core.trigger.MemoryTriggerStore
 import com.wangzan101.mika.core.trigger.normalizedCallNumber
 import com.wangzan101.mika.core.trigger.TriggerDefinition
+import com.wangzan101.mika.core.trigger.TriggerEdit
 import com.wangzan101.mika.core.trigger.TriggerSnapshot
 import com.wangzan101.mika.core.trigger.TriggerSource
 import com.wangzan101.mika.core.trigger.TriggerStore
@@ -37,6 +38,11 @@ private data class ConditionPlanState(
     /**Plan for arranging data sources of mini-applications (Design Draft §9.1): Mini-applications and data sources; the old version does not recognize these two keys and can only be placed here.*/
     val miniappId: String? = null,
     val miniappFeed: String? = null,
+    /** 建计划的渠道;旧版不认识,只能放在这里。 */
+    val channelPeer: com.wangzan101.mika.core.run.ChannelPeer? = null,
+    /** 当地钟点、自定义执行时段的时区跟不跟设备;旧文件没有这两个键,读成 null,第一次时区变化时定下。 */
+    val followsDevice: Boolean? = null,
+    val executionWindowFollowsDevice: Boolean? = null,
 )
 
 @Serializable
@@ -62,7 +68,8 @@ private fun ByteArray.sha256(): String =
 
 private fun TriggerDefinition.conditionState() = ConditionPlanState(
     notifyWhen, cooldownMs, lastValue, baselineValue, baselineAtMs, lastFiredAtMs, calendarTimes, source,
-    executionWindowZone, executionWindows, preauthorizedCallNumber, miniappId, miniappFeed,
+    executionWindowZone, executionWindows, preauthorizedCallNumber, miniappId, miniappFeed, channelPeer,
+    followsDevice, executionWindowFollowsDevice,
 )
 
 private fun TriggerSnapshot.conditionStates(): Map<String, ConditionPlanState> =
@@ -83,6 +90,9 @@ private fun TriggerDefinition.legacy() = copy(
     preauthorizedCallNumber = null,
     miniappId = null,
     miniappFeed = null,
+    channelPeer = null,
+    followsDevice = null,
+    executionWindowFollowsDevice = null,
 )
 
 private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): TriggerDefinition {
@@ -104,6 +114,9 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
         //It counts both together: if only half of it (hand-modified, damaged) is left, treat it as a normal plan, and don’t let it be restricted to a certain small application.
         miniappId = state.miniappId?.takeIf { state.miniappFeed != null },
         miniappFeed = state.miniappFeed?.takeIf { state.miniappId != null },
+        channelPeer = state.channelPeer,
+        followsDevice = state.followsDevice,
+        executionWindowFollowsDevice = state.executionWindowFollowsDevice,
     )
     if (conditionGoal == null) return plan
     return plan.copy(
@@ -130,7 +143,8 @@ class FileTriggerStore(
     private var memory = MemoryTriggerStore(committed.snapshot)
 
     @Synchronized override fun upsert(trigger: TriggerDefinition) { memory.upsert(trigger); save() }
-    @Synchronized fun edit(trigger: TriggerDefinition): Boolean = memory.edit(trigger).also { if (it) save() }
+    @Synchronized fun edit(id: String, edit: TriggerEdit): TriggerDefinition? =
+        memory.edit(id, edit)?.also { save() }
     @Synchronized override fun remove(id: String) { memory.remove(id); save() }
     @Synchronized override fun get(id: String) = memory.get(id)
     @Synchronized override fun all() = memory.all()

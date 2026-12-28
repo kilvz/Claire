@@ -66,7 +66,7 @@ data class ModelGroup(
 
     /**
      * Whether this group can be selected for a given use. The main model requires every member to support tool calls; vision requires at least one member that can see images;
-     * lightweight is not enforced (lightSteps does not enable itself when tools are unsupported). When [capsOf] cannot get the configuration, treat it as unmet.
+     * 轻量不强制(不支持工具时分工自己不会启用)。[capsOf] 取不到配置时按不满足算。
      */
     fun usableFor(role: ModelRole, capsOf: (String) -> Capabilities?): Boolean {
         val caps = enabledMembers.mapNotNull { capsOf(it.configId) }

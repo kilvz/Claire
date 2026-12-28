@@ -1,6 +1,7 @@
 package com.wangzan101.mika.core.prompt
 
 import com.wangzan101.mika.core.model.TokenEstimate
+import com.wangzan101.mika.core.model.takeWhole
 
 /**
  * The persona prompt layer: the fixed sentences corresponding to the UI options ([PersonaStyle]) plus a block of body text written by the
@@ -99,7 +100,7 @@ object PersonaPrompt {
         .replace(NEWLINES, " ")
         .filterNot { it.isISOControl() }
         .replace(BIDI, "")
-        .take(MAX_NAME)
+        .takeWhole(MAX_NAME)
         .replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")

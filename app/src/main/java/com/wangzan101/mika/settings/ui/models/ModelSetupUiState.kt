@@ -5,11 +5,13 @@ import com.wangzan101.mika.core.model.chatgpt.signInWithChatGpt
 import com.wangzan101.mika.core.model.ApiKeyText
 import com.wangzan101.mika.core.model.ModelGroup
 import com.wangzan101.mika.core.model.ModelRole
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.net.LocalHosts
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.ModelOption
 import com.wangzan101.mika.settings.ModelOptions
 import com.wangzan101.mika.settings.Provider
+import com.wangzan101.mika.settings.ProviderHttpHeader
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.ProviderConnection
 import com.wangzan101.mika.settings.ProviderPreset
@@ -22,6 +24,7 @@ import com.wangzan101.mika.settings.configFor
 import com.wangzan101.mika.settings.markVerified
 import com.wangzan101.mika.settings.openRouterAccount
 import com.wangzan101.mika.settings.rememberModels
+import com.wangzan101.mika.settings.withEffectiveVision
 import com.wangzan101.mika.voice.SpeechChoice
 import com.wangzan101.mika.voice.SystemCapability
 import com.wangzan101.mika.voice.model.VoiceCatalogSnapshot
@@ -108,6 +111,10 @@ data class AddForm(
     val name: String = "",
     val manual: Boolean = false,
     val nickname: String = "",
+    /** 选了「自定义地址」:还是这家预设,地址自己填(中转、代理)。 */
+    val customUrl: Boolean = false,
+    /** 测试进行到哪一步(给填 Key 页一步一步写出来);没在测试时为 null。 */
+    val progress: TestProgress? = null,
 ) {
     /** Shows the "model name" field: no models were listed, or the user wants to type it. */
     val showModel: Boolean get() = noList || manual
@@ -128,7 +135,7 @@ data class AddForm(
     val isSelfHosted: Boolean get() = presetFor(preset).selfHosted
 
     /** The URL must be entered or edited by the user: custom, self-hosted, or presets whose URL contains parameters. Cloudflare shows an Account ID field instead. */
-    val urlEditable: Boolean get() = (isCustom || isSelfHosted || presetFor(preset).urlEditable) && !isCloudflare
+    val urlEditable: Boolean get() = (customUrl || isCustom || isSelfHosted || presetFor(preset).urlEditable) && !isCloudflare
 
     val urlProblem: String?
         get() = baseUrlProblem(baseUrl)
@@ -163,7 +170,7 @@ data class AddForm(
     val defaultName: String
         get() = when {
             isCloudflare && accountId.isNotBlank() -> {
-                val shortId = if (accountId.length >= 8) "${accountId.take(4)}…${accountId.takeLast(4)}" else accountId
+                val shortId = if (accountId.length >= 8) "${accountId.takeWhole(4)}…${accountId.takeLast(4)}" else accountId
                 "$preset ($shortId)"
             }
             else -> ProviderConnection.nameForUrl(baseUrl)
@@ -192,6 +199,12 @@ data class AddForm(
     }
 }
 
+/** 测试并保存进行到哪:[listed] 读到几个模型([fromCatalog] 为真时是内置清单),[trying] 正在试能不能当主模型的那个。 */
+data class TestProgress(val listed: Int? = null, val fromCatalog: Boolean = false, val trying: String? = null)
+
+/** 填 Key 页存好的那一家:页面留着给看结果(拿到哪些模型、主模型设成谁)。 */
+data class SavedProvider(val id: String, val fromCatalog: Boolean)
+
 /**
  * All state shared by model setup (onboarding) and Settings › Models: connected providers, the add-provider form and the three roles.
  * [providers], [configs] and [roles] are snapshots of [ProviderStore], [keyed] holds the ids of providers with a stored Key;
@@ -206,6 +219,9 @@ data class ModelSetupUi(
     val groups: List<ModelGroup> = emptyList(),
     val keyed: Set<String> = emptySet(),
     val providerKeyMap: Map<String, List<String>> = emptyMap(),
+    val providerHeaders: Map<String, List<ProviderHttpHeader>> = emptyMap(),
+    /** 各服务商池里被上游拒绝过(401/403)、这次运行里不再参与轮换的 Key,按服务商 id。 */
+    val rejectedProviderKeys: Map<String, Set<String>> = emptyMap(),
     val listing: Map<String, ListState> = emptyMap(),
     /** The ChatGPT provider's account; null when that provider does not exist. */
     val chatGptAccount: ChatGptAccount? = null,
@@ -232,6 +248,8 @@ data class ModelSetupUi(
     val probeNote: String? = null,
     /** Id of the provider just saved whose suggested model failed its test: the UI offers an entry point to "choose main model"; cleared once one is chosen. */
     val pickToProbe: String? = null,
+    /** 填 Key 页刚存好的那一家(见 [SavedProvider]);关上表单时清掉。 */
+    val saved: SavedProvider? = null,
     /**
      * Progress of saving a model from the picker or the "Use as" sheet, keyed by provider id. Setting the main model test-calls first (see [ModelSetupViewModel.pick]),
      * which shows as [ListState.Running]; a failure is [ListState.Failed].
@@ -246,6 +264,8 @@ data class ModelSetupUi(
     val sttCatalog: VoiceCatalogSnapshot? = null,
     /** Id of the provider currently test-transcribing a short recording; null when none. */
     val speechTesting: String? = null,
+    /** 通话「想」单独保存的主选和备援,不属于全局用途。 */
+    val thinkConfigIds: Set<String> = emptySet(),
 ) {
     /** The form is always expanded while there are no providers. */
     val showForm: Boolean get() = formOpen || providers.isEmpty()
@@ -263,7 +283,9 @@ data class ModelSetupUi(
 
     /** Whether the group can serve this role (the main model requires every member to support tools; vision requires at least one that can see images). */
     fun usable(group: ModelGroup, role: ModelRole): Boolean =
-        group.usableFor(role) { id -> configOf(id)?.capabilities }
+        group.usableFor(role) { id ->
+            configOf(id)?.let { cfg -> cfg.withEffectiveVision(providerOf(cfg)).capabilities }
+        }
 
     fun providerOf(cfg: ProviderConfig): Provider? = providers.firstOrNull { it.id == cfg.providerId }
 
@@ -272,7 +294,10 @@ data class ModelSetupUi(
 
     /** All models of one provider, with those in use first and the rest keeping their original order. */
     fun sortedOptions(p: Provider): List<ModelOption> = ModelOptions.ofProvider(p, configs, includeTts = true)
-        .sortedBy { if (rolesOf(p.id, it.id).isNotEmpty()) 0 else 1 }
+        .sortedBy { if (rolesOf(p.id, it.id).isNotEmpty() || usedForThink(p.id, it.id)) 0 else 1 }
+
+    fun usedForThink(providerId: String, model: String? = null): Boolean =
+        configs.any { it.providerId == providerId && (model == null || it.model == model) && it.id in thinkConfigIds }
 
     /** Roles that actually use this model (including those following along via "use main model"), in main, vision, light order. */
     fun rolesOf(providerId: String, model: String): List<ModelRole> =
@@ -281,9 +306,15 @@ data class ModelSetupUi(
     /** Roles that actually use this provider. */
     fun rolesOf(p: Provider): List<ModelRole> = ModelRole.entries.filter { configFor(it)?.providerId == p.id }
 
+    /** 只有看图用途解析到具体模型时才隐含能看图,包括「用主模型」跟随单模型时。 */
+    fun usedForVision(providerId: String, model: String): Boolean {
+        val id = roles.resolveConfig(ModelRole.Vision) ?: return false
+        return configOf(id)?.let { it.providerId == providerId && it.model == model } == true
+    }
+
     /** Chat models in use by this provider, including the fallbacks of each role. */
     fun usedChatModels(p: Provider): List<String> =
-        roles.referenced.mapNotNull { id -> configs.firstOrNull { it.id == id && it.providerId == p.id }?.model }
+        (roles.referenced + thinkConfigIds).mapNotNull { id -> configs.firstOrNull { it.id == id && it.providerId == p.id }?.model }
             .distinct().filter { it.isNotBlank() }
 
     /** Manually entered models that are in use, have no model list and are unverified. */

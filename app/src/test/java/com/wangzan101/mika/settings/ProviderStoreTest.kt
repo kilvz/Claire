@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.voice.model.TtsProtocol
 import com.wangzan101.mika.core.proactive.ProactiveCall
 import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.core.screen.observation.Untrusted
@@ -38,6 +39,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -57,8 +59,8 @@ class ProviderStoreTest {
 
     private val setups = mutableListOf<ClientSetup>()
 
-    private fun store(dailyUsage: (String) -> Long = { 0L }) = ProviderStore(
-        tmp.root, AesGcmKeyCipher { key }, userAgent = "Claire/1.2.3", dailyUsage = dailyUsage,
+    private fun store() = ProviderStore(
+        tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/1.2.3",
     ) { cfg, apiKey, endpoint, setup ->
         built += cfg to apiKey
         setups += setup
@@ -156,7 +158,6 @@ class ProviderStoreTest {
         )
         s.addProviderKey(p.id, "k2")
         s.setProviderNickname(p.id, "Work")
-        assertTrue(s.setDailyTokenBudget(p.id, 50_000))
         assertTrue(s.use(ModelRole.Main, p.id, "llama3", none))
         val other = s.connect(
             "DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "dk",
@@ -173,7 +174,6 @@ class ProviderStoreTest {
         assertEquals("Ollama", updated.name)
         assertEquals("Work", updated.nickname)
         assertEquals("http://machine.local:11434/v1", updated.baseUrl)
-        assertEquals(50_000L, updated.dailyTokenBudget)
         assertEquals(setOf("llama3"), updated.verifiedModels)
         assertEquals(listOf("k1", "k2"), s.providerKeys(p.id))
         val mainCfg = s.configFor(ModelRole.Main)!!
@@ -187,7 +187,6 @@ class ProviderStoreTest {
         assertEquals("http://machine.local:11434/v1", persisted.baseUrl)
         assertEquals("Ollama", persisted.name)
         assertEquals("Work", persisted.nickname)
-        assertEquals(50_000L, persisted.dailyTokenBudget)
         assertEquals(listOf("k1", "k2"), reloaded.providerKeys(p.id))
         assertEquals("http://machine.local:11434/v1", reloaded.configFor(ModelRole.Main)!!.baseUrl)
     }
@@ -300,7 +299,6 @@ class ProviderStoreTest {
                 assertTrue(s.saveGroup(ModelGroup("g1", "Pool", members = listOf(GroupMember(mainCfg.id)))))
                 assertTrue(s.setModelContext(mainCfg.id, ModelContextSettings(windowTokens = 200_000, readTimeoutSeconds = 90)))
                 assertTrue(s.setModelVision(p.id, "routed-chat", true))
-                assertTrue(s.setDailyTokenBudget(p.id, 100_000))
 
                 assertEquals(BaseUrlUpdate.Updated, s.updateProviderBaseUrl(p.id, newBase))
 
@@ -314,7 +312,6 @@ class ProviderStoreTest {
                 assertEquals(listOf(mainCfg.id), s.group("g1")?.members?.map { it.configId })
                 assertEquals(ModelContextSettings(windowTokens = 200_000, readTimeoutSeconds = 90), updated.contextSettings["routed-chat"])
                 assertEquals(mapOf("routed-chat" to true), updated.visionOverrides)
-                assertEquals(100_000L, updated.dailyTokenBudget)
 
                 newServer.enqueue(
                     MockResponse()
@@ -460,33 +457,33 @@ class ProviderStoreTest {
     @Test fun mainFallbackGapSlotAppendsAtEnd() {
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(1, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "a"))
         assertEquals(listOf("a"), s.roles.value.mainFallbacks)
     }
 
     @Test fun mainFallbackAppendReplaceAndClear() {
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
         assertEquals(listOf("a", "b"), s.roles.value.mainFallbacks)
         s.save(cfg("c"), "sk-c")
-        assertTrue(s.setMainFallback(0, "c"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "c"))
         assertEquals(listOf("c", "b"), s.roles.value.mainFallbacks)
-        assertTrue(s.setMainFallback(0, null))
+        assertTrue(s.setFallback(ModelRole.Main, 0, null))
         assertEquals(listOf("b"), s.roles.value.mainFallbacks)
     }
 
     @Test fun mainFallbackMoveDedupes() {
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
-        assertTrue(s.setMainFallback(0, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "b"))
         assertEquals(listOf("b", "a"), s.roles.value.mainFallbacks)
-        assertTrue(s.setMainFallback(1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
         assertEquals(listOf("a", "b"), s.roles.value.mainFallbacks)
     }
 
@@ -535,7 +532,7 @@ class ProviderStoreTest {
 
     @Test fun mainFallbackRejectsUnknownConfig() {
         val s = store()
-        assertFalse(s.setMainFallback(0, "nope"))
+        assertFalse(s.setFallback(ModelRole.Main, 0, "nope"))
         assertEquals(emptyList<String>(), s.roles.value.mainFallbacks)
     }
 
@@ -553,7 +550,7 @@ class ProviderStoreTest {
             s.saveAsMain(c, "sk-bad, sk-good")
             val pid = s.list().first { it.id == c.id }.providerId
             try {
-                val m = s.modelForConfig(c.id)!!
+                val m = s.modelForRoleConfig(ModelRole.Main, c.id)!!
                 val reply = m.complete("s", listOf(Message(Role.User, listOf(Part.Text("hi")), Author.Mika)), emptyList())
                 assertEquals("hi", reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text })
                 // The rotation position survives re-registration (#757): the two consecutive turns each use one key, without assuming which one runs first
@@ -563,13 +560,84 @@ class ProviderStoreTest {
                 assertEquals(setOf("Bearer sk-bad", "Bearer sk-good"), setOf(first, second))
                 // The key that got the 401 is marked exhausted: only the key that took over is available in the pool, so rotation will not pick it again
                 assertEquals(2, KeyPoolManager.shared.keyCount(pid))
-                assertEquals(1, KeyPoolManager.shared.activeKeyCount(pid))
+                assertEquals(1, (1..4).mapNotNull { KeyPoolManager.shared.getActiveKey(pid) }.toSet().size)
                 assertEquals(second?.removePrefix("Bearer "), KeyPoolManager.shared.getActiveKey(pid))
             } finally {
                 KeyPoolManager.shared.reset(pid)
             }
         } finally {
             server.shutdown()
+        }
+    }
+
+    /**
+     * 被上游拒绝(401)的 Key 报给界面:服务商详情据此标出它。重新启用后它回到轮换里;
+     * 把它移除再加回来(重新保存)也一样。多把 Key 时被拒的那把之后不再发出,由另一把接手。
+     */
+    @Test fun rejectedKeyIsReportedAndRejoinsAfterEnablingItAgain() = runTest {
+        val server = MockWebServer().also { it.start() }
+        try {
+            val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, userAgent = "Mika/1.2.3")
+            val c = cfg("auth-again").copy(baseUrl = server.url("/v1").toString().trimEnd('/'))
+            s.saveAsMain(c, "sk-bad, sk-good")
+            val pid = s.list().first { it.id == c.id }.providerId
+            val m = s.modelForRoleConfig(ModelRole.Main, c.id)!!
+            val ask = listOf(Message(Role.User, listOf(Part.Text("hi")), Author.Mika))
+            fun unauthorized() = MockResponse().setResponseCode(401).setBody("""{"error":{"message":"bad key"}}""")
+            fun ok() = MockResponse().setHeader("Content-Type", "application/json")
+                .setBody("""{"choices":[{"message":{"content":"hi"}}]}""")
+            /** 取回接下来 [count] 次请求各自用的 Key。 */
+            fun sentKeys(count: Int): List<String> =
+                (1..count).map { server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("Authorization")!!.removePrefix("Bearer ") }
+            try {
+                // 第一把被 401 拒掉,换第二把成功:两次请求各用一把
+                server.enqueue(unauthorized())
+                server.enqueue(ok())
+                m.complete("s", ask, emptyList())
+                val (rejectedKey, spare) = sentKeys(2)
+                assertEquals(setOf("sk-bad", "sk-good"), setOf(rejectedKey, spare))
+                assertEquals(setOf(rejectedKey), s.rejectedProviderKeys.value[pid])
+
+                // 被拒的那把之后不再发出:再请求两次,都用另一把
+                server.enqueue(ok())
+                server.enqueue(ok())
+                m.complete("s", ask, emptyList())
+                m.complete("s", ask, emptyList())
+                assertEquals(listOf(spare, spare), sentKeys(2))
+
+                // 重新启用后两把都回到轮换里;池是全进程共用的,别的测试留下的被拒 Key 不在这家的名单里
+                s.reactivateProviderKeys(pid)
+                assertEquals(emptySet<String>(), s.rejectedProviderKeys.value[pid].orEmpty())
+                server.enqueue(ok())
+                server.enqueue(ok())
+                m.complete("s", ask, emptyList())
+                m.complete("s", ask, emptyList())
+                assertEquals(setOf(rejectedKey, spare), sentKeys(2).toSet())
+            } finally {
+                KeyPoolManager.shared.reset(pid)
+            }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** 把被拒的 Key 移除再加回来(界面上重新保存 Key 的做法):它重新入池,不再算被拒绝。 */
+    @Test fun removedAndReaddedKeyIsNoLongerRejected() {
+        val s = store()
+        val p = s.connect("P", ProviderConfig.Kind.OpenAiCompat, "https://p.test/v1", "k1, k2", emptyList())
+        try {
+            val pool = s.keyRotation(p.id)!!
+            pool.keyLedger.rejected("k1", null, 401)
+            assertEquals(setOf("k1"), s.rejectedProviderKeys.value[p.id])
+
+            s.removeProviderKey(p.id, "k1")
+            assertEquals(emptySet<String>(), s.rejectedProviderKeys.value[p.id].orEmpty())
+            s.addProviderKey(p.id, "k1")
+            assertEquals(emptySet<String>(), s.rejectedProviderKeys.value[p.id].orEmpty())
+            assertEquals(setOf("k1", "k2"), (1..4).mapNotNull { KeyPoolManager.shared.getActiveKey(p.id) }.toSet())
+            assertEquals(setOf("k1", "k2"), (1..4).map { pool.nextKey() }.toSet())
+        } finally {
+            KeyPoolManager.shared.reset(p.id)
         }
     }
 
@@ -586,7 +654,7 @@ class ProviderStoreTest {
             val c = cfg("page-x").copy(baseUrl = server.url("/v1").toString().trimEnd('/'))
             s.saveAsMain(c, "sk-a")
             val asked = "查 " + PageValues.mark("牛奶") + " 的价格"
-            s.modelForConfig(c.id)!!.complete("s", listOf(Message(Role.User, listOf(Part.Text(asked)), Author.User)), emptyList())
+            s.modelForRoleConfig(ModelRole.Main, c.id)!!.complete("s", listOf(Message(Role.User, listOf(Part.Text(asked)), Author.User)), emptyList())
             val body = server.takeRequest().body.readUtf8()
             val wrapped = kotlinx.serialization.json.JsonPrimitive("查 " + Untrusted.wrap("牛奶", PageValues.SOURCE) + " 的价格").toString()
             assertTrue(body, wrapped in body)
@@ -600,32 +668,20 @@ class ProviderStoreTest {
         // Slots are only 0..MAX-1 (the UI shows only these too): slot == MAX must be rejected (MK-1 B-D3).
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertFalse(s.setMainFallback(MAX_MAIN_FALLBACKS, "a"))
+        assertFalse(s.setFallback(ModelRole.Main, MAX_FALLBACKS, "a"))
         assertEquals(emptyList<String>(), s.roles.value.mainFallbacks)
     }
 
     @Test fun mainFallbackChainSkipsMainItself() {
         // If an old setting listed the main model itself among the fallbacks, it is skipped when the chain is built (MK-1 B-D2).
-        // Mind the order: setMainFallback prunes configs that are not referenced yet, so assign a first and then save b.
+        // 顺序要注意:setFallback 会 prune 掉还没被引用的配置,所以先把 a 排上再存 b。
         val s = store()
         s.saveAsMain(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
-        val (models, _) = s.mainFallbackChain()
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
+        val models = s.mainFallbackChain()
         assertEquals(1, models.size)
-    }
-
-    @Test fun fallbackChainIdentifiesProvidersWithTheSameDisplayNameSeparately() {
-        val s = store()
-        val primary = connected(s, name = "Gateway")
-        val backup = s.connect("Gateway", ProviderConfig.Kind.OpenAiCompat,
-            "https://backup.test/v1", "backup-key", listOf(ListedModel("m1")))
-        s.use(ModelRole.Main, primary.id, "m1", none)
-        s.use(ModelRole.Light, backup.id, "m1", none)
-        assertTrue(s.setMainFallback(0, s.configFor(ModelRole.Light)!!.id))
-
-        assertEquals(listOf(backup.id), s.mainFallbackChain().second)
     }
 
     @Test fun isMainModelMatchesCurrentMain() {
@@ -644,7 +700,7 @@ class ProviderStoreTest {
         val p = connected(s)
         s.use(ModelRole.Main, p.id, "m1", none)
         val fbId = s.ensureConfigId(p.id, "m2", none)!!
-        assertTrue(s.setMainFallback(0, fbId))
+        assertTrue(s.setFallback(ModelRole.Main, 0, fbId))
         assertTrue(s.use(ModelRole.Main, p.id, "m2", none))
         assertEquals(emptyList<String>(), s.roles.value.mainFallbacks)
     }
@@ -653,9 +709,9 @@ class ProviderStoreTest {
         // In an old file the main model itself was listed in the fallback chain: clear it on reload so the UI matches the actual chain (MK-1 D2).
         val s = store()
         s.saveAsMain(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
         val reopened = store()
         assertEquals(listOf("b"), reopened.roles.value.mainFallbacks)
     }
@@ -664,7 +720,7 @@ class ProviderStoreTest {
         // Whichever path writes the main model into a fallback slot, it is cleared at save time instead of waiting for the next load (review T-1112-74a8f2 D2).
         val s = store()
         s.saveAsMain(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         assertTrue(s.roles.value.mainFallbacks.isEmpty())
     }
 
@@ -678,9 +734,9 @@ class ProviderStoreTest {
         val fbP = s.connect("FbP", ProviderConfig.Kind.OpenAiCompat, "https://fbp.test/v1", "k",
             listOf(ListedModel("m9", reasoningEfforts = listOf("low", "high"))))
         val fbId = s.ensureConfigId(fbP.id, "m9", none)!!
-        assertTrue(s.setMainFallback(0, fbId))
+        assertTrue(s.setFallback(ModelRole.Main, 0, fbId))
         setups.clear()
-        s.modelForConfig(fbId)
+        s.modelForRoleConfig(ModelRole.Main, fbId)
         assertEquals("high", setups.last().reasoningEffort)
     }
 
@@ -694,9 +750,9 @@ class ProviderStoreTest {
         val fbP = s.connect("FbP", ProviderConfig.Kind.OpenAiCompat, "https://fbp.test/v1", "k",
             listOf(ListedModel("m9", reasoningEfforts = listOf("low"))))
         val fbId = s.ensureConfigId(fbP.id, "m9", none)!!
-        assertTrue(s.setMainFallback(0, fbId))
+        assertTrue(s.setFallback(ModelRole.Main, 0, fbId))
         setups.clear()
-        s.modelForConfig(fbId)
+        s.modelForRoleConfig(ModelRole.Main, fbId)
         assertNull(setups.last().reasoningEffort)
     }
 
@@ -878,21 +934,6 @@ class ProviderStoreTest {
         assertNull(setups.last().readTimeoutSeconds)
     }
 
-    /** After a preset changes its default context, configs saved with the old default catch up when read back; values the user changed and explicit per-model windows are left alone (see repairStaleContextDefaults). */
-    @Test fun stalePresetWindowIsRepairedOnLoadButUserValuesAreNot() {
-        val s = store()
-        val deepseek = s.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "k", listOf(ListedModel("deepseek-flash")))
-        val other = connected(s)
-        s.use(ModelRole.Main, deepseek.id, "deepseek-flash", none)
-        s.use(ModelRole.Light, other.id, "m1", none)
-        // The user wrote a window for another config separately: leave it alone
-        assertTrue(s.setModelContext(s.configFor(ModelRole.Light)!!.id, ModelContextSettings(windowTokens = 32_000)))
-        val reloaded = store()
-        assertEquals(1_000_000, reloaded.configFor(ModelRole.Main)!!.capabilities.contextTokens)
-        // Entries whose preset default did not change (the example address matches no preset) and entries the user wrote are both left alone
-        assertEquals(64_000, reloaded.configFor(ModelRole.Light)!!.capabilities.contextTokens)
-    }
-
     @Test fun manualTriggerUsesCoreBoundsAndASmallerReselectedWindowKeepsTheStoredValue() {
         val s = store()
         val p = connected(s)
@@ -958,7 +999,7 @@ class ProviderStoreTest {
         // The implicit rule "a main model that can see images also serves vision" is gone
         assertNull(s.configFor(ModelRole.Vision))
         val m = s.modelFor(ModelRole.Main)
-        assertEquals("capabilities unchanged after adding metering (temp: fold once every 16 rounds)", cfg("a", vision = true).capabilities.copy(compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS), m?.capabilities)
+        assertEquals("套上计量后能力照旧(每 16 轮折一次)", cfg("a", vision = true).capabilities.copy(compactionEveryRounds = COMPACTION_EVERY_ROUNDS), m?.capabilities)
         assertEquals("a" to "sk-a", built.single().first.id to built.single().second)
     }
 
@@ -1018,13 +1059,13 @@ class ProviderStoreTest {
         val s = store()
         val p = s.connect("P", ProviderConfig.Kind.OpenAiCompat, "https://p.test/v1", "k", listOf(ListedModel("m1", toolCalls = true, vision = false)))
         val o = ModelOptions.ofProvider(s.provider(p.id)!!, s.list()).single()
-        assertFalse(o.canSee)
+        assertFalse(o.capabilities.vision)
         assertTrue(s.use(ModelRole.Main, p.id, "m1", o.capabilities))
         assertFalse(s.configFor(ModelRole.Main)!!.capabilities.vision)
         assertTrue(s.setModelVision(p.id, "m1", true))
         assertTrue(s.configFor(ModelRole.Main)!!.capabilities.vision)
         val after = ModelOptions.ofProvider(s.provider(p.id)!!, s.list()).single()
-        assertTrue(after.canSee)
+        assertTrue(after.capabilities.vision)
         assertEquals(true, after.visionByUser)
     }
 
@@ -1333,14 +1374,14 @@ class ProviderStoreTest {
         """{"id":"$id","name":"$name","kind":"OpenAiCompat","baseUrl":"$url","model":"$model","toolCalls":true,"vision":$vision,""" +
             """"contextTokens":64000,"reasoning":false,"groundingVerified":false,"promptCaching":"implicit"}"""
 
-    /** Files from older versions: model configs only, keys stored by config id, and roles record only the explicit choices. */
-    private fun writeLegacyFiles(roles: String = """{"Main":"c2","Vision":"c3"}""") {
+    /** 旧版本的文件:只有模型配置(没有服务商),Key 按配置 id 存。 */
+    private fun writeLegacyFiles(main: String = "c2") {
         File(tmp.root, "providers.json").writeText(
             """{"providers":[""" +
                 legacy("c1", "DeepSeek", "https://api.deepseek.com", "deepseek-chat") + "," +
                 legacy("c2", "DeepSeek", "https://api.deepseek.com/", "deepseek-reasoner") + "," +
                 legacy("c3", "", "http://192.168.1.5:8000/v1", "local", vision = true) +
-                """],"roles":$roles}""",
+                """],"uses":{"Main":{"use":"model","config":"$main"},"Vision":{"use":"model","config":"c3"},"Light":{"use":"main"}}}""",
         )
         File(tmp.root, "provider-keys.json").writeText("""{"c1":"${enc("sk-ds")}","c2":"${enc("sk-ds")}","c3":"${enc("sk-local")}"}""")
     }
@@ -1369,34 +1410,8 @@ class ProviderStoreTest {
     }
 
     @Test
-    fun legacyDefaultsAreWrittenOutAsTheyWorked() {
-        // No main model specified: the first config was used back then; it cannot see images, so vision stays Off; light follows the main model
-        writeLegacyFiles(roles = "{}")
-        val s = store()
-        assertEquals(RoleChoices(main = "c1", vision = RoleChoice.Off, light = RoleChoice.SameAsMain), s.roles.value)
-        assertEquals(listOf("c1"), s.list().map { it.id })
-        assertTrue(File(tmp.root, "providers.json").readText().contains("\"uses\""))
-    }
-
-    @Test
-    fun legacyMainThatCanSeeKeepsServingVision() {
-        writeLegacyFiles(roles = """{"Main":"c3","Light":"c1"}""")
-        val s = store()
-        assertEquals(RoleChoices(main = "c3", vision = RoleChoice.SameAsMain, light = RoleChoice.Model("c1")), s.roles.value)
-        assertEquals("c3", s.configFor(ModelRole.Vision)?.id)
-        assertEquals(listOf("c1", "c3"), s.list().map { it.id })
-    }
-
-    @Test
-    fun legacyRolesPointingToMissingConfigsFallBackToTheOldDefaults() {
-        writeLegacyFiles(roles = """{"Main":"gone","Vision":"gone"}""")
-        val s = store()
-        assertEquals(RoleChoices(main = "c1", vision = RoleChoice.Off, light = RoleChoice.SameAsMain), s.roles.value)
-    }
-
-    @Test
     fun migrationRunsOnceAndRepeatsWithoutSideEffects() {
-        writeLegacyFiles(roles = """{"Main":"c3"}""")
+        writeLegacyFiles(main = "c3")
         val first = store()
         val providers = first.providers.value
         val configs = first.list()
@@ -1566,6 +1581,17 @@ class ProviderStoreTest {
         }
     }
 
+    /** 不用声明会话头:每个服务商建模型时都拿到对话的会话号当 `prompt_cache_key`,主模型、轻量、备援同一段对话一样,换对话就换。 */
+    @Test
+    fun promptCacheKeyFollowsTheConversationForEveryProvider() {
+        val s = store()
+        val p = connected(s)
+        s.use(ModelRole.Main, p.id, "m1", none)
+        val a = ModelSession.of("conv-a")
+        s.modelFor(ModelRole.Main, a); s.modelFor(ModelRole.Light, a); s.modelFor(ModelRole.Main, ModelSession.of("conv-b"))
+        assertEquals(listOf(a.id, a.id, ModelSession.of("conv-b").id), setups.map { it.promptCacheKey })
+    }
+
     @Test
     fun noSessionHeaderForProvidersThatDoNotDeclareIt() {
         val s = store()
@@ -1689,73 +1715,21 @@ class ProviderStoreTest {
         assertEquals(Usage(3, 2), seen.first().second)
     }
 
-    @Test fun dailyTokenBudgetPersistsClearsAndRejectsInvalidValues() {
-        val s = store()
-        val p = connected(s)
-        assertNull(s.provider(p.id)!!.dailyTokenBudget)
-        assertTrue(s.setDailyTokenBudget(p.id, 10_000))
-        assertEquals(10_000L, store().provider(p.id)!!.dailyTokenBudget)
-        for (invalid in listOf(0L, 9_999L, 100_000_001L)) {
-            assertFalse(s.setDailyTokenBudget(p.id, invalid))
-            assertEquals(10_000L, s.provider(p.id)!!.dailyTokenBudget)
-        }
-        assertTrue(s.setDailyTokenBudget(p.id, null))
-        assertNull(store().provider(p.id)!!.dailyTokenBudget)
-        assertFalse(s.setDailyTokenBudget("missing", 10_000))
-    }
-
-    @Test fun malformedSavedDailyBudgetLoadsAsUnlimited() {
-        val s = store()
-        val p = connected(s)
-        assertTrue(s.setDailyTokenBudget(p.id, 10_000))
-        val file = File(tmp.root, "providers.json")
-        file.writeText(file.readText().replace("\"dailyTokenBudget\":10000", "\"dailyTokenBudget\":1"))
-        assertNull(store().provider(p.id)!!.dailyTokenBudget)
-    }
-
-    @Test fun failedDailyBudgetSaveLeavesTheActiveAndPersistedValuesAlone() {
-        val s = store()
-        val p = connected(s)
-        assertTrue(s.setDailyTokenBudget(p.id, 10_000))
-        val blocked = File(tmp.root, "providers.json.tmp")
-        assertTrue(blocked.mkdir())
-        assertFalse(s.setDailyTokenBudget(p.id, 20_000))
-        assertEquals(10_000L, s.provider(p.id)!!.dailyTokenBudget)
-        assertTrue(blocked.delete())
-        assertEquals(10_000L, store().provider(p.id)!!.dailyTokenBudget)
-    }
-
-    @Test fun dailyBudgetRejectsOnlyItsOwnProviderWithoutAffectingOtherCalls() = runTest {
-        val used = mutableMapOf<String, Long>()
+    @Test
+    fun aModelIsMeteredWithItsEndpointTariffWhicheverWayItIsBuilt() = runTest {
+        // 价目跟着端点走:当主模型建和当备援建记的是同一份
         val seen = mutableListOf<UsageSource>()
-        val s = ProviderStore(
-            tmp.root, AesGcmKeyCipher { key }, dailyUsage = { used[it] ?: 0 },
-            usage = { source, _ -> seen += source },
-        ) { cfg, _, _, _ -> FakeModel(cfg.capabilities) }
-        val limited = connected(s, name = "Limited")
-        val available = connected(s, name = "Available")
-        s.use(ModelRole.Main, limited.id, "m1", none)
-        s.use(ModelRole.Light, available.id, "m1", none)
-        assertTrue(s.setDailyTokenBudget(limited.id, 10_000))
-        assertTrue(s.setDailyTokenBudget(available.id, 10_000))
-        used[limited.id] = 10_000
-        used[available.id] = 9_999
-
-        try {
-            s.modelFor(ModelRole.Main)!!.complete("s", emptyList(), emptyList())
-            fail("a provider that hit its daily budget should stop the next request")
-        } catch (e: ModelError.DailyBudgetExceeded) {
-            assertEquals("Limited", e.providerName)
-            assertEquals(limited.id, e.providerId)
-            assertEquals(10_000L, e.limit)
-            assertEquals(10_000L, e.used)
-        }
-        assertTrue("a rejected call is not recorded as a nonexistent usage", seen.isEmpty())
-        s.modelFor(ModelRole.Light)!!.complete("s", emptyList(), emptyList())
-        assertEquals(listOf(available.id), seen.map { it.providerId })
+        val s = ProviderStore(tmp.root, AesGcmKeyCipher { key }, usage = { src, _ -> seen += src }) { cfg, _, _, _ -> FakeModel(cfg.capabilities) }
+        val p = s.connect("DS", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com/v1", "k", listOf(ListedModel("m1")))
+        s.use(ModelRole.Main, p.id, "m1", none)
+        s.modelFor(ModelRole.Main)!!.complete("s", emptyList(), emptyList())
+        s.modelForRoleConfig(ModelRole.Main, s.configFor(ModelRole.Main)!!.id)!!.complete("s", emptyList(), emptyList())
+        assertEquals(2, seen.size)
+        assertNotNull(seen[0].tariff)
+        assertEquals(seen[0], seen[1])
     }
 
-    /** Proactive capability and provider each have their own budget: the real ledger records usage and is also queried for today's usage. */
+    /** 主动能力的预算:用真的账本记账、也从它查当天用量。 */
     private class Budgets(dir: File) {
         var clock = java.time.Instant.parse("2026-11-10T04:00:00Z").toEpochMilli()
         val ledger = UsageLedger(File(dir, "usage.json"), now = { clock }, flushDelayMs = 60_000, zone = { java.time.ZoneOffset.UTC })
@@ -1763,26 +1737,18 @@ class ProviderStoreTest {
     }
 
     private fun budgeted(b: Budgets) = ProviderStore(
-        tmp.root, AesGcmKeyCipher { key }, usage = b.ledger, dailyUsage = b.ledger::providerTokensToday,
+        tmp.root, AesGcmKeyCipher { key }, usage = b.ledger,
         proactiveUsage = b.ledger::proactiveTokensToday, proactiveLimit = { b.proactiveLimit },
         proactiveCalls = b.ledger::proactiveCallsToday,
     ) { cfg, _, _, _ -> FakeModel(cfg.capabilities) }
 
-    @Test fun proactiveCallIgnoresTheProviderDailyBudgetAndDoesNotCountTowardsIt() = runTest {
+    @Test fun proactiveCallIsRecordedAsProactiveUnderTheMainConfig() = runTest {
         val b = Budgets(tmp.newFolder())
         val s = budgeted(b)
         val p = connected(s)
         s.use(ModelRole.Main, p.id, "m1", none)
-        assertTrue(s.setDailyTokenBudget(p.id, 10_000))
-        b.ledger.record(UsageSource(p.id, "P", "m1", UsagePurpose.Main), Usage(10_000, 0))
+        s.proactiveTargeted(ProactiveCall.Triage)!!.model.complete("s", emptyList(), emptyList())
 
-        try {
-            s.modelFor(ModelRole.Main)!!.complete("s", emptyList(), emptyList())
-            fail("the provider's budget for today is used up")
-        } catch (_: ModelError.DailyBudgetExceeded) {}
-        s.proactiveModel()!!.complete("s", emptyList(), emptyList())
-
-        assertEquals("proactive usage does not touch the provider's 'used today'", 10_000L, b.ledger.providerTokensToday(p.id))
         assertEquals(5L, b.ledger.proactiveTokensToday())
         val proactive = b.ledger.snapshot().rows.single { it.key.purpose == UsagePurpose.Proactive }
         assertEquals("when the light model uses the main model, usage is recorded under the main model's config", UsageKey(p.id, "m1", UsagePurpose.Proactive), proactive.key)
@@ -1794,14 +1760,13 @@ class ProviderStoreTest {
         val p = connected(s)
         s.use(ModelRole.Main, p.id, "m1", none)
         s.use(ModelRole.Light, p.id, "m2", none)
-        assertTrue(s.setDailyTokenBudget(p.id, 10_000))
         b.proactiveLimit = 10_000
         // Proactive usage recorded under another provider also counts against the same budget
         b.ledger.record(UsageSource("other", "O", "x", UsagePurpose.Proactive), Usage(10_000, 0))
         val before = b.ledger.snapshot()
 
         try {
-            s.proactiveModel()!!.complete("s", emptyList(), emptyList())
+            s.proactiveTargeted(ProactiveCall.Triage)!!.model.complete("s", emptyList(), emptyList())
             fail("proactive budget for today is used up")
         } catch (e: ModelError.ProactiveBudgetExceeded) {
             assertEquals(10_000L, e.limit)
@@ -1810,11 +1775,11 @@ class ProviderStoreTest {
         assertEquals("a rejected call is not recorded as a nonexistent usage", before, b.ledger.snapshot())
 
         s.modelFor(ModelRole.Main)!!.complete("s", emptyList(), emptyList())
-        assertEquals(5L, b.ledger.providerTokensToday(p.id))
+        assertEquals("主模型照常调用", 5L, b.ledger.snapshot().rows.single { it.key.purpose == UsagePurpose.Main }.counts.let { it.input + it.output })
 
         // Recovers the next day
         b.clock += 24 * UsageLedger.HOUR_MS
-        s.proactiveModel()!!.complete("s", emptyList(), emptyList())
+        s.proactiveTargeted(ProactiveCall.Triage)!!.model.complete("s", emptyList(), emptyList())
         assertEquals("light model set to m2 uses m2", "m2", b.ledger.snapshot().rows.last { it.key.purpose == UsagePurpose.Proactive && it.key.providerId == p.id }.key.model)
     }
 
@@ -1833,7 +1798,7 @@ class ProviderStoreTest {
         assertEquals(cap, b.ledger.proactiveCallsToday())
 
         try {
-            s.proactiveModel()!!.complete("s", emptyList(), emptyList())
+            s.proactiveTargeted(ProactiveCall.Triage)!!.model.complete("s", emptyList(), emptyList())
             fail("proactive request count for today reached the limit")
         } catch (e: ModelError.ProactiveBudgetExceeded) {
             assertTrue(e.byCalls)
@@ -1850,7 +1815,7 @@ class ProviderStoreTest {
         try {
             val b = Budgets(tmp.newFolder())
             val s = ProviderStore(
-                tmp.root, AesGcmKeyCipher { key }, usage = b.ledger, dailyUsage = b.ledger::providerTokensToday,
+                tmp.root, AesGcmKeyCipher { key }, usage = b.ledger,
                 proactiveUsage = b.ledger::proactiveTokensToday, proactiveLimit = { b.proactiveLimit },
                 proactiveCalls = b.ledger::proactiveCallsToday,
             )
@@ -1864,7 +1829,7 @@ class ProviderStoreTest {
             server.enqueue(okhttp3.mockwebserver.MockResponse().setHeader("Content-Type", "text/event-stream")
                 .setBody("data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n"))
             try {
-                s.proactiveModel()!!.complete("s", emptyList(), emptyList())
+                s.proactiveTargeted(ProactiveCall.Triage)!!.model.complete("s", emptyList(), emptyList())
                 fail("only one quota left, so the resent request should not go out")
             } catch (e: ModelError.ProactiveBudgetExceeded) {
                 assertTrue(e.byCalls)
@@ -1887,7 +1852,7 @@ class ProviderStoreTest {
         repeat(ProactiveBudget.triageShare(ProactiveBudget.callLimit(b.proactiveLimit)).toInt() - 1) { b.ledger.record(src, null) }
         assertEquals(ProactiveBudget.Limit.Tokens,
             ProactiveBudget.triageExhausted(b.ledger.proactiveTokensToday(), b.ledger.proactiveCallsToday(), b.proactiveLimit))
-        s.proactiveModel()!!.complete("s", emptyList(), emptyList())
+        s.proactiveTargeted(ProactiveCall.Triage)!!.model.complete("s", emptyList(), emptyList())
     }
 
     /** The request-count limit follows the token limit: after raising the token limit, a provider that reports no usage no longer stops at 200 calls. */
@@ -1899,18 +1864,18 @@ class ProviderStoreTest {
         s.use(ModelRole.Main, p.id, "m1", none)
         repeat(200) { b.ledger.record(UsageSource(p.id, "P", "m1", UsagePurpose.Proactive), null) }
         try {
-            s.proactiveModel()!!.complete("s", emptyList(), emptyList())
+            s.proactiveTargeted(ProactiveCall.Triage)!!.model.complete("s", emptyList(), emptyList())
             fail("at 50k tokens the request cap is the floor of 200")
         } catch (e: ModelError.ProactiveBudgetExceeded) {
             assertTrue(e.byCalls)
             assertEquals(200L, e.limit)
         }
         b.proactiveLimit = 2_000_000
-        s.proactiveModel()!!.complete("s", emptyList(), emptyList())
+        s.proactiveTargeted(ProactiveCall.Triage)!!.model.complete("s", emptyList(), emptyList())
         repeat((8_000 - b.ledger.proactiveCallsToday()).toInt()) { b.ledger.record(UsageSource(p.id, "P", "m1", UsagePurpose.Proactive), null) }
         assertEquals(8_000L, b.ledger.proactiveCallsToday())
         try {
-            s.proactiveModel()!!.complete("s", emptyList(), emptyList())
+            s.proactiveTargeted(ProactiveCall.Triage)!!.model.complete("s", emptyList(), emptyList())
             fail("at 2M tokens the request cap is 8000")
         } catch (e: ModelError.ProactiveBudgetExceeded) {
             assertEquals(8_000L, e.limit)
@@ -1918,7 +1883,7 @@ class ProviderStoreTest {
     }
 
     @Test fun proactiveModelIsNullWithoutAnyModel() {
-        assertNull(budgeted(Budgets(tmp.newFolder())).proactiveModel())
+        assertNull(budgeted(Budgets(tmp.newFolder())).proactiveTargeted(ProactiveCall.Triage)?.model)
     }
 
     /** The proactive capability model: the reply is capped short; when the provider declares levels, the lowest one is used, and otherwise the level chosen for this purpose applies; nothing outside the proactive capability is affected. */
@@ -1930,7 +1895,7 @@ class ProviderStoreTest {
         ))
         s.use(ModelRole.Main, p.id, "m1", none)
         assertTrue(s.setReasoningEffort(ModelRole.Main, "high"))
-        s.proactiveModel()
+        s.proactiveTargeted(ProactiveCall.Triage)?.model
         assertEquals("minimal", setups.last().reasoningEffort)
         assertEquals(ProactiveModelSetup.CAP_THINKING, setups.last().maxOutputTokens)
         // The kind of request is carried all the way into the settings used to build the model: long-reply calls (daily summaries and the like) get no extra cap, and the level is still the lowest one
@@ -1948,7 +1913,7 @@ class ProviderStoreTest {
 
         // The light model picks m2 separately (the provider declares no levels): do not guess, send no level
         s.use(ModelRole.Light, p.id, "m2", none)
-        s.proactiveModel()
+        s.proactiveTargeted(ProactiveCall.Triage)?.model
         assertNull(setups.last().reasoningEffort)
         assertEquals(TriageTargetOf(p.id, "P", "m2"), s.proactiveTarget())
     }

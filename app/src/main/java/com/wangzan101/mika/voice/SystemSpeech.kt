@@ -14,8 +14,9 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import com.wangzan101.mika.core.device.DeviceProfile
+import com.wangzan101.mika.core.device.SystemSkin
 import com.wangzan101.mika.core.device.VendorFamily
+import com.wangzan101.mika.device.DeviceProfiles
 import com.wangzan101.mika.i18n.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import java.util.Locale
@@ -171,15 +172,15 @@ object SystemSpeech {
     }
 
     /**
-     * Enable the recognition service compatibility path only for verified device families, without whitelisting individual models.
-     * It is identified via the public manufacturer and incremental build number, without reading or modifying the system's default recognition settings; other devices still use the original call path.
+     * 只对已验证的系统(安卓 14 起的 HyperOS)启用识别服务兼容路径,不根据单个机型列白名单。
+     * 厂商族和系统皮肤都取自设备档案([DeviceProfiles]),不读取或修改系统的默认识别设置;别的设备仍走原来的调用方式。
+     * 皮肤要读系统属性,只在厂商族对得上时才取。
      */
     fun serviceCompatibility(
-        manufacturer: String = Build.MANUFACTURER,
-        incremental: String = Build.VERSION.INCREMENTAL,
         sdk: Int = Build.VERSION.SDK_INT,
-    ): Boolean = sdk >= 34 && DeviceProfile.family(manufacturer, null) == VendorFamily.Xiaomi &&
-        Regex("""^OS[0-9]+\..*""").matches(incremental.trim())
+        family: VendorFamily = DeviceProfiles.family,
+        skin: () -> SystemSkin? = { DeviceProfiles.current.skin },
+    ): Boolean = sdk >= 34 && family == VendorFamily.Xiaomi && skin() == SystemSkin.HyperOS
 
     /** How many recognition services one session may try (including the default). */
     const val MAX_ATTEMPTS = 3

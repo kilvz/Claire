@@ -1,41 +1,25 @@
 package com.wangzan101.mika.proactive
 
-import com.wangzan101.mika.core.proactive.TriageConsent
 import com.wangzan101.mika.settings.FeatureFlagsCapsuleTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LearnPrefsTest {
-    // Never consented; sensitive inference is off by default; no App is tuned to "low" by default
-    @Test fun defaultsAreOff() {
+    // 名单没改过、不是自动选的
+    @Test fun defaults() {
         val p = ProactivePrefs(FeatureFlagsCapsuleTest.MemoryPrefs())
-        assertNull(p.consent)
-        assertFalse(p.learnSensitive)
-        assertFalse(p.learnDigest)
-        assertEquals(emptySet<String>(), p.learnOptOut)
+        assertFalse(p.appsEdited)
+        assertFalse(p.appsAuto)
     }
 
-    @Test fun switchesAndTiersSurvive() {
+    @Test fun switchesSurvive() {
         val raw = FeatureFlagsCapsuleTest.MemoryPrefs()
         val p = ProactivePrefs(raw)
-        p.learnSensitive = true
-        p.learnOptOut = setOf("com.tencent.mm")
+        p.appsAuto = true
         val back = ProactivePrefs(raw)
-        assertTrue(back.learnSensitive)
-        assertEquals(setOf("com.tencent.mm"), back.learnOptOut)
-    }
-
-    // The single consent shared by triage and learning: stored, read back, cleared
-    @Test fun consentSurvivesAndCanBeCleared() {
-        val raw = FeatureFlagsCapsuleTest.MemoryPrefs()
-        val p = ProactivePrefs(raw)
-        p.consent = TriageConsent("p1", "m1")
-        assertEquals(TriageConsent("p1", "m1"), ProactivePrefs(raw).consent)
-        p.consent = null
-        assertNull(ProactivePrefs(raw).consent)
+        assertTrue(back.appsAuto)
     }
 
     // Deletions that did not go through must be recorded into the next process
@@ -77,18 +61,5 @@ class LearnPrefsTest {
         // The old version later changed the set so the order entry no longer matches: only the set is honoured
         raw.edit().putStringSet("learn_purge_topics", setOf("com.z")).commit()
         assertEquals(setOf("com.z"), ProactivePrefs(raw).topicPurges)
-    }
-
-    // One merge must be recorded on both lists: written in a single save, appended to the end of each
-    @Test fun aMergeIsRecordedOnBothListsAtOnce() {
-        val raw = FeatureFlagsCapsuleTest.MemoryPrefs()
-        val p = ProactivePrefs(raw)
-        p.topicPurges = setOf(":topic:k1")
-        p.contactPurges = setOf("com.chat")
-        val merge = ":merge:k0123456789ab>kba9876543210"
-        p.addToTopicsAndContacts(merge)
-        val back = ProactivePrefs(raw)
-        assertEquals(listOf(":topic:k1", merge), back.topicPurges.toList())
-        assertEquals(listOf("com.chat", merge), back.contactPurges.toList())
     }
 }

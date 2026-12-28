@@ -10,16 +10,18 @@ sealed interface DeskEvent {
     data class Started(override val taskId: String) : DeskEvent
     /** Queued behind others; [position] starts at 1 and is the number of tasks ahead. */
     data class Queued(override val taskId: String, val position: Int) : DeskEvent
-    /** One line on what it is doing, with details stripped and clipped. */
+    /** 在做什么的一句话,任务写的原话(只去掉坐标、收成一行)。 */
     data class Progress(override val taskId: String, val line: String) : DeskEvent
     /** The task is asking the user a question; [options] lists the choices when non-empty. */
     data class NeedsAnswer(override val taskId: String, val prompt: String, val options: List<String>?) : DeskEvent
     /** The user must act on the phone (confirm, take over, satisfy a prerequisite). */
     data class NeedsAction(override val taskId: String, val kind: ActionKind) : DeskEvent
-    /** The background finished and gave an answer; [answer] is the full text (clipped to [DESK_RESULT_MAX_CHARS] when given to the model or read aloud). */
+    /** 后台已经收尾并给出回答,[answer] 是完整原文。 */
     data class Succeeded(override val taskId: String, val answer: String) : DeskEvent
-    data class Failed(override val taskId: String, val reason: String) : DeskEvent
-    data class Cancelled(override val taskId: String) : DeskEvent
+    /** 没办成;[progress] 是收尾后补写的、失败前已确认做完的进度,没有为 null。 */
+    data class Failed(override val taskId: String, val reason: String, val progress: String? = null) : DeskEvent
+    /** 被停下了;[note] 是收尾后补写的交代(停下前做到了哪一步),原文;什么都还没做、没写成时为 null。 */
+    data class Cancelled(override val taskId: String, val note: String? = null) : DeskEvent
 }
 
 /** Kinds of action the user must take: approve an irreversible action, take over the phone, satisfy a prerequisite. */
@@ -50,7 +52,7 @@ object DeskEvents {
         }
     }
 
-    /** A progress line counts as new only when it has text after cleaning and differs from the previous cleaned line (changes only in coordinates or quoted details do not count). */
+    /** 进度说明清洗后有字、且和上一句清洗后不同时才算新进度(只差坐标不算变了)。 */
     private fun progressLine(before: String?, after: String?): String? {
         val line = deskLine(after) ?: return null
         return line.takeIf { it != deskLine(before) }

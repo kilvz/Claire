@@ -11,6 +11,7 @@ import com.wangzan101.mika.core.safety.guard.OperationGuards
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.run.record.RunSink
 import com.wangzan101.mika.core.run.RunOrigin
+import com.wangzan101.mika.core.run.RunProvenance
 import com.wangzan101.mika.core.tool.ToolDispatcher
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
@@ -123,10 +124,9 @@ class TaskRunTranscribeTest {
         EmptyScreen(),
         transcribeProvider = {
             taskTranscribePort(
-                RunOrigin.Ui,
+                RunProvenance(RunOrigin.Ui),
                 stt,
-                legacyPort = { null },
-                migratedPort = { port },
+                port = { port },
             )
         },
     )
@@ -182,27 +182,6 @@ class TaskRunTranscribeTest {
         assertTrue(tools.offersTranscription())
         assertEquals("transcribed", transcribe()["text"]?.jsonPrimitive?.content)
         assertEquals(3, port.calls)
-    }
-
-    @Test fun `legacy migration gate keeps the original port decision`() {
-        val legacy = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = false)
-        val stt = voiceTestEnvironment(legacy).stt
-        var legacyCalls = 0
-        var migratedCalls = 0
-
-        val tools = toolDispatcher(
-            EmptyScreen(),
-            transcribe = taskTranscribePort(
-                RunOrigin.Ui,
-                stt,
-                legacyPort = { legacyCalls++; UnusedTranscribePort },
-                migratedPort = { migratedCalls++; UnusedTranscribePort },
-            ),
-        )
-
-        assertTrue(tools.offersTranscription())
-        assertEquals(1, legacyCalls)
-        assertEquals(0, migratedCalls)
     }
 
     @Test fun `removed provider makes transcription unavailable without aborting phone tools`() {

@@ -18,7 +18,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import com.wangzan101.mika.sandbox.SandboxService
-import com.wangzan101.mika.settings.FeatureFlags
 
 /**
  * Foreground service for the runtime preparation period (type dataSync; Android requires a foreground service for long-running background work).
@@ -39,11 +38,6 @@ open class SandboxForeground : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // After startForegroundService we must enter the foreground as soon as possible
         startForeground(ID, notification(null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        if (FeatureFlags.get(this).quitRequested()) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            return START_NOT_STICKY
-        }
         if (watcher?.isActive == true) return START_NOT_STICKY
         watcher = scope.launch {
             val nm = getSystemService(NotificationManager::class.java)

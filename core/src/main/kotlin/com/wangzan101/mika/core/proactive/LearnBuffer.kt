@@ -184,11 +184,6 @@ class LearnBuffer(private val capacity: Int = LearnTuning.BUFFER_CAP) {
         publish()
     }
 
-    /** Topic [from] was merged into [into] by the user: events pointing at it are pointed at the other one (a later open/dismiss counts toward that one). */
-    fun remapTopic(from: String, into: String) {
-        events.replaceAll { if (from in it.topics) it.copy(topics = it.topics - from + into) else it }
-    }
-
     /** A topic was deleted: events no longer point at it. */
     fun forgetTopics(ids: Set<String>) {
         if (ids.isEmpty()) return

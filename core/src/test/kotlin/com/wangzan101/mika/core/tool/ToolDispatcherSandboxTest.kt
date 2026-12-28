@@ -206,8 +206,14 @@ class ToolDispatcherSandboxTest {
         val m = found["matches"]!!.jsonArray.single().jsonObject
         assertEquals("/workspace/out/notes.txt", m.s("file")); assertEquals("2", m.s("line"))
         val shared = d.execute(call("share_file", buildJsonObject { put("path", "out/notes.txt"); put("name", "笔记.txt") })).content
-        assertEquals("Download/Claire/笔记.txt", shared.s("savedAs"))
+        // 默认放进对话(回显示的名字),不进「下载」
+        assertEquals("笔记.txt", shared.s("shown"))
+        assertEquals(null, shared["savedAs"])
         assertEquals(File(ws, "out/notes.txt").canonicalFile, sb.shared.single().first.canonicalFile)
+        // 用户要存到手机时才存进「下载/Mika」
+        val saved = d.execute(call("share_file", buildJsonObject { put("path", "out/notes.txt"); put("download", true) })).content
+        assertEquals("Download/Mika/notes.txt", saved.s("savedAs"))
+        assertEquals(listOf(false, true), sb.downloaded)
     }
 
     @Test fun truncatedOutputSavedAndPathReturned() = runTest {
@@ -375,10 +381,10 @@ class ToolDispatcherSandboxTest {
         val d = dispatcher()
         val apk = d.execute(call("share_file", buildJsonObject { put("path", "app.apk") })).content
         assertEquals(apk.toString(), "true", apk.s("ok"))
-        assertEquals("Download/Claire/app.apk", apk.s("savedAs"))
+        assertEquals("app.apk", apk.s("shown"))
         val renamed = d.execute(call("share_file", buildJsonObject { put("path", "notes.txt"); put("name", "x.APKS") })).content
         assertEquals(renamed.toString(), "true", renamed.s("ok"))
-        assertEquals("Download/Claire/x.APKS", renamed.s("savedAs"))
+        assertEquals("x.APKS", renamed.s("shown"))
         assertEquals(
             listOf(File(ws, "app.apk").canonicalFile, File(ws, "notes.txt").canonicalFile),
             sb.shared.map { it.first.canonicalFile },
@@ -387,13 +393,13 @@ class ToolDispatcherSandboxTest {
 
     @Test fun longNamesFitInBytesAndKeepExtension() {
         val long = "长".repeat(200) + ".csv"
-        val fit = com.wangzan101.mika.core.cap.sandbox.ShareRules.fitName(long)
+        val fit = com.wangzan101.mika.core.workspace.FileNames.fit(long)
         assertTrue(fit.endsWith(".csv"))
-        assertTrue(fit.toByteArray().size <= com.wangzan101.mika.core.cap.sandbox.ShareRules.NAME_MAX_BYTES)
-        assertEquals("short.txt", com.wangzan101.mika.core.cap.sandbox.ShareRules.fitName("short.txt"))
-        val noExt = com.wangzan101.mika.core.cap.sandbox.ShareRules.fitName("名".repeat(200))
-        assertTrue(noExt.toByteArray().size <= com.wangzan101.mika.core.cap.sandbox.ShareRules.NAME_MAX_BYTES)
-        assertEquals("abc.d", com.wangzan101.mika.core.cap.sandbox.ShareRules.fitName("abcdefgh.d", maxChars = 5))
+        assertTrue(fit.toByteArray().size <= com.wangzan101.mika.core.workspace.FileNames.MAX_BYTES)
+        assertEquals("short.txt", com.wangzan101.mika.core.workspace.FileNames.fit("short.txt"))
+        val noExt = com.wangzan101.mika.core.workspace.FileNames.fit("名".repeat(200))
+        assertTrue(noExt.toByteArray().size <= com.wangzan101.mika.core.workspace.FileNames.MAX_BYTES)
+        assertEquals("abc.d", com.wangzan101.mika.core.workspace.FileNames.fit("abcdefgh.d", maxChars = 5))
     }
 
     /** Facts produced by sandbox tools (command output, files read, paths written and exported) go into the verification evidence; commands go into the action list. */
@@ -410,10 +416,9 @@ class ToolDispatcherSandboxTest {
         // Text written and then read back is the assistant's own: only the written path is recorded, the read-back content does not become evidence
         assertTrue(e.read(ObsKind.Output).any { "/workspace/out/r.txt" in it })
         assertFalse(e.read(ObsKind.Output).toString(), e.read(ObsKind.Output).any { "报告正文" in it })
-        assertTrue(e.read(ObsKind.Output).any { "Download/Claire/r.txt" in it })
+        assertTrue(e.read(ObsKind.Output).toString(), e.read(ObsKind.Output).any { "share_file 已交给用户:r.txt" in it })
         assertTrue(e.actions.toString(), e.actions.any { it.contains("run_command(wc -l data.csv)") })
         assertTrue(e.actions.any { it.contains("share_file(out/r.txt)") })
-        assertFalse(e.nothingRead)
         // Very long output is shortened from head and tail
         sb.next = { CommandResult(0, false, false, 10, "头" + "x".repeat(20_000) + "尾", 0, false) }
         d.execute(call("run_command", buildJsonObject { put("command", "cat big") }))

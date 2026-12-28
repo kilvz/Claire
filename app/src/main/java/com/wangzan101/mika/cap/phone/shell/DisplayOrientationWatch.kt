@@ -1,12 +1,12 @@
 package com.wangzan101.mika.cap.phone.shell
 
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.os.Binder
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Parcel
-import android.util.Log
 
 /**
  * Watches task orientation and window size changes only while a virtual display exists; it does not read app
@@ -28,7 +28,7 @@ internal class DisplayOrientationWatch(
     private val scan = CoalescedScan(
         schedule = { handler.postDelayed(it, 50) },
         cancel = { handler.removeCallbacks(it) },
-        scan = { runCatching(sync).onFailure { Log.w("MikaShell", "display orientation scan failed", it) } },
+        scan = { runCatching(sync).onFailure { MikaLog.w("MikaShell", "display orientation scan failed", it) } },
     )
     private val requestedOrientationTransactions = setOfNotNull(
         transactionCode("onActivityRequestedOrientationChanged"),
@@ -42,7 +42,7 @@ internal class DisplayOrientationWatch(
                 runCatching {
                     data.enforceInterface(TASK_LISTENER)
                     onRequestedOrientation(data.readInt(), data.readInt())
-                }.onFailure { Log.w("MikaShell", "display orientation callback rejected", it) }
+                }.onFailure { MikaLog.w("MikaShell", "display orientation callback rejected", it) }
                 scan.request()
                 return true
             }
@@ -50,7 +50,7 @@ internal class DisplayOrientationWatch(
                 runCatching {
                     data.enforceInterface(TASK_LISTENER)
                     onTaskRemoved(data.readInt())
-                }.onFailure { Log.w("MikaShell", "task removal callback rejected", it) }
+                }.onFailure { MikaLog.w("MikaShell", "task removal callback rejected", it) }
                 scan.request()
                 return true
             }

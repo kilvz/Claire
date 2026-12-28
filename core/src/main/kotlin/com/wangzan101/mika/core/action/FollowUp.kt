@@ -18,9 +18,9 @@ interface FollowUp {
 
     /**
      * An off-screen step that the tool declares must be asked about ([request] is the declaration shown to the user): ask the user on the spot and return the user's decision (ok is true when approved,
-     * and that approval has been recorded in the confirmation gate); null when there is no one to ask (the step is then not done).
+     * 同意已记进确认关卡);问不了人为 null(这一步就不做)。[taskWide] 时卡片多给「这次任务内同类都允许」(见 [Risk.taskWide])。
      */
-    suspend fun approve(request: ConfirmationRequest): ToolExecution? = null
+    suspend fun approve(request: ConfirmationRequest, taskWide: Boolean = false): ToolExecution? = null
 
     companion object {
         val NONE = object : FollowUp {}

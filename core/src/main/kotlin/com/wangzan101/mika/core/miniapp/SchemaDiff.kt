@@ -1,6 +1,5 @@
 package com.wangzan101.mika.core.miniapp
 
-import kotlinx.serialization.json.JsonPrimitive
 import java.time.ZoneId
 
 /**Move in manifest patch: [table] table column [from] renamed to [to]. Migration changes column names according to this, no guesswork is required.*/
@@ -168,12 +167,11 @@ object SchemaDiff {
 
     /**
      *The value added by the newly added column to the old row: the constant default value is converted according to [Values.defaultOf] (throw it if it is illegal, and the entire migration will be rolled back)；
-     *The "now" of time and "today" of date refer to the moment when it is written. The old row is not known, so leave it blank and do not make it up.。
+     * 随写入时刻变的缺省值（time 的 "now"、"today"，date 的 "today"，见 [Values.defaultDependsOnNow]）指写入那一刻（或那天），
+     * 旧行不知道，留空不编造。
      */
     private fun backfill(d: ColumnDecl, zone: ZoneId): Any? {
-        val dflt = d.default ?: return null
-        val text = (dflt as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
-        if ((d.type == ColType.time && text == "now") || (d.type == ColType.date && text == "today")) return null
+        if (d.default == null || Values.defaultDependsOnNow(d, zone)) return null
         //The default value reached here has nothing to do with "now", nowMs is not used
         return Values.defaultOf(d, nowMs = 0L, zone = zone)
     }

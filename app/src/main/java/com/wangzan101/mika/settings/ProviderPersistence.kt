@@ -12,7 +12,6 @@ import com.wangzan101.mika.core.model.ModelProtocol
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.OpenAiServiceTier
 import com.wangzan101.mika.core.model.PromptCaching
-import com.wangzan101.mika.core.model.usage.TokenBudgetLimits
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -34,7 +33,6 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
 import java.util.Base64
-import com.wangzan101.mika.settings.ProviderStore.Companion.LEGACY_DEFAULT_CONTEXT_TOKENS
 import com.wangzan101.mika.settings.ProviderStore.Companion.USE_MODEL
 import com.wangzan101.mika.settings.ProviderStore.Companion.USE_GROUP
 import com.wangzan101.mika.settings.ProviderStore.Companion.USE_MAIN
@@ -55,7 +53,7 @@ internal fun ProviderStore.load() {
         _configs.value = root["providers"]?.jsonArray?.mapNotNull { runCatching { configOf(it.jsonObject) }.getOrNull() }.orEmpty()
         _groups.value = root["groups"]?.jsonArray?.mapNotNull { runCatching { groupOf(it.jsonObject) }.getOrNull() }.orEmpty()
         val uses = root["uses"]?.jsonObject
-        _roles.value = if (uses != null) choicesOf(uses) else migrateRoles(root["roles"]?.jsonObject)
+        if (uses != null) _roles.value = choicesOf(uses)
     }
     if (keyFile.isFile) runCatching {
         keys = json.parseToJsonElement(keyFile.readText()).jsonObject.mapValues { it.value.jsonPrimitive.content }
@@ -64,7 +62,6 @@ internal fun ProviderStore.load() {
         }
     }
     migrate()
-    repairStaleContextDefaults()
     // Configs referenced by group members no longer exist (old files, deleted providers): drop them from the group; delete groups left with no members
     val validConfigIds = _configs.value.map { it.id }.toSet()
     _groups.value = _groups.value
@@ -80,22 +77,6 @@ internal fun ProviderStore.load() {
         val text = configJson()
         if (runCatching { configFile.readText() }.getOrNull() != text) writeAtomically(configFile, text)
     }
-}
-
-/**
- * The old version's `roles` only recorded explicitly chosen config ids; anything unset was assigned by default rules: the main model took the first config, vision was served by the main model when that could see images,
- * and light followed the main model. This spells out the assignment actually in effect back then as [RoleChoices], so that no implicit rules remain afterwards.
- */
-internal fun ProviderStore.migrateRoles(old: JsonObject?): RoleChoices {
-    val ids = _configs.value.map { it.id }.toSet()
-    fun explicit(role: ModelRole) = old?.get(role.name)?.jsonPrimitive?.content?.takeIf { it in ids }
-    val main = explicit(ModelRole.Main) ?: _configs.value.firstOrNull()?.id
-    val mainSees = _configs.value.firstOrNull { it.id == main }?.capabilities?.vision == true
-    return RoleChoices(
-        main = main,
-        vision = explicit(ModelRole.Vision)?.let(RoleChoice::Model) ?: if (mainSees) RoleChoice.SameAsMain else RoleChoice.Off,
-        light = explicit(ModelRole.Light)?.let(RoleChoice::Model) ?: RoleChoice.SameAsMain,
-    )
 }
 
 /**
@@ -147,25 +128,6 @@ internal fun ProviderStore.repairUnavailableReasoningEfforts() {
     _roles.value = _roles.value.copy(reasoningEfforts = repaired)
 }
 
-/**
- * After a preset's default context is updated, bring configs stored with the old default up to date: only when the stored value is exactly the old default, the preset's current default already differs,
- * and the user has not written a window for this model separately; any value the user changed is never touched. Runs once after [load] reads the data in,
- * and the changes are persisted by the unified write-back that follows loading. With the old 64k window, compaction rewrites the request prefix frequently and the provider's prefix cache is invalidated wholesale (see [ProviderPresets]).
- */
-internal fun ProviderStore.repairStaleContextDefaults() {
-    val fixed = _configs.value.mapNotNull { c ->
-        val now = ProviderPresets.forBaseUrl(c.baseUrl)?.capabilities?.contextTokens
-            ?.takeIf { it != LEGACY_DEFAULT_CONTEXT_TOKENS }
-        if (now != null && c.capabilities.contextTokens == LEGACY_DEFAULT_CONTEXT_TOKENS &&
-            provider(c.providerId)?.contextSettings?.get(c.model)?.windowTokens == null
-        ) c.id to now else null
-    }.toMap()
-    if (fixed.isEmpty()) return
-    _configs.value = _configs.value.map { c ->
-        fixed[c.id]?.let { window -> c.copy(capabilities = c.capabilities.copy(contextTokens = window)) } ?: c
-    }
-}
-
 internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
     id = o.str("id"),
     name = o.str("name"),
@@ -174,7 +136,6 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
     // Files from older versions lack this field: fill it in from the preset matching the address (recorded when writing the file back after loading)
     sessionHeader = o["sessionHeader"]?.jsonPrimitive?.content ?: ProviderPresets.forBaseUrl(o.str("baseUrl"))?.sessionHeader,
     signIn = o["signIn"]?.jsonPrimitive?.content,
-    dailyTokenBudget = o.positiveLong("dailyTokenBudget")?.takeIf(TokenBudgetLimits::valid),
     serviceTiers = (o["serviceTiers"] as? JsonObject).orEmpty().mapNotNull { (model, raw) ->
         val value = (raw as? JsonPrimitive)?.contentOrNull
         OpenAiServiceTier.entries.firstOrNull { it.requestValue == value }?.let { model to it }
@@ -216,6 +177,8 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
             },
             unsupportedApis = m["unsupportedApis"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
             protocols = m["protocols"]?.jsonArray?.mapNotNull { ModelProtocol.of(it.jsonPrimitive.content) }?.takeIf { it.isNotEmpty() },
+            imageOutput = m["imageOutput"]?.jsonPrimitive?.booleanOrNull,
+            videoOutput = m["videoOutput"]?.jsonPrimitive?.booleanOrNull,
         )
     },
 )
@@ -314,7 +277,6 @@ internal fun ProviderStore.configJson(
                     p.sessionHeader?.let { put("sessionHeader", it) }
                     p.signIn?.let { put("signIn", it) }
                     p.nickname?.let { put("nickname", it) }
-                    p.dailyTokenBudget?.let { put("dailyTokenBudget", it) }
                     if (p.serviceTiers.isNotEmpty()) putJsonObject("serviceTiers") {
                         for ((model, tier) in p.serviceTiers) put(model, tier.requestValue)
                     }
@@ -353,6 +315,8 @@ internal fun ProviderStore.configJson(
                                     }
                                     if (m.unsupportedApis.isNotEmpty()) putJsonArray("unsupportedApis") { m.unsupportedApis.forEach { add(it) } }
                                     m.protocols?.takeIf { it.isNotEmpty() }?.let { ps -> putJsonArray("protocols") { ps.forEach { add(it.wire) } } }
+                                    m.imageOutput?.let { put("imageOutput", it) }
+                                    m.videoOutput?.let { put("videoOutput", it) }
                                 }
                             }
                         }

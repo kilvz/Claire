@@ -45,15 +45,16 @@ class AgentLoopRecordTest {
         val m = FakeModel(
             reply(Part.Text("先看看"), call("phone_observe")),
             reply(call("phone_tap", """{"x":500,"y":500}""")),
+            reply(call("phone_observe")),
             com.wangzan101.mika.core.testing.answerReply("好了"),
         )
         // 开局各段耗时(opening_ms)另有测试,这里不看
         val ev = run(m).events.filterNot { it is RunEvent.State && it.name == com.wangzan101.mika.core.agent.AgentLoop.OPENING_STATE }
         assertEquals(
             // No element at the coordinates: an irreversible decision cannot be judged, so it is allowed through and a gate_unresolved entry is recorded
-            // The last reply without a tool call is the answer: checked literally first, then the sources the code found are recorded
+            // 最后一条不带调用的回复是回答:记下代码找到的来源
             // The first screen read opens the phone tools and there is no plan yet: the next round first records a reminder to create one, and assembling the request records that the tools were opened.
-            listOf("TaskStarted", "PromptVersion", "ModelReply", "ToolResult", "Observed", "Activity", "State", "State", "ModelReply", "ToolResult", "Activity", "State", "ModelReply", "AnswerCheck", "Sources", "TaskEnded"),
+            listOf("TaskStarted", "PromptVersion", "ModelReply", "ToolResult", "Observed", "Activity", "State", "State", "ModelReply", "ToolResult", "Activity", "ActionTarget", "State", "ModelReply", "ToolResult", "Observed", "Activity", "ModelReply", "Sources", "TaskEnded"),
             ev.map { it::class.simpleName },
         )
         assertEquals("帮我查", (ev[0] as RunEvent.TaskStarted).goal)
@@ -63,7 +64,7 @@ class AgentLoopRecordTest {
         assertEquals(RunEvent.State((ev[7] as RunEvent.State).atMs, "tools_opened", "phone"), ev[7])
         val t2 = ev[9] as RunEvent.ToolResult
         assertEquals(2, t2.step); assertEquals("phone_tap", t2.tool)
-        assertEquals(RunEvent.State((ev[11] as RunEvent.State).atMs, "gate_unresolved", "phone_tap x=500,y=500 freshRead=true"), ev[11])
+        assertEquals(RunEvent.State((ev[12] as RunEvent.State).atMs, "gate_unresolved", "phone_tap x=500,y=500 freshRead=true"), ev[12])
         assertEquals("observe", (ev[5] as RunEvent.Activity).kind)
         assertEquals("act", (ev[10] as RunEvent.Activity).kind)
         val end = ev.last() as RunEvent.TaskEnded

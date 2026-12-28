@@ -28,7 +28,7 @@ internal fun CallRuntime.onCallChanged(service: MikaInCallService, call: Call) {
     }
     val calls = liveCalls()
     if (calls.isNotEmpty()) lockedDial?.takeUnless { work?.lockedDialTicket === it.ticket && work?.placed == true }
-        ?.let { finishLockedDial(it, "Another call was detected; the locked-screen dial was not performed") }
+        ?.let { finishLockedDial(it, CallMsg.LOCKED_ANOTHER_CALL()) }
     if (calls.size > 1) calls.filter { it.phase == CallPhase.RINGING }.forEach { it.autoTried = true }
     val active = work
     if (active != null) {
@@ -39,22 +39,22 @@ internal fun CallRuntime.onCallChanged(service: MikaInCallService, call: Call) {
         val target = active.track
         if (target === t && active.direction == CallDirection.OUTGOING &&
             call.compatState in setOf(Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_ACTIVE)) {
-            if (active.lockedDialTicket != null) lockedDialDetail = "Android confirmed the locked-screen dial"
-            active.result.complete(ok("Android confirmed the dial; check the live status to see whether it connects"))
+            if (active.lockedDialTicket != null) lockedDialDetail = CallMsg.LOCKED_CONFIRMED()
+            active.result.complete(ok(CallMsg.DIAL_CONFIRMED()))
         }
         when {
-            calls.size > 1 -> cancelWork("Multiple calls were detected; control was handed back to the system dialer")
+            calls.size > 1 -> cancelWork(CallMsg.MULTIPLE_CALLS())
             target === t && disconnected(call) -> cancelWork(callEndMessage(t))
             target === t && active.direction == CallDirection.INCOMING && !active.answerSent && t.phase != CallPhase.RINGING ->
                 cancelWork(if (t.phase == CallPhase.ACTIVE || t.phase == CallPhase.CONNECTING || t.phase == CallPhase.HOLDING)
-                    "The system phone app handled it; the AI did not step in" else "The incoming call stopped ringing; the AI did not answer")
+                    CallMsg.HANDLED_BY_SYSTEM_PHONE() else CallMsg.STOPPED_RINGING())
             target === t && active.direction == CallDirection.INCOMING && !active.answerSent &&
                 (t.direction != CallDirection.INCOMING || !carrierCall(t.call)) ->
-                cancelWork("The incoming call changed; the AI did not answer")
+                cancelWork(CallMsg.INCOMING_CHANGED_NOT_ANSWERED())
             target === t && active.automatic && !active.answerSent &&
-                !CallPolicy.callerAllowed(settings.state.value, t.number, type = t.type, isStranger = confirmedStranger(t)) -> cancelWork("The incoming call no longer matches the auto-answer rules")
+                !CallPolicy.callerAllowed(settings.state.value, t.number, type = t.type, isStranger = confirmedStranger(t)) -> cancelWork(CallMsg.NO_LONGER_MATCHES_RULES())
             target === t && t.phase != CallPhase.ACTIVE && active.bridging ->
-                cancelWork("The call switched; AI audio stopped")
+                cancelWork(CallMsg.CALL_SWITCHED())
         }
     }
     publish()
@@ -130,7 +130,7 @@ internal fun CallRuntime.onCallRemoved(service: MikaInCallService, call: Call) {
     removed.contactLookup?.cancel()
     tracked.remove(call)
     if (work?.track === removed) cancelWork(
-        if (confirmedEnded(removed)) callEndMessage(removed) else "The Android call state was lost; the system is handling the call",
+        if (confirmedEnded(removed)) callEndMessage(removed) else CallMsg.TELECOM_DISCONNECTED(),
     )
     publish()
 }
@@ -138,6 +138,6 @@ internal fun CallRuntime.onCallRemoved(service: MikaInCallService, call: Call) {
 internal fun CallRuntime.onTelecomMuteChanged(service: MikaInCallService, muted: Boolean) {
     val current = work ?: return
     if (current.track?.service === service && current.muteLease?.observeTelecomMute(muted) == true) {
-        cancelWork("The system call mute was released; the AI handed the call back")
+        cancelWork(CallMsg.SYSTEM_UNMUTED())
     }
 }

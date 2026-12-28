@@ -3,7 +3,7 @@ package com.wangzan101.mika.proactive
 /**
  * What to do after asking the system to rebind when the listener still has not connected. Pure logic, carried out by [ProactiveRuntime].
  *
- * "Ask the system to rebind" only works for listeners the system remembers as paused, meaning Claire itself asked to unbind them (screen lock, full exit).
+ * 「请系统重绑」只对系统记着「暂停」的监听有效,也就是 Mika 自己请它解绑过的(锁屏、导入备份后关闭 Mika)。
  * When the system itself failed to bind, this request has no effect: some systems refuse to bind the listener while the app is not running and is not allowed to autostart, and do not retry
  * (as happens after boot or when the process has been force-stopped); after that the user opens Claire, the listener is authorized, not connected and not "paused", and no request can connect it.
  * Then first ask the system to unbind by component name—which puts it into "paused"—and then ask to rebind, so the system actually binds it; Claire is running at that point, so it can.

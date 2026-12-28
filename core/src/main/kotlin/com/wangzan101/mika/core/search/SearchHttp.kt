@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.search
 
 import com.wangzan101.mika.core.model.ApiKeyText
 import com.wangzan101.mika.core.net.JsonHttp
+import com.wangzan101.mika.core.net.NetProxy
 import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -15,6 +16,9 @@ import okhttp3.Response
 internal object SearchHttp {
     /** Maximum length of one snippet: the endpoint is untrusted, so a whole page of text must not be stuffed into the model context. */
     private const val MAX_SNIPPET_CHARS = 600
+
+    /** 搜索、读网页共用的一个 client(一个连接池),走设置 › 网络代理;每个任务都会新建搜索服务,client 不跟着新建。 */
+    val shared: OkHttpClient by lazy { NetProxy.shared.client() }
 
     fun json(body: JsonObject): RequestBody = JsonHttp.json(body)
 

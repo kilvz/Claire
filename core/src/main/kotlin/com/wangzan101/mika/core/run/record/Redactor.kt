@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.run.record
 
+import com.wangzan101.mika.core.safety.gate.CurrencyMarks
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -118,16 +119,17 @@ object Redactor {
     private val CODE_WORD = Regex("""验证|校验码|动态码|动态密码|确认码|安全码|短信|口令|(?i:\b(?:code|otp|passcode|pin|2fa)\b)""")
     /** 4–8 digits, optionally separated by single spaces or hyphens ("4 8 2 9 1 3", "482-913"). */
     private val CODE_DIGITS = Regex(
-        """(?<![\d.¥$€£])(?<!\d,)(?<![¥$€£] )\d(?:[ \-]?\d){3,7}(?!\d)(?!\.\d)(?!,\d{3}(?!\d))""" +
+        """(?<![\d.${CurrencyMarks.SYMBOL}])(?<!\d,)(?<!${CurrencyMarks.SYMBOL} )\d(?:[ \-]?\d){3,7}(?!\d)(?!\.\d)(?!,\d{3}(?!\d))""" +
             // Followed by a unit, a year or a currency, it is a quantity, not a code
-            """(?!\s*(?:年|元|块|角|分钟|小时|秒|天|月|日|号|次|个|人|件|条|米|公里|千米|克|公斤|千克|斤|吨|度|℃|°|%|‰|[¥$€£]|(?i:km|kg|mb|gb|kb|ms|cm|mm|mah|rmb|usd|cny)\b))""",
+            """(?!\s*(?:年|元|块|角|分钟|小时|秒|天|月|日|号|次|个|人|件|条|米|公里|千米|克|公斤|千克|斤|吨|度|℃|°|%|‰|${CurrencyMarks.SYMBOL}|(?i:km|kg|mb|gb|kb|ms|cm|mm|mah|rmb|usd|cny)\b))""",
     )
     /** At most this many characters may separate a code and such a word (counting either side). */
     private const val CODE_WINDOW = 24
 
     /**
-     * Material for the evidence ledger (screen reads, web pages, command output) passes through this before entering the ledger: besides the keys [text] recognizes, one-time codes are masked too —
-     * 4–8 digits with a word like "verification", "SMS" or "code" within [CODE_WINDOW] characters before or after. Text typed into password fields never enters screen text in the first place.
+     * 往外发的追踪数据([com.wangzan101.mika.core.run.trace.TracePayload])经它:[text] 认得的 Key 之外,一次性码也遮住——
+     * 前后 [CODE_WINDOW] 个字以内有「验证」「短信」「code」一类词的 4–8 位数字。
+     * 证据账本(核查用、留在本机)不经它:验证码照原样留着,用户问「验证码是多少」时才证得了。
      */
     fun evidence(s: String): String {
         val t = text(s)

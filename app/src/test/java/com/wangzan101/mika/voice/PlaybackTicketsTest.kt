@@ -6,6 +6,24 @@ import org.junit.Test
 
 class PlaybackTicketsTest {
 
+    @Test fun readControlsFollowTheActiveRequestAcrossReplacementAndStop() {
+        val tickets = PlaybackTickets()
+        assertFalse(tickets.reading.value)
+        val loading = tickets.begin(readAloud = true)
+        assertTrue(tickets.reading.value)
+        val playing = tickets.begin(readAloud = true)
+        assertFalse(tickets.owns(loading))
+        assertTrue(tickets.owns(playing))
+        assertTrue(tickets.reading.value)
+        tickets.invalidate()
+        tickets.invalidate()
+        assertFalse(tickets.owns(playing))
+        assertFalse(tickets.reading.value)
+        tickets.begin(readAloud = true)
+        tickets.begin()
+        assertFalse(tickets.reading.value)
+    }
+
     @Test
     fun `a new request invalidates the old one`() {
         val tickets = PlaybackTickets()

@@ -60,7 +60,7 @@ internal fun LearnRunner.sendRollup(
         try {
             // Cleared mid-flight (the sentences were replaced with a new copy): do not write this result back
             val stillOk = digestPool === pool &&
-                runCatching { on() && digest() && consent() == consented && consented.covers(hooks.target()) }.getOrDefault(false)
+                runCatching { on() && consent() == consented && consented.covers(hooks.target()) }.getOrDefault(false)
             if (!stillOk) {
                 log("$what dropped: switch or consent changed")
             } else when (result) {
@@ -141,7 +141,7 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
         try {
             // Cleared mid-flight (the journal or the sentences were replaced with a new copy): this result must not be written back — that would bring back what was cleared
             val stillOk = journal === j && digestPool === pool &&
-                runCatching { on() && digest() && eligible(packageName) && consent() == consented && consented.covers(hooks.target()) }
+                runCatching { on() && eligible(packageName) && consent() == consented && consented.covers(hooks.target()) }
                     .getOrDefault(false)
             if (!stillOk) {
                 log("notes result dropped: switch, app or consent changed")

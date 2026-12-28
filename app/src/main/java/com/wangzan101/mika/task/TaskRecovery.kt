@@ -8,7 +8,9 @@ import com.wangzan101.mika.settings.KeyCipher
 import com.wangzan101.mika.settings.KeystoreKeyCipher
 import com.wangzan101.mika.shell.IMikaShell
 import com.wangzan101.mika.cap.phone.shell.AppAudioKey
+import com.wangzan101.mika.cap.phone.a11y.AppCopyReader
 import com.wangzan101.mika.cap.phone.shell.SharedShell
+import com.wangzan101.mika.shell.shellCall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -61,6 +63,8 @@ interface AudioPort {
     fun mode(packageName: String): String?
     fun mute(packageName: String): Boolean
     fun setMode(packageName: String, mode: String): Boolean
+    /** PLAY_AUDIO 拦不住时的第二条路:给它此刻在播的播放器套静音曲线;恢复模式时一并撤掉。套不上返回 false。 */
+    fun silence(packageName: String): Boolean = false
 }
 
 class ShellAudio(private val shell: IMikaShell) : AudioPort {
@@ -78,6 +82,11 @@ class ShellAudio(private val shell: IMikaShell) : AudioPort {
         // Treat a malformed key as already restored: keeping it won't restore anything
         val (pkg, user) = AppAudioKey.parse(packageName) ?: return true
         if (user == null) shell.setAudioMode(pkg, mode) else shell.setAudioModeInUser(pkg, user, mode)
+    }.getOrDefault(false)
+
+    override fun silence(packageName: String): Boolean = runCatching {
+        val (pkg, user) = AppAudioKey.parse(packageName) ?: return false
+        shell.silencePlayers(pkg, user ?: AppCopyReader.myUser)
     }.getOrDefault(false)
 }
 
@@ -107,6 +116,9 @@ class AudioMute(
         }
         port.mute(packageName)
     }
+
+    /** 静上了却还在出声时的第二条路(见 [AudioPort.silence]);撤销随 [restore] 一起由外壳做。 */
+    fun silence(packageName: String): Boolean = port.silence(packageName)
 
     /**
      *Only restore one app; if it cannot be restored, leave it in the record. Those that have not been muted are deemed to have been restored.。
@@ -196,11 +208,6 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
     /**System animation switch; [shell] is only used when this process does not have WRITE_SECURE_SETTINGS.*/
     private fun animations(shell: IMikaShell?) = AnimationHold(GlobalSettings(app) { shell }, PrefsMarker(prefs(), ANIMATIONS))
 
-    /**Turn off the system animation before starting the task (several tasks share the same original value when running at the same time); if not, work as usual.*/
-    suspend fun holdAnimations(shell: IMikaShell) = lock.withLock {
-        withContext(Dispatchers.IO) { runCatching { animations(shell).hold() }.onFailure { MikaLog.w(TAG, "animations not turned off", it) } }
-    }
-
     /**Task ending (after [endRun]): Restore the system animation if there are no other tasks running; leave those that cannot be restored to the next restoration.*/
     suspend fun releaseAnimations(shell: IMikaShell?) = lock.withLock {
         if (live.isEmpty()) withContext(Dispatchers.IO) {
@@ -244,7 +251,7 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
         if (!runCatching { animations(shell).restore() }.getOrDefault(false)) MikaLog.w(TAG, "animations not restored yet")
         //The shell process will restore the original clipboard it remembers while the shell process is still there (it will not move when the clipboard has been replaced by the user);
         //If the shell has also been killed, press Encrypt and leave the bottom to restore. In both steps, only change the clipboard when it is still Mika's.
-        val inShell = runCatching { shell.restoreClip() }.getOrDefault(false)
+        val inShell = shellCall("restoreClip", false) { shell.restoreClip() }
         val fromBackup = restoreClip(clipBackup()) { o, u -> shell.restoreClipText(o, u) }
         if (inShell && fromBackup) markClipHeld(false)
     }
@@ -283,7 +290,7 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
         private const val CLIP_HELD = "clip_held"
         private const val CLIP_BACKUP = "clip_backup"
         private const val CLIP_KEY_ALIAS = "mika-clip-backup"
-        /**The original value noted before turning off the animation (see [AnimationHold]).*/
+        /** 旧版本关动画前记下的原值(见 [AnimationHold]),还原完就清掉。 */
         private const val ANIMATIONS = "animations"
         /**The mute record name of each task is muted_<task key>; the old version only has one copy, named muted, and it can still be restored.*/
         private const val MUTED = "muted"

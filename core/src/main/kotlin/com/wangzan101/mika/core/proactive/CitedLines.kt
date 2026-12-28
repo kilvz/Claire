@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * The shared reading method used at all levels of daily-message summarization: the model's reply is a series of sentences, and each sentence must point to the input items it is based on (ids from this request); sentences that point to none are discarded;
  * if any referenced id is not from this request, the whole sentence is discarded as well.
  * Only the JSON value at the end of the reply ([ReplyJson]) is recognized: `{"<key>":[…]}` or a bare array; other forms, and overly long ones, cannot be read.
- * The text of each sentence is cleaned the way notification text is, with URLs and long digit runs masked ([LearnText.maskLinksAndLongNumbers]), then truncated to [maxLen];
+ * 每句的文字按通知文字的办法清洗,截到 [maxLen](网址、单号、电话照原样留着);
  * sentences that fail the sensitive-information check ([LearnText.sensitive]: passwords, verification codes, card numbers and the like, plus alternative names such as login codes) are discarded entirely.
  */
 internal object CitedLines {
@@ -56,7 +56,7 @@ internal object CitedLines {
             val full = NoticeFilter.clean(rawText, 1_000)
             if (full.isEmpty()) return@forEachIndexed drop(NoteDrop.Malformed)
             if (LearnText.sensitive(full)) return@forEachIndexed drop(NoteDrop.Sensitive)
-            val text = NoticeFilter.cap(LearnText.maskLinksAndLongNumbers(full, LearnTuning.NOTE_DIGIT_RUN_MAX), maxLen).trim()
+            val text = NoticeFilter.cap(full, maxLen).trim()
             if (text.isEmpty()) return@forEachIndexed drop(NoteDrop.Malformed)
             out += NoteSignal(valid, text)
         }

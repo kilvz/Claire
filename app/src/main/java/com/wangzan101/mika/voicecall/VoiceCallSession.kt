@@ -1,13 +1,14 @@
 package com.wangzan101.mika.voicecall
 
+import com.wangzan101.mika.core.model.Pcm16
 import android.media.MediaRecorder
 import com.wangzan101.mika.calls.CallInputPacer
 import com.wangzan101.mika.calls.CallPlaybackQueue
 import com.wangzan101.mika.calls.CallRealtimeSession
-import com.wangzan101.mika.calls.VolcRealtimeEvent
-import com.wangzan101.mika.calls.VolcRealtimeException
+import com.wangzan101.mika.calls.RealtimeEvent
+import com.wangzan101.mika.calls.RealtimeException
 import com.wangzan101.mika.calls.VolcRealtimeProtocol
-import kotlin.math.sqrt
+import com.wangzan101.mika.core.model.takeWhole
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -52,7 +53,7 @@ enum class EndReason { Hangup, Notification, IncomingCall, Idle, Background;
     }
 }
 
-enum class VoiceCallError { Auth, ConnectTimeout, Disconnected, RateLimited, Provider, MicSilent, AudioFocus, Playback, Busy }
+enum class VoiceCallError { Auth, ModelUnavailable, ConnectTimeout, Disconnected, RateLimited, Provider, MicSilent, AudioFocus, Playback, Busy }
 
 /**
  * In-app real-time voice call orchestration. The full chain of one connection: wait for foreground RESUMED → telephony-busy check → audio focus → connect the real-time session →
@@ -76,6 +77,8 @@ class VoiceCallSession(
     private val requestGate: VoiceCallRequest = VoiceCallRequest(echoWindow),
     /** Front desk tools called by the model (those with words have passed the safety gate and the words are swapped for the passed current-turn transcript); the assembly side replies with the same callId after executing. */
     private val onDeskCall: (callId: String, name: String, args: JsonObject) -> Unit = { _, _, _ -> },
+    /** Provider cancelled calls that must not continue running or report results. */
+    private val onDeskCallCancellation: (callIds: Set<String>) -> Unit = {},
     /** When the conversation cannot take typed text (realtime sessions take no text), hand it to the assembly side to dispatch directly, with the result shown locally. */
     private val onTypedText: (text: String) -> Unit = {},
     private val onUserTranscript: (text: String, isFinal: Boolean) -> Unit = { _, _ -> },
@@ -114,6 +117,12 @@ class VoiceCallSession(
     /** Time (clockNanos) of the most recent new activity; the quiet timer counts from here. */
     @Volatile private var lastActivityNanos = 0L
 
+    /** 进入「在想」的时刻(clockNanos);模型每吐一个字、出一块音频或再调一次工具就重置,超过 [THINKING_TIMEOUT_MS] 没动静算断连。 */
+    @Volatile private var thinkingSinceNanos = 0L
+
+    // 标准通话收到文字后会先中断上一轮播报。收到新音频前，旧播放不能结束这次等待。
+    private var waitingForTypedReply = false
+
     /** "Are you still there" has been asked and no new sign of you or a task has arrived: while this is set, Claire's own speech does not restart the timer (that is just the reminder being read). */
     @Volatile private var idleWarned = false
 
@@ -148,7 +157,10 @@ class VoiceCallSession(
      * so the assembly side tells the session after displaying it. While speaking it does nothing; when playback ends it naturally returns to listening.
      */
     fun onLocalReply() {
-        _turn.compareAndSet(VoiceCallTurn.Thinking, VoiceCallTurn.Listening)
+        synchronized(lock) {
+            waitingForTypedReply = false
+            _turn.compareAndSet(VoiceCallTurn.Thinking, VoiceCallTurn.Listening)
+        }
     }
 
     /** The conversation connected right now; null when not connected. */
@@ -165,7 +177,7 @@ class VoiceCallSession(
         if (_state.value !is VoiceCallState.Active) return
         markActivity(fromMika = false)
         onUserTranscript(clean, true)
-        _turn.value = VoiceCallTurn.Thinking
+        beginThinking(typed = true)
         requestGate.onUserTranscript(clean, fromProvider = false)
         if (live?.sendUserText(clean) == true) return
         requestGate.acceptTyped(clean)
@@ -239,6 +251,7 @@ class VoiceCallSession(
                 // Start race: if a terminal state has already been set by end/hangup, abandon this attempt right away
                 if (terminal && _state.value !is VoiceCallState.Failed) return
                 terminal = false
+                waitingForTypedReply = false
             }
             _state.value = VoiceCallState.Connecting
             _turn.value = VoiceCallTurn.Listening
@@ -264,7 +277,7 @@ class VoiceCallSession(
             throw cancelled // External cancellation is not a failure; the terminal state is decided by the canceller
         } catch (failure: VoiceCallFailure) {
             fail(failure.error, attempt)
-        } catch (error: VolcRealtimeException) {
+        } catch (error: RealtimeException) {
             fail(error.kind.toVoiceCallError(), attempt)
         } catch (error: Exception) {
             currentCoroutineContext().ensureActive()
@@ -340,6 +353,7 @@ class VoiceCallSession(
                 launch { writeLoop(queue) }
                 launch { pumpMic(realtime) }
                 launch { watchSpeaking() }
+                launch { watchThinking() }
                 idleMs?.let { limit -> launch { watchIdle(realtime, limit) } }
                 // A system call (incoming or outgoing) takes over ours: poll the audio mode during the call and end as an "incoming call" if one comes in
                 launch {
@@ -380,7 +394,7 @@ class VoiceCallSession(
 
     private suspend fun readEvents(realtime: CallRealtimeSession, queue: CallPlaybackQueue): Unit = coroutineScope {
         //OpenAI's current round of writing and reply are generated in parallel, function_call may arrive first: hold it first, wait for the writing to be registered (up to HELD_CALL_MS) and then pass the gate
-        val held = mutableListOf<VolcRealtimeEvent.FunctionCall>()
+        val held = mutableListOf<RealtimeEvent.FunctionCall>()
         var awaitingTranscript = false
         var holdTimer: Job? = null
         fun releaseHeld() = synchronized(held) {
@@ -391,7 +405,7 @@ class VoiceCallSession(
             held.clear()
             calls.forEach { handleFunctionCall(realtime, it) }
         }
-        fun onFunctionCall(event: VolcRealtimeEvent.FunctionCall) = synchronized(held) {
+        fun onFunctionCall(event: RealtimeEvent.FunctionCall) = synchronized(held) {
             if (!awaitingTranscript) return@synchronized handleFunctionCall(realtime, event)
             held += event
             if (holdTimer == null) holdTimer = launch {
@@ -407,33 +421,38 @@ class VoiceCallSession(
             echoWindow.append(text)
             onAssistantTranscript(text, final)
         }
-        fun listen() {
+        fun listen() = synchronized(lock) {
+            waitingForTypedReply = false
             _turn.value = VoiceCallTurn.Listening
         }
         realtime.events.collect { event ->
             when (event) {
-                is VolcRealtimeEvent.Audio -> {
+                is RealtimeEvent.Audio -> {
                     markActivity(fromMika = true)
+                    if (event.pcm.isNotEmpty()) synchronized(lock) { waitingForTypedReply = false }
+                    thinkingSinceNanos = clockNanos()
                     if (queue.offer(event.pcm) == null) throw VoiceCallFailure(VoiceCallError.Playback)
                 }
-                VolcRealtimeEvent.UserSpeaking, VolcRealtimeEvent.AssistantInterrupted -> {
-                    if (event == VolcRealtimeEvent.UserSpeaking) markActivity(fromMika = false)
+                RealtimeEvent.UserSpeaking, RealtimeEvent.AssistantInterrupted -> {
+                    if (event == RealtimeEvent.UserSpeaking) markActivity(fromMika = false)
                     //The user spoke again: The call authorized by the previous sentence ends here.
-                    if (event == VolcRealtimeEvent.UserSpeaking) {
+                    if (event == RealtimeEvent.UserSpeaking) {
                         releaseHeld()
                         requestGate.onUserTurnStart()
                         synchronized(held) { awaitingTranscript = true }
                     }
-                    queue.invalidate()
+                    synchronized(lock) {
+                        queue.invalidate()
+                        if (event == RealtimeEvent.UserSpeaking || !waitingForTypedReply) listen()
+                    }
                     audio.interruptPlayback()
                     _speakerLevel.value = 0f
                     flushAssistantText(final = false)
-                    listen()
                 }
-                is VolcRealtimeEvent.UserTranscript -> {
+                is RealtimeEvent.UserTranscript -> {
                     markActivity(fromMika = false)
                     onUserTranscript(event.text, event.isFinal)
-                    if (event.isFinal && event.isCurrentTurn) _turn.value = VoiceCallTurn.Thinking
+                    if (event.isFinal && event.isCurrentTurn) beginThinking()
                     if (event.isFinal) requestGate.onTranscriptionObserved()
                     //First register the current round of final+complete transcription, and then the subsequent function_call will be eligible to pass the gate.
                     if (event.isFinal && event.isCompleteFinal && event.isCurrentTurn && !event.hasUnresolvedPriorTurn) {
@@ -441,34 +460,42 @@ class VoiceCallSession(
                     }
                     if (event.isFinal && event.isCurrentTurn) releaseHeld()
                 }
-                is VolcRealtimeEvent.AssistantTranscript -> {
+                is RealtimeEvent.AssistantTranscript -> {
                     markActivity(fromMika = true)
+                    thinkingSinceNanos = clockNanos()
                     val room = MAX_ASSISTANT_TURN_CHARS - assistantText.length
                     if (room > 0) {
-                        assistantText.append(event.delta.take(room))
+                        assistantText.append(event.delta.takeWhole(room))
                         onAssistantDraft(assistantText.toString())
                     }
                 }
-                VolcRealtimeEvent.AssistantTextEnded -> flushAssistantText(final = true)
-                VolcRealtimeEvent.UserTranscriptionEmpty, VolcRealtimeEvent.UserTranscriptionFailed -> {
+                RealtimeEvent.AssistantTextEnded -> flushAssistantText(final = true)
+                RealtimeEvent.UserTranscriptionEmpty, RealtimeEvent.UserTranscriptionFailed -> {
                     requestGate.onTranscriptionObserved()
                     releaseHeld()
                     listen()
                 }
-                is VolcRealtimeEvent.FunctionCall -> onFunctionCall(event)
-                is VolcRealtimeEvent.Failed -> throw event.error
-                VolcRealtimeEvent.Closed -> throw VolcRealtimeException(VolcRealtimeException.Kind.NETWORK)
+                is RealtimeEvent.FunctionCall -> {
+                    thinkingSinceNanos = clockNanos() // 这轮思考还活着,调工具后重新计时
+                    onFunctionCall(event)
+                }
+                is RealtimeEvent.ToolCallCancellation -> {
+                    synchronized(held) { held.removeAll { it.callId in event.callIds } }
+                    onDeskCallCancellation(event.callIds)
+                }
+                is RealtimeEvent.Failed -> throw event.error
+                RealtimeEvent.Closed -> throw RealtimeException(RealtimeException.Kind.NETWORK)
                 else -> Unit
             }
         }
-        throw VolcRealtimeException(VolcRealtimeException.Kind.NETWORK)
+        throw RealtimeException(RealtimeException.Kind.NETWORK)
     }
 
     /**
      *The front-end tools with the original words (words) go through the security gate first. The original words that are released are verified to be rewritten during the retelling turn, and then handed over in full sentences.;
      *Those without original words will still be handed over and will be rejected by the front-end executor (all four tools must have original words)。
      */
-    private fun handleFunctionCall(realtime: CallRealtimeSession, event: VolcRealtimeEvent.FunctionCall) {
+    private fun handleFunctionCall(realtime: CallRealtimeSession, event: RealtimeEvent.FunctionCall) {
         if (event.name !in VolcRealtimeProtocol.deskToolNames) return
         val words = event.arguments["words"] ?: return onDeskCall(event.callId, event.name, event.arguments)
         val utterance = (words as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
@@ -505,7 +532,7 @@ class VoiceCallSession(
                 index += count
                 if (position == frameBytes) {
                     if (!pacer.send { realtime.sendPcm16(frame) }) {
-                        throw VolcRealtimeException(VolcRealtimeException.Kind.NETWORK)
+                        throw RealtimeException(RealtimeException.Kind.NETWORK)
                     }
                     position = 0
                 }
@@ -521,10 +548,13 @@ class VoiceCallSession(
             try {
                 if (queue.isCurrent(block)) {
                     audio.writePlayback(pcm, block.byteCount)
-                    _speakerLevel.value = levelOf(pcm, block.byteCount)
-                    lastSpokeNanos = clockNanos()
-                    markActivity(fromMika = true)
-                    _turn.value = VoiceCallTurn.Speaking
+                    synchronized(lock) {
+                        if (!queue.isCurrent(block) || waitingForTypedReply) return@synchronized
+                        _speakerLevel.value = levelOf(pcm, block.byteCount)
+                        lastSpokeNanos = clockNanos()
+                        markActivity(fromMika = true)
+                        _turn.value = VoiceCallTurn.Speaking
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -542,29 +572,32 @@ class VoiceCallSession(
         while (true) {
             delay(TURN_POLL_MS)
             if (_turn.value == VoiceCallTurn.Speaking && clockNanos() - lastSpokeNanos >= SPEAKING_IDLE_MS * 1_000_000L) {
-                _turn.value = VoiceCallTurn.Listening
+                _turn.compareAndSet(VoiceCallTurn.Speaking, VoiceCallTurn.Listening)
                 _speakerLevel.value = 0f
             }
         }
     }
 
-    private fun levelOf(chunk: ShortArray): Float {
-        if (chunk.isEmpty()) return 0f
-        var sum = 0.0
-        for (sample in chunk) sum += sample.toDouble() * sample
-        return (sqrt(sum / chunk.size) / LEVEL_FULL_SCALE).coerceIn(0.0, 1.0).toFloat()
+    private fun beginThinking(typed: Boolean = false) = synchronized(lock) {
+        waitingForTypedReply = typed
+        thinkingSinceNanos = clockNanos()
+        _turn.value = VoiceCallTurn.Thinking
     }
 
-    private fun levelOf(pcm: ByteArray, byteCount: Int): Float {
-        val samples = byteCount / 2
-        if (samples <= 0) return 0f
-        var sum = 0.0
-        for (i in 0 until samples) {
-            val sample = ((pcm[2 * i].toInt() and 0xFF) or (pcm[2 * i + 1].toInt() shl 8)).toShort()
-            sum += sample.toDouble() * sample
+    /** 模型进了「在想」却一直没吐字、没出音频、没再调工具:过 [THINKING_TIMEOUT_MS] 算断连,落失败给明确提示,不让人干等。 */
+    private suspend fun watchThinking() {
+        while (true) {
+            delay(TURN_POLL_MS)
+            if (_turn.value != VoiceCallTurn.Thinking) continue
+            if (clockNanos() - thinkingSinceNanos >= THINKING_TIMEOUT_MS * 1_000_000L) {
+                throw VoiceCallFailure(VoiceCallError.Disconnected)
+            }
         }
-        return (sqrt(sum / samples) / LEVEL_FULL_SCALE).coerceIn(0.0, 1.0).toFloat()
     }
+
+    private fun levelOf(chunk: ShortArray): Float = Pcm16.level(chunk, fullScale = LEVEL_FULL_SCALE)
+
+    private fun levelOf(pcm: ByteArray, byteCount: Int): Float = Pcm16.level(pcm, byteCount, LEVEL_FULL_SCALE)
 
     private fun endedFor(reason: EndReason) = VoiceCallState.Ended(
         reason,
@@ -586,6 +619,8 @@ class VoiceCallSession(
         /** How long playback has been stopped before the turn is considered finished. */
         const val SPEAKING_IDLE_MS = 700L
         const val TURN_POLL_MS = 100L
+        /** 模型进了「在想」却没动静多久算断连(卡死/半断也照这个提示失败,不让人干等)。 */
+        const val THINKING_TIMEOUT_MS = 90_000L
         /**When the rotation write has not yet arrived, the tool call will be delayed for this long at most before passing the gate.*/
         const val HELD_CALL_MS = 3_000L
         private const val MAX_ASSISTANT_TURN_CHARS = 1_024
@@ -593,13 +628,14 @@ class VoiceCallSession(
     }
 }
 
-private fun VolcRealtimeException.Kind.toVoiceCallError(): VoiceCallError = when (this) {
-    VolcRealtimeException.Kind.AUTH -> VoiceCallError.Auth
-    VolcRealtimeException.Kind.TIMEOUT -> VoiceCallError.ConnectTimeout
-    VolcRealtimeException.Kind.RATE_LIMITED -> VoiceCallError.RateLimited
-    VolcRealtimeException.Kind.NETWORK -> VoiceCallError.Disconnected
-    VolcRealtimeException.Kind.PROTOCOL,
-    VolcRealtimeException.Kind.PROVIDER,
-    VolcRealtimeException.Kind.BACKPRESSURE,
+private fun RealtimeException.Kind.toVoiceCallError(): VoiceCallError = when (this) {
+    RealtimeException.Kind.AUTH -> VoiceCallError.Auth
+    RealtimeException.Kind.MODEL_UNAVAILABLE -> VoiceCallError.ModelUnavailable
+    RealtimeException.Kind.TIMEOUT -> VoiceCallError.ConnectTimeout
+    RealtimeException.Kind.RATE_LIMITED -> VoiceCallError.RateLimited
+    RealtimeException.Kind.NETWORK -> VoiceCallError.Disconnected
+    RealtimeException.Kind.PROTOCOL,
+    RealtimeException.Kind.PROVIDER,
+    RealtimeException.Kind.BACKPRESSURE,
     -> VoiceCallError.Provider
 }

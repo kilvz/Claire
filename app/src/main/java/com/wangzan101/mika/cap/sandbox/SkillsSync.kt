@@ -59,8 +59,6 @@ object SkillsSync {
             // The skills directory is writable from the sandbox: deleting the whole tree must go by handle, without descending into a directory that was swapped for a link midway
             dirs.gate.deleteTree(dirs.root, dirs.skills.name)
             check(staging.renameTo(dirs.skills)) { "could not move synced skills into place" }
-            // Older versions detected it via a marker file; that is no longer used
-            File(dirs.root, "skills.sha256").delete()
         }
     } }
 
