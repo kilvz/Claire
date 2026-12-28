@@ -416,7 +416,7 @@ class ToolDispatcherSandboxTest {
         // Text written and then read back is the assistant's own: only the written path is recorded, the read-back content does not become evidence
         assertTrue(e.read(ObsKind.Output).any { "/workspace/out/r.txt" in it })
         assertFalse(e.read(ObsKind.Output).toString(), e.read(ObsKind.Output).any { "报告正文" in it })
-        assertTrue(e.read(ObsKind.Output).toString(), e.read(ObsKind.Output).any { "share_file 已交给用户:r.txt" in it })
+        assertTrue(e.read(ObsKind.Output).toString(), e.read(ObsKind.Output).any { "share_file handed to user:r.txt" in it })
         assertTrue(e.actions.toString(), e.actions.any { it.contains("run_command(wc -l data.csv)") })
         assertTrue(e.actions.any { it.contains("share_file(out/r.txt)") })
         // Very long output is shortened from head and tail

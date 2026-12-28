@@ -109,7 +109,7 @@ class TelecomMuteLeaseTest {
             shellAudioStopDiagnostic("Handset microphone was unmuted.")?.model)
         assertEquals("安卓停止向 AI 提供通话声音，已交还系统",
             shellAudioStopDiagnostic("Android silenced the cellular audio capture.")?.model)
-        assertEquals("Device uplink is not routed to the carrier call; the system is handling the call",
+        assertEquals("设备上行未路由至运营商通话，电话由系统处理",
             shellAudioStopDiagnostic("Uplink did not route to the telephony device (private diagnostic).")?.model)
         assertNull(shellAudioStopDiagnostic("unknown private diagnostic")?.model)
         assertNull(shellAudioStopDiagnostic("Call PCM pipe closed.")?.model) // May be caused by normal app-side release.

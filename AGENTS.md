@@ -27,7 +27,7 @@ python3 tools/english/check.py
 python3 tools/i18n/translations.py check
 ```
 
-New UI strings must be added to English (`values/`) and to all 13 UI languages: `values-zh`, `values-b+zh+Hant`, `values-ja`, `values-ko`, `values-es`, `values-pt`, `values-ru`, `values-tr`, `values-ar`, `values-fa`, `values-in`, `values-vi`. Placeholders, plural forms and item counts must match.
+New UI strings must be added to English (`values/`) and to all 14 UI languages: `values-zh`, `values-b+zh+Hant`, `values-ja`, `values-ko`, `values-es`, `values-pt`, `values-ru`, `values-tr`, `values-ar`, `values-fa`, `values-in`, `values-vi`, `values-ug`, `values-b+ug+Latn`. Placeholders, plural forms and item counts must match.
 
 ## Porting upstream commits
 
