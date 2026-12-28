@@ -133,7 +133,7 @@ class TailscaleNodeTest {
         waitFor("env") { log.readText().contains("MIKA_TS_SECRET") }
         val env = log.readLines().associate { it.substringBefore('=') to it.substringAfter('=') }
         val c = URI("http://${env.getValue("MIKA_TS_UPSTREAM")}/mcp").toURL().openConnection() as HttpURLConnection
-        c.setRequestProperty("X-Claire-Tailscale", env.getValue("MIKA_TS_SECRET"))
+        c.setRequestProperty("X-Mika-Tailscale", env.getValue("MIKA_TS_SECRET"))
         assertEquals(200, c.responseCode)
         assertEquals("{\"path\":\"/mcp\"}", c.inputStream.readBytes().decodeToString())
         node.stop()

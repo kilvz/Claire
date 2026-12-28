@@ -31,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
             req = json.loads(self.rfile.read(length) or b"{}") if length else {}
             has_tools = bool(req.get("tools"))
-            # Mika's "test and save" requires the model to call tools: reply with a tool_call when the request includes tools
+            # Claire's "test and save" requires the model to call tools: reply with a tool_call when the request includes tools
             message = (
                 {"role": "assistant", "content": None, "tool_calls": [{
                     "id": "call_1", "type": "function",
