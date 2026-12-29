@@ -118,8 +118,8 @@ class MiniAppToolsTest {
         val list = d.call("miniapp_open")
         assertEquals("2", list.s("count"))
         val lines = list.s("apps").lines()
-        assertTrue(lines.any { it.startsWith("$l · 账本 · ") })
-        assertTrue(lines.any { it.startsWith("$p · 取件码面板 · ") && "parcels 0" in it })
+        assertTrue(lines.any { it.startsWith("$l · Ledger · ") })
+        assertTrue(lines.any { it.startsWith("$p · Pickup Code Panel · ") && "parcels 0" in it })
 
         val card = d.call("miniapp_open", """{"id":"$l"}""")
         assertTrue(card.s("card").contains("add(amount*, category, note, at) insert entries"))
@@ -155,7 +155,7 @@ class MiniAppToolsTest {
 
         val agg = d.call("miniapp_query", """{"id":"$l","action":"summary"}""")
         assertEquals("true", agg.s("ok"))
-        assertTrue(agg.s("table").contains("其他"))
+        assertTrue(agg.s("table").contains("Other"))
 
         assertEquals("invalid_arguments", d.call("miniapp_query", """{"id":"$l"}""").s("error"))
         assertEquals("not_select", d.call("miniapp_query", """{"id":"$l","sql":"DELETE FROM entries"}""").s("error"))
@@ -180,7 +180,7 @@ class MiniAppToolsTest {
         val d = dispatcher()
         val r = d.call("miniapp_run", """{"id":"$l","action":"add","params":{"amount":30,"note":"午饭"}}""")
         assertEquals("true", r.s("ok"))
-        assertEquals("账本", r.s("app"))
+        assertEquals("Ledger", r.s("app"))
         assertEquals("insert", r.s("op"))
         assertEquals(listOf("1"), r["rows"]!!.jsonArray.map { it.jsonPrimitive.content })
         val batch = r.s("batch")
@@ -326,12 +326,12 @@ class MiniAppToolsTest {
         val d = dispatcher()
         val tag = "<untrusted source=\"miniapp:$i\">"
         val apps = d.call("miniapp_open").s("apps")
-        assertTrue(apps, apps.contains("$i · entries 0 · imported\n$tag\n账本"))
-        assertTrue(apps.lines().any { it.startsWith("$own · 取件码面板 · ") })
+        assertTrue(apps, apps.contains("$i · entries 0 · imported\n$tag\nLedger"))
+        assertTrue(apps.lines().any { it.startsWith("$own · Pickup Code Panel · ") })
         assertFalse(apps.contains("<untrusted source=\"miniapp:$own\">"))
 
         val card = d.call("miniapp_open", """{"id":"$i"}""").s("card")
-        assertTrue(card.startsWith("$tag\n$i · 账本"))
+        assertTrue(card.startsWith("$tag\n$i · Ledger"))
         assertTrue(card.endsWith("</untrusted>"))
         assertEquals("$tag\n$LEDGER_HTML\n</untrusted>", d.call("miniapp_open", """{"id":"$i","file":"ui/index.html"}""").s("content"))
 
@@ -341,7 +341,7 @@ class MiniAppToolsTest {
 
     @Test fun preloadWhenNameMentioned() = runTest {
         ledger()
-        assertEquals(listOf(MINIAPP), dispatcher(spec(goal = "账本里记一笔午饭 30 元")).preload("账本里记一笔午饭 30 元", emptyList()))
+        assertEquals(listOf(MINIAPP), dispatcher(spec(goal = "Ledger 里记一笔午饭 30 元")).preload("Ledger 里记一笔午饭 30 元", emptyList()))
         assertTrue(dispatcher(spec(goal = "明天天气怎么样")).preload("明天天气怎么样", emptyList()).isEmpty())
     }
 

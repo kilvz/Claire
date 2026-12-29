@@ -154,7 +154,7 @@
     <string name="calls_prepare_done">Tëlëfon hemrahi seplendi</string>
     <string name="calls_turned_off_dialer_works">AI tëlëfoni taqaldi, sistëma nomur basquchi adettikidek ishleydu</string>
     <string name="calls_audio_conflict_hint">Sözlishiwatqanda peqet bir terepla angliyalisa, tëlëfondiki bashqa iqtidar sözlishish ünini igiliwalghan bolushi mumkin, mesilen sözlishishni aptomatik ün\'ge ëlish, AI sözlishish yardemchisi. Taqap andin qayta sinang.</string>
-    <string name="calls_audio_conflict_hint_xiaomi">Xiaomi, Redmi, POCO tëlëfonliri: sistëma «tëlëfon» tengshikidin «sözlishishni ün\'ge ëlish» tiki aptomatik ün\'ge ëlishni, shundaqla «小爱通话» (AI sözlishish yardemchisi) ni taqang.</string>
+    <string name="calls_audio_conflict_hint_xiaomi">Xiaomi, Redmi, POCO tëlëfonliri: sistëma «tëlëfon» tengshikidin «sözlishishni ün\'ge ëlish» tiki aptomatik ün\'ge ëlishni, shundaqla «Xiao Ai calls» (AI sözlishish yardemchisi) ni taqang.</string>
     <string name="calls_voice_openai_key">OpenAI API Key</string>
     <string name="calls_audio_check_title">Ikki terepning awazi normalmu?</string>
     <string name="calls_audio_check_text">Bayiqi AI tëlëfonida Claire bilen qarshi terep bir-birini angliyalidimu? Jezmliyelmisingiz bu tëlëfonning xatirisige qarap baqsingiz bolidu.</string>

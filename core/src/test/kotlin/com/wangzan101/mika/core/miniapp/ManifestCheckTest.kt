@@ -21,7 +21,7 @@ class ManifestCheckTest {
 
     @Test fun parcelRegexTakesTheCode() {
         val match = parseManifest(MiniAppSamples.PARCEL_JSON).getOrThrow().feeds.single().on.notification!!.match
-        assertEquals("8-2-1034", Regex(match).find("您的快递已到，取件码 8-2-1034")?.groups?.get("code")?.value)
+        assertEquals("8-2-1034", Regex(match).find("Your parcel arrived, Pickup code 8-2-1034")?.groups?.get("code")?.value)
     }
 
     @Test fun ledgerSampleIsParsedAsWritten() {
@@ -251,7 +251,7 @@ class ManifestCheckTest {
     @Test fun feedFillValuesMustConvert() {
         val bank = ledger.feeds.single()
         val invalid = bank.copy(fill = mapOf("category" to JsonPrimitive("餐饮")))
-        val categoryIssue = "feeds.bank.fill: category: expected one of 吃饭, 交通, 购物, 其他"
+        val categoryIssue = "feeds.bank.fill: category: expected one of Food, Transport, Shopping, Other"
         assertEquals(listOf(categoryIssue), ManifestCheck.issues(ledger.copy(feeds = listOf(invalid)), files))
 
         val amount = bank.copy(

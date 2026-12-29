@@ -53,7 +53,7 @@ class ActionEngineTest {
         val r = db.engine().run("add", p("""{"amount": 35}"""), "mika:r1")
         assertEquals(Wrote(1, "insert", listOf(1L)), r)
         assertEquals(
-            listOf<Any?>(3500L, "其他", null, now, now, now, "mika:r1"),
+            listOf<Any?>(3500L, "Other", null, now, now, now, "mika:r1"),
             db.row(1, "amount, category, note, at, _created, _updated, _source"),
         )
         val log = db.query("SELECT batch, seq, at, action, source, tbl, row, op, old FROM _mika_log").rows.single()
@@ -76,7 +76,7 @@ class ActionEngineTest {
 
     @Test fun badValueIsRejected() = open().use { db ->
         val r = db.engine().run("add", p("""{"amount": 1, "category": "旅游"}"""), "user")
-        assertEquals(Rejected("bad_params", "category: expected one of 吃饭, 交通, 购物, 其他"), r)
+        assertEquals(Rejected("bad_params", "category: expected one of Food, Transport, Shopping, Other"), r)
     }
 
     @Test fun internalColumnsAreNotParams() = open().use { db ->
@@ -95,10 +95,10 @@ class ActionEngineTest {
 
     @Test fun updateChangesOnlyGivenFields() = open().use { db ->
         val e = db.engine()
-        e.run("add", p("""{"amount": 35, "category": "吃饭", "note": "午饭"}"""), "user")
+        e.run("add", p("""{"amount": 35, "category": "Food", "note": "午饭"}"""), "user")
         now += 1_000
         assertEquals(Wrote(2, "update", listOf(1L)), e.run("edit", p("""{"_id": 1, "note": "晚饭"}"""), "mika:r2"))
-        assertEquals(listOf<Any?>(3500L, "吃饭", "晚饭", now - 1_000, now, "user"), db.row(1, "amount, category, note, _created, _updated, _source"))
+        assertEquals(listOf<Any?>(3500L, "Food", "晚饭", now - 1_000, now, "user"), db.row(1, "amount, category, note, _created, _updated, _source"))
         val log = db.query("SELECT op, old, new FROM _mika_log WHERE batch = 2").rows.single()
         assertEquals(listOf<Any?>("update", """{"note":"午饭"}""", """{"note":"晚饭"}"""), log)
     }
@@ -116,7 +116,7 @@ class ActionEngineTest {
         e.run("add", p("""{"amount": 35}"""), "user")
         e.run("add", p("""{"amount": "12.5"}"""), "user")
         val r = e.run("summary", p("{}"), "user")
-        assertEquals(Rows(listOf("category", "sum_amount"), listOf(listOf(JsonPrimitive("其他"), JsonPrimitive(47.5))), 1), r)
+        assertEquals(Rows(listOf("category", "sum_amount"), listOf(listOf(JsonPrimitive("Other"), JsonPrimitive(47.5))), 1), r)
     }
 
     @Test fun aggregateNamesEveryOutput() = open().use { db ->
@@ -182,7 +182,7 @@ class ActionEngineTest {
         assertEquals(listOf(1L, 2L, 3L), ids("{}"))
         val r = e.run("list", p("""{"from": 2000}"""), "user") as Rows
         assertEquals(listOf("_id", "amount", "category", "note", "at", "_source"), r.columns)
-        assertEquals(listOf(JsonPrimitive(2L), JsonPrimitive(1.0), JsonPrimitive("其他"), JsonNull, JsonPrimitive(2000L), JsonPrimitive("user")), r.rows.first())
+        assertEquals(listOf(JsonPrimitive(2L), JsonPrimitive(1.0), JsonPrimitive("Other"), JsonNull, JsonPrimitive(2000L), JsonPrimitive("user")), r.rows.first())
         assertEquals(2, r.total)
     }
 
@@ -213,7 +213,7 @@ class ActionEngineTest {
         assertEquals(0L, db.count("entries"))
         now += 1_000
         assertEquals(Wrote(3, "undo", listOf(1L)), e.undo(2, "user"))
-        assertEquals(listOf<Any?>(3500L, "其他", "午饭", created, created, "mika:r1"), db.row(1, "amount, category, note, _created, _updated, _source"))
+        assertEquals(listOf<Any?>(3500L, "Other", "午饭", created, created, "mika:r1"), db.row(1, "amount, category, note, _created, _updated, _source"))
         assertEquals("insert", db.query("SELECT op FROM _mika_log WHERE batch = 3").rows.single().single())
     }
 
@@ -228,7 +228,7 @@ class ActionEngineTest {
         val r = e.undo(2, "user") as Wrote
         assertEquals(listOf(1L), r.rows)
         assertEquals("skipped later edits: amount", r.note)
-        assertEquals(listOf<Any?>(4500L, "其他", "午饭"), db.row(1))
+        assertEquals(listOf<Any?>(4500L, "Other", "午饭"), db.row(1))
         val log = db.query("SELECT op, old, new FROM _mika_log WHERE batch = ?", listOf(r.batch)).rows.single()
         assertEquals(listOf<Any?>("update", """{"note":"晚饭"}""", """{"note":"午饭"}"""), log)
     }
@@ -257,7 +257,7 @@ class ActionEngineTest {
         assertEquals("no_batch", (e.undo(99, "user") as Rejected).code)
         // an undo is itself a batch and can be undone again (the row comes back)
         assertTrue(e.undo(2, "user") is Wrote)
-        assertEquals(listOf<Any?>(3500L, "其他", null), db.row(1))
+        assertEquals(listOf<Any?>(3500L, "Other", null), db.row(1))
     }
 
     @Test fun insertBatchFindsTheLatestBatchThatInsertedTheRow() = open().use { db ->

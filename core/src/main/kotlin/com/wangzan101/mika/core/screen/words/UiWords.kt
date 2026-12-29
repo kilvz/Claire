@@ -465,5 +465,6 @@ object UiWords {
         Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL,
     )
 
-    private fun unspaced(word: String) = word.any { Character.UnicodeScript.of(it.code) in UNSPACED }
+    /** Whether [word] is unspaced script (CJK): containing it is enough, but other characters must not be adjacent to letters. */
+    internal fun unspaced(word: String) = word.any { Character.UnicodeScript.of(it.code) in UNSPACED }
 }

@@ -23,7 +23,9 @@ import com.wangzan101.mika.core.run.DeliveryState
 import com.wangzan101.mika.core.trigger.TriggerStore
 import com.wangzan101.mika.settings.SystemPermissions
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.Turn
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.ui.MainActivity
 import com.wangzan101.mika.core.trigger.Scheduled
 import com.wangzan101.mika.core.trigger.TriggerDefinition
@@ -357,7 +359,9 @@ object TriggerRuntime {
         val conversations = ConversationStore.shared(context)
         val runId = SCHEDULE_FAILED_RUN_PREFIX + key
         if (!conversations.hasRun(trigger.threadId, runId)) {
-            conversations.append(trigger.threadId, Turn(trigger.goal, message, "failed", runId = runId))
+            val turn = Turn(trigger.goal, message, "failed", runId = runId)
+            conversations.append(trigger.threadId, turn)
+            if (trigger.miniappFeed == null) reportScheduled(conversations, trigger.threadId, turn)
         }
         notifyLocal(context, trigger.threadId, key, tr(R.string.trigger_not_started), message)
     }
@@ -449,10 +453,12 @@ internal fun recordReminder(
     }
     val outcome = reason?.let { "$it\n$text" } ?: text
     val existing = conversations.turns(trigger.threadId).firstOrNull { it.runId == runId }
+    val turn = Turn(trigger.goal, outcome, status, runId = runId)
     if (existing == null) {
-        conversations.append(trigger.threadId, Turn(trigger.goal, outcome, status, runId = runId), runEpoch = epoch)
+        if (conversations.append(trigger.threadId, turn, runEpoch = epoch)) reportScheduled(conversations, trigger.threadId, turn)
     } else if (existing.status == "unverified" && result != DeliveryState.Pending) {
         conversations.updateTurn(trigger.threadId, runId) { it.copy(outcome = outcome, status = status) }
+        reportScheduled(conversations, trigger.threadId, turn)
     }
     store.mark(key, state, reason)
     if (state == TriggerWindowState.Delivered) store.retireDeliveredOneShots()
@@ -489,8 +495,30 @@ internal fun writeUncertainTurn(
     val runId = SCHEDULE_UNCERTAIN_RUN_PREFIX + key
     if (conversations.hasRun(threadId, runId)) return
     val epoch = runs.lastOrNull { it.triggerWindowKey == key }?.epoch
-    conversations.append(threadId, Turn(goal, message, "unverified", runId = runId), runEpoch = epoch)
+    val turn = Turn(goal, message, "unverified", runId = runId)
+    if (conversations.append(threadId, turn, runEpoch = epoch)) reportScheduled(conversations, threadId, turn)
 }
+
+/**
+ * The result [turn] of this scheduled task run has been recorded in the conversation [threadId] where the plan lives. A plan created in chat hangs under a sub-conversation dispatched by the front desk; sub-conversations don't appear in the list and can't be searched
+ * (see [ConversationStore.shownConversation]), so also write a report line in the chat it belongs to, saying what was done.
+ * The task still runs in the sub-conversation as before (its workspace and context are there). When the plan is already in a visible conversation, do nothing; when the same run comes again, update that line.
+ */
+internal fun reportScheduled(conversations: ConversationStore, threadId: String, turn: Turn, files: List<SharedFile> = emptyList()) {
+    val parent = conversations.availableDeskParent(threadId) ?: return
+    val runId = DeskTurn.RUN_PREFIX + (turn.runId ?: return)
+    val result = if (turn.status == "cancelled") tr(R.string.desk_report_cancelled) else turn.outcome
+    val text = tr(R.string.desk_report_line, turn.userText.takeWhole(SCHEDULE_NAME_CHARS), "\n\n" + result)
+    if (conversations.hasRun(parent, runId)) {
+        conversations.updateTurn(parent, runId) { it.copy(outcome = text) }
+        return
+    }
+    conversations.append(parent, Turn("", text, DeskTurn.REPORT_STATUS, runId = runId, deskTasks = listOf(threadId),
+        miniapps = turn.miniapps, photos = turn.photos, videos = turn.videos, audios = turn.audios), files)
+}
+
+    /** In the report line, at most this many characters are written for what the plan is to do. */
+private const val SCHEDULE_NAME_CHARS = 80
 
 /**Guidance on punctual alarm clock permissions: it will only remind you once when it is not turned on, and then it will always be written on the scheduled task page.*/
 object ExactAlarmGuide {

@@ -214,4 +214,7 @@
     <string name="provider_header_invalid_value">改行を含まない空でない ASCII 値を入力してください。</string>
     <string name="provider_custom_headers_saved">ヘッダーを保存しました</string>
     <string name="provider_custom_headers_failed">ヘッダーを保存できませんでした。もう一度お試しください。</string>
+    <string name="language_simplified_chinese">簡体字中国語</string>
+    <string name="language_traditional_chinese">繁体字中国語</string>
+    <string name="language_japanese">日本語</string>
 </resources>

@@ -214,4 +214,7 @@
     <string name="provider_header_invalid_value">줄바꿈 없이 비어 있지 않은 ASCII 값을 입력하세요.</string>
     <string name="provider_custom_headers_saved">헤더를 저장했습니다</string>
     <string name="provider_custom_headers_failed">헤더를 저장하지 못했습니다. 다시 시도하세요.</string>
+    <string name="language_simplified_chinese">중국어 간체</string>
+    <string name="language_traditional_chinese">중국어 번체</string>
+    <string name="language_japanese">일본어</string>
 </resources>

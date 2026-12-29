@@ -145,7 +145,7 @@ class ShellService(
 
     /** Whether the user's main screen is on or not (not looking at the Claire virtual screen group), see [MainScreen].*/
     internal val mainScreen by lazy { MainScreen(context) }
-    internal val screenOffFocus by lazy { if (Build.VERSION.SDK_INT >= 36) ScreenOffFocus(this) else null }
+    internal val screenOffFocus by lazy { if (ScreenOffFocus.needed(Build.VERSION.SDK_INT)) ScreenOffFocus(this) else null }
 
     /**
    * Only wake up the group where Claire’s own virtual screen is located, the main screen will not move, see [DisplayWake]. The home screen is different from other people’s screens;

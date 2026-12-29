@@ -14,6 +14,7 @@ import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.RunPhase
 import com.wangzan101.mika.core.run.StoredRun
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -52,6 +53,36 @@ class TriggerRuntimeTest {
         assertTrue(directCardShown(task))
         assertEquals("run-1", task.recordedRun)
         assertTrue((task.status as ExchangeStatus.Done).unverifiedLine != null)
+    }
+
+    /** A schedule created in a chat hangs under a hidden sub-conversation: its result is also written into the visible chat and is searchable; a single run has only one row, updated when the receipt arrives (#1634). */
+    @Test fun scheduledResultsAlsoShowInTheChatThatOwnsTheHiddenConversation() = runBlocking {
+        val conversations = ConversationStore(tmp.newFolder())
+        val chat = conversations.newConversation()
+        conversations.append(chat, Turn("每天早上看新闻", "好的", "desk", runId = "desk:1"))
+        val child = conversations.newConversation()
+        conversations.setDeskParent(child, chat)
+
+        val result = Turn("看新闻", "今天的头条", "succeeded", runId = "run-1")
+        conversations.append(child, result)
+        reportScheduled(conversations, child, result)
+        val listed = conversations.listPage(0, 10)
+        assertEquals(listOf(chat), listed.map { it.id })
+        assertEquals(listOf(chat), conversations.search.search("头条", listed).hits.map { it.id })
+        assertEquals(listOf(child), conversations.turns(chat).last().deskTasks)
+
+        val store = FileTriggerStore(tmp.newFolder().resolve("triggers.json"))
+        val plan = TriggerDefinition("p", child, "提醒", 100L, reminderText = "喝水")
+        store.upsert(plan)
+        val key = store.claimDue(100L).single().key
+        for (r in listOf(DeliveryState.Pending, DeliveryState.Delivered)) recordReminder(store, conversations, plan, key, conversations.epoch(child), r)
+        writeUncertainTurn(emptyList(), conversations, child, "看天气", "结果待确认", "w")
+        assertEquals(listOf("看新闻：\n\n今天的头条", "提醒：\n\n喝水", "看天气：\n\n结果待确认"),
+            conversations.turns(chat).drop(1).map { it.outcome })
+
+        // The plan is already in the visible conversation: don't write it again
+        reportScheduled(conversations, chat, result)
+        assertEquals(4, conversations.turns(chat).size)
     }
 
     @Test fun onlyConfirmedDeliveryRetiresAOneShotReminder() {

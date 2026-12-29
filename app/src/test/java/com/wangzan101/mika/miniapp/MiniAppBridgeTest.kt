@@ -99,7 +99,7 @@ class MiniAppBridgeTest {
         // query and summary actions: rows are objects, money is in yuan
         val sum = call(b, "run", """{"action":"summary"}""").value().jsonObject
         assertEquals(listOf("category", "sum_amount"), sum.getValue("columns").jsonArray.map { it.jsonPrimitive.content })
-        assertEquals(Json.parseToJsonElement("""[{"category":"其他","sum_amount":12.5}]"""), sum.getValue("rows"))
+        assertEquals(Json.parseToJsonElement("""[{"category":"Other","sum_amount":12.5}]"""), sum.getValue("rows"))
         assertEquals(1L, sum.getValue("total").jsonPrimitive.long)
         // bad params: rejection code returned as-is
         assertEquals("bad_params", call(b, "run", """{"action":"add","params":{"nope":1}}""").errorCode())
@@ -153,7 +153,7 @@ class MiniAppBridgeTest {
         val id = create()
         store.db(id).exec(
             "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 1005) " +
-                "INSERT INTO entries (amount, category, at, _created, _updated, _source) SELECT x, '其他', $now, $now, $now, 'user' FROM n",
+                "INSERT INTO entries (amount, category, at, _created, _updated, _source) SELECT x, 'Other', $now, $now, $now, 'user' FROM n",
         )
         val b = bridge(id)
         val all = call(b, "query", """{"sql":"SELECT _id, amount FROM entries ORDER BY _id","args":[]}""").value().jsonArray
@@ -161,7 +161,7 @@ class MiniAppBridgeTest {
         // In the raw SQL, money is in cents; rows are objects
         assertEquals(Json.parseToJsonElement("""{"_id":1,"amount":1}"""), all.first())
         // args fill the ? placeholders in order
-        val some = call(b, "query", """{"sql":"SELECT _id FROM entries WHERE amount > ? AND category = ?","args":[1000,"其他"]}""").value().jsonArray
+        val some = call(b, "query", """{"sql":"SELECT _id FROM entries WHERE amount > ? AND category = ?","args":[1000,"Other"]}""").value().jsonArray
         assertEquals(5, some.size)
         assertEquals("not_select", call(b, "query", """{"sql":"DELETE FROM entries"}""").errorCode())
         assertEquals("internal_table", call(b, "query", """{"sql":"SELECT * FROM _mika_log"}""").errorCode())

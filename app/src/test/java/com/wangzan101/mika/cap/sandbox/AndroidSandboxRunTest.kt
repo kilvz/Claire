@@ -94,13 +94,53 @@ class AndroidSandboxRunTest {
         assertFalse(sb.launcherTimedOut(1, 60_000, 60))
     }
 
-    /** Exit 255 with no output = the launcher failed to start the command (see #1429); the command itself exiting 255 with output, or any other exit code, does not count. */
-    @Test fun exit255WithNoOutputIsLauncherFailure() {
-        assertTrue(sb.launcherFailedToStart(255, ""))
-        assertTrue(sb.launcherFailedToStart(255, "\n"))
-        assertFalse(sb.launcherFailedToStart(255, "proot error: something"))
-        assertFalse(sb.launcherFailedToStart(1, ""))
-        assertFalse(sb.launcherFailedToStart(0, ""))
+    /** Runs a command with a script posing as the launcher; in [launcher], `$last` is the last argument on the command line. */
+    private fun runWith(launcher: String) = runBlocking {
+        val root = Files.createTempDirectory(tmp.toPath(), "launch").toFile()
+        val dirs = SandboxDirs(File(root, "files/sandbox"), File(root, "cache"), File(root, "lib"), JVM_GATE, SandboxTree())
+        dirs.lib("libmikarun.so").apply {
+            parentFile!!.mkdirs()
+            writeText("#!/bin/sh\nfor last; do :; done\n$launcher\n")
+            setExecutable(true)
+        }
+        AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() }).run("c1", listOf("/bin/sh", "-lc", "job"), null, 5_000) {}
+    }
+
+    /** The command never actually started: regardless of which exit code the launcher uses or whether it prints anything (#1429 no output, #1602 error exit 1, #1612 only warnings exit 255), report a launch failure with the original message. */
+    @Test fun launcherThatStartsNothingIsReportedWhateverItPrints() {
+        for ((out, code) in listOf(
+            "" to 255,
+            "proot error: execve(\"/bin/sh\"): Function not implemented" to 1,
+            "proot warning: can't sanitize binding \"/dev/pts\": Permission denied" to 255,
+        )) {
+            try {
+                val r = runWith("printf '%s' '${out.replace("'", "'\\''")}'; exit $code")
+                fail("exit $code [$out] was returned as a command result: ${r.exitCode}")
+            } catch (e: SandboxError) {
+                assertEquals(out, "sandbox_launcher_failed", e.code)
+                assertTrue(e.message, out in e.message!!)
+            }
+        }
+    }
+
+    /** Acceleration cannot start but plain mode works: the command still runs, no matter what the acceleration failure looks like (#1429, #1602). Acceleration is not disabled when it works. */
+    @Test fun fallsBackToPlainPtraceWhenAccelerationCannotStart() {
+        for (failure in listOf("exit 255", "echo 'proot error: execve(\"/bin/sh\"): Function not implemented'; exit 1")) {
+            val r = runWith("[ -z \"\$PROOT_NO_SECCOMP\" ] && { $failure; }\n[ \"\$last\" = job ] && { echo done; exit 0; }\nexec /bin/sh -c \"\$last\"")
+            assertEquals(0, r.exitCode)
+            assertEquals("done", r.output.trim())
+        }
+        val r = runWith("[ \"\$last\" = job ] && { echo \"off=\$PROOT_NO_SECCOMP\"; exit 0; }\nexec /bin/sh -c \"\$last\"")
+        assertEquals("off=", r.output.trim())
+    }
+
+    /** Same exit code and output, but other commands run fine: this command itself failed, so return it as-is. */
+    @Test fun commandFailuresStayCommandResultsWhenTheLauncherWorks() {
+        for ((out, code) in listOf("" to 255, "proot error: no such program" to 1, "proot warning: x" to 255)) {
+            val r = runWith("if [ \"\$last\" = job ]; then printf '%s' '$out'; exit $code; fi; exec /bin/sh -c \"\$last\"")
+            assertEquals(code, r.exitCode)
+            assertEquals(out, r.output)
+        }
     }
 
     /** Workspace limit defaults to 4 GB (matching the default settings tier); once a tier is injected, it is read fresh each time. */

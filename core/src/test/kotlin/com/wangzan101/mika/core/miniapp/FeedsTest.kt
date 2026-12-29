@@ -22,7 +22,7 @@ class FeedsTest {
     private val ledger = parseManifest(LEDGER_JSON).getOrThrow()
     private val parcel = parseManifest(PARCEL_JSON).getOrThrow()
     private val bank = ledger.feeds.single()
-    private val bankText = "招商银行：您尾号1234卡消费35.50元"
+    private val bankText = "Bank: card 1234 spent 35.50 dollars"
 
     private fun feed(on: FeedOn, goal: String? = "看看今天的价格") = FeedDecl(id = "f", title = "每天看价格", on = on, then = "add", goal = goal)
 
@@ -122,23 +122,23 @@ class FeedsTest {
         val hit = hits.single()
         assertEquals(bank, hit.feed)
         assertEquals(JsonPrimitive("35.50"), hit.params["amount"])
-        assertEquals(JsonPrimitive("其他"), hit.params["category"])
+        assertEquals(JsonPrimitive("Other"), hit.params["category"])
         assertTrue(hit.complete)
     }
 
     @Test fun capturedValueWinsOverFill() {
-        val feed = bank.copy(on = FeedOn(notification = NotificationOn(match = "消费(?<amount>\\d+(\\.\\d+)?)元(?<category>吃饭)?")),
-            fill = mapOf("category" to JsonPrimitive("其他"), "note" to JsonPrimitive("自动")))
-        val eat = Feeds.matchNotice(listOf(feed to FeedState()), "p", "消费12元吃饭", ledger).single()
-        assertEquals(JsonPrimitive("吃饭"), eat.params["category"])
-        assertEquals(JsonPrimitive("自动"), eat.params["note"])
+        val feed = bank.copy(on = FeedOn(notification = NotificationOn(match = "spent (?<amount>\\d+(\\.\\d+)?) dollars(?: (?<category>Food))?")),
+            fill = mapOf("category" to JsonPrimitive("Other"), "note" to JsonPrimitive("auto")))
+        val eat = Feeds.matchNotice(listOf(feed to FeedState()), "p", "spent 12 dollars Food", ledger).single()
+        assertEquals(JsonPrimitive("Food"), eat.params["category"])
+        assertEquals(JsonPrimitive("auto"), eat.params["note"])
         // Groups that didn't participate in matching don't override fill
-        val other = Feeds.matchNotice(listOf(feed to FeedState()), "p", "消费12元", ledger).single()
-        assertEquals(JsonPrimitive("其他"), other.params["category"])
+        val other = Feeds.matchNotice(listOf(feed to FeedState()), "p", "spent 12 dollars", ledger).single()
+        assertEquals(JsonPrimitive("Other"), other.params["category"])
     }
 
     @Test fun helperGroupsThatAreNotColumnsAreIgnored() {
-        val feed = bank.copy(on = FeedOn(notification = NotificationOn(match = "尾号(?<card>\\d{4})卡消费(?<amount>\\d+(\\.\\d+)?)元")))
+        val feed = bank.copy(on = FeedOn(notification = NotificationOn(match = "card (?<card>\\d{4}) spent (?<amount>\\d+(\\.\\d+)?) dollars")))
         val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", bankText, ledger).single()
         assertEquals(setOf("category", "amount"), hit.params.keys)
         assertEquals(JsonPrimitive("35.50"), hit.params["amount"])
@@ -147,7 +147,7 @@ class FeedsTest {
 
     @Test fun emptyAppsMatchesAll() {
         assertEquals(1, Feeds.matchNotice(listOf(bank to FeedState()), "any.package", bankText, ledger).size)
-        assertEquals(0, Feeds.matchNotice(listOf(bank to FeedState()), "any.package", "今天天气不错", ledger).size)
+        assertEquals(0, Feeds.matchNotice(listOf(bank to FeedState()), "any.package", "Nice weather today", ledger).size)
     }
 
     @Test fun boundAppsComeFromTheFeedStateFirst() {
@@ -168,13 +168,13 @@ class FeedsTest {
 
     @Test fun incompleteHitWhenRequiredMissing() {
         // regex matched but the required amount was not captured
-        val feed = bank.copy(on = FeedOn(notification = NotificationOn(match = "消费(?<amount>\\d+)?")))
-        val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "您有一笔消费，详情见 App", ledger).single()
+        val feed = bank.copy(on = FeedOn(notification = NotificationOn(match = "spent(?<amount>\\d+)?")))
+        val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "You spent recently, details in the app", ledger).single()
         assertNull(hit.params["amount"])
         assertFalse(hit.complete)
         // captured but blank does not count either
-        val blank = bank.copy(on = FeedOn(notification = NotificationOn(match = "消费(?<amount>\\s*)元")))
-        assertFalse(Feeds.matchNotice(listOf(blank to FeedState()), "p", "消费 元", ledger).single().complete)
+        val blank = bank.copy(on = FeedOn(notification = NotificationOn(match = "spent(?<amount>\\s*)dollars")))
+        assertFalse(Feeds.matchNotice(listOf(blank to FeedState()), "p", "spent dollars", ledger).single().complete)
     }
 
     @Test fun extractWrapsUntrusted() {
@@ -197,13 +197,13 @@ class FeedsTest {
     @Test fun extractListsEnumValues() {
         val prompt = Feeds.extractPrompt(ledger.actions.getValue("add"), ledger, bankText)
         assertTrue(prompt, prompt.contains("- amount* (money)"))
-        assertTrue(prompt, prompt.contains("- category (enum: 吃饭 | 交通 | 购物 | 其他)"))
+        assertTrue(prompt, prompt.contains("- category (enum: Food | Transport | Shopping | Other)"))
     }
 
     @Test fun extractedValuesFillOnlyMissingParams() {
         // Regex captured code but not place; the model's code does not override the regex's, place is filled in, and keys not in the table are dropped
         val feed = parcel.feeds.single()
-        val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "取件码 8-2-1034", parcel).single()
+        val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "Pickup code 8-2-1034", parcel).single()
         val extracted = buildJsonObject { put("code", "9-9-9999"); put("place", "东门驿站"); put("evil", "x") }
         val filled = Feeds.fillExtracted(hit, extracted, parcel)
         assertEquals(JsonPrimitive("8-2-1034"), filled.params["code"])
@@ -218,18 +218,18 @@ class FeedsTest {
      */
     @Test fun optionalColumnsWithoutADefaultCountAsMissing() {
         val feed = parcel.feeds.single()
-        val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "取件码 8-2-1034", parcel).single()
+        val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "Pickup code 8-2-1034", parcel).single()
         assertTrue(hit.complete)
         assertEquals(listOf("place"), hit.missing)
         assertEquals(emptyList<String>(), Feeds.fillExtracted(hit, buildJsonObject { put("place", "东门驿站") }, parcel).missing)
         // ones supplied by fill are not missing either
-        val filled = feed.copy(fill = mapOf("place" to JsonPrimitive("东门")))
-        assertEquals(emptyList<String>(), Feeds.matchNotice(listOf(filled to FeedState()), "p", "取件码 8-2-1034", parcel).single().missing)
+        val filled = feed.copy(fill = mapOf("place" to JsonPrimitive("East Gate")))
+        assertEquals(emptyList<String>(), Feeds.matchNotice(listOf(filled to FeedState()), "p", "Pickup code 8-2-1034", parcel).single().missing)
     }
 
     @Test fun extractedValuesCanCompleteAHit() {
-        val feed = bank.copy(on = FeedOn(notification = NotificationOn(match = "消费")), ai = true)
-        val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "您有一笔消费", ledger).single()
+        val feed = bank.copy(on = FeedOn(notification = NotificationOn(match = "spent")), ai = true)
+        val hit = Feeds.matchNotice(listOf(feed to FeedState()), "p", "You spent something", ledger).single()
         assertFalse(hit.complete)
         assertTrue(Feeds.fillExtracted(hit, buildJsonObject { put("amount", 12) }, ledger).complete)
         // blank or null values from the model don't count as extracted

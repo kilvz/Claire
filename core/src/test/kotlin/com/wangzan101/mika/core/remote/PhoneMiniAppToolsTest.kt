@@ -73,7 +73,7 @@ class PhoneMiniAppToolsTest {
         assertEquals("1", r.s("count"))
         val app = r["apps"]!!.jsonArray.single().jsonObject
         assertEquals(l, app.s("id"))
-        assertEquals("账本", app.s("name"))
+        assertEquals("Ledger", app.s("name"))
         assertTrue(app.s("for_mika").isNotBlank())
         assertEquals("1", app["tables"]!!.jsonObject.s("entries"))
         assertTrue("used_at_ms" in app && "updated_at_ms" in app)
@@ -101,7 +101,7 @@ class PhoneMiniAppToolsTest {
         val r = tools.call(MiniAppTools.RUN, args("""{"id":"$l","action":"add","params":{"amount":30,"note":"午饭"}}"""))
         // Same shape as miniapp_run
         assertEquals("true", r.s("ok"))
-        assertEquals("账本", r.s("app"))
+        assertEquals("Ledger", r.s("app"))
         assertEquals("insert", r.s("op"))
         assertEquals(listOf("1"), r["rows"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertTrue(r.s("batch").toLong() > 0)
@@ -244,7 +244,7 @@ class PhoneMiniAppToolsTest {
         assertEquals(3, apps.size)
         // ones written on desktop count as the user's own and are not marked imported; newly created ones are not bound to a conversation
         apps.forEach { assertEquals("false", it.s("imported")); assertEquals(null, store.entry(it.s("id"))!!.conversationId) }
-        val l = apps.single { it.s("name") == "账本" }.s("id")
+        val l = apps.single { it.s("name") == "Ledger" }.s("id")
         assertEquals("true", call(MiniAppTools.RUN, """{"id":"$l","action":"add","params":{"amount":30}}""").s("ok"))
     }
 

@@ -214,4 +214,7 @@
     <string name="provider_header_invalid_value">请填写非空的 ASCII 值，不能换行。</string>
     <string name="provider_custom_headers_saved">请求头已保存</string>
     <string name="provider_custom_headers_failed">请求头保存失败，请重试。</string>
+    <string name="language_simplified_chinese">简体中文</string>
+    <string name="language_traditional_chinese">繁體中文</string>
+    <string name="language_japanese">日语</string>
 </resources>

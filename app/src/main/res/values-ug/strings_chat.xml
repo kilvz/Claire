@@ -9,8 +9,8 @@
     <string name="chat_greeting_night">كەچ بولۇپ كەتتى|تۈن خېلى بولۇپ قالدى|تېخى ئۇخلىمىدىڭىزمۇ؟</string>
     <string name="chat_empty_prompt">Claireغا نېمە قىلدۇرماقچىسىز؟</string>
     <string name="chat_example_github_star">https://github.com/kilvz/Claire تور بېتىنى ئېچىپ، بۇ تۈرگە star بېسىڭ</string>
-    <string name="chat_example_follow">小红书 نى ئېچىپ، «王赞不赞» ناملىق بلوگگېرنى ئىزدەپ، ئەگىشىشنى چېكىڭ، ئاندىن گۇرۇپپا سۆھبىتىگە قوشۇلۇڭ</string>
-    <string name="chat_example_group_summary">ئۈندىدار گۇرۇپپا سۆھبىتىنى خۇلاسىلەپ بېرىڭ، «Claire内测体验群» دا بۈگۈن نېمىلەر دېيىلدى</string>
+    <string name="chat_example_follow">X نى ئېچىپ، Kilv (@KilZT) نى ئىزدەپ، ھېساباتقا ئەگىشىڭ</string>
+    <string name="chat_example_group_summary">WhatsApp نى ئېچىپ، بۈگۈنكى ئوقۇلمىغان ئۇچۇرلارنى خۇلاسىلەپ بېرىڭ، جاۋاب بېرىشىم كېرەك بولغانلىرىنى ئالاھىدە كۆرسىتىڭ</string>
     <string name="chat_example_alarms">ئەتە ئەتىگەن 9:40، 9:50، 10:00 گە قوڭغۇراقلىق سائەت توغرىلاپ بېرىڭ</string>
     <string name="chat_example_replace_title">نۆۋەتتىكى دەسلەپكى نۇسخىنى ئالماشتۇرامسىز؟</string>
     <string name="chat_example_replace_body">كۆپ ئىشلىتىلىدىغان ۋەزىپە سىز كىرگۈزۈپ بولغان مەزمۇننىڭ ئورنىنى ئالىدۇ.</string>
@@ -276,7 +276,7 @@
         <item quantity="other">%1$d سۆھبەت ئارخىپلانمىدى</item>
     </plurals>
     <string name="chat_example_github_star_title">GitHub تۈرىگە star بېسىش</string>
-    <string name="chat_example_follow_title">小红书 بلوگگېرىغا ئەگىشىش</string>
+    <string name="chat_example_follow_title">بىر ئىجادكارغا ئەگىشىش</string>
     <string name="chat_example_group_summary_title">ئۈندىدار گۇرۇپپا سۆھبىتىنى خۇلاسىلەش</string>
     <string name="chat_example_alarms_title">بىر قانچە قوڭغۇراقلىق سائەت توغرىلاش</string>
     <string name="chat_example_pdf_title">PDF قىسقىچە مەزمۇنىنى رەتلەش</string>

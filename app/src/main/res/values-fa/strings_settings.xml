@@ -228,4 +228,7 @@
     <string name="provider_header_invalid_value">یک مقدار ASCII غیرخالی و بدون شکست خط وارد کنید.</string>
     <string name="provider_custom_headers_saved">سرآیندها ذخیره شدند</string>
     <string name="provider_custom_headers_failed">ذخیرهٔ سرآیندها انجام نشد. دوباره تلاش کنید.</string>
+    <string name="language_simplified_chinese">چینی ساده‌شده</string>
+    <string name="language_traditional_chinese">چینی سنتی</string>
+    <string name="language_japanese">ژاپنی</string>
 </resources>

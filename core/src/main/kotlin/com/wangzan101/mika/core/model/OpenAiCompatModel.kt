@@ -125,7 +125,7 @@ class OpenAiCompatModel(
         if (status !in 200..299) {
             // Compatible endpoints that don't support streaming can still complete the task via the original API; but an endpoint already switched to streaming because non-streaming lacked tool_calls
             // fails both ways, so report the error directly instead of resending back and forth between the two
-            if (status == 400 && text.contains("stream", ignoreCase = true) && !streamForToolCalls.get()) {
+            if (refusesStream(status, text)) {
                 return whole(send(system, messages, tools), onText)
             }
             throw mapError(status, retryAfter, text)
@@ -142,7 +142,14 @@ class OpenAiCompatModel(
         PARALLEL_TOOL_CALLS.takeIf { single && tools.isNotEmpty() },
         PROMPT_CACHE_KEY.takeIf { promptCacheKey != null },
         STREAM_OPTIONS.takeIf { stream },
-    ).map { OptionalFields.Field(it) }, send)
+    ).map { OptionalFields.Field(it) }, {
+        // The error says streaming is unsupported; leave it to [sendStreaming] to switch to non-streaming instead of stripping the field and streaming again
+        !(stream && refusesStream(it.status, it.body)) && OptionalFields.unexplained(it, mapError(it.status, it.retryAfter, it.body))
+    }, send)
+
+    /** Streaming request rejected with an error mentioning stream: switch to non-streaming. Endpoints that already switched to streaming because non-streaming lacked tool_calls don't count; there is no other way out. */
+    private fun refusesStream(status: Int, body: String): Boolean =
+        status == 400 && body.contains("stream", ignoreCase = true) && !streamForToolCalls.get()
 
     private suspend fun request(
         system: String, messages: List<Message>, tools: List<ToolSpec>, stream: Boolean,

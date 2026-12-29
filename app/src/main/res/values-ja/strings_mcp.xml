@@ -17,7 +17,7 @@
     <string name="mcp_port_custom">ポート</string>
     <string name="mcp_port_invalid">1024～65535 の整数を入力してください。</string>
     <string name="mcp_port_apply">適用</string>
-    <string name="mcp_cli_install_prompt">https://github.com/kilvz/Claire/blob/main/docs/agent-quickstart.en.md に従って、このパソコンを私のスマホの Claire に接続してください。MCP サーバーを追加できるなら、MCP の節に従って Claire を MCP サーバーとして追加し、できなければ Skill に対応していれば Skill を、コマンドを実行できれば Claire CLI を入れてください。スマホがケーブルでつながっていれば許可済みの ADB を、つながっていなければ Wi-Fi/プライベート VPN の HTTP アドレスと非公開のトークンファイルを使ってください。MCP ツールの一覧表示（または connect）で確認してください。その後、私が Claire に何かを頼んだら、私の言葉をそのまま mika_send で渡し、Claire の返答をそのまま見せてください。接続中は Claire に何も送らず、トークンを会話に貼らないでください。</string>
+    <string name="mcp_cli_install_prompt">https://github.com/kilvz/Claire/blob/main/docs/agent-quickstart.md に従って、このパソコンを私のスマホの Claire に接続してください。MCP サーバーを追加できるなら、MCP の節に従って Claire を MCP サーバーとして追加し、できなければ Skill に対応していれば Skill を、コマンドを実行できれば Claire CLI を入れてください。スマホがケーブルでつながっていれば許可済みの ADB を、つながっていなければ Wi-Fi/プライベート VPN の HTTP アドレスと非公開のトークンファイルを使ってください。MCP ツールの一覧表示（または connect）で確認してください。その後、私が Claire に何かを頼んだら、私の言葉をそのまま mika_send で渡し、Claire の返答をそのまま見せてください。接続中は Claire に何も送らず、トークンを会話に貼らないでください。</string>
     <string name="progress_calling_mcp">MCP で %1$s を呼び出し中…</string>
     <string name="progress_called_mcp">MCP で %1$s を呼び出しました</string>
     <string name="mcp_change_port">ポートを変更</string>

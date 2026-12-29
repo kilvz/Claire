@@ -44,7 +44,7 @@ Provider keys or encrypted preference values that cannot be decrypted are skippe
 
 ## Limits
 
-- **128 MB limit.** If the exported data exceeds 128 MB, it stops with an error; import also rejects ZIPs whose contents exceed 128 MB (the whole backup must be read into memory for validation before anything is written).
+- **128 MB limit.** If the exported data exceeds 128 MB, the export stops with an error; import also rejects ZIPs whose contents exceed 128 MB (entries are extracted one by one to a temporary directory, with the size counted as they are extracted, and writing only begins after everything passes validation).
 - **Newer-version backups are rejected.** A backup exported by a newer Claire than the current installation is not imported; the screen tells you to upgrade Claire first. Backups with an unrecognized format version are rejected too.
 - **Replace all.** If this installation already has chats or providers, import asks you to confirm "Replace all"; files not in the backup are deleted (except the directories not backed up above).
 - **Overwrite same-name files.** If there are no chats or providers, but files in the backup would overwrite existing local files with different content (preferences are compared by value, other files by plaintext), import asks you to confirm "Import and overwrite"; only files present in the backup are replaced, and files unique to this device are kept. Corrupted local preferences also count as different, so you can confirm and restore them from the backup. The app itself also writes some state (time zone, update check records, etc.), so restoring a backup on a phone that has been used — including a freshly installed one — will usually ask this once.

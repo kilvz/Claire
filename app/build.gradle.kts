@@ -25,8 +25,8 @@ android {
         applicationId = "com.kilv.claire"
         minSdk = 29
         targetSdk = 35
-        versionCode = 88
-        versionName = "3.0.0"
+        versionCode = 89
+        versionName = "4.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         // Beta badge after the version number on the About screen; set to false for a stable release

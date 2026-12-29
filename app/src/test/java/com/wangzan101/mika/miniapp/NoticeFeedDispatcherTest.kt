@@ -113,13 +113,13 @@ class NoticeFeedDispatcherTest {
     @Test fun sameNoticeWritesOnce() = runTest {
         val id = parcelApp(m = parcel.copy(feeds = parcel.feeds.map { it.copy(ai = false) }))
         val d = dispatcher()
-        val text = "菜鸟驿站\n您的快递已到，取件码 8-2-1034"
+        val text = "菜鸟驿站\n您的快递已到，Pickup code 8-2-1034"
         d.onPosted(SHELL, "k1", text)
         d.onPosted(SHELL, "k1", text)
         advanceUntilIdle()
         assertEquals(listOf("8-2-1034" to "feed:notice"), parcels(id))
         // Same key with a different body counts as a new item
-        d.onPosted(SHELL, "k1", "菜鸟驿站\n您的快递已到，取件码 3-1-0001")
+        d.onPosted(SHELL, "k1", "菜鸟驿站\n您的快递已到，Pickup code 3-1-0001")
         advanceUntilIdle()
         assertEquals(listOf("8-2-1034", "3-1-0001"), parcels(id).map { it.first })
         // No ai specified: don't ask the model
@@ -130,7 +130,7 @@ class NoticeFeedDispatcherTest {
     @Test fun aiFillsOptionalFieldsTheRegexMissed() = runTest {
         val id = parcelApp()
         reply = { """{"place":"小区东门驿站"}""" }
-        dispatcher().onPosted(SHELL, "k1", "您的快递已到，取件码 8-2-1034，请到小区东门驿站取件")
+        dispatcher().onPosted(SHELL, "k1", "您的快递已到，Pickup code 8-2-1034，请到小区东门驿站取件")
         advanceUntilIdle()
         assertTrue(prompts.single().contains("- place (text)"))
         assertEquals(listOf("8-2-1034", "小区东门驿站"), rows(id, "select code, place from parcels").single().map { it.jsonPrimitive.content })
@@ -140,7 +140,7 @@ class NoticeFeedDispatcherTest {
         val id = parcelApp()
         val modelReply = CompletableDeferred<String>()
         reply = { modelReply.await() }
-        dispatcher().onPosted(SHELL, "k1", "取件码 8-2-1034")
+        dispatcher().onPosted(SHELL, "k1", "Pickup code 8-2-1034")
         testScheduler.runCurrent()
         assertEquals(1, prompts.size)
 
@@ -156,7 +156,7 @@ class NoticeFeedDispatcherTest {
         val id = parcelApp(FeedState(enabled = true, apps = listOf(SHELL)))
         val modelReply = CompletableDeferred<String>()
         reply = { modelReply.await() }
-        dispatcher().onPosted(SHELL, "k1", "取件码 8-2-1034")
+        dispatcher().onPosted(SHELL, "k1", "Pickup code 8-2-1034")
         testScheduler.runCurrent()
         assertEquals(1, prompts.size)
 
@@ -172,7 +172,7 @@ class NoticeFeedDispatcherTest {
     @Test fun optionalFillFailingStillWritesWhatTheRegexGot() = runTest {
         val id = parcelApp()
         reply = { "没看懂" }
-        dispatcher().onPosted(SHELL, "k1", "取件码 8-2-1034")
+        dispatcher().onPosted(SHELL, "k1", "Pickup code 8-2-1034")
         advanceUntilIdle()
         assertEquals(1, prompts.size)
         assertEquals(listOf("8-2-1034" to "feed:notice"), parcels(id))
@@ -182,7 +182,7 @@ class NoticeFeedDispatcherTest {
         val off = parcelApp(FeedState(enabled = false))
         val elsewhere = parcelApp(FeedState(enabled = true, apps = listOf("com.example.other")))
         val d = dispatcher()
-        d.onPosted(SHELL, "k1", "取件码 8-2-1034")
+        d.onPosted(SHELL, "k1", "Pickup code 8-2-1034")
         advanceUntilIdle()
         assertTrue(parcels(off).isEmpty())
         // The user bound a different app: notifications for this package don't count
@@ -192,7 +192,7 @@ class NoticeFeedDispatcherTest {
     @Test fun ownNotificationsIgnored() = runTest {
         val id = parcelApp()
         val d = dispatcher()
-        d.onPosted(MIKA, "k1", "取件码 8-2-1034")
+        d.onPosted(MIKA, "k1", "Pickup code 8-2-1034")
         advanceUntilIdle()
         assertTrue(parcels(id).isEmpty())
     }
@@ -207,7 +207,7 @@ class NoticeFeedDispatcherTest {
         assertTrue(prompt, prompt.contains("<untrusted source=\"notification\">") && prompt.contains("消费十二元"))
         val got = rows(id, "select amount, category, _source from entries")
         assertEquals(1, got.size)
-        assertEquals(listOf(JsonPrimitive("其他"), JsonPrimitive("feed:bank")), got.single().drop(1))
+        assertEquals(listOf(JsonPrimitive("Other"), JsonPrimitive("feed:bank")), got.single().drop(1))
     }
 
     @Test fun incompleteWithoutAiIsSkipped() = runTest {
@@ -225,7 +225,7 @@ class NoticeFeedDispatcherTest {
         reply = { awaitCancellation() }
         val d = dispatcher()
         d.onPosted(SHELL, "k1", "您尾号1234卡消费十二元")
-        d.onPosted(SHELL, "k2", "取件码 8-2-1034")
+        d.onPosted(SHELL, "k2", "Pickup code 8-2-1034")
         advanceUntilIdle()
         // Both asked (the pickup code asked for the optional location): both timed out; the ledger entry missing an amount is not written, while the pickup code has all required fields so it is written as usual
         assertEquals(2, prompts.size)
@@ -242,7 +242,7 @@ class NoticeFeedDispatcherTest {
         val d = dispatcher(matchBudgetMs = 100)
         val started = System.nanoTime()
         // 28 a's: the abandoned run takes several seconds
-        d.onPosted(SHELL, "k1", "a".repeat(28) + "b 取件码 8-2-1034")
+        d.onPosted(SHELL, "k1", "a".repeat(28) + "b Pickup code 8-2-1034")
         advanceUntilIdle()
         val tookMs = (System.nanoTime() - started) / 1_000_000
         assertTrue("took $tookMs ms", tookMs < 3_000)
@@ -252,7 +252,7 @@ class NoticeFeedDispatcherTest {
         assertEquals(logs.toString(), 1, logs.count { "ran over" in it })
         // The abandoned run from last time is still going: this time don't start another thread and don't wait for it; other data sources are still written
         val again = System.nanoTime()
-        d.onPosted(SHELL, "k2", "a".repeat(28) + "b 取件码 3-1-0001")
+        d.onPosted(SHELL, "k2", "a".repeat(28) + "b Pickup code 3-1-0001")
         advanceUntilIdle()
         val againMs = (System.nanoTime() - again) / 1_000_000
         assertTrue("took $againMs ms", againMs < 1_000)
@@ -276,13 +276,13 @@ class NoticeFeedDispatcherTest {
     @Test fun normalRegexSurvivesOneSlowMatch() = runTest {
         val id = parcelApp(m = sometimesSlowParcel())
         val d = dispatcher(matchBudgetMs = 5)
-        d.onPosted(SHELL, "k1", "a".repeat(20) + " 取件码 9-9-9999")
+        d.onPosted(SHELL, "k1", "a".repeat(20) + " Pickup code 9-9-9999")
         advanceUntilIdle()
         assertTrue(parcels(id).isEmpty())
         assertEquals(logs.toString(), 1, logs.count { "ran over" in it })
         letStrayMatchFinish()
         // An occasional slow run doesn't disable it: normal notifications still go through
-        d.onPosted(SHELL, "k2", "菜鸟驿站\n取件码 2-2-0002")
+        d.onPosted(SHELL, "k2", "菜鸟驿站\nPickup code 2-2-0002")
         advanceUntilIdle()
         assertEquals(listOf("2-2-0002"), parcels(id).map { it.first })
         assertTrue(warns.toString(), warns.isEmpty())
@@ -292,14 +292,14 @@ class NoticeFeedDispatcherTest {
         val id = parcelApp(m = sometimesSlowParcel())
         val d = dispatcher(matchBudgetMs = 5)
         repeat(NoticeFeedDispatcher.OVERRUNS_MAX) { i ->
-            d.onPosted(SHELL, "k$i", "a".repeat(20) + " 取件码 9-9-000$i")
+            d.onPosted(SHELL, "k$i", "a".repeat(20) + " Pickup code 9-9-000$i")
             advanceUntilIdle()
             letStrayMatchFinish()
         }
         assertEquals(logs.toString(), NoticeFeedDispatcher.OVERRUNS_MAX, logs.count { "ran over" in it } + warns.count { "ran over" in it })
         // Logs a warning when disabled
         assertEquals(warns.toString(), 1, warns.count { "not used again" in it })
-        d.onPosted(SHELL, "k9", "取件码 2-2-0002")
+        d.onPosted(SHELL, "k9", "Pickup code 2-2-0002")
         advanceUntilIdle()
         assertTrue(parcels(id).isEmpty())
     }
@@ -307,8 +307,8 @@ class NoticeFeedDispatcherTest {
     @Test fun longTextIsCutBeforeMatching() = runTest {
         val id = parcelApp()
         val d = dispatcher()
-        d.onPosted(SHELL, "k1", "x".repeat(NoticeFeedDispatcher.MAX_TEXT) + "取件码 8-2-1034")
-        d.onPosted(SHELL, "k2", "x".repeat(NoticeFeedDispatcher.MAX_TEXT - 20) + "取件码 3-1-0001")
+        d.onPosted(SHELL, "k1", "x".repeat(NoticeFeedDispatcher.MAX_TEXT) + "Pickup code 8-2-1034")
+        d.onPosted(SHELL, "k2", "x".repeat(NoticeFeedDispatcher.MAX_TEXT - 20) + "Pickup code 3-1-0001")
         advanceUntilIdle()
         assertEquals(listOf("3-1-0001"), parcels(id).map { it.first })
     }
@@ -327,13 +327,13 @@ class NoticeFeedDispatcherTest {
 
     @Test fun noticeTextIsTitleThenTheLongestBody() {
         // Title + newline + body; use the long body when available
-        assertEquals("菜鸟驿站\n您的快递已到，取件码 8-2-1034",
-            NoticeFeedDispatcher.noticeText("菜鸟驿站", "您的快递已到，取件码 8-2-1034", "您的快递已到"))
+        assertEquals("菜鸟驿站\n您的快递已到，Pickup code 8-2-1034",
+            NoticeFeedDispatcher.noticeText("菜鸟驿站", "您的快递已到，Pickup code 8-2-1034", "您的快递已到"))
         assertEquals("菜鸟驿站\n您的快递已到", NoticeFeedDispatcher.noticeText("菜鸟驿站", null, "您的快递已到"))
         // Fall back to body when the long body is blank; trim whitespace on both ends
         assertEquals("菜鸟驿站\n您的快递已到", NoticeFeedDispatcher.noticeText(" 菜鸟驿站 ", "  ", " 您的快递已到 "))
         // Only one of them present
-        assertEquals("取件码 8-2-1034", NoticeFeedDispatcher.noticeText(null, null, "取件码 8-2-1034"))
+        assertEquals("Pickup code 8-2-1034", NoticeFeedDispatcher.noticeText(null, null, "Pickup code 8-2-1034"))
         assertEquals("菜鸟驿站", NoticeFeedDispatcher.noticeText("菜鸟驿站", null, "   "))
         // Nothing at all, or all whitespace, yields null (skip this one)
         assertEquals(null, NoticeFeedDispatcher.noticeText(null, null, null))
@@ -349,11 +349,11 @@ class NoticeFeedDispatcherTest {
         // User bound shell: the manifest no longer applies; the bound apps do
         val bound = parcelApp(FeedState(enabled = true, apps = listOf(SHELL)), m = m)
         val d = dispatcher()
-        d.onPosted(SHELL, "k1", "取件码 8-2-1034")
+        d.onPosted(SHELL, "k1", "Pickup code 8-2-1034")
         advanceUntilIdle()
         assertTrue(parcels(declared).isEmpty())
         assertEquals(listOf("8-2-1034"), parcels(bound).map { it.first })
-        d.onPosted(cainiao, "k2", "取件码 5-1-2200")
+        d.onPosted(cainiao, "k2", "Pickup code 5-1-2200")
         advanceUntilIdle()
         assertEquals(listOf("5-1-2200"), parcels(declared).map { it.first })
         assertEquals(listOf("8-2-1034"), parcels(bound).map { it.first })

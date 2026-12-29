@@ -144,6 +144,11 @@ class BackupEngine(
         const val MAX_BACKUP_BYTES: Long = 128L * 1024 * 1024
         private const val MANIFEST_PATH = "manifest.json"
         private const val SPOOL_PREFIX = "mika-backup-"
+
+        /** Delete all staging directories in [root] left behind when the process was killed halfway through a previous export or import (they hold unzipped plaintext); clean once at startup, no need to wait until the backup page is opened next time. */
+        internal fun cleanStaleSpool(root: File) {
+            root.listFiles { f -> f.name.startsWith(SPOOL_PREFIX) }?.forEach { it.deleteRecursively() }
+        }
         internal const val PROVIDER_KEYS_PATH = "settings/provider-keys.json"
         internal const val PROVIDER_HEADERS_PATH = "settings/provider-headers.json"
         internal const val PROVIDER_KEYS_ALIAS = "mika-provider-keys"
@@ -343,8 +348,8 @@ class BackupEngine(
 
     /** Creates a temp directory for [block] to spool entries, deleted on exit (holds decrypted plaintext). */
     private fun <T> withSpool(block: (File) -> T): T {
-        // Clear spool left over from a previous run killed mid-way
-        spoolRoot?.listFiles { f -> f.name.startsWith(SPOOL_PREFIX) }?.forEach { it.deleteRecursively() }
+        // Clear any spool left over from a previous run that was killed mid-way (also cleared at startup, see [cleanStaleSpool])
+        spoolRoot?.let(::cleanStaleSpool)
         val spool = (spoolRoot?.also { it.mkdirs() }?.let { Files.createTempDirectory(it.toPath(), SPOOL_PREFIX) }
             ?: Files.createTempDirectory(SPOOL_PREFIX)).toFile()
         try {

@@ -129,8 +129,9 @@ class ModelSetupNetworkTest {
             "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n",
     )
 
+    /** The model name was flagged: unrelated to optional fields, so they won't be dropped and retried. */
     private fun rejected(): MockResponse = MockResponse().setResponseCode(400)
-        .setHeader("Content-Type", "application/json").setBody("""{"error":{"message":"bad request"}}""")
+        .setHeader("Content-Type", "application/json").setBody("""{"error":{"message":"bad request","param":"model"}}""")
 
     private fun ModelSetupViewModel.pickAndWait(role: ModelRole, providerId: String, model: String) = runBlocking {
         pick(role, providerId, model)

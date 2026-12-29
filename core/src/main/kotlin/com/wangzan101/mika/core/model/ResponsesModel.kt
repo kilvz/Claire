@@ -108,7 +108,8 @@ class ResponsesModel(
             var stream = ResponsesStream(onText, ::errorOf)
             val bearer = token.get(fresh)
             // The resend for a named optional field is innermost; the fixed-key resend with the next key wraps around it
-            suspend fun send(key: String?): RawResponse = optional.send(sent) { omit ->
+            suspend fun send(key: String?): RawResponse = optional.send(sent,
+                { OptionalFields.unexplained(it, httpError(it.status, it.retryAfter, it.body, errorBody(it.body))) }) { omit ->
                 stream = ResponsesStream(onText, ::errorOf)
                 HttpSupport.stream(http, request(key, system, messages, tools, omit, single), stream::accept)
             }

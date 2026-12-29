@@ -87,7 +87,7 @@ class LocalMiniAppPortTest {
                 "set_category" to ActionDecl("改分类", ActionKind.update, table = "entries", params = listOf("category")),
                 "categorize" to ActionDecl(
                     "自动归类", ActionKind.script, file = "scripts/categorize.py",
-                    inputs = mapOf("rows" to "SELECT _id, note FROM entries WHERE category = '其他' ORDER BY _id"),
+                    inputs = mapOf("rows" to "SELECT _id, note FROM entries WHERE category = 'Other' ORDER BY _id"),
                     writes = listOf("set_category"),
                 ),
                 "classify" to ActionDecl("AI 记账", ActionKind.ai, prompt = "把「{{text}}」记成一笔，只输出 JSON", params = listOf("text"), then = "add"),
@@ -114,12 +114,12 @@ class LocalMiniAppPortTest {
     @Test fun scriptWritesGoThroughDeclaredActions() = runTest {
         val id = create()
         add(id, 30, "午饭")
-        host.scriptOut = "thinking…\n" + """{"writes":[{"action":"set_category","params":{"_id":1,"category":"吃饭"}}],"message":"1 归好了"}""" + "\n\n"
+        host.scriptOut = "thinking…\n" + """{"writes":[{"action":"set_category","params":{"_id":1,"category":"Food"}}],"message":"1 归好了"}""" + "\n\n"
         val r = port.run(id, "categorize", none, "user", allowAsk = true) as ActionResult.Wrote
         assertEquals(listOf(1L), r.rows)
         assertEquals("1 归好了", r.note)
         assertEquals("script:categorize", sourceOf(id, r.batch))
-        assertEquals(listOf("吃饭"), column(id, "SELECT category FROM entries"))
+        assertEquals(listOf("Food"), column(id, "SELECT category FROM entries"))
         // Input: call arguments + the result of the inputs query; the script is the file in the current version
         val (file, input) = host.scriptRuns.single()
         assertEquals(store.uiDir(id).resolve("scripts/categorize.py").canonicalFile, file.canonicalFile)
@@ -129,18 +129,18 @@ class LocalMiniAppPortTest {
     @Test fun scriptUndeclaredWriteRejectsAll() = runTest {
         val id = create()
         add(id, 30, "午饭")
-        host.scriptOut = """{"writes":[{"action":"set_category","params":{"_id":1,"category":"吃饭"}},{"action":"add","params":{"amount":1}}]}"""
+        host.scriptOut = """{"writes":[{"action":"set_category","params":{"_id":1,"category":"Food"}},{"action":"add","params":{"amount":1}}]}"""
         val r = port.run(id, "categorize", none, "user", allowAsk = true) as ActionResult.Rejected
         assertEquals("script_undeclared_write", r.code)
         assertTrue(r.message, "\"add\"" in r.message)
-        assertEquals(listOf("其他"), column(id, "SELECT category FROM entries"))
+        assertEquals(listOf("Other"), column(id, "SELECT category FROM entries"))
         assertEquals(listOf(1L), column(id, "SELECT count(*) FROM entries"))
     }
 
     @Test fun scriptBadOutputOrFailureWritesNothing() = runTest {
         val id = create()
         add(id, 30, "午饭")
-        host.scriptOut = "{\"writes\":[{\"action\":\"set_category\",\"params\":{\"_id\":1,\"category\":\"吃饭\"}}]}\nTraceback: oops"
+        host.scriptOut = "{\"writes\":[{\"action\":\"set_category\",\"params\":{\"_id\":1,\"category\":\"Food\"}}]}\nTraceback: oops"
         assertEquals("script_bad_output", (port.run(id, "categorize", none, "user", true) as ActionResult.Rejected).code)
         host.scriptOut = """{"writes":[{"action":"set_category","params":"x"}]}"""
         assertEquals("script_bad_output", (port.run(id, "categorize", none, "user", true) as ActionResult.Rejected).code)
@@ -151,7 +151,7 @@ class LocalMiniAppPortTest {
         val failed = port.run(id, "categorize", none, "user", true) as ActionResult.Rejected
         assertEquals("script_failed", failed.code)
         assertTrue(failed.message, "exited 1" in failed.message)
-        assertEquals(listOf("其他"), column(id, "SELECT category FROM entries"))
+        assertEquals(listOf("Other"), column(id, "SELECT category FROM entries"))
     }
 
     @Test fun scriptWithNoWritesReturnsItsMessage() = runTest {
@@ -171,7 +171,7 @@ class LocalMiniAppPortTest {
 
     @Test fun aiThenWritesParsedJson() = runTest {
         val id = create()
-        host.aiReply = "好的，记成：\n```json\n{\"amount\": 12.5, \"category\": \"吃饭\", \"note\": \"午饭 {不是 JSON}\"}\n```"
+        host.aiReply = "好的，记成：\n```json\n{\"amount\": 12.5, \"category\": \"Food\", \"note\": \"午饭 {不是 JSON}\"}\n```"
         val r = port.run(id, "classify", obj("""{"text":"午饭 12.5"}"""), "user", allowAsk = false) as ActionResult.Wrote
         assertEquals(listOf("把「午饭 12.5」记成一笔，只输出 JSON"), host.prompts)
         assertEquals("ai:classify", sourceOf(id, r.batch))
@@ -481,7 +481,7 @@ class LocalMiniAppPortTest {
         now += 1_000
         val imported = create(AppOrigin.Imported, conv = null)
         val apps = port.list().associateBy { it.id }
-        assertEquals(IndexApp(own, "账本", ledger.forMika, mapOf("entries" to 1), now - 1_000, now - 1_000, foreign = false), apps[own])
+        assertEquals(IndexApp(own, ledger.name, ledger.forMika, mapOf("entries" to 1), now - 1_000, now - 1_000, foreign = false), apps[own])
         assertEquals(true, apps.getValue(imported).foreign)
         assertEquals(mapOf("entries" to 0), apps.getValue(imported).tables)
     }

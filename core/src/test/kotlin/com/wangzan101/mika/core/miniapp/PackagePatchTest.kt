@@ -121,7 +121,7 @@ class PackagePatchTest {
         """)).getOrThrow()
         assertEquals(listOf("task", "ai", "net"), doc.getValue("uses").jsonArray.map { it.jsonPrimitive.content })
         assertEquals("扣款通知", doc.getValue("feeds").jsonArray[0].jsonObject.getValue("title").jsonPrimitive.content)
-        assertEquals(listOf("吃饭", "交通", "购物"),
+        assertEquals(listOf("Food", "Transport", "Shopping"),
             columns(doc, "entries").getValue("category").jsonObject.getValue("values").jsonArray.map { it.jsonPrimitive.content })
         assertEquals("ops[0]: path /feeds/1 not found", failure(PackagePatch.manifest(ledger, ops("""
             [{ "op": "remove", "path": "/feeds/1" }]
@@ -167,7 +167,7 @@ class PackagePatchTest {
         val r = PackagePatch.files(base, listOf(FileChange("ui/index.html", edits = listOf(FileEdit("<mika-", "<x-")))))
         assertEquals("ui/index.html edits[0]: found 4, expected 1", failure(r))
         val none = PackagePatch.files(base, listOf(FileChange("ui/index.html", edits = listOf(
-            FileEdit("<title>账本</title>", "<title>记账</title>"),
+            FileEdit("<title>Ledger</title>", "<title>Bookkeeping</title>"),
             FileEdit("nothing-here", "x"),
         ))))
         assertEquals("ui/index.html edits[1]: found 0, expected 1", failure(none))

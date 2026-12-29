@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Display
 import android.view.WindowManager
+import androidx.annotation.ChecksSdkIntAtLeast
 import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.diag.MikaLog
 
@@ -20,7 +21,7 @@ private const val FOCUS_DISPLAY = "mika-screen-off-focus"
 class ScreenOffFocusActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT < 36 || display?.name != FOCUS_DISPLAY) {
+        if (!ScreenOffFocus.needed(Build.VERSION.SDK_INT) || display?.name != FOCUS_DISPLAY) {
             finishAndRemoveTask()
             return
         }
@@ -30,32 +31,40 @@ class ScreenOffFocusActivity : Activity() {
 }
 
 /**
- * On Android 16, after the main screen turns off there may be no focused window. AOSP AccessibilityController then skips window updates for all screens.
+ * After the main screen turns off there may be no top-level focus window. AOSP AccessibilityController then skips window updates for all screens (true in Android 13 to 16 sources).
  * The task screen must not steal focus (the user still needs to keep working after turning the screen on), so during screen-off a temporary small screen provides the focus window.
  * Shared by all tasks; destroyed when the main screen turns on or the last task screen closes. State changes are handled serially on the assistant main thread.
+ *
+ * Main screen on/off is polled here every [POLL_MS] instead of using [com.wangzan101.mika.device.MainScreen.watch]: since Android 14 the system
+ * withholds display events from uids with cached state, and the assistant runs under shell (uid 2000), usually exactly that state, so screen-off and screen-on notifications may never arrive.
  */
 internal class ScreenOffFocus(private val shell: ShellService) {
     private val main = Handler(Looper.getMainLooper())
     private val active = mutableSetOf<Int>()
-    private var unwatch: (() -> Unit)? = null
     private var focus: AutoCloseable? = null
+    /** Whether the main screen was on at the last check; only act when it changes, so a temporary screen that cannot be created is not retried repeatedly. */
+    private var mainOn = true
+    private val poll = object : Runnable {
+        override fun run() {
+            if (shell.mainScreen.on != mainOn) update()
+            if (active.isNotEmpty()) main.postDelayed(this, POLL_MS)
+        }
+    }
 
     fun add(id: Int) = main.post {
         if (!shell.ownDisplay(id)) return@post
         active.add(id)
-        if (unwatch == null) unwatch = shell.mainScreen.watch(::update)
         update()
+        main.removeCallbacks(poll)
+        main.postDelayed(poll, POLL_MS)
     }
 
     fun remove(id: Int) = main.post { if (active.remove(id)) update() }
     fun clear() = main.post { active.clear(); update() }
 
     private fun update() {
-        if (active.isEmpty()) {
-            unwatch?.invoke()
-            unwatch = null
-        }
-        if (active.isEmpty() || shell.mainScreen.on) {
+        mainOn = shell.mainScreen.on
+        if (active.isEmpty() || mainOn) {
             val old = focus
             focus = null
             old?.close()
@@ -87,5 +96,13 @@ internal class ScreenOffFocus(private val shell: ShellService) {
             reader.close()
             throw t
         }
+    }
+
+    companion object {
+        private const val POLL_MS = 300L
+
+        /** From Android 14 on, the task screen has STEAL_TOP_FOCUS_DISABLED (see [ShellService.displayFlags]), so top focus cannot be regained after screen-off; earlier task screens can get it themselves. */
+        @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+        fun needed(sdk: Int): Boolean = sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
     }
 }

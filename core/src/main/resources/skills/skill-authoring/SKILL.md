@@ -47,16 +47,16 @@ aliases: ["order coffee", "buy a cup of coffee"]
 
 ## Importing skills from elsewhere
 
-- User provided a link (GitHub repo or directory, SKILL.md, zip, or `owner/repo`): use `skill_import`, copy the link the user wrote into source. It is saved as-is (along with scripts and reference files), placed in 「设置 › 技能」 (Settings › Skills) and tried directly; based on the result, tell the user it has been added and can be individually disabled or deleted there; do not rewrite it yourself. When the repo has many skills, the result will list them; ask the user which ones they want and call again with skills.
-- Users can also paste a link, choose a file or folder themselves in 「设置 › 技能 › 导入技能」 (Settings › Skills › Import skill); tell them this route also works.
+- User provided a link (GitHub repo or directory, SKILL.md, zip, or `owner/repo`): use `skill_import`, copy the link the user wrote into source. It is saved as-is (along with scripts and reference files), placed in Settings › Skills and tried directly; based on the result, tell the user it has been added and can be individually disabled or deleted there; do not rewrite it yourself. When the repo has many skills, the result will list them; ask the user which ones they want and call again with skills.
+- Users can also paste a link, choose a file or folder themselves in Settings › Skills › Import skill; tell them this route also works.
 - If what the user pasted is a note, workflow, or they explicitly ask you to "rewrite it into a Claire skill": only then rewrite it in the format above and save with `skill_save`. Keep the practice itself, remove things irrelevant here (commands for other software, tools unusable on a phone), and fill in sections with missing content with one or two sentences according to the original intent. Do not bring in things like accounts or passwords from the original text.
 
 ## How success is verified
 
 1. Save with `skill_save`: markdown is the entire document, quote copies the user's exact words for the skill they want you to create or change this time.
-2. Only an ok result counts as saved. Report back according to the result: what the skill is called, whether it is newly created or an existing one was changed, that it can be seen in 「设置 › 技能」 (Settings › Skills), and that it will be tried first the next time this class of things comes up.
+2. Only an ok result counts as saved. Report back according to the result: what the skill is called, whether it is newly created or an existing one was changed, that it can be seen in Settings › Skills, and that it will be tried first the next time this class of things comes up.
 3. If the result fails, fix it according to the reason and save again; if it still doesn't work, honestly say it wasn't saved and why; do not say it has been created.
-4. Renaming and deleting cannot be done here: ask the user to delete the old one in 「设置 › 技能」 (Settings › Skills); to change the name, save a copy under the new name, then ask the user to delete the old one.
+4. Renaming and deleting cannot be done here: ask the user to delete the old one in Settings › Skills; to change the name, save a copy under the new name, then ask the user to delete the old one.
 
 ## When to stop and hand off
 

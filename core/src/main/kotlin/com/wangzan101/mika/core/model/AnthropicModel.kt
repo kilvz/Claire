@@ -125,7 +125,8 @@ class AnthropicModel(
      *[send] I received the message, do you want to send it this time?。
      */
     private suspend fun withoutRejectedParallel(single: Boolean, send: suspend (serial: Boolean) -> RawResponse): RawResponse =
-        optional.send(if (single) listOf(PARALLEL) else emptyList()) { omit -> send(single && DISABLE_PARALLEL !in omit) }
+        optional.send(if (single) listOf(PARALLEL) else emptyList(),
+            { OptionalFields.unexplained(it, mapError(it.status, it.retryAfter, it.body)) }) { omit -> send(single && DISABLE_PARALLEL !in omit) }
 
     /**This block will not be returned: it will not be sent when thinking is turned off; it will not be sent when it is received from other addresses (the signature can only be recognized by the service that sent it); it will not be sent when the request was rejected ([staleThinking]).*/
     private fun replays(p: Part.Thinking): Boolean {

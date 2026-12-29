@@ -216,4 +216,7 @@
     <string name="provider_header_invalid_value">قۇر ئالماشتۇرماي بوش بولمىغان ASCII قىممىتى كىرگۈزۈڭ.</string>
     <string name="provider_custom_headers_saved">تەلەپ بېشى ساقلاندى</string>
     <string name="provider_custom_headers_failed">تەلەپ بېشىنى ساقلىغىلى بولمىدى. قايتا سىناڭ.</string>
+    <string name="language_simplified_chinese">ئاددىي خەنزۇچە</string>
+    <string name="language_traditional_chinese">ئەنئەنىۋى خەنزۇچە</string>
+    <string name="language_japanese">ياپونچە</string>
 </resources>

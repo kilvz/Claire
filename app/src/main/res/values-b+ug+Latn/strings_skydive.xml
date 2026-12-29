@@ -54,7 +54,7 @@
     <string name="skydive_fullscreen">Toluq ëkran</string>
     <string name="skydive_exit_fullscreen">Toluq ëkrandin chëkinish</string>
     <string name="skydive_signin_say">Sözleng yaki yëzing</string>
-    <string name="skydive_signin_say_eg">«小红书 ni ëchip, hepte axiri qeyerge bërip oynighili bolidighanliqini izdeng»</string>
+    <string name="skydive_signin_say_eg">«Maps ni ëchip, yëqin etraptin bir qehwexana izdeng»</string>
     <string name="skydive_signin_pause">Xalighan waqitta toxtiting; ëkranni tegsingizla özingiz meshghulat qilisiz</string>
     <string name="skydive_signin_pause_eg">Toxtitilghanda ishlitish chëki ishlitilmeydu</string>
     <string name="skydive_signin_own">Özingizning ChatGPT hësabati ishlitilidu</string>

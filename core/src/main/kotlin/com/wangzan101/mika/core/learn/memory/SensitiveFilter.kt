@@ -1,6 +1,9 @@
 package com.wangzan101.mika.core.learn.memory
 
 import com.wangzan101.mika.core.run.record.Redactor
+import com.wangzan101.mika.core.screen.words.UiText
+import com.wangzan101.mika.core.screen.words.UiWord
+import com.wangzan101.mika.core.screen.words.UiWords
 import java.text.Normalizer
 import java.time.DateTimeException
 import java.time.LocalDate
@@ -11,11 +14,14 @@ import java.time.LocalDate
  * for getting things done.
  */
 object SensitiveFilter {
-    private const val KEYWORDS =
+    private val KEYWORDS =
         "支付密码|密码|口令|验证码|校验码|动态码|安全码|安全问题|" +
-            "(?<![A-Za-z])(?:password|passcode|passwd|cvv|cvc|verification code|security code|security question|one-time code)(?![A-Za-z])"
-    // these two tokens are too short and occur inside ordinary English words (pinned, hotpot), so they count only when
-    // followed by digits
+            "(?<![A-Za-z])(?:password|passcode|passwd|cvv|cvc|verification code|security code|security question|one-time code)(?![A-Za-z])|" +
+            // Non-English/Chinese words for "password" come from the word list (UiWords.PASSWORD): space-separated languages match whole words ("parole" doesn't count), CJK counts on containment
+            UiWords.beyond(UiWord.PASSWORD).joinToString("|") { word ->
+                if (UiWords.unspaced(word)) Regex.escape(word) else "(?<!\\p{L})${Regex.escape(word)}(?!\\p{L})"
+            }
+    // These two words are too short and common in plain English (pinned, hotpot), so they only count when followed by digits
     private const val DIGIT_KEYWORDS = "(?<![A-Za-z])(?:pin|otp)(?![A-Za-z])"
     private const val GAP = "[\\s:：=,，是为叫]{0,4}(?:(?:is|was|are)\\s+)?"
     private const val OWNER = "\\s*(?:就是|是|为)(?:我的|我|用户的)?\\s*"
@@ -58,11 +64,13 @@ object SensitiveFilter {
         // more on the whitespace-stripped text (e.g. a verification code written with spaces between its digits)
         val t = Normalizer.normalize(text, Normalizer.Form.NFKC)
         val compact = SPACES.replace(t, "")
+        // Keyword rules also check the normalized text: in other languages "password" is often capitalized at sentence start ("Senha:", "Şifre:"), and JVM case-insensitive matching only covers ASCII
+        val folded = UiText.fold(t)
         return when {
             Redactor.text(t) != t -> "api_key"
             ID_NUMBER.findAll(t).any { validId(it.value) } -> "id_number"
             CARD_LIKE.findAll(t).any { luhn(it.value.filter(Char::isDigit)) } -> "card_number"
-            KEYWORD_RULES.any { it.containsMatchIn(t) || it.containsMatchIn(compact) } -> "password"
+            KEYWORD_RULES.any { it.containsMatchIn(t) || it.containsMatchIn(compact) || it.containsMatchIn(folded) } -> "password"
             else -> null
         }
     }

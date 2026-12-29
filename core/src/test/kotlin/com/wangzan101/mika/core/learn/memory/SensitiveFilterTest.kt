@@ -91,6 +91,19 @@ class SensitiveFilterTest {
         assertNull(SensitiveFilter.hit("My password can't be reset online")) // an apostrophe in a contraction isn't a symbol in a password
     }
 
+    /** Ways of saying "password" in other languages (11 languages registered in the word list): forms where the keyword is immediately followed by, or separated only by a colon, equals sign, or space, are all blocked; capitalized first letters are also blocked;
+     * digits appearing after the keyword with one word in between are not blocked; "parole" does not count. */
+    @Test fun passwordWordsInOtherLanguagesHit() {
+        for (text in listOf(
+            "Senha: casa2024", "la contraseña = Tx77kk", "Пароль: qwerty12", "Şifre: Ank12345", "Mật khẩu: Ab12cd34",
+            "パスワード: Ab12cd34", "비밀번호 1234", "كلمة المرور: 123456", "kata sandi: Akujuga123",
+            "palavra-passe: Portugal26", "پارول Uyghur99",
+        )) assertEquals(text, "password", SensitiveFilter.hit(text))
+        for (text in listOf(
+            "o usuário esqueceu a senha", "la contraseña se cambió el 12 de noviembre", "parole hearing 2026",
+        )) assertNull(text, SensitiveFilter.hit(text))
+    }
+
     // The three below are general rules, not one-off cases: if any variant breaks when widening or narrowing the regex, it will be reported
 
     /** A password with symbols must be caught no matter which quotes wrap it, whether the keyword comes before or after, in Chinese or English; the quote type shouldn't decide whether it's caught. */

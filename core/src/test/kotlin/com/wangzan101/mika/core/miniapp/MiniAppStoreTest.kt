@@ -71,7 +71,7 @@ class MiniAppStoreTest {
         val e = create()
         assertTrue(e.id, Regex("^[a-z0-9]+(-[a-z0-9]+)*-[0-9a-f]{4}$").matches(e.id))
         assertEquals(1, e.version)
-        assertEquals("账本", e.name)
+        assertEquals("Ledger", e.name)
         assertEquals(AppOrigin.Own, e.origin)
         assertEquals(now, e.createdMs)
         assertEquals("1", current(e.id))
@@ -102,17 +102,17 @@ class MiniAppStoreTest {
     @Test fun namesStayDistinctOnEveryPath() {
         val a = create()
         val b = store.create(ledger, ui, AppOrigin.Imported, null)
-        val c = store.create(ledger.copy(name = " 账本 "), ui, AppOrigin.Own, null)
-        assertEquals(listOf("账本", "账本 (2)", "账本 (3)"), listOf(a, b, c).map { it.name })
-        assertEquals("账本 (2)", store.manifest(b.id).name)
+        val c = store.create(ledger.copy(name = " Ledger "), ui, AppOrigin.Own, null)
+        assertEquals(listOf("Ledger", "Ledger (2)", "Ledger (3)"), listOf(a, b, c).map { it.name })
+        assertEquals("Ledger (2)", store.manifest(b.id).name)
         // Renaming collides with another: same suffix numbering (own current name doesn't count as a collision); non-colliding names stay as-is
         val d = store.create(ledger.copy(name = "记账"), ui, AppOrigin.Own, null)
         assertEquals("记账 (2)", commit(c.id, ledger.copy(name = "记账")).name.also { assertEquals(it, store.manifest(c.id).name) })
         store.delete(d.id)
-        assertEquals("账本 (2)", commit(b.id, ledger.copy(name = "账本 (2)")).name)
+        assertEquals("Ledger (2)", commit(b.id, ledger.copy(name = "Ledger (2)")).name)
         assertEquals("记账", commit(a.id, ledger.copy(name = "记账")).name)
         // Once the old name is freed up, it can be used again
-        assertEquals("账本", commit(c.id, ledger).name)
+        assertEquals("Ledger", commit(c.id, ledger).name)
     }
 
     /**
@@ -307,9 +307,9 @@ class MiniAppStoreTest {
         val other = create()
 
         assertEquals(RollbackResult.Done, store.rollback(id, 1, useSnapshot = false))
-        assertEquals("账本 (2)", store.entry(id)!!.name)
-        assertEquals("账本 (2)", store.manifest(id).name)
-        assertEquals("账本 (2)", parseManifest(store.read(id, "app.json")!!.decodeToString()).getOrThrow().name)
+        assertEquals("Ledger (2)", store.entry(id)!!.name)
+        assertEquals("Ledger (2)", store.manifest(id).name)
+        assertEquals("Ledger (2)", parseManifest(store.read(id, "app.json")!!.decodeToString()).getOrThrow().name)
         assertEquals(ledger.name, store.entry(other.id)!!.name)
         assertArrayEquals(original, store.read(id, "app.json", 1))
     }

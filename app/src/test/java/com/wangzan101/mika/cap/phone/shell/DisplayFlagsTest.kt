@@ -40,6 +40,14 @@ class DisplayFlagsTest {
         assertTrue(focus and ownFocus != 0)
     }
 
+    /** Versions where the task display doesn't take top focus: once the main display turns off there may be no top-focus window, so these versions all need a temporary focus display; other versions don't. */
+    @Test fun screenOffFocusCoversEveryVersionWhoseTaskDisplayRefusesTopFocus() {
+        for (sdk in 29..37) {
+            val refuses = ShellService.displayFlags(sdk, trusted = true) and stealTopFocusDisabled != 0
+            assertEquals("sdk $sdk", refuses, ScreenOffFocus.needed(sdk))
+        }
+    }
+
     @Test fun untrustedFlagsOnAndroid14DropOnlyTheTrustedOnes() {
         val flags = ShellService.displayFlags(sdk = 34, trusted = false)
         assertEquals(base or touchFeedbackDisabled, flags)

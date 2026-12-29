@@ -87,14 +87,14 @@ class MiniAppSaverTest {
         assertTrue(out.created)
         assertEquals(emptyList<String>(), out.steps)
         assertEquals(1, out.entry.version)
-        assertEquals("账本", out.entry.name)
+        assertEquals("Ledger", out.entry.name)
         assertEquals(AppOrigin.Own, out.entry.origin)
         assertArrayEquals(LEDGER_HTML.toByteArray(), store.read(out.entry.id, "ui/index.html"))
         assertEquals(parseManifest(LEDGER_JSON).getOrThrow(), store.manifest(out.entry.id))
         assertEquals("first", store.versions(out.entry.id).single().note)
         // The dry run happens before creation and receives the full set of new files
         val (m, files) = probed.single()
-        assertEquals("账本", m.name)
+        assertEquals("Ledger", m.name)
         assertEquals(setOf("ui/index.html"), files.keys)
     }
 
@@ -107,20 +107,20 @@ class MiniAppSaverTest {
         store.delete(other.id)
 
         val out = saver.save(editReq(app.id, 1, files = listOf(ui.copy(content = "<p>v3</p>")))) as SaveOutcome.Saved
-        assertEquals("账本 (2)", out.entry.name)
-        assertEquals("账本 (2)", store.manifest(app.id).name)
+        assertEquals("Ledger (2)", out.entry.name)
+        assertEquals("Ledger (2)", store.manifest(app.id).name)
     }
 
     @Test fun uiOnlySaveKeepsNoticeFeedsWithPossibleFillOverride() = runTest {
         val manifest = parseManifest(LEDGER_JSON).getOrThrow()
         val bank = manifest.feeds.single()
         val notification = requireNotNull(bank.on.notification)
-        val categoryGroup = "(?: (?<category>吃饭))"
+        val categoryGroup = "(?: (?<category>Food))"
         for (optional in listOf(false, true)) {
             val suffix = if (optional) "$categoryGroup?" else categoryGroup
             val feed = bank.copy(
                 on = FeedOn(notification = notification.copy(match = notification.match + suffix)),
-                fill = mapOf("category" to JsonPrimitive("餐饮")),
+                fill = mapOf("category" to JsonPrimitive("Dining")),
             )
             // Create the storage entry directly to represent a source already installed by an older version, then go through the real "UI-only" save entry point
             val e = store.create(manifest.copy(feeds = listOf(feed)), mapOf(manifest.ui to LEDGER_HTML.toByteArray()), AppOrigin.Own, null)
@@ -128,15 +128,15 @@ class MiniAppSaverTest {
             assertTrue("optional=$optional: $saved", saved is SaveOutcome.Saved)
 
             val current = store.manifest(e.id)
-            val text = if (optional) "消费35.50元" else "消费35.50元 吃饭"
+            val text = if (optional) "You spent 35.50" else "You spent 35.50 Food"
             val hit = Feeds.matchNotice(listOf(current.feeds.single() to FeedState(enabled = true)), "bank", text, current).single()
             assertTrue(hit.complete)
             val result = store.engine(e.id, ZoneOffset.UTC).run(hit.feed.then, hit.params, "feed:${hit.feed.id}")
             if (optional) {
-                assertEquals(ActionResult.Rejected("bad_params", "category: expected one of 吃饭, 交通, 购物, 其他"), result)
+                assertEquals(ActionResult.Rejected("bad_params", "category: expected one of Food, Transport, Shopping, Other"), result)
             } else {
                 assertTrue(result.toString(), result is ActionResult.Wrote)
-                assertEquals("吃饭", store.db(e.id).query("SELECT category FROM entries").rows.single().single())
+                assertEquals("Food", store.db(e.id).query("SELECT category FROM entries").rows.single().single())
             }
         }
     }

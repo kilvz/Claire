@@ -214,4 +214,7 @@
     <string name="provider_header_invalid_value">請輸入非空白的 ASCII 值，不能換行。</string>
     <string name="provider_custom_headers_saved">已儲存請求標頭</string>
     <string name="provider_custom_headers_failed">無法儲存請求標頭，請重試。</string>
+    <string name="language_simplified_chinese">簡體中文</string>
+    <string name="language_traditional_chinese">繁體中文</string>
+    <string name="language_japanese">日語</string>
 </resources>

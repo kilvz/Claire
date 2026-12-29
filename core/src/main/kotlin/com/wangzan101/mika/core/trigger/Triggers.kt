@@ -320,7 +320,8 @@ fun upcoming(def: TriggerDefinition, afterMs: Long, count: Int): List<Long> {
     when {
         def.calendarTime != null -> {
             var at = if (!constrained && def.nextAtMs < afterMs)
-                nextCalendarAt(def.calendarClocks(), def.calendarZone!!, def.calendarDays, afterMs)
+                // nextCalendarAt is strictly after the start point, so the first preview item must include the start point itself.
+                nextCalendarAt(def.calendarClocks(), def.calendarZone!!, def.calendarDays, afterMs - 1)
             else def.nextAtMs
             repeat(count) {
                 val earliest = if (out.isEmpty()) maxOf(at, afterMs) else at

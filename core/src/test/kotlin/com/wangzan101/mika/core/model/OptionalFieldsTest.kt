@@ -8,19 +8,22 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Optional fields rejected by name by the service are dropped and resent, then omitted afterwards: a rule shared by the four chat adapters. */
 class OptionalFieldsTest {
     private val ok = RawResponse(200, null, "{}")
+    private val vague = RawResponse(422, null, """{"error":{"message":"字段不受支持或格式错误，请检查请求参数。","param":""}}""")
+    private fun unexplained(r: RawResponse) = "context" !in r.body
     private fun fields(vararg names: String) = names.map { OptionalFields.Field(it) }
 
     /** Replies in order per [replies], recording the fields omitted each time. */
     private suspend fun run(optional: OptionalFields, sent: List<OptionalFields.Field>, vararg replies: RawResponse): Pair<RawResponse, List<Set<String>>> {
         val omitted = mutableListOf<Set<String>>()
         val queue = ArrayDeque(replies.toList())
-        return optional.send(sent) { omit -> omitted += omit; queue.removeFirst() } to omitted
+        return optional.send(sent, ::unexplained) { omit -> omitted += omit; queue.removeFirst() } to omitted
     }
 
     @Test fun namedFieldsAreDroppedOneByOneAndStayDropped() = runTest {
@@ -43,11 +46,42 @@ class OptionalFieldsTest {
     }
 
     @Test fun otherFailuresAreReturnedAsTheyAre() = runTest {
-        // fields not sent being mentioned, other status codes, names that point at no field: none are retried
-        for (reply in listOf(RawResponse(400, null, "beta is wrong"), RawResponse(500, null, "alpha"), RawResponse(400, null, "bad request"))) {
+        // Other status codes, rejections naming a different parameter, or causes the adapter recognizes (context too long, etc.): never retry
+        val tooLong = RawResponse(400, null, "maximum context length exceeded")
+        for (reply in listOf(RawResponse(500, null, "alpha"), RawResponse(400, null, """{"error":{"param":"tools[0]","message":"no"}}"""), tooLong)) {
             val (got, omitted) = run(OptionalFields(), fields("alpha"), reply)
-            assertEquals(reply, got)
+            assertSame(reply, got)
             assertEquals(listOf(emptySet<String>()), omitted)
+        }
+    }
+
+    /** No parameter named: drop them all and retry, and if it succeeds use that reply; afterwards try adding one back per request, keeping only the truly rejected one omitted. */
+    @Test fun unnamedRejectionFindsTheFieldAndKeepsTheOthers() = runTest {
+        val optional = OptionalFields()
+        val sent = fields("alpha", "beta", "gamma")
+        val log = mutableListOf<Set<String>>()
+        suspend fun ask() = optional.send(sent, ::unexplained) { omit -> log += omit; if ("beta" in omit) ok else vague }.status
+        repeat(4) { assertEquals(200, ask()) }
+        assertEquals(listOf(
+            emptySet(), setOf("alpha", "beta", "gamma"),
+            setOf("beta", "gamma"),
+            setOf("gamma"), setOf("beta", "gamma"),
+            setOf("beta"),
+        ), log)
+        ask()
+        assertEquals(setOf("beta"), log.last())
+    }
+
+    /** If it still fails after removing them (whatever this error is): return the original error, retry only once, and don't mark the fields as rejected. */
+    @Test fun unnamedRejectionThatStillFailsKeepsTheFirstErrorAndTheFields() = runTest {
+        for (second in listOf(RawResponse(400, null, "another"), RawResponse(500, null, "down"))) {
+            val optional = OptionalFields()
+            val (got, omitted) = run(optional, fields("alpha", "beta"), vague, second)
+            assertSame(vague, got)
+            assertEquals(listOf(emptySet(), setOf("alpha", "beta")), omitted)
+            assertEquals(listOf(emptySet<String>()), run(optional, fields("alpha", "beta"), ok).second)
+            // They already succeeded with these fields, so later errors that don't name them aren't blamed on them
+            assertEquals(1, run(optional, fields("alpha", "beta"), vague).second.size)
         }
     }
 

@@ -66,10 +66,12 @@ class TelegramChannel(
         sendImage = { account, image -> sendImage(account, peer, image) },
         sendText = { account, text ->
             val chat = chatOf(peer, account)
+            // In a topic group, fall back to the topic the message was sent in (the same meaning as Discord/Slack keeping it in the original string); null when not a topic group, so don't send
+            val topic = store.lastTopic(peer)
             if (delivery is Delivery.Progress) {
-                runCatching { api.sendChatAction(account.botToken, chat, "typing") }
+                runCatching { api.sendChatAction(account.botToken, chat, "typing", topic) }
             }
-            api.sendMessage(account.botToken, chat, text)
+            api.sendMessage(account.botToken, chat, text, topic)
         },
         afterText = { account, sentId ->
             placeholders.sent(delivery, sentId)
@@ -88,7 +90,7 @@ class TelegramChannel(
             return SendOutcome.Failed
         }
         if (!store.accepts(peer, account)) return SendOutcome.Failed
-        api.sendPhoto(account.botToken, chatOf(peer, account), bytes, photoFileName(delivery))
+        api.sendPhoto(account.botToken, chatOf(peer, account), bytes, photoFileName(delivery), messageThreadId = store.lastTopic(peer))
         return SendOutcome.Delivered
     }
 
@@ -219,6 +221,8 @@ class TelegramChannel(
             else -> return true
         }
 
+        // In a topic group, replies must land back in the topic the message was sent in: results and questions arrive only after the turn ends, when only what the ledger recorded is left
+        store.rememberTopic(peer, parts.firstNotNullOfOrNull { it.topicId })
         val rawText = composePromptText(body, quotedText)
         val askId = inbox.inputAskId(peer.threadId)
         val directImages = parts.mapNotNull { directImageOf(it) }

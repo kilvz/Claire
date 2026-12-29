@@ -56,6 +56,8 @@ internal fun MikaApp.startupChores(): List<StartupChore> {
         StartupChore(io) { File(cacheDir, com.wangzan101.mika.media.AndroidVideoGenerationPort.CACHE_DIR).deleteRecursively() },
         // Temp recording files left when the process was killed during a call last time (two raw audio tracks unencrypted)
         StartupChore(io) { com.wangzan101.mika.calls.CallRecordings.cleanupTemp(File(filesDir, "call-recordings")) },
+        // Staging directory left when the process was killed mid backup export or import (contains decrypted plaintext: provider keys, preferences)
+        StartupChore(io) { com.wangzan101.mika.backup.BackupEngine.cleanStaleSpool(cacheDir) },
         // Installer packages downloaded on the About page after the update was already installed
         StartupChore(io) { apkUpdater.dropInstalled() },
     )

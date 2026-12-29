@@ -1637,10 +1637,12 @@ class ProviderStoreTest {
             assertTrue(body, body.contains("\"tools\"") && body.contains("get_time"))
             assertFalse("Chat Completions does not send a reply limit", body.contains("max_tokens"))
 
+            // Doesn't say which field: retry without optional fields, and if it still fails report the original error
             server.enqueue(okhttp3.mockwebserver.MockResponse().setResponseCode(400).setBody("""{"error":{"type":"MissingSessionID"}}"""))
+            server.enqueue(okhttp3.mockwebserver.MockResponse().setResponseCode(400).setBody("""{"error":{"type":"Other"}}"""))
             val e = s.probe(ProviderConfig.Kind.OpenAiCompat, url, "sk", null, "m", null, none) as ProbeResult.Failed
             assertTrue(e.error.message.orEmpty(), e.error.message.orEmpty().contains("MissingSessionID"))
-            assertNull(server.takeRequest().getHeader("x-test-session"))
+            repeat(2) { assertNull(server.takeRequest().getHeader("x-test-session")) }
 
             // Responses gets no reply cap; a function call in the reply counts as a pass
             server.enqueue(okhttp3.mockwebserver.MockResponse().setHeader("Content-Type", "text/event-stream").setBody(

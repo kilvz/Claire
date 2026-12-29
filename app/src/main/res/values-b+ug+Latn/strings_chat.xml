@@ -9,8 +9,8 @@
     <string name="chat_greeting_night">Kech bolup ketti|Tün xëli bolup qaldi|Tëxi uxlimidingizmu?</string>
     <string name="chat_empty_prompt">Clairegha nëme qildurmaqchisiz?</string>
     <string name="chat_example_github_star">https://github.com/kilvz/Claire tor bëtini ëchip, bu türge star bësing</string>
-    <string name="chat_example_follow">小红书 ni ëchip, «王赞不赞» namliq bloggërni izdep, egishishni chëking, andin guruppa söhbitige qoshulung</string>
-    <string name="chat_example_group_summary">Ündidar guruppa söhbitini xulasilep bëring, «Claire内测体验群» da bügün nëmiler dëyildi</string>
+    <string name="chat_example_follow">X ni ëchip, Kilv (@KilZT) ni izdep, hësabatqa egishing</string>
+    <string name="chat_example_group_summary">WhatsApp ni ëchip, bügünki oqulmighan uchurlarni xulasilep bëring, jawab bërishim kërek bolghanlirini alahide körsiting</string>
     <string name="chat_example_alarms">Ete etigen 9:40, 9:50, 10:00 ge qongghuraqliq sa\'et toghrilap bëring</string>
     <string name="chat_example_replace_title">Nöwettiki deslepki nusxini almashturamsiz?</string>
     <string name="chat_example_replace_body">Köp ishlitilidighan wezipe siz kirgüzüp bolghan mezmunning ornini alidu.</string>
@@ -276,7 +276,7 @@
         <item quantity="other">%1$d söhbet arxiplanmidi</item>
     </plurals>
     <string name="chat_example_github_star_title">GitHub türige star bësish</string>
-    <string name="chat_example_follow_title">小红书 bloggërigha egishish</string>
+    <string name="chat_example_follow_title">Bir ijadkarga egishish</string>
     <string name="chat_example_group_summary_title">Ündidar guruppa söhbitini xulasilesh</string>
     <string name="chat_example_alarms_title">Bir qanche qongghuraqliq sa\'et toghrilash</string>
     <string name="chat_example_pdf_title">PDF qisqiche mezmunini retlesh</string>

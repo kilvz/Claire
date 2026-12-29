@@ -53,8 +53,15 @@ import kotlin.concurrent.thread
 private const val EXIT_TIMEOUT = 124
 private const val EXIT_LAUNCHER_ERROR = 125
 private const val EXIT_SIGKILL = 128 + 9
-/** Exit code left to the launcher when PRoot fails to start the command (loader/exec failure): it cannot be told apart from the command's own 255, so it can only be judged together with "no output". */
+/** Exit code commonly seen when PRoot fails to start the command (loader/exec failure); the command itself may also exit 255, see [AndroidSandbox.mayNotHaveStarted]. */
 private const val EXIT_START_FAILED = 255
+/** PRoot's own messages (error / warning / info) all start like this. */
+private const val PROOT_MESSAGE = "proot "
+/** Command used for the probe run: if the output contains this line, the sandbox can start processes. */
+private const val PROBE_MARK = "mika-sandbox-ok"
+private const val PROBE_TIMEOUT_SEC = 10
+/** On start failure, include this many trailing characters of the launcher's own output. */
+private const val LAUNCHER_OUTPUT_CHARS = 600
 /** The launcher has its own timeout; if it still has not ended after waiting this much longer on the Kotlin side, kill it. */
 private const val FALLBACK_GRACE_MS = 10_000L
 private const val DESTROY_GRACE_MS = 3_000L
@@ -198,6 +205,7 @@ class AndroidSandbox internal constructor(
         prepare()
         val timeoutSec = ((timeoutMs + 999) / 1000).coerceIn(1, 3600).toInt()
         // From directory creation until the command ends we hold the permit: commands write into the workspace too, and a reset must wait for it to finish before deleting
+        var launches = true
         val o = tree.shared {
             val ws = withContext(Dispatchers.IO) {
                 dir(workspace).also {
@@ -211,11 +219,13 @@ class AndroidSandbox internal constructor(
             val cmd = ProcRunner.argv(dirs, ws, rel, timeoutSec, network, standIns(), argv, maxFileMb = maxFileMb())
             // When the command ends (including timeout, kill, cancellation), the bridge is closed: the old name and token can no longer be used.
             val session = if (bridges) bridgeFor(workspace, network, onProgress, phone).open() else null
-            try {
+            val outcome = try {
                 launch(cmd, ProcRunner.env(dirs, session?.name, session?.token, workspace, if (network) proxy() else "", extra = envOf(workspace)), timeoutSec * 1000L + FALLBACK_GRACE_MS)
             } finally {
                 session?.close()
             }
+            if (mayNotHaveStarted(outcome.exitCode, String(outcome.output, Charsets.UTF_8))) launches = canLaunch(workspace, ws, network)
+            outcome
         }
         sizes.remove(dir(workspace).name)
         val text = String(o.output, Charsets.UTF_8)
@@ -226,9 +236,11 @@ class AndroidSandbox internal constructor(
                     "The sandbox cannot cut off the network on this device, so commands are refused while network access is off. ($reason)")
             }
         }
-        if (launcherFailedToStart(o.exitCode, text)) {
+        if (!launches) {
+            MikaLog.w(TAG, "launcher cannot start commands: exit ${o.exitCode}, ${o.durationMs} ms")
             throw SandboxError("sandbox_launcher_failed",
-                "The Linux environment cannot start commands on this device (the launcher exited with code 255 and no output, so the command never ran). File tools still work. Do the task without run_command, and tell the user this device cannot run sandbox commands.")
+                "The Linux environment cannot start commands on this device, so the command never ran. File tools still work. Do the task without run_command, and tell the user this device cannot run sandbox commands. " +
+                    "Launcher exit code ${o.exitCode}, output: ${text.trim().takeLast(LAUNCHER_OUTPUT_CHARS).ifEmpty { "none" }}")
         }
         val timedOut = o.timedOut || launcherTimedOut(o.exitCode, o.durationMs, timeoutSec)
         return CommandResult(
@@ -482,6 +494,7 @@ class AndroidSandbox internal constructor(
 
     override suspend fun prepare() {
         try { sync() } catch (e: CancellationException) { throw e } catch (e: Exception) { MikaLog.w(TAG, "skill sync failed", e) }
+        tree.shared { ProotAcceleration.settle(dirs) }
     }
 
     private val bundledClient: ByteArray? by lazy(clientScript)
@@ -529,12 +542,18 @@ class AndroidSandbox internal constructor(
         exitCode == EXIT_TIMEOUT && durationMs >= timeoutSec * 1000L - TIMEOUT_SLACK_MS
 
     /**
-     * The launcher passes through PRoot's 255 verbatim with not a single line of output: PRoot exited without managing to run the command (loader/exec failure),
-     * not the command itself exiting 255 (that would produce output, or at least simple commands like `echo` would run). When a command really exits 255 with no output,
-     * it is also treated as a start failure, but that is closer to the truth than reporting a start failure as "command exit code 255", and easier to recover from.
+     * A failed result doesn't show whether the command actually started: exit 255 with no output, or output that begins with PRoot's own message. The command itself can produce the same result
+     * (a real exit 255, a program that doesn't exist), so this only raises suspicion; [canLaunch] settles it by trying the simplest possible command.
      */
-    internal fun launcherFailedToStart(exitCode: Int, output: String): Boolean =
-        exitCode == EXIT_START_FAILED && output.isBlank()
+    private fun mayNotHaveStarted(exitCode: Int, output: String): Boolean =
+        exitCode != 0 && (output.trimStart().startsWith(PROOT_MESSAGE) || (exitCode == EXIT_START_FAILED && output.isBlank()))
+
+    /** Whether the sandbox can start a process right now: run an echo with the same launch arguments. Called under [tree]'s permission. */
+    private suspend fun canLaunch(workspace: String, ws: File, network: Boolean): Boolean {
+        val cmd = ProcRunner.argv(dirs, ws, "", PROBE_TIMEOUT_SEC, network, standIns(), listOf("/bin/sh", "-c", "echo $PROBE_MARK"), maxFileMb = maxFileMb())
+        val o = launch(cmd, ProcRunner.env(dirs, null, null, workspace), PROBE_TIMEOUT_SEC * 1000L + FALLBACK_GRACE_MS)
+        return PROBE_MARK in String(o.output, Charsets.UTF_8)
+    }
 
     private fun standIns(): List<String> = dirs.procStandIns.list()?.sorted().orEmpty()
 

@@ -146,7 +146,7 @@ class AuthoringExamplesTest {
                 row[rows.columns.indexOf(m.groupValues[1])].let { if (it is JsonNull) "" else it.jsonPrimitive.content }
             }
         }
-        assertEquals(listOf("水壶 · 还没看过价格", "耳机 · 现价 249.50 元 · 想等到 199.00 元", "台灯 · 还没看过价格 · 想等到 59.90 元"), texts)
+        assertEquals(listOf("水壶 · No price checked yet", "耳机 · Now 249.50 USD · target 199.00 USD", "台灯 · No price checked yet · target 59.90 USD"), texts)
     }
 
     private fun unescape(attr: String) =

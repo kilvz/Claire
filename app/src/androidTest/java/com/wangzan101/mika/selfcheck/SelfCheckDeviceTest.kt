@@ -92,7 +92,7 @@ class SelfCheckDeviceTest {
     /** Regular tasks and self-check share the same display-creation path. When the screen turns on before the task ends, focus must also return to the main display. */
     @Test fun taskDisplayRemainsReadableWithoutHoldingFocusAfterWake() = runBlocking<Unit> {
         assumeTrue(InstrumentationRegistry.getArguments().getString("selfcheck.screenOff") == "true")
-        assumeTrue(Build.VERSION.SDK_INT >= 36)
+        assumeTrue(Build.VERSION.SDK_INT >= 34)
         assumeTrue(!context.getSystemService(KeyguardManager::class.java).isDeviceSecure)
         val shell = DeviceSupport.shell()
         DeviceSupport.service()

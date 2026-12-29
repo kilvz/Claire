@@ -1156,6 +1156,20 @@ class BackupEngineTest {
         assertEquals(emptyList<BackupManifest>(), reported)
     }
 
+    /** A previous export or import was killed halfway through: the spool directory (containing decrypted plaintext) is left on disk — clean it once at startup rather than waiting until the backup page is opened again; other directories are left untouched. */
+    @Test fun staleSpoolLeftByAKilledProcessIsRemovedAtStartup() {
+        val cache = tmp.newFolder("cache")
+        val stale = File(cache, "mika-backup-123").apply { mkdir() }
+        File(stale, BackupEngine.PROVIDER_KEYS_PATH).apply { parentFile.mkdirs() }.writeText("{}")
+        val kept = File(cache, "other-cache").apply { mkdir() }.resolve("keep.bin").apply { writeText("x") }
+        BackupEngine.cleanStaleSpool(cache)
+        assertFalse(stale.exists())
+        assertTrue(kept.exists())
+        // No error when there is nothing left over, or the directory does not exist yet
+        BackupEngine.cleanStaleSpool(cache)
+        BackupEngine.cleanStaleSpool(File(cache, "missing"))
+    }
+
     /** Import checks cumulative size while unpacking: an entry that exceeds the limit once unpacked (the archive itself is tiny) stops at the limit, data on disk is untouched, and nothing is left in the spool directory. */
     @Test fun importStopsUnpackingAtTheLimitAndLeavesNoSpool() {
         val srcFiles = tmp.newFolder("bomb-src-files")

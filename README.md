@@ -31,7 +31,7 @@ Claire works on a hidden background screen, so you can keep using your phone whi
 - **English by default.** Claire starts in English, and the agent's own instructions are written in English. The app UI comes in English plus 14 translations (Arabic, Persian, Simplified and Traditional Chinese, Japanese, Korean, Spanish, Portuguese, Russian, Indonesian, Turkish, Vietnamese, Uyghur in Arabic and Latin script) and follows your system language; switch it in Settings › Language.
 - **OrcaRouter built in.** One API key reaches over 200 models through an OpenAI-compatible endpoint, including a free model (orcarouter/free) and one that picks the model for you (orcarouter/auto). Get a key at [orcarouter.ai/console/token](https://www.orcarouter.ai/console/token) and add it under Settings › Model.
 - **Every popular provider.** Alongside OrcaRouter, Claire has presets for Vercel AI Gateway, Token Harbor, OpenCode Go and OpenCode Zen, Groq, Cerebras, Together AI, Fireworks AI, DeepInfra, Nebius Token Factory, SambaNova, Cohere, Hyperbolic, Chutes, Requesty, NVIDIA NIM, OpenRouter, Z.ai, Moonshot AI, MiniMax International, Baseten and the major model vendors (OpenAI, Anthropic, Gemini, xAI, Mistral, DeepSeek, Qwen, Kimi, Zhipu, SiliconFlow, Volcengine Ark, StepFun, Tencent Hunyuan, Baidu Qianfan, Cloudflare Workers AI, Ollama, LM Studio and any OpenAI-compatible, Anthropic, Gemini or OpenAI Responses endpoint).
-- **Its own versioning.** Claire 3.0.0 tracks upstream Mika through commit `e128399ef` (26 December 2026). See [VERSION.md](VERSION.md) for how versions are numbered.
+- **Its own versioning.** Claire 4.0.0 tracks upstream Mika through commit `98de0e8ca` (28 December 2026). See [VERSION.md](VERSION.md) for how versions are numbered.
 - **Same engine, current features.** Everything upstream Mika does — operating apps on a background screen, browsing the web, the Linux sandbox, schedules, skills and memory — is here, including the latest voice, calling, live control, video and settings work.
 
 ## Get things done with one sentence
@@ -64,16 +64,16 @@ Claire works on a hidden background screen, so you can keep using your phone whi
 
 <sub>Several demos use apps popular in China: WeChat is the main messaging app there, and Xiaohongshu (RED) is a lifestyle and social platform. Claire isn't tied to them; it works with any app or website on your phone.</sub>
 
-## New in 3.0.0
+## New in 4.0.0
 
-- **Live control with ChatGPT Skydive.** Open it from the ⋯ menu in a chat, sign in with your own ChatGPT account, and watch a live virtual screen of this phone that Skydive operates in real time (taps, typing, key combinations). A running task can hand a piece of the screen to it, and you can take over at any moment.
-- **Google Gemini Live calls.** In-app voice calls now work with Google Gemini Live (BidiGenerateContent) alongside OpenAI Realtime and self-hosted realtime servers, with stable per-call tool-call IDs, interruption handling and the "are you still there?" cue.
-- **Read aloud, your way.** Play or stop any single message on demand, stop reading from the notification shade, and turn automatic read-aloud on or off per conversation.
-- **Faster tool loops.** Read-only tools marked parallel-safe run concurrently within one round, and the compatibility self-check runs independent checks in parallel.
-- **Typing that checks itself.** On Android 13+ Claire types through the native accessibility InputMethod channel and reads the field back; full-width and half-width text is compared as one, a wrong result clears the field and retypes, and a field the keyboard would cover is no longer tapped through.
-- **Providers and models.** Bring your own encrypted custom HTTP headers per provider (with an `{{apiKey}}` placeholder), pick image and video models straight from the provider's existing model list, and use new presets for Vercel AI Gateway, Token Harbor, OpenCode Go, OpenCode Zen, Groq, Cerebras, Together AI, Fireworks AI, DeepInfra, Nebius Token Factory, SambaNova, Cohere, Hyperbolic, Chutes, Requesty, NVIDIA NIM, Z.ai, Moonshot AI, MiniMax International and Baseten.
-- **Calls, chat and memory.** Quote several passages and add notes to them; AI calls follow the app language end to end; replies promised without a tool call get one silent corrective turn; the autonomy switch is back on by default; Claire's accessibility service stays off once you turn it off yourself.
-- **Everything from 2.13 stays.** Mini apps, the capsule shortcut arc, Telegram/Discord/Slack DM channels, editable messages, PDF export, call recording and OpenAI realtime calls are all here.
+- **Sandbox reliability.** PRoot's seccomp acceleration now turns itself off on phones where it cannot start a command, so the sandbox still works; sandbox launch failures are recognized and reported with the launcher's own reason.
+- **Screen reading after screen off.** On Android 14 and later the assistant keeps reading the screen when the display is off.
+- **Schedules and reminders.** Scheduled tasks created in a chat now post a result line in the owning chat instead of only in a hidden child conversation; calendar previews include schedules that start exactly at the preview start; `phone_collect` says when hitting the pages limit may have left more results.
+- **Telegram topics.** Replies in topic groups go to the topic of the message that triggered them.
+- **Model gateways.** When a gateway rejects an optional request field without naming it, Claire retries without optional fields and remembers which field was rejected.
+- **Privacy filters and translations.** Password and verification-code detection now uses the word lists for all supported languages; Arabic wording, direction, plurals and gender agreement were cleaned up; Portuguese phone-control page names are consistent.
+- **Backup cleanup.** Temporary folders left by an interrupted backup export or import are cleaned up at startup.
+- **Everything from 3.0.0 stays.** ChatGPT Skydive live control, Google Gemini Live calls, per-message read-aloud, parallel-safe tools, self-checking typing, provider presets for popular services and all UI languages are all here.
 
 ## What it can do
 

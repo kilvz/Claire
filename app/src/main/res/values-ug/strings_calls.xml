@@ -154,7 +154,7 @@
     <string name="calls_prepare_done">تېلېفون ھەمراھى سەپلەندى</string>
     <string name="calls_turned_off_dialer_works">AI تېلېفونى تاقالدى، سىستېما نومۇر باسقۇچى ئادەتتىكىدەك ئىشلەيدۇ</string>
     <string name="calls_audio_conflict_hint">سۆزلىشىۋاتقاندا پەقەت بىر تەرەپلا ئاڭلىيالىسا، تېلېفوندىكى باشقا ئىقتىدار سۆزلىشىش ئۈنىنى ئىگىلىۋالغان بولۇشى مۇمكىن، مەسىلەن سۆزلىشىشنى ئاپتوماتىك ئۈنگە ئېلىش، AI سۆزلىشىش ياردەمچىسى. تاقاپ ئاندىن قايتا سىناڭ.</string>
-    <string name="calls_audio_conflict_hint_xiaomi">Xiaomi، Redmi، POCO تېلېفونلىرى: سىستېما «تېلېفون» تەڭشىكىدىن «سۆزلىشىشنى ئۈنگە ئېلىش» تىكى ئاپتوماتىك ئۈنگە ئېلىشنى، شۇنداقلا «小爱通话» (AI سۆزلىشىش ياردەمچىسى) نى تاقاڭ.</string>
+    <string name="calls_audio_conflict_hint_xiaomi">Xiaomi، Redmi، POCO تېلېفونلىرى: سىستېما «تېلېفون» تەڭشىكىدىن «سۆزلىشىشنى ئۈنگە ئېلىش» تىكى ئاپتوماتىك ئۈنگە ئېلىشنى، شۇنداقلا «Xiao Ai calls» (AI سۆزلىشىش ياردەمچىسى) نى تاقاڭ.</string>
     <string name="calls_voice_openai_key">OpenAI API Key</string>
     <string name="calls_audio_check_title">ئىككى تەرەپنىڭ ئاۋازى نورمالمۇ؟</string>
     <string name="calls_audio_check_text">بايىقى AI تېلېفونىدا Claire بىلەن قارشى تەرەپ بىر-بىرىنى ئاڭلىيالىدىمۇ؟ جەزملىيەلمىسىڭىز بۇ تېلېفوننىڭ خاتىرىسىگە قاراپ باقسىڭىز بولىدۇ.</string>

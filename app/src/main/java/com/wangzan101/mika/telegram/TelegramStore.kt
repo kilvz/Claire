@@ -29,6 +29,8 @@ private data class TelegramState(
     val recentSources: List<IndexedTelegramMessage> = emptyList(),
     val acknowledgedMessages: List<String> = emptyList(),
     val bufferedAlbumUpdates: List<TelegramUpdate> = emptyList(),
+    /** Topic of each speaker's latest message in the group (topic group); replies must land back in that topic. Key is "speaker:conversation". */
+    val topics: Map<String, Long> = emptyMap(),
 ) {
     fun ledger() = ChannelLedger(pending, acknowledgedMessages)
     fun with(ledger: ChannelLedger) = copy(pending = ledger.pending, acknowledgedMessages = ledger.acknowledged)
@@ -153,6 +155,19 @@ class TelegramStore(
         return state.recentSources.lastOrNull { it.threadId == peer.threadId && it.messageId == messageId }?.images
     }
 
+    /** The topic (forum topic) of this party's most recent message; null if not a forum or nothing received yet. */
+    @Synchronized fun lastTopic(peer: ChannelPeer): Long? = state.topics[peerKey(peer)]
+
+    /** Record the topic of the message this party just sent; clear it when not a forum (the group later disabled topics, so replies no longer go to the old topic). */
+    @Synchronized fun rememberTopic(peer: ChannelPeer, topic: Long?) {
+        val key = peerKey(peer)
+        val topics = if (topic == null) state.topics - key else state.topics + (key to topic)
+        if (topics == state.topics) return
+        val next = state.copy(topics = topics)
+        saveState(next)
+        state = next
+    }
+
     @Synchronized fun pending(): List<PendingTelegramMessage> = state.pending
 
     @Synchronized fun acknowledge(
@@ -168,6 +183,8 @@ class TelegramStore(
         saveState(next)
         state = next
     }
+
+    private fun peerKey(peer: ChannelPeer) = "${peer.peerId}:${peer.threadId}"
 
     private fun readState(): TelegramState = runCatching {
         files.stateText()?.let { json.decodeFromString(TelegramState.serializer(), it) }

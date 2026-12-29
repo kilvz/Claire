@@ -9,21 +9,21 @@ terms: ["设置", "配置", "快一点", "慢一点", "静音", "外观", "深�
 
 First call `settings_list`. It lists every item that can be changed at this moment: the key, the human-readable name, the current value, and (when there are only a few choices) all the available values.
 
-**Only use the keys and values given in the list**; do not guess a word yourself. When what the user says doesn't match what you see (for example, the user says 「换成黑的」 (make it black) while the list calls it 「appearance」), pick out that item by name and read its `label` aloud to the user to confirm it's the one.
+**Only use the keys and values given in the list**; do not guess a word yourself. When what the user says doesn't match what you see (for example, the user says make it black while the list calls it 「appearance」), pick out that item by name and read its `label` aloud to the user to confirm it's the one.
 
 ## Steps
 
 When the user has clearly said what to change, change it directly with `settings_set`, and tell the user the current value afterwards. When the user's words are vague ("make it a bit faster"), first say clearly which item you intend to change and to what, then change it:
 
-> I've changed the operation pace to 「快」 (Fast); it takes effect starting with the next task.
+> I've changed the operation pace to Fast; it takes effect starting with the next task.
 
 Most changes take effect starting with the next task; appearance (dark/light) changes on the spot. Say a word about this after changing, so that the user does not think it has not taken effect.
 
 ## Common pitfalls
 
-- **Model, API Key, login**: not in the list. When the user asks for these, tell them to go to 「设置 › 模型」 (Settings › Model); you cannot do this step.
+- **Model, API Key, login**: not in the list. When the user asks for these, tell them to go to Settings › Model; you cannot do this step.
 - **Deleting data** (clearing the workspace, resetting the runtime environment, deleting conversations): also not in the list; likewise ask the user to do it themselves.
-- **Container networking and proxy**: not in the list. These two let data leave the phone, so the user must enable 「允许脚本联网」 (Allow scripts to access the network) themselves in 「设置 › 高级 › 运行环境」 (Settings › Advanced › Runtime Environment) and fill it in under 「设置 › 高级 › 网络代理」 (Settings › Advanced › Network proxy); do not change it for them.
+- **Container networking and proxy**: not in the list. These two let data leave the phone, so the user must enable Allow scripts to access the network themselves in Settings › Advanced › Runtime Environment and fill it in under Settings › Advanced › Network proxy; do not change it for them.
 
 ## How success is verified
 

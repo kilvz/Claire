@@ -130,6 +130,10 @@ internal object PhoneCollect : PhoneTool {
             put("scrolls", scrolled)
             put("items", output.size)
             put("stoppedBecause", stopped)
+            // Stopped only at the pages limit with new content still on the last screen: the list likely isn't at the end. Only tell the model this and how to keep reading, without changing the reading method
+            if (stopped == "page_limit" && noNewPages == 0) put("pageLimitNote",
+                "Stopped after $pages screens because of the pages limit; the list may continue. " +
+                    "Call phone_collect again (it continues from the current screen) or with a larger pages value to read the rest.")
             put("truncated", collected.size > maxItems || joined.length > 49_000)
             put("text", Untrusted.wrapWithin(joined, 50_000))
             finalScreen?.get("snapshotId")?.let { put("snapshotId", it) }

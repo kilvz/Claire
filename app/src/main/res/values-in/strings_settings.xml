@@ -214,4 +214,7 @@
     <string name="provider_header_invalid_value">Masukkan nilai ASCII yang tidak kosong tanpa baris baru.</string>
     <string name="provider_custom_headers_saved">Header disimpan</string>
     <string name="provider_custom_headers_failed">Gagal menyimpan header. Coba lagi.</string>
+    <string name="language_simplified_chinese">Mandarin Sederhana</string>
+    <string name="language_traditional_chinese">Mandarin Tradisional</string>
+    <string name="language_japanese">Jepang</string>
 </resources>

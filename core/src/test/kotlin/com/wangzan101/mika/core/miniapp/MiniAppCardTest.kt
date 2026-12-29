@@ -28,15 +28,15 @@ class MiniAppCardTest {
 
     @Test fun cardListsActionsAndCounts() {
         val card = ledgerCard()
-        assertTrue(card, card.lines().first().startsWith("ledger-3f9a · 账本 · version 3"))
+        assertTrue(card, card.lines().first().startsWith("ledger-3f9a · Ledger · version 3"))
         assertTrue(card, "2027-01-15 08:00" in card)
         assertTrue(card, "forMika: ${ledger.forMika}" in card)
-        assertTrue(card, "entries 3 rows: amount money required, category enum(吃饭|交通|购物|其他) default 其他, note text, at time default now" in card)
-        assertTrue(card, "add(amount*, category, note, at) insert entries · 记一笔" in card)
-        assertTrue(card, "remove(_id*) delete entries · 删除" in card)
+        assertTrue(card, "entries 3 rows: amount money required, category enum(Food|Transport|Shopping|Other) default Other, note text, at time default now" in card)
+        assertTrue(card, "add(amount*, category, note, at) insert entries · Add entry" in card)
+        assertTrue(card, "remove(_id*) delete entries · Delete" in card)
         // Filter params carry the compared column and operator: with only a date, < and <= differ by a whole day
-        assertTrue(card, "summary(from: at >=, to: at <=) aggregate entries · 汇总" in card)
-        assertTrue(card, "bank notification → add · on · 银行扣款通知自动记账" in card)
+        assertTrue(card, "summary(from: at >=, to: at <=) aggregate entries · Summary" in card)
+        assertTrue(card, "bank notification → add · on · Auto-record bank charge notifications" in card)
         assertTrue(card, "ui/index.html 512 B: mika-form, mika-list" in card)
         assertTrue(card, "uses: ai" in card)
         assertFalse(card, "origin" in card)
@@ -44,14 +44,14 @@ class MiniAppCardTest {
 
     // Data sources still off: the card states only the user can turn them on and where; notification-type ones also need notification access. If all are on, omit this
     @Test fun feedsStillOffSayOnlyTheUserCanSwitchThemOnAndWhere() {
-        val offNote = Feedback.format("miniapp.feeds_off_notification", "feeds" to "bank (银行扣款通知自动记账)")
+        val offNote = Feedback.format("miniapp.feeds_off_notification", "feeds" to "bank (Auto-record bank charge notifications)")
         val off = MiniAppCard.render(entry("ledger-3f9a", "账本"), ledger, mapOf("entries" to 0), emptyMap(), emptyMap(), ZoneOffset.UTC)
         assertTrue(off, offNote in off)
         assertFalse(ledgerCard(), "Data sources still off" in ledgerCard())
 
         val price = parseManifest(PRICE_WATCH_JSON).getOrThrow()
         val timed = MiniAppCard.render(entry("price-8c21", "价格盯梢"), price, emptyMap(), emptyMap(), emptyMap(), ZoneOffset.UTC)
-        assertTrue(timed, Feedback.format("miniapp.feeds_off", "feeds" to "daily (每天看两次现价)") in timed)
+        assertTrue(timed, Feedback.format("miniapp.feeds_off", "feeds" to "daily (Check current prices twice a day)") in timed)
         assertEquals(null, MiniAppCard.feedsOffNote(ledger.copy(feeds = emptyList()), emptyMap()))
     }
 
@@ -67,12 +67,12 @@ class MiniAppCardTest {
         )
         val card = MiniAppCard.render(entry("price-8c21", "价格盯梢"), withAi, mapOf("products" to 2, "prices" to 0), emptyMap(), emptyMap(), ZoneOffset.UTC)
         // Parameters referenced in the template are required; unreferenced ones are optional.
-        assertTrue(card, "check_now() ask_mika · 现在去看" in card)
+        assertTrue(card, "check_now() ask_mika · Check now" in card)
         assertTrue(card, "check_one(product, name*, url*) ask_mika · 看这件" in card)
         assertTrue(card, "guess(name*, hint) ai → record_price · 猜价" in card)
         assertTrue(card, "tidy() script scripts/tidy.py writes remove_product · 整理" in card)
         assertTrue(card, "prices 0 rows: product ref→products required, price money required, at time default now" in card)
-        assertTrue(card, "daily schedule → record_price · off · 每天看两次现价" in card)
+        assertTrue(card, "daily schedule → record_price · off · Check current prices twice a day" in card)
     }
 
     @Test fun foreignAppsSayWhoWroteTheText() {

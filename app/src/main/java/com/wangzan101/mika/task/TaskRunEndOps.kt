@@ -187,6 +187,11 @@ internal fun TaskService.recordTurn(store: ConversationStore, run: TaskRun, end:
         //This round left a page: write down the sites (already closed along with the reasons), and the dialogue page will be displayed accordingly in that round.
         .let { t -> keeper.recordFor(runId)?.let { (host, closed) -> t.copy(keptPage = host, keptPageClosed = closed) } ?: t }
     //Bring the conversation generation when it was created: If the conversation is deleted before the end, it cannot be written back this round (deleted conversations will not be written back)
-    runCatching { store.append(run.conversationId, turn, files, runEpoch = run.conversationEpoch) }
+    runCatching {
+        val saved = store.append(run.conversationId, turn, files, runEpoch = run.conversationEpoch)
+        // For scheduled runs, the conversation the user has open must get it too; when the front desk is following this run, it reports it; results from data sources go into the mini app, not the conversation
+        if (saved && run.triggerWindowKey != null && run.miniappFeed == null &&
+            !(application as com.wangzan101.mika.MikaApp).deskReportsEnding(run.key, end)) reportScheduled(store, run.conversationId, turn, files)
+    }
         .onFailure { MikaLog.w(TAG, "could not save conversation turn", it) }
 }

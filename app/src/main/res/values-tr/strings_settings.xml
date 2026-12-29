@@ -217,4 +217,7 @@
     <string name="provider_header_invalid_value">Satır sonu içermeyen, boş olmayan bir ASCII değeri girin.</string>
     <string name="provider_custom_headers_saved">Başlıklar kaydedildi</string>
     <string name="provider_custom_headers_failed">Başlıklar kaydedilemedi. Tekrar deneyin.</string>
+    <string name="language_simplified_chinese">Basitleştirilmiş Çince</string>
+    <string name="language_traditional_chinese">Geleneksel Çince</string>
+    <string name="language_japanese">Japonca</string>
 </resources>

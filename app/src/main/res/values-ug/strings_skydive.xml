@@ -54,7 +54,7 @@
     <string name="skydive_fullscreen">تولۇق ئېكران</string>
     <string name="skydive_exit_fullscreen">تولۇق ئېكراندىن چېكىنىش</string>
     <string name="skydive_signin_say">سۆزلەڭ ياكى يېزىڭ</string>
-    <string name="skydive_signin_say_eg">«小红书 نى ئېچىپ، ھەپتە ئاخىرى قەيەرگە بېرىپ ئوينىغىلى بولىدىغانلىقىنى ئىزدەڭ»</string>
+    <string name="skydive_signin_say_eg">«Maps نى ئېچىپ، يېقىن ئەتراپتىن بىر قەھۋەخانا ئىزدەڭ»</string>
     <string name="skydive_signin_pause">خالىغان ۋاقىتتا توختىتىڭ؛ ئېكراننى تەگسىڭىزلا ئۆزىڭىز مەشغۇلات قىلىسىز</string>
     <string name="skydive_signin_pause_eg">توختىتىلغاندا ئىشلىتىش چېكى ئىشلىتىلمەيدۇ</string>
     <string name="skydive_signin_own">ئۆزىڭىزنىڭ ChatGPT ھېساباتى ئىشلىتىلىدۇ</string>

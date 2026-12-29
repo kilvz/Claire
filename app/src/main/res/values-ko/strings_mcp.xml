@@ -17,7 +17,7 @@
     <string name="mcp_port_custom">포트</string>
     <string name="mcp_port_invalid">1024에서 65535 사이의 정수를 입력하세요.</string>
     <string name="mcp_port_apply">적용</string>
-    <string name="mcp_cli_install_prompt">https://github.com/kilvz/Claire/blob/main/docs/agent-quickstart.en.md을 따라 이 컴퓨터를 내 휴대폰의 Claire에 연결해 줘. MCP 서버를 추가할 수 있으면 MCP 절을 따라 Claire를 MCP 서버로 추가하고, 아니면 Skill을 지원할 때는 Skill을, 명령을 실행할 수 있을 때는 Claire CLI를 설치해 줘. 휴대폰이 케이블로 연결돼 있으면 승인된 ADB를, 아니면 Wi-Fi/사설 VPN의 HTTP 주소와 비공개 토큰 파일을 써. MCP 도구 목록을 보거나 connect로 확인해 줘. 그 뒤 내가 Claire에게 뭔가 부탁하면 내 말을 그대로 mika_send로 전달하고, Claire의 답을 그대로 보여 줘. 연결하는 동안에는 Claire에게 아무것도 보내지 말고, 토큰을 대화에 붙여 넣지 마.</string>
+    <string name="mcp_cli_install_prompt">https://github.com/kilvz/Claire/blob/main/docs/agent-quickstart.md을 따라 이 컴퓨터를 내 휴대폰의 Claire에 연결해 줘. MCP 서버를 추가할 수 있으면 MCP 절을 따라 Claire를 MCP 서버로 추가하고, 아니면 Skill을 지원할 때는 Skill을, 명령을 실행할 수 있을 때는 Claire CLI를 설치해 줘. 휴대폰이 케이블로 연결돼 있으면 승인된 ADB를, 아니면 Wi-Fi/사설 VPN의 HTTP 주소와 비공개 토큰 파일을 써. MCP 도구 목록을 보거나 connect로 확인해 줘. 그 뒤 내가 Claire에게 뭔가 부탁하면 내 말을 그대로 mika_send로 전달하고, Claire의 답을 그대로 보여 줘. 연결하는 동안에는 Claire에게 아무것도 보내지 말고, 토큰을 대화에 붙여 넣지 마.</string>
     <string name="progress_calling_mcp">MCP로 %1$s 호출 중…</string>
     <string name="progress_called_mcp">MCP로 %1$s 호출 완료</string>
     <string name="mcp_change_port">포트 변경</string>

@@ -161,6 +161,44 @@ class PhoneAutomationToolsTest {
         assertEquals(500, scrollCalls.last()["y"]!!.jsonPrimitive.content.toInt())
     }
 
+    private fun pagedSub(pages: List<List<String>>): SubActions {
+        var reads = 0
+        return SubActions { call ->
+            if (call.name == "phone_scroll") ToolExecution(buildJsonObject { put("ok", true) })
+            else {
+                val names = pages[minOf(reads++, pages.size - 1)].mapIndexed { index, name -> buildJsonObject {
+                    put("name", name)
+                    put("center", buildJsonObject { put("x", 500); put("y", 145 + index * 100) })
+                    put("size", JsonArray(listOf(999, 90).map(::JsonPrimitive)))
+                } }
+                ToolExecution(buildJsonObject {
+                    put("ok", true); put("currentApp", "com.example.app"); put("snapshotId", "p$reads")
+                    put("elements", JsonArray(names))
+                })
+            }
+        }
+    }
+
+    @Test fun collectExplainsPageLimitWhenLastPageStillHadNewRows() = runTest {
+        val dispatcher = toolDispatcher(FakeScreen())
+        dispatcher.ctx.sub = pagedSub(listOf(listOf("甲", "乙"), listOf("乙", "丙")))
+        val args = Args(PhoneCollect.def, Json.parseToJsonElement("""{"direction":"down","pages":2,"fromY":100,"toY":900}""").jsonObject)
+        val result = PhoneCollect.execute(args, dispatcher.ctx).content
+
+        assertEquals("page_limit", result["stoppedBecause"]!!.jsonPrimitive.content)
+        assertTrue(result["pageLimitNote"]!!.jsonPrimitive.content.contains("pages limit"))
+    }
+
+    @Test fun collectHasNoPageLimitNoteWhenListStoppedChanging() = runTest {
+        val dispatcher = toolDispatcher(FakeScreen())
+        dispatcher.ctx.sub = pagedSub(listOf(listOf("甲", "乙"), listOf("甲", "乙"), listOf("甲", "乙")))
+        val args = Args(PhoneCollect.def, Json.parseToJsonElement("""{"direction":"down","pages":5,"fromY":100,"toY":900}""").jsonObject)
+        val result = PhoneCollect.execute(args, dispatcher.ctx).content
+
+        assertEquals("no_new_content", result["stoppedBecause"]!!.jsonPrimitive.content)
+        assertFalse("pageLimitNote" in result)
+    }
+
     @Test fun collectInterleavesOcrOnlyLinesInVisualOrder() = runTest {
         val dispatcher = toolDispatcher(FakeScreen())
         dispatcher.ctx.sub = SubActions {

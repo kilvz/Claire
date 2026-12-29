@@ -216,4 +216,7 @@
     <string name="provider_header_invalid_value">Qur almashturmay bosh bolmighan ASCII qimmiti kirgüzüng.</string>
     <string name="provider_custom_headers_saved">Telep bëshi saqlandi</string>
     <string name="provider_custom_headers_failed">Telep bëshini saqlighili bolmidi. Qayta sinang.</string>
+    <string name="language_simplified_chinese">Addiy xenzuche</string>
+    <string name="language_traditional_chinese">Eneniwiy xenzuche</string>
+    <string name="language_japanese">Yaponche</string>
 </resources>

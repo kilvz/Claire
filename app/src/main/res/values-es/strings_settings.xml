@@ -220,4 +220,7 @@
     <string name="provider_header_invalid_value">Introduce un valor ASCII no vacío y sin saltos de línea.</string>
     <string name="provider_custom_headers_saved">Cabeceras guardadas</string>
     <string name="provider_custom_headers_failed">No se pudieron guardar las cabeceras. Inténtalo de nuevo.</string>
+    <string name="language_simplified_chinese">Chino simplificado</string>
+    <string name="language_traditional_chinese">Chino tradicional</string>
+    <string name="language_japanese">Japonés</string>
 </resources>

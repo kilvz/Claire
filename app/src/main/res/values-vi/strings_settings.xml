@@ -213,4 +213,7 @@
     <string name="provider_header_invalid_value">Nhập giá trị ASCII không trống và không xuống dòng.</string>
     <string name="provider_custom_headers_saved">Đã lưu tiêu đề</string>
     <string name="provider_custom_headers_failed">Không thể lưu tiêu đề. Hãy thử lại.</string>
+    <string name="language_simplified_chinese">Tiếng Trung giản thể</string>
+    <string name="language_traditional_chinese">Tiếng Trung phồn thể</string>
+    <string name="language_japanese">Tiếng Nhật</string>
 </resources>
