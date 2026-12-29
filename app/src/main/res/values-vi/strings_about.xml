@@ -97,12 +97,12 @@
     <string name="about_mirrors_testing">Đang kiểm tra…</string>
     <string name="about_mirrors_test_ok">Hoạt động cho kiểm tra cập nhật.</string>
     <string name="about_mirrors_test_fail">Kiểm tra cập nhật không dùng được mirror này. Tải xuống có thể vẫn hoạt động.</string>
-    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) và talloc (LGPL-3.0-or-later) được phát hành kèm gói Claire dưới dạng chương trình độc lập; Claire không liên kết với chúng. Mã nguồn đầy đủ, các bản vá của Claire và tập lệnh biên dịch của từng phiên bản nằm trên trang phát hành của Claire với tên mika-&lt;phiên bản&gt;-gpl-sources.tar.gz. Thư mục tools/sandbox/ trong kho mã cũng có địa chỉ mã nguồn, giá trị kiểm tra, bản vá và tập lệnh biên dịch để bạn tự biên dịch lại.</string>
-    <string name="licenses_runtime_note">Hệ thống chạy Python, Node và các chương trình khác được phát hành kèm gói Claire, lấy từ Alpine Linux %1$s; các gói và giấy phép của nó được liệt kê từng mục bên dưới. Mã nguồn của các gói GPL, LGPL và MPL (công thức biên dịch của Alpine và mã nguồn gốc) cũng nằm trong mika-&lt;phiên bản&gt;-gpl-sources.tar.gz.</string>
+    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) và talloc (LGPL-3.0-or-later) được phát hành kèm gói Claire dưới dạng chương trình độc lập; Claire không liên kết với chúng. Mã nguồn đầy đủ, các bản vá của Claire và tập lệnh biên dịch của từng phiên bản nằm trên trang phát hành của Claire với tên Claire-&lt;phiên bản&gt;-gpl-sources.tar.gz. Thư mục tools/sandbox/ trong kho mã cũng có địa chỉ mã nguồn, giá trị kiểm tra, bản vá và tập lệnh biên dịch để bạn tự biên dịch lại.</string>
+    <string name="licenses_runtime_note">Hệ thống chạy Python, Node và các chương trình khác được phát hành kèm gói Claire, lấy từ Alpine Linux %1$s; các gói và giấy phép của nó được liệt kê từng mục bên dưới. Mã nguồn của các gói GPL, LGPL và MPL (công thức biên dịch của Alpine và mã nguồn gốc) cũng nằm trong Claire-&lt;phiên bản&gt;-gpl-sources.tar.gz.</string>
     <string name="licenses_alpine_license">Giấy phép riêng của từng gói</string>
     <string name="licenses_note_version">Phiên bản %1$s. %2$s</string>
     <string name="licenses_note_mika">Chính Claire, gồm trình khởi chạy môi trường chạy, lệnh mika trong đó và các tập lệnh kỹ năng. Toàn văn giấy phép ở đầu trang này.</string>
-    <string name="licenses_note_proot">Môi trường chạy Python, Node và các chương trình khác, phiên bản %1$s, có một bản vá (mọi tiến trình con kết thúc khi PRoot thoát). %2$s</string>
+    <string name="licenses_note_proot">Môi trường dùng để chạy Python, Node và các chương trình khác, phiên bản %1$s, có bản vá (tất cả tiến trình con kết thúc khi PRoot thoát; xem THIRD_PARTY_NOTICES.md). %2$s</string>
     <string name="licenses_note_talloc">Phiên bản %1$s, không sửa đổi, liên kết tĩnh vào chương trình PRoot. Có thể liên kết lại bằng mã nguồn và tập lệnh trong tools/sandbox/.</string>
     <string name="licenses_note_commons_compress">Giải nén môi trường chạy đi kèm ở lần mở đầu tiên. %1$s</string>
     <string name="licenses_note_compress_dep">Một phụ thuộc của Apache Commons Compress. %1$s</string>

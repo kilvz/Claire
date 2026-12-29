@@ -189,3 +189,5 @@ More answers are in the [FAQ](docs/faq.md).
 ## License
 
 [Apache-2.0](LICENSE) · [NOTICE](NOTICE) · [Third-party components](licenses/THIRD_PARTY_NOTICES.md)
+
+Claire is a modified fork of [Mika](https://github.com/wangzan101/Mika); the upstream `NOTICE` attribution is preserved and the changes are documented in `VERSION.md` and the repository history.

@@ -97,12 +97,12 @@
     <string name="about_mirrors_testing">در حال آزمایش…</string>
     <string name="about_mirrors_test_ok">برای بررسی به‌روزرسانی کار می‌کند.</string>
     <string name="about_mirrors_test_fail">این آینه برای بررسی به‌روزرسانی کار نمی‌کند. دانلود ممکن است کار کند.</string>
-    <string name="licenses_gpl_source_offer">PRoot ‏(GPL-2.0-or-later) و talloc ‏(LGPL-3.0-or-later) به‌صورت برنامه‌های مستقل همراه بسته Claire منتشر می‌شوند و Claire به آن‌ها پیوند نمی‌خورد. کد منبع کامل، وصله‌های Claire و اسکریپت‌های ساخت برای هر نسخه در صفحه انتشار Claire با نام mika-&lt;نسخه&gt;-gpl-sources.tar.gz قرار دارد. پوشه tools/sandbox/ مخزن هم نشانی منابع، مقادیر وارسی، وصله‌ها و اسکریپت‌های ساخت را دارد تا خودتان دوباره بسازید.</string>
-    <string name="licenses_runtime_note">سیستمی که Python، Node و برنامه‌های دیگر را اجرا می‌کند همراه بسته Claire منتشر می‌شود و از Alpine Linux %1$s گرفته شده است؛ بسته‌ها و مجوزهای آن یکی‌یکی در پایین آمده‌اند. کد منبع بسته‌های GPL، LGPL و MPL (دستورهای ساخت Alpine و منبع اصلی) نیز در mika-&lt;نسخه&gt;-gpl-sources.tar.gz است.</string>
+    <string name="licenses_gpl_source_offer">PRoot ‏(GPL-2.0-or-later) و talloc ‏(LGPL-3.0-or-later) به‌صورت برنامه‌های مستقل همراه بسته Claire منتشر می‌شوند و Claire به آن‌ها پیوند نمی‌خورد. کد منبع کامل، وصله‌های Claire و اسکریپت‌های ساخت برای هر نسخه در صفحه انتشار Claire با نام Claire-&lt;نسخه&gt;-gpl-sources.tar.gz قرار دارد. پوشه tools/sandbox/ مخزن هم نشانی منابع، مقادیر وارسی، وصله‌ها و اسکریپت‌های ساخت را دارد تا خودتان دوباره بسازید.</string>
+    <string name="licenses_runtime_note">سیستمی که Python، Node و برنامه‌های دیگر را اجرا می‌کند همراه بسته Claire منتشر می‌شود و از Alpine Linux %1$s گرفته شده است؛ بسته‌ها و مجوزهای آن یکی‌یکی در پایین آمده‌اند. کد منبع بسته‌های GPL، LGPL و MPL (دستورهای ساخت Alpine و منبع اصلی) نیز در Claire-&lt;نسخه&gt;-gpl-sources.tar.gz است.</string>
     <string name="licenses_alpine_license">مجوز خود هر بسته</string>
     <string name="licenses_note_version">نسخه %1$s. %2$s</string>
     <string name="licenses_note_mika">خود Claire، شامل راه‌انداز محیط اجرا، فرمان mika در آن و اسکریپت‌های مهارت. متن کامل مجوز در بالای همین صفحه است.</string>
-    <string name="licenses_note_proot">محیط اجرای Python، Node و برنامه‌های دیگر، نسخه %1$s، با یک وصله (با خروج PRoot همه فرایندهای فرزند پایان می‌یابند). %2$s</string>
+    <string name="licenses_note_proot">محیطی که برای اجرای Python، Node و برنامه‌های دیگر استفاده می‌شود، نسخهٔ %1$s، همراه با وصله‌ها (همهٔ فرآیندهای فرزند هنگام خروج PRoot پایان می‌یابند؛ به THIRD_PARTY_NOTICES.md مراجعه کنید). %2$s</string>
     <string name="licenses_note_talloc">نسخه %1$s، بدون تغییر، به‌صورت ایستا در برنامه PRoot پیوند خورده است. با منابع و اسکریپت‌های tools/sandbox/ می‌توان دوباره پیوند داد.</string>
     <string name="licenses_note_commons_compress">در نخستین اجرا محیط اجرای همراه را باز می‌کند. %1$s</string>
     <string name="licenses_note_compress_dep">وابستگی Apache Commons Compress. %1$s</string>

@@ -89,6 +89,8 @@ android {
     // The "Use Tailscale" remote connection subprocess (companions/tailscale, written in Go): compiled at build time into an arm64 libmikats.so and packed into the APK,
     // executed directly from nativeLibraryDir like the sandbox binary. Not included for other ABIs; the remote page only offers self-hosted gateways.
     sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/tailscale/jniLibs"))
+    // Bundle the full third-party notices and the GPL/LGPL/MPL license texts in the APK (assets root) for license compliance.
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("licenses"))
 
     // Permanent release signing (Kilv 2026-11-23): 1.2.0 failed to install
     // over 1.1.0 because both were debug-signed and GitHub runners generate

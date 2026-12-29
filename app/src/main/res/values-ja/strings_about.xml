@@ -97,12 +97,12 @@
     <string name="about_mirrors_testing">テスト中…</string>
     <string name="about_mirrors_test_ok">更新の確認に使えます。</string>
     <string name="about_mirrors_test_fail">このミラーは更新の確認に使えません。ダウンロードは使える場合があります。</string>
-    <string name="licenses_gpl_source_offer">PRoot（GPL-2.0-or-later）と talloc（LGPL-3.0-or-later）は独立したプログラムとして Claire のパッケージに同梱されており、Claire はこれらをリンクしていません。完全なソースコード、Claire が当てたパッチ、ビルドスクリプトは各バージョンの Claire リリースページに mika-&lt;バージョン&gt;-gpl-sources.tar.gz として置いています。ソースリポジトリの tools/sandbox/ にもソースの場所、チェックサム、パッチ、ビルドスクリプトがあり、自分で再ビルドできます。</string>
-    <string name="licenses_runtime_note">Python や Node などのプログラムを動かすためのシステムは Claire のパッケージに同梱されており、Alpine Linux %1$s に基づきます。含まれるパッケージとライセンスを下に一つずつ示します。GPL・LGPL・MPL パッケージのソース（Alpine のビルドレシピと上流ソース）も mika-&lt;バージョン&gt;-gpl-sources.tar.gz に含まれます。</string>
+    <string name="licenses_gpl_source_offer">PRoot（GPL-2.0-or-later）と talloc（LGPL-3.0-or-later）は独立したプログラムとして Claire のパッケージに同梱されており、Claire はこれらをリンクしていません。完全なソースコード、Claire が当てたパッチ、ビルドスクリプトは各バージョンの Claire リリースページに Claire-&lt;バージョン&gt;-gpl-sources.tar.gz として置いています。ソースリポジトリの tools/sandbox/ にもソースの場所、チェックサム、パッチ、ビルドスクリプトがあり、自分で再ビルドできます。</string>
+    <string name="licenses_runtime_note">Python や Node などのプログラムを動かすためのシステムは Claire のパッケージに同梱されており、Alpine Linux %1$s に基づきます。含まれるパッケージとライセンスを下に一つずつ示します。GPL・LGPL・MPL パッケージのソース（Alpine のビルドレシピと上流ソース）も Claire-&lt;バージョン&gt;-gpl-sources.tar.gz に含まれます。</string>
     <string name="licenses_alpine_license">各パッケージそれぞれのライセンス</string>
     <string name="licenses_note_version">バージョン %1$s。%2$s</string>
     <string name="licenses_note_mika">Claire 本体。実行環境のランチャー、その中の mika コマンドとスキルスクリプトを含みます。ライセンス全文はこのページの上部にあります。</string>
-    <string name="licenses_note_proot">Python や Node などのプログラムを動かす環境。バージョン %1$s、パッチを一つ適用（PRoot 終了時にすべての子プロセスを終了）。%2$s</string>
+    <string name="licenses_note_proot">Python、Node などのプログラムを実行するための環境（バージョン %1$s、パッチ適用済み。PRoot が終了するとすべての子プロセスが終了します。THIRD_PARTY_NOTICES.md を参照）。%2$s</string>
     <string name="licenses_note_talloc">バージョン %1$s、無改変で PRoot プログラムに静的リンク。tools/sandbox/ のソースとスクリプトで再リンクできます。</string>
     <string name="licenses_note_commons_compress">初回起動時に同梱の実行環境を展開します。%1$s</string>
     <string name="licenses_note_compress_dep">Apache Commons Compress の依存ライブラリ。%1$s</string>

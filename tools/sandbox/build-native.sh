@@ -2,7 +2,7 @@
 # Compile the sandbox's three native programs (Android arm64); artifacts go into app/src/main/jniLibs/arm64-v8a/:
 #   libproot.so         PRoot (GPL-2.0-or-later), statically linked against talloc (LGPL-3.0-or-later)
 #   libproot_loader.so  PRoot's loader (static, -nostdlib)
-#   libmikarun.so       Claire's launcher (MIT)
+#   libmikarun.so       Claire's launcher (Apache-2.0)
 #
 # Usage: tools/sandbox/build-native.sh [--check]
 #   --check  only rebuild and compare SHA-256 against the committed artifacts; exit 1 on mismatch (does not overwrite repo files)

@@ -50,6 +50,7 @@ object Licenses {
 
     val ENTRIES: List<Entry> get() = listOf(
         Entry("Claire", "Apache-2.0", tr(R.string.licenses_note_mika)),
+        Entry("Mika", "Apache-2.0", "Copyright 2026 wangzan101. Claire is a modified fork of Mika; upstream attribution is preserved in NOTICE. https://github.com/wangzan101/Mika"),
         Entry("PRoot", "GPL-2.0-or-later", tr(R.string.licenses_note_proot, "5.4.0", GPL_SOURCE_OFFER)),
         Entry("talloc", "LGPL-3.0-or-later", tr(R.string.licenses_note_talloc, "2.4.3")),
         Entry("Apache Commons Compress", "Apache-2.0", tr(R.string.licenses_note_commons_compress, ASF_2002)),

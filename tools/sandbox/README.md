@@ -7,7 +7,7 @@ Claire only runs them as child processes and does not link against them.
 |---|---|---|---|---|
 | `libproot.so` | PRoot itself, statically linked with talloc | PRoot: the `proot` source package in `sources.lock`, plus `patches/proot-*.patch`; talloc: the `talloc` source package in `sources.lock`, only `talloc.c` compiled, unmodified | PRoot 5.4.0, talloc 2.4.3 | GPL-2.0-or-later (PRoot), LGPL-3.0-or-later (talloc) |
 | `libproot_loader.so` | PRoot's loader (static, `-nostdlib`) | the same PRoot source package | 5.4.0 | GPL-2.0-or-later |
-| `libmikarun.so` | Claire's sandbox launcher (timeouts, network cut-off, cleanup, pseudo-terminal) | `app/src/main/cpp/mikarun/mikarun.c` | ships with Claire | MIT |
+| `libmikarun.so` | Claire's sandbox launcher (timeouts, network cut-off, cleanup, pseudo-terminal) | `app/src/main/cpp/mikarun/mikarun.c` | ships with Claire | Apache-2.0 |
 
 The full licence texts and copyright notices (`licenses/THIRD_PARTY_NOTICES.md`) are all in `licenses/` at the repository root.
 
@@ -70,12 +70,12 @@ The build does path-prefix mapping and does not write a build-id, so artifacts b
 
 ## Releasing the source package together with the APK
 
-Every time an APK is released, package the source packages listed in `sources.lock`, `patches/`, the build scripts and the licences into `mika-<version>-gpl-sources.tar.gz`, and put it on the same release page as the APK. Run from the repository root:
+Every time an APK is released, package the source packages listed in `sources.lock`, `patches/`, the build scripts and the licences into `Claire-<version>-gpl-sources.tar.gz`, and put it on the same release page as the APK. Run from the repository root:
 
 ```bash
 set -euo pipefail   # stop if any step fails, so no package with missing sources is produced
 VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-NAME=mika-$VERSION-gpl-sources
+NAME=Claire-$VERSION-gpl-sources
 OUT=build/gpl-sources/$NAME
 rm -rf "$OUT" && mkdir -p "$OUT"
 while read -r name version url sum; do
@@ -84,7 +84,7 @@ while read -r name version url sum; do
   echo "$sum  $OUT/$name-$version.tar.gz" | shasum -a 256 -c -
 done < tools/sandbox/sources.lock
 cp -R tools/sandbox/patches tools/sandbox/sources.lock tools/sandbox/build-native.sh tools/sandbox/README.md "$OUT/"
-cp licenses/GPL-2.0.txt licenses/GPL-3.0.txt licenses/LGPL-3.0.txt "$OUT/"
+cp LICENSE NOTICE licenses/GPL-2.0.txt licenses/GPL-3.0.txt licenses/LGPL-3.0.txt licenses/THIRD_PARTY_NOTICES.md "$OUT/"
 # every GPL/LGPL/MPL package in the runtime: Alpine's build recipe (pinned to the aports commit in the package record) and the upstream source, each verified by SHA-512;
 # copyleft wheels baked into site-packages (licence recorded in runtime/pip-requires.lock) take the sdist of the same version, verified by PyPI's SHA-256
 python3 tools/sandbox/runtime-sources.py "$OUT/runtime"
@@ -93,5 +93,5 @@ cp -R tools/sandbox/runtime "$OUT/runtime/lock"
 COPYFILE_DISABLE=1 tar -czf "build/gpl-sources/$NAME.tar.gz" -C build/gpl-sources "$NAME"
 ```
 
-After running you get `build/gpl-sources/mika-<version>-gpl-sources.tar.gz`. Before uploading, take a look with `tar -tzf` to confirm that it contains the two source packages, `patches/`,
+After running you get `build/gpl-sources/Claire-<version>-gpl-sources.tar.gz`. Before uploading, take a look with `tar -tzf` to confirm that it contains the two source packages, `patches/`,
 and, under `runtime/`, a directory for each GPL/LGPL/MPL package, a directory for each copyleft wheel, plus `runtime/SOURCES.txt` (sources such as gcc are large; the whole package is a few hundred MB).

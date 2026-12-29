@@ -1,5 +1,19 @@
 # Third-party notices
 
+## Claire
+
+- Project: https://github.com/kilvz/Claire
+- License: Apache-2.0; full text in `LICENSE`
+- Copyright: Copyright 2026 Claire contributors
+- Usage: Claire is a modified fork of Mika (https://github.com/wangzan101/Mika). Modifications include English-first branding and copy, additional provider presets, voice-pack updates and the other changes recorded in `VERSION.md` and the repository history. The fork is distributed under the same Apache-2.0 license.
+
+## Mika
+
+- Project: https://github.com/wangzan101/Mika
+- License: Apache-2.0; full text in `LICENSE`
+- Copyright: Copyright 2026 wangzan101
+- Usage: Upstream project of Claire. The original `NOTICE` text is preserved in the repository root `NOTICE` file. Source for this modification is available in the Claire repository.
+
 ## Call feature (calls/) implementation
 
 - Source: https://github.com/DzsGatsby/FlashPhone (Mika's Apache-2.0 fork)
@@ -210,7 +224,7 @@ The Apache Software Foundation (https://www.apache.org/).
   `app/src/main/jniLibs/arm64-v8a/libproot.so` and its loader `libproot_loader.so`, shipped with the APK;
   Claire only runs it as a subprocess and does not link against it. The source address, version and checksum are also recorded in `tools/sandbox/sources.lock`.
   `libproot.so` does not embed the loader (it only embeds an empty placeholder); at runtime it uses `libproot_loader.so` via `PROOT_LOADER`.
-- Modifications: Four patches were applied, also released under GPL-2.0-or-later:
+- Modifications: Five patches were applied, also released under GPL-2.0-or-later:
   `tools/sandbox/patches/proot-0001-exitkill.patch` (adds `PTRACE_O_EXITKILL` to the tracing options: when PRoot exits, the kernel kills all traced processes);
   `tools/sandbox/patches/proot-0002-seccomp-trap-enosys.patch` (system calls intercepted with SIGSYS by a seccomp filter outside PRoot are changed to return
   `-ENOSYS` and the signal is cancelled; on arm64 the faccessat2 call carrying only the `AT_EACCESS` flag is reissued as faccessat);
@@ -219,6 +233,8 @@ The Apache Software Foundation (https://www.apache.org/).
   it also fixes the out-of-bounds check in the syscall number lookup table);
   `tools/sandbox/patches/proot-0004-link2symlink-fstat-nonfile.patch` (the link2symlink extension no longer reads an uninitialized stat struct when fstat targets a pipe, socket or other non-file descriptor,
   and turns the successful call into a failure).
+  `tools/sandbox/patches/proot-0005-keep-result-of-cancelled-syscalls.patch` (when seccomp acceleration is disabled, keep the result PRoot
+  already determined for a call that PRoot itself cancelled instead of replacing it with `-ENOSYS`).
 - Bundled component uthash (BSD license, Copyright (c) Troy D. Hanson): the PRoot source tree references it as a submodule,
   and only the `care` extension uses it; that directory is empty in the source archive, and Claire's build does not include `care`, so `libproot.so` contains no uthash code.
 

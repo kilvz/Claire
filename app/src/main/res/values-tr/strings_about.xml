@@ -97,12 +97,12 @@
     <string name="about_mirrors_testing">Test ediliyor…</string>
     <string name="about_mirrors_test_ok">Güncelleme denetimleri için çalışıyor.</string>
     <string name="about_mirrors_test_fail">Güncelleme denetimleri bu yansıyı kullanamıyor. İndirmeler yine de çalışabilir.</string>
-    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) ve talloc (LGPL-3.0-or-later), Claire paketinde ayrı programlar olarak dağıtılır; Claire bunlara bağlanmaz. Tam kaynak kodları, Claire’nın yamaları ve derleme betikleri her sürüm için Claire’nın yayın sayfasında mika-&lt;sürüm&gt;-gpl-sources.tar.gz adıyla bulunur. Kaynak deposundaki tools/sandbox/ klasöründe de kaynak adresleri, sağlama değerleri, yamalar ve derleme betikleri vardır; kendiniz yeniden derleyebilirsiniz.</string>
-    <string name="licenses_runtime_note">Python, Node ve diğer programları çalıştıran sistem Claire paketinde dağıtılır. Alpine Linux %1$s tabanlıdır; paketleri ve lisansları aşağıda tek tek listelenir. GPL, LGPL ve MPL paketlerinin kaynakları (Alpine derleme tarifleri ve özgün kaynaklar) da mika-&lt;sürüm&gt;-gpl-sources.tar.gz içindedir.</string>
+    <string name="licenses_gpl_source_offer">PRoot (GPL-2.0-or-later) ve talloc (LGPL-3.0-or-later), Claire paketinde ayrı programlar olarak dağıtılır; Claire bunlara bağlanmaz. Tam kaynak kodları, Claire’nın yamaları ve derleme betikleri her sürüm için Claire’nın yayın sayfasında Claire-&lt;sürüm&gt;-gpl-sources.tar.gz adıyla bulunur. Kaynak deposundaki tools/sandbox/ klasöründe de kaynak adresleri, sağlama değerleri, yamalar ve derleme betikleri vardır; kendiniz yeniden derleyebilirsiniz.</string>
+    <string name="licenses_runtime_note">Python, Node ve diğer programları çalıştıran sistem Claire paketinde dağıtılır. Alpine Linux %1$s tabanlıdır; paketleri ve lisansları aşağıda tek tek listelenir. GPL, LGPL ve MPL paketlerinin kaynakları (Alpine derleme tarifleri ve özgün kaynaklar) da Claire-&lt;sürüm&gt;-gpl-sources.tar.gz içindedir.</string>
     <string name="licenses_alpine_license">Her paketin kendi lisansı</string>
     <string name="licenses_note_version">Sürüm %1$s. %2$s</string>
     <string name="licenses_note_mika">Claire’nın kendisi; çalışma ortamı başlatıcısı, içindeki mika komutu ve beceri betikleri dahil. Lisansın tam metni bu sayfanın en üstündedir.</string>
-    <string name="licenses_note_proot">Python, Node ve diğer programları çalıştıran ortam, sürüm %1$s, bir yamayla (PRoot çıkınca tüm alt süreçler sonlanır). %2$s</string>
+    <string name="licenses_note_proot">Python, Node ve diğer programları çalıştırmak için kullanılan ortam, %1$s sürümü, yamalı (PRoot çıktığında tüm alt süreçler sona erer; bkz. THIRD_PARTY_NOTICES.md). %2$s</string>
     <string name="licenses_note_talloc">Sürüm %1$s, değiştirilmeden PRoot programına statik olarak bağlanmıştır. tools/sandbox/ içindeki kaynak ve betiklerle yeniden bağlanabilir.</string>
     <string name="licenses_note_commons_compress">İlk açılışta yerleşik çalışma ortamını açar. %1$s</string>
     <string name="licenses_note_compress_dep">Apache Commons Compress’in bir bağımlılığı. %1$s</string>

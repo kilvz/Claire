@@ -54,6 +54,25 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --stacktrace
+      - name: Build GPL/LGPL source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          name="Claire-${version}-gpl-sources"
+          out="build/gpl-sources/${name}"
+          rm -rf "$out" && mkdir -p "$out"
+          while read -r pkg ver url sum; do
+            case "$pkg" in ''|'#'*) continue ;; esac
+            curl -fsSL "$url" -o "$out/$pkg-$ver.tar.gz"
+            echo "$sum  $out/$pkg-$ver.tar.gz" | sha256sum -c -
+          done < tools/sandbox/sources.lock
+          cp -R tools/sandbox/patches tools/sandbox/sources.lock tools/sandbox/build-native.sh tools/sandbox/README.md "$out/"
+          cp LICENSE NOTICE licenses/GPL-2.0.txt licenses/GPL-3.0.txt licenses/LGPL-3.0.txt licenses/THIRD_PARTY_NOTICES.md "$out/"
+          python3 tools/sandbox/runtime-sources.py "$out/runtime"
+          cp tools/sandbox/build-runtime.py tools/sandbox/runtime-sources.py app/src/main/assets/runtime/packages.json "$out/runtime/"
+          cp -R tools/sandbox/runtime "$out/runtime/lock"
+          COPYFILE_DISABLE=1 tar -czf "build/gpl-sources/${name}.tar.gz" -C build/gpl-sources "$name"
       - name: Prepare release files
         shell: bash
         run: |
@@ -61,6 +80,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           mkdir -p dist
           cp app/build/outputs/apk/release/app-universal-release.apk "dist/Claire-${version}.apk"
+          cp "build/gpl-sources/Claire-${version}-gpl-sources.tar.gz" "dist/Claire-${version}-gpl-sources.tar.gz"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
@@ -73,6 +93,7 @@ jobs:
           New in 4.0.0: PRoot sandbox acceleration turns itself off on phones where it cannot start a command, and sandbox launch failures report the launcher reason; screen reading continues after screen off on Android 14+; scheduled tasks created in chat report their result in that chat, calendar previews include schedules starting exactly at the preview start, and phone_collect notes when the page limit may leave more results; Telegram topic replies stay in the right topic; gateways that reject an unnamed optional field get retried without optional fields; sensitive-data filters cover more languages, Arabic wording and Portuguese phone-control naming are cleaned up, interrupted backup temp folders are cleaned at startup, and the bundled model-facts catalog now covers every provider preset that has a models.dev entry.
           files: |
             dist/Claire-*.apk
+            dist/Claire-*-gpl-sources.tar.gz
             dist/SHA256SUMS.txt
           # Keep the notes to only what changed: GitHub's generated notes append
           # contributor handles, PR links, and a Full Changelog URL that expose

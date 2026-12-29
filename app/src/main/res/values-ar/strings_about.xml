@@ -97,12 +97,12 @@
     <string name="about_mirrors_testing">جاري الاختبار…</string>
     <string name="about_mirrors_test_ok">تعمل للتحقق من التحديثات.</string>
     <string name="about_mirrors_test_fail">لا يمكن استخدام هذه المرآة للتحقق من التحديثات. قد يعمل التنزيل.</string>
-    <string name="licenses_gpl_source_offer">يُوزَّع PRoot ‏(GPL-2.0-or-later) و talloc ‏(LGPL-3.0-or-later) ضمن حزمة Claire كبرنامجين مستقلين، ولا يرتبط Claire بهما. شيفرتهما المصدرية الكاملة وتصحيحات Claire والنصوص البرمجية للبناء موجودة في صفحة إصدارات Claire لكل إصدار باسم mika-&lt;الإصدار&gt;-gpl-sources.tar.gz. ويحتوي المجلد tools/sandbox/ في المستودع أيضًا على عناوين المصادر وقيم التحقق والتصحيحات والنصوص البرمجية للبناء، فيمكنك إعادة بنائهما بنفسك.</string>
-    <string name="licenses_runtime_note">النظام الذي يشغّل Python و Node وغيرها يُوزَّع ضمن حزمة Claire، وهو مأخوذ من Alpine Linux %1$s؛ وتُدرج حزمه وتراخيصها أدناه واحدة واحدة. وشيفرة حزم GPL و LGPL و MPL (وصفات بناء Alpine والمصادر الأصلية) موجودة أيضًا في mika-&lt;الإصدار&gt;-gpl-sources.tar.gz.</string>
+    <string name="licenses_gpl_source_offer">يُوزَّع PRoot ‏(GPL-2.0-or-later) و talloc ‏(LGPL-3.0-or-later) ضمن حزمة Claire كبرنامجين مستقلين، ولا يرتبط Claire بهما. شيفرتهما المصدرية الكاملة وتصحيحات Claire والنصوص البرمجية للبناء موجودة في صفحة إصدارات Claire لكل إصدار باسم Claire-&lt;الإصدار&gt;-gpl-sources.tar.gz. ويحتوي المجلد tools/sandbox/ في المستودع أيضًا على عناوين المصادر وقيم التحقق والتصحيحات والنصوص البرمجية للبناء، فيمكنك إعادة بنائهما بنفسك.</string>
+    <string name="licenses_runtime_note">النظام الذي يشغّل Python و Node وغيرها يُوزَّع ضمن حزمة Claire، وهو مأخوذ من Alpine Linux %1$s؛ وتُدرج حزمه وتراخيصها أدناه واحدة واحدة. وشيفرة حزم GPL و LGPL و MPL (وصفات بناء Alpine والمصادر الأصلية) موجودة أيضًا في Claire-&lt;الإصدار&gt;-gpl-sources.tar.gz.</string>
     <string name="licenses_alpine_license">ترخيص كل حزمة الخاص بها</string>
     <string name="licenses_note_version">الإصدار %1$s. %2$s</string>
     <string name="licenses_note_mika">Claire نفسه، بما في ذلك مشغّل بيئة التشغيل وأمر mika والنصوص البرمجية للمهارات. النص الكامل للترخيص في أعلى هذه الصفحة.</string>
-    <string name="licenses_note_proot">البيئة التي تشغّل Python و Node وغيرها، الإصدار %1$s، مع تصحيح واحد (تنتهي كل العمليات الفرعية عند خروج PRoot). %2$s</string>
+    <string name="licenses_note_proot">البيئة المستخدمة لتشغيل Python وNode والبرامج الأخرى، الإصدار %1$s، مع تصحيحات (تنتهي جميع العمليات الفرعية عند خروج PRoot؛ راجع THIRD_PARTY_NOTICES.md). %2$s</string>
     <string name="licenses_note_talloc">الإصدار %1$s، دون تعديل، مربوط ربطًا ثابتًا في برنامج PRoot. يمكن إعادة ربطه بالمصادر والنصوص البرمجية في tools/sandbox/.</string>
     <string name="licenses_note_commons_compress">يفك حزمة بيئة التشغيل المضمّنة عند أول تشغيل. %1$s</string>
     <string name="licenses_note_compress_dep">اعتمادية لـ Apache Commons Compress. %1$s</string>

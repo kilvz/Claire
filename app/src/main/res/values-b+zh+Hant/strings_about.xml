@@ -97,12 +97,12 @@
     <string name="about_mirrors_testing">正在測試…</string>
     <string name="about_mirrors_test_ok">可以用來檢查更新。</string>
     <string name="about_mirrors_test_fail">檢查更新用不了這個鏡像；下載仍可能可用。</string>
-    <string name="licenses_gpl_source_offer">PRoot（GPL-2.0-or-later）與 talloc（LGPL-3.0-or-later）以獨立程式的形式隨 Claire 安裝包發布，Claire 不連結它們。它們的完整原始碼、Claire 打的修補和編譯腳本隨每個版本放在 Claire 的發布頁，檔名 mika-&lt;版本&gt;-gpl-sources.tar.gz；原始碼倉庫的 tools/sandbox/ 裡也有原始碼位址、校驗值、修補與編譯腳本，可以自行重新編譯。</string>
-    <string name="licenses_runtime_note">執行 Python、Node 等程式用的系統隨 Claire 安裝包發布，來自 Alpine Linux %1$s，下面逐一列出其中的軟體包與授權條款。其中 GPL、LGPL、MPL 軟體包的原始碼（Alpine 的建置配方與上游原始碼）同樣放在 mika-&lt;版本&gt;-gpl-sources.tar.gz 裡。</string>
+    <string name="licenses_gpl_source_offer">PRoot（GPL-2.0-or-later）與 talloc（LGPL-3.0-or-later）以獨立程式的形式隨 Claire 安裝包發布，Claire 不連結它們。它們的完整原始碼、Claire 打的修補和編譯腳本隨每個版本放在 Claire 的發布頁，檔名 Claire-&lt;版本&gt;-gpl-sources.tar.gz；原始碼倉庫的 tools/sandbox/ 裡也有原始碼位址、校驗值、修補與編譯腳本，可以自行重新編譯。</string>
+    <string name="licenses_runtime_note">執行 Python、Node 等程式用的系統隨 Claire 安裝包發布，來自 Alpine Linux %1$s，下面逐一列出其中的軟體包與授權條款。其中 GPL、LGPL、MPL 軟體包的原始碼（Alpine 的建置配方與上游原始碼）同樣放在 Claire-&lt;版本&gt;-gpl-sources.tar.gz 裡。</string>
     <string name="licenses_alpine_license">各軟體包各自的授權條款</string>
     <string name="licenses_note_version">版本 %1$s。%2$s</string>
     <string name="licenses_note_mika">Claire 本身，包括執行環境的啟動器、其中的 mika 指令與技能腳本。授權條款全文見本頁頂端。</string>
-    <string name="licenses_note_proot">執行 Python、Node 等程式用的環境，版本 %1$s，打了一個修補（PRoot 結束時終止所有子程序）。%2$s</string>
+    <string name="licenses_note_proot">用於執行 Python、Node 及其他程式的環境，版本 %1$s，包含修補程式（所有子程序會隨 PRoot 結束而終止；請參閱 THIRD_PARTY_NOTICES.md）。%2$s</string>
     <string name="licenses_note_talloc">版本 %1$s，未修改，靜態連結進 PRoot 程式。可用 tools/sandbox/ 的原始碼與腳本重新連結。</string>
     <string name="licenses_note_commons_compress">首次啟動時解開內建的執行環境。%1$s</string>
     <string name="licenses_note_compress_dep">Apache Commons Compress 的相依元件。%1$s</string>
