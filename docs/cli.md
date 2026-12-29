@@ -25,31 +25,31 @@ flowchart LR
 
 See the [CLI / Skill installation guide](computer-install.md) for installation, updates, rollback and removal. Normally choose either the CLI or MCP. The phone must support task API v1, first shipped in Claire 2.0.0.
 
-With only the Skill installed, `mika` below means `python3 <skills-directory>/mika/scripts/mika_cli.py` (`py -3` on Windows).
+With only the Skill installed, `claire` below means `python3 <skills-directory>/claire/scripts/mika_cli.py` (`py -3` on Windows). The old `mika` command remains as an alias.
 
 ## Connect
 
 ADB mode requires Android platform-tools and either USB or connected wireless ADB. For wireless ADB, this computer must be paired and connected to the phone, which must appear as `device` in `adb devices`. Pairing Claire's built-in helper on the phone does not pair the computer; both also differ from direct LAN access below.
 
 ```bash
-mika devices --json
-mika connect --device SERIAL --json
-mika doctor --device SERIAL --json
+claire devices --json
+claire connect --device SERIAL --json
+claire doctor --device SERIAL --json
 ```
 
 You may omit `--device` when exactly one device is online; the existing ANDROID_SERIAL environment variable is also supported. Multiple devices require a choice, and connection failure never selects a different phone. `connect` runs Claire's official bootstrap script to enable computer access and start the required helper; it does not submit a task. Other commands only read the current connection.
 
 Each invocation reads the current token, port and boot number, allocates its own temporary `adb forward tcp:0` mapping, then removes only that mapping. Tokens stay in process memory; bootstrap output is captured instead of printed. Exiting the CLI leaves the phone service and ongoing tasks running.
 
-When a debug build is installed side by side on the same phone, you can connect with `mika connect --package com.wangzan101.mika.dev`. It is a connection option accepted by every subcommand that goes through ADB; just keep specifying the same package name for subsequent commands. When `--package` is omitted, it connects to `com.wangzan101.mika`. If both versions have computer access enabled, set different listening ports for them. `--package` is for ADB connections and cannot be used together with `--url`.
+When a debug build is installed side by side on the same phone, you can connect with `claire connect --package com.kilv.claire.dev`. It is a connection option accepted by every subcommand that goes through ADB; just keep specifying the same package name for subsequent commands. When `--package` is omitted, it connects to `com.wangzan101.mika`. If both versions have computer access enabled, set different listening ports for them. `--package` is for ADB connections and cannot be used together with `--url`.
 
 The CLI handles forwarding; you do not need the MCP instructions for manually forwarding a fixed port. After reconnecting the cable, make sure the same phone is back in ADB. After a phone reboot or turning off computer access, run `connect` again.
 
 If another program on the computer occupies the default ADB server port (usually 5037) and conflicts with the ADB used by Claire, you can specify a separate server port for Claire:
 
 ```bash
-mika --adb-server-port 5038 devices --json
-mika --adb-server-port 5038 connect --device SERIAL --json
+claire --adb-server-port 5038 devices --json
+claire --adb-server-port 5038 connect --device SERIAL --json
 ```
 
 Like `--device`, it is a connection option accepted by every subcommand. This is the port of the ADB server on the computer, unrelated to Claire's listening port on the phone, and it cannot be used together with `--url`. When not specified, adb's own choice is used (including the `ANDROID_ADB_SERVER_PORT` environment variable). After changing the server port, wireless ADB devices must be reconnected on that server with `adb -P 5038 connect`. Some phones restart `adbd` when the USB cable is plugged or unplugged, and the phone-side helper started over USB exits with it; after completing wireless debugging pairing in Claire, the phone restarts the helper on its own.
@@ -57,7 +57,7 @@ Like `--device`, it is a connection option accepted by every subcommand. This is
 Alternatively, use a LAN/private-network connection explicitly enabled in the phone's settings:
 
 ```bash
-mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --json
+claire --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --json
 ```
 
 The private token file contains only the access token. Use the server origin or `/api/v1` URL, not `/mcp`; URL credentials are rejected. The CLI refuses redirects and ignores ambient HTTP proxies. The server retains its private-network restrictions. Plain LAN HTTP does not encrypt traffic; ADB or a trusted private network can be used.
@@ -65,9 +65,9 @@ The private token file contains only the access token. Use the server origin or 
 ## Read-only screen reading over ADB
 
 ```bash
-mika screen --device SERIAL --json
+claire screen --device SERIAL --json
 # Debug build installed side by side
-mika screen --device SERIAL --package com.wangzan101.mika.dev --json
+claire screen --device SERIAL --package com.kilv.claire.dev --json
 ```
 
 `screen` runs the screen-reading entry point in the Claire APK as the shell user over authorized ADB, reading the accessible windows and control trees on each display (including Claire's virtual display); each window carries a `display_id`. It connects using Android's public `UiAutomation` capability with `FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES`, so Claire's accessibility service keeps running while reading the screen; the system's built-in `adb shell uiautomator dump` uses a connection that suppresses other accessibility services and would temporarily disconnect Claire, so do not use it as a substitute. When the system cannot provide such a connection it reports an error directly, without falling back to a suppressing method.
@@ -77,7 +77,7 @@ Read-only: no taps, no input, no settings changes, and no task service needed on
 ## Troubleshoot App notifications not being received
 
 ```bash
-mika notification-doctor --device SERIAL --package com.example.app --json
+claire notification-doctor --device SERIAL --package com.example.app --json
 ```
 
 When notifications from an App cannot be received, use it to read the notification-related configuration of the App via ADB, without requiring the task service on the phone. `--dependency package name` checks related packages together (repeatable), `--listener package name/class name` checks the authorization and binding of a notification listening service, `--user ID` checks other Android users or clones (default 0). It doesn't open the app, change settings, or return notification content. No problem found in the report does not mean that the notification will be delivered. Try it with a real notification later. This command does not exist when only using LAN connection (`--url`).
@@ -85,14 +85,14 @@ When notifications from an App cannot be received, use it to read the notificati
 ## Task command
 
 ```bash
-mika --device SERIAL task run --goal-file task.txt --json
-mika --device SERIAL task status TASK_ID --json
-mika --device SERIAL task wait TASK_ID --timeout 45 --json
-mika --device SERIAL task answer TASK_ID --text-file answer.txt --json
-mika --device SERIAL task steer TASK_ID --text "Only summarize today's messages" --json
-mika --device SERIAL task cancel TASK_ID --json
-mika --device SERIAL task list --limit 10 --json
-mika --device SERIAL task export TASK_OR_RUN_ID --json
+claire --device SERIAL task run --goal-file task.txt --json
+claire --device SERIAL task status TASK_ID --json
+claire --device SERIAL task wait TASK_ID --timeout 45 --json
+claire --device SERIAL task answer TASK_ID --text-file answer.txt --json
+claire --device SERIAL task steer TASK_ID --text "Only summarize today's messages" --json
+claire --device SERIAL task cancel TASK_ID --json
+claire --device SERIAL task list --limit 10 --json
+claire --device SERIAL task export TASK_OR_RUN_ID --json
 ```
 
 Use `--goal` / `--text` for simple text, or UTF-8 files for multiline input. A file argument of `-` reads stdin. `run --conversation CONVERSATION_ID` starts another task in an existing remote conversation; `answer` only answers an open question. Existing mcp- conversation IDs remain valid across both interfaces. Their historical prefix does not mean the CLI uses MCP.
@@ -105,7 +105,7 @@ Queued, paused, question-waiting, phone-handoff and terminal tasks reject steeri
 
 `export` pulls the redacted on-disk record for a task id or run id (the same `run.json` and `events.jsonl` as the phone's process view, redacted again). The default is one JSON object with `exportFormat` 1. The header maps `task_id`, `conversation_id` and run_id, and `events` is an array. `partial: true` means the run is still in progress and the events are what has been written so far. `--events` prints the header as the first line and then one event per line. Screenshot files are omitted; `media` events keep only the id and step. An unknown id fails with an explicit error. Runs started on the phone itself are not exported. Older APKs without the run_export capability ask you to update.
 
-Export writes only to stdout; there is no `--output` option, so redirect to save it to a file, for example `mika task export RUN_ID --events > run.jsonl`. With `--events`, the output is raw NDJSON, `--json` has no effect, and line endings are fixed to LF (also on Windows). The CLI reads at most 32 MiB and reports `export_too_large` if exceeded. When the phone declares `run_export_chunks`, the CLI fetches in chunks (at most 512 KiB each) and reassembles them, so LAN, USB and relay connections can all export records larger than 1 MiB; if the task is still running and the record changes while being fetched, it fetches again from the start, and if it changes three times in a row it reports `export_changed` — wait for the task to finish and export again.
+Export writes only to stdout; there is no `--output` option, so redirect to save it to a file, for example `claire task export RUN_ID --events > run.jsonl`. With `--events`, the output is raw NDJSON, `--json` has no effect, and line endings are fixed to LF (also on Windows). The CLI reads at most 32 MiB and reports `export_too_large` if exceeded. When the phone declares `run_export_chunks`, the CLI fetches in chunks (at most 512 KiB each) and reassembles them, so LAN, USB and relay connections can all export records larger than 1 MiB; if the task is still running and the record changes while being fetched, it fetches again from the start, and if it changes three times in a row it reports `export_changed` — wait for the task to finish and export again.
 
 `task list` uses `--limit` to control the number of entries, range 1–50, default 10. When there are older tasks, the result includes `next_before`; pass it to `--before` to get the next page. Pagination (`offset` / `limit`) for on-device conversations and run records is only provided in the HTTP history API below; the CLI has no corresponding command.
 
@@ -119,7 +119,7 @@ Export writes only to stdout; there is no `--output` option, so redirect to save
 | 4 | Write outcome unknown; the phone may have accepted it, and it was not retried. |
 | 130 | A local read/wait was interrupted; no phone task cancellation was requested. |
 
-On a phone advertising `task_recovery`, the CLI generates a lowercase UUID before submitting and the phone records it before starting the task. For automation, save your own UUID first and pass it to `task run --request-id UUID --goal ...`. A lost receipt returns exit 4 with the `task_id`. Reconnect to the same phone and run `mika task status UUID`. If the phone still returns 404 and you intend to retry, use the same ID, goal and conversation argument. A replay returns the existing task. Reusing the ID for a different request returns 409. The CLI never automatically resends a write.
+On a phone advertising `task_recovery`, the CLI generates a lowercase UUID before submitting and the phone records it before starting the task. For automation, save your own UUID first and pass it to `task run --request-id UUID --goal ...`. A lost receipt returns exit 4 with the `task_id`. Reconnect to the same phone and run `claire task status UUID`. If the phone still returns 404 and you intend to retry, use the same ID, goal and conversation argument. A replay returns the existing task. Reusing the ID for a different request returns 409. The CLI never automatically resends a write.
 
 After an app process restart the same ID retrieves the answer and verification fields, failure reason or cancellation. An unfinished task returns `failed` with `failure_kind=interrupted`. Deleting a conversation clears its remote task contents. Its used IDs return 410 and cannot start tasks again. Finished task records are kept for 30 days, up to the latest 1000; after that the same ID counts as a new request. IDs held only in memory before upgrading cannot be reconstructed. Ordinary submissions still work on older phones with the previous recent-task lookup. An explicit `--request-id` requires a compatible phone; the error then names the phone version and the missing capability, and dropping the flag submits normally.
 
@@ -130,9 +130,9 @@ After an app process restart the same ID retrieves the answer and verification f
 Phones advertising `task_files` accept up to 9 attachments totalling 200 MiB per task. The client transfers them in chunks and the phone imports them into the conversation workspace before starting the task. Answers and steering messages accept text.
 
 ```bash
-mika task run --goal "Check the list and export the result" --attach list.csv --attach photo.png --json
-mika task status TASK_ID --json
-mika task download TASK_ID FILE_ID --output checked.csv
+claire task run --goal "Check the list and export the result" --attach list.csv --attach photo.png --json
+claire task status TASK_ID --json
+claire task download TASK_ID FILE_ID --output checked.csv
 ```
 
 Use the file ID, name, size and export digest in the task’s `files` field. The CLI stages the download in the destination directory and creates the requested file only after verification. An existing file is preserved. On macOS and Linux volumes without hard links, such as exFAT, it copies the verified file into an exclusively created destination. Check that file if the final local write is interrupted. Files can be downloaded while the phone retains the remote task ID. The original export remains in the phone’s Downloads after the task receipt expires. If a submission with attachments loses its receipt, look up the original request ID. The desk retries with the same upload IDs in their original order. Running the CLI again with local paths creates new upload IDs. If the original request was accepted, the phone returns 409 and you can retrieve the task by its original request ID.
@@ -165,11 +165,11 @@ When a phone tool returns `"ok": false`, the exit code is 1, and `message` in th
 ## Browser task desk
 
 ```bash
-mika ui                      # open the task desk in a local browser
-mika ui --device SERIAL --no-open
+claire ui                      # open the task desk in a local browser
+claire ui --device SERIAL --no-open
 ```
 
-`mika ui` serves a page for this computer only on a random `127.0.0.1` port. It uses the same task commands to start tasks, follow progress, answer questions, add instructions and cancel, and shows Simplified Chinese or English depending on the browser's language. The part of the link after `#` is the session secret for this run; browsers do not send it anywhere. The server also checks Host and Origin and accepts only a fixed set of actions. It is an interactive page for people and does not support `--json`. See [Use Claire from a computer](computer.md#task-desk-mika-ui).
+`claire ui` serves a page for this computer only on a random `127.0.0.1` port. It uses the same task commands to start tasks, follow progress, answer questions, add instructions and cancel, and shows Simplified Chinese or English depending on the browser's language. The part of the link after `#` is the session secret for this run; browsers do not send it anywhere. The server also checks Host and Origin and accepts only a fixed set of actions. It is an interactive page for people and does not support `--json`. See [Use Claire from a computer](computer.md#task-desk-mika-ui).
 
 ## HTTP contract
 

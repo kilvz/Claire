@@ -219,11 +219,11 @@ function stepsFor(){
   if(S.via===1){
      const addr=`<div style="margin:0 0 8px 32px">${['192.168.1.23:8765','100.64.0.5:8765 (private VPN)'].map((a,i)=>`<div class="r ${i?'':'sel'}" style="padding:6px 0;min-height:0;font-size:14px;gap:10px"><div class="radio"></div><span>${a}</span></div>`).join('')}</div>`;
      return card(step(1,'“Connect over Wi-Fi” is on','You can turn it off on the previous page, “Allow computer”.')+step(2,'Choose an address your computer can reach','',addr)+
-       (cli?step(3,'Connect on your computer','First save the token to a file on your computer, then run the command below; after it succeeds, the top of the previous page changes to “Computer connected”.',cmd('mika connect --url http://192.168.1.23:8765 --token-file ~/.mika-token')+acts(btn('Copy command','sm'),btn('Copy token','sm tonal')))
+       (cli?step(3,'Connect on your computer','First save the token to a file on your computer, then run the command below; after it succeeds, the top of the previous page changes to “Computer connected”.',cmd('claire connect --url http://192.168.1.23:8765 --token-file ~/.mika-token')+acts(btn('Copy command','sm'),btn('Copy token','sm tonal')))
            :step(3,'Add to MCP client','The copied config includes the address and token; paste it into your client’s MCP settings.',acts(btn('Copy config','sm'),btn('View config','sm tonal')))));
   }
    if(cli) return card(step(1,'Install the mika command','Install it on your computer following the installation guide; if you use Skill, no separate install is needed—it includes the same script.',acts(btn('Copy installation guide link','sm')))+
-     step(2,'Run with the data cable plugged in','It will turn on the connection on the phone side and verify that it works.',cmd('mika connect')+acts(btn('Copy command','sm'))));
+     step(2,'Run with the data cable plugged in','It will turn on the connection on the phone side and verify that it works.',cmd('claire connect')+acts(btn('Copy command','sm'))));
    return card(step(1,'Start the connection on your computer','With the phone connected by data cable and USB debugging enabled, run this in a terminal on your computer.',cmd('adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh')+acts(btn('Copy command','sm')))+
     step(2,'Forward the port to the phone','Run on the same computer.',cmd('adb forward tcp:8765 tcp:8765')+acts(btn('Copy command','sm')))+
     step(3,'Add to MCP client','Set the address to http://127.0.0.1:8765/mcp, and use the token printed on the computer in step 1.',acts(btn('Copy setup instructions','sm'))));

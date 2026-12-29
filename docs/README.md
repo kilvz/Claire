@@ -28,7 +28,7 @@ Start with [Use Claire from a computer](computer.md): pick CLI + Skill or MCP, a
 | Doc | What it covers |
 | --- | --- |
 | [Agent quick path](agent-quickstart.md) | Written to the AI ​​​​Agent on the computer: Install Claire according to fixed steps and connect to the mobile phone |
-| [CLI/Skill: Install, Upgrade and Uninstall](computer-install.md) | Skill for installing `mika` command or Agent on the computer |
+| [CLI/Skill: Install, Upgrade and Uninstall](computer-install.md) | Skill for installing `claire` command or Agent on the computer |
 | [CLI and Skill: Connection and Task Commands](cli.md) | Commands for connecting mobile phones, assigning tasks, checking progress, asking questions and interrupting |
 | [Message channels](channels.md) | Send messages to Claire in WeChat, Telegram, Discord and Slack to assign tasks: how to configure each channel, pairing and remote unlock |
 | [Feishu Robot](feishu.md) | Scan the QR code to create a new application, associate existing applications, send tasks and receive results via private chat |

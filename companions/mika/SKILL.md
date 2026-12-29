@@ -1,5 +1,5 @@
 ---
-name: mika
+name: claire
 description: Delegate tasks to Claire on a connected Android phone, follow progress, add instructions to running tasks, answer task questions, and retrieve results through the bundled CLI. Requires an Android phone running Claire, reachable by USB ADB or Wi-Fi. Use when the user wants Claire to operate phone apps, browse, or work with phone files.
 ---
 
@@ -11,22 +11,22 @@ Claire runs its own agent on Android. Give it the user's complete goal, target a
 
 Do these in order, without asking the user unless a step says so.
 
-1. Pick the command. If `mika --version` works, use `mika`. Otherwise use the bundled script (skill-dir = the folder containing this SKILL.md; Python 3.10+): POSIX `python3 <skill-dir>/scripts/mika_cli.py`, Windows `py -3 <skill-dir>\scripts\mika_cli.py`. Below, `mika` means whichever you chose.
+1. Pick the command. If `claire --version` works, use `claire`. Otherwise if `mika --version` works, use `mika` (the old alias is kept). Otherwise use the bundled script (skill-dir = the folder containing this SKILL.md; Python 3.10+): POSIX `python3 <skill-dir>/scripts/mika_cli.py`, Windows `py -3 <skill-dir>\scripts\mika_cli.py`. Below, `claire` means whichever you chose.
 2. Use the connection method the user picked on the phone. You cannot see the phone: if the user has not said which one, ask once.
-3. USB/ADB: `mika devices --json` lists ADB phones; run `mika connect --device SERIAL --json` for the chosen one. This enables computer access through Claire's official bootstrap script. With several phones online, ask the user which one, then keep that device for the whole task.
-4. `mika doctor --device SERIAL --json` checks connection and phone state. Only then submit tasks.
+3. USB/ADB: `claire devices --json` lists ADB phones; run `claire connect --device SERIAL --json` for the chosen one. This enables computer access through Claire's official bootstrap script. With several phones online, ask the user which one, then keep that device for the whole task.
+4. `claire doctor --device SERIAL --json` checks connection and phone state. Only then submit tasks.
 
 Wi-Fi/private VPN: use `--url http://PHONE:8765 --token-file /path/to/token-file` (both from the user) instead of `--device`. Never print, read aloud or put token contents in a command, goal or reply.
 
 Notes:
-- ADB mode needs Android platform-tools; the APK must include task API v1 (an older MCP-only APK is insufficient). Humans can run `mika ui` for a local task desk; agents should use the commands below.
-- If the user selects a parallel Claire build, add `--package APPLICATION_ID` before the subcommand — it is a connection option, accepted by every command that works over ADB, like `--device`. It cannot be combined with `--url`, and `devices` has no build to pick. The default ADB package is `com.wangzan101.mika`.
-- To look at what is on the phone's screen over ADB without starting a task, run `mika screen --device SERIAL --json` (read-only; password fields are omitted; check `truncated`). Never use `adb shell uiautomator dump`: it disconnects Claire's accessibility service.
+- ADB mode needs Android platform-tools; the APK must include task API v1 (an older MCP-only APK is insufficient). Humans can run `claire ui` for a local task desk; agents should use the commands below.
+- If the user selects a parallel Claire build, add `--package APPLICATION_ID` before the subcommand — it is a connection option, accepted by every command that works over ADB, like `--device`. It cannot be combined with `--url`, and `devices` has no build to pick. The default ADB package is `com.kilv.claire`.
+- To look at what is on the phone's screen over ADB without starting a task, run `claire screen --device SERIAL --json` (read-only; password fields are omitted; check `truncated`). Never use `adb shell uiautomator dump`: it disconnects Claire's accessibility service.
 - If the user says another program occupies the computer's ADB server port, add `--adb-server-port PORT` to every command — it is a connection option, accepted by every subcommand like `--device`. It cannot be combined with `--url`.
 
 ## Common failures
 
-For missing app notifications, `mika notification-doctor --device SERIAL --package com.example.app --json`
+For missing app notifications, `claire notification-doctor --device SERIAL --package com.example.app --json`
 reads configuration through ADB without a running Claire server. Optional `--dependency com.example.push`
 checks a related package and `--listener com.example.agent/.Listener` checks listener access and binding.
 Use `--user ID` for another Android profile. This command does not launch apps, change settings, or return
@@ -48,19 +48,19 @@ notification contents. A clear report does not prove delivery; test with a real 
 Use a UTF-8 file or stdin for goals and answers containing multiline text. Installation or connectivity does not authorize additional phone actions: preserve the user's requested scope when writing the goal.
 
 ```bash
-mika --device SERIAL task run --goal-file /path/to/goal.txt --json
-mika --device SERIAL task wait TASK_ID --timeout 45 --json
-mika --device SERIAL task status TASK_ID --json
+claire --device SERIAL task run --goal-file /path/to/goal.txt --json
+claire --device SERIAL task wait TASK_ID --timeout 45 --json
+claire --device SERIAL task status TASK_ID --json
 ```
 
-For a task that needs a file on this computer, add `--attach PATH` to `task run` for each user-selected input (up to 9 files totalling 200 MiB). When a task returns `files`, save the requested result with `mika task download TASK_ID FILE_ID --output NEW_PATH` using the same phone connection. The file ID comes from that task’s status. A path in answer text alone is not a downloadable result.
+For a task that needs a file on this computer, add `--attach PATH` to `task run` for each user-selected input (up to 9 files totalling 200 MiB). When a task returns `files`, save the requested result with `claire task download TASK_ID FILE_ID --output NEW_PATH` using the same phone connection. The file ID comes from that task’s status. A path in answer text alone is not a downloadable result.
 
 For a recoverable submission, generate and save a lowercase UUID before the call and pass `--request-id UUID`. On a compatible phone this is also the task ID. The CLI generates one automatically when the phone advertises `task_recovery`. If the phone answers `incompatible_api` for `--request-id`, rerun without it: the task still runs, only recovery after a lost receipt is unavailable.
 
 If the task is stuck, failed, or behaved unexpectedly, export the redacted run record before guessing. It is the same event stream as the phone timeline, without screenshot files. `partial: true` means the run is still in progress. An unknown id is an error, not an empty record. Use `task_id`, `conversation_id` and `run_id` in the header to line it up with `task status`.
 
 ```bash
-mika --device SERIAL task export TASK_OR_RUN_ID --json
+claire --device SERIAL task export TASK_OR_RUN_ID --json
 ```
 
 Keep the returned task ID and conversation ID. A successful submission only means that Claire accepted the task.
@@ -76,10 +76,10 @@ Wait rule: call `task wait --timeout 45` (allowed 1-50) in the foreground, one c
 | `failed`, `cancelled` | Report the recorded outcome; do not silently start the task again. |
 
 ```bash
-mika --device SERIAL task answer TASK_ID --text-file /path/to/answer.txt --json
-mika --device SERIAL task steer TASK_ID --text-file /path/to/additional-instructions.txt --json
-mika --device SERIAL task cancel TASK_ID --json
-mika --device SERIAL task list --json
+claire --device SERIAL task answer TASK_ID --text-file /path/to/answer.txt --json
+claire --device SERIAL task steer TASK_ID --text-file /path/to/additional-instructions.txt --json
+claire --device SERIAL task cancel TASK_ID --json
+claire --device SERIAL task list --json
 ```
 
 Cancellation's `accepted: true` is an acknowledgement, not evidence of a cancelled terminal state. Query the same task to see its final state. `answer` only answers an open question; it does not redirect a running goal. To continue a completed conversation, submit a new task with `task run --conversation CONVERSATION_ID`.

@@ -212,7 +212,7 @@ else:
         result, body = self.invoke("ui", "--jso", json_option=None)
         self.assertEqual(2, result.returncode)
         self.assertEqual("arguments", body["error"]["code"])
-        self.assertEqual("The desk is interactive. Use mika ui without --json.", body["error"]["message"])
+        self.assertEqual("The desk is interactive. Use claire ui without --json.", body["error"]["message"])
         self.assertEqual(1, len(result.stdout.splitlines()))
 
     def test_submit_unicode_from_stdin_once_without_mcp(self):
@@ -706,8 +706,8 @@ else:
             result, body = self.invoke("connect", "--adb", str(adb), env=env)
             self.assertEqual(0, result.returncode, result.stdout + result.stderr)
             for line in ["starting ADB server...", "running phone bootstrap...", "contacting the phone..."]:
-                self.assertIn("mika: " + line, result.stderr)
-            self.assertNotIn("mika:", result.stdout)
+                self.assertIn("claire: " + line, result.stderr)
+            self.assertNotIn("claire:", result.stdout)
             result, _ = self.invoke("task", "run", "--goal", "quiet", server=server)
             self.assertEqual("", result.stderr)
 

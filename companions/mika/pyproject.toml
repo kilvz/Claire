@@ -11,6 +11,7 @@ license = {file = "LICENSE"}
 dependencies = []
 
 [project.scripts]
+claire = "mika_cli:main"
 mika = "mika_cli:main"
 
 [tool.setuptools.dynamic]

@@ -329,7 +329,7 @@ Keep the phone selected in step 1 for all ADB operations: pass the same `--devic
    ```json
    {
      "mcpServers": {
-       "mika": {
+       "claire": {
          "type": "http",
          "url": "http://127.0.0.1:8765/mcp",
          "headers": { "Authorization": "Bearer <token>" }

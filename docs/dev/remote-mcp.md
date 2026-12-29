@@ -47,12 +47,12 @@ The phone's existing `McpSettings` access token is used for LAN, remote CLI and 
 
 ```sh
 chmod 600 /path/to/token
-mika connect --url https://mika.example.com --token-file /path/to/token
-mika --url https://mika.example.com --token-file /path/to/token doctor
-mika --url https://mika.example.com --token-file /path/to/token task list --limit 5
+claire connect --url https://mika.example.com --token-file /path/to/token
+claire --url https://mika.example.com --token-file /path/to/token doctor
+claire --url https://mika.example.com --token-file /path/to/token task list --limit 5
 ```
 
-Every remote call must pass `--url` and `--token-file`; `mika connect` only verifies the connection and does not save remote configuration. The HTTP API through the gateway and LAN access use the same task service and behave identically; MCP through the gateway, like on the LAN, has only the three tools `mika_send`, `mika_read`, and `mika_file`, and hands messages to the conversation's front desk.
+Every remote call must pass `--url` and `--token-file`; `claire connect` only verifies the connection and does not save remote configuration. The HTTP API through the gateway and LAN access use the same task service and behave identically; MCP through the gateway, like on the LAN, has only the three tools `mika_send`, `mika_read`, and `mika_file`, and hands messages to the conversation's front desk.
 
 ### Wake and unlock through the gateway
 

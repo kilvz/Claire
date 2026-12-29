@@ -83,7 +83,7 @@ adb shell am start-foreground-service -n com.kilv.claire/com.wangzan101.mika.mcp
 3. Once it's on, "Connect over Wi-Fi" lists the phone's addresses below (such as `http://192.168.1.5:8765`); tap the one the computer can reach to copy it. Then go back to the Let AI use Claire page and, under "Connect a new AI" › "Enter address and token", copy the "header value" (or copy the whole "MCP configuration" block directly). Add it in the MCP client: append `/mcp` to the address, with the header `Authorization: Bearer <token>`, for example
 
    ```json
-   {"mcpServers": {"mika": {"url": "http://192.168.1.5:8765/mcp", "headers": {"Authorization": "Bearer <token>"}}}}
+   {"mcpServers": {"claire": {"url": "http://192.168.1.5:8765/mcp", "headers": {"Authorization": "Bearer <token>"}}}}
    ```
 4. Connect or refresh tools in the client; if Claire's tools are listed, you're connected.
 
@@ -102,7 +102,7 @@ In your MCP client, add a server of type "HTTP" (also called Streamable HTTP), e
 ```json
 {
   "mcpServers": {
-    "mika": {
+    "claire": {
       "type": "http",
       "url": "http://192.168.1.23:8765/mcp",
       "headers": { "Authorization": "Bearer <token>" }

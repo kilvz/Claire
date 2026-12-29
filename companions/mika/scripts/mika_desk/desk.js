@@ -146,7 +146,7 @@ const STRINGS = {
   errDeviceOffline: ["这台手机已离线，重连后会自动更新。", "This phone is offline. Updates resume after reconnection."],
   errDeviceUnauthorized: ["手机还没授权这台电脑。请解锁手机，允许 USB 调试，任务台会自动重试。", "The phone hasn’t authorized this computer. Unlock it and allow USB debugging; the desk retries by itself."],
   errDeviceReconnect: ["这台手机处于离线状态。请重新插拔数据线，或在手机上重新打开 USB 调试，任务台会自动重试。", "This phone is offline. Reconnect the cable or turn USB debugging off and on; the desk retries by itself."],
-  errStale: ["手机已重启，请重新运行 mika connect。", "The phone restarted. Run mika connect again."],
+  errStale: ["手机已重启，请重新运行 claire connect。", "The phone restarted. Run claire connect again."],
   errConnection: ["未能读取手机回复，任务台会自动重连。", "No reply from the phone. The desk will reconnect."],
   errDeskOffline: ["无法读取本机任务台，请检查它是否仍在运行。", "Cannot reach the local desk. Check that it is running."],
   errOutcomeUnknown: ["操作可能已到达手机。请核对会话，再决定是否重新提交。", "The request may have reached the phone. Check the conversation before sending again."],

@@ -49,12 +49,12 @@ For MCP, open **Settings → Use from other AIs → Other ways to connect → Se
 
 ```sh
 chmod 600 /path/to/token
-mika connect --url https://mika.example.com --token-file /path/to/token
-mika --url https://mika.example.com --token-file /path/to/token doctor
-mika --url https://mika.example.com --token-file /path/to/token task list --limit 5
+claire connect --url https://mika.example.com --token-file /path/to/token
+claire --url https://mika.example.com --token-file /path/to/token doctor
+claire --url https://mika.example.com --token-file /path/to/token task list --limit 5
 ```
 
-Pass `--url` and `--token-file` on every remote invocation; `mika connect` verifies the connection and does not save a remote profile. The instructions copied from **Connect a new AI** include the gateway address and a fresh access token once remote connection is ready; the gateway's Web UI never embeds the phone token. MCP and CLI see the same tasks: creation, status, waiting, answering, steering and cancellation use the existing phone services. Forwarding adds no new phone permissions.
+Pass `--url` and `--token-file` on every remote invocation; `claire connect` verifies the connection and does not save a remote profile. The instructions copied from **Connect a new AI** include the gateway address and a fresh access token once remote connection is ready; the gateway's Web UI never embeds the phone token. MCP and CLI see the same tasks: creation, status, waiting, answering, steering and cancellation use the existing phone services. Forwarding adds no new phone permissions.
 
 Requests arriving through the gateway see the same things as LAN and USB clients: over MCP the three tools that talk to Claire (`mika_send`, `mika_read`, `mika_file`), over HTTP the task API, `/api/v1/device`, the phone-call routes and the read-only history endpoints. There is no per-gateway wake/unlock switch: whether the phone actually wakes and unlocks depends only on **Wake and unlock** under **Settings → Phone control** (on by default, shared by Claire's own tasks, scheduled tasks, chat-app tasks and computer tasks); with it off, the HTTP device routes return `disabled`. Lock credentials are saved on that same row and never leave the phone.
 

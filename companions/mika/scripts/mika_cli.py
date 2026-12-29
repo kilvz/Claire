@@ -142,8 +142,8 @@ class Client:
             if mutation:
                 self.unknown(task_id)
             if isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError):
-                raise ReadTimeout("connection", "Claire did not respond in time; check the connection and run mika connect.") from None
-            raise CliError("connection", "Could not read a valid response from Claire; check the connection and run mika connect.") from None
+                raise ReadTimeout("connection", "Claire did not respond in time; check the connection and run claire connect.") from None
+            raise CliError("connection", "Could not read a valid response from Claire; check the connection and run claire connect.") from None
         except KeyboardInterrupt:
             if mutation:
                 self.unknown(task_id)
@@ -218,7 +218,7 @@ class Adb:
             raise CliError("adb", "ADB did not complete; check the selected phone's connection.") from None
         if result.returncode:
             # The official bootstrap script may print a token, including on failure.
-            raise CliError("adb", "ADB could not complete the operation. Check the selected device; open Claire and run mika connect.")
+            raise CliError("adb", "ADB could not complete the operation. Check the selected device; open Claire and run claire connect.")
         return result.stdout.strip()
 
     def start_server(self):
@@ -261,7 +261,7 @@ class Adb:
                 # The only phone is not ready; report its state rather than a selection problem.
                 self.device = devices[0]["device"]
             else:
-                raise CliError("device_selection", "Expected one online phone. Run mika devices and choose --device SERIAL.", devices=devices)
+                raise CliError("device_selection", "Expected one online phone. Run claire devices and choose --device SERIAL.", devices=devices)
         listed = next((d["state"] for d in devices if d["device"] == self.device), None)
         if listed not in {None, "device"}:
             raise device_state_error(listed)
@@ -291,7 +291,7 @@ def base_url(raw):
 def progress(args, message):
     # Progress is for a person watching; stdout stays machine-readable JSON.
     if getattr(args, "progress", False):
-        print("mika: " + message, file=sys.stderr, flush=True)
+        print("claire: " + message, file=sys.stderr, flush=True)
 
 
 def check_frozen(adb, package):
@@ -352,7 +352,7 @@ def connection(args, secrets):
     secrets.append(token)
     boot = adb.run("shell", "settings", "get", "global", "boot_count")
     if not boot.isdigit() or info.get("boot") != boot:
-        raise CliError("stale_connection", "The phone has rebooted; run mika connect to obtain current connection information.")
+        raise CliError("stale_connection", "The phone has rebooted; run claire connect to obtain current connection information.")
     if not speaks_api(info):
         raise CliError("incompatible_api", "This Claire APK does not advertise task API v1; install a build with CLI support.")
     port = info.get("port")
@@ -371,7 +371,7 @@ def connection(args, secrets):
         try:
             adb.run("forward", "--remove", "tcp:" + local, timeout=5)
         except CliError:
-            print("mika: could not confirm removal of the temporary ADB forward on port " + local + ".", file=sys.stderr)
+            print("claire: could not confirm removal of the temporary ADB forward on port " + local + ".", file=sys.stderr)
 
 
 def text_input(text, filename, label):
@@ -940,9 +940,9 @@ def parser():
     connection_options = Parser(add_help=False, parents=[common])
     connection_options.add_argument("--package", dest="mika_package", type=application_id, default=argparse.SUPPRESS,
                                     help=f"Claire application ID for ADB (default: {DEFAULT_PACKAGE})")
-    p = Parser(prog="mika", description="Delegate tasks to Claire on Android using task API v1.",
+    p = Parser(prog="claire", description="Delegate tasks to Claire on Android using task API v1.",
                parents=[connection_options])
-    p.add_argument("--version", action="version", version="mika " + VERSION)
+    p.add_argument("--version", action="version", version="claire " + VERSION)
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("connect", help="Enable ADB computer access and verify task API", parents=[connection_options])
     sub.add_parser("doctor", help="Read connection and phone state without starting a task", parents=[connection_options])
@@ -1069,7 +1069,7 @@ def main(argv=None):
             raise CliError("arguments", "--adb-server-port selects the computer's ADB server; it cannot be used with --url.")
         if args.command == "ui":
             if compact:
-                raise CliError("arguments", "The desk is interactive. Use mika ui without --json.")
+                raise CliError("arguments", "The desk is interactive. Use claire ui without --json.")
             if bool(args.url) != bool(args.token_file) or (args.url and args.device):
                 raise CliError("arguments", "Choose one ADB device or use --url with --token-file.")
             if args.url:
