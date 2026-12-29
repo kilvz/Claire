@@ -73,6 +73,7 @@ Claire works on a hidden background screen, so you can keep using your phone whi
 - **Model gateways.** When a gateway rejects an optional request field without naming it, Claire retries without optional fields and remembers which field was rejected.
 - **Privacy filters and translations.** Password and verification-code detection now uses the word lists for all supported languages; Arabic wording, direction, plurals and gender agreement were cleaned up; Portuguese phone-control page names are consistent.
 - **Backup cleanup.** Temporary folders left by an interrupted backup export or import are cleaned up at startup.
+- **Full provider model catalog.** The bundled model-facts catalog now covers every provider preset Claire ships, so context windows, output limits and vision/tool/reasoning flags are filled in even when a provider’s own model list omits them.
 - **Everything from 3.0.0 stays.** ChatGPT Skydive live control, Google Gemini Live calls, per-message read-aloud, parallel-safe tools, self-checking typing, provider presets for popular services and all UI languages are all here.
 
 ## What it can do
