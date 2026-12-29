@@ -11,9 +11,12 @@ recorded base version.
 
 ## Bump rules
 
-- Minor fix: bump `c` — 1.0.0 → 1.0.1
-- Feature add / major fix: bump `b` — 1.0.0 → 1.1.0
-- Rebase onto a new upstream Mika (or rebuild): bump `a`, reset `b`/`c` — 1.x → 2.0.0
+- Patch / minor fix: bump `c` — 4.0.0 → 4.0.1
+- New feature or functionality: bump `b` — 4.0.0 → 4.1.0
+- Major / breaking change: bump `a` — 4.0.0 → 5.0.0
+- Upstream ports bump according to what the ported commits actually contain:
+  fixes → `c`, new functionality → `b`, breaking/major change only → `a`. Never
+  bump `a` merely because upstream moved.
 - `versionCode` in `app/build.gradle.kts` increments on every release
   (it continues upstream's numbering).
 

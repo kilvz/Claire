@@ -4,46 +4,57 @@ Instructions for agents and maintainers working in this repository.
 
 ## What this repository is
 
-Claire is an Android assistant app (package `com.wangzan101.mika`) with a pure-Kotlin `:core` module and an Android `:app` module. It is a fork of upstream Mika (`wangzan101/Mika`) and is distributed from `kilvz/Claire`.
+Claire is an Android assistant app (application ID `com.kilv.claire`, source namespace `com.wangzan101.mika`) with a pure-Kotlin `:core` module and an Android `:app` module. It is a fork of upstream Mika (`wangzan101/Mika`) and is distributed from `kilvz/Claire`.
 
-## Language policy
+## Hard rules: porting upstream Mika into Claire
 
-The product source is English-only. Write prompts, UI text, code comments, identifiers, constants, documentation, commit messages and release notes in English.
+1. **Every Chinese comment MUST be translated to English.** This applies everywhere: app/core source, tests, test fixtures, resources (including comments in `res/values-*`), Gradle/build scripts, tools, companions, plugins, prototypes, docs and generated-file headers. No exceptions; never add a file to `tools/english/allowlist.txt` just to silence comments.
 
-Chinese is allowed only where it is data rather than product copy:
+2. **Every Chinese System Prompt MUST be translated to English.** All prompts in `core/src/main/resources/prompts/**` — system, roles, capabilities, tools, feedback, persona, skills and knowledge instructions — must contain English prose. Port upstream prompt changes faithfully in meaning and behavior, but the prompt text itself must be English, keep the same behavior as Mika, and must never force or default the AI to Chinese; the AI must not be told to speak Chinese unless the user themselves uses Chinese. The prompt must not make the AI likely to answer in Chinese for non-Chinese users.
 
-- Localization resources under `app/src/main/res/values-*`, and language-keyed assets such as `app/src/main/assets/chat/empty_ideas.json` and `app/src/main/assets/mcp/catalog.json`.
-- Matching tables for Chinese screens, speech, notifications and messages (for example recognizing a Chinese “send” button or a Chinese memory request).
-- Legacy or vendor values that must stay byte-identical (old call greetings, old run-record markers, vendor voice names).
-- Text generated at runtime for a user who chose Chinese.
-- Tests that exercise Chinese input or Chinese data.
+3. **All Chinese tools, functions, commands, messages, error strings and code MUST be English** unless one of the exceptions below applies:
+   - Chinese is **UI localization data** shown only when the app/UI language is Chinese (`values-zh`, `values-b+zh+Hant`, language-keyed assets where the Chinese entry is selected only for Chinese);
+   - Chinese is **UI-related matching data** needed to recognize Chinese screens, buttons, notifications, speech or user commands (for example `UiWords`, `IncomingCallType`, `LoginProbe`, Chinese aliases/terms in knowledge/skills, quoted on-screen labels in knowledge);
+   - Chinese is **required for Chinese-specific functionality** when the user selected Chinese in preferences or the device/system language is Chinese;
+   - Chinese is preserved **legacy/byte-identical stored data** needed to read old records or match old values (for example `CallMsg.zh`, legacy markers, migration fixtures), with a test proving it;
+   - Chinese is in **tests/eval data** used specifically to exercise Chinese input or behavior.
 
-Everything else must be translated, including strings inside files that are otherwise allowlisted for functional Chinese. Never add a file to `tools/english/allowlist.txt` just to silence a display string, prompt or comment. The checker still enforces English comments in allowlisted files and now checks the base `app/src/main/res/values/` folder as well.
+   Everything else — comments, docs, prompts, prose, identifiers in new code, CLI/tool help, error messages, sample content, skill examples, knowledge explanations — must be English.
 
-Run before every push:
+4. **Non-Chinese UI and base resources must contain no Chinese text.** English `values/` and non-Chinese locale folders (`values-ar`, `values-fa`, `values-ug`, `values-b+ug+Latn`, etc.) must not contain Chinese characters in strings or comments. Chinese UI belongs only in Chinese localization folders. Language-picker names are shown in the current UI language (no Chinese in English UI). Japanese localization is separate.
 
-```bash
-python3 tools/english/check.py
-python3 tools/i18n/translations.py check
-```
+5. **Skills, knowledge and sample content must not encourage Chinese output.**
+   - Translate `SKILL.md` bodies, headings, placeholders and examples to English.
+   - Translate bundled mini-app examples, sample data and knowledge prose to English.
+   - Keep Chinese only in hidden matching metadata (`aliases`/`terms`), quoted Chinese UI labels explicitly marked as matching labels with English glosses, or Chinese-specific test data.
+   - Product name is always **Claire**; keep upstream Mika credits/NOTICE only.
+
+6. **Docs, changelog and release notes must be English-only.** `README.md`, `VERSION.md`, `docs/**`, `openspec/**`, `.github/**`, issue/PR templates and release notes: English only; describe user-facing changes without upstream names, handles, PR links or "Full Changelog" links. Design prototype HTML and media SVGs must also be translated and rebranded.
+
+7. **Keep functional Chinese only when required; preserve it byte-identically.** Matching tables, legacy stored values, Chinese regex patterns, Chinese app names and quoted UI labels may stay only for the functional reasons above. Do not rename or translate them casually if they affect Chinese-specific behavior; change only with a migration/compatibility plan and tests.
+
+8. **Versioning rule (SemVer `a.b.c`):**
+   - `c` — patch / minor fixes (`4.0.0` → `4.0.1`)
+   - `b` — new feature or functionality (`4.0.0` → `4.1.0`)
+   - `a` — major / breaking change (`4.0.0` → `5.0.0`)
+
+   An upstream port bumps based on what the ported commits actually contain: fixes → `c`, new functionality → `b`, breaking/major change only → `a`. Never bump `a` merely because upstream moved. In the same port, update `VERSION.md` Base version to the new upstream commit, bump `versionCode`, and update release notes.
+
+9. **Mandatory checks before every push:**
+   ```bash
+   python tools/english/check.py
+   python tools/i18n/translations.py check
+   ```
+   The English check must cover comments in `app/src/main`, `core/src/main`, tests, `res/values-*` comments, docs/prompts/skills/knowledge/examples, prototypes and tools/companions/plugins where applicable. Fix violations rather than widening the allowlist. Also regenerate affected generated data/goldens (`./gradlew updateReadme`, model catalog, snapshots) and get CI green.
+
+10. **Release and licensing invariants:** keep upstream Apache-2.0 `LICENSE`/`NOTICE` credits, third-party notices and complete corresponding sources; publish `Claire-<version>-gpl-sources.tar.gz` with every release.
+
+## UI translations
 
 New UI strings must be added to English (`values/`) and to all 14 UI languages: `values-zh`, `values-b+zh+Hant`, `values-ja`, `values-ko`, `values-es`, `values-pt`, `values-ru`, `values-tr`, `values-ar`, `values-fa`, `values-in`, `values-vi`, `values-ug`, `values-b+ug+Latn`. Placeholders, plural forms and item counts must match.
-
-## Porting upstream commits
-
-Every upstream port must leave the fork English-only. When merging, cherry-picking or copying an upstream change:
-
-1. Read the whole upstream diff, not only the feature files. Upstream often adds Chinese comments, prompt text, self-check constants, confirmation strings, documentation and new UI strings in the same commit.
-2. Translate all new comments, prompts, user-visible constants and documentation to English. Keep only the functional Chinese described above.
-3. Keep the fork’s English copy and Claire branding when upstream wording or branding differs. Do not reintroduce upstream product names, URLs or Chinese defaults.
-4. Add or update translations for every new or changed UI string in all 13 UI language folders. Do not rely on upstream having shipped every language; complete the missing ones.
-5. Re-check generated data that depends on prompt bytes, especially `core/src/test/resources/prompt-surface/sizes.txt` and `layers/sizes.txt`. Fork prompts differ from upstream, so regenerate or correct the fork values instead of copying upstream goldens.
-6. Re-check legacy migrations. If a stored Chinese value is compared or replaced, keep the legacy value byte-identical and add/keep a test.
-7. Search the resolved tree for Han characters outside localization, tests, legacy/vendor data and matching tables, then run the two checks above.
-8. Describe the port in release notes only by what changed for users; no upstream names, handles, PR links or “Full Changelog” links.
 
 ## Builds and releases
 
 Do not build Android locally unless the environment already has the Android SDK configured. Use GitHub Actions/CI for Kotlin/Android compilation and tests.
 
-Releases use tags `vX.Y.Z`. Release assets are the universal `Claire-<version>.apk` and `SHA256SUMS.txt`. Update `app/build.gradle.kts`, `VERSION.md` and the release body in `.github/workflows/release.yml` together, then tag and verify the published APK and checksum.
+Releases use tags `vX.Y.Z`. Release assets are `Claire-<version>.apk`, `Claire-<version>-gpl-sources.tar.gz` and `SHA256SUMS.txt`. Update `app/build.gradle.kts`, `VERSION.md` and the release body in `.github/workflows/release.yml` together, then tag and verify the published APK, source archive and checksum.
