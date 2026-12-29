@@ -326,8 +326,11 @@ recorded base version.
 
 A release is cut by pushing a tag `v<version>` (e.g. `v1.1.0`).
 `.github/workflows/release.yml` then builds the release APK on GitHub
-Actions and publishes it as a GitHub Release with the APK attached
-(`Claire-<version>.apk` + SHA256SUMS.txt). The APK is release-signed
+Actions and publishes it as a GitHub Release with the APKs attached:
+`Claire-<version>.apk` (all architectures) and
+`Claire-<version>-arm64.apk` (arm64-v8a only, smaller; the in-app
+updater chooses it automatically on arm64 devices), plus SHA256SUMS.txt.
+The APK is release-signed
 with the permanent key. Since 1.1.0 its package is `com.kilv.claire`, so it installs
 alongside Mika — and alongside Claire 1.0.0, which was still
 `com.wangzan101.mika` (uninstall that one first if it is on the

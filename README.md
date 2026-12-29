@@ -132,7 +132,7 @@ The quickest start is OrcaRouter: one key at [orcarouter.ai/console/token](https
 
 ## Get started in three steps
 
-1. **Install**: download the APK from [Releases](https://github.com/kilvz/Claire/releases/latest).
+1. **Install**: download the APK from [Releases](https://github.com/kilvz/Claire/releases/latest). On arm64 phones use the smaller `Claire-<version>-arm64.apk`; other phones use `Claire-<version>.apk`. The in-app updater picks the right one automatically.
 2. **Connect a model**: in Settings › Model, pick OrcaRouter and paste your API key, or pick any other provider, or just sign in with an account ([models and sign-in](docs/models.md)).
 3. **To operate phone apps**: follow the "Set up phone control" wizard in Settings and pair wireless debugging on the phone once ([setup guide](docs/setup-guide.md)). Skip this if you only want chat, web and files.
 

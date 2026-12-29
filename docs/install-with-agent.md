@@ -69,7 +69,7 @@ adb shell getprop ro.product.cpu.abi
 
 ## Step 2: Download the latest APK
 
-Ask the GitHub API for the latest release, pick the asset named like `Claire-2.9.0.apk` (the all-architecture build), and download its `browser_download_url`:
+Ask the GitHub API for the latest release, pick the asset named like `Claire-2.9.0.apk` (the all-architecture build) or `Claire-2.9.0-arm64.apk` (the smaller arm64 build for arm64-v8a phones), and download its `browser_download_url`:
 
 ```
 URL=$(curl -fsSL https://api.github.com/repos/kilvz/Claire/releases/latest \
@@ -81,7 +81,7 @@ curl -fL -o Claire.apk "$URL"
 
 Success: `$URL` looks like `https://github.com/kilvz/Claire/releases/download/v2.9.0/Claire-2.9.0.apk`, `curl` reports no error, and `Claire.apk` is in the current folder.
 
-If jq is available, parsing the JSON with it is more robust; the idea is the same: take the entry in `assets` whose name matches `Claire-<version>.apk`.
+If jq is available, parsing the JSON with it is more robust; the idea is the same: take the entry in `assets` whose name matches `Claire-<version>-arm64.apk` on arm64-v8a phones, otherwise `Claire-<version>.apk`.
 
 If GitHub cannot be reached: ask the user to open [Releases](https://github.com/kilvz/Claire/releases/latest) in a browser, download the APK by hand and tell you where it was saved, then continue from step 3.
 
