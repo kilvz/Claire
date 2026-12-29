@@ -31,7 +31,7 @@ Claire works on a hidden background screen, so you can keep using your phone whi
 - **English by default.** Claire starts in English, and the agent's own instructions are written in English. The app UI comes in English plus 14 translations (Arabic, Persian, Simplified and Traditional Chinese, Japanese, Korean, Spanish, Portuguese, Russian, Indonesian, Turkish, Vietnamese, Uyghur in Arabic and Latin script) and follows your system language; switch it in Settings › Language.
 - **OrcaRouter built in.** One API key reaches over 200 models through an OpenAI-compatible endpoint, including a free model (orcarouter/free) and one that picks the model for you (orcarouter/auto). Get a key at [orcarouter.ai/console/token](https://www.orcarouter.ai/console/token) and add it under Settings › Model.
 - **Every popular provider.** Alongside OrcaRouter, Claire has presets for Vercel AI Gateway, Token Harbor, OpenCode Go and OpenCode Zen, Groq, Cerebras, Together AI, Fireworks AI, DeepInfra, Nebius Token Factory, SambaNova, Cohere, Hyperbolic, Chutes, Requesty, NVIDIA NIM, OpenRouter, Z.ai, Moonshot AI, MiniMax International, Baseten and the major model vendors (OpenAI, Anthropic, Gemini, xAI, Mistral, DeepSeek, Qwen, Kimi, Zhipu, SiliconFlow, Volcengine Ark, StepFun, Tencent Hunyuan, Baidu Qianfan, Cloudflare Workers AI, Ollama, LM Studio and any OpenAI-compatible, Anthropic, Gemini or OpenAI Responses endpoint).
-- **Its own versioning.** Claire 4.0.0 tracks upstream Mika through commit `98de0e8ca` (28 December 2026). See [VERSION.md](VERSION.md) for how versions are numbered.
+- **Its own versioning.** Claire 4.1.0 tracks upstream Mika through commit `98de0e8ca` (28 December 2026). See [VERSION.md](VERSION.md) for how versions are numbered.
 - **Same engine, current features.** Everything upstream Mika does — operating apps on a background screen, browsing the web, the Linux sandbox, schedules, skills and memory — is here, including the latest voice, calling, live control, video and settings work.
 
 ## Get things done with one sentence
@@ -64,17 +64,14 @@ Claire works on a hidden background screen, so you can keep using your phone whi
 
 <sub>Several demos use apps popular in China: WeChat is the main messaging app there, and Xiaohongshu (RED) is a lifestyle and social platform. Claire isn't tied to them; it works with any app or website on your phone.</sub>
 
-## New in 4.0.0
+## New in 4.1.0
 
-- **Sandbox reliability.** PRoot's seccomp acceleration now turns itself off on phones where it cannot start a command, so the sandbox still works; sandbox launch failures are recognized and reported with the launcher's own reason.
-- **Screen reading after screen off.** On Android 14 and later the assistant keeps reading the screen when the display is off.
-- **Schedules and reminders.** Scheduled tasks created in a chat now post a result line in the owning chat instead of only in a hidden child conversation; calendar previews include schedules that start exactly at the preview start; `phone_collect` says when hitting the pages limit may have left more results.
-- **Telegram topics.** Replies in topic groups go to the topic of the message that triggered them.
-- **Model gateways.** When a gateway rejects an optional request field without naming it, Claire retries without optional fields and remembers which field was rejected.
-- **Privacy filters and translations.** Password and verification-code detection now uses the word lists for all supported languages; Arabic wording, direction, plurals and gender agreement were cleaned up; Portuguese phone-control page names are consistent.
-- **Backup cleanup.** Temporary folders left by an interrupted backup export or import are cleaned up at startup.
-- **Full provider model catalog.** The bundled model-facts catalog now covers every provider preset Claire ships, so context windows, output limits and vision/tool/reasoning flags are filled in even when a provider’s own model list omits them.
-- **Everything from 3.0.0 stays.** ChatGPT Skydive live control, Google Gemini Live calls, per-message read-aloud, parallel-safe tools, self-checking typing, provider presets for popular services and all UI languages are all here.
+- **More abilities for every provider.** OpenRouter now supports images, video, speech recognition and text-to-speech; OrcaRouter adds images, video and voice; Requesty, Together AI, DeepInfra, SambaNova and Mistral add images and voice; Vercel AI Gateway and Token Harbor add images; xAI adds video; Anthropic keeps chat while Perplexity joins chat and search.
+- **Chinese providers rounded out.** Zhipu gains web search; Tencent Hunyuan adds Hunyuan Image and Hunyuan Video; Baidu Qianfan adds image generation; MiniMax International shares the image, video and voice abilities of MiniMax; Xiaomi MiMo and iFlytek Spark gain chat presets; StepFun adds speech recognition and synthesis.
+- **More search services.** Tavily, Brave Search, Serper and Perplexity Search can now be selected as web search providers alongside Zhipu Web Search, Google, You.com, Jina, Exa, DeepSeek, SearXNG and Ollama.
+- **Smarter model facts.** The bundled model-facts catalog was refreshed and now covers every preset that has a models.dev entry, including Perplexity and Xiaomi MiMo.
+- **Smaller arm64 download.** Releases now publish an arm64-only APK next to the universal package, and the in-app updater picks it automatically on arm64 phones.
+- **Everything from 4.0.0 stays.** Sandbox reliability fixes, screen reading after screen off, scheduled task results in their chat, Telegram topic replies, gateway compatibility retries, privacy filter improvements, backup cleanup and the full provider model catalog are all here.
 
 ## What it can do
 
@@ -121,7 +118,7 @@ The names are shown as they appear in the knowledge files.
 
 <!-- generated:providers:start -->
 <!-- Generated by ./gradlew updateReadme; do not edit by hand -->
-Presets for DeepSeek, Qwen, Alibaba Cloud Bailian Token Plan, Kimi, Zhipu, Zhipu Coding Plan, SiliconFlow, Volcengine Ark, Volcengine Ark Coding Plan, Volcengine Ark Agent Plan, MiniMax, StepFun, Tencent Hunyuan, Baidu Qianfan, OpenRouter, OrcaRouter, Vercel AI Gateway, Token Harbor, OpenCode Go, OpenCode Zen, Anthropic, Gemini, OpenAI, xAI, Mistral, Groq, Cerebras, Together AI, Fireworks AI, DeepInfra, Nebius Token Factory, SambaNova, Cohere, Hyperbolic, Chutes, Requesty, NVIDIA NIM, Z.ai, Moonshot AI, MiniMax International, Baseten, Cloudflare Workers AI, Ollama, LM Studio and more; for any other provider pick Custom, which takes any OpenAI-compatible, Anthropic, Gemini or OpenAI Responses endpoint.
+Presets for DeepSeek, Qwen, Alibaba Cloud Bailian Token Plan, Kimi, Zhipu, Zhipu Coding Plan, SiliconFlow, Volcengine Ark, Volcengine Ark Coding Plan, Volcengine Ark Agent Plan, MiniMax, StepFun, Xiaomi MiMo, iFlytek Spark, Tencent Hunyuan, Baidu Qianfan, OpenRouter, Perplexity, OrcaRouter, Vercel AI Gateway, Token Harbor, OpenCode Go, OpenCode Zen, Anthropic, Gemini, OpenAI, xAI, Mistral, Groq, Cerebras, Together AI, Fireworks AI, DeepInfra, Nebius Token Factory, SambaNova, Cohere, Hyperbolic, Chutes, Requesty, NVIDIA NIM, Z.ai, Moonshot AI, MiniMax International, Baseten, Cloudflare Workers AI, Ollama, LM Studio and more; for any other provider pick Custom, which takes any OpenAI-compatible, Anthropic, Gemini or OpenAI Responses endpoint.
 <!-- generated:providers:end -->
 
 You can also skip the key and sign in with a ChatGPT (Plus / Pro), xAI / Grok, OpenCode Go or OpenRouter account. Steps for adding a model, and what to know about each sign-in, are in [models and sign-in](docs/models.md).

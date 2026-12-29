@@ -102,6 +102,14 @@ object VoiceVendors {
     const val GROQ_BASE = "https://api.groq.com/openai/v1"
     const val MIMO_BASE = "https://api.xiaomimimo.com/v1"
     const val MIMO_TTS = "mimo-v2.5-tts"
+    const val OPENROUTER_BASE = "https://openrouter.ai/api/v1"
+    const val ORCAROUTER_BASE = "https://api.orcarouter.ai/v1"
+    const val REQUESTY_BASE = "https://router.requesty.ai/v1"
+    const val TOGETHER_BASE = "https://api.together.xyz/v1"
+    const val DEEPINFRA_BASE = "https://api.deepinfra.com/v1/openai"
+    const val SAMBANOVA_BASE = "https://api.sambanova.ai/v1"
+    const val STEPFUN_BASE = "https://api.stepfun.com/v1"
+    const val MISTRAL_BASE = "https://api.mistral.ai/v1"
 
     //Default model shared by default and chat account derivation ([ProviderVoiceOffers]), only defined here
     const val OPENAI_STT = "gpt-transcribe"
@@ -328,6 +336,98 @@ object VoiceVendors {
             TtsBinding(TtsProtocol.ChatCompletionsAudio, MIMO_BASE, voice = MIMO_VOICES.first(), voices = MIMO_VOICES)))
     }
 
+    // ---- OpenAI-compatible audio gateways ----
+
+    private val OPENAI_TTS_VOICES = listOf("alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer")
+
+    private fun openAiAudio(
+        service: String,
+        base: String,
+        sttModels: List<Pair<String, String>>,
+        ttsModels: List<Triple<String, String, List<String>>>,
+    ): List<VoiceModel> =
+        sttModels.map { (id, name) -> stt(service, id, name, SttBinding(SttProtocol.AudioTranscriptions, endpoint = base)) } +
+            ttsModels.map { (id, name, voices) ->
+                tts(service, id, name, TtsBinding(TtsProtocol.OpenAiSpeech, base, voice = voices.first(), voices = voices))
+            }
+
+    private val openRouter = keyOnly("openrouter", "OpenRouter",
+        chatAccounts = listOf(ChatAccountLink("openrouter.ai", pathPrefix = "/api/v1"))) { s ->
+        openAiAudio(
+            s, OPENROUTER_BASE,
+            listOf("openai/whisper-large-v3" to "Whisper Large v3"),
+            listOf(Triple("mistralai/voxtral-mini-tts-2603", "Voxtral Mini TTS",
+                listOf("en_paul_neutral", "en_paul_happy", "en_marie_neutral"))),
+        )
+    }
+
+    private val orcaRouter = keyOnly("orcarouter", "OrcaRouter",
+        chatAccounts = listOf(ChatAccountLink("api.orcarouter.ai"))) { s ->
+        openAiAudio(
+            s, ORCAROUTER_BASE,
+            listOf("openai/whisper-1" to "Whisper 1"),
+            listOf(Triple("openai/tts-1", "TTS 1", OPENAI_TTS_VOICES)),
+        )
+    }
+
+    private val requesty = keyOnly("requesty", "Requesty",
+        chatAccounts = listOf(ChatAccountLink("router.requesty.ai"))) { s ->
+        openAiAudio(
+            s, REQUESTY_BASE,
+            listOf("openai/whisper-1" to "Whisper 1"),
+            listOf(Triple("openai/tts-1", "TTS 1", OPENAI_TTS_VOICES)),
+        )
+    }
+
+    private val together = keyOnly("together", "Together AI",
+        chatAccounts = listOf(ChatAccountLink("api.together.xyz"))) { s ->
+        openAiAudio(
+            s, TOGETHER_BASE,
+            listOf("openai/whisper-large-v3" to "Whisper Large v3"),
+            listOf(Triple("hexgrad/Kokoro-82M", "Kokoro 82M", listOf("af_heart", "af_bella", "af_nicole", "am_michael"))),
+        )
+    }
+
+    private val deepInfra = keyOnly("deepinfra", "DeepInfra",
+        chatAccounts = listOf(ChatAccountLink("api.deepinfra.com"))) { s ->
+        openAiAudio(
+            s, DEEPINFRA_BASE,
+            listOf("openai/whisper-large-v3" to "Whisper Large v3"),
+            listOf(Triple("Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice", "Qwen3 TTS", listOf("Chelsie", "Ethan", "Cherry"))),
+        )
+    }
+
+    private val sambaNova = keyOnly("sambanova", "SambaNova",
+        chatAccounts = listOf(ChatAccountLink("api.sambanova.ai"))) { s ->
+        openAiAudio(
+            s, SAMBANOVA_BASE,
+            listOf("Whisper-Large-v3" to "Whisper Large v3"),
+            listOf(Triple("qwen3-tts", "Qwen3 TTS", listOf("Ethan", "Chelsie"))),
+        )
+    }
+
+    private val stepFun = keyOnly("stepfun", "StepFun",
+        chatAccounts = listOf(ChatAccountLink("api.stepfun.com"))) { s ->
+        openAiAudio(
+            s, STEPFUN_BASE,
+            listOf("stepaudio-2.5-asr" to "StepAudio 2.5 ASR", "step-asr" to "Step ASR"),
+            listOf(
+                Triple("stepaudio-3-tts", "StepAudio 3 TTS", listOf("lively-girl", "gentle-man")),
+                Triple("stepaudio-2.5-tts", "StepAudio 2.5 TTS", listOf("lively-girl", "gentle-man")),
+            ),
+        )
+    }
+
+    private val mistral = keyOnly("mistral", "Mistral",
+        chatAccounts = listOf(ChatAccountLink("api.mistral.ai"))) { s ->
+        openAiAudio(
+            s, MISTRAL_BASE,
+            listOf("voxtral-mini-transcribe-3-1" to "Voxtral Mini Transcribe 3.1"),
+            listOf(Triple("voxtral-mini-tts-3-1", "Voxtral Mini TTS 3.1",
+                listOf("en_paul_neutral", "en_marie_neutral", "fr_marie_neutral"))),
+        )
+    }
+
     // ---- Vendors with their own protocols ----
 
     private val elevenLabs = keyOnly("elevenlabs", "ElevenLabs", VendorModelLists.elevenLabs()) { s ->
@@ -414,6 +514,7 @@ object VoiceVendors {
     val all: List<VoiceVendor> = listOf(
         bailian, volc, miniMax, siliconFlow, zhipu, mimo, tencent, xfyun,
         openAi, gemini, azure, elevenLabs, deepgram, groq,
+        openRouter, orcaRouter, requesty, together, deepInfra, sambaNova, stepFun, mistral,
     )
 
     fun byId(id: String): VoiceVendor? = all.firstOrNull { it.id == id }

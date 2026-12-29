@@ -43,6 +43,11 @@ internal object WebSearchCopy {
         WebSearchProvider.DeepSeek -> "DeepSeek"
         WebSearchProvider.SearXNG -> "SearXNG"
         WebSearchProvider.Ollama -> "Ollama"
+        WebSearchProvider.Tavily -> "Tavily"
+        WebSearchProvider.Brave -> "Brave Search"
+        WebSearchProvider.Serper -> "Serper"
+        WebSearchProvider.Perplexity -> "Perplexity Search"
+        WebSearchProvider.Zhipu -> "Zhipu Web Search"
     }
 
     /** The line under the provider row: how it works, what to fill in. */
@@ -54,6 +59,8 @@ internal object WebSearchCopy {
             WebSearchProvider.DeepSeek -> R.string.web_search_sub_deepseek
             WebSearchProvider.SearXNG -> R.string.web_search_sub_searxng
             WebSearchProvider.Ollama -> R.string.web_search_sub_ollama
+            WebSearchProvider.Tavily, WebSearchProvider.Brave, WebSearchProvider.Serper,
+            WebSearchProvider.Perplexity, WebSearchProvider.Zhipu -> R.string.web_search_sub_key
         },
     )
 
@@ -88,6 +95,11 @@ internal object WebSearchCopy {
         WebSearchProvider.Exa -> "https://dashboard.exa.ai/api-keys"
         WebSearchProvider.DeepSeek -> "https://platform.deepseek.com/api_keys"
         WebSearchProvider.Ollama -> "https://ollama.com/settings/keys"
+        WebSearchProvider.Tavily -> "https://app.tavily.com/home"
+        WebSearchProvider.Brave -> "https://api-dashboard.search.brave.com/app/keys"
+        WebSearchProvider.Serper -> "https://serper.dev/dashboard"
+        WebSearchProvider.Perplexity -> "https://www.perplexity.ai/account/api/keys"
+        WebSearchProvider.Zhipu -> "https://open.bigmodel.cn/usercenter/apikeys"
         else -> null
     }
 

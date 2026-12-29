@@ -12,6 +12,7 @@ Fireworks AI	https://api.fireworks.ai/inference/v1
 Gemini	https://generativelanguage.googleapis.com
 Groq	https://api.groq.com/openai/v1
 Hyperbolic	https://api.hyperbolic.xyz/v1
+iFlytek Spark	https://spark-api-open.xf-yun.com/v1
 Kimi	https://api.moonshot.cn/v1
 LM Studio	http://127.0.0.1:1234/v1
 MiniMax	https://api.minimax.cn/v1
@@ -26,6 +27,7 @@ OpenCode Go	https://opencode.ai/inference/go/openai/v1
 OpenCode Zen	https://opencode.ai/inference/openai/v1
 OpenRouter	https://openrouter.ai/api/v1
 OrcaRouter	https://api.orcarouter.ai/v1
+Perplexity	https://api.perplexity.ai/v1
 Qwen	https://dashscope.aliyuncs.com/compatible-mode/v1
 Requesty	https://router.requesty.ai/v1
 SambaNova	https://api.sambanova.ai/v1
@@ -39,6 +41,7 @@ Volcengine Ark	https://ark.cn-beijing.volces.com/api/v3
 Volcengine Ark Agent Plan	https://ark.cn-beijing.volces.com/api/plan/v3
 Volcengine Ark Coding Plan	https://ark.cn-beijing.volces.com/api/coding/v3
 xAI	https://api.x.ai/v1
+Xiaomi MiMo	https://api.xiaomimimo.com/v1
 Z.ai	https://api.z.ai/api/paas/v4
 Zhipu	https://open.bigmodel.cn/api/paas/v4
 Zhipu Coding Plan	https://open.bigmodel.cn/api/coding/paas/v4

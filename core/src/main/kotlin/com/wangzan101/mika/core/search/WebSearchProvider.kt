@@ -19,7 +19,22 @@ enum class WebSearchProvider(val wire: String) {
     /**Self-built SearXNG instance: fill in the instance address without a key; the instance must turn on JSON output.*/
     SearXNG("searxng"),
     /**Ollama web search (ollama.com/api/web_search): A key is required; when it is selected, web_fetch also reads the page through Ollama first.*/
-    Ollama("ollama");
+    Ollama("ollama"),
+
+    /** Tavily search (api.tavily.com/search): a key is required. */
+    Tavily("tavily"),
+
+    /** Brave Search API (api.search.brave.com): a key is required. */
+    Brave("brave"),
+
+    /** Serper Google Search API (google.serper.dev): a key is required. */
+    Serper("serper"),
+
+    /** Perplexity Search API (api.perplexity.ai/search): a key is required. */
+    Perplexity("perplexity"),
+
+    /** Zhipu Web Search API (open.bigmodel.cn / api.z.ai): a key is required. */
+    Zhipu("zhipu");
 
     /** Requires the user to enter an address: the instance address of SearXNG. */
     val needsEndpoint: Boolean get() = this == SearXNG
@@ -28,7 +43,7 @@ enum class WebSearchProvider(val wire: String) {
     val takesKey: Boolean get() = this != SearXNG && this != Google
 
     /**If you don’t fill in the key, you can’t use it, and you won’t be allowed to save it.*/
-    val keyRequired: Boolean get() = this == Jina || this == Exa || this == DeepSeek || this == Ollama
+    val keyRequired: Boolean get() = this != You && this != SearXNG && this != Google
 
     /** Whether this provider can be used given [endpoint], [apiKey] and [groundingAvailable]; null when it can. */
     fun problem(endpoint: String, apiKey: String, groundingAvailable: Boolean = true): Problem? = when {

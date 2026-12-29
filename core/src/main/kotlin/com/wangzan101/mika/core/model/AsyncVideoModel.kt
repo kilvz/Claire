@@ -66,7 +66,20 @@ abstract class AsyncVideoModel(
         onProgress(VideoJobStage.Submitted)
         val url = withTimeoutOrNull(timeoutMs) { poll(jobId, key, onProgress) }
             ?: throw VideoModelError.Timeout("video job did not finish within ${timeoutMs / 60_000} minutes")
-        return VideoOutput(url = resolve(url, key), jobId = jobId, durationMs = request.durationSec * 1000L)
+        return output(resolve(url, key), key, jobId, request.durationSec * 1000L)
+    }
+
+    /** Turns the resolved result URL into the final output; subclasses that must download authenticated media override this. */
+    protected open suspend fun output(url: String, key: String, jobId: String, durationMs: Long): VideoOutput =
+        VideoOutput(url = url, jobId = jobId, durationMs = durationMs)
+
+    /** Downloads a video URL with the same headers and key as the generation requests. */
+    protected suspend fun downloadBytes(url: String, key: String): ByteArray = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val req = Request.Builder().url(url).get().build().withHeaders(endpoint.headers, key.ifBlank { null })
+        endpoint.http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw VideoModelError.BadResponse("video download failed (HTTP ${resp.code})")
+            resp.body?.bytes() ?: throw VideoModelError.BadResponse("empty video content")
+        }
     }
 
     private suspend fun submit(request: VideoRequest): Pair<String, String> {

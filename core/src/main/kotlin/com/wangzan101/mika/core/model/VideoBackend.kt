@@ -48,7 +48,7 @@ interface VideoBackend {
 
 /** Video generation protocols that are integrated. */
 object VideoBackends {
-    val all: List<VideoBackend> = listOf(ArkSeedance, OpenAiVideos, DashScopeWan, MiniMaxHailuo, ZhipuCogVideo, SiliconFlowVideo, KlingVideo)
+    val all: List<VideoBackend> = listOf(ArkSeedance, OpenAiVideos, DashScopeWan, MiniMaxHailuo, ZhipuCogVideo, SiliconFlowVideo, KlingVideo, OpenRouterVideos, XaiVideos, OrcaRouterVideos, HunyuanVideo)
 
     fun of(id: String?): VideoBackend? = all.firstOrNull { it.id == id }
 

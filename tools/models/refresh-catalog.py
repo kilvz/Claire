@@ -29,8 +29,10 @@ PRESETS = {
     "https://api.minimax.cn/v1": ["minimax-cn", "minimax"],
     "https://api.minimax.io/v1": ["minimax", "minimax-cn"],
     "https://api.stepfun.com/v1": ["stepfun"],
+    "https://api.xiaomimimo.com/v1": ["xiaomi"],
     "https://tokenhub.tencentmaas.com/v1": ["tencent-tokenhub"],
     "https://openrouter.ai/api/v1": ["openrouter"],
+    "https://api.perplexity.ai/v1": ["perplexity-agent", "perplexity"],
     "https://api.orcarouter.ai/v1": ["orcarouter"],
     "https://ai-gateway.vercel.sh/v1": ["vercel"],
     "https://tokenharbor.ai/v1": ["tokenharbor"],
@@ -55,7 +57,7 @@ PRESETS = {
     "https://inference.baseten.co/v1": ["baseten"],
     "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1": ["cloudflare-workers-ai"],
 }
-# Presets without a models.dev provider (Hyperbolic, Baidu Qianfan, Volcengine Ark Agent Plan)
+# Presets without a models.dev provider (Hyperbolic, Baidu Qianfan, iFlytek Spark, Volcengine Ark Agent Plan)
 # have no entry here; their model facts come from the provider's live model list and preset defaults.
 OUT = Path(__file__).resolve().parents[2] / "core/src/main/resources/models/catalog.json"
 

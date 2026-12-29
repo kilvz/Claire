@@ -2,18 +2,23 @@ package com.wangzan101.mika.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.wangzan101.mika.core.search.BraveSearch
 import com.wangzan101.mika.core.search.DeepSeekSearch
 import com.wangzan101.mika.core.search.DirectFetch
 import com.wangzan101.mika.core.search.ExaSearch
 import com.wangzan101.mika.core.search.FallbackFetch
 import com.wangzan101.mika.core.search.JinaSearch
+import com.wangzan101.mika.core.search.TavilySearch
 import com.wangzan101.mika.core.search.OllamaFetch
 import com.wangzan101.mika.core.search.OllamaSearch
+import com.wangzan101.mika.core.search.PerplexitySearch
+import com.wangzan101.mika.core.search.SerperSearch
 import com.wangzan101.mika.core.search.SearxngSearch
 import com.wangzan101.mika.core.search.WebFetch
 import com.wangzan101.mika.core.search.WebSearch
 import com.wangzan101.mika.core.search.WebSearchProvider
 import com.wangzan101.mika.core.search.YouSearch
+import com.wangzan101.mika.core.search.ZhipuSearch
 import java.util.Base64
 
 /** Per-provider settings for a search service: the endpoint (only for the few providers that need an address) and the key. */
@@ -106,6 +111,11 @@ class WebSearchSettings(
             WebSearchProvider.DeepSeek -> DeepSeekSearch(entry.apiKey)
             WebSearchProvider.SearXNG -> SearxngSearch(checkNotNull(WebSearch.parseEndpoint(entry.endpoint)))
             WebSearchProvider.Ollama -> OllamaSearch(entry.apiKey)
+            WebSearchProvider.Tavily -> TavilySearch(entry.apiKey)
+            WebSearchProvider.Brave -> BraveSearch(entry.apiKey)
+            WebSearchProvider.Serper -> SerperSearch(entry.apiKey)
+            WebSearchProvider.Perplexity -> PerplexitySearch(entry.apiKey)
+            WebSearchProvider.Zhipu -> ZhipuSearch(entry.apiKey)
         }
     }
 
