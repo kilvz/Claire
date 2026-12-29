@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AI 电话的操作反馈、结束原因:码见 calls/CallMsg.kt -->
+<!-- Feedback and end reasons for AI calls; codes are in calls/CallMsg.kt -->
 <resources>
     <string name="calls_msg_with_route">%1$s %2$s</string>
     <string name="calls_msg_audio_restore_unconfirmed">%1$s; ünning eslige këlishi tëxi jezmlenmidi</string>

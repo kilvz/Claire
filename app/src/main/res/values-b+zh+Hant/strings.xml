@@ -183,7 +183,7 @@
     <string name="drawer_project_new_short">新增</string>
     <string name="drawer_project_new_desc">專案裡的對話共用一份檔案：前一個對話下載、產生的檔案，後一個對話接著就能用。適合要分幾次做完的事。</string>
     <string name="drawer_project_name_example">專案名稱，例如「家裡的帳本」</string>
-    <!-- 求 Star 彈窗 -->
+    <!-- Ask-for-a-star dialog -->
     <string name="star_title">給 Claire 點個 Star</string>
     <string name="star_subtitle">免費、開源，資料都留在你自己的手機上——謝謝你一路的支持。</string>
     <string name="star_head">說一句，Claire 幫你</string>

@@ -125,9 +125,9 @@ The entry file (ui/index.html) is a single HTML page, **built only from the comp
 | <mika-checklist> | table="table";done="bool column";label="column";update="update action" | Checklist that lists the whole table, unfinished items first; ticking an item changes the done column via the update action (the update action's params must include the done column) |
 | <mika-calendar> | query="SQL";date="column";label="column" | Month calendar laid out by the date column; the date column can be date or time |
 | <mika-empty> | text="text" | a one-line empty-state message |
-| <mika-ask> | action="ask_mika action";params='JSON object' | 「派 Mika 去办」 (Send Claire to handle it) button, with the Claire badge; the text is the action's title; if there are no params, write params="{}" |
+| <mika-ask> | action="ask_mika action";params='JSON object' | 「派 Claire 去办」 (Send Claire to handle it) button, with the Claire badge; the text is the action's title; if there are no params, write params="{}" |
 | <mika-run> | action="script action";params='JSON object' | button that runs this script action; the text is the action's title; when done it shows the message the script returns; greyed out with the reason stated when this phone has no sandbox; only accepts script actions, other kinds raise an error |
-| <mika-source-badge> | source="…";batch="undo id", or table="table" row="_id" | the row's source badge (「Mika 记的」 (Recorded by Claire), 「自动记的」 (Recorded automatically)) and 「撤销这条」 (Undo this one) (undoes the batch that inserted this row); not shown when source is user; lists and checklists already include it |
+| <mika-source-badge> | source="…";batch="undo id", or table="table" row="_id" | the row's source badge (「Claire 记的」 (Recorded by Claire), 「自动记的」 (Recorded automatically)) and 「撤销这条」 (Undo this one) (undoes the batch that inserted this row); not shown when source is user; lists and checklists already include it |
 
 ### Bridge: mika in the page
 

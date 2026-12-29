@@ -62,7 +62,8 @@ def scan_mode(rel: str) -> str | None:
         # Localization data (empty-state ideas, MCP catalog descriptions) is keyed by language.
         return None
     if rel.startswith("app/src/main/res/values-"):
-        return None
+        # Localized values may stay Chinese, but developer comments must be English.
+        return "comments_only"
     if rel.startswith("app/src/main/res/values/"):
         return "code"
     if rel.startswith(("app/src/test/", "core/src/test/", "app/src/androidTest/",
@@ -122,6 +123,10 @@ def main() -> int:
             continue
         for number, line in enumerate(text.splitlines(), 1):
             if not HAN.search(line):
+                continue
+            if mode == "comments_only":
+                if is_comment(line):
+                    violations.append(f"{rel}:{number}: {line.strip()[:160]}")
                 continue
             if mode == "all" or (mode == "code" and (is_comment(line) or not is_allowlisted(rel, patterns))):
                 violations.append(f"{rel}:{number}: {line.strip()[:160]}")

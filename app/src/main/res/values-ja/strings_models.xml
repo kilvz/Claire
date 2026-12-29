@@ -85,7 +85,7 @@
     </plurals>
     <string name="models_used_by">%1$s として使用中</string>
 
-    <!-- 用 ChatGPT 登录 -->
+    <!-- Sign in with ChatGPT -->
     <string name="chatgpt_use_plan_title">ChatGPT のプランを使う</string>
     <string name="chatgpt_use_plan_body">ChatGPT Go / Plus / Pro / Business プランの利用枠を使います。Claire が別に料金を取ることはありません。</string>
     <string name="chatgpt_continue">ChatGPT で続ける</string>

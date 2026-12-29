@@ -183,7 +183,7 @@
     <string name="drawer_project_new_short">新建</string>
     <string name="drawer_project_new_desc">项目里的对话共用一份文件：前一个对话下载、生成的文件，后一个对话接着就能用。适合要分几次做完的事。</string>
     <string name="drawer_project_name_example">项目名称，比如「家里的账本」</string>
-    <!-- 求 Star 弹窗 -->
+    <!-- Ask-for-a-star dialog -->
     <string name="star_title">给 Claire 点个 Star</string>
     <string name="star_subtitle">免费、开源，数据都留在你自己手机上——谢谢你一路的支持。</string>
     <string name="star_head">说一句，Claire 帮你</string>

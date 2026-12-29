@@ -91,7 +91,7 @@
     </plurals>
     <string name="models_used_by">%1$s在用</string>
 
-    <!-- 用 ChatGPT 登入 -->
+    <!-- Sign in with ChatGPT -->
     <string name="chatgpt_use_plan_title">用你的 ChatGPT 方案</string>
     <string name="chatgpt_use_plan_body">用你 ChatGPT Go / Plus / Pro / Business 方案裡的額度，Claire 不另外收費。</string>
     <string name="chatgpt_continue">使用 ChatGPT 繼續</string>
@@ -174,7 +174,7 @@
     <string name="signin_busy">另一個登入還沒結束，先完成或取消它。</string>
     <string name="signin_openrouter_name">%1$s（帳號登入）</string>
 
-    <!-- 設定 › 模型：語音轉文字這個用途和它的選擇頁 -->
+    <!-- Settings › Models: the speech-to-text purpose and its selection page -->
     <string name="role_speech">語音轉文字</string>
     <string name="speech_hint">按住說話時，用哪個把你說的話轉成文字。</string>
     <string name="speech_system">手機自帶</string>

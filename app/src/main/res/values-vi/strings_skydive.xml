@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ChatGPT Skydive 实时操控页 -->
+<!-- ChatGPT Skydive real-time control page -->
 <resources>
     <string name="skydive_title">Điều khiển trực tiếp bằng Skydive</string>
     <string name="skydive_signin_title">Để ChatGPT làm việc đó giúp bạn</string>

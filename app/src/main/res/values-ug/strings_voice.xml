@@ -43,7 +43,7 @@
     <string name="voice_permission_title">بېسىپ تۇرۇپ سۆزلەش ئۈچۈن ئۈنگە ئېلىشقا ئىجازەت بېرىش كېرەك</string>
     <string name="voice_permission_body">بېسىپ تۇرۇپ سۆزلىگەندە سۆزىڭىزنى ئاڭلاش ئۈچۈن ئۈنگە ئېلىش كېرەك. ئىلگىرى ئىجازەت بېرىلمىگەن، تېلېفون ئەمدى قايتا سورىمايدۇ: سىستېما تەڭشىكىدىكى Claireنىڭ ئىجازەت بېتىدىن «مىكروفون» نى ئاچسىڭىزلا ئىشلەتكىلى بولىدۇ.</string>
     <string name="voice_permission_open">تەڭشەككە بېرىش</string>
-    <!-- 悬浮胶囊:长按说话 -->
+    <!-- Floating capsule: press and hold to speak -->
     <string name="capsule_voice_talk">سۆزلەش</string>
     <string name="capsule_voice_send">ئەۋەتىش</string>
     <string name="capsule_voice_answer_title">Claireغا جاۋاب بېرىش</string>

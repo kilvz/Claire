@@ -2,7 +2,7 @@
 <resources>
     <string name="web_takeover_waiting">Claire sizni kütüwatidu: %1$s</string>
     <string name="web_reason_security">Bixeterlik delillishi</string>
-    <!-- 任务结束后留在后台运行的那一页 -->
+    <!-- The page that stays running in the background after the task ends -->
     <string name="kept_notif_title">Arqa supa tor bëti ijra boluwatidu</string>
     <string name="kept_row_detail">%1$s · %2$s din këyin aptomatik taqilidu</string>
     <string name="kept_close">Tor betni taqash</string>

@@ -43,7 +43,7 @@
     <string name="voice_permission_title">Bësip turup sözlesh üchün ün\'ge ëlishqa ijazet bërish kërek</string>
     <string name="voice_permission_body">Bësip turup sözligende sözingizni anglash üchün ün\'ge ëlish kërek. Ilgiri ijazet bërilmigen, tëlëfon emdi qayta sorimaydu: sistëma tengshikidiki Clairening ijazet bëtidin «mikrofon» ni achsingizla ishletkili bolidu.</string>
     <string name="voice_permission_open">Tengshekke bërish</string>
-    <!-- 悬浮胶囊:长按说话 -->
+    <!-- Floating capsule: press and hold to speak -->
     <string name="capsule_voice_talk">Sözlesh</string>
     <string name="capsule_voice_send">Ewetish</string>
     <string name="capsule_voice_answer_title">Clairegha jawab bërish</string>

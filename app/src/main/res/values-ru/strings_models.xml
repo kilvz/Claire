@@ -100,7 +100,7 @@
     </plurals>
     <string name="models_used_by">используется как: %1$s</string>
 
-    <!-- 用 ChatGPT 登录 -->
+    <!-- Sign in with ChatGPT -->
     <string name="chatgpt_use_plan_title">Использовать ваш тариф ChatGPT</string>
     <string name="chatgpt_use_plan_body">Используется лимит вашего тарифа ChatGPT Go / Plus / Pro / Business. Claire ничего дополнительно не берёт.</string>
     <string name="chatgpt_continue">Продолжить через ChatGPT</string>
